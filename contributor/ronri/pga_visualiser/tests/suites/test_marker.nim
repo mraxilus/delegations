@@ -1289,6 +1289,35 @@ suite "Marker":
         check isSameReading(storage, Marker(kind: kind_to))
 
 
+  test "ring that fills is swept clockwise from twelve o'clock, on its circle":
+    # Walk points at every share that hold can stand at, and past either end.
+    #   Whole ring takes no points, since front-ends draw circle there; nor does empty one.
+    const steps_share = 1000
+    var marker = shapeMarker(point_a).get
+    for step in 0..steps_share:
+      marker.fraction = float(step) / float(steps_share)
+      let count = marker.countArc
+      if step in [0, steps_share]:
+        check count == 0
+        continue
+      check count in 2..SEGMENTS_MARKER_ARC+1
+      let first = marker.pointArc(0)
+      check first.x =~ marker.centre.x
+      check first.y =~ marker.centre.y - marker.radius
+      var swept = 0.0
+      for i in 1..<count:
+        let
+          (before, point) = (marker.pointArc(i - 1), marker.pointArc(i))
+          turn = arctan2(point.x - marker.centre.x, marker.centre.y - point.y)
+        check hypot(point.x - marker.centre.x, point.y - marker.centre.y) =~ marker.radius
+        # Chord of least step would reach back over point before it, were sweep not one way.
+        check hypot(point.x - before.x, point.y - before.y) > 0.0
+        let turned = if turn < 0.0: turn + TAU else: turn
+        check turned > swept
+        swept = turned
+      check swept =~ TAU * marker.fraction
+
+
   test "each shape fills the way its own outline is read":
     # Check each kind's fill: point sweeps, line runs outward, plane's circle opens.
     #   Point is drawn at one fixed size and has nothing to grow into.
