@@ -25,8 +25,8 @@ alone does not settle a case.
 4. Where this document is silent, choose what a careful reader of the finished file would
    prefer. Record the choice with its cost.
 5. Good enough is no reason to stop. Where you know a better way, take it, or queue it with its
-   gain and its cost. The queue decides when, and never whether. So a small gain puts a way late,
-   and never drops it.
+   gain and its cost. Queue it where your work does not change that part (item 2). The queue
+   decides when, and never whether. So a small gain puts a way late, and never drops it.
 
 Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4), notation
 (III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of a gate

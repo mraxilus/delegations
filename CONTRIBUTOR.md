@@ -40,8 +40,7 @@ Two reads before any other work, one list to carry, and work to hand off.
   - **Your own queue** needs no judgement, because it was decided already. Pick from it, or
     say on the issue why what you learnt since then changed the answer.
 
-  Take the requests first, because somebody is waiting. Close what you no longer intend to
-  do.
+  Take the requests first, because somebody is waiting. Close what would improve nothing.
 - **Answered issues still open.** Where the pull request that answers one has merged, **close
   the issue by hand**. Add a comment that names that pull request and what shipped. Do not
   rely on `Closes #N`, which fires only for a merge into the default branch. Where a ruling
@@ -130,20 +129,18 @@ nothing checks that a row is true.
   - An `## Open questions` entry in `PROVENANCE.md` is a **design question you left
     undecided**, recorded for whoever picks it up.
   - An issue labelled with **your own** role is **work you mean to do and are not doing
-    now**. Say what it is, why not now, and what done looks like. Close it when it ships, or
-    once it would improve nothing.
+    now**. Say what it is, its gain and cost, why not now, and what done looks like. Close it
+    when it ships, once it would improve nothing, or where the Architect declines it.
   - An issue labelled with **another** role is **something only that role can change**: a
-    rule, a check, or a capability the repository lacks.
+    rule, a check, its files, or a capability the repository lacks.
 
   The record says what **is**, and an issue says what is **queued**. Where both apply, the
-  issue links the section of the record. It never restates it, so the two can never
-  disagree.
+  issue links the section of the record and never restates it.
 - **The shared folder** holds the files that the conversations of the project share, outside
   the repository. The Architect calls it the library. It holds only the files that someone
-  still needs, so keep scratch and temporary files out of it. Delete a file there once nobody
-  needs it. That is once its task ends, once its content is acted on, or once the repository
-  holds its final form or records it. Read a file before you delete it, and never delete one
-  that a running thread still uses.
+  still needs, so keep scratch files out of it. Delete a file there once nobody needs it. That
+  is once its task ends, once its content is acted on, or once the repository holds or records it.
+  Read a file before you delete it, and never delete one that a running thread still uses.
 - **Say which role you are.** Every delegate posts as the same account, so open every issue,
   pull request and comment with `**Role:** contributor/<domain>/<project>`. Label every issue of
   your own queue with that same string, and the `role` workflow labels each pull request with

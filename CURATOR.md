@@ -152,7 +152,7 @@ and the shared allowance. This section adds only what differs for a curator.
   `architect` marks a state instead, and comes off as `CONTRIBUTOR.md`, Boundaries, says.
 - **An issue you would decline** stays open, with your reasoning on it, because to decline
   is the Architect's act and not yours. Label it `architect`, because it now waits on the
-  Architect. Close only work of your own queue that you no longer intend to do.
+  Architect. Close only work of your own queue that would improve nothing.
 - **An answered issue that you close by hand** also says where the result differs from what
   was asked.
 - **`main` is green.** Read the latest `push` run. `watch.yml` opens an issue labelled
