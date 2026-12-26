@@ -726,16 +726,26 @@ proc checkWords() {.async.} =
   await settled()
 
   # pa valsi poi lerci ki'u lo nu le papri cu gunka
+  #   .i le temci be ri cu cfari ca le tcika be lo nu ri bilga lo ka klama
+  #   .i le bavla'i valsi cu denpa no temci
   let times = byId("times")
   await given("mi klama do")
   freeTime(false)
+  discard pausesHeld()
   byId("stream").click()
   await framed()
   moveClock(MS_SLOW)
   arriveNext()
   await framed()
+  let pauses_late = pausesHeld()
+  expectThat pauses_late == [PACE_FASTEST.pause, 0],
+      "le papri cu denpa no temci ba lo nu pa valsi cu lerci .i ku'i `" & $pauses_late & "`"
   freeTime(true)
   await framed()
+  let ms_late = MS_SLOW - ms_pause + 3 * MS_READ + MS_DRAW
+  expectThat wordsTimes(".times .tip")[^1] == english.tipWord("klama", 2, ms_late, MS_DRAW),
+      "le temci be le lerci valsi cu vasru le nu ri lerci .i ku'i `" &
+      wordsTimes(".times .tip").join(" | ") & "`"
   arriveNext()
   await framed()
   arriveNext()
