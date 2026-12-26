@@ -1125,7 +1125,8 @@ Architect asked for this (#1291), since a question costs a ruling even where its
 
 - An option is clearly better where you would recommend it, and you give it 60% or more as the pick
   of the Architect (#1720). The number of options does not move that limit. Choose it, and record
-  the choice and its reason in the home where the decision would have gone.
+  the choice and its reason in the home where the decision would have gone. That the present form
+  is good enough is no such reason (`CONSTITUTION.md`, Precedence).
 - Put a decision to the Architect where no option meets both. Put it at any chance where the choice
   does one of these:
   - binds another role or a rule of the charter
