@@ -121,6 +121,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ##     So synthesised event leaving it zero is one that backend does not recognise.
       ##     `--drive-keys` must fill it to prove anything.
     is_down* {.importc: "down".}: bool  ## Tell whether key is pressed rather than released.
+    is_repeated* {.importc: "repeat".}: bool  ## Tell whether held key sends press again.
     modifiers* {.importc: "mod".}: uint16  ## Flag modifier keys held as this one went down.
 
   MouseMotionEvent* {.bycopy, header: HEADER, importc: "SDL_MouseMotionEvent".} = object

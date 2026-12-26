@@ -52,6 +52,14 @@ function isViewKeyed(): boolean {
 }
 
 document.addEventListener('keydown', (e) => {
+  // Save view as window does, and keep browser from saving page itself, whatever holds keyboard.
+  //   Field that is typed into takes no save, on both; key held down saves once.
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    const is_typed = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox';
+    if (!is_typed && !e.repeat) askImage();
+    return;
+  }
   // Typing in field is not shortcut: coefficient or label is edited with very.
   //   keys these bind, and ctrl+z inside input already means browser's own undo.
   //   Escape alone is answered there. Search field answers its own first (`objects_section.ts`),
@@ -130,10 +138,6 @@ document.addEventListener('keydown', (e) => {
   } else if ((key === 'z' && e.shiftKey) || key === 'y') {
     e.preventDefault();
     stepHistory(false, e.timeStamp);
-  } else if (key === 's') {
-    // Save view as window does, in place of browser's own save of page; key held saves once.
-    e.preventDefault();
-    if (!e.repeat) askImage();
   }
 });
 

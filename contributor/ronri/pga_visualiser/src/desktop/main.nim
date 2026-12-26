@@ -480,7 +480,8 @@ type  #  Define options of command line, and state of each scripted drive.
     count_added, count_undone, count_redone: int
       ## Count objects once one is added, then after undo and redo by key printed.
     is_control_read: bool  ## Tell whether Dear ImGui read control while view held it.
-    is_image_written: bool  ## Tell whether control with key printed S wrote image.
+    is_image_written, is_image_again: bool
+      ## Tell whether control with key printed S wrote image, and whether it did as key was held.
 
   MoreSeen = object  ## Define what `--drive-drag` found frame after letting go on `more…`.
     is_picking: bool  ## Tell whether selection menu stood with its operation picker open.
@@ -1956,7 +1957,8 @@ proc handleEvent(
     elif is_accelerator and event.key.keycode.isPrinted('s'):
       # Take ctrl+S rather than bare S, by key printed, as undo is below.
       #   S slides view back, and movement key cannot also write PNG.
-      panel.is_export_requested = true
+      # Write once for key held down, as page does.
+      if not event.key.is_repeated: panel.is_export_requested = true
     elif is_accelerator and event.key.scancode == uint32(Scancode.Q):
       is_running = false
     elif is_accelerator and event.key.keycode.isPrinted('z') and not is_shifted:
@@ -2349,7 +2351,8 @@ const KEYS_DRIVEN = [
 
 
 proc pushKey(
-  window: Window; scancode: Scancode; keycode: uint32; modifiers: uint16; is_down: bool
+  window: Window; scancode: Scancode; keycode: uint32; modifiers: uint16; is_down: bool;
+  is_repeated = false
 ) =
   ## Post one key event onto SDL's queue, as reader's keyboard sends it to window.
   ##   Names window, as real key does.
@@ -2360,6 +2363,7 @@ proc pushKey(
   event.key.scancode = uint32(scancode)
   event.key.keycode = keycode
   event.key.is_down = is_down
+  event.key.is_repeated = is_repeated
   event.key.modifiers = modifiers
   sdl3.pushEvent(addr event)
 
@@ -4183,9 +4187,13 @@ proc driveChords(
     drive.count_redone = len(scene)
     toChars(path_image, panel.path_export)
     pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, true)
-    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, false)
   elif step == 3 * held + 7:
     drive.is_image_written = fileExists(path_image)
+    removeFile(path_image)
+    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, true, is_repeated = true)
+    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, false)
+  elif step == 3 * held + 8:
+    drive.is_image_again = fileExists(path_image)
     removeFile(path_image)
 
 
@@ -4513,9 +4521,9 @@ proc verdictDriven(
         &"redone to {chord_drive.count_redone}",
     )
     report(
-      "control with the key printed s saves the image of the view, on any layout",
-      chord_drive.is_image_written,
-      &"written {chord_drive.is_image_written}",
+      "control with the key printed s saves the image, on any layout, and once while it is held",
+      chord_drive.is_image_written and not chord_drive.is_image_again,
+      &"written {chord_drive.is_image_written}, again {chord_drive.is_image_again}",
     )
   if options.is_wheel_driven:
     # Check wheel over menu zooms view about pick, as page's `wheel.ts` holds.
