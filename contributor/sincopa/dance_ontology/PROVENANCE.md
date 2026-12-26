@@ -3266,6 +3266,108 @@ use in research and commercial projects worldwide". The site of the database did
 The database asks for these thanks: "The data used in this project was obtained from
 mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 
+## Map of states
+
+**The couple model tries each state that a couple can hold, so that nobody has to check each one by
+hand** (`couple/map.nim`, #1405). `couple/states.md` gives what it says of each. A state is a hold,
+the height of each connection, the facing at a half turn, and how each held arm lies. There are 192
+of them, with a mirror twin and an exchange of the two dancers counted once.
+
+**How far an arm goes round its own body says how it lies, and no picture is judged by eye**
+(`states.round`). The partner stands straight ahead or straight behind at a half turn. An open arm
+goes there by the short way, a quarter of the way round. A wound arm goes the other way, which is
+three quarters. With the partner behind, that is a wrap, and with the partner ahead, it is a lock.
+
+So a half turn changes each arm of the dancer who turns by a half. The state that it leads to
+follows from that count alone. Rule 41 gives a wrap by half a turn to one side, and a lock by a
+whole turn to the other. The count gives both. Verified by the law "left to left held low wraps by
+half turn one way, and locks by whole turn other way". Each law of this section stands in
+`tests/test_states.nim`.
+
+**The map asks for no state that a ruling ends.** No arm goes past its modifier (#440), no chain
+goes past its swan (rule 30), and no dancer has two modifiers (rule 39). So the map cannot say
+whether such a state would stand.
+
+**The way that a dancer turns decides between a wrap and a lock, and not the size of the turn.** By
+half a turn to the other side, the held arm goes straight back to the partner, and is open.
+`rotation.modifier` reads the size alone, so it calls that arm a wrap. Both readings give the two
+turns of rule 41. The Architect rules which one the drawings follow (#796).
+
+**A state stands where the solver finds a pose that keeps every limit.** Its search lays both arms
+round the bodies as the state asks, in 40 ways. Below the head, the state that is hardest to find
+comes out of 23 of 200 ways. So 40 ways miss it less than once in a hundred searches. Where none of
+the 40 gave a pose, 1,000 more gave none either. Measured 2026-12-25 by a probe outside the tree.
+
+**Each dancer may stand up to 30 degrees off the half turn** (`states.standOff`). The hips stand
+just where the solver is told. So at an exact half turn, the waist takes what a dancer would do with
+the feet. At exact half turns, 29 states press a joint to its end, and 22 are refused. With the feet
+free, 15 are near an end and 7 are refused. The next facing is nearer from 45 degrees on.
+
+| Verdict | One connection wound round both dancers | Every other state |
+| --- | --- | --- |
+| At ease at the exact half turn | 8 | 133 |
+| At ease 15 or 30 degrees off it | 20 | 9 |
+| Near an end | 14 | 1 |
+| Refused | 6 | 1 |
+
+**So a connection that is wound round both dancers is the hard case.** The other two hard states are
+the swan of the cross-name chain, and the swan Back-to-back of the same-name chain. The room of the
+states runs on past the mark of 8 degrees with no gap (`map.NEAR`). So a state just past it is much
+like one just under it, and the room says more than the word.
+
+Verified by the law "couple stand at ease in each state, but for arm wound round both dancers, and
+end of chain".
+
+**A half turn is walked from the poses of its state, and must arrive in the state that the count
+gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
+poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
+208 half turns, 175 are danced whole. Of the other 33, 27 lead to or from a state with no pose at
+the exact half turn.
+
+The half turns reach 168 of the 170 states that stand, from those where every arm is open. A couple
+can take hands there, since each arm goes straight to the partner. The other two are Left to right
+low with a lock and a wrap, and the swan Face-to-face of the same-name chain. Verified by the law
+"half turns reach each state that stands, from those where every arm is open".
+
+**Two measures that this map was not made from agree with it.**
+
+- **Two real dances.** Each moment within 30 degrees of a half turn is read again, from its pose
+  alone. The 569 moments name 28 states. Each one is at ease in the map, and within reach. In
+  10 moments the hands are on their way over a head, and name no state. The dances say nothing of
+  the other 164 states.
+
+  Verified by the law "each state that two social dances pass through is at
+  ease, and within reach".
+- **The still cards of the Reference.** Each one stands, at half turns and at quarter turns between
+  them. Verified by the law "each still card of Reference is state that stands, or quarter turn
+  between two of them".
+
+**The place of a free hand refuses no state.** In each state of one connection, each free hand comes
+to the waist and the torso of either dancer. In two states, a free hand misses a place on a
+shoulder, a neck or an arm, and the report names each one. Verified by the law "each free hand comes
+to waist and torso of either dancer, in each state of one connection".
+
+**The laws judge the map by measures of their own.** They read the height of the joined hands and
+the way that each arm goes round off the points of a pose. So a map that takes a pose of another
+state fails. Six breaks were made on purpose on 2026-12-25, and each one failed a law. They counted
+a turn the other way, and looked at no height, no arm, no arrival, no stance and no stop.
+
+**What the map does not say:**
+
+- **That a half turn is easy on its way.** Of the 175 danced whole, 126 press some joint to within
+  8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
+  easiest one. Measured 2026-12-25 by a probe outside the tree.
+- **How a couple changes height.** Each state is reached at its own heights. A probe outside the
+  tree raised one hand on 2026-12-25, while one dancer had the partner behind. No lock came up over
+  the heads, and some wraps did. That agrees with rules 8 and 37, and no law holds it yet.
+- **How a free hand comes to its place**, or that a turn leaves it there.
+- **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
+
+Rejected: threads for the map. It takes 62 s on one core, and the engine of `simulation/` has a
+routine for every core at once. That module brings the whole engine with it, and a copy in `couple/`
+would have to be named in it. A change to any file of `simulation/` asks for all its kept answers
+again, 24 min of work. Cost: `tests/test_states.nim` adds about 70 s to each check.
+
 ## Limits of the couple model
 
 **What it does not hold.**
@@ -4463,8 +4565,10 @@ runner walks every kept sweep and both drawn walks to the numbers this container
 engine. `test_said.nim` compiles to JavaScript. `test_suites.nim` imports every other suite from
 `tests/suites/`, and each of them runs at import under its own suite name. `test_suites.nim` links
 the C archive of the engine too, through `simulation/rigid.nim`, and calls nothing in it.
+
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
-slow part and `doAssert` survives it.
+slow part and `doAssert` survives it. `test_couple.nim` and `test_states.nim` add it too, and link
+nothing of the engine.
 
 **`test_read.nim` settles its thirty couples on every core at once.** Each worker builds and settles
 its own couple, and gives back the arm poses alone. The laws read them on one thread. Its run took

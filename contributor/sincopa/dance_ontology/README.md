@@ -69,6 +69,7 @@ nim r tools/build.nim pages                        # every page and script, into
 nim r tools/build.nim drive                        # every page read, for koch drive to prove
 nim r tools/build.nim verdicts                     # rewrite simulation/verdicts.md
 nim r tools/build.nim floors                       # how far a plan carries each rig sweep above
+nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -125,16 +126,20 @@ app/app.nim                        the script of the Explorer
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
-                                   proves that nothing meets
+                                   proves that nothing meets; states.md says what it finds of
+                                   each state that they can hold
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
 tools/build.nim                    this project's verbs: pages, assets, types, drive,
                                    fixtures, confirmed, watched, modelled, rig, record,
-                                   verdicts, answers, floors, engine, shot, system, clean
+                                   verdicts, answers, floors, states, engine, shot, system,
+                                   clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript
-tests/                             the laws of the couple as points (test_couple);
+tools/states.nim                   writes couple/states.md
+tests/                             the laws of the couple as points (test_couple), and of the
+                                   map of its states (test_states);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
                                    JavaScript; test_suites, which runs
