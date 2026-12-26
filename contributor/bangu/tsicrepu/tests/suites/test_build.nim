@@ -15,7 +15,7 @@ import std/[
 import ../../src/tsicrepu
 from ../../tools/build import
   ARCHIVE_LIBRARY, MODELS, Model, NAME_LIBRARY, SYMBOLS, VERSION_LIBRARY, chooseModels,
-  commandAudio, commandLive, findArchive, findFiles, findRecogniser, findWave
+  commandAudio, commandLive, findArchive, findFiles, findNetwork, findRecogniser, findWave
 from ../../tools/recordings import NAME_RECORDINGS, removeLeft
 from ../../tools/speech import PACKAGES_LIBRARY
 
@@ -179,11 +179,13 @@ suite "Internal: Driver":
       library = directory / NAME_LIBRARY / "lib" / ("libonnxruntime.so." & VERSION_LIBRARY)
     putEnv("TSICREPU_ASSETS", directory)
     defer: putEnv("TSICREPU_ASSETS", folder)
-    var unpacked: seq[string]
-    defer:
-      for path in unpacked: removeDir(path)  # Leave no library of test behind.
+    var unpacked, joined: seq[string]
+    defer:  # Leave neither library nor model of test behind.
+      for path in unpacked: removeDir(path)
+      for path in joined: removeFile(path)
     createDir(library.parentDir)
-    for name in @MODELS & @[ARCHIVE_LIBRARY, SYMBOLS]: writeFile(directory / name, "")
+    for name in [ARCHIVE_LIBRARY, SYMBOLS]: writeFile(directory / name, "")
+    for model in Model: writeFile(directory / MODELS[model], $model)
     for content in ["first", "second", "first"]:
       checkpoint content
       writeFile(library, content)
@@ -191,8 +193,11 @@ suite "Internal: Driver":
       check execCmd(command.quoteShellCommand) == 0
       let paths = findRecogniser()
       check paths.len == 3 and paths[0].readFile == content
-      check paths[1..2] == @[directory / MODELS[Model.Taught], directory / SYMBOLS]
-      check findRecogniser(Model.Published)[1] == directory / MODELS[Model.Published]
+      check paths[1].readFile.startsWith($Model.Taught)
+      check findNetwork() == @[paths[0], directory / MODELS[Model.Taught], directory / SYMBOLS]
+      let published = findRecogniser(Model.Published)
+      check published[1].readFile.startsWith($Model.Published)
+      joined.add [paths[1], published[1]]
       unpacked.add paths[0].parentDir.parentDir
 
 

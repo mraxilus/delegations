@@ -1,4 +1,4 @@
-## Fetch open speech and voices that teach, prepare them, and run course (`teach`).
+## Fetch open speech and voices that teach, prepare them, and run `teach` or `stress`.
 ##
 ##   |----------------|------------------------------------------|------------|
 ##   | Origin         | What it gives                            | Licence    |
@@ -27,7 +27,7 @@ when compileOption("profiler"):
 
 import std/[hashes, os, osproc, sequtils, strutils]
 
-import ./recordings
+import ./[parts, recordings]
 
 
 const  #  Fix origins of speech and voices with digest of each file, and packages of library.
@@ -143,9 +143,12 @@ const  #  Fix origins of speech and voices with digest of each file, and package
   SENTENCES = 260  ## Fix sentences of each file.
   SEED_HELD = 800  ## Fix seed of held sentences.
   SENTENCES_HELD = 240  ## Fix held sentences.
+  ROUNDS_STRESS = 4  ## Fix files of voices that teach stress, whose seeds follow those of rounds.
+  SEED_STRESS_HELD = 900  ## Fix seed of held sentences that test stress.
   VERSION_SPEECH = "1"  ## Name form and content of prepared speech; raise it where either changes.
     ##   Both hang on lists above, on order of `Sound`, and on modules that `app/prepare.nim` reads.
     ##   Suite trips where sentences or their sounds change (`suites/test_speech.nim`).
+  VERSION_STRESS = "1"  ## Name content of voices that teach stress; raise it where it changes.
   DIRECTORY_SPEECH = "build" / "speech"  ## Name folder of what is fetched and prepared.
   DIRECTORY_SPEAKER* = "build" / "speaker"
     ## Name folder of copies of speaker's readings, which are private (#919D13).
@@ -230,9 +233,10 @@ proc preparePeople(recogniser: seq[string]; language: (string, string); file: st
 
 
 proc prepareVoices(
-  library: string; voices: openArray[(string, string)]; seed, sentences: int; file: string
+  library: string; voices: openArray[(string, string)]; seed, sentences: int; file: string;
+  kind = "voices"
 ): bool =
-  ## Say random sentences with voices, and keep what teaches.
+  ## Say random sentences with voices, and keep what teaches; kind names verb of `prepare`.
   if file.fileExists: return true
   let model = DIRECTORY_SPEECH / "kokoro.onnx"
   if not fetch(KOKORO & "onnx/model.onnx", DIGEST_KOKORO, model): return false
@@ -241,7 +245,7 @@ proc prepareVoices(
     paths.add DIRECTORY_SPEECH / "styles" / (name & ".bin")
     createDir(paths[^1].parentDir)
     if not fetch(KOKORO & "voices/" & name & ".bin", digest, paths[^1]): return false
-  run(@[PATH_PREPARE, "voices", library, model, $seed, $sentences, "$file"] & paths, file)
+  run(@[PATH_PREPARE, kind, library, model, $seed, $sentences, "$file"] & paths, file)
 
 
 proc commandTeaching(program, library: string; arguments: seq[string]): string =
@@ -258,10 +262,11 @@ proc commandTeaching(program, library: string; arguments: seq[string]): string =
   command.quoteShellCommand
 
 
-proc commandNetwork*(recogniser: seq[string]; library, file: string): string =
+proc commandNetwork*(recogniser: seq[string]; network, library, file: string): string =
   ## Give command that checks network that learns: its chances, its slopes, and what guards model.
+  ##   Network is model as store holds it, and recogniser has same one with its part of stress.
   ##   Check writes models to file, which caller removes.
-  commandTeaching("tests/measured/teach_network.nim", library, recogniser & file)
+  commandTeaching("tests/measured/teach_network.nim", library, recogniser & @[network, file])
 
 
 proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
@@ -272,13 +277,38 @@ proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
   execCmd(command.quoteShellCommand) == 0
 
 
+proc buildPrepare(): bool =
+  ## Build program that prepares speech.
+  execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_PREPARE) & " app/prepare.nim") == 0
+
+
+proc teachStress*(recogniser: seq[string], file: string): int =
+  ## Prepare voices whose stress is known, fit part that tells it, and write that part as text.
+  ##   Recogniser gives path of library, of model as store holds it, and of list of its symbols.
+  ##   Voices say same sentences for each model, and fit reads each model anew.
+  let folder = DIRECTORY_SPEECH / ("stress-" & VERSION_STRESS)
+  if not buildPrepare(): return 1
+  for seed in ROUNDS + 1 .. ROUNDS + ROUNDS_STRESS:
+    if not prepareVoices(recogniser[0], VOICES, seed, SENTENCES,
+      folder / "taught" / ($seed & ".binpb"), "stress"): return 1
+  if not prepareVoices(recogniser[0], VOICES_HELD, SEED_STRESS_HELD, SENTENCES_HELD,
+    folder / "held.binpb", "stress"): return 1
+  let part = folder / ("part-" & $getCurrentProcessId())
+  defer: removeFile(part)
+  result = execCmd("nim r --hints:off -d:release app/stress.nim " &
+      (recogniser & @[folder, part]).quoteShellCommand)
+  if result == 0 and not part.writePart(file): result = 1
+
+
 proc teach*(
-  teacher, learner: seq[string]; library, steps, file: string; waves: seq[string] = @[]
+  teacher, learner: seq[string]; published, network, library, steps, file: string;
+  waves: seq[string] = @[]
 ): int =
   ## Prepare speech where it is not ready, run course, and give exit code of what failed.
-  ##   Teacher and learner each give path of library, of model, and of list of its symbols.
+  ##   Teacher and learner each give path of library, of model that hears, and of its symbols.
+  ##     Published and network are same two models as store holds them, with no part of stress.
   ##     Chances of teacher over whole recording teach, so prepared speech stands in its folder.
-  ##     Model of learner learns, and file gets it.
+  ##     Network of learner learns, and file gets it.
   ##       It judges readings of speaker too, so it should never have learned from them.
   ##   Library is folder that `unpackLibrary` gives.
   ##   Waves are readings of passage by speaker whom model should serve, oldest first.
@@ -287,11 +317,9 @@ proc teach*(
     return 1
   createDir(DIRECTORY_SPEECH)
   let
-    folder = DIRECTORY_SPEECH / (teacher[1].digest & "-" & VERSION_SPEECH)
+    folder = DIRECTORY_SPEECH / (published.digest & "-" & VERSION_SPEECH)
     folder_speaker = DIRECTORY_SPEAKER / "phrases"
-  if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_PREPARE) &
-      " app/prepare.nim") != 0:
-    return 1
+  if not buildPrepare(): return 1
   if waves.len > 0 and not prepareSpeaker(learner, waves, folder_speaker): return 1
   removeDir(DIRECTORY_WAVES)  # Course takes hours, and needs phrases alone.
   for language in LANGUAGES:
@@ -309,8 +337,8 @@ proc teach*(
   # Check network that learns, then run course; false slopes would waste its two hours.
   let trial = DIRECTORY_SPEECH / "trial.onnx"
   defer: removeFile(trial)
-  result = execCmd(learner.commandNetwork(library, trial))
+  result = execCmd(learner.commandNetwork(network, library, trial))
   if result == 0:
     result = execCmd(commandTeaching(
-      "app/teach.nim", library, @[learner[1], learner[2], folder, steps, file] &
+      "app/teach.nim", library, @[network, learner[2], folder, steps, file] &
         (if waves.len > 0: @[folder_speaker] else: @[])))

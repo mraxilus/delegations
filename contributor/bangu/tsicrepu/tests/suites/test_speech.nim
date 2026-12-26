@@ -79,6 +79,6 @@ suite "Internal: Speech":
 
   test "Course without folder for its file is refused before anything is fetched":
     let recogniser = @["library", "model", "symbols"]
-    check teach(
-      recogniser, recogniser, "slopes", "1", directory / "missing" / "taught.onnx") == 1
+    check teach(recogniser, recogniser, "model", "model", "slopes", "1",
+      directory / "missing" / "taught.onnx") == 1
     check not DIRECTORY_SPEECH.dirExists

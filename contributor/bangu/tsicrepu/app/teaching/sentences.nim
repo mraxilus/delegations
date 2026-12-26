@@ -31,6 +31,7 @@ type  #  Define what voice says.
   Utterance* = object  ## Define one sentence, as text, as voice reads it, and as it sounds.
     text*, symbols*: string
     sounds*: seq[int]  ## Hold reading of each sound, in order.
+    stresses*: seq[bool]  ## Tell of each sound whether voice stresses it.
 
 const  #  Fix how often each choice falls, and what voice may say for each letter.
   WORDS = 2..9  ## Bound words of sentence.
@@ -134,8 +135,9 @@ func symbols(unit: Unit, voice: array[char, string]): string =
   else: voice[letter]
 
 
-func utter*(state: var Rand): Utterance =
+func utter*(state: var Rand, chance_moved = 0.0): Utterance =
   ## Make one random sentence, whose voice keeps one way to say each letter.
+  ##   Word that means something takes stress on any vowel at that chance, as learner may say it.
   var voice: array[char, string]
   for (letter, symbols) in SYMBOLS: voice[letter] = state.sample(symbols.splitWhitespace)
   for _ in 1..state.rand(WORDS):
@@ -160,7 +162,9 @@ func utter*(state: var Rand): Utterance =
       is_brivla = bare[^1].isVowel and
           toSeq(1..bare.high).anyIt(bare[it-1].isConsonant and bare[it].isConsonant)
       stressed =
-        if is_brivla and places.len > 1: places[^2]
+        if is_brivla and places.len > 1:
+          if chance_moved > 0 and state.rand(1.0) < chance_moved: state.sample(places)
+          else: places[^2]
         elif places.len > 0 and (is_name or state.rand(1.0) < CHANCE_STRESS_SHORT):
           state.sample(places)
         else: units.len
@@ -169,5 +173,6 @@ func utter*(state: var Rand): Utterance =
       let is_back = unit.letters == "n" and i < units.high and units[i+1].letters in ["g", "k", "x"]
       result.symbols.add(if is_back and state.rand(1) == 0: "ŋ" else: unit.symbols(voice))
       result.sounds.add unit.readings
+      result.stresses.add newSeqWith(unit.readings.len, i == stressed)
     if state.rand(1.0) < (if is_name: 0.7 else: CHANCE_PAUSE): result.symbols.add ','
   result.symbols = result.symbols.strip(chars = {' ', ','}) & "."

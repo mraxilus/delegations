@@ -61,9 +61,15 @@ func toSpeech*(samples: openArray[float32], frames: seq[Shares]): Speech =
     for chance in shares.flat: result.chances.add byte(chance * 255 + 0.5)
 
 
-func toSpeech*(samples: openArray[float32], sounds: seq[int]): Speech =
-  ## Make speech of voice.
-  Speech(samples: samples.toBytes, sounds: sounds.mapIt(byte(it)))
+func toSpeech*(
+  samples: openArray[float32]; sounds: seq[int]; stresses: seq[bool] = @[]
+): Speech =
+  ## Make speech of voice, with stress of each sound where that teaches.
+  Speech(
+    samples: samples.toBytes,
+    sounds: sounds.mapIt(byte(it)),
+    stresses: stresses.mapIt(byte(it))
+  )
 
 
 proc write*(speeches: seq[Speech], path: string) =
@@ -71,16 +77,19 @@ proc write*(speeches: seq[Speech], path: string) =
   writeFile(path, Protobuf.encode(corpora_schema.Corpus(speeches: speeches)))
 
 
+proc readSpeeches*(path: string): seq[Speech] =
+  ## Read speeches of file; raise `ValueError` where bytes hold none.
+  try: Protobuf.decode(cast[seq[byte]](readFile(path)), corpora_schema.Corpus).speeches
+  except SerializationError as error:
+    raise newException(ValueError,
+      "File should hold prepared speech; got `" & error.msg & "` for `" & path & "`.")
+
+
 proc add*(corpora: var Corpora, path: string, weight = 1.0) =
   ## Add speeches of file, but those of people that are shorter than one clip.
   ##   Speech of people is drawn by its length, so each second of it comes as often as any other.
   ##   Raise `ValueError` where bytes hold no speech.
-  let corpus =
-    try: Protobuf.decode(cast[seq[byte]](readFile(path)), corpora_schema.Corpus)
-    except SerializationError as error:
-      raise newException(ValueError,
-        "File should hold prepared speech; got `" & error.msg & "` for `" & path & "`.")
-  for speech in corpus.speeches:
+  for speech in path.readSpeeches:
     let
       count = speech.samples.len div 2
       is_people = speech.sounds.len == 0
@@ -117,7 +126,7 @@ proc sample(corpora: Corpora, state: var Rand): Speech =
   corpora.speeches[min(at, corpora.speeches.high)]  # Draw can reach last weight itself.
 
 
-proc cut(speech: Speech; first, count: int): seq[float32] =
+func cut*(speech: Speech; first, count: int): seq[float32] =
   ## Take samples of speech.
   cast[seq[char]](speech.samples[2*first ..< 2*(first+count)]).toSamples
 

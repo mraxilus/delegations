@@ -40,6 +40,7 @@ message Attribute {
 message Tensor {
   repeated int64 dims = 1 [packed = false];
   int32 data_type = 2;
+  repeated float float_data = 4;
   string name = 8;
   bytes raw_data = 9;
 }

@@ -1,6 +1,7 @@
 ## Make speech ready that `teach` learns from: open recordings, synthetic voices, or speaker.
 ##   Published model hears each recording of people whole, and its chances teach.
 ##   Kokoro says random sentences of lojban, and their text teaches.
+##     It says some for stress too, where half of long words take it on any vowel (`stress.nim`).
 ##   Speaker reads passage, and its text teaches where judge finds no slip (#919D14).
 ##     Word that speaker said again teaches at its best alone (`repeats.nim`).
 ##     Newest right reading of sentence counts most, and each older one half as much as next.
@@ -22,8 +23,11 @@ import ./teaching/[corpora, marks, passage, phrases, repeats, sentences, texts, 
 const  #  Bound recordings, and name usage.
   SECONDS_MOST = 20  ## Bound recording, since memory of model grows with square of its length.
   THREADS_PREPARE = 4  ## Fix threads of model.
+  CHANCE_MOVED = 0.5  ## Fix how often long word takes stress on any vowel, where stress teaches.
+    ##   Rule of 3.9 alone would teach place in word, and learner puts stress elsewhere.
   USAGE = "Usage: prepare people <library> <model> <symbols> <folder> <file>\n" &
       "       prepare speaker <library> <model> <symbols> <folder> <file.wav>...\n" &
+      "       prepare stress <library> <kokoro> <seed> <sentences> <file> <voice>...\n" &
       "       prepare voices <library> <kokoro> <seed> <sentences> <file> <voice>...\n"
 
 
@@ -41,8 +45,10 @@ proc preparePeople(library, model, symbols, folder, file: string) =
   speeches.write(file)
 
 
-proc prepareVoices(library, kokoro: string; seed, count: int; file: string; paths: seq[string]) =
-  ## Say random sentences with voices, and write their samples with their sounds.
+proc prepareVoices(
+  library, kokoro: string; seed, count: int; file: string; paths: seq[string]; chance_moved: float
+) =
+  ## Say random sentences with voices, and write their samples with their sounds and stresses.
   let
     model = initModel(library, kokoro, THREADS_PREPARE)
     styles = paths.mapIt(it.toStyle)
@@ -50,8 +56,9 @@ proc prepareVoices(library, kokoro: string; seed, count: int; file: string; path
     state = initRand(seed)
     speeches: seq[Speech]
   for _ in 1..count:
-    let utterance = state.utter
-    speeches.add model.say(utterance.symbols, styles, state).toSpeech(utterance.sounds)
+    let utterance = state.utter(chance_moved)
+    speeches.add model.say(utterance.symbols, styles, state).toSpeech(
+      utterance.sounds, utterance.stresses)
   speeches.write(file)
 
 
@@ -99,9 +106,10 @@ proc main(): int =
     if arguments.len == 6 and arguments[0] == "people":
       preparePeople(arguments[1], arguments[2], arguments[3], arguments[4], arguments[5])
       return 0
-    if arguments.len > 6 and arguments[0] == "voices":
+    if arguments.len > 6 and arguments[0] in ["voices", "stress"]:
+      let chance_moved = if arguments[0] == "stress": CHANCE_MOVED else: 0
       prepareVoices(arguments[1], arguments[2], arguments[3].parseInt, arguments[4].parseInt,
-        arguments[5], arguments[6..^1])
+        arguments[5], arguments[6..^1], chance_moved)
       return 0
     if arguments.len > 5 and arguments[0] == "speaker":
       prepareSpeaker(arguments[1], arguments[2], arguments[3], arguments[4], arguments[5..^1])
