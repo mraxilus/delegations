@@ -17,6 +17,9 @@ import std/options
 type  #  Define measures, their coverage, and figures.
   Measure* {.pure.} = enum  ## Define each quantity that Watch takes.
     Time,  ## Measure milliseconds of clock.
+    TimeProcessor,
+      ## Measure milliseconds that processor spent on threads of program, where start asks for it.
+      ##   Over `Time`, it gives cores at work: 0 where stage waits, 3 where three threads run.
     Copies,  ## Count values copied, each with all that it holds as one.
     BytesCopied,
     Fills,  ## Count stretches of memory filled with one byte, as default value is.
@@ -25,7 +28,10 @@ type  #  Define measures, their coverage, and figures.
     BytesAllocated,
     BytesHeld,  ## Give growth of memory that thread holds; below 0 where it gave more back.
     Elements,  ## Count elements of page made, attached or not.
-    SizesRead  ## Count reads of size or place on page, each of which can force layout.
+    SizesRead,
+      ## Count reads of size or place on page, each of which can force layout.
+      ##   Call that needs layout by itself counts too, as `focus` or scroll does.
+    TimeLayoutForced  ## Measure milliseconds that those reads took, nearly all of it layout.
 
   Coverage* {.pure.} = enum  ## Define how far figures of one measure reach.
     Absent,  ## Say that no figure can be taken here.

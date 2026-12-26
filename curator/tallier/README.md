@@ -97,6 +97,14 @@ These hold for each type of project:
 - **Counts slow what they count.** Small copies on a page run about three times slower while tallier
   counts them. For times as they are, use `TALLY_PAGE.start(is_counting = false)`. A tally that
   measures already ignores a second `start`, so stop it before you change this.
+- **A stage that waits, or that runs on several cores,** shows by the time of the processor. Ask for
+  it with `TALLY_PAGE.start(should_time_processor = true)`, with counts or without. Divide
+  `Measure.TimeProcessor` by `Measure.Time` to get the cores at work. A stage that waits for another
+  program reads about 0, and one that runs three threads reads about 3. It costs 0.35 µs more for
+  each stage, and it needs Linux.
+- **A slow stage of a page with no copies** may force layout. `Measure.TimeLayoutForced` then gives
+  its milliseconds, and `Measure.SizesRead` counts the calls that can force it, as `offsetWidth`,
+  `focus` and a scroll. `callers(Measure.SizesRead)` names the routines behind them.
 - **A second cut of the same time** is a second `Tally`, over an enum of its own. So is an act that
   comes far more often than the others, as each word of a stream. In one tally, `times` and `shares`
   mix it with them, and it pushes their rows out.
@@ -132,21 +140,33 @@ These hold for each type of project:
   `times = 10_000` beside it keeps more times alone, for `times` and `shares`. The choice holds for
   each later start.
 - **Without that call,** a tally keeps 480 frames with their rows, 64 of each other unit, and 2,048
-  times of each. With 10 stages, a row takes 2 kB, and a time takes 8 bytes.
+  times of each. With 10 stages, a row takes 2.4 kB, and a time takes 8 bytes.
 - **Give both the same reach where one picture takes both.** Else a curve of `shares` can hold a
   slow act that `most` or `slowest` lost, and its axis ends too soon.
+
+### Where a name of yours meets a name of tallier
+
+- **A local or a parameter named `stage`, `act`, `run` or `batch` hides the call of that name.** Nim
+  2.4.4 then says `expression 'draw()' has no type (or is ambiguous)`, and names neither. Give your
+  local another name, or write `tallier.stage(TALLY_PAGE, Stage.Draw): draw()`.
+- **The import brings 15 types**: `Caller`, `Coverage`, `Figures`, `Gap`, `Instrument`, `Measure`,
+  `Opening`, `Part`, `Reading`, `Routine`, `Row`, `Tally`, `Task`, `Unit` and `Unseen`. Where
+  another module of yours holds a type of that name, Nim says `undeclared field` at its members.
+  Leave out those that you name yourself, as `import tallier except Part, Row`. You still reach each
+  one as `tallier.Part`.
 
 ## What it counts
 
 | Measure | Page | Compiled program on Linux |
 | --- | --- | --- |
 | `Time` | whole, in steps of 0.1 ms in Chromium | whole |
+| `TimeProcessor` | absent | whole, where `start` asks for it |
 | `Copies`, `BytesCopied` | at least | at least |
 | `Fills`, `BytesFilled` | absent | at least |
 | `Allocations` | at least: typed arrays alone | whole, at least or absent, by the build |
 | `BytesAllocated` | at least: typed arrays alone | whole or absent, by the build |
 | `BytesHeld` | absent | at least: the thread that asks. Absent with `-d:useMalloc` |
-| `Elements`, `SizesRead` | at least | absent |
+| `Elements`, `SizesRead`, `TimeLayoutForced` | at least | absent |
 
 - **Some routines have no name.** A compiler can put a routine inline, or jump to its last call, and
   its caller is then named. A stripped program names nobody, and nor do blocks that Nim counts
@@ -158,8 +178,11 @@ These hold for each type of project:
 - **On a page, some copies and blocks escape.** They are a part of a list passed as an open array,
   and the `slice` of a typed array.
 - **On a page, some elements escape.** The parser of the page makes them, or `DOMParser`,
-  `outerHTML`, `insertRow` or `new Image()`. Others stand in a `<template>`. A read of the size of
-  the window escapes too.
+  `outerHTML`, `insertRow` or `new Image()`. Others stand in a `<template>`.
+- **On a page, the time of a style escapes.** `getComputedStyle` counts as one read. But the layout
+  comes later, as the page reads `width` from what it gave. Read `offsetWidth` right before it, and
+  the time moves there. `showModal`, `execCommand`, and a read of the size of the window escape
+  whole.
 - **One case counts too many elements.** An element of its own kind can take older ones in as it
   joins the page. Markup that makes it counts those too.
 - **A typed array names its real constructor while tallier counts.** So a comparison of its

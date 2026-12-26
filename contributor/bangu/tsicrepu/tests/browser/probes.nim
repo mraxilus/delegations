@@ -96,23 +96,91 @@ proc watchPage*() {.importjs: """(() => {
   const post = Worker.prototype.postMessage;
   window.words_said = [];
   window.kinds_asked = [];
+  window.loudness_asked = [];
   new MutationObserver(() => window.words_said.push(status.textContent))
     .observe(status, {childList: true});
   Worker.prototype.postMessage = function (message, ...rest) {
     window.kinds_asked.push(message.kind);
+    window.loudness_asked.push((message.samples ?? []).reduce(
+      (most, sample) => Math.max(most, Math.abs(sample)), 0));
     return post.call(this, message, ...rest);
   };
   Object.defineProperty(navigator, 'clipboard', {value: {
     writeText: async text => { window.text_copied = text; },
   }});
 })()""".}
-  ## Remember each word of status, each kind of ask to worker, and last text copied.
+  ## Remember each word of status, kind and loudest sample of each ask to worker, and last text
+  ##     copied.
 proc wordsSaid*(): seq[cstring] {.importjs: "window.words_said@".}
   ## Give words of status, one for each time that page wrote them.
 proc kindAsked*(): int {.importjs: "window.kinds_asked.at(-1)@".}
   ## Give kind of last ask to worker.
+proc kindsAsked*(): int {.importjs: "window.kinds_asked.length@".}
+  ## Count asks to worker.
+proc loudnessAsked*(count: int): float {.importjs: "Math.max(...window.loudness_asked.slice(-#))".}
+  ## Give loudest sample in so many last asks to worker, which is 0 where they hold none.
 proc textCopied*(): cstring {.importjs: "window.text_copied@".}
   ## Give last text that page copied.
+
+
+
+#[ Sound ]#
+
+proc watchPlayed*() {.importjs: """(() => {
+  const own = AudioBufferSourceNode.prototype, {start, stop} = own;
+  window.sounds_played = [];
+  own.start = function (...rest) {
+    const sound = {samples: this.buffer.getChannelData(0), rate: this.buffer.sampleRate,
+      is_playing: true};
+    window.sounds_played.push(sound);
+    this.addEventListener('ended', () => { sound.is_playing = false; });
+    this.stop = (...at) => { sound.is_playing = false; stop.apply(this, at); };
+    return start.apply(this, rest);
+  };
+})()""".}
+  ## Remember each sound that page plays from now on.
+proc countPlaying*(): int {.importjs:
+  "window.sounds_played.filter(sound => sound.is_playing).length@".}
+  ## Count sounds that page plays now, and did not stop.
+proc loadRecording*(address: cstring): Future[void] {.importjs: """(async address => {
+  const context = new OfflineAudioContext(1, 1, 16000);
+  const audio = await context.decodeAudioData(await (await fetch(address)).arrayBuffer());
+  const channels = Array.from({length: audio.numberOfChannels}, (_, i) => audio.getChannelData(i));
+  window.recording = channels[0].map((_, i) =>
+    channels.reduce((sum, channel) => sum + channel[i], 0) / channels.length);
+})(#)""".}
+  ## Decode recording of server for `comparePlayed`, at rate at which page decodes it.
+proc comparePlayed*(first, after: int): JsObject {.importjs: """((first, after) => {
+  const {samples, rate} = window.sounds_played.at(-1), around = rate / 4;
+  const start = Math.max(0, first - around);
+  const own = samples.subarray(first - start, after - start);
+  const said = window.recording.subarray(first, Math.min(after, window.recording.length));
+  const loudest = part => part.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  const multiply = (left, right) => left.reduce((sum, sample, i) => sum + sample * right[i], 0);
+  const count_edge = rate / 1000;
+  return {
+    rate, count: samples.length,
+    count_wanted: Math.min(window.recording.length, after + around) - start,
+    likeness: multiply(own, said) / Math.sqrt(multiply(own, own) * multiply(said, said)),
+    peak: loudest(own), peak_all: loudest(samples), peak_said: loudest(said),
+    edge: Math.max(loudest(samples.subarray(0, count_edge)),
+      loudest(samples.subarray(-count_edge))),
+  };
+})(#, #)""".}
+  ## Compare last sound that page played with recording that it cut syllable from.
+  ##   `likeness` is correlation over syllable, and `edge` is loudest of first and last millisecond.
+proc quieten*(share: float) {.importjs: """(share => {
+  const own = OfflineAudioContext.prototype, decode = own.decodeAudioData;
+  own.decodeAudioData = async function (...rest) {
+    const audio = await decode.apply(this, rest);
+    for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+      const samples = audio.getChannelData(channel);
+      samples.forEach((sample, i) => { samples[i] = sample * share; });
+    }
+    return audio;
+  };
+})(#)""".}
+  ## Let each recording from now on come at share of its level, as from microphone without gain.
 
 
 

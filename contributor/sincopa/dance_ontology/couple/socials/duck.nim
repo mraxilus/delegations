@@ -1,8 +1,7 @@
 ## Write down thirty seconds of social salsa that hold duck, as measured off video.
 ##
-##   Video is `jiSODAi7g5M` on YouTube: two dancers at Paris International Salsa Congress of 2016.
+##   Video is held by Architect, so no link to it and no picture of it is in repository.
 ##     Stretch holds swaps, wraps, blocks, duck, dip, and nine spins past whole turn.
-##     Video itself is not in repository, and neither is any picture of it.
 ##   `reading` says what each table means, and turns them into score.
 
 {.experimental: "strictFuncs".}

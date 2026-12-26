@@ -71,10 +71,10 @@ type  #  Define what map holds.
     is_own*: bool  ## Say whether it lies on its own body, and not on partner.
     grounds*: set[Ground]
 
-  Folding* = object  ## Define high lock of one arm, tried on one state.
+  Folding* = object  ## Define high lock of one arm, or of one arm of each dancer, tried on state.
     found*: int
-    arm*: Arm
-    stand*: Option[Stand]  ## Hold its pose, elbow and wrist of locked arm left out of room.
+    folded*: set[Arm]
+    stand*: Option[Stand]  ## Hold its pose, elbow and wrist of each locked arm left out of room.
 
 const  #  Lay out places of body.
   BEARINGS_LAID = 8  ## Try so many bearings about body.
@@ -344,53 +344,60 @@ func isFoldable(state: State, arm: Arm): bool =
   true
 
 
-func isFolded(figure: Figure, arm: Arm): bool =
-  ## Decide whether arm as placed is in high lock: hand on own shoulder, and elbow ahead of it.
+func isFolded(figure: Figure, folded: set[Arm]): bool =
+  ## Decide whether each such arm is in high lock: hand on own shoulder, and elbow ahead of it.
   ##   Elbow over its shoulder is raised, and not in front, though hand can lie there then too.
-  let elbow = figure.chests[arm.dancer].toOwn(figure.elbow(arm))
-  distance(figure.tip(arm).at, figure.landing(arm).at) <= GAP_FOLDED and
-    elbow.y > 0.0 and elbow.z <= UP_SHOULDER
+  for arm in folded:
+    let elbow = figure.chests[arm.dancer].toOwn(figure.elbow(arm))
+    if distance(figure.tip(arm).at, figure.landing(arm).at) > GAP_FOLDED: return false
+    if elbow.y <= 0.0 or elbow.z > UP_SHOULDER: return false
+  true
 
 
-proc fold(desk: var Desk; found: Found; arm: Arm): Option[Stand] =
-  ## Find pose where one held hand lies on top of its own shoulder.
+proc fold(desk: var Desk; found: Found; folded: set[Arm]): Option[Stand] =
+  ## Find pose where held hand of each arm named lies on top of its own shoulder.
   ##   It is first one that leaves every other joint clear, at facing nearest half turn.
   ##     Where none does, it is one with most room.
-  ##   Elbow and wrist of that arm are left out of room (`states.initStand`).
+  ##   Elbow and wrist of those arms are left out of room (`states.initStand`).
   ##   Cost: off half turn it starts from fewer poses, since each facing asks again.
-  let
-    state = found.state
-    link = state.hold.link(arm).get
-    partner =
-      if arm.dancer == Dancer.Lead: arm(Dancer.Follow, state.hold[link].get)
-      else: arm(Dancer.Lead, link)
+  let state = found.state
   var contact = Contact(hold: state.hold)
-  contact.rests[arm] = some(initSite(arm.side, WAY_FOLDED).ownSite)
+  for arm in folded: contact.rests[arm] = some(initSite(arm.side, WAY_FOLDED).ownSite)
   var figure = initFigure(contact)
 
   proc start(pose: Pose, guide: Guide, hint: Vector): Pose =
-    ## Lay hand on own shoulder with elbow ahead, and let partner reach there.
+    ## Lay each such hand on own shoulder with elbow ahead, and let partner reach there.
     ##   Wound arm of partner stays as it was laid, since reaching straight undoes its way round.
+    ##   Two hands of one connection start half way between both shoulders.
     result = pose
     figure.place(guide.turned, pose)
-    let
-      chest = figure.chests[arm.dancer]
-      shoulder = chest.toRoom((OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER))
-      tip = figure.landing(arm).at
-      elbow =
-        shoulder + chest.right * (hint.x * arm.hand) + chest.fore * hint.y + chest.up * hint.z
-    result.setPoint(link.grip, tip)
-    result.setPoint(arm.elbow, elbow)
-    result.setPoint(arm.wrist, tip + (elbow - tip).unit.get * DEPTH_LAID)
-    if not state.is_wound[partner]: result.reachTo(partner, tip, guide.turned, guide.stoops)
+    for arm in folded:
+      let
+        link = state.hold.link(arm).get
+        partner =
+          if arm.dancer == Dancer.Lead: arm(Dancer.Follow, state.hold[link].get)
+          else: arm(Dancer.Lead, link)
+        chest = figure.chests[arm.dancer]
+        shoulder = chest.toRoom((OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER))
+        tip = figure.landing(arm).at
+        elbow =
+          shoulder + chest.right * (hint.x * arm.hand) + chest.fore * hint.y + chest.up * hint.z
+      result.setPoint(arm.elbow, elbow)
+      result.setPoint(arm.wrist, tip + (elbow - tip).unit.get * DEPTH_LAID)
+      if partner in folded:
+        result.setPoint(link.grip, (tip + figure.landing(partner).at) * 0.5)
+        continue
+      result.setPoint(link.grip, tip)
+      if not state.is_wound[partner]: result.reachTo(partner, tip, guide.turned, guide.stoops)
 
   var facing = 0  # Count facings asked, so that each has own lays and own way of hand to shoulder.
   for ring in 0..STEPS_OFF:
     for (ask, off) in state.facings(ring):
       var guide = ask.guide
-      guide.is_folded[arm] = true
-      guide.landing[arm] = FIRM_LAID
-      guide.depth[arm] = DEPTH_LAID
+      for arm in folded:
+        guide.is_folded[arm] = true
+        guide.landing[arm] = FIRM_LAID
+        guide.depth[arm] = DEPTH_LAID
 
       # Start as state stands or is laid out, and with hand put on shoulder from there.
       #   Off half turn, hand is put there one way for each start.
@@ -412,7 +419,7 @@ proc fold(desk: var Desk; found: Found; arm: Arm): Option[Stand] =
         for wider in [0.0, WIDER]:
           guide.wider = wider
           var stand = desk.tried(figure, state, guide, pose)
-          if stand.isNone or not figure.isFolded(arm): break
+          if stand.isNone or not figure.isFolded(folded): break
           stand.get.off = off
           if result.isNone or stand.get.room > result.get.room: result = stand
           if stand.get.room >= NEAR: return
@@ -420,15 +427,22 @@ proc fold(desk: var Desk; found: Found; arm: Arm): Option[Stand] =
 
 
 proc foldings*(map: Map): seq[Folding] =
-  ## Try high lock on each arm that may take one, in each state that is not refused.
+  ## Try high lock on one arm of either dancer, and on one of each, where they may take it.
+  ##   It is tried in each state that is not refused.
   ##   Arms that are same question are asked once, by first of them (`states.twins`).
   var desk: Desk
   for i, found in map.founds:
     if found.verdict == Verdict.Refused: continue
-    for arm in Arm:
-      if not found.state.isFoldable(arm): continue
-      if found.state.twins(arm).anyIt(it < arm): continue
-      result.add Folding(found: i, arm: arm, stand: desk.fold(found, arm))
+    var ways: array[Dancer, seq[set[Arm]]]
+    for who in Dancer:
+      ways[who].add {}
+      for side in Side:
+        if found.state.isFoldable(arm(who, side)): ways[who].add {arm(who, side)}
+    for lead in ways[Dancer.Lead]:
+      for follow in ways[Dancer.Follow]:
+        let folded = lead + follow
+        if folded == {} or folded != found.state.twins(folded)[0]: continue
+        result.add Folding(found: i, folded: folded, stand: desk.fold(found, folded))
 
 
 
@@ -440,25 +454,32 @@ const INTRO = """
 Generated by `nim r tools/build.nim states` from `couple/map.nim`. Do not edit it by hand.
 
 A state is a hold, the height of each connection, the facing at a half turn, and how each held arm
-lies. Each state stands here once. Its mirror twin gets the same answer. So does the state where the
-two dancers change parts. Which connection lies over the other is no part of a state.
+lies. Its name is the one that the sheet of the Architect gives, with the facing behind it. A height
+stands at the end of a connection where neither arm has a modifier, since the sheet has no column
+for it. Each state stands here once. Its mirror twin gets the same answer. So does the state where
+the two dancers change parts. Which connection lies over the other is no part of a state.
 
 | Words | Meaning |
 | --- | --- |
-| open | the arm goes to the partner by the short way round its own body |
-| wrap | it goes the long way, across the own front |
-| lock | it goes the long way, behind the own back, held low |
-| at neck | it goes the long way, behind the own neck, held high, which is no high lock |
+| `L`, `R` | the left and the right arm of the lead |
+| `l`, `r` | the left and the right arm of the follow |
+| `L–to–l low` | both arms go to the partner by the short way round their own bodies, held low |
+| `L-Wrap-Low` | the arm goes the long way, across the own front |
+| `L-Lock-Low` | the arm goes the long way, behind the own back |
 | at ease | a pose exists where each joint of a held arm stays clear of its end |
-| at ease 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
+| 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
 | near an end | poses exist, and in each one that was found some joint is pressed to its end |
 | refused | no pose that was found keeps every limit |
 | room | degrees between that joint and its end, in the pose that leaves most |
-| half turns | how many of those that lead to a state are danced whole, of how many there are |
+| half turns | how many of those that lead to a state are danced whole, then how many there are |
 
 The search starts from nothing, so it can miss a pose. A half turn toward a refused state is a
 second look for one. A dancer may stand up to 30 degrees off a half turn, and a half turn ends at an
-exact one. A high lock is no state of its own, so it is tried on each state below.
+exact one.
+
+A high lock lays the held hand on top of the own shoulder, with the elbow in front (rule 37). It goes
+round nothing, so it is no state of its own here, and is tried on each state below. An arm behind the
+own neck is no state either, since the Architect calls it painful.
 """  ## Open report: what its words mean, and what it cannot say.
 
 
@@ -471,7 +492,7 @@ func say*(best: Option[Stand]): string =
   case best.verdict
   of Verdict.Refused: "refused"
   of Verdict.Pressed: "near an end"
-  of Verdict.EasedOff: &"at ease {best.get.off.toDegrees} off"
+  of Verdict.EasedOff: &"{best.get.off.toDegrees} off"
   of Verdict.Eased: "at ease"
 
 
@@ -480,38 +501,18 @@ func sayNearest(best: Option[Stand]): string =
   if best.isNone: return " | |"
   let
     (arm, joint) = best.get.joint
-    whose =
-      if joint == Joint.Waist: &"{arm.dancer}" else: &"{arm.dancer} {toLowerAscii($arm.side)}"
+    whose = if joint == Joint.Waist: $arm.dancer else: arm.brief
   &" {toLowerAscii($joint)}, {whose} | {best.get.room.toDegrees} |"
 
 
-func sayArm(state: State, who: Dancer): string =
-  ## Say which arm of one dancer is wound, and how.
-  result = "open"
-  for side in Side:
-    let arm = arm(who, side)
-    if state.is_wound[arm]:
-      let lie = if state.lie(arm) == Lie.Nape: "at neck" else: toLowerAscii($state.lie(arm))
-      result = &"{toLowerAscii($side)} {lie}"
+func toItem(state: State): string = "- " & state.name
+  ## Write state as item of list.
 
 
-func toItem(state: State): string =
-  ## Write state as item of list, with its arms on line of their own.
-  let held = &"{state.nameHeld}, {state.nameFacing}"
-  result = "- " & held
-  if state.name.len > held.len: result.add ",\n  " & state.name[held.len + 2 .. ^1]
-
-
-func cells*(found: Found): array[3, string] =
-  ## Write what tells state from others under its heading: facing, then arms of each dancer.
-  let position =
-    if found.state.isAbove and found.state.hold.isTwo: " " & POSITIONS[abs(found.state.crossed)]
-    else: ""
-  [
-    found.state.nameFacing & position,
-    found.state.sayArm(Dancer.Lead),
-    found.state.sayArm(Dancer.Follow),
-  ]
+func isShared(map: Map, folding: Folding): bool =
+  ## Say whether both dancers lock same connection.
+  let hold = map.founds[folding.found].state.hold
+  folding.folded.card == 2 and folding.folded.mapIt(hold.link(it)).deduplicate.len == 1
 
 
 func reportFoldings(map: Map, foldings: seq[Folding]): string =
@@ -519,35 +520,30 @@ func reportFoldings(map: Map, foldings: seq[Folding]): string =
   result = "\n## High locks\n\n" & """
 In a high lock, the held hand lies on top of the own shoulder, with the elbow in front (rule 37).
 It was tried on each open arm that is held high, where that dancer has no other modifier (rule 39).
-Two arms that ask the same question stand here once. The shape itself folds the elbow and the wrist
-of that arm close to their ends. So those two joints are left out here, and the verdict speaks of
-every other joint.
+It was tried on one dancer, and on both at once. The shape itself folds the elbow and the wrist of
+that arm close to their ends. So those two joints are left out here, and the verdict speaks of every
+other joint.
 
-| Facing | High locks | At ease | Off | Near an end | Refused |
+| Locked | High locks | At ease | Off | Near an end | Refused |
 | --- | --- | --- | --- | --- | --- |
 """
-  let facings = map.founds.mapIt(it.state.nameFacing).deduplicate
   func count(name: string, foldings: seq[Folding]): string =
     ## Write one row of counts.
     result = &"| {name} | {foldings.len} |"
     for verdict in countdown(Verdict.high, Verdict.low):
       result.add &" {foldings.countIt(it.stand.verdict == verdict)} |"
     result.add '\n'
-  for facing in facings:
-    result.add count(
-      facing, foldings.filterIt(map.founds[it.found].state.nameFacing == facing))
+  result.add count("one arm", foldings.filterIt(it.folded.card == 1))
+  result.add count(
+    "both arms of one connection", foldings.filterIt(map.isShared(it)))
+  result.add count(
+    "one arm of each dancer, on two connections",
+    foldings.filterIt(it.folded.card == 2 and not map.isShared(it)))
   result.add count("All", foldings)
-  for (verdict, opening) in [
-    (Verdict.Refused, "No pose was found for these:"),
-    (Verdict.Pressed,
-      "In these, each pose that was found presses some other joint. A longer search can free one:"),
-  ]:
-    result.add &"\n{opening}\n\n"
-    for folding in foldings:
-      if folding.stand.verdict != verdict: continue
-      let arm = folding.arm
-      result.add &"{map.founds[folding.found].state.toItem}:\n  " &
-        &"{toLowerAscii($arm.side)} hand of {arm.dancer} on its own shoulder\n"
+  result.add "\n| State | Verdict | Nearest end | Room |\n| --- | --- | --- | --- |\n"
+  for folding in foldings:
+    let name = map.founds[folding.found].state.name(folding.folded)
+    result.add &"| {name} | {folding.stand.say} |{folding.stand.sayNearest}\n"
 
 
 func report*(map: Map, layings: seq[Laying], foldings: seq[Folding]): string =
@@ -572,22 +568,21 @@ func report*(map: Map, layings: seq[Laying], foldings: seq[Folding]): string =
     "not refused. They start where every arm is open,\nand where a chain is wound half a turn at " &
     &"most. These {offs.len} stand off the half turn alone, so\nno half turn ends in one:\n\n"
   for found in offs: result.add found.state.toItem & "\n"
-  result.add &"\nThe other {fars.len - offs.len} stand at the half turn, and no route to them " &
-    "was found:\n\n"
+  result.add "\nThese stand at the half turn, and no route that was found leads to them:\n\n"
   for found in fars:
     if found.stands.len > 0: result.add found.state.toItem & "\n"
 
   # List states of each hold.
   for held in helds:
-    result.add &"\n## {held}\n\n| Facing | Lead | Follow | Verdict | Nearest end | Room | " &
-      "Half turns |\n| --- | --- | --- | --- | --- | --- | --- |\n"
+    result.add &"\n## {held}\n\n| State | Verdict | Nearest end | Room | Half turns |\n" &
+      "| --- | --- | --- | --- | --- |\n"
     for i, found in map.founds:
       if found.state.nameHeld != held: continue
       let
         steps = map.steps.filterIt(i in [it.first, it.last])
         best = found.roomiest
-      result.add "| " & found.cells.join(" | ") & &" | {best.say} |{best.sayNearest} " &
-        &"{steps.countIt(it.is_whole)} of {steps.len} |\n"
+      result.add &"| {found.state.name} | {best.say} |{best.sayNearest} " &
+        &"{steps.countIt(it.is_whole)}/{steps.len} |\n"
 
   # Say which place no free hand comes to.
   result.add "\n## Free hands\n\nEach free hand of a state with one connection was laid on the " &
@@ -600,6 +595,6 @@ func report*(map: Map, layings: seq[Laying], foldings: seq[Folding]): string =
       state = map.founds[laying.found].state
       whose = if laying.is_own: "its own body" else: "the partner"
     if lacks.len == 0: continue
-    result.add &"{state.toItem}:\n  {toLowerAscii($laying.arm.side)} hand of " &
-      &"{laying.arm.dancer}, on {whose}: {toLowerAscii(lacks.join(\", \"))}\n"
+    result.add &"{state.toItem}:\n  hand {laying.arm.brief}, on {whose}: " &
+      toLowerAscii(lacks.join(", ")) & "\n"
   result.add map.reportFoldings(foldings)

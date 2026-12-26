@@ -98,7 +98,8 @@ proc readArticle(path: string): Article =
   ##       le seljdi pe le ju'agri
   let node =
     try: parseFile(path)
-    except JsonParsingError as error: quit "Answer is no JSON; got `" & error.msg & "`.", 1
+    except JsonParsingError as error: quit "le danfu cu bilga lo ka mapti `JSON` .i ku'i `" &
+        error.msg & "`", 1
   let page = node["query"]["pages"][0]
   result = Article(
     title: page["title"].getStr,
@@ -116,15 +117,17 @@ proc readArticles*(directory: string): Articles =
   var names: seq[string]
   for kind, name in walkDir(directory, relative = true):
     if kind == pcFile and name.endsWith(".json"): names.add name
-  if names.len == 0: quit "Answers are missing; save `" & URL_API & "`; got `" & directory & "`.", 1
+  if names.len == 0: quit "su'o danfu cu bilga lo ka zasti .i ko punji lo danfu pe `" & URL_API &
+    "` fi le datnyveiste .i ku'i `" & directory & "`", 1
   names.sort
   for name in names: result.articles.add readArticle(directory / name)
   let (output, code) = execCmdEx(
     "sha256sum " & names.mapIt(quoteShell(it)).join(" "), workingDir = directory
   )
-  if code != 0: quit "Digest could not be read; got `" & output.strip & "`.", 1
+  if code != 0: quit "le snina'u cu bilga lo ka ka'e se tcidu .i ku'i `" & output.strip & "`", 1
   let (total, code_total) = execCmdEx("sha256sum", input = output)
-  if code_total != 0: quit "Digest could not be read; got `" & total.strip & "`.", 1
+  if code_total != 0: quit "le snina'u cu bilga lo ka ka'e se tcidu .i ku'i `" &
+      total.strip & "`", 1
   result.digest = total.splitWhitespace[0]
 
 

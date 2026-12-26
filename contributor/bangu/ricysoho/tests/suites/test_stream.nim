@@ -15,17 +15,19 @@
 ##
 ## ni'o lo se cipra na ca vasru lo cunpoi poi vasru lo cmene .a lo fu'ivla .a lo nu sitna
 ##   .i le cipra cu cipra le cmene .e le fu'ivla .e le nu sitna sepi'o lo mupli pe `CLL` po'o
-##   .i `test_prose.nim` cipra lo nu sitna ta'i di'u
+##   .i `test_prose.nim` cipra lo nu sitna ta'i la'e di'u
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, sequtils, strutils, tables, unittest]
+import std/[importutils, options, random, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[dictionary, forms, selmaho, stream, tanru]
+import ../../src/ricysoho/[dictionary, forms, selmaho, stream {.all.}, tanru]
 import ../../src/ricysoho/lists/[cmavo, gismu]
+from ../../src/ricysoho/prose {.all.} import writtenAt
+import ./texts_built
 
 
 const  # lo stodi pe le cipra pe le porsi be lo valsi
@@ -44,7 +46,7 @@ const  # lo stodi pe le cipra pe le porsi be lo valsi
     ("¥", @["ponjo", "ja", "jungo", "rupnu"]),
   ]
     ## lo jdini sinxa .e lo valsi poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D1 a`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D1 a`
   WORDS_SIGNED = [
     "lo", "be", "li", "be'o", "ku", "ronru'u", "rupnu", "fepni", "ponjo", "ja", "jungo",
   ]
@@ -59,10 +61,10 @@ const  # lo stodi pe le cipra pe le porsi be lo valsi
     ##   .i ro le selci'a cu vasru su'e xa pagbu pe `MARKS_SIGNED`
   PREFIXES_RULED = [("+", "ma'u"), ("-", "ni'u"), ("−", "ni'u"), ("~", "ji'i")]
     ## lo sinxa poi lidne lo namcu .e le cmavo pe `PA` poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D4 b`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D4 b`
   CONSTANTS_RULED = [("π", @["pai"]), ("∞", @["ci'i"]), ("½", @["pa", "fi'u", "re"])]
     ## lo sinxa poi sinxa pa namcu .e le cmavo pe `PA` poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D4 b`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D4 b`
   MARKS_PREFIXED = ["1", "a", " ", "-", "−", "%", "π", "½", "€"]
     ## lo pagbu poi le flalu pe `D4 b` cu zbasu lo selci'a sepi'o ke'a
     ##   .i lo lerfu po'u `1` .e lo lerfu po'u `a` .e pa kutle'u .e xa sinxa
@@ -70,6 +72,37 @@ const  # lo stodi pe le cipra pe le porsi be lo valsi
   COUNT_PREFIXED = 66430
     ## lo te kancu be ro selci'a poi le flalu cu tcidu ke'a
     ##   .i ro le selci'a cu vasru su'e mu pagbu pe `MARKS_PREFIXED`
+  CMAVO_MARKED = [
+    ("\"", "lu", "li'u"), ("`", "lu", "li'u"), ("“", "lu", "li'u"), ("„", "lu", "lu"),
+    ("”", "li'u", "li'u"), ("«", "lu", "lu"), ("»", "li'u", "li'u"), ("(", "to", "to"),
+    (")", "toi", "toi"), ("[", "to'i", "to'i"), ("]", "toi", "toi"),
+  ]
+    ## lo sinxa poi korbi lo se sitna .a lo pinka ku'o .e lo cmavo poi le sinxa cu sinxa ke'a va'o
+    ##     lo nu lo kalri cu lidne le sinxa ku'o .e lo cmavo poi le sinxa cu sinxa ke'a va'o lo
+    ##     drata to `D1` pe `#1427` toi
+  MARKS_MARKED = ["\"", "“", "»", "(", ".", " ", "mi", "5"]
+    ## lo pagbu poi le flalu pe `D3` pe `#1427` cu zbasu lo selci'a sepi'o ke'a
+  LENGTH_MARKED_MOST = 5  ## lo selci'a poi le flalu cu zbasu ke'a cu vasru su'e mu pagbu
+  COUNT_MARKED = 37449
+    ## lo te kancu be ro selci'a poi le flalu cu tcidu ke'a
+    ##   .i ro le selci'a cu vasru su'e mu pagbu pe `MARKS_MARKED`
+  SAMPLES_RESUMED = 3000
+    ## lo cunselci'a poi le flalu pe lo nu tcidu cu ranji cu tcidu ke'a
+  FLOOR_RESUMED = 1500
+    ## lo mecrailai be lo nu to'e curmi be'o poi le nu tcidu cu ranji ba ke'a
+  TEXTS_RESUMED = [
+    # le romoi koivla cu se to'e curmi
+    #   .i se ki'u bo le nu tcidu cu xruti le pamoi koivla .a zo zoi
+    "zoi gy a ,gy mi", "zoi gy a ,gy b gy mi", "mi zoi gy a ,gy zoi by b by",
+    "zoi gy a ,gy zoi gy b", "zo zoi gy a ,gy", "mizoi gy\" a gy gy", "zoi gy x gyxgy gy mi",
+  ]
+    ## lo selci'a poi lo nu to'e curmi cu galfi lo valsi poi pu se tcidu ne'i ke'a
+    ##   .i su'o le selci'a cu selkra lo nu karbi be so'i cunselci'a
+    ##   .i le drata cu selfi'i
+  SEED_RESUMED = 1427  ## lo tsiju be le cunselci'a
+  COUNT_UNITS_REFUSED = 200  ## lo te kancu be lo nu rapli
+  UNITS_REFUSED = ["{\"key\":[\"val\",\"q\"]},", "html li'u ", "html\"", "The quick brown fox. "]
+    ## lo selci'a poi se rapli gi'e vasru lo valsi poi se to'e curmi
   SAMPLES = 1000
     ## lo cunpoi poi lo flalu cu cuxna ke'a sepi'o lo tsiju ku'o .e lo cunjvo poi le girzu cu cuxna
     ##     ke'a
@@ -596,8 +629,10 @@ suite "Chapter 3":
       #   .i ji'a zoi gy. $ .gy. cu jdini sinxa to `D1 a` pe `#1003` toi
       #   .i ji'a zoi gy. + .gy. .e zoi gy. - .gy. .e zoi gy. ~ .gy. .e zoi gy. % .gy. cu sinxa lo
       #       namcu to `D4 b` pe `#1003` toi
+      #   .i ji'a ro sinxa pe `CMAVO_MARKED` cu sinxa lo cmavo to `D1` pe `#1427` toi
       if c in tanru.LETTERS or c in MARKS_STREAM or c in {'0' .. '9', '$', '+', '-', '~', '%'}:
         continue
+      if CMAVO_MARKED.anyIt(it[0] == $c): continue
       # ja'i lo lerste pe `CLL 3.1`
       check ("mi " & c & "a").refusalRead == some((Refusal.Letter, 3))  # `CLL 3.1`
     # ja'i `CLL 3.1` lo brale'u cu sinxa lo nu basna po'o
@@ -892,7 +927,7 @@ func numberedRead(written: string): tuple[words, cmavo: seq[string], refused: Op
   ##   .i va'o lo drata le cmavo cu du zo pi
   ##   .i denpa bu poi na zvati lo jbini be re lerfu cu fendi
   ##   .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu du pa valsi
-  ##   .i slaka bu poi na mapti di'u cu se to'e curmi
+  ##   .i slaka bu poi na mapti la'e di'u cu se to'e curmi
   ##   .i le fancu cu ciska le javni ji'a gi'e pilno no fancu pe `stream.nim`
   func isInner(at: int): bool =
     ## jdice lo du'u le lerfu po'u `at` cu pagbu lo namcu
@@ -1069,6 +1104,30 @@ func prefixedRead(pieces: openArray[string]): tuple[words: seq[string], refused:
     if is_amount and k == numbers[number.get].b: result.words.add @["be'o", "ku"]
 
 
+func isOpening(pieces: openArray[string], k: int): bool =
+  ## jdice lo du'u lo kalri cu lidne le pagbu po'u `k`
+  ##   .i le krasi be le selci'a be'o .e lo kutle'u .e lo sinxa poi krasi cu kalri
+  ##   .i denpa bu cu galfi no da
+  var j = k - 1
+  while j >= 0 and pieces[j] == ".": dec j
+  if j < 0 or pieces[j] == " " or pieces[j] == "(": return true
+  pieces[j] in ["\"", "“"] and pieces.isOpening(j)
+
+
+func markedRead(pieces: openArray[string]): string =
+  ## ciska le selci'a poi `pieces` zbasu ke'a gi'e basti ro sinxa pe `CMAVO_MARKED` lo cmavo poi le
+  ##     sinxa cu sinxa ke'a
+  ##   .i ro pagbu cu cmima `MARKS_MARKED`
+  ##   .i le fancu cu ciska le javni pe `D3` pe `#1427` ji'a gi'e pilno no fancu pe `stream.nim`
+  for k, piece in pieces:
+    let row = CMAVO_MARKED.mapIt(it[0]).find(piece)
+    if row < 0:
+      result.add piece
+      continue
+    let (_, opening, other) = CMAVO_MARKED[row]
+    result.add " " & (if pieces.isOpening(k): opening else: other) & " "
+
+
 
 suite "Internal: Stream":
   test "Each digit reads as word of PA that names it in 18.2, one word for each digit":
@@ -1167,7 +1226,7 @@ suite "Internal: Stream":
       var longer: seq[string]
       for text in written:
         let (words, cmavo, refused) = text.numberedRead
-        checkpoint "li " & text
+        checkpoint "`li " & text & "`"
         if refused.isSome:
           # slaka bu poi na mapti `D1 a` cu se to'e curmi bu'u le stuzi pe vo'a
           let refusal = ("li " & text).refusalRead
@@ -1364,7 +1423,7 @@ suite "Internal: Stream":
 
   test "Each word that a digit or a sign stands for names bytes of that digit or sign":
     # le ctuca pe la rictaigau cu jarco le smuni be ro valsi poi pa lerfu .a pa sinxa cu sinxa ke'a
-    #   .i `Architect` jdice di'u bu'u `#1101` ta'i `D3 a`
+    #   .i `Architect` jdice la'e di'u bu'u `#1101` ta'i `D3 a`
     #   .i ro valsi pe le jdini klani poi na valsi pe le sinxa cu sinxa no da
     for (text, signs) in [
         ("mi klama", @["", ""]), ("10", @["1", "0"]), ("1.5", @["1", ".", "5"]),
@@ -1459,6 +1518,119 @@ suite "Internal: Stream":
           for mark in MARKS_PREFIXED: longer.add pieces & mark
       written = longer
     check count == COUNT_PREFIXED  # `IX.3`
+
+
+  test "Each quote mark and bracket reads as its cmavo, after a gap and after a word":
+    # `D1` .e `D3` pe `#1427`
+    for (sign, opening, other) in CMAVO_MARKED:
+      checkpoint sign
+      check (sign & "mi").cmavoRead == some(@[opening, "mi"])
+      check ("mi " & sign & "mi").cmavoRead == some(@["mi", opening, "mi"])
+      check ("mi" & sign & " mi").cmavoRead == some(@["mi", other, "mi"])
+      # le sinxa cu fendi lo selci'avla
+      check ("mi" & sign & "mi").cmavoRead == some(@["mi", other, "mi"])
+      # lo lerfu .e lo namcu .e lo cmene cu pencu le sinxa
+      check (sign & "5.5" & sign).cmavoRead == some(@[opening, "mu", "pi", "mu", other])
+      check ("djan" & sign & "€5").cmavoRead.get[0 .. 2] == @["djan", other, "lo"]
+      # ro kutle'u cu kalri
+      for gap in Whitespace: check ("mi" & gap & sign).cmavoRead == some(@["mi", opening])
+      # lo sinxa poi fanmo cu na kalri
+      for closer in ["»", "”", ")", "]"]:
+        check ("mi" & closer & sign).cmavoRead.get[2] == other
+
+
+  test "Each text of marks, periods, spaces, words and digits reads as markedRead reads it":
+    # `D3` pe `#1427`
+    #   .i le flalu cu tcidu ro selci'a poi `MARKS_MARKED` cu zbasu ke'a
+    #   .i `markedRead` cu ciska le javni gi'e pilno no fancu pe `stream.nim`
+    var
+      count = 0
+      # ro selci'a poi le flalu cu tcidu ke'a ja'i le ni ke'a cu clani
+      written = @[newSeq[string]()]
+    while written.len > 0:
+      var longer: seq[seq[string]]
+      for pieces in written:
+        let
+          text = pieces.join
+          spelled = pieces.markedRead
+        checkpoint text
+        check text.cmavoRead == spelled.cmavoRead
+        check text.pausesRead == spelled.pausesRead  # `CLL 4.9`
+        check text.isSignNamed  # ro valsi cu sinxa le lerfu .a le sinxa poi sinxa ke'a
+        inc count
+        if pieces.len < LENGTH_MARKED_MOST:
+          for mark in MARKS_MARKED: longer.add pieces & mark
+      written = longer
+    check count == COUNT_MARKED  # `IX.3`
+
+
+  test "Mark inside text that zoi quotes stays text, and mark at first end word of zoi is refused":
+    # `D6` pe `#1427`
+    check "zoi gy. \"a\" (b) .gy.".wordsRead == some(@["zoi", "gy", "\"a\" (b)", "gy"])
+    check "la'o gy. \"a .gy. \"mi\"".cmavoRead ==
+        some(@["la'o", "gy", "\"a", "gy", "lu", "mi", "li'u"])
+    # le sinxa poi pencu le romoi koivla cu du le bavla'i valsi
+    check "\"zoi gy. a gy\"".cmavoRead == some(@["lu", "zoi", "gy", "a", "gy", "li'u"])
+    # le pamoi koivla cu nitcu lo denpa to le zemoi javni pe `CLL 4.9` toi
+    check "zoi gy\"a\" gy".refusalRead == some((Refusal.Quotation, 4))
+    # lo sinxa cu na koivla
+    for text in ["zoi \"a\"", "zoi \" a \"", "zoi “ a ”", "la'o ( a )"]:
+      check text.refusalRead == some((Refusal.Quotation, 1 + text.find(' ')))
+    # zo zo .e zo lo'u sitna le cmavo poi le sinxa cu sinxa ke'a
+    check "zo \" lo'u (mi) le'u".cmavoRead ==
+        some(@["zo", "lu", "lo'u", "to", "mi", "toi", "le'u"])
+
+
+  test "Reading goes on past each refused word as reading again from first byte does":
+    # ro nu tcidu poi cfari bu'u le pamoi lerfu cu jicmu le nu karbi
+    privateAccess(ProgressStream)
+    var
+      rng = initRand(SEED_RESUMED)
+      texts = TEXTS_RESUMED.toSeq
+      count = 0
+    for k in 0 ..< SAMPLES_RESUMED: texts.add rng.textMarked
+    for text in texts:
+      checkpoint text
+      var
+        blanked = text
+        progress = initProgressStream(is_lohu = false)
+      while true:
+        var fresh = initProgressStream(is_lohu = false)
+        let
+          resumed = progress.advance(blanked, text)
+          repeated = fresh.advance(blanked, text)
+        check resumed.isSome == repeated.isSome
+        if resumed.isNone or repeated.isNone:
+          check $progress.occurrences == $fresh.occurrences  # `Reading` ponse no nu karbi
+          break
+        check resumed.get.refusal == repeated.get.refusal
+        check resumed.get.start == repeated.get.start and resumed.get.detail == repeated.get.detail
+        for i in blanked.writtenAt(resumed.get.start): blanked[i] = ' '
+        inc count
+    check count >= FLOOR_RESUMED  # `IX.3`
+
+
+  test "Bytes read grow with length of text, past every refused word":
+    # le nu tcidu cu cfari bu'u lo stuzi poi le pu nu tcidu cu sisti bu'u ke'a
+    #   .i le te kancu cu te kancu ro lerfu poi zvati lo jbini be le re stuzi
+    privateAccess(ProgressStream)
+    privateAccess(PlaceStream)
+    for unit in UNITS_REFUSED:
+      let text = unit.repeat(COUNT_UNITS_REFUSED)
+      var
+        blanked = text
+        progress = initProgressStream(is_lohu = false)
+        count = 0
+      while true:
+        let
+          first = progress.place.at
+          refused = progress.advance(blanked, text)
+        if refused.isNone: break
+        count += refused.get.start - first
+        for i in blanked.writtenAt(refused.get.start): blanked[i] = ' '
+      checkpoint unit
+      # lo lerfu poi se to'e curmi cu ka'e romoi le pagbu poi le bavla'i nu tcidu cu cfari bu'u ke'a
+      check count <= 2 * text.len  # `advance` pe `stream.nim`
 
 
   test "Words joined by spaces read as readWord reads each, at byte where each opens":

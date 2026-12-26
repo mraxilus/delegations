@@ -71,14 +71,22 @@ writes, 98.3% are right. In a room where nobody speaks, it writes about 7 marks 
 
 ### Test it with your own voice
 
-`app/teaching/passage.nim` holds a short story to read aloud, with its meaning in English. It holds
-each of the 423 pairs of sounds that a word of lojban can hold. Record it in any common format. Then
-`score` says how many sounds came out right, and names each pair that failed. It keeps nothing of
-the recording once it ends.
+`passage` prints a short story to read aloud: a title and 28 sentences, each with its number and its
+meaning in English. The story holds each of the 423 pairs of sounds that a word of lojban can hold.
+
+```sh
+nim r tools/build.nim passage
+```
+
+Record it in any common format. Then `score` says how many sounds came out right, and names each
+pair that failed. It keeps nothing of the recording once it ends.
 
 It counts twice: for ZIPA, which never changes, and for the taught model, which `live` uses. The
 code around the models can change. So keep each recording, and score the old one again beside the
 new one to see how your reading changes.
+
+All lojban projects share this story, and its words can change. A recording of other words then has
+false slips and a wrong score. So compare two recordings only where both hold the same words.
 
 ```sh
 nim r tools/build.nim score reading.ogg
@@ -90,13 +98,13 @@ also hold some sentences that follow each other:
 
 ```text
 $ nim r tools/build.nim judge reading.ogg
-File holds all 29 sentences.
+File holds title and all 28 sentences.
 98% of its sounds are clear.
-Read sentence 3 again: .i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu .o'a ...
+Read sentence 2 again: .i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu .o'a ...
   0:24  `nafxu'a`: `r` was heard in place of `x`
-Read sentence 7 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'a gi'e ...
+Read sentence 6 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'a gi'e ...
   1:08  `sudyfoi`: `u` was heard in place of `y`
-2 of 29 sentences to read again.
+2 of 29 parts to read again.
 ```
 
 A synthetic voice reads there, and nobody knows which names are true slips. The judge misses about
@@ -176,8 +184,9 @@ before it runs the suites.
 
 One page shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
 appears as the page hears it, and one that was not clear stands between marks. Press a syllable to
-read its time, its stress and the likely reasons, and to play it from there. `Copy text` and
-`Copy NIF` give the syllables to the other projects.
+read its time, its stress and the likely reasons. `Play it` gives its sound, with a quarter of a
+second on each side where the audio holds it. `Copy text` and `Copy NIF` give the syllables to the
+other projects.
 
 `Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
 also shows how late the syllables come.

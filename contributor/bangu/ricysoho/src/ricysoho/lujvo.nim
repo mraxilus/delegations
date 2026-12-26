@@ -187,7 +187,7 @@ func hyphensRafsi*(rafsi: openArray[string]): seq[Hyphen] =
   ## jdice fi lo lerjo'e poi lo rafsi poi na romoi cu lidne ke'a ku'o ja'i `step 4` .e `step 5` vu'o
   ##     pe `CLL 4.11`
   ##   .i lo rafsi cu bilga lo nu mapti lo stuzi poi `step 1` .e `step 2` curmi ke'a
-  ##   .i `joinRafsi` xusra di'u
+  ##   .i `joinRafsi` xusra la'e di'u
   let count = rafsi.len
   result = newSeq[Hyphen](count)
 
@@ -211,7 +211,8 @@ func joinRafsi*(rafsi: openArray[string]): string =
   ##   .i ro rafsi cu bilga lo nu ponse lo tarmi to `forms.nim` toi gi'e mapti lo stuzi poi `step 1`
   ##       .e `step 2` vu'o pe `CLL 4.11` curmi ke'a
   assert rafsi.allIt(it.form.isSome) and isPositionValid(rafsi.mapIt(it.form.get)),
-    "Rafsi should fill positions of 4.11 steps 1 and 2; got `" & rafsi.join(" ") & "`."
+    "ro rafsi cu bilga lo ka mapti lo stuzi poi `step 1` .e `step 2` vu'o pe `CLL 4.11` curmi " &
+      "ke'a .i ku'i `" & rafsi.join(" ") & "`"
   let hyphens = hyphensRafsi(rafsi)
   for i, one in rafsi:
     result.add one

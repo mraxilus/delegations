@@ -4,7 +4,7 @@
 ##   .i va'o lo nu le papri cu dunda pa gunka kei lo nu tcidu cu fasnu ne'i le gunka
 ##   .i se ki'u bo le papri cu denpa no roi
 ##   .i va'o lo drata le samtci cu tcidu pa jufra ca ro nu `event loop` carna to `Architect` jdice
-##       di'u bu'u `#859` toi
+##       la'e di'u bu'u `#859` toi
 ##
 ##   |-------------------|-------------------------------------------------------------------------|
 ##   | lo cmene          | lo smuni                                                                |
@@ -16,6 +16,8 @@
 ##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`      |
 ##   | `nif`             | lo nupre be `NIF` poi ca zvati                                          |
 ##   |                   | .i lo selbe'i cu lidne le rebla                                        |
+##   | `time`            | cuxna lo nu ro bavla'i cenba cu vasru lo temci be ro pagbu              |
+##   |                   | .i zasti va'o lo nu `IS_TIMED` cu jetnu po'o to `timings.nim` toi       |
 ##   | `isWorker`        | lo du'u lo nu tcidu cu fasnu ne'i lo gunka                              |
 ##   | `countRead`       | lo sumji be lo stuzi poi le paprycilta cu tcidu                        |
 ##   |                   | .i li 0 ne'i lo gunka                                                  |
@@ -42,7 +44,7 @@
 ##       cuxna cu fukpi `363 MB`
 ##   .i ku'i lo cenba cu fukpi `1.8 MB`
 ##   .i va'o lo nu le selci'a cu clani bi roi kei le se to'e cuxna cu fukpi `24.0 GB`
-##   .i ku'i lo cenba cu fukpi `15.5 MB` to `Architect` jdice di'u bu'u `#859` toi
+##   .i ku'i lo cenba cu fukpi `15.5 MB` to `Architect` jdice la'e di'u bu'u `#859` toi
 ##
 ## ni'o le gunka cu du le samtci gi'e selcme `NAME_WORKER` gi'e selkra lo judri poi le papri cu
 ##     cpacu le samtci ke'a
@@ -75,7 +77,10 @@
 
 import std/[algorithm, asyncjs, jsffi, unicode]
 
-import ../ricysoho/[live, nif]
+import ../ricysoho/[live, nif, timings]
+
+when IS_TIMED:
+  import tallier except Part
 
 
 type  # lo klesi pe lo nu cpedu .e lo linji pe `NIF`
@@ -109,6 +114,8 @@ type  # lo klesi pe lo nu cpedu .e lo linji pe `NIF`
     sent: seq[Ask]  ## lo porsi be lo nu cpedu poi pu selbe'i fi le gunka gi'e na pu selspu
     asks: seq[Ask]  ## lo porsi be lo nu cpedu poi lo paprycilta cu na pu spuda ke'a
     is_finished: bool  ## lo du'u le papri pu cpedu lo fanmo be lo mivyselci'a
+    when IS_TIMED:
+      is_timed: bool  ## xu ro bavla'i nu cpedu cu cpedu ji'a lo temci be ro pagbu
     reader: ReaderLive
       ## lo tcidu poi zvati lo paprycilta
       ##   .i tcidu no da va'o lo nu lo gunka cu tcidu
@@ -167,6 +174,39 @@ proc newChannel(): JsObject {.importjs: "new MessageChannel()".}
 
 
 
+#[ ni'o ni'o ni'o lo temci ]#
+
+when IS_TIMED:
+  type Stage {.pure.} = enum  ## le klesi be lo temci poi le genturfa'i cu merli ke'a
+    Part  ## lo nu le gerna cu tcidu pa pagbu
+
+  var
+    ## le merli be lo temci
+    ##   .i ro cilta cu ponse pa merli be vo'a
+    ##   .i se ki'u bo le temci poi le gunka cu merli cu vasru no nu benji fi le papri
+    TALLY: Tally[Stage]
+    OPENING: Opening  ## le pagbu poi le gerna ca'o tcidu
+
+
+  proc timePart(is_over: bool): float {.nimcall.} =
+    ## cfari ja fanmo le temci be pa pagbu to `TIMER` toi
+    if not is_over:
+      OPENING = TALLY.begin(Stage.Part)
+      return
+    var last: array[1, float]
+    TALLY.finish(OPENING)
+    discard TALLY.times(Unit.Act, last)
+    last[0]
+
+
+  proc measure(is_on: bool) =
+    ## cfari ja fanmo lo nu merli
+    if is_on == TALLY.isMeasuring: return
+    if is_on: TALLY.start(is_counting = false) else: TALLY.stop
+    TIMER = if is_on: timePart else: nil
+
+
+
 #[ ni'o ni'o ni'o lo linji ]#
 
 func countUnits(text: string): int =
@@ -187,7 +227,8 @@ func add(lines: var LinesNif, text: string) =
     lines.bytes.add lines.bytes[^1] + k + 1 - first
     lines.units.add lines.units[^1] + text[first .. k].countUnits
     first = k + 1
-  doAssert first == text.len, "NIF should end each line with line end; got `" & text & "`."
+  doAssert first == text.len, "ro linji pe `NIF` cu bilga lo ka selfa'o lo fanmo lerfu .i ku'i `" &
+      text & "`"
 
 
 func initLinesNif(): LinesNif =
@@ -202,7 +243,7 @@ func apply(lines: var LinesNif, change: ChangeNif): int =
   ##   .i jarco lo ni `NIF` vasru lo pagbu pe `UTF-16` pu le stuzi
   let k = lines.bytes.lowerBound(change.at)
   doAssert k < lines.bytes.len and lines.bytes[k] == change.at,
-    "Change should cut NIF where line opens; got offset " & $change.at & "."
+    "lo cenba cu bilga lo ka katna `NIF` bu'u lo krasi be pa linji .i ku'i `" & $change.at & "`"
   lines.bytes.setLen(k + 1)
   lines.units.setLen(k + 1)
   result = lines.units[k]
@@ -217,6 +258,10 @@ proc toObject(change: ChangeNif, units: int): JsObject =
   result.start = change.start
   result.text = cstring(change.text)
   result.tail = cstring(change.tail)
+  when IS_TIMED:
+    var times: seq[float]  # le krasi ce'o le temci be ro pagbu
+    for (start, ms) in change.times: times.add [float(start), ms]
+    result.times = times
 
 
 
@@ -236,6 +281,7 @@ proc answerPage(event: JsObject) =
   ##   .i le terspu cu du lo cenba pe pa spisa ge'u .a lo cenba pe lo fanmo ge'u .a `NIF` poi ca
   ##       zvati
   let response = newJsObject()
+  when IS_TIMED: measure(event.data.timed.to(bool))
   case $event.data.kind.to(cstring)
   of $Push, $Rewind, $Finish:
     let change = case $event.data.kind.to(cstring)
@@ -283,6 +329,7 @@ proc turn(reader: ReaderScript) =
   template ask: untyped = reader.asks[0]
     ## lo datcme be lo nu cpedu poi ca selspu
     ##   .i `let` da'i fukpi le nu cpedu
+  when IS_TIMED: measure(reader.is_timed)
   var answer: JsObject
   case ask.kind
   of Push:
@@ -351,8 +398,8 @@ proc ask(reader: ReaderScript, kind: Asked, piece = "", at = 0): Future[JsObject
   ## cpedu fi le tcidu fe lo cenba pe pa spisa ge'u .a lo cenba pe lo fanmo ge'u .a `NIF` poi ca
   ##     zvati
   ##   .i jarco lo nupre poi selspu ta'i le porsi be lo nu cpedu
-  doAssert not (reader.is_finished and kind in {Push, Finish}), "Live text should take no " &
-    $kind & " after its end."
+  doAssert not (reader.is_finished and kind in {Push, Finish}), "le mivyselci'a cu bilga lo ka " &
+      "cpacu no `" & $kind & "` ba lo nu fanmo"
   reader.is_finished = kind == Finish or (reader.is_finished and kind != Rewind)
   newPromise(proc(resolve: proc(response: JsObject)) =
     let asked = Ask(kind: kind, piece: piece, at: at, resolve: resolve)
@@ -365,6 +412,7 @@ proc ask(reader: ReaderScript, kind: Asked, piece = "", at = 0): Future[JsObject
     message.kind = cstring($kind)
     message.piece = cstring(piece)
     message.at = at
+    when IS_TIMED: message.timed = reader.is_timed
     reader.worker.postMessage(message))
 
 
@@ -389,6 +437,7 @@ proc parseLojbanLive*(options: JsObject): JsObject {.exportc.} =
   result.rewind = proc(at: int): Future[JsObject] = reader.ask(Rewind, at = at)
   result.finish = proc(): Future[JsObject] = reader.ask(Finish)
   result.nif = proc(): Future[JsObject] = reader.ask(Nif)
+  when IS_TIMED: result.time = proc(is_timed: bool) = reader.is_timed = is_timed
   result.isWorker = proc(): bool = not reader.worker.isNil
   result.countRead = proc(): int = reader.reader.countRead
   result.countTurns = proc(): int = reader.count_turns

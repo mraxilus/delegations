@@ -16,7 +16,7 @@
 ##   .i lo cipra po'u `Internal: Convention` cusku lo mupli poi le javni cu galfi ke'a
 ##
 ## ni'o va'o lo nu lo lerjo'e poi seltcu gi'e se lidne lo cmarafsi cu selvi'u kei no lujvo cu stali
-##   .i le cipra cu cipra di'u
+##   .i le cipra cu cipra la'e di'u
 ##
 ## ni'o ku'i no smijva cu drani va'o lo nu le lerjo'e cu se lidne lo rafsi poi vasru vo lerfu
 ##   .i lo nu vimcu `y` cu ka'e rinka lo nu lo datrafsi cu stali gi'e se jmina ja'i `CLL 4.11`

@@ -44,6 +44,7 @@
 ##   | `rollUpper`    | Humphries 2016, 125 degrees out to side     | furthest turned out     |
 ##   |                | about 80 while arm hangs or goes back       |                         |
 ##   | `rollLower`    | hand behind back, AAOS, and hand to belly   | furthest turned in      |
+##   | `CLIMB_UPPER`  | Architect, 2026-12-26, on four pictures     | furthest up own back    |
 ##   | `BEND_UPPER`   | AAOS, and middle of 5th and 95th percentile | furthest elbow bends    |
 ##   |                | of men in NASA-STD-3000, 3.3.2.3.1-1        |                         |
 ##   | `WRIST_UPPER`  | AAOS wrist, 70 to 80, held to 60            | furthest wrist bends    |
@@ -59,13 +60,14 @@
 import std/math
 
 import ../simulation/[shoulder, vector]
+from ../simulation/rig import HUMAN
 from ../src/dance_ontology/measure import Degrees, Radians
 
 
 type  #  Define reading of limit with its slopes, and joints limits hold.
   Joint* {.pure.} = enum  ## Define joints whose ends make pose uncomfortable.
     Reach,  ## Mark direction of upper arm, against edge of shoulder.
-    Roll,  ## Mark upper arm turned about its own line.
+    Roll,  ## Mark upper arm turned about its own line, hand up own back too (`climb`).
     Bend,  ## Mark elbow.
     Wrist,
     Waist  ## Mark chest turned on hips.
@@ -110,8 +112,23 @@ const  #  Set ends of joints, and margin solver keeps.
   ROLL_LEAN_FORE = degToRad(37.0)
     ## Set lean of inward end for arm straight ahead: forearm 30 degrees under level there.
   ROLL_LEAN_BACK = degToRad(100.0)
-    ## Set lean of inward end for low arm straight back: hand up back passes, as people reach it.
+    ## Set lean of inward end for low arm straight back, so that hand comes behind own back.
     ##   It fades from 30 degrees under level up to level, where no hand goes up own back.
+    ##   How far hand climbs there is `climb` to say, since roll shows little of it.
+  CLIMB_UPPER* = -0.61
+    ## Bound height of wrist behind own back, in lengths of upper arm over shoulder: 19 cm under.
+    ##   Highest that couple dance is 24 cm under, and lowest that Architect refused is 14.
+    ##   Read as radians, since link that lies along back lifts wrist by about its own length.
+  CLIMB_BACK = -0.10
+    ## Read wrist as behind own back from this far behind shoulder on, in same lengths.
+    ##   Trunk and neck fill what lies between back and front there, so no arm stands in between.
+  CLIMB_IN = 0.15  ## Read wrist as behind it from this far outside shoulder inward.
+  CLIMB_ELBOW: Vector = (0.0, -0.6, -0.8)  ## Set way of elbow there: low and behind.
+  CLIMB_NEAR = 0.50  ## Read elbow as there, by dot with that way: within 60 degrees.
+  SPARE_BACK = 6.0  ## Let end rise so far as wrist comes ahead, for each length.
+  SPARE_IN = 4.0  ## Let end rise so far as wrist comes outside shoulder, for each length.
+  SPARE_ELBOW = 4.0  ## Let end rise so far as elbow leaves its place, for each length.
+  LINK_FORE = float(HUMAN.fore) / float(HUMAN.upper)  ## Measure forearm in lengths of upper arm.
   BEHIND_LOW* = 60.0
     ## Bound how far behind own chest arm goes, in degrees, while it is 30 or more under level.
   BEHIND_LEVEL* = 45.0  ## Bound same for level arm; between two, and above, it runs straight.
@@ -309,3 +326,21 @@ func rollPast*(upper, fore: Vector, before: float): Reading =
   result.by_upper = read.by_upper * (sign * sine) - fore * (past * bend / sine)
   let slope = if is_out: -rollUpper(upper).slope else: rollLower(upper).slope
   result.by_upper = result.by_upper + slope * sine
+
+
+func climb*(upper, fore: Vector): Reading =
+  ## Read how far hand behind own back stands past highest place it bears there.
+  ##   Shoulder is turned in and drawn back at once there, so it hurts inside end of each alone.
+  ##   End gives way without step where wrist comes ahead or outside, or elbow leaves its place.
+  ##     So hand at own mouth, across own front or behind neck from above never meets it.
+  let
+    wrist = upper + fore * LINK_FORE
+    (ahead, aside, away) = (
+      max(0.0, wrist.y - CLIMB_BACK), max(0.0, wrist.x - CLIMB_IN),
+      max(0.0, CLIMB_NEAR - dot(upper, CLIMB_ELBOW)))
+    by_wrist = (
+      x: (if aside > 0.0: -SPARE_IN else: 0.0), y: (if ahead > 0.0: -SPARE_BACK else: 0.0), z: 1.0)
+  result.past = wrist.z - CLIMB_UPPER - SPARE_BACK * ahead - SPARE_IN * aside - SPARE_ELBOW * away
+  result.by_upper = by_wrist
+  result.by_fore = by_wrist * LINK_FORE
+  if away > 0.0: result.by_upper = result.by_upper + CLIMB_ELBOW * SPARE_ELBOW

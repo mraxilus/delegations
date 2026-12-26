@@ -29,6 +29,14 @@ const  # lo valsi pe lo selci'a poi selzba
     ##       selvau lo selci'a ku'o gi'a fanmo le selci'a
     ##   .i su'o le valsi cu selkra lo lerfu be lo valsi poi go'i
     ##   .i lo sapyvla cu sruri le valsi
+  WORDS_MARKED = [
+    "\"", "\"", "\"", "“", "”", "„", "«", "»", "(", ")", "[", "]", "`", ".", ".", "mi", "klama",
+    "do", "lu", "li'u", "to", "toi", "si", "sa", "su", "zo", "lo'u", "le'u", "zoi", "zoi", "gy",
+    "gy", "fa'o", "bu", ".i", "5", "$5", "xyz", "¿a?",
+  ]
+    ## lo pagbu poi lo selci'a poi selzba cu vasru ke'a zi'e poi lo sinxa be lo korbi be lo se sitna
+    ##     cu ka'e pencu ke'a
+    ##   .i lo sinxa cu ka'e pencu lo koivla .e lo valsi poi se to'e curmi
   NESTS* = [
     ("lo ", "nu ", "klama"), ("", "ke ", "klama"), ("", "lu ", "mi klama"),
     ("", "tu'e ", "mi klama"), ("mi klama ", "to ", "mi klama"), ("", "la'e ", "mi klama"),
@@ -53,6 +61,16 @@ func textBuilt*[R](rng: var R): string =
   var words: seq[string]
   for k in 0 ..< rng.rand(1 .. WORDS_BUILT_MOST): words.add WORDS_BUILT[rng.rand(WORDS_BUILT.high)]
   words.join(" ")
+
+
+func textMarked*[R](rng: var R): string =
+  ## zbasu lo cunselci'a poi lo pagbu be ke'a cu vasru lo sinxa pe `LUT_CMAVO_BY_MARK`
+  ##   .i lo kutle'u cu lidne pa lo re pagbu
+  ##   .i se ki'u bo lo sinxa cu pencu lo valsi .a denpa bu .a lo drata sinxa
+  mixin rand
+  for k in 0 ..< rng.rand(1 .. WORDS_BUILT_MOST):
+    if rng.rand(1) == 0: result.add ' '
+    result.add WORDS_MARKED[rng.rand(WORDS_MARKED.high)]
 
 
 func textNested*(k, count: int): string =

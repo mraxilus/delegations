@@ -156,7 +156,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##     porsi
     ##   .i ro boi vomoi se ciska pe le 1941 selci'a cu se tcidu
     ##   .i le flalu poi tcidu ro boi remoi se ciska cu na tcidu le selci'a
-    ##   .i di'u selcu'a ki'u lo jdima be le cipra
+    ##   .i la'e di'u selcu'a ki'u lo jdima be le cipra
   COUNT_SENTENCES_LEAST = 600
     ## lo jufra poi le porsi be lo valsi cu tcidu ke'a po'o zi'e noi le flalu pe le nu katna cu
     ##     cipra ke'a ne'i lo selci'a poi selzba
@@ -371,7 +371,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     # zo su fanmo lo selci'a poi lidne zo su
     #   .i le selci'a cu stali ta'i lo nu pu se tcidu
     #   .i se ki'u bo `NIF` selka'a bu'u no stuzi
-    ),  # `Architect` jdice di'u bu'u `#859`
+    ),  # `Architect` jdice la'e di'u bu'u `#859`
     (
       pieces: @["lu mi klama .i do ", "su ko "],
       changes: @[
@@ -657,11 +657,12 @@ suite "Internal: Live text":
 
   test "Text built of words that reach back gives NIF of its parts read whole, and grows":
     var rng = initRand(SEED)
-    for k in 0 ..< COUNT_BUILT:
+    # pa lo re xadba be le selci'a cu vasru lo sinxa pe `LUT_CMAVO_BY_MARK` to `#1427` toi
+    for k in 0 ..< 2 * COUNT_BUILT:
       let
-        text = rng.textBuilt
+        text = (if k < COUNT_BUILT: rng.textBuilt else: rng.textMarked)
         cuts = text.cutsRandom(rng, PIECE_MOST)
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # lo sinxa be lo stuzi cu katna ne'i `NIF` poi selra'e
@@ -707,7 +708,7 @@ suite "Internal: Live text":
         # lo spisa cu vasru so'i valsi
         #   .i se ki'u bo lo spisa cu vasru lo jufra
         cuts = text.cutsRandom(rng, PIECE_MOST * 4)
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true, is_sentences = true)
       # le nu katna cu galfi no pagbu be `NIF`
       check live.nif == readTextParts(text).reading.toNifParts  # `toSentences`
@@ -736,6 +737,7 @@ suite "Internal: Live text":
       # pa lo ci selci'a cu claxu so'i kunti
       #   .i se ki'u bo pa selci'avla cu vasru za'u valsi
       if k mod 3 == 0: texts[^1] = texts[^1].split(' ').mapIt(it & " ".repeat(rng.rand(1))).join
+      texts.add rng.textMarked  # lo sinxa cu pencu lo valsi to `#1427` toi
     for text in texts:
       var
         (live, read) = (initReaderLive(), "")
@@ -862,7 +864,7 @@ suite "Internal: Live text":
 
   test "Closer reads back past text read again, where opener there opens no more":
     for (text, cuts) in CUTS_CLOSER:
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # lo famvla be lo kravla poi denpa
@@ -880,7 +882,7 @@ suite "Internal: Live text":
 
   test "Fa'o goes out once, and end reads it again from span of its node":
     for (text, cuts) in CUTS_ENDED:
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # zo fa'o poi fanmo le selci'a
@@ -914,7 +916,7 @@ suite "Internal: Live text":
   test "Point and digit group read typed byte by byte or in pieces as read whole, and grow":
     # `Architect` jdice `D1 a` bu'u `#991` gi'e jdice `D5 c` bu'u `#1003`
     #   .i denpa bu poi romoi gi'e se lidne pa lerfu cu sinxa lo denpa
-    #   .i ba lo nu lo lerfu cu se ciska ba ke'a kei denpa bu cu sinxa zo pi .a zo pi'e
+    #   .i ba lo nu lo lerfu cu se ciska ba denpa bu kei denpa bu cu sinxa zo pi .a zo pi'e
     #   .i no jgena cu zvati ne'i lo porsi poi vasru su'o re boi denpa bu
     #   .i se ki'u bo le mivyselci'a cu tcidu ro le porsi ta'i lo mulno
     #   .i ro selci'a cu se tcidu ta'i lo nu ro lerfu cu spisa kei .e lo nu lo cunso stuzi cu katna
@@ -927,7 +929,7 @@ suite "Internal: Live text":
         "li 1.2.3boi4.5 .i li 1,000.2.3", "mi ponse €1.2.3"]:
       for draw in 0 .. DRAWS_NUMBERED:
         let cuts = (if draw == 0: toSeq(1 ..< text.len) else: text.cutsRandom(rng, PIECE_MOST))
-        checkpoint text & " cut at " & $cuts
+        checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
         let live = text.readLive(cuts, is_growing = true)
         # le flalu pe le stedu be `live.nim`
         check live.nif == readTextParts(text).reading.toNifParts
@@ -984,13 +986,30 @@ suite "Internal: Live text":
         "mi ponse €½ .e 5%€ .i 5€-5", "mi ponse $5% .i -€5% .i 5% €5 .i $0.05"]:
       for draw in 0 .. DRAWS_NUMBERED:
         let cuts = (if draw == 0: toSeq(1 ..< text.len) else: text.cutsRandom(rng, PIECE_MOST))
-        checkpoint text & " cut at " & $cuts
+        checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
         let live = text.readLive(cuts, is_growing = true)
         # le flalu pe le stedu be `live.nim`
         check live.nif == readTextParts(text).reading.toNifParts
         check live.is_held  # le stedu be `live.nim`
         check live.is_grown  # le stedu be `live.nim`
         check live.is_tied  # `ChangeNif` pe `live.nim`
+
+
+  test "Mark after a period reads by the word before it, in a part that starts at the mark":
+    # `D3` pe `#1427`
+    #   .i pa pagbu be le selci'a be'o poi se tcidu cu cfari bu'u le sinxa
+    #   .i ku'i le sinxa cu fanmo ki'u lo nu lo valsi po'o cu lidne le sinxa
+    for text in ["su.\" mi", "mi su.\" .i do", "xyz.\".", "si..\" mi", "su.) mi"]:
+      checkpoint text
+      let live = text.readLive(toSeq(1 ..< text.len), is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      check live.is_held  # le stedu be `live.nim`
+      check live.is_grown  # le stedu be `live.nim`
+      check live.is_tied  # `ChangeNif` pe `live.nim`
+    # le re boi denpa bu cu zvati re spisa
+    let text = "su..\" mi "
+    check text.readLive([3]).nif == readTextParts(text).reading.toNifParts
+      # le flalu pe le stedu be `live.nim`
 
 
   test "Bytes read grow with length of text, word by word":

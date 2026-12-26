@@ -285,6 +285,14 @@ func weighArm(
     let inside = rollInside(roll(upper_unit, fore_unit).at, upper_unit).by
     equations.note(Limit.Roll, 1.0 - inside / GIVE_TURN)
 
+  # Hold hand behind own back from climbing it.
+  let climbing = climb(upper_unit, fore_unit)
+  if climbing.past + margin > 0.0:
+    equations.pressDirections(
+      shoulder, elbow, wrist, climbing.by_upper.toRoom, climbing.by_fore.toRoom, links,
+      climbing.byWaist, climbing.past + margin, FIRM_TURN)
+    equations.note(Limit.Roll, (climbing.past + margin) / GIVE_TURN)
+
   # Let elbow drop, as its own weight has it.
   equations.pressDirections(
     shoulder, elbow, wrist, (0.0, 0.0, 1.0), (0.0, 0.0, 0.0), links, 0.0,
@@ -640,7 +648,8 @@ func roomJoints*(figure: Figure, pose: Pose, arm: Arm): array[Joint, float] =
     bend = arccos(clamp(dot(upper, fore), -1.0, 1.0))
   result[Joint.Reach] = -reach(upper).past
   result[Joint.Roll] =
-    if bend < BEND_SHOWN: TAU else: rollInside(roll(upper, fore).at, upper).by
+    if bend < BEND_SHOWN: TAU
+    else: min(rollInside(roll(upper, fore).at, upper).by, -climb(upper, fore).past)
   result[Joint.Bend] = BEND_UPPER - bend
   result[Joint.Wrist] = WRIST_UPPER - arccos(clamp(dot(fore, palm), -1.0, 1.0))
   result[Joint.Waist] = WAIST_UPPER - abs(pose[arm.dancer.waist])

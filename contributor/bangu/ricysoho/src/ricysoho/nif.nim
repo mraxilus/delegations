@@ -26,7 +26,8 @@
 ##
 ## ni'o no jgena cu ciska lo namcu pe le javni ne'i `CLL 21.1`
 ##   .i ki'u bo lo cmene be le javni cu jarco le namcu to `LUT_NUMBER_BY_RULE` toi
-##   .i `Architect` jdice di'u bu'u `#859` to `comment 6805527878` toi
+##   .i `Architect` jdice lo nu no jgena cu ciska le namcu kei bu'u `#859` to `comment 6805527878`
+##       toi
 ##   .i lo fukpi be le namcu cu ka'e rinka lo nu pa jgena cu cmene re javni
 ##
 ## ni'o lo porsi be lo javni poi ro ke'a vasru lo bavla'i javni po'o cu du pa jgena poi vasru lo
@@ -78,7 +79,7 @@
 ##   .i lo barda lerfu cu krasi lo tcita be lo klesi
 ##   .i lo jgena poi le srejge cu vasru ke'a se lidne `(nitcu ...)`
 ##   .i va'o lo nu lo gensu'a poi selvau lo gensu'a cu dukse kei `(nitcu)` cu vasru no da to
-##       `DEPTH_MOST` pe `grammar.nim` toi
+##       `DEPTH_MOST` .a `NESTS_MOST` pe `grammar.nim` toi
 ##   .i lo porsi be lo javni cu sisti bu'u lo jgena poi gapru le srejge ki'u lo nu no porsi pe
 ##       `CLL 21.1` vasru le srejge
 ##
@@ -119,7 +120,7 @@
 ##   .i `srera` selsmu zoi gy. errs .gy.
 ##   .i `nitcu` selsmu zoi gy. needs .gy.
 ##   .i `rivbi` selsmu zoi gy. avoids .gy.
-##   .i `Architect` jdice di'u bu'u `#859`
+##   .i `Architect` jdice la'e di'u bu'u `#859`
 ##
 ## ni'o se to'e cuxna fa lo jbocme be lo javni pe `CLL 21.1`
 ##   .i `CLL` dunda no jbocme be lo javni
@@ -401,7 +402,7 @@ func addUnit(text: var string, node: Node, reading: ReadingText | ReadingMarked)
         text.add ' '
         text.add reading.occurrences[unit.words[0]].reading.refusal.spelling.tag
     else:
-      doAssert false, "Reading that reads should hold no unit refused."
+      doAssert false, "le selci'a poi se tcidu cu bilga lo ka vasru no valsi poi se to'e curmi"
   let quoted =
     if unit.is_read and unit.terminal == Selmaho.Zoi.toTerminal:
       some(unit.words.mapIt(reading.occurrences[it].text).indexQuoted)
@@ -460,7 +461,7 @@ func addRule(
       )
       text.add ' '
     else:
-      doAssert false, "Reading that reads should hold no error node."
+      doAssert false, "le selci'a poi se tcidu cu bilga lo ka vasru no srejge"
   text.add node.rule.tag
   if node.stop.isNone and top != node.number:
     text.add ' '
@@ -507,8 +508,8 @@ func toNif*(reading: ReadingText): string =
   ## ciska lo tricu pe lo se tcidu fi lo selci'a be fi `NIF`
   ##   .i lo minde cu lidne lo jgena pe le javni po'u `text`
   ##   .i le jgena cu lidne lo fanmo be lo linji
-  doAssert reading.is_read, "Reading should read, since refusal holds no tree; got refusal `" &
-    $reading.refusal & "`."
+  doAssert reading.is_read, "le selci'a cu bilga lo ka se tcidu .i ki'u bo lo nu to'e curmi cu " &
+    "vasru no tricu .i ku'i `" & $reading.refusal & "`"
   result = HEADER
   result.addNode(reading.tree, reading)
   result.add '\n'

@@ -18,7 +18,7 @@
 ##       samtci pagbu
 ##   .i se ki'u bo le gerna cu tcidu le samtci pagbu ta'i pa sumti ja'i le 97 moi javni pe
 ##       `CLL 21.1`
-##   .i `Architect` jdice di'u bu'u `#818` ta'i `D1 a`
+##   .i `Architect` jdice la'e di'u bu'u `#818` ta'i `D1 a`
 ##   .i zo zo poi lidne lo samtci pagbu cu se to'e curmi ki'u lo nu zo zo ka'e sitna zo la'o poi le
 ##       vi datnyvei cu jmina ke'a
 ##
@@ -27,7 +27,7 @@
 ##
 ## ni'o ro pinka cu se tcidu ta'i pa selci'a gi'e selpau lo lamli'i noi ro ke'a selkra lo mitsni
 ##     bu'u lo mitstu
-##   .i `Architect` jdice di'u bu'u `#818` ta'i `D3 a`
+##   .i `Architect` jdice la'e di'u bu'u `#818` ta'i `D3 a`
 ##
 ## ni'o va'o lo nu pa linji pe lo pinka cu pagbu lo cartu kei ro pagbu be le linji cu se tcidu ta'i
 ##     pa selci'a ki'u lo nu le cipra be lo gadri cu tcidu ji'a le linji
@@ -115,12 +115,37 @@ type  # lo klesi pe le tcidu be lo prosa
     places*: seq[Place]  ## lo stuzi be ro lerfu pe `text` ne'i lo datnyvei
     faults*: seq[Place]  ## lo stuzi be ro samtci pagbu poi zo zo lidne ke'a
 
+  Fault* = enum
+    ## lo klesi be lo srera
+    ##   .i ro cmene cu sinxa pa klesi ca lo nu le valsi cu cenba ja'i `Article XIII.2`
+    Refused = "le valsi cu se to'e curmi ja'i"  ## `Error.name` cu cmene le javni
+    Stopped = "le gerna cu sisti ne'i le javni po'u"
+      ## `Error.name` cu cmene le javni pe `CLL 21.1`
+    Unquoted = "zo zo lidne le samtci pagbu"  ## zo zo sitna zo la'o poi le tcidu cu jmina ke'a
+    Unparagraphed = "le notci na du pa rospau"
+    Unread = "le cipra na ka'e tcidu pa pagbu be le notci"
+      ## `reader_messages.nim` cu cusku lo tarmi poi ka'e se tcidu
+    Unclosed = "pa samtci pagbu pe le notci cu na ganlo"
+    Unspanned = "pa cmene pe le notci cu na samtci pagbu"
+    Opening = "le krasi be le selci'a cu na mapti le tarmi pe le selci'a"
+      ## le klani be zo ni'o .a lo'u ny.mai le'u cu na mapti
+    Middle = "le jufra cu cfari ne'i le linji"  ## lo valsi cu lidne le jufra ne'i le linji
+    Indent = "le linji cu cfari bu'u lo stuzi poi na mapti"
+    Bare = "lo kunti linji .e lo krasi be lo ju'agri cu na mapti"
+      ## pa kunti linji cu lidne ro krasi be lo na pamoi ju'agri gi'e lidne no drata
+    Joined = "zo cu na lidne le selbri poi lamji le tanru poi kalri"
+    Mixed = "zo boi na zvati lo jbini be le namcu .e le lerfu"
+    Spelled = "le namcu cu vasru lo cmavo gi'e na vasru lo lerfu pe `0` bi'o `9`"
+    Parted = "zo boi na zvati lo jbini be le re namcu"
+    Zeroed = "le namcu cu cfari ta'i lo lerfu po'u `0`"
+
   Error* = object
     ## pa srera poi le genturfa'i cu tcita ke'a ne'i lo selci'a
     ##   .i le stuzi be le srera cu du le stuzi be le pamoi lerfu pe le srera
     path*: string  ## lo cmene be lo datnyvei poi le srera cu zvati ke'a
     place*: Place  ## lo stuzi be le srera
-    why*: string  ## lo krinu be lo nu to'e curmi be'o .a lo javni poi le gerna cu sisti ne'i ke'a
+    fault*: Fault  ## lo klesi be le srera
+    name*: string  ## le cmene be le javni va'o lo nu le klesi cu du `Refused` .a `Stopped`
 
   Piece = tuple[c: char, place: Place]  ## pa lerfu pe lo datnyvei ge'u .e lo stuzi pe le lerfu
 
@@ -652,6 +677,11 @@ func place(text: Text, at: int): Place =
   else: text.places[^1]
 
 
+func why*(error: Error): string =
+  ## dunda le jufra poi skicu le srera lo favgau
+  if error.name.len == 0: $error.fault else: $error.fault & " `" & error.name & "`"
+
+
 func errorsTree(node: Node, marked: ReadingMarked, text: Text, found: var seq[Error]) =
   ## jmina lo stuzi poi ro srejge pe le tricu cu sisti bu'u ke'a ku'o .e lo javni poi le srejge cu
   ##     sisti ne'i ke'a
@@ -663,7 +693,8 @@ func errorsTree(node: Node, marked: ReadingMarked, text: Text, found: var seq[Er
         if at < marked.units.len and marked.units[at].words.len > 0:
           marked.occurrences[marked.units[at].words[0]].start
         else: marked.size
-    found.add Error(path: text.path, place: text.place(start), why: "grammar, in " & node.rule)
+    found.add Error(path: text.path, place: text.place(start),
+      fault: Fault.Stopped, name: node.rule)
   for child in node.children: errorsTree(child, marked, text, found)
 
 
@@ -675,14 +706,14 @@ func errors*(text: Text, marked: ReadingMarked): seq[Error] =
   ##       pa stuzi
   var found: seq[Error]
   for fault in text.faults:
-    found.add Error(path: text.path, place: fault, why: "`zo` before span")
+    found.add Error(path: text.path, place: fault, fault: Fault.Unquoted)
   if text.text.strip.len > 0:
     for unit in marked.units:
       if unit.is_read: continue
       let start =
         if unit.words.len > 0: marked.occurrences[unit.words[0]].start else: marked.size
       found.add Error(path: text.path, place: text.place(start),
-        why: ($unit.refusal).toLowerAscii)
+        fault: Fault.Refused, name: ($unit.refusal).toLowerAscii)
     errorsTree(marked.tree, marked, text, found)
   for error in found:
     if error notin result: result.add error
@@ -700,7 +731,8 @@ func errorsMessage*(message: string): seq[Error] =
   ##   .i va'o lo nu le notci cu na du pa rospau kei dunda pa srera
   let texts = textsRecord("notci.md", message)
   if texts.len != 1:
-    return @[Error(path: "notci.md", place: Place(line: 1, column: 1), why: "not one paragraph")]
+    return @[Error(path: "notci.md", place: Place(line: 1, column: 1),
+      fault: Fault.Unparagraphed)]
   texts[0].errors
 
 
@@ -750,14 +782,14 @@ func faultsLayout*(text: Text, lines: seq[string], marked: ReadingMarked,
   ##   .i ro ju'agri pe lo pinka cu se lidne lo linji poi vasru lo sinxa be le pinka po'o
   ##
   ## ni'o `checked` se jmina lo klani be lo linji poi le vi fancu cu cipra ke'a
-  template fault(at: Place, reason: string) =
-    result.add Error(path: text.path, place: at, why: reason)
+  template fault(at: Place, kind: Fault) =
+    result.add Error(path: text.path, place: at, fault: kind)
   if text.opening >= 0:
     let words = text.text.splitWhitespace
     var count = 0
     while count < words.len and words[count] == "ni'o": inc count
     let is_marked = text.shape != Shape.Item or (count < words.len and words[count] == "ny.mai")
-    if count != text.opening or not is_marked: fault(text.place(0), "opening")
+    if count != text.opening or not is_marked: fault(text.place(0), Fault.Opening)
   if text.text.strip.len == 0: return
   var openers: seq[int]
   for child in marked.tree.children: openersTree(child, marked.units, RULE_TEXT, openers)
@@ -775,7 +807,7 @@ func faultsLayout*(text: Text, lines: seq[string], marked: ReadingMarked,
       line = lines[place.line - 1]
     var leading = line[0 ..< min(place.column - 1, line.len)]
     if text.shape == Shape.Cell: leading = leading[leading.rfind('|') + 1 .. ^1]
-    if not leading.allCharsInSet(CHARS_LEADING): fault(place, "sentence opens mid-line")
+    if not leading.allCharsInSet(CHARS_LEADING): fault(place, Fault.Middle)
     elif unit.terminal == Selmaho.Niho.toTerminal: lines_paragraph.add place.line
     else: lines_sentence.add place.line
   if text.shape notin SHAPES_FLOWING: return
@@ -795,18 +827,18 @@ func faultsLayout*(text: Text, lines: seq[string], marked: ReadingMarked,
         of Run, Page: 1
         of Item: column
         else: 0
-      if column != wanted: fault(place, "indent")
+      if column != wanted: fault(place, Fault.Indent)
       (first, sentence) = (wanted, wanted)
       continue
     let is_after_bare = number >= 2 and lines[number - 2].strip in ["#", "##"]
     if (number in lines_paragraph) != (text.shape == Shape.Run and is_after_bare):
-      fault(place, "paragraph")
+      fault(place, Fault.Bare)
     let wanted =
       if number in lines_paragraph: first
       elif number in lines_sentence:
         if text.shape == Shape.Item: first else: first + INDENT_SENTENCE
       else: sentence + INDENT_BROKEN
-    if column != wanted: fault(place, "indent")
+    if column != wanted: fault(place, Fault.Indent)
     if number in lines_paragraph or number in lines_sentence: sentence = wanted
 
 
@@ -863,8 +895,7 @@ func faultsJoined*(text: Text, marked: ReadingMarked): seq[Error] =
   joinedTree(marked.tree, marked.units, "", found)
   for at in found:
     let start = marked.occurrences[marked.units[at].words[0]].start
-    result.add Error(path: text.path, place: text.place(start),
-      why: "selbri after open tanru, with no cu")
+    result.add Error(path: text.path, place: text.place(start), fault: Fault.Joined)
 
 
 func mixedTree(node: Node, found: var seq[int]) =
@@ -889,8 +920,7 @@ func faultsRuns*(text: Text, marked: ReadingMarked): seq[Error] =
   mixedTree(marked.tree, found)
   for at in found:
     let start = marked.occurrences[marked.units[at].words[0]].start
-    result.add Error(path: text.path, place: text.place(start),
-      why: "number and letter with no boi between them")
+    result.add Error(path: text.path, place: text.place(start), fault: Fault.Mixed)
 
 
 func digitRead(occurrence: Occurrence): int =
@@ -903,8 +933,8 @@ func digitRead(occurrence: Occurrence): int =
   else: CMAVO_DIGITS.find(word)
 
 
-func faultsNumbers*(occurrences: openArray[Occurrence]): seq[tuple[start: int, why: string]] =
-  ## dunda ro namcu poi na mapti le javni be lo nu ciska lo lerfu pe `0` bi'o `9` ku'o .e lo krinu
+func faultsNumbers*(occurrences: openArray[Occurrence]): seq[tuple[start: int, fault: Fault]] =
+  ## dunda ro namcu poi na mapti le javni be lo nu ciska lo lerfu pe `0` bi'o `9` ku'o .e lo klesi
   ##   .i pa namcu cu du lo porsi be lo valsi poi sinxa lo lerfu gi'e ka'e vasru lo cmavo pe
   ##       `CMAVO_INSIDE` .a lo sinxa pe `MARKS_INSIDE`
   ##   .i va'o lo nu le namcu cu vasru su'o re lerfu gi'a se lidne pa cmavo pe `WORDS_NUMBERED` kei
@@ -941,14 +971,14 @@ func faultsNumbers*(occurrences: openArray[Occurrence]): seq[tuple[start: int, w
         start = occurrences[at].start
         is_number = digits.len >= 2 or (before >= 0 and occurrences[before].text in WORDS_NUMBERED)
       if is_number and digits.anyIt(occurrences[it].text.len > 1):
-        result.add (start, "number in cmavo of digits")
+        result.add (start, Fault.Spelled)
       for k in 1 ..< digits.len:
         if digits[k] == digits[k - 1] + 1 and
             occurrences[digits[k - 1]].finish < occurrences[digits[k]].start:
-          result.add (start, "two numbers with no boi between them")
+          result.add (start, Fault.Parted)
           break
       if digits.len >= 2 and digits[1] == digits[0] + 1 and occurrences[at].digitRead == 0:
-        result.add (start, "number that opens with 0")
+        result.add (start, Fault.Zeroed)
       at = last
     inc at
 
@@ -956,8 +986,8 @@ func faultsNumbers*(occurrences: openArray[Occurrence]): seq[tuple[start: int, w
 func faultsNumbers*(text: Text, marked: ReadingMarked): seq[Error] =
   ## dunda ro namcu pe le selci'a poi na mapti le javni pe `faultsNumbers` ku'o .e lo stuzi be ri
   ##   .i `marked` se tcidu fi le selci'a
-  for (start, why) in marked.occurrences.faultsNumbers:
-    result.add Error(path: text.path, place: text.place(start), why: why)
+  for (start, fault) in marked.occurrences.faultsNumbers:
+    result.add Error(path: text.path, place: text.place(start), fault: fault)
 
 
 func faultsNumbersMessage*(message: string): seq[Error] =
