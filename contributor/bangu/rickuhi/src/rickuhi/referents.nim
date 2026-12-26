@@ -37,7 +37,7 @@
 
 import std/[algorithm, json, options, sequtils, strutils]
 
-import ./[antecedents, pronouns, repairs, slips, utterances]
+import ./[answers, antecedents, pronouns, repairs, slips, utterances]
 
 
 type  #  Define what one question holds, and what answer to it says.
@@ -305,13 +305,14 @@ proc referent*(
       try: answer.parseJson
       except ValueError: return
     (pronoun, antecedent) = (use.reference.pronoun, use.reference.antecedent)
-    (written, chance) = (parsed{"meant"}.getStr, parsed{"chance"}.getInt)
+    written = parsed{"meant"}.getStr
+    chance = parsed{"chance"}.whole(chance_least..100)
   if parsed{"meant"}.isNil or parsed{"meant"}.kind != JString: return
-  if chance notin chance_least..100: return
+  if chance.isNone: return
   if use.reference.kind == KindPronoun.Utterance:
-    return use.referentUtterance(written.plain, chance)
+    return use.referentUtterance(written.plain, chance.get)
   if antecedent.isSome and text.places(antecedent.get, written) == @[antecedent.get]: return
-  var found = Referent(pronoun: pronoun, chance: chance)
+  var found = Referent(pronoun: pronoun, chance: chance.get)
   let (named, places) = (written.plain, text.places(use.passage.a ..< pronoun.a, written))
   if named == text[pronoun].plain:
     if use.reference.kind == KindPronoun.Letter: found.meant = some(pronoun)

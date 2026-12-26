@@ -25,11 +25,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, sequtils, strutils]
+import std/[algorithm, json, options, sequtils, strutils]
 
 import ricysoho
 
-import ./repairs
+import ./[answers, repairs]
 
 
 type  #  Define what one question holds, and what answer to it flags.
@@ -175,21 +175,22 @@ proc slips*(
     except ValueError: return
   var found: seq[Slip]
   for flag in parsed{"slips"}.getElems:
-    # Take flag on line that parser reads; each part of other form reads as `0` or as no words.
+    # Take flag on line that parser reads; each part of other form reads as none or as no words.
     #   Slip without words meant takes words out, so that part needs its form.
     if flag{"meant"}.isNil or flag{"meant"}.kind != JString: continue
     let
-      (number, chance) = (flag{"sentence"}.getInt, flag{"chance"}.getInt)
+      number = flag{"sentence"}.whole(1..passage.lines.len)
+      chance = flag{"chance"}.whole(chance_least..100)
       (written, meant) = (flag{"written"}.getStr, flag{"meant"}.getStr.shown)
-    if number notin 1..passage.lines.len or chance notin chance_least..100: continue
-    let line = passage.lines[number-1]
+    if number.isNone or chance.isNone: continue
+    let line = passage.lines[number.get-1]
     if line.is_faulty or meant.len > LENGTH_MEANT or meant.isHiding: continue
     if meant.split.mapIt(it.bare) == written.splitWhitespace.mapIt(it.bare): continue
 
     # Find its words, and read text with its change.
     let places = text.places(line.span, written)
     if places.len != 1: continue
-    let slip = Slip(span: places[0], meant: meant, chance: chance)
+    let slip = Slip(span: places[0], meant: meant, chance: chance.get)
     if text.isMended(line, slip): found.add slip
 
   # Keep likeliest flag of each place, first one where two are as likely.

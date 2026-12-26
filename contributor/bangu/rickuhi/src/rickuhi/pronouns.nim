@@ -58,7 +58,14 @@ const  #  Name rules and words that search reads.
   RULE_NUMBER = "number"
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## List word of each digit, at its value (18.2).
-  SUBSCRIPT_MAX = 1_000_000_000  ## Bound subscript, past count of sumti that any text here holds.
+  SUBSCRIPT_MAX = 100_000_000
+    ## Bound subscript, past count of sumti that any text here holds.
+    ##   Next digit multiplies it by ten, and whole number has 32 bits on JavaScript.
+
+static:
+  doAssert SUBSCRIPT_MAX <= (int32.high - DIGITS.high) div 10,
+    "Bound of subscript should leave room for one digit more in 32 bits; got `" &
+      $SUBSCRIPT_MAX & "`."
 
 
 

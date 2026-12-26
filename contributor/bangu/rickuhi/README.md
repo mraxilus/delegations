@@ -416,6 +416,25 @@ jimpe from 1530 ms: ¿dj?im pei .
 - On 17 real recordings, the tree of the parser holds 111 of the 223 words said, and the tree of
   `mend` holds 185. The parser refuses 27 sentences of the first tree, and 2 of the second.
 
+## In a browser
+
+Compiled with `nim js -d:release`, each call runs in a browser, and a page needs no server for it.
+The answers are those of native code on each text tried, under Node 22. Chromium has the same
+engine, and nobody tried another browser. `rickuhi/service` alone stays out, since it runs `curl` as
+a program of its own.
+
+| Call                                           | Time in Chromium  |
+|------------------------------------------------|-------------------|
+| `references`, all five kinds, over 574 words   | 0.1 s             |
+| `faults`, for a sentence of 4 words            | 0.4 s             |
+| `guesses`, for speech of 13 words              | 0.4 to 0.9 s      |
+
+- Each time is of Chromium 159 on a cloud container, on 2026-12-26.
+- Native code takes a tenth to a thirtieth of that. The parser reads the 574 words first, in 0.3 s.
+- A search holds the page until it ends, and a long text takes seconds. So let it run outside the
+  thread that draws the page.
+- The script with the parser is 2.3 MB, and 0.27 MB once packed.
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
@@ -449,6 +468,7 @@ The search for what each `ri`, letter word, `vo'a`, `ke'a` or `di'u` repeats wor
 breaks a rule too. The search for repairs of one word works, and so do the pick of a model and the
 search for slips that still read. A model finds each `ri`, letter word, `vo'a` and `di'u` that
 misses what its writer meant.
-The search for the words of speech works too, and so do the trees of speech. No program or page uses
-them yet.
+The search for the words of speech works too, and so do the trees of speech.
+
+All of it runs in Chromium as well. No program or page uses this project yet.
 Nothing here has been read line by line by a human.

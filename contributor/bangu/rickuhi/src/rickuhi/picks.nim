@@ -27,7 +27,7 @@ import std/[json, options, sequtils, strutils]
 
 import ricysoho
 
-import ./repairs
+import ./[answers, repairs]
 
 
 type Pick* = object  ## Define repair that answer names, i.e. `text.mend(pick.repair, pick.word)`.
@@ -135,10 +135,11 @@ proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
     parsed =
       try: answer.parseJson
       except ValueError: return
-    (number, word) = (parsed{"repair"}.getInt, parsed{"word"}.getStr.strip)
+    word = parsed{"word"}.getStr.strip
     choices = fault.choices
-  if number notin 1..choices.len: return
-  let choice = choices[number-1]
+    number = parsed{"repair"}.whole(1..choices.len)
+  if number.isNone: return
+  let choice = choices[number.get-1]
 
   # Find repair of class that word has, where repair names no word itself.
   var found = Pick(repair: choice[0], word: choice[0].word)
