@@ -18,6 +18,8 @@ cmd: "nim $target --hints:off -d:testing -d:nodejs -d:nimUnittestAbortOnError:on
 ##   Runs on JS target alone, because both pages import `std/dom`.
 ##   Also holds what viewer says of where couple stand to recording it plays.
 ##     Its line is built from recording (`rig_view.where`), so law reads recording, through node.
+##   Also holds words of part on costs of Explorer: names, plurals, and rows of its tables.
+##     Drive holds that part measures only while it is open (`tools/drive/costs.ts`).
 ##   Also holds verdict viewer gives each still to how simulation reached it, as recording marks it.
 ##     `showCaption` writes verdict into element, so law runs it and reads element.
 ##   Also holds viewer to listening for each change of scheme, through whichever call query offers.
@@ -37,6 +39,8 @@ import ../design/[plain, rig_recording, rig_view, twins]
 from ../design/rig_view {.all.} import ENTRIES_ALL, onSchemeChange, PICK, showCaption, toFixed,
     where
 import ../app/app {.all.}
+import ../app/costs {.all.}
+import ../app/words
 import ../src/dance_ontology
 
 
@@ -79,6 +83,10 @@ func pages(): seq[(string, string)] =
   result.add ("elsewhere", renderElsewhere(start))
   for view in View:
     result.add ("controls " & $view, renderControls(view))
+  for language in Language:
+    result.add ("costs", "<p>" & LUT_WORDS_BY_MESSAGE[Message.Hint][language] & "</p>")
+    for count in 0..2:
+      result.add ("frames " & $count, "<p>" & language.framesShown(count, 16.7, 24.3, 1.3) & "</p>")
 
 
 
@@ -107,6 +115,77 @@ suite "Internal: The Explorer says its prose in few words":
       for said in markup.longParagraphs:
         checkpoint name & ", opening: " & said
         fail()
+
+
+
+suite "Internal: The Explorer says what each act costs":
+  const costs = [
+    Cost(name: Message.ActLand, runs: some(3), ms_median: 11.34, ms_slowest: 12.0),
+    Cost(name: Message.ActUndo, runs: some(1), ms_median: 0.0, ms_slowest: 0.04),
+  ]
+    ## List two rows of acts, one of them under smallest step that table shows.
+
+
+  test "each act and each stage has a name of its own":
+    var named: set[Message]
+    for stage in Stage:
+      let message = LUT_MESSAGE_BY_STAGE[stage]
+      check message notin named
+      check ($message).startsWith(if stage in ACTS: "Act" else: "Stage")
+      named.incl message
+
+
+  test "no two messages share their words in one language":
+    for language in Language:
+      var said: seq[string]
+      for message in Message:
+        check LUT_WORDS_BY_MESSAGE[message][language] notin said
+        said.add LUT_WORDS_BY_MESSAGE[message][language]
+
+
+  test "frames are said to be the last ones, with the plural that their count takes":
+    #  Hold that sentence names frames it reads, and never all that ever played.
+    #    Regression of pull request 1848, as found on 2026-12-25 in review of `1f47f6b0`.
+    #      Page said `Moves played over 480 frames` after 6 moves and after 14, as tally keeps 480.
+    #    Domain: each count that wording can tell apart: none, one, few, and as many as are kept.
+    for (count, words) in [
+      (0, "The last 0 frames of moves"),
+      (1, "The last frame of a move"),
+      (2, "The last 2 frames of moves"),
+      (480, "The last 480 frames of moves"),
+    ]:
+      check words in Language.English.framesShown(count, 16.7, 24.3, 1.3)
+
+
+  test "table holds one row for each act, in order, with its figures to a tenth":
+    let table = renderRows(Message.Act, @costs)
+    check table.count("<tr") == costs.len + 1  # Head row stands above them.
+    check table.find("data-cost=\"ActLand\"") < table.find("data-cost=\"ActUndo\"")
+    for cell in ["<td>3</td><td>11.3</td><td>12.0</td>", "<td>1</td><td>0.0</td><td>0.0</td>"]:
+      check cell in table
+
+
+  test "count reads with its groups, in table and in sentence alike":
+    #  Hold each count that reader meets to one routine that takes language (Article XIII.8).
+    #    Regression of pull request 1848, as found on 2026-12-25 in review of `1f47f6b0`.
+    #      Count of runs, and count of frames, reached page as `1234`.
+    #    Domain: count on each side of each step where group begins.
+    for (count, shown) in [
+      (0, "0"), (999, "999"), (1_000, "1,000"), (1_234, "1,234"), (999_999, "999,999"),
+      (1_000_000, "1,000,000"),
+    ]:
+      let table = renderRows(Message.Act, @[
+        Cost(name: Message.ActLand, runs: some(count), ms_median: 1.0, ms_slowest: 1.0)])
+      check "<td>" & shown & "</td>" in table
+      check " " & shown & " frames" in Language.English.framesShown(count, 16.7, 24.3, 1.3)
+
+
+  test "table of stages counts no runs, and nothing that ran gives no table":
+    let table = renderRows(
+      Message.Stage, @[Cost(name: Message.StageText, ms_median: 0.6, ms_slowest: 0.7)])
+    check LUT_WORDS_BY_MESSAGE[Message.Runs][LANGUAGE_PAGE] notin table
+    check "<td>0.6</td><td>0.7</td>" in table
+    check renderRows(Message.Act, @[]) == ""
 
 
 
