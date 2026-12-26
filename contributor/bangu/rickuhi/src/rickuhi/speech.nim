@@ -762,7 +762,7 @@ func guesses*(habits: Habits, heard: string, is_live = false): seq[Guess] =
       stop = if length > 0: marks[place.at-1].span.b else: start - 1
     result.add Guess(
       word: habits.name(lattice, place.word), span: start..stop,
-      chance: min(100, int(100 * chance))
+      chance: min(100, int(grained(100 * chance)))
     )
 
 
