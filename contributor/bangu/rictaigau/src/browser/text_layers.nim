@@ -88,7 +88,7 @@ const  # lo stodi pe le papri
   PITCH_DOT = 5.0
     ## lo ni jbini be le midju be re sferi pe `DOTS` to `px` toi
     ##   .i le kunti pagbu be re sferi cu du lo kunti pagbu be le sferi .e le linji
-  HEIGHT_WORD = 15.0
+  HEIGHT_WORD* = 15.0
     ## lo ni clani be pa valsi pe pa pagbu poi no pagbu cu ponse lo merli ni clani to `px` toi
     ##   .i ca le pamoi nu pixra le papri cu merli ro pagbu poi se pixra gi'e basti le namcu
   UNITS_WORD = 4.5

@@ -297,6 +297,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le klani be lo se viska poi le cipra pe lo nu pixra pa pagbu cu muvdu le papri ke'a
     ##   .i ri zmadu le ni clani be pa pagbu
     ##   .i se ki'u bo pa nu muvdu cu pixra su'o pa pagbu
+  SENTENCES_READ = [(60, 40), (40, 60)]
+    ## le klani be lo jufra poi pu se tcidu .e le klani be lo jufra poi se jmina
   FRAMES_LATE = 4  ## le klani be lo pixra poi pa se spuda cu denpa ke'a
   FRAMES_LOADS_STILL = 3
     ## lo klani be lo pixra poi le papri cu pixra no pagbu ze'a ke'a pu lo nu le cipra cu kancu
@@ -776,6 +778,10 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc heightsPlain(): seq[float] {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit.off')).map(function(u) { return parseFloat(u.style.height) / " &
+  "Math.max(1, u.view.units[u.u].last - u.view.units[u.u].first + 1); }))".}
+  ## le ni clani be pa valsi ne'i ro pagbu poi na se pixra
 proc unitsSeen(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
   ".filter(function(n) { var r = n.getBoundingClientRect(); " &
   "return r.bottom > 0 && r.top < innerHeight; }).length)".}
@@ -3895,6 +3901,30 @@ proc runSuite() {.async.} =
       "in view alone; got `" & $count_built & "` drawn for `" & $count_seen & "` in view"
   await settled()
   ended "First read of long paragraph draws sentences in view alone in its own task"
+
+  # le ni clani be pa pagbu poi na se pixra cu se jdice le pu se tcidu va'o lo nu le pu se tcidu cu
+  #     vasru ji'i su'o pa fi'u re le valsi to `HEIGHT_WORD` toi
+  #   .i va'o ro drata ku ri se jdice pa stodi
+  for (count_was, count_added) in SENTENCES_READ:
+    let part = "mi klama le zarci .i "
+    drawn(cstring(part.repeat(count_was)).toModel(true), none((int, int, bool)))
+    editor.focused
+    scrolledTo(0)
+    selected(0, 0)
+    await settled()
+    let height_was = max(heightsPlain())
+    editor.inputted("insertFromPaste", cstring(part.repeat(count_added)))
+    await settled()
+    let heights = heightsPlain()
+    expectThat heights.len > count_added div 2, "sentences of paste stand plain far from view; " &
+        "got `" & $heights.len & "`"
+    expectThat (min(heights) == HEIGHT_WORD) == (count_was < count_added), "plain sentence takes " &
+        "height of words that page read before where they were half of text; got `" &
+        $min(heights) & "` for each word, with `" & $count_was & "` sentences read of `" &
+        $(count_was + count_added) & "`"
+    expectThat max(heights) <= 1.1 * height_was, "plain sentence stands no higher than its words " &
+        "stood before; got `" & $max(heights) & "` for each word, and `" & $height_was & "` before"
+  ended "Plain sentence takes its height from words that page read before, where they were enough"
 
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
   #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
