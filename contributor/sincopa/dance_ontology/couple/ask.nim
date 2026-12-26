@@ -50,7 +50,8 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     depth*: array[Arm, float]  ## Hold how far past its wrist hand touches what it holds.
     firm_carry*: array[Arm, float]  ## Hold how firmly it is kept there; nought where hold decides.
     told*: array[Arm, float]
-      ## Hold how far score says where arm is, from nought to one: comfort draws told arm nowhere.
+      ## Hold how far score says where arm is, from nought to one.
+      ##   Comfort of shoulder and elbow draws told arm nowhere; held wrist is still eased straight.
     meeting*: array[Side, float]  ## Hold how firmly two hands about to meet are drawn together.
     landing*: array[Arm, float]  ## Hold how firmly hand is drawn to where it is about to rest.
     leaning*: array[Arm, array[Lower, float]]

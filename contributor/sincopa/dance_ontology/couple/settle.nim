@@ -229,7 +229,7 @@ func weighArm(
     forearm = (wrist.at - elbow.at) * (1.0 / links.second)
     bend = dot(upper, forearm)
     comfort = 1.0 - guide.told[arm]
-      # Say how far comfort draws arm: it is guess at where arm is, and score that tells needs none.
+      # Say how far comfort draws shoulder and elbow: score that tells where arm is needs no guess.
 
   # Turn directions into chest's terms and back, by templates: nested routines would allocate.
   template toChest(v: Vector): Vector =
