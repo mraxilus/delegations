@@ -5015,6 +5015,40 @@ proc runSuite() {.async.} =
   ended "Undo ends typed word, so read asks text that shows"
 
 
+  # pa nu xruti cu ka'e xruti le selci'a poi le gunka ca'o tcidu ke'a to `asked` toi
+  #   .i ku'i le gunka cu tcidu lo ju'agri poi se cpedu pu lo nu xruti po'o
+  #   .i se ki'u bo le papri cu cpedu za'u re'u lo nu tcidu ro ju'agri poi le nu xruti cu basti ke'a
+  #   .i le romoi ju'agri cu clani ki'u lo nu le nu tcidu ri cu temci re nu ciska
+  #   .i pa ju'agri poi zmadu `LENGTH_PART_MOST` lo ka clani cu klama ta'i pa pagbu pu lo nu le
+  #       gunka cu sisti lo nu tcidu
+  if is_refused:
+    report "  [SKIPPED] Undo to text that worker reads leaves no paragraph unread: page without " &
+        "worker reads in no other thread, so no read runs while person types"
+  else:
+    for length in [LENGTH_PART_MOST div 2, 2 * LENGTH_PART_MOST]:
+      let
+        text_first = "mi klama le zarci\n\ndo cadzu lo zdani\n\n"
+        sentence = "lo gerku cu citka lo mlatu .i "
+        text = text_first & sentence.repeat(length div sentence.len)
+        size = text.len
+      drawn(text.unread, none((int, int, bool)))
+      editor.focused
+      selected(size, size)
+      editor.inputted("insertText", "do ")
+      await settled()
+      editor.inputted("insertText", "do ")
+      selected(0, text_first.len - 2)
+      editor.inputted("insertFromPaste", "x")
+      editor.inputted("historyUndo", "")
+      expectThat isAsking(), "worker still reads text when undo brings it back"
+      await settled()
+      let (held, fresh) = (current(), cstring(text & "do do ").toModel(true))
+      expectThat held.isSameRead(fresh), "undo to text of `" & $size & "` letters that worker " &
+          "reads leaves no paragraph unread; got `" & $held.nodes & "` nodes for `" &
+          $fresh.nodes & "`"
+    ended "Undo to text that worker reads leaves no paragraph unread"
+
+
   # pa nu fukpi fi `NIF` ba pa kunti lerfu cu cpedu lo nu tcidu fi `NIF` to `#1457D1` toi
   #   .i ki'u bo pa nu tcidu be le mintu selci'a poi na ciska fi `NIF` cu na fanta ri
   #   .i le cipra cu ciska pa kunti lerfu gi'e fukpi ca lo nu le gunka cu tcidu le valsi
