@@ -44,6 +44,11 @@ suite "Internal: Acts":
     check open.numbersNext("2026-12-24", 1) == @[4]
     check open.numbersNext("2026-12-25", 3) == @[1, 4, 5]
 
+    # Case as review of #1898 ran it: act of day before finishes past highest number of day.
+    check open.take(given("2026-12-24", acts((2, "#2"), (3, "#3")), true)).len == 0
+    check open.numbersNext("2026-12-24", 11)[^2 .. ^1] == @[13, 15]
+    check open.numbersNext("2026-12-25", 13)[^2 .. ^1] == @[14, 15]
+
 
   test "each number that rule gives otherwise is finding, and names what rule gives":
     # Domain: new act too low, too high and on open number; act that moves; number of two acts.
@@ -194,6 +199,34 @@ suite "Internal: Acts":
       check found.len == ord(said.len > 0)
       check said.len == 0 or said in found[0].message
       check tried.numbersNext("2026-12-27", 1) == @[next]
+      let has_left = row.names == @["#919"]  # So C902 is free at once, and act stands once.
+      check (902 in tried.numbersNext("2026-12-27", 3, is_off = true)) == has_left
+
+    # Cases as review of #1898 ran them: one table takes up one act and puts off other one, so
+    #   number that `prompt` printed is right, and number that this table frees is not.
+    for is_whole in [false, true]:
+      var tried = open
+      check tried.take(given("2026-12-27", @[act(1, "#1405"), act(902, "#919")], is_whole))
+        .len == 0
+      check tried.numbersNext("2026-12-27", 2, is_off = true) == @[900, 901]
+      tried = open
+      check tried.take(given("2026-12-27",
+        @[act(1, "#1405"), off(901, "#7"), act(902, "#919")], is_whole)).len == 0
+      tried = open
+      check tried.take(given("2026-12-27",
+        @[act(1, "#1405"), off(900, "#7"), act(902, "#919")], is_whole)).len == 1
+
+    # Number that act put off leaves stays used that day, so it names no other act.
+    var left_free = opened()
+    check left_free.take(given("2026-12-27", @[off(900, "#1405")])).len == 0
+    check left_free.numbersNext("2026-12-27", 3) == @[1, 3, 4]
+    check left_free.numbersNext("2026-12-28", 3) == @[1, 2, 3]
+
+    # Act that names nothing moves by its text.
+    var bare: ActsOpen
+    discard bare.take(given("2026-12-26", acts((1, "")), true))
+    check bare.take(given("2026-12-27", @[off(900, "")])).len == 0
+    check "open acts: `C900` merge (" in bare.lineActs("2026-12-27")
 
     # Act that keeps number of day once it is put off is finding, on first day too.
     var kept = opened()
@@ -337,10 +370,13 @@ suite "Internal: Acts":
       shown = before & entry("assistant", "2026-12-24", table(("C1", passage)))
       moved = (shown & entry("assistant", "2026-12-24", table(("C2", passage))))
         .parseTurn(is_coordinator = true)
+      named = entry("assistant", "2026-12-24", table(("C2", "Name the package")))
       put_later = entry("assistant", "2026-12-24", table(("C900", "Name the package (put off)")))
     check moved.checkActsNumbered.anyIt(
       "got `C2` against `C1` for `Read the passage`" in it.message)
     check "take `C2`, " in (shown & put_later).contextActs("2026-12-24")
+    check "`C61` #1525D30, `C900` Name the package (" in
+      (shown & named & put_later).contextActs("2026-12-24")
 
     # Wrong number of turn before this one is not named again.
     let turns = (before & entry("assistant", "2026-12-24", table(("C9", "Merge #7"))) &
