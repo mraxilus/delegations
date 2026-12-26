@@ -59,6 +59,9 @@ this one starts has a clock of its own.
   each count. A stage with counts would then cost 3.7 times as much, and one importer asked for it.
 - Rejected: `cpuTime` of the standard library. It reads the thread that asks alone, so a stage whose
   work runs in a pool reads as idle.
+- Cost: beside a thread that works, a stage that waits reads as work. Read by hand on 2026-12-26, in
+  five runs of a stage that slept 20 ms. Alone it took 0.03 ms of the processor, and 16.7 ms beside
+  such a thread.
 - Cost: Linux alone. A page has no such clock, and nobody ran the import on Windows or macOS.
 - Verified by `test_clock.nim`: two threads work 20 ms each by a second clock, and the figure holds
   both. While another program works, the figure stays below the time that passes.
@@ -320,6 +323,9 @@ as `innerWidth`, `setSelectionRange` and `animate`. So a write of `scrollTop` co
 - Cost: the time of a computed style escapes. The page reads `width` from the object that
   `getComputedStyle` gave, and that object holds each value as its own. Rejected: a stand-in for the
   object, since routines of the browser refuse one.
+- Cost: a read of a size before a computed style adds a layout, where the style needs none. Read by
+  hand on 2026-12-26, in Chromium 159, on 20,000 rows of new widths. A colour took 24 ms, and 86 ms
+  after such a read.
 - Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`.
 - Assumed: Firefox and Safari force layout at the same calls. Nobody tried them.
 
