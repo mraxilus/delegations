@@ -4,22 +4,22 @@
 ##   .i se ki'u bo lo mivyselci'a pe so'i cacra cu se tcidu ca lo temci poi lo ni le selci'a cu
 ##       clani cu jarco ke'a to `#859` toi
 ##
-##   |------------------|--------------------------------------------------------------------------|
-##   | lo cmene         | lo smuni                                                                 |
-##   |------------------|--------------------------------------------------------------------------|
-##   | `ReaderLive`     | le ca selci'a .e `NIF` poi pu selbe'i .e lo kravla poi denpa      |
-##   |                  | .i ji'a le mulcmi pe le romoi pagbu poi se tcidu to `ChartsKept` toi     |
-##   | `ChangeNif`      | lo cenba pe pa spisa ne'i `NIF`                                          |
-##   |                  | .i re stuzi .e lo jgena .e lo rebla                                      |
-##   | `initReaderLive` | lo mivyselci'atcidu noi `NIF` pe ke'a vasru lo minde po'o         |
-##   | `push`           | tcidu lo bavla'i spisa be lo mivyselci'a                              |
-##   | `rewind`         | vimcu lo fanmo be le selci'a lo nu tcidu lo cnino fanmo                  |
-##   | `finish`         | tcidu lo fanmo be lo mivyselci'a gi'e jarco lo stapau be `NIF`   |
+##   |------------------|-------------------------------------------------------------------------|
+##   | lo cmene         | lo smuni                                                                |
+##   |------------------|-------------------------------------------------------------------------|
+##   | `ReaderLive`     | le ca selci'a .e `NIF` poi pu selbe'i .e lo kravla poi denpa            |
+##   |                  | .i ji'a le mulcmi pe le romoi pagbu poi se tcidu to `ChartsKept` toi    |
+##   | `ChangeNif`      | lo cenba pe pa spisa ne'i `NIF`                                         |
+##   |                  | .i re stuzi .e lo jgena .e lo rebla                                     |
+##   | `initReaderLive` | lo mivyselci'atcidu noi `NIF` pe ke'a vasru lo minde po'o               |
+##   | `push`           | tcidu lo bavla'i spisa be lo mivyselci'a                                |
+##   | `rewind`         | vimcu lo fanmo be le selci'a lo nu tcidu lo cnino fanmo                 |
+##   | `finish`         | tcidu lo fanmo be lo mivyselci'a gi'e jarco lo stapau be `NIF`          |
 ##   | `toNif`          | `NIF` poi pu selbe'i                                                    |
 ##   | `countRead`      | le di'arcipra cu tcidu lo sumji be lo stuzi poi se tcidu ca ro nu tcidu |
-##   | `toSentences`    | katna lo spisa pu ro valsi poi krasi lo jufra ja'i le porsi be lo valsi  |
-##   | `combine`        | jmina lo cenba pe lo spisa poi se tcidu ta'i lo porsi ku'o fo pa cenba   |
-##   |------------------|--------------------------------------------------------------------------|
+##   | `toSentences`    | katna lo spisa pu ro valsi poi krasi lo jufra ja'i le porsi be lo valsi |
+##   | `combine`        | jmina lo cenba pe lo spisa poi se tcidu ta'i lo porsi ku'o fo pa cenba  |
+##   |------------------|-------------------------------------------------------------------------|
 ##
 ## ni'o le tarmi cu seljdi `Architect` bu'u `#859`
 ##   .i ro pagbu be le selci'a cu se tcidu ta'i pa mulno se ciska to `readTextParts` toi

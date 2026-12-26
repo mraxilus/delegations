@@ -5,7 +5,7 @@
 ##       pilno cu ka'e pilno ke'a ku'o ta'i lo porsi be lo nu lo tcidu cu cilre le selsnu
 ##
 ##   |---------------|-------------------------------------------------------|------------------|
-##   | lo datnyvei   | lo selsnu                                           | lo ckupau        |
+##   | lo datnyvei   | lo selsnu                                             | lo ckupau        |
 ##   |---------------|-------------------------------------------------------|------------------|
 ##   | `clusters`    | lo lerfu .e lo zunsna remei .e lo zunsna cimei        | `3.1, 3.6-7`     |
 ##   |               | lo zunsna remei poi ka'e krasi lo valsi               |                  |
@@ -18,29 +18,29 @@
 ##   | `fuhivla`     | lo fu'ivla poi na gunma lo valsi                      | `4.7`            |
 ##   |               | lo cipra pe zoi gy. slinku'i .gy.                     |                  |
 ##   | `selmaho`     | lo cmene be ro selma'o ja'i le liste pe `CLL 20`      | `ch. 20`         |
-##   | `entries`     | lo stecmi be ro liste                            |                  |
-##   |               | le stecmi cu vasru pa valsi                      |                  |
-##   |               | le stecmi cu vasru lo rafsi .a lo selma'o        |                  |
-##   | `dictionary`  | lo valsi .e lo rafsi vu'o pe le gimste           | `4.6, ch. 20`    |
-##   |               | lo selma'o pe le ma'oste                          |                  |
+##   | `entries`     | lo stecmi be ro liste                                 |                  |
+##   |               | le stecmi cu vasru pa valsi                           |                  |
+##   |               | le stecmi cu vasru lo rafsi .a lo selma'o             |                  |
+##   | `dictionary`  | lo valsi .e lo rafsi vu'o pe le gimste                | `4.6, ch. 20`    |
+##   |               | lo selma'o pe le ma'oste                              |                  |
 ##   | `tanru`       | lo valsi poi se tcidu ja'i lo javni po'o              | `4.2-8, 4.11-2`  |
 ##   |               | lo pagbu be lo tanru pe le valsi                      |                  |
-##   | `tanru_units` | lo cmavo poi jorne ro taurpau                     | `ch. 5, 9`       |
+##   | `tanru_units` | lo cmavo poi jorne ro taurpau                         | `ch. 5, 9`       |
 ##   |               | lo nu jmina lo nu galfi lo porsi be fi lo sumti       | `ch. 12, 15`     |
-##   | `stream`      | lo selci'a poi se tcidu ta'i lo valsi pe ke'a        | `3.3, 3.9, 4.9`  |
+##   | `stream`      | lo selci'a poi se tcidu ta'i lo valsi pe ke'a         | `3.3, 3.9, 4.9`  |
 ##   |               | lo denpa .e lo nu basna                               |                  |
 ##   | `speech`      | lo slaka .e lo denpa .e lo temci vu'o pe lo nu tavla  | `3.3, 3.9`       |
 ##   | `grammar`     | lo valsi poi le gerna cu tcidu ke'a                   | `21.1`           |
 ##   |               | lo tricu pe lo javni pe le gerna                      |                  |
 ##   | `prose`       | lo nu sitna .e lo nu vimcu .e lo nu tcita lo valsi    | `19.9-16, 21.1`  |
 ##   |               | lo nu tcidu ja'i le gerna ba lo drata                 |                  |
-##   | `nif`         | lo tricu pe lo selci'a                               | `21.1`           |
-##   |               | lo samtci pagbu pe `NIF` noi datnytai              |                  |
-##   | `nif_read`    | lo nu raptcidu lo samtci pagbu pe `NIF`            |                  |
+##   | `nif`         | lo tricu pe lo selci'a                                | `21.1`           |
+##   |               | lo samtci pagbu pe `NIF` noi datnytai                 |                  |
+##   | `nif_read`    | lo nu raptcidu lo samtci pagbu pe `NIF`               |                  |
 ##   |               | lo jgena ja'i lo javni pe `NIF`                       |                  |
-##   | `live`        | lo nu tcidu ro pagbu be lo mivyselci'a             | `19.13, 21.1`    |
-##   |               | lo nu katna lo pu se tcidu bu'u lo stusni        |                  |
-##   | `merge`       | lo nu jmina lo pagbu ja'i lo selci'a be fi `NIF`     | `19.13-16, 21.1` |
+##   | `live`        | lo nu tcidu ro pagbu be lo mivyselci'a                | `19.13, 21.1`    |
+##   |               | lo nu katna lo pu se tcidu bu'u lo stusni             |                  |
+##   | `merge`       | lo nu jmina lo pagbu ja'i lo selci'a be fi `NIF`      | `19.13-16, 21.1` |
 ##   |               | lo jalge cu mintu lo se tcidu be le mulno se ciska    |                  |
 ##   |---------------|-------------------------------------------------------|------------------|
 ##

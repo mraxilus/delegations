@@ -1,21 +1,21 @@
 ## ja'i `CLL 3` jdice lo klesi pe ro lerfu be la lojban. gi'e jdice lo du'u lo zunsna gunma cu
 ##     selcru
 ##
-##   |-----------------------|--------------------------------------------------------|-----------|
-##   | lo samtci cmene       | `CLL`                                                  | lo pagbu  |
-##   |-----------------------|--------------------------------------------------------|-----------|
-##   | `VOWELS`              | lo karsna po'u `a e i o u` noi na vasru `y`            | `CLL 3.1` |
+##   |-----------------------|------------------------------------------------------|-----------|
+##   | lo samtci cmene       | `CLL`                                                | lo pagbu  |
+##   |-----------------------|------------------------------------------------------|-----------|
+##   | `VOWELS`              | lo karsna po'u `a e i o u` noi na vasru `y`          | `CLL 3.1` |
 ##   | `CONSONANTS`          | le 17 zunsna noi na vasru zoi gy. ' .gy.             | `CLL 3.6` |
-##   | `CONSONANTS_VOICED`   | lo voksa zunsna pe le vokste                      | `CLL 3.6` |
-##   | `CONSONANTS_UNVOICED` | lo na'e voksa zunsna pe le vokste                 | `CLL 3.6` |
-##   | `CONSONANTS_SIBILANT` | lo selcmi po'u `c, j, s, z` pe le cimoi javni          | `CLL 3.6` |
-##   | `PAIRS_FORBIDDEN`     | `cx kx xc xk mz` pe le vomoi javni                     | `CLL 3.6` |
-##   | `isPairPermissible`   | lo zunsna remei poi selcru gi'e selsni `C/C`       | `CLL 3.6` |
+##   | `CONSONANTS_VOICED`   | lo voksa zunsna pe le vokste                         | `CLL 3.6` |
+##   | `CONSONANTS_UNVOICED` | lo na'e voksa zunsna pe le vokste                    | `CLL 3.6` |
+##   | `CONSONANTS_SIBILANT` | lo selcmi po'u `c, j, s, z` pe le cimoi javni        | `CLL 3.6` |
+##   | `PAIRS_FORBIDDEN`     | `cx kx xc xk mz` pe le vomoi javni                   | `CLL 3.6` |
+##   | `isPairPermissible`   | lo zunsna remei poi selcru gi'e selsni `C/C`         | `CLL 3.6` |
 ##   | `PAIRS_INITIAL`       | `CC` noi sinxa le 48 zunsna remei poi krasi lo valsi | `CLL 3.7` |
-##   | `isPairInitial`       | lo zunsna remei poi ka'e krasi lo valsi                | `CLL 3.7` |
-##   | `TRIPLES_FORBIDDEN`   | `ndj ndz ntc nts`                                      | `CLL 3.7` |
-##   | `isTriplePermissible` | lo midju zunsna cimei                                  | `CLL 3.7` |
-##   |-----------------------|--------------------------------------------------------|-----------|
+##   | `isPairInitial`       | lo zunsna remei poi ka'e krasi lo valsi              | `CLL 3.7` |
+##   | `TRIPLES_FORBIDDEN`   | `ndj ndz ntc nts`                                    | `CLL 3.7` |
+##   | `isTriplePermissible` | lo midju zunsna cimei                                | `CLL 3.7` |
+##   |-----------------------|------------------------------------------------------|-----------|
 ##
 ## ni'o le samtci cu ralte lo javni ta'i lo datni
 ##   .i ro seljdi cu selkra le javni

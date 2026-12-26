@@ -4,15 +4,15 @@
 ##   .i se ki'u bo va'o lo nu re selci'a cu ponse pa smuni kei le re selci'a cu se fendi ta'i lo
 ##       mintu
 ##
-##   |--------------|---------------------------------------------------------------------------|
-##   | lo cmene     | lo smuni                                                                  |
-##   |--------------|---------------------------------------------------------------------------|
-##   | `TanruUnit`  | pa pagbu be lo tanru be'o .e lo cmavo poi jorne                           |
-##   |              | .i lo bartu cu pamoi                                                      |
+##   |--------------|---------------------------------------------------------------------|
+##   | lo cmene     | lo smuni                                                            |
+##   |--------------|---------------------------------------------------------------------|
+##   | `TanruUnit`  | pa pagbu be lo tanru be'o .e lo cmavo poi jorne                     |
+##   |              | .i lo bartu cu pamoi                                                |
 ##   | `Link`       | pa nu galfi lo porsi be lo sumti kei noi se jmina .a pa datyjonma'o |
-##   | `Places`     | ro stuzi cu selzva pa sumti be le valsi ba le nu galfi                  |
-##   | `tanruUnits` | fendi lo pagbu be lo tanru fi lo taurpau                              |
-##   |--------------|---------------------------------------------------------------------------|
+##   | `Places`     | ro stuzi cu selzva pa sumti be le valsi ba le nu galfi              |
+##   | `tanruUnits` | fendi lo pagbu be lo tanru fi lo taurpau                            |
+##   |--------------|---------------------------------------------------------------------|
 ##
 ## ni'o lo nu fendi cu tcidu lo pagbu to `tanru.nim` toi
 ##   .i ro cmavo poi jorne cu selvau lo liste

@@ -2,16 +2,16 @@
 ##     lo valsi pu le gerna
 ##   .i ba bo le gerna pe `CLL 21.1` tcidu lo genvla poi le javni cu dunda ke'a
 ##
-##   |------------------|----------------------------------------------------------------------|
-##   | lo cmene         | lo smuni                                                             |
-##   |------------------|----------------------------------------------------------------------|
-##   | `Unit`           | lo valsi pe pa genvla ge'u .a lo se to'e curmi be pa velru'e   |
-##   | `RefusalText`    | lo to'e curmi poi porsi ja selma'o ja sitna ja stura ja gerna        |
-##   | `ReadingText`    | lo tricu poi gapru lo pagbu ku'o .a lo nu to'e curmi bu'u lo stuzi   |
-##   | `ReadingMarked`  | lo tricu poi jarco ro srera gi'e gapru ro pagbu                      |
+##   |------------------|---------------------------------------------------------------------|
+##   | lo cmene         | lo smuni                                                            |
+##   |------------------|---------------------------------------------------------------------|
+##   | `Unit`           | lo valsi pe pa genvla ge'u .a lo se to'e curmi be pa velru'e        |
+##   | `RefusalText`    | lo to'e curmi poi porsi ja selma'o ja sitna ja stura ja gerna       |
+##   | `ReadingText`    | lo tricu poi gapru lo pagbu ku'o .a lo nu to'e curmi bu'u lo stuzi  |
+##   | `ReadingMarked`  | lo tricu poi jarco ro srera gi'e gapru ro pagbu                     |
 ##   | `readText`       | tcidu lo selci'a sepi'o le porsi .e `CLL 19.16` .e `CLL 21.1`       |
 ##   | `readTextMarked` | tcidu lo selci'a ta'i `readText` gi'e ranji lo nu tcidu ba ro srera |
-##   |------------------|----------------------------------------------------------------------|
+##   |------------------|---------------------------------------------------------------------|
 ##
 ## ni'o le porsi be le javni cu jalge lo nu `CLL 19.16` cusku lo du'u ro cmavo cu na galfi ma kau
 ##   .i le porsi cu du lo nu sitna ce'o zo fa'o ce'o lo nu vimcu ce'o zo zei jo'u bo lo cmavo be

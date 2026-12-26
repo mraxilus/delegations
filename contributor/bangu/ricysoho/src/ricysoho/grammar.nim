@@ -1,21 +1,21 @@
 ## tcidu lo genvla pe lo jboselci'a ja'i le ci'erge'a pe `CLL 21.1` gi'e zbasu lo tricu pe lo javni
 ##     poi selcme
 ##
-##   |----------------------|---------------------------------------------------------------------|
-##   | lo cmene             | lo smuni                                                            |
-##   |----------------------|---------------------------------------------------------------------|
+##   |----------------------|--------------------------------------------------------------|
+##   | lo cmene             | lo smuni                                                     |
+##   |----------------------|--------------------------------------------------------------|
 ##   | `EBNF`               | le 88 ci'ejva pe `CLL 21.1` ta'i le selci'a pe le cukta      |
-##   | `Terminal`           | lo selma'o .a `BRIVLA` .a `CMENE` vu'o noi genlei lo valsi     |
+##   | `Terminal`           | lo selma'o .a `BRIVLA` .a `CMENE` vu'o noi genlei lo valsi   |
 ##   | `Node`               | lo javni poi selcme gi'e vasru lo panzi ku'o .a pa genvla    |
-##   | `Stop`               | lo stistu .e lo genvla poi le gerna ka'e tcidu ke'a vi    |
-##   | `ReadingGrammar`     | lo tricu pe le selci'a .a lo stistu .ebo lo stijva       |
-##   | `readGrammar`        | tcidu lo genvla ja'i le gerna pe `CLL 21.1`                    |
-##   | `readGrammarMarked`  | tcidu lo genvla gi'e zbasu lo tricu poi sinxa lo stistu   |
-##   | `ChartsKept`         | lo mulcmi pe le romoi pagbu poi se tcidu to `live.nim` toi          |
-##   | `LUT_CHAIN_BY_ENDS`  | lo javni poi jbini re javni                                         |
-##   |                      | .i ro jgena cu vasru le bavla'i po'o                                |
-##   | `LUT_NUMBER_BY_RULE` | lo namcu pe ro javni pe `CLL 21.1` ja'i lo cmene be le javni        |
-##   |----------------------|---------------------------------------------------------------------|
+##   | `Stop`               | lo stistu .e lo genvla poi le gerna ka'e tcidu ke'a vi       |
+##   | `ReadingGrammar`     | lo tricu pe le selci'a .a lo stistu .ebo lo stijva           |
+##   | `readGrammar`        | tcidu lo genvla ja'i le gerna pe `CLL 21.1`                  |
+##   | `readGrammarMarked`  | tcidu lo genvla gi'e zbasu lo tricu poi sinxa lo stistu      |
+##   | `ChartsKept`         | lo mulcmi pe le romoi pagbu poi se tcidu to `live.nim` toi   |
+##   | `LUT_CHAIN_BY_ENDS`  | lo javni poi jbini re javni                                  |
+##   |                      | .i ro jgena cu vasru le bavla'i po'o                         |
+##   | `LUT_NUMBER_BY_RULE` | lo namcu pe ro javni pe `CLL 21.1` ja'i lo cmene be le javni |
+##   |----------------------|--------------------------------------------------------------|
 ##
 ## ni'o le gerna cu datni
 ##   .i `EBNF` vasru le ci'ejva pe `CLL 21.1` zi'e noi mintu le selci'a pe le cukta
