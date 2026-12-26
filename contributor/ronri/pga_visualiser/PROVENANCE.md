@@ -563,7 +563,7 @@ and this file does not:
 | `demo`, `loaded`, `objects` | preset, culling, occlusion, a line through a point, loaded |
 | `message`, `style`, `alike`, `pictures` | outcome fade, declared CSS, each state (One look) |
 | `type`, `canvas`, `words` | font faces in roles, blank refused, longer words in their boxes |
-| `host`, `sampler`, `shade` | save, style and input on the host, points shaded from world-up |
+| `host`, `sampler`, `shade` | save, style, input on host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
 | `veil` | the veil of a plane over every spot its pick finds it at |
 | `clock`, `measure` | simulated time of correctness checks, panel's verdicts fed in a blank page |
@@ -1185,27 +1185,43 @@ Verified by driven check against a stand-in host: a scene saves as a zip and loa
 saves as itself. A declined save offers no link. Verified by `unzip -t`: the zip is sound.
 **Untested**: the real host. **Unverified**: no human has driven this page.
 
-**The page states the size of its base text, 16 pixels, so no host and no reader sets it.** The host
-puts a page that it publishes into the body of a document of its own. That document opens with a
-style sheet, whose text is 14 pixels. The rules of the page come later and win, but a property that
-the page leaves unsaid falls to the host.
+**The page takes no style from a host, and states what it wants instead.** The host puts a page that
+it publishes into the body of a document of its own. That document opens with a style sheet, whose
+text is 14 pixels. The rules of the page come later and win, but a property that the page leaves
+unsaid falls to the host. So the root and the body of the page drop each property first
+(`all: initial`), then state their own.
 
-A line of small letters still takes its height from the base text. So an unsaid size brings the
-fields of the editor closer together on the host than in the window. A reader's own default size in
-the browser moves them too.
+**The base text is 16 pixels.** A line of small letters still takes its height from that size. Under
+the 14 pixels of the host, the fields of the editor stand closer together than in the window. The
+default size that a reader sets in the browser moves them too, so the page takes neither.
 
-- Rejected: a page published without that style sheet. It repairs one copy, and no other host.
+- Rejected: a page published without the style sheet of the host. It repairs one copy, and no other
+  host.
+- Rejected: a list of the properties that a host can set. It holds only those that somebody named.
 - Cost: a reader who raises the default size of the browser gains no taller lines. No letter that
   shows follows that size, since each states its own.
+- Cost: a rule of a host with a stronger selector, or with `!important`, still wins.
+- Open: a minimum text size that a reader sets in the browser still moves the rows, as most labels
+  are smaller than 12 pixels. A phone that scales text can do the same, and nobody tried one.
 
-Verified by driven check: `driveHostStyled` puts the style sheet of the host above that of the page.
-That is the sheet as it stood on 2026-12-26, with another font family. The check reads the box of
-each element, and each of 39 properties that the sheet names, in four states. Without the stated
-size, 182 of 728 elements move in the editor. With it, none moves, and none changes a property.
+Verified by driven check: `driveHostStyled` puts two style sheets above that of the page, at 1200
+and at 390 pixels wide. One is that of the Claude host, as it stood on 2026-12-26, with another font
+family. The other sets on the root and the body what no page here wants. The check opens each of
+four states, and proves that it stands open. Then it reads the box of each element, and each
+property that the sheet sets, with the sheet and without. Nothing moves and nothing changes.
 
-Verified in pictures of the editor, on 2026-12-26. Under the style sheet of the host, and under a
-default size of 20 pixels, the page equals the plain one in each pixel. **Assumed**: the host keeps
-that style sheet, since nothing here reads it again.
+Verified by a break on purpose, on 2026-12-26, each on a page of its own build:
+
+- a page with no `all: initial` fails under the second sheet;
+- a page that leaves the size of its base text unsaid fails under both, and 182 of 730 elements move
+  in the editor;
+- a page whose rule names `html` in place of `:root` fails under the second sheet;
+- buttons that open no state fail the check at once.
+
+Verified in pictures of the editor, in headless Chromium at 1280 by 800 and a pixel ratio of 2, on
+2026-12-26. Under the sheet of the host, and under a default size of 20 pixels, the page equals the
+plain one in each pixel. **Assumed**: the host keeps that style sheet, since nothing here reads it
+again.
 
 **On the Claude host, a layer over the view takes its input, and the canvas takes none.** The
 runtime of the host samples each canvas that a drag starts on. It finds each canvas under the press
