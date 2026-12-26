@@ -5,9 +5,12 @@
 ##     Open arm goes short way: quarter of way round own body, and it is at partner.
 ##     Wound arm goes other way: three quarters, and it is at same place.
 ##       With partner behind, it crosses own front there, which is wrap.
-##       With partner ahead, it goes round own back, which is lock.
-##     So at half turns every arm is open or has one modifier, and facing says which one.
-##       Rule 41 has both: wrap by half turn one way, and lock by whole turn other way.
+##       With partner ahead, it goes round own back: low that is lock, and high it is behind neck.
+##     So at half turns every arm is open or wound one way, and facing says which one.
+##       Rule 40 has both for one hold low: wrap by half turn one way, lock by whole turn other way.
+##       Expected of every other hold and height, since bodies are same.
+##     High lock is none of these: it folds arm at elbow, with hand on own shoulder, and goes round
+##       nothing (rule 41).  No state here has one, as its shape waits on ruling (issue 796).
 ##     Angle is measured off pose (`round`), so no picture is judged by eye.
 ##   Half turn adds half way round to every arm of dancer who turns, all of them same way.
 ##     So state it leads to follows from count alone (`turned`), and walk has only to arrive there.
@@ -22,7 +25,7 @@
 ##   |-------------|---------------------------------------|-----------------------|
 ##   | Code        | Authority                             | Meaning               |
 ##   |-------------|---------------------------------------|-----------------------|
-##   | `Lie`       | glossary: Open, Wrap, Lock            | what held arm ends in |
+##   | `Lie`       | glossary: Open, Wrap, Lock when low   | what held arm ends in |
 ##   | `ROUND_…`   | rule 7: just under half round body    | how far arm goes      |
 ##   | `is_away`   | glossary: Facing, back and face alone | partner is behind     |
 ##   | `HALVES_…`  | glossary: Chain, Swan                 | end of chain          |
@@ -30,7 +33,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, options, strformat, strutils]
+import std/[algorithm, math, options, sequtils, strformat, strutils]
 
 import ../simulation/vector
 import ./[ask, braid, figure, limits, settle, trace, turn]
@@ -38,7 +41,10 @@ import ./[ask, braid, figure, limits, settle, trace, turn]
 
 type  #  Define state, how its arms lie, and pose found for it.
   Lie* {.pure.} = enum  ## Define how held arm goes round its own body to partner.
-    Open, Wrap, Lock
+    Open,
+    Wrap,
+    Lock,  ## Mark arm behind own back, held low.
+    Nape  ## Mark arm behind own neck, held high: no high lock, which folds arm in front.
 
   State* = object  ## Define what couple hold, at which heights, how they face and how arms lie.
     hold*: Hold
@@ -52,6 +58,7 @@ type  #  Define state, how its arms lie, and pose found for it.
     cost*: float  ## Say how uneasy it is, as `settle` weighs it.
     signed*: int  ## Count how often two connections cross from above, by sense.
     room*: float  ## Hold how far inside its end nearest joint of held arm stands, in radians.
+    turned*: array[Dancer, float]  ## Hold how far each dancer has turned in it.
     off*: float  ## Hold how far dancers stand off half turn: larger of two, in radians.
     joint*: tuple[arm: Arm, joint: Joint]  ## Name that joint.
 
@@ -94,6 +101,7 @@ func lie*(state: State, arm: Arm): Lie =
   ## Say how held arm lies.
   if not state.is_wound[arm]: Lie.Open
   elif state.is_away[arm.dancer]: Lie.Wrap
+  elif state.level[state.hold.link(arm).get] == Level.High: Lie.Nape
   else: Lie.Lock
 
 
@@ -188,6 +196,17 @@ func canonical*(state: State): State =
     if other.rank < result.rank: result = other
 
 
+func crossing*(state: State, signed: int): int =
+  ## Say crossing of two connections as canonical state sees it, so that two poses compare.
+  ##   Mirror turns every crossing over, and exchange of dancers keeps each.
+  ##     State that is its own mirror twin has either sense, so size alone is left.
+  let
+    wanted = state.canonical
+    is_straight = wanted in [state, state.exchanged]
+    is_mirrored = wanted in [state.mirrored, state.mirrored.exchanged]
+  if is_straight and is_mirrored: abs(signed) elif is_straight: signed else: -signed
+
+
 func states*(): seq[State] =
   ## List each state once, by hold and then by height.
   # One loop for each axis of data: hold, two heights, two facings, arms, chain.
@@ -218,8 +237,10 @@ func states*(): seq[State] =
 
 #[ Naming ]#
 
-const POSITIONS* = ["neutral", "cross", "diamond", "swan"]
-  ## Name positions of chain, by half turns it is wound either way (glossary: Chain).
+const  #  Name positions of chain, and ways arm lies.
+  POSITIONS* = ["neutral", "cross", "diamond", "swan"]
+    ## Name positions of chain, by half turns it is wound either way (glossary: Chain).
+  IN: array[Lie, string] = ["open", "in wrap", "in lock", "at neck"]
 
 
 func nameHeld*(state: State): string =
@@ -245,7 +266,7 @@ func name*(state: State): string =
   if state.isAbove and state.hold.isTwo: result.add &", {POSITIONS[abs(state.crossed)]}"
   for arm in Arm:
     if state.is_wound[arm]:
-      result.add &", {toLowerAscii($arm.side)} of {arm.dancer} in {toLowerAscii($state.lie(arm))}"
+      result.add &", {toLowerAscii($arm.side)} of {arm.dancer} {IN[state.lie(arm)]}"
 
 
 
@@ -359,10 +380,15 @@ func laid*(state: State, n: int): Pose =
         break
 
 
-func initStand*(figure: Figure, settled: Settled): Stand =
+func initStand*(figure: Figure; settled: Settled; turned: array[Dancer, float]): Stand =
   ## Read pose that couple are placed in: how near its end each joint of held arm stands.
   result = Stand(
-    pose: settled.pose, cost: settled.cost, signed: figure.crossings.signed, room: Inf)
+    pose: settled.pose,
+    cost: settled.cost,
+    signed: figure.crossings.signed,
+    room: Inf,
+    turned: turned,
+  )
   for arm in Arm:
     if figure.hold.link(arm).isNone: continue
     let (joint, room) = figure.roomJoints(settled.pose, arm).worst
@@ -379,10 +405,13 @@ func stands*(desk: var Desk, state: State): seq[Stand] =
     figure = initFigure(state.hold)
     founds: seq[Stand]
   func keep(founds: var seq[Stand], figure: Figure, settled: Settled) =
-    ## Keep pose, unless one like it is kept.
-    for found in founds:
-      if stride(found.pose, settled.pose) < APART_STANDS: return
-    founds.add initStand(figure, settled)
+    ## Keep pose, and only roomier one of two that are alike.
+    let stand = initStand(figure, settled, ask.turned)
+    for found in founds.mitems:
+      if stride(found.pose, stand.pose) >= APART_STANDS: continue
+      if stand.room > found.room: found = stand
+      return
+    founds.add stand
   if state.isAbove:
     for settled in desk.stills(figure, ask, STANDS_MOST):
       figure.place(ask.turned, settled.pose)
@@ -397,14 +426,19 @@ func stands*(desk: var Desk, state: State): seq[Stand] =
       if figure.isIn(settled.pose, state): founds.keep(figure, settled)
   founds.sort proc (first, last: Stand): int = cmp(first.cost, last.cost)
 
-  # Take easiest of each way to cross first, then easiest of rest.
+  # Take one with most room, then easiest of each way to cross, then easiest of rest.
+  #   Easiest poses alone once left out pose with most room, and ten states read as pressed.
   var is_taken = newSeq[bool](founds.len)
+  if founds.len > 0:
+    var roomiest = 0
+    for i, found in founds:
+      if found.room > founds[roomiest].room: roomiest = i
+    is_taken[roomiest] = true
+    result.add founds[roomiest]
   for is_new_only in [true, false]:
-    var seen: seq[int]
     for i, found in founds:
       if is_taken[i] or result.len == STANDS_MOST: continue
-      if is_new_only and found.signed in seen: continue
-      seen.add found.signed
+      if is_new_only and result.anyIt(it.signed == found.signed): continue
       is_taken[i] = true
       result.add found
   result.sort proc (first, last: Stand): int = cmp(first.cost, last.cost)
@@ -430,7 +464,7 @@ proc standOff*(desk: var Desk; state: State; stands: seq[Stand]; enough: float):
           if not settled.is_standing: continue
           figure.place(ask.turned, settled.pose)
           if not figure.isIn(settled.pose, state): continue
-          var stand = initStand(figure, settled)
+          var stand = initStand(figure, settled, ask.turned)
           stand.off = STEP_OFF * float(ring)
           if result.isNone or stand.room > result.get.room: result = some(stand)
     if result.isSome and result.get.room >= enough: return

@@ -6,6 +6,9 @@
 ##     Route goes both ways, so each half turn is asked once, and from its other end where it fails.
 ##   State is within reach where half turns lead there from one that couple can take hands in.
 ##     Hands are taken where every arm is open: each goes straight to partner.
+##       So chain above is taken at half turn from neutral at most.
+##     Two connections may lie over each other in several ways, and each way is followed by itself.
+##       So turn that arrives one way is never joined to turn that leaves from other.
 ##   State is near end where every pose of it has some joint pressed to its end.
 ##     Solver never goes nearer than `MARGIN`, so joint that stands there is pressed.
 ##   Couple whose joint is pressed at exact half turn may stand off it (`states.standOff`).
@@ -41,8 +44,15 @@ type  #  Define what map holds.
     reached*: float  ## Hold how far it goes, in turns, from end where it goes further.
     is_whole*: bool  ## Say whether it is danced all way, and arrives in state it leads to.
     room*: float  ## Hold how near any joint of held arm comes to its end, in radians.
+    crossings*: array[2, int]  ## Hold how connections cross where it starts and where it ends.
+      ##   Each as canonical state sees it, first state before last.
     target*: State  ## Hold state it leads to, by count, as dancer who turns gets there.
-    arrived*: Pose  ## Hold pose it ends in, where it is whole.
+    started*, arrived*: Pose  ## Hold poses it starts and ends in, where it is whole.
+
+  Node = object  ## Define state in reach, as its connections cross there, and pose couple hold.
+    found, crossing: int
+    state: State  ## Hold state as that pose has it, which may be twin of one in map.
+    pose: Pose
 
   Map* = object  ## Define all that is found.
     founds*: seq[Found]
@@ -97,18 +107,15 @@ func find*(map: Map, state: State): int =
   raise newException(Defect, "State stands in no map: `" & state.name & "`.")
 
 
-func isTaken(state: State): bool =
-  ## Say whether couple can take hands there: every arm open, and chain wound by half turn at most.
-  state.is_wound == default(array[Arm, bool]) and abs(state.crossed) <= 1
-
-
-proc step(found: Found; first, last: int; who: Dancer; way: int; target: State): Step =
+proc step(
+  found: Found; stands: seq[Stand]; first, last: int; who: Dancer; way: int; target: State
+): Step =
   ## Walk one half turn out of state, and look whether it arrives in state it leads to.
   let
     ask = found.state.toAsk
     route =
       if found.state.isAbove: walk(ask, who, float(way) * PI)
-      else: walk(ask, who, float(way) * PI, found.stands.mapIt(it.pose))
+      else: walk(ask, who, float(way) * PI, stands.mapIt(it.pose))
   result = Step(first: first, last: last, target: target)
   if not route.is_kept: return
   result.reached = float(route.poses.high) / MOMENTS_TURN
@@ -122,6 +129,97 @@ proc step(found: Found; first, last: int; who: Dancer; way: int; target: State):
       result.room = min(result.room, figure.roomJoints(pose, arm).worst.room)
   result.arrived = route.poses[^1]
   result.is_whole = figure.isIn(result.arrived, target)
+  result.crossings[1] = target.crossing(figure.crossings.signed)
+  result.started = route.poses[0]
+  figure.place(route.guides[0].turned, result.started)
+  result.crossings[0] = found.state.crossing(figure.crossings.signed)
+
+
+iterator turns(map: Map, first: int): tuple[who: Dancer, way: int, target: State, last: int] =
+  ## Yield each half turn out of state, with state it leads to and its place in map.
+  for who in Dancer:
+    for way in [1, -1]:
+      let target = map.founds[first].state.turned(who, way)
+      if target.isSome: yield (who, way, target.get, map.find(target.get))
+
+
+func isTaken(state: State): bool =
+  ## Say whether couple can take hands there: every arm open, and chain wound by half turn at most.
+  state.is_wound == default(array[Arm, bool]) and abs(state.crossed) <= 1
+
+
+proc reach(map: var Map) =
+  ## Follow half turns from each state that hands are taken in, one way of crossing at time.
+  var nodes: seq[Node]
+  func add(nodes: var seq[Node], node: Node) =
+    ## Put state in reach, as it is crossed there, unless it is.
+    if not nodes.anyIt(it.found == node.found and it.crossing == node.crossing):
+      system.add(nodes, node)
+
+  # Start where hands are taken: straight, or one connection laid over other.
+  for i, found in map.founds:
+    if not found.state.isTaken: continue
+    for stand in found.stands:
+      let crossing = found.state.crossing(stand.signed)
+      if abs(crossing) > 1: continue
+      nodes.add Node(found: i, crossing: crossing, state: found.state, pose: stand.pose)
+
+  # Follow each half turn from either end, and walk more of them where some state is still left.
+  var
+    steps = map.steps
+    (at, walked) = (0, 0)
+    is_looking_back = false
+  func isLeft(nodes: seq[Node], founds: seq[Found], place: int): bool =
+    ## Say whether state stands at exact half turn, and is not in reach yet.
+    founds[place].stands.len > 0 and not nodes.anyIt(it.found == place)
+  while true:
+    while at < nodes.len:
+      let node = nodes[at]
+      inc at
+      for step in steps:
+        if not step.is_whole: continue
+        if (step.first, step.crossings[0]) == (node.found, node.crossing):
+          nodes.add Node(
+            found: step.last, crossing: step.crossings[1], state: step.target, pose: step.arrived)
+        if (step.last, step.crossings[1]) == (node.found, node.crossing):
+          nodes.add Node(
+            found: step.first,
+            crossing: step.crossings[0],
+            state: map.founds[step.first].state,
+            pose: step.started,
+          )
+
+    # Walk on from pose in hand to each state next to it that is left, once from each pose.
+    let count = steps.len
+    while walked < nodes.len and steps.len == count:
+      let node = nodes[walked]
+      inc walked
+      for who in Dancer:
+        for way in [1, -1]:
+          let target = node.state.turned(who, way)
+          if target.isNone: continue
+          let last = map.find(target.get)
+          if not nodes.isLeft(map.founds, last): continue
+          steps.add Found(state: node.state).step(
+            @[Stand(pose: node.pose)], node.found, last, who, way, target.get)
+          if steps[^1].is_whole: nodes.add Node(
+            found: last,
+            crossing: steps[^1].crossings[1],
+            state: target.get,
+            pose: steps[^1].arrived,
+          )
+    if at < nodes.len or walked < nodes.len: continue
+
+    # Look back at last from each pose of state that is left, and follow every half turn again.
+    if is_looking_back: break
+    is_looking_back = true
+    for i, found in map.founds:
+      if not nodes.isLeft(map.founds, i): continue
+      for stand in found.stands:
+        for (who, way, target, last) in map.turns(i):
+          steps.add found.step(@[stand], i, last, who, way, target)
+    at = 0
+  for node in nodes: map.founds[node.found].is_reached = true
 
 
 proc surveyed*(states: seq[State]): Map =
@@ -135,39 +233,18 @@ proc surveyed*(states: seq[State]): Map =
   # Walk each half turn once, from whichever end it goes from.
   for first, found in result.founds:
     if found.stands.len == 0: continue
-    for who in Dancer:
-      for way in [1, -1]:
-        let target = found.state.turned(who, way)
-        if target.isNone: continue
-        let
-          last = result.find(target.get)
-          is_asked = result.steps.anyIt((it.first, it.last) in [(first, last), (last, first)])
-        if is_asked: continue
-        var best = found.step(first, last, who, way, target.get)
-        if not best.is_whole and result.founds[last].stands.len > 0:
-          # Look for same half turn from its other end, which starts in state as map has it.
-          for (who_back, way_back) in [
-            (Dancer.Lead, 1), (Dancer.Lead, -1), (Dancer.Follow, 1), (Dancer.Follow, -1)
-          ]:
-            let back = result.founds[last].state.turned(who_back, way_back)
-            if best.is_whole or back.isNone or result.find(back.get) != first: continue
-            let step = result.founds[last].step(first, last, who_back, way_back, back.get)
-            if step.is_whole or step.reached > best.reached: best = step
-        result.steps.add best
-
-  # Follow half turns from each state that hands are taken in.
-  var ways: seq[int]
-  for i, found in result.founds.mpairs:
-    found.is_reached = found.stands.len > 0 and found.state.isTaken
-    if found.is_reached: ways.add i
-  while ways.len > 0:
-    let i = ways.pop
-    for step in result.steps:
-      if not step.is_whole or i notin [step.first, step.last]: continue
-      let next = step.first + step.last - i
-      if result.founds[next].is_reached: continue
-      result.founds[next].is_reached = true
-      ways.add next
+    for (who, way, target, last) in result.turns(first):
+      if result.steps.anyIt((it.first, it.last) in [(first, last), (last, first)]): continue
+      var best = found.step(found.stands, first, last, who, way, target)
+      if not best.is_whole and result.founds[last].stands.len > 0:
+        # Look for same half turn from its other end, which starts in state as map has it.
+        let other = result.founds[last]
+        for (who_back, way_back, back, place) in result.turns(last):
+          if best.is_whole or place != first: continue
+          let step = other.step(other.stands, last, first, who_back, way_back, back)
+          if step.is_whole or step.reached > best.reached: best = step
+      result.steps.add best
+  result.reach
 
 
 
@@ -191,12 +268,16 @@ proc canLay(desk: var Desk; found: Found; arm: Arm; site: Site): bool =
   let state = found.state
   var
     contact = Contact(hold: state.hold)
-    guide = state.toAsk.guide
+    stands = found.stands[0..<min(STANDS_LAID, found.stands.len)]
   contact.rests[arm] = some(site)
-  guide.firm_carry[arm] = 0.0
-  guide.depth[arm] = DEPTH_LAID
   var figure = initFigure(contact)
-  for stand in found.stands[0..<min(STANDS_LAID, found.stands.len)]:
+  if found.off.isSome: stands.add found.off.get
+  for stand in stands:
+    var ask = state.toAsk
+    ask.turned = stand.turned
+    var guide = ask.guide
+    guide.firm_carry[arm] = 0.0
+    guide.depth[arm] = DEPTH_LAID
     for n in 0..HINTS.len:
       # Start with arm bent to place, each way in turn, and at last with it where it hung.
       var pose = stand.pose
@@ -221,7 +302,7 @@ proc layings*(map: Map): seq[Laying] =
   ## Lay each free hand of each state that holds one hand on each part of each body.
   var desk: Desk
   for i, found in map.founds:
-    if found.state.hold.isTwo or found.stands.len == 0: continue
+    if found.state.hold.isTwo or found.verdict == Verdict.Refused: continue
     for arm in Arm:
       if found.state.hold.link(arm).isSome: continue
       for is_own in [true, false]:
@@ -246,10 +327,14 @@ Generated by `nim r tools/build.nim states` from `couple/map.nim`. Do not edit i
 
 A state is a hold, the height of each connection, the facing at a half turn, and how each held arm
 lies. Each state stands here once. Its mirror twin gets the same answer. So does the state where the
-two dancers change parts.
+two dancers change parts. Which connection lies over the other is no part of a state.
 
 | Words | Meaning |
 | --- | --- |
+| open | the arm goes to the partner by the short way round its own body |
+| wrap | it goes the long way, across the own front |
+| lock | it goes the long way, behind the own back, held low |
+| at neck | it goes the long way, behind the own neck, held high, which is no high lock |
 | at ease | a pose exists where each joint of a held arm stays clear of its end |
 | at ease, 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
 | near an end | poses exist, and in each one that was found some joint is pressed to its end |
@@ -258,7 +343,8 @@ two dancers change parts.
 | half turns | how many of those that lead to a state are danced whole, of how many there are |
 
 The search starts from nothing, so it can miss a pose. A half turn toward a refused state is a
-second look for one. A dancer may stand up to 30 degrees off a half turn.
+second look for one. A dancer may stand up to 30 degrees off a half turn, and a half turn ends at an
+exact one. No high lock is tried, since a ruling has to say which shape it has.
 """  ## Open report: what its words mean, and what it cannot say.
 
 
@@ -280,7 +366,16 @@ func sayArm(state: State, who: Dancer): string =
   result = "open"
   for side in Side:
     let arm = arm(who, side)
-    if state.is_wound[arm]: result = toLowerAscii(&"{side} {state.lie(arm)}")
+    if state.is_wound[arm]:
+      let lie = if state.lie(arm) == Lie.Nape: "at neck" else: toLowerAscii($state.lie(arm))
+      result = &"{toLowerAscii($side)} {lie}"
+
+
+func toItem(state: State): string =
+  ## Write state as item of list, with its arms on line of their own.
+  let held = &"{state.nameHeld}, {state.nameFacing}"
+  result = "- " & held
+  if state.name.len > held.len: result.add ",\n  " & state.name[held.len + 2 .. ^1]
 
 
 func cells*(found: Found): array[3, string] =
@@ -309,12 +404,18 @@ func report*(map: Map, layings: seq[Laying]): string =
     result.add '\n'
   for held in helds: result.add count(held, map.founds.filterIt(it.state.nameHeld == held))
   result.add count("All", map.founds)
-  let fars = map.founds.filterIt(it.stands.len > 0 and not it.is_reached)
-  result.add &"\nHalf turns reach {map.founds.countIt(it.is_reached)} states from those where " &
-    "every arm is open.\n"
-  if fars.len > 0:
-    result.add "They reach none of these, though each one stands:\n\n"
-    for found in fars: result.add &"- {found.state.name}\n"
+  let
+    stoods = map.founds.filterIt(it.verdict > Verdict.Refused)
+    fars = stoods.filterIt(not it.is_reached)
+    offs = fars.filterIt(it.stands.len == 0)
+  result.add &"\nHalf turns reach {stoods.len - fars.len} of the {stoods.len} states that are " &
+    "not refused. They start where every arm is open,\nand where a chain is wound half a turn at " &
+    &"most. These {offs.len} stand off the half turn alone, so\nno half turn ends in one:\n\n"
+  for found in offs: result.add found.state.toItem & "\n"
+  result.add &"\nThe other {fars.len - offs.len} stand at the half turn, and no route to them " &
+    "was found:\n\n"
+  for found in fars:
+    if found.stands.len > 0: result.add found.state.toItem & "\n"
 
   # List states of each hold.
   for held in helds:
@@ -331,7 +432,7 @@ func report*(map: Map, layings: seq[Laying]): string =
           (arm, joint) = best.get.joint
           whose =
             if joint == Joint.Waist: &"{arm.dancer}"
-            else: &"{toLowerAscii($arm.side)} of {arm.dancer}"
+            else: &"{arm.dancer} {toLowerAscii($arm.side)}"
         nearest = &" {toLowerAscii($joint)}, {whose} | {best.get.room.toDegrees} |"
       result.add "| " & found.cells.join(" | ") & &" | {found.say} |{nearest} " &
         &"{steps.countIt(it.is_whole)} of {steps.len} |\n"
@@ -347,5 +448,5 @@ func report*(map: Map, layings: seq[Laying]): string =
       state = map.founds[laying.found].state
       whose = if laying.is_own: "its own body" else: "the partner"
     if lacks.len == 0: continue
-    result.add &"- {state.name}:\n  {toLowerAscii($laying.arm.side)} hand of " &
+    result.add &"{state.toItem}:\n  {toLowerAscii($laying.arm.side)} hand of " &
       &"{laying.arm.dancer}, on {whose}: {toLowerAscii(lacks.join(\", \"))}\n"
