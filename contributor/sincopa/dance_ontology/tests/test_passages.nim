@@ -15,16 +15,18 @@ import std/[math, options, os, sequtils, sets, strformat, unittest]
 
 import ../simulation/vector
 import ../couple/[ask, braid, figure, passages, settle, states, trace, twin]
+import ./naming
 
 
 const
-  STATIONS_COUNT = 256  ## Count poses that couple stand in between two passages.
+  STATIONS_COUNT = 285  ## Count poses that couple stand in between two passages.
   STATES_COUNT = 137  ## Count states that have one: those that stand at exact half turn.
-  TURNS_COUNT = 318  ## Count half turns that file keeps, for each way that connections cross.
-  RISES_COUNT = 177  ## Count changes of height that it keeps so.
-  PAIRS_TURNED = 124  ## Count pairs of states that half turn joins: map has 131 that are danced.
-  PAIRS_RISEN = 119  ## Count those that change of height joins: file has 137 at exact half turn.
-  PRESSED_MOST = 17  ## Bound states with some joint pressed in each station: map has 3.
+  TURNS_COUNT = 340  ## Count half turns that file keeps, for each way that connections cross.
+  RISES_COUNT = 197  ## Count changes of height that it keeps so.
+  PAIRS_TURNED = 124  ## Count pairs of states that half turn joins: map has 129 that are danced.
+  PAIRS_RISEN = 119  ## Count those that change of height joins: file has 134 at exact half turn.
+  PRESSED_MOST = 8  ## Bound states with some joint pressed in each station: map has none.
+  FACING_FLOOR = 40  ## Set floor of places Face-to-face with some connection above.
   SAME_MOST = 1e-9  ## Take two poses as one where no number differs by more.
   SUNK_MOST = 0.0005  ## Let two parts overlap by this much: 0.2 mm was most when set.
   LENGTH_GIVE = 0.005  ## Let arm be so much too long or short: solver gives 3 mm, and file rounds.
@@ -88,6 +90,21 @@ suite "Internal: Twins of state":
             twice = pose.seen(state.hold, first).seen(state.seen(first).hold, last)
             once = pose.seen(state.hold, first.then(last))
           for q in 0..<SIZE: check abs(twice[q] - once[q]) < SAME_MOST
+
+
+  test "joined hands are as high as name of each station says, by joints, seen through any change":
+    var count = 0
+    for place in places():
+      let (state, moment) = (PASSAGES.state(place), PASSAGES.moment(place))
+      var figure = initFigure(state.hold)
+      figure.place(moment.turned, moment.pose)
+      if state.is_away == [false, false] and Level.Above in state.level: inc count
+      for link in Side:
+        if state.hold[link].isNone: continue
+        let height = moment.pose[link.grip+2]
+        checkpoint &"{state.name}, `{place.twin}`: hand `{link}` of lead at `{height:.2f}` m"
+        check figure.levelRead(height) == state.level[link]
+    check count > FACING_FLOOR
 
 
   test "pose seen through change stands in state seen through it":

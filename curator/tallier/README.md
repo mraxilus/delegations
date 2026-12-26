@@ -126,6 +126,10 @@ These hold for each type of project:
   fills, allocations, elements and reads of a size.
 - **Trace one act, and trust no time beside it.** Each count then reads the stack: 1.1 to 1.7 µs in
   a compiled program, and 13 to 24 µs on a page.
+- **Work in a pool of threads counts in the stage that waits for the pool**, from each thread. The
+  trace then names the routines on each thread too. A `Tally` belongs to one thread, so no job on
+  another thread may call it. For the time of each kind of job, run the pool with one thread, as the
+  caller itself, and name a stage inside the job.
 - **One trace stands at a time.** Tallies that trace at once share it. The next trace forgets it,
   and the older tally then gives no callers. So read them before you start another trace.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`

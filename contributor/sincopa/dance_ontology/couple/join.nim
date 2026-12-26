@@ -17,8 +17,8 @@
 
 import std/[algorithm, math, options, random, sequtils]
 
-import ./[ask, band, braid, clear, figure, grow, map, passages, rise, settle, states, trace, turn,
-          twin]
+import ./[ask, band, braid, clear, figure, grow, lift, map, passages, rise, settle, states, trace,
+          turn, twin]
 
 
 type Joining = object  ## Define search under way.
@@ -50,7 +50,9 @@ proc held(hold: Hold; guides: seq[Guide]; poses: seq[Pose]; first, last: Pose): 
     for q in 0..<SIZE:
       pose[q] += (1.0 - share)^2 * (first[q] - poses[0][q]) + share^2 * (last[q] - poses[^1][q])
     band.lay(guides[k], pose)
-  if band.relaxHeld: result = band.poses
+  band.relaxHeld
+  let route = band.proved
+  if route.is_whole: result = route.poses
 
 
 proc shifted(hold: Hold; guide: Guide; strand: seq[Pose]): seq[Pose] =
@@ -107,9 +109,10 @@ proc shift(desk: var Desk; hold: Hold; guide: Guide; first, last: Pose; seed: in
 
 
 func crossing(state: State, pose: Pose): int =
-  ## Say how two connections cross in pose of state.
+  ## Say how two connections cross in pose of state, as file keeps that pose.
+  ##   Two ends of connections can lie one over other, and rounding then takes crossing in or out.
   var figure = initFigure(state.hold)
-  figure.place(state.toAsk.turned, pose)
+  figure.place(state.toAsk.turned, pose.rounded)
   state.crossing(figure.crossings.signed)
 
 
@@ -134,7 +137,7 @@ proc restings(joining: var Joining; at: int; target: State; arrival: Pose): seq[
   # Take pose of map with most room, then arrival once solver was asked for room there.
   var room = 0.0
   for stand in found.stands:
-    if station.state.crossing(stand.signed) != station.crossing or stand.room <= room: continue
+    if station.state.crossing(stand.pose) != station.crossing or stand.room <= room: continue
     room = stand.room
     result.setLen 0
     for twin in station.state.twinsTo(target):
@@ -259,9 +262,12 @@ proc turn(joining: var Joining, at: int) =
     station = joining.passages.stations[at]
     ask = station.state.toAsk
   for (who, way, target, _) in joining.map.turns(joining.map.find(station.state)):
-    let route =
-      if station.state.isAbove: walk(ask, who, float(way) * PI)
-      else: walk(ask, who, float(way) * PI, @[station.pose])
+    let amount = float(way) * PI
+    var route =
+      if station.state.isAbove: walk(ask, who, amount)
+      else: walk(ask, who, amount, @[station.pose])
+    if not route.is_whole and station.state.isAbove and station.state.hold.isTwo:
+      route = dipped(ask, who, amount)
     if not route.is_whole: continue
     var figure = initFigure(station.state.hold)
     figure.place(route.guides[^1].turned, route.poses[^1])
@@ -269,7 +275,7 @@ proc turn(joining: var Joining, at: int) =
     if station.state.crossing(route.poses[0]) != station.crossing: continue
     let passage = Passage(
       first: at, kind: Kind.Turn, who: who, way: way, poses: route.poses,
-      shares: (0..route.poses.high).mapIt(float(it) / float(route.poses.high)))
+      shares: route.guides.mapIt((it.turned[who] - ask.turned[who]) / amount))
     joining.join(passage, target, route.guides, route.guides[0], route.guides[^1])
 
 
@@ -292,36 +298,23 @@ proc spread(joining: var Joining, done: var int) =
 proc lift(joining: var Joining, rise: Rise) =
   ## Join change of height out of each station of state below.
   ##   It goes up from station itself, or else by route that file of rises keeps.
-  type Lifted = tuple[last: State, poses: seq[Pose], guides: seq[Guide]]
-    ## Define way up, and down again to where state above holds hands.
-  let (guide_first, off) = (rise.first.toAsk.guide, default(Off))
+  type Lifted = tuple[last: State, route: Route]
+    ## Define way up, and state that it leads to.
   for at in 0..joining.passages.stations.high:
     let station = joining.passages.stations[at]
     if station.state != rise.first: continue
     var ways: seq[Lifted]
     for last in rise.first.raised(rise.link):
       let up = joining.desk.raised(rise.first, last, station.pose)
-      if not up.is_whole: continue
-      let down = joining.desk.lowered(last, off, up.poses[^1])
-      if down.is_whole:
-        ways.add (last, up.poses & down.poses[1..^1], up.guides & down.guides[1..^1])
-    if ways.len == 0:
-      let
-        route = joining.desk.walk(rise.first, rise.last, off, rise.start.get)
-        up = joining.desk.lowered(rise.first, off, route.poses[0])
-        down = joining.desk.lowered(rise.last, off, route.poses[^1])
-      if up.is_whole and down.is_whole:
-        ways.add (
-          rise.last,
-          up.poses.reversed & route.poses[1..^1] & down.poses[1..^1],
-          up.guides.reversed & route.guides[1..^1] & down.guides[1..^1],
-        )
-    for (last, poses, guides) in ways:
-      if rise.first.crossing(poses[0]) != station.crossing: continue
+      if up.is_whole: ways.add (last, up)
+    if ways.len == 0: ways.add (
+      rise.last, joining.desk.walk(rise.first, rise.last, default(Off), rise.start.get))
+    for (last, route) in ways:
+      if rise.first.crossing(route.poses[0]) != station.crossing: continue
       let passage = Passage(
-        first: at, kind: Kind.Rise, link: rise.link, poses: poses,
-        shares: newSeqWith(poses.len, 0.0))
-      joining.join(passage, last, guides, guide_first, last.toAsk.guide)
+        first: at, kind: Kind.Rise, link: rise.link, poses: route.poses,
+        shares: newSeqWith(route.poses.len, 0.0))
+      joining.join(passage, last, route.guides, rise.first.toAsk.guide, last.toAsk.guide)
 
 
 func used(passages: Passages): Passages =
@@ -344,7 +337,7 @@ proc joined*(map: Map, rises: seq[Rise]): Passages =
     done = 0
   for found in map.founds:
     for stand in found.stands:
-      let crossing = found.state.crossing(stand.signed)
+      let crossing = found.state.crossing(stand.pose)
       if joining.passages.stations.anyIt(it.state == found.state and it.crossing == crossing):
         continue
       joining.passages.stations.add Station(

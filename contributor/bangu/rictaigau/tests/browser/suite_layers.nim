@@ -17,18 +17,35 @@
 
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
 
-import ricysoho/[layers, prose]
+import ricysoho/[layers, prose, samples]
 import ricysoho/samples/citri_lo_glibau
 
 import ../../src/browser/[lessons, text_layers]
 from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
-    wordClass
-from ../../src/browser/text_layers {.all.} import counted
+    toParagraphs, wordClass
+from ../../src/browser/sentences import toSentences
+from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
+    SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
+    sentenceRead, sentencesPruned, startsParagraph, stepped
 import ./[report, samples]
 
 
 const  # lo stodi pe le cipra pe lo linji
+  WORDS_PUT = [".i", "ni'o", "lu", "li'u", "cu", "ku", "lo", "klama", "zo", "si", "xyz", ".i bo",
+      "na", ".ui", "noi", "sei", "to", "toi", "NI'O", "NI'O bo", "ni'o ni'o xi vo", ".I", "§",
+      "😀"]
+    ## lo valsi poi le cipra cu punji ke'a pa ju'agri poi se tcidu ta'i ro jufra
+  CASES_PARTED = [".i mi klama .i cu klama", "do klama .i mi klama .i cu klama",
+      "do klama .i mi .i cu klama", "mi klama xi .i do klama", "mi klama ni'o ni'o xi vo mu cu",
+      "la NI'O ni'o klama"]
+    ## lo ju'agri poi le stuzi be le srera be ke'a cu frica ja'i le prula'i jufra
+    ##   .i le gunka cu tcidu ri ta'i le porsi gi'e ralte le romoi jufra
+    ##   .i se ki'u bo le stuzi poi pu se ralte ki'u pa drata prula'i cu na mapti
+  COUNT_PARTED = 80  ## lo klani be lo cunso ju'agri poi se tcidu ta'i ro jufra
+  COUNT_PARTED_LEAST = 40
+    ## le traji cmalu klani be lo cunso ju'agri poi ro jufra be ke'a cu jorne to `IX.3` toi
+  SENTENCES_PARTED_MOST = 4  ## le traji klani be lo jufra be pa cunso ju'agri
   DIRECTORY_CASES = "/drive/layers/"  ## lo vasru be lo se cipra poi le sabji samtci cu sabji ke'a
   COUNT_CASES_LEAST = 8  ## lo du'u le sabji samtci cu sabji su'o xo kau se cipra
   COUNT_SIGNS_LEAST = 3
@@ -48,6 +65,8 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le papri cu zbasu le pagbu be le valsi ca le bavla'i pixra gi'e jarco ri ca le romoi
     ##       be re pixra to `unitsLoaded` toi
     ##   .i ki'u bo le cipra cu na curmi pa drata pixra
+  COUNT_CUT_LEAST = 1000
+    ## lo traji cmalu klani be lo cmalu selci'a poi vasru su'o re ju'agri to `IX.3` toi
   WAIT_MOST = 6000
     ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
@@ -55,6 +74,10 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `ricysoho/style` toi
     ##   .i le liste cu na se cpacu ki'u lo nu pa srera pe le stodi cu fliba le cipra
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
+  LETTERS_CUT = ['a', ' ', '\n', '\t', '\r']
+    ## lo lerfu be ro cmalu selci'a poi le papri .e le gunka cu fendi ke'a
+    ##   .i pa lerfu poi na kunti cu mapti ro drata
+  LENGTH_CUT = 7  ## le traji klani be lo lerfu be pa cmalu selci'a
   COPIES_WORD_MOST = 391
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
@@ -169,29 +192,28 @@ proc shownText(node: JsObject): string =
 proc settled() {.async.} =
   ## denpa lo nu le papri cu pixra lo se tcidu pe le ca selci'a
   for k in 0 ..< WAIT_MOST:
-    if not isWaiting() and not current().is_moved: return
+    if not isWaiting() and not isUnread(): return
     await nextFrame()
 
 
-proc drawnUnit(selector: cstring) {.async.} =
-  ## punji le pagbu poi mapti `selector` le se viska gi'e denpa lo nu le papri cu pixra ri
+proc drawnUnit(u: int) {.async.} =
+  ## punji le pagbu `u` le se viska gi'e denpa lo nu le papri cu pixra ri
   ##   .i le papri cu pixra lo pagbu poi jibni le se viska po'o to `SCREENS_LOADED` toi
-  if not DOCUMENT.querySelector(selector).classList.contains(cstring("off")).to(bool): return
-  DOCUMENT.querySelector(selector).scrolledAt
+  if not unitNth(u).classList.contains(cstring("off")).to(bool): return
+  unitNth(u).scrolledAt
   for _ in 0..<WAIT_MOST:
     await nextFrame()
-    if not DOCUMENT.querySelector(selector).classList.contains(cstring("off")).to(bool): return
-  expectThat false, "part draws once it is in view: " & $selector
+    if not unitNth(u).classList.contains(cstring("off")).to(bool): return
+  expectThat false, "part draws once it is in view: " & $u
 
 
 proc shownAt(offset: int) {.async.} =
   ## punji le pagbu poi vasru le stuzi `offset` le se viska gi'e denpa lo nu le papri cu pixra ri
-  var held = "0"
-  for unit in queryAll("#editor .unit"):
+  var held = 0
+  for u, unit in queryAll("#editor .unit"):
     let starts = unit.queryIn("[data-s]")
-    if starts.len > 0 and starts[0].opening <= offset:
-      held = $unit.getAttribute("data-u").to(cstring)
-  await drawnUnit(cstring("#editor .unit[data-u=\"" & held & "\"]"))
+    if starts.len > 0 and starts[0].opening <= offset: held = u
+  await drawnUnit(held)
 
 
 proc namesDrawn(): Future[Table[int, string]] {.async.} =
@@ -200,35 +222,44 @@ proc namesDrawn(): Future[Table[int, string]] {.async.} =
   var
     names: Table[int, string]
     u = 0
-  while not DOCUMENT.querySelector(cstring("#editor .unit[data-u=\"" & $u & "\"]")).isNull:
-    let selector = cstring("#editor .unit[data-u=\"" & $u & "\"]")
-    await drawnUnit(selector)
-    for node in DOCUMENT.querySelector(selector).queryIn("[data-b][data-n]"):
-      names[parseInt($node.getAttribute("data-b").to(cstring))] =
+  while not unitNth(u).isNull:
+    await drawnUnit(u)
+    let before = unitNth(u).numbersBefore("bars")
+    for node in unitNth(u).queryIn("[data-b][data-n]"):
+      names[before + parseInt($node.getAttribute("data-b").to(cstring))] =
           $node.getAttribute("data-n").to(cstring)
     inc u
   scrolledTop()
   return names
 
 
+proc numberTaught(node: JsObject, name: cstring): int =
+  ## le stuna'u ne'i le mulno selci'a pe le valsi .a le linji poi `node` pe le ctuca cu sinxa ke'a
+  ##   .i le ctuca cu kancu ro valsi .e ro linji ne'i pa ju'agri
+  ##   .i ro dacti pe le ju'agri poi le se cuxna cu zvati ke'a cu se carmi ta'i `.hl`
+  DOCUMENT.querySelector("#editor .hl").numbersBefore(if name == "data-b": cstring("bars")
+      else: cstring("words")) + parseInt($node.getAttribute(name).to(cstring))
+
+
 proc chosenKey(): string =
   ## le valsi .a le linji poi le ctuca cu skicu ke'a ta'i zoi gy. w3 .gy. .a zoi gy. b5 .gy.
   let head = DOCUMENT.querySelector("#lesson [data-chosen]")
-  if head.isNull: "" else: $head.getAttribute("data-chosen").to(cstring)
+  if head.isNull: return ""
+  let key = $head.getAttribute("data-chosen").to(cstring)
+  key[0] & $(DOCUMENT.querySelector("#editor .hl").numbersBefore(if key[0] == 'b': cstring("bars")
+      else: cstring("words")) + parseInt(key[1..^1]))
 
 
 proc pathBars(): seq[int] =
   ## ro linji poi le ctuca cu jarco ke'a ne'i le pritu be le stedu ta'i le porsi
-  for button in queryAll("#lesson .path button"):
-    result.add parseInt($button.getAttribute("data-b").to(cstring))
+  for button in queryAll("#lesson .path button"): result.add button.numberTaught("data-b")
 
 
 proc partKeys(): seq[string] =
   ## ro pagbu poi le ctuca cu jarco ke'a ta'i zoi gy. w3 .gy. .a zoi gy. b5 .gy.
   for item in queryAll("#lesson ol li"):
-    let bar = item.getAttribute("data-b")
-    result.add(if bar.isNull: "w" & $item.getAttribute("data-p").to(cstring)
-        else: "b" & $bar.to(cstring))
+    result.add(if item.getAttribute("data-b").isNull: "w" & $item.numberTaught("data-p")
+        else: "b" & $item.numberTaught("data-b"))
 
 
 proc shownLesson(selector: cstring): string =
@@ -259,7 +290,7 @@ func parted(model: Model, bar: int): seq[string] =
 
 proc nameDrawn(bar: int): string =
   ## le cmene poi le linji cu ponse ke'a ne'i le se ciska
-  $DOCUMENT.querySelector(cstring("#editor [data-b=\"" & $bar & "\"][data-n]")).getAttribute(
+  $nodeWhole(cstring("[data-b=\"" & $bar & "\"][data-n]")).getAttribute(
       "data-n").to(cstring)
 
 
@@ -295,7 +326,7 @@ proc runSuite() {.async.} =
   # le gunka cu tcidu le pamoi selci'a be le papri
   #   .i se ki'u bo le se spuda cu ka'e basti pa se cipra pu lo nu ri mulno
   for k in 0 ..< WAIT_MOST:
-    if not isWaiting() and not current().is_moved: break
+    if not isWaiting() and not isUnread(): break
     await nextFrame()
   expectThat not isAsking(), "page reads its first text in bounded count of frames"
   # ro linji cu jarco le klesi be vo'a to `writeCasesLayers` toi
@@ -322,14 +353,14 @@ proc runSuite() {.async.} =
     for i, word in model.words:
       await shownAt(word.s)
       let
-        node = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]"))
+        node = nodeWhole(cstring("[data-w=\"" & $i & "\"]"))
         is_classed = not node.isNull and
             node.classList.contains(cstring(CLASS_GROUP[word.group])).to(bool)
       expectThat is_classed, "word " & $i & " takes class of its group: " & text
     for b, bar in model.bars:
       for i in bar.first .. bar.last:
         await shownAt(model.words[i].s)
-        let piece = DOCUMENT.querySelector(cstring("#editor .tk:has([data-w=\"" & $i &
+        let piece = nodeWhole(cstring(".tk:has([data-w=\"" & $i &
             "\"]) [data-b=\"" & $b & "\"]"))
         expectThat not piece.isNull, "bar " & $b & " reaches word " & $i & ": " & text
   scrolledTop()
@@ -408,7 +439,7 @@ proc runSuite() {.async.} =
   editor.unfocused
   await settled()
   expectThat $current().text == TYPED, "page reads text typed"
-  expectThat not current().is_moved, "page draws its own reading of text typed"
+  expectThat not isUnread(), "page draws its own reading of text typed"
   expectThat current().bars.len > 0, "text typed takes bars"
   expectThat current().places.len > 0, "page reads places of text typed, which it shows"
   if is_refused:
@@ -485,7 +516,7 @@ proc runSuite() {.async.} =
   await settled()
   for _ in 0 ..< 30: await nextFrame()
   expectThat current().text == wanted, "sample stands after answer of text before it"
-  expectThat not current().is_moved, "page draws its own reading of sample"
+  expectThat not isUnread(), "page draws its own reading of sample"
   expectThat $wanted in texts and current().described == expectations[texts.find($wanted)],
       "page draws reading of sample, not of text before"
   ended "Answer of text before a sample never stands in place of reading of sample"
@@ -499,7 +530,7 @@ proc runSuite() {.async.} =
     await nextFrame()
   editor.fired("compositionend")
   await settled()
-  expectThat not current().is_moved, "page reads text after composition that changed nothing"
+  expectThat not isUnread(), "page reads text after composition that changed nothing"
   ended "Answer that comes while input method composes is read once composition ends"
 
   # le cuxna cu muvdu gapru ja'i le stuzi poi ri ca zvati
@@ -533,7 +564,7 @@ proc runSuite() {.async.} =
     await nextFrame()
     for i, word in model.words:
       await shownAt(word.s)
-      DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).hovered
+      nodeWhole(cstring("[data-w=\"" & $i & "\"]")).hovered
       let expected = found[i].split('\t')
       expectThat chosenKey() == "w" & $i, "lesson takes word under pointer: " & $word.text
       # pa valsi poi srera cu kalri le karda be le srera to le cimoi pixra pe `D1 c` toi
@@ -560,7 +591,7 @@ proc runSuite() {.async.} =
       # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu to `#1415D1 b` toi
       #   .i pa valsi poi pa sinxa cu sinxa ke'a cu zvati le korbi be pa drata valsi
       if word.sign_s < 0:
-        let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).closest(
+        let column = nodeWhole(cstring("[data-w=\"" & $i & "\"]")).closest(
             cstring(".col"))
         expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) ==
             expected[4], "word takes gloss under it that native build gives, and unlisted lujvo " &
@@ -574,7 +605,7 @@ proc runSuite() {.async.} =
       expectThat pathBars() == holding,
           "path names each bar that holds word, from word outward: " & $word.text
       for button in queryAll("#lesson .path button"):
-        let bar = parseInt($button.getAttribute("data-b").to(cstring))
+        let bar = button.numberTaught("data-b")
         expectThat $button.textContent.to(cstring) == bar.nameDrawn,
             "bar of path takes name it takes under text: " & $word.text
       expectThat partKeys().len == 0, "word lists no parts: " & $word.text
@@ -600,7 +631,7 @@ proc runSuite() {.async.} =
       var first = i  # le pamoi valsi pe le sinxa
       while first > 0 and model.words[first - 1].sign_s == word.sign_s and
           model.words[first - 1].sign_e == word.sign_e: dec first
-      let node = DOCUMENT.querySelector(cstring("#editor .sign[data-w=\"" & $first & "\"]"))
+      let node = nodeWhole(cstring(".sign[data-w=\"" & $first & "\"]"))
       expectThat not node.isNull and
           $node.textContent.to(cstring) == $model.text.slice(word.sign_s, word.sign_e),
           "sign that lies in no word draws with its first word: " & text
@@ -626,7 +657,7 @@ proc runSuite() {.async.} =
     let names = await namesDrawn()
     for b, bar in model.bars:
       await shownAt(model.words[bar.first].s)
-      DOCUMENT.querySelector(cstring("#editor .cell [data-b=\"" & $b & "\"]")).hovered
+      nodeWhole(cstring(".cell [data-b=\"" & $b & "\"]")).hovered
       let
         lesson_kind = LESSON_KIND[Category(bar.category)]
         expected = taught[b].split('\t')
@@ -649,7 +680,7 @@ proc runSuite() {.async.} =
           $model.text.slice(model.words[bar.first].s, model.words[bar.last].e),
           "lesson quotes words of bar: " & text
       for button in queryAll("#lesson .path button"):
-        let held = parseInt($button.getAttribute("data-b").to(cstring))
+        let held = button.numberTaught("data-b")
         expectThat held in names and $button.textContent.to(cstring) == names.getOrDefault(held),
             "bar of path takes name it takes under text: " & text
       expectThat partKeys() == model.parted(b), "lesson lists parts of bar in order: " & text
@@ -657,7 +688,7 @@ proc runSuite() {.async.} =
         let part = item.getAttribute("data-b")
         if part.isNull:
           let
-            w = parseInt($item.getAttribute("data-p").to(cstring))
+            w = item.numberTaught("data-p")
             fields = meanings[k].split('\n')[w].split('\t')
             # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
             #   .i se ki'u bo pa linji pe le karda be pa linji cu jarco le glico valsi poi le cnita
@@ -674,7 +705,7 @@ proc runSuite() {.async.} =
               "word part names word and its selma'o: " & text
         else:
           let
-            p = parseInt($part.to(cstring))
+            p = item.numberTaught("data-b")
             name = names.getOrDefault(p)
           expectThat p in names and $item.querySelector(".kind").textContent.to(cstring) == name and
               $item.querySelector(".en").textContent.to(cstring) == taught[p].split('\t')[0] and
@@ -700,7 +731,7 @@ proc runSuite() {.async.} =
   drawn(model, none((int, int, bool)))
   await nextFrame()
   expectThat deep >= 0, "first case holds bar with parent and parts"
-  discard DOCUMENT.querySelector(cstring("#editor .cell [data-b=\"" & $deep & "\"]")).click()
+  discard nodeWhole(cstring(".cell [data-b=\"" & $deep & "\"]")).click()
   editor.firstElementChild.left
   let first_part = model.parted(deep)[0]
   discard DOCUMENT.querySelector("#lesson ol li").click()
@@ -714,7 +745,7 @@ proc runSuite() {.async.} =
       if found < 0 and model.parted(b).anyIt(it[0] == 'b'): found = b
     found
   expectThat outer >= 0, "first case holds bar with bar among its parts"
-  discard DOCUMENT.querySelector(cstring("#editor .cell [data-b=\"" & $outer & "\"]")).click()
+  discard nodeWhole(cstring(".cell [data-b=\"" & $outer & "\"]")).click()
   editor.firstElementChild.left
   let
     row = DOCUMENT.querySelector("#lesson ol li[data-b]")
@@ -723,7 +754,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == picked, "click on bar part moves lesson to it"
   editor.firstElementChild.left
   expectThat chosenKey() == picked, "bar part clicked stays once pointer leaves text"
-  expectThat not DOCUMENT.querySelector(cstring("#editor [data-b=\"" & picked[1 .. ^1] &
+  expectThat not nodeWhole(cstring("[data-b=\"" & picked[1 .. ^1] &
       "\"].hl")).isNull, "bar part clicked lights its bar under text"
   var root = deep
   while model.bars[root].parent >= 0: root = model.bars[root].parent
@@ -737,7 +768,7 @@ proc runSuite() {.async.} =
     found
   expectThat inner >= 0 and chosenKey() != "b" & $inner,
       "first case holds bar with parent and bar among its parts"
-  discard DOCUMENT.querySelector(cstring("#editor .cell [data-b=\"" & $inner & "\"]")).click()
+  discard nodeWhole(cstring(".cell [data-b=\"" & $inner & "\"]")).click()
   editor.firstElementChild.left
   expectThat chosenKey() == "b" & $inner, "click on bar under text moves lesson to it"
   for selector in ["#lesson .titles .kind > span:first-child", "#lesson .path button",
@@ -820,6 +851,144 @@ proc runSuite() {.async.} =
     expectThat copies <= COPIES_WORD_MOST * words, "walk of tree copies few values for each " &
         "word; got `" & $copies & "` for `" & $words & "` words"
   ended "Walk of tree by page copies no child whole"
+
+  # le papri cu fendi le selci'a ta'i `RegExp`
+  #   .i le gunka cu fendi le selci'a ta'i `toParagraphs`
+  #   .i ro ju'agri cu mintu va'o ro re nu fendi to `#1489D10 b` toi
+  #   .i ki'u bo le papri cu basti pa ju'agri le se tcidu poi le gunka cu benji
+  #   .i le cipra cu cipra ro selci'a poi `LENGTH_CUT` cu zmadu ja dunli le ni clani be ke'a
+  var
+    texts_cut = @[""]
+    (count_cut, first_layer) = (0, 0)
+    amiss_cut: seq[string]
+  for length in 1..LENGTH_CUT:
+    let last_layer = texts_cut.high
+    for k in first_layer..last_layer:
+      for letter in LETTERS_CUT: texts_cut.add texts_cut[k] & letter
+    first_layer = last_layer + 1
+  for text in texts_cut:
+    let paragraphs = text.toParagraphs
+    var starts = @[0]
+    for k in 1..<paragraphs.len: starts.add paragraphs[k].a
+    if paragraphs.len > 1: inc count_cut
+    if cstring(text).startsParagraph != starts: amiss_cut.add text.escape
+  expectThat amiss_cut.len == 0, "page cuts text where worker cuts it; got `" & $amiss_cut.len &
+      "` texts of `" & $texts_cut.len & "` that differ, first: " &
+      (if amiss_cut.len > 0: amiss_cut[0] else: "")
+  expectThat count_cut >= COUNT_CUT_LEAST, "at least `" & $COUNT_CUT_LEAST & "` texts hold " &
+      "two paragraphs or more; got `" & $count_cut & "`"
+  ended "Page cuts each short text into paragraphs where worker cuts it"
+
+  # pa ju'agri poi se tcidu ta'i ro jufra cu mintu le ju'agri poi se tcidu ta'i lo mulno
+  #   .i ro mupli cu se cipra ta'i lo mulno gi'e lidne lo cunso ju'agri
+  #   .i pa jufra poi skicu no sumti cu ponse pa sumti poi no linji cu mapti ke'a va'o lo srera
+  #   .i ca la'e di'u le genturfa'i cu dunda li -1 .a le mulno selci'a
+  func isSamePlace(a, b: PlaceView): bool =
+    ## jdice lo du'u re stuzi cu mintu kei .a lo du'u le pamoi cu ponse no sumti
+    a == b or (a.first < 0 and a.head == b.head and a.place == b.place)
+  proc partedAmiss(text: string): Option[string] =
+    ## le pagbu be le se tcidu poi na mintu .a no da va'o lo nu le ju'agri na fendi
+    let (parted, whole) = (cstring(text).toModelParted, cstring(text).toModel(true))
+    if parted.isNone: return none(string)
+    template model: untyped = parted.get
+      ## datcme le se tcidu ta'i ro jufra
+    let is_placed = model.places.len == whole.places.len and
+        toSeq(0..<whole.places.len).allIt(isSamePlace(model.places[it], whole.places[it]))
+    some(
+      if model.words != whole.words: "words"
+      elif model.bars != whole.bars or model.rows != whole.rows: "bars"
+      elif model.stops != whole.stops: "stops"
+      elif not is_placed or model.converted != whole.converted: "places"
+      elif model.nodes != whole.nodes or model.sentences != whole.sentences: "counts"
+      else: "")
+  var
+    sentences: seq[string]
+    amiss_parted: seq[string]
+    count_parted = 0
+  for (_, text) in SAMPLES:
+    for span in text.toSentences: sentences.add text[span].replace("\n\n", "\n")
+  for k in -SAMPLES.len - CASES_PARTED.len ..< COUNT_PARTED:
+    var text = ""
+    if k < -SAMPLES.len: text = CASES_PARTED[k + SAMPLES.len + CASES_PARTED.len]
+    elif k < 0: text = SAMPLES[k + SAMPLES.len][1].replace("\n\n", "\n")
+    else:
+      let first = random_edits.rand(sentences.high)
+      for n in 0 ..< random_edits.rand(2 .. SENTENCES_PARTED_MOST):
+        text.add sentences[min(first + n, sentences.high)]
+      for n in 0 ..< random_edits.rand(2):
+        var words = text.split(' ')
+        words.insert(random_edits.sample(WORDS_PUT), random_edits.rand(words.high))
+        text = words.join(" ")
+    let amiss = text.strip.partedAmiss
+    if amiss.isNone: continue
+    inc count_parted
+    if amiss.get.len > 0: amiss_parted.add amiss.get & " of " & text.escape
+  expectThat amiss_parted.len == 0, "paragraph read by sentences equals one read whole; got `" &
+      $amiss_parted.len & "` that differ, first: " &
+      (if amiss_parted.len > 0: amiss_parted[0] else: "")
+  expectThat count_parted >= COUNT_PARTED_LEAST, "at least `" & $COUNT_PARTED_LEAST &
+      "` paragraphs join from sentences; got `" & $count_parted & "`"
+  ended "Paragraph read by sentences holds what paragraph read whole holds"
+
+  # le nu tcidu cu sisti ba ro jufra poi cnino va'o lo nu le temci cu fanmo
+  #   .i pa bavla'i nu tcidu cu ranji gi'e tcidu no jufra re roi
+  let steps_wanted = TEXT_ARTICLE.toSentences.len
+  SENTENCES_HELD.clear
+  var
+    job = Job()
+    steps = 0
+  while not job.paragraphParted(TEXT_ARTICLE, -Inf)[0] and steps <= steps_wanted: inc steps
+  expectThat steps == steps_wanted and SENTENCES_HELD.len == steps_wanted,
+      "read whose time is over stops after each new sentence, and next one goes on from there; " &
+      "got `" & $steps & "` stops for `" & $steps_wanted & "` sentences"
+  PARAGRAPHS_HELD[TEXT_ARTICLE] = job.paragraphParted(TEXT_ARTICLE, -Inf)[1]
+  for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
+  sentencesPruned()
+  expectThat SENTENCES_HELD.len == steps_wanted, "sentences that stand in no paragraph held go " &
+      "once many are held, and others stay; got `" & $SENTENCES_HELD.len & "` of `" &
+      $steps_wanted & "`"
+  PARAGRAPHS_HELD.del TEXT_ARTICLE
+
+  # pa ju'agri poi se tcidu ta'i lo mulno cu ralte ro jufra be vo'a ji'a
+  let whole_kept = job.paragraphParted("mi klama .i si do cadzu .i ko'a blabi", Inf)[1].toJs
+  expectThat whole_kept.parts.length.to(int) == 0 and whole_kept.sentences.length.to(int) == 3,
+      "paragraph read whole keeps its sentences; got `" & $whole_kept.sentences.length.to(int) &
+      "`"
+  ended "Read of long paragraph stops between sentences, and drops sentences of no paragraph"
+
+  # le gunka cu sisti ne'i pa clani ju'agri ba `SLICE_READ` gi'e ba bo mulno ri
+  #   .i le nu tcidu ro jufra be `TEXT_ARTICLE` cu temci ji'i 10 nu gunka pe `SLICE_READ`
+  #   .i se ki'u bo pa masno skami cu dunda le mintu
+  SENTENCES_HELD.clear
+  SENTENCES_MOST = SENTENCES_SPARE
+  for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
+  let count_spare = SENTENCES_HELD.len
+  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), false, @[0, TEXT_ARTICLE.len], 0..0)
+  IS_READING = true
+  stepped()
+  let count_first = SENTENCES_HELD.len - count_spare
+  expectThat IS_READING and count_first in 1 ..< steps_wanted, "worker leaves long paragraph " &
+      "once its slice is over; got `" & $count_first & "` of `" & $steps_wanted & "` sentences"
+  for k in 0..<WAIT_MOST:
+    if not IS_READING: break
+    await nextFrame()
+  expectThat not IS_READING and TEXT_ARTICLE in PARAGRAPHS_HELD, "worker goes on until whole " &
+      "paragraph is read"
+  expectThat SENTENCES_HELD.len == steps_wanted, "worker drops sentences of no paragraph at end " &
+      "of read; got `" & $SENTENCES_HELD.len & "` of `" & $steps_wanted & "`"
+  PARAGRAPHS_HELD.del TEXT_ARTICLE
+  ended "Worker leaves long paragraph after each slice, reads it to its end, and drops old " &
+      "sentences"
+
+  # le papri cu fendi pa se tcidu gi'e za'u re'u jorne ro ri ca lo nu cipra to `current` toi
+  let whole = cstring(texts.join("\n\n")).toModel(true)
+  drawn(whole, none((int, int, bool)))
+  let joined = current()
+  expectThat joined.words == whole.words and joined.bars == whole.bars and
+      joined.places == whole.places and joined.converted == whole.converted and
+      joined.stops == whole.stops and joined.text == whole.text,
+      "paragraphs of one read, joined again, are that read"
+  ended "Page cuts read into paragraphs and joins them again with no loss"
 
   for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))

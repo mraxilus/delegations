@@ -13,6 +13,8 @@ interface Timing {
   count_frames: number;
   /** Tell whether timers that come due wait until harness lets them go. */
   is_holding: boolean;
+  /** Tell whether timer comes due at once, whatever time it asks for; order stays its own. */
+  is_hurried: boolean;
   /** Run each timer that came due while held, in order, and hold none from then on. */
   release: () => void;
   /** Wait until page has no timer left. */
@@ -39,6 +41,7 @@ export async function timePage(page: Page): Promise<void> {
     const timing: Timing = {
       count_frames: 0,
       is_holding: false,
+      is_hurried: false,
       release: () => {
         timing.is_holding = false;
         for (const run of held.splice(0)) run();
@@ -69,7 +72,10 @@ export async function timePage(page: Page): Promise<void> {
         for (const resolve of waiting) resolve();
         waiting = [];
       };
-      return realTimer(() => { if (timing.is_holding) held.push(run); else run(); }, ms);
+      return realTimer(
+        () => { if (timing.is_holding) held.push(run); else run(); },
+        timing.is_hurried ? 0 : ms,
+      );
     }) as typeof window.setTimeout;
   });
 }

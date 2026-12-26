@@ -240,12 +240,23 @@ mi nelci le do mlatu
   Nor has one that nests too deep for the parser, as 28 `nu` in a row do, so split that one.
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
   prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
+- A sentence inside a quotation of `lu`, `to` or `tu'e` counts as a sentence too, and `fault.span`
+  gives that sentence alone. Where the quotation has its closing word, an error in one of them hides
+  none in the others.
+- The words before a quotation and those after it are one sentence around it. An error of theirs
+  shows where the grammar stops, so in the sentence that opens the quotation or in the one that
+  closes it. Some repairs of the second kind stand before the quotation, so outside `fault.span`.
+- The time of a search follows the sentence with the error. The parser reads a long quotation again
+  before each search, and takes 9 s for one of 900 sentences.
+- Where a `li'u` closes nothing, the search takes the sentences before it too, since a `lu` can be
+  lost in each one. Where a text lacks a `li'u`, it can take the whole quotation. Either search
+  takes 17 to 22 s for 20 short sentences, and 61 to 79 s for 40.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
   here, and Slips that still read shows how a model finds it.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
   it, and each half is then an error.
-- An error of the whole text can stay hidden while another sentence has one. So call `faults` again
-  on the text after each repair.
+- An error of the whole text can stay hidden while another sentence has one. So can an error in a
+  quotation that lacks its closing word. So call `faults` again on the text after each repair.
 
 ## The pick of a model
 

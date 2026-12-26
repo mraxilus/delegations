@@ -26,7 +26,7 @@ export async function driveTurnScale(page: Page, where: string): Promise<void> {
   const read = () => page.evaluate(() => ({
     azimuth: nimCameraAzimuth(),
     scale: nimCameraScaleLocal(),
-    span: nimRuler(window.innerWidth, window.innerHeight)[0] ?? 0,
+    span: nimRuler(window.innerHeight)[0] ?? 0,
   }));
   let last = await read(), turned = 0, worst = 1, bars_lost = 0, frames = 0;
   await page.keyboard.down('ArrowRight');

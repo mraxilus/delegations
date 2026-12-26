@@ -32,7 +32,7 @@ const ALONE = [
     front_end: FrontEnd.Page,
     text: "work and memory that a browser alone has",
     names: """
-      NameDiagnosticsExperiments NameDiagnosticsHeap NameDiagnosticsOverlay NameDiagnosticsRatio
+      NameDiagnosticsHeap NameDiagnosticsRatio
       NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
@@ -68,36 +68,25 @@ const ALONE = [
     names: "NotePickTwo",
   ),
   Reason(
-    front_end: FrontEnd.Page,
-    text: "a figure that the window writes in place, without memory of its own",
-    names: "NameHelpTouch phaseReading",
-  ),
-  Reason(
     front_end: FrontEnd.Window,
     text: "a frame loop, arenas and copies that a browser does not show its page",
     names: """
-      NameDiagnosticsFrameArena NameDiagnosticsMemory
-      NameDiagnosticsProgram NameDiagnosticsSplitWait NameDiagnosticsStages NameDiagnosticsTotal
-      NameDiagnosticsVsync
-      NamePhaseEvents NamePhaseSwap NameSlowestWait NameStagesCopied NameStagesCopies NameStagesTime
-      NoteDiagnosticsShareFrames NoteDiagnosticsShareLinux TipDiagnosticsFrameArena
-      TipDiagnosticsProgram TipDiagnosticsScene TipDiagnosticsStages TipDiagnosticsVsync
-      appendHandleMemory appendMemoryPeak appendMemoryTotal appendPoolMemory appendStageAmount
-      totalTip
+      NameDiagnosticsFrameArena NameDiagnosticsHandle NameDiagnosticsProgram
+      NameDiagnosticsSplitWait NameDiagnosticsTotal NameDiagnosticsVsync NamePhaseEvents
+      NamePhaseSwap NameSlowestWait NoteDiagnosticsShareFrames NoteDiagnosticsShareLinux
+      TipDiagnosticsFrameArena TipDiagnosticsProgram TipDiagnosticsScene TipDiagnosticsVsync
+      appendHandleMemory appendMemoryPeak appendMemoryTotal appendStageCopies totalTip
     """,
   ),
   Reason(
     front_end: FrontEnd.Window,
     text: "files that the window writes and reads by path",
-    names: """
-      NameMenuImageFile NameMenuSceneFile NoteExportPathEmpty NoteSeedsPlaced TipMenuImageFile
-      TipMenuSceneFile captionWindow imageWrittenMessage
-    """,
+    names: "NoteExportPathEmpty NoteSeedsPlaced captionWindow imageWrittenMessage",
   ),
   Reason(
     front_end: FrontEnd.Window,
     text: "a figure that the page writes through a routine that returns text",
-    names: "appendDuration appendStageTime touchMarked",
+    names: "appendDuration",
   ),
 ]
 

@@ -102,6 +102,7 @@ const  #  Fix gap, width and opacity of marker, and size and margins of its labe
     ## Set thickness of every marker outline, and of drag rubber-band, in pixels.
     ##   Thinner than object it marks (`WIDTH_LINE_OBJECT`), so marker reads as
     ##   annotation rather than heavier geometry.
+  ALPHA_BAND* = 0.85'f32  ## Draw drag rubber-band this much of full opacity.
   ALPHA_MARKER_SELECTED* = 0.9'f32
     ## Draw selection's marker this much of full opacity.
     ##   Short of full: pure white at full strength is brighter than any object it surrounds.

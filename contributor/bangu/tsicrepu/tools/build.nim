@@ -24,7 +24,8 @@
 ##   |               | taught one, and print what became of each pair of sounds             |
 ##   |               | (`tests/measured/hear_passage.nim`)                                  |
 ##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
-##   |               | sentence of it, with what was heard (`app/judge.nim`)                |
+##   | [<best>]      | sentence of it, with what was heard (`app/judge.nim`); keep best of  |
+##   |               | each word that was said again, and write reading so to file `best`   |
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
 ##   | <file>        | and write taught model to file (`tools/speech.nim`); readings of     |
 ##   | [<reading>…]  | passage by one speaker, oldest first, teach that voice most          |
@@ -60,7 +61,7 @@ type Model* {.pure.} = enum  ## Define models that hear.
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|judge <file>|" &
+      "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|judge <file> [<best>]|" &
       "teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
@@ -187,8 +188,9 @@ proc findRecogniser*(model: Model = Model.Taught): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
-proc hear(program, file: string; models: varargs[Model]): int =
+proc hear(program, file: string; models: openArray[Model]; outputs: seq[string] = @[]): int =
   ## Run program that hears one recording through each model, and give exit code of what failed.
+  ##   Program writes each of `outputs`.
   ##   Where two hear, name of each stands before what it heard.
   removeLeft(DIRECTORY_COPIES, ending = ".wav")  # Recording can be private.
   let recognisers = models.mapIt(it.findRecogniser)
@@ -201,7 +203,7 @@ proc hear(program, file: string; models: varargs[Model]): int =
   for i, recogniser in recognisers:
     if models.len > 1: echo MODELS[models[i]]
     result = execCmd("nim r --hints:off -d:release " & program & " " &
-      (recogniser & wave.get).quoteShellCommand)
+      (recogniser & wave.get & outputs).quoteShellCommand)
     if result != 0: return
 
 
@@ -350,7 +352,7 @@ proc main(): int =
     return 2
   case paramStr(1)
   of "listen":
-    if paramCount() == 2: return hear("app/listen.nim", paramStr(2), Model.Taught)
+    if paramCount() == 2: return hear("app/listen.nim", paramStr(2), [Model.Taught])
     stderr.write USAGE
     2
   of "live":
@@ -378,12 +380,13 @@ proc main(): int =
   of "score":
     if paramCount() == 2:
       return hear(
-        "tests/measured/hear_passage.nim", paramStr(2), Model.Published, Model.Taught
+        "tests/measured/hear_passage.nim", paramStr(2), [Model.Published, Model.Taught]
       )
     stderr.write USAGE
     2
   of "judge":
-    if paramCount() == 2: return hear("app/judge.nim", paramStr(2), Model.Taught)
+    if paramCount() in 2..3:
+      return hear("app/judge.nim", paramStr(2), [Model.Taught], commandLineParams()[2..^1])
     stderr.write USAGE
     2
   of "teach":

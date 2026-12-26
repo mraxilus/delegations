@@ -94,7 +94,22 @@ nim r tools/build.nim score reading.ogg
 
 `judge` hears the same recording, and names each sentence to read again, with the word, what was
 heard, and the time. Record that sentence alone, and give the new file to `judge` too. A file can
-also hold some sentences that follow each other:
+also hold some sentences that follow each other.
+
+Where you hear that a word went wrong, say it again at once and read on, as often as you like.
+Where the word is short, as `lo`, start from the word before it. `judge` keeps the best of each word
+that it finds twice, cuts the others, and says so. Give it a second file name to hear the reading
+without them:
+
+```sh
+nim r tools/build.nim judge reading.ogg best.wav
+```
+
+It misses about three in ten of the short words that went wrong and that you say again alone. It
+then names a slip there. A word that you say again only after the last sentence stays a slip too,
+since it stands out of its place.
+
+This is what it prints:
 
 ```text
 $ nim r tools/build.nim judge reading.ogg
@@ -133,7 +148,7 @@ list of symbols, by the names of the store. Give that folder in `TSICREPU_ASSETS
 
 To teach it one voice most of all, give readings of the passage by that speaker after the file,
 oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
-and a sentence with a slip teaches nothing:
+and a sentence with a slip teaches nothing. Of a word that was said again, the best one teaches:
 
 ```sh
 nim r tools/build.nim teach 400 build/own.onnx first.ogg second.ogg
@@ -159,7 +174,7 @@ nim r tools/build.nim page                        # from this folder: build the 
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
 nim r tools/build.nim drive                       # from this folder: count sounds, drive the page
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
-nim r tools/build.nim judge <file>                # from this folder: name what to read again
+nim r tools/build.nim judge <file> [<best>]       # from this folder: name what to read again
 nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```

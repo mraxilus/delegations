@@ -59,10 +59,12 @@ the repair takes a word out, leave `word` empty.
 
 func around(text: string, fault: Fault): tuple[before, after: string] =
   ## Show sentence on each side of fault; empty where text has none.
+  ##   Inside quotation, those are sentences that it holds.
   for sentence in text.sentences:
-    let span = sentence.span
-    if span.b < fault.span.a: result.before = text[span].shown
-    elif span.a > fault.span.b: return (result.before, text[span].shown)
+    let is_inside = fault.span != sentence.span and fault.span.a in sentence.span
+    for span in (if is_inside: sentence.lines else: @[sentence.span]):
+      if span.b < fault.span.a: result.before = text[span].shown
+      elif span.a > fault.span.b: return (result.before, text[span].shown)
 
 
 func isFixed(repair: Repair): bool = repair.terminal.isNone or repair.word.len > 0
@@ -120,12 +122,15 @@ func question*(text: string, fault: Fault): string =
 func isMended(text: string, fault: Fault, pick: Pick): bool =
   ## Test whether sentence of fault reads with pick, beside rest of text.
   ##   Words of one class read alike, but for word that closes quotation of `zoi`.
+  ##   Repair can stand in earlier sentence, and fault of one between is its own.
   let
-    start = min(fault.span.a, pick.repair.span.a)
-    finish = max(fault.span.b, pick.repair.span.b)
     mended = text.mend(pick.repair, pick.word)
-    after = text.strip(leading = false).high - finish
-  mended.isWhole(start .. mended.high - after)
+    grown = mended.len - text.strip(leading = false).len
+    (place, span) = (pick.repair.span, fault.span)
+  if place.b < span.a - 1:
+    mended.isWhole(place.a - 1 .. place.b + grown + 1) and
+        mended.isWhole(span.a + grown .. span.b + grown)
+  else: mended.isWhole(min(place.a, span.a) .. max(place.b, span.b) + grown)
 
 
 proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =

@@ -12,4 +12,4 @@ license = "Prosperity-3.0.0"
 srcDir = "src"
 
 requires "nim == 2.4.4"
-requires "ricysoho#68f7f33174fb195c357004b9ce96ef0b64b57f7d"
+requires "ricysoho#85c020772a337c9909290aabfcc0eaa1906c4a49"

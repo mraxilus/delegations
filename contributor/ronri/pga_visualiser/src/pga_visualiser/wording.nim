@@ -113,22 +113,22 @@ type Wording* = enum
   TipDiagnosticsToAlgebra, TipDiagnosticsToEuclidean,
   TipPickApply, TipPickOperation, TipPickBack, TipPickEdit, TipPickVisible, TipPickDelete,
   TipPickClose,
-  TipMenuSceneFile, TipMenuImageFile, TipMenuSaveScene, TipMenuSaveImage, TipMenuLoadScene,
+  TipMenuSaveScene, TipMenuSaveImage, TipMenuLoadScene,
   TipChipAdd, TipChipUndo, TipChipRedo, TipChipAxes, TipChipGrid
 
   NameHeadObjects, NameHeadApply, NameHeadView, NameHeadDiagnostics,
   NameRowCommit, NameRowEdit, NameRowDiscard, NameRowHide, NameRowShow, NameRowRemove,
   NameRowLabel, NameRowInk, NameRowSize, NameRowCoefficients,
-  NameListSearch, NameListSelect,
+  NameListSearch, NameListClear, NameListSelect,
   NameApplyArity, NameApplyUnary, NameApplyBinary, NameApplyOperation, NameApplyFirst,
   NameApplySecond, NameApplyAct,
   NameViewMotor, NameViewAzimuth, NameViewElevation, NameViewDistance, NameViewSpeed,
   NameViewLens,
-  NameDiagnosticsFrame, NameDiagnosticsVsync, NameDiagnosticsMemory, NameDiagnosticsProgram,
-  NameDiagnosticsFrameArena, NameDiagnosticsPool, NameDiagnosticsTotal, NameDiagnosticsShare,
+  NameDiagnosticsFrame, NameDiagnosticsVsync, NameDiagnosticsProgram,
+  NameDiagnosticsFrameArena, NameDiagnosticsHandle, NameDiagnosticsPool, NameDiagnosticsTotal,
+  NameDiagnosticsShare,
   NameDiagnosticsPga, NameDiagnosticsAlgebra, NameDiagnosticsBoundary, NameDiagnosticsEuclidean,
   NameDiagnosticsToAlgebra, NameDiagnosticsToEuclidean,
-  NameDiagnosticsStages, NameStagesTime, NameStagesCopies, NameStagesCopied,
   NameDiagnosticsActs, NameActLoad, NameActEdit, NameActUndo, NameActSave, NameActList,
   NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsSplitWait,
   NameDiagnosticsExperiments, NameDiagnosticsRatio, NameDiagnosticsOverlay,
@@ -145,7 +145,7 @@ type Wording* = enum
   NamePickApply, NamePickEdit, NamePickBack, NamePickHide, NamePickShow, NamePickDelete,
   NamePickClose,
   NameMenuSave, NameMenuSaveScene, NameMenuSaveImage, NameMenuLoad, NameMenuLoadScene,
-  NameMenuDemo, NameMenuSceneFile, NameMenuImageFile, NameMenuShow,
+  NameMenuDemo, NameMenuShow,
   NameChipAdd, NameChipUndo, NameChipRedo, NameChipAxes, NameChipGrid, NameChipHelp,
   NameChipMenu, NameChipDrawer,
   NameTitle,
@@ -153,7 +153,7 @@ type Wording* = enum
   NameHelpClose,
   SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
   SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
-  SayListSearch,
+  SayListSearch, SayListClear,
 
   NoteListEmpty, NoteListUnmatched, NoteCoefficientsNew, NoteCoefficientsEdit, NoteDiagnostics,
   NoteDiagnosticsAbout,
@@ -289,10 +289,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   ],
   TipDiagnosticsStages: [
     Language.English:
-      "Mean time over the last fifth of a second, and in brackets the median of the frames " &
-      "kept. Then the mean count of copies in one frame, and their size. Each figure takes " &
-      "only the frames in which the stage ran. A copy that the compiler wrote in place makes " &
-      "no call, so it is not counted.",
+      "Each row gives the mean time over the last fifth of a second, and in brackets the median " &
+          "of the frames kept. Both take only the frames in which the stage ran.",
   ],
   TipDiagnosticsActs: [
     Language.English:
@@ -374,10 +372,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   TipPickClose: [Language.English: "Clear the selection, and put this menu away."],
 
   # Top menu: everything reached for rarely.
-  TipMenuSceneFile: [Language.English: "File `save scene` writes to and `load scene` reads from."],
-  TipMenuImageFile: [
-    Language.English: "File `save image` and the `S` key both write the current frame to.",
-  ],
   TipMenuSaveScene: [Language.English: "Save this scene as a .pgascene file."],
   TipMenuSaveImage: [Language.English: "Save the current view as a PNG image."],
   TipMenuLoadScene: [Language.English: "Load a .pgascene or .rgascene file, replacing this scene."],
@@ -417,6 +411,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Objects list around its rows.
   # Stands in empty field, which cannot wrap it, so it is one word; tooltip says by what.
   NameListSearch: [Language.English: "search"],
+  NameListClear: [Language.English: "×"],
   NameListSelect: [Language.English: "select all"],
 
   # Apply section.
@@ -439,9 +434,9 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Diagnostics.
   NameDiagnosticsFrame: [Language.English: "frame time"],
   NameDiagnosticsVsync: [Language.English: "vsync"],
-  NameDiagnosticsMemory: [Language.English: "memory"],
   NameDiagnosticsProgram: [Language.English: "program arena"],
   NameDiagnosticsFrameArena: [Language.English: "frame arena"],
+  NameDiagnosticsHandle: [Language.English: "object handle"],
   NameDiagnosticsPool: [Language.English: "object pool"],
   NameDiagnosticsTotal: [Language.English: "total"],
   NameDiagnosticsShare: [Language.English: "pga share"],
@@ -451,11 +446,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameDiagnosticsEuclidean: [Language.English: "euclidean"],
   NameDiagnosticsToAlgebra: [Language.English: "euclidean → algebra"],
   NameDiagnosticsToEuclidean: [Language.English: "algebra → euclidean"],
-  NameDiagnosticsStages: [Language.English: "stages of one frame"],
-  # Heads of columns under it: time with its median in brackets, copies, and their size.
-  NameStagesTime: [Language.English: "ms (median)"],
-  NameStagesCopies: [Language.English: "copies"],
-  NameStagesCopied: [Language.English: "in KiB"],
   NameDiagnosticsActs: [Language.English: "acts"],
   NameActLoad: [Language.English: "load"],
   NameActEdit: [Language.English: "edit"],
@@ -543,8 +533,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameMenuLoad: [Language.English: "load"],
   NameMenuLoadScene: [Language.English: "scene"],
   NameMenuDemo: [Language.English: "demo"],
-  NameMenuSceneFile: [Language.English: "scene file"],
-  NameMenuImageFile: [Language.English: "image file"],
   NameMenuShow: [Language.English: "show"],
 
   # Row of constant controls, floating over scene.
@@ -580,6 +568,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   SayDiagnosticsRatio: [Language.English: "full pixel ratio"],
   SayDiagnosticsOverlay: [Language.English: "SVG overlay"],
   SayListSearch: [Language.English: "search by label or kind"],
+  SayListClear: [Language.English: "clear the search"],
 
   # Sentences shown in place, where control has nothing to hover.
   NoteListEmpty: [
@@ -698,7 +687,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NoteTabCamera: [Language.English: "Move your viewpoint. None of this changes the scene itself."],
   NoteTabKeys: [
     Language.English:
-      "Keyboard shortcuts. The 3D view needs focus first — press tab until it has it.",
+      "Keyboard shortcuts. The 3D view takes them until tab brings you to a control.",
   ],
   NoteTabOperations: [
     Language.English:
@@ -969,13 +958,6 @@ func totalTip*(language: Language, steps: int): string =
 
 
 #[ Help Composed ]#
-
-func touchMarked*(language: Language, action: string): string =
-  ## Write help cell of action done by touch, which window marks in word rather than tint alone.
-  ##   Survives reader who cannot tell two greys apart; page marks same row in its style.
-  case language
-  of Language.English: action & "  (" & $wordingText(language, NameHelpTouch) & ")"
-
 
 func withButton*(language: Language, button: string, key: Wording): string =
   ## Write help cell naming which button does it: `left-click an object`.
@@ -1405,9 +1387,8 @@ func appendStageTime*(
   language: Language;
   milliseconds, milliseconds_median: float;
 ) =
-  ## Write what one stage of frame takes, and its median in brackets: `4.21 (4.10)`.
-  ##   Unit stands in heading of column, since panel holds no room for it in each row.
-  ##   Column holds figure of five characters twice, so longer time drops decimals.
+  ## Write what one stage of frame takes, and its settled figure in brackets: `4.21 (4.10) ms`.
+  ##   Row holds figure of five characters twice, so longer time drops decimals.
   func digits(milliseconds: float): int =
     ## Count decimals that time keeps within five characters.
     if milliseconds < 99.995: 2 elif milliseconds < 999.95: 1 else: 0
@@ -1417,15 +1398,19 @@ func appendStageTime*(
     appendFixed(storage, cursor, milliseconds, milliseconds.digits)
     appendChars(storage, cursor, " (")
     appendFixed(storage, cursor, milliseconds_median, milliseconds_median.digits)
-    appendChars(storage, cursor, ")")
+    appendChars(storage, cursor, ") ms")
 
 
-func appendStageAmount*(
-  storage: var openArray[char]; cursor: var int; language: Language; amount: float; digits: int
+func appendStageCopies*(
+  storage: var openArray[char]; cursor: var int; language: Language; copies, bytes: float
 ) =
-  ## Write one amount of one stage, under heading that names it and its unit.
+  ## Write what one stage copied in frame, for reader who rests on its row: `12 copies, 3.4 KiB`.
   case language
-  of Language.English: appendFixed(storage, cursor, amount, digits)
+  of Language.English:
+    appendFixed(storage, cursor, copies, 0)
+    appendChars(storage, cursor, if round(copies) == 1.0: " copy, " else: " copies, ")
+    appendFixed(storage, cursor, bytes / BYTES_KIBIBYTE, 1)
+    appendChars(storage, cursor, " KiB")
 
 
 func appendVertices*(
@@ -1473,18 +1458,6 @@ func appendPool*(
     appendChars(storage, cursor, " free")
 
 
-func appendPoolMemory*(
-  storage: var openArray[char]; cursor: var int; language: Language; allocated, used: float
-) =
-  ## Write bytes object pool holds, and those its objects use, in kibibytes.
-  case language
-  of Language.English:
-    appendFixed(storage, cursor, allocated / BYTES_KIBIBYTE, 1)
-    appendChars(storage, cursor, " KiB allocated, ")
-    appendFixed(storage, cursor, used / BYTES_KIBIBYTE, 1)
-    appendChars(storage, cursor, " KiB used")
-
-
 func appendHandleMemory*(
   storage: var openArray[char], cursor: var int, language: Language, bytes: int
 ) =
@@ -1528,12 +1501,6 @@ func axisReading*(language: Language, milliseconds: float, is_logarithmic: bool)
   of Language.English:
     "frames under · 0–" & fixedText(milliseconds, 0) & " ms" &
         (if is_logarithmic: " · log" else: "")
-
-
-func phaseReading*(language: Language; recent, settled: float): string =
-  ## Write time of one step: mean over last 200 ms, and settled figure in brackets.
-  case language
-  of Language.English: fixedText(recent, 2) & " (" & fixedText(settled, 2) & ") ms"
 
 
 func tallyReading*(language: Language; drawn, standing: int): string =

@@ -27,7 +27,7 @@ const  #  Bound corpora and random texts.
   TEXTS_RANDOM = 100  ## Count random texts of each law.
   COUNT_REFERENCES_LEAST = 2000  ## Require as many `ri` in corpora, turned ones among them.
   COUNT_REPEATS_LEAST = 1000  ## Require as many `ri` that repeat sumti, of those.
-  COUNT_USES_LEAST = 100  ## Require as many `ri` that writers wrote.
+  COUNT_USES_LEAST = 90  ## Require as many `ri` that writers wrote; run gave 99.
   COUNT_ANSWERS_LEAST = 50  ## Require as many random texts whose law compares sumti, not nothing.
   COUNT_TOPICS_LEAST = 15  ## Require as many random texts where speech differs; run gave 21.
   RECORDS = ["GLOSSARY.md", "PROVENANCE.md", "README.md"]

@@ -64,3 +64,10 @@ func toSaid*(text: string): seq[Said] =
   for i, word in text.words:
     for unit in word.toUnits:
       for reading in unit.readings: result.add Said(reading: reading, word: i)
+
+
+func joinSaid*(texts: openArray[seq[Said]]): seq[Said] =
+  ## Join sounds of texts as one text, whose words count on from text to text.
+  for said in texts:
+    let words = if result.len == 0: 0 else: result[^1].word + 1
+    for sound in said: result.add Said(reading: sound.reading, word: words + sound.word)
