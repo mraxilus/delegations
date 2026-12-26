@@ -18,12 +18,17 @@ const  #  Fix samples.
   SPEECHES = 300  ## Count random speeches that each law takes.
   SPEECHES_LEAST = 200  ## Fix least of them that law should hold for, so guard passes enough.
   SOUNDS_LEAST = 5
-    ## Fix least sounds said again; fewer cost less than going back, and look extra instead.
+    ## Fix least sounds said again where one saying is wrong or broken off.
+    ##   Fewer can cost less as extra sounds than going back does (`PROVENANCE.md`, Repeats).
   SEED = 919  ## Fix seed, so each run makes same speeches.
   SHARE_KEPT = 0.01
     ## Bound share of slips that stay: short wrong sound beside cut can look like silence there.
   SHARE_SOFT = 0.6'f32  ## Fix chance of soft sound, beside silence alone.
   FRAMES_EARLY = 2  ## Bound frames by which joined sound can stand off its place in whole reading.
+
+  FRAMES_KEPT = 10  ## Fix frames of long pause that stay beside cut, i.e. 0.2 s.
+  FRAMES_LONG = 40  ## Fix frames of long pause.
+  SAMPLES_SOFT = RATE div 100  ## Fix samples over which sound rises beside cut, i.e. 10 ms.
 
 type Again = object
   ## Define text, and words of it that speaker says twice.
@@ -58,6 +63,17 @@ func again(utterance: Utterance, state: var Rand): Again =
   result.span = places[0]..places[^1]
 
 
+func speakClosely(parts: varargs[seq[int]]): Speech =
+  ## Make speech whose sounds follow each other at once, with long pause after each part.
+  for part in parts:
+    for i, sound in part:
+      if i > 0 and part[i-1] == sound: result.frames.add SILENCE.toShares  # Else both are one.
+      result.places.add result.frames.len..result.frames.len+2
+      result.frames.add newSeqWith(3, sound.toShares)
+    result.frames.add newSeqWith(FRAMES_LONG, SILENCE.toShares)
+  result.scores = result.frames.toScores
+
+
 func keep(scores: Scores, said: seq[Said]): tuple[scores: Scores, repeats: seq[Repeat]] =
   ## Give scores of frames that stay, and what falls out.
   let (kept, repeats) = scores.keepBest(said)
@@ -87,17 +103,14 @@ suite "Internal: Repeats":
 
   test "Words said twice stay once, as they were said later":
     for utterance in utterances:
-      let again = utterance.again(state)
-      if again.span.len < SOUNDS_LEAST: continue
-      inc count
       let
+        again = utterance.again(state)
         speech = speak(again.sounds[0..again.span.b] & again.sounds[again.span.a..^1])
         (scores, repeats) = speech.scores.keep(again.said)
       check repeats.len == 1
       check repeats[0].words.len == again.words.len
       check repeats[0].time < repeats[0].time_kept
       check scores.findSlips(again.sounds).len == 0
-    check count > SPEECHES_LEAST
 
 
   test "Words said again after slip in them hold none, wherever slip stood":
@@ -155,6 +168,20 @@ suite "Internal: Repeats":
     check count > SPEECHES_LEAST div 2
 
 
+  test "Words said with no quiet between them are cut at their sounds, and pause stays short":
+    for utterance in utterances:
+      let again = utterance.again(state)
+      if again.span.len < SOUNDS_LEAST or again.span.a == 0: continue
+      inc count
+      let
+        speech = speakClosely(again.sounds[0..again.span.b], again.sounds[again.span.a..^1])
+        kept = speech.scores.keepBest(again.said).kept
+      check kept.len == 2
+      check kept[0] == 0..speech.places[again.span.a-1].b
+      check kept[1].a == speech.places[again.span.b+1].a - FRAMES_KEPT
+    check count > SPEECHES_LEAST div 2
+
+
   test "File gives run of sentences that it holds, though speaker went back in them":
     let
       sentences = PASSAGE.mapIt(it.text.toSaid)
@@ -165,6 +192,12 @@ suite "Internal: Repeats":
       check own.speak.scores.findSentences(sentences) == i..j
       check speak(own & own).scores.findSentences(sentences) == i..j
       check speak(own[0..^3] & own[own.len div 2..^1]).scores.findSentences(sentences) == i..j
+
+    # Speaker can also go back past sentence that opened file, whose run then opens earlier.
+    #   Sentence that is said before that and never again stands in no run.
+    check speak(sounds[5] & sounds[4] & sounds[5]).scores.findSentences(sentences) == 4..5
+    for (first, later) in [(5, 4), (6, 4), (28, 1)]:
+      check speak(sounds[first] & sounds[later]).scores.findSentences(sentences) == later..later
 
 
   test "Joined reading holds audio of frames that stay, and tells their time in whole one":
@@ -190,6 +223,11 @@ suite "Internal: Repeats":
       check reading.wave.samples.len ==
         recording.wave.samples.len - (speech.frames.len - frames[1].len) * SAMPLES_FRAME
       check reading.repeats.len == 1
+      if kept[0].a == 0:
+        let joint = SAMPLES_AHEAD + kept[0].len * SAMPLES_FRAME
+        for distance in 0..<SAMPLES_SOFT:  # Sound rises from nothing at each side of cut.
+          for at in [joint - 1 - distance, joint + distance]:
+            check abs(reading.wave.samples[at]) <= HEIGHT * float(distance + 1) / SAMPLES_SOFT
 
       # Find each sound of joined reading at its own time in whole one.
       let
