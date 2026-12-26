@@ -118,6 +118,9 @@ const MILLISECONDS_TREE_TICKS = 1000;
 /** Viewport every check below is written against. */
 const SIZE_VIEW = { width: 1200, height: 900 };
 
+/** Phone that page is read on under host's style, where drawer lies along bottom. */
+const SIZE_PHONE = { width: 390, height: 844 };
+
 /** Assembled page, as `tools/build.nim web` writes it. */
 const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
 /** Page whose every word is longer than catalogue holds it, as `stretched` writes it. */
@@ -574,7 +577,9 @@ async function main(): Promise<void> {
   await driveMeasure(browser);
   // Page of its own, since host it stands in has to be there before page's script runs.
   await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
-  await driveHostStyled(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
+  for (const size of [SIZE_VIEW, SIZE_PHONE]) {
+    await driveHostStyled(browser, `file://${PATH_PAGE}`, size);
+  }
   // Pages of their own, since what each browser refuses has to stand before page's script runs.
   await driveContextPaths(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   // Pages of their own, at sizes of their own.
