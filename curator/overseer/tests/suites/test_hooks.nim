@@ -1678,6 +1678,8 @@ suite "Hooks":
           check messagesLogged(before & opened & lineSaid(text)).len == 0  # no heading of place
         check messagesLogged(before & opened & read & lineSaid(SIGNOFF_COORDINATOR)).len == 0
     check messagesLogged(wake & timer & lineSaid(group) & wake & lineSaid(update)).len == 1
+    let watch = timer.replace("sleep 5", "sleep 2; python3 -I /s/watch.py 1864 1866")
+    check messagesLogged(asked & watch & lineSaid(update) & wake & watch & lineSaid(group)).len == 1
 
     # Pass group that Architect asked for, also over timer of its picture and inside turn.
     check messagesLogged(asked & lineSaid(group)).len == 0
@@ -1686,6 +1688,39 @@ suite "Hooks":
     check messagesLogged(asked & timer & lineSaid(update) & wake & lineSaid(group)).len == 0
     check messagesLogged(wake & read & queued & lineSaid(group)).len == 0  # asked inside turn
     check messagesLogged(lineUser("Next group") & lineSaid(group)).len == 0  # no kind given
+
+
+  test "timer is lone `sleep`, so command that waits before other work goes on with no message":
+    # Case as found on 2026-12-26: watch of coordinator opened with `sleep 2;`, so each turn that
+    #     started it read as unfinished, and `stop` skipped message of 04:06 UTC (row 55 of #1525).
+    #   Domain: `sleep` alone in each form of its time, and with other work before or after it, each
+    #       in background and in foreground.
+    let
+      asked = lineUser("Merged, next group", "human")
+      wake = lineUser("<task-notification>x</task-notification>", "task-notification")
+
+    proc turns(command: string; is_background = true): tuple[first, second: Turn] =
+      ## Read turn that starts command, then turn that its end opens.
+      let first = asked & linesCall(command).replace("\"command\":",
+        "\"run_in_background\":" & $is_background & ",\"command\":") & lineSaid("One.")
+      (
+        first: first.parseTurn(is_coordinator = true),
+        second: (first & wake & lineSaid("Two.")).parseTurn(is_coordinator = true),
+      )
+
+    for command in ["sleep 5", "sleep 0.5", "sleep 5s", " sleep 5 \n"]:
+      checkpoint command
+      let (first, second) = command.turns
+      check first.is_unfinished and not first.is_woken
+      check second.texts_before == @["One."] and not second.is_woken
+      check not turns(command, is_background = false).first.is_unfinished
+    for command in ["sleep 2; python3 -I /s/watch.py 1864 1866", "sleep 2;ls", "sleep 5 && ls",
+        "sleep 5\nls", "sleep 5 | cat", "sleep $(date +%S)", "sleep", "sleep now", "sleep m",
+        "ls; sleep 5", "sleepy 5"]:
+      checkpoint command
+      let (first, second) = command.turns
+      check not first.is_unfinished
+      check second.texts_before.len == 0 and second.is_woken
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
