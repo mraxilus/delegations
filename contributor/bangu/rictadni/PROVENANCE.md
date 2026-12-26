@@ -63,10 +63,12 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
   `contributor/bangu/ricysoho`. The commit is `288213eca61ce75c224908f9c963ab0d02b6ac68` of
-  `main`, dated 2026-12-26. Its reader of NIF gives each reason in Lojban, so a report of `tagger`
-  on a broken index holds a Lojban sentence. Its tools write their messages in Lojban too, so
-  `lists`, `head` and `translations` print one where a list or a page is missing. The licence is
-  the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
+  `main`, dated 2026-12-26. The licence is the Prosperity Public License 3.0.0, as
+  `ricysoho.nimble` gives it.
+- Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
+  Lojban sentence. The verbs `lists` and `head` print one where a list is missing, and
+  `translations` where a fetch fails. Each of them, and `page` with Alice, prints one where
+  `sha256sum` fails.
 - `atlas.config` maps the name `ricysoho` to that address, with the folder as `?subdir=`,
   since a requirement reads no folder. `curator/assayer` requires knoller the same way.
   `curator/assayer/PROVENANCE.md`, Package, gives each form that Atlas 0.14.7 refuses, verified
@@ -1032,8 +1034,9 @@ between two acts. No check counts the reads.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
-panel takes about 7 ms, or 26 ms the first time. The panel takes its look from the shared style, as
-that of `rictaigau` does. It takes none of its code, because that one times each frame.
+panel takes about 7 ms, or 26 ms the first time. Both were measured by hand at `3950e0e5`,
+2026-12-25. The panel takes its look from the shared style, as that of `rictaigau` does. It takes
+none of its code, because that one times each frame.
 
 Rejected: the numbers of the word lists packed into strings, which would make the script smaller.
 A trial by hand cut the page by 589,882 bytes. As `gzip -9` packs it, the page lost only 32,903
@@ -1108,11 +1111,11 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 6,798,052 bytes, and 151,183 more with Alice. Its script takes 2,979,722 of
+Cost: the page holds 6,800,132 bytes, and 151,183 more with Alice. Its script takes 2,981,824 of
 them, and its font faces take 3,781,720. The lists of words and their indices take about 2,000,000
 bytes of the script. The JavaScript backend writes each string of a constant list as one number for
-each letter. Measured by hand on the page that `nim r tools/build.nim page` built at `0fc223f2`,
-2026-12-25. The limit of an Artifact is 16 MiB.
+each letter. Measured by hand on the page that `nim r tools/build.nim page` built at `336cbc79`,
+2026-12-26. The limit of an Artifact is 16 MiB.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own
 compiler. So the digest of the page names its build, not its tree.
@@ -1514,10 +1517,15 @@ exchanges encodes the worked example with it.
 first. Nim 2.4.4 reads an index of an `array[bool, T]` as the boolean itself there, so `find`
 stopped. So `search.nim` keeps its tiers in two fields.
 
-The suite of tags runs there too, so the page shows each lujvo in the form of CLL 4.12, as the
-command line does. A placeholder test skips for the suite of suggestions, whose worked examples
-import sockets, so it compiles to no JavaScript. The test that gives commands to a shell skips there
-too, since the native run holds it whole. Cost: each of these suites compiles twice.
+The suite of tags holds the form that the page shows of a lujvo (CLL 4.12). For random tags of two
+to four gismu, that form has the lowest score of all. For each lujvo of the list that reads as a
+tag, it scores no higher than the listed form. No test holds the lowest score of a longer tag, or of
+one with cmavo. Verified by hand on 2026-12-26: 3,797 of the 3,846 listed lujvo read as tags, and
+each takes the same form in both builds.
+
+A placeholder test skips for the suite of suggestions, whose worked examples import sockets, so it
+compiles to no JavaScript. The test that gives commands to a shell skips there too, since the native
+run holds it whole. Cost: each of these suites compiles twice.
 
 **Laws of form and split over the words of the lujvo list stand in the suites of the parser.** They
 read the installed `lujvo.txt`, which holds each word of the committed list, and skip by name where
