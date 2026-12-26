@@ -30,6 +30,7 @@ const  #  Name READMEs held, and where rules of drawing stand.
   RULES_COUNT = 41  ## Set how many rules drawing was given, replaced ones too.
   HEADING = "### Rule "  ## Open heading rule sits under.
   HEADING_NEXT = "## "  ## Open heading section after rules sits under.
+  REPLACED = "Replaced by "  ## Open last paragraph of rule that later ones replace.
   STANDINGS = ["Held by ", "Nothing checks it.", "Replaced by ", "Replaced. ", "Retired by ",
       "The workbench does not check it."]
     ## List ways last paragraph of rule opens, so it says what holds rule.
@@ -48,15 +49,15 @@ type Rule = tuple[rule: int, paragraphs: seq[string]]
 
 func ruled(document: string): seq[Rule] =
   ## Read each rule heading with paragraphs under it, lines of each joined by one space.
-  var is_open = false
+  ##   Rule ends at next heading, and heading of rule counts wherever it stands.
+  var is_open, is_ruling = false
   for raw in document.splitLines:
     let line = raw.strip
     if line.startsWith(HEADING):
       result.add (line[HEADING.len .. ^1].parseInt, @[])
-      is_open = false
-    elif line.startsWith(HEADING_NEXT):
-      if result.len > 0: return
-    elif result.len > 0:
+      (is_open, is_ruling) = (false, true)
+    elif line.startsWith(HEADING_NEXT): is_ruling = false
+    elif is_ruling:
       if line.len == 0: is_open = false
       elif is_open: result[^1].paragraphs[^1].add " " & line
       else:
@@ -111,16 +112,25 @@ suite "Internal: This project's own Markdown":
           check sentence.splitWhitespace.len <= WORDS
 
 
-  test "design README says every rule of drawing once, in order, quoting nobody":
+  test "design README says every rule of drawing once, in order, with no line marked as quoted":
     # Ask each rule for its words, then for what holds it.
-    let rules = readFile(ROOT / RULED).ruled
+    let
+      document = readFile(ROOT / RULED)
+      rules = document.ruled
+    check document.splitLines.allIt(not it.strip.startsWith(">"))
     check rules.mapIt(it.rule) == toSeq(1..RULES_COUNT)
     for (rule, paragraphs) in rules:
       checkpoint &"rule `{rule}`: `{paragraphs}`"
       check paragraphs.len == 2
-      check paragraphs.allIt(not it.startsWith(">"))
       check paragraphs.len > 0 and STANDINGS.anyIt(paragraphs[^1].startsWith(it))
       check paragraphs.len > 0 and not STANDINGS.anyIt(paragraphs[0].startsWith(it))
+
+      # Ask rule that is held for check by name, and replaced one for later rule.
+      if paragraphs[^1].startsWith(STANDINGS[0]): check rules.named.anyIt(it.rule == rule)
+      if paragraphs[^1].startsWith(REPLACED):
+        let words = paragraphs[^1][REPLACED.len .. ^1].split({' ', ':', '.'})
+        check words[0] in ["rule", "rules"]
+        check words[1].parseInt in rule+1..RULES_COUNT
 
 
   test "each rule names checks that cite it, and each check cites rules that name it":
