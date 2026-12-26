@@ -8759,7 +8759,11 @@ proc wiredEditor() =
   #   .i le nu sisti cu lidne le nu le samtci cu jgari pa cnino stuzi to `is_early` toi
   #   .i le nu jgari cu srana pa stuzi be le korbi po'o
   #   .i se ki'u bo pa nu ri muvdu secau lo nu danre cu sisti ri ji'a mu'a lo nu voksa jitro
+  #   .i lo nu cenba .e lo nu muvdu le papri secau lo nu danre cu ka'e fasnu ca pa pixra
+  #   .i ca la'e di'u le samtci cu benji le nu muvdu ba le nu cenba
+  #   .i se ki'u bo le papri cu tcidu le stuzi pe le se viska pu lo nu ri xruti le linji
   discard EDITOR.observed(proc() =
+    caretReleased()
     if now() >= TIME_HELD_END or IS_REVEALING: return
     if caretOffset() == CARET_HELD: caretHeld(TOP_HELD) else: TIME_HELD_END = 0.0)
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
