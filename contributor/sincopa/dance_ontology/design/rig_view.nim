@@ -65,6 +65,7 @@ func text(item: JsObject): cstring {.importjs: "(#)".}
 func truth(item: JsObject): bool {.importjs: "(#)".}
 func has(record: JsObject, name: cstring): bool {.importjs: "((#)[#] !== undefined)".}
 func joined(a, b: JsObject): JsObject {.importjs: "(#).concat(#)".}
+func isHosted(): bool {.importjs: "(window.claude !== undefined)".}
 
 func entriesOn(event: Event): cstring {.importjs:
   "(#).currentTarget.getAttribute('data-entries')".}
@@ -502,6 +503,19 @@ proc choose(i: int) =
   show()
 
 
+proc surfaceDrag(canvas: Element): Element =
+  ## Get element that takes drag and wheel of view: canvas itself, or layer over it on Claude host.
+  ##   Host reads back each canvas that it finds under press, which can hold frame.
+  ##     It finds none that takes no pointer event (CONTRIBUTOR.md, Pages and assets).
+  ##   Layer stands on host alone, since nothing reads canvas of page opened from file.
+  ##   Verified by `tools/drive/drags.ts`, on host and off it.
+  if not isHosted(): return canvas
+  canvas.style.pointerEvents = "none"
+  result = document.createElement("div")
+  result.class = "drag"
+  canvas.parentNode.appendChild(result)
+
+
 proc start() =
   ## Read recording, tie each entry to its Reference card, and draw first.
   ENTRIES_ALL = joined(rig().stills, rig().sweeps)
@@ -557,8 +571,8 @@ proc start() =
     show())
 
   # Let pointer turn and zoom view.
-  let canvas = canvasOf("view")
-  canvas.addEventListener(cstring"pointerdown", proc (event: Event) =
+  let surface = document.getElementById("view").surfaceDrag
+  surface.addEventListener("pointerdown", proc (event: Event) =
     IS_DRAGGING = true
     X_PREV = event.toJs.clientX.toFloat
     Y_PREV = event.toJs.clientY.toFloat)
@@ -573,7 +587,7 @@ proc start() =
       X_PREV = x
       Y_PREV = y
       paint())
-  canvas.addEventListener(cstring"wheel", proc (event: Event) =
+  surface.addEventListener("wheel", proc (event: Event) =
     event.preventDefault()
     ZOOM = max(0.35, min(4.0, ZOOM * (if event.toJs.deltaY.toFloat > 0.0: 0.92 else: 1.08)))
     paint())
