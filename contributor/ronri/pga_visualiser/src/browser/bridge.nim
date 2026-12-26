@@ -2581,6 +2581,7 @@ proc nimSelectionMarker(
     result[2] = cfloat(marker.radius)
     result[3] = cfloat(marker.fraction)
     result.add([cfloat(marker.centre.x), cfloat(marker.centre.y)])
+    if marker.fraction >= 1.0: return  # Whole ring is circle, and has no points to count.
     for i in 0..<marker.countArc:
       let point = marker.pointArc(i)
       result.add([cfloat(point.x), cfloat(point.y)])
@@ -2811,6 +2812,8 @@ proc nimFingerMove(id: cint; x, y, now: cfloat; width, height: cint): bool {.exp
 proc nimCarryFingers(width, height: cint) {.exportc.} =
   ## Move camera so that two fingers stay on what they took, once in frame that either moved.
   ##   See `fingers.takePair` and `interaction.carryGrip`.
+  ##   Frame that neither moved in asks no more.
+  if not FINGERS_PAGE.is_pair_moved: return
   let pair = FINGERS_PAGE.takePair
   if pair.isNone or INTERACTION_PAGE.grip.isNone: return
   TWEEN_CAMERA.yieldOrHalt(SELECTION_PAGE.len > 0)
@@ -2847,6 +2850,8 @@ proc nimFingerTap(width, height: cint): cint {.exportc.} =
 proc nimTakeMaturedHold(now: cfloat): cint {.exportc.} =
   ## Forward to `fingers.mature`.
   ##   Handle that long press selects, reported exactly once, or `SLOT_NONE`.
+  ##   Frame without press asks no more.
+  if INTERACTION_PAGE.hold.isNone: return SLOT_NONE
   let taken = FINGERS_PAGE.mature(INTERACTION_PAGE, float(now))
   if taken.isNone: SLOT_NONE else: cint(taken.get)
 

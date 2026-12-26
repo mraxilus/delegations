@@ -87,7 +87,8 @@ type  #  Define fingers on view, and what each event of one asks.
     is_building: bool  ## Tell whether that press became construction drag.
     gripped: Option[array[2, int]]  ## Name two fingers of grip by their ids, in landing order.
       ##   Order is grip's: each finger is solved against what it took.
-    is_pair_moved: bool  ## Tell whether either has moved since `takePair` last answered.
+    is_pair_moved*: bool  ## Tell whether either has moved since `takePair` last answered.
+      ##   Read by page before it asks: empty pair of places is copied there in each frame.
     has_stood: bool  ## Tell whether any finger stood on view since `rest` last left it.
 
 
