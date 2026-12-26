@@ -22,7 +22,7 @@
 //     has long arrived.
 
 import type { Browser, CDPSession, Page } from '@playwright/test';
-import { advance } from './clock';
+import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { depthOf, forwardOf, readCamera, settleCamera, slideOf, spanOf } from './camera';
 import { waitFrames } from './frame';
 import { report } from './report';
@@ -745,12 +745,19 @@ export async function driveTouchSelect(page: Page, devtools: CDPSession): Promis
   );
 }
 
-/** Tap help open and shut, and hold its button to look it had before: finger hovers nothing.
+/** Tap help open, and hold its button to look it had before: finger hovers nothing.
  *
  *  Browser leaves `:hover` on what finger tapped, so check asks that too: without it, button would
- *    keep its look under any rule.
+ *    keep its look under any rule. Page is its own, since browser moves `:hover` back to place of
+ *    any mouse that it has seen.
  */
-export async function driveTapHovers(page: Page, devtools: CDPSession): Promise<void> {
+export async function driveTapHovers(browser: Browser, url: string): Promise<void> {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await simulateClock(page);
+  await page.goto(url);
+  await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
+  const devtools = await openTouch(page);
+  await hastenTransitions(devtools);
   const read = () => page.evaluate(() => {
     const button = document.querySelector('.help-open');
     if (button === null) return null;
@@ -776,5 +783,38 @@ export async function driveTapHovers(page: Page, devtools: CDPSession): Promise<
     `open ${after?.is_open}, hovered to the browser ${after?.is_hovered}, ${before.look} -> ` +
       `${after?.look}`,
   );
-  await tapAt(page, devtools, before.x, before.y);
+  await page.close();
+}
+
+/** Tap empty space by finger while mouse carries drag from one object to other: it still builds. */
+export async function driveFingerBesideMouse(page: Page, devtools: CDPSession): Promise<void> {
+  await page.keyboard.press('Home');
+  await settleCamera(page);
+  await page.evaluate(() => nimSelectClear());
+  const source = await pixelOf(page, await handleLabelled(page, 'b'));
+  const target = await pixelOf(page, await handleLabelled(page, 'a'));
+  if (source === null || target === null) {
+    report('both objects of the drag beside a finger stand on screen', false, 'no pixel');
+    return;
+  }
+  const [from_x = 0, from_y = 0] = source, [to_x = 0, to_y = 0] = target;
+  const count_before = await page.evaluate(() => nimSceneCount());
+  await page.mouse.move(from_x, from_y);
+  await page.mouse.down();
+  await page.mouse.move(to_x, to_y, { steps: 4 });
+  await waitFrames(page, 2);
+  // Tap once mouse has come to rest: motion after it would hide what finger did to its drag.
+  await touchAt(devtools, 'touchStart', [{ x: 40, y: 700 }]);
+  await waitFrames(page, 2);
+  await touchAt(devtools, 'touchEnd', []);
+  await waitFrames(page, 2);
+  await page.mouse.up();
+  await settleCamera(page);
+  const count_built = await page.evaluate(() => nimSceneCount()) - count_before;
+  report(
+    'a finger that taps while the mouse carries a drag leaves that drag alone, and it builds',
+    count_built === 1, `${count_built} built`,
+  );
+  await page.keyboard.press('Control+z');
+  await settleCamera(page);
 }

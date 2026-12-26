@@ -308,8 +308,8 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##     Derived declarations make each parameter required.
     ##       See `tools/declarations.nim`'s `renderDeclaration`.
   INTERACTION_PAGE = Interaction(is_enabled: true)  ## Keep picking and drag always live here.
-  FINGERS_PAGE: Fingers  ## Follow fingers that stand on view.
     ##   No storyboard-capture mode to switch them off for.
+  FINGERS_PAGE: Fingers  ## Follow fingers that stand on view.
   POINTER_PICK: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
     ##   Consumed by `framing.offerAim` in `nimBuildFrame`; see `nimPickByPointer`.
   PLACEMENTS_FRAME: array[2, PlacementsWhole]
@@ -2820,6 +2820,10 @@ proc nimCarryFingers(width, height: cint) {.exportc.} =
 proc nimFingerLift(id: cint, now: cfloat, is_cancelled: bool): cint {.exportc.} =
   ## Take finger away, and report what it ends with, as ordinal of `fingers.FingerLifting`.
   cint(ord(FINGERS_PAGE.lift(INTERACTION_PAGE, int(id), float(now), is_cancelled)))
+
+
+proc nimIsFingerStanding(id: cint): bool {.exportc.} = FINGERS_PAGE.isStanding(int(id))
+  ## Tell whether finger landed on view, and stands there yet.
 
 
 proc nimFingersRest() {.exportc.} =

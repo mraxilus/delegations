@@ -19,6 +19,9 @@
 ##   | cancel | `lift` with `is_cancelled`; `rest`                              |
 ##   | frame  | `takePair`: `carryGrip`; `mature`: select what it names         |
 ##
+## Finger that lands while mouse holds button is not handed over at all, by either side.
+##   Core tells no finger from cursor of drag, and both would steer one.
+##
 ## Shared between desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
 {.experimental: "strictFuncs".}
@@ -85,6 +88,7 @@ type  #  Define fingers on view, and what each event of one asks.
     gripped: Option[array[2, int]]  ## Name two fingers of grip by their ids, in landing order.
       ##   Order is grip's: each finger is solved against what it took.
     is_pair_moved: bool  ## Tell whether either has moved since `takePair` last answered.
+    has_stood: bool  ## Tell whether any finger stood on view since `rest` last left it.
 
 
 
@@ -137,8 +141,13 @@ func land*(
   ## Take finger that came down, and say what it begins.
   ##   Gesture starts by saying that it moves no camera, since release before it can go missing.
   if fingers.count == 0: interaction.is_dragging_camera = false
+  fingers.has_stood = true
   let index = fingers.find(id)
-  if index.isSome: fingers.standing[index.get].place = place  # Its lift went missing.
+  if index.isSome:
+    # Its lift went missing, so drag of its last press ends here and builds nothing.
+    fingers.standing[index.get].place = place
+    if fingers.is_building: interaction.cancelDrag()
+    fingers.is_building = false
   elif fingers.count < FINGERS_MAX:
     fingers.standing[fingers.count] = Finger(id: id, place: place)
     inc fingers.count
@@ -238,11 +247,22 @@ func lift*(
     interaction.grip = none(GripFingers)
 
 
-func rest*(fingers: Fingers, interaction: var Interaction) =
+func rest*(fingers: var Fingers, interaction: var Interaction) =
   ## Leave view once no finger stands on it: finger leaves no cursor behind to hover with.
-  if fingers.count > 0: return
+  ##   Does nothing where none stood there, so mouse that turns or hovers goes on.
+  if fingers.count > 0 or not fingers.has_stood: return
+  fingers.has_stood = false
   interaction.is_dragging_camera = false
   interaction.leaveView()
+
+
+func drop*(fingers: var Fingers, interaction: var Interaction, now: float) =
+  ## Let go of every finger, as if system took each: their lifts go to whoever took window over.
+  while fingers.count > 0:
+    discard fingers.lift(
+      interaction, fingers.standing[fingers.count-1].id, now, is_cancelled = true
+    )
+  fingers.rest(interaction)
 
 
 

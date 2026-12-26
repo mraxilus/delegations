@@ -269,8 +269,8 @@ function refreshOverlay(cursor: PointLocal | null) {
   //   Drawn at selected weight it is about to become, and skipped for object already
   //   selected, whose finished marker is on screen already.
   // Swell filled marker clear of finger doing filling.
-  //   `nimBeginHold` is called from touch branch of `pointerdown` and from nowhere
-  //   else, so hold in progress on this build is finger's by construction.
+  //   `fingers.press` alone begins hold, so hold in progress on this build is finger's by
+  //   construction.
   //   Flag is passed rather than inferred inside marker.nim, which cannot see what kind
   //   of pointer is on glass.
   // Draw even once handle is selected, unlike every other overlay rule here.
