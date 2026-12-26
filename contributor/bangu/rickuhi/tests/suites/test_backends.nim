@@ -23,7 +23,7 @@ type Part {.pure.} = enum  ## Define calls whose answers share one digest.
 const  #  Fix digests, and texts beside shared ones.
   DIGESTS: array[Part, uint64] = [
     14646636919249437562'u64, 574585150669221605'u64, 3382922476567775406'u64,
-    17240120002762314270'u64, 10596553251621799665'u64,
+    17240120002762314270'u64, 6681609328442425385'u64,
   ]
     ## Give FNV-1a of answers of each part, from native run.
   TEXTS_PRONOUN = [
@@ -45,8 +45,10 @@ const  #  Fix digests, and texts beside shared ones.
   HEARD = [
     "mi,TAV,?a,d¿o?.i,ma,stu,zi,lo,DIN,ju", "mi,KLA,ma,le,ZAR,ci,.i,do,NEL,ci,la,DJAN",
     "sel,kla,?,ma,l?,ZAR,ci.ni'o,lo,'e,¿dj?im", "bcdf,?x,aeiou,¿a?¿i?,.,vim,ku'a",
+    "ba'o,??,mi,la,la", "¿dj?im,l?,'?,ma,¿dj?im,ma",
   ]
     ## List speech with clear and unclear sounds, guesses, pauses and noise.
+    ##   Last two hold rows that tie, between which last bit of `ln` would choose without grain.
   LEAVES = "(.nif27) (.lang \"cll-21.1\")\n" & [
     "(slaka 0 2 \"MI\" 710 1070 (basna 73))", "(slaka 3 5 \"na\" 1070 1530 (basna 50))",
     "(claxu 6 13 \"¿dj?im\" 1530 1970 (basna 53) (jbini 91) (fange 9))",
