@@ -7520,7 +7520,7 @@ proc profileDrawn() =
   byId("frames-tasks-over").textContent = cstring("> ") & MS_TASK_MOST.fixed(0) & " ms"
 
 
-proc curveDrawn*() =
+proc curveDrawn() =
   ## pixra le liste be lo temci be lo pixra ne'i le pixra tanxe gi'e ciska le namcu be ri
   ##   .i ti fasnu ca lo nu le skami na gunka
   ##   .i se ki'u bo ri na fanta pa pixra
@@ -7618,6 +7618,13 @@ proc rendered(event: JsObject) =
   TIME_RENDER_POSTED = -1.0
 
 
+proc curveTimed*() =
+  ## zukte `curveDrawn` gi'e ralte le temci be ri ta'i le klesi `Work.Profiling`
+  ##   .i le klani be lo nu fukpi be ri cu zenba ta'i le temci be le traji masno pixra
+  ##   .i se ki'u bo pa cipra poi kancu lo nu fukpi cu pilno ti gi'e na kancu ro ri
+  timed(Work.Profiling): curveDrawn()
+
+
 proc framesRecorded(time: float) =
   ## ralte le temci be pa pixra gi'e cpedu le bavla'i pixra ca lo nu le liste cu kalri
   ##   .i ti sutra pluta ca ro pixra
@@ -7634,7 +7641,7 @@ proc framesRecorded(time: float) =
     TIME_FRAME_LAST = time
     if time - TIME_CURVE_DRAWN >= MS_CURVE_DRAWN:
       TIME_CURVE_DRAWN = time
-      idled(proc() = timed(Work.Profiling): curveDrawn())
+      idled(curveTimed)
   if TIME_RENDER_POSTED < 0.0:
     (TIME_RENDER_POSTED, FRAME_RENDER_POSTED) = (now(), FRAMES_RECORDED)
     CHANNEL_RENDER.port2.postMessage(0)

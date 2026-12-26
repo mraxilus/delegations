@@ -5276,7 +5276,7 @@ proc runSuite() {.async.} =
   for k in 0..<FRAMES_CURVE: await nextFrame()
   expectThat not curve.hidden.to(bool) and framesCounted() >= FRAMES_CURVE - 1,
       "key opens curve, and open curve records each frame"
-  curveDrawn()
+  curveTimed()
   expectThat inked("#frames canvas") > 0, "curve draws its line and its marks"
   expectThat shown("#frames-reading").startsWith("1 in 100"),
       "curve names time that one frame in hundred reaches"
@@ -5307,7 +5307,7 @@ proc runSuite() {.async.} =
   for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
   for k in 0..<FRAMES_CURVE: await nextFrame()
   await settled()
-  curveDrawn()
+  curveTimed()
   let
     works = worksListed()
     calls = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
@@ -5332,7 +5332,7 @@ proc runSuite() {.async.} =
   madeKnown()
   editor.inputted("insertText", " ")
   for k in 0..<2: await nextFrame()
-  curveDrawn()
+  curveTimed()
   let (made_untimed, made_after) = (madeListed("task=\"Untimed\""), madeListed("task=\"Typing\""))
   for (name, slot) in [("copies", 0), ("copied objects", 1), ("elements", 2)]:
     expectThat made_untimed.len == 3 and
@@ -5362,7 +5362,7 @@ proc runSuite() {.async.} =
   discard DOCUMENT.getElementById("tab-tree").click()
   await settled()
   for k in 0..<2: await nextFrame()
-  curveDrawn()
+  curveTimed()
   let
     drawn_tree = queryAll("#view-tree *").len
     made_tree = @[madeListed("task=\"Controls\""), madeListed("task=\"Reading\"")]
@@ -5375,7 +5375,7 @@ proc runSuite() {.async.} =
   # le liste cu ralte no nu gunka poi fasnu ca lo nu ri ganlo
   #   .i ji'a ri na ralte le gunka be le pixra poi ri binxo lo ganlo ca ke'a
   #   .i ki'u bo le temci be di'u pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
-  curveDrawn()
+  curveTimed()
   let
     calls_before = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
     at_before = worksListed().find(cstring("Typing"))
@@ -5388,7 +5388,7 @@ proc runSuite() {.async.} =
   for k in 0..<FRAMES_CURVE: await nextFrame()
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   for k in 0..<FRAMES_CURVE: await nextFrame()
-  curveDrawn()
+  curveTimed()
   let
     calls_shut = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
     at_shut = worksListed().find(cstring("Typing"))
