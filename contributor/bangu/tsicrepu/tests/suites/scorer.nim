@@ -3,6 +3,7 @@
 ##     Mark beside letter costs least, since it claims sound and names none.
 ##     Wrong letter costs half of missing one beside one too many, so such pair counts as wrong.
 ##   Pause, stress and edges of syllables are left out, so count speaks of sounds alone.
+##     Stress of long words is counted apart, since rule of 3.9 tells it from text (`stresses`).
 ##   Guess never counts as sound heard, so counts of texts with and without guesses compare.
 ##   It lives in suites, since library hears speech and never knows what was said (Article IX.11).
 
@@ -11,8 +12,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 
+from ricysoho import Kind, readWord
+
+import ../../app/teaching/texts
 import ../../src/tsicrepu
 import ./speaker
 
@@ -33,23 +37,33 @@ type  #  Define counts, and steps that lay two texts beside each other.
 
   Score* = array[Outcome, int]  ## Define count of letters of each outcome.
 
+  Stresses* = object  ## Define counts of vowels of long words, by whether rule stresses each.
+    said*, written*: array[bool, int]  ## Count vowels said, and those that capitals write.
 
-func read(text: string): tuple[letters: string, guesses: seq[string]] =
-  ## Keep letters and marks of text, without case, pauses and edges of syllables.
+  Read = object  ## Define text as letters alone, with what each one carries.
+    letters: string  ## Hold letters in lower case, and mark for each unclear sound.
+    guesses: seq[string]  ## Give guess beside each mark, where it names one.
+    capitals: seq[bool]  ## Tell which ones stand in capital.
+
+
+func read(text: string): Read =
+  ## Keep letters and marks of text, without pauses and edges of syllables.
   ##   Guess counts as mark alone, one for each sound that it names, and stands beside that mark.
-  var
-    at = 0
-    text = text.toLowerAscii
+  var at = 0
   while at < text.len:
     if text.continuesWith(MARK_GUESS, at):
-      let last = text.find(MARK_UNCLEAR, at)
-      for heard in text[at+MARK_GUESS.len..<last].toHeards:
+      let
+        last = text.find(MARK_UNCLEAR, at)
+        guess = text[at+MARK_GUESS.len..<last]
+      for heard in guess.toLowerAscii.toHeards:
         result.letters.add MARK_UNCLEAR
         result.guesses.add $heard.sound
+        result.capitals.add guess.anyIt(it in {'A'..'Z'})
       at = last
-    elif text[at] in {'a'..'z', '\'', MARK_UNCLEAR}:
-      result.letters.add text[at]
+    elif text[at] in {'a'..'z', 'A'..'Z', '\'', MARK_UNCLEAR}:
+      result.letters.add text[at].toLowerAscii
       result.guesses.add ""
+      result.capitals.add text[at] in {'A'..'Z'}
     inc at
 
 
@@ -127,12 +141,55 @@ func guessed*(heard, said: string): int =
   ## Count marks that stand for letter said, and whose guess names that sound.
   ##   Diphthong should name both of its letters, and mark stands for either one.
   let
-    (letters, guesses) = heard.read
+    heard = heard.read
     said = said.letters
   var i, j = 0  # Count letters heard, and letters said, so far.
-  for outcome in lay(letters, said):
-    if outcome == Marked and guesses[i].len > 0:
-      let places = max(0, j - guesses[i].high)..j
-      result += ord(places.anyIt(said.continuesWith(guesses[i], it)))
+  for outcome in lay(heard.letters, said):
+    if outcome == Marked and heard.guesses[i].len > 0:
+      let places = max(0, j - heard.guesses[i].high)..j
+      result += ord(places.anyIt(said.continuesWith(heard.guesses[i], it)))
     if outcome != Missing: inc i
     if outcome notin {Extra, MarkedExtra}: inc j
+
+
+func toRule(said: string): seq[Option[bool]] =
+  ## Tell of each letter said whether rule of 3.9 stresses it: vowel of long word alone knows.
+  ##   Stress falls on vowel before last one, where syllable that holds `y` counts for nothing.
+  for word in said.words:
+    let units = word.toUnits
+    var places: seq[int]  # Places in text of vowels that count.
+    for unit in units:
+      if not unit.is_glide and unit.letters[0] in {'a', 'e', 'i', 'o', 'u'}:
+        places.add result.len
+      for _ in unit.letters: result.add none(bool)
+    let reading = word.readWord  # Two short words written as one are no word.
+    if not reading.is_word or reading.kind notin {Kind.Gismu, Kind.Lujvo, Kind.Fuhivla}: continue
+    for i, place in places: result[place] = some(i == places.len - 2)
+
+
+func stresses*(heard, said: string): Stresses =
+  ## Count vowels of long words that capitals write, beside where rule of 3.9 puts stress.
+  let
+    heard = heard.read
+    rule = said.toRule
+  var i, j = 0  # Count letters heard, and letters said, so far.
+  for outcome in lay(heard.letters, said.letters):
+    if outcome notin {Extra, MarkedExtra}:
+      if rule[j].isSome:
+        inc result.said[rule[j].get]
+        if outcome != Missing: result.written[rule[j].get] += ord(heard.capitals[i])
+      inc j
+    if outcome != Missing: inc i
+
+
+func `+=`*(stresses: var Stresses, other: Stresses) =
+  ## Add counts of other speech.
+  for is_stressed in [false, true]:
+    stresses.said[is_stressed] += other.said[is_stressed]
+    stresses.written[is_stressed] += other.written[is_stressed]
+
+
+func toLine*(stresses: Stresses): string =
+  ## Spell counts on one line.
+  $stresses.written[true] & " of " & $stresses.said[true] & " stressed vowels in capitals, and " &
+      $stresses.written[false] & " of " & $stresses.said[false] & " others"

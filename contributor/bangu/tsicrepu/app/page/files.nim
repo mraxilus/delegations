@@ -18,7 +18,11 @@ const  #  Fix names and sizes of files.
   LIBRARY* = "onnxruntime-web-1.31.1.wasm"  ## Name library, as store does.
   LICENCE* = "onnxruntime-licence.txt"
     ## Name text of licence of library, which licence asks each copy to carry.
-  BYTES_MODEL* = 131_602_886  ## Fix size of model, which build holds file of store to.
+  VERSION_MODEL = "1.0.0"  ## Name release of model.
+  VERSION_STRESS = "stress-1"
+    ## Name part of model that tells stress; raise it where `app/teaching/stress.txtpb` changes.
+  BYTES_STORE = 131_602_886  ## Fix size of model as store holds it, whose bytes come first.
+  BYTES_MODEL* = BYTES_STORE + 2_402  ## Fix size with that part, which build holds file to.
   BYTES_LIBRARY* = 14_848_852  ## Fix size of library, so that page can say how much is to come.
   BYTES_PART = 30_000_000  ## Bound size of part; claude.ai takes file of 32 MiB at most.
 
@@ -40,9 +44,12 @@ func header*(bytes: int): string =
 
 func constructParts(): seq[tuple[name: string, first, bytes: int]] {.compileTime.} =
   ## Construct list of parts: name of each, and which bytes of model it holds.
+  ##   Part that holds stress names it, so new one costs visitor that part alone.
   for first in countup(0, BYTES_MODEL - 1, BYTES_PART):
-    result.add (
-      &"model-1.0.0.part{result.len}.wasm", first, min(BYTES_PART, BYTES_MODEL - first)
-    )
+    let
+      bytes = min(BYTES_PART, BYTES_MODEL - first)
+      version =
+        if first + bytes <= BYTES_STORE: VERSION_MODEL else: VERSION_MODEL & "-" & VERSION_STRESS
+    result.add (&"model-{version}.part{result.len}.wasm", first, bytes)
 
 const PARTS* = constructParts()  ## List parts of model, in order.

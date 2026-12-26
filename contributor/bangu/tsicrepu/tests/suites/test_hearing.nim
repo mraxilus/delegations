@@ -9,6 +9,7 @@ import std/[algorithm, math, options, random, sequtils, strutils, unittest]
 
 import ricysoho
 import ../../src/tsicrepu
+from ../../src/tsicrepu/hearing import Judge, Loudness, add, gather
 import ./[recorder, speaker, words]
 
 
@@ -58,23 +59,6 @@ proc heardsFrom(letters: string): string = letters.recorded.heards.shortened.joi
   ## Record symbols, and spell what is heard.
 
 
-func heardsLoud(
-  groups: openArray[seq[tuple[sound: Sound, chance: float, decibels: float]]]
-): seq[Heard] =
-  ## Record groups with pause between them, each sound at own chance and loudness, and hear them.
-  ##   Loudness is in dB over `HEIGHT`; pause is left out of what is heard.
-  var
-    recording = Recording()
-    state = initRand(0)
-  recording.record(FRAMES_PAUSE, 0, state)
-  for group in groups:
-    for (sound, chance, decibels) in group:
-      recording.record(sound, chance, FRAMES_SOUND, HEIGHT * pow(10, decibels / 20), state)
-      recording.record(FRAMES_GAP, 0.01, state)
-    recording.record(FRAMES_PAUSE, 0, state)
-  recording.heards.filterIt(not it.is_clear or it.sound != Sound.Pause)
-
-
 func heardsHeld(groups: openArray[tuple[sound: Sound, is_glide: bool, count: int]]): seq[Heard] =
   ## Record sounds, each of which chances show in each of its frames, and hear them.
   var
@@ -89,11 +73,6 @@ func heardsHeld(groups: openArray[tuple[sound: Sound, is_glide: bool, count: int
       if is_glide: shares.glide[sound] = 0.95 else: shares.plain[sound] = 0.95
   recording.record(FRAMES_PAUSE, 0, state)
   recording.frames.toHeards(recording.wave)
-
-
-func chancesStress(decibels: openArray[float]): seq[Option[Percent]] =
-  ## Give chance of stress of each vowel of one group, from its loudness.
-  [decibels.mapIt((Sound.A, 0.95, it))].heardsLoud.mapIt(it.stress)
 
 
 proc chancesSpoiled(height, height_noise: float; spoil: proc (recording: var Recording, at: int)):
@@ -185,23 +164,12 @@ suite "Chapter 3":
 
 
   test "Section 3.9":
-    # Stress is loudness beside neighbours, so words give back stress that speaker put in them.
+    # Model gives chance of stress on each vowel, so words give back stress that speaker put.
     for words in speechesRandom(SPEECHES):
       let
         speech = words.heardsSpoken
         recording = speech.toRecording
       check recording.heards.shortened == speech.shortened  # 3.9
-    let alone = [heard(Sound.K, false), heard(Sound.O, true)].toRecording
-    check alone.heards.allIt(it.stress.isNone)  # 3.9: nothing to be above.
-    var
-      long = Recording()
-      state = initRand(0)
-    long.record(FRAMES_PAUSE, 0, state)
-    for sound in [Sound.M, Sound.A, Sound.M, Sound.A, Sound.M, Sound.A]:
-      long.record(heard(sound), state)
-      if long.frames.len in 20..40 and sound == Sound.A: long.record(2 * FRAMES_SOUND, 0.1, state)
-    long.record(FRAMES_PAUSE, 0, state)
-    check long.heards.allIt(not it.isStressed)  # 3.9: louder, and not longer.
     let buffered = [heard(Sound.A), heard(Sound.M), heard(Sound.Y, true), heard(Sound.M),
         heard(Sound.A)].toRecording
     check buffered.heards[2].stress == some(Percent(0))  # 3.9: `y`.
@@ -209,16 +177,6 @@ suite "Chapter 3":
     loud.stress = some(Percent(100))
     let closed = [heard(Sound.A), heard(Sound.M), heard(Sound.A), loud].toRecording
     check closed.heards.allIt(not it.isStressed)  # 3.9: of vowel alone.
-    for (decibels, stresses) in {0.6: 0, 1.6: 1}:
-      var close = Recording()
-      close.record(FRAMES_PAUSE, 0, state)
-      for i in 0..4:
-        let first = close.frames.len
-        close.record(FRAMES_SOUND, 0.1 * (if i == 2: pow(10, decibels / 20) else: 1.0), state)
-        close.frames[first] = Shares(silent: 0.05)
-        close.frames[first].plain[if i in {1, 3}: Sound.M else: Sound.A] = 0.95
-      close.record(FRAMES_PAUSE, 0, state)
-      check close.heards.countIt(it.isStressed) == stresses  # 3.9
 
 
   test "Section 3.10":
@@ -241,64 +199,76 @@ suite "Internal: Hearing":
       check last.as_nucleus == (sound in SOUNDS_VOWEL)
 
 
-  test "Chance of stress grows with loudness over louder neighbour, clear vowel or not":
+  test "Chance of stress is that of model where vowel is clearest, clear vowel or not":
     for is_clear in [false, true]:
-      var chances: seq[int]
-      for decibels in countup(-12, 12, 2):
-        let heards = [@[
-          (Sound.A, 0.95, 0.0), (Sound.A, if is_clear: 0.95 else: 0.6, float(decibels)),
-          (Sound.A, 0.95, 0.0),
-        ]].heardsLoud
-        check heards[1].is_clear == is_clear
-        chances.add int(heards[1].stress.get)
-      check chances.isSorted
-      check chances[0] < 5 and chances[^1] > 95
+      for clearest in 0..2:
+        var
+          recording = Recording()
+          state = initRand(0)
+        recording.record(FRAMES_PAUSE, 0, state)
+        let first = recording.frames.len
+        recording.record(FRAMES_SOUND, HEIGHT, state)
+        for i in 0..2:
+          var shares = Shares(silent: 0.05, stress: if i == clearest: 0.42 else: 0.99)
+          shares.plain[Sound.A] = if i != clearest: 0.55 elif is_clear: 0.95 else: 0.6
+          recording.frames[first+i] = shares
+        recording.record(FRAMES_PAUSE, 0, state)
+        let heards = recording.heards
+        check heards.len == 1 and heards[0].is_clear == is_clear
+        check heards[0].stress == some(Percent(42))
 
 
-  test "Chance of stress follows its curve, against louder neighbour on either side":
-    for (decibels, chance) in {-3.0: 26, -1.0: 50, 0.0: 62, 1.0: 73, 3.0: 88, 4.0: 93}:
-      for levels in [@[0.0, decibels, decibels - 3], @[decibels - 3, decibels, 0.0]]:
-        if decibels <= 0: check levels.chancesStress[1] == some(Percent(chance))
-      check [decibels, 0.0].chancesStress[0] == some(Percent(chance))
-      check [0.0, decibels].chancesStress[1] == some(Percent(chance))
-
-
-  test "Vowel past pause is no neighbour, and vowel alone between two pauses has no chance":
-    let heards = [
-      @[(Sound.A, 0.95, 0.0), (Sound.A, 0.95, -3.0)], @[(Sound.A, 0.95, 12.0)],
-    ].heardsLoud
-    check heards.mapIt(it.stress) == @[some(Percent(88)), some(Percent(26)), none(Percent)]
-
-
-  test "Loudness of vowel is that of its start, and not of its rise after 160 ms":
+  test "Stress of vowel hangs on no other sound, and on no loudness":
     var
       recording = Recording()
       state = initRand(0)
     recording.record(FRAMES_PAUSE, 0, state)
-    for i in 0..1:
-      recording.record(Sound.A, 0.95, 8, HEIGHT, state)
-      recording.record(6, HEIGHT * (if i == 0: 4 else: 1), state)
-      recording.record(FRAMES_GAP, 0.01, state)
+    recording.record(Sound.A, 0.95, FRAMES_SOUND, HEIGHT, state, 0.3)
+    recording.record(FRAMES_GAP, 0.01, state)
+    recording.record(Sound.E, 0.95, FRAMES_SOUND, 4 * HEIGHT, state, 0.2)
     recording.record(FRAMES_PAUSE, 0, state)
-    check recording.heards.mapIt(it.stress) == some(Percent(62)).repeat(2)
+    recording.record(Sound.I, 0.95, FRAMES_SOUND, HEIGHT / 4, state, 0.9)  # Alone between pauses.
+    recording.record(FRAMES_PAUSE, 0, state)
+    check recording.heards.filterIt(it.isNucleus).mapIt(it.stress) ==
+        [30, 20, 90].mapIt(some(Percent(it)))
 
 
-  test "Sound that takes no stress has none, however loud, and hides no stress of its neighbours":
-    const even = some(Percent(62))
+  test "Sound that takes no stress has none, whatever model gives there":
     for (sound, chance, stress) in [
       (Sound.Y, 0.95, some(Percent(0))),  # 3.9: `y` never has stress.
       (Sound.Y, 0.6, none(Percent)),  # Likely `y`, so nothing tells.
+      (Sound.M, 0.95, none(Percent)),
       (Sound.M, 0.6, none(Percent)),  # Unclear consonant makes no syllable.
     ]:
-      let heards = [@[(Sound.A, 0.95, 0.0), (sound, chance, 6.0), (Sound.A, 0.95, 0.0)]].heardsLoud
-      check heards.mapIt(it.stress) == @[even, stress, even]
+      var
+        recording = Recording()
+        state = initRand(0)
+      recording.record(FRAMES_PAUSE, 0, state)
+      recording.record(sound, chance, FRAMES_SOUND, HEIGHT, state, 0.95)
+      recording.record(FRAMES_PAUSE, 0, state)
+      check recording.heards.mapIt(it.stress) == @[stress]
     for sound in [Sound.Iy, Sound.Uy]:  # 3.9: syllable that contains `y`.
-      let
-        speech = [heard(sound, true), heard(Sound.M), heard(Sound.A), heard(Sound.M),
-          heard(Sound.A)].toRecording
-        heards = speech.heards
-      check heards[0].sound == sound and heards[0].stress == some(Percent(0))
-      check heards[2].stress == even and heards[4].stress == even
+      let heards = [heard(sound, true)].toRecording.heards
+      check heards.mapIt(it.stress) == @[some(Percent(0))]
+
+
+  test "Syllable settles once next vowel ends, and waits for no stress after it":
+    # Two syllables, then sound that ends second vowel: first leaf should be there by then.
+    var
+      recording = Recording()
+      state = initRand(0)
+      judge = Judge()
+      collector = Collector()
+      loudness = Loudness()
+      count = 0  # Leaves of syllables so far.
+    recording.record(FRAMES_PAUSE, 0, state)
+    for sound in [Sound.M, Sound.A, Sound.M, Sound.E, Sound.M]:
+      recording.record(heard(sound), state)
+    loudness.add(recording.wave.levels, recording.wave.lift.levels)
+    let last = recording.frames.len - FRAMES_SOUND  # Frame that gives third `m`.
+    for shares in recording.frames[0..last+1]:
+      for heard in judge.gather(shares, loudness): count += collector.gather(heard).len
+    check count == 1
 
 
   test "Unclear glottal stop parts no vowels, as only clear one is pause":
@@ -415,17 +385,6 @@ suite "Internal: Hearing":
         shares.silent = 0.05
         shares.plain[Sound.A] = 0.95
       check recording.frames.toHeards(recording.wave).shortened == ["a", "."]
-
-
-  test "Vowel has stress beside next one, past each letter of alphabet by its name":
-    # Syllable of each letter holds `y`, which is no neighbour (3.9).
-    #   Speech pauses after them (4.9, rule 6), but recogniser misses some pauses.
-    var speech = @[(Sound.A, 0.95, 6.0)]
-    for sound in SOUNDS_CONSONANT: speech.add [(sound, 0.95, 0.0), (Sound.Y, 0.95, 0.0)]
-    speech.add (Sound.U, 0.95, 0.0)
-    let heards = [speech].heardsLoud
-    check heards.len == speech.len
-    check heards[0].isStressed and heards[^1].stress.isSome and not heards[^1].isStressed
 
 
   test "Quiet between words is heard though recording holds digital silence too":

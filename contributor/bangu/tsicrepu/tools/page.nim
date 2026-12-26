@@ -33,7 +33,7 @@ import std/[base64, json, options, os, osproc, strutils, tables]
 import ricysoho/style
 
 import ../app/page/[files, words]
-import ./[build, drive]
+import ./[build, drive, parts]
 
 
 type Job = object  ## Define one module to compile to JavaScript.
@@ -210,7 +210,9 @@ proc writeBeside(): string =
   ## Put library and parts of model beside page, and give path of list of symbols; empty on failure.
   let paths = findFiles([MODELS[Model.Taught], SYMBOLS, LIBRARY, ARCHIVE_LIBRARY])
   if paths.len != 4: return
-  for (path, bytes) in [(paths[0], BYTES_MODEL), (paths[2], BYTES_LIBRARY)]:
+  let whole = paths[0].completeModel(DIRECTORY_RECOGNISER)  # Model tells stress too.
+  if whole.isNone: return
+  for (path, bytes) in [(whole.get, BYTES_MODEL), (paths[2], BYTES_LIBRARY)]:
     if path.getFileSize != bytes:
       stderr.writeLine "File `" & path & "` should hold `" & $bytes &
           "` bytes, as `app/page/files.nim` says; got `" & $path.getFileSize & "`."
@@ -222,7 +224,7 @@ proc writeBeside(): string =
     return
   writeFile(DIRECTORY_PAGE / LICENCE, licence)
   copyFile(paths[2], DIRECTORY_PAGE / LIBRARY)
-  let model = readFile(paths[0])
+  let model = readFile(whole.get)
   for part in PARTS:
     let bytes = model[part.first ..< part.first+part.bytes]
     writeFile(DIRECTORY_PAGE / part.name, part.bytes.header & bytes)

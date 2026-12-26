@@ -141,3 +141,24 @@ suite "Internal: Scorer":
     var sum = score("co?", "coi")
     sum += score("coin", "coi")
     check sum == [Right: 5, 1, 0, 0, 1, 0]
+
+
+  test "Capital counts on vowel of long word alone, by whether rule of 3.9 stresses it":
+    for (heard, said, stressed, others) in [
+      ("MI,KLA,ma", "mi klama", [1, 1], [0, 1]),  # `mi` is short, so any stress is right.
+      ("mi,kla,MA", "mi klama", [0, 1], [1, 1]),
+      ("CI,cy,RAC,tu", "cicyractu", [1, 1], [1, 2]),  # Syllable that holds `y` counts for nothing.
+      ("XA,¿GRAI?", "xagrai", [1, 1], [1, 1]),  # Capital of guess counts, and diphthong is one.
+      ("LOJ,ban.", "lojban", [0, 0], [0, 0]),  # Name takes stress anywhere.
+      ("kl,ma", "klama", [0, 1], [0, 1]),  # Vowel that is missing stays without.
+    ]:
+      checkpoint heard
+      let stresses = stresses(heard, said)
+      check [stresses.written[true], stresses.said[true]] == stressed
+      check [stresses.written[false], stresses.said[false]] == others
+
+
+  test "Counts of stress of two speeches add up":
+    var sum = stresses("KLA,ma", "klama")
+    sum += stresses("kla,MA", "klama")
+    check sum.said == [2, 2] and sum.written == [1, 1]

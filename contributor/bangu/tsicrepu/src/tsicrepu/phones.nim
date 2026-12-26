@@ -57,6 +57,7 @@ type  #  Define what symbols say, and chances over them.
       ##   Never `array[bool, …]`: JavaScript of Nim 2.4.4 takes boolean itself as index, so
       ##       chance becomes no number (`test_javascript.nim`).
     silent*: float32
+    stress*: float32  ## Give chance of stress on vowel; says nothing where no vowel stands.
 
 const  #  Give symbols of recogniser by what each is to lojban.
   SYMBOLS_PLAIN* = {

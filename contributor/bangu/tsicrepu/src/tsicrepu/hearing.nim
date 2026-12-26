@@ -31,11 +31,9 @@
 ##     It is given at once, so it holds time where it starts, and next sound tells its end.
 ##     Output gave pause at 24 of 33 written periods, and at 2 of 482 places inside words.
 ##     Between two words, 21 of 160 places took one, where speaker may pause (4.9, rule 1).
-##   Stress is relative loudness of nucleus (3.9), so it is told from neighbours alone, as chance.
-##     Curve is logistic fit to 125 nuclei of brivla, 112 of them by one speaker.
-##     At 70%, it found 42 of 63 stressed syllables of brivla, and took 5 of 62 others for stressed.
-##     Length told nothing: longest of neighbours was stressed vowel less often than other one.
-##     Syllable alone between two pauses has no neighbour, so it has no chance.
+##   Stress of nucleus is chance that model gives where that vowel is clearest.
+##     CLL calls it relative loudness (3.9), but loudness alone told far less (`PROVENANCE.md`).
+##     So nucleus never waits for next one, and syllable comes that much sooner.
 ##   Other counts here are of 17 recordings, on 2026-12-22 (`PROVENANCE.md`, Hearing and Figures).
 
 {.experimental: "strictFuncs".}
@@ -70,13 +68,7 @@ const  #  Fix bounds, chosen on 17 recordings of 2 speakers and 8 of rooms; none
     ##   Longest wait is glide, vowel it opens, and glide that adds nothing, with quiet after each.
     ##     Weak sound then waits for surer one, and that one for its own end.
     ##   Probe of random and built speech found 746 steps, on 2026-12-22.
-  SOUNDS_STRESS = 60
-    ## Bound sounds that wait for stress of vowel before them; 17 letters by name make 34.
   SOUNDS_USUAL = 100  ## Fix sounds whose middle loudness is usual one, i.e. about 10 s of speech.
-  STRESS_EVEN = 0.50  ## Fix log odds of stress on nucleus as loud as its louder neighbour.
-  STRESS_SLOPE = 0.51  ## Fix log odds that each dB above louder neighbour adds.
-  STEPS_NUCLEUS = 10  ## Fix steps from start of nucleus where its loudness is read.
-  STEPS_ONSET = 5  ## Fix steps before next sound that already belong to it.
   REACH = 2  ## Fix steps around sound that its loudness is read from.
   LOST_LEVEL = -100.0  ## Fix level that no microphone gives, so audio there is lost.
   UNCLEAR_USUAL = 0.15  ## Fix share of sounds that clean speech leaves unclear, or gets wrong.
@@ -127,8 +119,6 @@ type  #  Define what sounds are judged against, and what judge holds between its
     reached: seq[float]  ## Hold lifted levels at starts of last `SOUNDS_USUAL` sounds.
     glide: Option[Judged]  ## Hold glide that waits for sound after it.
     last: Option[Judged]  ## Hold last sound, which next one may still change.
-    waiting: seq[Heard]  ## Hold last nucleus and sounds after it, until its stress is known.
-    height, height_prev: Option[float]  ## Give loudness of last nucleus, and of one before it.
 
 
 
@@ -214,8 +204,14 @@ func toJudged(shares: Shares, start: int): Judged =
   )
 
 
+func clearness(shares: Shares): float32 =
+  ## Give chance of likeliest full vowel, whose frame tells stress best.
+  for sound in SOUNDS_VOWEL: result = max(result, shares.plain[sound])
+
+
 func merge(shares: var Shares, other: Shares) =
-  ## Keep higher chance of each reading.
+  ## Keep higher chance of each reading, and stress where vowel is clearest.
+  if other.clearness > shares.clearness: shares.stress = other.stress
   for sound in Sound:
     shares.plain[sound] = max(shares.plain[sound], other.plain[sound])
     shares.glide[sound] = max(shares.glide[sound], other.glide[sound])
@@ -238,12 +234,15 @@ func joined(pairs: openArray[(Sound, Sound, Sound)]; a, b: Sound): Option[Sound]
 
 func joined(a, b: Judged; diphthong: Sound): Judged =
   ## Join two parts of one diphthong, which is as clear as less clear part.
+  ##   Its stress is that of full vowel, whichever part glides.
+  let stress = if a.is_glide: b.shares.stress else: a.shares.stress
   result = a
   result.sound = diphthong
   result.silent_start = b.silent_start
   result.is_clear = a.is_clear and b.is_clear
   result.is_glide = false
   result.shares.merge(b.shares)
+  result.shares.stress = stress
 
 
 
@@ -302,56 +301,34 @@ func weigh(judged: Judged, finish: int, usual: float, loudness: Loudness): array
 
 #[ Giving ]#
 
-func toStress(margin: float): Percent =
-  ## Convert dB of nucleus above louder neighbour to chance of its stress.
-  Percent(int(round(100 / (1 + exp(-STRESS_EVEN - STRESS_SLOPE * margin)))))
+func stress(judged: Judged): Option[Percent] =
+  ## Give chance that nucleus is stressed.
+  ##   Syllable that holds `y` never has stress (3.9).
+  ##     Unclear one that is likeliest `y` can be other vowel, so nothing tells.
+  if judged.sound notin SOUNDS_WEAK: some(Percent(int(round(100 * judged.shares.stress))))
+  elif judged.is_clear: some(Percent(0))
+  else: none(Percent)
 
 
-func release(judge: var Judge, height_next: Option[float]): seq[Heard] =
-  ## Give nucleus that waits, and sounds after it, with chance that nucleus is stressed.
-  ##   Chance comes from nuclei before and after it between two pauses.
-  ##   Nucleus alone between two pauses has none, since nothing tells.
-  ##   Nucleus `SOUNDS_STRESS` sounds further on is no neighbour, so storage stays bounded.
-  result = judge.waiting
-  judge.waiting = @[]
-  if judge.height.isSome and (judge.height_prev.isSome or height_next.isSome):
-    let neighbour = max(judge.height_prev.get(LEVEL_LEAST), height_next.get(LEVEL_LEAST))
-    result[0].stress = some(toStress(judge.height.get - neighbour))
-  judge.height_prev = judge.height
-  judge.height = height_next
-
-
-func give(judge: var Judge, judged: Judged, finish: int, loudness: Loudness): seq[Heard] =
-  ## Give sound that nothing can change now, or keep it until stress before it is known.
-  ##   Syllable that holds `y` never has stress and never counts as neighbour (3.9).
-  ##     Unclear one that is likeliest `y` never counts either, and has no chance.
+func give(judge: Judge, judged: Judged, finish: int, loudness: Loudness): Heard =
+  ## Give sound that nothing can change now.
   ##   Glottal stop is no guess, since period in text would claim pause.
-  var heard =
+  result =
     if judged.is_clear: Heard(is_clear: true, sound: judged.sound)
     else:
       Heard(is_clear: false, as_nucleus: judged.as_nucleus,
         guess: if judged.sound == Sound.Pause: none(Sound) else: some(judged.sound),
         chances: judged.weigh(finish, judge.reached.quantile(0.5), loudness).toChances)
-  heard.time_start = Moment(10 * judged.start)
-  heard.time_finish = Moment(10 * finish)
-  if judged.isPause:
-    result = judge.release(none(float))
-    result.add heard
-  elif heard.isNucleus and judged.sound notin SOUNDS_WEAK:
-    let last = max(judged.start, min(finish - STEPS_ONSET, judged.start + STEPS_NUCLEUS))
-    result = judge.release(some(loudness.highest(loudness.levels, judged.start, last)))
-    judge.waiting.add heard
-  else:
-    if judged.is_clear and judged.sound in SOUNDS_WEAK: heard.stress = some(Percent(0))
-    if judge.waiting.len == SOUNDS_STRESS: result = judge.release(none(float))
-    if judge.waiting.len > 0: judge.waiting.add heard else: result.add heard
+  result.time_start = Moment(10 * judged.start)
+  result.time_finish = Moment(10 * finish)
+  if result.isNucleus: result.stress = judged.stress
 
 
 func put(judge: var Judge, judged: Judged, loudness: Loudness): seq[Heard] =
   ## Put sound after last one, which nothing can change then.
   ##   Pause is given at once, so it holds time where it starts, and next sound tells its end.
   if judge.last.isSome and not judge.last.get.isPause:
-    result = judge.give(judge.last.get, judged.start, loudness)
+    result.add judge.give(judge.last.get, judged.start, loudness)
   judge.last = some(judged)
   if judged.isPause: result.add judge.give(judged, judged.start, loudness)
 
@@ -478,7 +455,7 @@ func admit(judge: var Judge, step: int, loudness: Loudness): seq[Heard] =
 
 func gather*(judge: var Judge, shares: Shares, loudness: Loudness): seq[Heard] =
   ## Judge one frame, and give each sound that it settles.
-  ##   Sound settles once next one ends, or pause comes; stress waits for next nucleus too.
+  ##   Sound settles once next one ends, or pause comes.
   ##   Sound that goes on ends after `SOUND_MOST`, so live speech never waits for its end.
   let
     start = STEPS_AHEAD + judge.count * STEPS_FRAME

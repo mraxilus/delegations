@@ -25,8 +25,10 @@ const  #  Fix how sounds become tones, and bound corpus.
   BANDS_SOUND = 2  ## Count pitch bands from one sound to next.
   HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
-  MILLISECONDS_LATE = [Pace.Quick: 1_500, Pace.Steady: 1_980]
-    ## Bound time from end of syllable to its leaf; window that waited 0.24 s longer broke it.
+  LEVEL_STRESSED = 4.06
+    ## Fix level of tone that recogniser takes for stressed; others reach 3.96, and these 4.17.
+  MILLISECONDS_LATE = [Pace.Quick: 1_200, Pace.Steady: 1_680]
+    ## Bound time from end of syllable to its leaf; vowel that waited for next one broke it.
   SECONDS_LONG = 60  ## Fix length of speech that shows storage is bounded.
   SECONDS_HELD = [0.8, 3.0, 12.0]
     ## Fix time of sound that goes on: for one sound, past it, and past all that listener keeps.
@@ -81,6 +83,7 @@ func toSamples(heards: openArray[Heard]): seq[float32] =
 
 func hear(spectrum: Spectrum): seq[Shares] =
   ## Give each frame sound whose pitch stands in its middle, or silence.
+  ##   Loud tone is stressed, and frame that hears edge of tone is less clear.
   for frame in 0 .. (spectrum.steps - STEPS_HEARD) div STEPS_FRAME:
     let
       step = frame * STEPS_FRAME + STEPS_HEARD div 2
@@ -89,7 +92,9 @@ func hear(spectrum: Spectrum): seq[Shares] =
       place = (loudest - BAND_FIRST + BANDS_SOUND div 2) div BANDS_SOUND
     result.add(if values[loudest] < 0 or place notin 0..<SINGLES.len: Shares(silent: 1)
       else: Shares(silent: 0.05))
-    if result[^1].silent < 1: result[^1].plain[SINGLES.toSeq[place]] = 0.95
+    if result[^1].silent < 1:
+      result[^1].plain[SINGLES.toSeq[place]] = 0.75 + 0.02 * values[loudest]
+      result[^1].stress = float32(ord(values[loudest] > LEVEL_STRESSED))
 
 
 proc heardWhole(samples: seq[float32]): seq[Leaf] =
@@ -247,7 +252,7 @@ suite "Internal: Listening":
         var
           listener = Listener()
           held: array[2, int]
-        discard listener.listen("a".toHeards.toSamples.unpaused, hear)  # Vowel waits for stress.
+        discard listener.listen("a".toHeards.toSamples.unpaused, hear)  # Syllable waits for end.
         for bytes in held.mitems:  # Listener is full long before first half ends.
           for _ in 0 .. SECONDS_LONG * RATE div samples.len div 2:
             discard listener.listen(samples, hear)
