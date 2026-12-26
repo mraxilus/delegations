@@ -1840,8 +1840,9 @@ const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
   }
     ## lo selma'o pe lo tcita poi lidne `BO` ne'i `statement-2` to le javni pe li 13 .e `stag` toi
     ##   .i lo porsi be le selma'o be'o poi selfa'o `BO` jorne lo jufra
-  RULE_TEXT_1 = LUT_NUMBER_BY_RULE["text-1"]
+  RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
     ## lo namcu pe le javni poi vasru lo se ciska ju'agri
+  RULE_TEXT_1 = LUT_NUMBER_BY_RULE["text-1"]
   RULE_PARAGRAPHS = LUT_NUMBER_BY_RULE["paragraphs"]
   RULE_PARAGRAPH = LUT_NUMBER_BY_RULE["paragraph"]
   RULE_STATEMENT_3 = LUT_NUMBER_BY_RULE["statement-3"]
@@ -2114,6 +2115,23 @@ func readParts(terminals: openArray[Terminal], trees: var seq[Node], deep: var O
     at = split.inner
 
 
+func isPart(tree: Node): bool =
+  ## jdice lo du'u xu kau lo tricu pe pa pagbu cu vasru ro jgena poi `assemble` cu katna ke'a
+  ##   .i `text<0>` cu selfa'o `text-1<2>`
+  ##   .i va'o lo nu `text-1<2>` cu selfa'o `paragraphs<4>` kei `paragraphs<4>` cu vasru
+  ##       `paragraph<10>` po'o
+  ##   .i ro tricu poi le gerna cu zbasu ke'a cu mapti
+  ##   .i lo tricu poi se tcidu fi `NIF` cu ka'e na mapti
+  if not tree.isRule(RULE_TEXT) or tree.children.len == 0: return false
+  template last: untyped = tree.children[tree.children.high]
+    ## datcme le romoi panzi
+  if not last.isRule(RULE_TEXT_1): return false
+  if last.children.len == 0 or not last.children[^1].isRule(RULE_PARAGRAPHS): return true
+  template paragraphs: untyped = last.children[last.children.high].children
+    ## datcme lo panzi be le romoi panzi
+  paragraphs.len == 1 and paragraphs[0].isRule(RULE_PARAGRAPH)
+
+
 func assemble(
     terminals: openArray[Terminal], first, last: int, parts: var seq[Node], at: var int
 ): Option[Node] =
@@ -2137,6 +2155,7 @@ func assemble(
   if at + split.parts.len > parts.len: return none(Node)
   var trees: seq[Node]
   for _ in split.parts:
+    if not parts[at].isPart: return none(Node)
     trees.add move(parts[at])
     inc at
 
@@ -2154,10 +2173,9 @@ func assemble(
   if text_1.children.len > 0 and text_1.children[^1].isRule(RULE_PARAGRAPHS):
     var first_paragraphs = move(text_1.children[text_1.children.high])
     text_1.children.setLen(text_1.children.high)
-    if first_paragraphs.children.len != 1: return none(Node)
     paragraphs.add (newSeq[Node](), move(first_paragraphs.children[0].children))
   for k in 1 ..< trees.len:
-    if trees[k].children.len != 1 or not trees[k].children[0].isRule(RULE_TEXT_1):
+    if trees[k].children.len != 1:
       return none(Node)  # le pagbu cu selkra lo valsi poi lo se ciska po'o cu ka'e selkra ke'a
     var
       part = move(trees[k].children[0])
@@ -2166,9 +2184,9 @@ func assemble(
     if part.children.len > 0 and part.children[^1].isRule(RULE_PARAGRAPHS):
       var part_paragraphs = move(part.children[part.children.high])
       part.children.setLen(part.children.high)
-      if part_paragraphs.children.len != 1: return none(Node)
       nodes = move(part_paragraphs.children[0].children)
       has_paragraph = true
+    if part.children.len == 0 or not part.children[0].is_terminal: return none(Node)
     let head = terminals[part.children[0].at]
     if head == Selmaho.I.toTerminal:
       if not part.children.isGroup(terminals, Selmaho.I): return none(Node)
@@ -2264,7 +2282,8 @@ func assembleText*(terminals: openArray[Terminal], parts: openArray[Node]): Opti
   let
     split = terminals.toParts(0, terminals.len)
     is_one = split.parts.len == 1 and split.inner == terminals.len
-  if is_one: return (if parts.len == 1: some(parts[0]) else: none(Node))
+  if is_one:
+    return (if parts.len == 1 and parts[0].isPart: some(parts[0]) else: none(Node))
   if terminals.levelsExcess(parts).isSome: return none(Node)
   var
     trees = @parts
