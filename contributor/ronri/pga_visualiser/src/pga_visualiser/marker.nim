@@ -177,6 +177,10 @@ const  #  Fix how rails, bands, frame and pulse are cut, placed, timed and lit.
     ##   chopped. Tail needs none: it ends at outline's own width.
   POINTS_MARKER_PULSE* = 2 * SEGMENTS_MARKER_PULSE + SEGMENTS_MARKER_CAP
     ## Bound points in one run's finished outline: both sides of spine, plus head's cap.
+  SEGMENTS_MARKER_ARC* = 180
+    ## Step whole turn of ring that fills in this many.
+    ##   Chord then stands 0.01 pixel inside ring that finger holds, 65 pixels wide.
+  SLACK_MARKER_ARC = 1e-9  ## Let sweep fall this share of step past one before it takes another.
   SEGMENTS_MARKER_OUTLINE* = SEGMENTS_MARKER_LOOP
     ## Bound segments of any outline pulse may be laid along.
     ##   Plane's loop is longest. Sized here because `samplePulse` measures whatever it is
@@ -961,6 +965,23 @@ func markerRing(
   marker.fraction = progress
   marker.placeLabelAbove(marker.centre.x, marker.centre.y - marker.radius)
   true
+
+
+func countArc*(marker: Marker): int =
+  ## Count points of ring that is part swept; none of whole one, which is circle.
+  ##   Sweep that ends on step takes no step more for rounding: two points would stand as one.
+  if marker.fraction <= 0.0 or marker.fraction >= 1.0: 0
+  else: 1 + max(1, int(ceil(marker.fraction * float(SEGMENTS_MARKER_ARC) - SLACK_MARKER_ARC)))
+
+
+func pointArc*(marker: Marker, index: int): ScreenPosition =
+  ## Place one of those points, clockwise from twelve o'clock, last where sweep ends.
+  ##   Points rather than arc of each front-end: browser rounds arc by rule of its own.
+  let turn = TAU * min(float(index) / float(SEGMENTS_MARKER_ARC), marker.fraction)
+  ScreenPosition(
+    x: marker.centre.x + marker.radius * sin(turn),
+    y: marker.centre.y - marker.radius * cos(turn),
+  )
 
 
 func offsetMarkerRail(depth: float, scale: DrawExtent, clearance = 0.0): float =
