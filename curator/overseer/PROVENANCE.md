@@ -4809,6 +4809,8 @@ prints no record and no carried list, since the coordinator holds neither. `prom
 of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
 in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
 
+On a wake, `prompt` tells the coordinator to start no group (Groups of the coordinator).
+
 - Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
   message of the Architect.
 - Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
@@ -4985,6 +4987,25 @@ in the table, as in the table of the sign-off (row 45).
 
 Each block and card stands under a heading with the number of its act. That heading also links the
 delegate that the table gives for the act (row 44).
+
+**A group comes only where the Architect asks for it, and a wake asks for none (row 62).** Between
+two groups, news comes as live updates. Under row 57, the merge of a group brought the next one, so
+messages ran ahead of the person who reads them. `prompt` says so at each wake, before the message
+is written (`LINE_WOKEN`). `stop` logs a heading of a place in a message that a wake opened
+(`checkGroupAsked`).
+
+- Choice: `stop` logs it, and refuses no turn for it. A refusal can ask only for an act that the
+  turn lacks, and it takes back no message on screen. So the line of `prompt` is what prevents one.
+- A wake of the timer of a picture goes on with the message before it. So the second part of a group
+  that the Architect asked for passes (`is_woken`).
+- Cost: a group that the Architect asked for, and that comes at a later wake, is logged too. Of 7
+  such groups on 2026-12-25 and 2026-12-26, each came at most 98 s after its request. For 2 of them,
+  the events of the conversation show that no turn ended between.
+- Cost: an answer that asks for no group opens a turn too, so a group in it passes. No list of words
+  tells a request from a sentence that refuses one, so reading holds it.
+- Cost: a message of another conversation opens with no tag, so `prompt` gives no line there.
+- Verified by `suites/test_hooks.nim`, over each kind of entry that opens a turn. Its messages hold
+  a group, an update, a sign-off and an example in a fence.
 
 **The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
 issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
