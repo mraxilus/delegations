@@ -44,12 +44,9 @@ translation is printed in one table, and nothing is tuned to make them agree.
 
 ## Authority replicated
 
-- The workbook of the Architect, `ontology.partnerwork.xlsx`, sheets `base` and
-  `vocabulary`. It is held as data in `src/dance_ontology/workbook.nim`, and audited against
-  the derived model by `tests/suites/test_workbook.nim`. **Superseded.** The Architect has replaced
-  it with a newer sheet that this project has not been given. So what the audit reports is a
-  finding about a document no longer in use. The audit stays running until the new sheet arrives
-  and replaces the transcription.
+- The workbook of the Architect, `ontology.partnerwork`, as given on 2026-12-26. It is held as data
+  in `src/dance_ontology/workbook.nim` and in `workbook-states.json` beside it.
+  `tests/suites/test_workbook.nim` audits it against the derived model and against its own notes.
 - The drawing rules of the Architect as given, held as data in `design/rules.nim`, and
   mirrored entry for entry in `design/README.md`. `design/checks.nim` holds the Reference to
   them.
@@ -118,7 +115,7 @@ src/dance_ontology/diagram.nim     one drawing of a frame, for everything that s
 src/dance_ontology/map.nim         the whole graph as one picture: frames and moves
 src/dance_ontology/spokes.nim      the frame held and every way out of it, and no more
 src/dance_ontology/motion.nim      when a drawing moves: the phases and their times
-src/dance_ontology/workbook.nim    the base sheet as data, and the audit against it
+src/dance_ontology/workbook.nim    the workbook as data, and the audit against it
 src/dance_ontology/rotation.nim    the unfinished rotation axis: twist, body, wraps
 src/dance_ontology/axle.nim        the rotation axis drawn as an axle of frame states
 src/dance_ontology/draw/           the shared drawing chain: geometry, style, pose,
@@ -178,14 +175,14 @@ Eight frames exist, and twenty moves join them, each one adding or removing one 
 Two named compound moves, `place` and `cut`, are pairs of those moves that a lead thinks of as
 one. They are the two that the vocabulary marks with an asterisk.
 
-The `base` sheet names nine states, seven of them hand-to-hand, and eighteen of its
-twenty-seven cells hold between those seven. All eighteen name the same move that the
-model derives independently. They are every move that exists between those seven states:
-nothing missing, and nothing spare.
+The workbook names seven holds, and its sixteen filled cells hold between them. All sixteen name
+the same move that the model derives independently. They are every move that exists between those
+seven holds: nothing missing, and nothing spare. One hold is two frames here, since the model tells
+which arm lies over the other.
 
-Three things are outstanding. `free` has no row. `closed` and `half-closed` need a vocabulary
-for places on the body. `tools/audit.nim` prints those two. Two words have drifted between the
-`base` and `vocabulary` sheets.
+The workbook also lists 263 distinct states, each named by its arms, as `L-Lock-Low–to–l`.
+`tools/audit.nim` prints where its rows and its own notes differ. A hand that rests on a body still
+needs a vocabulary for places on the body.
 
 Rotation is not modelled beyond what the hand-to-hand model forces.
 
