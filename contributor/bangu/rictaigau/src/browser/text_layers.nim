@@ -4478,15 +4478,27 @@ proc slotsChunk(chunk: JsObject): seq[Slot] =
   chunk.childrenOf.mapIt((view: it.viewOf, u: it.unitOf))
 
 
+proc heightSummed(chunk: JsObject) =
+  ## pa darno girzu cu ponse le sumji be le ni clani be ro pagbu be vo'a
+  ##   .i ki'u bo le skami na merli ri pu lo nu ri klama le se viska
+  ##   .i pa pagbu poi se pixra cu se merli
+  ##   .i le ni clani cu se ciska fi `height`
+  ##   .i ki'u bo `contain-intrinsic-size` na jitro pa girzu poi le skami pu pixra ke'a ca lo nu ri
+  ##       darno
+  if not chunk.hasClass("far"): return
+  var height = 0.0
+  for element in chunk.childrenOf:
+    height += (if element.hasClass("off"): element.viewOf.heights[element.unitOf]
+      else: element.rect.height.to(float))
+  chunk.styled("height", cstring($height & "px"))
+
+
 proc farSet(chunk: JsObject, is_far: bool) =
   ## curmi ja fanta lo nu le skami cu ganra gi'e pixra le girzu `chunk` to `WORDS_CHUNK` toi
-  ##   .i pa girzu poi binxo lo ka darno cu ponse le ni clani poi le skami cu ganra ke'a
-  ##   .i se ki'u bo pa nu muvdu le papri cu muvdu no drata pagbu
-  ##   .i le klesi `held` cu sinxa lo du'u le skami pu ganra le girzu
-  if is_far:
-    chunk.styled("contain-intrinsic-size", cstring("auto " & $chunk.rect.height.to(float) & "px"))
+  ##   .i pa jibni girzu cu ponse no ni clani poi le papri cu jdice ke'a
   chunk.toggled("far", is_far)
-  chunk.toggled("held", is_far)
+  chunk.styled("height", "")
+  chunk.heightSummed
 
 
 proc placeSeen(flow: Flow): (float, float, float) =
@@ -4640,7 +4652,7 @@ proc chunkSplit(flow: Flow, c: int) =
   ##   .i ro girzu cu vasru su'o pagbu ki'u lo nu `viewShown` cu tcidu le pamoi be ri
   ##   .i ji'a pa pagbu poi vasru lo valsi poi zmadu `WORDS_CHUNK` cu zvati pa girzu
   ##   .i ro cnino girzu cu ponse le ni darno be le girzu `c`
-  ##   .i pa cnino darno girzu cu ponse le ni clani be ro pagbu be ri to `heights` toi
+  ##   .i pa cnino darno girzu cu ponse le ni clani be ro pagbu be ri to `heightSummed` toi
   let slots = flow.chunks[c].slotsChunk
   var words = 0
   for (view, u) in slots: words += view.units[u].weight
@@ -4649,18 +4661,15 @@ proc chunkSplit(flow: Flow, c: int) =
   # ro pagbu poi na zvati le pamoi girzu cu klama pa cnino girzu poi zvati ba ri
   var
     made: seq[JsObject]
-    heights: seq[float]
     (words_chunk, last) = (0, flow.chunks[c])
   for (view, u) in slots:
     if words_chunk > 0 and words_chunk + view.units[u].weight > WORDS_CHUNK:
       made.add chunked(c + 1 + made.len)
-      heights.add 0.0
       last.followed made[^1]
       (last, words_chunk) = (made[^1], 0)
     words_chunk += view.units[u].weight
     if made.len == 0: continue
     made[^1].append view.elements[u]
-    heights[^1] += view.heights[u]
 
   # ro cnino girzu cu se jitro gi'e ponse le ni darno be le girzu `c`
   #   .i ro girzu poi zvati ba ri cu ponse lo cnino stuna'u
@@ -4668,10 +4677,8 @@ proc chunkSplit(flow: Flow, c: int) =
   for k, chunk in made:
     flow.chunks.insert(chunk, c + 1 + k)
     flow.is_chunk_near.insert(is_near, c + 1 + k)
-    if not is_near:
-      chunk.styled("contain-intrinsic-size", cstring($heights[k] & "px"))
-      chunk.toggled("far", true)
-      chunk.toggled("held", true)
+    chunk.toggled("far", not is_near)
+    chunk.heightSummed
     flow.watcher.watched(chunk)
   for k in c + 1 + made.len ..< flow.chunks.len:
     flow.chunks[k].attribute("data-c", cstring($k))
@@ -5012,6 +5019,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     placed: seq[Slot]  # ro pagbu poi basti pa pu pixra
     torn: seq[Slot]  # ro pagbu poi le dacti be ke'a na vasru le mulno selci'a to `isTextWhole` toi
     stale: seq[Slot]  # ro drata pagbu poi jgari pa pu pixra
+    changed: seq[JsObject]  # ro girzu poi vasru pa cnino pagbu gi'a te vimcu pa pagbu
   let caret = unitCaret()
   for n in 0..<splices.len:
     # le ni clani be lo cnino pagbu cu se jdice le klani be lo valsi be ri .e le ni clani be lo pu
@@ -5019,13 +5027,17 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     #   .i le ni clani be lo pu pagbu cu na mapti va'o lo nu so'i valsi na pu se tcidu
     #       to `HEIGHT_WORD` toi
     #   .i ki'u bo pa selci'a poi ponse no linji cu cmalu lo ka clani
+    #   .i pa ju'agri poi na pu se tcidu gi'e darno cu stali le ni clani be vo'a
+    #   .i ki'u bo pa nu tcidu ro ju'agri cu muvdu no drata pagbu
     let
       weight = splices[n].views.mapIt(it.units.mapIt(it.weight).foldl(a + b, 0)).foldl(a + b, 0)
       units_old = olds[n].mapIt(it.view.units[it.u])
       count_read = units_old.mapIt(it.last - it.first + 1).foldl(a + b, 0)
-      height_word = if 2 * count_read < weight: HEIGHT_WORD
-        else: olds[n].mapIt(it.height).foldl(a + b, 0.0) / float(count_read)
+      height = olds[n].mapIt(it.height).foldl(a + b, 0.0)
       is_any_drawn = olds[n].anyIt(it.is_drawn)
+      height_word = if count_read == 0 and not is_any_drawn: height / float(max(1, weight))
+        elif 2 * count_read < weight: HEIGHT_WORD
+        else: height / float(count_read)
     var (before, at) = (JsObject(nil), 0)
     for view in splices[n].views:
       let is_spanned = view.unitsSpanned
@@ -5074,21 +5086,25 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
           if not before.isNil: before.followed(view.elements[j])
           else: olds[n][0].view.elements[olds[n][0].u].placedBefore(view.elements[j])
         before = view.elements[j]
+        changed.add before.parentNode
       view.namesRebuilt
     for old in olds[n]:
-      if not old.is_kept: old.view.elements[old.u].removed
+      let element = old.view.elements[old.u]
+      if not old.is_kept:
+        changed.add element.parentNode
+        element.removed
   flow.chunksPruned
 
   # pa girzu poi binxo lo ka vasru so'i valsi cu se fendi to `chunkSplit` toi
   #   .i le romoi girzu cu se fendi pa moi
   #   .i ki'u bo le stuna'u be ro drata girzu poi se fendi cu stali
-  var touched: seq[int]
-  for splice in splices:
-    for view in splice.views:
-      for element in view.elements: touched.add element.parentNode.attributeInt("data-c")
+  #   .i pa darno girzu cu cenba le ni clani ji'a to `heightSummed` toi
+  var touched = changed.filterIt(it.childElementCount.to(int) > 0).mapIt(it.attributeInt("data-c"))
   touched.sort(Descending)
   for n, c in touched:
-    if n == 0 or c != touched[n - 1]: flow.chunkSplit(c)
+    if n > 0 and c == touched[n - 1]: continue
+    flow.chunkSplit(c)
+    flow.chunks[c].heightSummed
   if is_caret_within: caretKept(keep_whole)
 
   # ro cnino pagbu poi se viska gi'e basti pa pu pixra cu se pixra ca le ca pixra to `#1489D7` toi
@@ -5099,6 +5115,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
   #   .i pa pagbu poi le dacti be ke'a na vasru le mulno selci'a cu se pixra ca le ca gunka
   #       to `mended` toi
   #   .i le korbi cu klama le stuzi be vo'a ba lo nu ro dacti cu vasru le mulno selci'a
+  #   .i pa pagbu poi zvati pa darno girzu cu cenba le ni clani be le girzu
   let height = heightView()
   var shown: seq[Slot]
   for (view, j) in placed:
@@ -5110,6 +5127,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     if view.mended(j): shown.add (view, j)
   if torn.len > 0 and is_caret_within: caretKept(keep_whole)
   if shown.len > 0: flow.shownUnits(shown)
+  for (view, j) in shown: view.elements[j].parentNode.heightSummed
   if is_click_moved and flow.clicked.isSome and not flow.isBarless: flow.namedReached(flow.clicked)
 
   # ro pagbu poi jgari pa pu dacti gi'a jibni le se viska cu se pixra to `unitsLoaded` toi
@@ -5223,7 +5241,7 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
     flow.is_chunk_near[c] = top_chunk + height > -height_view * float(SCREENS_KEPT) and
         top_chunk < height_view * float(1 + SCREENS_KEPT)
     if not flow.is_chunk_near[c]:
-      flow.chunks[c].styled("contain-intrinsic-size", cstring("auto " & $height & "px"))
+      flow.chunks[c].styled("height", cstring($height & "px"))
       flow.chunks[c].toggled("far", true)
     top_chunk += height
 
