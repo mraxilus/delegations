@@ -10,7 +10,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, options, random, sequtils, strformat, strutils, tables, unittest]
+import std/[algorithm, options, random, sequtils, strutils, tables, unittest]
 
 import ricysoho
 
@@ -45,6 +45,7 @@ const  #  Bound texts and samples.
     ("[", "]", "to'i", "toi"),
   ]
     ## List each pair of quote marks or brackets, beside words that it stands for.
+  MARKS_TURNING = ["\"", "`", "“"]  ## List marks that open quotation after space or opening mark.
   COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair.
   COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those.
 
@@ -153,19 +154,21 @@ func sentencesShort(): seq[string] =
 
 
 func written(text, opening, closing, word_opening, word_closing: string): string =
-  ## Write words in place of pair of marks.
+  ## Write words in place of pair of marks, and leave pauses out.
   ##   Opening one follows space, and one mark can stand for both words.
   text.replace(" " & opening, " " & word_opening & " ").replace(closing, " " & word_closing)
+    .pieces.join(" ")
 
 
-func isMarkable(text, word_opening, word_closing: string): bool =
+func isMarkable(text, closing, word_opening, word_closing: string): bool =
   ## Test whether marks can stand for words of text.
-  ##   Two marks that touch open two quotations, so no marks stand for empty one.
+  ##   Mark that turns opens second quotation right after one that opens, so it closes no empty one.
   ##   Mark can neither touch first word after `zoi`, which space or period ends (19.10).
   let words = text.splitWhitespace
   for at in 0..<words.high:
-    let is_foreign = at > 0 and words[at-1] in LUT_WORDS_BY_CLASS["ZOI"]
-    if words[at+1] == word_closing and (words[at] == word_opening or is_foreign): return false
+    if words[at+1] != word_closing: continue
+    if at > 0 and words[at-1] in LUT_WORDS_BY_CLASS["ZOI"]: return false
+    if words[at] == word_opening and closing in MARKS_TURNING: return false
   true
 
 
@@ -933,6 +936,11 @@ suite "Internal: Repairs beside Quote Marks":
     # Word after closing mark, or after `lu` itself, takes space.
     check "(mi)klma".mend(Repair(span: 4..7), "klama") == "(mi) klama"
     check "\"lumi klma\"".mend(Repair(span: 3..4), "do") == "\"lu do klma\""
+    # Pause goes with word that it touches, where mark stands after both.
+    check "\"do .klma\"".mend(Repair(span: 5..8)) == "\"do\""
+    check "\"do . .klma.\"".mend(Repair(span: 7..10)) == "\"do.\""
+    check "\".alis. klma\"".mend(Repair(span: 8..11)) == "\".alis.\""
+    check "\".klma.\"".mend(Repair(span: 2..5), "klama") == "\".klama.\""
 
 
   test "Mark is word of its own, beside word or sign that it touches":
@@ -944,6 +952,30 @@ suite "Internal: Repairs beside Quote Marks":
       check text.words.mapIt(text[it]) == words
 
 
+  test "Repair takes only word of quotation out, where mark after it still closes one":
+    for (opening, closing, _, _) in MARKS_PAIRED:
+      # Text reads either way, since quotation can end with text, but holds other sentences then.
+      let
+        text = "mi cusku " & opening & "klma" & closing & " .i do sipna"
+        emptied = text.replace("klma", "")
+      checkpoint text
+      check emptied.isReading
+      check (emptied in text.textsRepaired) == (closing notin MARKS_TURNING)
+
+
+  test "Quotation of `zoi` closes on each side of mark, or in place of it":
+    for (opening, closing, _, _) in MARKS_PAIRED:
+      let text = "mi cusku " & opening & "zoi gy. sun" & closing & " .i do sipna"
+      checkpoint text
+      check text.textsRepaired == [
+        "zoi sun gy. sun»", "zoi sun. sun»", "zoi gy. gy»", "zoi gy. gy", "zoi gy. sun gy»",
+        "zoi gy. sun gy", "zoi gy. sun» gy",
+      ].mapIt("mi cusku " & opening & it.replace("»", closing) & " .i do sipna")
+    check "mi cusku la'o gy. (Sun)".textsRepaired == [
+      "mi cusku la'o gy. gy", "mi cusku la'o gy. (Sun gy", "mi cusku la'o gy. (Sun) gy",
+    ]
+
+
   test "Repairs beside marks are those beside words for them, over damaged sentences":
     let sentences = sentencesShort().filterIt(it.splitWhitespace.allIt(it notin WORDS_BOUND))
     for k, (opening, closing, word_opening, word_closing) in MARKS_PAIRED:
@@ -952,8 +984,10 @@ suite "Internal: Repairs beside Quote Marks":
         while text.isReading or text.splitWhitespace.anyIt(it.isOpening or it in WORDS_BOUND):
           text = sentences.sample.damaged(sentences.sample, damage)
         let
-          # Put sentence between other ones of quotation, or alone in it.
-          inner = if (k + ord(damage)) mod 2 == 0: "mi klama .i " & text & " .i coi" else: text
+          # Put sentence between other ones of quotation, or alone in it, with and without pauses.
+          inner = [
+            text, "." & text.replace(" ", " .") & ".", "mi klama .i " & text & " .i coi",
+          ][(k + ord(damage)) mod 3]
           marked = "mi cusku " & opening & inner & closing & " .i do sipna"
           worded = marked.written(opening, closing, word_opening, word_closing)
           (faults, faults_worded) = (marked.faultsText, worded.faultsText)
@@ -963,11 +997,11 @@ suite "Internal: Repairs beside Quote Marks":
         for (fault, fault_worded) in zip(faults, faults_worded):
           let
             texts = marked.textsRepaired(fault)
-              .mapIt(it.written(opening, closing, word_opening, word_closing))
-            texts_worded = worded.textsRepaired(fault_worded)
+              .mapIt(it.written(opening, closing, word_opening, word_closing)).deduplicate
+            texts_worded = worded.textsRepaired(fault_worded).mapIt(it.pieces.join(" "))
           for (some, other) in [(texts, texts_worded), (texts_worded, texts)]:
             let lost = some.filterIt(it notin other)
-            check lost.filterIt(it.isMarkable(word_opening, word_closing)) == newSeq[string]()
+            check not lost.anyIt(it.isMarkable(closing, word_opening, word_closing))
 
 
   test "No character that spells word is mark, so search can skip those":

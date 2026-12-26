@@ -212,14 +212,47 @@ suite "Internal: Slips":
     let text = "la .alis. cusku \"mi viska lo (barda) troci (to'o ta)\". .i do klama"
     for (written, meant, sought, mended) in [
       ("mi viska", "mi catlu", "viska", "catlu"), ("\"mi viska", "\"mi catlu", "viska", "catlu"),
+      ("\"mi viska", "mi catlu", "viska", "catlu"), ("mi viska", "\"mi catlu", "viska", "catlu"),
       ("troci", "tricu", "troci", "tricu"), ("\"troci\"", "\"tricu\"", "troci", "tricu"),
-      ("(barda)", "cmalu", "barda", "cmalu"), ("barda", "(cmalu)", "barda", "cmalu"),
-      ("(barda", "(cmalu", "barda", "cmalu"), ("ta", "tu", " ta", " tu"),
+      ("\"troci\"", "tricu", "troci", "tricu"), ("(barda)", "(cmalu)", "barda", "cmalu"),
+      ("(barda", "(cmalu", "barda", "cmalu"), ("barda)", "cmalu)", "barda", "cmalu"),
+      ("ta", "tu", " ta", " tu"),
       ("ta)", "tu)", " ta", " tu"), ("ta)\".", "tu)\"", " ta", " tu"),
+      ("ta)\"", "tu", " ta", " tu"), ("(ta)", "(tu)", " ta", " tu"),
+      ("(to'o)", "(ta'o)", "to'o", "ta'o"),
+      # Change takes marks out, or puts them in, where they stand in pairs.
+      ("(barda)", "cmalu", "(barda)", "cmalu"),
+      ("troci", "troci (cmalu) tricu", "troci", "troci (cmalu) tricu"),
+      ("lo (barda) troci", "ta", "lo (barda) troci", "ta"),
+      ("lo (barda", "lo (cmalu", "barda", "cmalu"),
+      ("troci (to'o ta)", "tricu", "troci (to'o ta)", "tricu"),
+      ("troci (to'o ta)\"", "tricu (to'o ta)\"", "troci", "tricu"),
+      ("viska lo (barda) troci (to'o ta)", "klama (to'o ta)", "viska lo (barda) troci", "klama"),
     ]:
-      checkpoint written
+      checkpoint written & " -> " & meant
       let slips = text.slipsText(answered(flagged(1, written, meant)))
-      check slips.len == 1 and text.mend(slips[0]) == text.replace(sought, mended)
+      check slips.mapIt(text.mend(it)) == @[text.replace(sought, mended)]
+
+
+  test "Change can put mark in, and turns no mark that it leaves":
+    let text = "mi cusku \"mi\" ti"
+    check text.slipsText(answered(flagged(1, "ti", "\"ta\""))).mapIt(text.mend(it)) ==
+      @["mi cusku \"mi\" \"ta\""]
+    for (text, count) in {
+      "mi cusku \"klama\" .i do sipna": 0, "mi cusku «klama» .i do sipna": 1,
+    }:
+      checkpoint text
+      check text.slipsText(answered(flagged(1, "klama", ""))).len == count
+
+
+  test "Word that touches mark on far side has its place too":
+    let text = "mi klama(do sipna) .i do cadzu"
+    for (written, meant) in [
+      ("klama", "tavla"), ("klama(do sipna)", "tavla(do sipna)"), ("mi klama(do", "mi tavla (do"),
+    ]:
+      let slips = text.slipsText(answered(flagged(1, written, meant)))
+      checkpoint written
+      check slips.mapIt(text.mend(it).replace(" (", "(")) == @[text.replace("klama", "tavla")]
 
 
   test "Slip can take word out, or put one in":

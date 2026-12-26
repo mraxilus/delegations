@@ -149,6 +149,15 @@ suite "Internal: Question of Referent":
         check before.splitWhitespace.len >= WORDS_BEFORE or before_text.len == before.glued.len
 
 
+  test "Question leaves quote marks and brackets on words that they touch":
+    for sentence in ["(ri barda)", "lo gerku cu nelci (ri)", "«.ri.» barda", "ri (to'o ta) barda"]:
+      let
+        text = "la .alis. viska lo mlatu .i " & sentence
+        passage = text.question(text.usesText[0]).passage
+      checkpoint passage
+      check passage.multiReplace((">>", ""), ("<<", "")) == text
+
+
   test "Question gives words of count, or says that it finds none":
     check TEXT.question(TEXT.usesText[0]).endsWith("\n\nThe rule gives: lo zdani\n")
     for text in ["ri melbi", TEXT_BARE, "la .alis. klama ni'o ni'o ri melbi"]:
@@ -311,6 +320,7 @@ suite "Internal: Answer on Referent":
 
           # Find same words again, and see that none of them stands nearer.
           let referent = text.referent(use, meant.join(" ").answered)
+          checkpoint meant.join(" ")
           check referent.isSome and referent.get.meant.isSome
           if referent.isNone or referent.get.meant.isNone: continue
           let
@@ -355,6 +365,18 @@ suite "Internal: Answer on Referent":
       checkpoint meant
       check referent.isSome and text[referent.get.meant.get] == "la .dorotis"
     check text.referentText("\"lo zdani\"".answered).isNone
+
+
+  test "Answer finds word that touches quote mark or bracket with more text past it":
+    let text = "la .alis. viska lo mlatu(lo gerku cu melbi) .i ri barda"
+    for (meant, found) in {
+      "lo mlatu": "lo mlatu", "lo gerku": "lo gerku", "mlatu(lo gerku": "mlatu(lo gerku",
+      "(lo gerku cu melbi)": "(lo gerku cu melbi)",
+    }:
+      let referent = text.referentText(meant.answered)
+      checkpoint meant
+      if text[text.usesText[0].reference.antecedent.get] == found: check referent.isNone
+      else: check referent.isSome and text[referent.get.meant.get] == found
 
 
   test "Answer that names ri itself, or no word, gives no place":
