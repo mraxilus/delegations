@@ -82,7 +82,8 @@ var
   HISTORY: seq[Step] = @[]
   MOTION_NOW = Motion.Still  ## Hold what drawings are doing at this instant.
   FRAME_TAKEN = none(Frame)  ## Hold frame being moved to, while couple are leaving.
-  FRAME_QUEUED = none(Frame)  ## Hold second move of compound move, waiting for first.
+  FRAMES_QUEUED: seq[Frame] = @[]
+    ## Hold frame that each waiting move goes to, next one first, until move in flight ends.
   GENERATION = 0  ## Mark which move is in flight, so older one can be dropped.
 
 
@@ -868,8 +869,8 @@ proc land(target: Frame) =
 
 
 # Forward: `dance` and `leadOn` call each other.
-proc dance(key: string, next = none(Frame))
-  ## Take one offered move, then one to `next` where move is first half of compound move.
+proc dance(key: string, next: seq[Frame] = @[])
+  ## Take one offered move, and let moves to frames of `next` wait behind it.
   ##   Refuse anything that is not offered.
   ##   Guard is point of page: frame reached any other way would
   ##       be claim ontology does not make.
@@ -880,35 +881,38 @@ proc dance(key: string, next = none(Frame))
   ##   Dancer who changes their mind while ways not taken are still folding is taken at their word.
   ##     State has not moved yet, so fold begins again aimed at new frame.
   ##     Bumping generation is what drops first move's remaining phases.
-  ##     Each move replaces what waits behind it, so half of older compound move is dropped.
+  ##     Each move replaces what waits, so half of older compound move is dropped.
   ##       Verified by `tools/drive/choices.ts`.
 
 
 proc leadOn() =
-  ## Take second move of compound move, if one is waiting on first.
-  let next = FRAME_QUEUED
-  FRAME_QUEUED = none(Frame)
-  if next.isSome:
-    dance(next.get.key)
+  ## Take next move that waits, and let others wait behind it.
+  let next = FRAMES_QUEUED
+  FRAMES_QUEUED = @[]
+  if next.len > 0:
+    dance(next[0].key, next[1..^1])
 
 
-proc dance(key: string, next = none(Frame)) =
-  ## Take one offered move, then one to `next` where move is first half of compound move.
+proc dance(key: string, next: seq[Frame] = @[]) =
+  ## Take one offered move, and let moves to frames of `next` wait behind it.
   let target = fromKey(key)
   if target.isNone or classify(CURRENT, target.get).isNone:
     return
   if MOTION_NOW == Motion.Leaving and FRAME_TAKEN == target:
-    if next.isSome: FRAME_QUEUED = next
+    if next.len > 0: FRAMES_QUEUED = next
     return  # Asked twice for same move, which is once, so half that waits behind it stays.
-  FRAME_QUEUED = next
+  inc GENERATION  # Drop timers of move in flight, also where system reduced motion since.
+  FRAMES_QUEUED = next
   if isMotionReduced():
+    MOTION_NOW = Motion.Still
+    FRAME_TAKEN = none(Frame)
     # Every phase collapses into change of state it was spelling out.
     # But compound move is two changes of state.
     #   Phase that would have taken its second half has collapsed along with rest.
     #   So second half is taken here instead.
     #   Else page offers move and then does not make it, which is one thing Explorer must never do.
     # Second half draws page for both, so first one draws nothing.
-    if next.isSome:
+    if next.len > 0:
       arrive(target.get)
       leadOn()
       return
@@ -918,7 +922,6 @@ proc dance(key: string, next = none(Frame)) =
     showCosts()
     return
 
-  inc GENERATION
   let
     mine = GENERATION
     tempo = tempoDrawing(DRAWING_SHOWN)
@@ -944,24 +947,37 @@ proc dance(key: string, next = none(Frame)) =
     MOTION_NOW = Motion.Still, int(tempo.timeMove))
 
 
-proc danceCompound(key: string) =
-  ## Take named compound move, move by move, so way through is danced.
-  ##   Lead thinks of it as one thing and ontology knows it is two, so page dances both.
-  ##     Second is queued behind first rather than timed against it.
-  ##     It starts as frame between them lands.
-  ##   Anything else dancer does in meantime is newer move, and drops
-  ##       queue.
+func wayOffered(source: Frame, key: string): seq[Frame] =
+  ## Get each frame that offered move goes to in turn: one for move, and two for compound move.
+  ##   Lead thinks of compound move as one thing and ontology knows it is two, so page dances both.
+  ##   Empty where nothing is offered from `source` to frame of that key.
   let target = fromKey(key)
-  if target.isNone or compound(CURRENT, target.get).isNone:
-    return
+  if target.isNone: return
+  if classify(source, target.get).isSome: return @[target.get]
   # Way vocabulary means, not any shortest way.
   #   Cut can be led with either arm.
   #   Only one of those is one phrase on this very button describes.
   #   Dancing other would be doing one thing while saying another.
-  let steps = wayCompound(CURRENT, target.get)
-  if steps.len != 2:
+  if compound(source, target.get).isSome:
+    for step in wayCompound(source, target.get): result.add step.to
+
+
+proc danceTo(key: string) =
+  ## Take offered move or compound move from frame couple stand in, at once.
+  ##   Lists and close drawing offer ways out of that frame until move in flight lands.
+  let way = wayOffered(CURRENT, key)
+  if way.len > 0: dance(way[0].key, way[1..^1])
+
+
+proc danceNode(key: string) =
+  ## Take move to frame whose node was pressed, from frame that drawing shows couple in.
+  ##   Wide drawing shows them in frame they move to as soon as they leave, and lights its ways out.
+  ##     So node pressed there waits for move in flight, in place of whatever waited.
+  if DRAWING_SHOWN != Drawing.Overview or MOTION_NOW != Motion.Leaving:
+    danceTo(key)
     return
-  dance(steps[0].to.key, target)
+  let way = wayOffered(FRAME_TAKEN.get, key)
+  if way.len > 0: FRAMES_QUEUED = way
 
 
 proc rest() =
@@ -969,7 +985,7 @@ proc rest() =
   inc GENERATION
   MOTION_NOW = Motion.Still
   FRAME_TAKEN = none(Frame)
-  FRAME_QUEUED = none(Frame)
+  FRAMES_QUEUED = @[]
 
 
 proc start(key: string) =
@@ -986,13 +1002,9 @@ proc start(key: string) =
 
 proc handle(event: Event) =
   ## Route one click to session change it asks for.
-  let stepped = event.target.closest("g.node.reachable")
-  if stepped != nil:
-    dance($stepped.getAttribute("data-frame"))
-    return
-  let led = event.target.closest("g.node.two")
-  if led != nil:
-    danceCompound($led.getAttribute("data-frame"))
+  let lit = event.target.closest("g.node.reachable, g.node.two")
+  if lit != nil:
+    danceNode($lit.getAttribute("data-frame"))
     return
   let node = event.target.closest("button")
   if node == nil:
@@ -1002,11 +1014,8 @@ proc handle(event: Event) =
     value = $node.getAttribute("data-value")
   var asked = Stage.Filter  # Three actions narrow frames, and each other one names itself.
   case action
-  of "move":
-    dance(value)
-    return
-  of "compound":
-    danceCompound(value)
+  of "move", "compound":
+    danceTo(value)
     return
   of "start":
     asked = Stage.Start
@@ -1039,7 +1048,9 @@ proc handle(event: Event) =
         FILTER_APPLIED.follow = some(candidate)
   of "undo":
     asked = Stage.Undo
-    if HISTORY.len > 0:
+    if MOTION_NOW == Motion.Leaving:
+      rest()  # Take back move in flight alone, since step before it had landed.
+    elif HISTORY.len > 0:
       rest()
       discard HISTORY.pop()
       CURRENT = if HISTORY.len > 0: HISTORY[^1].to else: ORIGIN
@@ -1061,9 +1072,7 @@ proc reflow(event: Event) =
   ##       It would also tear any move that was halfway through being told.
   let showing = DRAWING_SHOWN
   suitDrawing()
-  if DRAWING_SHOWN != showing:
-    rest()
-    render()
+  if DRAWING_SHOWN != showing: render()  # Move in flight goes on, as under button of drawing.
 
 
 when isMainModule:
