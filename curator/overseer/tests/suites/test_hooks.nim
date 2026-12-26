@@ -1673,13 +1673,39 @@ suite "Hooks":
         let found = messagesLogged(before & opened & lineSaid(group))
         check found.len == 1 and "## 2 of 5 · Lojban, two new merges" in found[0]
         check messagesLogged(before & opened & lineSaid(group), BRANCH).len == 0  # other role
-        for text in [update, update & "\n\n**Working:** 5 s.", "```md\n" & group & "\n```",
+        for text in [update, update & "\n\n**Working:** 5 s.", "```md\n\n" & group & "\n```",
             "### C7 · [ronri](" & THREAD & ")", "I send 2 of 5 · Lojban when you ask."]:
           check messagesLogged(before & opened & lineSaid(text)).len == 0  # no heading of place
         check messagesLogged(before & opened & read & lineSaid(SIGNOFF_COORDINATOR)).len == 0
-    check messagesLogged(wake & timer & lineSaid(group) & wake & lineSaid(update)).len == 1
+    # Log group at stop of turn that gave it, whatever comes after it.
+    let
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| C7 | [ronri](" & THREAD & ") | Merge it | It ships. |"
+      summary = lineUser("This session is being continued.")  # Compaction names no origin.
+      compacted = lineUser("<command-name>/compact</command-name>", "plugin")  # Mod compacts so.
+    check messagesLogged(wake & timer & lineSaid(group)).len == 1  # Timer hides none.
+    check messagesLogged(wake & timer & lineSaid(group) & wake & lineSaid(update)).len == 0
+    check messagesLogged(wake & lineAssistant(group) & queued & lineSaid(update)).len == 1
+    check messagesLogged(wake & lineSaid(update & "\n\n" & group)).len == 1
+    check messagesLogged(wake & read & lineSaid(SIGNOFF_COORDINATOR & "\n\n" & group)).len == 1
+    check messagesLogged(wake & lineSaid(table)).len == 1  # Table of acts with no heading.
+    check messagesLogged(wake & lineSaid(group & "\n\n" & table)).len == 1  # One message, once.
+    check messagesLogged(asked & lineSaid(update) & wake & wake & lineSaid(group)).len == 1
+    for entry in [summary, compacted]:
+      check messagesLogged(wake & entry & lineSaid(group)).len == 1
+    check messagesLogged(asked & summary & lineSaid(group)).len == 0  # Request holds over it.
     let watch = timer.replace("sleep 5", "sleep 2; python3 -I /s/watch.py 1864 1866")
     check messagesLogged(asked & watch & lineSaid(update) & wake & watch & lineSaid(group)).len == 1
+
+    # End timer at its own end inside turn, and at message of Architect.
+    let
+      timed = timer.replace("\"type\":\"tool_use\"", "\"id\":\"toolu_t\",\"type\":\"tool_use\"")
+      over = noted.replace("Next group", "<tool-use-id>toolu_t</tool-use-id>")
+    check timed.count("toolu_t") == 1 and over.count("toolu_t") == 1  # Fixture reads as meant.
+    check messagesLogged(asked & timed & over & lineSaid(update) & wake & lineSaid(group)).len == 1
+    check messagesLogged(asked & timed & lineSaid(update) & wake & lineSaid(group)).len == 0
+    check messagesLogged(asked & timer & lineSaid(update) & asked & lineSaid(update) & wake &
+      lineSaid(group)).len == 1
 
     # Pass group that Architect asked for, also over timer of its picture and inside turn.
     check messagesLogged(asked & lineSaid(group)).len == 0
@@ -1708,11 +1734,12 @@ suite "Hooks":
         second: (first & wake & lineSaid("Two.")).parseTurn(is_coordinator = true),
       )
 
-    for command in ["sleep 5", "sleep 0.5", "sleep 5s", " sleep 5 \n"]:
+    for command in ["sleep 5", "sleep 0.5", "sleep 5s", "sleep 1m", "sleep 1h", "sleep 1d",
+        " sleep 5 \n"]:
       checkpoint command
       let (first, second) = command.turns
-      check first.is_unfinished and not first.is_woken
-      check second.texts_before == @["One."] and not second.is_woken
+      check first.is_unfinished
+      check second.texts_before == @["One."]
       check not turns(command, is_background = false).first.is_unfinished
     for command in ["sleep 2; python3 -I /s/watch.py 1864 1866", "sleep 2;ls", "sleep 5 && ls",
         "sleep 5\nls", "sleep 5 | cat", "sleep $(date +%S)", "sleep", "sleep now", "sleep m",
@@ -1720,7 +1747,7 @@ suite "Hooks":
       checkpoint command
       let (first, second) = command.turns
       check not first.is_unfinished
-      check second.texts_before.len == 0 and second.is_woken
+      check second.texts_before.len == 0
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
@@ -4578,6 +4605,14 @@ suite "Hooks":
     check contextPrompt(notice).len == 0  # delegate gives no group
     for message in ["Next group", "/groups", "Merged, next group", "What is <task-notification>?"]:
       check LINE_WOKEN notin contextPrompt(message, is_coordinator = true, at = "18:11")
+
+    # Tell merge that names no group from request for one; `/merged` is skill of delegate.
+    for message in ["Merged C7 C8", "merged C7, C70a"]:
+      check LINE_UNASKED in contextPrompt(message, is_coordinator = true)
+      check "/merged" notin contextPrompt(message, is_coordinator = true)
+      check LINE_UNASKED notin contextPrompt(message) and "/merged" in contextPrompt(message)
+    for message in ["Merged both, next group", "Next group", "D1 a"]:
+      check LINE_UNASKED notin contextPrompt(message, is_coordinator = true)
     for message in ["<command-name>/groups</command-name>", "<artifact-content/>\nSummary.",
         "<task-notifications>"]:
       check contextPrompt(message, is_coordinator = true).len == 0  # other tag is no wake
