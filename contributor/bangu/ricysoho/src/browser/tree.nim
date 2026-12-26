@@ -205,6 +205,11 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
   result.faults.addStops(tree, result.words, start_last)
 
 
+func isRead*(part: Part): bool = not part.nif.startsWith("(" & TAG_UNREAD)
+  ## xu le gerna cu zbasu pa tricu be `part`
+  ##   .i lo se vimcu valsi .e lo valsi poi na lojbo cu ponse no tricu
+
+
 func isFixed(part: Part): bool =
   ## xu lo bavla'i valsi cu na ka'e galfi le se jdice be ro stuzi pe `part`
   part.faults.allIt(it.level == Level.Note)

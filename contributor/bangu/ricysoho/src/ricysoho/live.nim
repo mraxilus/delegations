@@ -87,7 +87,7 @@
 ##   .i le selci'a cu stali ta'i lo nu pu se tcidu
 ##   .i se ki'u bo `NIF` selka'a bu'u no stuzi
 ##   .i zo su selbe'i ta'i pa jgena poi vasru zo su po'o ku'o pu lo selci'a poi se lidne zo su
-##   .i le selci'a cu se tcidu ta'i pa mulno se ciska to `Architect` jdice di'u bu'u `#859` toi
+##   .i le selci'a cu se tcidu ta'i pa mulno se ciska to `Architect` jdice la'e di'u bu'u `#859` toi
 ##
 ## ni'o lo kravla poi denpa gi'e zvati lo selci'a poi lidne zo su selfa'o bu'u zo su ta'i lo nu
 ##     selfa'o bu'u lo fanmo be lo selci'a
@@ -156,7 +156,7 @@
 
 import std/[algorithm, options, sequtils, strutils]
 
-import ./[grammar, nif, prose, selmaho, speech, stream, tanru]
+import ./[grammar, nif, prose, selmaho, speech, stream, tanru, timings]
 from ./speech {.all.} import countBefore
 
 
@@ -180,6 +180,15 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i le selci'a poi ca zvati cu jarco le jgena
       ##   .i ro le jgena cu zvati pa linji pe vo'a
       ##   .i lo bavla'i cenba cu basti le rebla
+    when IS_TIMED:
+      times*: seq[tuple[start: int, ms: float]]
+        ## le temci be lo nu le gerna cu tcidu ro pagbu poi ca se tcidu
+        ##   .i `start` cu stuzi le pamoi valsi be le pagbu ne'i le selci'a
+        ##   .i se ki'u bo pa valsi poi lidne le pagbu gi'e se vimcu cu na cenba le stuzi
+        ##   .i pa pagbu poi vasru no valsi cu ponse no temci
+        ##   .i pa pagbu poi le bavla'i spisa cu zenba ke'a cu ponse za'u temci
+        ##   .i jdima fa lo nu le temci be pa nu tcidu poi zo su .a zo sa cu rinka lo nu rapli ke'a
+        ##       cu se cirko
 
   ItemLive = object
     ## lo jgena poi pu selbe'i
@@ -838,6 +847,10 @@ func addItems(
     change.text.add line
     reader.items.add item
   for m in count ..< order.len: change.tail.add children[order[m]].toNif(region.reading) & "\n"
+  when IS_TIMED:
+    for k in 0 ..< children.len:
+      if children[k].is_terminal or leaves[k].len == 0: continue
+      change.times.add (region.reading.byteAt(leaves[k][0]), children[k].ms)
   reader.tail = change.tail
   reader.start = (if count < order.len: spans[order[count]] else: region.reading.size)
   reader.start_tail = region.reading.size
@@ -1074,7 +1087,7 @@ func push*(reader: var ReaderLive, piece: string): ChangeNif =
   ##   .i lo bavla'i spisa cu fanmo le valsi
   ##   .i ku'i lo spisa poi se lidne lo nu tavla cu krasi lo cnino valsi to `part` toi
   ##   .i le kutle'u poi `part` cu jmina ke'a cu se kancu ne'i ro bavla'i stuzi pe lo selci'a
-  doAssert not reader.is_ended, "Live text should take no piece after its end."
+  doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka cpacu no spisa ba lo nu fanmo"
   if piece.len > 0 and reader.isSpoken: reader.part(is_boundary = piece.isBoundary(0))
   reader.text.add piece
   reader.readNew
@@ -1087,7 +1100,7 @@ func push*(reader: var ReaderLive, leaves: openArray[LeafSpeech]): ChangeNif =
   ##   .i lo pamoi slaka poi se lidne lo se ciska cu krasi lo cnino valsi to `part` toi
   ##   .i le kutle'u poi `part` cu jmina ke'a cu se kancu ne'i ro bavla'i stuzi pe lo selci'a
   ##   .i ro pezli cu selbe'i ca lo nu le valsi pe le pezli cu selbe'i
-  doAssert not reader.is_ended, "Live text should take no leaf after its end."
+  doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka cpacu no pezli ba lo nu fanmo"
   if leaves.len > 0 and not reader.isSpoken:
     reader.part(is_boundary = leaves[0].kind == KindSpeech.Pause)
   reader.leaves.add reader.text.addLeaves(leaves)
@@ -1111,7 +1124,8 @@ func rewind*(reader: var ReaderLive, at: int): ChangeNif =
   ##       toi
   ##   .i va'o lo nu zo su se vimcu kei le tcidu cu raptcidu ro selci'a poi zo su pu fanmo ke'a
   doAssert at in 0 .. reader.text.len,
-    "Rewind should stay within text of `" & $reader.text.len & "` bytes; got `" & $at & "`."
+    "lo nu xruti cu bilga lo ka zvati le selci'a noi vasru " & $reader.text.len &
+      " me `byte` .i ku'i `" & $at & "`"
   var
     edge = at  # le krasi be le selci'avla
     k = reader.items.high
@@ -1153,7 +1167,7 @@ func finish*(reader: var ReaderLive): ChangeNif =
   ##       mulselci'a cu se tcidu
   ##   .i ro jgena poi stali cu selbe'i
   ##   .i se ki'u bo `NIF` vasru lo jgena pe ro pagbu be le selci'a
-  doAssert not reader.is_ended, "Live text should end once."
+  doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka fanmo pa roi"
   reader.is_ended = true
   var start = reader.start
   for n in 0 ..< reader.openers.len: start = min(start, reader.openers[n].start)
@@ -1170,7 +1184,7 @@ func toSentences*(piece: string): seq[string] =
   ##   .i le cmavo cu krasi lo jufra .a lo ju'agri
   ##   .i le spisa cu jalge lo nu jmina ro le selka'a
   ##   .i se ki'u bo le samtci cu tcidu pa jufra ca ro nu `event loop` carna kei va'o lo nu le papri
-  ##       cu dunda no gunka to `Architect` jdice di'u bu'u `#859` toi
+  ##       cu dunda no gunka to `Architect` jdice la'e di'u bu'u `#859` toi
   ##
   ## ni'o va'o lo nu le porsi be lo valsi cu to'e curmi le spisa kei le porsi cu katna le spisa ne'i
   ##     lo valsi po'o poi lidne le nu to'e curmi
@@ -1209,9 +1223,11 @@ func combine*(changes: openArray[ChangeNif], nif: string): ChangeNif =
   ##   .i ro valsi poi le cenba cu jarco ke'a krasi bu'u lo stuzi poi na lidne le stuzi pe le cenba
   ##   .i se ki'u bo le jalge cu jorne le selci'a le mecraistu ta'i lo nu ro cenba cu jorne le
   ##       selci'a lo stuzi pe vo'a
-  doAssert changes.len > 0, "Changes should be one or more; got none."
+  doAssert changes.len > 0, "su'o cenba cu bilga lo ka zasti .i ku'i no cenba cu zasti"
   result = ChangeNif(at: changes[0].at, start: changes[0].start, tail: changes[^1].tail)
   for k in 1 ..< changes.len:
     result.at = min(result.at, changes[k].at)
     result.start = min(result.start, changes[k].start)
   result.text = nif[result.at .. ^1]
+  when IS_TIMED:
+    for change in changes: result.times.add change.times

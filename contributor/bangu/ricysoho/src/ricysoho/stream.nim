@@ -25,7 +25,7 @@
 ## ni'o le genturfa'i cu tcidu pa valsi fi lo selci'avla poi zvati lo jbini be lo sinxa ku'o va'o lo
 ##     nu le lerfu .e slaka bu .e lo brale'u pe le selci'avla cu curmi
 ##   .i va'o lo drata le genturfa'i cu fendi le selci'avla fi lo valsi
-##   .i `Architect` jdice di'u bu'u `#811`
+##   .i `Architect` jdice la'e di'u bu'u `#811`
 ##   .i ki'u bo `CLL 4.1` cusku lo du'u lo sance pe lo porsi be lo valsi cu se fendi fo pa tadji
 ##       po'o
 ##   .i `CLL 3.3` curmi ji'a lo nu lo draselci'a cu claxu denpa bu
@@ -46,7 +46,7 @@
 ##   .i lo selci'avla poi claxu lo brale'u cu basna lo slaka po'o poi lidne lo romoi slaka pe le
 ##       selci'avla
 ##   .i lo selci'avla poi vasru lo brale'u cu basna ro slaka poi le brale'u cu sinxa ke'a
-##   .i `Architect` jdice di'u to `D3 a` bu'u `#811` toi
+##   .i `Architect` jdice la'e di'u to `D3 a` bu'u `#811` toi
 ##   .i se ki'u bo ro brivla cu vasru lo brale'u gi'a fanmo lo slaka poi se kancu mu'i lo nu basna
 ##   .i le genturfa'i cu tcidu `mi broda` fi `mibroda` gi'e tcidu `mibro da` fi `MIbroda` gi'e tcidu
 ##       `e speranto` fi `.esperanto` to `Example 19.78` toi gi'e tcidu pa fu'ivla fi `klamaku`
@@ -89,7 +89,7 @@
 ##       `CLL 3.9` .e `CLL 4.2` .e `CLL 4.7` .e `CLL 4.8` .e `CLL 4.9`
 ##   .i ro da poi valsi zo'u le tadji cu troci da .e ro valsi poi lidne da
 ##   .i se ki'u bo lo temci cu simsa lo tenfa be lo clani be le selci'avla be'o bei li 3
-##   .i di'u se kanpe
+##   .i la'e di'u se kanpe
 ##   .i lo valsi poi selci'a ta'i lo nu sepli cu cliva le tadji
 ##
 ## ni'o lo denpa cu mapti `CLL 4.9`
@@ -303,7 +303,7 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
   WORD_COMPOUND = "pi'e"
     ## le cmavo poi ro boi denpa bu pe lo porsi be lo lerfu cu sinxa ke'a va'o lo nu le porsi cu
     ##     vasru su'o re boi denpa bu
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D5 c`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D5 c`
     ##   .i zo pi'e cu fendi lo pagbu be lo namcu to `CLL 18.10` toi
     ##   .i lo mupli po'u `CLL 18.74` .e `CLL 18.76` cu pilno zo pi'e ne'i lo namcu poi vasru ci
     ##       pagbu
@@ -315,14 +315,14 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     ("¥", @["ponjo", "ja", "jungo", "rupnu"]),
   ]
     ## lo jdini sinxa .e lo valsi poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D1 a`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D1 a`
     ##   .i `jbovlaste` vasru zo ronru'u
     ##   .i ro drata sinxa cu sinxa lo rupnu pe su'o re gugde
     ##   .i se ki'u bo lo valsi pe `$` .e `£` .e `¢` cu cusku no gugde
     ##   .i lo valsi pe `¥` cu cusku le re gugde poi pilno le sinxa
   LUT_CMAVO_BY_PREFIX = [("+", "ma'u"), ("-", "ni'u"), ("−", "ni'u"), ("~", "ji'i")]
     ## lo sinxa poi lidne lo namcu .e le cmavo pe `PA` poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D4 b`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D4 b`
     ##   .i le sinxa cu pagbu le namcu poi le sinxa cu lidne ke'a to `CLL 18.3` .e `CLL 18.9` toi
     ##   .i ji'a le sinxa cu ka'e lidne lo sinxa pe `LUT_CMAVO_BY_CONSTANT` .a lo jdini sinxa poi
     ##       lidne le namcu to `D7 c` toi
@@ -351,7 +351,7 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
   WORDS_AMOUNT_CLOSING = ["be'o", "ku"]
     ## le valsi poi fanmo lo klani be lo jdini
     ##   .i no bavla'i valsi cu zvati le klani
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D2 a`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D2 a`
   MARKS_BOUNDARY* = Whitespace + {'.'}
     ## lo sinxa poi ka'e fendi lo valsi to `CLL 3.3` toi
     ##   .i lo kutle'u .e denpa bu
@@ -644,7 +644,8 @@ func refusalWritten(spelling: Spelling, start: int): ReadingStream =
   let whole = spelling.letters.readWord
   if not whole.is_word and whole.refusal != Refusal.Stream:
     return refuse(whole.refusal, start, whole.detail)
-  doAssert spelling.capitals.len > 0, "Written word whose letters read should break 3.9 by capital."
+  doAssert spelling.capitals.len > 0, "lo brale'u po'o cu bilga " &
+    "lo ka krinu lo nu `CLL 3.9` cu to'e curmi lo valsi poi lo lerfu pe ke'a cu se tcidu"
   refuse(Refusal.Stress, spelling.places[spelling.capitals[0]])  # `CLL 3.9`
 
 
@@ -796,7 +797,7 @@ func isEdge(syllables: openArray[Syllable], k: int): bool =
   ## jdice lo du'u xu kau lo valsi cu ka'e krasi bu'u le slaka po'u `k` gi'a fanmo pu le slaka
   ##   .i lo korbi be le selci'avla cu korbi lo valsi
   ##   .i zoi gy. ' .gy. cu na krasi lo valsi to `CLL 3.3` toi
-  ##   .i lo karsna cu na krasi lo valsi va'o lo nu no denpa cu lidne ke'a to `CLL 4.9` toi
+  ##   .i lo karsna cu na krasi lo valsi va'o lo nu no denpa cu lidne le karsna to `CLL 4.9` toi
   ##   .i lo slaka poi se basna cu lidne su'o slaka poi se kancu gi'e pagbu le valsi pe le se basna
   ##       to `CLL 3.9` toi
   ##   .i se ki'u bo lo cmavo poi se basna gi'e lamji lo claxu slaka cu na se tcidu
@@ -948,10 +949,10 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ##       ta'i zo pi
   ##   .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu du pa valsi poi le
   ##       genturfa'i cu tcidu ke'a ta'i zo ki'o
-  ##   .i `Architect` jdice di'u bu'u `#991` ta'i `D1 a`
+  ##   .i `Architect` jdice la'e di'u bu'u `#991` ta'i `D1 a`
   ##   .i ku'i va'o lo nu lo porsi be lo lerfu cu vasru su'o re boi denpa bu kei ro boi denpa bu pe
   ##       le porsi cu sinxa zo pi'e to `runDigits` toi
-  ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D5 c`
+  ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D5 c`
   ##   .i lo drata slaka bu poi se lidne pa lerfu cu se to'e curmi to `CLL 3.3` toi
   ##   .i `wordsLetters` tcidu ro drata pagbu
   ##
@@ -959,13 +960,13 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ##   .i zo lo .e lo valsi pe le sinxa .e zo be .e zo li cu lidne le namcu
   ##   .i zo be'o .e zo ku cu se lidne le namcu
   ##   .i lo jdini sinxa poi pencu no namcu .a re namcu cu se to'e curmi
-  ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D2 a` .e `D3 a`
+  ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D2 a` .e `D3 a`
   ##   .i ji'a ro namcu cu ponse su'e pa jdini sinxa ki'u lo nu le jdini klani cu vasru lo valsi
   ##       pe pa sinxa po'o
   ##   .i lo jdini sinxa poi pencu lo sinxa pe pa namcu cu pencu le namcu
   ##   .i se ki'u bo zoi gy. -$5 .gy. .e zoi gy. $-5 .gy. cu sinxa lo'u lo rupnu be li ni'u mu
   ##       be'o ku le'u
-  ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D7 c`
+  ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D7 c`
   ##   .i ji'a zoi gy. 5€-5 .gy. cu se to'e curmi ki'u lo nu le jdini sinxa cu pencu re namcu to
   ##       `D8 a` pe `#1003` toi
   ##   .i ji'a lo jdini sinxa poi le namcu pe ke'a cu vasru zoi gy. % .gy. cu se to'e curmi mu'u
@@ -1072,7 +1073,7 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
       inc at
       continue
     if at > start and text[at - 1] in DIGITS_STREAM and text[at] in {'.', ','}:
-      # denpa bu cu zvati ne'i le selci'avla va'o po'o lo nu lo lerfu cu lidne ke'a to
+      # denpa bu cu zvati ne'i le selci'avla va'o po'o lo nu lo lerfu cu lidne denpa bu boi to
       #     `isBoundary` toi
       var count = 0  # lo klani be lo lerfu poi slaka bu cu lidne ke'a
       while at + 1 + count < finish and text[at + 1 + count] in DIGITS_STREAM: inc count
@@ -1206,7 +1207,7 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
   ##   .i cusku le stuzi be le pagbu
   ##
   ## ni'o va'o lo nu `is_lohu` jetnu kei le selci'a cu cfari ne'i lo valsi poi zo lo'u sitna ke'a
-  ##   .i lo mivyselci'a cu tcidu le selci'a ta'i di'u ba zo lo'u noi ca'o denpa
+  ##   .i lo mivyselci'a cu tcidu le selci'a ta'i la'e di'u ba zo lo'u noi ca'o denpa
   ##
   ## ni'o lo selci'a poi zo zoi .a zo la'o sitna ke'a mulno gi'e du pa valsi pe le porsi gi'e na
   ##     selga'i

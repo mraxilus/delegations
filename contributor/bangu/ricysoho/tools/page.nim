@@ -49,6 +49,8 @@ type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
 const  # lo stodi pe le zbasu be le papri
   PATH_ENTRY = "src" / "browser" / "tree_page.nim"  ## le krasi datnyvei pe le samtci pe le papri
   PATH_COMPILED = "build" / "page" / "tree.js"  ## le se fanva samtci pe le papri
+  DEFINE_TIMED* = "ricysoho.timed"
+    ## lo cuxna poi rinka lo nu le genturfa'i cu ka'e merli lo temci to `timings.nim` toi
   PATH_SHELL* = "pages" / "tree.html"  ## le calku poi le papri cu selzba ne'i ke'a
   PATH_PAGE* = "build" / "tree.html"  ## le selzbapapri
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
@@ -91,7 +93,8 @@ func mediaType(name: string): string =
 proc digestText*(text: string): string =
   ## dunda lo snina'u pe le selci'a ta'i `SHA-256` sepi'o `sha256sum`
   let (output, code) = execCmdEx("sha256sum", input = text)
-  if code != 0: raise newException(OSError, "Digest should be read; got `" & output & "`.")
+  if code != 0: raise newException(OSError, "le snina'u cu bilga lo ka ka'e se tcidu .i ku'i `" &
+      output & "`")
   output.splitWhitespace[0]
 
 
@@ -109,21 +112,22 @@ proc fontFaces*(): Table[string, string] =
     (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
       " fetch-assets " & names.quoteShellCommand)
   if code != 0:
-    raise newException(OSError, "`koch fetch-assets` should serve every font face; got exit `" &
-        $code & "`: " & output.strip)
+    raise newException(OSError, "`koch fetch-assets` cu bilga lo ka sabji ro lertai .i ku'i le " &
+        "famna'u cu du `" & $code & "` .i le samtci cu cusku `" & output.strip & "`")
   var paths: seq[string]
   for line in output.strip.splitLines:
     if line.strip.len > 0 and fileExists(line.strip): paths.add line.strip
   if paths.len != names.len:
-    raise newException(OSError, "`koch fetch-assets` should name one path for each of " &
-        $names.len & " font faces; got " & $paths.len & ".")
+    raise newException(OSError, "`koch fetch-assets` cu bilga lo ka cusku " & $names.len &
+        " judri be lo lertai .i ku'i cusku `" & $paths.len & "`")
   for k in 0 ..< names.len: result[names[k]] = readFile(paths[k])
 
 
 proc compiledPage*(): string =
   ## fanva le samtci pe le papri to `src/browser/tree_page.nim` toi gi'e dunda le selci'a pe ri
-  if compileJs(PATH_ENTRY, PATH_COMPILED) != 0:
-    raise newException(OSError, "Script of page should compile; got `" & PATH_ENTRY & "`.")
+  if compileJs(PATH_ENTRY, PATH_COMPILED, [DEFINE_TIMED]) != 0:
+    raise newException(OSError, "le fanva cu bilga lo ka fanva le samtci pe le papri .i ku'i `" &
+      PATH_ENTRY & "`")
   readFile(PATH_COMPILED)
 
 
@@ -154,26 +158,26 @@ proc builtPage*(script: string, faces: Table[string, string]): string =
   ## zbasu le papri le calku po'u `pages/tree.html`
   ##   .i punji le tarmi .e lo lertai gi'e ba bo punji `script`
   if "</script" in script.toLowerAscii:
-    raise newException(ValueError, "Script should never close its element; it would close " &
-        "element it stands in.")
+    raise newException(ValueError, "le samtci cu bilga lo ka vasru no famvla be le pagbu be le " &
+        "papri be'o poi vasru le samtci")
   result = readFile(PATH_SHELL)
   for token in [TOKEN_STYLE, TOKEN_WORKS, TOKEN_SCRIPT]:
     if result.count(token) != 1:
-      raise newException(ValueError, "Shell should hold token once; got `" & token & "` " &
-          $result.count(token) & " times.")
+      raise newException(ValueError, "le calku cu bilga lo ka vasru `" & token & "` pa roi .i " &
+          "ku'i vasru " & $result.count(token) & " roi")
   result = result.replace(TOKEN_STYLE, STYLE_SHARED & STYLE_TREE)
   for name in result.fontFacesAsked:
     result = result.replace(TOKEN_EMBED & name & "@",
         "data:" & mediaType(name) & ";base64," & encode(faces[name]))
   if TOKEN_EMBED in result:
-    raise newException(ValueError, "Shell should hold no token build fills no more; got `" &
-        TOKEN_EMBED & "`.")
+    raise newException(ValueError, "le calku cu bilga lo ka vasru no sinxa poi no da basti ke'a " &
+        ".i ku'i `" & TOKEN_EMBED & "`")
   for message in Message:
     result = result.replace(TOKEN_WORD & $message & "@",
         MESSAGES[message][Language.English].escaped)
   if TOKEN_WORD in result:
-    raise newException(ValueError, "Shell should name messages of table alone; got `" &
-        TOKEN_WORD & "`.")
+    raise newException(ValueError, "le calku cu bilga lo ka sinxa lo notci pe le liste po'o .i " &
+        "ku'i `" & TOKEN_WORD & "`")
   result = result.replace(TOKEN_WORKS, worksJson(getCurrentDir()).escaped)
   result = result.replace(TOKEN_SCRIPT, script)
 
@@ -183,4 +187,4 @@ proc writePage*(): int =
   let page = builtPage(compiledPage(), fontFaces())
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
-  echo "sha256 ", page.digestText, ", bytes ", page.len
+  echo "le snina'u cu du `", page.digestText, "` .i le papri cu vasru ", $page.len, " me `byte`"

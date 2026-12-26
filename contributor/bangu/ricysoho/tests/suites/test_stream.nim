@@ -15,7 +15,7 @@
 ##
 ## ni'o lo se cipra na ca vasru lo cunpoi poi vasru lo cmene .a lo fu'ivla .a lo nu sitna
 ##   .i le cipra cu cipra le cmene .e le fu'ivla .e le nu sitna sepi'o lo mupli pe `CLL` po'o
-##   .i `test_prose.nim` cipra lo nu sitna ta'i di'u
+##   .i `test_prose.nim` cipra lo nu sitna ta'i la'e di'u
 
 {.experimental: "strictFuncs".}
 
@@ -44,7 +44,7 @@ const  # lo stodi pe le cipra pe le porsi be lo valsi
     ("¥", @["ponjo", "ja", "jungo", "rupnu"]),
   ]
     ## lo jdini sinxa .e lo valsi poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D1 a`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D1 a`
   WORDS_SIGNED = [
     "lo", "be", "li", "be'o", "ku", "ronru'u", "rupnu", "fepni", "ponjo", "ja", "jungo",
   ]
@@ -59,10 +59,10 @@ const  # lo stodi pe le cipra pe le porsi be lo valsi
     ##   .i ro le selci'a cu vasru su'e xa pagbu pe `MARKS_SIGNED`
   PREFIXES_RULED = [("+", "ma'u"), ("-", "ni'u"), ("−", "ni'u"), ("~", "ji'i")]
     ## lo sinxa poi lidne lo namcu .e le cmavo pe `PA` poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D4 b`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D4 b`
   CONSTANTS_RULED = [("π", @["pai"]), ("∞", @["ci'i"]), ("½", @["pa", "fi'u", "re"])]
     ## lo sinxa poi sinxa pa namcu .e le cmavo pe `PA` poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D4 b`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D4 b`
   MARKS_PREFIXED = ["1", "a", " ", "-", "−", "%", "π", "½", "€"]
     ## lo pagbu poi le flalu pe `D4 b` cu zbasu lo selci'a sepi'o ke'a
     ##   .i lo lerfu po'u `1` .e lo lerfu po'u `a` .e pa kutle'u .e xa sinxa
@@ -892,7 +892,7 @@ func numberedRead(written: string): tuple[words, cmavo: seq[string], refused: Op
   ##   .i va'o lo drata le cmavo cu du zo pi
   ##   .i denpa bu poi na zvati lo jbini be re lerfu cu fendi
   ##   .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu du pa valsi
-  ##   .i slaka bu poi na mapti di'u cu se to'e curmi
+  ##   .i slaka bu poi na mapti la'e di'u cu se to'e curmi
   ##   .i le fancu cu ciska le javni ji'a gi'e pilno no fancu pe `stream.nim`
   func isInner(at: int): bool =
     ## jdice lo du'u le lerfu po'u `at` cu pagbu lo namcu
@@ -1167,7 +1167,7 @@ suite "Internal: Stream":
       var longer: seq[string]
       for text in written:
         let (words, cmavo, refused) = text.numberedRead
-        checkpoint "li " & text
+        checkpoint "`li " & text & "`"
         if refused.isSome:
           # slaka bu poi na mapti `D1 a` cu se to'e curmi bu'u le stuzi pe vo'a
           let refusal = ("li " & text).refusalRead
@@ -1364,7 +1364,7 @@ suite "Internal: Stream":
 
   test "Each word that a digit or a sign stands for names bytes of that digit or sign":
     # le ctuca pe la rictaigau cu jarco le smuni be ro valsi poi pa lerfu .a pa sinxa cu sinxa ke'a
-    #   .i `Architect` jdice di'u bu'u `#1101` ta'i `D3 a`
+    #   .i `Architect` jdice la'e di'u bu'u `#1101` ta'i `D3 a`
     #   .i ro valsi pe le jdini klani poi na valsi pe le sinxa cu sinxa no da
     for (text, signs) in [
         ("mi klama", @["", ""]), ("10", @["1", "0"]), ("1.5", @["1", ".", "5"]),

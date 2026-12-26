@@ -86,7 +86,7 @@
 ##   .i le fanmo cu du le stuzi pe zo fa'o poi fanmo le selci'a
 ##   .i va'o lo drata le fanmo cu du le stuzi poi se lidne le selci'a
 ##   .i se ki'u bo lo selci'a poi se lidne zo fa'o muvdu no stuzi poi le se tcidu cu cmene ke'a
-##   .i lo mivyselci'a cu nitcu di'u ba lo nu zo fa'o se tcidu
+##   .i lo mivyselci'a cu nitcu la'e di'u ba lo nu zo fa'o se tcidu
 ##
 ## ni'o lo nu jarco ro srera zo'u `readTextMarked` ranji lo nu tcidu ba ro srera to `#859` toi
 ##   .i se ki'u bo lo drata samtci cu cikre le selci'a sepi'o le tricu pe le selci'a
@@ -165,8 +165,10 @@ type  # lo klesi pe le prosa
       ## le gerna pe `CLL 21.1` to'e curmi le genvla
       ##   .i `rule` cmene le javni poi sisti bu'u le stuzi
     Depth
-      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` pe `grammar.nim` toi
-      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse
+      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` .a `NESTS_MOST` pe
+      ##     `grammar.nim` toi
+      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse ku'o .a le pamoi kravla poi
+      ##       dukse
     Su
       ## no nu to'e curmi
       ##   .i zo su fanmo le selci'a poi lidne ri
@@ -244,7 +246,7 @@ type  # lo klesi pe le prosa
     ## lo se tcidu pe ro pagbu be lo selci'a
     ##   .i ji'a le se tcidu cu jarco lo nu vimcu poi klama pu le selci'a ku'o .e lo nu sitna poi
     ##       denpa lo famvla pe vo'a
-    ##   .i lo mivyselci'a cu tcidu di'u ba le pagbu to `readTextParts` toi
+    ##   .i lo mivyselci'a cu pilno la'e di'u ba le pagbu to `readTextParts` toi
     reading*: ReadingMarked
       ## lo se tcidu poi le genja be ke'a cu vasru lo jgena pe ro pagbu be le selci'a ge'u .e ro
       ##     pagbu poi se to'e curmi gi'e zvati lo jbini be le pagbu be le selci'a ku'o ta'i le
@@ -371,7 +373,8 @@ func isSelmaho(word: Occurrence, selmaho: set[Selmaho]): bool =
 func isClosingLohu*(words: openArray[Occurrence]): bool =
   ## jdice lo du'u xu kau le valsi cu vasru zo le'u poi no zo zo sitna ke'a
   ##   .i le me zo le'u cu fanmo lo me zo lo'u me'u poi lidne le valsi
-  ##   .i ta'i di'u le porsi be lo valsi cu tcidu lo valsi poi zo lo'u sitna ke'a to `CLL 19.9` toi
+  ##   .i ta'i la'e di'u le porsi be lo valsi cu tcidu lo valsi poi zo lo'u sitna ke'a to `CLL 19.9`
+  ##       toi
   var is_quoting = false
   for k in 0 ..< words.len:
     template word: untyped = words[k]
@@ -754,7 +757,7 @@ func writtenAt(text: string, at: int): Slice[int] =
   ##   .i le stuzi cu du lo porsi be lo stuzi poi no sinxa poi zvati lo jbini be lo valsi cu fendi
   ##       ke'a
   doAssert at < text.len and not text.isBoundary(at),
-      "Stream should refuse byte of written word; got byte " & $at & "."
+      "le stuzi poi se to'e curmi cu bilga lo ka zvati lo valsi .i ku'i `" & $at & "`"
   var (a, b) = (at, at)
   while a > 0 and not text.isBoundary(a - 1): dec a
   while b + 1 < text.len and not text.isBoundary(b + 1): inc b
@@ -811,7 +814,8 @@ func placeRefused*(tree: var Node, reads: openArray[bool], span: Slice[int]) =
   ##
   ## ni'o le tricu cu vasru lo pagbu pe `span` zi'e poi se tcidu
   ##   .i `span` du pa selci'a poi zo su fendi ke'a
-  ##   .i lo nu jmina lo pagbu be lo selci'a cu punji ro pagbu ta'i di'u ji'a to `merge.nim` toi
+  ##   .i lo nu jmina lo pagbu be lo selci'a cu punji ro pagbu ta'i le mintu tadji to
+  ##       `merge.nim` toi
   var
     # lo pagbu poi se tcidu gi'e sruri le porsi
     runs: seq[tuple[before, after: Option[int], leaves: seq[Node]]]
@@ -877,7 +881,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
   ##
   ## ni'o le tricu cu stali lo ka kunti
   ##   .i le se tcidu cu jarco lo nu vimcu .e lo nu sitna poi denpa
-  ##   .i lo mivyselci'a cu tcidu di'u ba le pagbu
+  ##   .i lo mivyselci'a cu pilno la'e di'u ba le pagbu
   ##
   ## ni'o zo su zvati pa pagbu pe vo'a
   ##   .i zo su fanmo le selci'a poi lidne ri to lo seljdi pe `#859` toi
@@ -964,7 +968,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     if grouped.isSome:
       pieces = grouped.get
       break
-    doAssert offender.len > 0, "Rule refusing words should name them."
+    doAssert offender.len > 0, "lo javni poi to'e curmi lo valsi cu bilga lo ka cusku lo valsi"
     units.add Unit(words: offender.mapIt(indexes[alive[it]]), is_read: false, refusal: refusal)
     for k in countdown(offender.high, 0): alive.delete(offender[k])
 

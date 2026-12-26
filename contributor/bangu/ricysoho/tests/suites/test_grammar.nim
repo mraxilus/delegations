@@ -28,13 +28,16 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, math, options, random, sequtils, sets, strutils, unittest]
+import std/[
+  algorithm, importutils, math, options, random, sequtils, sets, strutils, tables, unittest
+]
 
 import ../../src/ricysoho/[grammar {.all.}, prose, selmaho, stream]
 import ../../src/ricysoho/lists/cmavo
 import ../articles_wikipedia/articles
 import ../cll/examples
 import ../sample_tatoeba/sentences
+import ./texts_built
 
 
 type  # lo klesi pe lo mupli pe `CLL`
@@ -60,6 +63,27 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_ELIDED = 12
     ## lo te kancu be lo mupli pe le vi datnyvei zi'e poi ciska lo fanmo valsi po'o ne'i lo kurfa
     ##     grile'u
+  COUNTS_DEEP = [20, 28, 36, 90]
+    ## lo te kancu be lo mintu gensu'a poi selvau lo mintu gensu'a to `textsNested` toi
+  COUNT_TRACES = 400  ## lo te kancu be lo cunso porsi poi se zbasu tezu'e lo nu cipra `isFewer`
+  COUNT_PAIRS_LEAST = 2000  ## lo te kancu be lo remei poi tcidu lo mintu klani be lo genvla
+  COUNT_OPENED = 12
+    ## lo te kancu be lo jufra poi bavla'i re kravla poi ca'o kalri be'o .e lo kravla to `bounds`
+    ##     toi
+  TEXTS_LONG = [
+    ("lu ", ".i mi klama ", 150), ("lu ", ".ije mi klama ", 150),
+    ("mi klama ", ".i ba bo mi klama ", 60),
+  ]
+    ## lo krasi be pa clani selci'a be'o .e lo jufra poi rapli ku'o .e lo te kancu be lo jufra be'o
+    ##     pe le cmalu selci'a to `#1846` toi
+    ##   .i le barda selci'a cu vasru re fukpi be ro jufra pe le cmalu selci'a
+    ##   .i le barda selci'a poi zo lu krasi ke'a cu dukse fi `DEPTH_MOST` va'o lo nu ro jufra cu
+    ##       jmina lo te kancu be lo jvasni
+  PERCENT_WORK_MOST = 225
+    ## lo jimte be lo te kancu be lo gunka be'o va'o lo nu le te kancu pe le cmalu selci'a cu du li
+    ##     100
+    ##   .i li 200 cu sinxa lo nu le gunka cu zensmi lo ni le selci'a cu clani
+  COUNT_DEEP_LEAST = 12  ## lo te kancu be lo selci'a poi dukse gi'e se cipra
   COUNT_KEYS_LEAST = 5000
     ## lo klani be lo cmima pe le romoi selcmi poi le cipra be lo nu sisku cu tcidu ke'a
   PROBES_KEY_MOST = 3
@@ -196,7 +220,8 @@ func occurrencesRead(text: string): seq[Occurrence] =
   ## tcidu lo porsi be lo valsi gi'e liste le valsi
   ##   .i lo porsi be lo valsi pe ro mupli pe `CLL` cu se tcidu ro roi
   let reading = text.readStream
-  doAssert reading.is_read, "Stream of example should read; got `" & text & "`."
+  doAssert reading.is_read, "le porsi be lo valsi pe le mupli cu bilga lo ka se tcidu .i ku'i `" &
+      text & "`"
   reading.occurrences
 
 
@@ -206,7 +231,8 @@ func readingRead(text: string): ReadingGrammar =
   var terminals: seq[Terminal]
   for occurrence in text.occurrencesRead:
     let terminal = occurrence.reading.toTerminal
-    doAssert terminal.isSome, "Word of example should be terminal; got `" & occurrence.text & "`."
+    doAssert terminal.isSome, "ro valsi pe le mupli cu bilga lo ka genvla .i ku'i `" &
+        occurrence.text & "`"
     terminals.add terminal.get
   terminals.readGrammar
 
@@ -301,7 +327,7 @@ func spansRead(text, rule: string): seq[Slice[int]] =
   ## tcidu lo selci'a ja'i le gerna gi'e liste lo selku'e be ro jgena pe `rule` be'o poi vasru su'o
   ##     re valsi
   let tree = text.treeRead
-  doAssert tree.isSome, "Grammar should read example; got `" & text & "`."
+  doAssert tree.isSome, "le gerna cu bilga lo ka tcidu le mupli .i ku'i `" & text & "`"
   tree.get.spans(rule)
 
 
@@ -316,7 +342,7 @@ func numbers(node: Node): seq[Slice[int]] =
 func numbersRead(text: string): seq[Slice[int]] =
   ## tcidu lo selci'a ja'i le gerna gi'e liste lo selku'e be ro jgena pe `number`
   let tree = text.treeRead
-  doAssert tree.isSome, "Grammar should read example; got `" & text & "`."
+  doAssert tree.isSome, "le gerna cu bilga lo ka tcidu le mupli .i ku'i `" & text & "`"
   tree.get.numbers
 
 
@@ -334,7 +360,7 @@ func runsRead(text: string): seq[Slice[int]] =
   ##     `lerfu-string`
   ##   .i `readText` jorne ro valsi .e zo bu poi lidne ke'a ku'o lo lerfu valsi to `CLL 17.4` toi
   let reading = text.readText
-  doAssert reading.is_read, "Text of example should read; got `" & text & "`."
+  doAssert reading.is_read, "le mupli cu bilga lo ka se tcidu .i ku'i `" & text & "`"
   reading.tree.runs
 
 
@@ -355,6 +381,17 @@ func shape(node: Node): string =
   ## ciska le tricu ta'i lo namcu pe lo javni noi vasru lo stuna'u pe lo genvla
   if node.is_terminal: return $node.at
   $node.number & "(" & node.children.mapIt(it.shape).join(" ") & ")"
+
+
+func readWhole(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar =
+  ## tcidu lo genvla ta'i lo nu `NESTS_MOST` na jimte
+  chart.readWhole(terminals, none(int))
+
+
+func readWhole(terminals: openArray[Terminal]): ReadingGrammar =
+  ## tcidu lo genvla pe le selci'a sepi'o lo mulcmi poi cnino
+  var chart: Chart
+  chart.readWhole(terminals)
 
 
 func shape(reading: ReadingGrammar): string =
@@ -538,7 +575,7 @@ suite "Chapter 18":
   test "Section 18.16":
     check "li fu'a reboi ci su'i du li mu".treeRead.isSome  # `CLL 18.110`
     # lo pu tadji be lo nu cuxna lo tricu pu cirko le mupli po'u `CLL 18.111`
-    #   .i lo nu cipra ro mupli pe `CLL` pu facki di'u
+    #   .i lo nu cipra ro mupli pe `CLL` pu facki la'e di'u
     check "li fu'a reboi ci pi'i voboi mu pi'i su'i du li rexa".treeRead.isSome  # `CLL 18.111`
     # zo boi fendi re namcu poi lamji to `CLL 18.6` toi
     #   .i se ki'u bo le mupli pe `CLL 18.110` cu ciska lo'u reboi ci su'i le'u
@@ -590,6 +627,29 @@ suite "Internal: Grammar":
         keys.incl key
     check count_over == 0  # le namcu cu mleca li 2 te'a 31
     check keys.len == 4 * heads  # pa namcu cu sinxa pa jvasni .e pa krasi po'o
+
+
+  test "Key of each item in widest part stays below 2^31 and names one item, and wider part stops":
+    # pa pagbu cu ka'e vasru lo genvla poi mleca `WIDTH_KEY` to `#1398` toi
+    #   .i le cipra cu tcidu ro basyjva .e ro stuzi ne'i pa basyjva .e le traji krasi
+    privateAccess(Grammar)
+    privateAccess(Chart)
+    const widest = WIDTH_KEY - 1
+    var
+      keys = initHashSet[int]()
+      count_over = 0
+    for production in 0..<GRAMMAR_EBNF.productions.len:
+      for dot in 0..<WIDTH_BODY:
+        for origin in [0, widest]:
+          let key = int(keySeen(production, dot, origin, widest))
+          if key > int(high(int32)): inc count_over
+          keys.incl key
+    check count_over == 0  # le namcu cu mleca li 2 te'a 31
+    check keys.len == 2 * WIDTH_BODY * GRAMMAR_EBNF.productions.len  # pa namcu cu sinxa pa cmima
+    var chart: Chart
+    let brivla = "klama".occurrencesRead[0].reading.toTerminal.get
+    expect AssertionDefect:
+      discard chart.fillSets(repeat(brivla, WIDTH_KEY), true)  # `Article IV.4`
 
 
   test "Keys of last set stand in table with few probes, where part holds 2^8 - 1 terminals":
@@ -802,7 +862,7 @@ suite "Internal: Grammar":
         chart.fillCompletions
         for i in 1 ..< read.get.len:
           if not read.get[i].isJoining: continue
-          checkpoint text & " at " & $i
+          checkpoint "`" & text & "` cu se cipra bu'u li " & $i
           # le nu cuxna cu facki no namcu .e no lerfu porsi poi fanmo pu le valsi
           var is_held = true
           for start in 0 ..< i:
@@ -826,6 +886,238 @@ suite "Internal: Grammar":
       check islands == everywhere_fresh.islands(read, 0, read.len).mapIt(it.shape)
       discard islands_first.islands(read, 0, read.len)
       check islands_first.readWhole(read).shape == whole_fresh.readWhole(read).shape
+
+
+  test "Part past limit of open quotations is refused at first one past it, and fills no chart":
+    privateAccess(Chart)
+    privateAccess(ChartsKept)
+    for (opener, closer) in [("lu ", "li'u "), ("to ", "toi "), ("tu'e ", "tu'u ")]:
+      # le romoi poi se curmi
+      let most = opener.repeat(NESTS_MOST) & closer.repeat(NESTS_MOST)
+      check most.readText.is_read  # `NESTS_MOST`
+      # ro tadji cu to'e curmi bu'u le mintu kravla
+      #   .i ji'a lo pagbu poi na pamoi cu se cipra
+      let past = opener.repeat(NESTS_MOST + 1) & "mi klama " & closer.repeat(NESTS_MOST + 1)
+      for before in ["", "mi klama .i "]:
+        checkpoint before & past
+        let
+          reading = (before & past).readText
+          terminals = (before & past).terminalsStream.get
+          first = (if before.len > 0: 3 else: 0)  # le te kancu be lo genvla pe `before`
+        check not reading.is_read and reading.refusal == RefusalText.Depth  # `NESTS_MOST`
+        check reading.start == before.len + NESTS_MOST * opener.len  # `NESTS_MOST`
+        var charts: ChartsKept
+        let node = charts.markPart(terminals, first .. terminals.high)
+        check node.stop.get.at == first + NESTS_MOST  # `NESTS_MOST`
+        check node.children.mapIt(it.at) == toSeq(first .. terminals.high)  # `D1 a` pe `#859`
+      # no mulcmi cu vasru pa selcmi
+      #   .i se ki'u bo le temci cu zensmi po'o lo ni le selci'a cu clani to `#1825` toi
+      for count in [NESTS_MOST + 1, 4 * NESTS_MOST, 40 * NESTS_MOST]:
+        let opened = opener.repeat(count)
+        for text in [opened, opened & "mi klama " & closer.repeat(count)]:
+          checkpoint opener & $count
+          let terminals = text.terminalsStream.get
+          var charts: ChartsKept
+          let node = charts.markPart(terminals, 0 .. terminals.high)
+          check node.stop.get.at == NESTS_MOST and node.stop.get.expected.len == 0  # `NESTS_MOST`
+          check charts.whole.sets.len == 0 and charts.everywhere.sets.len == 0  # `#1825`
+          check node.children.mapIt(it.at) == toSeq(0 ..< terminals.len)  # `D1 a` pe `#859`
+
+
+  test "Part before last ends at each place where last part begins, and chart walks shorter list":
+    privateAccess(Chart)
+    privateAccess(Grammar)
+    privateAccess(Production)
+    privateAccess(Symbol)
+    # ro boi remei be lo jvasni poi fanmo su'o basyjva cu se cipra pa roi
+    var
+      seen: HashSet[(int, int, bool)]
+      bodies: seq[seq[Symbol]]
+    for production in GRAMMAR_EBNF.productions:
+      let body = production.body
+      if body.len < 2 or body[^2].is_terminal: continue
+      if not seen.containsOrIncl((body[^2].code, body[^1].code, body[^1].is_terminal)):
+        bodies.add body[^2 .. ^1]
+    let texts_opened =
+      ["to to " & ".i mi klama ".repeat(COUNT_OPENED), "to ".repeat(COUNT_OPENED) & "mi klama"]
+    var count_shorter = 0
+    for text in @TEXTS_PASSES & @texts_opened:
+      let terminals = text.terminalsStream.get
+      var chart: Chart
+      discard chart.fillSets(terminals, is_everywhere = false)
+      chart.fillCompletions
+      for finish in 0 .. terminals.len:
+        chart.keys[finish] = chart.completions[finish].keys.toSeq.sorted(compareKeys)
+      for body in bodies:
+        for low in 0 .. terminals.len:
+          let ends = toSeq(low .. terminals.len).filterIt(chart.isDerived(body[0], low, it))
+          if ends.len == 0: continue
+          for finish in low .. terminals.len:
+            let starts_all =
+              toSeq(countdown(finish, low)).filterIt(chart.isDerived(body[1], it, finish))
+            for high in [finish, finish - 1, (low + finish) div 2]:
+              if high < low: continue
+              let
+                starts = starts_all.filterIt(it <= high)
+                walked = toSeq(chart.bounds(body, 0, low, high, finish))
+                is_whole = walked.filterIt(it in ends) == starts.filterIt(it in ends)
+              if not is_whole or walked.len > max(KEYS_WALKED, ends.len):
+                checkpoint text & " " & $body & " " & $(low, high, finish, starts, ends, walked)
+                check false  # `bounds`
+              if walked.len < starts.len and starts.len > KEYS_WALKED: inc count_shorter
+    check count_shorter > 0  # `Chart.ends`
+
+
+  test "Shorter lists that chart chooses first are all lists that long list is built from":
+    # le jicmu tadji cu cipra ro stuzi ca ro nu cadzu
+    privateAccess(Chart)
+    privateAccess(Grammar)
+    privateAccess(Production)
+    privateAccess(Symbol)
+    var count_apart = 0
+    for text in [
+      "mi klama " & ".i ba bo mi klama ".repeat(4) & ".i do cadzu .ije mi klama",
+      "to to " & ".i mi klama ".repeat(4), "li pa re ci vo mu", "mi .e do .a ti .o ta klama",
+      "ta melbi ke cmalu nixli ckule ke'e",  # `CLL 5.36`
+    ]:
+      let terminals = text.terminalsStream.get
+      var chart: Chart
+      discard chart.fillSets(terminals, is_everywhere = false)
+      chart.fillCompletions
+      var chosen = chart  # lo mulcmi poi ro liste cu selcu'a ne'i ke'a
+      for head in 0 ..< GRAMMAR_EBNF.names.len:
+        if not GRAMMAR_EBNF.lists[head]: continue
+        let list = Symbol(is_terminal: false, code: head)
+        for start in 0 .. terminals.len:
+          for finish in start + 1 .. terminals.len:
+            if not chart.isDerived(list, start, finish): continue
+            var reached = @[finish]
+            for ending in countdown(finish, start + 1):
+              if ending notin reached: continue
+              for p in GRAMMAR_EBNF.heads[head]:
+                let body = GRAMMAR_EBNF.productions[p].body
+                if body.len != 2 or body[0] != list: continue
+                for bound in countdown(ending - 1, start):
+                  if keyCompleted(head, start) notin chart.completions[bound]: continue
+                  if chart.isDerived(body[1], bound, ending) and bound notin reached:
+                    reached.add bound
+            check chart.listsShorter(head, start, finish) == reached[1 .. ^1].sorted
+              # `listsShorter`
+            if not reached.isSorted(Descending): inc count_apart
+            check chosen.choose(head, start, finish)
+            check chosen.listsShorter(head, start, finish).len == 0  # `listsShorter`
+    check count_apart > 0  # su'o cnino stuzi cu jbini re stuzi poi pu se facki
+
+
+  test "Trace with fewer closed rules at first difference is fewer, however its parts are joined":
+    # le jicmu tadji cu ciska ro porsi gi'e karbi lo te kancu be lo mulno bu'u ro stuzi
+    #   .i `t` cu sinxa lo nu tcidu pa genvla
+    #   .i `c` cu sinxa lo nu pa javni sinxa cu mulno
+    var
+      rng = initRand(SEED_KEPT)
+      traces: seq[Trace] = @[(0, 0, 0, 0), (0, 0, 0, 1)]
+      written = @["", "t"]
+      count, count_equal = 0
+    while traces.len < COUNT_TRACES:
+      # lo clani porsi cu vasru lo tordu porsi poi lo drata cu vasru ke'a ji'a
+      let (first, last) = (rng.rand(1 .. traces.high), rng.rand(1 .. min(12, traces.high)))
+      if written[first].len + written[last].len > 40: continue
+      if rng.rand(1.0) < 0.5:
+        check traces.close(first) == traces.high
+        written.add written[first] & "c"
+      else:
+        check traces.join(first, last) == traces.high
+        written.add written[first] & written[last]
+      check traces[^1].size == written[^1].len
+    for a in 1 .. traces.high:
+      for b in 1 .. traces.high:
+        if written[a].count('t') != written[b].count('t'): continue
+        let
+          (closed_a, closed_b) =
+            (written[a].split('t').mapIt(it.len), written[b].split('t').mapIt(it.len))
+          differing = zip(closed_a, closed_b).filterIt(it[0] != it[1])
+        checkpoint written[a] & " " & written[b]
+        check traces.isFewer(a, b) == (differing.len > 0 and differing[0][0] < differing[0][1])
+          # `isFewer`
+        inc count
+        if a != b and differing.len == 0: inc count_equal
+    check count >= COUNT_PAIRS_LEAST and count_equal > 0  # `Article IX.3`
+
+
+  test "Work on long text doubles as text doubles, after open quotation and in sentences of BO":
+    # le nu sitna cu ka'e fanmo bu'u ro stuzi poi jorne re jufra
+    #   .i se ki'u bo da'i ro selcmi cu vasru lo cmima be ro stuzi poi lidne to `#1846` toi
+    #   .i zo bo cu gunma ro jufra ta'i lo pritu
+    #   .i se ki'u bo no clani liste cu pilno lo cmalu liste to `listsShorter` toi
+    privateAccess(Chart)
+    for (opener, sentence, count_sentences) in TEXTS_LONG:
+      var filled, chosen: seq[int]
+      for count in [count_sentences, 2 * count_sentences]:
+        let terminals = (opener & sentence.repeat(count)).terminalsStream.get
+        var chart: Chart
+        check chart.readWhole(terminals).is_read  # `#1846`
+        filled.add chart.sets.mapIt(it.len).sum
+        chosen.add chart.choices.mapIt(it.len).sum + chart.traces.len
+      checkpoint opener & sentence & $filled & $chosen
+      check 100 * filled[1] <= PERCENT_WORK_MOST * filled[0]  # `#1846`
+      check 100 * chosen[1] <= PERCENT_WORK_MOST * chosen[0]  # `#1846`
+
+
+  test "Chart holds no trace after text too deep, and drops its traces past their limit":
+    privateAccess(Chart)
+    var chart: Chart
+    for tail in ["klama", "klama lo zarci"]:
+      let terminals = ("lo " & "nu ".repeat(DEPTH_MOST) & tail).terminalsStream.get
+      check chart.readWhole(terminals).is_deep  # `DEPTH_MOST`
+      check chart.traces.len == TRACE_TERMINAL + 1  # `clearChoices`
+    let
+      terminals = "mi klama lo zarci".terminalsStream.get
+      shape = chart.readWhole(terminals).shape
+    chart.traces.setLen(TRACES_MOST + 1)
+    check chart.readWhole(terminals).shape == shape and chart.traces.len < TRACES_MOST
+      # `TRACES_MOST`
+
+
+  test "Limit of open quotations changes no nest of LU, and counts each one without its LIhU":
+    # `DEPTH_MOST` cu curmi le mintu te kancu be zo lu poi lamji
+    check "lu ".repeat(NESTS_MOST).terminalsStream.get.readWhole.is_read  # `DEPTH_MOST`
+    let past = "lu ".repeat(NESTS_MOST + 1).terminalsStream.get.readWhole
+    check not past.is_read and past.is_deep  # `DEPTH_MOST`
+    # lo kravla poi na nenri lo drata kravla cu se kancu va'o lo nu no famvla cu se ciska
+    for (unit, is_counted) in [
+      ("klama be lu do broda be'o je ", true), ("klama be lu do broda li'u be'o je ", false),
+    ]:
+      checkpoint unit
+      check (unit.repeat(NESTS_MOST) & "klama").readText.is_read  # `NESTS_MOST`
+      let reading = (unit.repeat(NESTS_MOST + 1) & "klama").readText
+      check reading.is_read != is_counted  # `NESTS_MOST`
+      if is_counted: check reading.refusal == RefusalText.Depth  # `NESTS_MOST`
+
+
+  test "Text of open TUhE past limit is refused where its grammar stops, and not at limit":
+    # lo nu tcidu le mulselci'a cu na se jimte `NESTS_MOST` to `readGrammar` toi
+    let before = "tu'e ".repeat(NESTS_MOST + 1) & "mi klama ku'o "
+    check (before & "ku'o do").refusalRead.get[0] == NESTS_MOST + 3  # `NESTS_MOST`
+    check ("tu'e ".repeat(NESTS_MOST + 1) & "mi klama").readText.is_read  # `NESTS_MOST`
+
+
+  test "Part nested too deep gives its words alone, as islands of its chart do":
+    # le pagbu cu dukse fi `DEPTH_MOST`
+    #   .i se ki'u bo `remains` cu dunda le jalge be `islands` secau lo nu tcidu za'u re'u
+    var count = 0
+    for count_nested in COUNTS_DEEP:
+      for text in textsNested(count_nested):
+        let terminals = text.terminalsStream.get
+        var whole, everywhere: Chart
+        let reading = whole.readWhole(terminals)
+        if reading.is_read or not reading.is_deep: continue
+        checkpoint text
+        let
+          remains = everywhere.remains(reading, terminals, 0 .. terminals.high)
+          islands = everywhere.islands(terminals, 0, terminals.len)
+        check remains.mapIt(it.shape) == islands.mapIt(it.shape)
+        inc count
+    check count >= COUNT_DEEP_LEAST  # `Article IX.3`
 
 
   test "Passes read text of article joined part by part, its open tu'e too":

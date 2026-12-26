@@ -505,17 +505,19 @@ func searchLowest(options: seq[seq[string]]): seq[string] {.used.} =  # selpli `
   # ro selcu'a .e ro tcini be le porsi cu terdu'a lo cmaraina'u pe lo rebla
   #   .i lo nu kanji cu cfari bu'u le romoi stuzi
   let count = options.len
-  var rest = newSeq[seq[array[bool, int]]](count)
-  rest[^1] = newSeq[array[bool, int]](options[^1].len)
+  # `ord` cu fanva pa `bool` li 0 .a li 1
+  #   .i ki'u bo `JavaScript` cu tcidu no da fi pa porsi poi `bool` cu namcu ke'a to `#1635` toi
+  var rest = newSeq[seq[array[2, int]]](count)
+  rest[^1] = newSeq[array[2, int]](options[^1].len)
   for at in countdown(count - 2, 0):
-    rest[at] = newSeq[array[bool, int]](options[at].len)
+    rest[at] = newSeq[array[2, int]](options[at].len)
     for choice in 0..<options[at].len:
       for is_open in [false, true]:
         var lowest = high(int)
         for choice_next in 0..<options[at+1].len:
           let (score, is_open_next) = options.step(at, choice, choice_next, is_open)
-          lowest = min(lowest, score + rest[at+1][choice_next][is_open_next])
-        rest[at][choice][is_open] = lowest
+          lowest = min(lowest, score + rest[at+1][choice_next][ord(is_open_next)])
+        rest[at][choice][ord(is_open)] = lowest
 
   # klama fi le pamoi stuzi gi'e cuxna lo pamoi se cuxna poi le cmaraina'u cu jalge ke'a
   var (choice, total) = (0, high(int))
@@ -523,14 +525,14 @@ func searchLowest(options: seq[seq[string]]): seq[string] {.used.} =  # selpli `
     let
       rafsi_first = options[0][candidate]
       value = scoreRafsi(rafsi_first, rafsi_first.form.get) +
-          rest[0][candidate][rafsi_first.isRunOpen]
+          rest[0][candidate][ord(rafsi_first.isRunOpen)]
     if value < total: (choice, total) = (candidate, value)
   var is_open = options[0][choice].isRunOpen
   result = @[options[0][choice]]
   for at in 0 ..< count - 1:
     for choice_next in 0..<options[at+1].len:
       let (score, is_open_next) = options.step(at, choice, choice_next, is_open)
-      if score + rest[at+1][choice_next][is_open_next] == rest[at][choice][is_open]:
+      if score + rest[at+1][choice_next][ord(is_open_next)] == rest[at][choice][ord(is_open)]:
         (choice, is_open) = (choice_next, is_open_next)
         break
     result.add options[at+1][choice]
