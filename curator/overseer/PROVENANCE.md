@@ -5718,11 +5718,14 @@ that of five, and a count comes from one. The page has 20,000 rows.
 | 8 | `focus`, after a new width of each row | 106 ms, 105 of it forced; 1 size read, 0 copies |
 | 8 | a new width of each row, then the width of a style | 92 ms, 0 of it forced |
 | 8 | the same, with `offsetWidth` right before the style | 94 ms, 78 of it forced |
-| 8 | the colour of a style, after a new colour of each row | 35 ms, and 81 with that read |
+| 8 | the colour of a style, after a new width of each row | 17 ms, and 71 with that read |
 | 10 | a routine that keeps 1,000 numbers | 10,513 instructions in a first call, 2,508 later |
 
 - Rejected: the read of a size before the whole stage. A stage that changes the page itself forces
   its layout again, so nothing moves. The stage of the fourth row then took no less.
+- A new colour alone changes no size, so there the read adds no layout, by the counter of the
+  browser. But the first new colour after a new width costs one more layout. So a probe of a colour
+  lays out new colours once before it reads.
 - Against step 8: `showModal` changes the page itself. It takes 86 ms alone, and 186 with the read
   before it, so the read does not show its layout.
 - The panel of the teacher shows the sizes that a stage read, and not the layout that it forced. So
