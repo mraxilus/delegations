@@ -50,7 +50,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, math, options, sequtils, strutils]
 
 from crier import GroupNotice
 import tallier except Part, Row, Task
@@ -75,7 +75,9 @@ type
   Arrival = object  ## pa valsi poi klama gi'e na pu se pixra
     name: string
     place: int  ## le namcu be le valsi
-    ms_from: float  ## le tcika be lo nu le valsi cu klama
+    ms_from: float
+      ## le tcika be lo nu le valsi cu bilga lo ka klama
+      ##   .i va'o lo nu le papri cu lerci kei le valsi cu klama ba ri
     opening: Option[Opening]  ## no da va'o lo nu `tallier` na ka'e ralte le valsi
     id: Option[int]  ## le ju'agri poi vasru le valsi
     finish: int  ## le fanmo be le valsi ne'i le ju'agri
@@ -381,10 +383,12 @@ proc opened() =
       arrival.opening = some(TALLY.begin(Stage.Word, arrival.ms_from))
 
 
-proc arrived(name: string, place: int) =
+proc arrived(name: string, place: int, due: Option[float]) =
   ## pa valsi cu klama
-  if not TALLY.isMeasuring: return
-  STATE.clocked.arrivals.add Arrival(name: name, place: place, ms_from: clock())
+  ##   .i `due` cu tcika lo nu le valsi cu bilga lo ka klama
+  ##   .i no da va'o lo nu `tallier` na merli
+  if due.isNone: return
+  STATE.clocked.arrivals.add Arrival(name: name, place: place, ms_from: due.get)
   opened()
 
 
@@ -946,6 +950,11 @@ proc streamed() {.async.} =
   ##   .i lo nu cuxna pa ni sutra cu galfi ro nu denpa poi bavla'i
   ##   .i le papri cu muvdu lo nu le romoi jufra cu se viska va'o lo nu ri pu se viska to `shown`
   ##       toi
+  ##
+  ## ni'o ca lo nu `tallier` cu merli kei ro valsi cu ponse pa tcika poi na ckini lo nu gunka
+  ##   .i ki'u bo pa prenu cu tavla ji'a ca lo nu le papri cu lerci
+  ##   .i se ki'u bo pa masno valsi cu na rinka lo nu le temci be le bavla'i cu simlu lo ka tordu
+  ##   .i ca lo drata le papri cu tcidu no junla to `VII.4` toi
   let
     field = byId("source")
     text = $field.value.to(cstring)
@@ -961,15 +970,22 @@ proc streamed() {.async.} =
   var
     place = 0
     start = 0
+    due: Option[float]  # le tcika be lo nu le valsi cu bilga lo ka klama
   for at in text.startsWord:
     inc place
+    if not TALLY.isMeasuring: due = none(float)
+    elif due.isNone: due = some(clock())
     field.value = cstring(text[0 ..< at])
     field.scrollTop = field.scrollHeight
-    arrived(text[start ..< at].strip, place)
+    arrived(text[start ..< at].strip, place, due)
     typed(text[0 ..< at])
     located()
     start = at
-    await paused(PAUSE_STREAM.get(paceSet().pause))
+    var pause = PAUSE_STREAM.get(paceSet().pause)
+    if due.isSome:
+      due = some(due.get + float(pause))
+      pause = max(0, int(round(due.get - clock())))
+    await paused(pause)
     if mine != STATE.count_streams: return
   stopped()
 
