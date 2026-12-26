@@ -131,6 +131,14 @@ proc unitsApart(): int {.importjs: "(function() { " &
 proc textAfter(): cstring {.importjs: "(function() { var s = getSelection(); " &
   "return s.focusNode.textContent.slice(s.focusOffset); })()".}
   ## ro lerfu poi bavla'i le korbi ne'i le stuzi be ri
+proc composed(editor: JsObject, kind: cstring) {.importjs:
+  "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
+  ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
+proc composedLetters(text: cstring) {.importjs: "(function(t) { " &
+  "var n = getSelection().focusNode; " &
+  "if (n.nodeType === 1) n = n.appendChild(document.createTextNode('')); n.appendData(t); " &
+  "getSelection().collapse(n, n.length); })(#)".}
+  ## jmina `text` le dacti poi le korbi cu zvati ke'a ta'i le skami ca lo nu lo lerfu cu ca'o jorne
 proc textUnit(): cstring {.importjs: "(function() { var n = getSelection().focusNode; " &
   "return (n.nodeType === 1 ? n : n.parentElement).closest('.unit').textContent; })()".}
   ## le selci'a be le pagbu poi le korbi cu zvati ke'a
@@ -726,6 +734,23 @@ proc runSuite() {.async.} =
           "view stands far from it; got `" & $textUnit() & "` at `" & $share & "` of text"
     editor.inputted("insertText", " ")
     await settled()
+
+    # le skami cu ciska le selci'a ca lo nu lo lerfu cu ca'o jorne
+    #   .i se ki'u bo no nu ciska poi le papri cu jitro ke'a cu galfi pa pagbu
+    let word = TEXT_FIRST & "ka"
+    scrolledTo(0)
+    selected(word.len, word.len)
+    editor.composed("compositionstart")
+    composedLetters("kab")
+    scrolledTo(node("#editor").getBoundingClientRect().height.to(float))
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat ($textUnit()).startsWith(word & "kab"), "word in composition keeps its " &
+        "letters while view stands far from it; got `" & $textUnit() & "`"
+    composedLetters("a")
+    editor.composed("compositionend")
+    await settled()
+    expectThat ($current().text).startsWith(word & "kaba"), "word of composition ends " &
+        "where writer put it; got `" & ($current().text)[0 ..< 2 * TEXT_FIRST.len] & "`"
   ended "Open word keeps its letters while view stands far from it"
 
   # pa clani selci'a poi klama ta'i pa nu ciska cu jarco ro linji be vo'a secau pa batke
