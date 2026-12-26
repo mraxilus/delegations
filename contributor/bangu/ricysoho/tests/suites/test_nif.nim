@@ -98,6 +98,8 @@ const  # lo mupli pe `NIF`
   ]
     ## lo selci'a poi vasru lo nu sitna .a lo sinxa pe lo se sitna
     ##   .i ro le selci'a cu kansa lo lerpoi poi lo selci'a be fi `NIF` be'o pe vo'a vasru ke'a
+  SIGNS_CONTROL = ["\"", "(", ")", "[", "]", "~"]
+    ## ro sinxa poi lo valsi cu ka'e ponse ke'a ta'i lo lerfu pe vo'a zi'e poi midle'u pe `NIF`
   MODULES_REFUSED = [
     " (.nif27)",  # `Version directive` to no kutle'u cu lidne le minde toi
     "(.nif26)",  # `NIF 2027` to `(.nif27)` basti `(.nif26)` toi
@@ -206,7 +208,7 @@ suite "Internal: NIF":
       inc count
       if not reading.isReadBack: unread.add key
       let is_quoting = reading.units.anyIt(it.terminal == Selmaho.Zoi.toTerminal) or
-        reading.occurrences.anyIt(it.sign.isSome)  # lo sinxa cu ka'e midle'u
+        reading.occurrences.anyIt(it.sign.isSome and it.text in SIGNS_CONTROL)
       if '\\' in reading.toNif and not is_quoting: escaped.add key
     # lo tricu poi ro valsi pe ke'a zvati lo stuzi pe vo'a
     check unread == newSeq[string]()  # lo krapinka pe `nif.nim`

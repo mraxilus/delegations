@@ -1006,6 +1006,10 @@ suite "Internal: Live text":
       check live.is_held  # le stedu be `live.nim`
       check live.is_grown  # le stedu be `live.nim`
       check live.is_tied  # `ChangeNif` pe `live.nim`
+    # le re boi denpa bu cu zvati re spisa
+    let text = "su..\" mi "
+    check text.readLive([3]).nif == readTextParts(text).reading.toNifParts
+      # le flalu pe le stedu be `live.nim`
 
 
   test "Bytes read grow with length of text, word by word":
