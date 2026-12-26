@@ -7,7 +7,7 @@
 ##   Path takes silence and glottal stop alike, since speaker may pause at any word.
 ##   Speaker can also go back to some word and say it again, whatever was said of it before.
 ##     Path then climbs text in several passes (`findPasses`), and `repeats.nim` keeps best ones.
-##     Cost: each frame weighs each word once more.
+##     Cost: each frame reads each state once more.
 
 {.experimental: "strictFuncs".}
 
@@ -25,8 +25,9 @@ const  #  Fix bounds of path.
   CHANCE_LEAST = 1e-4  ## Fix least chance of reading, so no single frame decides alone.
   SCORE_CLEAR = float32(ln(CHANCE_CLEAR))  ## Fix least score of sound that listener would write.
   SCORE_SAID = float32(ln(0.5))  ## Fix least score at which sound was said, whatever stands beside.
-  COST_REPEAT = 4.0
-    ## Fix weight that going back to word has to overcome, i.e. that of slip (`slips.nim`).
+  COST_REPEAT = 2.0
+    ## Fix weight that going back to word has to overcome (`PROVENANCE.md`, Repeats).
+    ##   More loses short words, and at 1 some right reading looked said twice.
   COST_BROKEN = 1.0
     ## Fix further weight where speaker breaks word off, so whole word wins where both fit alike.
   REACH = 25  ## Bound frames beside sound that its rivals may stand in, i.e. 0.5 s.
@@ -47,7 +48,9 @@ type  #  Define frames as path reads them, and what it finds.
   Walk = object  ## Define best paths into each state so far, where speaker can go back.
     best: seq[float]  ## Give score of best path into each state.
     steps: seq[uint8]  ## Count states that path came up by, or say that it went back.
+    first: seq[int]  ## Give first sentence that path into each state holds.
     opens: seq[int]  ## Give sound that opens each word.
+    sentences: seq[int]  ## Give sentence of each word.
     costs: seq[float]  ## Give weight of going back after each count of sounds.
     sources: seq[int32]  ## Give state that path left, where it goes back to each word.
 
@@ -117,10 +120,14 @@ func align*(scores: Scores, sounds: openArray[int]): Alignment =
     state -= int(steps[frame][state])
 
 
-func initWalk(said: openArray[Said]): Walk =
-  ## Open walk of text, where no path entered any state yet.
-  let states = 2 * said.len + 1
-  result = Walk(best: newSeqWith(states, -Inf), steps: newSeq[uint8](states))
+func initWalk(sentences: openArray[seq[Said]]): Walk =
+  ## Open walk of sentences, where no path entered any state yet.
+  let
+    said = sentences.joinSaid
+    states = 2 * said.len + 1
+  result = Walk(
+    best: newSeqWith(states, -Inf), steps: newSeq[uint8](states), first: newSeq[int](states))
+  for i, sentence in sentences: result.sentences.add newSeqWith(sentence[^1].word + 1, i)
   result.costs = newSeqWith(said.len + 1, COST_REPEAT + COST_BROKEN)
   result.costs[^1] = COST_REPEAT
   for i, sound in said:
@@ -146,15 +153,23 @@ func advance(walk: var Walk; sounds: openArray[int]; scores: array[READINGS, flo
     (tops[word], walk.sources[word]) = (top, int32(source))
 
   # Climb, then go back where that is better than waiting before word.
+  let first = walk.first
   for state in countdown(walk.best.high, 0):  # Downward, so each state reads frame before.
     let step = walk.best.climb(sounds, state)
     walk.steps[state] = uint8(step)
     walk.best[state] = walk.best[state-step] + scores[sounds.reading(state)]
+    walk.first[state] = first[state-step]
   for word, open in walk.opens:
-    let score = tops[word] + scores[SILENCE]
-    if score > walk.best[2*open]:
-      walk.best[2*open] = score
-      walk.steps[2*open] = RESTART
+    let
+      score = tops[word] + scores[SILENCE]
+      sentence = walk.sentences[word]
+      is_opening = word == 0 or walk.sentences[word-1] < sentence
+    if score <= walk.best[2*open]: continue
+    if sentence < first[walk.sources[word]] and not is_opening:
+      continue  # Run would hold sentence whose start nobody said.
+    walk.best[2*open] = score
+    walk.steps[2*open] = RESTART
+    walk.first[2*open] = min(first[walk.sources[word]], sentence)
 
 
 func findPasses*(scores: Scores, said: openArray[Said]): seq[Pass] =
@@ -165,7 +180,7 @@ func findPasses*(scores: Scores, said: openArray[Said]): seq[Pass] =
   if scores.len < said.len or said.len == 0: return
   let sounds = said.mapIt(it.reading)
   var
-    walk = initWalk(said)
+    walk = initWalk([@said])
     steps = newSeq[seq[uint8]](scores.len)
     sources = newSeq[seq[int32]](scores.len)
   walk.best[0] = scores[0][SILENCE]
@@ -201,30 +216,21 @@ func findPasses*(scores: Scores, said: openArray[Said]): seq[Pass] =
 func findSentences*(scores: Scores, sentences: openArray[seq[Said]]): Slice[int] =
   ## Give run of sentences that speech holds, i.e. one whose path is best of all.
   ##   Path may open before any sentence and end after any, so one walk compares each run.
-  ##   Speaker may go back to any word of run, which opens where path does.
+  ##   Speaker may go back to any word of run, or to start of sentence before it.
+  ##   Sentence that is said before run and never again is in no run, so caller hears nothing of it.
   ##   Speech that says nothing gives some run too, so caller should ask how clear it is.
   if scores.len == 0: return 0..sentences.high
-  let
-    said = sentences.joinSaid
-    sounds = said.mapIt(it.reading)
+  let sounds = sentences.joinSaid.mapIt(it.reading)
   var
-    walk = initWalk(said)
-    first = newSeq[int](walk.best.len)  # Sentence that best path into each state opens with.
-    next = first
+    walk = initWalk(sentences)
     open = 0  # Counts sounds before sentence.
   for i, sentence in sentences:
     walk.best[2*open] = scores[0][SILENCE]
     walk.best[2*open+1] = scores[0][sounds[open]]
-    first[2*open] = i
-    first[2*open+1] = i
+    walk.first[2*open] = i
+    walk.first[2*open+1] = i
     open += sentence.len
-  for frame in 1..<scores.len:
-    walk.advance(sounds, scores[frame])
-    for state, step in walk.steps:
-      if step != RESTART: next[state] = first[state-int(step)]
-    for word, open in walk.opens:
-      if walk.steps[2*open] == RESTART: next[2*open] = first[walk.sources[word]]
-    swap(first, next)
+  for frame in 1..<scores.len: walk.advance(sounds, scores[frame])
 
   # Compare ends, each at last sound of sentence or in silence after it.
   var highest = -Inf
@@ -232,7 +238,7 @@ func findSentences*(scores: Scores, sentences: openArray[seq[Said]]): Slice[int]
   for i, sentence in sentences:
     open += sentence.len
     for state in [2*open-1, 2*open]:
-      if walk.best[state] > highest: (result, highest) = (first[state]..i, walk.best[state])
+      if walk.best[state] > highest: (result, highest) = (walk.first[state]..i, walk.best[state])
 
 
 func isQuiet*(scores: Scores, frame: int): bool = scores[frame][SILENCE] >= SCORE_SAID

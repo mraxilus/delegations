@@ -21,8 +21,11 @@ import ./[alignments, texts]
 
 const  #  Fix choice of passes, and form of cuts.
   WEIGHT_LATER = 2.0
-    ## Fix weight by which earlier pass should be better, since speaker had reason to go back.
-  FRAMES_EDGE = 10  ## Bound frames of quiet that stay at each side of cut, i.e. 0.2 s.
+    ## Fix weight by which word should be better than each later saying of it.
+    ##   Speaker had reason to go back, which model may not hear.
+  FRAMES_EDGE = 10
+    ## Bound frames that stay at each side of cut, where model hears no sound, i.e. 0.2 s.
+    ##   Those can still hold voice, since model names each sound in few of its frames.
   SAMPLES_FADE = RATE div 100  ## Fix samples over which sound fades at each side of cut.
   MILLISECONDS_FRAME = 20  ## Fix time of one frame.
 
@@ -58,14 +61,17 @@ func choose(scores: Scores; passes: seq[Pass]; said: openArray[Said]; words: seq
     sources = newSeqWith(words.len, newSeq[int](passes.len))
   for i, word in words:
     var (lowest, source) = (Inf, 0)
-    let before = best
+    let
+      before = best
+      holders = toSeq(0..passes.high).filterIt(
+        word.a >= passes[it].first and word.b < passes[it].first + passes[it].places.len)
     for p, pass in passes:
       if before[p] < lowest: (lowest, source) = (before[p], p)
-      let holds_word = word.a >= pass.first and word.b < pass.first + pass.places.len
       sources[i][p] = source
       best[p] =
-        if not holds_word: Inf
-        else: lowest + scores.weigh(pass, said, word) + WEIGHT_LATER * float(passes.high - p)
+        if p notin holders: Inf
+        else:
+          lowest + scores.weigh(pass, said, word) + WEIGHT_LATER * float(holders.countIt(it > p))
   result = newSeq[int](words.len)
   var pass = best.minIndex
   for i in countdown(words.high, 0):
@@ -104,27 +110,32 @@ func keepBest*(scores: Scores; said: openArray[Said]):
     ## Give millisecond where word of pass starts.
     passes[pass].places[words[word].a-passes[pass].first].a * MILLISECONDS_FRAME
 
-  func edge(sound, step: int): int =
-    ## Give last frame that stays, going by `step` from frame of sound that stays.
-    ##   Sound can reach past frames that path gave it, as soft `x` does, until quiet comes.
+  func edge(sound, step, other: int): int =
+    ## Give last frame that stays, going by `step` from sound that stays to other that falls out.
+    ##   Sound can reach past frames that path gave it, as soft `x` does, until model hears none.
+    ##   Sound said wrong stands off its place in text, so other one can come before its frame.
     var last = sound
-    while last + step in 0..scores.high and not scores.isQuiet(last + step): last += step
+    while last + step != other and not scores.isQuiet(last + step): last += step
     var next = last + step
-    while next in 0..scores.high and scores.isQuiet(next): next += step
+    while next != other and scores.isQuiet(next): next += step
     last + step * min(FRAMES_EDGE, (abs(next - last) - 1) div 2)
 
   func opening(word: int): int =
     ## Give first frame that stays before word whose pass opens here.
-    let pass = passes[chosen[word]]
-    pass.places[words[word].a-pass.first].a.edge(-1)
+    let
+      p = chosen[word]
+      at = words[word].a - passes[p].first
+      other = if at > 0: passes[p].places[at-1].b else: passes[p-1].places[^1].b
+    passes[p].places[at].a.edge(-1, other)
 
   func closing(word: int): int =
     ## Give last frame that stays after word whose pass closes here.
-    let pass = passes[chosen[word]]
-    pass.places[words[word].b-pass.first].b.edge(1)
+    let
+      p = chosen[word]
+      at = words[word].b - passes[p].first
+      other = if at < passes[p].places.high: passes[p].places[at+1].a else: passes[p+1].places[0].a
+    passes[p].places[at].b.edge(1, other)
 
-  # Keep quiet at each side of cut, up to half way to next sound that model heard.
-  #   Sound said wrong stands off its place in text, so places of pass would leave some of it.
   var first = if chosen[0] == 0: 0 else: opening(0)
   for i in 1..words.high:
     if chosen[i] == chosen[i-1]: continue

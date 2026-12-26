@@ -74,9 +74,11 @@ proc main(): int =
       reading = wave.hearBest(hear, sentences)
       span = reading.span
       take = reading.scores.toTake(sentences[span])
+    let has_best = paramCount() == 5
     if not take.isClear:
       echo &"{int(round(100 * take.share_clear))}% of its sounds are clear, which is too few to ",
         "judge it: noise, echo or distance can hide the rest."
+      if has_best: echo &"So `{paramStr(5)}` is not written."
       return 0
     echo &"File holds {span.spellSpan}."
     echo &"{int(round(100 * take.share_clear))}% of its sounds are clear."
@@ -85,7 +87,6 @@ proc main(): int =
       let said = words[repeat.words].join(" ")
       echo &"  {repeat.time.spellTime}  `{said}` is cut, since it is better at ",
         &"{repeat.time_kept.spellTime}."
-    if paramCount() == 5: writeFile(paramStr(5), reading.wave.amplify.toFile)
 
     # Name slips under sentence of each.
     var count = 0
@@ -102,6 +103,7 @@ proc main(): int =
     for habit in take.habits(sentences[span]):
       echo &"`{habit.letter}` went wrong in {habit.slips} of its {habit.count} places: ",
         "practise it first."
+    if has_best: writeFile(paramStr(5), reading.wave.amplify.toFile)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1
