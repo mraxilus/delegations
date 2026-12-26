@@ -2195,6 +2195,11 @@ proc bookTested(editor: JsObject) {.async.} =
     let posts = postsCounted()
     expectThat current().text == work.text.to(cstring) and isUnread() and isAsking(),
         "chip replaces text with whole work at once, and leaves its read to worker"
+    # ro ju'agri pe le cukta cu ralte le tricu be vo'a to `LENGTH_WHOLE_MOST` toi
+    let paragraphs = ($work.text.to(cstring)).toParagraphs
+    expectThat paragraphs.allIt(it.len <= LENGTH_WHOLE_MOST), "worker reads each paragraph of " &
+        "book whole; got longest of `" & $paragraphs.mapIt(it.len).max & "` bytes for limit `" &
+        $LENGTH_WHOLE_MOST & "`"
     # no valsi pe le pu selci'a cu banro le selci'a pe le selfi'i to `#1457D1` toi
     #   .i se ki'u bo le papri cu pixra le ju'agri poi jibni le se viska po'o
     let

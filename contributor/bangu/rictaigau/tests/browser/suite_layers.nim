@@ -25,17 +25,20 @@ from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     toParagraphs, wordClass
 from ../../src/browser/sentences import toSentences
-from ../../src/browser/text_layers {.all.} import Job, PARAGRAPHS_HELD, SENTENCES_HELD,
-    SENTENCES_SPARE, counted, paragraphParted, sentenceRead, sentencesPruned, startsParagraph
+from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
+    SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
+    sentenceRead, sentencesPruned, startsParagraph, stepped
 import ./[report, samples]
 
 
 const  # lo stodi pe le cipra pe lo linji
   WORDS_PUT = [".i", "ni'o", "lu", "li'u", "cu", "ku", "lo", "klama", "zo", "si", "xyz", ".i bo",
-      "na", ".ui", "noi", "sei", "to", "toi", "§", "😀"]
+      "na", ".ui", "noi", "sei", "to", "toi", "NI'O", "NI'O bo", "ni'o ni'o xi vo", ".I", "§",
+      "😀"]
     ## lo valsi poi le cipra cu punji ke'a pa ju'agri poi se tcidu ta'i ro jufra
   CASES_PARTED = [".i mi klama .i cu klama", "do klama .i mi klama .i cu klama",
-      "do klama .i mi .i cu klama", "mi klama xi .i do klama"]
+      "do klama .i mi .i cu klama", "mi klama xi .i do klama", "mi klama ni'o ni'o xi vo mu cu",
+      "la NI'O ni'o klama"]
     ## lo ju'agri poi le stuzi be le srera be ke'a cu frica ja'i le prula'i jufra
     ##   .i le gunka cu tcidu ri ta'i le porsi gi'e ralte le romoi jufra
     ##   .i se ki'u bo le stuzi poi pu se ralte ki'u pa drata prula'i cu na mapti
@@ -945,7 +948,37 @@ proc runSuite() {.async.} =
       "once many are held, and others stay; got `" & $SENTENCES_HELD.len & "` of `" &
       $steps_wanted & "`"
   PARAGRAPHS_HELD.del TEXT_ARTICLE
+
+  # pa ju'agri poi se tcidu ta'i lo mulno cu ralte ro jufra be vo'a ji'a
+  let whole_kept = job.paragraphParted("mi klama .i si do cadzu .i ko'a blabi", Inf)[1].toJs
+  expectThat whole_kept.parts.length.to(int) == 0 and whole_kept.sentences.length.to(int) == 3,
+      "paragraph read whole keeps its sentences; got `" & $whole_kept.sentences.length.to(int) &
+      "`"
   ended "Read of long paragraph stops between sentences, and drops sentences of no paragraph"
+
+  # le gunka cu sisti ne'i pa clani ju'agri ba `SLICE_READ` gi'e ba bo mulno ri
+  #   .i le nu tcidu ro jufra be `TEXT_ARTICLE` cu temci ji'i 10 nu gunka pe `SLICE_READ`
+  #   .i se ki'u bo pa masno skami cu dunda le mintu
+  SENTENCES_HELD.clear
+  SENTENCES_MOST = SENTENCES_SPARE
+  for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
+  let count_spare = SENTENCES_HELD.len
+  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), false, @[0, TEXT_ARTICLE.len], 0..0)
+  IS_READING = true
+  stepped()
+  let count_first = SENTENCES_HELD.len - count_spare
+  expectThat IS_READING and count_first in 1 ..< steps_wanted, "worker leaves long paragraph " &
+      "once its slice is over; got `" & $count_first & "` of `" & $steps_wanted & "` sentences"
+  for k in 0..<WAIT_MOST:
+    if not IS_READING: break
+    await nextFrame()
+  expectThat not IS_READING and TEXT_ARTICLE in PARAGRAPHS_HELD, "worker goes on until whole " &
+      "paragraph is read"
+  expectThat SENTENCES_HELD.len == steps_wanted, "worker drops sentences of no paragraph at end " &
+      "of read; got `" & $SENTENCES_HELD.len & "` of `" & $steps_wanted & "`"
+  PARAGRAPHS_HELD.del TEXT_ARTICLE
+  ended "Worker leaves long paragraph after each slice, reads it to its end, and drops old " &
+      "sentences"
 
   # le papri cu fendi pa se tcidu gi'e za'u re'u jorne ro ri ca lo nu cipra to `current` toi
   let whole = cstring(texts.join("\n\n")).toModel(true)
