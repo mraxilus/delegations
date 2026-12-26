@@ -61,7 +61,7 @@ suite "Internal: Question":
 
   test "Question about sentence of quotation shows those beside it, inside and outside":
     for (text, before, after) in [
-      ("mi klama .i do cusku lu mi citka .i mi nelci le do .i mi sipna .i mi cadzu li'u .i ri mlatu",
+      ("mi klama .i do cusku lu mi citka .i mi nelci le do .i mi sipna .i do cadzu li'u .i do ba",
         "Before: i do cusku lu mi citka", "After: i mi sipna"),
       ("mi klama .i do cusku lu mi nelci le do .i mi sipna li'u .i ri mlatu", "Before: mi klama",
         "After: i mi sipna li'u"),

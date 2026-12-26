@@ -302,8 +302,10 @@ func toSentencesInner(sentence: Sentence, first: int): seq[SentenceInner] =
       is_framed = not (before & after).anyIt(it.isUnread) and
           frame.forms.anyIt((before.terminals & it & after.terminals).isRead)
     result.add SentenceInner(
-      leaves: parts[k], before: frame.before.mapIt(it + first), after: frame.after.mapIt(it + first),
-      is_faulty: is_framed and (before & parts[k] & after).isFaulty
+      leaves: parts[k],
+      before: frame.before.mapIt(it + first),
+      after: frame.after.mapIt(it + first),
+      is_faulty: is_framed and (before & parts[k] & after).isFaulty,
     )
 
   # Check first fault against word where grammar stops in whole sentence.
