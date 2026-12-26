@@ -53,6 +53,9 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     landing*: array[Arm, float]  ## Hold how firmly hand is drawn to where it is about to rest.
     leaning*: array[Arm, array[Lower, float]]
       ## Hold how firmly forearm, and heel of hand, is drawn onto trunk of partner.
+    wider*: float
+      ## Hold how much further inside its end each joint of arm and waist is kept than `MARGIN`.
+      ##   Nought but where map asks whether pose exists that leaves more room (`states.WIDER`).
 
 const  #  Set heights of levels, and angles at which hands come forward and down.
   FLOOR: array[Level, float] = [0.90, 1.38, 1.75]
