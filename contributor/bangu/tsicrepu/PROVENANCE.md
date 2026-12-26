@@ -925,6 +925,53 @@ in 15 and 13.
 - A learner can get no right reading of such a sentence for some time. The cost is that this voice
   then teaches less than it could.
 
+## Repeats
+
+**A word that the speaker says again counts once, at its best.** The Architect says a word again
+where it went wrong, reads on, and ruled that the worse ones may go (#919). So `judge` and `teach`
+cut them out before anything else reads the recording.
+
+- **The best path through the text can go back.** It can leave any sound, and go back to the start
+  of its word or of an earlier one, at a weight of 4. That is the weight that names a slip, so a
+  repeat stands where a slip would stand else. A word that breaks off costs 1 more. Both walks of
+  `alignments.nim` share this, so the speaker can also go back across sentences.
+- **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
+  clearest frame, and how much each extra sound inside it weighs.
+- **A later pass wins, unless an earlier one is better by a weight of 2.** The model hears no wrong
+  stress, and the speaker had a reason to go back. The 2 is a guess.
+- **What stays keeps its order in time.** So a word that is said again only after the text ends
+  stays a slip. The cost is that the speaker says it again at once, or reads the sentence again.
+- **A cut leaves up to 0.2 s of quiet at each side.** It keeps each frame beside a word that is not
+  quiet, since a soft `x` starts before the frame that the path gives it. Each side then fades over
+  10 ms.
+- The model hears the joined reading once more, since the sounds beside a cut have other neighbours
+  there. The cost is that a recording with repeats is heard twice.
+- `judge` can write the joined reading to a second file, so that the speaker hears it. It raises
+  that file to 0.9 of full height, and refuses a name that exists.
+
+`suites/test_repeats.nim` holds these laws over 300 random sentences whose chances are made. There,
+less than 1% of slips stay beside a cut, since a short wrong sound can look like silence. The judge
+then still names them.
+
+**The judge found nearly each repeat of synthetic voices, and no false one.** Five voices of Kokoro
+that taught nothing said random sentences on 2026-12-26:
+
+| What the voice did | Sentences | Repeat found | At its own word | Slips beside it, each time |
+| --- | ---: | ---: | ---: | ---: |
+| read the text | 80 | 0 | 0 | 0.15 |
+| said one word twice | 80 | 74 | 74 | 0.15 |
+| said one word with a wrong vowel, then right | 68 | 61 | 59 | 0.21 |
+| said one word, then the word before it and that word again | 67 | 67 | 63 | 0.16 |
+
+- It also found no repeat in the 17 recordings of people, nor in three readings of the whole passage
+  by voices of Kokoro.
+- Of the 13 repeats that it missed, 11 are words of one vowel or diphthong, as `.i`. The reading
+  then holds the word twice, and a slip can be named there.
+- The last column counts slips in the word and its neighbours, once the cut is made. So a cut makes
+  few slips, or none.
+- One whole passage took 21 s to judge, on 2 threads beside two other runs, and 2.8 GB of memory.
+- Rejected: a cut by hand. It took one soft sound with it, in the first reading of the Architect.
+
 ## Recordings
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
@@ -1073,15 +1120,19 @@ Recogniser gives the memory.
   each figure here comes from the recordings that chose the bounds.
 - How much do recordings of the Architect teach? The Architect ruled that they join the training
   (#919D2), and that they stay private for now (#919D13). So none enters the repository or a release
-  of it. A model that learned from them can carry something of that voice, so it stays private too.
-- How well does the course serve the Architect? No recording of that voice came yet, so a synthetic
-  voice stood in for it. The newest reading should judge each course before it teaches anything.
+  of it. The best ones stand on a page of claude.ai that the Architect alone can open. A model that
+  learned from them can carry something of that voice, so it stays private too.
+- How well does the course serve the Architect? The first reading of that voice came on 2026-12-26,
+  and holds 3 of the 29 parts. That is too little for a course, so a synthetic voice stood in for
+  it. The newest reading should judge each course before it teaches anything.
 - How does the model learn to write nothing where nobody speaks (Live speech)? A course could teach
   it rooms with no voice, whose chances are all silence. Each such room needs an open licence.
 - How does a syllable come sooner still? The window and its wait take about half of the 1.1 s. The
   rest is mostly the next vowel, which settles the syllable.
-- How well does the listener do with a real microphone and a real room? It heard one recording
-  through a virtual microphone, and recordings that were mixed into rooms.
+- How well does the listener do with a real microphone and a real room? The judge heard three takes
+  of the Architect from one, on 2026-12-26, and 90 to 95% of their sounds were clear. The microphone
+  gave them at about 1% of full height. Live, it heard one recording through a virtual microphone,
+  and recordings that were mixed into rooms.
 - How fast is the page on a phone (Page)? Only the machine of this delegate timed it.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
   in three.
