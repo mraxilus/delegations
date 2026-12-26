@@ -130,6 +130,10 @@ document.addEventListener('keydown', (e) => {
   } else if ((key === 'z' && e.shiftKey) || key === 'y') {
     e.preventDefault();
     stepHistory(false, e.timeStamp);
+  } else if (key === 's') {
+    // Save view as window does, in place of browser's own save of page; key held saves once.
+    e.preventDefault();
+    if (!e.repeat) askImage();
   }
 });
 

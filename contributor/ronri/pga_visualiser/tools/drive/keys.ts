@@ -165,4 +165,25 @@ export async function driveKeysChorded(page: Page): Promise<void> {
   // Leave scene as found for checks after this one.
   await page.keyboard.press('Control+z');
   await settleCount(page, count);
+
+  // Read request and take it back, so that no file is handed over here; `host.ts` drives one.
+  const asked = await page.evaluate(() => {
+    const press = (is_repeated: boolean): { is_kept: boolean; is_asked: boolean } => {
+      const event = new KeyboardEvent('keydown', {
+        key: 's', code: 'KeyW', ctrlKey: true, repeat: is_repeated, bubbles: true,
+        cancelable: true,
+      });
+      document.dispatchEvent(event);
+      const is_asked = is_capture_wanted;
+      is_capture_wanted = false;
+      return { is_kept: event.defaultPrevented, is_asked };
+    };
+    return { first: press(false), held: press(true) };
+  });
+  report(
+    'control with the key printed s asks for the image of the view, on any layout',
+    asked.first.is_kept && asked.first.is_asked && asked.held.is_kept && !asked.held.is_asked,
+    `kept from the browser ${asked.first.is_kept}, asked ${asked.first.is_asked}; held on, kept ` +
+      `${asked.held.is_kept}, asked ${asked.held.is_asked}`,
+  );
 }

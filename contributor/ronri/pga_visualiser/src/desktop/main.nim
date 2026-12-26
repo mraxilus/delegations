@@ -480,6 +480,7 @@ type  #  Define options of command line, and state of each scripted drive.
     count_added, count_undone, count_redone: int
       ## Count objects once one is added, then after undo and redo by key printed.
     is_control_read: bool  ## Tell whether Dear ImGui read control while view held it.
+    is_image_written: bool  ## Tell whether control with key printed S wrote image.
 
   MoreSeen = object  ## Define what `--drive-drag` found frame after letting go on `more…`.
     is_picking: bool  ## Tell whether selection menu stood with its operation picker open.
@@ -1952,8 +1953,8 @@ proc handleEvent(
         of BackOut.Edit: panel.session = none(EditSession)
         of BackOut.MenuSelection: panel.hideSelectionMenu()
         of BackOut.Selection: panel.selection.clear()
-    elif is_accelerator and event.key.scancode == uint32(Scancode.S):
-      # Take ctrl+S rather than bare S.
+    elif is_accelerator and event.key.keycode.isPrinted('s'):
+      # Take ctrl+S rather than bare S, by key printed, as undo is below.
       #   S slides view back, and movement key cannot also write PNG.
       panel.is_export_requested = true
     elif is_accelerator and event.key.scancode == uint32(Scancode.Q):
@@ -4126,12 +4127,13 @@ proc driveEscape(
 proc driveChords(
   drive: var ChordDrive;
   window: Window;
+  panel: var Panel;
   scene: var Scene;
   camera: Camera;
   count_drawn: int;
   now: float;
 ) =
-  ## Hold space, then control alone, then W under alt, then undo and redo by key printed,
+  ## Hold space, then control alone, then W under alt, then undo, redo and save by key printed,
   ##   for `--drive-chords`.
   ##   Each hold from rest for `FRAMES_HELD_CHORDS` frames, read frame after its release.
   ##   Last frame of control's hold also reads whether Dear ImGui holds it.
@@ -4144,7 +4146,9 @@ proc driveChords(
   let
     step = count_drawn - frame_first
     eye = camera.eyeWorld
+    path_image = getTempDir() / "visualiser_drive_chords.png"
   if step == 0:
+    removeFile(path_image)  # Drop what broken run left, so that file read is this run's.
     drive.eye_rest = eye
     pushKey(window, Scancode.Space, uint32(ord(' ')), 0, true)
   elif step == held:
@@ -4177,6 +4181,12 @@ proc driveChords(
     pushKey(window, Scancode.Z, uint32(ord('y')), MODIFIER_CONTROL, false)
   elif step == 3 * held + 6:
     drive.count_redone = len(scene)
+    toChars(path_image, panel.path_export)
+    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, true)
+    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, false)
+  elif step == 3 * held + 7:
+    drive.is_image_written = fileExists(path_image)
+    removeFile(path_image)
 
 
 proc verdictDriven(
@@ -4501,6 +4511,11 @@ proc verdictDriven(
         chord_drive.count_redone == chord_drive.count_added,
       &"added to {chord_drive.count_added}, undone to {chord_drive.count_undone}, " &
         &"redone to {chord_drive.count_redone}",
+    )
+    report(
+      "control with the key printed s saves the image of the view, on any layout",
+      chord_drive.is_image_written,
+      &"written {chord_drive.is_image_written}",
     )
   if options.is_wheel_driven:
     # Check wheel over menu zooms view about pick, as page's `wheel.ts` holds.
@@ -5172,7 +5187,8 @@ proc runInteractive(
         count_drawn,
         camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE),
       )
-    if options.is_chords_driven: driveChords(chord_drive, window, scene, camera, count_drawn, now)
+    if options.is_chords_driven:
+      driveChords(chord_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_bulk_driven: driveBulk(bulk_drive, panel, scene, camera, count_drawn, now)
     if options.is_fields_driven:
       driveFields(fields_drive, panel, scene, camera, count_drawn, now)

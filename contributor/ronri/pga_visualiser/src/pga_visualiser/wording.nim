@@ -181,7 +181,8 @@ type Wording* = enum
   HelpCreatePoint, HelpRunCatalogue, HelpEveryObject, HelpWriteRead, HelpFurniture,
   HelpDragEmpty, HelpOrbit, HelpSlideSideways, HelpWheel, HelpMoveToward,
   HelpDragEmptyOrCrowd, HelpPinch, HelpMoveCloser, HelpDragTwoFingers, HelpTwistTwoFingers,
-  HelpEscape, HelpBackOut, HelpUndoRedoKeys, HelpUndoRedo, HelpTab, HelpMoveFocus,
+  HelpEscape, HelpBackOut, HelpUndoRedoKeys, HelpUndoRedo, HelpSaveKeys,
+  HelpSaveImage, HelpTab, HelpMoveFocus,
   HelpTravel, HelpRoll, HelpRaiseLower, HelpSlowerFaster, HelpBackIntoView,
   HelpHighlightPrevNext, HelpSelectHighlighted, HelpCameraHome, HelpSearchKey, HelpSearchObjects,
 
@@ -751,6 +752,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   HelpBackOut: [Language.English: "back out of whatever is part-way through, one step at a time"],
   HelpUndoRedoKeys: [Language.English: "ctrl+z, ctrl+shift+z"],
   HelpUndoRedo: [Language.English: "undo, then redo, the last change to the scene"],
+  HelpSaveKeys: [Language.English: "ctrl+s"],
+  HelpSaveImage: [Language.English: "save the current view as a PNG image"],
   HelpTab: [Language.English: "tab"],
   HelpMoveFocus: [Language.English: "move focus between the controls and the 3D view"],
   HelpTravel: [
