@@ -24,7 +24,7 @@
 import std/[math, options, sequtils, strformat, strutils]
 
 import ../simulation/vector
-import ./[ask, braid, figure, limits, settle, states, turn]
+import ./[ask, braid, figure, lift, limits, settle, states, turn]
 
 
 type  #  Define what map holds.
@@ -109,14 +109,18 @@ proc step(
   found: Found; stands: seq[Stand]; first, last: int; who: Dancer; way: int; target: State
 ): Step =
   ## Walk one half turn out of state, and look whether it arrives in state it leads to.
+  ##   Chain whose hands cannot stay over heads all way is let rest them lower on it (`dipped`).
   let
     ask = found.state.toAsk
-    route =
-      if found.state.isAbove: walk(ask, who, float(way) * PI)
-      else: walk(ask, who, float(way) * PI, stands.mapIt(it.pose))
+    amount = float(way) * PI
+  var route =
+    if found.state.isAbove: walk(ask, who, amount)
+    else: walk(ask, who, amount, stands.mapIt(it.pose))
   result = Step(first: first, last: last, target: target)
-  if not route.is_kept: return
-  result.reached = float(route.poses.high) / MOMENTS_TURN
+  if route.is_kept: result.reached = float(route.poses.high) / MOMENTS_TURN
+  if not route.is_whole and found.state.isAbove and found.state.hold.isTwo:
+    route = dipped(ask, who, amount)
+    if route.is_whole: result.reached = abs(amount) / TAU
   if not route.is_whole: return
   var figure = initFigure(found.state.hold)
   result.room = Inf
@@ -144,6 +148,15 @@ iterator turns(map: Map, first: int): tuple[who: Dancer, way: int, target: State
 func isTaken(state: State): bool =
   ## Say whether couple can take hands there: every arm open, and chain wound by half turn at most.
   state.is_wound == default(array[Arm, bool]) and abs(state.crossed) <= 1
+
+
+func replaceBy(steps: var seq[Step], found: Step) =
+  ## Keep half turn that is danced whole in place of same one that stopped short.
+  if not found.is_whole: return
+  for step in steps.mitems:
+    if step.is_whole: continue
+    if (step.first, step.last) in [(found.first, found.last), (found.last, found.first)]:
+      step = found
 
 
 proc reach(map: var Map) =
@@ -200,12 +213,14 @@ proc reach(map: var Map) =
           if not nodes.isLeft(map.founds, last): continue
           steps.add Found(state: node.state).step(
             @[Stand(pose: node.pose)], node.found, last, who, way, target.get)
-          if steps[^1].is_whole: nodes.add Node(
+          if not steps[^1].is_whole: continue
+          nodes.add Node(
             found: last,
             crossing: steps[^1].crossings[1],
             state: target.get,
             pose: steps[^1].arrived,
           )
+          map.steps.replaceBy steps[^1]
     if at < nodes.len or walked < nodes.len: continue
 
     # Look back at last from each pose of state that is left, and follow every half turn again.
@@ -216,6 +231,7 @@ proc reach(map: var Map) =
       for stand in found.stands:
         for (who, way, target, last) in map.turns(i):
           steps.add found.step(@[stand], i, last, who, way, target)
+          map.steps.replaceBy steps[^1]
     at = 0
   for node in nodes: map.founds[node.found].is_reached = true
 
@@ -337,6 +353,9 @@ part of a state.
 | `L–to–l low` | both arms go to the partner by the short way round their own bodies, held low |
 | `L-Wrap-Low` | the arm goes the long way, across the own front |
 | `L-Lock-Low` | the arm goes the long way, behind the own back |
+| `low` | the joined hands are under the shoulders |
+| `high` | they are over the shoulders, and under the top of the head |
+| `above` | they are over the top of the head, at each facing |
 | at ease | a pose exists where each joint of a held arm stays clear of its end |
 | 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
 | near an end | poses exist, and in each one that was found some joint is pressed to its end |
@@ -394,7 +413,8 @@ func report*(map: Map, layings: seq[Laying]): string =
     "not refused. They start where every arm is open,\nand where a chain is wound half a turn at " &
     &"most. These {offs.len} stand off the half turn alone, so\nno half turn ends in one:\n\n"
   for found in offs: result.add found.state.toItem & "\n"
-  result.add "\nThese stand at the half turn, and no route that was found leads to them:\n\n"
+  if fars.len > offs.len:
+    result.add "\nThese stand at the half turn, and no route that was found leads to them:\n\n"
   for found in fars:
     if found.stands.len > 0: result.add found.state.toItem & "\n"
 
