@@ -1457,7 +1457,7 @@ ni'o **ro selcmi cu ralte po'o lo cmima poi le bavla'i genvla cu curmi lo nu ke'
 ni'o jdima fa lo nu `refusal` cu nitcu ro cmima be le romoi selcmi ki'u lo nu ri cusku ro genvla poi
     ka'e se tcidu
   .i se ki'u bo `openLast` cu tisna le romoi selcmi za'u re'u ta'i lo nu ralte ro cmima
-      Verified by `suites/test_live.nim`.
+      Verified by `suites/test_grammar.nim`.
   .i se to'e cuxna fa lo nu cipra ji'a lo basyjva poi mulno sepi'o lo genvla poi ka'e bavla'i le
       jvasni
   .i le jdima be le se to'e cuxna cu na se merli
