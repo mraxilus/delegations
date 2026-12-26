@@ -1363,8 +1363,9 @@ func advance(progress: var ProgressStream, text, whole: string): Option[ReadingS
       #       `CLL 19.10` toi
       if place.zoi.isSome:
         if i < words.high: refused(before, Refusal.Quotation, words[i + 1].start)
-        # lo sinxa cu pencu le koivla
-        if place.at < text.len and not text.isBoundary(place.at):
+        # lo sinxa cu na koivla gi'e na pencu lo koivla
+        #   .i ki'u bo re sinxa poi datsi'u cu sruri so'i se sitna
+        if mark.isSome or (place.at < text.len and not text.isBoundary(place.at)):
           refused(before, Refusal.Quotation, start)
         let span = text.quoted(place.at, word.text)
         if span.isNone:
