@@ -4990,6 +4990,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     placed: seq[Slot]  # ro pagbu poi basti pa pu pixra
     torn: seq[Slot]  # ro pagbu poi le dacti be ke'a na vasru le mulno selci'a to `isTextWhole` toi
     stale: seq[Slot]  # ro drata pagbu poi jgari pa pu pixra
+  let caret = unitCaret()
   for n in 0..<splices.len:
     # le ni clani be lo cnino pagbu cu se jdice le klani be lo valsi be ri .e le ni clani be lo pu
     #     pagbu pe pa valsi
@@ -5012,9 +5013,22 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
         view.heights[j] = height_word * float(view.units[j].weight)
         while at < olds[n].len and (olds[n][at].s < s or
             (olds[n][at].s == s and olds[n][at].e < e)): inc at
-        if at < olds[n].len and olds[n][at].is_drawn and olds[n][at].s == s and
-            olds[n][at].e == e:
-          template old: untyped = olds[n][at]
+        template old: untyped = olds[n][at]
+        let is_same = at < olds[n].len and old.s == s and old.e == e
+        if is_same and not old.is_drawn and
+            old.view.elements[old.u].textShown == view.model.text.slice(view.units[j].s,
+            view.units[j].e):
+          # pa pagbu poi na se pixra gi'e na cenba cu stali le dacti be vo'a
+          #   .i le pagbu be le korbi cu ka'e se viska
+          #   .i se ki'u bo ri se pixra ca le ca gunka
+          let element = old.view.elements[old.u]
+          (old.is_kept, view.heights[j]) = (true, old.height)
+          element.unitSet(view, j)
+          element.start = view.units[j].s
+          view.elements[j] = element
+          if element == caret: placed.add (view, j)
+          inc at
+        elif is_same and old.is_drawn:
           let
             (was, i) = (old.view, old.u)
             element = was.elements[i]
