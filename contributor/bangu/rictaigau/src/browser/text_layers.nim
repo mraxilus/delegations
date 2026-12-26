@@ -5739,12 +5739,13 @@ proc status(flow: Flow) =
   ## ciska le linji poi cusku le se tcidu
   ##   .i ro klani cu sumji ro ju'agri
   ##   .i se ki'u bo ti tcidu so'u namcu be ro ju'agri gi'e tcidu no valsi be ri
+  ##   .i ti fukpi no da ca ro ju'agri ki'u lo nu ro kunti lerfu cu zukte ti
   let shown = byId("status")
   var
     (words, sentences, nodes, bars, refused, count) = (0, 0, 0, 0, 0, 0)
     stop = none(int)
-    last = none(Key)  # le romoi valsi be le selci'a
-  for view in flow.views:
+    k_last = -1  # le romoi ju'agri poi vasru su'o valsi
+  for k, view in flow.views:
     words += view.model.words.len
     sentences += view.model.sentences
     nodes += view.model.nodes
@@ -5752,13 +5753,13 @@ proc status(flow: Flow) =
     refused += view.tally.refused
     count += view.tally.problems.len
     if stop.isNone and view.model.stops.len > 0: stop = some(view.s + view.model.stops[0].at)
-    if view.model.words.len > 0:
-      last = some(Key(view: view, is_word: true, index: view.model.words.high))
+    if view.model.words.len > 0: k_last = k
   # le papri cu cusku lo klani be lo jufra .e lo srera po'o ne'i le sarji
   #   .i le linji poi kancu ro valsi .e ro linji cu se jarco ca lo nu le pevycpu cu zvati le linji
   #   .i pa jufra poi na mulno cu na srera to le cimoi pixra toi
-  shown.textContent = cstring(summaryLine(LANGUAGE_SHOWN,
-      if last.isNone: 0 else: last.get.sentenceAt, count))
+  shown.textContent = cstring(summaryLine(LANGUAGE_SHOWN, if k_last < 0: 0 else: (Key(
+      view: flow.views[k_last], is_word: true,
+      index: flow.views[k_last].model.words.high)).sentenceAt, count))
   shown.parentElement.attribute("title", cstring(statusLine(LANGUAGE_SHOWN, words, sentences,
       nodes, bars, refused, stop)))
   shown.toggled("bad", count > 0)
