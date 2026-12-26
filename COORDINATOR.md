@@ -349,8 +349,8 @@ Its parts come in this order, and a part with nothing in it does not show:
    - An entry links each post of yours that is neither a ruling nor a correction.
 3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
    `Since (UTC)`.
-   - `#` holds the number of the act, as `C58`, which the messages of Give what waits give it. The
-     numbers rise, so an act that the Architect put off comes last.
+   - `#` holds the number of the act, which Give what waits gives, as `C58`. The numbers rise, so an
+     act put off comes last.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
    - `You do` names the act, and links its pull request or card.
@@ -400,10 +400,10 @@ Each message holds these parts in order:
    - A new act takes the lowest free number above each number given that day, in UTC. So the
      numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
    - An open act keeps its number, also over midnight. A new act passes that number by. The number
-     of an act that finished is free again on the next day, once a sign-off leaves that act out.
+     of an act that finished or moved is free again on the next day, once a sign-off leaves it out.
    - An act that the Architect puts off takes the lowest number from `C900` up that no open act
-     holds. Its `Act` ends with `(put off)`, and its block or card stays. Taken up again, it counts
-     as a new act.
+     holds. Such a number is free at once. Its `Act` ends with `(put off)`, and its block or card
+     stays. Taken up again, it counts as a new act.
    - The hook `prompt` prints the next numbers and each open act. Copy them, and count none.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
