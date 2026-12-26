@@ -298,13 +298,19 @@ const
     ## Reach below baseline, likewise.
 
 
-func ascent*(look: Look): float = round(LUT_ASCENT_BY_FACE[look.face] * look.size)
+func ascent*(look: Look): float =
   ## Measure room above baseline of line, in whole pixels, as browsers round it.
+  ##   Where room below rounds down, Chromium on Linux takes one pixel for it from room above.
+  ##     It does so for letters that stand at fractions of pixel, as page asks for its own.
+  let descent = LUT_DESCENT_BY_FACE[look.face] * look.size
+  result = round(LUT_ASCENT_BY_FACE[look.face] * look.size)
+  if round(descent) < descent: result -= 1.0
 
 
 func height*(look: Look): float =
   ## Measure height of letters from top of line to its foot, whatever line height is set.
-  look.ascent + round(LUT_DESCENT_BY_FACE[look.face] * look.size)
+  round(LUT_ASCENT_BY_FACE[look.face] * look.size) +
+      round(LUT_DESCENT_BY_FACE[look.face] * look.size)
 
 
 func heightLine*(look: Look): float =

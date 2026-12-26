@@ -113,6 +113,9 @@
     src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* Draw letters as font face gives them, as window does: Linux bends them to pixels of coarse
+     screen else. Asked of everything, since browser gives each control rule of its own. */
+  * { text-rendering: geometricPrecision; }
 
   :root, body {
     /* Take nothing from host: page it publishes stands under style sheet of its own, and what
@@ -1116,7 +1119,8 @@
      rather than letting fixed column count cut across grade boundaries instead. */
   .coefficient-grid { display: flex; flex-direction: column; gap: 6px; }
   .coefficient-grid .field { margin-bottom: 0; }
-  .coefficient-grid label { font-size: 8.5px; }
+  /* Line height is said, since basis comes from second font face, whose own would add pixel. */
+  .coefficient-grid label { font-size: 8.5px; line-height: 12px; }
   .coefficient-grid input { padding: 5px 5px; font-size: 10.5px; }
   .coefficient-grade-row { display: flex; flex-wrap: wrap; gap: 5px; }
   .coefficient-grade-row .field { flex: 1 1 56px; min-width: 56px; }

@@ -57,6 +57,17 @@ static bool is_font_loaded = false;
 // Turn size of em square into size that Dear ImGui draws font face at.
 static float pixelsOf(const Face& face, float size) { return size * face.reach; }
 
+// Measure height of letters in whole pixels, as `look.height` does.
+static float heightOf(const Face& face, float size) {
+  return IM_ROUND(face.ascent * size) + IM_ROUND(face.descent * size);
+}
+
+// Measure room above baseline likewise, as `look.ascent` does, which says why pixel moves.
+static float ascentOf(const Face& face, float size) {
+  const float descent = face.descent * size;
+  return IM_ROUND(face.ascent * size) - (IM_ROUND(descent) < descent ? 1.0f : 0.0f);
+}
+
 // Read letters as Dear ImGui bakes them, for how far each moves line on and which file draws it.
 static ImFontBaked* bakedOf(const Face& face, float size) {
   return face.font->GetFontBaked(pixelsOf(face, size));
@@ -653,8 +664,8 @@ void guiLineWrite(int face_wanted, float size, float spacing, bool is_upper, flo
   const float width = drawLine(list, face_wanted, size, spacing, is_upper, false, x, baseline,
                                rgba, alpha, text, end);
   const float foot = ImFloor(baseline + 0.5f);
-  const float ascent = IM_ROUND(face.ascent * size);
-  const float height = ascent + IM_ROUND(face.descent * size);
+  const float ascent = ascentOf(face, size);
+  const float height = heightOf(face, size);
   if (!keepBox("text", x, foot - ascent, width, height)) return;
   look_kept.appendf("%d\t%.1f\t", face_wanted, size);
   keepColour(rgba, alpha);
@@ -1531,8 +1542,8 @@ static void drawField(ImGuiID id, int face_wanted, float size, float x, float y,
   const char* end = endOf(text, -1);
   const float left = x + 1.0f + pad_x, top = y + 1.0f + pad_y;
   const float room = width - 2.0f - 2.0f * pad_x;
-  const float ascent = IM_ROUND(face.ascent * size);
-  const float height = ascent + IM_ROUND(face.descent * size);
+  const float ascent = ascentOf(face, size);
+  const float height = heightOf(face, size);
   const auto upto = [&](int count) {
     return walkLetters(face, size, 0.0f, false, true, text, text + count,
                        [](const ImFontGlyph*, float, float, ImFontBaked*) {});
@@ -1574,7 +1585,7 @@ static void keepField(int face_wanted, float size, float x, float y, float pad_x
   const Face& face = faceOf(face_wanted);
   const float width = walkLetters(face, size, 0.0f, false, true, text, endOf(text, -1),
                                   [](const ImFontGlyph*, float, float, ImFontBaked*) {});
-  const float height = IM_ROUND(face.ascent * size) + IM_ROUND(face.descent * size);
+  const float height = heightOf(face, size);
   if (!keepBox("text", x + 1.0f + pad_x, y + 1.0f + pad_y, width, height)) return;
   look_kept.appendf("%d\t%.1f\t", face_wanted, size);
   keepColour(ink, 1.0f);
@@ -1744,7 +1755,7 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     std::snprintf(number_entered, sizeof(number_entered), "%s", shown);
     std::snprintf(number_text, sizeof(number_text), "%s", shown);
   }
-  const float ascent = IM_ROUND(face.ascent * size);
+  const float ascent = ascentOf(face, size);
   guiLineWrite(face_wanted, size, 0.0f, false, x + 1.0f + pad_x, y + 1.0f + pad_y + ascent, ink,
                1.0f, shown, -1);
   return answer;
@@ -1800,8 +1811,8 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
   int taken = -1;
   if (ImGui::BeginPopup(id, ImGuiWindowFlags_NoMove)) {
     const float across = ImGui::GetContentRegionAvail().x;
-    const float ascent = IM_ROUND(face.ascent * size);
-    const float tall = ascent + IM_ROUND(face.descent * size);
+    const float ascent = ascentOf(face, size);
+    const float tall = heightOf(face, size);
     for (int item = 0; item < count; ++item) {
       const ImVec2 at = ImGui::GetCursorScreenPos();
       ImGui::PushID(item);
