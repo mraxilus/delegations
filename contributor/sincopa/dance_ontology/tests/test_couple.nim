@@ -58,7 +58,7 @@ const  #  List holds, and count samples with floor of each.
     ("cross-name chain", [some(Side.Right), some(Side.Left)]),
     ("same-name chain", [some(Side.Left), some(Side.Right)]),
   ]
-  CLIMBS: array[18, tuple[name: string, upper, fore: Vector, hurts: bool]] = [
+  CLIMBS: array[19, tuple[name: string, upper, fore: Vector, hurts: bool]] = [
     ("K01, follow", (0.049, -0.580, -0.812), (-0.883, 0.104, 0.443), true),
     ("K02, follow", (0.038, -0.590, -0.806), (-0.828, 0.148, 0.529), true),
     ("N01, lead", (-0.237, -0.587, -0.777), (-0.862, 0.115, 0.484), true),
@@ -77,6 +77,7 @@ const  #  List holds, and count samples with floor of each.
     ("hand at own neck from above", (0.310, 0.350, 0.890), (-0.630, -0.650, -0.430), false),
     ("hand over own head", (0.550, 0.450, 0.700), (-0.500, -0.100, 0.860), false),
     ("hand at own chest, elbow back", (0.320, -0.600, -0.730), (0.300, 0.620, 0.720), false),
+    ("hand at own ribs, elbow drawn back", (0.0, -0.700, -0.700), (-0.200, 0.900, 0.400), false),
   ]
     ## List ways of arm whose hand is behind own back, or near it: elbow, then wrist from elbow.
     ##   Four pictures that Architect refused, then ways solver took once those were refused.
