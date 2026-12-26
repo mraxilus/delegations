@@ -17,27 +17,22 @@ cmd: "nim c --hints:off -d:testing -d:danger $options $file"
 
 import std/[algorithm, math, options, os, sequtils, strformat, unittest]
 
-import ../couple/[ask, clear, figure, rise, settle, social, states, trace]
+import ../couple/[ask, clear, figure, lift, rise, settle, social, states, trace, turn]
 import ../couple/dance as playing
 import ./naming
 
 
 const
   RISES_COUNT = 186  ## Count changes of height out of states, one connection at time.
-  FOUND_COUNT = 142  ## Count those that route was found for.
-  UNASKED_COUNT = 4  ## Count those whose two states stand at no facing alike.
+  FOUND_COUNT = 143  ## Count those that route was found for.
+  UNASKED_COUNT = 0  ## Count those whose two states stand at no facing alike.
   LOCKS_COUNT = 38  ## Count those of connection with arm in lock.
   WRAPS_COUNT = 22  ## Count those over heads of connection with one arm in wrap.
-  LOWERED_COUNT = 17  ## Count ends of routes with hands over heads, where map holds them lower.
   LAYS_LEAST = 60  ## Expect so many ways of standing tried where no route was found.
   GROWN_LEAST = 12_000  ## Expect so many poses grown there too.
   LAYS_FACING = 8  ## Look again so many ways at each facing where rise was not asked.
-  SAME_MOST = 1e-6  ## Take two poses as one where no point stands further apart, in metres.
-    ##   End that band holds still creeps by some 1e-8, since it is held by weight and not left out.
   STRIDE_MOST = 0.10  ## Let no point go further than this from one moment to next, in metres.
-  DANCED_FLOOR = 25  ## Set floor of changes of height that two dances hold: 27 when set.
-  HEIGHTS: array[Level, Slice[float]] = [0.87..1.33, 1.35..1.55, 1.72..2.05]
-    ## Expect joined hands so high at each level: about torso, about neck, and over head.
+  DANCED_FLOOR = 22  ## Set floor of changes of height that two dances hold: 24 when set.
   COUPLE = currentSourcePath.parentDir / ".." / "couple"  ## Locate folder of file and report.
 
 
@@ -107,12 +102,19 @@ suite "Internal: Changes of height":
       inc count
       checkpoint &"{rise.first.name}, `{rise.link}` up"
       check route.is_whole
-      check route.poses.len == MOMENTS_RISE + 1
-      check route.poses[0][rise.link.grip+2] in HEIGHTS[rise.first.level[rise.link]]
-      check route.poses[^1][rise.link.grip+2] in HEIGHTS[rise.last.level[rise.link]]
+      check route.poses.len == MOMENTS_LIFT + 1
       var
         figure = initFigure(rise.first.hold)
         places: Places
+
+      # Read level of each connection off joints at both ends.
+      for (k, state) in [(0, rise.first), (route.poses.high, rise.last)]:
+        figure.place(route.guides[k].turned, route.poses[k])
+        for link in Side:
+          if state.hold[link].isNone: continue
+          check figure.levelRead(route.poses[k][link.grip+2]) == state.level[link]
+
+      # Look at each moment, and at way there from last one.
       for k, pose in route.poses:
         figure.place(route.guides[k].turned, pose)
         for arm in Arm:
@@ -123,23 +125,6 @@ suite "Internal: Changes of height":
           check stride(route.poses[k-1], pose) < STRIDE_MOST
         places = figure.places
     check count == FOUND_COUNT
-
-
-  test "hands that are over heads at end of route come down to where map holds them there":
-    var
-      desk: Desk
-      count = 0
-    for (rise, route) in zip(RISES, ROUTES):
-      if rise.start.isNone: continue
-      for (state, pose) in [(rise.first, route.poses[0]), (rise.last, route.poses[^1])]:
-        let (over, held) = (state.guideOver(rise.off), state.toAsk.guide)
-        if Side.allIt(state.hold[it].isNone or held.floor[it] == over.floor[it]): continue
-        inc count
-        checkpoint &"{rise.first.name}, `{rise.link}` up, at {state.name}"
-        let lowered = desk.lowered(state, rise.off, pose)
-        check lowered.is_whole
-        check stride(lowered.poses[0], pose) < SAME_MOST  # Way down sets off where route ends.
-    check count == LOWERED_COUNT
 
 
   test "rise that file has no route for finds none from next way of standing either":

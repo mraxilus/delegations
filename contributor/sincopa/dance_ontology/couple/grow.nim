@@ -16,7 +16,7 @@
 import std/[algorithm, math, options, random]
 
 import ../simulation/vector
-import ./[ask, clear, figure, rise, settle, states, trace]
+import ./[ask, clear, figure, lift, rise, settle, states, trace]
 
 
 type Tree = object  ## Define poses reached from one state, each with one it was reached from.
@@ -56,11 +56,11 @@ func path(tree: Tree, at: int): seq[Pose] =
 
 
 proc planted(desk: var Desk; figure: var Figure; state: State; off: Off): Tree =
-  ## Stand couple in state, some ways, with its connections above over heads.
+  ## Stand couple in state, some ways.
   for lay in 0..<LAYS_ROOT:
     if result.poses.len == ROOTS: return
-    let pose = desk.stoodOver(figure, state, off, lay)
-    if pose.isSome: result.add(pose.get, figure.places, -1)
+    let stand = desk.stood(figure, state, off, lay)
+    if stand.isSome: result.add(stand.get.pose, figure.places, -1)
 
 
 proc stepped(
@@ -146,7 +146,7 @@ proc grown*(
     chance = initRand(seed)
     figure = initFigure(first.hold)
   let
-    guides = [first.guideOver(off), last.guideOver(off)]
+    guides = [first.guideOff(off), last.guideOff(off)]
     ends = [first, last]
   var trees = [desk.planted(figure, first, off), desk.planted(figure, last, off)]
   if trees[0].poses.len == 0 or trees[1].poses.len == 0: return
@@ -165,7 +165,7 @@ proc grown*(
 
     # End where newest pose stands in other state already.
     figure.place(guides[1-i].turned, trees[i].poses[at])
-    if figure.isIn(trees[i].poses[at], ends[1-i], guides[1-i]):
+    if figure.isIn(trees[i].poses[at], ends[1-i]):
       var poses = trees[i].path(at)
       if i == 1: poses.reverse
       result.strand = strand(first, last, off, poses, THINNED)

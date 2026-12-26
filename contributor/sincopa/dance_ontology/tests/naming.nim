@@ -1,7 +1,7 @@
 ## Name state that pose of dance stands in, off its points alone, for laws of map and of rises.
 ##
 ##   Laws ask map whether it holds what two dances do, so this reads no part of map.
-##     Heights and angles here are drawn half way between what states ask for.
+##     Angles here are drawn half way between what states ask for.
 ##   Pose between two facings names none, since couple are on way from one to other there.
 ##   Two suites read it (`test_states`, `test_rises`), and library names no pose (Article IX.11).
 
@@ -15,8 +15,21 @@ import ../simulation/vector
 
 const
   FACING_OFF* = degToRad(30.0)  ## Take dancer as at half turn within this, as map does.
-  LOW_MOST = 1.34  ## Take joined hands under this as low: half way between two heights.
-  HIGH_MOST = 1.63  ## Take them under this as high.
+
+
+func levelRead*(figure: Figure, height: float): Level =
+  ## Read level off joints, as Architect ruled: from shoulders to top of head is high.
+  ##   Read here off points of figure, and not by `ask.level`.
+  var (shoulders, top) = (Inf, Inf)
+  for who in Dancer:
+    let chest = figure.chests[who]
+    shoulders = min(shoulders, chest.root.z + chest.up.z * (UP_SHOULDER - HEIGHT_BEND) *
+      figure.stature[who])
+  for capsule in figure.capsules:
+    if capsule.part != Part.Head: continue
+    top = min(top, max(figure.spots[capsule.a].at.z, figure.spots[capsule.z].at.z) +
+      capsule.radius_z)
+  if height < shoulders: Level.Low elif height > top: Level.Above else: Level.High
 
 
 func named*(figure: Figure, pose: Pose): Option[State] =
@@ -34,9 +47,7 @@ func named*(figure: Figure, pose: Pose): Option[State] =
   # Read height of each connection, then how each arm lies.
   for link in Side:
     if state.hold[link].isNone: continue
-    let height = pose[link.grip+2]
-    state.level[link] =
-      if height < LOW_MOST: Level.Low elif height < HIGH_MOST: Level.High else: Level.Above
+    state.level[link] = figure.levelRead(pose[link.grip+2])
   for arm in Arm:
     if state.isRound(arm): state.is_wound[arm] = abs(figure.round(arm)) > 0.5
   if state.isAbove and state.hold.isTwo: state.crossed = figure.crossings.signed

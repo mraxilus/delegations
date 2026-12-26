@@ -5,11 +5,8 @@
 ##   Rise goes from pose of one state to pose of other (`states.raised`), and route goes both ways.
 ##     So it is asked from below and from above: lowering is same route.
 ##   State that stands nowhere at exact half turn is asked at nearest facing where both ends stand.
-##   Hands go over heads at whatever facing: Face-to-face they come down between couple again after.
-##     State held above has them down there, so its own heights would let hands stay where they are.
-##     So way down from over heads to there is route of its own (`lowered`).
 ##   Route is found as turn that winds round body is: pose is carried on moment by moment, then
-##       whole band is relaxed at once, and proved clear between each two moments.
+##       whole band is relaxed at once, and proved clear between each two moments (`lift`).
 ##     Carried pose goes up on side where it starts, so where that fails, trees are grown (`grow`).
 ##       What they find is kept as few poses that route runs through, and strung again alike.
 ##   Search is long, so it runs as instrument (`tools/rises.nim`), and `rises.json` keeps start of
@@ -21,7 +18,7 @@
 
 import std/[algorithm, json, math, options, sequtils, strformat, strutils]
 
-import ./[ask, band, figure, settle, states]
+import ./[ask, band, figure, lift, settle, states, turn]
 
 
 type
@@ -42,20 +39,7 @@ type
     lays*: int  ## Count ways of laying both states out that were tried, and gave no route.
     grown*: int  ## Count poses that trees grew from both states, and gave no route.
 
-  Route* = object  ## Define route of rise, as far as it is proved.
-    is_whole*: bool  ## Say whether it goes all way, with each end in its state.
-    guides*: seq[Guide]
-    poses*: seq[Pose]
-
-const  #  Lay out moments of rise, and firmness of band.
-  MOMENTS_RISE* = 48  ## Take so many moments: heights asked for go up 1.8 cm in each at most.
-  KEEPING* = 0.3  ## Keep each moment near last by this weight as pose is carried on.
-  STEPS_CARRY* = 24
-  PULLS = [(pull: 8.0, steps: 12), (pull: 5.0, steps: 14), (pull: 3.0, steps: 8)]
-    ## Relax band so firm first, so that moments agree on side, and then let it ease.
-  STEPS_GUARDED = 14  ## Relax band so long with each stretch that is clear kept so.
-  STEPS_STRUNG = 40  ## Relax strung band so long then: it is laid on no pose that was settled.
-  BROKEN_MOST = 1.0  ## Let no limit miss by more than it may give.
+const  #  Bound search.
   LAYS_RISE* = 60  ## Lay each of two states out so many more ways in each run of instrument.
   LAYS_SEEN = 120  ## Look for pose of state in so many ways, before it is said to stand nowhere.
 
@@ -66,106 +50,35 @@ func turnedOff(state: State, off: Off): Ask =
   for who in Dancer: result.turned[who] += STEP_OFF * float(off[who])
 
 
-func guideOver*(state: State, off: Off): Guide =
-  ## Get guide of state, with each connection held above over heads whatever facing.
-  result = state.turnedOff(off).guide
-  for link in Side:
-    if state.hold[link].isNone or state.level[link] != Level.Above: continue
-    (result.floor[link], result.ceiling[link]) = (FLOOR[Level.Above], CEILING[Level.Above])
-    result.seat[link].z = SEAT_ABOVE
-  result.is_led = false
+func guideOff*(state: State, off: Off): Guide = state.turnedOff(off).guide
+  ## Get guide of state with each dancer so many steps off half turn.
 
 
-func between(first, last: Guide, share: float): Guide =
-  ## Go part way from one guide to other, by height that each connection keeps to.
-  func mix(a, z: float): float = a * (1.0 - share) + z * share
-    ## Go part way from one number to other.
-  result = first
-  for link in Side:
-    result.floor[link] = mix(first.floor[link], last.floor[link])
-    result.ceiling[link] = mix(first.ceiling[link], last.ceiling[link])
-    result.pull[link] = mix(first.pull[link], last.pull[link])
-    result.pull_up[link] = mix(first.pull_up[link], last.pull_up[link])
-    if last.pull[link] > 0.0: result.seat[link] = last.seat[link]
-
-
-func proved(band: Band; first, last: State; guide_first, guide_last: Guide): Route =
-  ## Keep moments of band up to first that breaks limit, or that something blocks.
-  for k in 0..band.poses.high:
-    if band.broken(k).amount > BROKEN_MOST or (k > 0 and not band.isClear(k)): break
-    result.guides.add band.guides[k]
-    result.poses.add band.poses[k]
-  if result.poses.len < band.poses.len: return
-  result.is_whole = true
+func keepEnds(route: var Route; first, last: State) =
+  ## Take route as whole only where it starts in one state and ends in other.
+  if not route.is_whole: return
   var figure = initFigure(first.hold)
-  for (pose, state, guide) in [
-    (band.poses[0], first, guide_first), (band.poses[^1], last, guide_last)
-  ]:
-    figure.place(guide.turned, pose)
-    if not figure.isIn(pose, state, guide): result.is_whole = false
-
-
-proc carried(
-  desk: var Desk;
-  first, last: State;
-  guide_first, guide_last: Guide;
-  start: Pose;
-  is_free: bool;
-  is_kept = false;
-): Route =
-  ## Carry pose of first state to heights of last one, and prove how far it goes.
-  ##   Start is settled at heights of first state, unless it is pose to keep as it stands.
-  var
-    figure = initFigure(first.hold)
-    band = initBand(Contact(hold: first.hold))
-    pose = start
-  if not is_kept: pose = desk.settle(figure, guide_first, start, start, KEEPING, STEPS_CARRY).pose
-  band.lay(guide_first, pose)
-  band.is_free_first = is_free
-  for k in 1..MOMENTS_RISE:
-    let guide = between(guide_first, guide_last, float(k) / MOMENTS_RISE)
-    pose = desk.settle(figure, guide, pose, pose, KEEPING, STEPS_CARRY).pose
-    band.lay(guide, pose)
-  for (pull, steps) in PULLS:
-    band.pull = pull
-    discard band.relax(steps)
-  band.is_guarded = true
-  discard band.relax(STEPS_GUARDED)
-  band.proved(first, last, guide_first, guide_last)
+  for (k, state) in [(0, first), (route.poses.high, last)]:
+    figure.place(route.guides[k].turned, route.poses[k])
+    if not figure.isIn(route.poses[k], state): route.is_whole = false
 
 
 proc strung*(first, last: State; off: Off; strand: seq[Pose]): Route =
   ## Lay route through few poses, first and last of which stay, and prove how far it goes.
-  let (guide_first, guide_last) = (first.guideOver(off), last.guideOver(off))
+  let (guide_first, guide_last) = (first.guideOff(off), last.guideOff(off))
   var band = initBand(Contact(hold: first.hold))
   for pose in strand: band.lay(guide_first, pose)
-  band.refine((0..MOMENTS_RISE).mapIt(
-    between(guide_first, guide_last, float(it) / MOMENTS_RISE)))
-  (band.is_free_first, band.is_free_last, band.is_split) = (false, false, true)
-  for (pull, steps) in PULLS:
-    band.pull = pull
-    discard band.relax(steps)
-  band.is_guarded = true
-  discard band.relax(STEPS_STRUNG)
-  band.proved(first, last, guide_first, guide_last)
+  band.refine((0..MOMENTS_LIFT).mapIt(
+    between(guide_first, guide_last, float(it) / MOMENTS_LIFT)))
+  band.relaxHeld
+  result = band.proved
+  result.keepEnds(first, last)
 
 
 proc stood*(desk: var Desk; figure: var Figure; state: State; off: Off; lay: int): Option[Stand] =
   ## Stand couple in state from one way of laying it out, so far off half turn.
-  desk.tried(figure, state, state.turnedOff(off).guide, state.laid(lay))
-
-
-proc stoodOver*(
-  desk: var Desk; figure: var Figure; state: State; off: Off; lay: int
-): Option[Pose] =
-  ## Stand couple so with each connection above over heads, and leave figure placed there.
-  let
-    stand = desk.stood(figure, state, off, lay)
-    guide = state.guideOver(off)
-  if stand.isNone: return
-  let settled = desk.settle(figure, guide, stand.get.pose, stand.get.pose, KEEPING, STEPS_CARRY)
-  figure.place(guide.turned, settled.pose)
-  if settled.is_standing and figure.isIn(settled.pose, state, guide): result = some(settled.pose)
+  ##   Figure is left placed there.
+  desk.tried(figure, state, state.guideOff(off), state.laid(lay))
 
 
 proc walk*(desk: var Desk; first, last: State; off: Off; start: Start): Route =
@@ -176,22 +89,16 @@ proc walk*(desk: var Desk; first, last: State; off: Off; start: Start): Route =
   var figure = initFigure(source.hold)
   let stand = desk.stood(figure, source, off, start.lay)
   if stand.isNone: return
-  result = desk.carried(
-    source, target, source.guideOver(off), target.guideOver(off), stand.get.pose, start.is_free)
+  let (guide, aim) = (source.guideOff(off), target.guideOff(off))
+  result = desk.lifted(source.hold, guide, aim, stand.get.pose, start.is_free)
+  result.keepEnds(source, target)
   if not start.is_down: return
   result.guides.reverse
   result.poses.reverse
 
 
-proc lowered*(desk: var Desk; state: State; off: Off; pose: Pose): Route =
-  ## Bring hands down from over heads to where state itself holds them.
-  let (over, held) = (state.guideOver(off), state.turnedOff(off).guide)
-  desk.carried(state, state, over, held, pose, is_free = false, is_kept = true)
-
-
 proc facing*(desk: var Desk; first, last: State; lays = LAYS_SEEN): Option[Off] =
   ## Find facing nearest half turn at which both states stand; none where no such facing is near.
-  ##   Connection above is asked for over heads, since rise ends there.
   var figure = initFigure(first.hold)
   for ring in 0..STEPS_OFF:
     for lead in -ring..ring:
@@ -203,7 +110,7 @@ proc facing*(desk: var Desk; first, last: State; lays = LAYS_SEEN): Option[Off] 
           if not is_standing: break
           is_standing = false
           for lay in 0..<lays:
-            if desk.stoodOver(figure, state, off, lay).isNone: continue
+            if desk.stood(figure, state, off, lay).isNone: continue
             is_standing = true
             break
         if is_standing: return some(off)
@@ -326,9 +233,8 @@ goes both ways, so a connection that rises by it also comes down by it. Where tw
 state are twins, one of them is asked for both.
 
 A route that is found is proved clear, with every joint inside its end. It ends with the hands over
-the heads where the higher state is held above. Face-to-face, the map holds those hands between the
-couple, and a route of its own brings them down there. Two connections above are a chain, and one
-winding of it is enough for a route.
+the heads where the higher state is held above, at each facing. Two connections above are a chain,
+and one winding of it is enough for a route.
 
 Where none was found, a list below says how much was tried. Such a search can still miss a route.
 
@@ -342,8 +248,8 @@ there, and the line says how far off.
 
 """  ## Open list of rises with no route.
   UNASKED = """
-These were not asked. Their two states stand at no facing alike, up to 30 degrees off the half turn,
-with each connection above over the heads.
+These were not asked. Their two states stand at no facing alike, up to 30 degrees off the half
+turn.
 
 """  ## Open list of rises that no way was tried for.
   WORDS_WOUND = ["both open", "one in a wrap", "both in a wrap"]
@@ -394,6 +300,7 @@ func report*(rises: seq[Rise]): string =
   for rise in rises:
     if rise.start.isSome or not rise.isAsked: continue
     result.add &"{rise.toItem},\n  {rise.lays} ways, {rise.grown} poses{rise.toOff}\n"
+  if rises.allIt(it.isAsked): return
   result.add "\n" & UNASKED
   for rise in rises:
     if not rise.isAsked: result.add rise.toItem & "\n"

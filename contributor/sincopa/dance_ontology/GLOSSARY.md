@@ -125,16 +125,16 @@ concept at two grains.
 _Avoid_: wind, rotation, tension, turns
 
 **Low**:
-A connection held below shoulder level, about the torso.
+A connection whose joined hands are below the shoulders, about the torso.
 _Avoid_: waist, hip
 
 **High**:
-A connection held above shoulder level, about the neck.
+A connection whose joined hands are above the shoulders, and below the top of the head.
 _Avoid_: chest, shoulder level
 
 **Above**:
-A connection held above the head, on the axis that the couple turn about. It is the one
-level that carries no modifier, because there is nothing there to wind around.
+A connection whose joined hands are above the top of the head, on the axis that the couple turn
+about. It is the one level that carries no modifier, because there is nothing there to wind around.
 _Avoid_: overhead, upper, top, crown
 
 **Wrap**:
