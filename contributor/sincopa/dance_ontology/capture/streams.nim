@@ -1,92 +1,118 @@
-## Hold every source of dance in one form, live or recorded.
+## Hold each source of dance that speaks at moments, live or recorded, in one form.
 ##
 ##   Stream is one source, as camera, sensor, or pose that some model gave.
-##     Sample of it is moment, row of numbers, and how far off those numbers may be.
+##     Sample of it is moment, and place for each part that source can speak of.
+##     Parts are enum and width is number, so compiler refuses sensor where camera is asked.
+##   Trust belongs to part, and never to whole sample: camera loses one wrist and keeps other.
+##     It is one over square of spread, so part that nobody saw has nought.
+##       Nought adds nothing wherever readings are weighed together, with no case of its own.
+##     Reader never meets that nought, since it gets no reading at all (Article IV.4).
 ##   Live source is recording whose end still moves.
 ##     New samples go on end alone, and nothing before them ever changes.
 ##     So reader asks both alike for what stood at moment, and never knows which one it reads.
-##   Gap is no sample at all.
-##     Reader gets none across gap longer than stream allows, so no filler is taken for reading.
-##   Prediction is stream of same width as source it stands in for, so `compared` judges it.
+##     Cost: reading after last sample but one may move once next one comes, by its bend alone.
+##   Samples keep time of their own device, and stream keeps clock that turns it into session's.
+##     Better clock at end of dance then costs one field, and rewrites no sample.
+##   Curve through four samples reads between them, and not straight line.
+##     Marks of salsa, 15 times each second: line missed by 6.1 mm, and curve by 3.0 mm.
+##       Measured 2026-12-26 on one dance of CoMPAS3D, against every second frame, left out.
+##     Cost: four samples are found for each part, and not two.
+##   Prediction is stream of same parts and width as source it stands in for.
 ##   Each stream takes its storage once, as it is opened, and never grows (Article IV.6).
 ##     Cost: recording has longest time set beforehand, and `add` says when it is full.
-##       Ten minutes of one sensor of six numbers at 208 Hz take 4.5 MB.
-##   Rows are 32-bit, as sensors and files are; moments are whole nanoseconds.
-##     Cost: number of seven digits is finest that row keeps.
-##   Two samples blend number by number.
-##     Cost: angle that wraps must be unwound before it is added.
+##   Numbers are 32-bit, which hold each count of 16-bit sensor exactly.
+##     Cost: number of seven digits is finest that they keep.
 
 {.experimental: "strictFuncs".}
 
 import std/[math, options, strformat]
 
+import ./clocks
 
-type  #  Define moments, rows, and stream that holds them.
-  Instant* = distinct int64  ## Define moment on one clock, in nanoseconds.
-  Span* = distinct int64  ## Define time from one moment to other, in nanoseconds.
+export clocks
 
-  Row*[W: static int] = array[W, float32]  ## Define numbers of one sample.
 
-  Sample*[W: static int] = object  ## Define what one source says at one moment.
-    at*: Instant
-    row*: Row[W]
-    spread*: float32  ## Hold how far off numbers may be, in unit of source; nought where exact.
+type  #  Define reading, sample, and stream that holds them.
+  Trust* = distinct float32
+    ## Define what number is worth: one over square of how far off it may be.
+
+  Reading*[W: static int] = object  ## Define what source says of one part.
+    value*: array[W, float32]
+    trust*: Trust
+
+  Row*[P: enum, W: static int] = array[P, Option[Reading[W]]]
+    ## Define what source says of each of its parts, and none where it saw nothing.
+
+  Sample*[P: enum, W: static int] = object  ## Define what source says at one moment of its own.
+    at*: Tick
+    row*: Row[P, W]
 
   Adding* {.pure.} = enum  ## Define what became of sample that was handed in.
     Added,
     Late,  ## Say that it is no later than last one, as packet that came out of order.
     Full
 
-  Stream*[W: static int] = object  ## Define one source over time.
-    gap: Span  ## Hold longest time between two samples that is read across.
+  Between* {.pure.} = enum  ## Define what stands between two samples.
+    Curve,  ## Let place go on smoothly, as limb does.
+    Step  ## Let last sample stand until next, as frame of film or camera on tripod does.
+
+  Stream*[P: enum, W: static int] = object  ## Define one source over time.
+    clock*: Clock  ## Hold clock of device, which finer marks may replace.
+    between: Between
+    gap: Span  ## Hold longest time that stream is read across, or that sample stands.
     bound: int  ## Count samples held; storage past them is empty.
-    moments: seq[Instant]
-    rows: seq[Row[W]]
-    spreads: seq[float32]
+    ticks: seq[Tick]
+    values: seq[array[P, array[W, float32]]]
+    trusts: seq[array[P, Trust]]
 
-  Comparison*[W: static int] = object  ## Define how far prediction stands off its source.
-    error*: Row[W]  ## Hold root of mean square of each number, over samples that were read.
-    count*: int  ## Count samples of source that prediction had reading for.
-    share*: float  ## Hold them as share of all samples of source.
+  Comparison*[P: enum] = object  ## Define how far prediction stands off its source, by part.
+    error*: array[P, float32]  ## Hold root of mean square of miss, over each number of part.
+    excess*: array[P, float32]
+      ## Hold what is left of miss once spread of source itself is taken off.
+      ##   Nought says that prediction is as good as source can tell.
+    surprise*: array[P, float32]
+      ## Hold square of miss over square of what both spreads foretell: one is honest.
+      ##   Above one, prediction claims more than it knows.
+    share*: array[P, float32]  ## Hold how much of what source saw had prediction, as share.
 
 
-const NANOS_SECOND = 1_000_000_000  ## Count nanoseconds in second.
+const FOREVER* = Span(int64.high)  ## Let sample stand until next one, however late that comes.
 
 
 
-#[ Moments ]#
+#[ Trust ]#
 
-func `==`*(a, b: Instant): bool {.borrow.}
-func `<`*(a, b: Instant): bool {.borrow.}
-func `<=`*(a, b: Instant): bool {.borrow.}
-func `$`*(at: Instant): string {.borrow.}
-func `==`*(a, b: Span): bool {.borrow.}
-func `<`*(a, b: Span): bool {.borrow.}
-func `<=`*(a, b: Span): bool {.borrow.}
+func `==`*(a, b: Trust): bool {.borrow.}
+func `<`*(a, b: Trust): bool {.borrow.}
+func `<=`*(a, b: Trust): bool {.borrow.}
+func `$`*(trust: Trust): string {.borrow.}
 
-func `-`*(a, b: Instant): Span = Span(int64(a) - int64(b))
-  ## Read time from second moment to first.
+func toTrust*(spread: float32): Trust =
+  ## Get trust of number that may be so far off; spread is above nought, as nothing is exact.
+  doAssert spread > 0, &"Spread must be above nought; got `{spread}`."
+  Trust(1 / (spread * spread))
 
-func `+`*(at: Instant, span: Span): Instant = Instant(int64(at) + int64(span))
-  ## Go on from moment by span.
+func spread*(trust: Trust): float32 = 1 / sqrt(float32(trust))
+  ## Get how far off number of such trust may be.
 
-func toSpan*(seconds: float): Span = Span(int64(round(seconds * float(NANOS_SECOND))))
-  ## Get span of so many seconds, to nearest nanosecond.
-
-func toSeconds*(span: Span): float = float(int64(span)) / float(NANOS_SECOND)
-  ## Get seconds of span.
+func min*(a, b: Trust): Trust = (if a < b: a else: b)
+  ## Get lesser trust of two.
 
 
 
 #[ Stream ]#
 
-func initStream*[W: static int](capacity: int, gap: Span): Stream[W] =
+func initStream*[P: enum, W: static int](
+  capacity: int, gap: Span, between = Between.Curve, clock = Clock()
+): Stream[P, W] =
   ## Open stream for so many samples at most, that is read across no longer gap.
-  Stream[W](
+  Stream[P, W](
+    clock: clock,
+    between: between,
     gap: gap,
-    moments: newSeq[Instant](capacity),
-    rows: newSeq[Row[W]](capacity),
-    spreads: newSeq[float32](capacity),
+    ticks: newSeq[Tick](capacity),
+    trusts: newSeq[array[P, Trust]](capacity),
+    values: newSeq[array[P, array[W, float32]]](capacity),
   )
 
 
@@ -94,71 +120,132 @@ func len*(stream: Stream): int = stream.bound
   ## Count samples that stream holds.
 
 
-func `[]`*[W: static int](stream: Stream[W], i: int): Sample[W] =
+func reading[P, W](stream: Stream[P, W]; i: int; part: P): Option[Reading[W]] =
+  ## Get what sample says of part; none where it saw nothing of it.
+  if float32(stream.trusts[i][part]) == 0: return none(Reading[W])
+  some(Reading[W](trust: stream.trusts[i][part], value: stream.values[i][part]))
+
+
+func `[]`*[P, W](stream: Stream[P, W], i: int): Sample[P, W] =
   ## Get sample by its place, first one at nought.
   doAssert i in 0..<stream.bound, &"Sample must be held; got `{i}` of `{stream.bound}`."
-  Sample[W](at: stream.moments[i], row: stream.rows[i], spread: stream.spreads[i])
+  result.at = stream.ticks[i]
+  for part in P: result.row[part] = stream.reading(i, part)
 
 
-func add*[W: static int](stream: var Stream[W], sample: Sample[W]): Adding =
+func add*[P, W](stream: var Stream[P, W], sample: Sample[P, W]): Adding =
   ## Put sample on end of stream, where it comes after last one and there is room.
   ##   Hot path: runs once for each sample of each source, and allocates nothing.
-  if stream.bound == stream.moments.len: return Adding.Full
-  if stream.bound > 0 and sample.at <= stream.moments[stream.bound-1]: return Adding.Late
-  stream.moments[stream.bound] = sample.at
-  stream.rows[stream.bound] = sample.row
-  stream.spreads[stream.bound] = sample.spread
+  if stream.bound == stream.ticks.len: return Adding.Full
+  if stream.bound > 0 and sample.at <= stream.ticks[stream.bound-1]: return Adding.Late
+  stream.ticks[stream.bound] = sample.at
+  for part in P:
+    if sample.row[part].isNone: continue  # Storage is empty, so trust of part stays nought.
+    stream.trusts[stream.bound][part] = sample.row[part].get.trust
+    stream.values[stream.bound][part] = sample.row[part].get.value
   inc stream.bound
   Adding.Added
 
 
-func before(stream: Stream, at: Instant): int =
+func before(stream: Stream, at: Tick): int =
   ## Find last sample that is no later than moment; one before first where none is.
   ##   Halves what is left each time: 17 steps for ten minutes at 208 Hz.
   var (low, high) = (0, stream.bound)
   while low < high:
     let middle = (low + high) div 2
-    if stream.moments[middle] <= at: low = middle + 1 else: high = middle
+    if stream.ticks[middle] <= at: low = middle + 1 else: high = middle
   low - 1
 
 
-func held*[W: static int](stream: Stream[W], at: Instant): Option[Sample[W]] =
-  ## Read last sample as it stands, as place in film or hands that are joined.
-  ##   None before first sample, and none once last one is older than gap.
-  let i = stream.before(at)
-  if i < 0 or stream.gap < at - stream.moments[i]: return none(Sample[W])
-  some(stream[i])
+func seen(stream: Stream; start, step: int; part: auto; since: Tick): int =
+  ## Find nearest sample from start that saw part, no further from moment than gap; -1 where none.
+  ##   Linear in samples of one gap, and never in length of stream.
+  var i = start
+  while i in 0..<stream.bound:
+    let far = if step < 0: since - stream.ticks[i] else: stream.ticks[i] - since
+    if stream.gap < far: return -1
+    if float32(stream.trusts[i][part]) != 0: return i
+    i += step
+  -1
 
 
-func read*[W: static int](stream: Stream[W], at: Instant): Option[Sample[W]] =
-  ## Read what source says at moment, blended from sample before it and sample after.
-  ##   None outside samples, and none in gap: nothing is guessed here.
-  ##     Model that guesses writes stream of its own.
-  let i = stream.before(at)
-  if i < 0: return none(Sample[W])
-  if stream.moments[i] == at: return some(stream[i])
-  if i == stream.bound - 1: return none(Sample[W])
-  let whole = stream.moments[i+1] - stream.moments[i]
-  if stream.gap < whole: return none(Sample[W])
-  let share = float32((at - stream.moments[i]).toSeconds / whole.toSeconds)
-  var sample = Sample[W](at: at, spread: max(stream.spreads[i], stream.spreads[i+1]))
+func slope(stream: Stream; a, b, c: int; part: auto; k: int): float =
+  ## Say how fast number goes at middle one of three samples, off parabola through all three.
+  let
+    (before, after) = ((stream.ticks[b] - stream.ticks[a]).toSeconds,
+                       (stream.ticks[c] - stream.ticks[b]).toSeconds)
+    rise_before = float(stream.values[b][part][k] - stream.values[a][part][k]) / before
+    rise_after = float(stream.values[c][part][k] - stream.values[b][part][k]) / after
+  (rise_before * after + rise_after * before) / (before + after)
+
+
+func readPart[P, W](stream: Stream[P, W]; at: Tick; i: int; part: P): Option[Reading[W]] =
+  ## Read one part at moment, off samples about `i` that saw it.
+  let b = stream.seen(i, -1, part, at)
+  if b < 0: return none(Reading[W])
+  if stream.between == Between.Step or stream.ticks[b] == at: return stream.reading(b, part)
+  let c = stream.seen(i + 1, 1, part, stream.ticks[b])
+  if c < 0: return none(Reading[W])
+
+  # Lay curve through two samples about moment, that leaves each as its own neighbour bids.
+  let
+    a = stream.seen(b - 1, -1, part, stream.ticks[b])
+    d = stream.seen(c + 1, 1, part, stream.ticks[c])
+    whole = (stream.ticks[c] - stream.ticks[b]).toSeconds
+    t = (at - stream.ticks[b]).toSeconds / whole
+  var reading = Reading[W](trust: min(stream.trusts[b][part], stream.trusts[c][part]))
   for k in 0..<W:
-    sample.row[k] = stream.rows[i][k] * (1 - share) + stream.rows[i+1][k] * share
-  some(sample)
+    let
+      (first, last) = (float(stream.values[b][part][k]), float(stream.values[c][part][k]))
+      line = (last - first) / whole
+      leave = (if a < 0: line else: stream.slope(a, b, c, part, k)) * whole
+      reach = (if d < 0: line else: stream.slope(b, c, d, part, k)) * whole
+      rise = last - first
+      (square, cube) = (3.0 * rise - 2.0 * leave - reach, leave + reach - 2.0 * rise)
+    reading.value[k] = float32(first + t * (leave + t * (square + t * cube)))
+  some(reading)
+
+
+func read*[P, W](stream: Stream[P, W]; at: Instant; hidden: set[P] = {}): Row[P, W] =
+  ## Read what source says of each part at moment of session.
+  ##   None for part outside samples or in gap: nothing is guessed here.
+  ##     Model that guesses writes stream of its own.
+  ##   Parts in `hidden` give none, as if source had never seen them, and no sample changes.
+  ##     So model learns to give them back, and source itself judges it.
+  let
+    tick = stream.clock.toDevice(at)
+    i = stream.before(tick)
+  for part in P:
+    if part notin hidden: result[part] = stream.readPart(tick, i, part)
 
 
 
 #[ Judgement ]#
 
-func compared*[W: static int](prediction, source: Stream[W]): Comparison[W] =
-  ## Judge prediction by source it stands in for, at each moment that source has sample.
-  ##   Prediction that leaves moments out is judged on rest, and `share` says how many it read.
-  var sums: array[W, float]
+func compared*[P, W](prediction, source: Stream[P, W]): Comparison[P] =
+  ## Judge prediction by source it stands in for, at each moment and part that source saw.
+  ##   Prediction that leaves some out is judged on rest, and `share` says how many it read.
+  var
+    counts, saw: array[P, int]
+    misses, noises, surprises: array[P, float]
   for i in 0..<source.bound:
-    let guess = prediction.read(source.moments[i])
-    if guess.isNone: continue
-    inc result.count
-    for k in 0..<W: sums[k] += float(guess.get.row[k] - source.rows[i][k])^2
-  if result.count == 0: return
-  for k in 0..<W: result.error[k] = float32(sqrt(sums[k] / float(result.count)))
-  result.share = float(result.count) / float(source.bound)
+    let guess = prediction.read(source.clock.toSession(source.ticks[i]))
+    for part in P:
+      let truth = source.reading(i, part)
+      if truth.isNone: continue
+      inc saw[part]
+      if guess[part].isNone: continue
+      inc counts[part]
+      let (noise, doubt) = (truth.get.trust.spread^2, guess[part].get.trust.spread^2)
+      var miss = 0.0
+      for k in 0..<W: miss += float(guess[part].get.value[k] - truth.get.value[k])^2 / float(W)
+      misses[part] += miss
+      noises[part] += noise
+      surprises[part] += miss / (noise + doubt)
+  for part in P:
+    if counts[part] == 0: continue
+    let count = float(counts[part])
+    result.error[part] = float32(sqrt(misses[part] / count))
+    result.excess[part] = float32(sqrt(max(0.0, (misses[part] - noises[part]) / count)))
+    result.surprise[part] = float32(surprises[part] / count)
+    result.share[part] = float32(count / float(saw[part]))
