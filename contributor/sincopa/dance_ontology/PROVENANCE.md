@@ -3757,24 +3757,33 @@ A half turn of the map keeps every height, so the two together lead from state t
 keeps its way round its own body from low to high, and over the heads it goes round nobody
 (`states.raised`). A route goes both ways, so a connection also comes down by it.
 
-| From | To | Arms on that connection | Asked | Route found |
-| --- | --- | --- | ---: | ---: |
-| low | high | both open | 50 | 39 |
-| low | above | one or both in a lock | 40 | 0 |
-| low | high | one in a wrap | 24 | 22 |
-| low | high | both in a wrap | 8 | 8 |
-| high | above | both open | 50 | 45 |
-| high | above | one in a wrap | 24 | 24 |
-| high | above | both in a wrap | 8 | 1 |
+| From | To | Arms on that connection | Asked | Route found | None found | Not asked |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| low | high | both open | 44 | 41 | 2 | 1 |
+| low | above | one or both in a lock | 38 | 0 | 37 | 1 |
+| low | high | one in a wrap | 22 | 22 | 0 | 0 |
+| low | high | both in a wrap | 8 | 8 | 0 | 0 |
+| high | above | both open | 44 | 42 | 0 | 2 |
+| high | above | one in a wrap | 22 | 22 | 0 | 0 |
+| high | above | both in a wrap | 8 | 7 | 1 | 0 |
 
-**No arm comes up over the heads out of a low lock.** Rule 8, rule 37 and the workbook say so: a low
-lock is entered from low alone. The model was never told, and finds no route for any of the 40.
-Verified by the law "arm in low lock never comes up over heads, as low lock is entered from low
-alone". That is a search that finds nothing, in 120 ways of standing at each end, and no proof.
+The four that were not asked have two states that stand at no facing alike, up to 30 degrees off the
+half turn. Where a state stands off the half turn alone, the rise is asked there. Where two
+connections of a state are twins, one of them is asked for both.
+
+**No route was found over the heads out of a low lock, in any of the 37 that were asked.** Rule 37
+and the workbook say that a low lock is entered from low alone. Verified by the law "arm in low lock
+never comes up over heads, as low lock is entered from low alone". That is a search that finds
+nothing, and no proof.
+
+The model was told one part of that rule. A hand behind the own back goes no higher than 19 cm under
+the shoulder (Comfort and pain). Most of these locked arms stop there first. With that end taken
+away, a probe outside the tree raised the hands to 1.62 m at most. It still found no route
+(2026-12-26).
 
 **Above leads to a high wrap, in each state where one dancer is wrapped.** Rules 8 and 37 say so
 too. Verified by the law "above leads to high wrap of either dancer". Where one connection wraps
-both dancers, a route was found for one of the eight.
+both dancers, a route was found for each but one.
 
 **Each change of height in the two social dances has a route.** They hold 27 where nothing else
 changes. Verified by the law "each change of height in two social dances is one that model finds
@@ -3784,18 +3793,33 @@ route for".
 stand at the exact half turn is in reach. Verified in `tests/test_states.nim` by the law "change of
 height reaches state that no half turn does".
 
-**Which way a rise is found depends much on where it starts.** The poses that the map keeps missed
-seven of the 139 routes. So the search runs as an instrument, and each run goes on from where the
-last one stopped. `couple/rises.json` keeps the start of each route. Verified by the law "each route
-that file keeps is walked again, and nothing meets or strains on way", from those starts.
+**Face-to-face, a rise to above ends over the heads, and the hands then come down between the
+couple.** The map holds them there, as the Architect ruled of a connection above. That way down is
+walked from each such end. Verified by the law "hands that are over heads at end of route come down
+to where map holds them there".
 
-- Rejected: search in each check. It takes some 20 min, and the walks from kept starts take 15 s.
+**Which way a rise is found depends much on where it starts, so two searches look for it.** A pose
+that is carried up goes round the side where it starts, and a body may be in the way there. It found
+130 routes, the last of them at the 241st way of standing. Two trees of poses then grow from both
+states, and go round sides that nobody named (`couple/grow.nim`). They found 12 more, each with both
+dancers turned away.
+
+The search runs as an instrument, and each run goes on from where the last one stopped.
+`couple/rises.json` keeps the start of each route, or the few poses that it runs through. Verified
+by the law "each route that file keeps is walked again, and nothing meets or strains on way". No
+point moves 10 cm or more between two of the 49 moments of a route.
+
+- Rejected: search in each check. A run of the search takes some 30 min on four cores.
 - Rejected: stop at the height that a state held above asks for. Face-to-face, the hands come down
   between the couple there. So a hand in a lock seemed to rise, and stayed where it was.
+- Rejected: join a pose of each state by a straight line that is then relaxed. Tried 300 times for
+  each open rise, it found a route for three, and the trees found those three too.
 - Cost: the file is one more thing to make again, where a change of the model breaks a route.
-- Cost: a route that is not found may exist. Each rise with no lock was asked from 640 ways of
-  standing, and the last new route came at the 241st. The locks were asked from 120.
-  `couple/rises.md` lists each rise with none, and the ways that were tried.
+- Cost: a route that is not found may exist. `couple/rises.md` lists each rise with none, and how
+  much was tried.
+- Cost: one of the 12 comes from a probe with a larger tree. So a run that begins anew may miss it.
+- Cost: two connections above are a chain, and one winding of it is enough for a route. No row says
+  which other windings a rise can lead to.
 
 ## Limits of the couple model
 

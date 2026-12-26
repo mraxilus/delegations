@@ -70,7 +70,7 @@ nim r tools/build.nim drive                        # every page read, for koch d
 nim r tools/build.nim verdicts                     # rewrite simulation/verdicts.md
 nim r tools/build.nim floors                       # how far a plan carries each rig sweep above
 nim r tools/build.nim states                       # rewrite couple/states.md
-nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 20 min
+nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
