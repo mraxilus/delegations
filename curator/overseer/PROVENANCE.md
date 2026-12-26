@@ -4859,9 +4859,9 @@ sign-off with the shape of a delegate. It logs each of these, and the next turn 
   entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
   the groups by topic and the tables of states and acts. A line on a red `main` passes as it
   stands, since the hook does not read `main`.
-- A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
-  as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
-  thread, and a cell `Since (UTC)` that is no time.
+- A table with other columns, and a cell out of form. That is a cell `#` that holds no number
+  as `C58`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
+  cell `Since (UTC)` that is no time.
 - A working line in the sign-off (row 60). Its last part is `**Next read:**`, since the mod of a
   compaction after a sign-off reads a working line as work that goes on.
 - A sign-off where something waits, with no example of a reply, or one that names no act by number.
@@ -5041,8 +5041,15 @@ open act that moved, and one number over two acts (`checkActsNumbered`).
 - The number tells the act, since the coordinator copies it. A row with the number of an open act is
   that act, whatever its words, unless their links and names tell two acts apart. An act that moved
   is told by its verb and its links. So two acts on one issue stay apart.
-- The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
-  item put off keeps its number, which its cell `You do` gives.
+- The table of a sign-off lists each act that waits, so it closes each act that it leaves out.
+- An act that the Architect puts off takes the lowest number from `C900` up that no open act holds
+  (`NUMBER_OFF`). Row 63 of #1525 asks for it. So its number alone tells it, and it comes last in
+  each table by number. It raises no count of the day, and once taken up again it counts as a new
+  act. `prompt` prints three such numbers too.
+- `stop` logs an act put off with another number, and one whose suffix `(put off)` stands beside a
+  number of the day. Cost: an act from `C900` up with no suffix passes, since its number tells it.
+- Cost: a day of 900 new acts would run into that range, and nothing refuses it. The highest number
+  in the messages of 2026-12-26 from 17:00 to 17:10 UTC is `C97`.
 - Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
   never ran leaves no gap, and an edit by hand has nothing to break.
 - Cost: `prompt` takes 0.21 to 0.28 s more over a transcript of 95 MB. `stop` parses that transcript
@@ -5076,7 +5083,7 @@ of form goes back to its delegate, and not to the Architect.
 - Costs: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
   passes. A step of the hand behind a verb of the list reports, as `Allow the app in System
   Settings`, so it opens with another verb, as `Turn on`.
-- Costs: the order of the acts is left to reading, since an item that the Architect put off comes
+- Costs: the order of the acts is left to reading, since an act that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
