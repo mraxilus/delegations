@@ -71,7 +71,7 @@ const  #  Weigh limits and comforts, and bound steps.
   GIVE* = 0.003  ## Let length miss by this many metres.
   GIVE_GAP = 0.008  ## Let gap miss by this many metres; `GAP_SKIN` asks for more than that.
   SHARE_GAP = 0.8  ## Let gap miss by no more than this share of itself, as where hand rests.
-  GIVE_TURN = degToRad(2.0)  ## Let joint miss its margin by this much.
+  GIVE_TURN* = degToRad(2.0)  ## Let joint miss its margin by this much.
   GIVE_ELBOWS = 0.01  ## Let elbows lose this much of their order.
   DAMPING_FIRST = 1e-4
   DAMPING_MOST = 1e8  ## Give up once steps are damped to nothing.
@@ -229,6 +229,13 @@ func weighArm(
     forearm = (wrist.at - elbow.at) * (1.0 / links.second)
     bend = dot(upper, forearm)
 
+  # Keep constants where no wider margin is asked, so that dance settles to last bit as it did.
+  let
+    margin = MARGIN + guide.wider
+    (cos_bend, cos_wrist) =
+      if guide.wider == 0.0 or guide.is_folded[arm]: (COS_BEND, COS_WRIST)
+      else: (cos(BEND_UPPER - margin), cos(WRIST_UPPER - margin))
+
   # Turn directions into chest's terms and back, by templates: nested routines would allocate.
   template toChest(v: Vector): Vector =
     ## Read direction in chest's terms, left arm in mirror.
@@ -242,7 +249,7 @@ func weighArm(
   # Hold links to their lengths, and elbow short of its end.
   equations.pressLength(shoulder, elbow, links.first, FIRM)
   equations.pressLength(elbow, wrist, links.second, FIRM)
-  for (mark, firm) in [(COS_BEND, FIRM_TURN), (COS_BEND_EASE, 0.6)]:
+  for (mark, firm) in [(cos_bend, FIRM_TURN), (COS_BEND_EASE, 0.6)]:
     if bend >= mark: continue
     equations.pressDirections(
       shoulder, elbow, wrist, forearm - upper * bend, upper - forearm * bend, links, 0.0,
@@ -258,14 +265,14 @@ func weighArm(
     ## Read how reading changes as chest turns under arm that stays: both directions turn back.
     hand * (reading.by_upper.x * upper_unit.y - reading.by_upper.y * upper_unit.x +
             reading.by_fore.x * fore_unit.y - reading.by_fore.y * fore_unit.x)
-  for (mark, firm) in [(MARGIN, FIRM_TURN), (EASE_REACH, 0.5)]:
+  for (mark, firm) in [(margin, FIRM_TURN), (EASE_REACH, 0.5)]:
     if reading.past + mark <= 0.0: continue
     equations.pressDirections(
       shoulder, elbow, wrist, reading.by_upper.toRoom, (0.0, 0.0, 0.0), links,
       reading.byWaist, reading.past + mark, firm)
     if firm == FIRM_TURN:
       equations.note(Limit.Reach, (reading.past + mark) / GIVE_TURN)
-  for (mark, firm) in [(EASE_ROLL, 0.6), (MARGIN, FIRM_TURN)]:
+  for (mark, firm) in [(EASE_ROLL, 0.6), (margin, FIRM_TURN)]:
     let turned = rollPast(upper_unit, fore_unit, mark)
     if turned.past <= 0.0: break
     equations.pressDirections(
@@ -277,6 +284,14 @@ func weighArm(
   if dot(upper_unit, fore_unit) <= COS_SHOWN:
     let inside = rollInside(roll(upper_unit, fore_unit).at, upper_unit).by
     equations.note(Limit.Roll, 1.0 - inside / GIVE_TURN)
+
+  # Hold hand behind own back from climbing it.
+  let climbing = climb(upper_unit, fore_unit)
+  if climbing.past + margin > 0.0:
+    equations.pressDirections(
+      shoulder, elbow, wrist, climbing.by_upper.toRoom, climbing.by_fore.toRoom, links,
+      climbing.byWaist, climbing.past + margin, FIRM_TURN)
+    equations.note(Limit.Roll, (climbing.past + margin) / GIVE_TURN)
 
   # Let elbow drop, as its own weight has it.
   equations.pressDirections(
@@ -314,11 +329,11 @@ func weighArm(
     equations.pressDirections(
       elbow, wrist, tip, -way, way, (first: links.second, second: depth), 0.0,
       dot(palm - forearm, way), 0.25)
-  if bend_wrist < COS_WRIST:
+  if bend_wrist < cos_wrist:
     equations.pressDirections(
       elbow, wrist, tip, palm - forearm * bend_wrist, forearm - palm * bend_wrist,
-      (first: links.second, second: depth), 0.0, bend_wrist - COS_WRIST, 10.0)
-    equations.note(Limit.Wrist, (COS_WRIST - bend_wrist) / GIVE_TURN)
+      (first: links.second, second: depth), 0.0, bend_wrist - cos_wrist, 10.0)
+    equations.note(Limit.Wrist, (cos_wrist - bend_wrist) / GIVE_TURN)
 
 
 func clear(equations: var Equations) =
@@ -517,7 +532,7 @@ func weigh(
   for who in Dancer:
     let
       turned = pose[who.waist]
-      past = abs(turned) - (WAIST_UPPER - MARGIN)
+      past = abs(turned) - (WAIST_UPPER - MARGIN - guide.wider)
     equations.pressOne(who.waist, turned - guide.waists[who], guide.firm_waist)
     if past > 0.0:
       equations.pressOne(who.waist, past * float(sgn(turned)), FIRM_TURN)
@@ -633,7 +648,8 @@ func roomJoints*(figure: Figure, pose: Pose, arm: Arm): array[Joint, float] =
     bend = arccos(clamp(dot(upper, fore), -1.0, 1.0))
   result[Joint.Reach] = -reach(upper).past
   result[Joint.Roll] =
-    if bend < BEND_SHOWN: TAU else: rollInside(roll(upper, fore).at, upper).by
+    if bend < BEND_SHOWN: TAU
+    else: min(rollInside(roll(upper, fore).at, upper).by, -climb(upper, fore).past)
   result[Joint.Bend] = BEND_UPPER - bend
   result[Joint.Wrist] = WRIST_UPPER - arccos(clamp(dot(fore, palm), -1.0, 1.0))
   result[Joint.Waist] = WAIST_UPPER - abs(pose[arm.dancer.waist])
