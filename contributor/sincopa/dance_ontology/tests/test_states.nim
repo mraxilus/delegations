@@ -18,7 +18,7 @@ when compileOption("profiler"):
 
 import std/[math, options, os, sequtils, strformat, strutils, unittest]
 
-import ../couple/[ask, braid, figure, limits, map, settle, social, states, turn]
+import ../couple/[ask, braid, figure, limits, map, rise, settle, social, states, turn]
 import ../couple/dance as playing
 import ../simulation/vector
 from ../design/asks import isRestAway, stillAsks
@@ -354,6 +354,16 @@ suite "Internal: Map of states":
       checkpoint found.state.name
       let is_far = found.stands.len == 0 or found.state.name in UNREACHED
       check found.is_reached == not is_far
+
+
+  test "change of height reaches state that no half turn does":
+    let rises = readRises(readFile(REPORT.parentDir / "rises.json"))
+    for found in MAP.founds:
+      if found.state.name notin UNREACHED: continue
+      checkpoint found.state.name
+      check rises.anyIt(
+        it.start.isSome and it.first == found.state and MAP.founds[MAP.find(it.last)].is_reached)
+
 
 
   test "each still card of Reference, held above, is state that stands, or lies between two":

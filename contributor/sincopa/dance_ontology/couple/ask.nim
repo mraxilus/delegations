@@ -60,12 +60,12 @@ type  #  Define height of connection, what is asked, and guide solver follows.
       ## Say whether arm is in high lock: its shape folds elbow and wrist, so `wider` spares them.
 
 const  #  Set heights of levels, and angles at which hands come forward and down.
-  FLOOR: array[Level, float] = [0.90, 1.38, 1.75]
-  CEILING: array[Level, float] = [1.30, 1.52, 2.02]
+  FLOOR*: array[Level, float] = [0.90, 1.38, 1.75]
+  CEILING*: array[Level, float] = [1.30, 1.52, 2.02]
   FLOOR_REST = 1.00  ## Bound how low hands held above come down between couple.
   CEILING_REST = 1.38  ## Bound how high they stay there.
   SEAT_REST = 1.16  ## Set height they are drawn to there, middle of torso.
-  SEAT_ABOVE = 1.85  ## Set height they are drawn to over crown.
+  SEAT_ABOVE* = 1.85  ## Set height they are drawn to over crown.
   DOWN_BY = degToRad(8.0)  ## Bring hands down by this far from Face-to-face.
   UP_BY = degToRad(75.0)  ## Bring hands above by this far from it.
   AHEAD_BY = degToRad(65.0)  ## Keep hands ahead of crown until this far from it.

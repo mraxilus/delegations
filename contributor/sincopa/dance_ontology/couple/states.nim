@@ -248,6 +248,13 @@ func crossing*(state: State, signed: int): int =
   if is_straight and is_mirrored: abs(signed) elif is_straight: signed else: -signed
 
 
+func isWoundRight(state: State): bool =
+  ## Say whether chain is wound as its facing has it, and hold that is no chain is not wound.
+  let halves = state.crossed + ord(state.hold.isSame) + ord(state.is_away[Dancer.Lead]) +
+    ord(state.is_away[Dancer.Follow])
+  if state.isAbove and state.hold.isTwo: halves mod 2 == 0 else: state.crossed == 0
+
+
 func states*(): seq[State] =
   ## List each state once, by hold and then by height.
   # One loop for each axis of data: hold, two heights, two facings, arms, chain.
@@ -269,11 +276,28 @@ func states*(): seq[State] =
                   if state.isBehindNeck(arm): is_state = false
                 for who in Dancer:
                   if state.isDouble(who): is_state = false
-                let
-                  is_chain = state.isAbove and hold.isTwo
-                  halves = crossed + ord(hold.isSame) + ord(lead) + ord(follow)
-                if (if is_chain: halves mod 2 != 0 else: crossed != 0): is_state = false
+                if not state.isWoundRight: is_state = false
                 if is_state and state == state.canonical: result.add state
+
+
+func raised*(state: State, link: Side): seq[State] =
+  ## Say which states one connection leads to, held one height further up.
+  ##   Each dancer stands still, so arm keeps its way round its own body from low to high.
+  ##     Arm in lock has no state held high, where hand would climb own back (`isBehindNeck`).
+  ##       So it is asked straight over heads.
+  ##   Over heads connection goes round nobody, so arm that was wound is not.
+  ##     Two connections there are chain, and any winding that stands at that facing is asked.
+  if state.hold[link].isNone or state.level[link] == Level.Above: return
+  let arms = [arm(Dancer.Lead, link), arm(Dancer.Follow, state.hold[link].get)]
+  var next = state
+  next.level[link] = succ(state.level[link])
+  if arms.anyIt(state.lie(it) == Lie.Lock): next.level[link] = Level.Above
+  if next.level[link] != Level.Above: return @[next]
+  for arm in arms: next.is_wound[arm] = false
+  if not (next.isAbove and next.hold.isTwo): return @[next]
+  for crossed in -HALVES_CHAIN..HALVES_CHAIN:
+    next.crossed = crossed
+    if next.isWoundRight: result.add next
 
 
 
@@ -289,6 +313,11 @@ func brief*(arm: Arm): string =
   ## Name arm by letter of its side, and capital says that it is lead's: `L` and `l`.
   let letter = ($arm.side)[0]
   if arm.dancer == Dancer.Lead: $letter else: $toLowerAscii(letter)
+
+
+func nameLink*(state: State, link: Side): string =
+  ## Name one connection by its two hands alone, as `L–to–r`.
+  arm(Dancer.Lead, link).brief & TO & arm(Dancer.Follow, state.hold[link].get).brief
 
 
 func nameLinks(state: State, folded: set[Arm]): string =
@@ -363,9 +392,8 @@ func round*(figure: Figure, arm: Arm): float =
   result /= TAU
 
 
-func isIn*(figure: Figure, pose: Pose, state: State): bool =
-  ## Decide whether couple as placed hold this state: arms lie as it says, and grips at its heights.
-  let guide = state.toAsk.guide
+func isIn*(figure: Figure, pose: Pose, state: State, guide: Guide): bool =
+  ## Decide whether couple as placed hold state: arms lie as it says, and grips at heights of guide.
   if state.isAbove and state.hold.isTwo and not figure.isState(state.toAsk): return false
   for arm in Arm:
     let link = state.hold.link(arm)
@@ -377,6 +405,11 @@ func isIn*(figure: Figure, pose: Pose, state: State): bool =
     let asked = roundAsked(arm, state.is_away[arm.dancer], state.is_wound[arm])
     if abs(figure.round(arm) - asked) > ROUND_GIVE: return false
   true
+
+
+func isIn*(figure: Figure, pose: Pose, state: State): bool =
+  ## Decide whether couple as placed hold this state, with its grips at heights that it names.
+  figure.isIn(pose, state, state.toAsk.guide)
 
 
 func sown(n, k: int): float =
