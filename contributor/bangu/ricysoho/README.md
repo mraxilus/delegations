@@ -71,8 +71,8 @@ ni'o le genturfa'i cu tcidu lo sinxa poi korbi lo se sitna .a lo pinka ku'o ta'i
   .i zoi gy. […] .gy. sinxa zo to'i .e zo toi
   .i se ki'u bo le genturfa'i cu tcidu lo'u mi cusku lu mi klama li'u le'u fi zoi gy. mi cusku "mi
       klama" .gy.
-  .i zoi gy. " .gy. cu krasi va'o lo nu le krasi be le selci'a .a lo kutle'u .a lo sinxa poi krasi
-      cu lidne ri kei gi'e fanmo va'o lo drata
+  .i zoi gy. " .gy. goi ko'a cu krasi va'o lo nu le krasi be le selci'a be'o .a lo kutle'u .a lo
+      sinxa poi krasi cu lidne ko'a kei gi'e fanmo va'o lo drata
   .i lo sinxa poi zvati lo selci'a poi zo zoi .a zo la'o sitna ke'a cu stali
 
 ni'o le genturfa'i cu ciska lo lujvo poi sinxa pa tanru gi'e selnei `CLL` ku'o gi'e jarco lo du'u ma
@@ -722,7 +722,7 @@ ni'o so mupli cu na'e mapti su'o javni pe `CLL 21.1`
   .i `Architect` jdice la'e di'u bu'u `#815`
   .i `PROVENANCE.md` cmene le javni poi ro le so mupli cu na'e mapti ke'a
 
-ni'o le genturfa'i cu tcidu 16493 lo 17495 jufra pe `Tatoeba`
+ni'o le genturfa'i cu tcidu 16498 lo 17495 jufra pe `Tatoeba`
   .i ro klesi be lo drata cu na'e mapti su'o javni pe `CLL 1.1`
   .i `PROVENANCE.md` cmene ro klesi .e lo javni .e lo namcu pe le klesi
   .i lo cipra cu cipra ro jdice pe le mupli gi'e sitna lo javni poi ro jufra poi se to'e curmi cu
