@@ -50,9 +50,8 @@ translation is printed in one table, and nothing is tuned to make them agree.
   it with a newer sheet that this project has not been given. So what the audit reports is a
   finding about a document no longer in use. The audit stays running until the new sheet arrives
   and replaces the transcription.
-- The drawing rules of the Architect as given, held as data in `design/rules.nim`, and
-  mirrored entry for entry in `design/README.md`. `design/checks.nim` holds the Reference to
-  them.
+- The 41 rules that the Architect gave the drawing, in the words of the project, in
+  `design/README.md`. `design/checks.nim` holds the Reference to them.
 - For the body simulation, the ANSUR II medians with the AAOS and NASA-STD-3000 joint ranges. Every
   one is in `simulation/rig.nim` with its derivation. `tests/test_rigid.nim`, `tests/test_read.nim`
   and `tests/suites/test_limb.nim` hold the simulation to the values there, and no test cites a
