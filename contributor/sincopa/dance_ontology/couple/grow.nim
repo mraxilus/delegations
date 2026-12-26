@@ -9,7 +9,8 @@
 ##     Pose that stands in other state already ends route too.
 ##   Route found so is long and crooked, so it is thinned to few poses that still hold it strung.
 ##     Cost: trees are random, so none found after many poses is no proof that none exists.
-##   Instrument alone grows trees (`tools/rises.nim`), and laws string what it kept.
+##   Instruments alone grow trees (`tools/rises.nim`, and `join` with parts of this), and laws
+##       string what they kept.
 
 {.experimental: "strictFuncs".}
 
@@ -19,8 +20,8 @@ import ../simulation/vector
 import ./[ask, clear, figure, rise, settle, states, trace]
 
 
-type Tree = object  ## Define poses reached from one state, each with one it was reached from.
-  poses: seq[Pose]
+type Tree* = object  ## Define poses reached from one state, each with one it was reached from.
+  poses*: seq[Pose]
   places: seq[Places]
   parents: seq[int]
 
@@ -39,14 +40,14 @@ const  #  Bound trees, their steps, and how often they are joined.
   THINNED_JOINED = @[3, 5, 9]  ## Hold it so where trees are joined, since most joins fail.
 
 
-proc add(tree: var Tree; pose: Pose; places: Places; parent: int) =
-  ## Keep one more pose.
+proc add*(tree: var Tree; pose: Pose; places: Places; parent = -1) =
+  ## Keep one more pose: root of tree where it has no parent.
   tree.poses.add pose
   tree.places.add places
   tree.parents.add parent
 
 
-func path(tree: Tree, at: int): seq[Pose] =
+func path*(tree: Tree, at: int): seq[Pose] =
   ## List poses from state that tree grows from up to one of them.
   var at = at
   while at >= 0:
@@ -60,10 +61,10 @@ proc planted(desk: var Desk; figure: var Figure; state: State; off: Off): Tree =
   for lay in 0..<LAYS_ROOT:
     if result.poses.len == ROOTS: return
     let pose = desk.stoodOver(figure, state, off, lay)
-    if pose.isSome: result.add(pose.get, figure.places, -1)
+    if pose.isSome: result.add(pose.get, figure.places)
 
 
-proc stepped(
+proc stepped*(
   desk: var Desk;
   figure: var Figure;
   tree: var Tree;
@@ -115,7 +116,7 @@ proc stepped(
   true
 
 
-func thinned(poses: seq[Pose], count: int): seq[Pose] =
+func thinned*(poses: seq[Pose], count: int): seq[Pose] =
   ## Keep so many poses of route, evenly by how far its points go, first and last among them.
   var along = @[0.0]
   for i in 1..poses.high: along.add along[^1] + stride(poses[i-1], poses[i])

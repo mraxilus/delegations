@@ -151,7 +151,7 @@ proc step(
   result.crossings[0] = found.state.crossing(figure.crossings.signed)
 
 
-iterator turns(map: Map, first: int): tuple[who: Dancer, way: int, target: State, last: int] =
+iterator turns*(map: Map, first: int): tuple[who: Dancer, way: int, target: State, last: int] =
   ## Yield each half turn out of state, with state it leads to and its place in map.
   for who in Dancer:
     for way in [1, -1]:
@@ -159,7 +159,7 @@ iterator turns(map: Map, first: int): tuple[who: Dancer, way: int, target: State
       if target.isSome: yield (who, way, target.get, map.find(target.get))
 
 
-func isTaken(state: State): bool =
+func isTaken*(state: State): bool =
   ## Say whether couple can take hands there: every arm open, and chain wound by half turn at most.
   state.is_wound == default(array[Arm, bool]) and abs(state.crossed) <= 1
 

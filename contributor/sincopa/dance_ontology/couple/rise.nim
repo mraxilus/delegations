@@ -189,6 +189,13 @@ proc lowered*(desk: var Desk; state: State; off: Off; pose: Pose): Route =
   desk.carried(state, state, over, held, pose, is_free = false, is_kept = true)
 
 
+proc raised*(desk: var Desk; first, last: State; pose: Pose): Route =
+  ## Raise hands from pose of first state, as it stands there, up to over heads for last one.
+  let off = default(Off)
+  desk.carried(
+    first, last, first.toAsk.guide, last.guideOver(off), pose, is_free = false, is_kept = true)
+
+
 proc facing*(desk: var Desk; first, last: State; lays = LAYS_SEEN): Option[Off] =
   ## Find facing nearest half turn at which both states stand; none where no such facing is near.
   ##   Connection above is asked for over heads, since rise ends there.
