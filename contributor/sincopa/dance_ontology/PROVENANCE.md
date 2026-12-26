@@ -3662,8 +3662,14 @@ turn was asked to end there.
 
 **A free hand keeps no state from standing.** In each of the 38 states of one connection, each free
 hand comes to the waist and the torso of either dancer. Where it misses a place higher up, the
-report names it. Verified by the law "each free hand comes to
-waist and torso of either dancer, in each state of one connection".
+report names it. Verified by the law "each free hand comes to waist and torso of either dancer, in
+each state of one connection".
+
+**Whether a free arm hangs or goes ahead changes no verdict.** One search of those 38 states kept
+each free arm by the side, and one kept it ahead of the body. No verdict differs. Ahead leaves up to
+8 degrees more room, in `L–to–l-lock-low` and `L-Lock-Low–to–l`. So the map lets them hang, and a
+picture for the Architect lays them in front of the connection, as asked. Measured 2026-12-26 by a
+probe outside the tree.
 
 **The laws judge the map by measures of their own.** Off the points of a pose, they read the height
 of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
@@ -3675,8 +3681,8 @@ stop, no room, no pose off the half turn and no crossing.
 
 **What the map does not say:**
 
-- **How a high lock is reached, or turned.** Each one is tried in a state that stands already. How
-  the hand comes to the shoulder is not asked, and no half turn is walked with it there.
+- **How a high lock is reached, or turned.** Each one is tried at the facing of a state. How the
+  hand comes to the shoulder is not asked, and no half turn is walked with it there.
 - **That a half turn is easy on its way.** Of the 131 danced whole, 86 press some joint to within
   8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
   easiest one. Measured 2026-12-26 by a probe outside the tree.
@@ -3686,8 +3692,8 @@ stop, no room, no pose off the half turn and no crossing.
 - **How a free hand comes to its place**, or that a turn leaves it there.
 - **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
 
-The map takes about 85 s on one core, measured 2026-12-26. The high locks take some 30 of them.
-Cost: `tests/test_states.nim` adds about 105 s to each check.
+The map takes about 90 s on one core, measured 2026-12-26. The high locks take some 36 of them.
+Cost: `tests/test_states.nim` adds about 120 s to each check.
 
 Rejected: threads for the map. The engine of `simulation/` has a routine for every core at once.
 That module brings the whole engine with it, and a copy in `couple/` would have to be named in it. A
@@ -3701,29 +3707,42 @@ the Architect on 2026-10-22 say so. So it goes round nothing, and no count of tu
 
 The map lays the held hand there on each open arm that is held high, where that dancer has no other
 modifier (rule 39). It does so on one arm, and on one arm of each dancer at once. A state can be its
-own mirror twin, so two of its arms ask one question. There are 87 such questions, and each is asked
+own mirror twin, so two of its arms ask one question. There are 66 such questions, and each is asked
 once (`states.twins`).
 
 | Locked | At ease | At ease 15 or 30 degrees off | Near an end | Refused |
 | --- | --- | --- | --- | --- |
-| One arm | 41 | 13 | 5 | 0 |
-| Both arms of one connection | 0 | 0 | 0 | 23 |
-| One arm of each dancer, on two connections | 3 | 1 | 0 | 1 |
+| One arm | 44 | 11 | 4 | 1 |
+| One arm of each dancer | 4 | 0 | 0 | 2 |
 
-**No connection is locked high at both of its ends**, as in `L-Lock-High–to–l-lock-high`. The joined
-hands are in one place, and it would have to be on the shoulders of two dancers at once. No half
-turn brings those so near. Verified by the law "high lock of one arm stands in each state, and none
-stands at both ends of one connection".
+**No connection is locked high at both of its ends**, as in `L-Lock-High–to–l-lock-high`, so the map
+does not ask it. The joined hands are in one place, and it would have to be on two shoulders at
+once. Those come no nearer than 10 cm where the trunks touch, and the model lets the hand lie 3 cm
+off each. Verified by the law "two shoulders never come so near that one joined hand lies on both".
+It goes over how upright dancers stand about a half turn. Shoulders that touch side by side lie
+outside it.
 
-**The five near an end are one kind:** Back-to-back, with the partner in a high wrap. Verified by
-the law "high lock presses joint only Back-to-back, with partner in high wrap". A pose is rare
-there, so these five are the least sure of all.
+**The four near an end are one kind.** The couple stand Back-to-back, and the locked connection
+joins a left hand to a right one. The partner is in a high wrap on it. Verified by the law "high
+lock presses joint only Back-to-back, across two names, with partner in high wrap".
+
+**Two of the three refused ones stand on a state that is refused itself**, `L–to–l and R–to–r high,
+Back-to-back`. The third is `L-Lock-High–to–r and R–to–l-lock-high, Face-to-back`. No search found a
+pose of it, and nothing shows that none exists.
+
+**The search lays the arms out in 100 ways at the half turn, and in 30 at each facing off it**
+(`map.STARTS_FOLDED`). Rejected: eight ways at each. It called four high locks hard that stand at
+ease. With 100 ways off the half turn too, no verdict changes and the search takes twice as long.
+Measured 2026-12-26 by a probe outside the tree.
+
+Verified by the law "high lock that is not at ease at half turn stays so, however its arms are laid
+out". It tries 40 other ways.
 
 **The verdict leaves out the elbow and the wrist of the locked arm** (`states.initStand`). The shape
 itself folds both to within 10 degrees of their ends, wherever it stands. The Architect judged two
-pictures of it as danced (2026-12-26), one of the lead and one of the follow. So such a fold hurts
-nobody in this shape. Verified by the law "high lock has hand on its own shoulder, with elbow ahead,
-and state stands as it was".
+pictures of it as danced (2026-12-26), one of the lead and one of the follow. That such a fold is no
+strain wherever it stands is inferred from those two. Verified by the law "high lock has hand on its
+own shoulder, with elbow ahead, and state stands as it was".
 
 Rejected: a verdict on every joint. It calls each high lock near an end, so it says nothing of where
 one can be danced.
