@@ -32,9 +32,9 @@ const  #  List examples that tests cover, and count words.
     ## List each example of CLL 1.1 whose letter words repeat sumti; tests below cover each one.
     ##   Letter words of other examples repeat none, as their translations say.
   EXAMPLES_BRIDI = [
-    "6.84", "6.89", "7.57", "7.58", "7.59", "7.60", "7.61", "7.62", "7.69", "8.2", "8.3", "8.4",
-    "8.5", "8.6", "8.19", "8.21", "8.39", "8.42", "8.56", "8.57", "8.67", "8.79", "8.82", "8.83",
-    "10.37", "12.23", "12.24", "12.25",
+    "6.84", "6.89", "7.57", "7.58", "7.59", "7.60", "7.61", "7.62", "7.69", "7.70", "8.2", "8.3",
+    "8.4", "8.5", "8.6", "8.19", "8.21", "8.39", "8.42", "8.56", "8.57", "8.67", "8.79", "8.82",
+    "8.83", "10.37", "12.23", "12.24", "12.25",
   ]
     ## List each example of CLL 1.1 that holds `vo'a`-series or `ke'a`; tests below cover each one.
   EXAMPLES_UTTERANCE = [
@@ -226,7 +226,11 @@ suite "Chapter 7":
     check "mi catlu lo mlatu poi zbasu ri lei slasi".antecedents == [""]  # 7.10, on 7.69
     check "la .alis. catlu lo mlatu poi ri zbasu lei slasi".antecedents == ["la .alis"]  # 7.10
     check "la .alis. catlu la mlatu. noi ri zbasu lei slasi".antecedents == ["la .alis"]  # 7.10
+    # Book puts word that speaker can leave out in brackets, and parser reads those as `to'i`.
+    check "7.69".example.antecedentsBridi == ["lo mlatu"]  # 7.69
     check "7.69".example.replace("[zo'e] ", "").antecedentsBridi == ["lo mlatu"]  # 7.69
+    check "7.70".example.antecedentsBridi == ["lo mlatu"]  # 7.70
+    check "7.70".example.multiReplace({"[": "", "]": ""}).antecedentsBridi == ["lo mlatu"]  # 7.70
 
 
   test "Example 7.57-62":
