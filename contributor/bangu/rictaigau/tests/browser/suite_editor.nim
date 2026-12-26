@@ -299,6 +299,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i se ki'u bo pa nu muvdu cu pixra su'o pa pagbu
   PARAGRAPHS_FAR = 700
     ## le klani be lo cmalu ju'agri poi vasru 2800 valsi .e so'o girzu
+  SENTENCES_NEAR = 300  ## le klani be lo jufra poi vasru 5 valsi gi'e te gunma so'o girzu
   VISITS_FAR = 2
     ## le klani be lo nu le se viska cu klama pa girzu gi'e cliva ri pu lo nu cenba ri
   SENTENCES_READ = [(60, 40), (40, 60)]
@@ -640,7 +641,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     "Read of book replaces each unit near view once, and worker posts each word of book once",
     "Each unit lies in one chunk, each chunk of two or more units holds at most twice " &
         "`WORDS_CHUNK` words, each far chunk declares containment of its layout and paint and " &
-        "no unit does, and each far chunk holds height of its units, which read does not change",
+        "no unit does, and each chunk holds height of its units, which read does not change",
     "Loader watches chunks of units alone, and no unit",
     "Scroll loads units in view first, one unit in each frame, and reads position of each unit " &
         "once in each frame",
@@ -1027,17 +1028,22 @@ proc chunksContained(): seq[int] {.importjs: "(function() { " &
   ## le klani be ro pagbu .e lo pagbu poi zvati pa girzu .e lo pagbu poi ponse le klesi pe
   ##     `content-visibility` ku'o .e lo darno girzu .e lo darno girzu poi ponse le klesi ku'o
   ##     .e ro girzu
-proc chunksHeightsFar(): seq[int] {.importjs: "(function() { " &
-  "var chunks = Array.from(document.getElementById('editor').querySelectorAll('.chunk.far')); " &
+proc chunksHeights(): seq[int] {.importjs: "(function() { " &
+  "var chunks = Array.from(document.getElementById('editor').querySelectorAll('.chunk')); " &
+  "var far = chunks.filter(function(c) { return c.classList.contains('far'); }); " &
   "var heights = chunks.map(function(c) { return c.getBoundingClientRect().height; }); " &
-  "chunks.forEach(function(c) { c.classList.remove('far'); }); " &
+  "far.forEach(function(c) { c.classList.remove('far'); }); " &
   "var sums = chunks.map(function(c) { return Array.from(c.children).reduce(function(a, u) { " &
   "return a + u.getBoundingClientRect().height; }, 0); }); " &
-  "chunks.forEach(function(c) { c.classList.add('far'); }); " &
-  "return [chunks.length, sums.filter(function(h, i) { " &
+  "far.forEach(function(c) { c.classList.add('far'); }); " &
+  "return [far.length, sums.filter(function(h, i) { " &
   "return Math.abs(h - heights[i]) > 0.5; }).length]; })()".}
   ## le klani be ro girzu pe le klesi `far` .e le klani be ro girzu poi le ni clani be ke'a na du
   ##     le sumji be le ni clani be ro pagbu be ri
+proc chunkShown(k: int): int {.importjs: "(function(k) { var u = document.getElementById(" &
+  "'editor').querySelectorAll('.chunk')[k].firstChild; u.scrollIntoView(); " &
+  "return u.view.s + u.view.units[u.u].s; })(#)".}
+  ## muvdu le se viska le pamoi pagbu be le girzu `k` gi'e dunda le stuzi be le krasi be ri
 proc chunksWatched() {.importjs: "(function() { window.chunksHeld = Array.from(" &
   "document.getElementById('editor').querySelectorAll('.chunk.far')).map(function(c) { " &
   "return [c, c.getBoundingClientRect().height]; }); })()".}
@@ -2301,19 +2307,19 @@ proc bookTested(editor: JsObject) {.async.} =
     #   .i pa nu tcidu ro pagbu poi darno cu stali le ni clani ki'u lo nu le prenu cu ca'o tcidu
     let
       moved = chunksMoved()
-      amiss = chunksHeightsFar()
+      amiss = chunksHeights()
     expectThat moved[0] > 0 and moved[1] == 0, "read of book keeps height of each far chunk; got " &
-        "`" & $moved[1] & "` of `" & $moved[0] & "` far chunks with other height"
-    expectThat amiss[0] > 0 and amiss[1] == 0, "each far chunk holds height of its units after " &
-        "read; got `" & $amiss[1] & "` of `" & $amiss[0] & "` far chunks with other height"
+        "`" & $moved[1] & "` of `" & $moved[0] & "` chunks with other height"
+    expectThat amiss[0] > 0 and amiss[1] == 0, "each chunk holds height of its units after " &
+        "read; got `" & $amiss[1] & "` of `" & $amiss[0] & "` chunks with other height"
     scrolledTo(heightPage() / 2)
     await loadsSettled()
     scrolledTo(0)
     await loadsSettled()
     for k in 0..<FRAMES_HELD: await nextFrame()
-    let kept = chunksHeightsFar()
-    expectThat kept[0] > 0 and kept[1] == 0, "each far chunk holds height of its units after " &
-        "scroll; got `" & $kept[1] & "` of `" & $kept[0] & "` far chunks with other height"
+    let kept = chunksHeights()
+    expectThat kept[0] > 0 and kept[1] == 0, "each chunk holds height of its units after " &
+        "scroll; got `" & $kept[1] & "` of `" & $kept[0] & "` chunks with other height"
   ended TestBook.Contained
 
   # le papri cu jitro ro girzu be lo pagbu po'o gi'e jitro no pagbu to `#1489` toi
@@ -3981,18 +3987,33 @@ proc runSuite() {.async.} =
     await settled()
     selected(a, b)
     editor.inputted(cstring(act), cstring(text))
-    let amiss = chunksHeightsFar()
-    expectThat amiss[0] > 0 and amiss[1] == 0, "each far chunk holds height of its units in task " &
-        "of `" & act & "`; got `" & $amiss[1] & "` of `" & $amiss[0] & "` far chunks with other " &
-        "height"
+    let amiss = chunksHeights()
+    expectThat amiss[0] > 0 and amiss[1] == 0, "each chunk holds height of its units in task " &
+        "of `" & act & "`; got `" & $amiss[1] & "` of `" & $amiss[0] & "` chunks with other height"
     await settled()
-    let after = chunksHeightsFar()
-    expectThat after[1] == 0, "each far chunk holds height of its units after `" & act &
-        "`; got `" & $after[1] & "` of `" & $after[0] & "` far chunks with other height"
+    let after = chunksHeights()
+    expectThat after[1] == 0, "each chunk holds height of its units after `" & act &
+        "`; got `" & $after[1] & "` of `" & $after[0] & "` chunks with other height"
     let over = chunksWords().countIt(it[0] >= 2 and it[1] > 2 * WORDS_CHUNK)
     expectThat over == 0, "each chunk that grows by `" & act & "` splits; got `" & $over &
         "` over `" & $(2 * WORDS_CHUNK) & "` words"
-  ended "Far chunk holds height of its units after each edit, and chunk that grows splits"
+
+  # pa girzu cu ka'e jmina lo pagbu gi'e na vimcu pa pagbu
+  #   .i mu'a lo cnino pagbu cu basti le pamoi pagbu be le bavla'i girzu
+  #   .i ri zvati ba le romoi pagbu be le girzu
+  let part_near = "mi klama le zarci .i "
+  scrolledTo(0)
+  drawn(cstring(part_near.repeat(SENTENCES_NEAR)).toModel(true), none((int, int, bool)))
+  editor.focused
+  let at_second = chunkShown(1) + ".i ".len
+  await settled()
+  selected(at_second, at_second)
+  editor.inputted("insertFromPaste", cstring(part_near.repeat(SENTENCES_NEAR)))
+  await settled()
+  let over_near = chunksWords().countIt(it[0] >= 2 and it[1] > 2 * WORDS_CHUNK)
+  expectThat over_near == 0, "chunk splits where units that it gains replace unit of next chunk; " &
+      "got `" & $over_near & "` over `" & $(2 * WORDS_CHUNK) & "` words"
+  ended "Chunk holds height of its units after each edit, and chunk that grows splits"
 
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
   #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
