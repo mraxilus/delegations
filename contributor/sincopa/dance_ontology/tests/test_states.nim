@@ -22,6 +22,7 @@ import ../couple/[ask, braid, figure, limits, map, settle, social, states, turn]
 import ../couple/dance as playing
 import ../simulation/vector
 from ../design/asks import isRestAway, stillAsks
+import ./naming
 
 
 
@@ -33,13 +34,10 @@ const  #  Count what is asked, and bound what is let.
   STEPS_FLOOR = 128  ## Set floor of half turns that are danced whole: 131 of 150 when set.
   ROUND_MISS = 0.375  ## Let arm as laid miss its angle by this, in turns: as `states` does.
   EASED_LEAST = 150  ## Expect so many states at ease, at exact half turn or off it.
-  FACING_OFF = degToRad(30.0)  ## Take dancer as at half turn within this, as map does.
   WIDER_ASKED = degToRad(4.0)  ## Ask solver to keep joints so much further inside than margin.
   GIVE_ASKED = degToRad(3.5)  ## Let it give so much of that: folded elbow is read by its cosine.
   ASKED_FLOOR = 145  ## Set floor of states that stand when asked so: 150 when set.
   ROUND_GIVEN = 1e-9  ## Let rounding take so much off that, in radians.
-  LOW_MOST = 1.34  ## Take joined hands under this as low: half way between two heights.
-  HIGH_MOST = 1.63  ## Take them under this as high.
   PLACED_FLOOR = 550  ## Set floor of moments of both dances that name state: 569 when set.
   UNPLACED_MOST = 12  ## Let so many name none, as hands change height over head: 10 when set.
   DANCED_FLOOR = 27  ## Set floor of states that two dances pass through: 28 when set.
@@ -358,7 +356,6 @@ suite "Internal: Map of states":
       check found.is_reached == not is_far
 
 
-
   test "each still card of Reference, held above, is state that stands, or lies between two":
     var
       desk: Desk
@@ -406,28 +403,10 @@ suite "Internal: Map of states":
         var figure = dance.placed(i)
         if figure.hold == default(Hold): continue
 
-        # Read which side each dancer turns to other, and leave moments between two facings out.
-        var
-          state = State(hold: figure.hold)
-          is_placed = true
-        for who in Dancer:
-          let
-            own = figure.chests[who]
-            there = figure.chests[Dancer(1 - ord(who))].root - own.root
-            ahead = dot((there.x, there.y, 0.0).unit.get, own.fore)
-          state.is_away[who] = ahead < 0.0
-          if abs(ahead) < cos(FACING_OFF): is_placed = false
-        if not is_placed: continue
-
-        # Read height of each connection, then how each arm lies.
-        for link in Side:
-          if state.hold[link].isNone: continue
-          let height = pose[link.grip+2]
-          state.level[link] =
-            if height < LOW_MOST: Level.Low elif height < HIGH_MOST: Level.High else: Level.Above
-        for arm in Arm:
-          if state.isRound(arm): state.is_wound[arm] = abs(figure.round(arm)) > 0.5
-        if state.isAbove and state.hold.isTwo: state.crossed = figure.crossings.signed
+        # Read state that pose stands in, and leave moments between two facings out.
+        let named = figure.named(pose)
+        if named.isNone: continue
+        let state = named.get
         if state.canonical notin STATES:
           checkpoint &"{social} at moment `{i}` names no state: {state.name}"
           inc count_unplaced
