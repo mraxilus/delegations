@@ -570,6 +570,22 @@ right. A miss is a place where the main bridi does not give what the writer mean
   misread that place.
 - Older models gave 41 of the 68 answers. One question took $0.012, on 2026-12-25, at medium effort.
 
+**The search does not learn which rule a text follows, since that saves cents and costs answers.**
+Four texts above hold more than three such places, and the first three of each show the rule of its
+writer. That is the main bridi in Oz and in `le prije ctuca`, and the nearest one in the records of
+both projects. The table counts the other 45 places of the four.
+
+| How the 45 places get their answer      | Wrong | Price |
+|-----------------------------------------|-------|-------|
+| The main bridi for each one             | 10    | none  |
+| The rule that the first three show      | 5     | $0.11 |
+| A question on each where the rules part | 2     | $0.49 |
+
+- The verdicts were known before this count, so it tests nothing. It only shows the size of what one
+  could save.
+- The records of `rictaigau` mix both rules, which gives 3 of the 5. A writer who does so in other
+  texts would break the shortcut there too.
+
 ## What a writer means by di'u
 
 **The same question finds what a writer means by `di'u`, with a number before each sentence.** The
@@ -1110,6 +1126,56 @@ the 17 recordings, on 2026-12-25:
 - A word whose sounds were all lost holds no leaf. A tree came from speech where any leaf holds a
   time, as agreed on #1605.
 
+## JavaScript
+
+**Each search gives the same answers under JavaScript as in native code.** The pages of the siblings
+run there. `suites/test_backends.nim` takes each public call over a fixed set of texts, and holds
+one digest of the answers for both. `tests/test_javascript.nim` runs it there. The module `service`
+runs `curl`, so no page can have it.
+
+- A wider comparison ran once, on 2026-12-26 under Node 22. All 7,478 pronouns of the corpora were
+  the same, with common pro-sumti turned into each kind. So were the repairs of 27 texts with a
+  fault, and the words, bytes and chances of 124 speeches.
+- Rejected: every suite under JavaScript. They hold there too, by hand on that date. But a share of
+  their cases took 208 s for each check, and the suite of digests takes 14 s with its compiler.
+- Cost: a text that no suite holds can still part the two.
+
+**Each weight of speech is rounded to a millionth, so that rows that tie stay tied.** The last bit
+of `ln` differs by machine. Without the grain, it chose between two rows that are equally likely.
+JavaScript then gave other bytes for a word in 3 of 35 speeches, and another word in one short
+speech.
+
+- The grain changed a word in 19 of 1,020 answers in native code. Each is a compound with a chance
+  of 17 or less, in a place where rows tie. The counts for the 17 recordings stay as they were.
+- In 28 more of them a chance changed, by 4 points at most, and in 11 more only the bytes of a word.
+
+**`queues.nim` orders the words under way by number, and moves none of them.** JavaScript copies
+each object that moves. The heap of the standard library moves its items, so a search on it copies
+each path at each step. The queue moves whole numbers in their place.
+
+| Search of 11 speeches, 284 words | Native code | Node 22    |
+|----------------------------------|-------------|------------|
+| Heap of the standard library     | 2.1 s       | 77 to 79 s |
+| Queue of this project            | 2.0 s       | 30 to 31 s |
+
+- Each figure is of two runs, one program after the other, on 2026-12-26 on a cloud container. The
+  median speech fell from 2.8 s to 0.6 s.
+- With the same weights, both gave the same 1,020 answers in native code. Those are 510 texts of the
+  suites and of noise, each as live speech and as ended speech.
+- Cost: the project holds a second heap. `suites/test_queues.nim` holds it to the first one, for
+  items of equal weight too, since the search keeps the first of equals.
+- Rejected: a heap of references, which would move references alone. Article IV.6 keeps them out,
+  and each path would take memory of its own. Nobody timed it.
+- By a profile, most of the copies that stay are those of the parser.
+
+**Nim 2.4.4 runs three shapes of code otherwise there, by a probe of each.** None in `src/` can
+change an answer, by a search for each shape. In `suites/`, two of them make random texts differ
+from those of native code.
+
+- The selector of a `case` that is a call runs again for each branch.
+- The index of an `inc` that is a call runs twice.
+- A call whose result nothing uses runs after a `continue` too, where it stands last in its loop.
+
 ## Tests
 
 **`suites/test_laws.nim` holds the search to a reference that keeps no list.** The reference takes
@@ -1136,7 +1202,7 @@ suite also tries each word of the sentence itself, so it checks the words that a
 of the damaged sentences hold a quotation of `la'o`.
 
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
-  one. Examples hold those cases.
+  one. The suite draws again where the damage makes such a word. Examples hold those cases.
 
 **No suite asks a model, so none needs a key or the internet.** `suites/test_picks.nim` gives each
 answer itself. Over the short texts of the corpora, each repair of the list reads back from its
@@ -1256,6 +1322,21 @@ slowest took 1.5 s, for 26 words, while other programs ran.
 The time and the memory grow with the length of the speech. A speech of 4,300 words takes 24 s and
 780 MB, so give a long one in parts. To count the 21,000 words of texts takes 0.6 s, once.
 
+In a browser, each call takes 10 to 30 times as long. The table gives three runs of one page in
+Chromium 159, and three of the same program natively, on 2026-12-26 on a cloud container:
+
+| Call                                        | Browser        | Native   |
+|---------------------------------------------|----------------|----------|
+| The parser reads the tale, 574 words        | 0.30 to 0.32 s | 0.017 s  |
+| All five kinds of pronoun in it, first time | 0.11 to 0.12 s | 0.005 s  |
+| The same again                              | 0.07 s         | 0.004 s  |
+| Repairs of `mi klma le zarci`               | 0.41 to 0.43 s | 0.015 s  |
+| Counts of the words of the tale             | 0.26 to 0.28 s | 0.024 s  |
+| Speech of 13 words, first time              | 0.6 to 0.9 s   | 0.03 s   |
+| The same again                              | 0.4 to 0.5 s   | 0.03 s   |
+
+The script holds the parser too. It has 2.3 MB, and 0.27 MB once `gzip` packs it.
+
 For repairs, the time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le
 do`, takes 0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the
 start of the sentence again. So a reader that keeps that start is expected to save most of the time,
@@ -1309,10 +1390,6 @@ word lost, a word added, a word replaced, and a word misspelled.
 - Should `ri` skip letter words? 7.6 says so. In 19 places of two translations, a letter word for
   another thing stands nearer than the words of the count. The writer means the letter word in 12,
   the words of the count in 5, and something else in 2.
-- Can the search tell which rule of `vo'a` a text follows? The translation of Oz keeps to one in 45
-  of 46 places, and `le prije ctuca` does in 5 of 6. But `le cmalu noltru` gives 1 to 1, and
-  `la .ester.` gives 1 to 2. Where a text keeps to one, a few answers of the model could settle the
-  rest of it.
 - Whose sentence does a `di'u` repeat where it opens a quotation, that of the speaker before or that
   of the narrator? CLL is silent, and two translators give nearly all the evidence (What a di'u
   repeats). After how many words does a quotation answer nobody? The lead there is 30. All 88 places
