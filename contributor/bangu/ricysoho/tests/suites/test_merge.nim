@@ -461,6 +461,7 @@ func readTexts(): seq[
     texts: seq[(string, bool)]
   for (key, text) in textsCorpora(): texts.add (text, true)
   for k in 0 ..< COUNT_BUILT: texts.add (rng.textBuilt, false)
+  for k in 0 ..< COUNT_BUILT: texts.add (rng.textMarked, false)
   for (text, is_corpus) in texts:
     result.add (
       text, is_corpus, readText(text), readTextParts(text).reading.toNifParts,

@@ -158,6 +158,7 @@ import std/[algorithm, options, sequtils, strutils]
 
 import ./[grammar, nif, prose, selmaho, speech, stream, tanru, timings]
 from ./speech {.all.} import countBefore
+from ./stream {.all.} import finishWritten, isStart
 
 
 type  # lo klesi pe le tcidu be lo mivyselci'a
@@ -529,7 +530,8 @@ func isSpelled(text: string, first, last: int, delimiter: string): bool =
       continue
     let start = at
     while at < last and not text.isBoundary(at): inc at
-    if text[start ..< at].toLowerAscii.replace(",", "") == delimiter: return true
+    if text[start ..< text.finishWritten(start)].toLowerAscii.replace(",", "") == delimiter:
+      return true
   false
 
 
@@ -588,7 +590,7 @@ func boundary(reader: ReaderLive, at: int): int =
   ##   .i ki'u bo le porsi be lo valsi cu tcidu ro selci'avla ta'i lo mulno
   ##   .i va'o lo nu no jgena cu zvati le stuzi kei le stuzi cu du lo krasi be le selci'a
   result = at
-  while result > 0 and not reader.text.isBoundary(result - 1):
+  while not reader.text.isStart(result):
     var first = result - 1
     while first > 0 and not reader.text.isBoundary(first - 1): dec first
     var k = reader.items.high

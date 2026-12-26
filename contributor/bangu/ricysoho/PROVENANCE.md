@@ -715,7 +715,7 @@ ni'o le javni poi le genturfa'i cu pilno ke'a du di'e
 ni'o **lo selci'a poi zo zoi .a zo la'o sitna ke'a mulno gi'e du pa valsi pe lo porsi be lo valsi**
   .i lo valsi poi se lidne zo zoi koivla
   .i le selci'a cu selfa'o le koivla poi rapli se ciska to `CLL 19.10` toi
-  .i lo koivla cu fanmo pa selci'avla
+  .i le pamoi koivla cu fanmo pa selci'avla
   .i le selci'a cu se lidne pa denpa gi'e lidne pa denpa to le zemoi javni pe `CLL 4.9` toi
   .i lo sinxa poi sruri le selci'a cu selvi'u Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 4.9`
@@ -778,6 +778,7 @@ ni'o **me'o denpa bu poi zvati lo jbini be re lerfu cu du pa valsi poi se tcidu 
       Verified by `suites/test_marks.nim`.
   .i ro stuzi pe `stream.nim` .e `prose.nim` .e `live.nim` poi fendi lo selci'avla cu pilno
       `isBoundary` ki'u lo nu ro le stuzi cu jdice fi lo mintu javni
+  .i ji'a `finishWritten` cu fendi pa selci'avla bu'u ro sinxa pe lo se sitna .a lo pinka
   .i de'i `2026-11-20` no cipra cu facki lo selci'a poi rinka lo nu `boundary` .a `byteQuoted` .a
       `isSpelled` .a `stop` pe `live.nim` cu frica le nu pilno `MARKS_BOUNDARY`
 
@@ -1072,6 +1073,72 @@ ni'o **ro valsi cu sinxa le stuzi be le lerfu .a le sinxa poi sinxa ke'a to `Occ
   .i ji'a pa sinxa cu ka'e sinxa so'i valsi mu'u zoi gy. ½ .gy.
   .i le tcidu be lo mivyselci'a cu muvdu le stuzi pe le sinxa ca lo nu muvdu le stuzi pe le valsi
       Verified by `suites/test_live.nim`.
+
+## ni'o ni'o ni'o lo sinxa pe lo se sitna .e lo pinka
+
+ni'o **lo sinxa poi korbi lo se sitna .a lo pinka cu se tcidu ta'i pa cmavo to `#1427` toi**
+  .i zoi gy. "…" .gy. .e zoi gy. “…” .gy. .e zoi gy. „…“ .gy. .e zoi gy. «…» .gy. cu sinxa zo lu .e
+      zo li'u
+  .i zoi gy. (…) .gy. sinxa zo to .e zo toi
+  .i zoi gy. […] .gy. sinxa zo to'i .e zo toi Verified by `suites/test_stream.nim`.
+  .i ki'u bo `CLL 19.12` cu cusku lo du'u zo to cu frica zo to'i ta'i lo nu lo re sinxa cu frica
+      ne'i lo glico
+  .i ro sinxa cu fendi lo selci'avla gi'e ralte le stuzi pe vo'a ne'i `Occurrence.sign`
+  .i se ki'u bo le tricu cu jarco le sinxa
+  .i ne'i ro jufra pe `FRAMES_MARKED` le tricu pe ro sinxa cu du le tricu pe le cmavo poi se ciska
+      Verified by `suites/test_prose.nim`.
+  .i se to'e cuxna fa lo nu le sinxa cu sinxa zo lo'u ki'u lo nu lo prenu cu so'e roi sitna lo jufra
+
+ni'o **le genturfa'i cu jdice le cmavo ja'i lo lerfu poi lidne le sinxa .enai lo lerfu poi se lidne
+    ri**
+  .i le krasi be le selci'a be'o .e lo kutle'u .e lo sinxa poi krasi cu kalri
+  .i zoi gy. " .gy. goi ko'a cu krasi va'o lo nu lo kalri cu lidne ko'a kei gi'e fanmo va'o lo
+      drata
+  .i zoi gy. “ .gy. ji'a cu fanmo va'o lo drata ki'u lo nu zoi gy. „…“ .gy. dotco
+  .i me'o denpa bu poi zvati lo jbini cu galfi no da
+  .i se ki'u bo ro sinxa poi pu se tcidu ne'i lo mivyselci'a cu stali
+      Verified by `suites/test_live.nim`.
+  .i lo pagbu poi se to'e curmi cu na kalri
+  .i se ki'u bo le sinxa poi se lidne ri cu fanmo Verified by `suites/test_prose.nim`.
+  .i se to'e cuxna fa lo nu kancu lo sinxa gi'e jdice sepi'o le te kancu
+  .i ki'u bo da'i pa sinxa poi na zvati cu galfi ro bavla'i sinxa
+
+ni'o jdima fa lo nu zoi gy. " .gy. goi ko'a noi se lidne lo lerfu cu fanmo ji'a va'o lo nu lo
+    prenu cu djica lo nu ko'a krasi
+  .i de'i `2026-12-26` le 17500 jufra pe le mulvei pe `Tatoeba` cu vasru no la'e di'u
+  .i vo le jufra cu vasru lo sinxa pe lo se sitna
+  .i bi le jufra cu vasru lo sinxa pe lo pinka
+
+ni'o **ro sinxa cu du pa valsi ji'a va'o lo nu le sinxa cu pencu le cmavo pe vo'a**
+  .i se ki'u bo zoi gy. "lu mi klama li'u" .gy. cu sitna lo se sitna
+  .i se to'e cuxna fa lo nu le sinxa poi pencu le cmavo pe vo'a cu se vimcu
+  .i ki'u bo da'i le nu sitna poi le pamoi sinxa cu krasi ke'a cu se fanmo no da mu'u
+      zoi gy. "mi cusku lu broda li'u" .gy.
+  .i jdima fa lo nu lo selci'a poi ciska le sinxa .e le cmavo cu ponse pa za'umoi gensu'a
+  .i mupli fa le somoi ju'agri pe `lo jbobau` noi vasru zoi gy. (to lo galxe spoja zunsna cu jai
+      cumki toi) .gy.
+
+ni'o **lo sinxa poi zvati lo selci'a poi zo zoi .a zo la'o sitna ke'a cu stali**
+  .i le romoi koivla cu ka'e pencu lo sinxa mu'u zoi by. "zoi gy. a gy" .by.
+  .i ki'u bo le koivla cu fanmo le nu sitna pu le sinxa
+  .i le pamoi koivla poi lo sinxa cu pencu ke'a cu se to'e curmi ta'i `Quotation` ki'u lo nu le
+      koivla cu nitcu lo denpa to le zemoi javni pe `CLL 4.9` toi
+      Verified by `suites/test_stream.nim`.
+  .i ji'a lo sinxa cu na koivla mu'u zoi gy. zoi " a " .gy.
+  .i ki'u bo da'i le re sinxa cu sinxa zo lu Verified by `suites/test_stream.nim`.
+
+ni'o jdima fa lo nu lo mivyselci'a cu selraptcidu fi lo krasi be ri va'o lo nu lo valsi .e me'o
+    denpa bu .e lo sinxa cu rapli secau lo kutle'u
+  .i mupli fa lo nu zoi gy. su." .gy. cu rapli
+  .i lo temci cu simsa lo tenfa be lo ni le selci'a cu clani kei bei li 2
+
+ni'o **le cipra cu tcidu ro selci'a poi vasru su'e mu pagbu pe `MARKS_MARKED`**
+  .i ro le selci'a cu se tcidu ja'i lo fancu poi ciska le javni gi'e pilno no fancu pe
+      `stream.nim` Verified by `suites/test_stream.nim`.
+  .i ji'a le mivyselci'a cu tcidu lo cunselci'a poi vasru le sinxa ta'i lo nu lo cunso stuzi cu
+      katna Verified by `suites/test_live.nim`.
+  .i ji'a lo mulselci'a pe le pagbu cu mintu lo selci'a pe pa nu tcidu
+      Verified by `suites/test_merge.nim`.
 
 ## ni'o ni'o ni'o me'o slaka bu .e lo barda lerfu
 
@@ -2302,7 +2369,7 @@ ni'o **le cipra cu cipra ro seljdi pe le mupli**
 
 ni'o **ro klesi be lo nu to'e curmi ne'i le mulvei cu na'e mapti su'o javni be fi `CLL 1.1`**
   .i le minde cu cusku le te kancu ne'i le vreji pe de'i `2026-10-31`
-  .i 16493 jufra cu se tcidu
+  .i 16498 jufra cu se tcidu
 
 ni'o pa klesi cu du lo nu to'e curmi kei jo'u lo javni poi le genturfa'i cu sisti ne'i ke'a
   .i ne'i le lijgri liste ro klesi cu kansa pa jufra pe le vreji ge'u .e lo javni be fi `CLL` be'o
@@ -2312,19 +2379,19 @@ ni'o pa klesi cu du lo nu to'e curmi kei jo'u lo javni poi le genturfa'i cu sist
 ni'o de'i `2026-11-06` lo nu lanli poi na'e zmiku cu tcidu ro klesi ja'i `CLL` sepi'o le jufra pe le
     klesi zi'e pe le mupli ge'u .e lo datyju'a pe le klesi
   .i de'i `2026-11-20` fa'u `2026-11-21` xance lanli `Grammar number 812` fa'u `Stream Sign`
-  .i de'i `2026-12-25` le minde cu cusku ro te kancu pe le lijgri liste
+  .i de'i `2026-12-26` le minde cu cusku ro te kancu pe le lijgri liste
 
 | Refusal | Count | Sentence | Rule broken |
 | --- | --- | --- | --- |
-| Selmaho | 488 | 2808680 | chapter 20 |
-| Stream Letter | 57 | 3843946 | 3.1 |
+| Selmaho | 489 | 2808680 | chapter 20 |
 | Grammar bridi-tail 50 | 48 | 2853152 | 152 |
-| Grammar sumti-6 97 | 47 | 2577894 | 97 |
+| Grammar sumti-6 97 | 48 | 2577894 | 97 |
+| Stream Letter | 47 | 3843946 | 3.1 |
 | Grammar selbri-4 134 | 36 | 2253980 | 134 |
-| Grammar terms-1 81 | 34 | 645284 | 97 |
+| Grammar terms-1 81 | 35 | 645284 | 97 |
 | Stream Stress | 30 | 5912012 | 3.9 |
-| Stream Shape | 28 | 4412245 | 4.1 |
-| Stream Hyphen | 24 | 1484737 | 4.11 |
+| Stream Shape | 29 | 4412245 | 4.1 |
+| Stream Hyphen | 25 | 1484737 | 4.11 |
 | Grammar tanru-unit-2 152 | 22 | 2864592 | 152 |
 | Grammar paragraphs 4 | 21 | 2793895 | 97 |
 | Grammar tail-terms 71 | 15 | 1576931 | 111 |
@@ -2408,7 +2475,7 @@ ni'o jdima fa lo nu lo linji poi pagbu lo jufra poi cfari ne'i lo pu linji cu se
     pagbu be lo liste Verified by `suites/test_wikipedia.nim`.
   .i le cipra cu sitna lo pu linji poi le linji cu se tcidu va'o lo nu kansa ke'a
 
-ni'o **74 lo 86 ju'agri cu se tcidu
+ni'o **75 lo 86 ju'agri cu se tcidu
   .i ro ju'agri poi se to'e curmi cu na'e mapti su'o javni be fi `CLL`**
   .i vo ju'agri cu vasru lo lerfu pe `0` bi'o `9` gi'e se to'e curmi ki'u lo drata
   .i lo remoi be zo kei pe `keikei` ne'i `cmaci` cu fanmo no da to `CLL 11.1` toi
@@ -2858,14 +2925,28 @@ ni'o **lo valsi poi pa velru'e cu to'e curmi ke'a zvati pa pagbu poi vasru le va
   .i se ki'u bo lo valsi poi se tcidu cu ralte lo tricu pe vo'a Verified by `suites/test_marks.nim`
   .i ne'i ro selci'a poi se to'e curmi ku'o ro pagbu cu pezli le tricu pa roi ta'i lo porsi
 
-ni'o **lo selci'avla poi lo porsi be lo valsi cu to'e curmi ke'a du pa valsi pe le porsi gi'e stali
-    ta'i lo nu selci'a**
+ni'o **lo pagbu be lo selci'avla be'o poi lo porsi be lo valsi cu to'e curmi ke'a du pa valsi pe le
+    porsi gi'e stali ta'i lo nu selci'a**
+  .i le pagbu cu du pa mulno selci'avla va'o lo nu no sinxa pe lo se sitna .a lo pinka cu fendi le
+      selci'avla to `finishWritten` toi
   .i ku'i lo selci'avla poi vasru lo claxu slaka cu vasru lo valsi poi se tcidu to lu lo claxu slaka
       li'u toi
   .i lo se tcidu pe le valsi cu cmene lo nu to'e curmi pe le porsi
-  .i ba bo le porsi cu raptcidu le selci'a ta'i lo nu lo stuzi pe le valsi cu kutle'u
-  .i se ki'u bo ro nu to'e curmi cu vasru pa selci'avla Verified by `suites/test_marks.nim`
+  .i ba bo lo kutle'u cu basti le pagbu
+  .i se ki'u bo ro nu to'e curmi cu vasru pa pagbu be lo selci'avla
+      Verified by `suites/test_marks.nim`.
   .i ne'i le cipra pa pagbu cu vasru lo stuzi poi `readText` to'e curmi bu'u ke'a
+
+ni'o **le nu tcidu cu ranji ba ro pagbu poi se to'e curmi gi'e na rapkra bu'u le krasi be le
+    selci'a to `advance` toi**
+  .i le jalge cu mintu le jalge be lo nu raptcidu le mulselci'a
+      Verified by `suites/test_stream.nim`.
+  .i ku'i lo koivla poi se to'e curmi cu rinka lo nu le nu tcidu cu rapkra bu'u zo zoi .a zo la'o
+      .a le pamoi koivla
+  .i ki'u bo le koivla cu jdice lo du'u ma kau cu se sitna
+  .i se to'e cuxna fa lo nu raptcidu le mulselci'a ba ro nu to'e curmi
+  .i de'i `2026-12-26` `readTextMarked` poi le stofanva cu zbasu ke'a cu tcidu 9000 glico valsi ze'a
+      `34 s` ca `93830c77` gi'e tcidu le mintu valsi ze'a `0.3 s` ca lo nu le nu tcidu cu ranji
 
 ni'o **lo valsi poi pa javni pe `CLL 19.16` to'e curmi ke'a zvati pa pagbu
   .i le javni cu tcidu lo valsi poi stali**

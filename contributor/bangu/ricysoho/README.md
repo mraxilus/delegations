@@ -63,6 +63,18 @@ ni'o le genturfa'i cu tcidu lo sinxa pe lo namcu ta'i lo cmavo pe `PA` to `D4 b`
   .i se ki'u bo le genturfa'i cu tcidu lo'u li ni'u mu pi mu ce'i le'u fi zoi gy. li -5.5% .gy.
   .i le genturfa'i cu to'e curmi lo drata stuzi mu'u zoi gy. 5-3 .gy. .e zoi gy. 2π .gy.
 
+ni'o le genturfa'i cu tcidu lo sinxa poi korbi lo se sitna .a lo pinka ku'o ta'i pa cmavo to
+    `#1427` toi
+  .i zoi gy. "…" .gy. .e zoi gy. “…” .gy. .e zoi gy. „…“ .gy. .e zoi gy. «…» .gy. cu sinxa zo lu .e
+      zo li'u
+  .i zoi gy. (…) .gy. sinxa zo to .e zo toi
+  .i zoi gy. […] .gy. sinxa zo to'i .e zo toi
+  .i se ki'u bo le genturfa'i cu tcidu lo'u mi cusku lu mi klama li'u le'u fi zoi gy. mi cusku "mi
+      klama" .gy.
+  .i zoi gy. " .gy. goi ko'a cu krasi va'o lo nu le krasi be le selci'a be'o .a lo kutle'u .a lo
+      sinxa poi krasi cu lidne ko'a kei gi'e fanmo va'o lo drata
+  .i lo sinxa poi zvati lo selci'a poi zo zoi .a zo la'o sitna ke'a cu stali
+
 ni'o le genturfa'i cu ciska lo lujvo poi sinxa pa tanru gi'e selnei `CLL` ku'o gi'e jarco lo du'u ma
     kau poi cmavo cu jorne ro taurpau
 
@@ -710,13 +722,13 @@ ni'o so mupli cu na'e mapti su'o javni pe `CLL 21.1`
   .i `Architect` jdice la'e di'u bu'u `#815`
   .i `PROVENANCE.md` cmene le javni poi ro le so mupli cu na'e mapti ke'a
 
-ni'o le genturfa'i cu tcidu 16493 lo 17495 jufra pe `Tatoeba`
+ni'o le genturfa'i cu tcidu 16498 lo 17495 jufra pe `Tatoeba`
   .i ro klesi be lo drata cu na'e mapti su'o javni pe `CLL 1.1`
   .i `PROVENANCE.md` cmene ro klesi .e lo javni .e lo namcu pe le klesi
   .i lo cipra cu cipra ro jdice pe le mupli gi'e sitna lo javni poi ro jufra poi se to'e curmi cu
       na'e mapti ke'a
 
-ni'o le genturfa'i cu tcidu 74 lo 86 pagbu be le ci prosa
+ni'o le genturfa'i cu tcidu 75 lo 86 pagbu be le ci prosa
   .i lo traji be lo ka clani cu vasru 458 valsi
   .i le genturfa'i cu tcidu 782 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
   .i ro le nu to'e curmi cu drani ja'i `CLL`
