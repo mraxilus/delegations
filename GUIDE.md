@@ -1247,6 +1247,8 @@ Architect may correct how a coordinator, a curator or a contributor works, in an
   of that project.
 - Give the rule, the message that set it, and how a hook can hold it. Where no hook can, say that
   reading alone holds it.
+- Write each rule as widely as its reason holds, also one that you propose. The case that raised it
+  is an example, and no part of the rule. A limit in a rule needs a reason of its own.
 
 #### A decision explained
 
