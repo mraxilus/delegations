@@ -3538,6 +3538,17 @@ ni'o **lo jgena goi ko'e pilno lo selku'e poi lidne ko'e ku'o va'o lo nu le javn
   .i le cipra cu tcidu lo selci'a poi lo cuncipra pe le flalu cu facki ke'a ku'o .e lo selci'a poi
       selzba ta'i lo simsa
 
+ni'o **lo cnivla .a zo nai vu'o goi ko'a cu klama lo pu valsi va'o lo nu no valsi poi selra'e cu
+    lidne ko'a ne'i le selci'a poi selraptcidu** Verified by `suites/test_live.nim`.
+  .i mupli fa `oi'e do si y`
+  .i ki'u bo lo cnivla cu tcita lo valsi poi lidne le cnivla to `CLL 13.9` .e `CLL 19.16` toi
+  .i le selkla cu ka'e du lo valsi poi no liste cu dunda lo selma'o ke'a
+  .i le gerna cu na tcidu le valsi
+  .i se ki'u bo le romoi pagbu poi le gerna cu tcidu ke'a na jarco le selkla
+  .i no valsi poi lidne zo su cu du le selkla
+  .i ki'u bo lo cnivla poi se lidne zo su cu tcita no valsi
+      Verified by `suites/test_live.nim`.
+
 ni'o **ro valsi poi zvati lo jbini be zo zoi .e lo koivla poi zo zoi denpa ke'a cu pilno lo selku'e
     poi lidne ke'a**
   .i lo claxu slaka cu ka'e fendi le selci'avla poi vasru le koivla
@@ -3572,6 +3583,8 @@ ni'o **lo nu sitna poi denpa gi'e lidne zo su sitna zo su ca lo nu le nu sitna c
       Verified by `suites/test_live.nim`
   .i le cipra cu tcidu lo selci'a poi lo cuncipra pe le flalu cu facki ke'a
 
+## ni'o ni'o ni'o lo kravla poi denpa ne'i lo jmive se ciska
+
 ni'o **lo kravla poi denpa cu se tcidu ta'i lo sapygenvla
   .i se ki'u bo lo jufra poi se lidne le kravla cu zi selbe'i**
   .i lo famvla pe le kravla cu raptcidu le jufra ta'i lo nu sitna .a lo selci'a poi zvati ne'i lo
@@ -3587,6 +3600,13 @@ ni'o **va'o lo nu lo nu vimcu cu vimcu lo valsi poi lidne lo kravla pe lo nu sit
     selci'a poi vasru le kravla cu selraptcidu bu'u lo krasi be le selci'a**
   .i lo famvla pe le nu sitna cu ka'e sitna lo valsi poi vimcu le valsi
       Verified by `suites/test_live.nim`
+  .i le selci'a cu selraptcidu bu'u le krasi ji'a va'o lo nu le javni cu to'e curmi lo valsi poi
+      lidne le kravla Verified by `suites/test_live.nim`
+  .i mupli fa `zo su lo'u si le'u`
+  .i zo si vimcu zo su pu lo nu zo le'u klama
+  .i se ki'u bo le javni cu to'e curmi zo zo
+  .i ba bo zo lo'u sitna zo si
+  .i se ki'u bo zo zo sitna zo su
   .i le cipra cu tcidu lo selci'a poi selzba
 
 ni'o **lo selci'a poi se lidne zo lo'u poi denpa cu se tcidu ne'i lo valsi poi zo lo'u sitna ke'a to
@@ -3612,6 +3632,33 @@ ni'o **zo lo'u denpa va'o lo nu le porsi be lo valsi cu tcidu lo du'u lo valsi p
       Verified by `suites/test_live.nim`
   .i le cipra cu tcidu lo selci'a poi lo cuncipra pe le flalu cu facki ke'a ku'o .e lo selci'a poi
       selzba ta'i lo simsa
+
+ni'o **zo lo'u denpa ji'a va'o lo nu le javni po'o cu tcidu zo lo'u ta'i lo kravla**
+    Verified by `suites/test_live.nim`.
+  .i mupli fa `zo lo'u si ku le'u`
+  .i zo zo sitna zo lo'u ja'i le porsi be lo valsi
+  .i zo si vimcu zo lo'u
+  .i se ki'u bo le javni cu to'e curmi zo zo gi'e za'u re'u tcidu zo lo'u
+  .i zo le'u rinka lo nu le selci'a cu selraptcidu bu'u lo krasi be lo selci'a poi vasru zo zo .e zo
+      lo'u
+  .i ku'i le porsi be lo valsi cu tcidu le selci'a poi se lidne zo lo'u ta'i lo fadni
+
+ni'o **lo nu vimcu poi se lidne lo me zo su me'u poi zo zo sitna ke'a cu ka'e klama le me zo zo**
+    Verified by `suites/test_live.nim`.
+  .i mupli fa `zo su zo lo'u si si`
+  .i le pamoi me zo si cu rinka lo nu le javni cu to'e curmi le pamoi me zo zo
+  .i se ki'u bo zo su fanmo lo selci'a
+  .i le remoi me zo si cu rinka lo nu le javni cu curmi le pamoi me zo zo za'u re'u
+  .i lo nu vimcu poi se lidne lo me zo su me'u poi no nu sitna cu sitna ke'a cu klama no da
+      Verified by `suites/test_live.nim`.
+
+ni'o **ro tordu selci'a poi vasru lo valsi pe pa liste pe `WALKS_LIVE` po'o cu se cipra**
+    Verified by `suites/test_live.nim`.
+  .i pa valsi cu du pa spisa
+  .i lo te kancu be le selci'a cu du li 15570
+  .i se to'e cuxna fa lo nu cipra lo cunselci'a po'o
+  .i ki'u bo lo tordu selci'a poi srera cu cizra gi'e na se facki lo cunso
+  .i jdima fa lo nu le cipra cu se ditcu lo snidu be li ji'i 5
 
 ni'o **zo fa'o poi fanmo lo selci'a cu rinka lo nu ro spisa cu sisti bu'u zo fa'o to `CLL 19.15`
     toi**
