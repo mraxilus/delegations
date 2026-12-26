@@ -2,6 +2,7 @@
 ##   Other vowel should be stressed itself, and by far more surely than vowel of rule.
 ##     So voice that stresses no vowel of word, or two alike, has no slip.
 ##   Sound that was swapped or lost is matter of `slips.nim`, and its vowel still takes part here.
+##     Word that speaker left out can so take false name, which `reports.nim` drops.
 ##   Such word still teaches its sounds, since course learns no stress from speaker.
 ##   Bounds come from synthetic voices, on 2026-12-26 (`PROVENANCE.md`, Slips).
 ##     Cost: one wrong stress in three is missed, and some right word is named.

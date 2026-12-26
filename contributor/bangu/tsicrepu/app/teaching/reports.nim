@@ -2,6 +2,8 @@
 ##   Each sentence stands once, with its slips in order of time.
 ##     Sentence with wrong sound, or with too few clear ones, is one to read again.
 ##     Sentence with wrong stress alone still teaches, so speaker practises it and may read on.
+##   Word that lacks vowel names no stress, since speaker mostly left such word out.
+##     Its other vowel then stands in audio of other word, whose stress it would take.
 ##   Text is for person alone, so no program reads it but its suite.
 
 {.experimental: "strictFuncs".}
@@ -51,6 +53,12 @@ func explain(slip: SlipStress; said: seq[Said]; words: seq[string]): string =
   &"`{word}`: stress was heard as `{heard}`, in place of `{right}`"
 
 
+func isWhole(said: seq[Said]; word: int; slips: seq[Slip]): bool =
+  ## Say whether speaker said each vowel of long word of sentence.
+  not slips.anyIt(it.fault == Fault.Missing and said[it.at].word == word and
+    said[it.at].is_stressed.isSome)
+
+
 func toReport*(reading: Reading, take: Take): string =
   ## Write what reading holds, what was cut out of it, and what to read again or to practise.
   ##   Take too unclear to judge gives its reason alone.
@@ -76,6 +84,7 @@ func toReport*(reading: Reading, take: Take): string =
     var lines: seq[tuple[time: int, line: string]]
     for slip in sentence.slips: lines.add (slip.time, slip.explain(sentences[i], words))
     for slip in slips_stress[i]:
+      if not sentences[i].isWhole(sentences[i][slip.at].word, sentence.slips): continue
       lines.add (slip.time, slip.explain(sentences[i], words))
       inc count_stress
     if sentence.slips.len > 0 or not sentence.isClear:
