@@ -164,7 +164,7 @@ trial. It chose a log over a refusal, and you can still overturn that.
 """ & "| C1 | [curator](" & THREAD & ") | Merge [the hooks (#1540)]" &
     "(https://github.com/o/r/pull/1540) | 18:20 |\n| C2 | [curator](" & THREAD &
     ") | Decide [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | 12-18 11:06 |\n" &
-    "| Put off | [curator/assayer](" & THREAD & ") | Name the package | 12-17 09:00 |\n" & """
+    "| C900 | [curator/assayer](" & THREAD & ") | Name the package | 12-17 09:00 |\n" & """
 
 **Needs nothing from you:** [curator/assayer](https://claude.ai/code/session_01B) waits for run 41.
 
@@ -1382,10 +1382,10 @@ suite "Hooks":
       "## Sign-off\n\n❌ `main` is red since run 12.\n")).messages == newSeq[string]()
     check checkSignoffCoordinator(block_kept.replace("**Needs nothing",
       "**Coordinator's view:** Decide C2 first.\n\n**Needs nothing")).messages == newSeq[string]()
-    let put_off = block_kept.splitLines.filterIt(not it.startsWith("| C")).join("\n")
-    check "| Put off |" in put_off and "| C1 |" notin put_off
-    check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take it up`"))
-      .messages == newSeq[string]()  # no act has number, so example names none
+    let put_off = block_kept.splitLines.filterIt("| C1 |" notin it and "| C2 |" notin it).join("\n")
+    check "| C900 |" in put_off and put_off != block_kept
+    check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take up C900`"))
+      .messages == newSeq[string]()  # act put off waits alone, and has number too
     check checkSignoffCoordinator(block_kept.replace("C2a`", "#1525D21 a`"))
       .messages == newSeq[string]()  # number of decision is no bare one
 
@@ -1413,7 +1413,7 @@ suite "Hooks":
         "nothing else"),  # log stands first
       ("| You do |", "| Act |", "has columns"),
       ("Merge [the hooks", "Say yes to [the hooks", "opens with `Decide`"),  # row 48
-      ("Name the package", "C14: Tell it the name", "opens with `Decide`"),  # past number put off
+      ("Name the package", "Tell it the name", "opens with `Decide`"),  # act put off too
       ("Decide [#1525D21]", "Decide [the hooks]", "names its decision"),
       ("| C1 |", "| one |", "cell `#` holds"),
       ("| C1 |", "| 1 |", "cell `#` holds"),  # row 47: bare number names item or decision too
@@ -1424,7 +1424,8 @@ suite "Hooks":
       ("| C1 |", "| C12345 |", "cell `#` holds"),  # past `DIGITS_ACT`
       ("| C1 |", "| C3 |", "stand by number"),
       ("| C1 |", "| C2 |", "stand by number"),
-      ("| C1 |", "| Put off |", "stand by number"),
+      ("| C1 |", "| C901 |", "stand by number"),  # act put off comes last, as its number says
+      ("| C900 |", "| Put off |", "cell `#` holds"),  # words before row 63
       ("| C1 | [curator](" & THREAD & ")", "| C1 | curator", "links live thread"),
       ("| 18:20 |", "| 18:20 UTC |", "holds time"),
       ("finished the hooks.** They hold the rules of the\ntrial.", "finished the hooks.**",
@@ -2281,6 +2282,7 @@ suite "Hooks":
     for text in [
       given.replace(act(2, 340), ""),
       given.replace(act(2, 340), act(2, 340, closing = " (put off)")),
+      given.replace(act(2, 340), act(900, 340)),  # number alone tells act put off (row 63)
       given.replace(act(2, 340), act(2, 340, "Look at")),
       given.replace(act(2, 340), act(2, 340, "Wait for")),
       SIGNOFF_COORDINATOR,
@@ -2431,11 +2433,10 @@ suite "Hooks":
     # Each act that hand of Architect alone can do, and act that waits for form.
     for cell in ["Read [the passage](https://x) aloud", "Publish the release",
       "Wait for the card of bangu", "Name the package", "Turn on the app in System Settings",
-      "", "C14:"]:
+      ""]:
       check act(cell).len == 0
     # Verb in lower case, behind mark, or inside link, and `Decide` in lower case with no name.
-    for cell in ["say yes to the mod", "Say: yes", "[Say yes](https://x)", "`Say` yes",
-      "C14: say yes"]:
+    for cell in ["say yes to the mod", "Say: yes", "[Say yes](https://x)", "`Say` yes"]:
       check act(cell).anyIt("opens with `Decide`" in it)
     check act("decide the name").anyIt("names its decision" in it)
 

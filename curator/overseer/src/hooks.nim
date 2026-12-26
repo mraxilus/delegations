@@ -579,14 +579,13 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell header of table of acts, in message of what waits.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
-  PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
   COMMAND_TIMER = "sleep"
     ## Spell command that wakes coordinator from background, so next turn goes on with its message
     ##   (row 55).
   HELP_REPLACED = "where you wrote it, Architect most likely never saw it, since app gives text " &
     "before call as summary of one line; give block and picture again, in two turns"
     ## Give remedy of part that message of coordinator lacks (row 55 of #1525).
-  SUFFIX_PUT_OFF = "(put off)"  ## Close cell `Act` of item put off, in message of what waits.
+  SUFFIX_PUT_OFF = "(put off)"  ## Close cell `Act` of act put off, in message of what waits.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
   LABELS_STEP = ["Next step:", "Architect:"]  ## Open line on next step of sign-off, bold taken out.
   LABEL_REPLY = "**Reply like:**"  ## Open line that gives example of answer.
@@ -3277,11 +3276,11 @@ func namesIn(text: string): seq[string] =
     i = stop
 
 
-func toAct(number, cell: string; is_put_off: bool): Act =
+func toAct(number, cell: string): Act =
   ## Read act from word of its number and from cell that says what Architect does.
   ##   Address of link is no text, so number inside it names nothing.
   ##   Number with no letter reads too, since messages before row 47 of #1525 gave it so.
-  result = Act(is_put_off: is_put_off)
+  result.has_suffix = cell.endsWith(SUFFIX_PUT_OFF)
   result.number = (if number.startsWith(LETTER_ACT): number else: LETTER_ACT & number).actIn
   var
     text = ""
@@ -3302,7 +3301,6 @@ func givensIn(text, day: string): seq[Given] =
   ## Read each table of acts that message of coordinator gave on day.
   ##   Table of sign-off lists each act that waits, so sign-off with none leaves no act open.
   ##     Table whose header breaks its form reads as none of either, and closes no act.
-  ##   Item put off gives its number in cell of its act, as `C14: …`, where it has one.
   if not text.isSignoff and MARK_ACTS notin text: return
   var has_table = false  # Whether any table that can give acts stands in text.
   let lines = text.fencedOut.splitLines
@@ -3316,11 +3314,7 @@ func givensIn(text, day: string): seq[Given] =
     result.add Given(day: day, is_whole: is_whole)
     for cells in rows:
       if cells.len != header.len: continue
-      let (number, cell) = (cells[at_number], cells[at_act])
-      if number != PUT_OFF: result[^1].acts.add number.toAct(cell, cell.endsWith(SUFFIX_PUT_OFF))
-      else:
-        let own = cell.split(": ", maxsplit = 1)
-        result[^1].acts.add own[0].toAct(own[^1], is_put_off = true)
+      result[^1].acts.add cells[at_number].toAct(cells[at_act])
   if text.isSignoff and not has_table: result.add Given(day: day, is_whole: true)
 
 
@@ -3339,12 +3333,10 @@ func faultAct(cell: string): string =
   ## Read fault of act that cell of coordinator table gives; empty where it has none (row 48 of
   ##     #1525).
   ##   Question is decision, for yes or no too, so its act opens with `Decide` and names its card.
-  ##   Act of item put off opens with its number, as `C14: …`, so verb stands past it.
   ##   Costs: list of verbs is closed, so question behind other verb passes, as `Give leave`.
   ##     Step of hand behind verb of list reports, as `Allow app in System Settings`, so it opens
   ##         with other verb, as `Turn on`.
-  var words = cell.multiReplace(("*", ""), ("`", ""), ("[", "")).splitWhitespace
-  if words.len > 1 and words[0].endsWith(":") and words[0][0 .. ^2].actIn > 0: words.delete(0)
+  let words = cell.multiReplace(("*", ""), ("`", ""), ("[", "")).splitWhitespace
   if words.len == 0: return
   let verb = words[0].strip(chars = {',', '.', ':'})
   if VERBS_ANSWER.anyIt(cmpIgnoreCase(it, verb) == 0):
@@ -3407,19 +3399,14 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
       report "Table of coordinator sign-off has columns `" & HEADER_WAITING.join(" | ") &
         "`; got `" & header.join(" | ") & "`"
       continue
-    var highest = 0  # Number of act above, past every number once item put off stands.
+    var highest = 0  # Highest number of acts above.
     for cells in rows:
       if cells.len != header.len: continue
       is_waiting = true
-      let number =
-        if cells[0] == PUT_OFF: int.high
-        else: cells[0].actIn
-      has_act = has_act or number in 1 ..< int.high
-      if number == 0:
-        report "Cell `#` holds number of act, as `C58`, or `" & PUT_OFF & "`; got `" & cells[0] &
-          "`"
-      elif number < highest or (number == highest and number != int.high):
-        report "Acts stand by number, and items put off come last; got `" & cells[0] & "`"
+      let number = cells[0].actIn
+      has_act = has_act or number > 0
+      if number == 0: report "Cell `#` holds number of act, as `C58`; got `" & cells[0] & "`"
+      elif number <= highest: report "Acts stand by number; got `" & cells[0] & "`"
       highest = max(highest, number)
       if ("](" & OPENING_SESSION) notin cells[1]:
         report "Cell `Delegate` links live thread, as `" & OPENING_SESSION & "…`; got `" &
@@ -5608,10 +5595,10 @@ func mergesActs(message: string): seq[int] =
   ##   Act opens with `Merge` and links its pull request (COORDINATOR.md, Give what waits).
   ##     Act with no such link gives each number that its words name, and no name of decision.
   ##   Table of sign-off counts too, since Architect merges from it as well.
-  ##   Item put off is no merge yet, and one that two tables name counts once.
+  ##   Act put off is no merge yet, and one that two tables name counts once.
   for given in message.givensIn(""):
     for act in given.acts:
-      if act.verb.strip(chars = MARKS_WORD) != VERB_MERGE or act.is_put_off: continue
+      if act.verb.strip(chars = MARKS_WORD) != VERB_MERGE or act.isOff: continue
       var numbers = act.links.mapIt(it.numberPull).filterIt(it > 0)
       if numbers.len == 0:
         numbers = act.names.filterIt('D' notin it).mapIt(it.numberAt(1).number)
