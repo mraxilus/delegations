@@ -255,9 +255,22 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##   .i ba bo zo lo'u sitna zo si
     ##   .i se ki'u bo zo zo sitna ko'a za'u re'u
     ##   .i le selci'a cu selfi'i
+  TEXTS_SU_AGAIN = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "zo su zo lo'u si si",
+    "zo su le'u zo si si si",
+    "zo su oi'e zo si si si",
+  ]
+    ## lo selci'a poi ne'i ke'a zo zo sitna pa zo su goi ko'a
+    ##   .i lo nu vimcu cu rinka lo nu le javni cu to'e curmi zo zo
+    ##   .i se ki'u bo ko'a fanmo lo selci'a
+    ##   .i lo bavla'i nu vimcu cu galfi le nu vimcu
+    ##   .i se ki'u bo zo zo za'u re'u sitna ko'a
+    ##   .i le selci'a cu selfi'i
   WALKS_LIVE = [
     (words: @["oi'e", "ku", "y", "nai", "si"], most: 4),
     (words: @["zo", "lo'u", "le'u", "si", "su", "ku"], most: 5),
+    (words: @["zo", "lo'u", "si", "su"], most: 6),
   ]
     ## lo liste be lo valsi
     ##   .i ro selci'a poi vasru lo valsi pe pa liste po'o cu se cipra
@@ -933,6 +946,15 @@ suite "Internal: Live text":
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
 
 
+  test "Erasure sets free the su that zo quotes, once more erasure lets the rules take zo":
+    for text in TEXTS_SU_AGAIN:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # le tricu poi ca'o kalri cu jarco zo su poi zo zo sitna ke'a
+      check live.is_grown  # le stedu be `live.nim` to `CLL 19.13` toi
+
+
   test "Each short text of words that label, quote or erase reads word by word as read whole":
     var count = 0
 
@@ -998,6 +1020,16 @@ suite "Internal: Live text":
       live = text.readLive(text.cutsWords)
     check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
     check live.count_read <= 3 * text.len
+
+
+  test "Erasure after a plain su reads no text before that su again":
+    # lo nu vimcu klama zo su po'o poi lo nu sitna cu sitna ke'a
+    let
+      before = "mi" & " mi".repeat(COUNT_SU) & " su"
+      after = "ku si" & " ku si".repeat(COUNT_SU)
+      text = before & " " & after
+      costs = [before, after, text].mapIt(it.readLive(it.cutsWords).count_read)
+    check costs[2] <= costs[0] + costs[1] + 3 * text.len
 
 
   test "Closer reads back past text read again, where opener there opens no more":
