@@ -3665,6 +3665,36 @@ hand comes to the waist and the torso of either dancer. Where it misses a place 
 report names it. Verified by the law "each free hand comes to
 waist and torso of either dancer, in each state of one connection".
 
+**The laws judge the map by measures of their own.** Off the points of a pose, they read the height
+of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
+law holds the report to the map, to the last word.
+
+Nine breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one. One
+counted a turn the other way. The others looked at no height, no arm, no arrival, no stance, no
+stop, no room, no pose off the half turn and no crossing.
+
+**What the map does not say:**
+
+- **How a high lock is reached, or turned.** Each one is tried in a state that stands already. How
+  the hand comes to the shoulder is not asked, and no half turn is walked with it there.
+- **That a half turn is easy on its way.** Of the 131 danced whole, 86 press some joint to within
+  8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
+  easiest one. Measured 2026-12-26 by a probe outside the tree.
+- **How a couple changes height.** Each state is reached at its own heights. A probe outside the
+  tree raised one hand on 2026-12-25, while one dancer had the partner behind. No lock came up over
+  the heads, and some wraps did. That agrees with rules 8 and 37, and no law holds it yet.
+- **How a free hand comes to its place**, or that a turn leaves it there.
+- **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
+
+The map takes about 85 s on one core, measured 2026-12-26. The high locks take some 30 of them.
+Cost: `tests/test_states.nim` adds about 105 s to each check.
+
+Rejected: threads for the map. The engine of `simulation/` has a routine for every core at once.
+That module brings the whole engine with it, and a copy in `couple/` would have to be named in it. A
+change to any file of `simulation/` asks for all its kept answers again, 24 min of work.
+
+## High locks on the map
+
 **A high lock is no state of its own, so the map tries it on each state** (`map.fold`). It folds the
 arm at the elbow, and the hand lies on top of the own shoulder with the elbow in front. Rule 37 and
 the Architect on 2026-10-22 say so. So it goes round nothing, and no count of turns finds it.
@@ -3700,36 +3730,8 @@ one can be danced.
 
 **The hand lies on the front of the top of the shoulder.** No search found a pose with the hand on
 the crest. On the back of the top it stands too, but the elbow then goes up over the shoulder. The
-map takes no raised elbow, since the ruling puts it in front (`map.isFolded`).
-
-**The laws judge the map by measures of their own.** Off the points of a pose, they read the height
-of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
-law holds the report to the map, to the last word.
-
-Nine breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one. One
-counted a turn the other way. The others looked at no height, no arm, no arrival, no stance, no
-stop, no room, no pose off the half turn and no crossing.
-
-
-**What the map does not say:**
-
-- **How a high lock is reached, or turned.** Each one is tried in a state that stands already. How
-  the hand comes to the shoulder is not asked, and no half turn is walked with it there.
-- **That a half turn is easy on its way.** Of the 131 danced whole, 86 press some joint to within
-  8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
-  easiest one. Measured 2026-12-26 by a probe outside the tree.
-- **How a couple changes height.** Each state is reached at its own heights. A probe outside the
-  tree raised one hand on 2026-12-25, while one dancer had the partner behind. No lock came up over
-  the heads, and some wraps did. That agrees with rules 8 and 37, and no law holds it yet.
-- **How a free hand comes to its place**, or that a turn leaves it there.
-- **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
-
-The map takes about 85 s on one core, measured 2026-12-26. The high locks take some 30 of them.
-Cost: `tests/test_states.nim` adds about 105 s to each check.
-
-Rejected: threads for the map. The engine of `simulation/` has a routine for every core at once.
-That module brings the whole engine with it, and a copy in `couple/` would have to be named in it. A
-change to any file of `simulation/` asks for all its kept answers again, 24 min of work.
+map takes no raised elbow, since the ruling puts it in front (`map.isFolded`). Each law of this
+section stands in `tests/test_states.nim`.
 
 ## Limits of the couple model
 
