@@ -578,9 +578,10 @@ both projects. The table counts the other 45 places of the four.
 | How the 45 places get their answer      | Wrong | Price |
 |-----------------------------------------|-------|-------|
 | The main bridi for each one             | 10    | none  |
-| The rule that the first three show      | 5     | $0.11 |
-| A question on each where the rules part | 2     | $0.49 |
+| The rule that the first three show      | 5     | $0.13 |
+| A question on each where the rules part | 2     | $0.62 |
 
+- Each price counts the questions on the first three places of each text too.
 - The verdicts were known before this count, so it tests nothing. It only shows the size of what one
   could save.
 - The records of `rictaigau` mix both rules, which gives 3 of the 5. A writer who does so in other
