@@ -25,7 +25,8 @@ const  #  Name READMEs held, and where ledger of rules is quoted.
   RULED = "design/README.md"  ## Name README quoting ledger, one `### Rule N` heading per rule.
   HEADING = "### Rule "  ## Open heading rule's quotation sits under.
   ROOT = currentSourcePath.parentDir / ".." / ".."  ## Locate project from this file.
-  FOLDERS = ["app", "claims", "couple", "design", "pages", "simulation", "src", "tests", "tools"]
+  FOLDERS = ["app", "capture", "claims", "couple", "design", "pages", "simulation", "src",
+      "tests", "tools"]
     ## List folders whose files are committed, and none that build writes.
   KINDS = [".cfg", ".html", ".json", ".md", ".nim", ".nimble", ".ts", ".txtpb"]
     ## List kinds of text file that hold words.

@@ -126,6 +126,8 @@ design/                            the design workbench: rules first, pages afte
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
                                    proves that nothing meets
+capture/                           each source of a dance in one form, live or recorded, and the
+                                   clock of each device set against the clock of the session
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
