@@ -695,9 +695,7 @@ proc copiesOfModel(script: cstring): int {.importjs: "(function(s) { " &
   ##   .i ji'a le klani be lo nu fukpi le se vasru be pa `Option` poi ro fancu cu ka'e tcidu ke'a
 proc copiesAll(script: cstring): int {.importjs: "((#).match(/nimCopy\\(/g) || []).length".}
   ## le klani be ro nu fukpi pe `nimCopy` ne'i le samtci
-proc copiesOfWords(script: cstring): int {.importjs:
-    "((#).match(/= nimCopy\\([A-Za-z0-9_]+, CURRENT_\\d+\\[0\\]\\.words\\[/g) || []).length".}
-  ## le klani be lo nu fukpi pa valsi pe `CURRENT` to `#1304` toi
+
 proc copiesOfLookups(script: cstring): int {.importjs:
     "((#).match(/lookups_\\d+ = nimCopy\\(/g) || []).length".}
   ## le klani be lo nu fukpi pa liste pe `Lookups` to `#1304` toi
@@ -4358,14 +4356,41 @@ proc runSuite() {.async.} =
   ended "No routine copies whole model out of view, out of global option or into closure, " &
       "so hover costs its own card"
 
-  # no fancu cu fukpi ro valsi pe `CURRENT` to `#1304` toi
-  #   .i no fancu cu fukpi le liste pe `Lookups`
+  # pa nu jarco pa karda cu fukpi no valsi be ro drata ju'agri to `#1304` toi
+  #   .i pa nu fukpi ca ro ju'agri cu zenba le klani `3 * COUNT_PARAGRAPHS_FAR`
+  #   .i se ki'u bo pa nu zenba poi zmadu `COUNT_PARAGRAPHS_FAR` cu sinxa pa nu fukpi ca ro ju'agri
+  #   .i pa cmalu nu cenba cu se rinka lo gunka be pa pixra
+  #   .i le cipra cu zukte lo nu le pevycpu cu klama pa valsi .e lo nu ro batke pe le karda cu danre
+  var values_card: array[2, seq[int]]
+  for k, count in [COUNT_PARAGRAPHS_FAR, 4 * COUNT_PARAGRAPHS_FAR]:
+    drawn(cstring(textParts("mi klama le zarci", count)).toModel(true), none((int, int, bool)))
+    scrolledTo(0)
+    await settled()
+    await loadsStilled()
+    editor.focused
+    selected(0, 0)
+    await nextFrame()
+    valuesWatched()
+    queryAll("#editor .w")[0].hovered
+    await nextFrame()
+    values_card[k].add valuesCounted()
+    for key in ["ArrowUp", "ArrowUp", "ArrowRight", "ArrowDown", "Escape"]:
+      valuesWatched()
+      editor.keyed(cstring(key), cstring(key), key != "Escape", false)
+      await nextFrame()
+      values_card[k].add valuesCounted()
+  expectThat values_card[0].allIt(it > 0) and toSeq(0..values_card[0].high).allIt(
+      values_card[1][it] - values_card[0][it] < COUNT_PARAGRAPHS_FAR), "hover and each key of " &
+      "card copy no value for each paragraph; got `" & $values_card[1] & "` copies in text of `" &
+      $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs, and `" & $values_card[0] & "` in text of `" &
+      $COUNT_PARAGRAPHS_FAR & "`"
+
+  # no fancu cu fukpi le liste pe `Lookups` to `#1304` toi
   #   .i se ki'u bo pa nu sisku cu pilno lo ni barda be le se sisku po'o
-  expectThat script.copiesOfWords == 0 and script.copiesOfLookups == 0,
-      "no loop copies each word of current text, and no routine copies index of lookups: " &
-      $script.copiesOfWords & ", " & $script.copiesOfLookups
-  ended "No loop copies each word of current text, and palette copies no index of lookups, " &
-      "as #1304 asks"
+  expectThat script.copiesOfLookups == 0, "no routine copies index of lookups: " &
+      $script.copiesOfLookups
+  ended "Hover and keys of card copy no value for each paragraph of text, and palette copies no " &
+      "index of lookups, as #1304 asks"
 
   # le pixra cu ciska le selci'a be ro tricu pe ro pagbu poi jibni le se viska po'o
   #   .i pa pagbu cu ciska le selci'a be ro tricu pe vo'a ca lo nu ri se pixra
