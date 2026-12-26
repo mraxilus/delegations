@@ -3727,6 +3727,8 @@ is refused only once those poses were tried too.
 The room of the states runs on past the mark of 8 degrees with no gap (`states.NEAR`). So the room
 says more than the word.
 
+## Half turns of the map
+
 **A half turn is walked from the poses of its state, and must arrive in the state that the count
 gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
 poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
