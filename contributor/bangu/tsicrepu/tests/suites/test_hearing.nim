@@ -218,6 +218,20 @@ suite "Internal: Hearing":
         check heards[0].stress == some(Percent(42))
 
 
+  test "Stress of diphthong is that of its full vowel, though its other part is clearer":
+    for (symbols, letters) in {"a ɪ": "ai", "e i": "ei", "o i": "oi", "w a": "ua", "j e": "ie"}:
+      checkpoint letters
+      var recording = symbols.recorded
+      let places = toSeq(0..recording.frames.high).filterIt(recording.frames[it].silent < 0.5)
+      check places.len == 2
+      let full = places[ord(symbols[0] in {'w', 'j'})]
+      for place in places: recording.frames[place].stress = if place == full: 0.9 else: 0.1
+      for sound in Sound: recording.frames[full].plain[sound] *= 0.9
+      let heards = recording.heards
+      check heards.shortened == @[letters.toUpperAscii]
+      check heards[0].stress == some(Percent(90))
+
+
   test "Stress of vowel hangs on no other sound, and on no loudness":
     var
       recording = Recording()
@@ -247,12 +261,16 @@ suite "Internal: Hearing":
       recording.record(sound, chance, FRAMES_SOUND, HEIGHT, state, 0.95)
       recording.record(FRAMES_PAUSE, 0, state)
       check recording.heards.mapIt(it.stress) == @[stress]
+    var glide = "k w a".recorded  # Glide after consonant can be soft consonant (3.2, 3.4).
+    for shares in glide.frames.mitems: shares.stress = 0.95
+    check glide.heards.mapIt((it.is_clear, it.stress)) == @[
+      (true, none(Percent)), (false, none(Percent)), (true, some(Percent(95)))]
     for sound in [Sound.Iy, Sound.Uy]:  # 3.9: syllable that contains `y`.
       let heards = [heard(sound, true)].toRecording.heards
       check heards.mapIt(it.stress) == @[some(Percent(0))]
 
 
-  test "Syllable settles once next vowel ends, and waits for no stress after it":
+  test "Syllable settles once sound after next vowel ends, and waits for no stress after it":
     # Two syllables, then sound that ends second vowel: first leaf should be there by then.
     var
       recording = Recording()

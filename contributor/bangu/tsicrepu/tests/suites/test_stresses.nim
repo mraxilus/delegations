@@ -80,6 +80,13 @@ suite "Internal: Stresses":
       check other.loss(evened) > least
 
 
+  test "Curve gives same chances for numbers as layer gives them and as fit evens them":
+    let (curve, curve_evened, evened) = (vowels.fit, vowels.normal.fit, vowels.normal)
+    for i, vowel in vowels: check abs(curve.chance(vowel) - curve_evened.chance(evened[i])) < 1e-3
+    let stressed = float(vowels.countIt(it.is_stressed))
+    check abs(vowels.mapIt(curve.chance(it)).sum - stressed) < 0.1  # Nothing holds offset back.
+
+
   test "Curve tells stress of vowels that taught nothing, whatever size their numbers have":
     let curve = vowels[0 ..< VOWELS div 2].fit
     var hits, count = 0

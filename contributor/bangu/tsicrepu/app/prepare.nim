@@ -23,8 +23,6 @@ import ./teaching/[corpora, marks, passage, phrases, repeats, sentences, texts, 
 const  #  Bound recordings, and name usage.
   SECONDS_MOST = 20  ## Bound recording, since memory of model grows with square of its length.
   THREADS_PREPARE = 4  ## Fix threads of model.
-  CHANCE_MOVED = 0.5  ## Fix how often long word takes stress on any vowel, where stress teaches.
-    ##   Rule of 3.9 alone would teach place in word, and learner puts stress elsewhere.
   USAGE = "Usage: prepare people <library> <model> <symbols> <folder> <file>\n" &
       "       prepare speaker <library> <model> <symbols> <folder> <file.wav>...\n" &
       "       prepare stress <library> <kokoro> <seed> <sentences> <file> <voice>...\n" &

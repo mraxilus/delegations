@@ -17,6 +17,8 @@ const  #  Fix sentences that stand for each prepared one.
   SENTENCES_SEED = 50  ## Count first sentences of seed that law reads.
   HASH_SENTENCES = -6763137393034287488
     ## Fix their hash; where it moves, raise `VERSION_SPEECH` with it.
+  HASH_SENTENCES_STRESS = -786166652889325707
+    ## Fix hash of those that teach stress; where it moves, raise `VERSION_SPEECH_STRESS` with it.
 
 
 
@@ -36,6 +38,12 @@ suite "Internal: Speech":
     var state = initRand(1)
     let utterances = newSeqWith(SENTENCES_SEED, state.utter)
     check utterances.mapIt((it.text, it.symbols, it.sounds)).hash == HASH_SENTENCES
+
+
+  test "Sentences that teach stress, and their stresses, are those of version that names them":
+    var state = initRand(1)
+    let utterances = newSeqWith(SENTENCES_SEED, state.utter(CHANCE_MOVED))
+    check utterances.mapIt((it.symbols, it.sounds, it.stresses)).hash == HASH_SENTENCES_STRESS
 
 
   test "Language that is ready leaves neither archive nor its recordings":

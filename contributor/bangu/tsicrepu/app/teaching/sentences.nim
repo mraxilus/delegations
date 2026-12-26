@@ -37,6 +37,8 @@ const  #  Fix how often each choice falls, and what voice may say for each lette
   WORDS = 2..9  ## Bound words of sentence.
   CHANCE_PAUSE = 0.08  ## Fix how often speaker pauses after word that asks for none.
   CHANCE_STRESS_SHORT = 0.25  ## Fix how often word without place of stress takes one.
+  CHANCE_MOVED* = 0.5  ## Fix how often long word takes stress on any vowel, where stress teaches.
+    ##   Rule of 3.9 alone would teach place in word, and learner puts stress elsewhere.
   STRESS = "ˈ"  ## Name mark that voice reads before stressed vowel.
   SYMBOLS = {
     'a': "a a ɑ", 'b': "b", 'c': "ʃ ʃ ʃ ʂ", 'd': "d", 'e': "ɛ ɛ e", 'f': "f", 'g': "ɡ", 'i': "i",
