@@ -5,7 +5,8 @@
 ##     Open arm goes short way: quarter of way round own body, and it is at partner.
 ##     Wound arm goes other way: three quarters, and it is at same place.
 ##       With partner behind, it crosses own front there, which is wrap.
-##       With partner ahead, it goes round own back: low that is lock, and high it is behind neck.
+##       With partner ahead, it goes round own back: low that is lock.
+##         High it would lie behind own neck, and no state has such arm (`isBehindNeck`).
 ##     So at half turns every arm is open or wound one way, and facing says which one.
 ##       Rule 40 has both for one hold low: wrap by half turn one way, lock by whole turn other way.
 ##       Expected of every other hold and height, since bodies are same.
@@ -43,8 +44,7 @@ type  #  Define state, how its arms lie, and pose found for it.
   Lie* {.pure.} = enum  ## Define how held arm goes round its own body to partner.
     Open,
     Wrap,
-    Lock,  ## Mark arm behind own back, held low.
-    Nape  ## Mark arm behind own neck, held high: no high lock, which folds arm in front.
+    Lock  ## Mark arm behind own back, held low.
 
   State* = object  ## Define what couple hold, at which heights, how they face and how arms lie.
     hold*: Hold
@@ -71,13 +71,17 @@ const  #  Measure how far arm goes round, and bound search.
   LEVEL_GIVE = 0.03  ## Let grip stand so far outside its height: guide asks, and does not hold.
   STARTS_STAND = 40  ## Lay arms out so many ways to find state from nothing.
   STANDS_MOST = 6  ## Keep so many poses of state, easiest first.
-  STARTS_OFF = 8  ## Lay arms out so many ways for each way dancers stand off half turn.
+  STARTS_OFF = 16  ## Lay arms out so many ways for each way dancers stand off half turn.
   STEP_OFF = degToRad(15.0)
   STEPS_OFF = 2
     ## Let each dancer stand so many steps off half turn: 30 degrees.
     ##   Next facing is nearer from 45 on, so couple are still in this one.
   APART_STANDS = 0.05  ## Take two poses as one where no point stands further apart than this.
   PIECES_ROUND = 12  ## Lay arm round body in so many straight pieces.
+  PLACES_OUT: Carry = ((0.45, -0.08, 1.34), (0.69, -0.15, 1.36))
+    ## Lay elbow and wrist so where arm goes out to side to partner behind, in metres off dancer.
+  PLACES_OVER: Carry = ((0.33, 0.03, 1.66), (0.13, -0.07, 1.56))
+    ## Lay them so where hand comes over own shoulder from above, with elbow up.
   NEAR* = MARGIN + degToRad(2.0)
     ## Take joint as pressed from here on: what solver keeps, and what it may give of that.
     ##   Room of states runs on past it with no gap, so state just over it is much like one under.
@@ -106,8 +110,15 @@ func lie*(state: State, arm: Arm): Lie =
   ## Say how held arm lies.
   if not state.is_wound[arm]: Lie.Open
   elif state.is_away[arm.dancer]: Lie.Wrap
-  elif state.level[state.hold.link(arm).get] == Level.High: Lie.Nape
   else: Lie.Lock
+
+
+func isBehindNeck(state: State, arm: Arm): bool =
+  ## Say whether held arm would lie behind own neck, which Architect calls painful.
+  ##   From below, hand climbs own back. From above, arm wraps behind own head.
+  ##   Sheet has no word for it: its high lock lays hand on own shoulder, with elbow in front.
+  state.is_wound[arm] and not state.is_away[arm.dancer] and state.isRound(arm) and
+    state.level[state.hold.link(arm).get] == Level.High
 
 
 func roundAsked(arm: Arm, is_away, is_wound: bool): float =
@@ -136,6 +147,7 @@ func isDouble(state: State, who: Dancer): bool =
 func turned*(state: State, who: Dancer, way: int): Option[State] =
   ## Say which state half turn of one dancer leads to: anticlockwise where `way` is 1, or other way.
   ##   None where arm would go further round than its modifier, or chain further than its swan.
+  ##   None where arm would lie behind own neck.
   ##   None where dancer would have two modifiers.
   var next = state
   next.is_away[who] = not state.is_away[who]
@@ -148,6 +160,7 @@ func turned*(state: State, who: Dancer, way: int): Option[State] =
     let at = roundAsked(arm, state.is_away[who], state.is_wound[arm]) - 0.5 * float(way)
     next.is_wound[arm] = abs(at - roundAsked(arm, next.is_away[who], false)) > ROUND_GIVE
     if abs(at - roundAsked(arm, next.is_away[who], next.is_wound[arm])) > ROUND_GIVE: return
+    if next.isBehindNeck(arm): return
   if not next.isDouble(who): result = some(next)
 
 
@@ -230,6 +243,7 @@ func states*(): seq[State] =
                 for arm in Arm:
                   state.is_wound[arm] = (wounds shr ord(arm) and 1) == 1
                   if state.is_wound[arm] and not state.isRound(arm): is_state = false
+                  if state.isBehindNeck(arm): is_state = false
                 for who in Dancer:
                   if state.isDouble(who): is_state = false
                 let
@@ -242,36 +256,63 @@ func states*(): seq[State] =
 
 #[ Naming ]#
 
-const  #  Name positions of chain, and ways arm lies.
+const  #  Name positions of chain, and joiner of sheet.
   POSITIONS* = ["neutral", "cross", "diamond", "swan"]
     ## Name positions of chain, by half turns it is wound either way (glossary: Chain).
-  IN: array[Lie, string] = ["open", "in wrap", "in lock", "at neck"]
+  TO = "–to–"  ## Join two hands of connection, as sheet of Architect writes it.
+
+
+func brief*(arm: Arm): string =
+  ## Name arm by letter of its side, and capital says that it is lead's: `L` and `l`.
+  let letter = ($arm.side)[0]
+  if arm.dancer == Dancer.Lead: $letter else: $toLowerAscii(letter)
+
+
+func nameLinks(state: State): string =
+  ## Name each connection as sheet does, with modifier and its height behind each arm that has one.
+  ##   Connection with no modifier shows its height at its end, since sheet has no column for it.
+  var
+    names, heights: seq[string]
+    is_plain = true
+  for link in Side:
+    if state.hold[link].isNone: continue
+    let (lead, follow) = (arm(Dancer.Lead, link), arm(Dancer.Follow, state.hold[link].get))
+    func named(state: State, arm: Arm): string =
+      ## Name one arm: `L-Lock-Low`, or `L` where it is open.
+      result = arm.brief
+      if not state.is_wound[arm]: return
+      let words = &"-{state.lie(arm)}-{state.level[state.hold.link(arm).get]}"
+      result.add (if arm.dancer == Dancer.Lead: words else: toLowerAscii(words))
+    names.add state.named(lead) & TO & state.named(follow)
+    let is_open = not state.is_wound[lead] and not state.is_wound[follow]
+    heights.add (if is_open: " " & toLowerAscii($state.level[link]) else: "")
+    if not is_open: is_plain = false
+  if is_plain and heights.deduplicate.len == 1: return names.join(" and ") & heights[0]
+  for i in 0..names.high: names[i].add heights[i]
+  names.join(" and ")
 
 
 func nameHeld*(state: State): string =
-  ## Name each connection and its height, as `Left to right low and Right to left high`.
+  ## Name hold as sheet does, with height of each connection: `Left-to-left low and ...`.
+  let joiner = if state.hold.isTwo: "-to-" else: " to "
   for link in Side:
     if state.hold[link].isNone: continue
     if result.len > 0: result.add " and "
     let hand = toLowerAscii($state.hold[link].get)
-    result.add &"{link} to {hand} {toLowerAscii($state.level[link])}"
+    result.add &"{link}{joiner}{hand} {toLowerAscii($state.level[link])}"
 
 
 func nameFacing*(state: State): string =
   ## Name facing by side that each dancer turns to other, as `Face-to-back`.
+  ##   Chain above names its position too, which its twist gives (glossary: Chain).
   func side(who: Dancer): string = (if state.is_away[who]: "Back" else: "Face")
     ## Name side of one dancer.
-  &"{side(Dancer.Lead)}-to-{toLowerAscii(side(Dancer.Follow))}"
-
-
-func name*(state: State): string =
-  ## Name state in words of glossary: hold with heights, facing, then each arm that is not open.
-  ##   Chain above names its position too, which its twist gives (glossary: Chain).
-  result = &"{state.nameHeld}, {state.nameFacing}"
+  result = &"{side(Dancer.Lead)}-to-{toLowerAscii(side(Dancer.Follow))}"
   if state.isAbove and state.hold.isTwo: result.add &", {POSITIONS[abs(state.crossed)]}"
-  for arm in Arm:
-    if state.is_wound[arm]:
-      result.add &", {toLowerAscii($arm.side)} of {arm.dancer} {IN[state.lie(arm)]}"
+
+
+func name*(state: State): string = &"{state.nameLinks}, {state.nameFacing}"
+  ## Name state as sheet of Architect does, then its facing: `L-Lock-Low–to–l, Face-to-back`.
 
 
 
@@ -383,6 +424,16 @@ func laid*(state: State, n: int): Pose =
           continue
         result.setPoint(at, line[i-1] + (line[i] - line[i-1]) * (left / max(piece, 1e-9)))
         break
+
+    # Lay open arm held high to partner behind otherwise in half of tries: low elbow would have
+    #   hand climb own back. So arm goes straight out, or hand comes over own shoulder from above.
+    if n mod 4 < 2: continue
+    let places = if n mod 8 < 4: PLACES_OUT else: PLACES_OVER
+    for arm in [lead, follow]:
+      if state.is_wound[arm] or not state.is_away[arm.dancer] or is_low: continue
+      let chest = result.chest(arm.dancer, ask.turned, guide.stoops, 1.0)
+      for (at, place) in [(arm.elbow, places.elbow), (arm.wrist, places.wrist)]:
+        result.setPoint(at, chest.toRoom((place.x * arm.hand, place.y, place.z)))
 
 
 func initStand*(figure: Figure; settled: Settled; turned: array[Dancer, float]): Stand =
