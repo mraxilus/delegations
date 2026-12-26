@@ -56,7 +56,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, options, random, sequtils, strutils, unittest]
+import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
 import ../sample_tatoeba/sentences
@@ -233,6 +233,37 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##   .i se ki'u bo lo javni cu to'e curmi zo zo .a zo zoi gi'e za'u re'u tcidu ko'a
     ##   .i ba bo zo le'u fanmo le nu sitna
     ##   .i le selci'a cu selfi'i
+  TEXTS_LOHU_WAITING = [
+    (text: "mi klama .i zo lo'u si ku", is_waiting: true, is_ruled: true),
+    (text: "mi klama .i lo'u ku", is_waiting: true, is_ruled: false),
+    (text: "mi klama .i zo lo'u si ku le'u", is_waiting: false, is_ruled: false),
+    # zo si vimcu zo le'u
+    (text: "mi klama .i zo lo'u si ku le'u si", is_waiting: false, is_ruled: false),
+  ]
+    ## lo selci'a poi ne'i ke'a pa zo lo'u goi ko'a zvati
+    ##   .i `is_waiting` jarco lo du'u ko'a denpa zo le'u
+    ##   .i `is_ruled` jarco lo du'u lo javni po'o cu tcidu ko'a ta'i lo kravla
+  TEXTS_LOHU_AFTER = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "zo su lo'u si le'u",
+    "zo si lo'u si ku le'u",
+    "zo si lo'u si klama le'u .i do",
+  ]
+    ## lo selci'a poi ne'i ke'a zo zo sitna pa valsi goi ko'a zi'e noi lidne zo lo'u
+    ##   .i zo si poi se lidne zo lo'u cu vimcu ko'a pu lo nu zo le'u klama
+    ##   .i se ki'u bo lo javni cu to'e curmi zo zo
+    ##   .i ba bo zo lo'u sitna zo si
+    ##   .i se ki'u bo zo zo sitna ko'a za'u re'u
+    ##   .i le selci'a cu selfi'i
+  WALKS_LIVE = [
+    (words: @["oi'e", "ku", "y", "nai", "si"], most: 4),
+    (words: @["zo", "lo'u", "le'u", "si", "su", "ku"], most: 5),
+  ]
+    ## lo liste be lo valsi
+    ##   .i ro selci'a poi vasru lo valsi pe pa liste po'o cu se cipra
+    ##   .i `most` jimte lo ni lo selci'a cu vasru lo valsi
+    ##   .i le pamoi cu vasru lo cnivla .e lo valsi poi no liste cu dunda lo selma'o ke'a
+    ##   .i ro drata cu vasru lo valsi poi sitna gi'a vimcu
   TEXTS_SA_PARTED = [
     # le cuncipra pe le flalu pe lo mivyselci'a cu facki le selci'a
     #   .i zo sa na selraptcidu
@@ -873,6 +904,17 @@ suite "Internal: Live text":
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
 
 
+  test "Lo'u that waits is kept once, at its own byte, and says whether the rules alone hold it":
+    for (text, is_waiting, is_ruled) in TEXTS_LOHU_WAITING:
+      checkpoint text
+      var reader = initReaderLive()
+      for word in text.split(' '): discard reader.push(word & " ")
+      privateAccess(ReaderLive)
+      privateAccess(OpenerLive)
+      let expected = (if is_waiting: @[(text.find("lo'u"), is_ruled)] else: @[])
+      check reader.openers.mapIt((it.at, it.is_ruled)) == expected
+
+
   test "Lo'u that rules hold in quotation waits, where stream reads words it quotes":
     for text in TEXTS_LOHU_HELD:
       checkpoint text
@@ -880,6 +922,45 @@ suite "Internal: Live text":
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # le porsi be lo valsi cu tcidu lo valsi poi zo lo'u sitna ke'a
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
+
+
+  test "Le'u reads back to a word before its lo'u that rules refused while lo'u stood open":
+    for text in TEXTS_LOHU_AFTER:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # lo javni cu curmi zo zo ba lo nu zo le'u klama
+      check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
+
+
+  test "Each short text of words that label, quote or erase reads word by word as read whole":
+    var count = 0
+
+    proc walkTexts(reader: ReaderLive, text: string, words: openArray[string], left: int) =
+      ## cipra ro selci'a poi se krasi `text`
+      ##   .i `left` jimte lo ni lo valsi cu se jmina
+      ##   .i `reader` pu tcidu `text`
+      ##   .i se ki'u bo ro spisa cu se tcidu pa roi
+      for word in words:
+        let longer = text & word & " "
+        var next = reader
+        let change = next.push(word & " ")
+        var ended = next
+        discard ended.finish
+        inc count
+        let
+          is_whole = ended.toNif == readTextParts(longer).reading.toNifParts
+          grown = readTextParts(longer, is_live = true).reading.toNifParts
+        if not is_whole or next.toNif & change.tail != grown:  # le flalu pe le stedu be `live.nim`
+          checkpoint longer
+          fail()
+        if left > 1: next.walkTexts(longer, words, left - 1)
+
+    var expected = 0
+    for walk in WALKS_LIVE:
+      initReaderLive().walkTexts("", walk.words, walk.most)
+      for size in 1 .. walk.most: expected += walk.words.len^size
+    check count == expected
 
 
   test "Sa reads again where word after it changes, past words stream or rules refuse":
