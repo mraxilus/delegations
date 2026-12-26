@@ -58,6 +58,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* ro valsi cu pa girzu be lo nu pixra
    .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
 .editor .tk { isolation: isolate; }
+/* pa pagbu poi muvdu po'o cu se pixra no roi ki'u lo nu le skami cu muvdu le pu pixra be ri
+   .i `contain: layout` cu go'i gi'e ku'i fanta lo nu muvdu fi le fanmo be pa ganra valsi */
+.editor .unit:not(.off) { transform: translate(0, 0); }
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
 /* lo valsi */
