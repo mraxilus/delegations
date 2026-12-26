@@ -30,8 +30,9 @@ type  #  Define what test knows of text that it writes.
     bridi: int
     tail: Option[int]  ## Name tail that holds pronoun, or none where place 1 does.
     place: int  ## Hold place that holds pronoun.
-    described: Option[Slice[int]]
-      ## Hold sumti of that place without its clause, where clause holds pronoun.
+    rest: Option[Filling]
+      ## Hold what is left of that place without free modifier or clause that holds pronoun.
+      ##   None where pronoun stands in sumti itself, or words of sumti follow what holds it.
 
   Pronoun = object  ## Define one pronoun as written.
     reference: Reference
@@ -52,16 +53,22 @@ type  #  Define what test knows of text that it writes.
 const  #  List words of random texts, and bounds of what they hold.
   SEED = 918
   TEXTS_RANDOM = 1000  ## Count random texts.
-  SENTENCES = 4  ## Count sentences of each one.
+  SENTENCES = 2  ## Count sentences of each one.
   DEPTH_MAX = 3  ## Bound bridi inside one another, so that texts stay short.
-  COUNT_SAME_LEAST = 1090  ## Require as many `vo'a` whose two rules agree; run gave 1,460.
-  COUNT_PARTED_LEAST = 510  ## Require as many whose two rules part; run gave 550.
-  COUNT_LEFT_LEAST = 2070  ## Require as many whose near place is left out; run gave 2,761.
-  COUNT_RELATED_LEAST = 350  ## Require as many `ke'a` that clause holds; run gave 475.
-  COUNT_LOOSE_LEAST = 210  ## Require as many that none holds; run gave 281.
-  COUNT_BROKEN_LEAST = 410  ## Require as many texts that no longer read; run gave 558.
+  COUNT_SAME_LEAST = 1870  ## Require as many `vo'a` whose two rules agree; run gave 2,505.
+  COUNT_PARTED_LEAST = 2550  ## Require as many whose two rules part; run gave 3,401.
+  COUNT_LEFT_LEAST = 2170  ## Require as many whose near place is left out; run gave 2,896.
+  COUNT_LEFT_MAIN_LEAST = 2370  ## Require as many whose main place is left out; run gave 3,160.
+  COUNT_RELATED_LEAST = 350  ## Require as many `ke'a` that clause holds; run gave 418.
+  COUNT_LOOSE_LEAST = 350  ## Require as many that none holds; run gave 468.
+  COUNT_HUNG_LEAST = 5080
+    ## Require as many `vo'a` in free modifier or clause of sumti in their place; run gave 6,776.
+  COUNT_BROKEN_LEAST = 430  ## Require as many texts that no longer read; run gave 573.
   COUNT_CORPORA_LEAST = 70  ## Require as many pronouns in corpora; run gave 106.
-  NAMES = ["la .alis.", "la .djan.", "lo gerku ku", "lo barda mlatu ku", "mi", "do", "ko'a", "ti"]
+  NAMES = ["la .alis.", "la .djan.", "lo gerku ku", "lo barda mlatu ku", "mi", "do", "ko'a xi re",
+    "ti .e do"]
+  PARTED = [("lo", "gerku ku"), ("la", ".alis."), ("mi", ".e do"), ("ci lo", "gerku ku")]
+    ## List sumti in two parts, so that free modifier stands in middle of it.
   DESCRIBED = ["lo nanmu", "la .djan.", "do", "ci prenu", "lo zdani be mi be'o"]
     ## List sumti that relative clause describes.
   SELBRI = ["klama", "prami", "viska", "se nelci"]
@@ -75,6 +82,11 @@ proc add(written: var Written, words: string): Slice[int] {.discardable.} =
   let start = written.text.len
   written.text.add words & " "
   start ..< start + words.strip(leading = false, chars = {'.'}).len
+
+
+func since(written: Written, start: int): Slice[int] =
+  ## Get bytes from start to last word of text so far, without pause at its end.
+  start ..< written.text.strip(leading = false, chars = {'.', ' '}).len
 
 
 proc addBridi(
@@ -98,8 +110,8 @@ proc addPronoun(
     written.pronouns.add Pronoun(reference: Reference(
       kind: KindPronoun.Relativized, pronoun: words, antecedent: described
     ))
-    if count == 0 and described.isSome: return Filling(words: described)
-    return Filling(words: some(words.a ..< written.text.len - 1))
+    if described.isSome: return Filling(words: described)
+    return Filling(words: some(written.since(words.a)))
   let
     position = rand(1..2)
     words = written.add(["vo'a", "vo'e"][position - 1])
@@ -111,32 +123,72 @@ proc addPronoun(
   )
 
 
+proc addFrees(
+  written: var Written, steps: seq[Step], clauses: seq[Slice[int]], is_relating: bool,
+  rest: Option[Filling]
+) =
+  ## Write free modifiers after word of sumti, or none of them most times.
+  ##   `rest` is what place holds without them, where they hang from end of its sumti.
+  var steps = steps
+  steps[^1].rest = rest
+  for _ in 1..[0, 0, 0, 0, 1, 2].sample:
+    if steps.len < DEPTH_MAX and rand(1) == 0:
+      written.add "to"
+      written.addBridi(steps, clauses, Opening.Sentence, is_relating)
+      written.add "toi"
+      continue
+    let opener = ["sei", "soi"].sample
+    written.add opener
+    discard written.addPronoun(steps, clauses, is_relating)
+    written.add if opener == "sei": "cusku se'u" else: "se'u"
+
+
 proc addSumti(
   written: var Written, steps: seq[Step], clauses: seq[Slice[int]], is_relating: bool,
-  is_whole = true
+  whole = none(int)
 ): Filling =
   ## Write random sumti, some of which hold bridi of their own.
-  ##   `is_whole` marks sumti that fills place of nearest bridi, and is no part of other one.
-  let start = written.text.len
-  var steps = steps
-  case (if steps.len < DEPTH_MAX: rand(9) else: rand(5))
-  of 0..2: return Filling(words: some(written.add(NAMES.sample)))
-  of 3..5: return written.addPronoun(steps, clauses, is_relating)
-  of 6, 7:
+  ##   `whole` is start of sumti that ends with this one, where this one is no place of bridi.
+  var (clauses, is_relating) = (clauses, is_relating)
+  let
+    start = written.text.len
+    start_whole = whole.get(start)
+  case (if steps.len < DEPTH_MAX: rand(10) else: rand(6))
+  of 0..2: result = Filling(words: some(written.add(NAMES.sample)))
+  of 3..5: result = written.addPronoun(steps, clauses, is_relating)
+  of 6:
+    let parts = PARTED.sample
+    written.add parts[0]
+    written.addFrees(steps, clauses, is_relating, rest = none(Filling))
+    written.add parts[1]
+  of 7, 8:
     written.add "lo nu"
     written.addBridi(steps, clauses, Opening.Event, is_relating)
     written.add "kei ku"
-  of 8:
-    let described = written.add(DESCRIBED.sample)
+  of 9:
+    let
+      described = written.add(DESCRIBED.sample)
+      rest = some(Filling(words: some(start_whole..described.b)))
+    written.addFrees(steps, clauses, is_relating, rest)
     written.add "poi"
-    if is_whole: steps[^1].described = some(described)
+    var steps = steps
+    steps[^1].rest = rest
     written.addBridi(steps, clauses & described, Opening.Clause, is_relating = true)
     written.add "ku'o"
+    clauses.add described  # Free modifier right after `ku'o` is part of clause in grammar.
+    is_relating = false  # Such `ke'a` would keep place of `ke'a` in clause from being presumed.
   else:
     written.add "lo mamta be"
-    discard written.addSumti(steps, clauses, is_relating, is_whole = false)
+    discard written.addSumti(steps, clauses, is_relating, some(start_whole))
     written.add "be'o ku"
-  Filling(words: some(start ..< written.text.len - 1))
+
+  # Hang free modifiers from end of it, which count to words of place, and never to its pronoun.
+  if result.words.isNone: result.words = some(written.since(start))
+  let rest =
+    if whole.isNone and (result.pronoun.isSome or result.words.get.a != start): result
+    else: Filling(words: some(written.since(start_whole)))
+  written.addFrees(steps, clauses, is_relating, some(rest))
+  if result.words.get.a == start: result.words = some(written.since(start))
 
 
 proc addBridi(
@@ -174,6 +226,16 @@ proc addBridi(
     written.bridi[at].seconds[tail] = second
 
 
+func rest(written: Written, filling: Filling, bridi, place: int, at: int): Option[Filling] =
+  ## Get what place holds without free modifier or clause that holds pronoun `at`, where one does.
+  ##   None where pronoun stands in sumti itself.
+  let pronoun = written.pronouns[at]
+  if filling.words.isNone or pronoun.reference.pronoun.a notin filling.words.get:
+    return some(filling)
+  for step in pronoun.steps:
+    if step.bridi == bridi and step.place == place: return step.rest
+
+
 func answer(
   written: Written, at: int, is_main: bool, origins: seq[int] = @[]
 ): Option[Slice[int]] =
@@ -189,15 +251,12 @@ func answer(
       let seconds = written.bridi[step.bridi].seconds
       filling = if step.tail.isSome: seconds[step.tail.get]
         else: (seconds.filterIt(it.words.isSome) & Filling())[0]
-    if step.place == pronoun.position:
-      if step.described.isSome: filling = Filling(words: step.described)
-      else: continue
-    if filling.pronoun.isSome:
-      return written.answer(filling.pronoun.get, is_main, origins & at)
-    if origins.len > 0 and filling.words.isSome and
-        written.pronouns[origins[0]].reference.pronoun.a in filling.words.get:
-      return
-    return filling.words
+    let rest = written.rest(filling, step.bridi, pronoun.position, at)
+    if rest.isNone: continue
+    let seen = written.rest(rest.get, step.bridi, pronoun.position, (origins & at)[0])
+    if seen.isNone: return
+    if seen.get.pronoun.isNone: return seen.get.words
+    return written.answer(seen.get.pronoun.get, is_main, origins & at)
 
 
 proc textRandom(): Written =
@@ -243,7 +302,8 @@ randomize(SEED)
 
 suite "Internal: Places of Bridi":
   test "Random texts give each pronoun what they were written to give":
-    var count_same, count_parted, count_left, count_related, count_loose = 0
+    var count_same, count_parted, count_left, count_left_main, count_related, count_loose,
+      count_hung = 0
     for _ in 1..TEXTS_RANDOM:
       let
         written = textRandom()
@@ -254,15 +314,22 @@ suite "Internal: Places of Bridi":
       for reference in found:
         if reference.kind == KindPronoun.Relativized:
           if reference.antecedent.isSome: inc count_related else: inc count_loose
-        elif reference.antecedent_near.isNone: inc count_left
+          continue
+        if reference.antecedent.isNone: inc count_left_main
+        if reference.antecedent_near.isNone: inc count_left
         elif reference.antecedent == reference.antecedent_near: inc count_same
         else: inc count_parted
-    checkpoint $(count_same, count_parted, count_left, count_related, count_loose)
+      count_hung += written.pronouns.countIt(it.steps.anyIt(it.rest.isSome))
+    checkpoint $(
+      count_same, count_parted, count_left, count_left_main, count_related, count_loose, count_hung
+    )
     check count_same >= COUNT_SAME_LEAST
     check count_parted >= COUNT_PARTED_LEAST
     check count_left >= COUNT_LEFT_LEAST
+    check count_left_main >= COUNT_LEFT_MAIN_LEAST
     check count_related >= COUNT_RELATED_LEAST
     check count_loose >= COUNT_LOOSE_LEAST
+    check count_hung >= COUNT_HUNG_LEAST
 
 
   test "Text that breaks, and text of corpora, give answers that do not hold their pronoun":
@@ -343,6 +410,11 @@ suite "Internal: Places of Bridi":
     check "vo'a .i la .alis. klama".words == [""]
     check "mi klama soi do .i vo'a .i la .alis. klama".words == [""]
     check "mi klama soi lu vo'a li'u .i do klama".words == [""]
+    check "do cusku lu soi vo'a li'u .i la .alis. klama".words == [""]
+    check "do cusku lu soi vo'a li'u lo nu la .alis. klama".words == [""]
+    check "mi klama soi lu vo'a zo'u la .alis. klama li'u".words == [""]
+    check "soi vo'a vo'e .i la .alis. prami la .djan.".words == ["", ""]
+    check "soi vo'a ni'o la .alis. klama".words == [""]
 
 
   test "Search gives pronouns that caller asks for, in order of text, and none that su erases":
@@ -358,17 +430,23 @@ suite "Internal: Places of Bridi":
 
 
   test "Clause is no part of sumti that it describes, so vo'a in it can repeat that sumti":
-    for (text, near) in [
+    for (text, described) in [
       ("la .alis. noi lo vo'a mamta cu melbi cu klama", "la .alis"),
       ("la .alis. .e la .djan. vu'o noi lo vo'a mamta cu melbi cu klama", "la .alis. .e la .djan"),
-      ("la .alis. noi mi djica lo nu lo vo'a mamta cu melbi cu klama", "mi"),
+      ("la .alis. .e la .djan. noi lo vo'a mamta cu melbi cu klama", "la .alis. .e la .djan"),
       ("la .alis. noi lo vo'a mamta cu melbi zi'e noi lo vo'a bruna cu clani cu klama", "la .alis"),
       ("la .alis. djica lo nu lo poi lo vo'a mamta cu melbi ku'o gerku cu klama", "la .alis"),
       ("do viska lo mamta be la .alis. noi lo vo'a bruna cu melbi", "do"),
-      ("ci lo gerku poi lo vo'a mamta cu melbi cu klama", ""),  # Quantifier holds more than sumti.
+      ("lo mamta be la .alis. noi lo vo'a bruna cu melbi ku'o cu klama", "lo mamta be la .alis"),
+      ("ci lo gerku poi lo vo'a mamta cu melbi cu klama", "ci lo gerku"),
+      ("la .alis. sei mi cusku se'u noi lo vo'a mamta cu melbi cu klama", "la .alis"),
+      ("la .alis. noi lo vo'a mamta cu melbi ku'o .e la .djan. cu klama", ""),  # Both fill place.
     ]:
       checkpoint text
-      check text.words.deduplicate == [near]
+      check text.words.deduplicate == [described]
+      check text.wordsMain.deduplicate == [described]
+    const text = "la .alis. noi mi djica lo nu lo vo'a mamta cu melbi cu klama"
+    check (text.wordsMain, text.words) == (@["la .alis"], @["mi"])
 
 
   test "Main bridi gives its place, and next one inward does where that place holds pronoun":
@@ -387,14 +465,47 @@ suite "Internal: Places of Bridi":
 
 
   test "Sumti counts without remark or parenthesis that hangs from it and holds pronoun":
-    for text in ["la .alis. sei vo'a cusku se'u cu klama", "la .alis. to vo'a melbi toi cu klama",
-        "la .alis. to mi klama soi vo'a toi cu klama"]:
+    for text in [
+      "la .alis. sei vo'a cusku se'u cu klama",
+      "la .alis. to vo'a melbi toi cu klama",
+      "la .alis. to mi klama soi vo'a toi cu klama",
+      "la .alis. noi melbi sei vo'a cusku se'u cu klama",
+      "la .alis. sei vo'a cusku se'u vu'o noi melbi cu klama",
+      "la .alis. to lo gerku sei vo'a cusku se'u .e lo mlatu toi cu klama",
+    ]:
       checkpoint text
       check text.wordsMain == ["la .alis"]
-    check "lo gerku sei vo'a cusku se'u ku cu klama".wordsMain == ["lo gerku"]
-    check "sei vo'a cusku se'u la .alis. klama".wordsMain == [""]  # Only `soi` reads next bridi.
+    for (text, left) in [
+      ("lo gerku sei vo'a cusku se'u ku cu klama", "lo gerku"),
+      ("ko'a xi re sei vo'a cusku se'u cu klama", "ko'a xi re"),
+      ("lo gerku poi blabi ku'o sei vo'a cusku se'u cu klama", "lo gerku poi blabi ku'o"),
+      ("lo mamta be do poi blabi ku'o sei vo'a cusku se'u be'o ku sei mi cusku se'u cu klama",
+        "lo mamta be do poi blabi ku'o"),
+      ("sei vo'a cusku se'u la .alis. klama", ""),  # Only `soi` reads next bridi.
+    ]:
+      checkpoint text
+      check text.wordsMain == [left]
     check "soi vo'a sei vo'a cusku se'u vo'e se'u la .alis. prami la .djan.".wordsMain ==
       ["la .alis", "", "la .djan"]
+
+
+  test "Place holds pronoun of free modifier inside its event, or before other words of its sumti":
+    for (text, main, near) in [
+      ("lo nu la .alis. sei vo'a cusku se'u cu klama cu fasnu", @["la .alis"], @["la .alis"]),
+      ("la .alis. djica lo nu la .djan. prami la .meris. soi vo'a vo'e",
+        @["la .alis", "la .meris"], @["la .djan", "la .meris"]),
+      ("la .alis. to lo gerku to vo'a melbi toi cu klama toi cu xebni", @["la .alis"],
+        @["lo gerku"]),
+      ("la .alis. to la .djan. noi lo vo'a mamta cu melbi ku'o cu klama toi cu xebni",
+        @["la .alis"], @["la .djan"]),
+      ("lo sei vo'a cusku se'u gerku cu klama", @[""], @[""]),
+      ("la .alis. sei vo'a cusku se'u .e la .djan. cu klama", @[""], @[""]),
+      ("do viska lo nu la sei vo'a cusku se'u .alis. klama", @["do"], @["do"]),
+      ("lo gerku pe la .alis. sei vo'a cusku se'u .e la .djan. cu klama", @["lo gerku"],
+        @["lo gerku"]),
+    ]:
+      checkpoint text
+      check (text.wordsMain, text.words) == (main, near)
 
 
   test "Place that holds other vo'a is seen through, and two in circle name nothing":
@@ -407,6 +518,16 @@ suite "Internal: Places of Bridi":
     check "la .alis. nelci vo'a noi lo vo'a mamta cu melbi".words == ["la .alis", "la .alis"]
     check ("la .alis. " & "djica lo nu vo'a ".repeat(5) & "klama").words ==
       newSeqWith(5, "la .alis")
+    for text in ["vo'e sei vo'a cusku se'u prami la .alis.",
+        "vo'e .ui sei vo'a cusku se'u prami la .alis.",
+        "la .alis. djica lo nu vo'a soi vo'a cu klama",
+        "la .alis. djica lo nu vo'a sei mi cusku se'u sei vo'a cusku se'u cu klama"]:
+      checkpoint text
+      check (text.wordsMain, text.words) == (@["la .alis", "la .alis"], @["la .alis", "la .alis"])
+    const text = "lo mamta be lo gerku poi ke'a .ui prami vo'a ku'o bei do cu melbi"
+    check (text.wordsMain, text.words) == (@["lo gerku", "lo gerku"], @["lo gerku", "lo gerku"])
+    check "vo'e prami lo gerku sei vo'a cusku se'u".words ==
+      ["lo gerku sei vo'a cusku se'u", "lo gerku"]  # First one stands outside remark.
     check "vo'e prami vo'a".words == ["", ""]
     check "la .alis. djica lo nu lo mamta be vo'e cu prami vo'a".words == ["", "lo mamta be vo'e"]
 

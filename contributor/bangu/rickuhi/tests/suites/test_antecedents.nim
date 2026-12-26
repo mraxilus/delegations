@@ -230,14 +230,23 @@ suite "Chapter 7":
 
 
   test "Example 7.57-62":
+    # Each holds one bridi, so both rules give same words.
     check "7.57".example.antecedentsBridi == ["mi"]  # 7.57
+    check "7.57".example.antecedentsMain == ["mi"]  # 7.57
     check "7.58".example.antecedentsBridi == ["le zarci"]  # 7.58
+    check "7.58".example.antecedentsMain == ["le zarci"]  # 7.58
     check "7.59".example.antecedentsBridi == ["mi", "do"]  # 7.59
+    check "7.59".example.antecedentsMain == ["mi", "do"]  # 7.59
     check "7.60".example.antecedentsBridi == ["mi"]  # 7.60
+    check "7.60".example.antecedentsMain == ["mi"]  # 7.60
     check "7.61".rows[0].strip(chars = {' ', '-'}).antecedentsBridi == ["ti"]  # 7.61
+    check "7.61".rows[0].strip(chars = {' ', '-'}).antecedentsMain == ["ti"]  # 7.61
     check "7.61".rows[1].antecedentsBridi == ["ti", "ta"]  # 7.61
+    check "7.61".rows[1].antecedentsMain == ["ti", "ta"]  # 7.61
     check "7.61".rows[2].antecedentsBridi == ["ti", "ta"]  # 7.61
+    check "7.61".rows[2].antecedentsMain == ["ti", "ta"]  # 7.61
     check "7.62".example.antecedentsBridi == ["ta"]  # 7.62
+    check "7.62".example.antecedentsMain == ["ta"]  # 7.62
 
 
   test "Places of same bridi are those of nearest one, and list of words names main one":
