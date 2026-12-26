@@ -799,12 +799,13 @@
       right: 0; left: 0; top: auto;
       width: auto;
       height: min(78vh, 640px, 100vh - var(--height-chips, 0px) - 22px);
+      /* Whole pixels, so rows and marks in it stand sharp; older browser keeps line above. */
+      height: round(min(78vh, 640px, 100vh - var(--height-chips, 0px) - 22px), 1px);
       border-right: none;
       border-top: 1px solid var(--border);
       border-radius: 18px 18px 0 0;
       transform: translateY(100%);
     }
-    .section { width: calc(100vw - 28px); }
     .drawer.open { transform: translateY(0); }
   }
 
@@ -821,7 +822,9 @@
      on winning over rows.
      No rule under section: pills part sections by themselves, and rule beside them stood as
      residual line over next pill at rest. */
-  .section { padding: 10px 0; width: calc(min(400px, 100vw) - 29px); }
+  .section { padding: 10px 0; width: 371px; }
+  /* Fills sheet at foot of narrow window; stands after rule above, which would win else. */
+  @media (max-width: 640px) { .section { width: calc(100vw - 28px); } }
   .section-header {
     appearance: none;
     /* Width carries side margins, not `100%`: percentage measures content box margins shift
@@ -1360,7 +1363,7 @@
     color: var(--ink-faint);
     padding: 0 2px;
   }
-  .top-menu-title:not(:first-child) {
+  .top-menu-title:not(:first-child), #top-menu-show .top-menu-title {
     margin-top: 2px;
     padding-top: 8px;
     border-top: 1px solid var(--border);
