@@ -2577,6 +2577,11 @@ proc isStanding(token: Token): bool =
       token.shown.hosts.isHeld(token.shown.parents, texts)
 
 
+proc textShown(element: JsObject): cstring =
+  ## le selci'a pe ro stuzi poi zvati le dacti be pa pagbu
+  element.hosts.mapIt(if it.isBreak: cstring("\n") else: it.textContent.to(cstring)).joined
+
+
 proc isTextWhole(element: JsObject, unit: Unit): bool =
   ## jdice lo du'u le dacti be le pagbu `unit` cu vasru le mulno selci'a be le pagbu
   ##   .i pa nu ciska cu ka'e punji pa pagbu be le selci'a le dacti be pa drata pagbu
@@ -4304,14 +4309,20 @@ proc loaded(view: View, u: int) =
   view.swappedIn(u, view.builtAhead(u))
 
 
+proc isTyped(view: View, u: int): bool =
+  ## jdice lo du'u le dacti be le pagbu `u` cu vasru lo lerfu poi le gunka na pu tcidu ke'a
+  ##   .i pa dacti poi cnino cu vasru le se tcidu po'o to `placeheld` toi
+  ##   .i se ki'u bo le papri na vimcu le dacti be pa valsi poi ca'o se ciska
+  view.is_touched and
+      view.elements[u].textShown != view.model.text.slice(view.units[u].s, view.units[u].e)
+
+
 proc isPlain(view: View, u: int): bool =
   ## jdice lo du'u le pagbu `u` cu ponse no pixra gi'e vasru le selci'a poi se tcidu
   ##   .i pa pagbu poi pa nu ciska cu galfi ke'a cu denpa le cnino se tcidu to `textPatched` toi
   let element = view.elements[u]
   if view.is_loaded[u] or element.isStale: return false
-  let texts = element.hosts.mapIt(
-      if it.isBreak: cstring("\n") else: it.textContent.to(cstring))
-  texts.joined == view.model.text.slice(view.units[u].s, view.units[u].e)
+  element.textShown == view.model.text.slice(view.units[u].s, view.units[u].e)
 
 
 proc unloaded(slots: seq[Slot]) =
@@ -4481,7 +4492,7 @@ proc unitsLoaded(flow: Flow) =
     if c >= flow.chunks.len or flow.chunks[c] != chunk or flow.is_chunk_near[c] or
         flow.is_whole: continue
     for (view, u) in chunk.slotsChunk:
-      if not (view.is_loaded[u] or view.elements[u].isStale): continue
+      if not (view.is_loaded[u] or view.elements[u].isStale) or view.isTyped(u): continue
       view.heights[u] = view.elements[u].rect.height.to(float)
       gone.add (view, u)
   if gone.len > 0: gone.unloaded
@@ -4526,7 +4537,7 @@ proc unitsLoaded(flow: Flow) =
       if view.is_loaded[u] or element.isStale:
         view.heights[u] = bottom - top
         if not flow.is_whole and (bottom < -height * float(SCREENS_KEPT) or
-            top > height * float(1 + SCREENS_KEPT)):
+            top > height * float(1 + SCREENS_KEPT)) and not view.isTyped(u):
           gone.add (view, u)
           continue
       if view.is_loaded[u]: continue
