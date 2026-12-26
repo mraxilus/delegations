@@ -96,16 +96,18 @@ nim r tools/build.nim score reading.ogg
 heard, and the time. Record that sentence alone, and give the new file to `judge` too. A file can
 also hold some sentences that follow each other.
 
-Where you hear that a word went wrong, say it again at once and read on. Go back one word or more,
-as often as you like. `judge` keeps the best of each word, cuts the others, and says so. Give it a
-second file name to hear the reading without them:
+Where you hear that a word went wrong, say it again at once and read on, as often as you like.
+Where the word is short, as `lo`, start from the word before it. `judge` keeps the best of each word
+that it finds twice, cuts the others, and says so. Give it a second file name to hear the reading
+without them:
 
 ```sh
 nim r tools/build.nim judge reading.ogg best.wav
 ```
 
-A word that you say again only after the last sentence stays a slip, since it stands out of its
-place.
+It misses about three in ten of the short words that went wrong and that you say again alone. It
+then names a slip there. A word that you say again only after the last sentence stays a slip too,
+since it stands out of its place.
 
 This is what it prints:
 

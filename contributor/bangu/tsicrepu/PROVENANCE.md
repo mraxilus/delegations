@@ -932,44 +932,55 @@ where it went wrong, reads on, and ruled that the worse ones may go (#919). So `
 cut them out before anything else reads the recording.
 
 - **The best path through the text can go back.** It can leave any sound, and go back to the start
-  of its word or of an earlier one, at a weight of 4. That is the weight that names a slip, so a
-  repeat stands where a slip would stand else. A word that breaks off costs 1 more. Both walks of
-  `alignments.nim` share this, so the speaker can also go back across sentences.
+  of its word or of an earlier one, at a weight of 2. A word that breaks off costs 1 more, so that a
+  whole word wins where both fit alike.
+- **It can also go back to the start of an earlier sentence**, even before the one that opened the
+  recording. `findSentences` and `findPasses` of `alignments.nim` share this. A sentence that is
+  said first, and never again after an earlier one, is in no run. The cost is that `judge` says
+  nothing of it, but the sentences that it names show that it is not there.
 - **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
   clearest frame, and how much each extra sound inside it weighs.
-- **A later pass wins, unless an earlier one is better by a weight of 2.** The model hears no wrong
-  stress, and the speaker had a reason to go back. The 2 is a guess.
+- **A later saying wins, unless an earlier one is better by 2 for each later one.** The model hears
+  no wrong stress, and the speaker had a reason to go back. The 2 is a guess.
 - **What stays keeps its order in time.** So a word that is said again only after the text ends
   stays a slip. The cost is that the speaker says it again at once, or reads the sentence again.
-- **A cut leaves up to 0.2 s of quiet at each side.** It keeps each frame beside a word that is not
-  quiet, since a soft `x` starts before the frame that the path gives it. Each side then fades over
-  10 ms.
+- **A cut leaves up to 0.2 s at each side, where the model hears no sound.** Those frames can still
+  hold voice, since the model names a sound in few of its frames. A cut keeps each frame beside a
+  word where the model does hear one. A soft `x` starts before the frame that the path gives it. No
+  cut passes the next sound of the path. Each side then fades over 10 ms.
 - The model hears the joined reading once more, since the sounds beside a cut have other neighbours
   there. The cost is that a recording with repeats is heard twice.
 - `judge` can write the joined reading to a second file, so that the speaker hears it. It raises
   that file to 0.9 of full height, and refuses a name that exists.
 
-`suites/test_repeats.nim` holds these laws over 300 random sentences whose chances are made. There,
-less than 1% of slips stay beside a cut, since a short wrong sound can look like silence. The judge
-then still names them.
+`suites/test_repeats.nim` holds these laws over random sentences whose chances are made. Where one
+saying is wrong or broken off, it takes only repeats of 5 sounds or more. There, less than 1% of
+slips stay beside a cut, since a short wrong sound can look like silence. The judge then still names
+them.
 
-**The judge found nearly each repeat of synthetic voices, and no false one.** Five voices of Kokoro
-that taught nothing said random sentences on 2026-12-26:
+**The judge finds nearly each repeat, but for a short word that went wrong and was said again
+alone.** Five voices of Kokoro that taught nothing said random sentences on 2026-12-26. Each cell
+counts the repeats found, of those said, by how many sounds the word has:
 
-| What the voice did | Sentences | Repeat found | At its own word | Slips beside it, each time |
-| --- | ---: | ---: | ---: | ---: |
-| read the text | 80 | 0 | 0 | 0.15 |
-| said one word twice | 80 | 74 | 74 | 0.15 |
-| said one word with a wrong vowel, then right | 68 | 61 | 59 | 0.21 |
-| said one word, then the word before it and that word again | 67 | 67 | 63 | 0.16 |
+| What the voice did | 1 or 2 sounds | 3 or 4 | 5 or more |
+| --- | ---: | ---: | ---: |
+| read the text | 0 of 30 | 0 of 30 | 0 of 30 |
+| said the word twice | 28 of 30 | 30 of 30 | 30 of 30 |
+| said it with a wrong vowel, then right | 16 of 23 | 23 of 24 | 28 of 28 |
+| said it, then the word before it and it again | 25 of 25 | 24 of 24 | 25 of 25 |
+| said it with a wrong vowel, then the same | 17 of 19 | 19 of 19 | 24 of 24 |
 
-- It also found no repeat in the 17 recordings of people, nor in three readings of the whole passage
-  by voices of Kokoro.
-- Of the 13 repeats that it missed, 11 are words of one vowel or diphthong, as `.i`. The reading
-  then holds the word twice, and a slip can be named there.
-- The last column counts slips in the word and its neighbours, once the cut is made. So a cut makes
-  few slips, or none.
-- One whole passage took 21 s to judge, on 2 threads beside two other runs, and 2.8 GB of memory.
+- **So a speaker who repeats a short word should start from the word before it.** The README and the
+  practice page say so. A path can take a wrong sound for one of the text, or hear two extra sounds.
+  The second costs less, so a short repeat can look like that.
+- **It saw no repeat where none was.** That holds for these 90 sentences, for six readings of the
+  whole passage by voices of Kokoro, and for the 17 recordings of people.
+- **These speeches chose the weight of 2.** At 4, it found 12 of the 23, and at 3, it found 14. At
+  1, with 0.5 for a word that breaks off, it found no more, and saw one false repeat in the six
+  readings.
+- After the cut, 263 of the 301 sentences with a repeat had no slip in that word or beside it. Of
+  the right ones, 83 of 90 had none. The model did not hear the joined reading again for this count.
+- One whole passage took 13 s to judge, and 2.8 GB of memory.
 - Rejected: a cut by hand. It took one soft sound with it, in the first reading of the Architect.
 
 ## Recordings
