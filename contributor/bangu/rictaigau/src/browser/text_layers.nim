@@ -6695,7 +6695,10 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
     IS_DRAW_PENDING = true
     asked(textWanted(text, CARET_TYPED))
     if CARET_TYPED < 0: aheadLater()
-    elif low < high: DRAWING.loadAsked  # pa nu vimcu cu ka'e muvdu pa darno pagbu le se viska
+    elif low < high:
+      # pa nu vimcu cu ka'e muvdu pa darno pagbu le se viska gi'a xruti le selci'a poi pu se tcidu
+      DRAWING.place_drawn = none((float, float, float))
+      DRAWING.loadAsked
     return
   if DRAWING.isNil or is_shown:
     drawnAnew(keep, is_moved = true)
