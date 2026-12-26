@@ -519,8 +519,8 @@ proc drive() =
   ##   Control page is read as `koch drive` wrote it, outside skeleton.
   ##     It declares its own charset, and skeleton adds no place text stands in.
   ##   `koch drive` resolves file once this passes, and reports each finding on font faces.
-  ##     Harness judges two laws of its own, on costs and on focus of Explorer (`costs.ts`,
-  ##         `focus.ts`).
+  ##     Harness judges laws of its own, on costs and focus of Explorer (`costs.ts`, `focus.ts`),
+  ##         and on drags of simulation (`drags.ts`).
   ##     Where no control page stands, file holds pages alone, and verb says so.
   ##       Verb running alone on fresh build is one such case.
   types()

@@ -10,7 +10,8 @@
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves no font face and judges none.
 //   Holds two laws of its own on Explorer: part on costs measures only while open (`costs.ts`), and
-//     keyboard focus stands on frame after each move (`focus.ts`).
+//     keyboard focus stands on frame after each move (`focus.ts`). One more stands on simulation:
+//     host finds no canvas under drag of its view, and drag turns it (`drags.ts`).
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
 //     `tools/build.nim` read same variable, each under its own copy of name, so one browser
@@ -20,6 +21,7 @@ import { chromium, type Browser } from '@playwright/test';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { holdCosts } from './costs';
+import { holdDrags } from './drags';
 import { holdFocus } from './focus';
 import { readWritten, type Written } from './text';
 import { writeWritten } from './written';
@@ -32,6 +34,9 @@ const VARIABLE_CHROMIUM = 'DANCE_CHROMIUM';
 
 /** Name of Explorer as `drive` writes it, which harness acts on. */
 const PAGE_EXPLORER = 'app-artifact';
+
+/** Name of simulation as `drive` writes it, whose view takes drag. */
+const PAGE_SIMULATION = 'design-rig';
 
 /** Exit code where harness failed before writing what it read, as driver's own. */
 const EXIT_FAILED = 1;
@@ -72,6 +77,7 @@ async function main(): Promise<number> {
     for (const path of paths) {
       const name = basename(path, '.html');
       pages.set(name, await writtenPage(browser, path));
+      if (name === PAGE_SIMULATION) await holdDrags(browser, path);
       if (name !== PAGE_EXPLORER) continue;
       await holdCosts(browser, path);
       await holdFocus(browser, path);
