@@ -57,9 +57,6 @@ const KEYS_REFUSED = [
   # zoi gy. a'y .gy. mapti no tarmi be lo cmavo
   #   .i le ju'agri cu vasru `me'o .a'y`
   ("lo jbobau", 5),  # `CLL 4.2`
-  # `(` na'e lerfu la lojban.
-  #   .i lo cukla grile'u cu sruri `to ... toi`
-  ("lo jbobau", 9),  # `CLL 3.1`
   # zo ro .e lo'u su'o re le'u cu nitcu zo boi poi zvati lo jbini be le re namcu
   #   .i va'o lo drata le gerna cu tcidu lo'u ro su'o re le'u ta'i pa namcu
   ("lo jbobau", 13),  # `CLL 18.6`

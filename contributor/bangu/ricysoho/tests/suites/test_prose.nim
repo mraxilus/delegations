@@ -24,6 +24,7 @@ import std/[algorithm, options, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[dictionary, grammar, prose, selmaho, stream, tanru]
 import ../../src/ricysoho/lists/cmavo
+import ../sample_tatoeba/sentences
 import ./texts_built
 
 
@@ -96,7 +97,10 @@ func unitsRead(text: string): Option[seq[seq[string]]] =
 
 func cmavoUnits(reading: ReadingText): seq[seq[string]] =
   ## liste lo valsi poi le genturfa'i cu tcidu ro valsi pe ro genvla ta'i ke'a
-  reading.units.mapIt(it.words.mapIt($reading.occurrences[it].reading.tanru))
+  ##   .i lo selci'a poi zo zoi .a zo la'o sitna ke'a stali
+  for unit in reading.units:
+    let words = unit.words.mapIt(reading.occurrences[it])
+    result.add words.mapIt(if it.reading.is_word: $it.reading.tanru else: it.text)
 
 
 func terminalsRead(text: string): Option[seq[Terminal]] =
@@ -352,6 +356,18 @@ const  # lo jdini sinxa .e lo namcu pe le cipra pe le prosa
     ("¥", "ponjo ja jungo rupnu"),
   ]
     ## lo jdini sinxa .e lo valsi poi le sinxa cu sinxa ke'a to `D1 a` pe `#1003` toi
+  PAIRS_PROSE = [
+    ("\"", "\"", ["lu", "li'u"]), ("`", "`", ["lu", "li'u"]), ("“", "”", ["lu", "li'u"]),
+    ("„", "“", ["lu", "li'u"]), ("«", "»", ["lu", "li'u"]), ("(", ")", ["to", "toi"]),
+    ("[", "]", ["to'i", "toi"]),
+  ]
+    ## lo krasi sinxa .e lo fanmo sinxa .e lo re cmavo poi le sinxa cu sinxa ke'a to `D1` pe `#1427`
+    ##     toi
+  FRAMES_MARKED = ["_", "mi cusku _ .i do go'i", "mi klama _"]
+    ## lo jufra poi le selci'a poi se sruri lo sinxa cu basti `_` ne'i ke'a
+  STRIDE_MARKED = 3  ## pa jufra pe ro ci jufra cu se cipra ki'u lo temci
+  COUNT_MARKED_LEAST = 1000
+    ## lo mecraiterkancu be lo selci'a poi se tcidu gi'e vasru lo re sinxa
   NUMBERS_PROSE = ["5", "86,000,704.75"]  ## lo namcu poi le jdini sinxa cu pencu ke'a
   FRAMES_PROSE = [
     "_ cu cmalu", "mi ponse _", "mi dunda _ do", "lo jdima cu du _", "mi ponse ci _",
@@ -400,6 +416,43 @@ suite "Internal: Prose":
     # zo zo sitna zo lo noi krasi le jdini klani
     #   .i se ki'u bo le gerna cu to'e curmi le selci'a
     check not "zo €5 cu valsi".readText.is_read
+
+
+  test "Text between two marks reads as the tree of its cmavo written out, over sentences":
+    # `D1` pe `#1427`
+    #   .i lo sinxa cu sinxa lo cmavo po'o
+    #   .i se ki'u bo lo tricu pe le selci'a cu mintu lo tricu pe le valsi
+    var count = 0
+    for k in countup(0, SENTENCES_TATOEBA.high, STRIDE_MARKED):
+      let sentence = SENTENCES_TATOEBA[k].text
+      if not sentence.readText.is_read: continue
+      for (opening, closing, words) in PAIRS_PROSE:
+        for frame in FRAMES_MARKED:
+          let
+            text = frame.replace("_", opening & sentence & closing)
+            spelled = frame.replace("_", words[0] & " " & sentence & " " & words[1])
+            (a, b) = (text.readText, spelled.readText)
+          checkpoint text
+          check a.is_read == b.is_read
+          if a.is_read and b.is_read:
+            check a.units.mapIt($it.terminal) == b.units.mapIt($it.terminal)
+            check a.tree.shape == b.tree.shape
+            check a.cmavoUnits == b.cmavoUnits  # le valsi pe ro genvla cu mintu
+            inc count
+    check count >= COUNT_MARKED_LEAST  # `IX.3`
+
+
+  test "Marks beside a word that stream refuses stay read, each as when that word reads":
+    # `D3` pe `#1427`
+    #   .i lo pagbu poi se to'e curmi cu basti lo kutle'u ne'i le selci'a gi'e na kalri
+    for (opening, closing, words) in PAIRS_PROSE:
+      let
+        text = "mi cusku " & opening & "do html" & closing & " .i " & opening & "html" & closing
+        reading = text.readTextMarked
+      checkpoint text
+      check reading.occurrences.mapIt(if it.reading.is_word: $it.reading.tanru else: it.text) == @[
+        "mi", "cusku", words[0], "do", "html", words[1], "i", words[0], "html", words[1],
+      ]
 
 
   test "Each number sign at each place of a number reads as the tree of its words written out":

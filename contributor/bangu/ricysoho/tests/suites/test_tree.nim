@@ -232,7 +232,8 @@ suite "Internal: Tree drawn from NIF":
 
 
   test "Quoted text and signs take no colour of a refused word":
-    for text in ["zoi gy. a <b> & c .gy. cu melbi", "li 16 du li 5%"]:
+    for text in ["zoi gy. a <b> & c .gy. cu melbi", "li 16 du li 5%",
+        "\"mi klama\" (to'u) se cusku «do go'i»"]:
       let html = text.nifWhole.toParts.mapIt(it.toHtmlBars(text, 0 ..< text.len,
           Language.English)).join
       checkpoint text

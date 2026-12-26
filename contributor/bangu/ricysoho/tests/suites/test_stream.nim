@@ -70,6 +70,20 @@ const  # lo stodi pe le cipra pe le porsi be lo valsi
   COUNT_PREFIXED = 66430
     ## lo te kancu be ro selci'a poi le flalu cu tcidu ke'a
     ##   .i ro le selci'a cu vasru su'e mu pagbu pe `MARKS_PREFIXED`
+  CMAVO_MARKED = [
+    ("\"", "lu", "li'u"), ("`", "lu", "li'u"), ("“", "lu", "li'u"), ("„", "lu", "lu"),
+    ("”", "li'u", "li'u"), ("«", "lu", "lu"), ("»", "li'u", "li'u"), ("(", "to", "to"),
+    (")", "toi", "toi"), ("[", "to'i", "to'i"), ("]", "toi", "toi"),
+  ]
+    ## lo sinxa poi korbi lo se sitna .a lo pinka ku'o .e lo cmavo poi le sinxa cu sinxa ke'a va'o
+    ##     lo nu lo kalri cu lidne le sinxa ku'o .e lo cmavo poi le sinxa cu sinxa ke'a va'o lo
+    ##     drata to `D1` pe `#1427` toi
+  MARKS_MARKED = ["\"", "“", "»", "(", ".", " ", "mi", "5"]
+    ## lo pagbu poi le flalu pe `D3` pe `#1427` cu zbasu lo selci'a sepi'o ke'a
+  LENGTH_MARKED_MOST = 5  ## lo selci'a poi le flalu cu zbasu ke'a cu vasru su'e mu pagbu
+  COUNT_MARKED = 37449
+    ## lo te kancu be ro selci'a poi le flalu cu tcidu ke'a
+    ##   .i ro le selci'a cu vasru su'e mu pagbu pe `MARKS_MARKED`
   SAMPLES = 1000
     ## lo cunpoi poi lo flalu cu cuxna ke'a sepi'o lo tsiju ku'o .e lo cunjvo poi le girzu cu cuxna
     ##     ke'a
@@ -596,8 +610,10 @@ suite "Chapter 3":
       #   .i ji'a zoi gy. $ .gy. cu jdini sinxa to `D1 a` pe `#1003` toi
       #   .i ji'a zoi gy. + .gy. .e zoi gy. - .gy. .e zoi gy. ~ .gy. .e zoi gy. % .gy. cu sinxa lo
       #       namcu to `D4 b` pe `#1003` toi
+      #   .i ji'a ro sinxa pe `CMAVO_MARKED` cu sinxa lo cmavo to `D1` pe `#1427` toi
       if c in tanru.LETTERS or c in MARKS_STREAM or c in {'0' .. '9', '$', '+', '-', '~', '%'}:
         continue
+      if CMAVO_MARKED.anyIt(it[0] == $c): continue
       # ja'i lo lerste pe `CLL 3.1`
       check ("mi " & c & "a").refusalRead == some((Refusal.Letter, 3))  # `CLL 3.1`
     # ja'i `CLL 3.1` lo brale'u cu sinxa lo nu basna po'o
@@ -1069,6 +1085,30 @@ func prefixedRead(pieces: openArray[string]): tuple[words: seq[string], refused:
     if is_amount and k == numbers[number.get].b: result.words.add @["be'o", "ku"]
 
 
+func isOpening(pieces: openArray[string], k: int): bool =
+  ## jdice lo du'u lo kalri cu lidne le pagbu po'u `k`
+  ##   .i le krasi be le selci'a .e lo kutle'u .e lo sinxa poi krasi cu kalri
+  ##   .i denpa bu cu galfi no da
+  var j = k - 1
+  while j >= 0 and pieces[j] == ".": dec j
+  if j < 0 or pieces[j] == " " or pieces[j] == "(": return true
+  pieces[j] in ["\"", "“"] and pieces.isOpening(j)
+
+
+func markedRead(pieces: openArray[string]): string =
+  ## ciska le selci'a poi `pieces` zbasu ke'a gi'e basti ro sinxa pe `CMAVO_MARKED` lo cmavo poi le
+  ##     sinxa cu sinxa ke'a
+  ##   .i ro pagbu cu cmima `MARKS_MARKED`
+  ##   .i le fancu cu ciska le javni pe `D3` pe `#1427` ji'a gi'e pilno no fancu pe `stream.nim`
+  for k, piece in pieces:
+    let row = CMAVO_MARKED.mapIt(it[0]).find(piece)
+    if row < 0:
+      result.add piece
+      continue
+    let (_, opening, other) = CMAVO_MARKED[row]
+    result.add " " & (if pieces.isOpening(k): opening else: other) & " "
+
+
 
 suite "Internal: Stream":
   test "Each digit reads as word of PA that names it in 18.2, one word for each digit":
@@ -1459,6 +1499,60 @@ suite "Internal: Stream":
           for mark in MARKS_PREFIXED: longer.add pieces & mark
       written = longer
     check count == COUNT_PREFIXED  # `IX.3`
+
+
+  test "Each quote mark and bracket reads as its cmavo, after a gap and after a word":
+    # `D1` .e `D3` pe `#1427`
+    for (sign, opening, other) in CMAVO_MARKED:
+      checkpoint sign
+      check (sign & "mi").cmavoRead == some(@[opening, "mi"])
+      check ("mi " & sign & "mi").cmavoRead == some(@["mi", opening, "mi"])
+      check ("mi" & sign & " mi").cmavoRead == some(@["mi", other, "mi"])
+      # le sinxa cu fendi lo selci'avla
+      check ("mi" & sign & "mi").cmavoRead == some(@["mi", other, "mi"])
+      # lo lerfu .e lo namcu .e lo cmene cu pencu le sinxa
+      check (sign & "5.5" & sign).cmavoRead == some(@[opening, "mu", "pi", "mu", other])
+      check ("djan" & sign & "€5").cmavoRead.get[0 .. 2] == @["djan", other, "lo"]
+
+
+  test "Each text of marks, periods, spaces, words and digits reads as markedRead reads it":
+    # `D3` pe `#1427`
+    #   .i le flalu cu tcidu ro selci'a poi `MARKS_MARKED` cu zbasu ke'a
+    #   .i `markedRead` cu ciska le javni gi'e pilno no fancu pe `stream.nim`
+    var
+      count = 0
+      # ro selci'a poi le flalu cu tcidu ke'a ja'i le ni ke'a cu clani
+      written = @[newSeq[string]()]
+    while written.len > 0:
+      var longer: seq[seq[string]]
+      for pieces in written:
+        let
+          text = pieces.join
+          spelled = pieces.markedRead
+        checkpoint text
+        check text.cmavoRead == spelled.cmavoRead
+        check text.pausesRead == spelled.pausesRead  # `CLL 4.9`
+        check text.isSignNamed  # ro valsi cu sinxa le lerfu .a le sinxa poi sinxa ke'a
+        inc count
+        if pieces.len < LENGTH_MARKED_MOST:
+          for mark in MARKS_MARKED: longer.add pieces & mark
+      written = longer
+    check count == COUNT_MARKED  # `IX.3`
+
+
+  test "Mark inside text that zoi quotes stays text, and mark at first end word of zoi is refused":
+    # `D6` pe `#1427`
+    check "zoi gy. \"a\" (b) .gy.".wordsRead == some(@["zoi", "gy", "\"a\" (b)", "gy"])
+    check "la'o gy. \"a .gy. \"mi\"".cmavoRead ==
+        some(@["la'o", "gy", "\"a", "gy", "lu", "mi", "li'u"])
+    # le sinxa poi pencu le romoi koivla cu du le bavla'i valsi
+    check "\"zoi gy. a gy\"".cmavoRead == some(@["lu", "zoi", "gy", "a", "gy", "li'u"])
+    # le pamoi koivla cu nitcu lo denpa to le zemoi javni pe `CLL 4.9` toi
+    check "zoi gy\"a\" gy".refusalRead == some((Refusal.Quotation, 4))
+    check "zoi \"a\"".refusalRead == some((Refusal.Quotation, 4))
+    # zo zo .e zo lo'u sitna le cmavo poi le sinxa cu sinxa ke'a
+    check "zo \" lo'u (mi) le'u".cmavoRead ==
+        some(@["zo", "lu", "lo'u", "to", "mi", "toi", "le'u"])
 
 
   test "Words joined by spaces read as readWord reads each, at byte where each opens":

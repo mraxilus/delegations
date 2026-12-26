@@ -195,7 +195,7 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i le flalu cu tcidu ro boi cimoi selci'a ki'u lo jdima be le cipra
   SEED_KEPT = 975
     ## lo tsiju be lo cunso stuzi poi le flalu pe lo mulcmi poi stali cu vimcu lo genvla bu'u ke'a
-  COUNT_PARTS_JOINED = 71
+  COUNT_PARTS_JOINED = 75
     ## lo te kancu be lo pagbu poi le nu tcidu ro pagbu cu katna le se ciska poi jorne lo ju'agri pe
     ##     pa prosa ku'o fi ke'a
   WORDS_DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]

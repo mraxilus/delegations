@@ -72,6 +72,13 @@
 ##   .i lo pagbu be lo cmene cu pagbu pa valsi poi claxu lo denpa to `CLL 4.8` toi
 ##   .i se ki'u bo lo zunsna poi le cmene cu lidne ke'a ne'i le selci'avla cu pagbu le cmene
 ##
+## ni'o lo sinxa pe `LUT_CMAVO_BY_MARK` cu fendi lo selci'avla gi'e se tcidu ta'i pa cmavo to
+##     `#1427` toi
+##   .i lo lerfu poi lidne le sinxa cu jdice le cmavo
+##   .i se ki'u bo lo bavla'i lerfu cu galfi no sinxa poi pu se tcidu
+##   .i jdima fa lo nu le sinxa poi pencu le cmavo pe vo'a cu du ji'a pa valsi
+##   .i se ki'u bo zoi gy. "lu mi klama li'u" .gy. cu sitna lo se sitna
+##
 ## ni'o ki'u la'e di'u le genturfa'i na tcidu `br .i` fi `bri`
 ##   .i ku'i le genturfa'i cu tcidu pa cmene fi `br` noi sepli
 ##   .i ji'a le genturfa'i cu tcidu pa cmene fi `rl` to `CLL 3.4` toi
@@ -337,7 +344,23 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     ##   .i `Architect` jdice le stuzi pe le sinxa bu'u `#1003` ta'i `D6 b`
     ##   .i lo mupli po'u `CLL 18.7` .e `CLL 18.15` .e `CLL 18.18` cu pilno le cmavo
 
-  # ro sinxa poi le genturfa'i cu tcidu ke'a
+  LUT_CMAVO_BY_MARK = [
+    ("\"", ["lu", "li'u"]), ("`", ["lu", "li'u"]), ("“", ["lu", "li'u"]), ("„", ["lu", "lu"]),
+    ("”", ["li'u", "li'u"]), ("«", ["lu", "lu"]), ("»", ["li'u", "li'u"]), ("(", ["to", "to"]),
+    (")", ["toi", "toi"]), ("[", ["to'i", "to'i"]), ("]", ["toi", "toi"]),
+  ]
+    ## lo sinxa poi korbi lo se sitna .a lo pinka ku'o .e le re cmavo poi le sinxa cu ka'e sinxa
+    ##     ke'a to `#1427` toi
+    ##   .i le sinxa cu sinxa le pamoi cmavo va'o lo nu lo kalri cu lidne le sinxa to `readStream`
+    ##       toi kei gi'e sinxa le remoi cmavo va'o lo drata
+    ##   .i ki'u bo su'o sinxa cu ka'e krasi gi'e ka'e fanmo
+    ##   .i zoi gy. “ .gy. ji'a cu ka'e fanmo ki'u lo nu lo dotco cu pilno la'e di'u
+    ##   .i ro drata sinxa cu sinxa pa cmavo po'o
+    ##   .i `CLL 19.12` karbi zo to .e zo to'i lo sinxa poi lo glico cu pilno ke'a
+  SELMAHO_OPENING = {Selmaho.Lu, Selmaho.To}
+    ## lo selma'o poi lo cmavo be ke'a cu krasi lo se sitna .a lo pinka
+
+  # ro sinxa poi le genturfa'i cu tcidu ke'a gi'e pagbu lo namcu .a lo jdini klani
   #   .i ro le sinxa cu fendi lo selci'avla
   SIGNS_STREAM = block:
     var signs: seq[string]
@@ -1177,10 +1200,50 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ReadingStream(is_read: true, occurrences: occurrences)
 
 
+func markAt(text: string, at: int): Option[int] =
+  ## dunda lo namcu pe le sinxa pe `LUT_CMAVO_BY_MARK` poi cfari bu'u `at`
+  ##   .i dunda no da va'o lo nu no le sinxa cu cfari bu'u `at`
+  if text[at] in tanru.LETTERS: none(int) else: LUT_CMAVO_BY_MARK.signAt(text, at)
+
+
+func finishWritten(text: string, at: int): int =  # selpli ne'i `prose.nim` .e `live.nim`
+  ## jarco lo fanmo be le pagbu poi cfari bu'u `at` ne'i lo selci'avla
+  ##   .i le pagbu cu du pa sinxa pe `LUT_CMAVO_BY_MARK` .a lo selci'a poi zvati lo jbini be re
+  ##       sinxa
+  let mark = text.markAt(at)
+  if mark.isSome: return at + LUT_CMAVO_BY_MARK[mark.get][0].len
+  result = at
+  while result < text.len and not text.isBoundary(result) and text.markAt(result).isNone:
+    inc result
+
+
+func isStart(text: string, at: int): bool {.used.} =  # selpli ne'i `live.nim`
+  ## jdice lo du'u xu kau lo nu tcidu cu ka'e cfari bu'u `at` gi'e galfi no valsi
+  ##   .i lo sinxa poi zvati lo jbini be lo valsi cu lidne `at`
+  ##   .i ku'i lo sinxa pe `LUT_CMAVO_BY_MARK` cu nitcu lo nu tcidu lo lerfu poi lidne ke'a
+  ##   .i se ki'u bo le nu tcidu na ka'e cfari va'o lo nu denpa bu po'o cu zvati lo jbini be lo
+  ##       lerfu .e le sinxa
+  if at == 0: return true
+  if not text.isBoundary(at - 1): return false
+  var (first, last) = (at, at)
+  while first > 0 and text[first - 1] == '.': dec first
+  while last < text.len and text[last] == '.': inc last
+  first == 0 or text[first - 1] in Whitespace or last == text.len or text.markAt(last).isNone
+
+
+func wordMarked(mark, at: int, is_open: bool): ReadingStream =
+  ## tcidu le sinxa po'u `mark` pe `LUT_CMAVO_BY_MARK` ta'i pa cmavo
+  ##   .i le sinxa cu cfari bu'u `at`
+  ##   .i va'o lo nu `is_open` jetnu kei lo kalri cu lidne le sinxa
+  let (sign, words) = LUT_CMAVO_BY_MARK[mark]
+  ReadingStream(is_read: true, occurrences: @[sign.occurrenceSigned(words[ord(not is_open)], at)])
+
+
 func quoted(text: string, start: int, delimiter: string): Option[Slice[int]] =
   ## facki lo stuzi be lo selci'a poi se sitna
   ##   .i le selci'a cu cfari bu'u `start` gi'e fanmo pu lo bavla'i se ciska valsi poi ciska
   ##       `delimiter`
+  ##   .i lo sinxa pe `LUT_CMAVO_BY_MARK` cu ka'e pencu le fanmo be le se ciska valsi
   ##   .i lo sinxa poi sruri le selci'a cu selvi'u
   ##   .i dunda no da va'o lo nu no selci'avla poi ciska `delimiter` se lidne to `CLL 19.10` toi
   var at = start
@@ -1190,7 +1253,8 @@ func quoted(text: string, start: int, delimiter: string): Option[Slice[int]] =
       continue
     let first = at
     while at < text.len and not text.isBoundary(at): inc at
-    if text[first ..< at].toLowerAscii.replace(",", "") != delimiter: continue
+    if text[first ..< text.finishWritten(first)].toLowerAscii.replace(",", "") != delimiter:
+      continue
     var (a, b) = (start, first - 1)
     while a <= b and text.isBoundary(a): inc a
     while b >= a and text.isBoundary(b): dec b
@@ -1198,7 +1262,7 @@ func quoted(text: string, start: int, delimiter: string): Option[Slice[int]] =
   none(Slice[int])
 
 
-func readStream*(text: string, is_lohu = false): ReadingStream =
+func readStream*(text: string, is_lohu = false, whole = text): ReadingStream =
   ## tcidu lo valsi pe le selci'a ja'i lo javni pe `CLL` po'o
   ##   .i ro valsi cu ponse lo denpa poi lidne le valsi ku'o .e lo nu basna poi le selci'a cu sinxa
   ##       ke'a
@@ -1217,9 +1281,16 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
   ##
   ## ni'o le porsi cu sisti ba zo fa'o poi no nu sitna cu vasru ke'a
   ##   .i zo fa'o fanmo lo selci'a poi ka'e se tcidu to `CLL 21.1` toi
+  ##
+  ## ni'o lo sinxa pe `LUT_CMAVO_BY_MARK` cu se lidne lo kalri va'o lo nu le krasi be le selci'a .a
+  ##     lo kutle'u .a lo sinxa poi krasi lo se sitna .a lo pinka cu lidne ri
+  ##   .i denpa bu poi zvati lo jbini cu galfi no da
+  ##   .i `whole` du le selci'a poi `text` basti ke'a ta'i lo nu lo kutle'u cu basti lo pagbu
+  ##   .i lo kutle'u poi basti cu na kalri
   var
     occurrences: seq[Occurrence]
     is_period, is_quoting = false
+    is_open = true  # lo kalri cu lidne le stuzi po'u `at`
     is_lohu = is_lohu  # lo valsi poi zo lo'u sitna ke'a to le valsi cu lidne zo le'u toi
     # lo nu sitna poi le koivla pe ke'a bavla'i
     #   .i lo koivla poi fanmo le selci'a
@@ -1230,16 +1301,22 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
     #   .i ralte lo du'u denpa bu cu zvati
     if text.isBoundary(at):
       is_period = is_period or text[at] == '.'
+      if text[at] != '.': is_open = whole[at] in Whitespace
       inc at
       continue
 
-    # lebna lo selci'avla poi fanmo pu lo bavla'i sinxa poi zvati lo jbini be lo valsi
-    #   .i tcidu lo valsi pe le selci'avla
-    let start = at
-    while at < text.len and not text.isBoundary(at): inc at
-    let written = text.wordsWritten(start, at)
+    # lebna lo pagbu be lo selci'avla poi fanmo pu lo bavla'i sinxa poi zvati lo jbini be lo valsi
+    #   .i tcidu lo valsi pe le pagbu
+    let
+      start = at
+      mark = text.markAt(at)
+    at = text.finishWritten(at)
+    let written =
+      if mark.isNone: text.wordsWritten(start, at)
+      else: mark.get.wordMarked(start, is_open)
     if not written.is_read: return written
     let words = written.occurrences
+    is_open = mark.isSome and words[0].reading.selmaho.get in SELMAHO_OPENING
 
     # tcidu le koivla poi fanmo le selci'a poi se sitna
     #   .i le selci'avla cu vasru pa valsi po'o
@@ -1267,6 +1344,8 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
       #       `CLL 19.10` toi
       if zoi.isSome:
         if i < words.high: return refuse(Refusal.Quotation, words[i + 1].start)
+        # lo sinxa cu pencu le koivla
+        if at < text.len and not text.isBoundary(at): return refuse(Refusal.Quotation, start)
         let span = text.quoted(at, word.text)
         if span.isNone: return refuse(Refusal.Quotation, occurrences[zoi.get].start, word.text)
         let quotation = text[span.get]

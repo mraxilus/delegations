@@ -723,7 +723,7 @@ const  # lo prosa pe `Wikipedia`
           "zunsna (to lo galxe spoja zunsna cu jai cumki toi) gi'a me pa lo selcurmi ke " &
           "slakykra zunsnapoi .i lo slakymidju noi re moi pagbu cu pa mei karsna gi'a pa mei " &
           "relkarsna .i lo slakyfa'o noi ci moi pagbu cu pa mei zunsna gi'a kunti",
-      verdict: "Stream Letter",
+      verdict: "",
     ),
     ParagraphWikipedia(
       article: "lo jbobau",

@@ -92,8 +92,11 @@ const  # lo mupli pe `NIF`
     # lo se sitna cu ralte `h` .e `'`
     #   .i le mupli cu selfi'i
     ("zoi gy. h'a .gy.", "\"h\\27a\""),  # `CLL 19.10`
+    # ro lerfu pe lo sinxa pe lo se sitna .a lo pinka cu midle'u to `#1427` toi
+    ("(\"mi\")", "(LU 1 2 \"\\22\")"),
+    ("\"[mi]\"", "(TO 1 2 \"\\5B\")"),
   ]
-    ## lo selci'a poi vasru lo nu sitna
+    ## lo selci'a poi vasru lo nu sitna .a lo sinxa pe lo se sitna
     ##   .i ro le selci'a cu kansa lo lerpoi poi lo selci'a be fi `NIF` be'o pe vo'a vasru ke'a
   MODULES_REFUSED = [
     " (.nif27)",  # `Version directive` to no kutle'u cu lidne le minde toi
@@ -202,11 +205,12 @@ suite "Internal: NIF":
       if not reading.is_read: continue  # lo nu to'e curmi cu vasru no tricu
       inc count
       if not reading.isReadBack: unread.add key
-      let is_quoting = reading.units.anyIt(it.terminal == Selmaho.Zoi.toTerminal)
+      let is_quoting = reading.units.anyIt(it.terminal == Selmaho.Zoi.toTerminal) or
+        reading.occurrences.anyIt(it.sign.isSome)  # lo sinxa cu ka'e midle'u
       if '\\' in reading.toNif and not is_quoting: escaped.add key
     # lo tricu poi ro valsi pe ke'a zvati lo stuzi pe vo'a
     check unread == newSeq[string]()  # lo krapinka pe `nif.nim`
-    # lo basysni cu zvati ne'i lo se sitna po'o
+    # lo basysni cu zvati ne'i lo se sitna .a lo sinxa po'o
     check escaped == newSeq[string]()  # lo krapinka pe `nif.nim`
     # lo bandu cu ralte lo selci'a poi se tcidu
     check count >= COUNT_TREES_LEAST  # `Article IX.3`

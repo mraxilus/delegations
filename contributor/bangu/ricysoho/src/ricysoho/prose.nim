@@ -139,7 +139,7 @@ import std/[algorithm, options, sequtils]
 
 import ./[grammar, selmaho, speech, stream, tanru]
 from ./speech {.all.} import countBefore
-from ./stream {.all.} import isUnclearAt, piecesUnread
+from ./stream {.all.} import finishWritten, isUnclearAt, piecesUnread
 
 export speech.`==`  # lo nu karbi re se tcidu cu nitcu lo nu karbi lo temci pe lo pezli
 
@@ -753,15 +753,16 @@ func readText*(text: string): ReadingText =
 #[ ni'o ni'o ni'o lo nu jarco lo srera ]#
 
 func writtenAt(text: string, at: int): Slice[int] =
-  ## dunda lo stuzi pe le selci'avla poi vasru le stuzi po'u `at`
+  ## dunda lo stuzi pe le pagbu be lo selci'avla be'o poi vasru le stuzi po'u `at`
   ##   .i le stuzi cu du lo porsi be lo stuzi poi no sinxa poi zvati lo jbini be lo valsi cu fendi
   ##       ke'a
   doAssert at < text.len and not text.isBoundary(at),
       "le stuzi poi se to'e curmi cu bilga lo ka zvati lo valsi .i ku'i `" & $at & "`"
-  var (a, b) = (at, at)
-  while a > 0 and not text.isBoundary(a - 1): dec a
-  while b + 1 < text.len and not text.isBoundary(b + 1): inc b
-  a .. b
+  var first = at
+  while first > 0 and not text.isBoundary(first - 1): dec first
+  var finish = text.finishWritten(first)
+  while finish <= at: (first, finish) = (finish, text.finishWritten(finish))
+  first ..< finish
 
 
 func remap(node: var Node, indexes: openArray[int], count: int) =
@@ -895,10 +896,11 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
 
   # le porsi be lo valsi zo'u galfi ro selci'avla poi le porsi cu to'e curmi ke'a ku'o lo kutle'u
   #   .i le selci'avla cu zvati pa valsi pe vo'a
+  #   .i `text` jdice lo cmavo poi lo sinxa pe `LUT_CMAVO_BY_MARK` cu sinxa ke'a
   var
     blanked = text
     refused: seq[Occurrence]
-    stream = blanked.readStream(is_lohu)
+    stream = blanked.readStream(is_lohu, text)
   while not stream.is_read:
     # lo selci'avla poi vasru lo claxu slaka zo'u lo klina valsi poi lamji le slaka cu se tcidu
     #   .i slaka bu poi fendi le valsi cu binxo lo kutle'u ji'a
@@ -918,7 +920,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
         result.zois.add (span.a, stream.detail)  # zo zoi denpa lo koivla pe vo'a
       for i in max(written.a, span.a - 1) .. min(written.b, span.b + 1):
         if i in span or blanked[i] == ',': blanked[i] = ' '
-    stream = blanked.readStream(is_lohu)
+    stream = blanked.readStream(is_lohu, text)
   refused = refused.sortedByIt(it.start)
 
   # ba zo fa'o poi fanmo le selci'a zo'u ro selci'avla cu se jmina ta'i lo nu selci'a po'o to
