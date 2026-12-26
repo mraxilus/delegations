@@ -12,20 +12,18 @@
 
 Origin: built from three sources.
 
-- The workbook of the Architect, `ontology.partnerwork.xlsx`, sheets `base` and `vocabulary`.
-  `src/dance_ontology/workbook.nim` holds the `base` sheet as data, and reads the words that the
-  `vocabulary` sheet gives for a move.
+- The workbook of the Architect, `ontology.partnerwork`, as a PDF that the Architect gave on
+  2026-12-26. `src/dance_ontology/workbook.nim` holds it as data. The PDF names none of its tables,
+  so this record calls them the vocabulary, the states, the transitions and the rotations.
 - The drawing rules of the Architect as given, held as data in `design/rules.nim`.
 - For the body simulation, the ANSUR II medians with the AAOS and NASA-STD-3000 joint ranges, in
   `simulation/rig.nim`.
 
 There is no vendored source.
 
-That workbook is **superseded**. The Architect has replaced it with a newer sheet that this project
-has not been given. Nothing is deleted, so nothing goes dark. But every finding that the audit
-reports is about a document no longer in use. The transcription, the audit and the suite are
-replaced together in one delivery when the new sheet arrives. Until then they are stale by
-construction, and not by neglect.
+The Architect says that the workbook may hold slips, and that its idea and its form are what count.
+So the audit names each slip, and nothing here follows a row that the notes of the workbook
+contradict.
 
 ## Language
 
@@ -53,9 +51,8 @@ glossary says quarter turns, and the workbench counts turns as a real number. Th
 the quarter turns and the real number as one concept at two grains. So which unit the model keeps is
 the second thing that pass settles.
 
-Held back by decision, and not by omission. The workbook, the base sheet and the vocabulary sheet
-wait until the new sheet arrives. Nothing should be written about a file that this project has not
-seen. The ledger waits on the reconciliation of the drawing rules.
+Held back by decision, and not by omission: the ledger waits on the reconciliation of the drawing
+rules.
 
 **`GLOSSARY.md` holds the vocabulary as the Architect ruled it.** A contradiction is a word that
 meets an agreed entry, or that carries more than one meaning. The rulings of each contradiction, of
@@ -250,21 +247,60 @@ difference is one connection: `collect` adds it, and `drop` removes it. The two 
 keys, transitions and reflection are all read off the frame (`frame.nim`, `transition.nim`).
 
 Rejected: to name frames for what a dance calls them, which puts the hand-to-hand frame and the
-empty frame under one word (`open`). The empty frame is `free`. Cost: `closed` and `half-closed`,
-which rest a hand on a body, have no frame here, and wait on a vocabulary for places on the body.
+empty frame under one word (`open`). The empty frame is `free`. Cost: a hand that rests on a body
+has no frame here, and waits on a vocabulary for places on the body. The workbook gives `closed` and
+`half-closed` as variants of two holds, and says nothing of a body.
 
 Verified by `suites/test_frame.nim` and `suites/test_transition.nim` over every pair of the eight
 frames, which is 64 pairs, exhaustive. They cover validity, naming round trips, reversibility,
 mirror symmetry, one law for each move, and full connectivity.
 
-**The workbook is data, audited, and never trusted.** `workbook.nim` holds the states and cells of
-the `base` sheet as constants, and reads the words that the `vocabulary` sheet gives for a move. It
-derives findings by kind. A cell names a move the model lacks, or the model has a move the sheet
-lacks. A helper word differs, or a cell waits on the body.
+**The workbook is data, audited, and never trusted.** `workbook.nim` holds its seven holds and the
+16 cells of its transitions as constants. `workbook-states.json` holds the 265 rows of its states,
+and the 23 that the Architect ticked. The audit derives findings by kind, from the model and from
+the notes of the workbook. Each law stands in `suites/test_workbook.nim`.
 
-Verified by `suites/test_workbook.nim`. Eighteen of twenty-seven cells are checkable today, and all
-eighteen name the move that the model derives, with nothing missing and nothing spare. The nine
-deferred cells are counted, and not hidden.
+**The 16 cells are every move that the model has, and each names the right one.** Nothing is missing
+and nothing is spare. The four hand-offs that the vocabulary stars as `place` have no cell.
+
+**A state is named by its arms, as `L-Lock-Low–to–l and R–to–r`.** A capital names an arm of the
+lead. A modifier and its height follow the arm that has one, and an open arm shows nothing. So the
+list of states has no column for three things, and no row of it can show them:
+
+- the height of a connection whose arms are both open. The level `above` stands in the vocabulary
+  alone
+- the facing, and the turns of a chain held above
+- a hand that rests on a body
+
+The rotations have columns for the height of each connection and for the turns. Two of their cells
+are filled, for `Left to left` held low (`rotation.nim`).
+
+**The 23 ticks follow a rule.** They stand on each hold with no modifier, and on each row of
+`Left to left` and of `Right to right` with one modifier.
+
+**The rows of two connections break the second note of the workbook in 128 places.** The note allows
+one modifier for each dancer. The rows allow one for each connection.
+
+| Kind | Rows | Example |
+| --- | --- | --- |
+| Two modifiers on one dancer, against the note | 64 | `L-Lock-Low–to–l and R-Lock-Low–to–r` |
+| Allowed by the note, with no row | 64 | `L-Lock-Low–to–l-lock-low and R–to–r` |
+| Repeated: each plain pair stands twice | 2 | `L–to–l and R–to–r` |
+
+The rule of the note gives 263 states, and the sheet has 263 distinct ones too, since the two slips
+are of one size. Each pair of connections has 82 rows, which is 9 times 9 and one more. So a
+generator most likely wrote each plain pair again beside the one that the Architect had ticked. That
+is inferred, and only the history of the workbook can show it.
+
+**A joined hand is at one height, so 32 rows ask what no couple can hold.** They give one connection
+a low modifier at one end and a high one at the other, as `L-Lock-Low–to–l-lock-high`. Half of the
+64 missing states do so too. Without them, the note gives 199 states. None of the 23 ticked rows is
+one of these, and none breaks the note.
+
+**One hold of the workbook is two frames here.** A note of the workbook leans to one state for
+`Left-to-left and Right-to-right`, whichever arm lies over the other, and leaves the question open.
+Its rotations still list the two apart, as `Left-to-left over Right-to-right` and the other way. The
+model keeps two, since one `cut` joins them. Whether they merge is an open question.
 
 **Rotation is provisional and off the page.** `rotation.nim` holds twist, the three arm heights, the
 two blocks, and the modifier that ends a wound arm, a wrap or a lock. It also holds the measured
@@ -4823,8 +4859,8 @@ does.
 
 **The suites of the simulation open with `Internal:` too (Article IX.10).** The standards of the
 body give values to `simulation/rig.nim`, and no suite mirrors a chapter of them. The suites of
-`suites/test_workbook.nim` mirror the base sheet, which is an authority, and keep its names. The two
-laws that reproduce the `rotations` sheet cell by cell stand in a suite named for that sheet, in
+`suites/test_workbook.nim` mirror the workbook, which is an authority, and keep its names. The two
+laws that reproduce its rotations cell by cell stand in a suite named for that sheet, in
 `suites/test_rotation.nim`. Each other law there tests the model, which no sheet states, so it
 stays `Internal:`.
 
@@ -4843,7 +4879,7 @@ reads no block that `isHolding` reads. The bound of one hand is measured low and
 (`CAPACITY_ARM`). The bound of a pair is the model's own, since no cell measures it. The arm block
 never binds alone there, so the law catches it tightened and never loosened. The mirror law reads
 each field of `joints` on both arms, over `SAMPLES_MIRROR` seeded placings. Each assertion of
-`suites/test_workbook.nim` cites its source, the base sheet or the vocabulary.
+`suites/test_workbook.nim` cites its source, by the table of the workbook that holds it.
 
 Test binaries inherit the working directory of testament. So `build/suites/design`, where
 `test_marks` writes, resolves only from the project directory. The runner of koch runs testament
@@ -4862,9 +4898,9 @@ costs more than the copy. Cost: a suite that reaches another runs the suites of 
 and not `JsonNode`.
 
 **A law stated beside a pinned figure stays.** `suites/test_transition.nim` holds the relation to
-20 edges, and to fewer than every pair. `suites/test_workbook.nim` counts the findings of the
-audit, and holds that none is of a kind that the hand-to-hand part could give. Each pin moves with
-the model, so each law beside it is what catches a change that the pin is moved to admit.
+20 edges, and to fewer than every pair. `suites/test_workbook.nim` counts the findings of each kind,
+and holds each cell to the move that the model derives. Each pin moves with the model, so each law
+beside it is what catches a change that the pin is moved to admit.
 
 **One crossing met twice has no law of its own.** The law over every wavelength of
 `suites/test_route.nim` holds it, since its first wavelength, `ON_ZEROS`, meets each crossing twice.
@@ -5829,8 +5865,13 @@ workbench draws the current reading meanwhile.
 - **How the crossing of a wrap with its dancer's other arm is drawn (rule 38).** Rule 22 keeps a
   settled reach away from that hand. So to draw it needs the other arm in the picture, and a ruling
   on how far rule 22 reaches. Until then a low wrap and a high one differ only by their fill.
-- **Whether the model holds a modifier for each arm (rule 39).** The sheet gives either dancer up to
-  one modified arm. The drawing holds one level and one modifier for each connection, and settles
-  both hands of each connection, the lead's and the follow's. That waits on whether the list in the
-  sheet is the shape wanted. It is the same question as whether the variants of `Left to left` and
-  `Right to right` that differ in which arm is over merge.
+- **How the drawing holds a modifier for each arm (rule 39).** The Architect says that the list of
+  states gives the general idea and the form, and may hold mistakes (2026-12-26). In that form, each
+  arm takes a modifier and a height of its own. Rule 39 and the second note of the workbook give
+  either dancer one at most, though 64 rows of the list do not. The drawing still holds one level
+  and one modifier for each connection, and settles both of its hands. The couple model holds one
+  for each arm.
+- **Whether the two frames of `Left-to-left and Right-to-right` merge.** They differ in which arm
+  lies over the other. A note of the workbook leans to one state, and asks for a clearer definition
+  of a frame position first. The rotations of the workbook list the two apart. One frame would take
+  a frame, its `cut` and four moves from the Explorer.

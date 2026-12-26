@@ -136,7 +136,7 @@ suite "Internal: The compound moves":
 
 
   test "a hand-off passes through the free frame":
-    # Which is why missing `free` row costs workbook four cells.
+    # Workbook writes no cell for it, and stars `place` in its vocabulary alone.
     for source in FRAMES:
       for destination in FRAMES:
         if compound(source, destination) != some(Compound.Place):

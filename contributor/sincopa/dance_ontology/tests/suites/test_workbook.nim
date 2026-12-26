@@ -1,133 +1,177 @@
-## Test model against workbook it was read from.
+## Test model against workbook it was read from, and workbook against its own notes.
 ##
 ## Workbook is independent reference: it was written by hand, before model existed.
-##   Every filled cell of `base` sheet that holds between two hand-to-hand frames is held to model.
-##     It must agree with move model derives for same pair.
-##   Cells that wait for place on body are pinned here, so size of what is deferred stays visible.
+##   Every filled cell of its transitions is held to move that model derives for same pair.
+##   Every row of its states is read into arms and named again, so no row is misread in silence.
+##   What audit finds is pinned by count, so change of either side shows.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, unittest]
+import std/[options, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology
 
 
-
-suite "the base sheet":
-  test "seven of the sheet's nine states read as distinct valid frames":
-    var seen: seq[Frame] = @[]
-    for name in STATES_WORKBOOK:
-      if name.isDeferred:
-        check frameWorkbook(name).isNone  # base: "closed" and "half-closed" rest hand on body
-        continue
-      let target = frameWorkbook(name)
-      check target.isSome  # base: row of its name
-      check target.get.isValid  # base: row of its name
-      check target.get notin seen  # base: nine rows, each its own state
-      check nameWorkbook(target.get) == some(name)  # base: row of its name
-      seen.add target.get
-    check seen.len == 7  # base: nine states, two of them deferred
-    check frameWorkbook("shine").isNone  # base: no row named "shine"
+const NOTED = 263
+  ## Count states that second note allows: free, 25 for each single hold, and 81 for each pair.
 
 
-  test "the two deferred states are the ones that rest on the body":
-    check STATES_DEFERRED == ["closed", "half-closed"]  # base: its first two rows
-    check countCellsDeferred() == 9  # base: nine cells touch "closed" or "half-closed"
-    check CELLS.len - countCellsDeferred() == 18  # base: hand-to-hand remainder
+func count(kind: KindFinding): int = audit().countIt(it.kind == kind)
+  ## Count findings of one kind.
 
 
-  test "each of the 27 filled cells names a known pair of states, once":
-    check CELLS.len == 27  # base: 27 filled cells, read row by row
+func nameHold(row: Row): string =
+  ## Name hold of row as sheet does; empty where sheet has none.
+  for name in HOLDS_WORKBOOK:
+    if framesWorkbook(name)[0].hold == row.hold: return name
+
+
+
+suite "the frame holds":
+  test "each of the seven holds reads as a frame that the model has, and back":
+    var seen: seq[Frame]
+    for name in HOLDS_WORKBOOK:
+      let frames = framesWorkbook(name)
+      check frames.len > 0  # vocabulary: "frame hold" of its name
+      for target in frames:
+        check target.isValid
+        check target in FRAMES
+        check target notin seen
+        check nameWorkbook(target) == some(name)
+        seen.add target
+    check seen.len == FRAMES.len  # vocabulary: its seven holds leave no frame out
+    check framesWorkbook("shine").len == 0  # vocabulary: no hold named "shine"
+
+
+  test "one hold is two frames, since the sheet leaves open which arm is over":
+    # Its note leans to one state there, and its rotations list two.
+    for name in HOLDS_WORKBOOK:
+      let is_pair = name == "Left-to-left and Right-to-right"  # vocabulary: "X over Y, X around Y"
+      check framesWorkbook(name).len == (if is_pair: 2 else: 1)
+    let frames = framesWorkbook("Left-to-left and Right-to-right")
+    check compound(frames[0], frames[1]) == some(Compound.Cut)  # vocabulary: "cut*"
+    check count(KindFinding.HoldMerged) == 1
+
+
+  test "the variants name holds of the sheet":
+    for variant in VARIANTS: check variant.hold in HOLDS_WORKBOOK  # vocabulary: "variants"
+
+
+  test "the transition helpers are read, including the synonym":
+    check readHelper("collect") == some(Helper.Collect)  # vocabulary: "collect"
+    check readHelper("drop") == readHelper("flick")  # vocabulary: "flick*", drop with momentum
+    check readHelper("trace").isNone  # vocabulary: "trace*" goes across body
+    check readHelper("place").isNone  # vocabulary: "place*" is collect then drop
+    check readCompound(" cut ") == some(Compound.Cut)  # vocabulary: "cut*"
+    check readCompound("place") == some(Compound.Place)  # vocabulary: "place*"
+    check readCompound("collect").isNone  # vocabulary: "collect" has no star
+
+
+
+suite "the transitions":
+  test "each of the 16 filled cells names a known pair of holds, once":
+    check CELLS.len == 16  # transitions: 16 filled cells, read row by row
     for index, cell in CELLS:
-      check cell.source in STATES_WORKBOOK  # base: row of cell
-      check cell.destination in STATES_WORKBOOK  # base: column of cell
-      check cell.source != cell.destination  # base: no cell on its diagonal
-      check textCell(cell.source, cell.destination) == some(cell.text)  # base: cell's own words
+      check cell.source in HOLDS_WORKBOOK  # transitions: row of cell
+      check cell.destination in HOLDS_WORKBOOK  # transitions: column of cell
+      check cell.source != cell.destination  # transitions: "-" on its diagonal
+      check textCell(cell.source, cell.destination) == some(cell.text)
       for later in index + 1 ..< CELLS.len:
-        check not (CELLS[later].source == cell.source and
-            CELLS[later].destination == cell.destination)  # base: one cell for each row and column
+        check (CELLS[later].source, CELLS[later].destination) != (cell.source, cell.destination)
 
 
-  test "every cell naming a slide reaches a deferred state":
-    # Slide travels along body, so it needs place on body to reach.
+  test "every filled cell is exactly the move the model derives":
     for cell in CELLS:
-      if "slide" notin readCell(cell.text):
-        continue
-      check cell.source.isDeferred or cell.destination.isDeferred  # base: three "slide" cells
+      for source in framesWorkbook(cell.source):
+        for destination in framesWorkbook(cell.destination):
+          check classify(source, destination) == readHelper(cell.text)  # transitions: its word
+    check count(KindFinding.EdgeUnsupported) == 0
+    check count(KindFinding.HelperDiffers) == 0
 
 
-  test "the helper words of the ontology are read, including its synonyms":
-    check readHelper("collect") == some(Helper.Collect)  # base: "collect", as its cells write it
-    check readHelper("drop") == readHelper("flick")  # vocabulary: "flick", drop with momentum
-    check readHelper("pass").isNone  # base: "pass" names compound, not helper
-    check readHelper("slide").isNone  # base: "slide" cells, which reach deferred states
-    check readHelper("dip").isNone  # base: no cell writes "dip"
-    check readCompound(" cut ") == some(Compound.Cut)  # base: its two "cut" cells
-    check readCompound("pass") == readCompound("place")  # base: writes both words
-    check readCompound("collect").isNone  # base: "collect" names helper, not compound
-    check readCell("place, drop, collect").len == 3  # base: its longest cell, into "half-closed"
+  test "the filled cells are every move that the model has":
+    var pairs: seq[(string, string)]
+    for source in FRAMES:
+      for move in moves(source):
+        pairs.add (nameWorkbook(source).get, nameWorkbook(move.to).get)
+    check pairs.deduplicate.len == CELLS.len
+    for (source, destination) in pairs: check textCell(source, destination).isSome
+    check count(KindFinding.EdgeAbsent) == 0
+    check count(KindFinding.ReverseAbsent) == 0
+
+
+  test "the four hand-offs that the vocabulary stars have no cell":
+    let finds = audit().filterIt(it.kind == KindFinding.CompoundAbsent)
+    check finds.len == 4  # transitions: blank between each two holds of one follow's hand
+    for finding in finds: check "place" in finding.detail  # vocabulary: "place*"
 
 
 
-suite "the audit of the base sheet":
-  test "every checkable cell is exactly the move the model derives":
-    var moves_named, compounds = 0
-    for cell in CELLS:
-      if cell.source.isDeferred or cell.destination.isDeferred:
-        continue
+suite "the states":
+  test "every row is read into arms, and named again as the sheet names it":
+    check ROWS.len == 265  # states: its rows, read off all four pages
+    check ROWS.mapIt(it.name).deduplicate.len == 263
+    check ROWS.countIt(it.is_ticked) == 23  # states: "validated"
+    for row in ROWS:
+      check readRow(row.name).get.name == row.name
+      check some(row.hold) in HOLDS_WORKBOOK.mapIt(some(framesWorkbook(it)[0].hold))
+    for name in ["L-Lock–to–l", "L-Lock-Above–to–l", "L–to–x", "l–to–L", "Left to left", ""]:
+      check readRow(name).isNone
+
+
+  test "the rows stand by hold and then by name, as the sheet has them":
+    for i in 1..ROWS.high:
+      let (prev, curr) = (ROWS[i-1], ROWS[i])
+      checkpoint curr.name
+      check (prev.nameHold, prev.name) <= (curr.nameHold, curr.name)  # states: "hold", "state"
+
+
+  test "the ticked rows are each plain hold, and each hold of two like hands with one modifier":
+    var seen: seq[string]
+    for row in ROWS:
+      var count_wounds = 0
+      for who in Dancer: count_wounds += row.wounds[who].countIt(it.isSome)
       let
-        source = frameWorkbook(cell.source).get
-        destination = frameWorkbook(cell.destination).get
-        named = readCompound(cell.text)
-      if named.isSome:
-        inc compounds
-        check compound(source, destination) == named  # base: "pass" or "cut" cell
-        check route(source, destination).len == 2  # base: cell of compound names two moves
-        continue
-      inc moves_named
-      check classify(source, destination) == readHelper(cell.text)  # base: "collect" or "drop" cell
-      check readHelper(cell.text).isSome  # base: cell names one helper
-    check moves_named == 12  # base: six "collect" and six "drop" cells
-    check compounds == 6  # base: four "pass" cells and two "cut" cells
-    check moves_named + compounds == 18  # base: its 18 hand-to-hand cells
+        is_like = row.nameHold in ["Left to left", "Right to right"]
+        is_easy = count_wounds == 0 or (count_wounds == 1 and is_like)
+      checkpoint row.name
+      check row.is_ticked == (is_easy and row.name notin seen)  # states: "validated"
+      seen.add row.name
 
 
-  test "the checkable cells are every move between the states they name":
-    var derived = 0
-    for source in STATES_WORKBOOK:
-      for destination in STATES_WORKBOOK:
-        if source.isDeferred or destination.isDeferred:
-          continue
-        let
-          a = frameWorkbook(source).get
-          b = frameWorkbook(destination).get
-        if classify(a, b).isSome or compound(a, b).isSome:
-          inc derived
-    check derived == 18  # base: matches its 18 hand-to-hand cells, none over
+  test "a modifier stands on a hand that holds, and shows its height":
+    let row = readRow("L–to–l-wrap-high and R-Lock-Low–to–r").get
+    check row.wounds[Dancer.Follow][Side.Left] == some((Modifier.Wrap, Level.High))
+    check row.wounds[Dancer.Lead][Side.Right] == some((Modifier.Lock, Level.Low))
+    check row.wounds[Dancer.Lead][Side.Left].isNone
+    for row in ROWS:
+      for side in Side:
+        if row.wounds[Dancer.Lead][side].isSome: check row.hold[side].isSome
+        let site = if side == Side.Left: Site.LeftHand else: Site.RightHand
+        if row.wounds[Dancer.Follow][side].isSome: check some(site) in row.hold
 
 
-  test "nothing in the hand-to-hand part of the sheet disagrees":
+  test "every row with one connection is there, and nothing else with one":
+    let
+      single = ROWS.filterIt(it.hold.countIt(it.isSome) == 1).mapIt(it.name)
+      noted = rowsNoted().filterIt(it.hold.countIt(it.isSome) == 1).mapIt(it.name)
+    check single.len == 100  # states: 25 rows for each of four holds
+    check single.deduplicate.len == 100
+    for name in noted: check name in single
+
+
+  test "with two connections, the rows allow one modifier for each and not for each dancer":
+    check rowsNoted().len == NOTED  # note 2: one modifier at most for each dancer
+    check count(KindFinding.RowDoubled) == 64  # states: as "L-Lock-Low–to–l and R-Lock-Low–to–r"
+    check count(KindFinding.RowAbsent) == 64  # note 2: as "L-Lock-Low–to–l-lock-low and R–to–r"
     for finding in audit():
-      check finding.kind notin {
-        KindFinding.EdgeAbsent,
-        KindFinding.ReverseAbsent,
-        KindFinding.EdgeCompound,
-        KindFinding.HelperDiffers,
-        KindFinding.EdgeUnsupported,
-      }  # base: none of its 18 hand-to-hand cells disagrees
+      if finding.kind == KindFinding.RowAbsent:
+        check not readRow(finding.subject).get.isDoubled
 
 
-  test "what is left is two deferred states and one missing frame":
-    var counted: array[KindFinding, int]
-    for finding in audit():
-      inc counted[finding.kind]
-    check counted[KindFinding.StateDeferred] == 2  # base: "closed" and "half-closed"
-    check counted[KindFinding.FrameAbsent] == 1  # base: no row for free frame
-    check audit().len == 3  # base: two deferred states, and no row for free frame
-
-
-  test "the missing frame is the one where nobody is holding on":
-    for finding in audit():
-      if finding.kind != KindFinding.FrameAbsent:
-        continue
-      check finding.subject == "free"  # base: sheet has no such row
+  test "two rows stand twice, and 32 would hold one hand low and high at once":
+    let twice = audit().filterIt(it.kind == KindFinding.RowRepeated).mapIt(it.subject)
+    check twice == @["L–to–l and R–to–r", "L–to–r and R–to–l"]
+    check count(KindFinding.RowSplit) == 32  # states: as "L-Lock-High–to–l-lock-low"
+    for row in ROWS:
+      if row.is_ticked: check not (row.isSplit or row.isDoubled)  # states: "validated"

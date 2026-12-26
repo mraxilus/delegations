@@ -14,7 +14,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import ../src/dance_ontology
 
@@ -52,20 +52,20 @@ proc printMatrix() =
 
 
 proc printAudit() =
-  ## Report what model says about workbook, grouped by kind.
+  ## Report what model says about workbook, grouped by kind, with first few of each.
+  const shown_most = 4
   let findings = audit()
-  echo "\naudit of the base sheet (", findings.len, " findings, ",
-    CELLS.len - countCellsDeferred(), " of ", CELLS.len, " cells checkable):"
+  echo "\naudit of the workbook (", findings.len, " findings, ", CELLS.len, " cells, ",
+    ROWS.len, " rows of states):"
   for kind in KindFinding:
-    var is_shown = false
-    for finding in findings:
-      if finding.kind != kind:
-        continue
-      if not is_shown:
-        echo "\n  ", kind, ":"
-        is_shown = true
+    let found = findings.filterIt(it.kind == kind)
+    if found.len == 0: continue
+    echo "\n  ", kind, " (", found.len, "):"
+    for i, finding in found:
+      if i == shown_most: break
       echo "    ", finding.subject
       echo "      ", finding.detail
+    if found.len > shown_most: echo "    and ", found.len - shown_most, " more"
 
 
 when isMainModule:

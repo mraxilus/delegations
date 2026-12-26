@@ -1,198 +1,156 @@
-## Hold `base` sheet of partner-work workbook and audit it against derived
-##     model.
+## Hold workbook of Architect as data, and audit it against derived model and against its own notes.
 ##
-## Workbook is source from which ontology grew, so it is treated as evidence
-##     rather than as truth.
-##   Every cell is checked against move that physics gives for same pair of frames.
-##     Every disagreement is reported with its kind.
-##   Cost of transcribing sheet here as data: twenty-seven cells copied and kept by hand.
-##     Each must be copied again if workbook is ever re-read.
-##     Accepted -- keeping sheet here as data means audit is test, not memory of one afternoon's
-##         reading.
+## Workbook is source from which ontology grew, so it is evidence rather than truth.
+##   Each cell is checked against move that physics gives for same pair of holds.
+##   Each row of states is checked against rule that workbook writes in its second note.
+##     Every disagreement is reported with its kind, and nothing is mended here.
+##   Cost of keeping it as data: 16 cells here, and 265 rows in `workbook-states.json`.
+##     All were read off PDF that Architect gave on 2026-12-26, and are read again if it changes.
+##     Accepted -- audit is then test, and not memory of one reading.
 ##
-##   |-------------------|-------------------------------------------------|
-##   | Code              | Workbook's Own Words                            |
-##   |-------------------|-------------------------------------------------|
-##   | `Cell`            | one filled cell of `base` sheet                 |
-##   | `STATES_WORKBOOK` | sheet's row/column headings, in sheet order     |
-##   | `Helper.Collect`  | "collect"                                       |
-##   | `Helper.Drop`     | "drop"; "flick" when led with momentum          |
-##   | `Compound.Place`  | "pass"; "place"                                 |
-##   | `Compound.Cut`    | "cut"                                           |
-##   | `STATES_DEFERRED` | "closed", "half-closed"                         |
-##   |-------------------|-------------------------------------------------|
+##   |-------------------|-------------------------------------------------------------|
+##   | Code              | Workbook's Own Words                                        |
+##   |-------------------|-------------------------------------------------------------|
+##   | `HOLDS_WORKBOOK`  | "frame hold", in order of its transitions                   |
+##   | `Cell`            | one filled cell of its transitions: "collect" or "drop"     |
+##   | `Row`             | one row of its states, under "hold" and "state"             |
+##   | `Row.is_ticked`   | "validated"                                                 |
+##   | `Wound`           | "Left modifier" with "Left level", and same of other arms   |
+##   | `VARIANTS`        | "half-closed", "closed"                                     |
+##   | `Helper.Drop`     | "drop"; "flick*" when led with momentum                     |
+##   | `Compound.Place`  | "place*"                                                    |
+##   | `Compound.Cut`    | "cut*"                                                      |
+##   |-------------------|-------------------------------------------------------------|
 ##
-## Transcription is of `base` sheet only.
-##   Sheet `rotations` and twelve turn sheets carry headers and no cells.
-##     Only exceptions are three entries in `rotations`, which `rotation.nim` records instead.
+## State is named by its arms, as `L-Lock-Low–to–l and R–to–r`.
+##   Capital names arm of lead, and small letter arm of follow.
+##   Modifier and its level follow arm that has one, and open arm shows nothing.
+##     So height of open connection, facing and turns are in no name, and states have no column.
+##     Rotations have columns for heights and turns, with two cells filled.
+##     Level `above` stands in vocabulary alone.
 ##
-## Two of sheet's nine states, `closed` and `half-closed`, rest lead hand on
-##     follow's body rather than on hand.
-##   So they are outside hand-to-hand model and are reported as deferred
-##       rather than checked.
-##   Cost of deferring rather than forcing them into frames:
-##     Every cell that touches them goes unaudited until rotation axis arrives.
-##       Routine `countCellsDeferred` counts them.
-##     Accepted -- reading them as hand-to-hand duplicates rows sheet already has.
-##       It also contradicts six of its cells (`STATES_DEFERRED`).
+## One hold of workbook is two frames here: `Left-to-left and Right-to-right`.
+##   Its note leans to one state, whichever arm lies over other, and leaves it open.
+##     Its rotations still list two apart: Left-to-left over Right-to-right, then other way.
+##   Model keeps two, since one `cut` joins them (`frame.position`).
+##
+## Sheet of rotations has two filled cells, which `rotation.nim` records instead.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[json, options, strutils]
 
-import ./[frame, transition]
+import ./[frame, rotation, transition]
 
 
 
 #[ Transcription ]#
 
-type  #  Define cells of sheet, and what audit finds in them.
-  Cell* = object  ## Define one filled cell of workbook's transition matrix.
-    source* {.requiresInit.}, destination* {.requiresInit.}: string
-      ## Hold workbook names of row and column.
-    text* {.requiresInit.}: string  ## Hold helpers that cell names, in cell's words.
+type  #  Define parts of workbook, and what audit finds in them.
+  Cell* = object  ## Define one filled cell of transitions.
+    source* {.requiresInit.}, destination* {.requiresInit.}: string  ## Hold row and column.
+    text* {.requiresInit.}: string  ## Hold helper that cell names, in its own words.
 
-  KindFinding* {.pure.} = enum  ## Define way workbook and model relate.
-    StateDeferred,  ## Mark state that rests hand on body, outside this model.
-    FrameAbsent,  ## Report frame that model derives and workbook has no row for.
-    EdgeAbsent,  ## Report single move between two checkable states, cell empty.
+  Wound* = tuple[modifier: Modifier, level: Level]  ## Define how arm is modified, and how high.
+
+  Row* = object  ## Define one row of states: arms that hold, and how each one is modified.
+    hold*: array[Side, Option[Site]]
+    wounds*: array[Dancer, array[Side, Option[Wound]]]  ## Hold modifier of each arm, if any.
+    is_ticked*: bool  ## Say whether Architect ticked row as validated.
+
+  KindFinding* {.pure.} = enum  ## Define way workbook and model relate, or row and its note.
+    HoldMerged,  ## Report hold that is two frames of model, one for each arm on top.
+    EdgeAbsent,  ## Report single move between two holds, cell empty.
     ReverseAbsent,  ## Report filled cell whose mirror cell is empty, though moves reverse.
-    EdgeCompound,  ## Report cell naming sequence, so transition rather than move.
+    CompoundAbsent,  ## Report compound move between two holds, cell empty.
     HelperDiffers,  ## Report cell naming helper other than derived one.
-    EdgeUnsupported  ## Report filled cell that model gives no single move for.
+    EdgeUnsupported,  ## Report filled cell that model gives no single move for.
+    RowRepeated,  ## Report row that stands twice.
+    RowDoubled,  ## Report row with two modifiers on one dancer, which second note leaves out.
+    RowAbsent,  ## Report state that second note allows, and that has no row.
+    RowSplit  ## Report row whose joined hands would be low and high at once.
 
   Finding* = object  ## Define one thing audit has to say about workbook.
     kind*: KindFinding
-    subject*: string  ## Name frame, state or pair of states finding concerns.
-    detail*: string  ## Hold what model says, in ontology's vocabulary.
+    subject*: string  ## Name hold, state or pair of holds finding concerns.
+    detail*: string  ## Hold what model or note says, in ontology's vocabulary.
 
-const  #  Hold `base` sheet as data: its states, and every filled cell.
-  STATES_WORKBOOK*: array[9, string] = [
-    "closed",
-    "half-closed",
+const  #  Hold holds, transitions and states of workbook, in its own order.
+  HOLDS_WORKBOOK*: array[7, string] = [
+    "Free",
     "Left to left",
     "Left to right",
     "Right to left",
     "Right to right",
-    "Left-to-left over Right-to-right",
+    "Left-to-left and Right-to-right",
     "Left-to-right and Right-to-left",
-    "Right-to-right over Left-to-left",
-  ]  ## Name rows and columns of `base` sheet, in sheet's order.
-  CELLS*: array[27, Cell] = [
-    Cell(source: "closed", destination: "half-closed", text: "drop"),
-    Cell(source: "closed", destination: "Left to right", text: "drop"),
-    Cell(source: "closed", destination: "Left-to-right and Right-to-left", text: "slide"),
-    Cell(source: "half-closed", destination: "closed", text: "collect"),
-    Cell(source: "half-closed", destination: "Right to left", text: "slide"),
-    Cell(source: "Left to left", destination: "half-closed", text: "place, collect"),
-    Cell(source: "Left to left", destination: "Right to left", text: "pass"),
-    Cell(source: "Left to left", destination: "Left-to-left over Right-to-right", text: "collect"),
-    Cell(source: "Left to left", destination: "Right-to-right over Left-to-left", text: "collect"),
-    Cell(source: "Left to right", destination: "closed", text: "collect"),
-    Cell(source: "Left to right", destination: "Right to right", text: "pass"),
+  ]
+  VARIANTS*: array[2, tuple[name, hold: string]] = [
+    ("half-closed", "Left to right"),
+    ("closed", "Left-to-left and Right-to-right"),
+  ]  ## Give other names that vocabulary has for two of its holds.
+  CELLS*: array[16, Cell] = [
+    Cell(source: "Free", destination: "Left to left", text: "collect"),
+    Cell(source: "Free", destination: "Left to right", text: "collect"),
+    Cell(source: "Free", destination: "Right to left", text: "collect"),
+    Cell(source: "Free", destination: "Right to right", text: "collect"),
+    Cell(source: "Left to left", destination: "Free", text: "drop"),
+    Cell(source: "Left to left", destination: "Left-to-left and Right-to-right", text: "collect"),
+    Cell(source: "Left to right", destination: "Free", text: "drop"),
     Cell(source: "Left to right", destination: "Left-to-right and Right-to-left", text: "collect"),
-    Cell(source: "Right to left", destination: "Left to left", text: "pass"),
+    Cell(source: "Right to left", destination: "Free", text: "drop"),
     Cell(source: "Right to left", destination: "Left-to-right and Right-to-left", text: "collect"),
-    Cell(source: "Right to right", destination: "Left to right", text: "pass"),
-    Cell(
-      source: "Right to right",
-      destination: "Left-to-left over Right-to-right",
-      text: "collect",
-    ),
-    Cell(
-      source: "Right to right",
-      destination: "Right-to-right over Left-to-left",
-      text: "collect",
-    ),
-    Cell(
-      source: "Left-to-left over Right-to-right",
-      destination: "half-closed",
-      text: "place, drop, collect",
-    ),
-    Cell(source: "Left-to-left over Right-to-right", destination: "Left to left", text: "drop"),
-    Cell(source: "Left-to-left over Right-to-right", destination: "Right to right", text: "drop"),
-    Cell(
-      source: "Left-to-left over Right-to-right",
-      destination: "Right-to-right over Left-to-left",
-      text: "cut",
-    ),
-    Cell(source: "Left-to-right and Right-to-left", destination: "closed", text: "slide"),
+    Cell(source: "Right to right", destination: "Free", text: "drop"),
+    Cell(source: "Right to right", destination: "Left-to-left and Right-to-right", text: "collect"),
+    Cell(source: "Left-to-left and Right-to-right", destination: "Left to left", text: "drop"),
+    Cell(source: "Left-to-left and Right-to-right", destination: "Right to right", text: "drop"),
     Cell(source: "Left-to-right and Right-to-left", destination: "Left to right", text: "drop"),
     Cell(source: "Left-to-right and Right-to-left", destination: "Right to left", text: "drop"),
-    Cell(source: "Right-to-right over Left-to-left", destination: "Left to left", text: "drop"),
-    Cell(source: "Right-to-right over Left-to-left", destination: "Right to right", text: "drop"),
-    Cell(
-      source: "Right-to-right over Left-to-left",
-      destination: "Left-to-left over Right-to-right",
-      text: "cut",
-    ),
-  ]  ## Hold every filled cell of `base` sheet, read row by row.
+  ]  ## Hold every filled cell of transitions, read row by row.
+  JOINER_HANDS = "–to–"  ## Join two hands of connection in name of state.
+  JOINER_LINKS = " and "  ## Join two connections there.
+  STATES_WORKBOOK = staticRead("workbook-states.json")
+    ## Hold names of rows, and of ticked ones, as workbook writes them.
 
 
 
-#[ Workbook Reading ]#
+#[ Holds and Moves ]#
 
-const STATES_DEFERRED* = ["closed", "half-closed"]
-  ## Name states that rest lead hand on follow's body.
-  ##   Both are forced to be body-contact frames by cells that reach them.
-  ##     `slide` keeps contact, and contact can only travel along body.
-  ##       No path runs between follow's two hands, because space between them is empty air.
-  ##     So lead's right hand must start on follow, not in their hand, in two cells.
-  ##       One is `half-closed --slide--> Right to left`.
-  ##       Other is `closed --slide--> Left-to-right and Right-to-left`.
-  ##   Read instead as vocabulary sheet does, they duplicate rows sheet already has.
-  ##     That reading also contradicts six of its cells.
-  ##     There `half-closed` is `Left to right`, and `closed` is
-  ##         `Left-to-left and Right-to-right`.
-  ##   Either way they need place on body, so they wait for rotation axis.
-
-
-func frameWorkbook*(name: string): Option[Frame] =
-  ## Read workbook state name as hand-to-hand frame, where it is one.
+func framesWorkbook*(name: string): seq[Frame] =
+  ## Read hold of workbook as frames of model: two where forearms overlap, and one elsewhere.
   ##   Reading is by hand, and not through `describe`, so audit compares workbook with model.
   ##     Through model's own names, one fault in `describe` would move row and audit alike.
   ##       Audit would then agree with itself.
-  ##     Cost: seven frames kept by hand, as twenty-seven cells are.
-  var built = Frame()
+  ##     Cost: seven holds kept by hand, as sixteen cells are.
+  func held(left, right: Option[Site]; over = none(Side)): Frame =
+    ## Hold frame by hand that each lead hand takes.
+    Frame(hold: [left, right], over: over)
   case name
-  of "Left to left":
-    built.hold[Side.Left] = some(Site.LeftHand)
-  of "Left to right":
-    built.hold[Side.Left] = some(Site.RightHand)
-  of "Right to left":
-    built.hold[Side.Right] = some(Site.LeftHand)
-  of "Right to right":
-    built.hold[Side.Right] = some(Site.RightHand)
-  of "Left-to-left over Right-to-right":
-    built.hold[Side.Left] = some(Site.LeftHand)
-    built.hold[Side.Right] = some(Site.RightHand)
-    built.over = some(Side.Left)
-  of "Right-to-right over Left-to-left":
-    built.hold[Side.Left] = some(Site.LeftHand)
-    built.hold[Side.Right] = some(Site.RightHand)
-    built.over = some(Side.Right)
-  of "Left-to-right and Right-to-left":
-    built.hold[Side.Left] = some(Site.RightHand)
-    built.hold[Side.Right] = some(Site.LeftHand)
-  else:
-    return none(Frame)
-  some(built)
+  of "Free": @[held(none(Site), none(Site))]
+  of "Left to left": @[held(some(Site.LeftHand), none(Site))]
+  of "Left to right": @[held(some(Site.RightHand), none(Site))]
+  of "Right to left": @[held(none(Site), some(Site.LeftHand))]
+  of "Right to right": @[held(none(Site), some(Site.RightHand))]
+  of "Left-to-left and Right-to-right":
+    @[
+      held(some(Site.LeftHand), some(Site.RightHand), some(Side.Left)),
+      held(some(Site.LeftHand), some(Site.RightHand), some(Side.Right)),
+    ]
+  of "Left-to-right and Right-to-left": @[held(some(Site.RightHand), some(Site.LeftHand))]
+  else: @[]
 
 
 func nameWorkbook*(target: Frame): Option[string] =
-  ## Get workbook's name for frame, where workbook has one.
-  for name in STATES_WORKBOOK:
-    if frameWorkbook(name) == some(target):
-      return some(name)
+  ## Get workbook's name for hold of frame, where workbook has one.
+  for name in HOLDS_WORKBOOK:
+    if target in framesWorkbook(name): return some(name)
   none(string)
 
 
 func readHelper*(word: string): Option[Helper] =
-  ## Read one move from cell, including workbook's synonyms.
-  ##   `slide` and `trace` are absent because they slide hand along partner.
-  ##     Every cell that names one reaches deferred state.
-  ##   `pass`, `place` and `cut` are absent because they are compound moves; `readCompound`
-  ##       reads those.
+  ## Read one move from workbook, including its synonym.
+  ##   `trace` is absent, since it slides hand along partner, and needs place on body.
+  ##   `place` and `cut` are absent because they are compound moves (`readCompound`).
   case word.strip()
   of "collect": some(Helper.Collect)
   of "drop", "flick": some(Helper.Drop)
@@ -200,170 +158,226 @@ func readHelper*(word: string): Option[Helper] =
 
 
 func readCompound*(word: string): Option[Compound] =
-  ## Read one compound move from cell, in any of words workbook uses.
+  ## Read one compound move from workbook, which stars both.
   case word.strip()
-  of "pass", "place": some(Compound.Place)
+  of "place": some(Compound.Place)
   of "cut": some(Compound.Cut)
   else: none(Compound)
 
 
-func readCell*(text: string): seq[string] =
-  ## Split cell into helper words it names, in order.
-  for word in text.split(','):
-    let trimmed = word.strip()
-    if trimmed.len > 0:
-      result.add trimmed
-
-
 func textCell*(source, destination: string): Option[string] =
-  ## Get text of one cell of workbook, where cell is filled.
+  ## Get text of one cell of transitions, where cell is filled.
   for cell in CELLS:
-    if cell.source == source and cell.destination == destination:
-      return some(cell.text)
+    if cell.source == source and cell.destination == destination: return some(cell.text)
   none(string)
 
-func isDeferred*(name: string): bool = name in STATES_DEFERRED
-  ## Test whether workbook state waits for place on body.
 
 
-func countCellsDeferred*(): int =
-  ## Count cells that cannot be checked until body sites arrive.
-  for cell in CELLS:
-    if cell.source.isDeferred or cell.destination.isDeferred:
-      inc result
+#[ Names of States ]#
+
+func name*(row: Row): string =
+  ## Name state as workbook does: `L-Lock-Low–to–l and R–to–r`.
+  func arm(letter: string, wound: Option[Wound]): string =
+    ## Name arm, with its modifier and level where it has one.
+    result = letter
+    if wound.isSome: result.add "-" & $wound.get.modifier & "-" & $wound.get.level
+  for side in Side:
+    if row.hold[side].isNone: continue
+    if result.len > 0: result.add JOINER_LINKS
+    let
+      site = row.hold[side].get
+      wound = row.wounds[Dancer.Follow][if site == Site.LeftHand: Side.Left else: Side.Right]
+    result.add nameBrief(side).arm(row.wounds[Dancer.Lead][side])
+    result.add JOINER_HANDS & toLowerAscii(nameBrief(site).arm(wound))
+  if result.len == 0: result = "Free"
+
+
+func readRow*(name: string): Option[Row] =
+  ## Read name of state back into its arms, where it is one.
+  func wound(modifier, level: string): Option[Wound] =
+    ## Read modifier with its level, where both are ones that workbook has.
+    for own in Modifier:
+      for height in [Level.High, Level.Low]:
+        if cmpIgnoreCase($own, modifier) == 0 and cmpIgnoreCase($height, level) == 0:
+          return some((own, height))
+  var row: Row
+  if name == "Free": return some(row)
+  for link in name.split(JOINER_LINKS):
+    let ends = link.split(JOINER_HANDS)
+    if ends.len != 2: return none(Row)
+    var sides: array[Dancer, Side]
+    for who in Dancer:
+      let words = ends[ord(who)].split('-')
+      if words.len notin [1, 3] or toUpperAscii(words[0]) notin ["L", "R"]: return none(Row)
+      sides[who] = if toUpperAscii(words[0]) == "L": Side.Left else: Side.Right
+      if words.len == 1: continue
+      row.wounds[who][sides[who]] = wound(words[1], words[2])
+    row.hold[sides[Dancer.Lead]] =
+      some(if sides[Dancer.Follow] == Side.Left: Site.LeftHand else: Site.RightHand)
+  if row.name == name: some(row) else: none(Row)
+
+
+proc constructRows(): seq[Row] {.compileTime.} =
+  ## Read every row of states, in order of workbook.
+  let states = parseJson(STATES_WORKBOOK)
+  for state in states["states"]:
+    var row = readRow(state.getStr).get
+    for ticked in states["validated"]:
+      if ticked == state: row.is_ticked = true
+    # Tick stands on first of two rows that repeat.
+    for earlier in result:
+      if earlier.name == row.name: row.is_ticked = false
+    result.add row
+
+const ROWS* = constructRows()  ## Hold every row of states, in order of workbook.
+
+
+func isDoubled*(row: Row): bool =
+  ## Test whether one dancer has two modifiers.
+  for who in Dancer:
+    if row.wounds[who][Side.Left].isSome and row.wounds[who][Side.Right].isSome: return true
+
+
+func isSplit*(row: Row): bool =
+  ## Test whether one connection is modified low at one end and high at other.
+  ##   Joined hands are in one place, so they are at one height.
+  for side in Side:
+    if row.hold[side].isNone: continue
+    let
+      own = row.wounds[Dancer.Lead][side]
+      other =
+        row.wounds[Dancer.Follow][
+          if row.hold[side].get == Site.LeftHand: Side.Left else: Side.Right]
+    if own.isSome and other.isSome and own.get.level != other.get.level: return true
+
+
+func rowsNoted*(): seq[Row] =
+  ## List every state that second note of workbook allows: one modifier at most for each dancer.
+  const levels_modified = [Level.High, Level.Low]
+  func ways(held: array[Side, bool]): seq[array[Side, Option[Wound]]] =
+    ## List ways arms of one dancer are modified: none, or one that holds.
+    result.add default(array[Side, Option[Wound]])
+    for side in Side:
+      if not held[side]: continue
+      for modifier in Modifier:
+        for level in levels_modified:
+          var wounds: array[Side, Option[Wound]]
+          wounds[side] = some((modifier, level))
+          result.add wounds
+
+  for name in HOLDS_WORKBOOK:
+    let
+      hold = framesWorkbook(name)[0].hold
+      by_lead = [hold[Side.Left].isSome, hold[Side.Right].isSome]
+      by_follow = [some(Site.LeftHand) in hold, some(Site.RightHand) in hold]
+    for lead in ways(by_lead):
+      for follow in ways(by_follow): result.add Row(hold: hold, wounds: [lead, follow])
 
 
 
 #[ Audit ]#
 
-func auditStates(): seq[Finding] =
-  ## Report states held back for want of place on body.
-  for name in STATES_DEFERRED:
-    var touched = 0
-    for cell in CELLS:
-      if cell.source == name or cell.destination == name:
-        inc touched
+func auditHolds(): seq[Finding] =
+  ## Report holds that model splits by which arm lies over other.
+  for name in HOLDS_WORKBOOK:
+    let frames = framesWorkbook(name)
+    if frames.len < 2: continue
     result.add Finding(
-      kind: KindFinding.StateDeferred,
+      kind: KindFinding.HoldMerged,
       subject: name,
-      detail: "rests the lead's right hand on the follow rather than in their " &
-          "hand, so it waits for the rotation axis; " & $touched &
-          " of the sheet's " & $CELLS.len & " cells touch it",
-    )
-
-
-func auditFrames(): seq[Finding] =
-  ## Report frames that model derives and workbook never names.
-  for target in FRAMES:
-    if nameWorkbook(target).isSome:
-      continue
-    result.add Finding(
-      kind: KindFinding.FrameAbsent,
-      subject: target.describe,
-      detail: "the model derives " & $moves(target).len &
-          " moves from it, and the sheet has no row for it",
+      detail: "one hold of the workbook is " & $frames.len & " frames of the model, one `cut` " &
+          "apart: `" & frames[0].describe & "` and `" & frames[1].describe & "`",
     )
 
 
 func auditCells(): seq[Finding] =
   ## Report cells that disagree with move that model gives.
   for cell in CELLS:
-    if cell.source.isDeferred or cell.destination.isDeferred:
-      continue
     let
-      source = frameWorkbook(cell.source).get
-      destination = frameWorkbook(cell.destination).get
-      helper = classify(source, destination)
-      words = readCell(cell.text)
       subject = cell.source & " -> " & cell.destination
-    if words.len > 1:
-      result.add Finding(
-        kind: KindFinding.EdgeCompound,
-        subject: subject,
-        detail: "cell names " & $words.len & " helpers; the model derives a transition of " &
-            $route(source, destination).len & " moves, so this is a transition, not a move",
-      )
-      continue
-    let
-      named_helper = readHelper(words[0])
-      named_compound = readCompound(words[0])
-      derived_compound = compound(source, destination)
-    if named_compound.isSome:
-      # Cell naming compound move is right where both hold:
-      #   Model derives that compound move for pair.
-      #   Compound move is two moves long.
-      if derived_compound == named_compound and
-          route(source, destination).len == 2:
-        continue
-      result.add Finding(
-        kind: KindFinding.HelperDiffers,
-        subject: subject,
-        detail: "cell says '" & cell.text & "'; the model derives " &
-            (if derived_compound.isSome: $derived_compound.get else: "no compound move"),
-      )
-      continue
-    if helper.isNone:
-      result.add Finding(
-        kind: KindFinding.EdgeUnsupported,
-        subject: subject,
-        detail: "no move and no compound move joins these frames; the shortest " &
-            "transition is " & $route(source, destination).len & " moves",
-      )
-      continue
-    if named_helper.isNone or named_helper.get != helper.get:
-      result.add Finding(
-        kind: KindFinding.HelperDiffers,
-        subject: subject,
-        detail: "cell says '" & cell.text & "'; the model derives " & manner(helper.get),
-      )
+      named = readHelper(cell.text)
+    for source in framesWorkbook(cell.source):
+      for destination in framesWorkbook(cell.destination):
+        let helper = classify(source, destination)
+        if helper.isNone:
+          result.add Finding(
+            kind: KindFinding.EdgeUnsupported,
+            subject: subject,
+            detail: "no move joins these frames; the shortest transition is " &
+                $route(source, destination).len & " moves",
+          )
+        elif named != helper:
+          result.add Finding(
+            kind: KindFinding.HelperDiffers,
+            subject: subject,
+            detail: "cell says '" & cell.text & "'; the model derives " & manner(helper.get),
+          )
 
 
 func auditEdges(): seq[Finding] =
-  ## Report moves between checkable states that workbook leaves blank.
-  for source_name in STATES_WORKBOOK:
-    for destination_name in STATES_WORKBOOK:
-      if source_name == destination_name or source_name.isDeferred or
-          destination_name.isDeferred:
-        continue
+  ## Report moves and compound moves between two holds that workbook leaves blank.
+  for source_name in HOLDS_WORKBOOK:
+    for destination_name in HOLDS_WORKBOOK:
+      if source_name == destination_name or textCell(source_name, destination_name).isSome: continue
       let
-        source = frameWorkbook(source_name).get
-        destination = frameWorkbook(destination_name).get
+        source = framesWorkbook(source_name)[0]
+        destination = framesWorkbook(destination_name)[0]
+        subject = source_name & " -> " & destination_name
         helper = classify(source, destination)
         named = compound(source, destination)
-        filled = textCell(source_name, destination_name)
-      if (helper.isNone and named.isNone) or filled.isSome:
-        continue
-      let
-        subject = source_name & " -> " & destination_name
         reversed = textCell(destination_name, source_name)
-        derived =
-          if helper.isSome:
-            let move = Move(
-              helper: helper.get,
-              side: sideActing(source, destination),
-              to: destination,
-            )
-            manner(helper.get) & ": " & phrase(source, move)
-          else:
-            named.get.name & ": " & phraseCompound(source, destination)
-      if reversed.isSome:
+      if helper.isSome and reversed.isSome:
         result.add Finding(
           kind: KindFinding.ReverseAbsent,
           subject: subject,
           detail: "the sheet fills the opposite cell with '" & reversed.get &
-              "'; every move reverses, so this one is " & derived,
+              "'; every move reverses, so this one is " & manner(helper.get),
         )
-      else:
+      elif helper.isSome:
         result.add Finding(
           kind: KindFinding.EdgeAbsent,
           subject: subject,
-          detail: "the model derives " & derived,
+          detail: "the model derives " & manner(helper.get),
+        )
+      elif named.isSome:
+        result.add Finding(
+          kind: KindFinding.CompoundAbsent,
+          subject: subject,
+          detail: "the vocabulary stars `" & named.get.name & "`, and the model derives it here: " &
+              phraseCompound(source, destination),
         )
 
 
-func audit*(): seq[Finding] =
-  ## Report everything model has to say about workbook's `base` sheet.
-  result.add auditStates()
-  result.add auditFrames()
-  result.add auditCells()
-  result.add auditEdges()
+func auditRows(): seq[Finding] =
+  ## Report rows of states that break second note, or that no two joined hands can take.
+  var names: seq[string]
+  for row in ROWS:
+    let name = row.name
+    if name in names:
+      result.add Finding(
+        kind: KindFinding.RowRepeated, subject: name, detail: "the sheet holds this row twice")
+    names.add name
+    if row.isDoubled:
+      result.add Finding(
+        kind: KindFinding.RowDoubled,
+        subject: name,
+        detail: "the row gives one dancer two modifiers, which note 2 of the sheet leaves out",
+      )
+    if row.isSplit:
+      result.add Finding(
+        kind: KindFinding.RowSplit,
+        subject: name,
+        detail: "the joined hands are in one place, so they cannot be low and high at once",
+      )
+  for row in rowsNoted():
+    if row.name in names: continue
+    result.add Finding(
+      kind: KindFinding.RowAbsent,
+      subject: row.name,
+      detail: "note 2 of the sheet allows this state, and no row holds it" &
+          (if row.isSplit: ", though its joined hands would be low and high at once" else: ""),
+    )
+
+
+func audit*(): seq[Finding] = auditHolds() & auditCells() & auditEdges() & auditRows()
+  ## Report everything model has to say about workbook.

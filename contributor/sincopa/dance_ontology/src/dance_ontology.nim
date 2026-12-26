@@ -25,13 +25,13 @@
 ##   | `rotation`   | unfinished rotation axis: twist, capacity, wraps and locks           |
 ##   | `spokes`     | only where couple are and where they can go next                     |
 ##   | `transition` | relation: moves, compound moves, and transitions between frames      |
-##   | `workbook`   | `base` sheet as data, audited against derived model                  |
+##   | `workbook`   | workbook as data, audited against derived model and its own notes    |
 ##   |--------------|----------------------------------------------------------------------|
 ##
 ## Order of module bootstrapping, each module on one line naming all it imports:
 ##   frame -> transition
 ##   [frame, measure] -> rotation
-##   [frame, transition] -> workbook
+##   [frame, rotation, transition] -> workbook
 ##   measure -> draw/geometry
 ##   [measure, rotation] -> draw/terms
 ##   draw/terms -> draw/style
