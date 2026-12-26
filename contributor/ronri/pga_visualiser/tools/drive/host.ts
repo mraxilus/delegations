@@ -1,5 +1,6 @@
-// Check page saves through artifact host's own save where host offers one; not Nim because
-//   what is under check is page's reach for `window.claude`, which only browser holds.
+// Check page saves through artifact host's own save where host offers one, and looks there as it
+//   does elsewhere; not Nim because what is under check is page's reach for `window.claude`, and
+//   boxes that browser lays out, which only browser holds.
 //   Host is stood in for: script put in before page's own records every save it is handed
 //   and answers as it is told. Real host asks reader to confirm; that prompt is host's and
 //   out of reach here, so check holds page to contract of `claude.use("downloads")` alone.
@@ -7,7 +8,7 @@
 //   frames, so loaded machine takes longer to reach same verdict and never reaches another.
 
 import type { Browser } from '@playwright/test';
-import { simulateClock, waitUntil } from './clock';
+import { advanceFrames, simulateClock, waitUntil } from './clock';
 import { report } from './report';
 
 /** One save host was handed: name page asked for, and bytes. */
@@ -303,5 +304,96 @@ export async function driveHostSave(
   );
 
   report('the page on the artifact host raised no error', errors.length === 0, errors.join(' | '));
+  await page.close();
+}
+
+
+/** Style host writes above page it publishes, word for word as it stood there on 2026-12-26.
+ *
+ *  Host puts whole page in body of document of its own, so page's rules come later and win,
+ *  and every property page leaves unsaid falls to host's.
+ */
+const STYLE_HOST = ':root{color-scheme:light}' +
+  'body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;' +
+  'background:#fff;color:#000}img{max-width:100%}' +
+  '[hidden]:not([hidden=until-found i]){display:none!important}';
+
+/** Property of host's style that page may take from it.
+ *
+ *  Browser draws `normal`, which page leaves standing, as it draws `light`.
+ */
+const PROPERTY_FREE = 'color-scheme';
+
+/** Fewest elements each state below reads, so state that shows nothing cannot pass. */
+const ELEMENTS_LEAST = 300;
+
+/** States whose every box is read under host's style: each opens one more part of page. */
+const STATES_STYLED: readonly (readonly [string, () => void])[] = [
+  ['the opening view', () => undefined],
+  ['every section open', () => {
+    document.getElementById('button-drawer')?.click();
+    for (const header of document.querySelectorAll('#drawer .section:not(.open) .section-header')) {
+      (header as HTMLElement).click();
+    }
+  }],
+  ['the editor of a new object', () => document.getElementById('button-add')?.click()],
+  ['the help', () => document.getElementById('button-help')?.click()],
+];
+
+/** Assert host's style above page's own moves no box and changes no property of any element.
+ *
+ *  Fault it pins: page left size of its base text to browser. Host's 14 pixels took its place,
+ *  so fields of editor stood closer on published page than on window.
+ *  Both readings are of one task, so nothing but style can part them.
+ */
+export async function driveHostStyled(
+  browser: Browser, url: string, size: { width: number; height: number },
+): Promise<void> {
+  const page = await browser.newPage({ viewport: size });
+  await simulateClock(page);
+  await page.goto(url);
+  await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
+
+  for (const [state, reach] of STATES_STYLED) {
+    await page.evaluate(reach);
+    await advanceFrames(page, 2);
+    const read = await page.evaluate((given) => {
+      const style = document.createElement('style');
+      style.textContent = given.style;
+
+      // Take each property host's rules name from rules themselves, as browser parsed them.
+      document.head.prepend(style);
+      const names = new Set(Array.from(style.sheet?.cssRules ?? [])
+        .flatMap((rule) => (rule instanceof CSSStyleRule ? Array.from(rule.style) : [])));
+      names.delete(given.free);
+
+      // Read every element with that style and without it, in one task.
+      const elements = Array.from(document.body.querySelectorAll('*'));
+      const readAll = (): { box: string; styles: string }[] => elements.map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const computed = getComputedStyle(element);
+        return {
+          box: [x, y, width, height].join(' '),
+          styles: Array.from(names, (name) => computed.getPropertyValue(name)).join('|'),
+        };
+      });
+      const hosted = readAll();
+      style.remove();
+      const plain = readAll();
+
+      const moved = elements.filter((_, i) => hosted[i]?.box !== plain[i]?.box);
+      const restyled = elements.filter((_, i) => hosted[i]?.styles !== plain[i]?.styles);
+      return {
+        elements: elements.length, names: names.size, moved: moved.length,
+        restyled: restyled.length,
+      };
+    }, { style: STYLE_HOST, free: PROPERTY_FREE });
+    report(
+      `under the style of the Claude host, ${state} stands as it does without it`,
+      read.elements >= ELEMENTS_LEAST && read.names > 0 && read.moved === 0 && read.restyled === 0,
+      `${read.moved} of ${read.elements} elements moved, ${read.restyled} changed one of ` +
+        `${read.names} properties`,
+    );
+  }
   await page.close();
 }

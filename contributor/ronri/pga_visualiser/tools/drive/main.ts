@@ -94,7 +94,7 @@ import {
   driveBuiltStill, driveCopiesStill, driveFrameWork, driveHiddenSkipped, driveLoopRuns,
   driveStanceReadOnce, watchFrames,
 } from './frame';
-import { driveHostSave } from './host';
+import { driveHostSave, driveHostStyled } from './host';
 import { driveKeysKept, driveSampled, standInHost, standInSampler } from './sampler';
 import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
@@ -574,6 +574,7 @@ async function main(): Promise<void> {
   await driveMeasure(browser);
   // Page of its own, since host it stands in has to be there before page's script runs.
   await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
+  await driveHostStyled(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   // Pages of their own, since what each browser refuses has to stand before page's script runs.
   await driveContextPaths(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   // Pages of their own, at sizes of their own.
