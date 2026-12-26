@@ -34,6 +34,10 @@ const  # lo stodi pe le cipra
   SENTENCES_FAR = [80, 320]
     ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
     ##   .i le girzu poi vasru le pamoi cu jibni va'o le pamoi klani gi'e darno va'o le remoi
+  SENTENCE_LONG = "mi klama le zarci poi barda gi'e melbi"  ## pa jufra poi clani re linji
+  LETTERS_GONE = 100  ## le klani be lo lerfu poi pa nu vimcu ne'i pa ju'agri cu vimcu ke'a
+  WIDTH_PHONE = cstring("340px")  ## le ni ganra be le se ciska bu'u pa fonxa
+  FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -148,6 +152,15 @@ proc caretBottom(): float {.importjs: "(function() { var s = getSelection(), n =
   ## le dizlo be le linji pe le korbi ne'i le se viska
 proc widthShown(): float {.importjs: "(window.innerWidth)".}
   ## le ni ganra be le se viska
+proc windowLowered(height: float) {.importjs: "(function(h) { " &
+  "window.heightFree = Object.getOwnPropertyDescriptor(window, 'innerHeight'); " &
+  "Object.defineProperty(window, 'innerHeight', { configurable: true, value: h }); })(#)".}
+  ## le papri cu tcidu pa cmalu ni clani be le se viska
+  ##   .i ki'u bo pa papri na ka'e cenba le ni clani be le canko be vo'a
+proc windowRaised() {.importjs: "(function() { " &
+  "Object.defineProperty(window, 'innerHeight', window.heightFree); " &
+  "window.dispatchEvent(new Event('resize')); })()".}
+  ## le papri cu tcidu za'u re'u le ni clani be le se viska gi'e se cusku lo du'u ri cenba
 proc heightShown(): float {.importjs: "(window.innerHeight)".}
   ## le ni clani be le se viska
 proc countWorks(): int
@@ -633,6 +646,69 @@ proc runSuite() {.async.} =
         "text after word equals one read whole"
   ended "Letter after scroll far from caret brings bars of each sentence that it shows"
 
+  # ca lo nu pa valsi cu ca'o se ciska kei pa nu vimcu .a pa barda se viska cu ka'e jarco lo pagbu
+  #     poi na pu se pixra gi'e rinka no nu muvdu le papri to `place_drawn` toi
+  #   .i ji'a pa pagbu poi basti so'i ju'agri cu ka'e gapru le mulno se viska pu lo nu ri se pixra
+  for (act, gone, is_far) in [("deletion", 3, true), ("deletion", 12, false),
+      ("taller window", 0, true)]:
+    let
+      part = TEXT_FIRST & " .i " & TEXT_FIRST & "\n\n"
+      at = "mi klama".len
+    scrolledTo(0)
+    drawn(cstring(part.repeat(SENTENCES_FAR[^1] div 2) & TEXT_FIRST).toModel(true),
+        none((int, int, bool)))
+    editor.focused
+    selected(at, at)
+    await settled()
+    if gone == 0: windowLowered(floor(heightShown() / 3))
+    if is_far: scrolledTo(node("#editor").getBoundingClientRect().height.to(float))
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    await settled()
+    await nextTask()
+    editor.inputted("insertText", "ka")
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    if gone == 0: windowRaised()
+    else:
+      selected(at + 2, at + 2 + gone * part.len + 3)
+      for k in 0..<FRAMES_CHOICE: await nextFrame()
+      await nextTask()
+      editor.inputted("deleteContentBackward", "")
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat unitsPlain() <= (if gone == 0: 1 else: 0), act & " shows bars of each sentence " &
+        "that it brings to view; got `" & $unitsPlain() & "` plain after `" & $gone &
+        "` paragraphs went"
+    editor.inputted("insertText", " ")
+    await settled()
+
+  # pa nu vimcu ne'i pa ju'agri cu cenba le dacti po'o be le jufra gi'e cpedu no nu pixra
+  #     to `textPatched` toi
+  #   .i se ki'u bo le papri cu cpedu ta'i vo'a
+  block:
+    let at = "mi klama".len
+    scrolledTo(0)
+    editor.style.width = WIDTH_PHONE
+    drawn(cstring((SENTENCE_LONG & " .i ").repeat(SENTENCES_FAR[^1] div 2) & SENTENCE_LONG).toModel(
+        true), none((int, int, bool)))
+    editor.focused
+    selected(at, at)
+    await settled()
+    scrolledTo(node("#editor").getBoundingClientRect().height.to(float))
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    await settled()
+    await nextTask()
+    editor.inputted("insertText", "ka")
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    selected(at + 2, at + 2 + LETTERS_GONE)
+    await nextTask()
+    editor.inputted("deleteContentBackward", "")
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat unitsPlain() <= 1, "deletion in one paragraph shows bars of each sentence that it " &
+        "brings to view; got `" & $unitsPlain() & "` plain"
+    editor.inputted("insertText", " ")
+    await settled()
+    editor.style.width = cstring("")
+  ended "Deletion or taller window draws each sentence that it shows while word is open"
+
   # pa nu muvdu le papri lo darno cu vimcu no lerfu be pa valsi poi ca'o se ciska to `isTyped` toi
   block:
     let at = TEXT_FIRST.len
@@ -658,18 +734,19 @@ proc runSuite() {.async.} =
   block:
     let text_long = (TEXT_FIRST & " .i " & TEXT_FIRST & "\n\n").repeat(PARAGRAPHS_TYPED) &
         TEXT_FIRST
-    scrolledTo(0)
-    drawn(cstring("").toModel(true), none((int, int, bool)))
-    editor.focused
-    selected(0, 0)
-    editor.inputted("insertText", cstring(text_long))
-    for k in 0..<WAIT_MOST:
-      if current().words.len > 0 and unitsPlain() == 0: break
-      await nextFrame()
-    expectThat current().words.len == text_long.splitWhitespace.len and unitsPlain() == 0,
-        "text of several words that arrives as one typed text shows its bars; got `" &
-        $current().words.len & "` words and `" & $unitsPlain() & "` plain sentences in view"
-  ended "Long text that arrives as one typed text shows its bars with no key after it"
+    for text in [text_long, "mi klama"]:
+      scrolledTo(0)
+      drawn(cstring("").toModel(true), none((int, int, bool)))
+      editor.focused
+      selected(0, 0)
+      editor.inputted("insertText", cstring(text))
+      for k in 0..<WAIT_MOST:
+        if current().words.len > 0 and unitsPlain() == 0: break
+        await nextFrame()
+      expectThat current().words.len == text.splitWhitespace.len and unitsPlain() == 0,
+          "text of several words that arrives as one typed text shows its bars; got `" &
+          $current().words.len & "` words and `" & $unitsPlain() & "` plain sentences in view"
+  ended "Text of several words that arrives as one typed text shows its bars with no key after it"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

@@ -299,6 +299,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i se ki'u bo pa nu muvdu cu pixra su'o pa pagbu
   SENTENCES_READ = [(60, 40), (40, 60)]
     ## le klani be lo jufra poi pu se tcidu .e le klani be lo jufra poi se jmina
+  EDITS_LEVEL = 4  ## le klani be lo pamoi nu ciska poi na cenba le ni clani be le se ciska
+  COPIES_PLACE_MOST = 20
+    ## le traji klani be lo nu fukpi ca lo nu le papri cu karbi le stuzi be le se viska po'o
+    ##   .i pa nu sisku lo pagbu cu fukpi ji'i 1 ki'o roi
   FRAMES_LATE = 4  ## le klani be lo pixra poi pa se spuda cu denpa ke'a
   FRAMES_LOADS_STILL = 3
     ## lo klani be lo pixra poi le papri cu pixra no pagbu ze'a ke'a pu lo nu le cipra cu kancu
@@ -4371,6 +4375,8 @@ proc runSuite() {.async.} =
   #   .i le gunka cu fukpi ne'i vo'a gi'e na se kancu
   #   .i ji'a pa se spuda poi klama ba so'o pixra cu rinka no drata nu fukpi
   #   .i ki'u bo pa nu ciska poi denpa le se spuda cu tcidu le stuzi be no pagbu
+  #   .i ku'i pa linji fanmo cu cenba le ni clani be le se ciska gi'e rinka pa nu tcidu ri
+  #       to `place_drawn` toi
   if is_refused:
     report "  [SKIPPED] Each edit copies as many values in text 4 times as long, so work of edit " &
         "is work of its paragraph: page without worker reads on its own thread, and its read " &
@@ -4399,8 +4405,9 @@ proc runSuite() {.async.} =
     expectThat values[0].allIt(it > 0) and values[0] == values[1], "each edit copies as many " &
         "values in text of `" & $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs as in text of `" &
         $COUNT_PARAGRAPHS_FAR & "`; got `" & $values[1] & "` and `" & $values[0] & "`"
-    expectThat values[2] == values[0], "each edit copies as many values where answer comes `" &
-        $FRAMES_LATE & "` frames later; got `" & $values[2] & "` and `" & $values[0] & "`"
+    expectThat (0..<EDITS_LEVEL).allIt(values[2][it] - values[0][it] in 0..COPIES_PLACE_MOST),
+        "edit that keeps height of text looks for no sentence where answer comes `" & $FRAMES_LATE &
+        "` frames later; got `" & $values[2] & "` and `" & $values[0] & "` copies"
     ended "Each edit copies as many values in text 4 times as long, so work of edit is work of " &
         "its paragraph"
 
