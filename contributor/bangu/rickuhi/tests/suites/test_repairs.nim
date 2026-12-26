@@ -31,6 +31,13 @@ const  #  Bound texts and samples.
     ## List words that cut sentence in two.
     ##   Damaged sentence holds none, since change in one sentence can then repair other one.
   PARAGRAPHS_MANY = 900  ## Count paragraphs that whole tree cannot hold, since parser reads 877.
+  TEXTS_QUOTED = 6  ## Count those that stand in quotation and outside, too.
+  SENTENCES_MANY = 300  ## Count sentences of long quotation.
+  CLASSES_BOUND = ["LIhU", "LU", "NIhO", "TO", "TOI", "TUhE", "TUhU"]
+    ## List classes that read otherwise where quotation holds sentence.
+    ##   Those open or close part that holds sentences, and `.i ni'o` needs one before it (21.1).
+  WORDS_BOUND = ["li'u", "lu", "to", "to'i", "toi", "tu'e", "tu'u"]
+    ## List words of those but `ni'o`, which opens sentence, so damaged one holds none.
   COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair.
   COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those.
 
@@ -380,13 +387,13 @@ suite "Internal: Repairs of Examples":
     check repaired.faultsText.mapIt(repaired[it.span]) == ["i mi klama ni'o"]
 
 
-  test "Text that reads whole and not in parts is one sentence":
+  test "Sentence that reads in its group and not alone has its repairs there":
     let
       reading = "tu'e broda .i le nu broda .i bo broda"
       text = reading & " klma"
       faults = text.faultsText
     check reading.isReading and not ".i le nu broda .i bo broda".isReading
-    check faults.mapIt(text[it.span]) == [text]
+    check faults.mapIt(text[it.span]) == ["i le nu broda .i bo broda klma"]
     check reading in text.textsRepaired(faults[0])
 
 
@@ -472,6 +479,119 @@ suite "Internal: Repairs of Examples":
     check text.mend(Repair(span: 12..13), ".alis.") == "zoi cy. mi .alis. do"
     check text.mend(Repair(span: 12..11), "klama") == "zoi cy. mi .klama cy. do"
     check text.mend(Repair(span: 12..13)) == "zoi cy. mi .do"
+
+
+
+suite "Internal: Repairs inside Quotation":
+  test "Fault of quotation is its one sentence, and each repair makes whole text read":
+    for (text, sentence, repaired) in [
+      ("mi cusku lu mi klama .i mi nelci le do .i do sipna li'u", "i mi nelci le do",
+        "mi cusku lu mi klama .i mi nelci do .i do sipna li'u"),
+      ("mi klama to mi nelci le do .i do sipna toi", "mi klama to mi nelci le do",
+        "mi klama to mi nelci do .i do sipna toi"),
+      ("tu'e mi klama .i do sipna le tu'u", "i do sipna le tu'u",
+        "tu'e mi klama .i do sipna tu'u"),
+      ("lu mi klama .i to do sipna .i mi nelci le do .i mi klama toi .i do sipna li'u cu melbi",
+        "i mi nelci le do",
+        "lu mi klama .i to do sipna .i mi nelci do .i mi klama toi .i do sipna li'u cu melbi"),
+      ("mi cusku lu mi klama .i mi nelci le do", "i mi nelci le do",
+        "mi cusku lu mi klama .i mi nelci do"),
+    ]:
+      let faults = text.faultsText
+      checkpoint text
+      check faults.mapIt(text[it.span]) == [sentence]
+      check repaired in text.textsRepaired(faults[0])
+      for repaired in text.textsRepaired(faults[0]):
+        checkpoint repaired
+        check repaired.isReading
+
+
+  test "Each sentence of quotation with fault has its own repairs":
+    let
+      text = "mi cusku lu mi klama .i mi nelci le do .i do sipna .i mi klma do .i do sipna li'u"
+      faults = text.faultsText
+    check faults.mapIt(text[it.span]) == ["i mi nelci le do", "i mi klma do"]
+    check text.replace("le do", "do") in text.textsRepaired(faults[0])
+    check text.replace("klma", "broda") in text.textsRepaired(faults[1])
+
+
+  test "Fault in sentence that opens quotation comes before one that quotation holds":
+    let
+      text = "mi cusku le lu mi klama .i mi nelci le do .i do sipna li'u"
+      repaired = "mi cusku lu mi klama .i mi nelci le do .i do sipna li'u"
+    check text.faultsText.mapIt(it.span.a) == [0]
+    check repaired.faultsText.mapIt(repaired[it.span]) == ["i mi nelci le do"]
+
+
+  test "Word that lets quotation end too soon is fault of sentence that opens it":
+    # `lu do klama la .alis.` can end there, so `cu cusku` reads, and `li'u` closes nothing.
+    let
+      text = "lu do klama la .alis. cu cusku .i mi sipna li'u"
+      faults = text.faultsText
+    check faults.mapIt(text[it.span]) == ["lu do klama la .alis. cu cusku"]
+    check "lu do klama sei la .alis. cu cusku .i mi sipna li'u" in text.textsRepaired(faults[0])
+
+
+  test "Word that closes nothing keeps whole sentence, since quotation can open before it":
+    let
+      text = "mi cusku lu mi klama .i do sipna .i mi cadzu toi .i do melbi li'u"
+      faults = text.faultsText
+    check faults.mapIt(it.span) == [0 .. text.high]
+    check text.replace("do sipna", "to do sipna") in text.textsRepaired(faults[0])
+
+
+  test "Mark `.i` that stands by mistake goes out inside quotation too":
+    let text = "mi cusku lu mi klama .i mi nelci le .i zarci .i do sipna li'u"
+    check text.replace("le .i zarci", "le .zarci") in text.textsRepaired
+
+
+  test "Repair stresses no `.i` after sentence of quotation, and joins no word before it":
+    for (sentence, written, joined) in
+        [("da vo", " vo .i", " ba'e .i"), ("su'o zo'u broda", ".i su'o", ".bu su'o")]:
+      let
+        text = "do cusku lu do sipna .i " & sentence & " .i do sipna li'u"
+        texts = text.textsRepaired
+      checkpoint text
+      check texts.len > 0
+      check text.replace(written, joined).isReading
+      check text.replace(written, joined) notin texts
+
+
+  test "Repairs are same in quotation and outside, but for words that open or close one":
+    func changes(text, before, after: string): seq[string] =
+      ## List sentence between two others with each repair, but for those words.
+      for repair in text.faultsText.mapIt(it.repairs).concat:
+        if repair.terminal.isSome and $repair.terminal.get in CLASSES_BOUND: continue
+        result.add text.repaired(repair)[before.len..^(after.len+1)]
+      result.sort
+    let sentences = sentencesShort()
+    for damage in Damage:
+      var count = 0
+      while count < TEXTS_QUOTED:
+        let
+          sentence = " .i " & sentences.sample.damaged(sentences.sample, damage)
+          (before, after) = ("do sipna", " .i do sipna")
+          (before_quoted, after_quoted) = ("do cusku lu do sipna", " .i do sipna li'u")
+          (text, text_quoted) =
+            (before & sentence & after, before_quoted & sentence & after_quoted)
+        # Drawn word can join sentence to one beside it, or open and close part.
+        if text.faultsText.mapIt(" ." & text[it.span]) != [sentence]: continue
+        if sentence.words.anyIt(sentence[it] in WORDS_BOUND): continue
+        inc count
+        checkpoint sentence
+        check text_quoted.faultsText.mapIt(" ." & text_quoted[it.span]) == [sentence]
+        check text_quoted.changes(before_quoted, after_quoted) == text.changes(before, after)
+
+
+  test "Fault at end of quotation of many sentences has repairs that it has beside one":
+    # Search that reads whole quotation for each change does not end here.
+    let
+      opening = "mi cusku lu mi klama"
+      texts = [1, SENTENCES_MANY].mapIt(opening & " .i do sipna".repeat(it) & " .i mi nelci le do")
+      repairs = texts.mapIt(it.faultsText[0].repairs)
+    check repairs[0].len > 0
+    check repairs[0].mapIt((it.terminal, it.span.a - texts[0].len, it.span.len)) ==
+        repairs[1].mapIt((it.terminal, it.span.a - texts[1].len, it.span.len))
 
 
 

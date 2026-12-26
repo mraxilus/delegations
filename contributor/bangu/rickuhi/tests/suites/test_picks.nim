@@ -59,6 +59,21 @@ suite "Internal: Question":
     check lines[lines.find("Repairs:")+1..^1].allIt(it.len == 0 or it[0] in Digits)
 
 
+  test "Question about sentence of quotation shows those beside it, inside and outside":
+    for (text, before, after) in [
+      ("mi klama .i do cusku lu mi citka .i mi nelci le do .i mi sipna .i mi cadzu li'u .i ri mlatu",
+        "Before: i do cusku lu mi citka", "After: i mi sipna"),
+      ("mi klama .i do cusku lu mi nelci le do .i mi sipna li'u .i ri mlatu", "Before: mi klama",
+        "After: i mi sipna li'u"),
+      ("mi klama .i do cusku lu mi citka .i mi nelci le do li'u .i ri mlatu",
+        "Before: i do cusku lu mi citka", "After: i ri mlatu"),
+    ]:
+      let lines = text.question(text.faultsText[0]).splitLines
+      checkpoint text
+      check before in lines
+      check after in lines
+
+
   test "Question names each part of answer that schema asks for":
     let
       text = "mi nelci le do"
