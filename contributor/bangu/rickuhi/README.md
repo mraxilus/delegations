@@ -116,11 +116,14 @@ ke'a repeats nothing
   of the book says that it repeats a place of the main bridi of the sentence. Section 7.8 says that
   it repeats a place of the same bridi, so of the nearest one. `antecedent` follows the list, and
   `antecedent_near` follows the section.
-- People mostly follow the list. Where the two rules part, one reader finds the main bridi right in
-  47 of 53 places in texts by people. In lojban that models wrote here, it is right in 6 of 21, and
-  the nearest one in 17. So take `antecedent_near` there, or ask the model (next section).
+- People mostly follow the list. One reader judged places where the two rules part. The main bridi
+  is right in 28 of 28 places of Oz, and in 16 of 21 places of other texts by people. In lojban that
+  models wrote here, it is right in 3 of 18, and the nearest one in 14. So take `antecedent_near`
+  there, or ask the model (next section).
 - Each rule passes over a bridi whose place is the `vo'a` itself, or holds it. So in
   `la .alis. djica lo nu vo'a klama`, both rules give Alice.
+- A clause, a remark or a `soi` that ends a sumti is no part of it, where the `vo'a` stands in that
+  one. So `la .alis. noi lo vo'a mamta cu melbi` gives Alice too.
 - A place that the writer left out gives nothing, since the search repeats words and names nobody.
 - `ke'a` finds the nearest clause of `poi`, `noi` or `voi`, and `ke'a xi re` the next one (8.10).
 - **Repair the marked sentences first, then look at each `ke'a` that repeats nothing.** It stands in
@@ -191,9 +194,9 @@ ri at byte 49 means dy
   raised 25 flags in all. Of the other eight, four are false, and four stand on unclear places.
 - On 119 letter words of the same book, the model found each of the 11 that miss, and no false one.
   It named the right person or thing for all 119.
-- For `vo'a`, a flag says that the main bridi gives other words than the writer meant. On 75 places
-  where the two rules part or give no words, the model found 18 of the 21 misses, with one false
-  flag. `uses` leaves out a `vo'a` whose two rules give the same words.
+- For `vo'a`, a flag says that the main bridi gives other words than the writer meant. On 75 places,
+  the model found 18 of the 21 misses, with one false flag. `uses` leaves out a `vo'a` whose two
+  rules give the same words.
 - Where a writer is known to follow the list of words, take `antecedent` and ask nothing. Where one
   is known to follow section 7.8, take `antecedent_near`.
 - On 130 places of `di'u` in four texts, the model found each of the 25 that miss. Six of its 31

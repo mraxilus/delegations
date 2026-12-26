@@ -197,14 +197,19 @@ one, as in `la .alis. djica lo nu la .djan. prami vo'a`.
 - The rule of the list gives `antecedent`, and that of 7.8 gives `antecedent_near`. People mostly
   follow the list, and the models that write the records here mostly follow 7.8.
 
-  | Places with two answers, or without words | Places | Main bridi right | Nearest right |
-  |-------------------------------------------|--------|------------------|---------------|
-  | Texts by people                           | 53     | 47               | 25            |
-  | Lojban records of two projects, by models | 21     | 6                | 17            |
+  | Places where the answers differ, or one is empty | Places | Main bridi right | Nearest right |
+  |--------------------------------------------------|--------|------------------|---------------|
+  | Oz, by one translator                            | 28     | 28               | 12            |
+  | Other texts, by nine writers                     | 21     | 16               | 9             |
+  | Lojban records of two projects, by models        | 18     | 3                | 14            |
 
-- The people are the translators of Oz and Alice, and seven others (Other writers). One reader, who
-  is a model, judged each place, those of Oz beside the English original. Where a writer left a
-  place out, a rule counts as right if the place means the same one.
+- The nine writers are the translators of Oz and Alice, and seven others (Other writers). So over
+  half of the places by people come from one text, which follows the list in each of its 28.
+- One reader, who is a model, judged each place, those of Oz beside the English original. Where a
+  writer left a place out, a rule counts as right if the place means the same one. That sense
+  decides 3 of the 9 places in the second row, and more of the 12 in the first.
+- The table counts what the search prints. In one text the writer left out a `toi`, so the search
+  gives other words than the rule does. By the rule, 17 of the 21 are right.
 - Rejected: the nearest bridi first. Section 7.8 explains the series and speaks for it. A caller who
   reads records of models should take `antecedent_near`.
 - **The margin among new writers is thin.** Five follow the list and two follow 7.8, and the bar was
@@ -221,9 +226,16 @@ give the same words, no question is left.
 - The texts here hold 6 places where the main bridi holds it, as in `jdima fa lo nu mi prami vo'a`.
   In 5 of them, the next one inward is right. In the one of Oz, no rule gives the words meant, and
   no question asks for them.
-- A clause is no part of the sumti that it describes. So `la .alis. noi lo vo'a mamta cu melbi`
-  gives `la .alis.`. Cost: in `ci lo gerku poi lo vo'a mamta cu melbi`, the clause describes
-  `lo gerku` alone. So the whole sumti still holds the `vo'a`, and each rule looks past it.
+- **A free modifier or a clause at the end of a sumti is no part of it, where it holds the `vo'a`.**
+  So `la .alis. noi lo vo'a mamta cu melbi` gives `la .alis.`. Examples 7.59 to 7.62 ask for that
+  with `soi`. A remark of `sei` and a parenthesis of `to` hang in the tree as a `soi` does, and
+  count so.
+- That holds only for one that hangs from the place itself. In
+  `lo nu la .alis. sei vo'a cusku se'u cu klama cu fasnu`, the remark stands inside the event. So
+  the event holds the `vo'a`, and both rules give `la .alis.`.
+- Cost: one in the middle leaves no words that stand together, as in
+  `lo sei vo'a cusku se'u gerku cu klama`. Each rule passes over that bridi then. No text here has
+  such a place.
 - A description is no bridi here. `le mamta be vo'a` would else mean a mother of herself. In the
   sample of 40, no writer means that.
 - A place that holds another `vo'a` alone is seen through. Two that name each other, as in
@@ -231,8 +243,10 @@ give the same words, no question is left.
 - A place that the writer left out gives no sumti, and the question tells the model so. Cost: it
   says the same where each place around the `vo'a` holds it, as in `lo mamta be vo'a cu klama`. No
   text here has such a place.
-- `soi` hangs from the sumti before it in the tree, so that sumti counts without it. Examples 7.59
-  to 7.62 ask for that. A remark of `sei` and a parenthesis of `to` hang there too, and count so.
+- A `soi` with no bridi around it takes the next one, as in Example 7.61. The end of its sentence or
+  of its quotation ends that wait.
+- Cost: by the list of words of CLL, `sei` opens a bridi too. The parser gives it no places, so a
+  `vo'a` inside takes the bridi around the remark by both rules.
 - Cost: the parser gives no place in three cases, and each reads as left out. They are a sumti of
   `be` in the main selbri, as `do` in `mi nelci be do vo'e`, a selbri with `jai`, and a termset of
   `nu'i`.
@@ -375,9 +389,11 @@ read a place.
 | `di'u` that opens a quotation: last quotation, or before? | 42     | no votes | stays          |
 | The same, past 30 words, in places                        | 8      | 3 to 4   | no bound       |
 
-- Each place is one where the two answers of the search differ. Each new writer has one vote, by the
-  answer that is right alone in more of the places. The first number belongs to the answer that the
-  question names first.
+- Each place is one where the two answers of the search differed. Each new writer has one vote, by
+  the answer that is right alone in more of the places. The first number belongs to the answer that
+  the question names first.
+- In 3 of the 22 places of `vo'a`, the nearest bridi holds the `vo'a` itself. The search looks past
+  that bridi now, so both answers give the same words there. Without the 3, the votes are the same.
 - **A place counts by what the rule gives, and not by what the search prints.** The two part in 5
   places. In one, the writer left out a `toi`. In one, a `jai` hides a place from the parser. In 3,
   the parser breaks a quotation off. Counted by the search alone, `vo'a` has 4 votes to 3.
@@ -388,8 +404,11 @@ read a place.
 - For `di'u`, new writers give 6 of the 42 places. Both answers are right in 4 of them, and the
   other 2, by one writer, split.
 - The author judged each place first, with the two answers in random order. A model then did the
-  same through the service, and agrees on 21 of 22, 25 of 26 and 26 of 42. On `di'u`, most of the
+  same through the service. It agrees on 20 of 22, 25 of 26 and 23 of 42. On `di'u`, most of the
   others are places where one of the two calls both answers right.
+- **By the verdicts of that model, `vo'a` has 4 votes to 3, which is under the bar.** It gives both
+  places of one writer to the nearest bridi. In one, it saw the words that a lost `toi` spoils. In
+  the other, the `jai` left the main answer empty. So it judged there what the search prints.
 - Both readers are models, so they can share a mistake. The author read the English of one place
   alone, though the pages hold it for at least 9 of the 22 places of `vo'a`. The author also knows
   Alice and Oz.
@@ -539,10 +558,12 @@ right. A miss is a place where the main bridi does not give what the writer mean
   In one, the model takes the main bridi. In the last one, neither rule gives the right words, and
   the model gives those of the nearest bridi with a low chance.
 - One place of the records is unclear. It counts in the first column alone, and has no flag.
-- **An older question put the nearest bridi first, and was as good.** It found 17 of 17 misses on
-  Oz, with no false flag, and 4 of 5 on the second row. There, a miss was a place that the nearest
-  bridi does not give. So the order decides what a caller gets for free, and the model tells both
-  kinds of writer apart in either one.
+- In 7 of the 75, both rules give the same words once they look past the `vo'a`, so no question asks
+  there. The words of the search count for them. Of the 68 with a question, 62 have the right words.
+- **An older question put the nearest bridi first.** It found 17 of 17 misses on Oz, with no false
+  flag, and 4 of 5 on the second row. There, a miss was a place that the nearest bridi does not
+  give. It never ran on the other writers. So no figure here says which order asks better, and the
+  order rests on what a caller gets for free.
 - On Oz, a second reader saw the English original and no rule, and agrees on all 29. Both readers
   are models, and so is the one that answers, so they can share a mistake.
 - In the records, a flag shows a writer who follows 7.8. A reader who takes the list of words would
@@ -1130,13 +1151,14 @@ reading of 17.9 with the search. This suite, the examples of CLL and `suites/tes
 together refuse 37 broken copies of the code, tried by hand on 2026-12-25.
 
 **`suites/test_bridi.nim` writes bridi whose places it already knows.** It puts bridi into events,
-clauses and descriptions, up to three deep, and leaves places out at random. So the expected answers
-come from what it wrote. It holds both rules of CLL for `vo'a`, each on every text.
+clauses, descriptions and parentheses, up to three deep, and leaves places out at random. It hangs
+`soi`, `sei` and `to` with a pronoun inside from the end and the middle of any sumti. So the
+expected answers come from what it wrote. It holds both rules of CLL for `vo'a`, each on every text.
 
 - Cost: the suite shares the reading of 7.8 with the search. Its random texts hold no indicator, no
-  `soi`, and no place past the second, so texts of its own hold those.
-- This suite, the examples of CLL and `suites/test_referents.nim` together refuse 66 broken copies
-  of the code, tried by hand on 2026-12-25.
+  prenex, no `soi` before its bridi, and no place past the second. Texts of its own hold those.
+- This suite, the examples of CLL and `suites/test_referents.nim` together refuse 83 broken copies
+  of the code, tried by hand on 2026-12-26. An 84th changes no answer, and only does more work.
 
 **`suites/test_utterances.nim` writes speech whose sentences it already knows.** It puts quotations
 and parentheses into sentences, up to three deep. Between them it puts joiners, groups, addresses
@@ -1199,10 +1221,11 @@ verified by hand on 2026-12-22.
 ## Figures
 
 The search for each `ri` of Oz takes 0.3 to 0.7 s, over its 53,180 words. The search for its 1,322
-letter words takes 0.6 to 0.7 s, and that for its 46 `vo'a` and `vo'e` takes 0.8 to 1.1 s. The
-search for its 104 `di'u` takes 0.3 to 0.6 s, and all five kinds at once take 1.1 to 1.8 s. That is
-the time of the processor for `references` alone, which reads the NIF too, in a release build. Each
-ran nine times or ten on 2026-12-25, on a cloud container.
+letter words takes 0.6 to 0.7 s, and that for its 104 `di'u` takes 0.3 to 0.6 s. That is the time
+of the processor for `references` alone, which reads the NIF too, in a release build. Each ran nine
+times or ten on 2026-12-25, on a cloud container. The search for its 46 `vo'a` and `vo'e` takes
+0.4 to 0.7 s there, and all five kinds at once take 0.8 to 1.0 s. Each of those two ran 18 times on
+2026-12-26.
 
 `uses` reads the text again, and each quotation in it once more. In a quotation of 900 sentences, it
 takes 21 to 24 s, where the parser takes 4 s and the search 0.01 s. That is of two runs, on that
