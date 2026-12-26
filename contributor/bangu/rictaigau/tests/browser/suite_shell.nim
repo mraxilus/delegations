@@ -31,7 +31,9 @@ const  # lo stodi pe le cipra
   PARAGRAPHS_VARIED = 16  ## le klani be lo ju'agri poi le klani be lo jufra pe ke'a cu cenba
   SENTENCES_VARIED = 3  ## le traji cmalu klani be lo jufra poi krefu ne'i pa ju'agri pe ri
   PARAGRAPHS_TYPED = 8  ## le klani be lo ju'agri poi klama ta'i pa nu ciska
-  SENTENCES_FAR = 320  ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
+  SENTENCES_FAR = [80, 320]
+    ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
+    ##   .i le girzu poi vasru le pamoi cu jibni va'o le pamoi klani gi'e darno va'o le remoi
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -125,6 +127,9 @@ proc unitsApart(): int {.importjs: "(function() { " &
 proc textAfter(): cstring {.importjs: "(function() { var s = getSelection(); " &
   "return s.focusNode.textContent.slice(s.focusOffset); })()".}
   ## ro lerfu poi bavla'i le korbi ne'i le stuzi be ri
+proc textUnit(): cstring {.importjs: "(function() { var n = getSelection().focusNode; " &
+  "return (n.nodeType === 1 ? n : n.parentElement).closest('.unit').textContent; })()".}
+  ## le selci'a be le pagbu poi le korbi cu zvati ke'a
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount || !document.getElementById('editor').contains(s.focusNode)) return -1; " &
   "var h = s.focusNode.nodeType === 3 ? s.focusNode.parentElement : s.focusNode; " &
@@ -582,8 +587,8 @@ proc runSuite() {.async.} =
   #   .i le valsi poi ca'o se ciska na mulno
   #   .i ku'i ro drata pagbu poi na pu se pixra cu se pixra ca lo nu ri klama le se viska
   #   .i ji'a ro stuzi poi zvati ba le valsi cu vasru le lerfu be vo'a
-  block:
-    let text_long = (TEXT_FIRST & " .i ").repeat(SENTENCES_FAR) & TEXT_FIRST
+  for count in SENTENCES_FAR:
+    let text_long = (TEXT_FIRST & " .i ").repeat(count) & TEXT_FIRST
     scrolledTo(0)
     drawn(cstring(text_long).toModel(true), none((int, int, bool)))
     editor.focused
@@ -593,12 +598,12 @@ proc runSuite() {.async.} =
     scrolledTo(node("#editor").getBoundingClientRect().height.to(float))
     for k in 0..<FRAMES_JUMP: await nextFrame()
     await settled()
-    var count_letters = 0
+    var typed = ""
     for letter in ["k", "a"]:
       # pa nu danre pa batke cu fasnu ne'i pa drata gunka gi'e na se vasru pa nu pixra
       await nextTask()
       editor.inputted("insertText", cstring(letter))
-      inc count_letters
+      typed.add letter
       let (line, plain) = (caretBottom(), unitsPlain())
       expectThat (plain > 1) == (letter == "k"), "first letter alone shows sentences that page " &
           "did not draw yet; got `" & $plain & "` after `" & letter & "`"
@@ -606,6 +611,9 @@ proc runSuite() {.async.} =
       for k in 0..<FRAMES_JUMP: await nextFrame()
       expectThat unitsPlain() <= 1, "each sentence in view but one of word gets its bars while " &
           "word is open; got `" & $unitsPlain() & "` plain after `" & letter & "`"
+      expectThat ($textUnit()).strip.endsWith(TEXT_FIRST.splitWhitespace[^1] & typed),
+          "sentence of open word shows each letter; got `" & $textUnit() & "`"
+
       # pa pagbu poi banro cu ka'e catke pa drata le bartu be le se viska
       expectThat unitsBeyond() <= 1, "no sentence out of view gets its bars while word is open; " &
           "got `" & $unitsBeyond() & "`"
@@ -613,10 +621,10 @@ proc runSuite() {.async.} =
 
       # le stuzi be le remoi lerfu be pa valsi cu jarco ro lerfu poi bavla'i
       for start in [text_long.find("klama", at), text_long.rfind("klama")]:
-        selected(start + count_letters + 2, start + count_letters + 2)
+        selected(start + typed.len + 2, start + typed.len + 2)
         expectThat ($textAfter()).startsWith("ama"), "place after open word stands at its own " &
             "letter; got `" & $textAfter() & "` at `" & $start & "`"
-      selected(at + count_letters, at + count_letters)
+      selected(at + typed.len, at + typed.len)
     editor.inputted("insertText", " ")
     await settled()
     expectThat unitsPlain() == 0, "sentence of word gets its bars once word ends"
