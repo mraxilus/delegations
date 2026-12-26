@@ -52,6 +52,8 @@ function commitCameraField(
     writeCameraField(name, read());
   });
 }
+fields_camera.distance.step = String(nimStepDistance());
+fields_camera.fov.step = String(nimStepLens());
 commitCameraField('distance', nimSetCameraDistance, nimCameraDistance);
 commitCameraField('fov', nimSetCameraFov, nimCameraFov);
 // Coefficient left empty reads as zero, as construct grid's own do.
@@ -90,6 +92,13 @@ function writeReading(name: keyof typeof readings_written, text: string) {
   if (readings_written[name] === text) return;
   readings_written[name] = text;
   readings_camera[name].value = text;
+}
+
+// Report whether figures of camera are on screen: drawer open, and section open inside it.
+const section_view = document.querySelector('.section[data-section="view"]');
+function isViewShown() {
+  return drawer.classList.contains('open') && section_view !== null &&
+    section_view.classList.contains('open');
 }
 
 function refreshCameraFields() {

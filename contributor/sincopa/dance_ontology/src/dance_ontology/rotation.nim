@@ -1,11 +1,9 @@
 ## Describe rotation axis of ontology, which is not finished.
 ##
-## Workbook has twelve turn sheets, and all twelve are empty.
-##   Each is one combination of who turns, which way, and how far.
-##     Who turns is lead or follow, and way is left or right.
-##     How far is half, one, or one-and-a-half turns.
-##   This module is what hand-to-hand model says about them before any of
-##       them is filled in.
+## Workbook has one sheet of rotations, and only two of its cells are filled.
+##   Its columns are turns to left and to right, by halves up to two turns.
+##     Its rows are holds, each with level of its connections.
+##   This module is what hand-to-hand model says about them before rest is filled in.
 ##   Kept separate so that nothing uncertain leaks into `frame.nim` or
 ##       `transition.nim`.
 ##     Cost of separation: turned couple is `StateFrame`, not `Frame`.
@@ -19,8 +17,8 @@
 ##     Both bodies are rigid, so both arms see same relative rotation.
 ##     Cost of one number for couple: model cannot say which dancer's motion stored twist.
 ##       It can say only how much is stored.
-##       Accepted -- half of workbook's twelve sheets land where other half do.
-##         So sheets do not say either.
+##       Accepted -- half of twelve turns offered land where other half do.
+##         Workbook does not say who turns either.
 ##   Two consequences follow without any measurement:
 ##     Rotation of whole couple stores no twist.
 ##       So couple can travel round floor all night without unwinding.
@@ -333,12 +331,11 @@ func capacityArms*(state: StateFrame, twist: HalfTurns): HalfTurns =
 
 func around*(modifier: Modifier, level: Level): Option[SiteBody] =
   ## Get place on body wound arm is carried around.
-  ##   Workbook asks whether upper and lower wrap are separate modifiers.
-  ##     They are not: level at which arm is already carried decides where it lands.
-  ##       So body site is derived rather than named.
-  ##     Vocabulary's own definitions read so:
+  ##   Level at which arm is carried decides where it lands, so site is derived rather than named.
+  ##     Vocabulary of workbook says so of each:
   ##       Low lock is behind back, and high lock is at shoulder of same arm.
-  ##       Low wrap crosses torso, and high wrap goes round neck.
+  ##       Wrap crosses front of body, under other arm where low, and over it where high.
+  ##         Low is about torso, and high about neck.
   ##   Nothing, for arm over head: it is on axis rather than around anything.
   ##     So it carries no modifier to begin with.
   if level == Level.Above:
@@ -437,10 +434,10 @@ func turn*(state: StateFrame, motion: Turn): Option[StateFrame] =
 
 const  #  Bound turns offered from frame state, and list ways each can go.
   TURN_MOST* = 3'ht
-    ## Set largest turn workbook's sheets record, in half turns.
-    ##   One-and-a-half turns.
-    ##   Not claim that nothing larger is dancable, only that nothing larger is written down.
-    ##     So it is where enumerating stops.
+    ## Set largest turn that is offered, in half turns: one-and-a-half turns.
+    ##   Chain ends at its swan there, and larger turn past it is refused either way.
+    ##   Workbook has columns up to two turns, and none past one is filled.
+    ##     So this claims that enumerating stops here, and not that nothing larger is dancable.
   WAYS_TURN* = [1, -1]  ## List ways to turn: to turning dancer's right, then to their left.
 
 
@@ -502,9 +499,7 @@ func refusal*(state: StateFrame, twist: HalfTurns): Option[Refusal] =
 
 func turnsOffered*(state: StateFrame): seq[Offer] =
   ## Get every turn out of frame state, refused ones included.
-  ##   Every turn workbook has sheet for: either dancer, either way, by half,
-  ##       whole or one-and-a-half.
-  ##     Twelve of them, which is twelve sheets.
+  ##   Either dancer, either way, by half, whole or one-and-a-half: twelve of them.
   ##     Half of them land where other half do.
   ##       Turn is stored as one number for couple, and it does not care which of them moved.
   ##   Refused ones are carried rather than dropped.
@@ -541,9 +536,8 @@ const LUT_WORD_BY_COUNT: array[1..9, string] =
 
 
 func nameSize*(amount: HalfTurns): string =
-  ## Name size of turn alone, as workbook's sheets name it up to `TURN_MOST`.
-  ##   Those names are `half a turn`, `one turn` and `one and a half turns`.
-  ##   Past it, same form by halves, with digits past nine whole turns, which is project's own form.
+  ## Name size of turn alone, as `half a turn`, `one turn` and `one and a half turns`.
+  ##   Form is project's own: by halves, with digits past nine whole turns.
   ##   Size reads in unsigned, so lowest `int` keeps its size.
   let
     size = if amount < HalfTurns.nought: 0'u - cast[uint](amount) else: cast[uint](amount)

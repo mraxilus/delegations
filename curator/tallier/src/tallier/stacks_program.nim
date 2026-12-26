@@ -7,20 +7,22 @@
 ##       File that was stripped holds no such table, so nobody is named there.
 ##       Cost: routine of any other file is passed over, as program is by its library.
 ##     Cost: routine that compiler put inline stands in no stack, so its caller is named.
-##   Sites stand in storage of fixed size, and one lock guards them for all threads.
-##     Cost: stack that finds no place counts with no name.
+##   Sites stand in table that grows, and one lock guards it for all threads.
+##     Rejected: table of 4,096 stacks. Fixers of knoller, which run on four threads, made more of
+##         them, and 53% of 41 million copies then stood with no name (#1698, 2026-12-25).
+##     Kernel gives its pages, so neither allocator of program counts them as its own.
+##     Cost: each stack takes 224 bytes until next trace begins, however long program runs.
 ##   Whole costs far more than count alone, so reader asks for it apart, and for one act.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, strutils, tables]
+import std/[options, os, posix, strutils, tables]
 
 import ./[measures, routines, symbols]
 
 
 const
-  SITES_MAX = 4096  ## Bound stacks held; power of two, so mask finds place.
-  PROBES_MAX = 64  ## Bound places tried for one stack, so full table costs little.
+  ROOM_LEAST = 4096  ## Count places of new table; power of two, so mask finds place.
   PATH_MAPS = "/proc/self/maps"  ## Locate list that kernel gives of files loaded.
   PATH_PROGRAM = "/proc/self/exe"  ## Locate link of kernel to program.
 
@@ -35,8 +37,11 @@ type
 
 
 var  #  Hold sites, global since each thread adds to them.
-  SITES: array[SITES_MAX, Site]
-  LOST: array[Measure, tuple[count, bytes: int]]  ## Hold work of stacks that found no place.
+  SITES: ptr UncheckedArray[Site]  ## Locate table of stacks, in pages of kernel.
+  ROOM = 0  ## Count places of table.
+  SITES_BOUND = 0  ## Count places taken.
+  LOST: array[Measure, tuple[count, bytes: int]]
+    ## Hold work whose stack found no place, since kernel gave no page; no suite can bring that on.
   IS_LOCKED: bool  ## Say that thread writes or reads sites.
 
 
@@ -59,42 +64,69 @@ template locked(body: untyped) =
   atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
 
 
+proc isSame(a, b: Site): bool =
+  ## Tell whether both are one stack behind one measure.
+  if a.measure != b.measure or a.frames_bound != b.frames_bound: return false
+  for index in 0..<a.frames_bound:
+    if a.frames[index] != b.frames[index]: return false
+  true
+
+
+proc place(site: Site): int =
+  ## Find place of stack, or free one where it has none; table has one, since it grows before full.
+  var hash = uint(ord(site.measure)) + 1
+  for index in 0..<site.frames_bound:
+    hash = (hash xor cast[uint](site.frames[index])) * 0x9E3779B97F4A7C15'u
+  result = int((hash shr 32) and uint(ROOM - 1))
+  while SITES[result].is_taken and not SITES[result].isSame(site):
+    result = (result + 1) and (ROOM - 1)
+
+
+proc grow(): bool =
+  ## Move stacks into table of twice as many places, and tell whether kernel gave its pages.
+  ##   Called only under lock.
+  let
+    (sites_old, room_old) = (SITES, ROOM)
+    room = max(ROOM_LEAST, 2 * room_old)
+    pages = mmap(
+      nil, room * sizeof(Site), PROT_READ or PROT_WRITE, MAP_PRIVATE or MAP_ANONYMOUS, -1, 0
+    )
+  if pages == MAP_FAILED: return false
+  SITES = cast[ptr UncheckedArray[Site]](pages)  # Kernel fills them with 0, so each place is free.
+  ROOM = room
+  for index in 0..<room_old:
+    if sites_old[index].is_taken: SITES[sites_old[index].place] = sites_old[index]
+  if sites_old != nil: discard munmap(sites_old, room_old * sizeof(Site))
+  true
+
+
 proc noteStack*(measure: Measure, bytes: int) {.raises: [].} =
   ## Count work under stack that asked for it.
-  var frames: array[FRAMES_MAX, pointer]
-  let bound = int(backtrace(addr frames[0], cint(FRAMES_MAX)))
-  var hash = uint(ord(measure)) + 1
-  for index in 0..<bound: hash = (hash xor cast[uint](frames[index])) * 0x9E3779B97F4A7C15'u
+  var site = Site(is_taken: true, measure: measure, count: 1, bytes: bytes)
+  site.frames_bound = int(backtrace(addr site.frames[0], cint(FRAMES_MAX)))
   locked:
-    var place = int((hash shr 32) and uint(SITES_MAX - 1))
-    block search:
-      for _ in 0..<PROBES_MAX:
-        let site = addr SITES[place]
-        if not site.is_taken:
-          site.is_taken = true
-          site.measure = measure
-          site.count = 1
-          site.bytes = bytes
-          site.frames_bound = bound
-          for index in 0..<bound: site.frames[index] = frames[index]
-          break search
-        var is_same = site.measure == measure and site.frames_bound == bound
-        for index in 0..<bound:
-          if not is_same: break
-          is_same = site.frames[index] == frames[index]
-        if is_same:
-          inc site.count
-          site.bytes += bytes
-          break search
-        place = (place + 1) and (SITES_MAX - 1)
+    # Quarter of table stays free, so search for place ends soon.
+    if 4 * SITES_BOUND < 3 * ROOM or grow():
+      let index = site.place
+      if SITES[index].is_taken:
+        inc SITES[index].count
+        SITES[index].bytes += bytes
+      else:
+        SITES[index] = site
+        inc SITES_BOUND
+    else:
       inc LOST[measure].count
       LOST[measure].bytes += bytes
 
 
 proc startStacks*() =
   ## Forget each stack held, and have unwinder load what it needs, which takes blocks once.
+  ##   Table goes back to kernel, so trace that ended keeps its pages until next one begins.
   locked:
-    for site in SITES.mitems: site.is_taken = false
+    if SITES != nil: discard munmap(SITES, ROOM * sizeof(Site))
+    SITES = nil
+    ROOM = 0
+    SITES_BOUND = 0
     LOST = default(typeof(LOST))
   var frames: array[2, pointer]
   discard backtrace(addr frames[0], 2)
@@ -136,8 +168,8 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
   # Copy sites out first, since work below would add to them.
   var sites: seq[Site]
   locked:
-    for site in SITES:
-      if site.is_taken and site.measure == measure: sites.add site
+    for index in 0..<ROOM:
+      if SITES[index].is_taken and SITES[index].measure == measure: sites.add SITES[index]
   let lost = LOST[measure]
 
   # Name each stack once, since several stacks share their routines.
