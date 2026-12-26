@@ -17,18 +17,35 @@
 
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
 
-import ricysoho/[layers, prose]
+import ricysoho/[layers, prose, samples]
 import ricysoho/samples/citri_lo_glibau
 
 import ../../src/browser/[lessons, text_layers]
 from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     toParagraphs, wordClass
-from ../../src/browser/text_layers {.all.} import counted, startsParagraph
+from ../../src/browser/sentences import toSentences
+from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
+    SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
+    sentenceRead, sentencesPruned, startsParagraph, stepped
 import ./[report, samples]
 
 
 const  # lo stodi pe le cipra pe lo linji
+  WORDS_PUT = [".i", "ni'o", "lu", "li'u", "cu", "ku", "lo", "klama", "zo", "si", "xyz", ".i bo",
+      "na", ".ui", "noi", "sei", "to", "toi", "NI'O", "NI'O bo", "ni'o ni'o xi vo", ".I", "§",
+      "😀"]
+    ## lo valsi poi le cipra cu punji ke'a pa ju'agri poi se tcidu ta'i ro jufra
+  CASES_PARTED = [".i mi klama .i cu klama", "do klama .i mi klama .i cu klama",
+      "do klama .i mi .i cu klama", "mi klama xi .i do klama", "mi klama ni'o ni'o xi vo mu cu",
+      "la NI'O ni'o klama"]
+    ## lo ju'agri poi le stuzi be le srera be ke'a cu frica ja'i le prula'i jufra
+    ##   .i le gunka cu tcidu ri ta'i le porsi gi'e ralte le romoi jufra
+    ##   .i se ki'u bo le stuzi poi pu se ralte ki'u pa drata prula'i cu na mapti
+  COUNT_PARTED = 80  ## lo klani be lo cunso ju'agri poi se tcidu ta'i ro jufra
+  COUNT_PARTED_LEAST = 40
+    ## le traji cmalu klani be lo cunso ju'agri poi ro jufra be ke'a cu jorne to `IX.3` toi
+  SENTENCES_PARTED_MOST = 4  ## le traji klani be lo jufra be pa cunso ju'agri
   DIRECTORY_CASES = "/drive/layers/"  ## lo vasru be lo se cipra poi le sabji samtci cu sabji ke'a
   COUNT_CASES_LEAST = 8  ## lo du'u le sabji samtci cu sabji su'o xo kau se cipra
   COUNT_SIGNS_LEAST = 3
@@ -861,6 +878,107 @@ proc runSuite() {.async.} =
   expectThat count_cut >= COUNT_CUT_LEAST, "at least `" & $COUNT_CUT_LEAST & "` texts hold " &
       "two paragraphs or more; got `" & $count_cut & "`"
   ended "Page cuts each short text into paragraphs where worker cuts it"
+
+  # pa ju'agri poi se tcidu ta'i ro jufra cu mintu le ju'agri poi se tcidu ta'i lo mulno
+  #   .i ro mupli cu se cipra ta'i lo mulno gi'e lidne lo cunso ju'agri
+  #   .i pa jufra poi skicu no sumti cu ponse pa sumti poi no linji cu mapti ke'a va'o lo srera
+  #   .i ca la'e di'u le genturfa'i cu dunda li -1 .a le mulno selci'a
+  func isSamePlace(a, b: PlaceView): bool =
+    ## jdice lo du'u re stuzi cu mintu kei .a lo du'u le pamoi cu ponse no sumti
+    a == b or (a.first < 0 and a.head == b.head and a.place == b.place)
+  proc partedAmiss(text: string): Option[string] =
+    ## le pagbu be le se tcidu poi na mintu .a no da va'o lo nu le ju'agri na fendi
+    let (parted, whole) = (cstring(text).toModelParted, cstring(text).toModel(true))
+    if parted.isNone: return none(string)
+    template model: untyped = parted.get
+      ## datcme le se tcidu ta'i ro jufra
+    let is_placed = model.places.len == whole.places.len and
+        toSeq(0..<whole.places.len).allIt(isSamePlace(model.places[it], whole.places[it]))
+    some(
+      if model.words != whole.words: "words"
+      elif model.bars != whole.bars or model.rows != whole.rows: "bars"
+      elif model.stops != whole.stops: "stops"
+      elif not is_placed or model.converted != whole.converted: "places"
+      elif model.nodes != whole.nodes or model.sentences != whole.sentences: "counts"
+      else: "")
+  var
+    sentences: seq[string]
+    amiss_parted: seq[string]
+    count_parted = 0
+  for (_, text) in SAMPLES:
+    for span in text.toSentences: sentences.add text[span].replace("\n\n", "\n")
+  for k in -SAMPLES.len - CASES_PARTED.len ..< COUNT_PARTED:
+    var text = ""
+    if k < -SAMPLES.len: text = CASES_PARTED[k + SAMPLES.len + CASES_PARTED.len]
+    elif k < 0: text = SAMPLES[k + SAMPLES.len][1].replace("\n\n", "\n")
+    else:
+      let first = random_edits.rand(sentences.high)
+      for n in 0 ..< random_edits.rand(2 .. SENTENCES_PARTED_MOST):
+        text.add sentences[min(first + n, sentences.high)]
+      for n in 0 ..< random_edits.rand(2):
+        var words = text.split(' ')
+        words.insert(random_edits.sample(WORDS_PUT), random_edits.rand(words.high))
+        text = words.join(" ")
+    let amiss = text.strip.partedAmiss
+    if amiss.isNone: continue
+    inc count_parted
+    if amiss.get.len > 0: amiss_parted.add amiss.get & " of " & text.escape
+  expectThat amiss_parted.len == 0, "paragraph read by sentences equals one read whole; got `" &
+      $amiss_parted.len & "` that differ, first: " &
+      (if amiss_parted.len > 0: amiss_parted[0] else: "")
+  expectThat count_parted >= COUNT_PARTED_LEAST, "at least `" & $COUNT_PARTED_LEAST &
+      "` paragraphs join from sentences; got `" & $count_parted & "`"
+  ended "Paragraph read by sentences holds what paragraph read whole holds"
+
+  # le nu tcidu cu sisti ba ro jufra poi cnino va'o lo nu le temci cu fanmo
+  #   .i pa bavla'i nu tcidu cu ranji gi'e tcidu no jufra re roi
+  let steps_wanted = TEXT_ARTICLE.toSentences.len
+  SENTENCES_HELD.clear
+  var
+    job = Job()
+    steps = 0
+  while not job.paragraphParted(TEXT_ARTICLE, -Inf)[0] and steps <= steps_wanted: inc steps
+  expectThat steps == steps_wanted and SENTENCES_HELD.len == steps_wanted,
+      "read whose time is over stops after each new sentence, and next one goes on from there; " &
+      "got `" & $steps & "` stops for `" & $steps_wanted & "` sentences"
+  PARAGRAPHS_HELD[TEXT_ARTICLE] = job.paragraphParted(TEXT_ARTICLE, -Inf)[1]
+  for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
+  sentencesPruned()
+  expectThat SENTENCES_HELD.len == steps_wanted, "sentences that stand in no paragraph held go " &
+      "once many are held, and others stay; got `" & $SENTENCES_HELD.len & "` of `" &
+      $steps_wanted & "`"
+  PARAGRAPHS_HELD.del TEXT_ARTICLE
+
+  # pa ju'agri poi se tcidu ta'i lo mulno cu ralte ro jufra be vo'a ji'a
+  let whole_kept = job.paragraphParted("mi klama .i si do cadzu .i ko'a blabi", Inf)[1].toJs
+  expectThat whole_kept.parts.length.to(int) == 0 and whole_kept.sentences.length.to(int) == 3,
+      "paragraph read whole keeps its sentences; got `" & $whole_kept.sentences.length.to(int) &
+      "`"
+  ended "Read of long paragraph stops between sentences, and drops sentences of no paragraph"
+
+  # le gunka cu sisti ne'i pa clani ju'agri ba `SLICE_READ` gi'e ba bo mulno ri
+  #   .i le nu tcidu ro jufra be `TEXT_ARTICLE` cu temci ji'i 10 nu gunka pe `SLICE_READ`
+  #   .i se ki'u bo pa masno skami cu dunda le mintu
+  SENTENCES_HELD.clear
+  SENTENCES_MOST = SENTENCES_SPARE
+  for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
+  let count_spare = SENTENCES_HELD.len
+  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), false, @[0, TEXT_ARTICLE.len], 0..0)
+  IS_READING = true
+  stepped()
+  let count_first = SENTENCES_HELD.len - count_spare
+  expectThat IS_READING and count_first in 1 ..< steps_wanted, "worker leaves long paragraph " &
+      "once its slice is over; got `" & $count_first & "` of `" & $steps_wanted & "` sentences"
+  for k in 0..<WAIT_MOST:
+    if not IS_READING: break
+    await nextFrame()
+  expectThat not IS_READING and TEXT_ARTICLE in PARAGRAPHS_HELD, "worker goes on until whole " &
+      "paragraph is read"
+  expectThat SENTENCES_HELD.len == steps_wanted, "worker drops sentences of no paragraph at end " &
+      "of read; got `" & $SENTENCES_HELD.len & "` of `" & $steps_wanted & "`"
+  PARAGRAPHS_HELD.del TEXT_ARTICLE
+  ended "Worker leaves long paragraph after each slice, reads it to its end, and drops old " &
+      "sentences"
 
   # le papri cu fendi pa se tcidu gi'e za'u re'u jorne ro ri ca lo nu cipra to `current` toi
   let whole = cstring(texts.join("\n\n")).toModel(true)

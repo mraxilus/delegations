@@ -7,7 +7,7 @@
 #   .i `atlas.lock` stodi le genturfa'i
 #   .i `atlas.config` cmene lo sorcu .e lo vasru poi le genturfa'i cu zvati ke'a
 
-version = "0.3.3"
+version = "0.3.4"
 author = "Emmanuel M. Smith"
 description = "Show tree of each lojban sentence while person writes it."
 license = "Prosperity-3.0.0"
