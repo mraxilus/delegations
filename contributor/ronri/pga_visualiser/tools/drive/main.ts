@@ -24,7 +24,7 @@ import { driveMenuHung, driveMenuHungCopies, driveMoreAtPointer } from './menus'
 import { driveAim, driveLook, drivePan, driveStretch } from './pan';
 import { driveWheel } from './wheel';
 import {
-  driveFingerTurntable, drivePinch, driveTouchIds, driveTouchSelect, openTouch,
+  driveFingerTurntable, drivePinch, driveTapHovers, driveTouchIds, driveTouchSelect, openTouch,
 } from './touch';
 import { driveCullHeld } from './held';
 import {
@@ -403,6 +403,7 @@ async function driveInput(page: Page, devtools: CDPSession): Promise<void> {
   await drivePinch(page, devtools);
   await driveFingerTurntable(page, devtools);
   await driveTouchSelect(page, devtools);
+  await driveTapHovers(page, devtools);
   await driveTwoFingerPan(page, devtools);
   await driveTouchConstruct(page, devtools);
   await driveCrowd(page, devtools);

@@ -744,3 +744,37 @@ export async function driveTouchSelect(page: Page, devtools: CDPSession): Promis
     'a tap on empty space clears the selection', count_empty === 0, `${count_empty} selected`,
   );
 }
+
+/** Tap help open and shut, and hold its button to look it had before: finger hovers nothing.
+ *
+ *  Browser leaves `:hover` on what finger tapped, so check asks that too: without it, button would
+ *    keep its look under any rule.
+ */
+export async function driveTapHovers(page: Page, devtools: CDPSession): Promise<void> {
+  const read = () => page.evaluate(() => {
+    const button = document.querySelector('.help-open');
+    if (button === null) return null;
+    const { color, borderColor } = getComputedStyle(button);
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return {
+      look: `${color} ${borderColor}`, is_hovered: button.matches(':hover'),
+      is_open: button.getAttribute('aria-expanded') === 'true',
+      x: left + width / 2, y: top + height / 2,
+    };
+  });
+  const before = await read();
+  if (before === null) {
+    report('the page has a button for its help', false, 'none');
+    return;
+  }
+  await tapAt(page, devtools, before.x, before.y);
+  await waitFrames(page, 4);
+  const after = await read();
+  report(
+    'a tap on the help button opens the help, and leaves the look of no hover on the button',
+    after !== null && after.is_open && after.is_hovered && after.look === before.look,
+    `open ${after?.is_open}, hovered to the browser ${after?.is_hovered}, ${before.look} -> ` +
+      `${after?.look}`,
+  );
+  await tapAt(page, devtools, before.x, before.y);
+}
