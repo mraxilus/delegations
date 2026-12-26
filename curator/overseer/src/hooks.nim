@@ -577,8 +577,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
-  COMMAND_TIMER = "sleep "
-    ## Open command that wakes coordinator from background, so next turn goes on with its message
+  COMMAND_TIMER = "sleep"
+    ## Spell command that wakes coordinator from background, so next turn goes on with its message
     ##   (row 55).
   HELP_REPLACED = "where you wrote it, Architect most likely never saw it, since app gives text " &
     "before call as summary of one line; give block and picture again, in two turns"
@@ -5786,6 +5786,16 @@ proc contextActs*(transcript, day: string): string =
   open.lineActs(day)
 
 
+func isTimer(command: string): bool =
+  ## Decide whether command is `sleep` with its time alone, as `sleep 5`.
+  ##   Command that does more is other work, as watch of merges that waits first.
+  ##     Read as timer, it left each check of message to next turn, which read two as one.
+  ##   Cost: `sleep` of two times is none, though shell adds them.
+  let words = command.splitWhitespace
+  words.len == 2 and words[0] == COMMAND_TIMER and words[1][0] in Digits and
+    words[1].allCharsInSet(Digits + {'.', 'd', 'h', 'm', 's'})
+
+
 func isPrompt(e: JsonNode): bool =
   ## Decide whether entry opens turn: `user` entry that holds text and no result of tool.
   if e{"type"}.getStr != "user": return
@@ -5942,8 +5952,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     for item in content.getElems:
       case item{"type"}.getStr
       of "tool_use":
-        if item{"input", "command"}.getStr.startsWith(COMMAND_TIMER) and
-            item{"input", "run_in_background"}.getBool:
+        if item{"input", "command"}.getStr.isTimer and item{"input", "run_in_background"}.getBool:
           is_timed = is_coordinator
         if i < min(start, opened): continue
         let
