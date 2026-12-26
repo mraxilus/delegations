@@ -523,6 +523,10 @@ type  # lo klesi pe le se tcidu pe le papri
     nodes_marked: seq[JsObject]
       ## ro dacti poi le ca cuxna cu galfi le klesi be ke'a to `markedIn` toi
     raf_load: int  ## le nu pixra poi `unitsLoaded` cu denpa ke'a .a li 0
+    is_view_drawn: bool
+      ## no pagbu poi se viska cu denpa lo nu pixra
+      ##   .i pa nu muvdu le papri .a pa nu pa girzu cu binxo lo ka jibni cu cfari pa cnino nu cipra
+      ##   .i le samtci cu benji le remoi ba pa pixra to `unitsLoaded` toi
     revision: int
       ## le namcu poi zenba ca ro nu cenba le se tcidu .a le pagbu .a le ni ganra to `II.6` toi
     ahead: Option[tuple[view: View, u: int, element: JsObject, revision: int]]
@@ -4489,6 +4493,11 @@ proc unitsLoaded(flow: Flow) =
   # ze'a lo nu pa valsi cu ca'o se ciska kei ro pagbu poi ponse pa pixra cu stali to `#1489D7` toi
   #   .i ro pagbu poi se viska gi'e ponse no pixra cu se pixra po'o to `isPlain` toi
   #   .i ki'u bo pa lerfu ka'e xruti le se viska le korbi ba lo nu le prenu cu muvdu le papri
+  #   .i va'o lo nu no nu muvdu cu fasnu ba le romoi nu pixra kei le papri cu tcidu no stuzi
+  #       to `is_view_drawn` toi
+  if IS_DRAW_PENDING and flow.is_view_drawn:
+    if gone.len > 0: flow.shownUnits(@[], gone.views)
+    return
   let height = heightView()
 
   # le papri cu facki le pagbu poi traji lo ka jibni le se viska .e ro pagbu poi darno
@@ -4541,6 +4550,7 @@ proc unitsLoaded(flow: Flow) =
   if gone.len > 0: flow.shownUnits(@[], gone.views)
   flow.ahead = none(tuple[view: View, u: int, element: JsObject, revision: int])
   if found.isNone:
+    flow.is_view_drawn = true
     heightFreed()
     return
 
@@ -5176,6 +5186,7 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
       let is_near = entry.isIntersecting.to(bool)
       if is_near == flow.is_chunk_near[c]: continue
       flow.is_chunk_near[c] = is_near
+      flow.is_view_drawn = false
       flow.chunks_flipped.add flow.chunks[c]
     flow.loadAsked, cstring($(100 * SCREENS_KEPT) & "% 0px"))
   for chunk in flow.chunks: flow.watcher.watched(chunk)
@@ -8735,7 +8746,9 @@ proc wiredEditor() =
     caretReleased()
     if ROOM > 0: roomShrunk()
     if IS_BUSY: viewSent()
-    if not DRAWING.isNil: DRAWING.loadAsked
+    if not DRAWING.isNil:
+      DRAWING.is_view_drawn = false
+      DRAWING.loadAsked
     if DRAWING.isNil or DRAWING.hovered.isNone: return
     DRAWING.hovered = none(Key)
     DRAWING.highlighted(DRAWING.clicked))
