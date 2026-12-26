@@ -5657,7 +5657,8 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 **`GUIDE.md`, How to profile code, gives twelve steps, and each one names a case that
 `curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
-find. The steps come from the lists and the reports on
+find. Three points in the steps have no such case, and the second table gives their readings. The
+steps come from the lists and the reports on
 [the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
 
 - The steps stand inside How to build on a project, which is a section of process. So an edit of
@@ -5705,7 +5706,24 @@ come from `d94d0b72` on the same day, and nobody repeated them.
 - Against step 9: with a real GPU, another process or the GPU itself can hold the blur. Nobody
   tried it there.
 
-**Five cases that the lists and the reports ask for stay out, since the teacher shows none of
+**Three points rest on small programs, since no fault of the teacher shows them.** The reports on
+#1698 asked for them. Read by hand on 2026-12-26, with tallier at `277f8025`, on a container of 4
+processors with Chromium 158. Each time is the median of five runs, and a count comes from one.
+
+| Step | Case | Reading |
+| ---: | --- | --- |
+| 7 | a stage that sleeps 20 ms, and one that works as long | 0.02 and 20.0 ms of the processor |
+| 8 | `focus` after a new width of 20,000 rows | 107 ms, 106 of it forced; 1 size read, 0 copies |
+| 8 | the width of a style after that change | 69 ms, and 0 ms forced |
+| 8 | the same, with `offsetWidth` read right before | 0.1 ms, and 79 ms forced in that read |
+| 10 | a routine that keeps 1,000 numbers | 10,513 instructions in a first call, 2,508 later |
+
+- The panel of the teacher shows the sizes that a stage read, and not the layout that it forced. So
+  its button `Layout after each write` shows the first count of step 8 alone.
+- Against step 8: `showModal` and `execCommand` escape that figure too, and nobody tried the read of
+  a size before them.
+
+**Four cases that the lists and the reports ask for stay out, since the teacher shows none of
 them:**
 
 - the same act on two sizes of its input, which shows how a cost grows. The builds of the teacher
@@ -5713,7 +5731,6 @@ them:**
 - the time from an act of a person to the frame that shows its result
 - the work of a `Worker` of a page, which has a thread of its own
 - one routine and one batch for each operation that a library times
-- a stage that waits, told apart from one that works by the time of the processor
 
 ## Outside code
 
