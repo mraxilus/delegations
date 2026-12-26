@@ -33,6 +33,10 @@ const  # lo stodi pe le cipra pe lo jufra
     ("mi cusku lu mi klama .i do cadzu li'u .i ko'a blabi", 2),
     ("mi klama to do cadzu .i ko'a blabi toi .i do xunre", 2),
     ("mi cusku lu mi klama .i do cadzu", 1),
+    ("mi klama ..i do cadzu", 2),
+    ("mi klama .i", 2),
+    ("mi cusku lu tu'e mi klama .i do cadzu li'u .i ko'a blabi", 2),
+    ("mi klama .i do cusku lu tu'e mi cadzu .i ko'a blabi", 2),
     ("  mi klama", 1),
     ("", 1),
   ]
@@ -47,11 +51,13 @@ const  # lo stodi pe le cipra pe lo jufra
     "mi klama fa'o .i do cadzu",
     "mi klama ba'e .i do cadzu",
     "mi klama kuni'o do cadzu",
+    "mi klama .i NI'O bo do cadzu",
     "mi klama .i tu'e do cadzu",
   ]
     ## pa ju'agri poi pa valsi be ke'a cu ka'e galfi lo valsi pe pa drata jufra
     ##   .i ji'a zo tu'e ca'o kalri ne'i pa ju'agri pe le liste
     ##   .i ji'a zo ni'o cu nenri pa selci'avla pe le liste
+    ##   .i ji'a le genturfa'i na tcidu zoi gy. NI'O .gy.
   ENDING_WHOLE = " .i ko'a blabi"  ## pa jufra poi le cipra cu jmina ke'a ro cmima be `CASES_WHOLE`
   CASES_STOP = [
     ("mi klama .i cu", true),
@@ -59,10 +65,10 @@ const  # lo stodi pe le cipra pe lo jufra
     ("mi klama .i to coi klama se", true),
     ("mi klama .i .i se djan. bo la", true),
     ("mi klama .i .i bo lo la", false),
+    ("mi klama ni'o ni'o xi vo mu cu", true),
   ]
     ## pa ju'agri .e le du'u `stopAfter` cu facki le stuzi be le srera
     ##   .i le romoi girzu poi sepli cu cusku pa drata stuzi .a lo drata genvla
-    ##   .i ro cmima cu sarcu pa drata jdice pe `isStopShared`
   CASES_UNJOINED = [
     ".i .i do cadzu",
     "mi klama ni'o .i do cadzu",
@@ -73,7 +79,7 @@ const  # lo stodi pe le cipra pe lo jufra
     ".i", "ni'o", "lu", "li'u", "to", "toi", "tu'e", "tu'u", "zo", "si", "bu", "zei", "je", "bo",
     "ca", "na", ".ui", "lo", "ku", "cu", "klama", "mi", "la", "djan.", "kqa", "qi", ".i ni'o",
     ".i bo", ".ije", ".i ba bo", "nai", "zo'u", "sei", "se'u", "xi", "pa", "mai", "gi", ".e",
-    "gi'e", "noi",
+    "gi'e", "noi", "NI'O", "NI'O bo", "ni'o ni'o xi vo", ".I",
   ]
     ## lo valsi poi le cipra cu punji ke'a pa se cipra
     ##   .i le porsi be lo valsi cu to'e curmi zoi gy. kqa .gy. .e zoi gy. qi .gy.
@@ -186,10 +192,10 @@ suite "Internal: Sentences of paragraph":
       if r < 0: continue
       var (rule, stop) = (reads[r].tree.rule, reads[r].tree.stop.get)
       stop.at = parts[r].at_stop
-      if r > 0 and isStopShared(rule, parts[r]):
+      if r > 0:
         let after = parts[r - 1].stopAfter(parts[r], is_first = r == 1)
         if after.isNone: continue
-        (rule, stop) = (after.get.rule, after.get.stop.get)
+        (rule, stop) = after.get
       let
         at = whole.tree.stop.get.at
         start = if at < whole.units.len: some(whole.units[at].words[0]) else: none(int)
@@ -206,7 +212,7 @@ suite "Internal: Sentences of paragraph":
     check count_refused >= COUNT_REFUSED_LEAST
 
 
-  test "Stop near start of sentence comes from read after sentence before it":
+  test "Stop of sentence comes from read after sentence before it":
     for (text, is_known) in CASES_STOP:
       checkpoint text
       let
@@ -216,10 +222,9 @@ suite "Internal: Sentences of paragraph":
         (alone, whole) = (reads[^1].tree, text.readTextMarked.tree)
         after = parts[^2].stopAfter(parts[^1], is_first = parts.len == 2)
       check parts.toGroups.len == parts.len
-      check alone.rule.isStopShared(parts[^1])
       check after.isSome == is_known
       check (alone.rule, alone.stop.get.expected, alone.stop.get.wanted) !=
           (whole.rule, whole.stop.get.expected, whole.stop.get.wanted)
       if after.isNone: continue
-      check (after.get.rule, after.get.stop.get.expected, after.get.stop.get.wanted) ==
+      check (after.get.rule, after.get.stop.expected, after.get.stop.wanted) ==
           (whole.rule, whole.stop.get.expected, whole.stop.get.wanted)

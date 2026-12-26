@@ -46,6 +46,8 @@ type  # lo klesi pe pa jufra
     is_grouped: bool
       ## le krasi valsi .e lo zifre galfi po'o cu lidne le jgena pe `RULE_PARAGRAPHS`
 
+  StopNamed* = tuple[rule: string, stop: Stop]
+    ## le stuzi poi le gerna cu sisti bu'u ke'a .e le cmene be le javni poi sisti
 
 const  # lo stodi pe lo nu fendi pa ju'agri
   REFUSALS_FAR = {
@@ -55,20 +57,11 @@ const  # lo stodi pe lo nu fendi pa ju'agri
     ## lo krinu be lo nu pa valsi cu ka'e galfi lo valsi pe pa drata jufra
     ##   .i mupli fa zo zo poi romoi pa jufra
     ##   .i ri cu sitna zo .i poi krasi le bavla'i jufra
-  LENGTH_CMAVO_MOST = 5  ## le traji klani be lo lerfu be pa cmavo poi `spelled` cu sisku ke'a
   MARKS_BETWEEN = Whitespace + {'.'}  ## lo lerfu poi jbini lo valsi
-  AT_STOP_NEAR = 4
-    ## le romoi stuna'u be lo genvla poi ka'e pagbu lo nu jorne re jufra mu'u lu .i se ki'u bo li'u
-  FREES = [
-    Selmaho.Sei, Selmaho.Soi, Selmaho.Coi, Selmaho.Doi, Selmaho.Pa, Selmaho.By, Selmaho.Lau,
-    Selmaho.Tei, Selmaho.To, Selmaho.Xi,
-  ].mapIt(it.toTerminal)
-    ## lo genvla poi krasi pa zifre galfi ja'i le javni pe li 32 pe `CLL 21.1`
+  OPENINGS = [Selmaho.I, Selmaho.Niho].mapIt(it.toTerminal)  ## lo genvla poi krasi ro bavla'i jufra
   RULE_FREE = "free"
   RULE_PARAGRAPHS = "paragraphs"
   RULE_TEXT = "text-1"
-  RULES_OUTER = ["text", "text-1", "paragraphs", "paragraph"]
-    ## lo javni poi vasru ro jufra
   LETTERS_JOINED = {'a', 'e', 'i', 'o', 'u', 'y', 'h', 'q', 'w', 'j', '\'', ','}
     ## lo lerfu poi lo nu ke'a bavla'i zoi gy. i .gy. cu rinka lo nu no jufra cu cfari
     ##   .i so'i ri cu pagbu pa cinmo valsi
@@ -217,6 +210,9 @@ func toGroups*(sentences: openArray[Sentence]): seq[Slice[int]] =
   ##   .i ki'u bo pa valsi cu ka'e galfi lo valsi pe pa drata jufra
   ##   .i ja ki'u bo zo tu'e ca'o kalri
   ##   .i ca la'e di'u le genturfa'i cu fendi ji'a le selci'a poi bavla'i ri
+  ##   .i ja ki'u bo pa bavla'i jufra cu krasi no cmima be `OPENINGS`
+  ##   .i ki'u bo le genturfa'i na tcidu ro lerfu poi `isSentenceAt` cu tcidu ke'a mu'u zoi gy.
+  ##       NI'O .gy.
   var
     opened: seq[int]
     first = 0
@@ -224,6 +220,7 @@ func toGroups*(sentences: openArray[Sentence]): seq[Slice[int]] =
   for k in 0..<sentences.len:
     template sentence: untyped = sentences[k]
     if not sentence.is_local: return @[]
+    if k > 0 and (sentence.terminals.len == 0 or sentence.terminals[0] notin OPENINGS): return @[]
     if sentence.terminals.len == 0: continue
     if k > 0 and opened.len == 0 and sentence.terminals.isCutAt(0, before):
       result.add first..<k
@@ -243,10 +240,10 @@ func spelled(text: string, span: Slice[int]): Sentence =
     word = ""
   for at in span.a..span.b + 1:
     if at <= span.b and text[at] notin MARKS_BETWEEN:
-      if word.len <= LENGTH_CMAVO_MOST: word.add text[at].toLowerAscii
+      word.add text[at].toLowerAscii
       continue
     if word.len == 0: continue
-    let found = if word.len <= LENGTH_CMAVO_MOST: word.selmaho else: none(Selmaho)
+    let found = word.selmaho
     terminals.add(if found.isSome: found.get.toTerminal else: TERMINAL_BRIVLA)
     word.setLen 0
   Sentence(terminals: terminals, at_stop: -1, is_local: true)
@@ -299,27 +296,17 @@ func nodesJoined*(groups: openArray[Sentence]): int =
 
 #[ ni'o ni'o ni'o lo stuzi poi le gerna cu sisti bu'u ke'a ]#
 
-func isStopShared*(rule: string, sentence: Sentence): bool =
-  ## jdice lo du'u `stopAfter` cu ka'e frica le stuzi poi le jufra cu dunda ke'a ta'i lo nu sepli
-  ##   .i ri frica va'o lo nu le gerna cu sisti pu lo nu lo valsi pe le jufra cu cfari
-  ##   .i ca la'e di'u le gerna cu denpa lo jufra .e lo ju'agri
-  ##   .i `rule` cu du le javni poi le srejge be le jufra cu cmene ke'a
-  ##   .i ji'a zo .i poi jorne cu ka'e cfari pa selci'a gi'e na ka'e cfari pa drata jufra
-  if rule in RULES_OUTER or sentence.at_stop <= AT_STOP_NEAR: return true
-  if sentence.terminals[1] in FREES: return true
-  for k in 1..<sentence.at_stop:
-    if sentence.terminals[k] == Selmaho.I.toTerminal: return true
-
-
-func stopAfter*(before, sentence: Sentence, is_first: bool): Option[Node] =
-  ## le srejge be `sentence` ba lo nu tcidu le prula'i girzu po'u `before`
+func stopAfter*(before, sentence: Sentence, is_first: bool): Option[StopNamed] =
+  ## le stuzi be le srera be `sentence` ba lo nu tcidu le prula'i girzu po'u `before`
   ##   .i pa jufra poi sepli cu krasi pa selci'a
   ##   .i le gerna cu curmi so'o drata genvla bu'u le krasi be pa selci'a
   ##   .i se ki'u bo le genvla poi le gerna cu denpa ke'a cu ka'e frica
   ##   .i ti tcidu le genvla poi lidne le stuzi be le srera .e le genvla be le srera po'o
   ##   .i `is_first` jetnu va'o lo nu `before` cu krasi le ju'agri
   ##   .i ro drata cu se lidne `WORDS_BEFORE` ki'u lo nu `before` cu ka'e vasru no bridi
-  ##   .i ro stuna'u be le srejge cu cfari bu'u le krasi be `sentence`
+  ##   .i ro stuna'u be le stuzi cu cfari bu'u le krasi be `sentence`
+  ##   .i `opened` cu na cmalu li 0
+  ##   .i ki'u bo le pamoi genvla be `sentence` cu cfari pa javni be vo'a
   ##   .i no da va'o lo nu le gerna cu sisti bu'u pa drata stuzi
   var terminals: seq[Terminal]
   if not is_first:
@@ -327,8 +314,8 @@ func stopAfter*(before, sentence: Sentence, is_first: bool): Option[Node] =
   terminals.add before.terminals
   let shift = terminals.len
   for k in 0..min(sentence.at_stop, sentence.terminals.high): terminals.add sentence.terminals[k]
-  result = some(terminals.readGrammarMarked)
-  if result.get.stop.isNone: return none(Node)
-  result.get.stop.get.at -= shift
-  result.get.stop.get.opened -= shift
-  if result.get.stop.get.at != sentence.at_stop or result.get.stop.get.opened < 0: return none(Node)
+  let tree = terminals.readGrammarMarked
+  if tree.stop.isNone or tree.stop.get.at - shift != sentence.at_stop: return none(StopNamed)
+  var stop = tree.stop.get
+  (stop.at, stop.opened) = (stop.at - shift, stop.opened - shift)
+  some((rule: tree.rule, stop: stop))
