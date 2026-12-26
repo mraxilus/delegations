@@ -31,7 +31,7 @@ const  # lo stodi pe le cipra
   PARAGRAPHS_VARIED = 16  ## le klani be lo ju'agri poi le klani be lo jufra pe ke'a cu cenba
   SENTENCES_VARIED = 3  ## le traji cmalu klani be lo jufra poi krefu ne'i pa ju'agri pe ri
   PARAGRAPHS_TYPED = 8  ## le klani be lo ju'agri poi klama ta'i pa nu ciska
-  SENTENCES_FAR = 80  ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
+  SENTENCES_FAR = 320  ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -44,6 +44,9 @@ let
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
+proc nextTask(): Future[void] {.importjs:
+  "new Promise(function(resolve) { setTimeout(function() { resolve(); }, 0); })".}
+  ## dunda pa nupre be le bavla'i gunka
 proc sized(node: JsObject, handler: proc()): JsObject {.importjs: "(function(n, h) { " &
   "var o = new ResizeObserver(function() { h(); }); o.observe(n); return o; })(#, #)".}
   ## gunka `handler` ca lo nu le ni clani be `node` cu cenba gi'e dunda le jitro
@@ -592,6 +595,8 @@ proc runSuite() {.async.} =
     await settled()
     var count_letters = 0
     for letter in ["k", "a"]:
+      # pa nu danre pa batke cu fasnu ne'i pa drata gunka gi'e na se vasru pa nu pixra
+      await nextTask()
       editor.inputted("insertText", cstring(letter))
       inc count_letters
       let (line, plain) = (caretBottom(), unitsPlain())
