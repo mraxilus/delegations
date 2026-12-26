@@ -264,6 +264,10 @@ both sides:
 | Shut the panel over open diagnostics | `driveReopened` | `--drive-diagnostics` |
 | Edit, undo, save, load and open the list, each timed | `driveActs` | `--drive-acts` |
 | Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
+| Hold, tap and lift a finger on the view | `driveTouchSelect` | `--drive-touch` |
+| Build by a finger | `driveTouchConstruct` | `--drive-touch` |
+| Pause a finger, to open the wheel | `drivePausedDrag` | `--drive-touch` |
+| Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -367,6 +371,10 @@ SwiftShader.
 
 The boxes and the letters of the page stay with the processor. A graphics card smooths a corner by
 other rules, and page and page then part by up to 58 of 255. So the window follows one of the two.
+
+**A frame of the page falls on the end of each paced act** (`alignFrame`). The page loads at another
+moment between two of its frames on each run. So a ring that fills was up to 16 ms behind, by
+another span each time, and one run in two failed.
 
 **An act of `pace` pictures a slide under way.** The page pauses each transition at the time that
 the window has reached. The browser moves a layer that it has drawn already, and that blurs its
@@ -1598,6 +1606,7 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - typed values past the bounds of the view section land inside them, as on the page;
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
 - one turn of the view about the eye leaves the scale of the grid standing;
+- fingers hold, tap, build, turn, pinch and scroll, and a mouse hovers again after them (Fingers);
 - the diagnostics measure the frame only while their section is open;
 - the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
@@ -1650,8 +1659,8 @@ machine. `--timings` keeps the real clock, since speed is what it measures.
 
 **No default favours a silent pass.** A scripted run supplies `FRAMES_DRIVEN` where the caller gave
 no frame bound, because the loop ends only on one. Every scripted run ends in its verdict. Its 480
-frames are 4 s of the scripted clock. The list and its row that comes into view take more, and the
-verb gives them theirs.
+frames are 4 s of the scripted clock. The list, its row that comes into view and the fingers take
+more, and the verb gives them theirs.
 
 **What `driven` costs, on this container, on 4 cores and software GL.** Cold, with neither checkout
 present and nothing built, it costs **1 m 27 s**. Warm, it costs **29.3 s**, because a prefix that
@@ -4435,12 +4444,12 @@ which is linear in the scene. While a mouse is the pointer, the frame loop picks
 after `nimDriveHeld`, as the desktop does. Hover then follows what the camera carries under a still
 cursor, and drops while the camera moves (`interaction.updateHover`). That is one pick in each
 frame, the cost that the desktop pays (Clocks of the driven checks). A finger leaves no cursor, so
-only its move marks hover stale, and `nimClearHover` drops hover once it lifts.
+only its move marks hover stale, and `fingers.rest` drops hover once the last one lifts.
 
 The wheel sums its notches and the loop applies one dolly, the same zoom, because notches compose
 (`interaction.factorWheel`). Rejected: a pick for each notch, at 83.8 ms of picking for six notches
-a frame. Three paths pick in their handler, because they answer before it returns: `pointerdown`, a
-touch-down and `handleTap`.
+a frame. Three paths pick in their handler, because they answer before it returns: a press of the
+mouse, a finger that lands, and a tap.
 
 **The pick ranks what was drawn.** It takes the placements of the frame and dispatches on
 `Placement.kind`, rather than asks `position`, `direction`, `frame` and `spanPerpendicular` again
@@ -4562,8 +4571,8 @@ whenever the cursor moves further than `PIXELS_TAP_SLOP`. Rejected: a dwell that
 which opens the menu under a finger that moves continuously.
 
 **Middle is unbound.** **A press that can construct never moves the camera, not even before its slop
-is crossed.** The browser decides at the press, in `is_touch_press_constructing`, which is the same
-question that `beginDrag` answers when the slop is crossed.
+is crossed.** `fingers.press` decides as the finger lands, by the question that `beginDrag` answers
+when the slop is crossed.
 
 **A finger over a crowd moves the view, and never builds.** In the demo the 34 px reach of the pick
 lands on some star almost anywhere. A one-finger orbit would then become a construction drag.
@@ -4571,10 +4580,9 @@ lands on some star almost anywhere. A one-finger orbit would then become a const
 `RADIUS_CROWD_TOUCH` 72 px. That is wider than the pick reach, because the question is whether the
 finger could have meant something else.
 
-`interaction.isConstructibleByTouch` is true only with no rival, and is asked at the press through
-`nimCanTouchConstruct`. Where a gesture is ambiguous, movement wins, because the reader can zoom in
-until it is not, while an unwanted object must be undone. It is same-rank only, or every point on
-the ground would be a crowd.
+`interaction.isConstructibleByTouch` is true only with no rival. Where a gesture is ambiguous,
+movement wins, because the reader can zoom in until it is not, while an unwanted object must be
+undone. It is same-rank only, or every point on the ground would be a crowd.
 
 **The pivot of the turntable follows what the zoom lands on.** Every rate but the orbit is scaled by
 the orbit distance on purpose. A drag or a key hold then moves the view by the same fraction of what
@@ -4659,9 +4667,8 @@ full scene, is **refused**, with a message that names why.
 
 **Touch.** A finger on an object constructs, and one on empty space moves the camera. Two fingers
 hold what each touched, and cancel any construction. A long press selects. Once a selection exists,
-a tap (`TAP_MAX_MS` 350) toggles another in or out, and a tap on empty space clears.
+a tap (`SECONDS_TAP` 0.35) toggles another in or out, and a tap on empty space clears (Fingers).
 
-`nimClearHover` runs once the last finger lifts, or the last reading sits stale for ever.
 `SELECTION_PAGE` in Nim is the sole source of truth, and the browser keeps a render snapshot.
 
 **Selection menu.** It is one row on both builds, and follows its anchor in every frame. `apply` is
@@ -4701,6 +4708,59 @@ Verified by `--drive-drag` and the page's `driveMoreAtPointer`: `more…` opens 
 pointer and its inset, on both. On `main`, the desktop opened it 68 px right of that and 54 px high.
 
 Assumed: that 0.75 s is the right dwell for any hand.
+
+## Fingers
+
+**One module says what each finger on the view asks, for both front-ends** (`fingers.nim`). It
+follows the fingers in the order that they landed, and answers each event by a name, as `Turning` or
+`Tapped`. Each front-end then does what the name says. The table in its header gives the calls.
+
+- Rejected: these rules in each front-end. The script of the page held them alone, so the window
+  knew no finger at all.
+- Cost: each side asks for the hover between two calls, since the pick needs the view of its last
+  frame.
+
+**The window takes fingers as fingers** (`main.handleFinger`). SDL turns the first finger into a
+mouse unless two hints forbid it. That mouse has no long press and no second finger, and its left
+button builds at once. The fingers of a trackpad are left to the system, which moves the pointer by
+them. A pen on the screen counts as a finger, as it does on the page.
+
+**A finger stays with what it landed on**, the view or a sheet over it. So a turn goes on where the
+finger crosses the drawer, as a browser keeps a touch with its first element. Three fingers rest the
+view. The pair goes on only while both of it still stand.
+
+**On a sheet of the window, a tap presses, a drag scrolls, and a let go runs on** (`touch.nim`). A
+browser gives the page all three, and Dear ImGui knows a mouse alone. A finger that moved over 15
+pixels scrolls and presses nothing. The press reaches Dear ImGui once the finger lifts, so a drag
+that starts on a button is no press. The part that scrolls is the nearest one under the finger that
+can.
+
+**A finger leaves no hover behind.** A browser keeps `:hover` on what a finger tapped, until the
+next tap. So each rule of hover on the page stands under `hover: hover`, and `guiPress` leaves the
+look out after a tap. A mouse that rests keeps its hover over the 3D view, on both.
+
+**A tap in a number field marks its number, on both**, so the next key replaces it, as after a
+click.
+
+**A ring that fills is a line of points on both** (`marker.pointArc`). A browser rounds an arc by a
+rule of its own, and the ends of two arcs then stood up to a pixel apart.
+
+*Checked.* Verified by `test_fingers.nim`: each rule above, and 2,000 random gestures, after which
+nothing of a finger is left. Verified by `--drive-touch`, which posts fingers to the queue of SDL:
+
+- a hold fills its marker, selects once, and shows the menu, and the lift leaves no hold;
+- a tap adds another object, and a tap on empty space drops both;
+- a drag from one object to another builds, and turns nothing;
+- a pause opens the wheel, and a finger that the system takes builds nothing;
+- one finger turns the view, and two zoom it;
+- a tap presses a chip, a drag over a heading scrolls the drawer, and the drawer runs on.
+
+Verified by `alike`, whose script holds, drags, builds, pinches, scrolls and taps by finger on both.
+
+**Unverified**: a real touch screen, since nobody has tried the window on one. **Recalled**: the
+speed at which a scrolled part runs on (`RATE_RUN`), from the source of Chromium. **Open**: a
+browser can darken a button under a finger that rests on it. The driven browser does not, and the
+window does not.
 
 ## Two fingers
 
@@ -4800,8 +4860,8 @@ on past the fill.
 
 **Both fingers are read once for each frame.** The move of each finger arrives as its own
 `pointermove`. A solve read there chases the new place of one finger and the old place of the other.
-`pointer.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either
-finger lifts, so a third finger lifting back to two takes no old grip.
+`fingers.takePair` gives both once in each frame instead, on both front-ends. The grip is dropped as
+either finger lifts, so a third finger lifting back to two takes no old grip.
 
 *Checked.* Verified by `suites.nim`:
 

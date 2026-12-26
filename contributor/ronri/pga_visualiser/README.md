@@ -189,7 +189,7 @@ returns an error stops the run, even where the error is empty.
 src/pga_visualiser.nim        umbrella: bootstrap order, re-exports
 src/pga_visualiser/           geometry and model, reachable from either front-end:
                               objects, euclid, boundary, mesh, tessellate, camera,
-                              scene, selection, picking, marker, framing, interaction,
+                              scene, selection, picking, marker, framing, interaction, fingers,
                               storyboard, orrery, neighbourhood, starfield, history,
                               format, help, message, wording, look, timings,
                               exceedance, ramp
@@ -204,6 +204,7 @@ src/desktop/ink.nim           coverage of each pixel by a shape, as the browser 
 src/desktop/ink_letters.nim ink_shapes.nim  letters, and boxes, rings and lines, as shapes
 src/desktop/kerning.nim alternates.nim  which letters close up, and which take another form
 src/desktop/font_tables.nim   numbers and lists out of the tables of a font face
+src/desktop/touch.nim         a finger on those parts: tap, scroll and run on
 src/desktop/dialog.nim        the system's own dialog for the path of a file
 src/desktop/arena.nim         scratch arena the exporters write through
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
