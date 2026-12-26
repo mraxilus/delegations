@@ -247,7 +247,9 @@ func question*(text: string, use: Use): string =
     before = text[use.passage.a ..< pronoun.a].shown
     after = text[pronoun.b + 1 .. use.passage.b].shown
     marked = MARKS.opening & text[pronoun] & MARKS.closing
-    passage = @[before, marked, after].filterIt(it.len > 0).join(" ")
+    edges = text.marksAround(pronoun)
+    passage = before & (if before.len > 0 and not edges.is_opened: " " else: "") & marked &
+        (if after.len > 0 and not edges.is_closed: " " else: "") & after
   result = TASKS[use.reference.kind] & "\nPassage: " & passage & "\n\n"
   if use.reference.kind == KindPronoun.Reflexive:
     for (rule, sumti) in {"first": antecedent, "second": use.reference.antecedent_near}:
@@ -264,7 +266,7 @@ func question*(text: string, use: Use): string =
 
 func plain(words: string): string =
   ## Write words with no capital, and with no mark at their ends.
-  words.toLowerAscii.splitWhitespace.mapIt(it.bare).join(" ").strip
+  words.toLowerAscii.spelled.join(" ")
 
 
 func run(use: Use, numbers: string): Option[Slice[int]] =
@@ -311,7 +313,7 @@ proc referent*(
   if chance.isNone: return
   if use.reference.kind == KindPronoun.Utterance:
     return use.referentUtterance(written.plain, chance.get)
-  if antecedent.isSome and text.places(antecedent.get, written) == @[antecedent.get]: return
+  if antecedent.isSome and written.plain == text[antecedent.get].plain: return
   var found = Referent(pronoun: pronoun, chance: chance.get)
   let (named, places) = (written.plain, text.places(use.passage.a ..< pronoun.a, written))
   if named == text[pronoun].plain:

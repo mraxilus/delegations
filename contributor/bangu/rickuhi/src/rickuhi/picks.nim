@@ -140,7 +140,9 @@ proc pick*(text: string, fault: Fault, answer: string): Option[Pick] =
     parsed =
       try: answer.parseJson
       except ValueError: return
-    word = parsed{"word"}.getStr.strip
+    written = parsed{"word"}.getStr.strip
+    # Model can write word with quote mark that touches it in text.
+    word = if written.marks.len > 0: written.spelled.join(" ") else: written
     choices = fault.choices
     number = parsed{"repair"}.whole(1..choices.len)
   if number.isNone: return
