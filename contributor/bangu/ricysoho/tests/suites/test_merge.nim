@@ -353,7 +353,34 @@ const  # lo stodi pe le cipra pe lo nu jmina
     ## lo valsi poi le flalu cu zbasu ro tordu selci'a ke'a
   SIZE_SHORT_MOST = 4  ## lo ni lo tordu selci'a cu clani
   COUNT_SHORT_MARKED_LEAST = 1_000  ## lo klani be lo tordu selci'a poi vasru lo srera
-
+  TEXT_STRAY = "mi .i do klama"
+    ## lo selci'a pe lo re pagbu poi `PARTS_STRAY` cu dunda lo tarmi be ke'a
+  PARTS_STRAY = [
+    @[
+      "(sumti_6 0 (KOhA 0 2 \"mi\"))",  # lo tarmi poi `nif.nim` ciska ke'a
+      "(KOhA 0 2 \"mi\")",  # lo valsi
+      "(sumti_6 20 (KOhA 0 2 \"mi\"))",  # lo porsi poi na selkra `text<0>`
+      "(text (KOhA 0 2 \"mi\"))",  # `text<0>` poi na vasru `text-1<2>`
+      "(text (sumti_6 10 (KOhA 0 2 \"mi\")))",
+      "(text)\n(KOhA 0 2 \"mi\")",  # `text<0>` poi vasru no da
+      "(paragraphs 0 (KOhA 0 2 \"mi\"))",  # `paragraphs<4>` poi vasru lo valsi
+      "(paragraphs 0 (sentence (KOhA 0 2 \"mi\")))",  # `paragraphs<4>` poi vasru lo drata javni
+    ],
+    @[
+      "(text_1 0 (I 4 5 \"i\") (sentence 4 (sumti_6 80 (KOhA 6 8 \"do\")) (bridi_tail_3 50 " &
+        "(tanru_unit_2 130 (BRIVLA 9 14 \"klama\")) (tail_terms))))",  # le tarmi
+      "(I 4 5 \"i\")\n(KOhA 6 8 \"do\")\n(BRIVLA 9 14 \"klama\")",
+      "(text_1 (I 4 5 \"i\") (KOhA 6 8 \"do\") (BRIVLA 9 14 \"klama\"))",
+      "(text_1 0 (sentence (I 4 5 \"i\") (KOhA 6 8 \"do\") (BRIVLA 9 14 \"klama\")))",
+        # le pamoi panzi na valsi
+      "(text_1 0 (paragraphs (I 4 5 \"i\") (KOhA 6 8 \"do\") (BRIVLA 9 14 \"klama\")))",
+      "(paragraphs 0 (sentence (I 4 5 \"i\") (KOhA 6 8 \"do\") (BRIVLA 9 14 \"klama\")))",
+      "(paragraph 0 (I 4 5 \"i\") (KOhA 6 8 \"do\") (BRIVLA 9 14 \"klama\"))",
+        # `text-1<2>` poi vasru `paragraphs<4>` po'o
+    ],
+  ]
+    ## lo tarmi be pa pagbu be'o poi le pamoi be ke'a cu tarmi le pagbu poi `nif.nim` ciska ke'a
+    ##   .i ro drata cu vasru le mintu valsi gi'e tarmi no pagbu
 
 
 
@@ -708,6 +735,27 @@ suite "Internal: Merge of parts":
     # lo srejge poi vasru no tarmi poi le ciska cu dunda ke'a
     expect ValueError:  # lo nu rapyzba cu to'e curmi
       discard readModule(HEADER & "(srera 0 sumti_6)\n").nested[2].toTree(terminals)
+
+
+  test "Part whose outer nodes grammar gives not is read afresh from its words":
+    # lo se tcidu cu ralte lo valsi po'o
+    #   .i se ki'u bo ro tarmi cu dunda pa tricu
+    let whole = readText(TEXT_STRAY).toNif
+    for first in PARTS_STRAY[0]:
+      for second in PARTS_STRAY[1]:
+        let module = HEADER & first & "\n" & second & "\n"
+        checkpoint module
+        let merged = module.mergeParts
+        check merged.is_merged
+        if merged.is_merged: check merged.nif == whole
+    for first in PARTS_STRAY[0]:  # pa pagbu po'o
+      checkpoint first
+      check mergeParts(HEADER & first & "\n").nif == readText("mi").toNif
+    # `paragraphs<4>` cu vasru re `paragraph<10>` gi'e no roi cirko lo valsi
+    let twice = HEADER &
+      "(paragraphs 0 (paragraph (KOhA 0 2 \"mi\")) (paragraph (KOhA 3 5 \"do\")))\n" &
+      "(text_1 0 (I 7 8 \"i\") (sumti_6 4 (KOhA 9 11 \"ta\")))\n"
+    check twice.mergeParts.nif == readText("mi do .i ta").toNif
 
 
   test "Each refusal of merge reads as lojban, each span of code as name":
