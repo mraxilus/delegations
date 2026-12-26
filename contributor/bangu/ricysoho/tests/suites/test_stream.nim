@@ -1573,7 +1573,9 @@ suite "Internal: Stream":
     check "\"zoi gy. a gy\"".cmavoRead == some(@["lu", "zoi", "gy", "a", "gy", "li'u"])
     # le pamoi koivla cu nitcu lo denpa to le zemoi javni pe `CLL 4.9` toi
     check "zoi gy\"a\" gy".refusalRead == some((Refusal.Quotation, 4))
-    check "zoi \"a\"".refusalRead == some((Refusal.Quotation, 4))
+    # lo sinxa cu na koivla
+    for text in ["zoi \"a\"", "zoi \" a \"", "zoi “ a ”", "la'o ( a )"]:
+      check text.refusalRead == some((Refusal.Quotation, 1 + text.find(' ')))
     # zo zo .e zo lo'u sitna le cmavo poi le sinxa cu sinxa ke'a
     check "zo \" lo'u (mi) le'u".cmavoRead ==
         some(@["zo", "lu", "lo'u", "to", "mi", "toi", "le'u"])
