@@ -4245,6 +4245,7 @@ proc unitsLoaded(flow: Flow) =
   ##   .i ki'u bo le papri cu ganra ro dacti pa roi po'o ca pa pixra to `#1457D4 a` toi
   ##   .i ca pa pixra le papri cu zbasu pa pagbu po'o gi'a jarco pa pagbu po'o
   ##   .i ti sutra pluta ca ro pixra poi pa pagbu cu denpa ca ke'a
+  ##   .i pa darno pagbu poi jgari pa pu pixra cu se vimcu ji'a to `staled` toi
   ##   .i le temci cu zenba ta'i le klani be lo pagbu pe lo girzu poi jibni po'o
   ##   .i le liste be lo pagbu poi darno cu cnino
   flow.raf_load = 0
@@ -4259,7 +4260,7 @@ proc unitsLoaded(flow: Flow) =
     if c >= flow.chunks.len or flow.chunks[c] != chunk or flow.is_chunk_near[c] or
         flow.is_whole: continue
     for (view, u) in chunk.slotsChunk:
-      if not view.is_loaded[u]: continue
+      if not (view.is_loaded[u] or view.elements[u].isStale): continue
       view.heights[u] = view.elements[u].rect.height.to(float)
       gone.add (view, u)
   if gone.len > 0: gone.unloaded
@@ -4295,11 +4296,13 @@ proc unitsLoaded(flow: Flow) =
         element = view.elements[u]
         r = element.rect
         (top, bottom) = (r.top.to(float), r.bottom.to(float))
-      if view.is_loaded[u]:
+      if view.is_loaded[u] or element.isStale:
         view.heights[u] = bottom - top
         if not flow.is_whole and (bottom < -height * float(SCREENS_KEPT) or
-            top > height * float(1 + SCREENS_KEPT)): gone.add (view, u)
-        continue
+            top > height * float(1 + SCREENS_KEPT)):
+          gone.add (view, u)
+          continue
+      if view.is_loaded[u]: continue
       if bottom <= -height * float(SCREENS_LOADED) or top >= height * float(1 + SCREENS_LOADED):
         continue
       if ahead.isSome and ahead.get.view == view and ahead.get.u == u: is_ahead_wanted = true
