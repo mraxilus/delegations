@@ -879,7 +879,7 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo le skami cu muvdu le pu pixra be ri gi'e pixra ri no roi
   .i le gunka be pa kunti lerfu ne'i `TEXT_ARTICLE` cu temci `37.3–43.2 ms` ca `4d839c15e`
-  .i ri temci `21.5–25.6 ms` ca `588a5b58a`
+  .i ri temci `21.5–25.6 ms` ca `4e57b72cf`
   .i ro namcu cu midju ca 7 nu cipra ne'i `headless Chromium` `159.0.8154.112` de'i `2026-12-26`
   .i le se jdima cu du lo nu le papri cu fukpi ro valsi .e ro linji pe ro pagbu poi stali
   .i ji'a le gunka be le kunti lerfu cu zenba
@@ -1623,6 +1623,10 @@ ni'o **le temci be lo nu tcidu pa clani ju'agri ta'i ro jufra be ri to `#1489` t
   .i le gunka cu benji le mulno se tcidu be le ju'agri ca ro nu cenba
   .i se ki'u bo le papri cu tcidu ro valsi .e ro linji pe le ju'agri ca ro nu cenba
   .i ro se zukte ne'i ri cu zmadu le mintu ne'i le pamoi lisri to `lo namcu pe le papri` toi
+  .i le gunka be pa lerfu ne'i `TEXT_ARTICLE` cu temci `12.9–14.4 ms` ca `4e57b72cf`
+  .i le mintu ne'i le pamoi lisri cu temci `8.1–9.4 ms`
+  .i le gunka be `Delete` ne'i `TEXT_ARTICLE` cu temci `34.5–36.8 ms`
+  .i le mintu ne'i le pamoi lisri cu temci `20.5–25.8 ms`
   .i lo cumki cu du lo nu le gunka cu benji le jufra poi cenba po'o
   .i ji'a lo cumki cu du lo nu ro jufra cu ponse pa pixra be vo'a to `#1489D10 b` toi
   .i le se nitcu cu du le temci be ro pagbu be le nu gunka
