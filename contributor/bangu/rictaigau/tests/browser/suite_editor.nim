@@ -3031,6 +3031,25 @@ proc runSuite() {.async.} =
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Escape while names move after structure reads text closes card and throws no error"
 
+  # pa karda poi kalri ba pa nu ciska cu stali va'o lo nu le nu tcidu cu cenba no valsi be le
+  #     ju'agri be ri to `keyKept` toi
+  #   .i pa kunti lerfu cu ka'e cenba le stuzi be ro valsi po'o
+  #   .i le prenu cu ka'e cuxna pa valsi pu lo nu le papri cu tcidu
+  drawn(cstring("mi klama le zarci\n\ndo cadzu").toModel(true), none((int, int, bool)))
+  await settled()
+  editor.focused
+  selected("mi klama".len, "mi klama".len)
+  editor.inputted("insertText", " ")
+  discard wordsShown("klama")[0].click()
+  expectThat chosenKey() == "w1", "click after space opens card; got `" & chosenKey() & "`"
+  await settled()
+  await loadsStilled()
+  expectThat chosenKey() == "w1", "read that changes no word keeps card opened before it; got `" &
+      chosenKey() & "`"
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat chosenKey() == "", "Escape closes card that read kept; got `" & chosenKey() & "`"
+  ended "Card opened between edit and its read stays where read changes no word"
+
   # pa cnino selci'a cu ganlo le karda ji'a va'o lo nu pa batke cu muvdu le korbi pu lo nu pixra
   #     to `followed` .e `#1657` toi
   #   .i ki'u bo le nu tcidu le valsi pe le korbi cu pixra le cnino selci'a
