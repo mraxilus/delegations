@@ -6,24 +6,33 @@
 ##   Held file by file as each is written again, so `WRITTEN` grows and never shrinks.
 ##   Words outside approved dictionary are not counted here, as they are not on pages.
 ##     They are read (`plain.nim`).
-##   Rules design README quotes are words of Architect, so they are quoted and not rewritten.
-##     `>` quotation carries no prose, so bounds skip it.
-##     Its fidelity is held instead, to ledger in `rules.nim`, which holds each rule as it arrived.
+##   Rules of drawing stand in design README alone, in words of project.
+##     Architect is paraphrased and never quoted there (`GUIDE.md`, Output contract).
+##     So law refuses `>` quotation among them.
+##       Cost: words of Architect without that mark are left to reader.
+##     Rule names checks that hold it, and block of each check cites its rules.
+##       Law holds two lists same, so neither goes stale alone.
 ##   Every text file of project is held to one more rule: none of them says where film is.
 ##     Architect asked that no link to film goes to GitHub (issue 1405, 2026-12-25).
 ##     Cost: only names of sites are known here, so name of dancer or of event is left to reader.
 
 {.experimental: "strictFuncs".}
 
-import std/[os, sequtils, strformat, strutils, unittest]
+import std/[algorithm, os, sequtils, strformat, strutils, unittest]
 
-import ../../design/[plain, rules]
+import ../../design/plain
 
 
-const  #  Name READMEs held, and where ledger of rules is quoted.
+const  #  Name READMEs held, and where rules of drawing stand.
   WRITTEN = ["simulation/README.md", "design/README.md"]  ## List READMEs held so far.
-  RULED = "design/README.md"  ## Name README quoting ledger, one `### Rule N` heading per rule.
-  HEADING = "### Rule "  ## Open heading rule's quotation sits under.
+  RULED = "design/README.md"  ## Name README saying rules, one `### Rule N` heading per rule.
+  CHECKED = "design/checks.nim"  ## Name module checking them, one `# Check rule N` block per rule.
+  RULES_COUNT = 41  ## Set how many rules drawing was given, replaced ones too.
+  HEADING = "### Rule "  ## Open heading rule sits under.
+  HEADING_NEXT = "## "  ## Open heading section after rules sits under.
+  STANDINGS = ["Held by ", "Nothing checks it.", "Replaced by ", "Replaced. ", "Retired by ",
+      "The workbench does not check it."]
+    ## List ways last paragraph of rule opens, so it says what holds rule.
   ROOT = currentSourcePath.parentDir / ".." / ".."  ## Locate project from this file.
   FOLDERS = ["app", "claims", "couple", "design", "pages", "simulation", "src", "tests", "tools"]
     ## List folders whose files are committed, and none that build writes.
@@ -34,24 +43,55 @@ const  #  Name READMEs held, and where ledger of rules is quoted.
   FILES_FLOOR = 100  ## Set floor of files read for them.
 
 
-func quoted(document: string): seq[tuple[rule: int, words: string]] =
-  ## Read each rule heading with quotation under it, its lines joined by one space.
-  ##   Quotation is first run of `>` lines below heading.
-  ##   Heading with none gives empty words, so missing quotation fails as wrong one does.
-  var is_quoting, is_closed = false
+type Rule = tuple[rule: int, paragraphs: seq[string]]
+  ## Define one rule as README says it: its number, then rule, then what holds it.
+
+func ruled(document: string): seq[Rule] =
+  ## Read each rule heading with paragraphs under it, lines of each joined by one space.
+  var is_open = false
   for raw in document.splitLines:
     let line = raw.strip
     if line.startsWith(HEADING):
-      result.add (line[HEADING.len .. ^1].parseInt, "")
-      is_quoting = false
-      is_closed = false
-    elif result.len > 0 and not is_closed:
-      if line.startsWith(">"):
-        let words = line[1 .. ^1].strip
-        result[^1].words = (if is_quoting: result[^1].words & " " & words else: words)
-        is_quoting = true
-      elif is_quoting:
-        is_closed = true
+      result.add (line[HEADING.len .. ^1].parseInt, @[])
+      is_open = false
+    elif line.startsWith(HEADING_NEXT):
+      if result.len > 0: return
+    elif result.len > 0:
+      if line.len == 0: is_open = false
+      elif is_open: result[^1].paragraphs[^1].add " " & line
+      else:
+        result[^1].paragraphs.add line
+        is_open = true
+
+
+func named(ruled: seq[Rule]): seq[tuple[rule: int, check: string]] =
+  ## Read which check holds which rule, as README says it.
+  ##   Rule that is replaced or retired names none here, whatever its paragraph tells.
+  for (rule, paragraphs) in ruled:
+    if paragraphs.len == 0 or not paragraphs[^1].startsWith(STANDINGS[0]): continue
+    for word in paragraphs[^1].split('`'):
+      if word.startsWith("check") and word.allCharsInSet(IdentChars): result.add (rule, word)
+  result.sort
+  result = result.deduplicate(isSorted = true)
+
+
+func cited(source: string): seq[tuple[rule: int, check: string]] =
+  ## Read which check cites which rule, as blocks of its source open.
+  ##   Numbers run from `Check rule` to first word that is neither number nor `and`.
+  var check = ""
+  for raw in source.splitLines:
+    if raw.startsWith("proc "): check = raw["proc ".len .. ^1].split({'*', '('})[0]
+    let line = raw.strip
+    for opening in ["# Check rule ", "# Check rules "]:
+      if not line.startsWith(opening): continue
+      for word in line[opening.len .. ^1].split({' ', ','}):
+        let digits = word.strip(chars = {'.', ':'})
+        if digits.len == 0 or digits == "and": continue
+        if not digits.allCharsInSet(Digits): break
+        result.add (digits.parseInt, check)
+        if digits != word: break
+  result.sort
+  result = result.deduplicate(isSorted = true)
 
 
 
@@ -71,17 +111,26 @@ suite "Internal: This project's own Markdown":
           check sentence.splitWhitespace.len <= WORDS
 
 
-  test "design README quotes every rule of ledger once, in order, word for word":
-    #  Report rule and both wordings on failure, so it says which copy moved.
-    var numbers: seq[int]
-    for (rule, words) in readFile(currentSourcePath.parentDir / ".." / ".." / RULED).quoted:
-      numbers.add rule
-      let ledger = (if rule in 1..RULES.len: RULES[rule-1] else: "")
-      if words != ledger:
-        echo "    rule ", rule, " quoted: ", words
-        echo "    rule ", rule, " ledger: ", ledger
-      check words == ledger
-    check numbers == toSeq(1..RULES.len)
+  test "design README says every rule of drawing once, in order, quoting nobody":
+    # Ask each rule for its words, then for what holds it.
+    let rules = readFile(ROOT / RULED).ruled
+    check rules.mapIt(it.rule) == toSeq(1..RULES_COUNT)
+    for (rule, paragraphs) in rules:
+      checkpoint &"rule `{rule}`: `{paragraphs}`"
+      check paragraphs.len == 2
+      check paragraphs.allIt(not it.startsWith(">"))
+      check paragraphs.len > 0 and STANDINGS.anyIt(paragraphs[^1].startsWith(it))
+      check paragraphs.len > 0 and not STANDINGS.anyIt(paragraphs[0].startsWith(it))
+
+
+  test "each rule names checks that cite it, and each check cites rules that name it":
+    # Read both lists off their own files, so neither is written here.
+    let
+      nameds = readFile(ROOT / RULED).ruled.named
+      citeds = readFile(ROOT / CHECKED).cited
+    checkpoint &"named alone: `{nameds.filterIt(it notin citeds)}`"
+    checkpoint &"cited alone: `{citeds.filterIt(it notin nameds)}`"
+    check nameds == citeds
 
 
   test "no file of this project says where film of dance is":

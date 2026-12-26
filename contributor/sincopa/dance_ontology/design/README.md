@@ -43,45 +43,50 @@ it, and `watched` runs in the pull request that moves them.
 
 ## Rules
 
-Each rule the drawing was given is quoted here, in the words it arrived in. Each quotation is a copy
-of its entry in `rules.nim`, and `../tests/suites/test_readme.nim` holds the two copies the same.
-Under each is the check in `checks.nim` that holds the drawing to it. Where there is none, it says
-so, or names the rule that replaces it. A replaced rule stays in the list, so its number does not
-move.
+This section holds each rule that the Architect gave the drawing, in the words of the project. It is
+the one place that says them, and code cites a rule by its number. The first paragraph under a
+number is the rule. The last one opens with what holds it: the check in `checks.nim`, or the rule
+that replaces it, or nothing. A replaced rule stays in the list, so its number does not move.
+
+Where a rule allows two readings, the text under it gives the reading that the drawing follows. The
+rules as they arrived stand in git, in `rules.nim` at commit `60da677`.
 
 ### Rule 1
 
-> the hands should only pass through the circle when the hand positions are above
+The hands pass over the circle of a body only where they are held above.
 
-Held by `checkRules`.
+Held by `checkRules`, on the whole line of the connection, and not on the two hands at its ends
+alone.
 
 ### Rule 2
 
-> the hands can only move from their positions at the side of the body only if a level is specified
+A hand leaves its place at the side of the body only where a level is given.
 
-Held by `checkRules`.
+Held by `checkRules`, which asks for a modifier too. A level alone does not say to which side the
+hand goes.
 
 ### Rule 3
 
-> the slots are relative to the front facing side of the lead/follow, not from the diagram itself
+The places that a hand can take are measured from the way that its dancer faces, and not from the
+page.
 
 Held by `checkRules`.
 
 ### Rule 4
 
-> high and low wraps go around to the front of the other hand
+A high wrap and a low wrap go round the front of the body, to the front of the other hand.
 
 Held by `checkRules`.
 
 ### Rule 5
 
-> low lock goes around the back to the back of the other hand
+A low lock goes round the back of the body, to the back of the other hand.
 
 Held by `checkRules`.
 
 ### Rule 6
 
-> in high lock the line goes around the back of the modified body
+The line of a high lock goes round the back of the body that is locked.
 
 Retired by the Architect on 2026-10-22, because a high lock folds the arm in front, with the hand on
 top of the same shoulder. The hand settles in the front slot of its own side. No rule sends its line
@@ -89,240 +94,234 @@ round a body, so the line takes the short way. `checkRules` holds the drawing to
 
 ### Rule 7
 
-> lock/wrap positions can only be used when the connecting line goes around no less than just under
-> 1/2 of the circumference. it doesn't make sense to have a wrap or a lock without the line actually
-> going around the body
+A lock or a wrap stands only where its line goes round the body for just under half of the
+circumference, or for more. Without a line that goes round the body, a lock or a wrap makes no
+sense.
 
 Held by `checkRules`, for every lock and wrap but a high lock, which rule 41 frees. It also routes
 each lock and wrap that the drawing allows at each whole degree that the follow turns.
 
 ### Rule 8
 
-> above has no locks/wraps and can only transition to upper wrap or back to default (physical
-> restrictions)
+A connection held above takes no lock and no wrap. From above, it goes only to the upper wrap, or
+back to the default place. The limits of the body are the cause.
 
-Held by `checkRules` for its first half. No figure moves out of above, so nothing holds its second
-half. The "upper wrap" is read as the high wrap, and that is a reading.
+Held by `checkRules` for its first sentence. No figure moves out of above, so nothing holds its
+second one. The drawing reads the upper wrap as the high wrap. Nothing confirms that reading.
 
 ### Rule 9
 
-> the connection is drawn in its two hands' own colours, meeting at its middle, the lead's end in
-> the deep shade
+A connection takes the colours of its two hands, which meet at its middle. The half of the lead is
+in the deep shade.
 
 Held by `checkRules`.
 
 ### Rule 10
 
-> using only the rotations that allow us to change between just those (i.e. assumed all rotations
-> are high so no wraps/locks)
+The page of rotations shows only the turns that lead from one of its frame states to another. Each
+of them is held high, on the assumption that a high turn makes no wrap and no lock.
 
 Replaced by rule 17: a turn is drawn above, and not high.
 
 ### Rule 11
 
-> no additional frame positions, just the addition of rotations that let us travel between them
+Turns add no frame hold and no frame position. They only join those that exist.
 
 Held by `checkSingleTurns`, on the single-hand turns of the Reference.
 
 ### Rule 12
 
-> hand to hand should have 3 positions allowed by rotation
+Hand to hand has three frame states that turns lead to.
 
 Replaced. Rule 16 gives a single hold no end, and rules 28 and 31 make the chain of two hands seven
 frame states long.
 
 ### Rule 13
 
-> left to left and right to right should technically have 4 (left over right, right over left, and
-> the two sides with an extra arm twist, in either direction)
+The crossed pair, Left to left with Right to right, has four frame states. Two of them are left over
+right and right over left. The other two add one more twist of the arms, one in each direction.
 
 Replaced by rules 28 and 31: the crossed pair walks the same chain of seven as hand to hand.
 
 ### Rule 14
 
-> the rotations should be high, such that there should be no body wrapping, also make sure any
-> twists are visually clear just like the crossover
+Turns are held high, so no arm goes round a body. The eye sees each twist as clearly as it sees the
+cross.
 
 Held by `checkSingleTurns`, which checks that nothing wraps a body. Rule 17 replaces its level: a
-turn is drawn above.
+turn is drawn above. A crossing and its break say the twist, and never the side of the body that a
+line passes.
 
 ### Rule 15
 
-> for each mock up, a static image version of every derived position and full set of animated
-> transitions between states
+Each page of figures gives a still of each frame state that it derives. It also gives a moving
+figure of each transition between two of them.
 
 Held by `checkSingleTurns`.
 
 ### Rule 16
 
-> if held high, they can turn infinitely in either direction, so all we add is the additional
-> quarter turn orientations for each of the 4 single hand connections
+A hand that is held high turns without end, in either direction. So each of the four single holds
+adds only its four facings, a quarter turn apart.
 
 Held by `checkSingleTurns`, for a hand held above. Rule 17 replaces its level: a turn is drawn
-above.
+above. A hand that turns without end stores nothing, so its facing is all of its frame state.
 
 ### Rule 17
 
-> all turns should be in the "above" position, not the high. high/low causes wraps/locks, so we're
-> currently making the assumption to avoid those
+Each turn is drawn above, and not high. A turn that is held high or low leads to wraps and locks,
+and the drawing leaves those out for now.
 
 Held by `checkSingleTurns` and `checkHandTurns`.
 
 ### Rule 18
 
-> the leads' transitions should still be in the 2 stage form, stage 1 is the lead turns with the
-> original perspective stage 2 is reorienting the perspective
+A turn of the lead keeps its two stages. In the first, the lead turns, and the picture holds still.
+In the second, the picture turns until the lead faces up again.
 
 Held by `checkSingleTurns`.
 
 ### Rule 19
 
-> you should also include orbit turns not just the axis turns
+The drawing shows orbits, and not only axis turns.
 
 Held by `checkSingleTurns` and `checkHandTurns`.
 
 ### Rule 20
 
-> make sure orbit turns keep their bearing, youre currently combining orbit and axis turns to keep
-> the partner facing the other
+An orbit keeps the bearing of the dancer who walks it. It adds no axis turn that would keep this
+dancer faced to the other.
 
 Replaced by rule 32.
 
 ### Rule 21
 
-> also, the animations should also have the above level as that's the only valid one for the current
-> scope
+A moving figure shows the level above as a still does, because above is the only level in use now.
 
 Held by `checkSingleTurns` and `checkHandTurns`.
 
 ### Rule 22
 
-> an arm shouldn't settle in a hand cell it's not connected to. it should bend around all hand cells
-> and chevrons as to not imply connection and not obscure direction. it is however fine to animate
-> smoothly past it as it would do now for a full turn for example
+An arm does not settle on the mark of a hand that it does not join. It bends round every hand and
+every chevron, so that it suggests no connection and hides no facing. While it moves, it may pass
+over a mark smoothly, as in a whole turn.
 
 Held by `checkSingleTurns`, on the turns of the Reference. The frame picture does not follow it
 yet.
 
 ### Rule 23
 
-> the current line finding does a good job of finding the shortest line, but we also need to balance
-> simplicity. prefer paths that have fewers bends (ideally 1) as well as length. in many cases I
-> see, 1 bend can be used with minimal change to the overall line
+A route is judged on its length and on its bends together. Fewer bends are better, and one bend is
+best. Often a route with one bend is only a little longer.
 
 Held by `checkSingleTurns`.
 
 ### Rule 24
 
-> prefer smooth long curves instead of sharp breaks as well. some of these can be accomplished with
-> a singular bezier with a more gentle curvature just as well as the current sharp direction changes
+A long smooth curve is better than a sharp corner. Often one gentle curve does the work of a route
+with corners.
 
 Held by `checkSingleTurns`.
 
 ### Rule 25
 
-> reposition the lead such that when the follow orbits or the lead turns on axis, the 2nd animation
-> stage doesn't have to move the result around, i.e. lead position should remain fixed as much as
-> possible (obviously this can't really be the case when the lead orbits, a reposition/re entering)
-> will still be necessary I think
+The lead holds one place in the picture as far as possible. So where the follow orbits, or the lead
+turns on their own axis, the second stage does not move the result. Only an orbit by the lead needs
+a way back to that place.
 
 Held by `checkSingleTurns`, on the turns of the Reference.
 
 ### Rule 26
 
-> make the second animation stage quicker or something so it has less emphasis. or whatever the
-> recommended UX is to make it less noticeable than the actual rotation itself
+The second stage draws the eye less than the turn itself. It is quicker, or it uses another means
+that good practice recommends.
 
-Held by `checkSingleTurns`.
+Held by `checkSingleTurns`. The drawing makes it quicker.
 
 ### Rule 27
 
-> the two twisted ends in reality the arms make an overlapping box shape. on one side of the twist
-> the lead left is over the right (reversed for other end of twist). the arms should reflect that
-> visual on both ends of the twist. there should be two crossovers one on the leads side of the
-> arms, one on the follows. for both sides of the twist chain. there should be a visible box/diamond
-> between the crossovers (hence the preliminary names, Left over Right box, Right over Left box)
+At each end of the twist, the arms make an overlapping box. The left arm of the lead lies over the
+right at one end, and under it at the other. The arms cross twice, once near the lead and once near
+the follow. A diamond stands open between the two crossings.
 
 Held by `checkHandTurns`, for crossings that alternate. Rule 28 replaces the diamond it drew with
-one measured off the pose.
+one measured off the pose. An end of the twist can be an end of the chain, or one of the two
+crossings. The drawing holds both: the arm on top changes from one crossing to the next, and from
+one end of the chain to the other.
 
 ### Rule 28
 
-> the animations are very jankey and tied to the final visual representations of the box/diamond
-> state, add the half turns which should actually form an X overhead when partners are facing the
-> same direction (similar to the existing L-over-R etc. when facing one another) as states
-> in-between the outside 2
+A moving figure moves smoothly, and does not jump between finished pictures of the diamond. The half
+turns between the two outer frame states are frame states too. There the partners face the same way,
+and the arms make a cross over the heads. It looks as left over right does where the partners stand
+Face-to-face.
 
 Held by `checkHandTurns`.
 
 ### Rule 29
 
-> the animations don't have the proper breaks that the static images do, they seem to not be
-> tracking which arms are over/under because of this and they are instances where they end up on the
-> wrong z order, fix
+A moving figure shows the same breaks as the stills. It follows which arm is over and which is
+under, so no arm is drawn in the wrong order.
 
 Held by `checkHandTurns`.
 
 ### Rule 30
 
-> the boxes/diamonds are the ends of the turn chain this highlighted is not allowed. all I'm
-> referring to is that double box is not allowed
+The chain of turns has ends, and the diamonds are its ends. A double diamond past them is not
+allowed.
 
-Held by `checkHandTurns`.
+Held by `checkHandTurns`. Rule 31 puts the ends a half turn further out, at the swans. A swan is one
+straight connection with the other round it, and so it is no double diamond.
 
 ### Rule 31
 
-> both hand to hand and the overs are essentially the same thing but with one half turn of offset.
-> the neutral (non crossed) state in hand to hand is when partners are facing, and the same state in
-> the other set is when a partner is facing away (in between Left over and Right over). hand to hand
-> actually has an extra half turn on both ends (which I previously thought only the other pattern
-> had). this means both patterns follow the same logic, just one starts with the partners facing
-> each other, and the other starts with both partners facing the same way
+Hand to hand and the crossed pair are one pattern, a half turn apart. Hand to hand is neutral where
+the partners stand Face-to-face. The crossed pair is neutral where one partner faces away, so that
+both face the same way. That is between left over right and right over left. Hand to hand has one
+more half turn at both ends, as the crossed pair has.
 
 Held by `checkHandTurns`.
 
 ### Rule 32
 
-> orbit should not maintain bearing, but instead keep whatever side faces the center, facing the
-> center otherwise we can't equate the 1/2 turns
+An orbit does not keep the bearing of the dancer who walks it. The side that faces the centre stays
+toward the centre. Otherwise, a half turn by orbit does not equal a half turn on the axis.
 
 Held by `checkSingleTurns` and `checkHandTurns`.
 
 ### Rule 33
 
-> the swan zig zag is a bit to large, make it tighter so it looks more readable. also, the above
-> level hatching appears to be a background that moves around a lot as the squares/circles move, it
-> should stay visually consistent during animation
+The swan is tighter, so that it reads better. The hatch of the level above holds still on its mark
+while the mark moves.
 
 Held by `checkSingleTurns` and `checkHandTurns`.
 
 ### Rule 34
 
-> the hatching is good, but revert the swan change, it looks worse
+The hatch is right. The swan goes back to its older width, because the tighter one looks worse.
 
 Replaced by rule 35. The width of the swan is set by eye, and its check is a backstop.
 
 ### Rule 35
 
-> they both have the same issue, go back to the tighter version try to make the swan arm, even
-> tighter to the straighter arm, but make it smoother (a simpler curved, right now it looks
-> jagged/sharp)
+The swan is tight again, since both widths had the same fault. The arm that goes round lies closer
+to the straight one, and its curve is simpler and smoother, with no sharp corner.
 
 Held by `checkHandTurns`.
 
 ### Rule 36
 
-> above: connection held above head. high: connection held above shoulder level (about neck). low:
-> connection held below shoulder level (about torso)
+Above: the connection is held above the head. High: it is held above the level of the shoulders,
+about the neck. Low: it is held below the level of the shoulders, about the torso.
 
 The workbench does not check it. The simulation reports levels in its words, through
 `../simulation/words.nim`.
 
 ### Rule 37
 
-> lock: where a lead/follow's arm is bent behind their back (low) or bent to the shoulder of the
-> same arm. To get into low lock, the form must enter from a low position only due to
-> physical/safety limitations
+Lock: the arm of a dancer is bent behind their own back when low, or to the shoulder of the same arm
+when high. The couple enter a low lock from low alone, because of the limits of the body and for
+safety.
 
 The workbench does not check it. The Architect gave the high lock its shape on 2026-10-22: the arm
 folds at the elbow, with the elbow in front of the shoulder. The hand rests on top of the same
@@ -331,35 +330,40 @@ the hand slightly behind the neck.
 
 ### Rule 38
 
-> wrap: where a lead/follow's arm is crossed around the front of their body under (low) or over
-> (high) their other arm
+Wrap: the arm of a dancer is crossed round the front of their own body. It goes under the other arm
+of that dancer when low, and over it when high.
 
 The workbench does not check it. It does not draw the crossing with the other arm yet. The
 simulation reports a hand across the front of its own body as a wrap.
 
 ### Rule 39
 
-> generated two hand combinations for up to 1 modifier per lead/follow (maximum 2 total across all 4
-> hands); permutations with 2 modifiers for a single person are excluded, until deemed necessary
+The list of combinations of two hands gives each dancer one modifier at most, so a couple has two at
+most over their four hands. A combination with two modifiers for one dancer stays out until someone
+needs it.
 
 Nothing checks it. The drawing holds one level and one modifier for each connection, and not
 for each arm.
 
 ### Rule 40
 
-> half-closed, Left to left held low: wrap at left@0.5, lock at right@1
+In half-closed, with Left to left held low, a half turn to the left makes a wrap. A whole turn to
+the right makes a lock.
 
-The workbench does not check it. `../simulation/verdicts.md` gives what the simulation finds for
-Left to left held low, turned from face to face.
+The workbench does not check it. The rule does not say who turns. The model counts the turn of the
+follow less the turn of the lead (`../src/dance_ontology/rotation.nim`). It gives a wrap at a half
+and a lock at a whole, either way, so its answer is the same whoever turns.
+`../simulation/verdicts.md` gives what the simulation finds for Left to left held low, turned from
+face to face.
 
 ### Rule 41
 
-> that applies to everything but high lock
+The second sentence of rule 7, which asks for a line round the body, binds every lock and wrap but a
+high lock.
 
-It answers the second sentence of rule 7. Held by `checkRules`, which draws a high lock on each
-single hold at each quarter turn of the follow. It prints how many of them hug less than rule 7
-asks, and at which arcs. The check of rule 7 routes a high lock at each whole degree that the
-follow turns, with each other lock and wrap.
+Held by `checkRules`, which draws a high lock on each single hold at each quarter turn of the
+follow. It prints how many of them hug less than rule 7 asks, and at which arcs. The check of rule 7
+routes a high lock at each whole degree that the follow turns, with each other lock and wrap.
 
 ## Layout
 
@@ -380,7 +384,6 @@ workbench imports it from there.
 
 ```
 design/
-  rules.nim              each rule, in the words it arrived in; re-exports draw/terms
   checks.nim             each standing rule, checked on every build
   parts.nim              each figure the Reference places, keyed by name
   page.nim               the style sheet and wrapper the Reference and the rig viewer share
