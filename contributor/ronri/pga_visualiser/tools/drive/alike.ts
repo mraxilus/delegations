@@ -9,10 +9,11 @@ import type { Browser, Page } from '@playwright/test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  advance, hastenTransitions, simulateClock, slowTransitions, waitUntil,
+  advance, advanceFrames, hastenTransitions, MILLISECONDS_FRAME, simulateClock, slowTransitions,
+  waitUntil,
 } from './clock';
 import { report } from './report';
-import { openTouch } from './touch';
+import { openTouch, touchAt } from './touch';
 
 /** Size of window, which page is walked at. */
 const SIZE_WINDOW = { width: 1440, height: 900 };
@@ -28,6 +29,8 @@ const FRAMES_BEFORE_PRESS = 2;
 const FRAMES_BEFORE_EVENT = -1;
 /** Real frames that hastened transitions are given to end in, before walk fails. */
 const FRAMES_SETTLE_MOST = 100;
+/** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
+const ATTRIBUTE_FRAME = 'frameAligned';
 /** Simulated span that each press of Tab is given, as window's is. */
 const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
 
@@ -364,6 +367,28 @@ async function advanceHeld(page: Page, milliseconds: number): Promise<void> {
   await advance(page, MILLISECONDS_FRAME_WINDOW);
 }
 
+/** Pass time until frame of page falls on end of paced act that is one event and comes next.
+ *
+ *  Page loads at another moment between two frames on each run. So ring that finger fills was drawn
+ *    up to one frame short, by another span each time.
+ */
+async function alignFrame(page: Page, milliseconds_paced: number): Promise<void> {
+  await page.evaluate((attribute) => {
+    requestAnimationFrame((moment) => {
+      document.documentElement.dataset[attribute] = String(moment);
+    });
+  }, ATTRIBUTE_FRAME);
+  await advanceFrames(page, 1);
+  const since = await page.evaluate(
+    (attribute) => performance.now() - Number(document.documentElement.dataset[attribute]),
+    ATTRIBUTE_FRAME,
+  );
+  // Clock moves by whole milliseconds and rounds each span up; `advanceHeld` passes these two.
+  const span = Math.ceil(milliseconds_paced) + Math.ceil(MILLISECONDS_FRAME_WINDOW);
+  const wait = (MILLISECONDS_FRAME - (since + span) % MILLISECONDS_FRAME) % MILLISECONDS_FRAME;
+  if (wait > 0) await advance(page, wait);
+}
+
 /** Walk script that stands in `directory`, and write log and picture of each state under it. */
 export async function driveAlike(
   browser: Browser, url: string, directory: string,
@@ -420,6 +445,7 @@ export async function driveAlike(
         for (const one of document.getAnimations()) one.finish();
       });
       await (milliseconds_paced === undefined ? hastenTransitions : slowTransitions)(devtools);
+      if (milliseconds_paced !== undefined) await alignFrame(page, milliseconds_paced);
       continue;
     }
     if (['click', 'over', 'tick'].includes(act)) {
@@ -436,6 +462,22 @@ export async function driveAlike(
         await page.mouse.up();
         await reach(PLACE_AWAY.x, PLACE_AWAY.y);
       }
+    } else if (act === 'tap') {
+      const place = await placeOf(page, act, text, Number(index));
+      if (place === undefined) {
+        missed.push(line);
+        continue;
+      }
+      await touchAt(devtools, 'touchStart', [place]);
+      await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
+      await touchAt(devtools, 'touchEnd', []);
+    } else if (act === 'touch' || act === 'slide') {
+      const places = text.split(' ').map(Number);
+      const fingers = places.flatMap(
+        (x, at) => (at % 2 === 0 ? [{ x, y: places[at + 1] ?? 0 }] : []));
+      await touchAt(devtools, act === 'touch' ? 'touchStart' : 'touchMove', fingers);
+    } else if (act === 'raise') {
+      await touchAt(devtools, 'touchEnd', []);
     } else if (act === 'type') {
       await page.keyboard.type(text);
     } else if (act === 'key') {

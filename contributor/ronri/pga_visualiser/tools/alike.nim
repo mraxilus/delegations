@@ -291,6 +291,62 @@ key | Escape
 lift | right
 move | 1200 120
 state | drag-over
+touch | 508 365
+slide | 719 503
+state | finger-drag
+rest | 60
+state | finger-wheel
+key | Escape
+raise | all
+state | finger-lifted
+touch | 508 365
+slide | 719 503
+raise | all
+rest | 60
+state | finger-built | sliding
+tap | undo | 0
+key | Home
+rest | 480
+touch | 600 700 800 700
+slide | 500 700 900 700
+state | finger-pinch
+raise | all
+touch | 900 200
+slide | 1020 280
+raise | all
+rest | 60
+state | finger-turned
+key | Home
+rest | 60
+pace | 40
+touch | 508 365
+state | finger-hold
+pace | 60
+rest | 120
+state | finger-held
+raise | all
+rest | 60
+state | finger-picked
+tap | apply | 0
+state | finger-apply
+tap | back | 0
+pace | 20
+touch | 1200 200
+raise | all
+pace | 60
+state | finger-dropped
+key | Home
+rest | 60
+tap | ? | 0
+state | finger-help
+tap | KEYS | 0
+touch | 1000 780
+slide | 1000 600
+raise | all
+rest | 60
+state | finger-help-scrolled
+tap | DRAG | 0
+tap | ? | 0
 over | add | 0
 rest | 60
 state | tip
@@ -452,6 +508,15 @@ rest | 60
 state | view
 travel | 22
 state | travel-view-section
+tap | 45 | 0
+state | finger-number
+type | 60
+key | Enter
+state | finger-typed
+tap | 60 | 0
+type | 45
+key | Enter
+key | Escape
 click | view | 0
 click | diagnostics | 0
 rest | 360
@@ -476,6 +541,22 @@ move | 1200 120
 click | PGA Visualiser | 0
 click | diagnostics | 0
 state | demo-list
+touch | 200 700
+slide | 200 600
+slide | 200 500
+rest | 60
+state | finger-scroll
+raise | all
+rest | 60
+state | finger-scrolled
+touch | 200 300
+slide | 200 700
+raise | all
+rest | 60
+tap | apply | 0
+rest | 60
+state | finger-tap
+tap | apply | 0
 key | /
 travel | 40
 state | travel-list
