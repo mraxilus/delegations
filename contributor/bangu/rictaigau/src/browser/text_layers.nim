@@ -3551,8 +3551,8 @@ proc formsRest(view: View, bridi: int): seq[string] =
   ##   .ija no linji cu jarco ri
   ##   .i le remoi cmene cu vimcu le cmene be ro culno stuzi
   ##   .i no cmene cu du le cmene po'u `Spelling.compact`
-  ##   .i ro linji be lo sumti cu pamoi se cmene ki'u lo nu `named` cu cmene ro ni gapru ta'i le
-  ##       porsi
+  ##   .i ro linji be lo sumti cu pamoi se cmene ki'u lo nu `namedUnits` cu cmene ro ni gapru ta'i
+  ##       le porsi
   ##   .i no batke cu mipri le cmene be lo sumti po'o
   ##   .i va'o lo nu pa batke ba go'i kei ri sarcu lo nu le cmene be ri na jmive
   let spelling = view.texts.spellings[bridi].get
@@ -3721,7 +3721,7 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
       #   .i va'o lo nu no da mapti kei le bridi cu jarco `data-n`
       #   .i `data-x` pe ro pagbu be le linji cu liste le cmene mu'i le cipra
       #   .i le papri cu ciska ri va'o lo nu pa samtci cu jitro le papri po'o to `VII.4` toi
-      #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'e ci cmene
+      #   .i ca ro nu le papri cu pilno `namedUnits` kei ro bridi cu troci su'e ci cmene
       #   .i le papri cu kancu le ni ganra be ro cmene gi'e ciska le cmene poi mapti po'o
       #       to `#1457D4 a` toi
       #   .i le cmene be pa linji pe `whole` cu mulno gi'e ka'e gapru le sferi to `#1395D1 a` toi
@@ -4453,7 +4453,7 @@ func isSameWord(a: Word, base_a: int, b: Word, base_b: int): bool
 func indices[T](items: openArray[T], unit: Unit): Slice[int] =
   ## le stuna'u be ro cmima pe `items` poi cfari bu'u pa valsi pe le pagbu `unit` to `units` toi
   ##   .i ro linji .e ro stuzi .e ro brivla pe `converted` cu se porsi ta'i le pamoi valsi be vo'a
-  ##   .i pa linji cu ka'e pagbu re pagbu mu'u pa se sitna poi vasru re jufra to `isSpanned` toi
+  ##   .i pa linji cu ka'e pagbu re pagbu mu'u pa se sitna poi vasru re jufra to `unitsSpanned` toi
   ##   .i pa linji poi go'i cu cmima le pamoi pagbu po'o
   if unit.last < unit.first: return 0 ..< 0
   let first = items.lowerBound(unit.first, (item, at) => cmp(item.first, at))
