@@ -221,6 +221,8 @@ ni'o **le papri cu tcidu le selci'a ta'i `readTextMarked`**
   .i se ki'u bo lo jufra poi lidne pa srera cu ponse lo linji pe vo'a
   .i pa gunka cu tcidu le selci'a
   .i va'o lo nu le papri cu ponse no gunka kei le papri cu tcidu ba lo nu le nu ciska cu denpa
+  .i pa temci poi cfari pu lo nu le gunka cu se zbasu cu fanmo ca lo nu ri se zbasu
+      Verified by `browser/suite_editor.nim`.
   .i pa se tcidu pe pa pu selci'a cu muvdu ja'i ro nu cenba poi ba fasnu
   .i ku'i ri na basti pa se tcidu pe le selci'a poi ca zvati Verified by `browser/suite_layers.nim`.
 
@@ -697,6 +699,8 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
       Verified by `browser/suite_editor.nim`.
   .i le papri na vimcu le dacti be pa valsi poi ca'o se ciska to `isTyped` toi
       Verified by `browser/suite_shell.nim`.
+  .i pa valsi poi lo lerfu be ke'a cu ca'o jorne cu mintu di'u
+      Verified by `browser/suite_shell.nim`.
   .i ki'u bo pa cnino dacti cu vasru le selci'a poi le gunka pu tcidu ke'a po'o
   .i pa nu cpacu .a pa nu xruti .a pa nu vimcu fi le vreji cu ciska no valsi
   .i ki'u bo pa nu xruti cu mulno le valsi gi'e cpedu lo nu tcidu le selci'a poi ca se jarco
@@ -813,7 +817,7 @@ ni'o **pa ju'agri poi lo so'i valsi be ke'a na pu se tcidu cu ponse pa ni clani 
   .i se ki'u bo le ni clani be ri na jdice lo du'u xo kau jufra cu se viska
   .i ti fasnu va'o lo nu le pu se tcidu cu vasru ji'i me'i pa fi'u re le valsi be le ju'agri
   .i va'o ro drata ku le ni clani be pa pagbu cu se jdice le ni clani be pa valsi ne'i le pu pagbu
-      Verified by `browser/suite_editor.nim`.
+      poi pu se tcidu Verified by `browser/suite_editor.nim`.
   .i pa ju'agri poi na pu se tcidu gi'e darno cu stali le ni clani be vo'a ca lo nu le gunka cu
       tcidu ri Verified by `browser/suite_editor.nim`.
   .i ki'u bo pa nu tcidu ro ju'agri da'i cu muvdu le se viska
@@ -1162,6 +1166,8 @@ ni'o **ro pagbu cu zvati pa girzu poi le klani be lo valsi pe ke'a cu na zmadu `
   .i ki'u bo le nu fendi cu muvdu no pagbu pe pa drata girzu
   .i pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra ca le bavla'i pixra
       Verified by `browser/suite_editor.nim`.
+  .i ku'i ri na vimcu le pagbu be pa valsi poi ca'o se ciska
+  .i le pagbu cu stali le pixra ba lo nu le valsi cu mulno ji'a ze'a lo nu le girzu cu darno
   .i ji'a pa darno pagbu poi jgari pa pu pixra cu se vimcu to `staled` toi
       Verified by `browser/suite_editor.nim`.
   .i le papri cu tcidu le stuzi be ro pagbu be ri pu lo nu le girzu cu fendi

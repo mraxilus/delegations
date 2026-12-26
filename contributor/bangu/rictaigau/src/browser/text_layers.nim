@@ -147,7 +147,7 @@ const  # lo stodi pe le papri
   SLICE_WAIT = 8
     ## lo temci poi le gunka cu denpa ke'a pu lo nu catlu lo du'u ri ka'e benji pa pagbu to `ms` toi
     ##   .i ri cmalu ki'u lo nu ro ju'agri cu ca se tcidu
-  PAUSE = 250
+  PAUSE* = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
   NAME_NONE = ""
@@ -4330,11 +4330,15 @@ proc loaded(view: View, u: int) =
   view.swappedIn(u, view.builtAhead(u))
 
 
+var IS_COMPOSING = false  ## lo nu lo lerfu cu jorne cu ca'o fasnu
+
+
 proc isTyped(view: View, u: int): bool =
   ## jdice lo du'u le dacti be le pagbu `u` cu vasru lo lerfu poi le gunka na pu tcidu ke'a
   ##   .i pa dacti poi cnino cu vasru le se tcidu po'o to `placeheld` toi
   ##   .i se ki'u bo le papri na vimcu le dacti be pa valsi poi ca'o se ciska
-  view.is_touched and
+  ##   .i ca lo nu lo lerfu cu ca'o jorne kei le skami cu ciska le dacti gi'e na galfi `is_touched`
+  (view.is_touched or IS_COMPOSING) and
       view.elements[u].textShown != view.model.text.slice(view.units[u].s, view.units[u].e)
 
 
@@ -5034,10 +5038,12 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
       units_old = olds[n].mapIt(it.view.units[it.u])
       count_read = units_old.mapIt(it.last - it.first + 1).foldl(a + b, 0)
       height = olds[n].mapIt(it.height).foldl(a + b, 0.0)
+      height_read = olds[n].filterIt(it.view.units[it.u].last >= it.view.units[it.u].first).mapIt(
+        it.height).foldl(a + b, 0.0)
       is_any_drawn = olds[n].anyIt(it.is_drawn)
       height_word = if count_read == 0 and not is_any_drawn: height / float(max(1, weight))
         elif 2 * count_read < weight: HEIGHT_WORD
-        else: height / float(count_read)
+        else: height_read / float(count_read)
     var (before, at) = (JsObject(nil), 0)
     for view in splices[n].views:
       let is_spanned = view.unitsSpanned
@@ -5351,7 +5357,6 @@ var  # lo selra'e pe le se ciska
   LAST_TYPE: cstring = ""  ## le klesi be le romoi nu cenba
   LAST_AT = -1  ## le stuzi poi le romoi nu cenba cu fanmo bu'u ke'a
   LAST_TIME = 0.0
-  IS_COMPOSING = false  ## lo nu basti cu ca'o fasnu
   COMPOSED: Option[(int, int)]  ## le cuxna ca lo nu le nu basti cu cfari
   GOAL_X = -1.0  ## le stuzi pe le korbi ca lo nu le cuxna cu muvdu gapru ja cnita
   GOAL_AT = -1  ## le stuzi poi le romoi nu muvdu gapru ja cnita cu punji le cuxna bu'u ke'a
@@ -6728,7 +6733,10 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
     IS_DRAW_PENDING = true
     asked(textWanted(text, CARET_TYPED))
     if CARET_TYPED < 0: aheadLater()
-    elif low < high: DRAWING.loadAsked  # pa nu vimcu cu ka'e muvdu pa darno pagbu le se viska
+    elif low < high:
+      # pa nu vimcu cu ka'e muvdu pa darno pagbu le se viska gi'a xruti le selci'a poi pu se tcidu
+      DRAWING.place_drawn = none((float, float, float))
+      DRAWING.loadAsked
     return
   if DRAWING.isNil or is_shown:
     drawnAnew(keep, is_moved = true)
@@ -7195,7 +7203,10 @@ proc started*(script: cstring) =
       WORKER = nil
       IS_BUSY = false
       asked(TEXT_CURRENT)
+  # le gunka cu tcidu le selci'a poi le papri cu cpedu ke'a pu lo nu ri se zbasu
+  #   .i ki'u bo pa nu tcidu ne'i le papri da'i cu basti le nu tcidu poi le gunka cu ca'o fasnu
   WORKER = worker
+  unlater(TIMER)
   if IS_WANTED: sent()
 
 
