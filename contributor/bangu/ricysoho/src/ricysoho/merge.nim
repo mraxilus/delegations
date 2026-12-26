@@ -761,6 +761,6 @@ func mergeParts*(nif: string): MergeNif =
       run.setLen(0)
     if k < rebuilt.len: trees.add rebuilt[k].tree
   # lo srejge pe lo porsi cu zvati lo genja
-  var is_whole = trees.len == 1 and trees[0].stop.isNone
+  var is_whole = trees.len == 1 and not trees[0].is_terminal and trees[0].stop.isNone
   for m in 0 ..< terminals.len: is_whole = is_whole and not terminals[m].isRefused
   MergeNif(is_merged: true, nif: trees.toNif(LeavesNif(terminals: terminals)), is_whole: is_whole)
