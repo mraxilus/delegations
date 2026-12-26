@@ -193,6 +193,8 @@ sentences of lojban, whose stress each symbol tells. That gave 9,813 vowels.
 - **Half of the long words took their stress on any vowel.** By CLL 3.9, it falls on the last but
   one, so a part could learn the place alone. A learner stresses other vowels too, and the
   listener should write what it hears.
+- **Other voices show how well it hears.** Five voices that taught nothing said 240 such sentences.
+  Of their stressed vowels, 604 of 801 reached 60, and so did 81 of 1,421 others.
 - **It mostly follows the voice, and not the rule.** Of 170 long words that a voice stressed
   elsewhere, the vowel that it stressed got the highest chance in 144. The vowel of the rule got it
   in 20. By loudness, those counts are 73 and 85. A voice does not always say the stress that its
@@ -217,12 +219,19 @@ how. The Architect read the title and two sentences of the passage. All counts a
   read 77, and live 74 where it had read 71. For the reading of the Architect, it read 48 of 75
   words where it had read 32, and live 39 where it had read 26. That count took each guess for the
   sound, and read what stands between two pauses by itself. No code here repeats it.
+- **Those recordings hold hardly more than one speaker.** Nat Krause reads the poem and the prayer,
+  with 59 of the 65 stressed vowels. The part found 34 of 35 in the poem, and 19 of 24 in the
+  prayer. Lukys says the phrases, where it found 5 of 6.
 - **Nobody listened to each word.** So a vowel that the speaker did not stress by the rule counts
   against the part here.
+- **Short words take a capital less often.** Of 186 vowels of short words in the whole recordings,
+  28 took one, where loudness gave 44. CLL lets a speaker stress such a word, but not right before a
+  long one. Nobody counted those apart.
 - **It holds in noise.** With pink noise 5 dB below the voice, it found 51 of the 65, and took 5 of
   the 71 others. Loudness found 38, and took 7.
-- **It serves each model that ZIPA became.** Behind ZIPA itself, it found 57 of the 65. Behind two
-  models that learned for 300 steps more, it found 60 and 59. So a course needs no part of its own.
+- **It served each of the four models that were tried.** Behind ZIPA itself, it found 57 of the 65.
+  Behind two models that learned for 300 steps more, it found 60 and 59. So a course should need no
+  part of its own, and nobody tried a longer one.
 
 **The bound of 60 was chosen on those same speeches.** At 70, the part found 54 of the 65 whole, and
 14 of the 24 of the Architect. At 50, it found 60 and 19, but the parser read 86 of the 223 words.
@@ -238,17 +247,21 @@ ONNX Runtime then gives both, and the sounds stayed the same in each count of Fi
 - A window took no longer with a part of that size, on 2026-12-26: 0.13 s and 0.14 s.
 
 A syllable with `y` has the chance 0, `iy` and `uy` among them, since CLL 3.9 asks for weak stress
-there. An unclear vowel that is most likely `y` has no chance, since it can also be another one.
+there. An unclear vowel that is most likely `y` has no chance, since it can also be another one. An
+unclear glide has none either, since it may be no vowel.
 
 Rejected, each one tried on 2026-12-26:
 
-- **Loudness beside the neighbours**, which CLL 3.9 names. It gave the first column. In a former
-  count, length told nothing, and pitch hardly more.
+- **Loudness beside the neighbours**, which CLL 3.9 names. It gave the first column. On 2026-12-22,
+  three things beside it told hardly more: length, pitch, and a correction for open vowels.
 - **People who speak other languages.** The spelling of Spanish, Polish, Swahili and Greek tells
   their stress. FLEURS gave 30,000 such vowels, and with them the part did no better on lojban.
 - **Another layer.** In a trial, the two layers beside this one told as much, and the first and the
   last ones told less.
 - **A larger part, with 64 numbers between.** It did no better.
+
+Rejected without a trial: the place before a pause, where none of 26 last vowels had stress. That is
+a rule of words, and this project knows no words. The arborist can add it.
 
 ## Live speech
 
@@ -671,17 +684,17 @@ package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
 
 **The page asks the model at one of two paces.** It times a window of silence first. A machine that
 takes more than 0.3 s for it gets a window each 0.96 s, in place of 0.48 s. The table counts the 717
-sounds of Figures, on 2026-12-25:
+sounds of Figures, and the delays are of 2026-12-26:
 
 | Pace | Right | Marked | Wrong | Middle delay | Nine in ten within |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 1.01 s | 1.33 s |
-| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.24 s | 1.65 s |
+| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 0.81 s | 1.03 s |
+| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.05 s | 1.43 s |
 
-- So the slower pace costs 0.23 s of delay, and no sound. The delay is in the time of the audio
+- So the slower pace costs 0.24 s of delay, and no sound. The delay is in the time of the audio
   alone, as in Live speech. The verb `drive` holds the counts of both paces.
 - The browser also adds the time of the model. There, half of the syllables of one phrase came
-  within 1.9 s of their end, at the pace `Steady`.
+  within 1.4 s and 1.6 s of their end, in two runs at the pace `Steady`.
 - A machine that cannot keep up falls behind, and the panel of times says so.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
@@ -1170,8 +1183,9 @@ Recogniser gives the memory.
   it. The newest reading should judge each course before it teaches anything.
 - How does the model learn to write nothing where nobody speaks (Live speech)? A course could teach
   it rooms with no voice, whose chances are all silence. Each such room needs an open licence.
-- How does a syllable come sooner still? It settles once the next vowel ends, since the consonants
-  between them can close it. The window and its wait take the rest.
+- How does a syllable come sooner still? It settles once the sound after the next vowel ends, or a
+  pause comes, since the consonants between two vowels can close it. The window and its wait take
+  the rest.
 - How well does the listener do with a real microphone and a real room? The judge heard three takes
   of the Architect from one, on 2026-12-26, and 90 to 95% of their sounds were clear. The microphone
   gave them at about 1% of full height. Live, it heard one recording through a virtual microphone,

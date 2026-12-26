@@ -148,7 +148,7 @@ list of symbols, by the names of the store. Give that folder in `TSICREPU_ASSETS
 
 `stress` teaches the small part of the model that tells stress, from synthetic voices whose stress
 is known. It writes the part to `app/teaching/stress.txtpb`, in about 25 min on four cores. That
-part serves the published model and each model that `teach` made from it.
+part served the published model and each of three taught ones that were tried.
 
 To teach it one voice most of all, give readings of the passage by that speaker after the file,
 oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
