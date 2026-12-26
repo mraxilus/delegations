@@ -71,6 +71,7 @@ nim r tools/build.nim verdicts                     # rewrite simulation/verdicts
 nim r tools/build.nim floors                       # how far a plan carries each rig sweep above
 nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
+nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -138,15 +139,17 @@ pages/                             hand-written pages this project stands behind
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
 tools/build.nim                    this project's verbs: pages, assets, types, drive,
                                    fixtures, confirmed, watched, modelled, rig, record,
-                                   verdicts, answers, floors, states, rises, engine, shot,
-                                   system, clean
+                                   verdicts, answers, floors, states, rises, passages,
+                                   engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript;
                                    holds the costs and the focus of the Explorer to real input
 tools/states.nim                   writes couple/states.md
 tools/rises.nim                    writes couple/rises.json and couple/rises.md
+tools/passages.nim                 writes couple/passages.json
 tests/                             the laws of the couple as points (test_couple), of the map of
-                                   its states (test_states), and of its changes of height
-                                   (test_rises);
+                                   its states (test_states), of its changes of height
+                                   (test_rises), and of the passages between them
+                                   (test_passages);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
                                    JavaScript; test_refused, which asks the couple as points

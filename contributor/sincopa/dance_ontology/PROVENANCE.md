@@ -3821,6 +3821,51 @@ point moves 10 cm or more between two of the 49 moments of a route.
 - Cost: two connections above are a chain, and one winding of it is enough for a route. No row says
   which other windings a rise can lead to.
 
+## Passages between stations
+
+**Each state has one pose where every passage into it ends, and every one out of it starts.** That
+pose is its station (`couple/passages.nim`). A passage is a half turn or a change of height that is
+laid again with both ends at stations. The map finds each half turn from whatever pose is easiest
+there. So two of its turns rarely meet, and a couple who danced both would jump.
+
+A state whose two connections lie over each other in more ways than one has a station for each way.
+So the 137 states that stand at the exact half turn have 270 stations. Nothing here says whether a
+couple who stand still can go from one such way to the other.
+
+**The station is where the first passage into the state ends** (`couple/join.nim`). That passage
+then fits with no more work. A later passage bends to the station. Where it does not hold so, the
+couple shift their arms before it or after it, while both dancers stand still.
+
+| Between | Found | Joined |
+| --- | ---: | ---: |
+| states a half turn apart | 131 | 125 |
+| states one height apart, at the exact half turn | 137 | 119 |
+
+The rest is left out, and that is no proof that a couple cannot dance it.
+
+**One file serves all four twins of a state, and both ways.** The map asks a state once for itself,
+its mirror twin, its exchange and both together. So a passage is kept once, and shown through one of
+these four changes (`couple/twin.nim`), forward or back. Two changes in either order give a third,
+so a couple can walk on through any number of states.
+
+- Verified by the law "couple never jump: each passage sets off where they stand, and ends where
+  next one starts". It plays each passage out of each station, for each of the four twins.
+- Verified by the law "passage leads to state that map says, from each state and each twin of it".
+- Verified by the law "nothing meets on any passage, and no joint goes past its end". It places each
+  moment as the file keeps it, and proves the stretch between two. The file keeps millimetres. So
+  two parts may come nearer than the solver lets them, by half a millimetre at most.
+
+The laws take about 1 s, and the search takes some 9 min on one core. So it runs as an instrument,
+and `couple/passages.json` keeps what it finds, at 1 MB.
+
+- Rejected: find each turn in the browser. In Node 22, one half turn took 6 to 14 s, on 2026-12-26.
+  The C build took 0.04 to 0.27 s for the same ones.
+- Rejected: one passage for each twin. The file would be up to four times as large.
+- Rejected: the easiest pose of each state as its station. Then 84 of 466 turns could not be joined,
+  by a probe outside the tree on 2026-12-26.
+- Cost: the station of a state is no longer its easiest pose.
+- Cost: a state that stands off the half turn alone has no station, and no passage.
+
 ## Limits of the couple model
 
 **What it does not hold.**
