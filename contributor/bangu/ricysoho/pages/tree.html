@@ -51,10 +51,16 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
   font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .fault { padding: 6px 10px; border-radius: 8px; background: var(--wash); }
 .fault b { margin-right: 4px; }
-.fault.bad { background: var(--fail-wash); } .fault.bad b { color: var(--fail); }
-.fault.open { background: var(--open-wash); } .fault.open b { color: var(--open); }
+.fault.manual { background: var(--fail-wash); } .fault.manual b { color: var(--fail); }
+.fault.incomplete { background: var(--open-wash); } .fault.incomplete b { color: var(--open); }
 .fault .said { font-weight: 600; }
-.fault code { font: 12px var(--mono); }
+.fault code { font: 12px var(--mono); overflow-wrap: anywhere; }
+.fault details { display: inline; }
+.fault summary { display: inline-block; margin-left: 4px; cursor: pointer; color: var(--muted); }
+.fault summary::before { content: ""; display: inline-block; margin-right: 5px;
+  border: 4px solid transparent; border-left: 6px solid; border-right-width: 0; }
+.fault details[open] summary::before { transform: rotate(90deg); }
+.fault details code { display: block; padding: 4px 0 2px; line-height: 1.7; }
 .empty { color: var(--muted); font-size: 15px; margin: 0; }
 .work > .about { padding: 0; }
 

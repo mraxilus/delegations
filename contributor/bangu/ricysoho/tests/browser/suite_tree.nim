@@ -34,6 +34,8 @@ const  # lo stodi pe le cipra
     ## lo selci'a poi no liste cu vasru ke'a
     ##   .i ro bangu cu se cmene ta'i vo'a
     ##   .i le cmene be le javni cu datni to `XIII` toi
+  TEXT_REFUSED = "do cu cu klama le\n\nmi si do xyzzq\n\nli ci to'e re du li mu\n\nmi klama le"
+    ## lo selci'a poi ro se jdice be lo srera cu zvati ke'a
   TEXTS_STOPPED = ["mi klama zo ", "lu mi klama \n\nko cadzu .i ", "mi klama \n \ndo cadzu", "ko"]
     ## lo selci'a poi le fanmo be ke'a cu galfi le tricu
     ##   .i pa kunti cu lidne no valsi
@@ -879,7 +881,7 @@ proc runSuite() {.async.} =
   for letter in typed_text:
     inserted(cstring($letter))
     await settled()
-    levels.add queryAll(".fault.open").len > 0
+    levels.add queryAll(".fault.incomplete").len > 0
   expectThat $field.value.to(cstring) == typed_text,
       "ro lerfu poi le prenu cu ciska ke'a cu klama le ciska tanxe"
   expectThat nifs() == all[0].nif,
@@ -892,7 +894,7 @@ proc runSuite() {.async.} =
   #   .i le sorcu pe lo nu pilno cu frica ne'i le re cilta
   for count in [COUNT_NESTED_DEEP, 2 * COUNT_NESTED_DEEP]:
     await given("lo " & repeat("nu ", count) & "klama")
-    let faults = queryAll(".fault.bad")
+    let faults = queryAll(".fault.manual")
     expectThat faults.len == 1 and
         $cstring(REASONS_UNIT[RefusalText.Depth][Language.English]) in
           $faults[0].textContent.to(cstring),
@@ -985,7 +987,7 @@ proc runSuite() {.async.} =
   button.click()
   await settled()
   await settled()
-  let wrong = queryAll(".fault.bad")
+  let wrong = queryAll(".fault.manual")
   expectThat wrong.len == 1, "pa jufra cu cusku le krinu be le nu sisti"
   if wrong.len == 1:
     let top = wrong[0].getBoundingClientRect().top.to(float)
@@ -995,6 +997,14 @@ proc runSuite() {.async.} =
         "le srera cu cusku le se nitcu be le gerna"
     expectThat queryAll(".w.stop").len == 1,
         "le valsi poi le gerna cu sisti bu'u ke'a cu ponse pa sinxa"
+    let fold = wrong[0].querySelector("details")
+    expectThat not fold.open.to(bool) and fold.querySelector("code").offsetHeight.to(int) == 0,
+        "le liste be lo selma'o cu ganlo"
+    fold.querySelector("summary").click()
+    await nextFrame()
+    expectThat fold.querySelector("code").offsetHeight.to(int) > 0 and
+        "BRIVLA" in $fold.querySelector("code").textContent.to(cstring),
+        "le nu danre le te kancu be lo selma'o cu rinka lo nu le liste be ri cu se viska"
   await given("mi klama")
   expectThat byId("errors").hidden.to(bool), "le te kancu cu cliva ca lo nu no srera cu zvati"
   for word in ["ko'a", "ko'e"]:
@@ -1127,6 +1137,8 @@ proc runSuite() {.async.} =
   ended "Text and form outlive new version of page"
 
   # lo valsi poi se jarco
+  await given(TEXT_REFUSED)
+  let count_faults = queryAll(".fault").len
   for language in LANGUAGES_OTHER:
     DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
     await settled()
@@ -1139,6 +1151,14 @@ proc runSuite() {.async.} =
       # le cmene be pa linji cu vasru pa valsi be le te kancu .e pa cmene be le gerna
       expectThat $words in known or ($words).split(" · ")[0] in known,
           "le liste be lo notci cu vasru `" & $words & "`"
+    let levels = [Message.Refused, Message.Unfinished, Message.Note]
+    expectThat queryAll(".fault b").mapIt($it.textContent.to(cstring)).deduplicate.len ==
+        levels.len and queryAll(".fault").len == count_faults,
+        "ro srera cu stali ca lo nu le bangu cu cenba"
+    for name in queryAll(".fault b"):
+      expectThat $name.textContent.to(cstring) in levels.mapIt($cstring(MESSAGES[it][language])),
+          "le se jdice be pa srera cu se cmene bau `" & $language & "`"
+    for fold in queryAll(".fault summary"): fold.click()
     let cut = boxesCut()
     expectThat cut.len == 0,
         "no valsi cu cliva le tanxe pe vo'a bau `" & $language & "` .i ku'i `" &

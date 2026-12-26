@@ -35,7 +35,7 @@
 
 import std/[base64, json, options, os, osproc, strutils, tables]
 
-import ../src/browser/[captions, tree]
+import ../src/browser/[captions, markup]
 import ../src/ricysoho/[style, terms]
 import ./[browser_compile, translations]
 

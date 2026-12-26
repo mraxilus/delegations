@@ -74,7 +74,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, strutils]
+import std/[enumutils, options, os, sequtils, strutils]
+
+import crier
 
 import ../../src/ricysoho/[grammar, prose, selmaho, stream]
 
@@ -680,6 +682,14 @@ func place(text: Text, at: int): Place =
 func why*(error: Error): string =
   ## dunda le jufra poi skicu le srera lo favgau
   if error.name.len == 0: $error.fault else: $error.fault & " `" & error.name & "`"
+
+
+func toNotice*(error: Error): Notice =
+  ## le notci be pa srera
+  ##   .i `rule` cu cmene le klesi be le srera
+  ##   .i `rule` na cenba ca lo nu le valsi pe le notci cu cenba to `Article XIII.2` toi
+  Notice(path: error.path, line: error.place.line, column: error.place.column,
+      rule: "prose." & error.fault.symbolName.toLowerAscii, summary: error.why)
 
 
 func errorsTree(node: Node, marked: ReadingMarked, text: Text, found: var seq[Error]) =
