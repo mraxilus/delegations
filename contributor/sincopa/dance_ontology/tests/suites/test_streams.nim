@@ -1,4 +1,4 @@
-## Hold form of each source to what live and recorded dance share.
+## Hold form of each source that speaks at moments to what live and recorded dance share.
 
 {.experimental: "strictFuncs".}
 
@@ -7,96 +7,168 @@ import std/[math, options, random, unittest]
 import ../../capture/streams
 
 
+type Instrument {.pure.} = enum  ## Define two parts that sensor of limb speaks of.
+  Pull, Turn
+
+
 const
   RATE = 208  ## Sample so often each second, as sensor of limb does.
   SECONDS = 30  ## Record so long, in seconds.
   COUNT = RATE * SECONDS  ## Count samples of one recording.
   GAP = 0.1.toSpan  ## Read across no longer gap.
   LOOKS = 2000  ## Look at so many moments of each recording.
-  WIDTH = 6  ## Take so many numbers in each sample: pull and turn of one limb.
+  WIDTH = 3  ## Take so many numbers for each part.
+  SPREAD = 0.5'f32  ## Let each number be so far off.
+
+
+type
+  Told = Sample[Instrument, WIDTH]  ## Define one sample of sensor.
+  Sensor = Stream[Instrument, WIDTH]  ## Define one sensor over time.
+
+
+func tick(seconds: float): Tick = Tick(0) + seconds.toSpan
+  ## Get moment of device so many seconds after its clock starts.
 
 
 func moment(seconds: float): Instant = Instant(0) + seconds.toSpan
-  ## Get moment so many seconds after clock starts.
+  ## Get moment of session so many seconds after its clock starts.
 
 
-func swing(at: Instant): Row[WIDTH] =
+func pace(part: Instrument, k: int): float = float(ord(part) * WIDTH + k + 1)
+  ## Say how fast each number of swinging limb goes round.
+
+
+func swing(t: float): Row[Instrument, WIDTH] =
   ## Say what limb that swings does at moment: each number at pace of its own.
-  let t = (at - Instant(0)).toSeconds
-  for k in 0..<WIDTH: result[k] = float32(sin(t * float(k + 1)) * float(k + 1))
+  for part in Instrument:
+    var reading = Reading[WIDTH](trust: SPREAD.toTrust)
+    for k in 0..<WIDTH: reading.value[k] = float32(sin(t * pace(part, k)) * pace(part, k))
+    result[part] = some(reading)
 
 
-func recorded(count = COUNT, missing: Slice[int] = 1..0): Stream[WIDTH] =
-  ## Record limb that swings, but for samples that are missing.
-  result = initStream[WIDTH](count, GAP)
+func recorded(count = COUNT; missing: Slice[int] = 1..0; blind: set[Instrument] = {}): Sensor =
+  ## Record limb that swings, but for samples that are missing, or parts that are blind in them.
+  result = initStream[Instrument, WIDTH](count, GAP)
   for i in 0..<count:
-    if i in missing: continue
-    let at = moment(float(i) / RATE)
-    discard result.add(Sample[WIDTH](at: at, row: at.swing, spread: 0.5))
+    var told = Told(at: tick(i / RATE), row: swing(i / RATE))
+    if i in missing:
+      if blind == {}: continue
+      for part in blind: told.row[part] = none(Reading[WIDTH])
+    discard result.add(told)
+
+
+func miss(row: Row[Instrument, WIDTH], t: float): float =
+  ## Say how far reading stands off limb that swings, at its worst number.
+  let truth = t.swing
+  for part in Instrument:
+    for k in 0..<WIDTH:
+      result = max(result, abs(row[part].get.value[k] - truth[part].get.value[k]))
 
 
 suite "Internal: Streams":
-  test "live source reads as its recording does, at each moment that both have":
-    # Add samples one by one, and ask live source at moments up to its end.
+  test "live source reads as its recording does, at each moment that both have settled":
+    # Add samples one by one, and ask live source at moments up to its last sample but one.
     let whole = recorded()
     var
-      live = initStream[WIDTH](COUNT, GAP)
+      live = initStream[Instrument, WIDTH](COUNT, GAP)
       rng = initRand(1904)
       count = 0
     for i in 0..<whole.len:
       check live.add(whole[i]) == Adding.Added
       if i mod 100 != 99: continue
       for _ in 0..<LOOKS div (COUNT div 100):
-        let at = moment(rng.rand(0.0..float(i) / RATE))
+        let at = moment(rng.rand(0.0..float(i - 1) / RATE))
         inc count
         check live.read(at) == whole.read(at)
-        check live.held(at) == whole.held(at)
     check live == whole
     check count > LOOKS div 2
 
 
-  test "sample reads back as it was added, and moment between two lies between them":
+  test "sample reads back as it was added, and curve between two follows limb":
     let stream = recorded()
     var rng = initRand(1905)
-    for i in 0..<stream.len: check stream.read(stream[i].at) == some(stream[i])
+    for i in 0..<stream.len: check stream.read(moment(i / RATE)) == stream[i].row
     for _ in 0..<LOOKS:
-      let
-        at = moment(rng.rand(0.0..float(COUNT - 1) / RATE))
-        sample = stream.read(at)
-        true_row = at.swing
-      check sample.isSome and sample.get.at == at
-      for k in 0..<WIDTH:
-        # Straight line across bend misses it by eighth of its bend at most.
-        let bend = float(k + 1)^3 / float(RATE)^2 / 8.0
-        check abs(sample.get.row[k] - true_row[k]) <= bend + 1e-5
+      # Curve misses by fourth power of step, where straight line misses by its square.
+      let t = rng.rand(1.0 / RATE .. float(COUNT - 2) / RATE)
+      check stream.read(moment(t)).miss(t) < 2e-5
+
+
+  test "curve needs neighbours, and falls back on what stands about moment without them":
+    let two = recorded(2)
+    check two.read(moment(0.5 / RATE)).miss(0.5 / RATE) < 3e-3  # Straight line between two.
+    check two.read(moment(1.5 / RATE))[Instrument.Pull].isNone
+    check recorded(3).read(moment(0.5 / RATE)).miss(0.5 / RATE) < 1.5e-3
 
 
   test "gap gives no reading, and neither does moment outside samples":
     let
       missing = 1000..1100  # Longer than gap that stream allows.
       stream = recorded(missing = missing)
-      (first, last) = (moment(float(missing.a - 1) / RATE), moment(float(missing.b + 1) / RATE))
     check stream.len == COUNT - missing.len
-    check stream.read(first).isSome and stream.read(last).isSome
-    for i in missing: check stream.read(moment(float(i) / RATE)).isNone
-    check stream.read(Instant(-1)).isNone
-    check stream.held(Instant(-1)).isNone
-    check stream.read(moment(float(COUNT) / RATE)).isNone
-    check stream.held(moment(float(COUNT) / RATE)).isSome  # Last one is no older than gap.
-    check stream.held(moment(float(COUNT) / RATE) + GAP).isNone
-    check initStream[WIDTH](1, GAP).read(Instant(0)).isNone
+    for part in Instrument:
+      check stream.read(moment(float(missing.a - 1) / RATE))[part].isSome
+      check stream.read(moment(float(missing.b + 1) / RATE))[part].isSome
+      for i in missing: check stream.read(moment(i / RATE))[part].isNone
+      check stream.read(Instant(-1))[part].isNone
+      check stream.read(moment(COUNT / RATE))[part].isNone
+      check initStream[Instrument, WIDTH](1, GAP).read(Instant(0))[part].isNone
 
 
-  test "short gap is read across, as one lost packet is":
-    let stream = recorded(missing = 500..503)
-    for i in 500..503: check stream.read(moment(float(i) / RATE)).isSome
+  test "part that nobody saw is lost alone, and short loss of it is read across":
+    let
+      long = recorded(missing = 1000..1100, blind = {Instrument.Pull})
+      short = recorded(missing = 500..503, blind = {Instrument.Pull})
+      whole = recorded()
+    check long.len == COUNT
+    for i in 1000..1100:
+      let row = long.read(moment(i / RATE))
+      check row[Instrument.Pull].isNone
+      check row[Instrument.Turn] == whole.read(moment(i / RATE))[Instrument.Turn]
+    for i in 500..503:
+      check short[i].row[Instrument.Pull].isNone
+      check short.read(moment(i / RATE)).miss(i / RATE) < 5e-3
+
+
+  test "hidden part reads as if it was never seen, and no sample changes":
+    let (stream, before) = (recorded(), recorded())
+    for i in countup(0, COUNT - 1, 97):
+      let row = stream.read(moment(i / RATE), {Instrument.Turn})
+      check row[Instrument.Turn].isNone
+      check row[Instrument.Pull] == before.read(moment(i / RATE))[Instrument.Pull]
+    check stream == before
+
+
+  test "sample that stands is read as it was until next one, or until gap is over":
+    var
+      film = initStream[Instrument, WIDTH](3, GAP, Between.Step)
+      tripod = initStream[Instrument, WIDTH](3, FOREVER, Between.Step)
+    let told = Told(at: tick(1.0), row: swing(1.0))
+    check film.add(told) == Adding.Added and tripod.add(told) == Adding.Added
+    check film.read(moment(1.09)) == told.row
+    check film.read(moment(1.11))[Instrument.Pull].isNone
+    check tripod.read(moment(86_400.0)) == told.row
+    check tripod.read(moment(0.99))[Instrument.Pull].isNone
+
+
+  test "finer clock moves every sample at once, and rewrites none":
+    var stream = recorded()
+    let
+      before = stream.read(moment(10.0))
+      marks = [Mark(device: tick(0.0), session: moment(5.0)),
+               Mark(device: tick(20.0), session: moment(25.002))]
+    stream.clock = marks.initClock.get
+    let after = stream.read(moment(15.001))
+    for part in Instrument:
+      for k in 0..<WIDTH: check abs(before[part].get.value[k] - after[part].get.value[k]) < 1e-5
+    check stream[0] == recorded(1)[0]
 
 
   test "sample that comes late changes nothing, and full stream says so":
     var stream = recorded(3)
     let before = stream
     check stream.add(stream[1]) == Adding.Full
-    var short = initStream[WIDTH](3, GAP)
+    var short = initStream[Instrument, WIDTH](3, GAP)
     for i in 0..1: check short.add(before[i]) == Adding.Added
     check short.add(before[0]) == Adding.Late
     check short.add(before[1]) == Adding.Late  # Same moment twice is late too.
@@ -105,17 +177,33 @@ suite "Internal: Streams":
     expect AssertionDefect: discard short[3]
 
 
-  test "prediction is judged by source it stands in for, and says how much it read":
-    let source = recorded()
-    var shifted = initStream[WIDTH](COUNT, GAP)
-    for i in 0..<source.len div 2:
-      var sample = source[i]
-      for k in 0..<WIDTH: sample.row[k] += float32(k)
-      check shifted.add(sample) == Adding.Added
-    let (same, off) = (source.compared(source), shifted.compared(source))
-    check same.share == 1.0 and same.count == COUNT
-    check off.share == 0.5 and off.count == COUNT div 2
-    for k in 0..<WIDTH:
-      check same.error[k] == 0.0
-      check abs(off.error[k] - float32(k)) < 1e-4
-    check initStream[WIDTH](1, GAP).compared(source).count == 0
+  test "each count of 16-bit sensor comes back exactly":
+    const scale = 0.000488'f32  # Pull of one count, in g, where sensor reads up to 16 g.
+    for count in int16.low..int16.high:
+      check int(round(float32(count) * scale / scale)) == int(count)
+
+
+  test "prediction is judged by part, and perfect one of noisy source has no excess":
+    # Let source miss limb by its own spread, and hold prediction against it.
+    var
+      rng = initRand(1908)
+      (noisy, off) = (initStream[Instrument, WIDTH](COUNT, GAP),
+                      initStream[Instrument, WIDTH](COUNT, GAP))
+    let truth = recorded()
+    for i in 0..<COUNT:
+      var (heard, guess) = (truth[i], truth[i])
+      for part in Instrument:
+        for k in 0..<WIDTH: heard.row[part].get.value[k] += float32(rng.gauss(0.0, SPREAD))
+      for k in 0..<WIDTH: guess.row[Instrument.Turn].get.value[k] += 2.0
+      check noisy.add(heard) == Adding.Added
+      if i < COUNT div 2: check off.add(guess) == Adding.Added
+    let (good, poor) = (truth.compared(noisy), off.compared(noisy))
+    for part in Instrument:
+      check good.share[part] == 1.0 and poor.share[part] == 0.5
+      check abs(good.error[part] - SPREAD) < 0.02
+      check good.excess[part] < 0.08
+      check abs(good.surprise[part] - 0.5) < 0.02  # Prediction owns to spread that it lacks.
+    check poor.excess[Instrument.Pull] < 0.1
+    check abs(poor.excess[Instrument.Turn] - 2.0) < 0.05
+    check poor.surprise[Instrument.Turn] > 5.0
+    check initStream[Instrument, WIDTH](1, GAP).compared(noisy).share[Instrument.Pull] == 0.0

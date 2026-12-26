@@ -4,7 +4,7 @@
 
 import std/[math, options, random, sequtils, unittest]
 
-import ../../capture/[clocks, streams]
+import ../../capture/clocks
 
 
 const
@@ -17,7 +17,11 @@ func moment(seconds: float): Instant = Instant(0) + seconds.toSpan
   ## Get moment so many seconds after clock starts.
 
 
-func onDevice(session, start: Instant; excess: float): Instant =
+func tick(seconds: float): Tick = Tick(0) + seconds.toSpan
+  ## Get moment of device so many seconds after its clock starts.
+
+
+func onDevice(session: Instant; start: Tick; excess: float): Tick =
   ## Say what device counts at moment of session, that began to count somewhere of its own.
   start + ((session - Instant(0)).toSeconds / (1.0 + excess)).toSpan
 
@@ -29,7 +33,7 @@ suite "Internal: Clocks":
     for excess in DRIFTS:
       for _ in 0..<CLOCKS:
         let
-          start = Instant(rng.rand(0..int.high shr 12))
+          start = Tick(rng.rand(0..int.high shr 12))
           clock = initClock([
             Mark(device: moment(1.0).onDevice(start, excess), session: moment(1.0)),
             Mark(device: moment(SONG).onDevice(start, excess), session: moment(SONG)),
@@ -38,6 +42,7 @@ suite "Internal: Clocks":
         for _ in 0..<20:
           let at = moment(rng.rand(0.0..SONG))
           check abs((clock.toSession(at.onDevice(start, excess)) - at).toSeconds) < 1e-6
+          check abs((clock.toSession(clock.toDevice(at)) - at).toSeconds) < 5e-9
 
 
   test "marks that miss by frame of film leave clock off by less than frame":
@@ -51,17 +56,17 @@ suite "Internal: Clocks":
         var marks: seq[Mark]
         for at in [1.0, 2.0, SONG - 1.0, SONG]:
           marks.add Mark(
-            device: moment(at / (1.0 + excess)),
+            device: tick(at / (1.0 + excess)),
             session: moment(at + rng.rand(-0.5..0.5) * frame))
         let clock = marks.initClock.get
         for at in [1.0, SONG / 2.0, SONG]:
-          let found = clock.toSession(moment(at / (1.0 + excess)))
+          let found = clock.toSession(tick(at / (1.0 + excess)))
           worst = max(worst, abs((found - moment(at)).toSeconds))
     check worst < 0.6 * frame
 
 
   test "one clap leaves rate open, so it gives no clock":
-    let mark = Mark(device: moment(1.0), session: moment(2.0))
+    let mark = Mark(device: tick(1.0), session: moment(2.0))
     check initClock([mark]).isNone
     check initClock([mark, mark]).isNone
     check initClock(newSeq[Mark]()).isNone
@@ -70,6 +75,12 @@ suite "Internal: Clocks":
   test "device that is not set drifts further in one song than frame of film lasts":
     # Say why second clap is asked for: 100 millionths over song.
     let
-      naive = initClock([0.0, 1.0].mapIt(Mark(device: moment(it), session: moment(it)))).get
-      off = abs((naive.toSession(moment(SONG)) - moment(SONG * (1.0 + 1e-4))).toSeconds)
+      naive = initClock([0.0, 1.0].mapIt(Mark(device: tick(it), session: moment(it)))).get
+      off = abs((naive.toSession(tick(SONG)) - moment(SONG * (1.0 + 1e-4))).toSeconds)
     check off > 1.0 / 60.0
+
+
+  test "clock that nobody set is that of session itself":
+    for at in [Instant(0), Instant(-5), moment(SONG)]:
+      check Clock().toDevice(at) == Tick(int64(at))
+      check Clock().toSession(Tick(int64(at))) == at

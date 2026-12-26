@@ -1,0 +1,84 @@
+## Hold what lasts in dance to what live and recorded source of it share.
+
+{.experimental: "strictFuncs".}
+
+import std/[options, random, unittest]
+
+import ../../capture/spans
+
+
+type Link {.pure.} = enum  ## Define two pairs of hands that can be joined.
+  LeftToRight, RightToLeft
+
+
+const
+  COUNT = 200  ## Join hands so many times in each lane.
+  LOOKS = 2000  ## Look at so many moments.
+
+
+type Holds = Spans[Link, int]  ## Define hands that are joined, each hold with number of its own.
+
+
+func recorded(seed: int): Holds =
+  ## Join hands of each lane in turn, for so long and so far apart as chance has it.
+  result = initSpans[Link, int](COUNT)
+  var rng = initRand(seed)
+  for lane in Link:
+    var at = 0
+    for i in 0..<COUNT:
+      let first = at + rng.rand(1..3_000)
+      at = first + rng.rand(0..3_000)
+      discard result.add(lane, Lasting[int](first: Tick(first), last: Tick(at), what: i, chance: 1))
+
+
+suite "Internal: Spans":
+  test "moment reads span that covers it in each lane, and none between two":
+    let holds = recorded(1909)
+    var
+      rng = initRand(1910)
+      covered = 0
+    for _ in 0..<LOOKS:
+      let
+        at = rng.rand(0..500_000)
+        now = holds.read(Instant(at))
+      for lane in Link:
+        var found = none(Lasting[int])
+        for i in 0..<holds.len(lane):
+          if holds[lane, i].first <= Tick(at) and Tick(at) <= holds[lane, i].last:
+            found = some(holds[lane, i])
+        check now[lane] == found
+        if found.isSome: inc covered
+    check covered > LOOKS div 2
+    for lane in Link:
+      for i in 0..<COUNT:  # Both ends belong to span, and moment before and after do not.
+        let span = holds[lane, i]
+        for at in [span.first, span.last]: check holds.read(Instant(at))[lane] == some(span)
+        for at in [int64(span.first) - 1, int64(span.last) + 1]:
+          check holds.read(Instant(at))[lane] != some(span)
+
+
+  test "live source that keeps its last span ends as its recording does":
+    let whole = recorded(1911)
+    var live = initSpans[Link, int](COUNT)
+    for lane in Link:
+      for i in 0..<COUNT:
+        let span = whole[lane, i]
+        check live.add(
+          lane, Lasting[int](first: span.first, last: span.first, what: i, chance: 1)) ==
+          Adding.Added
+        if span.first < span.last:
+          check live.keep(lane, span.last) == Adding.Added
+          check live.keep(lane, span.first) == Adding.Late
+    check live == whole
+
+
+  test "span that starts before last one ended is refused, and so is one past storage":
+    var holds = initSpans[Link, int](2)
+    const lane = Link.LeftToRight
+    check holds.add(lane, Lasting[int](first: Tick(10), last: Tick(20))) == Adding.Added
+    check holds.add(lane, Lasting[int](first: Tick(20), last: Tick(30))) == Adding.Late
+    check holds.add(lane, Lasting[int](first: Tick(21), last: Tick(30))) == Adding.Added
+    check holds.add(lane, Lasting[int](first: Tick(40), last: Tick(50))) == Adding.Full
+    check holds.len(Link.RightToLeft) == 0  # Other lane goes on by itself.
+    expect AssertionDefect:
+      discard holds.add(Link.RightToLeft, Lasting[int](first: Tick(2), last: Tick(1)))

@@ -14,18 +14,20 @@
 
 import std/[math, options]
 
-import ./streams
 import ../simulation/vector
 
 
-const
-  WEIGHT* = 9.81  ## Set pull of ground, in metres per second squared.
-  WIDTH_MOTION* = 6  ## Count numbers of one reading: pull along three axes, then turn about them.
+const WEIGHT* = 9.81  ## Set pull of ground, in metres per second squared.
 
 
-type Limb* = object  ## Define where limb with sensor on it is, and how it stands.
-  at*: Vector  ## Hold place of sensor in room.
-  axes*: array[3, Vector]  ## Hold its axes in room, each square to others, by right hand.
+type  #  Define limb that carries sensor, and two instruments that sensor holds.
+  Limb* = object  ## Define where limb with sensor on it is, and how it stands.
+    at*: Vector  ## Hold place of sensor in room.
+    axes*: array[3, Vector]  ## Hold its axes in room, each square to others, by right hand.
+
+  Instrument* {.pure.} = enum  ## Define what sensor speaks of, each part of its stream.
+    Pull,  ## Read in metres per second squared.
+    Turn  ## Read in radians per second.
 
 
 func initLimb*(at, along, side: Vector): Limb =
@@ -48,11 +50,14 @@ func turned(a, z: Limb): Vector =
   result = result * (angle / norm(result))
 
 
-func read*(before, now, after: Limb; step: float): Row[WIDTH_MOTION] =
-  ## Say what sensor reads now, off limb so many seconds before and after.
+func along(v: Vector, limb: Limb): Vector =
+  ## Read way in room along axes of limb.
+  (dot(v, limb.axes[0]), dot(v, limb.axes[1]), dot(v, limb.axes[2]))
+
+
+func read*(before, now, after: Limb; step: float): array[Instrument, Vector] =
+  ## Say what sensor reads now along its own axes, off limb so many seconds before and after.
   let
     pull = (before.at + after.at - now.at * 2.0) * (1.0 / (step * step)) + (0.0, 0.0, WEIGHT)
     turn = turned(before, after) * (0.5 / step)
-  for k in 0..2:
-    result[k] = float32(dot(pull, now.axes[k]))
-    result[3+k] = float32(dot(turn, now.axes[k]))
+  [Instrument.Pull: pull.along(now), Instrument.Turn: turn.along(now)]

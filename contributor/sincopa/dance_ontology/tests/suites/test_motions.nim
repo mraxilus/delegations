@@ -4,7 +4,7 @@
 
 import std/[math, random, unittest]
 
-import ../../capture/[motions, streams]
+import ../../capture/motions
 import ../../simulation/vector
 from ../../src/dance_ontology/measure import Radians
 
@@ -12,7 +12,7 @@ from ../../src/dance_ontology/measure import Radians
 const
   STEP = 1.0 / 208.0  ## Ask limb so many seconds apart, as sensor samples.
   LIMBS = 200  ## Try so many limbs in each law.
-  SAME = 1e-4  ## Take two readings as one within this: rows are 32-bit.
+  SAME = 1e-6  ## Take two readings as one within this, in their own units.
 
 
 func way(rng: var Rand): Vector =
@@ -41,14 +41,6 @@ func wandered(limb: Limb; first, second: Vector; t: float): Limb =
   limb.carriedRound(first, 2.0 * sin(2.0 * t)).carriedRound(second, 1.5 * t)
 
 
-func pull(row: Row[WIDTH_MOTION]): Vector = (float(row[0]), float(row[1]), float(row[2]))
-  ## Get pull of reading, in sensor's own axes.
-
-
-func turn(row: Row[WIDTH_MOTION]): Vector = (float(row[3]), float(row[4]), float(row[5]))
-  ## Get turn of reading, in sensor's own axes.
-
-
 func own(limb: Limb, v: Vector): Vector =
   ## Read way in room by axes of limb.
   (dot(v, limb.axes[0]), dot(v, limb.axes[1]), dot(v, limb.axes[2]))
@@ -73,8 +65,8 @@ suite "Internal: Motions":
       let
         limb = initLimb(rng.way, rng.way, rng.way)
         row = read(limb, limb, limb, STEP)
-      check distance(row.pull, limb.own((0.0, 0.0, WEIGHT))) < SAME
-      check norm(row.turn) < SAME
+      check distance(row[Instrument.Pull], limb.own((0.0, 0.0, WEIGHT))) < SAME
+      check norm(row[Instrument.Turn]) < SAME
 
 
   test "limb that falls reads no pull":
@@ -84,7 +76,7 @@ suite "Internal: Motions":
         limb = initLimb(rng.way, rng.way, rng.way)
         speed = rng.way * 3.0
       check norm(read(
-        limb.fallen(speed, -STEP), limb, limb.fallen(speed, STEP), STEP).pull) < SAME
+        limb.fallen(speed, -STEP), limb, limb.fallen(speed, STEP), STEP)[Instrument.Pull]) < SAME
 
 
   test "limb that is swung round reads speed of swing, and pull toward middle of it":
@@ -101,8 +93,8 @@ suite "Internal: Motions":
         want = (-rate * rate * out_by, 0.0, WEIGHT)
         # Three moments make jolt of circle short by twelfth of its bend.
         miss = rate^4 * STEP^2 * out_by / 12.0 + SAME
-      check distance(row.turn, limb.own(up * rate)) < SAME
-      check distance(row.pull, limb.own(want)) <= miss
+      check distance(row[Instrument.Turn], limb.own(up * rate)) < SAME
+      check distance(row[Instrument.Pull], limb.own(want)) <= miss
 
 
   test "turns that are read one after other lead limb to where it ended":
@@ -119,8 +111,8 @@ suite "Internal: Motions":
           row = read(
             start.wandered(first, second, t - 0.5 * STEP), start.wandered(first, second, t),
             start.wandered(first, second, t + 0.5 * STEP), 0.5 * STEP)
-          turn = led.axes[0] * float(row[3]) + led.axes[1] * float(row[4]) +
-            led.axes[2] * float(row[5])
+          (x, y, z) = row[Instrument.Turn]
+          turn = led.axes[0] * x + led.axes[1] * y + led.axes[2] * z
         if norm(turn) > 1e-9:
           let axis = turn * (1.0 / norm(turn))
           led = Limb(at: led.at, axes: led.carriedRound(axis, norm(turn) * STEP).axes)
