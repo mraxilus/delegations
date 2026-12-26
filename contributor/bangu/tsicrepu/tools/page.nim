@@ -63,9 +63,10 @@ const  #  Fix paths, tokens and names of page build and drive.
   HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite.
   WIDTH_WINDOW = 1280  ## Hold width of window of each run on page as it ships.
   FILE_SPOKEN = "Jbo-xu_do_se_glibau,jbobau.ogg"  ## Name recording that false microphone plays.
+  FLAG_SOUND = "--autoplay-policy=no-user-gesture-required"
+    ## Hold flag that lets page play sound with no person to press anything.
   FLAGS_MICROPHONE = [
-    "--autoplay-policy=no-user-gesture-required", "--use-fake-device-for-media-stream",
-    "--use-fake-ui-for-media-stream",
+    FLAG_SOUND, "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
   ]
     ## Hold flags that give page false microphone, and let it be heard with no person to allow it.
   DIRECTORY_FONT_FACES = "build" / "font-faces"  ## Hold directory `koch drive` reads.
@@ -363,7 +364,7 @@ proc runDrive(): int =
     flags = @FLAGS_MICROPHONE & @[microphone]
   var is_passed = true
   for mode in ["recordings", "refused"]:
-    if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW): is_passed = false
+    if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, [FLAG_SOUND]): is_passed = false
   for mode in ["microphone", "first", "lost", "missing"]:
     let root = if mode == "missing": DIRECTORY_MISSING else: DIRECTORY_PAGE
     if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, flags, root): is_passed = false
