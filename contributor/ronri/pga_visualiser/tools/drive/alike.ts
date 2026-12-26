@@ -113,6 +113,7 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
   };
 
   const pen = document.createElement('canvas').getContext('2d');
+  if (pen !== null) pen.textRendering = 'geometricPrecision'; // As page's style asks.
 
   // Find where browser cuts line that is wider than its block, and how wide its mark is.
   const cutOf = (element: Element): { right: number; width: number } | null => {

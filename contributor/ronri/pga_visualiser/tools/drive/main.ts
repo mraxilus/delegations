@@ -128,13 +128,12 @@ const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
 const PATH_PAGE_STRETCHED = join(__dirname, '..', '..', 'build', 'pga_visualiser_stretched.html');
 /** Directory that page and window log one script of states into; see `alike.ts`. */
 const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
-/** Argument that leaves widths of letters as font face gives them, as window does.
+/** Argument that bends letters to pixels as hard as any Linux system does.
  *
- *  Headless build that Playwright fetches rounds each to whole pixel by default. Full browser of
- *    same version never does, and nor does reader's own on dense screen.
- *  Comparison of page and window (`alike.ts`) reads those widths.
+ *  So page's own ask for plain ones is what holds them, in every check here and in comparison
+ *    of page and window (`alike.ts`): without it, each width is rounded to whole pixel.
  */
-const ARGUMENT_HINTING = '--font-render-hinting=none';
+const ARGUMENT_HINTING = '--font-render-hinting=full';
 /** Draw scene on browser's own driver, which needs no display. */
 const ARGUMENTS_DRIVER_OWN = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
 /** Draw scene on driver of machine, as window does, and everything else by processor.
