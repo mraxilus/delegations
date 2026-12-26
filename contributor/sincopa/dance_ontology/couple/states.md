@@ -370,9 +370,9 @@ The other 5 stand at the half turn, and no route to them was found:
 
 | Facing | Lead | Follow | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- | --- | --- |
-| Face-to-face swan | open | open | at ease, 30 off | wrist, Lead right | 23 | 0 of 1 |
+| Face-to-face swan | open | open | at ease, 30 off | wrist, Lead right | 22 | 1 of 1 |
 | Face-to-face cross | open | open | at ease | roll, Follow right | 38 | 2 of 2 |
-| Face-to-back diamond | open | open | at ease | bend, Follow right | 25 | 2 of 4 |
+| Face-to-back diamond | open | open | at ease | bend, Follow right | 25 | 3 of 4 |
 | Face-to-back neutral | open | open | at ease | bend, Follow right | 30 | 2 of 2 |
 | Back-to-back swan | open | open | refused | | | 0 of 1 |
 | Back-to-back cross | open | open | at ease | roll, Follow left | 21 | 2 of 2 |

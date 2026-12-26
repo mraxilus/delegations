@@ -293,7 +293,7 @@ func round*(figure: Figure, arm: Arm): float =
 func isIn*(figure: Figure, pose: Pose, state: State): bool =
   ## Decide whether couple as placed hold this state: arms lie as it says, and grips at its heights.
   let guide = state.toAsk.guide
-  if state.isAbove and state.hold.isTwo and not figure.crossings.isBraid(state.toAsk): return false
+  if state.isAbove and state.hold.isTwo and not figure.isState(state.toAsk): return false
   for arm in Arm:
     let link = state.hold.link(arm)
     if link.isNone: continue
