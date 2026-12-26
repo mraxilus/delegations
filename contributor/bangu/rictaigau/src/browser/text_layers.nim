@@ -147,7 +147,7 @@ const  # lo stodi pe le papri
   SLICE_WAIT = 8
     ## lo temci poi le gunka cu denpa ke'a pu lo nu catlu lo du'u ri ka'e benji pa pagbu to `ms` toi
     ##   .i ri cmalu ki'u lo nu ro ju'agri cu ca se tcidu
-  PAUSE = 250
+  PAUSE* = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
   NAME_NONE = ""

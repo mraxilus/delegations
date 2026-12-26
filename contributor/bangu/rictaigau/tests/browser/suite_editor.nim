@@ -2569,11 +2569,32 @@ proc runSuite() {.async.} =
     report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
     failures = countFailures()
 
+  # pa nu tcidu ne'i le papri cu se cpedu pu lo nu le gunka cu se zbasu
+  #   .i se ki'u bo le temci be ri cu cfari pu lo nu le gunka cu tcidu
   forgotten()
+  faked(PAUSE)
   wiredPage()
   let script = scriptText()
   started(script)
   let editor = DOCUMENT.getElementById("editor")
+  if is_refused or is_book: discard fired(PAUSE)
+  else:
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertFromPaste", "mi klama ")
+    let (reads, is_busy) = (readsAsked(), isAsking())
+    discard fired(PAUSE)
+    expectThat is_busy and readsAsked() == reads, "page reads nothing beside worker that started " &
+        "after page asked; got `" & $(readsAsked() - reads) & "` reads"
+    if readsAsked() != reads:  # le papri cu tcidu no roi
+      reportEnd(1)
+      return
+    await settled()
+    expectThat not isAsking() and not isUnread(), "worker reads text that changes while it reads " &
+        "first text"
+    ended "Timer of page with no worker ends as worker starts"
+  unfaked()
+
   if is_book:
     # le gunka cu mulno le nu tcidu le lisri poi le papri cu jarco ke'a ca lo nu cfari
     await settled()
