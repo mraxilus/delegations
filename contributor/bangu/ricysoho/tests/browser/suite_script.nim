@@ -185,6 +185,14 @@ suite "Internal: JavaScript build":
     check "\"Größe\"" in quoted  # le stuzi pe `UTF-8` na selga'i
 
 
+  test "Number at each end of what `int` holds reads in script as nested reader reads it":
+    # `int` cu cmalu ne'i `JavaScript`
+    #   .i lo mulna'u poi dukse cu bilga lo ka se to'e curmi gi'e na sisti le samtci
+    for digits in NUMBERS_ENDS:
+      checkpoint digits
+      check digits.isNumberAsNested  # `Numbers` pe le velski
+
+
   test "Part wider than 2,542 words that islands mark reads in JavaScript, as natively":
     # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `islands`
     #   .i pa namcu poi sinxa pa jvasni .e pa krasi .e pa fanmo cu zmadu li 2 te'a 31 gi'e dukse

@@ -85,11 +85,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, strutils, unittest]
+import std/[options, random, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[merge, nif, nif_read]
+import ../../src/ricysoho/[grammar {.all.}, merge {.all.}, nif]
 import ../../src/ricysoho/prose except `==`  # `nif.nim` cu dunda `==` pe lo temci
-import ./[corpora, texts_built]
+import ./[corpora, reader_nif, texts_built]
 from std/unicode import validateUtf8
 from ./reader_prose import errorsMessage
 
@@ -292,6 +292,21 @@ const  # lo stodi pe le cipra pe lo nu jmina
     (HEADER & "(KOhA \"x\" 0 \"mi\")\n",
       "cu nitcu lo re mulna'u .e lo lerpoi vu'o pe ro valsi", 0),
       # lo valsi poi lo lerpoi cu krasi ke'a
+    (HEADER & "(KOhA 1 2 3 4 \"mi\")\n",
+      "cu nitcu lo re mulna'u .e lo lerpoi vu'o pe ro valsi", 0),
+      # lo valsi poi vo mulna'u cu lidne ke'a
+    (HEADER & "(KOhA 0 2 \"mi\" FA)\n",
+      "cu nitcu lo re mulna'u .e lo lerpoi vu'o pe ro valsi", 0),
+      # lo cmene poi se lidne lo valsi
+    (HEADER & "(KOhA 0 2 \"mi\" 3)\n",
+      "cu nitcu lo re mulna'u .e lo lerpoi vu'o pe ro valsi", 0),
+      # lo mulna'u poi no valsi cu se lidne ke'a
+    (HEADER & "(KOhA 0 2 \"mi\" 3 (slaka 0 2 \"mi\" 0 1) 5 \"do\")\n",
+      "cu nitcu lo re mulna'u .e lo lerpoi vu'o pe ro valsi", 0),
+      # lo pezli poi se lidne pa mulna'u
+    (HEADER & "(KOhA (rivbi Erasure 3 5 \"si\") 0 2 \"mi\")\n",
+      "cu nitcu lo re mulna'u .e lo lerpoi vu'o pe ro valsi", 0),
+      # lo genvla poi vasru lo pagbu poi lo nu vimcu cu vimcu ke'a
     (HEADER & "(srera 0 sumti_6)\n", "cu nitcu lo stuzi poi le gerna cu sisti bu'u ke'a", 0),
       # lo srejge pe no `nitcu`
     (HEADER & "(srera 0 0 sumti_6 97 (nitcu BRIVLA))\n",
@@ -334,10 +349,15 @@ const  # lo stodi pe le cipra pe lo nu jmina
     ##       cu cusku ke'a
     ##   .i li 0 cu krasi lo nu kancu lo jgena poi se lidne lo minde
     ##   .i va'o lo nu lo nu jmina cu cusku no jgena kei le namcu cu du li ni'u 1
+  WORDS_SHORT = ["mi", "su", "lu", "li'u", "toi", "cu"]
+    ## lo valsi poi le flalu cu zbasu ro tordu selci'a ke'a
+  SIZE_SHORT_MOST = 4  ## lo ni lo tordu selci'a cu clani
+  COUNT_SHORT_MARKED_LEAST = 1_000  ## lo klani be lo tordu selci'a poi vasru lo srera
 
 
 
-func isHoldingError(node: NodeNif): bool =
+
+func isHoldingError(node: TreeNif): bool =
   ## jdice lo du'u lo jgena pe `NIF` vasru pa srejge
   ##   .i lo ni le srejge cu dizlo cu na vajni
   if node.kind != KindNif.Compound: return false
@@ -346,7 +366,7 @@ func isHoldingError(node: NodeNif): bool =
     if node.children[k].isHoldingError: return true
 
 
-func isDropped(node: NodeNif): bool =
+func isDropped(node: TreeNif): bool =
   ## jdice lo du'u le jgena cu du lo pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a
   ##   .i le pagbu cu se tcita `Erasure` .a `FAhO`
   ##   .i ja le pagbu cu vasru lo valsi poi se lidne zo fa'o
@@ -356,16 +376,16 @@ func isDropped(node: NodeNif): bool =
   )
 
 
-func stripped(node: NodeNif): NodeNif =
+func stripped(node: TreeNif): TreeNif =
   ## dunda lo fukpi be le jgena
   ##   .i ro pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a selvi'u
   ##   .i lo ni le pagbu cu dizlo cu na vajni
-  result = NodeNif(kind: node.kind, text: node.text, number: node.number)
+  result = TreeNif(kind: node.kind, text: node.text, number: node.number)
   for k in 0 ..< node.children.len:
     if not node.children[k].isDropped: result.children.add node.children[k].stripped
 
 
-func written(node: NodeNif): string =
+func written(node: TreeNif): string =
   ## dunda lo selci'a be fi `NIF` be'o pe lo tricu poi le jgena cu rapyzba ke'a
   ##   .i ro pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a selvi'u
   var terminals: seq[TerminalNif]
@@ -378,10 +398,11 @@ func marked(text: string): string =
   ##       jmina cu vimcu le pagbu
   ##   .i ro sinxa poi fanmo le selci'a cu se vimcu ji'a
   ##   .i ki'u bo `NIF` dunda no stuzi pe le sinxa
-  readTextMarked(text.strip(leading = false, chars = MARKS_TRAILING)).toNif.readModule[2].written
+  let reading = readTextMarked(text.strip(leading = false, chars = MARKS_TRAILING))
+  reading.toNif.readModule.nested[2].written
 
 
-func span(node: NodeNif, first, past: var int) =
+func span(node: TreeNif, first, past: var int) =
   ## zengau `first ..< past` fi lo ka kuspe ro stuzi pe ro valsi poi le jgena cu vasru ke'a
   if node.kind != KindNif.Compound: return
   for k in 0 ..< node.children.len:
@@ -397,7 +418,7 @@ func span(node: NodeNif, first, past: var int) =
 func words(nif: string): seq[TerminalNif] =
   ## dunda lo genvla pe ro jgena pe lo selci'a be fi `NIF` ta'i lo porsi
   let module = nif.readModule
-  for k in 2 ..< module.len: discard module[k].toTree(result)
+  for k in module.roots[2..^1]: discard module.toTree(k, result)
 
 
 func isLiveDiffering(text: string): bool =
@@ -427,7 +448,7 @@ func wordsKept(nif: string): seq[TerminalNif] =
   ## dunda lo genvla pe ro jgena pe lo selci'a be fi `NIF` ta'i lo porsi
   ##   .i ro pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a selvi'u ta'i lo nu lo nu
   ##       jmina cu vimcu le pagbu
-  let module = nif.readModule
+  let module = nif.readModule.nested
   for k in 2 ..< module.len:
     if not module[k].isDropped: discard module[k].stripped.toTree(result)
 
@@ -438,10 +459,11 @@ func isWrittenBack(nif: string): bool =
   let
     module = nif.readModule
     lines = nif.splitLines
-  for k in 2 ..< module.len:
+  for k, root in module.roots[2..^1]:
     var terminals: seq[TerminalNif]
-    let tree = module[k].toTree(terminals)
-    if @[tree].toNif(LeavesNif(terminals: terminals)) != HEADER & lines[k] & "\n": return false
+    let tree = module.toTree(root, terminals)
+    if @[tree].toNif(LeavesNif(terminals: terminals)) != HEADER & lines[k+2] & "\n":
+      return false
   true
 
 
@@ -469,7 +491,7 @@ func readTexts(): seq[
     )
 
 
-func isRunAlone(text: string, module: seq[NodeNif], k: int, inside, outside: var int): bool =
+func isRunAlone(text: string, module: seq[TreeNif], k: int, inside, outside: var int): bool =
   ## jdice lo du'u lo jgena poi `k` sinxa ke'a ne'i lo selci'a be fi `NIF` be'o poi lo nu jmina cu
   ##     dunda ke'a du le se tcidu poi sinxa ro srera ca lo nu tcidu lo selci'a pe le jgena po'o
   ##   .i di'u jetnu va'o lo nu le selci'a cu dunda le mi'uvla
@@ -551,7 +573,7 @@ suite "Internal: Merge of parts":
         if not merged.is_merged or "(rivbi SU " in item.parts: continue
         # lo nu jmina cu ralte ro valsi
         check merged.nif.words == parts.wordsKept  # lo krapinka pe `merge.nim`
-        let module = parts.readModule
+        let module = parts.readModule.nested
         # ro jgena poi lo nu jmina cu bilga lo nu dunda ke'a
         #   .i le jgena cu du lo pagbu poi vasru lo srejge ku'o .a lo porsi
         var shape: seq[string]
@@ -564,7 +586,7 @@ suite "Internal: Merge of parts":
           check merged.nif == item.text.marked  # lo krapinka pe `merge.nim`
           inc count_marked
           continue
-        let nodes = merged.nif.readModule
+        let nodes = merged.nif.readModule.nested
         # lo jgena pe ro porsi .e ro srera
         check nodes.len - 2 == shape.len  # lo krapinka pe `merge.nim`
         if nodes.len - 2 != shape.len: continue
@@ -610,6 +632,25 @@ suite "Internal: Merge of parts":
       check merged.is_merged and not merged.is_whole
       # lo srera cu zvati lo stuzi pe vo'a
       if merged.is_merged: check merged.nif.isHolding(count, held)  # le krapinka
+
+
+  test "Text that one pass marks merges to itself as one node, its error inside that node":
+    var
+      texts = @[""]
+      count = 0
+    for size in 1..SIZE_SHORT_MOST:
+      var longer: seq[string]
+      for text in texts:
+        for word in WORDS_SHORT: longer.add text & word & " "
+      texts = longer
+      for text in texts:
+        let nif = text.strip.readTextMarked.toNif
+        if "(srera " notin nif: continue
+        inc count
+        checkpoint text
+        let merged = nif.mergeParts
+        check merged.is_merged and merged.nif == nif  # le jgena poi vasru lo srera cu stali
+    check count >= COUNT_SHORT_MARKED_LEAST  # `Article IX.3`
 
 
   test "Live parts that differ from parts of text read whole merge to their own trees":
@@ -666,7 +707,7 @@ suite "Internal: Merge of parts":
     var terminals: seq[TerminalNif]
     # lo srejge poi vasru no tarmi poi le ciska cu dunda ke'a
     expect ValueError:  # lo nu rapyzba cu to'e curmi
-      discard readModule(HEADER & "(srera 0 sumti_6)\n")[2].toTree(terminals)
+      discard readModule(HEADER & "(srera 0 sumti_6)\n").nested[2].toTree(terminals)
 
 
   test "Each refusal of merge reads as lojban, each span of code as name":
@@ -677,6 +718,28 @@ suite "Internal: Merge of parts":
       check not merged.is_merged  # lo nu jmina cu to'e curmi
       check merged.reason.errorsMessage.len == 0  # lo jboselci'a
       check merged.reason.validateUtf8 == -1  # lo selci'a pe `UTF-8`
+
+
+  test "Small tables give each rule by its name, and each chain step by step from its ends":
+    for name, number in LUT_NUMBER_BY_RULE:
+      checkpoint name
+      check name.numberRule == some(number)  # `CLL 21.1`
+      check name.replace('-', '_').numberRule == some(number)  # le krapinka pe `nif.nim`
+      check LUT_RULE_BY_NUMBER[number] == name  # `CLL 21.1`
+      for other in [name & "0", name[0..^2], "x" & name[1..^1], name.toUpperAscii]:
+        check other.numberRule.isSome == (other in LUT_NUMBER_BY_RULE)  # `CLL 21.1`
+    check "".numberRule.isNone  # `Article IV.5`
+    for ends, chain in LUT_CHAIN_BY_ENDS:
+      checkpoint $ends
+      var numbers = @[ends[0]]
+      while numbers[^1] != ends[1] and numbers.len <= chain.len:
+        numbers.add numberNext(numbers[^1], ends[1])
+      check numbers == chain.mapIt(it.number)  # `CLL 21.1`
+    # no drata remei cu ponse pa porsi
+    for top in LUT_NUMBER_BY_RULE.values:
+      for last in LUT_NUMBER_BY_RULE.values:
+        check isChain(top, last) == ((top, last) in LUT_CHAIN_BY_ENDS)  # `CLL 21.1`
+    for top in [-1, LUT_RULE_BY_NUMBER.len, int.high]: check not isChain(top, 97)  # `IV.5`
 
 
   test "Words of NIF compare in module that imports no module of speech":

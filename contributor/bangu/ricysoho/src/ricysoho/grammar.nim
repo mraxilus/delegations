@@ -854,7 +854,7 @@ func constructNames(): seq[string] {.compileTime.} =
     result[number] = name
 
 
-const LUT_RULE_BY_NUMBER = constructNames()
+const LUT_RULE_BY_NUMBER = constructNames()  # selpli ne'i `merge.nim` .e lo cipra
   ## lo cmene be ro javni poi selcme ne'i `CLL 21.1` ja'i le namcu be le javni
 
 

@@ -547,7 +547,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
 func spansNif(nif: string): seq[tuple[start, finish: int]] =
   ## jarco lo stuzi poi ro valsi pe ro genvla pe le datnyvei cu krasi bu'u ke'a ku'o .e lo stuzi poi
   ##     se lidne le valsi ku'o ta'i le porsi pe le datnyvei
-  func addSpans(node: NodeNif, spans: var seq[tuple[start, finish: int]]) =
+  func addSpans(node: TreeNif, spans: var seq[tuple[start, finish: int]]) =
     ## jmina lo stuzi pe ro valsi pe ro genvla poi cnita le jgena ku'o `spans`
     ##   .i lo minde cu vasru no valsi
     if node.kind != KindNif.Compound or node.text.startsWith("."): return
@@ -559,7 +559,7 @@ func spansNif(nif: string): seq[tuple[start, finish: int]] =
       return
     for child in node.children: child.addSpans(spans)
 
-  for node in nif.readModule: node.addSpans(result)
+  for node in nif.readModule.nested: node.addSpans(result)
 
 
 func isOpener(occurrence: Occurrence): bool =
