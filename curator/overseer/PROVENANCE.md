@@ -4938,9 +4938,11 @@ this cause is an inference, since the page describes the model and never the app
   there. The page advises a tool that sends the reader a message, and the app offers none.
 
 **`parseTurn` carries a message over the timer that its turn started, and over nothing else.** A
-background `sleep` is that timer (`COMMAND_TIMER`). So the next turn reads the texts before it
-(`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
+background `sleep` with its time alone is that timer (`isTimer`). So the next turn reads the texts
+before it (`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
 
+- A command that only opens with `sleep` is other work, as a watch of merges that waits first. Read
+  as a timer, it hides the message of its turn from each check, and joins it to a later one.
 - An entry with no origin splits no message, as the feedback of a hook or a picture that Read shows.
   A message of the Architect splits it, since the picture would stand below that message.
 - Rejected: the last text of the turn before, whatever that turn did. A turn that closes with a live
