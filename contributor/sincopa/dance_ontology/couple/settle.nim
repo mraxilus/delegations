@@ -228,6 +228,8 @@ func weighArm(
     upper = (elbow.at - shoulder.at) * (1.0 / links.first)
     forearm = (wrist.at - elbow.at) * (1.0 / links.second)
     bend = dot(upper, forearm)
+    comfort = 1.0 - guide.told[arm]
+      # Say how far comfort draws shoulder and elbow: score that tells where arm is needs no guess.
 
   # Keep constants where no wider margin is asked, so that dance settles to last bit as it did.
   let
@@ -249,7 +251,7 @@ func weighArm(
   # Hold links to their lengths, and elbow short of its end.
   equations.pressLength(shoulder, elbow, links.first, FIRM)
   equations.pressLength(elbow, wrist, links.second, FIRM)
-  for (mark, firm) in [(cos_bend, FIRM_TURN), (COS_BEND_EASE, 0.6)]:
+  for (mark, firm) in [(cos_bend, FIRM_TURN), (COS_BEND_EASE, 0.6 * comfort)]:
     if bend >= mark: continue
     equations.pressDirections(
       shoulder, elbow, wrist, forearm - upper * bend, upper - forearm * bend, links, 0.0,
@@ -265,14 +267,14 @@ func weighArm(
     ## Read how reading changes as chest turns under arm that stays: both directions turn back.
     hand * (reading.by_upper.x * upper_unit.y - reading.by_upper.y * upper_unit.x +
             reading.by_fore.x * fore_unit.y - reading.by_fore.y * fore_unit.x)
-  for (mark, firm) in [(margin, FIRM_TURN), (EASE_REACH, 0.5)]:
+  for (mark, firm) in [(margin, FIRM_TURN), (EASE_REACH, 0.5 * comfort)]:
     if reading.past + mark <= 0.0: continue
     equations.pressDirections(
       shoulder, elbow, wrist, reading.by_upper.toRoom, (0.0, 0.0, 0.0), links,
       reading.byWaist, reading.past + mark, firm)
     if firm == FIRM_TURN:
       equations.note(Limit.Reach, (reading.past + mark) / GIVE_TURN)
-  for (mark, firm) in [(EASE_ROLL, 0.6), (margin, FIRM_TURN)]:
+  for (mark, firm) in [(EASE_ROLL, 0.6 * comfort), (margin, FIRM_TURN)]:
     let turned = rollPast(upper_unit, fore_unit, mark)
     if turned.past <= 0.0: break
     equations.pressDirections(
@@ -296,7 +298,7 @@ func weighArm(
   # Let elbow drop, as its own weight has it.
   equations.pressDirections(
     shoulder, elbow, wrist, (0.0, 0.0, 1.0), (0.0, 0.0, 0.0), links, 0.0,
-    upper.z + 1.0, 0.12)
+    upper.z + 1.0, 0.12 * comfort)
 
   # Carry arm where dancers keep it, or where score has it.
   if guide.firm_carry[arm] > 0.0:

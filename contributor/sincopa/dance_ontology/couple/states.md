@@ -57,11 +57,11 @@ calls that painful. From above, the arm wraps behind the own head, and nobody le
 | Left-to-left low and Right-to-right above | 10 | 9 | 0 | 1 | 0 |
 | Left-to-left high and Right-to-right high | 7 | 7 | 0 | 0 | 0 |
 | Left-to-left high and Right-to-right above | 6 | 6 | 0 | 0 | 0 |
-| Left-to-left above and Right-to-right above | 6 | 5 | 0 | 0 | 1 |
-| All | 152 | 138 | 12 | 1 | 1 |
+| Left-to-left above and Right-to-right above | 6 | 5 | 1 | 0 | 0 |
+| All | 152 | 138 | 13 | 1 | 0 |
 
-Half turns reach 138 of the 151 states that are not refused. They start where every arm is open,
-and where a chain is wound half a turn at most. These 13 stand off the half turn alone, so
+Half turns reach 137 of the 152 states that are not refused. They start where every arm is open,
+and where a chain is wound half a turn at most. These 14 stand off the half turn alone, so
 no half turn ends in one:
 
 - L-Lock-Low–to–l-lock-low, Face-to-face
@@ -77,6 +77,11 @@ no half turn ends in one:
 - L–to–l low and R-Lock-Low–to–r-lock-low, Face-to-face
 - L-Lock-Low–to–l-lock-low and R–to–r high, Face-to-face
 - L-Lock-Low–to–l-lock-low and R–to–r above, Face-to-face
+- L–to–l and R–to–r above, Back-to-back, swan
+
+These stand at the half turn, and no route that was found leads to them:
+
+- L–to–l and R–to–r above, Face-to-face, swan
 
 ## Left to left low
 
@@ -313,11 +318,11 @@ no half turn ends in one:
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l and R–to–r above, Face-to-face, swan | at ease | wrist, R | 10 | 1/1 |
+| L–to–l and R–to–r above, Face-to-face, swan | at ease | wrist, R | 10 | 0/1 |
 | L–to–l and R–to–r above, Face-to-face, cross | at ease | waist, Lead | 39 | 2/2 |
-| L–to–l and R–to–r above, Face-to-back, diamond | at ease | bend, r | 25 | 3/4 |
+| L–to–l and R–to–r above, Face-to-back, diamond | at ease | bend, r | 25 | 2/4 |
 | L–to–l and R–to–r above, Face-to-back, neutral | at ease | bend, r | 30 | 2/2 |
-| L–to–l and R–to–r above, Back-to-back, swan | refused | | | 0/1 |
+| L–to–l and R–to–r above, Back-to-back, swan | 30 off | waist, Lead | 10 | 0/1 |
 | L–to–l and R–to–r above, Back-to-back, cross | at ease | roll, l | 21 | 2/2 |
 
 ## Free hands

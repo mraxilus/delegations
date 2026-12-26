@@ -12,6 +12,10 @@
 ##   Ribbons and points occlude correctly against each other.
 ##   Plane veils never occlude anything, so objects stay visible through them.
 ##   Cost is that two veils crossing look order-dependent.
+## Scene is drawn on canvas of its own, of several samples to pixel, then averaged into window.
+##   Window's own framebuffer has them only where display offers such visual, and Xvfb offers none.
+##     So lines would be smooth on one machine and ragged on next.
+##   Cost is one copy of view for each frame, which display makes itself where it holds samples.
 ##
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
@@ -31,6 +35,15 @@ import ./opengl as gl
 #     It cannot import module binding straight to OpenGL.
 #   One home, read by both render paths.
 const LOG_MAX = 1024  ## Bound how much of driver's compile log is reported.
+
+
+const SAMPLES_MULTISAMPLE* {.define: "visualiser.samples_multisample".} = 4
+  ## Give each pixel of canvas this many samples.
+  ##   Every line is thin quad: at four, thin ribbon reads as line, and with none as dotted.
+static:
+  doAssert SAMPLES_MULTISAMPLE in 1..4,
+    "Samples should be in range 1..4, which each OpenGL 3.3 offers; got `" &
+    $SAMPLES_MULTISAMPLE & "`."
 
 
 #  Open each shader's source in desktop's dialect, once, at compile time (Article II.2).
@@ -115,6 +128,12 @@ type  #  Define every OpenGL name renderer allocates, and one view over buffer.
     array_ring: gl.Uint
     buffer_ring_corners: gl.Uint
     buffer_ring_records: gl.Uint
+    framebuffer: gl.Uint
+    buffer_colour: gl.Uint
+    buffer_depth: gl.Uint
+    width: gl.Int  ## Hold size that canvas has storage for, zero before first frame.
+    height: gl.Int
+    is_smooth: bool  ## Tell whether frame under way is drawn on that canvas.
 
   AttributeView = tuple[name: cstring, index: gl.Uint, floats: gl.Int, offset: int]
     ## Define one attribute's window onto record, i.e. name, location, float count and first float.
@@ -438,25 +457,63 @@ proc initRenderer*(): Renderer =
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
   gl.enable(gl.PROGRAM_POINT_SIZE)
-  # Smooth ribbon edges by multisampling.
+  # Smooth ribbon edges by multisampling, on canvas that `beginFrame` gives storage.
   #   Ribbon is ordinary triangle pair.
   #     So nothing smooths its edges as `GL_LINE_SMOOTH` smoothed line's.
   #   Without this thin grid ribbon rasterises only where it covers pixel centre.
   #     Whole grid then reads as dotted.
-  #   Context asks for multisampled framebuffer in `main.main`; this turns it on.
   #   Browser asks `antialias: true`.
   gl.enable(gl.MULTISAMPLE)
+  gl.genFramebuffers(1, addr result.framebuffer)
+  gl.genRenderbuffers(1, addr result.buffer_colour)
+  gl.genRenderbuffers(1, addr result.buffer_depth)
 
 
 
 #[ Frame Drawing ]#
 
-proc clearFrame*(width, height: int) =
-  ## Clear colour and depth to backdrop, resizing viewport first.
-  let backdrop = Ink.Backdrop.colour
-  gl.viewport(0, 0, gl.Sizei(width), gl.Sizei(height))
+proc storeCanvas(renderer: var Renderer; width, height: gl.Int) =
+  ## Give canvas storage of this size, and attach it.
+  (renderer.width, renderer.height) = (width, height)
+  for (buffer, format, attachment) in [
+    (renderer.buffer_colour, gl.RGB8, gl.COLOR_ATTACHMENT0),
+    (renderer.buffer_depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT),
+  ]:
+    gl.bindRenderbuffer(gl.RENDERBUFFER, buffer)
+    gl.renderbufferStorageMultisample(
+      gl.RENDERBUFFER, gl.Sizei(SAMPLES_MULTISAMPLE), format, width, height
+    )
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, buffer)
+  let status = gl.checkFramebufferStatus(gl.FRAMEBUFFER)
+  doAssert status == gl.FRAMEBUFFER_COMPLETE,
+    &"Canvas of {width} by {height} must be complete; got status `{status:#x}`."
+
+
+proc beginFrame*(renderer: var Renderer; width, height: int; is_smooth: bool) =
+  ## Open canvas for scene, cleared to backdrop, and store it anew where window changed.
+  ##   Window that is minimised can report no size, and canvas has one pixel at least.
+  ##   Frame that nobody looks at, as most of scripted run, goes straight to window instead.
+  ##     Canvas costs graphics card little, but software GL of such run 9 ms for each frame.
+  let
+    backdrop = Ink.Backdrop.colour
+    (width_least, height_least) = (gl.Int(max(width, 1)), gl.Int(max(height, 1)))
+  renderer.is_smooth = is_smooth
+  gl.bindFramebuffer(gl.FRAMEBUFFER, if is_smooth: renderer.framebuffer else: 0)
+  if is_smooth and (width_least, height_least) != (renderer.width, renderer.height):
+    renderer.storeCanvas(width_least, height_least)
+  gl.viewport(0, 0, width_least, height_least)
   gl.clearColor(backdrop.red, backdrop.green, backdrop.blue, 1.0)
   gl.clear(gl.COLOR_BUFFER_BIT or gl.DEPTH_BUFFER_BIT)
+
+
+proc endFrame*(renderer: Renderer) =
+  ## Average samples of canvas into window's framebuffer, which interface then draws over.
+  if not renderer.is_smooth: return
+  let (width, height) = (renderer.width, renderer.height)
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, renderer.framebuffer)
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, 0)
+  gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, 0)
 
 
 proc uploadPoints(renderer: Renderer, meshes: Meshes) =

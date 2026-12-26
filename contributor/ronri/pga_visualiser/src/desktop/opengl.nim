@@ -68,6 +68,16 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   FRAGMENT_SHADER* = 0x8B30'u32
   COMPILE_STATUS* = 0x8B81'u32
   LINK_STATUS* = 0x8B82'u32
+  FRAMEBUFFER* = 0x8D40'u32
+  READ_FRAMEBUFFER* = 0x8CA8'u32
+  DRAW_FRAMEBUFFER* = 0x8CA9'u32
+  RENDERBUFFER* = 0x8D41'u32
+  COLOR_ATTACHMENT0* = 0x8CE0'u32
+  DEPTH_ATTACHMENT* = 0x8D00'u32
+  FRAMEBUFFER_COMPLETE* = 0x8CD5'u32
+  RGB8* = 0x8051'u32
+  DEPTH_COMPONENT24* = 0x81A6'u32
+  NEAREST* = 0x2600'u32
   VERSION* = 0x1F02'u32
   FALSE* = 0'u8
   TRUE* = 1'u8
@@ -120,6 +130,41 @@ proc readPixels*(
   x, y: Int; width, height: Sizei; format, kind: Enum; pixels: pointer
 ) {.sideEffect, header: HEADER, importc: "glReadPixels".}
   ## Read framebuffer rectangle into `pixels`.
+
+proc genFramebuffers*(count: Sizei, framebuffers: ptr Uint)
+  {.importc: "glGenFramebuffers", header: HEADER, sideEffect.}
+  ## Create `count` framebuffer objects into `framebuffers`.
+
+proc bindFramebuffer*(target: Enum, framebuffer: Uint)
+  {.importc: "glBindFramebuffer", header: HEADER, sideEffect.}
+  ## Make framebuffer current on `target`, or window's own at zero.
+
+proc genRenderbuffers*(count: Sizei, renderbuffers: ptr Uint)
+  {.importc: "glGenRenderbuffers", header: HEADER, sideEffect.}
+  ## Create `count` renderbuffer objects into `renderbuffers`.
+
+proc bindRenderbuffer*(target: Enum, renderbuffer: Uint)
+  {.importc: "glBindRenderbuffer", header: HEADER, sideEffect.}
+  ## Make renderbuffer current on `target`.
+
+proc renderbufferStorageMultisample*(
+  target: Enum, samples: Sizei, format: Enum; width, height: Sizei
+) {.sideEffect, header: HEADER, importc: "glRenderbufferStorageMultisample".}
+  ## Give current renderbuffer storage of this size, with `samples` to each pixel.
+
+proc framebufferRenderbuffer*(target, attachment, kind: Enum; renderbuffer: Uint)
+  {.importc: "glFramebufferRenderbuffer", header: HEADER, sideEffect.}
+  ## Attach renderbuffer to current framebuffer.
+
+proc checkFramebufferStatus*(target: Enum): Enum
+  {.importc: "glCheckFramebufferStatus", header: HEADER, sideEffect.}
+  ## Read whether current framebuffer can be drawn on.
+
+proc blitFramebuffer*(
+  x_from, y_from, x_from_end, y_from_end, x_to, y_to, x_to_end, y_to_end: Int;
+  mask: Bitfield, filter: Enum
+) {.sideEffect, header: HEADER, importc: "glBlitFramebuffer".}
+  ## Copy rectangle of framebuffer read into one drawn, averaging samples where one end has none.
 
 proc genVertexArrays*(count: Sizei, arrays: ptr Uint)
   {.importc: "glGenVertexArrays", header: HEADER, sideEffect.}
