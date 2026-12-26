@@ -3437,7 +3437,7 @@ arm. So the map cannot say whether such a state would stand.
 **The way that a dancer turns decides between a wrap and a lock, and not the size of the turn.** By
 half a turn to the other side, the held arm goes straight back to the partner, and is open.
 `rotation.modifier` reads the size alone, so it calls that arm a wrap. Both readings give the two
-turns of rule 40. The Architect rules which one the drawings follow (#796).
+turns of rule 40. The drawings still read the size, and #796 holds that work.
 
 **A state stands where the solver finds a pose that keeps every limit.** Its search lays both arms
 round the bodies as the state asks, in 40 ways. Below the head, the state that is hardest to find
@@ -3510,20 +3510,52 @@ each free hand comes to the waist and the torso of either dancer. In three of th
 misses one place higher up, and the report names each. Verified by the law "each free hand comes to
 waist and torso of either dancer, in each state of one connection".
 
+**A high lock is no state of its own, so the map tries it on each state** (`map.fold`). It folds the
+arm at the elbow, with the hand on top of the own shoulder and the elbow in front (rule 41). So it
+goes round nothing, and no count of turns finds it. The map lays the held hand there on each open
+arm that is held high, where that dancer has no other modifier (rule 39). That is 108 places.
+
+| Facing | At ease | At ease 15 or 30 degrees off | Near an end | Refused |
+| --- | --- | --- | --- | --- |
+| Face-to-face | 24 | 0 | 0 | 8 |
+| Face-to-back | 27 | 9 | 0 | 8 |
+| Back-to-back | 0 | 9 | 23 | 0 |
+
+**The partner refuses it in one way alone: with the same connection behind their own neck.** That
+holds for each of the 16. Verified by the law "high lock stands, but where partner holds same
+connection behind own neck".
+
+**The verdict leaves out the elbow and the wrist of the locked arm** (`states.initStand`). The shape
+itself folds both. In each of the 92 that stand, both lie within 8 degrees of their ends, and the
+shoulder of that arm keeps 24 or more. So the shape is one question, and the Architect has not
+judged it yet. Verified by the law "high lock has hand on its own shoulder, with elbow ahead, and
+state stands as it was".
+
+Rejected: a verdict on every joint. It calls all 92 near an end, so it says nothing of where a high
+lock can be danced.
+
+**The hand lies on the front of the top of the shoulder, and not on its crest.** A search asked both
+places on 2026-12-26, and each pose that it found lay on the front.
+
+Cost: off the half turn, the search starts from few poses. One with more than three times the solves
+said the same of each refused place. It said the same of each one where a dancer faces the other.
+Back-to-back, five of the 32 moved over the mark of 8 degrees, one way or the other. Measured
+2026-12-26 by a probe outside the tree.
+
 **The laws judge the map by measures of their own.** Off the points of a pose, they read the height
 of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
 law holds the report to the map, to the last word.
 
 Nine breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one. One
 counted a turn the other way. The others looked at no height, no arm, no arrival, no stance, no
-stop, no room, no pose off the half turn and no crossing.
+stop, no room, no pose off the half turn and no crossing. Six more were made in the search for a
+high lock, and each one failed one of its three laws.
 
 **What the map does not say:**
 
-- **Whether a high lock stands.** A high lock folds the arm at the elbow, with the hand on top of
-  the own shoulder (rule 41). It goes round nothing, so no count finds it. Two rulings on its shape
-  disagree (#796), and the map tries none. A probe outside the tree laid the held hand on its own
-  shoulder on 2026-12-26. It stood in 52 of 108 cases, with a joint at its end in each.
+- **How a high lock is reached, or turned.** Each one is tried in a state that stands already. How
+  the hand comes to the shoulder is not asked, and no half turn is walked with it there. Nor is a
+  high lock of both dancers at once.
 - **Whether anybody would hold an arm behind the own neck.** Nobody lets an arm wrap behind the own
   head as the hands pass over it (#130). The model stands such an arm at ease in some states held
   high. Whether that ruling covers them is open, and neither dance has one.
