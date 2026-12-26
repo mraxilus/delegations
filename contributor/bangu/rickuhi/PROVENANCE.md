@@ -28,8 +28,8 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `85c020772a337c9909290aabfcc0eaa1906c4a49`, the newest one of `main` that changed that folder at
-  04:00 UTC on 2026-12-26. The licence is the Prosperity Public License 3.0.0, as
+  `7f80ac9ac1e910de25e0cca954fe5df652f92d93`, the newest one of `main` that changed that folder at
+  16:00 UTC on 2026-12-26. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
   `suites/test_shared.nim` imports them as a caller does (Tests).
@@ -782,7 +782,28 @@ word, so the caller reads the result again.
 
 **A sign is one place.** The parser reads `$5` as several words, and most of them hold no byte of
 the text. So a repair takes the sign out whole, or adds a word before it. A space ends the sign, and
-so does a period outside a number. So the sign in `$5.i` stays apart from the sentence after it.
+so does a period outside a number. So the sign in `$5.i` stays apart from the sentence after it. A
+quote mark or a bracket ends it too, as in `($5)`.
+
+**The parser says where a quote mark or a bracket stands, and the search holds no list of them.**
+The parser reads `"mi klama"` as `lu mi klama li'u`, and gives the bytes of each mark. A mark opens
+or closes a quotation by what stands before it, so a space there turns it. So `mend` asks the parser
+what touches the place of a change, and then puts no space between a mark and its word.
+
+- Verified by `suites/test_repairs.nim`, on a damaged sentence for each of seven pairs of marks and
+  each of four kinds of damage. The repairs are the texts that the words of the marks give. On
+  2026-12-26, 448 more sentences from four other seeds gave that too.
+- Two kinds of repair with words have none with marks. Two marks that touch both open, so no change
+  empties a quotation, as that of `"klma"`. And the parser refuses a mark that touches the first
+  word after `zoi`.
+- Where the search writes the words around a quotation, it writes the word and not the mark. A mark
+  alone between two spaces always opens.
+- `slips` and `referent` take a mark from both ends of each word that a model writes, as they take
+  a period. So an answer can write the marks of a text or leave them out.
+- Rejected: a copy of the list of the parser, with its rule for a mark that both opens and closes.
+  It would need a fix for each mark that the parser gains. Cost: the parser reads what touches the
+  place once more. Most texts skip that, since letters alone hold no mark, and Figures gives the
+  rest.
 
 ## The pick of a model
 
@@ -1276,6 +1297,8 @@ of the damaged sentences hold a quotation of `la'o`.
 
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
   one. The suite draws again where the damage makes such a word. Examples hold those cases.
+- Quote marks have a suite of their own. With three tests of `suites/test_slips.nim` and
+  `suites/test_referents.nim`, it refuses 25 broken copies of the code that reads marks.
 - The cut inside a quotation has a suite of its own, which refuses 72 broken copies of the search.
   The suite of examples refuses one more. The last one lacks the test of depth, and gives the same
   answers. It takes six minutes for two tests, in place of a second.
@@ -1384,12 +1407,15 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
 
-With the parser at `85c02077`, each answer is that of the pin before it, `68f7f331`. The comparison
-took each pronoun and all 5,573 repairs over the 1,944 texts of the corpora, and 1,020 answers of
-speech, on 2026-12-26. The search for repairs over those texts takes 20 to 21 s with either one.
+With the parser at `7f80ac9a`, each answer is that of the pin before it, `85c02077`, but in seven
+texts. The comparison took each pronoun and each repair over the 1,944 texts of the corpora, on
+2026-12-26. The seven texts hold brackets, as Example 15.50 of CLL does, and gain 411 repairs in
+all. Over the other 1,937, both searches take 24 to 25 s in place of 20 to 21 s. The parser takes 3
+to 4 s of that, and the reading of marks here takes 1 s.
 
-That parser reads on after an open quotation. It reads a `lu` and 320 sentences after it in 0.13 s,
-and the pin before it takes 10.5 s. On that text, `faults` takes 0.5 s in place of 40 s.
+The pin `85c02077` was the first to read on after an open quotation. It reads a `lu` and 320
+sentences after it in 0.13 s, and the pin before it takes 10.5 s. On that text, `faults` takes 0.5 s
+in place of 40 s.
 
 The time for a fault in the last sentence of a quotation follows that sentence, not the quotation:
 

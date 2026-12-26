@@ -235,6 +235,9 @@ mi nelci le do mlatu
   field `word` holds it, and `mend` then needs no word from you.
 - Words that touch are one word that somebody wrote. So `line` for `lidne` has a repair, though the
   parser reads it as `li ne`.
+- Quote marks and brackets stay on their words, as in `"mi klama"` and `(mi klama)`. The parser
+  reads them as `lu mi klama li'u` and `to mi klama toi`, and each mark can go out or give place to
+  a word too. The answer of a model can write the marks of a text or leave them out.
 - The parser reads the text again with each repair, beside the sentences around it. The list holds a
   repair only where the sentence then reads. A sentence that needs changes of two words has none.
   Nor has one that nests too deep for the parser, as 28 `nu` in a row do, so split that one.
