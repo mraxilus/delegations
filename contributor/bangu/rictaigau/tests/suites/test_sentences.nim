@@ -71,8 +71,9 @@ const  # lo stodi pe le cipra pe lo jufra
     ## pa ju'agri poi pa jufra be ke'a cu vasru no bridi gi'e na jorne le bavla'i jufra
   WORDS_PUT = [
     ".i", "ni'o", "lu", "li'u", "to", "toi", "tu'e", "tu'u", "zo", "si", "bu", "zei", "je", "bo",
-    "ca", "na", ".ui", "lo", "ku", "cu", "klama", "mi", "la", "djan.", "kqa", "qi", ".i ni'o", ".i bo",
-    ".ije", ".i ba bo", "nai", "zo'u", "sei", "se'u", "xi", "pa", "mai", "gi", ".e", "gi'e", "noi",
+    "ca", "na", ".ui", "lo", "ku", "cu", "klama", "mi", "la", "djan.", "kqa", "qi", ".i ni'o",
+    ".i bo", ".ije", ".i ba bo", "nai", "zo'u", "sei", "se'u", "xi", "pa", "mai", "gi", ".e",
+    "gi'e", "noi",
   ]
     ## lo valsi poi le cipra cu punji ke'a pa se cipra
     ##   .i le porsi be lo valsi cu to'e curmi zoi gy. kqa .gy. .e zoi gy. qi .gy.
