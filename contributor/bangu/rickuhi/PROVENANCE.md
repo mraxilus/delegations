@@ -28,7 +28,7 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `58ef2d28b4487400f3044305e0e0435364842350`, the newest one of `main` that changes that folder on
+  `68f7f33174fb195c357004b9ce96ef0b64b57f7d`, the newest one of `main` that changes that folder on
   2026-12-25. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
 - `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
   `suites/test_shared.nim` imports them as a caller does (Tests).
@@ -453,7 +453,7 @@ holds no rule of grammar that could disagree with the parser.
 - Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
   repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
   and Wikipedia.
-- Cost: a sentence with two faults has an empty list. In the corpora, 15 of 109 faults have none.
+- Cost: a sentence with two faults has an empty list. In the corpora, 15 of 108 faults have none.
   Each of those holds two or more words that no stage reads.
 - Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
   sentences that lost one word, 585 still read, by the evidence on #918.
@@ -465,6 +465,18 @@ holds no rule of grammar that could disagree with the parser.
 read as several short ones, as `line` for `lidne` reads as `li ne`. It can also read as erased, as
 `vasi` reads as `va si`. So the search also puts one word in the place of all of them. Verified by
 `suites/test_repairs.nim`.
+
+**A sentence that the parser refuses for its depth is a fault with no repair.** The parser limits
+how deep a sentence nests its parts, and 28 `nu` in a row pass that limit. It names that refusal
+`Depth`, and no word there is a slip. So the search returns the sentence at once, with an empty
+list. With no such rule, it tried each word of the whole nest, and ran past 60 s on 67 words.
+
+- The same limit refuses a text of more than 877 paragraphs, read as a whole. Each paragraph still
+  reads, so the search marks nothing there. Verified by `suites/test_repairs.nim`, on 900.
+- Cost: in such a long text, a fault that only the whole text shows stays hidden, as that of
+  `mi klama ni'o`.
+- Rejected: a field of `Fault` that names the depth. No caller asks for it, and `readText` of the
+  parser gives the reason.
 
 **No repair adds `si`, `sa`, `su` or `fa'o`.** Each one takes words out of the text, and so hides an
 error instead of repairing it. Cost: a quotation of `zoi` that opens with one of them has no repair
@@ -576,10 +588,10 @@ takes 1 s longer, and 1,000 answers cost $1.84 more. `-d:rickuhi.effort` sets an
 
 **In the lojban translation of Alice, the search marks each paragraph that the parser refuses.** The
 book is Alice's Adventures in Wonderland, translated by xorxes. `ricyso'o` pins its page by a
-digest, and this project holds no copy, since the page states no release. The parser refuses 76 of
-its 856 paragraphs, read one by one, and they hold 79 marked sentences.
+digest, and this project holds no copy, since the page states no release. The parser refuses 74 of
+its 856 paragraphs, read one by one, and they hold 77 marked sentences.
 
-For each of the 79, a named change makes the paragraph read, or the paragraphs beside it do. So the
+For each of the 77, a named change makes the paragraph read, or the paragraphs beside it do. So the
 cause of each mark is known:
 
 | Cause of the mark                                                     | Sentences |
@@ -590,25 +602,26 @@ cause of each mark is known:
 | `bo` or `je` follows a quotation that is no sentence, or follows `gi` | 11        |
 | Two tenses stand side by side without `je`                            | 9         |
 | `ge` and `gi` join groups of sumti without `nu'i`                     | 4         |
-| `ba'e` stresses an attitudinal                                        | 2         |
 | Something else, as a lost `lu`                                        | 9         |
 
 - The first row is no error of the book. It shows what a caller gets who cuts a text into
   paragraphs.
-- The `ba'e` row is likely an error of the parser, and #1606 holds the evidence.
 - Most other rows are habits of the writer, which the grammar of CLL 21.1 refuses. So a repair there
   makes the text follow CLL, and corrects no slip.
 
-**Of the 63 marks that no cut explains, 55 have a repair.** The large model picked one for each of
+**Of 63 marks that no cut explains, 55 have a repair.** The large model picked one for each of
 those, at medium effort. The pick keeps the meaning in 40 and changes it in 15. One model judged
 that, which knew the cause of each mark. So the rate is 63% of the 63 marks, and it rests on one
 reader.
 
+- Two of the 63 are sentences where `ba'e` stresses an attitudinal, and the table holds the other
+  61. The parser marked both when the model ran, and it reads both now (#1606).
 - Of the 8 with none, 7 hold several words in capitals or drawn out, and one lacks two words.
 - One lost `lu` opens a quotation in the sentence before the mark. The search looks in the marked
   sentence alone, so the list lacks the right repair, and the pick was wrong.
 
-Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept. The
+counts of 74 and 77 come from 2026-12-25, at the pin of today.
 
 ## Slips that still read
 
@@ -663,8 +676,8 @@ second condition, and it drops none of the 110 flags of the table.
   the word hides a part of it.
 - Of two flags that share a word, it keeps the one with the higher chance, since both changes
   together spoil the text. No two flags of the runs share one.
-- It refuses a change of more than 200 bytes. The longest of 625 answers had 43. The parser crashes
-  on 800 nested `nu`, so an answer that long must not reach it.
+- It refuses a change of more than 200 bytes. The longest of 625 answers had 43, and a longer one is
+  no change of few words.
 - Cost: a slip in a marked sentence stays unseen until that sentence is repaired. On Oz, 37 more
   flags stood in such sentences.
 - Cost: only each change alone is read. In both books, 27 paragraphs hold several flags from 50, and
@@ -1009,8 +1022,7 @@ verified by hand on 2026-12-22.
 
 ## Toolchain
 
-**The compiler is pinned at `nim == 2.4.4`**, the pin of `curator/overseer`. The parser pins 2.4.0
-for its own suites. Its library builds here on 2.4.4, verified by each suite of this project.
+**The compiler is pinned at `nim == 2.4.4`**, the pin of `curator/overseer` and of the parser.
 
 ## Figures
 
@@ -1030,9 +1042,10 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
 
-The pin at `58ef2d28` changes neither the 5,606 repairs of those texts nor that time. Its medians
-were 46 to 56 ms, and those of the pin before it, `c025499a`, were 48 to 73 ms. Each program ran
-twice, with two rounds a run, by the same method on 2026-12-25.
+The pin at `68f7f331` reads one of those texts, `coi susan .i ba'e pei`. The other 104 keep their
+5,489 repairs, and one of them gains a repair with `ba'e`. The search over all 1,944 texts takes 22
+to 27 s with this pin and 24 to 27 s with the one before it, `58ef2d28`. Each program ran three
+times or four on 2026-12-25.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on

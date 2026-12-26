@@ -130,7 +130,7 @@ proc addSumti(
     let described = written.add(DESCRIBED.sample)
     written.add "poi"
     if is_whole: steps[^1].described = some(described)
-    written.addBridi(steps, clauses & described, Opening.Clause, is_relating)
+    written.addBridi(steps, clauses & described, Opening.Clause, is_relating = true)
     written.add "ku'o"
   else:
     written.add "lo mamta be"
@@ -145,7 +145,7 @@ proc addBridi(
 ) =
   ## Write random bridi, and keep what fills its places.
   ##   Clause with no `ke'a` gives its first place to sumti before it (8.1).
-  ##     So such clause holds none at any depth, since parser takes `ke'a` of inner one for its own.
+  ##     So such clause holds none, but clause inside it can hold its own (8.10).
   let at = written.bridi.len
   written.bridi.add Bridi()
   let is_presumed = opening == Opening.Clause and rand(1) == 0
