@@ -18,7 +18,7 @@ when compileOption("profiler"):
 
 import std/[math, options, os, sequtils, strformat, strutils, unittest]
 
-import ../couple/[ask, braid, figure, map, settle, social, states, turn]
+import ../couple/[ask, braid, figure, limits, map, settle, social, states, turn]
 import ../couple/dance as playing
 import ../simulation/vector
 from ../design/asks import isRestAway, stillAsks
@@ -40,6 +40,9 @@ const  #  Count what is asked, and bound what is let.
   UNPLACED_MOST = 12  ## Let so many name none, as hands change height over head: 10 when set.
   DANCED_FLOOR = 27  ## Set floor of states that two dances pass through: 28 when set.
   DANCED_WOUND = 6  ## Expect so many of them to have arm wound.
+  FOLDINGS_COUNT = 108  ## Count open arms held high, whose dancer has no other modifier.
+  HAND_FOLDED = 0.12  ## Let hand lie so far from joint of own shoulder: over it and ahead.
+  FOLD_MOST = degToRad(10.0)  ## Expect elbow and wrist so near their ends there: 7.7 when set.
   UNREACHED = [
     "Left to right low, Face-to-back, left of Lead in lock, right of Follow in wrap",
     "Left to right low and Right to left low, Face-to-back, right of Lead in lock, " &
@@ -58,6 +61,7 @@ const  #  Count what is asked, and bound what is let.
 let
   STATES = states.states()  ## Keep every state, since each law asks all of them.
   MAP = surveyed(STATES)  ## Keep map, since it costs minute.
+  FOLDINGS = MAP.foldings  ## Keep high locks, since they cost most of another.
 
 
 func isTurned(state: State): bool = state.is_away[Dancer.Lead] or state.is_away[Dancer.Follow]
@@ -345,8 +349,63 @@ suite "Internal: Map of states":
       check {Ground.Waist, Ground.Torso} <= laying.grounds
 
 
+  test "high lock has hand on its own shoulder, with elbow ahead, and state stands as it was":
+    check FOLDINGS.len == FOLDINGS_COUNT
+    for folding in FOLDINGS:
+      let (state, arm) = (MAP.founds[folding.found].state, folding.arm)
+      checkpoint &"{state.name}: `{arm}`"
+
+      # Ask it only of open arm held high, of dancer with no other modifier (rule 39).
+      check state.level[state.hold.link(arm).get] == Level.High
+      for side in Side: check not state.is_wound[arm(arm.dancer, side)]
+      if folding.stand.isNone: continue
+
+      # Read shape off points of pose, and every joint against its end, elbow and wrist too.
+      let stand = folding.stand.get
+      var figure = initFigure(state.hold)
+      figure.place(stand.turned, stand.pose)
+      let
+        chest = figure.chests[arm.dancer]
+        hand = chest.toOwn(figure.tip(arm).at)
+        shoulder: Vector = (OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER)
+      check distance(hand, shoulder) < HAND_FOLDED
+      check hand.z > UP_SHOULDER  # On top of it.
+      check chest.toOwn(figure.elbow(arm)).y > 0.0  # Rule 41.
+      check figure.isHeld(stand.pose, state)
+      for held in Arm:
+        if state.hold.link(held).isNone: continue
+        check figure.roomJoints(stand.pose, held).worst.room > 0.0
+
+      # Hold what verdict leaves out: shape itself folds elbow and wrist, wherever it is danced.
+      let rooms = figure.roomJoints(stand.pose, arm)
+      check rooms[Joint.Bend] < FOLD_MOST
+      check rooms[Joint.Wrist] < FOLD_MOST
+
+
+  test "high lock stands, but where partner holds same connection behind own neck":
+    for folding in FOLDINGS:
+      let
+        (state, arm) = (MAP.founds[folding.found].state, folding.arm)
+        link = state.hold.link(arm).get
+        partner =
+          if arm.dancer == Dancer.Lead: arm(Dancer.Follow, state.hold[link].get)
+          else: arm(Dancer.Lead, link)
+      checkpoint &"{state.name}: `{arm}`"
+      check folding.stand.isNone == (state.lie(partner) == Lie.Nape)
+
+
+  test "high lock is at ease wherever one dancer faces other, once it stands":
+    for folding in FOLDINGS:
+      let state = MAP.founds[folding.found].state
+      if folding.stand.isNone or state.is_away == [true, true]: continue
+      checkpoint &"{state.name}: `{folding.arm}`"
+      check folding.stand.verdict >= Verdict.EasedOff
+
+
   test "report is what map gives, to last word":
-    let (kept, live) = (readFile(REPORT).splitLines, MAP.report(MAP.layings).splitLines)
+    let
+      kept = readFile(REPORT).splitLines
+      live = MAP.report(MAP.layings, FOLDINGS).splitLines
     check kept.len == live.len
     for i in 0..<min(kept.len, live.len):
       checkpoint &"line `{i + 1}`"
