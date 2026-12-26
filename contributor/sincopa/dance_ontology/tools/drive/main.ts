@@ -9,9 +9,10 @@
 //   Writes `written.json` (`written.ts`); `koch drive` resolves font stack of each element against
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves no font face and judges none.
-//   Holds two laws of its own on Explorer: part on costs measures only while open (`costs.ts`), and
-//     keyboard focus stands on frame after each move (`focus.ts`). One more stands on simulation:
-//     host finds no canvas under drag of its view, and drag turns it (`drags.ts`).
+//   Holds three laws of its own on Explorer: part on costs measures only while open (`costs.ts`),
+//     keyboard focus stands on frame after each move (`focus.ts`), and choice made in middle of
+//     move is danced, and nothing else (`choices.ts`). One more stands on simulation: host finds no
+//     canvas under drag of its view, and drag turns it (`drags.ts`).
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
 //     `tools/build.nim` read same variable, each under its own copy of name, so one browser
@@ -20,6 +21,7 @@
 import { chromium, type Browser } from '@playwright/test';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { holdChoices } from './choices';
 import { holdCosts } from './costs';
 import { holdDrags } from './drags';
 import { holdFocus } from './focus';
@@ -81,6 +83,7 @@ async function main(): Promise<number> {
       if (name !== PAGE_EXPLORER) continue;
       await holdCosts(browser, path);
       await holdFocus(browser, path);
+      await holdChoices(browser, path);
     }
   } finally {
     await browser.close();
