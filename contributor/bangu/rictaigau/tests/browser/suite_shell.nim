@@ -633,6 +633,25 @@ proc runSuite() {.async.} =
         "text after word equals one read whole"
   ended "Letter after scroll far from caret brings bars of each sentence that it shows"
 
+  # pa nu muvdu le papri lo darno cu vimcu no lerfu be pa valsi poi ca'o se ciska to `isTyped` toi
+  block:
+    let at = TEXT_FIRST.len
+    scrolledTo(0)
+    drawn(cstring((TEXT_FIRST & "\n\n").repeat(SENTENCES_FAR[^1]) & TEXT_FIRST).toModel(true),
+        none((int, int, bool)))
+    editor.focused
+    selected(at, at)
+    await settled()
+    editor.inputted("insertText", "ka")
+    for share in [0.2, 1.0]:
+      scrolledTo(node("#editor").getBoundingClientRect().height.to(float) * share)
+      for k in 0..<FRAMES_JUMP: await nextFrame()
+      expectThat ($textUnit()).strip == TEXT_FIRST & "ka", "open word keeps its letters while " &
+          "view stands far from it; got `" & $textUnit() & "` at `" & $share & "` of text"
+    editor.inputted("insertText", " ")
+    await settled()
+  ended "Open word keeps its letters while view stands far from it"
+
   # pa clani selci'a poi klama ta'i pa nu ciska cu jarco ro linji be vo'a secau pa batke
   #     to `#1782` toi
   #   .i mu'a pa jbobatke pe pa fonxa cu ka'e cusku ro valsi pa roi
