@@ -2531,34 +2531,54 @@ suite "Hooks":
       "**Good question.** It is the parser.",
       "Great!\n\nThe run is green.",
       "Good",
+      "Good — that changes my answer.",
       "That is a very good and fair point, so I change the plan.",
       "That’s the right question.",
       "What a great idea.",
+      "A good question, and it has two answers.",
       "Really smart suggestion.",
+      "Good points, all three.",
+      "Great work on the draft.",
       "🆕 _Excellent catch_ on the lock.",
+      "Yes, good idea.",
+      "Got it, thanks.",
+      "Oh, you're right.",
       "You're absolutely right: the row is false.",
-      "It runs. Good request.",
-      "- It runs.\n- Fair point, and I repair it.",
+      "You're brilliant.",
+      "You raise a fair point on the lock.",
       "Your idea on the menu is really good.",
       "Your concern is valid.",
       "Many thanks. The run is green.",
+      "It runs. Good request.",
+      "- It runs.\n- Fair point, and I repair it.",
     ]:
       checkpoint text
       let found = checkPraise([text])
       check found.len == 1
       if found.len == 1: check found[0].rule == "koch.praise"
-    for word in WORDS_PRAISE:  # each word, exhaustive
+    for word in WORDS_PRAISE:  # each word of each list, exhaustive
       check checkPraise([word.capitalizeAscii & ", I start now."]).len == 1
       check checkPraise([word & "x, I start now."]).len == 0  # longer word is other word
     for word in WORDS_TRUE:
       check checkPraise([word.capitalizeAscii & ", I start now."]).len == 0  # says that claim holds
-    for noun in NOUNS_PRAISED:  # each noun, exhaustive
+    for noun in NOUNS_PRAISED:
       for word in @WORDS_PRAISE & @WORDS_TRUE:
         check checkPraise(["That is a " & word & " " & noun & "."]).len == 1
-
+        check checkPraise([word & " " & noun & "s here."]).len == 1  # plural, and no mark after it
+    for word in WORDS_LEAD:
+      check checkPraise([word & " good idea."]).len == (if word == "the": 0 else: 1)
+      check checkPraise(["That " & word & " good idea."]).len == 1
+    for word in WORDS_ANSWER:
+      check checkPraise([word & ", good idea."]).len == 1
+      check checkPraise([word & " good idea."]).len == 0  # no mark after it, so it opens sentence
+    for verb in VERBS_BE:
+      check checkPraise(["You " & verb & " right on this."]).len == 1
+      check checkPraise(["Your idea " & verb & " good."]).len == 1
+    for (count, reported) in [(WORDS_VERDICT - 2, 1), (WORDS_VERDICT - 1, 0)]:  # bound of verdict
+      check checkPraise(["Your idea " & "x ".repeat(count - 1) & "is good."]).len == reported
     check checkPraise(["Good request. It runs. Thanks.", "Good idea."]).len == 3  # each sentence
 
-    # Verdict on work, on claim or on option is news, and so is word of praise in other sense.
+    # News, recommendation, question, limit and quote praise nothing.
     for text in [
       "The review is good: it found the three wide lines.",
       "A strong review, and one finding corrects a figure.",
@@ -2566,15 +2586,31 @@ suite "Hooks":
       "**Your draft is right, and the file most likely went into the wrong field.**",
       "Merge parents are right, and `koch check` passes.",
       "The right choice is b.",
+      "So the right choice is b.",
+      "It is a good idea to merge #7 first.",
+      "A good plan is b.",
+      "A good suggestion from the critic changed the plan.",
       "I recommend b, since it is a good idea.",
+      "Is this the right call?",
+      "**Is that a good idea?**",
+      "What is the right choice for the lock?",
+      "Your reasoning is correct for a flat list, but not for a tree.",
+      "Your request is clever but costs a second build.",
+      "Thanks to the cache, the run takes 5 s.",
       "Good news: `main` is green.",
       "Right, the label still waits there.",
       "You can read valid JSON there.",
+      "You are good to merge #7.",
       "You are done with this pull request.",
       "Your run is green.",
       "Your",
+      "Your run is",
       "You",
+      "You are",
       "That is",
+      "Yes.",
+      "> Good request, and it touches every project.",
+      "\"Good request\" set the rule.",
       "```\nGood request.\n```",
       "`Good request` set the rule.",
       "| 1 | `Good request.` |",
