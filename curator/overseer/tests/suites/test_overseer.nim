@@ -76,12 +76,17 @@ suite "Audit":
       count += found.len
     check count >= FLOOR_FINDINGS
 
-    # Hold order of files too, since cores answer them in any order (#1953).
+    # Hold order of parts and of files, since cores answer files in any order (#1953).
     let paths = broken.mapIt(it.path)
+    var last = -1  # Place in report where part before closes.
     for rule in RULES_FILE:
-      let places = whole.filterIt(it.rule == rule).mapIt(paths.find(it.path))
-      checkpoint rule & " " & $places
-      check places.deduplicate.len > 1 and places.isSorted
+      let
+        places = toSeq(0..whole.high).filterIt(whole[it].rule == rule)
+        files = places.mapIt(paths.find(whole[it].path))
+      checkpoint rule & " " & $files
+      check files.deduplicate.len > 1 and files.isSorted
+      check places[0] > last  # each part stands after one before it
+      last = places[^1]
 
 
   test "rules stamp derives from tree contents in RULES order":
