@@ -25,6 +25,7 @@
 ##     So live dance settles its last two seconds again and again, and nothing is allocated.
 ##     Windows of one dance keep one beat, and curve of stream runs between beats.
 ##       Else neighbours read other frames, and hands shake from one picture to next.
+##     Curve knows no body, so last window takes it as guess over all pictures, and clears them.
 ##   Solids that stand in each other push apart, and arms of joined hands are left to caller.
 ##     Cost: body is no row of round limbs, so measured dancers stand in each other at times too.
 ##   Each round takes line for each bend, solves it, and goes there only if cost falls.
