@@ -62,16 +62,16 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 reader at a terminal, and the line form serves a pipe or a log (STYLE.md §3). A finding is a
 `Notice` that holds only the parts that its check knows (D3 a of #1002). So its location shows the
 path, the line and the column, each only behind the part before it. The renderer is pure. The
-caller reads the terminal, the flag and `NO_COLOR`, and passes what they say.
+caller reads the terminal, the flag, `NO_COLOR` and `TERM`, and passes what they say.
 
 - The terminal form prints the location and the rule, the summary, the source line with a marker,
   `actual` and `expect`, and `help`. A blank line stands between two blocks, and a block shows
   only where the finding holds its parts. So a finding with no summary prints no blank block.
 - The source line shows only where the finding holds its line and the text of that line. The
   marker shows only where it holds a column too.
-- A source line over 80 runes shows a window of 80 runes around the span, and `…` marks each
-  edge that the window cuts. A finding of width names a line of hundreds of runes, which a
-  terminal would wrap.
+- A source line over 80 runes shows a window of 80 runes around the span. A quarter of them stand
+  before it, and `…` marks each edge that the window cuts. A finding of width names a line of
+  hundreds of runes, which a terminal would wrap.
 - The line, the column and each span are `Natural`. So a negative value fails where the caller
   builds the notice, and never inside the renderer (Article IV.4). A span past the end of its line
   is cut to that line before it adds to a column, so no width overflows.
@@ -92,7 +92,8 @@ caller reads the terminal, the flag and `NO_COLOR`, and passes what they say.
   of ASCII in them still takes the same escape, as `\n`. So a newline of a path keeps the finding
   on one line. Cost: a backslash of a path prints as written, so `a\nb` can read as either.
 - Color shows in the terminal form on a terminal alone. `NO_COLOR` set to any text turns it off,
-  as no-color.org reads it, and `formOutput` takes the form that a flag forces.
+  as no-color.org reads it, and so does a `TERM` of `dumb`, which draws no color. `formOutput`
+  takes the form that a flag forces. Assayer copies the rule on color, and names this one.
 - Verified by `suites/test_report.nim`: both findings of the example of #1002, as that example
   draws them, and each case above.
 - Cost: the marker counts each rune as one column. So a wide glyph, as of East Asian text or an

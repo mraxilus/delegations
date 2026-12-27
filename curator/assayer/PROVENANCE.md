@@ -283,9 +283,13 @@ that of `clap`, the argument parser of cargo: an `error:` line, the synopsis, an
 `--help`. `--help` prints the usage on stdout and exits 0. Exit 1 means that a run failed or
 that assayer refused a file. Verified by `suites/test_command.nim` for each message.
 
-**Color goes on where stdout is a terminal, unless `NO_COLOR` holds text.** `FORCE_COLOR` turns
-it on for a pipe, and `TERM=dumb` turns it off, in the order of no-color.org and
-force-color.org. Verified by `suites/test_command.nim`, over each combination of the four inputs.
+**Color goes on where stdout is a terminal, unless `NO_COLOR` holds text or `TERM` is `dumb`.**
+STYLE.md §3 gives that rule, and `isColored` of crier holds it for koch and knoller. Assayer copies
+it (`isColoredBy`), since its package takes no crier. Verified by `suites/test_command.nim`, over
+each combination of the three inputs.
+
+- Rejected: `FORCE_COLOR`, which turns color on in a pipe. No other tool here reads it, so one word
+  in the environment would color one report of three.
 
 **A file named twice, by two paths that normalize alike, runs once.** Two runs of one
 configuration would share one cache. Verified by `suites/test_command.nim`, where the second path
@@ -316,7 +320,7 @@ testament, read on 2026-10-10. Each choice below names its source.
   says the eye ends.
 - **The excerpt is short, and the log on disk is whole**, as in nextest, pytest and gotestsum.
   The excerpt drops hints, progress dots, frames outside the working directory and tests that
-  passed, then keeps the last 20 lines.
+  passed, then keeps the last 20 lines. A terminal of 24 rows then shows a block whole.
 - **A failure gives the command that reruns its step**, as RSpec, cargo and nextest give one.
 - **One line closes the report with the counts and the total time**, as in nextest, pytest and
   gotestsum.
