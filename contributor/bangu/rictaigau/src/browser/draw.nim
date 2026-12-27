@@ -637,15 +637,17 @@ func marks*(part: PartDrawn, view: Slice[int]): string =
   marks.join("")
 
 
-func svg*(width, height: int; label, marks: string): string =
+func svg*(width, height: int; marks: string): string =
   ## ciska pa pixra be fo `SVG` be'o poi vasru `marks`
+  ##   .i ro valsi pe ri cu lojbo
+  ##   .i le dacti poi vasru le pixra cu ponse le cmene ta'i le bangu be le papri to `XIII.6` toi
   "<svg width=\"" & $width & "\" height=\"" & $height & "\" viewBox=\"0 0 " & $width & " " &
-      $height & "\" role=\"img\" aria-label=\"" & label.escaped & "\">" & marks & "</svg>"
+      $height & "\" lang=\"jbo\">" & marks & "</svg>"
 
 
-func svg*(part: PartDrawn, label: string): string =
+func svg*(part: PartDrawn): string =
   ## ciska pa pixra be le mulno pagbu bei fo `SVG`
-  svg(part.width, part.height, label, part.marks(0..part.width))
+  svg(part.width, part.height, part.marks(0..part.width))
 
 
 func viewWanted*(left, width_view, width: int, held: Slice[int]): Option[Slice[int]] =
@@ -706,8 +708,9 @@ func drawn*(nif, tail: string): DrawingLive =
         if place.level == Level.Incomplete: inc result.count_incomplete
     let label = "le " & $(k + 1) & "moi pagbu" & (if is_open: " · ca'o kalri" else: "") &
         ": " & node.text.spoken
-    result.html.add "<figure class=\"part" & (if is_open: " open" else: "") & "\">" &
-        part.svg(label) & "</figure>"
+    result.html.add "<figure class=\"part" & (if is_open: " open" else: "") &
+        "\" role=\"img\" lang=\"jbo\" aria-label=\"" & label.escaped & "\">" & part.svg &
+        "</figure>"
   result.count_parts = parts.len
   result.count_open = opened.len
   result.status = $parts.len & " pagbu · " & $result.count_words & " valsi · " &

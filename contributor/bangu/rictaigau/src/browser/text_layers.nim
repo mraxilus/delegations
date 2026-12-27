@@ -7730,7 +7730,16 @@ proc lined(is_behind: bool) =
   if not DRAWING.isNil: DRAWING.sided
 
 
-proc listed(query: cstring)
+proc listed(query: cstring, name_row: cstring = "")
+
+
+proc rowChosen(): cstring
+
+
+proc treeLabeled(view: View)
+
+
+proc curveTimed*()
 
 
 proc spoke(language: Language, is_chosen = true) =
@@ -7740,7 +7749,9 @@ proc spoke(language: Language, is_chosen = true) =
   ##   .i ro tanxe poi vasru `data-hint` cu ponse le cmene ta'i le bangu ne'i `placeholder`
   ##   .i va'o lo nu `is_chosen` cu jetnu kei le papri cu rapypixra le se tcidu gi'e ralte le bangu
   ##   .i ki'u bo pa bangu poi le prenu na cuxna ke'a cu cenba ca lo nu le samtci cu cpedu pa drata
-  ##   .i le liste be lo se zukte cu se pixra za'u re'u va'o lo nu ri kalri
+  ##   .i le liste be lo se zukte cu se pixra za'u re'u gi'e ralte le se cuxna va'o lo nu ri kalri
+  ##   .i va'o lo nu le liste be lo temci cu kalri kei ri cu se ciska za'u re'u
+  ##   .i pa notci poi se cusku ta'i le pu bangu cu se vimcu
   LANGUAGE_SHOWN = language
   let code = cstring($language)
   if is_chosen: storedTo(KEY_LANGUAGE, code)
@@ -7758,10 +7769,15 @@ proc spoke(language: Language, is_chosen = true) =
   for node in DOCUMENT_PAGE.queryAll("[data-language]"):
     node.attribute("aria-pressed", if node.attributeOf("data-language") == code: cstring("true")
         else: cstring("false"))
-  byId("editor").attribute("data-blank", said(Caption.Blank))
   if not is_chosen: return
   redrawn()
-  if not byId("palette-back").hidden.to(bool): listed(byId("palette-input").value.to(cstring))
+  if not DRAWING.isNil:
+    for view in DRAWING.views:
+      if not view.tree.isNil: view.treeLabeled
+  byId("notice").textContent = ""
+  if IS_CURVE_SHOWN: curveTimed()
+  if not byId("palette-back").hidden.to(bool):
+    listed(byId("palette-input").value.to(cstring), rowChosen())
 
 
 
@@ -7891,7 +7907,8 @@ proc nearIn(nodes: seq[JsObject], low, high: float): Slice[int] =
 proc treeInit(view: View) =
   ## zbasu le tricu poi na pu se cpacu gi'e ponse le ni clani poi se smadi to `HEIGHT_TREE` toi
   let host = spanned("figure", "part")
-  host.innerHTML = cstring(draw.svg(0, 0, "", ""))
+  host.attribute("role", "img")
+  host.innerHTML = cstring(draw.svg(0, 0, ""))
   host.styled("height", cstring($HEIGHT_TREE & "px"))
   view.tree = TreeShown(host: host, svg: host.firstChild, name: "", held: 1..0)
 
@@ -7899,9 +7916,11 @@ proc treeInit(view: View) =
 proc treeLabeled(view: View) =
   ## le tricu be le ju'agri cu ponse le cmene poi vasru le stuna'u be le ju'agri
   ##   .i pa samtci poi tcidu fi pa prenu poi na viska cu cusku ri
+  ##   .i ri cu zvati le dacti poi vasru le pixra ki'u lo nu le pixra cu lojbo ne'i ro bangu be le
+  ##       papri
   view.tree.at = view.at
-  view.tree.svg.attributeKept("aria-label",
-      cstring("le " & $(view.at + 1) & "moi ju'agri: ").join(view.tree.name))
+  view.tree.host.attributeKept("aria-label",
+      cstring(treeTitle(LANGUAGE_SHOWN, view.at, $view.tree.name)))
 
 
 proc groupSized(g: int) =
@@ -8737,7 +8756,7 @@ proc curveDrawn() =
       SHARES_FRAME.oneInHundred.fixed(1) & " ms · " & cstring($count) & " " &
       said(Caption.FramesCounted)
   byId("frames-span").textContent = cstring("· 0–") & ms_full.fixed(0) & " ms" &
-      (if IS_CURVE_LOG: cstring(" · log") else: cstring(""))
+      (if IS_CURVE_LOG: cstring(" · ") & said(Caption.FramesLogarithm) else: cstring(""))
 
 
 proc rendered(event: JsObject) =
@@ -8867,7 +8886,7 @@ proc wiredEditorPage() =
   for node in DOCUMENT_PAGE.queryAll("[data-language]"):
     let code = node.attributeOf("data-language")
     capture code:
-      node.listened("click", Work.Controls, proc(event: JsObject) = spoke(toLanguage($code)))
+      node.listened("click", Work.Controls, proc(event: JsObject) = spoke(languageFirst($code, [])))
   for node in DOCUMENT_PAGE.queryAll("[data-lines]"):
     let lines = node.attributeOf("data-lines")
     capture lines:
@@ -9045,14 +9064,16 @@ proc lineFirst(text: cstring): cstring = text.lineFirst(LABEL_MOST)
   ## le cmene be pa se ciska ne'i le liste be lo se zukte
 
 
-proc rowed(list: JsObject, label, state, key: cstring, act: proc()): JsObject =
+proc rowed(list: JsObject, name, label, state, key: cstring, act: proc()): JsObject =
   ## jmina pa linji be le liste be lo se zukte poi zukte `act` ca lo nu cuxna ke'a
+  ##   .i `name` cu cmene le linji ne'i ro bangu be le papri to `rowChosen` toi
   ##   .i `state` cu cusku le se zukte mu'u zoi gy. on .gy. .a lo kunti selci'a
   ##   .i `key` cu ctuca le batke pe le se zukte .a lo kunti selci'a
   result = spanned("div", "row")
   result.attribute("role", "option")
   result.attribute("tabindex", "-1")
   result.attribute("id", cstring("palette-row-" & $ROWS.len))
+  result.attribute("data-row", name)
   result.append spanned("span", "", label)
   result.append spanned("span", "k", state)
   if key.lengthUnits > 0: result.append spanned("kbd", "", key)
@@ -9120,6 +9141,7 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
     names = spanned("span", "")
   row.attribute("role", "option")
   row.attribute("id", cstring("palette-row-" & $ROWS.len))
+  row.attribute("data-row", cstring("word ").join(spoken))
   names.append spanned("span", cstring("title w " & $CLASS_GROUP[group]), spoken).lojbanic
   names.append texted(" ")
   names.append spanned("span", "", found.gloss).anglic
@@ -9151,12 +9173,13 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
 proc seenRowed(list: JsObject, seen: seq[Key]) =
   ## jmina le linji be ro stuzi be pa valsi ne'i le se ciska fi le liste `list`
   ##   .i `seen` cu liste ro stuzi be le valsi
-  for key in seen[0 ..< min(seen.len, FOUND_MOST)]:
+  for n, key in seen[0 ..< min(seen.len, FOUND_MOST)]:
     let
       (phrase, place) = key.view.model.placement(key.view.lookups, key.index, LANGUAGE_SHOWN)
       line = foundLine(LANGUAGE_SHOWN, key.sentenceAt, phrase, place)
     capture key:
-      let row = list.rowed(cstring(line), said(Caption.GoTo), "", proc() = key.wentTo)
+      let row = list.rowed(cstring("seen " & $n), cstring(line), said(Caption.GoTo), "",
+          proc() = key.wentTo)
       # le sumti cu barda ki'u lo nu le prenu cu sisku ke'a ne'i le se ciska
       let at = line.find(phrase)
       if phrase.len > 0 and at >= 0:
@@ -9218,13 +9241,29 @@ proc commandsAll(is_given: bool): seq[Command] =
         act: TEXTS_LISTED[k].replacing)
 
 
-proc listed(query: cstring) =
+proc rowChosen(): cstring =
+  ## le cmene be le linji poi se cuxna ne'i le liste be lo se zukte .a lo kunti selci'a
+  ##   .i ri na cenba va'o lo nu le bangu be le papri cu cenba
+  let node = byId("palette-list").querySelector("[aria-selected=\"true\"]")
+  if node.isNull: "" else: node.attributeOf("data-row")
+
+
+proc rowAt(list: JsObject, name: cstring): int =
+  ## le stuzi be le linji poi le cmene be ke'a cu du `name` .a li -1
+  for k, node in list.queryAll("[role=option]"):
+    if node.attributeOf("data-row") == name: return k
+  -1
+
+
+proc listed(query: cstring, name_row: cstring = "") =
   ## jmina ro linji poi mapti le se sisku le liste be lo se zukte
   ##   .i lo girzu cu porsi ta'i le traji vajni linji be ri
   ##   .i lo linji cu porsi ta'i lo ni vajni
   ##   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
   ##   .i lo kunti se sisku cu jarco ro batke pe `#menu` .e ro se zukte poi ponse no batke
   ##       to `#1561` toi
+  ##   .i le linji po'u `name_row` cu se cuxna va'o lo nu ri zvati le cnino liste
+  ##       to `rowChosen` toi
   let
     list = byId("palette-list")
     is_blank = ($query).normal.len == 0
@@ -9242,10 +9281,10 @@ proc listed(query: cstring) =
     if list.changedTo(texts):
       list.emptied
       ROWS.setLen 0
-      for command in commands:
+      for k, command in commands:
         if command.is_rested:
-          discard list.rowed(command.label, command.state, command.key, command.act)
-    moved(-1)
+          discard list.rowed(cstring($k), command.label, command.state, command.key, command.act)
+    moved(list.rowAt(name_row))
     return
   list.changedTo("")
   list.emptied
@@ -9283,10 +9322,11 @@ proc listed(query: cstring) =
       continue
     for (match, k) in matches:
       if commands[k].group != groups_all[g]: continue
-      let row = list.rowed(commands[k].label, commands[k].state, commands[k].key, commands[k].act)
+      let row = list.rowed(cstring($k), commands[k].label, commands[k].state, commands[k].key,
+          commands[k].act)
       # le cmene be pa mupli .a pa se ciska be le prenu cu lojbo ne'i ro bangu be le papri
       if groups_all[g] in {Caption.Samples, Caption.Texts}: discard row.firstElementChild.lojbanic
-  moved(if ROWS.len > 0: 0 else: -1)
+  moved(if ROWS.len > 0: max(0, list.rowAt(name_row)) else: -1)
 
 
 proc soughtNow*() =
@@ -9754,7 +9794,9 @@ proc wiredControls() =
   for k in 0..<found.length.to(int):
     let
       work = found[k]
-      button = spanned("button", "chip", work.name.to(cstring)).lojbanic
+      # le krasi cu glico gi'e zvati `title` ne'i ro bangu be le papri
+      button = spanned("button", "chip").anglic
+    button.append spanned("span", "", work.name.to(cstring)).lojbanic
     button.attribute("data-work", cstring($k))
     button.attribute("title", work.source.to(cstring))
     chips.append button

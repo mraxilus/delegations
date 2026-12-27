@@ -37,7 +37,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .work { flex: 1; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 30vh
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
-.text { font-size: 23px; }
+.text { position: relative; font-size: 23px; }
 
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
@@ -80,8 +80,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor { position: relative; min-height: 64px; padding-top: 4px; cursor: text;
   overflow-x: auto; border-radius: 6px; }
 .editor:focus, .editor:focus-visible { outline: none; }
-.editor.empty::before { content: attr(data-blank); position: absolute; left: 0; top: 4px;
-  font: 1em/1.3 var(--sans); color: var(--muted); pointer-events: none; }
+/* le selci'a pe le kunti tanxe cu bartu ri
+   .i ki'u bo le tanxe cu lojbo .i ku'i le selci'a cu pilno le bangu be le papri to `XIII.6` toi */
+.blank { position: absolute; left: 0; top: 4px; margin: 0; font: 1em/1.3 var(--sans);
+  color: var(--muted); pointer-events: none; }
+.editor:not(.empty) ~ .blank { display: none; }
 .editor .w { cursor: text; }
 /* ro valsi cu pa girzu be lo nu pixra
    .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
@@ -333,10 +336,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
     <article class="text" data-label="Text" aria-label="Text">
       <div class="editor no-gloss no-english" id="editor" lang="jbo" contenteditable="false"
         spellcheck="false" autocapitalize="off" autocorrect="off" role="textbox"
-        aria-multiline="true" aria-readonly="true" data-label="Typed" aria-label="Lojban text"
-        aria-describedby="status" data-blank="">@OPENED@</div>
+        aria-multiline="true" aria-readonly="true" aria-labelledby="typed"
+        aria-describedby="status">@OPENED@</div>
       <!-- le vi samtci cu se krasi `opening.nim` -->
       <script>@SCRIPT@</script>
+      <span id="typed" data-caption="Typed" hidden>Lojban text</span>
+      <p class="blank" data-caption="Blank">Type Lojban, or open the menu for a sample.</p>
       <p class="open-note" aria-live="polite"><span class="tag" lang="jbo">na mulno</span><span
         id="unfinished-text"></span></p>
       <p class="start" id="start"></p>

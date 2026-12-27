@@ -32,6 +32,7 @@
 ##   | `rawLine`         | le selci'a pe le gerna poi cusku pa srera                              |
 ##   | `asPlace`         | le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte       |
 ##   | `foundLine`       | le linji poi cusku pa valsi ne'i le se ciska                           |
+##   | `treeTitle`       | le cmene be le tricu be pa ju'agri                                     |
 ##   | `interlinear`     | lo valsi .e lo glico valsi be ri ta'i re linji ro jufra                |
 ##   | `ariaKeys`        | le batke ta'i le javni pe `aria-keyshortcuts`                          |
 ##   | `Mood`            | le klesi be pa jufra mu'u `claim`                                      |
@@ -105,7 +106,7 @@ type  # lo klesi pe lo cmene .e lo batke
     HintSides  ## cusku le batke pe lo prula'i .a lo bavla'i pagbu
     Structure  ## le batke poi jarco le tricu
     View  ## le cmene be ro batke poi cuxna le tarmi be le tricu
-    Path  ## le cmene be le pluta be fi le pagbu pe le korbi
+    Path  ## le cmene be le pluta be le pagbu pe le korbi
     Boxes  ## le cmene be le tanxe be le tricu
     Tree  ## le cmene be le pixra be le tricu to `draw.nim` toi
     Nif  ## le cmene be le selci'a be fi `NIF`
@@ -247,15 +248,15 @@ const  # ro cmene .e ro batke
     ["earlier or later part", "lo prula'i .a lo bavla'i pagbu"],
     ["Structure", "tricu"],
     ["View", "le tarmi be le tricu"],
-    ["Path to the part under the cursor", "le pluta be fi le pagbu pe le korbi"],
+    ["Path to the part under the cursor", "le pluta be le pagbu pe le korbi"],
     ["Boxes", "tanxe"],
     ["Tree", "pixra be le tricu"],
     ["NIF", "le selci'a be fi la .nif."],
     ["Point at a box to mark its words in the text, and move the cursor in the text to mark its " &
       "box. Each box gives its plain name first and its rule of CLL 21.1 after it.",
-      "ko pencu pa tanxe .i ro valsi pe le tanxe cu carmi .i ko muvdu le korbi .i le tanxe pe " &
-      "le valsi cu carmi .i ro tanxe cu ponse le sampu cmene .e ba bo le gerna javni pe la'o gy. " &
-      "CLL 21.1 .gy."],
+      "ko pencu pa tanxe .i ro valsi pe le tanxe cu carmi .i ko gasnu lo nu le korbi cu muvdu " &
+      ".i le tanxe pe le valsi cu carmi .i ro tanxe cu ponse le sampu cmene .e ba bo le gerna " &
+      "javni pe la'o gy. CLL 21.1 .gy."],
     ["sentence", "jufra"],
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
@@ -747,12 +748,6 @@ func cellBeyond*(cells: openArray[Cell], at: int, is_down: bool): int =
         abs(cells[k].left - cells[at].left) < abs(cells[result].left - cells[at].left)): result = k
 
 
-func toLanguage*(text: string): Language =
-  ## le bangu poi lo cmene be ke'a cu du `text`
-  ##   .i lo glico cu se cuxna va'o lo nu `text` cu cmene no bangu
-  if text.toLowerAscii == $Language.Lojban: Language.Lojban else: Language.English
-
-
 func languageFirst*(kept: string, asked: openArray[string]): Language =
   ## le bangu poi le papri cu cfari ta'i ke'a
   ##   .i `kept` cu du le bangu poi le prenu pu cuxna ke'a .a lo kunti selci'a
@@ -939,15 +934,27 @@ func removeLabel*(language: Language, word: string, is_refused: bool): string =
   else: "vimcu zo " & word
 
 
+func constructPlain(): array[Category, array[Language, string]] {.compileTime.} =
+  ## le sampu cmene be ro klesi be lo linji to `plain` toi
+  ##   .i va'o lo nu pa cmavo cu cmene pa klesi mu'u zo poi kei la lojban. cu sitna ri
+  for category in Category:
+    let
+      (english, lojban) = (NAMES_CATEGORY[category][Language.English],
+        NAMES_CATEGORY[category][Language.Lojban])
+      reading = lojban.readWord
+      is_cmavo = reading.is_word and reading.selmaho.isSome
+    result[category] = [(if english[0] in {'a', 'e', 'i', 'o', 'u'}: "an " else: "a ") & english,
+      (if is_cmavo: "lo pagbu pe zo " else: "lo ") & lojban]
+
+
+const NAMES_PLAIN = constructPlain()  ## le sampu cmene be ro klesi to `constructPlain` toi
+
+
 func plain*(language: Language, rule: string): Option[string] =
   ## le sampu cmene be pa javni pe `CLL 21.1` mu'u `a predicate` pe `bridi-tail`
   ##   .i pa javni poi no klesi be lo linji cu mapti ke'a cu ponse no sampu cmene
   let category = rule.toCategory
-  if category.isNone: return none(string)
-  let name = NAMES_CATEGORY[category.get][language]
-  if language == Language.Lojban: some(name)
-  elif name[0] in {'a', 'e', 'i', 'o', 'u'}: some("an " & name)
-  else: some("a " & name)
+  if category.isNone: none(string) else: some(NAMES_PLAIN[category.get][language])
 
 
 func toExample(name: string): string =
@@ -962,6 +969,7 @@ func examples*(language: Language, expected: openArray[string]): string =
   ##   .i lo brivla .e lo cmene cu lidne ro cmavo
   ##   .i ro cmavo cu se porsi ja'i le girzu .e le lerfu
   ##   .i le klani be lo cmavo poi se ciska cu na zmadu `EXAMPLES_MOST`
+  ##   .i va'o lo nu zmadu kei le fanmo cu cusku lo du'u lo drata cu zasti
   var
     heads: seq[string]
     ranked: seq[(int, string)]
@@ -975,8 +983,9 @@ func examples*(language: Language, expected: openArray[string]): string =
   var words: seq[string]
   for (group, word) in ranked[0 ..< min(ranked.len, EXAMPLES_MOST)]:
     words.add(if is_english: word else: "zo " & word)
-  let more = if ranked.len > EXAMPLES_MOST: " …" else: ""
-  if not is_english: return (heads & words).join(" .a ") & more
+  let is_more = ranked.len > EXAMPLES_MOST
+  if not is_english: return (heads & words & (if is_more: @["lo drata"] else: @[])).join(" .a ")
+  let more = if is_more: " …" else: ""
   if words.len > 0: heads.add "a word such as " & words.join(", ") & more
   if heads.len <= 1: heads.join("") else: heads[0 ..< ^1].join(", ") & ", or " & heads[^1]
 
@@ -991,7 +1000,8 @@ func waitedLine*(language: Language, wanted, expected: openArray[string]): strin
     if name.isSome and name.get notin names: names.add name.get
   let words = language.examples(expected)
   if names.len == 0: words
-  else: names.join(if language == Language.English: " or " else: " .a ") & ": " & words
+  elif language == Language.English: names.join(" or ") & ": " & words
+  else: names.join(" .a ") & " mu'u " & words
 
 
 func unfinishedLine*(language: Language, opened, rule: string,
@@ -1004,7 +1014,7 @@ func unfinishedLine*(language: Language, opened, rule: string,
   if language == Language.English:
     "Unfinished: " & opened & " starts " & name.get("a part") & " and waits for " & waited &
         (if waited.endsWith("…"): "" else: ".")
-  else: "na mulno: zo " & opened & " cfagau lo " & name.get("pagbu") & " gi'e denpa " & waited
+  else: "na mulno .i zo " & opened & " cfagau " & name.get("lo pagbu") & " gi'e denpa " & waited
 
 
 func rawLine*(
@@ -1046,9 +1056,17 @@ func foundLine*(language: Language, sentence: int, phrase, place: string): strin
     if phrase.len > 0: result.add ", in " & phrase
     if place.len > 0: result.add ", " & place
   else:
-    result = "ne'i le se ciska: le " & ordinal(sentence) & " jufra"
+    result = "le " & ordinal(sentence) & " jufra ne'i le se ciska"
     if phrase.len > 0: result.add " · lu " & phrase & " li'u"
     if place.len > 0: result.add " · " & place
+
+
+func treeTitle*(language: Language, at: int, rule: string): string =
+  ## le cmene be le tricu be pa ju'agri mu'u `Paragraph 3 · text`
+  ##   .i `rule` cu cmene le javni be le genja
+  let (head, tail) = (at + 1, " · " & rule)
+  if language == Language.English: "Paragraph " & $head & tail
+  else: "le " & ordinal(head) & " ju'agri" & tail
 
 
 func interlinear*(sentences: openArray[seq[(string, string)]]): string =
