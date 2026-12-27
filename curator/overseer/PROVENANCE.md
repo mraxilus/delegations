@@ -2572,11 +2572,22 @@ nobody writes a path.
 - Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
   the pinned commit. An importer builds it with the commit of the clone. The suite below compiles
   that second build, and runs none of its tests.
+- Cost: a project whose lock lags a sibling can fail to build with it at this commit. That follows
+  a change of the public form of the sibling, and such a lock fails nothing (Dependencies). So an
+  importer names an earlier commit, or waits until that project moves its pin. The suite below
+  names each such project and skips it, and each other one still has to build.
+- Rejected: a suite that fails for such a project. On 2026-12-27, the new reader of `ricysoho` left
+  `rickuhi` and `rictadni` behind, as the plan on #1605 expects. That suite then failed on each
+  branch that changed the checker, though none of them could repair it.
+- Rejected: a finding on the branch of the project that lags, since it would make each such project
+  follow its sibling at once.
+- Cost: a fault of the package itself that breaks only projects that lag is skipped with them.
 - Cost: `pga_benchmark` and `pga_visualiser` import `pga` from a repository with no nimble file for
   it. So an importer of either names that path by hand.
 - Verified by `suites/test_package.nim`. It runs the hook over the tree beside a stale module, and
   compares what stands after it with the modules of each project. It checks one program that
-  imports each project. It checks a program where knoller and its importer share a type of crier.
+  imports each project that lags no sibling, and one that imports each other project. It checks a
+  program where knoller and its importer share a type of crier.
 - Verified by hand with Atlas 0.16.3 and Nim 2.4.4, 2026-12-22, in projects outside this
   repository. In a copy of the PGA library at `681633c`, `atlas use` and one `nim r` of assayer ran
   its nine configurations, and all passed.
