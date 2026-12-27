@@ -4288,6 +4288,10 @@ nearer to its place".
   cm from one picture to the next and back. With one beat, 4.5% do, and 12% in the pose that was set
   by hand. On the clear film it went from 4.1 to 0.5%, and the wrists missed by no more than before
   (measured 2026-12-27).
+- **A last window over all pictures clears what the curve cuts through.** The curve between two
+  beats knows no body, and it went over 5 cm into one in six pictures of each film. So a second
+  window takes that curve as its guess, 3 cm loose, with the limbs, the solids and the holds. No
+  picture is so deep after it. It takes 0.25 s for a film of 28 s (measured 2026-12-27).
 - **No limb stays inside the other body.** Each limb and trunk is a line with a thickness, and two
   that may not meet push each other out. Flesh gives 2 cm before that counts. Verified by the law
   "limb that guess has in body comes out, and one that stands clear stays".
@@ -4351,8 +4355,6 @@ two seconds again for each moment, at ten moments a second.
   already, and no figure moved.
 - Rejected: a second start, where the reader and the network name one place and the model stands far
   off it. Of 22 hands that were wrong so in both films, 21 stayed wrong.
-- Cost: the curve between two beats knows no body. It still cuts more than 5 cm into one in six
-  pictures of each film, of some 420 each.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: the spreads are set by hand, on another couple than the one of the table.
 - Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
