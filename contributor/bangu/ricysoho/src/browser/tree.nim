@@ -238,9 +238,9 @@ func renew*(parts: var seq[Part], ahead: int, lines: openArray[string]): int =
   for k in 0 ..< parts.len:
     if parts[k].words.len > 0: start_last = max(start_last, parts[k].words[^1].start)
   for k in result - ahead ..< lines.len:
-    let nodes = (VERSION & "\n" & lines[k]).readModule
+    let module = (VERSION & "\n" & lines[k]).readModule
     var read: seq[TerminalNif]
-    trees.add nodes[^1].toTree(read)
+    trees.add module.toTree(module.roots[^1], read)
     start_last = max(start_last, read.startLast)
     terminals.add read
   for k in 0 ..< trees.len:

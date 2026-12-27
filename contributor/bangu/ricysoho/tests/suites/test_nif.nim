@@ -31,13 +31,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, options, sequtils, strutils, tables, unittest]
+import std/[importutils, options, random, sequtils, strutils, tables, unittest]
 
 import ../../src/ricysoho/grammar {.all.}
 import ../../src/ricysoho/nif {.all.}
 import ../../src/ricysoho/[prose, selmaho]
 import ./[corpora, reader_nif]
 from std/unicode import validateUtf8
+from ../../src/ricysoho/nif_read {.all.} import BYTES_EACH
 from ./reader_prose import errorsMessage, faultsNumbersMessage, textsRecord
 
 
@@ -62,6 +63,29 @@ const  # lo mupli pe `NIF`
   COUNT_TREES_LEAST = 1800
     ## lo klani be lo selci'a poi se tcidu gi'e pagbu le 1941 selci'a pe le selci'aste
     ##   .i le flalu cu tcidu lo tricu pe ro le selci'a
+  SEED = 1895  ## lo tsiju be lo selci'a poi spofu
+  COUNT_BROKEN = 20_000  ## lo klani be lo selci'a poi spofu
+  COUNT_BROKEN_LEAST = 4_000
+    ## lo klani be lo selci'a poi spofu gi'e ku'i se tcidu ku'o .e lo klani be lo se to'e curmi
+    ##   .i ca lo nu le flalu cu se jmina kei le pamoi klani cu du li 4980
+  PIECES_BROKEN = [
+    "(", ")", "\"", " ", "\n", "\\", "\\2D", "\\5f", "_", "-", "0", "97", ".", "#", "@", "\t",
+    "\x80", "(a", "(.b 1)", "\"c\"", "d", "999999999999999999", "-1234567890123456789", "-0",
+  ]
+    ## lo pagbu poi se setca lo selci'a
+    ##   .i pa mulna'u cu vasru 19 lerfu ki'u lo nu le tcidu cu pilno re tadji to `DIGITS_SURE` toi
+  BYTES_NODE = 24  ## lo klani be lo me `byte` me'u poi pa jgena cu pilno ke'a
+  REQUESTS_READ_MOST = 4
+    ## lo te kancu be lo nu cpedu lo canlu ca lo nu tcidu pa selci'a
+    ##   .i ca lo nu le flalu cu se jmina kei le te kancu cu du li 3 va'o ro selci'a poi se cipra
+    ##   .i `nimAllocStats` cu kancu lo cnino canlu gi'e na kancu lo nu lo canlu cu zenba
+  REQUESTS_WORD = 3
+    ## lo te kancu be lo nu cpedu lo canlu ca lo nu rapyzba pa genvla poi vasru pa valsi
+    ##   .i le klesi .e le liste be lo valsi .e le lerfu pe le valsi cu cpedu
+  REQUESTS_SPARE = 1.1
+    ## lo pilji be lo te kancu be'o noi curmi lo nu lo liste cu zenba
+    ##   .i ro javni cu cpedu pa roi ki'u lo liste be lo panzi be vo'a
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 1.08 va'o ro selci'a poi se cipra
   COUNT_CHAINS = 591
     ## lo klani be lo javni remei pe `CLL 21.1` zi'e poi lo porsi cu jorne ke'a
     ##   .i ro le remei cu seljo'e pa porsi
@@ -151,6 +175,13 @@ func names(): seq[string] =
   result.add $TERMINAL_CMENE
 
 
+func size(node: Node): int =
+  ## kancu ro jgena be pa tricu
+  result = 1
+  if node.is_terminal: return
+  for child in node.children: result += child.size
+
+
 func pathsWord(node: Node, reading: ReadingText, word: string, trail: seq[string],
     found: var seq[seq[string]]) =
   ## jmina lo porsi be ro javni poi sruri lo genvla poi le valsi cu krasi ke'a
@@ -164,7 +195,7 @@ func pathsWord(node: Node, reading: ReadingText, word: string, trail: seq[string
 
 suite "NIF data format, version 2027":
   test "Escape sequences: reader decodes hex pair of upper case, and each of five shortcuts":
-    let module = (VERSION & "\n(a \"\\00\\5C\\22\\n\\t\\r\\|\\^\")\n").readModule
+    let module = (VERSION & "\n(a \"\\00\\5C\\22\\n\\t\\r\\|\\^\")\n").readModule.nested
     # lo liste be lo torbasysni
     check module[1].children[0].text == "\0\\\"\n\t\r\\\""  # `Escape sequences`
 
@@ -177,7 +208,7 @@ suite "NIF data format, version 2027":
       check '\\' notin name.tag  # `Identifiers`
       let module = VERSION & "\n(" & name.tag & ")\n"
       # le tcita cu selraptcidu ta'i le cmene
-      check module.readModule[1].text.replace('_', '-') == name  # `Identifiers`
+      check module.readModule.nested[1].text.replace('_', '-') == name  # `Identifiers`
     # lo 88 javni .e lo selma'o
     check spelled.len == COUNT_RULES + Selmaho.toSeq.len + 2  # `CLL 21.1` .e `CLL 20`
     # ro javni .e ro klesi cu se tcita pa tcita
@@ -236,6 +267,82 @@ suite "Internal: NIF":
       # lo cmene be lo fanmo be lo porsi
       check LUT_NUMBER_BY_RULE[chain[^1].rule] == ends[1]  # lo krapinka pe `nif.nim`
       check LUT_NUMBER_BY_RULE[chain[0].rule] == ends[0]
+
+
+  test "Flat list holds each node of nested reader, or refuses at its byte, over broken texts":
+    # pa jgena .a pa stuzi cu dunli le jalge be lo tcidu poi sampu
+    var
+      source = initRand(SEED)
+      texts: seq[string]
+      counts: array[bool, int]  # lo selci'a ja'i lo du'u xu kau ri se tcidu
+    for (key, text) in textsCorpora():
+      if text.len > 120: continue
+      let reading = text.readTextMarked
+      texts.add reading.toNif
+      if texts.len == 200: break
+    for n in 0 ..< COUNT_BROKEN:
+      var text = source.sample(texts)
+      for k in 0 ..< source.rand(1..3):
+        let at = source.rand(VERSION.len .. text.len)
+        case source.rand(3)
+        of 0, 1: text.insert(source.sample(PIECES_BROKEN), at)
+        of 2: text = text[0..<at] & text[min(text.len, at + source.rand(1..9)) .. ^1]
+        else:
+          if at < text.len: text[at] = char(source.rand(255))
+      var
+        nodes, want: seq[TreeNif]
+        refused, refused_want = ""
+      try: nodes = text.readModule.nested
+      except ValueError as error: refused = error.msg
+      try: want = text.readNested
+      except ValueError as error: refused_want = error.msg
+      inc counts[refused.len == 0]
+      let is_same = nodes == want and (refused.len == 0) == (refused_want.len == 0) and
+        (" " & refused_want & " me `byte` me'u cu lidne" in refused or refused == refused_want)
+      if not is_same: checkpoint text & "\n" & refused & "\n" & refused_want
+      check is_same  # `Article IX.2`
+    check min(counts[false], counts[true]) >= COUNT_BROKEN_LEAST  # `Article IX.3`
+
+
+  test "Number at each end of what `int` holds reads as nested reader reads it, or is refused":
+    for digits in NUMBERS_ENDS:
+      checkpoint digits
+      check digits.isNumberAsNested  # `Numbers`
+
+
+  test "Node is named as its text says, and its children stand in one list and one walk":
+    let module = (VERSION & "(a \\62 (cc 1 \"d\\29\") -2)").readModule
+    check module.roots == @[0, 1]  # `Compound nodes`
+    check module.children(1) == @[2, 3, 6]  # `Compound nodes`
+    check module.children(2).len == 0  # `Atoms`
+    for k in 0 ..< module.nodes.len:
+      for name in [".nif27", "a", "b", "c", "cc", "ccc", "d)", ""]:
+        check module.isNamed(k, name) == (module.text(k) == name)  # le krapinka
+
+
+  test "Memory is asked for with each node of the tree alone, however deep or long the text":
+    when not defined(nimAllocStats): skip()  # le samtci cu kancu no da secau le seltcu
+    else:
+      check sizeof(NodeNif) == BYTES_NODE  # `nif_read.nim`
+      privateAccess(AllocStats)
+      for text in [
+        "mi klama", "mi klama le zarci .i ".repeat(100) & "do", "lo " & "nu ".repeat(5) & "klama",
+        "lo " & "nu ".repeat(20) & "klama",
+      ]:
+        checkpoint text
+        let
+          nif = text.readText.toNif
+          start = getAllocStats()
+          module = nif.readModule
+          read = getAllocStats()
+        var terminals: seq[TerminalNif]
+        let
+          tree = module.toTree(module.roots[^1], terminals)
+          built = getAllocStats()
+        check (read - start).allocCount in 1..REQUESTS_READ_MOST  # le krapinka pe `nif_read.nim`
+        check module.nodes.capacity == nif.len div BYTES_EACH  # le liste na pu zenba
+        let least = REQUESTS_WORD * terminals.len + tree.size - terminals.len
+        check float((built - read).allocCount) <= REQUESTS_SPARE * float(least)  # `rebuild`
 
 
   test "Example 6.98 writes as module suites hold, byte for byte":

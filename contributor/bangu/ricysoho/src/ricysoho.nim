@@ -62,7 +62,8 @@
 ##   .i `ReadingMarked` .e `Terminal` lidne `ReadingParts`
 ##   .i `LeafSpeech` lidne `ReadingMarked` .e `WordNif` .e `ReaderLive`
 ##   .i `Selmaho` .e `Terminal` lidne `ReaderLive`
-##   .i `NodeNif` .e `Terminal` lidne `MergeNif`
+##   .i `NodeNif` lidne `ModuleNif`
+##   .i `ModuleNif` .e `Terminal` lidne `MergeNif`
 ##
 ## ni'o lo liste cu du lo datni poi lo minde po'u `nim r tools/build.nim lists` ciska ke'a
 ##   .i `Word` kuspe ro stecmi pe le gimste

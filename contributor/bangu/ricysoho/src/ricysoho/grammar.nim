@@ -345,8 +345,9 @@ type  # lo klesi pe le gerna
     of true:
       at*: int  ## lo stuna'u pe le genvla ne'i lo genvla poi se tcidu
     of false:
-      rule*: string  ## lo cmene be le javni mu'u `sumti-6`
-      number*: int  ## lo namcu pe le javni ne'i `CLL 21.1` mu'u li 97
+      number*: int
+        ## lo namcu pe le javni ne'i `CLL 21.1` mu'u li 97
+        ##   .i `rule` cu dunda lo cmene be le javni
       children*: seq[Node]
       stop*: Option[Stop] = none(Stop)
         ## lo stistu pe le gerna va'o lo nu le jgena cu sinxa lo srera
@@ -843,6 +844,24 @@ const LUT_NUMBER_BY_RULE* = GRAMMAR_EBNF.constructNumbers
   ##   .i `NIF` ciska lo cmene po'o be le javni poi fanmo ro porsi
   ##   .i lo tcidu be `NIF` cu cpacu le namcu le vi stodi
   ##   .i `Architect` jdice la'e di'u bu'u `#859` to `comment 6805527878` toi
+
+
+func constructNames(): seq[string] {.compileTime.} =
+  ## zbasu lo cmene be ro javni ja'i le namcu be le javni
+  ##   .i va'o lo nu no javni cu ponse pa namcu kei le cmene cu kunti
+  for name, number in LUT_NUMBER_BY_RULE:
+    if number > result.high: result.setLen(number + 1)
+    result[number] = name
+
+
+const LUT_RULE_BY_NUMBER = constructNames()  # selpli ne'i `merge.nim` .e lo cipra
+  ## lo cmene be ro javni poi selcme ne'i `CLL 21.1` ja'i le namcu be le javni
+
+
+func rule*(node: Node): lent string = LUT_RULE_BY_NUMBER[node.number]
+  ## dunda lo cmene be le javni pe le jgena mu'u `sumti-6`
+  ##   .i le jgena cu ralte le namcu po'o
+  ##   .i ki'u bo lo nu fukpi pa jgena ne'i `JavaScript` cu fukpi ji'a ro lerfu pe le cmene
 
 
 
@@ -1753,9 +1772,7 @@ func addNodes(chart: Chart, head, start, finish: int, nodes: var seq[Node]) =
   if GRAMMAR_EBNF.numbers[head].isNone:
     addChildren(nodes, finish, 0)
     return
-  nodes.add Node(
-    is_terminal: false, rule: GRAMMAR_EBNF.names[head], number: GRAMMAR_EBNF.numbers[head].get,
-  )
+  nodes.add Node(is_terminal: false, number: GRAMMAR_EBNF.numbers[head].get)
   addChildren(nodes[^1].children, finish, 0)
 
 
@@ -1823,12 +1840,13 @@ const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
   }
     ## lo selma'o pe lo tcita poi lidne `BO` ne'i `statement-2` to le javni pe li 13 .e `stag` toi
     ##   .i lo porsi be le selma'o be'o poi selfa'o `BO` jorne lo jufra
-  RULE_TEXT_1 = ("text-1", 2)
-    ## lo cmene .e lo namcu vu'o pe le javni poi vasru lo se ciska ju'agri
-  RULE_PARAGRAPHS = ("paragraphs", 4)
-  RULE_PARAGRAPH = ("paragraph", 10)
-  RULE_STATEMENT_3 = ("statement-3", 14)
-  RULE_FREE = ("free", 32)
+  RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
+    ## lo namcu pe le javni poi vasru lo se ciska ju'agri
+  RULE_TEXT_1 = LUT_NUMBER_BY_RULE["text-1"]
+  RULE_PARAGRAPHS = LUT_NUMBER_BY_RULE["paragraphs"]
+  RULE_PARAGRAPH = LUT_NUMBER_BY_RULE["paragraph"]
+  RULE_STATEMENT_3 = LUT_NUMBER_BY_RULE["statement-3"]
+  RULE_FREE = LUT_NUMBER_BY_RULE["free"]
 
 
 type Split = tuple[parts: seq[Slice[int]], inner: int]
@@ -1855,9 +1873,8 @@ func isAmong(terminal: Terminal, selmaho: set[Selmaho]): bool =
   int(terminal) <= ord(Selmaho.high) and Selmaho(int(terminal)) in selmaho
 
 
-func isRule(node: Node, rule: (string, int)): bool =
-  ## jdice lo du'u xu kau le jgena cu du le javni po'u `rule` kei sepi'o lo cmene .e lo namcu
-  not node.is_terminal and node.rule == rule[0] and node.number == rule[1]
+func isRule(node: Node, rule: int): bool = not node.is_terminal and node.number == rule
+  ## jdice lo du'u xu kau le jgena cu du le javni poi `rule` cu namcu ke'a
 
 
 func isJoining(terminals: openArray[Terminal], at: int): bool =
@@ -2098,6 +2115,23 @@ func readParts(terminals: openArray[Terminal], trees: var seq[Node], deep: var O
     at = split.inner
 
 
+func isPart(tree: Node): bool =
+  ## jdice lo du'u xu kau lo tricu pe pa pagbu cu vasru ro jgena poi `assemble` cu katna ke'a
+  ##   .i `text<0>` cu selfa'o `text-1<2>`
+  ##   .i va'o lo nu `text-1<2>` cu selfa'o `paragraphs<4>` kei `paragraphs<4>` cu vasru
+  ##       `paragraph<10>` po'o
+  ##   .i ro tricu poi le gerna cu zbasu ke'a cu mapti
+  ##   .i lo tricu poi se tcidu fi `NIF` cu ka'e na mapti
+  if not tree.isRule(RULE_TEXT) or tree.children.len == 0: return false
+  template last: untyped = tree.children[tree.children.high]
+    ## datcme le romoi panzi
+  if not last.isRule(RULE_TEXT_1): return false
+  if last.children.len == 0 or not last.children[^1].isRule(RULE_PARAGRAPHS): return true
+  template paragraphs: untyped = last.children[last.children.high].children
+    ## datcme lo panzi be le romoi panzi
+  paragraphs.len == 1 and paragraphs[0].isRule(RULE_PARAGRAPH)
+
+
 func assemble(
     terminals: openArray[Terminal], first, last: int, parts: var seq[Node], at: var int
 ): Option[Node] =
@@ -2121,6 +2155,7 @@ func assemble(
   if at + split.parts.len > parts.len: return none(Node)
   var trees: seq[Node]
   for _ in split.parts:
+    if not parts[at].isPart: return none(Node)
     trees.add move(parts[at])
     inc at
 
@@ -2138,10 +2173,9 @@ func assemble(
   if text_1.children.len > 0 and text_1.children[^1].isRule(RULE_PARAGRAPHS):
     var first_paragraphs = move(text_1.children[text_1.children.high])
     text_1.children.setLen(text_1.children.high)
-    if first_paragraphs.children.len != 1: return none(Node)
     paragraphs.add (newSeq[Node](), move(first_paragraphs.children[0].children))
   for k in 1 ..< trees.len:
-    if trees[k].children.len != 1 or not trees[k].children[0].isRule(RULE_TEXT_1):
+    if trees[k].children.len != 1:
       return none(Node)  # le pagbu cu selkra lo valsi poi lo se ciska po'o cu ka'e selkra ke'a
     var
       part = move(trees[k].children[0])
@@ -2150,9 +2184,9 @@ func assemble(
     if part.children.len > 0 and part.children[^1].isRule(RULE_PARAGRAPHS):
       var part_paragraphs = move(part.children[part.children.high])
       part.children.setLen(part.children.high)
-      if part_paragraphs.children.len != 1: return none(Node)
       nodes = move(part_paragraphs.children[0].children)
       has_paragraph = true
+    if part.children.len == 0 or not part.children[0].is_terminal: return none(Node)
     let head = terminals[part.children[0].at]
     if head == Selmaho.I.toTerminal:
       if not part.children.isGroup(terminals, Selmaho.I): return none(Node)
@@ -2197,18 +2231,14 @@ func assemble(
   #       to le javni pe li 4 toi
   var rest: seq[Node]  # le ju'agri poi se lidne ke'a .a no da
   for k in countdown(paragraphs.high, 0):
-    var children = @[Node(
-      is_terminal: false, rule: RULE_PARAGRAPH[0], number: RULE_PARAGRAPH[1],
-      children: move(paragraphs[k].nodes),
-    )]
+    var children = @[
+      Node(is_terminal: false, number: RULE_PARAGRAPH, children: move(paragraphs[k].nodes))
+    ]
     if rest.len > 0:
       for node in paragraphs[k + 1].group.mitems: children.add move(node)
       children.add move(rest[0])
       rest.setLen(0)
-    rest.add Node(
-      is_terminal: false, rule: RULE_PARAGRAPHS[0], number: RULE_PARAGRAPHS[1],
-      children: move(children),
-    )
+    rest.add Node(is_terminal: false, number: RULE_PARAGRAPHS, children: move(children))
   if rest.len > 0: text_1.children.add move(rest[0])
   text.children.add move(text_1)
   some(text)
@@ -2252,7 +2282,8 @@ func assembleText*(terminals: openArray[Terminal], parts: openArray[Node]): Opti
   let
     split = terminals.toParts(0, terminals.len)
     is_one = split.parts.len == 1 and split.inner == terminals.len
-  if is_one: return (if parts.len == 1: some(parts[0]) else: none(Node))
+  if is_one:
+    return (if parts.len == 1 and parts[0].isPart: some(parts[0]) else: none(Node))
   if terminals.levelsExcess(parts).isSome: return none(Node)
   var
     trees = @parts
@@ -2293,7 +2324,7 @@ func toError(reading: ReadingGrammar, children: sink seq[Node]): Node =
   ##       gerna ge'u .e lo genvla poi su'o cumtricu cu tcidu ke'a vi
   let rule = reading.head.toRule
   Node(
-    is_terminal: false, rule: rule.name, number: rule.number, children: children,
+    is_terminal: false, number: rule.number, children: children,
     stop: some(Stop(
       at: reading.at, expected: reading.expected, opened: reading.opened, wanted: reading.wanted,
     )),

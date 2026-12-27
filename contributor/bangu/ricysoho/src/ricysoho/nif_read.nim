@@ -9,9 +9,13 @@
 ##   |--------------|---------------------------------------|
 ##   | lo cmene     | lo smuni                              |
 ##   |--------------|---------------------------------------|
-##   | `readModule` | lo jgena pe lo selci'a be fi `NIF`    |
-##   |              | .i ro basysni cu selga'i fi lo stuzi  |
+##   | `readModule` | le liste be ro jgena be lo selci'a    |
 ##   |              | .i `ValueError` va'o lo nu to'e curmi |
+##   | `roots`      | ro jgena poi no jgena cu vasru ke'a   |
+##   | `children`   | ro jgena poi pa jgena cu vasru ke'a   |
+##   | `text`       | le cmene .a le lerpoi be pa jgena     |
+##   |              | .i ro basysni cu selga'i fi lo stuzi  |
+##   | `isNamed`    | xu pa jgena cu se cmene pa cmene      |
 ##   |--------------|---------------------------------------|
 ##
 ## ni'o le tcidu cu tcidu lo pagbu be `NIF` po'o
@@ -20,6 +24,15 @@
 ##   .i le tcidu cu tcidu lo mulna'u poi pilno 10 lerfu ku'o .e lo lerpoi .e `\xx` .e lo mu
 ##       torbasysni pe `\xx`
 ##   .i le tcidu cu tcidu lo kutle'u poi zvati lo jbini be le se tcidu
+##
+## ni'o ro jgena cu zvati pa liste ta'i le porsi be le selci'a
+##   .i pa jgena cu jarco pa pagbu be le selci'a gi'e na ralte lo fukpi be le pagbu
+##   .i ji'a pa jgena cu ralte le stuzi be le jgena poi se lidne ro selvau be vo'a
+##   .i se ki'u bo lo nu tcidu cu cpedu so'u cnino canlu gi'e na ckini le ni lo jgena cu condi
+##   .i le liste be ro jgena poi na pu se fanmo cu zenba ta'i lo nu pilji li 2
+##   .i jdima fa lo nu lo pilno cu cpacu pa jgena ta'i lo namcu .enai lo nu cpacu le jgena
+##   .i se to'e cuxna fa lo nu pa jgena cu ponse le selci'a be vo'a .e le liste be lo selvau be vo'a
+##   .i ki'u bo lo nu tcidu la .alis. ta'i la'e di'u cu masno zmadu
 ##
 ## ni'o le tcidu cu to'e curmi ro datytai mu'u lo sinxa .e lo lerfu poi se sitna .e lo kutyjge .e lo
 ##     datni be lo linji be'o .e lo pinka
@@ -71,21 +84,18 @@ type  # lo klesi pe le tcidu be fi `NIF`
     Literal  ## lo lerpoi mu'u `"mi"`
 
   NodeNif* = object
-    ## lo jgena pe `NIF` ta'i lo nu se tcidu
-    ##   .i ro basysni cu selga'i fi lo stuzi
+    ## pa jgena poi jarco pa pagbu be le selci'a gi'e na fukpi le pagbu
     kind*: KindNif
-    text*: string
-      ## lo tcita be lo jgena poi vasru lo tcita .e lo jgena be'o .a lo cmene .a lo stuzi pe lo
-      ##     lerpoi
-      ##   .i va'o lo drata cu kunti
+    has_escape: bool  ## xu le pagbu cu vasru su'o basysni
+    first, count: int32
+      ## le stuzi be le cmene .a le lerpoi ne'i le selci'a .e le ni ri barda
+      ##   .i li 0 va'o lo nu le jgena cu mulna'u
+    next*: int32  ## le stuna'u be le jgena poi se lidne le jgena .e ro selvau be ri
     number*: int  ## lo mulna'u to va'o lo drata cu du li 0 toi
-    children*: seq[NodeNif]
-      ## ro jgena poi lo jgena poi vasru lo tcita .e lo jgena cu vasru ke'a ku'o ta'i lo porsi
-      ##   .i va'o lo drata cu kunti
 
-  Reader = object  ## lo selci'a poi se tcidu .e lo stuzi poi le tcidu cu zvati ke'a
-    text: string
-    at: int
+  ModuleNif* = object  ## le selci'a .e ro jgena be ri ta'i le porsi be le selci'a
+    source: string
+    nodes*: seq[NodeNif]
 
 
 const  # lo lerfu pe `NIF`
@@ -106,21 +116,34 @@ const  # lo lerfu pe `NIF`
     ## lo minde poi cusku lo namcu pe le tarmi gi'e krasi lo selci'a gi'e se lidne no stuzi
   BYTES_VISIBLE = {'!'..'~'} - {'`'}
     ## lo me `byte` me'u poi le notci cu sitna ke'a ta'i pa samtci pagbu
+  BYTES_LITERAL = WHITESPACE + {'#', ':'} + ({' '..'\xFF'} - CONTROLS)
+    ## lo me `byte` me'u poi lo lerpoi cu vasru ke'a secau lo basysni to `String literals` toi
+  ENDS_TOKEN = WHITESPACE + {'(', ')'}
+    ## lo me `byte` me'u poi ka'e se lidne lo valsi pe `NIF`
+  DIGITS_SURE = ($int.high).len - 1
+    ## lo te kancu be lo lerfu be lo mulna'u be'o poi no roi dukse
+    ##   .i le te kancu cu du li 18 ne'i le jbezba gi'e du li 9 ne'i `JavaScript`
+  BYTES_EACH = 6
+    ## lo te kancu be lo me `byte` me'u be'o poi pa jgena cu nitcu ke'a bu'u le selci'a
+    ##   .i ro jgena be lo lisri cu nitcu li 6.7
+    ##   .i ro jgena be la .alis. cu nitcu li 7.1
+    ##   .i se ki'u bo le liste be lo jgena be ro selci'a poi `nif.nim` cu ciska ke'a na zenba
+    ##   .i ku'i le liste ka'e zenba va'o lo nu lo jgena cu cmalu zmadu
+    ##   .i jdima fa lo nu le liste cu pilno vo me `byte` me'u ro me `byte` me'u be le selci'a
 
 
 
-func refuse(reader: Reader, expected: string) {.noreturn.} =
+func refuse(text: string, at: int, expected: string) {.noreturn.} =
   ## to'e curmi le selci'a bu'u lo stuzi poi le tcidu cu zvati ke'a
   ##   .i le fancu cu cusku lo selcpe be `NIF` bu'u le stuzi .e lo zvati be le stuzi
   ##   .i lo kutle'u cu se cusku ta'i zo kutle'u
   ##   .i lo me `byte` me'u poi na cmima `BYTES_VISIBLE` cu se cusku ta'i lo namcu pe vo'a
   let found =
-    if reader.at >= reader.text.len: "le stuzi cu fanmo le selci'a"
-    elif reader.text[reader.at] in WHITESPACE: "lo kutle'u cu zvati le stuzi"
-    elif reader.text[reader.at] in BYTES_VISIBLE:
-      "`" & reader.text[reader.at] & "` cu zvati le stuzi"
-    else: "lo me `byte` me'u po'u li " & $ord(reader.text[reader.at]) & " cu zvati le stuzi"
-  raise newException(ValueError, "`NIF` bu'u le stuzi poi " & $reader.at &
+    if at >= text.len: "le stuzi cu fanmo le selci'a"
+    elif text[at] in WHITESPACE: "lo kutle'u cu zvati le stuzi"
+    elif text[at] in BYTES_VISIBLE: "`" & text[at] & "` cu zvati le stuzi"
+    else: "lo me `byte` me'u po'u li " & $ord(text[at]) & " cu zvati le stuzi"
+  raise newException(ValueError, "`NIF` bu'u le stuzi poi " & $at &
       " me `byte` me'u cu lidne ke'a ku'o cu cpedu " & expected & " .i ku'i " & found)
 
 
@@ -134,124 +157,186 @@ func toSumti(name: string): string {.used.} =  # selpli ne'i `merge.nim` .e `spe
   else: "lo cmene poi le notci na ka'e sitna ke'a"
 
 
-func isAt(reader: Reader, bytes: set[char]): bool =
+func isAt(text: string, at: int, bytes: set[char]): bool = at < text.len and text[at] in bytes
   ## jdice lo du'u le tcidu cu zvati lo stuzi poi cmima le selcmi
   ##   .i va'o lo nu le tcidu cu zvati lo fanmo be le selci'a kei le jalge cu jitfa
-  reader.at < reader.text.len and reader.text[reader.at] in bytes
 
 
-func skipWhitespace(reader: var Reader) =
-  ## muvgau le tcidu lo stuzi poi se lidne lo kutle'u
-  while reader.isAt(WHITESPACE): inc reader.at
-
-
-func endToken(reader: Reader) =
-  ## to'e curmi lo stuzi poi se lidne lo valsi pe `NIF`
-  ##   .i ku'i le fancu cu curmi lo kutle'u .e `(` .e `)` .e lo fanmo be le selci'a
-  if reader.at < reader.text.len and not reader.isAt(WHITESPACE + {'(', ')'}):
-    reader.refuse("lo kutle'u .a `(` .a `)`")
-
-
-func readEscape(reader: var Reader): char =
-  ## tcidu lo basysni
+func readEscape(text: string, at: int): tuple[letter: char, next: int] =
+  ## tcidu lo basysni gi'e dunda lo se basti .e lo stuzi poi se lidne le basysni
   ##   .i le fancu cu cfari bu'u lo stuzi poi se lidne `\`
   ##   .i le basysni cu du re lerfu pe li 16 ge'u .a pa torbasysni
   ##   .i le fancu cu curmi lo barda lerfu po'o
-  if reader.isAt(HEX) and reader.at + 1 < reader.text.len and reader.text[reader.at + 1] in HEX:
-    result = char(parseHexInt(reader.text[reader.at .. reader.at + 1]))
-    reader.at += 2
-    return
+  if text.isAt(at, HEX) and text.isAt(at + 1, HEX):
+    return (char(parseHexInt(text[at..at+1])), at + 2)
   for (shortcut, decoded) in SHORTCUTS:
-    if reader.isAt({shortcut}):
-      inc reader.at
-      return decoded
-  reader.refuse("re lerfu pe li 16 ge'u .a pa torbasysni")
+    if text.isAt(at, {shortcut}): return (decoded, at + 1)
+  text.refuse(at, "re lerfu pe li 16 ge'u .a pa torbasysni")
 
 
-func readIdentifier(reader: var Reader): string =
-  ## tcidu lo cmene
+func skipIdentifier(text: string, start: int, has_escape: var bool): int =
+  ## dunda lo stuzi poi se lidne lo cmene
   ##   .i lo krale'u .a lo basysni cu pamoi
   ##   .i lo nacle'u cu ka'e se lidne le pamoi to `Identifiers` toi
-  while reader.at < reader.text.len:
-    let c = reader.text[reader.at]
-    if c == '\\':
-      inc reader.at
-      result.add reader.readEscape
-    elif c in OPENERS_IDENTIFIER or (c in DIGITS and result.len > 0):
-      result.add c
-      inc reader.at
+  result = start
+  while result < text.len:
+    if text[result] == '\\':
+      has_escape = true
+      result = text.readEscape(result + 1).next
+    elif text[result] in OPENERS_IDENTIFIER or (text[result] in DIGITS and result > start):
+      inc result
     else: break
-  if result.len == 0: reader.refuse("lo cmene")
+  if result == start: text.refuse(result, "lo cmene")
 
 
-func readNumber(reader: var Reader): int =
-  ## tcidu lo mulna'u poi pilno 10 lerfu
-  ##   .i va'o lo nu le mulna'u cu mleca li 0 kei `-` lidne le mulna'u to `Numbers` toi
-  let start = reader.at
-  if reader.isAt({'-'}): inc reader.at
-  if not reader.isAt(DIGITS): reader.refuse("pa lerfu pe li 10")
-  while reader.isAt(DIGITS): inc reader.at
-  parseInt(reader.text[start ..< reader.at])
-
-
-func readLiteral(reader: var Reader): string =
-  ## tcidu lo lerpoi
-  ##   .i le fancu cu cfari bu'u lo stuzi poi se lidne `"`
-  ##   .i le fancu cu sisti bu'u `"` poi fanmo le lerpoi to `String literals` toi
+func skipLiteral(text: string, start: int, has_escape: var bool): int =
+  ## dunda lo stuzi be `"` poi fanmo lo lerpoi
+  ##   .i le fancu cu cfari bu'u lo stuzi poi se lidne `"` to `String literals` toi
+  result = start
   while true:
-    if reader.at >= reader.text.len: reader.refuse("`\"` poi fanmo le lerpoi")
-    let c = reader.text[reader.at]
-    if c == '"':
-      inc reader.at
-      return
-    if c == '\\':
-      inc reader.at
-      result.add reader.readEscape
-    elif c in WHITESPACE or c in {'#', ':'} or ord(c) >= 128 or
-        (ord(c) >= ord(' ') and c notin CONTROLS):
-      result.add c
-      inc reader.at
-    else: reader.refuse("pa me `byte` me'u poi lo lerpoi ka'e vasru ke'a")
+    if result >= text.len: text.refuse(result, "`\"` poi fanmo le lerpoi")
+    if text[result] == '"': return
+    if text[result] == '\\':
+      has_escape = true
+      result = text.readEscape(result + 1).next
+    elif text[result] in BYTES_LITERAL: inc result
+    else: text.refuse(result, "pa me `byte` me'u poi lo lerpoi ka'e vasru ke'a")
 
 
-func readNode(reader: var Reader): NodeNif =
-  ## tcidu lo jgena
-  ##   .i le jgena cu du lo jgena poi vasru lo tcita .e lo jgena ku'o .a lo cmene .a lo mulna'u .a
-  ##       lo lerpoi
-  ##   .i va'o lo nu le jgena cu vasru lo jgena kei le fancu cu tcidu ji'a ro le selvau
-  if reader.isAt({'('}):
-    inc reader.at
-    var tag = ""
-    if reader.isAt({'.'}):
-      inc reader.at
-      tag.add '.'
-    tag.add reader.readIdentifier
-    reader.endToken
-    result = NodeNif(kind: KindNif.Compound, text: tag)
-    while true:
-      reader.skipWhitespace
-      if reader.isAt({')'}): break
-      if reader.at >= reader.text.len: reader.refuse("`)` poi fanmo le jgena")
-      result.children.add reader.readNode
-    inc reader.at
-  elif reader.isAt({'"'}):
-    inc reader.at
-    result = NodeNif(kind: KindNif.Literal, text: reader.readLiteral)
-  elif reader.isAt(DIGITS + {'-'}):
-    result = NodeNif(kind: KindNif.Number, number: reader.readNumber)
-  elif reader.isAt(OPENERS_IDENTIFIER + {'\\'}):
-    result = NodeNif(kind: KindNif.Identifier, text: reader.readIdentifier)
-  else: reader.refuse("pa jgena")
-  reader.endToken
+func skipNumber(text: string, start: int): int =
+  ## dunda lo stuzi poi se lidne lo mulna'u poi pilno 10 lerfu
+  ##   .i va'o lo nu le mulna'u cu mleca li 0 kei `-` lidne le mulna'u to `Numbers` toi
+  result = if text[start] == '-': start + 1 else: start
+  if not text.isAt(result, DIGITS): text.refuse(result, "pa lerfu pe li 10")
+  while text.isAt(result, DIGITS): inc result
 
 
-func readModule*(text: string): seq[NodeNif] =
+func number(text: string, start, ending: int): int =
+  ## dunda le mulna'u poi zvati lo jbini be le re stuzi
+  ##   .i `parseInt` cu tcidu pa mulna'u poi ka'e dukse gi'e to'e curmi ri
+  if ending - start > DIGITS_SURE: return parseInt(text[start..<ending])
+  for at in start ..< ending:
+    if text[at] != '-': result = 10 * result + ord(text[at]) - ord('0')
+  if text[start] == '-': result = -result
+
+
+func readModule*(text: string): ModuleNif =
   ## tcidu lo selci'a be fi `NIF`
   ##   .i lo minde poi cusku lo namcu pe le tarmi cu zvati lo pamoi stuzi
   ##   .i lo jgena cu se lidne le minde gi'e klama lo fanmo be le se ciska to `Modules` toi
-  var reader = Reader(text: text)
-  if not text.startsWith(VERSION): reader.refuse("le minde po'u `" & VERSION & "`")
+  ##   .i va'o lo nu lo nu tcidu cu na ka'e se fanmo kei renro `ValueError`
+  if not text.startsWith(VERSION): text.refuse(0, "le minde po'u `" & VERSION & "`")
+  if text.len > int32.high:  # no cipra cu ralte la'e di'u ki'u lo ni le selci'a cu barda
+    text.refuse(0, "su'e " & $int32.high & " me `byte`")
+  result.source = text
+  result.nodes = newSeqOfCap[NodeNif](text.len div BYTES_EACH)
+  var
+    at = 0
+    open: seq[int]  # le stuna'u be ro jgena poi na pu se fanmo
+
+  template add(kind_read: KindNif, start, ending: int; number_read = 0) =
+    ## jmina pa jgena le fanmo be le liste
+    result.nodes.add NodeNif(
+      kind: kind_read, has_escape: has_escape, first: int32(start), count: int32(ending - start),
+      next: int32(result.nodes.len + 1), number: number_read,
+    )
+
   while true:
-    reader.skipWhitespace
-    if reader.at >= text.len: break
-    result.add reader.readNode
+    while text.isAt(at, WHITESPACE): inc at
+    if at >= text.len: break
+    var has_escape = false
+    case text[at]
+    of '(':
+      let start = at + 1
+      at = text.skipIdentifier(if text.isAt(start, {'.'}): start + 1 else: start, has_escape)
+      open.add result.nodes.len
+      add(KindNif.Compound, start, at)
+    of ')':
+      if open.len == 0: text.refuse(at, "pa jgena")
+      result.nodes[open.pop].next = int32(result.nodes.len)
+      inc at
+    of '"':
+      let start = at + 1
+      at = text.skipLiteral(start, has_escape)
+      add(KindNif.Literal, start, at)
+      inc at
+    of DIGITS, '-':
+      let start = at
+      at = text.skipNumber(start)
+      add(KindNif.Number, 0, 0, text.number(start, at))
+    of OPENERS_IDENTIFIER, '\\':
+      let start = at
+      at = text.skipIdentifier(start, has_escape)
+      add(KindNif.Identifier, start, at)
+    else: text.refuse(at, "pa jgena")
+    if at < text.len and text[at] notin ENDS_TOKEN: text.refuse(at, "lo kutle'u .a `(` .a `)`")
+  if open.len > 0: text.refuse(at, "`)` poi fanmo le jgena")
+
+
+iterator roots*(module: ModuleNif): int =
+  ## le stuna'u be ro jgena poi no jgena cu vasru ke'a ta'i lo porsi
+  var k = 0
+  while k < module.nodes.len:
+    yield k
+    k = int(module.nodes[k].next)
+
+
+iterator children*(module: ModuleNif, k: int): int =
+  ## le stuna'u be ro jgena poi pa jgena cu vasru ke'a no'u lo drata jgena ku'o ta'i lo porsi
+  let ending = int(module.nodes[k].next)
+  var child = k + 1
+  while child < ending:
+    yield child
+    child = int(module.nodes[child].next)
+
+
+func roots*(module: ModuleNif): seq[int] =
+  ## le liste be ro stuna'u poi le mintu rapli cu dunda ke'a
+  for k in module.roots: result.add k
+
+
+func children*(module: ModuleNif, k: int): seq[int] =
+  ## le liste be ro stuna'u poi le mintu rapli cu dunda ke'a
+  for child in module.children(k): result.add child
+
+
+func text*(module: ModuleNif, k: int): string =
+  ## le tcita be lo jgena poi vasru lo tcita .e lo jgena be'o .a le cmene .a le lerfu pe lo lerpoi
+  ##   .i ro basysni cu selga'i fi lo stuzi
+  ##   .i va'o lo nu le jgena cu mulna'u kei le jalge cu kunti
+  let
+    first = int(module.nodes[k].first)
+    ending = first + int(module.nodes[k].count)
+  if not module.nodes[k].has_escape: return module.source.substr(first, ending - 1)
+  var at = first
+  while at < ending:
+    if module.source[at] == '\\':
+      let (letter, next) = module.source.readEscape(at + 1)
+      result.add letter
+      at = next
+    else:
+      result.add module.source[at]
+      inc at
+
+
+func isEscaped(module: ModuleNif, k: int): bool {.used.} =  # selpli ne'i `merge.nim`
+  ## jdice lo du'u xu kau lo cmene .a lo lerpoi be pa jgena cu vasru su'o basysni
+  module.nodes[k].has_escape
+
+
+template letters(module: ModuleNif, k: int): untyped {.used.} =  # selpli ne'i `merge.nim`
+  ## datcme lo lerfu pe le selci'a poi pa jgena cu jarco ke'a ku'o secau lo nu fukpi
+  ##   .i ro basysni cu stali
+  module.source.toOpenArray(
+    int(module.nodes[k].first), int(module.nodes[k].first + module.nodes[k].count) - 1)
+
+
+func isNamed*(module: ModuleNif, k: int, name: string): bool =
+  ## jdice lo du'u xu kau `text` cu dunda `name`
+  ##   .i le fancu cu fukpi no da va'o lo nu no basysni cu zvati
+  if module.nodes[k].has_escape: return module.text(k) == name
+  if int(module.nodes[k].count) != name.len: return false
+  let first = int(module.nodes[k].first)
+  for n in 0 ..< name.len:
+    if module.source[first+n] != name[n]: return false
+  true
