@@ -1670,7 +1670,7 @@ ni'o **`suites/test_draw.nim` cu cipra lo nu pixra ta'i lo jbena
   .i ro tanxe pe pa pinpoi cu sepli ro datyta'e pe le pinpoi pa rajypau
   .i ro linji cu pencu no tanxe
   .i ro namcu cu klani lo mulna'u `pixel`
-  .i pa srejge .e pa pagbu poi ca'o kalri cu selxra ta'i le papri
+  .i pa srejge cu selxra ta'i le papri
 
 ni'o **`browser/suite_layers.nim` .e `browser/suite_editor.nim` cu cipra le papri ne'i
     `headless Chromium`**
