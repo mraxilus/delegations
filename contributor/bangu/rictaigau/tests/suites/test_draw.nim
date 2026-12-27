@@ -279,7 +279,9 @@ suite "Internal: Drawing of live text":
       places = parts[0].laidOut(parts.whole, Language.Lojban).places
     check places[^1].kind == KindPlace.Error
     check places[^1].lines == @[EXAMPLE_ERROR.head, EXAMPLE_ERROR.rule]
-    check places[^1].title.startsWith(Language.Lojban.stopped(["sumti-tail"]) & " ")
+    let hint = places[^1].title.splitLines
+    check hint.len == 3 and hint[0] == Language.Lojban.stopped(["sumti-tail"])
+    check hint[1] == Language.Lojban.classes(hint[2].split(' ').len) and "BRIVLA" in hint[2]
     check drawing.count_errors == 1
     check "class=\"box err\"" in drawing.html
 
