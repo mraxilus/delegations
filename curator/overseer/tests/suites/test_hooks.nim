@@ -139,6 +139,11 @@ func citedBare(message: string): seq[string] =
   checkReferencesBare(message).mapIt(it.brief.split('`')[1])
 
 
+func directoriesJudged(command, directory: string): seq[string] =
+  ## List directory of each `git` command of shell text that rules of branch hold.
+  command.commandsJudged(directory).mapIt(it.directory)
+
+
 func lineArchitect(text: string; uuid = "u1"; is_queued = false): string =
   ## Write transcript line of message Architect typed, with `uuid`, `timestamp` and `sessionId`.
   ##   Message typed inside model turn arrives queued, as attachment `queued_command`.
@@ -508,10 +513,10 @@ suite "Hooks":
 
     # Read push of script as push of turn, and directory of git in script.
     check isTurnWriting([Call(name: "Bash", command: "bash -c 'git push -u origin x'")])
-    check directoryCommand("/usr/bin/git -C /other commit", "/work") == "/other"
-    check directoryCommand("bash -c \"git -C /other commit\"", "/work") == "/other"
-    check directoryCommand("sh -c 'cd /other && git push'", "/work") == "/other"
-    check directoryCommand("sh -c 'ls' && git push", "/work") == "/work"
+    check directoriesJudged("/usr/bin/git -C /other commit", "/work") == @["/other"]
+    check directoriesJudged("bash -c \"git -C /other commit\"", "/work") == @["/other"]
+    check directoriesJudged("sh -c 'cd /other && git push'", "/work") == @["/other"]
+    check directoriesJudged("sh -c 'ls' && git push", "/work") == @["/work"]
 
 
   test "git reads in heredoc that shell runs, and in text of `eval`, `su` and `watch`":
@@ -533,7 +538,7 @@ suite "Hooks":
       check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
       check checkBashCoordinator(forced).mapIt(it.rule) == @["koch.coordinator-act"]
     check commandsGit("cat > x.md <<'EOF'\ngit push --force\nEOF\n").len == 0  # file, no shell
-    check directoryCommand("bash <<'EOF'\ngit -C /other push\nEOF\n", "/work") == "/other"
+    check directoriesJudged("bash <<'EOF'\ngit -C /other push\nEOF\n", "/work") == @["/other"]
 
 
   test "commit is judged by checkout it acts in, past read of git in other checkout before it":
@@ -545,10 +550,10 @@ suite "Hooks":
       "N=\"$(git -C /other rev-parse HEAD)\"; ", "N=\"`git -C /other rev-parse HEAD`\" && ",
       "git -C /other fetch -q; ", "sh -c 'cd /other && git log'; ",
     ]:
-      for writing in ["git commit -m \"$N\"", "git push -u origin x", "git merge --no-edit x"]:
-        check directoryCommand(reading & writing, "/work") == "/work"
-        check directoryCommand("cd /tree && " & reading & writing, "/work") == "/tree"
-    check directoryCommand("git -C /other log && git status", "/work") == "/other"  # first read
+      for writing in ["git commit -m \"$N\"", "git push -u origin x", "git rebase x"]:
+        check directoriesJudged(reading & writing, "/work") == @["/work"]
+        check directoriesJudged("cd /tree && " & reading & writing, "/work") == @["/tree"]
+    check directoriesJudged("git -C /other log && git status", "/work").len == 0  # read alone
     check commandsGitIn("git -C /a commit; cd /b && git -C c commit; git log", "/work")
       .mapIt((it.arguments[0], it.directory)) ==
       @[("commit", "/a"), ("commit", "/b/c"), ("log", "/b")]  # each in its own directory
@@ -4066,12 +4071,45 @@ suite "Hooks":
 
 
   test "git command reads checkout it acts in, so worktree holds its own branch":
-    check directoryCommand("git commit -m x", "/work/tree") == "/work/tree"
-    check directoryCommand("git -C /other commit", "/work/tree") == "/other"
-    check directoryCommand("git -C sub commit", "/work/tree") == "/work/tree/sub"
-    check directoryCommand("cd /other && git push", "/work/tree") == "/other"
-    check directoryCommand("cd \"sub\" && git -C deeper push", "/work") == "/work/sub/deeper"
-    check directoryCommand("ls && git status", "/work") == "/work"
+    check directoriesJudged("git commit -m x", "/work/tree") == @["/work/tree"]
+    check directoriesJudged("git -C /other commit", "/work/tree") == @["/other"]
+    check directoriesJudged("git -C sub commit", "/work/tree") == @["/work/tree/sub"]
+    check directoriesJudged("cd /other && git push", "/work/tree") == @["/other"]
+    check directoriesJudged("cd \"sub\" && git -C deeper push", "/work") == @["/work/sub/deeper"]
+    check directoriesJudged("ls && git status", "/work").len == 0  # read alone
+
+
+  test "each commit of one line is judged by branch of its own checkout":
+    # Case: line that committed on work branch, then on `main` in second checkout, passed, since
+    #     branch of first commit judged both (row of #1983).
+    #   Domain: both orders of two checkouts, read of other one, amend of pushed head, and line
+    #       that commits nothing.
+    let
+      root = createTempDir("delegations_", "_judged")
+      tree = root & "_tree"
+    defer:
+      removeDir(root)
+      removeDir(tree)
+    for command in [
+      "init -q -b main", "-c user.name=t -c user.email=t@t commit -q --allow-empty -m x",
+      "worktree add -q -b curator/x " & tree.quoteShell,
+      "update-ref refs/remotes/origin/main refs/heads/main",
+    ]:
+      discard root.git(command)
+    let
+      on_main = "git -C " & root.quoteShell & " commit -m x"
+      on_branch = "git -C " & tree.quoteShell & " commit -m x"
+    check checkBashCheckouts(root, root, on_branch).len == 0
+    for line in [
+      on_main, on_branch & " && " & on_main, on_main & " && " & on_branch,
+      "cd " & tree.quoteShell & " && git commit -m x; cd " & root.quoteShell & "; git commit -m y",
+    ]:
+      checkpoint line
+      check checkBashCheckouts(root, tree, line).mapIt(it.rule) == @["koch.commit-to-main"]
+    check checkBashCheckouts(root, root, "git log; " & on_branch).len == 0  # read of `main`
+    check checkBashCheckouts(root, tree, "git commit --amend").mapIt(it.rule) ==
+      @["koch.history-rewrite"]  # HEAD stands on remote
+    check checkBashCheckouts(root, root, "ls && git status").len == 0
 
 
   test "gh api write reads as tool whose rules it shares":
