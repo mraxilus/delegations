@@ -98,6 +98,10 @@
 ##   .i ku'i va'o lo nu zo lu .a zo to cu ca'o kalri kei le pagbu poi vasru le kravla cu selfa'o le
 ##       fanmo be le selci'a gi'e se tcidu pa roi
 ##
+## ni'o va'o lo nu no famvla cu fanmo pa kravla kei ro bavla'i valsi cu nenri le kravla
+##   .i ro pagbu cu se tcidu ta'i lo nu le famvla cu se ciska to `readClosed` toi
+##   .i ku'i va'o lo nu le gerna cu to'e curmi la'e di'u kei le famvla cu fanmo bu'u pa pu stuzi
+##
 ## ni'o lo ni lo selci'a cu clani cu se jimte no da
 ##   .i se ki'u bo le genturfa'i cu pilno `seq` .e `Table` ca lo nu le samtci cu gunka to
 ##       `STYLE.md §4` toi
@@ -2370,6 +2374,68 @@ func levelsExcess(terminals: openArray[Terminal], trees: openArray[Node]): Optio
     at = split.inner
 
 
+func addClosers(terminals: openArray[Terminal], closed: var seq[Terminal], places: var seq[int]) =
+  ## fukpi ro genvla `closed` gi'e jmina lo famvla pe ro kravla poi no famvla cu fanmo ke'a
+  ##   .i le famvla cu se jmina pu le famvla poi fanmo lo drata kravla poi sruri .a le fanmo
+  ##   .i `places` cu dunda le stuna'u pe ro genvla ne'i `terminals`
+  ##   .i li -1 cu sinxa pa famvla poi se jmina
+  var opened: seq[Selmaho]
+  template close(count: int) =
+    ## jmina lo famvla pe ro kravla poi se lidne lo pamoi be `count` kravla
+    while opened.len > count:
+      closed.add CLOSERS[OPENERS.find(opened.itemLast)].toTerminal
+      places.add -1
+      opened.setLen(opened.high)
+  for i in 0 ..< terminals.len:
+    let terminal = terminals[i]
+    if terminal.isAmong({OPENERS[0], OPENERS[1], OPENERS[2]}): opened.add Selmaho(int(terminal))
+    elif terminal.isAmong({CLOSERS[0], CLOSERS[1], CLOSERS[2]}):
+      let opener = OPENERS[CLOSERS.find(Selmaho(int(terminal)))]
+      var k = opened.high
+      while k >= 0 and opened[k] != opener: dec k
+      if k >= 0:
+        close(k + 1)
+        opened.setLen(k)
+    closed.add terminal
+    places.add i
+  close(0)
+
+
+func dropClosers(node: var Node, places: openArray[int]) =
+  ## vimcu ro famvla poi `addClosers` pu jmina ke'a gi'e basti le stuna'u pe ro drata genvla
+  var count = 0
+  for k in 0 ..< node.children.len:
+    if node.children[k].is_terminal:
+      if places[node.children[k].at] < 0: continue
+      node.children[k].at = places[node.children[k].at]
+    else: node.children[k].dropClosers(places)
+    if count < k: node.children[count] = move(node.children[k])
+    inc count
+  node.children.setLen(count)
+
+
+func readClosed(
+    chart: var Chart, terminals: openArray[Terminal], excess: Option[int], trees: var seq[Node]
+): ReadingGrammar =
+  ## tcidu lo genvla ta'i lo nu lo famvla pe ro kravla cu se ciska
+  ##   .i se ki'u bo ro valsi poi se lidne pa kravla poi ca'o kalri cu nenri le kravla
+  ##   .i lo mecraijva poi mulno na ka'e jdice la'e di'u
+  ##   .i mupli fa lo'u to na broda le'u noi da'i zo to cu selfa'o zo na ne'i ke'a
+  ##   .i va'o lo nu le gerna cu to'e curmi kei le famvla cu fanmo bu'u pa pu stuzi to
+  ##       `readWhole` toi
+  ##   .i mupli fa lo'u lu do klama cu xamgu le'u
+  var
+    closed: seq[Terminal]
+    places: seq[int]
+  if excess.isNone: terminals.addClosers(closed, places)
+  if closed.len > terminals.len:
+    result = chart.readWhole(closed, none(int), trees)
+    if result.is_read:
+      trees.itemLast.dropClosers(places)
+      return
+  result = chart.readWhole(terminals, excess, trees)
+
+
 func readPart(
     terminals: openArray[Terminal], part: Slice[int], trees: var seq[Node], deep: var Option[int]
 ): bool =
@@ -2380,7 +2446,7 @@ func readPart(
   ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   var
     chart: Chart
-    reading = chart.readWhole(
+    reading = chart.readClosed(
       terminals.toOpenArray(part.a, part.b), terminals.toOpenArray(part.a, part.b).nestExcess, trees
     )
   if not reading.is_read:
@@ -2644,9 +2710,9 @@ func readTree(
   var chart: Chart
   let split = terminals.toParts(0, terminals.len)
   if split.parts.len == 1 and split.inner == terminals.len:
-    return chart.readWhole(terminals, terminals.nestExcess, trees)
+    return chart.readClosed(terminals, terminals.nestExcess, trees)
   if not terminals.buildText(result, trees):
-    result = chart.readWhole(terminals, none(int), trees)
+    result = chart.readClosed(terminals, none(int), trees)
 
 
 func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
@@ -2776,7 +2842,7 @@ func markPart(charts: var ChartsKept, terminals: openArray[Terminal], part: Slic
   ##       lo ricpau poi mapti `CLL 21.1` to `addRemains` toi
   ##   .i `charts` cu ralte le mulcmi pe le pagbu
   var trees: seq[Node]
-  let reading = charts.whole.readWhole(
+  let reading = charts.whole.readClosed(
     terminals.toOpenArray(part.a, part.b), terminals.toOpenArray(part.a, part.b).nestExcess, trees
   )
   if reading.is_read:
