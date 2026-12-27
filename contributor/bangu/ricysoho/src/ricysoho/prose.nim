@@ -408,7 +408,7 @@ func isClosingLohu(words: openArray[Occurrence], alive: openArray[int]): bool =
     template word: untyped = words[k]
       ## lo datcme be le valsi
       ##   .i `let` zbasu lo fukpi be le valsi
-    if not word.reading.is_word: continue
+    if not word.isRead: continue
     if is_quoting:
       is_quoting = false
       continue
