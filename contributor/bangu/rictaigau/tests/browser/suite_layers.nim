@@ -80,7 +80,7 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo lerfu be ro cmalu selci'a poi le papri .e le gunka cu fendi ke'a
     ##   .i pa lerfu poi na kunti cu mapti ro drata
   LENGTH_CUT = 7  ## le traji klani be lo lerfu be pa cmalu selci'a
-  COPIES_WORD_MOST = 24
+  COPIES_WORD_MOST = 22
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
     ##   .i ca lo nu ro nu pagre pa jgena cu fukpi le selci'a kei le klani cu du li ji'i 121000
@@ -386,7 +386,7 @@ proc runSuite() {.async.} =
   for k, text in texts:
     let nif = text.nifRead
     expectThat nif == nifs[k], "page reads NIF native build gives: " & text
-    expectThat draw.drawn(nif, Language.English).html == trees[k],
+    expectThat text.treeRead == trees[k],
         "tree draws as native build draws: " & text
   ended "Tree of each case takes NIF and drawing that native build gives"
 

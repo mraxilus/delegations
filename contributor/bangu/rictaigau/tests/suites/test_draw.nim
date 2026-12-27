@@ -137,6 +137,17 @@ func places(text: string, language: Language): seq[Place] =
   for drawing in text.drawings(language): result.add drawing.places
 
 
+func svgs(text: string, language: Language): string =
+  ## le selci'a be ro pixra be pa jboselci'a be'o ta'i le porsi
+  for drawing in text.drawings(language): result.add drawing.svg
+
+
+func count(places: seq[Place], group: GroupNotice): int =
+  ## le klani be lo srera .a lo pagbu poi no genvla cu vasru ke'a vu'o poi se jdice `group`
+  ##   .i pa karda pe pa valsi poi zvati pa srera cu na se kancu ki'u lo nu le tanxe cu se kancu
+  places.countIt(it.group == some(group) and it.kind in {KindPlace.Error, KindPlace.Unread})
+
+
 func readPool(): seq[ReadingDrawn] =
   ## tcidu ro boi bimoi se ciska pe lo selci'agri ta'i lo nu tcidu le mulselci'a
   ##   .i ro le selci'a cu se kansa le selci'a be fi `NIF` be'o pe vo'a .e ro jgena be ri
@@ -146,24 +157,13 @@ func readPool(): seq[ReadingDrawn] =
     result.add (texts[k][0], nif, nif.readModule)
 
 
-func countLeaves(module: ModuleNif, k: int, tag: string): tuple[nodes, words: int] =
-  ## va'o lo nu `tag` cmene `rivbi` kei kancu lo pagbu pe `rivbi` ge'u zi'e poi cnita le jgena
-  ##   .i va'o lo datkancu lo genvla poi cnita le jgena
-  ##   .i kancu ji'a lo valsi poi le se kancu cu vasru ke'a
-  if module.nodes[k].kind != KindNif.Compound: return
-  let
-    children = module.children(k)
-    is_leaf = children.len > 0 and module.nodes[children[^1]].kind == KindNif.Literal
-  if is_leaf:
-    if (tag == "rivbi") == (module.text(k) == "rivbi"):
-      result.nodes = 1
-      for child in children:
-        if module.nodes[child].kind == KindNif.Literal: inc result.words
-    return
-  for child in children:
-    let counts = module.countLeaves(child, tag)
-    result.nodes += counts.nodes
-    result.words += counts.words
+func countLeaves(module: ModuleNif, k: int, is_unread: bool): int =
+  ## le klani be lo genvla .a lo pagbu poi no genvla cu vasru ke'a be'o poi `k` cu vasru ke'a
+  if module.nodes[k].kind != KindNif.Compound: return 0
+  let children = module.children(k)
+  if children.len > 0 and module.nodes[children[^1]].kind == KindNif.Literal:
+    return ord(is_unread == (module.text(k) == "rivbi"))
+  for child in children: result += module.countLeaves(child, is_unread)
 
 
 type Rectangle = tuple[x, y, width, height: int]
@@ -226,32 +226,19 @@ let POOL = readPool()
 
 
 
-suite "Internal: Drawing of live text":
-  test "Each word draws one card, in order of its bytes, and line counts each word":
+suite "Internal: Drawing of tree":
+  test "Each unit and each part that no unit holds draws one card, in order of its bytes":
     check POOL.len >= COUNT_TEXTS_LEAST
     for reading in POOL:
-      let drawing = drawn(reading.nif, Language.Lojban)
-      var words, unread: int
       for n, drawn_part in reading.module.drawings(Language.Lojban):
         let
           part = reading.module.parts[n]
-          terminals = reading.module.countLeaves(part, "")
-          units = reading.module.countLeaves(part, "rivbi")
-        words += terminals.words
-        unread += units.words
-        var
-          count_cards = 0
-          starts: seq[int]
-        for place in drawn_part.places:
-          if place.height != 0: continue
-          inc count_cards
-          if place.kind in {KindPlace.Word, KindPlace.Unread}:
-            starts.add place.lines[2].split("–")[0].parseInt
+          cards = drawn_part.places.filterIt(it.kind in {KindPlace.Word, KindPlace.Unread})
+          starts = cards.mapIt(it.lines[2].split("–")[0].parseInt)
         check starts == starts.sorted
-        check count_cards >= terminals.nodes + units.nodes
-      check drawing.count_words == words
-      check drawing.count_unread == unread
-      check drawing.count_parts == reading.module.parts.len
+        for (kind, is_unread) in [(KindPlace.Word, false), (KindPlace.Unread, true)]:
+          check cards.countIt(it.kind == kind) == reading.module.countLeaves(part, is_unread)
+
 
   test "Boxes of one row hold disjoint columns, a column apart, each over its own columns":
     for reading in POOL:
@@ -294,7 +281,7 @@ suite "Internal: Drawing of live text":
 
   test "Each number of drawing is whole pixels, so native and JavaScript builds write it alike":
     for reading in POOL:
-      let svg = drawn(reading.nif, Language.Lojban).html
+      let svg = reading.module.drawings(Language.Lojban).mapIt(it.svg).join
       for attribute in ["x=\"", "y=\"", "width=\"", "height=\"", "points=\""]:
         var at = svg.find(attribute)
         while at >= 0:
@@ -313,16 +300,14 @@ suite "Internal: Drawing of live text":
 
 
   test "Error node draws box at byte grammar stops, naming its rule and what it needs":
-    let
-      drawing = drawn(readTextParts(EXAMPLE_ERROR.text).reading.toNifParts, Language.Lojban)
-      places = EXAMPLE_ERROR.text.drawings(Language.Lojban)[0].places
+    let places = EXAMPLE_ERROR.text.drawings(Language.Lojban)[0].places
     check places[^1].kind == KindPlace.Error
     check places[^1].lines == @[EXAMPLE_ERROR.head, EXAMPLE_ERROR.rule]
     let hint = places[^1].title.splitLines
     check hint.len == 4 and hint[0 .. 1] == @["i", Language.Lojban.stopped(["sumti-tail"])]
     check hint[2] == Language.Lojban.classes(hint[3].split(' ').len) and "BRIVLA" in hint[3]
-    check drawing.count_errors == 1
-    check "class=\"box err\"" in drawing.html
+    check EXAMPLE_ERROR.text.places(Language.Lojban).count(GroupNotice.Manual) == 1
+    check "class=\"box err\"" in EXAMPLE_ERROR.text.svgs(Language.Lojban)
 
 
   test "Error node of text nested too deep names last word that it can and says why, since no " &
@@ -350,35 +335,29 @@ suite "Internal: Drawing of live text":
       "mi klama le zarci .i ".repeat(60) & EXAMPLE_ERROR.text,  # bu'u lo namcu poi zmadu li 1 ki'o
     ]
     for text in texts:
-      let drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
-      var count = 0
-      for place in text.places(Language.Lojban):
-        if place.kind != KindPlace.Error: continue
-        check (">" & place.lines[0] & "<") in drawing.html
-        inc count
-      check count >= 1
+      let
+        errors = text.places(Language.Lojban).filterIt(it.kind == KindPlace.Error)
+        svgs = text.svgs(Language.Lojban)
+      check errors.len >= 1
+      for error in errors: check (">" & error.lines[0] & "<") in svgs
 
 
   test "Stop before end of text draws as error, and stop at its end as na mulno":
     for (text, group, head, rule) in EXAMPLES_GROUP:
       checkpoint text
-      let drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
-      var count = 0
-      for place in text.places(Language.Lojban):
-        if place.kind != KindPlace.Error: continue
-        check place.group == some(group)  # ja'i `groupStop` .e `toGroupNotice`
-        check place.lines == @[head, rule]
-        inc count
-      check count == 1
-      check drawing.count_errors == (if group == GroupNotice.Manual: 1 else: 0)
-      check drawing.count_incomplete == (if group == GroupNotice.Incomplete: 1 else: 0)
-    let
-      error = drawn(readTextParts(EXAMPLES_GROUP[0].text).reading.toNifParts, Language.Lojban)
-      open = drawn(readTextParts(EXAMPLES_GROUP[1].text).reading.toNifParts, Language.Lojban)
-    check "class=\"card err\"" in error.html  # le valsi poi zvati le stuzi
-    check ">ne'i sentence<" in error.html  # le jufra poi ca'o kalri cu krasi bu'u li 0
-    check "class=\"box inc\"" in open.html
-    check open.status == "1 pagbu · 3 valsi · 0 srera · 1 na mulno · 0 valsi poi na se tcidu"
+      let
+        places = text.places(Language.Lojban)
+        errors = places.filterIt(it.kind == KindPlace.Error)
+      check errors.len == 1
+      check errors[0].group == some(group)  # ja'i `groupStop` .e `toGroupNotice`
+      check errors[0].lines == @[head, rule]
+      check places.count(GroupNotice.Manual) == ord(group == GroupNotice.Manual)
+      check places.count(GroupNotice.Incomplete) == ord(group == GroupNotice.Incomplete)
+    let (error, open) = (EXAMPLES_GROUP[0].text.svgs(Language.Lojban),
+        EXAMPLES_GROUP[^1].text.svgs(Language.Lojban))
+    check "class=\"card err\"" in error  # le valsi poi zvati le stuzi
+    check ">ne'i sentence<" in error  # le jufra poi ca'o kalri cu krasi bu'u li 0
+    check "class=\"box inc\"" in open
 
 
   test "Each start of a correct text that ends a word draws no error":
@@ -386,22 +365,21 @@ suite "Internal: Drawing of live text":
     for k in 1 .. words.len:
       let text = words[0 ..< k].join(" ")
       checkpoint text
-      check drawn(readTextParts(text).reading.toNifParts, Language.Lojban).count_errors == 0
+      check text.places(Language.Lojban).count(GroupNotice.Manual) == 0
 
 
   test "Word no unit holds draws level its reason and its place give":
     for (text, group) in EXAMPLES_REFUSED:
       checkpoint text
-      let drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
-      var count = 0
-      for place in text.places(Language.Lojban):
-        if place.kind != KindPlace.Unread: continue
+      let
+        places = text.places(Language.Lojban)
+        unread = places.filterIt(it.kind == KindPlace.Unread)
+      check unread.len >= 1
+      for place in unread:
         check place.group == some(group)  # ja'i `groupStop` .e `toGroupNotice`
-        inc count
-      check count >= 1
-      if group == GroupNotice.Incomplete: check drawing.count_incomplete >= 1
+      if group == GroupNotice.Incomplete: check places.count(GroupNotice.Incomplete) >= 1
       if group == GroupNotice.Note:
-        check drawing.count_errors == 0 and drawing.count_incomplete == 0
+        check places.count(GroupNotice.Manual) == 0 and places.count(GroupNotice.Incomplete) == 0
 
 
   test "Each error says its reason in language of page, and lists each class that fits there":
@@ -463,15 +441,6 @@ suite "Internal: Drawing of live text":
     check errors[0].lines == @["srera · ku", "nitcu selbri-4 tail-terms"]
     check rawLine(some("ku"), ["selbri-4", "tail-terms"], "sentence").startsWith(
         errors[0].lines.join(" · "))
-
-
-  test "Each count of a line is its digits":
-    let
-      text = "mi klama le zarci .i do klama le zarci .i ko klama le zarci"
-      drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
-    check drawing.count_words == 14  # lo namcu poi vasru re lerfu
-    check drawing.status ==
-      "3 pagbu · 14 valsi · 0 srera · 0 valsi poi na se tcidu"  # lo lerfu cu sinxa lo cmavo pe `PA`
 
 
   test "Window of drawing holds each mark that touches its columns, whole, and no other mark":
