@@ -17,11 +17,11 @@
 
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
 
-import ricysoho/[layers, prose, samples]
+import ricysoho/[layers, nif_read, prose, samples]
 import ricysoho/samples/citri_lo_glibau
 
 import ../../src/browser/[lessons, text_layers]
-from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
+from ../../src/browser/draw {.all.} import nil  # to `parts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     toParagraphs, wordClass
 from ../../src/browser/sentences import toSentences
@@ -80,7 +80,7 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo lerfu be ro cmalu selci'a poi le papri .e le gunka cu fendi ke'a
     ##   .i pa lerfu poi na kunti cu mapti ro drata
   LENGTH_CUT = 7  ## le traji klani be lo lerfu be pa cmalu selci'a
-  COPIES_WORD_MOST = 391
+  COPIES_WORD_MOST = 24
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
     ##   .i ca lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 5000
@@ -853,17 +853,17 @@ proc runSuite() {.async.} =
       "samples offer article"
   ended "Credit of article sample names article, links its revision, history and licence"
 
-  # pa nu pagre pa tricu cu fukpi no panzi to `VII.1` toi
-  #   .i pa nu fukpi pa jgena cu fukpi ro jgena poi zvati ne'i ri
-  #   .i se ki'u bo pa nu fukpi ca ro nu pagre cu fukpi pa jgena ta'i le ni ri cu condi
+  # pa nu pagre pa tricu cu fukpi no liste be lo jgena to `VII.1` toi
+  #   .i ro jgena be pa selci'a cu zvati pa liste
+  #   .i se ki'u bo pa nu fukpi ca ro nu pagre cu fukpi ro jgena be le mulno selci'a
   block:
     var words, copies, nodes: int
     for k, text in texts:
       let
-        parts = draw.readParts(nifs[k])
+        module = nifs[k].readModule
         reading = text.readTextMarked
       copiesWatched()
-      discard draw.whole(parts)
+      discard draw.whole(module, draw.parts(module))
       nodes += reading.tree.counted
       copies += copiesCounted()
       words += reading.occurrences.len
