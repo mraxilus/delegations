@@ -212,6 +212,7 @@ func sentences*(nif: string): seq[Slice[int]] =
   var
     terminals: seq[TerminalNif]
     trees: seq[Node]
-  for node in nif.readModule:
-    if not node.text.startsWith('.'): trees.add node.toTree(terminals)
+  let module = nif.readModule
+  for k in module.roots:
+    if not module.text(k).startsWith('.'): trees.add module.toTree(k, terminals)
   trees.walked(terminals).sentences.sortedByIt(it.a)
