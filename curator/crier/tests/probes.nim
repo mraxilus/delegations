@@ -1,9 +1,10 @@
 ## Do once what person waits on crier for, so `koch check-costs` can count it.
 ##   Each finding here is fixed text, so probe does same work in each run.
+##   Each names file of its own, as findings of whole tree do, since tables group rows by file.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils]
+import std/[options, sequtils, sugar]
 import ../../tallier/src/tallier/probes
 import ../src/crier
 
@@ -19,25 +20,47 @@ const  #  Fix findings that probes render.
   COUNT_FINDINGS = 20  ## Count findings of one run of check that fails, as person meets it.
 
 
+func notices(): seq[Notice] =
+  ## Copy finding into files and lines of their own.
+  for k in 1..COUNT_FINDINGS:
+    result.add FINDING
+    result[^1].path = "pga/algebra_" & $k & ".nim"
+    result[^1].line = 9 * k
+
+
+let
+  NOTICES = notices()  ## Hold findings of run, so no probe counts their making.
+  FIXES = NOTICES.mapIt(it.dup(group = GroupNotice.Auto))
+    ## Hold same findings as run that fixes each of them gives them.
 var WRITTEN = 0  ## Hold bytes written, so compiler drops no probe; mutable since probes write it.
 
 
 proc renderLines() {.apart.} =
   ## Render findings of run that fails, one on each line, as hook and runner read them.
-  WRITTEN += FINDING.repeat(COUNT_FINDINGS).render(Form.Line).len
+  WRITTEN += NOTICES.render(Form.Line).len
 
 
 proc renderTerminal() {.apart.} =
   ## Render same findings for person at terminal, in color.
-  WRITTEN += FINDING.repeat(COUNT_FINDINGS).render(Form.Terminal, is_colored = true).len
+  WRITTEN += NOTICES.render(Form.Terminal, is_colored = true).len
 
 
 proc renderEnd() {.apart.} =
   ## Render table and sentence that close run.
-  for row in FINDING.repeat(COUNT_FINDINGS).renderTally: WRITTEN += row.len
+  for row in NOTICES.renderTally: WRITTEN += row.len
 
 
-renderLines()
-renderTerminal()
-renderEnd()
-if WRITTEN == 0: quit "Probes must write text."
+proc renderFixes() {.apart.} =
+  ## Render row of each file that run of `fix` rewrote.
+  for row in FIXES.renderRows(is_fixed = true): WRITTEN += row.len
+
+
+proc main() =
+  ## Run each probe once, and leave by failure where one writes nothing, since it does no work then.
+  for probe in [renderLines, renderTerminal, renderEnd, renderFixes]:
+    let before = WRITTEN
+    probe()
+    if WRITTEN == before: quit "Each probe must write text."
+
+
+main()
