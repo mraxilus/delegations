@@ -40,9 +40,10 @@ const  # lo stodi pe le cipra
     ##   .i le girzu poi vasru le pamoi cu jibni va'o le pamoi klani gi'e darno va'o le remoi
   TEXT_MARKED = "mi <b>klama</b> &amp; do"  ## pa selci'a poi vasru lo sinxa pe `HTML`
   WORD_LONG = "tarci".repeat(40)  ## pa valsi poi zmadu ro linji lo ka clani
-  TEXTS_OPENED = [TEXT_TALE, "\n\nmi klama\n\n\ndo klama\n\n\n\nti\n", "mi " & WORD_LONG & " do klama",
-      "  mi" & " ".repeat(90) & "klama\tle zarci" & " ".repeat(70) & "do", "ко'а клама 🙂 " &
-      "ле зарджи ".repeat(9)]
+  TEXTS_OPENED = [TEXT_TALE, "\n\nmi klama\n\n\ndo klama\n\n\n\nti\n",
+      "mi " & WORD_LONG & " do klama",
+      "  mi" & " ".repeat(90) & "klama\tle zarci" & " ".repeat(70) & "do",
+      "ко'а клама 🙂 " & "ле зарджи ".repeat(9)]
     ## ro selci'a poi le pamoi pixra cu muvdu no valsi pe ke'a
     ##   .i ri vasru lo kunti linji .e pa clani valsi .e so'i kunti lerfu .e lo drata lerfu
   LINES_READ = 80  ## le klani be lo linji be pa selci'a poi zmadu le se viska

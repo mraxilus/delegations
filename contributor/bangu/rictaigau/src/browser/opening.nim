@@ -69,8 +69,8 @@ when defined(js):
   proc main() =
     ## basti le mupli le romoi se ciska be le prenu
     ##   .i le samtci na xruti le pu stuzi pe le se viska
-    ##   .i se ki'u bo pa se viska poi na zvati le krasi be le papri cu sinxa lo nu le prenu cu muvdu
-    ##       le papri to `opened` pe `text_layers.nim` toi
+    ##   .i se ki'u bo pa se viska poi na zvati le krasi be le papri cu sinxa lo nu le prenu cu
+    ##       muvdu le papri to `opened` pe `text_layers.nim` toi
     HISTORY.scrollRestoration = cstring"manual"
     let held = keptAll()
     if held.len > 0: DOCUMENT.getElementById("editor").innerHTML = cstring(plain($held[0].text))
