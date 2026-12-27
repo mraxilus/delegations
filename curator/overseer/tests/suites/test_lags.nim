@@ -65,6 +65,18 @@ suite "Items":
     check itemsRepository(LOCK, lock).len == 0  # whole repository is no folder of it
 
 
+  test "lock names package outside where one address is not this repository":
+    # Case: tsicrepu locks ricysoho of this repository beside nim-stew, and rickuhi locks it alone.
+    #   Domain: address of this one with folder and without, other one alone, no item, no JSON.
+    let
+      inside = ("knoller", ADDRESS_REPOSITORY & "?subdir=curator%2Fknoller", COMMIT_KNOLLER)
+      whole = ("whole", ADDRESS_REPOSITORY & ".git", COMMIT_KNOLLER)
+      outside = ("nim-stew", "https://github.com/status-im/nim-stew", COMMIT_OTHER)
+    check textLock([inside, outside]).isNamingOutside and textLock([outside]).isNamingOutside
+    check not textLock([inside, whole]).isNamingOutside
+    for lock in ["{}", "[]", "{\"items\": 1}", "not json at all"]: check not lock.isNamingOutside
+
+
 
 suite "Notice":
   test "notice names count, folder gone and commit git lacks, and nothing where folder holds still":

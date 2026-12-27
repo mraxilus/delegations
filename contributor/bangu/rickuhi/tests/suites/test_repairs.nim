@@ -24,6 +24,9 @@ const  #  Bound texts and samples.
   SEED = 0
   TEXTS_DAMAGED = 12  ## Count damaged sentences for each kind of damage.
   TEXTS_QUOTING = 5  ## Count those that hold quotation of `zoi` too.
+  TEXTS_PARTED = 20  ## Count texts of two damaged sentences.
+  COUNT_PARTED_LEAST = 10
+    ## Require as many of those in parts, with fault past first sentence; 24 seeds gave 18 to 20.
   QUOTATION = "la'o gy a B gy"  ## Give quotation that takes place of word in those.
   LENGTH_DAMAGED = 7  ## Bound words of sentence to damage, since search grows with them.
   CLASSES_ERASING = ["FAhO", "SA", "SI", "SU"]  ## List classes that hide fault, so none repairs it.
@@ -39,6 +42,13 @@ const  #  Bound texts and samples.
     ##   Those open or close part that holds sentences, and `.i ni'o` needs one before it (21.1).
   WORDS_BOUND = ["li'u", "lu", "to", "to'i", "toi", "tu'e", "tu'u"]
     ## List words of those but `ni'o`, which opens sentence, so damaged one holds none.
+  MARKS_PAIRED = [
+    ("\"", "\"", "lu", "li'u"), ("`", "`", "lu", "li'u"), ("“", "”", "lu", "li'u"),
+    ("„", "“", "lu", "li'u"), ("«", "»", "lu", "li'u"), ("(", ")", "to", "toi"),
+    ("[", "]", "to'i", "toi"),
+  ]
+    ## List each pair of quote marks or brackets, beside words that it stands for.
+  MARKS_TURNING = ["\"", "`", "“"]  ## List marks that open quotation after space or opening mark.
   COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair.
   COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those.
 
@@ -144,6 +154,25 @@ func sentencesShort(): seq[string] =
     if words.len notin 2..LENGTH_DAMAGED or not sentence.isReading: continue
     if words.allIt(it notin WORDS_CUTTING and it.allCharsInSet(strutils.Letters + {'\''})):
       result.add sentence
+
+
+func written(text, opening, closing, word_opening, word_closing: string): string =
+  ## Write words in place of pair of marks, and leave pauses out.
+  ##   Opening one follows space, and one mark can stand for both words.
+  text.replace(" " & opening, " " & word_opening & " ").replace(closing, " " & word_closing)
+    .pieces.join(" ")
+
+
+func isMarkable(text, closing, word_opening, word_closing: string): bool =
+  ## Test whether marks can stand for words of text.
+  ##   Mark that turns opens second quotation right after one that opens, so it closes no empty one.
+  ##   Mark can neither touch first word after `zoi`, which space or period ends (19.10).
+  let words = text.splitWhitespace
+  for at in 0..<words.high:
+    if words[at+1] != word_closing: continue
+    if at > 0 and words[at-1] in LUT_WORDS_BY_CLASS["ZOI"]: return false
+    if words[at] == word_opening and closing in MARKS_TURNING: return false
+  true
 
 
 proc damaged(sentence, other: string, damage: Damage): string =
@@ -888,6 +917,106 @@ suite "Internal: Repairs inside Quotation":
 
 
 
+suite "Internal: Repairs beside Quote Marks":
+  test "Mark stays on word beside change, since space before it turns it":
+    let text = "mi cusku \"mi klma\" .i do sipna"
+    proc mended(sought, word: string, is_added = false): string =
+      ## Put word in place of other one, or before it.
+      let first = text.find(sought)
+      text.mend(Repair(span: first .. (if is_added: first - 1 else: first + sought.high)), word)
+
+    check mended("klma", "klama") == "mi cusku \"mi klama\" .i do sipna"
+    check mended("klma", "") == "mi cusku \"mi\" .i do sipna"
+    check mended("mi klma", "do", true) == "mi cusku \"do mi klma\" .i do sipna"
+    check mended("mi klma", "do") == "mi cusku \"do\" .i do sipna"
+    check mended("\" .i", "klama", true) == "mi cusku \"mi klma klama\" .i do sipna"
+    check mended("\"mi", "lu", true) == "mi cusku lu \"mi klma\" .i do sipna"
+    check text.mend(Repair(span: 10..11)) == "mi cusku \"klma\" .i do sipna"
+    check text.mend(Repair(span: 9..9)) == "mi cusku mi klma\" .i do sipna"
+    check text.mend(Repair(span: 9..9), "zo") == "mi cusku zo mi klma\" .i do sipna"
+    check text.mend(Repair(span: 17..17), "li'u") == "mi cusku \"mi klma li'u .i do sipna"
+    check "(«klma»)".mend(Repair(span: 3..6), ".alis.") == "(«.alis.»)"
+    # Word after closing mark, or after `lu` itself, takes space.
+    check "(mi)klma".mend(Repair(span: 4..7), "klama") == "(mi) klama"
+    check "\"lumi klma\"".mend(Repair(span: 3..4), "do") == "\"lu do klma\""
+    # Pause goes with word that it touches, where mark stands after both.
+    check "\"do .klma\"".mend(Repair(span: 5..8)) == "\"do\""
+    check "\"do . .klma.\"".mend(Repair(span: 7..10)) == "\"do.\""
+    check "\".alis. klma\"".mend(Repair(span: 8..11)) == "\".alis.\""
+    check "\".klma.\"".mend(Repair(span: 2..5), "klama") == "\".klama.\""
+
+
+  test "Mark is word of its own, beside word or sign that it touches":
+    for (text, words) in [
+      ("mi pleji ($5) «mi klma»", @["mi", "pleji", "(", "$5", ")", "«", "mi", "klma", "»"]),
+      ("\"(-$5.5)\".i do", @["\"", "(", "-$5.5", ")", "\"", "i", "do"]),
+    ]:
+      checkpoint text
+      check text.words.mapIt(text[it]) == words
+
+
+  test "Repair takes only word of quotation out, where mark after it still closes one":
+    for (opening, closing, _, _) in MARKS_PAIRED:
+      # Text reads either way, since quotation can end with text, but holds other sentences then.
+      let
+        text = "mi cusku " & opening & "klma" & closing & " .i do sipna"
+        emptied = text.replace("klma", "")
+      checkpoint text
+      check emptied.isReading
+      check (emptied in text.textsRepaired) == (closing notin MARKS_TURNING)
+
+
+  test "Quotation of `zoi` closes on each side of mark, or in place of it":
+    for (opening, closing, _, _) in MARKS_PAIRED:
+      let text = "mi cusku " & opening & "zoi gy. sun" & closing & " .i do sipna"
+      checkpoint text
+      check text.textsRepaired == [
+        "zoi sun gy. sun»", "zoi sun. sun»", "zoi gy. gy»", "zoi gy. gy", "zoi gy. sun gy»",
+        "zoi gy. sun gy", "zoi gy. sun» gy",
+      ].mapIt("mi cusku " & opening & it.replace("»", closing) & " .i do sipna")
+    check "mi cusku la'o gy. (Sun)".textsRepaired == [
+      "mi cusku la'o gy. gy", "mi cusku la'o gy. (Sun gy", "mi cusku la'o gy. (Sun) gy",
+    ]
+
+
+  test "Repairs beside marks are those beside words for them, over damaged sentences":
+    let sentences = sentencesShort().filterIt(it.splitWhitespace.allIt(it notin WORDS_BOUND))
+    for k, (opening, closing, word_opening, word_closing) in MARKS_PAIRED:
+      for damage in Damage:
+        var text = sentences.sample.damaged(sentences.sample, damage)
+        while text.isReading or text.splitWhitespace.anyIt(it.isOpening or it in WORDS_BOUND):
+          text = sentences.sample.damaged(sentences.sample, damage)
+        let
+          # Put sentence between other ones of quotation, or alone in it, with and without pauses.
+          inner = [
+            text, "." & text.replace(" ", " .") & ".", "mi klama .i " & text & " .i coi",
+          ][(k + ord(damage)) mod 3]
+          marked = "mi cusku " & opening & inner & closing & " .i do sipna"
+          worded = marked.written(opening, closing, word_opening, word_closing)
+          (faults, faults_worded) = (marked.faultsText, worded.faultsText)
+        checkpoint marked
+        checkpoint worded
+        check faults.len == faults_worded.len
+        for (fault, fault_worded) in zip(faults, faults_worded):
+          let
+            texts = marked.textsRepaired(fault)
+              .mapIt(it.written(opening, closing, word_opening, word_closing)).deduplicate
+            texts_worded = worded.textsRepaired(fault_worded).mapIt(it.pieces.join(" "))
+          for (some, other) in [(texts, texts_worded), (texts_worded, texts)]:
+            let lost = some.filterIt(it notin other)
+            check not lost.anyIt(it.isMarkable(closing, word_opening, word_closing))
+
+
+  test "No character that spells word is mark, so search can skip those":
+    for character in strutils.Letters + Digits + Whitespace + {'\'', ',', '.'}:
+      let text = "mi cusku " & character & "mi klama" & character & " do"
+      checkpoint text
+      check text.readTextMarked.occurrences.allIt(
+        it.reading.toTerminal.isNone or $it.reading.toTerminal.get notin CLASSES_BOUND
+      )
+
+
+
 suite "Internal: Laws of Repairs":
   test "Each repair makes text read, and fault of grammar alone has one, over corpora":
     var (count_faults, count_repairs) = (0, 0)
@@ -943,3 +1072,22 @@ suite "Internal: Laws of Repairs":
         inc count
         checkpoint text
         check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+
+
+  test "Parts of live text hold faults of whole text, over pairs of damaged sentences":
+    let sentences = sentencesShort()
+    var count = 0
+    for _ in 1..TEXTS_PARTED:
+      var pair: array[2, string]
+      for sentence in pair.mitems:
+        while sentence.isReading:  # Empty one reads, so each is drawn once.
+          sentence = sentences.sample.damaged(sentences.sample, rand(Damage))
+      let
+        text = pair.join(" .i ")
+        parts = text.readTextParts.reading
+        faults = text.faultsText
+      checkpoint text
+      check text.faults(parts.toNifParts) == faults
+      if parts.tree.children.len > 1 and faults[^1].span.a > pair[0].len: inc count
+    checkpoint $count
+    check count >= COUNT_PARTED_LEAST

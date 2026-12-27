@@ -21,6 +21,13 @@ proc text*(id: cstring): string = $byId(id).textContent.to(cstring)
 proc isShown*(id: cstring): bool {.importjs:
   "(document.getElementById(#).getClientRects().length > 0)".}
   ## Tell whether element has place on page.
+proc isApart*(id, id_other: cstring): bool {.importjs: """((id, id_other) => {
+  const [one, other] = [id, id_other].map(
+    name => document.getElementById(name).getBoundingClientRect());
+  return one.right <= other.left || other.right <= one.left || one.bottom <= other.top ||
+    other.bottom <= one.top;
+})(#, #)""".}
+  ## Tell whether boxes of two elements share no place.
 proc count*(selector: cstring): int {.importjs: "document.querySelectorAll(#).length".}
   ## Count elements that selector finds.
 proc press*(key, code: cstring, has_alt = false) {.importjs:
@@ -86,6 +93,23 @@ proc measureHidden*(): int {.importjs: """(() => {
   return Math.round(text.bottom - card.top);
 })()""".}
   ## Count pixels of last syllable that open card hides at end of long page; below 0 where none.
+proc repeatHeard*(count: int) {.importjs: """(count => {
+  const heard = document.getElementById('heard');
+  heard.innerHTML = heard.innerHTML.repeat(count);
+})(#)""".}
+  ## Repeat syllables that page wrote, so they fill lines of wide window without minutes of speech.
+proc roomsLeft*(): seq[float] {.importjs: """(() => {
+  const heard = document.getElementById('heard'), edge = heard.getBoundingClientRect().right;
+  const boxes = [...heard.children].map(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect();
+  });
+  return boxes.flatMap((box, i) => i > 0 && box.top > (boxes[i - 1].top + boxes[i - 1].bottom) / 2
+    ? [edge - boxes[i - 1].right - box.width] : []);
+})()""".}
+  ## List pixels that each line but last leaves free, past letters that start next line.
+  ##   Mark can start line too, since browser breaks one on each side of button.
 
 
 

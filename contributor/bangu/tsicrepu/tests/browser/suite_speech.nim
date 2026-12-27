@@ -29,6 +29,7 @@ when compileOption("profiler"):
 import std/[asyncjs, jsffi, sequtils, strutils]
 
 import ../../app/page/[exchanges, files, words]
+from ../../app/page/browser import countBelow, scrollToEnd
 import ../../src/tsicrepu/waves
 import ../suites/scorer
 import ./[probes, report]
@@ -48,6 +49,11 @@ const  #  Fix what each mode reads, and what it expects.
   PEAK_LEAST = 0.8  ## Fix least loudest sample of syllable that card plays, of 1.
   EDGE_MOST = 0.05  ## Fix loudest sample in first and last millisecond of it, since step clicks.
   LIKENESS_LEAST = 0.95  ## Fix least correlation of syllable played with same part of recording.
+  COPIES_HEARD = 200
+    ## Fix how often suite repeats 7 syllables of `SPOKEN`, so text is longer than each window.
+  ROOM_MOST = 10.0
+    ## Fix most pixels that line leaves free past letters that start next one.
+    ##   Space after pause takes 6 of them, and margins of two buttons take 3.
   SHARE_QUIET = 0.5
     ## Fix level of recording that stands for quiet microphone.
     ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
@@ -140,6 +146,43 @@ proc checkPlayed() {.async.} =
   discard byId("card-play").click()
   discard byId("clear").click()
   expectThat countPlaying() == 0, "page that is emptied plays nothing"
+
+
+
+proc checkWidth() =
+  ## Hold that each part is as wide as bar of page, and that line breaks at its edge alone.
+  ##   Fault that it pins: text stopped at 828 pixels in every wider window (#1920).
+  let heard = byId("heard").getBoundingClientRect()
+  for selector in [".brand", ".row", "#status", ".about", ".about summary"]:
+    let left = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().left.to(float)
+    expectThat abs(left - heard.left.to(float)) < 1, "`" & selector & "` starts where text does"
+  for selector in [".tools", ".row", "#status", ".about"]:
+    let right = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().right.to(float)
+    expectThat abs(right - heard.right.to(float)) < 1, "`" & selector & "` ends where text does"
+
+  # Read each line of long text.
+  let rooms = roomsLeft()
+  expectThat rooms.len > 0, "long text takes more than one line"
+  if rooms.len == 0: return
+  report "lines\t" & $(rooms.len + 1) & "\t" & $rooms.max
+  expectThat rooms.allIt(it < ROOM_MOST), "line breaks at edge of page alone; got `" & $rooms.max &
+      "` pixels free"
+
+
+
+proc checkTimes() =
+  ## Hold that panel of times hides no syllable, and that page at its end stays there.
+  ##   Faults that it pins: open panel stood over last lines of text, and page that grew as panel
+  ##       opened followed new syllables no more.
+  for is_open in [true, false]:
+    scrollToEnd()
+    expectThat WINDOW.scrollY.to(float) > 0 and countBelow() == 0, "long page stands at its end"
+    discard byId("times-open").click()
+    expectThat "times".isShown == is_open, "button opens times, then closes them"
+    expectThat countBelow() == 0, "page stays at its end; got `" & $countBelow() & "` pixels below"
+    if not is_open: break
+    WINDOW.scrollTo(0, 0)
+    expectThat isApart("times", "heard"), "panel of times stands beside text"
 
 
 
@@ -336,6 +379,13 @@ proc runStretched() {.async.} =
   let found = toSeq(readOutside().items)
   expectThat found.len == 0, "no words outside table, and none past its box; got `" &
       found.mapIt($it).join("`, `") & "`"
+
+  # Read long text with card and panel closed, then with panel open.
+  discard byId("card-close").click()
+  discard byId("times-close").click()
+  repeatHeard(COPIES_HEARD)
+  checkWidth()
+  checkTimes()
 
 
 proc run() {.async.} =

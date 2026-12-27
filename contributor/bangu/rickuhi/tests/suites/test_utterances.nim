@@ -50,6 +50,7 @@ const  #  List words of random texts, and bounds of what they hold.
   DEPTH_MAX = 3  ## Bound speeches inside one another, so that texts stay short.
   COUNTS_LEAST: array[Reason, int] = [420, 2060, 120, 740]
     ## Require as many `di'u` of each reason; run gave 567, 2,758, 160 and 994.
+  COUNT_PARTED_LEAST = 230  ## Require as many texts of several parts; run gave 309.
   COUNT_ERRORS_LEAST = 160  ## Require as many texts that no longer read; run gave 221.
   COUNT_CORPORA_LEAST = 1980  ## Require as many sentences in texts of parser; run gave 2,654.
   SUMTI = ["la .alis.", "lo gerku ku", "mi", "do", "di'u", "di'u", "la'e di'u", "la'e di'u"]
@@ -215,7 +216,9 @@ randomize(SEED)
 
 suite "Internal: Sentences Before":
   test "Random texts hold sentences, and give each di'u one, as they were written":
-    var counts: array[Reason, int]
+    var
+      counts: array[Reason, int]
+      count_parted = 0
     for _ in 1..TEXTS_RANDOM:
       let written = textRandom()
       checkpoint written.text
@@ -225,8 +228,15 @@ suite "Internal: Sentences Before":
       check MARK_ERROR notin nif
       check nif.sentences == sentences
       check nif.references({KindPronoun.Utterance}) == written.references
+      let
+        parts = written.text.readTextParts.reading
+        parts_nif = parts.toNifParts
+      check parts_nif.sentences == sentences
+      check parts_nif.references({KindPronoun.Utterance}) == written.references
+      if parts.tree.children.len > 1: inc count_parted
       for reason in written.reasons: inc counts[reason]
-    checkpoint $counts
+    checkpoint $counts & " " & $count_parted
+    check count_parted >= COUNT_PARTED_LEAST
     for reason in Reason: check counts[reason] >= COUNTS_LEAST[reason]
 
 

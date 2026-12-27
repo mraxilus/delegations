@@ -4,13 +4,13 @@
 ##   |-------------------|-------------------------------------------------------------------------|
 ##   | lo cmene          | lo smuni                                                                |
 ##   |-------------------|-------------------------------------------------------------------------|
-##   | `Word`            | lo namcu pe lo stecmi pe `LIST_GISMU`                              |
-##   |                   | le stecmi cu gismu ja cmavo                                        |
+##   | `Word`            | lo namcu pe lo stecmi pe `LIST_GISMU`                                   |
+##   |                   | le stecmi cu gismu ja cmavo                                             |
 ##   | `kind(w)`         | lo klesi be le valsi                                                    |
 ##   |                   | le valsi cu du lo gismu to `CLL 4.4` toi .a lo cmavo poi ponse lo rafsi |
-##   | `word(text)`      | lo stecmi poi lo valsi pe ke'a du `text`                        |
-##   | `wordRafsi(text)` | lo valsi poi lo cmarafsi po'u `text` sinxa ke'a to `CLL 4.6` toi  |
-##   | `wordsStem(text)` | lo gismu poi `text` rafsi ke'a gi'e vasru vo lerfu to `CLL 4.6` toi  |
+##   | `word(text)`      | lo stecmi poi lo valsi pe ke'a du `text`                                |
+##   | `wordRafsi(text)` | lo valsi poi lo cmarafsi po'u `text` sinxa ke'a to `CLL 4.6` toi        |
+##   | `wordsStem(text)` | lo gismu poi `text` rafsi ke'a gi'e vasru vo lerfu to `CLL 4.6` toi     |
 ##   | `selmaho(text)`   | lo selma'o be lo cmavo po'u `text` ja'i lo cmene pe `CLL 20`            |
 ##   |-------------------|-------------------------------------------------------------------------|
 ##
