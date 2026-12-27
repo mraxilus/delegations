@@ -8,6 +8,7 @@
 ##   | way     | which way limb runs, as sensor on it has   | tip, off base, by length of limb     |
 ##   | bone    | how far two parts of one body are apart    | length, all time                     |
 ##   | touch   | chance that two hands are joined           | near each other, as far as it goes   |
+##   | solid   | how thick limb or trunk is about its line  | out of those that it may not meet    |
 ##   |---------|--------------------------------------------|--------------------------------------|
 ##
 ##   Each source that is there adds its terms, and one that is not adds nothing.
@@ -22,6 +23,8 @@
 ##   Correction goes smoothly over time, and place itself need not: hand may jolt, as guess has it.
 ##   Window holds some moments, evenly apart, and takes its storage once, as it is opened.
 ##     So live dance settles its last two seconds again and again, and nothing is allocated.
+##   Solids that stand in each other push apart, and arms of joined hands are left to caller.
+##     Cost: body is no row of round limbs, so measured dancers stand in each other at times too.
 ##   Each round takes line for each bend, solves it, and goes there only if cost falls.
 ##     So answer never fits worse than guess did.
 ##     Cost: it finds nearest rest from guess on, and forearm that guess has backward may stay so.
@@ -42,12 +45,20 @@ type  #  Define what sources say, and window that holds it.
     base*, tip*: P
     length*: float  ## Hold it in metres.
 
+  Solid*[P: enum] = object  ## Define body about line between two parts.
+    base*, tip*: P
+    thick*: float  ## Hold how far its skin stands off that line, in metres.
+
   Sight* = object  ## Define line on which camera read part; default one saw nothing.
     at*: Vector  ## Hold place of camera.
     way*: Vector  ## Hold way from camera, one long.
     chance*: float  ## Hold chance that reading is right, from nought to one.
 
   Work[P: enum] = seq[array[P, Vector]]  ## Define one vector for each part at each moment.
+
+  Press = object  ## Define where two solids stand nearest, and way from second to first there.
+    way: Vector  ## Hold it one long, or nought where they stand clear of each other.
+    along_a, along_b: float  ## Hold place on each solid, as share from its base.
 
   Said[P: enum] = object  ## Define all that was said, and what each term weighs in this round.
     moments: int
@@ -57,6 +68,9 @@ type  #  Define what sources say, and window that holds it.
     ways: seq[Option[Vector]]  ## Hold them sensor by sensor, moment by moment.
     pairs: seq[array[2, P]]  ## Hold parts that may be joined.
     chances, weights_touch: seq[float]  ## Hold them pair by pair, moment by moment.
+    solids: seq[Solid[P]]
+    aparts: seq[array[2, int]]  ## Hold solids that may not meet, two and two.
+    presses: seq[Press]  ## Hold them pair by pair of solids, moment by moment.
     guesses: seq[Row[P, 3]]
     sights: seq[array[P, Sight]]  ## Hold them camera by camera, moment by moment.
     weights_sight: seq[array[P, float]]
@@ -79,6 +93,8 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
   OPEN_TOUCH = 0.5  ## Weigh hands that are open so much against joined ones at one place.
   OPEN_LEAST = 1e-4  ## Leave so much doubt to touch that is certain.
   SPREAD_BEND = 0.04  ## Set how far correction may bend from moment to moment.
+  SPREAD_PRESS = 0.03  ## Set how far solid may stand in other one, past what flesh gives.
+  GIVE = 0.02  ## Let flesh of two solids give so much before it counts.
 
 const  #  Bound work of settling.
   ROUNDS_MAX = 25  ## Bound rounds, each of which takes line for each bend.
@@ -93,11 +109,16 @@ const  #  Bound work of settling.
 
 func initWindow*[P: enum](
   moments: int; bones: openArray[Bone[P]]; cameras = 1; straps: openArray[int] = [];
-  pairs: openArray[array[2, P]] = []
+  pairs: openArray[array[2, P]] = []; solids: openArray[Solid[P]] = [];
+  aparts: openArray[array[2, int]] = []
 ): Window[P] =
   ## Open window for so many moments, cameras, sensors on bones, and pairs that may be joined.
+  ##   Solids that `aparts` names two and two stay out of each other.
   for strap in straps:
     doAssert strap in 0..<bones.len, &"Sensor must be on bone; got `{strap}` of `{bones.len}`."
+  for apart in aparts:
+    for solid in apart:
+      doAssert solid in 0..<solids.len, &"Solid must be told; got `{solid}` of `{solids.len}`."
   let work = newSeq[array[P, Vector]](moments)
   Window[P](
     lead: work,
@@ -105,13 +126,16 @@ func initWindow*[P: enum](
     places: work,
     pull: work,
     said: Said[P](
+      aparts: @aparts,
       bones: @bones,
       chances: newSeq[float](moments * pairs.len),
       guesses: newSeq[Row[P, 3]](moments),
       moments: moments,
       pairs: @pairs,
+      presses: newSeq[Press](moments * aparts.len),
       runs: newSeq[Vector](moments * bones.len),
       sights: newSeq[array[P, Sight]](moments * cameras),
+      solids: @solids,
       straps: @straps,
       ways: newSeq[Option[Vector]](moments * straps.len),
       weights_sight: newSeq[array[P, float]](moments * cameras),
@@ -221,11 +245,25 @@ iterator joined[P](said: Said[P]): tuple[i, moment: int, a, b: P, chance: float]
       yield (i, moment, pair[0], pair[1], said.chances[i])
 
 
+iterator faced[P](said: Said[P]): tuple[i, moment: int, a, b: Solid[P]] =
+  ## Walk solids that may not meet and are settled.
+  for i in 0..<said.presses.len:
+    let
+      (moment, apart) = (i mod said.moments, said.aparts[i div said.moments])
+      (a, b) = (said.solids[apart[0]], said.solids[apart[1]])
+    if said.isHeld(moment, {a.base, a.tip, b.base, b.tip}): yield (i, moment, a, b)
+
+
 
 #[ Terms ]#
 
 func across(sight: Sight, off: Vector): Vector = off - sight.way * dot(off, sight.way)
   ## Take from way off camera what runs along sight.
+
+
+func on[P](row: array[P, Vector]; solid: Solid[P]; along: float): Vector =
+  ## Find place on line of solid, by share from its base.
+  row[solid.base] * (1.0 - along) + row[solid.tip] * along
 
 
 func bend[P](work: Work[P]; moment: int; part: P): Vector =
@@ -247,6 +285,10 @@ func rightness(sight: Sight, square: float): tuple[right, wrong: float] =
 func closeness(chance, square: float): tuple[joined, open: float] =
   ## Weigh that two hands are joined, and that they are not, by square of what lies between them.
   (chance * likely(square, SPREAD_TOUCH), (1.0 - chance) * OPEN_TOUCH + OPEN_LEAST)
+
+
+func depth(a, b: Solid, gap: float): float = a.thick + b.thick - GIVE - gap
+  ## Measure how far two solids stand in each other, past what flesh gives.
 
 
 func cost[P](said: Said[P], places: Work[P]): float =
@@ -273,6 +315,10 @@ func cost[P](said: Said[P], places: Work[P]): float =
       off = places[moment][a] - places[moment][b]
       (joined, open) = closeness(chance, dot(off, off))
     result -= WEIGHT_TOUCH * ln(joined + open)
+  for i, moment, a, b in said.faced:
+    let near = closest(
+      places[moment][a.base], places[moment][a.tip], places[moment][b.base], places[moment][b.tip])
+    result += 0.5 * (max(0.0, depth(a, b, near.gap)) / SPREAD_PRESS)^2
 
 
 func weigh[P](said: var Said[P], places: Work[P]) =
@@ -290,6 +336,13 @@ func weigh[P](said: var Said[P], places: Work[P]) =
       off = places[moment][a] - places[moment][b]
       (joined, open) = closeness(chance, dot(off, off))
     said.weights_touch[i] = WEIGHT_TOUCH * joined / (joined + open) / SPREAD_TOUCH^2
+  for i, moment, a, b in said.faced:
+    let near = closest(
+      places[moment][a.base], places[moment][a.tip], places[moment][b.base], places[moment][b.tip])
+    said.presses[i] = Press(along_a: near.t, along_b: near.u)
+    if depth(a, b, near.gap) <= 0.0: continue
+    said.presses[i].way = unit(
+      places[moment].on(a, near.t) - places[moment].on(b, near.u)).get((0.0, 0.0, 0.0))
 
 
 func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static bool) =
@@ -332,6 +385,18 @@ func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static b
       pulled(off, way * bone.length) * (1.0 / (SPREAD_WAY * bone.length)^2))
   for i, moment, a, b, chance in said.joined:
     draw(moment, b, a, (work[moment][a] - work[moment][b]) * said.weights_touch[i])
+  for i, moment, a, b in said.faced:
+    let press = said.presses[i]
+    if press.way == (0.0, 0.0, 0.0): continue  # Exact: solids that stand clear got nought.
+    let
+      off = work[moment].on(a, press.along_a) - work[moment].on(b, press.along_b)
+      least = a.thick + b.thick - GIVE
+      force = press.way *
+        (dot(press.way, pulled(off, press.way * least)) / SPREAD_PRESS^2)
+    for (part, share) in [
+      (a.base, 1.0 - press.along_a), (a.tip, press.along_a),
+      (b.base, press.along_b - 1.0), (b.tip, -press.along_b)]:
+      sum[moment][part] = sum[moment][part] + force * share
 
 
 
@@ -373,7 +438,7 @@ func settle*[P](window: var Window[P]) =
   ## Move each part to where all that was said agrees best, from guess on.
   ##   Hot path: runs once for each moment of live dance, over window of last ones.
   ##     Allocates nothing. Linear in terms of all sources, for each turn of each round.
-  ##     Took 13 ms for 21 moments of 32 parts, two cameras and four pairs of hands.
+  ##     Took 23 ms for 21 moments of 32 parts, two cameras and 128 pairs of solids.
   ##       Measured 2026-12-27 over 1,080 windows on processor of delegate, release build.
   for moment in 0..<window.len: window.places[moment] = default(array[P, Vector])
   for moment, part, at, trust in window.said.guessed: window.places[moment][part] = at

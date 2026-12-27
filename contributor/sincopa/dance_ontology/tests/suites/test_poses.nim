@@ -21,6 +21,9 @@ const
     Bone[Part](base: Part.Shoulder, tip: Part.Elbow, length: 0.29),
     Bone[Part](base: Part.Elbow, tip: Part.Hand, length: 0.31)]
   PAIRS = [[Part.Hand, Part.Held]]
+  SOLIDS = [
+    Solid[Part](base: Part.Elbow, tip: Part.Hand, thick: 0.04),
+    Solid[Part](base: Part.Shoulder, tip: Part.Held, thick: 0.10)]
   SPREAD_GUESS = 0.12  ## Let guess of model be so far off, in metres.
 
 
@@ -218,6 +221,24 @@ suite "Internal: Poses":
         if not is_joined: check gap > 0.13
 
 
+  test "limb that guess has in body comes out, and one that stands clear stays":
+    # Lay forearm across trunk that runs from shoulder to held part, so deep in it or clear of it.
+    for (off, is_clear) in [(0.05, false), (0.02, false), (0.13, true), (0.20, true)]:
+      let arm: array[Part, Vector] = [
+        Part.Shoulder: (0.0, 0.0, 1.4), Part.Elbow: (off, 0.15, 1.15),
+        Part.Hand: (off, -0.15, 1.15), Part.Held: (0.0, 0.0, 0.9)]
+      var window = initWindow[Part](MOMENTS, [], solids = SOLIDS, aparts = [[0, 1]])
+      for i in 0..<MOMENTS: window.guess(i, arm.toRow)
+      window.settle
+      let
+        row = window[MIDDLE]
+        (elbow, hand) = (row[Part.Elbow].get.value, row[Part.Hand].get.value)
+        (shoulder, held) = (row[Part.Shoulder].get.value, row[Part.Held].get.value)
+        gap = 0.5 * (elbow[0] + hand[0]) - 0.5 * (shoulder[0] + held[0])
+      if is_clear: check window[MIDDLE].off(Part.Hand, arm[Part.Hand]) < 1e-4
+      else: check gap > 0.08 and gap < 0.14
+
+
   test "sight that is likelier right pulls harder, and says more":
     var
       rng = initRand(2108)
@@ -252,7 +273,9 @@ suite "Internal: Poses":
       let
         arm = rng.drawn
         guess = rng.missed(arm)
-      var window = initWindow(MOMENTS, BONES, cameras = 2, straps = [0, 1], pairs = PAIRS)
+      var window = initWindow(
+        MOMENTS, BONES, cameras = 2, straps = [0, 1], pairs = PAIRS, solids = SOLIDS,
+        aparts = [[0, 1]])
       for i in 0..<MOMENTS:
         window.guess(i, guess[i].toRow)
         for camera in 0..1: window.see(camera, i, rng.missed(arm)[i].sighted(CAMERAS[camera], 0.7))
