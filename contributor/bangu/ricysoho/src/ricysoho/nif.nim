@@ -270,7 +270,7 @@ func escaped(text: string, is_identifier: bool): string =
 
 func toLiteral*(text: string): string =
   ## ciska pa selci'a ta'i lo lerpoi pe `NIF`
-  ##   .i pa drata selgu'a poi ciska `NIF` cu pilno ri to `#1605` toi
+  ##   .i pa drata selgu'a poi ciska `NIF` ka'e pilno ri to `#1605` toi
   '"' & escaped(text, is_identifier = false) & '"'
 
 

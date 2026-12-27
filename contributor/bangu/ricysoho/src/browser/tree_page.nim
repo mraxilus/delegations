@@ -635,14 +635,17 @@ proc drawn(id, k: int) =
   own.is_drawn[k] = true
   if STATE.form == Form.Bars:
     var line = part.toLineDrawn(own.shown, own.bounds[k], STATE.language)
-    let splice = own.lines[k].splice(line)
-    swap(own.lines[k], line)  # `line` cu se pixra ca
+    let
+      splice = own.lines[k].splice(line)
+      is_faulty = line.faults != own.lines[k].faults
+    own.lines[k] = LineDrawn()
+    own.lines[k].take(line)
     if splice.isSome:
       let words = splice.get.words
       if words.len > 0 or splice.get.count > 0:
         host.firstElementChild.spliced(splice.get.at, splice.get.count,
             cstring(part.toHtmlWords(own.shown, own.bounds[k], words, STATE.language)))
-      if line.faults != own.lines[k].faults:
+      if is_faulty:
         host.firstElementChild.followed(cstring(own.lines[k].faults))
       return
   host.removeAttribute("style")
@@ -721,7 +724,7 @@ proc hung(id: int, origins: openArray[int], count: int): seq[int] =
     let origin = if origins[k] >= 0: origins[k] else: free
     if origin >= own.hosts.len: continue
     (hosts[k], is_drawn[k]) = (own.hosts[origin], own.is_drawn[origin])
-    swap(lines[k], own.lines[origin])
+    lines[k].take(own.lines[origin])
     is_kept[origin] = true
   for k in 0 ..< own.hosts.len:
     if is_kept[k]: continue
@@ -743,7 +746,8 @@ proc hung(id: int, origins: openArray[int], count: int): seq[int] =
     hosts[k-1].place = k - 1
     next = hosts[k-1]
   (own.hosts, own.is_drawn) = (hosts, is_drawn)
-  swap(own.lines, lines)
+  own.lines = @[]
+  swap(own.lines, lines)  # `swap` cu fukpi le pamoi po'o ne'i `JavaScript`
 
 
 proc arranged(id: int, is_whole: bool) =

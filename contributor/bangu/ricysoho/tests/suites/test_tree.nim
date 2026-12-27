@@ -41,12 +41,13 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_UNFINISHED_LEAST = 5
     ## lo klani be lo nu galfi be'o poi le tcidu cu sisti pu lo fanmo ca ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 9
-  COUNT_DESCRIBED_LEAST = 22_000
+  COUNT_DESCRIBED_LEAST = 46_000
     ## lo klani be lo valsi poi le cipra cu karbi le velski be ke'a
-    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 22921
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 47937
   EDITS_SPLICED = 4  ## lo ni ro selci'a cu se galfi bu'u lo nu basti lo valsi
   PIECES_SPLICED = [" do", " ", "\n", " lu ", " klama", "a", "\n\n", " li'u ", " cu "]
     ## lo spisa poi se jmina pa selci'a bu'u lo nu basti lo valsi
+  PIECE_ERASING = " si "  ## lo spisa poi vimcu pa valsi gi'e se ki'u bo jmina pa notci
   COUNT_SPLICED_LEAST = 2400
     ## lo klani be lo pixra poi pa pagbu be ke'a cu se basti
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 2505
@@ -185,23 +186,30 @@ suite "Internal: Tree drawn from NIF":
     check texts >= COUNT_TEXTS_LEAST
 
 
-  test "Words of one description draw one HTML, over corpora":
+  test "Words of one description draw one HTML, over corpora and one random edit of each text":
     # le papri cu karbi le velski po'o
+    #   .i lo nu galfi cu jmina lo srera .e lo notci
     var
+      random = initRand(SEED)
       htmls: Table[string, string]
       words = 0
-    for (name, text) in textsCorpora():
+    for (name, whole) in textsCorpora():
       let
-        parts = text.nifWhole.toParts
-        bounds = parts.bounds(text)
-      checkpoint name
-      for k in 0 ..< parts.len:
-        let line = parts[k].toLineDrawn(text, bounds[k], Language.English)
-        check line.words.len == parts[k].words.len
-        for w in 0 ..< line.words.len:
-          let html = parts[k].toHtmlWords(text, bounds[k], w .. w, Language.English)
-          check htmls.mgetOrPut($line.words[w], html) == html  # `toMark`
-          inc words
+        at = shared(whole, whole[0 ..< random.rand(whole.len)])
+        piece = random.sample(@PIECES_SPLICED & PIECE_ERASING)
+      for text in [whole, whole[0 ..< at] & piece & whole[at .. ^1]]:
+        let
+          parts = text.nifWhole.toParts
+          bounds = parts.bounds(text)
+        checkpoint name & ": " & text
+        for k in 0 ..< parts.len:
+          let line = parts[k].toLineDrawn(text, bounds[k], Language.English)
+          check line.words.len == parts[k].words.len
+          check line.faults == parts[k].toHtmlFaults(Language.English)
+          for w in 0 ..< line.words.len:
+            let html = parts[k].toHtmlWords(text, bounds[k], w .. w, Language.English)
+            check htmls.mgetOrPut($line.words[w], html) == html  # `toMark`
+            inc words
     check words >= COUNT_DESCRIBED_LEAST and htmls.len < words
 
 

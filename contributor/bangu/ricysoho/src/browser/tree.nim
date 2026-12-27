@@ -72,11 +72,15 @@ type  # lo klesi pe lo pixra
 
   WordDrawn* = object
     ## ro da poi jdice le pixra be pa valsi be'o .e le pixra be le kunti poi lidne le bavla'i valsi
-    ##   .i re valsi poi mintu ta'i le vi dacti cu ponse le mintu selci'a be fi `HTML`
+    ##   .i re valsi poi mintu ta'i le vi dacti cu ponse le mintu selci'a be fi `HTML` bau pa bangu
     ##   .i se ki'u bo le papri cu karbi le vi dacti gi'e na karbi `HTML` noi clani
+    ##   .i ku'i lo cmene be lo linji cu ckini le bangu
+    ##   .i se ki'u bo pa nu le bangu cu cenba cu vimcu ro vi dacti to `redrawn` pe `tree_page.nim`
+    ##       toi
+    ##   .i le cmene be le selma'o na zvati
+    ##   .i ki'u bo `spelled` .e le genvla cu jdice ri
     spelled: string
     after: string  ## le selci'a poi lidne le bavla'i valsi
-    gloss: string
     marks: seq[int]
       ## le skari .e ro linji poi cnita ta'i lo namcu to `toMark` toi
       ##   .i li 0 cu sinxa lo nu no linji cu zvati pa ni gapru
@@ -623,7 +627,7 @@ func toLineDrawn*(
     part: Part, text: string, bounds: Slice[int], language: Language
 ): LineDrawn =
   ## ro da poi jdice le pixra be pa jufra
-  ##   .i re jufra poi mintu ta'i le vi dacti cu ponse le mintu jalge be `toHtmlBars`
+  ##   .i re jufra poi mintu ta'i le vi dacti cu ponse le mintu jalge be `toHtmlBars` bau pa bangu
   result.faults = part.toHtmlFaults(language)
   if part.words.len == 0: return
   result.lead = part.lead(text, bounds)
@@ -633,11 +637,20 @@ func toLineDrawn*(
     template word: untyped = result.words[w]
     let (is_stop, is_tail) = part.toSigns(w)
     (word.spelled, word.after) = part.textsAt(text, bounds, w)
-    word.gloss = part.words[w].gloss
     word.marks = newSeq[int](rows[w].len + 1)
     word.marks[0] = 4 * part.words[w].group.ord + 2 * is_stop.ord + is_tail.ord
     for row in 0 ..< rows[w].len:
       if rows[w][row] >= 0: word.marks[row+1] = part.layers.bars[rows[w][row]].toMark(w)
+
+
+func take*(into, source: var LineDrawn) =
+  ## muvgau ro da poi `source` cu vasru ke'a `into` noi kunti
+  ##   .i `swap` cu fukpi le pamoi be le re dacti ne'i `JavaScript`
+  ##   .i se ki'u bo pa nu muvgau pa kunti cu fukpi no da
+  ##   .i ku'i `swap` cu fukpi pa mulno `object` ci roi
+  swap(into.lead, source.lead)
+  swap(into.words, source.words)
+  swap(into.faults, source.faults)
 
 
 func countHosts(word: WordDrawn): int =
