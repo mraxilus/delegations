@@ -4292,10 +4292,10 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | Two cameras, 60 to 130 degrees apart | 113 mm | 95 mm | 53 mm |
 
 **Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
-couple on 2026-12-27, with one camera. The couple that dances closer had a limb deeper than 5 cm in the other
-body in 21% of the moments, and then in 1%. The other couple went from 7 to 2%. The wrists stayed
-within 2 mm. The measured bodies themselves stand so deep in 3 to 8% of the moments, since a body
-is no row of round limbs.
+couple on 2026-12-27, with one camera. The couple that dances closer had a limb deeper than 5 cm in
+the other body in 21% of the moments, and then in 1%. The other couple went from 7 to 2%. The wrists
+stayed within 2 mm. The measured bodies themselves stand so deep in 3 to 8% of the moments, since a
+body is no row of round limbs.
 
 One window of 21 moments takes 23 ms on the machine of a delegate, in a release build. It holds two
 cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last two seconds
