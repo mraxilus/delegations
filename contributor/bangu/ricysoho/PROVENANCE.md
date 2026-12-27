@@ -4571,6 +4571,10 @@ ni'o **ne'i le jufra poi cenba le valsi poi cenba po'o cu se pixra** to `#1931` 
   .i ki'u bo pa cnino valsi cu galfi le stuna'u be ro bavla'i valsi
   .i lo cmene be pa linji .e lo ni pa linji cu sraji cu se ciska va'o po'o lo nu ri cenba
   .i jdima fa lo nu le papri cu ralte le velski be ro jufra poi se pixra
+  .i jdima ji'a fa lo nu pa nu galfi cu ka'e jmina pa linji ro valsi
+  .i mupli fa lo nu pa jufra pe pa nu sitna cu cpacu lo linji poi zmadu ro drata jufra
+  .i ca la'e di'u le linji be le mulno nu sitna cu cenba le ni vo'a cu gapru ro valsi
+  .i se ki'u bo ro valsi cu se pixra za'u re'u
 
 ni'o **le pu pixra be pa ju'agri cu stali ca lo nu le genturfa'i cu tcidu pa cmalu cenba** to
     `isEditedBy` toi Verified by `browser/suite_tree.nim`.
@@ -5869,18 +5873,28 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
   .i le papri cu se merli ne'i le mintu `Chromium`
   .i `5f356eba` cu tcidu le mulno nu sitna pa roi ca ro lerfu
   .i le ca tarmi cu tcidu le jufra poi cenba po'o
-  .i ku'i le papri cu pixra le mulno nu sitna za'u re'u ca ro lerfu
-  .i se ki'u bo le nu pixra cu cpacu le ralju be le temci
-  .i `#1931` cu cusku le bavla'i gunka
+  .i `667ff544` cu pixra le mulno nu sitna za'u re'u ca ro lerfu
+  .i le ca tarmi cu pixra le valsi poi cenba po'o
+  .i pa lerfu poi se ciska bu'u le krasi cu nitcu lo zmadu temci
+  .i ki'u bo le samtci cu stuzi ro bavla'i valsi za'u re'u
   .i pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu su'e `469 ms` ne'i le genturfa'i gi'e
-      nitcu su'e `947 ms` ne'i le papri
+      nitcu su'e `526 ms` ne'i le papri
+  .i ca la'e di'u ro valsi cu cenba le linji be vo'a
+  .i `#1931` cu cusku le bavla'i gunka
 
-| quotation | letter | parser, `5f356eba` | parser | page, `5f356eba` | page |
-| --- | --- | ---: | ---: | ---: | ---: |
-| `lu …` | at its start | 154 ms, 159 ms | 49 ms, 56 ms | 809 ms, 770 ms | 617 ms, 642 ms |
-| `lu …` | at its end | 130 ms, 155 ms | 35 ms, 39 ms | 494 ms, 490 ms | 370 ms, 337 ms |
-| `to … toi` | at its start | 237 ms, 283 ms | 54 ms, 67 ms | 821 ms, 794 ms | 659 ms, 576 ms |
-| `to … toi` | at its end | 213 ms, 250 ms | 37 ms, 39 ms | 614 ms, 578 ms | 333 ms, 368 ms |
+| quotation | letter | parser, `5f356eba` | parser |
+| --- | --- | ---: | ---: |
+| `lu …` | at its start | 154 ms, 159 ms | 49 ms, 56 ms |
+| `lu …` | at its end | 130 ms, 155 ms | 35 ms, 39 ms |
+| `to … toi` | at its start | 237 ms, 283 ms | 54 ms, 67 ms |
+| `to … toi` | at its end | 213 ms, 250 ms | 37 ms, 39 ms |
+
+| quotation | letter | page, `5f356eba` | page, `667ff544` | page |
+| --- | --- | ---: | ---: | ---: |
+| `lu …` | at its start | 809 ms, 770 ms | 574 ms, 558 ms | 125 ms, 118 ms |
+| `lu …` | at its end | 494 ms, 490 ms | 305 ms, 306 ms | 76 ms, 71 ms |
+| `to … toi` | at its start | 821 ms, 794 ms | 572 ms, 596 ms | 135 ms, 137 ms |
+| `to … toi` | at its end | 614 ms, 578 ms | 353 ms, 345 ms | 80 ms, 87 ms |
 
 ni'o ca lo nu benji la .gendlin. kei le midju valsi cu nitcu `16 ms`
   .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le papri cu pixra le valsi
