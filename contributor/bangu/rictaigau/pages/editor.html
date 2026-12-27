@@ -60,9 +60,14 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor .tk { isolation: isolate; }
 /* le selci'a poi le gunka na pu tcidu ke'a cu kruca le linji ta'i le fadni
    .i ki'u bo le valsi be ri na se fendi pa dacti ze'a lo nu le gunka cu tcidu
-   .i `.opened` cu basti ri pu lo nu le samtci cu bredi to `opening.nim` toi */
+   .i `.early` cu basti ri pu lo nu le samtci cu bredi to `opening.nim` toi */
 .editor .raw, .editor .raw .col { display: inline; }
-.editor .opened, .editor .raw .tx { white-space: pre-wrap; }
+.editor .early, .editor .raw .tx { white-space: pre-wrap; }
+/* le samtci cu katna pa clani valsi pe pa stuzi be lo nu ciska po'o ta'i le vi javni
+   .i `.early` na me la'e di'u ze'a lo nu le samtci pe le papri na bredi */
+.editor .early { overflow-wrap: break-word; }
+/* no batke cu gunka pu lo nu le samtci pe le papri cu bredi */
+.page.opening .tools { visibility: hidden; }
 /* pa pagbu poi muvdu po'o cu se pixra no roi ki'u lo nu le skami cu muvdu le pu pixra be ri
    .i `contain: layout` cu go'i gi'e ku'i fanta lo nu muvdu fi le fanmo be pa ganra valsi */
 .editor .unit:not(.off) { transform: translate(0, 0); }
@@ -83,7 +88,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .open-note .tag { flex: none; padding: 0 5px; border: 1px dashed var(--open); border-radius: 4px;
   font: 11px/1.6 var(--mono); }
 .editor .unit.after .w.loose { opacity: .55; }
-.editor .tx[data-s], .editor .opened { color: var(--muted); }
+.editor .tx[data-s], .editor .early { color: var(--muted); }
 .w.hl { background: var(--accent-wash); }
 
 /* le ctuca */
@@ -254,7 +259,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .start .hint, .side .card kbd { display: none; }
 }
 </style>
-<div class="page" lang="en">
+<div class="page opening" lang="en">
   <header class="bar">
     <h1 class="brand"><span lang="jbo">ricyso'o</span> <span class="sub hidden-text"
       data-caption="Title">Lojban editor</span></h1>
@@ -290,7 +295,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
     <article class="text" data-label="Text" aria-label="Text">
       <div class="editor no-gloss no-english" id="editor" lang="jbo" contenteditable="false"
         spellcheck="false" autocapitalize="off" autocorrect="off" role="textbox"
-        aria-multiline="true" data-label="Typed" aria-label="Lojban text"
+        aria-multiline="true" aria-readonly="true" data-label="Typed" aria-label="Lojban text"
         aria-describedby="status" data-blank="">@OPENED@</div>
       <!-- le vi samtci cu se krasi `opening.nim` -->
       <script>@SCRIPT@</script>

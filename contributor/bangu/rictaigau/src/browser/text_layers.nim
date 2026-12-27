@@ -786,11 +786,13 @@ proc spareBelow(): float {.importjs:
   ## le ni le papri cu ka'e muvdu fi le dizlo to `px` toi
 proc rectAt(node: JsObject, at: int): JsObject {.importjs:
   "(function(n, a) { var r = document.createRange(); r.setStart(n, a); r.collapse(true); " &
-  "var b = r.getClientRects()[0]; if (b && b.height) return b; " &
+  "var l = r.getClientRects(), b = l[l.length - 1]; if (b && b.height) return b; " &
   "var e = n.nodeType === 3 ? n.parentElement : (n.childNodes[a] || n.childNodes[a - 1] || n); " &
   "return e.nodeType === 1 ? e.getBoundingClientRect() : r.getBoundingClientRect(); " &
   "})(#, #)".}
   ## le kurfa be pa stuzi pe le papri
+  ##   .i pa stuzi poi le samtci cu katna le linji ke'a cu ponse re kurfa
+  ##   .i ri cu krasi le bavla'i linji
   ##   .i pa kunti linji cu vasru no lerfu
   ##   .i se ki'u bo le kurfa be ri cu du le kurfa be le linji fanmo
 proc boxes(node: JsObject): seq[JsObject] {.importjs: "Array.from(#.getClientRects())".}
@@ -9664,11 +9666,27 @@ proc facesTaken() =
   if lettersWide() != old: DRAWING.renamed
 
 
+proc opened*(held: Kept) =
+  ## jarco le romoi se ciska be le prenu ca lo nu le papri cu cfari
+  ##   .i le papri cu jarco le linji pe le korbi
+  ##   .i ku'i pa prenu cu ka'e muvdu le papri ze'a lo nu le samtci cu klama to `opening.nim` toi
+  ##   .i ca la'e di'u le se viska cu stali
+  let is_scrolled = scrolledAt() > 0
+  (KEPT_KEY, KEPT_TEXT) = (held.key, held.text)
+  (ANCHOR_KEPT, CARET_KEPT) = (held.caret, held.caret)
+  changed(held.text, held.caret, is_shown = true)
+  if is_scrolled: EDITOR.focusedStill else: EDITOR.focused
+  selected(held.caret, held.caret)
+  if not is_scrolled: caretShown()
+
+
 proc wiredPage*() =
   ## jitro le stuzi be lo nu ciska .e lo batke gi'e pixra le romoi se ciska be le prenu
   ##   .i va'o lo nu le samtci cu ralte no se ciska kei jarco le lisri to `TEXT_TALE` toi
   EDITOR = byId("editor")
   EDITOR.contentEditable = cstring("true")
+  discard EDITOR.removeAttribute("aria-readonly")
+  for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("opening", false)
   wiredEditorPage()
   wiredEditor()
   wiredControls()
@@ -9689,12 +9707,7 @@ proc wiredPage*() =
   # le gunka cu tcidu le se ciska be le prenu ki'u lo nu ri ka'e barda
   #   .i pa prenu poi pu ciska cu nitcu no nu ctuca le pamoi nu samcu'a
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("met", true)
-  (KEPT_KEY, KEPT_TEXT) = (held[0].key, held[0].text)
-  (ANCHOR_KEPT, CARET_KEPT) = (held[0].caret, held[0].caret)
-  changed(held[0].text, held[0].caret, is_shown = true)
-  EDITOR.focused
-  selected(held[0].caret, held[0].caret)
-  caretShown()
+  held[0].opened
 
 
 proc wired() =
