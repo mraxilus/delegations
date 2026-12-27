@@ -281,6 +281,10 @@ func notationNamed*(language: Language, operation: Operation): string =
   $wordingText(language, LUT_OFFERED_BY_OPERATION[operation].name)
 
 
+func toWording*(operation: Operation): Wording = LUT_OFFERED_BY_OPERATION[operation].name
+  ## Find row of catalogue that names operation.
+
+
 const  #  List operators as templates write them, and sign of negation.
   SYMBOLS_OPERATOR_BINARY = ["∧", "∨", "⟑", "⟇", "∙", "∘", "+", "-"]
     ## List binary operators as templates write them, one token between spaces.
@@ -567,6 +571,18 @@ const LUT_NAME_BY_BASIS* = block:
           name &= $Rune(codepoint_subscript_zero + ord(digit) - ord('0'))
         name
   lut
+
+
+func basisSaid*(language: Language, b: Basis): string =
+  ## Name basis element for screen reader: `e 4 1`, since bold letter and small digits are not read.
+  ##   Digits stand apart, since two together would be read as one number.
+  case b
+  of Basis.scalar: $wordingText(language, TermKindScalar)
+  of Basis.scalarAnti: $wordingText(language, TermKindScalarAnti)
+  else:
+    var said = "e"
+    for digit in ($b)[1 .. ^1]: said &= " " & digit
+    said
 
 
 const  #  Bound printed term and printed multivector, in bytes.

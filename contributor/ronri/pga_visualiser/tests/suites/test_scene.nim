@@ -589,6 +589,18 @@ suite "Scene":
     check kindSaid(1.0 + POINTS[0]) == "mixed grade, nothing to draw"
 
 
+  test "every basis element says a name of its own, with its digits apart":
+    # Eye reads small digits, and ear would hear two of them as one number.
+    var names: HashSet[string]
+    for b in Basis:
+      let said = basisSaid(LANGUAGE_DEFAULT, b)
+      names.incl said
+      if b notin [Basis.scalar, Basis.scalarAnti]:
+        check said.len == 1 + 2 * int(b.grade)
+        check "e" & said[1 .. ^1].replace(" ", "") == ($b).toLowerAscii
+    check names.len == ord(Basis.high) + 1
+
+
   test "a multivector prints each coefficient that is not finite, and each term beside it":
     # Fault: infinite coefficient set floor of what prints at infinity.
     #   So `-inf 𝐞₁ + 1 𝐞₄` printed `0 𝟏` (repository issue 970).

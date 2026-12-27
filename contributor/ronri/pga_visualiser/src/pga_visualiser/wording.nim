@@ -106,8 +106,8 @@ type Wording* = enum
   TipListSearch, TipListSelect,
   TipApplyArity, TipApplyOperation, TipApplyFirst, TipApplySecond,
   TipViewMotor, TipViewAzimuth, TipViewElevation, TipViewDistance, TipViewSpeed, TipViewLens,
-  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages, TipDiagnosticsActs,
-  TipDiagnosticsProgram,
+  TipDiagnosticsCurve, TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages,
+  TipDiagnosticsActs, TipDiagnosticsProgram,
   TipDiagnosticsFrameArena, TipDiagnosticsPool, TipDiagnosticsScene,
   TipDiagnosticsPga, TipDiagnosticsAlgebra, TipDiagnosticsBoundary, TipDiagnosticsEuclidean,
   TipDiagnosticsToAlgebra, TipDiagnosticsToEuclidean,
@@ -151,9 +151,11 @@ type Wording* = enum
   NameTitle,
 
   NameHelpClose,
-  SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
-  SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
-  SayListSearch, SayListClear,
+  SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs,
+  SayMenuSaveScene, SayMenuSaveImage, SayMenuLoadScene, SayMenuDemo,
+  SayPickOperation, SayPickBack, SayPickClose, SayDiagnosticsCurve, SayDiagnosticsTimes,
+  SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
+  SayListSearch, SayListClear, SayRowDiscard,
 
   NoteListEmpty, NoteListUnmatched, NoteCoefficientsNew, NoteCoefficientsEdit, NoteDiagnostics,
   NoteDiagnosticsAbout,
@@ -278,6 +280,11 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   ],
 
   # Diagnostics: what this frame cost and what storage it stands in.
+  TipDiagnosticsCurve: [
+    Language.English:
+      "Share of the recent frames that took less than each time, from the fastest at the left to " &
+          "the slowest at the right. A long tail at the right is a frame that sometimes runs long.",
+  ],
   TipDiagnosticsFrames: [
     Language.English:
       "Milliseconds per drawn frame, oldest at the left and most recent at the right. An fps " &
@@ -561,15 +568,23 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   SayHelp: [Language.English: "help"],
   SayHelpClose: [Language.English: "close help"],
   SayHelpTabs: [Language.English: "help sections"],
+  # Word that heads each group stands apart from its buttons, so each is named whole.
+  SayMenuSaveScene: [Language.English: "save scene"],
+  SayMenuSaveImage: [Language.English: "save image"],
+  SayMenuLoadScene: [Language.English: "load scene"],
   SayMenuDemo: [Language.English: "load the orrery, at one of three sizes"],
+  SayPickOperation: [Language.English: "operation"],
   # `back` of menu over selection, which leaves operation unapplied.
   SayPickBack: [Language.English: "cancel operation"],
   SayPickClose: [Language.English: "cancel"],
+  SayDiagnosticsCurve: [Language.English: "share of frames that took less than each time"],
+  SayDiagnosticsTimes: [Language.English: "time that each recent frame took"],
   SayDiagnosticsLog: [Language.English: "log probability axis"],
   SayDiagnosticsRatio: [Language.English: "full pixel ratio"],
   SayDiagnosticsOverlay: [Language.English: "SVG overlay"],
   SayListSearch: [Language.English: "search by label or kind"],
   SayListClear: [Language.English: "clear the search"],
+  SayRowDiscard: [Language.English: "discard"],
 
   # Sentences shown in place, where control has nothing to hover.
   NoteListEmpty: [
@@ -1005,6 +1020,16 @@ func wheelWordsTaught*(
     var said: seq[string]
     for (notation, word) in taught: said.add(notation & " is " & word)
     said[0..<said.len-1].join(", ") & " and " & said[^1] & "."
+
+
+
+#[ Names Said Aloud ]#
+
+func actSaid*(language: Language, act: Wording, label: string): string =
+  ## Name button of object's row by what it does and object it does it to: `edit ground`.
+  ##   Eye reads object beside button, and ear meets button alone.
+  case language
+  of Language.English: $wordingText(language, act) & " " & label
 
 
 

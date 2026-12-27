@@ -281,6 +281,14 @@ proc lookPause*(is_paused: bool) {.importc: "guiLookPause", sideEffect.}
 proc lookKept*(): cstring {.importc: "guiLookKept", sideEffect.}
   ## Report those lines: kind, place, size and colours, parted by tabs.
 
+proc isHeard*(): bool {.importc: "guiIsHeard", sideEffect.}
+  ## Tell whether anything hears what controls say, so frame that nobody hears composes nothing.
+
+proc say*(
+  x, y, width, height: cfloat; role, name, value, states, told: cstring
+) {.importc: "guiSay", sideEffect.}
+  ## Say what control in box is; `controls.say` composes its parts.
+
 proc pointerShape*(): cstring {.importc: "guiPointerShape", sideEffect.}
   ## Name shape that pointer takes over what it stands on, as style sheets name it.
 
@@ -378,6 +386,12 @@ proc fieldNumber*(
 ): cint {.importc: "guiFieldNumber", sideEffect.}
   ## Edit number in place, by drag or by typing; `controls.editNumber` reads bits of answer.
   ##   Nim's `float` is C's `double` on every target this binds.
+
+proc isListOpen*(id: cstring): bool {.importc: "guiIsListOpen", sideEffect.}
+  ## Tell whether list that field opens stands open.
+
+proc numberShown*(): cstring {.importc: "guiNumberShown", sideEffect.}
+  ## Report text that field of number laid out last shows.
 
 proc choose*(
   id: cstring; x, y, width: cfloat; is_wanted: bool; face: Face; size: cfloat;

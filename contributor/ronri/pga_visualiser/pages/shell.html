@@ -1385,14 +1385,14 @@
 
 <canvas id="gl" tabindex="0" aria-label="@WORD:SayScene@"></canvas>
 <!-- Names that reader gave, and notation of wheel: no word of page's own. -->
-<svg id="overlay" translate="no"></svg>
+<svg id="overlay" translate="no" aria-hidden="true"></svg>
 
 <div class="chip-layer">
   <div class="chip-row">
     <!-- Named outright, not by its own text: below breakpoint name is hidden and mark
          beside it is decoration, which left button with no accessible name at all. -->
     <button class="brand drawer-toggle" id="button-drawer" type="button"
-      aria-label="@WORD:NameTitle@">
+      aria-label="@WORD:NameTitle@" aria-expanded="false">
       <span class="glyph" aria-hidden="true">@WORD:NameChipDrawer@</span>
       <span class="name">@WORD:NameTitle@</span>
     </button>
@@ -1406,10 +1406,13 @@
         >@WORD:NameChipRedo@</button>
       </div>
       <div class="toggles">
-        <button id="toggle-axes" class="on" type="button">@WORD:NameChipAxes@</button>
-        <button id="toggle-grid" class="on" type="button">@WORD:NameChipGrid@</button>
+        <button id="toggle-axes" class="on" type="button" aria-pressed="true"
+        >@WORD:NameChipAxes@</button>
+        <button id="toggle-grid" class="on" type="button" aria-pressed="true"
+        >@WORD:NameChipGrid@</button>
       </div>
-      <button class="brand" id="button-menu" type="button" aria-label="@WORD:SayChipMenu@">
+      <button class="brand" id="button-menu" type="button" aria-label="@WORD:SayChipMenu@"
+        aria-expanded="false">
         <span aria-hidden="true">@WORD:NameChipMenu@</span>
       </button>
     </div>
@@ -1453,11 +1456,13 @@
       class="button"
       id="button-save-scene"
       type="button"
+      aria-label="@WORD:SayMenuSaveScene@"
     >@WORD:NameMenuSaveScene@</button>
     <button
       class="button"
       id="button-export-png"
       type="button"
+      aria-label="@WORD:SayMenuSaveImage@"
     >@WORD:NameMenuSaveImage@</button>
   </div>
   <div class="top-menu-title">@WORD:NameMenuLoad@</div>
@@ -1466,6 +1471,7 @@
       class="button"
       id="button-load-scene"
       type="button"
+      aria-label="@WORD:SayMenuLoadScene@"
     >@WORD:NameMenuLoadScene@</button>
   </div>
   <!-- One button per size arrangement comes in, filled from `nimDemoScales` rather than
@@ -1486,14 +1492,14 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 
 <div class="selection-menu" id="selection-menu">
   <button id="selection-menu-apply" type="button">@WORD:NamePickApply@</button>
   <button id="selection-menu-edit" type="button">@WORD:NamePickEdit@</button>
   <div class="selection-menu-reveal" id="selection-menu-reveal">
-    <select id="selection-menu-select"></select>
+    <select id="selection-menu-select" aria-label="@WORD:SayPickOperation@"></select>
     <button id="selection-menu-back" type="button" aria-label="@WORD:SayPickBack@"
   >@WORD:NamePickBack@</button>
   </div>
@@ -1515,30 +1521,35 @@
       <button
         class="section-header"
         type="button"
-      ><span class="chev">&#9654;</span><span>@WORD:NameHeadApply@</span></button>
+        aria-expanded="false"
+      ><span class="chev" aria-hidden="true">&#9654;</span
+        ><span>@WORD:NameHeadApply@</span></button>
       <div class="section-body">
         <!-- Stands in place of every control below while scene holds no object to apply to. -->
         <div class="help-text" id="apply-empty" style="margin:0;" hidden>@WORD:NoteSceneEmpty@</div>
         <div id="apply-controls">
           <div class="field">
             <label>@WORD:NameApplyArity@</label>
-            <div class="toggles" id="op-arity" style="width:100%; justify-content:stretch;">
-              <button class="on" data-arity="0" type="button" style="flex:1;"
+            <div class="toggles" id="op-arity" role="group" aria-label="@WORD:NameApplyArity@"
+              style="width:100%; justify-content:stretch;">
+              <button class="on" data-arity="0" type="button" aria-pressed="true" style="flex:1;"
               >@WORD:NameApplyUnary@</button>
-              <button data-arity="1" type="button" style="flex:1;">@WORD:NameApplyBinary@</button>
+              <button data-arity="1" type="button" aria-pressed="false" style="flex:1;"
+              >@WORD:NameApplyBinary@</button>
             </div>
           </div>
           <div class="field">
             <label>@WORD:NameApplyOperation@</label>
-            <select id="op-select"></select>
+            <select id="op-select" aria-label="@WORD:NameApplyOperation@"></select>
           </div>
           <div class="field-row">
             <div class="field"><label>@WORD:NameApplyFirst@</label
-              ><select id="op-first"></select></div>
+              ><select id="op-first" aria-label="@WORD:NameApplyFirst@"></select></div>
             <div
               class="field"
               id="op-second-field"
-            ><label>@WORD:NameApplySecond@</label><select id="op-second"></select></div>
+            ><label>@WORD:NameApplySecond@</label
+              ><select id="op-second" aria-label="@WORD:NameApplySecond@"></select></div>
           </div>
           <button class="button primary" id="button-apply" type="button" style="width:100%;"
             >@WORD:NameApplyAct@</button>
@@ -1551,7 +1562,9 @@
       <button
         class="section-header"
         type="button"
-      ><span class="chev">&#9654;</span><span>@WORD:NameHeadDiagnostics@</span></button>
+        aria-expanded="false"
+      ><span class="chev" aria-hidden="true">&#9654;</span
+        ><span>@WORD:NameHeadDiagnostics@</span></button>
       <div class="section-body">
         <!-- What panel is for, as window says it above its own; rest of it is on hover. -->
         <p class="diagnostic-note" title="@WORD:NoteDiagnosticsAbout@">@WORD:NoteDiagnostics@</p>
@@ -1563,7 +1576,8 @@
              slowest, so both ends are read straight off it. Axis waits before it
              follows change and then glides to it, so lone spike ageing out of
              window does not send it travelling out and back. -->
-        <canvas class="exceedance" id="exceedance"></canvas>
+        <canvas class="exceedance" id="exceedance" role="img"
+          aria-label="@WORD:SayDiagnosticsCurve@"></canvas>
         <div class="diagnostic-legend">
           <!-- Axis and its switch travel together, so control sits beside
                words it changes rather than adrift between them. Vertical axis is
@@ -1578,11 +1592,13 @@
               class="diagnostic-toggle"
               type="button"
               aria-label="@WORD:SayDiagnosticsLog@"
+              aria-pressed="false"
             >@WORD:NameDiagnosticsLog@</button
           ></span
             ><b id="diagnostic-exceedance">&mdash;</b>
         </div>
-        <canvas class="sparkline" id="sparkline"></canvas>
+        <canvas class="sparkline" id="sparkline" role="img"
+          aria-label="@WORD:SayDiagnosticsTimes@"></canvas>
         <div class="diagnostic-line"><span>@WORD:NameDiagnosticsFrame@</span
           ><b id="diagnostic-frametime">&mdash;</b></div>
         <!-- Vertices that GPU shades for one frame, scene and scenery; window says same. -->
@@ -1599,11 +1615,14 @@
              read on device from rows below: canvas at full pixel ratio, and SVG overlay.
              All on by default; none is saved. -->
         <div class="diagnostic-line"><span>@WORD:NameDiagnosticsExperiments@</span
-          ><span class="diagnostic-experiments"
+          ><span class="diagnostic-experiments" role="group"
+            aria-label="@WORD:NameDiagnosticsExperiments@"
             ><button id="toggle-full-ratio" class="diagnostic-toggle on" type="button"
-              aria-label="@WORD:SayDiagnosticsRatio@">@WORD:NameDiagnosticsRatio@</button
+              aria-label="@WORD:SayDiagnosticsRatio@" aria-pressed="true"
+              >@WORD:NameDiagnosticsRatio@</button
             ><button id="toggle-overlay" class="diagnostic-toggle on" type="button"
-              aria-label="@WORD:SayDiagnosticsOverlay@">@WORD:NameDiagnosticsOverlay@</button
+              aria-label="@WORD:SayDiagnosticsOverlay@" aria-pressed="true"
+              >@WORD:NameDiagnosticsOverlay@</button
           ></span></div>
         <!-- Each step of drawing process, as `mean over last 200 ms (median over
              whole ring, or its mean where clock is coarse)` in ms, so reader can see
@@ -1637,7 +1656,8 @@
           >@WORD:NoteDiagnosticsClockCoarse@</p>
         <div class="diagnostic-node" data-node="build">
           <button class="diagnostic-line diagnostic-parent" type="button"
-            ><span><span class="chev">&#9654;</span>@WORD:NamePhaseBuild@</span
+            aria-label="@WORD:NamePhaseBuild@" aria-describedby="diagnostic-build"
+            ><span><span class="chev" aria-hidden="true">&#9654;</span>@WORD:NamePhaseBuild@</span
             ><b id="diagnostic-build">&mdash;</b></button>
           <div class="diagnostic-children">
             <!-- Frame's prologue: pruning focus, advancing camera tween, deriving
@@ -1656,7 +1676,9 @@
               ><b id="diagnostic-place">&mdash;</b></div>
             <div class="diagnostic-node" data-node="furniture">
               <button class="diagnostic-line diagnostic-parent" type="button"
-                ><span><span class="chev">&#9654;</span>@WORD:NamePhaseFurniture@</span
+                aria-label="@WORD:NamePhaseFurniture@" aria-describedby="diagnostic-furniture"
+                ><span><span class="chev" aria-hidden="true">&#9654;</span
+                >@WORD:NamePhaseFurniture@</span
                 ><b id="diagnostic-furniture">&mdash;</b></button>
               <!-- Two halves are not same size of thing: axes are three lines
                    however far camera stands, while lattices are however many lines
@@ -1674,7 +1696,9 @@
             </div>
             <div class="diagnostic-node" data-node="scene">
               <button class="diagnostic-line diagnostic-parent" type="button"
-                ><span><span class="chev">&#9654;</span>@WORD:NamePhaseScene@</span
+                aria-label="@WORD:NamePhaseScene@" aria-describedby="diagnostic-scene"
+                ><span><span class="chev" aria-hidden="true">&#9654;</span
+                >@WORD:NamePhaseScene@</span
                 ><b id="diagnostic-scene">&mdash;</b></button>
               <!-- Each kind with its own count beside its name, because kinds differ
                    by two orders of magnitude: point is one vertex, plane is rim of
@@ -1731,7 +1755,9 @@
              they are measured only while it stands open. -->
         <div class="diagnostic-node" data-node="sides">
           <button class="diagnostic-cut diagnostic-parent" type="button"
-            ><span class="chev">&#9654;</span>@WORD:NameDiagnosticsCut@</button>
+            aria-label="@WORD:NameDiagnosticsCut@"
+            ><span class="chev" aria-hidden="true">&#9654;</span
+            >@WORD:NameDiagnosticsCut@</button>
           <div class="diagnostic-children">
             <!-- Core names modules of both, since window's rows name same ones. -->
             <div class="diagnostic-line"><span>@WORD:NamePhasePlacing@<span
@@ -1825,9 +1851,10 @@
 
     <!-- Objects -->
     <div class="section open" data-section="objects">
-      <button class="section-header" type="button"
-        ><span class="chev">&#9654;</span><span>@WORD:NameHeadObjects@</span><span
-          class="objects-count" id="objects-count">&mdash;</span></button>
+      <button class="section-header" type="button" aria-expanded="true"
+        aria-label="@WORD:NameHeadObjects@" aria-describedby="objects-count"
+        ><span class="chev" aria-hidden="true">&#9654;</span><span>@WORD:NameHeadObjects@</span
+        ><span class="objects-count" id="objects-count">&mdash;</span></button>
       <div class="section-body">
         <div class="objects-search" id="objects-search">
           <span class="objects-search-box">
@@ -1850,11 +1877,13 @@
       <button
         class="section-header"
         type="button"
-      ><span class="chev">&#9654;</span><span>@WORD:NameHeadView@</span></button>
+        aria-expanded="false"
+      ><span class="chev" aria-hidden="true">&#9654;</span
+        ><span>@WORD:NameHeadView@</span></button>
       <div class="section-body">
         <div class="field">
           <label id="cam-motor-name">@WORD:NameViewMotor@</label>
-          <div class="coefficient-grid" id="cam-motor"></div>
+          <div class="coefficient-grid" id="cam-motor" aria-label="@WORD:NameViewMotor@"></div>
         </div>
         <div class="field-row">
           <div class="field">
@@ -1869,7 +1898,7 @@
         <div class="field-row">
           <div class="field" id="cam-distance-field">
             <label>@WORD:NameViewDistance@</label>
-            <input type="number" id="cam-distance">
+            <input type="number" id="cam-distance" aria-label="@WORD:NameViewDistance@">
           </div>
           <div class="field" id="cam-speed-field">
             <label>@WORD:NameViewSpeed@</label>
@@ -1877,7 +1906,7 @@
           </div>
           <div class="field">
             <label>@WORD:NameViewLens@</label>
-            <input type="number" id="cam-fov">
+            <input type="number" id="cam-fov" aria-label="@WORD:NameViewLens@">
           </div>
         </div>
       </div>

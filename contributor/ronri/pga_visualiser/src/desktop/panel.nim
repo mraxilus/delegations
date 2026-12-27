@@ -584,9 +584,15 @@ const LUT_ID_BY_CELL = block:
     for b in Basis: lut[grid][b] = "##" & $grid & LUT_NAME_BY_BASIS[b]
   lut
 
+const LUT_SAID_BY_BASIS = block:
+  ## Hold name that each cell says, composed once.
+  var lut: array[Basis, string]
+  for b in Basis: lut[b] = basisSaid(LANGUAGE_WINDOW, b)
+  lut
+
 
 proc layoutCoefficientGrid(
-  grid: Grid; x, top, width: float; staged: var array[Basis, float]
+  grid: Grid; x, top, width: float; staged: var array[Basis, float]; name: Wording; told: cstring
 ): tuple[bottom: float; basis: Option[Basis]; edited: Edited] =
   ## Lay out one field per basis coefficient; report which coefficient changed, and how.
   ##   Each under its basis name, each grade starting fresh line.
@@ -619,13 +625,14 @@ proc layoutCoefficientGrid(
       Control.CellName.writeAt(x_cell, line_top, cstring(LUT_NAME_BY_BASIS[b]))
       let edited = Control.Cell.editNumber(
         cstring(LUT_ID_BY_CELL[grid][b]), x_cell, line_top + heightCellName(),
-        width_cell, staged[b], STEP_COEFFICIENT,
+        width_cell, staged[b], STEP_COEFFICIENT, cstring(LUT_SAID_BY_BASIS[b]),
       )
       if edited.is_typed or edited.is_dragged or edited.is_settled:
         (result.basis, result.edited) = (some(b), edited)
       inc placed
     line_top += height_cell
   result.bottom = line_top
+  Spoken.Group.say(x, top, width, line_top - top, words(name), told)
 
 
 
@@ -744,7 +751,7 @@ proc layoutSessionForm(panel: var Panel; is_pending: bool; x, top, width: float)
   ##   Everything writes into session, never scene; nothing lands until save.
   let height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
   var y = writeName(NameRowLabel, x, top)
-  Control.Field.editText("##label", x, y, width, panel.session.get.label)
+  Control.Field.editText("##label", x, y, width, panel.session.get.label, words(NameRowLabel))
   y = writeName(NameRowInk, x, y + height_field + GAP_FIELD)
   # Offer categorical run alone.
   #   Structural handles belong to furniture, and list counts positions within run.
@@ -754,21 +761,24 @@ proc layoutSessionForm(panel: var Panel; is_pending: bool; x, top, width: float)
     names_ink: array[COUNT_INK_CATEGORICAL, cstring]
   for index, name in names_ink.mpairs: name = nameInk(LANGUAGE_WINDOW, inkCategorical(index))
   if Control.Field.choose(
-    "##colour", x, y, width, index_categorical, names_ink, panel.is_list_ink_forced
+    "##colour", x, y, width, index_categorical, names_ink, words(NameRowInk),
+    panel.is_list_ink_forced,
   ):
     panel.session.get.index_ink = cint(ord(inkCategorical(int(index_categorical))))
   # Size reads for point alone; line and plane take theirs from camera and horizon.
   y = writeName(NameRowSize, x, y + height_field + GAP_FIELD)
   discard Control.Field.editNumber(
-    "##size", x, y, width, panel.session.get.radius, STEP_COEFFICIENT
+    "##size", x, y, width, panel.session.get.radius, STEP_COEFFICIENT, words(NameRowSize),
+    words(TipRowRadius),
   )
   panel.session.get.radius = radiusHeld(panel.session.get.radius)
-  tip(x, y, width, height_field, words(TipRowRadius))
   y = writeName(NameRowCoefficients, x, y + height_field + GAP_FIELD)
   let note = words(if is_pending: NoteCoefficientsNew else: NoteCoefficientsEdit)
   y += float(Control.Note.writeLines(x, y, width, note)) *
       LUT_LOOK_BY_CONTROL[Control.Note].heightLine
-  layoutCoefficientGrid(Grid.Edit, x, y + GAP_GRADE, width, panel.session.get.coefficients).bottom
+  layoutCoefficientGrid(
+    Grid.Edit, x, y + GAP_GRADE, width, panel.session.get.coefficients, NameRowCoefficients, note
+  ).bottom
 
 
 proc layoutRowButtons(
@@ -777,13 +787,14 @@ proc layoutRowButtons(
   camera: Camera;
   history: var History;
   row: ObjectRow;
+  label: cstring;
   x_end, top, alpha, now: float;
 ): tuple[x: float, is_removal_wanted: bool] =
   ## Lay out row's actions, ending at `x_end`; report where they start, and whether object goes.
   ##   Buttons end flush against panel's right edge, so they form one column down list.
   ##   Laid out from their start, since Tab walks controls in that order.
+  ##   Each says object that it acts on by `label`, since ear meets it apart from its row.
   let
-    height = LUT_LOOK_BY_CONTROL[Control.ActRow].heightBox
     key_first = if row.is_open: NameRowCommit else: NameRowEdit
     key_hide = visibilityLabel(row.is_visible, NameRowHide, NameRowShow)
     key_last = if row.is_open: NameRowDiscard else: NameRowRemove
@@ -792,29 +803,34 @@ proc layoutRowButtons(
     x_first =
       (if row.is_open: x_last else: x_hide) - GAP_ROW - Control.ActRow.widthAct(words(key_first))
   result.x = x_first - GAP_ROW
-  proc act(key, told: Wording, x: float, drop = 0.0): bool =
-    ## Draw one button from `x`, and say what it does.
-    result = Control.ActRow.act(key, x, top - 0.5 * drop, drop = drop, alpha = alpha)
-    tip(x, top, Control.ActRow.widthAct(words(key)), height, words(told))
+  proc act(key, told: Wording; x: float; said: Wording; drop = 0.0): bool =
+    ## Draw one button from `x`, and say what it does to which object.
+    let name = if gui.isHeard(): actSaid(LANGUAGE_WINDOW, said, $label) else: ""
+    Control.ActRow.act(
+      key, x, top - 0.5 * drop, drop = drop, alpha = alpha, told = words(told),
+      said = cstring(name),
+    )
 
-  if act(key_first, if row.is_open: TipRowCommit else: TipRowEdit, x_first):
+  if act(key_first, if row.is_open: TipRowCommit else: TipRowEdit, x_first, key_first):
     if not row.is_open: panel.beginSession(scene, row.handle)
     elif panel.session.isSome: panel.saveSession(scene, camera, history, now)
   if row.is_open:
     # Abandon session: composing row vanishes with nothing added, editing row reverts.
     #   Scene was never touched, so this only drops session.
     let told = if row.isPending: TipRowDiscardNew else: TipRowDiscardEdit
-    if act(key_last, told, x_last, LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross):
+    if act(
+      key_last, told, x_last, SayRowDiscard, LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross
+    ):
       panel.session = none(EditSession)
     return
   # Offer hide and remove only where no session is open.
   #   They act on object as scene holds it, which open session is staging replacement for.
   #   Offering them mid-edit invites acting on one version while looking at another.
   #   Absent for composing row, whose object does not exist yet.
-  if act(key_hide, TipRowVisible, x_hide):
+  if act(key_hide, TipRowVisible, x_hide, key_hide):
     scene.setVisible(row.handle.get, not row.is_visible)
     history.recordEdit(scene, camera)
-  result.is_removal_wanted = act(key_last, TipRowRemove, x_last)
+  result.is_removal_wanted = act(key_last, TipRowRemove, x_last, key_last)
 
 
 proc layoutRow(
@@ -849,6 +865,7 @@ proc layoutRow(
     )
     alpha = if row.is_visible: 1.0 else: ALPHA_HIDDEN
     is_picked = not is_pending and handle.get in panel.selection
+    label = if is_open: panel.session.get.label.toCstring else: scene.labelAt(handle.get).toCstring
     x = if is_pending: column.x + LEFT_PENDING else: column.x
     x_end = column.x + column.width
     y_top = top + (if is_first: 0.0 else: border()) + PAD_ROW
@@ -867,16 +884,17 @@ proc layoutRow(
   # Lay out what picks row: box joins it to picks, and name picks it alone.
   #   Second and third object join in pick order, which names operands m and n.
   let y_tick = y_top + 0.5 * (height_top - SIDE_TICK)
-  if tick("##pick", x + LEFT_TICK, y_tick, is_picked, not is_pending, alpha):
+  if tick(
+    "##pick", x + LEFT_TICK, y_tick, is_picked, not is_pending, alpha, words(TipRowSelect), label
+  ):
     panel.selection.toggle(handle.get)
     panel.showSelectionMenu()  # Picking from list is picking.
-  tip(x + LEFT_TICK, y_tick, SIDE_TICK, SIDE_TICK, words(TipRowSelect))
   drawFill(
     x + LEFT_SWATCH, y_top + 0.5 * (height_top - SIDE_SWATCH), SIDE_SWATCH, SIDE_SWATCH,
     row.tint, 0.5 * SIDE_SWATCH, alpha,
   )
   let buttons = layoutRowButtons(
-    panel, scene, camera, history, row, x_end, y_top + 0.5 * (height_top - heightRowTop()),
+    panel, scene, camera, history, row, label, x_end, y_top + 0.5 * (height_top - heightRowTop()),
     alpha, now,
   )
   result.is_removal_wanted = buttons.is_removal_wanted
@@ -1095,7 +1113,8 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     panel.search[0] = '\0'
     panel.is_search_focus_wanted = true  # Reader types next search at once.
   let is_edited = Control.Field.editText(
-    "##search", column.x, top, width_field, panel.search, words(NameListSearch), width_clear
+    "##search", column.x, top, width_field, panel.search, words(SayListSearch),
+    words(NameListSearch), width_clear, words(TipListSearch),
   )
   result = is_edited or clear.is_pressed
   if panel.search[0] != '\0':
@@ -1103,9 +1122,10 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
       x_clear + look_clear.pad_x, top + look_clear.insetLine(height_field),
       words(NameListClear), LUT_RGBA_BY_TONE[if clear.is_over: Tone.Body else: look_clear.ink],
     )
-  tip(column.x, top, width_field, height_field, words(TipListSearch))
-  if panel.search[0] != '\0':
     tip(x_clear, top, width_clear, height_field, words(SayListClear))
+    Spoken.Button.say(
+      x_clear, top, width_clear, height_field, words(SayListClear), words(SayListClear)
+    )
   panel.refreshShown(scene)
   if is_searching:
     Control.Shown.writeAt(
@@ -1117,8 +1137,9 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
       height_select = LUT_LOOK_BY_CONTROL[Control.ActRow].heightBox
       x = column.x + column.width - width_select
       y = top + 0.5 * (height_field - height_select)
-      is_pressed = Control.ActRow.act(NameListSelect, x, y, is_enabled = panel.count_shown > 0)
-    tip(x, y, width_select, height_select, words(TipListSelect))
+      is_pressed = Control.ActRow.act(
+        NameListSelect, x, y, is_enabled = panel.count_shown > 0, told = words(TipListSelect)
+      )
     if is_pressed:
       # Rows in order shown, newest first, after picks already made, so operands reader picked
       #   stay first.
@@ -1361,14 +1382,18 @@ proc layoutApply(
     if switch(key, x_switch, y + inset, panel.arity == arity, width_switch):
       panel.openArity(arity)
   tip(x, y, width, heightTrack(), words(TipApplyArity))
+  Spoken.Group.say(x, y, width, heightTrack(), words(NameApplyArity), words(TipApplyArity))
 
   let (notations, operations, count_offered) = offerOperationsOfArity(panel.arity)
   y = writeName(NameApplyOperation, x, y + heightTrack() + GAP_FIELD)
   Control.Field.choose(
     NameApplyOperation.toId, x, y, width, panel.index_operation,
-    notations.toOpenArray(0, count_offered - 1),
+    notations.toOpenArray(0, count_offered - 1), words(NameApplyOperation),
+    told = words(TipApplyOperation),
+    value = words(
+      operations[clamp(int(panel.index_operation), 0, count_offered-1)].toWording
+    ),
   )
-  tip(x, y, width, height_field, words(TipApplyOperation))
   let
     operation = operations[clamp(int(panel.index_operation), 0, count_offered-1)]
     is_binary = panel.arity == Arity.Two
@@ -1379,8 +1404,10 @@ proc layoutApply(
   proc pick(key, told: Wording; x: float; index: var cint) =
     ## Lay out picker of one operand.
     let y = writeName(key, x, top_operands)
-    Control.Field.choose(key.toId, x, y, width_operand, index, names.toOpenArray(0, count - 1))
-    tip(x, y, width_operand, height_field, words(told))
+    Control.Field.choose(
+      key.toId, x, y, width_operand, index, names.toOpenArray(0, count - 1), words(key),
+      told = words(told),
+    )
   pick(NameApplyFirst, TipApplyFirst, x, panel.index_operand_first)
   if is_binary:
     pick(
@@ -1445,7 +1472,9 @@ proc layoutView(
     typed = camera.stanceWorld.motor.toMultivector
     staged: array[Basis, float]
   for b in Basis: staged[b] = typed[b]
-  let grid = layoutCoefficientGrid(Grid.View, column.x, y_grid, column.width, staged)
+  let grid = layoutCoefficientGrid(
+    Grid.View, column.x, y_grid, column.width, staged, NameViewMotor, words(TipViewMotor)
+  )
   if grid.basis.isSome and (grid.edited.is_dragged or grid.edited.is_settled):
     typed[grid.basis.get] = staged[grid.basis.get]
     let settled = motorRigid(typed)
@@ -1481,8 +1510,10 @@ proc layoutView(
     var distance = camera.distance
     let
       y = writeName(NameViewDistance, x_left, top_fields)
-      edited = Control.Field.editNumber("##distance", x_left, y, width, distance, STEP_DISTANCE)
-    tip(x_left, y, width, height_field, words(TipViewDistance))
+      edited = Control.Field.editNumber(
+        "##distance", x_left, y, width, distance, STEP_DISTANCE, words(NameViewDistance),
+        words(TipViewDistance),
+      )
     if edited.is_dragged or edited.is_settled: panel.commitDistance(camera, distance)
   else:
     read(
@@ -1495,8 +1526,9 @@ proc layoutView(
     var degrees = float(camera.degrees_field_of_view)
     let
       y = writeName(NameViewLens, x_right, top_fields)
-      edited = Control.Field.editNumber("##lens", x_right, y, width, degrees, STEP_LENS)
-    tip(x_right, y, width, height_field, words(TipViewLens))
+      edited = Control.Field.editNumber(
+        "##lens", x_right, y, width, degrees, STEP_LENS, words(NameViewLens), words(TipViewLens)
+      )
     if edited.is_dragged or edited.is_settled: commitFieldOfView(camera, degrees)
   top_fields + height_name +
     (if panel.selection.len > 0: height_field else: max(height_field, height_reading))
@@ -1760,7 +1792,11 @@ proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
   let
     top_plot = flow.start(0.0)
     box = toBox(flow.x, roundScreen(top_plot), flow.width, HEIGHT_CURVE)
-  tip(flow.x, float(box[1]), flow.width, HEIGHT_CURVE, words(TipDiagnosticsFrames))
+  tip(flow.x, float(box[1]), flow.width, HEIGHT_CURVE, words(TipDiagnosticsCurve))
+  Spoken.Image.say(
+    flow.x, float(box[1]), flow.width, HEIGHT_CURVE, words(SayDiagnosticsCurve),
+    words(TipDiagnosticsCurve),
+  )
   gui.lookPause(true)  # Page paints plot on canvas, whose letters no log of it holds.
   if panel.curve.span.isSome:
     panel.curve.axis.ease(extentWanted(panel.curve.span.get.last), 1000.0 * now)
@@ -1794,7 +1830,10 @@ proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
   Control.LegendAxis.writeAt(
     flow.x, top + LUT_LOOK_BY_CONTROL[Control.LegendAxis].insetLine(height_switch), text_axis
   )
-  if switch(NameDiagnosticsLog, x_switch, top, panel.curve.is_logarithmic, is_small = true):
+  if switch(
+    NameDiagnosticsLog, x_switch, top, panel.curve.is_logarithmic, is_small = true,
+    said = words(SayDiagnosticsLog),
+  ):
     panel.curve.is_logarithmic = not panel.curve.is_logarithmic
   panel.box_log =
     toBox(x_switch, top, Control.SwitchSmall.widthAct(words(NameDiagnosticsLog)), height_switch)
@@ -1810,6 +1849,10 @@ proc layoutTimes(curve: var CurveShown, flow: var Flow) =
     top = flow.start(0.0)
     box = toBox(flow.x, roundScreen(top), flow.width, HEIGHT_TIMES)
   tip(flow.x, float(box[1]), flow.width, HEIGHT_TIMES, words(TipDiagnosticsFrames))
+  Spoken.Image.say(
+    flow.x, float(box[1]), flow.width, HEIGHT_TIMES, words(SayDiagnosticsTimes),
+    words(TipDiagnosticsFrames),
+  )
   flow.close(top + HEIGHT_TIMES, 0.0)
   curve.count_times = 0
   if not TALLY_FRAME.isMeasuring: return
@@ -1846,11 +1889,19 @@ proc layoutSwitches(panel: var Panel, flow: var Flow) =
     width_vsync = Control.SwitchSmall.widthAct(words(NameDiagnosticsVsync))
     x_overlay = flow.x + flow.width - width_overlay
     x_vsync = x_overlay - GAP_CHIP - width_vsync
-  if switch(NameDiagnosticsVsync, x_vsync, top, panel.is_vsync_enabled, is_small = true):
+  if switch(
+    NameDiagnosticsVsync, x_vsync, top, panel.is_vsync_enabled, is_small = true,
+    told = words(TipDiagnosticsVsync),
+  ):
     panel.is_vsync_enabled = not panel.is_vsync_enabled
-  tip(x_vsync, top, width_vsync, height, words(TipDiagnosticsVsync))
-  if switch(NameDiagnosticsOverlay, x_overlay, top, panel.is_overlay_shown, is_small = true):
+  if switch(
+    NameDiagnosticsOverlay, x_overlay, top, panel.is_overlay_shown, is_small = true,
+    said = words(SayDiagnosticsOverlay),
+  ):
     panel.is_overlay_shown = not panel.is_overlay_shown
+  Spoken.Group.say(
+    x_vsync, top, flow.x + flow.width - x_vsync, height, words(NameDiagnosticsExperiments)
+  )
   flow.close(top + height)
 
 
@@ -2084,17 +2135,22 @@ proc toCopies(shown: StageShown, line: var array[WIDTH_FIGURE, char]): cstring =
 
 
 proc layoutFold(
-  flow: Flow; id: cstring; slide: var Slide; indent, now: float; ink: Rgba
+  flow: Flow; name: Wording; figure: cstring; slide: var Slide; indent, now: float; ink: Rgba
 ): bool =
   ## Take press of row that folds others, and draw its triangle; report whether it is open.
+  ##   `figure` is what row reads, which describes it.
   let
     (look_name, look_mark) =
       (LUT_LOOK_BY_CONTROL[Control.FigureName], LUT_LOOK_BY_CONTROL[Control.FigureMark])
     top = flow.start
-    state = press(id, flow.x, top - 3.0, flow.width, heightFigure() + 6.0, 4.0)
+    state = press(name.toId, flow.x, top - 3.0, flow.width, heightFigure() + 6.0, 4.0)
     # Triangle stands on baseline of name, in line of its own.
     baseline = top + look_name.leading + look_name.ascent
     top_mark = baseline - look_mark.leading - look_mark.ascent
+  Spoken.Button.say(
+    flow.x, top - 3.0, flow.width, heightFigure() + 6.0, words(name), figure,
+    turned = some((State.Expanded, slide.is_open)),
+  )
   if state.is_pressed: slide.turn(not slide.is_open, now)
   Control.FigureMark.drawMark(
     flow.x + indent, baseline, flow.x + indent, top_mark, slide.share(now),
@@ -2116,6 +2172,10 @@ proc layoutSides(panel: var Panel; flow: var Flow; now: float) =
     bottom = y_text + look.height + look.dropCross  # Triangle comes from font face of cross.
     state = press("##sides", flow.x, top, flow.width, bottom - top, 4.0)
     tone = if state.is_over or state.is_focused: Tone.Accent else: Tone.Faint
+  Spoken.Button.say(
+    flow.x, top, flow.width, bottom - top, words(NameDiagnosticsCut),
+    turned = some((State.Expanded, panel.fold_sides.is_open)),
+  )
   if state.is_pressed: panel.fold_sides.turn(not panel.fold_sides.is_open, now)
   drawRule(flow.x, top, flow.width)
   Control.FigureMark.drawMark(
@@ -2179,7 +2239,9 @@ proc layoutStages(panel: var Panel; flow: var Flow; now: float) =
         if stage in STAGES_TALLIED: panel.stages[stage].text_tally.toCstring else: cstring""
     if stage.isHolding:
       let ink = panel.stages[stage].tints(milliseconds_frame).label
-      discard flow.layoutFold(name.toId, panel.folds[stage], indent, now, ink)
+      var line: array[WIDTH_FIGURE, char]
+      let figure = if gui.isHeard(): panel.stages[stage].toFigure(line) else: ""
+      discard flow.layoutFold(name, figure, panel.folds[stage], indent, now, ink)
     panel.boxes_name[stage] = toBox(
       flow.x + indent, flow.start - 2.0,
       indent_name - indent + Control.FigureName.widthLine(words(name)),
@@ -2323,6 +2385,8 @@ proc layoutPool(flow: var Flow, scene: Scene) =
     cint(OBJECTS_MAX),
   )
   tip(flow.x, top, flow.width, height, words(TipDiagnosticsPool))
+  let said = if gui.isHeard(): handlesSaid(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX) else: ""
+  Spoken.Image.say(flow.x, top, flow.width, height, cstring(said), words(TipDiagnosticsPool))
   flow.close(top + height)
 
 
@@ -2502,12 +2566,12 @@ proc layoutSelectionMenu*(
   let
     y_cross = place.y + border() + look.pad_y
     y = y_cross + 0.5 * drop_cross
-  proc act(key, told: Wording, drop = 0.0): bool =
+  proc act(key, told: Wording; drop = 0.0; said = cstring""): bool =
     ## Lay out one button, and move on past it.
-    let width = widthAct(key)
-    result = Control.ActPick.act(key, x, (if drop > 0.0: y_cross else: y), drop = drop)
-    tip(x, y, width, height_act, words(told))
-    x += width + GAP_PICK
+    result = Control.ActPick.act(
+      key, x, (if drop > 0.0: y_cross else: y), drop = drop, told = words(told), said = said
+    )
+    x += widthAct(key) + GAP_PICK
 
   let
     first = panel.selection.at(0)
@@ -2543,12 +2607,16 @@ proc layoutSelectionMenu*(
       panel.preview = scene.previewApplying(operations[index], first, second)
     Control.Field.choose(
       "##operation_menu", x, y_field, width_picker, panel.index_operation_menu,
-      notations.toOpenArray(0, count_offered - 1),
+      notations.toOpenArray(0, count_offered - 1), words(SayPickOperation),
+      told = words(TipPickOperation),
+      value = words(
+        operations[clamp(int(panel.index_operation_menu), 0, count_offered - 1)].toWording
+      ),
     )
-    tip(x, y_field, width_picker, height_act, words(TipPickOperation))
     let x_reveal = x
     x += width_picker + GAP_PICK
-    if act(NamePickBack, TipPickBack): panel.is_menu_selection_picking = false
+    if act(NamePickBack, TipPickBack, said = words(SayPickBack)):
+      panel.is_menu_selection_picking = false
     x = x_reveal + width_reveal
     gui.clipEnd()
   x += GAP_PICK
@@ -2559,7 +2627,7 @@ proc layoutSelectionMenu*(
     if act(key_hide, TipPickVisible): panel.hideSelected(scene, camera, history, now)
     if act(NamePickDelete, TipPickDelete):
       panel.deleteSelected(scene, camera, history, now)
-  if act(NamePickClose, TipPickClose, drop = drop_cross):
+  if act(NamePickClose, TipPickClose, drop_cross, words(SayPickClose)):
     panel.selection.clear()
     panel.hideSelectionMenu()
 
@@ -2608,6 +2676,9 @@ proc layoutHelpTabs(
     kind.writeAt(
       x_tab + border() + look.pad_x, y_tab + border() + look.pad_y, name,
       LUT_RGBA_BY_TONE[if is_lit: Tone.Body else: look.ink],
+    )
+    Spoken.Tab.say(
+      x_tab, y_tab, width, height, name, turned = some((State.Selected, is_open))
     )
     if state.is_pressed: panel.path_help = path
   y_tab + height - y
@@ -2698,6 +2769,10 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       x_open + 0.5 * (SIDE_HELP - Control.HelpOpen.widthLine(label)),
       y_open + look.insetLine(SIDE_HELP), label, ink,
     )
+    Spoken.Button.say(
+      x_open, y_open, SIDE_HELP, SIDE_HELP, words(SayChipHelp),
+      turned = some((State.Expanded, panel.help.is_open)),
+    )
     if state.is_pressed: panel.help.turn(not panel.help.is_open, now)
   gui.sheetEnd()
 
@@ -2730,6 +2805,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     is_passing = not panel.help.is_open,
   )
   Control.HelpPanel.drawBox(x, y, width, height)
+  Spoken.Dialog.say(x, y, width, height, words(SayHelp))
   # Lay close button into corner, before tabs, since Tab reaches it first.
   block:
     let
@@ -2748,10 +2824,14 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       LUT_RGBA_BY_TONE[if state.is_over: Tone.Body else: look.ink],
     )
     tip(x_close, y_close, width_close, height_close, words(SayHelpClose))
+    Spoken.Button.say(
+      x_close, y_close, width_close, height_close, words(SayHelpClose), words(SayHelpClose)
+    )
     if state.is_pressed: panel.help.turn(is_open = false, now)
 
   let y_tabs = y + border() + look.pad_y
   panel.layoutHelpTabs(x_inside, y_tabs, width_tabs, is_drawn = true)
+  Spoken.TabList.say(x_inside, y_tabs, width_inside, height_tabs, words(SayHelpTabs))
   drawRule(x_inside, y_tabs + height_tabs - border(), width_inside)
   let y_note = y_tabs + height_tabs + PAD_SECTION
   Control.HelpNote.writeLines(x_inside, y_note, width_inside, note)
@@ -2803,6 +2883,10 @@ proc layoutMessage*(panel: var Panel, now: float) =
     cfloat(left - 0.5 * width), TOP_MENU, cfloat(right - left), cfloat(height),
     cfloat(look.radius), LUT_RGBA_BY_TONE[look.fill].channels,
     LUT_RGBA_BY_TONE[look.border].channels, 1.0,
+  )
+
+  Spoken.Status.say(
+    left - 0.5 * width, TOP_MENU, right - left, height, "", value = text
   )
 
   # Write lines, each centred.
@@ -2893,21 +2977,21 @@ proc heightChips(): float =
 proc layoutSwitchesFurniture(panel: var Panel; x, y, width: float) =
   ## Lay out switches that show axes and grid, on track of theirs, which they share evenly where
   ##     it is wider than their words.
-  let
-    inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + border()
-    height = LUT_LOOK_BY_CONTROL[Control.Switch].heightBox
+  let inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + border()
   var widths = [
     Control.Switch.widthAct(words(NameChipAxes)), Control.Switch.widthAct(words(NameChipGrid)),
   ]
   if width > widthTrack(): shareWidths(widths, width - 2.0 * inset)
   let x_grid = x + inset + widths[0] + GAP_CHIP
   Control.Track.drawBox(x, y, width, heightTrack())
-  if switch(NameChipAxes, x + inset, y + inset, panel.is_axes_shown, widths[0]):
+  if switch(
+    NameChipAxes, x + inset, y + inset, panel.is_axes_shown, widths[0], told = words(TipChipAxes)
+  ):
     panel.is_axes_shown = not panel.is_axes_shown
-  tip(x + inset, y + inset, widths[0], height, words(TipChipAxes))
-  if switch(NameChipGrid, x_grid, y + inset, panel.is_grid_shown, widths[1]):
+  if switch(
+    NameChipGrid, x_grid, y + inset, panel.is_grid_shown, widths[1], told = words(TipChipGrid)
+  ):
     panel.is_grid_shown = not panel.is_grid_shown
-  tip(x_grid, y + inset, widths[1], height, words(TipChipGrid))
 
 
 proc layoutMenu(
@@ -2966,30 +3050,30 @@ proc layoutMenu(
       y += border() + 8.0
     Control.MenuTitle.writeAt(x_inside + 2.0, y, words(key))
     y += height_title + GAP_MENU
-  proc act(id, label: cstring; told: cstring; x: var float; width: float): bool =
+  proc act(id, label, told: cstring; x: var float; width: float; said = cstring""): bool =
     ## Lay out one button, and move on past it.
-    result = Control.Act.act(id, x, y, label, width)
-    tip(x, y, width, height_act, told)
+    result = Control.Act.act(id, x, y, label, width, told = told, said = said)
     x += width + GAP_MENU
-  proc act(key, told: Wording; x: var float; width: float): bool =
+  proc act(key, told, said: Wording; x: var float; width: float): bool =
     ## Lay out one button with words of catalogue.
-    act(key.toId, words(key), words(told), x, width)
+    act(key.toId, words(key), words(told), x, width, words(said))
 
   title(NameMenuSave)
   block:
     var x = x_inside
-    if act(NameMenuSaveScene, TipMenuSaveScene, x, widths_save[0]):
+    if act(NameMenuSaveScene, TipMenuSaveScene, SayMenuSaveScene, x, widths_save[0]):
       panel.file_asked = some(Asked.SaveScene)
-    if act(NameMenuSaveImage, TipMenuSaveImage, x, widths_save[1]):
+    if act(NameMenuSaveImage, TipMenuSaveImage, SayMenuSaveImage, x, widths_save[1]):
       panel.file_asked = some(Asked.SaveImage)
   y += height_act
   title(NameMenuLoad)
   block:
     var x = x_inside
-    if act(NameMenuLoadScene, TipMenuLoadScene, x, widths_load[0]):
+    if act(NameMenuLoadScene, TipMenuLoadScene, SayMenuLoadScene, x, widths_load[0]):
       panel.file_asked = some(Asked.LoadScene)
   y += height_act
   title(NameMenuDemo)
+  Spoken.Group.say(x_inside, y, width_inside, height_act, words(SayMenuDemo))
   panel.count_demo_offered = 0
   var x_demo = x_inside
   for scale in ScaleOrrery:
@@ -3062,6 +3146,9 @@ proc layoutBrand(panel: var Panel, now: float) =
   gui.sheetBegin(Sheet.Brand, MARGIN, MARGIN, cfloat(width), cfloat(height))
   if press("##drawer", MARGIN, MARGIN, width, height, look.radius).is_pressed:
     panel.drawer.turn(not panel.drawer.is_open, now)
+  Spoken.Button.say(
+    MARGIN, MARGIN, width, height, label, turned = some((State.Expanded, panel.drawer.is_open))
+  )
   drawBox(
     MARGIN, MARGIN, width, height, look.radius, look.fill,
     if panel.drawer.is_open: Tone.Accent else: look.border,
@@ -3096,14 +3183,20 @@ proc layoutChips*(
 
   # Act on scene: add, undo, redo.
   var x = x_start
-  proc act(key, told: Wording; width: float; is_enabled: bool): bool =
+  proc act(
+    key, told: Wording; width: float; is_enabled: bool; said = cstring""
+  ): bool =
     ## Lay out one button as tall as track beside it, and move on past it.
     let drop = height - LUT_LOOK_BY_CONTROL[Control.Act].heightBox
-    result = Control.Act.act(key, x, MARGIN, width, drop, is_enabled, is_centred = true)
-    tip(x, MARGIN, width, height, words(told))
+    result = Control.Act.act(
+      key, x, MARGIN, width, drop, is_enabled, is_centred = true, told = words(told), said = said
+    )
     x += width + GAP_CHIP
   panel.box_add = toBox(x, MARGIN, widths_act[0], height)
-  if act(NameChipAdd, TipChipAdd, widths_act[0], panel.session.isNone and not scene.isFull):
+  if act(
+    NameChipAdd, TipChipAdd, widths_act[0], panel.session.isNone and not scene.isFull,
+    words(SayChipAdd),
+  ):
     panel.openPanelTo(scene, none(int))
   # Ask for step as keys do, so it lands before next frame lays out sections.
   #   Step taken here would leave camera preview of scene before it, and carry view off again.
@@ -3122,6 +3215,10 @@ proc layoutChips*(
   let look = LUT_LOOK_BY_CONTROL[Control.Brand]
   if press("##menu", x, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU, look.radius).is_pressed:
     panel.is_menu_top_open = not panel.is_menu_top_open
+  Spoken.Button.say(
+    x, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU, words(SayChipMenu),
+    turned = some((State.Expanded, panel.is_menu_top_open)),
+  )
   drawBox(
     x, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU, look.radius, look.fill,
     if panel.is_menu_top_open: Tone.Accent else: look.border,
@@ -3159,6 +3256,16 @@ proc layoutHeading(
   drawFill(x, y, width, heightHeading(), GROUND_HEADING)
   if press(cstring(name), x, y, width, heightHeading(), look.radius).is_pressed:
     panel.sections[section].turn(not panel.sections[section].is_open, now)
+  var line: array[32, char]
+  let held =
+    if section != Section.Objects: cstring""
+    else: buildChars(
+      line, appendObjectsHeld(line, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
+    )
+  Spoken.Button.say(
+    x, y, width, heightHeading(), name, held,
+    turned = some((State.Expanded, panel.sections[section].is_open)),
+  )
   Control.Heading.drawBox(x, y, width, heightHeading())
   # Triangle stands in middle of its column, and hangs over foot of line that its font face sets.
   Control.HeadingMark.drawMark(
@@ -3169,9 +3276,6 @@ proc layoutHeading(
   )
   Control.Heading.writeAt(column.x + WIDTH_MARK + GAP_MARK, y + look.pad_y, name)
   if section == Section.Objects:
-    var line: array[32, char]
-    let held =
-      buildChars(line, appendObjectsHeld(line, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX))
     Control.HeadingCount.writeEndingAt(
       column.x + column.width,
       y + LUT_LOOK_BY_CONTROL[Control.HeadingCount].insetLine(heightHeading()),
@@ -3209,6 +3313,13 @@ proc layoutPanel*(
   # Drop last frame's apply preview, so only control on screen this frame can put one back.
   #   Closed section never writes; no flag says whether section is open.
   panel.preview = none(Preview)
+  # Say what stands behind every sheet, which page's canvas says of itself.
+  gui.drawOn(Layer.Scene)
+  Spoken.View.say(
+    0.0, 0.0, float(gui.viewportWidth()), float(gui.viewportHeight()), words(SayScene)
+  )
+  gui.drawOn(Layer.Sheet)
+
   # `/`, `add` and `edit` open drawer at its list, since each asks for part of it.
   if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: panel.openObjects(now)
   let

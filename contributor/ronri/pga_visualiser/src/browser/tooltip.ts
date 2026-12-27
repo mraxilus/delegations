@@ -1,7 +1,8 @@
 // Say what control does, beside pointer that rests on it; not Nim because these are pointer
 //   events and element's own attribute. Where words stand is `interaction.pointTipBeside`'s.
-//   Words are those of `title`, which reader of screen speaks too. Browser would show them in
-//   box of its own, so title is taken away while pointer is over its control, and put back.
+//   Words are those of `title`, which screen reader speaks too. Browser would show them in box of
+//   its own, so title is taken away while pointer is over its control, and put back.
+//   Control describes itself by same words meanwhile, so screen reader loses none.
 //   Cost: window draws same words in same box, and browser's own would follow system instead.
 //   Mouse alone: finger rests on nothing.
 
@@ -21,11 +22,16 @@ function placeTip() {
   box_tip.style.transform = `translate(${corner[0] ?? 0}px, ${corner[1] ?? 0}px)`;
 }
 
+function takeTitle(control: HTMLElement) {
+  control.ariaDescription = control.title || control.ariaDescription;
+  control.removeAttribute('title');
+}
+
 function showTip() {
   if (told === null) return;
   // Section can write title again while pointer rests; take newest words, and take them away.
   if (told.control.title) told.words = told.control.title;
-  told.control.removeAttribute('title');
+  takeTitle(told.control);
   box_tip.textContent = told.words;
   box_tip.hidden = false;
   placeTip();
@@ -38,7 +44,10 @@ function hideTip() {
 
 /** Leave control that was told, and give it its title back. */
 function forgetTold() {
-  if (told !== null && !told.control.title) told.control.title = told.words;
+  if (told !== null) {
+    if (!told.control.title) told.control.title = told.words;
+    told.control.ariaDescription = null;
+  }
   told = null;
 }
 
@@ -54,7 +63,7 @@ document.addEventListener('pointerover', (event) => {
   forgetTold();
   if (found === null) return;
   told = { control: found, words: found.title };
-  found.removeAttribute('title');
+  takeTitle(found);
   if (was_shown) showTip();
   else timer_tip = window.setTimeout(showTip, nimTipMilliseconds());
 });

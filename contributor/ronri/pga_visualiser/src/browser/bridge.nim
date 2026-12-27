@@ -914,6 +914,11 @@ proc nimOperationNotation(index: cint): cstring {.exportc.} =
   cstring(notationSymbolic(Operation(index)))
 
 
+proc nimOperationSaid(index: cint): cstring {.exportc.} =
+  ## Report Nth catalogue operation's name, which screen reader says for its notation.
+  toShown(notationNamed(LANGUAGE_PAGE, Operation(index)))
+
+
 proc nimOperationArity(index: cint): cint {.exportc.} =
   ## Report 0 for operation reading one operand, 1 for one reading two.
   ##   Matches `panel.layoutOperation`'s disabling of second operand picker.
@@ -925,6 +930,12 @@ proc nimBasisCount(): cint {.exportc.} = cint(ord(Basis.high) + 1)
 
 proc nimBasisName(index: cint): cstring {.exportc.} = cstring(LUT_NAME_BY_BASIS[Basis(index)])
   ## Report Nth basis element's name.
+
+
+proc nimBasisSaid(index: cint): cstring {.exportc.} =
+  ## Report Nth basis element's name as screen reader says it.
+  toShown(basisSaid(LANGUAGE_PAGE, Basis(index)))
+
 
 proc nimBasisGrade(index: cint): cint {.exportc.} = cint(ord(Basis(index).grade))
   ## Report Nth basis element's grade, for grouping coefficient grid.
@@ -1014,6 +1025,11 @@ proc nimWording(key: cint): cstring {.exportc.} =
     "Wording key must name an entry; got `" & $key & "`."
   when IS_WORDS_STRETCHED: toShown($wordingText(LANGUAGE_PAGE, Wording(key)))
   else: wordingText(LANGUAGE_PAGE, Wording(key))
+
+
+proc nimActSaid(act: cint, label: cstring): cstring {.exportc.} =
+  ## Name button of object's row for screen reader, by its act and object it does it to.
+  toShown(actSaid(LANGUAGE_PAGE, Wording(act), $label))
 
 
 proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =

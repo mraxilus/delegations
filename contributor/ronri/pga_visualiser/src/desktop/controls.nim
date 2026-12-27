@@ -4,13 +4,16 @@
 ##   Dear ImGui keeps input, focus, lists and text editing, and draws no widget of its own here.
 ##   Rejected: its own widgets in other colours. Their shapes, paddings and centred figures stay.
 ##   Cost: each control is told its place, since Dear ImGui's line layout knows no margins.
+## Each control says what it is as it is laid out, in words that browser says of page's own.
+##   Its words name it, or `said` does where it wears mark; `told` is both its tooltip and what
+##       describes it, as `title` is on page.
 ## Places are pixels of window, from its top left, as page's CSS pixels are.
 ##   Top of line of text is top of its letters' box, which browser calls same.
 ## Desktop-only; unreachable from browser build.
 
 {.experimental: "strictFuncs".}
 
-import std/math
+import std/[math, options, strutils]
 
 import ../pga_visualiser/[interaction, look, mesh, picking, wording]
 import ./gui
@@ -31,6 +34,31 @@ type
 
   Edge* {.pure.} = enum  ## Define sides of box that wear border.
     Top, Right, Bottom, Left,
+
+  Spoken* {.pure.} = enum  ## Define what control is to screen reader, by word that browser logs.
+    Button = "button"
+    CheckBox = "checkbox"
+    ComboBox = "combobox"
+    Dialog = "dialog"
+    FieldNumber = "spinbutton"
+    FieldSearch = "searchbox"
+    FieldText = "textbox"
+    Group = "group"
+    Image = "image"
+    Status = "status"
+    Tab = "tab"
+    TabList = "tablist"
+    Tooltip = "tooltip"
+    View = "Canvas"
+
+  State* {.pure.} = enum  ## Define what control can be or not be, by word that browser logs.
+    Checked = "checked"
+    Disabled = "disabled"
+    Expanded = "expanded"
+    Pressed = "pressed"
+    Selected = "selected"
+
+  Turned* = tuple[state: State, is_on: bool]  ## Define which way control is turned.
 
   Slide* = object  ## Define passage of control between shut and open, over span of every one.
     ##   Page's transitions run over same span and curve.
@@ -308,6 +336,27 @@ proc drawMark*(
 
 
 
+#[ Names Said Aloud ]#
+
+proc say*(
+  spoken: Spoken; x, y, width, height: float; name: cstring; told = cstring""; value = cstring"";
+  turned = none(Turned); is_enabled = true;
+) =
+  ## Say what control in box is, to log that is held to what browser says of page's own.
+  if not gui.isHeard(): return
+  var states: seq[string]
+  for state in State:
+    if state == State.Disabled:
+      if not is_enabled: states.add $state & "=true"
+    elif turned.isSome and turned.get.state == state: states.add $state & "=" & $turned.get.is_on
+  let (said_role, said_states) = ($spoken, states.join(","))
+  gui.say(
+    cfloat(x), cfloat(y), cfloat(width), cfloat(height), cstring(said_role), name, value,
+    cstring(said_states), told,
+  )
+
+
+
 #[ Input ]#
 
 var
@@ -337,7 +386,8 @@ proc press*(
 
 proc tip*(x, y, width, height: float; text: cstring) =
   ## Ask for words beside pointer where it rests over box; `drawTip` shows last ones asked for.
-  if not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
+  if text[0] == '\0' or
+      not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
   # Copy words, since caller composes some in storage that ends with its own frame.
   var count = 0
   while count < TIP_SOUGHT.high and text[count] != '\0':
@@ -379,6 +429,7 @@ proc drawTip*() =
     cfloat(look.radius), LUT_RGBA_BY_TONE[look.fill].channels,
     LUT_RGBA_BY_TONE[look.border].channels, 1.0,
   )
+  Spoken.Tooltip.say(corner.x, corner.y, roundScreen(width), roundScreen(height), text)
   Control.Tip.writeLines(
     corner.x + border() + look.pad_x, border() + look.pad_y, width_text, text,
     LUT_RGBA_BY_TONE[look.ink], slid = corner.y,
@@ -393,7 +444,8 @@ proc widthAct*(control: Control; label: cstring): float =
 
 proc act*(
   control: Control; id: cstring; x, y: float; label: cstring; width = 0.0; drop = 0.0;
-  is_enabled = true; alpha = 1.0; is_centred = false;
+  is_enabled = true; alpha = 1.0; is_centred = false; told = cstring""; said = cstring"";
+  turned = none(Turned);
 ): bool =
   ## Draw button with these words in its middle; report whether it was pressed.
   ##   Width of zero takes one that words and padding ask for.
@@ -415,6 +467,11 @@ proc act*(
     look.border,
     alpha = weight,
   )
+  tip(x, y, across, tall, told)
+  Spoken.Button.say(
+    x, y, across, tall, if said[0] == '\0': label else: said, told, turned = turned,
+    is_enabled = is_enabled,
+  )
   let is_cross = drop > 0.0 and not is_centred
   control.writeAt(
     # Middle of box may fall between two units of browser.
@@ -430,24 +487,39 @@ proc act*(
 
 proc act*(
   control: Control; key: Wording; x, y: float; width = 0.0; drop = 0.0; is_enabled = true;
-  alpha = 1.0; is_centred = false;
+  alpha = 1.0; is_centred = false; told = cstring""; said = cstring""; turned = none(Turned);
 ): bool =
   ## Draw button with words that catalogue holds for it.
-  control.act(key.toId, x, y, words(key), width, drop, is_enabled, alpha, is_centred)
+  control.act(
+    key.toId, x, y, words(key), width, drop, is_enabled, alpha, is_centred, told, said, turned
+  )
 
 
-proc switch*(key: Wording; x, y: float; is_on: bool; width = 0.0; is_small = false): bool =
+proc switch*(
+  key: Wording; x, y: float; is_on: bool; width = 0.0; is_small = false; told = cstring"";
+  said = cstring"";
+): bool =
   ## Draw switch that shows whether it is on; report whether it was pressed.
   let control =
     if is_small: (if is_on: Control.SwitchSmallOn else: Control.SwitchSmall)
     else: (if is_on: Control.SwitchOn else: Control.Switch)
-  control.act(key, x, y, width)
+  control.act(
+    key, x, y, width, told = told, said = said, turned = some((State.Pressed, is_on))
+  )
 
 
-proc tick*(id: cstring; x, y: float; is_on: bool; is_enabled = true; alpha = 1.0): bool =
+proc tick*(
+  id: cstring; x, y: float; is_on: bool; is_enabled = true; alpha = 1.0; told = cstring"";
+  said = cstring"";
+): bool =
   ## Draw box that is ticked or not; report whether it was pressed.
   let state = press(id, x, y, SIDE_TICK, SIDE_TICK, is_hand = false, is_stop = is_enabled)
   gui.tick(cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled, cfloat(alpha))
+  tip(x, y, SIDE_TICK, SIDE_TICK, told)
+  Spoken.CheckBox.say(
+    x, y, SIDE_TICK, SIDE_TICK, said, told, turned = some((State.Checked, is_on)),
+    is_enabled = is_enabled,
+  )
   is_enabled and state.is_pressed and not state.is_entered
 
 
@@ -455,13 +527,16 @@ proc tick*(id: cstring; x, y: float; is_on: bool; is_enabled = true; alpha = 1.0
 #[ Fields ]#
 
 proc editText*(
-  control: Control; id: cstring; x, y, width: float; buffer: var openArray[char];
-  hint = cstring""; room = 0.0;
+  control: Control; id: cstring; x, y, width: float; buffer: var openArray[char]; said: cstring;
+  hint = cstring""; room = 0.0; told = cstring"";
 ): bool {.discardable.} =
   ## Draw field that text is typed into; report whether it changed.
   ##   Text keeps clear of `room` at its right end, where button inside field stands.
   let look = LUT_LOOK_BY_CONTROL[control]
   control.drawBox(x, y, width, look.heightBox)
+  tip(x, y, width, look.heightBox, told)
+  let spoken = if hint[0] == '\0': Spoken.FieldText else: Spoken.FieldSearch
+  spoken.say(x, y, width, look.heightBox, said, told, cast[cstring](addr buffer[0]))
   gui.fieldText(
     id, cfloat(x), cfloat(y), cfloat(width), cfloat(look.heightBox), look.face,
     cfloat(look.size), cfloat(look.pad_x), cfloat(look.pad_y), cfloat(look.radius),
@@ -471,7 +546,8 @@ proc editText*(
 
 
 proc editNumber*(
-  control: Control; id: cstring; x, y, width: float; value: var float; step: float
+  control: Control; id: cstring; x, y, width: float; value: var float; step: float;
+  said: cstring; told = cstring"";
 ): Edited =
   ## Draw field that number is typed into or dragged along; report what became of it.
   ##   Arrow keys move it by `step`, and drag by one step for each `PIXELS_STEP_DRAG`.
@@ -483,6 +559,8 @@ proc editNumber*(
     LUT_RGBA_BY_TONE[look.ink].channels, addr value, step, step / PIXELS_STEP_DRAG,
     PIXELS_DRAG_LEAST,
   )
+  tip(x, y, width, look.heightBox, told)
+  Spoken.FieldNumber.say(x, y, width, look.heightBox, said, told, gui.numberShown())
   Edited(
     is_typed: (bits and 1) != 0,
     is_dragged: (bits and 2) != 0,
@@ -492,9 +570,10 @@ proc editNumber*(
 
 proc choose*(
   control: Control; id: cstring; x, y, width: float; index: var cint; entries: openArray[cstring];
-  is_forced = false;
+  said: cstring; is_forced = false; told = cstring""; value = cstring"";
 ): bool {.discardable.} =
   ## Draw field that shows one of `entries` and opens list of them; report whether it changed.
+  ##   `value` is what is said of entry that field shows, where its symbols say nothing aloud.
   let
     look = LUT_LOOK_BY_CONTROL[control]
     state = press(
@@ -504,11 +583,16 @@ proc choose*(
   if entries.len == 0: return
   index = clamp(index, 0, cint(entries.len - 1))
   control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[index])
+  tip(x, y, width, look.heightBox, told)
   let taken = gui.choose(
     id, cfloat(x), cfloat(y + look.heightBox + 2.0), cfloat(width),
     state.is_pressed or is_forced, look.face, cfloat(look.size),
     LUT_RGBA_BY_TONE[look.ink].channels, LUT_RGBA_BY_TONE[Tone.AccentWash].channels, index,
     addr entries[0], cint(entries.len),
+  )
+  Spoken.ComboBox.say(
+    x, y, width, look.heightBox, said, told, if value[0] == '\0': entries[index] else: value,
+    some((State.Expanded, gui.isListOpen(id))),
   )
   if taken < 0 or taken == index: return
   index = taken

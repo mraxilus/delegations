@@ -36,6 +36,7 @@ const ALONE = [
       NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
+      SayDiagnosticsRatio
     """,
   ),
   Reason(
@@ -46,15 +47,6 @@ const ALONE = [
       NoteSaveDeclined NoteSaveWaiting NoteZipDirectory NoteZipPacked NoteZipScene
       fileHandedMessage fileSavedMessage fileSharedMessage fileUnreadMessage imageReadyMessage
       linkSaving sceneReadyMessage
-    """,
-  ),
-  Reason(
-    front_end: FrontEnd.Page,
-    text: "names for a screen reader, which Dear ImGui does not speak to",
-    names: """
-      SayChipAdd SayChipHelp SayChipMenu SayDiagnosticsLog SayDiagnosticsOverlay
-      SayDiagnosticsRatio SayHelp SayHelpTabs SayListSearch SayMenuDemo SayPickBack SayPickClose
-      SayScene handlesSaid
     """,
   ),
   Reason(

@@ -12,7 +12,9 @@
 //   Each field commits its own coefficient into live motor, which bridge settles on motion
 //   it names; see `nimSetCameraMotorAt`.
 elementById('cam-motor-name').title = nimWording(Wording.TipViewMotor);
-const fields_motor = buildGradedCoefficientGrid(elementById('cam-motor'), () => '');
+const grid_motor = elementById('cam-motor');
+grid_motor.ariaDescription = nimWording(Wording.TipViewMotor);
+const fields_motor = buildGradedCoefficientGrid(grid_motor, () => '');
 const fields_camera = {
   distance: elementById<HTMLInputElement>('cam-distance'),
   fov: elementById<HTMLInputElement>('cam-fov'),

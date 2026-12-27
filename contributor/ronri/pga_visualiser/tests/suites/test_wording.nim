@@ -145,6 +145,14 @@ suite "Wording":
     check told.endsWith(".")
 
 
+  test "a button of a row names its object to the ear, by words that stand on the button":
+    # Speech input finds control by words that eye reads on it, so name opens with them.
+    for act in [NameRowCommit, NameRowEdit, NameRowHide, NameRowShow, NameRowRemove]:
+      check actSaid(LANGUAGE_DEFAULT, act, "ground") == said(act) & " ground"
+    # Cross is no word, so its button says one of its own.
+    check actSaid(LANGUAGE_DEFAULT, SayRowDiscard, "a ∧ b") == "discard a ∧ b"
+
+
   test "the view's readings write degrees and multiples of light, as both builds show them":
     var
       line: array[32, char]

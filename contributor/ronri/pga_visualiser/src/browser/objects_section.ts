@@ -643,6 +643,15 @@ function buildObjectRow(handle: number | null) {
     refreshUndoRedoButtons();
   });
   top.appendChild(toggle_edit);
+  // Name controls of row by its object, since ear meets each one apart from its row.
+  //   Reader can type another label while row is open, so each names itself again on that.
+  const namers: (() => void)[] = [
+    () => { check_select.ariaLabel = labelOf(); },
+    () => {
+      toggle_edit.ariaLabel =
+        nimActSaid(is_open ? Wording.NameRowCommit : Wording.NameRowEdit, labelOf());
+    },
+  ];
 
   if (is_open) {
     // Abandon: composing row vanishes with nothing added, editing row reverts. In.
@@ -657,6 +666,7 @@ function buildObjectRow(handle: number | null) {
       refreshObjectsUI();
     });
     top.appendChild(cancel);
+    namers.push(() => { cancel.ariaLabel = nimActSaid(Wording.SayRowDiscard, labelOf()); });
   }
 
   if (!is_open) {
@@ -667,17 +677,17 @@ function buildObjectRow(handle: number | null) {
     const visibility = document.createElement('button');
     visibility.className = 'button object-visibility';
     visibility.type = 'button';
-    visibility.textContent = visibilityLabel(
-      nimObjectVisible(handle), Wording.NameRowHide, Wording.NameRowShow,
-    );
+    const nameVisibility = (is_visible: boolean): void => {
+      const key = visibilityLabel(is_visible, Wording.NameRowHide, Wording.NameRowShow);
+      visibility.textContent = nimWording(key);
+      visibility.ariaLabel = nimActSaid(key, labelOf());
+    };
+    nameVisibility(nimObjectVisible(handle));
     visibility.title = nimWording(Wording.TipRowVisible);
     visibility.addEventListener('click', () => {
       const was_visible = nimObjectVisible(handle);
       nimSetVisible(handle, !was_visible);
-      // Local flip, no full rebuild.
-      visibility.textContent = visibilityLabel(
-        !was_visible, Wording.NameRowHide, Wording.NameRowShow,
-      );
+      nameVisibility(!was_visible); // Local flip, no full rebuild.
       row.classList.toggle('hidden-object', was_visible);
       relabelSelectionMenu();
       refreshUndoRedoButtons();
@@ -701,7 +711,10 @@ function buildObjectRow(handle: number | null) {
       refreshObjectsUI();
     });
     top.appendChild(remove);
+    remove.ariaLabel = nimActSaid(Wording.NameRowRemove, labelOf());
   }
+  const nameRow = (): void => namers.forEach((name) => name());
+  nameRow();
 
   row.appendChild(top);
 
@@ -736,11 +749,13 @@ function buildObjectRow(handle: number | null) {
     //   geometry, and only `save` above reaches `SCENE_PAGE`.
     const input_label = document.createElement('input');
     input_label.type = 'text';
+    input_label.ariaLabel = nimWording(Wording.NameRowLabel);
     input_label.value = labelOf();
     input_label.maxLength = 39;
     input_label.addEventListener('input', () => {
       openSession().label = input_label.value;
       label.textContent = input_label.value;
+      nameRow();
     });
     field_label.appendChild(input_label);
     box_edit.appendChild(field_label);
@@ -749,6 +764,7 @@ function buildObjectRow(handle: number | null) {
     field_ink.className = 'field';
     field_ink.appendChild(labelElement(Wording.NameRowInk));
     const picker_ink = document.createElement('select');
+    picker_ink.ariaLabel = nimWording(Wording.NameRowInk);
     // Only categorical inks are offerable; `nimInkIndicesChoosable` decides which those.
     //   are, so no palette rule lives out here. Its entries stay whole-palette ordinals,
     //   same ones `nimObjectInk` reports and `nimInkName`/`nimInkColor` accept.
@@ -777,6 +793,7 @@ function buildObjectRow(handle: number | null) {
     field_radius.appendChild(labelElement(Wording.NameRowSize));
     const input_radius = document.createElement('input');
     input_radius.type = 'number';
+    input_radius.ariaLabel = nimWording(Wording.NameRowSize);
     input_radius.min = String(nimRadiusHeld(0));
     input_radius.step = String(nimStepCoefficient());
     input_radius.value = nimFormatNumber(openSession().radius);
@@ -811,6 +828,8 @@ function buildObjectRow(handle: number | null) {
 
     const grid = document.createElement('div');
     grid.className = 'coefficient-grid';
+    grid.ariaLabel = nimWording(Wording.NameRowCoefficients);
+    grid.ariaDescription = note_coefficient.textContent;
     // `nimFormatNumber`, not `toFixed` here: how many digits coefficient is worth.
     //   is decision about this project's numbers, and desktop's own cells make it
     //   same way.

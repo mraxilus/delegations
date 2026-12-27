@@ -77,10 +77,7 @@ document.addEventListener('keydown', (e) => {
       session_edit !== null, isSelectionMenuShown(),
     )) {
       case BackOut.Help: showHelp(false); break;
-      case BackOut.MenuTop:
-        menu_top.classList.remove('show');
-        button_menu.classList.remove('on');
-        break;
+      case BackOut.MenuTop: showMenuTop(false); break;
       case BackOut.Gesture:
         if (nimDragActive()) { nimCancelDrag(); toast(nimWording(Wording.NoteCancelled)); }
         nimCancelHold();

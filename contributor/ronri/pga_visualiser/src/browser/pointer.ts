@@ -325,6 +325,7 @@ function populateSelectionMenuOptions(arity: number) {
     const option = document.createElement('option');
     option.value = String(i);
     option.textContent = nimOperationNotation(i);
+    option.ariaLabel = nimOperationSaid(i);
     menu_selection_select.appendChild(option);
   }
 }
@@ -384,9 +385,9 @@ function labelSelectionMenu() {
     // this menu has no operand pickers, so it cannot say which two of three it would use.
   // One object has one editor.
   menu_selection_edit.style.display = n === 1 && !is_picking ? '' : 'none';
-  menu_selection_hide.textContent = visibilityLabel(
+  menu_selection_hide.textContent = nimWording(visibilityLabel(
     !nimSelectionAllHidden(), Wording.NamePickHide, Wording.NamePickShow,
-  );
+  ));
 }
 
 function relabelSelectionMenu() {
@@ -559,7 +560,6 @@ document.addEventListener('pointerdown', (e) => {
   if (menu_top.classList.contains('show') && !menu_top.contains(e.target as Node | null)
       && e.target !== button_menu
       && !button_menu.contains(e.target as Node | null)) {
-    menu_top.classList.remove('show');
-    button_menu.classList.remove('on');
+    showMenuTop(false);
   }
 });

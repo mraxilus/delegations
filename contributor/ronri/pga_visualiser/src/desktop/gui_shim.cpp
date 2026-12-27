@@ -621,6 +621,16 @@ static bool keepBox(const char* kind, float x, float y, float width, float heigh
   return true;
 }
 
+// Tell whether anything hears what controls say of themselves, which is this log alone.
+bool guiIsHeard() { return is_look_kept; }
+
+// Keep what screen reader is told of control in this box, as browser tells it of page's.
+void guiSay(float x, float y, float width, float height, const char* role, const char* name,
+            const char* value, const char* states, const char* told) {
+  if (!keepBox("said", x, y, width, height)) return;
+  look_kept.appendf("%s\t%s\t%s\t%s\t%s\n", role, name, value, states, told);
+}
+
 static void keepColour(const float* rgba, float alpha) {
   look_kept.appendf("%d,%d,%d,%.2f", (int)(rgba[0] * 255.0f + 0.5f),
                     (int)(rgba[1] * 255.0f + 0.5f), (int)(rgba[2] * 255.0f + 0.5f),
@@ -1738,6 +1748,7 @@ static ImGuiID number_typed = 0;
 static bool is_number_fresh = false;
 static double number_held = 0.0;
 static char number_entered[64], number_text[64];
+static char number_shown[64] = "";  // Text of field laid out last, for what is said of it.
 
 // Move number by one step on key up and down, as number field of page does.
 //   Number that stands between two steps goes to next one.
@@ -1769,6 +1780,8 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
   const ImGuiID id = ImGui::GetCurrentWindow()->GetID(label);
   char shown[64];
   std::snprintf(shown, sizeof(shown), "%.4g", *value);
+  std::snprintf(number_shown, sizeof(number_shown), "%s",
+                number_typed == id ? number_text : shown);
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   addStop(id, x, y, width, height, true, true);
   if (number_typed == id) {
@@ -1847,6 +1860,8 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
   return answer;
 }
 
+const char* guiNumberShown() { return number_shown; }
+
 // Move choice of shut list by key, as browsers do; report which it moves to.
 //   Letters pick next entry that begins with them, and those typed within one second join.
 static int stepChoice(int key, int index, const char* const items[], int count) {
@@ -1871,6 +1886,8 @@ static int stepChoice(int key, int index, const char* const items[], int count) 
   }
   return index;
 }
+
+bool guiIsListOpen(const char* id) { return ImGui::IsPopupOpen(id); }
 
 // Open list of choices under box that caller drew; report which was taken, -1 for none.
 //   `is_wanted` opens it, as press of that box asks.

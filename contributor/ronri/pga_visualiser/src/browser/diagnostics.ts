@@ -226,7 +226,7 @@ for (const node of document.querySelectorAll('.diagnostic-node')) {
   if (header === null) throw new Error('Diagnostic node carries no header.');
   header.addEventListener('click', () => {
     const is_open = node.classList.toggle('open');
-    header.setAttribute('aria-expanded', String(is_open));
+    sayOpen(header, is_open);
     // Read revealed rows on spot: while node was shut nobody wrote them, so they hold old figures.
     if (!is_open) return;
     for (const name in ROWS_DIAGNOSTIC) {
@@ -234,7 +234,7 @@ for (const node of document.querySelectorAll('.diagnostic-node')) {
     }
     refreshDiagnostics();
   });
-  header.setAttribute('aria-expanded', 'false');
+  sayOpen(header, false);
 }
 function isPhaseShown(name: string) {
   // Walk up: row is shown only where every branch holding it is open. Branch's own.
@@ -265,6 +265,7 @@ const MILLISECONDS_BUCKET = nimMillisecondsBucket();
 /** Hold share of frames at or over each bucket's own duration, as curve last read them. */
 let shares_exceedance: number[] = [];
 const exceedance = elementById<HTMLCanvasElement>('exceedance');
+exceedance.title = nimWording(Wording.TipDiagnosticsCurve);
 const context_exceedance = exceedance === null ? null : exceedance.getContext('2d');
 const size_exceedance = sizeObserved(exceedance, () => askSlowPass('curve'));
 const diagnostic_exceedance = elementById('diagnostic-exceedance');
@@ -279,7 +280,7 @@ let is_exceedance_log = false;
 if (toggle_exceedance_log !== null) {
   toggle_exceedance_log.addEventListener('click', (e) => {
     is_exceedance_log = !is_exceedance_log;
-    (e.currentTarget as HTMLElement).classList.toggle('on', is_exceedance_log);
+    turnSwitch(e.currentTarget as HTMLElement, is_exceedance_log);
     // Redrawn on spot rather than at diagnostics section's own six-frame cadence:
     //   switch that answers sixth of second late reads as one that did not work.
     drawExceedance();

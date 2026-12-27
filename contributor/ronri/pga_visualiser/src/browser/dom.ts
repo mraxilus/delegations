@@ -78,11 +78,24 @@ function labelElement(key: Wording): HTMLLabelElement {
 }
 
 
-// Read word button flipping visibility wears, from pair of keys caller names.
+// Turn switch on or off, for eye and for screen reader alike.
+function turnSwitch(control: Element, is_on: boolean) {
+  control.classList.toggle('on', is_on);
+  control.setAttribute('aria-pressed', String(is_on));
+}
+
+
+// Say whether what control opens stands open, for screen reader; eye sees that part itself.
+function sayOpen(control: Element, is_open: boolean) {
+  control.setAttribute('aria-expanded', String(is_open));
+}
+
+
+// Read key of word that button flipping visibility wears, from pair that caller names.
 //   Takes its pair rather than fixing one: object row and menu over selection each name
 //   their own button, and both flip same way. Condition itself is written once.
-function visibilityLabel(is_visible: boolean, hide: Wording, show: Wording): string {
-  return nimWording(is_visible ? hide : show);
+function visibilityLabel(is_visible: boolean, hide: Wording, show: Wording): Wording {
+  return is_visible ? hide : show;
 }
 
 
