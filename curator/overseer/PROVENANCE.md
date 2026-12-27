@@ -40,12 +40,20 @@ and `koch list-packages` reach through.
   objects, and one link failed on 2026-12-21. Verified by `suites/test_merge.nim`. Cost: a hook that
   builds while `nim r koch` builds in the same checkout can still meet it.
 - **`koch.nims` optimises koch for a delegate, and leaves the runner the plain build** (#1953). A
-  delegate runs one build many times, and the runner runs each of its builds once. The figures are
-  in Figures. Verified by `suites/test_merge.nim`, which reads what Nim defines for each.
-  - Rejected: `-O3`, which Nim takes by default. It gains 0.4 s of the static pass, and takes 4 to
-    8 s more of most builds.
+  delegate runs one build many times. The runner builds koch cold in each job, and runs a few short
+  verbs of it there. The figures are in Figures. Verified by `suites/test_merge.nim`, which reads
+  what Nim defines for each.
+  - Rejected: `-O3`, which Nim takes by default. It gains 0.4 s of the static pass. It takes
+    4 s more of a build after a change of the hooks, and 8 s more of a cold one.
   - Cost: a crash of the optimised koch names no line. `nim r -d:debug koch <verb>` runs the plain
-    build, which names each one.
+    build, which names each one. Both builds share one cache, so that run compiles koch anew, and
+    the next build does so too.
+  - Cost: the plain build stops a recursion at 2,000 calls and says so. The optimised koch has no
+    such bound, so a file with 10,000 nested parentheses ends it by a segmentation fault. It passes
+    6,000 (by hand, 2026-12-27).
+  - Cost: `nim r` compares its command line and its configuration, and never the environment. So
+    `CI` set in a checkout that holds an optimised build runs that build. The runner has fresh
+    checkouts, so no job meets this.
 
 **Each verb names its action and its object.** `check` runs every check that a pull request
 runs, and each `check-<object>` runs one of them. The other verbs act (`test`, `drive`, `head`,
@@ -2980,10 +2988,15 @@ at once.** Koch holds the verb once, and no build file for each project exists. 
 absolute, because testament resolves `--nim` against its working directory. A failure is a finding
 at the `tests` directory of the project, and it echoes the exit code.
 
-- One project alone streams what it prints. Of several, each one prints whole, in order of projects,
-  once all ended (`runCaptured`, Costs of probes). Cost: a person who watches sees nothing until
-  then.
-- The project with the most bytes of tests starts first, so no long one runs alone at the end.
+- One project alone streams what it prints. Of several, each one prints a line as it starts, and all
+  of its output as it ends (`runCaptured`, Costs of probes). So the order of output varies from run
+  to run, and the findings keep the order of the projects.
+- Rejected: the output of every project once all ended. A run that a time limit stops then shows
+  nothing.
+- Cost: a signal that stops koch stops no testament. So each one that runs goes on to its end, and
+  a second run can meet it in the same `testresults/` and `nimcache/`.
+- The project with the most bytes of tests starts first, so a long one seldom runs alone at the end.
+  Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament never runs.
 - The suites of six projects took 252 s in turn, 147 s two at once and 127 s three at once. Those
   are single runs, warm, on 4 cores, 2026-12-27. The longest project, knoller, took 120 s of the
   last one, so a fourth at once gains little.
@@ -5917,8 +5930,9 @@ one job of `mapParallel` of knoller, and the checks that join files stay on one 
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
-**An optimised koch takes a third of the time of a plain one, and its build takes longer** (Build
-glue). The runs took one tree in turn, on 2026-12-27, with Nim 2.4.4 on a container of four cores.
+**An optimised koch takes a third of the time of a plain one on long passes, and its build takes
+longer** (Build glue). The runs took one tree in turn, on 2026-12-27, with Nim 2.4.4 on a container
+of four cores.
 The plain build is that of Nim by default, and `-O1` is the form that `koch.nims` gives.
 
 | Run | Plain | `-O1` | `-O3` |
