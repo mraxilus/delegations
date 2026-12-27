@@ -2,16 +2,20 @@
 ##     lo valsi pu le gerna
 ##   .i ba bo le gerna pe `CLL 21.1` tcidu lo genvla poi le javni cu dunda ke'a
 ##
-##   |------------------|----------------------------------------------------------------------|
-##   | lo cmene         | lo smuni                                                             |
-##   |------------------|----------------------------------------------------------------------|
-##   | `Unit`           | lo valsi pe pa genvla ge'u .a lo se to'e curmi be pa velru'e   |
-##   | `RefusalText`    | lo to'e curmi poi porsi ja selma'o ja sitna ja stura ja gerna        |
-##   | `ReadingText`    | lo tricu poi gapru lo pagbu ku'o .a lo nu to'e curmi bu'u lo stuzi   |
-##   | `ReadingMarked`  | lo tricu poi jarco ro srera gi'e gapru ro pagbu                      |
-##   | `readText`       | tcidu lo selci'a sepi'o le porsi .e `CLL 19.16` .e `CLL 21.1`       |
-##   | `readTextMarked` | tcidu lo selci'a ta'i `readText` gi'e ranji lo nu tcidu ba ro srera |
-##   |------------------|----------------------------------------------------------------------|
+##   |------------------|------------------------------------------------------------------------|
+##   | lo cmene         | lo smuni                                                               |
+##   |------------------|------------------------------------------------------------------------|
+##   | `Unit`           | lo valsi pe pa genvla ge'u .a lo se to'e curmi be pa velru'e           |
+##   | `RefusalText`    | lo to'e curmi poi porsi ja selma'o ja sitna ja stura ja gerna ja condi |
+##   |                  | .i `Su` .e `Erasure` .e `Faho` cu sinxa no nu to'e curmi               |
+##   | `ReadingText`    | lo tricu poi gapru lo pagbu ku'o .a lo nu to'e curmi bu'u lo stuzi     |
+##   | `ReadingMarked`  | lo tricu poi jarco ro srera gi'e gapru ro pagbu                        |
+##   | `readText`       | tcidu lo selci'a sepi'o le porsi .e `CLL 19.16` .e `CLL 21.1`          |
+##   | `readTextMarked` | tcidu lo selci'a ta'i `readText` gi'e ranji lo nu tcidu ba ro srera    |
+##   |                  | .i lo pezli pe lo nu tavla cu ka'e basti le selci'a                    |
+##   | `ReadingParts`   | lo se tcidu pe ro pagbu be lo selci'a                                  |
+##   | `readTextParts`  | tcidu ro pagbu be lo selci'a ta'i lo nu sepli                          |
+##   |------------------|------------------------------------------------------------------------|
 ##
 ## ni'o le porsi be le javni cu jalge lo nu `CLL 19.16` cusku lo du'u ro cmavo cu na galfi ma kau
 ##   .i le porsi cu du lo nu sitna ce'o zo fa'o ce'o lo nu vimcu ce'o zo zei jo'u bo lo cmavo be
@@ -138,6 +142,7 @@
 import std/[algorithm, options, sequtils]
 
 import ./[grammar, selmaho, speech, stream, tanru]
+from ./grammar {.all.} import readTree, take
 from ./speech {.all.} import countBefore
 from ./stream {.all.} import advance, finishWritten, initProgressStream, isUnclearAt, piecesUnread
 
@@ -269,6 +274,13 @@ type  # lo klesi pe le prosa
       ##   .i le selci'a cu zvati ne'i le valsi poi le me zo lo'u cu sitna ke'a
       ##   .i ku'i lo nu vimcu cu ka'e vimcu le me zo le'u me'u pe le nu sitna
       ##   .ija lo javni cu ka'e tcidu le me zo lo'u me'u ta'i lo selci'a poi zo la'o sitna ke'a
+    lohus_ruled*: seq[int]
+      ## lo stuzi pe ro me zo lo'u me'u poi lo javni cu tcidu ke'a ta'i lo nu sitna poi klama le
+      ##     fanmo be le selci'a
+      ##   .i le porsi be lo valsi cu ka'e tcidu le me zo lo'u ta'i lo valsi poi zo zo sitna ke'a
+      ##   .i mupli fa `zo lo'u si mi` ki'u lo nu zo si vimcu zo lo'u kei .e lo nu lo javni cu to'e
+      ##       curmi zo zo gi'e za'u re'u tcidu zo lo'u
+      ##   .i zo le'u poi se lidne le selci'a cu fanmo le nu sitna
     markers*: seq[Option[Terminal]]
       ## le liste cu vasru lo sinxa pe ro me zo sa me'u poi lidne ro me zo su me'u gi'e facki no
       ##     sinxa ne'i su'o nu tcidu sepi'o lo javni pe `CLL 19.16`
@@ -278,6 +290,15 @@ type  # lo klesi pe le prosa
       ##   .i le pagbu .e ro pagbu poi se lidne le pagbu zi'e poi vasru pa selci'avla poi le porsi
       ##       be lo valsi na tcidu ke'a zvati lo fanmo be le genja gi'e se lidne le selci'a
       ##   .i no da va'o lo nu no zo fa'o fanmo le selci'a
+    judged*: seq[tuple[at, by: int]]
+      ## lo stuzi pe lo pagbu ge'u .e lo stuzi pe le romoi valsi poi le nu jdice le pagbu cu ckini
+      ##     ke'a
+      ##   .i le romoi valsi cu se lidne le pagbu
+      ##   .i lo nu galfi le romoi valsi cu ka'e galfi le nu jdice
+      ##   .i lo nu jdice le romoi valsi cu ka'e ckini lo za'u re'u romoi valsi
+      ##   .i se ki'u bo pa stuzi cu stali va'o po'o lo nu no nu jdice cu kuspe ke'a
+      ##   .i le fanmo be le selci'a cu sinxa lo nu le bavla'i valsi cu jdice
+      ##   .i le liste cu se porsi lo stuzi be le pagbu
     quoted*: seq[int]
       ## lo stuzi pe ro me zo su me'u poi lo nu sitna cu vasru ke'a ne'i le pamoi nu tcidu sepi'o lo
       ##     javni pe `CLL 19.16`
@@ -315,6 +336,12 @@ type  # lo klesi pe le prosa
   Reach = object
     ## le selkla be lo nu vimcu be'o poi zvati pu le krasi be le valsi
     ##   .i lo mivyselci'a cu tcidu le selkla
+    judges: seq[int]
+      ## le stuna'u be le romoi valsi poi lo nu jdice pa valsi cu ckini ke'a ca su'o nu tcidu
+      ##   .i ro valsi cu ponse pa stuna'u
+      ##   .i li 0 cu sinxa lo nu le nu jdice cu ckini no valsi poi se lidne
+      ##   .i lo pu nu tcidu cu ka'e vimcu pa valsi poi le romoi nu tcidu cu ralte ke'a
+      ##   .i le te kancu be ro valsi cu sinxa le fanmo be le selci'a
     markers: seq[Option[Terminal]]
       ## le liste cu vasru lo sinxa pe ro me zo sa me'u poi lidne ro me zo su me'u gi'e facki no
       ##     sinxa
@@ -322,7 +349,7 @@ type  # lo klesi pe le prosa
 
 
 const  # lo selma'o pe le prosa
-  SELMAHO_INDICATORS = {
+  SELMAHO_INDICATORS = {  # selpli ne'i `live.nim`
     Selmaho.Ui, Selmaho.Cai, Selmaho.Y, Selmaho.Daho, Selmaho.Fuho, Selmaho.Fuhe,
   }
     ## lo selma'o be lo cnivla poi tcita lo valsi poi lidne le cinmo valsi to `CLL 13.9` .e
@@ -363,24 +390,40 @@ func toSelmaho(word: Occurrence): Option[Selmaho] =
 
 func isSelmaho(word: Occurrence, selmaho: set[Selmaho]): bool =
   ## jdice lo du'u xu kau le valsi cu cmavo be pa cmima be `selmaho`
-  let own = word.toSelmaho
-  own.isSome and own.get in selmaho
+  word.reading.is_word and word.reading.selmaho.isSome and word.reading.selmaho.get in selmaho
 
 
 
 #[ ni'o ni'o ni'o lo nu sitna .e lo nu vimcu ]#
 
-func isClosingLohu*(words: openArray[Occurrence]): bool =
-  ## jdice lo du'u xu kau le valsi cu vasru zo le'u poi no zo zo sitna ke'a
+func isRead(word: Occurrence): bool =
+  ## jdice lo du'u le porsi be lo valsi cu tcidu le valsi
+  ##   .i ji'a ri tcidu lo selci'a poi zo zoi .a zo la'o sitna ke'a
+  word.reading.is_word or word.reading.refusal == Refusal.Foreign
+
+
+func isQuotingZoi(words: openArray[Occurrence], alive: openArray[int], i: int): bool =
+  ## jdice lo du'u le porsi be lo valsi cu tcidu lo se sitna pe zo zoi poi zvati `i` ne'i `alive`
+  ##   .i lo javni cu ka'e to'e curmi lo krasi be lo se sitna pe lo drata be zo zoi
+  ##   .i ca la'e di'u lo rebla be ri cu stali gi'e na se sitna le me zo zoi
+  if i + 3 >= alive.len or words[alive[i + 2]].reading.is_word: return false
+  for w in alive[i] + 1 ..< alive[i + 2]:
+    if w != alive[i + 1] and words[w].isRead: return false
+  true
+
+
+func isClosingLohu(words: openArray[Occurrence], alive: openArray[int]): bool =
+  ## jdice lo du'u xu kau le valsi pe `alive` cu vasru zo le'u poi no zo zo sitna ke'a
+  ##   .i `alive` cu liste lo stuna'u be ro le valsi be'o ne'i `words`
   ##   .i le me zo le'u cu fanmo lo me zo lo'u me'u poi lidne le valsi
   ##   .i ta'i la'e di'u le porsi be lo valsi cu tcidu lo valsi poi zo lo'u sitna ke'a to `CLL 19.9`
   ##       toi
   var is_quoting = false
-  for k in 0 ..< words.len:
+  for k in alive:
     template word: untyped = words[k]
       ## lo datcme be le valsi
       ##   .i `let` zbasu lo fukpi be le valsi
-    if not word.reading.is_word: continue
+    if not word.isRead: continue
     if is_quoting:
       is_quoting = false
       continue
@@ -389,44 +432,56 @@ func isClosingLohu*(words: openArray[Occurrence]): bool =
   false
 
 
-func toRoles(words: openArray[Occurrence], is_lohu = false): seq[Role] =
-  ## dunda le pagbu poi ro valsi cu cpacu ke'a ne'i lo nu sitna
+func toRoles(words: openArray[Occurrence], alive: openArray[int], is_lohu = false): seq[Role] =
+  ## dunda le pagbu poi ro valsi pe `alive` cu cpacu ke'a ne'i lo nu sitna
+  ##   .i `alive` cu liste lo stuna'u be ro le valsi be'o ne'i `words`
+  ##   .i se ki'u bo no valsi cu se fukpi ca lo nu pa javni cu vimcu lo valsi
   ##   .i zo zo sitna le bavla'i valsi
   ##   .i zo lo'u sitna lo valsi poi lidne zo le'u poi no zo zo sitna ke'a
   ##   .i zo zoi sitna le koivla pe vo'a ge'u .e le se sitna .e le koivla ta'i lo nu `readStream`
   ##       ralte le valsi
   ##
   ## ni'o zo zo poi fanmo le selci'a cu sitna no valsi
-  ##   .i `quotations` to'e curmi le me zo zo me'u to `CLL 19.10` toi
+  ##   .i `quote` to'e curmi le me zo zo me'u to `CLL 19.10` toi
   ##   .i va'o lo nu `is_lohu` jetnu kei le valsi cu cfari ne'i lo valsi poi zo lo'u sitna ke'a ta'i
   ##       lo nu `readStream` tcidu le valsi
-  result = newSeq[Role](words.len)
+  result = newSeq[Role](alive.len)
   var
     i = 0
     is_lohu = is_lohu  # lo valsi poi zo lo'u sitna ke'a to le valsi cu lidne zo le'u toi
-  while i < words.len:
-    if words[i].isSelmaho({Selmaho.Zo}):
+  while i < alive.len:
+    template word: untyped = words[alive[i]]
+      ## sinxa le valsi pe `i`
+    if word.isSelmaho({Selmaho.Zo}):
       result[i] = (if is_lohu: Role.Inner else: Role.Zo)
-      if i + 1 < words.len: result[i + 1] = (if is_lohu: Role.Inner else: Role.Quoted)
+      if i + 1 < alive.len: result[i + 1] = (if is_lohu: Role.Inner else: Role.Quoted)
       i += 2
       continue
     if is_lohu:
-      result[i] = (if words[i].isSelmaho({Selmaho.Lehu}): Role.Lehu else: Role.Inner)
+      result[i] = (if word.isSelmaho({Selmaho.Lehu}): Role.Lehu else: Role.Inner)
       is_lohu = result[i] == Role.Inner
-    elif words[i].isSelmaho({Selmaho.Lohu}):
+    elif word.isSelmaho({Selmaho.Lohu}):
       (result[i], is_lohu) = (Role.Lohu, true)
-    elif words[i].isSelmaho({Selmaho.Zoi}) and i + 3 < words.len:
-      for k, role in [Role.Zoi, Role.Delimiter, Role.Foreign, Role.Delimiter]: result[i + k] = role
-      i += 4
-      continue
+    elif word.isSelmaho({Selmaho.Zoi}):
+      result[i] = Role.Zoi
+      if words.isQuotingZoi(alive, i):
+        for k, role in [Role.Delimiter, Role.Foreign, Role.Delimiter]: result[i + 1 + k] = role
+        i += 4
+        continue
     inc i
 
 
-func erased(
-    words: openArray[Occurrence], roles: openArray[Role], offender: var seq[int],
-    reach: var Reach, as_parting: bool,
-): Option[seq[int]] =
-  ## ralte lo valsi poi lo nu vimcu cu cliva ke'a ku'o ta'i lo namcu to `CLL 19.13` toi
+func judge(reach: var Reach, word, by: int) =
+  ## vreji lo du'u lo nu jdice le valsi pe `word` cu ckini le valsi pe `by`
+  reach.judges[word] = max(reach.judges[word], by)
+
+
+func erase(
+    kept: var seq[int], words: openArray[Occurrence], alive: openArray[int],
+    roles: openArray[Role], offender: var seq[int], reach: var Reach, as_parting: bool,
+): bool =
+  ## jmina ro valsi poi lo nu vimcu cu ralte ke'a ku'o `kept` ta'i lo stuna'u ne'i `alive` to
+  ##     `CLL 19.13` toi
   ##   .i zo si vimcu le valsi poi lidne zo si
   ##   .i zo sa vimcu ro valsi poi lidne zo sa gi'e se lidne le romoi valsi poi cmima le selma'o be
   ##       le bavla'i valsi
@@ -435,7 +490,7 @@ func erased(
   ##   .i zo su vimcu ro valsi poi lidne zo su
   ##   .i lo cmavo poi lo nu sitna cu vasru ke'a vimcu no da
   ##
-  ## ni'o dunda no da va'o lo nu zo si .a zo sa galfi no da
+  ## ni'o le jalge cu du `false` va'o lo nu zo si .a zo sa galfi no da
   ##   .i ba bo `offender` cmene le cmavo
   ##   .i `reach` cmene ro me zo sa me'u poi lidne ro me zo su me'u gi'e vimcu ro valsi poi lidne le
   ##       me zo sa
@@ -444,48 +499,58 @@ func erased(
   ##   .i zo su fanmo le selci'a poi lidne ri
   ##   .i se ki'u bo lo nu vimcu poi se lidne zo su klama no valsi poi lidne zo su to lo seljdi pe
   ##       `#859` toi
-  reach = Reach()
+  template cut(count, eraser: int) =
+    ## vimcu ro valsi poi na lidne `count` gi'e vreji le cmavo poi vimcu
+    for x in count ..< kept.len: reach.judge(alive[kept[x]], eraser)
+    kept.setLen(count)
+
+  reach.markers.setLen(0)
   var
-    kept: seq[int]
     # lo valsi poi selra'e gi'e lidne `floor` lidne zo su noi romoi
     #   .i lo nu vimcu cu klama no le valsi
     floor = 0
-  for i, word in words:
+  for i in 0 ..< alive.len:
+    template word: untyped = words[alive[i]]
+      ## sinxa le valsi pe `i`
     if roles[i] != Role.Plain or not word.isSelmaho({Selmaho.Si, Selmaho.Sa, Selmaho.Su}):
       kept.add i
       continue
-    case word.toSelmaho.get
+    case word.reading.selmaho.get
     of Selmaho.Si:
       if kept.len == floor:
-        offender = @[i]
-        return none(seq[int])
-      kept.setLen(kept.len - 1)
+        offender = @[alive[i]]
+        return false
+      cut(kept.len - 1, alive[i])
     of Selmaho.Sa:
-      if i + 1 >= words.len:
-        offender = @[i]
-        return none(seq[int])
+      let by = (if i + 1 < alive.len: alive[i + 1] else: words.len)
+      reach.judge(alive[i], by)
+      if by == words.len:
+        offender = @[alive[i]]
+        return false
       let
-        marker = words[i + 1].reading.toTerminal
-        last = toSeq(floor ..< kept.len).filterIt(words[kept[it]].reading.toTerminal == marker)
+        marker = words[by].reading.toTerminal
+        last = toSeq(floor ..< kept.len).filterIt(
+          words[alive[kept[it]]].reading.toTerminal == marker
+        )
       if last.len == 0 and floor == 0: reach.markers.add marker
-      kept.setLen(if last.len > 0: last[^1] else: floor)
+      cut(if last.len > 0: last[^1] else: floor, alive[i])
     else:
       if as_parting: kept.add i
       else: kept.setLen(0)
       floor = kept.len
-  some(kept)
+  true
 
 
-func quotations(
-    words: openArray[Occurrence], roles: openArray[Role], kept: openArray[int],
-    offender: var seq[int],
-): Option[seq[Piece]] =
-  ## fendi lo valsi poi selra'e lo spisa
+func quote(
+    pieces: var seq[Piece], alive: openArray[int], roles: openArray[Role], kept: openArray[int],
+    offender: var seq[int], reach: var Reach,
+): bool =
+  ## fendi lo valsi poi selra'e gi'e jmina ro spisa `pieces`
   ##   .i ro nu sitna cu zvati pa spisa ta'i pa genvla
   ##   .i ro datyvla cu zvati pa spisa pe vo'a
   ##
-  ## ni'o dunda no da va'o lo nu lo nu vimcu cu ralte pa pagbu be pa nu sitna
-  ##   .i ji'a dunda no da va'o lo nu zo lo'u sitna no valsi to `CLL 19.80` toi
+  ## ni'o le jalge cu du `false` va'o lo nu lo nu vimcu cu ralte pa pagbu be pa nu sitna
+  ##   .i le jalge cu du `false` ji'a va'o lo nu zo lo'u sitna no valsi to `CLL 19.80` toi
   ##   .i ba bo `offender` cmene lo valsi pe le nu sitna zi'e poi selra'e
   ##   .i lo nu vimcu cu ralte lo pamoi valsi pe le nu sitna
   ##
@@ -493,38 +558,50 @@ func quotations(
   ##   .i se ki'u bo lo valsi poi se lidne zo lo'u se tcidu
   ##   .i lo valsi poi se lidne zo zoi poi ponse no koivla cu go'i ji'a
   ##   .i ne'i lo mivyselci'a zo lo'u vasru no valsi pe lo cacra poi se lidne zo lo'u
-  var
-    pieces: seq[Piece]
-    p = 0
+  var p = 0
   while p < kept.len:
     let i = kept[p]
     case roles[i]
     of Role.Plain:
-      pieces.add Piece(words: @[i], head: i, is_plain: true)
+      pieces.add Piece(words: @[alive[i]], head: alive[i], is_plain: true)
       inc p
     of Role.Zo, Role.Zoi:
+      const roles_quoted = {Role.Quoted, Role.Delimiter, Role.Foreign}
       let size = (if roles[i] == Role.Zo: 2 else: 4)
-      if p + size > kept.len or kept[p + size - 1] != i + size - 1:
-        var q = p + 1
-        while q < min(kept.len, p + size) and kept[q] == i + q - p: inc q
-        offender = kept[p ..< q]
-        return none(seq[Piece])
-      let terminal = (if roles[i] == Role.Zo: Selmaho.Zo else: Selmaho.Zoi).toTerminal
-      pieces.add Piece(words: kept[p ..< p + size], head: i, terminal: some(terminal))
+      var q = p + 1
+      while q < min(kept.len, p + size) and kept[q] == i + q - p and
+          roles[kept[q]] in roles_quoted:
+        inc q
+      if q < p + size:
+        offender = kept[p ..< q].mapIt(alive[it])
+        # le romoi valsi pe le nu sitna
+        reach.judge(alive[i], if i + size <= alive.len: alive[i + size - 1] else: reach.judges.len)
+        return false
+      pieces.add Piece(
+        words: kept[p ..< p + size].mapIt(alive[it]), head: alive[i],
+        terminal: some((if roles[i] == Role.Zo: Selmaho.Zo else: Selmaho.Zoi).toTerminal),
+      )
       p += size
     of Role.Lohu:
       var q = p + 1
       while q < kept.len and roles[kept[q]] == Role.Inner and kept[q] == kept[q - 1] + 1: inc q
       let is_whole = q < kept.len and roles[kept[q]] == Role.Lehu and kept[q] == kept[q - 1] + 1
       if not is_whole or q == p + 1:
-        offender = (if is_whole: kept[p .. q] else: @[i])
-        return none(seq[Piece])
-      pieces.add Piece(words: kept[p .. q], head: i, terminal: some(Selmaho.Lohu.toTerminal))
+        offender = (if is_whole: kept[p .. q].mapIt(alive[it]) else: @[alive[i]])
+        # zo lo'u poi no zo le'u fanmo ke'a cu denpa gi'e na ckini lo valsi to `lohus_ruled` toi
+        var lehu = i + 1
+        while lehu < alive.len and roles[lehu] == Role.Inner: inc lehu
+        if lehu < alive.len: reach.judge(alive[i], alive[lehu])
+        return false
+      pieces.add Piece(
+        words: kept[p .. q].mapIt(alive[it]), head: alive[i],
+        terminal: some(Selmaho.Lohu.toTerminal),
+      )
       p = q + 1
     else:
-      offender = @[i]
-      return none(seq[Piece])
-  some(pieces)
+      offender = @[alive[i]]
+      return false
+  true
 
 
 
@@ -549,90 +626,93 @@ func isJoinable(piece: Piece, words: openArray[Occurrence]): bool =
       (piece.is_plain and not piece.isWordPlain(words, SELMAHO_UNJOINED))
 
 
-func joined(
-    pieces: openArray[Piece], words: openArray[Occurrence], offender: var seq[int]
-): Option[seq[Piece]] =
+func join(pieces: var seq[Piece], words: openArray[Occurrence], offender: var seq[int]): bool =
   ## jmina ro valsi poi lidne zo zei ku'o le valsi poi se lidne zo zei ku'o fo pa spisa po'u `ZEI`
   ##   .i lo porsi pe zo zei jmina ro le valsi fo pa spisa to `CLL 4.6` toi
-  ##   .i dunda no da va'o lo nu zo zei lamji no valsi poi zo zei ka'e jorne ke'a
+  ##   .i le jalge cu du `false` va'o lo nu zo zei lamji no valsi poi zo zei ka'e jorne ke'a
   ##   .i ba bo `offender` cmene le me zo zei
   var
     joins: seq[Piece]
     k = 0
   while k < pieces.len:
-    let piece = pieces[k]
-    if not piece.isWordPlain(words, {Selmaho.Zei}):
-      joins.add piece
+    if not pieces[k].isWordPlain(words, {Selmaho.Zei}):
+      joins.add move(pieces[k])
       inc k
       continue
-    let is_joinable = joins.len > 0 and k + 1 < pieces.len and joins[^1].isJoinable(words) and
-        pieces[k + 1].is_plain and pieces[k + 1].isJoinable(words)
+    let is_joinable = joins.len > 0 and k + 1 < pieces.len and
+        joins[joins.high].isJoinable(words) and pieces[k + 1].is_plain and
+        pieces[k + 1].isJoinable(words)
     if not is_joinable:
-      offender = piece.words
-      return none(seq[Piece])
-    var before = joins.pop
-    before.words.add piece.words & pieces[k + 1].words
-    (before.terminal, before.is_plain) = (some(Selmaho.Zei.toTerminal), false)
-    joins.add before
+      offender = pieces[k].words
+      return false
+    template before: untyped = joins[joins.high]
+      ## sinxa le spisa poi lidne le me zo zei
+    before.words.add pieces[k].words
+    before.words.add pieces[k + 1].words
+    before.terminal = some(Selmaho.Zei.toTerminal)
+    before.is_plain = false
     k += 2
-  some(joins)
+  pieces.setLen(0)
+  swap(pieces, joins)
+  true
 
 
-func marked(
-    pieces: openArray[Piece], words: openArray[Occurrence], offender: var seq[int]
-): Option[seq[Piece]] =
+func mark(pieces: var seq[Piece], words: openArray[Occurrence], offender: var seq[int]): bool =
   ## dunda ro porsi be lo cmavo be `BAhE` le spisa poi se lidne le porsi
   ##   .i le genvla pe le spisa cu stali to le javni pe li 1100 toi
-  ##   .i dunda no da va'o lo nu lo cmavo be `BAhE` cu fanmo le selci'a gi'a lidne zo su poi fanmo
-  ##       le selci'a
+  ##   .i le jalge cu du `false` va'o lo nu lo cmavo be `BAhE` cu fanmo le selci'a gi'a lidne zo su
+  ##       poi fanmo le selci'a
   ##   .i ba bo `offender` cmene le cmavo
   var
     marks: seq[Piece]
     pending: seq[int]
-  for piece in pieces:
+  for piece in pieces.mitems:
     if piece.isWordPlain(words, {Selmaho.Bahe}):
       pending.add piece.words
       continue
-    if pending.len > 0 and piece.isWordPlain(words, {Selmaho.Su}): break
-    var held = piece
-    held.words = pending & held.words
-    held.is_marked = held.is_plain and pending.len > 0
-    held.is_plain = held.is_plain and pending.len == 0
-    marks.add held
-    pending.setLen(0)
+    if pending.len > 0:
+      if piece.isWordPlain(words, {Selmaho.Su}): break
+      piece.words = pending & piece.words
+      piece.is_marked = piece.is_plain
+      piece.is_plain = false
+      pending.setLen(0)
+    marks.add move(piece)
   if pending.len > 0:
     offender = pending
-    return none(seq[Piece])
-  some(marks)
+    return false
+  pieces.setLen(0)
+  swap(pieces, marks)
+  true
 
 
-func lettered(
-    pieces: openArray[Piece], words: openArray[Occurrence], offender: var seq[int]
-): Option[seq[Piece]] =
+func letter(pieces: var seq[Piece], words: openArray[Occurrence], offender: var seq[int]): bool =
   ## zbasu pa lervla fi le valsi poi lidne su'o pa me zo bu
   ##   .i le lervla cu du pa spisa po'u `BU` to `CLL 17.4` toi
-  ##   .i dunda no da va'o lo nu zo bu se lidne no valsi gi'a se lidne lo cmavo poi zo bu na galfi
-  ##       ke'a
+  ##   .i le jalge cu du `false` va'o lo nu zo bu se lidne no valsi gi'a se lidne lo cmavo poi zo
+  ##       bu na galfi ke'a
   ##   .i ba bo `offender` cmene le me zo bu
   var letters: seq[Piece]
-  for piece in pieces:
+  for piece in pieces.mitems:
     if not piece.isWordPlain(words, {Selmaho.Bu}):
-      letters.add piece
+      letters.add move(piece)
       continue
+    template last: untyped = letters[letters.high]
+      ## sinxa le spisa poi lidne le me zo bu
     let is_lettered = letters.len > 0 and
-        (letters[^1].terminal == some(Selmaho.Bu.toTerminal) or
-          ((letters[^1].is_plain or letters[^1].is_marked) and
-            not letters[^1].isWordAlone(words, SELMAHO_UNLETTERED)))
+        (last.terminal == some(Selmaho.Bu.toTerminal) or
+          ((last.is_plain or last.is_marked) and not last.isWordAlone(words, SELMAHO_UNLETTERED)))
     if not is_lettered:
       offender = piece.words
-      return none(seq[Piece])
-    letters[^1].words.add piece.words
-    letters[^1].terminal = some(Selmaho.Bu.toTerminal)
-    (letters[^1].is_plain, letters[^1].is_marked) = (false, false)
-  some(letters)
+      return false
+    last.words.add piece.words
+    last.terminal = some(Selmaho.Bu.toTerminal)
+    (last.is_plain, last.is_marked) = (false, false)
+  pieces.setLen(0)
+  swap(pieces, letters)
+  true
 
 
-func indicated(pieces: openArray[Piece], words: openArray[Occurrence]): seq[Piece] =
+func indicate(pieces: var seq[Piece], words: openArray[Occurrence]) =
   ## dunda ro cnivla le spisa poi lidne le cnivla
   ##   .i zo nai poi se lidne lo cmavo be `UI` .a `CAI` cu kansa le cmavo to `CLL 13.9` .e
   ##       `CLL 19.16` toi
@@ -642,68 +722,82 @@ func indicated(pieces: openArray[Piece], words: openArray[Occurrence]): seq[Piec
   ##   .i lo cnivla poi se lidne zo su stali ta'i lo spisa pe vo'a ji'a
   ##   .i zo su krasi lo selci'a
   var
+    kept: seq[Piece]
     is_opening = true
     k = 0
   while k < pieces.len:
-    let piece = pieces[k]
+    template piece: untyped = pieces[k]
+      ## sinxa le spisa pe `k`
     if is_opening or not piece.isWordAlone(words, SELMAHO_INDICATORS):
       is_opening = piece.isWordPlain(words, {Selmaho.Su}) or
           (is_opening and piece.isWordAlone(words, SELMAHO_INDICATORS + {Selmaho.Nai}))
-      result.add piece
+      kept.add move(piece)
       inc k
       continue
-    result[^1].words.add piece.words
+    template last: untyped = kept[kept.high]
+      ## sinxa le spisa poi lidne le cnivla
+    last.words.add piece.words
     let is_negated = piece.isWordAlone(words, {Selmaho.Ui, Selmaho.Cai}) and k + 1 < pieces.len and
         pieces[k + 1].isWordAlone(words, {Selmaho.Nai})
-    if is_negated: result[^1].words.add pieces[k + 1].words
-    (result[^1].is_plain, result[^1].is_marked) = (false, false)
+    if is_negated: last.words.add pieces[k + 1].words
+    (last.is_plain, last.is_marked) = (false, false)
     k += (if is_negated: 2 else: 1)
+  pieces.setLen(0)
+  swap(pieces, kept)
 
 
 
 #[ ni'o ni'o ni'o lo nu tcidu ]#
 
-func toParsable(occurrences: openArray[Occurrence], is_lohu = false): seq[Occurrence] =
-  ## dunda lo valsi pe le selci'a poi le gerna ka'e tcidu ke'a
+func countParsable(occurrences: openArray[Occurrence], is_lohu = false): int =
+  ## dunda le te kancu be lo valsi poi le gerna ka'e tcidu ke'a
   ##   .i le porsi be lo valsi cu sisti ba zo fa'o poi no nu sitna cu vasru ke'a
   ##   .i no pagbu cu vasru zo fa'o to `CLL 19.15` toi
   ##   .i va'o lo nu `is_lohu` jetnu kei le valsi cu cfari ne'i lo valsi poi zo lo'u sitna ke'a
-  result = @occurrences
-  let is_ending = result.len > 0 and result[^1].isSelmaho({Selmaho.Faho}) and
-    result.toRoles(is_lohu)[^1] == Role.Plain
-  if is_ending: result.setLen(result.len - 1)
+  let is_ending = occurrences.len > 0 and
+    occurrences[occurrences.high].isSelmaho({Selmaho.Faho}) and
+    occurrences.toRoles(toSeq(0 ..< occurrences.len), is_lohu)[^1] == Role.Plain
+  occurrences.len - ord(is_ending)
 
 
-func toPieces(
-    words: openArray[Occurrence], refusal: var RefusalText, offender: var seq[int],
-    reach: var Reach, as_parting: bool,
-): Option[seq[Piece]] =
-  ## fendi lo valsi lo spisa ja'i lo javni pe `CLL 19.16` zi'e poi galfi lo valsi
+func addPieces(
+    pieces: var seq[Piece], words: openArray[Occurrence], alive: openArray[int],
+    refusal: var RefusalText, offender: var seq[int], reach: var Reach, as_parting: bool,
+): bool =
+  ## fendi lo valsi pe `alive` ja'i lo javni pe `CLL 19.16` zi'e poi galfi lo valsi ku'o gi'e jmina
+  ##     ro spisa `pieces`
   ##   .i le porsi cu du lo nu sitna ce'o lo nu vimcu ce'o zo zei ce'o lo cmavo be `BAhE` be'o ce'o
   ##       zo bu ce'o lo cnivla
-  ##   .i dunda no da va'o lo nu pa javni cu galfi no da
+  ##   .i ro javni cu galfi `pieces`
+  ##   .i se ki'u bo no javni cu fukpi lo spisa
+  ##   .i le jalge cu du `false` va'o lo nu pa javni cu galfi no da
   ##   .i ba bo `refusal` .e `offender` cmene le javni
   ##   .i `reach` dunda le selkla be lo nu vimcu be'o poi zvati pu le valsi
   ##
   ## ni'o va'o lo nu `as_parting` jetnu kei zo su zvati pa spisa pe vo'a
   ##   .i zo su fanmo le selci'a poi lidne ri
   ##   .i no javni cu galfi lo valsi ta'i lo nu kuspe zo su
-  let
-    roles = words.toRoles
-    kept = words.erased(roles, offender, reach, as_parting)
+  let roles = words.toRoles(alive)
+  var kept: seq[int]
+  reach.judges.setLen(words.len)
   refusal = RefusalText.Construct
-  if kept.isNone: return none(seq[Piece])
-  let quoted = words.quotations(roles, kept.get, offender)
-  if quoted.isNone:
+  if not kept.erase(words, alive, roles, offender, reach, as_parting): return false
+  if not pieces.quote(alive, roles, kept, offender, reach):
     refusal = RefusalText.Quotation
-    return none(seq[Piece])
-  let joins = quoted.get.joined(words, offender)
-  if joins.isNone: return none(seq[Piece])
-  let marks = joins.get.marked(words, offender)
-  if marks.isNone: return none(seq[Piece])
-  let letters = marks.get.lettered(words, offender)
-  if letters.isNone: return none(seq[Piece])
-  some(letters.get.indicated(words))
+    return false
+
+  # lo nu jdice zo zei .a zo bu .a lo cmavo be `BAhE` cu ckini le bavla'i valsi poi stali
+  #   .i zo zei cu ka'e jorne zo bu ri
+  const selmaho_judged = {Selmaho.Bahe, Selmaho.Bu, Selmaho.Zei}
+  for k in 0 ..< kept.len:
+    let word = alive[kept[k]]
+    if roles[kept[k]] == Role.Plain and words[word].isSelmaho(selmaho_judged):
+      reach.judge(word, if k < kept.high: alive[kept[k + 1]] else: words.len)
+  if not pieces.join(words, offender) or not pieces.mark(words, offender) or
+      not pieces.letter(words, offender):
+    return false
+  pieces.indicate(words)
+  true
 
 
 func toTerminal(piece: Piece, words: openArray[Occurrence]): Option[Terminal] =
@@ -718,35 +812,43 @@ func readText*(text: string): ReadingText =
   ## tcidu lo selci'a sepi'o le porsi be lo valsi be'o .e lo javni pe `CLL 19.16` zi'e poi galfi lo
   ##     valsi pe le selci'a ku'o .e le gerna pe `CLL 21.1`
   ##   .i to'e curmi bu'u le stuzi poi lo nu tcidu cu sisti bu'u ke'a ku'o gi'e cmene le javni
-  let stream = text.readStream
+  var stream = text.readStream
   if not stream.is_read: return refuse(RefusalText.Stream, stream.start, $stream.refusal)
-  let words = stream.occurrences.toParsable
+  template words: untyped = stream.occurrences
+    ## lo datcme be lo valsi pe le porsi
+  let count = words.countParsable
   var
+    pieces: seq[Piece]
     refusal: RefusalText
     offender: seq[int]
     reach: Reach
-  let pieces = words.toPieces(refusal, offender, reach, as_parting = false)
-  if pieces.isNone: return refuse(refusal, (if words.len > 0: words[^1].start else: 0))
+  if not pieces.addPieces(
+    words, toSeq(0 ..< count), refusal, offender, reach, as_parting = false
+  ): return refuse(refusal, (if count > 0: words[count - 1].start else: 0))
 
   # punji ro spisa ta'i lo genvla gi'e tcidu le genvla sepi'o le gerna
   var
     units: seq[Unit]
     terminals: seq[Terminal]
-  for piece in pieces.get:
+  for piece in pieces.mitems:
     let terminal = piece.toTerminal(words)
     if terminal.isNone: return refuse(RefusalText.Selmaho, words[piece.head].start)
-    units.add Unit(words: piece.words, is_read: true, terminal: terminal.get)
+    units.add Unit(words: move(piece.words), is_read: true, terminal: terminal.get)
     terminals.add terminal.get
-  let reading = terminals.readGrammar
+  var trees: seq[Node]
+  let reading = terminals.readTree(trees)
   if not reading.is_read:
     let start =
       # zo fa'o fanmo le selci'a
       if reading.at < units.len: words[units[reading.at].words[0]].start
-      elif words.len < stream.occurrences.len: stream.occurrences[^1].start
+      elif count < words.len: words[count].start
       else: text.len
     if reading.is_deep: return refuse(RefusalText.Depth, start)
     return refuse(RefusalText.Grammar, start, reading.rule)
-  ReadingText(is_read: true, occurrences: stream.occurrences, units: units, tree: reading.tree)
+  result = ReadingText(is_read: true)
+  swap(result.occurrences, stream.occurrences)
+  swap(result.units, units)
+  result.tree.take(trees[0])
 
 
 
@@ -874,7 +976,7 @@ func occurrenceEnded*(text: string, first, last: int): Occurrence =
   )
 
 
-func readUnits(text: string, is_lohu = false): ReadingParts =
+func readUnits(read: var ReadingParts, text: string, is_lohu = false) =
   ## tcidu lo selci'a sepi'o le porsi be lo valsi be'o .e lo javni pe `CLL 19.16` gi'e fendi le
   ##     selci'a lo pagbu ta'i le porsi be lo pamoi valsi
   ##   .i ranji lo nu tcidu ba ro srera
@@ -888,11 +990,11 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
   ##   .i zo su fanmo le selci'a poi lidne ri to lo seljdi pe `#859` toi
   ##   .i va'o lo nu `is_lohu` jetnu kei le selci'a cu cfari ne'i lo valsi poi zo lo'u sitna ke'a to
   ##       `readStream` toi
-  template occurrences: untyped = result.reading.occurrences
+  template occurrences: untyped = read.reading.occurrences
     ## lo datcme be lo valsi pe le se tcidu
-  template units: untyped = result.reading.units
+  template units: untyped = read.reading.units
     ## lo datcme be lo pagbu pe le se tcidu
-  result.reading.size = text.len
+  read.reading.size = text.len
 
   # le porsi be lo valsi zo'u galfi ro pagbu poi le porsi cu to'e curmi ke'a ku'o lo kutle'u
   #   .i le pagbu cu zvati pa valsi pe vo'a
@@ -921,17 +1023,17 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
         reading: Reading(is_word: false, refusal: stream.refusal, detail: stream.detail),
       )
       if stream.refusal == Refusal.Quotation and stream.detail.len > 0:
-        result.zois.add (span.a, stream.detail)  # zo zoi denpa lo koivla pe vo'a
+        read.zois.add (span.a, stream.detail)  # zo zoi denpa lo koivla pe vo'a
       for i in max(written.a, span.a - 1) .. min(written.b, span.b + 1):
         if i in span or blanked[i] == ',': blanked[i] = ' '
-  refused = refused.sortedByIt(it.start)
+  if refused.len > 1: refused = refused.sortedByIt(it.start)
 
   # ba zo fa'o poi fanmo le selci'a zo'u ro selci'avla cu se jmina ta'i lo nu selci'a po'o to
   #     `occurrenceEnded` toi
   let
-    words = progress.occurrences.toParsable(is_lohu)
-    is_faho = words.len < progress.occurrences.len
-  if is_faho: refused.keepItIf(it.start < progress.occurrences[^1].start)
+    count = progress.occurrences.countParsable(is_lohu)
+    is_faho = count < progress.occurrences.len
+  if is_faho: refused.keepItIf(it.start < progress.occurrences[count].start)
 
   # lo valsi poi le porsi be lo valsi cu tcidu ke'a ku'o .e lo valsi poi le porsi cu to'e curmi ke'a
   #     ku'o ta'i le porsi be lo stuzi
@@ -944,51 +1046,58 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     ## jmina le bavla'i valsi poi le porsi be lo valsi cu to'e curmi ke'a ku'o .e lo pagbu poi vasru
     ##     le valsi
     units.add Unit(words: @[occurrences.len], is_read: false, refusal: RefusalText.Stream)
-    occurrences.add refused[r]
+    occurrences.add move(refused[r])
     inc r
   for k in 0 ..< progress.occurrences.len:
     while r < refused.len and refused[r].start < progress.occurrences[k].start: addRefused()
     indexes[k] = occurrences.len
-    occurrences.add progress.occurrences[k]
+    occurrences.add move(progress.occurrences[k])
   while r < refused.len: addRefused()
 
   # lo javni pe `CLL 19.16` zo'u ro girzu be lo valsi poi pa javni cu to'e curmi ke'a cu zvati pa
   #     pagbu
   #   .i le javni cu tcidu lo valsi poi stali
   #   .i ro valsi cu cpacu le pagbu pe vo'a ne'i le pamoi nu tcidu noi kuspe ro valsi
-  let roles = words.toRoles
+  indexes.setLen(count)
+  let roles = occurrences.toRoles(indexes)
   var
-    # lo namcu pe ro valsi poi le javni ca'o tcidu ke'a ku'o ne'i `words`
-    alive = toSeq(0 ..< words.len)
+    # lo namcu pe ro valsi poi le javni ca'o tcidu ke'a
+    alive = indexes
     pieces: seq[Piece]
     reach: Reach
   while true:
     var
       refusal: RefusalText
       offender: seq[int]
-    let grouped = alive.mapIt(words[it]).toPieces(refusal, offender, reach, as_parting = true)
+    pieces.setLen(0)
+    let is_grouped = pieces.addPieces(
+      occurrences, alive, refusal, offender, reach, as_parting = true
+    )
     for marker in reach.markers:
       # lo me zo sa me'u poi ba se to'e curmi cu pu sisku le sinxa
-      if marker notin result.markers: result.markers.add marker
-    if grouped.isSome:
-      pieces = grouped.get
-      break
+      if marker notin read.markers: read.markers.add marker
+    if is_grouped: break
     doAssert offender.len > 0, "lo javni poi to'e curmi lo valsi cu bilga lo ka cusku lo valsi"
-    units.add Unit(words: offender.mapIt(indexes[alive[it]]), is_read: false, refusal: refusal)
-    for k in countdown(offender.high, 0): alive.delete(offender[k])
+    let is_waiting = occurrences[offender[0]].isSelmaho({Selmaho.Lohu}) and
+      not occurrences.isClosingLohu(
+        alive.toOpenArray(alive.lowerBound(offender[0]) + 1, alive.high)
+      )
+    if is_waiting: read.lohus_ruled.add occurrences[offender[0]].start
+    for word in offender: alive.delete(alive.lowerBound(word))
+    units.add Unit(words: move(offender), is_read: false, refusal: refusal)
 
   # ro spisa cu selsni pa genvla gi'a zvati pa pagbu poi no genvla cu vasru ke'a
   #   .i le pagbu cu vasru zo su .a lo cmavo poi no liste cu dunda lo selma'o ke'a
-  let left = alive.mapIt(words[it])
-  for piece in pieces:
-    let
-      terminal = piece.toTerminal(left)
-      held = piece.words.mapIt(indexes[alive[it]])
-    if piece.isWordPlain(left, {Selmaho.Su}):
-      units.add Unit(words: held, is_read: false, refusal: RefusalText.Su)
-      if roles[alive[piece.head]] != Role.Plain: result.quoted.add words[alive[piece.head]].start
-    elif terminal.isSome: units.add Unit(words: held, is_read: true, terminal: terminal.get)
-    else: units.add Unit(words: held, is_read: false, refusal: RefusalText.Selmaho)
+  for piece in pieces.mitems:
+    let terminal = piece.toTerminal(occurrences)
+    if piece.isWordPlain(occurrences, {Selmaho.Su}):
+      units.add Unit(words: move(piece.words), is_read: false, refusal: RefusalText.Su)
+      if roles[indexes.lowerBound(piece.head)] != Role.Plain:
+        read.quoted.add occurrences[piece.head].start
+    elif terminal.isSome:
+      units.add Unit(words: move(piece.words), is_read: true, terminal: terminal.get)
+    else:
+      units.add Unit(words: move(piece.words), is_read: false, refusal: RefusalText.Selmaho)
 
   # lo valsi poi no pagbu cu vasru ke'a zo'u ro porsi be lo valsi poi lo nu vimcu cu vimcu ke'a cu
   #     kansa le cmavo poi vimcu le porsi to `CLL 19.13` toi
@@ -1008,6 +1117,18 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
       run.add w
       inc w
     units.add Unit(words: run, is_read: false, refusal: RefusalText.Erasure)
+  for k in 0 ..< units.len:
+    template words: untyped = units[k].words
+      ## lo datcme be lo valsi pe le pagbu
+      ##   .i `let` da'i fukpi le valsi
+    var by = 0  # le romoi be ro valsi poi pa valsi pe le pagbu cu ckini ke'a
+    for word in words: by = max(by, reach.judges[word])
+    if by > words[^1]:
+      read.judged.add (
+        occurrences[words[0]].start,
+        if by < occurrences.len: occurrences[by].start else: text.len,
+      )
+  if read.judged.len > 1: read.judged.sort()
   if ending < occurrences.len:
     units.add Unit(words: @[ending], is_read: false, refusal: RefusalText.Faho)
     var at = occurrences[ending].finish
@@ -1019,20 +1140,23 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
       while at < text.len and not text.isBoundary(at): inc at
       units.add Unit(words: @[occurrences.len], is_read: false, refusal: RefusalText.Stream)
       occurrences.add text.occurrenceEnded(first, at)
-  units = units.sortedByIt(it.words[0])
+  func compareFirst(a, b: Unit): int = cmp(a.words[0], b.words[0])
+    ## karbi re pagbu lo ka ma kau stuna'u le pamoi valsi pe ke'a
+  if not units.isSorted(compareFirst): units.sort(compareFirst)
   if ending < occurrences.len:
     var u = units.high
     while units[u].words[0] != ending: dec u
-    result.faho = some(u)
+    read.faho = some(u)
 
   # zo lo'u denpa va'o lo nu le porsi be lo valsi cu tcidu le valsi poi zo lo'u sitna ke'a ku'o ta'i
   #     lo nu klama le fanmo be le selci'a
   #   .i lo pagbu poi vasru zo lo'u na vajni
-  let roles_stream = words.toRoles(is_lohu)  # le pagbu pe ro valsi ta'i le porsi be lo valsi
-  for w in 0 ..< words.len:
+  let roles_stream = occurrences.toRoles(indexes, is_lohu)
+    # le pagbu pe ro valsi ta'i le porsi be lo valsi
+  for w in 0 ..< indexes.len:
     let is_waiting = roles_stream[w] == Role.Lohu and
-      not words.toOpenArray(w + 1, words.high).isClosingLohu
-    if is_waiting: result.lohus.add words[w].start
+      not occurrences.isClosingLohu(indexes.toOpenArray(w + 1, indexes.high))
+    if is_waiting: read.lohus.add occurrences[indexes[w]].start
 
 
 func toTexts(units: openArray[Unit]): seq[Slice[int]] =
@@ -1065,8 +1189,11 @@ func readTree(reading: ReadingMarked, span: Slice[int], count: int): Node =
   ##   .i ro pagbu poi se to'e curmi cu zvati le stuzi pe vo'a
   ##   .i va'o lo nu le gerna cu sisti bu'u le fanmo be le selci'a kei le stuzi poi le gerna cu
   ##       sisti bu'u ke'a du le pagbu po'u `count`
-  let (read, terminals) = reading.units.toTerminals(span)
-  result = terminals.readGrammarMarked
+  let chosen = reading.units.toTerminals(span)
+  template read: untyped = chosen.read
+    ## lo datcme be lo namcu pe ro pagbu poi se tcidu
+  var tree = chosen.terminals.readGrammarMarked
+  result.take(tree)
   result.remap(read, count)
   if read.len < span.len: result.placeRefused(reading.units.mapIt(it.is_read), span)
 
@@ -1103,8 +1230,11 @@ func readTextMarked*(text: string): ReadingMarked =
   ##   .i se ki'u bo le tricu poi `readText` dunda ke'a du le genja ba zo su noi romoi
   ##   .i zo fa'o poi fanmo le selci'a ku'o .e ro selci'avla poi se lidne zo fa'o zvati lo fanmo be
   ##       le genja gi'e se lidne le selci'a
-  let parts = text.readUnits
-  result = parts.reading
+  var parts: ReadingParts
+  parts.readUnits(text)
+  swap(result.occurrences, parts.reading.occurrences)
+  swap(result.units, parts.reading.units)
+  result.size = parts.reading.size
   let
     ending = (if parts.faho.isSome: parts.faho.get else: result.units.len)
     texts = result.units.toOpenArray(0, ending - 1).toTexts
@@ -1114,8 +1244,10 @@ func readTextMarked*(text: string): ReadingMarked =
   for k in 0 ..< texts.high:
     before.add result.readTree(texts[k], texts[k].b + 1)
     before.add Node(is_terminal: true, at: texts[k].b + 1)
-  result.tree = result.readTree(texts[^1], ending)
-  result.tree.children.insert(before, 0)
+  var tree = result.readTree(texts[texts.high], ending)
+  result.tree = Node(is_terminal: false, number: 0)
+  result.tree.take(tree)
+  if before.len > 0: result.tree.children.insert(before, 0)
   for u in ending ..< result.units.len: result.tree.children.add Node(is_terminal: true, at: u)
 
 
@@ -1130,9 +1262,9 @@ func readTextMarked*(leaves: openArray[LeafSpeech]): ReadingMarked =
   result.leaves = placed
 
 
-func readTextParts*(
-    charts: var ChartsKept, text: string, is_live, is_lohu = false
-): ReadingParts =
+func readParts(
+    parts_read: var ReadingParts, charts: var ChartsKept, text: string; is_live, is_lohu: bool
+) {.used.} =  # selpli ne'i `live.nim`
   ## tcidu lo selci'a ta'i lo nu `readTextMarked` tcidu kei gi'e zbasu lo jgena pe ro pagbu poi le
   ##     so'i nu tcidu cu katna ke'a
   ##   .i ro pagbu cu se tcidu ta'i pa mulno se ciska to `readGrammarParts` toi
@@ -1158,28 +1290,34 @@ func readTextParts*(
   ##       lidne zo su noi romoi
   ##
   ## ni'o `charts` cu ralte le mulcmi pe le romoi pagbu poi se tcidu to `readGrammarParts` toi
-  result = text.readUnits(is_lohu)
-  template reading: untyped = result.reading
+  parts_read.readUnits(text, is_lohu)
+  template reading: untyped = parts_read.reading
     ## lo datcme be le se tcidu pe le pagbu
-  reading.tree = Node(is_terminal: false, rule: "text", number: 0)
+  reading.tree = Node(is_terminal: false, number: 0)
   let
-    ending = (if result.faho.isSome: result.faho.get else: reading.units.len)
+    ending = (if parts_read.faho.isSome: parts_read.faho.get else: reading.units.len)
     texts = reading.units.toOpenArray(0, ending - 1).toTexts
+    # pa nu sitna cu denpa le famvla gi'e ka'e rinka lo nu raptcidu ro jufra
+    is_quoting = is_lohu or parts_read.lohus.len > 0 or parts_read.zois.len > 0
   for k in 0 ..< texts.len:
     let
       is_last = k == texts.high
-      (read, terminals) = reading.units.toTerminals(texts[k])
-      (parts, open) = charts.readGrammarParts(terminals, is_live and is_last)
-    var tree = Node(is_terminal: false, rule: "text", number: 0, children: parts)
+      chosen = reading.units.toTerminals(texts[k])
+    template read: untyped = chosen.read
+      ## lo datcme be lo namcu pe ro pagbu poi se tcidu
+    var
+      graded = charts.readGrammarParts(chosen.terminals, is_live and is_last, is_quoting)
+      tree = Node(is_terminal: false, number: 0)
+    swap(tree.children, graded.parts)
     tree.remap(read, if is_last: ending else: texts[k].b + 1)
     if read.len < texts[k].len: tree.placeRefused(reading.units.mapIt(it.is_read), texts[k])
     for child in tree.children.mitems: reading.tree.children.add move(child)
-    if is_last: result.open = open.mapIt(read[it])
+    if is_last: parts_read.open = graded.open.mapIt(read[it])
     else: reading.tree.children.add Node(is_terminal: true, at: texts[k].b + 1)
   for u in ending ..< reading.units.len: reading.tree.children.add Node(is_terminal: true, at: u)
 
 
-func readTextParts*(text: string, is_live, is_lohu = false): ReadingParts =
-  ## tcidu lo selci'a ta'i lo nu `readTextParts` tcidu kei sepi'o lo mulcmi poi cnino
+func readTextParts*(text: string, is_live = false, is_lohu = false): ReadingParts =
+  ## tcidu lo selci'a ta'i lo nu `readParts` cu tcidu kei sepi'o lo mulcmi poi cnino
   var charts: ChartsKept
-  charts.readTextParts(text, is_live, is_lohu)
+  result.readParts(charts, text, is_live, is_lohu)

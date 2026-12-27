@@ -1,21 +1,22 @@
 ## ja'i `CLL 4.11` .e `CLL 4.12` jmina lo rafsi fo lo lujvo gi'e dunda lo namcu lo lujvo gi'e fendi
 ##     lo lujvo fi lo rafsi
 ##
-##   |-----------------|-------------------------------------------------------|------------------|
-##   | lo cmene        | `CLL`                                                 | lo ckupau        |
-##   |-----------------|-------------------------------------------------------|------------------|
-##   | `Hyphen.Y`      | lo lerjo'e po'u `y`                               | `4.6, 4.11`      |
-##   | `Hyphen.R`      | lo lerjo'e po'u `r`                               | `4.6, 4.11 (4a)` |
-##   | `Hyphen.N`      | lo lerjo'e po'u `n` noi lidne `r` po'o            | `4.6, 4.11 (4a)` |
-##   | `joinRafsi`     | `steps 3 to 5` pe lo tadji be lo nu zbasu lo lujvo    | `4.11`           |
-##   | `hyphensRafsi`  | lo lerjo'e poi `step 4` .e `step 5` punji ke'a | `4.11`           |
-##   | `score`         | lo jvonactadji                                  | `4.12`           |
-##   |                 | .i lo cmarai cu selnei                         |                  |
-##   | `scoreRafsi`    | lo pagbu be lo namcu be'o poi pa rafsi cu jmina ke'a  | `4.12`           |
+##   |-----------------|------------------------------------------------------|------------------|
+##   | lo cmene        | `CLL`                                                | lo ckupau        |
+##   |-----------------|------------------------------------------------------|------------------|
+##   | `Hyphen.Y`      | lo lerjo'e po'u `y`                                  | `4.6, 4.11`      |
+##   | `Hyphen.R`      | lo lerjo'e po'u `r`                                  | `4.6, 4.11 (4a)` |
+##   | `Hyphen.N`      | lo lerjo'e po'u `n` noi lidne `r` po'o               | `4.6, 4.11 (4a)` |
+##   | `joinRafsi`     | `steps 3 to 5` pe lo tadji be lo nu zbasu lo lujvo   | `4.11`           |
+##   | `hyphensRafsi`  | lo lerjo'e poi `step 4` .e `step 5` punji ke'a       | `4.11`           |
+##   | `score`         | lo jvonactadji                                       | `4.12`           |
+##   |                 | .i lo cmarai cu selnei                               |                  |
+##   | `scoreRafsi`    | lo pagbu be lo namcu be'o poi pa rafsi cu jmina ke'a | `4.12`           |
 ##   | `scoreJunction` | lo pagbu poi pa terjo'e cu jmina ja'i `step 5` ji'a  | `4.11, 4.12`     |
-##   | `isRunOpen`     | lo du'u lo pamoi rafsi cu krasi lo porsi pe `step 5`  | `4.11 (5)`       |
-##   | `splitLujvo`    | lo dukti be `joinRafsi`                               | `4.5, 4.11`      |
-##   |-----------------|-------------------------------------------------------|------------------|
+##   | `isRunOpen`     | lo du'u lo pamoi rafsi cu krasi lo porsi pe `step 5` | `4.11 (5)`       |
+##   | `splitLujvo`    | lo dukti be `joinRafsi`                              | `4.5, 4.11`      |
+##   | `segmentLujvo`  | lo nu fendi fi lo rafsi ja'i lo tarmi .e lo stuzi    | `4.6, 4.11`      |
+##   |-----------------|------------------------------------------------------|------------------|
 ##
 ## ni'o `splitLujvo` ralte pa te fendi va'o lo nu `joinRafsi` jmina le te fendi fo lo valsi poi
 ##     mintu le se fendi ro lerfu kei po'o

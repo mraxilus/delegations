@@ -32,6 +32,7 @@
 ##   | `rawLine`         | le selci'a pe le gerna poi cusku pa srera                              |
 ##   | `asPlace`         | le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte       |
 ##   | `foundLine`       | le linji poi cusku pa valsi ne'i le se ciska                           |
+##   | `treeTitle`       | le cmene be le tricu be pa ju'agri                                     |
 ##   | `interlinear`     | lo valsi .e lo glico valsi be ri ta'i re linji ro jufra                |
 ##   | `ariaKeys`        | le batke ta'i le javni pe `aria-keyshortcuts`                          |
 ##   | `Mood`            | le klesi be pa jufra mu'u `claim`                                      |
@@ -80,6 +81,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Meaning  ## cmene le batke poi jarco lo smuni be ro linji
     Role  ## cmene le batke poi jarco le klesi be ro linji
     LabelsBar  ## cmene le re batke poi cuxna lo smuni .a lo klesi
+    Lines  ## cmene le re batke poi cuxna le stuzi be le se ciska va'o lo nu le mlana cu kalri
+    Wraps  ## cmene le batke poi rinka lo nu le se ciska cu se katna bu'u le mlana
+    Behind  ## cmene le batke poi rinka lo nu le se ciska cu cnita le mlana
     Bars  ## le batke poi jarco lo linji
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
@@ -101,6 +105,8 @@ type  # lo klesi pe lo cmene .e lo batke
     HintParts  ## cusku le batke pe lo barda .a lo cmalu pagbu
     HintSides  ## cusku le batke pe lo prula'i .a lo bavla'i pagbu
     Structure  ## le batke poi jarco le tricu
+    View  ## le cmene be ro batke poi cuxna le tarmi be le tricu
+    Path  ## le cmene be le pluta be le pagbu pe le korbi
     Boxes  ## le cmene be le tanxe be le tricu
     Tree  ## le cmene be le pixra be le tricu to `draw.nim` toi
     Nif  ## le cmene be le selci'a be fi `NIF`
@@ -142,6 +148,7 @@ type  # lo klesi pe lo cmene .e lo batke
       ## le cmene be le linji be pa sumti poi lidne pa valsi be `COI` .a `DOI`
       ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
     ShowFrames  ## le se zukte poi jarco ja mipri le liste be lo temci be lo pixra to `#1489` toi
+    FramesLogarithm  ## le batke poi jarco le liste ta'i le dugri be le klani
     FramesUnder  ## le cmene be le dizlo pe le liste be lo temci be lo pixra
     OneInHundred  ## le cmene be le temci poi pa lo 100 pixra cu dunli ja zmadu ke'a
     FramesCounted  ## le cmene be le klani be lo pixra poi le liste cu ralte ke'a
@@ -174,6 +181,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Classes  ## jarco ja mipri lo selma'o
     Structure  ## jarco ja mipri le tricu
     Labels  ## cuxna le drata bangu
+    Lines  ## cuxna le drata stuzi be le se ciska ne'a le mlana to `#1920` toi
     Wider  ## cuxna le barda pagbu
     Narrower  ## cuxna le cmalu pagbu
     Earlier  ## cuxna le pagbu poi prula'i le se cuxna
@@ -214,6 +222,9 @@ const  # ro cmene .e ro batke
     ["Meaning", "smuni"],
     ["Role", "klesi"],
     ["Bar labels", "lo cmene be lo linji"],
+    ["Text beside the card", "le selci'a ne'a le karda"],
+    ["Wraps", "jarco le mulno"],
+    ["Runs on behind", "cnita le karda"],
     ["Bars", "linji"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
@@ -233,16 +244,19 @@ const  # ro cmene .e ro batke
     ["Lesson", "le ctuca"],
     ["Dictionary entry", "le smuni pe le liste"],
     ["word at cursor, then wider or narrower part",
-      "le valsi pe le korbi .i ba bo lo barda .a lo cmalu pagbu"],
+      "le valsi pe le korbi .e ba bo lo barda .a lo cmalu pagbu"],
     ["earlier or later part", "lo prula'i .a lo bavla'i pagbu"],
     ["Structure", "tricu"],
+    ["View", "le tarmi be le tricu"],
+    ["Path to the part under the cursor", "le pluta be le pagbu pe le korbi"],
     ["Boxes", "tanxe"],
     ["Tree", "pixra be le tricu"],
     ["NIF", "le selci'a be fi la .nif."],
     ["Point at a box to mark its words in the text, and move the cursor in the text to mark its " &
       "box. Each box gives its plain name first and its rule of CLL 21.1 after it.",
-      "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a " &
-      "cu carmi"],
+      "ko pencu pa tanxe .i ro valsi pe le tanxe cu carmi .i ko gasnu lo nu le korbi cu muvdu " &
+      ".i le tanxe pe le valsi cu carmi .i ro tanxe cu ponse le sampu cmene .e ba bo le gerna " &
+      "javni pe la'o gy. CLL 21.1 .gy."],
     ["sentence", "jufra"],
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
@@ -279,8 +293,9 @@ const  # ro cmene .e ro batke
     ["Nothing to keep yet", "le se ciska cu kunti"],
     ["addressee", "le se tavla"],
     ["Frame times", "lo temci be lo pixra"],
+    ["log", "dugri"],
     ["frames under", "lo pixra poi cmalu"],
-    ["1 in 100", "pa lo panono"],
+    ["1 in 100", "pa fi'u panono"],
     ["frames", "pixra"],
     ["every frame", "ro pixra"],
     ["over", "zmadu"],
@@ -312,6 +327,7 @@ const  # ro cmene .e ro batke
     Shortcut(code: "KeyC", is_alt: true, shown: "Alt+C"),
     Shortcut(code: "KeyU", is_alt: true, shown: "Alt+U"),
     Shortcut(code: "KeyL", is_alt: true, shown: "Alt+L"),
+    Shortcut(code: "KeyW", is_alt: true, shown: "Alt+W"),
     Shortcut(code: "ArrowUp", is_alt: true, shown: "Alt+↑"),
     Shortcut(code: "ArrowDown", is_alt: true, shown: "Alt+↓"),
     Shortcut(code: "ArrowLeft", is_alt: true, shown: "Alt+←"),
@@ -352,12 +368,20 @@ const  # ro cmene .e ro batke
   PAUSE_OPEN* = 1500
     ## lo ni le papri cu denpa ta'i lo milsnidu pu lo nu jarco pa jufra poi na mulno
     ##   .i le cimoi pixra pe le pixra be le papri cu cusku lo milsnidu be li 1500
+  SHARE_FREE* = 0.5
+    ## le pagbu be le se viska be'o poi pa jbobatke na gapru ke'a to `heightFree` toi
+    ##   .i na se merli
+    ##   .i ki'u bo le namcu cu krasi lo nu pa jbobatke cu gapru ji'i `0.4`
+  SHARE_KEYBOARD* = 0.85
+    ## pa ni clani poi mleca le vi pagbu be le traji cu cusku lo nu pa jbobatke cu kalri
+    ##   .i na se merli
   REVEAL_TOP = 72.0
     ## lo ni le valsi cu dizlo le gapru be le papri ba lo nu le papri cu muvdu to `px` toi
     ##   .i ro le ci namcu pe `REVEAL` cu krasi `reveal()` pe `Main.dc.html` pe le pixra be le papri
-  REVEAL_TOP_LEAST = 64.0
+  REVEAL_TOP_LEAST* = 64.0
     ## lo traji cmalu ni pa valsi poi na muvdu cu dizlo le gapru to `px` toi
-  REVEAL_GAP_SHEET = 16.0  ## lo traji cmalu ni pa valsi poi na muvdu cu gapru le karda to `px` toi
+  REVEAL_GAP_FOOT* = 16.0
+    ## lo traji cmalu ni pa valsi poi na muvdu cu gapru le dizlo be le se viska to `px` toi
   CONVERSIONS = ["", "se ", "te ", "ve ", "xe "]
     ## le cmavo be `SE` poi galfi ro stuzi le pamoi stuzi to `CLL 9.4` toi
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
@@ -462,12 +486,22 @@ func ofSelbri*(language: Language, letters: string, position: int, unit: string)
   else: "le " & ordinal(position) & " stuzi be " & quotation(unit)
 
 
-func scrollAbove*(top, bottom, sheet: float): Option[float] =
-  ## le ni le papri cu muvdu lo nu pa valsi cu zvati lo gapru be le karda ne'i lo cmalu skami
+func heightFree*(visual, most: float, is_typing: bool): float =
+  ## le ni clani be le pagbu be le se viska be'o poi le jbobatke pe pa fonxa na gapru ke'a
+  ##   .i `visual` cu du le ni clani poi le samtci cu cusku ke'a
+  ##   .i `most` cu du le ni clani be le papri pu lo nu le jbobatke cu kalri
+  ##   .i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
+  ##   .i va'o lo nu `is_typing` cu jetnu kei le papri cu smadi `SHARE_FREE`
+  ##   .i ku'i pa ni clani poi pu mleca `SHARE_KEYBOARD` cu cusku ri
+  if not is_typing or visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most
+
+
+func scrollAbove*(top, bottom, foot: float): Option[float] =
+  ## le ni le papri cu muvdu lo nu pa valsi cu zvati lo gapru be `foot` po'u le dizlo be le se viska
   ##   .i ro le ci se pilno cu stuzi ne'i le papri to `px` toi
-  ##   .i no da va'o lo nu le valsi cu zvati lo midju be `REVEAL_TOP_LEAST` .e le karda
+  ##   .i no da va'o lo nu le valsi cu zvati lo midju be `REVEAL_TOP_LEAST` .e `foot`
   ##   .i ji'a ro drata le valsi cu klama `REVEAL_TOP` to le mumoi pixra toi
-  if top >= REVEAL_TOP_LEAST and bottom <= sheet - REVEAL_GAP_SHEET: none(float)
+  if top >= REVEAL_TOP_LEAST and bottom <= foot - REVEAL_GAP_FOOT: none(float)
   else: some(top - REVEAL_TOP)
 
 
@@ -535,6 +569,9 @@ func toParagraphs*(text: string): seq[Slice[int]] =
   ##   .i lo kunti lerfu cu du `' '` .a `'\t'` .a `'\r'`
   ##   .i pa linji poi kunti ja vasru lo kunti lerfu po'o cu cmima no ju'agri
   ##   .i ro ju'agri cu cfari bu'u le cfari be pa linji gi'e fanmo bu'u le fanmo be pa linji
+  ##   .i `startsParagraph` pe `browser/text_layers.nim` cu fendi pa selci'a bu'u le mintu stuzi
+  ##   .i se ki'u bo pa nu cenba be pa ri cu sarcu pa nu cenba be le drata
+  ##       to `browser/suite_layers.nim` toi
   var
     first = -1  # le cfari be le ca ju'agri
     last = -1  # le fanmo be le romoi linji poi na kunti
@@ -640,12 +677,16 @@ func statusLine*(language: Language, words, sentences, nodes, bars, refused: int
     stop: Option[int]): string =
   ## le linji poi cusku le se tcidu
   ##   .i `stop` cu du le stuzi poi le gerna cu sisti bu'u ke'a
-  if language == Language.English:
-    result = $words & " words · " & $sentences & " bridi · " & $nodes & " nodes · " & $bars &
-        " bars"
-    if refused > 0: result = $refused & " words refused · " & result
+  ##   .i lo glico cu pilno lo pa namcu .a lo so'i namcu ja'i le klani
+  case language
+  of Language.English:
+    result = $words & (if words == 1: " word · " else: " words · ") & $sentences & " bridi · " &
+        $nodes & (if nodes == 1: " node · " else: " nodes · ") & $bars &
+        (if bars == 1: " bar" else: " bars")
+    if refused > 0:
+      result = $refused & (if refused == 1: " word" else: " words") & " refused · " & result
     if stop.isSome: result = "grammar stops at letter " & $(stop.get + 1) & " · " & result
-  else:
+  of Language.Lojban:
     result = $words & " valsi · " & $sentences & " bridi · " & $nodes & " jgena · " & $bars &
         " linji"
     if refused > 0: result = $refused & " valsi cu srera · " & result
@@ -707,10 +748,17 @@ func cellBeyond*(cells: openArray[Cell], at: int, is_down: bool): int =
         abs(cells[k].left - cells[at].left) < abs(cells[result].left - cells[at].left)): result = k
 
 
-func toLanguage*(text: string): Language =
-  ## le bangu poi lo cmene be ke'a cu du `text`
-  ##   .i lo glico cu se cuxna va'o lo nu `text` cu cmene no bangu
-  if text.toLowerAscii == $Language.Lojban: Language.Lojban else: Language.English
+func languageFirst*(kept: string, asked: openArray[string]): Language =
+  ## le bangu poi le papri cu cfari ta'i ke'a
+  ##   .i `kept` cu du le bangu poi le prenu pu cuxna ke'a .a lo kunti selci'a
+  ##   .i `asked` cu liste ro bangu poi le samtci cu cpedu ke'a mu'u `en-GB`
+  ##   .i le pamoi bangu poi zvati `CAPTIONS` cu se cuxna
+  ##   .i va'o lo nu no bangu cu go'i kei lo glico cu se cuxna
+  for name in @[kept] & @asked:
+    let code = name.toLowerAscii.split('-')[0]
+    for language in Language:
+      if code == $language: return language
+  Language.English
 
 
 
@@ -886,15 +934,27 @@ func removeLabel*(language: Language, word: string, is_refused: bool): string =
   else: "vimcu zo " & word
 
 
+func constructPlain(): array[Category, array[Language, string]] {.compileTime.} =
+  ## le sampu cmene be ro klesi be lo linji to `plain` toi
+  ##   .i va'o lo nu pa cmavo cu cmene pa klesi mu'u zo poi kei la lojban. cu sitna ri
+  for category in Category:
+    let
+      (english, lojban) = (NAMES_CATEGORY[category][Language.English],
+        NAMES_CATEGORY[category][Language.Lojban])
+      reading = lojban.readWord
+      is_cmavo = reading.is_word and reading.selmaho.isSome
+    result[category] = [(if english[0] in {'a', 'e', 'i', 'o', 'u'}: "an " else: "a ") & english,
+      (if is_cmavo: "lo pagbu pe zo " else: "lo ") & lojban]
+
+
+const NAMES_PLAIN = constructPlain()  ## le sampu cmene be ro klesi to `constructPlain` toi
+
+
 func plain*(language: Language, rule: string): Option[string] =
   ## le sampu cmene be pa javni pe `CLL 21.1` mu'u `a predicate` pe `bridi-tail`
   ##   .i pa javni poi no klesi be lo linji cu mapti ke'a cu ponse no sampu cmene
   let category = rule.toCategory
-  if category.isNone: return none(string)
-  let name = NAMES_CATEGORY[category.get][language]
-  if language == Language.Lojban: some(name)
-  elif name[0] in {'a', 'e', 'i', 'o', 'u'}: some("an " & name)
-  else: some("a " & name)
+  if category.isNone: none(string) else: some(NAMES_PLAIN[category.get][language])
 
 
 func toExample(name: string): string =
@@ -909,6 +969,7 @@ func examples*(language: Language, expected: openArray[string]): string =
   ##   .i lo brivla .e lo cmene cu lidne ro cmavo
   ##   .i ro cmavo cu se porsi ja'i le girzu .e le lerfu
   ##   .i le klani be lo cmavo poi se ciska cu na zmadu `EXAMPLES_MOST`
+  ##   .i va'o lo nu zmadu kei le fanmo cu cusku lo du'u lo drata cu zasti
   var
     heads: seq[string]
     ranked: seq[(int, string)]
@@ -922,8 +983,9 @@ func examples*(language: Language, expected: openArray[string]): string =
   var words: seq[string]
   for (group, word) in ranked[0 ..< min(ranked.len, EXAMPLES_MOST)]:
     words.add(if is_english: word else: "zo " & word)
-  let more = if ranked.len > EXAMPLES_MOST: " …" else: ""
-  if not is_english: return (heads & words).join(" .a ") & more
+  let is_more = ranked.len > EXAMPLES_MOST
+  if not is_english: return (heads & words & (if is_more: @["lo drata"] else: @[])).join(" .a ")
+  let more = if is_more: " …" else: ""
   if words.len > 0: heads.add "a word such as " & words.join(", ") & more
   if heads.len <= 1: heads.join("") else: heads[0 ..< ^1].join(", ") & ", or " & heads[^1]
 
@@ -938,20 +1000,23 @@ func waitedLine*(language: Language, wanted, expected: openArray[string]): strin
     if name.isSome and name.get notin names: names.add name.get
   let words = language.examples(expected)
   if names.len == 0: words
-  else: names.join(if language == Language.English: " or " else: " .a ") & ": " & words
+  elif language == Language.English: names.join(" or ") & ": " & words
+  else: names.join(" .a ") & " mu'u " & words
 
 
 func unfinishedLine*(language: Language, opened, rule: string,
     wanted, expected: openArray[string]): string =
   ## le selci'a poi cusku pa jufra poi na mulno mu'u `Unfinished: le starts an argument and waits`
   ##   .i `opened` cu du le valsi poi le javni po'u `rule` cu krasi bu'u ke'a
+  ##   .i lu na mulno li'u cu lidne ri ne'i ro bangu to `pages/editor.html` toi
+  ##   .i se ki'u bo la lojban. na rapcusku ri
   let
     waited = language.waitedLine(wanted, expected)
     name = language.plain(rule)
   if language == Language.English:
     "Unfinished: " & opened & " starts " & name.get("a part") & " and waits for " & waited &
         (if waited.endsWith("…"): "" else: ".")
-  else: "na mulno: zo " & opened & " cfagau lo " & name.get("pagbu") & " gi'e denpa " & waited
+  else: "zo " & opened & " cfagau " & name.get("lo pagbu") & " gi'e denpa " & waited
 
 
 func rawLine*(
@@ -993,9 +1058,17 @@ func foundLine*(language: Language, sentence: int, phrase, place: string): strin
     if phrase.len > 0: result.add ", in " & phrase
     if place.len > 0: result.add ", " & place
   else:
-    result = "ne'i le se ciska: le " & ordinal(sentence) & " jufra"
+    result = "le " & ordinal(sentence) & " jufra ne'i le se ciska"
     if phrase.len > 0: result.add " · lu " & phrase & " li'u"
     if place.len > 0: result.add " · " & place
+
+
+func treeTitle*(language: Language, at: int, rule: string): string =
+  ## le cmene be le tricu be pa ju'agri mu'u `Paragraph 3 · text`
+  ##   .i `rule` cu cmene le javni be le genja
+  let (head, tail) = (at + 1, " · " & rule)
+  if language == Language.English: "Paragraph " & $head & tail
+  else: "le " & ordinal(head) & " ju'agri" & tail
 
 
 func interlinear*(sentences: openArray[seq[(string, string)]]): string =

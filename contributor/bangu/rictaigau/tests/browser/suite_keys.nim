@@ -96,7 +96,7 @@ proc selectionShown(): seq[int] {.importjs: "(function() { var s = getSelection(
   "var editor = document.getElementById('editor'); " &
   "var at = function(n, k) { if (!n || !editor.contains(n)) return -1; " &
   "var h = (n.nodeType === 3 ? n.parentElement : n).closest('[data-s]'); if (!h) return -1; " &
-  "return h.closest('.unit').start + (+h.dataset.s) + k; }; " &
+  "var u = h.closest('.unit'); return u.view.s + u.start + (+h.dataset.s) + k; }; " &
   "return [at(s.anchorNode, s.anchorOffset), at(s.focusNode, s.focusOffset)]; })()".}
   ## le krasi .e le fanmo be le cuxna ne'i le selci'a .a li -1
 proc chosenIn(selector: cstring): cstring {.importjs: "(function(s) { " &
@@ -155,7 +155,7 @@ proc settled() {.async.} =
   ## denpa lo nu le gunka cu tcidu le ca selci'a .e lo nu le papri cu sisti lo nu pixra lo pagbu
   var (last, same) = (-1, 0)
   for k in 0..<WAIT_MOST:
-    let on = if isWaiting() or current().is_moved: -1 else: unitsOn()
+    let on = if isWaiting() or isUnread(): -1 else: unitsOn()
     if on >= 0 and on == last: inc same else: (last, same) = (on, 0)
     if same >= FRAMES_STILL: return
     await nextFrame()
@@ -551,7 +551,8 @@ proc runSuite() {.async.} =
   press("/")
   for (selector, key) in [("label:has(#show-bars)", "Alt+R"), ("label:has(#show-english)", "Alt+G"),
       ("label:has(#show-gloss)", "Alt+C"), ("label:has(#show-structure)", "Alt+U"),
-      ("[data-keyed=Meaning]", "Alt+M"), ("[data-keyed=Labels]", "Alt+L")]:
+      ("[data-keyed=Meaning]", "Alt+M"), ("[data-keyed=Lines]", "Alt+W"),
+      ("[data-keyed=Labels]", "Alt+L")]:
     expectThat keysShown(cstring(selector)) == cstring(key), "menu shows key of " & selector &
         "; got `" & $keysShown(cstring(selector)) & "`"
   press("Escape")

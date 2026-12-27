@@ -68,8 +68,6 @@ const  #  Name second tree where koch judges merge, and what it holds.
   NAME_KOCH = "koch"  ## Name binary of koch of merge; its key sits beside it, with `.key` added.
   MESSAGE_MERGE = "Merge base, for koch check"
     ## Spell subject of merge commit, which no branch holds.
-  IDENTITY_MERGE = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
-    ## Name author of merge commit, which never leaves second tree.
 
 
 type  #  Define merge of branch with base, and verdict on it.
@@ -154,7 +152,7 @@ proc writeMerge*(root, base: string): Merge =
   #     Clean there would reach files of other tree.
   let commit = fieldsGit(
     root,
-    @IDENTITY_MERGE &
+    @IDENTITY_KOCH &
       @["commit-tree", fields[0].strip, "-p", head, "-p", result.base, "-m", MESSAGE_MERGE],
   )[0].strip
   if not dirExists(result.directory):

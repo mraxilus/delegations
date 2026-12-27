@@ -133,8 +133,13 @@ proc post(ask: Ask) =
 
 proc toggleTimes() =
   ## Open panel of times, or close it, and time work only while it is open.
-  let is_shown = byId("times").hidden.to(bool)
+  ##   Beside panel, text takes more lines, so page that stood at its end goes there again.
+  ##     Else it would follow new syllables no more.
+  let
+    is_shown = byId("times").hidden.to(bool)
+    is_near = countBelow() < PIXELS_NEAR
   show("times", is_shown)
+  if is_near: scrollToEnd()
   discard byId("times-open").setAttribute(cstring("aria-pressed"), cstring($is_shown))
   STATE.sums = Sums()
   if is_shown: STATE.tally.start(is_counting = false) else: STATE.tally.stop()

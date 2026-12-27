@@ -67,6 +67,8 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   COUNT_TURNS = 3
     ## lo du'u `TEXT_TURNS` vasru xo kau jufra
     ##   .i ro jufra cu se tcidu ca pa drata nu carna
+  OPENING_REPLACED = "to mi klama toi .i "
+    ## lo selci'a poi se jmina bu'u le krasi be ro selci'a gi'e ba bo se vimcu
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
     ##   .i `data-mode` pe `body` jarco le tadji
@@ -77,6 +79,10 @@ proc pushed(reader: JsObject, piece: cstring): Future[JsObject] {.importjs: "#.p
   ##   .i korbi `JS` sepi'o lo fancu pe lo tcidu pe le samtci
 proc finished(reader: JsObject): Future[JsObject] {.importjs: "#.finish()".}
   ## dunda pa nupre be lo cenba poi le fanmo cu rinka ke'a
+  ##   .i korbi `JS` sepi'o lo fancu pe lo tcidu pe le samtci
+proc replaced(reader: JsObject, first, last: int, piece: cstring): Future[JsObject]
+  {.importjs: "#.replace(#, #, #)".}
+  ## dunda pa nupre be lo cenba poi lo nu basti pa pagbu be le selci'a cu rinka ke'a
   ##   .i korbi `JS` sepi'o lo fancu pe lo tcidu pe le samtci
 proc asked(reader: JsObject): Future[cstring] {.importjs: "#.nif()".}
   ## dunda pa nupre be le ca selci'a be fi `NIF`
@@ -106,6 +112,8 @@ type ReadingLive = object  ## lo jalge be lo nu tcidu ta'i lo mivyselci'a ne'i l
   is_asked: bool
     ## le ca selci'a be fi `NIF` be'o poi le tcidu cu dunda ke'a ca lo midju be le selci'a cu du lo
     ##     selra'e poi le rebla pe le cenba cu se jmina fi ke'a
+  is_replaced: bool
+    ## lo du'u `NIF` cu xruti ba lo nu `replace` cu jmina `OPENING_REPLACED` gi'e ba bo vimcu ri
   turns: int
     ## lo du'u lo cilta pe le papri cu pilno xo kau nu carna lo nu tcidu le selci'a ta'i lo nu
     ##     `toSentences` katna ro pagbu
@@ -152,6 +160,23 @@ proc readLive(reader: JsObject, text: string): Future[ReadingLive] {.async.} =
   inc reading.turns  # lo nu sisti cu pilno pa drata nu carna
   reading.is_asked = reading.is_asked and $(await reader.asked) == reading.nif
   inc reading.turns
+
+  # le krasi be le selci'a cu cenba re roi
+  reading.is_replaced = true
+  for (last, piece) in [(0, OPENING_REPLACED), (OPENING_REPLACED.len, "")]:
+    let whole = piece & text  # le selci'a ba lo nu basti
+    var change = await reader.replaced(0, last, cstring(piece))
+    held = held.applied(change.at.to(int), change.text.to(cstring))
+    inc reading.turns
+    let finish = change.finish.to(int)
+    if finish < whole.len:  # le tcidu cu sisti pu le fanmo
+      change = await reader.pushed(cstring(whole[finish .. ^1]))
+      held = held.applied(change.at.to(int), change.text.to(cstring))
+      reading.turns += whole[finish .. ^1].toSentences.len
+      change = await reader.finished
+      held = held.applied(change.at.to(int), change.text.to(cstring))
+      inc reading.turns
+    reading.is_replaced = reading.is_replaced and ($held == reading.nif) == (last > 0)
   result = reading
 
 
@@ -184,6 +209,8 @@ proc runSuite() {.async.} =
           "`NIF` cu mintu le me `NIF` me'u pe le jbezba ca lo nu tcidu `" & text & "`"
       expectThat live.is_asked,  # `D1 c` pe `#859`
           "`NIF` cu vasru le se ralte .e le rebla po'o ca lo nu tcidu `" & text & "`"
+      expectThat live.is_replaced,  # `#1917`
+          "`NIF` cu xruti ba lo nu jmina gi'e vimcu pa pagbu bu'u le krasi be `" & text & "`"
     ended "Worker page refuses gives way to thread of page, which reads each text to native NIF"
     reportEnd(if countFailures() > 0: 1 else: 0)
     return
@@ -207,6 +234,8 @@ proc runSuite() {.async.} =
         "`NIF` cu mintu le me `NIF` me'u pe le jbezba ca lo nu tcidu `" & text & "`"
     expectThat live.is_asked,  # `D1 c` pe `#859`
         "`NIF` cu vasru le se ralte .e le rebla po'o ca lo nu tcidu `" & text & "`"
+    expectThat live.is_replaced,  # `#1917`
+        "`NIF` cu xruti ba lo nu jmina gi'e vimcu pa pagbu bu'u le krasi be `" & text & "`"
     expectThat reader.countRead().to(int) == 0,
         "le papri cilta na tcidu `" & text & "`"  # seljdi bu'u `#859`
   ended "Worker reads each text to NIF native build gives, and thread of page reads none"
@@ -222,6 +251,8 @@ proc runSuite() {.async.} =
         "`NIF` cu mintu le me `NIF` me'u pe le jbezba ca lo nu tcidu `" & text & "`"
     expectThat live.is_asked,  # `D1 c` pe `#859`
         "`NIF` cu vasru le se ralte .e le rebla po'o ca lo nu tcidu `" & text & "`"
+    expectThat live.is_replaced,  # `#1917`
+        "`NIF` cu xruti ba lo nu jmina gi'e vimcu pa pagbu bu'u le krasi be `" & text & "`"
     # seljdi bu'u `#859`
     expectThat reader.countTurns().to(int) == live.turns,  # `toSentences`
       "ro jufra .e le fanmo .e le nu cpedu cu ponse pa nu carna ca lo nu tcidu `" & text & "`"

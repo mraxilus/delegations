@@ -5,20 +5,20 @@
 ##   .i va'o lo nu lo srera cu stali cu jmina ro porsi be lo pagbu poi sruri le srera ku'o gi'e to'e
 ##       curmi no srera to lo seljdi poi se lidne `D1 b` bu'u `#859` toi
 ##
-##   |--------------|--------------------------------------------------------------------------|
-##   | lo cmene     | lo smuni                                                                 |
-##   |--------------|--------------------------------------------------------------------------|
-##   | `toTerminal` | lo klesi be lo genvla be'o poi selraptcidu fi lo cmene be ke'a   |
-##   | `toTree`     | lo jgena pe lo tricu poi selrapyzba fi lo jgena pe `NIF` |
-##   |              | .i ji'a lo genvla poi le jgena cu vasru ke'a                        |
-##   | `MergeNif`   | lo selci'a be fi `NIF` be'o pe lo tricu                     |
-##   |              | .i lo nu jmina cu dunda le tricu                                         |
-##   |              | .i ja lo selci'a be fi `NIF` cu se to'e curmi               |
-##   |              | .i le selci'a na se tcidu                                               |
-##   | `mergeParts` | lo selci'a be fi `NIF` be'o pe lo tricu                     |
-##   |              | .i lo nu tcidu le mulselci'a cu dunda le tricu                       |
-##   |              | .i lo krasi cu du lo selci'a be fi `NIF` be'o pe lo pagbu   |
-##   |--------------|--------------------------------------------------------------------------|
+##   |--------------|----------------------------------------------------------------|
+##   | lo cmene     | lo smuni                                                       |
+##   |--------------|----------------------------------------------------------------|
+##   | `toTerminal` | lo klesi be lo genvla be'o poi selraptcidu fi lo cmene be ke'a |
+##   | `toTree`     | lo jgena pe lo tricu poi selrapyzba fi lo jgena pe `NIF`       |
+##   |              | .i ji'a lo genvla poi le jgena cu vasru ke'a                   |
+##   | `MergeNif`   | lo selci'a be fi `NIF` be'o pe lo tricu                        |
+##   |              | .i lo nu jmina cu dunda le tricu                               |
+##   |              | .i ja lo selci'a be fi `NIF` cu se to'e curmi                  |
+##   |              | .i le selci'a na se tcidu                                      |
+##   | `mergeParts` | lo selci'a be fi `NIF` be'o pe lo tricu                        |
+##   |              | .i lo nu tcidu le mulselci'a cu dunda le tricu                 |
+##   |              | .i lo krasi cu du lo selci'a be fi `NIF` be'o pe lo pagbu      |
+##   |--------------|----------------------------------------------------------------|
 ##
 ## ni'o lo pagbu be le selci'a cu du ro jgena poi zvati lo selci'a be fi `NIF` gi'e se lidne lo
 ##     minde
@@ -26,8 +26,11 @@
 ##   .i lo mivyselci'a cu dunda le jgena ba lo nu ro pagbu cu se benji to `live.nim` toi
 ##
 ## ni'o lo nu rapyzba cu cpacu lo namcu pe ro javni poi selcme ku'o lo cmene be le javni to
-##     `LUT_NUMBER_BY_RULE` toi gi'e cpacu ro javni poi zvati lo jbini be le re fanmo be lo porsi
-##     ku'o `LUT_CHAIN_BY_ENDS`
+##     `numberRule` toi gi'e cpacu ro javni poi zvati lo jbini be le re fanmo be lo porsi ku'o
+##     `numberNext`
+##   .i pa cmalu cartu cu dunda pa namcu secau lo nu zbasu pa selci'a
+##   .i se to'e cuxna fa `LUT_CHAIN_BY_ENDS` ne'i lo nu pilno
+##   .i ki'u bo `JavaScript` cu cpacu pa porsi `Table` ta'i lo nu pilno `BigInt` gi'e masno
 ##   .i `-` basti ro `_` pe lo tcita
 ##   .i `'` basti ro `h` pe lo valsi
 ##   .i ku'i lo selci'a poi zo zoi sitna ke'a ku'o .e lo selci'avla poi le porsi be lo valsi cu to'e
@@ -89,10 +92,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils, tables]
+import std/[options, sequtils, strutils, tables]
 
 import ./[dictionary, grammar, nif, nif_read, prose, selmaho, speech, tanru]
-from ./nif_read {.all.} import toSumti
+from ./grammar {.all.} import LUT_RULE_BY_NUMBER, assembleText, take
+from ./nif_read {.all.} import isEscaped, letters, toSumti
 from ./speech {.all.} import isLeaf, toLeaf
 
 
@@ -132,6 +136,9 @@ const  # lo selma'o .e lo minde pe lo nu jmina
     ##   .i ji'a lo selma'o be lo genvla poi vasru lo valsi poi le genvla cu sitna ke'a
     ##   .i zo le'u poi pa le re klesi cu vasru ke'a fanmo no zo lo'u to `CLL 19.9` .e `CLL 19.10`
     ##       toi
+  NUMBER_RULE_MOST = LUT_RULE_BY_NUMBER.high  ## le namcu poi traji be lo javni
+  SLOTS_RULE = 512  ## lo ni le cartu be lo cmene cu ponse lo stuzi
+  SLOTS_ENDS = 2048  ## lo ni le cartu be lo porsi cu ponse lo stuzi
 
 
 
@@ -148,28 +155,259 @@ func toTerminal*(name: string): Terminal =
   named.get.toTerminal
 
 
-func isTerminal(node: NodeNif): bool =
+
+#[ ni'o ni'o ni'o lo cartu be lo javni ]#
+
+func slotRule(name: openArray[char]): int =
+  ## dunda lo stuzi poi le nu sisku pa javni cu cfari bu'u ke'a
+  ##   .i ci lerfu .e le ni le cmene cu clani cu fendi so'a javni
+  ##   .i `NIF` ciska `_` ta'i lo nu basti `-`
+  ##   .i ro pilji cu selcu'a fi lo nu cipra ro namcu poi mleca li 16
+  func number(letter: char): int = (if letter == '_': ord('-') else: ord(letter))
+    ## dunda le namcu be pa lerfu
+  (name.len + 3 * number(name[0]) + 13 * number(name[^1]) + 14 * number(name[name.len div 2])) mod
+    SLOTS_RULE
+
+
+func slotEnds(top, last: int): int = (799 * top + last) mod SLOTS_ENDS
+  ## dunda lo stuzi poi le nu sisku pa porsi cu cfari bu'u ke'a
+  ##   .i le pilji cu selcu'a fi lo nu cipra ro namcu poi mleca li 2048
+
+
+func constructSlotsRule(): array[SLOTS_RULE, int16] {.compileTime.} =
+  ## zbasu le cartu poi `numberRule` cu tcidu ke'a
+  for number in 0 .. LUT_RULE_BY_NUMBER.high:
+    if LUT_RULE_BY_NUMBER[number].len == 0: continue
+    var at = slotRule(LUT_RULE_BY_NUMBER[number])
+    while result[at] != 0: at = (at + 1) mod SLOTS_RULE
+    result[at] = int16(number + 1)
+
+
+func constructSlotsEnds(): array[SLOTS_ENDS, int32] {.compileTime.} =
+  ## zbasu le cartu be lo re fanmo be ro porsi be'o poi `numberNext` cu tcidu ke'a
+  for ends in LUT_CHAIN_BY_ENDS.keys:
+    var at = slotEnds(ends[0], ends[1])
+    while result[at] != 0: at = (at + 1) mod SLOTS_ENDS
+    result[at] = int32(ends[0] * (NUMBER_RULE_MOST + 1) + ends[1] + 1)
+
+
+const
+  LUT_NUMBER_BY_SLOT = constructSlotsRule()
+    ## lo namcu be pa javni be'o poi li 1 se jmina ke'a
+    ##   .i li 0 cu sinxa lo kunti
+  LUT_ENDS_BY_SLOT = constructSlotsEnds()
+    ## lo re fanmo be pa porsi ta'i pa namcu
+    ##   .i li 0 cu sinxa lo kunti
+
+
+func constructSlotsNext(): array[SLOTS_ENDS, int16] {.compileTime.} =
+  ## zbasu le cartu be lo remoi javni be ro porsi ta'i le porsi be `LUT_ENDS_BY_SLOT`
+  for at in 0 ..< SLOTS_ENDS:
+    if LUT_ENDS_BY_SLOT[at] == 0: continue
+    let
+      ends = int(LUT_ENDS_BY_SLOT[at]) - 1
+      key = (ends div (NUMBER_RULE_MOST + 1), ends mod (NUMBER_RULE_MOST + 1))
+    result[at] = int16(LUT_CHAIN_BY_ENDS[key][1].number)
+
+
+const LUT_NEXT_BY_SLOT = constructSlotsNext()
+  ## lo remoi javni be ro porsi
+  ##   .i re cartu cu zasti ki'u lo nu `JavaScript` cu zbasu za'u re'u pa stodi remei ca ro nu tcidu
+
+
+func numberRule(name: openArray[char]): Option[int] =
+  ## dunda lo namcu be le javni poi se cmene `name`
+  ##   .i `_` .e `-` mintu
+  ##   .i no da va'o lo nu no javni cu se cmene
+  if name.len == 0: return
+  var at = name.slotRule
+  while LUT_NUMBER_BY_SLOT[at] != 0:
+    let number = int(LUT_NUMBER_BY_SLOT[at]) - 1
+    template named: untyped = LUT_RULE_BY_NUMBER[number]
+      ## datcme le cmene poi se karbi
+    if named.len == name.len:
+      var n = 0
+      while n < name.len and (name[n] == named[n] or (name[n] == '_' and named[n] == '-')): inc n
+      if n == name.len: return some(number)
+    at = (at + 1) mod SLOTS_RULE
+
+
+func slotChain(top, last: int): int =
+  ## dunda lo stuzi pe lo porsi poi le re namcu cu fanmo ke'a
+  ##   .i va'o lo nu no porsi cu se fanmo le re namcu kei le stuzi cu kunti
+  let ends = int32(top * (NUMBER_RULE_MOST + 1) + last + 1)
+  result = slotEnds(top, last)
+  while LUT_ENDS_BY_SLOT[result] != 0 and LUT_ENDS_BY_SLOT[result] != ends:
+    result = (result + 1) mod SLOTS_ENDS
+
+
+func isChain(top, last: int): bool =
+  ## jdice lo du'u xu kau pa porsi cu se fanmo le re namcu
+  ##   .i `top` cu ka'e du ro namcu ki'u lo nu `NIF` dunda ke'a
+  top in 0 .. NUMBER_RULE_MOST and LUT_ENDS_BY_SLOT[slotChain(top, last)] != 0
+
+
+func numberNext(top, last: int): int =
+  ## dunda lo namcu be le remoi javni be le porsi poi le re namcu cu fanmo ke'a
+  ##   .i `isChain` cu bilga lo ka pu cipra le re namcu
+  ##   .i se to'e cuxna fa `Option` noi ro nu dunda ke'a cu fukpi ne'i `JavaScript`
+  ##   .i pa porsi secau le pamoi javni be ri cu porsi ji'a
+  ##   .i se ki'u bo lo nu rapli cu dunda le mulno porsi to `test_merge.nim` toi
+  let at = slotChain(top, last)
+  doAssert LUT_ENDS_BY_SLOT[at] != 0, "pa porsi cu bilga lo ka se fanmo le re namcu"
+  int(LUT_NEXT_BY_SLOT[at])
+
+
+
+#[ ni'o ni'o ni'o lo nu rapyzba lo tricu ]#
+
+func isTerminal(module: ModuleNif, k: int): bool =
   ## jdice lo du'u xu kau lo jgena pe `NIF` cu genvla gi'a du lo pagbu poi no genvla cu vasru ke'a
   ##   .i ro le re klesi cu vasru lo lerpoi pe lo valsi
   ##   .i lo pezli pe lo nu tavla cu na genvla to `speech.nim` toi
-  if node.isLeaf: return false
-  for k in 0 ..< node.children.len:
-    if node.children[k].kind == KindNif.Literal: return true
+  for child in module.children(k):
+    if module.nodes[child].kind == KindNif.Literal: return not module.isLeaf(k)
   false
 
 
-func rebuild(node: NodeNif, tree: var Node, terminals: var seq[TerminalNif]) =
-  ## rapyzba lo jgena pe lo tricu lo jgena pe `NIF`
+func isUnit(module: ModuleNif, k: int, stage: string): bool =
+  ## jdice lo du'u lo jgena pe `NIF` du lo pagbu poi no genvla cu vasru ke'a zi'e poi se tcita
+  ##     `stage`
+  module.nodes[k].kind == KindNif.Compound and module.isNamed(k, TAG_UNREAD) and
+    module.nodes[k].next > k + 1 and module.nodes[k+1].kind == KindNif.Identifier and
+    module.isNamed(k + 1, stage)
+
+
+func isDropped(module: ModuleNif, k: int): bool =
+  ## jdice lo du'u le jgena cu du lo pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a
+  ##   .i le pagbu cu vasru lo valsi poi lo nu vimcu cu vimcu ke'a ku'o .e lo cmavo poi vimcu le
+  ##       valsi
+  ##   .i ja le pagbu cu vasru zo fa'o poi fanmo le selci'a
+  ##   .i ja le pagbu cu vasru lo selci'avla poi se lidne zo fa'o
+  const
+    erasure = RefusalText.Erasure.spelling
+    faho = RefusalText.Faho.spelling
+    stream = RefusalText.Stream.spelling
+    faho_refused = Refusal.Faho.spelling
+  if module.nodes[k].kind != KindNif.Compound or not module.isNamed(k, TAG_UNREAD): return false
+  if module.isUnit(k, erasure) or module.isUnit(k, faho): return true
+  let second = (if module.isUnit(k, stream): int(module.nodes[k+1].next) else: k)
+  second > k and second < module.nodes[k].next and module.isNamed(second, faho_refused)
+
+
+iterator held(module: ModuleNif, k: int, is_dropping: bool): int =
+  ## le stuna'u be ro jgena poi pa jgena cu vasru ke'a
+  ##   .i va'o lo nu `is_dropping` cu jetnu kei no pagbu poi `isDropped` cu curmi ke'a cu cmima
+  for child in module.children(k):
+    if not (is_dropping and module.isDropped(child)): yield child
+
+
+func numberRule(module: ModuleNif, k: int): Option[int] =
+  ## dunda lo namcu be le javni poi pa jgena cu se tcita le cmene be ke'a
+  if module.isEscaped(k): module.text(k).numberRule else: module.letters(k).numberRule
+
+
+template refuse(module: ModuleNif, k: int, shape: string) =
+  ## to'e curmi lo jgena poi claxu `shape`
+  raise newException(
+    ValueError, "le jgena poi se tcita " & module.text(k).toSumti & " cu nitcu " & shape
+  )
+
+
+func addTerminal(module: ModuleNif, k: int, terminals: var seq[TerminalNif]) =
+  ## jmina pa genvla pe lo jgena pe `NIF`
+  ##   .i lo klesi .e lo valsi cu se ciska le stuzi be vo'a ne'i `terminals`
+  ##   .i ki'u bo lo nu jmina pa tarmi poi pu mulno cu fukpi ro valsi be ri ne'i `JavaScript`
+  ##   .i va'o lo nu renro kei `terminals` cu selfa'o lo genvla poi na mulno
+  ##
+  ## ni'o `'` basti ro `h` pe lo valsi
+  ##   .i ku'i lo cimoi lerpoi pe `ZOI` stali
+  ##   .i ro valsi cu ralte lo pezli pe lo nu tavla
+  const words_needed = "lo re mulna'u .e lo lerpoi vu'o pe ro valsi"
+  terminals.add (terminal: module.text(k), words: newSeq[WordNif]())
+  template terminal: untyped = terminals[terminals.high].terminal
+    ## datcme le klesi pe le genvla
+  template words: untyped = terminals[terminals.high].words
+    ## datcme le valsi pe le genvla
+  var start, finish, count = 0  # le re stuzi be pa valsi .e le te kancu be ri
+  for part in module.children(k):
+    case module.nodes[part].kind
+    of KindNif.Identifier:
+      if words.len > 0 or count > 0: module.refuse(k, words_needed)
+      terminal.add ' '
+      terminal.add module.text(part)
+    of KindNif.Number:
+      (start, finish) = (finish, module.nodes[part].number)
+      inc count
+    of KindNif.Literal:
+      if count != 2: module.refuse(k, words_needed)
+      words.add (start, finish, module.text(part), newSeq[LeafSpeech]())
+      count = 0
+    of KindNif.Compound:
+      if words.len == 0 or count > 0 or not module.isLeaf(part): module.refuse(k, words_needed)
+      words[words.high].leaves.add module.toLeaf(part)
+  if words.len == 0 or count > 0: module.refuse(k, words_needed)
+
+  # basti `h`
+  #   .i `h` stali va'o lo nu le genvla cu se to'e curmi .a lo nu `ZOI` sitna le valsi
+  if terminal.startsWith(TAG_UNREAD & " " & RefusalText.Stream.spelling): return
+  let quoted =
+    if module.isNamed(k, $Selmaho.Zoi): some(words.mapIt(it.letters).indexQuoted)
+    else: none(int)
+  for w in 0 ..< words.len:
+    if quoted == some(w): continue
+    for n in 0 ..< words[w].letters.len:
+      if words[w].letters[n] == 'h': words[w].letters[n] = '\''
+
+
+func rebuild(
+  module: ModuleNif; k: int; is_dropping: bool; tree: var Node; terminals: var seq[TerminalNif]
+)
+
+
+func addChain(
+    module: ModuleNif; k, first, top, last: int; is_dropping: bool; tree: var Node;
+    terminals: var seq[TerminalNif]
+) =
+  ## ciska ro javni be pa porsi fi le bartu fo le nenri .e ro panzi be le romoi
+  ##   .i ro panzi poi lidne `first` cu selvi'u
+  ##   .i `tree` cu cnino gi'e na genvla
+  ##   .i se ki'u bo ro datnypau cu se ciska pa roi secau lo nu fukpi pa mulno jgena
+  ##
+  ## ni'o pa fancu cu ciska le javni .e le panzi
+  ##   .i se to'e cuxna fa lo nu lo drata fancu cu ciska le panzi
+  ##   .i ki'u bo ro nu klama pa jgena cu bilga lo ka so'u da pilno le sorcu be lo fancu to
+  ##       `test_depth.nim` toi
+  doAssert not tree.is_terminal, "lo cnino jgena cu bilga lo ka na genvla"
+  tree.number = top
+  if top != last:
+    tree.children.setLen(1)
+    module.addChain(
+      k, first, numberNext(top, last), last, is_dropping, tree.children[0], terminals
+    )
+    return
+  var count = 0
+  for part in module.held(k, is_dropping):
+    inc count
+    if count <= first: continue
+    if module.isTerminal(part):
+      module.addTerminal(part, terminals)
+      tree.children.add Node(is_terminal: true, at: terminals.high)
+      continue
+    tree.children.add Node(is_terminal: false)
+    module.rebuild(part, is_dropping, tree.children[tree.children.high], terminals)
+
+
+func rebuild(
+    module: ModuleNif; k: int; is_dropping: bool; tree: var Node; terminals: var seq[TerminalNif]
+) =
+  ## rapyzba lo jgena pe lo tricu lo jgena poi pagbu lo selci'a be fi `NIF` be'o gi'e na genvla
   ##   .i le fancu cu cpacu lo namcu pe lo javni poi selcme ku'o lo cmene be le javni gi'e cpacu ro
-  ##       porsi le re fanmo be le porsi sepi'o `LUT_CHAIN_BY_ENDS`
+  ##       porsi le re fanmo be le porsi sepi'o `numberNext`
   ##   .i le re fanmo cu du lo namcu pe lo javni poi krasi le porsi ku'o .e lo cmene be lo javni poi
   ##       fanmo le porsi
   ##   .i `-` basti ro `_` pe lo tcita
-  ##
-  ## ni'o lo genvla cu jmina lo klesi .e lo valsi `terminals`
-  ##   .i `'` basti ro `h` pe lo valsi
-  ##   .i ku'i lo cimoi lerpoi pe `ZOI` stali
-  ##   .i ro valsi cu ralte lo pezli pe lo nu tavla
+  ##   .i `is_dropping` cu vimcu ro pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a
   ##
   ## ni'o lo srejge cu ponse lo stuzi poi le gerna cu sisti bu'u ke'a ku'o ta'i lo stuzi pe vo'a
   ##   .i lo pagbu poi se tcita `rivbi` jmina `rivbi` .e lo cmene pe vo'a
@@ -179,111 +417,85 @@ func rebuild(node: NodeNif, tree: var Node, terminals: var seq[TerminalNif]) =
   ## ni'o ro jgena cu se ciska pa roi le stuzi be vo'a ne'i le mulno po'u `tree`
   ##   .i ki'u bo lo nu dunda pa jgena le mamta cu fukpi ro panzi be ri ne'i `JavaScript`
   ##   .i le temci be la'e di'u cu pilji le ni le tricu cu condi
-  template refuse(shape: string) =
-    raise newException(
-      ValueError, "le jgena poi se tcita " & node.text.toSumti & " cu nitcu " & shape
-    )
+  ##
+  ## ni'o no fancu poi nenri le vi fancu cu pilno lo datni be le vi fancu
+  ##   .i ki'u bo `C` cu fukpi ro datni poi pa nenri fancu cu pilno ke'a
+  ##   .i lo nu fukpi le jgena bu'u ro jgena cu pu zenba le temci ja'i le ni le tricu cu condi
+  template node(at: int): untyped = module.nodes[at]
+    ## datcme pa jgena
 
-  if node.kind != KindNif.Compound:
+  const rule_needed = "lo cmene be pa javni pe `CLL 21.1`"
+
+  if node(k).kind != KindNif.Compound:
     raise newException(ValueError, "pa jgena pe le selci'a be fi `NIF` cu nitcu lo tcita")
-  if node.isTerminal:
-    var
-      terminal = node.text
-      k = 0
-    while node.children[k].kind == KindNif.Identifier:
-      terminal.add ' '
-      terminal.add node.children[k].text
-      inc k
-    var
-      literals: seq[string]
-      words: seq[WordNif]
-    while k < node.children.len:
-      let is_word = k + 2 < node.children.len and node.children[k].kind == KindNif.Number and
-        node.children[k + 1].kind == KindNif.Number and
-        node.children[k + 2].kind == KindNif.Literal
-      if not is_word: refuse("lo re mulna'u .e lo lerpoi vu'o pe ro valsi")
-      literals.add node.children[k + 2].text
-      var leaves: seq[LeafSpeech]
-      for m in k + 3 ..< node.children.len:
-        if not node.children[m].isLeaf: break
-        leaves.add node.children[m].toLeaf
-      words.add (node.children[k].number, node.children[k + 1].number, "", leaves)
-      k += 3 + leaves.len
-    let
-      is_kept = terminal.startsWith(TAG_UNREAD & " " & RefusalText.Stream.spelling)
-      quoted = (if node.text == $Selmaho.Zoi: some(literals.indexQuoted) else: none(int))
-    for w in 0 ..< words.len:
-      words[w].letters =
-        if is_kept or quoted == some(w): literals[w] else: literals[w].replace('h', '\'')
-    terminals.add (terminal: terminal, words: words)
-    tree = Node(is_terminal: true, at: terminals.high)
-    return
-  if node.text == TAG_ERROR:
-    let is_error = node.children.len > 3 and node.children[0].kind == KindNif.Number and
-      node.children[1].kind == KindNif.Number and node.children[2].kind == KindNif.Identifier and
-      node.children[3].kind == KindNif.Compound and node.children[3].text == TAG_EXPECTS
+  if module.isNamed(k, TAG_ERROR):
+    var parts: seq[int]
+    for part in module.held(k, is_dropping): parts.add part
+    let is_error = parts.len > 3 and node(parts[0]).kind == KindNif.Number and
+      node(parts[1]).kind == KindNif.Number and node(parts[2]).kind == KindNif.Identifier and
+      node(parts[3]).kind == KindNif.Compound and module.isNamed(parts[3], TAG_EXPECTS)
     if not is_error:
-      refuse("lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e lo stuzi poi le javni poi ca'o " &
-          "kalri cu krasi bu'u ke'a ku'o .e lo javni .e lo genvla poi le gerna cu nitcu ke'a " &
-          "bu'u le stuzi")
-    let rule = node.children[2].text.replace('_', '-')
-    if rule notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
+      module.refuse(k,
+        "lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e lo stuzi poi le javni poi ca'o kalri " &
+          "cu krasi bu'u ke'a ku'o .e lo javni .e lo genvla poi le gerna cu nitcu ke'a bu'u le " &
+          "stuzi")
+    let number = module.numberRule(parts[2])
+    if number.isNone: module.refuse(k, rule_needed)
     var
       expected: seq[Terminal]
       wanted: seq[string]
-    for k in 0 ..< node.children[3].children.len:
-      let tag = node.children[3].children[k].text
-      if tag.len > 0 and tag[0] in {'a' .. 'z'}:
-        let named = tag.replace('_', '-')
-        if named notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
-        wanted.add named
+    for part in module.children(parts[3]):
+      let tag = module.text(part)
+      if tag.len > 0 and tag[0] in {'a'..'z'}:
+        let named = tag.numberRule
+        if named.isNone: module.refuse(k, rule_needed)
+        wanted.add LUT_RULE_BY_NUMBER[named.get]
       else: expected.add tag.toTerminal
     tree = Node(
-      is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule],
+      is_terminal: false, number: number.get,
       stop: some(Stop(
-        at: node.children[0].number, opened: node.children[1].number, expected: expected,
+        at: node(parts[0]).number, opened: node(parts[1]).number, expected: expected,
         wanted: wanted,
       )),
     )
-    tree.children.setLen(node.children.len - 4)
-    for k in 4 ..< node.children.len: node.children[k].rebuild(tree.children[k - 4], terminals)
+    module.addChain(k, 4, number.get, number.get, is_dropping, tree, terminals)
     return
-  let rule = node.text.replace('_', '-')
-  if rule notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
-  var count = 0
-  while count < node.children.len and node.children[count].kind == KindNif.Number: inc count
-  if count > 1: refuse("su'e pa mulna'u po'u lo namcu pe le javni poi krasi le porsi")
-  # lo porsi be lo javni cu se ciska fi le bartu fo le nenri
-  var chain: seq[tuple[rule: string, number: int]]
-  if count == 1:
-    let ends = (node.children[0].number, LUT_NUMBER_BY_RULE[rule])
-    if ends notin LUT_CHAIN_BY_ENDS: refuse("re fanmo be pa porsi pe `CLL 21.1`")
-    chain = LUT_CHAIN_BY_ENDS[ends]
-  func descend(tree: var Node, at: int, terminals: var seq[TerminalNif]) =
-    ## ciska pa javni be le porsi .e ro panzi be ri
-    if at < chain.high:
-      tree = Node(is_terminal: false, rule: chain[at].rule, number: chain[at].number)
-      tree.children.setLen(1)
-      descend(tree.children[0], at + 1, terminals)
-      return
-    tree = Node(is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule])
-    tree.children.setLen(node.children.len - count)
-    for k in count ..< node.children.len:
-      node.children[k].rebuild(tree.children[k - count], terminals)
-  descend(tree, 0, terminals)
+  let number = module.numberRule(k)
+  if number.isNone: module.refuse(k, rule_needed)
+  var
+    count = 0  # le te kancu be lo mulna'u poi krasi le jgena
+    top = number.get  # le namcu be le javni poi krasi le porsi
+  for part in module.held(k, is_dropping):
+    if node(part).kind != KindNif.Number: break
+    top = node(part).number
+    inc count
+  if count > 1: module.refuse(k, "su'e pa mulna'u po'u lo namcu pe le javni poi krasi le porsi")
+  if count == 1 and not isChain(top, number.get):
+    module.refuse(k, "re fanmo be pa porsi pe `CLL 21.1`")
+  module.addChain(k, count, top, number.get, is_dropping, tree, terminals)
 
 
-func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
+func rebuildRoot(
+    module: ModuleNif; k: int; is_dropping: bool; tree: var Node; terminals: var seq[TerminalNif]
+) =
   ## rapyzba lo jgena pe lo tricu lo jgena pe `NIF`
-  ##   .i `rebuild` cu skicu ro tarmi
-  node.rebuild(result, terminals)
+  ##   .i lo jgena cu du lo genvla .a lo javni .a lo srejge
+  ##   .i `addTerminal` .e `rebuild` cu skicu ro tarmi
+  ##   .i ciska `tree`
+  ##   .i ki'u bo ro fancu poi dunda lo se dunda be lo drata fancu cu fukpi le tricu ne'i
+  ##       `JavaScript`
+  if not module.isTerminal(k):
+    module.rebuild(k, is_dropping, tree, terminals)
+    return
+  module.addTerminal(k, terminals)
+  tree = Node(is_terminal: true, at: terminals.high)
 
 
-func isUnit(node: NodeNif, stage: string): bool =
-  ## jdice lo du'u lo jgena pe `NIF` du lo pagbu poi no genvla cu vasru ke'a zi'e poi se tcita
-  ##     `stage`
-  node.kind == KindNif.Compound and node.text == TAG_UNREAD and node.children.len > 0 and
-    node.children[0].kind == KindNif.Identifier and node.children[0].text == stage
+func toTree*(module: ModuleNif, k: int, terminals: var seq[TerminalNif]): Node =
+  ## rapyzba lo jgena pe lo tricu lo jgena pe `NIF`
+  ##   .i va'o lo nu le jgena cu vasru no tarmi poi `nif.nim` ciska ke'a kei renro `ValueError`
+  ##   .i va'o la'e di'u `terminals` cu ka'e selfa'o lo genvla poi na mulno
+  module.rebuildRoot(k, is_dropping = false, result, terminals)
 
 
 func isCmavo(literal: string, selmahos: set[Selmaho]): bool =
@@ -293,40 +505,30 @@ func isCmavo(literal: string, selmahos: set[Selmaho]): bool =
   named.isSome and named.get in selmahos
 
 
-func isDropped(node: NodeNif): bool =
-  ## jdice lo du'u le jgena cu du lo pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a
-  ##   .i le pagbu cu vasru lo valsi poi lo nu vimcu cu vimcu ke'a ku'o .e lo cmavo poi vimcu le
-  ##       valsi
-  ##   .i ja le pagbu cu vasru zo fa'o poi fanmo le selci'a
-  ##   .i ja le pagbu cu vasru lo selci'avla poi se lidne zo fa'o
-  node.isUnit(RefusalText.Erasure.spelling) or node.isUnit(RefusalText.Faho.spelling) or (
-    node.isUnit(RefusalText.Stream.spelling) and node.children.len > 1 and
-    node.children[1].text == Refusal.Faho.spelling
-  )
-
-
-func isHoldingError(node: NodeNif): bool =
+func isHoldingError(module: ModuleNif, k: int): bool =
   ## jdice lo du'u lo jgena pe `NIF` vasru pa srejge pe le gerna
   ##   .i lo ni le srejge cu dizlo cu na vajni
-  if node.kind != KindNif.Compound: return false
-  if node.text == TAG_ERROR: return true
-  for k in 0 ..< node.children.len:
-    if node.children[k].isHoldingError: return true
+  ##   .i ki'u bo pa jgena cu ka'e vasru le mulselci'a .e ro srera be ri
+  if module.nodes[k].kind != KindNif.Compound: return false
+  if module.isNamed(k, TAG_ERROR): return true
+  for child in module.children(k):
+    if module.isHoldingError(child): return true
+  false
 
 
-func reach(node: NodeNif): int =
+func reach(module: ModuleNif, k: int): int =
   ## dunda lo stuzi poi se lidne lo romoi valsi poi lo jgena pe `NIF` vasru ke'a
   ##   .i lo ni le valsi cu dizlo cu na vajni
   ##   .i va'o lo nu le jgena cu vasru no valsi kei dunda li 0
   ##   .i lo denpa poi pezli lo valsi na se kancu
-  if node.kind != KindNif.Compound: return 0
-  for k in 0 ..< node.children.len:
-    template child: untyped = node.children[k]
-      ## datcme le jgena
-      ##   .i `let` zbasu lo fukpi be le jgena va'o lo nu fanva fi `JavaScript`
-    if child.kind == KindNif.Literal and k >= 1 and node.children[k - 1].kind == KindNif.Number:
-      result = max(result, node.children[k - 1].number)
-    elif child.kind == KindNif.Compound and not child.isLeaf: result = max(result, child.reach)
+  if module.nodes[k].kind != KindNif.Compound: return 0
+  var before = k
+  for child in module.children(k):
+    if module.nodes[child].kind == KindNif.Literal and module.nodes[before].kind == KindNif.Number:
+      result = max(result, module.nodes[before].number)
+    elif module.nodes[child].kind == KindNif.Compound and not module.isLeaf(child):
+      result = max(result, module.reach(child))
+    before = child
 
 
 func isRefused(terminal: TerminalNif): bool =
@@ -358,7 +560,7 @@ func mergedRun(
     ##   .i ro pezli poi `is_kept` to'e curmi ke'a selvi'u
     ##   .i ro datpezli cu ponse lo namcu pe `indexes`
     if node.is_terminal: return Node(is_terminal: true, at: indexes[node.at])
-    result = Node(is_terminal: false, rule: node.rule, number: node.number, stop: node.stop)
+    result = Node(is_terminal: false, number: node.number, stop: node.stop)
     for k in 0 ..< node.children.len:
       template child: untyped = node.children[k]
         ## datcme le jgena
@@ -398,10 +600,9 @@ func mergedRun(
   for k in 0 ..< trees.len:
     let is_unit = trees[k].is_terminal and not reads[trees[k].at]
     if not is_unit: parts.add trees[k].indexed(indexes, reads)
-  let built = classes.assembleText(parts)
-  # lo fukpi
-  #   .i `move` spofu `JS`
-  result = (if built.isSome: built.get else: classes.readGrammarMarked)
+  if not classes.assembleText(parts, result):
+    var marked = classes.readGrammarMarked
+    result.take(marked)
   result.placed(globals, terminals, ending)
   result.placeRefused(reads, span)
 
@@ -421,74 +622,67 @@ func mergeParts*(nif: string): MergeNif =
   func refused(part: Option[int], reason: string): MergeNif =
     MergeNif(is_merged: false, part: part, reason: reason)
 
-  func addCloser(node: NodeNif, closer: var Option[int], is_quoted_next: var bool) =
+  func addCloser(module: ModuleNif, k: int, closer: var Option[int], is_quoted_next: var bool) =
     ## klama fo ro valsi poi le jgena cu vasru ke'a ku'o ta'i lo porsi pe le selci'a
     ##   .i le fancu cu ralte ne'i `closer` lo stuzi poi zo le'u poi romoi gi'e ka'e fanmo zo lo'u
     ##       ta'i lo nu le porsi be lo valsi cu tcidu le selci'a cu krasi bu'u ke'a
     ##   .i no zo zo poi lidne zo le'u sitna zo le'u
     ##   .i no genvla pe `ZOI` vasru zo le'u to `CLL 19.9` .e `CLL 19.10` toi
     ##   .i `is_quoted_next` jarco lo du'u xu kau lo valsi poi lidne cu sitna
-    if node.kind != KindNif.Compound: return
-    if not node.isTerminal:
-      for k in 0 ..< node.children.len: node.children[k].addCloser(closer, is_quoted_next)
+    if module.nodes[k].kind != KindNif.Compound: return
+    if not module.isTerminal(k):
+      for child in module.children(k): module.addCloser(child, closer, is_quoted_next)
       return
-    let is_quoting = node.text == $Selmaho.Zoi
-    for k in 2 ..< node.children.len:
-      if node.children[k].kind != KindNif.Literal: continue
-      template literal: untyped = node.children[k].text
-        ## datcme lo lerfu pe le valsi
-        ##   .i `let` zbasu lo fukpi be le lerfu va'o lo nu fanva fi `JavaScript`
-      if not (is_quoting or is_quoted_next) and literal.isCmavo({Selmaho.Lehu}):
-        closer = some(node.children[k - 2].number)
-      is_quoted_next = is_quoting or literal.isCmavo(QUOTERS)
+    let is_quoting = module.isNamed(k, $Selmaho.Zoi)
+    var before: array[2, int] = [k, k]  # le stuna'u be le re jgena poi lidne
+    for child in module.children(k):
+      if module.nodes[child].kind == KindNif.Literal and before[0] != k:
+        let literal = module.text(child)
+        if not (is_quoting or is_quoted_next) and literal.isCmavo({Selmaho.Lehu}):
+          closer = some(module.nodes[before[0]].number)
+        is_quoted_next = is_quoting or literal.isCmavo(QUOTERS)
+      before = [before[1], child]
 
-  func addFatal(node: NodeNif, closer: Option[int], units: var seq[NodeNif]) =
-    ## jmina ro pagbu poi le jgena cu vasru ke'a zi'e poi rinka lo nu lo nu tcidu le mulselci'a cu
-    ##     to'e curmi le selci'a ku'o `units`
+  func addFatal(module: ModuleNif, k: int, closer: Option[int], units: var seq[int]) =
+    ## jmina le stuna'u be ro pagbu poi le jgena cu vasru ke'a zi'e poi rinka lo nu lo nu tcidu le
+    ##     mulselci'a cu to'e curmi le selci'a ku'o `units`
     ##   .i ku'i zo su poi se lidne le pagbu cu vimcu le pagbu
     ##   .i le pagbu cu du lo pagbu poi le porsi be lo valsi cu to'e curmi ke'a ku'o .a zo si .a zo
     ##       sa poi vimcu no da ku'o .a zo lo'u poi no zo le'u fanmo ke'a
     ##   .i zo lo'u na selfa'o va'o lo nu no zo le'u poi `closer` dunda ke'a se lidne zo lo'u
     ##   .i ki'u bo le porsi be lo valsi cu tcidu zo su poi se lidne zo lo'u ta'i lo valsi poi zo
     ##       lo'u sitna ke'a
-    if node.kind != KindNif.Compound or node.isDropped: return
-    if node.text != TAG_UNREAD:
-      for k in 0 ..< node.children.len: node.children[k].addFatal(closer, units)
+    if module.nodes[k].kind != KindNif.Compound or module.isDropped(k): return
+    if not module.isNamed(k, TAG_UNREAD):
+      for child in module.children(k): module.addFatal(child, closer, units)
       return
-    if node.children.len == 0: return
+    let parts = module.children(k)
+    if parts.len == 0: return
     var start = 0  # lo pamoi stuzi pe le pagbu zi'e poi se lidne lo cmene pe le pagbu
-    while start < node.children.len and node.children[start].kind != KindNif.Number: inc start
+    while start < parts.len and module.nodes[parts[start]].kind != KindNif.Number: inc start
     var is_closed = false  # zo le'u selvau le pagbu gi'a se lidne le pagbu
-    for k in start ..< node.children.len:
-      template child: untyped = node.children[k]
-        ## datcme le jgena
-        ##   .i `let` zbasu lo fukpi be le jgena va'o lo nu fanva fi `JavaScript`
-      if child.kind == KindNif.Literal and child.text.isCmavo({Selmaho.Lehu}): is_closed = true
-    if start < node.children.len:
-      is_closed = is_closed or (closer.isSome and closer.get > node.children[start].number)
+    for n in start ..< parts.len:
+      if module.nodes[parts[n]].kind == KindNif.Literal and
+          module.text(parts[n]).isCmavo({Selmaho.Lehu}):
+        is_closed = true
+    if start < parts.len:
+      is_closed = is_closed or
+        (closer.isSome and closer.get > module.nodes[parts[start]].number)
     let
-      stage = node.children[0].text
-      is_first = start + 2 < node.children.len
-      is_eraser = is_first and node.children[start + 2].text.isCmavo(ERASERS)
-      is_lohu = is_first and node.children[start + 2].text.isCmavo({Selmaho.Lohu})
-      is_fatal = stage == RefusalText.Stream.spelling or
-        (stage == RefusalText.Construct.spelling and is_eraser) or
-        (stage == RefusalText.Quotation.spelling and is_lohu and not is_closed)
-    if is_fatal: units.add node
-
-  func kept(node: NodeNif): NodeNif =
-    ## dunda lo fukpi be le jgena
-    ##   .i ro pagbu poi lo nu tcidu le mulselci'a cu ralte no valsi pe ke'a selvi'u
-    ##   .i lo ni le pagbu cu dizlo cu na vajni
-    result = NodeNif(kind: node.kind, text: node.text, number: node.number)
-    for k in 0 ..< node.children.len:
-      if not node.children[k].isDropped: result.children.add node.children[k].kept
+      is_first = start + 2 < parts.len
+      word_first = if is_first: module.text(parts[start+2]) else: ""
+      is_eraser = is_first and word_first.isCmavo(ERASERS)
+      is_lohu = is_first and word_first.isCmavo({Selmaho.Lohu})
+      is_fatal = module.isNamed(parts[0], RefusalText.Stream.spelling) or
+        (module.isNamed(parts[0], RefusalText.Construct.spelling) and is_eraser) or
+        (module.isNamed(parts[0], RefusalText.Quotation.spelling) and is_lohu and not is_closed)
+    if is_fatal: units.add k
 
   if not nif.startsWith(HEADER):
     return refused(
       none(int), "lo minde poi `nif.nim` cu ciska ke'a cu na krasi le selci'a be fi `NIF`"
     )
-  var module: seq[NodeNif]
+  var module: ModuleNif
   try: module = nif.readModule
   except ValueError as error: return refused(none(int), error.msg)
 
@@ -499,16 +693,18 @@ func mergeParts*(nif: string): MergeNif =
     su = DIRECTIVES - 1
     closer = none(int)
     is_quoted_next = false
-    fatal: seq[NodeNif]
-  for k in DIRECTIVES ..< module.len:
-    if module[k].isUnit(RefusalText.Su.spelling): su = k
-    module[k].addCloser(closer, is_quoted_next)
-  for k in DIRECTIVES ..< su: module[k].addFatal(closer, fatal)
+    fatal: seq[int]
+  let roots = module.roots
+  for k in DIRECTIVES ..< roots.len:
+    if module.isUnit(roots[k], RefusalText.Su.spelling): su = k
+    module.addCloser(roots[k], closer, is_quoted_next)
+  for k in DIRECTIVES ..< su: module.addFatal(roots[k], closer, fatal)
   var faho = none(int)  # lo stuzi poi zo fa'o poi fanmo le selci'a cu krasi bu'u ke'a
-  for k in su + 1 ..< module.len:
-    let is_faho = module[k].isUnit(RefusalText.Faho.spelling) and module[k].children.len > 1 and
-      module[k].children[1].kind == KindNif.Number
-    if is_faho and faho.isNone: faho = some(module[k].children[1].number)
+  for k in su + 1 ..< roots.len:
+    if faho.isSome or not module.isUnit(roots[k], RefusalText.Faho.spelling): continue
+    let parts = module.children(roots[k])
+    if parts.len > 1 and module.nodes[parts[1]].kind == KindNif.Number:
+      faho = some(module.nodes[parts[1]].number)
 
   # rapyzba ro pagbu poi lidne zo su gi'e stali
   #   .i ba bo rapyzba ro jgena poi se lidne zo su
@@ -521,19 +717,18 @@ func mergeParts*(nif: string): MergeNif =
       #       le jgena
   for k in 0 ..< fatal.len:
     let first = terminals.len
-    try: rebuilt.add (fatal[k].toTree(terminals), first ..< terminals.len, true, 0)
+    try: rebuilt.add (module.toTree(fatal[k], terminals), first ..< terminals.len, true, 0)
     except ValueError as error: return refused(none(int), error.msg)
-  for k in su + 1 ..< module.len:
-    if module[k].isDropped:
-      if rebuilt.len > 0: rebuilt[^1].reach = max(rebuilt[^1].reach, module[k].reach)
+  for k in su + 1 ..< roots.len:
+    let (at, reach) = (roots[k], module.reach(roots[k]))
+    if module.isDropped(at):
+      if rebuilt.len > 0: rebuilt[^1].reach = max(rebuilt[^1].reach, reach)
       continue
-    let
-      node = module[k].kept
-      first = terminals.len
+    let first = terminals.len
     try:
-      rebuilt.add (
-        node.toTree(terminals), first ..< terminals.len, node.isHoldingError, module[k].reach
-      )
+      var tree: Node
+      module.rebuildRoot(at, is_dropping = true, tree, terminals)
+      rebuilt.add (tree, first ..< terminals.len, module.isHoldingError(at), reach)
       for g in first ..< terminals.len:
         if not terminals[g].isRefused: discard terminals[g].terminal.toTerminal
     except ValueError as error: return refused(some(k - DIRECTIVES), error.msg)
@@ -557,14 +752,14 @@ func mergeParts*(nif: string): MergeNif =
       if run.len == 0: (span, ending) = (rebuilt[k].span, 0)
       span.b = rebuilt[k].span.b
       ending = max(ending, rebuilt[k].reach)
-      run.add rebuilt[k].tree
+      run.add move(rebuilt[k].tree)
       continue
     if run.len > 0:
       if k == rebuilt.len and faho.isSome: ending = faho.get
       trees.add run.mergedRun(span, terminals, ending)
       run.setLen(0)
-    if k < rebuilt.len: trees.add rebuilt[k].tree
+    if k < rebuilt.len: trees.add move(rebuilt[k].tree)
   # lo srejge pe lo porsi cu zvati lo genja
-  var is_whole = trees.len == 1 and trees[0].stop.isNone
+  var is_whole = trees.len == 1 and not trees[0].is_terminal and trees[0].stop.isNone
   for m in 0 ..< terminals.len: is_whole = is_whole and not terminals[m].isRefused
   MergeNif(is_merged: true, nif: trees.toNif(LeavesNif(terminals: terminals)), is_whole: is_whole)

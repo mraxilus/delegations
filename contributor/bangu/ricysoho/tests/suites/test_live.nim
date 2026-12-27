@@ -56,9 +56,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, options, random, sequtils, strutils, unittest]
+import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
+from ../../src/ricysoho/grammar {.all.} import PartsKept, assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -102,11 +103,62 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ("tu'e mi nai .i ni'o su toi", 16, false, ""),  # le nu katna cu vimcu zo su
     ("toisi suuitu'eni'onai ", 16, true, "n "),  # le nu katna cu fendi pa selci'avla
     ("nu.i jevauni'osukei", 18, false, ""),  # le selci'avla cu vasru za'u jufra
+    ("tu'e do .i .i zoi gy. su mi", 25, false, "gy."),  # lo bavla'i valsi cu sitna zo su
+    ("tu'e klama .i .i su sa", 17, false, ""),  # zo su cu stali gi'e na za'u re'u fanmo zo tu'e
+    ("tu'e .i tu'u bu zei su zoi .i", 20, true, "ni'o"),  # ji'a le selci'avla cu vasru zo su
+    ("lo'u mi si le'u .i .i .i sa si sa", 25, false, ""),  # zo si cu galfi lo'u mi si le'u
   ]
     ## pa selci'a .e le stuzi poi `rewind` cu katna ri bu'u ke'a .e lo du'u xu kau le fanmo pu se
     ##     tcidu .e le bavla'i spisa
     ##   .i ro ri cu cipra pa javni pe `rewind`
     ##   .i lo cunso stuzi cu fliba lo nu cipra ri ca so'e roi
+  EDITS_PINNED = [
+    @[" .i", ".i  .i"],  # le pamoi jgena cu na ralte lo purci
+    @[".i d .i sa nai ni'o .i", ".i d .i ui sa .i nai ni'o .i"],  # pa pezli cu lidne le jufra
+    @["lo'u ni'o .i zoi", "lo'u ni'o .i zoi bu"],  # le nu tcidu lo fanmo cu cfari pu le jufra
+    @["je html lo'u to sa si .i zarci .i klama .i nai bo cu cadzu le'u si tu'u",
+        "je html lo'u to si klama le .i zarci .i klama .i nai bo cu cadzu si le'u si tu'u"],
+      # le nu tcidu lo fanmo cu klama lo jufra poi clani lidne ri
+    @["tu'e .i su tu'u", "tu'e .i klama tu'u"],  # le nu galfi cu vimcu zo su
+    @["gyxyz .i .i sa bu .i .i cadzu", "gyxyz bu .i .i sa bu .i .i cadzu"],  # zo sa cu denpa
+    @["su .i je", "su le .i je"],  # zo je cu jorne le jufra lo purci
+    @["le'u su zei .i", "su zei .i"],  # zo zei cu jorne lo valsi poi se lidne ri
+    @["tu'u .i cadzu", "sa to xyz tu'u .i cadzu"],  # zo to cu denpa lo famvla
+    @["cu mi .i tu'e .i sa zoi .i ", "cu .i tu'e .i sa zoi .i ", "cu tu' .i sa zoi .i sa"],
+      # le nu tcidu lo fanmo cu vimcu lo valsi
+    @[".i .i .i su ko", ". .i .i su ko", ". .iu .i su .i su ko"],  # zo su cu fanmo pa nu tcidu
+    @["do .i .i nai", ".i do . .i nai"],  # lo jgena be fi lo se kancu cu muvdu
+    @["mi do ni'o le", "do ni'o le"],  # lo stuzi be lo nu sisti cu muvdu
+    @["ko .i .i su", "ko mi .i su"],  # no jgena cu vasru pa pagbu poi se tcidu
+    @["do .i fa'o bu", "doi .i .i fa'o bu"],  # zo fa'o cu fanmo le selci'a poi stali
+    @[".i b lo'u si .i .i le'u sa .i .i", ".i b lo'u mi si .i .i le'u sa .i .i"],
+      # lo valsi poi se vimcu cu sepli zo sa noi vimcu ke'a
+    @["lo'u sa le'u .i .i sa lo'u le'u .i .i lo'u",
+        "lo'u lo'u le'u .i .i sa lo'u le'u .i .i lo'u"],
+      # le pamoi nu tcidu po'o cu vimcu zo lo'u
+    @["mi b lo'u sa .i .i le'u sa .i .i .i", "mi b lo'u sa .i .i le'u .i .i .i"],
+      # le nu vimcu zo sa cu galfi zo lo'u
+    @[".i .i .i .i", ".i si .i .i .i", ".i si .i .i lo'u"],  # le stuzi be le nu fanmo cu muvdu
+    @[".i .i .i su", "zoi .i .i .i .i su", "zoi .i .i .i .i"],  # le krasi be lo nu tcidu cu muvdu
+    @["zo tu'e do .i fa'o .i .i su b", "zo tu'e do .i .i .i su b", "zo tu'e zoi .i .i .i su b",
+        "zo tu'e zoi .i .i .i ui su b"],  # le krasi be lo nu tcidu cu zvati le se galfi
+    @["si .i mi sa si mi do .i klama .i do .i klama",
+        "zo si .i mi sa si mi do .i klama .i do .i klama"],
+      # zo zo cu rinka lo nu zo sa cu facki lo sinxa poi clani lidne ri
+  ]
+    ## pa selci'a ce'o ro jalge be lo nu galfi ri
+    ##   .i ro ri cu cipra pa javni pe `replace`
+    ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
+  TEXTS_JUDGED = [
+    ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
+    "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
+    "zo zoi si klama su sa klama sa mi", "le'u lo'u le'u lo'u le'u sa lo'u le'u .i sa le'u",
+    "zo lo'u si zoi zo .i zo le'u le'u", "zo zoi si b zoi le'u le'u zo si si",
+    "lu zosu si si .i",  # zo su krasi pa jgena gi'e nenri pa selci'avla
+    "lo'u zo html zo le'u do",  # zo le'u fanmo zo lo'u pu lo nu le selci'a cu fanmo
+  ]
+    ## pa selci'a poi lo nu jdice pa valsi pe ke'a cu ckini lo valsi poi clani se lidne ri
+    ##   .i le nu jdice cu cenba ca lo nu lo bavla'i spisa cu klama
   NESTS_LIVE = [(0, 32), (1, 64), (3, 140)]
     ## le stuna'u be pa cmima be `NESTS` .e le te kancu be lo nu rapli
     ##   .i ro valsi cu rinka pa nu tcidu ro le selci'a
@@ -123,6 +175,44 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   ROUNDS_CUT = 6  ## lo ni ro selci'a cu se katna
   COUNT_CUT_LEAST = 2500
     ## lo klani be lo nu karbi
+  SEED_EDIT = 1917  ## lo tsiju be lo cunso nu `replace` cu galfi lo selci'a
+  COUNT_EDIT_BUILT = 200  ## lo klani be lo selci'a poi selzba gi'e se galfi
+  SENTENCES_EDIT = 12  ## lo ni pa se galfi cu vasru jufra pe `Tatoeba`
+  ROUNDS_EDIT = 6  ## lo ni ro selci'a cu se galfi
+  COUNT_EDIT_LEAST = 1800  ## lo klani be lo nu galfi
+  COUNT_KEPT_LEAST = 400
+    ## lo klani be lo nu galfi be'o poi le stuzi poi se tcidu ca ke'a cu mleca lo xadba be le
+    ##     selci'a
+    ##   .i le flalu cu cipra lo du'u lo jufra cu stali ca lo nu galfi
+  COUNT_STOPPED_LEAST = 5
+    ## lo klani be lo nu galfi be'o poi `replace` cu sisti pu lo fanmo ca ke'a
+  COUNTS_TYPED = [1, 2, 4]
+    ## lo ni lo selci'a poi pa prenu cu ciska fi ke'a cu vasru le mintu jufra pe `textTyped`
+    ##   .i no kravla poi le jufra cu vasru ke'a denpa lo famvla
+    ##   .i ki'u bo pa kravla poi denpa cu rinka lo nu lo fanmo cu rapkra bu'u ke'a
+  LETTERS_TYPED = "do klama .i mi sutra cadzu .i ti mo "
+    ## lo lerfu poi se ciska
+    ##   .i zo sutra cu cfari lo lerfu pe zo su
+  WAITS_TYPED = ["", "lo'u ", "zo lo'u si ", "zoi ", "zo zoi si ", "lu ", "to ", "si ", "sa "]
+    ## lo selci'a poi krasi zi'e poi se denpa ja se to'e curmi
+  TIMES_READ_MOST = 12
+    ## lo ni pa stuzi cu se tcidu ca lo nu pa valsi ba pa valsi cu klama
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 9
+  READ_TYPED_MOST = 200
+    ## lo stuzi poi se tcidu ca lo nu pa lerfu cu se ciska
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 150
+  QUOTES_TYPED = [
+    ("mi cusku lu ", ""), ("mi cusku lu ", " li'u"), ("mi klama to ", " toi"), ("tu'e ", ""),
+    ("tu'e ", " tu'u"), ("lu to tu'e ", ""), ("lo'u ", ""), ("zoi gy. ", ""),
+  ]  ## lo krasi be pa selci'a poi vasru pa clani nenri selci'a be'o .e lo fanmo be ri
+  PARTS_TYPED_MOST = 2
+    ## lo jimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
+    ##   .i pa cnino jufra cu jalge pa lerfu
+    ##   .i zo si .a lo na'e mulno valsi cu ka'e fendi le jufra
+  PARTS_TYPED_LEAST = 5
+    ## lo dzijimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu `LETTERS_TYPED` cu
+    ##     se ciska to `Article IX.3` toi
+    ##   .i li 0 da'i jalge va'o lo nu ro nu galfi cu vimcu ro tricu poi se ralte
   DRAWS_NUMBERED = 40
     ## lo klani be lo cunso nu katna be ro selci'a pe le flalu pe denpa bu .e slaka bu poi zvati lo
     ##     jbini be lo lerfu
@@ -221,6 +311,62 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## ni'o le porsi be lo valsi cu tcidu lo du'u zo lo'u sitna ro valsi poi se lidne zo lo'u
     ##   .i se ki'u bo lo bavla'i valsi cu se tcidu ne'i le valsi poi zo lo'u sitna ke'a
     ##   .i le selci'a cu selfi'i
+  TEXTS_LOHU_RULED = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "zo lo'u si ku le'u",
+    "zo lo'u si klama le'u .i do",  # lo selci'a cu se lidne zo le'u
+    "zo lo'u lo'u si zoi le'u",
+    "zoi lo'u lo'u si ku le'u",  # zo lo'u du lo koivla pe zo zoi ta'i lo nu le porsi cu tcidu
+  ]
+    ## lo selci'a poi ne'i ke'a lo javni po'o cu tcidu zo lo'u goi ko'a ta'i lo nu sitna
+    ##   .i zo si vimcu ko'a poi zo zo .a zo zoi sitna ke'a ta'i lo nu le porsi be lo valsi cu tcidu
+    ##   .i se ki'u bo lo javni cu to'e curmi zo zo .a zo zoi gi'e za'u re'u tcidu ko'a
+    ##   .i ba bo zo le'u fanmo le nu sitna
+    ##   .i le selci'a cu selfi'i
+  TEXTS_LOHU_WAITING = [
+    (text: "mi klama .i zo lo'u si ku", is_waiting: true, is_ruled: true),
+    (text: "mi klama .i lo'u ku", is_waiting: true, is_ruled: false),
+    (text: "mi klama .i zo lo'u si ku le'u", is_waiting: false, is_ruled: false),
+    # zo si vimcu zo le'u
+    (text: "mi klama .i zo lo'u si ku le'u si", is_waiting: false, is_ruled: false),
+  ]
+    ## lo selci'a poi ne'i ke'a pa zo lo'u goi ko'a zvati
+    ##   .i `is_waiting` jarco lo du'u ko'a denpa zo le'u
+    ##   .i `is_ruled` jarco lo du'u lo javni po'o cu tcidu ko'a ta'i lo kravla
+  TEXTS_LOHU_AFTER = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "zo su lo'u si le'u",
+    "zo si lo'u si ku le'u",
+    "zo si lo'u si klama le'u .i do",
+  ]
+    ## lo selci'a poi ne'i ke'a zo zo sitna pa valsi goi ko'a zi'e noi lidne zo lo'u
+    ##   .i zo si poi se lidne zo lo'u cu vimcu ko'a pu lo nu zo le'u klama
+    ##   .i se ki'u bo lo javni cu to'e curmi zo zo
+    ##   .i ba bo zo lo'u sitna zo si
+    ##   .i se ki'u bo zo zo sitna ko'a za'u re'u
+    ##   .i le selci'a cu selfi'i
+  TEXTS_SU_AGAIN = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "zo su zo lo'u si si",
+    "zo su le'u zo si si si",
+    "zo su oi'e zo si si si",
+  ]
+    ## lo selci'a poi ne'i ke'a zo zo sitna pa zo su goi ko'a
+    ##   .i lo nu vimcu cu rinka lo nu le javni cu to'e curmi zo zo
+    ##   .i se ki'u bo ko'a fanmo lo selci'a
+    ##   .i lo bavla'i nu vimcu cu galfi le nu vimcu
+    ##   .i se ki'u bo zo zo za'u re'u sitna ko'a
+    ##   .i le selci'a cu selfi'i
+  WALKS_LIVE = [
+    (words: @["oi'e", "ku", "y", "nai", "si"], most: 4),
+    (words: @["zo", "lo'u", "le'u", "si", "su", "ku"], most: 5),
+    (words: @["zo", "lo'u", "si", "su"], most: 6),
+  ]
+    ## lo liste be lo valsi
+    ##   .i ro selci'a poi vasru lo valsi pe pa liste po'o cu se cipra
+    ##   .i `most` jimte lo ni lo selci'a cu vasru lo valsi
+    ##   .i le pamoi cu vasru lo cnivla .e lo valsi poi no liste cu dunda lo selma'o ke'a
+    ##   .i ro drata cu vasru lo valsi poi sitna gi'a vimcu
   TEXTS_SA_PARTED = [
     # le cuncipra pe le flalu pe lo mivyselci'a cu facki le selci'a
     #   .i zo sa na selraptcidu
@@ -258,6 +404,23 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##   .i se ki'u bo le javni cu to'e curmi le nu sitna ji'a
     ##   .i zo zei rinka lo nu zo bu jorne lo valsi poi se lidne zo zei to `CLL 19.16` toi
     ##   .i le selci'a cu selfi'i
+  TEXTS_LABELED = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "oi'e do si y",
+    "oi'e li'u si y",
+    "oi'e 5 si fu'e",
+    # zo si vimcu zo bu
+    #   .i se ki'u bo zo cai cnivla za'u re'u
+    "oi'e cai bu si",
+    "oi'e nai y",  # no nu vimcu cu zvati
+    "oi'e cai toi si nai",  # zo nai tcita ta'i lo cnivla
+    "oi'e da'o bu zei da'o",  # zo zei se to'e curmi
+  ]
+    ## lo selci'a poi ne'i ke'a lo cnivla cu tcita lo valsi poi no liste cu dunda lo selma'o ke'a
+    ##   .i su'o pagbu poi pu selbe'i cu jbini le re valsi
+    ##   .i le gerna na tcidu le valsi poi se tcita
+    ##   .i le selci'a cu selfi'i
+  COUNT_SU = 200  ## lo ni zo ui .e zo su cu rapli ba pa zo lo'u poi denpa
   CUTS_CLOSER = [
     # le cuncipra pe le flalu pe lo mivyselci'a cu facki le selci'a
     (text: "to .i to toi to bu toi ba'e", cuts: @[1, 9, 18, 23, 24]),
@@ -474,7 +637,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
 func spansNif(nif: string): seq[tuple[start, finish: int]] =
   ## jarco lo stuzi poi ro valsi pe ro genvla pe le datnyvei cu krasi bu'u ke'a ku'o .e lo stuzi poi
   ##     se lidne le valsi ku'o ta'i le porsi pe le datnyvei
-  func addSpans(node: NodeNif, spans: var seq[tuple[start, finish: int]]) =
+  func addSpans(node: TreeNif, spans: var seq[tuple[start, finish: int]]) =
     ## jmina lo stuzi pe ro valsi pe ro genvla poi cnita le jgena ku'o `spans`
     ##   .i lo minde cu vasru no valsi
     if node.kind != KindNif.Compound or node.text.startsWith("."): return
@@ -486,7 +649,7 @@ func spansNif(nif: string): seq[tuple[start, finish: int]] =
       return
     for child in node.children: child.addSpans(spans)
 
-  for node in nif.readModule: node.addSpans(result)
+  for node in nif.readModule.nested: node.addSpans(result)
 
 
 func isOpener(occurrence: Occurrence): bool =
@@ -585,6 +748,37 @@ func readLive(
   result.count_read = reader.countRead
 
 
+func nifEnded(text: string): string = readTextParts(text).reading.toNifParts
+  ## `NIF` pe pa selci'a poi se tcidu ta'i lo mulno
+
+
+func isSame(a, b: ReaderLive): bool =
+  ## jdice lo du'u le re tcidu cu ralte lo mintu datni
+  ##   .i `start` .e `start_reading` pe pa jgena .e `start_ended` cu na se karbi
+  ##   .i ki'u bo lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu jalge ji'a lo ni ro spisa cu
+  ##       clani
+  ##   .i se ki'u bo pa srera stuzi cu se cipra ta'i lo bavla'i nu galfi to `EDITS_PINNED` toi
+  privateAccess(ReaderLive)
+  privateAccess(ItemLive)
+  if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
+      (a.is_ended, a.stop, a.openers.len) != (b.is_ended, b.stop, b.openers.len) or
+      a.items.len != b.items.len:
+    return false
+  for k in 0 ..< a.items.len:
+    var (one, two) = (a.items[k], b.items[k])
+    (one.start, one.start_reading) = (0, 0)
+    (two.start, two.start_reading) = (0, 0)
+    if one != two: return false
+  true
+
+
+func readEnded(text: string): ReaderLive =
+  ## tcidu pa selci'a ta'i pa spisa gi'e fanmo
+  result = initReaderLive()
+  discard result.push(text)
+  discard result.finish
+
+
 func cutsWords(text: string): seq[int] =
   ## jarco lo stuzi pe ro kutle'u poi lidne lo valsi
   ##   .i se ki'u bo ro selci'avla cu du pa spisa
@@ -618,6 +812,11 @@ func textCost(count: int): string =
   texts.join(" .i ")
 
 
+func textTyped(count: int): string =
+  ## rapli le mintu jufra pe `Tatoeba`
+  for k in 0 ..< count: result.add (if k > 0: " .i " else: "") & textCost(SENTENCES_COST)
+
+
 
 suite "Internal: Live text":
   let pool = readPool()
@@ -647,12 +846,26 @@ suite "Internal: Live text":
     privateAccess(ReaderLive)
     var reader = initReaderLive()
     reader.text = "mi ponse $5 .e li ½"
+    var region: ReadingParts
+    region.readFrom(reader, 9, is_final = true)
     let
       whole = readTextParts(reader.text).reading.occurrences
-      piece = reader.readFrom(9, is_final = true).reading.occurrences
+      piece = region.reading.occurrences
     check piece.len == whole.len - 2
     check piece.mapIt(it.sign) == whole[2 .. ^1].mapIt(it.sign)
     check piece.mapIt((it.start, it.finish)) == whole[2 .. ^1].mapIt((it.start, it.finish))
+
+
+  test "Text whose later word changes a far judgement gives NIF of its parts read whole":
+    for text in TEXTS_JUDGED:
+      checkpoint text
+      let nif = text.nifEnded
+      check text.readEnded.toNif == nif  # le flalu pe le stedu be `live.nim`
+      for cut in 1 ..< text.len:
+        check text.readLive([cut]).nif == nif  # `judgedBefore` pe `live.nim`
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == nif  # `judgedBefore` pe `live.nim`
+      check live.is_grown  # `isClosingLohu` pe `prose.nim`
 
 
   test "Text built of words that reach back gives NIF of its parts read whole, and grows":
@@ -788,10 +1001,237 @@ suite "Internal: Live text":
         whole = fresh.push(text[0 ..< at])
       checkpoint text
       check live.toNif == fresh.toNif and tail == whole.tail  # `rewind` pe `live.nim`
+      var emptied = initReaderLive()
+      discard emptied.push(text)
+      discard emptied.rewind(0)
+      check emptied.isSame(initReaderLive())  # `rewind` pe `live.nim`
       for reader in [live.addr, fresh.addr]:
         if rest.len > 0: discard reader[].push(rest)
         discard reader[].finish
       check live.toNif == fresh.toNif  # `rewind` pe `live.nim`
+
+
+  test "Edit that reaches past its sentence reads as far as its text asks, and leaves same reader":
+    for texts in EDITS_PINNED:
+      var live = texts[0].readEnded
+      for k in 1 ..< texts.len:
+        let (before, after) = (texts[k-1], texts[k])
+        var ahead, behind = 0
+        while ahead < min(before.len, after.len) and before[ahead] == after[ahead]: inc ahead
+        while behind < min(before.len, after.len) - ahead and
+            before[^(behind + 1)] == after[^(behind + 1)]: inc behind
+        checkpoint "`" & before & "` ce'o `" & after & "`"
+        let
+          nif = live.toNif
+          change = live.replace(ahead, before.len - behind, after[ahead ..< after.len - behind])
+        check change.finish == after.len and change.tail == ""  # `replace` pe `live.nim`
+        check nif[0 ..< change.at] & change.text == after.nifEnded  # `replace` pe `live.nim`
+        check live.isSame(after.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Text with a span replaced gives NIF of text read whole, over corpora and built text":
+    # pa selci'a cu cenba so'o roi
+    #   .i se ki'u bo ro cenba cu galfi le jalge be lo pu cenba
+    var
+      rng = initRand(SEED_EDIT)
+      texts: seq[string]
+      count, count_kept, count_stopped = 0
+    for k, (_, text, _) in pool:
+      if k mod 16 == 0 and text.len < LENGTH_CUT_MOST: texts.add text
+    for k in 0 ..< COUNT_EDIT_BUILT:
+      let first = rng.rand(SENTENCES_TATOEBA.high - SENTENCES_EDIT)
+      var sentences: seq[string]
+      for n in 0 ..< rng.rand(1 .. SENTENCES_EDIT):
+        sentences.add SENTENCES_TATOEBA[first + n].text
+      if k mod 3 > 0: sentences.insert(rng.textBuilt, rng.rand(sentences.len))
+      if k mod 3 > 1: sentences.insert(rng.textBuilt, rng.rand(sentences.len))
+      texts.add sentences.join(" .i ")
+    for original in texts:
+      var
+        text = original
+        live = initReaderLive()
+      discard live.push(text)
+      discard live.finish
+      var nif = live.toNif
+      for round in 0 ..< ROUNDS_EDIT:
+        let
+          first = rng.rand(text.len)
+          last = min(text.len, first + (if rng.rand(1) == 0: 0 else: rng.rand(1 .. 12)))
+          piece = case rng.rand(4)
+            of 0: ""
+            of 1: $"aeioubklmnrst'. "[rng.rand(15)]
+            of 2: " .i "
+            of 3: rng.textBuilt & " "
+            else: rng.textBuilt.split(' ')[0]
+          count_read = live.countRead
+        checkpoint "`" & text.escape & "` " & $first & " " & $last & " `" & piece & "`"
+        text = text[0 ..< first] & piece & text[last .. ^1]
+        var change = live.replace(first, last, piece)
+        nif = nif[0 ..< change.at] & change.text
+        check nif == live.toNif  # `ChangeNif` pe `live.nim`
+        if live.countRead - count_read < text.len div 2: inc count_kept
+        if change.finish < text.len:
+          inc count_stopped
+          var fresh = initReaderLive()
+          let whole = fresh.push(text[0 ..< change.finish])
+          check nif & change.tail == fresh.toNif & whole.tail  # `replace` pe `live.nim`
+          change = live.push(text[change.finish .. ^1])
+          nif = nif[0 ..< change.at] & change.text
+          change = live.finish
+          nif = nif[0 ..< change.at] & change.text
+        check nif == text.nifEnded and change.tail == ""  # `replace` pe `live.nim`
+        check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+        inc count
+    checkpoint $count & " " & $count_kept & " " & $count_stopped
+    check count >= COUNT_EDIT_LEAST  # `IX.3`
+    check count_kept >= COUNT_KEPT_LEAST  # `IX.3`
+    check count_stopped >= COUNT_STOPPED_LEAST  # `IX.3`
+
+
+  test "Letter typed in long text costs its own sentence, wherever it stands and at each length":
+    # lo ni lo stuzi cu se tcidu cu kancu le jdima
+    var reads: array[2, seq[int]]
+    for count in COUNTS_TYPED:
+      for place in 0 .. 1:
+        var
+          text = textTyped(count)
+          at = if place == 0: text.find(" .i ") + 4 else: text.len
+          live = initReaderLive()
+          most = 0
+        discard live.push(text)
+        discard live.finish
+        for letter in LETTERS_TYPED:
+          let
+            count_read = live.countRead
+            change = live.replace(at, at, $letter)
+          text.insert($letter, at)
+          inc at
+          most = max(most, live.countRead - count_read)
+          check change.finish == text.len  # `replace` pe `live.nim`
+        check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+        reads[place].add most
+    for place in 0 .. 1:
+      checkpoint $reads[place]
+      check reads[place].allIt(it == reads[place][0])  # `#1917`
+      check reads[place][0] <= READ_TYPED_MOST  # `#1917`
+
+
+  test "Word behind one that waits or is refused at the start costs its own sentence":
+    for start in WAITS_TYPED:
+      checkpoint start
+      let text = start & textTyped(COUNTS_TYPED[^1])
+      var
+        live = initReaderLive()
+        first = 0
+      for last in text.cutsWords & @[text.len]:
+        discard live.push(text[first ..< last])
+        first = last
+      discard live.finish
+      check live.countRead <= TIMES_READ_MOST * text.len  # `settled` pe `live.nim`
+
+
+  test "Letter typed in quotation has grammar read its own sentence alone":
+    privateAccess(ReaderLive)
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    for (start, ending) in QUOTES_TYPED:
+      checkpoint "`" & start & "` `" & ending & "`"
+      var
+        # no kravla poi le romoi jufra cu vasru ke'a cu ca'o kalri ca lo nu le valsi cu denpa
+        text = start & textTyped(COUNTS_TYPED[0]) & " .i mi klama" & ending
+        at = text.find(" .i ", text.len div 2) + 4
+        live = text.readEnded
+      let count = live.charts.parts.parts.len
+      for letter in LETTERS_TYPED:
+        let
+          count_before = live.charts.parts.parts.len
+          change = live.replace(at, at, $letter)
+        text.insert($letter, at)
+        inc at
+        if change.finish < text.len:
+          discard live.push(text[change.finish .. ^1])
+          discard live.finish
+        check live.charts.parts.parts.len - count_before in 0 .. PARTS_TYPED_MOST  # `readKept`
+      check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+      check live.charts.parts.parts.len - count >= PARTS_TYPED_LEAST  # `forgetSets`
+
+
+  test "Letter typed after quotation keeps the trees of its sentences":
+    privateAccess(ReaderLive)
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    var
+      text = "lu mi citka .i do pinxe li'u cu selsku" & " .i mi klama".repeat(6)
+      at = text.find("mi klama") + "mi klama".len
+      live = text.readEnded
+    let count = live.charts.parts.parts.len
+    check count >= 3  # ro jufra pe le nu sitna ge'u .e le sruri
+    for letter in LETTERS_TYPED:
+      check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+      text.insert($letter, at)
+      inc at
+      check live.charts.parts.parts.len >= count  # `forgetSets`
+    check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Letter typed between two erased words far apart costs its own sentence":
+    var
+      text = "mi si do klama .i " & textTyped(COUNTS_TYPED[^1]) & " .i do si mi klama"
+      at = text.find(" .i ", text.len div 2) + 4
+      live = text.readEnded
+    for letter in LETTERS_TYPED:
+      let count_read = live.countRead
+      check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+      text.insert($letter, at)
+      inc at
+      check live.countRead - count_read <= READ_TYPED_MOST  # `judgedBefore` pe `live.nim`
+    check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Letter typed behind su leaves the text that su closed unread":
+    let text = textTyped(COUNTS_TYPED[^1]) & " su mi klama"
+    var live = text.readEnded
+    let
+      count_read = live.countRead
+      change = live.replace(text.len, text.len, "u")
+    check change.finish == text.len + 1  # `replace` pe `live.nim`
+    check live.isSame((text & "u").readEnded)  # `replace` pe `live.nim`
+    check live.countRead - count_read <= READ_TYPED_MOST  # `#1917`
+
+
+  test "Edit that opens a parenthesis stops on its way, and pieces of rest end text":
+    var live = initReaderLive()
+    let text = textTyped(COUNTS_TYPED[^1])
+    discard live.push(text)
+    discard live.finish
+    let
+      change = live.replace(0, 0, "to ")
+      limit = "to ".len + BYTES_AHEAD_MOST
+      most = text.split(" .i ").mapIt(it.len).max + " .i ".len
+    check change.finish in limit .. limit + most  # `BYTES_AHEAD_MOST` pe `live.nim`
+    discard live.push(("to " & text)[change.finish .. ^1])
+    discard live.finish
+    check live.toNif == ("to " & text).nifEnded  # `replace` pe `live.nim`
+    # pa mulno pagbu cu vasru ro le selci'a
+    #   .i se ki'u bo no jufra cu ka'e stali
+    let change_back = live.replace(0, 3, "")
+    check change_back.finish < text.len  # `replace` pe `live.nim`
+    discard live.push(text[change_back.finish .. ^1])
+    discard live.finish
+    check live.toNif == text.nifEnded  # `replace` pe `live.nim`
+
+
+  test "Edit before one sentence longer than the limit reads it whole, and keeps the rest":
+    let
+      long = "mi klama" & " gi'e klama".repeat(BYTES_AHEAD_MOST div 10)
+      text = "mi mo .i " & long & " .i do mo .i " & textTyped(COUNTS_TYPED[0])
+    var live = text.readEnded
+    let
+      count_read = live.countRead
+      change = live.replace("mi mo ".len, "mi mo ".len, "zo ")  # le jufra cu jorne le clani jufra
+    check long.len > BYTES_AHEAD_MOST  # `BYTES_AHEAD_MOST` pe `live.nim`
+    check change.finish == text.len + "zo ".len  # `anchors` pe `live.nim`
+    check live.countRead - count_read < 2 * long.len  # `anchors` pe `live.nim`
 
 
   test "Text nested too deep, typed word by word, gives NIF of its parts read whole":
@@ -826,13 +1266,33 @@ suite "Internal: Live text":
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
 
 
-  test "Lo'u that zo quotes in stream waits for none, though rules refuse zo":
+  test "Lo'u that zo quotes in stream quotes nothing there, though rules refuse zo":
     for text in TEXTS_LOHU_QUOTED:
       checkpoint text
       let live = text.readLive(text.cutsWords, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # le porsi be lo valsi cu tcidu zo lo'u poi zo zo sitna ke'a
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.10` toi
+
+
+  test "Le'u closes a lo'u that the rules alone hold open, where stream read it as a quoted word":
+    for text in TEXTS_LOHU_RULED:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # lo javni cu tcidu zo lo'u poi le porsi be lo valsi cu tcidu ke'a ta'i lo se sitna
+      check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
+
+
+  test "Lo'u that waits is kept once, at its own byte, and says whether the rules alone hold it":
+    for (text, is_waiting, is_ruled) in TEXTS_LOHU_WAITING:
+      checkpoint text
+      var reader = initReaderLive()
+      for word in text.split(' '): discard reader.push(word & " ")
+      privateAccess(ReaderLive)
+      privateAccess(OpenerLive)
+      let expected = (if is_waiting: @[(text.find("lo'u"), is_ruled)] else: @[])
+      check reader.openers.mapIt((it.at, it.is_ruled)) == expected
 
 
   test "Lo'u that rules hold in quotation waits, where stream reads words it quotes":
@@ -842,6 +1302,54 @@ suite "Internal: Live text":
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # le porsi be lo valsi cu tcidu lo valsi poi zo lo'u sitna ke'a
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
+
+
+  test "Le'u reads back to a word before its lo'u that rules refused while lo'u stood open":
+    for text in TEXTS_LOHU_AFTER:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # lo javni cu curmi zo zo ba lo nu zo le'u klama
+      check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
+
+
+  test "Erasure sets free the su that zo quotes, once more erasure lets the rules take zo":
+    for text in TEXTS_SU_AGAIN:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # le tricu poi ca'o kalri cu jarco zo su poi zo zo sitna ke'a
+      check live.is_grown  # le stedu be `live.nim` to `CLL 19.13` toi
+
+
+  test "Each short text of words that label, quote or erase reads word by word as read whole":
+    var count = 0
+
+    proc walkTexts(reader: ReaderLive, text: string, words: openArray[string], left: int) =
+      ## cipra ro selci'a poi se krasi `text`
+      ##   .i `left` jimte lo ni lo valsi cu se jmina
+      ##   .i `reader` pu tcidu `text`
+      ##   .i se ki'u bo ro spisa cu se tcidu pa roi
+      for word in words:
+        let longer = text & word & " "
+        var next = reader
+        let change = next.push(word & " ")
+        var ended = next
+        discard ended.finish
+        inc count
+        let
+          is_whole = ended.toNif == readTextParts(longer).reading.toNifParts
+          grown = readTextParts(longer, is_live = true).reading.toNifParts
+        if not is_whole or next.toNif & change.tail != grown:  # le flalu pe le stedu be `live.nim`
+          checkpoint longer
+          fail()
+        if left > 1: next.walkTexts(longer, words, left - 1)
+
+    var expected = 0
+    for walk in WALKS_LIVE:
+      initReaderLive().walkTexts("", walk.words, walk.most)
+      for size in 1 .. walk.most: expected += walk.words.len^size
+    check count == expected
 
 
   test "Sa reads again where word after it changes, past words stream or rules refuse":
@@ -860,6 +1368,35 @@ suite "Internal: Live text":
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # le rebla cu zenba ta'i lo nu le selci'a poi ca zvati cu jarco le rebla
       check live.is_grown  # le stedu be `live.nim` to `CLL 19.16` toi
+
+
+  test "Indicator labels the word before it, though no list holds that word and parts follow it":
+    for text in TEXTS_LABELED:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # le rebla cu zenba ta'i lo nu le selci'a poi ca zvati cu jarco le rebla
+      check live.is_grown  # le stedu be `live.nim` to `CLL 13.9` toi
+
+
+  test "Indicator after su reads back past no su, though lo'u before each su waits":
+    # le tcidu cu klama no valsi poi lidne zo su
+    #   .i ki'u bo lo cnivla poi se lidne zo su cu tcita no valsi
+    let
+      text = "lo'u" & " ui su".repeat(COUNT_SU)
+      live = text.readLive(text.cutsWords)
+    check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+    check live.count_read <= 3 * text.len
+
+
+  test "Erasure after a plain su reads no text before that su again":
+    # lo nu vimcu klama zo su po'o poi lo nu sitna cu sitna ke'a
+    let
+      before = "mi" & " mi".repeat(COUNT_SU) & " su"
+      after = "ku si" & " ku si".repeat(COUNT_SU)
+      text = before & " " & after
+      costs = [before, after, text].mapIt(it.readLive(it.cutsWords).count_read)
+    check costs[2] <= costs[0] + costs[1] + 3 * text.len
 
 
   test "Closer reads back past text read again, where opener there opens no more":
@@ -902,12 +1439,13 @@ suite "Internal: Live text":
         strict = terminals.readGrammar
       if not strict.is_read: continue
       checkpoint key & ": " & text
-      let tree = terminals.assembleText(reading.tree.children)
+      var
+        parts = reading.tree.children
+        tree: Node
       # lo pagbu cu zbasu lo tricu be le selci'a
-      check tree.isSome  # le stedu be `grammar.nim`
-      if tree.isNone: continue
+      check terminals.assembleText(parts, tree)  # le stedu be `grammar.nim`
       # no pagbu be le tricu cu selcri
-      check tree.get.toNif(reading) == strict.tree.toNif(reading)  # le stedu be `live.nim`
+      check tree.toNif(reading) == strict.tree.toNif(reading)  # le stedu be `live.nim`
       inc count
     # lo bandu cu ralte lo selci'a poi vasru za'u pa pagbu be le selci'a
     check count >= COUNT_PARTED_LEAST  # `IX.3`

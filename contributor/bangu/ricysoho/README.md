@@ -361,6 +361,13 @@ ni'o `initReaderLive` zbasu lo mivyselci'a tcidu noi tcidu ro selci'apau ca lo n
 
 ni'o `push` cu tcidu lo selci'a .a lo slaka poi la tsicrepu cu ciska ke'a
 
+ni'o `replace` cu basti pa pagbu be pa selci'a poi `finish` pu tcidu lo fanmo be ke'a
+  .i le tcidu cu tcidu le jufra poi cenba .e le pamoi valsi be le bavla'i jufra
+  .i ku'i pa nu sitna poi na se fanmo .a pa valsi poi se to'e curmi cu ka'e rinka lo nu tcidu lo
+      pagbu poi darno
+  .i va'o lo nu `finish` pe le cenba cu mleca lo ni le selci'a cu clani kei `push` cu bilga lo ka
+      tcidu le selci'a poi se lidne ri
+
 ni'o ro cenba pe `push` jarco lo stuzi poi le selci'a be fi `NIF` cu selka'a bu'u ke'a ku'o .e lo
     stuzi poi le katna cu cfari bu'u ke'a ne'i lo jboselci'a
   .i ba bo le cenba cu jarco lo jgena poi selbe'i .e lo rebla
@@ -480,8 +487,9 @@ ni'o lo minde po'u `javascript` zbasu `build/ricysoho.js` noi samtci be fi `Java
 - ny.mai `parseLojbanToNif(text)` jarco lo selci'a be `toNif` ta'i lo porsi be lo lerfu gi'e jarco
       `null` va'o lo nu le selci'a cu se to'e curmi
 - ny.mai `parseLojbanLive()` jarco lo mivyselci'a tcidu
-  .i `push(piece)` .e `finish()` pe le tcidu cu jarco lo nupre be lo cenba po'u
-      `{at, start, text, tail}` noi `push` jarco ke'a ne'i `Nim`
+  .i `push(piece)` .e `rewind(at)` .e `replace(first, last, piece)` .e `finish()` pe le tcidu cu
+      jarco lo nupre be lo cenba po'u `{at, start, text, tail, finish}` noi `push` jarco ke'a ne'i
+      `Nim`
   .i `nif()` pe le tcidu cu jarco lo nupre be lo selci'a be fi `NIF` ca
 
 ni'o lo mivyselci'a tcidu cu tcidu ne'i lo gunka va'o lo nu lo papri cu dunda pa gunka
@@ -568,7 +576,10 @@ ni'o pa tricu cu ponse ci tarmi
   .i le pamoi tarmi cu punji ro linji lo cnita be lo valsi
   .i le remoi tarmi cu punji lo tanxe lo nenri be lo tanxe
   .i le cimoi tarmi cu du le selci'a be fi `NIF`
-  .i pa srera cu xunre le valsi poi le gerna cu sisti bu'u ke'a gi'e cusku lo javni poi se denpa
+  .i pa srera cu xunre le valsi poi le gerna cu sisti bu'u ke'a gi'e cusku lo javni poi se curmi
+      bu'u le valsi
+  .i va'o lo nu no valsi cu zvati le stuzi kei le srera cu xunre le romoi valsi poi lidne le stuzi
+  .i pa batke cu jarco ro selma'o poi se curmi bu'u le stuzi
   .i pa jufra poi le fanmo be le selci'a cu katna ke'a na srera
   .i le vi jufra cu se cmene zoi gy. Unfinished .gy.
   .i pa batke cu kancu ro srera gi'e muvdu fi le bavla'i srera
@@ -576,6 +587,8 @@ ni'o pa tricu cu ponse ci tarmi
 ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
   .i le vi pagbu cu cnita le tricu gi'e se cmene zoi gy. Speed .gy.
   .i pa valsi cu ponse pa linji ca lo nu benji
+  .i re linji cu cusku le temci be pa valsi be le sutrai tavla .e le sutrai ciska
+  .i re batke cu cuxna le ni le papri cu sutra benji
   .i pa mulno selci'a cu ponse pa mokca be ro jufra be'o noi galtu ja'i le temci be le jufra
   .i pa kruvi cu cusku le klani be lo valsi .a lo jufra poi mulno ca'o ro temci
   .i le papri cu merli lo temci ca lo nu le pagbu cu kalri po'o
@@ -647,8 +660,10 @@ nim r tools/build.nim system                      # print packages verbs and sui
 
 ni'o lo nu zbasu cu nitcu lo fanva poi `ricysoho.nimble` stodi ke'a ku'o .e lo fadni samtci pe `Nim`
     po'o
-  .i ku'i lo nu zbasu le papri cu nitcu ji'a `tallier` noi merli lo temci
-  .i `nim r koch fetch-deps contributor/bangu/ricysoho` cu cpacu `tallier`
+  .i ku'i lo nu zbasu le papri cu nitcu ji'a `crier` noi ralte le tarmi be lo notci be lo srera ku'o
+      .e `tallier` noi merli lo temci
+  .i lo cipra be lo notci .e lo cipra be lo prosa cu nitcu ji'a `crier`
+  .i `nim r koch fetch-deps contributor/bangu/ricysoho` cu cpacu le re bakfu
   .i lo minde po'u `lists` .e `head` ge'u .e lo cipra be lo datselci'a cu nitcu ji'a
       `lojban-common` noi bakfu ku'o .e `sha256sum` pe `coreutils`
   .i lo minde po'u `system` cusku le re bakfu

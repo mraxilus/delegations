@@ -61,17 +61,18 @@ func clipVoices(state: var Rand): Clip =
 
 proc main(): int =
   ## Check each law on model that arguments name, and print what was measured.
-  if paramCount() != 4:
-    stderr.writeLine "Usage: teach_network <library> <model> <symbols> <file>"
+  if paramCount() != 5:
+    stderr.writeLine "Usage: teach_network <library> <model> <symbols> <network> <file>"
     return 2
   setThreads(THREADS_MEASURE)
   let
-    (library, model, symbols, path) = (paramStr(1), paramStr(2), paramStr(3), paramStr(4))
+    (library, model, symbols) = (paramStr(1), paramStr(2), paramStr(3))
+    (network, path) = (paramStr(4), paramStr(5))  # Network is model with no part of stress.
     phones = symbols.readFile.toPhones
     recogniser = initRecogniser(library, model, symbols)
   var
     state = initRand(SEED)
-    course = initCourse(model, phones)
+    course = initCourse(network, phones)
     is_held = true
 
   proc confirm(is_true: bool, law: string) =

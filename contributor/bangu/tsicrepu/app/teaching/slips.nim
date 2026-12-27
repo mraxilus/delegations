@@ -17,7 +17,6 @@ import ./alignments
 const  #  Fix weight that names slip.
   WEIGHT_SWAPPED = 4.0  ## Fix least weight of sound swapped or missing.
   WEIGHT_EXTRA = 4.0  ## Fix least weight of sound that text lacks.
-  MILLISECONDS_FRAME = 20  ## Fix time of one frame.
 
 type  #  Define slips, and part of text that speech holds.
   Fault* {.pure.} = enum  ## Define what speaker did.

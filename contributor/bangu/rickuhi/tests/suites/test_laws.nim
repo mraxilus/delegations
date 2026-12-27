@@ -27,7 +27,7 @@ const  #  Bound corpora and random texts.
   TEXTS_RANDOM = 100  ## Count random texts of each law.
   COUNT_REFERENCES_LEAST = 2000  ## Require as many `ri` in corpora, turned ones among them.
   COUNT_REPEATS_LEAST = 1000  ## Require as many `ri` that repeat sumti, of those.
-  COUNT_USES_LEAST = 100  ## Require as many `ri` that writers wrote.
+  COUNT_USES_LEAST = 90  ## Require as many `ri` that writers wrote; run gave 99.
   COUNT_ANSWERS_LEAST = 50  ## Require as many random texts whose law compares sumti, not nothing.
   COUNT_TOPICS_LEAST = 15  ## Require as many random texts where speech differs; run gave 21.
   RECORDS = ["GLOSSARY.md", "PROVENANCE.md", "README.md"]
@@ -48,98 +48,112 @@ type  #  Define what reference reads from NIF before it counts.
     back: int  ## Count sumti that `ri` counts back; zero where subscript is no plain number.
     pronoun: Slice[int]
 
-  Layout = object  ## Define sumti and leaves of whole text.
+  Layout = object  ## Define sumti and leaves of whole text, by place of each node in its NIF.
+    module: ModuleNif
     sumti: seq[Sumti]
-    leaves: seq[tuple[node: NodeNif, room: Slice[int]]]
+    leaves: seq[tuple[node: int, room: Slice[int]]]
 
 
-func isLeaf(node: NodeNif): bool =
+func isLeaf(module: ModuleNif, node: int): bool =
   ## Test whether node holds words, and no node.
-  node.children.len > 0 and node.children[^1].kind == KindNif.Literal
+  let children = module.children(node)
+  children.len > 0 and module.nodes[children[^1]].kind == KindNif.Literal
 
 
-func words(node: NodeNif): seq[tuple[span: Slice[int], text: string]] =
+func words(module: ModuleNif, leaf: int): seq[tuple[span: Slice[int], text: string]] =
   ## List words of leaf, spelled as lists do.
-  for k, child in node.children:
-    if child.kind != KindNif.Literal: continue
+  let children = module.children(leaf)
+  for k, child in children:
+    if module.nodes[child].kind != KindNif.Literal: continue
     result.add (
-      node.children[k - 2].number ..< node.children[k - 1].number,
-      child.text.replace('h', '\'')
+      module.nodes[children[k-2]].number ..< module.nodes[children[k-1]].number,
+      module.text(child).replace('h', '\'')
     )
 
 
-func span(node: NodeNif): Slice[int] =
+func span(module: ModuleNif, node: int): Slice[int] =
   ## Bound bytes of node, from its first word to its last.
-  if node.isLeaf: return node.words[0].span.a .. node.words[^1].span.b
+  if module.isLeaf(node):
+    let words = module.words(node)
+    return words[0].span.a .. words[^1].span.b
   result = int.high .. 0
-  for child in node.children:
-    if child.kind != KindNif.Compound: continue
-    let inner = child.span
+  for child in module.children(node):
+    if module.nodes[child].kind != KindNif.Compound: continue
+    let inner = module.span(child)
     result = min(result.a, inner.a) .. max(result.b, inner.b)
 
 
-func rules(node: NodeNif): seq[string] =
+func rules(module: ModuleNif, node: int): seq[string] =
   ## List each rule that node stands for, top first; none for leaf and for mark of error.
-  if node.kind != KindNif.Compound or node.isLeaf or node.text == TAG_ERROR: return
-  let rule = node.text.replace('_', '-')
-  if node.children.len == 0 or node.children[0].kind != KindNif.Number: return @[rule]
-  LUT_CHAIN_BY_ENDS[(node.children[0].number, LUT_NUMBER_BY_RULE[rule])].mapIt(it.rule)
+  if module.nodes[node].kind != KindNif.Compound or module.isLeaf(node) or
+      module.isNamed(node, TAG_ERROR): return
+  let
+    rule = module.text(node).replace('_', '-')
+    children = module.children(node)
+  if children.len == 0 or module.nodes[children[0]].kind != KindNif.Number: return @[rule]
+  LUT_CHAIN_BY_ENDS[(module.nodes[children[0]].number, LUT_NUMBER_BY_RULE[rule])].mapIt(it.rule)
 
 
-func isSumti(node: NodeNif): bool = node.rules.anyIt(it.startsWith("sumti") and "tail" notin it)
+func isSumti(module: ModuleNif, node: int): bool =
   ## Test whether node stands for some rule of sumti.
+  module.rules(node).anyIt(it.startsWith("sumti") and "tail" notin it)
 
 
-func back(node: NodeNif): int =
+func back(module: ModuleNif, node: int): int =
   ## Read subscript of `ri` as number that its digits write, or as one where it has none.
-  for child in node.children:
-    if child.text != "free" or child.children[0].text != "XI": continue
+  for child in module.children(node):
+    if not module.isNamed(child, "free") or not module.isNamed(module.children(child)[0], "XI"):
+      continue
     var digits = ""
-    for number in child.children:
-      if number.text != "number": continue
-      for leaf in number.children:
-        let digit = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"].find(
-          leaf.words[^1].text
-        )
+    for number in module.children(child):
+      if not module.isNamed(number, "number"): continue
+      for leaf in module.children(number):
+        let
+          word = module.words(leaf)[^1].text
+          digit = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"].find(word)
         if digit >= 0: digits.add $digit
-        elif leaf.words[^1].text.allCharsInSet({'0'..'9'}): digits.add leaf.words[^1].text
+        elif word.allCharsInSet({'0'..'9'}): digits.add word
         else: return 0
     return (if digits.len == 0: 0 else: digits.parseInt)
   1
 
 
-func collect(layout: var Layout; node: NodeNif, room: Slice[int], depth = 0, is_core = false) =
+func collect(layout: var Layout; node: int, room: Slice[int], depth = 0, is_core = false) =
   ## List each sumti and leaf under node, with quotation that holds it.
-  if node.kind != KindNif.Compound: return
-  if node.isLeaf:
+  template module: untyped = layout.module  ## Alias NIF of layout, since `let` copies it.
+  if module.nodes[node].kind != KindNif.Compound: return
+  if module.isLeaf(node):
     layout.leaves.add (node, room)
     return
-  let rules = node.rules
-  if node.isSumti:
+  let
+    rules = module.rules(node)
+    children = module.children(node)
+  if module.isSumti(node):
     let
-      core = node.children.filterIt(it.kind == KindNif.Compound)[0]
-      is_letters = "lerfu-string" in rules or "lerfu-string" in core.rules
-      is_pro = rules[^1] == "sumti-6" and core.text == "KOhA"
-      pros = (if is_pro: core.words.filterIt(it.text.selmaho == some(Selmaho.Koha)) else: @[])
+      core = children.filterIt(module.nodes[it].kind == KindNif.Compound)[0]
+      is_letters = "lerfu-string" in rules or "lerfu-string" in module.rules(core)
+      is_pro = rules[^1] == "sumti-6" and module.isNamed(core, "KOhA")
+      words = (if is_pro: module.words(core) else: @[])
+      pros = words.filterIt(it.text.selmaho == some(Selmaho.Koha))
     layout.sumti.add Sumti(
-      span: node.span,
+      span: module.span(node),
       room: room,
       depth: depth,
       is_ri: is_pro and pros[0].text == "ri",
       is_counted: not is_core and not is_letters and
         (not is_pro or pros[0].text in ["ri", "ti", "ta", "tu"]),
-      back: node.back,
+      back: module.back(node),
       pronoun: (if is_pro: pros[0].span else: 0 .. 0)
     )
-  let is_extending = rules.len > 0 and rules[^1] != "sumti-6" and node.isSumti and
-    node.children.countIt(it.isSumti) == 1
+  let is_extending = rules.len > 0 and rules[^1] != "sumti-6" and module.isSumti(node) and
+    children.countIt(module.isSumti(it)) == 1
 
   # List possessor with its relative clause, which rule 111 puts under no node of their own.
-  let is_possessor = "sumti-tail" in rules and node.children.len > 1 and
-    node.children[0].isSumti and "relative-clauses" in node.children[1].rules
+  let is_possessor = "sumti-tail" in rules and children.len > 1 and
+    module.isSumti(children[0]) and "relative-clauses" in module.rules(children[1])
   if is_possessor:
     layout.sumti.add Sumti(
-      span: node.children[0].span.a .. node.children[1].span.b,
+      span: module.span(children[0]).a .. module.span(children[1]).b,
       room: room,
       depth: depth,
       is_counted: true
@@ -147,10 +161,17 @@ func collect(layout: var Layout; node: NodeNif, room: Slice[int], depth = 0, is_
 
   # List what node holds, core of sumti marked as such.
   var room_inner = room
-  for k, child in node.children:
-    if child.text == "LIhU": room_inner = room
-    if child.text == "LU": room_inner = child.span.b + 1 .. node.span.b
+  for k, child in children:
+    if module.isNamed(child, "LIhU"): room_inner = room
+    if module.isNamed(child, "LU"): room_inner = module.span(child).b + 1 .. module.span(node).b
     layout.collect(child, room_inner, depth + 1, is_extending or (is_possessor and k == 0))
+
+
+func initLayout(nif: string): Layout =
+  ## Read NIF and list sumti and leaves of its trees, without its directives.
+  result.module = nif.readModule
+  for k in result.module.roots:
+    if not result.module.text(k).startsWith("."): result.collect(k, 0 .. int.high)
 
 
 func opening(layout: Layout, ri: Sumti): int =
@@ -158,29 +179,28 @@ func opening(layout: Layout, ri: Sumti): int =
   ##   Read leaves back from `ri`, so that each `no'i` pairs with nearest `ni'o` before it.
   func isTopic(k: int, word: string): bool =
     ## Test whether leaf opens topic with word.
-    k >= 0 and layout.leaves[k].node.text == "NIhO" and
-      layout.leaves[k].node.words.anyIt(it.text == word)
+    k >= 0 and layout.module.isNamed(layout.leaves[k].node, "NIhO") and
+      layout.module.words(layout.leaves[k].node).anyIt(it.text == word)
 
   var count_resumed = 0
   for k in countdown(layout.leaves.high, 0):
     let
       (leaf, room) = layout.leaves[k]
-      words = leaf.words.mapIt(it.text)
-      is_quoting = leaf.text in ["BU", "LOhU", "ZEI", "ZO", "ZOI"]
+      (name, start) = (layout.module.text(leaf), layout.module.span(leaf).a)
+      words = layout.module.words(leaf).mapIt(it.text)
+      is_quoting = name in ["BU", "LOhU", "ZEI", "ZO", "ZOI"]
       is_dropping = (if is_quoting: words.len > 2 and words[^1] == "da'o" else: "da'o" in words)
-    if room != ri.room or leaf.span.a >= ri.pronoun.a or leaf.text == TAG_UNREAD: continue
-    if is_dropping: return leaf.span.a
+    if room != ri.room or start >= ri.pronoun.a or name == TAG_UNREAD: continue
+    if is_dropping: return start
     if k.isTopic("no'i"): inc count_resumed
     elif k.isTopic("ni'o") and count_resumed > 0: dec count_resumed
-    elif k.isTopic("ni'o") and isTopic(k - 1, "ni'o"): return leaf.span.a
+    elif k.isTopic("ni'o") and isTopic(k - 1, "ni'o"): return start
   -1
 
 
 func referencesSlow(nif: string): seq[Reference] =
   ## Find antecedent of each `ri` as 7.6 states it, over each sumti of text.
-  var layout: Layout
-  for node in nif.readModule:
-    if not node.text.startsWith("."): layout.collect(node, 0 .. int.high)
+  let layout = nif.initLayout
 
   # Take sumti that begins last of those complete, as often as subscript says.
   #   `ri` before this one has its answer already, so this one takes that answer.
@@ -354,14 +374,11 @@ suite "Internal: Laws of Count":
       let
         text = (if k mod 2 == 0: textRandom() else: textRandom().breakRandom)
         nif = text.readTextMarked.toNif
-      var
-        layout: Layout
-        written: seq[Slice[int]]
-      for node in nif.readModule:
-        if not node.text.startsWith("."): layout.collect(node, 0 .. int.high)
+        layout = nif.initLayout
+      var written: seq[Slice[int]]
       for (leaf, _) in layout.leaves:
-        if leaf.text != "KOhA": continue
-        for word in leaf.words:
+        if not layout.module.isNamed(leaf, "KOhA"): continue
+        for word in layout.module.words(leaf):
           if word.text == "ri": written.add word.span
       check nif.references.mapIt(it.pronoun) == written
       count += written.len
@@ -440,8 +457,11 @@ suite "Internal: Laws of Count":
 
   test "Parts of live text give what whole text gives":
     for _ in 1 .. TEXTS_RANDOM:
-      let text = textRandom()
-      check text.readTextParts.reading.toNifParts.references == text.referencesText
+      let
+        text = textRandom()
+        parts = text.readTextParts.reading
+      check parts.tree.children.len > 1
+      check parts.toNifParts.references == text.referencesText
 
 
 

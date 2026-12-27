@@ -1,7 +1,9 @@
 ## Make speech ready that `teach` learns from: open recordings, synthetic voices, or speaker.
 ##   Published model hears each recording of people whole, and its chances teach.
 ##   Kokoro says random sentences of lojban, and their text teaches.
+##     It says some for stress too, where half of long words take it on any vowel (`stress.nim`).
 ##   Speaker reads passage, and its text teaches where judge finds no slip (#919D14).
+##     Word that speaker said again teaches at its best alone (`repeats.nim`).
 ##     Newest right reading of sentence counts most, and each older one half as much as next.
 ##     Some sentences teach nothing, so that course can test how well it hears speaker.
 ##   Exit: 0 done, 1 file or model would not open, 2 usage error.
@@ -15,7 +17,7 @@ import std/[algorithm, os, random, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
 import ../src/tsicrepu/runtimes
-import ./teaching/[alignments, corpora, marks, passage, phrases, sentences, texts, voices]
+import ./teaching/[corpora, marks, passage, phrases, repeats, sentences, texts, voices]
 
 
 const  #  Bound recordings, and name usage.
@@ -23,6 +25,7 @@ const  #  Bound recordings, and name usage.
   THREADS_PREPARE = 4  ## Fix threads of model.
   USAGE = "Usage: prepare people <library> <model> <symbols> <folder> <file>\n" &
       "       prepare speaker <library> <model> <symbols> <folder> <file.wav>...\n" &
+      "       prepare stress <library> <kokoro> <seed> <sentences> <file> <voice>...\n" &
       "       prepare voices <library> <kokoro> <seed> <sentences> <file> <voice>...\n"
 
 
@@ -40,8 +43,10 @@ proc preparePeople(library, model, symbols, folder, file: string) =
   speeches.write(file)
 
 
-proc prepareVoices(library, kokoro: string; seed, count: int; file: string; paths: seq[string]) =
-  ## Say random sentences with voices, and write their samples with their sounds.
+proc prepareVoices(
+  library, kokoro: string; seed, count: int; file: string; paths: seq[string]; chance_moved: float
+) =
+  ## Say random sentences with voices, and write their samples with their sounds and stresses.
   let
     model = initModel(library, kokoro, THREADS_PREPARE)
     styles = paths.mapIt(it.toStyle)
@@ -49,8 +54,9 @@ proc prepareVoices(library, kokoro: string; seed, count: int; file: string; path
     state = initRand(seed)
     speeches: seq[Speech]
   for _ in 1..count:
-    let utterance = state.utter
-    speeches.add model.say(utterance.symbols, styles, state).toSpeech(utterance.sounds)
+    let utterance = state.utter(chance_moved)
+    speeches.add model.say(utterance.symbols, styles, state).toSpeech(
+      utterance.sounds, utterance.stresses)
   speeches.write(file)
 
 
@@ -66,23 +72,21 @@ proc prepareSpeaker(library, model, symbols, folder: string; paths: seq[string])
   var readings = newSeq[seq[seq[Speech]]](PASSAGE.len)  # Right readings of each sentence.
   for path in paths:
     let
-      wave = readFile(path).toWave
-      scores = wave.toSpectrum.hearWhole(hear).toScores
-      span = scores.findSentences(texts.mapIt(it.mapIt(it.reading)))
-      take = scores.toTake(texts[span])
+      reading = readFile(path).toWave.hearBest(hear, texts)
+      take = reading.scores.toTake(texts[reading.span])
     if not take.isClear:
       echo &"`{path.extractFilename}` teaches nothing, since too few of its sounds are clear."
       continue
     for i, sentence in take.sentences:
-      let own = span.a + i
+      let own = reading.span.a + i
       if sentence.phrases.len == 0:
         let reason =
           if sentence.slips.len > 0: "it holds slip"
           elif not sentence.isClear: "too few of its sounds are clear"
           else: "other sound follows it"
-        echo &"Sentence {own + 1} of `{path.extractFilename}` teaches nothing, since {reason}."
+        echo &"`{path.extractFilename}`: {own.spellPlace} teaches nothing, since {reason}."
         continue
-      readings[own].add sentence.phrases.mapIt(it.samples(wave).toSpeech(it.readings))
+      readings[own].add sentence.phrases.mapIt(it.samples(reading.wave).toSpeech(it.readings))
 
   # Write file of each age, and one of sentences that test course.
   let (ages, held) = readings.toAges
@@ -100,9 +104,10 @@ proc main(): int =
     if arguments.len == 6 and arguments[0] == "people":
       preparePeople(arguments[1], arguments[2], arguments[3], arguments[4], arguments[5])
       return 0
-    if arguments.len > 6 and arguments[0] == "voices":
+    if arguments.len > 6 and arguments[0] in ["voices", "stress"]:
+      let chance_moved = if arguments[0] == "stress": CHANCE_MOVED else: 0
       prepareVoices(arguments[1], arguments[2], arguments[3].parseInt, arguments[4].parseInt,
-        arguments[5], arguments[6..^1])
+        arguments[5], arguments[6..^1], chance_moved)
       return 0
     if arguments.len > 5 and arguments[0] == "speaker":
       prepareSpeaker(arguments[1], arguments[2], arguments[3], arguments[4], arguments[5..^1])

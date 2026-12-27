@@ -7,8 +7,10 @@
 
 import std/[options, random, sequtils, strutils, unittest]
 
-import ../../src/browser/tree
-import ../../src/ricysoho/[layers, live, nif, prose, terms]
+import crier
+
+import ../../src/browser/[markup, tree]
+import ../../src/ricysoho/[dictionary, faults, layers, live, nif, prose, selmaho, terms]
 import ./corpora
 
 
@@ -28,23 +30,42 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_RENEWED_LEAST = 900
     ## lo klani be lo nu karbi lo jufra poi pa cenba cu galfi ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 1023
+  COUNT_REPLACED = 100  ## lo klani be lo selci'a poi se galfi ba lo nu pu se tcidu
+  TEXTS_REPLACED = 30  ## lo ni pa selci'a poi se galfi cu vasru selci'a pe le selci'agri
+  ROUNDS_REPLACED = 6  ## lo ni ro selci'a cu se galfi
+  PIECES_REPLACED = ["", "a", " .i ", " to ", " mi klama ", " su ", " le "]
+    ## lo spisa poi basti pa pagbu be pa selci'a
+  COUNT_STAYED_LEAST = 6000
+    ## lo klani be lo jufra poi stali gi'e se lidne le se galfi
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 7332
+  COUNT_UNFINISHED_LEAST = 5
+    ## lo klani be lo nu galfi be'o poi le tcidu cu sisti pu lo fanmo ca ke'a
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 9
   LETTERS_PIECE = 90  ## lo ni pa spisa cu clani va'o lo nu tcidu ta'i lo spisa
   WIDTH_LINE = 700  ## lo ni pa linji be le selci'a cu ganra
+  MARK_STOP = "(srera "  ## le krasi be pa srejge to `nif.nim` toi
+  WORDS_DAMAGED_MOST = 12
+    ## lo ni pa selci'a poi se cipra ba lo nu vimcu pa valsi cu clani
+    ##   .i ro valsi be ro selci'a cu se vimcu pa roi
+  COUNT_STOPPED_LEAST = 3000
+    ## lo klani be lo srera poi sinxa le valsi poi le gerna cu sisti bu'u ke'a
+  COUNT_ENDED_LEAST = 1100
+    ## lo klani be lo srera poi sinxa le romoi valsi poi lidne le stuzi
   LEVELS = [
-    ("mi klama le zarci", none(Level)),
-    ("mi klama le", some(Level.Unfinished)),  # le jufra cu denpa lo sumti
-    ("mi klama zo", some(Level.Unfinished)),  # `CLL 19.10`
-    ("mi klama lo'u do", some(Level.Unfinished)),  # `CLL 19.9`
-    ("mi klama ba'e", some(Level.Unfinished)),  # `CLL 19.11`
-    ("mi klama zei", some(Level.Unfinished)),  # `CLL 4.6`
-    ("mi klama sa", some(Level.Unfinished)),  # `CLL 19.13`
-    ("mi cu cu klama", some(Level.Refused)),
-    ("mi klama le .i do cadzu", some(Level.Refused)),  # le jufra cu fanmo pu lo nu ri mulno
-    ("mi klama xyzzq", some(Level.Refused)),
-    ("lo " & "nu ".repeat(100) & "klama", some(Level.Refused)),  # `DEPTH_MOST` pe `grammar.nim`
-    ("mi si do klama", some(Level.Note)),  # `CLL 19.13`
-    ("mi klama su", some(Level.Note)),  # `CLL 19.13`
-    ("mi klama fa'o blarg", some(Level.Note)),  # `CLL 19.15`
+    ("mi klama le zarci", none(GroupNotice)),
+    ("mi klama le", some(GroupNotice.Incomplete)),  # le jufra cu denpa lo sumti
+    ("mi klama zo", some(GroupNotice.Incomplete)),  # `CLL 19.10`
+    ("mi klama lo'u do", some(GroupNotice.Incomplete)),  # `CLL 19.9`
+    ("mi klama ba'e", some(GroupNotice.Incomplete)),  # `CLL 19.11`
+    ("mi klama zei", some(GroupNotice.Incomplete)),  # `CLL 4.6`
+    ("mi klama sa", some(GroupNotice.Incomplete)),  # `CLL 19.13`
+    ("mi cu cu klama", some(GroupNotice.Manual)),
+    ("mi klama le .i do cadzu", some(GroupNotice.Manual)),  # le jufra cu fanmo pu lo nu ri mulno
+    ("mi klama xyzzq", some(GroupNotice.Manual)),
+    ("lo " & "nu ".repeat(100) & "klama", some(GroupNotice.Manual)),  # `DEPTH_MOST`
+    ("mi si do klama", some(GroupNotice.Note)),  # `CLL 19.13`
+    ("mi klama su", some(GroupNotice.Note)),  # `CLL 19.13`
+    ("mi klama fa'o blarg", some(GroupNotice.Note)),  # `CLL 19.15`
   ]
     ## lo selci'a .e le romoi se jdice be ri
 
@@ -183,6 +204,96 @@ suite "Internal: Tree drawn from NIF":
     check count >= COUNT_RENEWED_LEAST
 
 
+  test "Parts that a replaced span renews are parts of whole NIF, and statements beside it stay":
+    # le prenu cu galfi pa selci'a poi pu se tcidu
+    #   .i le papri cu pixra le jufra poi cenba po'o
+    var
+      random = initRand(SEED)
+      count_stayed, count_unfinished = 0
+    let texts = textsCorpora()
+    for _ in 0 ..< COUNT_REPLACED:
+      let start = random.rand(texts.high - TEXTS_REPLACED)
+      var
+        text = texts[start ..< start + TEXTS_REPLACED].mapIt(it[1]).join(" .i ")
+        reader = initReaderLive()
+        (nif, tail) = (HEADER, "")
+        ends: seq[int]
+        parts: seq[Part]
+        ahead = 0
+
+      template changed(change: ChangeNif) =
+        ## galfi `NIF` ja'i pa cenba
+        let read = change
+        nif = nif[0 ..< read.at] & read.text
+        tail = read.tail
+        ahead = min(ahead, ends.settle(read.at, read.text.linesNif))
+
+      template linesRead(): seq[string] =
+        ## ro linji poi na pu se pixra
+        (nif[(if ahead > 0: ends[ahead-1] else: HEADER.len) .. ^1] & tail).linesNif
+
+      changed reader.push(text)
+      changed reader.finish
+      discard parts.renew(ahead, linesRead())
+      for _ in 0 ..< ROUNDS_REPLACED:
+        ahead = ends.len
+        let
+          first = shared(text, text[0 ..< random.rand(text.len)])
+          last = max(first, shared(text, text[0 ..< min(text.len, first + random.rand(12))]))
+          piece = PIECES_REPLACED[random.rand(PIECES_REPLACED.high)]
+          after = text[0 ..< first] & piece & text[last .. ^1]
+          before = parts
+          change = reader.replace(first, last, piece)
+          behind =
+            if change.finish == after.len: 0
+            else: parts.countBehind(parts.bounds(text), text, after, change.finish)
+        checkpoint "`" & text.escape & "` " & $first & " " & $last & " `" & piece & "`"
+        changed change
+        let
+          renewal = parts.renew(ahead, linesRead(), behind, after.len - text.len)
+          origins = renewal.origins(before.len, parts.len)
+        for k, origin in origins:
+          if origin < 0: continue
+          # lo stuzi po'o cu cenba
+          let shift = if k < renewal.stay: 0 else: after.len - text.len
+          check parts[k].nif == before[origin].nif.shifted(shift)  # `renew`
+          check parts[k].words.mapIt(it.start - shift) == before[origin].words.mapIt(it.start)
+          if k >= renewal.stay: inc count_stayed
+        text = after
+        if change.finish < text.len:
+          # le papri cu pixra lo jufra poi stodi .e lo pu jufra poi stali
+          if behind > 0: inc count_unfinished
+          let count_read = parts.len - behind
+          check parts[0 ..< count_read].mapIt(it.nif) == (nif & tail).toParts.mapIt(it.nif)
+          # no jufra cu zvati re da
+          check parts[count_read .. ^1].allIt(it.words[0].start >= change.finish)  # `countBehind`
+          check parts[count_read .. ^1].allIt(it.words.allIt(it.letters in text))  # `countBehind`
+          if ends.len < count_read: parts.delete(ends.len ..< count_read)
+          ahead = ends.len
+          changed reader.push(text[change.finish .. ^1])
+          changed reader.finish
+          discard parts.renew(ahead, linesRead())
+        check parts == nif.toParts  # `#1917`
+    checkpoint $count_stayed & " " & $count_unfinished
+    check count_stayed >= COUNT_STAYED_LEAST  # `IX.3`
+    check count_unfinished >= COUNT_UNFINISHED_LEAST  # `IX.3`
+
+
+  test "Last statements wait beside a long edit where their letters stay and reader is before them":
+    const
+      before = "mi klama .i do cadzu .i ko sipna"
+      after = "mi klama .i ti mo .i ta mo .i ko sipna"
+      start_last = after.find(".i ko")
+    let
+      parts = before.nifWhole.toParts
+      bounds = parts.bounds(before)
+    check parts.countBehind(bounds, before, after, "mi klama".len) == 1  # `countBehind`
+    check parts.countBehind(bounds, before, after, start_last) == 1  # `countBehind`
+    check parts.countBehind(bounds, before, after, start_last + 1) == 0  # `countBehind`
+    check parts.countBehind(bounds, before, before, 0) == 3  # `countBehind`
+    check parts.countBehind(bounds, before, "do cadzu", 0) == 0  # `countBehind`
+
+
   test "Statement whose NIF stays is judged again once a word follows it":
     # `NIF` cu jarco le stuzi poi le gerna cu sisti bu'u ke'a
     #   .i ri cu du le fanmo be le selci'a .a le krasi be le bavla'i valsi
@@ -190,9 +301,10 @@ suite "Internal: Tree drawn from NIF":
     let
       line = parts[0].nif
       nif = "mi klama le i ko".nifWhole
-    check parts[0].faults.mapIt(it.level) == @[Level.Unfinished]  # `CLL 21.1`
-    check parts.renew(0, nif.replace(HEADER, "").linesNif) == 0  # `#1764`
-    check parts[0].nif == line and parts[0].faults.mapIt(it.level) == @[Level.Refused]
+    check parts[0].faults.mapIt(it.level) == @[GroupNotice.Incomplete]  # `CLL 21.1`
+    let renewal = parts.renew(0, nif.replace(HEADER, "").linesNif)
+    check renewal == Renewal(stay: 1, fresh: 1, judged: @[0])  # `#1764`
+    check parts[0].nif == line and parts[0].faults.mapIt(it.level) == @[GroupNotice.Manual]
     check parts == nif.toParts  # `#1764`
 
 
@@ -225,10 +337,62 @@ suite "Internal: Tree drawn from NIF":
       checkpoint text
       if level.isNone: check faults.len == 0
       else: check faults.len > 0 and faults[0].level == level.get
-    let faults = "mi klama le".nifWhole.toParts[0].faults
-    check faults[0].word == -1 and faults[0].expects == @["sumti-tail"]
     let faults_deep = ("lo " & "nu ".repeat(100) & "klama").nifWhole.toParts[0].faults
-    check faults_deep.mapIt(it.reason) == @[RefusalText.Depth] and faults_deep[0].expects.len == 0
+    check faults_deep.mapIt(it.reason) == @[RefusalText.Depth]
+    check faults_deep[0].wanted.len == 0 and faults_deep[0].classes.len == 0
+
+
+  test "Error stands at the word that stops the grammar, else at the last word before the stop":
+    # `NIF` cu ciska le stuzi poi le gerna cu sisti bu'u ke'a
+    #   .i se ki'u bo le cipra cu tcidu le stuzi fi le selci'a be fi `NIF`
+    var counts: array[bool, int]
+    for (name, text) in textsCorpora():
+      let words = text.splitWhitespace
+      if words.len > WORDS_DAMAGED_MOST: continue
+      for k in 0 ..< words.len:
+        let damaged = (words[0 ..< k] & words[k+1 .. ^1]).join(" ")
+        checkpoint name & ": " & damaged
+        for part in damaged.nifWhole.toParts:
+          var at = part.nif.find(MARK_STOP)
+          for fault in part.faults:
+            if fault.reason != RefusalText.Grammar: continue
+            let
+              pieces = part.nif[at + MARK_STOP.len .. ^1].split({' ', '('}, maxsplit = 3)
+              stop = pieces[0].parseInt
+              starts = part.words.mapIt(it.start)
+            at = part.nif.find(MARK_STOP, at + 1)
+            check fault.rule.replace('-', '_') == pieces[2]  # `NIF`
+            check fault.is_end == (stop notin starts)  # `#1016`
+            check fault.words.len > 0 and fault.classes.len > 0  # `CLL 21.1`
+            if fault.words.len == 0: continue
+            let (start, last) = (starts[fault.words[0]], starts[fault.words[^1]])
+            if fault.is_end: check last < stop and not starts.anyIt(it > last and it < stop)
+            else:
+              # zo ba'e po'o ka'e zvati le jbini be le stuzi bei le valsi
+              check start >= stop and part.words.allIt(it.start < stop or it.start >= start or
+                  it.letters.selmaho == some(Selmaho.Bahe))  # `CLL 19.11`
+            inc counts[fault.is_end]
+          check at < 0
+    checkpoint "le cipra cu tcidu " & $counts & " nu sisti"
+    check counts[false] >= COUNT_STOPPED_LEAST and counts[true] >= COUNT_ENDED_LEAST
+
+
+  test "Box of an error holds the parts of its finding, and escapes each one":
+    let parts = "mi klama <b>`".nifWhole.toParts & "lo mlatu cu cu klama".nifWhole.toParts
+    for part in parts:
+      if part.faults.len == 0: continue
+      for language in Language:
+        let html = part.toHtmlFaults(language)
+        checkpoint html
+        check html.isClosed
+        check html.count("<details>") == part.faults.countIt(it.classes.len > 0)
+        for fault in part.faults:
+          let notice = part.toNotice(fault, language)
+          check "<li class=\"fault " & $notice.group & "\">" in html  # `#1532`
+          check "lang=\"jbo\">" & notice.actual.get.escaped & "</span>" in html  # `XIII.6`
+          check notice.summary.replace("`", "") in html.stripped  # `#1532`
+          for item in notice.expected_items: check item in html  # `#1016`
+          if fault.classes.len > 0: check language.classes(fault.classes.len) in html  # `XIII.4`
 
 
   test "Quoted text and signs take no colour of a refused word":
@@ -297,6 +461,13 @@ suite "Internal: Text of the reader":
     check shared("", "mi") == 0 and shared("mi", "mi") == 2
     check shared("caf\u00E9", "caf\u00E8") == 3  # re lerfu cu cfari pa mintu me `byte` me'u
     check shared("caf\u00E9", "caf\u00E9 mi") == 5
+
+
+  test "Shared ending of two texts begins between letters, and counts no shared opening again":
+    check sharedEnd("mi klama", "do klama", 0) == 6
+    check sharedEnd("aa", "a", 1) == 0 and sharedEnd("aa", "a", 0) == 1
+    check sharedEnd("\u00E9 mi", "\u0169 mi", 0) == 3  # re lerfu cu fanmo pa mintu me `byte` me'u
+    check sharedEnd("", "mi", 0) == 0
 
 
   test "Kept ends of two lists hold every paragraph that no edit reaches, and count none twice":

@@ -30,7 +30,6 @@ func readingsHeard(symbols: string): seq[int] =
     if $rune notin ["ˈ", " ", ",", "."]: result.add ($rune).toPhone.reading
 
 
-
 suite "Internal: Sentences":
   setup:
     var state = initRand(SEED)
@@ -88,6 +87,29 @@ suite "Internal: Sentences":
         check parts.len == 2
         check parts[1].readingsHeard.countIt(it in VOWELS_STRESSED) == 2
     check count > SENTENCES
+
+
+  test "Sentence tells which vowel voice stresses, where stress moves too":
+    var moved, count = 0
+    for chance_moved in [0.0, 1.0]:
+      for _ in 1..SENTENCES:
+        let
+          utterance = state.utter(chance_moved)
+          parts = utterance.symbols.split("ˈ")
+        check utterance.stresses.len == utterance.sounds.len
+        var at = 0
+        for part in parts[0..^2]:
+          at += part.readingsHeard.len
+          check utterance.stresses[at]
+          check utterance.sounds[at] in VOWELS_STRESSED
+        check zip(utterance.sounds, utterance.stresses).countIt(
+          it[1] and it[0] in VOWELS_STRESSED) == parts.high
+        if chance_moved == 0: continue
+        for (word, said) in zip(utterance.text.splitWhitespace, utterance.symbols.splitWhitespace):
+          if word.strip(chars = {'.'}).readWord.kind notin {Kind.Gismu, Kind.Lujvo}: continue
+          inc count
+          moved += ord(said.split("ˈ")[1].readingsHeard.countIt(it in VOWELS_STRESSED) != 2)
+    check moved in count div 3 .. 2 * count div 3  # Half of vowels of short words are other ones.
 
 
   test "Each letter and each pair that opens word come often":
