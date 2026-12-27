@@ -4218,8 +4218,90 @@ whose reading is known by hand.
 - Cost: the lens is a pinhole, and a phone bends lines a little near the edges of its picture.
 - Cost: no drift and no noise. A real sensor has both, and no board has been measured.
 - Cost: a jolt that is shorter than the time between two moments is smoothed away.
-- Unresolved: which way a sensor lies on its limb. The couple model holds no roll of the forearm. A
+- Unresolved: the roll of a sensor about its limb. The couple model holds no roll of the forearm. A
   wrist could take one from the plane of its elbow, and nothing here does that yet.
+
+## What a sensor and a film tell each other
+
+**A sensor on a limb says which way that limb points, once a film has seen it move**
+(`capture/attitudes.nim`). One camera sees where a hand falls in its picture, and not whether the
+forearm points toward it or away. A sensor on the forearm knows just that, also while a body hides
+the hand.
+
+- **The sensor follows its own turn, and leans on its pull.** The turn drifts as it adds up. The
+  mean pull of the last half second is weight, so it tells which way is up. An arm that swings there
+  and back cancels within that time. Verified by the law "sensor on swinging arm keeps up, through
+  drift and noise, for minute".
+- **The film gives what the sensor cannot know.** That is which way it faces, since it has no
+  compass, and which way the strap lies on the limb. Both stay the same for some time, so many
+  moments of one film give them. Verified by the law "film tells how sensor lies on limb and which
+  way it faces, though it gets fifth wrong".
+- **The fit tries one angle, and derives the rest.** For each heading, one lay of the strap serves
+  all moments best, and a sum gives it. So a scan over the headings finds the best of all, and no
+  start can mislead it. A way that the film got wrong weighs less in each round.
+- **A limb that hangs upright all the time leaves the heading open.** The fit then gives none.
+  Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
+  saw nothing".
+
+A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
+have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film got each
+fifth way wrong, and the others 22 degrees off on average. The way of the limb came out 3.3 degrees
+off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
+
+- Rejected: a network that reads the raw pull and turn. Four sensors then brought 3 to 6 mm at the
+  wrist, where they bring some 40 mm through their ways (#1904).
+- Rejected: a sensor that leans less while its mean pull is far from weight. On the same forearms,
+  nine in ten then came out under 9.8 degrees, and one in a hundred passed 46 degrees.
+- Cost: the heading drifts by some 9 degrees a minute, so the fit runs again as the dance goes on.
+- Cost: an arm that is flung round for longer than half a second leans the sensor over. One moment
+  in a hundred was more than 38 degrees off.
+- Unresolved: a real sensor. No board has been read, and the noise is that of a data sheet, recalled
+  and not verified.
+
+## The one pose of all sources
+
+**Everything that was said of some moments gives one pose of the couple** (`capture/poses.nim`). A
+learned model gives a guess. Then cameras, sensors, the lengths of the limbs and the joined hands
+each add their terms. A source that is not there adds nothing, so one camera goes through the same
+code as two cameras and eight sensors. Verified by the law "each source that joins brings hand
+nearer to its place".
+
+- **A reading of a camera is right or wrong, and never a little of both.** A right one lies near its
+  line of sight. A wrong one is the hand of the other dancer, or a hand behind a body. So a place
+  near the line feels all of its pull, and a place far off it feels none. Verified by the law "sight
+  that is wrong is let go, and one that nobody trusts adds nothing".
+- **A sensor puts the tip of its limb off the base, by the length of that limb.** That turns a
+  forearm round that the guess has backward. Verified by the law "sensor turns round forearm that
+  guess has backward along sight".
+- **Joined hands pull together as far as the model is sure of them.** The correction of the guess
+  goes smoothly over time, and the hand itself may jolt.
+- **The answer never fits worse than the guess.** Each round takes a line for each bend and solves
+  it, and goes there only where the cost falls.
+
+A probe outside the tree gave it 180 windows of a measured couple of Harmony4D, for each row below.
+The model had never seen that couple. The pictures and their readings are real, and the sensors are
+computed off the measured motion. The figure is the mean miss of a wrist, measured 2026-12-27.
+
+| What the window holds | Model alone | Settled | Settled, with eight sensors on the arms |
+| --- | ---: | ---: | ---: |
+| One camera | 155 mm | 146 mm | 77 mm |
+| One camera, and a second reader made up | 107 mm | 101 mm | 56 mm |
+| Two cameras, 60 to 130 degrees apart | 113 mm | 95 mm | 53 mm |
+
+One window of 21 moments takes 13 ms on the machine of a delegate, in a release build. It holds two
+cameras and four pairs of hands. So a live dance can settle its last two seconds again for each
+moment, at ten moments a second.
+
+- Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
+  within 1 mm over 540 windows, at up to four times the time.
+- Rejected: solving each round to the last digit. The figures were the same within 1 mm, at four
+  times the time.
+- Cost: it finds the nearest rest from the guess on. A forearm that the guess has backward stays so,
+  where no sensor speaks against it.
+- Cost: a part that the guess leaves out is not settled.
+- Cost: the spreads are set by hand, on another couple than the one of the table.
+- Unresolved: bodies pass through each other here, and no joint has an end. The couple model holds
+  both, and nothing joins the two yet.
 
 ## Pages and build
 
