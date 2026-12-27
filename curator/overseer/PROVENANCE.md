@@ -5732,16 +5732,21 @@ one job of `mapParallel` of knoller, and the checks that join files stay on one 
 - The runs alternated with a build of its parent, over one tree, on 2026-12-27. At `0856890b3` they
   took 10.1, 10.1, 12.8 and 11.5 s. The parent took 31.6 and 39.2 s. They ran with Nim 2.4.4 on a
   container of four cores, timed with `date +%s.%N`.
-- Both builds print the same findings in the same order, by hand, over a tree with faults planted
-  in a quarter of its files. `suites/test_overseer.nim` holds that order over its fixture tree.
+- Both builds give the same findings in the same order, by hand, over a tree with faults planted in
+  every seventh file. That run compared what `auditTree` gives, since `koch check-files` sorts what
+  it prints. `suites/test_overseer.nim` holds the order of parts and of files over its fixture
+  tree.
 - No file is at fault. `checkProse` takes 14 s of the 31, at 0.2 to 0.9 ms for each kB of Nim. No
   routine of it takes more than a tenth of that by itself.
 - Cost: the pass takes every core while it runs, so a run beside it waits.
+- Cost: a check that raises names its file and its error, and no longer the line of the check. A
+  thread hands over the message alone.
 - Rejected: fewer copies in the routines of knoller. The dearest one that a rewrite would free,
   `isRule`, takes 7% of the prose check.
-- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
-  container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
-  cold run of 127.99 s. So the static pass costs less than the suites of `curator/overseer`.
+- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on a four-core Intel
+  Xeon 2.30 GHz container on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
+  cold run of 127.99 s. The static pass of one core took about 54 s there. So the static pass costs
+  less than the suites of `curator/overseer`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
