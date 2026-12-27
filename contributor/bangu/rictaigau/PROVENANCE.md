@@ -877,17 +877,6 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i pa pagbu poi na se pixra gi'e na cenba cu stali le dacti be vo'a ji'a
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo pa clani ju'agri cu vasru so'i pagbu poi na se viska
-  .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba pa klesi po'o be ro bavla'i pagbu
-      to `afterMarked` toi Verified by `browser/suite_editor.nim`.
-  .i ki'u bo pa nu ciska cu so'i roi rinka lo nu le gerna cu sisti ze'a lo nu le jufra na mulno
-  .i ro valsi poi no linji cu vasru ke'a cu ponse le klesi `loose` ca ro pixra
-  .i ri kandi va'o lo nu le pagbu be ri cu ponse le klesi `after`
-  .i pa pagbu poi se pixra gi'e muvdu po'o cu ponse `transform`
-      Verified by `browser/suite_editor.nim`.
-  .i ki'u bo le skami cu muvdu le pu pixra be ri gi'e pixra ri no roi
-  .i le gunka be pa kunti lerfu ne'i `TEXT_ARTICLE` cu temci `37.3–43.2 ms` ca `4d839c15e`
-  .i ri temci `21.5–25.6 ms` ca `4e57b72cf`
-  .i ro namcu cu midju ca 7 nu cipra ne'i `headless Chromium` `159.0.8154.112` de'i `2026-12-26`
   .i le se jdima cu du lo nu le papri cu fukpi ro valsi .e ro linji pe ro pagbu poi stali
   .i ji'a le gunka be le kunti lerfu cu zenba
   .i le klani be le nu zenba cu na se merli ki'u lo nu le re mei cu merli le ro gunka
@@ -896,6 +885,23 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i le temci pe le gunka be le kunti lerfu poi le nu cmene cu cenba ke'a na se merli
   .i ki'u bo ri cenba su'e `1.3 ms` ca re nu cipra be pa samtci
   .i ku'i le gunka be lo pagbu poi stali cu gunka no prenu to `VII.3` toi
+  .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba pa klesi po'o be ro bavla'i pagbu
+      to `afterMarked` toi Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa nu ciska cu so'i roi rinka lo nu le gerna cu sisti ze'a lo nu le jufra na mulno
+  .i ro valsi poi no linji cu vasru ke'a cu ponse le klesi `loose` ca ro pixra
+  .i ri kandi va'o lo nu le pagbu be ri cu ponse le klesi `after`
+  .i le se jdima cu du lo nu pa nu cenba le stuzi be le to'e curmi valsi cu galfi le klesi be ro
+      bavla'i pagbu poi se pixra
+  .i pa pagbu poi se pixra gi'e muvdu po'o cu ponse `transform`
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le skami cu muvdu le pu pixra be ri gi'e pixra ri no roi
+  .i le se jdima cu du lo nu pa dacti poi ponse `position: fixed` cu se stuzi va'o le
+      pagbu poi vasru ri
+  .i ku'i no pagbu cu vasru pa dacti be la'e di'u
+  .i ji'a le skami cu za'u re'u ciska lo skari be pa pagbu poi muvdu
+  .i le gunka be pa kunti lerfu ne'i `TEXT_ARTICLE` cu temci `37.3–43.2 ms` ca `4d839c15e`
+  .i ri temci `21.5–25.6 ms` ca `4e57b72cf`
+  .i ro namcu cu midju ca 7 nu cipra ne'i `headless Chromium` `159.0.8154.112` de'i `2026-12-26`
   .i ku'i le papri poi ponse no gunka cu pixra ro pagbu poi se viska ca pa pixra va'o lo nu pa
       jufra cu cenba le stuzi be vo'a
   .i ki'u bo le jgari cu zvati lo se tcidu be lo ju'agri po'o to `spliced` toi
