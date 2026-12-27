@@ -76,16 +76,17 @@ proc readContrast*(selector: cstring): float {.importjs: """(element => {
   return (high + 0.05) / (low + 0.05);
 })(document.querySelector(#))""".}
   ## Give contrast of text of element against page, as WCAG 2.2 defines it.
-proc measureHidden*(): int {.importjs: """(() => {
+proc measureHidden*(id: cstring): int {.importjs: """(id => {
   const heard = document.getElementById('heard');
   heard.style.paddingTop = '1500px';
   scrollTo(0, document.documentElement.scrollHeight);
   const text = heard.lastElementChild.getBoundingClientRect();
-  const card = document.getElementById('card').getBoundingClientRect();
+  const box = document.getElementById(id).getBoundingClientRect();
   heard.style.paddingTop = '';
-  return Math.round(text.bottom - card.top);
-})()""".}
-  ## Count pixels of last syllable that open card hides at end of long page; below 0 where none.
+  return Math.round(Math.min(text.bottom, box.bottom) - Math.max(text.top, box.top));
+})(#)""".}
+  ## Count pixels of last line that open box shares height with at end of long page; below 0 where
+  ##     none.
 proc repeatHeard*(count: int) {.importjs: """(count => {
   const heard = document.getElementById('heard'), own = [...heard.childNodes];
   window.copies_heard = Array.from({length: count - 1}, () => own.map(node => node.cloneNode(true)))

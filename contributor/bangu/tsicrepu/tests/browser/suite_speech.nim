@@ -360,9 +360,14 @@ proc runStretched() {.async.} =
   discard byId("times-open").click()
   await hear(SPOKEN)
   checkWidth()
+  expectThat measureHidden("times") <= 0, "panel of times hides no syllable at end of page"
+
+  # Open card alone, since panel would lengthen page for it too, then open each part at once.
+  discard byId("times-close").click()
   discard DOCUMENT.querySelector(cstring(".leaf.gap")).click()
+  expectThat measureHidden("card") <= 0, "card hides no syllable at end of page"
+  discard byId("times-open").click()
   DOCUMENT.querySelector(cstring("details")).open = true
-  expectThat measureHidden() <= 0, "card hides no syllable at end of page"
   let found = toSeq(readOutside().items)
   expectThat found.len == 0, "no words outside table, and none past its box; got `" &
       found.mapIt($it).join("`, `") & "`"
