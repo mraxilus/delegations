@@ -1008,13 +1008,15 @@ func unfinishedLine*(language: Language, opened, rule: string,
     wanted, expected: openArray[string]): string =
   ## le selci'a poi cusku pa jufra poi na mulno mu'u `Unfinished: le starts an argument and waits`
   ##   .i `opened` cu du le valsi poi le javni po'u `rule` cu krasi bu'u ke'a
+  ##   .i lu na mulno li'u cu lidne ri ne'i ro bangu to `pages/editor.html` toi
+  ##   .i se ki'u bo la lojban. na rapcusku ri
   let
     waited = language.waitedLine(wanted, expected)
     name = language.plain(rule)
   if language == Language.English:
     "Unfinished: " & opened & " starts " & name.get("a part") & " and waits for " & waited &
         (if waited.endsWith("…"): "" else: ".")
-  else: "na mulno .i zo " & opened & " cfagau " & name.get("lo pagbu") & " gi'e denpa " & waited
+  else: "zo " & opened & " cfagau " & name.get("lo pagbu") & " gi'e denpa " & waited
 
 
 func rawLine*(
