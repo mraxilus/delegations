@@ -356,8 +356,8 @@ Both run on a simulated clock, at 1440 by 900 pixels.
 Each side then writes two things for each state, and both are compared:
 
 - **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
-  It also names the shape of the pointer. `compareState` allows one pixel, since a browser rounds
-  the place of a letter and the window that of a baseline.
+  It also names the shape of the pointer. `compareState` allows half a pixel, because each side
+  tells where it laid a thing, before that goes to whole pixels.
 - **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
   curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
   where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
@@ -387,14 +387,16 @@ outline that crosses the view: its jumps stand at 1 + 254 k, up to 40 of 255 apa
 the same places part by 8 at most. A browser that draws by the graphics card has other tiles, so a
 reader can meet such a jump or none.
 
-The state `picked` keeps a wider limit for a run. Beside two corners of its outline, 8 pixels in
-line part by up to 47. The browser seems to round each corner to a quarter of a pixel. That cause is
-inferred.
+The states `picked` and `picker` keep a wider limit for a run. Beside two corners of an outline, 8
+pixels in line part by up to 47, in `picked` at scale 1 and in `picker` at 1.25. The browser seems
+to round each corner to a quarter of a pixel. That cause is inferred. Rejected: rounding each end to
+1/256 pixel first, as Skia is recalled to do. It left those pixels, and moved others at 1.5.
 
-The figures of the diagnostics move, so those states are compared row by row, and their pictures
-only around the figures. The margin beside them has to be clear on both, so a plot that runs past
-its edge fails. A line of `alone` in the script names each row that one front-end alone has. `drive`
-runs the comparison at its end, and `nim r tools/build.nim alike` runs it by itself.
+The figures of the diagnostics move, so those states are compared row by row, each row with the
+triangle that folds it. Their pictures are compared only around the figures. The margin beside them
+has to be clear on both, so a plot that runs past its edge fails. A line of `alone` in the script
+names each row that one front-end alone has. `drive` runs the comparison at its end, and
+`nim r tools/build.nim alike` runs it by itself.
 
 Nothing holds these, so a person has to look:
 
@@ -494,9 +496,9 @@ keeps the scroll while it writes its rows again, since a browser cuts the scroll
 alike. A step taken by the button itself left the camera the preview of the scene before it. The
 view that the step restored then slid away.
 
-*Checked.* Verified by a run of `alike` on 2026-12-26 over 115 states: no difference in the logs,
+*Checked.* Verified by a run of `alike` on 2026-12-27 over 115 states: no difference in the logs,
 and each picture alike. That run was a page in the headless build of Chrome 161 against the window,
-both under Xvfb on llvmpipe. **Unverified**: a real graphics card, and a screen of high density.
+both under Xvfb on llvmpipe. **Unverified**: a real graphics card.
 
 A blind test agrees with it. A script cut 24 pairs out of the pictures of 93 states, half at random
 and half where they differ most. It hid which side was the window. A model looked at each pair, at
@@ -516,7 +518,92 @@ stood before these:
 - a ring with square corners, no ground under selected text, and lines drawn ragged;
 - the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
 
-Both walks at once take two minutes on four cores, and the pictures take 10 s.
+The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
+
+
+## Scale of the screen
+
+**Both front-ends lay out in pixels of layout, and draw in the pixels of the screen.** A person sets
+a scale in the system, as 150% on a dense laptop. A browser applies it by itself. SDL only tells it,
+so `screen.nim` reads it before each frame. That module gives the window its size, and carries each
+place of the mouse. Everything above it counts in pixels of layout.
+
+**The scene is drawn, aimed and framed in pixels of the screen, on both.** Its lines are as wide in
+those pixels at each scale. Picks, markers and the ruler count in pixels of layout.
+
+**The window rounds each length as Chromium does at that scale.** Scale 1 hides most of these rules,
+because lengths are whole there. Each one was read off Chromium 161 at 1.25, 1.5 and 2, on
+2026-12-27, and the source of Chromium was only recalled:
+
+| Length | How it is rounded | Where |
+|--------|-------------------|-------|
+| Border of one pixel | Down to whole pixels, one at least | `look.border` |
+| Edge of a box | To the nearest whole pixel, half of one up | `look.roundScreen` |
+| Size of letters | Down to 1/100 pixel, then down to 1/64 | `look.sizeDrawn` |
+| Kerning | From the size cut to 1/100 pixel alone | `look.sizeCut` |
+| Room after a letter | From the size that the style sheet gives | `look.spaced` |
+| Reach of letters over and under the line | Each to a whole pixel | `look.reach` |
+| Room over letters in a line of set height | Down to a whole pixel | `look.leading` |
+| Width of a text | Up to 1/64 pixel | `guiLineWidth` |
+| Place of the mouse | Down to whole pixels of layout | `controls.drawTip` |
+| Tick box | Its corner alone | `guiTick` |
+| Focus ring | Its width down, and its distance from the box towards zero | `ringFocus` |
+| Caret | Its left edge and its width, each to the nearest whole pixel | `drawField` |
+
+`gui.nim` hands the rules of `look.nim` to the shim, so one text holds each of them.
+
+**A box that the browser turns or slides follows a rule of its own.** The corner of a turned
+triangle goes to a whole pixel first, with all that it holds. A tooltip keeps the fraction of its
+place, and each line in it goes to a whole pixel inside the box.
+
+**The shadow of a menu is inked at scale 1 and stretched**, because it holds nothing finer.
+Rejected: the scale of the screen. The shadow then outgrew the area that is inked at once
+(`SIDE_AREA_MAX`), so it faded from 1.5 on, and stopped the program at 3.
+
+**The window asks for the scale in each frame**, because it can be dragged to another screen. It
+keeps its size of layout there, as the window of a browser does. It grows about its own middle and
+stays whole on that screen, or its new size could give the scale back to the first one. A window
+that fills its screen keeps the size that the system gave.
+
+It opens as large as its screen has room for, since a dense laptop can hold less than 1440 by 900
+pixels of layout. The opening view is framed for that size. A storyboard follows no scale, so its
+pictures have one size on every machine.
+
+**SDL counts in pixels of the screen on Windows and X11, and in points on macOS and Wayland.** There
+the window asks for each pixel of the screen (`WINDOW_HIGH_PIXEL_DENSITY`). Nobody ran it on either.
+
+**The comparison walks a shorter script at 1.25 and 1.5 too** (`SCRIPT_SCALED`). Those two scales
+leave fractions of a pixel. Rejected: 2 as well, which leaves halves alone, and 1.5 has those. The
+browser starts at the scale (`--force-device-scale-factor`). Rejected: the scale that Playwright
+emulates, where a browser lays out at scale 1 and enlarges the result. Its borders were 1.5 pixels
+wide there, which no reader sees.
+
+Each move of the pointer in that script is posted in the units of SDL (`pushPointer`), so a wrong
+scale of the mouse fails there.
+
+One difference stays. The page draws its scene at a scale of 2.5 at most (Browser front-end), and
+the window at the whole one.
+
+*Checked.* Verified by a run of `alike` on 2026-12-27, over 12 states at 1.25 and at 1.5. It ran in
+Chrome 161 and the window, both under Xvfb on llvmpipe. The logs held no difference, and each
+picture was alike.
+
+The pixels that part by more than 20 of 255 number 55 at most, of 0.5 to 2.9 million. They lie on
+single letters and on outlines of the scene, as they do at scale 1.
+
+Three runs by hand on that day hold what no check does:
+
+- A small library gave another scale to the running window, from 1 to 1.5 and from 2 to 1.25. It
+  changed at four moments, one of them with the list open. Each later state equalled the page's.
+- Under the menu of picks, both sides stood within 0.1 of 255 at 2 and at 3. So the shadow is equal.
+- On a screen of 1920 by 1080 at 1.5, the window opened whole, below room for a title bar.
+
+Each scripted run of the window passes at 1.5 too, by hand. The panel took 0.18 ms of a frame at the
+median, over 400 frames of the opening scene. Before it followed a scale, it took 0.17 to 0.18 ms.
+
+The suite `Look` holds the heights that the browser gave to 14 sizes of letters, and the sizes that
+it cut at 1.25. `Extent` holds how the window stands on its screen. **Unverified**: a real dense
+screen, two screens of unlike scale, and macOS.
 
 
 ## Ink of the window
@@ -542,8 +629,8 @@ window's.
 way. A wider line is the outline of both its sides. A corner of a box is one quadratic curve where
 that strays less than a quarter of a pixel from the circle, and two otherwise.
 
-**A box stands on whole pixels, and so does the edge of a part that clips.** The message alone does
-not. The page rounds that box first, then moves it left by half its width.
+**A box stands on whole pixels, and so does the edge of a part that clips.** The message and the
+tooltip alone do not. The page rounds each of those boxes first, then slides it to its place.
 
 **`alternates.nim` picks the form of each letter of Commit Mono by its neighbours**, as `calt`,
 `ss01` and `ss02` of the font face state it. Narrow letters lean, and marks beside capitals and
@@ -567,8 +654,8 @@ the cloud (2026-12-25).
 *Checked.* The suites `Ink`, `Kerning`, `Alternates` and `Unpacking` hold the laws. A shape inked in
 pieces is the shape inked whole, and a corner is that of the page within 6 of 255. Verified by hand
 on 2026-12-25 against HarfBuzz: each pair of printed ASCII in three font faces, and 40,000 random
-lines of Commit Mono. HarfBuzz is no dependency, so no run repeats that. **Unverified**: a screen of
-high density, and a browser that draws by a graphics card.
+lines of Commit Mono. HarfBuzz is no dependency, so no run repeats that. **Unverified**: a browser
+that draws by a graphics card.
 
 
 ## Driven checks
@@ -2472,7 +2559,7 @@ holds its memory in three regions, which the Architect set on pull request 565:
 
 | Region | Capacity | Backs | Reclaimed |
 |---|---|---|---|
-| program arena | `CAPACITY_ARENA_PROGRAM` 224 MiB | readback, GIF frames, export scratch | never |
+| program arena | `CAPACITY_ARENA_PROGRAM` 271 MiB | readback, GIF frames, export scratch | never |
 | frame arenas | `CAPACITY_ARENA_FRAME` 886 KiB × 2 | placements, then `DrawScratch` | in turn |
 | object pool | `sizeof(Scene)` 1.15 MiB | each object, by its handle | by handle |
 
@@ -2490,7 +2577,14 @@ readable through the next, while the block that it moves to starts empty.
 overwrites it from its start. At most one export runs in a frame, and each one finishes inside its
 own call. Rejected: an arena for exports alone, which adds a fourth region for no gain. Rejected:
 the scratch in the frame arenas, where each of the two would reserve it for a turn that an export
-never uses. Cost: 64 MiB that the program arena holds for the whole run.
+never uses.
+
+Cost: 92 MiB that the program arena reserves for the whole run. The system hands out a page of it
+only once an export writes there.
+
+**An image holds as many pixels as 5120 by 2880 at most**, and the readback and that scratch derive
+from the two bounds. That covers a screen of 5K, upright or not. A larger window gets a refusal in
+words. Rejected: an assertion, which stopped the program and took the scene with it.
 
 A frame carves 666,728 bytes sixty times a second: 645,120 of placements and 21,608 of
 `DrawScratch`, as `sizeof` reads them. That is also the peak of each frame arena, since a frame
@@ -2531,8 +2625,8 @@ symbol earlier on a decode than on an encode. A decoder written from scratch in 
 round-trips a real frame past the point of growth.
 
 *Checked.* Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --storyboard:<dir>`: 12
-PNG frames and a GIF go through the export scratch in one process. With its overwrite taken out, the
-ninth PNG asks for 70,010,991 bytes of 67,108,864, and the arena stops it. Verified by `suites.nim`:
+PNG frames and a GIF go through the export scratch in one process. With its overwrite taken out, a
+later PNG asks for more than that scratch holds, and the arena stops it. Verified by `suites.nim`:
 the frame arenas keep the bytes of the last frame, and the GIF round-trip holds. Verified by
 `sizeof`: the sizes of the struct and of the timeline, and on 2026-10-06, 128 bytes for a placement
 and 21,608 for `DrawScratch`.
