@@ -4148,7 +4148,54 @@ on the machine of a delegate, beside other work, by a probe outside the tree.
 - Cost: a sample that comes out of order is dropped. The caller learns so, and can count it.
 - Cost: a crystal that changes its rate within one song is taken as even. Nobody has measured that.
 
-**What this does not hold yet:** a file, and a stream from a real device. No page reads a stream.
+**What this does not hold yet:** a stream from a real device. No page reads a stream.
+
+## The file of a session
+
+**One file holds what every source told, live or recorded** (`capture/sessions.nim`). Two programs
+write and read it, and later a phone too. So it is Protocol Buffers, by the schema
+`capture/sessions.proto`. The film and the song stay in the files that the devices wrote.
+
+**The file is pieces, and each piece has its own length and checksum.** A piece is one `Session`,
+and all pieces together are one `Session` as well. So a live session is written as a recorded one
+is, on the end alone. A phone that dies loses its last piece, and no more.
+
+- The reader stops at the first piece that is cut, changed or wrong, and says which. It keeps every
+  piece before that. Two laws verify this, over each length of a file and each bit of one:
+  - "file that is cut gives every piece that stands whole, and says that it was cut";
+  - "no bit that changed passes as what was told".
+- A piece that says what no source can tell is refused whole. Verified by the law "piece that no
+  source can tell is refused whole, and leaves session as it was", over 29 such pieces.
+- The size of a piece changes nothing that is read. Verified by the law "session reads back as it
+  was told, however its pieces fall".
+
+**A source is hidden with all that was made from it.** A model learns to give back a source that is
+hidden from it (#1904). A pose that was worked out with a sensor on the wrist tells what that sensor
+read. So each source names the sources that it was made from, and `hiddenWith` finds them all.
+Verified by the law "source that is hidden takes along all that was made from it, and nothing else",
+over 200 random sessions.
+
+**A part goes by its name, and never by its number.** So a part that joins the enum later moves no
+other part. A part that the file lacks reads as unseen. A part that the reader does not know refuses
+the source. Verified by the law "source is given in form that it has, and in no other".
+
+Four minutes of a couple of 52 points, 30 times a second, take 6.0 MB. They were written in 65 ms,
+and read back as a stream in 48 ms with every check. One second of them, as a live session tells it,
+took 0.2 ms. Measured 2026-12-27 on the machine of a delegate, beside other work, by a probe outside
+the tree.
+
+- Rejected: one length and one checksum for the whole file. A live session would then write its
+  whole file again each second, or lose everything when it stops short.
+- Rejected: one message for each sample. The names of its fields would then take more room than its
+  numbers, and each sample would be a decode of its own.
+- Rejected: the numbers of the enum in place of its names. An enum that grows in its middle would
+  then read each older file wrongly, in silence.
+- Cost: `hiddenWith` hides a whole source, though one part of it alone may have come from the hidden
+  one. Nothing here follows a single part.
+- Cost: the reader holds the whole file in memory, and then the streams beside it.
+- Cost: a word that lasted, as the name of a move, stays the text of the file. Its reader has to say
+  what the words may be.
+- Cost: a checksum finds a fault, and proves no origin. Anybody can write a file that passes.
 
 ## What a source must read
 
@@ -5811,6 +5858,15 @@ is inline in each caller and writes each element once. It was read by hand on 20
 folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds the path by hand. It
 is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
 2026-12-25. Cost: every build of this project restores a clone of the repository first.
+
+**`protobuf_serialization` reads and writes the file of a session.** The rule of data asks for it
+(CONTRIBUTOR.md, Data), and `capture/sessions_schema.nim` alone imports it. Its commit and its six
+packages are those of `contributor/bangu/rictadni`, whose record gives the origin and the licence of
+each. Verified 2026-12-27 by a comparison of both locks. Cost: each cold build clones seven
+repositories more.
+
+- The package writes and reads an enum only where `protobuf_serialization/std/enums` is in scope of
+  the caller. So the schema module exports it.
 
 **The compiler is pinned exactly, at 2.4.4.** `requires "nim == 2.4.4"` in `dance_ontology.nimble`.
 It is the pin of `curator/overseer`, and the newest release of the 2.4 series on 2026-12-19. The
