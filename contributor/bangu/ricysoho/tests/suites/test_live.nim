@@ -103,6 +103,10 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ("tu'e mi nai .i ni'o su toi", 16, false, ""),  # le nu katna cu vimcu zo su
     ("toisi suuitu'eni'onai ", 16, true, "n "),  # le nu katna cu fendi pa selci'avla
     ("nu.i jevauni'osukei", 18, false, ""),  # le selci'avla cu vasru za'u jufra
+    ("tu'e do .i .i zoi gy. su mi", 25, false, "gy."),  # lo bavla'i valsi cu sitna zo su
+    ("tu'e klama .i .i su sa", 17, false, ""),  # zo su cu stali gi'e na za'u re'u fanmo zo tu'e
+    ("tu'e .i tu'u bu zei su zoi .i", 20, true, "ni'o"),  # ji'a le selci'avla cu vasru zo su
+    ("lo'u mi si le'u .i .i .i sa si sa", 25, false, ""),  # zo si cu galfi lo'u mi si le'u
   ]
     ## pa selci'a .e le stuzi poi `rewind` cu katna ri bu'u ke'a .e lo du'u xu kau le fanmo pu se
     ##     tcidu .e le bavla'i spisa
