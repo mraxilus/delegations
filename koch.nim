@@ -888,7 +888,7 @@ proc run(options: Options): int =
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused
     let tree = options.root.readTree
-    found = jobsHead(options.root, tree, options.jobsPlanned(tree))
+    found = runJobsHead(options.root, tree, options.jobsPlanned(tree))
   of "merges":
     # Heads come from origin, so answer moves with no commit here, and `check` never runs verb.
     #   Merges and lines are `merges.nim`'s, over real git in suite.
@@ -1031,7 +1031,7 @@ proc run(options: Options): int =
       stdout.write declaration()
       return 0
     for file in wanted:
-      let path = assetIn(root, file)
+      let path = serveAsset(root, file)
       if path.len == 0:
         found.add(if file.digestDeclared.len == 0: unknown(file) else: unfetched(file))
       else: echo path

@@ -293,7 +293,7 @@ proc checkSchemas*(root, base: string; tip = "HEAD"): seq[Finding] =
       after = schemasAt(root, tip, folder)
     if before.len > 0 and after.len > 0: held.add (folder, before, after)
   if held.len == 0: return
-  let binary = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD)))
+  let binary = serveBufbuild(rootBufbuild(getEnv(KEY_BUFBUILD)))
   if binary.isNone:
     return @[finding(
       "curator/overseer/src/bufbuild.nim", 0,
