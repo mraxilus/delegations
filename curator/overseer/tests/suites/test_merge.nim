@@ -561,3 +561,18 @@ suite "Merge":
       checkpoint named & ": " & output
       require code == 0
       check output.parseJson{"nimcache"}.getStr.normalizedPath == root / "binaries" / "nimcache"
+
+
+  test "koch is optimised for delegate, and runner or `-d:debug` builds it as Nim does":
+    # Runner names itself by `CI`, and delegate asks for lines of crash by flag.
+    let driver = (currentSourcePath().parentDir / "../../../../koch.nim").quoteShell
+    for (environment, flag, is_optimised) in [
+      ("CI=", "", true), ("CI=true", "", false), ("CI=", " -d:debug", false),
+    ]:
+      let (output, code) = execCmdEx(
+        environment & " " & getCurrentCompilerExe().quoteShell & " dump --dump.format:json" & flag &
+          " " & driver & " 2> " & "/dev/null")
+      checkpoint environment & flag & ": " & output
+      require code == 0
+      let dumped = output.parseJson
+      check ("release" in dumped{"defined_symbols"}.mapIt(it.getStr)) == is_optimised
