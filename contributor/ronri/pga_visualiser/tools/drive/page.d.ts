@@ -169,6 +169,9 @@ declare function beginEditSession(handle: number | null): void;
 /** Close whatever edit session stands, discarding its staged values. */
 declare function endEditSession(): void;
 
+/** Whether next frame is read back as image; `captureFrameIfAsked` clears it. */
+declare let is_capture_wanted: boolean;
+
 /** Edit session standing, or null where none is; `objects_section` stages edits in it. */
 declare let session_edit: object | null;
 
