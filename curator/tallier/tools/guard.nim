@@ -1,6 +1,9 @@
 ## Write what routines of program cost: `nim r tools/guard.nim <program> <baseline>`.
 ##   Baseline is module of Nim that test of program imports, and hands to `guard` (`guards.nim`).
 ##   `--flags:"<flags>"` names flags of build, beside those of `FLAGS_GUARD`.
+##   `--chromium:<path>` counts program in page of that browser instead (`guards_page.nim`).
+##     `--page:<path>` names built page that it runs in; without it, document is blank.
+##     Flags then stand beside `FLAGS_DEFAULT`, since rest of `FLAGS_GUARD` is for C.
 ##   Exit: 0 written, 1 failed command, 2 usage error.
 ##
 ##   Words here are for person who works on code, so no table holds them (Article XIII.2).
@@ -12,30 +15,42 @@ when compileOption("profiler"):
 
 import std/[cmdline, strutils]
 
-import ../src/tallier/guards
+import ../src/tallier/[guards, guards_page, inspections]
 
 
 const
-  USAGE = "Usage: nim r tools/guard.nim [--flags:\"<flags>\"] <program.nim> <baseline.nim>\n"
+  USAGE = "Usage: nim r tools/guard.nim [--flags:\"<flags>\"] [--chromium:<path> [--page:<path>]]" &
+      " <program.nim> <baseline.nim>\n"
     ## Hold text of usage error.
   OPTION_FLAGS = "--flags:"  ## Open argument that names flags of build.
+  OPTION_CHROMIUM = "--chromium:"  ## Open argument that names browser.
+  OPTION_PAGE = "--page:"  ## Open argument that names page.
 
 
 proc main(): int =
   ## Count program that arguments name, write its baseline, and give exit code.
   var
     paths: seq[string]
-    flags = FLAGS_GUARD
+    flags = ""
+    host = Host()  # Window has size of its default.
   for argument in commandLineParams():
     if argument.startsWith(OPTION_FLAGS): flags.add " " & argument[OPTION_FLAGS.len..^1]
+    elif argument.startsWith(OPTION_CHROMIUM): host.chromium = argument[OPTION_CHROMIUM.len..^1]
+    elif argument.startsWith(OPTION_PAGE): host.page = argument[OPTION_PAGE.len..^1]
     else: paths.add argument
-  if paths.len != 2 or paths[0].startsWith("-") or paths[0] == paths[1]:
+  if paths.len != 2 or paths[0].startsWith("-") or paths[0] == paths[1] or
+      (host.page.len > 0 and host.chromium.len == 0):
     stderr.write USAGE
     return 2
-  try:
-    let baseline = takeBaseline(paths[0], flags)
+
+  proc write[C](baseline: BaselineOf[C]) =
+    ## Write baseline into file that second path names.
     writeFile(paths[1], baseline.toModule(paths[0]))
     stdout.writeLine "Wrote counts of " & $baseline.costs.len & " routines to `" & paths[1] & "`."
+
+  try:
+    if host.chromium.len > 0: write takeBaselinePage(paths[0], host, FLAGS_DEFAULT & flags)
+    else: write takeBaseline(paths[0], FLAGS_GUARD & flags)
   except OSError, IOError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1

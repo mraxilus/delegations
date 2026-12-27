@@ -1,11 +1,16 @@
-## Mark work that Inspect counts alone, out of sight of optimiser (`inspections.nim`).
-##   Compiler puts small routine inline, and then no machine code is its own.
-##     It also skips work whose operands it knows, or whose result nobody reads.
-##   Mark is `noipa` for gcc, which then sees neither through call nor into it.
-##     Mark is `noinline` for clang, which has no other.
-##     Page has no such mark, so routine stands there as it was, and engine alone decides.
-##   Marked routine stands in section of its own, by which `guards.nim` knows it.
-##   Cost: marked routine is not one that ships, where its caller can hold its code.
+## Mark work that Inspect and Guard count alone (`inspections.nim`, `guards.nim`).
+##   Compiled program keeps marked routine out of sight of its optimiser.
+##     Compiler puts small routine inline, and then no machine code is its own.
+##       It also skips work whose operands it knows, or whose result nobody reads.
+##     Mark is `noipa` for gcc, which then sees neither through call nor into it.
+##       Mark is `noinline` for clang, which has no other.
+##     Marked routine stands in section of its own, by which `guards.nim` knows it.
+##     Cost: marked routine is not one that ships, where its caller can hold its code.
+##   Script has mark only where guard of page builds it (`guards_page.nim`).
+##     Routine then stops its page before and after its work, so guard reads counts between both.
+##       Its work moves into routine inside it, which opens after first stop, so it counts whole.
+##         Cost: mark itself adds few words to each call, alike in each.
+##     In each other build of script, routine stands there as it was, and engine alone decides.
 
 {.experimental: "strictFuncs".}
 
@@ -14,22 +19,72 @@ import std/macros
 import ./symbols
 
 
-const ATTRIBUTES = "__attribute__((section(\"" & SECTION_APART & "\"), " &
-    (when defined(clang): "noinline, used" else: "noinline, noipa") & ")) $# $#$#"
-  ## Spell mark in C, before type, name and parameters of routine.
-  ##   Clang can leave out call whose result nobody reads, and then `used` keeps routine at least.
-  ##     So guard can say that it never ran.
+const  #  Spell mark in C, and say whether script has any.
+  ATTRIBUTES = "__attribute__((section(\"" & SECTION_APART & "\"), " &
+      (when defined(clang): "noinline, used" else: "noinline, noipa") & ")) $# $#$#"
+    ## Spell mark in C, before type, name and parameters of routine.
+    ##   Clang can leave out call whose result nobody reads, and then `used` keeps routine at least.
+    ##     So guard can say that it never ran.
+  IS_PAGE_GUARDED* {.booldefine: "tallier.is_page_guarded".} = false
+    ## Say that guard of page builds this script, and gives page routines that stop it.
+
+when defined(js) and IS_PAGE_GUARDED:
+  proc stopBefore() {.importjs: "tallierOpen()".}
+    ## Stop page before work of marked routine (`browsers.nim`).
+
+  proc stopAfter() {.importjs: "tallierClose()".}
+    ## Stop page after it.
+
+  proc passTime*(ms: float) {.importjs: "tallierPass(#)".}
+    ## Move clock of page by so many milliseconds, and run what page asked for until then.
+    ##   Timers run in order of their time, each once it is due, then each callback that waits for
+    ##       animation frame runs once. So 16 milliseconds make one frame.
+    ##   Clock of guarded page stands still else, so no work runs that no probe asked for.
+else:
+  proc passTime*(ms: float) {.error:
+    "Clock of page moves by hand only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse clock that no page here holds still.
+
+
+proc splitStopped(routine: NimNode): NimNode {.compileTime, used.} =  # By `apart` of page.
+  ## Move body of routine into one inside it, and stop page before its call and after its work.
+  ##   Inner one takes each parameter again, since closure may hold no `var` or open array.
+  ##   It stops page itself at its end, so copy of its result into outer one counts nowhere.
+  let name = genSym(nskProc, "work")
+  var
+    inner = copyNimTree(routine)
+    call = newCall(name)
+  for definition in routine.params[1..^1]:
+    for index in 0 ..< definition.len - 2: call.add ident(definition[index].basename.strVal)
+  inner.name = name
+  inner[2] = newEmptyNode()  # Outer routine holds each parameter of type for both.
+  inner.pragma = newEmptyNode()
+  let work = inner.body
+  inner.body = quote do:
+    try: `work`
+    finally: {.cast(noSideEffect).}: stopAfter()
+  result = copyNimTree(routine)
+  result.body = quote do:
+    `inner`
+    {.cast(noSideEffect).}: stopBefore()
+    `call`
 
 
 macro apart*(routine: untyped): untyped =
   ## Keep routine out of sight of its callers, as pragma: `proc join(m, n: M): M {.apart.}`.
-  result = routine
-  when defined(js): return
-  result.addPragma newColonExpr(ident"codegenDecl", newLit(ATTRIBUTES))
+  when defined(js) and IS_PAGE_GUARDED: result = routine.splitStopped
+  elif defined(js): result = routine
+  else:
+    result = routine
+    result.addPragma newColonExpr(ident"codegenDecl", newLit(ATTRIBUTES))
 
 
 template probe*(name, body: untyped) =
   ## Run body once, in routine of that name which is kept apart.
   ##   Operands stand in variables of module, so compiler knows none of them.
+
   proc name() {.apart.} = body
+    ## Hold body alone.
+
   name()
