@@ -1,14 +1,14 @@
 ## cusku lo cmene be ro selma'o pe la lojban. ta'i lo nu le liste pe `CLL 20` liste le selma'o
 ##
-##   |-----------------|--------|--------------------------------------------------|------------|
-##   | lo samtci cmene | `CLL`  | lo smuni                                         | lo ckupau  |
-##   |-----------------|--------|--------------------------------------------------|------------|
+##   |-----------------|--------|-----------------------------------------------|------------|
+##   | lo samtci cmene | `CLL`  | lo smuni                                      | lo ckupau  |
+##   |-----------------|--------|-----------------------------------------------|------------|
 ##   | `Selmaho.A`     | `A`    | lo lojyjo'e poi so'e roi jorne lo sumti       | `CLL 14`   |
-##   | `Selmaho.Bahe`  | `BAhE` | lo nu basna pa bavla'i valsi                     | `CLL 19`   |
+##   | `Selmaho.Bahe`  | `BAhE` | lo nu basna pa bavla'i valsi                  | `CLL 19`   |
 ##   | `Selmaho.Koha`  | `KOhA` | lo sumyma'o mu'u zo mi .e zo do .e zo ko'a    | `CLL 7`    |
-##   | `Selmaho.Se`    | `SE`   | lo nu galfi lo porsi be lo sumti pe lo selbri    | `CLL 5, 9` |
-##   | `Selmaho.Ui`    | `UI`   | lo cnivla .e lo valsi poi skicu lo nu tavla | `CLL 13`   |
-##   |-----------------|--------|--------------------------------------------------|------------|
+##   | `Selmaho.Se`    | `SE`   | lo nu galfi lo porsi be lo sumti pe lo selbri | `CLL 5, 9` |
+##   | `Selmaho.Ui`    | `UI`   | lo cnivla .e lo valsi poi skicu lo nu tavla   | `CLL 13`   |
+##   |-----------------|--------|-----------------------------------------------|------------|
 ##
 ## ni'o lo selma'o cu genlei lo cmavo to `CLL 4.2` toi
 ##   .i `CLL 20` dunda lo cmene ro selma'o sepi'o pa cmavo poi sinxa le selma'o ku'o ta'i lo brale'u

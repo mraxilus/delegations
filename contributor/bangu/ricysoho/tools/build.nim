@@ -1,49 +1,49 @@
 ## spuda ro minde pe le vi selgu'a
 ##   .i le minde cu selpli sepi'o `nim r tools/build.nim <command>` bu'u le vasru pe le vi selgu'a
 ##
-##   |----------------|----------------------------------------------------------------------------|
-##   | lo minde       | lo jalge                                                                   |
-##   |----------------|----------------------------------------------------------------------------|
-##   | `lists`        | tcidu `gismu.txt` .e `cmavo.txt` vu'o noi `lojban-common` punji ke'a    |
-##   |                | .i karbi ro snina'u lo stodi pe le snina'u                         |
-##   |                | .i ciska le re datnyvei poi ponse lo klesi ku'o ne'i `src/`                |
-##   | `head`         | raptcidu `gismu.txt` .e `lujvo.txt` .e `cmavo.txt`                      |
-##   |                | .i karbi ro snina'u lo stodi pe le snina'u                         |
-##   |                | .i karbi le re datnyvei poi selzba ku'o le selpu'i                      |
-##   |                | .i sisti sepi'o li 1 va'o lo nu su'o da frica                          |
-##   |                | .i le nu frica cu sinxa lo nu `Debian` pu galfi lo liste       |
-##   | `cll`          | tcidu lo papri be `CLL 1.1` noi selra'e ne'i pa vasru         |
-##   |                | .i lo cmene be le vasru cu se lidne le minde                               |
-##   |                | .i karbi lo snina'u pe le papri lo stodi pe le snina'u             |
-##   |                | .i ciska lo mupli .e lo notci ne'i `tests/cll/`                            |
-##   | `tatoeba`      | tcidu lo vreji pe `Tatoeba`                                    |
-##   |                | .i lo cmene be le vreji cu se lidne le minde                               |
-##   |                | .i karbi lo snina'u pe le vreji lo stodi pe le snina'u             |
-##   |                | .i ciska le stomupli .e lo notci ne'i `tests/sample_tatoeba/`           |
-##   |                | .i kancu lo jufra pe le mulvei ja'i ro seljdi gi'e cusku lo namcu   |
-##   | `wikipedia`    | tcidu lo terspu be fi `API` pe `Wikipedia`       |
-##   |                | .i `Wikipedia` selbau la lojban.                          |
-##   |                | .i le terspu cu zvati pa vasru                                           |
-##   |                | .i lo cmene be le vasru cu se lidne le minde                               |
-##   |                | .i karbi lo snina'u pe le terspu lo stodi pe le snina'u          |
-##   |                | .i ciska lo prosa .e lo notci ne'i `tests/articles_wikipedia/`             |
-##   | `translations` | cpacu `Alice` .e `Oz`                              |
-##   |                | .i punji le re prosa `build/translations/`                                 |
-##   |                | .i karbi ro snina'u lo stodi pe le snina'u                         |
-##   |                | .i kancu lo pagbu be le re prosa ja'i ro seljdi gi'e cusku lo namcu      |
-##   | `javascript`   | fanva le mulno genturfa'i fi `JavaScript`                      |
-##   |                | .i `src/javascript/bridge.nim` dunda le genturfa'i lo drata samtci      |
-##   |                | .i le xe fanva cu zvati `build/ricysoho.js`                           |
-##   |                | .i cusku lo judri .e lo ni le datnyvei cu barda                            |
-##   | `page`         | zbasu le papri pe lo tricu to `page.nim` toi                               |
-##   |                | .i le papri cu zvati `build/tree.html`                                     |
-##   |                | .i cusku lo judri .e lo snina'u .e lo ni le papri cu barda                 |
-##   | `drive`        | zbasu le samtci .e le papri gi'e jitro ro cipra pe `tests/browser/`        |
-##   |                | .i ro le cipra cu fasnu ne'i `headless Chromium`               |
-##   |                | .i `tools/browser.nim` gasnu le vi minde                                |
-##   | `system`       | cusku lo bakfu poi lo minde .e lo cipra cu nitcu ke'a                      |
-##   |                | .i ro linji cu cusku pa bakfu                                              |
-##   |----------------|----------------------------------------------------------------------------|
+##   |----------------|----------------------------------------------------------------------|
+##   | lo minde       | lo jalge                                                             |
+##   |----------------|----------------------------------------------------------------------|
+##   | `lists`        | tcidu `gismu.txt` .e `cmavo.txt` vu'o noi `lojban-common` punji ke'a |
+##   |                | .i karbi ro snina'u lo stodi pe le snina'u                           |
+##   |                | .i ciska le re datnyvei poi ponse lo klesi ku'o ne'i `src/`          |
+##   | `head`         | raptcidu `gismu.txt` .e `lujvo.txt` .e `cmavo.txt`                   |
+##   |                | .i karbi ro snina'u lo stodi pe le snina'u                           |
+##   |                | .i karbi le re datnyvei poi selzba ku'o le selpu'i                   |
+##   |                | .i sisti sepi'o li 1 va'o lo nu su'o da frica                        |
+##   |                | .i le nu frica cu sinxa lo nu `Debian` pu galfi lo liste             |
+##   | `cll`          | tcidu lo papri be `CLL 1.1` noi selra'e ne'i pa vasru                |
+##   |                | .i lo cmene be le vasru cu se lidne le minde                         |
+##   |                | .i karbi lo snina'u pe le papri lo stodi pe le snina'u               |
+##   |                | .i ciska lo mupli .e lo notci ne'i `tests/cll/`                      |
+##   | `tatoeba`      | tcidu lo vreji pe `Tatoeba`                                          |
+##   |                | .i lo cmene be le vreji cu se lidne le minde                         |
+##   |                | .i karbi lo snina'u pe le vreji lo stodi pe le snina'u               |
+##   |                | .i ciska le stomupli .e lo notci ne'i `tests/sample_tatoeba/`        |
+##   |                | .i kancu lo jufra pe le mulvei ja'i ro seljdi gi'e cusku lo namcu    |
+##   | `wikipedia`    | tcidu lo terspu be fi `API` pe `Wikipedia`                           |
+##   |                | .i `Wikipedia` selbau la lojban.                                     |
+##   |                | .i le terspu cu zvati pa vasru                                       |
+##   |                | .i lo cmene be le vasru cu se lidne le minde                         |
+##   |                | .i karbi lo snina'u pe le terspu lo stodi pe le snina'u              |
+##   |                | .i ciska lo prosa .e lo notci ne'i `tests/articles_wikipedia/`       |
+##   | `translations` | cpacu `Alice` .e `Oz`                                                |
+##   |                | .i punji le re prosa `build/translations/`                           |
+##   |                | .i karbi ro snina'u lo stodi pe le snina'u                           |
+##   |                | .i kancu lo pagbu be le re prosa ja'i ro seljdi gi'e cusku lo namcu  |
+##   | `javascript`   | fanva le mulno genturfa'i fi `JavaScript`                            |
+##   |                | .i `src/javascript/bridge.nim` dunda le genturfa'i lo drata samtci   |
+##   |                | .i le xe fanva cu zvati `build/ricysoho.js`                          |
+##   |                | .i cusku lo judri .e lo ni le datnyvei cu barda                      |
+##   | `page`         | zbasu le papri pe lo tricu to `page.nim` toi                         |
+##   |                | .i le papri cu zvati `build/tree.html`                               |
+##   |                | .i cusku lo judri .e lo snina'u .e lo ni le papri cu barda           |
+##   | `drive`        | zbasu le samtci .e le papri gi'e jitro ro cipra pe `tests/browser/`  |
+##   |                | .i ro le cipra cu fasnu ne'i `headless Chromium`                     |
+##   |                | .i `tools/browser.nim` gasnu le vi minde                             |
+##   | `system`       | cusku lo bakfu poi lo minde .e lo cipra cu nitcu ke'a                |
+##   |                | .i ro linji cu cusku pa bakfu                                        |
+##   |----------------|----------------------------------------------------------------------|
 ## ni'o le jitro samtci cu sisti sepi'o li 0 va'o lo nu le minde cu mulno
 ##   .i le jitro samtci cu sisti sepi'o li 1 va'o lo nu le minde cu fliba .a lo nu lo liste cu
 ##       frica .a lo nu pa cipra cu fliba

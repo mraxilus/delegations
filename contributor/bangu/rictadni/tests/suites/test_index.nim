@@ -529,7 +529,8 @@ suite "Internal: Index":
         "(dacti \"beta\" (tcita))", "(dacti \"beta\" (tcita datni))",
         "(dacti \"beta\" (tcita \"datni\" \"80\"))", "(dacti \"beta\" (tcita \"datni\" 0))",
         "(dacti \"beta\" (tcita \"datni\" 100))", "(dacti \"beta\" (tcita \"datni\" 5 5))",
-        "(dacti \"beta\" (stidi \"datni\"))", "(stidi \"cukta\" \"book\" 80)", "\"beta\""]:
+        "(dacti \"beta\" (stidi \"datni\"))", "(stidi \"cukta\" \"book\" 80)", "\"beta\"",
+        "(stidi \"beta\" (tcita \"datni\"))"]:
       for at in 0..2:  # each place among two good things
         var nodes = @["(dacti \"alpha\" (tcita \"datni\"))", "(dacti \"gamma\" (tcita \"datni\"))"]
         nodes.insert(node, at)

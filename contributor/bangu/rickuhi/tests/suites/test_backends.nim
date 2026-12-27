@@ -22,7 +22,7 @@ type Part {.pure.} = enum  ## Define calls whose answers share one digest.
 
 const  #  Fix digests, and texts beside shared ones.
   DIGESTS: array[Part, uint64] = [
-    14646636919249437562'u64, 574585150669221605'u64, 1656382102029340271'u64,
+    14646636919249437562'u64, 574585150669221605'u64, 6118692466226530590'u64,
     17240120002762314270'u64, 3654770288327272404'u64,
   ]
     ## Give FNV-1a of answers of each part, from native run.
@@ -40,9 +40,11 @@ const  #  Fix digests, and texts beside shared ones.
     "mi klma le zarci", "mi nelci le do", "mi klama .i do nelci le .i la .djan. cu klama",
     "zoi gy. sun .gy mi klama", "mi cusku lu do klama .i mi nelci le .i do sipna li'u",
     "mi cusku le lu coi .i klma .i coi li'u", "lu coi .i coi toi li'u",
+    "mi cusku «mi nelci le do»",
   ]
     ## List texts with fault, i.e. misspelled word, lost one, one among others and open quotation.
-    ##   Last three hold it inside quotation: alone, beside other one, and beside stray word.
+    ##   Last four hold it inside quotation: alone, beside other one, beside stray word, and beside
+    ##     quote marks of several bytes.
   TEXT_SLIP = "mi nelci le mlatu .i do viska le gerku .i ko'a citka lo plise"
   HEARD = [
     "mi,TAV,?a,d¿o?.i,ma,stu,zi,lo,DIN,ju", "mi,KLA,ma,le,ZAR,ci,.i,do,NEL,ci,la,DJAN",

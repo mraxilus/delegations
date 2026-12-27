@@ -16,14 +16,15 @@ from ricysoho/prose import RefusalText
 from ricysoho/samples import TEXT_TALE
 from ricysoho/samples/citri_lo_glibau import TEXT_ARTICLE
 from ricysoho/tanru import Refusal
-from ricysoho/terms import REASONS_UNIT, REASONS_WORD
+from ricysoho/terms import REASONS_UNIT, REASONS_WORD, stopped
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/[editor, frames, text_layers]
-from ../../src/browser/draw import nil
 from ../../src/browser/lessons import LESSON_KIND
-import ./[report, samples]
+from ../../src/browser/text_layers {.all.} import FIGURES_HELD, FIGURES_MOST,
+  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, TREES_MOST, WORKER
+import ./[report, samples, structure]
 
 
 type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
@@ -64,14 +65,18 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_PROBLEM = "lo mlatu xyzzq cu cu klama"
     ## pa valsi poi to'e curmi .e le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
+  TEXT_SIGNED = "li 3 du li 12"  ## pa sinxa cu sinxa re valsi to `D3 a` pe `#1101` toi
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
+  COUNT_FAR = 119  ## lo ni lo ju'agri cu bavla'i le pamoi gi'e darno le se viska be le tricu
   TEXTS_DEEP = [
     (text: "mi djica lo " & "nu ".repeat(28) & "klama\n\nmi klama", word: "nu"),
     (text: "mi djica lo " & "nu ".repeat(26) & "klama lo zarci\n\nmi klama", word: "zarci"),
+    (text: "mi cusku " & "lu ".repeat(30) & "coi\n\nmi klama", word: "lu"),
   ]
     ## lo re ju'agri .e le valsi poi se sinxa
     ##   .i du'e gensu'a cu vasru pa stuzi pe le pamoi po'o to `DEPTH_MOST` pe `grammar.nim` toi
     ##   .i le stuzi pe le remoi cu zvati ba le romoi valsi pe le pamoi ju'agri
+    ##   .i le cimoi cu vasru du'e nu sitna poi no da fanmo
   TEXT_RELATIVE = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica " &
       "lo nu klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"
     ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
@@ -114,6 +119,19 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i pa ju'agri cu vasru zo se .e pa namcu
   COUNT_PARAGRAPHS_PARTS = 40
     ## lo klani be lo ju'agri pe le selci'a poi le gunka cu spuda ke'a ta'i lo pagbu to `#1430` toi
+  COUNT_PARAGRAPHS_WAITING = 800
+    ## lo klani be lo ju'agri pe pa selci'a poi le gunka cu tcidu ke'a ze'a lo nu le tricu be le
+    ##     pamoi ju'agri cu se pixra
+  PLACES_TAB = [(0.0, 0.0), (0.0, 1.0), (0.4, 0.5), (0.5, 0.2), (1.0, 1.0)]
+    ## re frinu poi le cipra cu muvdu fi ke'a
+    ##   .i le pamoi cu srana le ni ganra
+    ##   .i le remoi cu srana le ni clani
+  TOP_TREE_MOVED = 40.0  ## le ni muvdu le tricu ca lo nu le cipra cu catlu le pamoi ju'agri
+  SLICES_NEAR_MOST = 6
+    ## le traji klani be lo pagbu be pa clani linji be fi `NIF` be'o poi le skami cu ganra ke'a
+  COUNT_STEPS_TAB = 12  ## lo klani be lo pagbu be le cipra be'o poi vasru lo cunso nu cenba
+  COUNT_TREE_LEAST = 40
+    ## le traji cmalu klani be lo dacti be le tricu poi le papri cu kancu ke'a to `IX.3` toi
   COUNT_PARAGRAPHS_FAR = 200
     ## lo klani be lo ju'agri pe pa selci'a poi zmadu le se viska to `#1457D1` toi
     ##   .i le ni clani be ro ju'agri kei cu zmadu le ni clani be le se viska
@@ -132,7 +150,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo klani be lo pixra poi le cipra cu denpa ke'a ba lo nu muvdu le papri to `#1457D4 a` toi
     ##   .i ri zmadu le klani be lo pixra poi le papri cu pilno ke'a lo nu pixra ro pagbu poi jibni
   FRAMES_HELD = 2
-    ## lo klani be lo pixra poi le papri cu denpa ke'a pu lo nu jmina le klesi `held` to `held` toi
+    ## lo klani be lo pixra poi le cipra cu denpa ke'a pu lo nu merli ro darno girzu
   WAIT_BOOK = 36000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
@@ -150,17 +168,36 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji klani be lo nu pa nu tcidu cu fukpi le selci'a
     ##   .i ro nu fukpi cu se kancu va'o lo nu ke'a klani su'o lo mijyfi'u be le selci'a
   COUNT_BESIDE = 12  ## le klani be lo fukpi be `TEXT_RELATIVE` poi le korbi na vasru ro ke'a
+  COUNT_ABOVE = 60
+    ## le klani be lo ju'agri poi so'i ri darno le se viska gi'e se ki'u bo ponse no pixra
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
-  HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
+  HEIGHT_FRAME = 734.0  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
+  HEIGHT_PHONE = $HEIGHT_FRAME & "px"
+  HEIGHT_LOW = "320px"  ## le ni clani be pa tordu korbi
+  SIZE_TOUCH = 44.0  ## le traji cmalu ni clani be pa batke poi pa degji cu pencu ke'a to `px` toi
+  HEIGHT_TURNED = 390.0  ## le ni clani be le korbi pe pa fonxa poi se carna to `WIDTH_PHONE` toi
+  HEIGHT_KEYED = 398.0  ## le ni clani be le pagbu be `HEIGHT_FRAME` poi pa jbobatke na gapru ke'a
+  GAP_EDGE = 6.0  ## le ni pa valsi cu jibni le korbi be le se viska
+  OFFSET_KEYED = 120.0  ## le ni le samtci cu muvdu `visualViewport` ne'i le papri
+  TEXT_WIDE = "mi klama " & "le zarci .e ".repeat(60) & "le zdani"
+    ## pa jufra poi zmadu ro korbi pe `WIDTHS_WINDOW` lo ka ganra
+  TEXT_STOPPED = "lo mlatu cu cu klama"  ## pa jufra poi le gerna cu sisti bu'u le remoi zo cu
+  TEXT_WRAPPED = "mi klama " & "le zarci .e ".repeat(20) & "le zdani"
+    ## pa jufra poi le klani be lo linji be ke'a cu srana le ni ganra be le korbi
+  MARGINS_MOST = 80.0  ## le traji ni ganra be le re kunti mlana be le se ciska be'o .e le grana
+  HEIGHT_VIEW_LEAST = 200.0  ## le traji cmalu ni clani be le tanxe pe le tricu ne'a pa karda
+  COUNT_STEPS_SIDE = 6  ## le klani be lo nu muvdu le papri ca lo nu le mlana cu kalri
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
-  WIDTH_BESIDE = "1200px"  ## le ni ganra be le korbi poi le karda cu lamji le se ciska ne'i ke'a
-  WIDTH_WIDEST = "2400px"
-    ## le ni ganra be pa korbi poi banzu lo nu le se ciska cu ganra 100 lerfu po'u `0`
-  WIDTHS_NARROWER = ["1800px", "1300px", "800px", "390px"]
-    ## ro ni ganra be lo korbi poi le cipra cu cenba fi ke'a ba `WIDTH_WIDEST`
-  CHARS_LINE = 100
-    ## le klani be lo lerfu po'u `0` poi le linji be le se ciska cu vasru ke'a pu lo nu katna to
-    ##     `#1395` toi
+  WIDTH_HALF = "960px"  ## le ni ganra be le xadba be pa skami poi ganra li 1920
+  WIDTH_BESIDE = "1200px"  ## le ni ganra be pa barda korbi
+  WIDTHS_WINDOW = ["2400px", "1920px", "1300px", "800px", "390px"]
+    ## ro ni ganra be lo korbi poi le se ciska cu mulno ke'a to `#1431` toi
+  STARTS_LANGUAGE = [(kept: "jbo", asked: @[cstring("en-GB")], code: "jbo"),
+      (kept: "", asked: @[cstring("fr"), "jbo", "en"], code: "jbo"),
+      (kept: "en", asked: @[cstring("jbo")], code: "en"),
+      (kept: "", asked: @[cstring("fr"), "de"], code: "en")]
+    ## le bangu poi le samtci cu ralte ke'a .e ro bangu poi le samtci cu cpedu ke'a .e le bangu poi
+    ##     le papri cu cfari ta'i ke'a
   WIDTH_WRAPPED = "320px"
     ## le ni ganra be le se ciska poi su'o pa linji pe `TEXT_RELATIVE` cu pagbu re linji ke'a
   LABELS_APART_LEAST = 9.5
@@ -297,6 +334,20 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le klani be lo se viska poi le cipra pe lo nu pixra pa pagbu cu muvdu le papri ke'a
     ##   .i ri zmadu le ni clani be pa pagbu
     ##   .i se ki'u bo pa nu muvdu cu pixra su'o pa pagbu
+  PARAGRAPHS_FAR = 700
+    ## le klani be lo cmalu ju'agri poi vasru 2800 valsi .e so'o girzu
+  SENTENCES_NEAR = 300  ## le klani be lo jufra poi vasru 5 valsi gi'e te gunma so'o girzu
+  VISITS_FAR = 2
+    ## le klani be lo nu le se viska cu klama pa girzu gi'e cliva ri pu lo nu cenba ri
+  SENTENCES_READ = [(60, 40), (40, 60)]
+    ## le klani be lo jufra poi pu se tcidu .e le klani be lo jufra poi se jmina
+  EDITS_LEVEL = 4  ## le klani be lo pamoi nu ciska poi na cenba le ni clani be le se ciska
+  COPIES_PLACE_MOST = 20
+    ## le traji klani be lo nu fukpi ca lo nu le papri cu karbi le stuzi be le se viska po'o
+    ##   .i pa nu sisku lo pagbu cu fukpi ji'i 1 ki'o roi
+  SYLLABLES_WIDE = 100  ## le klani be lo krefu pe pa valsi poi zmadu le se viska lo ka ganra
+  HEIGHT_FIRST_MOST = 1.3  ## le traji parbi be le ni clani be le pamoi pagbu fi pa drata
+  FRAMES_LATE = 4  ## le klani be lo pixra poi pa se spuda cu denpa ke'a
   FRAMES_LOADS_STILL = 3
     ## lo klani be lo pixra poi le papri cu pixra no pagbu ze'a ke'a pu lo nu le cipra cu kancu
   LOADS_INDEXES_GROWTH_MOST = 1.02
@@ -628,12 +679,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     "Read of book replaces each unit near view once, and worker posts each word of book once",
     "Each unit lies in one chunk, each chunk of two or more units holds at most twice " &
         "`WORDS_CHUNK` words, each far chunk declares containment of its layout and paint and " &
-        "no unit does, and each held chunk keeps height that browser laid out",
+        "no unit does, and each chunk holds height of its units, which read does not change",
     "Loader watches chunks of units alone, and no unit",
     "Scroll loads units in view first, one unit in each frame, and reads position of each unit " &
         "once in each frame",
-    "Edit of read book posts paragraph that it changes alone, and structure posts tree of each " &
-        "paragraph in parts of bounded length",
+    "Edit of read book posts paragraph that it changes alone, structure posts nothing, and tab " &
+        "of tree posts drawing of one paragraph, or sizes for text of bounded length",
     "Edit of read book replaces drawn units and index of paragraph that it changes alone",
     "Scroll during read of edited book finds view with no hit test of point",
     "Each edit of read book at its first, middle or last paragraph leaves index equal to index " &
@@ -775,6 +826,57 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc unitsLifted(): seq[int] {.importjs: "(function() { " &
+  "var count = function(s) { var all = Array.from(document.querySelectorAll(s)); " &
+  "return [all.length, all.filter(function(u) { " &
+  "return getComputedStyle(u).transform !== 'none'; }).length]; }; " &
+  "return count('.editor .unit:not(.off)').concat(count('.editor .unit.off')); })()".}
+  ## le klani be ro pagbu poi se pixra .e le klani be ro pagbu poi se pixra gi'e ponse `transform`
+  ##   .i ji'a le re klani cu srana ro pagbu poi na se pixra
+proc widthScrolled(node: JsObject): int {.importjs: "((n) => n.scrollWidth - n.clientWidth)(#)".}
+  ## le ni ganra be lo se vasru be le dacti poi le prenu cu nitcu lo nu muvdu fi ke'a
+proc heightsPlain(): seq[float] {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit.off')).map(function(u) { return parseFloat(u.style.height) / " &
+  "Math.max(1, u.view.units[u.u].last - u.view.units[u.u].first + 1); }))".}
+  ## le ni clani be pa valsi ne'i ro pagbu poi na se pixra
+proc elsewhereWatched() {.importjs: "(function() { var w = window.elsewhereHeld = { count: 0 }; " &
+  "var editor = document.getElementById('editor'), n = getSelection().focusNode; " &
+  "w.own = (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
+  "w.units = Array.from(editor.querySelectorAll('.unit')); " &
+  "w.take = function(l) { l.forEach(function(r) { var t = r.target.nodeType === 1 ? r.target : " &
+  "r.target.parentElement, u = t && t.closest('.unit'); if (!u || u === w.own) return; " &
+  "if (r.type === 'attributes' && (t === u || r.attributeName.indexOf('data-') === 0)) return; " &
+  "w.count += 1; }); }; w.observer = new MutationObserver(w.take); " &
+  "w.observer.observe(editor, { attributes: true, characterData: true, childList: true, " &
+  "subtree: true }); })()".}
+  ## cfari lo nu kancu ro nu cenba ne'i ro pagbu poi le korbi na zvati ke'a
+  ##   .i lo stuna'u ne'i lo ckaji .e le klesi be pa pagbu na se kancu
+proc elsewhereCounted(): seq[int] {.importjs: "(function() { var w = window.elsewhereHeld; " &
+  "w.take(w.observer.takeRecords()); w.observer.disconnect(); " &
+  "var editor = document.getElementById('editor'); return [w.count, " &
+  "w.units.filter(function(u) { return !editor.contains(u); }).length]; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu cenba .e le klani be lo pagbu poi se vimcu
+proc unitsStale(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
+  ".filter(function(u) { return u.is_stale === true; }).length)".}
+  ## le klani be lo pagbu poi jgari le pu pixra be vo'a gi'e denpa le cnino
+proc hostsAmiss(text: cstring): int {.importjs: "(function(t) { var n = 0; " &
+  "document.querySelectorAll('.editor .unit [data-s]').forEach(function(h) { " &
+  "var u = h.closest('.unit'), at = u.view.s + u.start + (+h.dataset.s); " &
+  "var own = h.tagName === 'BR' ? '\\n' : h.textContent; " &
+  "if (t.slice(at, at + own.length) !== own) n += 1; }); return n; })(#)".}
+  ## le klani be lo stuzi poi vasru lo lerfu poi na zvati le stuzi be ri ne'i `text`
+proc unitsAfter(): int {.importjs: "(function() { " &
+  "var all = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
+  "return all.filter(function(u) { return u.classList.contains('after'); }).length; })()".}
+  ## le klani be lo pagbu poi zvati ba lo nu le gerna cu sisti
+proc wordsDrawn(): seq[(int, bool)] {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit:not(.off) .w')).map(function(n) { " &
+  "return { Field0: +n.dataset.w, Field1: parseFloat(getComputedStyle(n).opacity) < 1 }; }))".}
+  ## le stuna'u be ro valsi poi se pixra .e le du'u ri kandi
+proc unitsSeen(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
+  ".filter(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom > 0 && r.top < innerHeight; }).length)".}
+  ## le klani be lo pagbu poi se viska
 proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
   ## cusku fi le papri fe lo du'u le prenu cu cliva ri
   ##   .i le papri cu ralte le selci'a gi'e na denpa lo temci
@@ -920,6 +1022,33 @@ proc textAfter(selector: cstring): cstring {.importjs: "(function(s) { " &
   "if (b.compareDocumentPosition(all[k]) & Node.DOCUMENT_POSITION_FOLLOWING) " &
   "return all[k].textContent; return ''; })(#)".}
   ## le selci'a be le pamoi `tk` poi zvati ba le dacti poi mapti `selector`
+proc queryAllIn(node: JsObject, selector: cstring): seq[JsObject]
+    {.importjs: "Array.from(#.querySelectorAll(#))".}
+  ## ro dacti poi mapti `selector` gi'e zvati `node`
+proc marksAmiss(svg: JsObject, seen, whole: cstring): seq[int] {.importjs:
+  "(function(s, a, b) { var read = function(n) { " &
+  "return Array.from(n.children).map(function(c) { return c.outerHTML; }); }; " &
+  "var made = function(m) { var n = s.cloneNode(false); n.innerHTML = m; return read(n); }; " &
+  "var own = read(s), kept = new Set(own), all = new Set(made(b)); " &
+  "return [made(a).filter(function(c) { return !kept.has(c); }).length, " &
+  "own.filter(function(c) { return !all.has(c); }).length]; })(#, #, #)".}
+  ## le klani be lo selpu'i pe `seen` poi na zvati `svg`
+  ##   .i ji'a le klani be lo selpu'i pe `svg` poi na zvati `whole`
+proc sizeSvg(svg: JsObject): seq[int] {.importjs:
+  "((s) => [+s.getAttribute('width'), +s.getAttribute('height')])(#)".}
+  ## le ni ganra .e le ni clani be pa pixra
+proc touchesIn(node, host: JsObject): bool {.importjs: "(function(n, h) { " &
+  "var a = n.getBoundingClientRect(), b = h.getBoundingClientRect(); " &
+  "return a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right; " &
+  "})(#, #)".}
+  ## jdice lo du'u `node` cu se viska ne'i `host`
+proc linesSkipped(): int {.importjs:
+  "(Array.from(document.getElementById('view-nif').querySelectorAll('.line'))" &
+  ".filter(function(n) { return !n.checkVisibility({ contentVisibilityAuto: true }); }).length)".}
+  ## le klani be lo linji be fi `NIF` poi le samtci na ganra ke'a
+proc selectedText(node: JsObject): cstring {.importjs: "(function(n) { var s = getSelection(); " &
+  "s.selectAllChildren(n); var t = s.toString(); s.removeAllRanges(); return t; })(#)".}
+  ## le selci'a poi le samtci cu fukpi ke'a va'o lo nu le prenu cu cuxna ro panzi be `node`
 proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
   ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
 proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
@@ -927,6 +1056,15 @@ proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
 proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
   "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
   ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
+proc blanksWatched(node: JsObject, selector: cstring) {.importjs: "(function(n, s) { " &
+  "var w = window.blanksHeld = { count: 0 }; w.observer = new MutationObserver(function() { " &
+  "if (!n.querySelector(s)) w.count += 1; }); " &
+  "w.observer.observe(n, { childList: true, subtree: true }); })(#, #)".}
+  ## cfari lo nu kancu ro nu `node` cu vasru no dacti poi mapti `selector`
+  ##   .i pa nu kancu cu fasnu ba ro gunka poi cenba `node`
+proc blanksCounted(): int {.importjs:
+  "(function() { var w = window.blanksHeld; w.observer.disconnect(); return w.count; })()".}
+  ## sisti lo nu kancu gi'e dunda le se kancu
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
@@ -1007,15 +1145,36 @@ proc chunksContained(): seq[int] {.importjs: "(function() { " &
   ## le klani be ro pagbu .e lo pagbu poi zvati pa girzu .e lo pagbu poi ponse le klesi pe
   ##     `content-visibility` ku'o .e lo darno girzu .e lo darno girzu poi ponse le klesi ku'o
   ##     .e ro girzu
-proc chunksHeightsHeld(): seq[int] {.importjs: "(function() { " &
-  "var chunks = Array.from(document.getElementById('editor').querySelectorAll('.chunk.held')); " &
+proc chunksHeights(): seq[int] {.importjs: "(function() { " &
+  "var chunks = Array.from(document.getElementById('editor').querySelectorAll('.chunk')); " &
+  "var far = chunks.filter(function(c) { return c.classList.contains('far'); }); " &
   "var heights = chunks.map(function(c) { return c.getBoundingClientRect().height; }); " &
-  "chunks.forEach(function(c) { c.classList.remove('far'); }); var n = 0; " &
-  "chunks.forEach(function(c, i) { " &
-  "if (Math.abs(c.getBoundingClientRect().height - heights[i]) > 0.5) n += 1; }); " &
-  "chunks.forEach(function(c) { c.classList.add('far'); }); return [chunks.length, n]; })()".}
-  ## le klani be ro girzu pe le klesi `held` .e le klani be ro girzu poi le ni clani be ke'a cu
-  ##     cenba ca lo nu vimcu le klesi `far`
+  "far.forEach(function(c) { c.classList.remove('far'); }); " &
+  "var sums = chunks.map(function(c) { return Array.from(c.children).reduce(function(a, u) { " &
+  "return a + u.getBoundingClientRect().height; }, 0); }); " &
+  "far.forEach(function(c) { c.classList.add('far'); }); " &
+  "return [far.length, sums.filter(function(h, i) { " &
+  "return Math.abs(h - heights[i]) > 0.5 + chunks[i].children.length / 64; }).length]; })()".}
+  ## le klani be ro girzu pe le klesi `far` .e le klani be ro girzu poi le ni clani be ke'a na du
+  ##     le sumji be le ni clani be ro pagbu be ri
+  ##   .i le skami cu vimcu su'e `1/64 px` le ni clani be ro pagbu
+proc chunkShown(k: int): int {.importjs: "(function(k) { var u = document.getElementById(" &
+  "'editor').querySelectorAll('.chunk')[k].firstChild; u.scrollIntoView(); " &
+  "return u.view.s + u.view.units[u.u].s; })(#)".}
+  ## muvdu le se viska le pamoi pagbu be le girzu `k` gi'e dunda le stuzi be le krasi be ri
+proc heightChunk(k: int): float {.importjs: "(document.getElementById('editor')" &
+  ".querySelectorAll('.chunk')[#].firstChild.getBoundingClientRect().height)".}
+  ## le ni clani be le pamoi pagbu be le girzu `k`
+proc chunksWatched() {.importjs: "(function() { window.chunksHeld = Array.from(" &
+  "document.getElementById('editor').querySelectorAll('.chunk.far')).map(function(c) { " &
+  "return [c, c.getBoundingClientRect().height]; }); })()".}
+  ## ralte ro girzu pe le klesi `far` .e le ni clani be ri
+proc chunksMoved(): seq[int] {.importjs: "(function() { var all = window.chunksHeld.filter(" &
+  "function(it) { return it[0].isConnected && it[0].classList.contains('far'); }); " &
+  "return [all.length, all.filter(function(it) { " &
+  "return Math.abs(it[0].getBoundingClientRect().height - it[1]) > 0.5; }).length]; })()".}
+  ## le klani be ro girzu poi ca'o darno gi'e se ralte `chunksWatched` ku'o .e le klani be ro girzu
+  ##     poi le ni clani be ke'a cu cenba
 proc observersWatched() {.importjs: "(function() { if (window.observedHeld) return; " &
   "var held = window.observedHeld = []; var f = IntersectionObserver.prototype.observe; " &
   "IntersectionObserver.prototype.observe = function(t) { held.push(t); " &
@@ -1101,6 +1260,15 @@ proc answersTurned() {.importjs: "(function() { var w = window.answersHeld; if (
 proc answersCounted(): int {.importjs:
   "(function() { var w = window.answersHeld; w.on = false; return w.count; })()".}
   ## sisti lo nu fatne gi'e dunda le klani be lo se spuda poi vasru so'u ju'agri
+proc answersLate(frames: int) {.importjs: "(function(n) { var w = window.lateHeld; if (!w) { " &
+  "w = window.lateHeld = { frames: 0 }; var post = Worker.prototype.postMessage; " &
+  "Worker.prototype.postMessage = function() { var worker = this; if (!worker.is_late) { " &
+  "worker.is_late = true; var f = worker.onmessage; worker.onmessage = function(e) { " &
+  "var left = w.frames, go = function() { if (left-- > 0) requestAnimationFrame(go); " &
+  "else f.call(worker, e); }; go(); }; } return post.apply(this, arguments); }; } " &
+  "w.frames = n; })(#)".}
+  ## cfari lo nu ro se spuda be le gunka cu denpa pa klani be lo pixra
+  ##   .i li 0 cu sisti ri
 proc wordsWatched() {.importjs: "(function() { window.wordsHeld = { count: 0, " &
   "seen: new WeakSet() }; if (window.wordsGetter) return; " &
   "var d = window.wordsGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); " &
@@ -1115,7 +1283,7 @@ proc wordsWatched() {.importjs: "(function() { window.wordsHeld = { count: 0, " 
 proc wordsCounted(): int {.importjs: "(function() { var h = window.wordsHeld; " &
   "window.wordsHeld = null; return h.count; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo valsi poi le gunka cu benji
-proc partsWatched() {.importjs: "(function() { window.partsHeld = { sizes: [], " &
+proc partsWatched() {.importjs: "(function() { window.partsHeld = { sizes: [], pieces: [], " &
   "seen: new WeakSet() }; if (window.partsGetter) return; " &
   "var d = window.partsGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); " &
   "Object.defineProperty(MessageEvent.prototype, 'data', { configurable: true, " &
@@ -1123,12 +1291,19 @@ proc partsWatched() {.importjs: "(function() { window.partsHeld = { sizes: [], "
   "if (h && v && typeof v === 'object' && v.paragraphs && !h.seen.has(this)) { " &
   "h.seen.add(this); var n = 0, most = 0; v.paragraphs.forEach(function(b) { " &
   "n += b.e - b.s; most = Math.max(most, b.e - b.s); }); h.sizes.push([n, most]); } " &
+  "if (h && v && typeof v === 'object' && v.pieces && !h.seen.has(this)) { h.seen.add(this); " &
+  "h.pieces.push(v.pieces.map(function(b) { return [b.k, b.is_drawn ? 1 : 0]; })); } " &
   "return v; } }); })()".}
   ## cfari lo nu kancu le klani be ro se spuda be le gunka ta'i `UTF-16`
   ##   .i ro cmima cu vasru le klani be ro ju'agri .e le klani be le traji ju'agri
-proc partsCounted(): seq[JsObject] {.importjs: "(function() { var h = window.partsHeld; " &
-  "window.partsHeld = null; return h ? h.sizes : []; })()".}
-  ## sisti lo nu kancu gi'e dunda le klani be ro se spuda
+  ##   .i ji'a ro se spuda poi vasru lo tricu cu se liste ta'i le stuna'u be ro ju'agri
+proc partsCounted(): seq[JsObject] {.importjs:
+  "(function() { var h = window.partsHeld; return h ? h.sizes : []; })()".}
+  ## le klani be ro se spuda poi vasru lo valsi
+proc piecesCounted(): seq[seq[seq[int]]] {.importjs: "(function() { var h = window.partsHeld; " &
+  "window.partsHeld = null; return h ? h.pieces : []; })()".}
+  ## sisti lo nu kancu gi'e dunda le stuna'u be ro ju'agri pe ro se spuda poi vasru lo tricu
+  ##   .i le remoi namcu cu du li 1 va'o lo nu le se spuda cu vasru ro selpu'i be le tricu
 proc loadsWatched() {.importjs: "(function() { var w = window.loadsHeld; if (!w) { " &
   "w = window.loadsHeld = { on: false, frame: 0, loads: [] }; " &
   "var f = Element.prototype.replaceWith; " &
@@ -1224,6 +1399,12 @@ proc clipboardFaked() {.importjs: "(function() { window.clipboardHeld = ''; try 
   ## basti le vreji pe le samtci pa vreji poi le cipra cu tcidu ke'a
 proc clipboardHeld(): cstring {.importjs: "String(window.clipboardHeld || '')".}
   ## le selci'a poi le papri pu fukpi ke'a
+proc isBlankInEditor(): bool {.importjs: "(function() { window.scrollTo(0, 0); " &
+    "var b = document.querySelector('.blank').getBoundingClientRect(), " &
+    "e = document.getElementById('editor'), r = e.getBoundingClientRect(); " &
+    "return Math.abs(b.left - r.left) < 1 && b.top >= r.top && b.bottom <= r.bottom && " &
+    "e.contains(document.elementFromPoint(b.left + 5, (b.top + b.bottom) / 2)); })()".}
+  ## jdice lo du'u le selci'a pe le kunti tanxe cu cpana ri gi'e fanta no nu samcu'a ri
 proc cramped(selector, height: cstring): int {.importjs: "(function(s, h) { " &
     "var box = document.querySelector(s); box.style.maxHeight = h; " &
     "var n = Array.from(box.querySelectorAll('[role=option], .grp')).filter(function(r) { " &
@@ -1236,9 +1417,9 @@ proc barsHidden(): int {.importjs: "Array.from(document.querySelectorAll(" &
     "return n.getBoundingClientRect().height === 0 || " &
     "(cell && getComputedStyle(cell).visibility === 'hidden'); }).length".}
   ## kancu lo pagbu be lo linji poi le se ciska cu mipri ke'a
-proc visibility(selector: cstring): cstring {.importjs:
-    "getComputedStyle(document.querySelector(#)).visibility".}
-  ## le selci'a pe `visibility` pe le dacti poi mapti `selector`
+proc displayed(selector: cstring): cstring {.importjs:
+    "getComputedStyle(document.querySelector(#)).display".}
+  ## le selci'a pe `display` pe le dacti poi mapti `selector`
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
@@ -1249,6 +1430,16 @@ proc isFramed(): bool {.importjs: "(window.parent !== window)".}
 proc isReadyFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
     "var w = f.contentWindow; return !!(w && w.isSettled && w.isSettled()); })(#)".}
   ## jdice lo du'u le papri pe le korbi cu pixra lo se tcidu pe le ca selci'a
+proc askedFramed(frame: JsObject, codes: openArray[cstring]): Future[void] {.importjs:
+    "(function(f, c) { return fetch('/').then(function(r) { return r.text(); }).then(" &
+    "function(t) { f.srcdoc = t.replace('<head>', '<head><script>Object.defineProperty(' + " &
+    "'navigator, \"languages\", { value: ' + JSON.stringify(c) + ' })<' + '/script>'); " &
+    "return new Promise(function(done) { f.onload = done; }); }); })(#, #)".}
+  ## le papri cu cfari ne'i le korbi ne'i pa samtci poi cpedu ro bangu pe `codes`
+  ##   .i pa samtci ne'i le krasi be le papri cu galfi `navigator.languages`
+  ##   .i ki'u bo pa cnino papri cu cirko ro cenba be le pu papri pe le korbi
+proc storedLanguage(code: cstring) {.importjs: "localStorage.setItem('ricysoho-language', #)".}
+  ## le samtci cu ralte le bangu `code`
 proc drawnFramed(frame: JsObject, text: cstring) {.importjs: "#.contentWindow.drawnText(#)".}
   ## pixra `text` ne'i le papri pe le korbi
 proc wordFramed(frame: JsObject, text: cstring): JsObject {.importjs: "(function(f, t) { " &
@@ -1266,24 +1457,97 @@ proc caretBottomFramed(frame: JsObject): float {.importjs: "(function(f) { " &
   "if (!r.height) r = (n.nodeType === 3 ? n.parentElement : n).getBoundingClientRect(); " &
   "return r.bottom; })(#)".}
   ## le dizlo be le linji pe le korbi be le selci'a ne'i le papri pe le korbi
-proc widthTextFramed(frame: JsObject): float {.importjs:
-    "#.contentDocument.querySelector('.text').getBoundingClientRect().width".}
-  ## le ni ganra be le se ciska pe le papri pe le korbi to `px` toi
-proc widthCharsFramed(frame: JsObject, count: int): float {.importjs: "(function(f, n) { " &
-    "var d = f.contentDocument, s = d.createElement('span'); " &
-    "s.style.font = f.contentWindow.getComputedStyle(d.querySelector('.flow')).font; " &
-    "s.style.whiteSpace = 'pre'; s.style.position = 'absolute'; s.textContent = '0'.repeat(n); " &
-    "d.body.append(s); var w = s.getBoundingClientRect().width; s.remove(); return w; })(#, #)".}
-  ## le ni ganra be `count` lerfu po'u `0` ne'i le ratcu pe le se ciska pe le korbi to `px` toi
 proc isSidewaysFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
     "var d = f.contentDocument, e = d.scrollingElement, n = d.getElementById('editor'); " &
     "return e.scrollWidth > e.clientWidth + 0.5 || " &
     "(n !== null && n.scrollWidth > n.clientWidth + 0.5); })(#)".}
   ## jdice lo du'u le papri .a `#editor` pe le korbi cu ka'e muvdu fi le zunle .a le pritu
-proc positionFramed(frame: JsObject, selector: cstring): cstring {.importjs: "(function(f, s) { " &
-    "var n = f.contentDocument.querySelector(s); " &
-    "return n ? f.contentWindow.getComputedStyle(n).position : ''; })(#, #)".}
-  ## le selci'a pe `position` pe le dacti poi mapti `selector` ne'i le korbi
+proc linesFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, out = [0, 0], " &
+    "right = d.querySelector('.editor .flow').getBoundingClientRect().right; " &
+    "d.querySelectorAll('.editor .unit:not(.off)').forEach(function(u) { var was = null; " &
+    "u.querySelectorAll('.tk').forEach(function(n) { var r = n.getBoundingClientRect(); " &
+    "if (was && r.top > was.bottom - 1) { out[0]++; " &
+    "if (was.right + r.width < right - 1) out[1]++; } " &
+    "was = r; }); }); return out; })(#)".}
+  ## le klani be lo linji poi se katna ne'i le korbi
+  ##   .i le remoi namcu cu kancu ro linji poi le bavla'i valsi cu ka'e se vasru ke'a
+proc leftsFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight; " &
+    "return Array.from(f.contentDocument.querySelectorAll('.editor .w')).map(function(n) { " &
+    "var r = n.getBoundingClientRect(); return r.bottom < 0 || r.top > h ? '' : " &
+    "n.textContent + r.left.toFixed(1); }).filter(Boolean); })(#)".}
+  ## ro valsi poi se viska ne'i le korbi ku'o .e le zunle be ri
+proc stateFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight; return Array.from(f.contentDocument.querySelectorAll(" &
+    "'.editor .cell i .fill, .editor .cell i b')).map(function(n) { " &
+    "var r = n.getBoundingClientRect(); return r.bottom < 0 || r.top > h ? '' : [r.left, r.top, " &
+    "r.width].map(function(x) { return x.toFixed(1); }).join(' ') + ' ' + n.textContent; })" &
+    ".filter(Boolean).sort(); })(#)".}
+  ## le stuzi .e le ni ganra .e le selci'a be ro tanxe .e ro cmene poi se viska ne'i le korbi
+proc wordShownFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight; " &
+    "var far = function(n) { var r = n.getBoundingClientRect(); " &
+    "return Math.abs(r.top - h / 2); }; " &
+    "return Array.from(f.contentDocument.querySelectorAll('.editor .w')).filter(function(n) { " &
+    "var r = n.getBoundingClientRect(); return r.top > 60 && r.bottom < h && r.left < 150 && " &
+    "n.textContent.length > 1; }).sort(function(a, b) { return far(a) - far(b); })[0] || null; " &
+    "})(#)".}
+  ## le valsi poi traji lo ka jibni le midju be le se viska ne'i le korbi
+proc caretedFramed(word: JsObject) {.importjs: "(function(n) { " &
+    "var d = n.ownerDocument; d.defaultView.getSelection().collapse(" &
+    "d.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode(), 0); })(#)".}
+  ## punji le korbi le krasi be `word` ta'i le samtci poi pa nu samcu'a cu rinka ke'a
+proc viewLowered(view: JsObject, top, height: float) {.importjs: "(function(w, t, h) { " &
+    "var v = w.visualViewport; " &
+    "Object.defineProperty(v, 'height', { value: h, configurable: true }); " &
+    "Object.defineProperty(v, 'offsetTop', { value: t, configurable: true }); " &
+    "v.dispatchEvent(new Event(t ? 'scroll' : 'resize')); })(#, #, #)".}
+  ## `visualViewport` pe le korbi cu cusku le stuzi `top` .e le ni clani `height`
+  ##   .i simsa pa nu pa jbobatke cu kalri
+  ##   .i ki'u bo `headless Chromium` cu ponse no jbobatke
+proc zoomed(view: JsObject, scale: float) {.importjs: "(function(w, s) { " &
+    "Object.defineProperty(w.visualViewport, 'scale', { value: s, configurable: true }); " &
+    "})(#, #)".}
+  ## le korbi cu simsa pa se viska poi le prenu pu barda pixra ke'a ta'i lo degji
+proc cutFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
+    "var d = f.contentDocument; return ['.side', '[id=lesson]'].some(function(s) { " &
+    "var n = d.querySelector(s); return n.scrollHeight > n.clientHeight + 1 && " &
+    "!/auto|scroll/.test(f.contentWindow.getComputedStyle(n).overflowY); }); })(#)".}
+  ## jdice lo du'u le mlana cu mipri pa pagbu be le karda gi'e na se muvdu ne'i vo'a
+proc inheritedFramed(frame: JsObject): cstring {.importjs: "(function(f) { " &
+    "var s = f.contentWindow.getComputedStyle(f.contentDocument.querySelector('.editor')); " &
+    "return ['--side', '--side-structure', '--view-top', '--view-height'].map(function(n) { " &
+    "return s.getPropertyValue(n); }).join('|'); })(#)".}
+  ## ro namcu poi le mlana cu pilno ke'a gi'e klama le se ciska ji'a
+  ##   .i pa nu cenba pa ri cu rinka lo nu le samtci cu jarco ro dacti be le se ciska za'u re'u
+proc closesWatched(frame: JsObject) {.importjs: "(function(f) { var w = f.contentWindow; " &
+    "w.closesSeen = new w.MutationObserver(function() {}); " &
+    "w.closesSeen.observe(f.contentDocument.querySelector('.page'), { attributes: true, " &
+    "attributeFilter: ['class'], attributeOldValue: true }); })(#)".}
+  ## cfari lo nu kancu lo nu le mlana cu ganlo ne'i pa gunka ji'a
+proc closesCounted(frame: JsObject): int {.importjs: "(function(f) { " &
+    "var w = f.contentWindow, seen = w.closesSeen.takeRecords(); w.closesSeen.disconnect(); " &
+    "return seen.filter(function(r) { return !/\\bsided\\b/.test(r.oldValue); }).length; })(#)".}
+  ## sisti lo nu kancu gi'e dunda le klani
+  ##   .i le cipra cu cpedu ri ne'i le gunka poi le mlana ka'e ganlo ca ke'a
+proc coveredFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, s = d.querySelector('.side').getBoundingClientRect(), " &
+    "out = [0, 0]; d.querySelectorAll('.editor b, .editor .w').forEach(function(n) { " &
+    "var r = n.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; " &
+    "if (!r.width || x <= s.left || x >= s.right || y <= s.top || y >= s.bottom) return; " &
+    "var was = n.style.pointerEvents; n.style.pointerEvents = 'auto'; out[0]++; " &
+    "if (!d.elementFromPoint(x, y).closest('.side')) out[1]++; " &
+    "n.style.pointerEvents = was; }); return out; })(#)".}
+  ## le klani be ro valsi .a ro cmene poi cnita le mlana ku'o .e le klani be ro ri poi se viska
+  ##   .i pa valsi poi le gerna cu jmina ke'a cu gapru ro drata pagbu be le selci'a
+  ##   .i ri cu cpacu no nu le pevycpu cu klama
+  ##   .i se ki'u bo le cipra cu galfi `pointerEvents` ze'a lo nu ri cpedu le dacti
+proc thumbed(view: JsObject, is_on: bool) {.importjs: "(function(w, on) { " &
+    "w.mediaReal = w.mediaReal || w.matchMedia; w.matchMedia = !on ? w.mediaReal : " &
+    "function(q) { return q.indexOf('hover: none') >= 0 ? { matches: true } : " &
+    "w.mediaReal(q); }; })(#, #)".}
+  ## le korbi cu simsa pa fonxa poi lo degji cu jitro ke'a va'o lo nu `is_on` cu jetnu
 
 
 proc searched(input: JsObject, text: cstring) =
@@ -1386,12 +1650,33 @@ proc attributed(selector, name: cstring): string =
   if node.isNull or node.getAttribute(name).isNull: "" else: $node.getAttribute(name).to(cstring)
 
 
+proc languagesAmiss(code: cstring): cstring {.importjs: "(function(c) { " &
+    "return [document.documentElement].concat(Array.from(document.querySelectorAll(" &
+    "'[data-caption], [aria-label], [title]:not([data-work]):not([data-language]), " &
+    "[placeholder], .count span'))).filter(" &
+    "function(n) { return (n.closest('[lang]') || n).lang !== c; })" &
+    ".map(function(n) { return n.id || n.dataset.caption || n.dataset.label || n.tagName; })" &
+    ".join(', '); })(#)".}
+  ## ro dacti poi vasru pa cmene gi'e na cusku le bangu `code` ta'i `lang` to `XIII.6` toi
+  ##   .i ji'a ro ckaji poi pa prenu cu tcidu ke'a cu se cipra
+  ##   .i ku'i le krasi be pa selfi'i cu glico ne'i ro bangu to `bookTested` toi
+  ##   .i ji'a le re batke pe le bangu cu ponse le bangu be vo'a gi'e cusku pa batke po'o
+
+
 proc languageHeld(selector: cstring): string =
   ## le bangu pe le pamoi dacti poi mapti `selector` ja'i le ckaji po'u `lang` poi lidne ke'a
   let node = DOCUMENT.querySelector(selector)
   if node.isNull: return ""
   let held = node.closest("[lang]")
   if held.isNull: "" else: $held.getAttribute("lang").to(cstring)
+
+
+proc languageShown(): Language = languageFirst(attributed(".page", "lang"), [])
+  ## le ca bangu be le papri
+
+
+proc rowHeld(): string = attributed("#palette-list [aria-selected=\"true\"]", "data-row")
+  ## le cmene be le linji poi se cuxna ne'i le liste be lo se zukte
 
 
 proc focusedAction(): string =
@@ -1532,7 +1817,79 @@ func unread(text: string): Model =
   ## `text` va'o lo nu le papri cu ponse no se tcidu be ri
   ##   .i le papri cu cpedu lo nu tcidu ro ju'agri poi na se tcidu
   ##   .i se ki'u bo pa nu cenba cu cpedu lo nu tcidu ro ju'agri be ti
-  Model(text: cstring(text), nif: "", is_moved: true, is_placed: true)
+  Model(text: cstring(text), is_moved: true, is_placed: true)
+
+
+proc asksWatched(worker: JsObject) {.importjs: "(function(w) { window.askFirst = -1; " &
+  "w.postMessage = function(m) { if (m.kind === 'pieces' && window.askFirst < 0) " &
+  "window.askFirst = m.asks[0].k; return Worker.prototype.postMessage.call(w, m); }; })(#)".}
+  ## morji le pamoi ju'agri poi le bavla'i nu cpedu cu cpedu pa pagbu pe ke'a
+proc askFirst(): int {.importjs: "(window.askFirst)".}
+  ## le ju'agri poi `asksWatched` cu morji ke'a .a li -1
+proc resized() {.importjs: "window.dispatchEvent(new Event('resize'))".}
+  ## cusku le papri lo nu le ni ganra be le se viska cu cenba
+
+
+proc scrolledTab(host: JsObject, across, along: float) {.async.} =
+  ## muvdu le tricu .a le selci'a be fi `NIF` ta'i le frinu be le ni ganra kei .e le frinu be le
+  ##     ni clani
+  ##   .i ro tricu cu se muvdu ta'i le ganra be vo'a
+  host.scrollTop = along * (host.scrollHeight.to(float) - host.clientHeight.to(float))
+  await nextFrame()
+  for node in @[host] & host.queryAllIn("figure"):
+    if node != host and not node.touchesIn(host): continue
+    node.scrollLeft = across * (node.scrollWidth.to(float) - node.clientWidth.to(float))
+  await nextFrame()
+
+
+proc treeAmiss(lines: seq[string], language = Language.English): string =
+  ## le pamoi srera be le tricu poi se jarco .a lo kunti selci'a
+  ##   .i ro tricu poi se viska cu vasru ro selpu'i poi pencu le se viska
+  ##   .i ro tricu cu ponse le ni barda be vo'a ji'a va'o lo nu le tricu na se pixra
+  let
+    host = DOCUMENT.getElementById("view-tree")
+    figures = queryAll("#view-tree > *")
+  if figures.len != lines.len: return $figures.len & " figures for " & $lines.len & " paragraphs"
+  var count_seen = 0
+  for k, figure in figures:
+    let
+      svg = figure.querySelector("svg")
+      (width, height) = lines[k].sizeRead
+    if svg.sizeSvg != @[width, height]: return "size of paragraph " & $k
+    if not ($figure.getAttribute("aria-label").to(cstring)).startsWith(
+        treeTitle(languageShown(), k, "")) or languageHeld(cstring("#view-tree > *")) !=
+        $languageShown() or $svg.getAttribute("lang").to(cstring) != "jbo" or
+        attributed("#view-tree > *", "role") != "img":
+      return "label of paragraph " & $k
+    if not figure.touchesIn(host): continue
+    inc count_seen
+    let
+      left = figure.scrollLeft.to(int)
+      seen = marksRead(lines[k], left..(left + figure.clientWidth.to(int)), language)
+      amiss = svg.marksAmiss(seen, marksRead(lines[k], 0..width, language))
+    if amiss != @[0, 0]:
+      return $amiss & " marks missing and foreign in paragraph " & $k & " at " & $left
+  if count_seen == 0: return "no figure in view"
+
+
+proc nifAmiss(text: string): string =
+  ## le pamoi srera be le selci'a be fi `NIF` poi se jarco .a lo kunti selci'a
+  ##   .i ro girzu be lo linji cu ponse le ni barda poi le samtci cu pilno ke'a ca lo nu le girzu cu
+  ##       darno
+  let host = DOCUMENT.getElementById("view-nif")
+  if shown("#view-nif") != nifRead(text): return "text"
+  for node in host.queryAllIn(".group, .slice"):
+    if node.touchesIn(host) and not node.matches(".near").to(bool): return "empty place in view"
+  let lines = text.linesNif
+  var first = 0
+  for group in host.queryAllIn(".group"):
+    let count = group.childElementCount.to(int)
+    var letters = 0
+    for k in first ..< min(first + count, lines.len): letters = max(letters, cstring(lines[k]).len)
+    let (size, placed) = ($letters & "ch " & $count & "lh",
+        $group.style.containIntrinsicSize.to(cstring))
+    if placed != size: return "size `" & placed & "` of group of paragraph " & $first
+    first += count
 
 
 func textParts(lead: string, count: int = COUNT_PARAGRAPHS_PARTS): string =
@@ -2138,14 +2495,34 @@ proc stilled(frame: JsObject) {.async.} =
     if k >= FRAMES_STILL * 2 and same >= FRAMES_STILL: return
 
 
-proc isAboveFramed(frame: JsObject, text: cstring): bool =
-  ## jdice lo du'u le valsi poi du `text` cu zvati lo gapru be le karda ne'i le korbi
+proc isAboveFramed(frame: JsObject, text: cstring, bottom: float): bool =
+  ## jdice lo du'u le valsi poi du `text` cu zvati le pagbu poi gapru `bottom` ne'i le korbi
+  let node = frame.wordFramed(text)
+  if node.isNull: return false
+  let word = node.getBoundingClientRect()
+  word.top.to(float) >= 0.0 and word.bottom.to(float) <= bottom
+
+
+proc sideAmiss(frame: JsObject, top, height: float): string =
+  ## le srera be le stuzi be le mlana ne'i le pagbu pe `top` .e `height` .a lo kunti selci'a
+  ##   .i le mlana .e le karda cu se viska gi'e na zmadu le pagbu
   let
-    node = frame.wordFramed(text)
-    card = frame.contentDocument.querySelector("#lesson .card")
-  if node.isNull or card.isNull: return false
-  let (word, sheet) = (node.getBoundingClientRect(), card.getBoundingClientRect())
-  scrollAbove(word.top.to(float), word.bottom.to(float), sheet.top.to(float)).isNone
+    page = frame.contentDocument
+    (side, card) = (page.querySelector(".side"), page.querySelector("#lesson .card"))
+  if card.isNull or side.offsetWidth.to(int) == 0: return "no sidebar"
+  let
+    r = side.getBoundingClientRect()
+    (at, foot) = (r.top.to(float), r.bottom.to(float))
+    bar = page.querySelector(".bar").getBoundingClientRect().height.to(float)
+  if at < top + bar - 1.0 or at > top + 2.0 * bar or foot > top + height + 0.5 or
+      r.left.to(float) < 0.0 or r.right.to(float) > frame.clientWidth.to(float) + 0.5:
+    return "sidebar at " & $(at, foot)
+  let title = card.querySelector(".title").getBoundingClientRect()
+  if title.top.to(float) < at or title.bottom.to(float) > foot: return "title out of sidebar"
+  if frame.cutFramed: return "card that does not scroll"
+  let caption = card.querySelector(".places caption")
+  if not caption.isNull and caption.offsetWidth.to(int) < caption.parentNode.offsetWidth.to(int):
+    return "caption in part of its table"
 
 
 proc runFramed() =
@@ -2187,6 +2564,11 @@ proc bookTested(editor: JsObject) {.async.} =
         chip.getAttribute("title").to(cstring) == work.source.to(cstring),
         "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
         "`"
+    # le krasi cu glico
+    #   .i le cmene cu lojbo ne'i ro bangu be le papri
+    expectThat languageHeld("[data-work]") == "en" and languageHeld("[data-work] span") == "jbo",
+        "source of work takes language of chip, and its name takes Lojban inside it; got `" &
+        languageHeld("[data-work]") & "` and `" & languageHeld("[data-work] span") & "`"
     wordsWatched()
     postsWatched()
     observersWatched()
@@ -2211,6 +2593,7 @@ proc bookTested(editor: JsObject) {.async.} =
     #   .i se ki'u bo le gunka cu tcidu ca lo nu le papri cu pixra
     expectThat posts.len > 0 and posts[0] * 10 < size, "chip posts its read to worker " &
         "before it draws text of book; got `" & $posts & "` characters drawn at each post"
+    chunksWatched()
     for k in 0..<WAIT_BOOK:
       if not isWaiting() and not isUnread(): break
       await nextFrame()
@@ -2235,8 +2618,7 @@ proc bookTested(editor: JsObject) {.async.} =
   # ro pagbu cu zvati pa girzu to `#1489` toi
   #   .i le klani be lo valsi pe pa girzu poi vasru su'o re pagbu cu na zmadu `2 * WORDS_CHUNK`
   #   .i pa darno girzu po'o cu fendi le nu ganra .e le nu pixra be le se vasru be vo'a
-  #   .i le skami cu ganra pa girzu pu lo nu le klesi `held` cu curmi lo nu ri na pixra ke'a
-  #   .i se ki'u bo pa girzu poi le skami na pixra ke'a cu stali le ni clani be vo'a
+  #   .i pa girzu poi le skami na pixra ke'a cu ponse le sumji be le ni clani be ro pagbu be vo'a
   if works.len == 1:
     await loadsSettled()
     for k in 0..<FRAMES_HELD: await nextFrame()
@@ -2255,16 +2637,24 @@ proc bookTested(editor: JsObject) {.async.} =
     expectThat contained[3] > 0 and contained[4] == contained[3], "each far chunk declares " &
         "containment of its layout and paint; got `" & $contained[4] & "` of `" & $contained[3] &
         "`"
-    # pa girzu poi le skami pu ganra ke'a cu ponse le ni clani be ri ca lo nu darno
+    # pa girzu poi darno cu ponse le ni clani be ro pagbu be ri
     #   .i se ki'u bo pa nu muvdu le papri cu muvdu no drata pagbu
+    #   .i pa nu tcidu ro pagbu poi darno cu stali le ni clani ki'u lo nu le prenu cu ca'o tcidu
+    let
+      moved = chunksMoved()
+      amiss = chunksHeights()
+    expectThat moved[0] > 0 and moved[1] == 0, "read of book keeps height of each far chunk; got " &
+        "`" & $moved[1] & "` of `" & $moved[0] & "` chunks with other height"
+    expectThat amiss[0] > 0 and amiss[1] == 0, "each chunk holds height of its units after " &
+        "read; got `" & $amiss[1] & "` of `" & $amiss[0] & "` chunks with other height"
     scrolledTo(heightPage() / 2)
     await loadsSettled()
     scrolledTo(0)
     await loadsSettled()
     for k in 0..<FRAMES_HELD: await nextFrame()
-    let kept = chunksHeightsHeld()
-    expectThat kept[0] > 0 and kept[1] == 0, "each held chunk keeps height that browser laid " &
-        "out; got `" & $kept[1] & "` of `" & $kept[0] & "` held chunks with other height"
+    let kept = chunksHeights()
+    expectThat kept[0] > 0 and kept[1] == 0, "each chunk holds height of its units after " &
+        "scroll; got `" & $kept[1] & "` of `" & $kept[0] & "` chunks with other height"
   ended TestBook.Contained
 
   # le papri cu jitro ro girzu be lo pagbu po'o gi'e jitro no pagbu to `#1489` toi
@@ -2307,33 +2697,43 @@ proc bookTested(editor: JsObject) {.async.} =
 
   # pa nu cenba pa selfi'i poi pu se tcidu cu rinka lo nu le gunka cu benji pa ju'agri po'o
   #   .i ki'u bo le papri cu cpedu lo nu tcidu le ju'agri poi cenba po'o to `#1489D10 b` toi
-  #   .i le tricu cu cpedu lo linji be fi `NIF` be'o pe ro ju'agri
-  #   .i ku'i pa pagbu cu vasru lo ju'agri poi le klani be ke'a na zmadu `LENGTH_PART_MOST`
-  #       .e pa ju'agri to `#1457D4 a` toi
+  #   .i ji'a pa nu kalri le tricu cu tcidu no valsi za'u re'u to `#1489` toi
+  #   .i pa se spuda cu vasru le tricu be pa ju'agri .a le ni barda be lo tricu poi le klani be le
+  #       ju'agri be ke'a na zmadu `LENGTH_PIECES` .e pa ju'agri
   if works.len == 1:
     var
-      sizes: array[2, seq[int]]  # le klani be ro pagbu pe le nu cenba .e ro pagbu pe le tricu
-      most: seq[int]  # le klani be le traji ju'agri pe ro pagbu pe le tricu
+      sizes: array[3, seq[int]]  # le klani be ro se spuda poi vasru lo valsi pe ro nu zukte
+      pieces: array[3, seq[seq[seq[int]]]]  # ro se spuda poi vasru lo tricu pe ro nu zukte
     for k, act in [proc() =
         editor.focused
         selected(0, 0)
         editor.inputted("insertText", " "),
-        proc() = editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)]:
+        proc() = editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false),
+        proc() = discard DOCUMENT.getElementById("tab-tree").click()]:
       partsWatched()
       act()
       for wait in 0..<WAIT_BOOK:
         if wait > 0 and not isWaiting() and not isUnread(): break
         await nextFrame()
-      let parts = partsCounted()
-      (sizes[k], most) = (parts.mapIt(it[0].to(int)), parts.mapIt(it[1].to(int)))
+      (sizes[k], pieces[k]) = (partsCounted().mapIt(it[0].to(int)), piecesCounted())
+    discard DOCUMENT.getElementById("tab-boxes").click()
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
-    let range = ($current().text).toParagraphs[0]
-    expectThat sizes[0].len == 1 and sizes[0][0] <= range.b + 2, "edit of read book posts " &
-        "paragraph that it changes alone; got parts of `" & $sizes[0] & "` units"
-    expectThat sizes[1].len > 1 and
-        (0..<sizes[1].len).allIt(sizes[1][it] <= LENGTH_PART_MOST + most[it]),
-        "structure of read book posts each tree in parts of at most `" & $LENGTH_PART_MOST &
-        "` units and one paragraph; got `" & $sizes[1] & "`"
+    let
+      paragraphs = ($current().text).toParagraphs
+      sizes_alone = pieces[2].filterIt(it.allIt(it[1] == 0))
+    var amiss = 0
+    for asked in sizes_alone:
+      let lengths = asked.mapIt(paragraphs[it[0]].len)
+      if lengths.foldl(a + b, 0) > LENGTH_PIECES + 2 * lengths[^1]: inc amiss
+    expectThat sizes[0].len == 1 and sizes[0][0] <= paragraphs[0].b + 2, "edit of read book " &
+        "posts paragraph that it changes alone; got parts of `" & $sizes[0] & "` units"
+    expectThat sizes[1].len + pieces[1].len + sizes[2].len == 0,
+        "structure and its tree ask no read of read book; got `" & $(sizes[1], sizes[2]) & "`"
+    expectThat pieces[2].len > sizes_alone.len and sizes_alone.len > 1 and amiss == 0 and
+        pieces[2].allIt(it.len == 1 or it.allIt(it[1] == 0)),
+        "tab of tree posts drawing of one paragraph, or sizes for text of at most `" &
+        $LENGTH_PIECES & "` units and one paragraph; got `" & $amiss & "` amiss of `" &
+        $pieces[2].len & "` answers, `" & $sizes_alone.len & "` of them sizes"
   ended TestBook.Edit
 
   # pa nu cenba pa ju'agri poi se viska cu basti le pagbu pe le ju'agri po'o to `#1457D4 a` toi
@@ -2514,11 +2914,32 @@ proc runSuite() {.async.} =
     report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
     failures = countFailures()
 
+  # pa nu tcidu ne'i le papri cu se cpedu pu lo nu le gunka cu se zbasu
+  #   .i se ki'u bo le temci be ri cu cfari pu lo nu le gunka cu tcidu
   forgotten()
+  faked(PAUSE)
   wiredPage()
   let script = scriptText()
   started(script)
   let editor = DOCUMENT.getElementById("editor")
+  if is_refused or is_book: discard fired(PAUSE)
+  else:
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertFromPaste", "mi klama ")
+    let (reads, is_busy) = (readsAsked(), isAsking())
+    discard fired(PAUSE)
+    expectThat is_busy and readsAsked() == reads, "page reads nothing beside worker that started " &
+        "after page asked; got `" & $(readsAsked() - reads) & "` reads"
+    if readsAsked() != reads:  # le papri cu tcidu no roi
+      reportEnd(1)
+      return
+    await settled()
+    expectThat not isAsking() and not isUnread(), "worker reads text that changes while it reads " &
+        "first text"
+    ended "Timer of page with no worker ends as worker starts"
+  unfaked()
+
   if is_book:
     # le gunka cu mulno le nu tcidu le lisri poi le papri cu jarco ke'a ca lo nu cfari
     await settled()
@@ -2526,7 +2947,13 @@ proc runSuite() {.async.} =
     reportEnd(if countFailures() > 0: 1 else: 0)
     return
 
-  expectThat attributed(".page", "lang") == "en", "page starts in English"
+  expectThat attributed(".page", "lang") == "en" and $stored() == "",
+      "page starts in English, and keeps no language that nobody chose"
+  expectThat languagesAmiss("en") == "", "each word of shell names English; got `" &
+      $languagesAmiss("en") & "`"
+  expectThat attributed("#card-said", "aria-live") == "polite" and
+      displayed("#card-said") != "none" and displayed(".side") == "none",
+      "line that screen reader speaks stands ready before first card opens"
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English], "title is English"
   expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
@@ -2547,6 +2974,7 @@ proc runSuite() {.async.} =
     expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaKeys(action),
         "control that takes focus names key for assistive technology: " & selector
   expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
+  expectThat displayed(".blank") == "none", "hint of empty box hides while box holds text"
   ended "Page starts in English, with meaning on and word classes off, and a key beside each switch"
 
   drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
@@ -2632,8 +3060,8 @@ proc runSuite() {.async.} =
   expectThat attributed("#lesson [data-action=\"Close\"]", "title") ==
       SHORTCUTS[Action.Close].shown, "close button names its key on hover"
   editor.keyed("Escape", "Escape", false, false)
-  expectThat shown("#lesson .start > span:not(.hint)") ==
-      CAPTIONS[Caption.Start][Language.English], "Escape closes card"
+  expectThat shown("#start > span:not(.hint)") == CAPTIONS[Caption.Start][Language.English] and
+      displayed(".side") == "none", "Escape closes card, and sidebar hides"
   ended "Alt+ArrowUp and Alt+ArrowDown pick wider and narrower parts from caret, and Escape closes"
 
   let mi = wordAt("mi")
@@ -2690,21 +3118,32 @@ proc runSuite() {.async.} =
   ended "Alt+M, Alt+R, Alt+G and Alt+C each flip their switch, and Ctrl with the key flips none"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
+  for (selector, code) in [("span", "jbo"), ("span:nth-child(2)", "en")]:
+    expectThat languageHeld(cstring("#card-said > " & selector)) == code,
+        "line that screen reader speaks names language of each part on English page: " & selector
   editor.keyed("KeyL", "", true, false)
   expectThat attributed(".page", "lang") == "jbo", "Alt+L marks page as Lojban"
   expectThat $stored() == "jbo", "page remembers Lojban"
+  expectThat languagesAmiss("jbo") == "", "root and each word of shell name Lojban; got `" &
+      $languagesAmiss("jbo") & "`"
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.Lojban], "title is Lojban"
   expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
       "Lojban button is pressed"
-  expectThat attributed("#editor", "aria-label") == CAPTIONS[Caption.Typed][Language.Lojban],
-      "box takes Lojban name"
+  expectThat shown(cstring("#" & attributed("#editor", "aria-labelledby"))) ==
+      CAPTIONS[Caption.Typed][Language.Lojban], "box takes Lojban name"
   expectThat chosenKey() == "w" & $klama, "switch of language keeps card"
   expectThat shownAll("#lesson td.name") == [2, 1, 3, 4, 5].mapIt(described("klama", it).get),
       "table names each place in Lojban, in order of converted selbri"
-  expectThat attributed("#lesson table.places caption", "lang") == "jbo",
+  expectThat languageHeld("#lesson table.places caption") == "jbo",
       "Lojban caption of card takes its language"
-  expectThat languageHeld("#lesson .meaning") == "en",
-      "English meaning keeps its language on Lojban page"
+  # lo glico pe le liste cu cusku le bangu be vo'a ne'i ro karda .e le liste be lo se zukte
+  for selector in ["#lesson .meaning", "#lesson .entry p", "#lesson .entry .credit"]:
+    expectThat languageHeld(cstring(selector)) == "en",
+        "English of card keeps its language on Lojban page: " & selector
+  for (selector, code) in [("span", "jbo"), ("span:nth-child(2)", "jbo"),
+      ("span:last-child", "en")]:
+    expectThat languageHeld(cstring("#card-said > " & selector)) == code,
+        "line that screen reader speaks names language of each part: " & selector
   expectThat shown("#lesson td.none") == CAPTIONS[Caption.NotSaid][Language.Lojban],
       "table says not said in Lojban"
   expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"
@@ -2723,6 +3162,23 @@ proc runSuite() {.async.} =
       TANRU_GLOSSES[0][2], "tanru names English glosses of its parts on Lojban page"
   drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
   await settled()
+  discard DOCUMENT.querySelector("#editor .cell [data-b]").click()
+  for selector in ["#lesson .titles .kind span:last-child", "#lesson p.meaning", "#lesson li .en"]:
+    let node = DOCUMENT.querySelector(cstring(selector))
+    expectThat not node.isNull and (languageHeld(cstring(selector)) == "en" or
+        languageHeld(cstring(selector & " span:last-child")) == "en"),
+        "English of card of bar keeps its language on Lojban page: " & selector
+  expectThat languageHeld("#card-said > span:nth-child(2) > span:last-child") == "en",
+      "English inside Lojban part of card keeps its language as screen reader speaks it"
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat pressed("#palette-open"), "button opens palette on Lojban page"
+  let sought = DOCUMENT.getElementById("palette-input")
+  sought.searched("klama")
+  for (selector, code) in [(".word .title", "jbo"), (".word .title ~ span", "en"),
+      (".word .definition", "en"), (".word .word-top > .k", "jbo")]:
+    expectThat languageHeld(cstring("#palette-list " & selector)) == code,
+        "row of word names language of each part: " & selector
+  sought.keyed("Escape", "Escape", false, false)
   discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
   expectThat attributed(".page", "lang") == "en" and $stored() == "en",
       "English button gives English back"
@@ -2769,7 +3225,9 @@ proc runSuite() {.async.} =
   await settled()
   expectThat not DOCUMENT.getElementById("structure").hidden.to(bool),
       "Alt+U shows structure"
-  expectThat current().nif.len > 0, "page reads NIF of text once structure shows"
+  expectThat DOCUMENT.getElementById("view-tree").childElementCount.to(int) == 0 and
+      DOCUMENT.getElementById("view-nif").childElementCount.to(int) == 0,
+      "page builds no tree and no NIF while tab of boxes shows"
   let
     seen = wordAt("mi")
     second = current().words.len - 1
@@ -2797,24 +3255,73 @@ proc runSuite() {.async.} =
   expectThat attributed("#tab-tree", "aria-selected") == "true" and
       not DOCUMENT.getElementById("view-tree").hidden.to(bool) and
       DOCUMENT.getElementById("view-boxes").hidden.to(bool), "tab of tree shows tree alone"
-  expectThat not DOCUMENT.querySelector("#view-tree svg").isNull,
+  await settled()
+  expectThat not DOCUMENT.querySelector("#view-tree svg g").isNull,
       "tree of structure draws text"
+  expectThat DOCUMENT.getElementById("view-boxes").childElementCount.to(int) == 0,
+      "page builds no boxes while tab of tree shows"
+
+  # pa nu fukpi fi `NIF` cu zbasu no linji poi le papri cu jarco ke'a
+  clipboardFaked()
+  expectThat pressed("#palette-open"), "button opens palette for NIF before tab of NIF opened"
+  let input_first = DOCUMENT.getElementById("palette-input")
+  input_first.searched("NIF")
+  input_first.keyed("Enter", "Enter", false, false)
+  await settled()
+  expectThat $clipboardHeld() == nifRead($current().text), "copy as NIF needs no tab of NIF"
   discard DOCUMENT.getElementById("tab-nif").click()
-  expectThat shown("#view-nif") == $current().nif, "tab of NIF shows NIF that page read"
+  await settled()
+  expectThat shown("#view-nif") == nifRead($current().text), "tab of NIF shows NIF of text"
   discard DOCUMENT.getElementById("tab-boxes").click()
-  let text_left = DOCUMENT.querySelector(".text").getBoundingClientRect().left.to(float)
-  expectThat visibility(".side") == "visible", "structure with card keeps card beside text"
+  proc placeStructure(): (float, float) =
+    ## le zunle .e le gapru be le tricu
+    let r = DOCUMENT.getElementById("structure").getBoundingClientRect()
+    (r.left.to(float), r.top.to(float))
+  let (left_card, top_card) = placeStructure()
+  expectThat displayed("#lesson") == "block" and left_card > 0.0, "sidebar holds card and structure"
   editor.keyed("Escape", "Escape", false, false)
-  expectThat visibility(".side") == "hidden" and
-      DOCUMENT.querySelector(".text").getBoundingClientRect().left.to(float) == text_left,
-      "structure with no card hides hint of card, and text stays where it was"
+  let (left_alone, top_alone) = placeStructure()
+  expectThat displayed("#lesson") == "none" and left_alone == left_card and top_alone < top_card,
+      "structure alone takes whole sidebar"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   expectThat DOCUMENT.getElementById("structure").hidden.to(bool), "Alt+U hides structure"
-  expectThat visibility(".side") == "visible" and barsHidden() == 0 and
+  expectThat displayed(".side") == "none" and barsHidden() == 0 and
       not attributed(".page", "class").contains("structured"),
-      "text takes back place of card and each bar once structure hides"
+      "sidebar and each mark of structure go with structure"
   editor.keyed("Escape", "Escape", false, false)
   ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
+
+  # le gunka cu pixra le tricu za'u re'u ca ro nu le prenu cu cuxna pa bangu to `treesAsked` toi
+  #   .i lo tricu poi darno le se viska cu se pixra ca no da
+  #   .i ku'i lo cmene be ri cu cenba ji'a to `treeAmiss` toi
+  drawn(cstring(TEXT_STOPPED & ("\n\n" & TEXT_CLEAN).repeat(COUNT_FAR)).toModel(true),
+      none((int, int, bool)))
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  discard DOCUMENT.getElementById("tab-tree").click()
+  await settled()
+  for language in [Language.English, Language.Lojban, Language.English]:
+    if $language != attributed(".page", "lang"):
+      editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+      await settled()
+    let reason = "cu\n" & language.stopped(["bridi-tail"])
+    expectThat shownAll("#view-tree title").anyIt(it.startsWith(reason)), "tree says in " &
+        $language & " why grammar stops; got `" & $shownAll("#view-tree title") & "`"
+    expectThat treeAmiss(linesNif($current().text), language) == "", "tree draws each mark in " &
+        $language & "; got `" & treeAmiss(linesNif($current().text), language) & "`"
+  # pa se spuda bau le pu bangu cu klama ba lo nu le prenu cu xruti le ca bangu
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  for k in 0..<WAIT_MOST:
+    if IS_PIECE_PENDING: break
+    await nextFrame()
+  expectThat IS_PIECE_PENDING, "page asks for tree in Lojban"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  await settled()
+  expectThat treeAmiss(linesNif($current().text), Language.English) == "",
+      "answer in language that person left changes no tree; got `" &
+      treeAmiss(linesNif($current().text), Language.English) & "`"
+  discard DOCUMENT.getElementById("tab-boxes").click()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  ended "Tree says in language of page why grammar stops, also once person picks other language"
 
   # pa mupli poi basti le selci'a ca lo nu le tricu cu se jarco cu rinka lo nu le tricu cu tcidu
   #     le mupli
@@ -2824,6 +3331,17 @@ proc runSuite() {.async.} =
   await settled()
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("dunda") & "\"]")).click()
   expectThat shownAll("#trail button")[0] == "sentence 4", "trail opens with sentence of dunda"
+  # le pluta be fi le valsi cu ka'e ponse za'u linji gi'e muvdu no tricu ne'i le pagbu be le mlana
+  var places_view: seq[tuple[top, height: float]]
+  for word in ["coi", "zarci"]:
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt(word) & "\"]")).click()
+    await settled()
+    let rects = ["structure", "view-boxes", "trail"].mapIt(DOCUMENT.getElementById(cstring(it))
+        .getBoundingClientRect())
+    places_view.add (rects[1].top.to(float) - rects[0].top.to(float), rects[2].height.to(float))
+  expectThat places_view[0].height < places_view[1].height and
+      abs(places_view[0].top - places_view[1].top) < 0.1, "path of word that wraps onto second " &
+      "line moves no view of structure; got `" & $places_view & "`"
   let sample = sampleNamed(NAME_SHORT)
   discard sample.click()
   await settled()
@@ -2930,6 +3448,7 @@ proc runSuite() {.async.} =
         $labelsCrowded("#editor", LABELS_APART_LEAST)
     for bar in wrapped:
       let chosen = current().bars[parseInt(bar)].last
+      await loadsSettled()  # le mlana poi kalri ja ganlo cu vimcu ro pagbu poi na se viska
       discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $chosen & "\"]")).click()
       await rowsStilled()
       expectThat $labelsAmiss("#editor") == "",
@@ -3009,6 +3528,7 @@ proc runSuite() {.async.} =
         "cut label ends in … and keeps start of its text: " & cut
     expectThat parseFloat(parts[3]) < EDGE_NEAR,
         "label is cut only at right edge, and never where it meets next label: " & cut
+    await loadsSettled()
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $current().bars[bar].first &
         "\"]")).click()
     await rowsStilled()
@@ -3016,6 +3536,7 @@ proc runSuite() {.async.} =
         "with word chosen, each bar that holds it shows its label in full: " & cut & ", " &
         $labelShown("#editor", bar)
     editor.keyed("Escape", "Escape", false, false)
+    await loadsSettled()
     discard DOCUMENT.querySelector(cstring("#editor .cell i[data-b=\"" & $bar & "\"]")).click()
     await rowsStilled()
     expectThat $labelShown("#editor", bar) == labelChosen(bar),
@@ -3084,6 +3605,9 @@ proc runSuite() {.async.} =
   #   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a
   #   .i ro drata linji cu jarco le selci'a poi le jatna cu cuxna ke'a to `#1256` toi
   #   .i le kunti selci'a cu sinxa lo nu le linji cu jarco le klesi be vo'a po'o
+  #   .i le se ciska cu cnita le mlana ze'a ti
+  #   .i ki'u bo pa cmalu se ciska cu ponse no canlu be ro cmene
+  editor.keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
   let
@@ -3170,7 +3694,8 @@ proc runSuite() {.async.} =
   for (category, first, place, role) in labeled:
     expectThat labelAt(barInnermost(category, first)) == role, "role of bar is its role: " & role
   expectThat labelsShown().len == 0, "with role and no choice, bars show no name"
-  editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
+  for action in [Action.Meaning, Action.Lines]:
+    editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
   ended "Each sumti names its place and each other bar its text or role, and with Alt+M each " &
       "bar its role, as Architect chose in #1186 and #1256"
 
@@ -3712,6 +4237,9 @@ proc runSuite() {.async.} =
       problemTitle(Language.English, "xyzzq", true) and shown("#lesson .meaning") ==
       REASONS_WORD[Refusal(current().words[refused].refusal)][Language.English],
       "card of refused word says why parser refuses it"
+  expectThat languageHeld("#lesson .raw") == "jbo" and languageHeld("#lesson .raw span") == "en" and
+      shown("#lesson .raw span").len > 0,
+      "line of parser in card of refused word names language of each part"
   editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
   expectThat chosenKey() == "w" & $stopped, "Alt+N opens next problem"
   expectThat shown("#lesson .card.problem .title") == problemTitle(Language.English, "cu", false),
@@ -3720,7 +4248,8 @@ proc runSuite() {.async.} =
       current().stops[0].wanted.mapIt($it), current().stops[0].expected.mapIt($it)) and
       shown("#lesson .waited p").startsWith("a predicate: a brivla"),
       "card says in plain words what parser waited for"
-  expectThat shown("#lesson .raw") == "srera · cu · nitcu bridi-tail · ne'i sentence",
+  expectThat languageHeld("#lesson .raw") == "jbo" and
+      shown("#lesson .raw") == "srera · cu · nitcu bridi-tail · ne'i sentence",
       "card gives line of parser, as mock-up does"
   expectThat DOCUMENT.querySelector("#editor .dimmed").isNull, "problem dims no word"
   editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
@@ -3788,6 +4317,13 @@ proc runSuite() {.async.} =
       attributed(".page", "class").contains("unfinished") and attributed(cstring(
       "#editor [data-w=\"" & $opened & "\"]"), "class").contains("opened"),
       "pause shows unfinished sentence in amber, and counts no problem"
+  proc colorWord(index: int): string =
+    ## le skari be pa valsi
+    let node = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $index & "\"]"))
+    $DOCUMENT.defaultView.getComputedStyle(node).color.to(cstring)
+  expectThat colorWord(opened) == colorWord(wordAt("mi")), "word that opens unfinished sentence " &
+      "keeps colour of its group; got `" & colorWord(opened) & "` for `" &
+      colorWord(wordAt("mi")) & "`"
   expectThat shown("#unfinished-text") == unfinishedLine(Language.English, "le",
       $current().stops[0].rule, current().stops[0].wanted.mapIt($it),
       current().stops[0].expected.mapIt($it)),
@@ -3865,6 +4401,120 @@ proc runSuite() {.async.} =
       "read; got `" & $named_read & "` for `" & $named_fresh & "`"
   ended "Text that page read names place of each sumti, as fresh read of same text names it"
 
+  # le pamoi nu tcidu pa clani ju'agri cu pixra ro jufra poi se viska po'o to `HEIGHT_WORD` toi
+  #   .i le pu pagbu be ri cu ponse no linji gi'e cmalu lo ka clani
+  #   .i se ki'u bo le ni clani be ri na jdice lo du'u xo kau jufra cu se viska
+  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  editor.focused
+  scrolledTo(0)
+  selected(0, 0)
+  editor.inputted("insertText", " ")
+  for k in 0..<WAIT_MOST:
+    if queryAll("#editor .unit").len > 1: break
+    await nextFrame()
+  let (count_built, count_seen) = (queryAll("#editor .unit:not(.off)").len, unitsSeen())
+  expectThat count_built in 1 .. count_seen + 2, "first read of long paragraph draws sentences " &
+      "in view alone; got `" & $count_built & "` drawn for `" & $count_seen & "` in view"
+  await settled()
+  ended "First read of long paragraph draws sentences in view alone in its own task"
+
+  # le ni clani be pa pagbu poi na se pixra cu se jdice le pu se tcidu va'o lo nu le pu se tcidu cu
+  #     vasru ji'i su'o pa fi'u re le valsi to `HEIGHT_WORD` toi
+  #   .i va'o ro drata ku ri se jdice pa stodi
+  for (count_was, count_added) in SENTENCES_READ:
+    let part = "mi klama le zarci .i "
+    drawn(cstring(part.repeat(count_was)).toModel(true), none((int, int, bool)))
+    editor.focused
+    scrolledTo(0)
+    selected(0, 0)
+    await settled()
+    let height_was = max(heightsPlain())
+    editor.inputted("insertFromPaste", cstring(part.repeat(count_added)))
+    await settled()
+    let heights = heightsPlain()
+    expectThat heights.len > count_added div 2, "sentences of paste stand plain far from view; " &
+        "got `" & $heights.len & "`"
+    expectThat (min(heights) == HEIGHT_WORD) == (count_was < count_added), "plain sentence takes " &
+        "height of words that page read before where they were half of text; got `" &
+        $min(heights) & "` for each word, with `" & $count_was & "` sentences read of `" &
+        $(count_was + count_added) & "`"
+    # le pamoi pagbu cu zmadu ro drata lo ka clani ki'u lo nu pa kunti stuzi cu gapru ri
+    expectThat max(heights) <= HEIGHT_FIRST_MOST * height_was, "plain sentence stands no higher " &
+        "than its words stood before; got `" & $max(heights) & "` for each word, and `" &
+        $height_was & "` before"
+  ended "Plain sentence takes its height from words that page read before, where they were enough"
+
+  # le ni clani be pa pagbu cu se jdice ro pagbu poi pu se tcidu po'o to `count_read` toi
+  #   .i mu'a le gunka pu tcidu pa pagbu be pa selfi'i ca lo nu le prenu cu vimcu so'i ju'agri
+  #   .i le se viska cu darno le pagbu poi stali ki'u lo nu pa pagbu poi se viska cu se pixra
+  #   .i ro ju'agri cu frica ki'u lo nu le papri cu facki le ju'agri poi se vimcu ta'i le selci'a
+  let paragraphs_far = (1..PARAGRAPHS_FAR).mapIt("mi klama le zarci pe li " & $it & "\n\n")
+  var half = cstring(paragraphs_far.join).toModel(true)
+  half.words.setLen half.words.len div 4
+  half.bars.keepItIf(it.last < half.words.len)
+  drawn(half, none((int, int, bool)))
+  editor.focused
+  let height_read = heightChunk(0)
+  scrolledTo(heightPage())
+  selected(0, paragraphs_far[0 ..< PARAGRAPHS_FAR * 3 div 4].foldl(a + b.len, 0))
+  editor.inputted("deleteContentBackward", "")
+  let height_left = heightChunk(0)
+  expectThat height_left > 0 and height_left <= HEIGHT_FIRST_MOST * height_read, "paragraph that " &
+      "stays takes no height of unread paragraphs that go; got `" & $height_left & "` for `" &
+      $height_read & "` before"
+  await settled()
+  ended "Paragraph that stays after deletion in half read text takes height of one paragraph"
+
+  # pa darno girzu cu ponse le sumji be le ni clani be ro pagbu be ri ba ro nu ciska
+  #     to `heightSummed` toi
+  #   .i le girzu poi vasru le korbi cu se pixra re roi pu lo nu ri darno
+  #   .i ki'u bo le skami cu ralte le ni clani be pa girzu poi pu se pixra
+  let
+    at_far = paragraphs_far[0 ..< PARAGRAPHS_FAR * 9 div 20].foldl(a + b.len, 0)
+    text_far = paragraphs_far.join
+  drawn(cstring(text_far).toModel(true), none((int, int, bool)))
+  editor.focused
+  selected(at_far, at_far)
+  for k in 0..<VISITS_FAR:
+    scrolledTo(heightPage() / 2)
+    await settled()
+    scrolledTo(0)
+    await settled()
+  for (act, text, a, b) in [("insertFromPaste", "mi\n\n".repeat(PARAGRAPHS_FAR), at_far, at_far),
+      ("deleteContentBackward", "", 0, at_far),
+      ("insertFromPaste", text_far, 0, 0)]:
+    scrolledTo(0)
+    await settled()
+    selected(a, b)
+    editor.inputted(cstring(act), cstring(text))
+    let amiss = chunksHeights()
+    expectThat amiss[0] > 0 and amiss[1] == 0, "each chunk holds height of its units in task " &
+        "of `" & act & "`; got `" & $amiss[1] & "` of `" & $amiss[0] & "` chunks with other height"
+    await settled()
+    let after = chunksHeights()
+    expectThat after[1] == 0, "each chunk holds height of its units after `" & act &
+        "`; got `" & $after[1] & "` of `" & $after[0] & "` chunks with other height"
+    let over = chunksWords().countIt(it[0] >= 2 and it[1] > 2 * WORDS_CHUNK)
+    expectThat over == 0, "each chunk that grows by `" & act & "` splits; got `" & $over &
+        "` over `" & $(2 * WORDS_CHUNK) & "` words"
+
+  # pa girzu cu ka'e jmina lo pagbu gi'e na vimcu pa pagbu
+  #   .i mu'a lo cnino pagbu cu basti le pamoi pagbu be le bavla'i girzu
+  #   .i ri zvati ba le romoi pagbu be le girzu
+  let part_near = "mi klama le zarci .i "
+  scrolledTo(0)
+  drawn(cstring(part_near.repeat(SENTENCES_NEAR)).toModel(true), none((int, int, bool)))
+  editor.focused
+  let at_second = chunkShown(1) + ".i ".len
+  await settled()
+  selected(at_second, at_second)
+  editor.inputted("insertFromPaste", cstring(part_near.repeat(SENTENCES_NEAR)))
+  await settled()
+  let over_near = chunksWords().countIt(it[0] >= 2 and it[1] > 2 * WORDS_CHUNK)
+  expectThat over_near == 0, "chunk splits where units that it gains replace unit of next chunk; " &
+      "got `" & $over_near & "` over `" & $(2 * WORDS_CHUNK) & "` words"
+  ended "Chunk holds height of its units after each edit, and chunk that grows splits"
+
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
   #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
   #   .i le romoi nu cenba cu rinka lo nu le gerna cu to'e curmi le jufra
@@ -3884,12 +4534,94 @@ proc runSuite() {.async.} =
         "long paragraph read by sentences equals one read whole, after `" & inserted & "`"
   expectThat current().stops.len == 1, "refused sentence stops long paragraph once"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  discard DOCUMENT.getElementById("tab-nif").click()
   await settled()
-  expectThat current().nif == current().text.toModel(true, true).nif,
+  expectThat shown("#view-nif") == nifRead($current().text),
       "structure of long paragraph takes NIF of whole paragraph"
+  discard DOCUMENT.getElementById("tab-boxes").click()
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   ended "Edit in long paragraph reads again only sentence that it changes"
+
+  # pa nu cenba pa jufra cu cenba le pixra be no drata jufra to `#1489` toi
+  #   .i ji'a ro jufra poi na se pixra cu stali le dacti be vo'a
+  #   .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba le klesi po'o be ro bavla'i jufra
+  drawn(TEXT_ARTICLE.toModel(true), none((int, int, bool)))
+  editor.focused
+  scrolledTo(0)
+  await settled()
+  await loadsStilled()
+  var at_word = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.find(" .i ") + 1)
+  for (inserted, is_refusing) in [(" ku", false), (" cu cu", true), (" ku", true)]:
+    selected(at_word, at_word)
+    elsewhereWatched()
+    editor.inputted("insertFromPaste", cstring(inserted))
+    at_word += inserted.len
+    var stale_most = 0
+    for k in 0..<WAIT_MOST:
+      stale_most = max(stale_most, unitsStale())
+      if not isWaiting() and not isUnread(): break
+      await nextFrame()
+    await loadsStilled()
+    let (changes, after) = (elsewhereCounted(), unitsAfter())
+    expectThat stale_most <= 1, "no sentence but edited one waits for new drawing; got `" &
+        $stale_most & "` after `" & inserted & "`"
+    expectThat changes == @[0, 0], "edit in one sentence changes drawing of no other, and each " &
+        "sentence keeps its element; got `" & $changes & "` after `" & inserted & "`"
+    expectThat (after > 0) == is_refusing, "refused word marks each sentence after it; got `" &
+        $after & "` after `" & inserted & "`"
+    let
+      model = current()
+      words = wordsDrawn()
+    var is_barred = newSeq[bool](model.words.len)
+    for bar in model.bars:
+      for i in bar.first..bar.last: is_barred[i] = true
+    let
+      faint = words.filterIt(it[1]).mapIt(it[0])
+      faint_right = words.mapIt(it[0]).filterIt(model.stops.len > 0 and
+          model.words[it].s > model.stops[0].at and
+          not is_barred[it])
+    expectThat faint == faint_right and (faint.len > 0) == is_refusing, "words after refused one " &
+        "that no bar holds are faint, and no other word is; got `" & $faint & "` for `" &
+        $faint_right & "` after `" & inserted & "`"
+    expectThat hostsAmiss(current().text) == 0, "each place holds its own letters"
+
+  # pa pagbu poi muvdu po'o cu se pixra no roi to `pages/editor.html` toi
+  let lifted = unitsLifted()
+  expectThat lifted[0] > 0 and lifted[1] == lifted[0] and lifted[2] > 0 and lifted[3] == 0,
+      "each drawn sentence has transform, and no plain one has; got `" & $lifted & "`"
+
+  # pa darno pagbu cu cenba le selci'a be vo'a gi'e na cenba le stuzi .a le ni clani be vo'a
+  let at_letter = at_word + 1
+  selected(at_letter, at_letter + 1)
+  editor.inputted("insertFromPaste", "x")
+  await settled()
+  scrolledTo(heightPage())
+  await settled()
+  await loadsStilled()
+  editor.inputted("historyUndo", "")
+  let amiss_task = hostsAmiss(current().text)
+  await settled()
+  expectThat amiss_task == 0 and hostsAmiss(current().text) == 0, "undo of one letter far from " &
+      "view gives plain sentence its text; got `" & $amiss_task & "` places amiss in task of undo"
+  scrolledTo(0)
+  await settled()
+
+  # pa kunti linji cu fendi pa ju'agri gi'e cenba le krasi be ro pagbu poi bavla'i
+  #   .i pa pagbu po'o cu basti ki'u lo nu ri se fendi
+  selected(at_word, at_word)
+  elsewhereWatched()
+  for k in 0..<2: editor.inputted("insertParagraph", "\n")
+  await settled()
+  let gone = elsewhereCounted()[1]
+  expectThat gone <= 1 and hostsAmiss(current().text) == 0, "split of long paragraph keeps " &
+      "element of each sentence but its own, and each place holds its own letters; got `" &
+      $gone & "` gone and `" & $hostsAmiss(current().text) & "` amiss"
+  drawn(cstring("mi klama la ." & "alis".repeat(SYLLABLES_WIDE) & ".").toModel(true),
+      none((int, int, bool)))
+  await settled()
+  expectThat editor.widthScrolled > 0, "writer can scroll to end of word wider than view"
+  ended "Edit in long paragraph draws only sentence that it changes, and refused word fades rest"
 
   if is_refused:
     report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
@@ -4022,17 +4754,22 @@ proc runSuite() {.async.} =
 
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   for text in TEXTS_ALONE:
-    drawn(cstring(text).toModel(true, is_structured = true), none((int, int, bool)))
-    await settled()
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
     discard DOCUMENT.getElementById("tab-tree").click()
+    await settled()
     var alone: array[2, int]
     for range in text.toParagraphs:
-      let found = levelsCounted(draw.drawn($cstring(text[range]).toModel(true,
-          is_structured = true).nif, "").html)
+      let found = levelsCounted(treeRead(text[range]))
       alone = [alone[0] + found[0], alone[1] + found[1]]
-    let
-      tree = levelsCounted($DOCUMENT.getElementById("view-tree").innerHTML.to(cstring))
-      merged = paragraphsAmiss(current())
+    # le papri cu pixra le tricu be ro ju'agri poi jibni le se viska po'o
+    var tree: array[2, int]
+    for group in queryAll("#view-tree > *"):
+      discard group.scrollIntoView()
+      await nextFrame()
+      await settled()
+      let found = levelsCounted($group.innerHTML.to(cstring))
+      tree = [tree[0] + found[0], tree[1] + found[1]]
+    let merged = paragraphsAmiss(current())
     expectThat alone[1] > 0, "some paragraph stays open: `" & text.escape & "`"
     expectThat tree == alone, "tree marks each paragraph as tree of paragraph alone marks it, " &
         "as error or unfinished: `" & text.escape & "`; got `" & $tree & "` for `" & $alone & "`"
@@ -4043,56 +4780,475 @@ proc runSuite() {.async.} =
   await settled()
   ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
 
+  # le papri cu pixra le pagbu be le tricu poi jibni le se viska po'o to `#1489` toi
+  #   .i pa pagbu cu clani le tricu be `TEXT_ARTICLE`
+  #   .i ku'i le remoi selci'a cu vasru so'i ju'agri poi na mintu le ni clani
+  let
+    text_uneven = (0..<COUNT_PARAGRAPHS_PARTS).mapIt("mi klama li " & $it &
+        " .i do citka lo plise".repeat(it mod 5)).join("\n\n")
+    text_heights = textParts("mi klama", COUNT_PARAGRAPHS_FAR) & "\n\n" & text_uneven
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  discard DOCUMENT.getElementById("tab-tree").click()
+  let host_tree = DOCUMENT.getElementById("view-tree")
+  for text in [TEXT_ARTICLE, text_uneven]:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    let lines = text.linesNif
+    for (across, along) in PLACES_TAB:
+      await host_tree.scrolledTab(across, along)
+      await settled()
+      expectThat treeAmiss(lines) == "", "figures in view hold each mark that whole drawing " &
+          "shows there; got `" & treeAmiss(lines) & "` at `" & $(across, along) & "`"
+    let
+      count_whole = treeRead(text).count("<g>")
+      count_drawn = queryAll("#view-tree g").len
+    expectThat count_drawn * 4 < count_whole, "page draws marks near view alone; got `" &
+        $count_drawn & "` of `" & $count_whole & "`"
+
+  # pa prenu poi tcidu ro tricu cu zenba le klani be lo tricu poi se ralte su'e `TREES_MOST` po'o
+  #   .i ro tricu poi jibni le se viska cu bredi pu lo nu ri se viska
+  #   .i le gunka ji'a cu ralte so'u tricu
+  #   .i ku'i le cipra cu viska le liste be le gunka va'o lo nu le papri cu ponse no gunka po'o
+  for step in 0..COUNT_STEPS_TAB:
+    await host_tree.scrolledTab(0.0, step / COUNT_STEPS_TAB)
+    await settled()
+    let
+      edge = host_tree.getBoundingClientRect()
+      (top, height) = (edge.top.to(float), edge.height.to(float))
+    var count_empty, count_far = 0
+    for figure in queryAll("#view-tree > *"):
+      let
+        r = figure.getBoundingClientRect()
+        gap = max(top - r.bottom.to(float), r.top.to(float) - top - height)
+        is_empty = figure.querySelector("g").isNull
+      if gap < height / 2.0 and is_empty: inc count_empty
+      if gap > height and not is_empty: inc count_far
+    expectThat count_empty == 0, "trees near view are drawn before they show; got `" &
+        $count_empty & "` empty at step `" & $step & "`"
+    expectThat count_far <= TREES_MOST, "page keeps marks of few trees that left view; got `" &
+        $count_far & "` at step `" & $step & "`"
+  expectThat not is_refused or FIGURES_HELD.len in 1..FIGURES_MOST,
+      "worker keeps few trees; got `" & $FIGURES_HELD.len & "`"
+  await host_tree.scrolledTab(0.0, 0.0)
+  await settled()
+  expectThat treeAmiss(text_uneven.linesNif) == "", "tree that page emptied draws again; got `" &
+      treeAmiss(text_uneven.linesNif) & "`"
+  ended "Tree draws marks near its view alone, and each figure in view shows whole drawing there"
+
+  # pa nu cenba cu jgari le stuzi poi le prenu cu muvdu le tricu fi ke'a
+  block:
+    drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+    await settled()
+    await host_tree.scrolledTab(0.5, 0.5)
+    await settled()
+    let figure = DOCUMENT.querySelector("#view-tree figure")
+    figure.scrollLeft = figure.scrollLeft.to(float) + 3.0 * figure.clientWidth.to(float)
+    await nextFrame()
+    await settled()
+    expectThat treeAmiss(TEXT_ARTICLE.linesNif) == "", "tree draws marks that sideways scroll " &
+        "alone brings; got `" & treeAmiss(TEXT_ARTICLE.linesNif) & "`"
+    let
+      (left, top) = (figure.scrollLeft.to(float), host_tree.scrollTop.to(float))
+      at = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.len div 3)
+    editor.focused
+    selected(at, at)
+    editor.inputted("insertFromPaste", " ku")
+    await settled()
+    expectThat DOCUMENT.querySelector("#view-tree figure") == figure and
+        figure.scrollLeft.to(float) == left and host_tree.scrollTop.to(float) == top,
+        "tree stays where reader put it while text changes"
+    expectThat treeAmiss(($current().text).linesNif) == "", "tree shows text after edit; got `" &
+        treeAmiss(($current().text).linesNif) & "`"
+
+    # pa clani tricu poi binxo lo ka cmalu cu vasru no pu selpu'i
+    #   .i ki'u bo le samtci cu xruti le tricu le krasi be ri
+    figure.scrollLeft = float(figure.clientWidth.to(int)) * 0.95
+    await nextFrame()
+    await settled()
+    figure.scrollLeft = float(figure.clientWidth.to(int)) * 1.35
+    await nextFrame()
+    await settled()
+    selected(0, unitsCounted(current().text))
+    editor.inputted("insertFromPaste", "coi")
+    await settled()
+    expectThat treeAmiss(($current().text).linesNif) == "", "tree that shrinks under view holds " &
+        "no mark of old text; got `" & treeAmiss(($current().text).linesNif) & "`"
+
+    # pa cnino ju'agri cu cenba le cmene be ro bavla'i tricu
+    drawn(cstring(text_uneven).toModel(true), none((int, int, bool)))
+    await settled()
+    editor.focused
+    for along in [0.0, 1.0]:  # le romoi stuzi cu darno ro ju'agri poi se cenba
+      await host_tree.scrolledTab(0.0, 0.0)
+      await settled()
+      await host_tree.scrolledTab(0.0, along)
+      await settled()
+      for (at, kind, inserted) in [(2, "insertText", "\n\n"), (0, "insertFromPaste", "coi .i "),
+          (0, "historyUndo", ""), (0, "historyUndo", "")]:
+        if kind != "historyUndo": selected(at, at)
+        editor.inputted(cstring(kind), cstring(inserted))
+        await settled()
+        expectThat treeAmiss(($current().text).linesNif) == "", "tree follows paragraph that " &
+            "comes or goes before it; got `" & treeAmiss(($current().text).linesNif) &
+            "` after `" & kind & "` of `" & inserted.escape & "` at `" & $along & "`"
+  ended "Tree stays where reader put it while text changes, and each paragraph takes its number"
+
+  # pa se spuda be pa pu selci'a cu galfi no tricu be pa cnino selci'a
+  #   .i pa nu cuxna pa mupli cu basti ro ju'agri ca lo nu le gunka cu ca'o zbasu
+  block:
+    let text_turned = text_uneven.split("\n\n").reversed.join("\n\n")
+    drawn(cstring(text_uneven).toModel(true), none((int, int, bool)))
+    for k in 0..<WAIT_MOST:
+      if IS_PIECE_PENDING: break
+      await nextFrame()
+    expectThat IS_PIECE_PENDING, "page waits for piece of old text"
+    drawn(cstring(text_turned).toModel(true), none((int, int, bool)))
+    await settled()
+    expectThat treeAmiss(text_turned.linesNif) == "", "piece of old text changes no tree of new " &
+        "one; got `" & treeAmiss(text_turned.linesNif) & "`"
+  ended "Piece that worker makes of old text changes no tree of new text"
+
+  # pa pagbu poi klama cu na muvdu le se viska
+  #   .i ki'u bo le papri cu smadi le ni clani be ro darno tricu
+  block:
+    discard DOCUMENT.getElementById("tab-boxes").click()
+    drawn(cstring(text_heights).toModel(true), none((int, int, bool)))
+    await settled()
+    discard DOCUMENT.getElementById("tab-tree").click()
+    proc placeFirst(): (int, float) =
+      ## le stuna'u be le pamoi ju'agri poi se viska .e le stuzi be ri
+      for k, group in queryAll("#view-tree > *"):
+        if group.touchesIn(host_tree):
+          return (k, group.getBoundingClientRect().top.to(float))
+      (-1, 0.0)
+    for k in 0..<WAIT_MOST:
+      if queryAll("#view-tree > *").len == text_heights.toParagraphs.len: break
+      await nextFrame()
+    host_tree.scrollTop = 0.5 * host_tree.scrollHeight.to(float)
+    proc isDrawnSeen(): bool =
+      ## jdice lo du'u ro tricu poi se viska cu vasru lo selpu'i
+      queryAll("#view-tree > *").allIt(not it.touchesIn(host_tree) or
+          not it.querySelector("g").isNull)
+    for k in 0..<WAIT_MOST:
+      await nextFrame()
+      if isDrawnSeen(): break
+    let
+      (group_seen, top_seen) = placeFirst()
+      height_guessed = host_tree.scrollHeight.to(int)
+    var amiss = 0
+    for k in 0..<WAIT_MOST:
+      if not isWaiting(): break
+      await nextFrame()
+      let (group, top) = placeFirst()
+      if group != group_seen or abs(top - top_seen) > 1.0: inc amiss
+    expectThat group_seen > 0 and host_tree.scrollHeight.to(int) != height_guessed and amiss == 0,
+        "paragraph in view keeps its place while heights above it come; got `" & $amiss &
+        "` frames amiss for paragraph `" & $group_seen & "`"
+    # pa ju'agri poi cnino gi'e gapru le se viska cu muvdu no tricu poi se viska
+    #   .i pa cnino ju'agri cu ponse le ni clani poi se smadi pu lo nu ri se pixra
+    #   .i ji'a le ju'agri poi se cenba cu jgari le tricu be vo'a va'o lo nu ri du le pamoi se viska
+    editor.focused
+    for (place, at, kind, inserted) in [
+        (0.5, 0, "insertFromPaste", "coi do\n\nco'o do\n\n"),
+        (0.5, 2, "insertText", "\n\n"),
+        (0.5, 0, "historyUndo", ""),
+        (0.0, 0, "insertFromPaste", "do mo\n\nki'e do\n\n")]:
+      host_tree.scrollTop = max(TOP_TREE_MOVED, place * host_tree.scrollHeight.to(float))
+      await nextFrame()
+      await settled()
+      let
+        figures = queryAll("#view-tree > *")
+        (k_seen, top_kept) = placeFirst()
+        figure = figures[k_seen]
+      if kind != "historyUndo": selected(at, at)
+      editor.inputted(cstring(kind), cstring(inserted))
+      var moved_most = 0.0
+      for k in 0..<WAIT_MOST:
+        await nextFrame()
+        moved_most = max(moved_most, abs(figure.getBoundingClientRect().top.to(float) - top_kept))
+        if not isWaiting() and not isUnread(): break
+      let (k_after, _) = placeFirst()
+      expectThat k_after != k_seen and moved_most <= 1.0 and
+          queryAll("#view-tree > *")[k_after] == figure, "tree in view keeps its place while " &
+          "paragraph comes or goes above it; got `" & $moved_most & "` px after `" & kind &
+          "` at `" & $place & "`, and tree `" & $k_after & "` for `" & $k_seen & "`"
+  ended "Heights of far trees, and paragraphs that come or go, move no tree in view"
+
+  # le selci'a be fi `NIF` cu vasru ro linji gi'e se ganra bu'u le se viska po'o
+  #   .i se ki'u bo le prenu ka'e cuxna gi'e sisku le mulno
+  discard DOCUMENT.getElementById("tab-nif").click()
+  let host_nif = DOCUMENT.getElementById("view-nif")
+  for text in [TEXT_ARTICLE & "\n\n" & text_uneven, text_heights]:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    for (across, along) in PLACES_TAB:
+      await host_nif.scrolledTab(across, along)
+      expectThat nifAmiss(text) == "", "NIF shows each line, and no empty place in view; got `" &
+          nifAmiss(text) & "` at `" & $(across, along) & "`"
+      await settled()
+    expectThat text != text_heights or linesSkipped() * 4 > text.toParagraphs.len,
+        "browser lays out no line of NIF far from view; got `" & $linesSkipped() & "` skipped"
+    expectThat ($host_nif.selectedText).strip == nifRead(text).strip,
+        "selection of whole NIF holds each line"
+    editor.focused
+    for (at, kind, inserted) in [(0, "insertFromPaste", "coi .i "), (2, "insertText", "\n\n"),
+        (0, "historyUndo", ""), (0, "historyUndo", "")]:
+      if kind != "historyUndo": selected(at, at)
+      editor.inputted(cstring(kind), cstring(inserted))
+      await settled()
+      expectThat nifAmiss($current().text) == "", "NIF follows edit; got `" &
+          nifAmiss($current().text) & "` after `" & kind & "` of `" & inserted.escape & "`"
+
+  # pa clani linji poi binxo lo ka cmalu cu vasru no pagbu poi pu zmadu
+  drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+  await settled()
+  let count_slices = queryAll("#view-nif .slice").len
+  selected(TEXT_ARTICLE.find(" .i ", TEXT_ARTICLE.len div 4), TEXT_ARTICLE.len)
+  editor.inputted("deleteContentBackward", "")
+  selected(0, 0)
+  await settled()
+  let count_fewer = queryAll("#view-nif .slice").len
+  # le pu linji cu stali ze'a lo nu le gunka cu ciska le cnino
+  host_nif.blanksWatched(".slice")
+  selected(0, 0)
+  editor.inputted("insertFromPaste", "coi .i ")
+  await settled()
+  let count_blank = blanksCounted()
+  expectThat count_blank == 0, "line of NIF stays while worker writes new one; got `" &
+      $count_blank & "` tasks that left no line"
+  expectThat count_fewer in 1..<count_slices and nifAmiss($current().text) == "", "line of NIF " &
+      "that shrinks drops slices_nif it no longer fills; got `" & $count_fewer & "` of `" &
+      $count_slices & "`, and `" & nifAmiss($current().text) & "`"
+
+  # le skami cu ganra le jibni be le se viska po'o ji'a ba pa clani nu muvdu
+  #   .i pa pagbu poi ka'e se viska ba pa cmalu nu muvdu cu stali lo nu se ganra
+  drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+  await host_nif.scrolledTab(0.0, 0.0)
+  await settled()
+  let slices_nif = queryAll("#view-nif .slice")
+  host_nif.scrollLeft = slices_nif[0].getBoundingClientRect().width.to(float) +
+      2.0 * host_nif.clientWidth.to(float)
+  await nextFrame()
+  await nextFrame()
+  let is_kept = slices_nif[0].matches(".near").to(bool)
+  for step in 0..COUNT_STEPS_TAB:
+    await host_nif.scrolledTab(step / COUNT_STEPS_TAB, 0.0)
+    let count_near = queryAll("#view-nif .slice.near").len
+    expectThat count_near in 1..SLICES_NEAR_MOST, "browser lays out few slices of long line " &
+        "after long scroll; got `" & $count_near & "` of `" & $slices_nif.len & "`"
+  expectThat is_kept, "slice stays laid out while reader is near it"
+  drawn(cstring(text_heights).toModel(true), none((int, int, bool)))
+  await settled()
+  for step in 0..COUNT_STEPS_TAB:
+    await host_nif.scrolledTab(0.0, step / COUNT_STEPS_TAB)
+    let (count_near, count_groups) = (queryAll("#view-nif .group.near").len,
+        queryAll("#view-nif .group").len)
+    expectThat count_near >= 1 and count_near * 2 < count_groups, "browser lays out few groups " &
+        "of lines after long scroll; got `" & $count_near & "` of `" & $count_groups & "`"
+  ended "Tab of NIF holds whole NIF, and lays out lines near its view alone"
+
+  # le papri cu cpedu le jibni be le se viska pu lo drata
+  block:
+    drawn(cstring(text_heights).toModel(true), none((int, int, bool)))
+    await settled()
+    for (host, tab) in [(host_nif, "nif"), (host_tree, "tree")]:
+      if is_refused: break
+      discard DOCUMENT.getElementById(cstring("tab-" & tab)).click()
+      await settled()
+      await host.scrolledTab(0.0, 0.5)
+      WORKER.asksWatched
+      # pa cnino se tcidu cu rinka lo nu ro linji cu se cpedu
+      #   .i pa nu muvdu cu rinka lo nu le tricu cu se cpedu
+      #   .i pa tricu cu cfari bu'u le gapru be le se viska
+      #   .i ki'u bo le tricu poi gapru ri cu jibni gi'e na se viska
+      if tab == "nif": drawn(cstring(text_heights).toModel(true), none((int, int, bool)))
+      else:
+        let
+          figures = queryAll("#view-tree > *")
+          tops = [figures[figures.len div 4], host].mapIt(it.getBoundingClientRect().top.to(float))
+        host.scrollTop = host.scrollTop.to(float) + tops[0] - tops[1] + 1.0
+      await nextFrame()
+      await settled()
+      let
+        asked = askFirst()
+        hosts = queryAll(if tab == "nif": cstring"#view-nif .line" else: "#view-tree > *")
+        at = asked + (if tab == "nif": 1 else: 0)  # le minde poi krasi le selci'a cu pamoi linji
+        (edge, part) = (host.getBoundingClientRect(), hosts[at].getBoundingClientRect())
+        high = edge.height.to(float)
+        gap = max(edge.top.to(float) - part.bottom.to(float),
+            part.top.to(float) - edge.bottom.to(float))
+        gap_most = if tab == "tree": 0.0 else: high  # ro tricu poi se viska cu lidne ro drata
+      expectThat asked > 0 and gap < gap_most, "page asks part of " & tab & " near view first; " &
+          "got `" & $asked & "`, `" & $gap & "` px from view of `" & $high & "`"
+    discard DOCUMENT.getElementById("tab-tree").click()
+
+    # pa nu cenba le ni ganra be le papri cu cpedu le pagbu poi binxo lo se viska
+    await host_tree.scrolledTab(0.0, 0.0)
+    let panel = DOCUMENT.getElementById("structure")
+    panel.style.maxWidth = cstring(WIDTH_WRAPPED)
+    drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+    await settled()
+    panel.style.maxWidth = cstring""
+    resized()
+    await nextFrame()
+    await settled()
+    expectThat treeAmiss(TEXT_ARTICLE.linesNif) == "", "wider window brings marks of its new " &
+        "part; got `" & treeAmiss(TEXT_ARTICLE.linesNif) & "`"
+  ended "Page asks what is near view first, and again once window grows"
+
+  # pa nu cenba .a pa nu muvdu .a pa nu cuxna pa pagbu cu ka'e klama ca lo nu pa se spuda cu denpa
+  #   .i le papri na denpa no da ne'i ti
+  block:
+    var random_tabs = initRand(SEED_EDITS)
+    drawn(cstring(TEXT_TAG & "\n\n" & text_uneven).toModel(true), none((int, int, bool)))
+    editor.focused
+    for step in 0..<COUNT_STEPS_TAB:
+      let
+        name = random_tabs.sample(["tree", "nif", "tree", "boxes"])
+        size = current().text.unitsCounted
+      discard DOCUMENT.getElementById(cstring("tab-" & name)).click()
+      for _ in 0..random_tabs.rand(3):
+        let at = random_tabs.rand(size div 2)
+        case random_tabs.rand(4)
+        of 0:
+          selected(at, at)
+          editor.inputted("insertFromPaste", cstring(random_tabs.sample([" ku ", "\n\n", "é "])))
+        of 1:
+          selected(at, at + random_tabs.rand(9))
+          editor.inputted("deleteContentBackward", "")
+        of 2: editor.inputted("historyUndo", "")
+        of 3: await DOCUMENT.getElementById(cstring("view-" & name)).scrolledTab(
+            random_tabs.rand(1.0), random_tabs.rand(1.0))
+        else: await nextFrame()
+      # pa valsi poi ca'o se ciska cu cenba no pixra to `#1489D7` toi
+      selected(0, 0)
+      await nextFrame()
+      for tab in ["tree", "nif"]:
+        discard DOCUMENT.getElementById(cstring("tab-" & tab)).click()
+        await settled()
+        let
+          text = $current().text
+          amiss = if tab == "tree": treeAmiss(text.linesNif) else: nifAmiss(text)
+        expectThat amiss == "", "tab of " & tab & " shows text after step `" & $step & "`; got `" &
+            amiss & "`"
+  discard DOCUMENT.getElementById("tab-boxes").click()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  ended "Tree and NIF show text after edits, scrolls and tabs that come while piece waits"
+
+  # le selci'a be fi `NIF` poi klama mu'i lo nu fukpi cu se jarco ji'a ba lo nu le prenu cu kalri ri
+  block:
+    clipboardFaked()
+    drawn(cstring(text_uneven).toModel(true), none((int, int, bool)))
+    await settled()
+    expectThat pressed("#palette-open"), "button opens palette for NIF while structure is shut"
+    let input_shut = DOCUMENT.getElementById("palette-input")
+    input_shut.searched("NIF")
+    input_shut.keyed("Enter", "Enter", false, false)
+    await settled()
+    expectThat $clipboardHeld() == nifRead(text_uneven), "copy as NIF needs no open structure"
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    discard DOCUMENT.getElementById("tab-nif").click()
+    await settled()
+    expectThat nifAmiss(text_uneven) == "", "tab of NIF shows NIF that copy took before; got `" &
+        nifAmiss(text_uneven) & "`"
+    discard DOCUMENT.getElementById("tab-boxes").click()
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await settled()
+  ended "Tab of NIF shows NIF that copy took while structure was shut"
+
+  # pa nu kalri le tricu cu mulno le valsi poi ca'o se ciska to `#1489D7` toi
+  #   .i se ki'u bo le tricu na jarco le pu selci'a
+  block:
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    discard DOCUMENT.getElementById("tab-tree").click()
+    await settled()
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.focused
+    selected(0, unitsCounted(current().text))
+    editor.inputted("insertText", "c")
+    for letter in ["o", "i"]: editor.inputted("insertText", cstring(letter))
+    await nextFrame()
+    expectThat IS_DRAW_PENDING, "word waits while person types it"
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await nextFrame()
+    await settled()
+    expectThat treeAmiss("coi".linesNif) == "", "structure that opens during word shows text " &
+        "of now; got `" & treeAmiss("coi".linesNif) & "`"
+    discard DOCUMENT.getElementById("tab-boxes").click()
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await settled()
+  ended "Structure that opens while word is open shows text of now"
+
+  # pa gunka poi fliba ca lo nu ri zbasu pa pagbu cu cirko no pagbu
+  #   .i le papri cu zbasu ro drata pagbu ta'i vo'a
   if is_refused:
-    report "  [SKIPPED] Tree draws paragraphs of first part while rest waits, and copy as NIF " &
-        "waits for whole read: page without worker reads whole text at once"
+    report "  [SKIPPED] Tabs fill after worker fails during piece: page has no worker"
+  else:
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    for (tab, lead) in [("tree", "mi viska lo tricu"), ("nif", "mi viska lo linji")]:
+      let text = textParts(lead)  # no pu selci'a cu ponse pa pagbu be ri
+      drawn(cstring(text).toModel(true), none((int, int, bool)))
+      await settled()
+      discard DOCUMENT.getElementById(cstring("tab-" & tab)).click()
+      for k in 0..<WAIT_MOST:
+        if IS_PIECE_PENDING: break
+        await nextFrame()
+      expectThat IS_PIECE_PENDING and not WORKER.isNil, "page waits for piece of worker"
+      discard WORKER.onerror(jsUndefined)
+      expectThat WORKER.isNil, "page drops worker that failed"
+      # le papri cu tcidu ta'i vo'a ba lo nu denpa
+      #   .i le papri cu ponse le pu se tcidu be vo'a po'o ze'a la'e di'u
+      for k in 0..<2: await nextFrame()
+      discard fired(PAUSE)
+      await nextFrame()
+      await settled()
+      let amiss = if tab == "tree": treeAmiss(text.linesNif) else: nifAmiss(text)
+      expectThat amiss == "", "tab of " & tab & " fills after worker fails; got `" & amiss & "`"
+      discard DOCUMENT.getElementById("tab-boxes").click()
+      started(script)
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+    await settled()
+    ended "Tabs fill after worker fails during piece"
+
+  if is_refused:
+    report "  [SKIPPED] Tree draws first paragraph while rest waits, and copy as NIF waits for " &
+        "whole read: page without worker reads whole text at once"
     report "  [SKIPPED] Worker reads paragraph that repeats another once, whatever part goes " &
         "out before it: page without worker reads whole text at once"
   else:
-    # le tricu cu pixra le pamoi pagbu be le se spuda pu lo nu le gunka cu tcidu ro ju'agri
-    #   .i le tricu be le pamoi ju'agri cu mintu le pamoi tricu be le mulno se spuda
-    #   .i le selci'a cu na mintu lo selci'a be lo drata cipra
-    #   .i se ki'u bo le gunka cu ralte no ju'agri be ri gi'e benji pa pagbu
+    # le tricu cu pixra le pamoi ju'agri pu lo nu le gunka cu tcidu ro ju'agri
+    #   .i ku'i le nu fukpi le selci'a be fi `NIF` cu denpa lo nu ro ju'agri cu se tcidu
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
     discard DOCUMENT.getElementById("tab-tree").click()
-    drawn(textParts("mi klama lo zdani").unread, none((int, int, bool)))
-    scrolledTo(0)
-    editor.focused
-    selected(0, 0)
-    editor.inputted("insertText", " ")
     await settled()
-    let
-      (reads_tree, part_tree) = partFirst()
-      units_tree = if part_tree.nif.isNil: 0 else: part_tree.nif.unitsCounted
-      figures_whole = queryAll("#view-tree figure")
-      tree_first = if figures_whole.len > 0: $figures_whole[0].outerHTML.to(cstring) else: ""
-    expectThat reads_tree == 1 and units_tree > 0,
-        "worker writes tree of paragraphs that it read into first part; got `" & $units_tree &
-        "` characters"
-    drawn(part_tree, none((int, int, bool)))
-    discard DOCUMENT.getElementById("tab-tree").click()
-    let figures_part = queryAll("#view-tree figure").len
-    expectThat figures_whole.len > 1 and figures_part == 1 and
-        $DOCUMENT.getElementById("view-tree").innerHTML.to(cstring) == tree_first,
-        "tree of first part draws first paragraph alone, as tree of whole read draws it; got `" &
-        $figures_part & "` of `" & $figures_whole.len & "` figures"
-    # le selci'a be fi `NIF` cu denpa le se spuda poi mulno to `#1457D1` toi
     clipboardFaked()
-    expectThat pressed("#palette-open"), "button opens palette for NIF while part shows"
+    let text_waiting = textParts("mi klama lo zdani", COUNT_PARAGRAPHS_WAITING)
+    drawn(text_waiting.unread, none((int, int, bool)))
+    template isRestWaiting: bool = not DOCUMENT.getElementById("count-waiting").hidden.to(bool)
+      ## jdice lo du'u le papri cu cusku lo du'u pa ju'agri cu denpa
+    var is_tree_first = false
+    for k in 0..<WAIT_MOST:
+      if not isWaiting() and not isUnread(): break
+      if isRestWaiting() and "zdani" in shown("#view-tree"):
+        is_tree_first = true
+        break
+      await nextFrame()
+    expectThat is_tree_first, "tree draws first paragraph while worker reads rest"
+    expectThat pressed("#palette-open"), "button opens palette for NIF while rest waits"
     let input_nif = DOCUMENT.getElementById("palette-input")
     input_nif.searched("NIF")
     input_nif.keyed("Enter", "Enter", false, false)
     let copied_part = $clipboardHeld()
     await settled()
-    expectThat copied_part.len == 0 and current().waiting == 0 and
-        $clipboardHeld() == $current().nif and ($clipboardHeld()).len > 0,
+    expectThat copied_part.len == 0 and $clipboardHeld() == nifRead(text_waiting),
         "copy as NIF waits for whole read, and copies NIF of whole text; got `" &
-        $copied_part.len & "` characters while part showed"
+        $copied_part.len & "` characters while rest waited"
     discard DOCUMENT.getElementById("tab-boxes").click()
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
     await settled()
-    ended "Tree draws paragraphs of first part while rest waits, and copy as NIF waits for " &
-        "whole read"
+    ended "Tree draws first paragraph while rest waits, and copy as NIF waits for whole read"
 
     # le gunka cu tcidu pa roi po'o pa ju'agri poi mintu pa drata to `#1457D1` toi
     #   .i le pamoi pagbu cu se benji pu lo nu le gunka cu tcidu le pamoi ju'agri poi mintu
@@ -4129,8 +5285,7 @@ proc runSuite() {.async.} =
     editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
-  expectThat current().nif.len > 0 and chosenKey() == "w" & $kept,
-      "structure reads NIF of text and keeps open card"
+  expectThat chosenKey() == "w" & $kept, "structure keeps open card"
   expectThat shownAll("#trail button")[0] == "sentence 2", "structure shows sentence of card"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   editor.keyed("Escape", "Escape", false, false)
@@ -4210,6 +5365,15 @@ proc runSuite() {.async.} =
       $commands_after
   input.keyed("Enter", "Enter", false, false)
   expectThat chosenKey() == "w" & $looked, "Enter on word opens card of word in text"
+  # pa valsi poi na zvati le se ciska cu ponse pa karda ne'i le mlana ji'a
+  expectThat pressed("#palette-open"), "button opens palette for word that text lacks"
+  input.searched("cadzu")
+  input.keyed("Enter", "Enter", false, false)
+  expectThat chosenKey() == "" and shown("#lesson .card .title") == "cadzu" and
+      displayed(".side") == "flex", "Enter on word that text lacks opens its card in sidebar"
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat shown("#lesson") == "" and displayed(".side") == "none",
+      "Escape closes card of word that text lacks"
   expectThat pressed("#palette-open"), "button opens palette for letters in order"
   input.searched("klm")
   expectThat shown("#palette-list .word .title") == "klama",
@@ -4242,12 +5406,103 @@ proc runSuite() {.async.} =
   input.searched("NIF")
   input.keyed("Enter", "Enter", false, false)
   await settled()
-  expectThat ($clipboardHeld()) == $current().nif and ($clipboardHeld()).len > 0,
-      "copy as NIF reads NIF and copies it"
+  expectThat $clipboardHeld() == nifRead($current().text), "copy as NIF reads NIF and copies it"
   expectThat pressed("#palette-open"), "button opens palette to close"
   input.keyed("Escape", "Escape", false, false)
   expectThat back.hidden.to(bool) and focusedAction() == "#editor", "Escape closes palette"
+  # le karda be pa valsi poi na zvati le se ciska cu ganlo ca ro cnino pixra
+  for way in ["letter", "language"]:
+    expectThat pressed("#palette-open"), "button opens palette for word that text lacks"
+    input.searched("cadzu")
+    expectThat languageHeld(".word .title") == "jbo", "row of word names Lojban on English page"
+    input.keyed("Enter", "Enter", false, false)
+    await settled()
+    expectThat displayed(".side") == "flex", "card of word that text lacks opens before " & way
+    if way == "letter": editor.inputted("insertText", " ")
+    else: editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    await settled()
+    expectThat shown("#lesson") == "" and shown("#card-said") == "" and
+        displayed(".side") == "none", "new " & way & " closes card of word that text lacks"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  # le liste cu cuxna le stuzi be le se ciska ji'a
+  for is_behind in ["true", "false"]:
+    expectThat pressed("#palette-open"), "button opens palette for setting of lines"
+    input.searched("text beside")
+    input.keyed("Enter", "Enter", false, false)
+    expectThat attributed("[data-lines=\"behind\"]", "aria-pressed") == is_behind,
+        "command of menu switches form of text to `" & is_behind & "`"
   ended "Palette opens with /, finds words and switches, and copies text"
+
+  # le bangu cu cenba ca lo nu pa linji cu se cuxna
+  #   .i le linji cu stali le ka se cuxna
+  #   .i ku'i le cmene be ri cu cenba
+  for (query, caption) in [("zarci", Caption.ShowGlosses), ("", Caption.CopyGloss)]:
+    expectThat pressed("#palette-open"), "button opens palette for language"
+    input.searched(cstring(query))
+    for row in queryAll("#palette-list [role=option]"):
+      if $row.firstElementChild.textContent.to(cstring) == CAPTIONS[caption][Language.English]:
+        row.hovered
+        break
+    let name = rowHeld()
+    for language in [Language.Lojban, Language.English]:
+      discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+      expectThat name.len > 0 and rowHeld() == name and
+          shown("#palette-list [aria-selected=\"true\"] span") == CAPTIONS[caption][language] and
+          attributed("#palette-list [aria-selected=\"true\"]", "id") ==
+          attributed("#palette-input", "aria-activedescendant"), "chosen row of menu for `" &
+          query & "` stays as page turns to " & $language & "; got `" &
+          shown("#palette-list [aria-selected=\"true\"] span") & "`"
+    input.keyed("Escape", "Escape", false, false)
+  # pa notci cu cusku no da ta'i le pu bangu
+  expectThat pressed("#palette-open"), "button opens palette for note"
+  input.searched("interlinear")
+  input.keyed("Enter", "Enter", false, false)
+  expectThat shown("#notice").startsWith(CAPTIONS[Caption.Copied][Language.English]),
+      "copy says so; got `" & shown("#notice") & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  expectThat shown("#notice") == "", "switch of language empties note of old one; got `" &
+      shown("#notice") & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  ended "Switch of language keeps chosen row of menu, and empties note of old one"
+
+  # ro karda cu cusku le bangu be ro pagbu be vo'a ne'i ro bangu be le papri
+  drawn(cstring(TEXT_SIGNED).toModel(true), none((int, int, bool)))
+  await settled()
+  let signed = wordAt("1")
+  expectThat signed >= 0, "text holds sign of two words"
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $signed & "\"]")).click()
+  expectThat languageHeld("#lesson .key.meaning > span:first-child") == "jbo",
+      "card of sign names Lojban of each word that sign spells, on English page"
+  editor.keyed(cstring(SHORTCUTS[Action.Wider].code), "", true, false)
+  expectThat queryAll("#lesson li .en > span").len > 0 and queryAll("#lesson li .en > span").allIt(
+      $it.closest("[lang]").getAttribute("lang").to(cstring) ==
+      (if it.nextSibling.isNull: "en" else: "jbo")),
+      "row of sign in card of bar names Lojban of word and English of gloss"
+  editor.keyed("Escape", "Escape", false, false)
+  discard pressed("[data-language=\"jbo\"]")
+  drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
+  await settled()
+  discard pressed("#count-problems")
+  discard pressed("#count-problems")
+  expectThat languageHeld("#lesson .problem .meaning span") == "en",
+      "gloss in card of problem keeps its language on Lojban page"
+  expectThat pressed("#palette-open"), "button opens palette for word that text lacks, in Lojban"
+  input.searched("cadzu")
+  input.keyed("Enter", "Enter", false, false)
+  expectThat shown("#lesson .title") == "cadzu" and languageHeld("#lesson .key.meaning") == "en",
+      "gloss in card of word that text lacks keeps its language on Lojban page"
+  drawn(cstring("").toModel(true), none((int, int, bool)))
+  await settled()
+  for language in [Language.Lojban, Language.English]:
+    discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+    expectThat displayed(".blank") == "block" and languageHeld(".blank") == $language and
+        shown(".blank") == CAPTIONS[Caption.Blank][language] and
+        languageHeld("#editor") == "jbo" and shown("#editor").strip.len == 0,
+        "hint of empty box stands beside it in " & $language
+  expectThat isBlankInEditor(), "hint stands at first line of box, and press on it reaches box"
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  ended "Each card names language of each part, and hint of empty box stands outside its Lojban"
 
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
@@ -4308,13 +5563,21 @@ proc runSuite() {.async.} =
   #   .i se ki'u bo le klani be lo nu fukpi cu mintu va'o ro ni clani be le selci'a
   #   .i ro pagbu poi se viska cu mintu ne'i ro re selci'a
   #   .i le gunka cu fukpi ne'i vo'a gi'e na se kancu
+  #   .i ji'a pa se spuda poi klama ba so'o pixra cu rinka no drata nu fukpi
+  #   .i ki'u bo pa nu ciska poi denpa le se spuda cu tcidu le stuzi be no pagbu
+  #   .i ku'i pa linji fanmo cu cenba le ni clani be le se ciska gi'e rinka pa nu tcidu ri
+  #       to `place_drawn` toi
+  #   .i le pamoi .e le remoi cu denpa lo mintu klani be lo pixra
+  #   .i ki'u bo pa se spuda poi klama ba le bavla'i pixra cu rinka pa za'e nu karbi le se viska
   if is_refused:
     report "  [SKIPPED] Each edit copies as many values in text 4 times as long, so work of edit " &
         "is work of its paragraph: page without worker reads on its own thread, and its read " &
         "cuts whole text"
   else:
-    var values: array[2, seq[int]]
-    for k, count in [COUNT_PARAGRAPHS_FAR, 4 * COUNT_PARAGRAPHS_FAR]:
+    var values: array[3, seq[int]]
+    for k, (count, frames) in [(COUNT_PARAGRAPHS_FAR, FRAMES_LATE),
+        (4 * COUNT_PARAGRAPHS_FAR, FRAMES_LATE), (COUNT_PARAGRAPHS_FAR, 0)]:
+      answersLate(frames)
       let at = "mi klama".len
       drawn(cstring(textParts("mi klama le zarci", count)).toModel(true), none((int, int, bool)))
       scrolledTo(0)
@@ -4330,9 +5593,13 @@ proc runSuite() {.async.} =
         await settled()
         await loadsStilled()
         values[k].add valuesCounted()
+    answersLate(0)
     expectThat values[0].allIt(it > 0) and values[0] == values[1], "each edit copies as many " &
         "values in text of `" & $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs as in text of `" &
         $COUNT_PARAGRAPHS_FAR & "`; got `" & $values[1] & "` and `" & $values[0] & "`"
+    expectThat (0..<EDITS_LEVEL).allIt(values[0][it] - values[2][it] in 0..COPIES_PLACE_MOST),
+        "edit that keeps height of text looks for no sentence where answer comes `" & $FRAMES_LATE &
+        "` frames later; got `" & $values[0] & "` and `" & $values[2] & "` copies"
     ended "Each edit copies as many values in text 4 times as long, so work of edit is work of " &
         "its paragraph"
 
@@ -4734,10 +6001,10 @@ proc runSuite() {.async.} =
       "what whole draw draws"
 
   # le pagbu poi se zbasu pu lo nu kalri pa karda cu na se jarco to `OPENED` .e `#1489` toi
-  #   .i pa nu le pevycpu cu klama pa valsi cu kalri le karda gi'e muvdu no korbi
+  #   .i pa nu samcu'a poi le cipra cu cupra ke'a cu kalri le karda gi'e muvdu no korbi
   #   .i ki'u bo ro valsi poi mintu le valsi be le karda cu ponse le klesi `seen`
   if is_refused:
-    report "  [SKIPPED] Card opened by hover between read and draw of word marks that word " &
+    report "  [SKIPPED] Card opened between read and draw of word marks that word " &
         "seen in unit drawn: page without worker draws whole read at once"
   else:
     block:
@@ -4749,7 +6016,7 @@ proc runSuite() {.async.} =
       expectThat words_ahead.len > 0 and
           not words_ahead[0].classList.contains(cstring("seen")).to(bool), "text before word " &
           "holds word `" & WORD_UNSEEN & "`, whose card no test opened"
-      if words_ahead.len > 0: words_ahead[0].crossed("mouse")
+      if words_ahead.len > 0: discard words_ahead[0].click()
       for k in 0..<WAIT_MOST:
         if k >= FRAMES_STILL and not isWaiting(): break
         await nextFrame()
@@ -4763,7 +6030,7 @@ proc runSuite() {.async.} =
       let close = DOCUMENT.querySelector("#lesson .close")
       if not close.isNull: discard close.click()
     await settled()
-    ended "Card opened by hover between read and draw of word marks that word seen in unit drawn"
+    ended "Card opened between read and draw of word marks that word seen in unit drawn"
 
   # pa lerfu poi se ciska ba le pixra poi zbasu le pagbu cu stali gi'e se viska to `#1489` toi
   #   .i le pagbu poi se zbasu pu le lerfu cu na se jarco
@@ -5147,7 +6414,7 @@ proc runSuite() {.async.} =
     input_nif.searched("NIF")
     input_nif.keyed("Enter", "Enter", false, false)
     await settled()
-    expectThat ($clipboardHeld()).len > 0 and $clipboardHeld() == $current().nif,
+    expectThat $clipboardHeld() == nifRead($current().text),
         "copy as NIF after space copies NIF of whole text; got `" & $($clipboardHeld()).len &
         "` characters"
   await settled()
@@ -5320,8 +6587,13 @@ proc runSuite() {.async.} =
   # pa nu muvdu le papri cu vimcu le se cuxna pe le pevycpu
   #   .i pa valsi poi muvdu fi le pevycpu poi stali cu cenba no da
   #   .i ku'i pa nu muvdu le pevycpu cu cuxna le valsi
+  #   .i pa karda poi ca kalri po'o cu ctuca le valsi poi le pevycpu cu zvati ke'a to `#1920` toi
   scrolledTo(0)
   for k in 0..<FRAMES_STILL: await nextFrame()
+  discard wordShownNear(height_shown / 2).click()
+  await loadsSettled()
+  let key_open = chosenKey()
+  expectThat key_open != "", "click opens card before pointer moves"
   let
     word_hovered = wordShownNear(0)
     word_under = if word_hovered.isNull: word_hovered
@@ -5338,14 +6610,16 @@ proc runSuite() {.async.} =
       (x, y) = (r.left.to(float) + r.width.to(float) / 2, r.top.to(float) + r.height.to(float) / 2)
     scrolledDown(height_shown / 6)
     for k in 0..<FRAMES_STILL: await nextFrame()
-    expectThat chosenKey() == "", "scroll under still pointer lets hovered word go: " & chosenKey()
-    word_under.crossedStill(x, y)
-    expectThat chosenKey() == "", "word that scroll brings under still pointer shows no card: " &
+    expectThat chosenKey() == key_open, "scroll under still pointer lets hovered word go: " &
         chosenKey()
+    word_under.crossedStill(x, y)
+    expectThat chosenKey() == key_open, "word that scroll brings under still pointer shows no " &
+        "card: " & chosenKey()
     word_under.hovered
     expectThat chosenKey() == "w" & $word_under.getAttribute("data-w").to(cstring),
         "move of pointer over word shows its card: " & chosenKey()
     pointerLeft(DOCUMENT.querySelector("#editor .flow"))
+  editor.keyed("Escape", "Escape", false, false)
   scrolledTo(0)
   ended "Scroll under still pointer shows no card, and move of pointer over word shows its card"
 
@@ -5370,35 +6644,49 @@ proc runSuite() {.async.} =
   unselected()
   ended "Caret keeps its place in text as its unit goes far from view and comes back"
 
-  # le se ciska cu ganra 100 lerfu po'u `0` va'o lo nu le korbi cu banzu to `#1395` toi
-  #   .i `ch` pe `CSS` cu merli le lerfu po'u `0` po'o
-  #   .i pa cmalu korbi cu katna le linji pu ri gi'e na muvdu fi le zunle .a le pritu
+  # le se ciska cu ganra ro kunti be le korbi to `#1431` toi
+  #   .i pa linji cu se katna bu'u le korbi po'o
+  #   .i se ki'u bo le bavla'i valsi cu zmadu le kunti stuzi be ri
   let wide = DOCUMENT.createElement("iframe")
-  wide.style.width = cstring(WIDTH_WIDEST)
   wide.style.height = cstring(HEIGHT_PHONE)
   wide.src = cstring("/")
   DOCUMENT.body.append(wide)
   await wide.settledFramed
-  wide.drawnFramed(cstring(TEXT_RELATIVE))
-  await wide.settledFramed
-  let chars = wide.widthCharsFramed(CHARS_LINE)
-  expectThat abs(wide.widthTextFramed - chars) <= 1 and not wide.isSidewaysFramed,
-      "wide window gives text width of " & $CHARS_LINE & " digits of its font: " &
-      $wide.widthTextFramed & " for " & $chars
-  var width_prev = wide.widthTextFramed
-  for width in WIDTHS_NARROWER:
+  for width in WIDTHS_WINDOW:
     wide.style.width = cstring(width)
-    for _ in 0..<3: await nextFrame()
-    let width_text = wide.widthTextFramed
-    expectThat width_text <= width_prev + 0.5 and width_text <= chars + 1 and
-        not wide.isSidewaysFramed,
-        "window of " & width & " gives text no wider than wider window, and nothing scrolls " &
-        "sideways: " & $width_text
-    width_prev = width_text
-  expectThat width_prev < chars, "narrowest window wraps text earlier: " & $width_prev
+    wide.drawnFramed(cstring(TEXT_WIDE))
+    await wide.settledFramed
+    await wide.stilled
+    let
+      (count_lines, count_early) = (wide.linesFramed[0], wide.linesFramed[1])
+      box = wide.contentDocument.querySelector("#editor").getBoundingClientRect()
+      margins = wide.clientWidth.to(float) - box.width.to(float)
+    expectThat margins <= MARGINS_MOST, "text of window of " & width & " leaves its margins " &
+        "alone empty; got `" & $margins & "` px"
+    expectThat count_lines > 0 and count_early == 0 and not wide.isSidewaysFramed, "window of " &
+        width & " wraps each line at its edge alone, and nothing scrolls sideways; got `" &
+        $count_early & "` early of `" & $count_lines & "` lines"
   wide.remove()
-  ended "Text is as wide as " & $CHARS_LINE & " digits of its font where window allows, and " &
-      "fits each narrower window"
+  ended "Text fills width of each window, and wraps at its edge alone"
+
+  # le samtci cu ralte le se cuxna be le prenu to `XIII.7` toi
+  #   .i ku'i pa nu cfari na nu cuxna
+  for (kept, asked, code) in STARTS_LANGUAGE:
+    forgotten()
+    if kept.len > 0: storedLanguage(cstring(kept))
+    let begun = DOCUMENT.createElement("iframe")
+    DOCUMENT.body.append(begun)
+    await begun.askedFramed(asked)
+    await begun.settledFramed
+    let
+      page = begun.contentDocument
+      title = $page.querySelector("h1 .sub").textContent.to(cstring)
+    expectThat $page.documentElement.lang.to(cstring) == code and $stored() == kept and
+        title == CAPTIONS[Caption.Title][languageFirst($code, [])], "page that keeps `" & kept &
+        "` in browser that asks for `" & $asked & "` starts in `" & $code & "`; got `" &
+        $page.documentElement.lang.to(cstring) & "`, `" & title & "` and keeps `" & $stored() & "`"
+    begun.remove()
+  ended "Page starts in language that person chose, else in first one that browser asks for"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   #   .i le papri pe le korbi cu cfari ta'i no se ciska poi le bartu papri cu ralte ke'a
@@ -5412,77 +6700,346 @@ proc runSuite() {.async.} =
   frame.drawnFramed(cstring(TEXT_RELATIVE))
   await frame.settledFramed
   expectThat not frame.wordFramed("plise").isNull, "page in frame of phone reads text"
+  # pa batke cu rinka lo nu le papri cu jgari le linji pe le korbi
+  #   .i pa samtci cu ka'e samcu'a secau lo nu danre
+  #   .i le stuzi be le remoi linji cu cenba ca lo nu le ni ganra cu cenba
   frame.scrolledFramed(0)
+  frame.wordFramed("viska").caretedFramed
+  frame.contentDocument.getElementById("editor").keyed("End", "End", false, false)
   discard frame.wordFramed("plise").click()
   await frame.stilled
-  expectThat frame.positionFramed("#lesson .card") == "fixed", "card of phone is sheet"
-  expectThat frame.isAboveFramed("plise"), "tap on low word scrolls it above sheet; got scroll `" &
-      $frame.scrollFramed & "`"
-  # le papri cu muvdu le linji pe le korbi be le selci'a fi lo gapru be le karda to `#1561` toi
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "" and frame.isAboveFramed("plise",
+      HEIGHT_FRAME), "tap on low word opens whole sidebar and leaves word in view; got `" &
+      frame.sideAmiss(0.0, HEIGHT_FRAME) & "` at scroll `" & $frame.scrollFramed & "`"
+
+  let
+    page = frame.contentDocument
+    inherited = $frame.inheritedFramed
+  # pa degji cu nitcu pa batke poi clani `44 px`
+  let close = page.querySelector("#lesson .close").getBoundingClientRect()
+  expectThat close.width.to(float) >= SIZE_TOUCH and close.height.to(float) >= SIZE_TOUCH,
+      "button that closes card fits finger; got `" & $close.width.to(float) & "` by `" &
+      $close.height.to(float) & "` px"
+  expectThat ($page.getElementById("card-said").textContent.to(cstring)).startsWith("plise. "),
+      "screen reader speaks title and meaning of card; got `" &
+      $page.getElementById("card-said").textContent.to(cstring) & "`"
+  # pa jbobatke cu galfi `visualViewport` po'o to `#1920` toi
+  #   .i le mlana .e le valsi poi se cuxna cu zvati le gapru be le jbobatke
+  frame.contentWindow.viewLowered(0.0, HEIGHT_KEYED)
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_KEYED) == "" and frame.isAboveFramed("plise",
+      HEIGHT_KEYED), "sidebar and chosen word stand above keyboard; got `" &
+      frame.sideAmiss(0.0, HEIGHT_KEYED) & "` at scroll `" & $frame.scrollFramed & "`"
+  expectThat $frame.inheritedFramed == inherited, "keyboard changes no property that text " &
+      "inherits, so browser styles no word anew; got `" & $frame.inheritedFramed & "` for `" &
+      inherited & "`"
+  # le linji pe le korbi be le selci'a cu stali le gapru be le jbobatke to `#1561` toi
   frame.contentDocument.getElementById("editor").keyed("End", "End", false, true)
   await frame.stilled
-  let sheet = frame.contentDocument.querySelector("#lesson .card").getBoundingClientRect()
-  expectThat frame.caretBottomFramed <= sheet.top.to(float), "key to end of text shows line of " &
-      "caret above sheet; got `" & $frame.caretBottomFramed & "` under `" &
-      $sheet.top.to(float) & "`"
-  # pa nu pixra ro da ca lo nu le papri cu muvdu cu na sisti ri to `#1561` toi
-  #   .i ki'u bo le cnino pixra cu tordu pu lo nu ri jarco ro linji
-  frame.scrolledFramed(0)
-  discard frame.wordFramed("pa").click()
-  discard frame.wordFramed("plise").click()
-  for _ in 0..<FRAMES_INTO_SCROLL: await nextFrame()
+  expectThat frame.caretBottomFramed <= HEIGHT_KEYED, "key to end of text shows line of caret " &
+      "above keyboard; got `" & $frame.caretBottomFramed & "`"
+  # le samtci cu ka'e muvdu `visualViewport` ne'i le papri
+  frame.contentWindow.viewLowered(OFFSET_KEYED, HEIGHT_KEYED)
+  await frame.stilled
+  expectThat frame.sideAmiss(OFFSET_KEYED, HEIGHT_KEYED) == "", "sidebar follows view that " &
+      "keyboard pushes; got `" & frame.sideAmiss(OFFSET_KEYED, HEIGHT_KEYED) & "`"
+  frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "",
+      "sidebar takes whole height once keyboard goes"
+  # le tricu poi ca kalri cu se viska ji'a va'o lo nu pa clani karda cu gapru ri
+  for is_open in [true, false]:
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await frame.stilled
+    let (side, structure) = (page.querySelector(".side").getBoundingClientRect(),
+        page.getElementById("structure").getBoundingClientRect())
+    expectThat not is_open or abs(structure.top.to(float) - side.top.to(float)) <= 2.0,
+        "structure that opens beside card on phone comes into view; got `" &
+        $structure.top.to(float) & "` for `" & $side.top.to(float) & "`"
+    expectThat not frame.cutFramed, "card and structure on phone scroll as one"
+    expectThat $frame.inheritedFramed == inherited, "structure changes no property that text " &
+        "inherits, so browser styles no word anew; got `" & $frame.inheritedFramed & "` for `" &
+        inherited & "`"
+
+  # pa papri ne'i pa drata papri cu cpacu no notci be le jbobatke to `heightFree` toi
+  frame.contentWindow.thumbed(true)
+  frame.contentWindow.focus()
+  discard frame.contentDocument.getElementById("editor").blur()
+  discard frame.contentDocument.getElementById("editor").focus()
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) == "", "sidebar of framed phone page " &
+      "leaves half of view to keyboard while text has focus; got `" &
+      frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) & "`"
+  # le mlana na cenba pu lo nu pa nu samcu'a pa batke be vo'a cu mulno
+  #   .i ki'u bo pa degji cu vimcu le cuxna pe le batke le selci'a pu lo nu samcu'a
+  discard frame.contentDocument.getElementById("editor").blur()
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) == "", "sidebar keeps its place until tap " &
+      "that takes focus from text ends; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) & "`"
+  discard frame.contentDocument.getElementById("editor").focus()
+  await frame.stilled
+  # pa fonxa poi se carna cu ponse pa drata traji ni clani
+  frame.style.width = cstring(HEIGHT_PHONE)
+  frame.style.height = cstring(WIDTH_PHONE)
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_TURNED / 2.0) == "", "sidebar of framed phone that " &
+      "turns leaves half of new view to keyboard; got `" &
+      frame.sideAmiss(0.0, HEIGHT_TURNED / 2.0) & "`"
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.style.height = cstring(HEIGHT_PHONE)
+  await frame.stilled
+  discard frame.contentDocument.getElementById("editor").blur()
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "sidebar takes whole height once text " &
+      "loses focus; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME) & "`"
+  frame.contentWindow.thumbed(false)
+  # le prenu cu barda pixra pa pagbu be le papri
+  #   .i le mlana cu cpana le mulno papri gi'e muvdu kansa ri
+  frame.contentWindow.zoomed(2.0)
+  frame.contentWindow.viewLowered(HEIGHT_FRAME / 2.0, HEIGHT_FRAME / 2.0)
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "sidebar keeps its place on page while " &
+      "person zooms in; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME) & "`"
+  frame.contentWindow.zoomed(1.0)
+  frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
+  await frame.stilled
+  ended "On phone, whole sidebar and chosen word stand above keyboard"
+
+  # le mlana cu stali le se viska ca lo nu le papri cu muvdu to `#1519` toi
+  #   .i so'o samtci na jgari le se viska
+  #   .i se ki'u bo le cipra cu sisti lo nu le samtci cu jgari
+  page.documentElement.style.overflowAnchor = cstring"none"
+  for width in [WIDTH_PHONE, WIDTH_WIDE, WIDTH_HALF, WIDTH_BESIDE]:
+    frame.style.width = cstring(width)
+    frame.drawnFramed(cstring(TEXT_RELATIVE & (" .i " & TEXT_RELATIVE).repeat(COUNT_BESIDE)))
+    await frame.settledFramed
+    expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) != "", "new text of " & width & " hides sidebar"
+    let width_whole = page.querySelector("#editor").getBoundingClientRect().width.to(float)
+    for (along, is_foot) in [(0.0, false), (0.5, false), (0.5, true), (1.0, false)]:
+      frame.scrolledFramed(int(along * page.scrollingElement.scrollHeight.to(float)))
+      await frame.stilled
+      # pa nu kalri cu muvdu no valsi poi se cuxna
+      #   .i pa valsi poi jibni le dizlo be le se viska cu go'i
+      let word = frame.wordShownFramed
+      if is_foot:
+        frame.scrolledFramed(int(frame.scrollFramed + GAP_EDGE - HEIGHT_FRAME +
+            word.getBoundingClientRect().bottom.to(float)))
+        await frame.stilled
+      let top_word = word.getBoundingClientRect().top.to(float)
+      word.caretedFramed
+      discard word.click()
+      expectThat abs(word.getBoundingClientRect().top.to(float) - top_word) <= 1.0 or
+          (along == 0.0 and word.getBoundingClientRect().top.to(float) < HEIGHT_FRAME),
+          "word that opens sidebar keeps its line at " & width & "; got `" &
+          $word.getBoundingClientRect().top.to(float) & "` for `" & $top_word & "`"
+      # ro drata pagbu poi za'u re'u se pixra cu muvdu no valsi poi se cuxna ji'a
+      let top_opened = word.getBoundingClientRect().top.to(float)
+      await frame.stilled
+      await frame.settledFramed
+      expectThat abs(word.getBoundingClientRect().top.to(float) - top_opened) <= 1.0,
+          "chosen word keeps its line at " & width & " while rest of text is drawn; got `" &
+          $word.getBoundingClientRect().top.to(float) & "` for `" & $top_opened & "`"
+      # pa drata valsi cu go'i va'o lo nu le mlana pu kalri
+      if is_foot:
+        let other = frame.wordShownFramed
+        frame.scrolledFramed(int(frame.scrollFramed + GAP_EDGE - HEIGHT_FRAME +
+            other.getBoundingClientRect().bottom.to(float)))
+        await frame.stilled
+        let top_other = other.getBoundingClientRect().top.to(float)
+        discard other.click()
+        await frame.stilled
+        expectThat other != word and abs(other.getBoundingClientRect().top.to(float) -
+            top_other) <= 1.0, "word at foot of view keeps its line at " & width &
+            " once chosen beside open sidebar; got `" &
+            $other.getBoundingClientRect().top.to(float) & "` for `" & $top_other & "`"
+        # pa valsi poi le linji pe le gapru be le papri cu mipri ke'a cu klama lo se viska
+        #   .i pa nu ganlo cu muvdu le valsi ki'u lo nu ro linji cu se katna za'u re'u
+        #   .i se ki'u bo le papri cu muvdu ba le nu ganlo
+        if width == WIDTH_PHONE:
+          discard other.click()
+          # ro pagbu poi cnino pixra cu ka'e muvdu le valsi
+          for _ in 0..<2:
+            await frame.stilled
+            await frame.settledFramed
+            frame.scrolledFramed(int(frame.scrollFramed - GAP_EDGE +
+                other.getBoundingClientRect().top.to(float)))
+          await frame.stilled
+          let
+            head = page.querySelector(".bar").getBoundingClientRect().bottom.to(float)
+            top_hidden = other.getBoundingClientRect().top.to(float)
+          discard other.click()
+          await frame.stilled
+          expectThat top_hidden < head and other.getBoundingClientRect().top.to(float) >= head,
+              "word that head of page covers comes into view once chosen; got `" &
+              $other.getBoundingClientRect().top.to(float) & "` for `" & $top_hidden &
+              "` under `" & $head & "`"
+      expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "sidebar of " & width & " opens in " &
+          "view; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME) & "`"
+      let side = page.querySelector(".side").getBoundingClientRect()
+      expectThat page.querySelector("#editor").getBoundingClientRect().right.to(float) <=
+          side.left.to(float) and frame.linesFramed[1] == 0,
+          "text of " & width & " wraps beside sidebar"
+      for step in 0..COUNT_STEPS_SIDE:
+        frame.scrolledFramed(int(step / COUNT_STEPS_SIDE *
+            page.scrollingElement.scrollHeight.to(float)))
+        await nextFrame()
+        expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "sidebar of " & width & " stays in " &
+            "view as page scrolls; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME) & "`"
+      page.getElementById("editor").keyed("Escape", "Escape", false, false)
+      await frame.stilled
+      await frame.settledFramed
+      let width_after = page.querySelector("#editor").getBoundingClientRect().width.to(float)
+      expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) != "" and width_after == width_whole and
+          frame.linesFramed[1] == 0, "text of " & width & " takes whole width back once sidebar " &
+          "hides; got `" & $width_after & "` px of `" & $width_whole & "`"
+  ended "Sidebar opens with chosen word alone, stays in view as page scrolls, and moves no " &
+      "chosen word"
+
+  # pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra
+  #   .i pa valsi poi le prenu cu cliva ke'a cu xruti no le se viska
+  proc topChosen(): float =
+    ## le gapru be le pamoi valsi poi se cuxna .a `NaN`
+    let node = page.querySelector("#editor .w.hl")
+    if node.isNull: NaN else: node.getBoundingClientRect().top.to(float)
+  frame.drawnFramed(cstring((TEXT_WRAPPED & "\n\n").repeat(COUNT_ABOVE)))
+  await frame.settledFramed
   for _ in 0..<2:
-    frame.contentDocument.getElementById("editor").keyed(
-        cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+    await frame.settledFramed
+  let word_kept = frame.wordShownFramed
+  word_kept.caretedFramed
+  discard word_kept.click()
   await frame.stilled
-  expectThat frame.isAboveFramed("plise"), "new drawing during scroll leaves word above sheet; " &
-      "got scroll `" & $frame.scrollFramed & "`"
-  # pa cnino pixra cu muvdu no papri poi le fanmo be ke'a cu se viska to `#1561` toi
-  #   .i ki'u bo le karda cu ganlo gi'e kalri ca pa pixra
-  let top = frame.scrollFramed
-  var top_least = top
+  # pa danre cu sisti lo nu jgari le linji pe le korbi to `caretHeld` toi
+  page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
+  let top_before = topChosen()
+  for width in [WIDTH_WIDE, WIDTH_PHONE, WIDTH_BESIDE]:
+    frame.style.width = cstring(width)
+    await frame.stilled
+    await frame.settledFramed
+    await frame.stilled
+    expectThat abs(topChosen() - top_before) <= 1.0, "chosen word keeps its line as window goes " &
+        "to " & width & "; got `" & $topChosen() & "` for `" & $top_before & "`"
+  # pa drata bangu cu rapypixra ro pagbu gi'e ganlo no roi le mlana to `redrawn` toi
   for _ in 0..<2:
-    frame.contentDocument.getElementById("editor").keyed(
-        cstring(SHORTCUTS[Action.Labels].code), "", true, false)
-    top_least = min(top_least, frame.scrollFramed)
-    for _ in 0..<FRAMES_LOADS:
-      await nextFrame()
-      top_least = min(top_least, frame.scrollFramed)
-  expectThat top > 0 and top_least == top, "new drawing leaves page at its place; got scroll `" &
-      $top_least & "` from `" & $top & "`"
-  frame.style.width = cstring(WIDTH_WIDE)
-  await frame.stilled
-  frame.scrolledFramed(0)
-  await frame.stilled
-  expectThat frame.positionFramed("#lesson .card") != "fixed",
-      "card of wide page stands beside text"
+    frame.closesWatched
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    let closes = frame.closesCounted
+    expectThat closes == 0, "sidebar stays open while names change language, so text wraps once; " &
+        "got `" & $closes & "` closes"
+    await frame.stilled
+    await frame.settledFramed
+    await frame.stilled
+    expectThat abs(topChosen() - top_before) <= 1.0, "chosen word keeps its line as names change " &
+        "language; got `" & $topChosen() & "` for `" & $top_before & "`"
+  # le valsi cu jibni le dizlo be le se viska gi'e na se viska
+  #   .i ki'u bo le papri cu vimcu le pixra be pa valsi poi darno ke'a
   frame.style.width = cstring(WIDTH_PHONE)
   await frame.stilled
-  expectThat frame.isAboveFramed("plise"), "turn of phone back to narrow scrolls word above sheet"
-  ended "On phone, tap and turn of phone each bring chosen word above sheet"
-
-  # le karda cu stali le se viska ca lo nu le papri cu muvdu to `#1561` toi
-  #   .i ki'u bo le karda cu lamji le se ciska poi clani
-  frame.style.width = cstring(WIDTH_BESIDE)
-  frame.drawnFramed(cstring(TEXT_RELATIVE & (" .i " & TEXT_RELATIVE).repeat(COUNT_BESIDE)))
   await frame.settledFramed
-  let page = frame.contentDocument
-  page.getElementById("editor").keyed("End", "End", false, true)
+  for _ in 0..<2:
+    frame.scrolledFramed(int(frame.scrollFramed + topChosen() - HEIGHT_FRAME - GAP_EDGE))
+    await frame.stilled
+    await frame.settledFramed
+  let scroll_left = frame.scrollFramed
+  expectThat topChosen() > HEIGHT_FRAME, "chosen word stands under view; got `" & $topChosen() & "`"
+  for height in [HEIGHT_KEYED, HEIGHT_FRAME]:
+    frame.contentWindow.viewLowered(0.0, height)
+    await frame.stilled
+    expectThat frame.scrollFramed == scroll_left, "keyboard moves no page that person scrolled " &
+        "away from chosen word; got `" & $frame.scrollFramed & "` for `" & $scroll_left & "`"
+  frame.style.width = cstring(WIDTH_HALF)
   await frame.stilled
-  let words = page.querySelectorAll("#editor .w")
-  discard words[words.length.to(int) - 1].click()
+  expectThat frame.scrollFramed == scroll_left, "new width moves no page that person scrolled " &
+      "away from chosen word; got `" & $frame.scrollFramed & "` for `" & $scroll_left & "`"
+  frame.style.width = cstring(WIDTH_BESIDE)
+  # pa clani karda cu se muvdu ne'i pa tordu mlana
+  frame.style.height = cstring(HEIGHT_LOW)
   await frame.stilled
+  expectThat not frame.cutFramed, "tall card scrolls in window of " & HEIGHT_LOW
+  frame.style.height = cstring(HEIGHT_PHONE)
+  await frame.stilled
+  ended "Chosen word in view keeps its line as window changes, and word out of view moves no page"
+
+  # le prenu cu cuxna lo nu le se ciska cu cnita le mlana to `#1920` toi
+  frame.drawnFramed(cstring(TEXT_WIDE))
+  frame.scrolledFramed(0)
+  await frame.stilled
+  await frame.settledFramed
   let
-    card = page.querySelector("#lesson .card").getBoundingClientRect()
-    line = page.querySelector(".bar").getBoundingClientRect()
-    text = page.querySelector(".text").getBoundingClientRect()
-  expectThat card.left.to(float) >= text.right.to(float) and text.top.to(float) < 0,
-      "card stands beside text whose top is above view"
-  expectThat card.top.to(float) >= line.bottom.to(float) and
-      card.bottom.to(float) <= frame.clientHeight.to(float), "card of last word of long text " &
-      "stands in view; got `" & $card.top.to(float) & "` to `" & $card.bottom.to(float) & "`"
+    word_first = frame.wordShownFramed
+    lefts_whole = frame.leftsFramed
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  discard word_first.click()
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "" and frame.leftsFramed == lefts_whole,
+      "sidebar covers text and moves no word, where person chose it; got `" &
+      $frame.leftsFramed & "` for `" & $lefts_whole & "`"
+  let covered = frame.coveredFramed
+  expectThat covered[0] > 0 and covered[1] == 0, "sidebar covers each word and each name under " &
+      "it; got `" & $covered[1] & "` in sight of `" & $covered[0] & "`"
+  # le liste be lo temci cu ponse pa drata stuzi to `#1489` toi
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  await frame.stilled
+  let (side, times) = (page.querySelector(".side").getBoundingClientRect(),
+      page.getElementById("frames").getBoundingClientRect())
+  expectThat times.width.to(float) > 0.0 and times.right.to(float) <= side.left.to(float),
+      "frame times stand beside sidebar; got `" & $times.right.to(float) & "` for `" &
+      $side.left.to(float) & "`"
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  # le tricu cu ponse lo canlu ne'i pa tordu mlana poi ji'a vasru pa karda
+  for is_open in [true, false]:
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await frame.stilled
+    let height = page.getElementById("view-boxes").getBoundingClientRect().height.to(float)
+    expectThat (if is_open: height >= HEIGHT_VIEW_LEAST else: height == 0.0), "boxes beside card " &
+        "take `" & $HEIGHT_VIEW_LEAST & "` px of low window; got `" & $height & "`"
+  # le mlana cu mipri no linji poi cnita le karda
+  #   .i le karda be zo mi cu tordu
+  discard frame.wordFramed("mi").click()
+  await frame.stilled
+  let feet = [".side", "#lesson .card"].mapIt(page.querySelector(cstring(it))
+      .getBoundingClientRect().bottom.to(float))
+  expectThat feet[1] < HEIGHT_FRAME - MARGINS_MOST and feet[0] - feet[1] <= MARGINS_MOST,
+      "sidebar over text is only as tall as its card; got `" & $feet & "`"
+  expectThat page.querySelector("[data-lines=behind]").getAttribute("aria-pressed").to(cstring) ==
+      "true", "menu shows which form of text person chose"
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  await frame.stilled
+  expectThat frame.leftsFramed != lefts_whole and frame.linesFramed[1] == 0,
+      "second press wraps text beside open sidebar"
+
+  # ro tanxe .e ro cmene poi klama ta'i pa nu cenba le ni ganra cu mintu le cnino pixra
+  let state_side = frame.stateFramed
+  for _ in 0..<2:
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    await frame.stilled
+  expectThat state_side.len > 0 and frame.stateFramed == state_side, "sidebar leaves each bar " &
+      "and label where fresh drawing puts it"
+  page.getElementById("editor").keyed("Escape", "Escape", false, false)
+
+  # pa valsi poi le pevycpu po'o cu zvati ke'a cu kalri no da
+  await frame.settledFramed
+  frame.wordShownFramed.crossed("mouse")
+  await nextFrame()
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) != "" and
+      not page.querySelector("#editor .hl").isNull and page.querySelector("#lesson .card").isNull,
+      "pointer marks word, opens no sidebar and builds no card"
+
+  # le samtci cu ralte le se cuxna be le prenu
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
   frame.remove()
-  ended "Card beside long text stays in view as page scrolls"
+  let frame_anew = DOCUMENT.createElement("iframe")
+  frame_anew.src = cstring("/")
+  DOCUMENT.body.append(frame_anew)
+  await frame_anew.settledFramed
+  let page_anew = frame_anew.contentDocument
+  expectThat page_anew.querySelector("[data-lines=behind]").getAttribute("aria-pressed")
+      .to(cstring) == "true" and not page_anew.querySelector(".page.behind").isNull,
+      "page that opens anew keeps form of text that person chose"
+  frame_anew.remove()
+  forgotten()
+  ended "Setting lets text wrap beside sidebar or run on behind it, and pointer opens nothing"
 
   # le papri cu jarco le temci be ro pixra ca lo nu le batke cu kalri ri po'o to `#1489` toi
   let curve = DOCUMENT.getElementById("frames")
@@ -5500,6 +7057,12 @@ proc runSuite() {.async.} =
   expectThat pressed("#frames-log") and
       DOCUMENT.querySelector("#frames-log").getAttribute("aria-pressed").to(cstring) == "true" and
       shown("#frames-span").endsWith("log"), "log button draws share of frames over on log axis"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  expectThat shown("#frames-span").endsWith(CAPTIONS[Caption.FramesLogarithm][Language.Lojban]) and
+      shown("#frames-reading").startsWith(CAPTIONS[Caption.OneInHundred][Language.Lojban]),
+      "open panel turns to Lojban at once; got `" & shown("#frames-span") & "` and `" &
+      shown("#frames-reading") & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
   discard pressed("#frames-log")
   expectThat not shown("#frames-span").endsWith("log"), "second press draws linear axis again"
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
@@ -5583,7 +7146,7 @@ proc runSuite() {.async.} =
   let
     drawn_tree = queryAll("#view-tree *").len
     made_tree = @[madeListed("task=\"Controls\""), madeListed("task=\"Reading\"")]
-  expectThat drawn_tree > 1_000 and
+  expectThat drawn_tree > COUNT_TREE_LEAST and
       made_tree.anyIt(it.len == 3 and it[2] >= float(drawn_tree)), "panel counts `" &
       $drawn_tree & "` elements of tree; got `" & $made_tree & "`"
   discard DOCUMENT.getElementById("tab-boxes").click()
@@ -5591,7 +7154,7 @@ proc runSuite() {.async.} =
 
   # le liste cu ralte no nu gunka poi fasnu ca lo nu ri ganlo
   #   .i ji'a ri na ralte le gunka be le pixra poi ri binxo lo ganlo ca ke'a
-  #   .i ki'u bo le temci be di'u pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
+  #   .i ki'u bo le temci be le mintu pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
   curveTimed()
   let
     calls_before = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))

@@ -14,9 +14,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, math, sequtils, strutils]
+import std/[asyncjs, jsffi, math, options, random, sequtils, strutils]
 
-import ../../src/browser/[captions, speed, tree, tree_page]
+import ../../src/browser/[captions, pace, speed, tree, tree_page]
 import ../../src/ricysoho/[prose, terms]
 import ./report
 
@@ -34,6 +34,8 @@ const  # lo stodi pe le cipra
     ## lo selci'a poi no liste cu vasru ke'a
     ##   .i ro bangu cu se cmene ta'i vo'a
     ##   .i le cmene be le javni cu datni to `XIII` toi
+  TEXT_REFUSED = "do cu cu klama le\n\nmi si do xyzzq\n\nli ci to'e re du li mu\n\nmi klama le"
+    ## lo selci'a poi ro se jdice be lo srera cu zvati ke'a
   TEXTS_STOPPED = ["mi klama zo ", "lu mi klama \n\nko cadzu .i ", "mi klama \n \ndo cadzu", "ko"]
     ## lo selci'a poi le fanmo be ke'a cu galfi le tricu
     ##   .i pa kunti cu lidne no valsi
@@ -59,6 +61,46 @@ const  # lo stodi pe le cipra
   COUNT_BLOCK = 200
     ## lo ni pa clani ju'agri cu vasru jufra
     ##   .i le ju'agri cu clani zmadu le spisa poi le papri cu na pixra ca lo nu ri se tcidu
+  LETTERS_FIRST = "do sutra .i "
+    ## lo lerfu poi se ciska bu'u le krasi be pa clani ju'agri
+    ##   .i zo sutra cu cfari lo lerfu be zo su
+  TOUCHED_LETTER_MOST = 3
+    ## lo ni lo linji be fi `NIF` cu se pixra za'u re'u ca lo nu pa lerfu cu se ciska
+    ##   .i pa valsi poi se to'e curmi cu fendi pa jufra ci linji
+  READ_LETTER_MOST = 100
+    ## lo ni lo stuzi cu se tcidu ca lo nu pa lerfu cu se ciska
+    ##   .i ca lo nu le cipra cu se jmina kei le traji namcu cu du li 33
+  COUNT_QUOTED_EDITED = 100
+    ## lo ni pa clani nu sitna poi se galfi cu vasru jufra
+    ##   .i le papri cu tcidu le nu sitna ta'i lo spisa poi klani zmadu `PIECES_WHOLE` pe
+    ##       `tree_page.nim`
+  PIECES_QUOTED = [" do", " .i mi klama", " ku", " .i mi klama le blanu ke xamgu zdani", " .i do"]
+    ## lo spisa poi se jmina pa jufra pe le nu sitna gi'e rinka no srera
+    ##   .i ro spisa cu muvdu ro bavla'i valsi
+    ##   .i se ki'u bo lo drata valsi cu krasi pa linji be le papri gi'e cpacu lo cmene
+  REPLACED_WORDS_MOST = 2
+    ## lo ni lo pu valsi cu se pixra za'u re'u ca lo nu pa spisa cu se jmina
+    ##   .i pa linji poi zenba cu cnita le valsi poi lidne le spisa
+  TEXT_BEFORE = "coi"
+    ## pa ju'agri poi lidne le se galfi
+    ##   .i pa nu galfi ri cu rinka lo nu le genturfa'i na ralte le bavla'i ju'agri
+  LETTERS_ANSWERED_MOST = 40
+    ## lo ni lo lerfu cu se ciska ca lo nu le genturfa'i cu tcidu pa clani nu sitna
+    ##   .i le te kancu cu zmadu le te kancu be lo danfu pe pa nu tcidu be le nu sitna
+  SEED_EDITED = 1917  ## lo tsiju be lo cunso nu galfi
+  COUNT_EDITED = 24  ## lo ni pa selci'a cu se galfi
+  COUNT_COMPARED_LEAST = 600
+    ## lo klani be lo jufra poi se pixra re roi gi'e se karbi
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 662
+  PIECES_EDITED = ["", "a", " ", " .i ", " to ", " toi ", " su ", " klama do", "xyzzq "]
+    ## lo spisa poi basti pa pagbu be pa selci'a
+    ##   .i le kunti cu sinxa lo nu vimcu
+  TEXT_UNFINISHED = "mi klama le "
+    ## pa jufra poi na mulno
+    ##   .i lo bavla'i jufra cu binxo lo krinu be lo nu ri srera
+  TEXT_EDITED = "mi klama le zarci .i do cu cu cadzu .i coi do .i lu mi klama li'u cu se cusku " &
+      ".i mi si do sipna .i lo gerku cu blabi .i mi klama le"
+    ## pa selci'a poi vasru lo srera .e lo nu vimcu .e lo nu sitna
   TEXT_CLOCKED = "mi klama le zarci\n\ndo cadzu .i la .alis. cu cusku lu coi li'u\n\nko sipna"
     ## pa selci'a poi vasru ci ju'agri
     ##   .i ro valsi pe le vi selci'a cu sepli ro drata
@@ -70,8 +112,9 @@ const  # lo stodi pe le cipra
   MS_READ = 2.0  ## le temci be pa nu cpedu fi le genturfa'i bei le junla poi le cipra cu jitro
   MS_DRAW = 3.0  ## le temci be lo nu pa jufra cu se pixra bei le mintu junla
   MS_STEP = 7.0  ## le ni pa nu tcidu le junla cu muvdu le junla poi le cipra cu jitro
-  MS_BETWEEN = 5.0
-    ## le temci poi jbini lo nu pa valsi cu klama kei ku ce lo nu le bavla'i cu klama
+  MS_SLOW = 5000.0
+    ## le temci be lo nu le papri cu gunka secau lo nu pa valsi cu klama
+    ##   .i ri rinka ji'a lo nu le re linji be lo prenu cu jibni
   TEXT_HELD = "mi klama le zarci do ti ta"  ## pa jufra poi cnino ca ro valsi
   TEXT_WAITING = "mi klama le zarci do ti ta ti ta ti ta ti"
     ## pa jufra
@@ -82,6 +125,11 @@ const  # lo stodi pe le cipra
     ## lo ni pa ju'agri cu vasru jufra
     ##   .i le papri cu cpedu pa ju'agri ta'i vo spisa
   COUNT_BLOCKS = 4  ## lo ni le mintu selci'a cu vasru lo mintu ju'agri
+  WIDTHS_PAGE = ["", "360px", "2400px"]  ## ro ni le papri cu ganra ca lo nu cipra lo linji
+  WIDTH_PROSE_MOST = 1116.0  ## le ni pa linji be lo prosa cu ganra cu na zmadu ri
+  TEXT_WIDE = "le mlatu cu citka lo finpe" & repeat(" gi'e citka lo cnino finpe", 24) &
+      "\n\ndo cu cu cadzu"
+    ## pa jufra poi clani zmadu ro papri ku'o .e pa jufra poi srera
   WIDTH_NARROW = "300px"  ## le ni le pagbu po'u `speed` cu ganra ne'i pa cmalu skami
   COUNT_STOPPED = 5  ## lo ni valsi cu klama pu lo nu le cipra cu sisti lo nu benji
   LANGUAGES_OTHER = [Language.Lojban, Language.English]
@@ -169,6 +217,34 @@ proc wordsOutside(): seq[cstring] {.importjs: """(function() {
   ##   .i ro stuzi poi vasru lo datni .a lo te kancu cu ponse `data-unlisted`
   ##   .i `test_terms.nim` cu cipra lo te kancu
   ##   .i lo korbi be `JS`
+proc roomsLeft(): seq[float] {.importjs: """(function() {
+  var found = [], edge = document.querySelector('.bar .chips').getBoundingClientRect().right;
+  document.querySelectorAll('.line').forEach(function(line) {
+    var prev = null;
+    Array.from(line.children).forEach(function(host) {
+      var last = prev, words = host.querySelectorAll('.col');
+      prev = !words.length ? null : {left: words[0].getBoundingClientRect().left,
+        right: words[words.length - 1].getBoundingClientRect().right};
+      if (prev && last && prev.left < last.right - 1) {
+        found.push(edge - last.right - (prev.right - prev.left));
+      }
+    });
+  });
+  return found;
+})()""".}
+  ## ro stuzi poi pa linji pe le tricu cu porpi bu'u ke'a zi'e poi le selci'a na vasru lo cnino
+  ##     linji
+  ##   .i pa namcu cu sinxa lo ni le kunti poi le korbi be le papri cu jibni ke'a cu zmadu le
+  ##       bavla'i valsi
+  ##   .i lo namcu poi mleca li 0 cu sinxa lo nu le valsi cu na mapti le kunti
+  ##   .i lo korbi be `JS`
+proc widthsProse(): seq[float] {.importjs: """(Array.from(
+  document.querySelectorAll('.about p, .faults')).map(function(host) {
+    return host.getBoundingClientRect().width;
+  }))""".}
+  ## le ni ro pagbu poi vasru lo prosa cu ganra
+  ##   .i li 0 cu sinxa lo pagbu poi ganlo
+  ##   .i lo korbi be `JS`
 proc boxesCut(): seq[cstring] {.importjs: """(function() {
   var found = [];
   if (document.documentElement.scrollWidth > window.innerWidth) found.push('page');
@@ -204,12 +280,18 @@ proc wrapWorker() {.importjs: """(function() {
     worker.addEventListener('message', function(event) {
       var times = (event.data.answer || {}).times || [];
       if (times.some(function(ms, k) { return k % 2 === 1 && ms > 0; })) window.timesSent++;
+      if (window.answered) window.answered();
     });
     return worker;
   };
   window.Worker.prototype = Original.prototype;
 })()""".}
   ## kancu ro notci poi vasru su'o temci zi'e poi le gunka cu benji ke'a
+  ##   .i ji'a gasnu ca ro danfu be le gunka to `onAnswer` toi
+  ##   .i lo korbi be `JS`
+proc onAnswer(then: proc()) {.importjs: "(window.answered = #)".}
+  ## gasnu ca ro danfu be le gunka pu lo nu le papri cu cpacu ri
+  ##   .i `nil` cu sisti
   ##   .i lo korbi be `JS`
 proc countTimed(): int {.importjs: "(window.timesSent)".}
   ## le te kancu be lo notci poi vasru su'o temci
@@ -247,10 +329,14 @@ proc giveEntries(): seq[JsObject] {.importjs: """(function() {
 proc holdTime(ms_read, ms_draw: float) {.importjs: """(function(msRead, msDraw) {
   var toggle = DOMTokenList.prototype.toggle, wait = window.setTimeout, now = performance.now;
   var time = window.timeHeld =
-    {ms: 1000, step: 0, asks: [], timers: [], reads: 0, draws: 0, free: false};
+    {ms: 1000, step: 0, asks: [], timers: [], pauses: [], reads: 0, draws: 0, free: false};
   var posts = [Worker, MessagePort].map(function(type) { return type.prototype.postMessage; });
   performance.now = function() { return time.ms += time.step; };
-  window.setTimeout = function(then) { time.timers.push(then); return 0; };
+  window.setTimeout = function(then, ms) {
+    time.timers.push({then: then, at: time.ms + ms});
+    time.pauses.push(ms);
+    return 0;
+  };
   [Worker, MessagePort].forEach(function(type, k) {
     type.prototype.postMessage = function(message) {
       var host = this;
@@ -302,15 +388,81 @@ proc asksHeld(): int {.importjs: "(window.timeHeld.asks.length)".}
 proc askNext() {.importjs: "window.timeHeld.asks.shift()()".}
   ## curmi pa nu cpedu
   ##   .i lo korbi be `JS`
-proc arriveNext() {.importjs: "window.timeHeld.timers.shift()()".}
+proc arriveNext() {.importjs: """(function() {
+  var time = window.timeHeld, next = time.timers.shift();
+  time.ms = Math.max(time.ms, next.at);
+  next.then();
+})()""".}
   ## fanmo pa nu denpa
   ##   .i se ki'u bo le bavla'i valsi cu klama
+  ##   .i le junla cu muvdu fi le tcika poi le papri cu cpedu ke'a gi'e na muvdu fi lo purci
+  ##   .i lo korbi be `JS`
+proc hidePage(is_hidden: bool) {.importjs: """(function(isHidden) {
+  Object.defineProperty(document, 'hidden', {configurable: true, value: isHidden});
+  document.dispatchEvent(new Event('visibilitychange'));
+})(#)""".}
+  ## gasnu lo nu le papri cu jinvi lo du'u xu kau no da ka'e viska vo'a
+  ##   .i lo korbi be `JS`
+proc pausesHeld(): seq[int] {.importjs: "(window.timeHeld.pauses.splice(0))".}
+  ## ro temci poi le papri pu cpedu lo nu denpa ke'a
+  ##   .i lo korbi be `JS`
+proc labelsCrossed(): seq[cstring] {.importjs: """(function() {
+  var found = [];
+  document.querySelectorAll('.times .plot').forEach(function(plot) {
+    var all = Array.from(plot.querySelectorAll('.limit span, .mark span'));
+    all.forEach(function(one, k) {
+      var a = one.getBoundingClientRect();
+      all.slice(k + 1).forEach(function(two) {
+        var b = two.getBoundingClientRect();
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) {
+          found.push(one.textContent + ' + ' + two.textContent);
+        }
+      });
+    });
+  });
+  return found;
+})()""".}
+  ## ro re cmene be lo linji be'o poi zvati pa mintu stuzi
   ##   .i lo korbi be `JS`
 proc countReads(): int {.importjs: "(window.timeHeld.reads)".}
   ## le te kancu be lo nu pu cpedu fi le genturfa'i
   ##   .i lo korbi be `JS`
 proc countDraws(): int {.importjs: "(window.timeHeld.draws)".}
   ## le te kancu be lo jufra poi pu se pixra
+  ##   .i lo korbi be `JS`
+proc deleted() {.importjs: "document.execCommand('delete')".}
+  ## vimcu le se cuxna selci'a ta'i lo nu le prenu cu danre lo batke pe le skami
+  ##   .i lo korbi be `JS`
+proc watchParts() {.importjs: """(function() {
+  var touched = new Set();
+  var take = function(records) {
+    records.forEach(function(record) {
+      var host = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      var nodes = Array.from(record.addedNodes).concat(Array.from(record.removedNodes));
+      nodes.concat(host ? [host.closest('.part')] : []).forEach(function(node) {
+        if (node && node.classList && node.classList.contains('part')) touched.add(node);
+      });
+    });
+  };
+  var watch = new MutationObserver(take);
+  watch.observe(document.getElementById('tree'),
+    {childList: true, subtree: true, characterData: true});
+  window.takeParts = function() {
+    take(watch.takeRecords());
+    var places = Array.from(touched).map(function(part) { return part.place; });
+    touched.clear();
+    return places;
+  };
+  window.leaveParts = function() { watch.disconnect(); };
+})()""".}
+  ## co'a zgana ro jufra poi le papri cu galfi le pixra be ke'a
+  ##   .i lo korbi be `JS`
+proc takeParts(): seq[int] {.importjs: "window.takeParts()".}
+  ## le stuna'u be ro jufra poi le pixra be ke'a cu cenba ba le romoi nu cpacu la'e di'u
+  ##   .i lo korbi be `JS`
+proc leaveParts() {.importjs: "window.leaveParts()".}
+  ## co'u zgana
   ##   .i lo korbi be `JS`
 
 
@@ -377,6 +529,15 @@ proc wordsTimes(selector: cstring): seq[string] =
   queryAll(selector).mapIt($it.textContent.to(cstring))
 
 
+proc pacesPressed(): seq[string] =
+  ## ro prenu poi le batke be ke'a cu cusku lo du'u ke'a cu se cuxna
+  queryAll("[data-pace][aria-pressed=true]").mapIt($it.dataset.pace.to(cstring))
+
+
+proc pressPace(pace: Pace) = DOCUMENT.querySelector(cstring("[data-pace=" & $pace & "]")).click()
+  ## danre le batke be pa prenu
+
+
 func milliseconds(text: string): float =
   ## le temci poi le papri cu cusku ke'a ta'i lo milti snidu .a lo snidu
   let (number, unit) = (text.split(' ')[0].replace(",", "").parseFloat, text.split(' ')[1])
@@ -401,15 +562,60 @@ proc checkShown(names: seq[string]) {.async.} =
     for message in Message: known.add MESSAGES[message][language]
     for text in wordsTimes(".times h2, .times .keys > span, .times .ends span, .times summary, " &
         ".times .note, .times th, .times .mark span:first-child"):
-      let is_clock = text.startsWith(language.resolved(1).split("1 ms")[0])
-      expectThat text in known or is_clock or text in ["0", "ms"] or text[0] in Digits,
+      let is_made = text.startsWith(language.resolved(1).split("1 ms")[0]) or text == language.rated
+      expectThat text in known or is_made or text in ["0", "ms"] or text[0] in Digits,
           "le liste be lo notci cu vasru `" & text & "`"
+    let limits = wordsTimes(".times .limit span")
+    expectThat limits.len == 0 or limits == Pace.toSeq.mapIt(language.paced(it)),
+        "ro linji cu cusku le temci be pa prenu bau `" & $language & "` .i ku'i `" &
+        limits.join(" | ") & "`"
     expectThat boxesCut().len == 0,
         "no valsi pe le pagbu po'u `speed` cu cliva le tanxe pe vo'a bau `" & $language &
         "` .i ku'i `" & boxesCut().mapIt($it).join(", ") & "` cu cliva"
     expectThat wordsTimes(".times .tip b[lang]") == names,
         "le temci cu stali ca lo nu le bangu cu cenba"
     expectThat not times.querySelector("details[open]").isNull, "le cartu cu stali lo ka kalri"
+
+
+proc checkWidths() {.async.} =
+  ## cipra lo du'u ro pagbu be le papri cu pilno le mulno ni le papri cu ganra
+  ##   .i le cipra cu cenba le papri ki'u lo nu ri na ka'e cenba le canko
+  ##   .i le remoi nu cipra le papri cu fasnu ne'i pa ganra canko to `WINDOW_REFUSED` toi
+  let
+    page = DOCUMENT.querySelector(".page")
+    folds = queryAll(".work > details")
+  await given(TEXT_WIDE)
+  for fold in folds: fold.open = true
+  for width in WIDTHS_PAGE:
+    page.style.width = cstring(width)
+    await nextFrame()
+    let
+      left = page.querySelector(".brand").getBoundingClientRect().left.to(float)
+      right = page.querySelector(".bar .chips").getBoundingClientRect().right.to(float)
+      rooms = roomsLeft()
+      room = rooms.foldl(max(a, b), -Inf)
+    for host in queryAll(".work > *:not(.hidden-text)"):
+      let box = host.getBoundingClientRect()
+      expectThat abs(box.left.to(float) - left) < 1 and abs(box.right.to(float) - right) < 1,
+          "ro pagbu cu pilno le mulno ni le papri cu ganra .i ku'i `" &
+          $host.className.to(cstring) & "` cu ganra `" & $box.width.to(float) &
+          "` va'o lo nu le papri cu ganra `" & width & "`"
+    expectThat rooms.len > 0, "pa linji cu porpi va'o lo nu le papri cu ganra `" & width & "`"
+    expectThat room < 1,
+        "pa linji cu porpi po'o bu'u le korbi be le papri .i ku'i `" & $room & "` kunti"
+    let prose = widthsProse()
+    expectThat prose.countIt(it > 0) > 1 and prose.allIt(it <= WIDTH_PROSE_MOST),
+        "pa linji be lo prosa cu na ganra zmadu `" & $WIDTH_PROSE_MOST & "` .i ku'i `" &
+        prose.mapIt($it).join(" ") & "`"
+  page.style.width = ""
+  for form in [Form.Boxes, Form.Nif]:
+    byId(cstring("form-" & $form)).click()
+    let right = byId("tree").getBoundingClientRect().right.to(float)
+    for host in queryAll(".boxes, .nif"):
+      expectThat abs(host.getBoundingClientRect().right.to(float) - right) < 1,
+          "le tarmi po'u `" & $form & "` cu pilno le mulno ni le papri cu ganra"
+  byId("form-bars").click()
+  for fold in folds: fold.open = false
 
 
 proc checkSpeed() {.async.} =
@@ -420,10 +626,13 @@ proc checkSpeed() {.async.} =
     words = TEXT_CLOCKED.splitWhitespace
 
   # lo ganlo
+  #   .i le nu benji po'o cu tcidu le junla ca lo nu cfari kei .e lo nu ro valsi cu klama
   countClock()
   await given(TEXT_CLOCKED)
+  expectThat clocked() == 0, "le papri na tcidu le junla ca lo nu tcidu pa selci'a .i ku'i tcidu " &
+      $clocked() & " roi"
   await pressedStream()
-  expectThat clocked() == 0 and $times.textContent.to(cstring) == "",
+  expectThat clocked() == words.len + 1 and $times.textContent.to(cstring) == "",
       "le pagbu po'u `speed` cu ganlo gi'e na tcidu le junla gi'e vasru no pixra .i ku'i tcidu " &
       $clocked() & " roi"
   expectThat countTimed() == 0,
@@ -486,17 +695,26 @@ proc checkSpeed() {.async.} =
         "ro linji cu selvau le pixra .i ku'i pa linji cu galtu `" & $height & "`"
   expectThat wordsTimes(".times .sum")[0].startsWith($words.len & " words."),
       "le sumji cu kancu ro valsi .i ku'i `" & wordsTimes(".times .sum")[0] & "`"
-  expectThat queryAll(".times .plot.curve .mark").len == 1,
-      "le kruvi cu vasru pa sinxa be le nu le bavla'i valsi cu klama"
+  expectThat queryAll(".times .limit").len == RATES.len and
+      queryAll(".times .plot.curve .mark").len == RATES.len,
+      "ro pixra be lo valsi cu vasru pa linji be ro prenu"
   await checkShown(words)
 
   # lo nu sisti
+  #   .i le cipra cu curmi ro valsi lo nu klama
+  #   .i ki'u bo pa nu danre le batke ba lo nu le romoi valsi cu klama cu cfari pa cnino nu benji
+  holdTime(0, 0)
+  freeTime(true)
   byId("stream").click()
-  while queryAll(".times .draws").len < COUNT_STOPPED + 1: await nextFrame()
+  for n in 1 .. COUNT_STOPPED:
+    if n > 1: arriveNext()
+    while wordsTimes(".times .tip b") != words[0 ..< n]: await nextFrame()
   byId("stream").click()
+  arriveNext()
   await settled()
+  restoreTime()
   let stopped = wordsTimes(".times .tip b")
-  expectThat stopped.len >= COUNT_STOPPED and stopped == words[0 ..< stopped.len],
+  expectThat stopped == words[0 ..< COUNT_STOPPED],
       "le nu sisti na vimcu le temci pe lo valsi poi pu se benji .i ku'i `" & stopped.join(" ") &
       "`"
 
@@ -507,9 +725,11 @@ proc checkSpeed() {.async.} =
   let (count_closed, count_timed) = (clocked(), countTimed())
   await given("mi klama")
   await pressedStream()
-  expectThat clocked() == count_closed and countTimed() == count_timed and
+  expectThat clocked() == count_closed + 3 and countTimed() == count_timed and
       $times.textContent.to(cstring) == "",
-      "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci"
+      "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci .i " &
+      "ku'i tcidu le junla " & $(clocked() - count_closed) & " roi gi'e cpacu " &
+      $(countTimed() - count_timed) & " temci gi'e vasru `" & $times.textContent.to(cstring) & "`"
 
   # pa clani ju'agri cu nitcu so'i spisa
   #   .i ku'i le tricu na se pixra ca ro spisa ca lo nu rapli
@@ -562,9 +782,11 @@ proc checkWords() {.async.} =
   let
     words = TEXT_HELD.splitWhitespace
     english = Language.English
+    pause_fastest = float(PACE_FASTEST.pause)
   await given(TEXT_HELD)
-  PAUSE_STREAM = 10
+  PAUSE_STREAM = none(int)
   holdTime(MS_READ, MS_DRAW)
+  if pacesPressed() != [$PACE_FASTEST]: pressPace(PACE_FASTEST)  # le sabji pu dunda lo drata
 
   # le pamoi valsi
   #   .i le genturfa'i cu xruti gi'e tcidu
@@ -588,13 +810,29 @@ proc checkWords() {.async.} =
   await asked(1)
   await drew(3)
   expectThat wordsTimes(".times .tip")[1 .. ^1] ==
-      [english.tipWord(words[1], 2, MS_READ, MS_DRAW),
+      [english.tipWord(words[1], 2, pause_fastest + MS_READ, MS_DRAW),
       english.tipWord(words[2], 3, 2 * MS_READ + MS_DRAW, MS_DRAW)],
       "le nu denpa le purci valsi cu pagbu le nu tcidu .i ku'i `" &
       wordsTimes(".times .tip").join(" | ") & "`"
-  expectThat english.late(1, 3, float(PAUSE_STREAM)) in wordsTimes(".times .sum"),
-      "pa le ci valsi cu ponse lo temci poi na mleca le temci be le nu denpa .i ku'i `" &
+  expectThat english.late([1, 0], 3) in wordsTimes(".times .sum"),
+      "pa le ci valsi cu lerci le sutrai tavla .i ku'i `" &
       wordsTimes(".times .sum").join(" | ") & "`"
+  let pauses_first = pausesHeld()
+  expectThat pauses_first.len == 3 and pauses_first.allIt(it == PACE_FASTEST.pause),
+      "ro valsi cu klama ba le temci be le sutrai .i ku'i `" & $pauses_first & "`"
+
+  # lo nu cuxna ca lo nu benji
+  #   .i ro nu denpa poi bavla'i cu cenba
+  #   .i ro nu ciska be fi le selci'a cu stali
+  for pace in [Pace.Speaker, Pace.Typist]:
+    pressPace(pace)
+    await framed()
+    expectThat pacesPressed() == [$pace],
+        "le batke cu cusku lo du'u `" & $pace & "` cu se cuxna"
+    expectThat queryAll(".times .set").len == 2 and
+        queryAll(cstring(".times .set." & $pace)).len == 2,
+        "le linji be `" & $pace & "` na se katna ne'i ro pixra"
+    expectThat $stateHeld().pace.to(cstring) == $pace, "le sabji cu ralte le se cuxna"
 
   # lo nu cuxna pa bangu ca lo nu pa valsi cu denpa
   arriveNext()
@@ -619,6 +857,10 @@ proc checkWords() {.async.} =
       "le mumoi valsi cu ponse no linji ca lo nu le xamoi valsi cu denpa"
   byId("stream").click()
   await framed()
+  let pauses_next = pausesHeld()
+  expectThat pauses_next.len > 0 and pauses_next.allIt(it == Pace.Typist.pause),
+      "ro valsi poi bavla'i cu klama ba le temci be le prenu poi se cuxna .i ku'i `" &
+      $pauses_next & "`"
   expectThat wordsTimes(".times .tip b") == words[0 ..< 5],
       "le nu sisti cu rinka lo nu jarco ro valsi poi se merli .i ku'i `" &
       wordsTimes(".times .tip b").join(" ") & "`"
@@ -631,28 +873,143 @@ proc checkWords() {.async.} =
   #   .i le genturfa'i cu tcidu ro drata .e le fanmo be le selci'a ca re nu cpedu
   let waiting = TEXT_WAITING.splitWhitespace
   await given(TEXT_WAITING)
+  pressPace(PACE_FASTEST)
   freeTime(false)
   byId("stream").click()
   for n in 1 ..< waiting.len:
-    moveClock(MS_BETWEEN)
     arriveNext()
     await nextFrame()
   await framed()
   freeTime(true)
   await settled()
-  var want: seq[string]
+  var
+    want: seq[string]
+    times_waiting: seq[float]
   for k, word in waiting:
     let
-      ms_waited = MS_BETWEEN * float(waiting.high - k)
+      ms_waited = pause_fastest * float(waiting.high - k)
       ms_after = if k == 0: 0.0 else: MS_DRAW + 2 * MS_READ
     want.add english.tipWord(word, k + 1, ms_waited + 2 * MS_READ + ms_after, MS_DRAW)
+    times_waiting.add ms_waited + 2 * MS_READ + ms_after + MS_DRAW
   expectThat wordsTimes(".times .tip") == want,
       "le temci pe ro valsi poi denpa cu cfari ca lo nu le valsi cu klama .i ku'i\n`" &
       wordsTimes(".times .tip").join("\n") & "`\ncu basti\n`" & want.join("\n") & "`"
+  var counts: array[Pace, int]
+  for pace in Pace: counts[pace] = times_waiting.countIt(it >= float(pace.pause))
+  expectThat counts[Pace.Typist] in 1 ..< counts[Pace.Speaker] and
+      counts[Pace.Speaker] < waiting.len,
+      "le re prenu cu frica lo ka xo kau valsi cu lerci ce'u .i ku'i `" & $counts & "`"
+  expectThat english.late(counts, waiting.len) in wordsTimes(".times .sum"),
+      "le papri cu kancu lo valsi poi lerci ro prenu .i ku'i `" &
+      wordsTimes(".times .sum").join(" | ") & "`"
+  arriveNext()
+  await settled()
+
+  # pa valsi poi lerci ki'u lo nu le papri cu gunka
+  #   .i le temci be ri cu cfari ca le tcika be lo nu ri bilga lo ka klama
+  #   .i le bavla'i valsi cu denpa no temci
+  let times = byId("times")
+  await given("mi klama do")
+  freeTime(false)
+  discard pausesHeld()
+  byId("stream").click()
+  await framed()
+  moveClock(MS_SLOW)
+  arriveNext()
+  await framed()
+  let pauses_late = pausesHeld()
+  expectThat pauses_late == [PACE_FASTEST.pause, 0],
+      "le papri cu denpa no temci ba lo nu pa valsi cu lerci .i ku'i `" & $pauses_late & "`"
+  freeTime(true)
+  await framed()
+  let ms_late = MS_SLOW - pause_fastest + 3 * MS_READ + MS_DRAW
+  expectThat wordsTimes(".times .tip")[^1] == english.tipWord("klama", 2, ms_late, MS_DRAW),
+      "le temci be le lerci valsi cu vasru le nu ri lerci .i ku'i `" &
+      wordsTimes(".times .tip").join(" | ") & "`"
+  arriveNext()
+  await framed()
+  arriveNext()
+  await settled()
+
+  # lo nu cuxna ba lo nu benji
+  #   .i le pagbu po'u `speed` cu cusku le ni le se merli cu sutra
+  pressPace(Pace.Typist)
+  await framed()
+  expectThat pacesPressed() == [$Pace.Typist] and
+      queryAll(cstring(".times .set." & $PACE_FASTEST)).len == 2,
+      "le linji be le prenu poi le se merli cu simsa ke'a na se katna ba lo nu cuxna lo drata"
+  pressPace(PACE_FASTEST)
+
+  # lo cmene be le re linji poi jibni ki'u le lerci valsi
+  times.style.width = cstring(WIDTH_NARROW)
+  for language in LANGUAGES_OTHER:
+    DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
+    await framed()
+    expectThat queryAll(".times .limit").len == RATES.len and labelsCrossed().len == 0,
+        "no cmene cu zvati le stuzi be lo drata cmene bau `" & $language & "` .i ku'i `" &
+        labelsCrossed().mapIt($it).join(", ") & "`"
+  times.style.width = ""
+
+  # lo nu no da ka'e viska le papri
+  #   .i no valsi cu klama ca la'e di'u
+  #   .i ca lo nu le papri cu se viska za'u re'u kei le bavla'i valsi cu klama
+  #   .i le valsi poi pu denpa cu ponse no temci
+  await given("mi klama do")
+  freeTime(false)
+  discard pausesHeld()
+  byId("stream").click()
+  await framed()
+  hidePage(true)
+  moveClock(MS_SLOW)
+  arriveNext()
+  await framed()
+  expectThat $byId("source").value.to(cstring) == "mi ",
+      "no valsi cu klama ca lo nu no da ka'e viska le papri"
+  hidePage(false)
+  await framed()
+  let pauses_seen = pausesHeld()
+  expectThat pauses_seen == [PACE_FASTEST.pause, PACE_FASTEST.pause],
+      "le papri na snada lo ka benji so'i valsi ca pa mokca ba lo nu ri se viska .i ku'i `" &
+      $pauses_seen & "`"
+  freeTime(true)
+  await framed()
+  expectThat wordsTimes(".times .tip") ==
+      [english.tipWord("klama", 2, 3 * MS_READ + MS_DRAW, MS_DRAW)],
+      "no temci cu vasru lo nu no da ka'e viska le papri .i ku'i `" &
+      wordsTimes(".times .tip").join(" | ") & "`"
+  arriveNext()
+  await framed()
+  arriveNext()
+  await settled()
+
+  # lo nu ganlo ja kalri le pagbu po'u `speed` ca lo nu benji
+  #   .i le ni sutra na cenba
+  let fold = byId("speed").querySelector("summary")
+  await given("mi klama do")
+  freeTime(false)
+  discard pausesHeld()
+  byId("stream").click()
+  await framed()
+  fold.click()
+  await framed()
+  moveClock(MS_SLOW)
+  arriveNext()
+  await framed()
+  let pauses_closed = pausesHeld()
+  expectThat pauses_closed == [PACE_FASTEST.pause, 0] and $times.textContent.to(cstring) == "",
+      "le nu ganlo le pagbu na galfi le ni le nu benji cu sutra .i ku'i `" & $pauses_closed & "`"
+  fold.click()
+  await framed()
+  freeTime(true)
+  arriveNext()
+  await framed()
+  expectThat wordsTimes(".times .tip b") == ["do"],
+      "ro valsi poi klama ba lo nu kalri le pagbu cu ponse pa temci .i ku'i `" &
+      wordsTimes(".times .tip b").join(" ") & "`"
   arriveNext()
   await settled()
   restoreTime()
-  PAUSE_STREAM = 0
+  PAUSE_STREAM = some(0)
 
 
 proc checkStatements() {.async.} =
@@ -804,6 +1161,228 @@ proc checkStatements() {.async.} =
   await folded()
 
 
+proc heightsAt(host: JsObject): cstring {.importjs: """(function(host) {
+  return Array.from(host.style).filter(name => name.startsWith('--h')).sort()
+    .map(name => name + ':' + host.style.getPropertyValue(name)).join(';');
+})(#)""".}
+  ## le ni ro linji pe pa jufra cu sraji
+
+proc namesAt(host: JsObject): cstring {.importjs: """(function(host) {
+  return Array.from(host.querySelectorAll('.cell i'))
+    .map((bar, k) => bar.childElementCount ? k + ':' + bar.innerHTML : '').join('');
+})(#)""".}
+  ## ro cmene pe pa jufra ge'u .e le stuzi be ri
+  ##   .i `bared` cu vimcu ro cmene
+  ##   .i ki'u bo le jbezba cu ciska no cmene
+
+
+proc partsNear(): Future[seq[string]] {.async.} =
+  ## le pixra be ro jufra ca lo nu le krasi be le papri cu se viska
+  ##   .i le pixra cu vasru le ni ro linji cu sraji .e ro cmene be lo linji
+  ##   .i lo jufra poi na se pixra cu kunti
+  WINDOW.scrollTo(0, 0)
+  for _ in 0 ..< FRAMES_HELD: await nextFrame()
+  var shown: seq[string]
+  for host in queryAll(".part"):
+    let is_drawn = not host.firstElementChild.isNull
+    shown.add (if is_drawn: $host.heightsAt & $host.namesAt &
+        $bared(host.innerHTML.to(cstring)) else: "")
+  result = shown
+
+
+proc edited(first, last: int, piece: string) =
+  ## basti pa pagbu be le selci'a ta'i lo nu le prenu cu ciska
+  ##   .i le selci'a cu vasru no lerfu poi zmadu pa me `byte`
+  byId("source").focus()
+  byId("source").setSelectionRange(first, last)
+  if piece.len > 0: inserted(cstring(piece))
+  elif last > first: deleted()
+
+
+proc checkEdits() {.async.} =
+  ## cipra lo nu galfi pa ju'agri poi pu se tcidu
+  let
+    field = byId("source")
+    block_long = repeat("mi klama le zarci .i ", COUNT_BLOCK) & "do sipna"
+  await given(block_long)
+  discard await partsNear()
+
+  # pa lerfu cu galfi pa jufra .a re jufra
+  let hosts = queryAll(".part")
+  var
+    touched: seq[seq[int]]
+    reads: seq[int]
+  watchParts()
+  for k, letter in LETTERS_FIRST:
+    let count_read = countRead()
+    # le samtci cu denpa lo nu cusku le stuzi be ro jufra
+    #   .i ki'u bo pa jufra poi cenba le ni sraji cu muvdu ro bavla'i jufra
+    holdEntries()
+    edited(k, k, $letter)
+    await settled()
+    touched.add takeParts()
+    reads.add countRead() - count_read
+    discard giveEntries()
+    discard takeParts()
+  let shown = queryAll(".part")
+  expectThat shown.len == hosts.len + 1,
+      "pa cnino jufra cu zvati .i ku'i " & $(shown.len - hosts.len) & " cnino jufra cu zvati"
+  var count_kept = 0
+  for k in 1 ..< min(hosts.len, shown.len - 1):
+    if hosts[k] == shown[k+1]: inc count_kept
+  expectThat count_kept == hosts.len - 1,
+      "ro jufra poi se lidne le se galfi cu ralte le dacti be vo'a .i ku'i " & $count_kept &
+      " jufra cu ralte ri"
+  expectThat touched.allIt(it.len in 1 .. TOUCHED_LETTER_MOST),
+      "pa lerfu cu galfi le pixra be pa jufra .i ku'i galfi " & $touched & " jufra"
+  expectThat max(reads) <= READ_LETTER_MOST,
+      "pa lerfu cu rinka lo nu tcidu pa jufra .i ku'i rinka lo nu tcidu " & $reads & " me `byte`"
+
+  # pa cnino valsi ne'i pa clani nu sitna cu galfi no pixra be lo drata valsi
+  #   .i le pu pixra cu stali ca lo nu le nu sitna cu se tcidu
+  #   .i ro nu galfi cu jibni le krasi be le nu sitna
+  #   .i se ki'u bo so'o spisa cu se tcidu ba ri
+  #   .i le romoi jufra cu vasru so'i linji
+  #   .i se ki'u bo no spisa cu jmina pa cnino linji ro valsi
+  let quoted = "mi cusku lu " & repeat("mi klama le zarci .i ", COUNT_QUOTED_EDITED) &
+      "mi klama le blanu ke xamgu zdani be mi"
+  await given(quoted)
+  discard await partsNear()
+  let at_quoted = quoted.find(" .i ")
+  for piece in PIECES_QUOTED:
+    let words = queryAll("#tree .tk")
+    var count_least = words.len
+    let watch = watched(byId("tree"), proc() =
+      count_least = min(count_least, words.countIt(it.isConnected.to(bool))))
+    edited(at_quoted, at_quoted, piece)
+    await settled()
+    watch.disconnect()
+    let count = queryAll("#tree .tk").len
+    expectThat count - words.len == piece.splitWhitespace.len,
+        "lo cnino valsi pe `" & piece & "` cu se pixra .i ku'i " & $(count - words.len) &
+        " cnino valsi cu zvati"
+    expectThat count_least >= words.len - REPLACED_WORDS_MOST,
+        "lo valsi poi na cenba cu stali ca lo nu `" & piece & "` cu se jmina .i ku'i " &
+        $count_least & " lo " & $words.len & " valsi cu stali"
+
+  # le jufra poi se galfi cu se pixra pu lo nu ro bavla'i jufra cu se tcidu
+  #   .i ca la'e di'u le selci'a poi na pu se tcidu cu se viska
+  await given(TEXT_BEFORE & "\n\n" & block_long)
+  edited(TEXT_BEFORE.len, TEXT_BEFORE.len, " do")
+  await settled()
+  let start_edited = TEXT_BEFORE.len + 5
+  var is_early = none(bool)
+  let watch_early = watched(byId("tree"), proc() =
+    let first = DOCUMENT.querySelector(".para:nth-child(2) .part .tk")
+    if is_early.isNone and not first.isNull and $first.textContent.to(cstring) == "ko":
+      is_early = some(not DOCUMENT.querySelector(".para:nth-child(2) > .raw").hidden.to(bool)))
+  edited(start_edited, start_edited, "ko .i ")
+  await settled()
+  watch_early.disconnect()
+  expectThat is_early == some(true),
+      "le jufra poi se galfi cu se pixra pu lo nu le mulno ju'agri cu se tcidu"
+
+  # lo nu sutra ciska ne'i pa clani nu sitna na fanta lo nu le pixra cu cenba
+  #   .i ro danfu be le genturfa'i cu rinka lo nu pa lerfu cu se ciska
+  await given(TEXT_BEFORE & "\n\n" & quoted)
+  edited(TEXT_BEFORE.len, TEXT_BEFORE.len, " do")
+  await settled()
+  var count_letters, count_changed = 0
+  let watch_answered = watched(byId("tree"), proc() =
+    if count_changed == 0: count_changed = count_letters)
+  onAnswer(proc() =
+    if count_letters < LETTERS_ANSWERED_MOST:
+      inc count_letters
+      edited(start_edited + at_quoted, start_edited + at_quoted, "a"))
+  edited(start_edited + at_quoted, start_edited + at_quoted, " .a")
+  await settled()
+  onAnswer(nil)
+  watch_answered.disconnect()
+  expectThat count_letters == 0 or count_changed in 1 ..< LETTERS_ANSWERED_MOST,
+      "le pixra be pa clani nu sitna cu cenba ca lo nu le prenu cu ciska .i ku'i cenba ba " &
+      $count_changed & " lo " & $count_letters & " lerfu"
+
+  # le pagbu poi stali cu cpacu lo cnino cmene .e lo cnino ni sraji
+  #   .i no cmene cu zvati le linji pe lo'u mi do le'u pu lo nu zo .alis. cu klama
+  for (start, piece) in [("", ""), ("mi do", " la .alis.")]:
+    if start.len > 0:
+      await given(start)
+      discard await partsNear()
+      edited(start.len, start.len, piece)
+      await settled()
+    let
+      parts = await partsNear()
+      text = $field.value.to(cstring)
+    await given("")
+    await given(text)
+    let fresh = await partsNear()
+    expectThat fresh == parts and fresh.len > 0,
+        "`" & text[0 ..< min(text.len, 40)] & "` cu se pixra ta'i le mintu ba lo nu galfi"
+
+  # lo jufra poi se lidne pa clani se jmina cu stali ca lo nu ri se tcidu
+  await given(block_long)
+  discard await partsNear()
+  let
+    middle = ($field.value.to(cstring)).len div 2
+    after = queryAll(".part")
+  var count_least = after.len
+  let watch = watched(byId("tree"), proc() =
+    count_least = min(count_least, after.countIt(it.isConnected.to(bool))))
+  edited(middle, middle, " .i " & block_long & " .i ")
+  await settled()
+  watch.disconnect()
+  leaveParts()
+  expectThat count_least >= after.len - 2,
+      "lo jufra poi na se galfi cu stali ca lo nu pa clani se jmina cu se tcidu .i ku'i " &
+      $count_least & " lo " & $after.len & " jufra cu stali"
+
+  # lo bavla'i jufra cu galfi lo du'u xu kau le pu jufra cu srera gi'e na galfi `NIF` pe ri
+  await given(TEXT_UNFINISHED)
+  for (first, last, piece, count) in [(TEXT_UNFINISHED.len, TEXT_UNFINISHED.len, "i ko", 1),
+      (TEXT_UNFINISHED.len, TEXT_UNFINISHED.len + 4, "", 0)]:
+    edited(first, last, piece)
+    await settled()
+    let counts = (queryAll(".fault.manual").len, queryAll(".fault.incomplete").len)
+    expectThat counts == (count, 1 - count),
+        "le se jdice be `" & TEXT_UNFINISHED & "` cu cenba ca lo nu `i ko` cu klama ja cliva " &
+        ".i ku'i " & $counts[0] & " srera .e " & $counts[1] & " jufra poi na mulno cu zvati"
+
+  # ro se galfi cu mintu pa cnino selci'a
+  var count_compared = 0
+  for form in Form:
+    byId(cstring("form-" & $form)).click()
+    await given("")
+    await given(TEXT_EDITED)
+    var
+      rng = initRand(SEED_EDITED)
+      seen: seq[tuple[text, nif: string, parts: seq[string]]]
+    for _ in 0 ..< COUNT_EDITED:
+      let
+        length = ($field.value.to(cstring)).len
+        first = rng.rand(length)
+      edited(first, min(length, first + rng.rand(6)), PIECES_EDITED[rng.rand(PIECES_EDITED.high)])
+      await settled()
+      let parts = await partsNear()
+      seen.add ($field.value.to(cstring), nifs(), parts)
+    for (text, nif, parts) in seen:
+      await given("")
+      await given(text)
+      expectThat nifs() == nif, "`NIF` pe `" & text & "` cu mintu ba lo nu galfi"
+      let fresh = await partsNear()
+      expectThat fresh.len == parts.len and fresh.len > 0,
+          "`" & text & "` cu vasru " & $fresh.len & " jufra .i ku'i vasru " & $parts.len & " jufra"
+      # le ni pa jufra poi na se pixra cu sraji cu jalge lo purci
+      for k in 0 ..< min(fresh.len, parts.len):
+        if fresh[k].len == 0 or parts[k].len == 0: continue
+        inc count_compared
+        expectThat fresh[k] == parts[k],
+            "le " & $k & " moi jufra pe `" & text & "` cu mintu ba lo nu galfi bu'u le tarmi " &
+            "po'u `" & $form & "` .i ku'i\n`" & parts[k] & "`\ncu basti\n`" & fresh[k] & "`"
+  expectThat count_compared >= COUNT_COMPARED_LEAST,
+      "su'o " & $COUNT_COMPARED_LEAST & " jufra cu se karbi .i ku'i " & $count_compared
+  byId("form-bars").click()
+
+
 proc runSuite() {.async.} =
   ## pilno ro cipra ta'i lo porsi gi'e cusku le jalge
   ##   .i ro cipra cu pilno pa papri
@@ -820,7 +1399,7 @@ proc runSuite() {.async.} =
     failures = countFailures()
 
   report "[Suite] Internal: Page of the tree" & (if is_refused: ", worker refused" else: "")
-  PAUSE_STREAM = 0
+  PAUSE_STREAM = some(0)
   wrapObserver()
   wrapWorker()
   # le pamoi papri cu cpacu pa se ralte
@@ -831,15 +1410,20 @@ proc runSuite() {.async.} =
     await settled()
     expectThat $stateHeld().text.to(cstring) == $field.value.to(cstring) and
         ($field.value.to(cstring)).len > 0, "le sabji cu ralte le mupli poi le prenu na galfi ke'a"
+    expectThat pacesPressed() == [$PACE_FASTEST] and stateHeld().pace.isUndefined,
+        "le papri cu simsa le prenu poi traji lo ka sutra va'o lo nu no da cuxna"
   else:
     let kept = newJsObject()
     kept.text = cstring("lo mlatu cu pinxe")
     kept.form = cstring("nif")
+    kept.pace = cstring($Pace.Typist)
     hosted(kept)
     wired()
     await settled()
     expectThat queryAll(".nif").len > 0 and $field.value.to(cstring) == "lo mlatu cu pinxe",
         "le papri cu cpacu le selci'a .e le tarmi vu'o poi le sabji pu ralte ke'a"
+    expectThat pacesPressed() == [$Pace.Typist],
+        "le papri cu cpacu le se cuxna prenu poi le sabji pu ralte ke'a"
   byId("form-bars").click()
   byId("samples").firstChild.click()
   await settled()
@@ -879,7 +1463,7 @@ proc runSuite() {.async.} =
   for letter in typed_text:
     inserted(cstring($letter))
     await settled()
-    levels.add queryAll(".fault.open").len > 0
+    levels.add queryAll(".fault.incomplete").len > 0
   expectThat $field.value.to(cstring) == typed_text,
       "ro lerfu poi le prenu cu ciska ke'a cu klama le ciska tanxe"
   expectThat nifs() == all[0].nif,
@@ -892,7 +1476,7 @@ proc runSuite() {.async.} =
   #   .i le sorcu pe lo nu pilno cu frica ne'i le re cilta
   for count in [COUNT_NESTED_DEEP, 2 * COUNT_NESTED_DEEP]:
     await given("lo " & repeat("nu ", count) & "klama")
-    let faults = queryAll(".fault.bad")
+    let faults = queryAll(".fault.manual")
     expectThat faults.len == 1 and
         $cstring(REASONS_UNIT[RefusalText.Depth][Language.English]) in
           $faults[0].textContent.to(cstring),
@@ -908,9 +1492,11 @@ proc runSuite() {.async.} =
   byId("speed").querySelector("summary").click()
   await nextFrame()
   await checkWords()
-  ended "Time of each word runs from its arrival to its tree, by a clock that the test moves"
+  ended "Time of each word runs from when it was due to its tree, by a clock that the test moves"
   await checkStatements()
   ended "Times of a text add up, whatever the person does while it is read"
+  await checkEdits()
+  ended "Edit of a text read before draws what it changes alone, and ends as a fresh text does"
 
   # pa nu sitna poi na se fanmo ca lo nu benji
   #   .i le papri cilta po'o cu kancu ro stuzi poi se tcidu
@@ -925,6 +1511,9 @@ proc runSuite() {.async.} =
         "tcidu " & $count_read & " me `byte` ne'i lo se sitna poi vasru " & $quoted.len & " me " &
         "`byte`"
     ended "Stream reads an open quotation in time that grows with its length alone"
+  # le ni le papri cu ganra
+  await checkWidths()
+  ended "Line of the tree breaks at the edge of the page alone, in a small and in a wide window"
   if is_refused:
     reportEnd(if countFailures() > 0: 1 else: 0)
     return
@@ -985,7 +1574,7 @@ proc runSuite() {.async.} =
   button.click()
   await settled()
   await settled()
-  let wrong = queryAll(".fault.bad")
+  let wrong = queryAll(".fault.manual")
   expectThat wrong.len == 1, "pa jufra cu cusku le krinu be le nu sisti"
   if wrong.len == 1:
     let top = wrong[0].getBoundingClientRect().top.to(float)
@@ -995,6 +1584,14 @@ proc runSuite() {.async.} =
         "le srera cu cusku le se nitcu be le gerna"
     expectThat queryAll(".w.stop").len == 1,
         "le valsi poi le gerna cu sisti bu'u ke'a cu ponse pa sinxa"
+    let fold = wrong[0].querySelector("details")
+    expectThat not fold.open.to(bool) and fold.querySelector("code").offsetHeight.to(int) == 0,
+        "le liste be lo selma'o cu ganlo"
+    fold.querySelector("summary").click()
+    await nextFrame()
+    expectThat fold.querySelector("code").offsetHeight.to(int) > 0 and
+        "BRIVLA" in $fold.querySelector("code").textContent.to(cstring),
+        "le nu danre le te kancu be lo selma'o cu rinka lo nu le liste be ri cu se viska"
   await given("mi klama")
   expectThat byId("errors").hidden.to(bool), "le te kancu cu cliva ca lo nu no srera cu zvati"
   for word in ["ko'a", "ko'e"]:
@@ -1127,6 +1724,8 @@ proc runSuite() {.async.} =
   ended "Text and form outlive new version of page"
 
   # lo valsi poi se jarco
+  await given(TEXT_REFUSED)
+  let count_faults = queryAll(".fault").len
   for language in LANGUAGES_OTHER:
     DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
     await settled()
@@ -1139,6 +1738,14 @@ proc runSuite() {.async.} =
       # le cmene be pa linji cu vasru pa valsi be le te kancu .e pa cmene be le gerna
       expectThat $words in known or ($words).split(" · ")[0] in known,
           "le liste be lo notci cu vasru `" & $words & "`"
+    let levels = [Message.Refused, Message.Unfinished, Message.Note]
+    expectThat queryAll(".fault b").mapIt($it.textContent.to(cstring)).deduplicate.len ==
+        levels.len and queryAll(".fault").len == count_faults,
+        "ro srera cu stali ca lo nu le bangu cu cenba"
+    for name in queryAll(".fault b"):
+      expectThat $name.textContent.to(cstring) in levels.mapIt($cstring(MESSAGES[it][language])),
+          "le se jdice be pa srera cu se cmene bau `" & $language & "`"
+    for fold in queryAll(".fault summary"): fold.click()
     let cut = boxesCut()
     expectThat cut.len == 0,
         "no valsi cu cliva le tanxe pe vo'a bau `" & $language & "` .i ku'i `" &

@@ -47,9 +47,8 @@ translation is printed in one table, and nothing is tuned to make them agree.
 - The workbook of the Architect, `ontology.partnerwork`, as given on 2026-12-26. It is held as data
   in `src/dance_ontology/workbook.nim` and in `workbook-states.json` beside it.
   `tests/suites/test_workbook.nim` audits it against the derived model and against its own notes.
-- The drawing rules of the Architect as given, held as data in `design/rules.nim`, and
-  mirrored entry for entry in `design/README.md`. `design/checks.nim` holds the Reference to
-  them.
+- The 41 rules that the Architect gave the drawing, in the words of the project, in
+  `design/README.md`. `design/checks.nim` holds the Reference to them.
 - For the body simulation, the ANSUR II medians with the AAOS and NASA-STD-3000 joint ranges. Every
   one is in `simulation/rig.nim` with its derivation. `tests/test_rigid.nim`, `tests/test_read.nim`
   and `tests/suites/test_limb.nim` hold the simulation to the values there, and no test cites a
@@ -66,6 +65,7 @@ nim r tools/build.nim pages                        # every page and script, into
 nim r tools/build.nim drive                        # every page read, for koch drive to prove
 nim r tools/build.nim verdicts                     # rewrite simulation/verdicts.md
 nim r tools/build.nim floors                       # how far a plan carries each rig sweep above
+nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -125,7 +125,8 @@ app/costs.nim, app/words.nim       what each act on the Explorer costs, and the 
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
-                                   proves that nothing meets
+                                   proves that nothing meets; states.md says what it finds of
+                                   each state that they can hold
 capture/                           each source of a dance as a stream or as spans, live or recorded,
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
@@ -136,10 +137,13 @@ pages/                             hand-written pages this project stands behind
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
 tools/build.nim                    this project's verbs: pages, assets, types, drive,
                                    fixtures, confirmed, watched, modelled, rig, record,
-                                   verdicts, answers, floors, engine, shot, system, clean
+                                   verdicts, answers, floors, states, engine, shot, system,
+                                   clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript;
                                    holds the costs and the focus of the Explorer to real input
-tests/                             the laws of the couple as points (test_couple);
+tools/states.nim                   writes couple/states.md
+tests/                             the laws of the couple as points (test_couple), and of the
+                                   map of its states (test_states);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
                                    JavaScript; test_refused, which asks the couple as points

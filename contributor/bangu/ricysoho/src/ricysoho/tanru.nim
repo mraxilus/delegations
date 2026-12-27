@@ -1,16 +1,18 @@
 ## tcidu lo valsi ja'i lo javni pe `CLL` po'o ta'i lo valsi pe lo tanru pe le valsi gi'e ciska lo
 ##     tanru ta'i pa valsi
 ##
-##   |------------|------------------------------------------------------------------------------|
-##   | lo samtci  | lo smuni                                                                     |
-##   |------------|------------------------------------------------------------------------------|
-##   | `Part`     | lo tauvla poi selste ku'o .a lo lerfu poi sinxa no selste           |
-##   | `Tanru`    | lo porsi be lo pagbu be pa tanru                                             |
-##   |            | .i lo mulseltidvla cu sinxa vo'a                                     |
-##   | `readWord` | tcidu lo selci'a ta'i pa valsi ja'i `CLL` gi'a to'e curmi sepi'o lo krinu   |
-##   | `Refusal`  | lo to'e curmi javni be fi `CLL` be'o .a lo tcita be lo se sitna be zo zoi    |
-##   | `$`        | le valsi .a lo jvotai poi `CLL 4.12` dunda lo cmaraina'u ke'a |
-##   |------------|------------------------------------------------------------------------------|
+##   |------------|---------------------------------------------------------------------------|
+##   | lo samtci  | lo smuni                                                                  |
+##   |------------|---------------------------------------------------------------------------|
+##   | `Part`     | lo tauvla poi selste ku'o .a lo lerfu poi na sinxa pa selste              |
+##   | `Tanru`    | lo porsi be lo pagbu be pa tanru                                          |
+##   |            | .i lo mulseltidvla cu sinxa vo'a                                          |
+##   | `readWord` | tcidu lo selci'a ta'i pa valsi ja'i `CLL` gi'a to'e curmi sepi'o lo krinu |
+##   | `Refusal`  | lo to'e curmi javni be fi `CLL`                                           |
+##   |            | .i `Foreign` .e `Faho` cu sinxa no nu to'e curmi                          |
+##   | `Reading`  | lo jalge be lo nu tcidu lo selci'a ta'i pa valsi                          |
+##   | `$`        | le valsi .a lo jvotai poi `CLL 4.12` dunda lo cmaraina'u ke'a             |
+##   |------------|---------------------------------------------------------------------------|
 ##
 ## ni'o lo javni cu jdice
 ##   .i lo liste cu dunda lo cmene po'o to `#823` toi
@@ -197,7 +199,8 @@ type  # lo klesi pe le tanru
     Sign
       ## lo jdini sinxa cu pencu no namcu .a re namcu
       ##   .ija le namcu poi le sinxa cu pencu ke'a cu pencu lo drata jdini sinxa
-      ##   .ija lo sinxa pe lo namcu cu zvati lo stuzi poi le javni pe `wordsWritten` na cusku ke'a
+      ##   .ija lo sinxa pe lo namcu cu zvati lo stuzi poi le javni pe `addWordsWritten` na cusku
+      ##       ke'a
       ##   .i `Architect` jdice lo du'u lo jdini sinxa poi pencu no namcu .a re namcu cu se to'e
       ##       curmi kei bu'u `#1003` ta'i `D3 a`
       ##   .i ji'a ro namcu cu ponse su'e pa jdini sinxa ki'u lo nu lo jdini klani cu vasru lo valsi
