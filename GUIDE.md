@@ -603,11 +603,15 @@ Every later delegate:
    this appears only where your branch is older than one. `CONTRIBUTOR.md`, Before you open a
    pull request, gives the steps under `check-drift`. Paste the new stamp in a `docs` commit of its
    own.
-4. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
+4. A finding of `koch check-package` in your project means that it no longer builds with the rest
+   of `main`. Most often, a package of this repository changed. The finding fails your next pull
+   request, and no pull request of another project. In that pull request, take the newest commit of
+   each such package that your lock pins (How to add a dependency). Then change what fails.
+5. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
    and prune what the change replaced.
-5. Before you merge several states or paths into one, list every behaviour that the old design
+6. Before you merge several states or paths into one, list every behaviour that the old design
    carried for each state (`CONSTITUTION.md`, IV.7). Read the old code to do it.
-6. Raise the version in the nimble file of the project in each pull request that changes its
+7. Raise the version in the nimble file of the project in each pull request that changes its
    code. The version reads `X.Y.Z`, as the Architect numbers each release:
    - `Z` rises for a feature or a patch that keeps compatibility.
    - `Y` rises for a change that breaks compatibility: of a command line, of output that a tool

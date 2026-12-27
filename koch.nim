@@ -23,6 +23,7 @@
 ##     Its verdict varies with outside reference rather than with code.
 ##     So `head.yml` runs it daily, and merge waits on none.
 ##     `releases` is none either, for same reason: it asks nim-lang.org, and `nim.yml` runs it.
+##   `check-package` runs on driver's compiler too, whatever project pins (`package.nim`).
 ##   `check-types` runs on driver's compiler and `drive` on project's own.
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
@@ -47,11 +48,12 @@
 ##       `ROLE_LABELS` from API as JSON array of label names.
 ##     So `check` leaves it out: local run has no pull request to read.
 ##
-##   `check` compiles only projects whose code changed (CURATOR.md duty 11).
+##   `check` runs suites only of projects whose code changed (CURATOR.md duty 11).
 ##     It does so since static pass is cheap next to suites that compile and test
 ##         (`curator/overseer/PROVENANCE.md`, Figures).
 ##     Push run on `main` and weekly run do same against their own base.
-##       So nothing compiles every project.
+##       So nothing runs suites of every project.
+##       `check-package` alone compiles every project, since sibling breaks one that never changed.
 ##     Matrix runs each on its own pin, as `check` does locally.
 ##       `compilers.nim` of knoller serves each changed project's pin from PATH, cache or fetch.
 ##         So which compiler PATH holds decides nothing.
@@ -100,6 +102,7 @@ import ./curator/overseer/src/[
   lags,
   merge,
   overseer,
+  package,
   packages_node,
   plan,
   projects,
@@ -122,6 +125,7 @@ Usage: koch <verb> [project | file...] [options]
 Verbs:
   check          every check of pull request but check-role; quick first, stopping on own finding
   check-files    static checks over every file git lists; compiles nothing
+  check-package  each project alone beside rest of tree, as importer of repository compiles it
   check-types    npm ci, then project's own `types` verb, where node manifest sits
   check-scope    branch name, and every changed path inside branch's folder
   check-commits  commits since base: subject, scope, test before fix, body, record apart, merges
@@ -632,6 +636,16 @@ proc reportHeld(held: seq[Finding], options: Options) =
   held.report(options)
 
 
+proc ownAfterHeld(options: Options, tree: Tree, found: openArray[Finding]): seq[Finding] =
+  ## Read findings branch must fix, once those it holds for their projects are printed.
+  ##   Runner splits as hook does, so check that reddens project lands once rest is clean.
+  let (held, own) = splitHeld(
+    options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)
+  )
+  held.reportHeld(options)
+  own
+
+
 proc reportUnread(unread: openArray[RowUnread]) =
   ## Print each `Pruned` row shallow clone cannot read, which passes unread (#1273); nothing
   ##   where none is.
@@ -675,7 +689,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
 
   # Finding inside project blocks only branch of role owning it (duty 3).
   #   Finding on line branch changed blocks that branch wherever finding lies; rest blocks here.
-  let (held, own) = splitHeld(branch, found, linesOwned(options.root, tree, base))
+  let lines = linesOwned(options.root, tree, base)
+  var (held, own) = splitHeld(branch, found, lines)
   held.reportHeld(options)
   # Commit of lock that lags `main` is named, and fails nothing (D2 of #927); start prints same.
   for line in noticesLag(readLags(options.root, "origin/" & MAIN), "origin/" & MAIN): echo line
@@ -687,7 +702,9 @@ proc checkInPlace(options: Options; branch, base: string): int =
     return 1
 
   # Compile and test, then ask semantic pass, which runs once restore stands (D1 of #558).
-  found = own
+  #   Project that no longer builds beside rest fails its own branch alone (D1 of #1939).
+  (held, found) = splitHeld(branch, checkPackage(options.root, tree.directoriesProject), lines)
+  held.reportHeld(options)
   found.add runJobsType(options.root, tree, options.directoriesScoped(tree, tip))
   let jobs = tree.jobs(pathsPlanned(options.root, base, tip))
   found.add runJobsCi(options.root, tree, jobs)
@@ -737,12 +754,11 @@ proc run(options: Options): int =
     found = tree.auditTree
     found.add findingsPruned(options.root, tree, options.baseOrDefault, rows_unread)
     rows_unread.reportUnread
-    # Runner holds as hook does, so check that reddens project lands once rest is clean.
-    let (held, own) = splitHeld(
-      options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)
-    )
-    held.reportHeld(options)
-    found = own
+    found = options.ownAfterHeld(tree, found)
+  of "check-package":
+    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    let tree = options.root.readTree
+    found = options.ownAfterHeld(tree, checkPackage(options.root, tree.directoriesProject))
   of "check-types":
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused

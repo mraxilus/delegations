@@ -103,6 +103,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   TreeSecond = "second tree"  ## Ask that second tree is worktree of its own.
   BuildMerge = "merge build"  ## Ask that koch of merge with base builds.
   Acronym = "acronym"  ## Ask that acronym stands only where glossary lists it.
+  PackageBuild = "package build"
+    ## Ask that project builds beside rest of tree, as importer of repository builds it.
   VerbProject = "project verb"  ## Ask that verb of project runs green.
   PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
   PackageListed = "listed package"
