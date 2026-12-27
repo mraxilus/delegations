@@ -23,7 +23,8 @@
 ##     Root `koch.nim`, overseer, knoller, crier, bouncer, knower and tallier build as one program
 ##         from each checkout.
 ##     So each of them reaches by path what `LUT_REACHES_BY_PROJECT` gives it, and nothing else.
-##     Crier, bouncer and tallier reach no sibling, so each builds from its own folder.
+##     Tallier reaches no sibling, and probes of crier and of bouncer alone reach one, tallier.
+##       So `src/` of each of three builds from its own folder.
 ##     Import from them into any other project is finding, as any other.
 ##   Search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is same finding.
 ##     Bare name then compiles what that folder holds, as import by path does.
@@ -88,19 +89,23 @@ const  #  Spell what reader of imports matches, and list what each project of ch
     ##   `<module>.nim.cfg` beside main module closes so too.
   OPTIONS_PATH = ["p", "path"]
     ## List names of option that adds search path, as `normalize` writes them.
+  MODULE_PROBES = DIRECTORY_TALLIER & "/src/tallier/probes"
+    ## Locate mark that `tests/probes.nim` of each project puts on its routines.
   LUT_REACHES_BY_PROJECT = {
     DIRECTORY_DRIVER: @[
       DIRECTORY_CRIER & "/src/crier",
       DIRECTORY_KNOLLER & "/",
       DIRECTORY_KNOWER & "/",
       DIRECTORY_TALLIER & "/src/tallier/guards",
-      DIRECTORY_TALLIER & "/src/tallier/probes",
+      MODULE_PROBES,
     ],
-    DIRECTORY_KNOLLER: @[DIRECTORY_CRIER & "/src/crier"],
-    DIRECTORY_CRIER: @[],
-    DIRECTORY_BOUNCER: @[],
+    DIRECTORY_KNOLLER: @[DIRECTORY_CRIER & "/src/crier", MODULE_PROBES],
+    DIRECTORY_CRIER: @[MODULE_PROBES],
+    DIRECTORY_BOUNCER: @[MODULE_PROBES],
     DIRECTORY_TALLIER: @[],
-    DIRECTORY_KNOWER: @[DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_DRIVER & "/"],
+    DIRECTORY_KNOWER: @[
+      DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_DRIVER & "/", MODULE_PROBES
+    ],
   }.toTable
     ## Give what each project of checker reaches by path, since they build with `koch.nim` as one
     ##     program from each checkout (D1 of #927).
