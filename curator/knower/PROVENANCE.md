@@ -362,8 +362,8 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
   0.574 nats a claim. A column for those claims alone lost 0.603, a difference of 0.029 (90% band
   0.001 to 0.058). Over the 1,371 other claims, levels that count each claim lost 0.418, and levels
   that leave the lowest claim out lost 0.424.
-- The lowest claim of a call holds less often than the others of its form: 84% against 93% for
-  `some`, 59% against 76% for `none`, and 65% against 76% for `other`. So the guide still asks for a
+- The lowest claim of a call holds less often than the others of its form. The two held 84% and 93%
+  for `some`, 59% and 76% for `none`, and 65% and 76% for `other`. So the guide still asks for a
   claim that the delegate doubts, and its rate is only a start.
 - Rejected: a column for the lowest claim of each call, which no level counts. Its one rate mixed
   the forms, and forms err in opposite ways.
@@ -676,4 +676,4 @@ each reflection of the turn, below the sign-off too.
   2026-12-08 to `e8615d5e1`, their own figures lost 0.592 nats a claim over 472 lowest claims, and
   that rate 0.574. The check of 2027-01-08 runs the script of comment 8131106723 again, on the
   claims dated after the merge of this change. If their figures still lose more than that rate, the
-  start helps too little, and the map of the form becomes the next candidate (0.546).
+  start helps too little, and the map of the form becomes the next candidate.
