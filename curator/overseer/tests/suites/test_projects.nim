@@ -3,12 +3,15 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, os, sequtils, strutils, tempfiles, unittest]
+from ../../../knoller/src/knoller/pools import mapParallel
 import ../../src/[findings, projects]
 import ./fixtures
 
 
-const HEADER = "discard \"\"\"\naction: run\ncmd: \"nim c --hints:off $options $file\"\n\"\"\"\n"
-  ## Hold testament header of fixture tests.
+const  #  Fix header of fixture tests, and count of runs beside each other.
+  HEADER = "discard \"\"\"\naction: run\ncmd: \"nim c --hints:off $options $file\"\n\"\"\"\n"
+    ## Hold testament header of fixture tests.
+  COUNT_RUNS = 200  ## Count short runs, since fault of threads shows in some alone.
 
 
 
@@ -18,6 +21,21 @@ suite "Article IX":
     defer: removeDir(root)
     check runIn(root, "true", []) == 0  # success
     check runIn(root, "false", []) == 1  # failure
+
+
+  test "runs side by side each stay in own directory, and hold own output and exit code":
+    # Runs end within few milliseconds, so threads start and close programs at once.
+    let root = createTempDir("delegations_", "_captured")
+    defer: removeDir(root)
+    let directories = (0..<COUNT_RUNS).mapIt(root / "run " & $it)
+    for directory in directories: createDir(directory)
+    proc captured(directory: string): tuple[output: string, code: int] =
+      ## Run script that names its directory on one stream and leaves by its digit on other.
+      runCaptured(directory, "sh", ["-c", "pwd; echo \"$0\" >&2; exit \"$0\"", $(directory[^1])])
+    let runs = directories.mapParallel(captured, threads = 8)
+    for k, directory in directories:
+      let digit = $(k mod 10)
+      check runs[k] == (directory & "\n" & digit & "\n", digit.parseInt)
 
 
   test "declared packages are read as lines, and only bare names count":

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7a2bed53bbd96149 |
+| Rules   | 5cdb5d966444c9ff |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -2703,9 +2703,13 @@ where nothing holds it (#1949).
   then would blame the branch otherwise.
 - **It stands in a second tree**, `koch-costs` in the git dir of the checkout, as the merge does
   (Merge with base). It stays there, so `dependencies/` is restored once.
-- **A run of koch counts each side, and both runs go side by side.** Both hold the Guard of the
-  branch, so a change of Guard moves both alike. The mark `{.apart.}` comes from the tallier that
-  each tree holds or pins.
+- **A run of koch counts each side of each project, as many at once as the machine holds cores.**
+  Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
+  `{.apart.}` comes from the tallier that each tree holds or pins.
+- **A shell starts each of these runs** (`runCaptured`), since `startProcess` of Nim serves no run
+  beside another one with two of its options. Its `workingDir` moves the whole process, so the run
+  of another thread starts in the wrong folder. Its `poStdErrToStdOut` closes one handle twice, so
+  the run of another thread can lose its output.
 - **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
   That default covers a library that picks its code by processor (Article VII.12). Here both sides
   run on one machine, so only the place of each block on the heap moves them. Changes to the file of
@@ -2732,17 +2736,22 @@ where nothing holds it (#1949).
 - Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
   read the wrong commit.
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
-  probes of koch take 18 s on 4 cores, 2026-12-27.
+  probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
+  and 42 s side by side, in one run of each on the same day.
 - Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
   the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
+- **A probe that does no work must fail its run**, where work leaves a trace that the program can
+  read. A probe whose input another change empties would else get cheaper, which is no finding. So
+  each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
 - Unresolved: no check finds a project with no probes. It comes once each curator project has some,
   since a finding there would block each branch of the root curator.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
-  more output than a pipe holds.
+  more output than a pipe holds. Another one counts many projects side by side, four times over, and
+  it failed at each try with the form before `runCaptured`, 2026-12-27.
 - Verified by hand, 2026-12-27, with one read of `checkInstallers` done twice. Its probe rose from
   31,400 to 53,777 instructions, and the check named it with five counts.
 
@@ -2772,8 +2781,10 @@ passes. The compiler tries each path from the folder of its source first, a bare
   projects `overseer`, `knoller`, `crier`, `bouncer`, `knower` and `tallier` of `curator/` build as
   one program from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths
   that it reaches, and any other path into a sibling is a finding.
-  - Crier, bouncer and tallier reach no sibling, so each builds from its own folder. Knoller reaches
-    crier, and overseer reaches two modules of tallier, `guards` and `probes`.
+  - The source of crier, bouncer and tallier reaches no sibling, so each builds from its own folder.
+    Knoller reaches crier, and overseer reaches `guards` of tallier.
+  - `tests/probes.nim` of each project but tallier reaches the module `probes` of tallier, for the
+    mark of its routines (Costs of probes). No other file of these projects reaches it.
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
     knower reach the modules of each other, and overseer reaches those of knoller.
 - A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
@@ -3349,6 +3360,23 @@ its kind. A module takes every idiom, and a script or a package takes those that
 - Verified by `suites/test_idioms.nim` and `suites/test_overseer.nim`. Each rule prints as koch
   prints it, and each kind of Nim takes the idioms of any Nim code. The case as found on #753
   passes, and a path after each kind of opener, a flag included, stays a finding.
+
+**No idiom finds a call that Nim runs again, which `STYLE.md` §7 lists.** Such a call is wrong only
+where its runs differ, and only the compiler knows which call is pure. An idiom on the text would
+report each pure call too, as the `ord(arm)` of an index. So reading alone holds that rule.
+
+- Measured on 2026-12-26 at `277f8025`, by Nim 2.4.4 with a patch that names each such place. It
+  read the 37 scripts of the pages and the tests, 120 native programs and 41 builds of tests. In
+  native code it named none.
+- In the scripts it named five `case rand(…)` of suites and a repeated read of a property. It also
+  named two loops of a page of `rictaigau`, and one of a suite of `tallier`. By reading, no value
+  there is wrong. Those `case` draw other cases under JavaScript than in C, and still reach each
+  branch.
+- It names a call that the compiler did not prove pure. So it misses a pure call whose input the
+  body of a loop changes, and a `func` that casts its effects away. It also misses a template of
+  the standard library that repeats its argument, and code that no build reads.
+- Rejected: that patched compiler as a check. Each new version of Nim would need the patch again.
+- Cost: a new call of this kind passes until a reader or a wrong value shows it.
 
 ## Knoller
 

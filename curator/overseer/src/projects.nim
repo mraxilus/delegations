@@ -140,6 +140,27 @@ proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""):
   process.close
 
 
+proc runCaptured*(
+  directory, program: string; arguments: openArray[string]; bin = ""
+): tuple[output: string, code: int] =
+  ## Run program with arguments in directory, and hold all that it prints, with its exit code.
+  ##   Threads may call it side by side, so shell moves into directory and joins both streams.
+  ##     `workingDir` of `startProcess` moves whole process, so other thread would start there too.
+  ##     Its `poStdErrToStdOut` makes `close` end one handle twice.
+  ##       By second time, other thread may hold that handle, and its run then loses its output.
+  ##   Cost: one shell for each run.
+  let
+    words = (@[program] & @arguments).mapIt(it.quoteShellPosix).join(" ")
+    process = startProcess(
+      "cd " & directory.quoteShellPosix & " && exec " & words & " 2>&1",
+      env = envChild(bin),
+      options = {poEvalCommand},
+    )
+  defer: process.close
+  result.output = process.outputStream.readAll
+  result.code = process.waitForExit
+
+
 proc linesIn*(
   directory, program: string; arguments: openArray[string]; bin = ""
 ): tuple[lines: seq[string], code: int, failure: string] =

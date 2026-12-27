@@ -7,18 +7,19 @@
 
 import std/[os, sequtils, strutils, unittest]
 import ../../../tallier/src/tallier/guards
-import ../../src/[commits, costs, findings, plan]
+import ../../src/[commits, costs, findings, layout, plan]
 import ./fixtures
 
 
 const  #  Name project of cases, and script that stands for koch.
   PROJECT = "contributor/bangu/reader"  ## Name project whose probes are counted.
   PROBES = PROJECT & "/" & PATH_PROBES  ## Locate its probes.
+  COUNTS = PROJECT & "/counts"  ## Locate file that script reads in place of count.
   FAILING = "none"  ## Stand for counts of probes that fail.
   SCRIPT = """
 #!/bin/sh
-root="${3#--root:}"
-if [ ! -f "$root/counts" ]; then
+project="${3#--root:}/$2"
+if [ ! -f "$project/counts" ]; then
   i=0
   while [ $i -lt 3000 ]; do
     echo "line $i of failed run, long enough to fill pipe" >&2
@@ -28,10 +29,19 @@ if [ ! -f "$root/counts" ]; then
   exit 1
 fi
 echo "Hint: line of compiler, as it stands between counts"
-cat "$root/counts"
+cat "$project/counts"
 """
-    ## Print counts that tree at `--root` holds, or fail as koch does where program fails.
+    ## Print counts that project holds in tree at `--root`, or fail as koch does.
     ##   Failure writes more than pipe holds, so check that reads streams in turn never ends.
+
+
+const  #  Fix projects that one run counts side by side, and place of each that differs from base.
+  COUNT_PROJECTS = 24  ## Count projects, so each core starts and closes several programs.
+  COUNT_ROUNDS = 4  ## Count runs over them, since fault of threads shows in some alone.
+  ADDED = 2  ## Place project whose base holds no probes.
+  DEARER = 5  ## Place project whose probe costs more.
+  DROPPED = 11  ## Place project that holds probes no more.
+  BROKEN = 17  ## Place project whose probes fail.
 
 
 func cost(name: string; instructions: int; allocations = 0; library = (0, 0)): Cost =
@@ -49,20 +59,25 @@ func text(costs: varargs[Cost]): string =
   Baseline(costs: costs.toSeq).toLines.join("\n") & "\n"
 
 
+proc forkWork(root: string) =
+  ## Write script into tree, commit all on `main`, and move to new branch `work`.
+  root.writeInto("koch", SCRIPT)
+  setFilePermissions(root / "koch", {fpUserRead, fpUserWrite, fpUserExec})
+  discard root.git("add -A")
+  discard root.git("commit -q -m 'feat(reader): add probes'")
+  discard root.git("checkout -q -b work")
+
+
 proc repoCounted(before, after: string): string =
   ## Create repository whose `main` holds counts, and whose branch `work` holds other ones.
   ##   Side `FAILING` holds probes and no counts, and empty base holds no probes either.
   result = repoTemp()
   if before.len > 0: result.writeInto(PROBES, "discard\n")
-  if before notin ["", FAILING]: result.writeInto("counts", before)
-  result.writeInto("koch", SCRIPT)
-  setFilePermissions(result / "koch", {fpUserRead, fpUserWrite, fpUserExec})
-  discard result.git("add -A")
-  discard result.git("commit -q -m 'feat(reader): add probes'")
-  discard result.git("checkout -q -b work")
+  if before notin ["", FAILING]: result.writeInto(COUNTS, before)
+  result.forkWork
   result.writeInto(PROBES, "discard\n")
-  if after != FAILING: result.writeInto("counts", after)
-  else: removeFile(result / "counts")
+  if after != FAILING: result.writeInto(COUNTS, after)
+  else: removeFile(result / COUNTS)
 
 
 proc moveMain(root: string; files: openArray[(string, string)]) =
@@ -146,7 +161,7 @@ suite "Costs beside base":
     check named.mapIt(it.rule) == ["koch.cost-rise"]
     check "`28` for `27`" in named[0].render
     check found(root, "Cost: read: sign is read too").len == 0
-    check fileExists(root / ".git" / DIRECTORY_COSTS / "counts")
+    check fileExists(root / ".git" / DIRECTORY_COSTS / COUNTS)
 
 
   test "branch is held to commit it forked from, so probe that `main` made cheaper blames it not":
@@ -154,7 +169,7 @@ suite "Costs beside base":
       now = text(cost("read of probes", 27), cost("cut of probes", 900))
       root = repoCounted(text(cost("read of probes", 27)), now)
     defer: removeDir(root)
-    root.moveMain({"counts": text(cost("read of probes", 20))})
+    root.moveMain({COUNTS: text(cost("read of probes", 20))})
     check found(root).len == 0
 
 
@@ -197,6 +212,35 @@ suite "Costs beside base":
     discard locked.git("stash pop -q")
     removeFile(locked / PROJECT / "atlas.lock")
     check found(locked).len == 0
+
+
+  test "many projects are counted side by side, and each one answers for itself alone":
+    # Each project costs count of its own, so side that reads other one shows as rise.
+    #   Script ends within few milliseconds, so threads start and close programs at once.
+    let root = repoTemp()
+    defer: removeDir(root)
+    var jobs: seq[Job]
+    for k in 0..<COUNT_PROJECTS:
+      let directory = PROJECT & "_" & $k
+      jobs.add Job(directory: directory, pin: NimVersion)
+      root.writeInto(directory & "/README.md", "Reader.\n")
+      if k == ADDED: continue
+      root.writeInto(directory & "/" & PATH_PROBES, "discard\n")
+      root.writeInto(directory & "/counts", text(cost("read of probes", 100 + k)))
+    root.forkWork
+    for (k, instructions) in [(ADDED, 900), (DEARER, 901)]:
+      root.writeInto(jobs[k].directory & "/" & PATH_PROBES, "discard\n")
+      root.writeInto(jobs[k].directory & "/counts", text(cost("read of probes", instructions)))
+    removeFile(root / jobs[DROPPED].directory / PATH_PROBES)
+    removeFile(root / jobs[BROKEN].directory / "counts")
+    for _ in 1..COUNT_ROUNDS:
+      let found = runCosts(root / "koch", root, "main", jobs, [])
+      check found.mapIt((it.rule, it.path)) == [
+        ("koch.cost-rise", jobs[DEARER].directory & "/" & PATH_PROBES),
+        ("koch.cost-absent", jobs[DROPPED].directory & "/" & PATH_PROBES),
+        ("koch.cost-count", jobs[BROKEN].directory & "/" & PATH_PROBES),
+      ]
+      check found.len > 0 and "`901` for `" & $(100 + DEARER) & "`" in found[0].render
 
 
   test "project with no probes gives reason in place of counts, and is left out":

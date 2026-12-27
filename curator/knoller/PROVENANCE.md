@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7a2bed53bbd96149 |
+| Rules   | 5cdb5d966444c9ff |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | c512a684e4c1f0cf8563ea77574d08de288872eb |
 
@@ -1695,6 +1695,13 @@ modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds 
 - Verified by nine faults put into copies, 2026-12-24. The suite failed on a number and a quoted
   name that end a byte late, and on a column and a span in bytes. It failed on a wrong column of two
   rules, on lost places, and on a list and a name of a suite that stand twice.
+
+**`tests/probes.nim` does once what somebody waits on knoller for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It checks and fixes one module that passes each rule, and one that breaks several. Those four
+  take 1.5 to 3.7 million instructions, so the module stays small.
+- A rule that asks the compiler has no probe, since its cost is that of the compiler.
 
 ## Tokens
 

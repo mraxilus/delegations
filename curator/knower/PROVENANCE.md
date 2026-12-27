@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-19 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7a2bed53bbd96149 |
+| Rules   | 5cdb5d966444c9ff |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the ruling of the Architect on #1522 (#1522D1 a). It holds the
@@ -471,6 +471,16 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
   of a reply, the guard of the notice and the map of a row with no form. No suite runs `main` of
   koch, so its calls of `noticeStop` and `takeNotice` rest on reading.
+
+**`tests/probes.nim` does once what a delegate waits on knower for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It judges one block of prediction, and reads the claims of that block.
+- Over a log of 90 rows, it reads the rows and rates each kind. It also writes both tables of the
+  forms, and fits the map of each form.
+- Cost: 90 rows are the fewest that fit a map for each form, and a real log holds thousands. So a
+  step whose cost grows with the square of the rows shows less here than at a start. A log of 450
+  rows took 1 min 54 s to count, and this one 31 s, on 4 busy cores, 2026-12-27.
 
 ## Blocks of subagents
 

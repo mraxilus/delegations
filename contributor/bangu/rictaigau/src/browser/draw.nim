@@ -1,4 +1,4 @@
-## ro pagbu be lo selci'a be fi `NIF` be'o pe lo mivyselci'a cu selxra pa pixra be fo `SVG`
+## ro pagbu be lo selci'a be fi `NIF` cu selxra pa pixra be fo `SVG`
 ##   .i pa linji cu cusku lo selvau be le selci'a
 ##   .i le papri po'u `pages/editor.html` cu jarco ro pixra
 ##   .i lo cipra cu cipra lo nu pixra ne'i le jbezba .e le selzba pe `JavaScript`
@@ -6,15 +6,15 @@
 ##   |---------------|---------------------------------------------------------------------------|
 ##   | lo fancu      | lo smuni                                                                  |
 ##   |---------------|---------------------------------------------------------------------------|
-##   | `drawn`       | lo namcu .e lo linji .e lo pixra be ro pagbu be le ca selci'a .e le rebla |
-##   | `laidOut`     | punji lo tanxe .e lo karda vu'o pe pa pagbu ta'i lo nu `drawn` punji   |
+##   | `figure`      | le pixra be pa ju'agri .e le cmene be le javni be le genja                |
 ##   |---------------|---------------------------------------------------------------------------|
 ##
 ## ni'o le vi datnyvei cu tcidu lo selci'a be fi `NIF` po'o sepi'o `nif_read.nim` ta'i lo nu ro
 ##     drata samtci cu tcidu
-##   .i le papri cu ralte lo selci'a be fi `NIF` be'o poi lo tcidu be lo mivyselci'a cu dunda ke'a
-##       ku'o gi'e pixra le selci'a
+##   .i le gunka pe le papri cu zbasu pa linji be fi `NIF` ro ju'agri gi'e pixra ri
 ##   .i se ki'u bo le pixra cu jarco lo selvau be le se ciska po'o
+##   .i ro fancu cu cpacu pa jgena ta'i le stuna'u be ri ne'i le liste be ro jgena
+##   .i ki'u bo pa nu pagre pa tricu cu fukpi no jgena
 ##
 ## ni'o ro pagbu cu du lo jgena pe pa linji pe le selci'a be fi `NIF`
 ##   .i ro valsi pe le pagbu cu selxra pa karda
@@ -45,17 +45,13 @@
 ##       le stuzi
 ##   .i lo cmene be le tanxe cu cusku le srera ta'i lo sampu jufra gi'e liste ro selma'o poi le
 ##       gerna ka'e tcidu ke'a bu'u le stuzi to `nitcu` toi
-##   .i ro valsi be le tanxe cu krasi pa `Notice` pe `crier` to `faults.nim` pe `ricysoho` .e
-##       `#1532` toi
+##   .i le se jdice be le srera .e le cmene be le tanxe cu krasi pa `Notice` pe `crier`
+##       to `faults.nim` pe `ricysoho` .e `#1532` toi
 ##   .i lo srejge poi vasru no valsi cu selxra pa karda pe vo'a bu'u lo stuzi pe vo'a
 ##
 ## ni'o ro pagbu poi no genvla cu vasru ke'a to `rivbi` toi cu karda gi'e cmima `off`
 ##   .i le karda cu ciska lo cmene be le pagbu be le genturfa'i be'o poi to'e curmi le selvau be le
 ##       karda
-##
-## ni'o ro jgena pe le rebla cu ca'o kalri
-##   .i lo bavla'i cenba cu basti le jgena
-##   .i se ki'u bo le pagbu pe le jgena cu cmima `open`
 ##
 ## ni'o ro valsi cu ciska `'` lo stuzi be `h` noi `NIF` ciska ke'a lo stuzi be `'`
 ##   .i lo selci'a poi zo zoi sitna ke'a na selga'i
@@ -71,7 +67,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sets, strutils, tables, unicode]
+import std/[options, sequtils, sets, strutils, tables, unicode]
 
 import crier
 import ricysoho/[faults, grammar, nif, nif_read, prose, selmaho, tanru, terms]
@@ -113,9 +109,6 @@ type  # lo klesi pe le pixra be lo tricu
     parent*: int
       ## lo namcu pe le selpu'i poi gapru le vi selpu'i
       ##   .i li ni'u 1 va'o le genja
-    words*: int
-      ## lo du'u le karda cu vasru xo kau valsi
-      ##   .i li 0 va'o lo nu le selpu'i cu tanxe
 
   Bracket* = tuple[first, last: int, label: string, group: GroupNotice]
     ## lo linji poi selxra ne'a lo karda pe lo javni poi ca'o kalri
@@ -130,22 +123,6 @@ type  # lo klesi pe le pixra be lo tricu
     width*: int
     height*: int
     language*: Language  ## le bangu be le sampu jufra be ro srera
-
-  DrawingLive* = object
-    ## lo pixra be le ca selci'a be fi `NIF`
-    ##   .i le klesi cu vasru lo selci'a be fi `HTML` be'o pe ro pagbu ge'u .e lo namcu .e lo linji
-    html*: string
-      ## ro pagbu cu selxra pa `figure` poi cmima `part`
-      ##   .i lo pixra cu selpoi ta'i le pagbu
-      ##   .i lo pixra pe le rebla cu romoi
-    status*: string  ## lo linji poi cusku lo selvau be le pagbu
-    count_parts*: int
-    count_words*: int  ## lo du'u lo genvla cu vasru xo kau valsi
-    count_errors*: int  ## lo du'u le pixra cu vasru xo kau srera
-    count_incomplete*: int  ## lo du'u le pixra cu vasru xo kau srejge poi na mulno
-    count_unread*: int  ## lo du'u lo pagbu poi no genvla cu vasru ke'a vasru xo kau valsi
-    count_open*: int  ## lo du'u le rebla cu vasru xo kau pagbu noi ca'o kalri
-
 
   Whole* = object
     ## lo datni pe ro pagbu be le pixra
@@ -178,7 +155,7 @@ const  # lo stodi pe le pixra be lo tricu
   TAG_EXPECTS = "nitcu"
     ## lo tcita be lo genvla poi le gerna ka'e tcidu ke'a ca lo nu sisti to `nif.nim` toi
   TAG_UNREAD = "rivbi"  ## lo tcita be lo pagbu poi no genvla cu vasru ke'a to `nif.nim` toi
-  TAG_QUOTING = ["ZOI"]  ## lo klesi be lo genvla poi ke'a sitna le cimoi lerpoi pe vo'a
+  TAG_QUOTING = $Selmaho.Zoi  ## lo klesi be lo genvla poi ke'a sitna le cimoi lerpoi pe vo'a
   CLASSES_GROUP: array[GroupNotice, string] = [
     GroupNotice.Manual: " err",
     GroupNotice.Auto: "",
@@ -263,56 +240,80 @@ func said(letters: string): string =
   letters.replace('h', '\'')
 
 
-func isCompound(node: NodeNif): bool =
-  ## jdice lo du'u le jgena cu cmima `KindNif.Compound` gi'e na minde
-  node.kind == KindNif.Compound and not node.text.startsWith(".")
+func isCompound(module: ModuleNif, k: int): bool = module.nodes[k].kind == KindNif.Compound
+  ## jdice lo du'u le jgena cu vasru lo drata jgena
 
 
-func isTerminal(node: NodeNif): bool =
+func parts(module: ModuleNif): seq[int] =
+  ## le stuna'u be ro jgena poi pagbu le selci'a be fi `NIF` ku'o ta'i le porsi
+  ##   .i no minde cu go'i
+  for k in module.roots:
+    if module.isCompound(k) and not module.text(k).startsWith("."): result.add k
+
+
+func isUnread(module: ModuleNif, k: int): bool = module.isNamed(k, TAG_UNREAD)
+  ## jdice lo du'u le jgena cu pagbu poi no genvla cu vasru ke'a
+
+
+func isTerminal(module: ModuleNif, k: int): bool =
   ## jdice lo du'u le jgena cu genvla
   ##   .i lo genvla cu cmima `KindNif.Compound`
   ##   .i le romoi panzi be lo genvla cu lerpoi
-  node.isCompound and node.text notin [TAG_ERROR, TAG_UNREAD] and node.children.len > 0 and
-      node.children[^1].kind == KindNif.Literal
+  if not module.isCompound(k) or module.isUnread(k): return false
+  for child in module.children(k): result = module.nodes[child].kind == KindNif.Literal
 
 
-func words(node: NodeNif): seq[tuple[start, finish: int, letters: string]] =
+func words(module: ModuleNif, k: int): seq[tuple[start, finish: int, letters: string]] =
   ## tcidu ro valsi pe pa genvla .a pa pagbu poi no genvla cu vasru ke'a
   ##   .i lo stuzi cu lidne lo lerfu ne'i ro valsi
-  var k = 0
-  while k < node.children.len and node.children[k].kind != KindNif.Number: inc k
-  while k + 2 < node.children.len:
-    result.add (node.children[k].number, node.children[k + 1].number, node.children[k + 2].text)
-    k += 3
+  let children = module.children(k)
+  var at = 0
+  while at < children.len and module.nodes[children[at]].kind != KindNif.Number: inc at
+  while at + 2 < children.len:
+    result.add (module.nodes[children[at]].number, module.nodes[children[at+1]].number,
+        module.text(children[at+2]))
+    at += 3
 
 
-func spelling(node: NodeNif): string =
+func reasons(module: ModuleNif, k: int): seq[string] =
+  ## le velru'e be lo nu no genvla cu vasru le pagbu be'o .e le krinu be lo nu to'e curmi le valsi
+  ##   .i va'o lo nu le valsi cu se curmi kei le velru'e po'o cu se dunda
+  for child in module.children(k):
+    if module.nodes[child].kind != KindNif.Identifier: return
+    result.add module.text(child)
+
+
+func spelling(module: ModuleNif, k: int): string =
   ## dunda lo lerfu pe pa genvla .a pa pagbu ta'i le selci'a
   ##   .i lo calyle'u cu jbini lo valsi
-  let words = node.words
+  ##   .i pa selci'a poi zo zoi sitna ke'a cu ponse ro lerfu be vo'a to `indexQuoted` toi
+  let
+    letters = module.words(k).mapIt(it.letters)
+    quoted = (if module.isNamed(k, TAG_QUOTING): letters.indexQuoted else: -1)
+    is_refused = module.isUnread(k) and module.reasons(k).len > 1
   var spelled: seq[string]
-  for k in 0 ..< words.len:
-    let is_quoted = node.text in TAG_QUOTING and k == 2 or node.text == TAG_UNREAD and
-        node.children.len > 1 and node.children[1].kind == KindNif.Identifier
-    spelled.add (if is_quoted: words[k].letters else: words[k].letters.said)
+  for w in 0 ..< letters.len:
+    spelled.add (if w == quoted or is_refused: letters[w] else: letters[w].said)
   spelled.join(" ")
 
 
-func span(node: NodeNif): string =
+func span(module: ModuleNif, k: int): string =
   ## dunda lo stuzi poi le jgena cu kuspe ke'a mu'u `0–2`
-  let words = node.words
+  let words = module.words(k)
   if words.len == 0: "" else: $words[0].start & "–" & $words[^1].finish
 
 
-func labelRule(node: NodeNif): tuple[inner, outer: string] =
+func labelRule(module: ModuleNif, k: int): tuple[inner, outer: string] =
   ## cusku lo cmene be le javni poi traji lo ka jibni lo valsi
   ##   .i va'o lo nu le jgena cu porsi lo javni kei lo cmene cu se lidne le javni poi traji lo ka
   ##       bartu ku'o .e lo du'u le porsi cu vasru xo kau javni
   ##   .i le jgena cu jarco lo namcu pe le javni poi krasi le porsi
   ##   .i lo cmene be le javni poi fanmo le porsi cu jarco lo namcu pe le javni
-  let inner = node.text.spoken
-  if node.children.len == 0 or node.children[0].kind != KindNif.Number: return (inner, "")
-  let top = node.children[0].number
+  let
+    inner = module.text(k).spoken
+    children = module.children(k)
+  if children.len == 0 or module.nodes[children[0]].kind != KindNif.Number: return (inner, "")
+  let top = module.nodes[children[0]].number
   if inner notin LUT_NUMBER_BY_RULE: return (inner, "… " & $top)
   let key = (top, LUT_NUMBER_BY_RULE[inner])
   if key notin LUT_CHAIN_BY_ENDS: return (inner, "… " & $top)
@@ -324,28 +325,24 @@ type LabelError = tuple[stop, opened: int, rule: string, wanted, expected: seq[s
   ## lo se vasru be pa srejge
 
 
-func labelError(node: NodeNif): LabelError =
+func labelError(module: ModuleNif, k: int): LabelError =
   ## tcidu lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e lo stuzi poi le javni poi ca'o kalri cu
   ##     krasi bu'u ke'a ku'o .e le javni poi sisti bu'u le stuzi ku'o .e ro javni poi se denpa ku'o
   ##     .e ro genvla poi le gerna ka'e tcidu ke'a bu'u le stuzi
   ##   .i va'o lo nu le srejge cu ponse no stuzi kei le stuzi cu du li ni'u 1
   var numbers: seq[int]
   result.stop = -1
-  for k in 0 ..< node.children.len:
-    template child: untyped = node.children[k]
-      ## sinxa le panzi ki'u lo nu `for` cu fukpi ri .e ro panzi be ri ne'i `JavaScript`
-    case child.kind
-    of KindNif.Number: numbers.add child.number
-    of KindNif.Identifier: result.rule = child.text.spoken
+  for child in module.children(k):
+    case module.nodes[child].kind
+    of KindNif.Number: numbers.add module.nodes[child].number
+    of KindNif.Identifier: result.rule = module.text(child).spoken
     of KindNif.Compound:
-      if child.text == TAG_EXPECTS:
-        for m in 0 ..< child.children.len:
-          template terminal: untyped = child.children[m]
-            ## sinxa le genvla
-          if terminal.text.len > 0 and terminal.text[0] in {'a' .. 'z'}:
-            result.wanted.add terminal.text.spoken
-          else: result.expected.add terminal.text
-    else: discard
+      if not module.isNamed(child, TAG_EXPECTS): continue
+      for terminal in module.children(child):
+        let name = module.text(terminal)
+        if name.len > 0 and name[0] in {'a'..'z'}: result.wanted.add name.spoken
+        else: result.expected.add name
+    of KindNif.Literal: discard
   if numbers.len > 0: result.stop = numbers[0]
   result.opened = (if numbers.len > 1: numbers[1] else: result.stop)
 
@@ -419,42 +416,40 @@ func linesError(
   (@[head.clipped(LABEL_MOST), rule], notice.titled(language))
 
 
-func faultUnread(node: NodeNif, whole: Whole): Fault =
+func faultUnread(module: ModuleNif, k: int, whole: Whole): Fault =
   ## le krinu be lo nu no genvla cu vasru pa pagbu be'o .e le se jdice be le pagbu
   ##   .i le velru'e cu pamoi panzi le jgena
   ##   .i le krinu be lo nu to'e curmi le valsi cu ka'e remoi
-  let words = node.words
+  let (words, reasons) = (module.words(k), module.reasons(k))
   result = Fault(level: GroupNotice.Manual, reason: RefusalText.Stream)
-  for k in 0 ..< min(node.children.len, 2):
-    template name: untyped = node.children[k].text
-      ## sinxa le cmene ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
-    for stage in RefusalText:
-      if k == 0 and stage.spelling == name: result.reason = stage
-    for refusal in Refusal:
-      if k == 1 and refusal.spelling == name: result.refusal = some(refusal)
+  for stage in RefusalText:
+    if reasons.len > 0 and stage.spelling == reasons[0]: result.reason = stage
+  for refusal in Refusal:
+    if reasons.len > 1 and refusal.spelling == reasons[1]: result.refusal = some(refusal)
   if words.len > 0:
     result.level = toGroupNotice(result.reason, result.refusal, words[^1].letters.said,
         words.len == 1, words[^1].start == whole.last)
 
 
-func whole*(parts: openArray[NodeNif]): Whole =
-  ## tcidu ro valsi .e ro srejge pe ro pagbu
+func whole(module: ModuleNif, parts: openArray[int]): Whole =
+  ## tcidu ro valsi .e ro srejge pe ro pagbu poi `parts` cu sinxa ke'a
   ##   .i le datni cu jarco lo du'u ma kau romoi valsi kei .e lo valsi pe ro stuzi
   result.last = -1
   var labels: seq[LabelError]
-  func walk(node: NodeNif, seen: var Whole, labels: var seq[LabelError]) =
+  func walk(module: ModuleNif, k: int, seen: var Whole, labels: var seq[LabelError]) =
     ## tcidu ro valsi .e ro srejge pe le jgena
-    if not node.isCompound: return
-    if node.isTerminal or node.text == TAG_UNREAD:
-      for word in node.words:
+    let is_terminal = module.isTerminal(k)
+    if is_terminal or module.isUnread(k):
+      for word in module.words(k):
         seen.words[word.start] = word.letters.said
-        seen.last = max(seen.last, word.start)
-        if node.isTerminal: seen.ending = word.letters.said
-      if node.text in CLASSES_JOINED: seen.ending = node.spelling
+        seen.last = word.start
+        if is_terminal: seen.ending = word.letters.said
+      if CLASSES_JOINED.anyIt(module.isNamed(k, it)): seen.ending = module.spelling(k)
       return
-    if node.text == TAG_ERROR: labels.add node.labelError
-    for k in 0 ..< node.children.len: walk(node.children[k], seen, labels)
-  for part in parts: walk(part, result, labels)
+    if module.isNamed(k, TAG_ERROR): labels.add module.labelError(k)
+    for child in module.children(k):
+      if module.isCompound(child): module.walk(child, seen, labels)
+  for k in parts: module.walk(k, result, labels)
   for label in labels:
     let stop = label.stopShown(result)
     if stop.groupStop(result) == GroupNotice.Manual: result.stops.incl stop
@@ -469,14 +464,14 @@ func columnX*(k: int): int =
 
 
 func card(
-  kind: KindPlace, cards: var seq[Place], lines: seq[string], title: string, count: int,
+  kind: KindPlace, cards: var seq[Place], lines: seq[string], title: string,
   start: int, group: Option[GroupNotice],
 ): tuple[height, x, index: int, is_card: bool] =
   ## punji lo karda le bavla'i sraji pagbu gi'e dunda le karda ta'i lo selpu'i poi cnita le tanxe pe
   ##     le karda
   let column = cards.len
   cards.add Place(kind: kind, group: group, start: start, x: columnX(column), first: column,
-      last: column, lines: lines, title: title, parent: -1, words: count)
+      last: column, lines: lines, title: title, parent: -1)
   (0, columnX(column), column, true)
 
 
@@ -486,8 +481,8 @@ type Opening = tuple[opened, stop: int, rule: string, group: GroupNotice]
 
 
 func placed(
-  node: NodeNif, cards, boxes: var seq[Place], whole: Whole, openings: var seq[Opening],
-  language: Language,
+  module: ModuleNif, k: int, cards, boxes: var seq[Place], whole: Whole,
+  openings: var seq[Opening], language: Language,
 ): tuple[height, x, index: int, is_card: bool] =
   ## punji lo karda pe le jgena ta'i le porsi
   ##   .i ba bo punji le tanxe pe le jgena lo gapru be le karda
@@ -499,56 +494,51 @@ func placed(
   ## ni'o lo tanxe cu ponse lo namcu pe `boxes`
   ##   .i lo karda cu ponse lo namcu pe `cards`
   ##   .i ro srejge cu jmina le javni poi ca'o kalri `openings`
-  if node.isTerminal or node.text == TAG_UNREAD:
+  let is_unread = module.isUnread(k)
+  if is_unread or module.isTerminal(k):
     let
-      is_unread = node.text == TAG_UNREAD
-      letters = node.spelling
-      stage =
-        if not is_unread: node.text
-        elif node.children.len > 1 and node.children[1].kind == KindNif.Identifier:
-          node.children[0].text & " · " & node.children[1].text
-        else: node.children[0].text
-      words = node.words
+      letters = module.spelling(k)
+      stage = (if is_unread: module.reasons(k).join(" · ") else: module.text(k))
+      words = module.words(k)
       start = (if words.len > 0: words[0].start else: -1)
     var
       title = (if letters.runeLen > LETTERS_MOST: letters else: "")
       group = (if start in whole.stops: some(GroupNotice.Manual) else: none(GroupNotice))
     if is_unread:
-      let notice = node.faultUnread(whole).toNotice(letters, language)
+      let notice = module.faultUnread(k, whole).toNotice(letters, language)
       title = notice.titled(language)
       group = some(notice.group)
     return card(if is_unread: KindPlace.Unread else: KindPlace.Word, cards,
-        @[letters.clipped(LETTERS_MOST), stage, node.span], title, words.len, start, group)
+        @[letters.clipped(LETTERS_MOST), stage, module.span(k)], title, start, group)
   var
     under: seq[tuple[height, x, index: int, is_card: bool]]
     height = -1
     sum = 0
-  for k in 0 ..< node.children.len:
-    template child: untyped = node.children[k]  # lo drata cmene to `let` fukpi le mulno toi
-    if not child.isCompound or child.text == TAG_EXPECTS: continue
-    let kid = child.placed(cards, boxes, whole, openings, language)
+  for child in module.children(k):
+    if not module.isCompound(child): continue
+    let kid = module.placed(child, cards, boxes, whole, openings, language)
     if kid.height < 0: continue
     under.add kid
     height = max(height, kid.height)
     sum += kid.x
-  let is_error = node.text == TAG_ERROR
+  let is_error = module.isNamed(k, TAG_ERROR)
   if under.len == 0 and not is_error: return (-1, 0, -1, false)
   var
     group = none(GroupNotice)
     error: tuple[lines: seq[string], title: string]
   if is_error:
-    let label = node.labelError
+    let label = module.labelError(k)
     group = some(label.stopShown(whole).groupStop(whole))
     error = label.linesError(whole, language)
     if label.opened < label.stop: openings.add (label.opened, label.stop, label.rule, group.get)
-    if under.len == 0: return card(KindPlace.Error, cards, error.lines, error.title, 0, -1, group)
+    if under.len == 0: return card(KindPlace.Error, cards, error.lines, error.title, -1, group)
   var box = Place(kind: (if is_error: KindPlace.Error else: KindPlace.Rule), group: group,
       x: sum div under.len, height: height + 1, first: int.high, last: -1, parent: -1)
   if is_error:
     box.lines = error.lines
     box.title = error.title
   else:
-    let label = node.labelRule
+    let label = module.labelRule(k)
     box.lines = (if label.outer.len > 0: @[label.inner, label.outer] else: @[label.inner])
   let index = boxes.len
   for kid in under:
@@ -564,7 +554,7 @@ func placed(
   (box.height, box.x, index, false)
 
 
-func laidOut*(node: NodeNif, whole: Whole, language: Language): PartDrawn =
+func laidOut(module: ModuleNif, k: int, whole: Whole, language: Language): PartDrawn =
   ## punji ro selpu'i pe pa pagbu
   ##   .i ro valsi cu selxra pa karda ne'i lo rajypau pe vo'a bu'u le dzikoi
   ##   .i ba bo ro jgena cu selxra pa tanxe noi gapru le selpu'i pe lo panzi be le jgena
@@ -577,7 +567,7 @@ func laidOut*(node: NodeNif, whole: Whole, language: Language): PartDrawn =
   var
     cards, boxes: seq[Place]
     openings: seq[Opening]
-  let root = node.placed(cards, boxes, whole, openings, language)
+  let root = module.placed(k, cards, boxes, whole, openings, language)
   if root.height < 0:
     return PartDrawn(width: 2 * MARGIN, height: 2 * MARGIN, language: language)
   let foot = MARGIN + root.height * ROW
@@ -598,12 +588,6 @@ func laidOut*(node: NodeNif, whole: Whole, language: Language): PartDrawn =
   PartDrawn(places: cards & boxes, brackets: brackets, language: language,
       width: 2 * MARGIN + COLUMN * max(cards.len, 1),
       height: foot + HEIGHT_CARD + MARGIN + (if brackets.len > 0: HEIGHT_BRACKET else: 0))
-
-
-func laidOut*(node: NodeNif, language: Language): PartDrawn =
-  ## punji ro selpu'i pe pa pagbu poi selxra po'o
-  ##   .i le datni cu se cpacu le pagbu po'o
-  node.laidOut([node].whole, language)
 
 
 
@@ -703,59 +687,6 @@ func viewWanted*(left, width_view, width: int, held: Slice[int]): Option[Slice[i
   else: some(max(0, left - width_view) .. min(width, left + 2 * width_view))
 
 
-func countsMarked(drawing: DrawingLive): string =
-  ## cusku lo du'u le pixra cu vasru xo kau srera kei .e lo du'u xo kau valsi na se tcidu
-  ##   .i va'o lo nu su'o srejge cu na mulno kei cusku lo du'u xo kau srejge cu na mulno
-  $drawing.count_errors & " srera · " &
-      (if drawing.count_incomplete > 0: $drawing.count_incomplete & " " & LABEL_INCOMPLETE & " · "
-       else: "") &
-      $drawing.count_unread & " valsi poi na se tcidu"
-
-
-func readParts(module: string): seq[NodeNif] =
-  ## dunda ro jgena poi na minde gi'e pagbu le selci'a be fi `NIF` ku'o ta'i le porsi
-  for node in module.readModule:
-    if node.isCompound: result.add node
-
-
-func drawn*(nif, tail: string, language: Language): DrawingLive =
-  ## ciska lo pixra be ro pagbu be le ca selci'a be fi `NIF`
-  ##   .i ba bo ciska lo pixra be ro pagbu be le rebla noi ca'o kalri
-  ##   .i ro pagbu cu selxra pa `figure`
-  ##   .i le linji cu cusku lo selvau be le pagbu
-  var parts, opened: seq[NodeNif]
-  try:
-    parts = nif.readParts
-    opened = (VERSION & "\n" & tail).readParts
-  except ValueError as error:
-    result.status = "NIF na se tcidu · " & error.msg
-    return
-  let whole = (parts & opened).whole
-  for k in 0 ..< parts.len + opened.len:
-    let
-      is_open = k >= parts.len
-      node = (if is_open: opened[k - parts.len] else: parts[k])
-      part = node.laidOut(whole, language)
-    for place in part.places:
-      case place.kind
-      of KindPlace.Word: result.count_words += place.words
-      of KindPlace.Unread: result.count_unread += place.words
-      of KindPlace.Error, KindPlace.Rule: discard
-      if place.kind in {KindPlace.Error, KindPlace.Unread}:
-        if place.group == some(GroupNotice.Manual): inc result.count_errors
-        if place.group == some(GroupNotice.Incomplete): inc result.count_incomplete
-    let label = "le " & $(k + 1) & "moi pagbu" & (if is_open: " · ca'o kalri" else: "") &
-        ": " & node.text.spoken
-    result.html.add "<figure class=\"part" & (if is_open: " open" else: "") &
-        "\" role=\"img\" lang=\"jbo\" aria-label=\"" & label.escaped & "\">" & part.svg &
-        "</figure>"
-  result.count_parts = parts.len
-  result.count_open = opened.len
-  result.status = $parts.len & " pagbu · " & $result.count_words & " valsi · " &
-      result.countsMarked &
-      (if opened.len > 0: " · " & $opened.len & " pagbu poi ca'o kalri" else: "")
-
-
 func figure*(nif: string, language: Language): tuple[name: string, part: PartDrawn] =
   ## punji le tricu be pa ju'agri poi `nif` cu linji ke'a ne'i le selci'a be fi `NIF`
   ##   .i `language` cu bangu le sampu jufra be ro srera
@@ -764,7 +695,9 @@ func figure*(nif: string, language: Language): tuple[name: string, part: PartDra
   ##   .i ki'u bo le papri cu tcidu ro ju'agri ta'i lo nu sepli to `#1277D4` toi
   ##   .i se ki'u bo pa srejge poi fanmo pa ju'agri cu na mulno
   ##   .i `name` cu cmene le javni be le genja
-  let nodes = (VERSION & "\n" & nif).readParts
-  doAssert nodes.len == 1, "Line of NIF should hold tree of one paragraph; got `" & $nodes.len &
+  let
+    module = (VERSION & "\n" & nif).readModule
+    parts = module.parts
+  doAssert parts.len == 1, "Line of NIF should hold tree of one paragraph; got `" & $parts.len &
     "` nodes."
-  (nodes[0].text.spoken, nodes[0].laidOut(language))
+  (module.text(parts[0]).spoken, module.laidOut(parts[0], module.whole(parts), language))
