@@ -2767,7 +2767,7 @@ contributor's to run. A path inside no project selects nothing, unless a source
 imports it or a suite reads it. A re-stamp of records alone compiles no project, while every stamp
 is still checked.
 
-- Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
+- Rejected: a scope on the static pass. The static pass takes 10 to 13 s on four cores (Figures).
   The suites of `curator/overseer`, which a change to the checker selects, cost about 66 s warm. A
   scope saves a part of the pass. It costs a second code path, and the whole-tree layout and stamp
   guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
@@ -5725,24 +5725,20 @@ a hand-written copy drifts from it. So `overseer.nim` names no module order.
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
 
-**The static pass cost about 54 s at `dcf3d470e`, and rule `sentence lines` about 4 s of it.** Warm
-`nim r koch check-files` took a median of 53.6 s there. It took a median of 49.1 s on a probe of
-that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
-pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
-2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
-12 s at `78f64f91a`, in two pairs of 2026-12-06.
+**The static pass takes 10 to 13 s on four cores, about a third of what it took on one.** The
+checks that read one file at a time took 28 of its 31 s. So `checkFile` runs them for each file as
+one job of `mapParallel` of knoller, and the checks that join files stay on one core (#1953).
 
-- With the rule, the runs took 53.51, 57.35, 53.67, 52.84, 56.78 and 51.22 s. Without it, they
-  took 52.27, 51.10, 48.47, 48.98, 49.28 and 48.98 s. The probe ran first in the last three pairs.
-- Each pair ran slower with the rule, by 1.2 to 7.5 s, and by 4.4 s on average. The runs of one
-  build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
-- Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
-  their projects.
-- Knoller reads docs faster since then. On another container, the pass took 40.5 and 46.1 s before,
-  and 34.1 and 36.2 s after (`curator/knoller/PROVENANCE.md`, Verbs of docs). The share of each rule
-  after that change is unmeasured.
-- In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
-  derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
+- The runs alternated with a build of its parent, over one tree, on 2026-12-27. At `0856890b3` they
+  took 10.1, 10.1, 12.8 and 11.5 s. The parent took 31.6 and 39.2 s. They ran with Nim 2.4.4 on a
+  container of four cores, timed with `date +%s.%N`.
+- Both builds print the same findings in the same order, by hand, over a tree with faults planted
+  in a quarter of its files. `suites/test_overseer.nim` holds that order over its fixture tree.
+- No file is at fault. `checkProse` takes 14 s of the 31, at 0.2 to 0.9 ms for each kB of Nim. No
+  routine of it takes more than a tenth of that by itself.
+- Cost: the pass takes every core while it runs, so a run beside it waits.
+- Rejected: fewer copies in the routines of knoller. The dearest one that a rewrite would free,
+  `isRule`, takes 7% of the prose check.
 - Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
   container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
   cold run of 127.99 s. So the static pass costs less than the suites of `curator/overseer`.
