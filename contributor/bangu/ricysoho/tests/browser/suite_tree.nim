@@ -70,6 +70,17 @@ const  # lo stodi pe le cipra
   READ_LETTER_MOST = 100
     ## lo ni lo stuzi cu se tcidu ca lo nu pa lerfu cu se ciska
     ##   .i ca lo nu le cipra cu se jmina kei le traji namcu cu du li 33
+  COUNT_QUOTED_EDITED = 100
+    ## lo ni pa clani nu sitna poi se galfi cu vasru jufra
+    ##   .i le papri cu tcidu le nu sitna ta'i lo spisa poi klani zmadu `PIECES_WHOLE` pe
+    ##       `tree_page.nim`
+  PIECES_QUOTED = [" do", " .i mi klama", " ku", " .i mi klama le blanu ke xamgu zdani", " .i do"]
+    ## lo spisa poi se jmina pa jufra pe le nu sitna gi'e rinka no srera
+    ##   .i ro spisa cu muvdu ro bavla'i valsi
+    ##   .i se ki'u bo lo drata valsi cu krasi pa linji be le papri gi'e cpacu lo cmene
+  REPLACED_WORDS_MOST = 2
+    ## lo ni lo pu valsi cu se pixra za'u re'u ca lo nu pa spisa cu se jmina
+    ##   .i pa linji poi zenba cu cnita le valsi poi lidne le spisa
   SEED_EDITED = 1917  ## lo tsiju be lo cunso nu galfi
   COUNT_EDITED = 24  ## lo ni pa selci'a cu se galfi
   COUNT_COMPARED_LEAST = 600
@@ -1138,15 +1149,32 @@ proc checkStatements() {.async.} =
   await folded()
 
 
+proc heightsAt(host: JsObject): cstring {.importjs: """(function(host) {
+  return Array.from(host.style).filter(name => name.startsWith('--h')).sort()
+    .map(name => name + ':' + host.style.getPropertyValue(name)).join(';');
+})(#)""".}
+  ## le ni ro linji pe pa jufra cu sraji
+
+proc namesAt(host: JsObject): cstring {.importjs: """(function(host) {
+  return Array.from(host.querySelectorAll('.cell i'))
+    .map((bar, k) => bar.childElementCount ? k + ':' + bar.innerHTML : '').join('');
+})(#)""".}
+  ## ro cmene pe pa jufra ge'u .e le stuzi be ri
+  ##   .i `bared` cu vimcu ro cmene
+  ##   .i ki'u bo le jbezba cu ciska no cmene
+
+
 proc partsNear(): Future[seq[string]] {.async.} =
   ## le pixra be ro jufra ca lo nu le krasi be le papri cu se viska
+  ##   .i le pixra cu vasru le ni ro linji cu sraji .e ro cmene be lo linji
   ##   .i lo jufra poi na se pixra cu kunti
   WINDOW.scrollTo(0, 0)
   for _ in 0 ..< FRAMES_HELD: await nextFrame()
   var shown: seq[string]
   for host in queryAll(".part"):
     let is_drawn = not host.firstElementChild.isNull
-    shown.add (if is_drawn: $bared(host.innerHTML.to(cstring)) else: "")
+    shown.add (if is_drawn: $host.heightsAt & $host.namesAt &
+        $bared(host.innerHTML.to(cstring)) else: "")
   result = shown
 
 
@@ -1184,12 +1212,12 @@ proc checkEdits() {.async.} =
     reads.add countRead() - count_read
     discard giveEntries()
     discard takeParts()
-  let after = queryAll(".part")
-  expectThat after.len == hosts.len + 1,
-      "pa cnino jufra cu zvati .i ku'i " & $(after.len - hosts.len) & " cnino jufra cu zvati"
+  let shown = queryAll(".part")
+  expectThat shown.len == hosts.len + 1,
+      "pa cnino jufra cu zvati .i ku'i " & $(shown.len - hosts.len) & " cnino jufra cu zvati"
   var count_kept = 0
-  for k in 1 ..< min(hosts.len, after.len - 1):
-    if hosts[k] == after[k+1]: inc count_kept
+  for k in 1 ..< min(hosts.len, shown.len - 1):
+    if hosts[k] == shown[k+1]: inc count_kept
   expectThat count_kept == hosts.len - 1,
       "ro jufra poi se lidne le se galfi cu ralte le dacti be vo'a .i ku'i " & $count_kept &
       " jufra cu ralte ri"
@@ -1198,8 +1226,55 @@ proc checkEdits() {.async.} =
   expectThat max(reads) <= READ_LETTER_MOST,
       "pa lerfu cu rinka lo nu tcidu pa jufra .i ku'i rinka lo nu tcidu " & $reads & " me `byte`"
 
+  # pa cnino valsi ne'i pa clani nu sitna cu galfi no pixra be lo drata valsi
+  #   .i le pu pixra cu stali ca lo nu le nu sitna cu se tcidu
+  #   .i ro nu galfi cu jibni le krasi be le nu sitna
+  #   .i se ki'u bo so'o spisa cu se tcidu ba ri
+  #   .i le romoi jufra cu vasru so'i linji
+  #   .i se ki'u bo no spisa cu jmina pa cnino linji ro valsi
+  let quoted = "mi cusku lu " & repeat("mi klama le zarci .i ", COUNT_QUOTED_EDITED) &
+      "mi klama le blanu ke xamgu zdani be mi"
+  await given(quoted)
+  discard await partsNear()
+  let at_quoted = quoted.find(" .i ")
+  for piece in PIECES_QUOTED:
+    let words = queryAll("#tree .tk")
+    var count_least = words.len
+    let watch = watched(byId("tree"), proc() =
+      count_least = min(count_least, words.countIt(it.isConnected.to(bool))))
+    edited(at_quoted, at_quoted, piece)
+    await settled()
+    watch.disconnect()
+    let count = queryAll("#tree .tk").len
+    expectThat count - words.len == piece.splitWhitespace.len,
+        "lo cnino valsi pe `" & piece & "` cu se pixra .i ku'i " & $(count - words.len) &
+        " cnino valsi cu zvati"
+    expectThat count_least >= words.len - REPLACED_WORDS_MOST,
+        "lo valsi poi na cenba cu stali ca lo nu `" & piece & "` cu se jmina .i ku'i " &
+        $count_least & " lo " & $words.len & " valsi cu stali"
+  # le pagbu poi stali cu cpacu lo cnino cmene .e lo cnino ni sraji
+  #   .i no cmene cu zvati le linji pe lo'u mi do le'u pu lo nu zo .alis. cu klama
+  for (start, piece) in [("", ""), ("mi do", " la .alis.")]:
+    if start.len > 0:
+      await given(start)
+      discard await partsNear()
+      edited(start.len, start.len, piece)
+      await settled()
+    let
+      parts = await partsNear()
+      text = $field.value.to(cstring)
+    await given("")
+    await given(text)
+    let fresh = await partsNear()
+    expectThat fresh == parts and fresh.len > 0,
+        "`" & text[0 ..< min(text.len, 40)] & "` cu se pixra ta'i le mintu ba lo nu galfi"
+
   # lo jufra poi se lidne pa clani se jmina cu stali ca lo nu ri se tcidu
-  let middle = ($field.value.to(cstring)).len div 2
+  await given(block_long)
+  discard await partsNear()
+  let
+    middle = ($field.value.to(cstring)).len div 2
+    after = queryAll(".part")
   var count_least = after.len
   let watch = watched(byId("tree"), proc() =
     count_least = min(count_least, after.countIt(it.isConnected.to(bool))))

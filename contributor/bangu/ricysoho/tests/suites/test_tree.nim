@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, sequtils, strutils, unittest]
+import std/[options, random, sequtils, strutils, tables, unittest]
 
 import crier
 
@@ -41,6 +41,18 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_UNFINISHED_LEAST = 5
     ## lo klani be lo nu galfi be'o poi le tcidu cu sisti pu lo fanmo ca ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 9
+  COUNT_DESCRIBED_LEAST = 22_000
+    ## lo klani be lo valsi poi le cipra cu karbi le velski be ke'a
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 22921
+  EDITS_SPLICED = 4  ## lo ni ro selci'a cu se galfi bu'u lo nu basti lo valsi
+  PIECES_SPLICED = [" do", " ", "\n", " lu ", " klama", "a", "\n\n", " li'u ", " cu "]
+    ## lo spisa poi se jmina pa selci'a bu'u lo nu basti lo valsi
+  COUNT_SPLICED_LEAST = 2400
+    ## lo klani be lo pixra poi pa pagbu be ke'a cu se basti
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 2505
+  COUNT_STAYED_WORDS_LEAST = 15_000
+    ## lo klani be lo valsi poi stali ca lo nu basti lo drata
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 15636
   LETTERS_PIECE = 90  ## lo ni pa spisa cu clani va'o lo nu tcidu ta'i lo spisa
   WIDTH_LINE = 700  ## lo ni pa linji be le selci'a cu ganra
   MARK_STOP = "(srera "  ## le krasi be pa srejge to `nif.nim` toi
@@ -116,6 +128,25 @@ func isClosed(html: string): bool =
 
 
 
+func toHosts(html: string): seq[string] =
+  ## fendi pa pixra fi ro dacti poi no drata dacti cu vasru ke'a
+  var
+    (at, start, depth) = (0, 0, 0)
+  while at < html.len:
+    let
+      close = html.find('>', at)
+      is_ending = html[at+1] == '/'
+      is_alone = html[at .. close] == "<br>"
+    if is_ending: dec depth
+    elif not is_alone: inc depth
+    at = close + 1
+    if depth == 0:
+      result.add html[start ..< at]
+      start = at
+    while at < html.len and html[at] != '<': inc at
+
+
+
 suite "Internal: Tree drawn from NIF":
   test "Bars that NIF alone gives are bars of its reading, over corpora":
     var texts = 0
@@ -152,6 +183,57 @@ suite "Internal: Tree drawn from NIF":
       check shown.bare == text.bare
       inc texts
     check texts >= COUNT_TEXTS_LEAST
+
+
+  test "Words of one description draw one HTML, over corpora":
+    # le papri cu karbi le velski po'o
+    var
+      htmls: Table[string, string]
+      words = 0
+    for (name, text) in textsCorpora():
+      let
+        parts = text.nifWhole.toParts
+        bounds = parts.bounds(text)
+      checkpoint name
+      for k in 0 ..< parts.len:
+        let line = parts[k].toLineDrawn(text, bounds[k], Language.English)
+        check line.words.len == parts[k].words.len
+        for w in 0 ..< line.words.len:
+          let html = parts[k].toHtmlWords(text, bounds[k], w .. w, Language.English)
+          check htmls.mgetOrPut($line.words[w], html) == html  # `toMark`
+          inc words
+    check words >= COUNT_DESCRIBED_LEAST and htmls.len < words
+
+
+  test "Splice of one drawing gives next drawing, over random edits of corpora":
+    var
+      random = initRand(SEED)
+      spliced, stayed = 0
+    let texts = textsCorpora()
+    for n in countup(0, texts.high, STRIDE_RENEWED):
+      var
+        text = texts[n][1]
+        hosts: seq[string]
+        before: LineDrawn
+      for _ in 0 .. EDITS_SPLICED:
+        let
+          parts = text.nifWhole.toParts
+          bounds = parts.bounds(text)
+          line = parts[0].toLineDrawn(text, bounds[0], Language.English)
+          fresh = parts[0].toHtmlBars(text, bounds[0], Language.English).toHosts
+          splice = before.splice(line)
+        checkpoint text
+        if splice.isSome:
+          let (at, count) = (splice.get.at, splice.get.count)
+          hosts[at ..< at + count] =
+            parts[0].toHtmlWords(text, bounds[0], splice.get.words, Language.English).toHosts
+          check hosts == fresh  # `splice`
+          inc spliced
+          stayed += line.words.len - splice.get.words.len
+        (before, hosts) = (line, fresh)
+        let at = shared(text, text[0 ..< random.rand(text.len)])
+        text = text[0 ..< at] & PIECES_SPLICED[random.rand(PIECES_SPLICED.high)] & text[at .. ^1]
+    check spliced >= COUNT_SPLICED_LEAST and stayed >= COUNT_STAYED_WORDS_LEAST
 
 
   test "Parts that changes renew are parts of whole NIF, over corpora":
