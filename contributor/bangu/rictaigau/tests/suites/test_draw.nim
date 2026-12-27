@@ -382,7 +382,11 @@ suite "Internal: Drawing of live text":
       var titles: array[Language, seq[string]]
       for language in Language:
         for node in parts:
-          for place in node.laidOut(parts.whole, language).places:
+          let
+            part = node.laidOut(parts.whole, language)
+            count_marked = part.svg.count("<title lang=\"" & $language & "\">")
+          check count_marked == part.places.countIt(it.kind in {KindPlace.Error, KindPlace.Unread})
+          for place in part.places:
             if place.group.isNone or place.kind == KindPlace.Word: continue
             checkpoint text & ": " & place.title
             check place.title.len > 0 and "ZEI" notin place.title and "BU " notin place.title

@@ -2563,7 +2563,8 @@ proc bookTested(editor: JsObject) {.async.} =
         chip.getAttribute("title").to(cstring) == work.source.to(cstring),
         "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
         "`"
-    # le krasi cu glico .e le cmene cu lojbo ne'i ro bangu be le papri
+    # le krasi cu glico
+    #   .i le cmene cu lojbo ne'i ro bangu be le papri
     expectThat languageHeld("[data-work]") == "en" and languageHeld("[data-work] span") == "jbo",
         "source of work takes language of chip, and its name takes Lojban inside it; got `" &
         languageHeld("[data-work]") & "` and `" & languageHeld("[data-work] span") & "`"
@@ -3303,6 +3304,17 @@ proc runSuite() {.async.} =
         $language & " why grammar stops; got `" & $shownAll("#view-tree title") & "`"
     expectThat treeAmiss(linesNif($current().text), language) == "", "tree draws each mark in " &
         $language & "; got `" & treeAmiss(linesNif($current().text), language) & "`"
+  # pa se spuda bau le pu bangu cu klama ba lo nu le prenu cu xruti le ca bangu
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  for k in 0..<WAIT_MOST:
+    if IS_PIECE_PENDING: break
+    await nextFrame()
+  expectThat IS_PIECE_PENDING, "page asks for tree in Lojban"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  await settled()
+  expectThat treeAmiss(linesNif($current().text), Language.English) == "",
+      "answer in language that person left changes no tree; got `" &
+      treeAmiss(linesNif($current().text), Language.English) & "`"
   discard DOCUMENT.getElementById("tab-boxes").click()
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Tree says in language of page why grammar stops, also once person picks other language"
