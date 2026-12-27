@@ -47,9 +47,8 @@ translation is printed in one table, and nothing is tuned to make them agree.
 - The workbook of the Architect, `ontology.partnerwork`, as given on 2026-12-26. It is held as data
   in `src/dance_ontology/workbook.nim` and in `workbook-states.json` beside it.
   `tests/suites/test_workbook.nim` audits it against the derived model and against its own notes.
-- The drawing rules of the Architect as given, held as data in `design/rules.nim`, and
-  mirrored entry for entry in `design/README.md`. `design/checks.nim` holds the Reference to
-  them.
+- The 41 rules that the Architect gave the drawing, in the words of the project, in
+  `design/README.md`. `design/checks.nim` holds the Reference to them.
 - For the body simulation, the ANSUR II medians with the AAOS and NASA-STD-3000 joint ranges. Every
   one is in `simulation/rig.nim` with its derivation. `tests/test_rigid.nim`, `tests/test_read.nim`
   and `tests/suites/test_limb.nim` hold the simulation to the values there, and no test cites a
