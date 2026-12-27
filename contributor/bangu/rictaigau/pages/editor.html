@@ -58,6 +58,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* ro valsi cu pa girzu be lo nu pixra
    .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
 .editor .tk { isolation: isolate; }
+/* le selci'a poi le gunka na pu tcidu ke'a cu kruca le linji ta'i le fadni
+   .i ki'u bo le valsi be ri na se fendi pa dacti ze'a lo nu le gunka cu tcidu
+   .i `.opened` cu basti ri pu lo nu le samtci cu bredi to `opening.nim` toi */
+.editor .raw, .editor .raw .col { display: inline; }
+.editor .opened, .editor .raw .tx { white-space: pre-wrap; }
 /* pa pagbu poi muvdu po'o cu se pixra no roi ki'u lo nu le skami cu muvdu le pu pixra be ri
    .i `contain: layout` cu go'i gi'e ku'i fanta lo nu muvdu fi le fanmo be pa ganra valsi */
 .editor .unit:not(.off) { transform: translate(0, 0); }
@@ -78,7 +83,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .open-note .tag { flex: none; padding: 0 5px; border: 1px dashed var(--open); border-radius: 4px;
   font: 11px/1.6 var(--mono); }
 .editor .unit.after .w.loose { opacity: .55; }
-.editor .tx[data-s] { color: var(--muted); }
+.editor .tx[data-s], .editor .opened { color: var(--muted); }
 .w.hl { background: var(--accent-wash); }
 
 /* le ctuca */
@@ -283,10 +288,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 
   <main class="work">
     <article class="text" data-label="Text" aria-label="Text">
-      <div class="editor no-gloss no-english" id="editor" lang="jbo" contenteditable="true"
+      <div class="editor no-gloss no-english" id="editor" lang="jbo" contenteditable="false"
         spellcheck="false" autocapitalize="off" autocorrect="off" role="textbox"
         aria-multiline="true" data-label="Typed" aria-label="Lojban text"
-        aria-describedby="status" data-blank=""></div>
+        aria-describedby="status" data-blank="">@OPENED@</div>
+      <script>@OPENING@</script>
       <p class="open-note" aria-live="polite"><span class="tag" lang="jbo">na mulno</span><span
         id="unfinished-text"></span></p>
     </article>
@@ -460,6 +466,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   </div>
 
 </div>
+<style>@FACES@</style>
 <div id="meanings" hidden>@MEANINGS@</div>
 <div id="works" hidden>@WORKS@</div>
 <script>@SCRIPT@</script>

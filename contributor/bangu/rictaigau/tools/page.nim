@@ -46,11 +46,13 @@ when compileOption("profiler"):
 
 import std/[base64, json, os, strutils, tables]
 
+from ricysoho/samples import TEXT_TALE
 from ricysoho/style import STYLE_SHARED, STYLE_TREE
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/[browser_compile, translations]
 from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
     digestText, fontFaces, works
+from ../src/browser/opening import plain
 import ./meanings
 
 export page_parser.digestText, page_parser.fontFaces, page_parser.works
@@ -62,6 +64,9 @@ const  # lo stodi pe le zbasu be le papri
   PATH_ENTRY_LAYERS = "src" / "browser" / "text_layers.nim"
     ## le krasi datnyvei pe le samtci pe le papri
   PATH_COMPILED_LAYERS = "build" / "page" / "layers.js"  ## le se fanva samtci pe le papri
+  PATH_ENTRY_OPENING = "src" / "browser" / "opening.nim"
+    ## le krasi datnyvei pe le samtci poi jarco le selci'a pu lo nu le papri cu bredi
+  PATH_COMPILED_OPENING = "build" / "page" / "opening.js"  ## le se fanva be `PATH_ENTRY_OPENING`
   PATH_SHELL_EDITOR* = "pages" / "editor.html"
     ## le calku poi le papri pe lo nu ciska cu selzba ne'i ke'a to `#1172` toi
   PATH_PAGE_EDITOR* = "build" / "editor.html"  ## le selzbapapri pe lo nu ciska
@@ -69,6 +74,14 @@ const  # lo stodi pe le zbasu be le papri
     ## le sinxa poi le tarmi be ro lojbo papri cu basti ke'a to `#1605D4 a` toi
     ##   .i le tarmi cu vasru ro sinxa pe lo lertai
     ##   .i se ki'u bo le sinxa cu se basti pu lo nu lo lertai cu basti
+  RULE_FACE = "@font-face"  ## le krasi be ro javni be pa lertai pe `STYLE_SHARED`
+  TOKEN_FACES = "@FACES@"
+    ## le sinxa poi ro javni be pa lertai cu basti ke'a to `#1489` toi
+    ##   .i le sinxa cu bavla'i le se ciska
+    ##   .i ki'u bo le lertai cu klani `3.8 MB`
+    ##   .i le prenu cu tcidu le selci'a ze'a lo nu ri klama
+  TOKEN_OPENED = "@OPENED@"  ## le sinxa poi le selci'a be le pamoi mupli cu basti ke'a
+  TOKEN_OPENING = "@OPENING@"  ## le sinxa poi le se fanva be `PATH_ENTRY_OPENING` cu basti ke'a
   TOKEN_EMBED = "@EMBED:"
     ## lo krasi be lo sinxa poi pa lertai cu basti ke'a
     ##   .i `@` fanmo le sinxa
@@ -83,13 +96,25 @@ const  # lo stodi pe le zbasu be le papri
 
 #[ ni'o ni'o ni'o le calku ]#
 
+func facesParted(style: string): tuple[faces, rest: string] =
+  ## fendi `style` ro javni be pa lertai .e ro drata javni
+  ##   .i ro javni be pa lertai cu fanmo bu'u le pamoi `}`
+  result.rest = style
+  while (let a = result.rest.find(RULE_FACE); a >= 0):
+    let b = result.rest.find('}', start = a)
+    result.faces.add result.rest[a..b] & "\n"
+    result.rest = result.rest[0..<a] & result.rest[b+1..^1]
+
+
 proc shellStyled(): string =
-  ## le calku ba lo nu le tarmi be ro lojbo papri cu basti `@STYLE@`
-  let shell = readFile(PATH_SHELL_EDITOR)
-  if shell.count(TOKEN_STYLE) != 1:
-    raise newException(ValueError, "Shell should name shared style once; got `" &
-        $shell.count(TOKEN_STYLE) & "` of `" & TOKEN_STYLE & "`.")
-  shell.replace(TOKEN_STYLE, STYLE_SHARED & STYLE_TREE)
+  ## le calku ba lo nu le tarmi be ro lojbo papri cu basti `@STYLE@` .e `@FACES@`
+  result = readFile(PATH_SHELL_EDITOR)
+  for token in [TOKEN_STYLE, TOKEN_FACES, TOKEN_OPENED, TOKEN_OPENING]:
+    if result.count(token) != 1:
+      raise newException(ValueError, "Shell should name each token once; got `" &
+          $result.count(token) & "` of `" & token & "`.")
+  let (faces, rest) = facesParted(STYLE_SHARED)
+  result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE), (TOKEN_FACES, faces))
 
 
 func mediaType(name: string): string =
@@ -100,12 +125,22 @@ func mediaType(name: string): string =
 
 #[ ni'o ni'o ni'o lo nu zbasu ]#
 
-proc compiledLayers*(): string =
-  ## fanva le samtci pe le papri pe lo nu ciska to `src/browser/text_layers.nim` toi gi'e dunda le
-  ##     selci'a pe le samtci
-  if compileJs(PATH_ENTRY_LAYERS, PATH_COMPILED_LAYERS) != 0:
-    raise newException(OSError, "Script of page should compile; got `" & PATH_ENTRY_LAYERS & "`.")
-  readFile(PATH_COMPILED_LAYERS)
+proc compiled(entry, output: string): string =
+  ## fanva le datnyvei `entry` gi'e dunda le selci'a be le se fanva
+  if compileJs(entry, output) != 0:
+    raise newException(OSError, "Script of page should compile; got `" & entry & "`.")
+  readFile(output)
+
+
+proc compiledLayers*(): string = compiled(PATH_ENTRY_LAYERS, PATH_COMPILED_LAYERS)
+  ## le se fanva samtci pe le papri pe lo nu ciska to `src/browser/text_layers.nim` toi
+
+
+proc compiledOpening*(): string =
+  ## le se fanva samtci poi jarco le selci'a pu lo nu le papri cu bredi
+  ##   .i ri gunka ne'i pa fancu
+  ##   .i ki'u bo re samtci poi `Nim` cu fanva ke'a cu cmene so'i fancu ta'i le mintu cmene
+  "(function() {\n" & compiled(PATH_ENTRY_OPENING, PATH_COMPILED_OPENING) & "\n})();"
 
 
 proc worksJson(root: string): string =
@@ -116,13 +151,18 @@ proc worksJson(root: string): string =
   $nodes
 
 
-proc builtEditor*(script: string, faces: Table[string, string]): string =
+proc builtEditor*(script, opening: string, faces: Table[string, string]): string =
   ## zbasu le papri pe lo nu ciska le calku po'u `pages/editor.html`
   ##   .i punji lo lertai gi'e ba bo punji `script`
-  if "</script" in script.toLowerAscii:
-    raise newException(ValueError, "Script should never close its element; it would close " &
-        "element it stands in.")
-  result = shellStyled()
+  ##   .i le porsi be ro pagbu cu du le porsi poi le prenu cu nitcu ke'a to `opening.nim` toi
+  ##   .i le selci'a cu pamoi
+  ##   .i le lertai cu remoi
+  ##   .i `script` cu romoi
+  for part in [script, opening]:
+    if "</script" in part.toLowerAscii:
+      raise newException(ValueError, "Script should never close its element; it would close " &
+          "element it stands in.")
+  result = shellStyled().multiReplace((TOKEN_OPENED, plain(TEXT_TALE)), (TOKEN_OPENING, opening))
   for name, face in faces:
     result = result.replace(TOKEN_EMBED & name & "@",
         "data:" & mediaType(name) & ";base64," & encode(face))
@@ -140,7 +180,7 @@ proc builtEditor*(script: string, faces: Table[string, string]): string =
 
 proc writePage(): int =
   ## zbasu le papri ne'i `build/` gi'e ciska le judri .e le snina'u .e lo ni le papri cu barda
-  let editor = builtEditor(compiledLayers(), fontFaces())
+  let editor = builtEditor(compiledLayers(), compiledOpening(), fontFaces())
   writeFile(PATH_PAGE_EDITOR, editor)
   echo PATH_PAGE_EDITOR
   echo "sha256 ", editor.digestText, ", bytes ", editor.len

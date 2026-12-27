@@ -37,7 +37,7 @@ from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
 from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
-import ./[editor, frames, lessons]
+import ./[editor, frames, kept, lessons]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./sentences import Sentence, StopNamed, isJoinable, isRefused, nodesJoined, stopAfter,
     toGroups, toSentence, toSentences
@@ -54,12 +54,6 @@ func toScript[I: Category | Group](names: array[I, string]): array[I, cstring] =
 const  # lo stodi pe le papri
   NAME_WORKER = "ricyso'o layers"  ## le cmene be le gunka
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
-  PREFIX_KEPT = "ricysoho-text-"
-    ## le krasi be le cmene be ro vreji poi ralte pa se ciska be le prenu to `#1561` toi
-    ##   .i ro selci'a cu ponse pa vreji
-    ##   .i se ki'u bo pa nu ralte cu ciska pa selci'a po'o
-    ##   .i ji'a se ki'u bo pa papri cu galfi no se ciska pe pa drata papri
-    ##   .i le se jdima cu du lo nu le krasi be le papri cu tcidu ro vreji
   PAUSE_KEPT = 500  ## lo temci be le romoi nu ciska bei le nu ralte le selci'a to `ms` toi
   TEXTS_OFFERED = 8  ## le traji klani be lo se ciska poi ponse pa batke ne'i le liste
   LABEL_MOST = 60  ## le traji klani be lo lerfu pe le cmene be pa se ciska
@@ -2511,7 +2505,8 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, is_last: bool): seq
 
   # le selci'a poi lidne le pamoi valsi cu pamoi cmima
   if unit.last < unit.first:
-    result.add Token(word: -1, lines: linesBetween(unit.s, unit.e, is_kept = false))
+    result.add Token(word: -1, class_name: "raw", lines: linesBetween(unit.s, unit.e,
+        is_kept = false))
   elif unit.s < model.words[unit.first].s:
     result.add Token(word: -1, lines: linesBetween(unit.s, model.words[unit.first].s,
         is_kept = false))
@@ -2678,7 +2673,10 @@ proc tokenBuilt(token: Token) =
     if k == 0 and not col_gap.isNil:
       for n in countdown(hosts.high, 0): col_gap.prepend hosts[n]
     elif hosts.len > 0:
-      let (tk, alone) = (spanned("span", "tk"), spanned("span", "col"))
+      # le selci'a be pa pagbu poi na se tcidu cu kruca le linji to `.raw` pe `pages/editor.html` toi
+      let
+        tk = spanned("span", if token.word < 0: cstring("tk ").join(token.class_name) else: "tk")
+        alone = spanned("span", "col")
       for host in hosts: alone.append host
       tk.append alone
       shown.nodes.add tk
@@ -5478,11 +5476,6 @@ type  # lo klesi pe lo nu cenba le selci'a
     a: int
     f: int
     key: cstring  ## le vreji poi ralte le selci'a to `KEPT_KEY` toi
-  Kept = object  ## pa se ciska be le prenu poi le samtci cu ralte ke'a to `#1561` toi
-    key: cstring  ## le cmene be le vreji
-    text: cstring
-    time: float  ## le temci be le romoi nu cenba le selci'a to `ms` toi
-    caret: int  ## le stuzi be le korbi
 
 var  # lo selra'e pe le se ciska
   EDITOR: JsObject  ## le stuzi be lo nu ciska
@@ -6748,19 +6741,12 @@ proc aheadNow() =
 
 #[ ni'o ni'o ni'o lo nu ralte lo se ciska be le prenu to `#1561` toi ]#
 
-proc storedAt(key: cstring): cstring {.importjs: "(function(k) { try { " &
-    "return localStorage.getItem(k) || ''; } catch (e) { return ''; } })(#)".}
-  ## le selci'a poi le samtci cu ralte ke'a bu'u `key` .a lo kunti selci'a
 proc storedTo(key, value: cstring): bool {.discardable, importjs: "(function(k, v) { try { " &
     "localStorage.setItem(k, v); return true; } catch (e) { return false; } })(#, #)".}
   ## ralte `value` bu'u `key` gi'e jdice lo du'u le samtci cu curmi
 proc unstored(key: cstring) {.importjs: "(function(k) { try { " &
     "localStorage.removeItem(k); } catch (e) {} })(#)".}
   ## vimcu le vreji `key`
-proc keysStored(prefix: cstring): seq[cstring] {.importjs: "(function(p) { try { " &
-    "return Object.keys(localStorage).filter(function(k) { return k.indexOf(p) === 0; }); " &
-    "} catch (e) { return []; } })(#)".}
-  ## le cmene be ro vreji poi `prefix` cu krasi ke'a
 proc wall(): cstring {.importjs: "String(Date.now())".}
   ## le temci pe le junla to `ms` toi ta'i lo selci'a
   ##   .i ri zmadu le traji `int` bu'u `JavaScript`
@@ -6769,28 +6755,6 @@ proc wall(): cstring {.importjs: "String(Date.now())".}
   ##   .i se ki'u bo `now` na ka'e porsi lo se ciska be re papri
 proc trimmed(text: cstring): cstring {.importjs: "#.trim()".}
   ## le selci'a poi se vimcu lo kunti pe le krasi .e le fanmo
-proc partsKept(value: cstring): JsObject {.importjs: "(function(v) { " &
-  "var m = /^(\\d+) (\\d+) ([^]+)/.exec(v); return m ? [+m[1], +m[2], m[3]] : null; })(#)".}
-  ## le temci .e le stuzi be le korbi .e le selci'a ne'i pa vreji .a `null`
-
-
-proc toKept(key: cstring): Kept =
-  ## le se ciska poi le samtci cu ralte ke'a bu'u `key`
-  ##   .i `text` cu kunti va'o lo nu no da cu zvati
-  let parts = storedAt(key).partsKept
-  if parts.isNull: return Kept(key: key, text: "")
-  Kept(key: key, text: parts[2].to(cstring), time: parts[0].to(float), caret: parts[1].to(int))
-
-
-proc keptAll(): seq[Kept] =
-  ## ro se ciska be le prenu
-  ##   .i le romoi se cenba cu pamoi
-  ##   .i ri tcidu ro vreji
-  ##   .i se ki'u bo le papri cu pilno ti ca le krasi .e lo nu le prenu cu kalri le liste kei po'o
-  for key in keysStored(PREFIX_KEPT):
-    let held = key.toKept
-    if held.text.lengthUnits > 0: result.add held
-  result.sort(proc(a, b: Kept): int = cmp(b.time, a.time))
 
 
 proc noticed(text: cstring) =
@@ -9704,6 +9668,7 @@ proc wiredPage*() =
   ## jitro le stuzi be lo nu ciska .e lo batke gi'e pixra le romoi se ciska be le prenu
   ##   .i va'o lo nu le samtci cu ralte no se ciska kei jarco le lisri to `TEXT_TALE` toi
   EDITOR = byId("editor")
+  EDITOR.contentEditable = cstring("true")
   wiredEditorPage()
   wiredEditor()
   wiredControls()

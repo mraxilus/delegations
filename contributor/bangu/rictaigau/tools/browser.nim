@@ -366,7 +366,7 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   var written = newJObject()
   let editor = chromium.collected(SKELETON_HOSTED[0] & SKELETON_HOSTED[1] &
-      builtEditor(compiledLayers(), faces) & SKELETON_HOSTED[2])
+      builtEditor(compiledLayers(), compiledOpening(), faces) & SKELETON_HOSTED[2])
   if editor.isNil:
     stderr.writeLine "Collector should post what page draws; got none for `" & PAGE_EDITOR & "`."
     return 1
@@ -401,7 +401,7 @@ proc runDrive(): int =
   ##   .i ciska lo selci'a .e lo se cipra pe lo cipra
   ##   .i ba bo pilno ro cipra .e le crepu ne'i `Chromium`
   ##   .i dunda li 1 va'o lo nu su'o nu zbasu .a su'o cipra .a le crepu cu fliba
-  let faces = fontFaces()
+  let (faces, opening) = (fontFaces(), compiledOpening())
   for name in ["suite_layers", "suite_editor", "suite_shell", "suite_writing", "suite_keys",
       SUITE_POINTS]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
@@ -412,13 +412,13 @@ proc runDrive(): int =
   let chromium = findChromium()
   if chromium.len == 0: return 1
   result = max(result, chromium.runSuite(SUITE_POINTS, ""))
-  let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
+  let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), opening, faces)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
-  let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces)
+  let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), opening, faces)
   for mode in ["", MODE_REFUSED, MODE_BOOK]:
     result = max(result, chromium.runSuitePage(suite_editor, mode))
   for name in ["suite_shell", "suite_writing", "suite_keys"]:
-    let suite = builtEditor(readFile(DIRECTORY_DRIVE / name & ".js"), faces)
+    let suite = builtEditor(readFile(DIRECTORY_DRIVE / name & ".js"), opening, faces)
     result = max(result, chromium.runSuitePage(suite, ""))
   result = max(result, chromium.collectPages(faces))
 
