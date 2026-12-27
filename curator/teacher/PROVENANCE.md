@@ -84,6 +84,16 @@ panel (Panel). It moves the clock of the page by hand, so no verdict depends on 
 machine. Its reference is the library itself, so a law of a picture stands in `suites_works.nim`
 alone.
 
+**`tests/probes.nim` does once what a person waits on the teacher for, so `koch check-costs` holds
+its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It draws one frame of each work that draws, with the census open, and searches the texts for one
+  query of three letters. The run fails where a frame changes no picture, or where no text is found.
+- `tests/probes.nim.cfg` gives a sheet of 64 cells to a side and 500 points. Guard reads about one
+  million instructions in a second, and a frame of the page takes far more.
+- Cost: a cost that only the sheet of the page shows stays unseen, since that sheet is 512 to a
+  side. The page itself waits for a guard of pages (#1951).
+
 ## Works
 
 **Each work is one kind of program, so each fault has a place where it costs something.** The
