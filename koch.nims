@@ -10,9 +10,13 @@
 ##     Static pass takes 3.75 s in place of 11.4 s, and hook at end of turn 1.5 s in place of 4.6 s.
 ##     Build after change of one module of hooks takes 11.8 s in place of 7.9 s, and cold one 25.6 s
 ##       in place of 12.4 s (container of 4 cores, 2026-12-27).
-##     `-O1` for `-O3` of Nim, which gains 0.4 s of that pass and takes 4 to 8 s more of each build.
-##     Runner builds koch for each job and runs it once there, so it keeps build with no optimiser.
+##     `-O1` for `-O3` of Nim, which gains 0.4 s of that pass.
+##       It takes 4 s more of build after change of hooks, and 8 s more of cold one.
+##     Runner builds koch cold in each job and runs few short verbs, so it keeps plain build.
 ##   Cost: crash of optimised koch names no line, so run it again as `nim r -d:debug koch <verb>`.
+##     Both builds share one cache, so that run compiles koch anew, and next build does too.
+##   Cost: deep recursion ends optimised koch with no word, where plain one stops it at 2,000 calls.
+##   Cost: `nim r` never compares environment, so `CI` set beside finished build changes nothing.
 ##   Rejected: `config.nims`, which each compile in tree loads.
 ##   Cost: about 0.1 s more for each run of `nim r koch`, as compiler runs this script first; built
 ##     koch, which hooks run, takes none (container, 2026-12-21).

@@ -115,7 +115,9 @@ suite "Article IX":
     let root = createTempDir("delegations_", "_projects")
     defer: removeDir(root)
     root.writeInto("contributor/ronri/pass/tests/tok.nim", HEADER & "doAssert 1 == 1\n")
-    root.writeInto("contributor/ronri/fail/tests/tbad.nim", HEADER & "doAssert 1 == 2\n")
+    # Failing project holds most bytes, so it starts first while it stands last among targets.
+    #   Result that went to project of its turn, and not its own, then names wrong one.
+    root.writeInto("contributor/ronri/fail/tests/tbad.nim", HEADER & "doAssert 1 == 2  # Long.\n")
     # Empty `bin` names compiler on PATH, which is what CI already installs per job.
     let
       pass = Target(directory: "contributor/ronri/pass")

@@ -30,7 +30,7 @@ from ../../knoller/src/knoller/pools import mapParallel
 import ./findings
 
 
-const  #  Name verbs that build driver of project answers, and packages of koch itself.
+const  #  Name verbs that build driver of project answers and packages of koch, and bound runs.
   FILE_DRIVER* = "tools/build.nim"
     ## Name build driver project carries, holding verbs koch has none of.
   VERB_TYPES = "types"
@@ -78,7 +78,8 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
 
 
   PROJECTS_BESIDE = 3
-    ## Count projects whose suites run at once: one core of four stays free for rest of machine.
+    ## Count projects whose suites run at once.
+    ##   Fourth gains little on 4 cores, since longest project took 120 s of 127 s of six.
 
 
 type
@@ -272,13 +273,19 @@ proc argumentsTestament(target: Target): seq[string] =
   @["--nim:" & target.bin.pathNim, "pattern", "tests/t*.nim"]
 
 
-proc testSuites(testing: Testing): tuple[output: string, code: int] {.gcsafe.} =
-  ## Run testament over project, and hold what it prints, so two projects never mix their lines.
+proc testSuites(testing: Testing): int {.gcsafe.} =
+  ## Run testament over project, and give its exit code.
+  ##   Prints line as it starts, then all that testament printed, in one write once it ends.
+  ##     So two projects never mix their lines, and run that is stopped has shown each ended one.
   let target = testing.target
-  runCaptured(
+  echo "== " & target.directory & " starts"
+  let (output, code) = runCaptured(
     testing.root / target.directory, target.bin.toolIn("testament"), target.argumentsTestament,
     target.bin,
   )
+  stdout.write "== " & target.directory & "\n" & output
+  stdout.flushFile
+  code
 
 
 proc bytesTests(root: string, target: Target): int =
@@ -292,8 +299,8 @@ proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
   ##   Pattern covers `test_<name>.nim` (Article V.9) and older `t<name>.nim` alike, until
   ##     every project carries full form.
   ##   One project prints as it runs, and several run `PROJECTS_BESIDE` at once.
-  ##     Each then prints whole, in order of targets, once all ended.
-  ##     Cost: person who watches sees nothing until then.
+  ##     Each then prints whole as it ends, so order of output varies, and that of findings not.
+  ##     Cost: signal that stops koch stops no testament, so each one that runs goes on to its end.
   var codes: seq[int]
   if targets.len == 1:
     echo "== " & targets[0].directory
@@ -304,17 +311,14 @@ proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
       targets[0].bin,
     )
   else:
-    # Start project with most tests first, so none that is long runs alone at end.
+    # Start project with most tests first, so long one seldom runs alone at end.
+    #   Cost: bytes rank time roughly, since testament runs no test of `tests/browser/`.
     let
       sizes = targets.mapIt(root.bytesTests(it))
       order = toSeq(0..targets.high).sortedByIt(-sizes[it])
       tested = order.mapIt(Testing(root: root, target: targets[it])).mapParallel(
         testSuites, threads = PROJECTS_BESIDE)
-    for k, target in targets:
-      let one = tested[order.find(k)]
-      echo "== " & target.directory
-      stdout.write one.output
-      codes.add one.code
+    for k in 0..targets.high: codes.add tested[order.find(k)]
   for k, code in codes:
     if code == 0: continue
     result.add finding(

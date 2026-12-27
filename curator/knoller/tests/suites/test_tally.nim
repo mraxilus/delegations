@@ -32,8 +32,16 @@ const  #  Give files that run reads, and columns of its report.
     ## Count blocks that thread asks for on its first file alone: one for each reading it keeps
     ##     (`kept.nim`), since key of next file mostly fits block of last one.
     ##   So run can count so many blocks more for each thread, as files fall on its threads.
-  FILE_ALONE = ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nlet A = 1+2  ## Add.\n")
+    ##   Cost: fault that asks for fewer blocks more, and on such thread alone, passes.
+    ##     Fault that caller of pool shows too fails `FILES_ALONE`.
+  FILES_ALONE = [
+    ("alone.nimble", "version = \"0.1.0\"\n"),
+    ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nlet A = 1+2  ## Add.\n"),
+  ]
     ## Lay out folder of one file, which caller of pool fixes itself, so no thread moves count.
+    ##   Nimble file ends search for package there.
+    ##     Without it tool lists each folder up to `/`, temporary one of system among them.
+    ##     So each file that other program writes there moves counts.
 
 
 proc ran(binary, directory: string; arguments: openArray[string]): tuple[
@@ -109,7 +117,7 @@ suite "Internal: Tally of One Run":
       # Counts repeat whole where run starts no thread that fixes.
       let other = createTempDir("knoller_", "_alone")
       defer: removeDir(other)
-      other.writeTree([FILE_ALONE])
+      other.writeTree(FILES_ALONE)
       other.trackTree
       let alone = (1..2).mapIt(
         binary.ran(other, ["--check", "--nim:" & NIM, "p"]).report.figures)
