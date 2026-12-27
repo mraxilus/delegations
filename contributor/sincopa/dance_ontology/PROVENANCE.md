@@ -4312,8 +4312,8 @@ body is no row of round limbs.
 
 **Bodies are firm.** Past the flesh, 1 cm of depth weighs as much as a limb that is 2 cm too long.
 At a third of that firmness, a limb was deeper than 5 cm in 9% of the moments of the clear film. In
-the blurred one it was 4%. Now no limb is, and no other figure moved. The pose that was set by hand
-has one so deep in 32 and 13% of the moments (measured 2026-12-27).
+the blurred one it was 4%. Now none is on any beat, and no other figure moved. The pose that was set
+by hand has one so deep in 32 and 13% of the moments (measured 2026-12-27).
 
 **The pose can say which of its hands to believe.** A reading backs a hand where it is trusted and
 the settled hand lies on it. The table takes the trust, and lets it fall with the distance between
@@ -4351,6 +4351,8 @@ two seconds again for each moment, at ten moments a second.
   already, and no figure moved.
 - Rejected: a second start, where the reader and the network name one place and the model stands far
   off it. Of 22 hands that were wrong so in both films, 21 stayed wrong.
+- Cost: the curve between two beats knows no body. It still cuts more than 5 cm into one in six
+  pictures of each film, of some 420 each.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: the spreads are set by hand, on another couple than the one of the table.
 - Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
