@@ -7738,11 +7738,34 @@ proc linesPlaced(host: JsObject) =
   host.childrenSet(@[opener] & GROUPS_NIF)
 
 
+type Anchor = tuple[tree: JsObject, top: float]
+  ## le pamoi tricu poi se viska .e le stuzi be ri ne'i le se viska
+
+
+proc toAnchor(host: JsObject): Anchor =
+  ## le pamoi tricu poi se viska ne'i `host` .a `nil` va'o lo nu `host` cu zvati le krasi be vo'a
+  if host.scrollTop.to(float) <= 0.0: return
+  let
+    trees = host.childrenOf
+    seen = trees.nearIn(host.rect.top.to(float), Inf)
+  if seen.a < trees.len: (trees[seen.a], trees[seen.a].rect.top.to(float)) else: (nil, 0.0)
+
+
+proc treeReturned(host: JsObject, anchor: Anchor) =
+  ## muvdu ro tricu ne'i `host` lo nu le tricu pe `anchor` cu stali le stuzi be ri
+  ##   .i pa tricu poi le ju'agri be ke'a cu se vimcu cu jgari no stuzi
+  if anchor.tree.isNil or anchor.tree.parentNode.isNull: return
+  let moved = anchor.tree.rect.top.to(float) - anchor.top
+  if moved != 0.0: host.scrollTop = host.scrollTop.to(float) + moved
+
+
 proc structurePlaced(host: JsObject, is_nif: bool) =
   ## ro ju'agri cu ponse pa tricu .a pa linji be fi `NIF` ne'i `host` ta'i le porsi
   ##   .i ti gunka no da va'o lo nu no ju'agri cu cenba ba le romoi nu gunka to `II.6` toi
   ##   .i ki'u bo ro nu muvdu le tricu cu cpedu ti
   ##   .i ro tricu poi na pu se cpacu cu kunti gi'e ponse le ni clani poi se smadi
+  ##   .i le pamoi tricu poi se viska cu stali le stuzi be vo'a
+  ##   .i ki'u bo pa cnino ju'agri cu ka'e gapru le tricu poi se viska
   if MOVES_PLACED[ord(is_nif)] == MOVES: return
   MOVES_PLACED[ord(is_nif)] = MOVES
   if is_nif:
@@ -7751,7 +7774,9 @@ proc structurePlaced(host: JsObject, is_nif: bool) =
   for view in DRAWING.views:
     if view.tree.isNil: view.treeInit
     if view.tree.at != view.at: view.treeLabeled
+  let anchor = host.toAnchor
   host.childrenSet(DRAWING.views.mapIt(it.tree.host))
+  host.treeReturned(anchor)
 
 
 func isHeldNif(view: View): bool = view.moves_nif == view.moves and not view.model.is_moved
@@ -7939,7 +7964,8 @@ proc piecesAsked() =
   if DRAWING.isNil or IS_PIECE_PENDING or IS_DRAW_PENDING or IS_COMPOSING: return
   if not (is_nif or is_tree): return
   # le gunka cu tcidu le ca selci'a pu lo nu le gunka cu zbasu da
-  if TEXT_ASKED != TEXT_CURRENT:
+  #   .i ji'a le papri poi le gunka be ke'a cu fliba cu tcidu ta'i vo'a pu lo nu ri zbasu da
+  if TEXT_ASKED != TEXT_CURRENT or (WORKER.isNil and IS_WANTED):
     if not (IS_BUSY or IS_WANTED): asked(TEXT_CURRENT)
     return
 
@@ -8034,15 +8060,10 @@ proc piecesTaken(answer: JsObject) =
     return
   let
     host = byId("view-tree")
-    hosts = if host.scrollTop.to(float) > 0.0: host.childrenOf else: @[]
-    seen = hosts.nearIn(host.rect.top.to(float), Inf)
-    anchor = if seen.a < hosts.len: hosts[seen.a] else: nil
-    top = if anchor.isNil: 0.0 else: anchor.rect.top.to(float)
+    anchor = host.toAnchor
   for piece in pieces: DRAWING.views[piece.k].treeTaken(piece)
+  host.treeReturned(anchor)
   host.structurePlaced(is_nif)
-  if not anchor.isNil and not anchor.parentNode.isNull:
-    let moved = anchor.rect.top.to(float) - top
-    if moved != 0.0: host.scrollTop = host.scrollTop.to(float) + moved
   piecesLater()
 
 
@@ -8149,6 +8170,7 @@ proc wiredStructure() =
   IS_STRUCTURE = toggle.checked.to(bool)
   toggle.listened("change", Work.Controls, proc(event: JsObject) =
     IS_STRUCTURE = event.target.checked.to(bool)
+    wordClosed()  # le tricu cu denpa lo nu le valsi poi ca'o se ciska cu mulno
     structured()
     if IS_STRUCTURE: caretShown())
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
