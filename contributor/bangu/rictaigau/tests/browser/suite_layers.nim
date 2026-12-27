@@ -28,7 +28,7 @@ from ../../src/browser/sentences import toSentences
 from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
     SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
     sentenceRead, sentencesPruned, startsParagraph, stepped
-import ./[report, samples]
+import ./[report, samples, structure]
 
 
 const  # lo stodi pe le cipra pe lo linji
@@ -367,7 +367,7 @@ proc runSuite() {.async.} =
   ended "Page folds each case as native build does, and draws each bar under each word of it"
 
   for k, text in texts:
-    let nif = $cstring(text).toModel(true, true).nif
+    let nif = text.nifRead
     expectThat nif == nifs[k], "page reads NIF native build gives: " & text
     expectThat draw.drawn(nif, "").html == trees[k], "tree draws as native build draws: " & text
   ended "Tree of each case takes NIF and drawing that native build gives"
@@ -963,7 +963,7 @@ proc runSuite() {.async.} =
   SENTENCES_MOST = SENTENCES_SPARE
   for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
   let count_spare = SENTENCES_HELD.len
-  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), false, @[0, TEXT_ARTICLE.len], 0..0)
+  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), @[0, TEXT_ARTICLE.len], 0..0)
   IS_READING = true
   stepped()
   let count_first = SENTENCES_HELD.len - count_spare
