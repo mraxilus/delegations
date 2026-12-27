@@ -63,6 +63,8 @@ const
   WIDTH_VIEW_NAMED = 497.0
     ## Write name of application on its chip from this width on, and its mark alone below it.
   WIDTH_DRAWER* = 400.0
+  SIZE_TEXT_AROUND = 16.0  ## Set text around fields in this size, as style sheet does for page.
+  WIDTH_SECTION = 371.0  ## Give sections of drawer beside view this width, as style sheet does.
   SHARE_SHEET_MOST = 0.78  ## Give drawer at foot this share of window's height at most.
   HEIGHT_SHEET_MOST = 640.0
   GAP_SHEET = 22.0  ## Leave this much of window over it, past height of chips.
@@ -70,28 +72,19 @@ const
   STAMP_STALE = -1  ## Mark height of row that was read at another width; no revision takes it.
   TOP_DRAWER = 62.0  ## Start what scrolls in drawer here, clear of chips over it.
   PAD_SECTION = 10.0  ## Leave this much under section, between heading and body, and beside pill.
-  WIDTH_MARK = 14.0  ## Give triangle that folds column this wide.
   GAP_MARK = 8.0  ## Leave this much between triangle of heading and its words.
   GAP_NAME = 4.0  ## Leave this much between name of field and field under it.
   GAP_FIELD = 9.0  ## Leave this much between field and name of next one.
   GAP_COLUMN = 7.0  ## Leave this much between two fields that stand beside each other.
   GAP_CELL = 5.0  ## Leave this much between cells of one grade.
   GAP_GRADE = 6.0  ## Leave this much between rows of two grades.
-  HEIGHT_CELL_NAME = 15.0
-    ## Give name of cell line this tall: basis element comes from font face of mathematics, whose
-    ##     line is taller.
+  HEIGHT_CELL_NAME = 12.0  ## Give name over cell of coefficients this height, as style sheet does.
   CELLS_LINE_MOST = 5  ## Break grade of more elements than this into lines of three.
   CELLS_LINE_BROKEN = 3
-  HEIGHT_ROW_TOP = 24.0  ## Give first line of row height of its buttons.
-  DROP_CROSS = 4.0
-    ## Give button with cross this much more height, as font face of symbols asks for on page.
   PAD_ROW = 9.0  ## Leave this much over and under row of object.
   GAP_ROW = 8.0  ## Leave this much between controls of row.
   LEFT_ROW_LINE = 23.0  ## Start coefficients and form of row here, under its name.
   GAP_ROW_LINE = 3.0
-  HEIGHT_LINE_BASIS = 15.0  ## Give line with basis elements this height, as font face asks for.
-  HEIGHT_LINE_PLAIN = 11.0
-  DROP_LINE_BASIS = 2.0  ## Set letters of such line this far under its top.
   SIDE_SWATCH = 10.0
   LEFT_TICK = 4.0  ## Start ticked box here in its row, as browsers inset their own.
   LEFT_SWATCH = 30.0
@@ -101,7 +94,6 @@ const
   TOP_MENU = 60.0  ## Drop top menu and message this far down.
   GAP_MENU = 6.0
   SIDE_CHIP_MENU = 34.0
-  HEIGHT_CHIP = 39.0  ## Give each chip of one line height of its track.
   GAP_CHIP = 6.0  ## Leave this much between chips of one group.
   GAP_CHIP_GROUP = 8.0
   GAP_PICK = 5.0  ## Leave this much between buttons of menu of picks.
@@ -115,7 +107,6 @@ const
   WIDTH_ACTION_LEAST = 122.0  ## Give each column of help this width at least.
   WIDTH_MESSAGE_MOST = 420.0
   PITCH_LINE = 6.0  ## Leave this much between rows of diagnostics.
-  HEIGHT_LINE = 12.0  ## Give each such row height of its figure.
   GAP_FIGURE = 8.0  ## Leave this much between figure of such row and its name, where figure wraps.
   INDENT_LINE = 12.0  ## Move rows under folded one right by this much.
   HEIGHT_CURVE = 74.0
@@ -140,8 +131,6 @@ const  #  Fix bounds of text and rows, and inks of plots.
     ##   First opens drawer and section, and rest follow heights that rows then show.
   HEIGHT_ROW_ESTIMATE = 60.0
     ## Take row for this tall until its text is read: one line of coefficients, which most have.
-  HEIGHT_ROW_LEAST* = 2.0 * PAD_ROW + HEIGHT_ROW_TOP + GAP_ROW_LINE + HEIGHT_LINE_PLAIN
-    ## Bound row from below, so scripted run can bound how many of them one view holds.
   WIDTH_FIGURE = 48  ## Bound figure of row in bytes, redrawn every frame.
   WIDTH_TEXT_TALLY = 24  ## Bound count beside name, as `(5038 of 5038)`.
   STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
@@ -173,10 +162,50 @@ func groundOfHeading(): Rgba =
 
 const GROUND_HEADING = groundOfHeading()  ## Fill box behind heading and search in this.
 
-const
-  HEIGHT_HEADING = LUT_LOOK_BY_CONTROL[Control.Heading].height + 2.0 * PAD_SECTION
-  HEIGHT_SEARCH = LUT_LOOK_BY_CONTROL[Control.Field].heightBox + GAP_ROW
-    ## Give search and band under it this height, over rows that pass below.
+
+proc heightHeading(): float =
+  ## Measure pill that opens and shuts section.
+  LUT_LOOK_BY_CONTROL[Control.Heading].height + 2.0 * PAD_SECTION
+
+
+proc heightSearch(): float =
+  ## Measure search and band under it, over rows that pass below.
+  LUT_LOOK_BY_CONTROL[Control.Field].heightBox + GAP_ROW
+
+
+proc heightTrack(): float =
+  ## Measure track that holds pair of switches, whose height each chip of one line takes.
+  let look = LUT_LOOK_BY_CONTROL[Control.Track]
+  LUT_LOOK_BY_CONTROL[Control.Switch].heightBox + 2.0 * look.pad_x + 2.0 * border()
+
+
+proc heightFigure(): float = LUT_LOOK_BY_CONTROL[Control.Figure].height
+  ## Measure row of diagnostics, which has height of its figure.
+
+
+proc heightRowTop(): float = LUT_LOOK_BY_CONTROL[Control.ActRow].heightBox
+  ## Measure first line of row of object, which has height of its buttons.
+
+
+proc heightCellName(): float =
+  ## Measure from top of name over cell to top of cell itself.
+  ##   Browser stands field on baseline of text around it, which is larger than text in cell.
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.Cell]
+    around = Look(face: Face.Interface, size: SIZE_TEXT_AROUND)
+    above = border() + look.pad_y + look.ascent
+  HEIGHT_CELL_NAME + GAP_NAME + max(0.0, around.ascent - above)
+
+
+proc heightLine(has_basis: bool): float =
+  ## Measure line of coefficients, where basis elements ask for room of their own font face.
+  let look = LUT_LOOK_BY_CONTROL[Control.ObjectLine]
+  if has_basis: look.heightBasis else: look.height
+
+
+proc heightRowLeast*(): float =
+  ## Measure row of object with one plain line, so scripted run can bound how many one view holds.
+  2.0 * PAD_ROW + heightRowTop() + GAP_ROW_LINE + heightLine(has_basis = false)
 
 
 
@@ -291,7 +320,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     stamps_row: array[OBJECTS_MAX, Option[int]]
       ## Record `scene.revisionPlacingAt` that height of each row was read at.
       ##   None where it was never read, and where row stood open, since its form counts then.
-    width_rows: float  ## Record width that those heights were read for.
+    width_rows, scale_rows: float
+      ## Record width that those heights were read for, and scale of screen.
     handle_focused*: Option[int]  ## Name object whose row last held keyboard.
       ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same control.
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
@@ -564,7 +594,7 @@ proc layoutCoefficientGrid(
   ##   Grade of six stands in two lines of three, since four digits with sign need that room.
   ##   Cells divide line they are on, so grade fills its row.
   ##   Only one change is reported per frame, which is all pointer can make.
-  const height_cell = HEIGHT_CELL_NAME + GAP_NAME + LUT_LOOK_BY_CONTROL[Control.Cell].heightBox
+  let height_cell = heightCellName() + LUT_LOOK_BY_CONTROL[Control.Cell].heightBox
   var line_top = top
   for g in Grade.low..Grade.high:
     var count_grade = 0
@@ -581,12 +611,14 @@ proc layoutCoefficientGrid(
         count_line = min(line_most, count_grade - (placed - column))
         width_cell = (width - float(count_line - 1) * GAP_CELL) / float(count_line)
         across = float(column) * (width_cell + GAP_CELL)
-        # Browser keeps lengths in 1/64 of pixel: second column of three goes down, third nearest.
-        x_cell = x + (if column == 1: floor(64.0 * across) else: round(64.0 * across)) / 64.0
+        # Second column of three goes down to unit of browser, and third to nearest one.
+        x_cell = x + (
+          if column == 1: floor(across * unitsLayout() + 0.01) else: round(across * unitsLayout())
+        ) / unitsLayout()
       if column == 0 and placed > 0: line_top += height_cell + GAP_CELL
       Control.CellName.writeAt(x_cell, line_top, cstring(LUT_NAME_BY_BASIS[b]))
       let edited = Control.Cell.editNumber(
-        cstring(LUT_ID_BY_CELL[grid][b]), x_cell, line_top + HEIGHT_CELL_NAME + GAP_NAME,
+        cstring(LUT_ID_BY_CELL[grid][b]), x_cell, line_top + heightCellName(),
         width_cell, staged[b], STEP_COEFFICIENT,
       )
       if edited.is_typed or edited.is_dragged or edited.is_settled:
@@ -601,7 +633,7 @@ proc layoutCoefficientGrid(
 
 proc reveal(column: Column, y: float) =
   ## Scroll drawer so that what stands at `y` comes under pinned heading and search.
-  gui.scrollSet(cfloat(column.scroll + y - column.top - HEIGHT_HEADING - HEIGHT_SEARCH))
+  gui.scrollSet(cfloat(column.scroll + y - column.top - heightHeading() - heightSearch()))
 
 
 func beginSession*(panel: var Panel, scene: var Scene, handle: Option[int]) =
@@ -688,11 +720,6 @@ func isBasisHeld(line: LineObject; first, count: int): bool =
     if (uint8(line[at]) and 0xf0'u8) == 0xf0'u8: return true
 
 
-func heightLine(has_basis: bool): float =
-  ## Measure line of coefficients.
-  if has_basis: HEIGHT_LINE_BASIS else: HEIGHT_LINE_PLAIN
-
-
 proc heightLines(line: var LineObject, width: float): float =
   ## Measure text under name of object, over as many lines as it takes at this width.
   for first, count in Control.ObjectLine.lines(line.toCstring, width):
@@ -701,11 +728,12 @@ proc heightLines(line: var LineObject, width: float): float =
 
 proc writeLines(line: var LineObject; x, top, width, alpha: float): float =
   ## Write text under name of object; report where it ends.
+  let look = LUT_LOOK_BY_CONTROL[Control.ObjectLine]
   result = top
   for first, count in Control.ObjectLine.lines(line.toCstring, width):
     let has_basis = line.isBasisHeld(first, count)
     Control.ObjectLine.writeAt(
-      x, result + (if has_basis: DROP_LINE_BASIS else: 0.0),
+      x, result + (if has_basis: look.ascentBasis - look.ascent else: 0.0),
       cast[cstring](addr line[first]), alpha, count,
     )
     result += heightLine(has_basis)
@@ -714,7 +742,7 @@ proc writeLines(line: var LineObject; x, top, width, alpha: float): float =
 proc layoutSessionForm(panel: var Panel; is_pending: bool; x, top, width: float): float =
   ## Lay out label, colour and coefficient controls open session stages; report where they end.
   ##   Everything writes into session, never scene; nothing lands until save.
-  const height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+  let height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
   var y = writeName(NameRowLabel, x, top)
   Control.Field.editText("##label", x, y, width, panel.session.get.label)
   y = writeName(NameRowInk, x, y + height_field + GAP_FIELD)
@@ -766,9 +794,7 @@ proc layoutRowButtons(
   result.x = x_first - GAP_ROW
   proc act(key, told: Wording, x: float, drop = 0.0): bool =
     ## Draw one button from `x`, and say what it does.
-    result = Control.ActRow.act(
-      key, x, top - (if drop > 0.0: 2.0 else: 0.0), drop = drop, alpha = alpha
-    )
+    result = Control.ActRow.act(key, x, top - 0.5 * drop, drop = drop, alpha = alpha)
     tip(x, top, Control.ActRow.widthAct(words(key)), height, words(told))
 
   if act(key_first, if row.is_open: TipRowCommit else: TipRowEdit, x_first):
@@ -778,7 +804,8 @@ proc layoutRowButtons(
     # Abandon session: composing row vanishes with nothing added, editing row reverts.
     #   Scene was never touched, so this only drops session.
     let told = if row.isPending: TipRowDiscardNew else: TipRowDiscardEdit
-    if act(key_last, told, x_last, DROP_CROSS): panel.session = none(EditSession)
+    if act(key_last, told, x_last, LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross):
+      panel.session = none(EditSession)
     return
   # Offer hide and remove only where no session is open.
   #   They act on object as scene holds it, which open session is staging replacement for.
@@ -824,8 +851,9 @@ proc layoutRow(
     is_picked = not is_pending and handle.get in panel.selection
     x = if is_pending: column.x + LEFT_PENDING else: column.x
     x_end = column.x + column.width
-    y_top = top + (if is_first: 0.0 else: 1.0) + PAD_ROW
-    height_top = HEIGHT_ROW_TOP + (if is_open: DROP_CROSS else: 0.0)
+    y_top = top + (if is_first: 0.0 else: border()) + PAD_ROW
+    height_top =
+      heightRowTop() + (if is_open: LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross else: 0.0)
 
   # Draw what row stands on: rule over it, or ground of row that is picked.
   let rule = if is_first: {} else: {Edge.Top}
@@ -848,13 +876,14 @@ proc layoutRow(
     row.tint, 0.5 * SIDE_SWATCH, alpha,
   )
   let buttons = layoutRowButtons(
-    panel, scene, camera, history, row, x_end, y_top + 0.5 * (height_top - HEIGHT_ROW_TOP),
+    panel, scene, camera, history, row, x_end, y_top + 0.5 * (height_top - heightRowTop()),
     alpha, now,
   )
   result.is_removal_wanted = buttons.is_removal_wanted
   let
-    height_name = LUT_LOOK_BY_CONTROL[Control.ObjectName].height
-    y_name = y_top + 0.5 * (height_top - height_name)
+    look_name = LUT_LOOK_BY_CONTROL[Control.ObjectName]
+    height_name = look_name.heightLine
+    y_name = y_top + look_name.insetLine(height_top)
     width_name = buttons.x - (x + LEFT_NAME)
   if not is_pending:
     if press(
@@ -902,7 +931,7 @@ proc measureRow(panel: var Panel; scene: Scene; handle: int; width: float) =
   var line: LineObject
   describe(scene.geometryAt(handle), line)
   panel.heights_row[handle] = float32(
-    2.0 * PAD_ROW + HEIGHT_ROW_TOP + GAP_ROW_LINE + line.heightLines(width - LEFT_ROW_LINE)
+    2.0 * PAD_ROW + heightRowTop() + GAP_ROW_LINE + line.heightLines(width - LEFT_ROW_LINE)
   )
   panel.stamps_row[handle] = some(scene.revisionPlacingAt(handle))
 
@@ -937,18 +966,19 @@ proc layoutRows(
     position_focused = panel.positionFocused
   # Measure each row again once drawer is another width, since text wraps to it.
   #   Last height stands until then, so row at top of view keeps its place there.
-  if panel.width_rows != column.width:
-    panel.width_rows = column.width
+  if panel.width_rows != column.width or panel.scale_rows != scaleScreen():
+    (panel.width_rows, panel.scale_rows) = (column.width, scaleScreen())
     for stamp in panel.stamps_row.mitems:
       if stamp.isSome: stamp = some(STAMP_STALE)
   panel.count_rows_laid = 0
   # Walk by heights of last frame too, since page picks by those which rows it reads.
+  let thickness = border()  # Same for each row, and list can hold thousands.
   var (y, y_last) = (top, top)
   for position in countdown(panel.count_shown - 1, 0):
     let
       handle = panel.handles_shown[position]
       is_first = not is_headed and position == panel.count_shown - 1
-      rule = if is_first: 0.0 else: 1.0
+      rule = if is_first: 0.0 else: thickness
       is_open = panel.session.isSome and panel.session.get.handle == some(handle)
       is_measured = panel.stamps_row[handle] == some(scene.revisionPlacingAt(handle))
     if panel.stamps_row[handle].isNone:
@@ -1038,7 +1068,7 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
   gui.pinBegin()
   drawFill(
-    column.x - PAD_SECTION, top, column.width + 2.0 * PAD_SECTION, HEIGHT_SEARCH, GROUND_HEADING
+    column.x - PAD_SECTION, top, column.width + 2.0 * PAD_SECTION, heightSearch(), GROUND_HEADING
   )
   var line: array[32, char]
   func say(line: var array[32, char]; panel: Panel; scene: Scene): cstring =
@@ -1070,7 +1100,7 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
   result = is_edited or clear.is_pressed
   if panel.search[0] != '\0':
     Control.FieldClear.writeAt(
-      x_clear + look_clear.pad_x, top + 0.5 * (height_field - look_clear.height),
+      x_clear + look_clear.pad_x, top + look_clear.insetLine(height_field),
       words(NameListClear), LUT_RGBA_BY_TONE[if clear.is_over: Tone.Body else: look_clear.ink],
     )
   tip(column.x, top, width_field, height_field, words(TipListSearch))
@@ -1080,13 +1110,15 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
   if is_searching:
     Control.Shown.writeAt(
       column.x + width_field + GAP_COLUMN,
-      top + 0.5 * (height_field - LUT_LOOK_BY_CONTROL[Control.Shown].height),
+      top + LUT_LOOK_BY_CONTROL[Control.Shown].insetLine(height_field),
       line.say(panel, scene),
     )
     let
-      (x, y) = (column.x + column.width - width_select, top + 3.0)
+      height_select = LUT_LOOK_BY_CONTROL[Control.ActRow].heightBox
+      x = column.x + column.width - width_select
+      y = top + 0.5 * (height_field - height_select)
       is_pressed = Control.ActRow.act(NameListSelect, x, y, is_enabled = panel.count_shown > 0)
-    tip(x, y, width_select, LUT_LOOK_BY_CONTROL[Control.ActRow].heightBox, words(TipListSelect))
+    tip(x, y, width_select, height_select, words(TipListSelect))
     if is_pressed:
       # Rows in order shown, newest first, after picks already made, so operands reader picked
       #   stay first.
@@ -1098,7 +1130,7 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
   gui.pinEnd()
   gui.cover(
     "##under_search", cfloat(column.x - PAD_SECTION), cfloat(top),
-    cfloat(column.width + 2.0 * PAD_SECTION), HEIGHT_SEARCH,
+    cfloat(column.width + 2.0 * PAD_SECTION), heightSearch(),
   )
 
 
@@ -1143,13 +1175,13 @@ proc layoutObjects(
 
   # Pin search under heading, until list itself leaves.
   let
-    height_list = panel.heights_section[Section.Objects] - HEIGHT_HEADING - 2.0 * PAD_SECTION
-    y_search = max(top, min(column.top + HEIGHT_HEADING, top + height_list - HEIGHT_SEARCH))
+    height_list = panel.heights_section[Section.Objects] - heightHeading() - 2.0 * PAD_SECTION
+    y_search = max(top, min(column.top + heightHeading(), top + height_list - heightSearch()))
   let is_search_changed = panel.layoutSearch(scene, column, y_search)
 
   # Head list with composing row: newest thing here, with no `born` to sort by.
   var
-    y = top + HEIGHT_SEARCH
+    y = top + heightSearch()
     is_headed = false
   let y_list = y
   if is_composing:
@@ -1166,7 +1198,7 @@ proc layoutObjects(
 
   let
     rows = layoutRows(panel, scene, camera, history, column, y, now, is_headed)
-    y_rows = column.top + HEIGHT_HEADING + HEIGHT_SEARCH
+    y_rows = column.top + heightHeading() + heightSearch()
   if is_search_changed:
     # Bring first row under search, where reader was scrolled past it, as page does.
     #   Narrowed list is shorter than one it replaced, and offset into longer one names nothing.
@@ -1318,19 +1350,20 @@ proc layoutApply(
   panel.adoptSelectionAsOperands(handles, count)
 
   # Offer arity as two switches in one pill: both choices show, and one press turns to other.
-  const height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+  let
+    height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+    inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + border()
+    width_switch = 0.5 * (width - 2.0 * inset - GAP_CHIP)
   var y = writeName(NameApplyArity, x, top)
-  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
-  let width_switch = 0.5 * (width - 2.0 * inset - GAP_CHIP)
-  Control.Track.drawBox(x, y, width, HEIGHT_CHIP)
+  Control.Track.drawBox(x, y, width, heightTrack())
   for (arity, key) in [(Arity.One, NameApplyUnary), (Arity.Two, NameApplyBinary)]:
     let x_switch = x + inset + float(ord(arity) - ord(Arity.low)) * (width_switch + GAP_CHIP)
     if switch(key, x_switch, y + inset, panel.arity == arity, width_switch):
       panel.openArity(arity)
-  tip(x, y, width, HEIGHT_CHIP, words(TipApplyArity))
+  tip(x, y, width, heightTrack(), words(TipApplyArity))
 
   let (notations, operations, count_offered) = offerOperationsOfArity(panel.arity)
-  y = writeName(NameApplyOperation, x, y + HEIGHT_CHIP + GAP_FIELD)
+  y = writeName(NameApplyOperation, x, y + heightTrack() + GAP_FIELD)
   Control.Field.choose(
     NameApplyOperation.toId, x, y, width, panel.index_operation,
     notations.toOpenArray(0, count_offered - 1),
@@ -1421,20 +1454,21 @@ proc layoutView(
       panel.tween_camera.halt()
 
   # Lay readings and fields out in two lines of two.
-  const
-    height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
-    height_name = LUT_LOOK_BY_CONTROL[Control.FieldName].height + GAP_NAME
   let
+    look_reading = LUT_LOOK_BY_CONTROL[Control.Reading]
+    height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+    height_reading = look_reading.heightLine + 2.0 * look_reading.pad_y  # It wears no border.
+    height_name = LUT_LOOK_BY_CONTROL[Control.FieldName].height + GAP_NAME
     width = 0.5 * (column.width - GAP_COLUMN)
     (x_left, x_right) = (column.x, column.x + width + GAP_COLUMN)
     top_readings = grid.bottom + GAP_FIELD
-    top_fields = top_readings + height_name + height_field
+    top_fields = top_readings + height_name + height_reading
   var line: array[WIDTH_READING, char]
   proc read(key, told: Wording; x, top: float; text: cstring) =
     ## Write one reading under its name.
     let y = writeName(key, x, top)
-    Control.Reading.writeAt(x, y + LUT_LOOK_BY_CONTROL[Control.Reading].pad_y, text)
-    tip(x, y, width, height_field, words(told))
+    Control.Reading.writeAt(x, y + look_reading.pad_y, text)
+    tip(x, y, width, height_reading, words(told))
   read(
     NameViewAzimuth, TipViewAzimuth, x_left, top_readings,
     buildChars(line, appendDegrees(line, cursor, LANGUAGE_WINDOW, camera.azimuth)),
@@ -1464,7 +1498,8 @@ proc layoutView(
       edited = Control.Field.editNumber("##lens", x_right, y, width, degrees, STEP_LENS)
     tip(x_right, y, width, height_field, words(TipViewLens))
     if edited.is_dragged or edited.is_settled: commitFieldOfView(camera, degrees)
-  top_fields + height_name + height_field
+  top_fields + height_name +
+    (if panel.selection.len > 0: height_field else: max(height_field, height_reading))
 
 
 
@@ -1525,8 +1560,7 @@ proc layoutPhrases(
 
     # Write each phrase's share of line.
     var x_phrase = x
-    let baseline = top + float(result.count) * look.heightLine +
-        floor(0.5 * (look.heightLine - look.height)) + look.ascent
+    let baseline = top + float(result.count) * look.heightLine + look.leading + look.ascent
     for p in at..at_end:
       let
         phrase = phrases[p]
@@ -1600,9 +1634,9 @@ proc layoutFigure(
       flow.x + flow.width - Control.Figure.widthLine(line, count), bottom, line, ink_figure,
       count = count,
     )
-    bottom += HEIGHT_LINE
+    bottom += heightFigure()
   bottom = max([
-    bottom, top + HEIGHT_LINE,
+    bottom, top + heightFigure(),
     top + float(named.count) * LUT_LOOK_BY_CONTROL[Control.FigureName].heightLine,
   ])
   if told.len > 0: tip(flow.x, top - 3.0, flow.width, bottom - top + 6.0, told)
@@ -1725,7 +1759,7 @@ proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
   ##   Axis is eased in each frame, and shares under it are taken five times in second.
   let
     top_plot = flow.start(0.0)
-    box = toBox(flow.x, round(top_plot), flow.width, HEIGHT_CURVE)
+    box = toBox(flow.x, roundScreen(top_plot), flow.width, HEIGHT_CURVE)
   tip(flow.x, float(box[1]), flow.width, HEIGHT_CURVE, words(TipDiagnosticsFrames))
   gui.lookPause(true)  # Page paints plot on canvas, whose letters no log of it holds.
   if panel.curve.span.isSome:
@@ -1757,7 +1791,9 @@ proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
     height_text = LUT_LOOK_BY_CONTROL[Control.LegendAxis].height
     text_axis = panel.curve.text_axis.textOrAbsent
     x_switch = flow.x + Control.LegendAxis.widthLine(text_axis) + GAP_CHIP
-  Control.LegendAxis.writeAt(flow.x, top + 0.5 * (height_switch - height_text), text_axis)
+  Control.LegendAxis.writeAt(
+    flow.x, top + LUT_LOOK_BY_CONTROL[Control.LegendAxis].insetLine(height_switch), text_axis
+  )
   if switch(NameDiagnosticsLog, x_switch, top, panel.curve.is_logarithmic, is_small = true):
     panel.curve.is_logarithmic = not panel.curve.is_logarithmic
   panel.box_log =
@@ -1772,7 +1808,7 @@ proc layoutTimes(curve: var CurveShown, flow: var Flow) =
   ##   Line starts at first frame since section opened, and nothing stands before it.
   let
     top = flow.start(0.0)
-    box = toBox(flow.x, round(top), flow.width, HEIGHT_TIMES)
+    box = toBox(flow.x, roundScreen(top), flow.width, HEIGHT_TIMES)
   tip(flow.x, float(box[1]), flow.width, HEIGHT_TIMES, words(TipDiagnosticsFrames))
   flow.close(top + HEIGHT_TIMES, 0.0)
   curve.count_times = 0
@@ -1800,9 +1836,11 @@ proc layoutTimes(curve: var CurveShown, flow: var Flow) =
 
 proc layoutSwitches(panel: var Panel, flow: var Flow) =
   ## Lay out experiments: each switches one suspect off, so its cost can be read from rows below.
-  const height = LUT_LOOK_BY_CONTROL[Control.SwitchSmall].heightBox
-  let top = flow.start
-  Control.FigureName.writeAt(flow.x, top - 2.0, words(NameDiagnosticsExperiments))
+  let
+    height = LUT_LOOK_BY_CONTROL[Control.SwitchSmall].heightBox
+    top = flow.start
+    y_name = top + LUT_LOOK_BY_CONTROL[Control.FigureName].leading
+  Control.FigureName.writeAt(flow.x, y_name, words(NameDiagnosticsExperiments))
   let
     width_overlay = Control.SwitchSmall.widthAct(words(NameDiagnosticsOverlay))
     width_vsync = Control.SwitchSmall.widthAct(words(NameDiagnosticsVsync))
@@ -1832,7 +1870,7 @@ proc layoutFrame(panel: var Panel; flow: var Flow; now: float) =
   block:
     let top = flow.start
     Control.FigureMuted.writeAt(
-      flow.x, top - 1.0,
+      flow.x, top + LUT_LOOK_BY_CONTROL[Control.FigureMuted].leading,
       buildChars(line, appendVertices(line, cursor, LANGUAGE_WINDOW, panel.count_vertices)),
     )
     flow.close(top + LUT_LOOK_BY_CONTROL[Control.FigureMuted].heightLine)
@@ -1986,7 +2024,7 @@ proc layoutRamp(panel: var Panel; flow: var Flow) =
   let
     top = flow.layoutLegend(NameDiagnosticsRamp)
     height = LUT_LOOK_BY_CONTROL[Control.Legend].height
-    y_figure = top + 0.5 * (height - LUT_LOOK_BY_CONTROL[Control.LegendFigure].height)
+    y_figure = top + LUT_LOOK_BY_CONTROL[Control.LegendFigure].insetLine(height)
     y_ramp = top + 0.5 * (height - HEIGHT_RAMP)
     x_end = flow.x + flow.width - Control.LegendFigure.widthLine("1")
     x_ramp = x_end - GAP_CHIP - WIDTH_RAMP
@@ -2050,12 +2088,18 @@ proc layoutFold(
 ): bool =
   ## Take press of row that folds others, and draw its triangle; report whether it is open.
   let
+    (look_name, look_mark) =
+      (LUT_LOOK_BY_CONTROL[Control.FigureName], LUT_LOOK_BY_CONTROL[Control.FigureMark])
     top = flow.start
-    state = press(id, flow.x, top - 3.0, flow.width, HEIGHT_LINE + 6.0, 4.0)
+    state = press(id, flow.x, top - 3.0, flow.width, heightFigure() + 6.0, 4.0)
+    # Triangle stands on baseline of name, in line of its own.
+    baseline = top + look_name.leading + look_name.ascent
+    top_mark = baseline - look_mark.leading - look_mark.ascent
   if state.is_pressed: slide.turn(not slide.is_open, now)
   Control.FigureMark.drawMark(
-    flow.x + indent, top + 9.0, flow.x + indent + 0.5 * WIDTH_MARK, top + 5.0,
-    slide.share(now), if state.is_over or state.is_focused: LUT_RGBA_BY_TONE[Tone.Accent] else: ink,
+    flow.x + indent, baseline, flow.x + indent, top_mark, slide.share(now),
+    if state.is_over or state.is_focused: LUT_RGBA_BY_TONE[Tone.Accent] else: ink,
+    down = 0.5 * look_mark.heightLine,
   )
   slide.is_open
 
@@ -2067,21 +2111,22 @@ proc layoutSides(panel: var Panel; flow: var Flow; now: float) =
   # Rule and room over words are block's own, and stand clear of room that row before asks for.
   let
     top = flow.start + PAD_SECTION
-    y_text = top + 7.0
-    height = LUT_LOOK_BY_CONTROL[Control.Cut].height
-    state = press("##sides", flow.x, top, flow.width, 24.0, 4.0)
+    look = LUT_LOOK_BY_CONTROL[Control.Cut]
+    y_text = top + border() + 6.0
+    bottom = y_text + look.height + look.dropCross  # Triangle comes from font face of cross.
+    state = press("##sides", flow.x, top, flow.width, bottom - top, 4.0)
     tone = if state.is_over or state.is_focused: Tone.Accent else: Tone.Faint
   if state.is_pressed: panel.fold_sides.turn(not panel.fold_sides.is_open, now)
   drawRule(flow.x, top, flow.width)
   Control.FigureMark.drawMark(
-    flow.x, y_text + LUT_LOOK_BY_CONTROL[Control.Cut].ascent, flow.x + 0.5 * WIDTH_MARK,
-    y_text + 8.0, panel.fold_sides.share(now), LUT_RGBA_BY_TONE[tone],
+    flow.x, y_text + look.ascent, flow.x, y_text, panel.fold_sides.share(now),
+    LUT_RGBA_BY_TONE[tone],
   )
   Control.Cut.writeAt(flow.x + WIDTH_MARK, y_text, words(NameDiagnosticsCut))
   panel.box_fold_sides = toBox(
-    flow.x, y_text, WIDTH_MARK + Control.Cut.widthLine(words(NameDiagnosticsCut)), height
+    flow.x, y_text, WIDTH_MARK + Control.Cut.widthLine(words(NameDiagnosticsCut)), look.height
   )
-  flow.close(top + 27.0)
+  flow.close(bottom + 2.0)
   panel.is_sides_open = panel.fold_sides.is_open
   if not panel.is_sides_open: return
   for (side, name) in [(Side.Placing, NamePhasePlacing), (Side.Emitting, NamePhaseEmitting)]:
@@ -2251,7 +2296,7 @@ proc layoutPool(flow: var Flow, scene: Scene) =
   ##   Largest square whose wrapped grid fits is drawn, and smallest where none does.
   let top_rule = flow.start(PAD_SECTION)
   drawRule(flow.x, top_rule, flow.width)
-  flow.close(top_rule + 1.0, PAD_SECTION)
+  flow.close(top_rule + border(), PAD_SECTION)
   var line: array[WIDTH_FIGURE, char]
   flow.layoutFigure(
     words(NameDiagnosticsPool),
@@ -2428,7 +2473,8 @@ proc layoutSelectionMenu*(
   for index in 0..<count_offered:
     width_picker = max(width_picker, Control.Field.widthLine(notations[index]))
   # Browser gives list whole pixels for its widest item.
-  width_picker = ceil(width_picker) + 2.0 * LUT_LOOK_BY_CONTROL[Control.Field].pad_x + 2.0
+  width_picker = ceilScreen(width_picker) + 2.0 * LUT_LOOK_BY_CONTROL[Control.Field].pad_x +
+      2.0 * border()
   let
     share_reveal = panel.reveal_picker.share(now)
     width_reveal = min(
@@ -2436,8 +2482,9 @@ proc layoutSelectionMenu*(
     )
     look = LUT_LOOK_BY_CONTROL[Control.MenuPick]
     height_act = LUT_LOOK_BY_CONTROL[Control.ActPick].heightBox
-    height = height_act + DROP_CROSS + 2.0 * look.pad_y + 2.0
-  var width = 2.0 * look.pad_x + 2.0 + width_reveal + widthAct(NamePickClose)
+    drop_cross = LUT_LOOK_BY_CONTROL[Control.ActPick].dropCross
+    height = height_act + drop_cross + 2.0 * look.pad_y + 2.0 * border()
+  var width = 2.0 * look.pad_x + 2.0 * border() + width_reveal + widthAct(NamePickClose)
   if is_applying: width += widthAct(NamePickApply) + GAP_PICK
   if is_editing: width += widthAct(NamePickEdit) + GAP_PICK
   if not is_picking: width += widthAct(key_hide) + widthAct(NamePickDelete) + 2.0 * GAP_PICK
@@ -2451,10 +2498,10 @@ proc layoutSelectionMenu*(
   panel.is_menu_selection_hovered = gui.isWindowHovered()
   panel.box_menu_selection = toBox(place.x, place.y, width, height)
   Control.MenuPick.drawMenu(place.x, place.y, width, height)
-  var x = place.x + 1.0 + look.pad_x
+  var x = place.x + border() + look.pad_x
   let
-    y_cross = place.y + 1.0 + look.pad_y
-    y = y_cross + 0.5 * DROP_CROSS
+    y_cross = place.y + border() + look.pad_y
+    y = y_cross + 0.5 * drop_cross
   proc act(key, told: Wording, drop = 0.0): bool =
     ## Lay out one button, and move on past it.
     let width = widthAct(key)
@@ -2512,7 +2559,7 @@ proc layoutSelectionMenu*(
     if act(key_hide, TipPickVisible): panel.hideSelected(scene, camera, history, now)
     if act(NamePickDelete, TipPickDelete):
       panel.deleteSelected(scene, camera, history, now)
-  if act(NamePickClose, TipPickClose, drop = DROP_CROSS):
+  if act(NamePickClose, TipPickClose, drop = drop_cross):
     panel.selection.clear()
     panel.hideSelectionMenu()
 
@@ -2559,7 +2606,7 @@ proc layoutHelpTabs(
       if is_lit: Tone.Border else: look.border,
     )
     kind.writeAt(
-      x_tab + 1.0 + look.pad_x, y_tab + 1.0 + look.pad_y, name,
+      x_tab + border() + look.pad_x, y_tab + border() + look.pad_y, name,
       LUT_RGBA_BY_TONE[if is_lit: Tone.Body else: look.ink],
     )
     if state.is_pressed: panel.path_help = path
@@ -2611,10 +2658,12 @@ proc layoutHelpRows(
         let
           look = LUT_LOOK_BY_CONTROL[Control.HelpTouch]
           baseline = top + 2.0 + float(lines_action - 1) * look_action.heightLine +
-              floor(0.5 * (look_action.heightLine - look_action.height)) + look_action.ascent
-          (x_pill, y_pill) = (end_action + GAP_MENU, baseline - look.ascent - 1.0)
-        Control.HelpTouch.drawBox(x_pill, y_pill, widthTouch(), look.height + 2.0)
-        Control.HelpTouch.writeAt(x_pill + 1.0 + look.pad_x, y_pill + 1.0, words(NameHelpTouch))
+              look_action.leading + look_action.ascent
+          (x_pill, y_pill) = (end_action + GAP_MENU, baseline - look.ascent - border())
+        Control.HelpTouch.drawBox(x_pill, y_pill, widthTouch(), look.height + 2.0 * border())
+        Control.HelpTouch.writeAt(
+          x_pill + border() + look.pad_x, y_pill + border(), words(NameHelpTouch)
+        )
     top += 4.0 + max(
       float(lines_action) * look_action.heightLine, float(lines_outcome) * look_outcome.heightLine
     )
@@ -2647,7 +2696,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     )
     Control.HelpOpen.writeAt(
       x_open + 0.5 * (SIDE_HELP - Control.HelpOpen.widthLine(label)),
-      y_open + 0.5 * (SIDE_HELP - look.height), label, ink,
+      y_open + look.insetLine(SIDE_HELP), label, ink,
     )
     if state.is_pressed: panel.help.turn(not panel.help.is_open, now)
   gui.sheetEnd()
@@ -2660,22 +2709,22 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
   let
     look = LUT_LOOK_BY_CONTROL[Control.HelpPanel]
     width = min(WIDTH_HELP, width_view - 2.0 * MARGIN)
-    width_inside = width - 2.0 * look.pad_x - 2.0
+    width_inside = width - 2.0 * look.pad_x - 2.0 * border()
     note = cstring(LUT_NOTE_BY_PATH[panel.path_help])
     height_note = LUT_LOOK_BY_CONTROL[Control.HelpNote].heightLine *
         float(Control.HelpNote.countLines(note, width_inside))
     width_tabs = width_inside - ROOM_HELP_CLOSE
-    height_tabs = panel.layoutHelpTabs(0.0, 0.0, width_tabs, is_drawn = false) + 9.0
+    height_tabs = panel.layoutHelpTabs(0.0, 0.0, width_tabs, is_drawn = false) + 8.0 + border()
     height_rows = panel.layoutHelpRows(panel.path_help, 0.0, 0.0, width_inside, is_drawn = false)
-    height_head = 1.0 + look.pad_y + height_tabs + PAD_SECTION + height_note + PAD_SECTION
-    height_foot = 14.0 + 1.0
+    height_head = border() + look.pad_y + height_tabs + PAD_SECTION + height_note + PAD_SECTION
+    height_foot = 14.0 + border()
     height = min(
       height_head + height_rows + height_foot,
       min(SHARE_HELP_MOST * height_view, HEIGHT_HELP_MOST),
     )
     x = width_view - MARGIN - width
     y = height_view - MARGIN - GAP_HELP - height + 6.0 * (1.0 - share)
-    x_inside = x + 1.0 + look.pad_x
+    x_inside = x + border() + look.pad_x
   gui.sheetBegin(
     Sheet.HelpPanel, cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(share),
     is_passing = not panel.help.is_open,
@@ -2688,22 +2737,22 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       label = words(NameHelpClose)
       width_close = Control.HelpClose.widthLine(label) + 2.0 * look.pad_x
       height_close = look.heightLine + 2.0 * look.pad_y
-      (x_close, y_close) = (x + width - 1.0 - 8.0 - width_close, y + 1.0 + 6.0)
+      (x_close, y_close) = (x + width - border() - 8.0 - width_close, y + border() + 6.0)
       state = press("##help_close", x_close, y_close, width_close, height_close, look.radius)
     if state.is_over:
       drawBox(
         x_close, y_close, width_close, height_close, look.radius, Tone.SurfaceRaised, Tone.None
       )
     Control.HelpClose.writeAt(
-      x_close + look.pad_x, y_close + 0.5 * (height_close - look.height), label,
+      x_close + look.pad_x, y_close + look.insetLine(height_close), label,
       LUT_RGBA_BY_TONE[if state.is_over: Tone.Body else: look.ink],
     )
     tip(x_close, y_close, width_close, height_close, words(SayHelpClose))
     if state.is_pressed: panel.help.turn(is_open = false, now)
 
-  let y_tabs = y + 1.0 + look.pad_y
+  let y_tabs = y + border() + look.pad_y
   panel.layoutHelpTabs(x_inside, y_tabs, width_tabs, is_drawn = true)
-  drawRule(x_inside, y_tabs + height_tabs - 1.0, width_inside)
+  drawRule(x_inside, y_tabs + height_tabs - border(), width_inside)
   let y_note = y_tabs + height_tabs + PAD_SECTION
   Control.HelpNote.writeLines(x_inside, y_note, width_inside, note)
 
@@ -2734,12 +2783,12 @@ proc layoutMessage*(panel: var Panel, now: float) =
     look = LUT_LOOK_BY_CONTROL[Control.Message]
     text = panel.message.toCstring
     width_view = float(gui.viewportWidth())
-    frame = 2.0 * look.pad_x + 2.0
+    frame = 2.0 * look.pad_x + 2.0 * border()
     width_most = min(WIDTH_MESSAGE_MOST, width_view - 2.0 * MARGIN) - frame
     width_text = min(width_most, Control.Message.widthLine(text))
     count = Control.Message.countLines(text, width_text)
     width = width_text + frame
-    height = float(count) * look.heightLine + 2.0 * look.pad_y + 2.0
+    height = float(count) * look.heightLine + 2.0 * look.pad_y + 2.0 * border()
     x = 0.5 * (width_view - width)
   gui.sheetBegin(
     Sheet.Message, cfloat(x), TOP_MENU, cfloat(width), cfloat(height), cfloat(share),
@@ -2749,7 +2798,7 @@ proc layoutMessage*(panel: var Panel, now: float) =
   # Draw box where page puts it: on whole pixels first, then half its width to left.
   let
     middle = 0.5 * width_view
-    (left, right) = (floor(middle + 0.5), floor(middle + width + 0.5))
+    (left, right) = (roundScreen(middle), roundScreen(middle + width))
   gui.plateFree(
     cfloat(left - 0.5 * width), TOP_MENU, cfloat(right - left), cfloat(height),
     cfloat(look.radius), LUT_RGBA_BY_TONE[look.fill].channels,
@@ -2757,7 +2806,7 @@ proc layoutMessage*(panel: var Panel, now: float) =
   )
 
   # Write lines, each centred.
-  var y = TOP_MENU + 1.0 + look.pad_y
+  var y = TOP_MENU + border() + look.pad_y
   for first, count_line in Control.Message.lines(text, width_text):
     let line = cast[cstring](addr text[first])
     Control.Message.writeAt(
@@ -2827,7 +2876,7 @@ proc shareWidths(widths: var openArray[float]; width: float) =
 
 proc widthTrack(): float =
   ## Measure track of both switches, where each is as wide as its word.
-  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
+  let inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + border()
   Control.Switch.widthAct(words(NameChipAxes)) + Control.Switch.widthAct(words(NameChipGrid)) +
       GAP_CHIP + 2.0 * inset
 
@@ -2838,20 +2887,21 @@ proc hasSwitchesInRow(): bool = float(gui.viewportWidth()) >= WIDTH_VIEW_SWITCHE
 
 proc heightChips(): float =
   ## Measure row of chips: track of switches is tallest of them, where it stands there.
-  if hasSwitchesInRow(): HEIGHT_CHIP else: LUT_LOOK_BY_CONTROL[Control.Act].heightBox
+  if hasSwitchesInRow(): heightTrack() else: LUT_LOOK_BY_CONTROL[Control.Act].heightBox
 
 
 proc layoutSwitchesFurniture(panel: var Panel; x, y, width: float) =
   ## Lay out switches that show axes and grid, on track of theirs, which they share evenly where
   ##     it is wider than their words.
-  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
-  let height = LUT_LOOK_BY_CONTROL[Control.Switch].heightBox
+  let
+    inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + border()
+    height = LUT_LOOK_BY_CONTROL[Control.Switch].heightBox
   var widths = [
     Control.Switch.widthAct(words(NameChipAxes)), Control.Switch.widthAct(words(NameChipGrid)),
   ]
   if width > widthTrack(): shareWidths(widths, width - 2.0 * inset)
   let x_grid = x + inset + widths[0] + GAP_CHIP
-  Control.Track.drawBox(x, y, width, HEIGHT_CHIP)
+  Control.Track.drawBox(x, y, width, heightTrack())
   if switch(NameChipAxes, x + inset, y + inset, panel.is_axes_shown, widths[0]):
     panel.is_axes_shown = not panel.is_axes_shown
   tip(x + inset, y + inset, widths[0], height, words(TipChipAxes))
@@ -2873,6 +2923,7 @@ proc layoutMenu(
     look = LUT_LOOK_BY_CONTROL[Control.MenuTop]
     height_title = LUT_LOOK_BY_CONTROL[Control.MenuTitle].height
     height_act = LUT_LOOK_BY_CONTROL[Control.Act].heightBox
+    height_rule = 2.0 + border() + 8.0  # Rule over title, with room above and under it.
   proc widthAct(key: Wording): float = Control.Act.widthAct(words(key))
     ## Measure one button.
 
@@ -2891,13 +2942,13 @@ proc layoutMenu(
   let
     is_switching = not hasSwitchesInRow()
     width_inside = max([whole(widths_save), whole(widths_load), whole(widths_demo)])
-    width = width_inside + 2.0 * look.pad_x + 2.0
+    width = width_inside + 2.0 * look.pad_x + 2.0 * border()
     height_switches =
-      if is_switching: GAP_MENU + 2.0 + 9.0 + height_title + 2.0 + HEIGHT_CHIP else: 0.0
-    height = 2.0 * look.pad_y + 2.0 + 3.0 * (height_title + GAP_MENU + height_act) +
-        2.0 * (GAP_MENU + 2.0 + 9.0) + height_switches
+      if is_switching: GAP_MENU + height_rule + height_title + 2.0 + heightTrack() else: 0.0
+    height = 2.0 * look.pad_y + 2.0 * border() + 3.0 * (height_title + GAP_MENU + height_act) +
+        2.0 * (GAP_MENU + height_rule) + height_switches
     x = float(gui.viewportWidth()) - MARGIN - width
-    x_inside = x + 1.0 + look.pad_x
+    x_inside = x + border() + look.pad_x
   shareWidths(widths_save, width_inside)
   shareWidths(widths_load, width_inside)
   shareWidths(widths_demo, width_inside)
@@ -2906,13 +2957,13 @@ proc layoutMenu(
   gui.sheetBegin(Sheet.MenuTop, cfloat(x), TOP_MENU, cfloat(width), cfloat(height))
   defer: gui.sheetEnd()
   Control.MenuTop.drawMenu(x, TOP_MENU, width, height)
-  var y = TOP_MENU + 1.0 + look.pad_y
+  var y = TOP_MENU + border() + look.pad_y
   proc title(key: Wording) =
     ## Write name of group, under rule where another one stands over it.
-    if y > TOP_MENU + 1.0 + look.pad_y:
+    if y > TOP_MENU + border() + look.pad_y:
       y += GAP_MENU + 2.0
       drawRule(x_inside, y, width_inside)
-      y += 9.0
+      y += border() + 8.0
     Control.MenuTitle.writeAt(x_inside + 2.0, y, words(key))
     y += height_title + GAP_MENU
   proc act(id, label: cstring; told: cstring; x: var float; width: float): bool =
@@ -2949,9 +3000,13 @@ proc layoutMenu(
     inc panel.count_demo_offered
     let label = names_demo[ord(scale)].toCstring
     if act(label, label, cstring(told), x_demo, widths_demo[ord(scale)]):
-      # Frame for window as it stands, which is what browser passes its canvas size for.
+      # Frame for window as it stands, in pixels of screen, as browser passes size of its canvas.
       beginAct(Act.Load)
-      showOrrery(scene, camera, int(gui.viewportWidth()), int(gui.viewportHeight()), scale, now)
+      let (width_drawn, height_drawn) = (
+        int(round(gui.viewportWidth() * scaleScreen())),
+        int(round(gui.viewportHeight() * scaleScreen())),
+      )
+      showOrrery(scene, camera, width_drawn, height_drawn, scale, now)
       panel.startAfresh(scene, camera, history)
       panel.say(orreryMessage(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX), now)
 
@@ -2984,10 +3039,12 @@ proc leaveMenu*(panel: var Panel, place: ScreenPosition) =
 
 proc writeMark(key: Wording; x, y: float; is_on: bool) =
   ## Write mark in middle of square chip, lit while what it opens stands open.
-  let label = words(key)
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.HelpClose]
+    label = words(key)
   Control.HelpClose.writeAt(
     x + 0.5 * (SIDE_CHIP_MENU - Control.HelpClose.widthLine(label)),
-    y + 0.5 * (SIDE_CHIP_MENU - LUT_LOOK_BY_CONTROL[Control.HelpClose].height), label,
+    y + look.insetLine(SIDE_CHIP_MENU), label,
     LUT_RGBA_BY_TONE[if is_on: Tone.AccentBody else: Tone.Body],
   )
 
@@ -3009,7 +3066,8 @@ proc layoutBrand(panel: var Panel, now: float) =
     MARGIN, MARGIN, width, height, look.radius, look.fill,
     if panel.drawer.is_open: Tone.Accent else: look.border,
   )
-  if is_named: Control.Brand.writeAt(MARGIN + 1.0 + look.pad_x, MARGIN + 1.0 + look.pad_y, label)
+  if is_named:
+    Control.Brand.writeAt(MARGIN + border() + look.pad_x, MARGIN + border() + look.pad_y, label)
   else: writeMark(NameChipDrawer, MARGIN, MARGIN, panel.drawer.is_open)
   gui.sheetEnd()
 
@@ -3091,21 +3149,22 @@ proc layoutHeading(
   ]
   let
     look = LUT_LOOK_BY_CONTROL[Control.Heading]
-    limit = top + panel.heights_section[section] - PAD_SECTION - HEIGHT_HEADING
+    limit = top + panel.heights_section[section] - PAD_SECTION - heightHeading()
     (x, y) = (column.x - PAD_SECTION, max(top, min(column.top, limit)))
     width = column.width + 2.0 * PAD_SECTION
     name = words(lut_name_by_section[section])
-    middle = y + 0.5 * HEIGHT_HEADING
-  panel.boxes_heading[section] = toBox(x, y, width, HEIGHT_HEADING)
+    look_mark = LUT_LOOK_BY_CONTROL[Control.HeadingMark]
+  panel.boxes_heading[section] = toBox(x, y, width, heightHeading())
   gui.pinBegin()
-  drawFill(x, y, width, HEIGHT_HEADING, GROUND_HEADING)
-  if press(cstring(name), x, y, width, HEIGHT_HEADING, look.radius).is_pressed:
+  drawFill(x, y, width, heightHeading(), GROUND_HEADING)
+  if press(cstring(name), x, y, width, heightHeading(), look.radius).is_pressed:
     panel.sections[section].turn(not panel.sections[section].is_open, now)
-  Control.Heading.drawBox(x, y, width, HEIGHT_HEADING)
+  Control.Heading.drawBox(x, y, width, heightHeading())
   # Triangle stands in middle of its column, and hangs over foot of line that its font face sets.
   Control.HeadingMark.drawMark(
-    column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")), middle + 4.0,
-    column.x + 0.5 * WIDTH_MARK, middle, panel.sections[section].share(now),
+    column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")),
+    y + look_mark.insetLine(heightHeading()) + look_mark.ascent,
+    column.x, y + 0.5 * (heightHeading() - HEIGHT_MARK), panel.sections[section].share(now),
     LUT_RGBA_BY_TONE[Tone.Muted],
   )
   Control.Heading.writeAt(column.x + WIDTH_MARK + GAP_MARK, y + look.pad_y, name)
@@ -3115,7 +3174,7 @@ proc layoutHeading(
       buildChars(line, appendObjectsHeld(line, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX))
     Control.HeadingCount.writeEndingAt(
       column.x + column.width,
-      middle - 0.5 * LUT_LOOK_BY_CONTROL[Control.HeadingCount].height,
+      y + LUT_LOOK_BY_CONTROL[Control.HeadingCount].insetLine(heightHeading()),
       held,
       LUT_RGBA_BY_TONE[Tone.Faint],
     )
@@ -3131,12 +3190,12 @@ proc place(panel: Panel; width_view, height_view, share: float): DrawerPlace =
       top: TOP_DRAWER, is_footed: false,
     )
   # Take whole pixels, as page does, so rows and marks in it stand sharp.
-  let height = floor(0.5 + min([
+  let height = roundScreen(min([
     SHARE_SHEET_MOST * height_view, HEIGHT_SHEET_MOST, height_view - heightChips() - GAP_SHEET
   ]))
   DrawerPlace(
     x: 0.0, y: height_view - height * share, width: width_view, height: height,
-    top: height_view - height * share + 1.0 + MARGIN, is_footed: true,
+    top: height_view - height * share + border() + MARGIN, is_footed: true,
   )
 
 
@@ -3177,16 +3236,18 @@ proc layoutPanel*(
   else: Control.Drawer.drawBox(place.x, place.y, place.width, place.height, {Edge.Right})
   let
     foot = place.y + place.height
-    width = place.width - (if place.is_footed: 0.0 else: 1.0)  # Rule beside view takes one.
+    width = place.width - (if place.is_footed: 0.0 else: border())  # Rule beside view takes one.
     scroll = float(gui.scrollBegin(
       "##sections", cfloat(place.x), cfloat(place.top), cfloat(width), cfloat(foot - place.top)
     ))
+    # Style sheet states width of sections beside view, so thinner rule there widens none.
+    width_column = if place.is_footed: width - 2.0 * MARGIN else: WIDTH_SECTION
     column = Column(
-      x: place.x + MARGIN, width: width - 2.0 * MARGIN, top: place.top, foot: foot, scroll: scroll
+      x: place.x + MARGIN, width: width_column, top: place.top, foot: foot, scroll: scroll
     )
   var top = place.top - scroll
   for section in Section:
-    var bottom = top + HEIGHT_HEADING
+    var bottom = top + heightHeading()
     if panel.layoutHeading(section, scene, column, top, now):
       let top_body = bottom + PAD_SECTION
       bottom = case section

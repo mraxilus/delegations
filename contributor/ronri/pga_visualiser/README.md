@@ -196,6 +196,7 @@ src/pga_visualiser/           geometry and model, reachable from either front-en
 src/…/motors.nim              motors pga does not yet carry; deleted when it does
 src/desktop/main.nim          desktop entry point: window, event loop, headless runs
 src/desktop/sdl3.nim opengl.nim  bindings to the window system and to GL
+src/desktop/screen.nim extent.nim  the scale of the screen, and sizes and places carried by it
 src/desktop/gui.nim gui_shim.cpp  facade over Dear ImGui, and the C++ it needs
 src/desktop/renderer.nim      the GL renderer: one program per record kind
 src/desktop/panel.nim         every part over the 3D view, laid out at the page's places

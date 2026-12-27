@@ -82,6 +82,33 @@ func channels*(colour: Rgba): Channels =
 
 
 
+#[ Pixels of Screen ]#
+
+# Give rules of `look` to shim, so what it draws is rounded as what is laid out is.
+proc onPixel(length: cfloat): cfloat {.cdecl, exportc: "onPixel".} = cfloat(roundScreen(length))
+proc bordered(width: cfloat): cfloat {.cdecl, exportc: "bordered".} = cfloat(border(width))
+proc cutSize(size: cfloat): cfloat {.cdecl, exportc: "sizeCut".} = cfloat(sizeCut(float(size)))
+proc drawnSize(size: cfloat): cfloat {.cdecl, exportc: "sizeDrawn".} =
+  ## Give `look.sizeDrawn` to shim.
+  cfloat(sizeDrawn(float(size)))
+
+
+func toLook(face: cint, size: cfloat): Look =
+  ## Take look of plain text in font face of role, by place of role in `Face`.
+  Look(face: Face(clamp(face, 0, cint(ord(Face.high)))), size: float(size))
+
+
+proc ascentOf(face: cint, size: cfloat): cfloat {.cdecl, exportc: "ascentOf".} =
+  ## Measure room above baseline.
+  cfloat(toLook(face, size).ascent)
+
+
+proc heightOf(face: cint, size: cfloat): cfloat {.cdecl, exportc: "heightOf".} =
+  ## Measure letters from top to foot.
+  cfloat(toLook(face, size).height)
+
+
+
 #[ Facade Lifetime ]#
 
 # Import `gui_shim.cpp` one to one; see that file for what each wraps.
@@ -143,8 +170,8 @@ proc tab*(is_back: bool) {.importc: "guiTab", sideEffect.}
 proc key*(keycode: cint) {.importc: "guiKey", sideEffect.}
   ## Tell focused control of key: shut list moves by it, and part that scrolls control moves.
 
-proc frameBegin*() {.importc: "guiFrameBegin", sideEffect.}
-  ## Open frame for both backends and Dear ImGui.
+proc frameBegin*(scale: cfloat) {.importc: "guiFrameBegin", sideEffect.}
+  ## Open frame for both backends and Dear ImGui, at this many pixels of screen to one of layout.
 
 proc frameEnd*() {.importc: "guiFrameEnd", sideEffect.}
   ## Render frame's draw lists through OpenGL backend.

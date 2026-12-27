@@ -109,6 +109,9 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Middle = 2,
     Right = 3,
 
+  Rect* {.bycopy, header: HEADER, importc: "SDL_Rect".} = object  ## Define box on screen.
+    x*, y*, w*, h*: cint
+
   KeyboardEvent* {.bycopy, header: HEADER, importc: "SDL_KeyboardEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Name window with keyboard focus.
       ##   Dear ImGui's SDL3 backend drops key event naming no window of its own.
@@ -192,6 +195,10 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   WINDOW_RESIZABLE* = 0x20'u64  ## Ask `createWindow` for window user may resize.
   WINDOW_HIDDEN* = 0x08'u64
     ## Ask `createWindow` for window never mapped, as headless render needs no view.
+  WINDOW_HIGH_PIXEL_DENSITY* = 0x2000'u64
+    ## Ask `createWindow` for each pixel of screen, where system counts window in points.
+  WINDOW_FULLSCREEN* = 0x01'u64  ## Tell from `getWindowFlags` that window covers its screen.
+  WINDOW_MAXIMIZED* = 0x80'u64  ## Tell likewise that window fills room of its screen.
   GL_CONTEXT_MAJOR_VERSION* = 17'u32
   GL_CONTEXT_MINOR_VERSION* = 18'u32
   GL_CONTEXT_PROFILE_MASK* = 20'u32
@@ -230,6 +237,46 @@ proc destroyWindow*(window: Window) {.sideEffect, header: HEADER, importc: "SDL_
 proc getWindowSizeInPixels*(window: Window; width, height: ptr cint): bool
   {.importc: "SDL_GetWindowSizeInPixels", header: HEADER, discardable, sideEffect.}
   ## Read window's drawable size in pixels, which may exceed logical size.
+
+proc getWindowDisplayScale*(window: Window): cfloat
+  {.importc: "SDL_GetWindowDisplayScale", header: HEADER, sideEffect.}
+  ## Read scale that system asks content of window to be drawn at; 0 where it cannot tell.
+
+proc getWindowPixelDensity*(window: Window): cfloat
+  {.importc: "SDL_GetWindowPixelDensity", header: HEADER, sideEffect.}
+  ## Read pixels of screen for each unit that window is sized and pointed in; 0 likewise.
+
+proc getDisplayForWindow*(window: Window): uint32
+  {.importc: "SDL_GetDisplayForWindow", header: HEADER, sideEffect.}
+  ## Name display that window stands on; 0 where it stands on none.
+
+proc getDisplayUsableBounds*(display: uint32; bounds: ptr Rect): bool
+  {.importc: "SDL_GetDisplayUsableBounds", header: HEADER, sideEffect.}
+  ## Read box of display that system keeps no bar of its own in.
+
+proc getWindowBordersSize*(window: Window; top, left, bottom, right: ptr cint): bool
+  {.importc: "SDL_GetWindowBordersSize", header: HEADER, discardable, sideEffect.}
+  ## Read reach of frame that system puts around window.
+
+proc getWindowPosition*(window: Window; x, y: ptr cint): bool
+  {.importc: "SDL_GetWindowPosition", header: HEADER, discardable, sideEffect.}
+  ## Read place of window, by its corner inside that frame.
+
+proc setWindowPosition*(window: Window; x, y: cint): bool
+  {.importc: "SDL_SetWindowPosition", header: HEADER, discardable, sideEffect.}
+  ## Ask for window to stand here, by same corner.
+
+proc getWindowSize*(window: Window; width, height: ptr cint): bool
+  {.importc: "SDL_GetWindowSize", header: HEADER, discardable, sideEffect.}
+  ## Read size of window in units that it is pointed in.
+
+proc getWindowFlags*(window: Window): uint64
+  {.importc: "SDL_GetWindowFlags", header: HEADER, sideEffect.}
+  ## Read what window is now, as `WINDOW_MAXIMIZED`.
+
+proc syncWindow*(window: Window): bool
+  {.importc: "SDL_SyncWindow", header: HEADER, discardable, sideEffect.}
+  ## Wait until system gave window size and place last asked for, or short while passed.
 
 proc glSetAttribute*(attribute: uint32, value: cint): bool
   {.importc: "SDL_GL_SetAttribute", header: HEADER, discardable, sideEffect.}
@@ -373,6 +420,9 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(WINDOW_OPENGL), "SDL_WINDOW_OPENGL"),
   (int(WINDOW_RESIZABLE), "SDL_WINDOW_RESIZABLE"),
   (int(WINDOW_HIDDEN), "SDL_WINDOW_HIDDEN"),
+  (int(WINDOW_HIGH_PIXEL_DENSITY), "SDL_WINDOW_HIGH_PIXEL_DENSITY"),
+  (int(WINDOW_FULLSCREEN), "SDL_WINDOW_FULLSCREEN"),
+  (int(WINDOW_MAXIMIZED), "SDL_WINDOW_MAXIMIZED"),
   (int(GL_CONTEXT_MAJOR_VERSION), "SDL_GL_CONTEXT_MAJOR_VERSION"),
   (int(GL_CONTEXT_MINOR_VERSION), "SDL_GL_CONTEXT_MINOR_VERSION"),
   (int(GL_CONTEXT_PROFILE_MASK), "SDL_GL_CONTEXT_PROFILE_MASK"),

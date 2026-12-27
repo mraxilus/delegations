@@ -137,7 +137,8 @@ import ../pga_visualiser/[
   wording,
 ]
 import ./[
-  arena, controls, dialog, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3, touch,
+  arena, controls, dialog, extent, gif, gui, image, opengl as gl, panel, renderer, sampler,
+  screen, sdl3, touch,
 ]
 
 
@@ -1366,6 +1367,11 @@ func anchorOfSelection(
   some((x: cfloat(screen.x), y: cfloat(screen.y)))
 
 
+var SIZE_DRAWN: tuple[width, height: int]
+  ## Hold size of last frame in pixels of screen, which image of it is read back at.
+  ##   Mutable, since window changes size; `renderFrame` alone writes it.
+
+
 proc renderFrame(
   window: Window,
   renderer: var Renderer,
@@ -1385,8 +1391,9 @@ proc renderFrame(
   ##   `now` is this frame's clock; caller decides which clock, real or scripted.
   ##   `are_dimmed`, `path_help` and `is_smooth` are forwarded untouched to `assembleMeshes`,
   ##   `layoutHelp` and `beginFrame`.
-  var (width, height) = (cint(PIXELS_WIDTH), cint(PIXELS_HEIGHT))
-  sdl3.getWindowSizeInPixels(window, addr width, addr height)
+  # Lay out and pick in pixels of layout, and draw in those that screen has, as page does.
+  SIZE_DRAWN = window.sizeDrawn
+  let (width, height) = SIZE_DRAWN.sizeLaid(scaleScreen())
 
   TALLY_FRAME.enter(Stage.Ui)
   # Snapshot program arena and frame arenas before panel reading them draws.
@@ -1411,7 +1418,7 @@ proc renderFrame(
   for way in Crossing: COUNTS_CROSSING_RUN[way] += crossings_drained[way]
   panel.counts_crossing = RING_CROSSING.pooled(second_now)
 
-  gui.frameBegin()
+  gui.frameBegin(cfloat(scaleScreen()))
   # Consume step requests before layout, so sections preview scene that step restored.
   #   Key and button beside it both ask, and go through identical call.
   if panel.is_undo_requested or panel.is_redo_requested:
@@ -1446,28 +1453,33 @@ proc renderFrame(
   REACH_NEAR = reachNear(
     placements,
     scene,
-    camera.viewSidesFor(eye, frame, float(width) / float(max(height, 1)), int(height)),
+    camera.viewSidesFor(
+      eye, frame, float(width) / float(max(height, 1)), SIZE_DRAWN.height
+    ),
   )
   camera.reach_near = REACH_NEAR
 
   # Derive extent aim reads, and keep motor before aim, so hold it makes is seen below.
   let
-    scale = camera.drawExtentFor(eye, frame, int(height), REACH_SCENE)
+    # Measure widths of lines, least points and aim in pixels of screen, as page does.
+    scale_drawn = camera.drawExtentFor(eye, frame, SIZE_DRAWN.height, REACH_SCENE)
     motor_offered = camera.motor
   offerCameraAim(
     panel,
     scene,
     camera,
-    scale,
+    scale_drawn,
     now,
-    int(width),
-    int(height),
+    SIZE_DRAWN.width,
+    SIZE_DRAWN.height,
     interaction.isMovingCamera,
     placements,
   )
   # Read both again only where aim's hold moved camera, so transforms draw where it stands.
   if camera.motor != motor_offered: (eye, frame) = camera.sight
   TALLY_FRAME.leave(Stage.Camera)
+  # Pick and mark in pixels of layout, which pointer is told in.
+  let scale = scale_drawn.atHeight(height)
   # Run hover and drag reading it before meshes are assembled.
   #   Drag's preview is then this frame's.
   #   Transform they pick against needs only camera, already advanced.
@@ -1512,16 +1524,16 @@ proc renderFrame(
       eye,
       frame,
       now,
-      scale,
-      int(width),
-      int(height),
+      scale_drawn,
+      SIZE_DRAWN.width,
+      SIZE_DRAWN.height,
       are_dimmed,
     )
   # GPU takes same transform hover, menu and markers read: all about view origin.
   TALLY_FRAME.stage(Stage.Upload):
-    renderer.beginFrame(int(width), int(height), is_smooth)
-    renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale, width / height)
-    renderer.drawMeshes(MESHES_SCENE, view_projection, scale, width / height)
+    renderer.beginFrame(SIZE_DRAWN.width, SIZE_DRAWN.height, is_smooth)
+    renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale_drawn, width / height)
+    renderer.drawMeshes(MESHES_SCENE, view_projection, scale_drawn, width / height)
     renderer.endFrame()
 
   # Take one reading per frame, before any handle advances.
@@ -1569,12 +1581,13 @@ proc renderFrame(
   (int(width), int(height))
 
 
-proc exportFrame(path: string; width, height: int): string =
+proc exportFrame(path: string): string =
   ## Read framebuffer back and write it out as PNG, reporting what happened.
   ##   Must run before buffers are swapped, as back buffer is what was drawn into.
   ##   Reads into program arena's pixel buffer, and writes through export's scratch.
   ##     It overwrites that scratch from start.
   if len(path) == 0: return $words(NoteExportPathEmpty)
+  let (width, height) = SIZE_DRAWN
   doAssert width <= WIDTH_EXPORT_MAX and height <= HEIGHT_EXPORT_MAX,
     &"Window must fit the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound, raise " &
     &"`--define:visualiser.width_export_max` or `...height_export_max`; got `{width}x{height}`."
@@ -2271,11 +2284,11 @@ proc driveDrag(
     var reach = Event(kind: uint32(EventKind.MouseMotion))
     reach.motion.x = cfloat(at.x)
     reach.motion.y = cfloat(at.y)
-    sdl3.pushEvent(addr reach)
+    postEvent(reach)
     if count_drawn == frame_release:
       var release = Event(kind: uint32(EventKind.MouseButtonUp))
       release.button.button = uint8(MouseButton.Right)
-      sdl3.pushEvent(addr release)
+      postEvent(release)
     return
   if count_drawn notin [frame_reach_source, frame_press, frame_reach_target]: return
   let handle = if count_drawn == frame_reach_target: 1 else: 0
@@ -2290,11 +2303,11 @@ proc driveDrag(
   var event = Event(kind: uint32(EventKind.MouseMotion))
   event.motion.x = cfloat(screen.x)
   event.motion.y = cfloat(screen.y)
-  sdl3.pushEvent(addr event)
+  postEvent(event)
   if count_drawn == frame_press:
     var press = Event(kind: uint32(EventKind.MouseButtonDown))
     press.button.button = uint8(MouseButton.Right)
-    sdl3.pushEvent(addr press)
+    postEvent(press)
 
 
 func stepKey(scancode: Scancode, keycode: uint32, is_down = true): KeyStep =
@@ -2365,15 +2378,20 @@ proc pushKey(
   event.key.is_down = is_down
   event.key.is_repeated = is_repeated
   event.key.modifiers = modifiers
-  sdl3.pushEvent(addr event)
+  postEvent(event)
 
 
 proc pushPointer(window: Window; x, y: cfloat) =
-  ## Post one motion of pointer onto SDL's queue.
-  var reach = Event(kind: uint32(EventKind.MouseMotion))
+  ## Post one motion of pointer onto SDL's queue, as system posts it.
+  ##   Units of SDL are read off window here, and not asked of `screen`, so each run that moves
+  ##     pointer at another scale holds `takeEvent` to them.
+  var
+    width, height: cint
+    reach = Event(kind: uint32(EventKind.MouseMotion))
+  window.getWindowSize(addr width, addr height)
   reach.motion.window_id = sdl3.windowId(window)
-  reach.motion.x = x
-  reach.motion.y = y
+  reach.motion.x = x * (cfloat(width) / gui.viewportWidth())
+  reach.motion.y = y * (cfloat(height) / gui.viewportHeight())
   sdl3.pushEvent(addr reach)
 
 
@@ -2423,7 +2441,7 @@ proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: in
     event.text.window_id = sdl3.windowId(window)
     event.text.text = cstring(TEXT_SEARCH_DRIVEN)
   else: return
-  sdl3.pushEvent(addr event)
+  postEvent(event)
 
 
 const  #  Fix place, radius and label of object `--drive-edit` edits.
@@ -2497,7 +2515,7 @@ proc driveSelect(
     reach.motion.window_id = sdl3.windowId(window)
     reach.motion.x = cfloat(screen.x)
     reach.motion.y = cfloat(screen.y)
-    sdl3.pushEvent(addr reach)
+    postEvent(reach)
     return
   # Pick alone on first click; two after it add, which is what shift means.
   sdl3.setModState(if handle == 0 and step == 1: 0'u16 else: MODIFIER_SHIFT)
@@ -2510,13 +2528,13 @@ proc driveSelect(
   event.button.button =
     if isMenuRevealedOn(PointerButton.Right): uint8(MouseButton.Right)
     else: uint8(MouseButton.Left)
-  sdl3.pushEvent(addr event)
+  postEvent(event)
   # Post click as press and release in one drain.
   #   Drag's two halves are frames apart, so cursor really travels between them.
   if step < steps_click:
     var release = Event(kind: uint32(EventKind.MouseButtonUp))
     release.button.button = event.button.button  # Button that pressed is one that lifts.
-    sdl3.pushEvent(addr release)
+    postEvent(release)
 
 
 const  #  Fix label, notches and inset that `--drive-wheel` uses.
@@ -2566,16 +2584,16 @@ proc driveWheel(
       reach.motion.window_id = sdl3.windowId(window)
       reach.motion.x = cfloat(screen.x)
       reach.motion.y = cfloat(screen.y)
-      sdl3.pushEvent(addr reach)
+      postEvent(reach)
       return
     var press = Event(kind: uint32(EventKind.MouseButtonDown))
     press.button.button =
       if isMenuRevealedOn(PointerButton.Right): uint8(MouseButton.Right)
       else: uint8(MouseButton.Left)
-    sdl3.pushEvent(addr press)
+    postEvent(press)
     var release = Event(kind: uint32(EventKind.MouseButtonUp))
     release.button.button = press.button.button
-    sdl3.pushEvent(addr release)
+    postEvent(release)
     return
 
   # Reach menu once pick's ease has run, where menu then stays.
@@ -2589,7 +2607,7 @@ proc driveWheel(
     reach.motion.window_id = sdl3.windowId(window)
     reach.motion.x = panel.box_menu_selection[0] + PIXELS_INSIDE_MENU
     reach.motion.y = panel.box_menu_selection[1] + PIXELS_INSIDE_MENU
-    sdl3.pushEvent(addr reach)
+    postEvent(reach)
     return
 
   # Turn wheel frame after pointer arrived, once Dear ImGui has read pointer there.
@@ -2600,7 +2618,7 @@ proc driveWheel(
     var notch = Event(kind: uint32(EventKind.MouseWheel))
     notch.wheel.window_id = sdl3.windowId(window)
     notch.wheel.y = 1.0  # Away from user, which zooms in.
-    sdl3.pushEvent(addr notch)
+    postEvent(notch)
 
 
 proc driveBulk(
@@ -2750,7 +2768,7 @@ proc driveHover(
   of 9:
     drive.hovered_back = interaction.index_hover
     var leave = Event(kind: uint32(EventKind.WindowMouseLeave))
-    sdl3.pushEvent(addr leave)
+    postEvent(leave)
   of 12: drive.hovered_outside = interaction.index_hover
   else: discard
 
@@ -2856,7 +2874,7 @@ proc pushButton(
   press.button.button = uint8(button)
   press.button.x = cfloat(place.x)
   press.button.y = cfloat(place.y)
-  sdl3.pushEvent(addr press)
+  postEvent(press)
 
 
 proc pushWheel(window: Window, notches: float) =
@@ -2864,7 +2882,7 @@ proc pushWheel(window: Window, notches: float) =
   var notch = Event(kind: uint32(EventKind.MouseWheel))
   notch.wheel.window_id = sdl3.windowId(window)
   notch.wheel.y = cfloat(notches)
-  sdl3.pushEvent(addr notch)
+  postEvent(notch)
 
 
 proc pointAt(window: Window; box: array[4, cfloat]; at_x = 0.5'f32) =
@@ -2902,7 +2920,7 @@ proc pushFinger(window: Window; kind: EventKind; place: ScreenPosition; id = 1'u
   event.finger.window_id = sdl3.windowId(window)
   event.finger.x = cfloat(place.x) / gui.viewportWidth()
   event.finger.y = cfloat(place.y) / gui.viewportHeight()
-  sdl3.pushEvent(addr event)
+  postEvent(event)
 
 
 proc placeOfLabel(scene: Scene; camera: Camera; label: string): Option[ScreenPosition] =
@@ -3310,6 +3328,9 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
   FRAME_READ_LIST = 4  ## Read list this many frames into step, once its act has landed.
   INSET_TEXT_LIST = 40.0'f32  ## Turn wheel this far right of and below corner of list.
   ROW_OPENED_LIST = 5  ## Open row that stands this many rows below head.
+  PIXELS_DUST_LIST = 1e-6
+    ## Take two lengths of list for one within this: at scale 1.5 rows are thirds of pixel, and
+    ##   their sum depends on order that they are added in.
   MODIFIER_SHIFT_LEFT = 1'u16  ## Flag left shift, as SDL's bitmask has it.
   STEPS_LIST_LAYOUT = [
     # Change height of row that is off screen before each reading, in each way that one changes.
@@ -3409,7 +3430,7 @@ proc driveList(
       window.pushKey(step.scancode, step.keycode, step.modifiers, is_down = phase == 0)
 
 
-proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: int) =
+proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
   ## Read what step of `--drive-list` left: region of list against whole one, or row with keyboard.
   ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
   let reached = stepOfList(count_drawn)
@@ -3417,6 +3438,7 @@ proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: in
   let
     (index, phase) = reached.get
     is_whole = index >= STEP_REACH_WHOLE_LIST
+    (width, height) = SIZE_DRAWN
     bytes = width * height * 3
   if STEPS_LIST[index].act == PressKey:
     let is_reaching =
@@ -3448,9 +3470,9 @@ proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: in
     drive.readings[^1].bottom_whole = panel.bottom_rows
     capturePixels(width, height, PIXELS_READBACK.toOpenArray(bytes, 2 * bytes - 1))
     # Framebuffer counts its rows from bottom, and box of region from top.
-    let (left, top) = (int(panel.box_rows[0]), int(panel.box_rows[1]))
-    for y in top ..< top + int(panel.box_rows[3]):
-      for x in left ..< left + int(panel.box_rows[2]):
+    let box = panel.box_rows.mapIt(int(float(it) * scaleScreen()))
+    for y in box[1] ..< box[1] + box[3]:
+      for x in box[0] ..< box[0] + box[2]:
         let at = ((height - 1 - y) * width + x) * 3
         for channel in 0..2:
           if PIXELS_READBACK[at+channel] != PIXELS_READBACK[bytes+at+channel]:
@@ -3828,7 +3850,7 @@ proc driveAlike(
       var event = Event(kind: uint32(EventKind.TextInput))
       event.text.window_id = sdl3.windowId(window)
       event.text.text = cstring(drive.steps[drive.index].text)
-      sdl3.pushEvent(addr event)
+      postEvent(event)
   of ActAlike.Move:
     let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
     if phase == 0: window.pushPointer(place[0], place[1])
@@ -3850,15 +3872,15 @@ proc driveAlike(
         is_down = frame == 0,
       )
   of ActAlike.Size:
-    let size = step.text.splitWhitespace.mapIt(cint(it.parseInt))
-    if phase == 0: sdl3.setWindowSize(window, size[0], size[1])
+    let size = step.text.splitWhitespace.mapIt(it.parseInt)
+    if phase == 0: window.sizeWindow(size[0], size[1])
     if phase == drive.frames_act div 2: window.pushAway()
   of ActAlike.Pace, ActAlike.Rest, ActAlike.State: discard
   gui.lookKeep(true)
 
 
 proc keepAlike(
-  drive: var AlikeDrive; panel: Panel; directory: string; width, height, count_drawn: int
+  drive: var AlikeDrive; panel: Panel; directory: string; count_drawn: int
 ) =
   ## Write log and picture of frame where script names state, and move on once step has ended.
   ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
@@ -3878,7 +3900,7 @@ proc keepAlike(
       $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
     )
     drive.stops.setLen(0)
-    discard exportFrame(directory / "window" / step.text & ".png", width, height)
+    discard exportFrame(directory / "window" / step.text & ".png")
   # Wait for camera to arrive, but where script asks to see it under way.
   let is_carried = drive.frames_act == FRAMES_ACT_ALIKE and
     panel.tween_camera.goal.isSome and not panel.tween_camera.is_arrived
@@ -3932,7 +3954,7 @@ proc driveUndo(
       var reach = Event(kind: uint32(EventKind.MouseMotion))
       reach.motion.x = cfloat(screen.x)
       reach.motion.y = cfloat(screen.y)
-      sdl3.pushEvent(addr reach)
+      postEvent(reach)
       return
     var event = Event(
       kind:
@@ -3943,7 +3965,7 @@ proc driveUndo(
     #   Right release commits wedge cursor stands in.
     #     Scripted cursor on its target stands in none; left takes proposal.
     event.button.button = uint8(MouseButton.Left)
-    sdl3.pushEvent(addr event)
+    postEvent(event)
     return
 
   # Leave frame of slack after release.
@@ -4023,7 +4045,7 @@ proc driveSky(scene: var Scene; camera: Camera; width, height, count_drawn: int;
     event.motion.x = cfloat(over_sky.get.x + float(40 * step))
     event.motion.y = cfloat(over_sky.get.y)
     event.motion.xrel = cfloat(40)
-  sdl3.pushEvent(addr event)
+  postEvent(event)
 
 
 const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send.
@@ -4095,11 +4117,11 @@ proc driveEscape(
     reach.motion.window_id = sdl3.windowId(window)
     reach.motion.x = cfloat(screen.x)
     reach.motion.y = cfloat(screen.y)
-    sdl3.pushEvent(addr reach)
+    postEvent(reach)
   elif step == 1:
     var press = Event(kind: uint32(EventKind.MouseButtonDown))
     press.button.button = uint8(MouseButton.Left)
-    sdl3.pushEvent(addr press)
+    postEvent(press)
   elif step == 2:
     panel.selection.selectOnly(picked.get)
     panel.showSelectionMenu()
@@ -4884,7 +4906,7 @@ proc verdictDriven(
     #   Beside those stand one row at each edge, both ends of list, three about keyboard, and
     #       open one.
     let
-      rows_most = int(panel.box_rows[3] / HEIGHT_ROW_LEAST) + 2 + 2 + 3 + 1
+      rows_most = int(panel.box_rows[3] / heightRowLeast()) + 2 + 2 + 3 + 1
       readings = list_drive.readings
       count_read = STEPS_LIST_LAYOUT.countIt(it.act == CompareWhole)
       focused = list_drive.handles_focused
@@ -4909,7 +4931,7 @@ proc verdictDriven(
       readings.allIt(it.bottom_after == it.bottom_whole) and
           readings[1].bottom_whole > readings[0].bottom_whole and
           readings[2].bottom_whole > readings[1].bottom_whole and
-          readings[3].bottom_whole == readings[1].bottom_whole and
+          abs(readings[3].bottom_whole - readings[1].bottom_whole) < PIXELS_DUST_LIST and
           readings.mapIt(it.is_open) == @[false, false, true, false],
       &"{readings.mapIt(it.bottom_after)} against {readings.mapIt(it.bottom_whole)}",
     )
@@ -5028,6 +5050,14 @@ proc verdictDriven(
   count_failed
 
 
+proc sizeOpening(window: Window, options: Options): Extent =
+  ## Read size that window opens at, in pixels of layout: opening view is framed for it.
+  ##   Screen can hold less than was asked for. Scripted run is asked for one size alone, and
+  ##     counts on it though system is late to give it.
+  if options.is_hidden or options.isDriven: (PIXELS_WIDTH, PIXELS_HEIGHT)
+  else: window.sizeDrawn.sizeLaid(scaleScreen())
+
+
 proc runInteractive(
   window: Window,
   renderer: var Renderer,
@@ -5041,9 +5071,10 @@ proc runInteractive(
   ##     Sequential per-frame state machine threading dozen mutable locals through one loop body.
   ##     Splitting would pass most by `var` across new boundary, trading readable loop for
   ##     indirection.
+  let size_opening = window.sizeOpening(options)
   var
     interaction = Interaction(
-      is_enabled: true, speed_ship: speedOpening(PIXELS_WIDTH, PIXELS_HEIGHT)
+      is_enabled: true, speed_ship: speedOpening(size_opening.width, size_opening.height)
     )
     fingers: Fingers
     touch = SheetTouch()
@@ -5057,9 +5088,9 @@ proc runInteractive(
     total_vertices = 0
 
   # Hold drawable's size as last frame reported it.
-  #   Window's configured size until one has been drawn; events read it, so it cannot
+  #   Window's size at open until one has been drawn; events read it, so it cannot
   #   wait for frame.
-  var (width_frame, height_frame) = (PIXELS_WIDTH, PIXELS_HEIGHT)
+  var (width_frame, height_frame) = size_opening
 
   # Record what scene and camera were before any event.
   #   `--drive-assert`'s verdicts read against it: every one is statement about what
@@ -5221,8 +5252,9 @@ proc runInteractive(
       driveAlike(alike_drive, window, panel, options.directory_alike, count_drawn)
 
     TALLY_FRAME.enter(Stage.Events)
+    window.followScale(WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST)
     var event: Event
-    while sdl3.pollEvent(addr event):
+    while takeEvent(event):
       # Tell sheets where mouse is before its button, where finger tapped them last.
       if gui.isTouched():
         case event.kind
@@ -5297,9 +5329,9 @@ proc runInteractive(
     serveFiles(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
     )
-    if options.is_list_driven: readList(list_drive, panel, width, height, count_drawn)
+    if options.is_list_driven: readList(list_drive, panel, count_drawn)
     if options.directory_alike.len > 0:
-      keepAlike(alike_drive, panel, options.directory_alike, width, height, count_drawn)
+      keepAlike(alike_drive, panel, options.directory_alike, count_drawn)
       if alike_drive.index > alike_drive.steps.high: is_running = false
     if options.isDriven:
       if not is_slide_started and interaction.isMovingCamera:
@@ -5345,7 +5377,7 @@ proc runInteractive(
 
     if panel.is_export_requested:
       panel.is_export_requested = false
-      let report = exportFrame(panel.path_export.toText, width, height)
+      let report = exportFrame(panel.path_export.toText)
       panel.say(report, now)
       echo report
 
@@ -5489,9 +5521,8 @@ proc runStoryboard(
       for _ in 1..FRAMES_GIF_HOLD:
         captureGif(now_settled)
 
-      var (width, height) = (0, 0)
-      for _ in 1..FRAMES_SETTLE: (width, height) = renderAt(now_settled)
-      echo exportFrame(directory / (stem & ".png"), width, height)
+      for _ in 1..FRAMES_SETTLE: discard renderAt(now_settled)
+      echo exportFrame(directory / (stem & ".png"))
       sdl3.glSwapWindow(window)
 
   scene.restoreFrom initScene()
@@ -5605,6 +5636,8 @@ proc main() =
   sdl3.glSetAttribute(GL_DOUBLEBUFFER, 1)
   var flags = WINDOW_OPENGL or WINDOW_RESIZABLE
   if options.is_hidden: flags = flags or WINDOW_HIDDEN
+  # Storyboard is one size on every machine, so it asks for no pixels past those of its window.
+  if len(options.path_storyboard) == 0: flags = flags or WINDOW_HIGH_PIXEL_DENSITY
 
   # Ask for no samples: scene is drawn on canvas that has them (`renderer.beginFrame`).
   #   Depth serves frames of scripted run alone, which skip that canvas.
@@ -5616,6 +5649,11 @@ proc main() =
   doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
   defer: sdl3.destroyWindow(window)
   sdl3.setWindowMinimumSize(window, WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST)
+  # Storyboard is one size on every machine, so it follows no scale.
+  if len(options.path_storyboard) == 0 and
+      window.followScale(WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST):
+    window.sizeWindow(PIXELS_WIDTH, PIXELS_HEIGHT)
+  if not (options.is_hidden or options.isDriven): window.fitScreen(PIXELS_WIDTH, PIXELS_HEIGHT)
 
   let context = sdl3.glCreateContext(window)
   doAssert context != nil, &"SDL3 must make an OpenGL context; got `{sdl3.getError()}`."
@@ -5655,10 +5693,11 @@ proc main() =
   if not gui.isFontLoaded() and path_font.len > 0:
     echo &"Font face `{path_font}` would not load; operator notation will draw as boxes."
 
+  let size_opening = window.sizeOpening(options)
   var
     renderer = initRenderer()
     scene = initScene()
-    camera = initCameraDefault(PIXELS_WIDTH, PIXELS_HEIGHT)
+    camera = initCameraDefault(size_opening.width, size_opening.height)
     panel = initPanel(
       if len(options.path_screenshot) > 0: options.path_screenshot
       else: PATH_EXPORT_DEFAULT,
@@ -5678,7 +5717,8 @@ proc main() =
     &"`{options.scale_demo}` with `{options.path_load_scene}`."
   if options.scale_demo.isSome:
     # Frame for window this run opens at; reader who resizes reframes by looking.
-    showOrrery(scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, options.scale_demo.get, now_startup)
+    let (width_drawn, height_drawn) = window.sizeDrawn
+    showOrrery(scene, camera, width_drawn, height_drawn, options.scale_demo.get, now_startup)
   elif len(options.path_load_scene) > 0:
     echo loadScene(scene, options.path_load_scene, LANGUAGE_WINDOW, now_startup)
   else:
