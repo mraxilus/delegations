@@ -602,7 +602,10 @@ quit(readFile("exit.txt").strip.parseInt)
     # No project here declares anything, so what comes back is koch's own alone.
     #   That makes this readable without running any project's verb.
     check systemRepository(".", treeGood(), newSeq[string]()) ==
-      (packages: @["coreutils", "curl", "git", "libbrotli1", "tar"], failed: newSeq[Finding]())
+      (
+        packages: @["binutils", "coreutils", "curl", "git", "libbrotli1", "tar", "valgrind"],
+        failed: newSeq[Finding](),
+      )
     check SYSTEM_KOCH.mapIt(it[0]).deduplicate.len == SYSTEM_KOCH.len  # each package once
     for (package, why) in SYSTEM_KOCH:
       check package.len > 0

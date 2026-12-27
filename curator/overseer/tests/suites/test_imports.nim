@@ -129,13 +129,14 @@ suite "Imports by path":
 
 
   test "project of checker reaches only what its table gives it, and each other reach is finding":
-    # Root `koch.nim`, overseer, knoller, crier, bouncer and knower build as one program.
+    # Root `koch.nim`, overseer, knoller, crier, bouncer, knower and tallier build as one program.
     #   Domain: each project of checker into each other, from its sources and from its tests.
     #     Each reaches umbrella, module past it, module whose name umbrella opens, and suite.
     #   Text below names each reach that stands, written by hand and not read from table.
     let
       projects = [
-        DIRECTORY_DRIVER, DIRECTORY_BOUNCER, DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_KNOWER
+        DIRECTORY_DRIVER, DIRECTORY_BOUNCER, DIRECTORY_CRIER, DIRECTORY_KNOLLER, DIRECTORY_KNOWER,
+        DIRECTORY_TALLIER
       ]
       whole = ["overseer knoller", "overseer knower", "knower overseer"]
       umbrellas = ["overseer crier", "knoller crier", "knower bouncer"]
@@ -155,7 +156,11 @@ suite "Imports by path":
             ]
             check tree.found.len == int(not (pair in whole or (is_umbrella and pair in umbrellas)))
             inc count
-    check count == 5 * 4 * 2 * 5
+    check count == 6 * 5 * 2 * 5
+    # Two modules of tallier alone are reached, since its umbrella would bring report of times.
+    for (name, count) in [("guards", 0), ("probes", 0), ("reports", 1)]:
+      let path = "../../tallier/src/tallier/" & name
+      check @[entry(SOURCE_CHECKER & "/y.nim", "import " & path & "\n")].found.len == count
 
 
   test "import that leaves its project is finding in each form of path, in project of checker too":

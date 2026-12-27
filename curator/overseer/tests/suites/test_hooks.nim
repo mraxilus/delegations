@@ -15,63 +15,6 @@ import ./[fixtures, fixtures_transcripts]
 const  #  Name branch and role of each turn, and hold sign-off that passes.
   BRANCH = "contributor/ronri/pga_benchmark/gap-list"
   ROLE = "**Role:** contributor/ronri/pga_benchmark"
-  SIGNOFF = """
-Done.
-
-## Sign-off
-
-**Role:** contributor/ronri/pga_benchmark, branch `gap-list`
-
-**Context:** This branch adds the gap list. The Architect asked for baselines. #331 was a draft.
-
----
-
-**[The gap list (#331)](https://github.com/mraxilus/delegations/pull/331), draft, run 412 green.**
-The gap list reads the baseline of each algebra.
-
-| Item | Evidence, or who acts |
-| --- | --- |
-| ☑️ 1. Draft since it opened, another commit intended | carried 3, #331 draft |
-| ✅ 2. Gap list reads each baseline | `koch check` green |
-| ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |
-| ⚠️ 4. Names in the tests | carried 6, #310D1 |
-| ⬜ 5. cga5d baseline | this delegate |
-
-**Outside a pull request.**
-
-| Item | Evidence, or who acts |
-| --- | --- |
-| ☑️ 6. The answered issue is closed | carried 1, #320 |
-| ✅ 7. The request of the curator is answered | carried 2, #330 |
-| ⛔ 8. `koch drive` red in pga_visualiser | contributor/ronri/pga_visualiser, fix on #332 |
-| ➖ 9. Not needed: page link | carried 4: no page changed |
-
-**Summary:** The gap list is done. Row 4 waits on #310D1.
-
-**State:** blocked, at `3f2a9c1`, pushed
-
-**Decisions:**
-
-**⚠️ #310D1. Keep the names `rga4d` and `cga5d` in the tests?** It blocks this delegate, and
-its ruling goes on #310. The authority names its algebras so.
-
-- **a. Keep** (75%): the tests stay as they are. Each suite reads as the book does.
-- **b. Rename** (25%): twelve suites change. A reader new to the book needs no glossary.
-
-**I predict you choose a**, because you kept the names of the authority before.
-
-**I recommend a (85%)**, because both names are the names of the authority.
-
-**Delay costs:** #331 stays a draft.
-
-**ℹ️ #331D1. The cga5d baseline runs on the machine of this delegate.** A fact on #331, which
-you can still overturn.
-
-- **Chose:** a machine of 16 GB runs the baseline, since the runner has 7 GB.
-- **Alternatives:** a larger runner costs money, and a smaller baseline drops cga5d.
-
-**Next step:** Architect: rule on #310D1.
-"""
   LINE_WORK = "The gap list reads the baseline of each algebra."
     ## Hold sentence that `SIGNOFF` gives below bold line of its pull request.
   PLAIN = """
@@ -4825,6 +4768,18 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): source of knower'")
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 7  # knower source moved key
+
+    # Tallier, which checker imports by path to count probes, comes after knower.
+    root.writeInto("curator/knower/knower.nimble", "requires \"nim == 0.0.1\"\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): nimble file of knower'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 8  # knower nimble moved key
+    root.writeInto("curator/tallier/src/tallier.nim", "discard\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): source of tallier'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 9  # tallier source moved key
 
 
   test "start leaves no compiler where its download stops early, and next start fetches it (#1668)":

@@ -57,6 +57,8 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
     ("curl", "compiler pin nothing on machine serves is downloaded"),
     ("tar", "that download is archive, and unpacking it is what makes it toolchain"),
     ("coreutils", "`sha256sum` checking it against digest published beside it"),
+    ("valgrind", "`check-costs` counts instructions of each probe under it"),
+    ("binutils", "`objdump` naming routine that each instruction stands in, for same count"),
     ("libbrotli1", "`drive` reads `cmap` of `woff2` font face page ships, in one Brotli stream"),
   ]
     ## List system packages koch itself needs, whatever any project declares.
