@@ -604,9 +604,9 @@ Every later delegate:
    pull request, gives the steps under `check-drift`. Paste the new stamp in a `docs` commit of its
    own.
 4. A finding of `koch check-package` in your project means that it no longer builds with the rest
-   of `main`, because a package of this repository changed. It fails your next pull request, and
-   no pull request of another project. In that pull request, take the newest commit of each such
-   package (How to add a dependency), and change what fails.
+   of `main`. Most often, a package of this repository changed. The finding fails your next pull
+   request, and no pull request of another project. In that pull request, take the newest commit of
+   each such package that your lock pins (How to add a dependency). Then change what fails.
 5. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
    and prune what the change replaced.
 6. Before you merge several states or paths into one, list every behaviour that the old design
