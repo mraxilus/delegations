@@ -706,10 +706,6 @@ state | demo-wide
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
     ##   Lines of `alone` stand first, and speak to comparison alone.
-  SCALES_SCREEN* = ["1.25", "1.5"]
-    ## Walk `SCRIPT_SCALED` at these scales of screen too, as person sets them in system.
-    ##   Both leave fractions of pixel, so length that one side rounds otherwise shows there.
-    ##     Scale 2 leaves half ones alone, and those stand at 1.5 too.
   SCRIPT_SCALED* = """
 rest | 240
 travel | 2
@@ -768,8 +764,13 @@ click | ☰ | 0
 rest | 120
 state | demo
 """.replace(" | ", "\t")
-    ## Hold script for those scales: each kind of box, field and mark once, since both sides walk
-    ##     it again at each.
+    ## Hold script for other scales of screen: each kind of box, field and mark once, since both
+    ##     sides walk it again at each.
+  WALKS_ALIKE* = [("1", SCRIPT_ALIKE), ("1.25", SCRIPT_SCALED), ("1.5", SCRIPT_SCALED)]
+    ## Name script that both sides walk at each scale of screen, as person sets it in system.
+    ##   Last two leave fractions of pixel, so length that one side rounds otherwise shows there.
+    ##     Scale 2 leaves half ones alone, and those stand at 1.5 too.
+
 
 func wordsAlone*(script: string): seq[string] =
   ## Read words that script says one front-end alone shows.

@@ -135,6 +135,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
     ##     Tabs are not listed again, so `help.HelpPath` stays their one home (Article I.4).
+  DIRECTORY_LOGS = BUILD / "logs"  ## Name directory where each of runs that go at once writes log.
   DIRECTORY_ALIKE = BUILD / "alike"
     ## Name directory that both front ends log scripts of states into, by scale of screen and side.
   FRAMES_ALIKE = 40000  ## Bound window's walk of one, which ends by itself once script does.
@@ -987,145 +988,117 @@ proc desktop() =
   echo "Wrote ", PATH_DESKTOP_BINARY, "."
 
 
-proc under(program: string; flags: openArray[string]): (string, seq[string]) =
-  ## Name command and arguments that run program, borrowing display where none is set.
+
+#[ Driven Windows ]#
+
+proc under(program: string; flags: openArray[string]): seq[string] =
+  ## Compose command that runs program, borrowing display where none is set.
   ##   Checks are headless by nature, and machine running them may have no screen at all.
   ##   `xvfb-run -a` picks free display number rather than colliding with one in use.
-  if getEnv("DISPLAY").len > 0: (program, @flags)
-  else: ("xvfb-run", @["-a", program] & @flags)
+  result = @[program] & @flags
+  if getEnv("DISPLAY").len == 0: result = @["xvfb-run", "-a"] & result
 
 
-proc reported(flags: openArray[string]): bool =
-  ## Run desktop binary with flags, streaming what it says; report whether it passed.
-  ##   Does not raise on failure, unlike `run`.
-  ##     Caller drives every scripted run and reports all of them.
-  ##     First failure must not hide rest.
-  ##   Holds scale of screen at 1, so verdict is same on machine whose own screen is denser.
-  putEnv(ENV_SCALE, "1")
-  defer: delEnv(ENV_SCALE)
-  let
-    (command, arguments) = under(PATH_DESKTOP_BINARY, flags)
-    process = startProcess(command, args = arguments, options = {poUsePath, poParentStreams})
-    code = process.waitForExit
-  process.close
-  code == 0
+proc commandWindow(scale: string; flags: openArray[string]; settings: seq[string] = @[]): string =
+  ## Compose command that runs window on screen of this scale, with settings in its environment.
+  ##   Scale is always told, so verdict is same on machine whose own screen is denser.
+  let words = @["env", ENV_SCALE & "=" & scale] & settings & under(PATH_DESKTOP_BINARY, flags)
+  words.quoteShellCommand
 
 
 proc tabsHelp(): seq[string] =
   ## Ask binary which help tabs it has, one per line.
-  let
-    (command, arguments) = under(PATH_DESKTOP_BINARY, ["--help-tabs"])
-    (written, code) = execCmdEx(command & " " & arguments.quoteShellCommand)
+  let (written, code) = execCmdEx(commandWindow("1", ["--help-tabs"]))
   if code != 0:
     raise newException(OSError, "Cannot read help tabs; got exit `" & $code & "`.")
   for line in written.splitLines:
     if line.strip.len > 0: result.add line.strip
 
 
-proc driven() =
-  ## Drive desktop front-end through every scripted run, and report every check each runs.
-  ##   Builds first, for reason `drive` does: checks against stale binary check build nobody
-  ##   has.
+func pathLog(index: int): string = DIRECTORY_LOGS / "run_" & $index & ".txt"
+  ## Name log that run at this place of its list writes.
+
+
+proc runAtOnce(names, commands: seq[string]): seq[string] =
+  ## Run commands, as many at once as machine has cores, and give names of those that failed.
+  ##   Prints whole log of each as it ends, since lines of several would mix.
+  createDir DIRECTORY_LOGS
+  var
+    failed: seq[string]
+    commands_logged: seq[string]
+  for index, command in commands:
+    commands_logged.add command & " >" & quoteShell(pathLog(index)) & " 2>&1"
+  proc report(index: int; process: Process) =
+    ## Print log of run that ended, and keep its name where it failed.
+    echo "== ", names[index]
+    stdout.write readFile(pathLog(index))
+    if process.peekExitCode != 0: failed.add names[index]
+  discard execProcesses(commands_logged, options = {}, afterRunEvent = report)
+  failed
+
+
+proc driveAll() =
+  ## Drive window through every scripted run, and report every check each runs.
   ##   Runs every scripted mode rather than one, since each drives different wiring.
   ##     No caller should have to know list.
   ##   Help is driven once per tab binary reports.
-  ##   Exit follows checks: non-zero where any failed, so one command is whole answer.
   ##   Every failure is reported before exit rather than first one raising.
   ##     Run takes seconds, and knowing which three broke beats knowing that one did.
-  ##   Fetches font faces first, for reason `drive` does.
-  ##     Front-end draws in font faces this project ships.
-  ##     Run against absent one checks nothing anybody would ship.
-  assets()
-  desktop()
-  var failed: seq[string]
-  for drive in DRIVES:
-    echo "== --drive-", drive
-    if not reported(["--hidden", "--drive-" & drive]): failed.add "drive-" & drive
+  var names, commands: seq[string]
+  proc add(name: string; flags: openArray[string]; settings: seq[string] = @[]) =
+    ## Add run of window that shows nothing, for this name to report.
+    names.add name
+    commands.add commandWindow("1", @["--hidden"] & @flags, settings)
+
+  for drive in DRIVES: add("--drive-" & drive, ["--drive-" & drive])
   # Fingers make twelve gestures, and view eases to rest after each.
-  echo "== --drive-touch"
-  if not reported(["--hidden", "--drive-touch", "--frames:1100"]): failed.add "drive-touch"
-  for tab in tabsHelp():
-    echo "== --drive-help:", tab
-    if not reported(["--hidden", "--drive-help:" & tab]): failed.add "drive-help:" & tab
+  add("--drive-touch", ["--drive-touch", "--frames:1100"])
+  for tab in tabsHelp(): add("--drive-help:" & tab, ["--drive-help:" & tab])
   # Scene at capacity, driven once, since panel's own layout is what fills first.
   #   `--fill` tops scene up before first frame, so list is longest this build can hold.
   #     So verdict about what fits under it has run to fire in.
   #   Keys drive is carrier: it asks nothing of list.
   #     So anything it reports about one is layout's doing rather than its.
-  echo "== --drive-keys, with the scene filled to capacity"
-  if not reported(["--hidden", "--fill", "--drive-keys"]): failed.add "drive-keys filled"
+  add("--drive-keys, with the scene filled to capacity", ["--fill", "--drive-keys"])
   # List itself is driven there too, since rows left out are its whole question.
-  echo "== --drive-list, with the scene filled to capacity"
-  if not reported(["--hidden", "--fill", "--drive-list", "--frames:690"]):
-    failed.add "drive-list filled"
-
+  add(
+    "--drive-list, with the scene filled to capacity", ["--fill", "--drive-list", "--frames:690"]
+  )
   # Asked for row stands thousands down list there, and full scene has no room for one more.
   for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
-    echo "== ", flag, ", with the scene filled to capacity"
-    if not reported(["--hidden", "--fill", flag, "--frames:700"]): failed.add flag & " filled"
-
+    add(flag & ", with the scene filled to capacity", ["--fill", flag, "--frames:700"])
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.
   #     So run asks same question everywhere.
   #   Interface font face alone is hidden: it is one Dear ImGui asserted on.
   #     Other three are reached through same code.
-  echo "== --drive-keys, with no font face to load"
-  putEnv(ENV_FONT, PATH_FONT_ABSENT)
-  if not reported(["--hidden", "--drive-keys"]): failed.add "drive-keys without font face"
-  delEnv(ENV_FONT)
+  add(
+    "--drive-keys, with no font face to load", ["--drive-keys"],
+    @[ENV_FONT & "=" & PATH_FONT_ABSENT],
+  )
+
+  let failed = runAtOnce(names, commands)
   if failed.len > 0:
     raise newException(OSError,
-      "Driven runs failed; got `" & $failed.len & "` -- `" & failed.join(", ") & "`.")
+      "Driven runs failed; got `" & $failed.len & "` -- `" & failed.join("`, `") & "`.")
   echo "\nEvery scripted run passed."
+
+
+proc driven() =
+  ## Drive desktop front-end through every scripted run.
+  ##   Builds first, for reason `drive` does: checks against stale binary check build nobody
+  ##   has.
+  ##   Exit follows checks: non-zero where any failed, so one command is whole answer.
+  ##   Fetches font faces first, for reason `drive` does.
+  ##     Front-end draws in font faces this project ships.
+  ##     Run against absent one checks nothing anybody would ship.
+  assets()
+  desktop()
+  driveAll()
 
 
 func directoryAlike(scale: string): string = DIRECTORY_ALIKE / scale
   ## Name directory that both sides log one walk at this scale of screen into.
-
-
-proc walkWindow(): bool =
-  ## Walk whole script of states in window, logging each text and box; report whether run passed.
-  echo "== --drive-alike"
-  reported([
-    "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE, "--drive-alike:" & directoryAlike("1")
-  ])
-
-
-proc walkPage() =
-  ## Walk it on page, logging each text and box; raise where it finds no control.
-  ##   Borrows display: page draws its scene on driver of machine there, as window does.
-  let (command, arguments) = under("node", [BUILD / "drive" / "main.js", "alike"])
-  run(command, arguments)
-
-
-proc walkScaled() =
-  ## Walk shorter script at each other scale of screen, both sides at once; raise where one fails.
-  ##   Both keep simulated clock, so neither verdict moves with load of machine.
-  ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
-  var walks: seq[string]
-  for scale in SCALES_SCREEN:
-    let
-      (command_page, arguments_page) = under("node", [BUILD / "drive" / "main.js", "alike", scale])
-      (command_window, arguments_window) = under(PATH_DESKTOP_BINARY, [
-        "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
-        "--drive-alike:" & directoryAlike(scale),
-      ])
-    walks.add quoteShellCommand(command_page & arguments_page)
-    walks.add quoteShellCommand(
-      @["env", ENV_SCALE & "=" & scale, command_window] & arguments_window
-    )
-  echo "== --drive-alike at scales ", SCALES_SCREEN.join(", ")
-  let code = execProcesses(walks, {poStdErrToStdOut, poUsePath, poParentStreams}, n = walks.len)
-  if code != 0:
-    raise newException(OSError, "Walk at another scale failed; got exit `" & $code & "`.")
-
-
-proc walkReady() =
-  ## Lay each script where both walks read it, and drop logs of last ones.
-  removeDir DIRECTORY_ALIKE
-  for (scale, script) in @[("1", SCRIPT_ALIKE)] & SCALES_SCREEN.mapIt((it, SCRIPT_SCALED)):
-    createDir directoryAlike(scale) / "window"
-    writeFile(directoryAlike(scale) / "script.txt", script)
 
 
 proc compareAlike(scale, script: string) =
@@ -1154,13 +1127,26 @@ proc compareAlike(scale, script: string) =
 
 
 proc walkAlike() =
-  ## Walk both front ends through each script, and compare them.
-  walkReady()
-  walkPage()
-  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
-  compareAlike("1", SCRIPT_ALIKE)
-  walkScaled()
-  for scale in SCALES_SCREEN: compareAlike(scale, SCRIPT_SCALED)
+  ## Walk page and window through script of each scale of screen, and compare them.
+  ##   All walks run at once: both sides keep simulated clock, so no verdict moves with load.
+  ##   Page borrows display too, since it draws its scene on driver of machine, as window does.
+  ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
+  removeDir DIRECTORY_ALIKE
+  var names, commands: seq[string]
+  for (scale, script) in WALKS_ALIKE:
+    createDir directoryAlike(scale) / "window"
+    writeFile(directoryAlike(scale) / "script.txt", script)
+    names.add "page walked at scale " & scale
+    commands.add under("node", [BUILD / "drive" / "main.js", "alike", scale]).quoteShellCommand
+    names.add "--drive-alike at scale " & scale
+    commands.add commandWindow(scale, [
+      "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
+      "--drive-alike:" & directoryAlike(scale),
+    ])
+  let failed = runAtOnce(names, commands)
+  if failed.len > 0:
+    raise newException(OSError, "Walks of the script failed; got `" & failed.join("`, `") & "`.")
+  for (scale, script) in WALKS_ALIKE: compareAlike(scale, script)
 
 
 proc alikeAlone() =
@@ -1212,6 +1198,7 @@ proc drive() =
   run("node", [BUILD / "drive" / "main.js"])
   driven()
   walkAlike()
+
 
 proc clean() =
   ## Remove every product, leaving only what git holds.
