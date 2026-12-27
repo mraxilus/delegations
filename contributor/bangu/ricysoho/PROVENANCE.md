@@ -1981,6 +1981,9 @@ ni'o **ro javni pe `CLL 19.16` cu galfi pa liste be lo spisa gi'e sinxa ro valsi
   .i `alive` cu liste lo valsi poi lo javni cu ca'o tcidu ke'a
   .i se to'e cuxna fa lo nu ro javni cu dunda lo cnino liste ta'i `Option`
   .i ki'u bo `some` .e `get` cu fukpi ro spisa ne'i `JavaScript`
+  .i jdima fa lo nu ro javni cu rapcfa ba lo nu pa valsi cu se to'e curmi
+  .i se ki'u bo va'o lo nu lo valsi poi se to'e curmi cu so'i mei re roi kei lo temci be lo nu tcidu
+      cu du lo pilji be li 4 bei le purci temci to `#1930` toi
 
 ni'o **zo zoi .a zo la'o cu sitna po'o lo selci'a poi le porsi be lo valsi cu tcidu ke'a ta'i lo se
     sitna** Verified by `suites/test_marks.nim`.
@@ -3864,6 +3867,7 @@ ni'o **ro valsi poi lidne pa stuzi goi ko'a cu ralte lo se jdice be fi vo'a va'o
 ni'o lo clani nu sisku de'i `2026-12-27` cu karbi fi 4022483 nu katna be lo cunso selci'a gi'e
     facki no srera
   .i le nu sisku cu cipra ji'a le flalu bu'u 1186753 selci'a
+  .i le nu sisku cu cipra ji'a le tricu poi zenba ca ro nu pa valsi cu klama bu'u 591372 selci'a
   .i ro selci'a cu se zbasu fi lo cunso cmalu liste be lo valsi
   .i ki'u bo pa nu sisku poi pilno pa barda liste cu fliba lo nu facki
   .i lo srera pe lo pu javni cu fasnu pa roi ca lo jibni be 400000 nu katna
