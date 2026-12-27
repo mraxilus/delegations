@@ -2508,7 +2508,8 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   names no lag at all, since each commit would read as lacked, as in a checkout with no `origin`.
   Verified by `suites/test_lags.nim`.
 - The lines fail nothing and add no finding, as the ruling asks. A lock that lags builds as it did,
-  and its project moves it when it wants what changed (`GUIDE.md`, How to add a dependency). The
+  and its project moves it when it wants what changed (`GUIDE.md`, How to add a dependency). A
+  project that no longer builds beside the rest is a finding (Package of repository). The
   heading names the first command of a move, `atlas update <name>` (#1797).
 - `koch check` prints the lines after the held findings, from the tree that it judges. So the koch
   of a merge prints them in the second tree. The start hook prints the same lines after the drift,
@@ -2572,25 +2573,54 @@ nobody writes a path.
 - Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
   the pinned commit. An importer builds it with the commit of the clone. The suite below compiles
   that second build, and runs none of its tests.
-- Cost: a project whose lock lags a sibling can fail to build with it at this commit. That follows
-  a change of the public form of the sibling, and such a lock fails nothing (Dependencies). So an
-  importer names an earlier commit, or waits until that project moves its pin.
-- The suite below leaves out a project that fails alone and lags, and then skips. Each other project
-  still has to build, all in one program. On 2026-12-27 each project that pins a sibling lagged, so
-  the suite can leave out any of those nine.
-- Cost: testament prints no output of a suite that passes, so only a run of the suite alone names
-  the projects that it left out. `koch check` names each lock that lags, and not which one breaks.
-- Cost: a fault of the package itself that breaks only projects that lag is skipped with them.
-- Rejected: a suite that fails for such a project. On 2026-12-27, the new reader of `ricysoho` left
-  `rickuhi` and `rictadni` behind, as the plan on #1605 expects. That suite then failed on each
-  branch that changed the checker, though none of them could repair it.
 - Verified by `suites/test_package.nim`. It runs the hook over the tree beside a stale module, and
-  compares what stands after it with the modules of each project. It checks one program that
-  imports each project, save those that it leaves out. It checks a program where knoller and its
+  compares what stands after it with the modules of each project. It checks one program that imports
+  each project, save each one that the check below names. It checks a program where knoller and its
   importer share a type of crier.
 - Verified by hand with Atlas 0.16.3 and Nim 2.4.4, 2026-12-22, in projects outside this
   repository. In a copy of the PGA library at `681633c`, `atlas use` and one `nim r` of assayer ran
   its nine configurations, and all passed.
+
+**`koch check-package` names each project that no longer builds beside the rest of the tree.** A
+project whose lock lags a sibling builds as it did in its own suite, and can still fail here. That
+follows a change of the public form of the sibling. The Architect ruled on D1 of #1939 that the
+delegate of that project repairs it. So the check runs the install hook over the tree, and then
+compiles one program for each project, which imports that project alone (`package.nim`). A break is
+a finding inside the project, at the first error of the compiler.
+
+Duty 3 of `CURATOR.md` then does the rest: the finding fails the branch of that project, and each
+other branch and `main` list it. A lag that breaks nothing still fails nothing (Dependencies).
+
+- The first error is the cause, because the compiler reads an import before the module that names
+  it. So a project that breaks through another one repeats the finding of that one, and the repeat
+  drops. The first error can lie in a project that builds alone, as in a generic of a sibling. The
+  finding is then of the project that calls it.
+- `pga_benchmark` and `pga_visualiser` are left out, since each one stops at the import of `pga`.
+  The check reads that from the error of the compiler and from the lock, and holds no list. Cost: a
+  break of such a project shows in its own suite alone.
+- Rejected: a suite that fails for such a project. On 2026-12-27, the new reader of `ricysoho` left
+  `rickuhi` and `rictadni` behind, as the plan on #1605 expects. That suite then failed on each
+  branch that changed the checker, though none of them could repair it.
+- Rejected: a suite that leaves such a project out and skips. Testament prints nothing of a suite
+  that passes, so the project could stay broken with no sign.
+- Rejected: a verdict from one program that imports every project. On 2026-12-27, the compiler ended
+  in a segmentation fault on one such program with errors, so it named no project after that point.
+  The suite keeps such a program over the projects that build, so a clash of two still fails there.
+- Rejected: the check inside `check-files`, whose name and usage text promise that it compiles
+  nothing.
+- Cost: every project compiles on each `koch check` and in one job of each run. On 2026-12-27, with
+  Nim 2.4.4 on the container of four cores, the check of 16 programs took 10 s, and 33 s of
+  processor time.
+- Cost: a fault behind the first error shows once that one is repaired.
+- Cost: the root curator owns each curator project. So a break in one of them blocks each root
+  branch until it is repaired.
+- Cost: no suite runs this verb of koch, so its call and its split hold by hand, as those of `check`
+  do.
+- Verified by `suites/test_package.nim`, over a tree of its own whose projects break in each way,
+  and by `suites/test_lags.nim` for the lock.
+- Verified by hand on 2026-12-27, with faults planted in a clone. A name dropped from crier gave one
+  finding, in knoller, and none in overseer or knower, which import it. A fault in `teacher` failed
+  its own branch.
 
 ## Imports
 
@@ -5455,11 +5485,11 @@ still ends before 02:00 UTC on Thursday.
 **`check.yml` runs a fixed set of jobs, and a gate stands for the ones whose names vary.** Each job
 carries the name of the koch verb that it runs, so a red job names the command to run locally.
 
-`list-projects` emits the matrices, and `check-files` runs the static pass. `test` is one matrix
-job for each listed project, on its own pin. `drive` is a second matrix over the subset that
-carries that verb, and `check-types` is one plain job on the compiler of koch. `check-scope`,
-`check-commits` and `check-drift` run only on pull requests, with full history. `summarize` is a
-gate that reads the rest.
+`list-projects` emits the matrices, `check-files` runs the static pass, and `check-package` builds
+each project beside the rest. `test` is one matrix job for each listed project, on its own pin.
+`drive` is a second matrix over the subset that carries that verb, and `check-types` is one plain
+job on the compiler of koch. `check-scope`, `check-commits` and `check-drift` run only on pull
+requests, with full history. `summarize` is a gate that reads the rest.
 
 The gate exists because matrix job names vary with the change, and can never be required checks. The
 required checks are `summarize`, `check-scope`, `check-commits` and `check-role` (CURATOR.md,
@@ -5520,10 +5550,10 @@ commands, `check-files` and `test --all`, rather than one.
 
 **`nim r koch check` is the local form of the jobs.** It fetches `origin/main`, then runs every
 `check-` verb but `check-role`, then `test` and `drive`, in one process. The static checks come
-first: the whole-tree pass, scope, commits, drift and schemas. A finding among them stops the
-run, except one that duty 3 holds apart. Then come the type check, the restores and suites of
-the planned projects, and the driven checks. Every pull request passes it before somebody opens
-it, and the runner confirms it.
+first: the whole-tree pass, scope, commits, drift and schemas. A finding among them stops the run,
+except one that duty 3 holds apart. Then come the build of each project beside the rest, the type
+check, the restores and suites of the planned projects, and the driven checks. Every pull request
+passes it before somebody opens it, and the runner confirms it.
 
 A clean branch that lacks `origin/main` is judged in the second tree, by the koch of its merge
 with the base. The runner judges the merge ref so too (Merge with base). Drift runs first, on
