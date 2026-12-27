@@ -119,6 +119,12 @@ func initStream*[P: enum, W: static int](
 func len*(stream: Stream): int = stream.bound
   ## Count samples that stream holds.
 
+func between*(stream: Stream): Between = stream.between
+  ## Get what stands between two samples.
+
+func gap*(stream: Stream): Span = stream.gap
+  ## Get longest time that stream is read across, or that sample stands.
+
 
 func reading[P, W](stream: Stream[P, W]; i: int; part: P): Option[Reading[W]] =
   ## Get what sample says of part; none where it saw nothing of it.
