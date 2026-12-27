@@ -4432,6 +4432,15 @@ ni'o **pa lerfu poi se ciska cu rinka lo nu le jufra poi cenba po'o cu se pixra*
       tcidu
   .i ki'u bo le papri cu ponse pa genturfa'i po'o
 
+ni'o **pa linji pe le tricu cu porpi bu'u le korbi be le papri po'o** to `#1920` toi
+    Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo le selci'a .e le tricu cu pilno le mulno ni le papri cu ganra
+  .i ki'u bo pa linji poi porpi cu katna ro linji poi cnita lo valsi
+  .i ku'i pa cnino linji pe le selci'a cu rinka ji'a pa cnino linji pe le tricu
+  .i le prosa .e le pixra be lo temci cu na ganra zmadu `1180px`
+  .i ki'u bo pa clani linji be lo prosa cu nandu fi lo nu tcidu
+  .i jdima fa lo nu le te kancu be lo valsi cu darno le batke ca lo nu le vidni cu ganra
+
 ni'o **ro jufra poi darno le se viska cu selci'a po'o** Verified by `browser/suite_tree.nim`.
   .i `IntersectionObserver` cu jungau le papri lo du'u ma kau jibni
   .i se ki'u bo pa mulno cukta cu ponse lo pixra be so'o jufra po'o
