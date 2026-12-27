@@ -270,6 +270,12 @@ ni'o **ro fancu pe `draw.nim` cu cpacu pa jgena ta'i le stuna'u be ri ne'i le li
       Verified by `browser/suite_layers.nim`.
   .i le tcidu pe `acf567a7` cu dunda ro jgena ta'i lo jgena poi vasru ro panzi be vo'a
   .i ta'i di'u pa nu pagre cu fukpi `351` da ki'u ro valsi
+  .i de'i `2026-12-27` le gunka cu spuda le nu tcidu le cimoi mupli ba `260 ms`
+  .i ta'i le tcidu pe `acf567a7` le gunka cu spuda ba `567 ms`
+  .i ro tricu poi se viska cu se pixra ba `245 ms` ca lo nu le prenu cu cuxna le tricu
+  .i ta'i le tcidu pe `acf567a7` ro ri cu se pixra ba `614 ms`
+  .i le re temci cu srana le mulno cnino stodi
+  .i ki'u bo le gerna cu fukpi no valsi ji'a to `#1605` toi
   .i le se jdima cu du lo nu ro fancu cu cpacu le selci'a ji'a
 
 ni'o se to'e cuxna fa lo nu pixra le jbetricu
