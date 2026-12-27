@@ -3495,10 +3495,14 @@ proc driveLoad(
   ##   Through panel's own `openScene`, as menu's button does: menu takes path from field.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   if count_drawn != frame_first: return
-  let path = getTempDir() / "visualiser_drive_load.pgascene"
+  # Path is longer than 255 bytes, in letters of two, and short enough for 260 of Windows.
+  let
+    directory = getTempDir() / "visualiser_drive_load_" & "é".repeat(100)
+    path = directory / "visualiser_drive_load.pgascene"
+  createDir directory
+  defer: removeDir directory
   toChars(path, panel.path_scene)
   panel.storeScene(scene, now)
-  defer: removeFile(path)
   let handle = scene.addObject(Position().toMultivector, "added", Ink.Rose, now)
   HISTORY_DESKTOP.record(scene, camera)
   panel.selection.selectOnly(handle)
