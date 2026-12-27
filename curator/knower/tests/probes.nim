@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[options, strutils]
 import ../../tallier/src/tallier/probes
 import ../src/knower
 import ./suites/fixtures_blocks
@@ -14,15 +14,18 @@ const  #  Fix rows of log that probes read.
     "project: \"curator\" kind: \"reviewer\" call: \"call_$1\" effort: \"medium\" " &
     "text: \"The report names a lock as a risk.\" confidence: 0.$2 state: $3 " &
     "marker: MARKER_DELEGATE tokens: 2800000 cost: 2.15 result: \"It names one.\" " &
-    "entry: \"entry_0fgrx9nwy894kt4hv402g1wgzn\" row: 1 position: 1 form: FORM_SOME }\n"
-    ## Hold row of judgement; call, tenths of confidence and state stand open.
-  COUNT_ROWS = 40  ## Count rows of log, enough that map of forms is fitted.
+    "entry: \"entry_0fgrx9nwy894kt4hv402g1wgzn\" row: 1 position: 1 form: $4 }\n"
+    ## Hold row of judgement; call, tenths of confidence, state and form stand open.
+  FORMS = ["FORM_SOME", "FORM_NONE", "FORM_OTHER"]  ## List forms that rows take in turn.
+  COUNT_ROWS = 3 * JUDGEMENTS_FIT_MIN  ## Count rows of log, so map of each form is fitted.
 
 
 func log(): string =
-  ## Write log whose rows state 60% to 90%, and where one in four misses.
+  ## Write log whose rows state 60% to 90%, and where one in five misses.
   for k in 1..COUNT_ROWS:
-    result.add ROW % [$k, $(6 + k mod 4), if k mod 4 == 0: "STATE_MISS" else: "STATE_HIT"]
+    result.add ROW % [
+      $k, $(6 + k mod 4), (if k mod 5 == 0: "STATE_MISS" else: "STATE_HIT"), FORMS[k mod 3]
+    ]
 
 
 let
@@ -31,8 +34,8 @@ let
 var FOUND = 0  ## Hold sum of what probes found, so compiler drops none; they write it.
 
 
-proc judgePrediction() {.apart.} = FOUND += PREDICTION.findingsPrediction.len
-  ## Judge block of prediction, as `stop` hook does at end of turn.
+proc judgePrediction() {.apart.} = FOUND += int(PREDICTION.findingsPrediction.len == 0)
+  ## Judge block of prediction that passes, as `stop` hook does at end of turn.
 
 
 proc readForecasts() {.apart.} = FOUND += PREDICTION.forecasts.len
@@ -48,13 +51,29 @@ proc rateKinds() {.apart.} =
   FOUND += CLAIMS.talliesRecent(CLAIMS.marksDoubted, []).linesBase.len
 
 
-proc fitForms() {.apart.} = FOUND += CLAIMS.judgementsScored.linesGaps.len
-  ## Fit map of each form and write its table, as hook does after reflection.
+proc tabulateForms() {.apart.} = FOUND += CLAIMS.judgementsScored.linesForms.len
+  ## Write tables of each kind and form, as start of each delegate does.
 
 
-judgePrediction()
-readForecasts()
-readLog()
-rateKinds()
-fitForms()
-if CLAIMS.len != COUNT_ROWS or FOUND == 0: quit "Each probe must read its text."
+proc measureGaps() {.apart.} = FOUND += CLAIMS.judgementsScored.linesGaps.len
+  ## Write table of gap of each form, as hook does after reflection.
+
+
+proc fitForms() {.apart.} =
+  ## Fit map of each form and read one figure of it, as hook does before it logs reflection.
+  let map = CLAIMS.judgementsScored.windowForms.fitMap
+  FOUND += int(map.mapped(FormClaim.None, 0.8).isSome)
+
+
+proc main() =
+  ## Run each probe once, and leave by failure where one finds nothing, since it does no work then.
+  if CLAIMS.len != COUNT_ROWS: quit "Log must hold each row; got `" & $CLAIMS.len & "`."
+  for probe in [
+    judgePrediction, readForecasts, readLog, rateKinds, tabulateForms, measureGaps, fitForms
+  ]:
+    let before = FOUND
+    probe()
+    if FOUND == before: quit "Each probe must read its text."
+
+
+main()
