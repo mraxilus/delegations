@@ -17,8 +17,8 @@
 <style>
 @STYLE@
 /* le papri: le selci'a .e le batke .e le tricu ta'i pa rajypau
-   .i ro linji cu pilno le mulno ni le vidni cu ganra to `#1920` toi
-   .i ku'i le pixra be lo temci .e le prosa cu na ganra zmadu `1180px` */
+   .i ro linji .e ro pixra cu pilno le mulno ni le vidni cu ganra to `#1920` toi
+   .i ku'i le prosa cu na ganra zmadu `1116px` ki'u lo nu pa clani linji cu nandu fi lo nu tcidu */
 .work { width: 100%; display: grid; gap: 12px;
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) 64px
     max(16px, env(safe-area-inset-left, 0px)); }
@@ -64,7 +64,8 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .fault details[open] summary::before { transform: rotate(90deg); }
 .fault details code { display: block; padding: 4px 0 2px; line-height: 1.7; }
 .empty { color: var(--muted); font-size: 15px; margin: 0; }
-.work > .about { padding: 0; width: 100%; max-width: 1180px; }
+.work > .about { padding: 0; }
+.about p, .faults { max-width: 1116px; }
 
 /* le temci to `src/browser/speed.nim` toi: pa linji be pa valsi, pa mokca be pa jufra, le kruvi
    .i le linji be le prenu poi se cuxna na se katna */
