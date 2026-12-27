@@ -460,7 +460,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ##   .i `.met` cu sinxa lo nu da pu se cuxna
     ##   .i `--view-top` .e `--view-height` cu stuzi je clani le se viska poi le jbobatke pe pa
     ##       fonxa na gapru ke'a
-    ##   .i le samtci pe pa papri cu punji le re namcu le mlana po'o
+    ##   .i le samtci pe pa papri cu punji le re namcu le mlana po'o to `viewport.nim` toi
     ##   .i pa papri poi no da se ciska ne'i ke'a cu punji no le re mei
     ##   .i pa valsi poi ganra zmadu le canlu be pa linji cu se jitro le papri
     ##   .i no nu gasnu cu galfi `--side`

@@ -3,13 +3,14 @@
 ##   .i ki'u bo le ni ganra .e le ni clani be pa `iframe` cu jdice ro javni be fi `CSS` pe lo canko
 ##   .i se ki'u bo pa nu cipra cu cipra ro ni ganra
 ##   .i no jbobatke pe pa fonxa cu zvati ti
-##   .i se ki'u bo le cipra cu punji `--view-top` .e `--view-height` ta'i le samtci pe pa papri
+##   .i se ki'u bo pa cipra cu punji `--view-top` .e `--view-height`
+##   .i pa drata cipra cu galfi `visualViewport` gi'e pilno `fit` to `viewport.nim` toi
 
 {.experimental: "strictFuncs".}
 
 import std/[jsffi, strutils, unittest]
 
-import ../../src/ricysoho/style
+import ../../src/ricysoho/[style, viewport]
 import ./report
 
 
@@ -25,7 +26,7 @@ const  # lo stodi pe le cipra
   SIZES = [(320, 568), (390, 844), (760, 1024), (761, 1024), (1280, 800), (1920, 1080)]
     ## le ni ganra .e le ni clani be ro canko
     ##   .i li 760 .e li 761 cu korbi le javni pe pa cmalu canko
-  SHARE_KEYBOARD = 0.55  ## le pagbu be le canko be'o poi pa jbobatke na gapru ke'a
+  SHARE_KEYBOARD_SHOWN = 0.55  ## le pagbu be le canko be'o poi pa jbobatke na gapru ke'a
   TOP_KEYBOARD = 40.0  ## le ni le se viska cu muvdu le dizlo va'o lo nu pa jbobatke cu kalri
   SLACK = 0.6  ## lo ni re korbi ka'e frica ki'u lo nu le skami cu jibgau `px`
   HEAD_GAP_MOST = 12.0  ## le traji darno be le linji poi gapru bei le mlana
@@ -84,6 +85,89 @@ proc styleAt(frame: JsObject, selector, name: cstring): cstring {.importjs:
 proc classed(frame: JsObject, names: cstring) {.importjs:
   "(#.contentDocument.querySelector('.page').className = #)".}
   ## punji ro klesi be le papri
+
+proc withFields(frame: JsObject): seq[JsObject] {.importjs: """(function(frame) {
+  var page = frame.contentDocument, work = page.querySelector('.work');
+  work.insertAdjacentHTML('beforeend', '<input id="line"><textarea id="lines"></textarea>' +
+    '<p id="free" contenteditable="true">coi</p><input type="checkbox" id="mark">' +
+    '<button id="press">klama</button>');
+  return ['line', 'lines', 'free', 'mark', 'press'].map(id => page.getElementById(id));
+})(#)""".}
+  ## jmina ci dacti poi le prenu ka'e ciska ne'i ke'a .e re dacti poi na go'i
+
+proc queued(frame: JsObject) {.importjs: """(function(frame) {
+  var view = frame.contentWindow;
+  view.waiting = [];
+  view.setTimeout = work => view.waiting.push(work);
+})(#)""".}
+  ## ralte ro gunka poi denpa
+  ##   .i se ki'u bo le cipra cu jdice lo nu ri fasnu ca ma kau to `Article IX.12` toi
+
+proc settled(frame: JsObject): int {.importjs: """(function(frame) {
+  var works = frame.contentWindow.waiting.splice(0);
+  works.forEach(work => work());
+  return works.length;
+})(#)""".}
+  ## gunka ro gunka poi denpa gi'e dunda lo te kancu be ri
+
+proc lowered(frame: JsObject, top, height, scale: float, name = cstring("resize"))
+    {.importjs: """((frame, values, event) => {
+  var view = frame.contentWindow.visualViewport;
+  ['offsetTop', 'height', 'scale'].forEach((name, k) =>
+    Object.defineProperty(view, name, {configurable: true, value: values[k]}));
+  view.dispatchEvent(new Event(event));
+})(#, [#, #, #], #)""".}
+  ## punji le stuzi je clani poi `visualViewport` cu cusku ke'a gi'e cusku lo du'u ri cenba
+  ##   .i pa jbobatke pe pa fonxa cu gasnu la'e di'u
+
+proc freed(frame: JsObject, name: cstring) {.importjs:
+  "(delete #.contentWindow.visualViewport[#])".}
+  ## le samtci cu cusku za'u re'u le namcu be vo'a
+
+proc thumbed(frame: JsObject, is_thumbed: bool) {.importjs:
+  "((frame, is_thumbed) => { frame.contentWindow.matchMedia = " &
+  "() => ({matches: is_thumbed}); })(#, #)".}
+  ## punji lo du'u xu kau lo degji cu jitro le skami
+
+proc sized(frame: JsObject, width, height: int) {.importjs: """((frame, width, height) => {
+  frame.style.width = width + 'px';
+  frame.style.height = height + 'px';
+  frame.contentDocument.documentElement.getBoundingClientRect();
+  frame.contentWindow.dispatchEvent(new Event('resize'));
+})(#, #, #)""".}
+  ## galfi le ni ganra .e le ni clani be le canko
+  ##   .i pa fonxa poi se carna cu gasnu la'e di'u
+
+proc topped(): tuple[side, field: JsObject] =
+  ## punji pa mlana .e pa dacti poi le prenu ka'e ciska ne'i ke'a le papri pe le cipra
+  ##   .i le vi papri cu zvati no drata papri
+  proc added(): seq[JsObject] {.importjs: """(function() {
+    var box = document.createElement('div');
+    box.innerHTML = '<aside></aside><input>';
+    document.body.appendChild(box);
+    window.kept = [window.matchMedia, window.setTimeout];
+    window.waiting = [];
+    window.matchMedia = () => ({matches: true});
+    window.setTimeout = work => window.waiting.push(work);
+    return Array.from(box.children);
+  })(@)""".}
+    ## zbasu le re dacti
+  let nodes = added()
+  (nodes[0], nodes[1])
+
+proc settledTop(side: JsObject): int {.importjs: """(function(side) {
+  var works = window.waiting.splice(0);
+  works.forEach(work => work());
+  [window.matchMedia, window.setTimeout] = window.kept;
+  return works.length;
+})(#)""".}
+  ## gunka ro gunka poi denpa gi'e xruti le samtci pe le papri
+
+proc placeAt(frame: JsObject): cstring {.importjs: """(function(frame) {
+  var style = frame.contentDocument.getElementById('side').style;
+  return style.getPropertyValue('--view-top') + ' ' + style.getPropertyValue('--view-height');
+})(#)""".}
+  ## le re namcu poi `fit` cu ciska ke'a
 
 proc fitted(frame: JsObject, top, height: float) {.importjs: """(function(frame, top, height) {
   var side = frame.contentDocument.getElementById('side');
@@ -208,7 +292,7 @@ suite "Internal: Sidebar of what is selected":
         frame.classed(lines.toClasses)
         # le pamoi cu cipra pa papri poi punji no namcu
         for (is_fitted, top, tall) in [(false, 0.0, float(height)), (true, 0.0, float(height)),
-            (true, TOP_KEYBOARD, SHARE_KEYBOARD * float(height))]:
+            (true, TOP_KEYBOARD, SHARE_KEYBOARD_SHOWN * float(height))]:
           if is_fitted: frame.fitted(top, tall) else: frame.freed
           discard frame.scrolled(0)
           let
@@ -221,6 +305,71 @@ suite "Internal: Sidebar of what is selected":
           for share in [0.3, 0.7, 1.0]:
             check frame.scrolled(share) > 0
             check frame.rectAt("#side").toRect == still
+
+
+  test "Sidebar follows the view above a keyboard, and guesses it for a page inside another":
+    for frame, width, height in frames():
+      let
+        fields = frame.withFields
+        whole = "0.0px " & $float(height) & "px"
+        half = "0.0px " & $(SHARE_FREE * float(height)) & "px"
+        tall = SHARE_KEYBOARD_SHOWN * float(height)
+      frame.queued
+      frame.thumbed(false)
+      frame.classed(Lines.Wrap.toClasses)
+      fit(frame.contentDocument.getElementById("side"))
+      check $frame.placeAt == whole  # `fit`
+      # pa jbobatke poi `visualViewport` cu cusku ke'a
+      frame.lowered(TOP_KEYBOARD, tall, 1.0)
+      check $frame.placeAt == $TOP_KEYBOARD & "px " & $tall & "px"
+      let side = frame.rectAt("#side").toRect
+      check side.top >= TOP_KEYBOARD and side.bottom <= TOP_KEYBOARD + tall + SLACK
+      # le samtci ka'e muvdu le se viska secau lo nu galfi le ni clani be ri
+      frame.lowered(TOP_KEYBOARD / 2, tall, 1.0, "scroll")
+      check $frame.placeAt == $(TOP_KEYBOARD / 2) & "px " & $tall & "px"
+      # pa nu fasnu poi galfi no da cu ciska no da
+      frame.freed
+      frame.lowered(TOP_KEYBOARD / 2, tall, 1.0)
+      check $frame.placeAt == " "  # `shown`
+      # pa nu barda pixra na galfi le mlana
+      frame.lowered(TOP_KEYBOARD, tall, 2.0)
+      check $frame.placeAt == whole  # `place`
+      frame.lowered(0.0, float(height), 1.0)
+      check $frame.placeAt == whole
+      # le papri cu zvati pa drata papri gi'e se ki'u bo smadi va'o lo nu lo degji cu jitro
+      for is_thumbed in [false, true]:
+        frame.thumbed(is_thumbed)
+        for k, field in fields:
+          checkpoint $is_thumbed & " " & $k
+          discard field.focus()
+          discard frame.settled
+          check $frame.placeAt == (if is_thumbed and k < 3: half else: whole)  # `isTyping`
+          discard field.blur()
+          discard frame.settled
+          check $frame.placeAt == whole
+      # le mlana na cenba pu lo nu pa nu samcu'a cu mulno
+      discard fields[0].focus()
+      check $frame.placeAt == whole and frame.settled > 0  # `later`
+      check $frame.placeAt == half
+      # le sruri papri ka'e galfi le ni clani va'o lo nu le jbobatke cu kalri
+      #   .i ca la'e di'u no nu smadi cu nitcu
+      for name in [cstring("height"), "offsetTop", "scale"]: frame.freed(name)
+      frame.sized(width, int(tall))
+      check $frame.placeAt == "0.0px " & $float(int(tall)) & "px"  # `SHARE_KEYBOARD`
+      # pa fonxa poi se carna cu ponse pa drata traji
+      frame.sized(height, width)
+      check $frame.placeAt == "0.0px " & $(SHARE_FREE * float(width)) & "px"  # `Largest`
+
+
+  test "Page that stands in no other page guesses nothing, since the browser tells it":
+    let (side, field) = topped()
+    fit(side)
+    let place = $side.style.getPropertyValue(cstring("--view-height")).to(cstring)
+    discard field.focus()
+    check place.endsWith("px") and place != "0.0px"
+    check side.settledTop == 1  # `later`
+    check $side.style.getPropertyValue(cstring("--view-height")).to(cstring) == place  # `isFramed`
+    side.parentElement.remove()
 
 
   test "Each line wraps beside the sidebar, or stays whole and runs on behind it":
@@ -264,7 +413,8 @@ suite "Internal: Sidebar of what is selected":
         if frame.rectAt("#side").toRect.right - frame.rectAt("#side").toRect.left <= 300:
           check abs(filler.left - name.left) <= SLACK and filler.top >= name.bottom - SLACK
         else: check filler.left >= name.right - SLACK
-        for (top, tall) in [(0.0, float(height)), (TOP_KEYBOARD, SHARE_KEYBOARD * float(height))]:
+        for (top, tall) in [(0.0, float(height)),
+            (TOP_KEYBOARD, SHARE_KEYBOARD_SHOWN * float(height))]:
           frame.fitted(top, tall)
           frame.endedAt
           let (side, last) = (frame.rectAt("#side").toRect, frame.rectAt(".raw").toRect)
