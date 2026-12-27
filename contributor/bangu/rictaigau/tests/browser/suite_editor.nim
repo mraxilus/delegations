@@ -6831,6 +6831,12 @@ proc runSuite() {.async.} =
           (along == 0.0 and word.getBoundingClientRect().top.to(float) < HEIGHT_FRAME),
           "word that opens sidebar keeps its line at " & width & "; got `" &
           $word.getBoundingClientRect().top.to(float) & "` for `" & $top_word & "`"
+      # le mlana cu se jarco pu lo nu ro linji cu se katna to `placedLater` toi
+      #   .i ki'u bo le nu katna cu bilga lo nu le skami cu ganra ro linji poi se viska
+      let width_opened = page.querySelector("#editor").getBoundingClientRect().width.to(float)
+      expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "" and width_opened == width_whole,
+          "sidebar of " & width & " shows before text wraps beside it; got `" & $width_opened &
+          "` px of `" & $width_whole & "`"
       # ro drata pagbu poi za'u re'u se pixra cu muvdu no valsi poi se cuxna ji'a
       let top_opened = word.getBoundingClientRect().top.to(float)
       await frame.stilled
@@ -6891,6 +6897,14 @@ proc runSuite() {.async.} =
       expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) != "" and width_after == width_whole and
           frame.linesFramed[1] == 0, "text of " & width & " takes whole width back once sidebar " &
           "hides; got `" & $width_after & "` px of `" & $width_whole & "`"
+    # pa cnino selci'a cu se pixra pa roi po'o gi'e ganra le mulno se viska ca le pamoi pixra
+    discard frame.wordShownFramed.click()
+    await frame.stilled
+    let width_beside = page.querySelector("#editor").getBoundingClientRect().width.to(float)
+    frame.drawnFramed(cstring(TEXT_RELATIVE))
+    let width_new = page.querySelector("#editor").getBoundingClientRect().width.to(float)
+    expectThat width_beside < width_whole and width_new == width_whole, "new text of " & width &
+        " takes whole width at once; got `" & $width_new & "` px of `" & $width_whole & "`"
   ended "Sidebar opens with chosen word alone, stays in view as page scrolls, and moves no " &
       "chosen word"
 
