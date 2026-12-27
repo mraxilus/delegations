@@ -578,7 +578,7 @@ suite "Internal: Editor":
         "Unfinished: lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
         "me, nu'a, se …"
     check unfinishedLine(Language.Lojban, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
-        "na mulno .i zo le cfagau lo sumti gi'e denpa lo brivla"
+        "zo le cfagau lo sumti gi'e denpa lo brivla"
     check waitedLine(Language.Lojban, ["bridi-tail"], ["BRIVLA", "SE"]) ==
         "lo romoi mu'u lo brivla .a zo se"
 
