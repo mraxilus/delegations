@@ -7775,10 +7775,6 @@ proc spoke(language: Language, is_chosen = true) =
     node.attribute("aria-pressed", if node.attributeOf("data-language") == code: cstring("true")
         else: cstring("false"))
   if not is_chosen: return
-  # ro tricu cu cpedu ro selpu'i be vo'a za'u re'u
-  #   .i ki'u bo ro srera cu ponse pa jufra bau le bangu
-  for view in TREES_DRAWN:
-    if not view.tree.isNil: view.tree.held = 1..0
   redrawn()
   if not DRAWING.isNil:
     for view in DRAWING.views:

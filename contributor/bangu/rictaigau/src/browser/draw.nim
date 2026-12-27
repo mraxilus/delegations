@@ -129,6 +129,7 @@ type  # lo klesi pe le pixra be lo tricu
     brackets*: seq[Bracket]  ## ro linji poi selxra ne'a lo karda
     width*: int
     height*: int
+    language*: Language  ## le bangu be le sampu jufra be ro srera
 
   DrawingLive* = object
     ## lo pixra be le ca selci'a be fi `NIF`
@@ -562,7 +563,8 @@ func laidOut*(node: NodeNif, whole: Whole, language: Language): PartDrawn =
     cards, boxes: seq[Place]
     openings: seq[Opening]
   let root = node.placed(cards, boxes, whole, openings, language)
-  if root.height < 0: return PartDrawn(width: 2 * MARGIN, height: 2 * MARGIN)
+  if root.height < 0:
+    return PartDrawn(width: 2 * MARGIN, height: 2 * MARGIN, language: language)
   let foot = MARGIN + root.height * ROW
   for k in 0 ..< cards.len: cards[k].y = foot
   for k in 0 ..< boxes.len:
@@ -578,7 +580,7 @@ func laidOut*(node: NodeNif, whole: Whole, language: Language): PartDrawn =
       if first < 0: first = k
       last = k
     if first >= 0: brackets.add (first, last, "ne'i " & opening.rule, opening.group)
-  PartDrawn(places: cards & boxes, brackets: brackets,
+  PartDrawn(places: cards & boxes, brackets: brackets, language: language,
       width: 2 * MARGIN + COLUMN * max(cards.len, 1),
       height: foot + HEIGHT_CARD + MARGIN + (if brackets.len > 0: HEIGHT_BRACKET else: 0))
 
@@ -623,7 +625,12 @@ func marks*(part: PartDrawn, view: Slice[int]): string =
         of KindPlace.Unread: "card off"
       error = (if at.group.isSome: CLASSES_GROUP[at.group.get] else: "")
     var group = "<g>"
-    if at.title.len > 0: group.add "<title>" & at.title.escaped & "</title>"
+    if at.title.len > 0:
+      # le sampu jufra po'o cu pilno le bangu be le papri to `XIII.6` toi
+      let
+        is_worded = at.kind in {KindPlace.Error, KindPlace.Unread}
+        mark_language = (if is_worded: " lang=\"" & $part.language & "\"" else: "")
+      group.add "<title" & mark_language & ">" & at.title.escaped & "</title>"
     group.add rectangle(left, at.y, WIDTH_PLACE, (if is_card: HEIGHT_CARD else: HEIGHT_BOX),
         shape & error)
     if is_card:
@@ -652,6 +659,7 @@ func marks*(part: PartDrawn, view: Slice[int]): string =
 func svg*(width, height: int; marks: string): string =
   ## ciska pa pixra be fo `SVG` be'o poi vasru `marks`
   ##   .i ro valsi pe ri cu lojbo
+  ##   .i ku'i le sampu jufra be pa srera cu ponse `lang` to `marks` toi
   ##   .i le dacti poi vasru le pixra cu ponse le cmene ta'i le bangu be le papri to `XIII.6` toi
   "<svg width=\"" & $width & "\" height=\"" & $height & "\" viewBox=\"0 0 " & $width & " " &
       $height & "\" lang=\"jbo\">" & marks & "</svg>"
