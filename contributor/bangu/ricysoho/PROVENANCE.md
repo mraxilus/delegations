@@ -1998,7 +1998,8 @@ ni'o le tricu cu mintu ji'a bu'u lo selci'a poi jibni `DEPTH_MOST`
   .i le jalge na mleca le te kancu be lo jgena poi ro ke'a cu vasru le bavla'i ne'i le mulno tricu
   .i va'o lo nu le jalge cu zmadu `DEPTH_MOST` kei le gerna cu tcidu le mulno pagbu
   .i de'i `2026-12-27` lo nu karbi cu facki no nu frica bu'u `30,000` cunso selci'a
-  .i `12,774` ri cu se tcidu .i `17,226` ri cu dukse fi `DEPTH_MOST`
+  .i `12,774` ri cu se tcidu
+  .i `17,226` ri cu dukse fi `DEPTH_MOST`
 
 ## ni'o ni'o ni'o lo prosa
 
