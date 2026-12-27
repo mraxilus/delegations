@@ -129,7 +129,9 @@ couple/                            the couple as points: stands, turns and dance
 capture/                           each source of a dance as a stream or as spans, live or recorded,
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
-                                   and what a camera and a motion sensor must read off a pose
+                                   what a camera and a motion sensor must read off a pose,
+                                   how a sensor stands in the room, and the one pose that
+                                   all sources together say
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer

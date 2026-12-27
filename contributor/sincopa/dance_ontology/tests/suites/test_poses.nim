@@ -1,0 +1,296 @@
+## Hold settled poses to arms whose places are known, by what each source adds.
+
+{.experimental: "strictFuncs".}
+
+import std/[math, options, random, unittest]
+from std/importutils import privateAccess
+
+import ../../capture/poses {.all.}
+import ../../simulation/vector
+
+
+type Part {.pure.} = enum  #  Define arm of one dancer, and hand of other that it may hold.
+  Shoulder, Elbow, Hand, Held
+
+
+const
+  ARMS = 60  ## Settle so many arms in each law.
+  MOMENTS = 21  ## Hold two seconds, ten moments of each.
+  MIDDLE = MOMENTS div 2  ## Judge moment that has as many before it as after it.
+  BONES = [
+    Bone[Part](base: Part.Shoulder, tip: Part.Elbow, length: 0.29),
+    Bone[Part](base: Part.Elbow, tip: Part.Hand, length: 0.31)]
+  PAIRS = [[Part.Hand, Part.Held]]
+  SPREAD_GUESS = 0.12  ## Let guess of model be so far off, in metres.
+
+
+type Arm = array[MOMENTS, array[Part, Vector]]  #  Define places of one arm over time.
+
+
+func way(rng: var Rand): Vector =
+  ## Draw way, evenly over ball.
+  let
+    height = rng.rand(-1.0..1.0)
+    round = rng.rand(0.0..TAU)
+    across = sqrt(1.0 - height * height)
+  (across * cos(round), across * sin(round), height)
+
+
+func drawn(rng: var Rand): Arm =
+  ## Draw arm that turns slowly at shoulder and at elbow, and holds hand of other.
+  let
+    (axis_a, axis_b) = (rng.way, rng.way)
+    (upper, lower) = (rng.way, rng.way)
+    (rate_a, rate_b) = (rng.rand(-1.0..1.0), rng.rand(-1.0..1.0))
+  for i in 0..<MOMENTS:
+    let t = float(i - MIDDLE) * 0.1
+    result[i][Part.Shoulder] = (0.1 * t, 0.0, 1.4)
+    result[i][Part.Elbow] = result[i][Part.Shoulder] +
+      upper.spunBy(axis_a, cos(rate_a * t), sin(rate_a * t)) * BONES[0].length
+    result[i][Part.Hand] = result[i][Part.Elbow] +
+      lower.spunBy(axis_b, cos(rate_b * t), sin(rate_b * t)) * BONES[1].length
+    result[i][Part.Held] = result[i][Part.Hand]
+
+
+func missed(rng: var Rand, arm: Arm): Arm =
+  ## Put model's guess off arm, by one way for each part through all of window.
+  for part in Part:
+    let off = rng.way * SPREAD_GUESS
+    for i in 0..<MOMENTS: result[i][part] = arm[i][part] + off
+
+
+func toRow(places: array[Part, Vector], spread = SPREAD_GUESS): Row[Part, 3] =
+  ## Say places as model does, with trust that is honest.
+  for part, at in places:
+    result[part] = some(Reading[3](
+      trust: toTrust(spread / sqrt(3.0)),
+      value: [float32(at.x), float32(at.y), float32(at.z)]))
+
+
+func sighted(places: array[Part, Vector]; camera: Vector; chance = 0.95): array[Part, Sight] =
+  ## Say what camera sees of places, each right.
+  for part, at in places:
+    result[part] = Sight(at: camera, way: (at - camera).unit.get, chance: chance)
+
+
+func off(row: Row[Part, 3]; part: Part; at: Vector): float =
+  ## Measure how far settled part stands off its place.
+  let value = row[part].get.value
+  distance((float(value[0]), float(value[1]), float(value[2])), at)
+
+
+const CAMERAS: array[2, Vector] = [(0.0, -4.0, 1.4), (4.0, 0.0, 1.4)]
+  ## Stand two cameras square to each other about arm.
+
+
+suite "Internal: Poses":
+  test "guess that nothing else speaks of stays as it is":
+    var rng = initRand(2101)
+    for _ in 0..<ARMS:
+      let arm = rng.drawn
+      var window = initWindow(MOMENTS, BONES)
+      for i in 0..<MOMENTS: window.guess(i, arm[i].toRow)
+      window.settle
+      for i in 0..<MOMENTS:
+        for part in Part: check window[i].off(part, arm[i][part]) < 1e-4
+
+
+  test "each source that joins brings hand nearer to its place":
+    # Add one camera, sensor on forearm, touch of hand that is known, then second camera.
+    var
+      rng = initRand(2102)
+      misses: array[5, float]
+    for _ in 0..<ARMS:
+      let
+        arm = rng.drawn
+        guess = rng.missed(arm)
+      for sources in 0..4:
+        var window = initWindow(MOMENTS, BONES, cameras = 2, straps = [1], pairs = PAIRS)
+        for i in 0..<MOMENTS:
+          var row = guess[i].toRow
+          if sources >= 3:
+            row[Part.Held] = arm[i].toRow[Part.Held]
+            row[Part.Held].get.trust = toTrust(0.01)
+          window.guess(i, row)
+          if sources >= 1: window.see(0, i, arm[i].sighted(CAMERAS[0]))
+          if sources >= 2:
+            window.point(0, i, (arm[i][Part.Hand] - arm[i][Part.Elbow]).unit)
+          if sources >= 3: window.join(0, i, 0.99)
+          if sources >= 4: window.see(1, i, arm[i].sighted(CAMERAS[1]))
+        window.settle
+        misses[sources] += window[MIDDLE].off(Part.Hand, arm[MIDDLE][Part.Hand]) / ARMS
+    checkpoint $misses
+    for sources in 1..4: check misses[sources] < 0.9 * misses[sources-1]
+    check misses[4] < 0.03
+
+
+  test "sight that is wrong is let go, and one that nobody trusts adds nothing":
+    var rng = initRand(2103)
+    for _ in 0..<ARMS:
+      let
+        arm = rng.drawn
+        guess = rng.missed(arm)
+        astray = arm[MIDDLE][Part.Hand] + rng.way * 0.8
+      var plain, wrong, unseen = initWindow(MOMENTS, BONES, cameras = 2)
+      for i in 0..<MOMENTS:
+        for window in [addr plain, addr wrong, addr unseen]:
+          window[].guess(i, guess[i].toRow)
+          window[].see(0, i, arm[i].sighted(CAMERAS[0]))
+        var sights = arm[i].sighted(CAMERAS[1], chance = 0.0)
+        unseen.see(1, i, sights)
+        if distance(astray, arm[i][Part.Hand]) < 0.5: continue
+        sights[Part.Hand] = Sight(
+          at: CAMERAS[1], chance: 0.6, way: (astray - CAMERAS[1]).unit.get)
+        wrong.see(1, i, sights)
+      plain.settle
+      wrong.settle
+      unseen.settle
+      let at = plain[MIDDLE][Part.Hand].get.value
+      check unseen[MIDDLE][Part.Hand].get.value == at
+      check wrong[MIDDLE].off(Part.Hand, (float(at[0]), float(at[1]), float(at[2]))) < 0.06
+
+
+  test "limbs keep their length, whatever guess has":
+    var rng = initRand(2104)
+    for _ in 0..<ARMS:
+      let
+        arm = rng.drawn
+        guess = rng.missed(arm)
+      var window = initWindow(MOMENTS, BONES)
+      for i in 0..<MOMENTS: window.guess(i, guess[i].toRow)
+      window.settle
+      for i in 0..<MOMENTS:
+        for bone in BONES:
+          let
+            (base, tip) = (window[i][bone.base].get.value, window[i][bone.tip].get.value)
+            long = sqrt((base[0]-tip[0])^2 + (base[1]-tip[1])^2 + (base[2]-tip[2])^2)
+          check abs(long - bone.length) < 0.02
+
+
+  test "sensor turns round forearm that guess has backward along sight":
+    # One camera sees both alike, since elbow bends as far toward it as away from it.
+    #   So model that is honest doubts where hand is, by what lies between two places.
+    var
+      rng = initRand(2105)
+      with_sensor, without = 0.0
+    for _ in 0..<ARMS:
+      var arm: array[Part, Vector]
+      let lean = rng.rand(0.3..0.9)
+      arm[Part.Shoulder] = (0.0, 0.0, 1.4)
+      arm[Part.Elbow] = (0.0, 0.0, 1.4 - BONES[0].length)
+      arm[Part.Hand] = arm[Part.Elbow] +
+        (cos(lean) * BONES[1].length, -sin(lean) * BONES[1].length, 0.0)
+      arm[Part.Held] = arm[Part.Hand]
+      var guess = arm
+      guess[Part.Hand] = arm[Part.Hand] + (0.0, 2.0 * sin(lean) * BONES[1].length, 0.0)
+      for is_worn in [false, true]:
+        var window = initWindow(MOMENTS, BONES, straps = [1])
+        for i in 0..<MOMENTS:
+          var row = guess.toRow
+          row[Part.Hand] = guess.toRow(spread = 0.4)[Part.Hand]
+          window.guess(i, row)
+          window.see(0, i, arm.sighted(CAMERAS[0]))
+          if is_worn: window.point(0, i, (arm[Part.Hand] - arm[Part.Elbow]).unit)
+        window.settle
+        let miss = window[MIDDLE].off(Part.Hand, arm[Part.Hand]) / ARMS
+        if is_worn: with_sensor += miss else: without += miss
+    checkpoint $(without, with_sensor)
+    check without > 0.2
+    check with_sensor < 0.5 * without
+
+
+  test "hands that are joined come together, and those that are not stay apart":
+    var rng = initRand(2107)
+    for _ in 0..<ARMS:
+      var arm = rng.drawn
+      let off = rng.way * 0.15
+      for i in 0..<MOMENTS: arm[i][Part.Held] = arm[i][Part.Hand] + off
+      for (chance, is_joined) in [(0.95, true), (0.02, false)]:
+        var window = initWindow(MOMENTS, BONES, pairs = PAIRS)
+        for i in 0..<MOMENTS:
+          window.guess(i, arm[i].toRow)
+          window.join(0, i, chance)
+        window.settle
+        let
+          (a, b) = (window[MIDDLE][Part.Hand].get.value, window[MIDDLE][Part.Held].get.value)
+          gap = sqrt((a[0]-b[0])^2 + (a[1]-b[1])^2 + (a[2]-b[2])^2)
+        check (gap < 0.05) == is_joined
+        if not is_joined: check gap > 0.13
+
+
+  test "sight that is likelier right pulls harder, and says more":
+    var
+      rng = initRand(2108)
+      misses: array[2, float]
+    for _ in 0..<ARMS:
+      let
+        arm = rng.drawn
+        guess = rng.missed(arm)
+      var trusts: array[3, float]
+      for sure, chance in [0.0, 0.2, 0.95]:
+        var window = initWindow(MOMENTS, BONES)
+        for i in 0..<MOMENTS:
+          window.guess(i, guess[i].toRow)
+          window.see(0, i, arm[i].sighted(CAMERAS[0], chance))
+        window.settle
+        trusts[sure] = float(window[MIDDLE][Part.Shoulder].get.trust)
+        if sure > 0:
+          misses[sure-1] += window[MIDDLE].off(Part.Shoulder, arm[MIDDLE][Part.Shoulder])
+      check abs(trusts[0] - float(toTrust(SPREAD_GUESS / sqrt(3.0)))) < 1e-3
+      check trusts[1] > trusts[0] and trusts[2] > trusts[1]
+      # Sight that is right tells two ways of three, and counts for half.
+      check trusts[2] <= trusts[0] + WEIGHT_SIGHT / SPREAD_SIGHT^2 * 2.0 / 3.0 + 1e-3
+    check misses[1] < misses[0]
+
+
+  test "slope that settling goes down is slope of cost, and no answer costs more than guess":
+    # Draw all sources at odds with each other, so that each term pulls.
+    privateAccess(Window[Part])
+    const step = 1e-5
+    var rng = initRand(2109)
+    for _ in 0..<ARMS:
+      let
+        arm = rng.drawn
+        guess = rng.missed(arm)
+      var window = initWindow(MOMENTS, BONES, cameras = 2, straps = [0, 1], pairs = PAIRS)
+      for i in 0..<MOMENTS:
+        window.guess(i, guess[i].toRow)
+        for camera in 0..1: window.see(camera, i, rng.missed(arm)[i].sighted(CAMERAS[camera], 0.7))
+        for sensor in 0..1: window.point(sensor, i, some(rng.way))
+        window.join(0, i, rng.rand(1.0))
+      var places, slope: Work[Part]
+      for i in 0..<MOMENTS:
+        places.add rng.missed(arm)[i]
+        slope.add default(array[Part, Vector])
+      window.said.weigh(places)
+      window.said.gather(places, slope, as_pull = true)
+      let
+        (moment, part, way) = (rng.rand(MOMENTS - 1), rng.sample([Part.Elbow, Part.Hand]), rng.way)
+        at = places[moment][part]
+      places[moment][part] = at + way * step
+      let above = window.said.cost(places)
+      places[moment][part] = at - way * step
+      let below = window.said.cost(places)
+      check abs((above - below) / (2.0 * step) - dot(slope[moment][part], way)) <
+        1e-3 * max(1.0, norm(slope[moment][part]))
+
+      # Settle, and hold answer to guess.
+      window.settle
+      var guessed: Work[Part]
+      for i in 0..<MOMENTS: guessed.add guess[i]
+      check window.said.cost(window.places) < window.said.cost(guessed)
+
+
+  test "part that model leaves out is not settled, and takes nothing from others":
+    var rng = initRand(2106)
+    let arm = rng.drawn
+    var window = initWindow(MOMENTS, BONES)
+    for i in 0..<MOMENTS:
+      var row = arm[i].toRow
+      row[Part.Hand] = none(Reading[3])
+      window.guess(i, row)
+      window.see(0, i, arm[i].sighted(CAMERAS[0]))
+    window.settle
+    for i in 0..<MOMENTS:
+      check window[i][Part.Hand].isNone
+      check window[i].off(Part.Elbow, arm[i][Part.Elbow]) < 1e-3
