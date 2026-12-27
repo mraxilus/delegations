@@ -46,9 +46,18 @@ ni'o **le vi selgu'a cu cpacu le genturfa'i ta'i pa bakfu
   .i `atlas.lock` cu stodi le bakfu**
   .i le krasi cu du le sorcu po'u `mraxilus/delegations` bu'u `GitHub`
   .i le vasru cu du `contributor/bangu/ricysoho`
-  .i le stodi cu du `68f7f33174fb195c357004b9ce96ef0b64b57f7d`
+  .i le stodi cu du `acf567a7605c09337c6c0cb68a5da092e3299e01`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `ricysoho.nimble` toi
   .i jdima fa lo nu pa nu cikre le genturfa'i cu klama le papri ba lo nu le stodi cu cenba po'o
+
+ni'o **le mintu bakfu cu vasru `crier` ji'a noi ralte le tarmi be lo notci be lo srera to `#1532`
+    toi**
+  .i le vasru cu du `curator/crier`
+  .i `faults.nim` pe `ricysoho` cu nitcu ri
+  .i `Atlas` cu jorne re bakfu pe pa sorcu pa bakfu
+  .i se ki'u bo pa cpedu be `crier` be'o poi se ciska `rictaigau.nimble` cu fliba
+  .i le judri be `crier` cu zvati `nim.cfg`
+  .i le crujva cu du `Prosperity Public License 3.0.0` to `crier.nimble` toi
 
 ni'o **le bakfu cu sabji lo mupli .e lo javni pe `CSS` .e lo cmene ro lojbo papri to `#1605` toi**
   .i `ricysoho/samples` cu vasru vo mupli poi `Architect` cuxna ke'a
@@ -203,6 +212,26 @@ ni'o **va'o lo nu le gerna cu sisti bu'u lo stuzi poi zmadu le krasi be ro valsi
   .i le papri cu pixra ro ju'agri ta'i ro valsi pe le ju'agri po'o
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa ju'agri poi na mulno ne'i pa mulno selfi'i cu pelxu gi'e na xunre
+
+ni'o **le se jdice be pa srera .e le jufra poi se jarco ca lo nu farsni le tanxe cu krasi pa
+    `Notice` pe `crier` to `faults.nim` pe `ricysoho` .e `#1532` toi**
+    Verified by `suites/test_draw.nim`.
+  .i le tcidu cu viska le valsi .e pa sampu jufra .e ro selma'o poi mapti ca lo nu farsni le tanxe
+  .i va'o lo nu le jufra na mulno kei le valsi cu du le romoi valsi poi le gerna pu tcidu ke'a
+      Verified by `suites/test_draw.nim`.
+  .i le re linji pe le tanxe cu krasi `draw.nim` gi'e ciska lo cmene po'o
+  .i le karda pe le valsi cu cusku le mintu srera ta'i lo jufra pe vo'a gi'e pilno no `Notice`
+  .i ki'u bo `Architect` cuxna le tarmi be le karda
+  .i le karda cu cusku le smuni be le valsi ji'a
+  .i le se jdima cu du lo nu pa srera cu se cusku ta'i re jufra
+  .i le jufra poi se jarco ca lo nu farsni cu ponse le bangu poi le prenu pu cuxna ke'a
+  .i le valsi poi lidne ri cu lojbo ne'i le mintu selci'a gi'e ponse no sinxa be lo bangu be vo'a
+  .i le se jdima cu du no da ki'u lo nu no samtci poi bacru cu tcidu le nenri be le tricu
+      Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo le gunka cu pixra le tricu za'u re'u ca ro nu cuxna pa bangu
+      Verified by `browser/suite_editor.nim`.
+  .i ro tricu cu cnino cmene ji'a ca ri Verified by `browser/suite_editor.nim`.
+  .i pa karda poi no genvla cu vasru ke'a cu cusku le krinu ji'a
 
 ni'o **ro pagbu poi no genvla cu vasru ke'a cu karda gi'e se jdice ja'i le velru'e .e le stuzi pe
     vo'a**
@@ -804,6 +833,50 @@ ni'o **`Alt+←` .e `Alt+→` cu cuxna le prula'i .a le bavla'i pagbu be le se c
   .i ki'u bo le re batke cu rinka lo nu le prula'i papri cu se jarco bu'u `Windows` .e `Linux`
   .i ki'u bo pa nu danre poi dukse cu na rinka lo nu le prenu cu cliva le papri
   .i le karda cu ponse le re batke po'u `Earlier part` .e `Later part` mu'i lo degji
+
+## ni'o ni'o ni'o le bangu be le papri
+
+ni'o **ro valsi be le papri cu cusku le bangu be vo'a ta'i `lang` to `#1656` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i le krasi be ro dacti .e `.page` cu ponse le bangu poi le prenu cu cuxna
+  .i pa pagbu poi se ciska ta'i pa drata bangu cu ponse pa `lang` pe vo'a
+  .i mu'a le glico smuni pe le liste to `anglic` toi .e pa jboselci'a to `lojbanic` toi
+  .i pa ckaji mu'u `aria-label` cu ponse le bangu be le dacti
+  .i se ki'u bo le cmene be le tanxe .e le selci'a pe le kunti tanxe cu bartu le tanxe
+  .i le mintu krinu cu rinka lo nu le cmene be pa tricu cu zvati le dacti poi vasru le pixra
+  .i ro linji be fi lo valsi cu na ponse `lang` ki'u lo nu `aria-hidden` cu mipri ri
+  .i le se jdima cu du lo nu no cipra cu facki lo du'u pa cnino glico selci'a cu na ponse `lang`
+
+ni'o **le papri cu cfari ta'i le bangu poi le prenu pu cuxna ke'a .a le pamoi bangu be le samtci to
+    `languageFirst` toi** Verified by `suites/test_editor.nim`.
+  .i pa bangu poi na zvati `CAPTIONS` cu se basti lo glico
+  .i le samtci na ralte pa bangu poi le prenu na cuxna ke'a Verified by `browser/suite_editor.nim`.
+  .i pa se jdima cu du lo nu pa prenu poi pu pilno le papri pu lo nu `0.4.1` cu cfari cu viska lo
+      glico
+  .i ki'u bo le pu papri cu ralte le bangu ca ro nu cfari ji'a va'o lo nu le prenu na cuxna
+  .i se ki'u bo `en` ne'i le vreji cu cusku no da lo du'u xu kau le prenu cu cuxna
+  .i pa nu samcu'a le batke cu banzu
+  .i le remoi se jdima cu du lo nu le glico cmene cu se viska pu lo nu le samtci cu bredi
+  .i ki'u bo `pages/editor.html` cu vasru le glico po'o gi'e lidne le barda samtci poi vasru
+      `CAPTIONS`
+
+ni'o **pa nu cenba le bangu cu galfi ro valsi poi se viska** Verified by `browser/suite_editor.nim`.
+  .i le linji poi se cuxna ne'i le liste be lo se zukte cu stali le ka se cuxna to `rowChosen` toi
+  .i le liste be lo temci cu se ciska za'u re'u va'o lo nu ri kalri
+  .i pa notci poi se cusku ta'i le pu bangu cu se vimcu
+
+ni'o **le calku cu ponse no valsi poi na zvati `CAPTIONS` to `#1656` toi**
+    Verified by `suites/test_editor.nim`.
+  .i le cipra cu tcidu ro selci'a .e ro ckaji pe `pages/editor.html`
+  .i pa selci'a cu du le glico selci'a pe `CAPTIONS` gi'a ponse `lang`
+  .i le notci be le jvoste cu glico po'o
+  .i le genturfa'i cu tcidu ro jboselci'a pe `CAPTIONS` .e `KINDS` .e le krinu be lo srera
+      Verified by `suites/test_editor.nim`.
+  .i ji'a ri cu tcidu ro pagbu be ro jbolinji poi pa fancu pe `editor.nim` cu zbasu ke'a
+      Verified by `suites/test_editor.nim`.
+  .i zoi gy. · .gy. cu sepli le pagbu
+  .i ku'i pa rutni menli cu finti ro ri
+  .i no jbopre poi certu cu pu cipra ri
 
 ## ni'o ni'o ni'o lo lertai pe le papri
 

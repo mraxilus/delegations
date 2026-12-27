@@ -941,10 +941,13 @@ proc runSuite() {.async.} =
     editor.keyed("/")
     expectThat rowsListed() == rows, "opening after search shows rows at rest"
     discard DOCUMENT.querySelector("[data-language=\"jbo\"]").click()
+    let rows_lojban = rowsListed()
+    expectThat rows_lojban.len == rows.len and rows_lojban != rows, "open menu shows its rows in " &
+        "language that person picks there; got `" & $rows_lojban & "`"
     input.keyed("Escape")
     editor.keyed("/")
-    expectThat rowsListed().len == rows.len and rowsListed() != rows, "opening after change of " &
-        "language shows rows in that language"
+    expectThat rowsListed() == rows_lojban, "opening after change of language shows rows in that " &
+        "language"
     discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
     input.keyed("Escape")
     # pa linji cu cenba va'o lo nu le se zukte be ri cu cenba

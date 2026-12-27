@@ -32,6 +32,8 @@ import ./[report, samples, structure]
 
 
 const  # lo stodi pe le cipra pe lo linji
+  MEANING_NONE = CAPTIONS[Caption.None][Language.English]
+    ## le selci'a poi le ctuca cu jarco ke'a va'o lo nu le liste cu vasru no smuni be pa valsi
   WORDS_PUT = [".i", "ni'o", "lu", "li'u", "cu", "ku", "lo", "klama", "zo", "si", "xyz", ".i bo",
       "na", ".ui", "noi", "sei", "to", "toi", "NI'O", "NI'O bo", "ni'o ni'o xi vo", ".I", "§",
       "😀"]
@@ -384,7 +386,8 @@ proc runSuite() {.async.} =
   for k, text in texts:
     let nif = text.nifRead
     expectThat nif == nifs[k], "page reads NIF native build gives: " & text
-    expectThat draw.drawn(nif, "").html == trees[k], "tree draws as native build draws: " & text
+    expectThat draw.drawn(nif, "", Language.English).html == trees[k],
+        "tree draws as native build draws: " & text
   ended "Tree of each case takes NIF and drawing that native build gives"
 
   for text in texts:
@@ -711,8 +714,8 @@ proc runSuite() {.async.} =
             # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
             #   .i se ki'u bo pa linji pe le karda be pa linji cu jarco le glico valsi poi le cnita
             #       cu jarco ke'a
-            shown = if fields[1].endsWith(LESSON_NONE) and fields[4].len > 0:
-                fields[1].replace(LESSON_NONE, fields[4])
+            shown = if fields[1].endsWith(MEANING_NONE) and fields[4].len > 0:
+                fields[1].replace(MEANING_NONE, fields[4])
               else: fields[1]
           expectThat $item.querySelector(".en").textContent.to(cstring) == shown,
               "word part takes gloss native build gives it, and unlisted lujvo glosses of its " &

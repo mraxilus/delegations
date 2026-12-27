@@ -304,6 +304,7 @@ type  # lo klesi pe le se tcidu pe le papri
     figure: tuple[name: string, part: draw.PartDrawn]
       ## le tricu va'o lo nu le ju'agri cu zvati `FIGURES_HELD` to `figurePlaced` toi
     shift_figure: int  ## le stuzi pe `UTF-8` poi le tricu cu cfari bu'u ke'a
+    language_figure: Language  ## le bangu be le sampu jufra pe ro srera ne'i le tricu
     size: FigureSent  ## le cmene .e le ni barda be le tricu
     is_sized: bool  ## `size` cu drani
 
@@ -316,11 +317,13 @@ type  # lo klesi pe le se tcidu pe le papri
   PieceAsked = object  ## pa ju'agri poi le papri cu cpedu le tricu be ke'a .a le linji pe ke'a
     k: int  ## le stuna'u be le ju'agri ne'i le selci'a
     is_drawn: bool  ## le papri cu cpedu ji'a le selpu'i gi'e na cpedu le ni barda po'o
+    language: Language  ## le bangu poi le papri cu jarco ro srera ta'i ke'a
     view: Slice[int]  ## le ganra pagbu be le tricu be'o poi se cpedu
 
   Piece = object  ## le se spuda be pa `PieceAsked`
     k: int
     is_drawn: bool
+    language: Language
     view: Slice[int]
     nif: cstring  ## le linji pe le ju'agri ne'i le selci'a be fi `NIF`
     figure: FigureSent
@@ -697,6 +700,8 @@ proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
   ## morji lo du'u ro panzi be `node` cu se pixra ta'i `text` gi'e jdice lo du'u ri cnino
 proc replaced(node, child: JsObject) {.importjs: "#.replaceChildren(#)".}
   ## basti ro panzi be le dacti `child`
+proc copied(node, source: JsObject) {.importjs: "#.append(...#.cloneNode(true).childNodes)".}
+  ## jmina pa fukpi be ro panzi be `source` be'o `node`
 proc closest(node: JsObject, selector: cstring): JsObject {.importjs: "#.closest(#)".}
   ## dunda le dacti poi mapti `selector` gi'e vasru `node`
 proc attribute(node: JsObject, name, value: cstring) {.importjs: "#.setAttribute(#, #)".}
@@ -773,6 +778,9 @@ proc laterUntimed(handler: proc(), milliseconds: int): int {.importjs: "setTimeo
   ## gunka `handler` ba lo temci gi'e na ralte le temci to `later` toi
 proc unlater(id: int) {.importjs: "clearTimeout(#)".}
   ## rivbi pa nu gunka ba lo temci
+proc languagesAsked(): seq[cstring] {.importjs:
+  "Array.from(navigator.languages || [navigator.language || ''])".}
+  ## ro bangu poi le samtci cu cpedu ke'a ta'i le porsi
 proc isStill(): bool {.importjs:
   "!!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)".}
   ## jdice lo du'u le prenu cu cpedu lo nu no da muvdu
@@ -1568,15 +1576,16 @@ proc stepped() =
   IS_READING = false
 
 
-proc figurePlaced(paragraph: Paragraph, text: string, at: int) =
+proc figurePlaced(paragraph: Paragraph, text: string, at: int, language: Language) =
   ## punji le tricu be le ju'agri poi cfari bu'u `at` ta'i `UTF-8` to `#1489` toi
   ##   .i ti gunka no da va'o lo nu le gunka ca'o ralte le tricu be le mintu stuzi
   ##   .i ki'u bo ro nu muvdu ta'i le ganra cu cpedu le selpu'i be pa cnino pagbu
   ##   .i le gunka cu ralte le tricu be `FIGURES_MOST` ju'agri po'o
   ##   .i ki'u bo le tricu be ro ju'agri pe `Alice` cu barda
-  if paragraph in FIGURES_HELD and paragraph.shift_figure == at: return
-  paragraph.figure = draw.figure(paragraph.nifAt(text, at))
-  paragraph.shift_figure = at
+  if paragraph in FIGURES_HELD and paragraph.shift_figure == at and
+      paragraph.language_figure == language: return
+  paragraph.figure = draw.figure(paragraph.nifAt(text, at), language)
+  (paragraph.shift_figure, paragraph.language_figure) = (at, language)
   template part: untyped = paragraph.figure.part  # ti na fukpi ro selpu'i to `STYLE.md §7` toi
   paragraph.size = FigureSent(name: cstring(paragraph.figure.name), width: part.width,
       height: part.height, marks: "")
@@ -1594,7 +1603,7 @@ proc pieceMade(job: var Job, ask: PieceAsked, is_nif: bool): Piece =
   ##   .i va'o lo nu `ask.is_drawn` na jetnu kei le gunka cu benji le ni barda be le tricu po'o
   ##   .i le ni barda na se srana le stuzi be le ju'agri
   ##   .i se ki'u bo le ni barda cu se kanji pa roi po'o
-  result = Piece(k: ask.k, is_drawn: ask.is_drawn, view: ask.view, nif: "")
+  result = Piece(k: ask.k, is_drawn: ask.is_drawn, language: ask.language, view: ask.view, nif: "")
   if not job.isHeld(ask.k): discard job.paragraphRead(ask.k, Inf)
   let
     paragraph = PARAGRAPHS_HELD[job.keys[ask.k]]
@@ -1602,7 +1611,8 @@ proc pieceMade(job: var Job, ask: PieceAsked, is_nif: bool): Piece =
   if is_nif:
     result.nif = cstring(paragraph.nifAt(job.keys[ask.k], at))
     return
-  if ask.is_drawn or not paragraph.is_sized: paragraph.figurePlaced(job.keys[ask.k], at)
+  if ask.is_drawn or not paragraph.is_sized:
+    paragraph.figurePlaced(job.keys[ask.k], at, ask.language)
   result.figure = paragraph.size
   if ask.is_drawn: result.figure.marks = cstring(draw.marks(paragraph.figure.part, ask.view))
 
@@ -1813,14 +1823,6 @@ proc placeNames(model: Model, lookups: Lookups, lettering: Lettering, texts: var
 proc said(caption: Caption): cstring =
   ## le cmene pe le papri pe lo nu ciska ta'i le bangu poi se cuxna
   cstring(CAPTIONS[caption][LANGUAGE_SHOWN])
-
-
-proc voiced(node: JsObject): JsObject =
-  ## `node` poi se ciska ta'i le bangu poi se cuxna
-  ##   .i le ctuca cu glico
-  ##   .i ku'i le cmene pe le papri pe lo nu ciska cu ka'e lojbo
-  if LANGUAGE_SHOWN == Language.Lojban: node.attribute("lang", "jbo")
-  node
 
 
 
@@ -3088,24 +3090,20 @@ proc toMeaning(text: cstring): Option[Found] =
       is_english: is_lujvo and entry[3].to(bool)))
 
 
-proc glossed(word: Word, found: Option[Found]): cstring =
+proc glossed(word: Word, found: Option[Found]): Option[cstring] =
   ## le glico valsi be pa valsi poi le ctuca cu jarco ke'a ne'i le liste be ro pagbu
-  ##   .i pa valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu jarco le valsi poi le genturfa'i cu
-  ##       tcidu ke'a ta'i ke'a
   ##   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi poi le cnita cu jarco ke'a
   ##       to `#1415D1 b` toi
-  let
-    parts = if found.isNone: word.glossParts else: ""
-    gloss =
-      if found.isSome and found.get.gloss.lengthUnits > 0: found.get.gloss
-      elif parts.len > 0: cstring(parts)
-      else: cstring(LESSON_NONE)
-  if word.sign_s >= 0: word.spoken & cstring(" · ") & gloss else: gloss
+  let parts = if found.isNone: word.glossParts else: ""
+  if found.isSome and found.get.gloss.lengthUnits > 0: some(found.get.gloss)
+  elif parts.len > 0: some(cstring(parts))
+  else: none(cstring)
 
 
-proc taughtKind(view: View, bar: int): (cstring, cstring) =
+proc taughtKind(view: View, bar: int): (cstring, Option[cstring]) =
   ## le glico cmene .e le glico selci'a be pa linji
   ##   .i le selci'a cu du lo smuni pe le liste va'o lo nu le liste cu vasru ke'a to `D1 c` toi
+  ##   .i no selci'a va'o lo nu le liste na vasru le valsi poi jarco le klesi
   template model: untyped = view.model
   let
     seen = model.bars[bar]
@@ -3113,18 +3111,18 @@ proc taughtKind(view: View, bar: int): (cstring, cstring) =
   case lesson.basis
   of Basis.Name:
     let found = cstring(lesson.lojban).toMeaning
-    if found.isSome: return (found.get.gloss, found.get.definition)
-    (cstring(lesson.english), cstring(lesson.text))
+    if found.isSome: return (found.get.gloss, some(found.get.definition))
+    (cstring(lesson.english), some(cstring(lesson.text)))
   of Basis.Marker:
     var glosses: seq[string]
     for k in seen.first .. seen.last: glosses.add $model.words[k].gloss
     let
       word = model.words[seen.first + glosses.marking(Category(seen.category), 0, glosses.high)]
       found = word.spoken.toMeaning
-    if found.isNone: return (cstring(lesson.english), cstring(LESSON_NONE))
+    if found.isNone: return (cstring(lesson.english), none(cstring))
     (cstring(lesson.english),
-        cstring(shownMarker($word.spoken, $found.get.gloss, $found.get.definition)))
-  of Basis.Own: (cstring(lesson.english), cstring(lesson.text))
+        some(cstring(shownMarker($word.spoken, $found.get.gloss, $found.get.definition))))
+  of Basis.Own: (cstring(lesson.english), some(cstring(lesson.text)))
 
 
 proc returned(should_show = true)
@@ -3161,9 +3159,22 @@ proc rowed(row: JsObject, key: Key) =
 
 
 proc lojbanic(node: JsObject): JsObject =
-  ## `node` poi se ciska ta'i la lojban. ne'i le glico ctuca
+  ## `node` poi se ciska ta'i la lojban. ne'i ro bangu be le papri
   node.attribute("lang", "jbo")
   node
+
+
+proc anglic(node: JsObject): JsObject =
+  ## `node` poi se ciska ta'i lo glico ne'i ro bangu be le papri
+  ##   .i lo glico valsi .e lo smuni pe le liste cu na se fanva
+  node.attribute("lang", "en")
+  node
+
+
+proc meaningShown(tag, class_name: cstring, text: Option[cstring]): JsObject =
+  ## pa dacti poi jarco pa glico smuni .a lo du'u no liste cu vasru pa smuni
+  if text.isSome: spanned(tag, class_name, text.get).anglic
+  else: spanned(tag, class_name, said(Caption.None))
 
 
 proc listed(view: View, bar: int): JsObject =
@@ -3181,11 +3192,11 @@ proc listed(view: View, bar: int): JsObject =
   result.attribute("data-b", cstring($bar))
   swatch.styled("--k", HUE_CATEGORY[category])
   top.append spanned("span", "kind", cstring(LESSON_KIND[category].lojban)).lojbanic
-  top.append spanned("span", "en", english)
+  top.append spanned("span", "en", english).anglic
   top.append spanned("q", "",
       model.text.slice(model.words[seen.first].s, model.words[seen.last].e)).lojbanic
   body.append top
-  body.append spanned("span", "what", text)
+  body.append meaningShown("span", "what", text)
   result.append swatch
   result.append body
   result.rowed(Key(view: view, is_word: false, index: bar))
@@ -3197,12 +3208,19 @@ proc worded(view: View, index: int): JsObject =
     word = view.model.words[index]
     top = spanned("span", "top")
     body = created("span")
+    taught = spanned("span", "en")
     found = word.spoken.toMeaning
   result = created("li")
   result.attribute("data-p", cstring($index))
   top.append spanned("b", cstring("w " & $CLASS_GROUP[Group(word.group)]), word.text).lojbanic
   top.append spanned("span", "sel", word.gloss)
-  top.append spanned("span", "en", word.glossed(found))
+  # pa valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu jarco le valsi poi le genturfa'i cu tcidu
+  #     ke'a
+  if word.sign_s >= 0:
+    taught.append spanned("span", "", word.spoken).lojbanic
+    taught.append texted(" · ")
+  taught.append meaningShown("span", "", word.glossed(found))
+  top.append taught
   body.append top
   result.append spanned("i", "sw dotted")
   result.append body
@@ -3214,7 +3232,7 @@ proc pathed(view: View, bars: seq[int]): JsObject =
   ##   .i ro linji cu cuxna vo'a ca lo nu samcu'a
   result = spanned("nav", "path")
   if bars.len == 0: return
-  result.append spanned("span", "", said(Caption.In)).voiced
+  result.append spanned("span", "", said(Caption.In))
   # le papri cu ciska le stuzi be pa sumti ne'i le batke be ri
   let names = view.texts.places
   for bar in bars:
@@ -3326,7 +3344,7 @@ proc tabled(view: View, card: JsObject, index: int) =
   let
     letters = model.lettersHead(view.lookups, cached, index)
     table = spanned("table", "places")
-  table.append spanned("caption", "heading", said(Caption.Here)).voiced
+  table.append spanned("caption", "heading", said(Caption.Here))
   for position in 1 .. count:
     let
       place = position.toPlace(conversions)
@@ -3336,7 +3354,7 @@ proc tabled(view: View, card: JsObject, index: int) =
       cell = spanned("td", "name", cstring(name.get("")))
     row.attribute("data-place", cstring($position))
     row.append spanned("th", "", cstring(numbered(letters, position)))
-    row.append cell.voiced
+    row.append cell
     var
       fillers: seq[string]
       bar = none(int)
@@ -3347,7 +3365,7 @@ proc tabled(view: View, card: JsObject, index: int) =
           model.words[found.last].e)
       if text notin fillers: fillers.add text
       if bar.isNone: bar = view.lookups.sumtiBar(found)
-    if fillers.len == 0: row.append spanned("td", "none", said(Caption.NotSaid)).voiced
+    if fillers.len == 0: row.append spanned("td", "none", said(Caption.NotSaid))
     else:
       # pa batke ne'i le liste cu cuxna le sumti gi'e na galfi le tarmi be le liste
       let
@@ -3373,7 +3391,7 @@ proc located(view: View, card: JsObject, bar: int) =
     let letters = model.lettersHead(view.lookups, cached, found.head)
     card.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, letters, found.position,
         found.place, model.selbri(view.lookups, found), $model.words[found.head].spoken,
-        found.placeName))).voiced
+        found.placeName)))
 
 
 proc acting(card: JsObject, key: Key) =
@@ -3390,7 +3408,7 @@ proc acting(card: JsObject, key: Key) =
     button.attribute("type", "button")
     button.attribute("data-action", cstring($action))
     button.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
-    button.append spanned("span", "", said(caption)).voiced
+    button.append spanned("span", "", said(caption))
     button.append keyed(action.shownKey)
     capture action:
       button.listened("click", Work.Controls, proc(event: JsObject) =
@@ -3413,7 +3431,6 @@ proc closing(): JsObject =
   result.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     acted(Action.Close))
-  discard result.voiced
 
 
 proc noted(view: View, card: JsObject, index: int) =
@@ -3432,7 +3449,7 @@ proc noted(view: View, card: JsObject, index: int) =
     if line notin lines: lines.add line
   if lines.len == 0: return
   let note = spanned("div", "note")
-  for line in lines: note.append spanned("p", "", cstring(line)).voiced
+  for line in lines: note.append spanned("p", "", cstring(line))
   card.append note
 
 
@@ -3443,10 +3460,9 @@ proc entried(card: JsObject, definition: cstring) =
     entry = spanned("details", "entry")
     credit = spanned("p", "credit", "From the word lists of the Logical Language Group, Inc. " &
         "The lists are preliminary.")
-  entry.append spanned("summary", "", said(Caption.Entry)).voiced
-  entry.append spanned("p", "", definition)
-  credit.attribute("lang", "en")
-  entry.append credit
+  entry.append spanned("summary", "", said(Caption.Entry))
+  entry.append spanned("p", "", definition).anglic
+  entry.append credit.anglic
   card.append entry
 
 
@@ -3476,7 +3492,7 @@ proc faulted(view: View, index: int): JsObject =
     is_deep = not is_refused and stop.is_deep
     spoken = $word.text
     title = spanned("span", "title",
-        cstring(problemTitle(LANGUAGE_SHOWN, spoken, is_refused, is_deep))).voiced
+        cstring(problemTitle(LANGUAGE_SHOWN, spoken, is_refused, is_deep)))
     top = spanned("div", "top")
     row = spanned("div", "actions")
     remove = spanned("button", "danger")
@@ -3488,7 +3504,7 @@ proc faulted(view: View, index: int): JsObject =
   result.append top
   if is_refused:
     result.append spanned("p", "meaning",
-        cstring(REASONS_WORD[Refusal(word.refusal)][LANGUAGE_SHOWN])).voiced
+        cstring(REASONS_WORD[Refusal(word.refusal)][LANGUAGE_SHOWN]))
   else:
     let
       found = word.spoken.toMeaning
@@ -3497,25 +3513,25 @@ proc faulted(view: View, index: int): JsObject =
     meaning.append spanned("b", "", word.text).lojbanic
     meaning.append texted(" · ")
     meaning.append(if found.isSome and found.get.gloss.lengthUnits > 0:
-        spanned("span", "", found.get.gloss)
-      else: spanned("span", "", said(Caption.None)).voiced)
+        spanned("span", "", found.get.gloss).anglic
+      else: spanned("span", "", said(Caption.None)))
     result.append meaning
     if is_deep:
       waited.append spanned("p", "",
-          cstring(REASONS_UNIT[RefusalText.Depth][LANGUAGE_SHOWN])).voiced
+          cstring(REASONS_UNIT[RefusalText.Depth][LANGUAGE_SHOWN]))
     else:
-      waited.append spanned("span", "heading", said(Caption.Waited)).voiced
+      waited.append spanned("span", "heading", said(Caption.Waited))
       waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, stop.wanted.mapIt($it),
-          stop.expected.mapIt($it)))).voiced
+          stop.expected.mapIt($it))))
     result.append waited
   # pa valsi poi se cuxna ne'i le selci'a cu se vimcu ta'i le batke po'u `Delete` ji'a
   #   .i le batke cu se jarco va'o lo nu ri jetnu po'o to `#1561` toi
   let chosen = selectionOffsets()
   remove.append spanned("span", "",
-      cstring(removeLabel(LANGUAGE_SHOWN, spoken, is_refused))).voiced
+      cstring(removeLabel(LANGUAGE_SHOWN, spoken, is_refused)))
   if chosen.isSome and chosen.get[0] == view.s + word.s and chosen.get[1] == view.s + word.e:
     remove.append keyed("Del")
-  structure.append spanned("span", "", said(Caption.ShowStructure)).voiced
+  structure.append spanned("span", "", said(Caption.ShowStructure))
   structure.append keyed(Action.Structure.shownKey)
   structure.attribute("data-action", cstring($Action.Structure))
   structure.attribute("aria-keyshortcuts", cstring(ariaKeys(Action.Structure)))
@@ -3529,13 +3545,13 @@ proc faulted(view: View, index: int): JsObject =
     discard event.stopPropagation()
     shownInStructure())
   result.append row
-  let raw = spanned("p", "raw", cstring(
-    if is_refused:
-      "srera · " & spoken & " · " & Refusal(word.refusal).spelling &
-          (if word.detail.lengthUnits > 0: " · " & $word.detail else: "")
-    else: rawLine(some(spoken), stop.wanted.mapIt($it), $stop.rule, is_deep)))
-  raw.attribute("lang", "jbo")
-  result.append raw
+  # le cmene be le klesi be le srera cu glico ta'i le cmene pe `CLL`
+  let raw = spanned("p", "raw", cstring(if is_refused: "srera · " & spoken & " · "
+      else: rawLine(some(spoken), stop.wanted.mapIt($it), $stop.rule, is_deep)))
+  if is_refused:
+    raw.append spanned("span", "", cstring(Refusal(word.refusal).spelling)).anglic
+    if word.detail.lengthUnits > 0: raw.append texted(cstring(" · ") & word.detail)
+  result.append raw.lojbanic
 
 
 proc sided(flow: Flow)
@@ -3550,7 +3566,8 @@ proc cardShown(card: JsObject) =
   let line = byId("card-said")
   line.emptied
   for part in card.queryAll(".title, .titles .kind, .meaning"):
-    let said = spanned("span", "", part.textContent.to(cstring))
+    let said = spanned("span", "")
+    said.copied part  # pa pagbu cu ka'e vasru re bangu
     if part.hasAttribute("lang"): said.attribute("lang", part.attributeOf("lang"))
     line.append said
     line.append texted(". ")
@@ -3573,11 +3590,11 @@ proc carded(flow: Flow, key: Option[Key]) =
     if start.isNull or not start.changedTo(cstring($LANGUAGE_SHOWN)): return
     let
       hint = spanned("span", "hint")
-    start.replaced spanned("span", "", said(Caption.Start)).voiced
+    start.replaced spanned("span", "", said(Caption.Start))
     hint.append texted(" ")
     hint.append keyed(Action.Wider.shownKey)
     hint.append texted(" ")
-    hint.append spanned("span", "", said(Caption.StartKey)).voiced
+    hint.append spanned("span", "", said(Caption.StartKey))
     hint.append texted(".")
     start.append hint
     return
@@ -3627,34 +3644,35 @@ proc carded(flow: Flow, key: Option[Key]) =
     title.attribute("data-chosen", cstring("w" & $chosen.index))
     titles.append title.lojbanic
     titles.append spanned("span", "kind",
-        cstring(KINDS[group][LANGUAGE_SHOWN] & " · " & wordClass($word.gloss))).voiced
+        cstring(KINDS[group][LANGUAGE_SHOWN] & " · " & wordClass($word.gloss)))
     if is_signed:
       # ro valsi poi le sinxa cu sinxa ke'a cu ponse pa smuni to `D3 a` pe `#1101` toi
       for k in 0..<model.words.len:
         template other: untyped = model.words[k]
         if other.sign_s != word.sign_s or other.sign_e != word.sign_e: continue
-        let meaning = other.spoken.toMeaning
-        card.append spanned("p", cstring(if meaning.isSome: "key meaning" else: "key meaning none"),
-            if meaning.isSome: other.spoken & cstring(" · ") & meaning.get.gloss
-            else: other.spoken & cstring(" · " & LESSON_NONE))
+        let
+          meaning = other.spoken.toMeaning
+          line = spanned("p", cstring(if meaning.isSome: "key meaning" else: "key meaning none"))
+        line.append spanned("span", "", other.spoken).lojbanic
+        line.append texted(" · ")
+        line.append meaningShown("span", "", if meaning.isSome: some(meaning.get.gloss)
+            else: none(cstring))
+        card.append line
     elif found.isSome and found.get.gloss.lengthUnits > 0:
-      card.append spanned("p", "key meaning", found.get.gloss)
-    else: card.append spanned("p", "key meaning none", said(Caption.None)).voiced
+      card.append spanned("p", "key meaning", found.get.gloss).anglic
+    else: card.append spanned("p", "key meaning none", said(Caption.None))
     let shown_parts = word.partsShown
     if shown_parts.len > 0:
       # ro lujvo cu jarco pa linji ro pagbu .e le glico valsi be ri to `#1415D2 b` toi
       let parts = spanned("div", "parts")
-      parts.append spanned("span", "heading", said(Caption.Parts)).voiced
+      parts.append spanned("span", "heading", said(Caption.Parts))
       for (part, gloss) in shown_parts:
         let row = spanned("p", "part")
         if part.lengthUnits > 0:
           let group = ($part).readWord.toGroup
           row.append spanned("b", cstring("w ") & CLASS_GROUP[group], part).lojbanic
         if part.lengthUnits > 0 and gloss.lengthUnits > 0: row.append texted(" · ")
-        if gloss.lengthUnits > 0:
-          let english = spanned("span", "en", gloss)
-          english.attribute("lang", "en")
-          row.append english
+        if gloss.lengthUnits > 0: row.append spanned("span", "en", gloss).anglic
         parts.append row
       card.append parts
     view.tabled(card, chosen.index)
@@ -3677,15 +3695,15 @@ proc carded(flow: Flow, key: Option[Key]) =
     titles.append title.lojbanic
     kind.append spanned("span", "", cstring(LESSON_KIND[category].lojban)).lojbanic
     kind.append texted(" · ")
-    kind.append spanned("span", "", english)
+    kind.append spanned("span", "", english).anglic
     titles.append kind
-    card.append spanned("p", "meaning", text)
+    card.append meaningShown("p", "meaning", text)
     let fills = spanned("div", "note")
     view.located(fills, chosen.index)
     if fills.childElementCount.to(int) > 0: card.append fills
     let parts = view.parted(chosen.index)
     if parts.len > 0:
-      card.append spanned("span", "heading", said(Caption.Parts)).voiced
+      card.append spanned("span", "heading", said(Caption.Parts))
       for part in parts:
         list.append(if part.is_word: view.worded(part.index) else: view.listed(part.index))
       card.append list
@@ -7717,15 +7735,32 @@ proc lined(is_behind: bool) =
   if not DRAWING.isNil: DRAWING.sided
 
 
-proc spoke(language: Language, is_drawn = true) =
+proc listed(query: cstring, name_row: cstring = "")
+
+
+proc rowChosen(): cstring
+
+
+proc treeLabeled(view: View)
+
+
+proc curveTimed*()
+
+
+proc spoke(language: Language, is_chosen = true) =
   ## cuxna le bangu pe ro cmene gi'e ralte ri
   ##   .i ro stuzi poi vasru `data-caption` cu ciska le cmene ta'i le bangu
   ##   .i ro stuzi poi vasru `data-label` cu ponse le cmene ta'i le bangu ne'i `aria-label`
   ##   .i ro tanxe poi vasru `data-hint` cu ponse le cmene ta'i le bangu ne'i `placeholder`
-  ##   .i va'o lo nu `is_drawn` jetnu kei le papri cu rapypixra le se tcidu
+  ##   .i va'o lo nu `is_chosen` cu jetnu kei le papri cu rapypixra le se tcidu gi'e ralte le bangu
+  ##   .i ki'u bo pa bangu poi le prenu na cuxna ke'a cu cenba ca lo nu le samtci cu cpedu pa drata
+  ##   .i le liste be lo se zukte cu se pixra za'u re'u gi'e ralte le se cuxna va'o lo nu ri kalri
+  ##   .i va'o lo nu le liste be lo temci cu kalri kei ri cu se ciska za'u re'u
+  ##   .i pa notci poi se cusku ta'i le pu bangu cu se vimcu
   LANGUAGE_SHOWN = language
   let code = cstring($language)
-  storedTo(KEY_LANGUAGE, code)
+  if is_chosen: storedTo(KEY_LANGUAGE, code)
+  DOCUMENT_PAGE.documentElement.attribute("lang", code)
   for node in DOCUMENT_PAGE.queryAll(".page"): node.attribute("lang", code)
   for node in DOCUMENT_PAGE.queryAll("[data-caption]"):
     node.textContent = cstring(CAPTIONS[parseEnum[Caption]($node.attributeOf("data-caption"))][
@@ -7739,8 +7774,16 @@ proc spoke(language: Language, is_drawn = true) =
   for node in DOCUMENT_PAGE.queryAll("[data-language]"):
     node.attribute("aria-pressed", if node.attributeOf("data-language") == code: cstring("true")
         else: cstring("false"))
-  byId("editor").attribute("data-blank", said(Caption.Blank))
-  if is_drawn: redrawn()
+  if not is_chosen: return
+  redrawn()
+  # le nu pixra cu pencu lo tricu poi jibni le se viska po'o
+  if not DRAWING.isNil:
+    for view in DRAWING.views:
+      if not view.tree.isNil: view.treeLabeled
+  byId("notice").textContent = ""
+  if IS_CURVE_SHOWN: curveTimed()
+  if not byId("palette-back").hidden.to(bool):
+    listed(byId("palette-input").value.to(cstring), rowChosen())
 
 
 
@@ -7786,7 +7829,7 @@ proc boxed(view: View, bar: int, path: seq[int]): JsObject =
   result.attribute("data-b", cstring($bar))
   result.attribute("tabindex", "0")
   result.attribute("role", "button")
-  head.append spanned("span", "lab", cstring(model.boxName(view.lookups, bar))).voiced
+  head.append spanned("span", "lab", cstring(model.boxName(view.lookups, bar)))
   head.append texted(" ")
   head.append spanned("span", "rule", seen.rule)
   result.append head
@@ -7807,7 +7850,7 @@ proc boxed(view: View, bar: int, path: seq[int]): JsObject =
     leaf.attribute("role", "button")
     leaf.append spanned("span", cstring("w " & $CLASS_GROUP[Group(word.group)]), word.text).lojbanic
     leaf.append spanned("span", "sm", cstring($word.gloss & (if role.len > 0:
-        " · " & role else: ""))).voiced
+        " · " & role else: "")))
     row.append leaf
   result.append row
 
@@ -7870,7 +7913,8 @@ proc nearIn(nodes: seq[JsObject], low, high: float): Slice[int] =
 proc treeInit(view: View) =
   ## zbasu le tricu poi na pu se cpacu gi'e ponse le ni clani poi se smadi to `HEIGHT_TREE` toi
   let host = spanned("figure", "part")
-  host.innerHTML = cstring(draw.svg(0, 0, "", ""))
+  host.attribute("role", "img")
+  host.innerHTML = cstring(draw.svg(0, 0, ""))
   host.styled("height", cstring($HEIGHT_TREE & "px"))
   view.tree = TreeShown(host: host, svg: host.firstChild, name: "", held: 1..0)
 
@@ -7878,9 +7922,11 @@ proc treeInit(view: View) =
 proc treeLabeled(view: View) =
   ## le tricu be le ju'agri cu ponse le cmene poi vasru le stuna'u be le ju'agri
   ##   .i pa samtci poi tcidu fi pa prenu poi na viska cu cusku ri
+  ##   .i ri cu zvati le dacti poi vasru le pixra ki'u lo nu le pixra cu lojbo ne'i ro bangu be le
+  ##       papri
   view.tree.at = view.at
-  view.tree.svg.attributeKept("aria-label",
-      cstring("le " & $(view.at + 1) & "moi ju'agri: ").join(view.tree.name))
+  view.tree.host.attributeKept("aria-label",
+      cstring(treeTitle(LANGUAGE_SHOWN, view.at, $view.tree.name)))
 
 
 proc groupSized(g: int) =
@@ -8091,11 +8137,12 @@ proc treesAsked(host: JsObject): seq[PieceAsked] =
     let view = DRAWING.views[k]
     if view.model.is_moved: continue
     let wanted = view.viewWanted(width)
-    if wanted.isSome: return @[PieceAsked(k: k, is_drawn: true, view: wanted.get)]
+    if wanted.isSome:
+      return @[PieceAsked(k: k, is_drawn: true, language: LANGUAGE_SHOWN, view: wanted.get)]
   var length = 0
   for k, view in DRAWING.views:
     if view.tree.is_sized or view.model.is_moved: continue
-    result.add PieceAsked(k: k)
+    result.add PieceAsked(k: k, language: LANGUAGE_SHOWN)
     length += view.model.text.lengthUnits
     if length >= LENGTH_PIECES: return
 
@@ -8162,7 +8209,8 @@ proc piecesAsked() =
   if is_nif: asks = linesAsked(if is_placed: host.linesNear else: 0..0)
   elif is_placed: asks = host.treesAsked
   elif not DRAWING.views[0].model.is_moved:
-    asks = @[PieceAsked(k: 0, is_drawn: true, view: 0..(2 * host.clientWidth.to(int)))]
+    asks = @[PieceAsked(k: 0, is_drawn: true, language: LANGUAGE_SHOWN,
+        view: 0..(2 * host.clientWidth.to(int)))]
   if asks.len == 0:
     if not IS_NIF_WANTED or DRAWING.views.anyIt(not it.isHeldNif): return
     IS_NIF_WANTED = false
@@ -8211,7 +8259,8 @@ proc treeTaken(view: View, piece: Piece) =
   tree.svg.attributeKept("viewBox", cstring("0 0 ").join(width).join(" ").join(height))
   (tree.name, tree.width, tree.is_sized) = (sent.name, sent.width, true)
   view.treeLabeled
-  if not piece.is_drawn: return
+  # le prenu cu ka'e cuxna pa drata bangu ze'a lo nu le papri cu denpa le se spuda
+  if not piece.is_drawn or piece.language != LANGUAGE_SHOWN: return
   (tree.moves, tree.held) = (view.moves, piece.view)
   tree.svg.innerHTML = sent.marks
   tree.svg.countedWithin
@@ -8291,7 +8340,7 @@ proc structured() =
           else: cstring(model.boxName(view.lookups, bar)))
       button.attribute("type", "button")
       button.attribute("data-b", cstring($bar))
-      trail.append button.voiced
+      trail.append button
   else: boxes.emptied
   piecesLater()
 
@@ -8716,7 +8765,7 @@ proc curveDrawn() =
       SHARES_FRAME.oneInHundred.fixed(1) & " ms · " & cstring($count) & " " &
       said(Caption.FramesCounted)
   byId("frames-span").textContent = cstring("· 0–") & ms_full.fixed(0) & " ms" &
-      (if IS_CURVE_LOG: cstring(" · log") else: cstring(""))
+      (if IS_CURVE_LOG: cstring(" · ") & said(Caption.FramesLogarithm) else: cstring(""))
 
 
 proc rendered(event: JsObject) =
@@ -8846,7 +8895,7 @@ proc wiredEditorPage() =
   for node in DOCUMENT_PAGE.queryAll("[data-language]"):
     let code = node.attributeOf("data-language")
     capture code:
-      node.listened("click", Work.Controls, proc(event: JsObject) = spoke(toLanguage($code)))
+      node.listened("click", Work.Controls, proc(event: JsObject) = spoke(languageFirst($code, [])))
   for node in DOCUMENT_PAGE.queryAll("[data-lines]"):
     let lines = node.attributeOf("data-lines")
     capture lines:
@@ -8867,7 +8916,7 @@ proc wiredEditorPage() =
   # `macOS` cu pilno `Ctrl+↑` .e `Ctrl+↓`
   #   .i se ki'u bo le liste be lo batke cu mipri ri ca ti
   for node in DOCUMENT_PAGE.queryAll(".other"): node.hidden = IS_APPLE
-  spoke(toLanguage($storedAt(KEY_LANGUAGE)), false)
+  spoke(languageFirst($storedAt(KEY_LANGUAGE), languagesAsked().mapIt($it)), is_chosen = false)
 
 
 
@@ -8938,11 +8987,11 @@ proc cardLookedUp(spoken: cstring, found: Found, reading: Reading) =
     titles = spanned("div", "titles")
   titles.append spanned("span", cstring("title w " & $CLASS_GROUP[group]), spoken).lojbanic
   titles.append spanned("span", "kind", cstring(KINDS[group][LANGUAGE_SHOWN] & " · " &
-      reading.toGloss)).voiced
+      reading.toGloss))
   top.append titles
   top.append closing()
   card.append top
-  card.append spanned("p", "key meaning", found.gloss)
+  card.append spanned("p", "key meaning", found.gloss).anglic
   card.entried(found.definition)
   card.cardShown
 
@@ -9024,16 +9073,18 @@ proc lineFirst(text: cstring): cstring = text.lineFirst(LABEL_MOST)
   ## le cmene be pa se ciska ne'i le liste be lo se zukte
 
 
-proc rowed(list: JsObject, label, state, key: cstring, act: proc()): JsObject =
+proc rowed(list: JsObject, name, label, state, key: cstring, act: proc()): JsObject =
   ## jmina pa linji be le liste be lo se zukte poi zukte `act` ca lo nu cuxna ke'a
+  ##   .i `name` cu cmene le linji ne'i ro bangu be le papri to `rowChosen` toi
   ##   .i `state` cu cusku le se zukte mu'u zoi gy. on .gy. .a lo kunti selci'a
   ##   .i `key` cu ctuca le batke pe le se zukte .a lo kunti selci'a
   result = spanned("div", "row")
   result.attribute("role", "option")
   result.attribute("tabindex", "-1")
   result.attribute("id", cstring("palette-row-" & $ROWS.len))
-  result.append spanned("span", "", label).voiced
-  result.append spanned("span", "k", state).voiced
+  result.attribute("data-row", name)
+  result.append spanned("span", "", label)
+  result.append spanned("span", "k", state)
   if key.lengthUnits > 0: result.append spanned("kbd", "", key)
   ROWS.add act
   let at = ROWS.high
@@ -9049,7 +9100,7 @@ proc grouped(list: JsObject, caption: Caption) =
   ## jmina le cmene be pa girzu be lo linji be le liste be lo se zukte
   let head = spanned("div", "grp", said(caption))
   head.attribute("role", "presentation")
-  list.append head.voiced
+  list.append head
 
 
 proc keysOf(node: JsObject): seq[cstring] {.importjs: "Object.keys(#)".}
@@ -9099,17 +9150,18 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
     names = spanned("span", "")
   row.attribute("role", "option")
   row.attribute("id", cstring("palette-row-" & $ROWS.len))
+  row.attribute("data-row", cstring("word ").join(spoken))
   names.append spanned("span", cstring("title w " & $CLASS_GROUP[group]), spoken).lojbanic
   names.append texted(" ")
-  names.append spanned("span", "", found.gloss)
+  names.append spanned("span", "", found.gloss).anglic
   names.append texted(" ")
   names.append spanned("span", "k", cstring(reading.toGloss & (if reading.is_word:
       " · " & ($reading.kind).toLowerAscii.replace("h", "'") else: "")))
   top.append names
-  top.append spanned("span", "k", cstring("⏎ ") & said(Caption.OpenCard)).voiced
+  top.append spanned("span", "k", cstring("⏎ ") & said(Caption.OpenCard))
   row.append top
   if found.definition.lengthUnits > 0:
-    row.append spanned("span", "definition", found.definition)
+    row.append spanned("span", "definition", found.definition).anglic
   var seen: seq[Key]
   for view in DRAWING.views:
     for i in 0..<view.model.words.len:
@@ -9130,12 +9182,13 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
 proc seenRowed(list: JsObject, seen: seq[Key]) =
   ## jmina le linji be ro stuzi be pa valsi ne'i le se ciska fi le liste `list`
   ##   .i `seen` cu liste ro stuzi be le valsi
-  for key in seen[0 ..< min(seen.len, FOUND_MOST)]:
+  for n, key in seen[0 ..< min(seen.len, FOUND_MOST)]:
     let
       (phrase, place) = key.view.model.placement(key.view.lookups, key.index, LANGUAGE_SHOWN)
       line = foundLine(LANGUAGE_SHOWN, key.sentenceAt, phrase, place)
     capture key:
-      let row = list.rowed(cstring(line), said(Caption.GoTo), "", proc() = key.wentTo)
+      let row = list.rowed(cstring("seen " & $n), cstring(line), said(Caption.GoTo), "",
+          proc() = key.wentTo)
       # le sumti cu barda ki'u lo nu le prenu cu sisku ke'a ne'i le se ciska
       let at = line.find(phrase)
       if phrase.len > 0 and at >= 0:
@@ -9197,13 +9250,29 @@ proc commandsAll(is_given: bool): seq[Command] =
         act: TEXTS_LISTED[k].replacing)
 
 
-proc listed(query: cstring) =
+proc rowChosen(): cstring =
+  ## le cmene be le linji poi se cuxna ne'i le liste be lo se zukte .a lo kunti selci'a
+  ##   .i ri na cenba va'o lo nu le bangu be le papri cu cenba
+  let node = byId("palette-list").querySelector("[aria-selected=\"true\"]")
+  if node.isNull: "" else: node.attributeOf("data-row")
+
+
+proc rowAt(list: JsObject, name: cstring): int =
+  ## le stuzi be le linji poi le cmene be ke'a cu du `name` .a li -1
+  for k, node in list.queryAll("[role=option]"):
+    if node.attributeOf("data-row") == name: return k
+  -1
+
+
+proc listed(query: cstring, name_row: cstring = "") =
   ## jmina ro linji poi mapti le se sisku le liste be lo se zukte
   ##   .i lo girzu cu porsi ta'i le traji vajni linji be ri
   ##   .i lo linji cu porsi ta'i lo ni vajni
   ##   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
   ##   .i lo kunti se sisku cu jarco ro batke pe `#menu` .e ro se zukte poi ponse no batke
   ##       to `#1561` toi
+  ##   .i le linji po'u `name_row` cu se cuxna va'o lo nu ri zvati le cnino liste
+  ##       to `rowChosen` toi
   let
     list = byId("palette-list")
     is_blank = ($query).normal.len == 0
@@ -9221,10 +9290,10 @@ proc listed(query: cstring) =
     if list.changedTo(texts):
       list.emptied
       ROWS.setLen 0
-      for command in commands:
+      for k, command in commands:
         if command.is_rested:
-          discard list.rowed(command.label, command.state, command.key, command.act)
-    moved(-1)
+          discard list.rowed(cstring($k), command.label, command.state, command.key, command.act)
+    moved(list.rowAt(name_row))
     return
   list.changedTo("")
   list.emptied
@@ -9261,9 +9330,12 @@ proc listed(query: cstring) =
         list.wordRowed(spoken, spoken.toMeaning.get, should_list_seen = n == 0)
       continue
     for (match, k) in matches:
-      if commands[k].group == groups_all[g]:
-        discard list.rowed(commands[k].label, commands[k].state, commands[k].key, commands[k].act)
-  moved(if ROWS.len > 0: 0 else: -1)
+      if commands[k].group != groups_all[g]: continue
+      let row = list.rowed(cstring($k), commands[k].label, commands[k].state, commands[k].key,
+          commands[k].act)
+      # le cmene be pa mupli .a pa se ciska be le prenu cu lojbo ne'i ro bangu be le papri
+      if groups_all[g] in {Caption.Samples, Caption.Texts}: discard row.firstElementChild.lojbanic
+  moved(if ROWS.len > 0: max(0, list.rowAt(name_row)) else: -1)
 
 
 proc soughtNow*() =
@@ -9717,7 +9789,7 @@ proc wiredControls() =
   ## jitro ro batke pe lo mupli .e le ci batke po'u `Show`
   let chips = byId("samples")
   for (name, text) in SAMPLES:
-    let button = spanned("button", "chip", cstring(name))
+    let button = spanned("button", "chip", cstring(name)).lojbanic
     button.attribute("data-sample", cstring(text))
     chips.append button
     TEXTS_GIVEN.add cstring(text)
@@ -9731,7 +9803,9 @@ proc wiredControls() =
   for k in 0..<found.length.to(int):
     let
       work = found[k]
-      button = spanned("button", "chip", work.name.to(cstring))
+      # le krasi cu glico gi'e zvati `title` ne'i ro bangu be le papri
+      button = spanned("button", "chip").anglic
+    button.append spanned("span", "", work.name.to(cstring)).lojbanic
     button.attribute("data-work", cstring($k))
     button.attribute("title", work.source.to(cstring))
     chips.append button
