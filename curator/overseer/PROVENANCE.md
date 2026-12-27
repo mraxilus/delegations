@@ -4874,6 +4874,32 @@ file runs it as a koch that it built. So one test builds, then drives what it bu
   a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
   `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
 
+**`relay` names each fault of form in a card or a block as the coordinator reads it.** Row 65 of the
+corrections on #1525 asks for that check before the Architect sees the item, and not only after.
+`.claude/settings.json` runs the hook after `list_events` and `get_event` of any server of MCP.
+`checkFormTaken` reads the last sign-off that the result holds, and the hook hands each fault to the
+coordinator beside the result. It refuses nothing, and it reads for the coordinator alone.
+
+- Case as found on 2026-12-27: the bold line of #1938 linked no pull request and gave no run. The
+  coordinator relayed it, and read its own finding at the next message of the Architect.
+- The rules are those of `findingsDecision` and `findingsLine`, which `stop` holds a sign-off to. A
+  fault in another part, as in the line `State`, stays out, since the coordinator relays no such
+  part.
+- The last sign-off wins, since each one gives every card and block of its delegate again. So
+  `leavesJson` reads the strings of a result in their order.
+- Rejected: a `stop` hook that refuses a sign-off out of form. The ruling on #1300 keeps a finding
+  in the text of a message from blocking it.
+- Rejected: a check that a delegate runs over a draft of its sign-off in a file. It is one more step
+  at each sign-off, and the coordinator reads each block before the Architect does.
+- Cost: a delegate that the Architect reads with no coordinator between still learns of a fault
+  after its message.
+- Cost: a result that the harness saves to a file can reach the coordinator through Bash or Read,
+  and no hook reads it there.
+- Cost: a fault in the tag of a carried rule, or in the number of a row, is left out. Both hold over
+  a whole sign-off.
+- Verified by `suites/test_hooks.nim`, for each form of a response, each part of a card and a block,
+  and the hook file on both branches.
+
 ## Messages of the coordinator
 
 **`stop` reads the coordinator by its branch, and logs each finding of form, as the Architect ruled
