@@ -1,66 +1,54 @@
 ## Hold package of whole repository: one `atlas use` imports each project (`delegations.nimble`).
-##   Suite runs hook of that file over this tree, as Atlas runs it, then compiles importers.
+##   First suite runs hook of that file over this tree, as Atlas runs it, then compiles importers.
 ##     Atlas itself is not run, since it reads commit and suite reads tree.
 ##     Run by hand against GitHub is in `PROVENANCE.md`, Package of repository.
-##   Project whose lock lags sibling of this tree can fail to build with it (GUIDE.md, How to add
-##       dependency).
-##     Its own suite builds it with commit of its lock, so here it is left out, and test skips.
+##   Project that does not build beside rest is finding of `koch check-package`, held for its own
+##       branch, so program here leaves out those alone.
+##   Second suite holds that check over tree of its own, whose projects break in each way.
 ##   Hook writes into `build/packages`, which git ignores.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/[lags, layout, tree]
+import std/[algorithm, os, sequtils, strutils, tempfiles, unittest]
+import ../../src/[findings, layout, package, scope, tree]
 
 
 const  #  Hold paths of package, and projects that need package of other repository.
   ROOT = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
     ## Name checkout suite reads, which holds package file.
-  PACKAGES = ROOT / "build/packages"  ## Name folder that hook writes and importers search.
+  PACKAGES = ROOT / DIRECTORY_PACKAGES  ## Name folder that hook writes and importers search.
   FLOOR_MODULES = 150  ## Count modules that hook writes at least, over all projects.
   NAMES_NEEDING = ["pga_benchmark", "pga_visualiser"]
     ## List projects whose umbrella imports `pga`, which `replications` on GitLab holds.
-  HOOK = """
-template after(name, body: untyped) =
-  when astToStr(name) == "install": body
-var version, author, description, license, srcDir: string
-proc requires(names: varargs[string]) = discard
-include "$1"
-"""
-    ## Hold script Atlas runs hook through, cut to names that package file sets
-    ##   (`InstallHookTemplate` of `src/runners.nim`, Atlas 0.16.3).
+  LOCK_OUTSIDE = """{"items": {"pga": {"url": "https://gitlab.com/mraxilus/replications"}}}"""
+    ## Hold lock that names package of other repository.
 
 
-proc run(arguments: openArray[string]): tuple[output: string, exitCode: int] =
-  ## Run compiler of this suite at root of checkout, and read what it prints.
-  execCmdEx(
-    quoteShellCommand(@[getCurrentCompilerExe()] & @arguments), workingDir = ROOT
-  )
-
-
-proc checked(source, folder: string): tuple[output: string, exitCode: int] =
+proc checked(source, folder: string): tuple[output: string, code: int] =
   ## Check program of source, in folder outside checkout, with path that Atlas writes for it.
-  ##   No configuration of project here reaches it, as none reaches importer elsewhere.
   let path = folder / "importer.nim"
   writeFile(path, source)
-  run(["check", "--hints:off", "--warnings:off", "--noNimblePath", "--path:" & PACKAGES, path])
+  ROOT.runNim(argumentsCheck(ROOT, path))
+
+
+proc writeProject(root, directory, source: string; lock = "") =
+  ## Write umbrella of project below root, and its lock where given.
+  createDir(root / directory / "src")
+  writeFile(root / directory / "src" / directory.lastPathPart & ".nim", source)
+  if lock.len > 0: writeFile(root / directory / "atlas.lock", lock)
 
 
 
 suite "Package of repository":
   let folder = createTempDir("package_", "")
-  writeFile(folder / "hook.nims", HOOK % [ROOT / "delegations.nimble"])
 
   # Leave module of project that is gone, which earlier install wrote.
   createDir(PACKAGES)
   writeFile(PACKAGES / "gone.nim", "import ../../curator/gone/src/gone as source\n")
   let
-    (output, code) = run(["e", "--hints:off", folder / "hook.nims"])
+    (output, code) = ROOT.installPackages
     names = ROOT.readTree.directoriesProject.mapIt(it.lastPathPart)
     held = names.filterIt(fileExists(PACKAGES / it & ".nim"))
-    lagging = ROOT.readLags("HEAD").filterIt(it.count != some(0))
-      .mapIt(it.locked.lock.parentDir.lastPathPart).deduplicate
-      # Commit that git lacks, as in shallow checkout, counts as lag, since nothing shows it.
 
 
   test "hook writes module for each project, for each module below it, and leaves no other":
@@ -80,23 +68,20 @@ suite "Package of repository":
     check written.len >= FLOOR_MODULES and written.anyIt(it.count(DirSep) >= 2)  # nested among them
 
 
-  test "one program imports each project that builds alone, and only one that lags sibling cannot":
+  test "one program imports each project, save those that `koch check` names as broken":
     # Case as found on 2026-12-27: `ricysoho` changed its public form, and two projects that pin
     #   it had not moved their locks yet. So this suite failed on each branch of checker.
     let names = held.filterIt(it notin NAMES_NEEDING)
-    if checked("import " & names.join(", ") & "\n", folder).exitCode != 0:
-      # Leave out projects that lag and fail alone; each other fault, clash of two too, still fails.
-      let
-        failing = lagging.filterIt(
-          it in names and checked("import " & it & "\n", folder).exitCode != 0
-        )
-        (found, code) =
-          checked("import " & names.filterIt(it notin failing).join(", ") & "\n", folder)
-      checkpoint found
-      check code == 0
-      if code == 0:  # Skip would hide check that failed.
-        echo "Does not build at this commit, and lags sibling: ", failing.join(", ")
-        skip()
+    var (found, code) = checked("import " & names.join(", ") & "\n", folder)
+    if code != 0:
+      # Project is left out only where check names it, so clash of two that each build still fails.
+      let broken = ROOT.checkPackage(ROOT.readTree.directoriesProject)
+        .mapIt(it.path.split('/').directoryProject.lastPathPart)
+      checkpoint broken.join(", ")
+      (found, code) =
+        checked("import " & names.filterIt(it notin broken).join(", ") & "\n", folder)
+    checkpoint found
+    check code == 0
 
 
   test "only `pga` is missing from two projects":
@@ -111,6 +96,100 @@ suite "Package of repository":
       "echo Report(path: \"a.nim\", line: 1).toNotice.render(Form.Line)\n", folder)
     checkpoint found
     check code == 0
+
+
+  removeDir(folder)
+
+
+
+suite "Check of package":
+  let folder = createTempDir("tree_", "").expandFilename
+  copyFile(ROOT / FILE_PACKAGE, folder / FILE_PACKAGE)
+  folder.writeProject("curator/alpha", """
+func read*(text: string): int = text.len
+func first*[T](item: T): int = item.gone
+""")
+  folder.writeProject("contributor/ronri/beta", "import alpha\n\n\nlet size* = readGone(\"a\")\n")
+  folder.writeProject("contributor/ronri/gamma", "import beta\n\n\nlet twice* = size + size\n")
+  folder.writeProject("contributor/ronri/delta", "import alpha\n\n\nlet width* = read(\"a\")\n")
+  folder.writeProject("contributor/ronri/epsilon", "import alpha, pga\n", LOCK_OUTSIDE)
+  folder.writeProject("contributor/ronri/zeta", "import alpha, pga\n")
+  folder.writeProject("contributor/ronri/eta", "import alpha\n\n\nlet one* = first(1)\n")
+  folder.writeProject("contributor/ronri/theta", "import alpha/gone\n", LOCK_OUTSIDE)
+  let
+    directories = @["curator/alpha"] &
+      ["beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"].mapIt("contributor/ronri/" & it)
+    found = folder.checkPackage(directories)
+    places = found.mapIt(it.path.lastPathPart & ":" & $it.line)
+
+
+  test "project that breaks is finding at line where compiler stops (D1 of #1939)":
+    check "beta.nim:4" in places
+    for f in found:
+      check f.rule == "koch.package-build"
+      if f.path.endsWith("beta.nim"):
+        check f.path == "contributor/ronri/beta/src/beta.nim" and "'readGone'" in f.message
+
+
+  test "project that builds beside rest is no finding, nor is one that breaks through other":
+    # `gamma` imports `beta`, so it breaks with it, and `beta` alone has to change.
+    check places.sorted == @["beta.nim:4", "eta.nim:4", "theta.nim:1", "zeta.nim:1"]
+
+
+  test "error in generic of sibling that builds alone is finding of project that calls it":
+    let build = Build(
+      directory: "contributor/ronri/eta",
+      code: 1,
+      reports: reports(
+        "/r/contributor/ronri/eta/src/eta.nim(4, 17) template/generic instantiation of `first`\n" &
+          "/r/curator/alpha/src/alpha.nim(2, 36) Error: undeclared field: 'gone' " &
+            "[type declared in /r/a.nim(1, 2)]\n",
+        "/r",
+      ),
+    )
+    let named = checkBuilds([Build(directory: "curator/alpha"), build])
+    check named.mapIt((it.path, it.line)) == @[("contributor/ronri/eta/src/eta.nim", 4)]
+    check named[0].message.endsWith("got `undeclared field: 'gone'`.")
+
+
+  test "project that needs package of other repository is left out where its lock names one":
+    # `zeta` has no such lock, so its import names nothing that any importer could add.
+    #   `theta` has one, yet module it misses is of project of this tree.
+    check "epsilon.nim:1" notin places and "zeta.nim:1" in places and "theta.nim:1" in places
+
+
+  test "finding fails branch of its own project alone, and each other branch lists it":
+    let beta = found.filterIt(it.path.endsWith("beta.nim"))
+    for (branch, count_own) in {
+      "contributor/ronri/beta/name": 1, "contributor/ronri/gamma/name": 0,
+      "curator/name": 0, "curator/alpha/name": 0, "main": 0,
+    }:
+      let (held, own) = splitHeld(branch, beta)
+      check own.len == count_own and held.len == 1 - count_own
+
+
+  test "compiler that crashes with no error named is finding of project with its exit code":
+    let named = checkBuilds([Build(directory: "curator/alpha", code: 139)])
+    check named.len == 1 and named[0].path == "curator/alpha/src/alpha.nim"
+    check named[0].line == 0 and "`exit code 139`" in named[0].message
+
+
+  test "two projects that break through each other are never silent":
+    # First error of each program lies in other project, as where each imports other.
+    let named = checkBuilds([
+      Build(directory: "curator/alpha", code: 1, reports: reports(
+        "/r/curator/omega/src/omega.nim(3, 1) Error: b\n", "/r")),
+      Build(directory: "curator/omega", code: 1, reports: reports(
+        "/r/curator/alpha/src/alpha.nim(2, 1) Error: a\n", "/r")),
+    ])
+    check named.mapIt(it.path) == @["curator/omega/src/omega.nim", "curator/alpha/src/alpha.nim"]
+
+
+  test "install hook that fails is finding at package file, which blocks each branch":
+    writeFile(folder / FILE_PACKAGE, "after install:\n  gone()\n")
+    let named = folder.checkPackage(directories)
+    check named.len == 1 and named[0].path == "delegations.nimble"
+    check splitHeld("contributor/ronri/beta/name", named).own.len == 1
 
 
   removeDir(folder)

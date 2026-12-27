@@ -4,7 +4,9 @@
 #   carrying driven checks. `check-files` runs whole-tree checks, which are cheap next to jobs
 #   that compile and test, and so stay unscoped; it reads branch, and holds each finding inside
 #   project that branch's role does not own (CURATOR.md, duty 3), except on line branch
-#   changed, which it reads against base. `check-scope` and `check-commits` read branch too.
+#   changed, which it reads against base. `check-package` splits its findings so too: it compiles
+#   each project beside rest of tree, on compiler of koch. `check-scope` and `check-commits` read
+#   branch too.
 #   `test` is one matrix job per named project, each installing that project's own pin and
 #   system packages, since suites load what project declares (issue 780). `drive` is second
 #   matrix over subset of same list, building each page and driving it through real events.
@@ -19,8 +21,8 @@
 #   through, whenever `list-projects` names knoller or crier; change to suite of crier names crier
 #   alone. Knoller runs there and koch does not: job compiles and runs each suite file itself,
 #   with options its testament header names. `summarize` reads verdicts of `list-projects`,
-#   `check-files`, `test`, `test-windows`, `drive`, `check-types`, `check-drift` and
-#   `check-schemas`, and is gate branch protection requires, since matrix job names vary;
+#   `check-files`, `check-package`, `test`, `test-windows`, `drive`, `check-types`, `check-drift`
+#   and `check-schemas`, and is gate branch protection requires, since matrix job names vary;
 #   `check-scope` and `check-commits` are required by name (CURATOR.md, repository settings
 #   section).
 #
@@ -125,6 +127,20 @@ jobs:
         with:
           nim-version: ${{ env.NIM_VERSION }}
       - run: nim r koch check-files
+
+  check-package:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}  # pull request branch, else `main`
+      BASE: origin/${{ github.base_ref || 'main' }}  # lines branch changed are read against it
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-nim
+        with:
+          nim-version: ${{ env.NIM_VERSION }}
+      - run: nim r koch check-package
 
   test:
     needs: list-projects
@@ -473,6 +489,7 @@ jobs:
     needs:
       - list-projects
       - check-files
+      - check-package
       - test
       - test-windows
       - drive
@@ -487,6 +504,7 @@ jobs:
           VERDICTS: >-
             list-projects=${{ needs.list-projects.result }}
             check-files=${{ needs.check-files.result }}
+            check-package=${{ needs.check-package.result }}
             test=${{ needs.test.result }}
             test-windows=${{ needs.test-windows.result }}
             drive=${{ needs.drive.result }}

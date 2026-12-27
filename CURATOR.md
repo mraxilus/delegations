@@ -217,21 +217,19 @@ and the shared allowance. This section adds only what differs for a curator.
    pull request only through a new head: merge `main` into the branch.
 
 3. **A check that reddens a project.** A new or tightened check can report findings in a
-   project that your branch does not own. As the Architect ruled, a finding inside a project
-   blocks a branch of the role that owns that project. It also blocks a branch that changes its
-   line, and no other. The root curator owns each curator project, so a finding there blocks
-   each of its branches. So the check merges once the rest of the tree is clean, and each
-   project conforms in full when it next moves.
+   project that your branch does not own. A finding inside a project blocks a branch of the role
+   that owns that project. It also blocks a branch that changes its line, and no other. The root
+   curator owns each curator project, so a finding there blocks each of its branches. So the check
+   merges once the rest of the tree is clean, and each project conforms in full when it next moves.
 
    Open a review-finding issue on each project that the check reddens, and quote its findings.
    Never grandfather a finding into the check. Never fix the project yourself, except on a line
-   that your branch changed: a finding there is yours, wherever it lies. The skill `enact`
-   points here.
+   that your branch changed: a finding there is yours, wherever it lies.
 
    `nim r koch check` and the runner both hold each other such finding: they list it, and it
    fails no other branch, and not `main`. A stale stamp and a standard moved to the root
-   glossary are propagation, so they stay yours in any project. Never push with `--no-verify`,
-   and the `bash` hook refuses it.
+   glossary are propagation, so they stay yours in any project. The `bash` hook refuses
+   `--no-verify`.
 
 4. **Regression.** Every mistake that slipped past the checks becomes a fixture-driven test, before
    the fix. It lives in the `tests/` of the curator project that holds the check, as overseer,
@@ -241,8 +239,8 @@ and the shared allowance. This section adds only what differs for a curator.
 
 5. **New file kind.** Register it in `curator/overseer/src/kinds.nim` with its comment syntax,
    extend `comments.nim` where the syntax is new, update the header table, and add fixtures.
-   `test_kinds.nim` holds the header table to the registry. Until then the kind does not exist
-   (Article VI.5), and the audit rejects it.
+   `test_kinds.nim` holds the header table to the registry. Until then the audit rejects the kind
+   (Article VI.5).
 
 6. **New domain.** This is the decision of the Architect alone. Add it to `DOMAINS` in
    `curator/overseer/src/domains.nim`, to its header table, and to the table in the root
@@ -497,6 +495,7 @@ every record (duty 1).
 |------|-------|------|
 | `check` | merged `origin/main` | every `check-` verb but `check-role`, then `test` and `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
+| `check-package` | every project, as importers get it | each break, for its project alone |
 | `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
 | `check-commits` | commits since base | subject, scope; test, fix; body, `Closes`; record; merges |
