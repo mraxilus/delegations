@@ -39,6 +39,13 @@ and `koch list-packages` reach through.
   default cache of Nim is one folder for every checkout. So two builds at once write the same
   objects, and one link failed on 2026-12-21. Verified by `suites/test_merge.nim`. Cost: a hook that
   builds while `nim r koch` builds in the same checkout can still meet it.
+- **`koch.nims` optimises koch for a delegate, and leaves the runner the plain build** (#1953). A
+  delegate runs one build many times, and the runner runs each of its builds once. The figures are
+  in Figures. Verified by `suites/test_merge.nim`, which reads what Nim defines for each.
+  - Rejected: `-O3`, which Nim takes by default. It gains 0.4 s of the static pass, and takes 4 to
+    8 s more of most builds.
+  - Cost: a crash of the optimised koch names no line. `nim r -d:debug koch <verb>` runs the plain
+    build, which names each one.
 
 **Each verb names its action and its object.** `check` runs every check that a pull request
 runs, and each `check-<object>` runs one of them. The other verbs act (`test`, `drive`, `head`,
@@ -2964,17 +2971,24 @@ to compile a project that nothing touched is runner time for no information.
 
 ## Project runner
 
-**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, serially, with the
-output streamed.** Koch holds the verb once, and no build file for each project exists. The compiler
-path is absolute, because testament resolves `--nim` against its working directory. A failure is a
-finding at the `tests` directory of the project, and it echoes the exit code.
+**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, for two projects at
+once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
+absolute, because testament resolves `--nim` against its working directory. A failure is a finding
+at the `tests` directory of the project, and it echoes the exit code.
+
+- One project alone streams what it prints. Of several, each one prints whole, in order of projects,
+  once all ended (`runCaptured`, Costs of probes). Cost: a person who watches sees nothing until
+  then.
+- Rejected: one project for each core, since the compile of one project alone uses each core at
+  times.
 
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
 passing and a failing fixture, driven through real testament.
 
-- Cost: projects and stubs run one by one. A project in another language needs its own runner arm.
+- Cost: the stubs of one project run one by one. A project in another language needs its own runner
+  arm.
 - Rejected: one testament for each stub, four at a time. It took `dance_ontology` without
   `trigid` from 52 s to 17 s, measured 2026-09-24 on the Figures machine. But concurrent runs
   share `testresults/` and interleave their output, and the slowest stub bounds each project.
@@ -4131,8 +4145,11 @@ concurrent hook runs the binary that it finds.
 
 - Rejected: a key of file times, which builds again after each edit of the checker in the main
   checkout. Half-made code then fails that build on every hook.
-- Cost: about five seconds of build where the key moved, and one `git rev-parse` on each hook.
-  A lock older than ten minutes is one that a killed build left, and the next hook removes it.
+- Cost: 7 to 12 s of build where the key moved, and one `git rev-parse` on each hook. A lock older
+  than ten minutes is one that a killed build left, and the next hook removes it.
+- A build with no cache takes 26 s, and longer beside other work. Claude Code stops a hook of
+  `UserPromptSubmit` after 30 s by default (code.claude.com/docs/en/hooks, 2026-12-27). So
+  `.claude/settings.json` gives it 600 s, which each other hook has.
 - Cost: a binary built from a tree with uncommitted edits keeps them under the key of HEAD. A
   checker bug that this checkout commits reaches the next hook. Checker work in a worktree
   leaves the hooks of the main checkout as they were.
@@ -5892,6 +5909,22 @@ one job of `mapParallel` of knoller, and the checks that join files stay on one 
   less than the suites of `curator/overseer`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
+
+**An optimised koch takes a third of the time of a plain one, and its build takes longer** (Build
+glue). The runs took one tree in turn, on 2026-12-27, with Nim 2.4.4 on a container of four cores.
+The plain build is that of Nim by default, and `-O1` is the form that `koch.nims` gives.
+
+| Run | Plain | `-O1` | `-O3` |
+| --- | ---: | ---: | ---: |
+| `koch check-files`, whole tree | 11.4 s | 3.75 s | 3.4 s |
+| `stop` hook, over a transcript of 164 MB | 4.6 s | 1.47 s | 1.3 s |
+| `bash` hook, one command | 41 ms | 39 ms | - |
+| Build after a change of `hooks.nim` | 7.9 s | 11.8 s | 16.0 s |
+| Build after a change of a module of knoller | 6.3 s | 6.7 s | 6.9 s |
+| Build with no cache | 12.4 s | 25.6 s | 34.0 s |
+
+- The root curator ran the `stop` hook 82 times in two days, which took 394 s.
+- Each cell is one run or two, so a gap under a tenth says nothing.
 
 **Warm, the joined suites of `curator/audit` compile and run about three times faster than each
 suite in turn.** A compile and run of `tests/test_suites.nim` took a median of 77.61 s at
