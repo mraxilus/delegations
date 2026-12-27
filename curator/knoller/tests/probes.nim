@@ -39,7 +39,7 @@ var FOUND = 0  ## Hold sum of what probes found, so compiler drops none; they wr
 
 proc checkClean() {.apart.} =
   ## Check module that passes, as `koch check` and `edit` hook do for each file.
-  FOUND += checkSource("things.nim", MODULE, Dialect.Module).len
+  FOUND += int(checkSource("things.nim", MODULE, Dialect.Module).len == 0)
 
 
 proc checkLoose() {.apart.} =
@@ -57,8 +57,12 @@ proc fixLoose() {.apart.} =
   FOUND += formatted("things.nim", MODULE_LOOSE, Dialect.Module).source.len
 
 
-checkClean()
-checkLoose()
-fixClean()
-fixLoose()
-if FOUND == 0: quit "Probes must find text."
+proc main() =
+  ## Run each probe once, and leave by failure where answer of one is not that of its source.
+  for probe in [checkClean, checkLoose, fixClean, fixLoose]:
+    let before = FOUND
+    probe()
+    if FOUND == before: quit "Each probe must answer its source as text of it asks."
+
+
+main()
