@@ -559,6 +559,8 @@ ni'o **pa mlana cu vasru le karda .e le tricu to `#1489D6 a` .e `#1519` .e `#192
   .i le karda cu gapru le tricu gi'e clani le selci'a be vo'a
   .i ku'i ri na zmadu le xadba be le mlana
   .i le tricu cu cpacu ro drata canlu
+  .i va'o lo nu le se viska cu tordu `900 px` kei le selci'a poi ctuca le tricu cu mipri ze'a lo nu pa
+      karda cu kalri Verified by `browser/suite_editor.nim`.
   .i le pluta be fi le valsi cu cnita le tricu
   .i ki'u bo ri ka'e ponse za'u linji gi'e se ki'u bo na muvdu le tricu
   .i ro le re pagbu cu se muvdu ne'i vo'a va'o lo nu ri clani
