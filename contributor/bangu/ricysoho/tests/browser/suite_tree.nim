@@ -109,8 +109,10 @@ const  # lo stodi pe le cipra
     ##   .i le papri cu cpedu pa ju'agri ta'i vo spisa
   COUNT_BLOCKS = 4  ## lo ni le mintu selci'a cu vasru lo mintu ju'agri
   WIDTHS_PAGE = ["", "360px", "2400px"]  ## ro ni le papri cu ganra ca lo nu cipra lo linji
-  TEXT_WIDE = "le mlatu cu citka lo finpe" & repeat(" gi'e citka lo cnino finpe", 24)
-    ## pa jufra poi clani zmadu ro papri
+  WIDTH_PROSE_MOST = 1116.0  ## le ni pa linji be lo prosa cu ganra cu na zmadu ri
+  TEXT_WIDE = "le mlatu cu citka lo finpe" & repeat(" gi'e citka lo cnino finpe", 24) &
+      "\n\ndo cu cu cadzu"
+    ## pa jufra poi clani zmadu ro papri ku'o .e pa jufra poi srera
   WIDTH_NARROW = "300px"  ## le ni le pagbu po'u `speed` cu ganra ne'i pa cmalu skami
   COUNT_STOPPED = 5  ## lo ni valsi cu klama pu lo nu le cipra cu sisti lo nu benji
   LANGUAGES_OTHER = [Language.Lojban, Language.English]
@@ -203,9 +205,12 @@ proc roomsLeft(): seq[float] {.importjs: """(function() {
   document.querySelectorAll('.line').forEach(function(line) {
     var prev = null;
     Array.from(line.children).forEach(function(host) {
-      var box = host.getBoundingClientRect(), last = prev;
-      prev = host.matches('.tk') ? box : null;
-      if (prev && last && box.left < last.right - 1) found.push(edge - last.right - box.width);
+      var last = prev, words = host.querySelectorAll('.col');
+      prev = !words.length ? null : {left: words[0].getBoundingClientRect().left,
+        right: words[words.length - 1].getBoundingClientRect().right};
+      if (prev && last && prev.left < last.right - 1) {
+        found.push(edge - last.right - (prev.right - prev.left));
+      }
     });
   });
   return found;
@@ -215,6 +220,13 @@ proc roomsLeft(): seq[float] {.importjs: """(function() {
   ##   .i pa namcu cu sinxa lo ni le kunti poi le korbi be le papri cu jibni ke'a cu zmadu le
   ##       bavla'i valsi
   ##   .i lo namcu poi mleca li 0 cu sinxa lo nu le valsi cu na mapti le kunti
+  ##   .i lo korbi be `JS`
+proc widthsProse(): seq[float] {.importjs: """(Array.from(
+  document.querySelectorAll('.about p, .faults')).map(function(host) {
+    return host.getBoundingClientRect().width;
+  }))""".}
+  ## le ni ro pagbu poi vasru lo prosa cu ganra
+  ##   .i li 0 cu sinxa lo pagbu poi ganlo
   ##   .i lo korbi be `JS`
 proc boxesCut(): seq[cstring] {.importjs: """(function() {
   var found = [];
@@ -540,6 +552,47 @@ proc checkShown(names: seq[string]) {.async.} =
     expectThat wordsTimes(".times .tip b[lang]") == names,
         "le temci cu stali ca lo nu le bangu cu cenba"
     expectThat not times.querySelector("details[open]").isNull, "le cartu cu stali lo ka kalri"
+
+
+proc checkWidths() {.async.} =
+  ## cipra lo du'u ro pagbu be le papri cu pilno le mulno ni le papri cu ganra
+  ##   .i le cipra cu cenba le papri ki'u lo nu ri na ka'e cenba le canko
+  ##   .i le remoi nu cipra le papri cu fasnu ne'i pa ganra canko to `WINDOW_REFUSED` toi
+  let
+    page = DOCUMENT.querySelector(".page")
+    folds = queryAll(".work > details")
+  await given(TEXT_WIDE)
+  for fold in folds: fold.open = true
+  for width in WIDTHS_PAGE:
+    page.style.width = cstring(width)
+    await nextFrame()
+    let
+      left = page.querySelector(".brand").getBoundingClientRect().left.to(float)
+      right = page.querySelector(".bar .chips").getBoundingClientRect().right.to(float)
+      rooms = roomsLeft()
+      room = rooms.foldl(max(a, b), -Inf)
+    for host in queryAll(".work > *:not(.hidden-text)"):
+      let box = host.getBoundingClientRect()
+      expectThat abs(box.left.to(float) - left) < 1 and abs(box.right.to(float) - right) < 1,
+          "ro pagbu cu pilno le mulno ni le papri cu ganra .i ku'i `" &
+          $host.className.to(cstring) & "` cu ganra `" & $box.width.to(float) &
+          "` va'o lo nu le papri cu ganra `" & width & "`"
+    expectThat rooms.len > 0, "pa linji cu porpi va'o lo nu le papri cu ganra `" & width & "`"
+    expectThat room < 1,
+        "pa linji cu porpi po'o bu'u le korbi be le papri .i ku'i `" & $room & "` kunti"
+    let prose = widthsProse()
+    expectThat prose.countIt(it > 0) > 1 and prose.allIt(it <= WIDTH_PROSE_MOST),
+        "pa linji be lo prosa cu na ganra zmadu `" & $WIDTH_PROSE_MOST & "` .i ku'i `" &
+        prose.mapIt($it).join(" ") & "`"
+  page.style.width = ""
+  for form in [Form.Boxes, Form.Nif]:
+    byId(cstring("form-" & $form)).click()
+    let right = byId("tree").getBoundingClientRect().right.to(float)
+    for host in queryAll(".boxes, .nif"):
+      expectThat abs(host.getBoundingClientRect().right.to(float) - right) < 1,
+          "le tarmi po'u `" & $form & "` cu pilno le mulno ni le papri cu ganra"
+  byId("form-bars").click()
+  for fold in folds: fold.open = false
 
 
 proc checkSpeed() {.async.} =
@@ -1333,6 +1386,9 @@ proc runSuite() {.async.} =
         "tcidu " & $count_read & " me `byte` ne'i lo se sitna poi vasru " & $quoted.len & " me " &
         "`byte`"
     ended "Stream reads an open quotation in time that grows with its length alone"
+  # le ni le papri cu ganra
+  await checkWidths()
+  ended "Line of the tree breaks at the edge of the page alone, in a small and in a wide window"
   if is_refused:
     reportEnd(if countFailures() > 0: 1 else: 0)
     return
@@ -1541,27 +1597,6 @@ proc runSuite() {.async.} =
       "le sabji cu ralte le selci'a .e le tarmi vu'o pe le papri"
   byId("form-bars").click()
   ended "Text and form outlive new version of page"
-
-  # le ni le papri cu ganra
-  #   .i le cipra cu cenba le papri ki'u lo nu ri na ka'e cenba le vidni
-  let page = DOCUMENT.querySelector(".page")
-  await given(TEXT_WIDE)
-  for width in WIDTHS_PAGE:
-    page.style.width = cstring(width)
-    await nextFrame()
-    let
-      tree = byId("tree").getBoundingClientRect()
-      brand = page.querySelector(".brand").getBoundingClientRect()
-      chips = page.querySelector(".bar .chips").getBoundingClientRect()
-      rooms = roomsLeft()
-    expectThat abs(tree.left.to(float) - brand.left.to(float)) < 1 and
-        abs(tree.right.to(float) - chips.right.to(float)) < 1,
-        "le tricu cu pilno le mulno ni le papri cu ganra va'o lo nu ri du `" & width & "`"
-    expectThat rooms.len > 0, "pa linji cu porpi va'o lo nu le papri cu ganra `" & width & "`"
-    expectThat rooms.allIt(it < 1),
-        "pa linji cu porpi po'o bu'u le korbi be le papri .i ku'i `" & $rooms.max & "` kunti"
-  page.style.width = ""
-  ended "Line of the tree breaks at the edge of the page alone, however wide the page is"
 
   # lo valsi poi se jarco
   await given(TEXT_REFUSED)
