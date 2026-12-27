@@ -2591,13 +2591,21 @@ a finding inside the project, at the first error of the compiler.
 Duty 3 of `CURATOR.md` then does the rest: the finding fails the branch of that project, and each
 other branch and `main` list it. A lag that breaks nothing still fails nothing (Dependencies).
 
+- The program imports the umbrella of the project, then each module below it, since an importer can
+  import each. Cost: a module for JavaScript ends that read, so it goes unread, and so does each
+  module after it. On 2026-12-27, those are modules of `tallier` and `tsicrepu`.
 - The first error is the cause, because the compiler reads an import before the module that names
   it. So a project that breaks through another one repeats the finding of that one, and the repeat
-  drops. The first error can lie in a project that builds alone, as in a generic of a sibling. The
-  finding is then of the project that calls it.
+  drops.
+- The finding lies at the first place that the compiler names for that error. For an error inside a
+  generic of a sibling, that is the call, so the caller has the finding. For any other error, it is
+  the line itself, so the project of that line has it, whoever imports it.
 - `pga_benchmark` and `pga_visualiser` are left out, since each one stops at the import of `pga`.
   The check reads that from the error of the compiler and from the lock, and holds no list. Cost: a
-  break of such a project shows in its own suite alone.
+  break that a sibling causes there shows nowhere until the lock of that project moves.
+- Each run tests what changed, by a rule of the Architect (Scoped checks). This check reads every
+  project on each run instead, because a change of one project breaks another that nothing touched.
+  The ruling on D1 of #1939 asks that each branch names it.
 - Rejected: a suite that fails for such a project. On 2026-12-27, the new reader of `ricysoho` left
   `rickuhi` and `rictadni` behind, as the plan on #1605 expects. That suite then failed on each
   branch that changed the checker, though none of them could repair it.
@@ -2609,7 +2617,7 @@ other branch and `main` list it. A lag that breaks nothing still fails nothing (
 - Rejected: the check inside `check-files`, whose name and usage text promise that it compiles
   nothing.
 - Cost: every project compiles on each `koch check` and in one job of each run. On 2026-12-27, with
-  Nim 2.4.4 on the container of four cores, the check of 16 programs took 10 s, and 33 s of
+  Nim 2.4.4 on the container of four cores, the check of 16 programs took 10 s, and 32 s of
   processor time.
 - Cost: a fault behind the first error shows once that one is repaired.
 - Cost: the root curator owns each curator project. So a break in one of them blocks each root
@@ -2618,9 +2626,12 @@ other branch and `main` list it. A lag that breaks nothing still fails nothing (
   do.
 - Verified by `suites/test_package.nim`, over a tree of its own whose projects break in each way,
   and by `suites/test_lags.nim` for the lock.
-- Verified by hand on 2026-12-27, with faults planted in a clone. A name dropped from crier gave one
-  finding, in knoller, and none in overseer or knower, which import it. A fault in `teacher` failed
-  its own branch.
+- Verified by hand on 2026-12-27, with faults planted in a clone:
+  - A name dropped from crier gave one finding, in knoller, and none in overseer or knower, which
+    import knoller.
+  - A fault in a module of `ricysoho` that its umbrella never imports gave one finding there. It
+    gave none in `rickuhi`, which imports that module.
+  - With `ricysoho` renamed, each of the three projects that import it had a finding.
 
 ## Imports
 
@@ -2704,8 +2715,9 @@ change to `koch.nim` or to one of its two configs selects `curator/overseer` alo
 read koch. Nothing selects every project.
 
 The push run on `main` plans against the base of that push, and the weekly run against its window.
-So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of a
-contributor is the contributor's to run. A path inside no project selects nothing, unless a source
+So every run tests what changed and nothing else (CURATOR.md duty 11). `check-package` alone takes
+no plan, and compiles every project (Package of repository). The suite of a contributor is the
+contributor's to run. A path inside no project selects nothing, unless a source
 imports it or a suite reads it. A re-stamp of records alone compiles no project, while every stamp
 is still checked.
 
@@ -2795,7 +2807,8 @@ name of the package, and it compiles the commit that its `atlas.lock` pins. So a
 other project does not select it, and a move of its lock does, as any change of its code does.
 `curator/assayer` requires knoller so (`curator/assayer/PROVENANCE.md`, Package).
 
-- Cost: a change to knoller that breaks assayer shows when the lock of assayer next moves.
+- Cost: a change to knoller that breaks a test of assayer shows when the lock of assayer next moves.
+  `check-package` names a break of its source at once.
 - Verified by `suites/test_plan.nim`, on a fixture of the case. A change to a source or to the
   nimble file of knoller plans `curator/overseer` and not a project that requires knoller as a
   package. A change to the lock of that project plans it, and an import by path plans it again.
@@ -2808,13 +2821,13 @@ The phase finished in about four minutes, against about nine summed. It fired **
 its 06:00 slot**, which is what GitHub does with `schedule` under load. So a curator who reads
 the cron and returns at 06:05 finds nothing. To wait is part of a read of this signal.
 
-**The weekly run plans what merged inside `DAYS_RECENT`**, and nothing in a quiet week. It
+**The weekly run tests what merged inside `DAYS_RECENT`**, and nothing in a quiet week. It
 judges "code" by the record-file exclusion that scoped runs use. Rot arrives with merges, and
 to compile a project that nothing touched is runner time for no information.
 
 - Rejected, by the rule of the Architect that every run covers what changed: a weekly run of
-  every project whenever anything merged. Cross-project rot from a checker change surfaces when
-  that project next changes.
+  the suites of every project whenever anything merged. Rot that a change of the checker brings to a
+  project surfaces when that project next changes.
 - Cost: rot from outside the repository goes unseen through a quiet week, such as a runner
   image that moves under a pinned compiler.
 - The window is named twice, as the cron and as `DAYS_RECENT`, and `checkWindow` holds the two
