@@ -548,12 +548,20 @@ proc checkSpeed() {.async.} =
   await checkShown(words)
 
   # lo nu sisti
+  #   .i le cipra cu curmi ro valsi lo nu klama
+  #   .i ki'u bo pa nu danre le batke ba lo nu le romoi valsi cu klama cu cfari pa cnino nu benji
+  holdTime(0, 0)
+  freeTime(true)
   byId("stream").click()
-  while queryAll(".times .draws").len < COUNT_STOPPED + 1: await nextFrame()
+  for n in 1 .. COUNT_STOPPED:
+    if n > 1: arriveNext()
+    while wordsTimes(".times .tip b") != words[0 ..< n]: await nextFrame()
   byId("stream").click()
+  arriveNext()
   await settled()
+  restoreTime()
   let stopped = wordsTimes(".times .tip b")
-  expectThat stopped.len >= COUNT_STOPPED and stopped == words[0 ..< stopped.len],
+  expectThat stopped == words[0 ..< COUNT_STOPPED],
       "le nu sisti na vimcu le temci pe lo valsi poi pu se benji .i ku'i `" & stopped.join(" ") &
       "`"
 
@@ -566,7 +574,9 @@ proc checkSpeed() {.async.} =
   await pressedStream()
   expectThat clocked() == count_closed + 3 and countTimed() == count_timed and
       $times.textContent.to(cstring) == "",
-      "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci"
+      "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci .i " &
+      "ku'i tcidu le junla " & $(clocked() - count_closed) & " roi gi'e cpacu " &
+      $(countTimed() - count_timed) & " temci gi'e vasru `" & $times.textContent.to(cstring) & "`"
 
   # pa clani ju'agri cu nitcu so'i spisa
   #   .i ku'i le tricu na se pixra ca ro spisa ca lo nu rapli
