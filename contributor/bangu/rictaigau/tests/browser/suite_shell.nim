@@ -392,6 +392,9 @@ proc runSuite() {.async.} =
   expectThat opened_long.len in LENGTH_OPENED div 2 .. LENGTH_OPENED and
       opened_long.splitWhitespace.allIt(it in TEXT_FIRST.split(' ')), "page shows start of long " &
       "text alone before its script runs; got `" & $opened_long.len & "` letters"
+  let count_lines = plain((TEXT_FIRST & "\n\n").repeat(LENGTH_OPENED)).count("<br>")
+  expectThat count_lines in 1 .. LENGTH_OPENED div TEXT_FIRST.len * 2, "page shows start of text " &
+      "of many paragraphs alone before its script runs; got `" & $count_lines & "` lines"
   ended "Page shows text before its script runs, and its first drawing moves no word of it"
 
   # le samtci na curmi lo nu ralte ze'a pa temci
