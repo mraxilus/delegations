@@ -2703,9 +2703,9 @@ where nothing holds it (#1949).
   then would blame the branch otherwise.
 - **It stands in a second tree**, `koch-costs` in the git dir of the checkout, as the merge does
   (Merge with base). It stays there, so `dependencies/` is restored once.
-- **A run of koch counts each side, and both runs go side by side.** Both hold the Guard of the
-  branch, so a change of Guard moves both alike. The mark `{.apart.}` comes from the tallier that
-  each tree holds or pins.
+- **A run of koch counts each side of each project, one on each core.** Each run holds the Guard of
+  the branch, so a change of Guard moves both sides alike. The mark `{.apart.}` comes from the
+  tallier that each tree holds or pins.
 - **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
   That default covers a library that picks its code by processor (Article VII.12). Here both sides
   run on one machine, so only the place of each block on the heap moves them. Changes to the file of
@@ -2732,7 +2732,8 @@ where nothing holds it (#1949).
 - Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
   read the wrong commit.
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
-  probes of koch take 18 s on 4 cores, 2026-12-27.
+  probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
+  and 42 s side by side, in one run of each on the same day.
 - Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
   the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
