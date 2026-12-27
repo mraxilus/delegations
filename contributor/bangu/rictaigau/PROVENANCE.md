@@ -46,9 +46,18 @@ ni'o **le vi selgu'a cu cpacu le genturfa'i ta'i pa bakfu
   .i `atlas.lock` cu stodi le bakfu**
   .i le krasi cu du le sorcu po'u `mraxilus/delegations` bu'u `GitHub`
   .i le vasru cu du `contributor/bangu/ricysoho`
-  .i le stodi cu du `68f7f33174fb195c357004b9ce96ef0b64b57f7d`
+  .i le stodi cu du `acf567a7605c09337c6c0cb68a5da092e3299e01`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `ricysoho.nimble` toi
   .i jdima fa lo nu pa nu cikre le genturfa'i cu klama le papri ba lo nu le stodi cu cenba po'o
+
+ni'o **le mintu bakfu cu vasru `crier` ji'a noi ralte le tarmi be lo notci be lo srera to `#1532`
+    toi**
+  .i le vasru cu du `curator/crier`
+  .i `faults.nim` pe `ricysoho` cu nitcu ri
+  .i `Atlas` cu jorne re bakfu pe pa sorcu pa bakfu
+  .i se ki'u bo pa cpedu be `crier` be'o poi se ciska `rictaigau.nimble` cu fliba
+  .i le judri be `crier` cu zvati `nim.cfg`
+  .i le crujva cu du `Prosperity Public License 3.0.0` to `crier.nimble` toi
 
 ni'o **le bakfu cu sabji lo mupli .e lo javni pe `CSS` .e lo cmene ro lojbo papri to `#1605` toi**
   .i `ricysoho/samples` cu vasru vo mupli poi `Architect` cuxna ke'a
@@ -203,6 +212,26 @@ ni'o **va'o lo nu le gerna cu sisti bu'u lo stuzi poi zmadu le krasi be ro valsi
   .i le papri cu pixra ro ju'agri ta'i ro valsi pe le ju'agri po'o
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa ju'agri poi na mulno ne'i pa mulno selfi'i cu pelxu gi'e na xunre
+
+ni'o **le se jdice be pa srera .e le jufra poi se jarco ca lo nu farsni le tanxe cu krasi pa
+    `Notice` pe `crier` to `faults.nim` pe `ricysoho` .e `#1532` toi**
+    Verified by `suites/test_draw.nim`.
+  .i le tcidu cu viska le valsi .e pa sampu jufra .e ro selma'o poi mapti ca lo nu farsni le tanxe
+  .i va'o lo nu le jufra na mulno kei le valsi cu du le romoi valsi poi le gerna pu tcidu ke'a
+      Verified by `suites/test_draw.nim`.
+  .i le re linji pe le tanxe cu krasi `draw.nim` gi'e ciska lo cmene po'o
+  .i le karda pe le valsi cu cusku le mintu srera ta'i lo jufra pe vo'a gi'e pilno no `Notice`
+  .i ki'u bo `Architect` cuxna le tarmi be le karda
+  .i le karda cu cusku le smuni be le valsi ji'a
+  .i le se jdima cu du lo nu pa srera cu se cusku ta'i re jufra
+  .i le jufra poi se jarco ca lo nu farsni cu ponse le bangu poi le prenu pu cuxna ke'a
+  .i le valsi poi lidne ri cu lojbo ne'i le mintu selci'a gi'e ponse no sinxa be lo bangu be vo'a
+  .i le se jdima cu du no da ki'u lo nu no samtci poi bacru cu tcidu le nenri be le tricu
+      Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo le gunka cu pixra le tricu za'u re'u ca ro nu cuxna pa bangu
+      Verified by `browser/suite_editor.nim`.
+  .i ro tricu cu cnino cmene ji'a ca ri Verified by `browser/suite_editor.nim`.
+  .i pa karda poi no genvla cu vasru ke'a cu cusku le krinu ji'a
 
 ni'o **ro pagbu poi no genvla cu vasru ke'a cu karda gi'e se jdice ja'i le velru'e .e le stuzi pe
     vo'a**

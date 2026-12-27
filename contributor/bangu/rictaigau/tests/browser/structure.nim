@@ -8,6 +8,7 @@
 {.experimental: "strictFuncs".}
 
 from ricysoho/nif import HEADER
+from ricysoho/terms import Language
 
 from ../../src/browser/draw import nil
 from ../../src/browser/text_layers {.all.} import nifAt, toParagraph, toParagraphsWhole
@@ -35,16 +36,16 @@ proc nifRead*(text: string): string =
 
 proc treeRead*(text: string): string =
   ## ro selpu'i be ro tricu be `text`
-  for line in text.linesNif: result.add draw.svg(draw.figure(line).part)
+  for line in text.linesNif: result.add draw.svg(draw.figure(line, Language.English).part)
 
 
-proc marksRead*(line: string, view: Slice[int]): cstring =
+proc marksRead*(line: string, view: Slice[int], language = Language.English): cstring =
   ## ro selpu'i pe le tricu poi `line` cusku ke'a gi'e pencu le ganra pagbu `view`
   ##   .i `test_draw.nim` cu cipra le du'u `marks` cu dunda ro la'e di'u
-  cstring(draw.marks(draw.figure(line).part, view))
+  cstring(draw.marks(draw.figure(line, language).part, view))
 
 
 proc sizeRead*(line: string): (int, int) =
   ## le ni ganra .e le ni clani be le tricu pe `line`
-  let part = draw.figure(line).part
+  let part = draw.figure(line, Language.English).part
   (part.width, part.height)

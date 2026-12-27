@@ -263,7 +263,7 @@ proc writeCasesLayers() =
     writeFile(DIRECTORY_LAYERS / $k & ".kinds", text.kinded(found))
     let nif = text.nifParagraphs
     writeFile(DIRECTORY_LAYERS / $k & ".nif", nif)
-    writeFile(DIRECTORY_LAYERS / $k & ".tree", drawn(nif, "").html)
+    writeFile(DIRECTORY_LAYERS / $k & ".tree", drawn(nif, "", Language.English).html)
     inc k
   writeFile(DIRECTORY_LAYERS / "count.text", $k)
 

@@ -16,7 +16,7 @@ from ricysoho/prose import RefusalText
 from ricysoho/samples import TEXT_TALE
 from ricysoho/samples/citri_lo_glibau import TEXT_ARTICLE
 from ricysoho/tanru import Refusal
-from ricysoho/terms import REASONS_UNIT, REASONS_WORD
+from ricysoho/terms import REASONS_UNIT, REASONS_WORD, stopped
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
@@ -67,13 +67,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
   TEXT_SIGNED = "li 3 du li 12"  ## pa sinxa cu sinxa re valsi to `D3 a` pe `#1101` toi
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
+  COUNT_FAR = 119  ## lo ni lo ju'agri cu bavla'i le pamoi gi'e darno le se viska be le tricu
   TEXTS_DEEP = [
     (text: "mi djica lo " & "nu ".repeat(28) & "klama\n\nmi klama", word: "nu"),
     (text: "mi djica lo " & "nu ".repeat(26) & "klama lo zarci\n\nmi klama", word: "zarci"),
+    (text: "mi cusku " & "lu ".repeat(30) & "coi\n\nmi klama", word: "lu"),
   ]
     ## lo re ju'agri .e le valsi poi se sinxa
     ##   .i du'e gensu'a cu vasru pa stuzi pe le pamoi po'o to `DEPTH_MOST` pe `grammar.nim` toi
     ##   .i le stuzi pe le remoi cu zvati ba le romoi valsi pe le pamoi ju'agri
+    ##   .i le cimoi cu vasru du'e nu sitna poi no da fanmo
   TEXT_RELATIVE = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica " &
       "lo nu klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"
     ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
@@ -178,6 +181,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   OFFSET_KEYED = 120.0  ## le ni le samtci cu muvdu `visualViewport` ne'i le papri
   TEXT_WIDE = "mi klama " & "le zarci .e ".repeat(60) & "le zdani"
     ## pa jufra poi zmadu ro korbi pe `WIDTHS_WINDOW` lo ka ganra
+  TEXT_STOPPED = "lo mlatu cu cu klama"  ## pa jufra poi le gerna cu sisti bu'u le remoi zo cu
   TEXT_WRAPPED = "mi klama " & "le zarci .e ".repeat(20) & "le zdani"
     ## pa jufra poi le klani be lo linji be ke'a cu srana le ni ganra be le korbi
   MARGINS_MOST = 80.0  ## le traji ni ganra be le re kunti mlana be le se ciska be'o .e le grana
@@ -1838,7 +1842,7 @@ proc scrolledTab(host: JsObject, across, along: float) {.async.} =
   await nextFrame()
 
 
-proc treeAmiss(lines: seq[string]): string =
+proc treeAmiss(lines: seq[string], language = Language.English): string =
   ## le pamoi srera be le tricu poi se jarco .a lo kunti selci'a
   ##   .i ro tricu poi se viska cu vasru ro selpu'i poi pencu le se viska
   ##   .i ro tricu cu ponse le ni barda be vo'a ji'a va'o lo nu le tricu na se pixra
@@ -1861,8 +1865,8 @@ proc treeAmiss(lines: seq[string]): string =
     inc count_seen
     let
       left = figure.scrollLeft.to(int)
-      seen = marksRead(lines[k], left..(left + figure.clientWidth.to(int)))
-      amiss = svg.marksAmiss(seen, marksRead(lines[k], 0..width))
+      seen = marksRead(lines[k], left..(left + figure.clientWidth.to(int)), language)
+      amiss = svg.marksAmiss(seen, marksRead(lines[k], 0..width, language))
     if amiss != @[0, 0]:
       return $amiss & " marks missing and foreign in paragraph " & $k & " at " & $left
   if count_seen == 0: return "no figure in view"
@@ -3286,6 +3290,38 @@ proc runSuite() {.async.} =
       "sidebar and each mark of structure go with structure"
   editor.keyed("Escape", "Escape", false, false)
   ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
+
+  # le gunka cu pixra le tricu za'u re'u ca ro nu le prenu cu cuxna pa bangu to `treesAsked` toi
+  #   .i lo tricu poi darno le se viska cu se pixra ca no da
+  #   .i ku'i lo cmene be ri cu cenba ji'a to `treeAmiss` toi
+  drawn(cstring(TEXT_STOPPED & ("\n\n" & TEXT_CLEAN).repeat(COUNT_FAR)).toModel(true),
+      none((int, int, bool)))
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  discard DOCUMENT.getElementById("tab-tree").click()
+  await settled()
+  for language in [Language.English, Language.Lojban, Language.English]:
+    if $language != attributed(".page", "lang"):
+      editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+      await settled()
+    let reason = "cu\n" & language.stopped(["bridi-tail"])
+    expectThat shownAll("#view-tree title").anyIt(it.startsWith(reason)), "tree says in " &
+        $language & " why grammar stops; got `" & $shownAll("#view-tree title") & "`"
+    expectThat treeAmiss(linesNif($current().text), language) == "", "tree draws each mark in " &
+        $language & "; got `" & treeAmiss(linesNif($current().text), language) & "`"
+  # pa se spuda bau le pu bangu cu klama ba lo nu le prenu cu xruti le ca bangu
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  for k in 0..<WAIT_MOST:
+    if IS_PIECE_PENDING: break
+    await nextFrame()
+  expectThat IS_PIECE_PENDING, "page asks for tree in Lojban"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  await settled()
+  expectThat treeAmiss(linesNif($current().text), Language.English) == "",
+      "answer in language that person left changes no tree; got `" &
+      treeAmiss(linesNif($current().text), Language.English) & "`"
+  discard DOCUMENT.getElementById("tab-boxes").click()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  ended "Tree says in language of page why grammar stops, also once person picks other language"
 
   # pa mupli poi basti le selci'a ca lo nu le tricu cu se jarco cu rinka lo nu le tricu cu tcidu
   #     le mupli

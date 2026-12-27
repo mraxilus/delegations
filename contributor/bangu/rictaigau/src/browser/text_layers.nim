@@ -304,6 +304,7 @@ type  # lo klesi pe le se tcidu pe le papri
     figure: tuple[name: string, part: draw.PartDrawn]
       ## le tricu va'o lo nu le ju'agri cu zvati `FIGURES_HELD` to `figurePlaced` toi
     shift_figure: int  ## le stuzi pe `UTF-8` poi le tricu cu cfari bu'u ke'a
+    language_figure: Language  ## le bangu be le sampu jufra pe ro srera ne'i le tricu
     size: FigureSent  ## le cmene .e le ni barda be le tricu
     is_sized: bool  ## `size` cu drani
 
@@ -316,11 +317,13 @@ type  # lo klesi pe le se tcidu pe le papri
   PieceAsked = object  ## pa ju'agri poi le papri cu cpedu le tricu be ke'a .a le linji pe ke'a
     k: int  ## le stuna'u be le ju'agri ne'i le selci'a
     is_drawn: bool  ## le papri cu cpedu ji'a le selpu'i gi'e na cpedu le ni barda po'o
+    language: Language  ## le bangu poi le papri cu jarco ro srera ta'i ke'a
     view: Slice[int]  ## le ganra pagbu be le tricu be'o poi se cpedu
 
   Piece = object  ## le se spuda be pa `PieceAsked`
     k: int
     is_drawn: bool
+    language: Language
     view: Slice[int]
     nif: cstring  ## le linji pe le ju'agri ne'i le selci'a be fi `NIF`
     figure: FigureSent
@@ -1573,15 +1576,16 @@ proc stepped() =
   IS_READING = false
 
 
-proc figurePlaced(paragraph: Paragraph, text: string, at: int) =
+proc figurePlaced(paragraph: Paragraph, text: string, at: int, language: Language) =
   ## punji le tricu be le ju'agri poi cfari bu'u `at` ta'i `UTF-8` to `#1489` toi
   ##   .i ti gunka no da va'o lo nu le gunka ca'o ralte le tricu be le mintu stuzi
   ##   .i ki'u bo ro nu muvdu ta'i le ganra cu cpedu le selpu'i be pa cnino pagbu
   ##   .i le gunka cu ralte le tricu be `FIGURES_MOST` ju'agri po'o
   ##   .i ki'u bo le tricu be ro ju'agri pe `Alice` cu barda
-  if paragraph in FIGURES_HELD and paragraph.shift_figure == at: return
-  paragraph.figure = draw.figure(paragraph.nifAt(text, at))
-  paragraph.shift_figure = at
+  if paragraph in FIGURES_HELD and paragraph.shift_figure == at and
+      paragraph.language_figure == language: return
+  paragraph.figure = draw.figure(paragraph.nifAt(text, at), language)
+  (paragraph.shift_figure, paragraph.language_figure) = (at, language)
   template part: untyped = paragraph.figure.part  # ti na fukpi ro selpu'i to `STYLE.md §7` toi
   paragraph.size = FigureSent(name: cstring(paragraph.figure.name), width: part.width,
       height: part.height, marks: "")
@@ -1599,7 +1603,7 @@ proc pieceMade(job: var Job, ask: PieceAsked, is_nif: bool): Piece =
   ##   .i va'o lo nu `ask.is_drawn` na jetnu kei le gunka cu benji le ni barda be le tricu po'o
   ##   .i le ni barda na se srana le stuzi be le ju'agri
   ##   .i se ki'u bo le ni barda cu se kanji pa roi po'o
-  result = Piece(k: ask.k, is_drawn: ask.is_drawn, view: ask.view, nif: "")
+  result = Piece(k: ask.k, is_drawn: ask.is_drawn, language: ask.language, view: ask.view, nif: "")
   if not job.isHeld(ask.k): discard job.paragraphRead(ask.k, Inf)
   let
     paragraph = PARAGRAPHS_HELD[job.keys[ask.k]]
@@ -1607,7 +1611,8 @@ proc pieceMade(job: var Job, ask: PieceAsked, is_nif: bool): Piece =
   if is_nif:
     result.nif = cstring(paragraph.nifAt(job.keys[ask.k], at))
     return
-  if ask.is_drawn or not paragraph.is_sized: paragraph.figurePlaced(job.keys[ask.k], at)
+  if ask.is_drawn or not paragraph.is_sized:
+    paragraph.figurePlaced(job.keys[ask.k], at, ask.language)
   result.figure = paragraph.size
   if ask.is_drawn: result.figure.marks = cstring(draw.marks(paragraph.figure.part, ask.view))
 
@@ -7771,6 +7776,7 @@ proc spoke(language: Language, is_chosen = true) =
         else: cstring("false"))
   if not is_chosen: return
   redrawn()
+  # le nu pixra cu pencu lo tricu poi jibni le se viska po'o
   if not DRAWING.isNil:
     for view in DRAWING.views:
       if not view.tree.isNil: view.treeLabeled
@@ -8131,11 +8137,12 @@ proc treesAsked(host: JsObject): seq[PieceAsked] =
     let view = DRAWING.views[k]
     if view.model.is_moved: continue
     let wanted = view.viewWanted(width)
-    if wanted.isSome: return @[PieceAsked(k: k, is_drawn: true, view: wanted.get)]
+    if wanted.isSome:
+      return @[PieceAsked(k: k, is_drawn: true, language: LANGUAGE_SHOWN, view: wanted.get)]
   var length = 0
   for k, view in DRAWING.views:
     if view.tree.is_sized or view.model.is_moved: continue
-    result.add PieceAsked(k: k)
+    result.add PieceAsked(k: k, language: LANGUAGE_SHOWN)
     length += view.model.text.lengthUnits
     if length >= LENGTH_PIECES: return
 
@@ -8202,7 +8209,8 @@ proc piecesAsked() =
   if is_nif: asks = linesAsked(if is_placed: host.linesNear else: 0..0)
   elif is_placed: asks = host.treesAsked
   elif not DRAWING.views[0].model.is_moved:
-    asks = @[PieceAsked(k: 0, is_drawn: true, view: 0..(2 * host.clientWidth.to(int)))]
+    asks = @[PieceAsked(k: 0, is_drawn: true, language: LANGUAGE_SHOWN,
+        view: 0..(2 * host.clientWidth.to(int)))]
   if asks.len == 0:
     if not IS_NIF_WANTED or DRAWING.views.anyIt(not it.isHeldNif): return
     IS_NIF_WANTED = false
@@ -8251,7 +8259,8 @@ proc treeTaken(view: View, piece: Piece) =
   tree.svg.attributeKept("viewBox", cstring("0 0 ").join(width).join(" ").join(height))
   (tree.name, tree.width, tree.is_sized) = (sent.name, sent.width, true)
   view.treeLabeled
-  if not piece.is_drawn: return
+  # le prenu cu ka'e cuxna pa drata bangu ze'a lo nu le papri cu denpa le se spuda
+  if not piece.is_drawn or piece.language != LANGUAGE_SHOWN: return
   (tree.moves, tree.held) = (view.moves, piece.view)
   tree.svg.innerHTML = sent.marks
   tree.svg.countedWithin
