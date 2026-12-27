@@ -27,6 +27,8 @@
 ##     Row of no day, whose age reads no way, as day in form of date that calendar lacks, as
 ##         `2026-13-45` (`isDay`).
 ##     Row whose key opens with prefix verb names, as delegate of study that still reads its rows.
+##     Each row of call whose other row stays, by delegate and id of call (`keyCall`).
+##       Table of spread joins time and findings of call from all its rows (`linesSpread`).
 ##   Two branches that roll same rows write same line of prior, so git merges two rolls as one
 ##       change:
 ##     Cutoff falls on first day of month.
@@ -60,7 +62,10 @@
 ##   Cost: rolled row stays in git, in each commit before roll that took it.
 ##   Cost: row stays from `DAYS_OPEN` days to `DAYS_OPEN` and month after its day.
 ##   Cost: two branches whose latest days fall on each side of month roll at two cutoffs.
-##   Cost: roll can split call, so count of lowest claim of each call reads commit before roll.
+##   Cost: row of call stays while any row of that call stays.
+##     Row that stays may be mark of resolver in earlier row, or claim that waits.
+##     So call rolls only once each of its rows can, and never while one stays for good, as row of
+##         no key.
 ##   Cost: prior names one key for each row it holds, 20 digits at most in text.
 ##   Cost: two rolls whose rows neither holds other's merge into log that reader refuses.
 ##     That log is finding at its path.
@@ -115,7 +120,8 @@ func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[strin
   ##     Row whose key opens with one of prefixes.
   ##     Claim that waits, until row before cutoff marks same claim by same marker in other state.
   ##     Each row of claim whose waiting row stays.
-  ##   So rows of one claim roll together, in any order of log.
+  ##     Each row of call whose other row stays.
+  ##   So rows of one claim, and of one call, roll together, in any order of log.
   ##   Rows before cutoff decide.
   var
     own: seq[bool]  # Whether row stays for reason of its own.
@@ -131,6 +137,13 @@ func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[strin
     if claim.state == State.Waiting and (own[k] or claim.key.claimMarked notin settled):
       waiting.incl claim.key.claimMarked
   for k, claim in claims: result.add own[k] or claim.key.claimMarked in waiting
+
+  # Keep each row of call that stays, so table of spread reads call whole or not at all.
+  var staying: HashSet[string]  # Calls of which some row stays.
+  for k, claim in claims:
+    if result[k] and claim.call.len > 0: staying.incl claim.keyCall
+  for k, claim in claims:
+    if claim.call.len > 0 and claim.keyCall in staying: result[k] = true
 
 
 func textRolled*(

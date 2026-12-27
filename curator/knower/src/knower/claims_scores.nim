@@ -579,7 +579,7 @@ func add*(tally: var Tally, other: Tally) =
 func keyCall*(claim: Claim): string =
   ## Read key of call of claim: its delegate and id of call.
   ##   So rows of delegate and of resolver give one call.
-  ##   `test_claims_scores.nim` reaches it, as it numbers claims of each call.
+  ##   `claims_prior.nim` reaches it, as its roll keeps each call whole.
   $claim.delegate & SEPARATOR_KEY & claim.call
 
 
