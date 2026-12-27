@@ -143,6 +143,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
     ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
+  TEXTS_JUDGED = ["zo lo'u si zoi zo .i zo le'u le'u"]
+    ## pa selci'a poi lo nu jdice pa valsi pe ke'a cu ckini lo valsi poi clani se lidne ri
+    ##   .i le nu jdice cu cenba ca lo nu lo bavla'i spisa cu klama
   NESTS_LIVE = [(0, 32), (1, 64), (3, 140)]
     ## le stuna'u be pa cmima be `NESTS` .e le te kancu be lo nu rapli
     ##   .i ro valsi cu rinka pa nu tcidu ro le selci'a
@@ -822,6 +825,16 @@ suite "Internal: Live text":
     check piece.len == whole.len - 2
     check piece.mapIt(it.sign) == whole[2 .. ^1].mapIt(it.sign)
     check piece.mapIt((it.start, it.finish)) == whole[2 .. ^1].mapIt((it.start, it.finish))
+
+
+  test "Text whose later word changes a far judgement gives NIF of its parts read whole":
+    for text in TEXTS_JUDGED:
+      checkpoint text
+      let nif = text.nifEnded
+      check text.readEnded.toNif == nif  # le flalu pe le stedu be `live.nim`
+      for cut in 1 ..< text.len:
+        check text.readLive([cut]).nif == nif  # `isClosingLohu` pe `prose.nim`
+      check text.readLive(text.cutsWords).nif == nif  # `isClosingLohu` pe `prose.nim`
 
 
   test "Text built of words that reach back gives NIF of its parts read whole, and grows":
