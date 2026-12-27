@@ -133,6 +133,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     @["do .i fa'o bu", "doi .i .i fa'o bu"],  # zo fa'o cu fanmo le selci'a poi stali
     @[".i b lo'u si .i .i le'u sa .i .i", ".i b lo'u mi si .i .i le'u sa .i .i"],
       # lo valsi poi se vimcu cu sepli zo sa noi vimcu ke'a
+    @["lo'u sa le'u .i .i sa lo'u le'u .i .i lo'u",
+        "lo'u lo'u le'u .i .i sa lo'u le'u .i .i lo'u"],
+      # le pamoi nu tcidu po'o cu vimcu zo lo'u
     @["mi b lo'u sa .i .i le'u sa .i .i .i", "mi b lo'u sa .i .i le'u .i .i .i"],
       # le nu vimcu zo sa cu galfi zo lo'u
     @[".i .i .i .i", ".i si .i .i .i", ".i si .i .i lo'u"],  # le stuzi be le nu fanmo cu muvdu
@@ -143,7 +146,12 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
     ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
-  TEXTS_JUDGED = ["zo lo'u si zoi zo .i zo le'u le'u"]
+  TEXTS_JUDGED = [
+    ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
+    "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
+    "zo zoi si klama su sa klama sa mi", "le'u lo'u le'u lo'u le'u sa lo'u le'u .i sa le'u",
+    "zo lo'u si zoi zo .i zo le'u le'u", "zo zoi si b zoi le'u le'u zo si si",
+  ]
     ## pa selci'a poi lo nu jdice pa valsi pe ke'a cu ckini lo valsi poi clani se lidne ri
     ##   .i le nu jdice cu cenba ca lo nu lo bavla'i spisa cu klama
   NESTS_LIVE = [(0, 32), (1, 64), (3, 140)]
@@ -180,6 +188,11 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   LETTERS_TYPED = "do klama .i mi sutra cadzu .i ti mo "
     ## lo lerfu poi se ciska
     ##   .i zo sutra cu cfari lo lerfu pe zo su
+  WAITS_TYPED = ["", "lo'u ", "zo lo'u si ", "zoi ", "zo zoi si ", "lu ", "to ", "si ", "sa "]
+    ## lo selci'a poi krasi zi'e poi se denpa ja se to'e curmi
+  TIMES_READ_MOST = 12
+    ## lo ni pa stuzi cu se tcidu ca lo nu pa valsi ba pa valsi cu klama
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 9
   READ_TYPED_MOST = 200
     ## lo stuzi poi se tcidu ca lo nu pa lerfu cu se ciska
     ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 150
@@ -833,8 +846,8 @@ suite "Internal: Live text":
       let nif = text.nifEnded
       check text.readEnded.toNif == nif  # le flalu pe le stedu be `live.nim`
       for cut in 1 ..< text.len:
-        check text.readLive([cut]).nif == nif  # `isClosingLohu` pe `prose.nim`
-      check text.readLive(text.cutsWords).nif == nif  # `isClosingLohu` pe `prose.nim`
+        check text.readLive([cut]).nif == nif  # `judgedBefore` pe `live.nim`
+      check text.readLive(text.cutsWords).nif == nif  # `judgedBefore` pe `live.nim`
 
 
   test "Text built of words that reach back gives NIF of its parts read whole, and grows":
@@ -1083,6 +1096,34 @@ suite "Internal: Live text":
       checkpoint $reads[place]
       check reads[place].allIt(it == reads[place][0])  # `#1917`
       check reads[place][0] <= READ_TYPED_MOST  # `#1917`
+
+
+  test "Word behind one that waits or is refused at the start costs its own sentence":
+    for start in WAITS_TYPED:
+      checkpoint start
+      let text = start & textTyped(COUNTS_TYPED[^1])
+      var
+        live = initReaderLive()
+        first = 0
+      for last in text.cutsWords & @[text.len]:
+        discard live.push(text[first ..< last])
+        first = last
+      discard live.finish
+      check live.countRead <= TIMES_READ_MOST * text.len  # `settled` pe `live.nim`
+
+
+  test "Letter typed between two erased words far apart costs its own sentence":
+    var
+      text = "mi si do klama .i " & textTyped(COUNTS_TYPED[^1]) & " .i do si mi klama"
+      at = text.find(" .i ", text.len div 2) + 4
+      live = text.readEnded
+    for letter in LETTERS_TYPED:
+      let count_read = live.countRead
+      check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+      text.insert($letter, at)
+      inc at
+      check live.countRead - count_read <= READ_TYPED_MOST  # `judgedBefore` pe `live.nim`
+    check live.isSame(text.readEnded)  # `replace` pe `live.nim`
 
 
   test "Letter typed behind su leaves the text that su closed unread":
