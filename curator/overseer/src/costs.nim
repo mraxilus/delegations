@@ -19,13 +19,14 @@
 ##   Base is commit that branch forked from, so work that `main` gained since blames no branch.
 ##   It is checked out in second tree, in git dir of checkout, as merge is (`merge.nim`).
 ##     Cost: two runs in one checkout share that tree, so second one can fail or read other commit.
-##   Cost: both sides are built and counted in each run, side by side.
+##   Cost: both sides are built and counted in each run, each on core of its own.
 ##   Cost: probe that reads path, time or random number moves by itself (`guards.nim` of tallier).
 ##   Cost: probes see compiled program alone, and no page (#1951).
 
 {.experimental: "strictFuncs".}
 
 import std/[options, os, osproc, sequtils, streams, strutils]
+from ../../knoller/src/knoller/pools import mapParallel
 import ../../tallier/src/tallier/guards
 import ./[commits, findings, layout, merge, plan, tree]
 
@@ -51,6 +52,9 @@ type
   Counted* = object  ## Define counts of probes of one project at one tree, or why there are none.
     baseline*: Baseline
     failure*: string  ## Say why nothing was counted; empty where counts stand.
+
+  Side = object  ## Define one project to count in one tree, and koch that counts it.
+    koch, directory, root: string
 
 
 func toLines*(baseline: Baseline): seq[string] =
@@ -128,22 +132,21 @@ proc countCosts*(root, directory: string): Counted =
   except CatchableError as error: Counted(failure: error.msg.strip)
 
 
-proc countTrees(koch, directory: string; trees: openArray[string]): seq[Counted] =
-  ## Count probes of project in each tree, side by side, each in run of koch of its own.
+proc countSide(side: Side): Counted {.gcsafe.} =
+  ## Count probes of project in one tree, in run of koch of its own.
   ##   Each run holds Guard of branch, so change of instrument moves all sides alike.
   ##   Run writes both streams into one, since run whose other stream fills would wait for ever.
-  let runs = trees.mapIt(startProcess(
-    koch, args = ["count-costs", directory, "--root:" & it], options = {poStdErrToStdOut}))
-  for run in runs:
-    let
-      output = run.outputStream.readAll
-      is_counted = run.waitForExit == 0
-      lines = output.strip.splitLines
-    run.close
-    result.add(
-      if is_counted: Counted(baseline: Baseline(costs: output.toCosts))
-      else: Counted(failure: lines[max(lines.len - LINES_FAILURE, 0)..^1].join("\n"))
-    )
+  let run = startProcess(
+    side.koch,
+    args = ["count-costs", side.directory, "--root:" & side.root],
+    options = {poStdErrToStdOut},
+  )
+  defer: run.close
+  let
+    output = run.outputStream.readAll
+    lines = output.strip.splitLines
+  if run.waitForExit == 0: Counted(baseline: Baseline(costs: output.toCosts))
+  else: Counted(failure: lines[max(lines.len - LINES_FAILURE, 0)..^1].join("\n"))
 
 
 proc fork(root, base: string): string =
@@ -178,24 +181,37 @@ proc runCosts*(
   result = found & restoreJobs(root, jobs_now)
   if result.len > 0: return
 
-  let explained = commits.mapIt(it.body.namesExplained).concat
-  for job in jobs:
+  # Restore base of each project; lock of base that restores no more is no fault of branch.
+  var
+    sides: seq[Side]
+    unrestored = newSeq[string](jobs.len)  # Why base of project restores not; empty where it does.
+  for k, job in jobs:
+    if job in jobs_now: sides.add Side(koch: koch, directory: job.directory, root: root)
+    if job notin jobs_base: continue
+    let failed = restoreJobs(tree_base, [job])
+    if failed.len > 0: unrestored[k] = failed[0].message
+    else: sides.add Side(koch: koch, directory: job.directory, root: tree_base)
+
+  # Count each side on core of its own, since load moves no count, then compare in order of jobs.
+  let
+    counted = sides.mapParallel(countSide)
+    explained = commits.mapIt(it.body.namesExplained).concat
+  var next = 0  # Place among `counted` of next side.
+  for k, job in jobs:
     if job notin jobs_now and job notin jobs_base: continue
     let directory = job.directory
-    echo "== costs of " & directory
+    var
+      after = Counted()
+      before = Counted(failure: "it holds no probes")
+    if job in jobs_now:
+      after = counted[next]
+      inc next
+    if unrestored[k].len > 0: before.failure = unrestored[k]
+    elif job in jobs_base:
+      before = counted[next]
+      inc next
 
-    # Count each side that holds probes; lock of base that restores no more is no fault of branch.
-    let unrestored = if job in jobs_base: restoreJobs(tree_base, [job]) else: @[]
-    var trees: seq[string]
-    if job in jobs_now: trees.add root
-    if job in jobs_base and unrestored.len == 0: trees.add tree_base
-    let
-      sides = countTrees(koch, directory, trees)
-      after = if job in jobs_now: sides[0] else: Counted()
-      before =
-        if job notin jobs_base: Counted(failure: "it holds no probes")
-        elif unrestored.len > 0: Counted(failure: unrestored[0].message)
-        else: sides[^1]
+    echo "== costs of " & directory
     if after.failure.len > 0:
       result.add finding(
         directory & "/" & PATH_PROBES,
