@@ -575,6 +575,18 @@ suite "Internal: Text of the reader":
       check before[before.len - behind .. ^1] == after[after.len - behind .. ^1]
 
 
+  test "Edit counts as small up to its limit, and as one of a long sentence where it touches it":
+    check isEditedBy("mi klama", "mi pu klama", 3) and not isEditedBy("mi klama", "mi pu klama", 2)
+    check isEditedBy("mi pu klama", "mi klama", 0)  # lo nu vimcu cu jmina no lerfu
+    let
+      text = "mi klama .i do cadzu le bisli .i ko cliva"
+      bounds = [0 .. 8, 9 .. 29, 30 .. 40]  # li 9 .e li 21 .e li 11 ni clani
+    for (at, is_in) in [(3, false), (8, false), (9, true), (20, true), (30, true), (31, false)]:
+      checkpoint $at
+      check bounds.isEditedIn(text, text[0 ..< at] & "#" & text[at .. ^1], 20) == is_in
+      check not bounds.isEditedIn(text, text[0 ..< at] & "#" & text[at .. ^1], 21)
+
+
   test "Text counts as edited where half of the shorter one stays":
     check isEdited("mi klama", "mi klama le zarci") and isEdited("mi klama", "mi pu klama")
     check not isEdited("mi klama", "lo gerku cu blabi")
