@@ -95,7 +95,7 @@
 import std/[options, sequtils, strutils, tables]
 
 import ./[dictionary, grammar, nif, nif_read, prose, selmaho, speech, tanru]
-from ./grammar {.all.} import LUT_RULE_BY_NUMBER, assembleText, take
+from ./grammar {.all.} import LUT_RULE_BY_NUMBER, assembleText, isBroken, take
 from ./nif_read {.all.} import isEscaped, letters, toSumti
 from ./speech {.all.} import isLeaf, toLeaf
 
@@ -759,7 +759,7 @@ func mergeParts*(nif: string): MergeNif =
       trees.add run.mergedRun(span, terminals, ending)
       run.setLen(0)
     if k < rebuilt.len: trees.add move(rebuilt[k].tree)
-  # lo srejge pe lo porsi cu zvati lo genja
-  var is_whole = trees.len == 1 and not trees[0].is_terminal and trees[0].stop.isNone
+  # lo srejge cu zvati lo genja gi'a nenri lo tricu poi vasru lo nenri selci'a
+  var is_whole = trees.len == 1 and not trees[0].is_terminal and not trees[0].isBroken
   for m in 0 ..< terminals.len: is_whole = is_whole and not terminals[m].isRefused
   MergeNif(is_merged: true, nif: trees.toNif(LeavesNif(terminals: terminals)), is_whole: is_whole)

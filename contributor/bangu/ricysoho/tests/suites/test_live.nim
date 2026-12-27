@@ -59,7 +59,7 @@ when compileOption("profiler"):
 import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
-from ../../src/ricysoho/grammar {.all.} import PartsKept, assembleText
+from ../../src/ricysoho/grammar {.all.} import Chart, PartsKept, assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -193,6 +193,8 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   LETTERS_TYPED = "do klama .i mi sutra cadzu .i ti mo "
     ## lo lerfu poi se ciska
     ##   .i zo sutra cu cfari lo lerfu pe zo su
+  LETTERS_BROKEN = "mi cu cu klama .i do le cu mi "
+    ## lo lerfu poi se ciska zi'e poi rinka lo nu le gerna cu to'e curmi pa jufra
   WAITS_TYPED = ["", "lo'u ", "zo lo'u si ", "zoi ", "zo zoi si ", "lu ", "to ", "si ", "sa "]
     ## lo selci'a poi krasi zi'e poi se denpa ja se to'e curmi
   TIMES_READ_MOST = 12
@@ -209,6 +211,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## lo jimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
     ##   .i pa cnino jufra cu jalge pa lerfu
     ##   .i zo si .a lo na'e mulno valsi cu ka'e fendi le jufra
+  WORDS_TYPED_MOST = 20
+    ## lo jimte be lo te kancu be lo genvla poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 14
   PARTS_TYPED_LEAST = 5
     ## lo dzijimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu `LETTERS_TYPED` cu
     ##     se ciska to `Article IX.3` toi
@@ -1130,21 +1135,24 @@ suite "Internal: Live text":
       check live.countRead <= TIMES_READ_MOST * text.len  # `settled` pe `live.nim`
 
 
-  test "Letter typed in quotation has grammar read its own sentence alone":
+  test "Letter typed in quotation has grammar read its own sentence alone, one that breaks it too":
     privateAccess(ReaderLive)
     privateAccess(ChartsKept)
+    privateAccess(Chart)
     privateAccess(PartsKept)
-    for (start, ending) in QUOTES_TYPED:
-      checkpoint "`" & start & "` `" & ending & "`"
+    for n, (start, ending) in QUOTES_TYPED.cycle(2):
+      let letters = (if n < QUOTES_TYPED.len: LETTERS_TYPED else: LETTERS_BROKEN)
+      checkpoint "`" & start & "` `" & letters & "` `" & ending & "`"
       var
         # no kravla poi le romoi jufra cu vasru ke'a cu ca'o kalri ca lo nu le valsi cu denpa
         text = start & textTyped(COUNTS_TYPED[0]) & " .i mi klama" & ending
         at = text.find(" .i ", text.len div 2) + 4
         live = text.readEnded
       let count = live.charts.parts.parts.len
-      for letter in LETTERS_TYPED:
+      for letter in letters:
         let
           count_before = live.charts.parts.parts.len
+          words_before = live.charts.parts.count_terminals
           change = live.replace(at, at, $letter)
         text.insert($letter, at)
         inc at
@@ -1152,6 +1160,9 @@ suite "Internal: Live text":
           discard live.push(text[change.finish .. ^1])
           discard live.finish
         check live.charts.parts.parts.len - count_before in 0 .. PARTS_TYPED_MOST  # `readKept`
+        check live.charts.parts.count_terminals - words_before in 0 .. WORDS_TYPED_MOST
+          # `buildText` le gerna na raptcidu le drata jufra
+        check live.charts.whole.terminals.len <= WORDS_TYPED_MOST  # `markPart`
       check live.isSame(text.readEnded)  # `replace` pe `live.nim`
       check live.charts.parts.parts.len - count >= PARTS_TYPED_LEAST  # `forgetSets`
 

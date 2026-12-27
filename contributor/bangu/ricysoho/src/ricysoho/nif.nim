@@ -69,6 +69,8 @@
 ## ni'o lo se tcidu poi sinxa ro srera to `readTextMarked` .e `#859` toi cu ciska ji'a re klesi be
 ##     lo jgena
 ##   .i lo srejge cu selkra lo tcita po'u `srera`
+##   .i lo srejge cu zvati lo genja gi'a nenri lo jgena poi vasru zo lu .a zo to .a zo tu'e to
+##       `#1931` toi
 ##   .i lo stuzi poi le gerna cu sisti bu'u ke'a se lidne le tcita
 ##   .i lo stuzi poi le javni poi ca'o kalri cu krasi bu'u ke'a se lidne le stuzi pe le nu sisti
 ##   .i va'o lo nu no javni poi selcme cu ca'o kalri kei le re stuzi cu mintu
