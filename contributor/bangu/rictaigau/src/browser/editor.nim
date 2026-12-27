@@ -104,6 +104,8 @@ type  # lo klesi pe lo cmene .e lo batke
     HintParts  ## cusku le batke pe lo barda .a lo cmalu pagbu
     HintSides  ## cusku le batke pe lo prula'i .a lo bavla'i pagbu
     Structure  ## le batke poi jarco le tricu
+    View  ## le cmene be ro batke poi cuxna le tarmi be le tricu
+    Path  ## le cmene be le pluta be fi le pagbu pe le korbi
     Boxes  ## le cmene be le tanxe be le tricu
     Tree  ## le cmene be le pixra be le tricu to `draw.nim` toi
     Nif  ## le cmene be le selci'a be fi `NIF`
@@ -145,6 +147,7 @@ type  # lo klesi pe lo cmene .e lo batke
       ## le cmene be le linji be pa sumti poi lidne pa valsi be `COI` .a `DOI`
       ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
     ShowFrames  ## le se zukte poi jarco ja mipri le liste be lo temci be lo pixra to `#1489` toi
+    FramesLogarithm  ## le batke poi jarco le liste ta'i le dugri be le klani
     FramesUnder  ## le cmene be le dizlo pe le liste be lo temci be lo pixra
     OneInHundred  ## le cmene be le temci poi pa lo 100 pixra cu dunli ja zmadu ke'a
     FramesCounted  ## le cmene be le klani be lo pixra poi le liste cu ralte ke'a
@@ -240,16 +243,19 @@ const  # ro cmene .e ro batke
     ["Lesson", "le ctuca"],
     ["Dictionary entry", "le smuni pe le liste"],
     ["word at cursor, then wider or narrower part",
-      "le valsi pe le korbi .i ba bo lo barda .a lo cmalu pagbu"],
+      "le valsi pe le korbi .e ba bo lo barda .a lo cmalu pagbu"],
     ["earlier or later part", "lo prula'i .a lo bavla'i pagbu"],
     ["Structure", "tricu"],
+    ["View", "le tarmi be le tricu"],
+    ["Path to the part under the cursor", "le pluta be fi le pagbu pe le korbi"],
     ["Boxes", "tanxe"],
     ["Tree", "pixra be le tricu"],
     ["NIF", "le selci'a be fi la .nif."],
     ["Point at a box to mark its words in the text, and move the cursor in the text to mark its " &
       "box. Each box gives its plain name first and its rule of CLL 21.1 after it.",
-      "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a " &
-      "cu carmi"],
+      "ko pencu pa tanxe .i ro valsi pe le tanxe cu carmi .i ko muvdu le korbi .i le tanxe pe " &
+      "le valsi cu carmi .i ro tanxe cu ponse le sampu cmene .e ba bo le gerna javni pe la'o gy. " &
+      "CLL 21.1 .gy."],
     ["sentence", "jufra"],
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
@@ -286,8 +292,9 @@ const  # ro cmene .e ro batke
     ["Nothing to keep yet", "le se ciska cu kunti"],
     ["addressee", "le se tavla"],
     ["Frame times", "lo temci be lo pixra"],
+    ["log", "dugri"],
     ["frames under", "lo pixra poi cmalu"],
-    ["1 in 100", "pa lo panono"],
+    ["1 in 100", "pa fi'u panono"],
     ["frames", "pixra"],
     ["every frame", "ro pixra"],
     ["over", "zmadu"],
@@ -668,12 +675,16 @@ func statusLine*(language: Language, words, sentences, nodes, bars, refused: int
     stop: Option[int]): string =
   ## le linji poi cusku le se tcidu
   ##   .i `stop` cu du le stuzi poi le gerna cu sisti bu'u ke'a
-  if language == Language.English:
-    result = $words & " words · " & $sentences & " bridi · " & $nodes & " nodes · " & $bars &
-        " bars"
-    if refused > 0: result = $refused & " words refused · " & result
+  ##   .i lo glico cu pilno lo pa namcu .a lo so'i namcu ja'i le klani
+  case language
+  of Language.English:
+    result = $words & (if words == 1: " word · " else: " words · ") & $sentences & " bridi · " &
+        $nodes & (if nodes == 1: " node · " else: " nodes · ") & $bars &
+        (if bars == 1: " bar" else: " bars")
+    if refused > 0:
+      result = $refused & (if refused == 1: " word" else: " words") & " refused · " & result
     if stop.isSome: result = "grammar stops at letter " & $(stop.get + 1) & " · " & result
-  else:
+  of Language.Lojban:
     result = $words & " valsi · " & $sentences & " bridi · " & $nodes & " jgena · " & $bars &
         " linji"
     if refused > 0: result = $refused & " valsi cu srera · " & result
@@ -739,6 +750,19 @@ func toLanguage*(text: string): Language =
   ## le bangu poi lo cmene be ke'a cu du `text`
   ##   .i lo glico cu se cuxna va'o lo nu `text` cu cmene no bangu
   if text.toLowerAscii == $Language.Lojban: Language.Lojban else: Language.English
+
+
+func languageFirst*(kept: string, asked: openArray[string]): Language =
+  ## le bangu poi le papri cu cfari ta'i ke'a
+  ##   .i `kept` cu du le bangu poi le prenu pu cuxna ke'a .a lo kunti selci'a
+  ##   .i `asked` cu liste ro bangu poi le samtci cu cpedu ke'a mu'u `en-GB`
+  ##   .i le pamoi bangu poi zvati `CAPTIONS` cu se cuxna
+  ##   .i va'o lo nu no bangu cu go'i kei lo glico cu se cuxna
+  for name in @[kept] & @asked:
+    let code = name.toLowerAscii.split('-')[0]
+    for language in Language:
+      if code == $language: return language
+  Language.English
 
 
 
