@@ -3303,7 +3303,7 @@ proc runSuite() {.async.} =
     if $language != attributed(".page", "lang"):
       editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
       await settled()
-    let reason = language.stopped(["bridi-tail"])
+    let reason = "cu\n" & language.stopped(["bridi-tail"])
     expectThat shownAll("#view-tree title").anyIt(it.startsWith(reason)), "tree says in " &
         $language & " why grammar stops; got `" & $shownAll("#view-tree title") & "`"
     expectThat treeAmiss(linesNif($current().text), language) == "", "tree draws each mark in " &

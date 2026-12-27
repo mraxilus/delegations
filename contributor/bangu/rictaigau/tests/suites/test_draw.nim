@@ -23,7 +23,7 @@ import ricysoho/[live, nif, nif_read, prose, tanru, terms]
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/browser/draw {.all.}
-from ../../src/browser/editor import LINE_DEEP
+from ../../src/browser/editor import LINE_DEEP, rawLine
 
 
 const  # lo stodi pe le cipra pe le pixra
@@ -83,6 +83,29 @@ const  # lo stodi pe le cipra pe le pixra
   ]
     ## lo selci'a ce'o le se jdice be ro pagbu poi no genvla cu vasru ke'a
     ##   .i le se jdice cu se krinu le velru'e .e le stuzi pe le pagbu
+
+  WORD_LONG = "mlatu zei cmalu zei gerku"
+    ## pa genvla poi zmadu le ni lerfu poi pa karda cu ka'e cusku ke'a to `LETTERS_MOST` toi
+  HINTS: array[10, tuple[text, word: string, reason: proc(language: Language): string {.nimcall,
+      noSideEffect.}]] = [
+    ("lo mlatu cu cu klama", "cu", (func(l: Language): string = l.stopped(["bridi-tail"]))),
+    ("mi klama ku ku", "ku", (func(l: Language): string = l.stopped(["selbri-4", "tail-terms"]))),
+    ("mi klama le", "le", (func(l: Language): string = l.ended(["sumti-tail"]))),
+    ("le le bu", "le bu", (func(l: Language): string = l.ended(["sumti-tail-1"]))),
+    ("mi klama le xqz", "le", (func(l: Language): string = l.ended(["sumti-tail"]))),
+    ("lo " & "nu ".repeat(28) & "klama", "klama",
+        (func(l: Language): string = l.refused(RefusalText.Depth, none(Refusal)))),
+    ("xqz mi klama", "xqz",
+        (func(l: Language): string = l.refused(RefusalText.Stream, some(Refusal.Letter)))),
+    ("xqzxqzxqzxqzxqzxqz mi klama", "xqzxqzxqzxqzxqzxqz",
+        (func(l: Language): string = l.refused(RefusalText.Stream, some(Refusal.Letter)))),
+    ("mi klama le si si si", "mi klama le si si si",
+        (func(l: Language): string = l.refused(RefusalText.Erasure, none(Refusal)))),
+    ("ba'e xau klama", "ba'e xau",
+        (func(l: Language): string = l.refused(RefusalText.Selmaho, none(Refusal)))),
+  ]
+    ## lo selci'a ce'o le valsi poi pamoi le selci'a be lo srera ce'o le jufra poi bavla'i ri
+    ##   .i le jufra cu krasi `terms.nim` pe `ricysoho` to `REASONS_WORD` .e `stopped` toi
 
 
 type ReadingDrawn = tuple[key: string, nif: string, parts: seq[NodeNif]]
@@ -280,8 +303,8 @@ suite "Internal: Drawing of live text":
     check places[^1].kind == KindPlace.Error
     check places[^1].lines == @[EXAMPLE_ERROR.head, EXAMPLE_ERROR.rule]
     let hint = places[^1].title.splitLines
-    check hint.len == 3 and hint[0] == Language.Lojban.stopped(["sumti-tail"])
-    check hint[1] == Language.Lojban.classes(hint[2].split(' ').len) and "BRIVLA" in hint[2]
+    check hint.len == 4 and hint[0 .. 1] == @["i", Language.Lojban.stopped(["sumti-tail"])]
+    check hint[2] == Language.Lojban.classes(hint[3].split(' ').len) and "BRIVLA" in hint[3]
     check drawing.count_errors == 1
     check "class=\"box err\"" in drawing.html
 
@@ -298,7 +321,8 @@ suite "Internal: Drawing of live text":
       for error in errors:
         check error.group == some(GroupNotice.Manual)
         check error.lines == @[head, LINE_DEEP]
-        check error.title == REASONS_UNIT[RefusalText.Depth][Language.Lojban]
+        check error.title == head.split(" · ")[1] & "\n" &
+            REASONS_UNIT[RefusalText.Depth][Language.Lojban]
 
 
   test "Error box shows its whole head, wherever in the text the grammar stops":
@@ -397,12 +421,44 @@ suite "Internal: Drawing of live text":
       check titles[Language.English].len > 0
       for k in 0 ..< titles[Language.English].len:
         check titles[Language.English][k] != titles[Language.Lojban][k]
+
+
+  test "Hint of each error opens with its word, then says its reason":
+    # le jufra cu sinxa le valsi gi'e cusku no lerfu pe ri
+    #   .i se ki'u bo le valsi cu lidne le jufra
+    #   .i le gerna na pu tcidu le romoi valsi pe le mumoi selci'a
+    #   .i se ki'u bo le notci be le mumoi selci'a cu sinxa le valsi poi lidne ri
+    for (text, word, reason) in HINTS:
+      checkpoint text
+      let parts = readTextParts(text).reading.toNifParts.readParts
+      for language in Language:
+        let
+          places = parts.mapIt(it.laidOut(parts.whole, language).places).concat
+          hints = places.filterIt(it.kind in {KindPlace.Error, KindPlace.Unread}).mapIt(
+              it.title.splitLines)
+        check hints.anyIt(it[0 .. 1] == @[word, reason(language)])
+        for hint in hints: check hint.len == 2 or hint.len == 4  # le re romoi cu liste lo selma'o
+
+
+  test "Hint of long word gives each letter, and names no language of page":
     let
-      parts = readTextParts("ba'e xau klama").reading.toNifParts.readParts
+      parts = readTextParts(WORD_LONG & " mi klama").reading.toNifParts.readParts
+      drawing = parts.mapIt(it.laidOut(parts.whole, Language.English))
+      cards = drawing.mapIt(it.places).concat.filterIt(it.kind == KindPlace.Word)
+    check cards.len == 3
+    check cards.mapIt(it.title) == @[WORD_LONG, "", ""]
+    check drawing[0].svg.count("<title>" & WORD_LONG & "</title>") == 1
+
+
+  test "Second line of error gives each rule that grammar waits for, as card of page does":
+    let
+      parts = readTextParts("mi klama ku ku").reading.toNifParts.readParts
       places = parts.mapIt(it.laidOut(parts.whole, Language.English).places).concat
-      refused = places.filterIt(it.kind == KindPlace.Unread)
-    check refused.len == 1
-    check refused[0].title == Language.English.refused(RefusalText.Selmaho, none(Refusal))
+      errors = places.filterIt(it.kind == KindPlace.Error)
+    check errors.len == 1
+    check errors[0].lines == @["srera · ku", "nitcu selbri-4 tail-terms"]
+    check rawLine(some("ku"), ["selbri-4", "tail-terms"], "sentence").startsWith(
+        errors[0].lines.join(" · "))
 
 
   test "Each count of a line is its digits":
