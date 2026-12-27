@@ -4157,6 +4157,9 @@ proc runSuite() {.async.} =
       problemTitle(Language.English, "xyzzq", true) and shown("#lesson .meaning") ==
       REASONS_WORD[Refusal(current().words[refused].refusal)][Language.English],
       "card of refused word says why parser refuses it"
+  expectThat languageHeld("#lesson .raw") == "jbo" and languageHeld("#lesson .raw span") == "en" and
+      shown("#lesson .raw span").len > 0,
+      "line of parser in card of refused word names language of each part"
   editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
   expectThat chosenKey() == "w" & $stopped, "Alt+N opens next problem"
   expectThat shown("#lesson .card.problem .title") == problemTitle(Language.English, "cu", false),
