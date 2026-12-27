@@ -362,7 +362,9 @@ ni'o `initReaderLive` zbasu lo mivyselci'a tcidu noi tcidu ro selci'apau ca lo n
 ni'o `push` cu tcidu lo selci'a .a lo slaka poi la tsicrepu cu ciska ke'a
 
 ni'o `replace` cu basti pa pagbu be pa selci'a poi `finish` pu tcidu lo fanmo be ke'a
-  .i ro jufra poi na cenba cu na se tcidu za'u re'u
+  .i le tcidu cu tcidu le jufra poi cenba .e le pamoi valsi be le bavla'i jufra
+  .i ku'i pa nu sitna poi na se fanmo .a pa valsi poi se to'e curmi cu ka'e rinka lo nu tcidu lo
+      pagbu poi darno
   .i va'o lo nu `finish` pe le cenba cu mleca lo ni le selci'a cu clani kei `push` cu bilga lo ka
       tcidu le selci'a poi se lidne ri
 

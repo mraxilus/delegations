@@ -3805,7 +3805,8 @@ ni'o **`rewind` vimcu ro stuzi poi na lidne pa stuzi gi'e dunda le cenba be `NIF
       Verified by `suites/test_live.nim`.
   .i ji'a le nu katna cu rapkra lo selci'a poi lo fanmo be ke'a pu se tcidu
 
-ni'o le tcidu cu raptcidu le romoi re jufra poi lidne le stuzi
+ni'o le tcidu cu raptcidu le romoi jufra poi cfari pu le stuzi
+  .i lo jufra poi lidne ri cu stali
   .i ki'u bo pa jufra cu selbe'i fi `NIF` ca lo nu le bavla'i jufra cu cfari
   .i va'o lo nu le nu katna cu vimcu pa boi zo su kei le tcidu cu raptcidu ro selci'a poi zo su pu
       fanmo ke'a
@@ -3815,18 +3816,20 @@ ni'o le tcidu cu raptcidu le romoi re jufra poi lidne le stuzi
       tcidu
 
 ni'o **va'o lo nu pa valsi poi se vimcu gi'a se to'e curmi le javni cu selraptcidu kei le tcidu cu
-    raptcidu ji'a le pamoi be ro valsi poi le javni cu to'e curmi ke'a**
-    Verified by `suites/test_live.nim`.
-  .i ki'u bo pa valsi cu ka'e rinka lo nu le javni cu to'e curmi pa valsi poi clani lidne ri
+    raptcidu ji'a le pamoi be ro valsi poi simsa ri** Verified by `suites/test_live.nim`.
+  .i ki'u bo pa valsi cu ka'e rinka lo nu pa valsi poi clani lidne ri cu se vimcu gi'a se to'e curmi
+      le javni
   .i mupli fa `lo'u mi si le'u .i .i .i sa si sa`
   .i lo nu vimcu le romoi valsi cu rinka lo nu le javni za'u re'u curmi zo lo'u
+  .i pa valsi poi zo sa vimcu ke'a cu ka'e sepli ri
+  .i ki'u bo pa valsi poi se to'e curmi cu ka'e zvati le jbini be le re valsi
   .i jdima fa lo nu pa selci'a poi vasru re srera poi clani sepli cu mulno selraptcidu ca ro lerfu
 
-ni'o lo clani nu sisku de'i `2026-12-27` cu karbi fi 1339403 nu katna be lo cunso selci'a gi'e facki
+ni'o lo clani nu sisku de'i `2026-12-27` cu karbi fi 4889601 nu katna be lo cunso selci'a gi'e facki
     no srera
   .i lo srera pe lo pu javni cu fasnu pa roi ca lo jibni be 200000 nu katna
   .i se ki'u bo ro javni pe `rewind` cu ponse pa nu cipra poi vasru pa stodi selci'a to
-      `CUTS_PINNED` toi
+      `CUTS_PINNED` .e `EDITS_PINNED` toi
   .i le nu sisku na cmima le cipra
 
 ni'o le tcidu cu raptcidu le krasi be le lerpoi poi le stuzi cu nenri ke'a
@@ -3857,8 +3860,10 @@ ni'o **ba lo nu basti kei le tcidu cu ralte le mintu datni pe pa cnino tcidu be 
   .i se ki'u bo pa nu basti cu ka'e jersi pa drata
   .i ku'i lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu ka'e frica
   .i ki'u bo ri jalge ji'a lo ni ro spisa cu clani
-  .i lo clani nu sisku de'i `2026-12-27` cu karbi ba 405120 porsi be lo vo nu basti gi'e facki no
-      srera
+  .i lo clani nu sisku de'i `2026-12-27` cu karbi ba 5186344 nu basti gi'e facki no srera
+  .i ro cunso selci'a be le nu sisku cu ka'e vasru lo lerpoi poi na valsi
+  .i ki'u bo pa se vimcu valsi cu ka'e sepli zo sa po'o va'o lo nu ri zvati le jbini
+  .i lo srera poi se krasi la'e di'u cu fasnu re roi ca lo jibni be 1000000 nu basti
   .i le nu sisku na cmima le cipra
 
 ni'o pa pu jufra cu stali va'o lo nu ci da jetnu
@@ -3871,11 +3876,21 @@ ni'o pa pu jufra cu stali va'o lo nu ci da jetnu
 
 ni'o **pa nu basti cu tcidu su'e lo jibni be 800 stuzi poi se lidne le cnino spisa** to
     `BYTES_AHEAD_MOST` toi Verified by `suites/test_live.nim`.
-  .i ki'u bo pa boi zo to poi se ciska bu'u le krasi cu ka'e cenba ro bavla'i jufra
+  .i ku'i pa jufra poi le jimte cu nenri ke'a cu mulno se tcidu
+  .i ki'u bo ri ka'e jorne gi'e sfaile lo nu tcidu ro bavla'i jufra
+  .i pa boi zo to poi se ciska bu'u le krasi cu ka'e cenba ro bavla'i jufra
   .i ca la'e di'u le tcidu cu sisti pu le fanmo gi'e jarco le stuzi ta'i `finish` pe le cenba
   .i ba bo `push` cu tcidu le selci'a poi se lidne ri ta'i lo spisa
   .i se ki'u bo le papri cu ka'e spuda le prenu pu lo nu ro bavla'i jufra cu se tcidu
   .i le namcu cu selru'a
+
+ni'o **jdima fa lo nu pa nu sitna poi na se fanmo .a pa valsi poi se to'e curmi cu ka'e rinka lo nu
+    tcidu lo pagbu poi darno**
+  .i mupli fa zo lu poi zo li'u na fanmo ke'a
+  .i ca la'e di'u pa mulno pagbu cu vasru ro le selci'a
+  .i mupli ji'a fa re valsi poi zo si vimcu ke'a gi'e clani sepli
+  .i ca la'e di'u pa lerfu poi se ciska bu'u le jbini cu rinka lo nu tcidu le selci'a bu'u le pamoi
+      valsi
 
 ni'o jdima fa lo nu pa cenba cu vasru `NIF` pe ro jufra poi stali
   .i ki'u bo pa cenba cu basti `NIF` poi selkra pa stuzi
