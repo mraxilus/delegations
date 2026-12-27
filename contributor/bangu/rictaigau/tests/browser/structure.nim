@@ -13,10 +13,18 @@ from ../../src/browser/draw import nil
 from ../../src/browser/text_layers {.all.} import nifAt, toParagraph, toParagraphsWhole
 
 
+var LINES_READ: tuple[text: string, lines: seq[string]]
+  ## le romoi selci'a poi `linesNif` cu tcidu ke'a ku'o .e ro linji be ri
+  ##   .i so'i cipra cu karbi le papri le mintu selci'a
+  ##   .i se ki'u bo ro cipra cu tcidu pa roi po'o
+
+
 proc linesNif*(text: string): seq[string] =
   ## le linji be fi `NIF` pe ro ju'agri be `text`
+  if text == LINES_READ.text: return LINES_READ.lines
   for range in text.toParagraphsWhole:
     result.add toParagraph(text[range], true).nifAt(text[range], range.a)
+  LINES_READ = (text, result)
 
 
 proc nifRead*(text: string): string =

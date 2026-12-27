@@ -23,7 +23,7 @@ from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikip
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/browser/text_layers {.all.} import FIGURES_HELD, FIGURES_MOST,
-  IS_PIECE_PENDING, LENGTH_PIECES, TREES_MOST
+  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, TREES_MOST, WORKER
 import ./[report, samples, structure]
 
 
@@ -122,6 +122,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## re frinu poi le cipra cu muvdu fi ke'a
     ##   .i le pamoi cu srana le ni ganra
     ##   .i le remoi cu srana le ni clani
+  TOP_TREE_MOVED = 40.0  ## le ni muvdu le tricu ca lo nu le cipra cu catlu le pamoi ju'agri
+  SLICES_NEAR_MOST = 6
+    ## le traji klani be lo pagbu be pa clani linji be fi `NIF` be'o poi le skami cu ganra ke'a
   COUNT_STEPS_TAB = 12  ## lo klani be lo pagbu be le cipra be'o poi vasru lo cunso nu cenba
   COUNT_TREE_LEAST = 50
     ## le traji cmalu klani be lo dacti be le tricu poi le papri cu kancu ke'a to `IX.3` toi
@@ -1682,6 +1685,16 @@ func unread(text: string): Model =
   ##   .i le papri cu cpedu lo nu tcidu ro ju'agri poi na se tcidu
   ##   .i se ki'u bo pa nu cenba cu cpedu lo nu tcidu ro ju'agri be ti
   Model(text: cstring(text), is_moved: true, is_placed: true)
+
+
+proc asksWatched(worker: JsObject) {.importjs: "(function(w) { window.askFirst = -1; " &
+  "w.postMessage = function(m) { if (m.kind === 'pieces' && window.askFirst < 0) " &
+  "window.askFirst = m.asks[0].k; return Worker.prototype.postMessage.call(w, m); }; })(#)".}
+  ## morji le pamoi ju'agri poi le bavla'i nu cpedu cu cpedu pa pagbu pe ke'a
+proc askFirst(): int {.importjs: "(window.askFirst)".}
+  ## le ju'agri poi `asksWatched` cu morji ke'a .a li -1
+proc resized() {.importjs: "window.dispatchEvent(new Event('resize'))".}
+  ## cusku le papri lo nu le ni ganra be le se viska cu cenba
 
 
 proc scrolledTab(host: JsObject, across, along: float) {.async.} =
@@ -4670,7 +4683,35 @@ proc runSuite() {.async.} =
     expectThat group_seen > 0 and host_tree.scrollHeight.to(int) != height_guessed and amiss == 0,
         "paragraph in view keeps its place while heights above it come; got `" & $amiss &
         "` frames amiss for paragraph `" & $group_seen & "`"
-  ended "Heights of far trees move no tree in view"
+    # pa ju'agri poi cnino gi'e gapru le se viska cu muvdu no tricu poi se viska
+    #   .i pa cnino ju'agri cu ponse le ni clani poi se smadi pu lo nu ri se pixra
+    #   .i ji'a le ju'agri poi se cenba cu jgari le tricu be vo'a va'o lo nu ri du le pamoi se viska
+    editor.focused
+    for (place, at, kind, inserted) in [
+        (0.5, 0, "insertFromPaste", "coi do\n\nco'o do\n\n"),
+        (0.5, 2, "insertText", "\n\n"),
+        (0.5, 0, "historyUndo", ""),
+        (0.0, 0, "insertFromPaste", "do mo\n\nki'e do\n\n")]:
+      host_tree.scrollTop = max(TOP_TREE_MOVED, place * host_tree.scrollHeight.to(float))
+      await nextFrame()
+      await settled()
+      let
+        figures = queryAll("#view-tree > *")
+        (k_seen, top_kept) = placeFirst()
+        figure = figures[k_seen]
+      if kind != "historyUndo": selected(at, at)
+      editor.inputted(cstring(kind), cstring(inserted))
+      var moved_most = 0.0
+      for k in 0..<WAIT_MOST:
+        await nextFrame()
+        moved_most = max(moved_most, abs(figure.getBoundingClientRect().top.to(float) - top_kept))
+        if not isWaiting() and not isUnread(): break
+      let (k_after, _) = placeFirst()
+      expectThat k_after != k_seen and moved_most <= 1.0 and
+          queryAll("#view-tree > *")[k_after] == figure, "tree in view keeps its place while " &
+          "paragraph comes or goes above it; got `" & $moved_most & "` px after `" & kind &
+          "` at `" & $place & "`, and tree `" & $k_after & "` for `" & $k_seen & "`"
+  ended "Heights of far trees, and paragraphs that come or go, move no tree in view"
 
   # le selci'a be fi `NIF` cu vasru ro linji gi'e se ganra bu'u le se viska po'o
   #   .i se ki'u bo le prenu ka'e cuxna gi'e sisku le mulno
@@ -4715,9 +4756,84 @@ proc runSuite() {.async.} =
   expectThat count_blank == 0, "line of NIF stays while worker writes new one; got `" &
       $count_blank & "` tasks that left no line"
   expectThat count_fewer in 1..<count_slices and nifAmiss($current().text) == "", "line of NIF " &
-      "that shrinks drops slices it no longer fills; got `" & $count_fewer & "` of `" &
+      "that shrinks drops slices_nif it no longer fills; got `" & $count_fewer & "` of `" &
       $count_slices & "`, and `" & nifAmiss($current().text) & "`"
+
+  # le skami cu ganra le jibni be le se viska po'o ji'a ba pa clani nu muvdu
+  #   .i pa pagbu poi ka'e se viska ba pa cmalu nu muvdu cu stali lo nu se ganra
+  drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+  await host_nif.scrolledTab(0.0, 0.0)
+  await settled()
+  let slices_nif = queryAll("#view-nif .slice")
+  host_nif.scrollLeft = slices_nif[0].getBoundingClientRect().width.to(float) +
+      2.0 * host_nif.clientWidth.to(float)
+  await nextFrame()
+  await nextFrame()
+  let is_kept = slices_nif[0].matches(".near").to(bool)
+  for step in 0..COUNT_STEPS_TAB:
+    await host_nif.scrolledTab(step / COUNT_STEPS_TAB, 0.0)
+    let count_near = queryAll("#view-nif .slice.near").len
+    expectThat count_near in 1..SLICES_NEAR_MOST, "browser lays out few slices of long line " &
+        "after long scroll; got `" & $count_near & "` of `" & $slices_nif.len & "`"
+  expectThat is_kept, "slice stays laid out while reader is near it"
+  drawn(cstring(text_heights).toModel(true), none((int, int, bool)))
+  await settled()
+  for step in 0..COUNT_STEPS_TAB:
+    await host_nif.scrolledTab(0.0, step / COUNT_STEPS_TAB)
+    let (count_near, count_groups) = (queryAll("#view-nif .group.near").len,
+        queryAll("#view-nif .group").len)
+    expectThat count_near >= 1 and count_near * 2 < count_groups, "browser lays out few groups " &
+        "of lines after long scroll; got `" & $count_near & "` of `" & $count_groups & "`"
   ended "Tab of NIF holds whole NIF, and lays out lines near its view alone"
+
+  # le papri cu cpedu le jibni be le se viska pu lo drata
+  block:
+    drawn(cstring(text_heights).toModel(true), none((int, int, bool)))
+    await settled()
+    for (host, tab) in [(host_nif, "nif"), (host_tree, "tree")]:
+      if is_refused: break
+      discard DOCUMENT.getElementById(cstring("tab-" & tab)).click()
+      await settled()
+      await host.scrolledTab(0.0, 0.5)
+      WORKER.asksWatched
+      # pa cnino se tcidu cu rinka lo nu ro linji cu se cpedu
+      #   .i pa nu muvdu cu rinka lo nu le tricu cu se cpedu
+      #   .i pa tricu cu cfari bu'u le gapru be le se viska
+      #   .i ki'u bo le tricu poi gapru ri cu jibni gi'e na se viska
+      if tab == "nif": drawn(cstring(text_heights).toModel(true), none((int, int, bool)))
+      else:
+        let
+          figures = queryAll("#view-tree > *")
+          tops = [figures[figures.len div 4], host].mapIt(it.getBoundingClientRect().top.to(float))
+        host.scrollTop = host.scrollTop.to(float) + tops[0] - tops[1] + 1.0
+      await nextFrame()
+      await settled()
+      let
+        asked = askFirst()
+        hosts = queryAll(if tab == "nif": cstring"#view-nif .line" else: "#view-tree > *")
+        at = asked + (if tab == "nif": 1 else: 0)  # le minde poi krasi le selci'a cu pamoi linji
+        (edge, part) = (host.getBoundingClientRect(), hosts[at].getBoundingClientRect())
+        high = edge.height.to(float)
+        gap = max(edge.top.to(float) - part.bottom.to(float),
+            part.top.to(float) - edge.bottom.to(float))
+        gap_most = if tab == "tree": 0.0 else: high  # ro tricu poi se viska cu lidne ro drata
+      expectThat asked > 0 and gap < gap_most, "page asks part of " & tab & " near view first; " &
+          "got `" & $asked & "`, `" & $gap & "` px from view of `" & $high & "`"
+    discard DOCUMENT.getElementById("tab-tree").click()
+
+    # pa nu cenba le ni ganra be le papri cu cpedu le pagbu poi binxo lo se viska
+    await host_tree.scrolledTab(0.0, 0.0)
+    let panel = DOCUMENT.getElementById("structure")
+    panel.style.maxWidth = cstring(WIDTH_WRAPPED)
+    drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+    await settled()
+    panel.style.maxWidth = cstring""
+    resized()
+    await nextFrame()
+    await settled()
+    expectThat treeAmiss(TEXT_ARTICLE.linesNif) == "", "wider window brings marks of its new " &
+        "part; got `" & treeAmiss(TEXT_ARTICLE.linesNif) & "`"
+  ended "Page asks what is near view first, and again once window grows"
 
   # pa nu cenba .a pa nu muvdu .a pa nu cuxna pa pagbu cu ka'e klama ca lo nu pa se spuda cu denpa
   #   .i le papri na denpa no da ne'i ti
@@ -4779,6 +4895,61 @@ proc runSuite() {.async.} =
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
     await settled()
   ended "Tab of NIF shows NIF that copy took while structure was shut"
+
+  # pa nu kalri le tricu cu mulno le valsi poi ca'o se ciska to `#1489D7` toi
+  #   .i se ki'u bo le tricu na jarco le pu selci'a
+  block:
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    discard DOCUMENT.getElementById("tab-tree").click()
+    await settled()
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.focused
+    selected(0, unitsCounted(current().text))
+    editor.inputted("insertText", "c")
+    for letter in ["o", "i"]: editor.inputted("insertText", cstring(letter))
+    await nextFrame()
+    expectThat IS_DRAW_PENDING, "word waits while person types it"
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await nextFrame()
+    await settled()
+    expectThat treeAmiss("coi".linesNif) == "", "structure that opens during word shows text " &
+        "of now; got `" & treeAmiss("coi".linesNif) & "`"
+    discard DOCUMENT.getElementById("tab-boxes").click()
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await settled()
+  ended "Structure that opens while word is open shows text of now"
+
+  # pa gunka poi fliba ca lo nu ri zbasu pa pagbu cu cirko no pagbu
+  #   .i le papri cu zbasu ro drata pagbu ta'i vo'a
+  if is_refused:
+    report "  [SKIPPED] Tabs fill after worker fails during piece: page has no worker"
+  else:
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    for (tab, lead) in [("tree", "mi viska lo tricu"), ("nif", "mi viska lo linji")]:
+      let text = textParts(lead)  # no pu selci'a cu ponse pa pagbu be ri
+      drawn(cstring(text).toModel(true), none((int, int, bool)))
+      await settled()
+      discard DOCUMENT.getElementById(cstring("tab-" & tab)).click()
+      for k in 0..<WAIT_MOST:
+        if IS_PIECE_PENDING: break
+        await nextFrame()
+      expectThat IS_PIECE_PENDING and not WORKER.isNil, "page waits for piece of worker"
+      discard WORKER.onerror(jsUndefined)
+      expectThat WORKER.isNil, "page drops worker that failed"
+      # le papri cu tcidu ta'i vo'a ba lo nu denpa
+      #   .i le papri cu ponse le pu se tcidu be vo'a po'o ze'a la'e di'u
+      for k in 0..<2: await nextFrame()
+      discard fired(PAUSE)
+      await nextFrame()
+      await settled()
+      let amiss = if tab == "tree": treeAmiss(text.linesNif) else: nifAmiss(text)
+      expectThat amiss == "", "tab of " & tab & " fills after worker fails; got `" & amiss & "`"
+      discard DOCUMENT.getElementById("tab-boxes").click()
+      started(script)
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+    await settled()
+    ended "Tabs fill after worker fails during piece"
 
   if is_refused:
     report "  [SKIPPED] Tree draws first paragraph while rest waits, and copy as NIF waits for " &
