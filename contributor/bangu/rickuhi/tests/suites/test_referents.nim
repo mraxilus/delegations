@@ -8,7 +8,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, options, random, sequtils, strutils, unittest]
+import std/[json, options, random, sequtils, strformat, strutils, unittest]
 
 import ricysoho
 import ricysoho/samples
@@ -67,8 +67,10 @@ func digest(text: string): uint64 =
   for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
 
 
-func bare(text: string): seq[string] = text.splitWhitespace.mapIt(it.strip(chars = {'.'}))
-  ## List words of text without pauses at their ends.
+func bare(text: string): seq[string] =
+  ## List words of text without pauses at their ends, and without quote marks and brackets.
+  const marks = {"\"": "", "(": "", ")": "", "[": "", "]": ""}
+  text.multiReplace(marks).splitWhitespace.mapIt(it.strip(chars = {'.'}))
 
 
 func glued(text: string): string = text.multiReplace((" ", ""), ("\n", "")).strip(chars = {'.'})
@@ -145,6 +147,15 @@ suite "Internal: Question of Referent":
         check passage.replace(">>ri<<", "ri").glued in text.glued
         check before_text.endsWith(before.glued)
         check before.splitWhitespace.len >= WORDS_BEFORE or before_text.len == before.glued.len
+
+
+  test "Question leaves quote marks and brackets on words that they touch":
+    for sentence in ["(ri barda)", "lo gerku cu nelci (ri)", "«.ri.» barda", "ri (to'o ta) barda"]:
+      let
+        text = "la .alis. viska lo mlatu .i " & sentence
+        passage = text.question(text.usesText[0]).passage
+      checkpoint passage
+      check passage.multiReplace((">>", ""), ("<<", "")) == text
 
 
   test "Question gives words of count, or says that it finds none":
@@ -309,6 +320,7 @@ suite "Internal: Answer on Referent":
 
           # Find same words again, and see that none of them stands nearer.
           let referent = text.referent(use, meant.join(" ").answered)
+          checkpoint meant.join(" ")
           check referent.isSome and referent.get.meant.isSome
           if referent.isNone or referent.get.meant.isNone: continue
           let
@@ -346,9 +358,30 @@ suite "Internal: Answer on Referent":
       check referent.isSome and referent.get.meant.isNone
 
 
+  test "Answer can write quote marks around words, or leave them out":
+    let text = &"mi cusku \"{TEXT}\""
+    for meant in ["la .dorotis.", "\"la .dorotis.", "\"la .dorotis.\"", "(la .dorotis)"]:
+      let referent = text.referentText(meant.answered)
+      checkpoint meant
+      check referent.isSome and text[referent.get.meant.get] == "la .dorotis"
+    check text.referentText("\"lo zdani\"".answered).isNone
+
+
+  test "Answer finds word that touches quote mark or bracket with more text past it":
+    let text = "la .alis. viska lo mlatu(lo gerku cu melbi) .i ri barda"
+    for (meant, found) in {
+      "lo mlatu": "lo mlatu", "lo gerku": "lo gerku", "mlatu(lo gerku": "mlatu(lo gerku",
+      "(lo gerku cu melbi)": "(lo gerku cu melbi)",
+    }:
+      let referent = text.referentText(meant.answered)
+      checkpoint meant
+      if text[text.usesText[0].reference.antecedent.get] == found: check referent.isNone
+      else: check referent.isSome and text[referent.get.meant.get] == found
+
+
   test "Answer that names ri itself, or no word, gives no place":
     let text = "la .alis. viska lo gerku .i ri melbi . .i RI blabi .i ri barda"
-    for meant in ["ri", "ri.", "RI", ".", " . "]:
+    for meant in ["ri", "ri.", "RI", "\"ri\"", ".", " . ", "\""]:
       let referent = text.referent(text.usesText[^1], meant.answered)
       checkpoint meant
       check referent.isSome and referent.get.meant.isNone

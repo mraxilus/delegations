@@ -559,10 +559,13 @@ Dependencies). A requirement reads no folder, so Atlas finds the project through
    Atlas. Atlas joins `srcDir` to the root of the clone, so the path in its own section reaches
    nothing.
 
-Then run step 3. To take a later commit, write it into the requirement, and run `atlas install`
-and `atlas pin` again. Until then, `koch check` and the start hook name each such commit that
-lags `main`. The notice counts each later commit of `main` that changed the folder outside its
-records. That notice fails nothing, since the lock builds as it did.
+Then run step 3.
+
+To take a later commit, write it into the requirement. Run `atlas update <name>`, since an older
+clone lacks that commit. Then run `atlas install` and `atlas pin` again. Until then, `koch check`
+and the start hook name each such commit that lags `main`. The notice counts each later commit of
+`main` that changed the folder outside its records. That notice fails nothing, since the lock builds
+as it did.
 
 **Keep each outside dependency maintained, at one version, and off its first days.** A release or
 an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
@@ -586,8 +589,8 @@ of Atlas from outside this repository, for an action of a workflow, and for Nim.
 `koch test` restores before it runs. The lock stores a copy of your nimble file, and
 `atlas rep` writes that copy back. So a requirement edited without a regenerated lock is
 reverted, and the static pass reports the difference before that happens. A cold restore clones
-each package, so it needs the network, and a warm `dependencies/` restores with none. A project
-with no packages carries no lock, and skips this step.
+each package, so it needs the network. A warm `dependencies/` restores with none, where its clones
+hold each commit of the lock. A project with no packages carries no lock, and skips this step.
 
 ## How to build on a project
 
@@ -603,11 +606,15 @@ Every later delegate:
    this appears only where your branch is older than one. `CONTRIBUTOR.md`, Before you open a
    pull request, gives the steps under `check-drift`. Paste the new stamp in a `docs` commit of its
    own.
-4. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
+4. A finding of `koch check-package` in your project means that it no longer builds with the rest
+   of `main`. Most often, a package of this repository changed. The finding fails your next pull
+   request, and no pull request of another project. In that pull request, take the newest commit of
+   each such package that your lock pins (How to add a dependency). Then change what fails.
+5. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
    and prune what the change replaced.
-5. Before you merge several states or paths into one, list every behaviour that the old design
+6. Before you merge several states or paths into one, list every behaviour that the old design
    carried for each state (`CONSTITUTION.md`, IV.7). Read the old code to do it.
-6. Raise the version in the nimble file of the project in each pull request that changes its
+7. Raise the version in the nimble file of the project in each pull request that changes its
    code. The version reads `X.Y.Z`, as the Architect numbers each release:
    - `Z` rises for a feature or a patch that keeps compatibility.
    - `Y` rises for a change that breaks compatibility: of a command line, of output that a tool
@@ -656,11 +663,17 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
    that it is unknown.
    - In `attractor`, `built` shows `-` under blocks. `binaries/works_blocks`, which
      `nim r tools/build.nim blocks` builds, shows one block for each point.
-7. **Where the time moves and each count stands still, count the instructions of the routine.** The
-   command Inspect of tallier does so in a compiled program. It takes a small program that runs the
-   work once. Nothing here counts instructions on a page. There, Inspect with `--script` prints how
-   often each line of the script ran. It runs in Node, which has no `document`, so take the work out
-   of the page first.
+7. **Where the time moves and each count stands still, count the instructions of the routine.** In
+   a compiled program on Linux, first take the time of the processor, with
+   `start(should_time_processor = true)`. A stage that waits for another program then reads almost
+   0 under `Measure.TimeProcessor`, and its instructions explain nothing. That clock adds up all
+   threads of the program. So where another thread works meanwhile, a stage that waits reads as one
+   that works.
+
+   The command Inspect of tallier counts the instructions in a compiled program. It takes a small
+   program that runs the work once. Nothing here counts instructions on a page. There, Inspect with
+   `--script` prints how often each line of the script ran. It runs in Node, which has no
+   `document`, so take the work out of the page first.
    - In `lace`, `called` takes about twice the time with the same counts. Inspect then names the
      routine that each cell calls. A program over the works needs the flags `-d:release`,
      `-d:teacher.modulus=5` and `--path:<teacher>/src`.
@@ -671,6 +684,16 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
 8. **On a page, count what the code asks of the browser.** Count the sizes that it reads and the
    elements that it makes. Give each read of the canvas a stage of its own, and count its runs,
    since tallier counts no such read.
+
+   A read of a size, a focus or a scroll makes the browser lay out a page that changed. While
+   tallier counts, `Measure.TimeLayoutForced` gives the milliseconds that such calls took in a
+   stage, nearly all of it style and layout.
+
+   The `README.md` of tallier names what escapes that figure, as a value from `getComputedStyle`.
+   For such a value, read `offsetWidth` right before the line that takes it, inside the stage. Where
+   the stage then takes no longer, the value forced the layout that the figure now shows. Where the
+   stage takes longer, as for a colour, the read added that layout itself. Nobody tried this outside
+   Chromium.
    - The buttons are `Layout after each write`, `Same rows built again` and `Picture read back`.
 9. **Where frames come later and the code stays as fast, switch one effect off at a time.** Do so
    too where a page feels slow and no figure moves. With a software GPU, compare the processor time
@@ -680,7 +703,10 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
    - `Blur that nobody sees` can leave each figure of the panel as it was. That process then takes
      about five times as long for each frame.
 10. **Compare two times only where both ran the same work.** So read a count of that work beside
-    each time.
+    each time. Where the code keeps something from its last call, measure a first call and a later
+    one apart. In a compiled program with two calls, Inspect prints the cheapest and the dearest.
+    With `--script`, and at each line, it adds up all calls. There, take a program with one call
+    away from one with two.
     - With `--work:julia --fault:all`, `Called` reads faster than `Lean`. The picture moved on, so
       it took fewer steps. Alone, `called` is the slower one.
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of
@@ -1050,8 +1076,8 @@ comes with its count and its remedy. Never correct a message on screen, and writ
 without them.
 
 **The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
-queue, a picture, a whole read, a run of `koch check`, or a block of a subagent. It can also be the
-sign-off or the working line that closes the turn.
+queue, a picture, a whole read, a run of `koch check` or `koch merges`, or a block of a subagent. It
+can also be the sign-off or the working line that closes the turn.
 
 **Do that act, and each other act that you owe now, as a push or a post.** A call of a subagent
 waits for its own turn. Then reply as the refusal says, with no diff. The hook passes that reply, so
@@ -1113,7 +1139,9 @@ turn did. Its parts come in this order:
    sentence that does not name its home. It also reports a decision that stands after one of a
    later class. Reading alone holds the number, since the hook reads no issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
-   string. No forecast.
+   string. No forecast. Name each ready pull request to merge, in the order that `/triage`
+   tested in this turn. Say where one of them conflicts. Never write `in any order`, since a run
+   tests one order.
 
 #### A decision
 
@@ -1122,7 +1150,8 @@ Architect asked for this (#1291), since a question costs a ruling even where its
 
 - An option is clearly better where you would recommend it, and you give it 60% or more as the pick
   of the Architect (#1720). The number of options does not move that limit. Choose it, and record
-  the choice and its reason in the home where the decision would have gone.
+  the choice and its reason in the home where the decision would have gone. That the present form
+  is good enough is no such reason (`CONSTITUTION.md`, Precedence).
 - Put a decision to the Architect where no option meets both. Put it at any chance where the choice
   does one of these:
   - binds another role or a rule of the charter
@@ -1243,6 +1272,8 @@ Architect may correct how a coordinator, a curator or a contributor works, in an
   of that project.
 - Give the rule, the message that set it, and how a hook can hold it. Where no hook can, say that
   reading alone holds it.
+- Write each rule as widely as its reason holds, also one that you propose. The case that raised it
+  is an example, and no part of the rule. A limit in a rule needs a reason of its own.
 
 #### A decision explained
 

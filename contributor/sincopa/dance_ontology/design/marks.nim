@@ -55,7 +55,7 @@ proc reference(): Parts = referenceParts(singleParts(), handParts())
 
 
 proc checkReference() =
-  ## Check everything Reference places: drawing, ledger, both chains, then rulings.
+  ## Check everything Reference places: drawing, rules, both chains, then rulings.
   ##   Each chain's checks read that chain's own parts, never Reference's merged ones:
   ##     `checkHandTurns` walks every figure it is given, so merged parts would widen its law.
   checkFrame()

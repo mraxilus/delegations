@@ -5,17 +5,17 @@
 ##       noi bakfu ne'i `Debian` punji ke'a
 ##   .i ca ro djedi lo minde po'u `nim r tools/build.nim head` karbi le stecmi le re datnyvei
 ##
-##   |----------------|-------------|-------------------------------------------------------------|
-##   | lo datnypau | lo krasi    | lo stuzi                                                    |
-##   |----------------|-------------|-------------------------------------------------------------|
-##   | `word`         | `gismu.txt` | `2 .. 6`                                                    |
-##   | `rafsi`        | `gismu.txt` | `8 .. 10, 12 .. 14, 16 .. 19`                               |
-##   |                |             | .i lo kutstu cu selvi'u                               |
-##   | `word`         | `cmavo.txt` | `1 .. 11`                                                   |
-##   |                |             | .i lo lerfu po'u denpa bu cu selvi'u                       |
-##   | `selmaho`      | `cmavo.txt` | `12 .. 20`                                                  |
-##   |                |             | .i lo cmene poi lidne lo klesi pe le liste                  |
-##   |----------------|-------------|-------------------------------------------------------------|
+##   |-------------|-------------|--------------------------------------------|
+##   | lo datnypau | lo krasi    | lo stuzi                                   |
+##   |-------------|-------------|--------------------------------------------|
+##   | `word`      | `gismu.txt` | `2 .. 6`                                   |
+##   | `rafsi`     | `gismu.txt` | `8 .. 10, 12 .. 14, 16 .. 19`              |
+##   |             |             | .i lo kutstu cu selvi'u                    |
+##   | `word`      | `cmavo.txt` | `1 .. 11`                                  |
+##   |             |             | .i lo lerfu po'u denpa bu cu selvi'u       |
+##   | `selmaho`   | `cmavo.txt` | `12 .. 20`                                 |
+##   |             |             | .i lo cmene poi lidne lo klesi pe le liste |
+##   |-------------|-------------|--------------------------------------------|
 ##
 ## ni'o le vi selgu'a cu ralte le liste ta'i lo samtci pe `Nim` zi'e poi ponse lo klesi ku'o .enai
 ##     lo se ciska datnyvei

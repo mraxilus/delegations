@@ -16,4 +16,5 @@ message Speech {
   bytes samples = 1;  // Samples of 16 bits at 16 kHz, lowest byte first.
   bytes chances = 2;  // Chance of each reading in each frame, from 0 to 255; empty for voice.
   bytes sounds = 3;  // Reading of each sound in its order; empty where text is not lojban.
+  bytes stresses = 4;  // 1 for each sound that voice stressed, and 0 for each other one.
 }

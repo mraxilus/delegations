@@ -30,6 +30,11 @@ import ./[commits, domains, english, kinds, layout, scope]
 export layout.Entry, layout.Tree
 
 
+const IDENTITY_KOCH* = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
+  ## Name author of commit that koch makes for its own reading, as arguments of git before its
+  ##     subcommand; no branch holds such commit.
+
+
 proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
   ## Run git in root, return NUL-separated stdout fields; raise on non-zero exit.
   ##   Streams are read apart (`runGit`).
@@ -112,10 +117,9 @@ proc commitWorking*(root, tree: string): string =
   ##   So diff against base reads edit not committed, as diff of its commit would.
   ##   No branch names commit made here, so git drops it in time.
   if fieldsGit(root, ["rev-parse", "HEAD^{tree}"])[0].strip == tree: return "HEAD"
-  fieldsGit(root, [
-    "-c", "user.name=koch", "-c", "user.email=koch@localhost", "commit-tree", tree, "-p", "HEAD",
-    "-m", "working files",
-  ])[0].strip
+  fieldsGit(
+    root, @IDENTITY_KOCH & @["commit-tree", tree, "-p", "HEAD", "-m", "working files"]
+  )[0].strip
 
 
 proc checkoutAt*(root, directory: string): Option[string] =
