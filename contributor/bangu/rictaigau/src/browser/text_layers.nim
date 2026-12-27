@@ -4326,9 +4326,11 @@ proc viewFitted() =
   let place = if isZoomed(): (0.0, heightView()) else: (viewTop(), viewHeight())
   if place == VIEW_FITTED: return
   VIEW_FITTED = place
-  let root = DOCUMENT_PAGE.documentElement
-  root.styled("--view-top", cstring($place[0] & "px"))
-  root.styled("--view-height", cstring($place[1] & "px"))
+  # le mlana po'o cu ponse le re namcu
+  #   .i ki'u bo da'i le skami cu jarco ro dacti be le papri za'u re'u
+  let side = byId("side")
+  side.styled("--view-top", cstring($place[0] & "px"))
+  side.styled("--view-height", cstring($place[1] & "px"))
 
 
 proc revealed(key: Key, is_still = false) =

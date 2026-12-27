@@ -45,9 +45,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i ri cpana le se viska gi'e se ki'u bo stali ca lo nu le papri cu muvdu
    .i `--view-top` .e `--view-height` cu klama `viewFitted`
    .i ki'u bo le jbobatke pe pa fonxa cu ka'e gapru le dizlo be le papri
-   .i le se ciska cu cpacu lo kunti stuzi le pritu to `.behind` pu cuxna lo nu na go'i toi */
-.page { --side: clamp(196px, 42vw, 400px); }
-.page.structured { --side: clamp(196px, 46vw, 640px); }
+   .i le se ciska cu cpacu lo kunti stuzi le pritu to `.behind` pu cuxna lo nu na go'i toi
+   .i le re ni ganra cu cenba no roi
+   .i ki'u bo ro nu cenba pa namcu poi le papri cu dunda ke'a cu rinka lo nu ro dacti be ri cu se
+       jarco za'u re'u */
+.page { --side: clamp(196px, 42vw, 400px); --side-structure: clamp(196px, 46vw, 640px); }
 .side { position: fixed; right: 0; width: var(--side); display: none;
   top: calc(var(--view-top, 0px) + var(--head)); flex-direction: column;
   height: calc(var(--view-height, 100vh) - var(--head)); container-type: inline-size;
@@ -55,7 +57,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   border-radius: 12px 0 0 0; box-shadow: -4px 0 20px rgba(26, 33, 48, .05); }
 .page { --head: 52px; }
 .page.sided .side { display: flex; }
+.page.structured .side { width: var(--side-structure); }
 .page.sided:not(.behind) .work { padding-right: calc(var(--side) + 20px); }
+.page.structured:not(.behind) .work { padding-right: calc(var(--side-structure) + 20px); }
 #lesson { min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 18px calc(20px + env(safe-area-inset-right, 0px)) 20px 20px; }
 .page:not(.carded) #lesson { display: none; }
@@ -68,7 +72,10 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   max-height: calc(var(--view-height, 100vh) - var(--head)); border-radius: 12px 0 0 12px; }
 /* le liste be lo temci cu zvati le zunle be le mlana gi'e mipri no karda
    .i ku'i pa cmalu korbi na banzu le re mei */
-@media (min-width: 761px) { .page.sided .frames { right: calc(var(--side) + 16px); } }
+@media (min-width: 761px) {
+  .page.sided .frames { right: calc(var(--side) + 16px); }
+  .page.structured .frames { right: calc(var(--side-structure) + 16px); }
+}
 
 .editor { position: relative; min-height: 64px; padding-top: 4px; cursor: text;
   overflow-x: auto; border-radius: 6px; }
