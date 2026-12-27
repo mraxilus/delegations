@@ -325,6 +325,11 @@ One more turn of a loop then fails the test, with a line for each count that ros
 
 - **It holds each count of your own code to the last instruction.** These are the calls, the
   instructions, the bytes read and written, and the calls into the allocator and into libraries.
+- **It names a call that is slow only now and then.** Have the program call the routine ten times or
+  more, with equal input. `InstructionsMost` is then the dearest call, and `InstructionsMiddle` the
+  middle one. A change that slows one call in ten raises the first, and leaves the second.
+- **The first call stands apart, as `InstructionsFirst`**, since it can fill a table that later
+  calls read. A routine that ran once reads 0 in these three, as `Instructions` holds its one call.
 - **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
   program took before. So a block that got larger shows only by the bytes that your code writes.
 - **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
@@ -333,7 +338,8 @@ One more turn of a loop then fails the test, with a line for each count that ros
   as that of a table with addresses as keys.
 - **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
 - **Write the baseline again after a new gcc**, or where you change the order of two routines of one
-  name. Guard refuses counts of another build. Then read the difference in git.
+  name. Guard refuses counts of another build. Do so too where a new tallier holds more counts, as
+  your compiler then says. Then read the difference in git.
 - **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
   second thread, or an exit code.
 - **`--flags:"-d:danger"`** adds flags to those of Guard.

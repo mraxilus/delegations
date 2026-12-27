@@ -658,6 +658,22 @@ Instructions there moved by up to 95%, so nobody holds them.
 - Rejected: a band of 5%, which hid a copy that grew from 95,300 to 100,000 bytes.
 - Cost: another version of the C library is untried.
 
+**Three figures tell a slow call from a slow routine: the first call, the middle one and the
+dearest one.** One key press in ten that does more work leaves the middle call as it was, and a
+person feels it. [The guard for pages (#1951)](https://github.com/mraxilus/delegations/issues/1951)
+asked for both figures side by side.
+
+- **The first call stands apart**, since it can do work that no later one repeats. In the dearest
+  figure, it would hide each later call that costs less than it does.
+- Each figure is one call that ran. So the lower of two middle calls stands there, and no mean.
+- They count the instructions of the program alone. A band would hide a small rise, and the work of
+  the allocator and of libraries needs one.
+- Rejected: a finding where the dearest call passes the middle one by some factor. Nobody has a
+  factor that holds for each program, and a baseline shows each rise without one.
+- Cost: the calls must take equal input. Else the dearest one tells of its input, and of no fault.
+- Verified by `test_guards.nim`: one slow call of ten raises the dearest call, and moves no other
+  one.
+
 **The mark `{.apart.}` says what Guard holds.** It puts the routine in a section of its own, which
 the table of symbols names. Rejected: each routine of the program. gcc decides which ones it puts
 inline, and the set-up of the program would stand among them.
