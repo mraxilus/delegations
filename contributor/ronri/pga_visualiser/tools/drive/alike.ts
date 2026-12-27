@@ -247,8 +247,9 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
       ? (field.selectedOptions[0]?.textContent ?? '') : field.value || field.placeholder;
     if (text.trim() === '' || pen === null) return;
     const [up = 0, down = 0] = reach_by_face[faceOf(style)] ?? [];
-    const size = parseFloat(style.fontSize);
-    const height = Math.round(up * size) + Math.round(down * size);
+    const scale = window.devicePixelRatio;
+    const size = parseFloat(style.fontSize) * scale;
+    const height = (Math.round(up * size) + Math.round(down * size)) / scale;
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     putText(
       field,
@@ -402,7 +403,15 @@ export async function driveAlike(
   const directory_page = join(directory, 'page');
   rmSync(directory_page, { recursive: true, force: true });
   mkdirSync(directory_page, { recursive: true });
-  const page = await browser.newPage({ viewport: SIZE_WINDOW });
+  // Size view here rather than through Playwright, whose own way emulates scale of screen too.
+  //   Browser lays out in whole pixels of screen only at scale that it was started with.
+  const page = await browser.newPage({ viewport: null });
+  const metrics = await page.context().newCDPSession(page);
+  const sizeView = async (width: number, height: number): Promise<void> => {
+    await metrics.send(
+      'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: false });
+  };
+  await sizeView(SIZE_WINDOW.width, SIZE_WINDOW.height);
   await simulateClock(page);
   await page.goto(url);
   await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
@@ -494,7 +503,7 @@ export async function driveAlike(
       await reach(x, y);
     } else if (act === 'size') {
       const [width = 0, height = 0] = text.split(' ').map(Number);
-      await page.setViewportSize({ width, height });
+      await sizeView(width, height);
       away = width > PLACE_AWAY.x ? PLACE_AWAY : { x: width / 2, y: TOP_AWAY };
       // Let page take its new size first: browser tells of pointer that left smaller window.
       await advance(page, MILLISECONDS_ACT / 2);

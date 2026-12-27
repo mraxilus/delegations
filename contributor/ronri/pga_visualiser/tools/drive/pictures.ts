@@ -53,10 +53,11 @@ const JUDGED_SLIDING: Judged = {
   blot_over: 112, blot_count: 11, run_over: 112, run_length: 12, boxes: [],
 };
 
-/** State with outline that crosses view, whose own corners browser seems to round to quarter of
- *  pixel: run of 8 pixels beside one stands up to 47 apart, and 5 of them over this limit.
+/** State with outline that crosses view, by scale of screen. Browser seems to round corners of such
+ *  outline to quarter of pixel: run of 8 pixels beside one stands up to 47 apart, and 5 of them
+ *  over this limit.
  */
-const STATE_OUTLINED = 'picked';
+const STATE_OUTLINED_BY_SCALE: Readonly<Record<string, string>> = { 1: 'picked', 1.25: 'picker' };
 const RUN_OVER_OUTLINED = 32;
 
 /** Find where both pictures differ, but inside boxes that are left out: by blot, then by run. */
@@ -128,17 +129,24 @@ async function placesApart(
 }
 
 /** Choose limits that picture of state is held to, by how script marks it. */
-function limitsOf(state: string, mark: string | undefined): Judged {
+function limitsOf(state: string, scale: string, mark: string | undefined): Judged {
   if (mark === 'sliding') return JUDGED_SLIDING;
   return {
     ...JUDGED_STILL,
-    run_over: state === STATE_OUTLINED ? RUN_OVER_OUTLINED : JUDGED_STILL.run_over,
+    run_over:
+      STATE_OUTLINED_BY_SCALE[scale] === state ? RUN_OVER_OUTLINED : JUDGED_STILL.run_over,
     boxes: mark === 'moving' ? BOXES_MOVING : [],
   };
 }
 
-/** Compare both pictures of each state in `directory`, whole or around figures that move. */
-export async function comparePictures(browser: Browser, directory: string): Promise<void> {
+/** Compare both pictures of each state in `directory`, whole or around figures that move.
+ *
+ *  Pictures were taken at `scale` of screen, and limits hold at each: letter and side of box only
+ *    grow with it.
+ */
+export async function comparePictures(
+  browser: Browser, directory: string, scale: string,
+): Promise<void> {
   const page = await browser.newPage();
   for (const line of readFileSync(join(directory, 'script.txt'), 'utf8').split('\n')) {
     const [act, state = '', mark] = line.split('\t');
@@ -146,7 +154,7 @@ export async function comparePictures(browser: Browser, directory: string): Prom
     const is_moving = mark === 'moving';
     const [picture = '', other = ''] = ['page', 'window'].map(
       (side) => readFileSync(join(directory, side, `${state}.png`)).toString('base64'));
-    const judged = limitsOf(state, mark);
+    const judged = limitsOf(state, scale, mark);
     const compare = async (what: string, limits: Judged): Promise<void> => {
       const places = await page.evaluate(
         placesApart, [picture, other, limits, PIXELS_SQUARE] as const);
@@ -157,7 +165,7 @@ export async function comparePictures(browser: Browser, directory: string): Prom
       );
     };
     await compare(
-      `the picture of \`${state}\` is the same from the page and the window` +
+      `the picture of \`${state}\` at scale ${scale} is the same from the page and the window` +
         (is_moving ? ', but for its figures' : ''),
       judged,
     );

@@ -126,7 +126,9 @@ const SIZE_PHONE = { width: 390, height: 844 };
 const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
 /** Page whose every word is longer than catalogue holds it, as `stretched` writes it. */
 const PATH_PAGE_STRETCHED = join(__dirname, '..', '..', 'build', 'pga_visualiser_stretched.html');
-/** Directory that page and window log one script of states into; see `alike.ts`. */
+/** Directory that page and window log one script of states into, in one of its own for each scale
+ *  of screen; see `alike.ts`.
+ */
 const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
 /** Argument that bends letters to pixels as hard as any Linux system does.
  *
@@ -547,8 +549,10 @@ async function driveCoarse(browser: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
-  const is_alike = process.argv[2] === 'alike';
-  const path_fonts = join(DIRECTORY_ALIKE, 'fonts.conf');
+  const [verb, scale = '1'] = process.argv.slice(2);
+  const is_alike = verb === 'alike';
+  const directory = join(DIRECTORY_ALIKE, scale);
+  const path_fonts = join(directory, 'fonts.conf');
   if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
   const options = {
     ...(is_alike ? { env: { ...process.env, FONTCONFIG_FILE: path_fonts } } : {}),
@@ -556,6 +560,7 @@ async function main(): Promise<void> {
     args: [
       ...(is_alike ? ARGUMENTS_DRIVER_SHARED : ARGUMENTS_DRIVER_OWN),
       '--no-sandbox', ARGUMENT_HINTING,
+      ...(is_alike ? [`--force-device-scale-factor=${scale}`] : []),
     ],
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],
@@ -563,12 +568,12 @@ async function main(): Promise<void> {
   const browser = await chromium.launch(options);
   // Person who works on look of either front end asks for this walk alone.
   if (is_alike) {
-    await driveAlike(browser, `file://${PATH_PAGE}`, DIRECTORY_ALIKE);
+    await driveAlike(browser, `file://${PATH_PAGE}`, directory);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
   // Window has to walk its script before pictures of both can be compared.
-  if (process.argv[2] === 'pictures') {
-    await comparePictures(browser, DIRECTORY_ALIKE);
+  if (verb === 'pictures') {
+    await comparePictures(browser, directory, scale);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
 

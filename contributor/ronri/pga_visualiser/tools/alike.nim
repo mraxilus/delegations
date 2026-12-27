@@ -706,6 +706,70 @@ state | demo-wide
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
     ##   Lines of `alone` stand first, and speak to comparison alone.
+  SCALES_SCREEN* = ["1.25", "1.5"]
+    ## Walk `SCRIPT_SCALED` at these scales of screen too, as person sets them in system.
+    ##   Both leave fractions of pixel, so length that one side rounds otherwise shows there.
+    ##     Scale 2 leaves half ones alone, and those stand at 1.5 too.
+  SCRIPT_SCALED* = """
+rest | 240
+travel | 2
+state | travel-view
+travel | 4
+state | travel-chips
+press | left
+lift | left
+move | 508 365
+press | left
+move | 719 503
+state | drag
+move | 1200 120
+lift | left
+over | add | 0
+rest | 60
+state | tip
+move | 1200 120
+click | ☰ | 0
+state | menu
+click | ☰ | 0
+click | ? | 0
+rest | 60
+state | help
+click | ? | 0
+click | PGA Visualiser | 0
+rest | 60
+click | objects | 0
+click | apply | 0
+click | view | 0
+rest | 60
+state | sections
+click | view | 0
+click | apply | 0
+click | objects | 0
+rest | 60
+click | ground | 0
+click | apply | 1
+state | picker
+click | back | 0
+click | edit | 1
+state | edit
+click | search | 0
+type | point
+state | edit-searched
+key | Escape
+key | Escape
+size | 390 844
+rest | 60
+state | phone
+size | 1440 900
+rest | 60
+click | ☰ | 0
+click | 60 | 0
+click | ☰ | 0
+rest | 120
+state | demo
+""".replace(" | ", "\t")
+    ## Hold script for those scales: each kind of box, field and mark once, since both sides walk
+    ##     it again at each.
 
 func wordsAlone*(script: string): seq[string] =
   ## Read words that script says one front-end alone shows.

@@ -136,8 +136,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
     ##     Tabs are not listed again, so `help.HelpPath` stays their one home (Article I.4).
   DIRECTORY_ALIKE = BUILD / "alike"
-    ## Name directory that both front ends log one script of states into, each in its own folder.
-  FRAMES_ALIKE = 40000  ## Bound window's walk of it, which ends by itself once script does.
+    ## Name directory that both front ends log scripts of states into, by scale of screen and side.
+  FRAMES_ALIKE = 40000  ## Bound window's walk of one, which ends by itself once script does.
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
     ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
   PATH_DESKTOP_BINARY = BINARIES / "pga_visualiser"
@@ -146,6 +146,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name environment variable overriding font face front-end sets its interface in.
     ##   Declared by `src/desktop/main.nim`, which says what all four are for.
     ##   Named again here rather than imported, since driver compiles no project code.
+  ENV_SCALE = "SDL_VIDEO_X11_SCALING_FACTOR"
+    ## Name environment variable that SDL takes scale of screen from, before it asks display.
   PATH_FONT_ABSENT = "/nonexistent/no-such-font-face.ttf"
     ## Name path no machine carries, so run with no font face asks same question everywhere.
   DIRECTORY_IMGUI = "dependencies" / "imgui"
@@ -998,6 +1000,9 @@ proc reported(flags: openArray[string]): bool =
   ##   Does not raise on failure, unlike `run`.
   ##     Caller drives every scripted run and reports all of them.
   ##     First failure must not hide rest.
+  ##   Holds scale of screen at 1, so verdict is same on machine whose own screen is denser.
+  putEnv(ENV_SCALE, "1")
+  defer: delEnv(ENV_SCALE)
   let
     (command, arguments) = under(PATH_DESKTOP_BINARY, flags)
     process = startProcess(command, args = arguments, options = {poUsePath, poParentStreams})
@@ -1074,62 +1079,97 @@ proc driven() =
   echo "\nEvery scripted run passed."
 
 
+func directoryAlike(scale: string): string = DIRECTORY_ALIKE / scale
+  ## Name directory that both sides log one walk at this scale of screen into.
+
+
 proc walkWindow(): bool =
-  ## Walk script of states in window, logging each text and box; report whether run passed.
-  createDir DIRECTORY_ALIKE / "window"
+  ## Walk whole script of states in window, logging each text and box; report whether run passed.
   echo "== --drive-alike"
   reported([
-    "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE, "--drive-alike:" & DIRECTORY_ALIKE
+    "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE, "--drive-alike:" & directoryAlike("1")
   ])
 
 
 proc walkPage() =
-  ## Walk script of states on page, logging each text and box; raise where it finds no control.
+  ## Walk it on page, logging each text and box; raise where it finds no control.
   ##   Borrows display: page draws its scene on driver of machine there, as window does.
   let (command, arguments) = under("node", [BUILD / "drive" / "main.js", "alike"])
   run(command, arguments)
 
 
+proc walkScaled() =
+  ## Walk shorter script at each other scale of screen, both sides at once; raise where one fails.
+  ##   Both keep simulated clock, so neither verdict moves with load of machine.
+  ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
+  var walks: seq[string]
+  for scale in SCALES_SCREEN:
+    let
+      (command_page, arguments_page) = under("node", [BUILD / "drive" / "main.js", "alike", scale])
+      (command_window, arguments_window) = under(PATH_DESKTOP_BINARY, [
+        "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
+        "--drive-alike:" & directoryAlike(scale),
+      ])
+    walks.add quoteShellCommand(command_page & arguments_page)
+    walks.add quoteShellCommand(
+      @["env", ENV_SCALE & "=" & scale, command_window] & arguments_window
+    )
+  echo "== --drive-alike at scales ", SCALES_SCREEN.join(", ")
+  let code = execProcesses(walks, {poStdErrToStdOut, poUsePath, poParentStreams}, n = walks.len)
+  if code != 0:
+    raise newException(OSError, "Walk at another scale failed; got exit `" & $code & "`.")
+
+
 proc walkReady() =
-  ## Lay script where both walks read it, and drop logs of last ones.
+  ## Lay each script where both walks read it, and drop logs of last ones.
   removeDir DIRECTORY_ALIKE
-  createDir DIRECTORY_ALIKE
-  writeFile(DIRECTORY_ALIKE / "script.txt", SCRIPT_ALIKE)
+  for (scale, script) in @[("1", SCRIPT_ALIKE)] & SCALES_SCREEN.mapIt((it, SCRIPT_SCALED)):
+    createDir directoryAlike(scale) / "window"
+    writeFile(directoryAlike(scale) / "script.txt", script)
 
 
-proc compareAlike() =
+proc compareAlike(scale, script: string) =
   ## Compare what both front ends drew in each state; raise where reader would see difference.
   ##   Page and window are one product, so difference is fault of one of them (issue 1760).
   var count = 0
-  for (state, is_moving) in SCRIPT_ALIKE.states:
+  for (state, is_moving) in script.states:
     let findings = compareState(
-      readFile(DIRECTORY_ALIKE / "page" / state & ".txt"),
-      readFile(DIRECTORY_ALIKE / "window" / state & ".txt"), is_moving, SCRIPT_ALIKE.wordsAlone,
+      readFile(directoryAlike(scale) / "page" / state & ".txt"),
+      readFile(directoryAlike(scale) / "window" / state & ".txt"), is_moving, script.wordsAlone,
     )
     echo (if findings.len == 0: "  ok   " else: " FAIL  "),
-      "the window draws `", state, "` as the page does -- ", findings.len, " differences"
+      "the window draws `", state, "` at scale ", scale, " as the page does -- ", findings.len,
+      " differences"
     for finding in findings: echo "         ", finding
     count += findings.len
   # Hold pictures too, since log names no ring, curve, mark or letter, and no part of scene.
-  let is_drawn_alike =
-    execCmd(quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures"])) == 0
+  let is_drawn_alike = execCmd(
+    quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", scale])
+  ) == 0
   if count > 0 or not is_drawn_alike:
     raise newException(OSError,
       "Page and window must look as one; got `" & $count & "` differences in what they log, and " &
       "pictures alike `" & $is_drawn_alike & "`. Pictures of each state stand under `" &
-      DIRECTORY_ALIKE & "`.")
+      directoryAlike(scale) & "`.")
+
+
+proc walkAlike() =
+  ## Walk both front ends through each script, and compare them.
+  walkReady()
+  walkPage()
+  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
+  compareAlike("1", SCRIPT_ALIKE)
+  walkScaled()
+  for scale in SCALES_SCREEN: compareAlike(scale, SCRIPT_SCALED)
 
 
 proc alikeAlone() =
-  ## Build both front ends, walk script of states through each, and compare; for person at work.
+  ## Build both front ends, walk them and compare; for person at work on look of either.
   assets()
   web()
   browser()
   desktop()
-  walkReady()
-  walkPage()
-  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
-  compareAlike()
+  walkAlike()
 
 
 proc drive() =
@@ -1154,7 +1194,7 @@ proc drive() =
   ##     Check that runs on one machine alone is check nobody runs.
   ##   `driven` alone drives desktop by itself.
   ##   Both then walk one script of states, and what they drew is compared (`tools/alike.nim`).
-  ##     `alike` alone does that by itself.
+  ##     Shorter one follows at each other scale of screen. `alike` alone does all that by itself.
   ##   Harness also reads what page draws and declares, and control page `koch drive` writes.
   ##     It reads them into `build/font-faces/written.json`.
   ##     `koch drive` judges that file once this passes.
@@ -1171,10 +1211,7 @@ proc drive() =
   browser()
   run("node", [BUILD / "drive" / "main.js"])
   driven()
-  walkReady()
-  walkPage()
-  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
-  compareAlike()
+  walkAlike()
 
 proc clean() =
   ## Remove every product, leaving only what git holds.
