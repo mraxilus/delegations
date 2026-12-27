@@ -1662,8 +1662,8 @@ and `--drive-*`. Each one pushes real events through the queue of SDL, rather th
 
 **The compiler flags of the desktop live in the build driver.** The `desktop` verb of
 `tools/build.nim` passes the `cpp` backend and the output path. Rejected: `main.nim.cfg`, which Nim
-applies invisibly to any build of that file. There is no `-d:release`, because the `--drive-*` runs
-report through assertions that release removes.
+applies invisibly to any build of that file. There is no `-d:release`, because the samples of PGA
+share walk the frames of the stack, which release drops.
 
 **Each part stands on a sheet of its own over the 3D view.** `gui.Sheet` names them: the chips, the
 help, both menus, the drawer and the message. A sheet is a window of Dear ImGui with no look, at the
@@ -1701,6 +1701,60 @@ Verified by looking, 2026-10-02, at the PNG that `binaries/pga_visualiser --hidd
 axes, the scale bar, the disc of the ground plane, the points and the panel. Both front-ends draw
 one scene from one core. With `--frames:60` the disc is not drawn yet, because the entrance
 animation still runs. **Unverified**: no human has seen this on real graphics hardware.
+
+## Window for Windows
+
+**One verb builds the window for Windows 11 on Linux, and one drives it there under Wine.**
+`windows` of `tools/build.nim` writes `build/windows/pga_visualiser_windows_<version>.zip`. A person
+extracts the folder and starts the program. `wine` builds it, runs each scripted run of `driven` on
+it, and compares it with the page at each scale of the screen. Both share the runs, the script and
+the comparison with the window for Linux, so neither can fall behind it.
+
+**The compiler is GCC 13 of `mingw-w64`, through the setting `-d:mingw` of Nim.** SDL3 is built from
+the sources that `desktop` pins, with the toolchain file that SDL3 ships. Everything links static,
+so the program needs no library beside it. Rejected: the library files of SDL3 and of the compiler
+beside the program, since a person can move the program without them.
+
+The zip holds the font faces, the licence of this project and the licence of each part of others.
+Each font face names its own licence. A text for the person says how to start the program, and which
+commit it comes from.
+
+**Windows gives a program the calls of OpenGL 1.1 alone, and the driver holds the rest.** So
+`opengl.nim` declares each call once, by one pragma, `entry`. On Linux the linker binds it, and the
+C compiler checks it against the header. On Windows it is a pointer, and `loadEntries` asks the
+driver for each once the context stands. A driver that lacks one stops the program with the name of
+that call. Rejected: pointers on Linux too, which lose the check of the header.
+
+**The program asks for a stack of 8 MiB, as much as Linux gives.** It keeps its scene there. The
+linker gives 2 MiB where nothing is told. Under Wine, a full scene then stops the program, and with
+1 MiB no scene opens (2026-12-27).
+
+**It is a release build.** Nim keeps each check of a range and each assertion there. Windows has no
+timer that `sampler.nim` reads, so the frames of the stack serve nothing. The diagnostics say so in
+place of the share of PGA, and a line of `alone` allows that one row. The profiler counts copies on
+Linux alone, so the check of the diagnostics asks that no stage shows a count here.
+
+**A run that shows no window writes its failure, and shows no box.** A program without a console has
+Nim show a failure in a box. Nobody clicks it in such a run, so the run would never end.
+
+Three facts of Wine 9.0 of Ubuntu 24.04 can stop or spoil a run, so the driver handles each:
+
+- it aborts where `/run/user/<id>` is missing, so `wine` names that folder;
+- it cannot name a file in letters past ASCII unless its locale is of UTF-8;
+- it mixes lines of its own into what the program prints.
+
+*Checked.* Verified by `wine` on 2026-12-27, on 4 cores, from an empty `build/windows`, in 9 m 42 s.
+All 33 scripted runs passed. All 139 states of the script equalled the page, in logs and in
+pictures: 115 at scale 1, and 12 each at 1.25 and 1.5. Wine drew through Mesa 25.2.8.
+
+A saved scene loads from a path of 258 bytes with letters past ASCII. Verified by a break on
+purpose: with paths cut at 255 bytes, `--drive-load` fails.
+
+**Unverified**: Windows itself. No run here had its own driver of a graphics card, its dialogs for a
+file or its scale of the screen. The program is not signed, so Windows can warn before it starts.
+
+*Limits.* No runner runs either verb, because the compiler and Wine take 1.1 GB of its disk.
+`PACKAGES_SYSTEM_WINDOWS` names them.
 
 ## Desktop driven checks
 
@@ -1792,11 +1846,11 @@ no frame bound, because the loop ends only on one. Every scripted run ends in it
 frames are 4 s of the scripted clock. The list, its row that comes into view and the fingers take
 more, and the verb gives them theirs.
 
-**What `driven` costs, on this container, on 4 cores and software GL.** Cold, with neither checkout
-present and nothing built, it costs **1 m 27 s**. Warm, it costs **29.3 s**, because a prefix that
-already reports the pinned version is kept. On the runner the `driven` step costs about **3 m 15 s**
-more with the desktop half than without. That is 215 s against 411 s, one run against one run.
-Repository issue 79 weighs that against the rest of the job.
+**The scripted runs go at once, one for each core.** Each writes a log of its own, which is printed
+whole as it ends. The walks of the comparison go at once too. No verdict moves with the load, since
+each run keeps its own clock, and the checks of the diagnostics compare times only with each other.
+Measured on 4 cores and software GL, 2026-12-27, warm: `driven` took 2 m 51 s, and 4 m 17 s with one
+run after another. One run each.
 
 *Checked.* Verified by a run. Every scripted run passes under Xvfb on software GL, from a tree that
 carries neither checkout and with no SDL3 anywhere on the machine. A second run kept the prefix and
@@ -6270,6 +6324,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
 - Only the `endian` verb runs the suite on a big-endian host, and no runner runs it (Testing).
+- Only the `wine` verb drives the window for Windows, and no runner runs it (Window for Windows).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
   field with it, and the disc of every plane at the depth of its centre.
 - The planet inclinations, ring phases and neighbour planes of the demo are stated simplifications.
@@ -6289,8 +6344,9 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Why did the runner read blank through `readPixels` and white through the compositor? Neither
   Chromium here reproduces it (Driven checks).
 - Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
-  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
-  it (Shader sources).
+  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Mesa 25.2.8 reads it,
+  and the reference compiler of GLSL accepts all nine shaders (glslang 15.1.0, 2026-12-27).
+  Expected, 95%: each vendor driver does too (Shader sources).
 - What does it cost the window to speak to a screen reader, as the page does? Unknown. Dear ImGui
   tells the system nothing of its controls (One look of both front-ends).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
