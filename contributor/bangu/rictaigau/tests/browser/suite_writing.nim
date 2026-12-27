@@ -101,7 +101,8 @@ proc unitsOn(): int {.importjs:
   ## le klani be lo pagbu poi se pixra
 proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all = []; " &
   "var rect = function(n, a) { var r = document.createRange(); r.setStart(n, a); " &
-  "r.collapse(true); var b = r.getClientRects()[0]; if (b && b.height) return b; " &
+  "r.collapse(true); var l = r.getClientRects(), b = l[l.length - 1]; " &
+  "if (b && b.height) return b; " &
   "var e = n.nodeType === 3 ? n.parentElement : (n.childNodes[a] || n.childNodes[a - 1] || n); " &
   "return e.getBoundingClientRect(); }; " &
   "document.getElementById('editor').querySelectorAll('[data-s]').forEach(function(h) { " &
@@ -117,6 +118,8 @@ proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all
   "return out; })()".}
   ## ro stuzi poi le korbi ka'e zvati ke'a ta'i le porsi pe le selci'a
   ##   .i le cipra cu tcidu ro lerfu gi'e pilno no fancu pe le papri to `IX.2` toi
+  ##   .i pa stuzi poi le samtci cu katna le linji ke'a cu ponse re kurfa
+  ##   .i le samtci cu pixra le korbi ne'i le remoi kurfa po'u le krasi be le bavla'i linji
 proc rangesPlain(): seq[Slice[int]] {.importjs: "(function() { return Array.from(" &
   "document.getElementById('editor').querySelectorAll('.unit.off')).map(function(u) { " &
   "var a = u.view.s + u.start, breaks = u.querySelectorAll('br[data-s]').length; " &
