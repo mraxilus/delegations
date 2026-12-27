@@ -902,8 +902,8 @@ nothing (Article XII.20).
 
 **Where an idea of the Architect has a cost or a fault, say so, with its evidence.** Where the
 Architect corrects you, say what was wrong and what you now believe. That the Architect is right
-then follows from it, and needs no sentence. The `stop` hook reports a sentence that opens with such
-words, and reading holds the rest.
+then follows from it, and needs no sentence. The `stop` hook logs a sentence that opens with praise
+or thanks, and reading holds the rest.
 
 **An Architect who asks is not an Architect who instructs.** A question about the tree is
 answered, and that is all: what something does, whether a rule reaches a case, why a check is
