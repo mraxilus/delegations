@@ -626,7 +626,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_measuring_after: bool  ## Tell whether it ran once section was shut again.
     calls: array[Stage, int]  ## Count calls of each stage in one frame.
     rows_drawn: int  ## Count stages whose row was drawn with its name and time.
-    copies_ui: float  ## Count copies of stage that writes text of panels.
+    copies_ui: Option[float]  ## Count copies of stage that writes text of panels.
     share_unnamed: float  ## Measure part of frame that no stage holds.
     is_open_again: bool  ## Tell whether section opened second time.
     rows_stale: int  ## Count rows that showed figure as it opened second time.
@@ -3273,7 +3273,7 @@ proc driveDiagnostics(
     let reading = TALLY_FRAME.reading(Unit.Frame)
     if reading.isSome:
       for stage in Stage: drive.calls[stage] = reading.get.rows[stage].calls
-    drive.copies_ui = panel.stages[Stage.Ui].copies.get(0.0)
+    drive.copies_ui = panel.stages[Stage.Ui].copies
     # Take means over frames kept, since one frame on busy machine says little.
     var unnamed = TALLY_FRAME.mean(Unit.Frame, Measure.Time).get(0.0)
     let whole = unnamed
@@ -3653,6 +3653,10 @@ proc driveActs(
     if step == 12 and phase == frames_step - 1: drive.milliseconds_shut = MILLISECONDS_ACT
   else: discard
 
+
+const PIXELS_ROUNDED_SCROLL = 0.5
+  ## Bound how far head of list may stand past edge of its view, once it is brought there.
+  ##   Dear ImGui scrolls by whole pixels, and rows above list can end within one.
 
 proc driveReveal(
   drive: var RevealDrive; window: Window; panel: var Panel; scene: var Scene;
@@ -4774,10 +4778,17 @@ proc verdictDriven(
       &"calls apart in {stages_apart}, {100.0 * diagnostics_drive.share_unnamed:.1f}% in no stage",
     )
     report(
-      "each stage is drawn in a row with its time, and the text of the panels with its copies",
-      diagnostics_drive.rows_drawn == STAGES_WINDOW.card and diagnostics_drive.copies_ui > 0.0,
-      &"{diagnostics_drive.rows_drawn} of {STAGES_WINDOW.card} rows, " &
-        &"{int(diagnostics_drive.copies_ui)} copies",
+      "each stage is drawn in a row with its time",
+      diagnostics_drive.rows_drawn == STAGES_WINDOW.card,
+      &"{diagnostics_drive.rows_drawn} of {STAGES_WINDOW.card} rows",
+    )
+    # Tallier counts copies on Linux alone, so another system must show none, and no zero.
+    report(
+      if defined(linux): "the text of the panels has a count of its copies"
+      else: "no stage has a count of copies, which this system does not count",
+      if defined(linux): diagnostics_drive.copies_ui.get(0.0) > 0.0
+      else: diagnostics_drive.copies_ui.isNone,
+      &"{diagnostics_drive.copies_ui} copies",
     )
     report(
       "the rows that hold others are shut at first, and a click opens each",
@@ -5028,7 +5039,7 @@ proc verdictDriven(
         reveal_drive.is_hidden[is_adding] and reveal_drive.is_shown[is_adding] and
             reveal_drive.is_answered[is_adding] and
             row[0] >= view[0] - 1.0 and row[0] < view[1] and
-            (if is_adding: view[0] <= 0.0 else: view[0] > 0.0),
+            (if is_adding: view[0] <= PIXELS_ROUNDED_SCROLL else: view[0] > 0.0),
         &"hidden before {reveal_drive.is_hidden[is_adding]}, shown after " &
           &"{reveal_drive.is_shown[is_adding]}, list in the drawer " &
           &"{reveal_drive.is_answered[is_adding]}, row at {row}, view over {view}",
