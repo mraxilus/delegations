@@ -271,8 +271,8 @@ those by `delegate` stays to the last bit. A rolled claim weighs as a new one, a
   the cutoff on, of no key, of no real day, or of a prefix for an open study.
 - Each row of a call stays where one row of that call stays, by delegate and id of call. The table
   of spread joins the time and the findings of a call from all its rows. In a trial over the logs
-  of `e8615d5e1`, a roll that split calls left five reviewer calls with no time. Cost: a claim that
-  waits holds each row of its call.
+  of `e8615d5e1`, a roll that split calls left five calls of `reviewer` with no time. Cost: a claim
+  that waits holds each row of its call.
 - Rejected: a tally that keeps the mark of the lowest claim of a call (#1191D4). Only a count of
   those claims reads it, and that count finds them again from the rows. Cost: a count of rolled
   claims reads the commit before their roll. No log had rolled at `e8615d5e1`, so none held a mark.
@@ -677,8 +677,8 @@ each reflection of the turn, below the sign-off too.
 
 - Whether delegates state a doubted claim better from the rate of its kind and form (#1191). From
   2026-12-08 to `e8615d5e1`, their own figures lost 0.592 nats a claim over 472 lowest claims, and
-  that rate 0.574. The difference of 0.018 has a 90% band of −0.018 to 0.052. From 2027-01-08, a
-  check runs the script of comment 8131106723 again. It sets the first day of the script to the day
-  after the merge of this change, and waits for 400 lowest claims. Where that band then lies above
-  0, the start helps too little, and the map of the form becomes the next candidate. Else this entry
-  goes.
+  that rate 0.574. The difference of 0.018 has a 90% band of −0.018 to 0.052.
+  - From 2027-01-08, a check runs the script of comment 8131106723 again. It sets the first day of
+    the script to the day after the merge of this change, and waits for 400 lowest claims.
+  - Where that band then lies above 0, the start helps too little, and the map of the form becomes
+    the next candidate. Else this entry goes.
