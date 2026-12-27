@@ -88,46 +88,60 @@ proc classed(frame: JsObject, names: cstring) {.importjs:
 
 proc withFields(frame: JsObject): seq[JsObject] {.importjs: """(function(frame) {
   var page = frame.contentDocument, work = page.querySelector('.work');
-  work.insertAdjacentHTML('beforeend', '<input id="line"><textarea id="lines"></textarea>' +
-    '<p id="free" contenteditable="true">coi</p><input type="checkbox" id="mark">' +
-    '<button id="press">klama</button>');
-  return ['line', 'lines', 'free', 'mark', 'press'].map(id => page.getElementById(id));
+  work.insertAdjacentHTML('beforeend', '<textarea></textarea>' +
+    '<p contenteditable="true">coi</p>' +
+    ['text', 'search', 'email', 'url', 'number', 'password', 'tel', 'date'].map(
+      type => '<input type="' + type + '">').join('') +
+    ['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'].map(
+      type => '<input class="mute" type="' + type + '">').join('') +
+    '<input class="mute" readonly><input class="mute" inputmode="none">' +
+    '<button class="mute">klama</button><a class="mute" tabindex="0">klama</a>');
+  return Array.from(work.querySelectorAll('textarea, input, button, a, [contenteditable]'));
 })(#)""".}
-  ## jmina ci dacti poi le prenu ka'e ciska ne'i ke'a .e re dacti poi na go'i
+  ## jmina so'o dacti poi le prenu ka'e ciska ne'i ke'a .e so'o dacti poi na go'i to `.mute` toi
 
 proc queued(frame: JsObject) {.importjs: """(function(frame) {
   var view = frame.contentWindow;
   view.waiting = [];
-  view.setTimeout = work => view.waiting.push(work);
+  view.setTimeout = (work, time) => view.waiting.push({work: work, time: time});
 })(#)""".}
   ## ralte ro gunka poi denpa
   ##   .i se ki'u bo le cipra cu jdice lo nu ri fasnu ca ma kau to `Article IX.12` toi
 
 proc settled(frame: JsObject): int {.importjs: """(function(frame) {
   var works = frame.contentWindow.waiting.splice(0);
-  works.forEach(work => work());
-  return works.length;
+  works.forEach(item => item.work());
+  return works.filter(item => item.time === 0).length;
 })(#)""".}
-  ## gunka ro gunka poi denpa gi'e dunda lo te kancu be ri
+  ## gunka ro gunka poi denpa gi'e dunda lo te kancu be ro gunka poi denpa no temci
 
 proc lowered(frame: JsObject, top, height, scale: float, name = cstring("resize"))
     {.importjs: """((frame, values, event) => {
-  var view = frame.contentWindow.visualViewport;
-  ['offsetTop', 'height', 'scale'].forEach((name, k) =>
-    Object.defineProperty(view, name, {configurable: true, value: values[k]}));
+  var page = frame.contentWindow, view = page.visualViewport;
+  var root = page.document.documentElement;
+  var put = (node, name, value) =>
+    Object.defineProperty(node, name, {configurable: true, value: value});
+  ['offsetTop', 'height', 'scale'].forEach((name, k) => put(view, name, values[k]));
+  put(page, 'innerWidth', root.clientWidth / values[2]);
+  put(page, 'innerHeight', root.clientHeight / values[2]);
   view.dispatchEvent(new Event(event));
 })(#, [#, #, #], #)""".}
   ## punji le stuzi je clani poi `visualViewport` cu cusku ke'a gi'e cusku lo du'u ri cenba
   ##   .i pa jbobatke pe pa fonxa cu gasnu la'e di'u
+  ##   .i ne'i `iOS` pa nu barda pixra cu cmalu gau ji'a `innerWidth` .e `innerHeight`
 
-proc freed(frame: JsObject, name: cstring) {.importjs:
-  "(delete #.contentWindow.visualViewport[#])".}
-  ## le samtci cu cusku za'u re'u le namcu be vo'a
-
-proc thumbed(frame: JsObject, is_thumbed: bool) {.importjs:
-  "((frame, is_thumbed) => { frame.contentWindow.matchMedia = " &
-  "() => ({matches: is_thumbed}); })(#, #)".}
+proc thumbed(frame: JsObject, is_thumbed: bool) {.importjs: """((frame, is_thumbed) => {
+  frame.contentWindow.matchMedia = query =>
+    ({matches: is_thumbed && query === '(hover: none) and (pointer: coarse)'});
+})(#, #)""".}
   ## punji lo du'u xu kau lo degji cu jitro le skami
+
+proc blinded(frame: JsObject) {.importjs: "(#.contentWindow.visualViewport = undefined)".}
+  ## pa purci samtci cu ponse no `visualViewport`
+
+proc styledRoot(frame: JsObject): cstring {.importjs:
+  "(#.contentDocument.documentElement.style.cssText)".}
+  ## le namcu poi ro dacti pe le papri cu cpacu ke'a
 
 proc sized(frame: JsObject, width, height: int) {.importjs: """((frame, width, height) => {
   frame.style.width = width + 'px';
@@ -307,69 +321,88 @@ suite "Internal: Sidebar of what is selected":
             check frame.rectAt("#side").toRect == still
 
 
-  test "Sidebar follows the view above a keyboard, and guesses it for a page inside another":
-    for frame, width, height in frames():
-      let
-        fields = frame.withFields
-        whole = "0.0px " & $float(height) & "px"
-        half = "0.0px " & $(SHARE_FREE * float(height)) & "px"
-        tall = SHARE_KEYBOARD_SHOWN * float(height)
+  test "Sidebar keeps above a keyboard that the browser tells, at each zoom, and else stands whole":
+    for frame, _, height in frames():
+      let tall = SHARE_KEYBOARD_SHOWN * float(height)
       frame.queued
       frame.thumbed(false)
       frame.classed(Lines.Wrap.toClasses)
+      let whole = frame.rectAt("#side").toRect
       fit(frame.contentDocument.getElementById("side"))
-      check $frame.placeAt == whole  # `fit`
-      # pa jbobatke poi `visualViewport` cu cusku ke'a
-      frame.lowered(TOP_KEYBOARD, tall, 1.0)
-      check $frame.placeAt == $TOP_KEYBOARD & "px " & $tall & "px"
-      let side = frame.rectAt("#side").toRect
-      check side.top >= TOP_KEYBOARD and side.bottom <= TOP_KEYBOARD + tall + SLACK
+      check $frame.placeAt == " " and frame.rectAt("#side").toRect == whole  # `placeFree`
+      # le samtci pe `iOS` cu barda pixra pa dacti poi se ciska gi'e ponse pa cmalu lerfu
+      for scale in [1.0, 1.067, 2.0]:
+        checkpoint $scale
+        frame.lowered(TOP_KEYBOARD, tall / scale, scale)
+        let side = frame.rectAt("#side").toRect
+        check side.top >= TOP_KEYBOARD
+        check abs(side.bottom - (TOP_KEYBOARD + tall / scale)) <= SLACK
+        # pa nu barda pixra poi no jbobatke cu kansa ke'a na galfi le mlana
+        frame.lowered(TOP_KEYBOARD, float(height) / scale, scale)
+        check $frame.placeAt == " " and frame.rectAt("#side").toRect == whole
       # le samtci ka'e muvdu le se viska secau lo nu galfi le ni clani be ri
+      frame.lowered(TOP_KEYBOARD, tall, 1.0)
       frame.lowered(TOP_KEYBOARD / 2, tall, 1.0, "scroll")
-      check $frame.placeAt == $(TOP_KEYBOARD / 2) & "px " & $tall & "px"
+      check abs(frame.rectAt("#side").toRect.bottom - (TOP_KEYBOARD / 2 + tall)) <= SLACK
+      check $frame.styledRoot == ""  # le mlana po'o cu cpacu le re namcu
       # pa nu fasnu poi galfi no da cu ciska no da
       frame.freed
       frame.lowered(TOP_KEYBOARD / 2, tall, 1.0)
       check $frame.placeAt == " "  # `shown`
-      # pa nu barda pixra na galfi le mlana
-      frame.lowered(TOP_KEYBOARD, tall, 2.0)
-      check $frame.placeAt == whole  # `place`
-      frame.lowered(0.0, float(height), 1.0)
-      check $frame.placeAt == whole
-      # le papri cu zvati pa drata papri gi'e se ki'u bo smadi va'o lo nu lo degji cu jitro
+      # pa papri ka'e cfari ca lo nu pa jbobatke cu kalri
+      fit(frame.contentDocument.getElementById("side"))
+      check abs(frame.rectAt("#side").toRect.bottom - (TOP_KEYBOARD / 2 + tall)) <= SLACK
+
+
+  test "Page inside another leaves half of itself to a keyboard, while a person types on a phone":
+    for frame, width, height in frames():
+      let fields = frame.withFields
+      frame.queued
+      frame.thumbed(true)
+      frame.classed(Lines.Wrap.toClasses)
+      if width == SIZES[0][0]: frame.blinded  # `hasVisual`
+      let whole = frame.rectAt("#side").toRect
+      fit(frame.contentDocument.getElementById("side"))
+      func half(tall: int): float = float(tall) / 2
+        ## le korbi be le mlana ca lo nu smadi
       for is_thumbed in [false, true]:
         frame.thumbed(is_thumbed)
         for k, field in fields:
           checkpoint $is_thumbed & " " & $k
           discard field.focus()
           discard frame.settled
-          check $frame.placeAt == (if is_thumbed and k < 3: half else: whole)  # `isTyping`
+          let bottom = frame.rectAt("#side").toRect.bottom
+          if is_thumbed and not field.classList.contains("mute").to(bool):
+            check abs(bottom - half(height)) <= SLACK  # `isTyping`
+          else: check bottom == whole.bottom
           discard field.blur()
           discard frame.settled
-          check $frame.placeAt == whole
+          check frame.rectAt("#side").toRect == whole
       # le mlana na cenba pu lo nu pa nu samcu'a cu mulno
       discard fields[0].focus()
-      check $frame.placeAt == whole and frame.settled > 0  # `later`
-      check $frame.placeAt == half
+      check frame.rectAt("#side").toRect == whole and frame.settled > 0  # `later`
+      check abs(frame.rectAt("#side").toRect.bottom - half(height)) <= SLACK
       # le sruri papri ka'e galfi le ni clani va'o lo nu le jbobatke cu kalri
       #   .i ca la'e di'u no nu smadi cu nitcu
-      for name in [cstring("height"), "offsetTop", "scale"]: frame.freed(name)
-      frame.sized(width, int(tall))
-      check $frame.placeAt == "0.0px " & $float(int(tall)) & "px"  # `SHARE_KEYBOARD`
-      # pa fonxa poi se carna cu ponse pa drata traji
+      let tall = int(SHARE_KEYBOARD_SHOWN * float(height))
+      frame.sized(width, tall)
+      check abs(frame.rectAt("#side").toRect.bottom - float(tall)) <= SLACK  # `grow`
+      # pa fonxa poi se carna cu ponse pa drata ni ganra
       frame.sized(height, width)
-      check $frame.placeAt == "0.0px " & $(SHARE_FREE * float(width)) & "px"  # `Largest`
+      check abs(frame.rectAt("#side").toRect.bottom - half(width)) <= SLACK  # `grow`
 
 
   test "Page that stands in no other page guesses nothing, since the browser tells it":
     let (side, field) = topped()
     fit(side)
-    let place = $side.style.getPropertyValue(cstring("--view-height")).to(cstring)
     discard field.focus()
-    check place.endsWith("px") and place != "0.0px"
     check side.settledTop == 1  # `later`
-    check $side.style.getPropertyValue(cstring("--view-height")).to(cstring) == place  # `isFramed`
+    check $side.style.cssText.to(cstring) == ""  # `isFramed`
     side.parentElement.remove()
+
+
+  test "Sidebar of a phone with a real keyboard stands above it":
+    skip()  # `headless Chromium` cu ponse no jbobatke
 
 
   test "Each line wraps beside the sidebar, or stays whole and runs on behind it":
