@@ -191,6 +191,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
+from ../../crier/src/crier import counted
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ../../knower/src/knower/blocks
 from ../../knower/src/knower/claims_log import
@@ -5507,11 +5508,11 @@ func contextFindings*(path: string, held, own: openArray[Finding]): string =
   ##   Held ones block no push, and their project clears them (CURATOR.md, duty 3).
   var parts: seq[string]
   if own.len > 0:
-    parts.add "koch check-files reports " & $own.len & " finding(s) in `" & path &
+    parts.add "koch check-files reports " & own.len.counted("finding") & " in `" & path &
       "`; fix before push:"
     parts.add own.mapIt(it.toLine)
   if held.len > 0:
-    parts.add "koch check-files holds " & $held.len & " finding(s) in `" & path &
+    parts.add "koch check-files holds " & held.len.counted("finding") & " in `" & path &
       "` for its project, which clears them in its next pull request (CURATOR.md, duty 3):"
     parts.add held.mapIt(it.toLine)
   parts.join("\n")

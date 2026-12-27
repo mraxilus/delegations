@@ -603,8 +603,9 @@ func renderTable(notices: openArray[Notice], is_colored: bool): seq[string] =
     cells.join("  ")
 
 
-func counted(count: int, word: string): string =
+func counted*(count: int, word: string): string =
   ## Render count before word, plural where count is not one.
+  ##   Exported for `hooks.nim` of overseer, whose lines count findings of one file.
   $count & " " & word & (if count == 1: "" else: "s")
 
 

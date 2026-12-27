@@ -486,7 +486,7 @@ suite "Merge":
     check drifted.code == 1 and runs_in_place == 1
     check "GUIDE.md: koch.drift: actual=\"`# Guide`, `## Toolchain`\" message=\"base changed " &
       "sections" in drifted.output  # line form, as output is no terminal
-    check "1 finding(s)." in drifted.output and "Merge with base not judged" in drifted.output
+    check "1 finding in 1 file: 1 manual." in drifted.output and "Merge with base not judged" in drifted.output
     discard root.git("merge -q --no-edit main")
     check judgeCheckout(root, "main", "curator/older", toolchains, judgeInPlace) == 7  # holds base
     check runs_in_place == 2

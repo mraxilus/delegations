@@ -5174,9 +5174,9 @@ suite "Hooks":
       own = finding(path, 3, "Own.")
       held = finding(path, 5, "Held.")
     check contextFindings(path, [held], [own]).splitLines == @[
-      "koch check-files reports 1 finding(s) in `" & path & "`; fix before push:",
+      "koch check-files reports 1 finding in `" & path & "`; fix before push:",
       path & ":3: message=\"own\"",
-      "koch check-files holds 1 finding(s) in `" & path & "` for its project, which clears " &
+      "koch check-files holds 1 finding in `" & path & "` for its project, which clears " &
         "them in its next pull request (CURATOR.md, duty 3):",
       path & ":5: message=\"held\"",
     ]  # each finding in line form, as each hook prints it

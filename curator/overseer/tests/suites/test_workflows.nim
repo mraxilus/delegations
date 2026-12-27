@@ -506,7 +506,7 @@ suite "Posts":
 
 suite "Identifiers":
   test "workflow finds each finding by its identifier, and takes crash of koch for none":
-    # Workflow once looked for words `finding(s).`, which XIII.2 leaves to reader.
+    # Workflow once looked for words of closing sentence, which XIII.2 leaves to reader.
     #   Domain: rule of each finding of verb that workflow runs, other lines of koch, and crash.
     proc isFound(pattern, line: string): bool =
       ## Decide whether workflow finds line, by `grep` of its step.
@@ -524,7 +524,7 @@ suite "Identifiers":
           check pattern.isFound(finding("a/b", 0, rule, "Pin lags; got `1` against `2`.").toLine)
           check pattern.isFound(finding("a/b", 7, rule, "Pin lags; got `1` against `2`.").toLine)
         for other in [
-          "1 finding(s).", NOTE_BEHIND & ": Dev dependencies behind latest release:",
+          "1 finding in 1 file: 1 manual.", NOTE_BEHIND & ": Dev dependencies behind latest release:",
           "Latest release of Nim 2.4 that nim-lang.org serves: `2.4.4`.",
           "/home/runner/koch.nim(836) koch", "Error: unhandled exception: koch: x [OSError]",
         ]:
@@ -537,7 +537,9 @@ suite "Identifiers":
       let
         program = readFile(DIRECTORY_WORKFLOWS / "npm.yml").split("finding=\"$(awk '")[1]
           .split("'")[0]
-        kept = ["Advisories that npm names in `a`:", "  `lodash`, high:", "1 finding(s)."]
+        kept = [
+          "Advisories that npm names in `a`:", "  `lodash`, high:", "1 finding in 1 file: 1 manual."
+        ]
         behind = [NOTE_BEHIND & ": Tools behind:", "  `a`: locks `1` against `2`.",
           "  `b`: locks `1` against `3`."].join("\n")
         text = [behind, kept[0], kept[1], behind, kept[2]].join("\n") & "\n"
