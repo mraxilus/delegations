@@ -83,7 +83,7 @@ const  # lo stodi pe le cipra pe lo linji
   COPIES_WORD_MOST = 24
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
-    ##   .i ca lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 5000
+    ##   .i ca lo nu ro nu pagre pa jgena cu fukpi le selci'a kei le klani cu du li ji'i 121000
   COUNT_EDITS = 60  ## lo klani be lo nu cenba poi selzba ku'o pe ro se cipra
   TEXT_CONVERTED = "mi se klama"  ## pa brivla poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   CREDIT = ["Meanings come from the word lists of Logical Language Group, Inc.",

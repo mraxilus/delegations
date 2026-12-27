@@ -450,7 +450,8 @@ suite "Internal: Drawing of live text":
 
 
   test "Card gives quoted text and refused word letter for letter, and names each reason":
-    # `NIF` cu ciska `h` lo stuzi be `'` .i ku'i no lerfu pe pa se sitna .a pa se to'e curmi cu cenba
+    # `NIF` cu ciska `h` lo stuzi be `'`
+    #   .i ku'i no lerfu pe pa se sitna .a pa se to'e curmi cu cenba
     for (text, lines) in CARDS_KEPT:
       checkpoint text
       check lines in text.places(Language.English).mapIt(it.lines)
