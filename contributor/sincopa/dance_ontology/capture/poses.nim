@@ -99,7 +99,7 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
   OPEN_TOUCH = 0.5  ## Weigh hands that are open so much against joined ones at one place.
   OPEN_LEAST = 1e-4  ## Leave so much doubt to touch that is certain.
   SPREAD_BEND = 0.04  ## Set how far correction may bend from moment to moment.
-  SPREAD_PRESS = 0.03  ## Set how far solid may stand in other one, past what flesh gives.
+  SPREAD_PRESS = 0.01  ## Set how far solid may stand in other one, past what flesh gives.
   GIVE = 0.02  ## Let flesh of two solids give so much before it counts.
 
 const  #  Bound work of settling.
