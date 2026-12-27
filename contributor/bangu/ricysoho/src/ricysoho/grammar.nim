@@ -105,7 +105,8 @@
 ##   .i le gerna cu tcidu le sruri secau le nenri selci'a to `readNested` toi
 ##   .i ba bo le tricu pe le nenri selci'a cu se punji
 ##   .i se ki'u bo le temci cu zensmi lo ni le selci'a cu clani va'o ji'a lo nu pa nu sitna cu clani
-##   .i va'o lo nu pa nenri selci'a cu se to'e curmi kei le mulno pagbu cu se tcidu pa roi
+##   .i va'o lo nu pa nenri selci'a cu se to'e curmi kei le mulno pagbu cu se tcidu to `readClosed`
+##       toi
 ##
 ## ni'o va'o lo nu no famvla cu fanmo pa kravla kei ro bavla'i valsi cu nenri le kravla
 ##   .i ro pagbu cu se tcidu ta'i lo nu le famvla cu se ciska to `readClosed` toi
@@ -1241,8 +1242,8 @@ type  # lo klesi pe le mulcmi
     places: Table[KeyPart, int]  ## le stuna'u pe ro jalge ne'i `parts`
     turn: int  ## le namcu pe le ca nu tcidu
     count_terminals: int  ## lo te kancu be lo genvla pe ro jalge
-
     count_stayed: int  ## lo te kancu be lo genvla pe ro jalge ba le romoi nu `sweep` cu vimcu
+
   ChartsKept* = object
     ## lo mulcmi pe le romoi pagbu poi se tcidu
     ##   .i ro selcmi pe le mulcmi cu stali va'o lo nu ro genvla poi lidne le selcmi ku'o .e le
@@ -2494,6 +2495,8 @@ func readClosed(
   ##   .i va'o lo nu le gerna cu to'e curmi kei le famvla cu fanmo bu'u pa pu stuzi to
   ##       `readWhole` toi
   ##   .i mupli fa lo'u lu do klama cu xamgu le'u
+  ##   .i se ki'u bo lo pagbu poi se to'e curmi gi'e vasru lo kravla poi ca'o kalri cu se tcidu re
+  ##       roi
   var
     closed: seq[Terminal]
     places: seq[int]
@@ -2584,10 +2587,10 @@ func sweep(kept: var PartsKept, most: int) =
     kept.count_terminals += string(kept.parts[stay].key).len
     inc stay
   kept.parts.setLen(stay)
+  kept.count_stayed = kept.count_terminals
 
 
 func readKept(charts: var ChartsKept, terminals: openArray[Terminal]): int =
-  kept.count_stayed = kept.count_terminals
   ## tcidu lo genvla poi no nenri selci'a cu zvati ke'a gi'e dunda le stuna'u pe le jalge ne'i
   ##     `charts.parts.parts`
   ##   .i va'o lo nu le mintu genvla pu se tcidu kei le gerna cu tcidu no da
@@ -2692,7 +2695,7 @@ func readPart(
   ##   .i va'o lo nu `is_kept` jetnu kei `charts` cu ralte le tricu
   ##   .i ji'a `charts` cu ralte le tricu pe ro jufra pe lo nenri selci'a
   ##   .i va'o lo nu `readNested` cu to'e curmi kei .a lo nu le tricu cu ka'e dukse fi `DEPTH_MOST`
-  ##       kei `readClosed` cu tcidu le mulno pagbu pa roi
+  ##       kei `readClosed` cu tcidu le mulno pagbu
   let excess = terminals.toOpenArray(part.a, part.b).nestExcess
   if excess.isNone and (is_kept or terminals.nests(part).anyIt(not it.isEmpty)):
     let height = charts.readNested(terminals, part, trees)
@@ -2983,7 +2986,7 @@ func readTree(
   ##     ka'e tcidu kei gi'e cusku ro nu to'e curmi
   ##   .i lo selci'a poi vasru pa pagbu po'o cu se tcidu pa roi ca
   ##   .i ki'u bo lo nu tcidu ro pagbu cu tcidu le selci'a ta'i le mitytadji gi'e rapyzba le tricu
-  ##   .i va'o lo nu le selci'a cu se to'e curmi kei lo nu tcidu ro pagbu cu tcidu le selci'a re roi
+  ##   .i va'o lo nu le selci'a cu se to'e curmi kei lo nu tcidu ro pagbu cu tcidu ri su'o re roi
   ##
   ## ni'o `nestExcess` cu cipra le selci'a poi vasru pa pagbu po'o
   ##   .i pa pagbu pe lo drata selci'a cu ka'e cfari zo tu'e gi'e se tcidu ta'i lo nu sepli
