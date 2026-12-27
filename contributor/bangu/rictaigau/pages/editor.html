@@ -268,7 +268,6 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .nif .near { content-visibility: visible; }
 .tree .part { margin: 0 0 12px; overflow-x: auto; background: var(--surface);
   border: 1px solid var(--rule); border-radius: 10px; padding: 6px; }
-.tree .part.open { border-style: dashed; border-color: var(--open); background: var(--open-wash); }
 .tree .part svg { display: block; max-width: none; color: var(--muted); }
 /* le pixra pe `src/browser/draw.nim` cu cmene lo klesi po'o .i le vi tarmi cu jarco ri */
 .tree .t { fill: var(--ink); font-family: var(--mono); font-size: 11.5px; font-weight: 400; }
@@ -282,11 +281,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .tree .card.off { fill: var(--bg); stroke-dasharray: 4 3; }
 .tree .card.err { fill: var(--fail-wash); stroke: var(--fail); }
 .tree .edge { stroke: var(--muted); stroke-width: 1.2; fill: none; }
-.tree .part.open .box { fill: var(--open-wash); stroke: var(--open); }
 .tree .t.inc { fill: var(--open); }
-.tree .box.inc, .tree .card.inc, .tree .part.open .box.inc { fill: var(--open-wash);
-  stroke: var(--open); stroke-dasharray: 4 3; }
-.tree .part.open .box.err { fill: var(--fail-wash); stroke: var(--fail); }
+.tree .box.inc, .tree .card.inc { fill: var(--open-wash); stroke: var(--open);
+  stroke-dasharray: 4 3; }
 .tree .span polyline { fill: none; stroke: var(--muted); stroke-width: 1.2;
   stroke-dasharray: 2 3; }
 .tree .span.err polyline { stroke: var(--fail); stroke-dasharray: none; }
