@@ -5,8 +5,8 @@ below, and matches `[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR
 `overseer/src/domains.nim`, so that `curator/<project>` reads as the rest branch of the project.
 Each project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`.
 
-The name of a project is a person, named by what the person does: one short noun that ends in `-er`,
-as `crier`. The Architect rules on each name (#1565).
+The name of a project is a person, named by what the person does: one short noun, as `crier`. The
+Architect rules on each name (#1565, #1935).
 
 `overseer` is the tooling that checks the whole repository.
 
@@ -32,6 +32,10 @@ runs in parallel. It requires knoller as a package, for the compiler of each pin
 
 `tallier` is for the profiler that each project can import. Its purpose is to give times and counts
 in standard data forms, and to leave their look to each importer.
+
+`tailor` is for the settings of a person, and for the ways to give a command. Its purpose is to keep
+each setting in a file that a person can export and import. It is also to let each way of input
+reach each command.
 
 `bouncer` checks each identifier against its type, as a TypeID over a UUID. `knower` imports it
 by a relative path, for the TypeIDs of each row of a log of claims.

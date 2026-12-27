@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | ef4888a80d5281a4 |
+| Rules   | 7a2bed53bbd96149 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect. A tag is a gismu or a lujvo that
@@ -62,8 +62,8 @@ from one repository, so two requirements on this repository find no release that
 alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the other.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `288213eca61ce75c224908f9c963ab0d02b6ac68` of
-  `main`, dated 2026-12-26. The licence is the Prosperity Public License 3.0.0, as
+  `contributor/bangu/ricysoho`. The commit is `730fcb63954d71b6435cb937d351dacb17205087` of
+  `main`, dated 2026-12-27. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
   Lojban sentence. The verbs `lists` and `head` print one where a list is missing, and
@@ -996,41 +996,53 @@ size, and shows the middle time. The index holds 10, 100, 1,000 and 10,000 thing
 4, 16 and 64 KiB. The trial draws into elements outside the window. It gives the page back between
 two runs, so a person goes on meanwhile, and it stops once the panel is hidden.
 
-These are the figures of the panel at `d03d17b6`, in ms. Each is the middle of seven loads, with the
+These are the figures of the panel at `1e7ca673`, in ms. Each is the middle of 15 loads, with the
 least and the most beside the largest size. Measured by hand in Chromium 158 on a Linux machine of
-four cores, 2026-12-25:
+four cores, 2026-12-27:
 
 | Work | 10 things | 100 | 1,000 | 10,000 |
 | --- | ---: | ---: | ---: | ---: |
-| read the index at load | 1.4 | 6.4 | 53 | 485 (446 to 530) |
-| tag a thing | 2.1 | 2.9 | 14 | 129 (121 to 154) |
-| open the menu, which lists each thing | 1.2 | 7.1 | 43 | 504 (430 to 646) |
-| find by one gismu | 1.6 | 2.1 | 8.0 | 86 (71 to 123) |
+| read the index at load | 1.4 | 5.5 | 42 | 495 (413 to 573) |
+| tag a thing | 3.2 | 3.4 | 21 | 258 (202 to 287) |
+| open the menu, which lists each thing | 1.9 | 7.6 | 74 | 806 (645 to 963) |
+| find by one gismu | 1.9 | 2.7 | 13 | 145 (120 to 186) |
 
 | Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
 | --- | ---: | ---: | ---: | ---: |
-| write the prompt | 1.0 | 0.5 | 0.8 | 2.9 (2.8 to 4.3) |
-| read the answer and draw it | 2.9 | 2.6 | 2.3 | 3.7 (3.3 to 5.5) |
+| write the prompt | 1.1 | 0.7 | 1.1 | 4.8 (4.1 to 6.7) |
+| read the answer and draw it | 3.2 | 3.2 | 3.1 | 6.3 (3.7 to 14.6) |
 
 So the index sets the cost of the page, and the text sets almost none. Each work stays under 100 ms
-up to 1,000 things. At 10,000 things, the menu and the load take about half a second. The page lists
-each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
-count of real use shows it.
+up to 1,000 things. At 10,000 things, the menu takes about 0.8 s and the load about 0.5 s. The page
+lists each thing all the same, because a person who tests the tagger holds far fewer. Expected, and
+no count of real use shows it.
+
+The speed of the load comes from the flat list that the parser reads NIF into. The page of
+`730fcb63`, with its pin at `288213ec`, reads a tree of nodes. There, the load of 10,000 things took
+880 ms (810 to 1,089), with the two pages in turn. The pin moves `tallier` too, which takes these
+figures. Without it, under node, the read of 5,000 things took 255 ms and 256 ms with the tree. With
+the flat list, it took 129 ms and 136 ms.
+
+Each other work took as long on both pages, within its spread, but for the prompt of 1 KiB. That one
+takes about 0.4 ms or about 1.2 ms. A page of 2026-12-25 gives either one, and this page gives the
+larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two days
+later. So compare only pages that took turns.
 
 **The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
 1,075,030 characters there, about a fifth of the room that Chromium gives. A trial that held it
 could leave a tag of the person unsaved. So the trial works on text in memory. Cost: it leaves the
 write itself out. That takes 2.2 ms at 10,000 things, as the median of 15 writes, by hand on the
-same machine and day.
+same machine, 2026-12-25.
 
 **The storage is read as an index only where its text is new to the page.** The page must not write
 over text that it cannot read, so each write looks at the text there first. A text that the page
 read or wrote last needs no second read. With that read, a tag typed took 60 ms at 1,000 things
 against 14 ms, and 591 ms at 10,000 against 102 ms.
 
-Each figure is the median of 15 tags, by hand on the same machine and day, on the builds of
-`f5394b69` and `4d5b46d4`. The suite holds the law itself, with a text that another page puts there
-between two acts. No check counts the reads.
+Each figure is the median of 15 tags, by hand on the same machine, 2026-12-25, on the builds of
+`f5394b69` and `4d5b46d4`. The machine was faster that day than for the table above. The suite holds
+the law itself, with a text that another page puts there between two acts. No check counts the
+reads.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
@@ -1111,11 +1123,11 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 6,800,132 bytes, and 151,183 more with Alice. Its script takes 2,981,824 of
+Cost: the page holds 6,822,013 bytes, and 151,183 more with Alice. Its script takes 3,003,705 of
 them, and its font faces take 3,781,720. The lists of words and their indices take about 2,000,000
 bytes of the script. The JavaScript backend writes each string of a constant list as one number for
-each letter. Measured by hand on the page that `nim r tools/build.nim page` built at `336cbc79`,
-2026-12-26. The limit of an Artifact is 16 MiB.
+each letter. Measured by hand on the page that `nim r tools/build.nim page` built at `1e7ca673`,
+2026-12-27. The limit of an Artifact is 16 MiB.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own
 compiler. So the digest of the page names its build, not its tree.
@@ -1614,7 +1626,8 @@ process can move by up to 1.6 times between runs. Measured on 2026-11-07, with e
 pinned by `taskset` to each of the four cores in turn. A figure that names no compiler comes from
 Nim 2.2.12, and one that names no build comes from a release build.
 
-No figure here was taken on 2.4.4, the pin, so each is unmeasured there (Article VII.6).
+Only the size of the index as NIF and the time of the index were taken on 2.4.4, the pin. Each other
+figure is unmeasured there (Article VII.6).
 
 Each figure names its commit and its date. The figures of 2026-11-07 come from copies of the tree
 outside it, and each reads the inputs of `4b5b9ff1`, byte for byte. Each one names its pair at
@@ -1694,11 +1707,18 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 - **Size of the index as NIF.** A probe outside the tree wrote an index of 10,000 entities, each
   with one to eight random gismu, seed 0. The file holds 968,923 bytes as NIF, against 419,600 in
   the form before it, on 2026-12-24.
-- **Time of the index as NIF.** Over that index, `tagger show` of one entity took 53.6 ms and
-  53.4 ms. At `56d94f1`, with the form before NIF, it took 22.8 ms and 22.9 ms. `find` of one gismu
-  took 57.5 ms and 59.7 ms, against 27.1 ms and 27.7 ms. One `tag` and one `untag` together took
-  132.3 ms and 133.7 ms, against 56.1 ms and 58.9 ms. Each figure is the least time of 21 runs, over
-  two sets, at `5e1ba01` on 2026-12-24, in release on Nim 2.4.4.
+- **Time of the index.** Each figure of the table is the least time of 21 runs of `tagger`, over
+  the sets of its day. It is in ms, in release on Nim 2.4.4. The pair of 2026-12-27 took three sets
+  in turn, over a second index of 10,000 entities, drawn the same way, of 929,678 bytes. The pair of
+  2026-12-24 took two sets over the first index. So no run compared the flat list with the form
+  before NIF.
+
+| Reader | Day | `show` of one entity | `find` of one gismu | `tag`, then `untag` |
+| --- | --- | ---: | ---: | ---: |
+| flat list of nodes, `1e7ca673` | 2026-12-27 | 35.0 to 37.9 | 39.2 to 41.6 | 92.1 to 101.1 |
+| tree of nodes, `730fcb63` | 2026-12-27 | 58.3 to 58.8 | 63.1 to 64.5 | 138.5 to 150.8 |
+| tree of nodes, `5e1ba01` | 2026-12-24 | 53.4 to 53.6 | 57.5 to 59.7 | 132.3 to 133.7 |
+| form before NIF, `56d94f1` | 2026-12-24 | 22.8 to 22.9 | 27.1 to 27.7 | 56.1 to 58.9 |
 
 ## Open questions
 

@@ -37,7 +37,8 @@
 ##     So change to `GUIDE.md` selects each project whose suite reads its samples.
 ##   Nothing selects every project.
 ##     Push run on `main` plans against push's own base, and weekly run against its window.
-##     So each compiles what changed and nothing else (CURATOR.md duty 11).
+##     So each tests what changed and nothing else (CURATOR.md duty 11).
+##     `check-package` takes no plan: it compiles every project beside rest (`package.nim`).
 ##     Contributor suite is contributor's to run, and static pass reads every project regardless.
 ##   Path inside no project, which no source imports or reads, selects nothing by itself.
 ##
@@ -53,7 +54,7 @@
 ##       Static pass still checks each stamp.
 ##   Cost: rot checker change brings to unchanged project is unseen until that project next changes.
 ##     So is rot from outside repository, such as runner image moving under pinned compiler.
-##     Weekly run compiles what merged inside its window, nothing more.
+##     Weekly run tests what merged inside its window, nothing more.
 
 {.experimental: "strictFuncs".}
 

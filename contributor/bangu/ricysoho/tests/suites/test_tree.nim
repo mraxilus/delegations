@@ -30,6 +30,17 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_RENEWED_LEAST = 900
     ## lo klani be lo nu karbi lo jufra poi pa cenba cu galfi ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 1023
+  COUNT_REPLACED = 100  ## lo klani be lo selci'a poi se galfi ba lo nu pu se tcidu
+  TEXTS_REPLACED = 30  ## lo ni pa selci'a poi se galfi cu vasru selci'a pe le selci'agri
+  ROUNDS_REPLACED = 6  ## lo ni ro selci'a cu se galfi
+  PIECES_REPLACED = ["", "a", " .i ", " to ", " mi klama ", " su ", " le "]
+    ## lo spisa poi basti pa pagbu be pa selci'a
+  COUNT_STAYED_LEAST = 6000
+    ## lo klani be lo jufra poi stali gi'e se lidne le se galfi
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 7332
+  COUNT_UNFINISHED_LEAST = 5
+    ## lo klani be lo nu galfi be'o poi le tcidu cu sisti pu lo fanmo ca ke'a
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 9
   LETTERS_PIECE = 90  ## lo ni pa spisa cu clani va'o lo nu tcidu ta'i lo spisa
   WIDTH_LINE = 700  ## lo ni pa linji be le selci'a cu ganra
   MARK_STOP = "(srera "  ## le krasi be pa srejge to `nif.nim` toi
@@ -193,6 +204,96 @@ suite "Internal: Tree drawn from NIF":
     check count >= COUNT_RENEWED_LEAST
 
 
+  test "Parts that a replaced span renews are parts of whole NIF, and statements beside it stay":
+    # le prenu cu galfi pa selci'a poi pu se tcidu
+    #   .i le papri cu pixra le jufra poi cenba po'o
+    var
+      random = initRand(SEED)
+      count_stayed, count_unfinished = 0
+    let texts = textsCorpora()
+    for _ in 0 ..< COUNT_REPLACED:
+      let start = random.rand(texts.high - TEXTS_REPLACED)
+      var
+        text = texts[start ..< start + TEXTS_REPLACED].mapIt(it[1]).join(" .i ")
+        reader = initReaderLive()
+        (nif, tail) = (HEADER, "")
+        ends: seq[int]
+        parts: seq[Part]
+        ahead = 0
+
+      template changed(change: ChangeNif) =
+        ## galfi `NIF` ja'i pa cenba
+        let read = change
+        nif = nif[0 ..< read.at] & read.text
+        tail = read.tail
+        ahead = min(ahead, ends.settle(read.at, read.text.linesNif))
+
+      template linesRead(): seq[string] =
+        ## ro linji poi na pu se pixra
+        (nif[(if ahead > 0: ends[ahead-1] else: HEADER.len) .. ^1] & tail).linesNif
+
+      changed reader.push(text)
+      changed reader.finish
+      discard parts.renew(ahead, linesRead())
+      for _ in 0 ..< ROUNDS_REPLACED:
+        ahead = ends.len
+        let
+          first = shared(text, text[0 ..< random.rand(text.len)])
+          last = max(first, shared(text, text[0 ..< min(text.len, first + random.rand(12))]))
+          piece = PIECES_REPLACED[random.rand(PIECES_REPLACED.high)]
+          after = text[0 ..< first] & piece & text[last .. ^1]
+          before = parts
+          change = reader.replace(first, last, piece)
+          behind =
+            if change.finish == after.len: 0
+            else: parts.countBehind(parts.bounds(text), text, after, change.finish)
+        checkpoint "`" & text.escape & "` " & $first & " " & $last & " `" & piece & "`"
+        changed change
+        let
+          renewal = parts.renew(ahead, linesRead(), behind, after.len - text.len)
+          origins = renewal.origins(before.len, parts.len)
+        for k, origin in origins:
+          if origin < 0: continue
+          # lo stuzi po'o cu cenba
+          let shift = if k < renewal.stay: 0 else: after.len - text.len
+          check parts[k].nif == before[origin].nif.shifted(shift)  # `renew`
+          check parts[k].words.mapIt(it.start - shift) == before[origin].words.mapIt(it.start)
+          if k >= renewal.stay: inc count_stayed
+        text = after
+        if change.finish < text.len:
+          # le papri cu pixra lo jufra poi stodi .e lo pu jufra poi stali
+          if behind > 0: inc count_unfinished
+          let count_read = parts.len - behind
+          check parts[0 ..< count_read].mapIt(it.nif) == (nif & tail).toParts.mapIt(it.nif)
+          # no jufra cu zvati re da
+          check parts[count_read .. ^1].allIt(it.words[0].start >= change.finish)  # `countBehind`
+          check parts[count_read .. ^1].allIt(it.words.allIt(it.letters in text))  # `countBehind`
+          if ends.len < count_read: parts.delete(ends.len ..< count_read)
+          ahead = ends.len
+          changed reader.push(text[change.finish .. ^1])
+          changed reader.finish
+          discard parts.renew(ahead, linesRead())
+        check parts == nif.toParts  # `#1917`
+    checkpoint $count_stayed & " " & $count_unfinished
+    check count_stayed >= COUNT_STAYED_LEAST  # `IX.3`
+    check count_unfinished >= COUNT_UNFINISHED_LEAST  # `IX.3`
+
+
+  test "Last statements wait beside a long edit where their letters stay and reader is before them":
+    const
+      before = "mi klama .i do cadzu .i ko sipna"
+      after = "mi klama .i ti mo .i ta mo .i ko sipna"
+      start_last = after.find(".i ko")
+    let
+      parts = before.nifWhole.toParts
+      bounds = parts.bounds(before)
+    check parts.countBehind(bounds, before, after, "mi klama".len) == 1  # `countBehind`
+    check parts.countBehind(bounds, before, after, start_last) == 1  # `countBehind`
+    check parts.countBehind(bounds, before, after, start_last + 1) == 0  # `countBehind`
+    check parts.countBehind(bounds, before, before, 0) == 3  # `countBehind`
+    check parts.countBehind(bounds, before, "do cadzu", 0) == 0  # `countBehind`
+
+
   test "Statement whose NIF stays is judged again once a word follows it":
     # `NIF` cu jarco le stuzi poi le gerna cu sisti bu'u ke'a
     #   .i ri cu du le fanmo be le selci'a .a le krasi be le bavla'i valsi
@@ -201,7 +302,8 @@ suite "Internal: Tree drawn from NIF":
       line = parts[0].nif
       nif = "mi klama le i ko".nifWhole
     check parts[0].faults.mapIt(it.level) == @[GroupNotice.Incomplete]  # `CLL 21.1`
-    check parts.renew(0, nif.replace(HEADER, "").linesNif) == 0  # `#1764`
+    let renewal = parts.renew(0, nif.replace(HEADER, "").linesNif)
+    check renewal == Renewal(stay: 1, fresh: 1, judged: @[0])  # `#1764`
     check parts[0].nif == line and parts[0].faults.mapIt(it.level) == @[GroupNotice.Manual]
     check parts == nif.toParts  # `#1764`
 
@@ -359,6 +461,13 @@ suite "Internal: Text of the reader":
     check shared("", "mi") == 0 and shared("mi", "mi") == 2
     check shared("caf\u00E9", "caf\u00E8") == 3  # re lerfu cu cfari pa mintu me `byte` me'u
     check shared("caf\u00E9", "caf\u00E9 mi") == 5
+
+
+  test "Shared ending of two texts begins between letters, and counts no shared opening again":
+    check sharedEnd("mi klama", "do klama", 0) == 6
+    check sharedEnd("aa", "a", 1) == 0 and sharedEnd("aa", "a", 0) == 1
+    check sharedEnd("\u00E9 mi", "\u0169 mi", 0) == 3  # re lerfu cu fanmo pa mintu me `byte` me'u
+    check sharedEnd("", "mi", 0) == 0
 
 
   test "Kept ends of two lists hold every paragraph that no edit reaches, and count none twice":

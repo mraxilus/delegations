@@ -186,7 +186,8 @@ suite "Internal: Commands":
     let
       index = toIndex([("a", @["datni"]), ("m", @["vreji"]), ("z", @["datni", "vreji"])])
       found = run(["--nif", "find", "datni", "vreji"], index)
-    check found.output.readModule[2..^1].mapIt(it.children[0].text) == ["z", "a", "m"]  # rank
+      module = found.output.readModule
+    check module.roots[2..^1].mapIt(module.text(module.children(it)[0])) == ["z", "a", "m"]  # rank
     check not found.output.readIndex.is_loaded  # index file holds names in order
     check run(["--nif", "show"], index).output.readIndex.index == index  # as `show` prints them
 

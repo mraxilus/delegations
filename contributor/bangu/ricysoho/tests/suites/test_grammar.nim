@@ -28,7 +28,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, importutils, math, options, random, sequtils, sets, strutils, unittest]
+import std/[
+  algorithm, importutils, math, options, random, sequtils, sets, strutils, tables, unittest,
+]
 
 import ../../src/ricysoho/[grammar {.all.}, prose, selmaho, stream]
 import ../../src/ricysoho/lists/cmavo
@@ -212,6 +214,47 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_PARTS_JOINED = 75
     ## lo te kancu be lo pagbu poi le nu tcidu ro pagbu cu katna le se ciska poi jorne lo ju'agri pe
     ##     pa prosa ku'o fi ke'a
+  TEXTS_HELD = [
+    ("to na broda", 1 .. 2), ("lu na broda .i mi klama", 1 .. 5),
+    ("mi klama to na sutra", 3 .. 4), ("mi cusku lu na pu broda", 3 .. 5),
+    ("lu na broda li'u cu xamgu", 1 .. 2), ("mi klama ni'o doi lu na broda", 5 .. 6),
+    ("mi klama ni'o doi lu do to na broda li'u", 7 .. 8),
+  ]
+    ## lo selci'a poi vasru pa kravla ku'o .e lo selku'e be lo nenri selci'a
+    ##   .i zo na poi zvati lo nenri selci'a ka'e du pa mulno spisa to le javni pe li 20 toi
+    ##   .i se ki'u bo da'i lo mecraijva poi mulno cu fanmo le nenri selci'a ba zo na
+    ##   .i le romoi re selci'a cu se tcidu pa roi
+    ##   .i ki'u bo le romoi pagbu be ri cu vasru zo ni'o .e lo zifre galfi po'o to `assemble` toi
+  TEXTS_LEFT = [("lu do klama cu xamgu", 1 .. 1), ("lu mi klama do broda", 1 .. 3)]
+    ## lo selci'a poi lo famvla na ka'e zvati le fanmo be ke'a ku'o .e lo selku'e be lo nenri
+    ##     selci'a
+  TEXTS_FREE = [("tu'e to do toi mi klama tu'u", true), ("tu'e je mi klama tu'u", false)]
+    ## lo selci'a poi pa pagbu cu zvati lo jbini be zo tu'e be'o .e lo jufra ku'o .e lo du'u xu kau
+    ##     le selci'a cu se tcidu
+    ##   .i lo zifre galfi po'o ka'e jbini to le javni pe li 14 toi
+  TEXTS_CHAINED = [
+    ("lu " & "ni'o mi klama ".repeat(120) & "li'u", true),
+    ("lu " & "ni'o mi klama ".repeat(300) & "li'u", false),
+    ("lu " & ".i tu'e ".repeat(24) & "lo " & "nu ".repeat(8) & "klama", true),
+    ("lu " & ".i tu'e ".repeat(24) & "lo " & "nu ".repeat(24) & "klama", false),
+  ]
+    ## lo selci'a poi le tricu be ke'a cu condi ki'u lo te kancu be lo ju'agri .a lo te kancu be zo
+    ##     tu'e ku'o .e lo du'u xu kau le selci'a cu se tcidu
+  SEED_NESTED = 1931  ## lo tsiju be lo cunso selci'a poi vasru lo nenri selci'a
+  COUNT_NESTED = 1000  ## lo te kancu be lo cunso selci'a poi vasru lo nenri selci'a
+  COUNT_NESTED_LEAST = 40
+    ## lo dzijimte be lo te kancu be lo cunso selci'a poi `readNested` cu tcidu pa nenri selci'a pe
+    ##     ke'a to `Article IX.3` toi
+  WORDS_NESTED_MOST = 60  ## lo rairterkancu be lo genvla pe pa cunso selci'a
+  COUNT_LONG = 160
+    ## lo te kancu be lo jufra pe pa nu sitna poi lo te kancu be lo genvla pe ke'a cu zmadu
+    ##     `TERMINALS_KEPT_MOST`
+  COUNT_EDITS_LONG = 5  ## lo te kancu be lo nu galfi pa jufra pe le nu sitna
+  STRIDE_SWEPT = 5  ## lo te kancu be lo cunso selci'a poi jbini re nu `sweep` cu vimcu lo jalge
+  COUNT_CHAINS = 400  ## lo te kancu be lo cunso selci'a poi jibni `DEPTH_MOST`
+  COUNT_CHAINS_LEAST = 10
+    ## lo dzijimte be lo te kancu be lo selci'a poi dukse fi `DEPTH_MOST` ku'o .e lo te kancu be lo
+    ##     selci'a poi na dukse to `Article IX.3` toi
   WORDS_DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## lo cmavo pe `PA` poi sinxa lo lerfu pe `0` bi'o `9` to `CLL 18.2` toi
   COUNT_PA = 46
@@ -326,6 +369,12 @@ func leaves(node: Node): seq[int] =
   ## liste lo stuna'u pe ro genvla poi selvau le jgena ku'o ja'i le porsi pe le tricu
   if node.is_terminal: return @[node.at]
   for child in node.children: result.add child.leaves
+
+
+func leavesParts(terminals: openArray[Terminal]): seq[int] =
+  ## liste le stuna'u pe ro genvla pe ro jgena poi `readGrammarParts` dunda ke'a
+  ##   .i pa genvla poi zvati re jgena cu rapli
+  for part in terminals.readGrammarParts.parts: result.add part.leaves
 
 
 func spans(node: Node, rule: string): seq[Slice[int]] =
@@ -459,6 +508,77 @@ func shapesRead(text: string): Option[tuple[passes, whole: string]] =
   let terminals = text.terminalsStream
   if terminals.isNone: return none(tuple[passes, whole: string])
   some((terminals.get.readGrammar.shape, terminals.get.readWhole.shape))
+
+
+func shapeClosed(terminals: openArray[Terminal]): string =
+  ## tcidu le mulselci'a pa roi ta'i lo nu ro famvla cu se ciska kei gi'e ciska le se tcidu
+  ##   .i no nenri selci'a cu se tcidu ta'i lo nu sepli
+  ##   .i va'o lo nu le gerna cu to'e curmi kei le selci'a cu se tcidu secau ro famvla poi se jmina
+  ##   .i le vi samtci cu jmina le famvla secau lo nu pilno `addClosers`
+  ##   .i se ki'u bo pa srera be `addClosers` cu se facki
+  var
+    closed: seq[Terminal]
+    places: seq[int]  # le stuna'u pe ro genvla .a li -1
+    waiting: seq[Terminal]  # lo famvla pe ro kravla poi ca'o kalri
+  for i, terminal in terminals:
+    if terminal in waiting:
+      while waiting[^1] != terminal:
+        closed.add waiting.pop
+        places.add -1
+      discard waiting.pop
+    for k, opener in OPENERS:
+      if terminal == opener.toTerminal: waiting.add CLOSERS[k].toTerminal
+    closed.add terminal
+    places.add i
+  while waiting.len > 0:
+    closed.add waiting.pop
+    places.add -1
+  let reading = closed.readWhole
+  if not reading.is_read: return terminals.readWhole.shape
+  func shapePlaced(node: Node): string =
+    ## ciska le tricu secau ro famvla poi se jmina
+    if node.is_terminal: return (if places[node.at] < 0: "" else: $places[node.at])
+    $node.number & "(" & node.children.mapIt(it.shapePlaced).filterIt(it.len > 0).join(" ") & ")"
+  reading.tree.shapePlaced
+
+
+func isNested(terminals: openArray[Terminal]): bool =
+  ## jdice lo du'u xu kau `readNested` cu tcidu pa nenri selci'a pe le selci'a noi vasru pa pagbu
+  var
+    charts: ChartsKept
+    trees: seq[Node]
+  terminals.nests(0 .. terminals.high).anyIt(not it.isEmpty) and
+    charts.readNested(terminals, 0 .. terminals.high, trees) > 0
+
+
+proc addNested(terminals: var seq[Terminal], rng: var Rand, pool: seq[seq[Terminal]], depth: int) =
+  ## jmina so'o cunso jufra poi pa kravla cu ka'e zvati ke'a
+  ##   .i `depth` cu jimte lo te kancu be lo drata kravla poi ro ke'a cu nenri le pu kravla
+  ##   .i lo famvla cu so'o roi na se ciska
+  for k in 0 .. rng.rand(2):
+    var part = pool[rng.rand(pool.high)]
+    if rng.rand(3) == 0: part.setLen(rng.rand(part.len))
+    if k > 0 and rng.rand(2) > 0:
+      terminals.add (if rng.rand(4) == 0: Selmaho.Niho else: Selmaho.I).toTerminal
+    let
+      kind = rng.rand(OPENERS.high)
+      at = (if depth > 0 and rng.rand(2) > 0: rng.rand(part.len) else: -1)
+    for i in 0 .. part.len:
+      if i == at:
+        terminals.add OPENERS[kind].toTerminal
+        terminals.addNested(rng, pool, depth - 1)
+        if rng.rand(3) > 0: terminals.add CLOSERS[kind].toTerminal
+      if i < part.len: terminals.add part[i]
+
+
+proc terminalsChained(rng: var Rand): seq[Terminal] =
+  ## zbasu pa pagbu poi vasru so'o porsi be zo nu be'o poi pa kravla cu ka'e jbini ke'a
+  ##   .i le te kancu be lo jvasni poi selvau cu jibni `DEPTH_MOST`
+  for k in 0 .. rng.rand(1 .. 4):
+    if k > 0: result.add OPENERS[rng.rand(1 .. 2)].toTerminal
+    result.add Selmaho.Le.toTerminal
+    for _ in 0 .. rng.rand(13): result.add Selmaho.Nu.toTerminal
+    result.add TERMINAL_BRIVLA
 
 
 
@@ -1075,7 +1195,7 @@ suite "Internal: Grammar":
         check not reading.is_read and reading.refusal == RefusalText.Depth  # `NESTS_MOST`
         check reading.start == before.len + NESTS_MOST * opener.len  # `NESTS_MOST`
         var charts: ChartsKept
-        let node = charts.markPart(terminals, first .. terminals.high)
+        let node = charts.markPart(terminals, first .. terminals.high, is_kept = false)
         check node.stop.get.at == first + NESTS_MOST  # `NESTS_MOST`
         check node.children.mapIt(it.at) == toSeq(first .. terminals.high)  # `D1 a` pe `#859`
       # no mulcmi cu vasru pa selcmi
@@ -1086,7 +1206,7 @@ suite "Internal: Grammar":
           checkpoint opener & $count
           let terminals = text.terminalsStream.get
           var charts: ChartsKept
-          let node = charts.markPart(terminals, 0 .. terminals.high)
+          let node = charts.markPart(terminals, 0 .. terminals.high, is_kept = false)
           check node.stop.get.at == NESTS_MOST and node.stop.get.expected.len == 0  # `NESTS_MOST`
           check charts.whole.sets.len == 0 and charts.everywhere.sets.len == 0  # `#1825`
           check node.children.mapIt(it.at) == toSeq(0 ..< terminals.len)  # `D1 a` pe `#859`
@@ -1305,8 +1425,138 @@ suite "Internal: Grammar":
   test "Passes read text of article joined part by part, its open tu'e too":
     let terminals = textJoined().terminalsRead.get
     var
+      charts: ChartsKept
       reading: ReadingGrammar
       trees: seq[Node]
     check terminals.toParts(0, terminals.len).parts.len == COUNT_PARTS_JOINED  # `#849`
     # snada gi'e na nitcu lo nu tcidu pa roi
-    check terminals.buildText(reading, trees) and reading.is_read
+    check charts.buildText(terminals, reading, trees) and reading.is_read
+
+
+  test "Open quotation holds each word after it, where they read as one text":
+    for (text, held) in TEXTS_HELD:
+      checkpoint text
+      check held in text.spansRead("text")  # `readClosed`
+    # le gerna cu to'e curmi lo nu ro valsi cu nenri le kravla
+    for (text, held) in TEXTS_LEFT:
+      checkpoint text
+      let tree = text.treeRead.get
+      check tree.shape == text.terminalsStream.get.readWhole.shape  # `readClosed`
+      check tree.leaves == toSeq(0 .. text.splitWhitespace.high)  # `dropClosers`
+      if held.len > 1: check held in tree.spans("text")  # `readClosed`
+
+
+  test "Free modifiers alone stand between TUhE and its first sentence":
+    for (text, is_read) in TEXTS_FREE:
+      checkpoint text
+      let terminals = text.terminalsStream.get
+      check terminals.readGrammar.is_read == is_read  # `statement-3`
+      check terminals.readGrammar.shape == terminals.readWhole.shape  # `readNested`
+
+
+  test "Sentence of quotation read alone gives tree whole reading gives, over corpora and runs":
+    var
+      rng = initRand(SEED_NESTED)
+      texts: seq[string]
+      pool: seq[seq[Terminal]]
+      count = 0
+      charts: ChartsKept  # ro selci'a cu tcidu fi le mintu jalge
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    for example in EXAMPLES_CLL: texts.add example.rows.join(" ")
+    for sentence in SENTENCES_TATOEBA: texts.add sentence.text
+    for text in texts:
+      let read = text.terminalsRead
+      if read.isNone: continue
+      if read.get.len in 1 .. 14: pool.add read.get
+      if not read.get.anyIt(it.isAmong(CUTTING)): continue
+      check read.get.readGrammar.shape == read.get.shapeClosed  # `readNested`
+    for n in 0 ..< COUNT_NESTED:
+      var terminals: seq[Terminal]
+      terminals.addNested(rng, pool, 2)
+      if terminals.len notin 1 .. WORDS_NESTED_MOST: continue
+      checkpoint $terminals.mapIt($it)
+      # le genturfa'i cu jdice lo stuzi pe lo famvla ne'i pa pagbu po'o
+      #   .i se ki'u bo ro pagbu cu se cipra ta'i lo nu du pa selci'a
+      for part in terminals.toParts(0, terminals.len).parts:
+        let words = terminals[part]
+        check words.readGrammar.shape == words.shapeClosed  # `readNested`
+        if words.isNested: inc count
+      # lo jalge poi stali cu mintu lo jalge poi cnino
+      if n mod STRIDE_SWEPT == 0: charts.parts.sweep(rng.rand(WORDS_NESTED_MOST))
+      let kept = charts.readGrammarParts(terminals, is_kept = true)
+      check kept.parts.mapIt(it.shape) == terminals.readGrammarParts.parts.mapIt(it.shape)
+        # `readKept`
+      check charts.parts.places.len == charts.parts.parts.len  # `sweep`
+    check count >= COUNT_NESTED_LEAST  # `Article IX.3`
+
+
+  test "Sweep of kept trees drops those that no reading used for longest":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    # re nu tcidu cu pilno lo'u mi klama le'u .e lo'u lu li'u le'u
+    #   .i pa nu tcidu cu pilno lo'u klama do le'u
+    for (most, count_left) in [(0, 2), (2, 2), (5, 2), (6, 3)]:
+      checkpoint $most
+      var charts: ChartsKept
+      for text in ["lu mi klama li'u", "lu klama do li'u", "lu mi klama li'u"]:
+        discard charts.readGrammarParts(text.terminalsStream.get)
+      check charts.parts.count_terminals == 6
+      charts.parts.sweep(most)
+      check charts.parts.parts.len == count_left  # `sweep`
+      # le jalge poi stali cu du le jalge poi le romoi nu tcidu cu pilno ke'a
+      #   .i pa nu tcidu cu krasi lo nu `sweep` cu gunka va'o lo nu le te kancu cu dukse
+      charts.parts.count_terminals = TERMINALS_KEPT_MOST + 1
+      discard charts.readGrammarParts("lu mi klama li'u".terminalsStream.get)
+      check charts.parts.parts.len == count_left  # `sweep`
+      check charts.parts.count_terminals == 2 * count_left  # `readGrammarParts`
+
+
+  test "Edit of a quotation past limit of kept trees drops no sentence that it does not change":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    var sentences: seq[string]
+    for k in 0 ..< COUNT_LONG: sentences.add "mi" & " .e do".repeat(k) & " klama"
+    let
+      at = COUNT_LONG * 4 div 5  # le stuna'u pe le jufra poi se galfi
+      whole = ("lu " & sentences.join(" .i ")).terminalsStream.get
+    check whole.len > TERMINALS_KEPT_MOST
+    var charts: ChartsKept
+    discard charts.readGrammarParts(whole)
+    # pa nu galfi cu rinka re nu tcidu
+    #   .i le pamoi cu tcidu le selci'a poi selfa'o le se galfi
+    let count = charts.parts.parts.len
+    for n in 1 .. COUNT_EDITS_LONG:
+      sentences[at] = "do" & " .e mi".repeat(n) & " cu klama"  # le genvla be ri na se rapli
+      for last in [at, sentences.high]:
+        discard charts.readGrammarParts(
+          ("lu " & sentences[0 .. last].join(" .i ")).terminalsStream.get)
+      check charts.parts.parts.len == count + n  # `sweep`
+    # lo tricu poi no nu tcidu cu pilno ke'a cu se vimcu va'o lo nu le te kancu cu dukse
+    charts.parts.count_terminals = 3 * whole.len
+    discard charts.readGrammarParts(whole)
+    check charts.parts.parts.len == count + 1  # `sweep`
+
+
+  test "Quotation nested near limit of depth gives tree whole reading gives, and none past limit":
+    var
+      rng = initRand(SEED_NESTED)
+      count_read, count_deep = 0
+    for _ in 0 ..< COUNT_CHAINS:
+      let
+        terminals = rng.terminalsChained
+        reading = terminals.readGrammar
+      checkpoint $terminals.mapIt($it)
+      check reading.shape == terminals.shapeClosed  # `readNested`
+      check terminals.leavesParts == toSeq(0 .. terminals.high)  # `readPart`
+      if reading.is_read: inc count_read elif reading.is_deep: inc count_deep
+    checkpoint $count_read & " " & $count_deep
+    check min(count_read, count_deep) >= COUNT_CHAINS_LEAST  # `Article IX.3`
+    for (text, is_read) in TEXTS_CHAINED:
+      checkpoint text
+      let
+        terminals = text.terminalsStream.get
+        reading = terminals.readGrammar
+      check reading.is_read == is_read and (is_read or reading.is_deep)  # `DEPTH_MOST`
+      check reading.shape == terminals.shapeClosed  # `HEIGHT_PARAGRAPH`
+      check terminals.leavesParts == toSeq(0 .. terminals.high)  # `readPart`

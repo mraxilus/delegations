@@ -13,6 +13,7 @@ from ricysoho/layers import nil
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/text_layers
+from ../../src/browser/editor import Action, SHORTCUTS
 import ./[report, samples]
 
 
@@ -101,7 +102,8 @@ proc unitsOn(): int {.importjs:
   ## le klani be lo pagbu poi se pixra
 proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all = []; " &
   "var rect = function(n, a) { var r = document.createRange(); r.setStart(n, a); " &
-  "r.collapse(true); var b = r.getClientRects()[0]; if (b && b.height) return b; " &
+  "r.collapse(true); var l = r.getClientRects(), b = l[l.length - 1]; " &
+  "if (b && b.height) return b; " &
   "var e = n.nodeType === 3 ? n.parentElement : (n.childNodes[a] || n.childNodes[a - 1] || n); " &
   "return e.getBoundingClientRect(); }; " &
   "document.getElementById('editor').querySelectorAll('[data-s]').forEach(function(h) { " &
@@ -117,6 +119,8 @@ proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all
   "return out; })()".}
   ## ro stuzi poi le korbi ka'e zvati ke'a ta'i le porsi pe le selci'a
   ##   .i le cipra cu tcidu ro lerfu gi'e pilno no fancu pe le papri to `IX.2` toi
+  ##   .i pa stuzi poi le samtci cu katna le linji ke'a cu ponse re kurfa
+  ##   .i le samtci cu pixra le korbi ne'i le remoi kurfa po'u le krasi be le bavla'i linji
 proc rangesPlain(): seq[Slice[int]] {.importjs: "(function() { return Array.from(" &
   "document.getElementById('editor').querySelectorAll('.unit.off')).map(function(u) { " &
   "var a = u.view.s + u.start, breaks = u.querySelectorAll('br[data-s]').length; " &
@@ -566,7 +570,10 @@ proc runSuite() {.async.} =
   # pa nu cuxna cu galfi le pagbu poi vasru le se cuxna po'o
   #   .i ro valsi cu stali lo ka skari
   #   .i no da cu cenba ba le nu cuxna to `#1561` toi
+  #   .i le se ciska cu cnita le mlana ca le vi cipra
+  #   .i ki'u bo pa mlana poi katna le se ciska cu muvdu ro valsi to `suite_editor.nim` toi
   block:
+    DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
     var counts: array[2, seq[(string, seq[int])]]
     for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
       await textWritten(paragraphsPlain(count))
@@ -592,7 +599,9 @@ proc runSuite() {.async.} =
     expectThat counts[0] == counts[1], "choice does equal work in text of `" & $PARAGRAPHS_FAR &
         "` and of `" & $PARAGRAPHS_NEAR & "` paragraphs; got `" & $counts[1] & "` for `" &
         $counts[0] & "`"
-  ended "Click changes look of its own paragraph alone, in its own task, and dims no word"
+    DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
+  ended "Click changes look of its own paragraph alone, in its own task, and dims no word, " &
+      "where text runs on behind sidebar"
 
   # le linji pe le korbi cu zvati le se viska ba ro batke
   #   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska ta'i vo'a
@@ -853,7 +862,7 @@ proc runSuite() {.async.} =
       await textWritten(TEXT_CARD)
       wordsIn(0)[word].clicked
       for _ in 0..<FRAMES_WIDTH: await nextFrame()
-      expectThat not DOCUMENT.querySelector(".lesson .card").isNull, "card is open"
+      expectThat not DOCUMENT.querySelector("#lesson .card").isNull, "card is open"
       postsHeld()
       selected(if typed == "": 0 else: at_end, at_end)
       await nextFrame()
@@ -932,10 +941,13 @@ proc runSuite() {.async.} =
     editor.keyed("/")
     expectThat rowsListed() == rows, "opening after search shows rows at rest"
     discard DOCUMENT.querySelector("[data-language=\"jbo\"]").click()
+    let rows_lojban = rowsListed()
+    expectThat rows_lojban.len == rows.len and rows_lojban != rows, "open menu shows its rows in " &
+        "language that person picks there; got `" & $rows_lojban & "`"
     input.keyed("Escape")
     editor.keyed("/")
-    expectThat rowsListed().len == rows.len and rowsListed() != rows, "opening after change of " &
-        "language shows rows in that language"
+    expectThat rowsListed() == rows_lojban, "opening after change of language shows rows in that " &
+        "language"
     discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
     input.keyed("Escape")
     # pa linji cu cenba va'o lo nu le se zukte be ri cu cenba

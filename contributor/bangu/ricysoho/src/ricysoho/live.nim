@@ -15,6 +15,8 @@
 ##   | `push`           | tcidu lo bavla'i spisa .a lo bavla'i pezli pe lo nu tavla               |
 ##   | `rewind`         | vimcu ro stuzi poi na lidne `at` gi'e jarco lo cenba                    |
 ##   | `finish`         | tcidu lo fanmo be lo mivyselci'a gi'e jarco lo stapau be `NIF`          |
+##   | `replace`        | basti pa pagbu be le selci'a poi fanmo gi'e jarco lo cenba              |
+##   |                  | .i lo jufra poi na cenba cu stali to `#1917` toi                        |
 ##   | `toNif`          | `NIF` poi pu selbe'i                                                    |
 ##   | `countRead`      | le di'arcipra cu tcidu lo sumji be lo stuzi poi se tcidu ca ro nu tcidu |
 ##   | `toSentences`    | katna lo spisa pu ro valsi poi krasi lo jufra ja'i le porsi be lo valsi |
@@ -117,9 +119,7 @@
 ##
 ## ni'o lo selci'a poi se lidne zo lo'u poi denpa cu se tcidu ne'i lo valsi poi zo lo'u sitna ke'a
 ##     ta'i lo nu le porsi be lo valsi cu tcidu to `CLL 19.9` toi
-##   .i bu'u le selci'a zo zoi sitna le ci valsi poi se lidne zo zoi ca lo nu le ci valsi cu klama
-##       to `toRoles` toi
-##   .i se ki'u bo zo zoi denpa
+##   .i se ki'u bo zo zoi poi zvati le selci'a cu sitna no da gi'e denpa no da to `toRoles` toi
 ##   .i zo lo'u poi lo nu vimcu cu vimcu zo le'u pe ke'a denpa no da
 ##   .i ki'u bo le porsi be lo valsi cu tcidu zo le'u
 ##   .i zo lo'u poi lo javni po'o cu tcidu ke'a ta'i lo kravla cu denpa zo le'u to `lohus_ruled` toi
@@ -142,6 +142,24 @@
 ##   .i lo jgena poi se lidne le pagbu cu pilno lo selku'e be le pagbu
 ##   .i se ki'u bo le valsi cu selraptcidu ca lo nu le selci'a cu selraptcidu bu'u le jgena
 ##   .i ki'u bo lo nu vimcu poi zvati le selci'a cu pu ka'e vimcu le valsi
+##
+## ni'o `replace` cu basti pa pagbu be pa selci'a poi lo fanmo be ke'a pu se tcidu to `#1917` toi
+##   .i le tcidu cu tcidu le jufra poi cenba gi'e sisti ca lo nu pa pu jufra cu cfari bu'u le mintu
+##       stuzi be le selci'a poi stali to `anchors` .e `isAnchored` toi
+##   .i ro jufra poi se lidne ri cu stali
+##   .i lo stuzi pe ri po'o cu cenba to `addShifted` pe `nif.nim` toi
+##   .i jdima fa lo nu fukpi `NIF` pe ro jufra poi stali
+##   .i ku'i le pamoi valsi be le pamoi jufra po'o cu se tcidu za'u re'u
+##   .i pa nu sitna poi na se fanmo .a pa valsi poi se to'e curmi cu ka'e rinka lo nu tcidu lo pagbu
+##       poi darno to `anchors` toi
+##   .i pa pu jufra cu jorne va'o lo nu le pamoi valsi pe ri cu krasi pa pagbu be le selci'a va'o ro
+##       prula'i kei .e lo nu no kravla poi lidne ri cu denpa .e lo nu no valsi poi se lidne ri cu
+##       denpa lo pu valsi .e lo nu no valsi poi lidne ri cu se jdice fi lo valsi poi na lidne ri
+##
+## ni'o flalu fa lo du'u ba lo nu `replace` cu galfi pa selci'a kei le tcidu cu ralte le mintu datni
+##     pe pa cnino tcidu be le cnino selci'a to `test_live.nim` toi
+##   .i ku'i lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu ka'e frica
+##   .i ki'u bo ri jalge ji'a lo ni ro spisa cu clani
 ##
 ## ni'o flalu fa lo du'u ca lo fanmo `NIF` pe lo selci'a poi ro spisa be ke'a cu se tcidu ta'i lo
 ##     porsi cu mintu `NIF` pe lo pagbu be le selci'a be'o poi se tcidu ta'i lo mulno kei .e lo du'u
@@ -188,6 +206,9 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i le selci'a poi ca zvati cu jarco le jgena
       ##   .i ro le jgena cu zvati pa linji pe vo'a
       ##   .i lo bavla'i cenba cu basti le rebla
+    finish*: int
+      ## lo stuzi poi se lidne le selci'a poi le tcidu cu ralte ke'a ba le cenba
+      ##   .i ri mleca lo ni le cnino selci'a cu clani va'o po'o lo nu `replace` cu sisti
     when IS_TIMED:
       times*: seq[tuple[start: int, ms: float]]
         ## le temci be lo nu le gerna cu tcidu ro pagbu poi ca se tcidu
@@ -242,6 +263,19 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i lo nu vimcu poi se lidne zo su klama lo jgena poi lidne zo su
       ##   .i ki'u bo lo nu vimcu poi vimcu lo datpau be le nu sitna cu rinka lo nu zo su
       ##       rapselsitna
+    is_cut: bool
+      ## xu le pamoi genvla pe le jgena cu krasi pa pagbu be le selci'a va'o ro prula'i to `isCutAt`
+      ##     toi
+      ##   .i na jetnu mu'u zo .i zo bo ki'u lo nu lo nu tcidu cu ka'e jorne ri le purci pagbu
+    has_construct: bool
+      ## xu le javni pe `RefusalText.Construct` cu to'e curmi su'o valsi pe le jgena
+      ##   .i pa cnino valsi poi lidne ke'a cu ka'e galfi la'e di'u to `anchors` toi
+    judged: int
+      ## lo stuzi pe le romoi valsi poi lo nu jdice pa valsi pe le jgena cu ckini ke'a
+      ##   .i mupli fa zo sa poi vimcu le valsi
+      ##   .i va'o lo nu no valsi poi se lidne le jgena cu jdice kei le stuzi cu du `start`
+      ##   .i lo nu galfi le romoi valsi cu rinka lo nu le jgena cu selraptcidu tai `judgedBefore`
+    judged_most: int  ## le traji be fi `judged` pe le jgena .e ro jgena poi lidne ri
     start_reading: int
       ## lo stuzi poi lo nu tcidu poi benji le jgena cu cfari bu'u ke'a
       ##   .i lo famvla pe lo nu sitna poi sitna zo su rinka lo nu le selci'a cu selraptcidu bu'u le
@@ -265,9 +299,6 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
     delimiter: string
       ## lo koivla pe zo zoi ge'u zi'e noi fanmo le nu sitna
       ##   .i le koivla cu kunti va'o lo nu le kravla cu na du zo zoi
-      ##   .i ji'a le koivla cu kunti va'o lo nu zo zoi goi ko'u sitna le ci valsi poi se lidne ko'u
-      ##       ne'i lo valsi poi zo lo'u sitna ke'a
-      ##   .i ro valsi cu fanmo ko'u
     is_ruled: bool
       ## lo du'u lo javni po'o cu tcidu zo lo'u goi ko'u ta'i lo kravla to `lohus_ruled` toi
       ##   .i le porsi be lo valsi na tcidu lo valsi poi se lidne ko'u ta'i lo valsi poi ko'u sitna
@@ -311,6 +342,23 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ## lo mulcmi pe le romoi pagbu poi se tcidu
       ##   .i ro lo spisa cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o .e lo
       ##       selcmi poi se lidne le genvla to `fillSets` toi
+
+  Anchor = object
+    ## lo pagbu be le selci'a be'o poi pu selbe'i zi'e poi `replace` cu ka'e ralte ke'a
+    k: int  ## lo namcu pe le jgena pe le pagbu ne'i `items`
+    start: int  ## lo stuzi poi le pagbu cu krasi bu'u ke'a ne'i le cnino selci'a
+    finish: int
+      ## lo stuzi poi le remoi selci'avla pe le pagbu cu krasi bu'u ke'a ne'i le cnino selci'a
+      ##   .i le tcidu cu facki lo du'u le pagbu cu cfari ca lo nu le pamoi selci'avla cu mulno
+
+
+const BYTES_AHEAD_MOST = 800
+  ## `replace` cu tcidu ji'i le stodi stuzi po'o le selci'a poi se lidne le cnino spisa
+  ##   .i ku'i pa jufra poi le jimte cu nenri ke'a cu mulno se tcidu
+  ##   .i ki'u bo ri ka'e jorne gi'e sfaile lo nu tcidu ro bavla'i jufra
+  ##   .i se ki'u bo lo nu galfi noi cenba ro bavla'i jufra cu na rinka lo nu denpa ca lo clani
+  ##   .i va'o lo nu no jufra poi pu se tcidu cu jorne kei `push` cu tcidu le selci'a poi na se
+  ##       tcidu
 
 
 func initReaderLive*(): ReaderLive =
@@ -577,6 +625,7 @@ func readFrom(region: var ReadingParts, reader: var ReaderLive, start: int, is_f
   for lohu in region.lohus.mitems: lohu += start
   for lohu in region.lohus_ruled.mitems: lohu += start
   for quoted in region.quoted.mitems: quoted += start
+  for (at, by) in region.judged.mitems: (at, by) = (at + start, by + start)
 
 
 
@@ -597,6 +646,40 @@ func reopening(reader: ReaderLive, opener: OpenerLive): int =
     dec k
 
 
+func beforeSu(reader: ReaderLive, start: int): int =
+  ## jarco lo stuzi poi na se lidne `start` zi'e poi lo nu tcidu cu ka'e rapcfa bu'u ke'a
+  ##   .i lo nu tcidu poi benji zo su poi na lidne le stuzi cu pu cfari bu'u le stuzi gi'a se lidne
+  ##       ri
+  ##   .i zo su cu fanmo ro kravla poi lidne ri
+  ##   .i ku'i le bavla'i valsi cu ka'e sitna zo su
+  ##   .i se ki'u bo le kravla za'u re'u denpa lo famvla
+  result = start
+  var k = reader.items.high
+  while k >= 0 and reader.items[k].start >= result:
+    if reader.items[k].is_su: result = min(result, reader.items[k].start_reading)
+    dec k
+
+
+func judgedMost(reader: ReaderLive, judged: int): int =
+  ## jarco lo traji be fi `judged` .e le stuzi poi ro jgena poi pu se jmina cu ralte ke'a
+  ##   .i ro nu jmina pa jgena cu pilno le jalge
+  result = judged
+  if reader.items.len > 0: result = max(result, reader.items[^1].judged_most)
+
+
+func judgedBefore(reader: ReaderLive, start: int): int =
+  ## jarco lo stuzi poi na se lidne `start` zi'e poi no jgena poi lidne ke'a cu ckini lo valsi poi
+  ##     na lidne ke'a
+  ##   .i lo nu jdice pa valsi cu ka'e ckini lo valsi poi clani se lidne ri
+  ##   .i mupli fa pa valsi poi zo sa vimcu ke'a zi'e poi pa valsi poi se to'e curmi cu fendi ke'a
+  ##       zo sa
+  result = start
+  var k = reader.items.high
+  while k >= 0 and (reader.items[k].start >= result or reader.items[k].judged_most >= result):
+    if reader.items[k].judged >= result: result = min(result, reader.items[k].start)
+    dec k
+
+
 func boundary(reader: ReaderLive, at: int): int =
   ## jarco lo stuzi poi na se lidne `at` zi'e poi lo nu tcidu cu ka'e rapcfa bu'u ke'a
   ##   .i lo selci'avla goi ko'a vasru `at`
@@ -610,6 +693,21 @@ func boundary(reader: ReaderLive, at: int): int =
     var k = reader.items.high
     while k >= 0 and reader.items[k].start > first: dec k
     result = (if k >= 0: reader.items[k].start else: 0)
+  result = reader.beforeSu(result)
+
+
+func settled(reader: ReaderLive, at: int): int =
+  ## jarco lo stuzi poi na se lidne `at` zi'e poi ro jgena poi lidne ke'a cu ka'e stali
+  ##   .i ro nu tcidu cu cfari bu'u pa stuzi poi tai se cuxna
+  ##   .i se ki'u bo no jgena poi lidne pa `start_reading` cu ckini lo valsi poi na lidne ri
+  ##
+  ## ni'o lo jgena poi `judgedBefore` cu jarco ke'a cu ka'e krasi bu'u lo midju be pa selci'avla
+  ##   .i mupli fa zo su ne'i `zosu`
+  ##   .i se ki'u bo `boundary` cu gunka ba `judgedBefore` ji'a
+  ##   .i `boundary` cu gunka pu `judgedBefore` ta'i lo nu ro nu tcidu cu cfari bu'u lo krasi be pa
+  ##       selci'avla
+  ##   .i no cipra cu facki lo selci'a poi nitcu la'e di'u
+  reader.boundary(reader.judgedBefore(reader.boundary(at)))
 
 
 func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
@@ -701,9 +799,8 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
       ## lo datcme be le kravla
       ##   .i `let` da'i fukpi le kravla
     if opener.selmaho != Selmaho.Zoi: continue
-    let is_closing = opener.delimiter.len == 0 or
-      reader.text.isSpelled(max(start, opener.after), region.reading.size, opener.delimiter)
-    if is_closing: back = back.earlier(reader.reopening(opener))
+    if reader.text.isSpelled(max(start, opener.after), region.reading.size, opener.delimiter):
+      back = back.earlier(reader.reopening(opener))
   if j == 0: return back
 
   # zo si poi facki no valsi cu vimcu lo valsi pe lo jgena poi lidne le se tcidu
@@ -861,7 +958,9 @@ func addItems(
       elif not children[k].is_terminal and leaves[k].len > 0: count = m
   for m in 0 ..< count:
     let k = order[m]
-    var item = ItemLive(start: spans[k], offset: reader.nif.len, held: -1, start_reading: start)
+    var item = ItemLive(
+      start: spans[k], offset: reader.nif.len, held: -1, start_reading: start, judged: spans[k],
+    )
     item.is_terminal = children[k].is_terminal or leaves[k].len == 0
     if children[k].is_terminal and units[children[k].at].isSu:
       item.is_su = true
@@ -870,21 +969,33 @@ func addItems(
       (item.last, item.held) = (reader.items[^1].last, reader.items[^1].held)
       item.is_parted = reader.items[^1].is_parted or not children[k].is_terminal
     else: item.is_parted = not children[k].is_terminal
-    var read_last = -1  # lo romoi pagbu poi se tcidu
+    var
+      read_last = -1  # lo romoi pagbu poi se tcidu
+      terminals: seq[Terminal]  # lo genvla pe ro pagbu poi se tcidu
     for u in leaves[k]:
       template unit: untyped = units[u]
         ## lo datcme be le pagbu
         ##   .i `let` da'i fukpi le pagbu
-      if unit.is_read: (item.last, read_last) = (some(unit.terminal), u)
+      if unit.is_read:
+        (item.last, read_last) = (some(unit.terminal), u)
+        terminals.add unit.terminal
+      elif unit.refusal == RefusalText.Construct: item.has_construct = true
+      let
+        at = occurrences[unit.words[0]].start
+        n = region.judged.lowerBound((at, 0))
+      if n < region.judged.len and region.judged[n].at == at:
+        item.judged = max(item.judged, region.judged[n].by)
       if unit.is_read or unit.refusal == RefusalText.Selmaho:
         for w in unit.words: item.kept.add occurrences[w].reading.toTerminal
     if read_last >= 0:
       item.held = reader.items.len
+      item.is_cut = not item.is_terminal and terminals.isCutAt(0, none(Terminal))
       let most = children[k].stopMost
       if most > read_last: item.stop = some(region.reading.byteAt(most))
     let line = children[k].toNif(region.reading) & "\n"
     reader.nif.add line
     change.text.add line
+    item.judged_most = reader.judgedMost(item.judged)
     reader.items.add item
   for m in count ..< order.len: change.tail.add children[order[m]].toNif(region.reading) & "\n"
   when IS_TIMED:
@@ -937,9 +1048,6 @@ func addOpeners(
   var
     # ro pagbu cu ponse lo stuzi poi lo selku'e be lo panzi poi vasru le pagbu cu krasi bu'u ke'a
     owners = newSeq[int](units.len)
-    # ro valsi cu ponse lo namcu pe lo pagbu poi vasru le valsi
-    #   .i li ni'u 1 cu sinxa lo nu no pagbu cu vasru le valsi
-    holders = newSeq[int](occurrences.len)
     # lo stuzi pe lo pamoi valsi poi se vimcu gi'a se to'e curmi lo javni
     #   .i lo famvla pe lo nu sitna cu ka'e galfi la'e di'u
     #   .i ki'u bo lo cmavo poi vimcu gi'e se lidne lo kravla cu ba se sitna gi'e vimcu no da
@@ -947,9 +1055,6 @@ func addOpeners(
     added: seq[OpenerLive]
   for k in 0 ..< leaves.len:
     for u in leaves[k]: owners[u] = spans[k]
-  for w in 0 ..< occurrences.len: holders[w] = -1
-  for u in 0 ..< units.len:
-    for w in units[u].words: holders[w] = u
   for unit in units:
     let is_changed = not unit.is_read and
       unit.refusal in {RefusalText.Quotation, RefusalText.Erasure}
@@ -976,42 +1081,6 @@ func addOpeners(
     added.add OpenerLive(
       selmaho: Selmaho.Zoi, at: zoi.start, start: opening(zoi.start, owner),
       after: reader.text.byteQuoted(zoi.start, zoi.delimiter), delimiter: zoi.delimiter,
-    )
-
-  # pa zo zoi goi ko'a zvati ne'i lo valsi poi zo lo'u sitna ke'a
-  #   .i le porsi be lo valsi na tcidu ko'a ta'i lo kravla pe lo nu sitna
-  #   .i ko'a sitna le ci valsi poi se lidne ko'a ca lo nu le ci valsi cu klama to `toRoles` pe
-  #       `prose.nim` toi
-  #   .i se ki'u bo ko'a denpa
-  #   .i ko'a sepli gi'a selvi'u
-  for w in 0 ..< occurrences.len:
-    template word: untyped = occurrences[w]
-      ## lo datcme be le valsi
-      ##   .i `let` da'i fukpi le valsi
-    if not word.reading.is_word or word.reading.selmaho != some(Selmaho.Zoi): continue
-    var
-      # le re valsi poi le porsi be lo valsi cu tcidu ke'a zi'e poi se lidne zo zoi
-      #   .i le pamoi cu koivla
-      #   .i le remoi cu se sitna va'o lo nu zasti
-      reads: seq[int]
-      next = w + 1
-    while next < occurrences.len and reads.len < 2:
-      template after: untyped = occurrences[next].reading
-        ## lo datcme be lo nu tcidu lo bavla'i valsi
-        ##   .i `let` da'i fukpi le nu tcidu
-      if after.is_word or after.refusal == Refusal.Foreign: reads.add next
-      inc next
-    let
-      is_quoting = reads.len == 2 and not occurrences[reads[1]].reading.is_word
-      u = holders[w]
-      is_erased = u < 0 or units[u].isErasure
-      is_whole = not is_erased and (not units[u].is_read or units[u].words.countIt(it > w) >= 3)
-    # le porsi be lo valsi cu sitna le selci'a
-    #   .i ja le pagbu cu vasru le ci valsi pe zo zoi
-    if is_quoting or is_whole: continue
-    added.add OpenerLive(
-      selmaho: Selmaho.Zoi, at: word.start,
-      start: opening(word.start, if is_erased: none(int) else: some(owners[u])),
     )
   reader.openers.add added.sortedByIt(it.start)
 
@@ -1043,7 +1112,7 @@ func addRest(reader: var ReaderLive, first: int): ChangeNif =
       )
       line = Node(is_terminal: true, at: 0).toNif(ended) & "\n"
     reader.items.add ItemLive(start: start, offset: reader.nif.len, held: -1, start_reading: start,
-      is_terminal: true)
+      is_terminal: true, judged: start, judged_most: reader.judgedMost(start))
     reader.nif.add line
     result.text.add line
   reader.start_tail = reader.ending
@@ -1056,13 +1125,13 @@ func readChange(reader: var ReaderLive, at: int, is_final: bool): ChangeNif =
   ##       selraptcidu ku'o ku'o ta'i lo nu ro le jgena cu selbe'i
   ##   .i ba bo le cenba cu vasru lo rebla pe le pagbu poi ca'o kalri
   var
-    start = reader.boundary(at)
+    start = reader.settled(at)
     region: ReadingParts
   region.readFrom(reader, start, is_final)
   while true:
     let back = reader.reach(region, start)
     if back.isNone or back.get >= start: break
-    start = reader.boundary(back.get)
+    start = reader.settled(back.get)
     region.readFrom(reader, start, is_final)
   var leaves = newSeq[seq[int]](region.reading.tree.children.len)
   for k in 0 ..< leaves.len: region.reading.tree.children[k].addUnits(leaves[k])
@@ -1136,7 +1205,8 @@ func push*(reader: var ReaderLive, piece: string): ChangeNif =
   doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka cpacu no spisa ba lo nu fanmo"
   if piece.len > 0 and reader.isSpoken: reader.part(is_boundary = piece.isBoundary(0))
   reader.text.add piece
-  reader.readNew
+  result = reader.readNew
+  result.finish = reader.text.len
 
 
 func push*(reader: var ReaderLive, leaves: openArray[LeafSpeech]): ChangeNif =
@@ -1150,7 +1220,45 @@ func push*(reader: var ReaderLive, leaves: openArray[LeafSpeech]): ChangeNif =
   if leaves.len > 0 and not reader.isSpoken:
     reader.part(is_boundary = leaves[0].kind == KindSpeech.Pause)
   reader.leaves.add reader.text.addLeaves(leaves)
-  reader.readNew
+  result = reader.readNew
+  result.finish = reader.text.len
+
+
+func startAgain(reader: ReaderLive, at: int): int =
+  ## jarco lo stuzi poi le selci'a cu bilga lo ka raptcidu bu'u ke'a ca lo nu ri cenba bu'u `at`
+  ##   .i le tcidu cu raptcidu le romoi jufra poi cfari pu le selci'avla poi `at` cu fendi ke'a
+  ##   .i lo jufra poi lidne ri cu stali
+  ##   .i ki'u bo pa jufra cu selbe'i ca lo nu lo bavla'i jufra cu cfari
+  ##
+  ## ni'o va'o lo nu lo pezli cu lamji lidne le jufra kei le tcidu cu raptcidu ji'a ro ri
+  ##   .i ki'u bo lo nu vimcu poi zvati le jufra cu pu ka'e vimcu le valsi pe le pezli
+  ##   .i lo valsi poi se to'e curmi gi'e zvati lo jbini be re se vimcu cu fendi le se vimcu
+  ##   .i se ki'u bo le selku'e be le jufra na vasru ro le se vimcu
+  var
+    edge = at  # le krasi be le selci'avla
+    k = reader.items.high
+    found_sentence = false
+  while edge > 0 and not reader.text.isBoundary(edge - 1): dec edge
+  while k >= 0:
+    if reader.items[k].start < edge:
+      if not reader.items[k].is_terminal: found_sentence = true
+      if found_sentence and (k == 0 or not reader.items[k - 1].is_terminal): break
+      if k > 0 and reader.items[k - 1].isWall: break  # no nu vimcu cu klama lo pu selci'a
+    dec k
+  result = (if k >= 0: reader.items[k].start else: 0)
+  if reader.is_ended: result = min(result, reader.start_ended)
+  result = reader.beforeSu(result)
+
+
+func reopen(reader: var ReaderLive, start: int): ChangeNif =
+  ## vimcu ro da poi pu se tcidu gi'e na lidne `start`
+  ##   .i ji'a le nu vimcu cu rapkra lo selci'a poi lo fanmo be ri pu se tcidu
+  result = ChangeNif(at: reader.cut(start), start: start)
+  (reader.start, reader.start_tail, reader.ending) = (start, start, start)
+  reader.tail = ""
+  if reader.stop.isSome and reader.stop.get > start: reader.stop = none(int)
+  reader.charts.forgetSets
+  reader.is_ended = false
 
 
 func rewind*(reader: var ReaderLive, at: int): ChangeNif =
@@ -1159,52 +1267,29 @@ func rewind*(reader: var ReaderLive, at: int): ChangeNif =
   ##   .i se ki'u bo pa nu cenba lo midju be pa clani selci'a cu raptcidu no pagbu poi clani lidne
   ##       `at` to `#1764` toi
   ##   .i le jalge cu mintu le jalge be lo nu pa cnino tcidu cu tcidu le selci'a poi stali
-  ##   .i ji'a le nu vimcu cu rapkra lo selci'a poi lo fanmo be ri pu se tcidu
-  ##
-  ## ni'o le tcidu cu raptcidu lo re romoi jufra poi cfari pu le selci'avla poi `at` cu fendi ke'a
-  ##   .i ki'u bo pa selci'avla cu ka'e vasru za'u jufra
-  ##   .i lo nu fendi ri cu galfi ro valsi be ri
-  ##   .i ki'u bo pa jufra cu selbe'i ca lo nu lo bavla'i jufra cu cfari
-  ##   .i se ki'u bo lo jufra poi le nu vimcu cu katna ke'a .e lo jufra poi lidne ri cu ka'e rapkra
-  ##   .i lo jgena poi lo nu galfi lo pu valsi cu jorne ke'a cu ponse pa mintu stuzi to `toSpans`
-  ##       toi
-  ##   .i va'o lo nu zo su se vimcu kei le tcidu cu raptcidu ro selci'a poi zo su pu fanmo ke'a
   doAssert at in 0 .. reader.text.len,
     "lo nu xruti cu bilga lo ka zvati le selci'a noi vasru " & $reader.text.len &
       " me `byte` .i ku'i `" & $at & "`"
-  var
-    edge = at  # le krasi be le selci'avla
-    k = reader.items.high
-    count = 0  # lo jufra poi raptcidu
-  while edge > 0 and not reader.text.isBoundary(edge - 1): dec edge
-  while k >= 0:
-    if reader.items[k].start < edge and not reader.items[k].is_terminal: inc count
-    if count == 2: break
-    dec k
-  var start = (if k >= 0: reader.items[k].start else: 0)
-  if reader.is_ended: start = min(start, reader.start_ended)
-  # zo su cu ganlo ro kravla poi lidne ri
-  #   .i se ki'u bo lo nu vimcu zo su cu rapkra le selci'a bu'u le stuzi be lo prula'i be zo su
-  var (start_su, is_cut) = (0, false)
-  for item in reader.items:
-    if not item.is_su: continue
-    if item.start >= edge:
-      is_cut = true
-      break
-    start_su = item.start
-  if is_cut: start = min(start, start_su)
+  let start = reader.startAgain(at)
   reader.text.setLen(at)
   reader.leaves.setLen(reader.leaves.countBefore(at))
-  result = ChangeNif(at: reader.cut(start), start: start)
-  (reader.start, reader.start_tail, reader.ending) = (start, start, start)
-  reader.tail = ""
-  if reader.stop.isSome and reader.stop.get > start: reader.stop = none(int)
-  reader.charts = ChartsKept()
-  reader.is_ended = false
-  if start == at: return
-  let change = reader.readNew
-  (result.at, result.start) = (min(result.at, change.at), min(result.start, change.start))
-  (result.text, result.tail) = (reader.nif[result.at .. ^1], change.tail)
+  result = reader.reopen(start)
+  if start < at:
+    let change = reader.readNew
+    (result.at, result.start) = (min(result.at, change.at), min(result.start, change.start))
+    (result.text, result.tail) = (reader.nif[result.at .. ^1], change.tail)
+  result.finish = at
+
+
+func readEnd(reader: var ReaderLive): ChangeNif =
+  ## tcidu lo fanmo be le selci'a gi'e ganlo ro kravla poi denpa
+  ##   .i `start_ended` cu du lo stuzi poi le nu tcidu cu klama ke'a
+  ##   .i ki'u bo lo nu ganlo lo kravla cu ka'e rinka lo nu lo bavla'i valsi cu vimcu lo pu valsi
+  var start = reader.start
+  for n in 0 ..< reader.openers.len: start = min(start, reader.openers[n].start)
+  result = reader.readChange(start, is_final = true)
+  result.finish = reader.text.len
+  (reader.ending, reader.is_ended, reader.start_ended) = (reader.text.len, true, result.start)
 
 
 func finish*(reader: var ReaderLive): ChangeNif =
@@ -1214,11 +1299,148 @@ func finish*(reader: var ReaderLive): ChangeNif =
   ##   .i ro jgena poi stali cu selbe'i
   ##   .i se ki'u bo `NIF` vasru lo jgena pe ro pagbu be le selci'a
   doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka fanmo pa roi"
-  reader.is_ended = true
-  var start = reader.start
-  for n in 0 ..< reader.openers.len: start = min(start, reader.openers[n].start)
-  reader.start_ended = start
-  reader.readChange(start, is_final = true)
+  reader.readEnd
+
+
+
+#[ ni'o ni'o ni'o lo nu basti ]#
+
+func anchors(reader: ReaderLive, last, shift, limit: int): seq[Anchor] =
+  ## jarco ro pagbu poi na lidne `last` gi'e na clani lidne `limit` zi'e poi le nu tcidu ke'a cu
+  ##     nitcu no selci'a poi lidne ke'a
+  ##   .i `shift` cu du lo ni le pagbu cu muvdu
+  ##
+  ## ni'o pa valsi poi le javni cu to'e curmi ke'a cu ka'e denpa lo pu valsi
+  ##   .i mupli fa zo sa poi facki no sinxa
+  ##   .i se ki'u bo ro pagbu poi cfari pu le valsi cu se raptcidu
+  ##
+  ## ni'o su'o jgena cu lidne ro pagbu poi se jarco
+  ##   .i ki'u bo lo nu vimcu poi facki no valsi cu se to'e curmi gi'e da'i vimcu lo cnino valsi
+  template items: untyped = reader.items
+    ## lo datcme be le jgena
+    ##   .i `let` da'i fukpi le jgena
+  var first = 1
+  for k in 0 ..< items.len:
+    if items[k].has_construct: first = k + 1
+  for k in first ..< items.len:
+    if items[k].start < last or items[k].start > reader.start_ended or not items[k].is_cut or
+        items[k - 1].start == items[k].start or items[k - 1].judged_most >= items[k].start:
+      continue
+    var finish = items[k].start
+    while finish < reader.text.len and reader.text.isBoundary(finish): inc finish
+    while finish < reader.text.len and not reader.text.isBoundary(finish): inc finish
+    while finish < reader.text.len and reader.text.isBoundary(finish): inc finish
+    result.add Anchor(k: k, start: items[k].start + shift, finish: finish + shift)
+    if result[^1].finish >= limit: break
+
+
+func isAnchored(reader: ReaderLive, anchor: Anchor): bool =
+  ## jdice lo du'u le pagbu poi ca'o kalri cu du `anchor` gi'e nitcu no selci'a poi lidne ke'a
+  ##   .i va'o lo nu pa kravla poi lidne le pagbu cu denpa kei lo famvla ka'e raptcidu le pagbu
+  if reader.start != anchor.start: return false
+  for n in 0 ..< reader.openers.len:
+    if reader.openers[n].start < reader.start: return false
+  true
+
+
+func rejoin(
+    reader: var ReaderLive, items: var seq[ItemLive], nif: string, first, k, shift, start: int
+) =
+  ## jmina ro jgena poi pu selbe'i gi'e na cenba
+  ##   .i `items` se krasi `first` gi'e vasru lo jgena poi pu cimoi `k`
+  ##   .i `nif` cu vasru le linji pe `items`
+  ##   .i ro stuzi cu muvdu `shift`
+  ##   .i le jdima cu ckini lo ni le jgena cu so'i mei gi'e na ckini lo nu tcidu ro valsi
+  let
+    count = reader.items.len - k  # lo ni pa stuna'u cu muvdu
+    base = items[0].offset
+    start_old = items[k - first].start
+  var offset = reader.nif.len
+  reader.nif.addShifted(nif, items[k - first].offset - base, shift)
+  for n in k - first ..< items.len:
+    items[n].start += shift
+    items[n].start_reading =
+      if items[n].start_reading < start_old: min(items[n].start_reading, start)
+      else: items[n].start_reading + shift
+    if items[n].held >= 0: items[n].held += count
+    if items[n].stop.isSome: items[n].stop = some(items[n].stop.get + shift)
+    items[n].offset = offset
+    offset = reader.nif.find('\n', offset) + 1
+    items[n].judged += shift
+    items[n].judged_most = reader.judgedMost(items[n].judged)
+    reader.items.add move(items[n])
+
+
+func replace*(reader: var ReaderLive, first, last: int, piece: string): ChangeNif =
+  ## basti le selci'a be `first ..< last` `piece` gi'e jarco lo cenba ne'i `NIF`
+  ##   .i lo fanmo be le selci'a cu bilga lo ka pu se tcidu
+  ##   .i no pezli pe lo nu tavla cu zvati le selci'a
+  ##   .i le tcidu cu tcidu le jufra poi cenba gi'e sisti ca lo nu pa jufra poi pu se tcidu cu jorne
+  ##   .i ro jufra poi se lidne ri cu stali gi'e muvdu
+  ##   .i se ki'u bo le jdima be pa lerfu bu'u le krasi be pa clani selci'a cu jibni le jdima be pa
+  ##       lerfu bu'u le fanmo to `#1917` toi
+  ##
+  ## ni'o le jalge cu mintu le jalge be lo nu pa cnino tcidu cu tcidu ro le cnino selci'a gi'e fanmo
+  ##   .i ku'i va'o lo nu `finish` pe le cenba cu mleca le ni le cnino selci'a cu clani kei le tcidu
+  ##       cu ralte le selci'a bi'o `finish` po'o gi'e na fanmo
+  ##   .i ca la'e di'u `push` cu tcidu le selci'a poi se lidne `finish`
+  ##   .i ki'u bo no stodi jufra cu se penmi ca lo nu tcidu `BYTES_AHEAD_MOST`
+  doAssert reader.is_ended, "lo fanmo be le mivyselci'a cu bilga lo ka pu se tcidu"
+  doAssert reader.leaves.len == 0, "le mivyselci'a cu bilga lo ka vasru no pezli pe lo nu tavla"
+  doAssert 0 <= first and first <= last and last <= reader.text.len,
+    "le selci'a poi se basti cu bilga lo ka zvati le selci'a noi vasru " & $reader.text.len &
+      " me `byte` .i ku'i `" & $first & "` ce'o `" & $last & "`"
+  let
+    whole = reader.text[0 ..< first] & piece & reader.text[last .. ^1]
+    shift = piece.len - (last - first)
+    limit = first + piece.len + BYTES_AHEAD_MOST
+    start = reader.startAgain(first)
+    start_ended = reader.start_ended + shift
+    stop = reader.stop
+    anchors = reader.anchors(last, shift, limit)
+  var
+    items: seq[ItemLive]  # lo jgena poi ka'e stali
+    nif: string  # le linji pe `items`
+  if anchors.len > 0:
+    let k = anchors[0].k
+    nif = reader.nif[reader.items[k].offset .. ^1]
+    reader.nif.setLen(reader.items[k].offset)
+    for n in k ..< reader.items.len: items.add move(reader.items[n])
+    reader.items.setLen(k)
+  result = reader.reopen(start)
+  reader.text.setLen(first)
+  template take(read: ChangeNif) =
+    ## jmina pa cenba le jalge
+    let change = read
+    (result.at, result.start) = (min(result.at, change.at), min(result.start, change.start))
+    result.tail = change.tail
+    when IS_TIMED: result.times.add change.times
+
+  # pa pagbu cu se tcidu ca ro nu cipra
+  var is_joined = false
+  for anchor in anchors:
+    reader.text = whole[0 ..< anchor.finish]
+    take reader.readNew
+    is_joined = reader.isAnchored(anchor)
+    if not is_joined: continue
+    reader.rejoin(items, nif, anchors[0].k, anchor.k, shift, start)
+    (reader.text, reader.tail, result.tail) = (whole, "", "")
+    (reader.start, reader.start_tail, reader.ending) = (whole.len, whole.len, whole.len)
+    (reader.is_ended, reader.start_ended) = (true, start_ended)
+    if stop.isSome: reader.stop = some(stop.get + shift)
+    reader.openers.setLen(0)
+    reader.charts.forgetSets
+    break
+
+  # no pagbu cu jorne
+  if not is_joined:
+    var finish = max(reader.text.len, min(limit, whole.len))
+    while finish < whole.len and not whole.isBoundary(finish): inc finish
+    reader.text = whole[0 ..< finish]
+    take reader.readNew
+    if finish == whole.len: take reader.readEnd
+  result.text = reader.nif[result.at .. ^1]
+  result.finish = reader.text.len
 
 
 
@@ -1270,7 +1492,8 @@ func combine*(changes: openArray[ChangeNif], nif: string): ChangeNif =
   ##   .i se ki'u bo le jalge cu jorne le selci'a le mecraistu ta'i lo nu ro cenba cu jorne le
   ##       selci'a lo stuzi pe vo'a
   doAssert changes.len > 0, "su'o cenba cu bilga lo ka zasti .i ku'i no cenba cu zasti"
-  result = ChangeNif(at: changes[0].at, start: changes[0].start, tail: changes[^1].tail)
+  result = ChangeNif(at: changes[0].at, start: changes[0].start, tail: changes[^1].tail,
+      finish: changes[^1].finish)
   for k in 1 ..< changes.len:
     result.at = min(result.at, changes[k].at)
     result.start = min(result.start, changes[k].start)
