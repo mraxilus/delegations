@@ -1228,35 +1228,31 @@ func push*(reader: var ReaderLive, leaves: openArray[LeafSpeech]): ChangeNif =
   result.finish = reader.text.len
 
 
-func startAgain(reader: ReaderLive, at: int, is_cut: bool): int =
+func startAgain(reader: ReaderLive, at: int): int =
   ## jarco lo stuzi poi le selci'a cu bilga lo ka raptcidu bu'u ke'a ca lo nu ri cenba bu'u `at`
-  ##   .i `is_cut` jetnu va'o lo nu no selci'a cu se lidne `at`
-  ##   .i ca la'e di'u le tcidu cu raptcidu lo re romoi jufra poi cfari pu le selci'avla poi `at` cu
-  ##       fendi ke'a
+  ##   .i le tcidu cu raptcidu le romoi jufra poi cfari pu le selci'avla poi `at` cu fendi ke'a
+  ##   .i lo jufra poi lidne ri cu stali
   ##   .i ki'u bo pa jufra cu selbe'i ca lo nu lo bavla'i jufra cu cfari
-  ##   .i se ki'u bo lo jufra poi le nu vimcu cu katna ke'a .e lo jufra poi lidne ri cu ka'e rapkra
   ##
-  ## ni'o va'o lo nu `is_cut` na jetnu kei pa jufra cu banzu
-  ##   .i ku'i va'o lo nu lo pezli po'o cu lidne le jufra kei le tcidu cu raptcidu re jufra
+  ## ni'o va'o lo nu lo pezli cu lamji lidne le jufra kei le tcidu cu raptcidu ji'a ro ri
   ##   .i ki'u bo lo nu vimcu poi zvati le jufra cu pu ka'e vimcu le valsi pe le pezli
   ##   .i lo valsi poi se to'e curmi gi'e zvati lo jbini be re se vimcu cu fendi le se vimcu
   ##   .i se ki'u bo le selku'e be le jufra na vasru ro le se vimcu
   var
     edge = at  # le krasi be le selci'avla
     k = reader.items.high
-    count = 0  # lo jufra poi raptcidu
-  let least = if is_cut: 2 else: 1
+    found_sentence = false
   while edge > 0 and not reader.text.isBoundary(edge - 1): dec edge
   while k >= 0:
     if reader.items[k].start < edge:
-      if not reader.items[k].is_terminal: inc count
-      if count >= least and (k == 0 or not reader.items[k - 1].is_terminal): break
+      if not reader.items[k].is_terminal: found_sentence = true
+      if found_sentence and (k == 0 or not reader.items[k - 1].is_terminal): break
       if k > 0 and reader.items[k - 1].isWall: break  # no nu vimcu cu klama lo pu selci'a
     dec k
   result = (if k >= 0: reader.items[k].start else: 0)
   if reader.is_ended: result = min(result, reader.start_ended)
-  # pa valsi poi se vimcu gi'a se to'e curmi le javni cu ka'e rinka lo nu pa valsi poi clani lidne ri
-  #     cu se vimcu gi'a se to'e curmi le javni
+  # pa valsi poi se vimcu gi'a se to'e curmi le javni cu ka'e rinka lo nu pa valsi poi clani lidne
+  #     ri cu se vimcu gi'a se to'e curmi le javni
   #   .i se ki'u bo lo nu galfi le valsi cu rapkra le selci'a bu'u le pamoi be ro valsi poi simsa ri
   const refusals_rule = {RefusalText.Construct, RefusalText.Erasure, RefusalText.Quotation}
   var refusals = reader.refusals_tail
@@ -1290,7 +1286,7 @@ func rewind*(reader: var ReaderLive, at: int): ChangeNif =
   doAssert at in 0 .. reader.text.len,
     "lo nu xruti cu bilga lo ka zvati le selci'a noi vasru " & $reader.text.len &
       " me `byte` .i ku'i `" & $at & "`"
-  let start = reader.startAgain(at, is_cut = true)
+  let start = reader.startAgain(at)
   reader.text.setLen(at)
   reader.leaves.setLen(reader.leaves.countBefore(at))
   result = reader.reopen(start)
@@ -1412,7 +1408,7 @@ func replace*(reader: var ReaderLive, first, last: int, piece: string): ChangeNi
     whole = reader.text[0 ..< first] & piece & reader.text[last .. ^1]
     shift = piece.len - (last - first)
     limit = first + piece.len + BYTES_AHEAD_MOST
-    start = reader.startAgain(first, is_cut = false)
+    start = reader.startAgain(first)
     start_ended = reader.start_ended + shift
     stop = reader.stop
     anchors = reader.anchors(last, shift, limit)
