@@ -67,6 +67,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
   TEXT_SIGNED = "li 3 du li 12"  ## pa sinxa cu sinxa re valsi to `D3 a` pe `#1101` toi
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
+  COUNT_FAR = 119  ## lo ni lo ju'agri cu bavla'i le pamoi gi'e darno le se viska be le tricu
   TEXTS_DEEP = [
     (text: "mi djica lo " & "nu ".repeat(28) & "klama\n\nmi klama", word: "nu"),
     (text: "mi djica lo " & "nu ".repeat(26) & "klama lo zarci\n\nmi klama", word: "zarci"),
@@ -3291,7 +3292,10 @@ proc runSuite() {.async.} =
   ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
 
   # le gunka cu pixra le tricu za'u re'u ca ro nu le prenu cu cuxna pa bangu to `treesAsked` toi
-  drawn(cstring(TEXT_STOPPED).toModel(true), none((int, int, bool)))
+  #   .i lo tricu poi darno le se viska cu se pixra ca no da
+  #   .i ku'i lo cmene be ri cu cenba ji'a to `treeAmiss` toi
+  drawn(cstring(TEXT_STOPPED & ("\n\n" & TEXT_CLEAN).repeat(COUNT_FAR)).toModel(true),
+      none((int, int, bool)))
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   discard DOCUMENT.getElementById("tab-tree").click()
   await settled()
