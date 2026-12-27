@@ -25,6 +25,7 @@ const
     Solid[Part](base: Part.Elbow, tip: Part.Hand, thick: 0.04),
     Solid[Part](base: Part.Shoulder, tip: Part.Held, thick: 0.10)]
   SPREAD_GUESS = 0.12  ## Let guess of model be so far off, in metres.
+  PALM: Vector = (0.0, 0.0, REACH_TOUCH)  ## Hold held hand so far above hand that holds it.
 
 
 type Arm = array[MOMENTS, array[Part, Vector]]  #  Define places of one arm over time.
@@ -52,7 +53,7 @@ func drawn(rng: var Rand): Arm =
       upper.spunBy(axis_a, cos(rate_a * t), sin(rate_a * t)) * BONES[0].length
     result[i][Part.Hand] = result[i][Part.Elbow] +
       lower.spunBy(axis_b, cos(rate_b * t), sin(rate_b * t)) * BONES[1].length
-    result[i][Part.Held] = result[i][Part.Hand]
+    result[i][Part.Held] = result[i][Part.Hand] + PALM
 
 
 func missed(rng: var Rand, arm: Arm): Arm =
@@ -124,7 +125,7 @@ suite "Internal: Poses":
         misses[sources] += window[MIDDLE].off(Part.Hand, arm[MIDDLE][Part.Hand]) / ARMS
     checkpoint $misses
     for sources in 1..4: check misses[sources] < 0.9 * misses[sources-1]
-    check misses[4] < 0.03
+    check misses[4] < 0.035  # Touch says how far apart hands stand, and never where.
 
 
   test "sight that is wrong is let go, and one that nobody trusts adds nothing":
@@ -202,13 +203,15 @@ suite "Internal: Poses":
     check with_sensor < 0.5 * without
 
 
-  test "hands that are joined come together, and those that are not stay apart":
+  test "hands that are joined come to palm apart, off either side, and others stay":
     var rng = initRand(2107)
-    for _ in 0..<ARMS:
+    for round in 0..<ARMS:
       var arm = rng.drawn
-      let off = rng.way * 0.15
+      let
+        far = if round mod 2 == 0: 0.24 else: 0.03
+        off = rng.way * far
       for i in 0..<MOMENTS: arm[i][Part.Held] = arm[i][Part.Hand] + off
-      for (chance, is_joined) in [(0.95, true), (0.02, false)]:
+      for (chance, is_joined) in [(0.999, true), (0.02, false)]:
         var window = initWindow(MOMENTS, BONES, pairs = PAIRS)
         for i in 0..<MOMENTS:
           window.guess(i, arm[i].toRow)
@@ -217,8 +220,8 @@ suite "Internal: Poses":
         let
           (a, b) = (window[MIDDLE][Part.Hand].get.value, window[MIDDLE][Part.Held].get.value)
           gap = sqrt((a[0]-b[0])^2 + (a[1]-b[1])^2 + (a[2]-b[2])^2)
-        check (gap < 0.05) == is_joined
-        if not is_joined: check gap > 0.13
+        if is_joined: check abs(gap - REACH_TOUCH) < 0.04
+        else: check abs(gap - far) < 0.02
 
 
   test "limb that guess has in body comes out, and one that stands clear stays":
