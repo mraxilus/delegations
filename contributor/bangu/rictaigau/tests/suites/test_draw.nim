@@ -18,7 +18,8 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, sequtils, strutils, unittest]
 
-import ricysoho/[live, nif, nif_read, prose, terms]
+import crier
+import ricysoho/[live, nif, nif_read, prose, tanru, terms]
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/browser/draw {.all.}
@@ -41,10 +42,11 @@ const  # lo stodi pe le cipra pe le pixra
     ##       javni pe li 97
     ##   .i le tanxe cu cusku le valsi poi zvati le stuzi ku'o .e le javni poi le gerna cu denpa
     ##       ke'a
-  EXAMPLES_LEVEL = [
-    (text: "lo mlatu cu cu klama", level: Level.Error, head: "srera · cu",
+    ##   .i le cmene be le tanxe cu du pa sampu jufra poi `ricysoho` cu dunda ke'a
+  EXAMPLES_GROUP = [
+    (text: "lo mlatu cu cu klama", group: GroupNotice.Manual, head: "srera · cu",
         rule: "nitcu bridi-tail"),  # lo valsi cu na ka'e drani le selci'a
-    (text: "mi klama le", level: Level.Incomplete, head: "na mulno · 11",
+    (text: "mi klama le", group: GroupNotice.Incomplete, head: "na mulno · 11",
         rule: "nitcu sumti-tail"),  # lo valsi poi ba se ciska cu ka'e mulgau le selci'a
   ]
     ## lo selci'a ce'o le se jdice ce'o lo selsku be le tanxe pe le srejge
@@ -52,10 +54,12 @@ const  # lo stodi pe le cipra pe le pixra
   TEXTS_DEEP = [
     (text: "lo " & "nu ".repeat(28) & "klama", head: "srera · klama"),
     (text: "lo " & "nu ".repeat(27) & "broda be do", head: "srera · do"),
+    (text: "mi cusku " & "lu ".repeat(30) & "coi", head: "srera · lu"),
   ]
     ## lo selci'a poi du'e gensu'a cu vasru pa stuzi pe ke'a ku'o .e lo selsku be le tanxe
     ##   .i 27 me zo nu cu se tcidu ne'i le pamoi to `DEPTH_MOST` pe `grammar.nim` toi
     ##   .i le stuzi pe le remoi cu zvati ba le romoi valsi
+    ##   .i le cimoi cu vasru za'u 26 nu sitna poi no da fanmo to `NESTS_MOST` pe `grammar.nim` toi
   WIDTH_WINDOW = 200  ## le ni ganra be le pagbu be le pixra poi le cipra cu cpedu ke'a
   STEP_WINDOW = 150  ## lo ni darno be re pagbu poi le cipra cu cpedu ke'a
   COUNT_WINDOWS_LEAST = 1000  ## lo du'u le cipra cu cpedu su'o xo kau pagbu to `IX.3` toi
@@ -63,19 +67,19 @@ const  # lo stodi pe le cipra pe le pixra
     ## pa selci'a poi drani
     ##   .i ro krasi be ke'a poi fanmo pa valsi cu vasru no srera
   EXAMPLES_REFUSED = [
-    ("zei mi klama", Level.Error),  # zo zei cu jorne no valsi poi lidne ri
-    ("si mi klama", Level.Error),  # zo si cu vimcu no da
-    ("bu mi", Level.Error),
-    ("lo'u le'u", Level.Error),  # zo lo'u cu sitna no da
-    ("ba'e xau klama", Level.Error),  # no liste cu vasru zo xau
-    ("li 3.1,4 du", Level.Error),  # le porsi be lo valsi cu to'e curmi
-    ("mi zei", Level.Incomplete),  # zo zei cu denpa lo valsi
-    ("mi klama ba'e", Level.Incomplete),
-    ("mi klama sa", Level.Incomplete),
-    ("mi cusku zo", Level.Incomplete),  # zo zo cu denpa le valsi poi ri sitna ke'a
-    ("mi cusku lo'u .i mi klama", Level.Incomplete),  # zo le'u ka'e fanmo le nu sitna
-    ("mi klama su do", Level.Note),  # zo su cu vimcu ro da poi lidne ri
-    ("mi klama si do fa'o ko", Level.Note),  # zo fa'o cu fanmo le se ciska
+    ("zei mi klama", GroupNotice.Manual),  # zo zei cu jorne no valsi poi lidne ri
+    ("si mi klama", GroupNotice.Manual),  # zo si cu vimcu no da
+    ("bu mi", GroupNotice.Manual),
+    ("lo'u le'u", GroupNotice.Manual),  # zo lo'u cu sitna no da
+    ("ba'e xau klama", GroupNotice.Manual),  # no liste cu vasru zo xau
+    ("li 3.1,4 du", GroupNotice.Manual),  # le porsi be lo valsi cu to'e curmi
+    ("mi zei", GroupNotice.Incomplete),  # zo zei cu denpa lo valsi
+    ("mi klama ba'e", GroupNotice.Incomplete),
+    ("mi klama sa", GroupNotice.Incomplete),
+    ("mi cusku zo", GroupNotice.Incomplete),  # zo zo cu denpa le valsi poi ri sitna ke'a
+    ("mi cusku lo'u .i mi klama", GroupNotice.Incomplete),  # zo le'u ka'e fanmo le nu sitna
+    ("mi klama su do", GroupNotice.Note),  # zo su cu vimcu ro da poi lidne ri
+    ("mi klama si do fa'o ko", GroupNotice.Note),  # zo fa'o cu fanmo le se ciska
   ]
     ## lo selci'a ce'o le se jdice be ro pagbu poi no genvla cu vasru ke'a
     ##   .i le se jdice cu se krinu le velru'e .e le stuzi pe le pagbu
@@ -181,11 +185,11 @@ suite "Internal: Drawing of live text":
   test "Each word draws one card, in order of its bytes, and line counts each word":
     check POOL.len >= COUNT_TEXTS_LEAST
     for reading in POOL:
-      let drawing = drawn(reading.nif, "")
+      let drawing = drawn(reading.nif, "", Language.Lojban)
       var words, unread: int
       for part in reading.parts:
         let
-          drawn_part = part.laidOut
+          drawn_part = part.laidOut(Language.Lojban)
           terminals = part.countLeaves("")
           units = part.countLeaves("rivbi")
         words += terminals.words
@@ -207,7 +211,7 @@ suite "Internal: Drawing of live text":
   test "Boxes of one row hold disjoint columns, a column apart, each over its own columns":
     for reading in POOL:
       for part in reading.parts:
-        let drawn_part = part.laidOut
+        let drawn_part = part.laidOut(Language.Lojban)
         var rows: seq[seq[Place]]
         for place in drawn_part.places:
           if place.height == 0: continue
@@ -223,7 +227,7 @@ suite "Internal: Drawing of live text":
   test "Each edge passes clear of each box, and meets boxes at its two ends alone":
     for reading in POOL:
       for part in reading.parts:
-        let svg = part.laidOut.svg("")
+        let svg = part.laidOut(Language.Lojban).svg("")
         var
           boxes: seq[Rectangle]
           edges: seq[seq[(int, int)]]
@@ -246,7 +250,7 @@ suite "Internal: Drawing of live text":
 
   test "Each number of drawing is whole pixels, so native and JavaScript builds write it alike":
     for reading in POOL:
-      let svg = drawn(reading.nif, "").html
+      let svg = drawn(reading.nif, "", Language.Lojban).html
       for attribute in ["x=\"", "y=\"", "width=\"", "height=\"", "points=\""]:
         var at = svg.find(attribute)
         while at >= 0:
@@ -260,7 +264,7 @@ suite "Internal: Drawing of live text":
     var lines: seq[seq[string]]
     for node in readTextParts("mi klama").reading.toNifParts.readModule:
       if node.kind != KindNif.Compound or node.text.startsWith("."): continue
-      for place in node.laidOut.places:
+      for place in node.laidOut(Language.Lojban).places:
         if place.kind == KindPlace.Rule: lines.add place.lines
     check @["sumti-6", "… terms 80 (11)"] in lines  # le krasi be `draw.nim` to le cmene po'o toi
     check @["sentence", "… text 0 (9)"] in lines  # selkra `text` pe li 0 gi'e vasru so javni
@@ -269,13 +273,13 @@ suite "Internal: Drawing of live text":
   test "Error node draws box at byte grammar stops, naming its rule and what it needs":
     let
       nif = readTextParts(EXAMPLE_ERROR.text).reading.toNifParts
-      drawing = drawn(nif, "")
+      drawing = drawn(nif, "", Language.Lojban)
     let
       parts = nif.readParts
-      places = parts[0].laidOut(parts.whole).places
+      places = parts[0].laidOut(parts.whole, Language.Lojban).places
     check places[^1].kind == KindPlace.Error
     check places[^1].lines == @[EXAMPLE_ERROR.head, EXAMPLE_ERROR.rule]
-    check places[^1].title.startsWith("nitcu ")
+    check places[^1].title.startsWith(Language.Lojban.stopped(["sumti-tail"]) & " ")
     check drawing.count_errors == 1
     check "class=\"box err\"" in drawing.html
 
@@ -286,11 +290,11 @@ suite "Internal: Drawing of live text":
       checkpoint text
       let
         parts = readTextParts(text).reading.toNifParts.readParts
-        places = parts[0].laidOut(parts.whole).places
+        places = parts[0].laidOut(parts.whole, Language.Lojban).places
         errors = places.filterIt(it.kind == KindPlace.Error)
       check errors.len == 1
       for error in errors:
-        check error.level == Level.Error
+        check error.group == some(GroupNotice.Manual)
         check error.lines == @[head, LINE_DEEP]
         check error.title == REASONS_UNIT[RefusalText.Depth][Language.Lojban]
 
@@ -306,11 +310,11 @@ suite "Internal: Drawing of live text":
     ]
     for text in texts:
       let
-        drawing = drawn(readTextParts(text).reading.toNifParts, "")
+        drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
         parts = readTextParts(text).reading.toNifParts.readParts
       var count = 0
       for node in parts:
-        for place in node.laidOut(parts.whole).places:
+        for place in node.laidOut(parts.whole, Language.Lojban).places:
           if place.kind != KindPlace.Error: continue
           check (">" & place.lines[0] & "<") in drawing.html
           inc count
@@ -318,24 +322,24 @@ suite "Internal: Drawing of live text":
 
 
   test "Stop before end of text draws as error, and stop at its end as na mulno":
-    for (text, level, head, rule) in EXAMPLES_LEVEL:
+    for (text, group, head, rule) in EXAMPLES_GROUP:
       checkpoint text
       let
-        drawing = drawn(readTextParts(text).reading.toNifParts, "")
+        drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
         parts = readTextParts(text).reading.toNifParts.readParts
       var count = 0
       for node in parts:
-        for place in node.laidOut(parts.whole).places:
+        for place in node.laidOut(parts.whole, Language.Lojban).places:
           if place.kind != KindPlace.Error: continue
-          check place.level == level  # ja'i le krapinka pe `draw.nim`
+          check place.group == some(group)  # ja'i `groupStop` .e `toGroupNotice`
           check place.lines == @[head, rule]
           inc count
       check count == 1
-      check drawing.count_errors == (if level == Level.Error: 1 else: 0)
-      check drawing.count_incomplete == (if level == Level.Incomplete: 1 else: 0)
+      check drawing.count_errors == (if group == GroupNotice.Manual: 1 else: 0)
+      check drawing.count_incomplete == (if group == GroupNotice.Incomplete: 1 else: 0)
     let
-      error = drawn(readTextParts(EXAMPLES_LEVEL[0].text).reading.toNifParts, "")
-      open = drawn(readTextParts(EXAMPLES_LEVEL[1].text).reading.toNifParts, "")
+      error = drawn(readTextParts(EXAMPLES_GROUP[0].text).reading.toNifParts, "", Language.Lojban)
+      open = drawn(readTextParts(EXAMPLES_GROUP[1].text).reading.toNifParts, "", Language.Lojban)
     check "class=\"card err\"" in error.html  # le valsi poi zvati le stuzi
     check ">ne'i sentence<" in error.html  # le jufra poi ca'o kalri cu krasi bu'u li 0
     check "class=\"box inc\"" in open.html
@@ -347,30 +351,57 @@ suite "Internal: Drawing of live text":
     for k in 1 .. words.len:
       let text = words[0 ..< k].join(" ")
       checkpoint text
-      check drawn(readTextParts(text).reading.toNifParts, "").count_errors == 0
+      check drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban).count_errors == 0
 
 
   test "Word no unit holds draws level its reason and its place give":
-    for (text, level) in EXAMPLES_REFUSED:
+    for (text, group) in EXAMPLES_REFUSED:
       checkpoint text
       let
-        drawing = drawn(readTextParts(text).reading.toNifParts, "")
+        drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
         parts = readTextParts(text).reading.toNifParts.readParts
       var count = 0
       for node in parts:
-        for place in node.laidOut(parts.whole).places:
+        for place in node.laidOut(parts.whole, Language.Lojban).places:
           if place.kind != KindPlace.Unread: continue
-          check place.level == level  # ja'i le krapinka pe `draw.nim`
+          check place.group == some(group)  # ja'i `groupStop` .e `toGroupNotice`
           inc count
       check count >= 1
-      if level == Level.Incomplete: check drawing.count_incomplete >= 1
-      if level == Level.Note: check drawing.count_errors == 0 and drawing.count_incomplete == 0
+      if group == GroupNotice.Incomplete: check drawing.count_incomplete >= 1
+      if group == GroupNotice.Note: check drawing.count_errors == 0 and drawing.count_incomplete == 0
+
+
+  test "Each error says its reason in language of page, and lists each class that fits there":
+    # zo zei .e zo bu cu jorne lo valsi pu lo nu le gerna cu tcidu
+    #   .i se ki'u bo no ri cu mapti pa stuzi poi le gerna cu sisti bu'u ke'a
+    let texts = mapIt(EXAMPLES_GROUP, it.text) & mapIt(TEXTS_DEEP, it.text) &
+        mapIt(EXAMPLES_REFUSED, it[0]) & @["mi cusku lo'u le'u klama le"]
+    for text in texts:
+      let parts = readTextParts(text).reading.toNifParts.readParts
+      var titles: array[Language, seq[string]]
+      for language in Language:
+        for node in parts:
+          for place in node.laidOut(parts.whole, language).places:
+            if place.group.isNone or place.kind == KindPlace.Word: continue
+            checkpoint text & ": " & place.title
+            check place.title.len > 0 and "ZEI" notin place.title and "BU " notin place.title
+            titles[language].add place.title
+      check titles[Language.English].len == titles[Language.Lojban].len
+      check titles[Language.English].len > 0
+      for k in 0 ..< titles[Language.English].len:
+        check titles[Language.English][k] != titles[Language.Lojban][k]
+    let
+      parts = readTextParts("ba'e xau klama").reading.toNifParts.readParts
+      places = parts.mapIt(it.laidOut(parts.whole, Language.English).places).concat
+      refused = places.filterIt(it.kind == KindPlace.Unread)
+    check refused.len == 1
+    check refused[0].title == Language.English.refused(RefusalText.Selmaho, none(Refusal))
 
 
   test "Each count of a line is its digits":
     let
       text = "mi klama le zarci .i do klama le zarci .i ko klama le zarci"
-      drawing = drawn(readTextParts(text).reading.toNifParts, "")
+      drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
     check drawing.count_words == 14  # lo namcu poi vasru re lerfu
     check drawing.status ==
       "3 pagbu · 14 valsi · 0 srera · 0 valsi poi na se tcidu"  # lo lerfu cu sinxa lo cmavo pe `PA`
@@ -379,7 +410,7 @@ suite "Internal: Drawing of live text":
     var reader = initReaderLive()
     let change = reader.push("mi klama le zarci .i do ")
     check change.tail.len > 0
-    let drawing = drawn(reader.toNif, change.tail)
+    let drawing = drawn(reader.toNif, change.tail, Language.Lojban)
     check drawing.count_open == 1
     check "<figure class=\"part open\">" in drawing.html
     check drawing.status.endsWith(" · 1 pagbu poi ca'o kalri")
@@ -390,7 +421,7 @@ suite "Internal: Drawing of live text":
     for reading in POOL:
       for part in reading.parts:
         let
-          drawn_part = part.laidOut
+          drawn_part = part.laidOut(Language.Lojban)
           marks_all = drawn_part.marks(0..drawn_part.width).marked
         for a in countup(0, drawn_part.width, STEP_WINDOW):
           let view = a..(a + WIDTH_WINDOW)
@@ -421,6 +452,6 @@ suite "Internal: Drawing of live text":
       let lines = reading.nif[HEADER.len..^1].strip.splitLines
       check lines.len == reading.parts.len
       for k, line in lines:
-        let figure = line.figure
+        let figure = line.figure(Language.Lojban)
         check figure.name == reading.parts[k].text.replace('_', '-')
-        check figure.part.svg("") == reading.parts[k].laidOut.svg("")
+        check figure.part.svg("") == reading.parts[k].laidOut(Language.Lojban).svg("")
