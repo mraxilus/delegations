@@ -190,6 +190,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_HALF = "960px"  ## le ni ganra be le xadba be pa skami poi ganra li 1920
   WIDTH_BESIDE = "1200px"  ## le ni ganra be pa barda korbi
+  OPTIONS_LINE = [(Action.Bars, ""), (Action.Glosses, ""), (Action.Classes, ""),
+      (Action.Meaning, ""), (Action.Labels, ""), (Action.Structure, ""), (Action.Lines, ""),
+      (Action.Bars, "#show-bars"), (Action.Glosses, "#show-english"),
+      (Action.Structure, "#show-structure")]
+    ## ro se zukte poi cenba le ni clani be ro linji ku'o .e le batke be ri ne'i le liste
   WIDTHS_WINDOW = ["2400px", "1920px", "1300px", "800px", "390px"]
     ## ro ni ganra be lo korbi poi le se ciska cu mulno ke'a to `#1431` toi
   STARTS_LANGUAGE = [(kept: "jbo", asked: @[cstring("en-GB")], code: "jbo"),
@@ -1556,6 +1561,44 @@ proc coveredFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
   ##   .i pa valsi poi le gerna cu jmina ke'a cu gapru ro drata pagbu be le selci'a
   ##   .i ri cu cpacu no nu le pevycpu cu klama
   ##   .i se ki'u bo le cipra cu galfi `pointerEvents` ze'a lo nu ri cpedu le dacti
+proc touchedFramed(frame: JsObject, name: cstring, y, y_screen: float) {.importjs:
+    "(function(f, name, y, s) { var e = new Event(name, { bubbles: true }); " &
+    "e.changedTouches = [{ clientY: y, screenY: s }]; " &
+    "f.contentDocument.querySelector('.editor .flow').dispatchEvent(e); })(#, #, #, #)".}
+  ## pa degji cu pencu le se ciska
+  ##   .i `y` cu stuzi ne'i le papri
+  ##   .i `y_screen` cu stuzi ne'i le skami
+proc caretLineFramed(frame: JsObject): float {.importjs: "(function(f) { " &
+    "var n = f.contentWindow.getSelection().focusNode; " &
+    "return n && n.nodeType === 3 ? n.parentElement.getBoundingClientRect().top : NaN; })(#)".}
+  ## le gapru be le valsi pe le korbi ne'i le papri pe le korbi
+proc wordHighFramed(frame: JsObject): cstring {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, h = d.querySelector('.bar').getBoundingClientRect().bottom; " &
+    "var units = Array.from(d.querySelectorAll('.editor .unit')); " &
+    "for (var u = 0; u < units.length; u++) { " &
+    "if (units[u].getBoundingClientRect().bottom <= h) continue; " &
+    "var w = Array.from(units[u].querySelectorAll('[data-w]')).find(function(n) { " &
+    "return n.getBoundingClientRect().top >= h; }); " &
+    "if (w) return u + ' ' + w.dataset.w; } return ''; })(#)".}
+  ## le stuna'u be le pamoi valsi poi se viska ku'o .e le stuna'u be le pagbu be ri
+proc wordHighTop(frame: JsObject, place: cstring): float {.importjs: "(function(f, p) { " &
+    "var at = p.split(' '); " &
+    "var n = f.contentDocument.querySelectorAll('.editor .unit')[Number(at[0])]" &
+    ".querySelector('[data-w=\"' + at[1] + '\"]'); " &
+    "return n ? n.getBoundingClientRect().top : NaN; })(#, #)".}
+  ## le gapru be le valsi poi `wordHighFramed` pu cusku le stuna'u be ke'a
+proc wordCoveredFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, x = d.querySelector('.side').offsetLeft; " &
+    "return Array.from(d.querySelectorAll('.editor .w')).find(function(n) { " &
+    "var r = n.getBoundingClientRect(); " &
+    "return r.left > x && r.right < f.contentWindow.innerWidth; }) || null; })(#)".}
+  ## pa valsi poi cnita le mlana
+proc wordClearFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, x = d.querySelector('.side').offsetLeft; " &
+    "return Array.from(d.querySelectorAll('.editor .w')).find(function(n) { " &
+    "var r = n.getBoundingClientRect(); " &
+    "return r.left > 20 && r.right < x - 20; }) || null; })(#)".}
+  ## pa valsi poi mulno lo ka zvati le zunle be le mlana
 proc thumbed(view: JsObject, is_on: bool) {.importjs: "(function(w, on) { " &
     "w.mediaReal = w.mediaReal || w.matchMedia; w.matchMedia = !on ? w.mediaReal : " &
     "function(q) { return q.indexOf('hover: none') >= 0 ? { matches: true } : " &
@@ -7076,6 +7119,44 @@ proc runSuite() {.async.} =
   frame.style.height = cstring(HEIGHT_PHONE)
   await frame.stilled
   ended "Chosen word in view keeps its line as window changes, and word out of view moves no page"
+
+  # pa nu cuxna pa se jarco cu muvdu no linji poi le prenu cu catlu ke'a to `#1948` toi
+  #   .i ri du le linji pe le korbi .a le pamoi linji va'o lo nu le korbi na se viska
+  #   .i le liste be lo se zukte cu cpana le papri gi'e muvdu no da
+  frame.drawnFramed(cstring((TEXT_WRAPPED & "\n\n").repeat(COUNT_ABOVE)))
+  await frame.settledFramed
+  for is_caret in [true, false]:
+    for _ in 0..<2:
+      frame.scrolledFramed(int((if is_caret: 0.5 else: 0.25) *
+          page.scrollingElement.scrollHeight.to(float)))
+      await frame.stilled
+      await frame.settledFramed
+    if is_caret: frame.wordShownFramed.caretedFramed
+    # pa linji cu stali ze'a ro nu cuxna
+    #   .i ki'u bo pa drata linji cu ka'e gapru ri ba pa nu cuxna gi'e se ki'u bo pamoi
+    let
+      high = frame.wordHighFramed
+      top_was = if is_caret: frame.caretLineFramed else: frame.wordHighTop(high)
+    for (action, way) in OPTIONS_LINE:
+      for is_on in [true, false]:
+        # pa danre cu sisti lo nu jgari le pu linji
+        page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
+        if way.len == 0:
+          page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+        else:
+          discard page.getElementById("palette-open").click()
+          discard page.querySelector(cstring(way)).click()
+          page.getElementById("palette-input").keyed("Escape", "Escape", false, false)
+        await frame.stilled
+        await frame.settledFramed
+        await frame.stilled
+        let top_now = if is_caret: frame.caretLineFramed else: frame.wordHighTop(high)
+        expectThat abs(top_now - top_was) <= 1.0, $action & " by " &
+            (if way.len == 0: "key" else: "menu") & " keeps line of " &
+            (if is_caret: "caret" else: "first word in view") & "; got `" & $top_now & "` for `" &
+            $top_was & "`"
+  ended "Each option keeps line of caret in its place on screen, or first line where caret is " &
+      "out of view"
 
   # le prenu cu cuxna lo nu le se ciska cu cnita le mlana to `#1920` toi
   frame.drawnFramed(cstring(TEXT_WIDE))
