@@ -1242,6 +1242,7 @@ type  # lo klesi pe le mulcmi
     turn: int  ## le namcu pe le ca nu tcidu
     count_terminals: int  ## lo te kancu be lo genvla pe ro jalge
 
+    count_stayed: int  ## lo te kancu be lo genvla pe ro jalge ba le romoi nu `sweep` cu vimcu
   ChartsKept* = object
     ## lo mulcmi pe le romoi pagbu poi se tcidu
     ##   .i ro selcmi pe le mulcmi cu stali va'o lo nu ro genvla poi lidne le selcmi ku'o .e le
@@ -2227,7 +2228,8 @@ const  # lo jimte pe lo nu tcidu lo nenri selci'a
     ## lo te kancu be lo jvasni poi pa ju'agri cu jmina ke'a ki'u lo nu ri vasru le bavla'i ju'agri
     ##   .i ri na mleca le te kancu poi `choose` cu facki ke'a
   TERMINALS_KEPT_MOST = 20_000
-    ## lo te kancu be lo genvla poi `PartsKept` cu ralte ke'a pu lo nu `sweep` cu vimcu
+    ## lo mecraimteka'i be lo te kancu be lo genvla poi `PartsKept` cu ralte ke'a pu lo nu `sweep`
+    ##     cu vimcu
     ##   .i pa genvla cu nitcu ji'i 20 jgena
 
 
@@ -2562,7 +2564,6 @@ func sweep(kept: var PartsKept, most: int) =
   ## vimcu ro jalge poi pu ze'u no nu tcidu cu pilno ke'a
   ##   .i `most` cu jimte lo te kancu be lo genvla pe ro jalge poi stali
   ##   .i ku'i ro jalge poi le romoi nu tcidu cu pilno ke'a cu stali va'o ro jimte
-  ##   .i se ki'u bo no clani nu sitna cu se tcidu za'u re'u ta'i lo mulno
   var turns: seq[tuple[turn, count: int]]
   for k in 0 ..< kept.parts.len: turns.add (kept.parts[k].turn, string(kept.parts[k].key).len)
   turns.sort(func (a, b: tuple[turn, count: int]): int = cmp(b.turn, a.turn))
@@ -2586,6 +2587,7 @@ func sweep(kept: var PartsKept, most: int) =
 
 
 func readKept(charts: var ChartsKept, terminals: openArray[Terminal]): int =
+  kept.count_stayed = kept.count_terminals
   ## tcidu lo genvla poi no nenri selci'a cu zvati ke'a gi'e dunda le stuna'u pe le jalge ne'i
   ##     `charts.parts.parts`
   ##   .i va'o lo nu le mintu genvla pu se tcidu kei le gerna cu tcidu no da
@@ -3182,7 +3184,11 @@ func readGrammarParts*(
   ##       ji'a le tricu pe ro pagbu
   ##   .i ki'u bo ro nu galfi pa lerfu ba le kravla cu rinka lo nu raptcidu ro pagbu poi se lidne ri
   let open = (if is_live: terminals.unclosed(0, terminals.len) else: @[])
-  if charts.parts.count_terminals > TERMINALS_KEPT_MOST:
+  # pa nu galfi cu rinka so'o nu tcidu poi le pamoi be ke'a cu tcidu le selci'a poi selfa'o le nu
+  #     galfi po'o
+  #   .i se ki'u bo le jimte cu zmadu le te kancu be lo se tcidu re roi
+  #   .i va'o lo drata ro nu galfi pa clani cu rinka lo nu ro bavla'i jufra cu se tcidu za'u re'u
+  if charts.parts.count_terminals > max(TERMINALS_KEPT_MOST, 2 * charts.parts.count_stayed):
     charts.parts.sweep(TERMINALS_KEPT_MOST div 2)
   inc charts.parts.turn
   result.parts.addMarked(charts, terminals, 0, terminals.len, open, is_kept or open.len > 0)
