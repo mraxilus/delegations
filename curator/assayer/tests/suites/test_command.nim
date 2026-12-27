@@ -22,7 +22,7 @@ const  #  Hold test files and environment values that suite drives command with.
       "discard " & QUOTES & "\naction: $1\ncmd: \"nim c --hints:off $$file\"\n" & QUOTES &
       "\nlet x: int = $2\n"
     ## Hold test file whose command names no `$options`, its action and value left open.
-  WORDS_ENVIRONMENT = ["", "1"]  ## List values of `NO_COLOR` and `FORCE_COLOR` law enumerates.
+  WORDS_ENVIRONMENT = ["", "1"]  ## List values of `NO_COLOR` that law enumerates.
   TERMS = ["xterm-256color", "dumb"]  ## List values of `TERM` law enumerates.
 
 
@@ -58,16 +58,14 @@ suite "Command line":
     check parseOptions(["-h", "a.nim"]).options.is_help  # short form
 
 
-  test "color goes where stdout is terminal, unless `NO_COLOR`, or `FORCE_COLOR` asks for it":
+  test "color goes where stdout is terminal other than `dumb`, unless `NO_COLOR` holds text":
     for no_color in WORDS_ENVIRONMENT:
-      for force_color in WORDS_ENVIRONMENT:
-        for term in TERMS:
-          for is_terminal in [false, true]:
-            let is_colored =
-              if no_color.len > 0: false
-              elif force_color.len > 0: true
-              else: term != "dumb" and is_terminal
-            check isColoredBy(no_color, force_color, term, is_terminal) == is_colored
+      for term in TERMS:
+        for is_terminal in [false, true]:
+          let is_colored =
+            if no_color.len > 0: false
+            else: term != "dumb" and is_terminal
+          check isColoredBy(no_color, term, is_terminal) == is_colored
 
 
   test "compiler is one named, else pin of nearest nimble file, else `nim` on PATH":
@@ -76,15 +74,15 @@ suite "Command line":
     createDir(directory / "tests")
     let file = directory / "tests" / "test_k.nim"
     var toolchains = initToolchains(directory / "cache", some(Compiler(version: NimVersion)))
-    check compiler(file, "bin/nim", toolchains) ==
+    check serveCompiler(file, "bin/nim", toolchains) ==
         ((getCurrentDir() / "bin/nim").addFileExt(ExeExt), "")  # named, made absolute
-    check compiler(file, "", toolchains) == (findExe("nim"), "")  # no nimble file above
+    check serveCompiler(file, "", toolchains) == (findExe("nim"), "")  # no nimble file above
     writeFile(directory / "k.nimble", "requires \"nim == " & NimVersion & "\"\n")
-    check compiler(file, "", toolchains) == (findExe("nim"), "")  # pin PATH serves
+    check serveCompiler(file, "", toolchains) == (findExe("nim"), "")  # pin PATH serves
     writeFile(directory / "k.nimble", "requires \"nim >= 2.0.0\"\n")
-    check compiler(file, "", toolchains) == (findExe("nim"), "")  # range names no pin
+    check serveCompiler(file, "", toolchains) == (findExe("nim"), "")  # range names no pin
     writeFile(directory / "l.nimble", "requires \"nim == " & NimVersion & "\"\n")
-    check compiler(file, "", toolchains) == ("", "`" & directory & "` holds `k.nimble` and " &
+    check serveCompiler(file, "", toolchains) == ("", "`" & directory & "` holds `k.nimble` and " &
         "`l.nimble`, so no pin is trusted")  # nimble refuses such directory
 
 
@@ -97,7 +95,7 @@ suite "Command line":
     setFilePermissions(bin / "nim", {fpUserExec, fpUserRead, fpUserWrite})
     writeFile(directory / "k.nimble", "requires \"nim == " & PIN_FAKE & "\"\n")
     var toolchains = initToolchains(directory / "cache", some(Compiler(version: NimVersion)))
-    check compiler(directory / "test_k.nim", "", toolchains) == (bin / "nim", "")  # cached
+    check serveCompiler(directory / "test_k.nim", "", toolchains) == (bin / "nim", "")  # cached
 
 
   test "real runs report refusal, start, each run in plan order, failure, then count":
@@ -157,11 +155,15 @@ suite "Command line":
     defer: removeDir(directory)
     let file = directory / "test_k.nim"
     writeFile(file, SOURCE_MATRIX.replace("-d:k=1; -d:k=2; -d:k=3", "-d:k=1; -d:k=3"))
-    let (lines, code) = Options(nim: getCurrentCompilerExe(), paths: @[file]).assayed(directory)
-    check lines.len == 5 and lines[0].startsWith("Starting 2 runs of 1 file, ")  # no failure
-    check lines[1].startsWith("PASS") and lines[2].startsWith("PASS")  # every run passed
-    check lines[3] == "" and lines[4].endsWith(": 2 passed")  # count alone, no block
-    check code == 0  # clean
+    for (jobs, at_once) in [(1, 1), (8, 2)]:  # fewer jobs than runs, and more
+      let
+        options = Options(jobs: jobs, nim: getCurrentCompilerExe(), paths: @[file])
+        (lines, code) = options.assayed(directory)
+      check lines.len == 5  # no failure
+      check lines[0] == "Starting 2 runs of 1 file, " & $at_once & " at once"
+      check lines[1].startsWith("PASS") and lines[2].startsWith("PASS")  # every run passed
+      check lines[3] == "" and lines[4].endsWith(": 2 passed")  # count alone, no block
+      check code == 0  # clean
     for place in 0..1:
       check dirExists(directoryRun(file, directory, Target.C, place))  # cache of each
       check not fileExists(directoryRun(file, directory, Target.C, place) / FILE_LOG)  # no log

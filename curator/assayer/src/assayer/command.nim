@@ -24,9 +24,8 @@
 ##   Line of run prints once every run before it is done, so order never varies.
 ##   Log of each failed run lands on disk once every run is done (`runs.nim`).
 ##     So no file opens while thread starts or closes process.
-##   Color goes where stdout is terminal other than `dumb` (`isColoredBy`).
+##   Color goes where stdout is terminal other than `dumb` (`isColoredBy`, STYLE.md §3).
 ##     `NO_COLOR` holding text turns it off (no-color.org).
-##     Else `FORCE_COLOR` holding text turns it on (force-color.org).
 ##   Usage error prints its reason, synopsis and pointer to `--help` on stderr, as `clap` prints
 ##       them.
 ##   `--help` prints usage on stdout.
@@ -101,17 +100,17 @@ proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failur
     result.failure = "name at least one test file"
 
 
-func isColoredBy*(no_color, force_color, term: string; is_terminal: bool): bool =
+func isColoredBy*(no_color, term: string; is_terminal: bool): bool =
   ## Decide whether report takes color.
-  ##   Not where `NO_COLOR` holds text, yes where `FORCE_COLOR` does, else where stdout is
-  ##       terminal other than `dumb`.
-  if no_color.len > 0: return false
-  if force_color.len > 0: return true
-  term != "dumb" and is_terminal
+  ##   Not where `NO_COLOR` holds text, else where stdout is terminal other than `dumb`.
+  ##   Copies `isColored` of crier, since package takes no crier.
+  is_terminal and no_color.len == 0 and term != "dumb"
 
 
-proc compiler*(path, nim: string; toolchains: var Toolchains): tuple[compiler, refusal: string] =
-  ## Read compiler of test file at path.
+proc serveCompiler*(
+  path, nim: string; toolchains: var Toolchains
+): tuple[compiler, refusal: string] =
+  ## Serve compiler of test file at path, fetching or building one where machine lacks its pin.
   ##   Compiler is first of these that applies:
   ##     One `nim` names.
   ##     One serving pin of nearest nimble file at or above directory of file.
@@ -173,7 +172,7 @@ proc assay*(options: Options, write: proc(line: string), as_color = false): int 
     let header = readFile(path).header
     var (compiler, refusal) = ("", header.refusal)
     if refusal.len == 0: refusal = header.refusalTemplate
-    if refusal.len == 0: (compiler, refusal) = path.compiler(options.nim, toolchains)
+    if refusal.len == 0: (compiler, refusal) = path.serveCompiler(options.nim, toolchains)
     if refusal.len > 0:
       write lineRefusal(path, refusal, root, as_color)
       inc refused
@@ -219,12 +218,7 @@ proc main*(): int =
   if problem.len > 0:
     stderr.write "error: " & problem & "\n\n" & SYNOPSIS & "\n\nFor more, try `--help`.\n"
     return 2
-  let is_colored = isColoredBy(
-    getEnv("NO_COLOR"),
-    getEnv("FORCE_COLOR"),
-    getEnv("TERM"),
-    stdout.isatty,
-  )
+  let is_colored = isColoredBy(getEnv("NO_COLOR"), getEnv("TERM"), stdout.isatty)
   options.assay(
     proc(line: string) =
       stdout.writeLine line
