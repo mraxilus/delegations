@@ -186,6 +186,13 @@ func nifParagraphs(text: string): string =
     result.add reading.tree.toNif(reading) & "\n"
 
 
+func treesSvg(nif: string): string =
+  ## ro selpu'i be ro tricu pe ro linji be `nif`
+  ##   .i `treeRead` pe `structure.nim` cu zbasu le mintu ne'i `JavaScript`
+  for line in nif[HEADER.len..^1].strip.splitLines:
+    result.add line.figure(Language.English).part.svg
+
+
 func meant(text: string, found: OrderedTable[string, Meaning]): string =
   ## ciska le karda be ro valsi pe le se tcidu pe `text` ta'i pa linji
   ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e le
@@ -263,7 +270,7 @@ proc writeCasesLayers() =
     writeFile(DIRECTORY_LAYERS / $k & ".kinds", text.kinded(found))
     let nif = text.nifParagraphs
     writeFile(DIRECTORY_LAYERS / $k & ".nif", nif)
-    writeFile(DIRECTORY_LAYERS / $k & ".tree", drawn(nif, "", Language.English).html)
+    writeFile(DIRECTORY_LAYERS / $k & ".tree", nif.treesSvg)
     inc k
   writeFile(DIRECTORY_LAYERS / "count.text", $k)
 
