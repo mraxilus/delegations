@@ -103,6 +103,25 @@ const  # lo stodi pe le cipra pe lo srera sinxa
   ]
     ## lo selci'a poi ro javni pe `CLL 19.16` cu galfi ke'a gi'a to'e curmi ke'a
     ##   .i le selci'a cu selfi'i
+  VERDICTS_ZOI = [
+    ("zo zoi si klama mi", "Quotation Erasure Erasure read read"),
+      # zo si vimcu zo zoi gi'e na fendi lo se sitna
+    ("zo zoi si klama si", "Quotation Erasure Erasure Erasure Erasure"),
+    ("zo zoi sa zoi sa sa si",
+        "Quotation Quotation Construct Quotation Quotation Quotation Construct Construct"),
+      # zo zoi poi stali cu sitna no da
+    ("zoi zoi zoi si mi klama do", "Quotation Quotation Quotation Erasure Erasure read read read"),
+      # le te sitna cu vasru no lerfu
+    ("zo zoi si zoi gy. mi gy. klama", "Quotation Erasure Erasure read read read read read"),
+    ("zo zoi si b zoi le'u le'u zo si si",
+        "Quotation Erasure Erasure Stream Quotation Quotation Erasure Erasure Quotation Erasure " &
+          "Erasure"),  # le remoi be zo zoi po'o cu ponse le kunti se sitna
+    ("zo zoi si zoi si si zo si si",
+        "Quotation Erasure Erasure Quotation Quotation Erasure Erasure Quotation Construct " &
+          "Construct"),  # ji'a va'o lo nu ro koivla cu mintu
+  ]
+    ## lo selci'a poi zo zoi stali ba lo nu lo javni cu to'e curmi zo zo ku'o ce'o le selfri be ro
+    ##     valsi
   COUNT_WANTED_LEAST = 50
     ## lo mecraiterkancu be lo nu sisti poi denpa su'o javni ku'o ne'i ro selci'a poi se to'e curmi
   EXAMPLES_WANTED = [
@@ -381,6 +400,16 @@ func addBranches(node: Node, branches: var seq[Node]) =
     child.addBranches(branches)
 
 
+func verdicts(parts: ReadingParts): seq[string] =
+  ## liste le selfri be ro valsi be'o noi zo read .a le krinu be lo nu to'e curmi cu cmene ke'a
+  let reading = parts.reading
+  result = newSeq[string](reading.occurrences.len)
+  for unit in reading.units:
+    for w in unit.words:
+      if w >= reading.occurrences.len: continue
+      result[w] = (if unit.is_read: "read" else: $unit.refusal)
+
+
 func covers(tree: Node, terminals: openArray[Terminal]): seq[Node] =
   ## dunda ro srejge pe le tricu zi'e poi vasru lo jimca .e lo genvla poi zvati lo jbini be le jimca
   ##   .i dunda le genja va'o lo nu le selci'a cu vasru pa pagbu po'o
@@ -515,6 +544,13 @@ suite "Internal: Marks":
       check moved.lohus == plain.lohus.mapIt(it + WORD_REFUSED.len)  # `lohus`
       check moved.lohus_ruled == plain.lohus_ruled.mapIt(it + WORD_REFUSED.len)  # `lohus_ruled`
       check moved.markers == plain.markers  # `markers`
+
+
+  test "zoi whose zo lost it quotes nothing, and takes no word after it for a delimiter":
+    for (text, verdicts) in VERDICTS_ZOI:
+      checkpoint text
+      let parts = text.readTextParts(is_live = true)
+      check parts.verdicts.join(" ") == verdicts  # `CLL 19.10`
 
 
   test "Text readText refuses gives tree of each unit once, in order, and its NIF reads back":
