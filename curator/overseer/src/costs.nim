@@ -19,16 +19,16 @@
 ##   Base is commit that branch forked from, so work that `main` gained since blames no branch.
 ##   It is checked out in second tree, in git dir of checkout, as merge is (`merge.nim`).
 ##     Cost: two runs in one checkout share that tree, so second one can fail or read other commit.
-##   Cost: both sides are built and counted in each run, each on core of its own.
+##   Cost: both sides are built and counted in each run, as many at once as machine holds cores.
 ##   Cost: probe that reads path, time or random number moves by itself (`guards.nim` of tallier).
 ##   Cost: probes see compiled program alone, and no page (#1951).
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, osproc, sequtils, streams, strutils]
+import std/[options, os, sequtils, strutils]
 from ../../knoller/src/knoller/pools import mapParallel
 import ../../tallier/src/tallier/guards
-import ./[commits, findings, layout, merge, plan, tree]
+import ./[commits, findings, layout, merge, plan, projects, tree]
 
 
 const  #  Locate probes, and spell what run of them prints and what commit answers.
@@ -135,17 +135,11 @@ proc countCosts*(root, directory: string): Counted =
 proc countSide(side: Side): Counted {.gcsafe.} =
   ## Count probes of project in one tree, in run of koch of its own.
   ##   Each run holds Guard of branch, so change of instrument moves all sides alike.
-  ##   Run writes both streams into one, since run whose other stream fills would wait for ever.
-  let run = startProcess(
-    side.koch,
-    args = ["count-costs", side.directory, "--root:" & side.root],
-    options = {poStdErrToStdOut},
-  )
-  defer: run.close
   let
-    output = run.outputStream.readAll
+    (output, code) = runCaptured(
+      side.root, side.koch, ["count-costs", side.directory, "--root:" & side.root])
     lines = output.strip.splitLines
-  if run.waitForExit == 0: Counted(baseline: Baseline(costs: output.toCosts))
+  if code == 0: Counted(baseline: Baseline(costs: output.toCosts))
   else: Counted(failure: lines[max(lines.len - LINES_FAILURE, 0)..^1].join("\n"))
 
 
@@ -192,7 +186,7 @@ proc runCosts*(
     if failed.len > 0: unrestored[k] = failed[0].message
     else: sides.add Side(koch: koch, directory: job.directory, root: tree_base)
 
-  # Count each side on core of its own, since load moves no count, then compare in order of jobs.
+  # Count sides beside each other, since load moves no count, then compare in order of jobs.
   let
     counted = sides.mapParallel(countSide)
     explained = commits.mapIt(it.body.namesExplained).concat
