@@ -697,6 +697,8 @@ proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
   ## morji lo du'u ro panzi be `node` cu se pixra ta'i `text` gi'e jdice lo du'u ri cnino
 proc replaced(node, child: JsObject) {.importjs: "#.replaceChildren(#)".}
   ## basti ro panzi be le dacti `child`
+proc copied(node, source: JsObject) {.importjs: "#.append(...#.cloneNode(true).childNodes)".}
+  ## jmina pa fukpi be ro panzi be `source` be'o `node`
 proc closest(node: JsObject, selector: cstring): JsObject {.importjs: "#.closest(#)".}
   ## dunda le dacti poi mapti `selector` gi'e vasru `node`
 proc attribute(node: JsObject, name, value: cstring) {.importjs: "#.setAttribute(#, #)".}
@@ -814,9 +816,11 @@ proc heightView(): float {.importjs: "(window.innerHeight)".}
 proc viewTop(): float {.importjs: "(window.visualViewport ? visualViewport.offsetTop : 0)".}
   ## le gapru be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
 proc heightVisual(): float {.importjs: "(window.visualViewport ? " &
-  "visualViewport.height * visualViewport.scale : innerHeight)".}
+  "visualViewport.height : innerHeight)".}
   ## le ni clani be le se viska poi le samtci cu cusku ke'a
-  ##   .i pa nu barda pixra be le papri ta'i lo degji cu cenba no da ki'u `scale`
+proc isZoomed(): bool {.importjs: "(!!window.visualViewport && " &
+  "Math.abs(visualViewport.scale - 1) > 0.01)".}
+  ## jdice lo du'u le prenu pu barda pixra le papri ta'i lo degji
 proc selection(): JsObject {.importjs: "getSelection()".}
   ## dunda le cuxna pe le papri
 proc caretRect(editor: JsObject): JsObject =
@@ -1052,6 +1056,8 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ## le mlana cu stali ze'a lo nu le papri cu rapypixra le se ciska to `redrawn` toi
   SIDE_SHOWN: Side  ## le ca tarmi be le mlana to `sided` toi
   VIEW_FITTED = (0.0, 0.0)  ## le stuzi .e le ni clani poi `viewFitted` cu ciska ke'a
+  TOP_CHOSEN = NaN
+    ## le gapru be le valsi poi se cuxna ne'i le se viska to `chosenKept` toi
   HEIGHT_MOST = (0.0, 0.0)
     ## le ni ganra be le se viska .e le traji ni clani be le se viska to `viewHeight` toi
   IS_PAUSED = false
@@ -3309,7 +3315,7 @@ proc keyed(shown: cstring): JsObject =
   result.attribute("aria-hidden", "true")
 
 
-proc tabled(view: View, sheet: JsObject, index: int) =
+proc tabled(view: View, card: JsObject, index: int) =
   ## jmina le liste be ro stuzi be le brivla po'u le valsi `index` le ctuca
   ##   .i ro linji pe le liste cu cusku pa stuzi .e lo sumti poi zvati ke'a
   ##   .i le liste cu porsi ja'i le selbri poi lo cmavo be `SE` cu galfi ke'a
@@ -3367,10 +3373,10 @@ proc tabled(view: View, sheet: JsObject, index: int) =
       filler.append text.lojbanic
       row.append filler
     table.append row
-  sheet.append table
+  card.append table
 
 
-proc located(view: View, sheet: JsObject, bar: int) =
+proc located(view: View, card: JsObject, bar: int) =
   ## jmina ro stuzi poi le sumti pe le linji `bar` cu zvati ke'a ne'i le bridi
   template model: untyped = view.model
   var cached = (-1, Lettering())
@@ -3378,12 +3384,12 @@ proc located(view: View, sheet: JsObject, bar: int) =
     template found: untyped = model.places[k]
     if not found.basis.isBridiPlace or view.lookups.sumtiBar(found) != some(bar): continue
     let letters = model.lettersHead(view.lookups, cached, found.head)
-    sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, letters, found.position,
+    card.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, letters, found.position,
         found.place, model.selbri(view.lookups, found), $model.words[found.head].spoken,
         found.placeName)))
 
 
-proc acting(sheet: JsObject, key: Key) =
+proc acting(card: JsObject, key: Key) =
   ## jmina lo batke poi cuxna lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu
   ##   .i ji'a jmina le batke poi ganlo le ctuca
   ##   .i ro batke cu jarco le batke pe le skami poi zukte ri
@@ -3404,7 +3410,7 @@ proc acting(sheet: JsObject, key: Key) =
         discard event.stopPropagation()
         acted(action))
     row.append button
-  sheet.append row
+  card.append row
 
 
 proc closing(): JsObject =
@@ -3546,6 +3552,22 @@ proc faulted(view: View, index: int): JsObject =
 proc sided(flow: Flow)
 
 
+proc cardShown(card: JsObject) =
+  ## jarco le karda ne'i le mlana gi'e cusku le cmene .e le smuni be ri fi pa samtci poi voksa
+  ##   .i `#lesson` cu mipri pu lo nu le mlana cu kalri
+  ##   .i se ki'u bo da'i pa samtci poi voksa cu na cusku le selci'a be ri
+  ##   .i `#card-said` cu zvati le bartu be le mlana gi'e na se viska
+  byId("lesson").replaced card
+  let line = byId("card-said")
+  line.emptied
+  for part in card.queryAll(".title, .titles .kind, .meaning"):
+    let said = spanned("span", "")
+    said.copied part  # pa pagbu cu ka'e vasru re bangu
+    if part.hasAttribute("lang"): said.attribute("lang", part.attributeOf("lang"))
+    line.append said
+    line.append texted(". ")
+
+
 proc carded(flow: Flow, key: Option[Key]) =
   ## ctuca le se cuxna ne'i pa karda poi zvati le pritu be le se ciska to `D1 c` pe `#1186` toi
   ##   .i le karda cu jarco le se cuxna .e le klesi .e le glico valsi .e ro stuzi
@@ -3556,7 +3578,9 @@ proc carded(flow: Flow, key: Option[Key]) =
   if host.isNull: return
   flow.sided
   if key.isNone:
-    if not IS_LOOKED_UP: host.emptied
+    if not IS_LOOKED_UP:
+      host.emptied
+      byId("card-said").emptied
     # le selci'a poi ctuca lo nu cuxna cu stali ze'a lo nu le bangu na cenba
     if start.isNull or not start.changedTo(cstring($LANGUAGE_SHOWN)): return
     let
@@ -3573,7 +3597,7 @@ proc carded(flow: Flow, key: Option[Key]) =
     chosen = key.get
     view = chosen.view
   if chosen.is_word and chosen.index in view.tally.problems:
-    host.replaced view.faulted(chosen.index)
+    view.faulted(chosen.index).cardShown
     return
   template model: untyped = view.model
   let
@@ -3680,7 +3704,7 @@ proc carded(flow: Flow, key: Option[Key]) =
       card.append list
     card.append view.pathed(above)
     card.acting(chosen)
-  host.replaced card
+  card.cardShown
 
 
 func reach(view: View, key: Option[Key]): (seq[int], int, int) =
@@ -4235,6 +4259,9 @@ proc isTouch(event: JsObject): bool = event.pointerType.to(cstring) == "touch"
   ##   .i ki'u bo `Chromium` cu rinka le nu samcu'a to `#1186` toi
 
 
+proc chosenKept(flow: Flow)
+
+
 proc chosenTo(flow: Flow, key: Option[Key]) =
   ## `flow` cu ponse le cnino se cuxna po'u `key`
   ##   .i le mlana cu kalri ja ganlo pu lo nu le papri cu cmene lo linji
@@ -4243,6 +4270,7 @@ proc chosenTo(flow: Flow, key: Option[Key]) =
   IS_LOOKED_UP = false
   flow.sided
   if not flow.isBarless: flow.namedReached(key)
+  flow.chosenKept
 
 
 proc closed(flow: Flow) =
@@ -4306,12 +4334,16 @@ proc viewBottom(): float = viewTop() + viewHeight()
 proc viewFitted() =
   ## le mlana cu cpana le pagbu be le se viska be'o poi le jbobatke pe pa fonxa na gapru ke'a
   ##   .i pa jbobatke poi kalri cu galfi `visualViewport` po'o gi'e na galfi le papri
-  let place = (viewTop(), viewHeight())
+  ##   .i pa nu barda pixra le papri ta'i lo degji cu galfi `visualViewport` ji'a
+  ##   .i ca la'e di'u le mlana cu cpana le mulno se viska gi'e muvdu kansa le papri
+  let place = if isZoomed(): (0.0, heightView()) else: (viewTop(), viewHeight())
   if place == VIEW_FITTED: return
   VIEW_FITTED = place
-  let root = DOCUMENT_PAGE.documentElement
-  root.styled("--view-top", cstring($place[0] & "px"))
-  root.styled("--view-height", cstring($place[1] & "px"))
+  # le mlana po'o cu ponse le re namcu
+  #   .i ki'u bo da'i le skami cu jarco ro dacti be le papri za'u re'u
+  let side = byId("side")
+  side.styled("--view-top", cstring($place[0] & "px"))
+  side.styled("--view-height", cstring($place[1] & "px"))
 
 
 proc revealed(key: Key, is_still = false) =
@@ -4319,8 +4351,6 @@ proc revealed(key: Key, is_still = false) =
   ##   .i pa valsi poi se viska cu muvdu no da
   ##   .i ki'u bo le mlana na gapru le dizlo be le papri to `#1920` toi
   ##   .i ku'i le linji pe le gapru be le papri cu mipri ro valsi poi cnita ri
-  ##   .i le papri cu na muvdu ne'i lo barda skami ki'u lo nu le prenu cu ka'e catlu le tricu
-  if not isNarrow(): return
   let node = key.view.wordNode(key.wordFirst)
   if node.isNull: return
   let
@@ -4331,6 +4361,15 @@ proc revealed(key: Key, is_still = false) =
   if shift.isNone: return
   IS_REVEALING = true
   scrolledBy(shift.get, is_still or isStill())
+
+
+proc chosenKept(flow: Flow) =
+  ## ralte le gapru be le valsi poi se cuxna
+  ##   .i ki'u bo le papri na ka'e tcidu le pu stuzi ba lo nu le ni ganra cu cenba
+  TOP_CHOSEN = NaN
+  if flow.clicked.isNone: return
+  let node = flow.clicked.get.view.wordNode(flow.clicked.get.wordFirst)
+  if not node.isNull: TOP_CHOSEN = node.rect.top.to(float)
 
 
 proc reset(flow: Flow) =
@@ -5401,6 +5440,7 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
   ##   .i pa pagbu cu ponse le ni clani be pa pagbu pe `kept` poi ponse le mintu selci'a
   ##   .i se ki'u bo pa nu cenba pa valsi cu muvdu no drata pagbu
   let flow = Flow(box: spanned("div", "flow named anim"), views: views)
+  IS_LOOKED_UP = false
   flow.carded(none(Key))  # le ni ganra be le se ciska cu cenba pu lo nu le papri cu tcidu lo stuzi
   flow.ranked
   var slots: seq[Slot]
@@ -5531,7 +5571,8 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
     flow.edits_clicked = EDITS
     flow.chosenTo(if key == flow.clicked: none(Key) else: key)
     flow.highlighted(if flow.hovered.isSome: flow.hovered else: flow.clicked)
-    if flow.clicked.isSome: flow.clicked.get.revealed)
+    # le papri cu na muvdu ne'i lo barda skami ki'u lo nu le prenu cu ka'e catlu le tricu
+    if flow.clicked.isSome and isNarrow(): flow.clicked.get.revealed)
   flow.width = int(flow.box.rect.width.to(float))
   # le cmene cu se pixra ca le bavla'i nu pixra
   #   .i ki'u bo le nu jitro cu cenba no ni ganra gi'e na rinka pa srera pe `ResizeObserver`
@@ -5539,9 +5580,9 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
     unframed(flow.raf_width)
     flow.raf_width = framed(Work.Drawing, proc() =
       let width = int(flow.box.rect.width.to(float))
-      if width != flow.width:
-        flow.width = width
-        flow.refitted))
+      if width == flow.width: return
+      flow.width = width
+      flow.refitted))
   flow.namedAnew
   flow
 
@@ -5585,7 +5626,6 @@ var  # lo selra'e pe le se ciska
   COMPOSED: Option[(int, int)]  ## le cuxna ca lo nu le nu basti cu cfari
   GOAL_X = -1.0  ## le stuzi pe le korbi ca lo nu le cuxna cu muvdu gapru ja cnita
   GOAL_AT = -1  ## le stuzi poi le romoi nu muvdu gapru ja cnita cu punji le cuxna bu'u ke'a
-  RAF_REVEAL = 0  ## le nu pixra poi le nu muvdu le valsi fi lo gapru be le karda cu denpa ke'a
   RAF_FOLLOWED = 0  ## le nu pixra poi le karda cu denpa ke'a pu lo nu selkansa le korbi
   CARET_KEPT = -1
     ## le stuzi pe le korbi ca le romoi nu le korbi cu zvati le selci'a
@@ -5649,7 +5689,7 @@ proc picked(key: Key) =
   flow.edits_clicked = EDITS
   flow.chosenTo(some(key))
   flow.highlighted(flow.clicked)
-  key.revealed
+  if isNarrow(): key.revealed
 
 
 proc unitBeyond(unit: JsObject, step: int): JsObject =
@@ -6581,6 +6621,26 @@ proc caretHeld(top: float) =
   SCROLL_HELD = scrolledAt()
 
 
+proc chosenHeld(flow: Flow, top: float) =
+  ## xruti le valsi poi se cuxna le stuzi `top`
+  ##   .i le ni ganra be le papri .a le ni clani be ri .a le bangu pu cenba
+  ##   .i va'o lo nu le valsi pu na se viska kei no da muvdu
+  ##   .i ki'u bo le prenu ka'e catlu pa drata pagbu be le se ciska
+  ##   .i le dizlo be pa se viska poi tordu binxo cu jdice le traji stuzi
+  if flow.clicked.isNone or top.isNaN or top < 0: return
+  let node = flow.clicked.get.view.wordNode(flow.clicked.get.wordFirst)
+  if node.isNull: return
+  let
+    place = node.rect
+    most = viewBottom() - place.height.to(float) - REVEAL_GAP_FOOT
+    shift = place.top.to(float) - max(min(top, most), REVEAL_TOP_LEAST)
+  if abs(shift) >= 1: scrolledBy(shift, true)
+  flow.chosenKept
+  # ro pagbu poi se pixra ba di'u cu ka'e muvdu le valsi to `caretHeld` toi
+  TIME_HELD_END = 0.0
+  caretHeld(caretTop(EDITOR))
+
+
 proc nodeWatched(flow: Flow): JsObject =
   ## le dacti poi le prenu cu catlu ke'a .a `nil`
   ##   .i ri du le valsi poi se cuxna .a le valsi pe le korbi .a le pamoi pagbu poi se viska
@@ -6999,6 +7059,8 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
       DRAWING.startsMoved(unitOpened(low), high, inserted.lengthUnits - (high - low))
   inc EDITS
   (TEXT_CURRENT, IS_ASKED_AGAIN) = (text, false)
+  # le karda be pa valsi poi na zvati le se ciska cu ganlo ca le bavla'i pixra to `sided` toi
+  IS_LOOKED_UP = false
   STACK.setLen 0
   paused()
   if is_patched:
@@ -7634,7 +7696,7 @@ proc redrawn() =
   ##   .i ro ju'agri cu cnino
   ##   .i se ki'u bo le stuna'u be le ju'agri cu facki le se cuxna
   if DRAWING.isNil or IS_COMPOSING: return
-  let key = DRAWING.clicked
+  let (key, top) = (DRAWING.clicked, TOP_CHOSEN)
   IS_SIDE_HELD = true
   drawnAnew(selectionOffsets(), is_moved = false)
   if key.isSome and key.get.view.at < DRAWING.views.len:
@@ -7645,6 +7707,7 @@ proc redrawn() =
       Key(view: view, is_word: key.get.is_word, index: key.get.index).picked
   IS_SIDE_HELD = false
   DRAWING.sided
+  if top < viewBottom(): DRAWING.chosenHeld(top)
 
 
 proc meant(is_meaning: bool) =
@@ -8310,7 +8373,11 @@ proc wiredStructure() =
     IS_STRUCTURE = event.target.checked.to(bool)
     wordClosed()  # le tricu cu denpa lo nu le valsi poi ca'o se ciska cu mulno
     structured()
-    if IS_STRUCTURE: caretShown())
+    if not IS_STRUCTURE: return
+    caretShown()
+    # pa cmalu mlana cu se muvdu ta'i pa pagbu
+    #   .i se ki'u bo da'i pa clani karda cu mipri le tricu poi ca kalri
+    byId("side").scrollTop = byId("structure").offsetTop)
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
     tab.listened("click", Work.Controls, proc(event: JsObject) =
       tabbed(cstring(($event.currentTarget.id.to(cstring))[4 .. ^1])))
@@ -8898,7 +8965,7 @@ proc cardLookedUp(spoken: cstring, found: Found, reading: Reading) =
   card.append top
   card.append spanned("p", "key meaning", found.gloss).anglic
   card.entried(found.definition)
-  host.replaced card
+  card.cardShown
 
 
 proc onlyNewFlipped() =
@@ -9522,8 +9589,10 @@ proc wiredEditor() =
     caretReleased()
     if ROOM > 0: roomShrunk()
     if IS_BUSY: viewSent()
-    if not DRAWING.isNil: DRAWING.loadAsked
-    if DRAWING.isNil or DRAWING.hovered.isNone: return
+    if DRAWING.isNil: return
+    DRAWING.loadAsked
+    if DRAWING.clicked.isSome: DRAWING.chosenKept
+    if DRAWING.hovered.isNone: return
     DRAWING.hovered = none(Key)
     DRAWING.highlighted(DRAWING.clicked))
   # le papri cu muvdu fi le se cuxna ji'a va'o lo nu pa cnino pixra cu sisti le pu nu muvdu
@@ -9535,28 +9604,35 @@ proc wiredEditor() =
     IS_REVEALING = false)
   # le jbobatke pe pa fonxa cu kalri ja ganlo gi'e se ki'u bo galfi le pagbu poi le mlana cu cpana
   #     ke'a to `viewFitted` toi
-  #   .i pa valsi poi se cuxna cu muvdu lo gapru be le jbobatke
-  proc fitted(event: JsObject) =
+  #   .i pa valsi poi pu se viska cu muvdu lo gapru be pa jbobatke poi kalri
+  #   .i ku'i pa valsi poi pu na se viska cu muvdu no da
+  proc fitted() =
     ## le mlana cu cpana le ca se viska
+    let (top, height) = VIEW_FITTED
     viewFitted()
-    if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.clicked.get.revealed
+    if DRAWING.isNil or DRAWING.clicked.isNone or VIEW_FITTED[1] >= height: return
+    if TOP_CHOSEN in top .. top + height: DRAWING.clicked.get.revealed
   viewFitted()
   if not SELF.visualViewport.isNull and not SELF.visualViewport.isUndefined:
     for name in [cstring("resize"), "scroll"]:
-      SELF.visualViewport.listened(name, Work.Scrolling, fitted)
-  for name in [cstring("focusin"), "focusout"]: EDITOR.listened(name, Work.Scrolling, fitted)
+      SELF.visualViewport.listened(name, Work.Scrolling, proc(event: JsObject) = fitted())
+  # le mlana cu cenba ba lo nu pa nu samcu'a cu mulno
+  #   .i ki'u bo pa degji poi pencu pa batke be le mlana cu vimcu le cuxna pe le batke le selci'a
+  #   .i da'i le mlana cu cenba pu lo nu le batke cu se samcu'a gi'e muvdu ri
+  for name in [cstring("focusin"), "focusout"]:
+    EDITOR.listened(name, Work.Scrolling, proc(event: JsObject) =
+      discard later(Work.Scrolling, fitted, 0))
 
-  # pa nu cenba le ni ganra be le papri cu muvdu le valsi poi se cuxna fi lo se viska
-  #   .i `reveal` pe le mumoi pixra cu go'i ji'a
-  #   .i lo nu cenba poi fasnu ca pa pixra cu rinka pa nu muvdu po'o
+  # pa valsi poi se cuxna gi'e se viska cu stali le se viska ca lo nu le ni ganra cu cenba
+  #   .i ti lidne `unitsLoaded` ki'u lo nu ri vimcu le pixra be ro pagbu poi darno le se viska
   #   .i pa barda se viska cu jarco lo pagbu poi na pu se pixra
   SELF.listened("resize", Work.Scrolling, proc(event: JsObject) =
+    let (top, bottom) = (TOP_CHOSEN, VIEW_FITTED[0] + VIEW_FITTED[1])
     viewFitted()
     piecesLater()
-    if not DRAWING.isNil: DRAWING.loadAsked
-    unframed(RAF_REVEAL)
-    RAF_REVEAL = framed(Work.Scrolling, proc() =
-      if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.clicked.get.revealed))
+    if DRAWING.isNil: return
+    if top < bottom: DRAWING.chosenHeld(top)
+    DRAWING.loadAsked)
   # le linji pe le korbi cu stali ca lo nu pa pagbu cu cenba le ni ganra ba pa nu pixra
   #   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
   #   .i pa nu muvdu le papri secau lo nu danre cu sisti ri ji'a to `caretReleased` toi

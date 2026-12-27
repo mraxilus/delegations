@@ -379,7 +379,8 @@ const  # ro cmene .e ro batke
     ##   .i ro le ci namcu pe `REVEAL` cu krasi `reveal()` pe `Main.dc.html` pe le pixra be le papri
   REVEAL_TOP_LEAST* = 64.0
     ## lo traji cmalu ni pa valsi poi na muvdu cu dizlo le gapru to `px` toi
-  REVEAL_GAP_SHEET = 16.0  ## lo traji cmalu ni pa valsi poi na muvdu cu gapru le karda to `px` toi
+  REVEAL_GAP_FOOT* = 16.0
+    ## lo traji cmalu ni pa valsi poi na muvdu cu gapru le dizlo be le se viska to `px` toi
   CONVERSIONS = ["", "se ", "te ", "ve ", "xe "]
     ## le cmavo be `SE` poi galfi ro stuzi le pamoi stuzi to `CLL 9.4` toi
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
@@ -494,12 +495,12 @@ func heightFree*(visual, most: float, is_typing: bool): float =
   if not is_typing or visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most
 
 
-func scrollAbove*(top, bottom, sheet: float): Option[float] =
-  ## le ni le papri cu muvdu lo nu pa valsi cu zvati lo gapru be le karda ne'i lo cmalu skami
+func scrollAbove*(top, bottom, foot: float): Option[float] =
+  ## le ni le papri cu muvdu lo nu pa valsi cu zvati lo gapru be `foot` po'u le dizlo be le se viska
   ##   .i ro le ci se pilno cu stuzi ne'i le papri to `px` toi
-  ##   .i no da va'o lo nu le valsi cu zvati lo midju be `REVEAL_TOP_LEAST` .e le karda
+  ##   .i no da va'o lo nu le valsi cu zvati lo midju be `REVEAL_TOP_LEAST` .e `foot`
   ##   .i ji'a ro drata le valsi cu klama `REVEAL_TOP` to le mumoi pixra toi
-  if top >= REVEAL_TOP_LEAST and bottom <= sheet - REVEAL_GAP_SHEET: none(float)
+  if top >= REVEAL_TOP_LEAST and bottom <= foot - REVEAL_GAP_FOOT: none(float)
   else: some(top - REVEAL_TOP)
 
 
