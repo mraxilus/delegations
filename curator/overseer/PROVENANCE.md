@@ -2703,9 +2703,13 @@ where nothing holds it (#1949).
   then would blame the branch otherwise.
 - **It stands in a second tree**, `koch-costs` in the git dir of the checkout, as the merge does
   (Merge with base). It stays there, so `dependencies/` is restored once.
-- **A run of koch counts each side of each project, one on each core.** Each run holds the Guard of
-  the branch, so a change of Guard moves both sides alike. The mark `{.apart.}` comes from the
-  tallier that each tree holds or pins.
+- **A run of koch counts each side of each project, as many at once as the machine holds cores.**
+  Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
+  `{.apart.}` comes from the tallier that each tree holds or pins.
+- **A shell starts each of these runs** (`runCaptured`), since `startProcess` of Nim serves no run
+  beside another one with two of its options. Its `workingDir` moves the whole process, so the run
+  of another thread starts in the wrong folder. Its `poStdErrToStdOut` closes one handle twice, so
+  the run of another thread can lose its output.
 - **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
   That default covers a library that picks its code by processor (Article VII.12). Here both sides
   run on one machine, so only the place of each block on the heap moves them. Changes to the file of
@@ -2737,13 +2741,17 @@ where nothing holds it (#1949).
 - Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
   the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
+- **A probe that does no work must fail its run**, where work leaves a trace that the program can
+  read. A probe of crier once rendered findings of the wrong group, and its count looked like any
+  other. So each file of probes checks what each one added, unless a probe rightly finds nothing.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
 - Unresolved: no check finds a project with no probes. It comes once each curator project has some,
   since a finding there would block each branch of the root curator.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
-  more output than a pipe holds.
+  more output than a pipe holds. Another one counts many projects side by side, four times over, and
+  it failed at each try with the form before `runCaptured`, 2026-12-27.
 - Verified by hand, 2026-12-27, with one read of `checkInstallers` done twice. Its probe rose from
   31,400 to 53,777 instructions, and the check named it with five counts.
 
@@ -2776,7 +2784,7 @@ passes. The compiler tries each path from the folder of its source first, a bare
   - The source of crier, bouncer and tallier reaches no sibling, so each builds from its own folder.
     Knoller reaches crier, and overseer reaches `guards` of tallier.
   - `tests/probes.nim` of each project but tallier reaches the module `probes` of tallier, for the
-    mark of its routines (Costs of probes).
+    mark of its routines (Costs of probes). No other file of these projects reaches it.
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
     knower reach the modules of each other, and overseer reaches those of knoller.
 - A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
