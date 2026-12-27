@@ -46,7 +46,7 @@ ni'o **le vi selgu'a cu cpacu le genturfa'i ta'i pa bakfu
   .i `atlas.lock` cu stodi le bakfu**
   .i le krasi cu du le sorcu po'u `mraxilus/delegations` bu'u `GitHub`
   .i le vasru cu du `contributor/bangu/ricysoho`
-  .i le stodi cu du `acf567a7605c09337c6c0cb68a5da092e3299e01`
+  .i le stodi cu du `6fb60d1040600f1dbc34401b5813ee4ba82f866d`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `ricysoho.nimble` toi
   .i jdima fa lo nu pa nu cikre le genturfa'i cu klama le papri ba lo nu le stodi cu cenba po'o
 
@@ -260,6 +260,17 @@ ni'o **`draw.nim` cu tcidu lo selci'a be fi `NIF` sepi'o `nif_read.nim` pe `ricy
   .i se ki'u bo lo cipra cu cipra lo du'u le ciska cu mapti le velski kei gi'e no roi cipra lo du'u
       le ciska cu mapti vo'a
   .i le tcidu cu cpacu no pagbu be `nif.nim` pe `ricysoho`
+
+ni'o **ro fancu pe `draw.nim` cu cpacu pa jgena ta'i le stuna'u be ri ne'i le liste be ro jgena
+    to `#1605` toi**
+  .i le liste cu ralte pa selci'a gi'e jarco ro pagbu be ri
+  .i se ki'u bo pa nu pagre pa tricu cu fukpi no jgena
+  .i pa nu karbi pa cmene cu fukpi no lerfu
+  .i de'i `2026-12-27` pa nu pagre cu fukpi `23.4` da ki'u ro valsi
+      Verified by `browser/suite_layers.nim`.
+  .i le tcidu pe `acf567a7` cu dunda ro jgena ta'i lo jgena poi vasru ro panzi be vo'a
+  .i ta'i di'u pa nu pagre cu fukpi `351` da ki'u ro valsi
+  .i le se jdima cu du lo nu ro fancu cu cpacu le selci'a ji'a
 
 ni'o se to'e cuxna fa lo nu pixra le jbetricu
   .i ki'u bo le gunka cu jarco lo selci'a be fi `NIF` po'o
