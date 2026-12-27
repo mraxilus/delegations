@@ -4310,6 +4310,11 @@ the other body in 21% of the moments, and then in 1%. The other couple went from
 stayed within 2 mm. The measured bodies themselves stand so deep in 3 to 8% of the moments, since a
 body is no row of round limbs.
 
+**Bodies are firm.** Past the flesh, 1 cm of depth weighs as much as a limb that is 2 cm too long.
+At a third of that firmness, a limb was deeper than 5 cm in 9% of the moments of the clear film. In
+the blurred one it was 4%. Now no limb is, and no other figure moved. The pose that was set by hand
+has one so deep in 32 and 13% of the moments (measured 2026-12-27).
+
 **The pose can say which of its hands to believe.** A reading backs a hand where it is trusted and
 the settled hand lies on it. The table takes the trust, and lets it fall with the distance between
 the two. Beside it stands how often the hand was over 15 cm off the pose that was set by hand. It
