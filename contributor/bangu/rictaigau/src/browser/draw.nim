@@ -375,10 +375,12 @@ func faultStop(label: LabelError, whole: Whole): Fault =
     if name notin CLASSES_JOINED: result.classes.add name
 
 
-func titled(notice: Notice): string =
-  ## le sampu jufra poi cusku le srera ku'o .e ro selma'o poi mapti
-  if notice.expected_items.len == 0: notice.summary
-  else: notice.summary & " " & notice.expected_items.join(" ")
+func titled(notice: Notice, language: Language): string =
+  ## le sampu jufra poi cusku le srera ku'o .e le klani be lo selma'o poi mapti .e ro ri
+  ##   .i ro ci pagbu cu ponse pa linji
+  let items = notice.expected_items
+  if items.len == 0: notice.summary
+  else: [notice.summary, language.classes(items.len), items.join(" ")].join("\n")
 
 
 func linesError(
@@ -402,7 +404,7 @@ func linesError(
       if notice.expected.isSome: "nitcu " & notice.expected.get
       elif fault.reason == RefusalText.Depth: LINE_DEEP
       else: "ne'i " & notice.rule
-  (@[head.clipped(LABEL_MOST), rule], notice.titled)
+  (@[head.clipped(LABEL_MOST), rule], notice.titled(language))
 
 
 func faultUnread(node: NodeNif, whole: Whole): Fault =
@@ -499,7 +501,7 @@ func placed(
       group = (if start in whole.stops: some(GroupNotice.Manual) else: none(GroupNotice))
     if is_unread:
       let notice = node.faultUnread(whole).toNotice(letters, language)
-      titles.add notice.titled
+      titles.add notice.titled(language)
       group = some(notice.group)
     return card(if is_unread: KindPlace.Unread else: KindPlace.Word, cards,
         @[letters.clipped(LETTERS_MOST), stage, node.span], titles.join(" · "), words.len, start,
