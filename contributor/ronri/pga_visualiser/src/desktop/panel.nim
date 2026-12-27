@@ -117,7 +117,6 @@ const
   PITCH_LINE = 6.0  ## Leave this much between rows of diagnostics.
   HEIGHT_LINE = 12.0  ## Give each such row height of its figure.
   GAP_FIGURE = 8.0  ## Leave this much between figure of such row and its name, where figure wraps.
-  SPACING_TALLY = 4.0  ## Set count of what stage drew so far after its name.
   INDENT_LINE = 12.0  ## Move rows under folded one right by this much.
   HEIGHT_CURVE = 74.0
   HEIGHT_TIMES = 40.0
@@ -1578,7 +1577,10 @@ proc layoutFigure(
     phrases = [
       phrase_name,
       if tally.len > 0:
-        Phrase(control: Control.FigureName, text: tally, lead: SPACING_TALLY, alpha: 1.0)
+        Phrase(
+          control: Control.FigureName, text: tally, lead: Control.FigureName.widthLine(" "),
+          alpha: 1.0,
+        )
       else:
         Phrase(control: Control.FigureWhere, text: where, lead: PITCH_LINE, alpha: ALPHA_WHERE),
     ]
@@ -2049,7 +2051,7 @@ proc layoutFold(
     state = press(id, flow.x, top - 3.0, flow.width, HEIGHT_LINE + 6.0, 4.0)
   if state.is_pressed: slide.turn(not slide.is_open, now)
   Control.FigureMark.drawMark(
-    flow.x + indent, top + 10.0, flow.x + indent + 0.5 * WIDTH_MARK, top + 6.0,
+    flow.x + indent, top + 9.0, flow.x + indent + 0.5 * WIDTH_MARK, top + 5.0,
     slide.share(now), if state.is_over or state.is_focused: LUT_RGBA_BY_TONE[Tone.Accent] else: ink,
   )
   slide.is_open
@@ -2076,7 +2078,7 @@ proc layoutSides(panel: var Panel; flow: var Flow; now: float) =
   panel.box_fold_sides = toBox(
     flow.x, y_text, WIDTH_MARK + Control.Cut.widthLine(words(NameDiagnosticsCut)), height
   )
-  flow.close(top + 26.0)
+  flow.close(top + 27.0)
   panel.is_sides_open = panel.fold_sides.is_open
   if not panel.is_sides_open: return
   for (side, name) in [(Side.Placing, NamePhasePlacing), (Side.Emitting, NamePhaseEmitting)]:
