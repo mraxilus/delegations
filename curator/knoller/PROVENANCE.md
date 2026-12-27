@@ -1558,11 +1558,17 @@ run over the sources of knoller takes ×1.5 to ×2.0 of its time on 4 cores, wit
 - The count of copies costs nothing that these runs show: the tool took ×0.98 to ×1.24 on 4 cores,
   inside the spread of one build.
 
-**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that ends leaves
-its heap to the next thread that starts. That one takes it over by one copy of 10,920 bytes
-(`acquireMemRegion` in `alloc.nim`). So the count follows how the threads fall. Over two files, 200
-runs on idle cores read one count, and runs on one core read up to 2 copies more. The blocks were
-the same in 500 runs.
+**The counts of a run repeat, but for what its threads take over and keep.** So they follow how the
+files fall on the threads.
+
+- A thread of Nim that ends leaves its heap to the next thread that starts. That one takes it over
+  by one copy of 10,920 bytes (`acquireMemRegion` in `alloc.nim`).
+- Each thread keeps the last text that it read, in four variables (Kept readings). Its first file
+  takes a block for each of them, and the next file mostly fits those blocks.
+- Over two files, 150 runs on idle cores read one count, 2026-12-27. Of 120 runs beside six busy
+  loops, 82 read 8 blocks fewer and 12 read 4 fewer.
+- Where one file alone needs a fix, the caller fixes it and no thread starts for it. Then 200 runs
+  beside those loops read one count, of copies and of blocks.
 
 - Verified by DHAT of valgrind, 2026-12-24, over `pools.nim` alone. DHAT counts 174,916 copies of
   13.75 MB in the whole program. Tallier counts 174,864 copies of 13.7 MB in the run.
