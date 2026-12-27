@@ -700,6 +700,13 @@ func settled(reader: ReaderLive, at: int): int =
   ## jarco lo stuzi poi na se lidne `at` zi'e poi ro jgena poi lidne ke'a cu ka'e stali
   ##   .i ro nu tcidu cu cfari bu'u pa stuzi poi tai se cuxna
   ##   .i se ki'u bo no jgena poi lidne pa `start_reading` cu ckini lo valsi poi na lidne ri
+  ##
+  ## ni'o lo jgena poi `judgedBefore` cu jarco ke'a cu ka'e krasi bu'u lo midju be pa selci'avla
+  ##   .i mupli fa zo su ne'i `zosu`
+  ##   .i se ki'u bo `boundary` cu gunka ba `judgedBefore` ji'a
+  ##   .i `boundary` cu gunka pu `judgedBefore` ta'i lo nu ro nu tcidu cu cfari bu'u lo krasi be pa
+  ##       selci'avla
+  ##   .i no cipra cu facki lo selci'a poi nitcu la'e di'u
   reader.boundary(reader.judgedBefore(reader.boundary(at)))
 
 
