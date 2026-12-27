@@ -250,10 +250,10 @@ mi nelci le do mlatu
   shows where the grammar stops, so in the sentence that opens the quotation or in the one that
   closes it. Some repairs of the second kind stand before the quotation, so outside `fault.span`.
 - The time of a search follows the sentence with the error. The parser reads a long quotation again
-  before each search, and takes 9 s for one of 900 sentences.
+  before each search, and takes 10 to 12 s for one of 900 sentences.
 - Where a `li'u` closes nothing, the search takes the sentences before it too, since a `lu` can be
   lost in each one. Where a text lacks a `li'u`, it can take the whole quotation. Either search
-  takes 17 to 22 s for 20 short sentences, and 61 to 79 s for 40.
+  takes 7 to 9 s for 20 short sentences, and 22 to 32 s for 40.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
   here, and Slips that still read shows how a model finds it.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
@@ -440,14 +440,14 @@ a program of its own.
 | Call                                           | Time in Chromium  |
 |------------------------------------------------|-------------------|
 | `references`, all five kinds, over 574 words   | 0.1 s             |
-| `faults`, for a sentence of 4 words            | 0.4 s             |
-| `guesses`, for speech of 13 words              | 0.4 to 0.9 s      |
+| `faults`, for a sentence of 4 words            | 0.2 to 0.3 s      |
+| `guesses`, for speech of 13 words              | 0.4 to 0.7 s      |
 
-- Each time is of Chromium 159 on a cloud container, on 2026-12-26.
-- Native code takes a tenth to a thirtieth of that. The parser reads the 574 words first, in 0.3 s.
+- Each time is of Chromium 159 on a cloud container, on 2026-12-27.
+- Native code takes a tenth to a fortieth of that. The parser reads the 574 words first, in 0.1 s.
 - A search holds the page until it ends, and a long text takes seconds. So let it run outside the
   thread that draws the page.
-- The script with the parser is 2.3 MB, and 0.27 MB once packed.
+- The script with the parser is 2.3 MB, and 0.28 MB once packed.
 
 ## Authority
 
