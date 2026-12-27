@@ -622,18 +622,17 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   WORDS_TRUE* = ["correct", "fair", "right", "valid"]
     ## List words that can say claim holds, so they praise only what Architect said or asked.
   NOUNS_PRAISED* = [
-    "call", "catch", "choice", "concern", "correction", "decision", "find", "idea", "instinct",
-    "observation", "plan", "point", "question", "reasoning", "request", "ruling", "suggestion",
-    "thought"
+    "argument", "call", "catch", "choice", "concern", "correction", "decision", "feedback",
+    "find", "idea", "insight", "instinct", "job", "observation", "plan", "point", "proposal",
+    "question", "reasoning", "request", "ruling", "suggestion", "thinking", "thought", "work"
   ]
-    ## List nouns for what Architect says, asks or picks.
-  WORDS_LEAD = [
-    "a", "an", "and", "is", "it", "it's", "many", "quite", "so", "such", "that", "that's", "the",
-    "this", "very", "was", "what"
-  ]
+    ## List nouns for what Architect says, asks or picks, each in singular.
+  WORDS_LEAD* = ["a", "an", "and", "is", "many", "quite", "such", "that", "the", "very", "what"]
     ## List words that can stand before word of praise that opens sentence, as in `That is a`.
-  VERBS_BE = ["are", "is", "was", "were"]  ## List verbs that verdict follows, as `You are right`.
-  WORDS_VERDICT = 7  ## Bound words of sentence in which verdict on what is `your` opens.
+  WORDS_ANSWER* = ["ah", "got", "indeed", "it", "oh", "ok", "okay", "understood", "yes"]
+    ## List words of answer that can stand before praise with mark after it, as in `Got it, thanks`.
+  VERBS_BE* = ["are", "is", "was", "were"]  ## List verbs that verdict follows, as `You are right`.
+  WORDS_VERDICT* = 7  ## Bound words of sentence in which verdict on what is `your` opens.
   TABLE_SIGNOFF = "| Item | Evidence, or who acts |"
     ## Spell header row of each table of sign-off, exact; first column reads alone on phone.
   BREAK_SIGNOFF = "---"  ## Open work of sign-off, after its context, as rule line.
@@ -4340,51 +4339,77 @@ func checkQuestionBare*(message: string): seq[Finding] =
       )
 
 
+func wordsAnswered(sentence: string): seq[tuple[text: string, is_closed: bool]] =
+  ## Read words of sentence in lowercase, each with whether mark or end of sentence closes it.
+  ##   Words of answer that open it are left out, as in `Yes, good idea`.
+  let spelled = sentence.toLowerAscii.replace("’", "'").multiReplace(("'re", " are"), ("'s", " is"))
+  for part in spelled.splitWhitespace:
+    let text = part.strip(chars = AllChars - Letters)
+    if text.len > 0:
+      result.add (text, part.strip(chars = {')', '*', '_'})[^1] in {'!', ',', '.', ':', ';'})
+    elif result.len > 0 and part in ["-", "–", "—"]: result[^1].is_closed = true
+  if result.len > 0: result[^1].is_closed = true
+  var past = 0  # Count of words of answer.
+  while past < result.len and result[past].text in WORDS_ANSWER: inc past
+  if past > 0 and result[past - 1].is_closed: result = result[past..^1]
+
+
 func isPraise(sentence: string): bool =
   ## Decide whether sentence praises Architect, or gives thanks, by words that open it.
-  ##   Verdict on work is no praise, as in `The review is good` or `Your draft is right`.
-  ##     So sentence that opens with `The` passes, as `The right choice is b` recommends.
-  func afterLead(words: openArray[string], at: int): int =
+  ##   Question and quote praise nothing.
+  ##   Verdict on work is news, as in `The review is good` or `Your draft is right`.
+  ##   Recommendation is none either, as in `A good plan is b`, so there mark has to close praise.
+  func isGood(word: string): bool = word in WORDS_PRAISE or word in WORDS_TRUE
+    ## Decide whether word praises, beside noun for what Architect says.
+
+  func isPraised(word: string): bool =
+    ## Decide whether word names what Architect says, asks or picks, in plural too.
+    word.strip(leading = false, chars = {'s'}) in NOUNS_PRAISED
+
+  let
+    bare = sentence.strip(chars = {' ', '*', '_'})
+    words = bare.wordsAnswered
+  if words.len == 0 or bare.endsWith('?') or bare[0] in {'>', '"'}: return false
+
+  func afterLead(at: int): int =
     ## Read index of first word from `at` on that neither leads to praise nor strengthens it.
     ##   Adverb is read by its ending, which `lovely` shares.
     result = at
-    while result < words.len and words[result] notin WORDS_PRAISE and
-        (words[result] in WORDS_LEAD or words[result].endsWith("ly")):
+    while result < words.len and words[result].text notin WORDS_PRAISE and
+        (words[result].text in WORDS_LEAD or words[result].text.endsWith("ly")):
       inc result
 
-  let
-    parts = sentence.toLowerAscii.replace("’", "'").splitWhitespace
-    words = parts.mapIt(it.strip(chars = AllChars - Letters)).filterIt(it.len > 0)
-  if words.len == 0 or words[0] == "the": return false
-  let opening = words.afterLead(0)
-  if opening == words.len: return false
-
   # Read thanks, or word of praise that stands alone, as in `Good, that changes it`.
-  if words[opening] in ["thank", "thanks"]: return true
-  let alone = parts.filterIt(it.contains(Letters))[0].strip(chars = {'*', '_'})
-  if words[0] in WORDS_PRAISE and (words.len == 1 or alone[^1] in {'!', ',', '.', ':', ';'}):
-    return true
+  let opening = afterLead(0)
+  if words[0].text == "the" or opening == words.len: return false
+  if words[opening].text in ["thank", "thanks"]:
+    return opening == words.high or words[opening + 1].text != "to"  # `Thanks to` gives cause.
+  if words[0].text in WORDS_PRAISE and words[0].is_closed: return true
 
   # Read words of praise right before their noun, as in `Good and fair point`.
   var after = opening
-  while after < words.len and (words[after] in WORDS_PRAISE or words[after] in WORDS_TRUE):
-    after = words.afterLead(after + 1)
-  if after in opening + 1 ..< words.len and words[after] in NOUNS_PRAISED: return true
+  while after < words.len and words[after].text.isGood: after = afterLead(after + 1)
+  if after in opening + 1 ..< words.len and words[after].text.isPraised:
+    return words[after].is_closed or words[0].text notin ["a", "an"]
 
-  # Read verdict on Architect, as in `You're right`, or on what is `your`.
-  let
-    is_you = words[0] == "you're" or (words.len > 1 and words[0] == "you" and words[1] in VERBS_BE)
-    verbs = (1..<min(words.len, WORDS_VERDICT)).toSeq.filterIt(words[it] in VERBS_BE)
-  if not is_you and (words[0] != "your" or verbs.len == 0): return false
-  let verdict = words.afterLead(
-    if words[0] == "you're": 1
-    elif is_you: 2
-    else: verbs[0] + 1
-  )
-  if verdict >= words.len: return false
-  if is_you: return words[verdict] in WORDS_TRUE
-  words[verdict] in WORDS_PRAISE or
-    (words[verdict] in WORDS_TRUE and words[1..<verbs[0]].anyIt(it in NOUNS_PRAISED))
+  # Read verdict on Architect, as in `You're right`, or praise of what `you` gave.
+  let bound = min(words.len, WORDS_VERDICT)
+  if words[0].text == "you":
+    if (2..<bound).anyIt(words[it-1].text.isGood and words[it].text.isPraised): return true
+    let verdict = afterLead(2)
+    return words.len > 2 and words[1].text in VERBS_BE and verdict < words.len and
+      (words[verdict].text in WORDS_TRUE or
+        (words[verdict].text in WORDS_PRAISE and words[verdict].is_closed))
+
+  # Read verdict on what is `your`, as in `Your idea is good`.
+  if words[0].text != "your": return false
+  for i in 1..<bound:
+    if words[i].text notin VERBS_BE: continue
+    let verdict = afterLead(i + 1)
+    if verdict == words.len or not words[verdict].is_closed: return false
+    return words[verdict].text in WORDS_PRAISE or
+      (words[verdict].text in WORDS_TRUE and words[1..<i].anyIt(it.text.isPraised))
+  false
 
 
 func checkPraise*(texts: openArray[string]): seq[Finding] =
@@ -4392,7 +4417,7 @@ func checkPraise*(texts: openArray[string]): seq[Finding] =
   ##     #1525).
   ##   Each text of turn counts, since case that set rule stood before calls of its turn.
   ##   Costs, logged and refusing nothing:
-  ##     Praise in words outside lists passes, as `I like that`.
+  ##     Praise in other words passes, as `I like that` or `The request is good`.
   ##     Word of praise that judges result reports, as `Good: all tests pass`.
   for text in texts:
     let lines: seq[string] = text.fencedOut.splitLines
