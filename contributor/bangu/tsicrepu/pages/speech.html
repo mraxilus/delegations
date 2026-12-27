@@ -13,10 +13,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @STYLE@
-/* Page: buttons, state, then syllables, in one column. */
-.work { width: 100%; max-width: 860px; margin: 0 auto; padding: 8px 16px 96px; display: grid;
-  gap: 14px; }
+/* Page: buttons, state, then syllables, in one column.
+     Column is as wide as bar, so line of syllables breaks at edge of page alone (#1920). */
+.work { width: 100%; padding: 8px 16px 96px; display: grid; gap: 14px; }
+@media (min-width: 761px) { .work { padding-inline: 32px; } }
 .work > * { min-width: 0; }
+.work > .about { padding-inline: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chip { min-height: 44px; padding-inline: 16px; font-size: 15px; }
 .chip.main { border-color: var(--accent); background: var(--accent); color: var(--bg);

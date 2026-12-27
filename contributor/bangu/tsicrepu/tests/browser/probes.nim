@@ -86,6 +86,28 @@ proc measureHidden*(): int {.importjs: """(() => {
   return Math.round(text.bottom - card.top);
 })()""".}
   ## Count pixels of last syllable that open card hides at end of long page; below 0 where none.
+proc repeatHeard*(count: int) {.importjs: """(count => {
+  const heard = document.getElementById('heard'), own = [...heard.childNodes];
+  window.copies_heard = Array.from({length: count - 1}, () => own.map(node => node.cloneNode(true)))
+    .flat();
+  heard.append(...window.copies_heard);
+})(#)""".}
+  ## Repeat syllables that page wrote, so they fill lines of wide window without minutes of speech.
+proc dropCopies*() {.importjs: "window.copies_heard.forEach(node => node.remove())@".}
+  ## Take copies of `repeatHeard` away again.
+proc roomsLeft*(): seq[float] {.importjs: """(() => {
+  const heard = document.getElementById('heard'), edge = heard.getBoundingClientRect().right;
+  const boxes = [];
+  for (const element of heard.children) {
+    const {left, right} = element.getBoundingClientRect();
+    if (element.matches('.leaf')) boxes.push({left, right});
+    else boxes.at(-1).right = right;
+  }
+  return boxes.flatMap((box, i) => i > 0 && box.left < boxes[i - 1].right - 1
+    ? [edge - boxes[i - 1].right - (box.right - box.left)] : []);
+})()""".}
+  ## List pixels that each line but last leaves free, past what next syllable needs.
+  ##   Mark after syllable counts with it, since browser breaks no line before mark.
 
 
 

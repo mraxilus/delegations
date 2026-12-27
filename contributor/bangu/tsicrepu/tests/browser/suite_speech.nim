@@ -48,6 +48,12 @@ const  #  Fix what each mode reads, and what it expects.
   PEAK_LEAST = 0.8  ## Fix least loudest sample of syllable that card plays, of 1.
   EDGE_MOST = 0.05  ## Fix loudest sample in first and last millisecond of it, since step clicks.
   LIKENESS_LEAST = 0.95  ## Fix least correlation of syllable played with same part of recording.
+  COPIES_HEARD = 40
+    ## Fix how often suite repeats syllables of `SPOKEN` to read lines.
+    ##   Its 7 syllables then fill 10 lines in window of 1920 pixels, and 41 in one of 390.
+  ROOM_MOST = 8.0
+    ## Fix most pixels that line leaves free past what next syllable needs.
+    ##   Space after pause takes 6 of them, and syllable that fits there would still break.
   SHARE_QUIET = 0.5
     ## Fix level of recording that stands for quiet microphone.
     ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
@@ -140,6 +146,29 @@ proc checkPlayed() {.async.} =
   discard byId("card-play").click()
   discard byId("clear").click()
   expectThat countPlaying() == 0, "page that is emptied plays nothing"
+
+
+
+proc checkWidth() =
+  ## Hold that each part is as wide as bar of page, and that line breaks at its edge alone.
+  ##   Fault that it pins: text stopped at 828 pixels in every wider window (#1920).
+  let heard = byId("heard").getBoundingClientRect()
+  for selector in [".brand", ".row", "#status", ".about", ".about summary"]:
+    let left = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().left.to(float)
+    expectThat abs(left - heard.left.to(float)) < 1, "`" & selector & "` starts where text does"
+  for selector in [".tools", ".row", "#status", ".about"]:
+    let right = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().right.to(float)
+    expectThat abs(right - heard.right.to(float)) < 1, "`" & selector & "` ends where text does"
+
+  # Read each line of long text, then take copies away.
+  repeatHeard(COPIES_HEARD)
+  let rooms = roomsLeft()
+  dropCopies()
+  expectThat rooms.len > 0, "long text takes more than one line"
+  if rooms.len == 0: return
+  report "lines\t" & $(rooms.len + 1) & "\t" & $rooms.max
+  expectThat rooms.allIt(it < ROOM_MOST), "line breaks at edge of page alone; got `" & $rooms.max &
+      "` pixels free"
 
 
 
@@ -330,6 +359,7 @@ proc runStretched() {.async.} =
   expectThat $WINDOW.innerWidth.to(int) == width, "window is `" & width & "` wide"
   discard byId("times-open").click()
   await hear(SPOKEN)
+  checkWidth()
   discard DOCUMENT.querySelector(cstring(".leaf.gap")).click()
   DOCUMENT.querySelector(cstring("details")).open = true
   expectThat measureHidden() <= 0, "card hides no syllable at end of page"
