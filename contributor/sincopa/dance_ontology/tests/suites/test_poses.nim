@@ -239,7 +239,7 @@ suite "Internal: Poses":
         (shoulder, held) = (row[Part.Shoulder].get.value, row[Part.Held].get.value)
         gap = 0.5 * (elbow[0] + hand[0]) - 0.5 * (shoulder[0] + held[0])
       if is_clear: check window[MIDDLE].off(Part.Hand, arm[Part.Hand]) < 1e-4
-      else: check gap > 0.08 and gap < 0.14
+      else: check gap > 0.105 and gap < 0.14
 
 
   test "sight that is likelier right pulls harder, and says more":
