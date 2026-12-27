@@ -9,7 +9,7 @@ when compileOption("profiler"):
 
 import std/[random, sequtils, unittest]
 
-import ../../app/teaching/[alignments, passage, readings, sentences, slips, texts]
+import ../../app/teaching/[alignments, readings, sentences, slips, texts]
 import ../../src/tsicrepu
 import ./reader
 
@@ -108,7 +108,7 @@ suite "Internal: Slips":
     for utterance in utterances:
       let
         at = state.rand(1..utterance.sounds.high)
-        foreign = Phone(role: Role.Foreign, is_vowel: state.rand(1) == 0).reading
+        foreign = Phone(role: Role.Foreign, kind: Foreign(state.rand(1))).reading
         extra = utterance.sounds[0..<at] & foreign & utterance.sounds[at..^1]
         found = extra.speak.scores.findSlips(utterance.sounds)
       check found.mapIt((it.fault, it.at, it.reading)) == [(Fault.Extra, at, foreign)]
@@ -121,10 +121,3 @@ suite "Internal: Slips":
     let sounds = "coi munje".toSaid.mapIt(it.reading)
     check newSeqWith(3, SILENCE.toShares).toScores.findSlips(sounds).len == 1
     check newSeq[Shares]().toScores.findSlips(sounds).len == 1
-
-
-  test "File gives run of sentences that it holds":
-    let sentences = PASSAGE.mapIt(it.text.toSaid.mapIt(it.reading))
-    check sentences.concat.speak.scores.findSentences(sentences) == 0..sentences.high
-    for (i, j) in [(0, 0), (0, 1), (0, 11), (3, 3), (5, 8), (20, 28), (28, 28)]:
-      check sentences[i..j].concat.speak.scores.findSentences(sentences) == i..j

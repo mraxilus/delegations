@@ -181,6 +181,7 @@ const  #  Fix size, padding, rounding and opacity of menu's wedges.
     ## Fill wedge that makes nothing at this opacity, drawn rather than dropped.
     ##   Gap is unreadable, and point of fixed compass is that choice never moves.
     ##   High enough that dark chip still reads against dark scene.
+  ALPHA_MENU_WORDS_UNOFFERED* = 0.6  ## Write words of that wedge at this opacity.
 
 
 const  #  Bound solve of two fingers' grip, and place selection menu.
@@ -218,6 +219,20 @@ const  #  Bound solve of two fingers' grip, and place selection menu.
     ## Stand corner of menu pointer opened this far from pointer: beside it, not under it.
   PIXELS_MARGIN_MENU_SELECTION* = 8.0
     ## Keep selection menu at least this far inside view, all of it where no pointer opened it.
+  PIXELS_MENU_SELECTION_WIDEST = 300.0
+    ## Keep this much of view right of menu that pointer opened: picker opens rightward from it.
+  PIXELS_MENU_SELECTION_TALL = 60.0  ## Keep this much under it, for menu itself.
+
+  STEP_COEFFICIENT* = 0.1  ## Move coefficient, or size of point, by this much for each arrow key.
+  STEP_DISTANCE* = 0.5  ## Move distance of camera by this much, likewise, in units of scene.
+  STEP_LENS* = 1.0  ## Move field of view by this much, likewise, in degrees.
+  PIXELS_STEP_DRAG* = 10.0  ## Move number by one step for each this many pixels it is dragged.
+  PIXELS_DRAG_LEAST* = 6.0  ## Take press on number for drag once pointer has moved this far.
+
+  MILLISECONDS_TIP* = 500  ## Say what control does once pointer has rested on it this long.
+  PIXELS_TIP_RIGHT = 12.0  ## Stand those words this far right of pointer.
+  PIXELS_TIP_BELOW = 18.0  ## Stand them this far under it, clear of its arrow.
+  PIXELS_TIP_ABOVE = 10.0  ## Stand them this far over it, where view has no room under it.
 
 
 
@@ -639,6 +654,31 @@ func pointMenuHung*(
     half = width_menu / 2
   result.x = max(margin + half, min(width - margin - half, anchor.x))
   result.y = max(margin + height_menu, min(height - margin, anchor.y - PIXELS_LIFT_MENU_SELECTION))
+
+
+func pointMenuBeside*(corner: ScreenPosition; width, height: float): ScreenPosition =
+  ## Hold top left corner of menu that pointer opened inside view, with room for its widest state.
+  ##   Written field by field, never assigned whole, as `pointMenuHung` is.
+  let margin = PIXELS_MARGIN_MENU_SELECTION
+  result.x = max(margin, min(corner.x, width - PIXELS_MENU_SELECTION_WIDEST))
+  result.y = max(margin, min(corner.y, height - PIXELS_MENU_SELECTION_TALL))
+
+
+func pointTipBeside*(
+  pointer: ScreenPosition; width, height, width_tip, height_tip: float
+): ScreenPosition =
+  ## Place top left corner of words that say what control under pointer does.
+  ##   Under pointer, and over it where view ends too soon; whole box stays inside view.
+  ##   Written field by field, never assigned whole, as `pointMenuHung` is.
+  let
+    margin = PIXELS_MARGIN_MENU_SELECTION
+    below = pointer.y + PIXELS_TIP_BELOW
+  # Stand on whole pixels, so border of box is sharp.
+  result.x = floor(max(margin, min(pointer.x + PIXELS_TIP_RIGHT, width - margin - width_tip)))
+  result.y = floor(
+    if below + height_tip <= height - margin: below
+    else: max(margin, pointer.y - PIXELS_TIP_ABOVE - height_tip)
+  )
 
 
 func toDrag*(choice: DragChoice): Option[DragOperation] =

@@ -99,7 +99,7 @@ proc main(): int =
       held[Teacher.Speaker].add paramStr(6) / "held.binpb"
       if min(taught[Teacher.Speaker].len, held[Teacher.Speaker].len) == 0:
         raise newException(ValueError, "Speaker should have right readings; got none.")
-    course = initCourse(paramStr(1), paramStr(2).toPhones)
+    course = initCourse(paramStr(1), paramStr(2).readFile.toPhones)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1

@@ -271,25 +271,22 @@ suite "Internal: Commands":
 
 
   test "find prints tag holding `se ciska` inside longer tanru first, and reports what ranks":
-    # Output renders lujvo, which misses form of CLL 4.12 under JavaScript (#1635).
-    when defined(js): skip()
-    else:
-      var written = indexSample()
-      written.addTags("letter", [readTag("veirselci'a").tag])
-      let selcia = run(["find", "selci'a"], written)
-      check selcia.output == "letter\tveirselci'a\n"  # tag holding `se ciska` inside longer tanru
-      check selcia.report == "`selci'a` reads as tag `se+ciska`, matched by its gismu; things " &
-          "whose tag holds `se+ciska` unchanged come first.\n"  # report names tanru unit that ranks
-      let selcia_vreji = run(["find", "selci'a", "vreji"], written)
-      check selcia_vreji.output ==
-          "letter\tveirselci'a\nnotes\tdatnyvei\n"  # ruling: both terms first, then `vreji` alone
-      check selcia_vreji.report.splitLines[0] == "`selci'a` reads as tag `se+ciska`, matched " &
-          "by its gismu; things whose tag holds `se+ciska` unchanged come first among things " &
-          "meeting same count of terms."  # rank orders each count of terms apart
-      let cancel = run(["find", "selselci'a"], written)
-      check cancel.output == selcia.output  # `selselci'a` finds what its gismu find
-      check cancel.report == "`selselci'a` reads as tag `se+se+ciska`, matched by its gismu; " &
-          "its cmavo only group or cancel, so nothing comes first.\n"  # two `se` cancel (12.11)
+    var written = indexSample()
+    written.addTags("letter", [readTag("veirselci'a").tag])
+    let selcia = run(["find", "selci'a"], written)
+    check selcia.output == "letter\tveirselci'a\n"  # tag holding `se ciska` inside longer tanru
+    check selcia.report == "`selci'a` reads as tag `se+ciska`, matched by its gismu; things " &
+        "whose tag holds `se+ciska` unchanged come first.\n"  # report names tanru unit that ranks
+    let selcia_vreji = run(["find", "selci'a", "vreji"], written)
+    check selcia_vreji.output ==
+        "letter\tveirselci'a\nnotes\tdatnyvei\n"  # ruling: both terms first, then `vreji` alone
+    check selcia_vreji.report.splitLines[0] == "`selci'a` reads as tag `se+ciska`, matched " &
+        "by its gismu; things whose tag holds `se+ciska` unchanged come first among things " &
+        "meeting same count of terms."  # rank orders each count of terms apart
+    let cancel = run(["find", "selselci'a"], written)
+    check cancel.output == selcia.output  # `selselci'a` finds what its gismu find
+    check cancel.report == "`selselci'a` reads as tag `se+se+ciska`, matched by its gismu; " &
+        "its cmavo only group or cancel, so nothing comes first.\n"  # two `se` cancel (12.11)
 
 
   test "find shows book of Alice's Adventures in Wonderland, though one term finds nothing":

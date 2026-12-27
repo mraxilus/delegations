@@ -10,8 +10,10 @@
 ##   | `drawn`       | pixra pa jufra                                                              |
 ##   | `relabeled`   | punji ro cmene poi pa linji cu ganra ke'a                                   |
 ##   | `streamed`    | punji pa valsi le selci'a ca ro nu denpa                                    |
+##   | `paced`       | cuxna le ni le papri cu sutra benji                                         |
 ##   | `formed`      | cuxna le tarmi be le tricu                                                  |
 ##   | `spoke`       | cuxna le bangu be le papri                                                  |
+##   | `timedAnew`   | cfari pa cnino nu merli lo temci to `speed.nim` toi                         |
 ##   | `wired`       | jitro ro batke                                                              |
 ##   |---------------|-----------------------------------------------------------------------------|
 ##
@@ -33,19 +35,70 @@
 ##   .i le papri cu pixra pa jufra ca lo nu ri jibni to `IntersectionObserver` toi
 ##   .i ba bo lo nu ri darno cu vimcu le pixra gi'e ralte le ni ri sraji
 ##   .i jdima fa lo nu pa jufra poi na pu jibni cu cenba le ni sraji ca lo nu ri se pixra
+##
+## ni'o `tallier` cu merli lo temci ca lo nu le pagbu po'u `speed` cu kalri po'o to `VII.4` toi
+##   .i le nu kalri cu rinka lo nu le genturfa'i cu rapli tcidu le mulno selci'a
+##   .i se ki'u bo pa nu danre cu banzu lo nu le prenu cu viska lo temci
+##   .i jdima fa lo nu pa clani selci'a cu se tcidu re roi
+##   .i ca lo nu merli pa selci'a kei le genturfa'i cu tcidu ta'i le porsi be le selci'a po'o
+##   .i jdima fa lo nu pa ju'agri poi co'a jibni le se viska cu denpa ro purci ju'agri
+##   .i no nu pixra le vi pagbu cu nenri pa temci va'o lo nu no da cuxna pa bangu ca lo nu benji
+##   .i ki'u bo le papri cu pixra le pagbu ca lo nu no valsi cu denpa
+##   .i le temci be lo nu pa valsi cu se tcidu cu vasru le temci be lo nu benji fi le gunka
+##   .i ku'i le gunka cu merli le temci be pa jufra to `timings.nim` toi
+##   .i se ki'u bo le nu merli cu rinka no nu tcidu
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, math, options, sequtils, strutils]
+
+from crier import GroupNotice
+import tallier except Part, Row, Task
 
 import ../javascript/[bridge, live_text]
-import ../ricysoho/[layers, nif, samples, style, terms]
-import ./[captions, tree]
+import ../ricysoho/[layers, nif, samples, style, terms, timings]
+import ./[captions, markup, pace, speed, tree]
+
+static: doAssert IS_TIMED, "le papri cu bilga lo ka merli le temci pe ro jufra .i ko pilno " &
+    "`-d:ricysoho.timed`"
 
 
 type
   Form* {.pure.} = enum  ## le tarmi be le tricu
     Bars = "bars", Boxes = "boxes", Nif = "nif"
+
+  Stage {.pure.} = enum  ## le klesi be lo temci poi `tallier` cu merli ke'a
+    Word  ## lo nu pa valsi cu klama kei ku bi'o lo nu le tricu be le valsi cu se pixra
+    Text  ## lo nu le genturfa'i cu tcidu pa mulno selci'a kei .e lo nu le papri cu pixra
+    Drawing  ## lo nu le papri cu pixra
+
+  Arrival = object  ## pa valsi poi klama gi'e na pu se pixra
+    name: string
+    place: int  ## le namcu be le valsi
+    ms_from: float
+      ## le tcika be lo nu le valsi cu bilga lo ka klama
+      ##   .i va'o lo nu le papri cu lerci kei le valsi cu klama ba ri
+    opening: Option[Opening]  ## no da va'o lo nu `tallier` na ka'e ralte le valsi
+    id: Option[int]  ## le ju'agri poi vasru le valsi
+    finish: int  ## le fanmo be le valsi ne'i le ju'agri
+    is_timed: bool
+      ## xu le temci be le valsi cu se jarco
+      ##   .i na go'i va'o lo nu no da ka'e viska le papri ca lo nu le valsi cu denpa
+
+  Clocked = object  ## ro se merli poi le pagbu po'u `speed` cu jarco ke'a
+    run: Run
+    pace: Pace  ## le prenu poi le papri cu simsa ke'a ca lo nu benji le se merli
+    is_asked: bool  ## xu le genturfa'i cu nitcu lo nu tcidu le mulno selci'a
+    is_reading: bool  ## xu le genturfa'i ca'o tcidu le mulno selci'a
+    is_due: bool  ## xu le papri cu pixra le pagbu ca le bavla'i nu jarco
+    timed: seq[Timed]  ## ro valsi .a ro jufra
+    arrivals: seq[Arrival]  ## ro valsi poi denpa ta'i le porsi be lo nu klama
+    opening: Opening  ## le mulno selci'a poi le genturfa'i ca'o tcidu
+    ms_whole: float  ## le temci be lo nu tcidu le mulno selci'a
+    spent: seq[Spent]  ## ro temci pe le ju'agri poi le genturfa'i ca'o tcidu
+    ms_frame: float
+      ## le tcika be lo nu le romoi valsi cu mulno
+      ##   .i `frame` pe `tallier` cu cfari ca le mintu tcika
 
   Paragraph = object
     ## pa ju'agri be le selci'a
@@ -55,6 +108,7 @@ type
     is_live: bool  ## xu le ju'agri cu zvati le selci'a ca
     is_read: bool  ## xu `parts` cu tcidu `text`
     is_near: bool  ## xu le ju'agri cu jibni le se viska
+    is_again: bool  ## xu le genturfa'i cu rapli tcidu le ju'agri poi pu se pixra
     parts: seq[Part]
     bounds: seq[Slice[int]]
     shown: string  ## le selci'a poi `parts` cu krasi ke'a
@@ -93,8 +147,15 @@ type
       ## le te kancu be lo nu benji be'o poi pu cfari
       ##   .i lo cnino cu sisti le slabu
     is_streaming: bool
+    pace: Option[Pace]
+      ## le prenu poi le papri cu simsa ke'a lo ka sutra ca lo nu benji
+      ##   .i no da va'o lo nu no da pu cuxna
+    due: Option[float]
+      ## le tcika be lo nu le bavla'i valsi cu bilga lo ka klama
+      ##   .i no da va'o lo nu le nu benji cu cfari za'u re'u
     text_streamed: cstring  ## le mulno selci'a be lo nu benji
     at_error: int  ## le stuna'u be le srera poi le batke cu muvdu fi ke'a ca le romoi
+    clocked: Clocked
 
 
 const  # lo stodi pe le papri
@@ -113,15 +174,18 @@ const  # lo stodi pe le papri
   ROW_LABELED = cstring("14px")  ## le ni pa linji poi se cmene cu sraji
   ROW_BARE = cstring("7px")  ## le ni pa linji poi na se cmene cu sraji
   GAP_LABEL = 6.0  ## le kunti poi jbini pa cmene .e le fanmo be le linji
+  ACTS_AT_ONCE = 8  ## lo ni lo valsi cu ka'e denpa ne'i `tallier` to `SPANS_MAX` toi
 
 
 var
-  PAUSE_STREAM* = 140
-    ## le temci poi jbini re valsi ca lo nu benji
+  PAUSE_STREAM* = none(int)
+    ## le temci poi jbini re valsi ca lo nu lo cipra cu jitro le papri
     ##   .i se cenba ki'u lo nu lo cipra cu denpa no temci to `IX.12` toi
+    ##   .i no da va'o lo nu no cipra cu jitro
   STATE = StatePage(id_edited: -1, held: Held(id: -1))  ## le ca tcini be le papri
   WIDTHS_LABEL: array[Category, float]
     ## le ni ro cmene be lo linji cu ganra ta'i le bangu poi se cuxna to `measured` toi
+  TALLY: Tally[Stage]  ## le merli be lo temci
 
 
 let
@@ -188,6 +252,9 @@ proc pushLive(reader: JsObject, piece: cstring): Future[JsObject] {.importjs: "#
 proc finishLive(reader: JsObject): Future[JsObject] {.importjs: "#.finish()".}
   ## fanmo le selci'a be le genturfa'i
   ##   .i lo korbi be `JS`
+proc timeLive(reader: JsObject, is_on: bool) {.importjs: "#.time(#)".}
+  ## co'a ja co'u cpedu lo temci be ro jufra
+  ##   .i lo korbi be `JS`
 proc linesNif(nif: cstring): seq[cstring] {.importjs: "#.split('\\n').filter(Boolean)".}
   ## ro linji poi na kunti
   ##   .i lo korbi be `JS`
@@ -198,15 +265,29 @@ proc cut(text: cstring, at: int): cstring {.importjs: "#.slice(0, #)".}
   ## le selci'a poi lidne `at` ta'i `UTF-16`
   ##   .i lo korbi be `JS`
 proc scrollToEnd(host: JsObject) {.importjs: "#.scrollIntoView({block: 'end'})".}
-  ## muvdu le papri lo nu le fanmo be pa dacti cu se viska
+  ## gasnu lo nu le papri cu muvdu kei lo nu le fanmo be pa dacti cu se viska
   ##   .i lo korbi be `JS`
 proc paused(milliseconds: int): Future[void] {.importjs:
   "new Promise(function(resolve) { setTimeout(resolve, #); })".}
   ## denpa pa temci
   ##   .i lo korbi be `JS`
+proc isUnseen(): bool {.importjs: "(document.hidden)".}
+  ## xu no da ka'e viska le papri ki'u lo nu lo drata papri cu se jarco
+  ##   .i lo korbi be `JS`
+proc shownAnew(): Future[void] {.importjs:
+  "new Promise(function(resolve) { document.addEventListener('visibilitychange', " &
+  "function() { resolve(); }, {once: true}); })".}
+  ## denpa lo nu le papri cu co'a ja co'u ka'e se viska
+  ##   .i lo korbi be `JS`
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## denpa le bavla'i nu jarco
+  ##   .i lo korbi be `JS`
+proc onFrame(then: proc()) {.importjs: "requestAnimationFrame(function() { #(); })".}
+  ## gasnu ca le bavla'i nu jarco
+  ##   .i lo korbi be `JS`
+proc clock(): float {.importjs: "performance.now()".}
+  ## le cabna tcika ta'i le mintu junla be `tallier`
   ##   .i lo korbi be `JS`
 proc initObserver(seen: proc(entries: seq[JsObject]), margin: cstring): JsObject {.importjs:
   "new IntersectionObserver(#, {rootMargin: #})".}
@@ -242,8 +323,170 @@ template paragraph(id: int): untyped = STATE.paragraphs[id]
   ## pa ju'agri secau lo nu fukpi ri ne'i `JavaScript`
 
 
+proc paceSet(): Pace = STATE.pace.get(PACE_FASTEST)
+  ## le prenu poi le papri cu simsa ke'a lo ka sutra
+  ##   .i va'o lo nu no da pu cuxna kei le papri cu simsa le prenu poi traji lo ka sutra
+
+
 proc said(message: Message): cstring = cstring(MESSAGES[message][STATE.language])
   ## le selci'a be pa se cusku ta'i le bangu poi se cuxna
+
+
+
+#[ ni'o ni'o ni'o lo temci ]#
+
+proc clockedShown() =
+  ## pixra le pagbu po'u `speed`
+  ##   .i le cartu poi kalri cu stali lo ka kalri
+  if not TALLY.isMeasuring: return
+  template own: untyped = STATE.clocked
+    ## sinxa le se merli ki'u lo nu `let` cu fukpi le se merli
+  let
+    host = byId("times")
+    was_open = not host.querySelector("details[open]").isNull
+    all = own.timed.sortedByIt(it.place)  # lo valsi cu ka'e fanmo ta'i lo fatne porsi
+  host.innerHTML = cstring(
+    if own.is_asked or own.is_reading: toHtmlNote(Message.Timing, STATE.language)
+    else: toHtmlSpeed(own.run, all, own.ms_whole, own.pace, STATE.language) &
+      toHtmlStep(TALLY.instrument.ms_step, STATE.language))
+  let table = host.querySelector("details")
+  if was_open and not table.isNull: table.attribute("open", "")
+
+
+proc clockedDue() =
+  ## pixra le pagbu po'u `speed` ca le bavla'i nu jarco poi no valsi cu denpa ca ke'a
+  ##   .i se ki'u bo le nu pixra le pagbu cu nenri no temci
+  if STATE.clocked.is_due: return
+  STATE.clocked.is_due = true
+  onFrame(proc() =
+    STATE.clocked.is_due = false
+    if STATE.clocked.arrivals.len == 0: clockedShown())
+
+
+proc framed() =
+  ## cfari pa cnino `frame` pe `tallier` gi'e fanmo le purci
+  ##   .i pa `frame` cu cfari ca lo nu pa valsi cu mulno gi'e fanmo ca lo nu le bavla'i cu mulno
+  ##   .i se ki'u bo pa `frame` cu vasru no nu pixra lo purci valsi
+  TALLY.frame
+  STATE.clocked.ms_frame = clock()
+
+
+proc timedAnew(run: Run, is_asked = false) =
+  ## vimcu ro temci gi'e cfari pa cnino nu merli
+  TALLY.stop
+  TALLY.start(is_counting = false)
+  STATE.clocked = Clocked(run: run, pace: paceSet(), is_asked: is_asked)
+  if run == Run.Words: framed()
+  clockedShown()
+
+
+proc forgot() =
+  ## vimcu ro temci
+  ##   .i no da fasnu ca ro nu ciska poi bavla'i ki'u lo nu no temci cu zasti
+  if STATE.clocked == Clocked(): return
+  STATE.clocked = Clocked()
+  clockedShown()
+
+
+proc opened() =
+  ## `tallier` cu cfari le temci be ro valsi poi `tallier` ka'e ralte ke'a
+  ##   .i pa valsi poi `tallier` na ka'e ralte ke'a cu cfari ca lo nu pa pu valsi cu fanmo
+  ##   .i ku'i `ms_from` cu ralte le tcika be lo nu le valsi cu bilga lo ka klama
+  for k in 0 ..< min(STATE.clocked.arrivals.len, ACTS_AT_ONCE):
+    template arrival: untyped = STATE.clocked.arrivals[k]
+    if arrival.opening.isNone:
+      arrival.opening = some(TALLY.begin(Stage.Word, arrival.ms_from))
+
+
+proc arrived(name: string, place: int, due: float) =
+  ## pa valsi cu klama
+  ##   .i `due` cu tcika lo nu le valsi cu bilga lo ka klama
+  if not TALLY.isMeasuring: return
+  STATE.clocked.arrivals.add Arrival(name: name, place: place, ms_from: due, is_timed: true)
+  opened()
+
+
+proc hidden() =
+  ## co'u ka'e viska le papri
+  ##   .i le temci be ro valsi poi denpa na se jarco ki'u lo nu le samtci cu jarco no pixra ca la'e
+  ##       di'u
+  ##   .i le nu benji cu cfari za'u re'u ca lo nu le papri cu se viska to `streamed` toi
+  STATE.due = none(float)
+  for k in 0 ..< STATE.clocked.arrivals.len: STATE.clocked.arrivals[k].is_timed = false
+
+
+proc located() =
+  ## punji le stuzi be le romoi valsi noi klama
+  if STATE.clocked.arrivals.len == 0: return
+  let id = STATE.order[^1]
+  STATE.clocked.arrivals[^1].id = some(id)
+  STATE.clocked.arrivals[^1].finish = paragraph(id).text.len
+
+
+proc isDrawn(arrival: Arrival): bool =
+  ## xu le tricu be pa valsi ca se pixra
+  if arrival.id.isNone: return false
+  let id = arrival.id.get
+  paragraph(id).is_read or STATE.held.id == id and STATE.held.text.len >= arrival.finish
+
+
+proc drawnWords() =
+  ## fanmo le temci be ro valsi poi le tricu be ke'a ca se pixra
+  ##   .i le temci be lo nu pixra lo purci valsi cu cmima le nu denpa
+  ##   .i se ki'u bo le vi temci na cmima le nu pixra le vi valsi
+  template all: untyped = STATE.clocked.arrivals
+  if not all.anyIt(it.isDrawn): return
+  let ms_frame = STATE.clocked.ms_frame
+  framed()
+  let ms_drawn = TALLY.reading(Unit.Frame).get.rows[Stage.Drawing].whole[Measure.Time].get(0)
+  var k = 0
+  while k < min(all.len, ACTS_AT_ONCE):
+    if not all[k].isDrawn:
+      inc k
+      continue
+    TALLY.finish(all[k].opening.get)
+    let
+      taken = TALLY.reading(Unit.Act).get
+      ms = taken.whole[Measure.Time].get(0)
+      ms_drawing =
+        if all[k].ms_from <= ms_frame: ms_drawn
+        else: taken.rows[Stage.Drawing].whole[Measure.Time].get(0)
+    if all[k].is_timed:
+      STATE.clocked.timed.add Timed(name: all[k].name, place: all[k].place, words: 1,
+          ms_reading: ms - ms_drawing, ms_drawing: ms_drawing)
+    all.delete(k)
+    opened()
+  clockedDue()
+
+
+proc readStatements(id: int) =
+  ## jmina le temci be ro jufra pe pa ju'agri poi pu se tcidu
+  ##   .i le porsi be lo nu tcidu cu du le porsi be le selci'a to `nextUnread` toi
+  if STATE.clocked.is_reading and paragraph(id).is_read:
+    STATE.clocked.timed.add paragraph(id).parts.toTimed(
+      paragraph(id).text, STATE.clocked.spent, STATE.clocked.timed.len)
+  STATE.clocked.spent.setLen(0)
+
+
+proc begunText() =
+  ## le genturfa'i cu rapli tcidu ro ju'agri
+  ##   .i ro pixra poi zasti cu stali
+  for id in STATE.order:
+    paragraph(id).is_again = paragraph(id).is_read or paragraph(id).is_again
+    paragraph(id).is_read = false
+  STATE.held.id = -1
+  STATE.clocked.is_asked = false
+  STATE.clocked.is_reading = true
+  STATE.clocked.opening = TALLY.begin(Stage.Text)
+
+
+proc finishedText() =
+  ## le mulno selci'a pu se tcidu
+  if not STATE.clocked.is_reading: return
+  TALLY.finish(STATE.clocked.opening)
+  STATE.clocked.ms_whole = TALLY.reading(Unit.Act).get.whole[Measure.Time].get(0)
+  STATE.clocked.is_reading = false
+  clockedShown()
 
 
 
@@ -325,7 +568,7 @@ proc drawn(id, k: int) =
   template part: untyped = paragraph(id).parts[k]
   let host = paragraph(id).hosts[k]
   host.className = cstring("part")
-  host.toggled("open", part.faults.anyIt(it.level == Level.Unfinished))
+  host.toggled("open", part.faults.anyIt(it.level == GroupNotice.Incomplete))
   host.removeAttribute("style")
   host.hidden = isHidden(id, k)
   paragraph(id).is_drawn[k] = true
@@ -379,7 +622,7 @@ proc counted() =
   button.textContent = cstring(STATE.language.errors(count))
 
 
-proc shown(id: int, is_whole: bool) =
+proc arranged(id: int, is_whole: bool) =
   ## pixra le se tcidu be pa ju'agri
   ##   .i va'o lo nu `is_whole` na jetnu kei ro stodi jufra po'o cu se pixra
   ##   .i le selci'a poi na pu se pixra cu cnita ri
@@ -416,11 +659,12 @@ proc shown(id: int, is_whole: bool) =
   var finish = 0  # le stuzi poi se lidne ro stodi jufra
   for k in 0 ..< count:
     own.count_words += own.parts[k].words.len
-    own.count_errors += own.parts[k].faults.countIt(it.level == Level.Refused)
+    own.count_errors += own.parts[k].faults.countIt(it.level == GroupNotice.Manual)
     finish = max(finish, bounds[k].b + 1)
   own.bounds = bounds
   own.shown = own.text
   own.is_read = is_whole and STATE.held.text.len == own.text.len
+  own.is_again = false
   own.rest.hidden = own.is_read
   own.rest.textContent =
     if own.is_read: cstring("") else: cstring(own.text[finish .. ^1].strip)
@@ -444,6 +688,12 @@ proc shown(id: int, is_whole: bool) =
   if is_followed: byId("tree").scrollToEnd()
 
 
+proc shown(id: int, is_whole: bool) =
+  ## pixra le se tcidu be pa ju'agri gi'e merli le temci be le nu pixra
+  TALLY.stage(Stage.Drawing): arranged(id, is_whole)
+  if is_whole: drawnWords()
+
+
 proc seen(entries: seq[JsObject]) =
   ## pixra ro jufra poi co'a jibni le se viska gi'e vimcu le pixra be ro jufra poi co'a darno
   ##   .i le samtci cu dunda le stuzi be ro dacti
@@ -464,6 +714,11 @@ proc seen(entries: seq[JsObject]) =
       drawn(id, k)
       fresh.add (id, k)
     else: plain(id, k, entry.boundingClientRect.height.to(float))
+
+  # pa nu dunda cu ka'e vasru so'o tcini be pa jufra
+  #   .i le romoi po'o cu ca jetnu
+  #   .i ki'u bo pa jufra poi le pixra be ke'a ba'o se vimcu cu ponse no stuzi be lo cmene
+  fresh.keepItIf(paragraph(it[0]).is_drawn[it[1]])
   relabeled(fresh)
 
 
@@ -478,11 +733,12 @@ proc redrawn() =
   ## pixra ro jufra poi ca se pixra ku'o ta'i le cnino tarmi .a le cnino bangu
   ##   .i le ni ro drata jufra cu sraji cu cenba
   ##   .i se ki'u bo le papri cu vimcu ri
-  let shown = allDrawn()
-  for id in STATE.order:
-    for host in paragraph(id).hosts: host.removeAttribute("style")
-  for (id, k) in shown: drawn(id, k)
-  relabeled(shown)
+  TALLY.stage(Stage.Drawing):
+    let shown = allDrawn()
+    for id in STATE.order:
+      for host in paragraph(id).hosts: host.removeAttribute("style")
+    for (id, k) in shown: drawn(id, k)
+    relabeled(shown)
 
 
 
@@ -491,12 +747,17 @@ proc redrawn() =
 proc nextUnread(): int =
   ## le namcu be le ju'agri poi se tcidu ca le bavla'i
   ##   .i li -1 va'o lo nu ro ju'agri pu se tcidu
+  ##   .i ca lo nu merli pa selci'a kei le porsi be le selci'a po'o cu jdice
+  ##   .i ki'u bo pa ju'agri poi co'a jibni le se viska cu da'i cfipu le porsi be lo mokca
+  let is_timed = STATE.clocked.is_reading
   result = STATE.id_edited
-  if result >= 0 and paragraph(result).is_live and not paragraph(result).is_read: return
+  if not is_timed and result >= 0 and paragraph(result).is_live and
+      not paragraph(result).is_read:
+    return
   result = -1
   for id in STATE.order:
     if paragraph(id).is_read: continue
-    if paragraph(id).is_near: return id
+    if is_timed or paragraph(id).is_near: return id
     if result < 0: result = id
 
 
@@ -515,6 +776,10 @@ proc applied(change: JsObject) =
   let (at, text) = (change.at.to(int), change.text.to(cstring))
   STATE.held.nif = STATE.held.nif.cut(at) & text
   STATE.held.tail = change.tail.to(cstring)
+  if STATE.clocked.is_reading:
+    let times = change.times.to(seq[float])  # le stuzi ce'o le temci be ro pagbu
+    for k in countup(0, times.high, 2):
+      STATE.clocked.spent.add Spent(start: int(times[k]), ms: times[k+1])
   STATE.held.ahead = min(STATE.held.ahead, STATE.held.ends.settle(at, text.linesNif))
 
 
@@ -538,6 +803,7 @@ proc readOne(id: int) {.async.} =
   ##   .i ki'u bo lo nu tcidu le fanmo cu rapkra pa nu sitna poi na pu se fanmo
   ##   .i va'o lo nu pa drata ju'agri cu se tcidu .a lo nu le nu benji cu sisti kei le fanmo cu se
   ##       tcidu
+  STATE.reader.timeLive(STATE.clocked.is_reading)
   let id_held = STATE.held.id
   if id_held >= 0 and id_held != id and not STATE.held.is_ended and paragraph(id_held).is_read:
     await ended()
@@ -557,7 +823,8 @@ proc readOne(id: int) {.async.} =
     STATE.held.text.add piece
     inc count_pieces
     if not paragraph(id).text.startsWith(STATE.held.text) or nextUnread() != id: return
-    if count_pieces > PIECES_WHOLE and STATE.held.text.len < text.len:
+    if count_pieces > PIECES_WHOLE and STATE.held.text.len < text.len and
+        not paragraph(id).is_again:
       shown(id, is_whole = false)
       counted()
   if is_growing: shown(id, is_whole = true)
@@ -569,11 +836,16 @@ proc readAll() {.async.} =
   if STATE.is_reading: return
   STATE.is_reading = true
   while true:
+    if STATE.clocked.is_asked:
+      begunText()
+      counted()
     let id = nextUnread()
     if id < 0: break
     await readOne(id)
+    readStatements(id)
     counted()
   STATE.is_reading = false
+  finishedText()
   counted()
 
 
@@ -610,10 +882,16 @@ proc emptied() =
   discard byId("tree").appendChild(empty)
 
 
-proc typed(text: string) =
+proc typed(text: string, is_timed = false) =
   ## le papri cu tcidu pa cnino selci'a
   ##   .i ro ju'agri poi na cenba cu ralte le tricu be vo'a
   ##   .i pa ju'agri poi se galfi cu jarco le pu tricu ca le nu tcidu to `isEdited` toi
+  ##
+  ## ni'o va'o lo nu `is_timed` cu jetnu kei le papri cu merli pa mulno cnino selci'a po'o
+  ##   .i ki'u bo pa se galfi cu se tcidu fi le stuzi be le nu galfi
+  ##   .i se ki'u bo le temci be le se galfi cu sinxa no pagbu be le selci'a
+  ##   .i pa selci'a cu cnino va'o lo nu no ju'agri be ri cu stali
+  ##   .i ku'i lo nu fendi pa ju'agri .a lo nu jorne re ju'agri cu galfi po'o
   let
     after = text.paragraphs.mapIt(text[it])
     (ahead, behind) = kept(STATE.order.mapIt(paragraph(it).text), after)
@@ -622,6 +900,11 @@ proc typed(text: string) =
     count_old = before.len - ahead - behind
     count_new = after.len - ahead - behind
   if before.len == 0: host.textContent = ""
+  if is_timed and TALLY.isMeasuring and count_old + count_new > 0:
+    if ahead + behind > 0 or after.len == 0 or
+        (min(before.len, after.len) == 1 and isEdited(paragraph(before[0]).text, after[0])):
+      forgot()
+    else: timedAnew(Run.Statements, is_asked = true)
 
   # ro ju'agri poi se galfi cu ralte le dacti be vo'a
   #   .i ro cnino cu ponse pa cnino dacti
@@ -632,6 +915,7 @@ proc typed(text: string) =
       middle.add before[ahead + k]
       paragraph(middle[^1]).text = fresh
       paragraph(middle[^1]).is_read = false
+      paragraph(middle[^1]).is_again = false
     else:
       if k < count_old: dropParagraph(before[ahead + k])
       middle.add addParagraph(fresh)
@@ -687,8 +971,18 @@ func startsWord(text: string): seq[int] =
 
 proc streamed() {.async.} =
   ## punji pa valsi le selci'a ca ro nu denpa
+  ##   .i lo nu cuxna pa ni sutra cu galfi ro nu denpa poi bavla'i
   ##   .i le papri cu muvdu lo nu le romoi jufra cu se viska va'o lo nu ri pu se viska to `shown`
   ##       toi
+  ##
+  ## ni'o ro valsi cu ponse pa tcika poi na ckini lo nu gunka
+  ##   .i ki'u bo pa prenu cu tavla ji'a ca lo nu le papri cu lerci
+  ##   .i se ki'u bo pa masno valsi cu na rinka lo nu le temci be le bavla'i cu simlu lo ka tordu
+  ##   .i ji'a lo cmalu temci poi ro nu denpa cu jmina ke'a na binxo lo barda temci
+  ##
+  ## ni'o no valsi cu klama ca lo nu no da ka'e viska le papri
+  ##   .i ki'u bo lo samtci cu curmi pa nu denpa ca ro snidu po'o ca la'e di'u
+  ##   .i se ki'u bo va'o lo drata so'i valsi cu klama ca pa mokca ca lo nu le papri cu se viska
   let
     field = byId("source")
     text = $field.value.to(cstring)
@@ -700,11 +994,24 @@ proc streamed() {.async.} =
   field.readOnly = true
   byId("stream").textContent = said(Message.Halt)
   typed("")
+  if TALLY.isMeasuring: timedAnew(Run.Words)
+  STATE.due = none(float)
+  var
+    place = 0
+    start = 0
   for at in text.startsWord:
+    inc place
+    let due = if STATE.due.isSome: STATE.due.get else: clock()
     field.value = cstring(text[0 ..< at])
     field.scrollTop = field.scrollHeight
+    arrived(text[start ..< at].strip, place, due)
     typed(text[0 ..< at])
-    await paused(PAUSE_STREAM)
+    located()
+    start = at
+    let due_next = due + float(PAUSE_STREAM.get(paceSet().pause))
+    STATE.due = some(due_next)
+    await paused(max(0, int(ceil(due_next - clock()))))
+    while isUnseen(): await shownAnew()
     if mine != STATE.count_streams: return
   stopped()
 
@@ -716,7 +1023,37 @@ proc written(text: cstring) =
   ## basti le selci'a be le prenu
   halted()
   byId("source").value = text
-  typed($text)
+  typed($text, is_timed = true)
+
+
+proc folded() =
+  ## merli lo temci ca lo nu le pagbu po'u `speed` cu kalri po'o
+  ##   .i le genturfa'i cu rapli tcidu le mulno selci'a va'o lo nu no valsi cu se benji
+  if not byId("speed").open.to(bool):
+    TALLY.stop
+    STATE.clocked = Clocked()
+    byId("times").textContent = ""
+    return
+  if TALLY.isMeasuring: return
+  if STATE.is_streaming: timedAnew(Run.Words)
+  else:
+    timedAnew(Run.Statements, is_asked = STATE.order.len > 0)
+    discard readAll()
+
+
+proc pacedAnew() =
+  ## jarco le prenu poi le papri cu simsa ke'a lo ka sutra
+  for button in DOCUMENT.queryAll("[data-pace]"):
+    button.attributeIs("aria-pressed", $button.dataset.pace.to(cstring) == $paceSet())
+  clockedDue()
+
+
+proc paced(pace: Pace) =
+  ## cuxna le ni le papri cu sutra benji
+  ##   .i ba lo nu benji kei le pagbu po'u `speed` cu ralte le prenu poi le se merli cu simsa ke'a
+  STATE.pace = some(pace)
+  if STATE.is_streaming: STATE.clocked.pace = pace
+  pacedAnew()
 
 
 proc formed(form: Form) =
@@ -762,6 +1099,7 @@ proc spoke(language: Language) =
   measured()
   counted()
   redrawn()
+  clockedShown()
 
 
 proc languageFirst(): Language =
@@ -781,7 +1119,7 @@ proc jumped() {.async.} =
   var hosts: seq[JsObject]
   for id in STATE.order:
     for k in 0 ..< paragraph(id).hosts.len:
-      if paragraph(id).parts[k].faults.anyIt(it.level == Level.Refused):
+      if paragraph(id).parts[k].faults.anyIt(it.level == GroupNotice.Manual):
         hosts.add paragraph(id).hosts[k]
   if hosts.len == 0: return
   STATE.at_error = STATE.at_error mod hosts.len
@@ -834,7 +1172,8 @@ proc keptAcross() =
   snapshotHot(proc(): JsObject =
     result = newJsObject()
     result.text = if STATE.is_streaming: STATE.text_streamed.toJs else: field.value
-    result.form = cstring($STATE.form))
+    result.form = cstring($STATE.form)
+    if STATE.pace.isSome: result.pace = cstring($STATE.pace.get))
 
 
 proc nifs*(): string =
@@ -856,11 +1195,21 @@ proc wired*() =
   STATE.reader = parseLojbanLive(jsUndefined)
   STATE.held.nif = cstring(HEADER)
   STATE.held.tail = ""
-  OBSERVER = initObserver(seen, MARGIN_NEAR)
+  OBSERVER = initObserver(proc(entries: seq[JsObject]) =
+    TALLY.stage(Stage.Drawing): seen(entries), MARGIN_NEAR)
   byId("source").addEventListener(cstring("input"), proc(event: JsObject) =
-    typed($byId("source").value.to(cstring)))
+    typed($byId("source").value.to(cstring), is_timed = true))
   byId("stream").addEventListener(cstring("click"), proc(event: JsObject) =
-    if STATE.is_streaming: stopped() else: discard streamed())
+    if STATE.is_streaming:
+      # le valsi poi ba'o se merli cu se pixra
+      #   .i `stopped` cu punji ro drata valsi
+      STATE.clocked.arrivals.setLen(0)
+      stopped()
+      clockedDue()
+    else: discard streamed())
+  byId("speed").addEventListener(cstring("toggle"), proc(event: JsObject) = folded())
+  DOCUMENT.addEventListener(cstring("visibilitychange"), proc(event: JsObject) =
+    if isUnseen(): hidden())
   byId("clear").addEventListener(cstring("click"), proc(event: JsObject) =
     written("")
     byId("source").focus())
@@ -873,6 +1222,12 @@ proc wired*() =
   for node in DOCUMENT.queryAll("[data-language]"):
     node.addEventListener(cstring("click"),
         speaking(parseEnum[Language]($node.dataset.language.to(cstring))))
+  proc pacing(pace: Pace): proc(event: JsObject) =
+    result = proc(event: JsObject) = paced(pace)
+  for node in DOCUMENT.queryAll("[data-pace]"):
+    node.addEventListener(cstring("click"),
+        pacing(parseEnum[Pace]($node.dataset.pace.to(cstring))))
+  pacedAnew()
   for (name, text) in SAMPLES: offered(cstring(name), cstring(text))
   for work in byId("works").textContent.to(cstring).parsed:
     offered(work.name.to(cstring), work.text.to(cstring))
@@ -890,6 +1245,7 @@ proc wired*() =
       written(cstring(TEXT_TALE))
       return
     formed(parseEnum[Form]($kept.form.to(cstring), Form.Bars))
+    if not kept.pace.isUndefined: paced(parseEnum[Pace]($kept.pace.to(cstring), PACE_FASTEST))
     written(kept.text.to(cstring)))
 
 

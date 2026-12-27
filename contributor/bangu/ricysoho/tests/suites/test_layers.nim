@@ -1,7 +1,7 @@
 ## cipra lo linji poi zvati lo cnita be lo valsi .e lo skari be lo valsi to `layers.nim` toi
 ##   .i ro linji cu vasru lo valsi pe lo jgena pe le tricu poi le linji cu sinxa ke'a
 ##   .i ro linji cu zvati lo jbini be le linji poi vasru ke'a
-##   .i ro valsi cu skari ja'i le girzu be le selma'o be ke'a to `D3 a` pe `#1055` toi
+##   .i ro valsi cu skari ja'i le girzu be le selma'o be vo'a to `D3 a` pe `#1055` toi
 ##   .i le selci'a cu du ro selci'a pe le selci'agri to `corpora.nim` toi
 
 {.experimental: "strictFuncs".}

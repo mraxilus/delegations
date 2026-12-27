@@ -1,9 +1,11 @@
 discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $options $file"
+matrix: "-d:nimAllocStats"
 """
 ## pilno ro cipra poi zvati `suites/` ta'i pa samtci
 ##   .i se ki'u bo le liste .e le fadni samtci pe `Nim` se fanva pa roi
+##   .i `nimAllocStats` cu kancu lo nu cpedu lo canlu to `test_nif.nim` toi
 ##
 ## ni'o le vi datnyvei cu seltai lo tarmi be `curator/overseer/tests/test_suites.nim` noi
 ##     `STYLE.md §6` cusku ke'a ta'i lo mupli

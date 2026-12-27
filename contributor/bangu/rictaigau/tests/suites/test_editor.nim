@@ -375,6 +375,10 @@ suite "Internal: Editor":
   test "Title and button of problem name its word, and Lojban quotes no refused text":
     check problemTitle(Language.English, "cu", false) == "This cu has no place here"
     check problemTitle(Language.Lojban, "cu", false) == "zo cu na mapti le stuzi"
+    check problemTitle(Language.English, "nu", false, is_deep = true) ==
+        "This nu is nested too deep"
+    check problemTitle(Language.Lojban, "nu", false, is_deep = true) ==
+        "du'e gensu'a cu vasru zo nu"
     check problemTitle(Language.English, "xyzzq", true) == "xyzzq is not a Lojban word"
     check removeLabel(Language.English, "cu", false) == "Remove this cu"
     check removeLabel(Language.Lojban, "cu", false) == "vimcu zo cu"
@@ -440,6 +444,7 @@ suite "Internal: Editor":
     check rawLine(none(string), ["sumti-tail"], "sumti-6") ==
         "na mulno · nitcu sumti-tail · ne'i sumti-6"
     check rawLine(some("cu"), [], "sentence") == "srera · cu · ne'i sentence"
+    check rawLine(some("nu"), [], "text", is_deep = true) == "srera · nu · du'e gensu'a"
 
   test "Row of word in text names its sentence, phrase and place, in both languages":
     check asPlace(Language.English, "x", 3, 3, "klama", "klama", some("origin")) ==

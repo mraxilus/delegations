@@ -1,7 +1,7 @@
 // Write what collector read, page by page, as `written.json` for `koch drive` to resolve; not Nim
 //   because harness that reads it runs in node under Playwright (see `main.ts`), and writing it
 //   is all left.
-//   Shape is one `curator/audit/src/font_stacks.nim` gives: each page maps to `runs`, `declared`
+//   Shape is one `curator/overseer/src/font_stacks.nim` gives: each page maps to `runs`, `declared`
 //     and `refused`. Data alone crosses: `koch drive` resolves each character, holds control
 //     page and words each finding (CONTRIBUTOR.md, Pages and assets).
 //   Rule names file holding its bytes, since resolver reads `cmap` out of file. Each font face is

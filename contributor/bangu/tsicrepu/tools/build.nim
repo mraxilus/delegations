@@ -9,16 +9,25 @@
 ##   | live          | print syllables of microphone so, each as it settles, until          |
 ##   |               | interrupt from keyboard (`app/live.nim`)                             |
 ##   | live <file>   | print syllables of recording so, played at its own pace              |
+##   | page          | build page that shows how speech becomes text into `build/page/`,     |
+##   |               | which hears in browser (`tools/page.nim`)                            |
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | drive         | hear archive of recordings through model, and hold how many sounds   |
 ##   |               | come out right (`tests/measured/hear_recordings.nim`); check         |
-##   |               | network that learns (`tests/measured/teach_network.nim`)             |
+##   |               | network that learns (`tests/measured/teach_network.nim`); build      |
+##   |               | page, run its suite and collect what it draws in Chromium            |
+##   |               | (`tools/page.nim`)                                                   |
+##   | passage       | print passage to read aloud, with place and meaning of each sentence  |
+##   |               | (`app/print_passage.nim`)                                            |
 ##   | score <file>  | hear one reading of passage through published model, then through    |
 ##   |               | taught one, and print what became of each pair of sounds             |
 ##   |               | (`tests/measured/hear_passage.nim`)                                  |
 ##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
-##   |               | sentence of it, with what was heard (`app/judge.nim`)                |
+##   | [<best>]      | sentence of it, with what was heard (`app/judge.nim`); keep best of  |
+##   |               | each word that was said again, and write reading so to file `best`   |
+##   | stress        | teach part of model that tells stress from voices whose stress is    |
+##   |               | known, and write it to `app/teaching/stress.txtpb`                   |
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
 ##   | <file>        | and write taught model to file (`tools/speech.nim`); readings of     |
 ##   | [<reading>…]  | passage by one speaker, oldest first, teach that voice most          |
@@ -28,12 +37,14 @@
 ##
 ##   Taught model hears and judges, i.e. published one that verb `teach` taught (#919D16).
 ##     Published one stays pinned: `score` compares readings by it, and `teach` starts there.
+##     Each one hears with part behind it that tells stress (`tools/parts.nim`).
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
 ##       Folder with no package of library that teaches leaves these to store.
 ##   Recording is WAV of plain samples, or any of `FORMATS`, which `ffmpeg` turns into it (#919D3).
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
+##     So `page` and part of `drive` run as own program.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
 
 {.experimental: "strictFuncs".}
@@ -43,7 +54,7 @@ when compileOption("profiler"):
 
 import std/[options, os, osproc, sequtils, strutils]
 
-import ./[recordings, speech]
+import ./[parts, recordings, speech]
 
 
 type Model* {.pure.} = enum  ## Define models that hear.
@@ -53,14 +64,15 @@ type Model* {.pure.} = enum  ## Define models that hear.
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|pack|drive|score <file>|judge <file>|" &
-      "teach <steps> <file> [<reading>...]|system>\n"
+      "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|judge <file> [<best>]|" &
+      "stress|teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
   DIRECTORY_COPIES = "build" / "heard"  ## Name folder of copies that hearing makes.
   PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.
-  DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
+  DIRECTORY_RECOGNISER* = "build" / "recogniser"
+    ## Name folder where library is unpacked, and where each model stands with its part of stress.
   VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
   NAME_LIBRARY* = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
   ARCHIVE_RECORDINGS = NAME_RECORDINGS & ".tar"  ## Name archive of recordings, as store does.
@@ -72,6 +84,8 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## Name file of each model, as store does.
   SYMBOLS* = "zipa-small-crctc-500k.tokens.txt"
     ## Name list of symbols, which both models share, as store does.
+  COMMAND_PAGE = "nim r --hints:off tools/page.nim "
+    ## Hold how program of page runs, before name of its command.
   FORMATS =
       "aac,ac3,aiff,amr,ape,asf,au,avi,caf,flac,flv,matroska,mov,mp3,mpeg,mpegts,ogg,tta,voc,w64," &
       "wav,wv"
@@ -91,8 +105,10 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("g++", "builds each program that calls library that gives slopes"),
     ("gzip", "`tar` reads archive of library through it"),
+    ("libbrotli1", "`koch drive` reads `woff2` font face of page through it"),
+    ("protobuf-compiler", "`protoc` turns part of model that tells stress from text into bytes"),
     ("tar", "unpacks library that runs model and recordings, and writes archive of these"),
-    ("unzip", "unpacks packages of library that gives slopes"),
+    ("unzip", "unpacks packages of library that gives slopes, and Chromium that `drive` runs"),
     ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
     ("zstd", "`tar` reads files of each such package through it"),
   ]
@@ -158,8 +174,8 @@ proc findWave*(file, path: string): Option[string] =
   removeFile(path)
 
 
-proc findRecogniser*(model: Model = Model.Taught): seq[string] =
-  ## Give path of library, of model and of list of its symbols; empty on failure.
+proc findNetwork*(model: Model = Model.Taught): seq[string] =
+  ## Give path of library, of model as store holds it, and of its symbols; empty on failure.
   let paths = findFiles([ARCHIVE_LIBRARY, MODELS[model], SYMBOLS])
   if paths.len == 0: return
 
@@ -177,8 +193,18 @@ proc findRecogniser*(model: Model = Model.Taught): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
-proc hear(program, file: string; models: varargs[Model]): int =
+proc findRecogniser*(model: Model = Model.Taught): seq[string] =
+  ## Give path of library, of model that tells stress too, and of its symbols; empty on failure.
+  result = model.findNetwork
+  if result.len == 0: return
+  let path = result[1].completeModel(DIRECTORY_RECOGNISER)
+  if path.isNone: return @[]
+  result[1] = path.get
+
+
+proc hear(program, file: string; models: openArray[Model]; outputs: seq[string] = @[]): int =
   ## Run program that hears one recording through each model, and give exit code of what failed.
+  ##   Program writes each of `outputs`.
   ##   Where two hear, name of each stands before what it heard.
   removeLeft(DIRECTORY_COPIES, ending = ".wav")  # Recording can be private.
   let recognisers = models.mapIt(it.findRecogniser)
@@ -191,7 +217,7 @@ proc hear(program, file: string; models: varargs[Model]): int =
   for i, recogniser in recognisers:
     if models.len > 1: echo MODELS[models[i]]
     result = execCmd("nim r --hints:off -d:release " & program & " " &
-      (recogniser & wave.get).quoteShellCommand)
+      (recogniser & wave.get & outputs).quoteShellCommand)
     if result != 0: return
 
 
@@ -268,13 +294,13 @@ proc machine(): string =
       execCmdEx("ffmpeg -version").output.splitLines[0] & "`."
 
 
-proc drive(): int =
+proc driveModels(): int =
   ## Measure how well model hears each recording of archive, and check network that learns.
   ##   Both run at once, since neither reads what other writes, so their lines mix.
   ##   Exit code tells whether either one failed.
   ##   Recordings are unpacked and turned into WAV on each run, so none is older than its archive.
-  let recogniser = findRecogniser()
-  if recogniser.len == 0: return 1
+  let (recogniser, network) = (findRecogniser(), findNetwork())
+  if recogniser.len == 0 or network.len == 0: return 1
   let archive = findArchive()
   if archive.isNone: return 1
   let library = findLibrary()
@@ -296,8 +322,15 @@ proc drive(): int =
   let
     hearing = "nim r --hints:off -d:release tests/measured/hear_recordings.nim " &
         (recogniser & directory).quoteShellCommand
-    network = recogniser.commandNetwork(library, folder / "trial.onnx")
-  ord(execProcesses([hearing, network], n = 2) != 0)
+    learning = recogniser.commandNetwork(network[1], library, folder / "trial.onnx")
+  ord(execProcesses([hearing, learning], n = 2) != 0)
+
+
+proc drive(): int =
+  ## Measure models, then drive page, and tell whether either one failed.
+  ##   One after other, since page hears in real time, which work beside it would slow.
+  let code = driveModels()
+  if execCmd(COMMAND_PAGE & "drive") != 0: 1 else: code
 
 
 func chooseModels*(has_readings: bool): tuple[teacher, learner: Model] =
@@ -315,7 +348,8 @@ proc teachSpeaker(steps, file: string; readings: seq[string]): int =
   let
     models = chooseModels(readings.len > 0)
     (teacher, learner) = (models.teacher.findRecogniser, models.learner.findRecogniser)
-  if teacher.len == 0 or learner.len == 0: return 1
+    (published, network) = (models.teacher.findNetwork, models.learner.findNetwork)
+  if @[teacher, learner, published, network].anyIt(it.len == 0): return 1
   let library = findLibrary()
   if library.len == 0: return 1
   var waves: seq[string]
@@ -323,7 +357,7 @@ proc teachSpeaker(steps, file: string; readings: seq[string]): int =
     let wave = reading.findWave(DIRECTORY_WAVES / ($i & ".wav"))
     if wave.isNone: return 1
     waves.add wave.get
-  teach(teacher, learner, library, steps, file, waves)
+  teach(teacher, learner, published[1], network[1], library, steps, file, waves)
 
 
 proc main(): int =
@@ -333,12 +367,16 @@ proc main(): int =
     return 2
   case paramStr(1)
   of "listen":
-    if paramCount() == 2: return hear("app/listen.nim", paramStr(2), Model.Taught)
+    if paramCount() == 2: return hear("app/listen.nim", paramStr(2), [Model.Taught])
     stderr.write USAGE
     2
   of "live":
     if paramCount() == 1: return live(none(string))
     if paramCount() == 2: return live(some(paramStr(2)))
+    stderr.write USAGE
+    2
+  of "page":
+    if paramCount() == 1: return execCmd(COMMAND_PAGE & "page")
     stderr.write USAGE
     2
   of "pack":
@@ -349,15 +387,27 @@ proc main(): int =
     if paramCount() == 1: return drive()
     stderr.write USAGE
     2
+  of "passage":
+    if paramCount() == 1:
+      return execCmd("nim r --hints:off app/print_passage.nim")
+    stderr.write USAGE
+    2
   of "score":
     if paramCount() == 2:
       return hear(
-        "tests/measured/hear_passage.nim", paramStr(2), Model.Published, Model.Taught
+        "tests/measured/hear_passage.nim", paramStr(2), [Model.Published, Model.Taught]
       )
     stderr.write USAGE
     2
   of "judge":
-    if paramCount() == 2: return hear("app/judge.nim", paramStr(2), Model.Taught)
+    if paramCount() in 2..3:
+      return hear("app/judge.nim", paramStr(2), [Model.Taught], commandLineParams()[2..^1])
+    stderr.write USAGE
+    2
+  of "stress":
+    if paramCount() == 1:
+      let network = findNetwork()
+      return if network.len == 0: 1 else: network.teachStress(PATH_PART)
     stderr.write USAGE
     2
   of "teach":

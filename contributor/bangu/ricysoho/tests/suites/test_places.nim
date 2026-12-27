@@ -8,7 +8,7 @@
 
 import std/[algorithm, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[places, prose]
+import ../../src/ricysoho/[places, prose, terms]
 import ../cll/examples
 import ./corpora
 
@@ -54,6 +54,13 @@ const  # lo stodi pe le cipra pe lo stuzi
         "`ti poi nazbi` fills x1 of `nazbi`, through a presumed `ke'a`"]),
     ("8.8", @["`tu poi le mlatu pu lacpu` fills x1 of `ratcu`, by order",
         "`le mlatu` fills x1 of `lacpu`, by order"]),
+    ("8.82", @[
+        "`le prenu poi zvati le kumfa poi ke'a xi re zbasu ke'a` fills x1 of `masno`, by order",
+        "`le kumfa poi ke'a xi re zbasu ke'a` fills x2 of `zvati`, by order",
+        "`le prenu poi zvati le kumfa poi ke'a xi re zbasu ke'a` fills x1 of `zvati`, " &
+          "through a presumed `ke'a`",
+        "`ke'a xi re` fills x1 of `zbasu`, by order", "`ke'a` fills x2 of `zbasu`, by order",
+        "`le kumfa poi ke'a xi re zbasu ke'a` fills x2 of `zbasu`, through `ke'a`"]),
     ("9.4", @["`la bastn` fills x2 of `klama`, by order",
         "`la atlantas` fills x3 of `klama`, by order", "`le dargu` fills x4 of `klama`, by order",
         "`le karce` fills x5 of `klama`, by order"]),
@@ -135,6 +142,39 @@ const  # lo stodi pe le cipra pe lo stuzi
     ##   .i `CLL 9.2` cusku lo javni va'o lo nu le selbri cu pamoi po'o
     ##   .i ku'i le pamoi selci'a cu ponse lo kunti pamoi stuzi
     ##   .i lo cmavo be `FA` jo'u zo ku cu rinka lo nu le stuzi cu kunti
+  PLACES_CLAUSE = [
+    ("le prenu poi viska ke'a cu masno",
+        @["`le prenu poi viska ke'a` fills x1 of `masno`, by order",
+        "`le prenu poi viska ke'a` fills x2 of `viska`, through `ke'a`",
+        "`ke'a` fills x2 of `viska`, by order"]),
+    ("le prenu poi djuno lo du'u ke'a klama cu masno",
+        @["`le prenu poi djuno lo du'u ke'a klama` fills x1 of `masno`, by order",
+        "`le prenu poi djuno lo du'u ke'a klama` fills x1 of `klama`, through `ke'a`",
+        "`lo du'u ke'a klama` fills x2 of `djuno`, by order",
+        "`ke'a` fills x1 of `klama`, by order"]),
+    ("le prenu poi zvati le kumfa ne ke'a cu masno",
+        @["`le prenu poi zvati le kumfa ne ke'a` fills x1 of `masno`, by order",
+        "`le kumfa ne ke'a` fills x2 of `zvati`, by order"]),
+    ("le prenu poi zvati le kumfa poi se zbasu ke'a xi re cu masno",
+        @["`le prenu poi zvati le kumfa poi se zbasu ke'a xi re` fills x1 of `masno`, by order",
+        "`le kumfa poi se zbasu ke'a xi re` fills x2 of `zvati`, by order",
+        "`le prenu poi zvati le kumfa poi se zbasu ke'a xi re` fills x1 of `zvati`, " &
+          "through a presumed `ke'a`",
+        "`ke'a xi re` fills x2 of `se zbasu`, x1 of `zbasu`, by order",
+        "`le kumfa poi se zbasu ke'a xi re` fills x1 of `se zbasu`, x2 of `zbasu`, " &
+          "through a presumed `ke'a`"]),
+    ("le kumfa poi se zbasu ke'a xi pa re cu barda",
+        @["`le kumfa poi se zbasu ke'a xi pa re` fills x1 of `barda`, by order",
+        "`ke'a xi pa re` fills x2 of `se zbasu`, x1 of `zbasu`, by order",
+        "`le kumfa poi se zbasu ke'a xi pa re` fills x1 of `se zbasu`, x2 of `zbasu`, " &
+          "through a presumed `ke'a`"]),
+    ("le kumfa poi ke'a xi pa blanu cu barda",
+        @["`le kumfa poi ke'a xi pa blanu` fills x1 of `barda`, by order",
+        "`ke'a xi pa` fills x1 of `blanu`, by order"]),
+  ]
+    ## lo stuzi pe lo jufra poi zo ke'a zvati ke'a
+    ##   .i zo ke'a ka'e nenri pa sumti pe le jufra
+    ##   .i lu ke'a xi re li'u cu sinxa pa bartu sumti po'o
   PHRASES: array[Basis, string] = ["by order", "by its `FA` tag", "after `be`",
       "as a description", "through `ke'a`", "through a presumed `ke'a`"]
     ## le glico selci'a pe ro krinu
@@ -194,36 +234,36 @@ let TEXTS = textsCll()  ## le selci'a pe ro mupli pe `CLL`
 
 suite "Chapter 2":
   test "Section 2.5":
-    checkpoint "CLL 2.11: " & TEXTS["2.11"]
+    checkpoint "`CLL 2.11`: " & TEXTS["2.11"]
     check TEXTS["2.11"].placed(false) == PLACES_BRIDI.expected("2.11")  # `CLL 2.5`
 
   test "Section 2.6":
     for number in ["2.17", "2.18", "2.20"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 2.6`
 
   test "Section 2.7":
     for number in ["2.22", "2.24"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 2.7`
 
 
 suite "Chapter 5":
   test "Section 5.7":
     for number in ["5.64", "5.66", "5.69", "5.71"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 5.7`
-    checkpoint "CLL 5.73: " & TEXTS["5.73"]
+    checkpoint "`CLL 5.73`: " & TEXTS["5.73"]
     check TEXTS["5.73"].placed(true) == PLACES_DESCRIBED.expected("5.73")  # `CLL 5.7`
 
   test "Section 5.8":
     for number in ["5.79", "5.80", "5.88"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 5.8`
 
   test "Section 5.11":
     for number in ["5.112", "5.113", "5.114"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 5.11`
     # zo se cu galfi le stuzi be le pagbu poi zo ke krasi ke'a po'o
     #   .i se ki'u bo zo se cu galfi zo klama gi'e na galfi zo cadzu
@@ -232,39 +272,45 @@ suite "Chapter 5":
 
 suite "Chapter 6":
   test "Section 6.4":
-    checkpoint "CLL 6.24: " & TEXTS["6.24"]
+    checkpoint "`CLL 6.24`: " & TEXTS["6.24"]
     check TEXTS["6.24"].placed(true) == PLACES_DESCRIBED.expected("6.24")  # `CLL 6.4`
 
 
 suite "Chapter 7":
   test "Section 7.10":
-    checkpoint "CLL 7.69: " & TEXTS["7.69"]
+    checkpoint "`CLL 7.69`: " & TEXTS["7.69"]
     check TEXTS["7.69"].placed(false) == PLACES_BRIDI.expected("7.69")  # `CLL 7.10`
 
 
 suite "Chapter 8":
   test "Section 8.1":
     for number in ["8.7", "8.8"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 8.1`
+
+
+  test "Section 8.10":
+    checkpoint "`CLL 8.82`: " & TEXTS["8.82"]
+    # zo ke'a ne'i le nenri jufra na tisna le stuzi pe le bartu jufra
+    check TEXTS["8.82"].placed(false) == PLACES_BRIDI.expected("8.82")  # `CLL 8.10`
 
 
 suite "Chapter 9":
   test "Section 9.2":
-    checkpoint "CLL 9.4: " & TEXTS["9.4"]
+    checkpoint "`CLL 9.4`: " & TEXTS["9.4"]
     check TEXTS["9.4"].placed(false) == PLACES_BRIDI.expected("9.4")  # `CLL 9.2`
 
   test "Section 9.3":
     for number in ["9.8", "9.12", "9.13", "9.14", "9.15", "9.16", "9.17"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 9.3`
 
   test "Section 9.4":
     for number in ["9.18", "9.19", "9.25"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 9.4`
     for number in ["9.20", "9.21", "9.22", "9.23", "9.24"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(true) == PLACES_DESCRIBED.expected(number)  # `CLL 9.4`
     check TEXTS["9.18"].converted == @["`klama` 2"]  # `CLL 9.4`
     check TEXTS["9.25"].converted == @["`zdani` 2"]  # `CLL 9.4`
@@ -281,12 +327,12 @@ suite "Chapter 9":
 suite "Chapter 14":
   test "Section 14.9":
     for number in ["14.53", "14.54", "14.57"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 14.9`
 
   test "Section 14.10":
     for number in ["14.65", "14.66", "14.67", "14.68", "14.69"]:
-      checkpoint "CLL " & number & ": " & TEXTS[number]
+      checkpoint "`CLL " & number & "`: " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 14.10`
 
   test "Section 14.11":
@@ -300,6 +346,11 @@ suite "Internal: Places":
       checkpoint text
       check text.placed(false) == places.sorted
 
+  test "Clause that holds ke'a at any depth of its own presumes none":
+    for (text, places) in PLACES_CLAUSE:
+      checkpoint text
+      check text.placed(false) == places.sorted  # `CLL 8.10`
+
   test "SE before seltau converts that seltau alone, and two SE words compose from outside in":
     check "lo se klama zdani cu barda".converted == @["`klama` 2"]  # `CLL 5.7`
     check "mi se te klama".converted == @["`klama` 2 3"]  # `CLL 9.4`
@@ -308,6 +359,15 @@ suite "Internal: Places":
     for (position, place) in [(1, 2), (2, 3), (3, 1), (4, 4)]:
       check position.toPlace(@[2, 3]) == place  # `CLL 9.4`
     check "mi klama".converted.len == 0  # `CLL 9.4`
+
+
+  test "Reason for text nested too deep says that one part contains too many parts":
+    # va'o lo nu zo dukse bavla'i zo vasru kei zo dukse cu ralju le tanru
+    #   .i ba bo le jufra cu cusku lo du'u le gensu'a cu dukse
+    check REASONS_UNIT[RefusalText.Depth][Language.Lojban].placed(false) == @[
+      "`du'e gensu'a` fills x2 of `vasru`, by order", "`pa gensu'a` fills x1 of `vasru`, by order",
+    ]  # `CLL 18.8`
+
 
   test "Conversions of each head match the conversions that its places took, over corpora":
     var count = 0

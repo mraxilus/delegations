@@ -55,10 +55,11 @@ const BYTES_LATTICE = 219136;
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
  *  Frame counted is `FRAMES_SETTLED + 1` after pick, and camera still eases toward pick on it:
  *  zero slide of still frame added no call to it (measured), so it is no still frame.
+ *  Scale bar moves with it, and on frame of plane its label changes too.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 23665, copies: 1297 },
-  { kind: 'plane', calls: 79671, copies: 2274 },
+  { kind: 'point', calls: 23719, copies: 1300 },
+  { kind: 'plane', calls: 80070, copies: 2293 },
 ];
 
 /** Copies of one still page frame with nothing picked, nested and library's included.

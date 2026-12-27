@@ -3,20 +3,25 @@
 ##   `i` or `u` right before vowel is glide too, as in `ie` and in `uinai`.
 ##   Capital marks stress alone (3.9), and period and comma make no sound (3.3).
 ##   Each reading keeps its word, so slip can be named by it (`slips.nim`).
+##   Rule of 3.9 tells where stress of long word falls, and parser tells which word is long.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/strutils
+import std/[options, strutils]
 
-from ricysoho import DIPHTHONGS
+from ricysoho import DIPHTHONGS, Kind, readWord
 import ../../src/tsicrepu
 import ./readings
 
 
-const LETTERS_VOWEL = {'a', 'e', 'i', 'o', 'u', 'y'}  ## List letters that glide may stand before.
+const  #  Fix letters and words that rules name.
+  LETTERS_VOWEL = {'a', 'e', 'i', 'o', 'u', 'y'}  ## List letters that glide may stand before.
+  LETTERS_WEAK = {'y'}  ## List vowels whose syllable counts for nothing in rule of stress (3.9).
+  KINDS_LONG = {Kind.Gismu, Kind.Lujvo, Kind.Fuhivla}
+    ## List kinds of word whose stress rule fixes, i.e. brivla; name takes it anywhere (3.9).
 
 type  #  Define parts of text.
   Unit* = object  ## Define what mouth says at once: letter, diphthong or glide.
@@ -27,6 +32,8 @@ type  #  Define parts of text.
   Said* = object  ## Define one sound of text.
     reading*: int
     word*: int  ## Count words before its own.
+    is_stressed*: Option[bool]
+      ## Tell of vowel of long word whether rule stresses it; no other sound knows.
 
 
 func toUnits*(word: string): seq[Unit] =
@@ -59,8 +66,56 @@ func words*(text: string): seq[string] =
     if word.len > 0: result.add word
 
 
+func stresses(word: string, units: seq[Unit]): seq[Option[bool]] =
+  ## Tell of each unit of word whether rule of 3.9 stresses it, i.e. vowel before last one.
+  ##   Syllable that holds `y` counts for nothing there.
+  ##   Two short words written as one are no word, so rule tells nothing of them.
+  result.setLen(units.len)
+  let reading = word.toLowerAscii.readWord
+  if not reading.is_word or reading.kind notin KINDS_LONG: return
+  var vowels: seq[int]
+  for i, unit in units:
+    if not unit.is_glide and unit.letters[0] in LETTERS_VOWEL - LETTERS_WEAK: vowels.add i
+  for i, vowel in vowels: result[vowel] = some(i == vowels.high - 1)
+
+
 func toSaid*(text: string): seq[Said] =
-  ## Give each sound of text with its word.
+  ## Give each sound of text with its word; diphthong takes its stress on its first sound.
   for i, word in text.words:
-    for unit in word.toUnits:
-      for reading in unit.readings: result.add Said(reading: reading, word: i)
+    let
+      units = word.toUnits
+      stresses = word.stresses(units)
+    for j, unit in units:
+      for k, reading in unit.readings:
+        result.add Said(
+          reading: reading, word: i, is_stressed: if k == 0: stresses[j] else: none(bool))
+
+
+func toSyllables*(word: string, at: int): string =
+  ## Write syllables of word as listener does, with capitals for one that holds vowel `at` of it.
+  ##   Vowels pair from left (3.5), so glide makes one sound with vowel after it.
+  var
+    heards: seq[Heard]
+    letters = ""  # Holds glide until its vowel comes; each letter is one sound of text.
+    count = 0  # Counts sounds before these letters.
+  for unit in word.toUnits:
+    letters.add unit.letters
+    if unit.is_glide: continue
+    for first in countup(0, letters.high, 2):
+      let sound = letters[first..min(first+1, letters.high)]
+      heards.add Heard(
+        is_clear: true, sound: parseEnum[Sound](sound),
+        stress: some(Percent(if at in count ..< count + sound.len: 100 else: 0))
+      )
+      count += sound.len
+    letters = ""
+  heards.toLeaves.toText.strip(chars = {'.'})
+
+
+func joinSaid*(texts: openArray[seq[Said]]): seq[Said] =
+  ## Join sounds of texts as one text, whose words count on from text to text.
+  for said in texts:
+    let words = if result.len == 0: 0 else: result[^1].word + 1
+    for sound in said:
+      result.add sound
+      result[^1].word += words

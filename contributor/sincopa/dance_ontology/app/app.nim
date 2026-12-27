@@ -29,6 +29,9 @@ when compileOption("profiler"):
 import std/[options, strutils]
 import std/dom except Frame  ## Exclude browser's own `Frame`, which is window.
 
+import tallier
+
+import ./costs
 import ../src/dance_ontology
 import ../src/dance_ontology/draw/style
 import ../tools/title
@@ -79,7 +82,8 @@ var
   HISTORY: seq[Step] = @[]
   MOTION_NOW = Motion.Still  ## Hold what drawings are doing at this instant.
   FRAME_TAKEN = none(Frame)  ## Hold frame being moved to, while couple are leaving.
-  FRAME_QUEUED = none(Frame)  ## Hold second move of compound move, waiting for first.
+  FRAMES_QUEUED: seq[Frame] = @[]
+    ## Hold frame that each waiting move goes to, next one first, until move in flight ends.
   GENERATION = 0  ## Mark which move is in flight, so older one can be dropped.
 
 
@@ -95,6 +99,13 @@ func tempoDrawing(drawing: Drawing): Tempo =
   of Drawing.Overview: TEMPO_WIDE
 
 
+const ID_STAGE = "stage"
+  ## Name element that holds frame, where focus lands once control that reader pressed is gone.
+
+proc focusInPlace(node: Node) {.importcpp: "#.focus({preventScroll: true})".}
+  ## Put focus on element and leave page scrolled as it is; `std/dom` gives focus that scrolls.
+
+
 proc holding(): string =
   ## Remember which control reader is standing on, before it is replaced.
   ##   Every change of state rewrites page, so element under reader's finger is deleted.
@@ -102,15 +113,23 @@ proc holding(): string =
   ##   For pointer that costs nothing; for keyboard it means next key does nothing at all.
   ##     Whole claim of this page is that what it refuses is meaningful.
   ##     There, key that does nothing is refusal that means nothing.
+  ##   Frame itself is such place too, since focus lands on it once move took its control away.
+  ##     Second half of compound move then finds reader there.
   let on = document.activeElement
-  if on == nil or on.getAttribute("data-action") == nil:
-    return ""
+  if on == nil: return ""
+  if on.id == ID_STAGE: return ID_STAGE
+  if on.getAttribute("data-action") == nil: return ""
   $on.getAttribute("data-action") & " " & $on.getAttribute("data-value")
 
 
 proc standAgain(held: string) =
   ## Put reader back where they were standing, or on frame if it moved.
   if held.len == 0:
+    return
+  if held == ID_STAGE:
+    # Reader stood on frame already, so page keeps its place and never scrolls to it.
+    let stage = document.getElementById(ID_STAGE)
+    if stage != nil: focusInPlace(stage)
     return
   let
     parts = held.split(' ')
@@ -123,7 +142,7 @@ proc standAgain(held: string) =
   # Control is gone because taking it changed frame.
   # Land on frame itself rather than on whatever move now sits where that button was.
   #   Key pressed again should not dance move nobody chose.
-  let stage = document.getElementById("stage")
+  let stage = document.getElementById(ID_STAGE)
   if stage != nil:
     stage.focus()
 
@@ -502,17 +521,16 @@ func renderBodyStage(
     MARKUP_KEY & tag("div", "class=\"views\"", shown)
 
 
-func renderDance(
-  current: Frame, drawing: Drawing, motion: Motion, taken: Option[Frame], danced: seq[Step]
-): string =
-  ## Show current frame, what it allows, and what it does not.
+func renderLists(current: Frame, danced: seq[Step]): string =
+  ## List what current frame allows, what it does not, and what was danced.
+  renderMoves(current) & renderElsewhere(current) & renderHistory(danced)
+
+
+func renderDance(picture, lists: string): string =
+  ## Lay picture of current frame beside its lists.
+  ##   Caller writes both, so that it can time each one apart (`costs.Stage`).
   tag("div", "class=\"stage\"",
-    tag(
-      "section",
-      "class=\"panel wide\" id=\"stage\" tabindex=\"-1\"",
-      renderBodyStage(current, drawing, motion, taken),
-    ) &
-    renderMoves(current) & renderElsewhere(current) & renderHistory(danced))
+    tag("section", "class=\"panel wide\" id=\"stage\" tabindex=\"-1\"", picture) & lists)
 
 
 
@@ -783,32 +801,46 @@ func renderControls(view: View): string =
   tag("header", "", tag("h1", "", WORK & " Explorer") & tag("div", "class=\"tabs\"", views))
 
 
+proc put(element: Element; markup, held: string) =
+  ## Write markup into element, then put reader back where they stood.
+  ##   Each step is stage of its own, since browser does work of its own in each.
+  ##   Focus lays page out before it lands, and so does read of where drawing stands.
+  ##     Whichever comes first pays, so both are one stage.
+  let text = TALLY_PAGE.stage(Stage.Text, cstring(markup))
+  TALLY_PAGE.stage(Stage.Parse): element.innerHTML = text
+  TALLY_PAGE.stage(Stage.Restore):
+    standAgain(held)
+    centreOnHeld()
+
+
 proc paintStage() =
   ## Draw frame and its ways out again, and nothing else on page.
   ##   Move changes only drawing.
   ##   Leaving lists alone keeps button under pointer from being rebuilt out from under it.
   ##     It also keeps page from being laid out again in middle of animation.
-  let stage = document.getElementById("stage")
-  if stage == nil:
+  let section = document.getElementById(ID_STAGE)
+  if section == nil:
     return
-  let held = holding()
-  stage.innerHTML = cstring(renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
-  standAgain(held)
-  centreOnHeld()
+  let
+    held = holding()
+    markup = TALLY_PAGE.stage(
+      Stage.Picture, renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
+  put(section, markup, held)
 
 
 proc render() =
   ## Draw whole page from session state.
   let
-    body =
+    held = holding()
+    picture = TALLY_PAGE.stage(Stage.Picture):
       case VIEW_SHOWN
-      of View.Dance: renderDance(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN, HISTORY)
+      of View.Dance: renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN)
       of View.Atlas: renderGallery(FILTER_APPLIED)
       of View.Matrix: MARKUP_MATRIX
-    held = holding()
-  document.getElementById("app").innerHTML = cstring(renderControls(VIEW_SHOWN) & body)
-  standAgain(held)
-  centreOnHeld()
+    body =
+      if VIEW_SHOWN != View.Dance: picture
+      else: renderDance(picture, TALLY_PAGE.stage(Stage.Lists, renderLists(CURRENT, HISTORY)))
+  put(document.getElementById("app"), renderControls(VIEW_SHOWN) & body, held)
 
 
 proc arrive(target: Frame) =
@@ -822,9 +854,24 @@ proc arrive(target: Frame) =
       $moves(CURRENT).len & " moves out of it.")
     return
 
+
+proc isPlaying(): bool = MOTION_NOW != Motion.Still
+  ## Test whether move is being told, from its start until its last way has grown.
+
+
+proc land(target: Frame) =
+  ## Put page in frame that move reached, and let its own ways grow.
+  measureAct(Stage.Land):
+    arrive(target)
+    MOTION_NOW = Motion.Arriving
+    FRAME_TAKEN = none(Frame)
+    render()
+
+
 # Forward: `dance` and `leadOn` call each other.
-proc dance(key: string)
-  ## Take one offered move, refusing anything that is not offered.
+proc dance(key: string, next: seq[Frame] = @[])
+  ## Take one offered move, and let moves to frames of `next` wait behind it.
+  ##   Refuse anything that is not offered.
   ##   Guard is point of page: frame reached any other way would
   ##       be claim ontology does not make.
   ##   What follows guard is only telling of it.
@@ -834,50 +881,60 @@ proc dance(key: string)
   ##   Dancer who changes their mind while ways not taken are still folding is taken at their word.
   ##     State has not moved yet, so fold begins again aimed at new frame.
   ##     Bumping generation is what drops first move's remaining phases.
-  ##       Same guard stops compound move finishing itself after something else has been asked for.
+  ##     Each move replaces what waits, so half of older compound move is dropped.
+  ##       Verified by `tools/drive/choices.ts`.
 
 
 proc leadOn() =
-  ## Take second move of compound move, if one is waiting on first.
-  let next = FRAME_QUEUED
-  FRAME_QUEUED = none(Frame)
-  if next.isSome:
-    dance(next.get.key)
+  ## Take next move that waits, and let others wait behind it.
+  let next = FRAMES_QUEUED
+  FRAMES_QUEUED = @[]
+  if next.len > 0:
+    dance(next[0].key, next[1..^1])
 
 
-proc dance(key: string) =
-  ## Take one offered move, refusing anything that is not offered.
+proc dance(key: string, next: seq[Frame] = @[]) =
+  ## Take one offered move, and let moves to frames of `next` wait behind it.
   let target = fromKey(key)
   if target.isNone or classify(CURRENT, target.get).isNone:
     return
   if MOTION_NOW == Motion.Leaving and FRAME_TAKEN == target:
-    return  # Asked twice for same move, which is once.
+    if next.len > 0: FRAMES_QUEUED = next
+    return  # Asked twice for same move, which is once, so half that waits behind it stays.
+  inc GENERATION  # Drop timers of move in flight, also where system reduced motion since.
+  FRAMES_QUEUED = next
   if isMotionReduced():
+    MOTION_NOW = Motion.Still
+    FRAME_TAKEN = none(Frame)
     # Every phase collapses into change of state it was spelling out.
     # But compound move is two changes of state.
     #   Phase that would have taken its second half has collapsed along with rest.
     #   So second half is taken here instead.
     #   Else page offers move and then does not make it, which is one thing Explorer must never do.
-    arrive(target.get)
-    leadOn()
-    render()
+    # Second half draws page for both, so first one draws nothing.
+    if next.len > 0:
+      arrive(target.get)
+      leadOn()
+      return
+    measureAct(Stage.Land):
+      arrive(target.get)
+      render()
+    showCosts()
     return
 
-  inc GENERATION
   let
     mine = GENERATION
     tempo = tempoDrawing(DRAWING_SHOWN)
   MOTION_NOW = Motion.Leaving
   FRAME_TAKEN = target
-  paintStage()
+  if VIEW_SHOWN == View.Dance:  # Other view shows no move, so it draws no start of one.
+    measureAct(Stage.Leave): paintStage()
+  followMove(isPlaying)
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    arrive(target.get)
-    MOTION_NOW = Motion.Arriving
-    FRAME_TAKEN = none(Frame)
-    render(), int(tempo.timeLeave))
+    land(target.get), int(tempo.timeLeave))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
@@ -890,25 +947,37 @@ proc dance(key: string) =
     MOTION_NOW = Motion.Still, int(tempo.timeMove))
 
 
-proc danceCompound(key: string) =
-  ## Take named compound move, move by move, so way through is danced.
-  ##   Lead thinks of it as one thing and ontology knows it is two, so page dances both.
-  ##     Second is queued behind first rather than timed against it.
-  ##     It starts as frame between them lands.
-  ##   Anything else dancer does in meantime is newer move, and drops
-  ##       queue.
+func wayOffered(source: Frame, key: string): seq[Frame] =
+  ## Get each frame that offered move goes to in turn: one for move, and two for compound move.
+  ##   Lead thinks of compound move as one thing and ontology knows it is two, so page dances both.
+  ##   Empty where nothing is offered from `source` to frame of that key.
   let target = fromKey(key)
-  if target.isNone or compound(CURRENT, target.get).isNone:
-    return
+  if target.isNone: return
+  if classify(source, target.get).isSome: return @[target.get]
   # Way vocabulary means, not any shortest way.
   #   Cut can be led with either arm.
   #   Only one of those is one phrase on this very button describes.
   #   Dancing other would be doing one thing while saying another.
-  let steps = wayCompound(CURRENT, target.get)
-  if steps.len != 2:
+  if compound(source, target.get).isSome:
+    for step in wayCompound(source, target.get): result.add step.to
+
+
+proc danceTo(key: string) =
+  ## Take offered move or compound move from frame couple stand in, at once.
+  ##   Lists and close drawing offer ways out of that frame until move in flight lands.
+  let way = wayOffered(CURRENT, key)
+  if way.len > 0: dance(way[0].key, way[1..^1])
+
+
+proc danceNode(key: string) =
+  ## Take move to frame whose node was pressed, from frame that drawing shows couple in.
+  ##   Wide drawing shows them in frame they move to as soon as they leave, and lights its ways out.
+  ##     So node pressed there waits for move in flight, in place of whatever waited.
+  if DRAWING_SHOWN != Drawing.Overview or MOTION_NOW != Motion.Leaving:
+    danceTo(key)
     return
-  FRAME_QUEUED = some(target.get)
-  dance(steps[0].to.key)
+  let way = wayOffered(FRAME_TAKEN.get, key)
+  if way.len > 0: FRAMES_QUEUED = way
 
 
 proc rest() =
@@ -916,7 +985,7 @@ proc rest() =
   inc GENERATION
   MOTION_NOW = Motion.Still
   FRAME_TAKEN = none(Frame)
-  FRAME_QUEUED = none(Frame)
+  FRAMES_QUEUED = @[]
 
 
 proc start(key: string) =
@@ -933,13 +1002,9 @@ proc start(key: string) =
 
 proc handle(event: Event) =
   ## Route one click to session change it asks for.
-  let stepped = event.target.closest("g.node.reachable")
-  if stepped != nil:
-    dance($stepped.getAttribute("data-frame"))
-    return
-  let led = event.target.closest("g.node.two")
-  if led != nil:
-    danceCompound($led.getAttribute("data-frame"))
+  let lit = event.target.closest("g.node.reachable, g.node.two")
+  if lit != nil:
+    danceNode($lit.getAttribute("data-frame"))
     return
   let node = event.target.closest("button")
   if node == nil:
@@ -947,19 +1012,21 @@ proc handle(event: Event) =
   let
     action = $node.getAttribute("data-action")
     value = $node.getAttribute("data-value")
+  var asked = Stage.Filter  # Three actions narrow frames, and each other one names itself.
   case action
-  of "move":
-    dance(value)
+  of "move", "compound":
+    danceTo(value)
     return
-  of "compound":
-    danceCompound(value)
-    return
-  of "start": start(value)
+  of "start":
+    asked = Stage.Start
+    start(value)
   of "view":
+    asked = Stage.View
     for candidate in View:
       if $candidate == value:
         VIEW_SHOWN = candidate
   of "drawing":
+    asked = Stage.Drawing
     for candidate in Drawing:
       if $candidate == value:
         DRAWING_SHOWN = candidate
@@ -980,16 +1047,21 @@ proc handle(event: Event) =
       if $candidate == value:
         FILTER_APPLIED.follow = some(candidate)
   of "undo":
-    if HISTORY.len > 0:
+    asked = Stage.Undo
+    if MOTION_NOW == Motion.Leaving:
+      rest()  # Take back move in flight alone, since step before it had landed.
+    elif HISTORY.len > 0:
       rest()
       discard HISTORY.pop()
       CURRENT = if HISTORY.len > 0: HISTORY[^1].to else: ORIGIN
   of "reset":
+    asked = Stage.Reset
     rest()
     CURRENT = ORIGIN
     HISTORY = @[]
   else: return
-  render()
+  measureAct(asked): render()
+  showCosts()
 
 
 proc reflow(event: Event) =
@@ -1000,9 +1072,7 @@ proc reflow(event: Event) =
   ##       It would also tear any move that was halfway through being told.
   let showing = DRAWING_SHOWN
   suitDrawing()
-  if DRAWING_SHOWN != showing:
-    rest()
-    render()
+  if DRAWING_SHOWN != showing: render()  # Move in flight goes on, as under button of drawing.
 
 
 when isMainModule:
@@ -1010,3 +1080,4 @@ when isMainModule:
   window.addEventListener("resize", reflow)
   suitDrawing()
   render()
+  hearCosts(isPlaying)

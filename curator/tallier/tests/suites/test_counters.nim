@@ -100,9 +100,9 @@ suite "Internal: Counters":
     for measure in Measure.Copies..Measure.BytesFilled:
       check coverage[measure] == Coverage.Least
       check gaps[measure] == {Gap.Compiler}
-    for measure in Measure:
+    for measure in Measure.Copies..Measure.high:  # Tally itself takes both times before them.
       check (coverage[measure] == Coverage.Whole) == (gaps[measure] == {})
-    for measure in Measure.Elements..Measure.SizesRead:
+    for measure in Measure.Elements..Measure.high:
       check coverage[measure] == Coverage.Absent
       check gaps[measure] == {Gap.Target}
     if not defined(useMalloc):  # Found by reviewer on 2026-12-24: whole, though thread hid 8 MB.

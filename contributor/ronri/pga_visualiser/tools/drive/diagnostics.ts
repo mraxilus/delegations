@@ -27,8 +27,14 @@ async function settleGlass(page: Page, wanted: Glass): Promise<void> {
     return (drawer?.classList.contains('open') ?? false) === given.drawer &&
       (section?.classList.contains('open') ?? false) === given.section;
   }, wanted);
+  if (!wanted.drawer || !wanted.section) return;
+  // Wait for tick that ran since page began to measure: until then, rows may hold last opening's
+  //   figures, and act of person is timed by nobody.
+  await waitUntil(page, () => nimIsMeasuring(), null);
+  const at = await page.evaluate(() => ms_refresh_ui);
+  await waitUntil(page, (given) => ms_refresh_ui > given, at);
   // Rows start empty at each opening, and first tick that has closed frame to read fills them.
-  if (wanted.drawer && wanted.section) await settleFigures(page, '#diagnostic-frametime');
+  await settleFigures(page, '#diagnostic-frametime');
 }
 
 /** Wait until one of these figures of panel reads time, as first tick with frame to read gives. */
@@ -82,6 +88,12 @@ export interface Glass {
 
 /** Open drawer and diagnostics section, reporting how they stood before. */
 export async function openDiagnostics(page: Page): Promise<Glass> {
+  // Let panel that shut just before stop measuring, which its next frame does: opened sooner, it
+  //   never stops, and row of list keeps time that list took to come into view.
+  await waitUntil(page, () => {
+    const shown = document.querySelector('.drawer.open .section.open[data-section="diagnostics"]');
+    return shown !== null || !nimIsMeasuring();
+  }, null);
   const was = await page.evaluate(() => {
     const drawer = document.querySelector('.drawer');
     const section = document.querySelector('.section[data-section="diagnostics"]');
@@ -144,12 +156,11 @@ export async function driveHeapUnit(page: Page): Promise<void> {
  *
  *  Each instanced draw is counted as page makes it: corners of record, once for each record.
  *    Window reads same count from core, so this holds figure of both.
+ *  Panel writes its row few times in second, so row can still hold count of earlier frame.
+ *    So row is held to what core says once it was written again, and frame bound ends wait.
  */
 export async function driveVertices(page: Page): Promise<void> {
   const was = await openDiagnostics(page);
-  await waitUntil(
-    page, () => /\d/.test(document.getElementById('diagnostic-vertices')?.textContent ?? ''), null,
-  );
   const read = await page.evaluate(() => {
     const { prototype } = WebGL2RenderingContext;
     const draw = prototype.drawArraysInstanced;
@@ -160,16 +171,18 @@ export async function driveVertices(page: Page): Promise<void> {
     };
     renderFrame(performance.now() / 1000);
     prototype.drawArraysInstanced = draw;
-    return {
-      asked, said: nimVerticesReading(),
-      shown: document.getElementById('diagnostic-vertices')?.textContent ?? '',
-    };
+    return { asked, said: nimVerticesReading() };
   });
+  const isShown = (): boolean =>
+    document.getElementById('diagnostic-vertices')?.textContent === nimVerticesReading();
+  const is_shown = await waitUntil(page, isShown, null).then(() => true, () => false);
+  const shown = await page.evaluate(
+    () => document.getElementById('diagnostic-vertices')?.textContent ?? '');
   await closeDiagnostics(page, was);
   report(
     'the panel says how many vertices the page asks the GPU to draw for a frame',
-    read.asked > 0 && read.said === `${read.asked} vertices` && read.shown === read.said,
-    `asked for ${read.asked}, said "${read.said}", shown "${read.shown}"`,
+    read.asked > 0 && read.said === `${read.asked} vertices` && is_shown,
+    `asked for ${read.asked}, said "${read.said}", then shown "${shown}"`,
   );
 }
 

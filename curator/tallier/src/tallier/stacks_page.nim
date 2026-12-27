@@ -19,12 +19,8 @@ import std/[jsffi, options, strutils]
 import ./[measures, routines]
 
 
-const SITES_MAX = 4096  ## Bound stacks held; later one counts with no name.
-
-
 var  #  Hold sites, global since each wrapper adds to them.
   SITES: JsObject  ## Hold site by measure and text of stack.
-  LOST: array[Measure, tuple[count, bytes: float]]  ## Hold work of stacks that found no place.
 
 
 
@@ -67,7 +63,6 @@ proc values(map: JsObject): JsObject {.importjs: "Array.from(#.values())".}
 proc startStacks*() =
   ## Forget each stack held.
   SITES = initMap()
-  LOST = default(typeof(LOST))
 
 
 proc noteStack*(measure: Measure; count, bytes: float) =
@@ -79,16 +74,13 @@ proc noteStack*(measure: Measure; count, bytes: float) =
   if not found.isUndefined:
     found.count = found.count.to(float) + count
     found.bytes = found.bytes.to(float) + bytes
-  elif SITES.size.to(int) < SITES_MAX:
+  else:
     let site = newJsObject()
     site.measure = ord(measure)
     site.count = count
     site.bytes = bytes
     site.text = text
     discard SITES.set(key, site)
-  else:
-    LOST[measure].count += count
-    LOST[measure].bytes += bytes
 
 
 
@@ -123,8 +115,5 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
       if routines.len == ROUTINES_MAX: break
     let bytes = if has_bytes: some(int(site.bytes.to(float))) else: none(int)
     callers.addWork(routines, int(site.count.to(float)), bytes)
-  if LOST[measure].count > 0.0:
-    let bytes = if has_bytes: some(int(LOST[measure].bytes)) else: none(int)
-    callers.addWork(@[], int(LOST[measure].count), bytes)
   callers.sortByCount
   some(callers)

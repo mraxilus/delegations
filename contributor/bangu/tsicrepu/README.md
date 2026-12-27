@@ -17,17 +17,17 @@ speaker says `na go'i`, "No":
 
 ```text
 $ nim r tools/build.nim listen nago.ogg
-NA,go,¿'?i.
+na,go,¿'?i.
 (.nif27)
 (.lang "cll-21.1")
-(slaka 0 2 "NA" 510 950 (basna 86))
-(slaka 3 5 "go" 950 1270 (basna 31))
-(claxu 6 11 "¿h?i" 1270 1620 (basna 22) (jbini 99) (fange 1))
+(slaka 0 2 "na" 510 950 (basna 40))
+(slaka 3 5 "go" 950 1270 (basna 8))
+(claxu 6 11 "¿h?i" 1270 1620 (basna 30) (jbini 99) (fange 1))
 (denpa 11 12 "." 1620 1620)
 ```
 
-The `'` was not clear, so it stands between marks. Its guess is right here. The speaker stressed
-`na`, which CLL allows in a short word.
+The `'` was not clear, so it stands between marks. Its guess is right here. No syllable was clearly
+stressed, and short words need no stress.
 
 - `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
   last two are milliseconds of the audio.
@@ -40,19 +40,19 @@ The `'` was not clear, so it stands between marks. Its guess is right here. The 
   part of the sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
-  where it is 70 or more. In a name of NIF, `h` stands for `'`.
+  where it is 60 or more, as in `KLA,ma`. In a name of NIF, `h` stands for `'`.
 
 The first line is the text of the same syllables, which goes to the error stream. A comma parts two
 syllables, and a period is a pause. The parser reads that text, or the syllables themselves, and its
 tree then holds each one with its times.
 
-A model gives the chance of each phonetic symbol. This project taught it lojban, from the published
-model ZIPA. The code here turns those chances into sounds of lojban by the rules of CLL, and finds
-the pauses and the stress.
+A model gives the chance of each phonetic symbol, and of stress. This project taught it lojban, from
+the published model ZIPA. The code here turns those chances into sounds of lojban by the rules of
+CLL, and finds the pauses.
 
 On 17 recordings of two speakers, 98.2% of the sounds that it wrote were right. It marked 6.8% of
-the sounds that were said. Stress is its weak part: it found 40 of 63 stressed syllables of long
-words. `PROVENANCE.md` gives each figure.
+the sounds that were said. It found 58 of 65 stressed syllables of long words, and 2 of 71 others
+came out as stressed. `PROVENANCE.md` gives each figure.
 
 It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon
 as nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
@@ -65,20 +65,28 @@ nim r tools/build.nim live nago.ogg
 After Ctrl-C, it prints each syllable that still waits. `nim r` may then report a failure, but no
 syllable is lost.
 
-A syllable comes about 1.1 s after it ends. Live speech gives more marks than a recording, because
+A syllable comes about 0.9 s after it ends. Live speech gives more marks than a recording, because
 the model hears less around each sound: 14.2% of the sounds, against 6.8%. Of the letters that it
 writes, 98.3% are right. In a room where nobody speaks, it writes about 7 marks each minute.
 
 ### Test it with your own voice
 
-`app/teaching/passage.nim` holds a short story to read aloud, with its meaning in English. It holds
-each of the 423 pairs of sounds that a word of lojban can hold. Record it in any common format. Then
-`score` says how many sounds came out right, and names each pair that failed. It keeps nothing of
-the recording once it ends.
+`passage` prints a short story to read aloud: a title and 28 sentences, each with its number and its
+meaning in English. The story holds each of the 423 pairs of sounds that a word of lojban can hold.
+
+```sh
+nim r tools/build.nim passage
+```
+
+Record it in any common format. Then `score` says how many sounds came out right, and names each
+pair that failed. It keeps nothing of the recording once it ends.
 
 It counts twice: for ZIPA, which never changes, and for the taught model, which `live` uses. The
 code around the models can change. So keep each recording, and score the old one again beside the
 new one to see how your reading changes.
+
+All lojban projects share this story, and its words can change. A recording of other words then has
+false slips and a wrong score. So compare two recordings only where both hold the same words.
 
 ```sh
 nim r tools/build.nim score reading.ogg
@@ -86,21 +94,49 @@ nim r tools/build.nim score reading.ogg
 
 `judge` hears the same recording, and names each sentence to read again, with the word, what was
 heard, and the time. Record that sentence alone, and give the new file to `judge` too. A file can
-also hold some sentences that follow each other:
+also hold some sentences that follow each other.
+
+Where you hear that a word went wrong, say it again at once and read on, as often as you like.
+Where the word is short, as `lo`, start from the word before it. `judge` keeps the best of each word
+that it finds twice, cuts the others, and says so. Give it a second file name to hear the reading
+without them:
+
+```sh
+nim r tools/build.nim judge reading.ogg best.wav
+```
+
+It misses about three in ten of the short words that went wrong and that you say again alone. It
+then names a slip there. A word that you say again only after the last sentence stays a slip too,
+since it stands out of its place.
+
+This is what it prints:
 
 ```text
 $ nim r tools/build.nim judge reading.ogg
-File holds all 29 sentences.
+File holds title and all 28 sentences.
 98% of its sounds are clear.
-Read sentence 3 again: .i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu .o'a ...
+Read sentence 2 again: .i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu .o'a ...
   0:24  `nafxu'a`: `r` was heard in place of `x`
-Read sentence 7 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'a gi'e ...
+Read sentence 6 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'a gi'e ...
   1:08  `sudyfoi`: `u` was heard in place of `y`
-2 of 29 sentences to read again.
+2 of 29 parts to read again.
+The stress fell on another vowel in 0 of 225 long words.
 ```
 
 A synthetic voice reads there, and nobody knows which names are true slips. The judge misses about
 one swapped sound in four, and names some right sentences too. So listen to the place first.
+
+It also names a long word that you stressed on another vowel than CLL 3.9 asks for. It writes the
+syllables of the word twice: first with a capital for the stress that it heard, then for the right
+one. You need not read such a sentence again for the model, but the parser can lose that word. Here
+another voice stressed one word so:
+
+```text
+Practise the stress of sentence 27: .i ry. spuda fi lu .ue logji sidbo li'u
+  4:19  `sidbo`: stress was heard as `sid,BO`, in place of `SID,bo`
+```
+
+It misses about one in three of those words, and names about one right word in a hundred.
 
 Where one sound goes wrong often, `judge` names that sound as well, so practise it first. It refuses
 a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the counts.
@@ -123,9 +159,13 @@ To hear with yours, name it `tsicrepu-model-1.0.0.fp16.onnx` in a folder with ON
 list of symbols, by the names of the store. Give that folder in `TSICREPU_ASSETS`. `score` and
 `teach` also need ZIPA there, as `zipa-small-crctc-500k.fp16.onnx`.
 
+`stress` teaches the small part of the model that tells stress, from synthetic voices whose stress
+is known. It writes the part to `app/teaching/stress.txtpb`, in about 25 min on four cores. That
+part served the published model and each of three taught ones that were tried.
+
 To teach it one voice most of all, give readings of the passage by that speaker after the file,
 oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
-and a sentence with a slip teaches nothing:
+and a sentence with a slip teaches nothing. Of a word that was said again, the best one teaches:
 
 ```sh
 nim r tools/build.nim teach 400 build/own.onnx first.ogg second.ogg
@@ -147,10 +187,12 @@ nim r koch check                                  # from repository root: every 
 nim r koch test contributor/bangu/tsicrepu        # this project alone
 nim r tools/build.nim listen <file>               # from this folder: hear one recording
 nim r tools/build.nim live                        # from this folder: hear the microphone
+nim r tools/build.nim page                        # from this folder: build the page
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
-nim r tools/build.nim drive                       # from this folder: count sounds, check slopes
+nim r tools/build.nim drive                       # from this folder: count sounds, drive the page
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
-nim r tools/build.nim judge <file>                # from this folder: name what to read again
+nim r tools/build.nim judge <file> [<best>]       # from this folder: name what to read again
+nim r tools/build.nim stress                      # from this folder: teach what tells stress
 nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
@@ -166,6 +208,8 @@ The microphone comes through PulseAudio, or through PipeWire in its place. `teac
 a C++ compiler that knows C++20, `unzip` and `zstd`, since both run the network that learns through
 LibTorch. The store serves that library, and `teach` fetches Kokoro and the open speech itself.
 
+Each verb that hears needs `protoc`, which puts the part that tells stress behind the model.
+
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
 pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.
 `nim r koch fetch-deps contributor/bangu/tsicrepu` restores them, and `nim r koch test` does so
@@ -173,10 +217,28 @@ before it runs the suites.
 
 ## Pages
 
-None.
+One page shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
+appears as the page hears it, and one that was not clear stands between marks. Press a syllable to
+read its time, its stress and the likely reasons. `Play it` gives its sound, with a quarter of a
+second on each side where the audio holds it. `Copy text` and `Copy NIF` give the syllables to the
+other projects.
+
+`Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
+also shows how late the syllables come.
+
+The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
+and then needs no network. Build it, then serve its folder:
+
+```sh
+nim r tools/build.nim page
+```
+
+The files stand in `build/page/`. A page opened from the disk cannot load the model, so any server
+of plain files must give them.
 
 ## Status
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
 parser reads clear words of it, beside a missing syllable too. The model that hears learned lojban
-from this project, and it heard no recording of the Architect yet. Unreviewed by a human.
+from this project, and no recording of the Architect taught it yet. The page works in Chromium, and
+nobody tried it on a phone yet. Unreviewed by a human.

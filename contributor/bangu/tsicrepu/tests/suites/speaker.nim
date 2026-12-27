@@ -16,7 +16,12 @@ const  #  Fix time and chances that suites give each sound, and bound random spe
   MILLISECONDS_SOUND* = 100  ## Count milliseconds that each sound of speaker lasts.
   CHANCES* = [Reason.Blend: Percent(0), Percent(5), Percent(0), Percent(60), Percent(35)]
     ## Give chances of each unclear sound: noise, then quiet voice, then lost audio.
-  SAMPLES* = 2_000  ## Count random speeches each sampled law takes.
+  CASES_EACH* = when defined(js): 11 else: 1
+    ## Take one case of so many in law that takes thousands.
+    ##   JavaScript takes about ten times as long, and native run takes each case.
+    ##     So page is held to same laws, by cases enough to show fault of its compiler.
+    ##   Prime, so that walk over lists of cases meets each member of them.
+  SAMPLES* = 2_000 div CASES_EACH  ## Count random speeches each sampled law takes.
   LENGTH_MAX = 60  ## Bound sounds of one random speech.
 
 

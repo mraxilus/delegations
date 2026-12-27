@@ -72,7 +72,8 @@ const  #  Fix how letters show what is unclear, and what is stressed.
   MARK_UNCLEAR* = '?'  ## Mark unclear sound in letters; CLL gives it no sound (3.1).
   MARK_GUESS* = "¿"  ## Open guess of unclear sound, which `MARK_UNCLEAR` closes (#918D9).
   SOUNDS_MOST = 20  ## Bound sounds that wait for next vowel; words hold far fewer (3.7).
-  STRESS_CLEAR* = Percent(70)  ## Fix least chance of stress that makes capitals.
+  STRESS_CLEAR* = Percent(60)
+    ## Fix least chance of stress that makes capitals (`PROVENANCE.md`, Stress).
 
 
 func `==`*(a, b: Moment): bool {.borrow.}

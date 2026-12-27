@@ -14,7 +14,7 @@ ni'o ni'o ni'o le vi selgu'a cu cpacu lo sinxa `CLL`
 ni'o ni'o ni'o zo gismu selsmu zo'e poi frica le velski poi cnita
   .i ne'i le vi selgu'a ro valsi poi seltai `CVC/CV` .a `CCVCV` gismu
   .iju le gimste cu vasru le valsi
-  .i `Architect` jdice di'u bu'u `#823`
+  .i `Architect` jdice la'e di'u bu'u `#823`
 
 ### ni'o ni'o lo valsi pe la lojban.
 

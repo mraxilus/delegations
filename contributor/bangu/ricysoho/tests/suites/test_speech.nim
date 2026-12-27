@@ -1,4 +1,4 @@
-## cipra lo du'u lo pezli pe lo nu tavla cu zvati le tricu pe le selci'a pe ke'a gi'e galfi no da le
+## cipra lo du'u lo pezli pe lo nu tavla cu zvati le tricu pe le selci'a pe vo'a gi'e galfi no da le
 ##     tricu to `#1577` toi
 ##   .i ji'a cipra lo du'u lo klina valsi poi lamji lo claxu slaka cu se tcidu
 ##
@@ -164,17 +164,17 @@ const  # lo stodi pe le cipra pe lo nu tavla
 
 #[ ni'o ni'o ni'o lo tcidu ]#
 
-func stripped(node: NodeNif): NodeNif =
+func stripped(node: TreeNif): TreeNif =
   ## vimcu ro pezli pe lo nu tavla lo jgena
-  result = NodeNif(kind: node.kind, text: node.text, number: node.number)
+  result = TreeNif(kind: node.kind, text: node.text, number: node.number)
   for child in node.children:
-    if not child.isLeaf: result.children.add child.stripped
+    if child.text notin KindSpeech.mapIt($it): result.children.add child.stripped
 
 
-func leavesHeld(node: NodeNif): seq[LeafSpeech] =
+func leavesHeld(module: ModuleNif): seq[LeafSpeech] =
   ## dunda ro pezli pe lo nu tavla poi zvati le jgena ku'o ta'i le porsi pe le selci'a be fi `NIF`
-  for child in node.children:
-    if child.isLeaf: result.add child.toLeaf else: result.add child.leavesHeld
+  for k in 0 ..< module.nodes.len:
+    if module.isLeaf(k): result.add module.toLeaf(k)
 
 
 func wordsRead(reading: ReadingMarked): string =
@@ -254,7 +254,7 @@ func isPieced(syllables: seq[string]): bool =
 
 
 proc leavesBuilt(text: string, rng: var Rand): seq[LeafSpeech] =
-  ## tavla lo cunselci'a ta'i lo nu ro valsi pe ke'a cu du pa slaka
+  ## tavla lo cunselci'a ta'i lo nu ro valsi pe le selci'a cu du pa slaka
   ##   .i so'i valsi cu lidne lo denpa
   ##   .i le romoi valsi cu lidne lo denpa ro roi
   let words = text.splitWhitespace
@@ -428,7 +428,8 @@ suite "Internal: Leaves of speech":
     for spoken in SPOKEN:
       checkpoint spoken.text
       let nif = spoken.leaves.readTextMarked.toNif
-      check nif.readModule.mapIt(it.stripped) == spoken.text.readTextMarked.toNif.readModule
+      check nif.readModule.nested.mapIt(it.stripped) ==
+        spoken.text.readTextMarked.toNif.readModule.nested
         # `#1577`
 
 
@@ -436,7 +437,7 @@ suite "Internal: Leaves of speech":
     for spoken in SPOKEN:
       let
         reading = spoken.leaves.readTextMarked
-        held = reading.toNif.readModule.mapIt(it.leavesHeld).concat
+        held = reading.toNif.readModule.leavesHeld
       # lo cnivla poi se lidne lo claxu cu kansa lo valsi poi lidne le claxu
       #   .i se ki'u bo lo pezli cu ka'e na porsi ta'i le selci'a
       check held.sortedByIt(it.start) == reading.leaves  # `#1577`
@@ -476,7 +477,7 @@ suite "Internal: Leaves of speech":
     var leaf = LeafSpeech(kind: KindSpeech.Missing, letters: "m\"?\\")
     leaf.reasons = @[(name: "na klina", percent: ChanceSpeech(7))]
     let reading = [leaf].readTextMarked
-    check reading.toNif.readModule.mapIt(it.leavesHeld).concat == reading.leaves
+    check reading.toNif.readModule.leavesHeld == reading.leaves
       # `String literals`
 
 
@@ -533,8 +534,8 @@ suite "Internal: Live leaves of speech":
     discard reader.push("? .".leavesSpelled)
     discard reader.push(" ko")
     discard reader.finish
-    check reader.toNif.readModule.mapIt(it.stripped) ==
-      "mi klama do zarci ?. ko".whole(@[]).readModule  # le krapinka pe `live.nim`
+    check reader.toNif.readModule.nested.mapIt(it.stripped) ==
+      "mi klama do zarci ?. ko".whole(@[]).readModule.nested  # le krapinka pe `live.nim`
 
 
   test "Pause that somebody speaks between typed digits is no decimal point":
@@ -543,8 +544,8 @@ suite "Internal: Live leaves of speech":
     discard reader.push(".".leavesSpelled)
     discard reader.push("5 ")
     discard reader.finish
-    check reader.toNif.readModule.mapIt(it.stripped) ==
-      "li 5. 5 ".whole(@[]).readModule  # le krapinka pe `live.nim`
+    check reader.toNif.readModule.nested.mapIt(it.stripped) ==
+      "li 5. 5 ".whole(@[]).readModule.nested  # le krapinka pe `live.nim`
 
 
   test "Leaves taken in any pieces give NIF of their parts read whole":
@@ -598,7 +599,7 @@ suite "Internal: Live leaves of speech":
       # lo nu jmina lo pagbu cu mintu va'o lo nu ro pezli cu selvi'u
       let (merged, plain) = (nif.mergeParts, text.whole(@[]).mergeParts)
       check merged.is_whole == plain.is_whole  # le krapinka pe `merge.nim`
-      check merged.nif.readModule.mapIt(it.stripped) == plain.nif.readModule
+      check merged.nif.readModule.nested.mapIt(it.stripped) == plain.nif.readModule.nested
 
 
   test "Merge of parts reads place of words alone, and never of leaves beside them":
@@ -612,15 +613,15 @@ suite "Internal: Live leaves of speech":
       let
         placed = heard.addLeaves(spoken)
         plain = heard.whole(@[]).mergeParts
-      check heard.whole(placed).mergeParts.nif.readModule.mapIt(it.stripped) ==
-        plain.nif.readModule  # le krapinka pe `merge.nim`
+      check heard.whole(placed).mergeParts.nif.readModule.nested.mapIt(it.stripped) ==
+        plain.nif.readModule.nested  # le krapinka pe `merge.nim`
 
 
   test "Merge drops leaves of each word that it drops, and no other leaf":
     var text = ""
     let
       placed = text.addLeaves("mi KLA ma . mi si do .".leavesSpelled)
-      held = text.whole(placed).mergeParts.nif.readModule.mapIt(it.leavesHeld).concat
+      held = text.whole(placed).mergeParts.nif.readModule.leavesHeld
     check held.mapIt(it.letters).join(" ") == "mi KLA ma . do ."  # `CLL 19.13`
 
 

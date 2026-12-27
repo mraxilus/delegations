@@ -26,12 +26,12 @@ const  # lo stodi pe le cipra pe lo mupli
   ROOT = currentSourcePath().parentDir.parentDir.parentDir
     ## le vi selgu'a noi le papri cu cnita ke'a
   NAME_ALICE = "la .alis."  ## le cmene be le batke pe `Alice`
-  COUNTS_ALICE = (paragraphs: 856, stopped: 68)
+  COUNTS_ALICE = (paragraphs: 856, stopped: 66)
     ## lo klani be lo ju'agri pe `Alice` .e lo ju'agri poi le gerna cu sisti bu'u ke'a
-    ##   .i le gerna na sisti bu'u 788 ju'agri to `#1382D6 b` toi
+    ##   .i le gerna na sisti bu'u 790 ju'agri to `#1382D6 b` toi
   COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
     ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
-  TALE = (title: "cicyractu .e cakyrespa", words: 567, paragraphs: 8)
+  TALE = (title: "cicyractu .e cakyrespa", words: 574, paragraphs: 8)
     ## le cmene .e le te kancu be lo valsi .e le te kancu be lo ju'agri pe le lisri poi le papri cu
     ##     jarco ke'a ca lo nu cfari
   ARTICLE = (title: "citri lo glibau", count: 1797)
@@ -40,7 +40,7 @@ const  # lo stodi pe le cipra pe lo mupli
       "contributor" / "bangu" / "ricysoho" / "src" / "ricysoho" / "samples" / "NOTICE.md"
     ## le judri be le notci be le prosa poi mupli
     ##   .i `ricysoho` cu ralte le mupli .e le notci to `#1605` toi
-  WORDS_NEEDED = ["xu", "ko", "se", "te", "ve"]
+  WORDS_NEEDED = ["xu", "ko", "se", "te", "ve", "xe"]
     ## lo cmavo poi le papri cu cmene pa jufra .a pa stuzi ja'i ke'a
     ##   .i zo xu cu sinxa pa preti
     ##   .i zo ko cu sinxa pa minde
@@ -86,7 +86,7 @@ suite "Internal: Samples":
       check text.count("ni'o") == TALE.paragraphs
       # zo cadli'u se rafsi zo cando
       #   .i zo .a'a cusku lo du'u le cusku po'o cu jundi
-      check "ky. dzuli'u le rufsu" in text and "cadli'u" notin text
+      check "ky. judli'u le rufsu" in text and "cadli'u" notin text
       check "ju'i lojbo verba" in text and ".a'a" notin text
 
 
@@ -119,7 +119,7 @@ suite "Internal: Samples":
         check found[0].source.len > 0  # `#1382D7`
 
 
-  test "Each paragraph of the Alice book reads alone, and 788 of its 856 paragraphs read with " &
+  test "Each paragraph of the Alice book reads alone, and 790 of its 856 paragraphs read with " &
       "no stop":
     let found = works(ROOT)
     if found.len == 0: skip()
@@ -152,16 +152,11 @@ suite "Internal: Needs of the editor from the examples":
     check groups == {Group.low .. Group.high} - {Group.Refused}  # `#1605`
 
 
-  test "Examples of package hold a question, a command and each place word but xe":
+  test "Examples of package hold a question, a command and each place word":
     let words = SAMPLES.mapIt(it[1].wordsSpelled).concat
     for word in WORDS_NEEDED:
       checkpoint word
       check word in words  # `#1605`
-
-
-  # zo xe ba cmima `WORDS_NEEDED` ca lo nu le stodi cu vasru le lisri poi ponse zo xe
-  test "Examples hold place word xe":
-    skip()  # `#1605D5 a`
 
 
   test "Examples hold a text for one view, and one long paragraph":

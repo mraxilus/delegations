@@ -460,7 +460,7 @@ proc startCounters*(
   if compileOption("threads") and has_risen[Measure.BytesHeld]:
     result.coverage[Measure.BytesHeld] = Coverage.Least
     result.gaps[Measure.BytesHeld] = {Gap.Threads}
-  for measure in Measure.Elements..Measure.SizesRead: result.gaps[measure] = {Gap.Target}
+  for measure in Measure.Elements..Measure.high: result.gaps[measure] = {Gap.Target}
   closeQuiet()
 
 

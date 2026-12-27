@@ -13,7 +13,7 @@
 ##   .i se ki'u bo ro selci'a cu selci'a fi `Nim`
 ##   .i le fanva cu cipra ro le selci'a
 ##   .i `node` na jitro le selci'a
-##   .i `Architect` jdice di'u bu'u `#859`
+##   .i `Architect` jdice la'e di'u bu'u `#859`
 ##
 ## ni'o le re selci'a cu pilno le mitytadji
 ##   .i se ki'u bo va'o lo nu le drata na se cipra kei lo nu cikre pa le re selci'a cu na mulno to

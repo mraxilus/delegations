@@ -44,7 +44,7 @@
 ##     poi cpacu le samtci cu ka'e pilno ke'a
 ##   .i `parseLojbanLive` tcidu lo jmive se ciska to `live_text.nim` toi
 ##   .i `node` na cpacu le samtci
-##   .i `Architect` jdice di'u bu'u `#859`
+##   .i `Architect` jdice la'e di'u bu'u `#859`
 ##   .i se ki'u bo le samtci cu punji no da `module.exports` pe `CommonJS` zi'e noi no cipra cu ka'e
 ##       cipra ke'a
 ##

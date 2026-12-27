@@ -139,7 +139,7 @@ func rows(number: string): seq[string] =
   ## dunda lo linji pe le mupli poi selna'u `number`
   for example in EXAMPLES_CLL:
     if example.number == number: return example.rows
-  doAssert false, "Example should be in corpus; got `" & number & "`."
+  doAssert false, "le mupli cu bilga lo ka cmima le selci'agri .i ku'i `" & number & "`"
 
 
 func isNotation(row: string): bool =
@@ -243,7 +243,7 @@ suite "Chapters 1-19":
       if not reading.is_read: continue
       let digits = text.withDigits
       if digits == text: continue
-      checkpoint "Example " & example.number & ": " & digits
+      checkpoint "`CLL " & example.number & "`: " & digits
       let read = digits.readText
       # lo lerfu pe `0` bi'o `9` cu sinxa lo cmavo pe `CLL 18.2`
       check read.is_read  # `CLL 18.2`
@@ -268,7 +268,7 @@ suite "Chapters 1-19":
 
   test "Each example of mex alone reads after li":
     for number in NUMBERS_MEX:
-      checkpoint "Example " & number
+      checkpoint "`CLL " & number & "`"
       # lo mekso pe zo li
       check ("li " & number.rows.join(" ")).isRead  # `CLL 18.10` .e `CLL 18.14` .e `CLL 18.15`
       # lo mekso poi na se lidne zo li na du lo selci'a
@@ -277,7 +277,7 @@ suite "Chapters 1-19":
 
   test "Each example book calls wrong, or writes in English, is refused":
     for (number, refusal) in NUMBERS_WRONG:
-      checkpoint "Example " & number
+      checkpoint "`CLL " & number & "`"
       # ro namcu cu lamji lo sitna be `CLL`
       check number.refusals.len > 0  # `NUMBERS_WRONG`
       # ro namcu cu lamji lo nu to'e curmi
@@ -288,7 +288,7 @@ suite "Chapters 1-19":
 
   test "Each example breaking rule of 21.1 is refused by grammar, and reads once repaired":
     for (number, repair) in EXAMPLES_BROKEN:
-      checkpoint "Example " & number
+      checkpoint "`CLL " & number & "`"
       check number.refusals.len > 0  # `EXAMPLES_BROKEN` to ro namcu cu lamji lo javni toi
       check number.refusals.allIt(it == RefusalText.Grammar)  # `EXAMPLES_BROKEN` `D2 a`
       # ro linji cu sepli se to'e curmi ji'a

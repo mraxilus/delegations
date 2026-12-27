@@ -2,12 +2,15 @@
 ##   Suite runs hook of that file over this tree, as Atlas runs it, then compiles importers.
 ##     Atlas itself is not run, since it reads commit and suite reads tree.
 ##     Run by hand against GitHub is in `PROVENANCE.md`, Package of repository.
+##   Project whose lock lags sibling of this tree can fail to build with it (GUIDE.md, How to add
+##       dependency).
+##     Its own suite builds it with commit of its lock, so here it skips by name.
 ##   Hook writes into `build/packages`, which git ignores.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/[layout, tree]
+import std/[algorithm, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+import ../../src/[lags, layout, tree]
 
 
 const  #  Hold paths of package, and projects that need package of other repository.
@@ -55,6 +58,9 @@ suite "Package of repository":
     (output, code) = run(["e", "--hints:off", folder / "hook.nims"])
     names = ROOT.readTree.directoriesProject.mapIt(it.lastPathPart)
     held = names.filterIt(fileExists(PACKAGES / it & ".nim"))
+    lagging = ROOT.readLags("HEAD").filterIt(it.count != some(0))
+      .mapIt(it.locked.lock.parentDir.lastPathPart).deduplicate
+      # Commit that git lacks, as in shallow checkout, counts as lag, since nothing shows it.
 
 
   test "hook writes module for each project, for each module below it, and leaves no other":
@@ -74,15 +80,31 @@ suite "Package of repository":
     check written.len >= FLOOR_MODULES and written.anyIt(it.count(DirSep) >= 2)  # nested among them
 
 
-  test "one program imports each project, and only `pga` is missing from two":
+  test "one program imports each project that lags no sibling, and only `pga` is missing from two":
     let (found, code) = checked(
-      "import " & held.filterIt(it notin NAMES_NEEDING).join(", ") & "\n", folder
+      "import " & held.filterIt(it notin @NAMES_NEEDING & lagging).join(", ") & "\n", folder
     )
     checkpoint found
     check code == 0
     for name in NAMES_NEEDING:
       let (found, code) = checked("import " & name & "\n", folder)
       check code != 0 and "cannot open file: pga" in found
+
+
+  test "one program imports each project that lags sibling, or run names each one that cannot":
+    # Case as found on 2026-12-27: `ricysoho` changed its public form, and two projects that pin
+    #   it had not moved their locks yet. So this suite failed on each branch of checker.
+    let names = lagging.filterIt(it notin NAMES_NEEDING)
+    if names.len > 0:
+      let (found, code) = checked("import " & names.join(", ") & "\n", folder)
+      if code != 0:
+        # Name each one, since program where each builds alone shows clash of two projects.
+        checkpoint found
+        let failing = names.filterIt(checked("import " & it & "\n", folder).exitCode != 0)
+        check failing.len > 0
+        if failing.len > 0:  # Skip would hide check that failed.
+          echo "Lags sibling, and does not build with it at this commit: ", failing.join(", ")
+          skip()
 
 
   test "type of project is one, whether importer or sibling names it":

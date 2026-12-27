@@ -24,7 +24,7 @@
 ## ni'o lo linji cu ralte le selci'a pe le cukta
 ##   .i le selci'a cu vasru lo grile'u .e lo sinxa poi na lojbo
 ##   .i se ki'u bo le cipra pe le selci'agri cu jdice lo du'u ma kau poi linji cu se tcidu
-##   .i le nu lebna cu no roi jdice di'u
+##   .i le nu lebna cu no roi jdice le linji poi se tcidu
 ##
 ## ni'o lo kutle'u poi fanta lo nu katna le linji cu zvati lo jbini be lo valsi pe lo selci
 ##   .i le kutle'u cu binxo lo sapkutle'u
@@ -37,8 +37,10 @@
 ##   .i va'o lo nu pa namcu cu seldu'a re roi kei le minde cu fliba gi'e cusku le namcu
 ##
 ## ni'o pa sinxa pe `SHA-256` stosni le papri
-##   .i le sinxa cu selzba fi lo selsku be `sha256sum`
 ##   .i `sha256sum` tcidu ro papri poi se tcidu ku'o ta'i lo porsi poi selcmu lo cmene be le papri
+##   .i ro jgena po'u `script` cu selvi'u pu lo nu tcidu
+##   .i ro mifra samjudri cu se basti le samjudri
+##   .i ki'u bo le sabji cu ciska le re dacti ta'i lo cnino ca ro nu cpedu
 ##   .i le papri cu du ro papri poi vasru su'o mupli ku'o .e le papri pe `CLL 1.8` zi'e noi vasru le
 ##       notci
 ##   .i va'o lo nu `lojban.org` galfi pa papri kei lo minde po'u `cll` to'e curmi
@@ -46,7 +48,7 @@
 ##
 ## ni'o le notci cu se tcidu fi `CLL 1.8`
 ##   .i le selci'a cu mintu le notci pe le cukta ro valsi
-##   .i le notci poi srana lo nu curmi cu cpedu di'u ro gafyfu'i
+##   .i le notci poi srana lo nu curmi cu cpedu la'e di'u ro gafyfu'i
 ##   .i se ki'u bo le datnyveiste poi vasru le se lebna cu selbe'i ja'i le notci po'o
 ##
 ## ni'o le sabji pe `lojban.org` mipri lo samjudri pe le notci ne'i pa mifselkai pe pa jgena po'u
@@ -98,12 +100,12 @@ type  # lo klesi pe lo mupli pe `CLL`
     examples*: seq[Example]  ## lo mupli ja'i le porsi be lo namcu
     notice*: seq[string]  ## lo ju'agri pe `CLL 1.8` zi'e noi mintu le selci'a pe le cukta ro valsi
     digest*: string
-      ## lo sinxa pe `SHA-256` zi'e poi sinxa lo selsku be `sha256sum`
-      ##   .i `sha256sum` tcidu ro papri poi se tcidu ku'o ja'i le porsi be lo cmene
+      ## lo sinxa pe `SHA-256` zi'e poi sinxa ro papri poi se tcidu ku'o ja'i le porsi be lo cmene
+      ##   .i ri sinxa no dacti poi le sabji cu ciska ke'a ca lo nu cpedu to `readDigest` toi
 
 
 const  # lo stodi pe le papri pe `CLL`
-  DIGEST_CLL* = "5baac481b4483b5efc2099de46b3cdc24f741db8ee6f6ed41b80a3aad659fa55"
+  DIGEST_CLL* = "c7264ade374de84ab59dcf341744c2586ead73b03f50750b167ace98bedcd9e9"
     ## lo sinxa pe `SHA-256` zi'e poi sinxa le papri be `CLL 1.1` be'o poi selzba de'i `2016-08-26`
     ##   .i `lojban.org` benji le papri
   URL_CLL* = "https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/"
@@ -129,6 +131,8 @@ const  # lo stodi pe le papri pe `CLL`
   CLASS_ADDRESS = "__cf_email__"
     ## le klesi pe le jgena po'u `span` zi'e poi le sabji cu ciska ke'a ne'i lo stuzi be lo samjudri
   ATTRIBUTE_ADDRESS = "data-cfemail"  ## le selkai poi vasru le mifra samjudri
+  MARKS_ADDRESS = [ATTRIBUTE_ADDRESS & "=\"", "/cdn-cgi/l/email-protection#"]
+    ## le selci'a poi lidne pa mifra samjudri
 
 
 
@@ -151,6 +155,8 @@ func toAddress(encoded: string): string =
   ## fanva le samjudri poi le sabji cu mipri ke'a
   ##   .i le pamoi stuzi pe le mifra cu ckiku
   ##   .i ro stuzi poi se lidne cu mifra pa lerfu le ckiku
+  ##   .i pa kunti mifra cu mipri no da
+  if encoded.len < 2: return
   let key = parseHexInt(encoded[0..1])
   for i in countup(2, encoded.high, 2): result.add chr(parseHexInt(encoded[i..i+1]) xor key)
 
@@ -192,6 +198,23 @@ func toText(node: XmlNode): string =
   text.toCollapsed
 
 
+func toShown(text: string): string =
+  ## basti ro mifra samjudri le samjudri poi le mifra cu mipri ke'a
+  ##   .i le sabji cu ciska lo cnino mifra ca ro nu cpedu pa papri
+  ##   .i se ki'u bo ri no roi mintu
+  ##   .i le mifra cu zvati re stuzi to `MARKS_ADDRESS` toi
+  result = text
+  for mark in MARKS_ADDRESS:
+    var at = result.find(mark)
+    while at >= 0:
+      let start = at + mark.len
+      var finish = start
+      while finish < result.len and result[finish] in HexDigits: inc finish
+      let address = result[start..<finish].toAddress
+      result = result[0..<start] & address & result[finish .. ^1]
+      at = result.find(mark, start + address.len)
+
+
 func toPageXml*(text: string): string =
   ## vimcu ro jgena po'u `script` le papri
   ##   .i ki'u bo le jgena po'u `script` pe le cukta cu vasru `&` poi `XML` to'e curmi ke'a
@@ -202,7 +225,8 @@ func toPageXml*(text: string): string =
     let opening = text.find("<script", at)
     if opening < 0: break
     let closing = text.find(TAG_SCRIPT_CLOSING, opening)
-    doAssert closing >= 0, "Script should close; got `" & text[opening .. ^1] & "`."
+    doAssert closing >= 0, "le pagbu po'u `script` cu bilga lo ka ganlo .i ku'i `" &
+        text[opening .. ^1] & "`"
     result.add text[at..<opening]
     at = closing + TAG_SCRIPT_CLOSING.len
   result.add text[at .. ^1]
@@ -274,11 +298,12 @@ func addExamples(examples: var seq[Example], node: XmlNode) =
       examples.addExamples child
       continue
     let titles = child.elements.filterIt(it.isClass("p", "title"))
-    doAssert titles.len == 1, "Example should hold one title; got `" & $titles.len & "`."
+    doAssert titles.len == 1, "lo mupli cu bilga lo ka ponse pa cmene .i ku'i ponse `" &
+        $titles.len & "`"
     var example: Example
     let title = titles[0].toText
     doAssert title.scanf("Example $i.$i.", example.chapter, example.index),
-      "Title should read `Example N.M.`; got `" & title & "`."
+      "le cmene be le mupli cu bilga lo ka mapti `Example N.M.` .i ku'i `" & title & "`"
     var lines: seq[Line]
     for contents in child.elements:
       if contents.attr("class") == "example-contents": lines.addLines contents
@@ -309,15 +334,17 @@ func paragraphsNotice(page: XmlNode): seq[string] =
 #[ ni'o ni'o ni'o lo nu tcidu ]#
 
 proc readDigest(directory: string, names: openArray[string]): string =
-  ## zbasu pa sinxa pe `SHA-256` lo selsku be `sha256sum` poi tcidu le papri poi selcme ku'o ja'i le
-  ##     porsi be lo cmene
-  let (output, code) = execCmdEx(
-    "sha256sum " & names.mapIt(quoteShell(it)).join(" "), workingDir = directory
-  )
-  if code != 0: quit "Digest could not be read; got `" & output.strip & "`.", 1
-  let (total, code_total) = execCmdEx("sha256sum", input = output)
-  if code_total != 0: quit "Digest could not be read; got `" & total.strip & "`.", 1
-  total.splitWhitespace[0]
+  ## zbasu pa sinxa pe `SHA-256` ro papri poi selcme ku'o ja'i le porsi be lo cmene
+  ##   .i no jgena po'u `script` .e no mifra samjudri cu se tcidu
+  ##   .i ki'u bo le sabji cu ciska lo cnino ca ro nu cpedu
+  ##   .i ro papri cu se lidne le cmene be ri .e le ni ri clani
+  var pages: string
+  for name in names:
+    let page = readFile(directory / name).toPageXml.toShown
+    pages.add name & " " & $page.len & "\n" & page
+  let (output, code) = execCmdEx("sha256sum", input = pages)
+  if code != 0: quit "le snina'u cu bilga lo ka ka'e se tcidu .i ku'i `" & output.strip & "`", 1
+  output.splitWhitespace[0]
 
 
 proc readBook*(directory: string): Book =
@@ -328,13 +355,15 @@ proc readBook*(directory: string): Book =
     if kind == pcFile and name.endsWith(".html"): names.add name
   names.sort
   if PAGE_NOTICE notin names:
-    quit "Page of notice is missing; save pages of `" & URL_CLL & "`; got `" & directory & "`.", 1
+    quit "le papri pe `CLL 1.8` cu bilga lo ka zasti .i ko punji lo papri pe `" & URL_CLL &
+      "` fi le datnyveiste .i ku'i `" & directory & "`", 1
   var read: seq[string]
   for name in names:
     let page =
       try: parseXml(readFile(directory / name).toPageXml, {reportWhitespace})
       except XmlError as error:
-        quit "Page is no XML; got `" & error.msg & "` for `" & name & "`.", 1
+        quit "le papri po'u `" & name & "` cu bilga lo ka mapti `XML` .i ku'i `" &
+            error.msg & "`", 1
     if name == PAGE_NOTICE:
       result.notice = page.paragraphsNotice
       read.add name
@@ -345,7 +374,8 @@ proc readBook*(directory: string): Book =
   for i in 1..<result.examples.len:
     let (a, b) = (result.examples[i-1], result.examples[i])
     if (a.chapter, a.index) == (b.chapter, b.index):
-      quit "Number is given twice; got `" & $a.chapter & "." & $a.index & "`.", 1
+      quit "ro namcu cu bilga lo ka se dunda pa roi .i ku'i `" & $a.chapter & "." &
+          $a.index & "`", 1
   result.digest = readDigest(directory, read)
 
 

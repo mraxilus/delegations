@@ -46,11 +46,9 @@
 
 import std/[base64, json, os, osproc, strutils, tables]
 
-import ../src/browser/tree
-import ../src/ricysoho/[live, nif, prose, samples, terms]
+import ../src/ricysoho/[nif, prose]
 import ../tests/browser/skeleton
 import ../tests/sample_tatoeba/sentences
-import ../tests/suites/corpora
 import ./[browser_compile, drive, page]
 
 
@@ -73,27 +71,12 @@ const  # lo stodi pe le sabji samtci .e le cipra
     ##   .i le sedli'i cu to'e curmi ro gunka ta'i lo nu lo javni pe lo papri cu ka'e to'e curmi ro
     ##       gunka
   SUITES = [("suite_script", ""), ("suite_live", ""), ("suite_live", MODE_REFUSED),
-      ("suite_points", "")]
+      ("suite_points", ""), ("suite_tanru", "")]
     ## ro cipra pe `tests/browser/` ge'u .e lo tadji poi le papri cu dunda ke'a
     ##   .i le cipra pe lo mivyselci'a cu fasnu re roi gi'e pa roi fasnu ne'i lo papri poi to'e
     ##       curmi lo gunka
-  DIRECTORY_TREE = DIRECTORY_DRIVE / "tree"
-    ## lo vasru be lo se cipra pe le papri pe lo tricu
-    ##   .i ji'a vasru lo pixra poi le jbezba cu dunda ke'a
-  TEXTS_TREE = [
-    "mi klama le zarci",
-    "mi klama le",  # le jufra cu denpa lo sumti
-    "mi klama le zarci .i do cu cu klama",  # pa srera be le gerna
-    "mi si do klama zoi gy. a & <b> .gy. .i fa'o blah",  # `CLL 19.13` .e `CLL 19.15`
-    "lo mlatu xyzzq cu klama\n\nmi klama\nle zarci",  # pa valsi cu srera
-    "li 16 du .i li 5% cu du li $5",  # lo sinxa poi sinxa lo cmavo
-    "coi \u{1F600} mi klama",  # pa lerfu poi zmadu `U+FFFF`
-  ]
-    ## lo cmalu se cipra pe le papri pe lo tricu
-  WORDS_BOOK = 10_000
-    ## lo ni pa clani se cipra cu vasru su'o valsi
-    ##   .i ri selzba lo selci'agri to `corpora.nim` toi ki'u lo nu no selfi'i cu selra'e `git`
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"  ## le crepu be lo pixra pe le papri
+  PATH_CASES = "tools" / "drive" / "cases.nim"  ## le samtci poi ciska ro se cipra pe le papri
   DIRECTORY_FONT_FACES = ROOT_SERVED / "font-faces"
     ## lo vasru poi `koch drive` tcidu ke'a
     ##   .i le vasru cu mintu `DIRECTORY_FONT_FACES` pe `font_stacks.nim` pe `curator`
@@ -158,44 +141,6 @@ proc writeTextsLive() =
   writeFile(DIRECTORY_LIVE / "count.text", $texts.len)
 
 
-proc writeCasesTree() =
-  ## ciska ro se cipra pe le papri pe lo tricu
-  ##   .i ro se cipra cu ponse le selci'a .e `NIF` pe ro ju'agri ge'u .e le pixra poi le jbezba cu
-  ##       dunda ke'a
-  ##   .i le pixra cu claxu lo cmene be lo linji ki'u lo nu le papri po'o ka'e merli
-  removeDir(DIRECTORY_TREE)
-  createDir(DIRECTORY_TREE)
-  var
-    texts = @TEXTS_TREE
-    book: seq[string]
-    words = 0
-  for (_, text) in SAMPLES: texts.add text
-  for (_, text) in textsCorpora():
-    if words >= WORDS_BOOK: break
-    for span in text.paragraphs:
-      book.add text[span]
-      words += text[span].splitWhitespace.len
-  texts.add book.join("\n\n")
-  for k in 0 ..< texts.len:
-    var nif, bars = ""
-    for span in texts[k].paragraphs:
-      let text = texts[k][span]
-      var reader = initReaderLive()
-      discard reader.push(text)
-      discard reader.finish
-      nif.add reader.toNif
-      let
-        parts = reader.toNif.toParts
-        bounds = parts.bounds(text)
-      for n in 0 ..< parts.len:
-        bars.add parts[n].toHtmlBars(text, bounds[n], Language.English) &
-            parts[n].toHtmlFaults(Language.English) & "\n"
-    writeFile(DIRECTORY_TREE / $k & ".text", texts[k])
-    writeFile(DIRECTORY_TREE / $k & ".nif", nif)
-    writeFile(DIRECTORY_TREE / $k & ".bars", bars)
-  writeFile(DIRECTORY_TREE / "count.text", $texts.len)
-
-
 
 #[ ni'o ni'o ni'o lo nu jitro ]#
 
@@ -207,14 +152,15 @@ proc findChromium(): string =
   let named = getEnv(VARIABLE_CHROMIUM)
   if named.len > 0:
     if named.fileExists: return named
-    stderr.writeLine "Chromium `" & VARIABLE_CHROMIUM & "` names should exist; got `" & named & "`."
+    stderr.writeLine "le datnyvei poi `" & VARIABLE_CHROMIUM & "` cu judri ke'a cu bilga lo ka " &
+        "zasti .i ku'i `" & named & "`"
     return ""
   let (output, code) = execCmdEx(
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " & FILE_CHROMIUM)
   if code != 0:
-    stderr.writeLine "Chromium should come from `" & VARIABLE_CHROMIUM & "`, or from store of " &
-      "repository, which `koch fetch-assets` serves as `" & FILE_CHROMIUM & "`; got exit `" &
-      $code & "`: " & output.strip
+    stderr.writeLine "`" & VARIABLE_CHROMIUM & "` .a le sorcu cu bilga lo ka sabji `Chromium` .i " &
+        "`koch fetch-assets` cu cpacu `" & FILE_CHROMIUM & "` le sorcu .i ku'i le famna'u cu du `" &
+        $code & "` .i le samtci cu cusku `" & output.strip & "`"
     return ""
   removeDir(DIRECTORY_CHROMIUM)
   createDir(DIRECTORY_CHROMIUM)
@@ -223,8 +169,8 @@ proc findChromium(): string =
     (unpacked, code_unzip) = execCmdEx(
       "unzip -q " & quoteShell(archive) & " -d " & quoteShell(DIRECTORY_CHROMIUM))
   if code_unzip != 0:
-    stderr.writeLine "Archive of Chromium should unpack; got exit `" & $code_unzip & "`: " &
-      unpacked
+    stderr.writeLine "le vreji pe `Chromium` cu bilga lo ka kalri .i ku'i le famna'u cu du `" &
+      $code_unzip & "` .i le samtci cu cusku `" & unpacked.strip & "`"
     return ""
   PATH_CHROMIUM_UNPACKED
 
@@ -241,7 +187,8 @@ proc runSuite(chromium, name, mode: string): int =
       SKELETON_PAGE[2] & script & SKELETON_PAGE[3], ROOT_SERVED, headers)
   for line in run.lines: echo line
   if run.code != 0:
-    stderr.writeLine "Suite `" & name & "` should pass in Chromium; got code `" & $run.code & "`."
+    stderr.writeLine "le cipra po'u `" & name & "` cu bilga lo ka snada ne'i `Chromium` .i ku'i " &
+        "le famna'u cu du `" & $run.code & "`"
     return 1
 
 
@@ -254,7 +201,8 @@ proc runSuitePage(chromium, page, mode: string): int =
     run = chromium.runPage(moded, ROOT_SERVED, headers)
   for line in run.lines: echo line
   if run.code != 0:
-    stderr.writeLine "Suite of page should pass in Chromium; got code `" & $run.code & "`."
+    stderr.writeLine "le cipra be le papri cu bilga lo ka snada ne'i `Chromium` .i ku'i le " &
+        "famna'u cu du `" & $run.code & "`"
     return 1
 
 
@@ -298,13 +246,14 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
   var written = newJObject()
   let tree = chromium.collected(builtPage(compiledPage(), faces))
   if tree.isNil:
-    stderr.writeLine "Collector should post what page draws; got none for `" & PAGE_TREE & "`."
+    stderr.writeLine "le crepu cu bilga lo ka benji le datni pe `" & PAGE_TREE & "` .i ku'i " &
+        "benji no da"
     return 1
   var declared_tree = newJArray()
   for rule in tree["rules"]:
     let file = rule["source"].getStr.toFile
     if file.len == 0:
-      stderr.writeLine "Font face of page should be inlined as `data:` source of font."
+      stderr.writeLine "ro lertai pe le papri cu bilga lo ka se vasru le papri ta'i pa `data:`"
       return 1
     declared_tree.add %*{"family": rule["family"], "weight": rule["weight"],
         "range": rule["range"], "file": file}
@@ -313,15 +262,16 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
   if PATH_CONTROL.fileExists:
     let control = chromium.collected(PATH_CONTROL.readFile)
     if control.isNil:
-      stderr.writeLine "Collector should post what control page draws."
+      stderr.writeLine "le crepu cu bilga lo ka benji le datni pe le tropapri .i ku'i benji no da"
       return 1
     if control["rules"].len > 0:
-      stderr.writeLine "Control page should declare no font face; got " & $control["rules"].len &
-          "."
+      stderr.writeLine "le tropapri cu bilga lo ka cusku no lertai .i ku'i cusku `" &
+          $control["rules"].len & "`"
       return 1
     written[PAGE_CONTROL] = %*{"runs": control["runs"], "declared": newJArray(),
         "refused": control["refused"]}
-  else: echo "No control page: `koch drive` writes it, so `written.json` holds page alone."
+  else: echo "no tropapri cu zasti .i ki'u bo `koch drive` cu ciska le tropapri " &
+    ".i se ki'u bo `written.json` cu vasru le papri po'o"
   writeFile(PATH_WRITTEN, written.pretty & "\n")
   echo PATH_WRITTEN
 
@@ -332,13 +282,13 @@ proc runDrive*(): int =
   ##   .i dunda li 1 va'o lo nu su'o nu zbasu .a su'o cipra cu fliba
   if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
   let faces = fontFaces()
-  for name in ["suite_script", "suite_live", "suite_points", "suite_tree"]:
+  for name in ["suite_script", "suite_live", "suite_points", "suite_tanru", "suite_tree"]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
-        ["testing"]) != 0:
+        (if name == "suite_tree": @["testing", DEFINE_TIMED] else: @["testing"])) != 0:
       return 1
   if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
   writeTextsLive()
-  writeCasesTree()
+  if runNative(PATH_CASES, DIRECTORY_DRIVE / "cases") != 0: return 1
   let chromium = findChromium()
   if chromium.len == 0: return 1
   for (name, mode) in SUITES: result = max(result, chromium.runSuite(name, mode))

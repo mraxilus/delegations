@@ -60,7 +60,7 @@ suite "Internal: README":
   test "Each command that quotes its text holds two quotes of shell alone, which open and close":
     let commands = TEXT_README.commandsQuoted
     for (line, command) in commands:
-      checkpoint "README.md line " & $line & ": " & command
+      checkpoint "le " & $line & " moi linji pe `README.md` cu vasru `" & command & "`"
       # le nu sitna pe lo minde samtci cu selkra pa roi gi'e selfa'o pa roi
       check command.count('\'') == 2  # `README.md`
     # lo bandu cu ralte lo minde pe `README.md`

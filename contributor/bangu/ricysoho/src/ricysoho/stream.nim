@@ -25,7 +25,7 @@
 ## ni'o le genturfa'i cu tcidu pa valsi fi lo selci'avla poi zvati lo jbini be lo sinxa ku'o va'o lo
 ##     nu le lerfu .e slaka bu .e lo brale'u pe le selci'avla cu curmi
 ##   .i va'o lo drata le genturfa'i cu fendi le selci'avla fi lo valsi
-##   .i `Architect` jdice di'u bu'u `#811`
+##   .i `Architect` jdice la'e di'u bu'u `#811`
 ##   .i ki'u bo `CLL 4.1` cusku lo du'u lo sance pe lo porsi be lo valsi cu se fendi fo pa tadji
 ##       po'o
 ##   .i `CLL 3.3` curmi ji'a lo nu lo draselci'a cu claxu denpa bu
@@ -46,7 +46,7 @@
 ##   .i lo selci'avla poi claxu lo brale'u cu basna lo slaka po'o poi lidne lo romoi slaka pe le
 ##       selci'avla
 ##   .i lo selci'avla poi vasru lo brale'u cu basna ro slaka poi le brale'u cu sinxa ke'a
-##   .i `Architect` jdice di'u to `D3 a` bu'u `#811` toi
+##   .i `Architect` jdice la'e di'u to `D3 a` bu'u `#811` toi
 ##   .i se ki'u bo ro brivla cu vasru lo brale'u gi'a fanmo lo slaka poi se kancu mu'i lo nu basna
 ##   .i le genturfa'i cu tcidu `mi broda` fi `mibroda` gi'e tcidu `mibro da` fi `MIbroda` gi'e tcidu
 ##       `e speranto` fi `.esperanto` to `Example 19.78` toi gi'e tcidu pa fu'ivla fi `klamaku`
@@ -72,6 +72,13 @@
 ##   .i lo pagbu be lo cmene cu pagbu pa valsi poi claxu lo denpa to `CLL 4.8` toi
 ##   .i se ki'u bo lo zunsna poi le cmene cu lidne ke'a ne'i le selci'avla cu pagbu le cmene
 ##
+## ni'o lo sinxa pe `LUT_CMAVO_BY_MARK` cu fendi lo selci'avla gi'e se tcidu ta'i pa cmavo to
+##     `#1427` toi
+##   .i lo lerfu poi lidne le sinxa cu jdice le cmavo
+##   .i se ki'u bo lo bavla'i lerfu cu galfi no sinxa poi pu se tcidu
+##   .i jdima fa lo nu le sinxa poi pencu le cmavo pe vo'a cu du ji'a pa valsi
+##   .i se ki'u bo zoi gy. "lu mi klama li'u" .gy. cu sitna lo se sitna
+##
 ## ni'o ki'u la'e di'u le genturfa'i na tcidu `br .i` fi `bri`
 ##   .i ku'i le genturfa'i cu tcidu pa cmene fi `br` noi sepli
 ##   .i ji'a le genturfa'i cu tcidu pa cmene fi `rl` to `CLL 3.4` toi
@@ -89,7 +96,7 @@
 ##       `CLL 3.9` .e `CLL 4.2` .e `CLL 4.7` .e `CLL 4.8` .e `CLL 4.9`
 ##   .i ro da poi valsi zo'u le tadji cu troci da .e ro valsi poi lidne da
 ##   .i se ki'u bo lo temci cu simsa lo tenfa be lo clani be le selci'avla be'o bei li 3
-##   .i di'u se kanpe
+##   .i la'e di'u se kanpe
 ##   .i lo valsi poi selci'a ta'i lo nu sepli cu cliva le tadji
 ##
 ## ni'o lo denpa cu mapti `CLL 4.9`
@@ -238,6 +245,23 @@ type  # lo klesi pe le porsi be lo valsi
         ##   .i lo mivyselci'a cu denpa le valsi
         ##   .i va'o lo drata le datnypau cu kunti
 
+  PlaceStream = object
+    ## lo stuzi poi lo nu tcidu cu klama ke'a ku'o .e lo se djuno poi le nu tcidu cu nitcu ke'a vi
+    at: int  ## lo stuzi be lo bavla'i lerfu
+    count: int  ## lo te kancu be lo valsi poi pu se tcidu ca lo krasi be lo pagbu be lo selci'avla
+    is_period: bool  ## lo du'u denpa bu cu zvati ba le romoi valsi
+    is_quoting: bool  ## lo du'u zo zo sitna lo bavla'i valsi
+    is_open: bool  ## lo du'u lo kalri cu lidne le stuzi po'u `at`
+    is_lohu: bool  ## lo du'u zo lo'u sitna lo bavla'i valsi
+    zoi: Option[int]  ## lo namcu pe zo zoi .a zo la'o poi le koivla pe ke'a bavla'i
+    closing: Option[int]  ## lo namcu pe lo koivla poi fanmo le selci'a poi se sitna
+
+  ProgressStream = object  ## lo nu tcidu lo porsi poi lo pagbu be ke'a ka'e se to'e curmi
+    place: PlaceStream  ## lo stuzi poi le nu tcidu cu ranji bu'u ke'a
+    opened: PlaceStream  ## lo stuzi poi lidne lo pagbu poi vasru zo zoi .a zo la'o poi denpa
+    delimited: PlaceStream  ## lo stuzi poi lidne le pamoi koivla pe le selci'a poi ca'o se sitna
+    occurrences*: seq[Occurrence]  ## ro valsi poi pu se tcidu
+
   Spelling = object  ## lo selci'avla poi lo sinxa pe ke'a selvi'u
     letters: string  ## lo lerfu ta'i lo raltai
     places: seq[int]  ## lo stuzi be ro lerfu ne'i le porsi
@@ -303,7 +327,7 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
   WORD_COMPOUND = "pi'e"
     ## le cmavo poi ro boi denpa bu pe lo porsi be lo lerfu cu sinxa ke'a va'o lo nu le porsi cu
     ##     vasru su'o re boi denpa bu
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D5 c`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D5 c`
     ##   .i zo pi'e cu fendi lo pagbu be lo namcu to `CLL 18.10` toi
     ##   .i lo mupli po'u `CLL 18.74` .e `CLL 18.76` cu pilno zo pi'e ne'i lo namcu poi vasru ci
     ##       pagbu
@@ -315,14 +339,14 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     ("¥", @["ponjo", "ja", "jungo", "rupnu"]),
   ]
     ## lo jdini sinxa .e lo valsi poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D1 a`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D1 a`
     ##   .i `jbovlaste` vasru zo ronru'u
     ##   .i ro drata sinxa cu sinxa lo rupnu pe su'o re gugde
     ##   .i se ki'u bo lo valsi pe `$` .e `£` .e `¢` cu cusku no gugde
     ##   .i lo valsi pe `¥` cu cusku le re gugde poi pilno le sinxa
   LUT_CMAVO_BY_PREFIX = [("+", "ma'u"), ("-", "ni'u"), ("−", "ni'u"), ("~", "ji'i")]
     ## lo sinxa poi lidne lo namcu .e le cmavo pe `PA` poi le sinxa cu sinxa ke'a
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D4 b`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D4 b`
     ##   .i le sinxa cu pagbu le namcu poi le sinxa cu lidne ke'a to `CLL 18.3` .e `CLL 18.9` toi
     ##   .i ji'a le sinxa cu ka'e lidne lo sinxa pe `LUT_CMAVO_BY_CONSTANT` .a lo jdini sinxa poi
     ##       lidne le namcu to `D7 c` toi
@@ -337,7 +361,23 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     ##   .i `Architect` jdice le stuzi pe le sinxa bu'u `#1003` ta'i `D6 b`
     ##   .i lo mupli po'u `CLL 18.7` .e `CLL 18.15` .e `CLL 18.18` cu pilno le cmavo
 
-  # ro sinxa poi le genturfa'i cu tcidu ke'a
+  LUT_CMAVO_BY_MARK = [
+    ("\"", ["lu", "li'u"]), ("`", ["lu", "li'u"]), ("“", ["lu", "li'u"]), ("„", ["lu", "lu"]),
+    ("”", ["li'u", "li'u"]), ("«", ["lu", "lu"]), ("»", ["li'u", "li'u"]), ("(", ["to", "to"]),
+    (")", ["toi", "toi"]), ("[", ["to'i", "to'i"]), ("]", ["toi", "toi"]),
+  ]
+    ## lo sinxa poi korbi lo se sitna .a lo pinka ku'o .e le re cmavo poi le sinxa cu ka'e sinxa
+    ##     ke'a to `#1427` toi
+    ##   .i le sinxa cu sinxa le pamoi cmavo va'o lo nu lo kalri cu lidne le sinxa to `readStream`
+    ##       toi kei gi'e sinxa le remoi cmavo va'o lo drata
+    ##   .i ki'u bo su'o sinxa cu ka'e krasi gi'e ka'e fanmo
+    ##   .i zoi gy. “ .gy. ji'a cu ka'e fanmo ki'u lo nu zoi gy. „…“ .gy. dotco
+    ##   .i ro sinxa poi na ka'e krasi gi'e ka'e fanmo cu sinxa pa cmavo po'o
+    ##   .i `CLL 19.12` karbi zo to .e zo to'i lo sinxa poi lo glico cu pilno ke'a
+  SELMAHO_OPENING = {Selmaho.Lu, Selmaho.To}
+    ## lo selma'o poi lo cmavo be ke'a cu krasi lo se sitna .a lo pinka
+
+  # ro sinxa poi le genturfa'i cu tcidu ke'a zi'e poi pagbu lo namcu .a lo jdini klani
   #   .i ro le sinxa cu fendi lo selci'avla
   SIGNS_STREAM = block:
     var signs: seq[string]
@@ -351,7 +391,7 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
   WORDS_AMOUNT_CLOSING = ["be'o", "ku"]
     ## le valsi poi fanmo lo klani be lo jdini
     ##   .i no bavla'i valsi cu zvati le klani
-    ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D2 a`
+    ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D2 a`
   MARKS_BOUNDARY* = Whitespace + {'.'}
     ## lo sinxa poi ka'e fendi lo valsi to `CLL 3.3` toi
     ##   .i lo kutle'u .e denpa bu
@@ -644,7 +684,8 @@ func refusalWritten(spelling: Spelling, start: int): ReadingStream =
   let whole = spelling.letters.readWord
   if not whole.is_word and whole.refusal != Refusal.Stream:
     return refuse(whole.refusal, start, whole.detail)
-  doAssert spelling.capitals.len > 0, "Written word whose letters read should break 3.9 by capital."
+  doAssert spelling.capitals.len > 0, "lo brale'u po'o cu bilga " &
+    "lo ka krinu lo nu `CLL 3.9` cu to'e curmi lo valsi poi lo lerfu pe ke'a cu se tcidu"
   refuse(Refusal.Stress, spelling.places[spelling.capitals[0]])  # `CLL 3.9`
 
 
@@ -796,7 +837,7 @@ func isEdge(syllables: openArray[Syllable], k: int): bool =
   ## jdice lo du'u xu kau lo valsi cu ka'e krasi bu'u le slaka po'u `k` gi'a fanmo pu le slaka
   ##   .i lo korbi be le selci'avla cu korbi lo valsi
   ##   .i zoi gy. ' .gy. cu na krasi lo valsi to `CLL 3.3` toi
-  ##   .i lo karsna cu na krasi lo valsi va'o lo nu no denpa cu lidne ke'a to `CLL 4.9` toi
+  ##   .i lo karsna cu na krasi lo valsi va'o lo nu no denpa cu lidne le karsna to `CLL 4.9` toi
   ##   .i lo slaka poi se basna cu lidne su'o slaka poi se kancu gi'e pagbu le valsi pe le se basna
   ##       to `CLL 3.9` toi
   ##   .i se ki'u bo lo cmavo poi se basna gi'e lamji lo claxu slaka cu na se tcidu
@@ -948,10 +989,10 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ##       ta'i zo pi
   ##   .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu du pa valsi poi le
   ##       genturfa'i cu tcidu ke'a ta'i zo ki'o
-  ##   .i `Architect` jdice di'u bu'u `#991` ta'i `D1 a`
+  ##   .i `Architect` jdice la'e di'u bu'u `#991` ta'i `D1 a`
   ##   .i ku'i va'o lo nu lo porsi be lo lerfu cu vasru su'o re boi denpa bu kei ro boi denpa bu pe
   ##       le porsi cu sinxa zo pi'e to `runDigits` toi
-  ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D5 c`
+  ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D5 c`
   ##   .i lo drata slaka bu poi se lidne pa lerfu cu se to'e curmi to `CLL 3.3` toi
   ##   .i `wordsLetters` tcidu ro drata pagbu
   ##
@@ -959,13 +1000,13 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ##   .i zo lo .e lo valsi pe le sinxa .e zo be .e zo li cu lidne le namcu
   ##   .i zo be'o .e zo ku cu se lidne le namcu
   ##   .i lo jdini sinxa poi pencu no namcu .a re namcu cu se to'e curmi
-  ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D2 a` .e `D3 a`
+  ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D2 a` .e `D3 a`
   ##   .i ji'a ro namcu cu ponse su'e pa jdini sinxa ki'u lo nu le jdini klani cu vasru lo valsi
   ##       pe pa sinxa po'o
   ##   .i lo jdini sinxa poi pencu lo sinxa pe pa namcu cu pencu le namcu
   ##   .i se ki'u bo zoi gy. -$5 .gy. .e zoi gy. $-5 .gy. cu sinxa lo'u lo rupnu be li ni'u mu
   ##       be'o ku le'u
-  ##   .i `Architect` jdice di'u bu'u `#1003` ta'i `D7 c`
+  ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D7 c`
   ##   .i ji'a zoi gy. 5€-5 .gy. cu se to'e curmi ki'u lo nu le jdini sinxa cu pencu re namcu to
   ##       `D8 a` pe `#1003` toi
   ##   .i ji'a lo jdini sinxa poi le namcu pe ke'a cu vasru zoi gy. % .gy. cu se to'e curmi mu'u
@@ -1072,7 +1113,7 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
       inc at
       continue
     if at > start and text[at - 1] in DIGITS_STREAM and text[at] in {'.', ','}:
-      # denpa bu cu zvati ne'i le selci'avla va'o po'o lo nu lo lerfu cu lidne ke'a to
+      # denpa bu cu zvati ne'i le selci'avla va'o po'o lo nu lo lerfu cu lidne denpa bu boi to
       #     `isBoundary` toi
       var count = 0  # lo klani be lo lerfu poi slaka bu cu lidne ke'a
       while at + 1 + count < finish and text[at + 1 + count] in DIGITS_STREAM: inc count
@@ -1176,10 +1217,50 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ReadingStream(is_read: true, occurrences: occurrences)
 
 
+func markAt(text: string, at: int): Option[int] =
+  ## dunda lo namcu pe le sinxa pe `LUT_CMAVO_BY_MARK` poi cfari bu'u `at`
+  ##   .i dunda no da va'o lo nu no le sinxa cu cfari bu'u `at`
+  if text[at] in tanru.LETTERS: none(int) else: LUT_CMAVO_BY_MARK.signAt(text, at)
+
+
+func finishWritten(text: string, at: int): int =  # selpli ne'i `prose.nim` .e `live.nim`
+  ## jarco lo fanmo be le pagbu poi cfari bu'u `at` ne'i lo selci'avla
+  ##   .i le pagbu cu du pa sinxa pe `LUT_CMAVO_BY_MARK` .a lo selci'a poi zvati lo jbini be re
+  ##       sinxa
+  let mark = text.markAt(at)
+  if mark.isSome: return at + LUT_CMAVO_BY_MARK[mark.get][0].len
+  result = at
+  while result < text.len and not text.isBoundary(result) and text.markAt(result).isNone:
+    inc result
+
+
+func isStart(text: string, at: int): bool {.used.} =  # selpli ne'i `live.nim`
+  ## jdice lo du'u xu kau lo nu tcidu cu ka'e cfari bu'u `at` gi'e galfi no valsi
+  ##   .i lo sinxa poi zvati lo jbini be lo valsi cu lidne `at`
+  ##   .i ku'i lo sinxa pe `LUT_CMAVO_BY_MARK` goi ko'a cu nitcu lo nu tcidu lo lerfu poi lidne ko'a
+  ##   .i se ki'u bo le nu tcidu na ka'e cfari va'o lo nu denpa bu po'o cu zvati lo jbini be lo
+  ##       lerfu .e le sinxa
+  if at == 0: return true
+  if not text.isBoundary(at - 1): return false
+  var (first, last) = (at, at)
+  while first > 0 and text[first - 1] == '.': dec first
+  while last < text.len and text[last] == '.': inc last
+  first == 0 or text[first - 1] in Whitespace or last == text.len or text.markAt(last).isNone
+
+
+func wordMarked(mark, at: int, is_open: bool): ReadingStream =
+  ## tcidu le sinxa po'u `mark` pe `LUT_CMAVO_BY_MARK` ta'i pa cmavo
+  ##   .i le sinxa cu cfari bu'u `at`
+  ##   .i va'o lo nu `is_open` jetnu kei lo kalri cu lidne le sinxa
+  let (sign, words) = LUT_CMAVO_BY_MARK[mark]
+  ReadingStream(is_read: true, occurrences: @[sign.occurrenceSigned(words[ord(not is_open)], at)])
+
+
 func quoted(text: string, start: int, delimiter: string): Option[Slice[int]] =
   ## facki lo stuzi be lo selci'a poi se sitna
   ##   .i le selci'a cu cfari bu'u `start` gi'e fanmo pu lo bavla'i se ciska valsi poi ciska
   ##       `delimiter`
+  ##   .i lo sinxa pe `LUT_CMAVO_BY_MARK` cu ka'e pencu le fanmo be le se ciska valsi
   ##   .i lo sinxa poi sruri le selci'a cu selvi'u
   ##   .i dunda no da va'o lo nu no selci'avla poi ciska `delimiter` se lidne to `CLL 19.10` toi
   var at = start
@@ -1189,12 +1270,147 @@ func quoted(text: string, start: int, delimiter: string): Option[Slice[int]] =
       continue
     let first = at
     while at < text.len and not text.isBoundary(at): inc at
-    if text[first ..< at].toLowerAscii.replace(",", "") != delimiter: continue
+    if text[first ..< text.finishWritten(first)].toLowerAscii.replace(",", "") != delimiter:
+      continue
     var (a, b) = (start, first - 1)
     while a <= b and text.isBoundary(a): inc a
     while b >= a and text.isBoundary(b): dec b
     return some(a .. b)
   none(Slice[int])
+
+
+func initProgressStream(is_lohu: bool): ProgressStream {.used.} =  # selpli ne'i `prose.nim`
+  ## zbasu lo nu tcidu poi na'o tcidu no valsi
+  ##   .i va'o lo nu `is_lohu` jetnu kei le selci'a cu cfari ne'i lo valsi poi zo lo'u sitna ke'a
+  ProgressStream(place: PlaceStream(is_open: true, is_lohu: is_lohu))
+
+
+func advance(progress: var ProgressStream, text, whole: string): Option[ReadingStream] =
+  ## tcidu lo valsi pe le selci'a gi'e cfari bu'u le stuzi pe `progress`
+  ##   .i dunda no da va'o lo nu le selci'a cu selfa'o
+  ##   .i va'o lo drata cu dunda lo nu to'e curmi gi'e xruti `progress` lo stuzi poi lidne le pagbu
+  ##       poi se to'e curmi
+  ##   .i ba bo `readUnits` cu punji lo kutle'u le stuzi be le pagbu gi'e pilno le fancu za'u re'u
+  ##   .i se ki'u bo no pagbu poi pu se tcidu cu selraptcidu
+  ##   .i ku'i lo koivla poi se to'e curmi cu xruti le nu tcidu zo zoi .a le pamoi koivla
+  ##
+  ## ni'o lo sinxa pe `LUT_CMAVO_BY_MARK` cu se lidne lo kalri va'o lo nu le krasi be le selci'a
+  ##     be'o .a lo kutle'u .a lo sinxa poi krasi lo se sitna .a lo pinka cu lidne le sinxa
+  ##   .i denpa bu poi zvati lo jbini cu galfi no da
+  ##   .i `whole` du le selci'a poi no kutle'u cu basti lo pagbu be ke'a
+  ##   .i lo kutle'u poi basti cu na kalri
+  template occurrences: untyped = progress.occurrences
+    ## lo datcme be lo valsi poi pu se tcidu
+  var
+    place = progress.place
+    before = place  # le stuzi poi lidne le pagbu poi ca'o se tcidu
+  template refused(back: PlaceStream, refusal: Refusal, start: int, detail = "") =
+    ## xruti `progress` le stuzi po'u `back` gi'e to'e curmi bu'u `start`
+    occurrences.setLen(back.count)
+    progress.place = back
+    return some(refuse(refusal, start, detail))
+
+  while place.at < text.len:
+    # klama pa'o lo sinxa poi zvati lo jbini be lo valsi
+    #   .i ralte lo du'u denpa bu cu zvati
+    if text.isBoundary(place.at):
+      place.is_period = place.is_period or text[place.at] == '.'
+      if text[place.at] != '.': place.is_open = whole[place.at] in Whitespace
+      inc place.at
+      continue
+
+    # lebna lo pagbu be lo selci'avla poi fanmo pu lo bavla'i sinxa poi zvati lo jbini be lo valsi
+    #   .i tcidu lo valsi pe le pagbu
+    place.count = occurrences.len
+    before = place
+    let
+      start = place.at
+      mark = text.markAt(start)
+    place.at = text.finishWritten(start)
+    let written =
+      if mark.isNone: text.wordsWritten(start, place.at)
+      else: mark.get.wordMarked(start, place.is_open)
+    # le romoi koivla poi se to'e curmi cu xruti le nu tcidu le pamoi koivla
+    #   .i ki'u bo le nu sisku le romoi cu fasnu ba zi le nu tcidu le pamoi
+    let back = (if place.closing.isSome: progress.delimited else: before)
+    if not written.is_read: refused(back, written.refusal, written.start, written.detail)
+    let words = written.occurrences
+    place.is_open = mark.isSome and words[0].reading.selmaho.get in SELMAHO_OPENING
+
+    # tcidu le koivla poi fanmo le selci'a poi se sitna
+    #   .i le selci'avla cu vasru pa valsi po'o
+    #   .i le valsi cu selci'a ta'i le korbi valsi to `CLL 19.10` toi
+    if place.closing.isSome:
+      if words.len != 1 or words[0].text != occurrences[place.closing.get].text:
+        refused(back, Refusal.Quotation, start)
+      var occurrence = words[0]
+      # le zemoi javni pe `CLL 4.9`
+      occurrence.pause = (if place.is_period: Pause.Written else: Pause.Inferred)
+      occurrences.add occurrence
+      (place.closing, place.is_period) = (none(int), false)
+      continue
+
+    # jmina ro valsi
+    #   .i ro valsi cu ponse lo denpa poi lidne le valsi
+    #   .i jersi lo nu sitna poi le valsi cu krasi ja fanmo ke'a
+    for i, word in words:
+      var occurrence = word
+      occurrence.pause = occurrences.pauseBefore(occurrence, is_period = i == 0 and place.is_period)
+      occurrences.add occurrence
+
+      # lo koivla cu fanmo lo selci'avla pe vo'a
+      #   .i le selci'a poi le koivla cu sitna ke'a fanmo pu lo nu le koivla cu rapli se ciska to
+      #       `CLL 19.10` toi
+      if place.zoi.isSome:
+        if i < words.high: refused(before, Refusal.Quotation, words[i + 1].start)
+        # lo sinxa cu na koivla gi'e na pencu lo koivla
+        #   .i ki'u bo re sinxa poi datsi'u cu sruri so'i se sitna
+        if mark.isSome or (place.at < text.len and not text.isBoundary(place.at)):
+          refused(before, Refusal.Quotation, start)
+        let span = text.quoted(place.at, word.text)
+        if span.isNone:
+          let at_zoi = occurrences[place.zoi.get].start
+          refused(progress.opened, Refusal.Quotation, at_zoi, word.text)
+        let quotation = text[span.get]
+        if word.text in quotation.toLowerAscii:
+          # ja'i `CLL 19.10` le koivla cu selski fo zoi gy. not found .gy. ne'i le selci'a
+          refused(before, Refusal.Quotation, span.get.a)
+        occurrences.add Occurrence(
+          start: span.get.a, finish: span.get.b + 1, text: quotation, stress: none(int),
+          pause: (if '.' in text[place.at ..< span.get.a]: Pause.Written else: Pause.Inferred),
+          reading: Reading(is_word: false, refusal: Refusal.Foreign),
+        )
+        (place.zoi, place.closing) = (none(int), some(occurrences.high - 1))
+        progress.delimited = before
+        place.at = span.get.b + 1
+        break
+
+      # zo zo sitna lo bavla'i valsi
+      #   .i zo lo'u sitna lo valsi poi lidne zo le'u
+      #   .i ku'i zo le'u poi zo zo sitna ke'a fanmo no da to `CLL 19.9` toi
+      if place.is_quoting:
+        place.is_quoting = false
+        continue
+      let selmaho = word.reading.selmaho
+      if place.is_lohu:
+        if selmaho == some(Selmaho.Zo): place.is_quoting = true
+        elif selmaho == some(Selmaho.Lehu): place.is_lohu = false
+        continue
+      if selmaho == some(Selmaho.Zo): place.is_quoting = true
+      elif selmaho == some(Selmaho.Lohu): place.is_lohu = true
+      elif selmaho == some(Selmaho.Zoi):
+        (place.zoi, progress.opened) = (some(occurrences.high), before)
+      elif selmaho == some(Selmaho.Faho):
+        # `CLL 19.15`
+        #   .i le selci'a cu fanmo
+        return none(ReadingStream)
+    place.is_period = false
+  # `CLL 19.10`
+  #   .i no koivla cu zvati
+  if place.zoi.isSome:
+    let at_zoi = occurrences[place.zoi.get].start
+    refused(progress.opened, Refusal.Quotation, at_zoi)
+  none(ReadingStream)
 
 
 func readStream*(text: string, is_lohu = false): ReadingStream =
@@ -1206,7 +1422,7 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
   ##   .i cusku le stuzi be le pagbu
   ##
   ## ni'o va'o lo nu `is_lohu` jetnu kei le selci'a cu cfari ne'i lo valsi poi zo lo'u sitna ke'a
-  ##   .i lo mivyselci'a cu tcidu le selci'a ta'i di'u ba zo lo'u noi ca'o denpa
+  ##   .i lo mivyselci'a cu tcidu le selci'a ta'i la'e di'u ba zo lo'u noi ca'o denpa
   ##
   ## ni'o lo selci'a poi zo zoi .a zo la'o sitna ke'a mulno gi'e du pa valsi pe le porsi gi'e na
   ##     selga'i
@@ -1216,90 +1432,7 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
   ##
   ## ni'o le porsi cu sisti ba zo fa'o poi no nu sitna cu vasru ke'a
   ##   .i zo fa'o fanmo lo selci'a poi ka'e se tcidu to `CLL 21.1` toi
-  var
-    occurrences: seq[Occurrence]
-    is_period, is_quoting = false
-    is_lohu = is_lohu  # lo valsi poi zo lo'u sitna ke'a to le valsi cu lidne zo le'u toi
-    # lo nu sitna poi le koivla pe ke'a bavla'i
-    #   .i lo koivla poi fanmo le selci'a
-    zoi, closing = none(int)
-    at = 0
-  while at < text.len:
-    # klama pa'o lo sinxa poi zvati lo jbini be lo valsi
-    #   .i ralte lo du'u denpa bu cu zvati
-    if text.isBoundary(at):
-      is_period = is_period or text[at] == '.'
-      inc at
-      continue
-
-    # lebna lo selci'avla poi fanmo pu lo bavla'i sinxa poi zvati lo jbini be lo valsi
-    #   .i tcidu lo valsi pe le selci'avla
-    let start = at
-    while at < text.len and not text.isBoundary(at): inc at
-    let written = text.wordsWritten(start, at)
-    if not written.is_read: return written
-    let words = written.occurrences
-
-    # tcidu le koivla poi fanmo le selci'a poi se sitna
-    #   .i le selci'avla cu vasru pa valsi po'o
-    #   .i le valsi cu selci'a ta'i le korbi valsi to `CLL 19.10` toi
-    if closing.isSome:
-      if words.len != 1 or words[0].text != occurrences[closing.get].text:
-        return refuse(Refusal.Quotation, start)
-      var occurrence = words[0]
-      # le zemoi javni pe `CLL 4.9`
-      occurrence.pause = (if is_period: Pause.Written else: Pause.Inferred)
-      occurrences.add occurrence
-      (closing, is_period) = (none(int), false)
-      continue
-
-    # jmina ro valsi
-    #   .i ro valsi cu ponse lo denpa poi lidne le valsi
-    #   .i jersi lo nu sitna poi le valsi cu krasi ja fanmo ke'a
-    for i, word in words:
-      var occurrence = word
-      occurrence.pause = occurrences.pauseBefore(occurrence, is_period = i == 0 and is_period)
-      occurrences.add occurrence
-
-      # lo koivla cu fanmo lo selci'avla pe vo'a
-      #   .i le selci'a poi le koivla cu sitna ke'a fanmo pu lo nu le koivla cu rapli se ciska to
-      #       `CLL 19.10` toi
-      if zoi.isSome:
-        if i < words.high: return refuse(Refusal.Quotation, words[i + 1].start)
-        let span = text.quoted(at, word.text)
-        if span.isNone: return refuse(Refusal.Quotation, occurrences[zoi.get].start, word.text)
-        let quotation = text[span.get]
-        if word.text in quotation.toLowerAscii:
-          # ja'i `CLL 19.10` le koivla cu selski fo zoi gy. not found .gy. ne'i le selci'a
-          return refuse(Refusal.Quotation, span.get.a)
-        occurrences.add Occurrence(
-          start: span.get.a, finish: span.get.b + 1, text: quotation, stress: none(int),
-          pause: (if '.' in text[at ..< span.get.a]: Pause.Written else: Pause.Inferred),
-          reading: Reading(is_word: false, refusal: Refusal.Foreign),
-        )
-        (zoi, closing, at) = (none(int), some(occurrences.high - 1), span.get.b + 1)
-        break
-
-      # zo zo sitna lo bavla'i valsi
-      #   .i zo lo'u sitna lo valsi poi lidne zo le'u
-      #   .i ku'i zo le'u poi zo zo sitna ke'a fanmo no da to `CLL 19.9` toi
-      if is_quoting:
-        is_quoting = false
-        continue
-      let selmaho = word.reading.selmaho
-      if is_lohu:
-        if selmaho == some(Selmaho.Zo): is_quoting = true
-        elif selmaho == some(Selmaho.Lehu): is_lohu = false
-        continue
-      if selmaho == some(Selmaho.Zo): is_quoting = true
-      elif selmaho == some(Selmaho.Lohu): is_lohu = true
-      elif selmaho == some(Selmaho.Zoi): zoi = some(occurrences.high)
-      elif selmaho == some(Selmaho.Faho):
-        # `CLL 19.15`
-        #   .i le selci'a cu fanmo
-        return ReadingStream(is_read: true, occurrences: occurrences)
-    is_period = false
-  # `CLL 19.10`
-  #   .i no koivla cu zvati
-  if zoi.isSome: return refuse(Refusal.Quotation, occurrences[zoi.get].start)
-  ReadingStream(is_read: true, occurrences: occurrences)
+  var progress = initProgressStream(is_lohu)
+  let refused = progress.advance(text, text)
+  if refused.isSome: return refused.get
+  ReadingStream(is_read: true, occurrences: progress.occurrences)

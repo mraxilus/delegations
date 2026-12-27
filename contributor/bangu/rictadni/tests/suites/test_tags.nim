@@ -18,9 +18,10 @@
 ##   It keeps spellings that read back.
 ##   Rendering is held to their minimum.
 ##     Cost: at most `4^n` joins and readings per tag of `n` gismu.
-##       Whole suite runs in 0.64 s to 0.78 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build.
-##       Those times are measured, five runs on each of Nim 2.2.12 and 2.4.0, 2026-11-08.
-##       They are unmeasured on pin, 2.4.4.
+##       Whole suite runs in 0.72 s to 0.74 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build.
+##       Those times are measured, five runs on Nim 2.4.4, 2026-12-26.
+##   Longer tags, and tags holding cmavo, are held through each lujvo of list instead.
+##     Form shown scores there no higher than listed one, which is no proof of lowest score.
 ##   Corpus does not cover yet: tags of seven words or more.
 ##   Nor does it yet cover lowest score of tags of five words or more or holding cmavo.
 
@@ -36,6 +37,7 @@ import ricysoho
 
 import ../../src/rictadni/[commands, tags]
 import ../../src/rictadni/lists/gismu
+from ../../src/rictadni/lists/lujvo as list_lujvo import LIST_LUJVO  # Parser has module `lujvo`.
 
 
 const  #  Fix sample counts, floors and fixtures of laws of tags.
@@ -46,6 +48,9 @@ const  #  Fix sample counts, floors and fixtures of laws of tags.
   FLOOR_LOWEST = 650
     ## Bound from below samples of two gismu or more, free of those, that lowest score law reads:
     ##   719 read at seed `0`; three quarters expected.
+  FLOOR_LISTED = 3_700
+    ## Bound from below lujvo of list that read as tag, which law of listed lujvo reads: 3797 of
+    ##   3846.
   FLOOR_FINAL_CMAVO = 25
     ## Bound from below CVV and CCV rafsi of cmavo, which could end word, that final law reads: 30
     ##   of list.
@@ -530,6 +535,18 @@ suite "Internal: Laws":
       check ($tag).scoreRead == some(lowest)  # minimum over spellings, ties free (CLL 4.12)
       inc count_lowest
     check count_lowest >= FLOOR_LOWEST  # guard kept most samples
+
+
+  test "Every lujvo of list renders in form that scores no higher than its own":
+    var count_listed = 0
+    for entry in LIST_LUJVO:  # 3846 lujvo, exhaustive
+      let reading = entry.word.readTag
+      if not reading.is_tag: continue
+      let rendered = ($reading.tag).readTag
+      check rendered.is_tag and rendered.tag == reading.tag  # form shown stands for same words
+      check rendered.pieces.score <= reading.pieces.score  # lowest score is preferred (CLL 4.12)
+      inc count_listed
+    check count_listed >= FLOOR_LISTED  # guard kept most lujvo
 
 
   test "Every gismu of list reads as itself, in any case":

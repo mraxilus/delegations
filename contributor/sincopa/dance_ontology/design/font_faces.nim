@@ -42,7 +42,7 @@ const  #  Locate font faces, list each, and mark block they are inlined in.
     ("NotoSansMath-Regular.ttf", "Noto Sans Math", "400", "normal"),
   ]
     ## List each font face with family, weight and style it answers to.
-    ##   Repository's store pins bytes of each file by digest (`curator/audit/src/assets.nim`).
+    ##   Repository's store pins bytes of each file by digest (`curator/overseer/src/assets.nim`).
     ##   Verb `assets` of `tools/build.nim` fetches every row.
     ##     So row here is what to add to ship font face.
     ##   Noto Sans Math draws arrows, which neither text font family holds.

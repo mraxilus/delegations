@@ -1,6 +1,7 @@
 ## Listen to speech while its audio arrives, and give each leaf as soon as nothing can change it.
 ##   Recogniser is given with each call, so any model that gives `Shares` can hear (`hear`).
-##   Recogniser hears window again and again, and `STEPS_EACH` new steps of each window are judged:
+##   Recogniser hears window again and again, and `STEPS_EACH` new steps of each window are judged,
+##       or twice as many at steady pace:
 ##
 ##     |-- STEPS_BEFORE --|-- STEPS_EACH --|-- STEPS_AFTER --|
 ##     heard, for sense   judged now       heard, judged next
@@ -22,9 +23,15 @@ import ./[hearing, leaves, phones, spectra, waves]
 from ./recognisers import STEPS_HEARD
 
 
+type Pace* {.pure.} = enum  ## Define how often recogniser hears next window of live speech.
+  Quick  ## Ask for window each `STEPS_EACH` steps, so each syllable comes soonest.
+  Steady  ## Ask half as often, for machine that would fall behind; as much comes out right.
+
 const  #  Fix window that recogniser hears, in steps of 10 ms; `app/teaching/corpora.nim` reads it.
   STEPS_BEFORE = 416  ## Fix steps before new ones; shorter past made more sounds unclear.
   STEPS_EACH = 48  ## Fix new steps of each window; fewer cost more hearings.
+  LUT_STEPS_EACH_BY_PACE = [Pace.Quick: STEPS_EACH, Pace.Steady: 2 * STEPS_EACH]
+    ## Give new steps of each window at each pace.
   STEPS_AFTER = 24  ## Fix steps after new ones; fewer made more sounds unclear.
   STEPS_WINDOW = 7_000  ## Fix most steps of recording that recogniser hears at once, i.e. 70 s.
   STEPS_AROUND = 500  ## Fix steps that window of recording hears on each side of those it judges.
@@ -36,7 +43,7 @@ static:
   doAssert STEPS_WINDOW > 4 * STEPS_AROUND, "Window should judge more than it hears twice."
   doAssert STEPS_EACH mod STEPS_FRAME == 0, "Window should hold whole frames."
   doAssert STEPS_BEFORE mod STEPS_FRAME == 0, "Window should open with whole frame."
-  doAssert STEPS_KEPT >= REACH_JUDGE + STEPS_EACH + STEPS_AFTER + STEPS_MARGIN,
+  doAssert STEPS_KEPT >= REACH_JUDGE + LUT_STEPS_EACH_BY_PACE.max + STEPS_AFTER + STEPS_MARGIN,
     "Listener should keep each level that judge looks back on."
 
 type  #  Define what hears, and what it listens with.
@@ -44,6 +51,7 @@ type  #  Define what hears, and what it listens with.
     ## Define what gives chances of each reading in each frame of spectrum.
 
   Listener* = object  ## Define listener to one speech, open until `finish` closes it.
+    pace*: Pace  ## Give how often recogniser hears; caller sets it before first samples.
     samples: seq[float32]  ## Keep samples from step before next one, or from start of speech.
     spectrum: Spectrum  ## Keep steps that next window holds.
     first, steps: int  ## Give first step of `spectrum`, and count steps taken from audio.
@@ -106,22 +114,23 @@ proc judge(listener: var Listener, hear: Hear, count = int.high): seq[Leaf] =
 
 proc listen*(listener: var Listener, samples: openArray[float32], hear: Hear): seq[Leaf] =
   ## Take next samples of speech, at `RATE`, and give each leaf that they settle.
-  ##   Few samples settle none, and wait for more; `hear` runs once for each `STEPS_EACH` steps.
+  ##   Few samples settle none, and wait for more; `hear` runs once for each window of its pace.
+  let each = LUT_STEPS_EACH_BY_PACE[listener.pace]
   listener.samples.add samples
   while true:
     let
-      finish = listener.frames * STEPS_FRAME + STEPS_EACH + STEPS_AFTER + STEPS_MARGIN
+      finish = listener.frames * STEPS_FRAME + each + STEPS_AFTER + STEPS_MARGIN
       count = finish - listener.steps
     if listener.samples.len < (min(listener.steps, 1) + count + 1) * STEP: return
     listener.take(count)
-    result.add listener.judge(hear, STEPS_EACH div STEPS_FRAME)
+    result.add listener.judge(hear, each div STEPS_FRAME)
 
 
 proc finish*(listener: var Listener, hear: Hear): seq[Leaf] =
-  ## Give each leaf that still waits, as speech ends here; listener is then as new.
+  ## Give each leaf that still waits, as speech ends here; listener is then as new, at its pace.
   listener.take(listener.samples.len)
   if listener.spectrum.steps >= STEPS_HEARD: result = listener.judge(hear)
   for heard in listener.judge.finish(listener.loudness):
     result.add listener.collector.gather(heard)
   result.add listener.collector.finish
-  listener = Listener()
+  listener = Listener(pace: listener.pace)

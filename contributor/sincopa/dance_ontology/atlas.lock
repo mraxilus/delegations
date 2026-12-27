@@ -1,0 +1,52 @@
+{
+  "items": {
+    "tallier": {
+      "dir": "$deps/tallier",
+      "url": "https://github.com/mraxilus/delegations?subdir=curator%2Ftallier",
+      "commit": "8492b38ea83e1af8410c1d86cfe7e0f7b895a0a9",
+      "version": ""
+    }
+  },
+  "nimcfg": [
+    "# Configure every build of this project: where tallier sits, which Atlas restores under",
+    "#   `dependencies/` from `atlas.lock`, and git never keeps (Article XI.3).",
+    "#   Tallier is folder `curator/tallier` of repository Atlas clones whole, and Atlas joins `srcDir`",
+    "#     to root of clone, so path below names that folder.",
+    "",
+    "--path:\"dependencies/tallier/curator/tallier/src\"",
+    "",
+    "",
+    "",
+    "############# begin Atlas config section ##########",
+    "--noNimblePath",
+    "--path:\"dependencies/tallier/src\"",
+    "############# end Atlas config section   ##########",
+    ""
+  ],
+  "nimbleFile": {
+    "filename": "dance_ontology.nimble",
+    "content": [
+      "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
+      "#   Model takes standard library alone: it derives what project exists to understand (II.8).",
+      "#   Body simulation shares nothing with model, on purpose.",
+      "#   Tallier measures what pages and programs cost, and is folder of this repository.",
+      "#     Requirement pins commit of `main`, and `nim.cfg` names path Atlas restores it to.",
+      "",
+      "version = \"0.2.3\"",
+      "author = \"Emmanuel M. Smith\"",
+      "description = \"Executable ontology of partner dance frames, with drawings, the Explorer and body \" &",
+      "    \"simulation.\"",
+      "license = \"Prosperity-3.0.0\"",
+      "srcDir = \"src\"",
+      "",
+      "requires \"nim == 2.4.4\"",
+      "requires \"tallier#8492b38ea83e1af8410c1d86cfe7e0f7b895a0a9\"",
+      ""
+    ]
+  },
+  "hostOS": "linux",
+  "hostCPU": "amd64",
+  "nimVersion": "2.4.4 fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
+  "gccVersion": "13.3.0",
+  "clangVersion": ""
+}

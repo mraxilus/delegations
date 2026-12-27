@@ -163,7 +163,8 @@ func markerLength(line: string): int =
 func isHeading(line: string): bool =
   ## Decide whether line opens heading: one to six `#`, then space, tab or line end.
   ##   So number of issue that wraps to open line, as `#795.`, stays prose.
-  ##   Copy of `levelHeading` in `curator/audit/src/markdown.nim`, for reason `markdownProse` gives.
+  ##   Copy of `levelHeading` in `curator/overseer/src/markdown.nim`.
+  ##     For reason `markdownProse` gives.
   var level = 0
   while level < line.len and line[level] == '#': inc level
   level in 1..6 and (level == line.len or line[level] in {' ', '\t'})
@@ -186,7 +187,7 @@ func gather(fragments: openArray[string]): string =
 func markdownProse*(document: string): seq[string] =
   ## Read every block of prose in Markdown document, as text.
   ##   Read as repository's `english` check reads documents it governs.
-  ##     Check lives in `curator/audit/src/english.nim`.
+  ##     Check lives in `curator/overseer/src/english.nim`.
   ##     So document passing here passes there too.
   ##     Fenced code, table row, heading, rule and `>` quotation carry no prose.
   ##     Blank line ends block, and list item opens one.

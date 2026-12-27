@@ -6,9 +6,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, sets, tables, unittest]
+import std/[options, sequtils, sets, strutils, tables, unittest]
 
 import ricysoho
+import ricysoho/samples
 import ../../app/teaching/[passage, texts]
 import ../../src/tsicrepu
 import ./[pairs, scorer, speaker]
@@ -44,6 +45,10 @@ func pairs(text: string): HashSet[string] =
 
 
 suite "Internal: Passage":
+  test "Passage after title is tale that lojban projects share, word for word":
+    check PASSAGE[1..^1].text.splitWhitespace == TEXT_TALE.splitWhitespace
+
+
   test "Passage holds each pair of sounds that word can hold, and no other":
     let permitted = pairsPermitted()
     check permitted.len == PAIRS
@@ -57,6 +62,30 @@ suite "Internal: Passage":
       checkpoint sentence.text
       let rest = PASSAGE[0..<i] & PASSAGE[i+1..^1]
       check sentence.text.pairs - rest.text.pairs != initHashSet[string]()
+
+
+  test "Printed passage gives place, text and meaning of each sentence":
+    let lines = PASSAGE.toPage.splitLines
+    check lines.len == 4 * PASSAGE.len  # Three lines of each, then empty one.
+    for at, sentence in PASSAGE:
+      check lines[4*at ..< 4*at+4] ==
+          @[at.spellPlace, "  " & sentence.text, "  " & sentence.meaning, ""]
+      check sentence.meaning.len > 0
+
+
+  test "Title stands before sentence 1, in each span of places":
+    let last = PASSAGE.high
+    for (span, words) in {
+      0..0: "title",
+      1..1: "sentence 1",
+      5..5: "sentence 5",
+      0..1: "title and sentence 1",
+      0..4: "title and sentences 1 to 4",
+      3..last: "sentences 3 to " & $last,
+      1..last: "all " & $last & " sentences",
+      0..last: "title and all " & $last & " sentences",
+    }:
+      check span.spellSpan == words
 
 
   test "Parser reads each sentence, and whole passage":

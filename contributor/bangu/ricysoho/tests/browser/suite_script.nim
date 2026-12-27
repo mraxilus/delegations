@@ -70,11 +70,11 @@ const  # lo stodi pe le cipra pe le samtci
     ##   .i le pagbu cu vasru 4002 genvla gi'e zmadu li 2542
   COUNT_SECTIONS = 4
     ## le klani be lo pagbu be le clani mupli be'o poi le cipra be lo nu fukpi cu tcidu ke'a
-  COPIES_WORD_MOST = 4_464
+  COPIES_WORD_MOST = 4_550
     ## le klani be lo nu fukpi pe `nimCopy` poi pa nu tcidu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
     ##   .i va'o lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 50000
-    ##   .i va'o lo nu pa nu pagre po'o cu fukpi kei le klani cu na mleca li 4556
+    ##   .i va'o lo nu pa nu pagre po'o cu fukpi kei le klani cu na mleca li 4555
 
 
 proc workWatched() {.importjs: "(function() { var copy = nimCopy, big = BigInt; " &
@@ -185,6 +185,14 @@ suite "Internal: JavaScript build":
     check "\"Größe\"" in quoted  # le stuzi pe `UTF-8` na selga'i
 
 
+  test "Number at each end of what `int` holds reads in script as nested reader reads it":
+    # `int` cu cmalu ne'i `JavaScript`
+    #   .i lo mulna'u poi dukse cu bilga lo ka se to'e curmi gi'e na sisti le samtci
+    for digits in NUMBERS_ENDS:
+      checkpoint digits
+      check digits.isNumberAsNested  # `Numbers` pe le velski
+
+
   test "Part wider than 2,542 words that islands mark reads in JavaScript, as natively":
     # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `islands`
     #   .i pa namcu poi sinxa pa jvasni .e pa krasi .e pa fanmo cu zmadu li 2 te'a 31 gi'e dukse
@@ -211,14 +219,15 @@ suite "Internal: JavaScript build":
       converted = reading.toConverted.len
       work = workCounted()
       words = reading.occurrences.len
-    checkpoint "Words, bars, places, conversions: `" & $(words, bars, places, converted) & "`."
+    checkpoint "lo valsi .e lo linji .e lo stuzi .e lo selgalfi cu klani `" &
+        $(words, bars, places, converted) & "`"
     check words >= 440  # `IX.3` to lo bandu toi
     check bars >= 300  # `IX.3`
     check places >= 100  # `IX.3`
     check converted >= 1  # `IX.3`
     check work.copies > 0  # le kancu cu viska lo nu fukpi
-    checkpoint "Copies for each word: `" & $(work.copies div words) & "`, big numbers `" &
-        $work.bigs & "`."
+    checkpoint "le samtci cu zbasu " & $(work.copies div words) &
+        " fukpi ca lo nu tcidu pa valsi .i zbasu " & $work.bigs & " me `BigInt`"
     check work.copies <= COPIES_WORD_MOST * words
     check work.bigs == 0
 

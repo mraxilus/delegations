@@ -34,17 +34,19 @@
 ##     `PROVENANCE.md` gives what stress and longer memory of words would add: under 1%, or loss.
 ##   Chance of word is share of all rows found that hold it at its place in speech.
 ##     So it falls where other words sound alike, and reader checks those words alone.
+##   Weights are rounded to grain, so that last bit of `ln` chooses no row and no chance.
+##     That bit differs by machine, so JavaScript would else give other bytes than native code.
 ##   Search keeps `PATHS_MOST` likeliest words under way at each sound, so its time grows with
 ##     length of text alone; row outside them is lost, though it can be likeliest at end.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, heapqueue, math, options, parseutils, sequtils, sets, strutils, tables]
+import std/[algorithm, math, options, parseutils, sequtils, sets, strutils, tables]
 
 import ricysoho
 import ricysoho/lists/[cmavo, gismu]
 
-import ./repairs
+import ./[queues, repairs]
 
 
 const  #  Name sounds, nuclei first, since syllable holds one nucleus (3.4, 3.5), then signs.
@@ -99,7 +101,7 @@ type  #  Define what listener wrote, and what texts say of words.
 
 type  #  Define search: words under way, and places where one ended.
   Path = object  # Define word under way; weight is `-ln` of chance, so least one is likeliest.
-    weight, least: float  # Weight so far, and least weight of its end by counts of words alone.
+    weight: float
     node: int
     origin: int  # Place where word starts.
     stem: int  # Parts of compound so far; `STEM_NONE` where word is no compound.
@@ -125,8 +127,7 @@ type  #  Define search: words under way, and places where one ended.
   Step = tuple[place, way: int]  # Define one way that row takes into place.
 
   End = object  # Define end of row under way, from its last place back.
-    weight: float  # Weight of likeliest row that ends so.
-    done: float  # Weight of end itself.
+    done: float
     origin: int  # Place where end starts.
     link: int  # Last step taken; `LINK_NONE` where end has none.
 
@@ -153,6 +154,7 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   PARTS_MOST = 6  # Bound parts of compound, so row of noise makes no endless one.
   PATHS_MOST = 1500  # Bound words under way at each mark.
   STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
+  GRAIN = float(1 shl 20)  # Round weight to one part of so many.
   WEIGHT_READ_MOST = 6.0
     # Take row that parser reads where it is up to 400 times less likely than first one.
   SHARE_COMPOUNDS = 4
@@ -166,16 +168,12 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   START = 0  # Word that stands for start of text.
   LINK_NONE = -1
 
-func weight(rate: float): float = -ln(rate)
+func grained(weight: float): float = round(weight * GRAIN) / GRAIN
+  ## Round weight to grain, so that sums of weights are exact and rows that tie stay tied.
+
+
+func weight(rate: float): float = grained(-ln(rate))
   ## Turn chance into weight, so that chances multiply where weights add.
-
-
-func `<`(a, b: Path): bool = a.weight + a.least < b.weight + b.least
-  ## Put likelier word under way first in queue.
-
-
-func `<`(a, b: End): bool = a.weight < b.weight
-  ## Put end of likelier row first in queue.
 
 
 
@@ -345,7 +343,7 @@ func countParts(habits: var Habits) =
 func weightCount(count: int, total, kinds: int): float =
   ## Weigh thing by its count among all, so that thing that no text holds keeps some chance.
   let share = (float(count) + COUNT_UNSEEN) / (float(total) + COUNT_UNSEEN * float(kinds))
-  SHARE_HABITS * share.weight
+  grained(SHARE_HABITS * share.weight)
 
 
 func weightWord(habits: Habits, word: int): float =
@@ -366,7 +364,7 @@ func weightAfter(habits: Habits, before, word: int): float =
     count = float(habits.counts_followed[before])
     kept = max(0.0, float(habits.pairs.getOrDefault((before, word))) - DISCOUNT) / count
     left = DISCOUNT * float(habits.follows[before]) / count
-  SHARE_HABITS * (kept + left * exp(-alone / SHARE_HABITS)).weight
+  grained(SHARE_HABITS * (kept + left * exp(-alone / SHARE_HABITS)).weight)
 
 
 func fillLeast(habits: var Habits, node: int): float =
@@ -451,64 +449,69 @@ func search(habits: Habits, marks: openArray[Mark]): Lattice =
   ##     Paths die with their mark; places and parts of compounds alone stay to end.
   ##   Long routine keeps moves of one path in one place, since they share its weight.
   var
-    now, after = initHeapQueue[Path]()  # Paths before this mark, and those past it.
+    queues: array[2, Queue[Path]]  # Paths before this mark, and those past it, in turn.
     stems = newSeq[tuple[before, part, count: int]](STEM_EMPTY + 1)
     coined: Table[string, int]
-  now.push Path(node: ROOT, word: START)
+  queues[0].push(Path(node: ROOT, word: START), 0)
   for at in 0..marks.len:
+    template now: untyped = queues[at and 1]
+      ## Alias paths before this mark; `swap` of two queues would copy both on JavaScript.
+    template after: untyped = queues[1 - (at and 1)]
+      ## Alias paths past it.
     var
       count, count_compounds = 0
       places: Table[(int, bool), int]
       seen: Table[(int, int, int), bool]
     while now.len > 0 and count < PATHS_MOST:
-      var path = now.pop
-      if path.stem != STEM_NONE:
+      let taken = now.pop
+      template path: untyped = now[taken]
+        ## Alias path, which `let` would copy.
+      var (origin, stem) = (path.origin, path.stem)
+      if stem != STEM_NONE:
         inc count_compounds
         if count_compounds > PATHS_MOST div SHARE_COMPOUNDS: continue
       inc count
 
       # Record way into place, and go on from place once, since what follows is same.
       if path.node == ROOT:
-        let arrival = Arrival(
-          origin: path.origin, weight: path.weight, is_closing: path.is_closing
-        )
-        let place = places.mgetOrPut((path.word, path.is_paused), result.places.len)
+        let
+          arrival = Arrival(origin: origin, weight: path.weight, is_closing: path.is_closing)
+          place = places.mgetOrPut((path.word, path.is_paused), result.places.len)
         if place < result.places.len:
           # Way from later place holds word whose sounds are all lost, and other way beats it.
-          if path.origin < place: result.places[place].arrivals.add arrival
+          if origin < place: result.places[place].arrivals.add arrival
           continue
         result.places.add Place(
           at: at, word: path.word, is_paused: path.is_paused, weight: path.weight,
           arrivals: if place == PLACE_START: @[] else: @[arrival]
         )
-        path.origin = place
-        path.stem = STEM_NONE
-      elif seen.hasKeyOrPut((path.node, path.origin, path.stem), true): continue
+        origin = place
+        stem = STEM_NONE
+      elif seen.hasKeyOrPut((path.node, origin, stem), true): continue
 
       # Close word, or part of compound.
-      let before = result.places[path.origin].word
+      let before = result.places[origin].word
       template close(number: int, weight_word: float) =
-        let spelled = habits.name(result, number)
-        var ended = path
-        ended.weight += weight_word + weightPause(
-          habits.name(result, before), spelled, result.places[path.origin].is_paused
+        let weight = path.weight + (weight_word + weightPause(
+          habits.name(result, before), habits.name(result, number),
+          result.places[origin].is_paused
+        ))
+        now.push(
+          Path(
+            weight: weight, node: ROOT, origin: origin, stem: stem, word: number, is_closing: true
+          ),
+          weight
         )
-        ended.least = 0
-        ended.node = ROOT
-        ended.word = number
-        ended.is_paused = false
-        ended.is_closing = true
-        now.push ended
       template node: untyped = habits.nodes[path.node]
       if node.word.isSome:
         close(node.word.get, habits.weightAfter(before, node.word.get))
-      if node.final.isSome and path.stem > STEM_EMPTY:
+      if node.final.isSome and stem > STEM_EMPTY:
         var
           word = habits.parts[node.final.get]
-          stem = path.stem
-        while stem > STEM_EMPTY:
-          word = habits.parts[stems[stem].part] & word
-          stem = stems[stem].before
+          part = stem
+        while part > STEM_EMPTY:
+          word = habits.parts[stems[part].part] & word
+          part = stems[part].before
         if word notin habits.indices and word.readWord.toTerminal == some(TERMINAL_BRIVLA):
           let number = coined.mgetOrPut(word, habits.words.len + result.coined.len)
           if number == habits.words.len + result.coined.len: result.coined.add word
@@ -516,33 +519,34 @@ func search(habits: Habits, marks: openArray[Mark]): Lattice =
 
       # Go on: to other part, past pause or added mark, and past each sound that can follow.
       template go(
-        queue: var HeapQueue[Path], target: int, weight_step: float, base = path.stem,
+        queue: var Queue[Path], target: int, weight_step: float, base = stem,
         paused = path.is_paused
       ) =
-        var gone = path
-        gone.weight += weight_step
-        gone.least = habits.nodes[target].least
-        gone.node = target
-        gone.stem = base
-        gone.is_paused = paused
-        gone.is_closing = false
-        queue.push gone
-      if path.node == ROOT: go(now, STEM, SHARE_HABITS * RATE_COINED.weight, STEM_EMPTY)
-      if node.joint.isSome and stems[path.stem].count < PARTS_MOST - 1:
-        stems.add (path.stem, node.joint.get, stems[path.stem].count + 1)
+        let weight = path.weight + weight_step
+        queue.push(
+          Path(
+            weight: weight, node: target, origin: origin, stem: base, word: path.word,
+            is_paused: paused
+          ),
+          weight + habits.nodes[target].least
+        )
+      if path.node == ROOT: go(now, STEM, grained(SHARE_HABITS * RATE_COINED.weight), STEM_EMPTY)
+      if node.joint.isSome and stems[stem].count < PARTS_MOST - 1:
+        stems.add (stem, node.joint.get, stems[stem].count + 1)
         go(now, STEM, habits.weightPart(node.joint.get), stems.high)
       if at < marks.len:
         let added = marks[at].weightAdded
         if added < Inf: go(after, path.node, added)
         elif marks[at].kind == KindMark.Pause and path.node == ROOT:
           go(after, ROOT, 0, paused = true)
-      for next in node.nexts:
+      for number in 0..node.nexts.high:
+        template next: untyped = node.nexts[number]
+          ## Alias sound that can follow, since item of `for` is copy on JavaScript.
         go(now, next.node, RATE_LOST.weight)
         if at < marks.len:
           let said = marks[at].weightSaid(next.sound)
           if said < Inf: go(after, next.node, said)
-    swap(now, after)
-    after.clear
+    now.clear
 
 
 
@@ -602,13 +606,13 @@ iterator rows(lattice: Lattice, source: int, sinks: openArray[int]): seq[Step] =
 
   # Walk back from sinks, along likeliest row first.
   var
-    ends = initHeapQueue[End]()
+    ends: Queue[End]
     links: seq[tuple[step: Step, link: int]]  # Each step, with one after it in its row.
-  for sink in sinks: ends.push End(weight: weights[sink], origin: sink, link: LINK_NONE)
-  let weight_most = ends[0].weight + WEIGHT_READ_MOST
+  for sink in sinks: ends.push(End(origin: sink, link: LINK_NONE), weights[sink])
+  let weight_most = ends.least + WEIGHT_READ_MOST
   for _ in 1..STEPS_MOST:
     if ends.len == 0: break
-    let last = ends.pop
+    let last = ends[ends.pop]
     if last.origin == source:
       var
         row: seq[Step]
@@ -625,7 +629,7 @@ iterator rows(lattice: Lattice, source: int, sinks: openArray[int]): seq[Step] =
         weight = weights[way.origin] + done
       if weight > weight_most: continue
       links.add ((last.origin, number), last.link)
-      ends.push End(weight: weight, done: done, origin: way.origin, link: links.high)
+      ends.push(End(done: done, origin: way.origin, link: links.high), weight)
 
 
 func isRead(sentence: string, is_open: bool): bool =
@@ -758,7 +762,7 @@ func guesses*(habits: Habits, heard: string, is_live = false): seq[Guess] =
       stop = if length > 0: marks[place.at-1].span.b else: start - 1
     result.add Guess(
       word: habits.name(lattice, place.word), span: start..stop,
-      chance: min(100, int(100 * chance))
+      chance: min(100, int(grained(100 * chance)))
     )
 
 
