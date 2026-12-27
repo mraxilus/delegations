@@ -51,38 +51,55 @@ type
     CallsAllocator,  # into allocator of Nim, whose own work hangs on whole program
     CallsLibrary, BytesReadLibrary, BytesWrittenLibrary  # into shared libraries, and there
 
-  Cost* = object  ## Define what one routine costs.
+  CostOf*[C: enum] = object
+    ## Define what one routine costs, in counts that its instrument takes.
+    ##   Compiled program and page have counts of their own, so neither is compared with other.
     name*: string
       ## Name routine and its module, as `join of shapes`; second one of same name ends with `#2`.
-    counts*: array[Count, int]
+    counts*: array[C, int]
 
-  Baseline* = object  ## Define counts of one program, with build that gave them.
+  BaselineOf*[C: enum] = object  ## Define counts of one program, with build that gave them.
     nim*, compiler*, flags*, tracer*: string
-    costs*: seq[Cost]
+    costs*: seq[CostOf[C]]
 
-  Change* = object  ## Define one count that moved.
+  ChangeOf*[C: enum] = object  ## Define one count that moved.
     name*: string
-    count*: Count
+    count*: C
     before*, after*: int
 
-  Verdict* = object  ## Define what comparison found.
+  VerdictOf*[C: enum] = object  ## Define what comparison found.
     builds*: seq[tuple[part, before, after: string]]
       ## List parts of build that differ; where any does, nothing else was compared.
-    dearer*, cheaper*: seq[Change]
+    dearer*, cheaper*: seq[ChangeOf[C]]
     absent*: seq[string]  ## List routines of baseline that ran no more.
     unknown*: seq[string]  ## List routines that baseline does not hold.
+
+  Cost* = CostOf[Count]  ## Define what one compiled routine costs.
+  Baseline* = BaselineOf[Count]  ## Define counts of one compiled program.
+  Change* = ChangeOf[Count]  ## Define one count of compiled program that moved.
+  Verdict* = VerdictOf[Count]  ## Define what comparison of two compiled programs found.
 
 
 
 #[ Counts ]#
 
-func splitCalls(each: seq[int]): tuple[first, middle, most: int] =
+func splitCalls*(each: seq[int]): tuple[first, middle, most: int] =
   ## Give work of first call, then of middle and of dearest one of all later calls.
+  ##   Reached by `guards_page.nim`, whose calls count words.
   ##   Routine that ran once gives zeros, since its whole count says as much already.
   ##   Of even number of calls, lower of two middle ones counts, so figure is that of call that ran.
   if each.len < 2: return
   let later = each[1..^1].sorted
   (each[0], later[(later.len-1) div 2], later[^1])
+
+
+func numbered*(titles: var seq[string], routine: Routine): string =
+  ## Name routine as baseline does, and remember its name: second one of same name ends with `#2`.
+  ##   Reached by `guards_page.nim`.
+  let title = routine.name & " of " & (if routine.module.len > 0: routine.module else: "C")
+  titles.add title
+  let number = titles.count(title)
+  title & (if number > 1: "#" & $number else: "")
 
 
 func toCounts(share: Share): array[Count, int] =
@@ -126,14 +143,10 @@ proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
   let marked = inspection.routines.filterIt(it.is_apart).sortedByIt(
     (it.routine.module, it.routine.name, it.symbol.numberSource, it.symbol))
   for inspected in marked:
-    let title = inspected.routine.name & " of " &
-      (if inspected.routine.module.len > 0: inspected.routine.module else: "C")
-    titles.add title
-    let number = titles.count(title)
+    let name = titles.numbered(inspected.routine)
     if inspected.share.calls == 0:
-      raise newException(ValueError, "Marked routine must run; got none for `" & title & "`.")
-    result.costs.add Cost(
-      name: title & (if number > 1: "#" & $number else: ""), counts: inspected.share.toCounts)
+      raise newException(ValueError, "Marked routine must run; got none for `" & name & "`.")
+    result.costs.add Cost(name: name, counts: inspected.share.toCounts)
   if result.costs.len == 0:
     raise newException(ValueError, "Program must mark routine with `{.apart.}`; got none in `" &
       program & "`.")
@@ -142,9 +155,11 @@ proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
 
 #[ Comparison ]#
 
-func compare*(before, after: Baseline, band_library = BAND_LIBRARY): Verdict =
+func compare*[C: enum](
+  before, after: BaselineOf[C], band_library = BAND_LIBRARY
+): VerdictOf[C] =
   ## Tell what moved between two counts of one program.
-  ##   Bytes in library are told only past their band, up or down.
+  ##   Bytes in library are told only past their band, up or down; each other count takes none.
   for (part, old, new) in [
     ("nim", before.nim, after.nim), ("compiler", before.compiler, after.compiler),
     ("flags", before.flags, after.flags), ("tracer", before.tracer, after.tracer),
@@ -156,13 +171,15 @@ func compare*(before, after: Baseline, band_library = BAND_LIBRARY): Verdict =
     for old in before.costs:
       if old.name != new.name: continue
       is_known = true
-      for count in Count:
+      for count in C:
         let
-          change = Change(
+          change = ChangeOf[C](
             name: new.name, count: count, before: old.counts[count], after: new.counts[count])
           band =
-            if count <= CallsLibrary: 0
-            else: band_library * max(old.counts[CallsLibrary], new.counts[CallsLibrary])
+            when C is Count:
+              if count <= CallsLibrary: 0
+              else: band_library * max(old.counts[CallsLibrary], new.counts[CallsLibrary])
+            else: 0
         if change.after > change.before + band: result.dearer.add change
         elif change.after < change.before - band: result.cheaper.add change
     if not is_known: result.unknown.add new.name
@@ -170,7 +187,7 @@ func compare*(before, after: Baseline, band_library = BAND_LIBRARY): Verdict =
     if not after.costs.anyIt(it.name == old.name): result.absent.add old.name
 
 
-func findings*(verdict: Verdict): seq[string] =
+func findings*[C: enum](verdict: VerdictOf[C]): seq[string] =
   ## Write each thing that fails guard as line for person who works on code; none where it holds.
   ##   Count that fell is no finding, so read `cheaper` and write baseline again where it is meant.
   for (part, before, after) in verdict.builds: result.add(
@@ -209,19 +226,22 @@ func quoted(text, margin: string): string =
   result.add line & "\""
 
 
-func toModule*(baseline: Baseline, program: string): string =
+func toModuleOf*[C: enum](baseline: BaselineOf[C]; program, guards, ending: string): string =
   ## Write baseline as module of Nim, which holds it as `COSTS`.
+  ##   Module imports that one of guard, whose types close with that ending.
   ##   Nim reads `BASELINE` and `Baseline` as one name, so constant takes other word.
+  ##   Reached by `guards_page.nim`.
   result = "## Hold what routines of `" & program.extractFilename & """` cost machine.
 ##   `tools/guard.nim` of tallier wrote it, so edit nothing here.
 ##     Write it again where change is meant, or where compiler or tracer moved.
 
 {.experimental: "strictFuncs".}
 
-import tallier/guards
+import tallier/""" & guards & """
 
 
-const COSTS* = Baseline(  ## Hold build, then each routine.
+
+const COSTS* = Baseline""" & ending & """(  ## Hold build, then each routine.
 """
   for (part, text) in [
     ("nim", baseline.nim), ("compiler", baseline.compiler), ("flags", baseline.flags),
@@ -230,9 +250,9 @@ const COSTS* = Baseline(  ## Hold build, then each routine.
     result.add "  " & part & ": " & text.quoted("    ") & ",\n"
   result.add "  costs: @[\n"
   for cost in baseline.costs:
-    result.add "    Cost(name: " & cost.name.quoted("") & ", counts: [\n"
+    result.add "    Cost" & ending & "(name: " & cost.name.quoted("") & ", counts: [\n"
     var line = ""
-    for count in Count:
+    for count in C:
       let part = $count & ": " & insertSep($cost.counts[count], '_') & ","
       if line.len + part.len >= WIDTH_LINE - 6:
         result.add "      " & line.strip & "\n"
@@ -240,3 +260,8 @@ const COSTS* = Baseline(  ## Hold build, then each routine.
       line.add part & " "
     result.add "      " & line.strip & "\n    ]),\n"
   result.add "  ],\n)\n"
+
+
+func toModule*(baseline: Baseline, program: string): string =
+  ## Write baseline of compiled program as module of Nim.
+  baseline.toModuleOf(program, "guards", "")
