@@ -59,7 +59,7 @@ when compileOption("profiler"):
 import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
-from ../../src/ricysoho/grammar {.all.} import assembleText
+from ../../src/ricysoho/grammar {.all.} import PartsKept, assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -201,6 +201,18 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   READ_TYPED_MOST = 200
     ## lo stuzi poi se tcidu ca lo nu pa lerfu cu se ciska
     ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 150
+  QUOTES_TYPED = [
+    ("mi cusku lu ", ""), ("mi cusku lu ", " li'u"), ("mi klama to ", " toi"), ("tu'e ", ""),
+    ("tu'e ", " tu'u"), ("lu to tu'e ", ""), ("lo'u ", ""), ("zoi gy. ", ""),
+  ]  ## lo krasi be pa selci'a poi vasru pa clani nenri selci'a be'o .e lo fanmo be ri
+  PARTS_TYPED_MOST = 2
+    ## lo jimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
+    ##   .i pa cnino jufra cu jalge pa lerfu
+    ##   .i zo si .a lo na'e mulno valsi cu ka'e fendi le jufra
+  PARTS_TYPED_LEAST = 5
+    ## lo dzijimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu `LETTERS_TYPED` cu
+    ##     se ciska to `Article IX.3` toi
+    ##   .i li 0 da'i jalge va'o lo nu ro nu galfi cu vimcu ro tricu poi se ralte
   DRAWS_NUMBERED = 40
     ## lo klani be lo cunso nu katna be ro selci'a pe le flalu pe denpa bu .e slaka bu poi zvati lo
     ##     jbini be lo lerfu
@@ -1116,6 +1128,50 @@ suite "Internal: Live text":
         first = last
       discard live.finish
       check live.countRead <= TIMES_READ_MOST * text.len  # `settled` pe `live.nim`
+
+
+  test "Letter typed in quotation has grammar read its own sentence alone":
+    privateAccess(ReaderLive)
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    for (start, ending) in QUOTES_TYPED:
+      checkpoint "`" & start & "` `" & ending & "`"
+      var
+        # no kravla poi le romoi jufra cu vasru ke'a cu ca'o kalri ca lo nu le valsi cu denpa
+        text = start & textTyped(COUNTS_TYPED[0]) & " .i mi klama" & ending
+        at = text.find(" .i ", text.len div 2) + 4
+        live = text.readEnded
+      let count = live.charts.parts.parts.len
+      for letter in LETTERS_TYPED:
+        let
+          count_before = live.charts.parts.parts.len
+          change = live.replace(at, at, $letter)
+        text.insert($letter, at)
+        inc at
+        if change.finish < text.len:
+          discard live.push(text[change.finish .. ^1])
+          discard live.finish
+        check live.charts.parts.parts.len - count_before in 0 .. PARTS_TYPED_MOST  # `readKept`
+      check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+      check live.charts.parts.parts.len - count >= PARTS_TYPED_LEAST  # `forgetSets`
+
+
+  test "Letter typed after quotation keeps the trees of its sentences":
+    privateAccess(ReaderLive)
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    var
+      text = "lu mi citka .i do pinxe li'u cu selsku" & " .i mi klama".repeat(6)
+      at = text.find("mi klama") + "mi klama".len
+      live = text.readEnded
+    let count = live.charts.parts.parts.len
+    check count >= 3  # ro jufra pe le nu sitna ge'u .e le sruri
+    for letter in LETTERS_TYPED:
+      check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+      text.insert($letter, at)
+      inc at
+      check live.charts.parts.parts.len >= count  # `forgetSets`
+    check live.isSame(text.readEnded)  # `replace` pe `live.nim`
 
 
   test "Letter typed between two erased words far apart costs its own sentence":

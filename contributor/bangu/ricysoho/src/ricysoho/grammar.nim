@@ -13,6 +13,7 @@
 ##   | `readGrammarMarked`  | tcidu lo genvla gi'e zbasu lo tricu poi sinxa lo stistu      |
 ##   | `readGrammarParts`   | tcidu ro pagbu be lo genvla ta'i lo nu sepli                 |
 ##   | `ChartsKept`         | lo mulcmi pe le romoi pagbu poi se tcidu to `live.nim` toi   |
+##   |                      | .i ji'a lo tricu pe ro jufra poi nenri pa kravla             |
 ##   | `LUT_CHAIN_BY_ENDS`  | lo javni poi jbini re javni                                  |
 ##   |                      | .i ro jgena cu vasru le bavla'i po'o                         |
 ##   | `LUT_NUMBER_BY_RULE` | lo namcu pe ro javni pe `CLL 21.1` ja'i lo cmene be le javni |
@@ -96,7 +97,20 @@
 ##   .i le selci'a cu selka'a bu'u zo ni'o .e zo .i
 ##   .i lo temci cu zensmi lo ni le selci'a cu clani to `#849` toi
 ##   .i ku'i va'o lo nu zo lu .a zo to cu ca'o kalri kei le pagbu poi vasru le kravla cu selfa'o le
-##       fanmo be le selci'a gi'e se tcidu pa roi
+##       fanmo be le selci'a
+##
+## ni'o ro nenri selci'a cu se tcidu ta'i lo nu sepli ji'a
+##   .i lo nenri selci'a cu zvati lo jbini be pa kravla be'o .e lo famvla pe ri
+##   .i le kravla cu du zo lu .a zo to .a zo tu'e
+##   .i le gerna cu tcidu le sruri secau le nenri selci'a to `readNested` toi
+##   .i ba bo le tricu pe le nenri selci'a cu se punji
+##   .i se ki'u bo le temci cu zensmi lo ni le selci'a cu clani va'o ji'a lo nu pa nu sitna cu clani
+##   .i va'o lo nu pa nenri selci'a cu se to'e curmi kei le mulno pagbu cu se tcidu to `readClosed`
+##       toi
+##
+## ni'o va'o lo nu no famvla cu fanmo pa kravla kei ro bavla'i valsi cu nenri le kravla
+##   .i ro pagbu cu se tcidu ta'i lo nu le famvla cu se ciska to `readClosed` toi
+##   .i ku'i va'o lo nu le gerna cu to'e curmi la'e di'u kei le famvla cu fanmo bu'u pa pu stuzi
 ##
 ## ni'o lo ni lo selci'a cu clani cu se jimte no da
 ##   .i se ki'u bo le genturfa'i cu pilno `seq` .e `Table` ca lo nu le samtci cu gunka to
@@ -154,7 +168,10 @@
 ## ni'o `ChartsKept` cu ralte lo mulcmi pe le romoi pagbu poi se tcidu
 ##   .i ro spisa be lo mivyselci'a cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o
 ##       .e lo selcmi poi se lidne le genvla
-##   .i jdima fa lo nu le mulcmi cu stali ca lo nu le samtci cu denpa lo bavla'i spisa
+##   .i ji'a ri ralte lo tricu pe ro jufra poi nenri pa kravla to `readKept` toi
+##   .i se ki'u bo pa lerfu poi se ciska ne'i pa clani nu sitna cu rinka lo nu le gerna cu tcidu pa
+##       jufra po'o
+##   .i jdima fa lo nu le mulcmi .e le tricu cu stali ca lo nu le samtci cu denpa lo bavla'i spisa
 ##   .i `PROVENANCE.md` cu jarco le jdima .e le namcu
 ##
 ## ni'o jdima fa lo nu le nu zbasu lo srejge pe pa mulselci'a cu tcidu le mulselci'a pa roi
@@ -403,6 +420,7 @@ const  # lo stodi pe le gerna
     ##   .i se ki'u bo pa nu karbi cu cipra lo du'u pa genvla cu ka'e cfari pa jvasni
     ##   .i `int` pe `JavaScript` cu vasru 31 `bit` .e pa `bit` poi sinxa lo ni'u namcu
   PLACES_STARTS = int(TERMINAL_CMENE) div BITS_PLACE + 1  ## lo te kancu be lo namcu pe `starts`
+  MASK_KEY = 1 shl 26 - 1  ## le namcu poi le jalge be `hash` pe `KeyPart` cu na zmadu ke'a
   REWRITES = [
     ("ZO any-word #", "ZO #"), ("LOhU any-word ... LEhU #", "LOhU #"),
     ("ZOI any-word anything any-word #", "ZOI #"), ("any-word (ZEI any-word) ...", "ZEI"),
@@ -1198,6 +1216,34 @@ type  # lo klesi pe le mulcmi
       ## lo krasi be le pamoi jvasni poi dukse fi `DEPTH_MOST`
       ##   .i ca lo nu `deep` cu na kunti kei `choices` cu vasru lo selcu'a poi na mulno
 
+  KeyPart = distinct string
+    ## pa porsi be lo genvla ta'i pa lerpoi poi ro lerfu be ke'a cu sinxa pa genvla
+    ##   .i `hash` pe `string` cu zbasu lo namcu pe `BigInt` ne'i `JavaScript` gi'e masno
+    ##   .i se ki'u bo le klesi cu ponse lo sevzi `hash`
+
+  PartKept = object
+    ## lo jalge be lo nu tcidu pa porsi be lo genvla be'o poi vasru no nenri selci'a to `readKept`
+    ##     toi
+    key: KeyPart
+    tree: Node
+      ## le tricu
+      ##   .i ne'i le tricu le stuna'u pe le pamoi genvla cu du li 0
+      ##   .i kunti va'o lo nu le gerna cu to'e curmi
+    height: int
+      ## lo te kancu be lo jvasni poi ro ke'a cu vasru le bavla'i
+      ##   .i li 0 va'o lo nu le gerna cu to'e curmi
+    turn: int  ## le namcu pe le romoi nu tcidu poi pilno le jalge
+
+  PartsKept = object
+    ## lo jalge poi le genturfa'i cu ralte ke'a
+    ##   .i ro jalge cu ckini lo genvla po'o
+    ##   .i se ki'u bo no nu galfi le selci'a cu spofu pa jalge
+    parts: seq[PartKept]
+    places: Table[KeyPart, int]  ## le stuna'u pe ro jalge ne'i `parts`
+    turn: int  ## le namcu pe le ca nu tcidu
+    count_terminals: int  ## lo te kancu be lo genvla pe ro jalge
+    count_stayed: int  ## lo te kancu be lo genvla pe ro jalge ba le romoi nu `sweep` cu vimcu
+
   ChartsKept* = object
     ## lo mulcmi pe le romoi pagbu poi se tcidu
     ##   .i ro selcmi pe le mulcmi cu stali va'o lo nu ro genvla poi lidne le selcmi ku'o .e le
@@ -1208,6 +1254,19 @@ type  # lo klesi pe le mulcmi
     ##       `prose.nim`
     whole: Chart  ## le mulcmi pe `readWhole`
     everywhere: Chart  ## le mulcmi pe `addIslands`
+    nested: Chart  ## le mulcmi pe `readKept`
+    parts: PartsKept  ## le jalge pe `readKept`
+
+
+func `==`(a, b: KeyPart): bool {.borrow.}
+  ## jdice lo du'u xu kau `a` du `b`
+
+
+func hash(key: KeyPart): Hash =
+  ## zbasu le namcu poi `Table` cu cuxna lo stuzi be lo jalge ta'i ke'a
+  ##   .i `!&` pe `hashes` cu zbasu ci namcu pe `BigInt` ne'i `JavaScript` ca ro genvla
+  ##   .i ro namcu cu mleca me'o te'a re boi 31 noi traji ne'i `JavaScript`
+  for terminal in string(key): result = (31 * result + ord(terminal)) and MASK_KEY
 
 
 func `==`(a, b: KeyChart): bool {.borrow.}
@@ -2165,6 +2224,22 @@ const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
   RULE_FREE = LUT_NUMBER_BY_RULE["free"]
 
 
+const  # lo jimte pe lo nu tcidu lo nenri selci'a
+  HEIGHT_PARAGRAPH = 3
+    ## lo te kancu be lo jvasni poi pa ju'agri cu jmina ke'a ki'u lo nu ri vasru le bavla'i ju'agri
+    ##   .i ri na mleca le te kancu poi `choose` cu facki ke'a
+  TERMINALS_KEPT_MOST = 20_000
+    ## lo mecraimteka'i be lo te kancu be lo genvla poi `PartsKept` cu ralte ke'a pu lo nu `sweep`
+    ##     cu vimcu
+    ##   .i pa genvla cu nitcu ji'i 20 jgena
+
+
+static:
+  doAssert int(TERMINAL_CMENE) <= int(char.high),
+    "lo lerfu cu bilga lo ka sinxa ro genvla to `KeyPart` toi .i ku'i `" & $int(TERMINAL_CMENE) &
+    "` cu zmadu"
+
+
 type Split = tuple[parts: seq[Slice[int]], inner: int]
   ## lo pagbu be lo selci'a be'o poi se tcidu ta'i lo nu sepli ku'o .e lo krasi be le selci'a pe zo
   ##     tu'e poi ca'o kalri
@@ -2370,25 +2445,268 @@ func levelsExcess(terminals: openArray[Terminal], trees: openArray[Node]): Optio
     at = split.inner
 
 
+func addClosers(terminals: openArray[Terminal], closed: var seq[Terminal], places: var seq[int]) =
+  ## fukpi ro genvla `closed` gi'e jmina lo famvla pe ro kravla poi no famvla cu fanmo ke'a
+  ##   .i le famvla cu se jmina pu le famvla poi fanmo lo drata kravla poi sruri .a le fanmo
+  ##   .i `places` cu dunda le stuna'u pe ro genvla ne'i `terminals`
+  ##   .i li -1 cu sinxa pa famvla poi se jmina
+  var opened: seq[Selmaho]
+  template close(count: int) =
+    ## jmina lo famvla pe ro kravla poi se lidne lo pamoi be `count` kravla
+    while opened.len > count:
+      closed.add CLOSERS[OPENERS.find(opened.itemLast)].toTerminal
+      places.add -1
+      opened.setLen(opened.high)
+  for i in 0 ..< terminals.len:
+    let terminal = terminals[i]
+    if terminal.isAmong({OPENERS[0], OPENERS[1], OPENERS[2]}): opened.add Selmaho(int(terminal))
+    elif terminal.isAmong({CLOSERS[0], CLOSERS[1], CLOSERS[2]}):
+      let opener = OPENERS[CLOSERS.find(Selmaho(int(terminal)))]
+      var k = opened.high
+      while k >= 0 and opened[k] != opener: dec k
+      if k >= 0:
+        close(k + 1)
+        opened.setLen(k)
+    closed.add terminal
+    places.add i
+  close(0)
+
+
+func dropClosers(node: var Node, places: openArray[int]) =
+  ## vimcu ro famvla poi `addClosers` pu jmina ke'a gi'e basti le stuna'u pe ro drata genvla
+  var count = 0
+  for k in 0 ..< node.children.len:
+    if node.children[k].is_terminal:
+      if places[node.children[k].at] < 0: continue
+      node.children[k].at = places[node.children[k].at]
+    else: node.children[k].dropClosers(places)
+    if count < k: node.children[count] = move(node.children[k])
+    inc count
+  node.children.setLen(count)
+
+
+func readClosed(
+    chart: var Chart, terminals: openArray[Terminal], excess: Option[int], trees: var seq[Node]
+): ReadingGrammar =
+  ## tcidu lo genvla ta'i lo nu lo famvla pe ro kravla cu se ciska
+  ##   .i se ki'u bo ro valsi poi se lidne pa kravla poi ca'o kalri cu nenri le kravla
+  ##   .i lo mecraijva poi mulno na ka'e jdice la'e di'u
+  ##   .i mupli fa lo'u to na broda le'u noi da'i zo to cu selfa'o zo na ne'i ke'a
+  ##   .i va'o lo nu le gerna cu to'e curmi kei le famvla cu fanmo bu'u pa pu stuzi to
+  ##       `readWhole` toi
+  ##   .i mupli fa lo'u lu do klama cu xamgu le'u
+  ##   .i se ki'u bo lo pagbu poi se to'e curmi gi'e vasru lo kravla poi ca'o kalri cu se tcidu re
+  ##       roi
+  var
+    closed: seq[Terminal]
+    places: seq[int]
+  if excess.isNone: terminals.addClosers(closed, places)
+  if closed.len > terminals.len:
+    result = chart.readWhole(closed, none(int), trees)
+    if result.is_read:
+      trees.itemLast.dropClosers(places)
+      return
+  result = chart.readWhole(terminals, excess, trees)
+
+
+
+#[ ni'o ni'o ni'o lo nenri selci'a ]#
+
+func forgetSets*(charts: var ChartsKept) =
+  ## vimcu ro mulcmi gi'e ralte le jalge pe `readKept`
+  ##   .i le jalge cu cmalu gi'e sidju lo nu tcidu za'u re'u
+  (charts.whole, charts.everywhere, charts.nested) = (Chart(), Chart(), Chart())
+
+
+type
+  Nest = tuple[opener, closer: int]
+    ## lo stuna'u pe pa kravla ge'u .e lo stuna'u pe le famvla
+    ##   .i va'o lo nu no famvla cu fanmo le kravla kei `closer` cu se lidne le romoi genvla
+
+  Outer = object
+    ## pa pagbu poi no nenri selci'a cu zvati ke'a
+    ##   .i ro kravla cu lamji lidne le famvla
+    terminals: seq[Terminal]
+    places: seq[int]  ## le stuna'u pe ro genvla ne'i le mulselci'a
+    nests: seq[Nest]  ## ro kravla poi no drata kravla cu sruri ke'a
+    inner: seq[Node]  ## le tricu pe le nenri selci'a be ro kravla
+    count: int  ## lo te kancu be lo kravla poi `addGrafted` pu gunka ke'a
+
+
+func isEmpty(nest: Nest): bool = nest.closer == nest.opener + 1
+  ## jdice lo du'u xu kau no genvla cu nenri le kravla
+
+
+func nests(terminals: openArray[Terminal], part: Slice[int]): seq[Nest] =
+  ## liste ro kravla poi zvati le pagbu gi'e se sruri no drata kravla
+  var opened: seq[tuple[selmaho: Selmaho, at: int]]
+  for i in part:
+    let is_nested = opened.len > 0
+    if not opened.isTracked(terminals, i, []): continue
+    if not is_nested and opened.len > 0: result.add (i, part.b + 1)
+    elif is_nested and opened.len == 0: result[result.high].closer = i
+
+
+func toOuter(terminals: openArray[Terminal], part: Slice[int]): Outer =
+  ## vimcu ro nenri selci'a pe le pagbu
+  result.nests = terminals.nests(part)
+  result.inner = newSeq[Node](result.nests.len)
+  var
+    at = part.a
+    n = 0
+  while at <= part.b:
+    result.terminals.add terminals[at]
+    result.places.add at
+    if n < result.nests.len and result.nests[n].opener == at:
+      at = result.nests[n].closer
+      inc n
+    else: inc at
+
+
+func sweep(kept: var PartsKept, most: int) =
+  ## vimcu ro jalge poi pu ze'u no nu tcidu cu pilno ke'a
+  ##   .i `most` cu jimte lo te kancu be lo genvla pe ro jalge poi stali
+  ##   .i ku'i ro jalge poi le romoi nu tcidu cu pilno ke'a cu stali va'o ro jimte
+  var turns: seq[tuple[turn, count: int]]
+  for k in 0 ..< kept.parts.len: turns.add (kept.parts[k].turn, string(kept.parts[k].key).len)
+  turns.sort(func (a, b: tuple[turn, count: int]): int = cmp(b.turn, a.turn))
+  var
+    count = 0
+    least = kept.turn  # le namcu pe le purci nu tcidu poi le jalge pe ke'a cu stali
+  for (turn, count_part) in turns:
+    count += count_part
+    if count > most: break
+    least = turn
+  var stay = 0
+  kept.places.clear
+  kept.count_terminals = 0
+  for k in 0 ..< kept.parts.len:
+    if kept.parts[k].turn < least: continue
+    if stay < k: swap(kept.parts[stay], kept.parts[k])
+    kept.places[kept.parts[stay].key] = stay
+    kept.count_terminals += string(kept.parts[stay].key).len
+    inc stay
+  kept.parts.setLen(stay)
+  kept.count_stayed = kept.count_terminals
+
+
+func readKept(charts: var ChartsKept, terminals: openArray[Terminal]): int =
+  ## tcidu lo genvla poi no nenri selci'a cu zvati ke'a gi'e dunda le stuna'u pe le jalge ne'i
+  ##     `charts.parts.parts`
+  ##   .i va'o lo nu le mintu genvla pu se tcidu kei le gerna cu tcidu no da
+  template kept: untyped = charts.parts
+    ## sinxa le jalge ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
+  var key = KeyPart(newString(terminals.len))
+  for i in 0 ..< terminals.len: string(key)[i] = char(int(terminals[i]))
+  result = kept.places.getOrDefault(key, -1)
+  if result >= 0:
+    kept.parts[result].turn = kept.turn
+    return
+  var trees: seq[Node]
+  let reading = charts.nested.readWhole(terminals, none(int), trees)
+  result = kept.parts.len
+  kept.places[key] = result
+  kept.count_terminals += terminals.len
+  kept.parts.setLen(result + 1)  # `add` cu fukpi le tricu ne'i `JavaScript`
+  template part: untyped = kept.parts[result]
+    ## sinxa le cnino jalge
+  (part.key, part.turn) = (key, kept.turn)
+  if not reading.is_read: return
+  part.tree.take(trees[0])
+  part.height = 1
+  if terminals.len > 0:
+    let choice = charts.nested.choiceAt(keyCompleted(GRAMMAR_EBNF.start, 0), terminals.len)
+    part.height += charts.nested.choices[choice].height
+
+
+func addGrafted(nodes: var seq[Node], source: Node, outer: var Outer) =
+  ## fukpi `source` noi tricu `outer.terminals` ku'o fi `nodes` gi'e punji ro nenri selci'a
+  ##   .i le tricu pe pa nenri selci'a cu basti pa jgena poi vasru no valsi zi'e poi se lidne le
+  ##       kravla
+  ##   .i le nenri be zo tu'e cu me `text-1`
+  ##   .i se ki'u bo lo zifre galfi poi lidne le jufra cu panzi le mamta be zo tu'e
+  if source.is_terminal:
+    nodes.add Node(is_terminal: true, at: outer.places[source.at])
+    return
+  nodes.add Node(is_terminal: false, number: source.number)
+  template children: untyped = nodes[nodes.high].children
+    ## sinxa lo panzi be le cnino jgena
+  var is_grafted = false  # le bavla'i panzi cu se basti
+  source.walkChildren(k, child):
+    if is_grafted:
+      template inner: untyped = outer.inner[outer.count]
+        ## sinxa le tricu pe le nenri selci'a
+      if child.isRule(RULE_TEXT): children.add move(inner)
+      else:
+        for i in 0 ..< inner.children.len: children.add move(inner.children[i])
+      inc outer.count
+      is_grafted = false
+      continue
+    children.addGrafted(child, outer)
+    if not child.is_terminal or outer.count == outer.nests.len: continue
+    if outer.places[child.at] != outer.nests[outer.count].opener: continue
+    if outer.nests[outer.count].isEmpty: inc outer.count else: is_grafted = true
+
+
+func buildNested(
+    charts: var ChartsKept, terminals: openArray[Terminal], first, last: int, built: var seq[Node]
+): int
+  ## zbasu le tricu pe le nenri selci'a pe `first ..< last` gi'e dunda lo te kancu be lo jvasni
+
+
+func readNested(
+    charts: var ChartsKept, terminals: openArray[Terminal], part: Slice[int], trees: var seq[Node]
+): int =
+  ## tcidu le pagbu pe `part` ta'i lo nu tcidu ro nenri selci'a ta'i lo nu sepli
+  ##   .i le gerna cu tcidu le sruri secau ro nenri selci'a
+  ##   .i ba bo le tricu pe ro nenri selci'a cu se punji le tricu
+  ##   .i le jalge cu mintu le jalge be `readClosed`
+  ##   .i le jalge cu te kancu lo jvasni poi ro ke'a cu vasru le bavla'i
+  ##   .i li 0 va'o lo nu le gerna cu to'e curmi pa pagbu
+  ##   .i ku'i ca la'e di'u `readClosed` cu ka'e curmi le pagbu ki'u lo nu pa famvla cu fanmo bu'u
+  ##       pa drata stuzi
+  var outer = terminals.toOuter(part)
+  let place = charts.readKept(outer.terminals)
+  if charts.parts.parts[place].height == 0: return
+  var height = 0  # le traji be le te kancu pe ro nenri selci'a
+  for n in 0 ..< outer.nests.len:
+    if outer.nests[n].isEmpty: continue
+    var built: seq[Node]
+    let height_inner =
+      charts.buildNested(terminals, outer.nests[n].opener + 1, outer.nests[n].closer, built)
+    if height_inner == 0: return
+    if terminals[outer.nests[n].opener] == Selmaho.Tuhe.toTerminal:
+      # lo zifre galfi po'o cu ka'e lidne `text-1` ne'i `statement-3`
+      for k in 0 ..< built[0].children.high:
+        if not built[0].children[k].isRule(RULE_FREE): return
+    height = max(height, height_inner)
+    outer.inner[n].take(built[0])
+  trees.addGrafted(charts.parts.parts[place].tree, outer)
+  charts.parts.parts[place].height + height
+
+
 func readPart(
-    terminals: openArray[Terminal], part: Slice[int], trees: var seq[Node], deep: var Option[int]
-): bool =
+    charts: var ChartsKept, terminals: openArray[Terminal], part: Slice[int], is_kept: bool,
+    trees: var seq[Node],
+): ReadingGrammar =
   ## tcidu le genvla pe le pagbu ta'i lo selci'a poi sepli gi'e jmina lo tricu `trees`
   ##   .i ne'i le tricu le stuna'u pe le krasi be le mulselci'a cu du li 0
-  ##   .i va'o lo nu le pagbu cu se to'e curmi kei le jalge cu du `false`
-  ##   .i va'o lo nu le pagbu cu dukse fi `DEPTH_MOST` .a `NESTS_MOST` kei `deep` cu ralte le stuzi
-  ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
-  var
-    chart: Chart
-    reading = chart.readWhole(
-      terminals.toOpenArray(part.a, part.b), terminals.toOpenArray(part.a, part.b).nestExcess, trees
-    )
-  if not reading.is_read:
-    if reading.is_deep: deep = some(part.a + reading.at)
-    return false
-  trees.itemLast.shift(part.a)
-  true
+  ##   .i ne'i le jalge le stuna'u pe le krasi be le pagbu cu du li 0
+  ##   .i va'o lo nu `is_kept` jetnu kei `charts` cu ralte le tricu
+  ##   .i ji'a `charts` cu ralte le tricu pe ro jufra pe lo nenri selci'a
+  ##   .i va'o lo nu `readNested` cu to'e curmi kei .a lo nu le tricu cu ka'e dukse fi `DEPTH_MOST`
+  ##       kei `readClosed` cu tcidu le mulno pagbu
+  let excess = terminals.toOpenArray(part.a, part.b).nestExcess
+  if excess.isNone and (is_kept or terminals.nests(part).anyIt(not it.isEmpty)):
+    let height = charts.readNested(terminals, part, trees)
+    if height in 1 .. DEPTH_MOST: return ReadingGrammar(is_read: true)
+    if height > 0: trees.setLen(trees.high)
+  result = charts.whole.readClosed(terminals.toOpenArray(part.a, part.b), excess, trees)
+  if result.is_read: trees.itemLast.shift(part.a)
 
+
+
+#[ ni'o ni'o ni'o lo nu jorne ro pagbu ]#
 
 func isGroup(nodes: openArray[Node], terminals: openArray[Terminal], head: Selmaho): bool =
   ## jdice lo du'u xu kau le jgena cu du lo genvla pe `head` ge'u ce'o lo zifre galfi po'o
@@ -2416,7 +2734,10 @@ func graftInner(node: var Node, at: int, inner: var Node): bool =
   node.children.len > 0 and node.children.itemLast.graftInner(at, inner)
 
 
-func readParts(terminals: openArray[Terminal], trees: var seq[Node], deep: var Option[int]): bool =
+func readParts(
+    charts: var ChartsKept, terminals: openArray[Terminal], trees: var seq[Node],
+    deep: var Option[int],
+): bool =
   ## tcidu ro pagbu be le selci'a ta'i lo nu sepli
   ##   .i le pagbu cu selka'a ta'i le nu tcidu ro pagbu
   ##   .i punji le tricu `trees`
@@ -2430,7 +2751,10 @@ func readParts(terminals: openArray[Terminal], trees: var seq[Node], deep: var O
   while true:
     let split = terminals.toParts(at, terminals.len)
     for part in split.parts:
-      if not terminals.readPart(part, trees, deep): return false
+      let reading = charts.readPart(terminals, part, is_kept = false, trees)
+      if reading.is_read: continue
+      if reading.is_deep: deep = some(part.a + reading.at)
+      return false
     if split.inner >= terminals.len: return true
     at = split.inner
 
@@ -2568,8 +2892,34 @@ func assemble(
   true
 
 
+func buildNested(
+    charts: var ChartsKept, terminals: openArray[Terminal], first, last: int, built: var seq[Node]
+): int =
+  # tcidu ro pagbu ta'i lo nu sepli
+  var
+    trees: seq[Node]
+    at = first
+    passed = 0  # lo te kancu be lo jvasni poi vasru le pagbu
+  while true:
+    let split = terminals.toParts(at, last)
+    var height = 0
+    for part in split.parts:
+      height = charts.readNested(terminals, part, trees)
+      if height == 0: return 0
+      if terminals[part.a] == Selmaho.Niho.toTerminal: passed += HEIGHT_PARAGRAPH
+      result = max(result, passed + height)
+    if split.inner >= last: break
+    passed += height  # le romoi pagbu cu vasru zo tu'e poi ca'o kalri
+    at = split.inner
+
+  # punji ro pagbu pa tricu
+  at = 0
+  if not terminals.assemble(first, last, trees, at, built): result = 0
+
+
 func buildText(
-    terminals: openArray[Terminal], reading: var ReadingGrammar, built: var seq[Node]
+    charts: var ChartsKept, terminals: openArray[Terminal], reading: var ReadingGrammar,
+    built: var seq[Node],
 ): bool =
   ## tcidu ro pagbu be le selci'a gi'e zbasu le tricu poi lo nu tcidu le mulselci'a cu dunda ke'a
   ##     gi'e sruri le jgena pe le pagbu to `assemble` toi
@@ -2583,7 +2933,7 @@ func buildText(
     trees: seq[Node]
     deep: Option[int]
     at = 0
-  let is_read = terminals.readParts(trees, deep)
+  let is_read = charts.readParts(terminals, trees, deep)
   if is_read: deep = terminals.levelsExcess(trees)
   if deep.isSome:
     reading = deep.get.refusalDeep
@@ -2636,17 +2986,17 @@ func readTree(
   ##     ka'e tcidu kei gi'e cusku ro nu to'e curmi
   ##   .i lo selci'a poi vasru pa pagbu po'o cu se tcidu pa roi ca
   ##   .i ki'u bo lo nu tcidu ro pagbu cu tcidu le selci'a ta'i le mitytadji gi'e rapyzba le tricu
-  ##   .i va'o lo nu le selci'a cu se to'e curmi kei lo nu tcidu ro pagbu cu tcidu le selci'a re roi
+  ##   .i va'o lo nu le selci'a cu se to'e curmi kei lo nu tcidu ro pagbu cu tcidu ri su'o re roi
   ##
   ## ni'o `nestExcess` cu cipra le selci'a poi vasru pa pagbu po'o
   ##   .i pa pagbu pe lo drata selci'a cu ka'e cfari zo tu'e gi'e se tcidu ta'i lo nu sepli
   ##   .i se ki'u bo `NESTS_MOST` na jimte le te kancu be zo tu'e ne'i le mulselci'a
-  var chart: Chart
+  var charts: ChartsKept
   let split = terminals.toParts(0, terminals.len)
   if split.parts.len == 1 and split.inner == terminals.len:
-    return chart.readWhole(terminals, terminals.nestExcess, trees)
-  if not terminals.buildText(result, trees):
-    result = chart.readWhole(terminals, none(int), trees)
+    return charts.readPart(terminals, 0 .. terminals.high, is_kept = false, trees)
+  if not charts.buildText(terminals, result, trees):
+    result = charts.whole.readClosed(terminals, none(int), trees)
 
 
 func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
@@ -2705,14 +3055,16 @@ func addIslands(
 
   # le stedu be lo ricpau poi kuspe ro selku'e ku'o ja'i le krasi .e le fanmo
   #   .i le stedu cu du lo javni poi selcme gi'e ponse lo mecraina'u vi
-  var heads = newSeq[Table[int, int]](count)
+  #   .i lo fanmo pe ro krasi cu porsi ja'i lo zenba ki'u lo nu ro fanmo selcmi cu go'i
+  var heads = newSeq[seq[tuple[finish, head: int]]](count)
   for finish in 1 .. count:
     for key in chart.columns[finish].keys:
       let (head, start) = (int(key) div WIDTH_KEY, int(key) mod WIDTH_KEY)
       if start >= finish or GRAMMAR_EBNF.numbers[head].isNone: continue
-      let is_outer = finish notin heads[start] or
-        GRAMMAR_EBNF.numbers[head].get < GRAMMAR_EBNF.numbers[heads[start][finish]].get
-      if is_outer: heads[start][finish] = head
+      template last: untyped = heads[start].itemLast
+        ## sinxa le romoi se liste
+      if heads[start].len == 0 or last.finish != finish: heads[start].add (finish, int(head))
+      elif GRAMMAR_EBNF.numbers[head].get < GRAMMAR_EBNF.numbers[last.head].get: last.head = head
 
   # le gacri be le genvla poi zvati ro stuzi bi'o le fanmo
   #   .i le nu facki cu krasi le romoi stuzi
@@ -2725,7 +3077,7 @@ func addIslands(
     covers[start] = (
       covers[start + 1].between + 1, covers[start + 1].pieces + 1, start + 1, none(int)
     )
-    for finish, head in heads[start]:
+    for (finish, head) in heads[start]:
       let
         cost = (covers[finish].between, covers[finish].pieces + 1)
         kept = (covers[start].between, covers[start].pieces)
@@ -2767,19 +3119,19 @@ func addRemains(
   else: nodes.addIslands(chart, terminals, part.a, part.b + 1)
 
 
-func markPart(charts: var ChartsKept, terminals: openArray[Terminal], part: Slice[int]): Node =
+func markPart(
+    charts: var ChartsKept, terminals: openArray[Terminal], part: Slice[int], is_kept: bool
+): Node =
   ## tcidu le pagbu ta'i lo selci'a poi sepli gi'e zbasu lo tricu
   ##   .i ne'i le tricu le stuna'u pe le krasi be le mulselci'a cu du li 0
   ##   .i va'o lo nu le gerna cu to'e curmi le pagbu kei zbasu lo srejge pe le pagbu zi'e poi vasru
   ##       lo ricpau poi mapti `CLL 21.1` to `addRemains` toi
   ##   .i `charts` cu ralte le mulcmi pe le pagbu
+  ##   .i va'o lo nu `is_kept` jetnu kei `charts` cu ralte ji'a le tricu to `readPart` toi
   var trees: seq[Node]
-  let reading = charts.whole.readWhole(
-    terminals.toOpenArray(part.a, part.b), terminals.toOpenArray(part.a, part.b).nestExcess, trees
-  )
+  let reading = charts.readPart(terminals, part, is_kept, trees)
   if reading.is_read:
     result.take(trees[0])
-    result.shift(part.a)
     return
   trees.addRemains(charts.everywhere, reading, terminals, part)
   result.fillError(reading, trees)
@@ -2789,7 +3141,7 @@ func markPart(charts: var ChartsKept, terminals: openArray[Terminal], part: Slic
 
 func addMarked(
     nodes: var seq[Node], charts: var ChartsKept, terminals: openArray[Terminal], first, last: int,
-    ignored: openArray[int] = [],
+    ignored: openArray[int] = [], is_kept = false,
 ) =
   ## jmina lo pagbu be le selci'a pe le genvla pe `first ..< last` fi `nodes` ta'i lo nu le nu
   ##     tcidu ro pagbu cu katna to `toParts` toi
@@ -2798,19 +3150,20 @@ func addMarked(
   ##   .i ba bo dunda lo pagbu be le selci'a pe zo tu'e poi ca'o kalri
   ##   .i va'o lo nu zo lu .a zo to cu ca'o kalri kei le pagbu poi vasru le kravla cu selfa'o `last`
   ##   .i lo kravla poi `ignored` vasru ke'a se tcidu ta'i lo sapygenvla
+  ##   .i va'o lo nu `is_kept` jetnu kei `charts` cu ralte le tricu pe ro pagbu
   var at = first
   while true:
     let split = terminals.toParts(at, last, ignored)
     for part in split.parts:
       when IS_TIMED: discard timed(is_over = false)
-      nodes.add charts.markPart(terminals, part)
+      nodes.add charts.markPart(terminals, part, is_kept)
       when IS_TIMED: nodes[^1].ms = timed(is_over = true)
     if split.inner >= last: break
     at = split.inner
 
 
 func readGrammarParts*(
-    charts: var ChartsKept, terminals: openArray[Terminal], is_live = false
+    charts: var ChartsKept, terminals: openArray[Terminal], is_live = false, is_kept = false
 ): tuple[parts: seq[Node], open: seq[int]] =
   ## tcidu lo genvla ja'i le gerna pe `CLL 21.1` gi'e zbasu lo jgena pe ro pagbu ta'i lo nu le nu
   ##     tcidu ro pagbu cu katna
@@ -2828,8 +3181,20 @@ func readGrammarParts*(
   ## ni'o `charts` cu ralte le mulcmi pe le romoi pagbu poi se tcidu
   ##   .i se ki'u bo lo nu tcidu le pagbu poi zenba cu tisna po'o le selcmi poi lidne le pamoi
   ##       genvla poi cenba ku'o .e lo selcmi poi se lidne le genvla
+  ##
+  ## ni'o `charts` cu ralte ji'a le tricu pe ro jufra pe lo nenri selci'a to `readKept` toi
+  ##   .i va'o lo nu `is_kept` jetnu kei .a lo nu pa kravla cu denpa lo famvla kei `charts` cu ralte
+  ##       ji'a le tricu pe ro pagbu
+  ##   .i ki'u bo ro nu galfi pa lerfu ba le kravla cu rinka lo nu raptcidu ro pagbu poi se lidne ri
   let open = (if is_live: terminals.unclosed(0, terminals.len) else: @[])
-  result.parts.addMarked(charts, terminals, 0, terminals.len, open)
+  # pa nu galfi cu rinka so'o nu tcidu poi le pamoi be ke'a cu tcidu le selci'a poi selfa'o le nu
+  #     galfi po'o
+  #   .i se ki'u bo le jimte cu zmadu le te kancu be lo se tcidu re roi
+  #   .i va'o lo drata ro nu galfi pa clani cu rinka lo nu ro bavla'i jufra cu se tcidu za'u re'u
+  if charts.parts.count_terminals > max(TERMINALS_KEPT_MOST, 2 * charts.parts.count_stayed):
+    charts.parts.sweep(TERMINALS_KEPT_MOST div 2)
+  inc charts.parts.turn
+  result.parts.addMarked(charts, terminals, 0, terminals.len, open, is_kept or open.len > 0)
   result.open = open
 
 
