@@ -271,9 +271,11 @@ Each claim follows these rules for forecasting:
   `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
 - **Make judgements across your doubt, where a block holds two or more.** State a judgement that
   you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
-  holds shows little of what you know. Start the judgement that you doubt from the cell of your
-  kind and form, then adjust it for this case. Where that cell holds fewer than 30 claims, read the
-  row `all` (#1191).
+  holds shows little of what you know.
+- **Start the judgement that you doubt from the cell of your kind and form**, in the table of forms
+  of the start hook. Where that cell holds fewer than 30 claims, read the cell of that form in the
+  row `all`. Then adjust it for this case, and as a rule downwards. Such claims held 6 to 13 points
+  less often than all claims of their form (#1191).
 - **Before you state a judgement of form `none`, list how it can fail.** Search for each X that
   would make it false, as a fault would, then state its chance from that list. Do not multiply
   the chances of its parts, since parts of one piece of work are seldom independent. A search
