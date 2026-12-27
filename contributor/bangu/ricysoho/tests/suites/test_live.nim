@@ -1165,7 +1165,7 @@ suite "Internal: Live text":
       at = text.find("mi klama") + "mi klama".len
       live = text.readEnded
     let count = live.charts.parts.parts.len
-    check count >= 3  # ro jufra pe le nu sitna ku'o .e le sruri
+    check count >= 3  # ro jufra pe le nu sitna ge'u .e le sruri
     for letter in LETTERS_TYPED:
       check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
       text.insert($letter, at)
