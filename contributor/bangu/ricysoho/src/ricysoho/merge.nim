@@ -5,20 +5,20 @@
 ##   .i va'o lo nu lo srera cu stali cu jmina ro porsi be lo pagbu poi sruri le srera ku'o gi'e to'e
 ##       curmi no srera to lo seljdi poi se lidne `D1 b` bu'u `#859` toi
 ##
-##   |--------------|--------------------------------------------------------------------------|
-##   | lo cmene     | lo smuni                                                                 |
-##   |--------------|--------------------------------------------------------------------------|
-##   | `toTerminal` | lo klesi be lo genvla be'o poi selraptcidu fi lo cmene be ke'a   |
-##   | `toTree`     | lo jgena pe lo tricu poi selrapyzba fi lo jgena pe `NIF` |
-##   |              | .i ji'a lo genvla poi le jgena cu vasru ke'a                        |
-##   | `MergeNif`   | lo selci'a be fi `NIF` be'o pe lo tricu                     |
-##   |              | .i lo nu jmina cu dunda le tricu                                         |
-##   |              | .i ja lo selci'a be fi `NIF` cu se to'e curmi               |
-##   |              | .i le selci'a na se tcidu                                               |
-##   | `mergeParts` | lo selci'a be fi `NIF` be'o pe lo tricu                     |
-##   |              | .i lo nu tcidu le mulselci'a cu dunda le tricu                       |
-##   |              | .i lo krasi cu du lo selci'a be fi `NIF` be'o pe lo pagbu   |
-##   |--------------|--------------------------------------------------------------------------|
+##   |--------------|----------------------------------------------------------------|
+##   | lo cmene     | lo smuni                                                       |
+##   |--------------|----------------------------------------------------------------|
+##   | `toTerminal` | lo klesi be lo genvla be'o poi selraptcidu fi lo cmene be ke'a |
+##   | `toTree`     | lo jgena pe lo tricu poi selrapyzba fi lo jgena pe `NIF`       |
+##   |              | .i ji'a lo genvla poi le jgena cu vasru ke'a                   |
+##   | `MergeNif`   | lo selci'a be fi `NIF` be'o pe lo tricu                        |
+##   |              | .i lo nu jmina cu dunda le tricu                               |
+##   |              | .i ja lo selci'a be fi `NIF` cu se to'e curmi                  |
+##   |              | .i le selci'a na se tcidu                                      |
+##   | `mergeParts` | lo selci'a be fi `NIF` be'o pe lo tricu                        |
+##   |              | .i lo nu tcidu le mulselci'a cu dunda le tricu                 |
+##   |              | .i lo krasi cu du lo selci'a be fi `NIF` be'o pe lo pagbu      |
+##   |--------------|----------------------------------------------------------------|
 ##
 ## ni'o lo pagbu be le selci'a cu du ro jgena poi zvati lo selci'a be fi `NIF` gi'e se lidne lo
 ##     minde

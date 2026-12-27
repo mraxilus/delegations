@@ -6,23 +6,23 @@
 ##   .i va'o lo drata le samtci cu tcidu pa jufra ca ro nu `event loop` carna to `Architect` jdice
 ##       la'e di'u bu'u `#859` toi
 ##
-##   |-------------------|-------------------------------------------------------------------------|
-##   | lo cmene          | lo smuni                                                                |
-##   |-------------------|-------------------------------------------------------------------------|
-##   | `parseLojbanLive` | lo tcidu be lo mivyselci'a ne'i lo gunka poi le papri cu dunda ke'a  |
-##   | `push`            | lo nupre be lo cenba poi le bavla'i spisa cu rinka ke'a ne'i `NIF`      |
-##   | `rewind`          | lo nupre be lo cenba poi lo nu vimcu lo fanmo be le selci'a cu rinka    |
-##   |                   | .i lo namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8` ta'i `start`   |
-##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`      |
-##   | `nif`             | lo nupre be `NIF` poi ca zvati                                          |
-##   |                   | .i lo selbe'i cu lidne le rebla                                        |
-##   | `time`            | cuxna lo nu ro bavla'i cenba cu vasru lo temci be ro pagbu              |
-##   |                   | .i zasti va'o lo nu `IS_TIMED` cu jetnu po'o to `timings.nim` toi       |
-##   | `isWorker`        | lo du'u lo nu tcidu cu fasnu ne'i lo gunka                              |
-##   | `countRead`       | lo sumji be lo stuzi poi le paprycilta cu tcidu                        |
-##   |                   | .i li 0 ne'i lo gunka                                                  |
-##   | `countTurns`      | lo nu `event loop` carna kei poi tcidu ne'i lo cilta pe le papri     |
-##   |-------------------|-------------------------------------------------------------------------|
+##   |-------------------|-----------------------------------------------------------------------|
+##   | lo cmene          | lo smuni                                                              |
+##   |-------------------|-----------------------------------------------------------------------|
+##   | `parseLojbanLive` | lo tcidu be lo mivyselci'a ne'i lo gunka poi le papri cu dunda ke'a   |
+##   | `push`            | lo nupre be lo cenba poi le bavla'i spisa cu rinka ke'a ne'i `NIF`    |
+##   | `rewind`          | lo nupre be lo cenba poi lo nu vimcu lo fanmo be le selci'a cu rinka  |
+##   |                   | .i lo namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8` ta'i `start` |
+##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`         |
+##   | `nif`             | lo nupre be `NIF` poi ca zvati                                        |
+##   |                   | .i lo selbe'i cu lidne le rebla                                       |
+##   | `time`            | cuxna lo nu ro bavla'i cenba cu vasru lo temci be ro pagbu            |
+##   |                   | .i zasti va'o lo nu `IS_TIMED` cu jetnu po'o to `timings.nim` toi     |
+##   | `isWorker`        | lo du'u lo nu tcidu cu fasnu ne'i lo gunka                            |
+##   | `countRead`       | lo sumji be lo stuzi poi le paprycilta cu tcidu                       |
+##   |                   | .i li 0 ne'i lo gunka                                                 |
+##   | `countTurns`      | lo nu `event loop` carna kei poi tcidu ne'i lo cilta pe le papri      |
+##   |-------------------|-----------------------------------------------------------------------|
 ##
 ## ni'o le cenba cu du `{at, start, text, tail}` ta'i lo nu `ChangeNif` pe `live.nim` jarco le cenba
 ##     to `D1 c` pe `#859` toi

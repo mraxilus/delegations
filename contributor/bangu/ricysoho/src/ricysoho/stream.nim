@@ -2,16 +2,16 @@
 ##   .i ro valsi cu ponse lo denpa poi lidne le valsi ku'o .e lo nu basna poi le selci'a cu sinxa
 ##       ke'a
 ##
-##   |-----------------|--------------------------------------------------------------------------|
-##   | lo samtci cmene | lo smuni                                                                 |
-##   |-----------------|--------------------------------------------------------------------------|
-##   | `Pause`         | lo li'erde'a                                                           |
-##   |                 | .i le denpa na zvati gi'a selsni denpa bu gi'a selfa'i                |
-##   | `Occurrence`    | lo valsi pe le porsi                                                     |
-##   |                 | .i lo stuzi .e lo lerfu .e lo denpa .e lo nu basna                       |
-##   | `ReadingStream` | lo porsi be lo valsi be'o .a lo nu to'e curmi poi ponse lo stuzi         |
-##   | `readStream`    | tcidu lo valsi pe le selci'a ja'i `CLL` gi'a to'e curmi le selci'a     |
-##   |-----------------|--------------------------------------------------------------------------|
+##   |-----------------|--------------------------------------------------------------------|
+##   | lo samtci cmene | lo smuni                                                           |
+##   |-----------------|--------------------------------------------------------------------|
+##   | `Pause`         | lo li'erde'a                                                       |
+##   |                 | .i le denpa na zvati gi'a selsni denpa bu gi'a selfa'i             |
+##   | `Occurrence`    | lo valsi pe le porsi                                               |
+##   |                 | .i lo stuzi .e lo lerfu .e lo denpa .e lo nu basna                 |
+##   | `ReadingStream` | lo porsi be lo valsi be'o .a lo nu to'e curmi poi ponse lo stuzi   |
+##   | `readStream`    | tcidu lo valsi pe le selci'a ja'i `CLL` gi'a to'e curmi le selci'a |
+##   |-----------------|--------------------------------------------------------------------|
 ##
 ## ni'o lo sinxa pe lo porsi be lo valsi cu du di'e to `CLL 3.3` .e `CLL 3.9` toi
 ##   .i lo kutle'u .e denpa bu cu fendi lo valsi
