@@ -259,6 +259,17 @@ suite "Internal: Editor":
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
 
+  test "Sidebar takes height that browser tells, or half of page where keyboard tells nothing":
+    # pa jbobatke poi se cusku cu jdice le ni clani
+    for most in [500.0, 700.0, 900.0]:
+      for share in 1 .. 20:
+        let visual = most * float(share) / 20.0
+        check heightFree(visual, most, is_typing = false) == visual
+        let height = heightFree(visual, most, is_typing = true)
+        check height == (if visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most)
+        check height <= visual
+
+
   test "Word between top bar and sheet stays, and other word scrolls to 72 px under top":
     check scrollAbove(100, 130, 400).isNone
     check scrollAbove(64, 384, 400).isNone
