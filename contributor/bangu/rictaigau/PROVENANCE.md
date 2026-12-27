@@ -651,6 +651,20 @@ ni'o **pa nu kalri cu muvdu no valsi poi se cuxna to `nodeWatched` toi**
   .i ro tanxe .e ro cmene cu jgari le dacti be vo'a gi'e cenba le stuzi po'o to `refitted` toi
   .i la'e di'u cu mintu pa cnino pixra Verified by `browser/suite_editor.nim`.
 
+ni'o **le mlana cu se pixra pu lo nu ro linji cu se katna bu'u ri to `placedLater` .e `#1489` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i le nu katna cu gunka ba le pamoi pixra be le mlana
+  .i ki'u bo pa nu katna cu bilga lo nu le skami cu ganra ro linji pe le se viska za'u re'u
+  .i se ki'u bo le karda na denpa le nu ganra
+  .i ca le nu samcu'a le papri cu tcidu no stuzi be pa valsi
+  .i ki'u bo pa nu tcidu ba lo nu ciska cu rinka pa nu ganra
+  .i ro cmene be ro linji poi vasru le se cuxna cu se pixra ca le nu katna
+  .i ki'u bo pa cmene poi se pixra ta'i le pu ni ganra cu ka'e galfi le ni clani be pa linji
+  .i da'i le valsi poi se cuxna cu muvdu pu lo nu ro linji cu se katna
+  .i le se jdima cu du lo nu le mlana cu cpana le se ciska ze'a pa pixra
+  .i ji'a ro cmene cu klama ba pa pixra
+  .i pa cnino selci'a cu denpa no nu katna to `flowed` toi Verified by `browser/suite_editor.nim`.
+
 ni'o **pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra to
     `chosenHeld` toi** Verified by `browser/suite_editor.nim`.
   .i le papri cu ralte le gapru be le valsi pu lo nu le ni ganra cu cenba
