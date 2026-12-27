@@ -4304,6 +4304,20 @@ the other body in 21% of the moments, and then in 1%. The other couple went from
 stayed within 2 mm. The measured bodies themselves stand so deep in 3 to 8% of the moments, since a
 body is no row of round limbs.
 
+**The pose can say which of its hands to believe.** A reading backs a hand where it is trusted and
+the settled hand lies on it. The table takes the trust, and lets it fall with the distance between
+the two. Beside it stands how often the hand was over 15 cm off the pose that was set by hand. It
+was measured 2026-12-27 over both films, and that pose is a guide too.
+
+| How far a reading backs the hand | Clear film: share of hands, and wrong | Blurred film |
+| --- | ---: | ---: |
+| 0.8 or more | 31%, 0% | 27%, 0% |
+| 0.5 to 0.8 | 26%, 2% | 22%, 2% |
+| 0.2 to 0.5 | 19%, 12% | 17%, 20% |
+| Less | 24%, 35% | 34%, 53% |
+
+So a page draws a hand that nothing backs as a guess, and never as something that was seen.
+
 One window of 21 moments takes 18 to 23 ms on the machine of a delegate, in a release build. It
 holds two cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last
 two seconds again for each moment, at ten moments a second.
