@@ -266,11 +266,11 @@ ni'o **ro fancu pe `draw.nim` cu cpacu pa jgena ta'i le stuna'u be ri ne'i le li
   .i le liste cu ralte pa selci'a gi'e jarco ro pagbu be ri
   .i se ki'u bo pa nu pagre pa tricu cu fukpi no jgena
   .i pa nu karbi pa cmene cu fukpi no lerfu
-  .i de'i `2026-12-27` pa nu pagre cu fukpi `23.4` da ki'u ro valsi
+  .i de'i `2026-12-27` pa nu pagre cu fukpi `21.5` da ki'u ro valsi
       Verified by `browser/suite_layers.nim`.
   .i le tcidu pe `acf567a7` cu dunda ro jgena ta'i lo jgena poi vasru ro panzi be vo'a
   .i ta'i di'u pa nu pagre cu fukpi `351` da ki'u ro valsi
-  .i de'i `2026-12-27` le gunka cu spuda le nu tcidu le cimoi mupli ba `260 ms`
+  .i de'i `2026-12-27` le gunka cu spuda le nu tcidu le mupli po'u `citri lo glibau` ba `260 ms`
   .i ta'i le tcidu pe `acf567a7` le gunka cu spuda ba `567 ms`
   .i ro tricu poi se viska cu se pixra ba `245 ms` ca lo nu le prenu cu cuxna le tricu
   .i ta'i le tcidu pe `acf567a7` ro ri cu se pixra ba `614 ms`
