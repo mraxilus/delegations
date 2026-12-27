@@ -4303,6 +4303,45 @@ moment, at ten moments a second.
 - Unresolved: bodies pass through each other here, and no joint has an end. The couple model holds
   both, and nothing joins the two yet.
 
+## Holds that last
+
+**The hands that stay joined come from the whole dance, and never from one moment**
+(`capture/holds.nim`). The model says at each moment how likely each pair of hands is joined. A hold
+lasts some two seconds, and the chance of one moment does not know that. So the likeliest run of
+holds is taken, and a change has to pay for itself. Verified by the law "run is best of all runs,
+each of them weighed", against each of the 16,807 runs of five moments.
+
+- **What is common is taken out of the chance.** The model gives its chance off what it saw and off
+  how often it met the pair when it learned. Where a body hides both hands, it says only that the
+  pair is rare. Taken as it stands, that counts against the pair at each hidden moment. Without it,
+  a hidden pair says nothing, and the hold goes on. Verified by the law "hands that nobody sees stay
+  as they were seen last".
+- **No hand holds two**, so seven holds are all there are.
+- **One moment that errs changes no hold.** Verified by the law of that name.
+
+The table says how often the whole hold was right, all four pairs of hands with it. It was measured
+2026-12-27, at ten moments a second.
+
+| Judged on | Moment by moment | Run of holds |
+| --- | ---: | ---: |
+| Second couple of Harmony4D, one camera | 87% | 96% |
+| First couple, which the model learned from | 94% | 93% |
+| Clear film, 28 s | 52% | 81% |
+| Blurred film, 28 s | 58% | 78% |
+
+Both films are judged by the holds that people saw. In the clear one, a body hides the left hand of
+the lead for the last nine seconds, and that is most of the gain.
+
+- Rejected: weighing a pair down where the pose itself has a hand hidden. It gave the same 81% on
+  the clear film, and 73% in place of 78% on the blurred one.
+- Rejected: taking out how common the whole hold is, and not the pair. The clear film then fell
+  to 50%.
+- Cost: the films are short, with twelve changes of hold in each. One stretch of the blurred film
+  turns on a hair, and with one window of the model for each moment it reads 68%.
+- Cost: the shares are those of 46 dances of CoMPAS3D, by six couples. Another style of dance has
+  other shares, and changes its hold more or less often.
+- Cost: a later moment can change an earlier hold, so a live dance names some of them late.
+
 ## Pages and build
 
 **Every published title is the name of the work, then the name of the page.** The project stands
