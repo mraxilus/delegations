@@ -1442,6 +1442,14 @@ proc storedLanguage(code: cstring) {.importjs: "localStorage.setItem('ricysoho-l
   ## le samtci cu ralte le bangu `code`
 proc drawnFramed(frame: JsObject, text: cstring) {.importjs: "#.contentWindow.drawnText(#)".}
   ## pixra `text` ne'i le papri pe le korbi
+proc wordBeside(word: JsObject): JsObject {.importjs: "(function(w) { " &
+    "var u = w.closest('.unit'); var k = Number(w.dataset.w); " &
+    "return u.querySelector('[data-w=\"' + (k + 1) + '\"]') || " &
+    "u.querySelector('[data-w=\"' + (k - 1) + '\"]'); })(#)".}
+  ## le valsi poi bavla'i ja prula'i `word` ne'i le mintu pagbu
+proc namesFramed(frame: JsObject): int {.importjs:
+    "#.contentDocument.getElementById('editor').querySelectorAll('.cell i b').length".}
+  ## le klani be lo cmene be lo linji poi le papri pe le korbi cu jarco ke'a
 proc wordFramed(frame: JsObject, text: cstring): JsObject {.importjs: "(function(f, t) { " &
     "return Array.from(f.contentDocument.getElementById('editor').querySelectorAll(" &
     "'[data-w]')).find(" &
@@ -6905,6 +6913,50 @@ proc runSuite() {.async.} =
     let width_new = page.querySelector("#editor").getBoundingClientRect().width.to(float)
     expectThat width_beside < width_whole and width_new == width_whole, "new text of " & width &
         " takes whole width at once; got `" & $width_new & "` px of `" & $width_whole & "`"
+  # ro cmene be ro linji poi vasru zo kei cu clani pa linji ta'i le mulno ni ganra be pa fonxa
+  #   .i se ki'u bo da'i ro cmene poi se pixra pu lo nu katna cu muvdu zo kei to `namedLate` toi
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.drawnFramed(cstring(TEXT_RELATIVE & (" .i " & TEXT_RELATIVE).repeat(COUNT_BESIDE)))
+  await frame.settledFramed
+  frame.scrolledFramed(0)
+  await frame.stilled
+  let
+    word_named = frame.wordFramed("kei")
+    top_unnamed = word_named.getBoundingClientRect().top.to(float)
+  discard word_named.click()
+  let top_clicked = word_named.getBoundingClientRect().top.to(float)
+  await frame.stilled
+  await frame.settledFramed
+  let top_named = word_named.getBoundingClientRect().top.to(float)
+  expectThat abs(top_clicked - top_unnamed) <= 1.0 and abs(top_named - top_unnamed) <= 1.0,
+      "names of links move no chosen word; got `" & $top_clicked & "`, then `" & $top_named &
+      "` for `" & $top_unnamed & "`"
+  # va'o lo nu ro linji cu jarco le klesi be vo'a po'o kei ro cmene cu klama gi'e cliva kansa le
+  #     mlana
+  #   .i pa remoi zukte ka'e fasnu pu le nu katna gi'e fanta ri
+  let entry = page.getElementById("editor")
+  entry.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
+  entry.keyed("Escape", "Escape", false, false)
+  await frame.stilled
+  await frame.settledFramed
+  let names_none = frame.namesFramed
+  discard frame.wordFramed("kei").click()
+  await frame.stilled
+  let names_chosen = frame.namesFramed
+  entry.keyed("Escape", "Escape", false, false)
+  await frame.stilled
+  let names_closed = frame.namesFramed
+  discard frame.wordFramed("kei").click()
+  entry.keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  await frame.stilled
+  let names_uncut = frame.namesFramed
+  expectThat names_none == 0 and names_chosen > 0 and names_closed == 0 and names_uncut > 0,
+      "names of links come and go with chosen word, also where text no longer wraps; got `" &
+      $[names_none, names_chosen, names_closed, names_uncut] & "`"
+  for action in [Action.Lines, Action.Meaning]:
+    entry.keyed(cstring(SHORTCUTS[action].code), "", true, false)
+  entry.keyed("Escape", "Escape", false, false)
+  await frame.stilled
   ended "Sidebar opens with chosen word alone, stays in view as page scrolls, and moves no " &
       "chosen word"
 
@@ -6923,6 +6975,9 @@ proc runSuite() {.async.} =
   let word_kept = frame.wordShownFramed
   word_kept.caretedFramed
   discard word_kept.click()
+  await frame.stilled
+  # le remoi nu cuxna cu muvdu no da gi'e se ki'u bo no nu muvdu cu ralte le gapru to `placedNow` toi
+  discard word_kept.wordBeside.click()
   await frame.stilled
   # pa danre cu sisti lo nu jgari le linji pe le korbi to `caretHeld` toi
   page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
