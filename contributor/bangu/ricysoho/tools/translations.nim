@@ -22,7 +22,7 @@
 ##   .i ki'u bo le sabji pe `Alice` ciska pa jgena po'u `script` zi'e poi frica ca ro nu cpedu
 ##   .i le selci'a pe le xe fanva no roi vasru lo jgena po'u `script`
 ##
-## ni'o lo ju'agri cu du lo selci'a pe pa jgena po'u `p`
+## ni'o lo ju'agri cu du lo selci'a pe pa jgena po'u `p` .a pa pagbu be lo pemci to `toVerse` toi
 ##   .i ro tcita cu selvi'u
 ##   .i ro sinxa pe `HTML` zi'e poi `&` krasi ke'a se basti lo lerfu poi le sinxa cu sinxa ke'a
 ##   .i ro porsi be lo kutle'u cu binxo pa kutle'u
@@ -56,7 +56,7 @@
 import std/[encodings, options, os, osproc, strutils]
 from std/unicode import `$`, Rune
 
-import ./cll
+import ./[cll, lines]
 
 
 type Translation* = object
@@ -113,6 +113,9 @@ const  # lo stodi pe lo xe fanva
   ]
     ## lo sinxa poi vasru lo cmene gi'e selpli le papri
     ##   .i ro le sinxa cu kansa lo selci'a poi le sinxa cu sinxa ke'a
+  OPENINGS_VERSE = ["<div class=\"stanza\"", "<div class=\"wide-stanza\""]
+    ## lo krasi be lo jgena poi vasru pa pagbu be lo pemci
+  TAGS_LINE = ["br", "br/", "/p"]  ## lo tcita poi fanmo pa linji pe lo pemci
 
 
 
@@ -153,14 +156,57 @@ func toReading(text: string): string =
   kept.splitWhitespace.join(" ")
 
 
+func untagged(part: string, is_verse = false): string =
+  ## vimcu ro tcita
+  ##   .i pa kutle'u cu basti pa tcita
+  ##   .i va'o lo nu `is_verse` jetnu kei pa cnino linji cu basti lo tcita poi fanmo pa linji pe lo
+  ##       pemci
+  ##   .i ca la'e di'u pa kutle'u cu basti lo cnino linji poi le datnyvei cu vasru
+  var
+    depth = 0
+    tag: string
+  for letter in part:
+    if letter == '<':
+      inc depth
+      tag.setLen(0)
+    elif letter == '>':
+      depth = max(0, depth - 1)
+      result.add (if is_verse and tag.strip in TAGS_LINE: '\n' else: ' ')
+    elif depth > 0: tag.add letter.toLowerAscii
+    else: result.add (if is_verse and letter in Newlines: ' ' else: letter)
+
+
+func toVerse(part: string): string =
+  ## zbasu pa ju'agri poi ro linji pe pa pemci cu linji ke'a to `#1432` toi
+  ##   .i le bavla'i linji cu selkra re kutle'u ta'i lo nu `toLines` ciska
+  ##   .i lo pemci poi vasru no ju'agri cu fendi le linji pe vo'a ta'i lo nu le datnyvei cu fendi
+  var lines: seq[string]
+  for line in part.untagged(is_verse = "<p" in part.toLowerAscii).splitLines:
+    let reading = line.toEntitiesDecoded.toReading
+    if reading.len > 0: lines.add reading
+  lines.join(BREAK_LINE)
+
+
 func paragraphs*(page: string): seq[string] =
   ## tcidu lo selci'a pe ro jgena po'u `p` zi'e pe le papri ta'i lo nu lo nu tcidu cu ralte le
   ##     selci'a
   ##   .i lo kunti ju'agri cu selvi'u
+  ##   .i pa jgena pe `OPENINGS_VERSE` cu dunda pa ju'agri to `toVerse` toi
   let lower = page.toLowerAscii
   var at = 0
   while true:
     let opening = lower.find("<p", at)
+    var verse = -1
+    for mark in OPENINGS_VERSE:
+      let found = lower.find(mark, at)
+      if found >= 0 and (verse < 0 or found < verse): verse = found
+    if verse >= 0 and (opening < 0 or verse < opening):
+      let closing = lower.find("</div>", verse)
+      if closing < 0: break
+      let text = page[lower.find('>', verse) + 1 ..< closing].toVerse
+      if text.len > 0: result.add text
+      at = closing
+      continue
     if opening < 0: break
     let after = opening + 2
     if after < lower.len and lower[after] notin {'>', ' ', '\t', '\n', '\r'}:
@@ -170,15 +216,7 @@ func paragraphs*(page: string): seq[string] =
       start = lower.find('>', after) + 1
       closing = lower.find("</p>", start)
     if start <= 0 or closing < 0: break
-    var
-      text: string
-      depth = 0
-    for letter in page[start..<closing]:
-      if letter == '<': inc depth
-      elif letter == '>': depth = max(0, depth - 1)
-      elif depth == 0: text.add letter
-      if letter == '>': text.add ' '
-    let reading = text.toEntitiesDecoded.toReading
+    let reading = page[start..<closing].untagged.toEntitiesDecoded.toReading
     if reading.len > 0: result.add reading
     at = closing + 4
 
