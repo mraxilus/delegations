@@ -81,6 +81,12 @@ const  # lo stodi pe le cipra
   REPLACED_WORDS_MOST = 2
     ## lo ni lo pu valsi cu se pixra za'u re'u ca lo nu pa spisa cu se jmina
     ##   .i pa linji poi zenba cu cnita le valsi poi lidne le spisa
+  TEXT_BEFORE = "coi"
+    ## pa ju'agri poi lidne le se galfi
+    ##   .i pa nu galfi ri cu rinka lo nu le genturfa'i na ralte le bavla'i ju'agri
+  LETTERS_ANSWERED_MOST = 40
+    ## lo ni lo lerfu cu se ciska ca lo nu le genturfa'i cu tcidu pa clani nu sitna
+    ##   .i le te kancu cu zmadu le te kancu be lo danfu pe pa nu tcidu be le nu sitna
   SEED_EDITED = 1917  ## lo tsiju be lo cunso nu galfi
   COUNT_EDITED = 24  ## lo ni pa selci'a cu se galfi
   COUNT_COMPARED_LEAST = 600
@@ -274,12 +280,18 @@ proc wrapWorker() {.importjs: """(function() {
     worker.addEventListener('message', function(event) {
       var times = (event.data.answer || {}).times || [];
       if (times.some(function(ms, k) { return k % 2 === 1 && ms > 0; })) window.timesSent++;
+      if (window.answered) window.answered();
     });
     return worker;
   };
   window.Worker.prototype = Original.prototype;
 })()""".}
   ## kancu ro notci poi vasru su'o temci zi'e poi le gunka cu benji ke'a
+  ##   .i ji'a gasnu ca ro danfu be le gunka to `onAnswer` toi
+  ##   .i lo korbi be `JS`
+proc onAnswer(then: proc()) {.importjs: "(window.answered = #)".}
+  ## gasnu ca ro danfu be le gunka pu lo nu le papri cu cpacu ri
+  ##   .i `nil` cu sisti
   ##   .i lo korbi be `JS`
 proc countTimed(): int {.importjs: "(window.timesSent)".}
   ## le te kancu be lo notci poi vasru su'o temci
@@ -1252,6 +1264,44 @@ proc checkEdits() {.async.} =
     expectThat count_least >= words.len - REPLACED_WORDS_MOST,
         "lo valsi poi na cenba cu stali ca lo nu `" & piece & "` cu se jmina .i ku'i " &
         $count_least & " lo " & $words.len & " valsi cu stali"
+
+  # le jufra poi se galfi cu se pixra pu lo nu ro bavla'i jufra cu se tcidu
+  #   .i ca la'e di'u le selci'a poi na pu se tcidu cu se viska
+  await given(TEXT_BEFORE & "\n\n" & block_long)
+  edited(TEXT_BEFORE.len, TEXT_BEFORE.len, " do")
+  await settled()
+  let start_edited = TEXT_BEFORE.len + 5
+  var is_early = none(bool)
+  let watch_early = watched(byId("tree"), proc() =
+    let first = DOCUMENT.querySelector(".para:nth-child(2) .part .tk")
+    if is_early.isNone and not first.isNull and $first.textContent.to(cstring) == "ko":
+      is_early = some(not DOCUMENT.querySelector(".para:nth-child(2) > .raw").hidden.to(bool)))
+  edited(start_edited, start_edited, "ko .i ")
+  await settled()
+  watch_early.disconnect()
+  expectThat is_early == some(true),
+      "le jufra poi se galfi cu se pixra pu lo nu le mulno ju'agri cu se tcidu"
+
+  # lo nu sutra ciska ne'i pa clani nu sitna na fanta lo nu le pixra cu cenba
+  #   .i ro danfu be le genturfa'i cu rinka lo nu pa lerfu cu se ciska
+  await given(TEXT_BEFORE & "\n\n" & quoted)
+  edited(TEXT_BEFORE.len, TEXT_BEFORE.len, " do")
+  await settled()
+  var count_letters, count_changed = 0
+  let watch_answered = watched(byId("tree"), proc() =
+    if count_changed == 0: count_changed = count_letters)
+  onAnswer(proc() =
+    if count_letters < LETTERS_ANSWERED_MOST:
+      inc count_letters
+      edited(start_edited + at_quoted, start_edited + at_quoted, "a"))
+  edited(start_edited + at_quoted, start_edited + at_quoted, " .a")
+  await settled()
+  onAnswer(nil)
+  watch_answered.disconnect()
+  expectThat count_letters == 0 or count_changed in 1 ..< LETTERS_ANSWERED_MOST,
+      "le pixra be pa clani nu sitna cu cenba ca lo nu le prenu cu ciska .i ku'i cenba ba " &
+      $count_changed & " lo " & $count_letters & " lerfu"
+
   # le pagbu poi stali cu cpacu lo cnino cmene .e lo cnino ni sraji
   #   .i no cmene cu zvati le linji pe lo'u mi do le'u pu lo nu zo .alis. cu klama
   for (start, piece) in [("", ""), ("mi do", " la .alis.")]:
