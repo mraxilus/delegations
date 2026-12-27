@@ -58,8 +58,8 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold directory that serves page one recording, and no model.
   DEFINE_STRETCHED = "-d:tsicrepu.stretched=true"
     ## Hold flag that gives each message longer and in brackets (`app/page/words.nim`).
-  WIDTHS_STRETCHED = [1280, 390]
-    ## Hold widths of window that suite reads stretched words at: wide screen, and phone.
+  WIDTHS_STRETCHED = [2560, 1920, 1280, 390]
+    ## Hold widths of window that suite reads stretched words at: two wide screens, laptop, phone.
   HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite.
   WIDTH_WINDOW = 1280  ## Hold width of window of each run on page as it ships.
   FILE_SPOKEN = "Jbo-xu_do_se_glibau,jbobau.ogg"  ## Name recording that false microphone plays.
