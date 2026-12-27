@@ -213,13 +213,24 @@ ni'o **va'o lo nu le gerna cu sisti bu'u lo stuzi poi zmadu le krasi be ro valsi
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa ju'agri poi na mulno ne'i pa mulno selfi'i cu pelxu gi'e na xunre
 
-ni'o **ro valsi be pa srera cu krasi pa `Notice` pe `crier` to `faults.nim` pe `ricysoho` .e `#1532`
-    toi** Verified by `suites/test_draw.nim`.
-  .i le tanxe cu ciska le valsi .e lo javni poi se denpa ta'i lo cmene po'o
-  .i le tcidu cu viska pa sampu jufra .e ro selma'o poi mapti ca lo nu farsni le tanxe
-  .i le jufra cu ponse le bangu poi le prenu pu cuxna ke'a
+ni'o **le se jdice be pa srera .e le jufra poi se jarco ca lo nu farsni le tanxe cu krasi pa
+    `Notice` pe `crier` to `faults.nim` pe `ricysoho` .e `#1532` toi**
+    Verified by `suites/test_draw.nim`.
+  .i le tcidu cu viska le valsi .e pa sampu jufra .e ro selma'o poi mapti ca lo nu farsni le tanxe
+  .i va'o lo nu le jufra na mulno kei le valsi cu du le romoi valsi poi le gerna pu tcidu ke'a
+      Verified by `suites/test_draw.nim`.
+  .i le re linji pe le tanxe cu krasi `draw.nim` gi'e ciska lo cmene po'o
+  .i le karda pe le valsi cu cusku le mintu srera ta'i lo jufra pe vo'a gi'e pilno no `Notice`
+  .i ki'u bo `Architect` cuxna le tarmi be le karda
+  .i le karda cu cusku le smuni be le valsi ji'a
+  .i le se jdima cu du lo nu pa srera cu se cusku ta'i re jufra
+  .i le jufra poi se jarco ca lo nu farsni cu ponse le bangu poi le prenu pu cuxna ke'a
+  .i le valsi poi lidne ri cu lojbo ne'i le mintu selci'a gi'e ponse no sinxa be lo bangu be vo'a
+  .i le se jdima cu du no da ki'u lo nu no samtci poi bacru cu tcidu le nenri be le tricu
+      Verified by `browser/suite_editor.nim`.
   .i se ki'u bo le gunka cu pixra le tricu za'u re'u ca ro nu cuxna pa bangu
       Verified by `browser/suite_editor.nim`.
+  .i ro tricu cu cnino cmene ji'a ca ri Verified by `browser/suite_editor.nim`.
   .i pa karda poi no genvla cu vasru ke'a cu cusku le krinu ji'a
 
 ni'o **ro pagbu poi no genvla cu vasru ke'a cu karda gi'e se jdice ja'i le velru'e .e le stuzi pe
