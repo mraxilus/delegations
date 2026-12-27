@@ -4258,10 +4258,52 @@ ni'o **ca lo nu benji kei le genturfa'i cu na tcidu le fanmo be le selci'a**
   .i jdima fa lo nu ro jufra ne'i pa nu sitna cu se pixra sepli pu lo nu ri se fanmo
   .i le fanmo cu se tcidu ca lo nu le nu benji cu sisti
 
-ni'o le nu benji cu punji pa valsi ca ro `140 ms` to `PAUSE_STREAM` toi
-  .i le temci cu mintu le temci pe le pu papri
-  .i va'o lo nu le fanmo be le tricu cu se viska kei le papri cu muvdu fi le cnino fanmo
+ni'o **le nu benji cu simsa lo nu pa prenu cu tavla ja ciska to `#1873D1` toi**
+    Verified by `browser/suite_tree.nim`.
+  .i le prenu cu du le sutrai tavla .a le sutrai ciska
+  .i va'o lo nu no da cuxna kei le papri cu simsa le prenu poi traji lo ka sutra
+      Verified by `suites/test_speed.nim`.
+  .i `src/browser/pace.nim` cu ralte le te kancu be lo valsi poi pa prenu cu pilno ke'a ca pa mentu
+  .i le tavla cu cusku 655 valsi
+  .i le ciska cu ciska 360 valsi
+  .i la'o gy. Guinness World Records .gy. krasi le re namcu to `#1873D2` toi
+  .i le ciska cu pilno lo cabra poi pa nu danre ke'a cu ka'e ciska pa mulno valsi
+  .i se to'e cuxna fa li 370 poi le mintu ciska cu snada ke'a de'i li 2022
+  .i ki'u bo la'o gy. Guinness World Records .gy. na cusku li 370
+  .i se to'e cuxna fa pa temci poi no prenu cu krasi ke'a
+  .i ki'u bo le linji be le vi temci na ka'e cusku lo du'u xu kau le papri cu jersi pa prenu
+  .i ca lo nu benji kei lo nu cuxna cu galfi ro nu denpa poi bavla'i
       Verified by `browser/suite_tree.nim`.
+
+ni'o **ca lo nu benji kei ro valsi cu ponse pa tcika poi na ckini lo nu le papri cu gunka**
+    Verified by `browser/suite_tree.nim`.
+  .i ki'u bo pa prenu cu tavla ji'a ca lo nu le papri cu lerci
+  .i le temci be pa valsi cu cfari ca le vi tcika
+  .i va'o lo nu le papri cu lerci kei le bavla'i valsi cu klama secau lo nu denpa
+  .i lo skami noi vo roi masno cu benji la .gendlin. de'i `2026-12-26`
+  .i va'o lo nu le tcika na zasti kei le zmaraitemci poi se cusku cu du `284 ms`
+  .i va'o lo nu le tcika cu zasti kei le zmaraitemci cu du `643 ms`
+  .i lo nu le pagbu po'u `speed` cu kalri ja ganlo na galfi le tcika
+      Verified by `browser/suite_tree.nim`.
+  .i ki'u bo pa merli poi galfi le se merli cu cusku lo jitfa
+  .i jdima fa lo nu le nu benji cu tcidu le junla pa roi ca lo nu pa valsi cu klama
+      Verified by `browser/suite_tree.nim`.
+  .i ca lo nu ro nu denpa cu cfari ca lo nu pa valsi cu klama kei le nu benji cu lerci zmadu
+      `1.4 ms` ca ro valsi to `2026-12-26` toi
+
+ni'o **no valsi cu klama ca lo nu no da ka'e viska le papri** Verified by `browser/suite_tree.nim`.
+  .i ki'u bo le prenu cu djica lo nu viska lo nu le tricu cu banro
+  .i ji'a lo samtci cu curmi pa nu denpa ca ro snidu po'o ca lo nu le papri na se viska
+  .i se ki'u bo va'o lo drata 112 valsi cu klama ze'a `1.2 s` ba lo nu le papri na se viska ze'a
+      `12 s` to `Chromium` ca `2026-12-26` toi
+  .i le temci be lo valsi poi denpa ca lo nu le papri co'u se viska na se jarco
+      Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo le te kancu be lo valsi pe le pagbu po'u `speed` cu ka'e mleca le te kancu be lo
+      valsi pe le selci'a
+  .i na se cipra fa lo nu pa skami cu sipna ca lo nu le papri cu se viska
+
+ni'o va'o lo nu le fanmo be le tricu cu se viska kei le papri cu muvdu fi le cnino fanmo
+    Verified by `browser/suite_tree.nim`.
   .i ca lo nu sisti kei le stuzi be lo nu ciska cu vasru le mulno selci'a za'u re'u
       Verified by `browser/suite_tree.nim`.
   .i ki'u bo le selci'a cu se ponse le prenu
@@ -4365,8 +4407,8 @@ ni'o jdima fa lo nu le samtci pe le papri cu zenba fi `24 kB` de'i `2026-12-26`
 ## ni'o ni'o ni'o lo temci poi le papri pe lo tricu cu jarco ke'a
 
 ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suite_tree.nim`.
-  .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le tricu be le valsi cu se
-      pixra
+  .i le temci cu cfari ca lo nu le valsi cu bilga lo ka klama gi'e fanmo ca lo nu le tricu be le
+      valsi cu se pixra
   .i le linji cu se fendi le nu tcidu .e le nu pixra
   .i le temci be le nu tcidu cu vasru le nu denpa le purci valsi
       Verified by `browser/suite_tree.nim`.
@@ -4377,6 +4419,14 @@ ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suit
   .i pa valsi cu du pa selci'a poi jbini re kunti
   .i ku'i le te kancu poi cnita le stuzi be lo nu ciska cu kancu ja'i le gerna
   .i se ki'u bo 89 linji cu sinxa 90 valsi va'o lo nu la .gendlin. cu se benji
+  .i pa linji be ro prenu pe `pace.nim` cu cusku le temci be pa valsi to `#1873D1` toi
+      Verified by `suites/test_speed.nim`.
+  .i le linji be le prenu poi le papri cu simsa ke'a ca lo nu benji le se merli na se katna
+      Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo lo nu cuxna ba lo nu benji na galfi le pagbu
+  .i se ki'u bo pa prenu poi na ka'e viska lo skari cu ka'e frica le re linji
+  .i le cmene be le re linji na zvati pa mintu stuzi ji'a ne'i lo cmalu canko
+      Verified by `browser/suite_tree.nim`.
   .i ro valsi cu zvati ta'i le porsi be le selci'a ki'u lo nu le papri cu ka'e tcidu pa bavla'i
       ju'agri pu lo nu le purci cu mulno
 
@@ -4439,7 +4489,8 @@ ni'o **le nu le pagbu cu kalri cu rinka lo nu le genturfa'i cu rapli tcidu le mu
 ni'o **le kruvi cu simsa le kruvi pe `pga_visualiser` to `#1764D1` toi**
   .i le pixra cu jarco le klani be lo valsi .a lo jufra poi le temci be ke'a cu mleca pa temci
   .i se ki'u bo le kruvi cu zenba fa'a le pritu Verified by `suites/test_speed.nim`.
-  .i le kruvi cu cenba le skari bu'u le temci poi le bavla'i valsi cu klama ca ke'a
+  .i le kruvi cu cenba le skari bu'u le temci be le prenu poi le papri cu simsa ke'a
+      Verified by `suites/test_speed.nim`.
   .i `speed.nim` cu kancu le klani fi ro temci poi le papri cu ralte ke'a
       Verified by `suites/test_speed.nim`.
   .i ki'u bo le temci be pa jufra cu ka'e sumji za'u temci poi `tallier` cu merli ke'a
@@ -4447,7 +4498,7 @@ ni'o **le kruvi cu simsa le kruvi pe `pga_visualiser` to `#1764D1` toi**
 
 ni'o `tallier` cu ralte su'e bi valsi poi denpa ca pa temci
   .i pa valsi poi na ka'e se ralte cu cfari ca lo nu pa purci cu fanmo
-  .i `ms_from` cu ralte le tcika be lo nu le valsi cu klama
+  .i `ms_from` cu ralte le tcika be lo nu le valsi cu bilga lo ka klama
   .i se ki'u bo le mulno temci be le valsi na cenba
   .i jdima fa lo nu pa valsi poi `tallier` na ka'e ralte ke'a pu lo nu ke'a se pixra cu ponse no
       temci be lo nu pixra
