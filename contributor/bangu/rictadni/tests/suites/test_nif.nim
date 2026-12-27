@@ -73,6 +73,7 @@ suite "Internal: NIF of suggestions":
       ("(.nif27)\n", "rictadni-1"), ("(.nif27)\n(.lang \"cll-21.1\")\n", "cll-21.1"),
       ("(.nif27)\n(.lang \"rictadni-2\")\n", "rictadni-2"),
       ("(.nif27)\n(.vendor \"rictadni-1\")\n", "`.lang`"),
+      ("(.nif27)\n(.lang \"rictadni-1\" 2)\n", "`.lang`"),
       (HEADER & "(stidi \"cukta\" \"book\" 80", "`)`"),
     ]:
       let read = text.readSuggestions
