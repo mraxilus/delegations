@@ -9830,13 +9830,9 @@ proc wiredEditor() =
   # le papri cu muvdu fi le se cuxna ji'a va'o lo nu pa cnino pixra cu sisti le pu nu muvdu
   #     to `#1561` toi
   #   .i le remoi nu muvdu cu fasnu pa roi po'o
-  #   .i ba bo le papri cu jgari le linji be le se cuxna bu'u le cnino stuzi be ri to `lineHeld` toi
   SELF.listened("scrollend", Work.Scrolling, proc(event: JsObject) =
     if not IS_REVEALING: return
-    if not DRAWING.isNil and DRAWING.clicked.isSome:
-      DRAWING.clicked.get.revealed(is_still = true)
-      DRAWING.chosenKept
-      lineHeld((DRAWING.clicked.get.offsetFirst, true, TOP_CHOSEN))
+    if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.clicked.get.revealed(is_still = true)
     IS_REVEALING = false)
   # le jbobatke pe pa fonxa cu kalri ja ganlo gi'e se ki'u bo galfi le pagbu poi le mlana cu cpana
   #     ke'a to `viewFitted` toi
