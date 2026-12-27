@@ -2714,6 +2714,10 @@ where nothing holds it (#1949).
     then waits until those programs end too. So runs beside each other took turns.
   - Its `poStdErrToStdOut` closes one handle twice, so the run of another thread can lose its
     output.
+  - Cost: a full disk cuts the file, and the run still ends with 0. So the last line of the counts
+    gives their number, and output without that line gives no counts (`toCounted`). Verified by
+    `suites/test_costs.nim`, with the output cut after each line.
+  - Cost: a signal that stops koch stops none of these runs, so each one goes on to its end.
 - **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
   That default covers a library that picks its code by processor (Article VII.12). Here both sides
   run on one machine, so only the place of each block on the heap moves them. Changes to the file of
