@@ -653,8 +653,9 @@ prose. `browser/suite_speech.nim` holds this in windows of 1,920, 1,280 and 390 
 - The cost is that the eye has a long way back to the next line in a wide window.
 - The suite repeats the seven syllables of one phrase to fill those lines. Real speech of that
   length would take minutes to hear.
-- The card of a syllable still lies over the end of the page. A sidebar that all these pages share
-  replaces it, once `ricysoho/style` holds one (#1920).
+- The card of a syllable and the panel of times lie over the end of the page. So the page is longer
+  while one is open, and its last line can stand above both. A sidebar that all these pages share
+  replaces the card, once `ricysoho/style` holds one (#1920).
 
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
