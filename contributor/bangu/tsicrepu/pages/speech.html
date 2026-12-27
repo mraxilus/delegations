@@ -38,11 +38,10 @@
   text-underline-offset: 5px; }
 .break, .stop { color: var(--muted); }
 
-/* Card of syllable stands over end of page, where thumb reaches it, and so does panel of times.
-     While one is open, page is longer by its height, so each syllable can be scrolled past it.
-     On phone, panel stands in column, and hides nothing. */
+/* Card of syllable stands over foot of window, where thumb reaches it.
+     While it is open, page ends 360 pixels below its last part, which is more than card is high.
+     So each syllable can be scrolled past it. */
 .page:has(#card:not([hidden])) .work { padding-bottom: 360px; }
-@media (min-width: 761px) { .page:has(#times:not([hidden])) .work { padding-bottom: 360px; } }
 .leaf { scroll-margin: 16px 0 360px; }
 .card { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 16px; z-index: 31;
   width: min(320px, calc(100vw - 32px)); padding: 14px 16px; background: var(--surface);
@@ -58,7 +57,8 @@
   font-size: 20px; line-height: 1; cursor: pointer; }
 .close:hover { color: var(--ink); }
 
-/* Panel of times takes look of shared one, with bars of three works. */
+/* Panel of times takes look of shared one, with bars of three works.
+     Column ends beside it in wide window, and holds it on phone, so it hides no syllable. */
 .frames { font: 13px/1.5 var(--sans); padding: 10px 14px 14px; }
 .frames-top b { font-size: 15px; }
 .frames p { margin: 8px 0 0; }
@@ -68,6 +68,7 @@
 #times-sounds-bar { --work: var(--work-reading); }
 #times-drawing-bar { --work: var(--work-drawing); }
 @media (max-width: 760px) { .frames { position: static; width: auto; max-width: none; } }
+@media (min-width: 761px) { .page:has(#times:not([hidden])) .work { padding-right: 352px; } }
 </style>
 </head>
 <body>
