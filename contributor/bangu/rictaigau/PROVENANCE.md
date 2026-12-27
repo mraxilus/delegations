@@ -812,6 +812,9 @@ ni'o **ro valsi be le papri cu cusku le bangu be vo'a ta'i `lang` to `#1656` toi
   .i le krasi be ro dacti .e `.page` cu ponse le bangu poi le prenu cu cuxna
   .i pa pagbu poi se ciska ta'i pa drata bangu cu ponse pa `lang` pe vo'a
   .i mu'a le glico smuni pe le liste to `anglic` toi .e pa jboselci'a to `lojbanic` toi
+  .i pa ckaji mu'u `aria-label` cu ponse le bangu be le dacti
+  .i se ki'u bo le cmene be le tanxe .e le selci'a pe le kunti tanxe cu bartu le tanxe
+  .i le mintu krinu cu rinka lo nu le cmene be pa tricu cu zvati le dacti poi vasru le pixra
   .i ro linji be fi lo valsi cu na ponse `lang` ki'u lo nu `aria-hidden` cu mipri ri
   .i le se jdima cu du lo nu no cipra cu facki lo du'u pa cnino glico selci'a cu na ponse `lang`
 
@@ -819,6 +822,19 @@ ni'o **le papri cu cfari ta'i le bangu poi le prenu pu cuxna ke'a .a le pamoi ba
     `languageFirst` toi** Verified by `suites/test_editor.nim`.
   .i pa bangu poi na zvati `CAPTIONS` cu se basti lo glico
   .i le samtci na ralte pa bangu poi le prenu na cuxna ke'a Verified by `browser/suite_editor.nim`.
+  .i pa se jdima cu du lo nu pa prenu poi pu pilno le papri pu lo nu `0.4.1` cu cfari cu viska lo
+      glico
+  .i ki'u bo le pu papri cu ralte le bangu ca ro nu cfari ji'a va'o lo nu le prenu na cuxna
+  .i se ki'u bo `en` ne'i le vreji cu cusku no da lo du'u xu kau le prenu cu cuxna
+  .i pa nu samcu'a le batke cu banzu
+  .i le remoi se jdima cu du lo nu le glico cmene cu se viska pu lo nu le samtci cu bredi
+  .i ki'u bo `pages/editor.html` cu vasru le glico po'o gi'e lidne le barda samtci poi vasru
+      `CAPTIONS`
+
+ni'o **pa nu cenba le bangu cu galfi ro valsi poi se viska** Verified by `browser/suite_editor.nim`.
+  .i le linji poi se cuxna ne'i le liste be lo se zukte cu stali le ka se cuxna to `rowChosen` toi
+  .i le liste be lo temci cu se ciska za'u re'u va'o lo nu ri kalri
+  .i pa notci poi se cusku ta'i le pu bangu cu se vimcu
 
 ni'o **le calku cu ponse no valsi poi na zvati `CAPTIONS` to `#1656` toi**
     Verified by `suites/test_editor.nim`.
@@ -827,6 +843,9 @@ ni'o **le calku cu ponse no valsi poi na zvati `CAPTIONS` to `#1656` toi**
   .i le notci be le jvoste cu glico po'o
   .i le genturfa'i cu tcidu ro jboselci'a pe `CAPTIONS` .e `KINDS` .e le krinu be lo srera
       Verified by `suites/test_editor.nim`.
+  .i ji'a ri cu tcidu ro pagbu be ro jbolinji poi pa fancu pe `editor.nim` cu zbasu ke'a
+      Verified by `suites/test_editor.nim`.
+  .i zoi gy. · .gy. cu sepli le pagbu
   .i ku'i pa rutni menli cu finti ro ri
   .i no jbopre poi certu cu pu cipra ri
 
