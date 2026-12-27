@@ -174,6 +174,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_WIDE = "mi klama " & "le zarci .e ".repeat(60) & "le zdani"
     ## pa jufra poi zmadu ro korbi pe `WIDTHS_WINDOW` lo ka ganra
   MARGINS_MOST = 80.0  ## le traji ni ganra be le re kunti mlana be le se ciska be'o .e le grana
+  HEIGHT_VIEW_LEAST = 200.0  ## le traji cmalu ni clani be le tanxe pe le tricu ne'a pa karda
   COUNT_STEPS_SIDE = 6  ## le klani be lo nu muvdu le papri ca lo nu le mlana cu kalri
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_HALF = "960px"  ## le ni ganra be le xadba be pa skami poi ganra li 1920
@@ -2424,6 +2425,9 @@ proc sideAmiss(frame: JsObject, top, height: float): string =
     return "sidebar at " & $(at, foot)
   let title = card.querySelector(".title").getBoundingClientRect()
   if title.top.to(float) < at or title.bottom.to(float) > foot: return "title out of sidebar"
+  let caption = card.querySelector(".places caption")
+  if not caption.isNull and caption.offsetWidth.to(int) < caption.parentNode.offsetWidth.to(int):
+    return "caption in part of its table"
 
 
 proc runFramed() =
@@ -6412,7 +6416,12 @@ proc runSuite() {.async.} =
   frame.drawnFramed(cstring(TEXT_RELATIVE))
   await frame.settledFramed
   expectThat not frame.wordFramed("plise").isNull, "page in frame of phone reads text"
+  # pa batke cu rinka lo nu le papri cu jgari le linji pe le korbi
+  #   .i pa samtci cu ka'e samcu'a secau lo nu danre
+  #   .i le stuzi be le remoi linji cu cenba ca lo nu le ni ganra cu cenba
   frame.scrolledFramed(0)
+  frame.wordFramed("viska").caretedFramed
+  frame.contentDocument.getElementById("editor").keyed("End", "End", false, false)
   discard frame.wordFramed("plise").click()
   await frame.stilled
   expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "" and frame.isAboveFramed("plise",
@@ -6581,6 +6590,13 @@ proc runSuite() {.async.} =
       "frame times stand beside sidebar; got `" & $times.right.to(float) & "` for `" &
       $side.left.to(float) & "`"
   page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  # le tricu cu ponse lo canlu ne'i pa tordu mlana poi ji'a vasru pa karda
+  for is_open in [true, false]:
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await frame.stilled
+    let height = page.getElementById("view-boxes").getBoundingClientRect().height.to(float)
+    expectThat (if is_open: height >= HEIGHT_VIEW_LEAST else: height == 0.0), "boxes beside card " &
+        "take `" & $HEIGHT_VIEW_LEAST & "` px of low window; got `" & $height & "`"
   # le mlana cu mipri no linji poi cnita le karda
   #   .i le karda be zo mi cu tordu
   discard frame.wordFramed("mi").click()
