@@ -1780,49 +1780,94 @@ suite "Hooks":
   test "card or block out of form is named as coordinator reads it (row 65 of #1525)":
     # Case as found on 2026-12-27: coordinator relayed block of #1938, whose bold line linked no
     #     pull request, and read its own finding only after Architect saw block.
-    #   Domain: sign-off whole, with fault in block, in card, in other part, and with part missing.
-    #     Response comes as string, as parts and as object, with JSON wrapped as `list_events` does.
+    #   Domain: sign-off whole, with fault in block, in row, in card, in other part, and with part
+    #       missing.
+    #     Events are those of delegate, of result of its tools, of summary and of end of turn.
+    #     Form of event is as `list_events` gave it on 2026-12-27; form of response is assumed.
     let
       line = SIGNOFF.splitLines.filterIt("/pull/" in it and it.startsWith("**["))[0]
       line_found = "**The flat list of nodes, #1938, ready at `178a0b65`.**"
       broken = SIGNOFF.replace(line, line_found)
-    proc response(texts: varargs[string]): JsonNode =
-      ## Render response of `list_events` over messages, each as one event, in order.
-      let events = %*{"ccr": {"data": texts.mapIt(
-        %*{"assistant": {"message": {"content": [{"type": "text", "text": it}]}}}
-      )}}
+    proc said(text: string): JsonNode =
+      ## Render event of text that delegate said.
+      %*{"assistant": {"uuid": "u", "internal_anthropic_catchall": {"message": {"content": [
+        {"type": "text", "text": text}], "role": "assistant", "type": "message"}}}}
+    proc called(text: string): JsonNode =
+      ## Render event of call whose input holds text.
+      %*{"assistant": {"internal_anthropic_catchall": {"message": {"role": "assistant", "content": [
+        {"type": "tool_use", "name": "Write", "input": {"content": text}}]}}}}
+    proc given(text: string): JsonNode =
+      ## Render event of text that harness or tool gave delegate, as summary or result.
+      %*{"user": {"internal_anthropic_catchall": {"message": {"role": "user", "content": [
+        {"type": "tool_result", "content": [{"type": "text", "text": text}]},
+        {"type": "text", "text": text}]}}}}
+    proc ended(text: string): JsonNode =
+      ## Render event that ends turn, which repeats its last text.
+      %*{"result": {"internal_anthropic_catchall": {"subtype": "success", "result": text}}}
+    proc response(events: varargs[JsonNode]): JsonNode =
+      ## Render response of `list_events` over events, in words of tool.
       %*[{"type": "text", "text": "<other-session nonce=\"a1\">\nA record (JSON):\n    " &
-        $events & "\n</other-session nonce=\"a1\">"}]
-    proc taken(response: JsonNode): seq[string] = response.textsTool.checkFormTaken.messages
+        $(%*{"ccr": {"data": events.toSeq}}) & "\n</other-session nonce=\"a1\">"}]
+    proc taken(response: JsonNode): seq[string] = response.textsSaid.checkFormTaken.messages
       ## Read each finding on form that coordinator gets with response.
     check broken != SIGNOFF
-    check response(SIGNOFF).taken == newSeq[string]()
-    for given in [response(broken), response(broken)[0], response(broken)[0]["text"], %broken]:
+    check response(said(SIGNOFF)).taken == newSeq[string]()
+    let whole = response(said(broken))
+    for given in [whole, whole[0], whole[0]["text"], %*{"content": whole}]:
       check given.taken.len == 1 and "links its pull request" in given.taken[0]
       check line_found in given.taken[0]
 
-    # Last sign-off wins, since each one gives every block again.
-    check response(broken, "Working.", SIGNOFF, "No change.").taken.len == 0
-    check response(SIGNOFF, broken).taken.len == 1
+    # Last sign-off that delegate said wins, whatever its calls, results and summaries quote.
+    #   Case as found: reviewer of #1945 saw good block in input of call hide broken sign-off.
+    for (events, count) in {
+      @[said(broken), said("Working."), said(SIGNOFF), said("No change.")]: 0,
+      @[said(SIGNOFF), said(broken)]: 1,
+      @[called(broken), said(SIGNOFF)]: 0, @[called(SIGNOFF), said(broken)]: 1,
+      @[said(broken), called(SIGNOFF)]: 1, @[said(SIGNOFF), given(broken)]: 0,
+      @[said(broken), ended(SIGNOFF)]: 0, @[said(SIGNOFF), ended(broken)]: 1,
+      @[said(broken), said("Read `## Sign-off`:\n\n## Sign-off\n\nNo part.")]: 1,
+      @[said(broken), said(SIGNOFF_COORDINATOR)]: 1, @[said(SIGNOFF_COORDINATOR)]: 0,
+      @[said("No sign-off here.")]: 0, @[said("```\n## Sign-off\n```\n")]: 0, @[]: 0,
+    }:
+      checkpoint $events
+      check response(events).taken.len == count
+    check JsonNode(nil).textsSaid.len == 0 and (%"plain").textsSaid.len == 0
 
-    # Fault of each other part of card and block is named, and one of part unrelayed is not.
+    # Fault of each part of card and block is named, and one of part unrelayed is not.
+    let
+      row = "| ✅ 2. Gap list reads each baseline | `koch check` green |"
+      card = "**⚠️ #310D1. Keep"
     for (changed, part) in {
       SIGNOFF.replace(LINE_WORK & "\n", ""): "one sentence",
       SIGNOFF.replace("draft, run", "open, run"): "state on bold line",
+      SIGNOFF.replace("| Item | Evidence, or who acts |", "| Item | Evidence |"): "holds its rows",
+      SIGNOFF.replace(row, row.replace("✅ ", "")): "opens first cell with state",
+      SIGNOFF.replace(row, row & " |"): "holds two cells",
+      SIGNOFF.replace(row, "| ✅ 2. Gap list reads each baseline | |"): "got empty cell",
+      SIGNOFF.replace(row, row.replace("✅", "⬜")): "states sort",
+      SIGNOFF.replace("carried 6, #310D1", "carried 6"): "names decision it waits on",
       SIGNOFF.replace("**Delay costs:**", "**Later:**"): "cost",
-      SIGNOFF.replace("| Item | Evidence, or who acts |", "| Item | Evidence |"): "under `| Item",
+      SIGNOFF.replace(" (75%)", ""): "chance",
+      SIGNOFF.replace("**I predict you choose a**", "**I guess a**"): "predict",
+      SIGNOFF.replace("**I recommend a (85%)**", "**I like a**"): "recommend",
+      SIGNOFF.replace(card, "### ⚠️ #310D1. Keep"): "names decision it waits on",  # reads as none
+      SIGNOFF.replace(card, "### ⚠️ #310D1. Keep").replace("**ℹ️ #", "### ℹ️ #"):
+        "writes `**Decisions:** None.`",
       SIGNOFF.replace("**Summary:**", "Summary:"): "got none for `**Summary:**`",
     }:
       checkpoint part
       check changed != SIGNOFF
-      check response(changed).taken.anyIt(part in it)
+      check response(said(changed)).taken.anyIt(part in it)
     let state = SIGNOFF.splitLines.filterIt(it.startsWith("**State:**"))[0]
-    check response(SIGNOFF.replace(state, "**State:** ready")).taken.len == 0
-    for text in ["", "No sign-off here.", "```\n## Sign-off\n```\n"]:
-      check response(text).taken.len == 0
-    check JsonNode(nil).textsTool.len == 0
+    for changed in [
+      SIGNOFF.replace(state, "**State:** ready"),  # no words of it are relayed
+      SIGNOFF.replace("✅ 7. The request", "✅ 7. the request").replace("carried 1, ", ""),
+      SIGNOFF.replace("| ☑️ 6. ", "| ☑️ 9. "),  # number counts over whole sign-off
+    ]:
+      check changed != SIGNOFF
+      check response(said(changed)).taken == newSeq[string]()
     check contextTaken([]).len == 0
-    check "/refresh" in response(broken).textsTool.checkFormTaken.contextTaken
+    check "/refresh" in whole.textsSaid.checkFormTaken.contextTaken
 
 
   test "message of what waits holds its place, its acts, and number over each card (#1525)":
@@ -5296,8 +5341,9 @@ suite "Hooks":
       wake = $(%*{"tool_name": "mcp__claude-code-remote__send_later", "cwd": root,
         "tool_input": {"delay_minutes": 0, "message": "/poll"}})
       taken = $(%*{"tool_name": "mcp__claude-code-remote__list_events", "cwd": root,
-        "tool_input": {"session_id": "s"}, "tool_response": [{"type": "text", "text":
-          SIGNOFF.replace("**[", "**")}]})
+        "tool_input": {"session_id": "s"}, "tool_response": [{"type": "text", "text": $(%*{
+          "role": "assistant", "content": [{"type": "text", "text": SIGNOFF.replace("**[", "**")}]
+        })}]})
       head = root.git("rev-parse HEAD").strip
       refs = "refs/heads/x " & head & " refs/heads/x " & '0'.repeat(40) & "\n"
     for (event, _, _, input) in calls:
