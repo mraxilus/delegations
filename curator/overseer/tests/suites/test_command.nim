@@ -53,7 +53,8 @@ suite "Refusals":
     #   Domain: option by two dashes and by one, form by other name, and argument past first.
     for (arguments, named) in [
       (@["check-files", "--recnt"], "`--recnt`"), (@["check-files", "-r"], "`-r`"),
-      (@["--recnt", "check-files"], "`--recnt`"), (@["check", "--form:json"], "`json` for `--form`"),
+      (@["--recnt", "check-files"], "`--recnt`"),
+      (@["check", "--form:json"], "`json` for `--form`"),
       (@["test", "curator/crier", "curator/knower"], "`curator/knower` for `test`"),
     ]:
       checkpoint arguments.join(" ")

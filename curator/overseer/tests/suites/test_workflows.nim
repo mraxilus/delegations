@@ -524,7 +524,8 @@ suite "Identifiers":
           check pattern.isFound(finding("a/b", 0, rule, "Pin lags; got `1` against `2`.").toLine)
           check pattern.isFound(finding("a/b", 7, rule, "Pin lags; got `1` against `2`.").toLine)
         for other in [
-          "1 finding in 1 file: 1 manual.", NOTE_BEHIND & ": Dev dependencies behind latest release:",
+          "1 finding in 1 file: 1 manual.",
+          NOTE_BEHIND & ": Dev dependencies behind latest release:",
           "Latest release of Nim 2.4 that nim-lang.org serves: `2.4.4`.",
           "/home/runner/koch.nim(836) koch", "Error: unhandled exception: koch: x [OSError]",
         ]:
