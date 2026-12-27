@@ -86,6 +86,14 @@ const  # lo stodi pe le cipra pe le pixra
 
   WORD_LONG = "mlatu zei cmalu zei gerku"
     ## pa genvla poi zmadu le ni lerfu poi pa karda cu ka'e cusku ke'a to `LETTERS_MOST` toi
+  CARDS_KEPT = [
+    ("mi cusku zoi gy. aha gy.", @["zoi gy aha gy", "ZOI", "9–23"]),
+    ("mi klama le za'i", @["za'i", "NU", "12–16"]),
+    ("xqhz mi klama", @["xqhz", "Stream · Letter", "0–4"]),
+  ]
+    ## lo selci'a ce'o ro linji be pa karda pe ri
+    ##   .i le pamoi .e le cimoi cu vasru lo lerfu po'u `h`
+    ##   .i le remoi cu jarco lo valsi poi `'` cu basti `h` ne'i ke'a
   HINTS: array[10, tuple[text, word: string, reason: proc(language: Language): string {.nimcall,
       noSideEffect.}]] = [
     ("lo mlatu cu cu klama", "cu", (func(l: Language): string = l.stopped(["bridi-tail"]))),
@@ -439,6 +447,13 @@ suite "Internal: Drawing of live text":
     check cards.len == 3
     check cards.mapIt(it.title) == @[WORD_LONG, "", ""]
     check drawing[0].svg.count("<title>" & WORD_LONG & "</title>") == 1
+
+
+  test "Card gives quoted text and refused word letter for letter, and names each reason":
+    # `NIF` cu ciska `h` lo stuzi be `'` .i ku'i no lerfu pe pa se sitna .a pa se to'e curmi cu cenba
+    for (text, lines) in CARDS_KEPT:
+      checkpoint text
+      check lines in text.places(Language.English).mapIt(it.lines)
 
 
   test "Second line of error gives each rule that grammar waits for, as card of page does":
