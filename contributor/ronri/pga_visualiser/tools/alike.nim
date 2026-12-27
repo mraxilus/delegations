@@ -273,6 +273,7 @@ alone | program arena
 alone | frame arena
 alone | Unavailable: this page was not served with Document-Policy: js-
 alone | profiling.
+alone | Unavailable: this build samples on Linux alone.
 alone | flatten + pack
 alone | browser
 alone | display wait

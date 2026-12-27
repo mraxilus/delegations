@@ -61,5 +61,6 @@ import ./suites/[
   test_share,
   test_stretch,
   test_timings,
+  test_windows,
   test_wording,
 ]
