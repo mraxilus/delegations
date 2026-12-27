@@ -36,7 +36,7 @@ proc nifRead*(text: string): string =
 
 proc treeRead*(text: string): string =
   ## ro selpu'i be ro tricu be `text`
-  for line in text.linesNif: result.add draw.svg(draw.figure(line, Language.English).part, "")
+  for line in text.linesNif: result.add draw.svg(draw.figure(line, Language.English).part)
 
 
 proc marksRead*(line: string, view: Slice[int], language = Language.English): cstring =

@@ -227,7 +227,7 @@ suite "Internal: Drawing of live text":
   test "Each edge passes clear of each box, and meets boxes at its two ends alone":
     for reading in POOL:
       for part in reading.parts:
-        let svg = part.laidOut(Language.Lojban).svg("")
+        let svg = part.laidOut(Language.Lojban).svg
         var
           boxes: seq[Rectangle]
           edges: seq[seq[(int, int)]]
@@ -413,7 +413,7 @@ suite "Internal: Drawing of live text":
     check change.tail.len > 0
     let drawing = drawn(reader.toNif, change.tail, Language.Lojban)
     check drawing.count_open == 1
-    check "<figure class=\"part open\">" in drawing.html
+    check "<figure class=\"part open\" role=\"img\"" in drawing.html
     check drawing.status.endsWith(" · 1 pagbu poi ca'o kalri")
 
 
@@ -455,4 +455,4 @@ suite "Internal: Drawing of live text":
       for k, line in lines:
         let figure = line.figure(Language.Lojban)
         check figure.name == reading.parts[k].text.replace('_', '-')
-        check figure.part.svg("") == reading.parts[k].laidOut(Language.Lojban).svg("")
+        check figure.part.svg == reading.parts[k].laidOut(Language.Lojban).svg
