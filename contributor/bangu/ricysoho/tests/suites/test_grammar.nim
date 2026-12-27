@@ -212,6 +212,20 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_PARTS_JOINED = 75
     ## lo te kancu be lo pagbu poi le nu tcidu ro pagbu cu katna le se ciska poi jorne lo ju'agri pe
     ##     pa prosa ku'o fi ke'a
+  TEXTS_HELD = [
+    ("to na broda", 1 .. 2), ("lu na broda .i mi klama", 1 .. 5),
+    ("mi klama to na sutra", 3 .. 4), ("mi cusku lu na pu broda", 3 .. 5),
+    ("lu na broda li'u cu xamgu", 1 .. 2), ("mi klama ni'o doi lu na broda", 5 .. 6),
+    ("mi klama ni'o doi lu do to na broda li'u", 7 .. 8),
+  ]
+    ## lo selci'a poi vasru pa kravla ku'o .e lo selku'e be lo nenri selci'a
+    ##   .i zo na poi zvati lo nenri selci'a ka'e du pa mulno spisa to le javni pe li 20 toi
+    ##   .i se ki'u bo da'i lo mecraijva poi mulno cu fanmo le nenri selci'a ba zo na
+    ##   .i le romoi re selci'a cu se tcidu pa roi
+    ##   .i ki'u bo le romoi pagbu be ri cu vasru zo ni'o .e lo zifre galfi po'o to `assemble` toi
+  TEXTS_LEFT = [("lu do klama cu xamgu", 1 .. 1), ("lu mi klama do broda", 1 .. 3)]
+    ## lo selci'a poi lo famvla na ka'e zvati le fanmo be ke'a ku'o .e lo selku'e be lo nenri
+    ##     selci'a
   WORDS_DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## lo cmavo pe `PA` poi sinxa lo lerfu pe `0` bi'o `9` to `CLL 18.2` toi
   COUNT_PA = 46
@@ -1310,3 +1324,16 @@ suite "Internal: Grammar":
     check terminals.toParts(0, terminals.len).parts.len == COUNT_PARTS_JOINED  # `#849`
     # snada gi'e na nitcu lo nu tcidu pa roi
     check terminals.buildText(reading, trees) and reading.is_read
+
+
+  test "Open quotation holds each word after it, where they read as one text":
+    for (text, held) in TEXTS_HELD:
+      checkpoint text
+      check held in text.spansRead("text")  # `readClosed`
+    # le gerna cu to'e curmi lo nu ro valsi cu nenri le kravla
+    for (text, held) in TEXTS_LEFT:
+      checkpoint text
+      let tree = text.treeRead.get
+      check tree.shape == text.terminalsStream.get.readWhole.shape  # `readClosed`
+      check tree.leaves == toSeq(0 .. text.splitWhitespace.high)  # `dropClosers`
+      if held.len > 1: check held in tree.spans("text")  # `readClosed`
