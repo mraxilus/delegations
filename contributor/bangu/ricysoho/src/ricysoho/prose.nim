@@ -290,6 +290,15 @@ type  # lo klesi pe le prosa
       ##   .i le pagbu .e ro pagbu poi se lidne le pagbu zi'e poi vasru pa selci'avla poi le porsi
       ##       be lo valsi na tcidu ke'a zvati lo fanmo be le genja gi'e se lidne le selci'a
       ##   .i no da va'o lo nu no zo fa'o fanmo le selci'a
+    judged*: seq[tuple[at, by: int]]
+      ## lo stuzi pe lo pagbu ge'u .e lo stuzi pe le romoi valsi poi le nu jdice le pagbu cu ckini
+      ##     ke'a
+      ##   .i le romoi valsi cu se lidne le pagbu
+      ##   .i lo nu galfi le romoi valsi cu ka'e galfi le nu jdice
+      ##   .i lo nu jdice le romoi valsi cu ka'e ckini lo za'u re'u romoi valsi
+      ##   .i se ki'u bo pa stuzi cu stali va'o po'o lo nu no nu jdice cu kuspe ke'a
+      ##   .i le fanmo be le selci'a cu sinxa lo nu le bavla'i valsi cu jdice
+      ##   .i le liste cu se porsi lo stuzi be le pagbu
     quoted*: seq[int]
       ## lo stuzi pe ro me zo su me'u poi lo nu sitna cu vasru ke'a ne'i le pamoi nu tcidu sepi'o lo
       ##     javni pe `CLL 19.16`
@@ -327,6 +336,12 @@ type  # lo klesi pe le prosa
   Reach = object
     ## le selkla be lo nu vimcu be'o poi zvati pu le krasi be le valsi
     ##   .i lo mivyselci'a cu tcidu le selkla
+    judges: seq[int]
+      ## le stuna'u be le romoi valsi poi lo nu jdice pa valsi cu ckini ke'a ca su'o nu tcidu
+      ##   .i ro valsi cu ponse pa stuna'u
+      ##   .i li 0 cu sinxa lo nu le nu jdice cu ckini no valsi poi se lidne
+      ##   .i lo pu nu tcidu cu ka'e vimcu pa valsi poi le romoi nu tcidu cu ralte ke'a
+      ##   .i le te kancu be ro valsi cu sinxa le fanmo be le selci'a
     markers: seq[Option[Terminal]]
       ## le liste cu vasru lo sinxa pe ro me zo sa me'u poi lidne ro me zo su me'u gi'e facki no
       ##     sinxa
@@ -381,6 +396,22 @@ func isSelmaho(word: Occurrence, selmaho: set[Selmaho]): bool =
 
 #[ ni'o ni'o ni'o lo nu sitna .e lo nu vimcu ]#
 
+func isRead(word: Occurrence): bool =
+  ## jdice lo du'u le porsi be lo valsi cu tcidu le valsi
+  ##   .i ji'a ri tcidu lo selci'a poi zo zoi .a zo la'o sitna ke'a
+  word.reading.is_word or word.reading.refusal == Refusal.Foreign
+
+
+func isQuotingZoi(words: openArray[Occurrence], alive: openArray[int], i: int): bool =
+  ## jdice lo du'u le porsi be lo valsi cu tcidu lo se sitna pe zo zoi poi zvati `i` ne'i `alive`
+  ##   .i lo javni cu ka'e to'e curmi lo krasi be lo se sitna pe lo drata be zo zoi
+  ##   .i ca la'e di'u lo rebla be ri cu stali gi'e na se sitna le me zo zoi
+  if i + 3 >= alive.len or words[alive[i + 2]].reading.is_word: return false
+  for w in alive[i] + 1 ..< alive[i + 2]:
+    if w != alive[i + 1] and words[w].isRead: return false
+  true
+
+
 func isClosingLohu(words: openArray[Occurrence], alive: openArray[int]): bool =
   ## jdice lo du'u xu kau le valsi pe `alive` cu vasru zo le'u poi no zo zo sitna ke'a
   ##   .i `alive` cu liste lo stuna'u be ro le valsi be'o ne'i `words`
@@ -392,7 +423,7 @@ func isClosingLohu(words: openArray[Occurrence], alive: openArray[int]): bool =
     template word: untyped = words[k]
       ## lo datcme be le valsi
       ##   .i `let` zbasu lo fukpi be le valsi
-    if not word.reading.is_word: continue
+    if not word.isRead: continue
     if is_quoting:
       is_quoting = false
       continue
@@ -431,11 +462,18 @@ func toRoles(words: openArray[Occurrence], alive: openArray[int], is_lohu = fals
       is_lohu = result[i] == Role.Inner
     elif word.isSelmaho({Selmaho.Lohu}):
       (result[i], is_lohu) = (Role.Lohu, true)
-    elif word.isSelmaho({Selmaho.Zoi}) and i + 3 < alive.len:
-      for k, role in [Role.Zoi, Role.Delimiter, Role.Foreign, Role.Delimiter]: result[i + k] = role
-      i += 4
-      continue
+    elif word.isSelmaho({Selmaho.Zoi}):
+      result[i] = Role.Zoi
+      if words.isQuotingZoi(alive, i):
+        for k, role in [Role.Delimiter, Role.Foreign, Role.Delimiter]: result[i + 1 + k] = role
+        i += 4
+        continue
     inc i
+
+
+func judge(reach: var Reach, word, by: int) =
+  ## vreji lo du'u lo nu jdice le valsi pe `word` cu ckini le valsi pe `by`
+  reach.judges[word] = max(reach.judges[word], by)
 
 
 func erase(
@@ -461,6 +499,11 @@ func erase(
   ##   .i zo su fanmo le selci'a poi lidne ri
   ##   .i se ki'u bo lo nu vimcu poi se lidne zo su klama no valsi poi lidne zo su to lo seljdi pe
   ##       `#859` toi
+  template cut(count, eraser: int) =
+    ## vimcu ro valsi poi na lidne `count` gi'e vreji le cmavo poi vimcu
+    for x in count ..< kept.len: reach.judge(alive[kept[x]], eraser)
+    kept.setLen(count)
+
   reach.markers.setLen(0)
   var
     # lo valsi poi selra'e gi'e lidne `floor` lidne zo su noi romoi
@@ -477,18 +520,20 @@ func erase(
       if kept.len == floor:
         offender = @[alive[i]]
         return false
-      kept.setLen(kept.len - 1)
+      cut(kept.len - 1, alive[i])
     of Selmaho.Sa:
-      if i + 1 >= alive.len:
+      let by = (if i + 1 < alive.len: alive[i + 1] else: words.len)
+      reach.judge(alive[i], by)
+      if by == words.len:
         offender = @[alive[i]]
         return false
       let
-        marker = words[alive[i + 1]].reading.toTerminal
+        marker = words[by].reading.toTerminal
         last = toSeq(floor ..< kept.len).filterIt(
           words[alive[kept[it]]].reading.toTerminal == marker
         )
       if last.len == 0 and floor == 0: reach.markers.add marker
-      kept.setLen(if last.len > 0: last[^1] else: floor)
+      cut(if last.len > 0: last[^1] else: floor, alive[i])
     else:
       if as_parting: kept.add i
       else: kept.setLen(0)
@@ -498,7 +543,7 @@ func erase(
 
 func quote(
     pieces: var seq[Piece], alive: openArray[int], roles: openArray[Role], kept: openArray[int],
-    offender: var seq[int],
+    offender: var seq[int], reach: var Reach,
 ): bool =
   ## fendi lo valsi poi selra'e gi'e jmina ro spisa `pieces`
   ##   .i ro nu sitna cu zvati pa spisa ta'i pa genvla
@@ -521,11 +566,16 @@ func quote(
       pieces.add Piece(words: @[alive[i]], head: alive[i], is_plain: true)
       inc p
     of Role.Zo, Role.Zoi:
+      const roles_quoted = {Role.Quoted, Role.Delimiter, Role.Foreign}
       let size = (if roles[i] == Role.Zo: 2 else: 4)
-      if p + size > kept.len or kept[p + size - 1] != i + size - 1:
-        var q = p + 1
-        while q < min(kept.len, p + size) and kept[q] == i + q - p: inc q
+      var q = p + 1
+      while q < min(kept.len, p + size) and kept[q] == i + q - p and
+          roles[kept[q]] in roles_quoted:
+        inc q
+      if q < p + size:
         offender = kept[p ..< q].mapIt(alive[it])
+        # le romoi valsi pe le nu sitna
+        reach.judge(alive[i], if i + size <= alive.len: alive[i + size - 1] else: reach.judges.len)
         return false
       pieces.add Piece(
         words: kept[p ..< p + size].mapIt(alive[it]), head: alive[i],
@@ -538,6 +588,10 @@ func quote(
       let is_whole = q < kept.len and roles[kept[q]] == Role.Lehu and kept[q] == kept[q - 1] + 1
       if not is_whole or q == p + 1:
         offender = (if is_whole: kept[p .. q].mapIt(alive[it]) else: @[alive[i]])
+        # zo lo'u poi no zo le'u fanmo ke'a cu denpa gi'e na ckini lo valsi to `lohus_ruled` toi
+        var lehu = i + 1
+        while lehu < alive.len and roles[lehu] == Role.Inner: inc lehu
+        if lehu < alive.len: reach.judge(alive[i], alive[lehu])
         return false
       pieces.add Piece(
         words: kept[p .. q].mapIt(alive[it]), head: alive[i],
@@ -725,11 +779,20 @@ func addPieces(
   ##   .i no javni cu galfi lo valsi ta'i lo nu kuspe zo su
   let roles = words.toRoles(alive)
   var kept: seq[int]
+  reach.judges.setLen(words.len)
   refusal = RefusalText.Construct
   if not kept.erase(words, alive, roles, offender, reach, as_parting): return false
-  if not pieces.quote(alive, roles, kept, offender):
+  if not pieces.quote(alive, roles, kept, offender, reach):
     refusal = RefusalText.Quotation
     return false
+
+  # lo nu jdice zo zei .a zo bu .a lo cmavo be `BAhE` cu ckini le bavla'i valsi poi stali
+  #   .i zo zei cu ka'e jorne zo bu ri
+  const selmaho_judged = {Selmaho.Bahe, Selmaho.Bu, Selmaho.Zei}
+  for k in 0 ..< kept.len:
+    let word = alive[kept[k]]
+    if roles[kept[k]] == Role.Plain and words[word].isSelmaho(selmaho_judged):
+      reach.judge(word, if k < kept.high: alive[kept[k + 1]] else: words.len)
   if not pieces.join(words, offender) or not pieces.mark(words, offender) or
       not pieces.letter(words, offender):
     return false
@@ -1054,6 +1117,18 @@ func readUnits(read: var ReadingParts, text: string, is_lohu = false) =
       run.add w
       inc w
     units.add Unit(words: run, is_read: false, refusal: RefusalText.Erasure)
+  for k in 0 ..< units.len:
+    template words: untyped = units[k].words
+      ## lo datcme be lo valsi pe le pagbu
+      ##   .i `let` da'i fukpi le valsi
+    var by = 0  # le romoi be ro valsi poi pa valsi pe le pagbu cu ckini ke'a
+    for word in words: by = max(by, reach.judges[word])
+    if by > words[^1]:
+      read.judged.add (
+        occurrences[words[0]].start,
+        if by < occurrences.len: occurrences[by].start else: text.len,
+      )
+  if read.judged.len > 1: read.judged.sort()
   if ending < occurrences.len:
     units.add Unit(words: @[ending], is_read: false, refusal: RefusalText.Faho)
     var at = occurrences[ending].finish

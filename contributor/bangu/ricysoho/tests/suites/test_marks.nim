@@ -43,7 +43,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, options, sequtils, strutils, tables, unittest]
+import std/[algorithm, options, random, sequtils, strutils, tables, unittest]
 
 import ../../src/ricysoho/grammar {.all.}
 import ../../src/ricysoho/[nif, prose, selmaho, stream, tanru]
@@ -103,6 +103,41 @@ const  # lo stodi pe le cipra pe lo srera sinxa
   ]
     ## lo selci'a poi ro javni pe `CLL 19.16` cu galfi ke'a gi'a to'e curmi ke'a
     ##   .i le selci'a cu selfi'i
+  VERDICTS_ZOI = [
+    ("zo zoi si klama mi", "Quotation Erasure Erasure read read"),
+      # zo si vimcu zo zoi gi'e na fendi lo se sitna
+    ("zo zoi si klama si", "Quotation Erasure Erasure Erasure Erasure"),
+    ("zo zoi sa zoi sa sa si",
+        "Quotation Quotation Construct Quotation Quotation Quotation Construct Construct"),
+      # zo zoi poi stali cu sitna no da
+    ("zoi zoi zoi si mi klama do", "Quotation Quotation Quotation Erasure Erasure read read read"),
+      # le te sitna cu vasru no lerfu
+    ("zo zoi si zoi gy. mi gy. klama", "Quotation Erasure Erasure read read read read read"),
+    ("zo zoi si b zoi le'u le'u zo si si",
+        "Quotation Erasure Erasure Stream Quotation Quotation Erasure Erasure Quotation Erasure " &
+          "Erasure"),  # le remoi be zo zoi po'o cu ponse le kunti se sitna
+    ("zo zoi si zoi si si zo si si",
+        "Quotation Erasure Erasure Quotation Quotation Erasure Erasure Quotation Construct " &
+          "Construct"),  # ji'a va'o lo nu ro koivla cu mintu
+    ("lo'u mi klama .i zoi gy. ko .gy. cu cusku",
+        "Quotation read read read Quotation read read read read read"),
+      # zo lo'u poi denpa cu rinka lo nu le porsi be lo valsi cu tcidu zo ko ta'i lo lojbo valsi
+  ]
+    ## lo selci'a poi zo zoi stali ba lo nu lo javni cu to'e curmi zo zo ku'o ce'o le selfri be ro
+    ##     valsi
+  LISTS_JUDGED = [
+    ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
+    ".i b lo'u le'u sa si mi", "zei bu ba'e .i cu si sa mi xy. to", "zo b mi si sa lo'u le'u .i",
+  ]
+    ## lo valsi poi le cipra pe lo nu jdice cu cunso cuxna ke'a ta'i lo nu pa liste cu dunda pa
+    ##     selci'a
+  PAIRS_JUDGED = [("zo sa klama si si", ""), ("zo zo zo si si si si", "")]
+    ## pa selci'a .e le selci'a poi basti le rebla be ri ba lo cutci
+    ##   .i lo pu nu tcidu cu jdice pa valsi poi le romoi nu tcidu cu jdice ji'a ke'a
+  SEED_JUDGED = 1923
+  COUNT_JUDGED = 2_000  ## le te kancu be lo selci'a be'o poi cunso
+  FLOOR_JUDGED = 2_000
+    ## lo mecraiterkancu be lo nu katna gi'e se cipra le flalu
   COUNT_WANTED_LEAST = 50
     ## lo mecraiterkancu be lo nu sisti poi denpa su'o javni ku'o ne'i ro selci'a poi se to'e curmi
   EXAMPLES_WANTED = [
@@ -381,6 +416,43 @@ func addBranches(node: Node, branches: var seq[Node]) =
     child.addBranches(branches)
 
 
+func verdicts(parts: ReadingParts, before = int.high): seq[string] =
+  ## liste le selfri be ro valsi be'o noi zo read .a le krinu be lo nu to'e curmi cu cmene ke'a
+  ##   .i le liste cu vasru ro valsi poi krasi lo stuzi poi lidne `before`
+  let reading = parts.reading
+  result = newSeq[string](reading.occurrences.len)
+  for unit in reading.units:
+    for w in unit.words:
+      if w >= reading.occurrences.len: continue
+      result[w] = (if unit.is_read: "read" else: $unit.refusal)
+  result.setLen(reading.occurrences.countIt(it.start < before))
+
+
+func isReaching(text: string): bool =
+  ## jdice lo du'u xu kau lo nu vimcu cu klama lo stuzi poi lidne le selci'a
+  let parts = text.readTextParts(is_live = true)
+  if parts.markers.len > 0: return true
+  for unit in parts.reading.units:
+    if unit.is_read or unit.refusal notin {RefusalText.Construct, RefusalText.Su}: continue
+    if parts.reading.occurrences[unit.words[0]].text in ["si", "sa", "su"]: return true
+  false
+
+
+func cuts(parts: ReadingParts): seq[int] =
+  ## liste lo krasi be lo pagbu be'o poi no nu jdice cu kuspe ke'a
+  ##   .i no kravla cu denpa lo famvla bu'u le krasi
+  let
+    occurrences = parts.reading.occurrences
+    waits = parts.lohus & parts.lohus_ruled & parts.zois.mapIt(it.start)
+  for unit in parts.reading.units:
+    if unit.words[^1] >= occurrences.len: continue
+    let at = occurrences[unit.words[0]].start
+    if at == 0 or waits.anyIt(it < at) or parts.judged.anyIt(it.at < at and it.by >= at): continue
+    if parts.reading.units.anyIt(it.words[0] < unit.words[0] and it.words[^1] > unit.words[0]):
+      continue
+    result.add at
+
+
 func covers(tree: Node, terminals: openArray[Terminal]): seq[Node] =
   ## dunda ro srejge pe le tricu zi'e poi vasru lo jimca .e lo genvla poi zvati lo jbini be le jimca
   ##   .i dunda le genja va'o lo nu le selci'a cu vasru pa pagbu po'o
@@ -515,6 +587,37 @@ suite "Internal: Marks":
       check moved.lohus == plain.lohus.mapIt(it + WORD_REFUSED.len)  # `lohus`
       check moved.lohus_ruled == plain.lohus_ruled.mapIt(it + WORD_REFUSED.len)  # `lohus_ruled`
       check moved.markers == plain.markers  # `markers`
+      check moved.judged ==
+          plain.judged.mapIt((it.at + WORD_REFUSED.len, it.by + WORD_REFUSED.len))  # `judged`
+
+
+  test "zoi whose zo lost it quotes nothing, and takes no word after it for a delimiter":
+    for (text, verdicts) in VERDICTS_ZOI:
+      checkpoint text
+      let parts = text.readTextParts(is_live = true)
+      check parts.verdicts.join(" ") == verdicts  # `CLL 19.10`
+
+
+  test "Word before a cut that no judgement crosses keeps its own, whatever text follows":
+    # le mivyselci'a cu ralte ro jgena poi lidne lo cutci ki'u le flalu
+    var
+      rng = initRand(SEED_JUDGED)
+      count = 0
+    for n in 0 ..< COUNT_JUDGED:
+      let words = LISTS_JUDGED[rng.rand(LISTS_JUDGED.high)].split(' ')
+      var text, tail: string
+      if n < PAIRS_JUDGED.len: (text, tail) = PAIRS_JUDGED[n]
+      else:
+        for k in 0 .. rng.rand(3 .. 11): text.add words[rng.rand(words.high)] & " "
+        for k in 0 .. rng.rand(4): tail.add words[rng.rand(words.high)] & " "
+      if tail.isReaching: continue  # `reach` pe `live.nim` cu facki le selkla
+      let parts = text.readTextParts(is_live = true)
+      for at in parts.cuts:
+        let changed = text[0 ..< at] & tail
+        checkpoint text & "| " & changed
+        check changed.readTextParts(is_live = true).verdicts(at) == parts.verdicts(at)  # `judged`
+        inc count
+    check count >= FLOOR_JUDGED  # `Article IX.3`
 
 
   test "Text readText refuses gives tree of each unit once, in order, and its NIF reads back":

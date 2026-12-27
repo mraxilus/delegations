@@ -133,16 +133,32 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     @["do .i fa'o bu", "doi .i .i fa'o bu"],  # zo fa'o cu fanmo le selci'a poi stali
     @[".i b lo'u si .i .i le'u sa .i .i", ".i b lo'u mi si .i .i le'u sa .i .i"],
       # lo valsi poi se vimcu cu sepli zo sa noi vimcu ke'a
+    @["lo'u sa le'u .i .i sa lo'u le'u .i .i lo'u",
+        "lo'u lo'u le'u .i .i sa lo'u le'u .i .i lo'u"],
+      # le pamoi nu tcidu po'o cu vimcu zo lo'u
     @["mi b lo'u sa .i .i le'u sa .i .i .i", "mi b lo'u sa .i .i le'u .i .i .i"],
       # le nu vimcu zo sa cu galfi zo lo'u
     @[".i .i .i .i", ".i si .i .i .i", ".i si .i .i lo'u"],  # le stuzi be le nu fanmo cu muvdu
     @[".i .i .i su", "zoi .i .i .i .i su", "zoi .i .i .i .i"],  # le krasi be lo nu tcidu cu muvdu
     @["zo tu'e do .i fa'o .i .i su b", "zo tu'e do .i .i .i su b", "zo tu'e zoi .i .i .i su b",
         "zo tu'e zoi .i .i .i ui su b"],  # le krasi be lo nu tcidu cu zvati le se galfi
+    @["si .i mi sa si mi do .i klama .i do .i klama",
+        "zo si .i mi sa si mi do .i klama .i do .i klama"],
+      # zo zo cu rinka lo nu zo sa cu facki lo sinxa poi clani lidne ri
   ]
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
     ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
+  TEXTS_JUDGED = [
+    ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
+    "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
+    "zo zoi si klama su sa klama sa mi", "le'u lo'u le'u lo'u le'u sa lo'u le'u .i sa le'u",
+    "zo lo'u si zoi zo .i zo le'u le'u", "zo zoi si b zoi le'u le'u zo si si",
+    "lu zosu si si .i",  # zo su krasi pa jgena gi'e nenri pa selci'avla
+    "lo'u zo html zo le'u do",  # zo le'u fanmo zo lo'u pu lo nu le selci'a cu fanmo
+  ]
+    ## pa selci'a poi lo nu jdice pa valsi pe ke'a cu ckini lo valsi poi clani se lidne ri
+    ##   .i le nu jdice cu cenba ca lo nu lo bavla'i spisa cu klama
   NESTS_LIVE = [(0, 32), (1, 64), (3, 140)]
     ## le stuna'u be pa cmima be `NESTS` .e le te kancu be lo nu rapli
     ##   .i ro valsi cu rinka pa nu tcidu ro le selci'a
@@ -177,6 +193,11 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   LETTERS_TYPED = "do klama .i mi sutra cadzu .i ti mo "
     ## lo lerfu poi se ciska
     ##   .i zo sutra cu cfari lo lerfu pe zo su
+  WAITS_TYPED = ["", "lo'u ", "zo lo'u si ", "zoi ", "zo zoi si ", "lu ", "to ", "si ", "sa "]
+    ## lo selci'a poi krasi zi'e poi se denpa ja se to'e curmi
+  TIMES_READ_MOST = 12
+    ## lo ni pa stuzi cu se tcidu ca lo nu pa valsi ba pa valsi cu klama
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 9
   READ_TYPED_MOST = 200
     ## lo stuzi poi se tcidu ca lo nu pa lerfu cu se ciska
     ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 150
@@ -729,7 +750,6 @@ func isSame(a, b: ReaderLive): bool =
   privateAccess(ItemLive)
   if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
       (a.is_ended, a.stop, a.openers.len) != (b.is_ended, b.stop, b.openers.len) or
-      a.refusals_tail != b.refusals_tail or
       a.items.len != b.items.len:
     return false
   for k in 0 ..< a.items.len:
@@ -822,6 +842,18 @@ suite "Internal: Live text":
     check piece.len == whole.len - 2
     check piece.mapIt(it.sign) == whole[2 .. ^1].mapIt(it.sign)
     check piece.mapIt((it.start, it.finish)) == whole[2 .. ^1].mapIt((it.start, it.finish))
+
+
+  test "Text whose later word changes a far judgement gives NIF of its parts read whole":
+    for text in TEXTS_JUDGED:
+      checkpoint text
+      let nif = text.nifEnded
+      check text.readEnded.toNif == nif  # le flalu pe le stedu be `live.nim`
+      for cut in 1 ..< text.len:
+        check text.readLive([cut]).nif == nif  # `judgedBefore` pe `live.nim`
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == nif  # `judgedBefore` pe `live.nim`
+      check live.is_grown  # `isClosingLohu` pe `prose.nim`
 
 
   test "Text built of words that reach back gives NIF of its parts read whole, and grows":
@@ -1070,6 +1102,34 @@ suite "Internal: Live text":
       checkpoint $reads[place]
       check reads[place].allIt(it == reads[place][0])  # `#1917`
       check reads[place][0] <= READ_TYPED_MOST  # `#1917`
+
+
+  test "Word behind one that waits or is refused at the start costs its own sentence":
+    for start in WAITS_TYPED:
+      checkpoint start
+      let text = start & textTyped(COUNTS_TYPED[^1])
+      var
+        live = initReaderLive()
+        first = 0
+      for last in text.cutsWords & @[text.len]:
+        discard live.push(text[first ..< last])
+        first = last
+      discard live.finish
+      check live.countRead <= TIMES_READ_MOST * text.len  # `settled` pe `live.nim`
+
+
+  test "Letter typed between two erased words far apart costs its own sentence":
+    var
+      text = "mi si do klama .i " & textTyped(COUNTS_TYPED[^1]) & " .i do si mi klama"
+      at = text.find(" .i ", text.len div 2) + 4
+      live = text.readEnded
+    for letter in LETTERS_TYPED:
+      let count_read = live.countRead
+      check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+      text.insert($letter, at)
+      inc at
+      check live.countRead - count_read <= READ_TYPED_MOST  # `judgedBefore` pe `live.nim`
+    check live.isSame(text.readEnded)  # `replace` pe `live.nim`
 
 
   test "Letter typed behind su leaves the text that su closed unread":
