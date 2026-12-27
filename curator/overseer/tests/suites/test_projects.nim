@@ -12,6 +12,7 @@ const  #  Fix header of fixture tests, and count of runs beside each other.
   HEADER = "discard \"\"\"\naction: run\ncmd: \"nim c --hints:off $options $file\"\n\"\"\"\n"
     ## Hold testament header of fixture tests.
   COUNT_RUNS = 200  ## Count short runs, since fault of threads shows in some alone.
+  COUNT_ROUNDS = 20  ## Count rounds of three runs, for same reason.
 
 
 
@@ -36,6 +37,30 @@ suite "Article IX":
     for k, directory in directories:
       let digit = $(k mod 10)
       check runs[k] == (directory & "\n" & digit & "\n", digit.parseInt)
+
+
+  test "run that ends is answered while other run beside it goes on":
+    # First run waits for file that third one makes, and third starts once second is answered.
+    #   So answer that waits for both runs leaves first waiting, until its patience of 2 s ends.
+    const scripts = [
+      "i=0; while [ ! -e made ] && [ $i -lt 40 ]; do sleep 0.05; i=$((i+1)); done; [ -e made ]",
+      "true", "touch made",
+    ]
+    proc captured(job: (string, int)): tuple[output: string, code: int] =
+      ## Run script of number in directory.
+      runCaptured(job[0], "sh", ["-c", scripts[job[1]]])
+    for _ in 1..COUNT_ROUNDS:
+      let root = createTempDir("delegations_", "_beside")
+      defer: removeDir(root)
+      let runs = (0..scripts.high).mapIt((root, it)).mapParallel(captured, threads = 2)
+      check runs.mapIt(it.code) == [0, 0, 0]
+
+
+  test "run that is held reads no input, so program that asks for it ends":
+    # `timeout` ends run that waits, since suite would otherwise wait with it.
+    let root = createTempDir("delegations_", "_input")
+    defer: removeDir(root)
+    check runCaptured(root, "timeout", ["5", "cat"]) == ("", 0)
 
 
   test "declared packages are read as lines, and only bare names count":
