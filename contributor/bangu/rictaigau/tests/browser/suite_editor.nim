@@ -6933,7 +6933,7 @@ proc runSuite() {.async.} =
       "` for `" & $top_unnamed & "`"
   # va'o lo nu ro linji cu jarco le klesi be vo'a po'o kei ro cmene cu klama gi'e cliva kansa le
   #     mlana
-  #   .i pa remoi zukte ka'e fasnu pu le nu katna gi'e fanta ri
+  #   .i pa drata zukte ka'e fasnu pu le nu katna gi'e fanta ri
   let entry = page.getElementById("editor")
   entry.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
   entry.keyed("Escape", "Escape", false, false)
@@ -6976,7 +6976,8 @@ proc runSuite() {.async.} =
   word_kept.caretedFramed
   discard word_kept.click()
   await frame.stilled
-  # le remoi nu cuxna cu muvdu no da gi'e se ki'u bo no nu muvdu cu ralte le gapru to `placedNow` toi
+  # ca le remoi nu cuxna no nu muvdu cu fasnu
+  #   .i se ki'u bo `placedNow` po'o cu ralte le gapru be le valsi
   discard word_kept.wordBeside.click()
   await frame.stilled
   # pa danre cu sisti lo nu jgari le linji pe le korbi to `caretHeld` toi
