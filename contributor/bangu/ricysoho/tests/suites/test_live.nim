@@ -155,7 +155,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     "zo zoi si klama su sa klama sa mi", "le'u lo'u le'u lo'u le'u sa lo'u le'u .i sa le'u",
     "zo lo'u si zoi zo .i zo le'u le'u", "zo zoi si b zoi le'u le'u zo si si",
     "lu zosu si si .i",  # zo su krasi pa jgena gi'e nenri pa selci'avla
-    "lo'u zo html zo le'u",  # zo le'u fanmo zo lo'u pu lo nu le selci'a cu fanmo
+    "lo'u zo html zo le'u do",  # zo le'u fanmo zo lo'u pu lo nu le selci'a cu fanmo
   ]
     ## pa selci'a poi lo nu jdice pa valsi pe ke'a cu ckini lo valsi poi clani se lidne ri
     ##   .i le nu jdice cu cenba ca lo nu lo bavla'i spisa cu klama
