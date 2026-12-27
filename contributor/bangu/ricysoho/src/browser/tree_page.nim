@@ -116,7 +116,6 @@ type
     text: string
     is_live: bool  ## xu le ju'agri cu zvati le selci'a ca
     is_read: bool  ## xu `parts` cu tcidu `text`
-    is_whole: bool  ## xu le romoi nu pixra cu vasru le mulno selci'a
     is_near: bool  ## xu le ju'agri cu jibni le se viska
     is_again: bool  ## xu le genturfa'i cu rapli tcidu le ju'agri poi pu se pixra
     parts: seq[Part]
@@ -129,6 +128,7 @@ type
     lines: seq[LineDrawn]
       ## ro da poi jdice le pixra be ro jufra
       ##   .i kunti va'o lo nu le jufra na se pixra kei .a lo nu le tarmi na du `Form.Bars`
+    count_rest: int  ## lo ni le selci'a poi na pu se tcidu cu clani ca le romoi nu pixra
     count_words: int  ## le te kancu be lo valsi pe `parts`
     count_errors: int  ## le te kancu be lo srera pe `parts`
 
@@ -809,7 +809,7 @@ proc arranged(id: int, is_whole: bool) =
       else: ""
     fresh = hung(id, origins, count)
   (own.bounds, own.shown) = (bounds, text)
-  own.is_whole = is_whole
+  own.count_rest = rest.len
   own.is_read = is_whole and text == own.text
   own.is_again = false
   own.rest.hidden = rest.len == 0
@@ -923,12 +923,18 @@ proc applied(change: JsObject) =
   STATE.held.ahead = min(STATE.held.ahead, STATE.held.ends.settle(at, text.linesNif))
 
 
-proc ended() {.async.} =
+proc ended(is_nested = false) {.async.} =
   ## le genturfa'i cu tcidu le fanmo be le ju'agri poi ri ralte ke'a
+  ##   .i va'o lo nu le selci'a cu cenba ca lo nu tcidu kei le papri na pixra le se tcidu
+  ##   .i ku'i va'o lo nu `is_nested` jetnu kei .e lo nu le cenba cu cmalu kei le papri cu pixra ri
+  ##   .i ki'u bo da'i pa prenu poi sutra ciska cu fanta ro nu pixra
   let id = STATE.held.id
   applied(await STATE.reader.finishLive)
   STATE.held.is_ended = true
-  if paragraph(id).is_live and paragraph(id).text.startsWith(STATE.held.text):
+  template text: untyped = paragraph(id).text
+    ## le ca selci'a be le ju'agri
+  let is_near = is_nested and STATE.held.text.isEditedBy(text, BYTES_PIECE)
+  if paragraph(id).is_live and (is_near or text.startsWith(STATE.held.text)):
     shown(id, is_whole = true)
 
 
@@ -937,9 +943,19 @@ proc readOne(id: int) {.async.} =
   ##   .i ri sisti va'o lo nu pa drata ju'agri cu lidne kei .a lo nu le selci'a cu cenba
   ##   .i ku'i pa selci'a poi zenba bu'u le fanmo po'o cu na sisti le nu pixra
   ##   .i se ki'u bo le tricu cu cnino ca lo nu le prenu cu sutra ciska
-  ##   .i va'o lo nu pa cmalu cenba cu galfi lo mulno pixra kei le pu pixra cu stali ca lo nu tcidu
+  ##
+  ## ni'o va'o lo nu pa cmalu cenba cu galfi le pu pixra kei le papri cu pixra pa pagbu be le se
+  ##     tcidu pa roi po'o
+  ##   .i la'e di'u cu fasnu ca lo nu le cenba .e pa bavla'i spisa ba'o se tcidu
+  ##   .i ki'u bo ro jufra poi se lidne ri cu mintu le pu jufra
+  ##   .i pa nu pixra ro spisa be pa clani ju'agri cu nitcu so'i temci
+  ##
+  ## ni'o va'o lo nu le cenba cu nenri pa clani jufra mu'u pa nu sitna kei le pu pixra cu stali
   ##   .i ki'u bo ro jufra poi nenri pa nu sitna poi na pu se fanmo cu da'i se pixra ta'i lo nu
   ##       sepli gi'e ba bo se basti pa jufra to `#859` toi
+  ##   .i ca la'e di'u pa cnino lerfu na sisti le nu tcidu
+  ##   .i ba bo ri basti pa pagbu be le se tcidu
+  ##   .i se ki'u bo no nu sutra ciska cu rinka lo nu le pixra na cenba
   ##
   ## ni'o ca lo nu benji kei le genturfa'i cu na tcidu le fanmo be le selci'a
   ##   .i se ki'u bo ro valsi cu nitcu lo temci poi na ckini le ni le ju'agri cu clani
@@ -950,12 +966,16 @@ proc readOne(id: int) {.async.} =
   let id_held = STATE.held.id
   if id_held >= 0 and id_held != id and not STATE.held.is_ended and paragraph(id_held).is_read:
     await ended()
+  template own: untyped = paragraph(id)
+    ## sinxa le ju'agri ki'u lo nu `let` cu fukpi ri
   let
-    text = paragraph(id).text
+    text = own.text
     ahead = if STATE.held.id == id: shared(STATE.held.text, text) else: 0
     behind = if STATE.held.id == id: sharedEnd(STATE.held.text, text, ahead) else: 0
     is_growing = STATE.is_streaming and id == STATE.order[^1] and text[^1] in Whitespace
-    is_edited = paragraph(id).is_whole and paragraph(id).shown.isEditedBy(text, BYTES_PIECE)
+    is_edited = own.count_rest <= BYTES_PIECE and own.shown.isEditedBy(text, BYTES_PIECE)
+    is_nested = is_edited and own.bounds.isEditedIn(own.shown, text, BYTES_PIECE)
+    finish = text.len - sharedEnd(own.shown, text, shared(own.shown, text))  # le fanmo be le cenba
   if STATE.held.id == id and STATE.held.is_ended and text.len - ahead - behind <= BYTES_PIECE:
     # pa cmalu cenba cu na rinka lo nu tcidu ro selci'a poi se lidne ri
     let change = await STATE.reader.replaceLive(ahead, STATE.held.text.len - behind,
@@ -971,19 +991,29 @@ proc readOne(id: int) {.async.} =
     STATE.held.id = id
     STATE.held.text = text[0 ..< ahead]
     STATE.held.is_ended = false
-  var count_pieces = 0
+  var
+    count_pieces = 0
+    is_shown = false  # pa pagbu be le se tcidu pu se pixra
   while STATE.held.text.len < text.len:
     let piece = text.pieceFrom(STATE.held.text.len)
     applied(await STATE.reader.pushLive(cstring(piece)))
     STATE.held.text.add piece
     inc count_pieces
-    if not paragraph(id).text.startsWith(STATE.held.text) or nextUnread() != id: return
-    if count_pieces > PIECES_WHOLE and STATE.held.text.len < text.len and
-        not paragraph(id).is_again:
-      if not is_edited: shown(id, is_whole = false)
-      counted()
+    let is_followed = is_nested and text.isEditedBy(own.text, BYTES_PIECE)
+    if nextUnread() != id or not (is_followed or own.text.startsWith(STATE.held.text)): return
+    let count_left = text.len - STATE.held.text.len
+    if count_left == 0 or own.is_again: continue
+    let is_due =
+      if is_edited:
+        not (is_nested or is_shown) and STATE.held.text.len >= finish + BYTES_PIECE and
+          count_left > PIECES_WHOLE * BYTES_PIECE
+      else: count_pieces > PIECES_WHOLE
+    if is_due:
+      shown(id, is_whole = false)
+      is_shown = true
+    if count_pieces > PIECES_WHOLE: counted()
   if is_growing: shown(id, is_whole = true)
-  else: await ended()
+  else: await ended(is_nested)
 
 
 proc readAll() {.async.} =

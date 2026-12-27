@@ -27,6 +27,7 @@
 ##   | `kept`        | lo ni re liste cu dunli bu'u le krasi .e le fanmo                           |
 ##   | `countBehind` | lo ni lo romoi jufra cu stali ca lo nu tcidu pa se galfi                    |
 ##   | `isEditedBy`  | xu pa selci'a cu jalge be lo nu lo cmalu cu se jmina pa drata               |
+##   | `isEditedIn`  | xu la'e di'u cu galfi pa clani jufra                                        |
 ##   | `isEdited`    | xu pa selci'a cu jalge be lo nu galfi pa drata                              |
 ##   |---------------|-----------------------------------------------------------------------------|
 ##
@@ -753,6 +754,19 @@ func isEditedBy*(before, after: string, most: int): bool =
   ## xu `after` cu jalge be lo nu pa selci'a poi clani su'e `most` cu basti pa pagbu be `before`
   let ahead = shared(before, after)
   after.len - ahead - sharedEnd(before, after, ahead) <= most
+
+
+func isEditedIn*(
+    bounds: openArray[Slice[int]], before, after: string, most: int
+): bool =
+  ## xu `after` cu jalge be lo nu galfi pa jufra poi clani zmadu `most`
+  ##   .i `bounds` cu stuzi ro jufra ne'i `before`
+  ##   .i pa cenba poi zvati le korbi be pa jufra cu galfi ri ji'a
+  let
+    ahead = shared(before, after)
+    finish = before.len - sharedEnd(before, after, ahead)
+  for bound in bounds:
+    if bound.len > most and bound.a <= finish and bound.b + 1 >= ahead: return true
 
 
 func isEdited*(before, after: string): bool =
