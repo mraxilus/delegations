@@ -43,8 +43,10 @@
 ## ni'o ro srera jgena to `srera` toi cu tanxe gi'e cmima `err`
 ##   .i le tanxe cu ciska lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e le javni poi sisti bu'u
 ##       le stuzi
-##   .i lo cmene be le tanxe cu liste ro genvla poi le gerna ka'e tcidu ke'a bu'u le stuzi to
-##       `nitcu` toi
+##   .i lo cmene be le tanxe cu cusku le srera ta'i lo sampu jufra gi'e liste ro selma'o poi le gerna
+##       ka'e tcidu ke'a bu'u le stuzi to `nitcu` toi
+##   .i ro valsi be le tanxe cu krasi pa `Notice` pe `crier` to `faults.nim` pe `ricysoho` .e
+##       `#1532` toi
 ##   .i lo srejge poi vasru no valsi cu selxra pa karda pe vo'a bu'u lo stuzi pe vo'a
 ##
 ## ni'o ro pagbu poi no genvla cu vasru ke'a to `rivbi` toi cu karda gi'e cmima `off`
@@ -71,7 +73,8 @@
 
 import std/[options, sets, strutils, tables, unicode]
 
-import ricysoho/[dictionary, grammar, nif, nif_read, prose, selmaho, tanru, terms]
+import crier
+import ricysoho/[faults, grammar, nif, nif_read, prose, selmaho, tanru, terms]
 
 from ./editor import LINE_DEEP
 
@@ -83,21 +86,14 @@ type  # lo klesi pe le pixra be lo tricu
     Word  ## lo karda pe pa genvla
     Unread  ## lo karda pe pa pagbu poi no genvla cu vasru ke'a
 
-  Level* {.pure.} = enum  ## lo se jdice be pa selpu'i
-    Fine  ## no da cu srera
-    Error
-      ## lo srera
-      ##   .i no valsi poi ba se ciska cu cikre ke'a
-    Incomplete
-      ## le selci'a cu drani gi'e denpa lo valsi
-      ##   .i lo valsi poi ba se ciska cu ka'e mulgau le selci'a
-    Note
-      ## no da cu srera
-      ##   .i ku'i le gerna cu tcidu no valsi pe le pagbu
-
   Place* = object  ## lo tanxe .a lo karda vu'o poi le pixra cu punji ke'a
     kind*: KindPlace
-    level*: Level = Level.Fine
+    group*: Option[GroupNotice]
+      ## le se jdice be le srera .a le pagbu poi na se tcidu
+      ##   .i `Manual` cu srera
+      ##   .i `Incomplete` cu denpa lo valsi poi ba se ciska
+      ##   .i `Note` na srera
+      ##   .i ri kunti va'o lo nu no da cu srera
     start*: int = -1
       ## le stuzi poi le pamoi valsi pe le karda cu krasi bu'u ke'a
       ##   .i li ni'u 1 va'o lo nu le selpu'i cu tanxe
@@ -121,7 +117,7 @@ type  # lo klesi pe le pixra be lo tricu
       ## lo du'u le karda cu vasru xo kau valsi
       ##   .i li 0 va'o lo nu le selpu'i cu tanxe
 
-  Bracket* = tuple[first, last: int, label: string, level: Level]
+  Bracket* = tuple[first, last: int, label: string, group: GroupNotice]
     ## lo linji poi selxra ne'a lo karda pe lo javni poi ca'o kalri
     ##   .i `first` .e `last` cu namcu lo karda
 
@@ -178,22 +174,21 @@ const  # lo stodi pe le pixra be lo tricu
     ## lo tcita be lo genvla poi le gerna ka'e tcidu ke'a ca lo nu sisti to `nif.nim` toi
   TAG_UNREAD = "rivbi"  ## lo tcita be lo pagbu poi no genvla cu vasru ke'a to `nif.nim` toi
   TAG_QUOTING = ["ZOI"]  ## lo klesi be lo genvla poi ke'a sitna le cimoi lerpoi pe vo'a
-  CLASSES_LEVEL: array[Level, string] = ["", " err", " inc", ""]
+  CLASSES_GROUP: array[GroupNotice, string] = [
+    GroupNotice.Manual: " err",
+    GroupNotice.Auto: "",
+    GroupNotice.Note: "",
+    GroupNotice.Incomplete: " inc",
+  ]
     ## lo cmene be lo klesi pe `CSS` be'o poi lidne ro se jdice
+    ##   .i `Auto` cu zvati le pixra no roi ki'u lo nu no samtci cu cikre pa jufra
   LABEL_INCOMPLETE = "na mulno"
     ## lo cmene be lo srejge poi na mulno
     ##   .i `Architect` cuxna ke'a bu'u `#1124`
   HEIGHT_BRACKET = 30  ## lo ni lo linji poi selxra ne'a lo karda cu rajycla
-  REASONS_NOTE = [RefusalText.Su.spelling, RefusalText.Erasure.spelling,
-      RefusalText.Faho.spelling]
-    ## lo cmene be lo velru'e poi na srera
-    ##   .i ro velru'e cu zvati le liste pe `nif.nim`
-  WAITING_END = [
-    (RefusalText.Quotation.spelling, Selmaho.Zo), (RefusalText.Construct.spelling, Selmaho.Zei),
-    (RefusalText.Construct.spelling, Selmaho.Bahe), (RefusalText.Construct.spelling, Selmaho.Sa),
-  ]
-    ## lo velru'e ce'o lo selma'o be lo valsi poi denpa lo bavla'i valsi
-    ##   .i va'o lo nu le valsi cu fanmo le selci'a kei le pagbu cu na mulno
+  CLASSES_JOINED = [$Selmaho.Zei, $Selmaho.Bu]
+    ## lo cmene be lo selma'o poi jorne re valsi pu lo nu le gerna cu tcidu ri
+    ##   .i no ri cu mapti pa stuzi poi le gerna cu sisti bu'u ke'a
 
 
 
@@ -362,56 +357,77 @@ func stopShown(label: LabelError, whole: Whole): int =
   if label.isDeep: min(label.stop, whole.last) else: label.stop
 
 
-func levelError(stop: int, whole: Whole): Level =
+func groupStop(stop: int, whole: Whole): GroupNotice =
   ## jdice lo du'u le srejge cu srera gi'a na mulno
   ##   .i va'o lo nu le stuzi cu zmadu le krasi be ro valsi kei le gerna pu tcidu ro valsi
   ##   .i se ki'u bo lo valsi poi ba se ciska cu ka'e mulgau le selci'a
-  if stop > whole.last: Level.Incomplete else: Level.Error
+  if stop > whole.last: GroupNotice.Incomplete else: GroupNotice.Manual
 
 
-func linesError(node: NodeNif, whole: Whole): tuple[lines: seq[string], title: string] =
+func wordBefore(whole: Whole, stop: int): string =
+  ## le romoi valsi poi cfari pu le stuzi `stop` .a lo kunti selci'a
+  var start = -1
+  for at in whole.words.keys:
+    if at < stop: start = max(start, at)
+  if start >= 0: whole.words[start] else: ""
+
+
+func faultStop(label: LabelError, whole: Whole): Fault =
+  ## le srera poi pa srejge cu cusku ke'a secau lo valsi be lo bangu
+  let stop = label.stopShown(whole)
+  result = Fault(level: stop.groupStop(whole), rule: label.rule, wanted: label.wanted,
+      reason: if label.isDeep: RefusalText.Depth else: RefusalText.Grammar,
+      is_end: stop notin whole.words)
+  for name in label.expected:
+    if name notin CLASSES_JOINED: result.classes.add name
+
+
+func titled(notice: Notice): string =
+  ## le sampu jufra poi cusku le srera ku'o .e ro selma'o poi mapti
+  if notice.expected_items.len == 0: notice.summary
+  else: notice.summary & " " & notice.expected_items.join(" ")
+
+
+func linesError(
+  label: LabelError, whole: Whole, language: Language
+): tuple[lines: seq[string], title: string] =
   ## cusku le se jdice be le srejge be'o .e le valsi poi zvati le stuzi ku'o .e ro javni poi se
   ##     denpa
   ##   .i va'o lo nu no javni cu se denpa kei cusku le javni poi sisti
   ##   .i va'o lo nu ji'a no genvla cu se denpa kei cusku lo nu du'e gensu'a cu vasru
+  ##   .i le re linji cu mintu ta'i ro bangu ki'u lo nu ri vasru lo cmene po'o
   let
-    label = node.labelError
     stop = label.stopShown(whole)
+    fault = label.faultStop(whole)
+    word = (if fault.is_end: whole.wordBefore(stop) else: whole.words[stop])
+    notice = fault.toNotice(word, language)
     head =
-      if stop.levelError(whole) == Level.Incomplete: LABEL_INCOMPLETE & " · " & $stop
-      elif stop in whole.words: "srera · " & whole.words[stop]
-      else: "srera · " & $stop
+      if notice.group == GroupNotice.Incomplete: LABEL_INCOMPLETE & " · " & $stop
+      elif fault.is_end: "srera · " & $stop
+      else: "srera · " & word
     rule =
-      if label.wanted.len > 0: "nitcu " & label.wanted.join(" ")
-      elif label.isDeep: LINE_DEEP
-      else: "ne'i " & label.rule
-    title =
-      if label.wanted.len > 0: "nitcu " & label.wanted.join(" ") & " · " & label.expected.join(" ")
-      elif label.isDeep: REASONS_UNIT[RefusalText.Depth][Language.Lojban]
-      else: "nitcu " & label.expected.join(" ")
-  (@[head.clipped(LABEL_MOST), rule], title)
+      if notice.expected.isSome: "nitcu " & notice.expected.get
+      elif fault.reason == RefusalText.Depth: LINE_DEEP
+      else: "ne'i " & notice.rule
+  (@[head.clipped(LABEL_MOST), rule], notice.titled)
 
 
-func levelUnread(node: NodeNif, whole: Whole): Level =
-  ## jdice le se jdice be pa pagbu poi no genvla cu vasru ke'a ja'i le velru'e .e le stuzi pe ke'a
-  ##   .i zo su .e lo nu vimcu .e zo fa'o cu na srera
-  ##   .i lo valsi poi denpa lo bavla'i valsi gi'e fanmo le selci'a cu na mulno
-  ##   .i zo lo'u poi no zo le'u fanmo ke'a cu na mulno
-  ##   .i ro drata pagbu cu srera
+func faultUnread(node: NodeNif, whole: Whole): Fault =
+  ## le krinu be lo nu no genvla cu vasru pa pagbu be'o .e le se jdice be le pagbu
+  ##   .i le velru'e cu pamoi panzi le jgena
+  ##   .i le krinu be lo nu to'e curmi le valsi cu ka'e remoi
   let words = node.words
-  if words.len == 0 or node.children.len == 0: return Level.Error
-  let reason = node.children[0].text
-  if reason in REASONS_NOTE: return Level.Note
-  if reason == RefusalText.Stream.spelling:
-    let is_after_end = node.children.len > 1 and node.children[1].kind == KindNif.Identifier and
-        node.children[1].text == Refusal.Faho.spelling
-    return (if is_after_end: Level.Note else: Level.Error)
-  let last = words[^1].letters.said.selmaho
-  if reason == RefusalText.Quotation.spelling and words.len == 1 and last == some(Selmaho.Lohu):
-    return Level.Incomplete
-  if words[^1].start == whole.last and last.isSome and (reason, last.get) in WAITING_END:
-    return Level.Incomplete
-  Level.Error
+  result = Fault(level: GroupNotice.Manual, reason: RefusalText.Stream)
+  for k in 0 ..< min(node.children.len, 2):
+    template name: untyped = node.children[k].text
+      ## sinxa le cmene ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
+    for stage in RefusalText:
+      if k == 0 and stage.spelling == name: result.reason = stage
+    for refusal in Refusal:
+      if k == 1 and refusal.spelling == name: result.refusal = some(refusal)
+  if words.len > 0:
+    result.level = toGroupNotice(result.reason, result.refusal, words[^1].letters.said,
+        words.len == 1, words[^1].start == whole.last)
 
 
 func whole*(parts: openArray[NodeNif]): Whole =
@@ -432,7 +448,7 @@ func whole*(parts: openArray[NodeNif]): Whole =
   for part in parts: walk(part, result, labels)
   for label in labels:
     let stop = label.stopShown(result)
-    if stop.levelError(result) == Level.Error: result.stops.incl stop
+    if stop.groupStop(result) == GroupNotice.Manual: result.stops.incl stop
 
 
 
@@ -445,23 +461,24 @@ func columnX*(k: int): int =
 
 func card(
   kind: KindPlace, cards: var seq[Place], lines: seq[string], title: string, count: int,
-  start: int, level: Level,
+  start: int, group: Option[GroupNotice],
 ): tuple[height, x, index: int, is_card: bool] =
   ## punji lo karda le bavla'i sraji pagbu gi'e dunda le karda ta'i lo selpu'i poi cnita le tanxe pe
   ##     le karda
   let column = cards.len
-  cards.add Place(kind: kind, level: level, start: start, x: columnX(column), first: column,
+  cards.add Place(kind: kind, group: group, start: start, x: columnX(column), first: column,
       last: column, lines: lines, title: title, parent: -1, words: count)
   (0, columnX(column), column, true)
 
 
-type Opening = tuple[opened, stop: int, rule: string, level: Level]
+type Opening = tuple[opened, stop: int, rule: string, group: GroupNotice]
   ## pa javni poi ca'o kalri bu'u lo stuzi poi le gerna cu sisti bu'u ke'a
   ##   .i `opened` .e `stop` cu stuzi
 
 
 func placed(
-  node: NodeNif, cards, boxes: var seq[Place], whole: Whole, openings: var seq[Opening]
+  node: NodeNif, cards, boxes: var seq[Place], whole: Whole, openings: var seq[Opening],
+  language: Language,
 ): tuple[height, x, index: int, is_card: bool] =
   ## punji lo karda pe le jgena ta'i le porsi
   ##   .i ba bo punji le tanxe pe le jgena lo gapru be le karda
@@ -482,15 +499,18 @@ func placed(
         elif node.children.len > 1 and node.children[1].kind == KindNif.Identifier:
           node.children[0].text & " · " & node.children[1].text
         else: node.children[0].text
-      title = (if letters.runeLen > LETTERS_MOST: letters else: "")
       words = node.words
       start = (if words.len > 0: words[0].start else: -1)
-      level =
-        if is_unread: node.levelUnread(whole)
-        elif start in whole.stops: Level.Error
-        else: Level.Fine
+    var
+      titles = (if letters.runeLen > LETTERS_MOST: @[letters] else: @[])
+      group = (if start in whole.stops: some(GroupNotice.Manual) else: none(GroupNotice))
+    if is_unread:
+      let notice = node.faultUnread(whole).toNotice(letters, language)
+      titles.add notice.titled
+      group = some(notice.group)
     return card(if is_unread: KindPlace.Unread else: KindPlace.Word, cards,
-        @[letters.clipped(LETTERS_MOST), stage, node.span], title, words.len, start, level)
+        @[letters.clipped(LETTERS_MOST), stage, node.span], titles.join(" · "), words.len, start,
+        group)
   var
     under: seq[tuple[height, x, index: int, is_card: bool]]
     height = -1
@@ -498,25 +518,25 @@ func placed(
   for k in 0 ..< node.children.len:
     template child: untyped = node.children[k]  # lo drata cmene to `let` fukpi le mulno toi
     if not child.isCompound or child.text == TAG_EXPECTS: continue
-    let kid = child.placed(cards, boxes, whole, openings)
+    let kid = child.placed(cards, boxes, whole, openings, language)
     if kid.height < 0: continue
     under.add kid
     height = max(height, kid.height)
     sum += kid.x
   let is_error = node.text == TAG_ERROR
-  var level = Level.Fine
+  if under.len == 0 and not is_error: return (-1, 0, -1, false)
+  var
+    group = none(GroupNotice)
+    error: tuple[lines: seq[string], title: string]
   if is_error:
     let label = node.labelError
-    level = label.stopShown(whole).levelError(whole)
-    if label.opened < label.stop: openings.add (label.opened, label.stop, label.rule, level)
-  if under.len == 0:
-    if not is_error: return (-1, 0, -1, false)
-    let error = node.linesError(whole)
-    return card(KindPlace.Error, cards, error.lines, error.title, 0, -1, level)
-  var box = Place(kind: (if is_error: KindPlace.Error else: KindPlace.Rule), level: level,
+    group = some(label.stopShown(whole).groupStop(whole))
+    error = label.linesError(whole, language)
+    if label.opened < label.stop: openings.add (label.opened, label.stop, label.rule, group.get)
+    if under.len == 0: return card(KindPlace.Error, cards, error.lines, error.title, 0, -1, group)
+  var box = Place(kind: (if is_error: KindPlace.Error else: KindPlace.Rule), group: group,
       x: sum div under.len, height: height + 1, first: int.high, last: -1, parent: -1)
   if is_error:
-    let error = node.linesError(whole)
     box.lines = error.lines
     box.title = error.title
   else:
@@ -536,7 +556,7 @@ func placed(
   (box.height, box.x, index, false)
 
 
-func laidOut*(node: NodeNif, whole: Whole): PartDrawn =
+func laidOut*(node: NodeNif, whole: Whole, language: Language): PartDrawn =
   ## punji ro selpu'i pe pa pagbu
   ##   .i ro valsi cu selxra pa karda ne'i lo rajypau pe vo'a bu'u le dzikoi
   ##   .i ba bo ro jgena cu selxra pa tanxe noi gapru le selpu'i pe lo panzi be le jgena
@@ -549,7 +569,7 @@ func laidOut*(node: NodeNif, whole: Whole): PartDrawn =
   var
     cards, boxes: seq[Place]
     openings: seq[Opening]
-  let root = node.placed(cards, boxes, whole, openings)
+  let root = node.placed(cards, boxes, whole, openings, language)
   if root.height < 0: return PartDrawn(width: 2 * MARGIN, height: 2 * MARGIN)
   let foot = MARGIN + root.height * ROW
   for k in 0 ..< cards.len: cards[k].y = foot
@@ -565,16 +585,16 @@ func laidOut*(node: NodeNif, whole: Whole): PartDrawn =
       if cards[k].start < opening.opened or cards[k].start >= opening.stop: continue
       if first < 0: first = k
       last = k
-    if first >= 0: brackets.add (first, last, "ne'i " & opening.rule, opening.level)
+    if first >= 0: brackets.add (first, last, "ne'i " & opening.rule, opening.group)
   PartDrawn(places: cards & boxes, brackets: brackets,
       width: 2 * MARGIN + COLUMN * max(cards.len, 1),
       height: foot + HEIGHT_CARD + MARGIN + (if brackets.len > 0: HEIGHT_BRACKET else: 0))
 
 
-func laidOut*(node: NodeNif): PartDrawn =
+func laidOut*(node: NodeNif, language: Language): PartDrawn =
   ## punji ro selpu'i pe pa pagbu poi selxra po'o
   ##   .i le datni cu se cpacu le pagbu po'o
-  node.laidOut([node].whole)
+  node.laidOut([node].whole, language)
 
 
 
@@ -609,7 +629,7 @@ func marks*(part: PartDrawn, view: Slice[int]): string =
         of KindPlace.Rule, KindPlace.Error: (if is_card: "card" else: "box")
         of KindPlace.Word: "card"
         of KindPlace.Unread: "card off"
-      error = CLASSES_LEVEL[at.level]
+      error = (if at.group.isSome: CLASSES_GROUP[at.group.get] else: "")
     var group = "<g>"
     if at.title.len > 0: group.add "<title>" & at.title.escaped & "</title>"
     group.add rectangle(left, at.y, WIDTH_PLACE, (if is_card: HEIGHT_CARD else: HEIGHT_BOX),
@@ -630,7 +650,7 @@ func marks*(part: PartDrawn, view: Slice[int]): string =
       right = part.places[bracket.last].x + WIDTH_PLACE div 2
       top = part.places[bracket.first].y + HEIGHT_CARD + 4
     if not view.isWithin(left, right): continue
-    marks.add "<g class=\"span" & CLASSES_LEVEL[bracket.level] & "\"><polyline points=\"" &
+    marks.add "<g class=\"span" & CLASSES_GROUP[bracket.group] & "\"><polyline points=\"" &
         $left & "," & $top & " " & $left & "," & $(top + 8) & " " & $right & "," & $(top + 8) &
         " " & $right & "," & $top & "\"/>" &
         mark((left + right) div 2, top + 22, bracket.label, "t m s") & "</g>"
@@ -678,7 +698,7 @@ func readParts(module: string): seq[NodeNif] =
     if node.isCompound: result.add node
 
 
-func drawn*(nif, tail: string): DrawingLive =
+func drawn*(nif, tail: string, language: Language): DrawingLive =
   ## ciska lo pixra be ro pagbu be le ca selci'a be fi `NIF`
   ##   .i ba bo ciska lo pixra be ro pagbu be le rebla noi ca'o kalri
   ##   .i ro pagbu cu selxra pa `figure`
@@ -695,15 +715,15 @@ func drawn*(nif, tail: string): DrawingLive =
     let
       is_open = k >= parts.len
       node = (if is_open: opened[k - parts.len] else: parts[k])
-      part = node.laidOut(whole)
+      part = node.laidOut(whole, language)
     for place in part.places:
       case place.kind
       of KindPlace.Word: result.count_words += place.words
       of KindPlace.Unread: result.count_unread += place.words
       of KindPlace.Error, KindPlace.Rule: discard
       if place.kind in {KindPlace.Error, KindPlace.Unread}:
-        if place.level == Level.Error: inc result.count_errors
-        if place.level == Level.Incomplete: inc result.count_incomplete
+        if place.group == some(GroupNotice.Manual): inc result.count_errors
+        if place.group == some(GroupNotice.Incomplete): inc result.count_incomplete
     let label = "le " & $(k + 1) & "moi pagbu" & (if is_open: " · ca'o kalri" else: "") &
         ": " & node.text.spoken
     result.html.add "<figure class=\"part" & (if is_open: " open" else: "") & "\">" &
@@ -715,8 +735,9 @@ func drawn*(nif, tail: string): DrawingLive =
       (if opened.len > 0: " · " & $opened.len & " pagbu poi ca'o kalri" else: "")
 
 
-func figure*(nif: string): tuple[name: string, part: PartDrawn] =
+func figure*(nif: string, language: Language): tuple[name: string, part: PartDrawn] =
   ## punji le tricu be pa ju'agri poi `nif` cu linji ke'a ne'i le selci'a be fi `NIF`
+  ##   .i `language` cu bangu le sampu jufra be ro srera
   ##   .i ro linji cu vasru pa jgena po'o
   ##   .i le tricu cu se pixra ta'i ro valsi pe le ju'agri po'o
   ##   .i ki'u bo le papri cu tcidu ro ju'agri ta'i lo nu sepli to `#1277D4` toi
@@ -725,4 +746,4 @@ func figure*(nif: string): tuple[name: string, part: PartDrawn] =
   let nodes = (VERSION & "\n" & nif).readParts
   doAssert nodes.len == 1, "Line of NIF should hold tree of one paragraph; got `" & $nodes.len &
     "` nodes."
-  (nodes[0].text.spoken, nodes[0].laidOut)
+  (nodes[0].text.spoken, nodes[0].laidOut(language))
