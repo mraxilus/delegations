@@ -4434,11 +4434,16 @@ ni'o **pa lerfu poi se ciska cu rinka lo nu le jufra poi cenba po'o cu se pixra*
 
 ni'o **pa linji pe le tricu cu porpi bu'u le korbi be le papri po'o** to `#1920` toi
     Verified by `browser/suite_tree.nim`.
-  .i se ki'u bo le selci'a .e le tricu cu pilno le mulno ni le papri cu ganra
+  .i se ki'u bo ro pagbu be le papri cu pilno le mulno ni ri cu ganra
+      Verified by `browser/suite_tree.nim`.
   .i ki'u bo pa linji poi porpi cu katna ro linji poi cnita lo valsi
   .i ku'i pa cnino linji pe le selci'a cu rinka ji'a pa cnino linji pe le tricu
-  .i le prosa .e le pixra be lo temci cu na ganra zmadu `1180px`
+  .i ro korbi cu lamji lo mintu linji va'o ro ni le vidni cu ganra
+  .i ku'i pa linji be lo prosa cu na ganra zmadu `1116px` Verified by `browser/suite_tree.nim`.
   .i ki'u bo pa clani linji be lo prosa cu nandu fi lo nu tcidu
+  .i lo prosa cu vasru ji'a lo notci be lo srera
+  .i le remoi nu cipra le papri cu fasnu ne'i pa ganra canko to `WINDOW_REFUSED` toi
+  .i ki'u bo pa cmalu canko cu mipri lo javni pe lo ganra vidni po'o
   .i jdima fa lo nu le te kancu be lo valsi cu darno le batke ca lo nu le vidni cu ganra
 
 ni'o **ro jufra poi darno le se viska cu selci'a po'o** Verified by `browser/suite_tree.nim`.
