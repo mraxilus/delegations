@@ -9,7 +9,10 @@
 
 import std/[asyncjs, jsffi, math, options, sequtils, strutils]
 
+from ricysoho/samples import TEXT_TALE
+
 import ../../src/browser/text_layers
+from ../../src/browser/opening import LENGTH_OPENED, plain
 import ./[report, samples]
 
 
@@ -37,6 +40,8 @@ const  # lo stodi pe le cipra
   SENTENCE_LONG = "mi klama le zarci poi barda gi'e melbi"  ## pa jufra poi clani re linji
   LETTERS_GONE = 100  ## le klani be lo lerfu poi pa nu vimcu ne'i pa ju'agri cu vimcu ke'a
   WIDTH_PHONE = cstring("340px")  ## le ni ganra be le se ciska bu'u pa fonxa
+  HEIGHT_OPENED = 600.0  ## le ni clani be le pagbu be le se ciska be'o poi le cipra cu tcidu ke'a
+  WORDS_OPENED_LEAST = 30  ## le traji cmalu klani be lo valsi poi le cipra cu tcidu to `IX.3` toi
   FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
@@ -259,6 +264,22 @@ proc node(selector: cstring): JsObject = DOCUMENT.querySelector(selector)
   ## le pamoi dacti poi mapti `selector`
 
 
+proc openedAgain() {.importjs: "(function() { var s = document.createElement('script'); " &
+  "s.text = document.querySelector('.text script').text; document.head.append(s); s.remove(); " &
+  "})()".}
+  ## za'u re'u gunka le samtci poi jarco le selci'a pu lo nu le papri cu bredi
+proc wordsPlaced(host: JsObject, high: float): seq[cstring] {.importjs: "(function(h, m) { " &
+  "var o = h.getBoundingClientRect(), out = [], n; " &
+  "var w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); while ((n = w.nextNode())) { " &
+  "for (var f of n.data.matchAll(/\\S+/g)) { var r = document.createRange(); " &
+  "r.setStart(n, f.index); r.setEnd(n, f.index + f[0].length); " &
+  "var c = r.getBoundingClientRect(); if (c.bottom - o.top > m) return out; " &
+  "out.push(f[0] + ' ' + (c.left - o.left).toFixed(1) + ' ' + (c.top - o.top).toFixed(1)); } } " &
+  "return out; })(#, #)".}
+  ## ro valsi pe `host` ge'u zi'e poi ke'a gapru `high` ku'o .e le stuzi be ro valsi
+  ##   .i le stuzi cu se kancu fi le krasi be `host`
+
+
 proc commanded(text: cstring) =
   ## kalri le liste gi'e sisku pa se zukte gi'e zukte ri
   discard node("#palette-open").click()
@@ -276,12 +297,21 @@ proc runSuite() {.async.} =
     report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
     failures = countFailures()
 
+  # le papri cu jarco le selci'a pu lo nu le samtci pe ri cu cfari to `opening.nim` toi
+  let editor = DOCUMENT.getElementById("editor")
+  expectThat $editor.textContent.to(cstring) == TEXT_TALE.replace("\n", ""),
+      "page shows first sample before its script runs"
+  expectThat editor.contentEditable.to(cstring) == "false", "box takes no letter that script loses"
   forgotten()
   stored(PREFIX_TEXTS & "1", 1, 0, TEXT_SECOND)
   stored(PREFIX_TEXTS & "2", 2, CARET_FIRST, TEXT_FIRST)
+  openedAgain()
+  expectThat $editor.textContent.to(cstring) == TEXT_FIRST,
+      "page shows newest text of writer before its script runs; got `" &
+      $editor.textContent.to(cstring) & "`"
   wiredPage()
   started(scriptText())
-  let editor = DOCUMENT.getElementById("editor")
+  expectThat editor.contentEditable.to(cstring) == "true", "box takes letters once script runs"
   expectThat current().text == TEXT_FIRST, "page starts with newest text of writer; got `" &
       $current().text & "`"
   await settled()
@@ -320,6 +350,35 @@ proc runSuite() {.async.} =
   expectThat is_kept_back, "page keeps text again once its place is empty; got `" &
       $textsKept(PREFIX_TEXTS) & "`"
   ended "Page starts with last text of writer and its caret, and keeps each edit"
+
+  # le pamoi pixra cu muvdu no valsi poi le papri pu jarco ke'a
+  #   .i pa clani linji cu se kruca ta'i le mintu ne'i le re selci'a
+  block:
+    let ahead = editor.cloneNode(false)
+    for width in [cstring"", WIDTH_PHONE]:
+      editor.style.width = width
+      ahead.style.width = width
+      ahead.innerHTML = cstring(plain(TEXT_TALE))
+      editor.before(ahead)
+      let placed = ahead.wordsPlaced(HEIGHT_OPENED)
+      ahead.remove()
+      scrolledTo(0)
+      drawn(Model(text: cstring(TEXT_TALE), is_moved: true, is_placed: true),
+          none((int, int, bool)))
+      let placed_first = editor.wordsPlaced(HEIGHT_OPENED)
+      expectThat placed.len > WORDS_OPENED_LEAST and placed == placed_first, "first drawing " &
+          "keeps place of each word; got `" & $placed_first.len & "` of `" & $placed.len &
+          "` words at width `" & $width & "`"
+      await settled()
+    editor.style.width = cstring""
+  # pa clani linji cu se katna ba pa mulno valsi
+  let ahead = editor.cloneNode(false)
+  ahead.innerHTML = cstring(plain((TEXT_FIRST & " ").repeat(LENGTH_OPENED)))
+  let opened_long = $ahead.textContent.to(cstring)
+  expectThat opened_long.len in LENGTH_OPENED div 2 .. LENGTH_OPENED and
+      opened_long.splitWhitespace.allIt(it in TEXT_FIRST.split(' ')), "page shows start of long " &
+      "text alone before its script runs; got `" & $opened_long.len & "` letters"
+  ended "Page shows text before its script runs, and its first drawing moves no word of it"
 
   # le samtci na curmi lo nu ralte ze'a pa temci
   #   .i ba ri le papri cu ciska le mintu vreji gi'e cupra no drata vreji
