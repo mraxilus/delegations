@@ -2694,6 +2694,18 @@ ni'o **lo ju'agri cu du lo selci'a pe pa jgena po'u `p`
   .i lo brale'u cu stali
   .i ki'u bo `CLL 3.9` skicu lo brale'u ta'i lo sinxa be lo nu basna
 
+ni'o **pa pagbu be lo pemci pe `Alice` cu du pa ju'agri gi'e ralte ro linji pe vo'a to `#1432` toi**
+  .i le papri cu ciska re linji ne'i pa jgena po'u `p`
+  .i va'o da'i lo nu ro le jgena cu du pa ju'agri kei so'o jufra cu se katna
+  .i mupli fa le ju'agri poi krasi lu .i .oi lo kusru ci mei ni'a li'u
+  .i se ki'u bo ro jgena pe `OPENINGS_VERSE` cu du pa ju'agri
+      Verified by `suites/test_translations.nim`.
+  .i pa le pemci cu vasru no jgena po'u `p`
+  .i le pemci cu skicu lo rebla be lo smacu
+  .i ro linji pe le datnyvei cu linji le pemci
+  .i 39 lo 41 pemci pagbu cu se tcidu
+  .i le drata re pagbu cu vasru lo valsi poi le sanga cu clagau ke'a mu'u zoi gy. sta-a-asu .gy.
+
 ni'o lo stedu be le papri pe `Oz` cu cusku `UTF-8`
   .i ku'i le papri cu selci'a ja'i `Windows-1252` gi'e selga'i le tcidu
 
@@ -2704,16 +2716,16 @@ ni'o jdima fa lo nu `accent` pe `Oz` sinxa lo nu basna
   .i `Oz` sinxa ji'a lo nu basna kei poi na ralju mu'u zoi gy. jbìbì'o .gy.
   .i `CLL 3.9` to'e curmi lo nu lo nu basna kei poi ralju gi'e na drani cu zvati pa brivla
 
-ni'o **le genturfa'i cu tcidu 782 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe `Oz`**
+ni'o **le genturfa'i cu tcidu 743 lo 811 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe `Oz`**
   .i lo ju'agri pe `Oz` vasru ji'i 300 valsi
   .i lo ju'agri pe `Oz` zi'e poi traji lo ka ce'u clani cu vasru 2233 valsi
   .i se ki'u bo pa srera cu rinka lo nu le genturfa'i cu to'e curmi le mulno ju'agri
   .i le cipra cu cipra le re te kancu va'o lo nu le papri cu zvati
       Verified by `suites/test_translations.nim`.
-  .i ji'a le gerna na sisti bu'u 788 ju'agri pe `Alice` ca lo nu ro ju'agri cu se tcidu pa roi to
+  .i ji'a le gerna na sisti bu'u 749 ju'agri pe `Alice` ca lo nu ro ju'agri cu se tcidu pa roi to
       `#1382D6 b` toi
-  .i de'i `2026-12-25` pa samtci poi selzba sepi'o `-d:release` cu kancu la'e di'u
-  .i no cipra cu cipra le namcu po'u li 788
+  .i de'i `2026-12-27` pa samtci poi selzba sepi'o `-d:release` cu kancu la'e di'u
+  .i no cipra cu cipra le namcu po'u li 749
 
 ni'o **ro nu to'e curmi pe le xe fanva cu na'e mapti su'o javni be fi `CLL`
   .i lo pamoi stuzi poi le genturfa'i cu sisti bu'u ke'a jarco le javni**
@@ -5007,6 +5019,16 @@ ni'o **ro lojbo selgu'a pe `delegations` cu cpacu lo mupli pe vo'a fi `samples.n
   .i ki'u bo lo samtci poi tcidu po'o cu nitcu no mupli
   .i le genturfa'i cu tcidu ro valsi pe ro mupli to `#1382` toi
       Verified by `suites/test_samples.nim`.
+
+ni'o **ro jufra pe lo mupli cu krasi pa linji to `#1432` toi**
+  .i pa kunti linji cu lidne ro ju'agri
+  .i re kutle'u cu krasi ro drata linji
+  .i le lisri poi `Architect` dunda ke'a cu ponse le tarmi
+  .i `toLines` pe `tools/lines.nim` cu ciska ro drata mupli ta'i le tarmi
+  .i se ki'u bo le selci'a cu vasru ro le kutle'u Verified by `suites/test_samples.nim`.
+  .i no papri cu bilga lo nu jmina lo kutle'u
+  .i le papri pe lo tricu cu pilno `toLines` ji'a lo nu ciska la .alis.
+  .i ku'i pa linji pe lo pemci cu stali
 
 ni'o `Architect` dunda le lisri be lo cicyractu .e lo cakyrespa to `#1382` toi
   .i ci valsi .e pa jufra pe ri cu frica le se dunda

@@ -23,8 +23,8 @@ has that SHA-1.
 ## What changed
 
 **The prose is the article without its markup and its headings, with its paragraphs in the order of
-the article.** The rows give each change, in the order in which it is made. They do not change the
-text of a paragraph in other ways.
+the article.** The rows give each change, in the order in which it is made. They change no word of
+a paragraph.
 
 | Markup | What stays |
 | --- | --- |
@@ -38,5 +38,7 @@ text of a paragraph in other ways.
 | Heading line (`== ==`) | Nothing |
 | Mark of a list (`*`, `#`, `:` or `;`) that opens a line | The rest of the line |
 | Line with no text | Nothing, and each other line is one paragraph |
+| Paragraph | The same words, with a line for each sentence and an empty line before it |
 
-No program of this project writes this folder, so a new revision needs these steps again.
+No program of this project writes this folder, so a new revision needs these steps again. The
+routine `toLines` of `tools/lines.nim` does the last one.
