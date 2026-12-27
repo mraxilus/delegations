@@ -151,7 +151,9 @@
 ##   .i ro jufra poi se lidne ri cu stali
 ##   .i lo stuzi pe ri po'o cu cenba to `addShifted` pe `nif.nim` toi
 ##   .i jdima fa lo nu fukpi `NIF` pe ro jufra poi stali
-##   .i ku'i no valsi be ri cu se tcidu za'u re'u
+##   .i ku'i le pamoi valsi be le pamoi jufra po'o cu se tcidu za'u re'u
+##   .i pa nu sitna poi na se fanmo .a pa valsi poi se to'e curmi cu ka'e rinka lo nu tcidu lo pagbu
+##       poi darno to `startAgain` toi
 ##   .i pa pu jufra cu jorne va'o lo nu le pamoi valsi pe ri cu krasi pa pagbu be le selci'a va'o ro
 ##       prula'i kei .e lo nu no kravla poi lidne ri cu denpa .e lo nu no valsi poi se lidne ri cu
 ##       denpa lo pu valsi
@@ -351,7 +353,9 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
 
 
 const BYTES_AHEAD_MOST = 800
-  ## lo ni `replace` cu tcidu le selci'a poi se lidne le cnino spisa ku'o kei cu na zmadu le stodi
+  ## `replace` cu tcidu ji'i le stodi stuzi po'o le selci'a poi se lidne le cnino spisa
+  ##   .i ku'i pa jufra poi le jimte cu nenri ke'a cu mulno se tcidu
+  ##   .i ki'u bo ri ka'e jorne gi'e sfaile lo nu tcidu ro bavla'i jufra
   ##   .i se ki'u bo lo nu galfi noi cenba ro bavla'i jufra cu na rinka lo nu denpa ca lo clani
   ##   .i va'o lo nu no jufra poi pu se tcidu cu jorne kei `push` cu tcidu le selci'a poi na se
   ##       tcidu
@@ -1251,14 +1255,13 @@ func startAgain(reader: ReaderLive, at: int, is_cut: bool): int =
     dec k
   result = (if k >= 0: reader.items[k].start else: 0)
   if reader.is_ended: result = min(result, reader.start_ended)
-  # pa valsi poi se vimcu gi'a se to'e curmi le javni cu ka'e rinka lo nu le javni cu to'e curmi pa
-  #     valsi poi clani lidne ri
-  #   .i se ki'u bo lo nu vimcu le valsi cu rapkra le selci'a bu'u le pamoi be ro valsi poi se to'e
-  #       curmi
-  const refusals_rule = {RefusalText.Construct, RefusalText.Quotation}
+  # pa valsi poi se vimcu gi'a se to'e curmi le javni cu ka'e rinka lo nu pa valsi poi clani lidne ri
+  #     cu se vimcu gi'a se to'e curmi le javni
+  #   .i se ki'u bo lo nu galfi le valsi cu rapkra le selci'a bu'u le pamoi be ro valsi poi simsa ri
+  const refusals_rule = {RefusalText.Construct, RefusalText.Erasure, RefusalText.Quotation}
   var refusals = reader.refusals_tail
   for n in max(k, 0) ..< reader.items.len: refusals.incl reader.items[n].refusals
-  if card(refusals * (refusals_rule + {RefusalText.Erasure})) > 0:
+  if card(refusals * refusals_rule) > 0:
     for n in 0 ..< k:
       if card(reader.items[n].refusals * refusals_rule) == 0: continue
       result = min(result, reader.items[n].start)
