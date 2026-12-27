@@ -4282,6 +4282,12 @@ nearer to its place".
   CoMPAS3D it was 14 to 19 cm. Verified by the law "hands that are joined come to palm apart, off
   either side, and others stay".
 - **The correction of the guess goes smoothly over time**, and the hand itself may jolt.
+- **All windows of a dance keep one beat**, and a curve runs between the beats. A window reads ten
+  moments a second. Pictures asked at another rate each get a window that reads other frames than
+  its neighbour, and then the hands shake. On the blurred film, 18% of the hands jolted by over 15
+  cm from one picture to the next and back. With one beat, 4.5% do, and 12% in the pose that was set
+  by hand. On the clear film it went from 4.1 to 0.5%, and the wrists missed by no more than before
+  (measured 2026-12-27).
 - **No limb stays inside the other body.** Each limb and trunk is a line with a thickness, and two
   that may not meet push each other out. Flesh gives 2 cm before that counts. Verified by the law
   "limb that guess has in body comes out, and one that stands clear stays".
@@ -4336,6 +4342,10 @@ two seconds again for each moment, at ten moments a second.
 - Rejected: less trust for a reading whose hand the pose itself has hidden. A reading that is
   trusted at 93% or more is right in 75 to 87% of the cases behind a body. In sight, it is right in
   96 to 99%. But the lower trust moved the wrists by less than 1 mm.
+- Rejected: a mean over all windows that hold a moment. Windows of one beat agree within that
+  already, and no figure moved.
+- Rejected: a second start, where the reader and the network name one place and the model stands far
+  off it. Of 22 hands that were wrong so in both films, 21 stayed wrong.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: the spreads are set by hand, on another couple than the one of the table.
 - Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
