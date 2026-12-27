@@ -17,7 +17,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os]
+import std/[options, os, strutils]
 
 import ../pga_visualiser/[look, mesh]
 import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
@@ -31,10 +31,12 @@ import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
 const
   PATH_IMGUI* {.define: "visualiser.path_imgui".} = "../../dependencies/imgui"
 
-  PATH_IMGUI_ROOTED =
+  PATH_IMGUI_ROOTED = (
     if isAbsolute(PATH_IMGUI): PATH_IMGUI
     else: currentSourcePath().parentDir / PATH_IMGUI
+  ).replace('\\', '/')
     ## Resolve dependency against this file, as C compiler runs from elsewhere.
+    ##   `os` joins by separator of target, and compiler on Linux reads no `\` of Windows.
 
 {.passC: "-I" & PATH_IMGUI_ROOTED.}
 
@@ -46,12 +48,12 @@ const
 {.passC: "-DIMGUI_USE_WCHAR32".}
 
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
-{.compile: PATH_IMGUI_ROOTED / "imgui.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "imgui_draw.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "imgui_tables.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "imgui_widgets.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "backends/imgui_impl_sdl3.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "backends/imgui_impl_opengl3.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui_draw.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui_tables.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui_widgets.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_sdl3.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_opengl3.cpp".}
 {.compile: "gui_shim.cpp".}
 
 

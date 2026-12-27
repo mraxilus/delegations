@@ -286,6 +286,10 @@ proc glCreateContext*(window: Window): GlContext
   {.importc: "SDL_GL_CreateContext", header: HEADER, sideEffect.}
   ## Create OpenGL context for window and make it current.
 
+proc glGetProcAddress*(name: cstring): pointer
+  {.importc: "(void*)SDL_GL_GetProcAddress", header: HEADER, sideEffect.}
+  ## Find entry point of OpenGL in driver of machine, for context that is current; nil for none.
+
 proc glDestroyContext*(context: GlContext): bool
   {.importc: "SDL_GL_DestroyContext", header: HEADER, discardable, sideEffect.}
   ## Delete OpenGL context.

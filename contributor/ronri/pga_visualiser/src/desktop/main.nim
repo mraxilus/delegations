@@ -5680,6 +5680,7 @@ proc main() =
   let context = sdl3.glCreateContext(window)
   doAssert context != nil, &"SDL3 must make an OpenGL context; got `{sdl3.getError()}`."
   defer: sdl3.glDestroyContext(context)
+  gl.loadEntries()
   sdl3.glSetSwapInterval(if options.is_novsync: 0 else: 1)
   echo &"OpenGL: {gl.getString(gl.VERSION)}"
 
@@ -5757,4 +5758,16 @@ proc main() =
   else:
     runInteractive(window, renderer, options, panel, scene, camera)
 
-main()
+
+when not defined(guiapp): main()
+else:
+  proc mainUnseen() =
+    ## Run `main`, and write why it stopped where run that shows no window is read.
+    ##   Program without console has Nim show that in box, which nobody clicks in such run.
+    try: main()
+    except Exception as failure:
+      stderr.write "Error: " & failure.msg & "\n"
+      quit(1)
+
+  if "--hidden" in commandLineParams(): mainUnseen()
+  else: main()
