@@ -1297,6 +1297,8 @@ func readParts(
   let
     ending = (if parts_read.faho.isSome: parts_read.faho.get else: reading.units.len)
     texts = reading.units.toOpenArray(0, ending - 1).toTexts
+    # pa nu sitna cu denpa le famvla gi'e ka'e rinka lo nu raptcidu ro jufra
+    is_quoting = is_lohu or parts_read.lohus.len > 0 or parts_read.zois.len > 0
   for k in 0 ..< texts.len:
     let
       is_last = k == texts.high
@@ -1304,7 +1306,7 @@ func readParts(
     template read: untyped = chosen.read
       ## lo datcme be lo namcu pe ro pagbu poi se tcidu
     var
-      graded = charts.readGrammarParts(chosen.terminals, is_live and is_last)
+      graded = charts.readGrammarParts(chosen.terminals, is_live and is_last, is_quoting)
       tree = Node(is_terminal: false, number: 0)
     swap(tree.children, graded.parts)
     tree.remap(read, if is_last: ending else: texts[k].b + 1)

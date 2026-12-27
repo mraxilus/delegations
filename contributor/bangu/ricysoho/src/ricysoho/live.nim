@@ -1257,7 +1257,7 @@ func reopen(reader: var ReaderLive, start: int): ChangeNif =
   (reader.start, reader.start_tail, reader.ending) = (start, start, start)
   reader.tail = ""
   if reader.stop.isSome and reader.stop.get > start: reader.stop = none(int)
-  reader.charts = ChartsKept()
+  reader.charts.forgetSets
   reader.is_ended = false
 
 
@@ -1429,7 +1429,7 @@ func replace*(reader: var ReaderLive, first, last: int, piece: string): ChangeNi
     (reader.is_ended, reader.start_ended) = (true, start_ended)
     if stop.isSome: reader.stop = some(stop.get + shift)
     reader.openers.setLen(0)
-    reader.charts = ChartsKept()
+    reader.charts.forgetSets
     break
 
   # no pagbu cu jorne
