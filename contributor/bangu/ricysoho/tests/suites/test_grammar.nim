@@ -246,6 +246,10 @@ const  # lo stodi pe le cipra pe le gerna
     ## lo dzijimte be lo te kancu be lo cunso selci'a poi `readNested` cu tcidu pa nenri selci'a pe
     ##     ke'a to `Article IX.3` toi
   WORDS_NESTED_MOST = 60  ## lo rairterkancu be lo genvla pe pa cunso selci'a
+  COUNT_LONG = 160
+    ## lo te kancu be lo jufra pe pa nu sitna poi lo te kancu be lo genvla pe ke'a cu zmadu
+    ##     `TERMINALS_KEPT_MOST`
+  COUNT_EDITS_LONG = 5  ## lo te kancu be lo nu galfi pa jufra pe le nu sitna
   STRIDE_SWEPT = 5  ## lo te kancu be lo cunso selci'a poi jbini re nu `sweep` cu vimcu lo jalge
   COUNT_CHAINS = 400  ## lo te kancu be lo cunso selci'a poi jibni `DEPTH_MOST`
   COUNT_CHAINS_LEAST = 10
@@ -367,16 +371,16 @@ func leaves(node: Node): seq[int] =
   for child in node.children: result.add child.leaves
 
 
-func spans(node: Node, rule: string): seq[Slice[int]] =
-  ## liste lo selku'e be ro jgena pe `rule` be'o poi vasru su'o re valsi ku'o ja'i lo porsi be lo nu
-  ##     le jgena cu cfari
-  if node.is_terminal: return
 func leavesParts(terminals: openArray[Terminal]): seq[int] =
   ## liste le stuna'u pe ro genvla pe ro jgena poi `readGrammarParts` dunda ke'a
   ##   .i pa genvla poi zvati re jgena cu rapli
   for part in terminals.readGrammarParts.parts: result.add part.leaves
 
 
+func spans(node: Node, rule: string): seq[Slice[int]] =
+  ## liste lo selku'e be ro jgena pe `rule` be'o poi vasru su'o re valsi ku'o ja'i lo porsi be lo nu
+  ##     le jgena cu cfari
+  if node.is_terminal: return
   let leaves = node.leaves
   if node.rule == rule and leaves.len >= 2: result.add leaves[0] .. leaves[^1]
   for child in node.children: result.add child.spans(rule)
@@ -1506,6 +1510,32 @@ suite "Internal: Grammar":
       discard charts.readGrammarParts("lu mi klama li'u".terminalsStream.get)
       check charts.parts.parts.len == count_left  # `sweep`
       check charts.parts.count_terminals == 2 * count_left  # `readGrammarParts`
+
+
+  test "Edit of a quotation past limit of kept trees drops no sentence that it does not change":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    var sentences: seq[string]
+    for k in 0 ..< COUNT_LONG: sentences.add "mi" & " .e do".repeat(k) & " klama"
+    let
+      at = COUNT_LONG * 4 div 5  # le stuna'u pe le jufra poi se galfi
+      whole = ("lu " & sentences.join(" .i ")).terminalsStream.get
+    check whole.len > TERMINALS_KEPT_MOST
+    var charts: ChartsKept
+    discard charts.readGrammarParts(whole)
+    # pa nu galfi cu rinka re nu tcidu
+    #   .i le pamoi cu tcidu le selci'a poi selfa'o le se galfi
+    let count = charts.parts.parts.len
+    for n in 1 .. COUNT_EDITS_LONG:
+      sentences[at] = "do" & " .e mi".repeat(n) & " cu klama"  # le genvla be ri na se rapli
+      for last in [at, sentences.high]:
+        discard charts.readGrammarParts(
+          ("lu " & sentences[0 .. last].join(" .i ")).terminalsStream.get)
+      check charts.parts.parts.len == count + n  # `sweep`
+    # lo tricu poi no nu tcidu cu pilno ke'a cu se vimcu va'o lo nu le te kancu cu dukse
+    charts.parts.count_terminals = 3 * whole.len
+    discard charts.readGrammarParts(whole)
+    check charts.parts.parts.len == count + 1  # `sweep`
 
 
   test "Quotation nested near limit of depth gives tree whole reading gives, and none past limit":
