@@ -64,6 +64,9 @@ nim r --hints:off deps/delegations/curator/assayer/src/assayer.nim tests/test_ma
   override of one project, as `knoller`, first.
 - **Each project takes the module of its name, and the modules below it.** So `import crier` finds
   the project, and not a `crier.nim` that another search path of yours holds.
+- **A project can lag another one that it uses, and then not build at `#head`.** `koch check` names
+  each such project but `pga_benchmark` and `pga_visualiser`, and its next pull request takes the
+  change. Until then, name an earlier commit with `#<commit>`.
 - `pga_benchmark` and `pga_visualiser` also need the library `pga` on your search path. That
   library is in another repository, and it is no package yet.
 

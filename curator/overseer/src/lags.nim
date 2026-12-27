@@ -25,6 +25,8 @@
 ##   Lines, never finding.
 ##     Lag is work of project holding lock, which moves lock when it wants what changed.
 ##     Lock that lags builds as it did.
+##       Importer of repository builds project beside newest sibling instead, and project that
+##           breaks there is finding (`package.nim`).
 ##   `koch check` prints them against `origin/main`.
 ##     `start` hook prints same lines, since both print `noticesLag`.
 ##
@@ -85,14 +87,19 @@ func pathsCode(folder: string): seq[string] =
   for record in FILES_PROJECT: result.add MAGIC_EXCLUDE & folder & "/" & record
 
 
+proc itemsLock(lock: string): JsonNode =
+  ## Read items of lock, as object keyed by name of each.
+  ##   Lock that will not parse holds none, since `checkNimbleLock` reports it.
+  result = newJObject()
+  try:
+    let items = parseJson(lock){"items"}
+    if items != nil and items.kind == JObject: result = items
+  except CatchableError: discard
+
+
 proc itemsRepository*(path, lock: string): seq[Locked] =
   ## Read each item of lock whose address names folder of this repository, in order lock holds.
-  ##   Lock that will not parse names none, since `checkNimbleLock` reports it.
-  var node: JsonNode
-  try: node = parseJson(lock)
-  except CatchableError: return
-  if node.kind != JObject or node{"items"}.isNil or node["items"].kind != JObject: return
-  for name, item in node["items"]:
+  for name, item in lock.itemsLock:
     let address = item{"url"}.getStr
     if '?' notin address or address.trimmed != ADDRESS_REPOSITORY: continue
     var folder = ""
@@ -101,6 +108,12 @@ proc itemsRepository*(path, lock: string): seq[Locked] =
         folder = part[KEY_FOLDER.len .. ^1].decodeUrl.strip(chars = {'/'})
     if folder.len == 0: continue
     result.add Locked(lock: path, name: name, folder: folder, commit: item{"commit"}.getStr)
+
+
+proc isNamingOutside*(lock: string): bool =
+  ## Tell whether lock names package that other repository holds.
+  for _, item in lock.itemsLock:
+    if item{"url"}.getStr.trimmed != ADDRESS_REPOSITORY: return true
 
 
 proc readLags*(root, base: string): seq[Lag] =
@@ -158,8 +171,9 @@ func noticesLag*(lags: openArray[Lag], base: string): seq[string] =
   if result.len == 0: return
   result.insert(
     "Commits of `atlas.lock` that name folder of this repository and lag `" & base &
-      "`; they fail nothing, and project moves its lock when it wants what changed " &
-      "(GUIDE.md, How to add a dependency); run `atlas update <name>` there before " &
+      "`; they fail nothing while project builds beside rest of tree (`koch check-package`), " &
+      "and project moves its lock when it wants what changed (GUIDE.md, How to add a " &
+      "dependency); run `atlas update <name>` there before " &
       "`atlas install`, since clone lacks later commit:",
     0,
   )
