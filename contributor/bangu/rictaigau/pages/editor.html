@@ -42,35 +42,37 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
    .i ji'a ri jarco pa karda poi le liste cu kalri ke'a
-   .i ri cpana le se viska gi'e se ki'u bo stali ca lo nu le papri cu muvdu
-   .i `--view-top` .e `--view-height` cu klama `viewFitted`
+   .i ri clani le mulno se viska gi'e pencu le pritu
+   .i se ki'u bo ri stali ca lo nu le papri cu muvdu
+   .i ri ponse pa sirji korbi po'o ki'u lo nu pa mlana poi simsa pa tanxe cu simsa pa preti
+   .i `--view-top` .e `--view-foot` cu klama `viewFitted`
    .i ki'u bo le jbobatke pe pa fonxa cu ka'e gapru le dizlo be le papri
-   .i le se ciska cu cpacu lo kunti stuzi le pritu to `.behind` pu cuxna lo nu na go'i toi
+   .i le re namcu cu galfi le se vasru po'o
+   .i ki'u bo pa nu srera smadi cu katna no mlana
+   .i le linji poi gapru le selci'a cu cpacu lo kunti stuzi le pritu
+   .i ji'a le se ciska cu go'i to `.behind` pu cuxna lo nu na go'i toi
    .i le re ni ganra cu cenba no roi
    .i ki'u bo ro nu cenba pa namcu poi le papri cu dunda ke'a cu rinka lo nu ro dacti be ri cu se
        jarco za'u re'u */
 .page { --side: clamp(196px, 42vw, 400px); --side-structure: clamp(196px, 46vw, 640px); }
-.side { position: fixed; right: 0; width: var(--side); display: none;
-  top: calc(var(--view-top, 0px) + var(--head)); flex-direction: column;
-  height: calc(var(--view-height, 100vh) - var(--head)); container-type: inline-size;
-  background: var(--surface); border: solid var(--edge); border-width: 1px 0 0 1px;
-  border-radius: 12px 0 0 0; box-shadow: -4px 0 20px rgba(26, 33, 48, .05); }
-.page { --head: 52px; }
-.page.sided .side { display: flex; }
+.side { position: fixed; inset: 0 0 0 auto; z-index: 20; width: var(--side); display: none;
+  flex-direction: column; padding: var(--view-top, 0px) 0 var(--view-foot, 0px);
+  container-type: inline-size; background: var(--surface); border-left: 1px solid var(--edge); }
+.page.sided .side { display: flex; animation: slid .18s ease-out; }
+@keyframes slid { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .page.sided .side { animation: none; } }
 .page.structured .side { width: var(--side-structure); }
+.page.sided .bar { padding-right: calc(var(--side) + 16px); }
+.page.structured .bar { padding-right: calc(var(--side-structure) + 16px); }
 /* le se ciska cu se katna ba lo nu le mlana cu se pixra to `placedLater` toi */
 .page.cut .work { padding-right: calc(var(--side) + 20px); }
 .page.cut.deep .work { padding-right: calc(var(--side-structure) + 20px); }
 #lesson { min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 18px calc(20px + env(safe-area-inset-right, 0px)) 20px 20px; }
+  padding: 14px calc(20px + env(safe-area-inset-right, 0px)) 20px 20px; }
 .page:not(.carded) #lesson { display: none; }
 /* le karda cu clani le selci'a be vo'a gi'e na zmadu le xadba be le mlana
    .i le tricu cu cpacu ro drata canlu */
 .page.structured #lesson { flex: none; max-height: 50%; border-bottom: 1px solid var(--edge); }
-/* pa mlana poi cpana le se ciska cu clani le karda po'o
-   .i se ki'u bo ri mipri no linji poi cnita le karda */
-.page.behind:not(.structured) .side { height: auto; border-width: 1px 0 1px 1px;
-  max-height: calc(var(--view-height, 100vh) - var(--head)); border-radius: 12px 0 0 12px; }
 /* le liste be lo temci cu zvati le zunle be le mlana gi'e mipri no karda
    .i ku'i pa cmalu korbi na banzu le re mei */
 @media (min-width: 761px) {
@@ -230,10 +232,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .side .structure { padding: 10px 10px 12px; }
 }
 /* pa cmalu mlana cu se muvdu ta'i pa pagbu
-   .i ki'u bo le xadba be le mlana cu cmalu le tricu */
+   .i ki'u bo le xadba be le mlana cu cmalu le tricu
+   .i ji'a pa karda cu ka'e klama ro stuzi be le mlana va'o lo nu pa jbobatke cu kalri */
 @media (max-width: 760px) {
   .side { overflow-y: auto; overscroll-behavior: contain; }
-  .page.structured #lesson { max-height: none; overflow: visible; }
+  #lesson { flex: none; overflow: visible; }
+  .page.structured #lesson { max-height: none; }
   .side .structure { flex: none; height: 100%; }
   .side .structure .hint { display: none; }
   .side .card .close { min-width: 44px; height: 44px; }
