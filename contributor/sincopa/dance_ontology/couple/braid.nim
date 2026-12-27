@@ -4,7 +4,7 @@
 ##     Braids of two strands are whole numbers and nothing more: σ to some power.
 ##       So neutral is σ⁰, cross σ¹, diamond σ² and swan σ³, one crossing for each half turn.
 ##     One joined pair is braid of one strand, which has no crossing to keep.
-##       So hand held above turns without end (rule 16 of `design/rules`).
+##       So hand held above turns without end (rule 16 of `design/README.md`).
 ##     Pose is right state exactly where its signed crossings give that number.
 ##       Nobody looks at picture to say so, and no path has to be walked to know it.
 ##   Turns of two dancers add up in it, and do not take each other away.
@@ -206,10 +206,10 @@ func laid*(ask: Ask, layout: Layout): Pose =
   let
     toward = if center == Dancer.Follow: -1.0 else: 1.0
     over: Vector = origins[center] + (0.0, toward * layout.ahead, layout.height_over)
-    between: Vector =
-      (origins[Dancer.Lead] + origins[Dancer.Follow]) * 0.5 + (0.0, 0.0, layout.height)
+    height = if ask.is_raised: layout.height_over else: layout.height
+    between: Vector = (origins[Dancer.Lead] + origins[Dancer.Follow]) * 0.5 + (0.0, 0.0, height)
     middle = between * (1.0 - risen) + over * risen
-    rise = 0.32 * risen - 0.2
+    rise = 0.32 * (if ask.is_raised: 1.0 else: risen) - 0.2
   var chests: array[Dancer, Vector]
   for who in Dancer: chests[who] = origins[who] + fores[who] * 0.25 + (0.0, 0.0, UP_SHOULDER + rise)
   let

@@ -3,18 +3,22 @@
 ##   .i `Nim 3` ralte lo tricu pe vo'a ne'i lo selci'a be fi `NIF`
 ##   .i `Architect` cuxna `NIF` to `D1 c` pe `#852` toi
 ##
-##   |---------------|--------------------------------------------------------------------|
-##   | lo cmene      | lo smuni                                                           |
-##   |---------------|--------------------------------------------------------------------|
-##   | `TerminalNif` | lo genvla ta'i `NIF`                              |
-##   |               | .i lo klesi ce'o lo stuzi .e bo lo lerfu pe lo valsi               |
-##   | `LeavesNif`   | lo genvla pe lo tricu poi selrapyzba fi `NIF` |
-##   |               | .i `merge.nim` rapyzba le tricu                             |
-##   |               | .i ro pezli be le tricu cu sinxa pa le genvla                 |
-##   | `toNif`       | lo selci'a be fi `NIF` be'o poi vasru lo tricu        |
-##   |               | .i le tricu cu pagbu lo se tcidu gi'a selrapyzba               |
-##   |               | .i ro valsi cu zvati lo stuzi pe vo'a                              |
-##   |---------------|--------------------------------------------------------------------|
+##   |---------------|---------------------------------------------------------------------|
+##   | lo cmene      | lo smuni                                                            |
+##   |---------------|---------------------------------------------------------------------|
+##   | `TerminalNif` | lo genvla ta'i `NIF`                                                |
+##   |               | .i lo klesi ce'o lo stuzi .e bo lo lerfu .e bo lo pezli pe lo valsi |
+##   | `LeavesNif`   | lo genvla pe lo tricu poi selrapyzba fi `NIF`                       |
+##   |               | .i `merge.nim` rapyzba le tricu                                     |
+##   |               | .i ro pezli be le tricu cu sinxa pa le genvla                       |
+##   | `toNif`       | lo selci'a be fi `NIF` be'o poi vasru lo tricu                      |
+##   |               | .i le tricu cu pagbu lo se tcidu gi'a selrapyzba                    |
+##   |               | .i ro valsi cu zvati lo stuzi pe vo'a                               |
+##   | `toNifParts`  | lo selci'a be fi `NIF` be'o poi vasru lo jgena pe ro pagbu          |
+##   | `shifted`     | `NIF` poi pa namcu cu se jmina ro stuzi pe ke'a                     |
+##   | `addShifted`  | le jalge be `shifted` be'o poi se jmina pa lerpoi                   |
+##   | `toLiteral`   | pa selci'a ta'i lo lerpoi pe `NIF`                                  |
+##   |---------------|---------------------------------------------------------------------|
 ##
 ## ni'o `(.nif27)` noi minde cu krasi lo selci'a be fi `NIF` gi'e se lidne no stuzi
 ##   .i `(.lang "cll-21.1")` se lidne `(.nif27)` gi'e cusku lo du'u ro tcita cu cmene lo javni pe
@@ -262,6 +266,12 @@ func escaped(text: string, is_identifier: bool): string =
     else:
       result.add '\\'
       result.add toHex(ord(c), 2)
+
+
+func toLiteral*(text: string): string =
+  ## ciska pa selci'a ta'i lo lerpoi pe `NIF`
+  ##   .i pa drata selgu'a poi ciska `NIF` ka'e pilno ri to `#1605` toi
+  '"' & escaped(text, is_identifier = false) & '"'
 
 
 func tag(name: string): string =
@@ -558,3 +568,51 @@ func toNif*(trees: openArray[Node], leaves: LeavesNif): string =
   for k in 0 ..< trees.len:
     result.addNode(trees[k], leaves)
     result.add '\n'
+
+
+func addShifted*(text: var string, nif: string, first, bytes: int) =
+  ## jmina le selci'a be fi `NIF` be'o poi se lidne `first` gi'e jmina `bytes` ro stuzi pe ri
+  ##   .i se ki'u bo lo jufra na se tcidu za'u re'u ca lo nu lo selci'a poi lidne ri cu cenba lo ka
+  ##       clani
+  ##   .i lo remei be lo lamji namcu cu stuzi va'o po'o lo nu lo lerpoi cu se lidne ri .a lo nu
+  ##       `srera` cu lidne ri
+  ##   .i ro drata namcu cu stali mu'u lo namcu pe lo javni .e lo temci pe lo pezli pe lo nu tavla
+  const opening_error = "(" & TAG_ERROR  # le selci'a poi lidne le stuzi pe pa srejge
+  func readNumber(at: var int): int =
+    ## tcidu pa namcu poi cfari bu'u `at`
+    ##   .i `at` ba se lidne le namcu
+    while at < nif.len and nif[at] in Digits:
+      result = 10 * result + ord(nif[at]) - ord('0')
+      inc at
+
+  var
+    at = first
+    is_literal = false  # lo lerpoi cu ka'e vasru lo namcu
+  while at < nif.len:
+    let letter = nif[at]
+    text.add letter
+    inc at
+    if letter == '"': is_literal = not is_literal
+    if letter != ' ' or is_literal or at >= nif.len or nif[at] notin Digits: continue
+    var finish = at
+    let
+      start = readNumber(finish)
+      is_pair = finish + 1 < nif.len and nif[finish] == ' ' and nif[finish + 1] in Digits
+    if not is_pair: continue
+    inc finish
+    let
+      ending = readNumber(finish)
+      is_word = nif.continuesWith(" \"", finish)
+      is_error = at > opening_error.len and
+        nif.continuesWith(opening_error, at - 1 - opening_error.len)
+    if is_word or is_error:
+      text.addInt start + bytes
+      text.add ' '
+      text.addInt ending + bytes
+      at = finish
+
+
+func shifted*(nif: string, bytes: int): string =
+  ## jmina `bytes` ro stuzi pe le selci'a be fi `NIF`
+  if bytes == 0: return nif
+  result.addShifted(nif, 0, bytes)

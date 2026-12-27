@@ -17,6 +17,8 @@ when compileOption("profiler"):
 
 import std/[os, osproc, sequtils, strutils, tables, unittest]
 
+import crier
+
 import ../../src/ricysoho/prose
 import ./[reader_messages, reader_prose]
 
@@ -109,8 +111,9 @@ let PROJECT = readingsProject()
 proc show(found: seq[Error]) =
   ## ciska lo stuzi .e lo krinu be lo pamoi srera be'o poi le klani be ke'a na zmadu
   ##     `COUNT_ERRORS_SHOWN`
+  ##   .i `checkpoint` cu cusku ro stuzi ca po'o lo nu le cipra cu fliba
   for error in found[0 ..< min(found.len, COUNT_ERRORS_SHOWN)]:
-    echo error.path, ":", error.place.line, ":", error.place.column, ": ", error.why
+    checkpoint error.toNotice.render(Form.Line)
 
 
 func faultsMessage(message: Message): seq[Error] =

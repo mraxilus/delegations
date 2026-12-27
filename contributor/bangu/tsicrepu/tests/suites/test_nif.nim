@@ -13,27 +13,23 @@ import ../../src/tsicrepu
 import ./[speaker, words]
 
 
-func toLeaf(node: NodeNif): Leaf =
-  ## Read one node of NIF as leaf, by shape that header of `nif.nim` gives.
-  Leaf(
-    kind: KindLeaf(LUT_TAG_BY_KIND.find(node.text)),
-    letters: node.children[2].text.replace('h', '\''),
-    start: node.children[0].number,
-    finish: node.children[1].number,
-    time_start: Moment(node.children[3].number),
-    time_finish: Moment(node.children[4].number),
-    stress: block:
-      var stress: Option[Percent]
-      for child in node.children[5..^1]:
-        if child.text == TAG_STRESS: stress = some(Percent(child.children[0].number))
-      stress,
-    chances: block:
-      var chances: Chances
-      for child in node.children[5..^1]:
-        if child.text != TAG_STRESS:
-          chances[Reason(LUT_TAG_BY_REASON.find(child.text))] = Percent(child.children[0].number)
-      chances
+func toLeaf(module: ModuleNif, k: int): Leaf =
+  ## Read node `k` of NIF as leaf, by shape that header of `nif.nim` gives.
+  let parts = module.children(k)
+  result = Leaf(
+    kind: KindLeaf(LUT_TAG_BY_KIND.find(module.text(k))),
+    letters: module.text(parts[2]).replace('h', '\''),
+    start: module.nodes[parts[0]].number,
+    finish: module.nodes[parts[1]].number,
+    time_start: Moment(module.nodes[parts[3]].number),
+    time_finish: Moment(module.nodes[parts[4]].number),
   )
+
+  # Read stress, and chance of each reason, which stand after times.
+  for part in parts[5..^1]:
+    let percent = Percent(module.nodes[module.children(part)[0]].number)
+    if module.isNamed(part, TAG_STRESS): result.stress = some(percent)
+    else: result.chances[Reason(LUT_TAG_BY_REASON.find(module.text(part)))] = percent
 
 
 
@@ -54,8 +50,9 @@ suite "Internal: NIF":
     for speech in speechesRandom():
       let
         leaves = speech.toLeaves
-        nodes = leaves.toNif.readModule.filterIt(not it.text.startsWith("."))
-      check nodes.map(toLeaf) == leaves
+        module = leaves.toNif.readModule
+        roots = module.roots.filterIt(not module.text(it).startsWith("."))
+      check roots.mapIt(module.toLeaf(it)) == leaves
 
 
   test "Parser reads same leaves, each with its times, its stress and its reasons":

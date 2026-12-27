@@ -23,10 +23,12 @@
 ##     Its verdict varies with outside reference rather than with code.
 ##     So `head.yml` runs it daily, and merge waits on none.
 ##     `releases` is none either, for same reason: it asks nim-lang.org, and `nim.yml` runs it.
+##     `merges` is none either: it asks origin for heads, and delegate runs it (`merges.nim`).
 ##   `check-types` runs on driver's compiler and `drive` on project's own.
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
 ##     So `drive` is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
+##   `check-package` runs on driver's compiler, whatever project pins (`package.nim`).
 ##   Verb taking projects reads first of these that applies:
 ##     Named one.
 ##     `--recent` window.
@@ -47,11 +49,12 @@
 ##       `ROLE_LABELS` from API as JSON array of label names.
 ##     So `check` leaves it out: local run has no pull request to read.
 ##
-##   `check` compiles only projects whose code changed (CURATOR.md duty 11).
+##   `check` runs suites only of projects whose code changed (CURATOR.md duty 11).
 ##     It does so since static pass is cheap next to suites that compile and test
 ##         (`curator/overseer/PROVENANCE.md`, Figures).
 ##     Push run on `main` and weekly run do same against their own base.
-##       So nothing compiles every project.
+##       So nothing runs suites of every project.
+##       `check-package` alone compiles every project, since sibling breaks one that never changed.
 ##     Matrix runs each on its own pin, as `check` does locally.
 ##       `compilers.nim` of knoller serves each changed project's pin from PATH, cache or fetch.
 ##         So which compiler PATH holds decides nothing.
@@ -99,7 +102,9 @@ import ./curator/overseer/src/[
   hooks,
   lags,
   merge,
+  merges,
   overseer,
+  package,
   packages_node,
   plan,
   projects,
@@ -122,6 +127,7 @@ Usage: koch <verb> [project | file...] [options]
 Verbs:
   check          every check of pull request but check-role; quick first, stopping on own finding
   check-files    static checks over every file git lists; compiles nothing
+  check-package  each project alone beside rest of tree, as importer of repository compiles it
   check-types    npm ci, then project's own `types` verb, where node manifest sits
   check-scope    branch name, and every changed path inside branch's folder
   check-commits  commits since base: subject, scope, test before fix, body, record apart, merges
@@ -135,6 +141,7 @@ Verbs:
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
   head           fetch deps, then project's own `head` verb, on project's own pin
+  merges         merge pull requests named, each into result of those before; exit 1 on conflict
   releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
   fix            apply in place each fix checks name, refusing all where path is out of scope
@@ -194,14 +201,14 @@ proc parseOptions(): Option[Options] =
   for kind, key, value in getopt():
     case kind
     of cmdArgument:
-      # Third argument onward is refused for every verb but `fetch-assets`, `fix` and `roll`.
+      # Third argument onward is refused for every verb but those of list below.
       #   `fetch-assets` and `fix` name files rather than one project.
-      #   `roll` names prefixes of keys.
+      #   `merges` names pull requests, and `roll` prefixes of keys.
       #   Refusing third argument everywhere would make those verbs impossible.
       #   Accepting it everywhere would let typo pass as argument nothing reads.
       if options.command.len == 0: options.command = key
       elif options.project.len == 0: options.project = key
-      elif options.command in ["fetch-assets", "fix", "roll"]: options.rest.add key
+      elif options.command in ["fetch-assets", "fix", "merges", "roll"]: options.rest.add key
       else: return none(Options)
     of cmdLongOption, cmdShortOption:
       case key
@@ -632,6 +639,16 @@ proc reportHeld(held: seq[Finding], options: Options) =
   held.report(options)
 
 
+proc ownAfterHeld(options: Options, tree: Tree, found: openArray[Finding]): seq[Finding] =
+  ## Read findings branch must fix, once those it holds for their projects are printed.
+  ##   Runner splits as hook does, so check that reddens project lands once rest is clean.
+  let (held, own) = splitHeld(
+    options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)
+  )
+  held.reportHeld(options)
+  own
+
+
 proc reportUnread(unread: openArray[RowUnread]) =
   ## Print each `Pruned` row shallow clone cannot read, which passes unread (#1273); nothing
   ##   where none is.
@@ -675,7 +692,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
 
   # Finding inside project blocks only branch of role owning it (duty 3).
   #   Finding on line branch changed blocks that branch wherever finding lies; rest blocks here.
-  let (held, own) = splitHeld(branch, found, linesOwned(options.root, tree, base))
+  let lines = linesOwned(options.root, tree, base)
+  var (held, own) = splitHeld(branch, found, lines)
   held.reportHeld(options)
   # Commit of lock that lags `main` is named, and fails nothing (D2 of #927); start prints same.
   for line in noticesLag(readLags(options.root, "origin/" & MAIN), "origin/" & MAIN): echo line
@@ -687,7 +705,9 @@ proc checkInPlace(options: Options; branch, base: string): int =
     return 1
 
   # Compile and test, then ask semantic pass, which runs once restore stands (D1 of #558).
-  found = own
+  #   Project that no longer builds beside rest fails its own branch alone (D1 of #1939).
+  (held, found) = splitHeld(branch, checkPackage(options.root, tree.directoriesProject), lines)
+  held.reportHeld(options)
   found.add runJobsType(options.root, tree, options.directoriesScoped(tree, tip))
   let jobs = tree.jobs(pathsPlanned(options.root, base, tip))
   found.add runJobsCi(options.root, tree, jobs)
@@ -737,12 +757,11 @@ proc run(options: Options): int =
     found = tree.auditTree
     found.add findingsPruned(options.root, tree, options.baseOrDefault, rows_unread)
     rows_unread.reportUnread
-    # Runner holds as hook does, so check that reddens project lands once rest is clean.
-    let (held, own) = splitHeld(
-      options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)
-    )
-    held.reportHeld(options)
-    found = own
+    found = options.ownAfterHeld(tree, found)
+  of "check-package":
+    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    let tree = options.root.readTree
+    found = options.ownAfterHeld(tree, checkPackage(options.root, tree.directoriesProject))
   of "check-types":
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused
@@ -845,6 +864,24 @@ proc run(options: Options): int =
       return options.refused
     let tree = options.root.readTree
     found = jobsHead(options.root, tree, options.jobsPlanned(tree))
+  of "merges":
+    # Heads come from origin, so answer moves with no commit here, and `check` never runs verb.
+    #   Merges and lines are `merges.nim`'s, over real git in suite.
+    #   Failure exits 2, so exit 1 is conflict alone.
+    if not options.isReadAll({Root, Base}, has_project = true) or options.project.len == 0:
+      return options.refused
+    let base = options.baseOrDefault
+    try:
+      if base == "origin/" & MAIN: options.root.fetchMain
+      let
+        heads = options.root.readHeads(@[options.project] & options.rest)
+        commit = fieldsGit(options.root, ["rev-parse", "--verify", base & "^{commit}"])[0].strip
+        trials = options.root.tryMerges(commit, heads)
+      for line in linesTrials(base, commit, trials): echo line
+      return (if trials.allIt(it.isMerging): 0 else: 1)
+    except IOError as error:
+      stderr.writeLine "koch merges: " & error.msg
+      return 2
   of "releases":
     # Asks reach nim-lang.org, whose answer moves with no commit here.
     #   So `nim.yml` runs verb weekly and `check` never does.

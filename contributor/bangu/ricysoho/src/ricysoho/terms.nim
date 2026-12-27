@@ -10,11 +10,22 @@
 ##   | `NAMES_GROUP`      | le cmene be ro girzu be lo valsi                                       |
 ##   | `REASONS_WORD`     | le krinu be lo nu to'e curmi pa valsi                                  |
 ##   | `REASONS_UNIT`     | le krinu be lo nu no genvla cu vasru pa valsi                          |
+##   | `refused`          | le krinu be lo nu pa valsi cu se to'e curmi                            |
+##   | `stopped`          | lo javni poi se curmi bu'u pa valsi poi le gerna cu sisti bu'u ke'a    |
+##   | `ended`            | lo javni poi le gerna cu denpa ke'a ba pa valsi                        |
+##   | `classes`          | le te kancu be lo selma'o poi se curmi bu'u pa stuzi                   |
 ##   |--------------------|------------------------------------------------------------------------|
 ##
 ## ni'o le selci'a be ro cmima be `Language` cu du le selci'a be `lang` pe `HTML` to `XIII.6` toi
+##
+## ni'o pa fancu cu ciska ro se cusku poi vasru lo cmene be lo javni to `XIII.3` toi
+##   .i ro cmene be lo javni cu samtci pagbu
+##   .i zo la'o cu sitna ro cmene be lo javni ne'i lo lojbo se cusku
+##   .i se ki'u bo le genturfa'i cu ka'e tcidu ro lojbo se cusku
 
 {.experimental: "strictFuncs".}
+
+import std/[options, sequtils, strutils]
 
 import ./[layers, prose, tanru]
 
@@ -99,3 +110,61 @@ const  # lo cmene
     RefusalText.Faho: ["fa'o ends the text.", "zo fa'o fanmo le selci'a"],
   ]
     ## le krinu be lo nu no genvla cu vasru pa valsi
+  REFUSALS_LOJBAN = {Refusal.Quotation, Refusal.Foreign, Refusal.Faho}
+    ## lo krinu poi ka'e srana pa jbovla mu'u zo zoi .a lo valsi poi se lidne zo fa'o
+
+
+
+#[ ni'o ni'o ni'o lo se cusku poi vasru lo cmene ]#
+
+func named(rules: openArray[string], language: Language): string =
+  ## ro cmene be lo javni ta'i pa porsi
+  ##   .i pa lo javni cu banzu
+  case language
+  of Language.English: rules.mapIt("`" & it & "`").join(" or ")
+  of Language.Lojban: rules.mapIt("la'o gy. `" & it & "` .gy.").join(" .a ")
+
+
+func refused*(language: Language, unit: RefusalText, word: Option[Refusal]): string =
+  ## le krinu be lo nu no genvla cu vasru pa valsi
+  ##   .i ji'a cusku le krinu be lo nu to'e curmi le valsi va'o lo nu `word` na kunti
+  ##   .i ku'i lo du'u na jbovla cu jitfa lo krinu pe `REFUSALS_LOJBAN`
+  if word.isSome and word.get in REFUSALS_LOJBAN: return REASONS_WORD[word.get][language]
+  result = REASONS_UNIT[unit][language]
+  if word.isNone: return
+  case language
+  of Language.English: result.add " " & REASONS_WORD[word.get][language]
+  of Language.Lojban: result.add " .i " & REASONS_WORD[word.get][language]
+
+
+func stopped*(language: Language, wanted: openArray[string]): string =
+  ## pa valsi cu na se curmi bu'u le stuzi poi le gerna cu sisti bu'u ke'a
+  ##   .i `wanted` cu cmene lo javni poi se curmi bu'u le stuzi
+  ##   .i va'o lo nu `wanted` cu kunti kei lo selma'o po'o cu se curmi
+  case language
+  of Language.English:
+    if wanted.len == 0: "This word cannot stand here, but other word classes can."
+    else: "This word cannot stand here, but " & wanted.named(language) & " can."
+  of Language.Lojban:
+    if wanted.len == 0: "le valsi na se curmi vi .i ku'i lo drata selma'o cu se curmi"
+    else: "le valsi na se curmi vi .i ku'i " & wanted.named(language) & " cu se curmi"
+
+
+func ended*(language: Language, wanted: openArray[string]): string =
+  ## le jufra na ka'e fanmo ba pa valsi
+  ##   .i `wanted` cu cmene lo javni poi le gerna cu denpa ke'a
+  case language
+  of Language.English:
+    if wanted.len == 0: "The statement cannot end after this word."
+    else: "After this word, the grammar waits for " & wanted.named(language) & "."
+  of Language.Lojban:
+    if wanted.len == 0: "le valsi na ka'e fanmo le jufra"
+    else: "ba le valsi le gerna cu denpa " & wanted.named(language)
+
+
+func classes*(language: Language, count: int): string =
+  ## le te kancu be lo selma'o poi se curmi bu'u le stuzi poi le gerna cu sisti bu'u ke'a
+  case language
+  of Language.English:
+    $count & (if count == 1: " word class fits here" else: " word classes fit here")
+  of Language.Lojban: "selma'o poi mapti: " & $count

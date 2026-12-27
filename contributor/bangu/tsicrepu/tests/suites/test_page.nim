@@ -9,7 +9,7 @@ when compileOption("profiler"):
 
 import std/[os, strutils, unittest]
 
-import ../../app/page/[files, words]
+import ../../app/page/[files {.all.}, words]
 from ../../tools/page {.all.} import escapeMarkup, filledWords, TOKEN_SCRIPT, TOKEN_STYLE
 
 
@@ -62,6 +62,16 @@ suite "Internal: Build of page":
       check part.first == next and part.bytes + part.bytes.header.len in 1..BYTES_FILE_MOST
       next = part.first + part.bytes
     check next == BYTES_MODEL
+
+
+  test "file that holds part of stress is named by text of part, and no other file is":
+    # Values are those of authors of hash (http://www.isthe.com/chongo/tech/comp/fnv/).
+    const versions = [constructVersion(""), constructVersion("a"), constructVersion("foobar")]
+    check versions == ["811c9dc5", "e40c292c", "bf9cf968"]
+    const version = constructVersion(TEXT_STRESS)
+    for part in PARTS[0..^2]:
+      check version notin part.name and part.first + part.bytes <= BYTES_STORE
+    check version in PARTS[^1].name
 
 
   test "file of part is module of WebAssembly, whose section ends with file":

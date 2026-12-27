@@ -59,5 +59,5 @@ proc say*(model: Model; symbols: string; styles: seq[Style]; state: var Rand): s
       style.toInput("style", [1, WIDTH_STYLE]),
       speed.toInput("speed", [1]),
     ],
-    "waveform"
-  ).values.resample(RATE_VOICE)
+    ["waveform"]
+  )[0].values.resample(RATE_VOICE)

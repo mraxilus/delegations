@@ -43,8 +43,7 @@ const TWIST_NONE*: Twists = [0'turns, 0'turns]
 
 func tonesTwo*(runs: seq[Run]; midpoint: Point; lead_side, follow_side: Arm):
     seq[string] =
-  ## Draw one reach in its two hands' own colours, meeting at its middle
-  ##     point (rule 9).
+  ## Draw one reach in two halves, each in ink of hand it ends on (rule 9).
   ##   Each half is exactly mark it ends on.
   ##     Lead's is in their arm's ink and deep shade, and follow's in theirs and plain one.
   ##   So line draws pair of colours that names which hands are joined.
@@ -118,9 +117,7 @@ func isDanceable*(
   pose: Pose, holds: Holds, levels = default(Levels), modifiers = default(Modifiers)
 ): bool =
   ## Test whether every lock and wrap in this hold really is one (rules 7 and 41).
-  ##   Lock or wrap position may only be used when line goes round body far enough.
-  ##     That is no less than just under half circumference.
-  ##     It does not mean anything to have wrap without line actually going round body.
+  ##   Arc that line hugs decides it (`WRAP_MIN`), and high lock is asked for none.
   ##   So whether state exists at all depends on orientation, and this is what says so.
   ##   High lock is one exception (rule 41): no arc is asked of it.
   let put = settled(pose, holds, levels, modifiers)
