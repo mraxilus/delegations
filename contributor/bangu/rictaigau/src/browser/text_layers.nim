@@ -6649,6 +6649,9 @@ proc sided(flow: Flow) =
   if not watched.isNil:
     let moved = watched.rect.top.to(float) - top
     if moved != 0.0: scrolledBy(moved, true)
+  # pa linji pe le korbi poi ca na se viska cu na se jgari
+  #   .i da'i le papri cu xruti ri gi'e muvdu le valsi poi se cuxna
+  TIME_HELD_END = 0.0
   caretHeld(caretTop(EDITOR))
   flow.loadAsked
 
