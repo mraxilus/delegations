@@ -319,6 +319,8 @@ suite "Merge":
       ("curator/bouncer/bouncer.nimble", "requires \"nim == 0.0.1\"\n"),
       ("curator/knower/src/knower.nim", "discard\n"),
       ("curator/knower/knower.nimble", "requires \"nim == 0.0.1\"\n"),
+      ("curator/tallier/src/tallier.nim", "discard\n"),
+      ("curator/tallier/tallier.nimble", "requires \"nim == 0.0.1\"\n"),
     ]
     for (path, content) in keyed:
       root.moveOnBase(path, content)
@@ -332,6 +334,7 @@ suite "Merge":
       "curator/crier/README.md",
       "curator/bouncer/README.md",
       "curator/knower/README.md",
+      "curator/tallier/README.md",
     ]:
       root.moveOnBase(path, "Moved.\n")
       check runMerge(writeMerge(root, "main"), "curator/older", toolchains).code == 3

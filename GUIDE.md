@@ -704,7 +704,7 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
      about five times as long for each frame.
 10. **Compare two times only where both ran the same work.** So read a count of that work beside
     each time. Where the code keeps something from its last call, measure a first call and a later
-    one apart. In a compiled program with two calls, Inspect prints the cheapest and the dearest.
+    one apart. In a compiled program with two calls, Inspect prints the least and the most.
     With `--script`, and at each line, it adds up all calls. There, take a program with one call
     away from one with two.
     - With `--work:julia --fault:all`, `Called` reads faster than `Lean`. The picture moved on, so
@@ -712,10 +712,37 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of
     each.** Load on the machine only adds time. Article VII.9 then says when the difference counts.
     - Run `lace` with `lean` ten times. One run can read half as much again as the least.
-12. **After a repair, hold the counts of that routine in a test.** The command Guard of tallier
-    writes them as a baseline, and the test fails on each count that rises. Guard reads compiled
-    programs alone, and no page.
+12. **After a repair, give that routine a probe, as the next part says.** Each later change that
+    makes it slower then fails its check. A program outside this repository takes the command Guard
+    of tallier instead, which writes a baseline for a test.
     - A baseline of `julia` with `lean` fails once the program takes `called`.
+
+### How to keep a project from getting slower
+
+**`koch check-costs` fails a change that makes something slower that somebody waits for.** That is
+one drawn frame, one key press or click, or one run of a command. For each of them, the project
+writes one short routine that does it once, in `tests/probes.nim`. Such a routine is a probe.
+
+The check counts the machine work of each probe on the branch, and on the commit of `main` that the
+branch started from. It names each probe that costs more, and each one that is gone. Load on the
+machine never moves a count (Article VII.10).
+
+1. **Write each probe as one routine, mark it `{.apart.}`, and call it.** The mark comes from
+   `tallier/probes`, which a lock older than `a7cfab14e` of tallier lacks. Give the probe real work
+   of a small size, up to a few million instructions. The count reads about one million in a second.
+2. **Give each probe the same input in each run.** It reads no path, no time and no random number,
+   so its count is the same in each run and in each folder. A change to its input moves its count.
+3. **Give a slow case a probe of its own**, as the first call, the longest input, or the letter that
+   ends a word. Somebody notices the slowest time, and a sum over many calls hides it.
+4. **Run `nim r koch count-costs <project>`.** It prints what each probe costs, on one line.
+5. **Where `check-costs` names a probe, find the cause with the steps above, and repair it.** Where
+   the extra cost buys something, say so in a commit of the branch, as a trailer of its last
+   paragraph: `Cost: countUp, join: sign is read twice, so sum is exact`. It names each probe that
+   it explains, and a probe that no trailer names still fails (#1949). A probe that you rename or
+   remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
+
+The check reads compiled programs alone, and no page. `curator/overseer/tests/probes.nim` is an
+example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
