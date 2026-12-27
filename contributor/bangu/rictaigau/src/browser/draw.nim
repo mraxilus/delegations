@@ -6,14 +6,12 @@
 ##   |---------------|---------------------------------------------------------------------------|
 ##   | lo fancu      | lo smuni                                                                  |
 ##   |---------------|---------------------------------------------------------------------------|
-##   | `drawn`       | lo namcu .e lo linji .e lo pixra be ro pagbu be pa selci'a be fi `NIF`    |
 ##   | `figure`      | le pixra be pa ju'agri .e le cmene be le javni be le genja                |
 ##   |---------------|---------------------------------------------------------------------------|
 ##
 ## ni'o le vi datnyvei cu tcidu lo selci'a be fi `NIF` po'o sepi'o `nif_read.nim` ta'i lo nu ro
 ##     drata samtci cu tcidu
-##   .i le papri cu ralte lo selci'a be fi `NIF` be'o poi lo tcidu be lo mivyselci'a cu dunda ke'a
-##       ku'o gi'e pixra le selci'a
+##   .i le gunka pe le papri cu zbasu pa linji be fi `NIF` ro ju'agri gi'e pixra ri
 ##   .i se ki'u bo le pixra cu jarco lo selvau be le se ciska po'o
 ##   .i ro fancu cu cpacu pa jgena ta'i le stuna'u be ri ne'i le liste be ro jgena
 ##   .i ki'u bo pa nu pagre pa tricu cu fukpi no jgena
@@ -69,7 +67,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sets, strutils, tables, unicode]
+import std/[options, sequtils, sets, strutils, tables, unicode]
 
 import crier
 import ricysoho/[faults, grammar, nif, nif_read, prose, selmaho, tanru, terms]
@@ -111,9 +109,6 @@ type  # lo klesi pe le pixra be lo tricu
     parent*: int
       ## lo namcu pe le selpu'i poi gapru le vi selpu'i
       ##   .i li ni'u 1 va'o le genja
-    words*: int
-      ## lo du'u le karda cu vasru xo kau valsi
-      ##   .i li 0 va'o lo nu le selpu'i cu tanxe
 
   Bracket* = tuple[first, last: int, label: string, group: GroupNotice]
     ## lo linji poi selxra ne'a lo karda pe lo javni poi ca'o kalri
@@ -128,19 +123,6 @@ type  # lo klesi pe le pixra be lo tricu
     width*: int
     height*: int
     language*: Language  ## le bangu be le sampu jufra be ro srera
-
-  DrawingLive* = object
-    ## lo pixra be pa selci'a be fi `NIF`
-    ##   .i le klesi cu vasru lo selci'a be fi `HTML` be'o pe ro pagbu ge'u .e lo namcu .e lo linji
-    html*: string
-      ## ro pagbu cu selxra pa `figure` poi cmima `part`
-      ##   .i lo pixra cu selpoi ta'i le pagbu
-    status*: string  ## lo linji poi cusku lo selvau be le pagbu
-    count_parts*: int
-    count_words*: int  ## lo du'u lo genvla cu vasru xo kau valsi
-    count_errors*: int  ## lo du'u le pixra cu vasru xo kau srera
-    count_incomplete*: int  ## lo du'u le pixra cu vasru xo kau srejge poi na mulno
-    count_unread*: int  ## lo du'u lo pagbu poi no genvla cu vasru ke'a vasru xo kau valsi
 
   Whole* = object
     ## lo datni pe ro pagbu be le pixra
@@ -173,7 +155,7 @@ const  # lo stodi pe le pixra be lo tricu
   TAG_EXPECTS = "nitcu"
     ## lo tcita be lo genvla poi le gerna ka'e tcidu ke'a ca lo nu sisti to `nif.nim` toi
   TAG_UNREAD = "rivbi"  ## lo tcita be lo pagbu poi no genvla cu vasru ke'a to `nif.nim` toi
-  TAG_QUOTING = ["ZOI"]  ## lo klesi be lo genvla poi ke'a sitna le cimoi lerpoi pe vo'a
+  TAG_QUOTING = $Selmaho.Zoi  ## lo klesi be lo genvla poi ke'a sitna le cimoi lerpoi pe vo'a
   CLASSES_GROUP: array[GroupNotice, string] = [
     GroupNotice.Manual: " err",
     GroupNotice.Auto: "",
@@ -304,14 +286,14 @@ func reasons(module: ModuleNif, k: int): seq[string] =
 func spelling(module: ModuleNif, k: int): string =
   ## dunda lo lerfu pe pa genvla .a pa pagbu ta'i le selci'a
   ##   .i lo calyle'u cu jbini lo valsi
+  ##   .i pa selci'a poi zo zoi sitna ke'a cu ponse ro lerfu be vo'a to `indexQuoted` toi
   let
-    words = module.words(k)
-    is_quoting = module.text(k) in TAG_QUOTING
+    letters = module.words(k).mapIt(it.letters)
+    quoted = (if module.isNamed(k, TAG_QUOTING): letters.indexQuoted else: -1)
     is_refused = module.isUnread(k) and module.reasons(k).len > 1
   var spelled: seq[string]
-  for w in 0 ..< words.len:
-    let is_quoted = is_quoting and w == 2 or is_refused
-    spelled.add (if is_quoted: words[w].letters else: words[w].letters.said)
+  for w in 0 ..< letters.len:
+    spelled.add (if w == quoted or is_refused: letters[w] else: letters[w].said)
   spelled.join(" ")
 
 
@@ -460,9 +442,9 @@ func whole(module: ModuleNif, parts: openArray[int]): Whole =
     if is_terminal or module.isUnread(k):
       for word in module.words(k):
         seen.words[word.start] = word.letters.said
-        seen.last = max(seen.last, word.start)
+        seen.last = word.start
         if is_terminal: seen.ending = word.letters.said
-      if module.text(k) in CLASSES_JOINED: seen.ending = module.spelling(k)
+      if CLASSES_JOINED.anyIt(module.isNamed(k, it)): seen.ending = module.spelling(k)
       return
     if module.isNamed(k, TAG_ERROR): labels.add module.labelError(k)
     for child in module.children(k):
@@ -482,14 +464,14 @@ func columnX*(k: int): int =
 
 
 func card(
-  kind: KindPlace, cards: var seq[Place], lines: seq[string], title: string, count: int,
+  kind: KindPlace, cards: var seq[Place], lines: seq[string], title: string,
   start: int, group: Option[GroupNotice],
 ): tuple[height, x, index: int, is_card: bool] =
   ## punji lo karda le bavla'i sraji pagbu gi'e dunda le karda ta'i lo selpu'i poi cnita le tanxe pe
   ##     le karda
   let column = cards.len
   cards.add Place(kind: kind, group: group, start: start, x: columnX(column), first: column,
-      last: column, lines: lines, title: title, parent: -1, words: count)
+      last: column, lines: lines, title: title, parent: -1)
   (0, columnX(column), column, true)
 
 
@@ -527,7 +509,7 @@ func placed(
       title = notice.titled(language)
       group = some(notice.group)
     return card(if is_unread: KindPlace.Unread else: KindPlace.Word, cards,
-        @[letters.clipped(LETTERS_MOST), stage, module.span(k)], title, words.len, start, group)
+        @[letters.clipped(LETTERS_MOST), stage, module.span(k)], title, start, group)
   var
     under: seq[tuple[height, x, index: int, is_card: bool]]
     height = -1
@@ -549,7 +531,7 @@ func placed(
     group = some(label.stopShown(whole).groupStop(whole))
     error = label.linesError(whole, language)
     if label.opened < label.stop: openings.add (label.opened, label.stop, label.rule, group.get)
-    if under.len == 0: return card(KindPlace.Error, cards, error.lines, error.title, 0, -1, group)
+    if under.len == 0: return card(KindPlace.Error, cards, error.lines, error.title, -1, group)
   var box = Place(kind: (if is_error: KindPlace.Error else: KindPlace.Rule), group: group,
       x: sum div under.len, height: height + 1, first: int.high, last: -1, parent: -1)
   if is_error:
@@ -703,45 +685,6 @@ func viewWanted*(left, width_view, width: int, held: Slice[int]): Option[Slice[i
     is_held = held.a <= near.a and held.b >= near.b
   if is_held: none(Slice[int])
   else: some(max(0, left - width_view) .. min(width, left + 2 * width_view))
-
-
-func countsMarked(drawing: DrawingLive): string =
-  ## cusku lo du'u le pixra cu vasru xo kau srera kei .e lo du'u xo kau valsi na se tcidu
-  ##   .i va'o lo nu su'o srejge cu na mulno kei cusku lo du'u xo kau srejge cu na mulno
-  $drawing.count_errors & " srera · " &
-      (if drawing.count_incomplete > 0: $drawing.count_incomplete & " " & LABEL_INCOMPLETE & " · "
-       else: "") &
-      $drawing.count_unread & " valsi poi na se tcidu"
-
-
-func drawn*(nif: string, language: Language): DrawingLive =
-  ## ciska lo pixra be ro pagbu be le selci'a be fi `NIF`
-  ##   .i ro pagbu cu selxra pa `figure`
-  ##   .i le linji cu cusku lo selvau be le pagbu
-  var module: ModuleNif
-  try: module = nif.readModule
-  except ValueError as error:
-    result.status = "NIF na se tcidu · " & error.msg
-    return
-  let
-    parts = module.parts
-    whole = module.whole(parts)
-  for n, k in parts:
-    let part = module.laidOut(k, whole, language)
-    for place in part.places:
-      case place.kind
-      of KindPlace.Word: result.count_words += place.words
-      of KindPlace.Unread: result.count_unread += place.words
-      of KindPlace.Error, KindPlace.Rule: discard
-      if place.kind in {KindPlace.Error, KindPlace.Unread}:
-        if place.group == some(GroupNotice.Manual): inc result.count_errors
-        if place.group == some(GroupNotice.Incomplete): inc result.count_incomplete
-    let label = "le " & $(n + 1) & "moi pagbu: " & module.text(k).spoken
-    result.html.add "<figure class=\"part\" role=\"img\" lang=\"jbo\" aria-label=\"" &
-        label.escaped & "\">" & part.svg & "</figure>"
-  result.count_parts = parts.len
-  result.status = $parts.len & " pagbu · " & $result.count_words & " valsi · " &
-      result.countsMarked
 
 
 func figure*(nif: string, language: Language): tuple[name: string, part: PartDrawn] =
