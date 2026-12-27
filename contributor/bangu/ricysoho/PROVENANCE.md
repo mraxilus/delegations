@@ -1956,6 +1956,9 @@ ni'o ku'i va'o lo nu le gerna cu to'e curmi le pagbu poi le famvla cu zvati le f
     le famvla cu fanmo bu'u pa pu stuzi Verified by `suites/test_grammar.nim`.
   .i mupli fa lo'u lu do klama cu xamgu le'u noi le nenri selci'a be ke'a cu fanmo pu zo cu
   .i lo mecraijva poi mulno cu jdice le stuzi
+  .i jdima fa lo nu ca la'e di'u ro drata kravla poi ca'o kalri ne'i le pagbu cu cirko le javni ji'a
+  .i mupli fa lo'u to na broda .i lu do klama cu xamgu le'u noi zo broda cu bartu zo to ne'i ke'a
+  .i `#1931` cu cusku le gunka poi cikre la'e di'u
 
 ni'o **le genturfa'i cu ralte lo tricu pe ro jufra poi nenri pa kravla**
     Verified by `suites/test_live.nim`.
@@ -1970,25 +1973,32 @@ ni'o **le genturfa'i cu ralte lo tricu pe ro jufra poi nenri pa kravla**
 
 ni'o `sweep` cu vimcu lo tricu poi pu ze'u no nu tcidu cu pilno ke'a
     Verified by `suites/test_grammar.nim`.
-  .i la'e di'u cu fasnu va'o lo nu lo te kancu be lo genvla cu zmadu `TERMINALS_KEPT_MOST`
-  .i le jimte cu selru'a
+  .i la'e di'u cu fasnu va'o lo nu lo te kancu be lo genvla cu zmadu `TERMINALS_KEPT_MOST` .e lo
+      pilji be li 2 bei le te kancu poi le purci nu vimcu cu ralte ke'a
+  .i `TERMINALS_KEPT_MOST` cu selru'a
   .i ro tricu poi le romoi nu tcidu cu pilno ke'a cu stali va'o ro jimte
-  .i se ki'u bo no nu sitna poi zmadu le jimte cu se tcidu za'u re'u ta'i lo mulno
+  .i ku'i pa nu galfi cu rinka so'o nu tcidu poi le pamoi be ke'a cu tcidu le selci'a poi selfa'o le
+      nu galfi po'o
+  .i se ki'u bo va'o lo nu `sweep` cu gunka ca ro nu galfi kei ro jufra poi bavla'i le nu galfi cu
+      se tcidu za'u re'u
+  .i le pilji cu fanta la'e di'u Verified by `suites/test_grammar.nim`.
   .i jdima fa lo nu le te kancu be lo tricu poi stali cu zensmi lo ni pa nu sitna cu clani
+  .i jdima ji'a fa lo nu `sweep` ka'e gunka pu le remoi nu tcidu pe pa nu galfi
+  .i ca la'e di'u ro bavla'i jufra cu se tcidu za'u re'u pa roi
 
-ni'o jdima fa lo nu va'o lo nu pa nenri selci'a cu se to'e curmi kei le mulno pagbu cu se tcidu pa
-    roi
+ni'o jdima fa lo nu va'o lo nu pa nenri selci'a cu se to'e curmi kei le mulno pagbu cu se tcidu
+  .i va'o lo nu pa kravla cu ca'o kalri kei le pagbu cu se tcidu re roi
   .i ki'u bo le srejge cu vasru ro valsi pe le pagbu
   .i se ki'u bo pa srera ne'i pa clani nu sitna cu nitcu lo temci poi zmadu so'i roi
   .i `#1931` cu cusku le bavla'i gunka
 
-ni'o jdima ji'a fa lo nu lo selci'a poi jibni `DEPTH_MOST` ka'e se tcidu gi'e pu ka'e se to'e curmi
+ni'o le tricu cu mintu ji'a bu'u lo selci'a poi jibni `DEPTH_MOST`
+    Verified by `suites/test_grammar.nim`.
   .i lo te kancu be lo jvasni pe pa nenri selci'a cu se jmina le te kancu pe le sruri
   .i le jalge na mleca le te kancu be lo jgena poi ro ke'a cu vasru le bavla'i ne'i le mulno tricu
-      Verified by `suites/test_grammar.nim`.
-  .i ku'i `choose` cu kancu ji'a lo tricu poi na selcu'a
-  .i la'e di'u cu spofu no da
-  .i ki'u bo ro pagbu cu se tcidu ta'i lo nu sepli
+  .i va'o lo nu le jalge cu zmadu `DEPTH_MOST` kei le gerna cu tcidu le mulno pagbu
+  .i de'i `2026-12-27` lo nu karbi cu facki no nu frica bu'u `30,000` cunso selci'a
+  .i `12,774` ri cu se tcidu .i `17,226` ri cu dukse fi `DEPTH_MOST`
 
 ## ni'o ni'o ni'o lo prosa
 
