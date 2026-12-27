@@ -31,8 +31,9 @@ respected the rule rather than went around it. -->
 ## What you propose
 
 <!-- A change, as exact as you can make it. "Register `.glsl` in `kinds.nim` with `//`
-comments" beats "allow shaders". Where you cannot see a fix, say so. To name the problem is
-enough. -->
+comments" beats "allow shaders". Where you propose a rule, write it as widely as its reason
+holds, with the case that blocks you as its example. Where you cannot see a fix, say so. To name
+the problem is enough. -->
 
 ## What it costs to decline
 
