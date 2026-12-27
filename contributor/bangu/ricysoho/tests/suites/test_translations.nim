@@ -34,10 +34,17 @@ import ../../tools/[tatoeba, translations]
 const  # lo stodi pe le cipra pe lo xe fanva
   ROOT = currentSourcePath().parentDir.parentDir.parentDir
     ## le vi selgu'a noi le papri cu cnita ke'a
-  COUNTS = [("alis", 856, 782), ("oz", 173, 56)]
+  COUNTS = [("alis", 811, 743), ("oz", 173, 56)]
     ## lo cmene be ro xe fanva be'o jo'u lo te kancu be lo ju'agri be'o jo'u lo te kancu be lo
     ##     ju'agri poi se tcidu
     ##   .i ro le te kancu cu mapti le stopapri
+    ##   .i pa ju'agri cu vasru pa pagbu be lo pemci to `#1432` toi
+  PAGE_VERSE = "<p>mi klama\n  do</p><pre>*</pre><div class=\"poem\">\n<div class=\"stanza\"> \n" &
+    "<p>.i mi <em>klama</em><br > \n   le zarci .i\ndo</p>\n<p>cu citka<BR>.i ko</p>\n</div>\n" &
+    "<div class=\"wide-stanza\"><p></p></div></div><p>.i do</p>" &
+    "<pre><div class=\"stanza\">   la smacu\n      noi fy\n\n  cu </div></pre><p>li'u</p>"
+    ## lo papri poi simsa la .alis. gi'e vasru re pemci
+    ##   .i le romoi pemci cu vasru no jgena po'u `p`
 
 
 
@@ -57,3 +64,13 @@ suite "Internal: Translations":
         check paragraphs.get.len == count_paragraphs  # `D3 a` to lo ju'agri pe le stopapri toi
         # lo ju'agri poi le genturfa'i cu tcidu ke'a ne'i le stopapri
         check read == count_read  # `D5 c`
+
+
+  test "Each stanza of page is one paragraph, with one line for each line of poem":
+    check PAGE_VERSE.paragraphs == @[
+      "mi klama do",
+      ".i mi klama\n  le zarci .i do\n  cu citka\n  .i ko",  # `#1432`
+      ".i do",
+      "la smacu\n  noi fy\n  cu",  # `#1432` to no jgena po'u `p` cu vasru le linji toi
+      "li'u",
+    ]
