@@ -2975,16 +2975,19 @@ to compile a project that nothing touched is runner time for no information.
 
 ## Project runner
 
-**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, for two projects at
-once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
+**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, for three projects
+at once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
 absolute, because testament resolves `--nim` against its working directory. A failure is a finding
 at the `tests` directory of the project, and it echoes the exit code.
 
 - One project alone streams what it prints. Of several, each one prints whole, in order of projects,
   once all ended (`runCaptured`, Costs of probes). Cost: a person who watches sees nothing until
   then.
-- Rejected: one project for each core, since the compile of one project alone uses each core at
-  times.
+- The project with the most bytes of tests starts first, so no long one runs alone at the end.
+- The suites of six projects took 252 s in turn, 147 s two at once and 127 s three at once. Those
+  are single runs, warm, on 4 cores, 2026-12-27. The longest project, knoller, took 120 s of the
+  last one, so a fourth at once gains little.
+- Cost: each project takes longer than alone, knower most, with 50 s in place of 35 s.
 
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
