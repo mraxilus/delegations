@@ -119,9 +119,7 @@
 ##
 ## ni'o lo selci'a poi se lidne zo lo'u poi denpa cu se tcidu ne'i lo valsi poi zo lo'u sitna ke'a
 ##     ta'i lo nu le porsi be lo valsi cu tcidu to `CLL 19.9` toi
-##   .i bu'u le selci'a zo zoi sitna le ci valsi poi se lidne zo zoi ca lo nu le ci valsi cu klama
-##       to `toRoles` toi
-##   .i se ki'u bo zo zoi denpa
+##   .i se ki'u bo zo zoi poi zvati le selci'a cu sitna no da gi'e denpa no da to `toRoles` toi
 ##   .i zo lo'u poi lo nu vimcu cu vimcu zo le'u pe ke'a denpa no da
 ##   .i ki'u bo le porsi be lo valsi cu tcidu zo le'u
 ##   .i zo lo'u poi lo javni po'o cu tcidu ke'a ta'i lo kravla cu denpa zo le'u to `lohus_ruled` toi
@@ -296,9 +294,6 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
     delimiter: string
       ## lo koivla pe zo zoi ge'u zi'e noi fanmo le nu sitna
       ##   .i le koivla cu kunti va'o lo nu le kravla cu na du zo zoi
-      ##   .i ji'a le koivla cu kunti va'o lo nu zo zoi goi ko'u sitna le ci valsi poi se lidne ko'u
-      ##       ne'i lo valsi poi zo lo'u sitna ke'a
-      ##   .i ro valsi cu fanmo ko'u
     is_ruled: bool
       ## lo du'u lo javni po'o cu tcidu zo lo'u goi ko'u ta'i lo kravla to `lohus_ruled` toi
       ##   .i le porsi be lo valsi na tcidu lo valsi poi se lidne ko'u ta'i lo valsi poi ko'u sitna
@@ -765,9 +760,8 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
       ## lo datcme be le kravla
       ##   .i `let` da'i fukpi le kravla
     if opener.selmaho != Selmaho.Zoi: continue
-    let is_closing = opener.delimiter.len == 0 or
-      reader.text.isSpelled(max(start, opener.after), region.reading.size, opener.delimiter)
-    if is_closing: back = back.earlier(reader.reopening(opener))
+    if reader.text.isSpelled(max(start, opener.after), region.reading.size, opener.delimiter):
+      back = back.earlier(reader.reopening(opener))
   if j == 0: return back
 
   # zo si poi facki no valsi cu vimcu lo valsi pe lo jgena poi lidne le se tcidu
@@ -1011,9 +1005,6 @@ func addOpeners(
   var
     # ro pagbu cu ponse lo stuzi poi lo selku'e be lo panzi poi vasru le pagbu cu krasi bu'u ke'a
     owners = newSeq[int](units.len)
-    # ro valsi cu ponse lo namcu pe lo pagbu poi vasru le valsi
-    #   .i li ni'u 1 cu sinxa lo nu no pagbu cu vasru le valsi
-    holders = newSeq[int](occurrences.len)
     # lo stuzi pe lo pamoi valsi poi se vimcu gi'a se to'e curmi lo javni
     #   .i lo famvla pe lo nu sitna cu ka'e galfi la'e di'u
     #   .i ki'u bo lo cmavo poi vimcu gi'e se lidne lo kravla cu ba se sitna gi'e vimcu no da
@@ -1021,9 +1012,6 @@ func addOpeners(
     added: seq[OpenerLive]
   for k in 0 ..< leaves.len:
     for u in leaves[k]: owners[u] = spans[k]
-  for w in 0 ..< occurrences.len: holders[w] = -1
-  for u in 0 ..< units.len:
-    for w in units[u].words: holders[w] = u
   for unit in units:
     let is_changed = not unit.is_read and
       unit.refusal in {RefusalText.Quotation, RefusalText.Erasure}
@@ -1050,42 +1038,6 @@ func addOpeners(
     added.add OpenerLive(
       selmaho: Selmaho.Zoi, at: zoi.start, start: opening(zoi.start, owner),
       after: reader.text.byteQuoted(zoi.start, zoi.delimiter), delimiter: zoi.delimiter,
-    )
-
-  # pa zo zoi goi ko'a zvati ne'i lo valsi poi zo lo'u sitna ke'a
-  #   .i le porsi be lo valsi na tcidu ko'a ta'i lo kravla pe lo nu sitna
-  #   .i ko'a sitna le ci valsi poi se lidne ko'a ca lo nu le ci valsi cu klama to `toRoles` pe
-  #       `prose.nim` toi
-  #   .i se ki'u bo ko'a denpa
-  #   .i ko'a sepli gi'a selvi'u
-  for w in 0 ..< occurrences.len:
-    template word: untyped = occurrences[w]
-      ## lo datcme be le valsi
-      ##   .i `let` da'i fukpi le valsi
-    if not word.reading.is_word or word.reading.selmaho != some(Selmaho.Zoi): continue
-    var
-      # le re valsi poi le porsi be lo valsi cu tcidu ke'a zi'e poi se lidne zo zoi
-      #   .i le pamoi cu koivla
-      #   .i le remoi cu se sitna va'o lo nu zasti
-      reads: seq[int]
-      next = w + 1
-    while next < occurrences.len and reads.len < 2:
-      template after: untyped = occurrences[next].reading
-        ## lo datcme be lo nu tcidu lo bavla'i valsi
-        ##   .i `let` da'i fukpi le nu tcidu
-      if after.is_word or after.refusal == Refusal.Foreign: reads.add next
-      inc next
-    let
-      is_quoting = reads.len == 2 and not occurrences[reads[1]].reading.is_word
-      u = holders[w]
-      is_erased = u < 0 or units[u].isErasure
-      is_whole = not is_erased and (not units[u].is_read or units[u].words.countIt(it > w) >= 3)
-    # le porsi be lo valsi cu sitna le selci'a
-    #   .i ja le pagbu cu vasru le ci valsi pe zo zoi
-    if is_quoting or is_whole: continue
-    added.add OpenerLive(
-      selmaho: Selmaho.Zoi, at: word.start,
-      start: opening(word.start, if is_erased: none(int) else: some(owners[u])),
     )
   reader.openers.add added.sortedByIt(it.start)
 

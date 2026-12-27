@@ -381,6 +381,22 @@ func isSelmaho(word: Occurrence, selmaho: set[Selmaho]): bool =
 
 #[ ni'o ni'o ni'o lo nu sitna .e lo nu vimcu ]#
 
+func isRead(word: Occurrence): bool =
+  ## jdice lo du'u le porsi be lo valsi cu tcidu le valsi
+  ##   .i ji'a ri tcidu lo selci'a poi zo zoi .a zo la'o sitna ke'a
+  word.reading.is_word or word.reading.refusal == Refusal.Foreign
+
+
+func isQuotingZoi(words: openArray[Occurrence], alive: openArray[int], i: int): bool =
+  ## jdice lo du'u le porsi be lo valsi cu tcidu lo se sitna pe zo zoi poi zvati `i` ne'i `alive`
+  ##   .i lo javni cu ka'e to'e curmi lo krasi be lo se sitna pe lo drata be zo zoi
+  ##   .i ca la'e di'u lo rebla be ri cu stali gi'e na se sitna le me zo zoi
+  if i + 3 >= alive.len or words[alive[i + 2]].reading.is_word: return false
+  for w in alive[i] + 1 ..< alive[i + 2]:
+    if w != alive[i + 1] and words[w].isRead: return false
+  true
+
+
 func isClosingLohu(words: openArray[Occurrence], alive: openArray[int]): bool =
   ## jdice lo du'u xu kau le valsi pe `alive` cu vasru zo le'u poi no zo zo sitna ke'a
   ##   .i `alive` cu liste lo stuna'u be ro le valsi be'o ne'i `words`
@@ -431,10 +447,12 @@ func toRoles(words: openArray[Occurrence], alive: openArray[int], is_lohu = fals
       is_lohu = result[i] == Role.Inner
     elif word.isSelmaho({Selmaho.Lohu}):
       (result[i], is_lohu) = (Role.Lohu, true)
-    elif word.isSelmaho({Selmaho.Zoi}) and i + 3 < alive.len:
-      for k, role in [Role.Zoi, Role.Delimiter, Role.Foreign, Role.Delimiter]: result[i + k] = role
-      i += 4
-      continue
+    elif word.isSelmaho({Selmaho.Zoi}):
+      result[i] = Role.Zoi
+      if words.isQuotingZoi(alive, i):
+        for k, role in [Role.Delimiter, Role.Foreign, Role.Delimiter]: result[i + 1 + k] = role
+        i += 4
+        continue
     inc i
 
 
@@ -521,10 +539,13 @@ func quote(
       pieces.add Piece(words: @[alive[i]], head: alive[i], is_plain: true)
       inc p
     of Role.Zo, Role.Zoi:
+      const roles_quoted = {Role.Quoted, Role.Delimiter, Role.Foreign}
       let size = (if roles[i] == Role.Zo: 2 else: 4)
-      if p + size > kept.len or kept[p + size - 1] != i + size - 1:
-        var q = p + 1
-        while q < min(kept.len, p + size) and kept[q] == i + q - p: inc q
+      var q = p + 1
+      while q < min(kept.len, p + size) and kept[q] == i + q - p and
+          roles[kept[q]] in roles_quoted:
+        inc q
+      if q < p + size:
         offender = kept[p ..< q].mapIt(alive[it])
         return false
       pieces.add Piece(
