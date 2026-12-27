@@ -3870,6 +3870,8 @@ that holds it. The events, each one a verb argument:
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
 - `send` holds the wake of each poll, and what the coordinator sends to a thread. The branch
   `coordinator` names the coordinator to each event (section Hooks of the coordinator).
+- `relay` names faults of form in the cards and blocks of a transcript that the coordinator reads
+  (section Hooks of the coordinator).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -4874,19 +4876,25 @@ file runs it as a koch that it built. So one test builds, then drives what it bu
   a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
   `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
 
-**`relay` names each fault of form in a card or a block as the coordinator reads it.** Row 65 of the
+**`relay` names faults of form in a card or a block as the coordinator reads it.** Row 65 of the
 corrections on #1525 asks for that check before the Architect sees the item, and not only after.
 `.claude/settings.json` runs the hook after `list_events` and `get_event` of any server of MCP.
-`checkFormTaken` reads the last sign-off that the result holds, and the hook hands each fault to the
-coordinator beside the result. It refuses nothing, and it reads for the coordinator alone.
+`checkFormTaken` reads the last sign-off that the delegate said in the result (`textsSaid`). The
+hook hands each fault to the coordinator beside the result. It refuses nothing, and it reads for the
+coordinator alone.
 
-- Case as found on 2026-12-27: the bold line of #1938 linked no pull request and gave no run. The
-  coordinator relayed it, and read its own finding at the next message of the Architect.
-- The rules are those of `findingsDecision` and `findingsLine`, which `stop` holds a sign-off to. A
-  fault in another part, as in the line `State`, stays out, since the coordinator relays no such
-  part.
-- The last sign-off wins, since each one gives every card and block of its delegate again. So
-  `leavesJson` reads the strings of a result in their order.
+- Case as found on 2026-12-27: the bold line of #1938 linked no pull request, and no sentence stood
+  below it. The coordinator relayed it, and read its own finding at the next message of the
+  Architect.
+- The rules are those that `stop` holds a sign-off to: each decision (`findingsDecisions`), the bold
+  line (`findingsLine`) and each row (`findingsRow`). A fault in the role or the state stays out,
+  since the coordinator relays no words of them.
+- Where the sign-off lacks a part, no card and no block reads. So the one finding names the part.
+- The last sign-off wins, since each one gives every card and block of its delegate again. Only the
+  text of the delegate counts, and never the input of a call, the result of a tool or a summary
+  after a compaction. Each of those can quote an older sign-off, or one of a test.
+- The coordinator reads its own transcript too, so a sign-off with a part of the coordinator is
+  passed over. So is a text that quotes the heading and holds no part below it.
 - Rejected: a `stop` hook that refuses a sign-off out of form. The ruling on #1300 keeps a finding
   in the text of a message from blocking it.
 - Rejected: a check that a delegate runs over a draft of its sign-off in a file. It is one more step
@@ -4894,11 +4902,18 @@ coordinator beside the result. It refuses nothing, and it reads for the coordina
 - Cost: a delegate that the Architect reads with no coordinator between still learns of a fault
   after its message.
 - Cost: a result that the harness saves to a file can reach the coordinator through Bash or Read,
-  and no hook reads it there.
-- Cost: a fault in the tag of a carried rule, or in the number of a row, is left out. Both hold over
-  a whole sign-off.
-- Verified by `suites/test_hooks.nim`, for each form of a response, each part of a card and a block,
-  and the hook file on both branches.
+  and no hook reads it there. A page of older events gives the faults of an older sign-off.
+- Cost: what counts over a whole sign-off is left out. That is the number of a row, the count of ➖
+  rows, the carried rules, two blocks for one pull request, and the English.
+- Cost: a bold line with no run passes, as at `stop`. A bold line with no link hides that its
+  sentence is missing, since `findingsLine` stops at the first of the two.
+- The form of an event is as `list_events` and `get_event` gave it on 2026-12-27. A transcript of
+  the harness holds each result as a list of parts. That the hook gets the same form is assumed, so
+  a string and an object that holds such a list read too.
+- Verified by hand on 2026-12-27 over two results of `list_events` from the transcript of rictadni.
+  The hook names two faults of the sign-off that set this off, and none of the one after it.
+- Verified by `suites/test_hooks.nim`, for each kind of event, each form of a response, and the hook
+  file on both branches. It holds nine faults of a block, six of a card and one missing part.
 
 ## Messages of the coordinator
 
