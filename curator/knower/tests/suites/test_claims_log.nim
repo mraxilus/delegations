@@ -1037,7 +1037,7 @@ suite "Log of claims":
             confidence: [2.9e-17, 3.05].toSumExact,
             score: [-2.5e-15, 120.5].toSumExact, count_number: 1,
             score_number: [77.69379682749334].toSumExact),
-          Tally(kind: "quote \" kind", marker: Marker.Delegate, rows: 1, is_doubted: true),
+          Tally(kind: "quote \" kind", marker: Marker.Delegate, rows: 1),
         ])
       line = prior.linePrior
       (encoded, code) = protoc("--encode", HEADER_LOG & line & "\n" &
@@ -1054,7 +1054,7 @@ suite "Log of claims":
       "confidence: 2.9e-17", "confidence: 3.05", "score: -2.5e-15", "score: 120.5",
       "count_number: 1", "kind: \"quote \\\" kind\"",
       "score_number: 77.693796827493344",  # `protoc` prints 17 digits where 15 read no way back
-      "marker: MARKER_DELEGATE", "rows: 1", "is_doubted: true",
+      "marker: MARKER_DELEGATE", "rows: 1",
     ]:
       check decoded.splitLines.anyIt(it.strip == field)
     check line.priorLine == prior  # each partial to last bit
@@ -1308,8 +1308,6 @@ suite "Log of claims":
       "prior { keys: [1_0] }",
       "prior { tallies: [{band: 2147483648}] }",  # past range of `int32`, at either end
       "prior { tallies: [{band: -2147483649}] }",
-      "prior { tallies: [{is_doubted: yes}] }",  # truth that `parseBool` of Nim reads
-      "prior { tallies: [{is_doubted: on}] }",
     ]:
       expect ValueError: discard row.priorLine
       check protoc("--encode", row & "\n").code != 0

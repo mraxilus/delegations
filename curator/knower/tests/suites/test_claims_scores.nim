@@ -37,9 +37,13 @@ const  #  Bound error of scores, and quote texts of claims and legends.
   COUNT_STEPS = 200  ## Count steps of curve, one for each inner bucket of Metaculus.
   LEGEND_BASE = "Share of claims held at each level stated, of how many, over last 150 " &
     "judgements of each kind (#1533). ↑: state higher there, as its 90% band lies above it. " &
-    "↓: state lower. doubted: in each call of two or more claims that held or missed, its one " &
-    "lowest claim, which no level counts."
-    ## Quote first line of table of base rates, as start prints it (#1119, #1191).
+    "↓: state lower."
+    ## Quote first line of table of base rates, as start prints it (#1119).
+  LEGEND_FORMS = "Share held at mean figure stated, of how many, over last 150 judgements of " &
+    "each kind and form (#1515): `some` for at least one X, `none` for no X or each X. Start " &
+    "claim that you doubt from its cell, or from row `all` where cell holds fewer than 30, then " &
+    "adjust it (#1191). Write your own figure; hook logs figure of map of its form beside it."
+    ## Quote first line of table of forms, as start prints it (#1191, #1515).
   LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, and of findings they gave, " &
     "from rows of logs of claims: 5th, 50th and 95th percentiles. Start each range from it, " &
     "then adjust it for your case. -: fewer than 3 calls give it."
@@ -84,8 +88,8 @@ func numbered(claims: seq[Claim]): seq[Claim] =
 
 
 func linesBase(claims: openArray[Claim]): seq[string] =
-  ## Format table of base rates of claims of one log, each call marked as `ratesTree` marks it.
-  claims.talliesMarked.linesBase
+  ## Format table of base rates of claims, each as tally of one row.
+  claims.mapIt(it.toTally).linesBase
 
 
 func initNumber(
@@ -594,22 +598,22 @@ suite "lines of figures":
       number]
     check found.linesBase == @[
       LEGEND_BASE,
-      "| kind     | 51-60% | 61-70% | 71-80%    | 81-90% | 91-98% | doubted | held   | " &
+      "| kind     | 51-60% | 61-70% | 71-80%    | 81-90% | 91-98% | held   | " &
         "claim score | numbers | number score |",
-      "| -------- | ------ | ------ | --------- | ------ | ------ | ------- | ------ | " &
+      "| -------- | ------ | ------ | --------- | ------ | ------ | ------ | " &
         "----------- | ------- | ------------ |",
       # Band 0.22 to 0.97 holds 0.75, so no mark; critic annulled takes no score, so no row.
-      "| reviewer | -      | -      | 100% of 1 | -      | -      | -       | 1 of 1 | " &
+      "| reviewer | -      | -      | 100% of 1 | -      | -      | 1 of 1 | " &
         "58.5        | 1       | 77.7         |",
     ]
     check @[resolver].linesBase.len == 0
     check @[initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)].linesBase == @[
       LEGEND_BASE,
-      "| kind      | 51-60% | 61-70% | 71-80% | 81-90% | 91-98% | doubted | held | " &
+      "| kind      | 51-60% | 61-70% | 71-80% | 81-90% | 91-98% | held | " &
         "claim score | numbers | number score |",
-      "| --------- | ------ | ------ | ------ | ------ | ------ | ------- | ---- | " &
+      "| --------- | ------ | ------ | ------ | ------ | ------ | ---- | " &
         "----------- | ------- | ------------ |",
-      "| (no kind) | -      | -      | -      | -      | -      | -       | -    | " &
+      "| (no kind) | -      | -      | -      | -      | -      | -    | " &
         "-           | 1       | 77.7         |",
     ]
 
@@ -628,84 +632,52 @@ suite "lines of figures":
     found.add initClaim(0.75, State.Hit)
     check found.linesBase == @[
       LEGEND_BASE,
-      "| kind     | 51-60%       | 61-70% | 71-80%    | 81-90%     | 91-98% | doubted | " &
+      "| kind     | 51-60%       | 61-70% | 71-80%    | 81-90%     | 91-98% | " &
         "held     | claim score | numbers | number score |",
-      "| -------- | ------------ | ------ | --------- | ---------- | ------ | ------- | " &
+      "| -------- | ------------ | ------ | --------- | ---------- | ------ | " &
         "-------- | ----------- | ------- | ------------ |",
-      # Claims of no call rank none, so no claim is doubted.
-      "| reviewer | 100% of 12 ↑ | -      | 100% of 1 | 0% of 12 ↓ | -      | -       | " &
+      "| reviewer | 100% of 12 ↑ | -      | 100% of 1 | 0% of 12 ↓ | -      | " &
         "13 of 25 | -96.5       | -       | -            |",
     ]
     # Under half, so its other side: 60%, held; column held counts claims held as written.
     check @[initClaim(0.4, State.Miss)].linesBase[3] ==
-      "| reviewer | 100% of 1 | -      | -      | -      | -      | -       | 0 of 1 | " &
+      "| reviewer | 100% of 1 | -      | -      | -      | -      | 0 of 1 | " &
         "26.3        | -       | -            |"
 
 
-  test "table of base rates gives doubted claim of each call column of own, which no level counts":
-    # Case as found: on 2026-12-08, at `1554d7e4d`, level 51% to 60% of reviewer mixed two groups.
-    #   89 doubted claims held 72% at 56% stated.
-    #   71 others held 56% at 58%.
-    #   So `↑` of level came from doubted claims alone, and told others to state higher
-    #       (`D1 d` of #1191).
+  test "each level of table of base rates counts lowest judgement of its call too (#1191)":
+    # Case as found: column `doubted` held one lowest claim of each call, and no level counted it.
+    #   Its rate mixed forms, so `D3 a` of #1191 dropped column, and each claim counts in its level.
+    # Domain: call of several judgements, of one, tie at lowest figure, claim under 50%, and none.
     var
       number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)
       resolver = initClaimCall("e", 0.45, State.Hit)
     (number.delegate, number.call, number.kind) = ("d".idNamed, "a", "reviewer")
     resolver.marker = Marker.Resolver
     let found = @[
-      initClaimCall("a", 0.55, State.Hit),  # one lowest of call `a`: doubted
+      initClaimCall("a", 0.55, State.Hit),  # one lowest of call `a`
       initClaimCall("a", 0.75, State.Hit),
       initClaimCall("a", 0.8, State.Miss),
-      number,  # number takes no baseline score, so ranks none
-      initClaimCall("a", 0.51, State.Hit, "d2"),  # same id of call by other delegate: call of one
-      initClaimCall("b", 0.6, State.Hit),  # tie at lowest figure of call `b`: none
+      number,  # number falls in no level
+      initClaimCall("b", 0.6, State.Hit),  # tie at lowest figure of call `b`
       initClaimCall("b", 0.6, State.Miss),
       initClaimCall("b", 0.9, State.Hit),
-      initClaimCall("b", 0.51, State.Annulled),  # takes no score, so ranks none
-      initClaimCall("c", 0.55, State.Hit),  # call of one judgement: none
-      initClaimCall("e", 0.4, State.Miss),  # 60% on its side, so not lowest of call `e`
-      initClaimCall("e", 0.55, State.Hit),  # lowest on side of band, though not as written: doubted
-      resolver,  # mark of resolver ranks none, though 55% on its side
-      initClaim(0.52, State.Hit),  # claim of no call: none
-      initClaimCall("g", 0.601, State.Hit),  # 60% by whole percent, so tie with row below: none
-      initClaimCall("g", 0.6, State.Miss),
-      initClaimCall("g", 0.9, State.Hit),
+      initClaimCall("b", 0.51, State.Annulled),  # takes no score, so falls in no level
+      initClaimCall("c", 0.55, State.Hit),  # call of one judgement
+      initClaimCall("e", 0.4, State.Miss),  # 60% on its side
+      resolver,  # table reads marks of delegate alone
+      initClaim(0.52, State.Hit),  # claim of no call
     ].numbered
-    check found.marksDoubted == @[true, false, false, false, false, false, false, false, false,
-      false, false, true, false, false, false, false, false]
     check found.linesBase[1 .. 3] == @[
-      "| kind     | 51-60%   | 61-70% | 71-80%   | 81-90%    | 91-98% | doubted   | held     | " &
-        "claim score | numbers | number score |",
-      "| -------- | -------- | ------ | -------- | --------- | ------ | --------- | -------- | " &
-        "----------- | ------- | ------------ |",
-      # Others at 51% to 60%: 6 of 8, band 0.45 to 0.90 holds 0.573 stated.
-      #   Doubted: 2 of 2, band 0.37 to 0.98 holds 0.55.
-      #   So neither cell takes arrow.
-      "| reviewer | 75% of 8 | -      | 50% of 2 | 100% of 2 | -      | 100% of 2 | 10 of 14 | " &
-        "11.5        | 1       | 77.7         |",
+      "| kind     | 51-60%   | 61-70% | 71-80%   | 81-90%    | 91-98% | held   | claim score | " &
+        "numbers | number score |",
+      "| -------- | -------- | ------ | -------- | --------- | ------ | ------ | ----------- | " &
+        "------- | ------------ |",
+      # Level 51% to 60%: 5 of 6, band 0.48 to 0.95 holds 0.57 stated, so no arrow.
+      #   Miss at 40% counts there as hit at 60%, and `held` counts it as miss.
+      "| reviewer | 83% of 6 | -      | 50% of 2 | 100% of 1 | -      | 6 of 9 | 7.2         | " &
+        "1       | 77.7         |",
     ]
-    # Verb keeps doubted claims in their level: 8 of 10 at 51% to 60%, band 0.53 to 0.92.
-    check found.groups({Field.Kind, Field.Marker}).linesFigures[1] ==
-      "  51% to 60%: 8 of 10, 90% band 0.53 to 0.92"
-    # Arrow of cell `doubted` follows rule of each level: 5 of 5 at 55%, band from 0.61, above it.
-    let sure = toSeq(1 .. 5).mapIt(@[initClaimCall($it, 0.55, State.Hit),
-      initClaimCall($it, 0.9, State.Hit)]).concat.numbered
-    check sure.linesBase[3] ==  # 5 of 5 at 90%: band 0.61 to 0.99 holds it, so no arrow
-      "| reviewer | -      | -      | -      | 100% of 5 | -      | 100% of 5 ↑ | 10 of 10 | " &
-        "49.3        | -       | -            |"
-
-
-  test "claim that delegate marks twice ranks once in its call, and each of its rows takes mark":
-    # Case as found: at `1554d7e4d`, call `toolu_01Cj5eQTqUipmzz73Gu8KiPi` of `dance_ontology`
-    #     marks its claim 4 at 65% held, then missed.
-    #   Review of #1258 found that two rows of one claim tie at its figure.
-    #     So lowest claim of such call takes no mark.
-    var twice = @[initClaimCall("f", 0.55, State.Hit), initClaimCall("f", 0.55, State.Miss),
-      initClaimCall("f", 0.8, State.Hit)]
-    for i, position in [1, 1, 2]: twice[i].position = position
-    check twice.marksDoubted == @[true, true, false]
-    check twice[0 .. 1].marksDoubted == @[false, false]  # one claim alone: call of one
 
 
   test "table of base rates reads last judgements of each kind, and prior where both fit window":
@@ -720,54 +692,46 @@ suite "lines of figures":
 
     func table(claims: seq[Claim]; prior: seq[Tally] = @[]): seq[string] =
       ## Format table of base rates of window of claims, as `ratesTree` reads one log.
-      claims.talliesRecent(claims.marksDoubted, prior).linesBase
+      claims.talliesRecent(prior).linesBase
 
-    func expected(claims: seq[Claim]; doubted: seq[bool]; prior: seq[Tally] = @[]): seq[string] =
-      ## Format table of claims that reference keeps by hand, each with its mark of whole log.
-      var tallies: seq[Tally]
-      for i, claim in claims:
-        var tally = claim.toTally
-        tally.is_doubted = doubted[i]
-        tallies.add tally
-      (tallies & prior).linesBase
+    func expected(claims: seq[Claim]; prior: seq[Tally] = @[]): seq[string] =
+      ## Format table of claims that reference keeps by hand.
+      (claims.mapIt(it.toTally) & prior).linesBase
 
-    # Call `c000` holds lowest claim at position 2, so whole log marks it doubted.
-    #   Window cuts position 1, so window alone would read call of one, with no doubted claim.
+    # Window cuts position 1 of call `c000`, and keeps its position 2.
     check JUDGEMENTS_WINDOW == 150
     var
       before = initClaimCall("c000", 0.9, State.Hit)
-      doubted = initClaimCall("c000", 0.52, State.Hit)
+      first = initClaimCall("c000", 0.52, State.Hit)
       inside = toSeq(1 .. 149).mapIt(initClaimCall("c" & align($it, 3, '0'), 0.55, State.Hit))
       resolver = initClaimCall("c050", 0.95, State.Miss)
       resolver_before = initClaimCall("a000", 0.95, State.Miss)
       number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)
       waiting = initClaimCall("a001", 0.8, State.Waiting)
       builder = initClaimCall("b1", 0.65, State.Hit)
-    (before.position, doubted.position) = (1, 2)
+    (before.position, first.position) = (1, 2)
     (resolver.marker, resolver_before.marker) = (Marker.Resolver, Marker.Resolver)
     (number.delegate, number.call, number.kind, builder.kind) =
       ("d".idNamed, "c999", "reviewer", "builder")
     let
       number_before = number.dated("2026-11-21")
-      rows = (@[before, doubted] & inside & resolver & number).mapIt(it.dated("2026-12-10")) &
+      rows = (@[before, first] & inside & resolver & number).mapIt(it.dated("2026-12-10")) &
         @[resolver_before, waiting, number_before].mapIt(it.dated("2026-11-21"))
-      kept = (@[doubted] & inside & resolver & number).mapIt(it.dated("2026-12-10"))
-      marks_kept = @[true] & newSeq[bool](kept.len - 1)
-    check rows.marksDoubted[0 .. 1] == @[false, true]
+      kept = (@[first] & inside & resolver & number).mapIt(it.dated("2026-12-10"))
 
-    # Each row before 150th judgement counts in no cell, and window keeps each mark of whole log.
-    check rows.table == kept.expected(marks_kept)
-    check rows.reversed.table == kept.expected(marks_kept)  # order of rows in log changes none
+    # Each row before 150th judgement counts in no cell.
+    check rows.table == kept.expected
+    check rows.reversed.table == kept.expected  # order of rows in log changes none
     check rows.table[3].contains("| 150 of 150 |")
     check rows.table != rows.linesBase  # verb keeps each claim
 
     # Kind of no more judgements than window keeps each row, number before first included.
     var few_builder = @[number_before, builder.dated("2026-12-10")]
     few_builder[0].kind = "builder"
-    check few_builder.table == few_builder.expected(@[false, false])
+    check few_builder.table == few_builder.expected
     #   Exactly 150 judgements stop walk at first judgement, so number before it stays too.
-    let exact = @[number_before] & (@[doubted] & inside).mapIt(it.dated("2026-12-10"))
-    check exact.table == exact.expected(newSeq[bool](exact.len))
+    let exact = @[number_before] & (@[first] & inside).mapIt(it.dated("2026-12-10"))
+    check exact.table == exact.expected
 
     # Prior counts only where it and rows fit window together, and kind of prior alone likewise.
     let
@@ -776,12 +740,10 @@ suite "lines of figures":
     var (prior_full, prior_critic_full) = (prior_builder, prior_critic)
     for _ in 2 .. JUDGEMENTS_WINDOW: prior_full.add prior_builder
     for _ in 1 .. JUDGEMENTS_WINDOW: prior_critic_full.add prior_critic
-    check few_builder.table(@[prior_builder]) ==
-      few_builder.expected(@[false, false], @[prior_builder])
+    check few_builder.table(@[prior_builder]) == few_builder.expected(@[prior_builder])
     check few_builder.table(@[prior_full]) == few_builder.table  # 1 + 150 pass window
     check rows.table(@[initClaim(0.95, State.Miss).toTally]) == rows.table  # rows fill window
-    check few_builder.table(@[prior_critic]) ==
-      few_builder.expected(@[false, false], @[prior_critic])
+    check few_builder.table(@[prior_critic]) == few_builder.expected(@[prior_critic])
     check few_builder.table(@[prior_critic_full]) == few_builder.table  # 151 pass window
 
 
@@ -793,7 +755,7 @@ suite "lines of figures":
     early.confidence = 0.55
     (early.position, late.position) = (9, 10)
     for claims in [@[early, late], @[late, early]]:
-      let kept = claims.talliesRecent(claims.marksDoubted, [], limit = 1)
+      let kept = claims.talliesRecent([], limit = 1)
       check kept.mapIt(it.band) == @[91]  # claim 10, at 95%, and not claim 9
 
 
@@ -1045,11 +1007,11 @@ suite "figures of tree":
     check linesTree(root, "Kind") == marks & marks.mapIt(
       if it.startsWith(" "): it else: "reviewer / " & it)
     check ratesTree(root) == @[LEGEND_BASE,  # marks of delegate alone, one row of table
-      "| kind     | 51-60% | 61-70% | 71-80%    | 81-90% | 91-98% | doubted | held   | " &
+      "| kind     | 51-60% | 61-70% | 71-80%    | 81-90% | 91-98% | held   | " &
         "claim score | numbers | number score |",
-      "| -------- | ------ | ------ | --------- | ------ | ------ | ------- | ------ | " &
+      "| -------- | ------ | ------ | --------- | ------ | ------ | ------ | " &
         "----------- | ------- | ------------ |",
-      "| reviewer | -      | -      | 100% of 1 | -      | -      | -       | 1 of 1 | " &
+      "| reviewer | -      | -      | 100% of 1 | -      | -      | 1 of 1 | " &
         "58.5        | -       | -            |"]
     check spreadTree(root).len == 0  # rows give no tokens, cost or time
     writeFile(log, HEADER_LOG & ["a", "b", "c"].mapIt(
@@ -1064,27 +1026,6 @@ suite "figures of tree":
     expect ValueError: discard linesTree(root, "")
     check ratesTree(root)[0].startsWith("Logs of claims give no base rate; Quoted text")
     check spreadTree(root).len == 0  # row that reads no way, which `ratesTree` names
-    removeDir(root)
-
-
-  test "start marks doubted claim of each call within its log, as roll marks it":
-    # Roll reads rows of one log, so start marks there too, and reads same after roll (#1191).
-    #   Call that two logs split then gives none, which no call of `1554d7e4d` does.
-    let
-      root = createTempDir("figures_", "_calls")
-      rows = @[initClaimCall("a", 0.55, State.Hit), initClaimCall("a", 0.8, State.Hit)].numbered
-      paths = [root / DIRECTORY_CURATOR / FILE_LOG, root / "curator/assayer" / FILE_LOG]
-    check execCmdEx("git init -q", workingDir = root).exitCode == 0
-    for path in paths: createDir(path.parentDir)
-    writeFile(paths[0], HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join)
-    check ratesTree(root)[3] ==  # 0.55 is one lowest of call
-      "| reviewer | -      | -      | 100% of 1 | -      | -      | 100% of 1 | 2 of 2 | " &
-        "40.8        | -       | -            |"
-    writeFile(paths[0], HEADER_LOG & rows[0].lineClaim & "\n")
-    writeFile(paths[1], HEADER_LOG & rows[1].lineClaim & "\n")
-    check ratesTree(root)[3] ==  # each log holds call of one claim
-      "| reviewer | 100% of 1 | -      | 100% of 1 | -      | -      | -       | 2 of 2 | " &
-        "40.8        | -       | -            |"
     removeDir(root)
 
 
@@ -1118,7 +1059,7 @@ suite "figures of tree":
     check (ln((10 / 12) / (2 / 12)) - ln(0.7 / 0.3)).isNear(0.7621400520468966)  # cell: +0.76
     check (ln((5 / 6) / (1 / 6)) - ln(0.9 / 0.1)).isNear(-0.5877866649021193)  # cell: -0.59
     let lines = judgements.linesForms
-    check lines[0].startsWith("Share held at mean figure stated, of how many, over last 150 ")
+    check lines[0] == LEGEND_FORMS
     check lines[1 .. 5] == @[
       "| kind     | some             | none             | other |",
       "| -------- | ---------------- | ---------------- | ----- |",
