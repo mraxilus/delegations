@@ -731,6 +731,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List packages that install skills from outside into repository or home.
   SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
     ## List git subcommands that make commit, so stop reads checkout they act in.
+  SUBCOMMANDS_JUDGED = ["commit", "push", "rebase"]
+    ## List git subcommands that `checkBash` judges, by branch and by whether HEAD is pushed.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
   LINE_RULE = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
@@ -1275,21 +1277,14 @@ func commandsGit*(command: string): seq[seq[string]] =
   command.commandsGitIn("").mapIt(it.arguments)
 
 
-func directoryCommand*(command, directory: string): string =
-  ## Read directory whose checkout judges shell text.
-  ##   It is that of first `git` command making commit or push, since rules of branch hold those.
-  ##     Read of other checkout before it, as `"$(git -C <other> log)"`, never judges it.
-  ##   Else it is that of first `git` command, else last `cd`.
+func commandsJudged*(command, directory: string): seq[CommandGit] =
+  ## Read each `git` command of shell text that rules of branch hold, with directory it acts in.
   ##   Worktree is its own checkout on its own branch.
-  ##     So hook reading branch of directory command acts in judges subagent's commit by subagent's
-  ##         branch.
-  ##   Cost: second commit in other checkout is judged by branch of first.
-  var at = directory
-  let read = command.readGit(at)
-  for c in read:
-    if c.arguments.len > 0 and (c.arguments[0] in SUBCOMMANDS_COMMIT or c.arguments[0] == "push"):
-      return c.directory
-  if read.len > 0: read[0].directory else: at
+  ##     So each command is judged by checkout of its own directory, second one in line too.
+  ##   Read of checkout, as `"$(git -C <other> log)"`, is none, so it judges nothing.
+  command.commandsGitIn(directory).filterIt(
+    it.arguments.len > 0 and it.arguments[0] in SUBCOMMANDS_JUDGED
+  )
 
 
 func refusalCoordinator(rule, got: string; help = ""): Finding =
@@ -1340,36 +1335,54 @@ func findingsCommitBranch*(branch: string): seq[Finding] =
   @[finding("", 0, Check.MainCommit, message, help = help)]
 
 
-func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
+func checkCommand(
+  branch: string, arguments: openArray[string], is_head_pushed: bool
+): seq[Finding] =
   ## Report commit or push on branch that takes none (`findingsCommitBranch`), and rewrite of
-  ##   pushed history.
-  for arguments in command.commandsGit:
-    if arguments.len == 0: continue
-    let sub = arguments[0]
-    if sub in ["commit", "push"]: result.add findingsCommitBranch(branch)
-    let is_forced = arguments.anyIt(it == "--force" or it == "-f" or it.startsWith("--force-"))
-    if sub == "push" and is_forced:
-      result.add finding(
-        "",
-        0,
-        Check.RewriteHistory,
-        "Never rewrite pushed history (XI.2); got `git push --force`.",
-      )
-    if sub == "push" and "--no-verify" in arguments:
-      result.add finding(
-        "",
-        0,
-        Check.VerifyPush,
-        "Never push past pre-push hook; `koch check` holds what each project clears on its own " &
-          "branch (CURATOR.md, duty 3); got `git push --no-verify`.",
-      )
-    if is_head_pushed and ((sub == "commit" and "--amend" in arguments) or sub == "rebase"):
-      result.add finding(
-        "",
-        0,
-        Check.RewriteHistory,
-        "Never rewrite pushed history (XI.2); HEAD is on remote; got `git " & sub & "`.",
-      )
+  ##   pushed history, for one `git` command.
+  let sub = arguments[0]
+  if sub in ["commit", "push"]: result.add findingsCommitBranch(branch)
+  let is_forced = arguments.anyIt(it == "--force" or it == "-f" or it.startsWith("--force-"))
+  if sub == "push" and is_forced:
+    result.add finding(
+      "",
+      0,
+      Check.RewriteHistory,
+      "Never rewrite pushed history (XI.2); got `git push --force`.",
+    )
+  if sub == "push" and "--no-verify" in arguments:
+    result.add finding(
+      "",
+      0,
+      Check.VerifyPush,
+      "Never push past pre-push hook; `koch check` holds what each project clears on its own " &
+        "branch (CURATOR.md, duty 3); got `git push --no-verify`.",
+    )
+  if is_head_pushed and ((sub == "commit" and "--amend" in arguments) or sub == "rebase"):
+    result.add finding(
+      "",
+      0,
+      Check.RewriteHistory,
+      "Never rewrite pushed history (XI.2); HEAD is on remote; got `git " & sub & "`.",
+    )
+
+
+func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
+  ## Report what rules of branch refuse in shell text, where one checkout holds each command.
+  for c in command.commandsJudged(""): result.add checkCommand(branch, c.arguments, is_head_pushed)
+
+
+proc checkBashCheckouts*(root, directory, command: string): seq[Finding] =
+  ## Report what rules of branch refuse in shell text, each command by checkout it acts in.
+  ##   Command in no checkout of this repository passes unread (`checkoutAt`).
+  ##   Shell text that commits, pushes and rebases nothing asks git nothing.
+  for c in command.commandsJudged(directory):
+    let checkout = checkoutAt(root, c.directory)
+    if checkout.isNone: continue
+    let
+      branch = fieldsGit(checkout.get, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip
+      is_head_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
+    result.add checkCommand(branch, c.arguments, is_head_pushed)
 
 
 func packageNamed(text: string): string =

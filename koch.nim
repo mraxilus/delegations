@@ -290,15 +290,12 @@ proc runHook(root, event, input: string): int =
     of "bash":
       let
         command = data{"tool_input", "command"}.getStr
-        checkout = checkoutAt(root, directoryCommand(command, directory))
         terms = termsBranch(root, branch_root)
       var found: seq[Finding]
       # Coordinator runs no git that writes, so its refusal stands in place of those of branch.
       #   It needs no checkout, so git outside every checkout is refused too.
       if is_coordinator: found = checkBashCoordinator(command)
-      elif checkout.isSome:
-        let is_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
-        found = checkBash(checkout.get.branch, command, is_pushed)
+      else: found = checkBashCheckouts(root, directory, command)
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
       #   Coordinator posts as itself, and opens, merges, closes and relabels nothing it may not.
       #   Its posts of `gh issue` and `gh pr` take rules of post too.
