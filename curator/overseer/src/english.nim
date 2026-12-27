@@ -81,7 +81,10 @@ const  #  List texts that check reads, and bounds and words that it holds them t
   WORDS_SENTENCE* = 25
     ## Bound words one sentence may hold, which is STE's limit for descriptive writing.
   SENTENCES_PARAGRAPH* = 6  ## Bound sentences one paragraph may hold.
-  WORDS_ECHO = 8  ## Count words finding quotes back of sentence it names.
+  WORDS_ECHO = 8
+    ## Count words finding quotes back of sentence it names, by which reader searches file.
+    ##   Eight name one sentence of file for 97 in 100 of long sentences here, 3,552 of them (2026-12-27).
+    ##     Six name one for 94 in 100, and ten for 98.
   WORD_SPAN = "name"
     ## Spell word backticked span collapses to, so identifier counts once however long it is.
   REPLACEMENTS = [
