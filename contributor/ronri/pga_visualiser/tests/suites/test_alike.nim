@@ -65,6 +65,32 @@ suite "Alike":
     check found(one, textAt(14.0, 400.0, "undo")).len == 2
 
 
+  test "a control that one front end says otherwise is named, wherever its figures move":
+    func saidAt(y: float; name: string; states = "", told = "", role = "button"): string =
+      ## Write line of log for what screen reader is told of one control.
+      &"said\t14.0\t{y:.1f}\t80.0\t30.0\t{role}\t{name}\t\t{states}\t{told}\n"
+    let page = saidAt(70.0, "grid", "pressed=true", "Rule a grid.")
+    check found(page, page).len == 0
+    check foundRows(page, page) == @["no row stands on both"]  # It reads texts apart.
+    for (window, part) in [
+      (saidAt(70.0, "grid", "pressed=false", "Rule a grid."), "states `pressed=false`"),
+      (saidAt(70.0, "grid", "", "Rule a grid."), "states ``"),
+      (saidAt(70.0, "grid", "pressed=true"), "description ``"),
+    ]:
+      check found(page, window).len == 1 and part in found(page, window)[0]
+      check foundRows(page, window).len == 2 and part in foundRows(page, window)[1]
+    # Role parts two controls at one place, and blanks that browser runs together part none.
+    check found(page, saidAt(70.0, "grid", "pressed=true", "Rule a grid.", "checkbox")).len == 2
+    check found(saidAt(70.0, "HD 95735"), saidAt(70.0, "HD  95735")).len == 0
+    # Control that neither side names is fault of both.
+    check found(saidAt(70.0, ""), saidAt(70.0, "")).len == 2
+    check found(saidAt(70.0, "", role = "status"), saidAt(70.0, "", role = "status")).len == 0
+    # Control of one side alone is named where figures move, unless script lists it.
+    let shared = saidAt(400.0, "acts")
+    check foundRows(page & shared, shared)[1].startsWith("page alone says button said `grid`")
+    check foundRows(saidAt(70.0, "vsync") & shared, shared, @["vsync"]).len == 1
+
+
   test "each press of Tab is held to the control that it reaches":
     func stopAt(index: int; x: float): string =
       ## Write line of log for one place that Tab brought keyboard to.

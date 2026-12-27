@@ -5,7 +5,7 @@
 //   Each act finds its control by words that person reads, in log itself, so script holds no name
 //   of element and no place.
 
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, CDPSession, Page } from '@playwright/test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -36,6 +36,9 @@ const ATTRIBUTE_FRAME = 'frameAligned';
 /** Simulated span that each press of Tab is given, as window's is. */
 const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
 
+/** States of control that browser tells screen reader of, and that window tells of too. */
+const STATES_SAID: readonly string[] = ['checked', 'disabled', 'expanded', 'pressed', 'selected'];
+
 /** Reach of font face of each role above baseline and below it, as share of em square.
  *
  *  Browser gives no box of words inside field, so its height is taken from these.
@@ -43,9 +46,14 @@ const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
  */
 const REACH_BY_FACE = [[1.069, 0.293], [1.069, 0.293], [1.069, 0.293], [0.9, 0.2]];
 
-/** Log each text, box, tick and mark that page draws now, one line each. */
+/** Name of place on page where `logPage` leaves controls that it met, for `sayControls`. */
+const HELD_CONTROLS = 'controlsLogged';
+
+/** Log each text, box, tick, mark and control that page draws now, one line each. */
 function logPage(reach_by_face: readonly (readonly number[])[]): string {
   const lines: string[] = [];
+  const controls: Element[] = [];
+  (window as unknown as Record<string, unknown>)['controlsLogged'] = controls;
   const put = (kind: string, box: readonly number[], ...cells: string[]): void => {
     // Leave out what stands beyond window, as text of field whose far end alone shows.
     const [left = 0, top = 0, width = 0, height = 0] = box;
@@ -275,6 +283,15 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     if (!(node instanceof HTMLElement) || tags_mute.includes(node.tagName)) continue;
     const own = node.getBoundingClientRect();
     if (!isShown(node) || own.width === 0 || own.height === 0 || isCut(node, own)) continue;
+    if (node.matches('button, input, select, canvas[tabindex], [role]')) {
+      // Browser rounds number of field for this log alone, and gives words of notice no name.
+      const own_words = node.role === 'status' ? node.textContent
+        : node instanceof HTMLInputElement && node.type === 'number' ? node.value : '';
+      put(
+        'said', [own.left, own.top, own.width, own.height], String(controls.push(node) - 1),
+        own_words,
+      );
+    }
     if (node instanceof HTMLInputElement && node.type === 'checkbox') {
       put('tick', [own.left, own.top, own.width, own.height], node.checked ? '1' : '0');
       continue;
@@ -298,6 +315,37 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     }
   }
   return lines.join('\n') + '\n';
+}
+
+/** Fill each line of control with what browser tells screen reader of it.
+ *
+ *  Asks browser itself, whose rules for name of control are many: label, words inside, title.
+ */
+async function sayControls(devtools: CDPSession, log: string): Promise<string> {
+  const { result } = await devtools.send('Runtime.evaluate', { expression: HELD_CONTROLS });
+  const held = await devtools.send(
+    'Runtime.getProperties', { objectId: result.objectId ?? '', ownProperties: true });
+  const lines: string[] = [];
+  for (const line of log.split('\n')) {
+    const cells = line.split('\t');
+    if (cells[0] !== 'said') {
+      lines.push(line);
+      continue;
+    }
+    const objectId = held.result.find((one) => one.name === cells[5])?.value?.objectId ?? '';
+    const { nodes: [node] } = await devtools.send(
+      'Accessibility.getPartialAXTree', { objectId, fetchRelatives: false });
+    const states = (node?.properties ?? [])
+      .filter((one) => STATES_SAID.includes(one.name))
+      .map((one) => `${one.name}=${one.value.value}`).sort();
+    const [name, value, told] = [node?.name, node?.value, node?.description]
+      .map((one) => String(one?.value ?? '').replace(/[\t\n]/g, ' '));
+    lines.push([
+      ...cells.slice(0, 5), node?.role?.value ?? 'none', name, cells[6] || value,
+      states.join(','), told,
+    ].join('\t'));
+  }
+  return lines.join('\n');
 }
 
 /** Name shape that pointer takes at place; `auto` is resolved by what stands there. */
@@ -447,7 +495,7 @@ export async function driveAlike(
     const [act = '', text = '', index = '0'] = line.split('\t');
     if (act === 'state') {
       if (milliseconds_paced === undefined) await settleTransitions(page);
-      const log = await page.evaluate(logPage, REACH_BY_FACE) +
+      const log = await sayControls(metrics, await page.evaluate(logPage, REACH_BY_FACE)) +
         await page.evaluate(logPointer, pointer);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
       await page.screenshot({ path: join(directory_page, `${text}.png`), caret: 'initial' });
