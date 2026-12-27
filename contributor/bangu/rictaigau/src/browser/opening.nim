@@ -36,7 +36,7 @@ func lengthShown(line: string, most: int): int =
   result = line.rfind({' ', '\t'}, last = most)
   if result >= most div 2: return
   result = most
-  while result > 0 and (line[result].uint8 and 0xC0) == 0x80: dec result
+  while result > 0 and (uint8(line[result]) and 0xC0) == 0x80: dec result
 
 
 func plain*(text: string): string =
