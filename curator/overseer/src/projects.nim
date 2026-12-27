@@ -16,10 +16,10 @@
 ##     Atlas records compiler it ran under.
 ##     Mixing them reports environment mismatch.
 ##
-##   Cost: projects and their stubs run serially.
-##     One testament per stub, four at once, cut `dance_ontology` less `trigid` from 52 s to 17 s.
-##     Not adopted, since concurrent runs share `testresults/` and interleave output.
-##       Slowest stub bounds project anyway.
+##   Two projects run at once, and stubs of one project run serially.
+##     Rejected: one testament per stub, four at once, which cut `dance_ontology` less `trigid`
+##         from 52 s to 17 s.
+##       Concurrent runs in one project share `testresults/`, and slowest stub bounds project.
 ##   Cost: project in other language needs its own runner arm here (none exists yet).
 
 {.experimental: "strictFuncs".}
@@ -88,10 +88,6 @@ type
   Testing = object  ## Define one project whose suites run beside those of other one.
     root: string
     target: Target
-
-  Tested = object  ## Define what testament printed over project, and exit it left with.
-    output: string
-    code: int
 
 
 func pathTool*(bin, tool: string): string =
@@ -269,18 +265,13 @@ proc argumentsTestament(target: Target): seq[string] =
   @["--nim:" & target.bin.pathNim, "pattern", "tests/t*.nim"]
 
 
-proc testSuites(testing: Testing): Tested {.gcsafe.} =
+proc testSuites(testing: Testing): tuple[output: string, code: int] {.gcsafe.} =
   ## Run testament over project, and hold what it prints, so two projects never mix their lines.
-  let run = startProcess(
-    testing.target.bin.toolIn("testament"),
-    args = testing.target.argumentsTestament,
-    workingDir = testing.root / testing.target.directory,
-    env = envChild(testing.target.bin),
-    options = {poStdErrToStdOut, poUsePath},
+  let target = testing.target
+  runCaptured(
+    testing.root / target.directory, target.bin.toolIn("testament"), target.argumentsTestament,
+    target.bin,
   )
-  defer: run.close
-  result.output = run.outputStream.readAll
-  result.code = run.waitForExit
 
 
 proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
