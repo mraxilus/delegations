@@ -63,7 +63,7 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
   </header>
 
   <div class="rigwrap">
-    <div class="stage"><canvas id="view"></canvas>
+    <div class="stage"><div class="view"><canvas id="view"></canvas></div>
       <p class="where" id="where"></p></div>
     <aside class="panel">
       <div class="nav">
@@ -95,8 +95,10 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
   gap: 1.25rem; align-items: start; }
 .stage { background: var(--card); border: 1px solid var(--rule);
   border-radius: 0.4rem; padding: 0.5rem; position: relative; }
-.stage canvas { width: 100%; height: 30rem; display: block; touch-action: none;
-  cursor: grab; }
+.view { position: relative; }
+.stage canvas { width: 100%; height: 30rem; display: block; }
+.stage canvas, .drag { touch-action: none; cursor: grab; }
+.drag { position: absolute; inset: 0; -webkit-user-select: none; user-select: none; }
 .where { position: absolute; left: 0.9rem; bottom: 0.7rem; margin: 0;
   font: 0.72rem/1 var(--mono); color: var(--dim); }
 .panel { background: var(--card); border: 1px solid var(--rule);
