@@ -168,6 +168,7 @@
 ##     pu lo fanmo `NIF` .e le rebla pe ro cenba cu mintu `NIF` pe lo pagbu be lo selci'a poi ca
 ##     zvati gi'e fanmo bu'u lo romoi sinxa pe ke'a be'o poi se tcidu ta'i pa mulno jmive se ciska
 ##     to `test_live.nim` toi
+##   .i ku'i su'o selci'a poi vasru lo nu sitna .e lo nu vimcu cu na mapti la'e di'u to `#1923` toi
 ##
 ## ni'o jdima fa lo nu ro spisa cu raptcidu le pagbu poi ca'o kalri
 ##   .i se ki'u bo le temci cu zenba ta'i lo pilji be lo ni le selci'a cu clani kei bei lo ni pa
