@@ -1991,6 +1991,13 @@ ni'o **zo zoi .a zo la'o cu sitna po'o lo selci'a poi le porsi be lo valsi cu tc
   .i se to'e cuxna fa lo nu zo zoi cu sitna le ci bavla'i valsi
   .i ki'u bo ca la'e di'u zo si .e zo mi cu korbi pa nu sitna
   .i ku'i le re koivla pe pa nu sitna cu bilga lo ka mintu to `CLL 19.10` toi
+  .i jdima fa lo nu zo zoi poi se lidne zo lo'u poi denpa cu sitna no da
+  .i mupli fa `lo'u mi klama .i zoi gy. ko .gy. cu cusku`
+  .i ca la'e di'u le porsi be lo valsi cu tcidu zo gy .e zo ko ta'i lo valsi poi zo lo'u sitna ke'a
+  .i se to'e cuxna fa lo nu ca la'e di'u zo zoi cu sitna po'o pa valsi poi jbini re koivla poi mintu
+  .i ki'u bo lo se sitna poi vasru re valsi cu srera ji'a
+  .i se to'e cuxna ji'a fa lo nu zo zoi cu sisku lo valsi poi mintu le koivla
+  .i ki'u bo ca la'e di'u zo zoi poi no koivla cu fanmo ke'a cu denpa ta'i lo cnino kravla
 
 ni'o **zo zei jmina le valsi poi lidne zo zei ku'o le valsi poi se lidne zo zei ku'o fo pa gerna
     valsi to `CLL 4.6` toi**
