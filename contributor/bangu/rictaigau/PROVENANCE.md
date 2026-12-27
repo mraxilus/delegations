@@ -769,6 +769,31 @@ ni'o **`Alt+←` .e `Alt+→` cu cuxna le prula'i .a le bavla'i pagbu be le se c
   .i ki'u bo pa nu danre poi dukse cu na rinka lo nu le prenu cu cliva le papri
   .i le karda cu ponse le re batke po'u `Earlier part` .e `Later part` mu'i lo degji
 
+## ni'o ni'o ni'o le bangu be le papri
+
+ni'o **ro valsi be le papri cu cusku le bangu be vo'a ta'i `lang` to `#1656` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i le krasi be ro dacti .e `.page` cu ponse le bangu poi le prenu cu cuxna
+  .i pa pagbu poi se ciska ta'i pa drata bangu cu ponse pa `lang` pe vo'a
+  .i mu'a le glico smuni pe le liste to `anglic` toi .e pa jboselci'a to `lojbanic` toi
+  .i ro linji be fi lo valsi cu na ponse `lang` ki'u lo nu `aria-hidden` cu mipri ri
+  .i le se jdima cu du lo nu no cipra cu facki lo du'u pa cnino glico selci'a cu na ponse `lang`
+
+ni'o **le papri cu cfari ta'i le bangu poi le prenu pu cuxna ke'a .a le pamoi bangu be le samtci to
+    `languageFirst` toi** Verified by `suites/test_editor.nim`.
+  .i pa bangu poi na zvati `CAPTIONS` cu se basti lo glico
+  .i le samtci na ralte pa bangu poi le prenu na cuxna ke'a Verified by `browser/suite_editor.nim`.
+
+ni'o **le calku cu ponse no valsi poi na zvati `CAPTIONS` to `#1656` toi**
+    Verified by `suites/test_editor.nim`.
+  .i le cipra cu tcidu ro selci'a .e ro ckaji pe `pages/editor.html`
+  .i pa selci'a cu du le glico selci'a pe `CAPTIONS` gi'a ponse `lang`
+  .i le notci be le jvoste cu glico po'o
+  .i le genturfa'i cu tcidu ro jboselci'a pe `CAPTIONS` .e `KINDS` .e le krinu be lo srera
+      Verified by `suites/test_editor.nim`.
+  .i ku'i pa rutni menli cu finti ro ri
+  .i no jbopre poi certu cu pu cipra ri
+
 ## ni'o ni'o ni'o lo lertai pe le papri
 
 ni'o **le papri cu vasru lo lertai pe le papri ge'u zi'e noi selcpa fi lo sorcu pe `delegations` to
