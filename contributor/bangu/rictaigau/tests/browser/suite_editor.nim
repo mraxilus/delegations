@@ -164,15 +164,21 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji klani be lo nu pa nu tcidu cu fukpi le selci'a
     ##   .i ro nu fukpi cu se kancu va'o lo nu ke'a klani su'o lo mijyfi'u be le selci'a
   COUNT_BESIDE = 12  ## le klani be lo fukpi be `TEXT_RELATIVE` poi le korbi na vasru ro ke'a
+  COUNT_ABOVE = 60
+    ## le klani be lo ju'agri poi so'i ri darno le se viska gi'e se ki'u bo ponse no pixra
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_FRAME = 734.0  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = $HEIGHT_FRAME & "px"
+  HEIGHT_LOW = "320px"  ## le ni clani be pa tordu korbi
+  SIZE_TOUCH = 44.0  ## le traji cmalu ni clani be pa batke poi pa degji cu pencu ke'a to `px` toi
   HEIGHT_TURNED = 390.0  ## le ni clani be le korbi pe pa fonxa poi se carna to `WIDTH_PHONE` toi
   HEIGHT_KEYED = 398.0  ## le ni clani be le pagbu be `HEIGHT_FRAME` poi pa jbobatke na gapru ke'a
   GAP_EDGE = 6.0  ## le ni pa valsi cu jibni le korbi be le se viska
   OFFSET_KEYED = 120.0  ## le ni le samtci cu muvdu `visualViewport` ne'i le papri
   TEXT_WIDE = "mi klama " & "le zarci .e ".repeat(60) & "le zdani"
     ## pa jufra poi zmadu ro korbi pe `WIDTHS_WINDOW` lo ka ganra
+  TEXT_WRAPPED = "mi klama " & "le zarci .e ".repeat(20) & "le zdani"
+    ## pa jufra poi le klani be lo linji be ke'a cu srana le ni ganra be le korbi
   MARGINS_MOST = 80.0  ## le traji ni ganra be le re kunti mlana be le se ciska be'o .e le grana
   HEIGHT_VIEW_LEAST = 200.0  ## le traji cmalu ni clani be le tanxe pe le tricu ne'a pa karda
   COUNT_STEPS_SIDE = 6  ## le klani be lo nu muvdu le papri ca lo nu le mlana cu kalri
@@ -1469,10 +1475,47 @@ proc viewLowered(view: JsObject, top, height: float) {.importjs: "(function(w, t
     "var v = w.visualViewport; " &
     "Object.defineProperty(v, 'height', { value: h, configurable: true }); " &
     "Object.defineProperty(v, 'offsetTop', { value: t, configurable: true }); " &
-    "v.dispatchEvent(new Event('resize')); })(#, #, #)".}
+    "v.dispatchEvent(new Event(t ? 'scroll' : 'resize')); })(#, #, #)".}
   ## `visualViewport` pe le korbi cu cusku le stuzi `top` .e le ni clani `height`
   ##   .i simsa pa nu pa jbobatke cu kalri
   ##   .i ki'u bo `headless Chromium` cu ponse no jbobatke
+proc zoomed(view: JsObject, scale: float) {.importjs: "(function(w, s) { " &
+    "Object.defineProperty(w.visualViewport, 'scale', { value: s, configurable: true }); " &
+    "})(#, #)".}
+  ## le korbi cu simsa pa se viska poi le prenu pu barda pixra ke'a ta'i lo degji
+proc cutFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
+    "var d = f.contentDocument; return ['.side', '[id=lesson]'].some(function(s) { " &
+    "var n = d.querySelector(s); return n.scrollHeight > n.clientHeight + 1 && " &
+    "!/auto|scroll/.test(f.contentWindow.getComputedStyle(n).overflowY); }); })(#)".}
+  ## jdice lo du'u le mlana cu mipri pa pagbu be le karda gi'e na se muvdu ne'i vo'a
+proc inheritedFramed(frame: JsObject): cstring {.importjs: "(function(f) { " &
+    "var s = f.contentWindow.getComputedStyle(f.contentDocument.querySelector('.editor')); " &
+    "return ['--side', '--side-structure', '--view-top', '--view-height'].map(function(n) { " &
+    "return s.getPropertyValue(n); }).join('|'); })(#)".}
+  ## ro namcu poi le mlana cu pilno ke'a gi'e klama le se ciska ji'a
+  ##   .i pa nu cenba pa ri cu rinka lo nu le samtci cu jarco ro dacti be le se ciska za'u re'u
+proc closesWatched(frame: JsObject) {.importjs: "(function(f) { var w = f.contentWindow; " &
+    "w.closesSeen = new w.MutationObserver(function() {}); " &
+    "w.closesSeen.observe(f.contentDocument.querySelector('.page'), { attributes: true, " &
+    "attributeFilter: ['class'], attributeOldValue: true }); })(#)".}
+  ## cfari lo nu kancu lo nu le mlana cu ganlo ne'i pa gunka ji'a
+proc closesCounted(frame: JsObject): int {.importjs: "(function(f) { " &
+    "var w = f.contentWindow, seen = w.closesSeen.takeRecords(); w.closesSeen.disconnect(); " &
+    "return seen.filter(function(r) { return !/\\bsided\\b/.test(r.oldValue); }).length; })(#)".}
+  ## sisti lo nu kancu gi'e dunda le klani
+  ##   .i le cipra cu cpedu ri ne'i le gunka poi le mlana ka'e ganlo ca ke'a
+proc coveredFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, s = d.querySelector('.side').getBoundingClientRect(), " &
+    "out = [0, 0]; d.querySelectorAll('.editor b, .editor .w').forEach(function(n) { " &
+    "var r = n.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; " &
+    "if (!r.width || x <= s.left || x >= s.right || y <= s.top || y >= s.bottom) return; " &
+    "var was = n.style.pointerEvents; n.style.pointerEvents = 'auto'; out[0]++; " &
+    "if (!d.elementFromPoint(x, y).closest('.side')) out[1]++; " &
+    "n.style.pointerEvents = was; }); return out; })(#)".}
+  ## le klani be ro valsi .a ro cmene poi cnita le mlana ku'o .e le klani be ro ri poi se viska
+  ##   .i pa valsi poi le gerna cu jmina ke'a cu gapru ro drata pagbu be le selci'a
+  ##   .i ri cu cpacu no nu le pevycpu cu klama
+  ##   .i se ki'u bo le cipra cu galfi `pointerEvents` ze'a lo nu ri cpedu le dacti
 proc thumbed(view: JsObject, is_on: bool) {.importjs: "(function(w, on) { " &
     "w.mediaReal = w.mediaReal || w.matchMedia; w.matchMedia = !on ? w.mediaReal : " &
     "function(q) { return q.indexOf('hover: none') >= 0 ? { matches: true } : " &
@@ -2425,6 +2468,7 @@ proc sideAmiss(frame: JsObject, top, height: float): string =
     return "sidebar at " & $(at, foot)
   let title = card.querySelector(".title").getBoundingClientRect()
   if title.top.to(float) < at or title.bottom.to(float) > foot: return "title out of sidebar"
+  if frame.cutFramed: return "card that does not scroll"
   let caption = card.querySelector(".places caption")
   if not caption.isNull and caption.offsetWidth.to(int) < caption.parentNode.offsetWidth.to(int):
     return "caption in part of its table"
@@ -2848,6 +2892,9 @@ proc runSuite() {.async.} =
     return
 
   expectThat attributed(".page", "lang") == "en", "page starts in English"
+  expectThat attributed("#card-said", "aria-live") == "polite" and
+      displayed("#card-said") != "none" and displayed(".side") == "none",
+      "line that screen reader speaks stands ready before first card opens"
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English], "title is English"
   expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
@@ -5239,6 +5286,26 @@ proc runSuite() {.async.} =
   expectThat pressed("#palette-open"), "button opens palette to close"
   input.keyed("Escape", "Escape", false, false)
   expectThat back.hidden.to(bool) and focusedAction() == "#editor", "Escape closes palette"
+  # le karda be pa valsi poi na zvati le se ciska cu ganlo ca ro cnino pixra
+  for way in ["letter", "language"]:
+    expectThat pressed("#palette-open"), "button opens palette for word that text lacks"
+    input.searched("cadzu")
+    input.keyed("Enter", "Enter", false, false)
+    await settled()
+    expectThat displayed(".side") == "flex", "card of word that text lacks opens before " & way
+    if way == "letter": editor.inputted("insertText", " ")
+    else: editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    await settled()
+    expectThat shown("#lesson") == "" and shown("#card-said") == "" and
+        displayed(".side") == "none", "new " & way & " closes card of word that text lacks"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  # le liste cu cuxna le stuzi be le se ciska ji'a
+  for is_behind in ["true", "false"]:
+    expectThat pressed("#palette-open"), "button opens palette for setting of lines"
+    input.searched("text beside")
+    input.keyed("Enter", "Enter", false, false)
+    expectThat attributed("[data-lines=\"behind\"]", "aria-pressed") == is_behind,
+        "command of menu switches form of text to `" & is_behind & "`"
   ended "Palette opens with /, finds words and switches, and copies text"
 
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
@@ -6430,7 +6497,17 @@ proc runSuite() {.async.} =
       HEIGHT_FRAME), "tap on low word opens whole sidebar and leaves word in view; got `" &
       frame.sideAmiss(0.0, HEIGHT_FRAME) & "` at scroll `" & $frame.scrollFramed & "`"
 
-  let page = frame.contentDocument
+  let
+    page = frame.contentDocument
+    inherited = $frame.inheritedFramed
+  # pa degji cu nitcu pa batke poi clani `44 px`
+  let close = page.querySelector("#lesson .close").getBoundingClientRect()
+  expectThat close.width.to(float) >= SIZE_TOUCH and close.height.to(float) >= SIZE_TOUCH,
+      "button that closes card fits finger; got `" & $close.width.to(float) & "` by `" &
+      $close.height.to(float) & "` px"
+  expectThat ($page.getElementById("card-said").textContent.to(cstring)).startsWith("plise. "),
+      "screen reader speaks title and meaning of card; got `" &
+      $page.getElementById("card-said").textContent.to(cstring) & "`"
   # pa jbobatke cu galfi `visualViewport` po'o to `#1920` toi
   #   .i le mlana .e le valsi poi se cuxna cu zvati le gapru be le jbobatke
   frame.contentWindow.viewLowered(0.0, HEIGHT_KEYED)
@@ -6438,6 +6515,9 @@ proc runSuite() {.async.} =
   expectThat frame.sideAmiss(0.0, HEIGHT_KEYED) == "" and frame.isAboveFramed("plise",
       HEIGHT_KEYED), "sidebar and chosen word stand above keyboard; got `" &
       frame.sideAmiss(0.0, HEIGHT_KEYED) & "` at scroll `" & $frame.scrollFramed & "`"
+  expectThat $frame.inheritedFramed == inherited, "keyboard changes no property that text " &
+      "inherits, so browser styles no word anew; got `" & $frame.inheritedFramed & "` for `" &
+      inherited & "`"
   # le linji pe le korbi be le selci'a cu stali le gapru be le jbobatke to `#1561` toi
   frame.contentDocument.getElementById("editor").keyed("End", "End", false, true)
   await frame.stilled
@@ -6452,6 +6532,19 @@ proc runSuite() {.async.} =
   await frame.stilled
   expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "",
       "sidebar takes whole height once keyboard goes"
+  # le tricu poi ca kalri cu se viska ji'a va'o lo nu pa clani karda cu gapru ri
+  for is_open in [true, false]:
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await frame.stilled
+    let (side, structure) = (page.querySelector(".side").getBoundingClientRect(),
+        page.getElementById("structure").getBoundingClientRect())
+    expectThat not is_open or abs(structure.top.to(float) - side.top.to(float)) <= 2.0,
+        "structure that opens beside card on phone comes into view; got `" &
+        $structure.top.to(float) & "` for `" & $side.top.to(float) & "`"
+    expectThat not frame.cutFramed, "card and structure on phone scroll as one"
+    expectThat $frame.inheritedFramed == inherited, "structure changes no property that text " &
+        "inherits, so browser styles no word anew; got `" & $frame.inheritedFramed & "` for `" &
+        inherited & "`"
 
   # pa papri ne'i pa drata papri cu cpacu no notci be le jbobatke to `heightFree` toi
   frame.contentWindow.thumbed(true)
@@ -6462,6 +6555,13 @@ proc runSuite() {.async.} =
   expectThat frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) == "", "sidebar of framed phone page " &
       "leaves half of view to keyboard while text has focus; got `" &
       frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) & "`"
+  # le mlana na cenba pu lo nu pa nu samcu'a pa batke be vo'a cu mulno
+  #   .i ki'u bo pa degji cu vimcu le cuxna pe le batke le selci'a pu lo nu samcu'a
+  discard frame.contentDocument.getElementById("editor").blur()
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) == "", "sidebar keeps its place until tap " &
+      "that takes focus from text ends; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME / 2.0) & "`"
+  discard frame.contentDocument.getElementById("editor").focus()
+  await frame.stilled
   # pa fonxa poi se carna cu ponse pa drata traji ni clani
   frame.style.width = cstring(HEIGHT_PHONE)
   frame.style.height = cstring(WIDTH_PHONE)
@@ -6477,6 +6577,16 @@ proc runSuite() {.async.} =
   expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "sidebar takes whole height once text " &
       "loses focus; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME) & "`"
   frame.contentWindow.thumbed(false)
+  # le prenu cu barda pixra pa pagbu be le papri
+  #   .i le mlana cu cpana le mulno papri gi'e muvdu kansa ri
+  frame.contentWindow.zoomed(2.0)
+  frame.contentWindow.viewLowered(HEIGHT_FRAME / 2.0, HEIGHT_FRAME / 2.0)
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "sidebar keeps its place on page while " &
+      "person zooms in; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME) & "`"
+  frame.contentWindow.zoomed(1.0)
+  frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
+  await frame.stilled
   ended "On phone, whole sidebar and chosen word stand above keyboard"
 
   # le mlana cu stali le se viska ca lo nu le papri cu muvdu to `#1519` toi
@@ -6569,6 +6679,73 @@ proc runSuite() {.async.} =
   ended "Sidebar opens with chosen word alone, stays in view as page scrolls, and moves no " &
       "chosen word"
 
+  # pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra
+  #   .i pa valsi poi le prenu cu cliva ke'a cu xruti no le se viska
+  proc topChosen(): float =
+    ## le gapru be le pamoi valsi poi se cuxna .a `NaN`
+    let node = page.querySelector("#editor .w.hl")
+    if node.isNull: NaN else: node.getBoundingClientRect().top.to(float)
+  frame.drawnFramed(cstring((TEXT_WRAPPED & "\n\n").repeat(COUNT_ABOVE)))
+  await frame.settledFramed
+  for _ in 0..<2:
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+    await frame.settledFramed
+  let word_kept = frame.wordShownFramed
+  word_kept.caretedFramed
+  discard word_kept.click()
+  await frame.stilled
+  # pa danre cu sisti lo nu jgari le linji pe le korbi to `caretHeld` toi
+  page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
+  let top_before = topChosen()
+  for width in [WIDTH_WIDE, WIDTH_PHONE, WIDTH_BESIDE]:
+    frame.style.width = cstring(width)
+    await frame.stilled
+    await frame.settledFramed
+    await frame.stilled
+    expectThat abs(topChosen() - top_before) <= 1.0, "chosen word keeps its line as window goes " &
+        "to " & width & "; got `" & $topChosen() & "` for `" & $top_before & "`"
+  # pa drata bangu cu rapypixra ro pagbu gi'e ganlo no roi le mlana to `redrawn` toi
+  for _ in 0..<2:
+    frame.closesWatched
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    let closes = frame.closesCounted
+    expectThat closes == 0, "sidebar stays open while names change language, so text wraps once; " &
+        "got `" & $closes & "` closes"
+    await frame.stilled
+    await frame.settledFramed
+    await frame.stilled
+    expectThat abs(topChosen() - top_before) <= 1.0, "chosen word keeps its line as names change " &
+        "language; got `" & $topChosen() & "` for `" & $top_before & "`"
+  # le valsi cu jibni le dizlo be le se viska gi'e na se viska
+  #   .i ki'u bo le papri cu vimcu le pixra be pa valsi poi darno ke'a
+  frame.style.width = cstring(WIDTH_PHONE)
+  await frame.stilled
+  await frame.settledFramed
+  for _ in 0..<2:
+    frame.scrolledFramed(int(frame.scrollFramed + topChosen() - HEIGHT_FRAME - GAP_EDGE))
+    await frame.stilled
+    await frame.settledFramed
+  let scroll_left = frame.scrollFramed
+  expectThat topChosen() > HEIGHT_FRAME, "chosen word stands under view; got `" & $topChosen() & "`"
+  for height in [HEIGHT_KEYED, HEIGHT_FRAME]:
+    frame.contentWindow.viewLowered(0.0, height)
+    await frame.stilled
+    expectThat frame.scrollFramed == scroll_left, "keyboard moves no page that person scrolled " &
+        "away from chosen word; got `" & $frame.scrollFramed & "` for `" & $scroll_left & "`"
+  frame.style.width = cstring(WIDTH_HALF)
+  await frame.stilled
+  expectThat frame.scrollFramed == scroll_left, "new width moves no page that person scrolled " &
+      "away from chosen word; got `" & $frame.scrollFramed & "` for `" & $scroll_left & "`"
+  frame.style.width = cstring(WIDTH_BESIDE)
+  # pa clani karda cu se muvdu ne'i pa tordu mlana
+  frame.style.height = cstring(HEIGHT_LOW)
+  await frame.stilled
+  expectThat not frame.cutFramed, "tall card scrolls in window of " & HEIGHT_LOW
+  frame.style.height = cstring(HEIGHT_PHONE)
+  await frame.stilled
+  ended "Chosen word in view keeps its line as window changes, and word out of view moves no page"
+
   # le prenu cu cuxna lo nu le se ciska cu cnita le mlana to `#1920` toi
   frame.drawnFramed(cstring(TEXT_WIDE))
   frame.scrolledFramed(0)
@@ -6583,6 +6760,9 @@ proc runSuite() {.async.} =
   expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "" and frame.leftsFramed == lefts_whole,
       "sidebar covers text and moves no word, where person chose it; got `" &
       $frame.leftsFramed & "` for `" & $lefts_whole & "`"
+  let covered = frame.coveredFramed
+  expectThat covered[0] > 0 and covered[1] == 0, "sidebar covers each word and each name under " &
+      "it; got `" & $covered[1] & "` in sight of `" & $covered[0] & "`"
   # le liste be lo temci cu ponse pa drata stuzi to `#1489` toi
   page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   await frame.stilled
