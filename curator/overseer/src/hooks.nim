@@ -310,6 +310,7 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     texts*: seq[tuple[text: string, calls: int]]
       ## List text of each assistant message of turn, with count of calls of turn before it.
       ##   Empty for other role, whose checks read none.
+    said*: seq[string]  ## List text of each assistant message of turn, in order, for each role.
     texts_before*: seq[string]
       ## List texts of turns before that this turn goes on with, as text whose picture opens turn.
       ##   Working line that closes one is left out.
@@ -611,6 +612,28 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   WORDS_FREE* = ["did", "how", "what", "when", "where", "who", "why", "will"]
     ## List words that open question with no options, which takes no card.
     ##   Such one asks for fact Architect alone sees, or for step of hand, as `Will you merge #7?`.
+  WORDS_PRAISE* = [
+    "amazing", "awesome", "brilliant", "clever", "excellent", "fantastic", "good", "great",
+    "helpful", "insightful", "interesting", "lovely", "neat", "nice", "perfect", "sensible",
+    "sharp", "smart", "solid", "strong", "superb", "thoughtful", "useful", "valuable", "wise",
+    "wonderful"
+  ]
+    ## List words that call thing good, as in `Good request`.
+  WORDS_TRUE* = ["correct", "fair", "right", "valid"]
+    ## List words that can say claim holds, so they praise only what Architect said or asked.
+  NOUNS_PRAISED* = [
+    "call", "catch", "choice", "concern", "correction", "decision", "find", "idea", "instinct",
+    "observation", "plan", "point", "question", "reasoning", "request", "ruling", "suggestion",
+    "thought"
+  ]
+    ## List nouns for what Architect says, asks or picks.
+  WORDS_LEAD = [
+    "a", "an", "and", "is", "it", "it's", "many", "quite", "so", "such", "that", "that's", "the",
+    "this", "very", "was", "what"
+  ]
+    ## List words that can stand before word of praise that opens sentence, as in `That is a`.
+  VERBS_BE = ["are", "is", "was", "were"]  ## List verbs that verdict follows, as `You are right`.
+  WORDS_VERDICT = 7  ## Bound words of sentence in which verdict on what is `your` opens.
   TABLE_SIGNOFF = "| Item | Evidence, or who acts |"
     ## Spell header row of each table of sign-off, exact; first column reads alone on phone.
   BREAK_SIGNOFF = "---"  ## Open work of sign-off, after its context, as rule line.
@@ -4317,6 +4340,75 @@ func checkQuestionBare*(message: string): seq[Finding] =
       )
 
 
+func isPraise(sentence: string): bool =
+  ## Decide whether sentence praises Architect, or gives thanks, by words that open it.
+  ##   Verdict on work is no praise, as in `The review is good` or `Your draft is right`.
+  ##     So sentence that opens with `The` passes, as `The right choice is b` recommends.
+  func afterLead(words: openArray[string], at: int): int =
+    ## Read index of first word from `at` on that neither leads to praise nor strengthens it.
+    ##   Adverb is read by its ending, which `lovely` shares.
+    result = at
+    while result < words.len and words[result] notin WORDS_PRAISE and
+        (words[result] in WORDS_LEAD or words[result].endsWith("ly")):
+      inc result
+
+  let
+    parts = sentence.toLowerAscii.replace("’", "'").splitWhitespace
+    words = parts.mapIt(it.strip(chars = AllChars - Letters)).filterIt(it.len > 0)
+  if words.len == 0 or words[0] == "the": return false
+  let opening = words.afterLead(0)
+  if opening == words.len: return false
+
+  # Read thanks, or word of praise that stands alone, as in `Good, that changes it`.
+  if words[opening] in ["thank", "thanks"]: return true
+  let alone = parts.filterIt(it.contains(Letters))[0].strip(chars = {'*', '_'})
+  if words[0] in WORDS_PRAISE and (words.len == 1 or alone[^1] in {'!', ',', '.', ':', ';'}):
+    return true
+
+  # Read words of praise right before their noun, as in `Good and fair point`.
+  var after = opening
+  while after < words.len and (words[after] in WORDS_PRAISE or words[after] in WORDS_TRUE):
+    after = words.afterLead(after + 1)
+  if after in opening + 1 ..< words.len and words[after] in NOUNS_PRAISED: return true
+
+  # Read verdict on Architect, as in `You're right`, or on what is `your`.
+  let
+    is_you = words[0] == "you're" or (words.len > 1 and words[0] == "you" and words[1] in VERBS_BE)
+    verbs = (1..<min(words.len, WORDS_VERDICT)).toSeq.filterIt(words[it] in VERBS_BE)
+  if not is_you and (words[0] != "your" or verbs.len == 0): return false
+  let verdict = words.afterLead(
+    if words[0] == "you're": 1
+    elif is_you: 2
+    else: verbs[0] + 1
+  )
+  if verdict >= words.len: return false
+  if is_you: return words[verdict] in WORDS_TRUE
+  words[verdict] in WORDS_PRAISE or
+    (words[verdict] in WORDS_TRUE and words[1..<verbs[0]].anyIt(it in NOUNS_PRAISED))
+
+
+func checkPraise*(texts: openArray[string]): seq[Finding] =
+  ## Report each sentence of texts of turn that praises Architect, or gives thanks (row 64 of
+  ##     #1525).
+  ##   Each text of turn counts, since case that set rule stood before calls of its turn.
+  ##   Costs, logged and refusing nothing:
+  ##     Praise in words outside lists passes, as `I like that`.
+  ##     Word of praise that judges result reports, as `Good: all tests pass`.
+  for text in texts:
+    let lines: seq[string] = text.fencedOut.splitLines
+    for unit in lines.unitsIn:
+      for sentence in unit.blankSpansCode.sentences:  # Code quotes what another text says.
+        if not sentence.isPraise: continue
+        result.add finding(
+          "",
+          0,
+          Check.Praise,
+          "Message holds no praise of Architect and no thanks (GUIDE.md, Output contract); got `" &
+            sentence.shortened & "`.",
+          help = "take praise out, and open with answer, news or act",
+        )
+
+
 func checkEndTurnUnclosed*(message: string, is_writing: bool): seq[Finding] =
   ## Report turn that pushed or posted and closes with neither sign-off nor working line.
   ##   Only finding of end of turn that blocks it, as Architect ruled on #1300.
@@ -5994,6 +6086,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     let joined = text.join("\n")
     if i >= start:
       (result.text, at_message) = (joined, i)
+      result.said.add joined
       if is_coordinator: result.texts.add (text: joined, calls: calls_before)
       let opening_group = if is_woken: joined.openingGroup else: ""
       if opening_group.len > 0: result.unasked.add opening_group
@@ -6096,7 +6189,7 @@ func findingsStop(
   elif not turn.is_unfinished: result.owed = turn.checkSignoffOwed(message)
   if result.owed.len > 0: result.unclosed = @[]
   result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
-    checkLinksReference(message) & checkQuestionBare(message)
+    checkLinksReference(message) & checkQuestionBare(message) & checkPraise(turn.said)
   if result.unclosed.len == 0 and not is_coordinator:
     result.logged.add checkEndTurn(turn.text, branch, is_writing, terms)
   result.logged.add checkWorking(turn.text, turn.subagents, kinds)

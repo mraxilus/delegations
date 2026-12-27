@@ -2515,6 +2515,94 @@ suite "Hooks":
     check checkQuestionBare(fact & "\n\n" & leave).len == 1
 
 
+  test "sentence of turn that praises Architect or gives thanks is reported (row 64 of #1525)":
+    # First case set rule on 2026-12-27.
+    #   Next one is coordinator too, and last five are one curator since 2026-12-19.
+    const recorded = [
+      "Good request, and it touches every project. I first read what the charter holds.",
+      "You are right, and I recorded it: a next group comes only where you ask.",
+      "Good, that changes my answer on D2.",
+      "Useful find: testament accepts that form, and assayer refuses it.",
+      "Your upload is perfect: GitHub shows the file with exactly the right digest.",
+      "Thank you for the six merges: `main` is green after each one.",
+      "It works from one line.\n\n**You were right about the local imports.** They clash.",
+    ]
+    for text in @recorded & @[
+      "**Good question.** It is the parser.",
+      "Great!\n\nThe run is green.",
+      "Good",
+      "That is a very good and fair point, so I change the plan.",
+      "That’s the right question.",
+      "What a great idea.",
+      "Really smart suggestion.",
+      "🆕 _Excellent catch_ on the lock.",
+      "You're absolutely right: the row is false.",
+      "It runs. Good request.",
+      "- It runs.\n- Fair point, and I repair it.",
+      "Your idea on the menu is really good.",
+      "Your concern is valid.",
+      "Many thanks. The run is green.",
+    ]:
+      checkpoint text
+      let found = checkPraise([text])
+      check found.len == 1
+      if found.len == 1: check found[0].rule == "koch.praise"
+    for word in WORDS_PRAISE:  # each word, exhaustive
+      check checkPraise([word.capitalizeAscii & ", I start now."]).len == 1
+      check checkPraise([word & "x, I start now."]).len == 0  # longer word is other word
+    for word in WORDS_TRUE:
+      check checkPraise([word.capitalizeAscii & ", I start now."]).len == 0  # says that claim holds
+    for noun in NOUNS_PRAISED:  # each noun, exhaustive
+      for word in @WORDS_PRAISE & @WORDS_TRUE:
+        check checkPraise(["That is a " & word & " " & noun & "."]).len == 1
+
+    check checkPraise(["Good request. It runs. Thanks.", "Good idea."]).len == 3  # each sentence
+
+    # Verdict on work, on claim or on option is news, and so is word of praise in other sense.
+    for text in [
+      "The review is good: it found the three wide lines.",
+      "A strong review, and one finding corrects a figure.",
+      "The critic answered the most important question: a read still counts.",
+      "**Your draft is right, and the file most likely went into the wrong field.**",
+      "Merge parents are right, and `koch check` passes.",
+      "The right choice is b.",
+      "I recommend b, since it is a good idea.",
+      "Good news: `main` is green.",
+      "Right, the label still waits there.",
+      "You can read valid JSON there.",
+      "You are done with this pull request.",
+      "Your run is green.",
+      "Your",
+      "You",
+      "That is",
+      "```\nGood request.\n```",
+      "`Good request` set the rule.",
+      "| 1 | `Good request.` |",
+      "D2 a.",
+      "123",
+      "",
+    ]:
+      checkpoint text
+      check checkPraise([text]).len == 0
+
+    # Stop reads each text of turn, since recorded one stood before calls of its turn.
+    #   It logs finding for each role, and refuses nothing.
+    let directory = createTempDir("delegations_", "_praise")
+    defer: removeDir(directory)
+    for k, branch in [BRANCH, COORDINATOR]:
+      let
+        path = directory / $k & ".jsonl"
+        said = lineUser("Go on.", "human") & lineSaid(recorded[0]) & lineSaid("It is done.")
+      check verdictStop(
+        said.parseTurn(branch == COORDINATOR), branch, path, "t1", [], [], [], false
+      ) == ""
+      check readFile(path).splitLines.countIt("koch.praise" in it) == 1
+      # Next turn names it no more.
+      let next = (said & lineUser("Next.", "human") & lineSaid("It is done."))
+        .parseTurn(branch == COORDINATOR)
+      check next.said == @["It is done."]
+
+
   test "options of coordinator stand under name of decision (row 40 of #1525)":
     # Case as found on 2026-12-23: coordinator asked about security fixes in form of its own, with
     #     lettered options and no name, class, home or chance.
