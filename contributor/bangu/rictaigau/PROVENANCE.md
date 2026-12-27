@@ -599,8 +599,8 @@ ni'o **pa nu kalri cu muvdu no valsi poi se cuxna to `nodeWatched` toi**
   .i ro tanxe .e ro cmene cu jgari le dacti be vo'a gi'e cenba le stuzi po'o to `refitted` toi
   .i la'e di'u cu mintu pa cnino pixra Verified by `browser/suite_editor.nim`.
 
-ni'o **pa nu kalri .a pa nu ganlo cu masno va'o lo nu le se ciska cu se katna bu'u le mlana to `sided`
-    toi**
+ni'o **pa nu kalri .a pa nu ganlo cu masno va'o lo nu le se ciska cu se katna bu'u le mlana to
+    `sided` toi**
   .i ki'u bo le skami cu ganra ro linji pe le se viska za'u re'u ca le vi nu gunka
   .i ro drata pagbu cu klama ca so'o bavla'i pixra
   .i le prenu pu cpedu lo nu ro linji cu se katna bu'u le mlana to `#1920` toi
