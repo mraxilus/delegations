@@ -43,8 +43,8 @@ type
     cells*: seq[string]  ## Hold what kind alone has, in order that header gives.
 
 const  #  Fix how far two front-ends may stand apart before reader sees it.
-  PIXELS_APART_MOST = 1.05
-    ## Allow one pixel: browser rounds each letter's place, and window each baseline.
+  PIXELS_APART_MOST = 0.55
+    ## Allow half pixel: both sides tell where thing is laid, before it goes to whole pixels.
   SIZE_APART_MOST = 0.05
   CHANNEL_APART_MOST = 2
   ALPHA_APART_MOST = 0.021
@@ -177,6 +177,7 @@ type Row = object  ## Define texts that stand on one line of drawer, from left o
   name: string  ## Hold words of first one, with figures masked.
   y: float
   cells: seq[Drawn]
+  mark: Option[Drawn]  ## Hold triangle that folds rows under it.
 
 func masked(text: string): string =
   ## Write each run of digits as one sign, so figures that move read as same words.
@@ -199,6 +200,9 @@ func rows(frame: seq[Drawn]): seq[Row] =
   for row in result.mitems:
     row.cells = row.cells.sortedByIt(it.x)
     row.name = row.cells[0].cells[3].masked
+    for one in frame:
+      if one.kind == Kind.Mark and one.x < WIDTH_DRAWER and
+          abs(one.y + 0.5 * one.height - row.y) < PIXELS_ROW_MOST: row.mark = some(one)
   result.keepItIf('#' notin it.name)
 
 
@@ -207,7 +211,7 @@ func compareRows*(page, window: seq[Drawn], alone: seq[string]): seq[string] =
   ##   Rows that one front-end alone has stand in `alone`, and push those under them down.
   ##     So row is judged by its room to row before it, where both front-ends hold that one there.
   ##   Colour of row follows time that it took, and modules behind it have names of their own.
-  ##     So neither is judged here.
+  ##     So neither is judged here, and nor is colour of triangle that folds it.
   let (rows_page, rows_window) = (page.rows, window.rows)
   var last = none(tuple[page, window: int])
   for index, row in rows_page:
@@ -220,6 +224,16 @@ func compareRows*(page, window: seq[Drawn], alone: seq[string]): seq[string] =
         result.add &"row `{row.name}` stands {room:.1f} under the one before it: window's " &
           &"{room_other:.1f}"
     last = some((index, at))
+    if row.mark.isSome != other.mark.isSome:
+      result.add &"row `{row.name}` has triangle on one side alone"
+    elif row.mark.isSome:
+      # Triangle stands off middle of its row by as much on both sides, wherever row itself is.
+      let
+        (mark, twin) = (row.mark.get, other.mark.get)
+        drop = (mark.y - row.y) - (twin.y - other.y)
+      if abs(mark.x - twin.x) > PIXELS_APART_MOST or abs(drop) > PIXELS_APART_MOST or
+          abs(mark.cells[0].parseFloat - twin.cells[0].parseFloat) > TURN_APART_MOST:
+        result.add &"row `{row.name}`: {mark.named}, window's {twin.named}"
     if row.cells.len != other.cells.len:
       result.add &"row `{row.name}` holds {row.cells.len} texts: window's {other.cells.len}"
       continue
