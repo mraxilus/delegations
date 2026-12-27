@@ -4563,6 +4563,10 @@ proc unitsLoaded(flow: Flow) =
   #   .i ji'a le papri cu facki le pagbu poi jibni le se viska ba le pamoi to `next` toi
   #   .i ca lo nu le papri cu jgari le linji pe le korbi kei le pagbu poi jibni ri cu lidne
   #   .i ki'u bo pa pagbu poi banro cu catke ro pagbu poi gapru to `#1561` toi
+  #   .i le pagbu be le korbi cu stali le dacti be vo'a ze'a lo nu lo lerfu cu ca'o jorne ne'i ri
+  #   .i ki'u bo le skami cu ciska fi le pu dacti po'o
+  #   .i se ki'u bo ro lerfu poi jorne cu se cirko va'o lo nu pa cnino dacti cu basti ri
+  #   .i le papri cu pixra le pagbu ba lo nu le nu jorne cu mulno
   let
     (caret, ahead) = (unitCaret(), flow.ahead)
     is_held = now() < TIME_HELD_END
@@ -4584,7 +4588,7 @@ proc unitsLoaded(flow: Flow) =
             top > height * float(1 + SCREENS_KEPT)) and not view.isTyped(u):
           gone.add (view, u)
           continue
-      if view.is_loaded[u]: continue
+      if view.is_loaded[u] or (IS_COMPOSING and element == caret): continue
       if bottom <= -height * float(SCREENS_LOADED) or top >= height * float(1 + SCREENS_LOADED):
         continue
       if IS_DRAW_PENDING and (bottom <= 0 or top >= height or not view.isPlain(u)): continue
