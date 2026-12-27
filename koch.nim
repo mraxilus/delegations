@@ -48,11 +48,12 @@
 ##       `ROLE_LABELS` from API as JSON array of label names.
 ##     So `check` leaves it out: local run has no pull request to read.
 ##
-##   `check` compiles only projects whose code changed (CURATOR.md duty 11).
+##   `check` runs suites only of projects whose code changed (CURATOR.md duty 11).
 ##     It does so since static pass is cheap next to suites that compile and test
 ##         (`curator/overseer/PROVENANCE.md`, Figures).
 ##     Push run on `main` and weekly run do same against their own base.
-##       So nothing compiles every project.
+##       So nothing runs suites of every project.
+##       `check-package` alone compiles every project, since sibling breaks one that never changed.
 ##     Matrix runs each on its own pin, as `check` does locally.
 ##       `compilers.nim` of knoller serves each changed project's pin from PATH, cache or fetch.
 ##         So which compiler PATH holds decides nothing.
@@ -124,7 +125,7 @@ Usage: koch <verb> [project | file...] [options]
 Verbs:
   check          every check of pull request but check-role; quick first, stopping on own finding
   check-files    static checks over every file git lists; compiles nothing
-  check-package  each project alone beside rest of tree, as importer of repository builds it
+  check-package  each project alone beside rest of tree, as importer of repository compiles it
   check-types    npm ci, then project's own `types` verb, where node manifest sits
   check-scope    branch name, and every changed path inside branch's folder
   check-commits  commits since base: subject, scope, test before fix, body, record apart, merges

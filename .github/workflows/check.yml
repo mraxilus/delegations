@@ -65,9 +65,10 @@
 #   `permissions` block is whole grant: `contents: read` is what checkout uses, and nothing
 #   here writes.
 #   Branch names and event kind reach koch through environment, never interpolated into
-#   script. Weekly run compiles projects whose code merged inside its window and nothing in
-#   week nobody merged code, because rot arrives with merges. Cron here and `DAYS_RECENT` in
-#   `plan.nim` are one window named twice: change both together.
+#   script. Weekly run tests projects whose code merged inside its window and none in week
+#   nobody merged code, because rot arrives with merges. Cron here and `DAYS_RECENT` in
+#   `plan.nim` are one window named twice: change both together. `check-package` alone reads
+#   every project on each run.
 #   Runs on Wednesday, as `WEEKDAY_WEEKLY` in `workflows.nim` gives, since GitHub starts it hours
 #     late and usage of delegates resets on Thursday.
 
