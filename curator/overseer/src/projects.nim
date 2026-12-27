@@ -24,8 +24,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, streams, strtabs, strutils]
+import std/[os, osproc, sequtils, streams, strtabs, strutils]
 from ../../knoller/src/knoller import NIM
+from ../../knoller/src/knoller/pools import mapParallel
 import ./findings
 
 
@@ -75,9 +76,22 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
     ##         as well.
 
 
-type Target* = object  ## Define one project to run, with toolchain serving its pin.
-  directory*: string  ## Name project directory, repository-relative.
-  bin*: string  ## Name directory holding compiler and its tools; empty names PATH.
+  PROJECTS_BESIDE = 2
+    ## Count projects whose suites run at once, since compile of one alone uses each core at times.
+
+
+type
+  Target* = object  ## Define one project to run, with toolchain serving its pin.
+    directory*: string  ## Name project directory, repository-relative.
+    bin*: string  ## Name directory holding compiler and its tools; empty names PATH.
+
+  Testing = object  ## Define one project whose suites run beside those of other one.
+    root: string
+    target: Target
+
+  Tested = object  ## Define what testament printed over project, and exit it left with.
+    output: string
+    code: int
 
 
 func pathTool*(bin, tool: string): string =
@@ -229,22 +243,53 @@ proc packagesSystem*(
       if package notin result.packages: result.packages.add package
 
 
+proc argumentsTestament(target: Target): seq[string] =
+  ## Spell call of testament over each test file of project, on compiler of its toolchain.
+  @["--nim:" & target.bin.pathNim, "pattern", "tests/t*.nim"]
+
+
+proc testSuites(testing: Testing): Tested {.gcsafe.} =
+  ## Run testament over project, and hold what it prints, so two projects never mix their lines.
+  let run = startProcess(
+    testing.target.bin.toolIn("testament"),
+    args = testing.target.argumentsTestament,
+    workingDir = testing.root / testing.target.directory,
+    env = envChild(testing.target.bin),
+    options = {poStdErrToStdOut, poUsePath},
+  )
+  defer: run.close
+  result.output = run.outputStream.readAll
+  result.code = run.waitForExit
+
+
 proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
   ## Run testament over `tests/t*.nim` in each project, each on toolchain its pin names.
   ##   Pattern covers `test_<name>.nim` (Article V.9) and older `t<name>.nim` alike, until
   ##     every project carries full form.
-  for target in targets:
-    echo "== " & target.directory
-    let code = runIn(
-      root / target.directory,
-      target.bin.toolIn("testament"),
-      ["--nim:" & target.bin.pathNim, "pattern", "tests/t*.nim"],
-      target.bin,
+  ##   One project prints as it runs, and several run `PROJECTS_BESIDE` at once.
+  ##     Each then prints whole, in order of targets, once all ended.
+  ##     Cost: person who watches sees nothing until then.
+  var codes: seq[int]
+  if targets.len == 1:
+    echo "== " & targets[0].directory
+    codes.add runIn(
+      root / targets[0].directory,
+      targets[0].bin.toolIn("testament"),
+      targets[0].argumentsTestament,
+      targets[0].bin,
     )
-    if code != 0:
-      result.add finding(
-        target.directory & "/tests",
-        0,
-        Check.Testament,
-        "Testament failed; got exit `" & $code & "`.",
-      )
+  else:
+    let tested = targets.mapIt(Testing(root: root, target: it)).mapParallel(
+      testSuites, threads = PROJECTS_BESIDE)
+    for k, one in tested:
+      echo "== " & targets[k].directory
+      stdout.write one.output
+      codes.add one.code
+  for k, code in codes:
+    if code == 0: continue
+    result.add finding(
+      targets[k].directory & "/tests",
+      0,
+      Check.Testament,
+      "Testament failed; got exit `" & $code & "`.",
+    )

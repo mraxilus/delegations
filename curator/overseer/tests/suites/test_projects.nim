@@ -82,6 +82,13 @@ suite "Article IX":
     check found[0].path == "contributor/ronri/fail/tests"  # failing named
     check found[0].brief.endsWith("got exit `1`")  # testament exits 1 on failure
     check found.anyIt(it.rule == "koch.testament")
+    # Several projects run at once, and their findings still keep order of targets.
+    root.writeInto("contributor/ronri/last/tests/tbad.nim", HEADER & "doAssert 1 == 2\n")
+    let last = Target(directory: "contributor/ronri/last")
+    check runTests(root, [last, pass, fail]).mapIt(it.path) ==
+      ["contributor/ronri/last/tests", "contributor/ronri/fail/tests"]
+    check runTests(root, [fail]).mapIt(it.path) == [found[0].path]  # one alone, as it streams
+    check runTests(root, [pass]).len == 0
 
 
   test "IX.6 project's own verb runs through its driver, and its exit becomes finding":
