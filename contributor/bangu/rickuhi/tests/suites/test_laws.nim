@@ -118,10 +118,9 @@ func back(module: ModuleNif, node: int): int =
   1
 
 
-func collect(
-    layout: var Layout; module: ModuleNif; node: int, room: Slice[int], depth = 0, is_core = false
-) =
+func collect(layout: var Layout; node: int, room: Slice[int], depth = 0, is_core = false) =
   ## List each sumti and leaf under node, with quotation that holds it.
+  template module: untyped = layout.module  ## Alias NIF of layout, since `let` copies it.
   if module.nodes[node].kind != KindNif.Compound: return
   if module.isLeaf(node):
     layout.leaves.add (node, room)
@@ -165,17 +164,14 @@ func collect(
   for k, child in children:
     if module.isNamed(child, "LIhU"): room_inner = room
     if module.isNamed(child, "LU"): room_inner = module.span(child).b + 1 .. module.span(node).b
-    layout.collect(
-      module, child, room_inner, depth + 1, is_extending or (is_possessor and k == 0)
-    )
+    layout.collect(child, room_inner, depth + 1, is_extending or (is_possessor and k == 0))
 
 
 func initLayout(nif: string): Layout =
   ## Read NIF and list sumti and leaves of its trees, without its directives.
   result.module = nif.readModule
-  let module = result.module
-  for k in module.roots:
-    if not module.text(k).startsWith("."): result.collect(module, k, 0 .. int.high)
+  for k in result.module.roots:
+    if not result.module.text(k).startsWith("."): result.collect(k, 0 .. int.high)
 
 
 func opening(layout: Layout, ri: Sumti): int =
@@ -461,8 +457,11 @@ suite "Internal: Laws of Count":
 
   test "Parts of live text give what whole text gives":
     for _ in 1 .. TEXTS_RANDOM:
-      let text = textRandom()
-      check text.readTextParts.reading.toNifParts.references == text.referencesText
+      let
+        text = textRandom()
+        parts = text.readTextParts.reading
+      check parts.tree.children.len > 1
+      check parts.toNifParts.references == text.referencesText
 
 
 
