@@ -22,9 +22,9 @@
 ##   Checker is one exception.
 ##     Root `koch.nim`, overseer, knoller, crier, bouncer, knower and tallier build as one program
 ##         from each checkout.
-##     So each of them reaches by path what `LUT_REACHES_BY_PROJECT` gives it, and nothing else.
-##     Tallier reaches no sibling, and probes of crier and of bouncer alone reach one, tallier.
-##       So `src/` of each of three builds from its own folder.
+##     So each of them reaches by path what `LUT_REACHES_BY_PROJECT` gives it.
+##     Its `PATH_PROBES` alone reaches one module more, mark of probes (`MODULE_PROBES`).
+##       So `src/` of crier, of bouncer and of tallier builds from its own folder.
 ##     Import from them into any other project is finding, as any other.
 ##   Search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is same finding.
 ##     Bare name then compiles what that folder holds, as import by path does.
@@ -90,22 +90,19 @@ const  #  Spell what reader of imports matches, and list what each project of ch
   OPTIONS_PATH = ["p", "path"]
     ## List names of option that adds search path, as `normalize` writes them.
   MODULE_PROBES = DIRECTORY_TALLIER & "/src/tallier/probes"
-    ## Locate mark that `tests/probes.nim` of each project puts on its routines.
+    ## Locate mark that probes of each project put on its routines.
   LUT_REACHES_BY_PROJECT = {
     DIRECTORY_DRIVER: @[
       DIRECTORY_CRIER & "/src/crier",
       DIRECTORY_KNOLLER & "/",
       DIRECTORY_KNOWER & "/",
       DIRECTORY_TALLIER & "/src/tallier/guards",
-      MODULE_PROBES,
     ],
-    DIRECTORY_KNOLLER: @[DIRECTORY_CRIER & "/src/crier", MODULE_PROBES],
-    DIRECTORY_CRIER: @[MODULE_PROBES],
-    DIRECTORY_BOUNCER: @[MODULE_PROBES],
+    DIRECTORY_KNOLLER: @[DIRECTORY_CRIER & "/src/crier"],
+    DIRECTORY_CRIER: @[],
+    DIRECTORY_BOUNCER: @[],
     DIRECTORY_TALLIER: @[],
-    DIRECTORY_KNOWER: @[
-      DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_DRIVER & "/", MODULE_PROBES
-    ],
+    DIRECTORY_KNOWER: @[DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_DRIVER & "/"],
   }.toTable
     ## Give what each project of checker reaches by path, since they build with `koch.nim` as one
     ##     program from each checkout (D1 of #927).
@@ -250,11 +247,14 @@ func folderHolding(path: string): string =
   if cut < 0: "" else: path[0 ..< cut]
 
 
-func isReached(importer, path: string): bool =
-  ## Decide whether project of checker reaches module by path, as table of reaches gives it.
+func isReached(importer, source, path: string): bool =
+  ## Decide whether source of project of checker reaches module by path.
+  ##   Table of reaches gives what each source of project reaches, and probes reach their mark too.
   ##   Path may close with extension of module, as compiler takes both.
+  if importer notin LUT_REACHES_BY_PROJECT: return
   let module = path.dup(removeSuffix(EXTENSIONS[Dialect.Module]))
-  for reach in LUT_REACHES_BY_PROJECT.getOrDefault(importer):
+  if module == MODULE_PROBES: return source == importer & "/" & PATH_PROBES
+  for reach in LUT_REACHES_BY_PROJECT[importer]:
     if module == reach or (reach.endsWith("/") and module.startsWith(reach)): return true
 
 
@@ -290,7 +290,7 @@ func checkImportsProject*(tree: Tree): seq[Finding] =
       if one.target.len == 0 or one.target[0] in {'$', '/'}: continue
       let path = resolve(e.path.folderHolding, one.target) & "/"  # It may end at folder of project.
       if path.startsWith(importer & "/"): continue
-      if not is_config and isReached(importer, path[0 ..< ^1]): continue
+      if not is_config and isReached(importer, e.path, path[0 ..< ^1]): continue
       let
         imported = path.split('/').directoryProject
         got = (if imported.len > 0: imported else: one.target)

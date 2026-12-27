@@ -31,9 +31,7 @@ import ../../tallier/src/tallier/guards
 import ./[commits, findings, layout, merge, plan, projects, tree]
 
 
-const  #  Locate probes, and spell what run of them prints and what commit answers.
-  PATH_PROBES* = DIRECTORY_TESTS & "/probes.nim"
-    ## Name program of probes, in folder of its project.
+const  #  Locate tree of base, and spell what run of probes prints and what commit answers.
   DIRECTORY_COSTS* = "koch-costs"
     ## Name second tree, in git dir of checkout, that holds base while its probes are counted.
   TRAILER_COST* = "Cost: "  ## Open trailer that gives reason of rise.
