@@ -71,7 +71,9 @@ const ALONE = [
   Reason(
     front_end: FrontEnd.Window,
     text: "files that the window writes and reads by path",
-    names: "NoteExportPathEmpty NoteSeedsPlaced captionWindow imageWrittenMessage",
+    names: """
+      NoteExportPathEmpty NoteSeedsPlaced captionWindow imageTooLargeMessage imageWrittenMessage
+    """,
   ),
   Reason(
     front_end: FrontEnd.Window,

@@ -1163,6 +1163,16 @@ func imageWrittenMessage*(language: Language, path: string; width, height: int):
   of Language.English: "Wrote " & $width & "x" & $height & " frame to `" & path & "`."
 
 
+func imageTooLargeMessage*(
+  language: Language; width, height, width_most, height_most: int
+): string =
+  ## Say that image was not written, since window is larger than one image holds.
+  case language
+  of Language.English:
+    "No image written: this window is " & $width & "x" & $height & " pixels, and an image holds " &
+      "no more pixels than " & $width_most & "x" & $height_most & "."
+
+
 func sceneReadyMessage*(language: Language, count: int): string =
   ## Report scene file waiting behind link, by how many objects it holds.
   case language

@@ -206,14 +206,19 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   STRIDE_GIF = 2
     ## Keep every this-many-th pixel in both directions.
     ##   Storyboard's GIF then stays short preview.
-  WIDTH_EXPORT_MAX* {.define: "visualiser.width_export_max".} = 3840
-    ## Bound largest window pixel readback or PNG export is ever asked to cover.
-  HEIGHT_EXPORT_MAX* {.define: "visualiser.height_export_max".} = 2160
-  CAPACITY_SCRATCH_EXPORT* {.define: "visualiser.capacity_scratch_export".} = 64 * 1024 * 1024
+  WIDTH_EXPORT_MAX* {.define: "visualiser.width_export_max".} = 5120
+    ## Bound largest window, in pixels of screen, that image is saved of; larger one is refused.
+    ##   Window counts by all its pixels, so one of another shape can be wider or taller.
+    ##   Covers screen of 5K, or window of 2048 by 1152 at scale 2.5.
+    ##   Cost: memory for its pixels, which system hands out only once image that large is saved.
+  HEIGHT_EXPORT_MAX* {.define: "visualiser.height_export_max".} = 2880
+  BYTES_EXPORT_MAX = WIDTH_EXPORT_MAX * HEIGHT_EXPORT_MAX * 3  ## Hold red, green and blue of each.
+  CAPACITY_SCRATCH_EXPORT* {.define: "visualiser.capacity_scratch_export".} =
+      2 * BYTES_EXPORT_MAX + 8 * 1024 * 1024
     ## Set export's scratch, carved once from program arena and overwritten by each export.
-    ##   PNG's filtered scanlines, or GIF's quantized indices and LZW output.
+    ##   PNG's filtered scanlines and room for them packed, or GIF's indices and LZW output.
   CAPACITY_ARENA_PROGRAM* {.define: "visualiser.capacity_arena_program".} =
-      160 * 1024 * 1024 + CAPACITY_SCRATCH_EXPORT
+      136 * 1024 * 1024 + BYTES_EXPORT_MAX + CAPACITY_SCRATCH_EXPORT
     ## Set program arena's size, one arena for program's whole life.
     ##   Pixel readback buffer, every storyboard GIF frame and export's scratch live here.
     ##   Sized for `STRIDE_GIF`'s downsample plus `WIDTH_EXPORT_MAX`x`HEIGHT_EXPORT_MAX` readback.
@@ -301,7 +306,7 @@ var
   ARENAS_FRAME = initArenasFrame(BUFFER_ARENA_FRAME_FIRST, BUFFER_ARENA_FRAME_SECOND)
 
 # Carve pixel readback every export reuses, once, from program arena.
-var PIXELS_READBACK = push[uint8](ARENA_PROGRAM, WIDTH_EXPORT_MAX * HEIGHT_EXPORT_MAX * 3)
+var PIXELS_READBACK = push[uint8](ARENA_PROGRAM, BYTES_EXPORT_MAX)
   ## Hold RGB pixels read back from framebuffer, for each export and each GIF frame.
 
 #  Bound size and count of GIF frames storyboard run collects.
@@ -1587,11 +1592,13 @@ proc exportFrame(path: string): string =
   ##   Reads into program arena's pixel buffer, and writes through export's scratch.
   ##     It overwrites that scratch from start.
   if len(path) == 0: return $words(NoteExportPathEmpty)
-  let (width, height) = SIZE_DRAWN
-  doAssert width <= WIDTH_EXPORT_MAX and height <= HEIGHT_EXPORT_MAX,
-    &"Window must fit the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound, raise " &
-    &"`--define:visualiser.width_export_max` or `...height_export_max`; got `{width}x{height}`."
-  let count = width * height * 3
+  let
+    (width, height) = SIZE_DRAWN
+    count = width * height * 3
+  if count > BYTES_EXPORT_MAX:
+    return imageTooLargeMessage(
+      LANGUAGE_WINDOW, width, height, WIDTH_EXPORT_MAX, HEIGHT_EXPORT_MAX
+    )
   capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
   ARENA_SCRATCH_EXPORT.reset()
   writePng(ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
