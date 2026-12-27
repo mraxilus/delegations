@@ -1,0 +1,3 @@
+# Log of claims of this project: one row of reflection to line, as `stop` writes it (#964).
+#   Text format of message `Log` of `curator/knower/src/knower/claims.proto`.
+claims { date: "2026-12-25" delegate: "delegate_48ceynznt0ayatgvshfpen6smq" project: "curator/knower" kind: "pick" call: "#1720D3" text: "Let a delegate decide alone where it gives your pick 60% or more?" confidence: 0.55 state: STATE_HIT marker: MARKER_DELEGATE result: "a. One limit, 60%" choice { options: [{chance: 0.55 label: "One limit, 60%"}, {chance: 0.25 label: "Higher for two"}, {chance: 0.2 label: "Keep asking"}] chosen: "a" } entry: "entry_6tfycwq8bsgb58s3arm41xh7ym" row: 1 position: 1 }
