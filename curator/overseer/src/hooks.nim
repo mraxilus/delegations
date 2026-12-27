@@ -86,8 +86,9 @@
 ##     `stop` names `/sign-off`.
 ##     `start` names `/sync` and `/triage`.
 ##     `edit` names `/propose-term` and `/record`.
-##     `prompt` names `/rule`, `/triage`, `/merged` and `/refresh`.
+##     `prompt` names `/rule`, `/triage`, `/refresh` and, to each role but coordinator, `/merged`.
 ##       It names `/groups`, and `/triage all` in place of `/triage`, to coordinator alone.
+##       At wake, it tells coordinator to start no group.
 ##     `bash`, `msg` and `push` name `/refresh` where coordinator commits or pushes.
 ##   Line is hint, never refusal.
 ##   `gh api` in Bash posts as GitHub tools do.
@@ -321,6 +322,12 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
       ##   Turn that wake of its own timer opens goes on with that answer (`is_unfinished`).
       ##   Message of Architect that enters running turn opens answer too.
       ##   Empty where other wake opened turn, and for other role.
+    unasked*: seq[string]
+      ## List opening of each message of what waits that turn gave where wake opened it.
+      ##   Opening is heading of its place, or its table of acts where it lacks one.
+      ##   Text reads as it stands in turn, so later message of Architect clears none.
+      ##   Wake of timer of coordinator goes on with message before it, so it opens none.
+      ##   Empty where no entry names what opened turn, and for other role.
     is_signed*: bool
       ## Tell whether message that turn goes on with holds sign-off already, so later text of it
       ##     owes none; false for other role.
@@ -531,6 +538,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
+  MARK_GROUP = MARK_ACTS & " Act |"  ## Open header of that table in message of what waits alone.
   LENGTH_DAY = 10  ## Count characters of day that opens time of entry, as `2026-12-24`.
   LEGEND_LIST = [
     "⛔ waits on a merge", "⚠ waits on an answer", "⏳ under way", "⏸ set aside", "🚫 overdue",
@@ -572,8 +580,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
-  COMMAND_TIMER = "sleep "
-    ## Open command that wakes coordinator from background, so next turn goes on with its message
+  COMMAND_TIMER = "sleep"
+    ## Spell command that wakes coordinator from background, so next turn goes on with its message
     ##   (row 55).
   HELP_REPLACED = "where you wrote it, Architect most likely never saw it, since app gives text " &
     "before call as summary of one line; give block and picture again, in two turns"
@@ -765,6 +773,12 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "(COORDINATOR.md, Give what waits)."
     ## Spell line `prompt` adds for coordinator where message asks for group.
   WORDS_GROUP = ["group", "groups"]  ## Spell words of message that ask coordinator for group.
+  LINE_WOKEN* = "No message of the Architect opened this turn. Start no group that the Architect " &
+    "did not ask for: new work takes a live update (COORDINATOR.md, Give what waits)."
+    ## Spell line `prompt` adds for coordinator at wake, before it writes (row 62 of #1525).
+  LINE_UNASKED* = "A merge alone asks for no group. Where the message asks for none, end this " &
+    "answer with your sign-off (COORDINATOR.md, Give what waits)."
+    ## Spell line `prompt` adds for coordinator where message reports merge and asks for no group.
   LINE_REFRESH = "The skill /refresh reads each file of the charter whole before you answer."
     ## Spell line `prompt` adds where message asks delegate to read charter again.
   PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
@@ -3500,6 +3514,15 @@ func isPlace(unit: string): bool =
     words[2].allCharsInSet(Digits) and words[3] == "·"
 
 
+func openingGroup(text: string): string =
+  ## Read heading of place that opens message of what waits, or table of acts; empty where none.
+  ##   Part in fence is example, and gives none.
+  let units = text.fencedOut.splitLines.unitsIn
+  for unit in units:
+    if unit.isPlace or unit.startsWith(MARK_GROUP): return unit
+  ""
+
+
 func threadsIn(text: string): seq[string] =
   ## Read each link of text that leads to thread, whole and sorted, as `[curator](…)`.
   ##   Name counts beside address, since reader sees name alone.
@@ -5452,19 +5475,26 @@ func contextPrompt*(message: string; is_coordinator = false; at = ""): string =
   ##   Phrase matches whole words, so `status` matches `status?` and never `statuses`.
   ##   Line is hint and refuses nothing, so word that matches by chance costs one line read.
   ##   Notice of harness opens with tag, as `<task-notification>` does, and Architect asked
-  ##     nothing in it, so it takes no line.
+  ##     nothing in it, so it takes no line but `LINE_WOKEN`, which coordinator alone takes.
+  ##     Cost: wake whose text opens with no tag, as message of other session, takes no such line.
   ##   Coordinator takes time `at` of message, from which mark 🆕 counts (#1525).
   ##     It takes `/groups` where message asks for group, and `/triage all` where it asks for
   ##         status, as row 17 of #1525 rules.
+  ##     It takes no `/merged`, whose steps belong to delegate.
+  ##         Where message reports merge and names no group, line says that merge asks for none.
   ##     Cost: wake whose text opens with no tag takes time too, as hook tells it from no message.
-  if message.strip.startsWith('<'): return ""
+  if message.strip.startsWith('<'):
+    let is_notice = message.strip.startsWith("<" & KIND_NOTICE & ">")
+    return if is_coordinator and is_notice: LINE_WOKEN else: ""
   let
     words = message.wordsPrompt
     text = " " & words.join(" ") & " "
   var lines: seq[string]
   if is_coordinator and at.len > 0: lines.add LINE_TIME.replace("$1", at)
   if words.isRuling: lines.add LINE_RULE
-  if " " & WORD_MERGED & " " in text: lines.add LINE_MERGED
+  if WORD_MERGED in words:
+    if not is_coordinator: lines.add LINE_MERGED
+    elif not WORDS_GROUP.anyIt(it in words): lines.add LINE_UNASKED
   if is_coordinator and (PHRASES_STATUS.anyIt(" " & it & " " in text) or WORD_TRIAGE in words):
     lines.add LINE_TRIAGE_ALL
   elif PHRASES_STATUS.anyIt(" " & it & " " in text): lines.add LINE_TRIAGE
@@ -5532,6 +5562,24 @@ func checkSignoffOwed(turn: Turn, message: string): seq[Finding] =
     Check.EndTurn,
     owed & " sign-off below it, where message gives no act (COORDINATOR.md, Your sign-off)."
   )
+
+
+func checkGroupAsked(turn: Turn): seq[Finding] =
+  ## Report message of what waits that coordinator gives in turn that wake opened (row 62 of #1525).
+  ##   Architect asks for each one, so none comes ahead of person who reads them.
+  ##   Finding is logged, since refusal takes back no message on screen.
+  ##     So `prompt` says it before message is written (`LINE_WOKEN`).
+  ##   Cost: message that Architect asked for, and that comes at later wake, reports too.
+  ##   Cost: message that answers Architect who asked for none passes, as hook reads no request.
+  for opening in turn.unasked:
+    result.add finding(
+      "",
+      0,
+      Check.GroupAsked,
+      "Coordinator gives message of what waits only where Architect asks for it, and never on " &
+        "wake (COORDINATOR.md, Give what waits); got `" & opening.shortened & "`.",
+      help = "give new work as live update, and wait for Architect to ask",
+    )
 
 
 func checkSignoffReady(turn: Turn): seq[Finding] =
@@ -5755,6 +5803,16 @@ proc contextActs*(transcript, day: string): string =
   open.lineActs(day)
 
 
+func isTimer(command: string): bool =
+  ## Decide whether command is `sleep` with its time alone, as `sleep 5`.
+  ##   Command that does more is other work, as watch of merges that waits first.
+  ##     Read as timer, it leaves check of whole message to next turn, which reads two as one.
+  ##   Cost: `sleep` of two times is none, though shell adds them, and nor is `sleep 5; echo x`.
+  let words = command.splitWhitespace
+  words.len == 2 and words[0] == COMMAND_TIMER and words[1][0] in Digits and
+    words[1].allCharsInSet(Digits + {'.', 'd', 'h', 'm', 's'})
+
+
 func isPrompt(e: JsonNode): bool =
   ## Decide whether entry opens turn: `user` entry that holds text and no result of tool.
   if e{"type"}.getStr != "user": return
@@ -5882,6 +5940,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     is_timed = false  # Whether timer runs that wakes coordinator to go on.
     is_summary = false  # Whether app gave last text as summary, right before its calls.
     is_answer = false  # Whether turn answers message of Architect, or goes on with such turn.
+    is_woken = false  # Whether wake opened message, and no message of Architect came since.
     opening = if is_coordinator: 0 else: start  # Entry where message of turn opens.
   for i in (if has_origin: 0 else: min(start, window)) .. entries.high:
     let e = entries[i]
@@ -5895,12 +5954,13 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
         opening = i
         result.calls_answer = @[]
         (is_answer, result.is_signed) = (kind == KIND_HUMAN, false)
+        is_woken = not is_answer
       if kind.len > 0: is_timed = false
       if i == start: result.texts_before = carried
     elif is_coordinator and e{"type"}.getStr == "attachment" and e.textArchitect.len > 0:
       # Open answer inside turn; post before it stays owed, unless sign-off already covers it.
       if result.is_signed: result.calls_answer = @[]
-      (is_answer, result.is_signed) = (true, false)
+      (is_answer, is_woken, result.is_signed) = (true, false, false)
     if e{"type"}.getStr == "user": is_summary = false
     if e{"type"}.getStr != "assistant": continue
     let content = e{"message", "content"}
@@ -5910,8 +5970,8 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     for item in content.getElems:
       case item{"type"}.getStr
       of "tool_use":
-        if item{"input", "command"}.getStr.startsWith(COMMAND_TIMER) and
-            item{"input", "run_in_background"}.getBool:
+        if item{"input", "command"}.getStr.isTimer and
+            item{"input", "run_in_background"}.getBool and item{"id"}.getStr notin ended:
           is_timed = is_coordinator
         if i < min(start, opened): continue
         let
@@ -5946,6 +6006,8 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     if i >= start:
       (result.text, at_message) = (joined, i)
       if is_coordinator: result.texts.add (text: joined, calls: calls_before)
+      let opening_group = if is_woken: joined.openingGroup else: ""
+      if opening_group.len > 0: result.unasked.add opening_group
     elif is_coordinator:
       let whole = joined.withoutWorking
       if whole.len > 0: carried.add whole
@@ -6030,8 +6092,8 @@ func findingsStop(
   ##         compaction (row 60).
   ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
-  ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
-  ##         of #1525).
+  ##     So do each message of what waits, each option and each name of delegate (rows 26, 34, 40
+  ##         and 62 of #1525).
   ##     Its texts of turn read as one message, since picture splits it (`messageWhole`, row 46).
   ##       Message that next turn goes on with is read there, whole (`is_unfinished`, row 55).
   ##     Numbers of its acts read tables of whole transcript (`checkActsNumbered`).
@@ -6059,6 +6121,7 @@ func findingsStop(
     result.logged.add checkPicturesTurn(turn)
     result.logged.add checkCardsRelayed(message, turn.results)
     result.logged.add checkGroupsWhole(message)
+    result.logged.add checkGroupAsked(turn)
     result.logged.add checkActsNumbered(turn)
     result.logged.add checkListDelegates(message, turn.threads)
     result.logged.add checkOptionsNamed(message)
