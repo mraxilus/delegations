@@ -2713,10 +2713,14 @@ where nothing holds it (#1949).
 - **A run of koch counts each side of each project, as many at once as the machine holds cores.**
   Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
   `{.apart.}` comes from the tallier that each tree holds or pins.
-- **A shell starts each of these runs** (`runCaptured`), since `startProcess` of Nim serves no run
-  beside another one with two of its options. Its `workingDir` moves the whole process, so the run
-  of another thread starts in the wrong folder. Its `poStdErrToStdOut` closes one handle twice, so
-  the run of another thread can lose its output.
+- **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
+  `startProcess` serves no run beside another one, for three causes:
+  - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
+    folder.
+  - Each program that starts at the same moment inherits the pipe of a run. The reader of that pipe
+    then waits until those programs end too. So runs beside each other took turns.
+  - Its `poStdErrToStdOut` closes one handle twice, so the run of another thread can lose its
+    output.
 - **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
   That default covers a library that picks its code by processor (Article VII.12). Here both sides
   run on one machine, so only the place of each block on the heap moves them. Changes to the file of

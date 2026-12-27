@@ -24,7 +24,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, sequtils, streams, strtabs, strutils]
+import std/[os, osproc, sequtils, streams, strtabs, strutils, tempfiles]
 from ../../knoller/src/knoller import NIM
 from ../../knoller/src/knoller/pools import mapParallel
 import ./findings
@@ -49,6 +49,7 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
   VERB_SYSTEM* = "system"
     ## Name verb printing system packages project needs, one bare name per line.
     ##   Caller installs them. Named here and in CONTRIBUTOR.md, "System dependencies".
+  DEVICE_EMPTY = "/dev/null"  ## Locate device that reads as empty.
   ARGUMENTS_DRIVER = ["r", "--hints:off", "--nimcache:nimcache/tools", FILE_DRIVER]
     ## Compile driver into folder of its own project, then run it; verb follows.
     ##   Nim names default folder `build_d` after file, and every checkout then shares it.
@@ -140,21 +141,27 @@ proc runCaptured*(
   directory, program: string; arguments: openArray[string]; bin = ""
 ): tuple[output: string, code: int] =
   ## Run program with arguments in directory, and hold all that it prints, with its exit code.
-  ##   Threads may call it side by side, so shell moves into directory and joins both streams.
+  ##   It reads no input, since nobody writes any.
+  ##   Threads may call it side by side, so shell moves into directory and writes to file.
   ##     `workingDir` of `startProcess` moves whole process, so other thread would start there too.
-  ##     Its `poStdErrToStdOut` makes `close` end one handle twice.
+  ##     Pipe goes to each program that starts at same moment, so its reader waits for those to end.
+  ##     `poStdErrToStdOut` makes `close` end one handle twice.
   ##       By second time, other thread may hold that handle, and its run then loses its output.
-  ##   Cost: one shell for each run.
+  ##   Cost: one shell and one file for each run.
   let
+    (written, path) = createTempFile("koch_", "_output")
     words = (@[program] & @arguments).mapIt(it.quoteShellPosix).join(" ")
-    process = startProcess(
-      "cd " & directory.quoteShellPosix & " && exec " & words & " 2>&1",
-      env = envChild(bin),
-      options = {poEvalCommand},
-    )
+  written.close
+  defer: removeFile(path)
+  let process = startProcess(
+    "cd " & directory.quoteShellPosix & " && exec " & words & " < " & DEVICE_EMPTY & " > " &
+      path.quoteShellPosix & " 2>&1",
+    env = envChild(bin),
+    options = {poEvalCommand, poParentStreams},
+  )
   defer: process.close
-  result.output = process.outputStream.readAll
   result.code = process.waitForExit
+  result.output = readFile(path)
 
 
 proc linesIn*(
