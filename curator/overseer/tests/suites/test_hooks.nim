@@ -1777,6 +1777,54 @@ suite "Hooks":
     check checkCardsRelayed(SIGNOFF_COORDINATOR, []).len == 0  # cell of table is no card
 
 
+  test "card or block out of form is named as coordinator reads it (row 65 of #1525)":
+    # Case as found on 2026-12-27: coordinator relayed block of #1938, whose bold line linked no
+    #     pull request, and read its own finding only after Architect saw block.
+    #   Domain: sign-off whole, with fault in block, in card, in other part, and with part missing.
+    #     Response comes as string, as parts and as object, with JSON wrapped as `list_events` does.
+    let
+      line = SIGNOFF.splitLines.filterIt("/pull/" in it and it.startsWith("**["))[0]
+      line_found = "**The flat list of nodes, #1938, ready at `178a0b65`.**"
+      broken = SIGNOFF.replace(line, line_found)
+    proc response(texts: varargs[string]): JsonNode =
+      ## Render response of `list_events` over messages, each as one event, in order.
+      let events = %*{"ccr": {"data": texts.mapIt(
+        %*{"assistant": {"message": {"content": [{"type": "text", "text": it}]}}}
+      )}}
+      %*[{"type": "text", "text": "<other-session nonce=\"a1\">\nA record (JSON):\n    " &
+        $events & "\n</other-session nonce=\"a1\">"}]
+    proc taken(response: JsonNode): seq[string] = response.textsTool.checkFormTaken.messages
+      ## Read each finding on form that coordinator gets with response.
+    check broken != SIGNOFF
+    check response(SIGNOFF).taken == newSeq[string]()
+    for given in [response(broken), response(broken)[0], response(broken)[0]["text"], %broken]:
+      check given.taken.len == 1 and "links its pull request" in given.taken[0]
+      check line_found in given.taken[0]
+
+    # Last sign-off wins, since each one gives every block again.
+    check response(broken, "Working.", SIGNOFF, "No change.").taken.len == 0
+    check response(SIGNOFF, broken).taken.len == 1
+
+    # Fault of each other part of card and block is named, and one of part unrelayed is not.
+    for (changed, part) in {
+      SIGNOFF.replace(LINE_WORK & "\n", ""): "one sentence",
+      SIGNOFF.replace("draft, run", "open, run"): "state on bold line",
+      SIGNOFF.replace("**Delay costs:**", "**Later:**"): "cost",
+      SIGNOFF.replace("| Item | Evidence, or who acts |", "| Item | Evidence |"): "under `| Item",
+      SIGNOFF.replace("**Summary:**", "Summary:"): "got none for `**Summary:**`",
+    }:
+      checkpoint part
+      check changed != SIGNOFF
+      check response(changed).taken.anyIt(part in it)
+    let state = SIGNOFF.splitLines.filterIt(it.startsWith("**State:**"))[0]
+    check response(SIGNOFF.replace(state, "**State:** ready")).taken.len == 0
+    for text in ["", "No sign-off here.", "```\n## Sign-off\n```\n"]:
+      check response(text).taken.len == 0
+    check JsonNode(nil).textsTool.len == 0
+    check contextTaken([]).len == 0
+    check "/refresh" in response(broken).textsTool.checkFormTaken.contextTaken
+
+
   test "message of what waits holds its place, its acts, and number over each card (#1525)":
     # Row 34 of corrections of #1525. Cases as found on 2026-12-20: card with no name, chance, pick
     #     or cost of delay.
@@ -5247,6 +5295,9 @@ suite "Hooks":
       ]
       wake = $(%*{"tool_name": "mcp__claude-code-remote__send_later", "cwd": root,
         "tool_input": {"delay_minutes": 0, "message": "/poll"}})
+      taken = $(%*{"tool_name": "mcp__claude-code-remote__list_events", "cwd": root,
+        "tool_input": {"session_id": "s"}, "tool_response": [{"type": "text", "text":
+          SIGNOFF.replace("**[", "**")}]})
       head = root.git("rev-parse HEAD").strip
       refs = "refs/heads/x " & head & " refs/heads/x " & '0'.repeat(40) & "\n"
     for (event, _, _, input) in calls:
@@ -5254,6 +5305,7 @@ suite "Hooks":
       checkpoint event & ": " & output
       check code == 0 and output.len == 0
     check runHookFile("send", wake).code == 2  # wake binds each role
+    check runHookFile("relay", taken) == ("", 0)  # only coordinator relays
     check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
 
     # Pass removal of branch, which sends no commit, from checkout detached as root curator rests.
@@ -5290,6 +5342,9 @@ suite "Hooks":
       checkpoint event & ": " & output
       check code == refused and rule in output
     check "koch.poll-gap" in runHookFile("send", wake).output
+    let read = runHookFile("relay", taken)
+    checkpoint read.output
+    check read.code == 0 and "koch.sign-off-groups" in read.output and "PostToolUse" in read.output
     let pushed = runHookFile("push", refs)
     check pushed.code == 1 and "koch.coordinator-act" in pushed.output
     check "`/refresh`" in pushed.output

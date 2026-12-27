@@ -2868,6 +2868,19 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
     )
 
 
+func findingsLine(g: Group): seq[Finding] =
+  ## Report bold line of group of pull request that links none or gives no state, else its faults.
+  if g.number.isSome and g.state.len > 0: return g.findingsPull
+  @[finding(
+    "",
+    0,
+    Check.GroupsSignoff,
+    "Sign-off group opens with bold line that links its pull request and gives its state, " &
+      "as `**[Lujvo search (#912)](url), draft.**`, or with `" & LABEL_OUTSIDE & "`; got `" &
+      g.line.shortened & "`.",
+  )]
+
+
 func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report work of sign-off out of shape: its groups, then rows and carried rules of its tables.
   ##   Each pull request takes one group, whose bold line links it and gives its state.
@@ -2884,16 +2897,7 @@ func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
         "Sign-off table follows bold line of its group (GUIDE.md, The table); got `" &
           g.header.shortened & "`.",
       )
-    elif not g.is_outside and (g.number.isNone or g.state.len == 0):
-      result.add finding(
-        "",
-        0,
-        Check.GroupsSignoff,
-        "Sign-off group opens with bold line that links its pull request and gives its state, " &
-          "as `**[Lujvo search (#912)](url), draft.**`, or with `" & LABEL_OUTSIDE & "`; got `" &
-          g.line.shortened & "`.",
-      )
-    elif not g.is_outside: result.add g.findingsPull
+    elif not g.is_outside: result.add g.findingsLine
     if g.is_outside: inc outside
     elif outside > 0:
       result.add finding(
@@ -3515,6 +3519,45 @@ func checkCardsRelayed*(message: string; sources: openArray[string]): seq[Findin
       "Coordinator gives each card and block whole, word for word as tool result of its " &
         "delegate gave it (COORDINATOR.md, Combine without hiding); got `" & text.shortened & "`.",
     )
+
+
+func checkFormTaken*(texts: openArray[string]): seq[Finding] =
+  ## Report fault of form in cards and blocks that coordinator takes from transcript (row 65 of
+  ##     #1525).
+  ##   Texts are strings that result of tool holds (`textsTool`), each whole.
+  ##   Last sign-off among them is read alone, since each one gives every card and block again.
+  ##   Rules are those that `stop` logs to delegate once its message stands on screen.
+  ##     Rule on other part, as on its line `State`, stays out: coordinator relays no such part.
+  ##     So does rule on tag of carried rule and on number of row, which hold over whole sign-off.
+  var signoff = ""
+  for text in texts:
+    if text.isSignoff: signoff = text
+  if signoff.len == 0: return
+  let
+    after = signoff.splitLines[signoff.atSignoff.get + 1 .. ^1]
+    starts = after.partsAt
+  if not starts.isReadable:
+    return @[finding(
+      "",
+      0,
+      Check.Signoff,
+      "Sign-off holds each of its parts, so its cards and blocks read; got none for `" &
+        toSeq(Part.low .. Part.high).filterIt(starts[it].isNone).mapIt(LABELS_SIGNOFF[it])
+          .join("`, `") & "`.",
+    )]
+  for decision in decisionsIn(after[starts[Part.Decisions].get + 1 ..< starts[Part.Next].get]):
+    result.add decision.findingsDecision
+  for group in after.linesWork(starts).groupsIn:
+    if group.is_outside: continue
+    result.add group.findingsLine
+    if group.header != TABLE_SIGNOFF:
+      result.add finding(
+        "",
+        0,
+        Check.RowsSignoff,
+        "Block of pull request holds its table under `" & TABLE_SIGNOFF & "`; got `" &
+          group.header.shortened & "`.",
+      )
 
 
 func isPlace(unit: string): bool =
@@ -5634,6 +5677,14 @@ func contextFindings*(path: string, held, own: openArray[Finding]): string =
   parts.join("\n")
 
 
+func contextTaken*(found: openArray[Finding]): string =
+  ## Compose lines telling coordinator which faults of form it must not relay; empty where none.
+  if found.len == 0: return
+  "Last sign-off of this transcript breaks its form in a card or a block. Relay nothing of that " &
+    "item, and ask its delegate to run /refresh and give it again (COORDINATOR.md, Combine " &
+    "without hiding):\n" & found.mapIt(it.toLine).join("\n")
+
+
 func isTurnWriting*(calls: openArray[Call]): bool =
   ## Decide whether turn pushed or posted.
   ##   It is `git push` in Bash, GitHub write with body, or `gh api` write with body in Bash.
@@ -5829,8 +5880,10 @@ proc leavesJson*(text: string): seq[string] =
       if bare.len == 0 or bare[0] notin {'[', '{'}: continue
       try: nodes.add (node: bare.parseJson, depth: 1)
       except JsonParsingError, ValueError: discard
-  while nodes.len > 0:
-    let (node, depth) = nodes.pop
+  var k = 0
+  while k < nodes.len:  # In order, so later event stays after earlier one.
+    let (node, depth) = nodes[k]
+    inc k
     case node.kind
     of JString:
       result.add node.getStr
@@ -5839,6 +5892,24 @@ proc leavesJson*(text: string): seq[string] =
         except JsonParsingError, ValueError: discard
     of JArray: (for item in node.getElems: nodes.add (node: item, depth: depth))
     of JObject: (for _, item in node.pairs: nodes.add (node: item, depth: depth))
+    else: discard
+
+
+proc textsTool*(response: JsonNode): seq[string] =
+  ## Read each string that response of tool holds, in order, through `leavesJson`.
+  ##   Harness hands hook that response as string, as list of parts, or as object.
+  ##   Response of transcript holds JSON of its events, so message of each event is one string.
+  if response == nil: return
+  var
+    nodes = @[response]
+    k = 0
+  while k < nodes.len:
+    let node = nodes[k]
+    inc k
+    case node.kind
+    of JString: result.add node.getStr.leavesJson
+    of JArray: nodes.add node.getElems
+    of JObject: (for _, item in node.pairs: nodes.add item)
     else: discard
 
 
