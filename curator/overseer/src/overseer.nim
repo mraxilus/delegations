@@ -220,9 +220,11 @@ func isGlossary(path: string, directories: openArray[string]): bool =
 
 
 proc checkFile(job: JobFile): FindingsFile {.gcsafe.} =
-  ## Run each check that reads one file at time, over file of registered kind.
+  ## Run most checks that read one file at time, over file of registered kind.
   ##   It writes nothing that other thread reads, so files share cores (`pools.nim` of knoller).
-  ##     Compiler checks it (`gcsafe`), and pointers are to what no thread writes meanwhile.
+  ##     Read by hand, 2026-12-27, since `gcsafe` refuses less.
+  ##       Compiler then refuses global that holds memory of its own, and passes write of number,
+  ##           or write through pointer of job.
   template e: untyped = job.entry[]
     ## Alias entry, since `let` would copy its text.
   template context: untyped = job.context[]
@@ -280,14 +282,23 @@ proc checkFile(job: JobFile): FindingsFile {.gcsafe.} =
     result.waits.add checkWaits(e.path, e.content, e.kind.get)
 
 
+proc checkFileNamed(job: JobFile): FindingsFile {.gcsafe.} =
+  ## Check file, and name it where check raises, since thread hands over message alone.
+  ##   No suite reaches it, since no check raises on any text that fixtures hold.
+  try: job.checkFile
+  except CatchableError as error:
+    raise newException(CatchableError, job.entry.path & ": " & $error.name & ": " & error.msg)
+
+
 proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   ## Run every static check over tree.
   ##   Path `only` asks for findings of that file alone, as `edit` hook reads after each write.
   ##     Check that reads one file at time then reads that file alone.
   ##     Check that joins files still reads tree, and its finding elsewhere drops.
   ##     Verified by `suites/test_overseer.nim`, for each file of its tree.
-  ##   Checks that read one file at time run on every core, since they take most of pass (#1953).
+  ##   Checks of `checkFile` run on every core, since they take most of pass (#1953).
   ##     Findings keep order of one thread, which same suite holds.
+  ##     Rest runs on one core: check that joins files, and some that read one, as `checkMentions`.
   ##     Cost: pass takes every core while it runs.
   template isAsked(path: string): bool =
     ## Decide whether finding of file at path is asked for.
@@ -368,12 +379,12 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
       context.glossaries.add (e.path, e.content)
     if e.kind == some(Kind.Markdown): documents.add (e.path, e.content)
 
-  # Check each file alone, on every core, since those checks take most of pass (#1953).
+  # Check files side by side, since checks of one file take most of pass (#1953).
   let
     jobs = collect:
       for e in tree:
         if e.kind.isSome and e.path.isAsked: JobFile(entry: e.addr, context: context.addr)
-    parts = jobs.mapParallel(checkFile)
+    parts = jobs.mapParallel(checkFileNamed)
   for part in parts: result.add part.text
   result.add checkStandardsAcross(context.glossaries)
   result.add checkDuplicates(documents)
