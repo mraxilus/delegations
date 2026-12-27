@@ -585,6 +585,7 @@ type  # lo klesi pe le se tcidu pe le papri
     raf_width: int  ## le nu pixra poi `observed` cu denpa ke'a ba lo nu le ni ganra cu cenba
     hovered: Option[Key]
     clicked: Option[Key]
+    is_named_late: bool  ## no linji poi `clicked` cu vasru ke'a pu se cmene to `namedLate` toi
     edits_clicked: int  ## `EDITS` ca lo nu le prenu cu cuxna `clicked` to `keyKept` toi
     width: int
     observer: JsObject
@@ -1058,6 +1059,9 @@ var  # lo selra'e pe le papri pe lo nu ciska
   IS_SIDE_HELD = false
     ## le mlana cu stali ze'a lo nu le papri cu rapypixra le se ciska to `redrawn` toi
   SIDE_SHOWN: Side  ## le ca tarmi be le mlana to `sided` toi
+  CUT_SHOWN = 0  ## le ni le mlana ca katna le se ciska to `cutNow` toi
+  IS_PLACE_PENDING = false
+    ## `cutNow` .e `chosenKept` cu denpa lo nu le mlana cu se pixra to `placedLater` toi
   VIEW_FITTED = (0.0, 0.0)  ## le stuzi .e le ni clani poi `viewFitted` cu ciska ke'a
   TOP_CHOSEN = NaN
     ## le gapru be le valsi poi se cuxna ne'i le se viska to `chosenKept` toi
@@ -3554,6 +3558,9 @@ proc faulted(view: View, index: int): JsObject =
   result.append raw.lojbanic
 
 
+proc cutNow(flow: Flow)
+
+
 proc sided(flow: Flow)
 
 
@@ -4196,6 +4203,7 @@ proc namedReached(flow: Flow, key: Option[Key]) =
   ##   .i le pu cuxna .e le ca cuxna cu ka'e zvati re ju'agri
   ##   .i le papri cu tcidu ro stuzi pe le re ju'agri pu ro nu ciska to `built` toi
   let edge = flow.edgeRight
+  flow.is_named_late = false
   var views = flow.views.filterIt(it.key_named.isSome)
   if key.isSome and key.get.view notin views: views.add key.get.view
   views.built
@@ -4205,6 +4213,12 @@ proc namedReached(flow: Flow, key: Option[Key]) =
     for reached in [view.unitsReached(view.key_named), view.unitsReached(key_view)]:
       for u in reached: is_unit_asked[u] = true
     view.namedUnits(key_view, is_unit_asked, edge)
+
+
+proc namedLate(flow: Flow) =
+  ## cmene ro linji poi le se cuxna cu vasru ke'a va'o lo nu `chosenTo` na pu go'i
+  ##   .i `chosenTo` na cmene da va'o lo nu le mlana ba katna le se ciska
+  if flow.is_named_late and not flow.isBarless: flow.namedReached(flow.clicked)
 
 
 proc namedAnew(flow: Flow) =
@@ -4218,6 +4232,7 @@ proc namedAnew(flow: Flow) =
     edge = if is_named: flow.edgeRight else: 0.0
   views.built
   if not is_named: return
+  flow.is_named_late = false
   for view in views:
     view.namedUnits(flow.clicked.within(view), newSeqWith(view.units.len, true), edge)
 
@@ -4264,18 +4279,23 @@ proc isTouch(event: JsObject): bool = event.pointerType.to(cstring) == "touch"
   ##   .i ki'u bo `Chromium` cu rinka le nu samcu'a to `#1186` toi
 
 
-proc chosenKept(flow: Flow)
+func cut(side: Side): int
+
+
+proc placedLater()
 
 
 proc chosenTo(flow: Flow, key: Option[Key]) =
   ## `flow` cu ponse le cnino se cuxna po'u `key`
-  ##   .i le mlana cu kalri ja ganlo pu lo nu le papri cu cmene lo linji
-  ##   .i ki'u bo le ni ganra be le se ciska cu jdice lo stuzi be lo cmene
+  ##   .i va'o lo nu le mlana ba katna le se ciska kei `cutNow` cu cmene lo linji ta'i le cnino ni
+  ##       ganra
+  ##   .i ki'u bo da'i lo cmene ta'i le pu ni ganra cu muvdu le valsi poi se cuxna
   flow.clicked = key
   IS_LOOKED_UP = false
   flow.sided
-  if not flow.isBarless: flow.namedReached(key)
-  flow.chosenKept
+  flow.is_named_late = true
+  if SIDE_SHOWN.cut == CUT_SHOWN: flow.namedLate
+  placedLater()
 
 
 proc closed(flow: Flow) =
@@ -5446,7 +5466,10 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
   ##   .i se ki'u bo pa nu cenba pa valsi cu muvdu no drata pagbu
   let flow = Flow(box: spanned("div", "flow named anim"), views: views)
   IS_LOOKED_UP = false
-  flow.carded(none(Key))  # le ni ganra be le se ciska cu cenba pu lo nu le papri cu tcidu lo stuzi
+  # le ni ganra be le se ciska cu cenba pu lo nu le papri cu tcidu lo stuzi
+  #   .i pa cnino selci'a cu denpa no nu katna ki'u lo nu ro linji be ri cu cnino ji'a
+  flow.carded(none(Key))
+  flow.cutNow
   flow.ranked
   var slots: seq[Slot]
   for view in flow.views:
@@ -6676,22 +6699,18 @@ func cut(side: Side): int =
   else: 1
 
 
-proc sided(flow: Flow) =
-  ## kalri ja ganlo le mlana gi'a galfi le ni ganra be le se ciska to `#1519` .e `#1920` toi
-  ##   .i le mlana cu kalri va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le tricu cu kalri
-  ##   .i va'o lo nu `IS_BEHIND` cu jetnu kei le se ciska cu cnita le mlana gi'e na cenba
+proc cutNow(flow: Flow) =
+  ## galfi le ni ganra be le se ciska ta'i lo nu le mlana cu katna ri to `#1920` toi
   ##   .i le papri cu cmene ro linji za'u re'u ca le ca gunka
   ##   .i ki'u bo pa pixra da'i cu jarco lo pu stuzi be lo cmene
   ##   .i le valsi poi le prenu cu catlu ke'a cu stali le stuzi be vo'a to `nodeWatched` toi
-  if IS_SIDE_HELD: return
-  let side: Side = (is_card: flow.clicked.isSome or IS_LOOKED_UP, is_structure: IS_STRUCTURE,
-      is_behind: IS_BEHIND)
-  if side == SIDE_SHOWN: return
-  let (cut_was, cut_now) = (SIDE_SHOWN.cut, side.cut)
-  SIDE_SHOWN = side
+  let (cut_was, cut_now) = (CUT_SHOWN, SIDE_SHOWN.cut)
+  if cut_was == cut_now:
+    flow.namedLate
+    return
+  CUT_SHOWN = cut_now
   let
-    is_cut_moved = cut_was != cut_now and flow.width > 0
-    watched = if is_cut_moved: flow.nodeWatched else: nil
+    watched = if flow.width > 0: flow.nodeWatched else: nil
     top = if watched.isNil: 0.0 else: watched.rect.top.to(float)
 
   # ro pagbu poi na ba se viska cu se basti le selci'a be ri po'o to `unloaded` toi
@@ -6699,7 +6718,7 @@ proc sided(flow: Flow) =
   #   .i `unitsLoaded` cu rapypixra ro ri ca lo bavla'i pixra
   #   .i le pagbu be le se cuxna cu stali
   #   .i ki'u bo pa batke .a le liste cu ka'e cuxna pa darno valsi
-  if is_cut_moved:
+  if flow.width > 0:
     let
       foot = heightView() * (if cut_now < cut_was: SCREENS_WIDENED else: 1.0)
       chosen = if flow.clicked.isNone: (view: View(nil), u: -1) else: (view: flow.clicked.get.view,
@@ -6714,13 +6733,12 @@ proc sided(flow: Flow) =
           gone.add (view, u)
     if gone.len > 0: gone.unloaded
   for page in DOCUMENT_PAGE.queryAll(".page"):
-    if side.is_card: page.toggled("met", true)
-    for (name, is_on) in [(cstring("carded"), side.is_card),
-        ("structured", side.is_structure), ("behind", side.is_behind),
-        ("sided", side.is_card or side.is_structure)]: page.toggled(name, is_on)
-  if not is_cut_moved: return
+    page.toggled("cut", cut_now > 0)
+    page.toggled("deep", cut_now > 1)
+  if flow.width <= 0: return
   flow.width = int(flow.box.rect.width.to(float))
   flow.refitted
+  flow.namedLate  # va'o lo nu no da se cuxna kei `refitted` cu vimcu no pu cmene
   if not watched.isNil:
     let moved = watched.rect.top.to(float) - top
     if moved != 0.0: scrolledBy(moved, true)
@@ -6729,6 +6747,45 @@ proc sided(flow: Flow) =
   TIME_HELD_END = 0.0
   caretHeld(caretTop(EDITOR))
   flow.loadAsked
+
+
+proc placedNow() =
+  ## punji le se ciska ne'a le mlana gi'e ralte le gapru be le se cuxna
+  ##   .i ti gunka no da va'o lo nu no nu gunka cu denpa
+  if not IS_PLACE_PENDING: return
+  IS_PLACE_PENDING = false
+  if DRAWING.isNil: return
+  DRAWING.cutNow
+  DRAWING.chosenKept
+
+
+proc placedLater() =
+  ## cpedu lo nu `placedNow` cu gunka ba lo nu le mlana cu se pixra to `#1489` toi
+  ##   .i ki'u bo le skami cu ganra ro linji pe le se viska ca `cutNow`
+  ##   .i se ki'u bo le karda na denpa le nu ganra
+  ##   .i ji'a pa nu tcidu pa stuzi ba lo nu pixra cu rinka no nu ganra
+  ##   .i le se jdima cu du lo nu le mlana cu cpana le se ciska ze'a pa pixra
+  TOP_CHOSEN = NaN
+  if IS_PLACE_PENDING: return
+  IS_PLACE_PENDING = true
+  discard framed(Work.Drawing, proc() = discard later(Work.Drawing, placedNow, 0))
+
+
+proc sided(flow: Flow) =
+  ## kalri ja ganlo le mlana to `#1519` .e `#1920` toi
+  ##   .i le mlana cu kalri va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le tricu cu kalri
+  ##   .i va'o lo nu `IS_BEHIND` cu jetnu kei le se ciska cu cnita le mlana gi'e na cenba
+  if IS_SIDE_HELD: return
+  let side: Side = (is_card: flow.clicked.isSome or IS_LOOKED_UP, is_structure: IS_STRUCTURE,
+      is_behind: IS_BEHIND)
+  if side == SIDE_SHOWN: return
+  SIDE_SHOWN = side
+  for page in DOCUMENT_PAGE.queryAll(".page"):
+    if side.is_card: page.toggled("met", true)
+    for (name, is_on) in [(cstring("carded"), side.is_card),
+        ("structured", side.is_structure), ("behind", side.is_behind),
+        ("sided", side.is_card or side.is_structure)]: page.toggled(name, is_on)
+  if side.cut != CUT_SHOWN: placedLater()
 
 
 proc caretReleased() =
@@ -7701,6 +7758,7 @@ proc redrawn() =
   ##   .i ro ju'agri cu cnino
   ##   .i se ki'u bo le stuna'u be le ju'agri cu facki le se cuxna
   if DRAWING.isNil or IS_COMPOSING: return
+  placedNow()
   let (key, top) = (DRAWING.clicked, TOP_CHOSEN)
   IS_SIDE_HELD = true
   drawnAnew(selectionOffsets(), is_moved = false)
@@ -9976,10 +10034,11 @@ proc isWaiting*(): bool =
   ## jdice lo du'u le papri cu denpa pa se tcidu .a pa nu pixra to `aheadLater` .e `loadAsked` toi
   ##   .i ji'a le papri cu ka'e denpa pa pagbu be le tricu .a le selci'a be fi `NIF`
   ##       to `piecesAsked` toi
+  ##   .i ji'a le se ciska cu ka'e denpa lo nu le mlana cu katna ri to `placedLater` toi
   ##   .i pa pagbu cu jgari le pu pixra be vo'a gi'e ponse no stuna'u ze'a lo nu denpa
   ##   .i se ki'u bo pa cipra poi ke'a tcidu lo stuna'u cu denpa ji'a pa nu pixra to `#1546` toi
   isAsking() or RAF_AHEAD != 0 or TIMER_AHEAD != 0 or RAF_PIECES != 0 or IS_PIECE_PENDING or
-      IS_NIF_WANTED or
+      IS_NIF_WANTED or IS_PLACE_PENDING or
       (not DRAWING.isNil and DRAWING.raf_load != 0)
 
 

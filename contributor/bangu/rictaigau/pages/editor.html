@@ -58,8 +58,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .page { --head: 52px; }
 .page.sided .side { display: flex; }
 .page.structured .side { width: var(--side-structure); }
-.page.sided:not(.behind) .work { padding-right: calc(var(--side) + 20px); }
-.page.structured:not(.behind) .work { padding-right: calc(var(--side-structure) + 20px); }
+/* le se ciska cu se katna ba lo nu le mlana cu se pixra to `placedLater` pe `text_layers.nim` toi */
+.page.cut .work { padding-right: calc(var(--side) + 20px); }
+.page.cut.deep .work { padding-right: calc(var(--side-structure) + 20px); }
 #lesson { min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 18px calc(20px + env(safe-area-inset-right, 0px)) 20px 20px; }
 .page:not(.carded) #lesson { display: none; }
