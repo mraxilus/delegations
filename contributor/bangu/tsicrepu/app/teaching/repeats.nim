@@ -5,7 +5,7 @@
 ##   Cuts fall between words, and what stays keeps its order in time.
 ##     Cost: word of earlier pass never follows one of later pass, though both were best.
 ##     Speaker who says word again only once text is done leaves it out of its place, so it is slip.
-##   Judge weighs no stress, so later pass wins unless earlier one is clearly better.
+##   Choice weighs no stress, so later pass wins unless earlier one is clearly better.
 
 {.experimental: "strictFuncs".}
 
@@ -27,7 +27,6 @@ const  #  Fix choice of passes, and form of cuts.
     ## Bound frames that stay at each side of cut, where model hears no sound, i.e. 0.2 s.
     ##   Those can still hold voice, since model names each sound in few of its frames.
   SAMPLES_FADE = RATE div 100  ## Fix samples over which sound fades at each side of cut.
-  MILLISECONDS_FRAME = 20  ## Fix time of one frame.
 
 type  #  Define reading without its worse repeats.
   Repeat* = object  ## Define words that were cut, since they were said again.
@@ -37,6 +36,7 @@ type  #  Define reading without its worse repeats.
   Reading* = object  ## Define reading as model heard it, without what was cut.
     wave*: Wave
     scores*: Scores
+    stresses*: seq[float32]  ## Give chance of stress in each frame.
     span*: Slice[int]  ## Give sentences that it holds.
     repeats*: seq[Repeat]
     kept: seq[Slice[int]]  ## Give frames of whole reading that stay.
@@ -159,12 +159,18 @@ func keepBest*(scores: Scores; said: openArray[Said]):
 proc hearBest*(wave: Wave; hear: Hear; sentences: seq[seq[Said]]): Reading =
   ## Keep best of each word in reading that holds any run of sentences, as model hears it.
   ##   Model hears joined reading once more, since sounds at each cut have other neighbours there.
-  let scores = wave.toSpectrum.hearWhole(hear).toScores
-  result = Reading(wave: wave, scores: scores, span: scores.findSentences(sentences))
-  (result.kept, result.repeats) = scores.keepBest(sentences[result.span].joinSaid)
+  proc take(reading: var Reading, wave: Wave) =
+    ## Let reading hold this wave, and what model hears in it.
+    let frames = wave.toSpectrum.hearWhole(hear)
+    reading.wave = wave
+    reading.scores = frames.toScores
+    reading.stresses = frames.mapIt(it.stress)
+
+  result.take(wave)
+  result.span = result.scores.findSentences(sentences)
+  (result.kept, result.repeats) = result.scores.keepBest(sentences[result.span].joinSaid)
   if result.repeats.len == 0: return
-  result.wave = wave.join(result.kept, scores.len)
-  result.scores = result.wave.toSpectrum.hearWhole(hear).toScores
+  result.take(wave.join(result.kept, result.scores.len))
 
 
 func toWhole*(reading: Reading, time: int): int =

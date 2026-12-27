@@ -14,8 +14,6 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, sequtils, strutils]
 
-from ricysoho import Kind, readWord
-
 import ../../app/teaching/texts
 import ../../src/tsicrepu
 import ./speaker
@@ -152,26 +150,11 @@ func guessed*(heard, said: string): int =
     if outcome notin {Extra, MarkedExtra}: inc j
 
 
-func toRule(said: string): seq[Option[bool]] =
-  ## Tell of each letter said whether rule of 3.9 stresses it: vowel of long word alone knows.
-  ##   Stress falls on vowel before last one, where syllable that holds `y` counts for nothing.
-  for word in said.words:
-    let units = word.toUnits
-    var places: seq[int]  # Places in text of vowels that count.
-    for unit in units:
-      if not unit.is_glide and unit.letters[0] in {'a', 'e', 'i', 'o', 'u'}:
-        places.add result.len
-      for _ in unit.letters: result.add none(bool)
-    let reading = word.readWord  # Two short words written as one are no word.
-    if not reading.is_word or reading.kind notin {Kind.Gismu, Kind.Lujvo, Kind.Fuhivla}: continue
-    for i, place in places: result[place] = some(i == places.len - 2)
-
-
 func stresses*(heard, said: string): Stresses =
   ## Count vowels of long words that capitals write, beside where rule of 3.9 puts stress.
   let
     heard = heard.read
-    rule = said.toRule
+    rule = said.toSaid.mapIt(it.is_stressed)  # Each letter said makes one sound.
   var i, j = 0  # Count letters heard, and letters said, so far.
   for outcome in lay(heard.letters, said.letters):
     if outcome notin {Extra, MarkedExtra}:
