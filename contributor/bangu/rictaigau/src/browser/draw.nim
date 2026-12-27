@@ -286,9 +286,10 @@ func reasons(module: ModuleNif, k: int): seq[string] =
 func spelling(module: ModuleNif, k: int): string =
   ## dunda lo lerfu pe pa genvla .a pa pagbu ta'i le selci'a
   ##   .i lo calyle'u cu jbini lo valsi
+  ##   .i pa selci'a poi zo zoi sitna ke'a cu ponse ro lerfu be vo'a to `indexQuoted` toi
   let
     letters = module.words(k).mapIt(it.letters)
-    quoted = (if module.isNamed(k, TAG_QUOTING): 2 else: -1)
+    quoted = (if module.isNamed(k, TAG_QUOTING): letters.indexQuoted else: -1)
     is_refused = module.isUnread(k) and module.reasons(k).len > 1
   var spelled: seq[string]
   for w in 0 ..< letters.len:
