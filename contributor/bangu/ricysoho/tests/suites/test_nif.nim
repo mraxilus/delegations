@@ -100,8 +100,8 @@ const  # lo mupli pe `NIF`
     ##   .i ro javni cu vasru lo bavla'i javni po'o va'o lo nu le selci'a cu dunda no pagbu poi le
     ##       javni cu ka'e jmina ke'a
   NIF_SPOKEN = [
-    "(srera 3 0 text (nitcu) (KOhA 0 2 \"mi 4 5\" (slaka 0 2 \"mi\" 0 200 (basna 1))))\n",
-    "(srera 11 8 text (nitcu) (KOhA 8 10 \"mi 4 5\" (slaka 8 10 \"mi\" 0 200 (basna 1))))\n",
+    "(srera 3 0 text (nitcu) (KOhA 0 2 \"mi 4 5 \" (slaka 0 2 \"mi\" 0 200 (basna 1))))\n",
+    "(srera 11 8 text (nitcu) (KOhA 8 10 \"mi 4 5 \" (slaka 8 10 \"mi\" 0 200 (basna 1))))\n",
   ]
     ## pa linji poi vasru pa pezli pe lo nu tavla to `speech.nim` toi .e le linji poi se muvdu li 8
     ##   .i lo namcu poi zvati pa lerpoi na stuzi
