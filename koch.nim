@@ -23,11 +23,11 @@
 ##     Its verdict varies with outside reference rather than with code.
 ##     So `head.yml` runs it daily, and merge waits on none.
 ##     `releases` is none either, for same reason: it asks nim-lang.org, and `nim.yml` runs it.
-##   `check-package` runs on driver's compiler too, whatever project pins (`package.nim`).
 ##   `check-types` runs on driver's compiler and `drive` on project's own.
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
 ##     So `drive` is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
+##   `check-package` runs on driver's compiler, whatever project pins (`package.nim`).
 ##   Verb taking projects reads first of these that applies:
 ##     Named one.
 ##     `--recent` window.
