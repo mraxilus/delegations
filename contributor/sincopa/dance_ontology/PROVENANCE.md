@@ -4275,6 +4275,9 @@ nearer to its place".
   guess has backward along sight".
 - **Joined hands pull together as far as the model is sure of them.** The correction of the guess
   goes smoothly over time, and the hand itself may jolt.
+- **No limb stays inside the other body.** Each limb and trunk is a line with a thickness, and two
+  that may not meet push each other out. Flesh gives 2 cm before that counts. Verified by the law
+  "limb that guess has in body comes out, and one that stands clear stays".
 - **The answer never fits worse than the guess.** Each round takes a line for each bend and solves
   it, and goes there only where the cost falls.
 
@@ -4288,9 +4291,15 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | One camera, and a second reader made up | 107 mm | 101 mm | 56 mm |
 | Two cameras, 60 to 130 degrees apart | 113 mm | 95 mm | 53 mm |
 
-One window of 21 moments takes 13 ms on the machine of a delegate, in a release build. It holds two
-cameras and four pairs of hands. So a live dance can settle its last two seconds again for each
-moment, at ten moments a second.
+**Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
+couple, with one camera. The couple that dances closer had a limb deeper than 5 cm in the other
+body in 21% of the moments, and then in 1%. The other couple went from 7 to 2%. The wrists stayed
+within 2 mm. The measured bodies themselves stand so deep in 3 to 8% of the moments, since a body
+is no row of round limbs. Measured 2026-12-27.
+
+One window of 21 moments takes 23 ms on the machine of a delegate, in a release build. It holds two
+cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last two seconds
+again for each moment, at ten moments a second.
 
 - Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
   within 1 mm over 540 windows, at up to four times the time.
@@ -4300,8 +4309,9 @@ moment, at ten moments a second.
   where no sensor speaks against it.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: the spreads are set by hand, on another couple than the one of the table.
-- Unresolved: bodies pass through each other here, and no joint has an end. The couple model holds
-  both, and nothing joins the two yet.
+- Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
+  of the joints. But it moves the joined hands of captured dances by 17 to 25 cm (Limits of the
+  couple model). So no reading goes through it whole, and what that would cost is unmeasured.
 
 ## Holds that last
 
