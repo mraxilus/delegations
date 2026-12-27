@@ -32,8 +32,11 @@ import ./[browser, counts, curves]
 const  #  Bound frames of each part.
   FRAMES_COUNTED = 8  ## Count frames of first part; hoard keeps state in each fourth one.
   FRAMES_COUNTED_LEAST = 2  ## Count frames that slow picture gives, before `MS_COUNTED` ends part.
-  MS_COUNTED = 400.0  ## Bound length of first part.
-  FRAMES_FIRST = 5  ## Count frames of second part before its first figures.
+  MS_COUNTED = 400.0
+    ## Bound length of first part, so that figures of times follow pick in under half second.
+  FRAMES_FIRST = 5
+    ## Count frames of second part before its first figures.
+    ##   Median of five stands over two slow frames, as collector can give, and comes in 0.1 s.
   FRAMES_SAMPLE = 7
     ## Count frames from one reading of browser's share to next.
     ##   Panel draws each 30 or 60 frames, and browser lays out its new words then.
