@@ -16,7 +16,7 @@
 ##     Atlas records compiler it ran under.
 ##     Mixing them reports environment mismatch.
 ##
-##   Two projects run at once, and stubs of one project run serially.
+##   Three projects run at once, and stubs of one project run serially.
 ##     Rejected: one testament per stub, four at once, which cut `dance_ontology` less `trigid`
 ##         from 52 s to 17 s.
 ##       Concurrent runs in one project share `testresults/`, and slowest stub bounds project.
@@ -24,7 +24,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, sequtils, streams, strtabs, strutils, tempfiles]
+import std/[algorithm, os, osproc, sequtils, streams, strtabs, strutils, tempfiles]
 from ../../knoller/src/knoller import NIM
 from ../../knoller/src/knoller/pools import mapParallel
 import ./findings
@@ -77,8 +77,8 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
     ##         as well.
 
 
-  PROJECTS_BESIDE = 2
-    ## Count projects whose suites run at once, since compile of one alone uses each core at times.
+  PROJECTS_BESIDE = 3
+    ## Count projects whose suites run at once: one core of four stays free for rest of machine.
 
 
 type
@@ -281,6 +281,12 @@ proc testSuites(testing: Testing): tuple[output: string, code: int] {.gcsafe.} =
   )
 
 
+proc bytesTests(root: string, target: Target): int =
+  ## Count bytes of test sources of project, which rank projects by time that their suites take.
+  for path in walkDirRec(root / target.directory / "tests"):
+    if path.endsWith(".nim"): result += int(getFileSize(path))
+
+
 proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
   ## Run testament over `tests/t*.nim` in each project, each on toolchain its pin names.
   ##   Pattern covers `test_<name>.nim` (Article V.9) and older `t<name>.nim` alike, until
@@ -298,10 +304,15 @@ proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
       targets[0].bin,
     )
   else:
-    let tested = targets.mapIt(Testing(root: root, target: it)).mapParallel(
-      testSuites, threads = PROJECTS_BESIDE)
-    for k, one in tested:
-      echo "== " & targets[k].directory
+    # Start project with most tests first, so none that is long runs alone at end.
+    let
+      sizes = targets.mapIt(root.bytesTests(it))
+      order = toSeq(0..targets.high).sortedByIt(-sizes[it])
+      tested = order.mapIt(Testing(root: root, target: targets[it])).mapParallel(
+        testSuites, threads = PROJECTS_BESIDE)
+    for k, target in targets:
+      let one = tested[order.find(k)]
+      echo "== " & target.directory
       stdout.write one.output
       codes.add one.code
   for k, code in codes:
