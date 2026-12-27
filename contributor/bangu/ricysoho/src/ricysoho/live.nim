@@ -35,7 +35,8 @@
 ## ni'o ro spisa cu na raptcidu le mulselci'a gi'e tcidu le selci'a poi selkra le pagbu poi ca'o
 ##     kalri
 ##   .i le mulcmi pe le pagbu cu stali to `ChartsKept` toi
-##   .i se ki'u bo ro spisa cu tisna lo selcmi po'o pe lo valsi poi cnino
+##   .i se ki'u bo ro spisa cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o .e lo
+##       selcmi poi se lidne le genvla
 ##   .i lo valsi poi galfi lo pu valsi cu rinka lo nu raptcidu le selci'a poi selkra lo jgena poi le
 ##       valsi cu klama ke'a
 ##   .i `NIF` selka'a bu'u lo stuzi poi le jgena cu krasi bu'u ke'a
@@ -162,7 +163,7 @@
 import std/[algorithm, options, sequtils, strutils]
 
 import ./[grammar, nif, prose, selmaho, speech, stream, tanru, timings]
-from ./prose {.all.} import SELMAHO_INDICATORS
+from ./prose {.all.} import SELMAHO_INDICATORS, isClosingLohu, readParts
 from ./speech {.all.} import countBefore
 from ./stream {.all.} import finishWritten, isStart
 
@@ -308,7 +309,8 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i se ki'u bo lo nu vimcu lo fanmo cu rapkra bu'u le stuzi to `rewind` toi
     charts: ChartsKept
       ## lo mulcmi pe le romoi pagbu poi se tcidu
-      ##   .i ro lo spisa cu tisna lo selcmi po'o pe lo valsi poi cnino to `fillSets` toi
+      ##   .i ro lo spisa cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o .e lo
+      ##       selcmi poi se lidne le genvla to `fillSets` toi
 
 
 func initReaderLive*(): ReaderLive =
@@ -377,7 +379,7 @@ func toCleans(occurrences: openArray[Occurrence]): seq[bool] =
   ##   .i zo lo'u poi no zo le'u fanmo ke'a denpa ta'i lo krasi valsi to `OpenerLive` toi
   func isSelmaho(word: Occurrence, selmaho: Selmaho): bool =
     ## jdice lo du'u le valsi cu cmavo `selmaho`
-    word.reading.is_word and word.reading.selmaho == some(selmaho)
+    word.reading.is_word and word.reading.selmaho.isSome and word.reading.selmaho.get == selmaho
 
   result = newSeq[bool](occurrences.len)
   var
@@ -545,7 +547,7 @@ func isSpelled(text: string, first, last: int, delimiter: string): bool =
   false
 
 
-func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts =
+func readFrom(region: var ReadingParts, reader: var ReaderLive, start: int, is_final: bool) =
   ## tcidu lo selci'a poi selkra `start` ku'o ta'i lo pagbu be le selci'a
   ##   .i lo nu kancu ro stuzi cu cfari bu'u lo krasi be le mulselci'a
   ##   .i va'o lo nu zo lo'u poi denpa cu lidne `start` kei le selci'a cu se tcidu ne'i lo valsi poi
@@ -561,19 +563,20 @@ func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts 
   let
     last = (if reader.stop.isSome and not is_final: min(ending, reader.stop.get) else: ending)
     is_lohu = reader.openers.anyIt(it.selmaho == Selmaho.Lohu and not it.is_ruled and it.at < start)
-  result = reader.charts.readTextParts(reader.text[start ..< last], is_live = not is_final, is_lohu)
+  region = ReadingParts()
+  region.readParts(reader.charts, reader.text[start ..< last], is_live = not is_final, is_lohu)
   reader.count_read += last - start
-  for occurrence in result.reading.occurrences.mitems:
+  for occurrence in region.reading.occurrences.mitems:
     (occurrence.start, occurrence.finish) = (occurrence.start + start, occurrence.finish + start)
     if occurrence.sign.isSome:
       occurrence.sign = some(occurrence.sign.get.a + start .. occurrence.sign.get.b + start)
-  result.reading.size = ending
-  result.reading.leaves =
+  region.reading.size = ending
+  region.reading.leaves =
     reader.leaves[reader.leaves.countBefore(start) ..< reader.leaves.countBefore(last)]
-  for zoi in result.zois.mitems: zoi.start += start
-  for lohu in result.lohus.mitems: lohu += start
-  for lohu in result.lohus_ruled.mitems: lohu += start
-  for quoted in result.quoted.mitems: quoted += start
+  for zoi in region.zois.mitems: zoi.start += start
+  for lohu in region.lohus.mitems: lohu += start
+  for lohu in region.lohus_ruled.mitems: lohu += start
+  for quoted in region.quoted.mitems: quoted += start
 
 
 
@@ -689,7 +692,7 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
   #   .i ki'u bo le cmavo cu sitna ro zo lo'u poi se lidne le cmavo
   #   .i lo koivla cu fanmo zo zoi pe vo'a
   #   .i ro le nu sitna cu sitna ro zo su poi lidne le famvla
-  if occurrences.isClosingLohu:
+  if occurrences.isClosingLohu(toSeq(0 ..< occurrences.len)):
     var n = 0
     while n < reader.openers.len and reader.openers[n].selmaho != Selmaho.Lohu: inc n
     if n < reader.openers.len: back = back.earlier(reader.reopening(reader.openers[n]))
@@ -744,7 +747,7 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
   #   .i ji'a lo valsi poi no liste cu dunda lo selma'o ke'a cu se tcita
   #   .i ku'i `held` na jarco lo jgena pe le valsi
   #   .i ki'u bo le gerna cu na tcidu le valsi
-  #   .i lo cnivla poi se lidne zo su na tcita lo valsi poi lidne zo su to `indicated` toi
+  #   .i lo cnivla poi se lidne zo su na tcita lo valsi poi lidne zo su to `indicate` toi
   for u in 0 ..< first:
     if not units[u].is_read: continue
     if (SELMAHO_INDICATORS + {Selmaho.Nai}).anyIt(it.toTerminal == units[u].terminal):
@@ -1054,12 +1057,13 @@ func readChange(reader: var ReaderLive, at: int, is_final: bool): ChangeNif =
   ##   .i ba bo le cenba cu vasru lo rebla pe le pagbu poi ca'o kalri
   var
     start = reader.boundary(at)
-    region = reader.readFrom(start, is_final)
+    region: ReadingParts
+  region.readFrom(reader, start, is_final)
   while true:
     let back = reader.reach(region, start)
     if back.isNone or back.get >= start: break
     start = reader.boundary(back.get)
-    region = reader.readFrom(start, is_final)
+    region.readFrom(reader, start, is_final)
   var leaves = newSeq[seq[int]](region.reading.tree.children.len)
   for k in 0 ..< leaves.len: region.reading.tree.children[k].addUnits(leaves[k])
   (result.at, result.start) = (reader.cut(start), start)

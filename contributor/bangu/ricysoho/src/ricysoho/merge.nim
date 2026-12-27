@@ -95,7 +95,7 @@
 import std/[options, sequtils, strutils, tables]
 
 import ./[dictionary, grammar, nif, nif_read, prose, selmaho, speech, tanru]
-from ./grammar {.all.} import LUT_RULE_BY_NUMBER
+from ./grammar {.all.} import LUT_RULE_BY_NUMBER, assembleText, take
 from ./nif_read {.all.} import isEscaped, letters, toSumti
 from ./speech {.all.} import isLeaf, toLeaf
 
@@ -600,10 +600,9 @@ func mergedRun(
   for k in 0 ..< trees.len:
     let is_unit = trees[k].is_terminal and not reads[trees[k].at]
     if not is_unit: parts.add trees[k].indexed(indexes, reads)
-  let built = classes.assembleText(parts)
-  # lo fukpi
-  #   .i `move` spofu `JS`
-  result = (if built.isSome: built.get else: classes.readGrammarMarked)
+  if not classes.assembleText(parts, result):
+    var marked = classes.readGrammarMarked
+    result.take(marked)
   result.placed(globals, terminals, ending)
   result.placeRefused(reads, span)
 
