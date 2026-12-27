@@ -4900,6 +4900,45 @@ ni'o **ro cmene be lo klesi be lo linji cu ponse pa skari** Verified by `suites/
   .i le cipra cu cipra ji'a lo du'u ro notci pe `CSS` cu se fanmo
   .i ki'u bo pa notci poi na se fanmo cu vimcu ro javni poi se lidne ri gi'e cusku no srera
 
+ni'o **`STYLE_SIDE` cu ralte le mlana poi jarco le se cuxna to `#1920` toi**
+    Verified by `browser/suite_side.nim`.
+  .i `Architect` cu cpedu pa mlana poi ro lojbo papri cu pilno ke'a
+  .i le mlana cu jarco vo'a va'o lo nu da se cuxna kei po'o
+  .i la rictaigau cu krasi le tarmi to `#1928` toi
+  .i ro linji cu se katna le korbi be le mlana
+  .i va'o lo drata ro linji cu stali gi'e se mipri le mlana
+  .i le prenu cu cuxna fi le re mei
+  .i `STYLE_SIDE` cu sepli `STYLE_SHARED` ki'u lo nu le papri pe lo tricu cu ponse no se cuxna
+
+ni'o le mlana cu se stuzi fi le gapru be le se viska
+  .i se to'e cuxna fa lo nu ri se stuzi fi le dizlo be le papri
+  .i ki'u bo le jbobatke pe pa fonxa cu gapru le dizlo
+  .i le samtci pe pa papri cu cusku le stuzi je clani be le se viska ta'i `--view-top` .e
+      `--view-height`
+  .i no fonxa poi ponse lo jbobatke cu cipra la'e di'u
+  .i le cipra cu punji le re namcu po'o
+
+ni'o no nu gasnu cu galfi le ni le mlana cu ganra
+  .i le ni le canko cu ganra po'o cu jdice ri
+  .i `--side` cu klama ro dacti pe `.page`
+  .i se ki'u bo pa nu galfi ri cu rinka lo nu le skami cu jdice le tarmi be ro valsi za'u re'u
+  .i la rictaigau cu merli `15 ms` ne'i pa clani selci'a to `#1920` toi
+
+ni'o **ro javni pe pa papri cu jinga ro javni pe le karda ta'i `:where`**
+    Verified by `browser/suite_side.nim`.
+  .i ro papri cu punji le javni be vo'a ba le tarmi be ro papri
+  .i ku'i pa javni poi cmene re klesi cu jinga pa javni poi cmene pa klesi
+  .i se ki'u bo le re selgu'a poi pu ponse pa karda cu cirko le tarmi be vo'a va'o lo nu no `:where`
+      cu zvati
+  .i pa liste pe le karda cu porsi lo linji va'o lo nu ro se liste be ri cu vasru pa skari
+  .i ki'u bo le re selgu'a cu ponse pa drata liste
+  .i jdima fa lo nu pa javni pe pa papri ka'e galfi le karda secau lo nu le papri cu djica
+
+ni'o le cipra be le mlana cu punji pa mupli papri ne'i `iframe`
+  .i ki'u bo le ni ganra be pa `iframe` cu jdice ro javni be fi `CSS` pe lo canko
+  .i se ki'u bo pa nu cipra cu cipra xa ni ganra
+  .i jdima fa lo nu no papri pe pa drata selgu'a cu se cipra ti
+
 ni'o se to'e cuxna fa pa datnyvei be fi `CSS`
   .i ki'u bo `koch check` na tcidu `.css`
   .i ji'a pa datnyvei be fi `CSS` na ka'e cipra lo du'u ro klesi cu ponse pa skari
