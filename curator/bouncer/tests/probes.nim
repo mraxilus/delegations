@@ -11,7 +11,7 @@ import ../src/bouncer
 type Row {.typeid: "row".} = object  ## Define what identifiers name.
 
 
-const  #  Fix texts that probes read: identifier that holds, and ones that fail first and last.
+const  #  Fix texts that probes read: identifier that holds, and ones whose prefix or end fails.
   IDENTIFIER = "row_01h455vb4pex5vsknk084sn02q"  ## Hold identifier, as row of file does.
   STRANGER = "user_01h455vb4pex5vsknk084sn02q"  ## Hold identifier of other type.
   BROKEN = "row_01h455vb4pex5vsknk084sn02u"  ## Hold letter that alphabet lacks, at its end.
