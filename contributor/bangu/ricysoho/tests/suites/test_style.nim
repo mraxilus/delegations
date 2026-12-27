@@ -11,9 +11,10 @@ import ../../src/ricysoho/[layers, style]
 
 
 const
-  SET_BY_PAGE = ["k", "work", "n", "pb", "h", "bars", "gl-ch", "surface-flow"]
+  SET_BY_PAGE = ["k", "work", "n", "pb", "h", "bars", "gl-ch", "surface-flow", "view-top",
+      "view-height"]
     ## lo cmene be lo namcu poi lo samtci pe lo papri .a pa javni be pa klesi cu ciska ke'a
-  SHEET = STYLE_SHARED & STYLE_TREE  ## ro javni
+  SHEET = STYLE_SHARED & STYLE_TREE & STYLE_SIDE  ## ro javni
 
 
 func namesAfter(text, opening: string): seq[string] =
@@ -70,7 +71,7 @@ suite "Internal: Style of Lojban pages":
 
   test "Six font faces come from the store, and no rule names another family":
     check STYLE_SHARED.count("@font-face") == 6 and STYLE_SHARED.count("@EMBED:") == 6  # `X.8`
-    check "@EMBED:" notin STYLE_TREE  # `X.8`
+    check "@EMBED:" notin STYLE_TREE & STYLE_SIDE  # `X.8`
     for (_, family) in FAMILIES:
       for name in family.split(", "):
         check name in ["\"Noto Serif\"", "\"Noto Sans\"", "\"Commit Mono\"", "serif", "sans-serif",
