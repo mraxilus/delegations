@@ -234,7 +234,7 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i lo zifre galfi po'o ka'e jbini to le javni pe li 14 toi
   TEXTS_CHAINED = [
     ("lu " & "ni'o mi klama ".repeat(120) & "li'u", true),
-    ("lu " & "ni'o mi klama ".repeat(600) & "li'u", false),
+    ("lu " & "ni'o mi klama ".repeat(300) & "li'u", false),
     ("lu " & ".i tu'e ".repeat(24) & "lo " & "nu ".repeat(8) & "klama", true),
     ("lu " & ".i tu'e ".repeat(24) & "lo " & "nu ".repeat(24) & "klama", false),
   ]
@@ -371,6 +371,12 @@ func spans(node: Node, rule: string): seq[Slice[int]] =
   ## liste lo selku'e be ro jgena pe `rule` be'o poi vasru su'o re valsi ku'o ja'i lo porsi be lo nu
   ##     le jgena cu cfari
   if node.is_terminal: return
+func leavesParts(terminals: openArray[Terminal]): seq[int] =
+  ## liste le stuna'u pe ro genvla pe ro jgena poi `readGrammarParts` dunda ke'a
+  ##   .i pa genvla poi zvati re jgena cu rapli
+  for part in terminals.readGrammarParts.parts: result.add part.leaves
+
+
   let leaves = node.leaves
   if node.rule == rule and leaves.len >= 2: result.add leaves[0] .. leaves[^1]
   for child in node.children: result.add child.spans(rule)
@@ -1503,26 +1509,24 @@ suite "Internal: Grammar":
 
 
   test "Quotation nested near limit of depth gives tree whole reading gives, and none past limit":
-    # lo nu tcidu ta'i lo nu sepli cu ka'e tcidu pa selci'a poi lo nu tcidu pa roi cu dukse ke'a
-    #   .i ki'u bo `choose` cu kancu ji'a lo tricu poi na selcu'a
     var
       rng = initRand(SEED_NESTED)
-      count_read, count_deep, count_lifted = 0
+      count_read, count_deep = 0
     for _ in 0 ..< COUNT_CHAINS:
       let
         terminals = rng.terminalsChained
         reading = terminals.readGrammar
-        whole = terminals.shapeClosed
       checkpoint $terminals.mapIt($it)
-      if reading.is_read: check reading.tree.levels <= DEPTH_MOST  # `DEPTH_MOST`
-      if reading.is_read and whole.startsWith("refused"): inc count_lifted
-      else: check reading.shape == whole  # `readNested`
+      check reading.shape == terminals.shapeClosed  # `readNested`
+      check terminals.leavesParts == toSeq(0 .. terminals.high)  # `readPart`
       if reading.is_read: inc count_read elif reading.is_deep: inc count_deep
-    checkpoint $count_read & " " & $count_deep & " " & $count_lifted
+    checkpoint $count_read & " " & $count_deep
     check min(count_read, count_deep) >= COUNT_CHAINS_LEAST  # `Article IX.3`
-    check count_lifted < count_deep  # `readNested`
     for (text, is_read) in TEXTS_CHAINED:
-      let reading = text.terminalsStream.get.readGrammar
-      check reading.is_read == is_read  # `DEPTH_MOST`
-      check (if reading.is_read: reading.tree.levels <= DEPTH_MOST else: reading.is_deep)
-        # `HEIGHT_PARAGRAPH`
+      checkpoint text
+      let
+        terminals = text.terminalsStream.get
+        reading = terminals.readGrammar
+      check reading.is_read == is_read and (is_read or reading.is_deep)  # `DEPTH_MOST`
+      check reading.shape == terminals.shapeClosed  # `HEIGHT_PARAGRAPH`
+      check terminals.leavesParts == toSeq(0 .. terminals.high)  # `readPart`

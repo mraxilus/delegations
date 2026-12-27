@@ -1156,6 +1156,24 @@ suite "Internal: Live text":
       check live.charts.parts.parts.len - count >= PARTS_TYPED_LEAST  # `forgetSets`
 
 
+  test "Letter typed after quotation keeps the trees of its sentences":
+    privateAccess(ReaderLive)
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    var
+      text = "lu mi citka .i do pinxe li'u cu selsku" & " .i mi klama".repeat(6)
+      at = text.find("mi klama") + "mi klama".len
+      live = text.readEnded
+    let count = live.charts.parts.parts.len
+    check count >= 3  # ro jufra pe le nu sitna ku'o .e le sruri
+    for letter in LETTERS_TYPED:
+      check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+      text.insert($letter, at)
+      inc at
+      check live.charts.parts.parts.len >= count  # `forgetSets`
+    check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
   test "Letter typed between two erased words far apart costs its own sentence":
     var
       text = "mi si do klama .i " & textTyped(COUNTS_TYPED[^1]) & " .i do si mi klama"
