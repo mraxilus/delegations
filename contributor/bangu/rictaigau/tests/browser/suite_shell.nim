@@ -385,8 +385,8 @@ proc runSuite() {.async.} =
   let ahead = editor.cloneNode(false)
   ahead.innerHTML = cstring(plain(TEXT_MARKED))
   expectThat $ahead.textContent.to(cstring) == TEXT_MARKED and
-      ahead.querySelector("b").isNull, "marks of text show as themselves before script runs; got `" &
-      $ahead.innerHTML.to(cstring) & "`"
+      ahead.querySelector("b").isNull, "marks of text show as themselves before script runs; " &
+      "got `" & $ahead.innerHTML.to(cstring) & "`"
   ahead.innerHTML = cstring(plain((TEXT_FIRST & " ").repeat(LENGTH_OPENED)))
   let opened_long = $ahead.textContent.to(cstring)
   expectThat opened_long.len in LENGTH_OPENED div 2 .. LENGTH_OPENED and

@@ -81,7 +81,6 @@ const  # lo stodi pe le zbasu be le papri
     ##   .i ki'u bo le lertai cu klani `3.8 MB`
     ##   .i le prenu cu tcidu le selci'a ze'a lo nu ri klama
   TOKEN_OPENED = "@OPENED@"  ## le sinxa poi le selci'a be le pamoi mupli cu basti ke'a
-  TOKEN_OPENING = "@OPENING@"  ## le sinxa poi le se fanva be `PATH_ENTRY_OPENING` cu basti ke'a
   TOKEN_EMBED = "@EMBED:"
     ## lo krasi be lo sinxa poi pa lertai cu basti ke'a
     ##   .i `@` fanmo le sinxa
@@ -90,6 +89,8 @@ const  # lo stodi pe le zbasu be le papri
   TOKEN_WORKS = "@WORKS@"  ## le sinxa poi ro selfi'i ta'i `JSON` cu basti ke'a
   TOKEN_SCRIPT = "@SCRIPT@"
     ## le sinxa poi le samtci cu basti ke'a
+    ##   .i le calku cu vasru re sinxa
+    ##   .i le se fanva be `PATH_ENTRY_OPENING` cu basti le pamoi
     ##   .i le sinxa cu se basti ba ro drata
 
 
@@ -109,10 +110,10 @@ func facesParted(style: string): tuple[faces, rest: string] =
 proc shellStyled(): string =
   ## le calku ba lo nu le tarmi be ro lojbo papri cu basti `@STYLE@` .e `@FACES@`
   result = readFile(PATH_SHELL_EDITOR)
-  for token in [TOKEN_STYLE, TOKEN_FACES, TOKEN_OPENED, TOKEN_OPENING]:
-    if result.count(token) != 1:
-      raise newException(ValueError, "Shell should name each token once; got `" &
-          $result.count(token) & "` of `" & token & "`.")
+  for (token, count) in [(TOKEN_STYLE, 1), (TOKEN_FACES, 1), (TOKEN_OPENED, 1), (TOKEN_SCRIPT, 2)]:
+    if result.count(token) != count:
+      raise newException(ValueError, "Shell should name token `" & token & "` " & $count &
+          " times; got `" & $result.count(token) & "`.")
   let (faces, rest) = facesParted(STYLE_SHARED)
   result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE), (TOKEN_FACES, faces))
 
@@ -162,7 +163,7 @@ proc builtEditor*(script, opening: string, faces: Table[string, string]): string
     if "</script" in part.toLowerAscii:
       raise newException(ValueError, "Script should never close its element; it would close " &
           "element it stands in.")
-  result = shellStyled().multiReplace((TOKEN_OPENED, plain(TEXT_TALE)), (TOKEN_OPENING, opening))
+  result = shellStyled().replace(TOKEN_OPENED, plain(TEXT_TALE))
   for name, face in faces:
     result = result.replace(TOKEN_EMBED & name & "@",
         "data:" & mediaType(name) & ";base64," & encode(face))
@@ -175,6 +176,10 @@ proc builtEditor*(script, opening: string, faces: Table[string, string]): string
       meaningsJson().multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")))
   result = result.replace(TOKEN_WORKS,
       worksJson(getCurrentDir()).multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")))
+  # le pamoi samtci cu jarco le selci'a
+  #   .i le remoi samtci cu jitro le papri
+  let at = result.find(TOKEN_SCRIPT)
+  result = result[0..<at] & opening & result[at+TOKEN_SCRIPT.len..^1]
   result = result.replace(TOKEN_SCRIPT, script)
 
 

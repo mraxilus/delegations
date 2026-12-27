@@ -2673,7 +2673,7 @@ proc tokenBuilt(token: Token) =
     if k == 0 and not col_gap.isNil:
       for n in countdown(hosts.high, 0): col_gap.prepend hosts[n]
     elif hosts.len > 0:
-      # le selci'a be pa pagbu poi na se tcidu cu kruca le linji to `.raw` pe `pages/editor.html` toi
+      # le selci'a be pa pagbu poi na se tcidu cu kruca le linji to `.raw` toi
       let
         tk = spanned("span", if token.word < 0: cstring("tk ").join(token.class_name) else: "tk")
         alone = spanned("span", "col")

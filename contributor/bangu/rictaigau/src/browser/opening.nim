@@ -45,13 +45,13 @@ when defined(js):
 
   import ./kept
 
-  var document {.importjs, nodecl.}: JsObject
+  var DOCUMENT {.importjs: "document", nodecl.}: JsObject
 
 
   proc main() =
     ## basti le mupli le romoi se ciska be le prenu
     let held = keptAll()
-    if held.len > 0: document.getElementById("editor").innerHTML = cstring(plain($held[0].text))
+    if held.len > 0: DOCUMENT.getElementById("editor").innerHTML = cstring(plain($held[0].text))
 
 
   when isMainModule: main()
