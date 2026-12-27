@@ -6,7 +6,7 @@ below, and matches `[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR
 Each project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`.
 
 The name of a project is a person, named by what the person does: one short noun, as `crier`. The
-Architect rules on each name (#1565).
+Architect rules on each name (#1565, #1935).
 
 `overseer` is the tooling that checks the whole repository.
 
