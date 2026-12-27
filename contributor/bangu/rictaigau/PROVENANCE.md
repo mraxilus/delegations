@@ -150,8 +150,10 @@ ni'o **le papri cu smadi le ni clani be pa tricu poi le gunka na pu punji ke'a t
     toi**
   .i ba bo le gunka cu benji le ni barda be ro tricu
   .i pa ni clani poi klama cu muvdu no tricu poi se viska Verified by `browser/suite_editor.nim`.
-  .i le papri cu jgari le pamoi tricu poi se viska gi'e na pilno `overflow-anchor`
-  .i ki'u bo le ro samtci na ka'e jgari
+  .i ji'a pa ju'agri poi cnino gi'a se vimcu gi'e gapru le se viska cu go'i
+      Verified by `browser/suite_editor.nim`.
+  .i le papri cu jgari le pamoi tricu poi se viska to `toAnchor` toi
+  .i ki'u bo so'o samtci na ka'e jgari
   .i le se jdima cu du lo nu le birti pe le nu muvdu cu cenba ze'a lo nu ro ni clani cu klama
 
 ni'o **le selci'a be fi `NIF` cu vasru ro linji gi'e se ganra bu'u le se viska po'o to `linesNear`
@@ -168,6 +170,9 @@ ni'o **le selci'a be fi `NIF` cu vasru ro linji gi'e se ganra bu'u le se viska p
   .i ki'u bo ro linji cu cusku lo stuzi ne'i le mulno selci'a
   .i ji'a pa nu muvdu cu temci to `lo namcu pe le papri` toi
   .i ki'u bo le pu papri cu ganra ro linji ca lo nu kalri
+  .i ji'a pa nu fukpi ca lo nu lo tanxe cu kalri cu temci `381–411 ms` ne'i `TEXT_ARTICLE`
+  .i `2c71e4d53` cu go'i ze'a `7–8 ms`
+  .i ki'u bo le gunka na benji no linji pu lo nu le prenu cu cpedu
 
 ni'o **le selci'a be fi `NIF` cu pilno le jorne lerfu pe `Commit Mono` gi'e na pilno le muvdu lerfu
     pe `Commit Mono` to `no-contextual` toi**
