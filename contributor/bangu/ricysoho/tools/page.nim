@@ -33,11 +33,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[base64, json, options, os, osproc, strutils, tables]
+import std/[base64, json, options, os, osproc, sequtils, strutils, tables]
 
 import ../src/browser/[captions, markup]
 import ../src/ricysoho/[style, terms]
-import ./[browser_compile, translations]
+import ./[browser_compile, lines, translations]
 
 
 type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
@@ -134,6 +134,8 @@ proc compiledPage*(): string =
 proc works*(root: string): seq[Work] =
   ## ro selfi'i poi lo stopapri be ke'a cu zvati `root` gi'e mapti le stosni
   ##   .i pa kunti linji cu sepli re ju'agri
+  ##   .i ro jufra cu krasi pa linji to `toLines` toi
+  ##   .i lo pemci cu ralte lo linji pe vo'a to `toVerse` toi
   for (name_translation, name) in NAMES_WORKS:
     for translation in TRANSLATIONS:
       if translation.name != name_translation: continue
@@ -141,7 +143,7 @@ proc works*(root: string): seq[Work] =
       if paragraphs.isNone: continue
       result.add Work(
         name: name,
-        text: paragraphs.get.join("\n\n"),
+        text: paragraphs.get.mapIt(if '\n' in it: it else: it.toLines).join(BREAK_PARAGRAPH),
         source: translation.title & ", " & translation.url,
       )
 
