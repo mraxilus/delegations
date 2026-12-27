@@ -108,6 +108,9 @@ const  # lo stodi pe le cipra pe le papri
     ##   .i ro tarmi be lo rafsi .e ro lerjo'e cu zvati pa lujvo to `CLL 4.5` .e `CLL 4.6` toi
   WORDS_UNSPLIT = ["bangu", "lo", "coi", "spageti", "djan", ""]
     ## lo valsi poi na lujvo gi'e se fendi no rafsi
+  RULES_WAITED = ["sentence", "bridi-tail", "sumti", "selbri", "relative-clause", "linkargs", "tag",
+      "quantifier", "free", "sumti-tail"]
+    ## pa javni ro klesi poi pa javni ka'e cfari ke'a .e pa javni poi no klesi cu mapti ke'a
   PARAGRAPHS_TEXT = [("", newSeq[Slice[int]]()), ("mi klama", @[0..7]), ("a\nb", @[0..2]),
       ("a\n\nb", @[0..0, 3..3]), ("a\n \t\nb", @[0..0, 5..5]),
       ("\n\na\n\n\n\nb\n\n", @[2..2, 7..7]), (" a\r\n\r\nb ", @[0..2, 6..7]),
@@ -220,13 +223,32 @@ suite "Internal: Editor":
       check CAPTIONS[label][Language.English] != CAPTIONS[label][Language.Lojban]
 
 
-  test "Parser reads each Lojban text that page shows":
-    var texts: seq[string]
+  test "Parser reads each Lojban text of tables, and each piece of each Lojban line code builds":
+    var texts, lines: seq[string]
     for label in Caption: texts.add CAPTIONS[label][Language.Lojban]
     for group in Group: texts.add KINDS[group][Language.Lojban]
     for refusal in Refusal: texts.add REASONS_WORD[refusal][Language.Lojban]
     for refusal in RefusalText: texts.add REASONS_UNIT[refusal][Language.Lojban]
-    for text in texts:
+    for word in ["cu", "nu", "klama"]:
+      for (is_refused, is_deep) in [(false, false), (true, false), (false, true)]:
+        lines.add problemTitle(Language.Lojban, word, is_refused, is_deep)
+        lines.add removeLabel(Language.Lojban, word, is_refused)
+    for rule in RULES_WAITED:
+      for expected in [@["BRIVLA"], @["CMENE", "SE"], Selmaho.toSeq.mapIt($it)]:
+        lines.add waitedLine(Language.Lojban, [rule], expected)
+        lines.add unfinishedLine(Language.Lojban, "le", rule, [rule], expected)
+    for count in 0..2:
+      lines.add statusLine(Language.Lojban, count, count, count, count, count, some(count))
+      lines.add summaryLine(Language.Lojban, count, count)
+      lines.add [problemsLine(Language.Lojban, count), openLine(Language.Lojban, count),
+          waitingLine(Language.Lojban, count)]
+    for unit in ["klama", "se klama"]:
+      for name in [none(string), some("destination")]:
+        lines.add filled(Language.Lojban, "k", 1, 2, unit, "klama", name)
+        lines.add tagged(Language.Lojban, "fi", "fi lo zarci", 3, unit, name)
+        lines.add asPlace(Language.Lojban, "k", 1, 2, unit, "klama", name)
+    lines.add foundLine(Language.Lojban, 3, "fi lo zarci", "le cimoi stuzi be zo klama")
+    for text in texts & lines.mapIt(it.split(" · ")).concat:
       checkpoint text
       check errorsMessage(text).len == 0  # `Article XIII.10`
 
@@ -533,11 +555,14 @@ suite "Internal: Editor":
     check examples(Language.English, ["KOhA", "CMENE", "BRIVLA"]) ==
         "a brivla, a name, or a word such as ko'a"
     check examples(Language.Lojban, ["SE", "BRIVLA"]) == "lo brivla .a zo se"
+    check examples(Language.Lojban, ["SE", "PU", "NA", "GOhA", "JAI", "ME", "NUhA"]) ==
+        "zo go'a .a zo jai .a zo me .a zo nu'a .a zo se .a lo drata"
 
   test "Plain name of rule follows its kind, with its article in English":
     check plain(Language.English, "bridi-tail") == some("a predicate")
     check plain(Language.English, "sumti-6") == some("an argument")
-    check plain(Language.Lojban, "sumti-6") == some("sumti")
+    check plain(Language.Lojban, "sumti-6") == some("lo sumti")
+    check plain(Language.Lojban, "relative-clause") == some("lo pagbu pe zo poi")
     check plain(Language.English, "sumti-tail") == none(string)
 
   test "Waited and unfinished lines name each plain rule once, then words parser can read":
@@ -553,7 +578,9 @@ suite "Internal: Editor":
         "Unfinished: lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
         "me, nu'a, se …"
     check unfinishedLine(Language.Lojban, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
-        "na mulno: zo le cfagau lo sumti gi'e denpa lo brivla"
+        "na mulno .i zo le cfagau lo sumti gi'e denpa lo brivla"
+    check waitedLine(Language.Lojban, ["bridi-tail"], ["BRIVLA", "SE"]) ==
+        "lo romoi mu'u lo brivla .a zo se"
 
   test "Problem of mock-up screen 3 waits for predicate, and raw line names word and rule":
     let stop = TEXT_PROBLEM.readTextMarked.tree.stop
@@ -593,7 +620,7 @@ suite "Internal: Editor":
         "In this text: sentence 3, in fi lo zarci, as x3 of klama: the origin"
     check foundLine(Language.English, 2, "", "") == "In this text: sentence 2"
     check foundLine(Language.Lojban, 1, "lo zarci", "") ==
-        "ne'i le se ciska: le pamoi jufra · lu lo zarci li'u"
+        "le pamoi jufra ne'i le se ciska · lu lo zarci li'u"
 
   test "UTF-16 count of each byte equals count that decodes each rune, over seeded texts":
     func unitsDecoded(text: string): seq[int] =
@@ -640,14 +667,12 @@ suite "Internal: Editor":
     check not isBridiPlace(ord(Basis.Clause))
     check not isBridiPlace(-1)
 
-  test "Key takes its name for assistive technology, and code of language takes its language":
+  test "Key takes its name for assistive technology":
     check ariaKeys(Action.Wider) == "Alt+ArrowUp"
     check ariaKeys(Action.Meaning) == "Alt+M"
     check ariaKeys(Action.Close) == "Escape"
     check ariaKeys(Action.Palette) == "/"
     check ariaKeys(Action.Keep) == "Control+S"
-    check toLanguage("jbo") == Language.Lojban
-    check toLanguage("en") == Language.English
 
   test "First gloss stops at first comma or semicolon of gloss, and gloss with one meaning stays":
     check glossFirst("tomorrow, the next day") == "tomorrow"

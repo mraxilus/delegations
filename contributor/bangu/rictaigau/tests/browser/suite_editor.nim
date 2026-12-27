@@ -65,6 +65,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_PROBLEM = "lo mlatu xyzzq cu cu klama"
     ## pa valsi poi to'e curmi .e le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
+  TEXT_SIGNED = "li 3 du li 12"  ## pa sinxa cu sinxa re valsi to `D3 a` pe `#1101` toi
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
   TEXTS_DEEP = [
     (text: "mi djica lo " & "nu ".repeat(28) & "klama\n\nmi klama", word: "nu"),
@@ -187,6 +188,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_BESIDE = "1200px"  ## le ni ganra be pa barda korbi
   WIDTHS_WINDOW = ["2400px", "1920px", "1300px", "800px", "390px"]
     ## ro ni ganra be lo korbi poi le se ciska cu mulno ke'a to `#1431` toi
+  STARTS_LANGUAGE = [(kept: "jbo", asked: @[cstring("en-GB")], code: "jbo"),
+      (kept: "", asked: @[cstring("fr"), "jbo", "en"], code: "jbo"),
+      (kept: "en", asked: @[cstring("jbo")], code: "en"),
+      (kept: "", asked: @[cstring("fr"), "de"], code: "en")]
+    ## le bangu poi le samtci cu ralte ke'a .e ro bangu poi le samtci cu cpedu ke'a .e le bangu poi
+    ##     le papri cu cfari ta'i ke'a
   WIDTH_WRAPPED = "320px"
     ## le ni ganra be le se ciska poi su'o pa linji pe `TEXT_RELATIVE` cu pagbu re linji ke'a
   LABELS_APART_LEAST = 9.5
@@ -1388,6 +1395,12 @@ proc clipboardFaked() {.importjs: "(function() { window.clipboardHeld = ''; try 
   ## basti le vreji pe le samtci pa vreji poi le cipra cu tcidu ke'a
 proc clipboardHeld(): cstring {.importjs: "String(window.clipboardHeld || '')".}
   ## le selci'a poi le papri pu fukpi ke'a
+proc isBlankInEditor(): bool {.importjs: "(function() { window.scrollTo(0, 0); " &
+    "var b = document.querySelector('.blank').getBoundingClientRect(), " &
+    "e = document.getElementById('editor'), r = e.getBoundingClientRect(); " &
+    "return Math.abs(b.left - r.left) < 1 && b.top >= r.top && b.bottom <= r.bottom && " &
+    "e.contains(document.elementFromPoint(b.left + 5, (b.top + b.bottom) / 2)); })()".}
+  ## jdice lo du'u le selci'a pe le kunti tanxe cu cpana ri gi'e fanta no nu samcu'a ri
 proc cramped(selector, height: cstring): int {.importjs: "(function(s, h) { " &
     "var box = document.querySelector(s); box.style.maxHeight = h; " &
     "var n = Array.from(box.querySelectorAll('[role=option], .grp')).filter(function(r) { " &
@@ -1413,6 +1426,16 @@ proc isFramed(): bool {.importjs: "(window.parent !== window)".}
 proc isReadyFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
     "var w = f.contentWindow; return !!(w && w.isSettled && w.isSettled()); })(#)".}
   ## jdice lo du'u le papri pe le korbi cu pixra lo se tcidu pe le ca selci'a
+proc askedFramed(frame: JsObject, codes: openArray[cstring]): Future[void] {.importjs:
+    "(function(f, c) { return fetch('/').then(function(r) { return r.text(); }).then(" &
+    "function(t) { f.srcdoc = t.replace('<head>', '<head><script>Object.defineProperty(' + " &
+    "'navigator, \"languages\", { value: ' + JSON.stringify(c) + ' })<' + '/script>'); " &
+    "return new Promise(function(done) { f.onload = done; }); }); })(#, #)".}
+  ## le papri cu cfari ne'i le korbi ne'i pa samtci poi cpedu ro bangu pe `codes`
+  ##   .i pa samtci ne'i le krasi be le papri cu galfi `navigator.languages`
+  ##   .i ki'u bo pa cnino papri cu cirko ro cenba be le pu papri pe le korbi
+proc storedLanguage(code: cstring) {.importjs: "localStorage.setItem('ricysoho-language', #)".}
+  ## le samtci cu ralte le bangu `code`
 proc drawnFramed(frame: JsObject, text: cstring) {.importjs: "#.contentWindow.drawnText(#)".}
   ## pixra `text` ne'i le papri pe le korbi
 proc wordFramed(frame: JsObject, text: cstring): JsObject {.importjs: "(function(f, t) { " &
@@ -1625,11 +1648,15 @@ proc attributed(selector, name: cstring): string =
 
 proc languagesAmiss(code: cstring): cstring {.importjs: "(function(c) { " &
     "return [document.documentElement].concat(Array.from(document.querySelectorAll(" &
-    "'[data-caption], [data-label]:not([contenteditable]), [data-hint], .count span'))).filter(" &
+    "'[data-caption], [aria-label], [title]:not([data-work]):not([data-language]), " &
+    "[placeholder], .count span'))).filter(" &
     "function(n) { return (n.closest('[lang]') || n).lang !== c; })" &
     ".map(function(n) { return n.id || n.dataset.caption || n.dataset.label || n.tagName; })" &
     ".join(', '); })(#)".}
   ## ro dacti poi vasru pa cmene gi'e na cusku le bangu `code` ta'i `lang` to `XIII.6` toi
+  ##   .i ji'a ro ckaji poi pa prenu cu tcidu ke'a cu se cipra
+  ##   .i ku'i le krasi be pa selfi'i cu glico ne'i ro bangu to `bookTested` toi
+  ##   .i ji'a le re batke pe le bangu cu ponse le bangu be vo'a gi'e cusku pa batke po'o
 
 
 proc languageHeld(selector: cstring): string =
@@ -1638,6 +1665,14 @@ proc languageHeld(selector: cstring): string =
   if node.isNull: return ""
   let held = node.closest("[lang]")
   if held.isNull: "" else: $held.getAttribute("lang").to(cstring)
+
+
+proc languageShown(): Language = languageFirst(attributed(".page", "lang"), [])
+  ## le ca bangu be le papri
+
+
+proc rowHeld(): string = attributed("#palette-list [aria-selected=\"true\"]", "data-row")
+  ## le cmene be le linji poi se cuxna ne'i le liste be lo se zukte
 
 
 proc focusedAction(): string =
@@ -1817,7 +1852,10 @@ proc treeAmiss(lines: seq[string]): string =
       svg = figure.querySelector("svg")
       (width, height) = lines[k].sizeRead
     if svg.sizeSvg != @[width, height]: return "size of paragraph " & $k
-    if not ($svg.getAttribute("aria-label").to(cstring)).startsWith("le " & $(k + 1) & "moi "):
+    if not ($figure.getAttribute("aria-label").to(cstring)).startsWith(
+        treeTitle(languageShown(), k, "")) or languageHeld(cstring("#view-tree > *")) !=
+        $languageShown() or $svg.getAttribute("lang").to(cstring) != "jbo" or
+        attributed("#view-tree > *", "role") != "img":
       return "label of paragraph " & $k
     if not figure.touchesIn(host): continue
     inc count_seen
@@ -2522,6 +2560,10 @@ proc bookTested(editor: JsObject) {.async.} =
         chip.getAttribute("title").to(cstring) == work.source.to(cstring),
         "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
         "`"
+    # le krasi cu glico .e le cmene cu lojbo ne'i ro bangu be le papri
+    expectThat languageHeld("[data-work]") == "en" and languageHeld("[data-work] span") == "jbo",
+        "source of work takes language of chip, and its name takes Lojban inside it; got `" &
+        languageHeld("[data-work]") & "` and `" & languageHeld("[data-work] span") & "`"
     wordsWatched()
     postsWatched()
     observersWatched()
@@ -2927,6 +2969,7 @@ proc runSuite() {.async.} =
     expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaKeys(action),
         "control that takes focus names key for assistive technology: " & selector
   expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
+  expectThat displayed(".blank") == "none", "hint of empty box hides while box holds text"
   ended "Page starts in English, with meaning on and word classes off, and a key beside each switch"
 
   drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
@@ -3081,8 +3124,8 @@ proc runSuite() {.async.} =
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.Lojban], "title is Lojban"
   expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
       "Lojban button is pressed"
-  expectThat attributed("#editor", "aria-label") == CAPTIONS[Caption.Typed][Language.Lojban],
-      "box takes Lojban name"
+  expectThat shown(cstring("#" & attributed("#editor", "aria-labelledby"))) ==
+      CAPTIONS[Caption.Typed][Language.Lojban], "box takes Lojban name"
   expectThat chosenKey() == "w" & $klama, "switch of language keeps card"
   expectThat shownAll("#lesson td.name") == [2, 1, 3, 4, 5].mapIt(described("klama", it).get),
       "table names each place in Lojban, in order of converted selbri"
@@ -5353,6 +5396,77 @@ proc runSuite() {.async.} =
         "command of menu switches form of text to `" & is_behind & "`"
   ended "Palette opens with /, finds words and switches, and copies text"
 
+  # le bangu cu cenba ca lo nu pa linji cu se cuxna
+  #   .i le linji cu stali le ka se cuxna
+  #   .i ku'i le cmene be ri cu cenba
+  for (query, caption) in [("zarci", Caption.ShowGlosses), ("", Caption.CopyGloss)]:
+    expectThat pressed("#palette-open"), "button opens palette for language"
+    input.searched(cstring(query))
+    for row in queryAll("#palette-list [role=option]"):
+      if $row.firstElementChild.textContent.to(cstring) == CAPTIONS[caption][Language.English]:
+        row.hovered
+        break
+    let name = rowHeld()
+    for language in [Language.Lojban, Language.English]:
+      discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+      expectThat name.len > 0 and rowHeld() == name and
+          shown("#palette-list [aria-selected=\"true\"] span") == CAPTIONS[caption][language] and
+          attributed("#palette-list [aria-selected=\"true\"]", "id") ==
+          attributed("#palette-input", "aria-activedescendant"), "chosen row of menu for `" &
+          query & "` stays as page turns to " & $language & "; got `" &
+          shown("#palette-list [aria-selected=\"true\"] span") & "`"
+    input.keyed("Escape", "Escape", false, false)
+  # pa notci cu cusku no da ta'i le pu bangu
+  expectThat pressed("#palette-open"), "button opens palette for note"
+  input.searched("interlinear")
+  input.keyed("Enter", "Enter", false, false)
+  expectThat shown("#notice").startsWith(CAPTIONS[Caption.Copied][Language.English]),
+      "copy says so; got `" & shown("#notice") & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  expectThat shown("#notice") == "", "switch of language empties note of old one; got `" &
+      shown("#notice") & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  ended "Switch of language keeps chosen row of menu, and empties note of old one"
+
+  # ro karda cu cusku le bangu be ro pagbu be vo'a ne'i ro bangu be le papri
+  drawn(cstring(TEXT_SIGNED).toModel(true), none((int, int, bool)))
+  await settled()
+  let signed = wordAt("1")
+  expectThat signed >= 0, "text holds sign of two words"
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $signed & "\"]")).click()
+  expectThat languageHeld("#lesson .key.meaning > span:first-child") == "jbo",
+      "card of sign names Lojban of each word that sign spells, on English page"
+  editor.keyed(cstring(SHORTCUTS[Action.Wider].code), "", true, false)
+  expectThat queryAll("#lesson li .en > span").len > 0 and queryAll("#lesson li .en > span").allIt(
+      $it.closest("[lang]").getAttribute("lang").to(cstring) ==
+      (if it.nextSibling.isNull: "en" else: "jbo")),
+      "row of sign in card of bar names Lojban of word and English of gloss"
+  editor.keyed("Escape", "Escape", false, false)
+  discard pressed("[data-language=\"jbo\"]")
+  drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
+  await settled()
+  discard pressed("#count-problems")
+  discard pressed("#count-problems")
+  expectThat languageHeld("#lesson .problem .meaning span") == "en",
+      "gloss in card of problem keeps its language on Lojban page"
+  expectThat pressed("#palette-open"), "button opens palette for word that text lacks, in Lojban"
+  input.searched("cadzu")
+  input.keyed("Enter", "Enter", false, false)
+  expectThat shown("#lesson .title") == "cadzu" and languageHeld("#lesson .key.meaning") == "en",
+      "gloss in card of word that text lacks keeps its language on Lojban page"
+  drawn(cstring("").toModel(true), none((int, int, bool)))
+  await settled()
+  for language in [Language.Lojban, Language.English]:
+    discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+    expectThat displayed(".blank") == "block" and languageHeld(".blank") == $language and
+        shown(".blank") == CAPTIONS[Caption.Blank][language] and
+        languageHeld("#editor") == "jbo" and shown("#editor").strip.len == 0,
+        "hint of empty box stands beside it in " & $language
+  expectThat isBlankInEditor(), "hint stands at first line of box, and press on it reaches box"
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  ended "Each card names language of each part, and hint of empty box stands outside its Lojban"
+
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
   let
@@ -6518,6 +6632,25 @@ proc runSuite() {.async.} =
   wide.remove()
   ended "Text fills width of each window, and wraps at its edge alone"
 
+  # le samtci cu ralte le se cuxna be le prenu to `XIII.7` toi
+  #   .i ku'i pa nu cfari na nu cuxna
+  for (kept, asked, code) in STARTS_LANGUAGE:
+    forgotten()
+    if kept.len > 0: storedLanguage(cstring(kept))
+    let begun = DOCUMENT.createElement("iframe")
+    DOCUMENT.body.append(begun)
+    await begun.askedFramed(asked)
+    await begun.settledFramed
+    let
+      page = begun.contentDocument
+      title = $page.querySelector("h1 .sub").textContent.to(cstring)
+    expectThat $page.documentElement.lang.to(cstring) == code and $stored() == kept and
+        title == CAPTIONS[Caption.Title][languageFirst($code, [])], "page that keeps `" & kept &
+        "` in browser that asks for `" & $asked & "` starts in `" & $code & "`; got `" &
+        $page.documentElement.lang.to(cstring) & "`, `" & title & "` and keeps `" & $stored() & "`"
+    begun.remove()
+  ended "Page starts in language that person chose, else in first one that browser asks for"
+
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   #   .i le papri pe le korbi cu cfari ta'i no se ciska poi le bartu papri cu ralte ke'a
   forgotten()
@@ -6887,6 +7020,12 @@ proc runSuite() {.async.} =
   expectThat pressed("#frames-log") and
       DOCUMENT.querySelector("#frames-log").getAttribute("aria-pressed").to(cstring) == "true" and
       shown("#frames-span").endsWith("log"), "log button draws share of frames over on log axis"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  expectThat shown("#frames-span").endsWith(CAPTIONS[Caption.FramesLogarithm][Language.Lojban]) and
+      shown("#frames-reading").startsWith(CAPTIONS[Caption.OneInHundred][Language.Lojban]),
+      "open panel turns to Lojban at once; got `" & shown("#frames-span") & "` and `" &
+      shown("#frames-reading") & "`"
+  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
   discard pressed("#frames-log")
   expectThat not shown("#frames-span").endsWith("log"), "second press draws linear axis again"
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
