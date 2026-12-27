@@ -543,9 +543,9 @@ Every row of every sign-off of a delegate lands in one part of your sign-off, or
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence, and
   give each card and each block whole.
 - **Check the form of each card and block before you relay it.** `GUIDE.md`, A decision and The
-  sign-off, gives each form. The hook `relay` names each fault as you read the transcript. Where the
+  sign-off, gives each form. The hook `relay` names faults as you read the transcript. Where the
   form fails, relay nothing of that item. Ask its delegate to run `/refresh` and give the item
-  again. It needs no other leave.
+  again. That request needs no other leave.
 - **Say which item waits for its form, and why.** The log says it. In a message of what waits, its
   `Act` opens with `Wait for`, and one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
@@ -601,7 +601,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `agent` | refuses each subagent |
 | `send` | refuses a thread that names no project or issue, and a message with no comment |
 | `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
-| `relay` | names each fault of form in the cards and blocks that you read in a transcript |
+| `relay` | names faults of form in the cards and blocks that you read in a transcript |
 | `stop` | refuses a turn that pushed or posted and has no close |
 | `stop` | refuses a list of delegates, or an answer that posted, with no sign-off and no act |
 | `stop` | refuses two merges or more with no run of `koch merges` in their order |

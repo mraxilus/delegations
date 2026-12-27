@@ -391,7 +391,7 @@ proc runHook(root, event, input: string): int =
       # Coordinator takes card and block from transcript, so their form is read as it arrives
       #     (row 65 of #1525).
       if is_coordinator:
-        addContext("PostToolUse", contextTaken(checkFormTaken(textsTool(data{"tool_response"}))))
+        addContext("PostToolUse", contextTaken(checkFormTaken(textsSaid(data{"tool_response"}))))
       0
     of "body":
       # Act of coordinator reads before post, since merge, close and label carry no body.

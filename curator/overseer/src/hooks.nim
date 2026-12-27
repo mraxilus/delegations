@@ -2669,9 +2669,13 @@ func linesWork(lines: seq[string], starts: array[Part, Option[int]]): seq[string
   lines[opening.get + 1 ..< starts[Part.Summary].get]
 
 
-func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
-  ## Report rows out of shape: cells, state, number, order, evidence, who acts, fold and tag.
-  ##   Rows number from 1 across tables, and sort by state inside each table.
+func isRead(row: Row): bool = row.cells.len == 2 and row.state.isSome and row.first > 0
+  ## Tell whether row holds its two cells, its state and its number, so its other rules read.
+
+
+func findingsRow(g: Group; row: Row; last: int; names: openArray[string]): seq[Finding] =
+  ## Report faults of one row of table: cells, state, number, order, evidence, who acts, fold, tag.
+  ##   `last` is latest state above it in its table, and `names` are those of decisions given.
   ##   ⛔ row opens second cell with role that acts, `Architect` or `outside` (#1425).
   ##     So coordinator sees which delegate blocks which.
   ##     Row that waits on `Architect` under other open state reads as work of delegate (#1549).
@@ -2680,6 +2684,127 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ##         Next step of delegate that waits on merge reads so too, and is right.
   ##   ⚠️ row names decision it waits on, so its card carries it.
   ##   ⏸️ row names none, as row that waits on ruling takes ⚠️.
+  if row.cells.len != 2:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off row holds two cells, `Item` and `Evidence, or who acts`; got `" &
+        $row.cells.len & "`.",
+    )
+    return
+  if row.state.isNone:
+    let word = if row.cells[0].len == 0: "" else: row.cells[0].splitWhitespace[0]
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off row opens first cell with state, one of " & MARKERS_SHOWN.join(" ") &
+        "; got `" & word & "`.",
+    )
+    return
+  if row.first == 0:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off row opens first cell with state, number and claim, as `✅ 3. A test covers " &
+        "each rafsi form`; got `" & row.cells[0].shortened & "`.",
+    )
+    return
+  let
+    name = $row.first
+    state = row.state.get
+    marker = MARKERS[state]
+    evidence = row.cells[1]
+  if state < last:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off states sort " & MARKERS_SHOWN.join(" ") & " inside each table; got `" &
+        row.cells[0].splitWhitespace[0] & "` after later state.",
+    )
+  if row.last > row.first and state notin STATES_DONE:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off folds done rows alone, as `☑️ 1–5.`; got `" & row.cells[0].splitWhitespace[0] &
+        "` in row `" & name & "`.",
+    )
+  if evidence.len == 0:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off row holds evidence, or who acts, in its second cell; got empty cell in row `" &
+        name & "`.",
+    )
+  let actor = evidence.actorRow
+  if marker == MARKER_HALT and actor notin [ACTOR_ARCHITECT, OUTSIDE] and
+      not actor.isStringRole:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off ⛔ row opens second cell with role string, `" & ACTOR_ARCHITECT & "` or `" &
+        OUTSIDE & "`, after any carried tag; got `" & actor & "` in row `" & name & "`.",
+    )
+  if marker in MARKERS_OPEN and actor == ACTOR_ARCHITECT:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off row that waits on act of `" & ACTOR_ARCHITECT & "`, as merge, takes ⛔; got `" &
+        row.cells[0].splitWhitespace[0] & "` in row `" & name & "`.",
+    )
+  let named = evidence.namesDecision
+  if marker == MARKER_INPUT and (named.len == 0 or named.anyIt(it notin names)):
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off ⚠️ row names decision it waits on by its whole name, as `#1138D2`, and row " &
+        "that waits on act takes ⛔; got `" & evidence & "` in row `" & name & "`.",
+    )
+  if marker == MARKER_HOLD and named.len > 0:
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off ⏸️ row names no decision, as row that waits on ruling takes ⚠️; got `" &
+        evidence & "` in row `" & name & "`.",
+    )
+  if marker == MARKER_UNNEEDED:
+    if not g.is_outside:
+      result.add finding(
+        "",
+        0,
+        Check.RowsSignoff,
+        "Sign-off ➖ row stands in table `" & LABEL_OUTSIDE & "`; got it in row `" & name & "`.",
+      )
+    if evidence.tagsCarried.len == 0:
+      result.add finding(
+        "",
+        0,
+        Check.RowsSignoff,
+        "Sign-off ➖ row names each carried rule that concerns no item by its tag, as " &
+          "`carried 3 and 4`; got `" & evidence.shortened & "` in row `" & name & "`.",
+      )
+  for n in evidence.tagsCarried:
+    if n < 1 or n > CARRIED_MAX:
+      result.add finding(
+        "",
+        0,
+        Check.RulesCarried,
+        "Carried tag names rule 1 to " & $CARRIED_MAX & "; got `" & $n & "`.",
+      )
+
+
+func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
+  ## Report rows out of shape (`findingsRow`), and what counts across tables of sign-off.
+  ##   Rows number from 1 across tables, and one ➖ row at most stands among them.
   ##   Table whose header is out of shape is named alone, since its rows cannot be read.
   var is_readable = true
   for g in groups:
@@ -2697,135 +2822,22 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
     expected = 1  # Number next row takes.
     unneeded = 0  # ➖ rows so far.
   for g in groups:
-    var last = 0  # State of row before, in this table.
+    var last = 0  # Latest state above row, in this table.
     for row in g.rows:
-      if row.cells.len != 2:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off row holds two cells, `Item` and `Evidence, or who acts`; got `" &
-            $row.cells.len & "`.",
-        )
-        continue
-      if row.state.isNone:
-        let word = if row.cells[0].len == 0: "" else: row.cells[0].splitWhitespace[0]
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off row opens first cell with state, one of " & MARKERS_SHOWN.join(" ") &
-            "; got `" & word & "`.",
-        )
-        continue
-      if row.first == 0:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off row opens first cell with state, number and claim, as `✅ 3. A test covers " &
-            "each rafsi form`; got `" & row.cells[0].shortened & "`.",
-        )
-        continue
-      let
-        name = $row.first
-        state = row.state.get
-        marker = MARKERS[state]
-        evidence = row.cells[1]
+      result.add g.findingsRow(row, last, names)
+      if not row.isRead: continue
       if row.first != expected or row.last < row.first:
         result.add finding(
           "",
           0,
           Check.RowsSignoff,
-          "Sign-off rows are numbered from 1 in order across its tables; got `" & name & "`.",
+          "Sign-off rows are numbered from 1 in order across its tables; got `" & $row.first &
+            "`.",
           expected = some($expected),
         )
       expected = max(row.first, row.last) + 1
-      if state < last:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off states sort " & MARKERS_SHOWN.join(" ") & " inside each table; got `" &
-            row.cells[0].splitWhitespace[0] & "` after later state.",
-        )
-      else: last = state
-      if row.last > row.first and state notin STATES_DONE:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off folds done rows alone, as `☑️ 1–5.`; got `" & row.cells[0].splitWhitespace[0] &
-            "` in row `" & name & "`.",
-        )
-      if evidence.len == 0:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off row holds evidence, or who acts, in its second cell; got empty cell in row `" &
-            name & "`.",
-        )
-      let actor = evidence.actorRow
-      if marker == MARKER_HALT and actor notin [ACTOR_ARCHITECT, OUTSIDE] and
-          not actor.isStringRole:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off ⛔ row opens second cell with role string, `" & ACTOR_ARCHITECT & "` or `" &
-            OUTSIDE & "`, after any carried tag; got `" & actor & "` in row `" & name & "`.",
-        )
-      if marker in MARKERS_OPEN and actor == ACTOR_ARCHITECT:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off row that waits on act of `" & ACTOR_ARCHITECT & "`, as merge, takes ⛔; got `" &
-            row.cells[0].splitWhitespace[0] & "` in row `" & name & "`.",
-        )
-      let named = evidence.namesDecision
-      if marker == MARKER_INPUT and (named.len == 0 or named.anyIt(it notin names)):
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off ⚠️ row names decision it waits on by its whole name, as `#1138D2`, and row " &
-            "that waits on act takes ⛔; got `" & evidence & "` in row `" & name & "`.",
-        )
-      if marker == MARKER_HOLD and named.len > 0:
-        result.add finding(
-          "",
-          0,
-          Check.RowsSignoff,
-          "Sign-off ⏸️ row names no decision, as row that waits on ruling takes ⚠️; got `" &
-            evidence & "` in row `" & name & "`.",
-        )
-      if marker == MARKER_UNNEEDED:
-        inc unneeded
-        if not g.is_outside:
-          result.add finding(
-            "",
-            0,
-            Check.RowsSignoff,
-            "Sign-off ➖ row stands in table `" & LABEL_OUTSIDE & "`; got it in row `" & name & "`.",
-          )
-        if evidence.tagsCarried.len == 0:
-          result.add finding(
-            "",
-            0,
-            Check.RowsSignoff,
-            "Sign-off ➖ row names each carried rule that concerns no item by its tag, as " &
-              "`carried 3 and 4`; got `" & evidence.shortened & "` in row `" & name & "`.",
-          )
-      for n in evidence.tagsCarried:
-        if n < 1 or n > CARRIED_MAX:
-          result.add finding(
-            "",
-            0,
-            Check.RulesCarried,
-            "Carried tag names rule 1 to " & $CARRIED_MAX & "; got `" & $n & "`.",
-          )
+      last = max(last, row.state.get)
+      if MARKERS[row.state.get] == MARKER_UNNEEDED: inc unneeded
   if unneeded > 1:
     result.add finding(
       "",
@@ -2951,6 +2963,53 @@ func isSignoff*(message: string): bool =
   message.atSignoff.isSome
 
 
+func findingsDecisions(decisions: seq[Decision], beside: string): seq[Finding] =
+  ## Report decisions of sign-off out of shape, their names and their order.
+  ##   `beside` is text beside label over them, which is `DECISION_NONE` where sign-off gives none.
+  if decisions.len == 0 and beside != DECISION_NONE:
+    result.add finding(
+      "",
+      0,
+      Check.Signoff,
+      "Sign-off with no decision writes `" & LABELS_SIGNOFF[Part.Decisions] & " " &
+        DECISION_NONE & "`; got `" & beside.shortened & "`.",
+    )
+  elif decisions.len > 0 and beside.len > 0:
+    result.add finding(
+      "",
+      0,
+      Check.Signoff,
+      "Decisions label stands alone over its decisions; got `" & beside.shortened &
+        "`.",
+    )
+  var highest = none(tuple[class: ClassDecision, name: string])
+    # Highest class above, and name of its last decision.
+  for i, d in decisions:
+    result.add findingsDecision(d)
+    # Name stays one decision across sign-offs, so second decision under it is error, not ask.
+    if decisions[0 ..< i].anyIt(it.name == d.name):
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Each decision takes name of its own; got `" & d.name & "` twice.",
+      )
+    # Keep order of queue, so Architect rules first on what costs most while it waits.
+    let class = d.classQueue
+    if class.isNone: continue  # Unread class takes finding of its own.
+    if highest.isSome and class.get < highest.get.class:
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Decisions stand by class, as queue sorts them: `" & SENTENCE_CLASS & CLASS_BLOCKS_OTHERS &
+          "<role>`, `" & SENTENCE_CLASS & CLASS_BLOCKS & "`, `" & SENTENCE_CLASS &
+          CLASS_WORKAROUND & "`, then `" & SENTENCE_FACT.strip & "` (#1435); got `" & d.name &
+          "` after `" & highest.get.name & "`.",
+      )
+    else: highest = some((class: class.get, name: d.name))
+
+
 func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[Finding] =
   ## Report message that lacks sign-off block, or holds it out of shape.
   ##   Its prose may write terms of glossary of its project (#1149).
@@ -3042,48 +3101,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
         "`blocked, at `3f2a9c1`, pushed`, and leaves pull request and run to its bold line; " &
         "got `" & rest_state.shortened & "`.",
     )
-  if decisions.len == 0 and Part.Decisions.rest != DECISION_NONE:
-    result.add finding(
-      "",
-      0,
-      Check.Signoff,
-      "Sign-off with no decision writes `" & LABELS_SIGNOFF[Part.Decisions] & " " &
-        DECISION_NONE & "`; got `" & Part.Decisions.rest.shortened & "`.",
-    )
-  elif decisions.len > 0 and Part.Decisions.rest.len > 0:
-    result.add finding(
-      "",
-      0,
-      Check.Signoff,
-      "Decisions label stands alone over its decisions; got `" & Part.Decisions.rest.shortened &
-        "`.",
-    )
-  var highest = none(tuple[class: ClassDecision, name: string])
-    # Highest class above, and name of its last decision.
-  for i, d in decisions:
-    result.add findingsDecision(d)
-    # Name stays one decision across sign-offs, so second decision under it is error, not ask.
-    if decisions[0 ..< i].anyIt(it.name == d.name):
-      result.add finding(
-        "",
-        0,
-        Check.Decision,
-        "Each decision takes name of its own; got `" & d.name & "` twice.",
-      )
-    # Keep order of queue, so Architect rules first on what costs most while it waits.
-    let class = d.classQueue
-    if class.isNone: continue  # Unread class takes finding of its own.
-    if highest.isSome and class.get < highest.get.class:
-      result.add finding(
-        "",
-        0,
-        Check.Decision,
-        "Decisions stand by class, as queue sorts them: `" & SENTENCE_CLASS & CLASS_BLOCKS_OTHERS &
-          "<role>`, `" & SENTENCE_CLASS & CLASS_BLOCKS & "`, `" & SENTENCE_CLASS &
-          CLASS_WORKAROUND & "`, then `" & SENTENCE_FACT.strip & "` (#1435); got `" & d.name &
-          "` after `" & highest.get.name & "`.",
-      )
-    else: highest = some((class: class.get, name: d.name))
+  result.add findingsDecisions(decisions, Part.Decisions.rest)
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
   var k = starts[Part.Next].get + 1
   while k < after.len and after[k].strip.len > 0: inc k
@@ -3521,21 +3539,36 @@ func checkCardsRelayed*(message: string; sources: openArray[string]): seq[Findin
     )
 
 
+func isRelaying(lines: openArray[string]): bool =
+  ## Tell whether lines hold part that sign-off of coordinator alone holds.
+  for part in PARTS_COORDINATOR:
+    if lines.anyIt(it.startsWith(part)): return true
+
+
 func checkFormTaken*(texts: openArray[string]): seq[Finding] =
   ## Report fault of form in cards and blocks that coordinator takes from transcript (row 65 of
   ##     #1525).
-  ##   Texts are strings that result of tool holds (`textsTool`), each whole.
+  ##   Texts are those delegate said, in order of time (`textsSaid`).
   ##   Last sign-off among them is read alone, since each one gives every card and block again.
+  ##     Text that quotes its heading and holds no part of it is none.
+  ##     Nor is sign-off of coordinator itself, which reads its own transcript too.
   ##   Rules are those that `stop` logs to delegate once its message stands on screen.
-  ##     Rule on other part, as on its line `State`, stays out: coordinator relays no such part.
-  ##     So does rule on tag of carried rule and on number of row, which hold over whole sign-off.
-  var signoff = ""
+  ##     Rule on part that coordinator relays no words of, as on state, stays out.
+  ##     So does rule that counts over whole sign-off, as number of row or carried rule.
+  ##   Where part is missing, no card or block reads, so finding names part alone.
+  var
+    after: seq[string]
+    starts: array[Part, Option[int]]
   for text in texts:
-    if text.isSignoff: signoff = text
-  if signoff.len == 0: return
-  let
-    after = signoff.splitLines[signoff.atSignoff.get + 1 .. ^1]
-    starts = after.partsAt
+    let at = text.atSignoff
+    if at.isNone: continue
+    let
+      lines = text.splitLines[at.get + 1 .. ^1]
+      found = lines.partsAt
+    if found.allIt(it.isNone): continue
+    if lines.isRelaying: continue
+    (after, starts) = (lines, found)
+  if after.len == 0: return
   if not starts.isReadable:
     return @[finding(
       "",
@@ -3545,19 +3578,27 @@ func checkFormTaken*(texts: openArray[string]): seq[Finding] =
         toSeq(Part.low .. Part.high).filterIt(starts[it].isNone).mapIt(LABELS_SIGNOFF[it])
           .join("`, `") & "`.",
     )]
-  for decision in decisionsIn(after[starts[Part.Decisions].get + 1 ..< starts[Part.Next].get]):
-    result.add decision.findingsDecision
+  let
+    at = starts[Part.Decisions].get
+    decisions = decisionsIn(after[at + 1 ..< starts[Part.Next].get])
+    beside = after[at][LABELS_SIGNOFF[Part.Decisions].len .. ^1].strip
+  result = findingsDecisions(decisions, beside)
   for group in after.linesWork(starts).groupsIn:
     if group.is_outside: continue
     result.add group.findingsLine
-    if group.header != TABLE_SIGNOFF:
+    if group.header != TABLE_SIGNOFF or group.rows.len == 0:
       result.add finding(
         "",
         0,
         Check.RowsSignoff,
-        "Block of pull request holds its table under `" & TABLE_SIGNOFF & "`; got `" &
+        "Block of pull request holds its rows under `" & TABLE_SIGNOFF & "`; got `" &
           group.header.shortened & "`.",
       )
+      continue
+    var last = 0  # Latest state above row.
+    for row in group.rows:
+      result.add group.findingsRow(row, last, decisions.mapIt(it.name))
+      if row.isRead: last = max(last, row.state.get)
 
 
 func isPlace(unit: string): bool =
@@ -5680,9 +5721,9 @@ func contextFindings*(path: string, held, own: openArray[Finding]): string =
 func contextTaken*(found: openArray[Finding]): string =
   ## Compose lines telling coordinator which faults of form it must not relay; empty where none.
   if found.len == 0: return
-  "Last sign-off of this transcript breaks its form in a card or a block. Relay nothing of that " &
-    "item, and ask its delegate to run /refresh and give it again (COORDINATOR.md, Combine " &
-    "without hiding):\n" & found.mapIt(it.toLine).join("\n")
+  "Last sign-off of this result breaks its form. Relay no card or block that a finding names, " &
+    "and ask its delegate to run /refresh and give it again (COORDINATOR.md, Combine without " &
+    "hiding):\n" & found.mapIt(it.toLine).join("\n")
 
 
 func isTurnWriting*(calls: openArray[Call]): bool =
@@ -5866,24 +5907,28 @@ func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
   )]
 
 
+proc nodesJson(text: string): seq[JsonNode] =
+  ## Read JSON of text, else JSON of each of its lines that holds some; none where none does.
+  ##   Tool that reads transcript wraps its JSON in words of its own, on line of its own.
+  try:
+    let node = text.parseJson  # `return @[text.parseJson]` would leave `@[nil]` where parse raises.
+    return @[node]
+  except JsonParsingError, ValueError: discard
+  for line in text.splitLines:
+    let bare = line.strip
+    if bare.len == 0 or bare[0] notin {'[', '{'}: continue
+    try: result.add bare.parseJson
+    except JsonParsingError, ValueError: discard
+
+
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
-  ##     Such tool wraps that JSON in words of its own, on line of its own, so each line reads too.
   ##   Text that holds no JSON gives itself alone.
   result = @[text]
-  var nodes: seq[tuple[node: JsonNode, depth: int]]
-  try: nodes.add (node: text.parseJson, depth: 1)
-  except JsonParsingError, ValueError:
-    for line in text.splitLines:
-      let bare = line.strip
-      if bare.len == 0 or bare[0] notin {'[', '{'}: continue
-      try: nodes.add (node: bare.parseJson, depth: 1)
-      except JsonParsingError, ValueError: discard
-  var k = 0
-  while k < nodes.len:  # In order, so later event stays after earlier one.
-    let (node, depth) = nodes[k]
-    inc k
+  var nodes = text.nodesJson.mapIt((node: it, depth: 1))
+  while nodes.len > 0:
+    let (node, depth) = nodes.pop
     case node.kind
     of JString:
       result.add node.getStr
@@ -5895,22 +5940,36 @@ proc leavesJson*(text: string): seq[string] =
     else: discard
 
 
-proc textsTool*(response: JsonNode): seq[string] =
-  ## Read each string that response of tool holds, in order, through `leavesJson`.
-  ##   Harness hands hook that response as string, as list of parts, or as object.
-  ##   Response of transcript holds JSON of its events, so message of each event is one string.
+proc addSaid(node: JsonNode, texts: var seq[string]) =
+  ## Add each text that delegate said below node, in order of its events.
+  ##   Message of delegate has role `assistant`, and its items of text hold what it said.
+  ##     Its calls and thinking go unread, and so does each message of other role.
+  ##     Such message can quote sign-off, as result of tool or summary after compaction.
+  ##   Event that ends turn repeats last text under `result`, beside its `subtype`.
+  case node.kind
+  of JArray: (for item in node.getElems: item.addSaid(texts))
+  of JObject:
+    if node{"role"} != nil:
+      if node["role"].getStr != "assistant": return
+      for item in node{"content"}.getElems:
+        if item{"type"}.getStr == "text": texts.add item{"text"}.getStr
+    elif node{"subtype"} != nil and node{"result"} != nil: texts.add node["result"].getStr
+    else: (for _, item in node.pairs: item.addSaid(texts))
+  else: discard
+
+
+proc textsSaid*(response: JsonNode): seq[string] =
+  ## Read each text that delegate said in result of `list_events` or `get_event`, in order.
+  ##   Harness hands hook result as string, as list of parts, or as object that holds such list.
+  ##     Which one it hands is assumed, so each reads.
+  ##   Text of result holds JSON of events, wrapped in words of tool (`nodesJson`).
   if response == nil: return
-  var
-    nodes = @[response]
-    k = 0
-  while k < nodes.len:
-    let node = nodes[k]
-    inc k
-    case node.kind
-    of JString: result.add node.getStr.leavesJson
-    of JArray: nodes.add node.getElems
-    of JObject: (for _, item in node.pairs: nodes.add item)
-    else: discard
+  var parts = @[response]
+  if response.kind == JObject and response{"content"} != nil: parts = @[response["content"]]
+  if parts[0].kind == JArray: parts = parts[0].getElems
+  for part in parts:
+    let text = if part.kind == JString: part.getStr else: part{"text"}.getStr
+    for node in text.nodesJson: node.addSaid(result)
 
 
 proc threadsListed(results: openArray[string]): seq[tuple[id, title: string]] =
