@@ -5304,14 +5304,16 @@ proc runSuite() {.async.} =
   #   .i ki'u bo pa nu ciska poi denpa le se spuda cu tcidu le stuzi be no pagbu
   #   .i ku'i pa linji fanmo cu cenba le ni clani be le se ciska gi'e rinka pa nu tcidu ri
   #       to `place_drawn` toi
+  #   .i le pamoi .e le remoi cu denpa lo mintu klani be lo pixra
+  #   .i ki'u bo pa se spuda poi klama ba le bavla'i pixra cu rinka pa za'e nu karbi le se viska
   if is_refused:
     report "  [SKIPPED] Each edit copies as many values in text 4 times as long, so work of edit " &
         "is work of its paragraph: page without worker reads on its own thread, and its read " &
         "cuts whole text"
   else:
     var values: array[3, seq[int]]
-    for k, (count, frames) in [(COUNT_PARAGRAPHS_FAR, 0), (4 * COUNT_PARAGRAPHS_FAR, 0),
-        (COUNT_PARAGRAPHS_FAR, FRAMES_LATE)]:
+    for k, (count, frames) in [(COUNT_PARAGRAPHS_FAR, FRAMES_LATE),
+        (4 * COUNT_PARAGRAPHS_FAR, FRAMES_LATE), (COUNT_PARAGRAPHS_FAR, 0)]:
       answersLate(frames)
       let at = "mi klama".len
       drawn(cstring(textParts("mi klama le zarci", count)).toModel(true), none((int, int, bool)))
@@ -5332,9 +5334,9 @@ proc runSuite() {.async.} =
     expectThat values[0].allIt(it > 0) and values[0] == values[1], "each edit copies as many " &
         "values in text of `" & $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs as in text of `" &
         $COUNT_PARAGRAPHS_FAR & "`; got `" & $values[1] & "` and `" & $values[0] & "`"
-    expectThat (0..<EDITS_LEVEL).allIt(values[2][it] - values[0][it] in 0..COPIES_PLACE_MOST),
+    expectThat (0..<EDITS_LEVEL).allIt(values[0][it] - values[2][it] in 0..COPIES_PLACE_MOST),
         "edit that keeps height of text looks for no sentence where answer comes `" & $FRAMES_LATE &
-        "` frames later; got `" & $values[2] & "` and `" & $values[0] & "` copies"
+        "` frames later; got `" & $values[0] & "` and `" & $values[2] & "` copies"
     ended "Each edit copies as many values in text 4 times as long, so work of edit is work of " &
         "its paragraph"
 
