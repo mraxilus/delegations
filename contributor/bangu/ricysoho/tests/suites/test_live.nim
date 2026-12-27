@@ -142,6 +142,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     @[".i .i .i su", "zoi .i .i .i .i su", "zoi .i .i .i .i"],  # le krasi be lo nu tcidu cu muvdu
     @["zo tu'e do .i fa'o .i .i su b", "zo tu'e do .i .i .i su b", "zo tu'e zoi .i .i .i su b",
         "zo tu'e zoi .i .i .i ui su b"],  # le krasi be lo nu tcidu cu zvati le se galfi
+    @["si .i mi sa si mi do .i klama .i do .i klama",
+        "zo si .i mi sa si mi do .i klama .i do .i klama"],
+      # zo zo cu rinka lo nu zo sa cu facki lo sinxa poi clani lidne ri
   ]
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
@@ -151,6 +154,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
     "zo zoi si klama su sa klama sa mi", "le'u lo'u le'u lo'u le'u sa lo'u le'u .i sa le'u",
     "zo lo'u si zoi zo .i zo le'u le'u", "zo zoi si b zoi le'u le'u zo si si",
+    "lu zosu si si .i",  # zo su krasi pa jgena gi'e nenri pa selci'avla
   ]
     ## pa selci'a poi lo nu jdice pa valsi pe ke'a cu ckini lo valsi poi clani se lidne ri
     ##   .i le nu jdice cu cenba ca lo nu lo bavla'i spisa cu klama

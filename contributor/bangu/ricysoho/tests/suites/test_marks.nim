@@ -119,6 +119,9 @@ const  # lo stodi pe le cipra pe lo srera sinxa
     ("zo zoi si zoi si si zo si si",
         "Quotation Erasure Erasure Quotation Quotation Erasure Erasure Quotation Construct " &
           "Construct"),  # ji'a va'o lo nu ro koivla cu mintu
+    ("lo'u mi klama .i zoi gy. ko .gy. cu cusku",
+        "Quotation read read read Quotation read read read read read"),
+      # zo lo'u poi denpa cu rinka lo nu le porsi be lo valsi cu tcidu zo ko ta'i lo lojbo valsi
   ]
     ## lo selci'a poi zo zoi stali ba lo nu lo javni cu to'e curmi zo zo ku'o ce'o le selfri be ro
     ##     valsi
