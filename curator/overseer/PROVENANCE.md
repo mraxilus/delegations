@@ -4411,6 +4411,25 @@ reads the line on the next step too.
 - Verified by `suites/test_hooks.nim`, over the wording of three delegates, and through
   `verdictStop` for a delegate and for the coordinator.
 
+**`stop` names each sentence of a turn that praises the Architect or gives thanks, as row 64 of
+#1525 asks.** `checkPraise` reads each text of the turn, for each role, and not only the closing
+message. The case that set the row stood before the calls of its turn: `Good request, and it touches
+every project.`
+
+- A sentence praises where it opens in one of four forms: `Good, that changes it`, `That is a fair
+  point`, `Your upload is perfect` and `You are right`. Thanks report too.
+- Choice: `right`, `correct`, `fair` and `valid` also say that a claim holds. So `Your draft is
+  right` is news and passes, and `Your concern is valid` reports.
+- Choice: a verdict on work passes, as `The review is good`. So does each sentence that opens with
+  `The`, since `The right choice is b` recommends.
+- Measured on 2026-12-27 over 1,408 texts of one curator since 2026-12-19, and 73 texts of other
+  delegates: 5 findings and 2. A read found praise or thanks in each one.
+- Cost: praise in other words passes, as `I like that`. A word of praise that reacts to a result
+  reports, as `Good: all tests pass`. A post on GitHub and the caption of a file go unread.
+- Rejected: the first sentence of each text alone, which misses one of those 7.
+- Verified by `suites/test_hooks.nim`, over the seven recorded texts and each word of the lists, and
+  through `verdictStop` for a delegate and for the coordinator.
+
 **`stop` names each article and duty of the closing message that has no description beside it.**
 A reference is `X.9`, after `Article` or not, or `duty 3`. It passes inside parentheses after a
 word with a letter, on one line, because each example of the rule (`GUIDE.md`, Output contract)
