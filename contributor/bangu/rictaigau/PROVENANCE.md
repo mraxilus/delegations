@@ -741,20 +741,27 @@ ni'o **le papri cu jarco le selci'a pu lo nu le samtci cu bredi to `opening.nim`
   .i le selci'a cu du le romoi se ciska be le prenu .a le pamoi mupli
   .i pa cmalu samtci cu tcidu le se ciska pu lo nu le skami cu pixra
   .i pa clani selci'a cu se katna bu'u `LENGTH_OPENED` ze'a lo nu denpa
+  .i pa prenu poi muvdu le papri ze'a lo nu denpa cu ralte le se viska be vo'a to `opened` toi
+      Verified by `browser/suite_shell.nim`.
+  .i ku'i va'o ro drata le papri cu muvdu fi le linji pe le korbi ca lo nu le samtci cu bredi
+  .i le se jdima cu du lo nu pa selci'a poi le korbi cu zvati le fanmo be ke'a cu jarco le krasi be
+      vo'a pu lo nu muvdu
   .i le se jdima cu du lo nu le prenu na ka'e ciska pu lo nu le samtci cu bredi
   .i ki'u bo le samtci cu basti le selci'a gi'e da'i cirko lo lerfu
   .i ji'a le se jdima cu du lo nu le tadji be lo lerfu cu cenba ca lo nu le lertai cu klama
-  .i ji'a ro batke cu gunka no da pu lo nu le samtci cu bredi
-  .i ji'a le cmalu samtci cu klani `37 KB`
+  .i ro batke cu mipri pu lo nu le samtci cu bredi Verified by `browser/suite_shell.nim`.
+  .i ki'u bo pa batke poi gunka no da cu tcica le prenu
+  .i ji'a le samtci cu cusku le bangu poi le prenu cu cuxna ke'a ku'o ba la'e di'u po'o
+  .i ji'a le cmalu samtci cu klani `39 KB`
   .i ro namcu cu midju lo temci be lo nu da fasnu be'o ta'i `ms` ca so'o nu cipra
       ne'i `headless Chromium` de'i `2026-12-27`
 
 | Linji | Se fasnu | `9b7fee0f` | Le ca papri |
 | --- | --- | --- | --- |
-| Sutra | Le selci'a cu se viska | 278–303 | 35–38 |
-| Sutra | Le prenu ka'e ciska | 278–303 | 305–312 |
-| `10 Mbit/s` | Le selci'a cu se viska | 2159–2196 | 52 |
-| `10 Mbit/s` | Le prenu ka'e ciska | 2159–2196 | 2179–2183 |
+| Sutra | Le selci'a cu se viska | 278–360 | 35–54 |
+| Sutra | Le prenu ka'e ciska | 278–360 | 305–407 |
+| `10 Mbit/s` | Le selci'a cu se viska | 2159–2268 | 52–63 |
+| `10 Mbit/s` | Le prenu ka'e ciska | 2159–2268 | 2179–2277 |
 
 ni'o **le cmalu samtci cu gunka ne'i pa fancu to `compiledOpening` toi**
   .i ki'u bo re samtci poi `Nim` cu fanva ke'a cu cmene so'i fancu ta'i le mintu cmene
@@ -767,6 +774,9 @@ ni'o **pa selci'a poi le gunka na pu tcidu ke'a cu kruca le linji to `.raw` toi*
   .i ki'u bo pa valsi poi na se tcidu cu ponse no dacti
   .i ca `2c71e4d53` ro clani linji cu se katna bu'u le pritu ze'a lo nu le gunka cu tcidu
   .i mu'a pa fonxa cu jarco le krasi po'o be ro linji
+  .i ku'i le linji be fi le valsi cu muvdu le selci'a fi le dizlo ca lo nu ri klama
+  .i pa stuzi poi le samtci cu katna le linji ke'a cu ponse re kurfa
+  .i se ki'u bo `rectAt` cu cuxna le romoi kurfa Verified by `browser/suite_shell.nim`.
 
 ## ni'o ni'o ni'o lo nu le papri cu sutra ca lo clani se ciska
 
