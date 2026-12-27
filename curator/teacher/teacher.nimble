@@ -4,11 +4,11 @@
 #     Requirement reads no folder, so `atlas.config` names repository and folder it lives in.
 #   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.
 
-version = "0.3.0"
+version = "0.3.1"
 author = "Emmanuel M. Smith"
 description = "Domain-neutral worked example of every mechanism audit enforces."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
 requires "nim == 2.4.4"
-requires "tallier#259228c0e3700e61c169ee749aa3f0f566e52277"
+requires "tallier#a04f50581bb2e40bf7d3aad5d7987194f95c7f67"
