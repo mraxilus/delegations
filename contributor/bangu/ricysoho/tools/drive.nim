@@ -179,13 +179,14 @@ proc endGroup(process: Process) =
 
 
 proc runPage*(
-  chromium, page, root: string, headers: openArray[(string, string)] = []
+  chromium, page, root: string, headers: openArray[(string, string)] = [], window = "800,600"
 ): RunPage =
   ## sabji le papri bu'u `/` sepi'o `headers` gi'e sabji ro datnyvei poi zvati le vasru po'u `root`
   ##     ku'o bu'u lo judri be le datnyvei
   ##   .i rinka lo nu `Chromium` cfari bu'u le papri
   ##   .i jarco lo selsku be le papri ca lo nu le papri cu cusku lo fanmo be vo'a kei .a lo nu le
   ##       rairtei cu mulno
+  ##   .i `window` cu du le ni le canko cu ganra ce'o le ni ri sraji
   let
     run = new RunPage
     server = newAsyncHttpServer(maxBody = BODY_MOST)
@@ -199,7 +200,9 @@ proc runPage*(
   let
     address = "http://" & ADDRESS_LOOPBACK & ":" & $int(server.getPort) & "/"
     process = startProcess(
-      chromium, args = @FLAGS_CHROMIUM & @["--user-data-dir=" & profile, address],
+      chromium,
+      args = @FLAGS_CHROMIUM &
+        @["--window-size=" & window, "--user-data-dir=" & profile, address],
       # ne'i `POSIX` `poDaemon` rinka lo nu le pruce cu jatna pa girzu pe vo'a
       options = {poStdErrToStdOut, poDaemon},
     )
