@@ -269,9 +269,12 @@ those by `delegate` stays to the last bit. A rolled claim weighs as a new one, a
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
   the cutoff on, of no key, of no real day, or of a prefix for an open study.
-- A row rolls by its own day and claim, so a roll can split a call (#1191D4). Rejected: a rule that
-  keeps each call whole, and a tally that keeps the mark of the lowest claim of a call. Only a count
-  of those claims reads the mark, and it finds the mark again from the rows. Cost: a count of rolled
+- Each row of a call stays where one row of that call stays, by delegate and id of call. The table
+  of spread joins the time and the findings of a call from all its rows. In a trial over the logs
+  of `e8615d5e1`, a roll that split calls left five reviewer calls with no time. Cost: a claim that
+  waits holds each row of its call.
+- Rejected: a tally that keeps the mark of the lowest claim of a call (#1191D4). Only a count of
+  those claims reads it, and that count finds them again from the rows. Cost: a count of rolled
   claims reads the commit before their roll. No log had rolled at `e8615d5e1`, so none held a mark.
 - The cutoff is the first day of the month that holds the day 30 days before the latest day of the
   log. So each row of the last 30 to 60 days stays. The prior names no field of a branch, and its
@@ -674,6 +677,8 @@ each reflection of the turn, below the sign-off too.
 
 - Whether delegates state a doubted claim better from the rate of its kind and form (#1191). From
   2026-12-08 to `e8615d5e1`, their own figures lost 0.592 nats a claim over 472 lowest claims, and
-  that rate 0.574. The check of 2027-01-08 runs the script of comment 8131106723 again, on the
-  claims dated after the merge of this change. If their figures still lose more than that rate, the
-  start helps too little, and the map of the form becomes the next candidate.
+  that rate 0.574. The difference of 0.018 has a 90% band of −0.018 to 0.052. From 2027-01-08, a
+  check runs the script of comment 8131106723 again. It sets the first day of the script to the day
+  after the merge of this change, and waits for 400 lowest claims. Where that band then lies above
+  0, the start helps too little, and the map of the form becomes the next candidate. Else this entry
+  goes.
