@@ -4957,28 +4957,45 @@ ni'o le mlana cu se stuzi fi le gapru be le se viska
   .i le samtci pe pa papri cu cusku le stuzi je clani be le se viska ta'i `--view-top` .e
       `--view-height`
 
-ni'o **`fit` pe `viewport.nim` cu ciska le re namcu ca ro lo nu le se viska cu cenba**
+ni'o **`fit` pe `viewport.nim` cu punji le mlana le gapru be pa jbobatke poi kalri**
     Verified by `browser/suite_side.nim`.
   .i re papri cu nitcu le samtci to `#1920` toi
   .i pa papri poi no da se ciska ne'i ke'a cu nitcu `STYLE_SIDE` po'o
   .i se ki'u bo le samtci cu sepli `style.nim`
-  .i `visualViewport` cu cusku le se viska
-  .i ku'i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
-  .i se ki'u bo `heightFree` cu smadi lo du'u le jbobatke cu gapru le xadba
+  .i `visualViewport` cu cusku le pagbu be le se viska be'o poi le jbobatke na gapru ke'a
+  .i `fit` cu ciska le re namcu ca lo nu pa jbobatke cu kalri kei po'o
+  .i ca lo drata `CSS` cu punji le mlana le mulno se viska
+  .i se to'e cuxna fa lo nu `fit` cu ciska `innerHeight` ca lo drata
+  .i ki'u bo le namcu cu cenba ca lo nu barda pixra le papri ne'i `iOS`
+
+ni'o pa jbobatke cu kalri va'o lo nu ri cu gapru su'o pa pagbu be le papri to `SHARE_KEYBOARD` toi
+    Verified by `suites/test_viewport.nim`.
+  .i pa nu barda pixra cu cmalu gau le se viska ji'a gi'e na sinxa pa jbobatke
+  .i se ki'u bo le samtci cu pilji le ni clani `scale`
+  .i le samtci pe `iOS` cu barda pixra pa dacti poi se ciska gi'e ponse pa lerfu poi mleca `16px`
+  .i se ki'u bo le mlana cu jersi le se viska ji'a ca la'e di'u
+  .i va'o lo nu le prenu cu barda pixra secau pa jbobatke kei le mlana cu cpana le mulno papri
+  .i ki'u bo da'i pa mlana poi jersi `visualViewport` cu mipri le se barda pixra
+
+ni'o pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
+  .i se ki'u bo `placeFree` cu smadi lo du'u le jbobatke cu gapru le xadba
       Verified by `suites/test_viewport.nim`.
   .i le nu smadi cu se srana pa skami poi lo degji cu jitro ke'a po'o gi'e temci le nu pa dacti poi
       se ciska ne'i ke'a cu cpacu le batke
   .i jdima fa lo nu le mlana cu tordu ji'a va'o lo nu le prenu cu ponse pa jbobatke poi na zvati le
       skami
-  .i va'o lo nu le prenu pu barda pixra le papri ta'i lo degji kei le mlana cu cpana le mulno se
-      viska
-  .i ki'u bo da'i pa mlana poi jersi `visualViewport` cu mipri le se barda pixra
-  .i le mlana cu cenba ba lo nu pa nu samcu'a cu mulno
+  .i jdima ji'a fa lo nu le mlana cu tordu va'o lo nu le prenu pu ganlo gau le jbobatke gi'e na
+      cliva le dacti
+
+ni'o le mlana cu cenba ba lo nu pa nu samcu'a cu mulno Verified by `browser/suite_side.nim`.
   .i ki'u bo pa degji cu vimcu le cuxna pe pa batke le selci'a pu lo nu samcu'a
   .i da'i le batke cu muvdu gi'e se ki'u bo cpacu no nu samcu'a
-  .i no fonxa poi ponse lo jbobatke cu cipra la'e di'u
+
+ni'o no fonxa poi ponse lo jbobatke cu cipra `fit`
   .i ki'u bo le cipra cu galfi `visualViewport` ta'i vo'a
-  .i la rictaigau cu ralte pa drata samtci poi muvdu ji'a pa valsi poi se cuxna to `#1928` toi
+  .i le cipra pe pa fonxa cu denpa to `browser/suite_side.nim` toi
+
+ni'o la rictaigau cu ralte pa drata samtci poi muvdu ji'a pa valsi poi se cuxna to `#1928` toi
   .i se to'e cuxna fa lo nu `fit` cu cusku ro cenba fi le papri
   .i ki'u bo no papri pu cpedu la'e di'u
 
