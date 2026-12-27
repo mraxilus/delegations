@@ -85,6 +85,9 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
   .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
   .i le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu
       sinxa ke'a
+  .i pa mlana cu vasru le ctuca .e le tricu gi'e jarco va'o lo nu da cu se cuxna .a lo nu le prenu
+      cu kalri le tricu
+  .i ro linji be le se ciska cu ganra le mulno se viska va'o lo nu le mlana cu ganlo
   .i le papri cu ciska ro cmene ta'i lo glico .a la lojban.
   .i le batke po'u `/` cu kalri le liste be ro se zukte
   .i so'e se zukte cu ponse pa batke poi pilno `Alt`

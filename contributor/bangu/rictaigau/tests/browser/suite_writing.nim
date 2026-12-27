@@ -13,6 +13,7 @@ from ricysoho/layers import nil
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/text_layers
+from ../../src/browser/editor import Action, SHORTCUTS
 import ./[report, samples]
 
 
@@ -569,7 +570,10 @@ proc runSuite() {.async.} =
   # pa nu cuxna cu galfi le pagbu poi vasru le se cuxna po'o
   #   .i ro valsi cu stali lo ka skari
   #   .i no da cu cenba ba le nu cuxna to `#1561` toi
+  #   .i le se ciska cu cnita le mlana ca le vi cipra
+  #   .i ki'u bo pa mlana poi katna le se ciska cu muvdu ro valsi to `suite_editor.nim` toi
   block:
+    DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
     var counts: array[2, seq[(string, seq[int])]]
     for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
       await textWritten(paragraphsPlain(count))
@@ -595,7 +599,9 @@ proc runSuite() {.async.} =
     expectThat counts[0] == counts[1], "choice does equal work in text of `" & $PARAGRAPHS_FAR &
         "` and of `" & $PARAGRAPHS_NEAR & "` paragraphs; got `" & $counts[1] & "` for `" &
         $counts[0] & "`"
-  ended "Click changes look of its own paragraph alone, in its own task, and dims no word"
+    DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
+  ended "Click changes look of its own paragraph alone, in its own task, and dims no word, " &
+      "where text runs on behind sidebar"
 
   # le linji pe le korbi cu zvati le se viska ba ro batke
   #   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska ta'i vo'a
@@ -856,7 +862,7 @@ proc runSuite() {.async.} =
       await textWritten(TEXT_CARD)
       wordsIn(0)[word].clicked
       for _ in 0..<FRAMES_WIDTH: await nextFrame()
-      expectThat not DOCUMENT.querySelector(".lesson .card").isNull, "card is open"
+      expectThat not DOCUMENT.querySelector("#lesson .card").isNull, "card is open"
       postsHeld()
       selected(if typed == "": 0 else: at_end, at_end)
       await nextFrame()
