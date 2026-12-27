@@ -2560,7 +2560,8 @@ proc bookTested(editor: JsObject) {.async.} =
         chip.getAttribute("title").to(cstring) == work.source.to(cstring),
         "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
         "`"
-    # le krasi cu glico .e le cmene cu lojbo ne'i ro bangu be le papri
+    # le krasi cu glico
+    #   .i le cmene cu lojbo ne'i ro bangu be le papri
     expectThat languageHeld("[data-work]") == "en" and languageHeld("[data-work] span") == "jbo",
         "source of work takes language of chip, and its name takes Lojban inside it; got `" &
         languageHeld("[data-work]") & "` and `" & languageHeld("[data-work] span") & "`"
