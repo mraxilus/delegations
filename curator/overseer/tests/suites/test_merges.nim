@@ -361,16 +361,16 @@ suite "Lines of merges":
       ],
     )
     check lines == @[
-      "Base `origin/main` stands at 01234567. Each head merges into result of those above it, " &
+      "Base `origin/main` stands at 012345678. Each head merges into result of those above it, " &
         "as GitHub merges.",
-      "#7 at 01234567 merges.",
-      "#8 at 01234567 conflicts, so each line below leaves it out.",
-      "  From ancestor 01234567: `a.txt`, `b.txt`.",
-      "  From ancestor 01234567: `c.txt`.",
-      "#9 at 01234567 stands in that result already.",
-      "#10 at 01234567 conflicts from 1 of 2 ancestors, so GitHub can refuse it, and each line " &
+      "#7 at 012345678 merges.",
+      "#8 at 012345678 conflicts, so each line below leaves it out.",
+      "  From ancestor 012345678: `a.txt`, `b.txt`.",
+      "  From ancestor 012345678: `c.txt`.",
+      "#9 at 012345678 stands in that result already.",
+      "#10 at 012345678 conflicts from 1 of 2 ancestors, so GitHub can refuse it, and each line " &
         "below leaves it out.",
-      "  From ancestor 01234567: `c.txt`.",
+      "  From ancestor 012345678: `c.txt`.",
       "Order tested on origin/main: #7, #8, #9, #10",
       "Order that merges on origin/main: #7, #9",
     ]

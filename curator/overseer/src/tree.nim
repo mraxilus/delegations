@@ -30,9 +30,15 @@ import ./[commits, domains, english, kinds, layout, scope]
 export layout.Entry, layout.Tree
 
 
-const IDENTITY_KOCH* = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
-  ## Name author of commit that koch makes for its own reading, as arguments of git before its
-  ##     subcommand; no branch holds such commit.
+const
+  IDENTITY_KOCH* = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
+    ## Name author of commit that koch makes for its own reading, as arguments of git before its
+    ##     subcommand; no branch holds such commit.
+  LENGTH_COMMIT = 9  ## Count digits of commit that line shows, as `%h` of git gives them here.
+
+
+func shorten*(commit: string): string = commit[0 ..< min(LENGTH_COMMIT, commit.len)]
+  ## Read first digits of commit, as each line of koch shows it.
 
 
 proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =

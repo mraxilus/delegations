@@ -53,7 +53,6 @@ const
     ## Name stores where git reads each object that first one lacks.
   OPENING_STORE* = "koch-merges-"
     ## Open name of temporary folder of store; id of process follows, so runs at once stay apart.
-  LENGTH_SHORT = 8  ## Count digits of commit that line prints.
   LENGTH_NUMBER = 6
     ## Bound digits of number of pull request, so commit of digits alone reads as commit.
   LABEL_TESTED = "Order tested on "
@@ -191,10 +190,6 @@ proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
     for (name, value) in before:
       if value.len > 0: putEnv(name, value) else: delEnv(name)
     removeDir(store)
-
-
-func shorten(commit: string): string = commit[0 ..< min(LENGTH_SHORT, commit.len)]
-  ## Read first digits of commit, as line prints it.
 
 
 func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
