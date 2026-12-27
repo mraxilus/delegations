@@ -1450,6 +1450,11 @@ proc wordBeside(word: JsObject): JsObject {.importjs: "(function(w) { " &
 proc namesFramed(frame: JsObject): int {.importjs:
     "#.contentDocument.getElementById('editor').querySelectorAll('.cell i b').length".}
   ## le klani be lo cmene be lo linji poi le papri pe le korbi cu jarco ke'a
+proc wordLowFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight; " &
+    "return Array.from(f.contentDocument.querySelectorAll('.editor .w')).filter(function(n) { " &
+    "var r = n.getBoundingClientRect(); return r.top > 0.7 * h && r.bottom < h; })[0]; })(#)".}
+  ## pa valsi poi se viska gi'e jibni le dizlo be le se viska
 proc wordFramed(frame: JsObject, text: cstring): JsObject {.importjs: "(function(f, t) { " &
     "return Array.from(f.contentDocument.getElementById('editor').querySelectorAll(" &
     "'[data-w]')).find(" &
@@ -6892,6 +6897,19 @@ proc runSuite() {.async.} =
       expectThat page.querySelector("#editor").getBoundingClientRect().right.to(float) <=
           side.left.to(float) and frame.linesFramed[1] == 0,
           "text of " & width & " wraps beside sidebar"
+      # le mlana poi vasru le tricu cu ganra zmadu ne'i ro korbi poi na cmalu
+      if along == 0.5 and not is_foot:
+        let entry = page.getElementById("editor")
+        for is_deep in [true, false]:
+          entry.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+          await frame.stilled
+          await frame.settledFramed
+          let left_side = page.querySelector(".side").getBoundingClientRect().left.to(float)
+          expectThat page.querySelector("#editor").getBoundingClientRect().right.to(float) <=
+              left_side and
+              (left_side < side.left.to(float)) == (is_deep and width != WIDTH_PHONE),
+              "text of " & width & " wraps beside structure too; got `" & $left_side & "` for `" &
+              $side.left.to(float) & "`"
       for step in 0..COUNT_STEPS_SIDE:
         frame.scrolledFramed(int(step / COUNT_STEPS_SIDE *
             page.scrollingElement.scrollHeight.to(float)))
@@ -7002,6 +7020,34 @@ proc runSuite() {.async.} =
     await frame.stilled
     expectThat abs(topChosen() - top_before) <= 1.0, "chosen word keeps its line as names change " &
         "language; got `" & $topChosen() & "` for `" & $top_before & "`"
+  # pa drata zukte cu fasnu pu lo nu `placedNow` cu gunka
+  #   .i le valsi poi ca se cuxna cu stali va'o lo nu le bangu cu cenba
+  #   .i le valsi poi ca se cuxna na klama le linji be le valsi poi pu se cuxna
+  page.getElementById("editor").keyed("Escape", "Escape", false, false)
+  await frame.stilled
+  await frame.settledFramed
+  let
+    word_quick = frame.wordShownFramed
+    top_quick = word_quick.getBoundingClientRect().top.to(float)
+  discard word_quick.click()
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  await frame.stilled
+  await frame.settledFramed
+  await frame.stilled
+  expectThat abs(topChosen() - top_quick) <= 1.0, "word chosen right before change of language " &
+      "keeps its line; got `" & $topChosen() & "` for `" & $top_quick & "`"
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  await frame.stilled
+  await frame.settledFramed
+  let
+    word_low = frame.wordLowFramed
+    top_left = topChosen()
+  discard word_low.click()
+  frame.style.width = cstring(WIDTH_HALF)
+  await frame.stilled
+  let top_low = word_low.getBoundingClientRect().top.to(float)
+  expectThat abs(top_low - top_left) > 1.0, "new width right after choice moves word to no line " &
+      "of word that person left; got `" & $top_low & "` for `" & $top_left & "`"
   # le valsi cu jibni le dizlo be le se viska gi'e na se viska
   #   .i ki'u bo le papri cu vimcu le pixra be pa valsi poi darno ke'a
   frame.style.width = cstring(WIDTH_PHONE)
