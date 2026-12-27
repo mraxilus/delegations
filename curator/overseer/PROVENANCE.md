@@ -2679,6 +2679,73 @@ other branch and `main` list it. A lag that breaks nothing still fails nothing (
     gave none in `rickuhi`, which imports that module.
   - With `ricysoho` renamed, each of the three projects that import it had a finding.
 
+## Costs of probes
+
+**`koch check-costs` counts what each probe of a project costs the machine, at base and at the
+branch** (`costs.nim`). A probe is a routine that does once what somebody waits for, as one drawn
+frame, one key press or one run of a command. The check names each probe that costs more, and each
+one that is gone. A project writes its probes in `tests/probes.nim`, and marks each one `{.apart.}`
+of tallier. The Architect asked for a check of each project on 2026-12-27, since code gets slower
+where nothing holds it (#1949).
+
+- **Counts gate, and never a time** (Article VII.10). Guard of tallier takes them under valgrind.
+  It gives the calls, the instructions and the bytes of each probe, and what it asks of the
+  allocator.
+- **Both sides are counted in one run, so the repository holds no file of counts.** Rejected: a
+  baseline that each project commits. Two branches that move one cost would conflict on it, and each
+  new compiler would age every one of them.
+- **A rise takes a reason in a commit of the branch**, as the trailer `Cost: <probe>: <reason>`. The
+  Architect ruled so on D1 of #1949. A probe that no trailer names still fails. Rejected: one
+  trailer for all rises, since a reason for one would then hide the others.
+- **A probe that base holds and the branch does not is a finding too**, and takes such a trailer. A
+  new name could hide a rise, and so could a probe file that the branch drops.
+- **Base is the commit that the branch forked from.** A probe that `main` made cheaper since
+  then would blame the branch otherwise.
+- **It stands in a second tree**, `koch-costs` in the git dir of the checkout, as the merge does
+  (Merge with base). It stays there, so `dependencies/` is restored once.
+- **A run of koch counts each side, and both runs go side by side.** Both hold the Guard of the
+  branch, so a change of Guard moves both alike. The mark `{.apart.}` comes from the tallier that
+  each tree holds or pins.
+- **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
+  That default covers a library that picks its code by processor (Article VII.12). Here both sides
+  run on one machine, so only the place of each block on the heap moves them. Changes to the file of
+  probes alone moved 2,226 bytes over 2,674 calls, 2026-12-27. The default would pass a rise to four
+  times.
+- **A probe that base lacks passes**, since it has nothing to rise from. So do the first probes of a
+  project, and those of a base that does not build or restore. The run says that nothing was
+  compared, since a finding there would blame the branch that repairs base.
+- `koch check` runs it after the suites, for each changed project that holds probes. On the runner,
+  one job does so for a pull request, and none for `main`, which has no base.
+- `koch list-packages` names valgrind and binutils for it.
+- Koch compiles tallier by path, so tallier pins the version of the driver. The rule on dead
+  exports leaves it out, since other projects import it as a package.
+- Cost: each side counts its own probes. So a change to the input of a probe moves its count, up or
+  down. The probes of koch read `SIGNOFF` of `fixtures.nim`, which other suites read too.
+- Cost: a trailer that names a routine alone explains each one of that name, in each project of the
+  branch. It explains a rise of any size, also one that a later commit adds.
+- Cost: an edit that touches no probe can move a count. Two globals and another order of the calls
+  moved `answerSignoff` from 1,218,442 to 1,218,050 instructions, 2026-12-27. Two routines that
+  share a hook of the compiler move so (`guards.nim` of tallier), and three smaller edits moved
+  nothing.
+- Cost: Guard builds with the compiler of koch, and not with the pin of the project. All pins are
+  one version today.
+- Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
+  read the wrong commit.
+- Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
+  probes of koch take 18 s on 4 cores, 2026-12-27.
+- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
+  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
+- Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
+  until Guard tells the most that one call cost (#1951).
+- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
+  since a finding there would block each branch of the root curator.
+- Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
+  the commit that each side reads, each verdict, the band and the trailer. One run there fails with
+  more output than a pipe holds.
+- Verified by hand, 2026-12-27, with one read of `checkInstallers` done twice. Its probe rose from
+  31,400 to 53,777 instructions, and the check named it with five counts.
+
 ## Imports
 
 **One reader reads each module that Nim source names, and the plan and two checks read it.**
@@ -2702,10 +2769,11 @@ passes. The compiler tries each path from the folder of its source first, a bare
 `x/../../../knoller` leaves its project as `../../knoller` does, and the check resolves each one.
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
-  projects `overseer`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
-  from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths that it
-  reaches, and any other path into a sibling is a finding.
-  - Crier and bouncer reach no sibling, so each builds from its own folder. Knoller reaches crier.
+  projects `overseer`, `knoller`, `crier`, `bouncer`, `knower` and `tallier` of `curator/` build as
+  one program from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths
+  that it reaches, and any other path into a sibling is a finding.
+  - Crier, bouncer and tallier reach no sibling, so each builds from its own folder. Knoller reaches
+    crier, and overseer reaches two modules of tallier, `guards` and `probes`.
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
     knower reach the modules of each other, and overseer reaches those of knoller.
 - A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
@@ -2961,6 +3029,7 @@ driver, where the compiler says why. It goes to stderr, since the runner pipes s
 `SYSTEM_KOCH` in `projects.nim` pairs each one with its reason. It holds git and curl, `tar` for the
 tarball that `fetchRelease` unpacks, and `coreutils` for `sha256sum`. It also holds `libbrotli1`,
 because `koch drive` and the suite of the store read `woff2` font faces through `font_files.nim`.
+Guard of tallier runs valgrind, and `objdump` of `binutils`, for `koch check-costs`.
 The runner holds it: verified by run 906 of `check`, whose `test` job ran that suite and passed.
 
 `koch list-packages` with no project prints those and every project's, unscoped, so one
@@ -2979,12 +3048,12 @@ both. A project that declares nothing installs nothing, so the jobs of
 - Unverified on the runner for `test` until a job of a project that declares packages runs it.
   The lines are the ones that `drive` runs.
 
-**The jobs `test` and `drive` run on `ubuntu-24.04`, the release that the machine baselines
-name.** They build and run the code of a project, so the toolchain of the image reaches what they
-measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of Ubuntu
-24.04, and the delegate containers run that release too. `ubuntu-latest` moved to Ubuntu 26.04,
-with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of pga_benchmark gave 8
-findings: `compiler_c` and `tracer` differ in each of four machine baselines (#848).
+**The jobs `test`, `drive` and `check-costs` run on `ubuntu-24.04`, the release that the machine
+baselines name.** They build and run the code of a project, so the toolchain of the image reaches
+what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of
+Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to Ubuntu
+26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of pga_benchmark
+gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines (#848).
 
 - Verified from the logs of the runner. Image `ubuntu-24.04` 20261101.360.1 drove pga_benchmark
   green on 2026-11-04, and image `ubuntu-26.04` 20261101.186.1 gave the 8 findings on 2026-11-09.
@@ -3350,13 +3419,14 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
 **The checker holds knoller, crier, bouncer and knower as it holds itself, because koch compiles
-each.**
+each.** It holds tallier so too, save for the rule on dead exports (Costs of probes).
 
-- The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
-  crier, then of bouncer, then of knower. `git rev-parse` prints the first path that HEAD lacks
-  and stops. So the newest project comes last, each source before its nimble file, and an older
-  branch keeps its key. Verified by `suites/test_hooks.nim`: a commit of the source of each alone
-  builds the binary again. The key of the koch of the merge holds the same paths (Merge with base).
+- The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of five projects. They
+  are knoller, crier, bouncer, knower and tallier, in that order. `git rev-parse` prints the first
+  path that HEAD lacks and stops. So the newest project comes last, each source before its nimble
+  file, and an older branch keeps its key. Verified by `suites/test_hooks.nim`: a commit of the
+  source of each alone builds the binary again. The key of the koch of the merge holds the same
+  paths (Merge with base).
 - A change to the source or the nimble file of each is a change of the checker. So it reaches a
   branch through the merge that `koch check` judges, and drift names it not. It selects that project
   for test, and each project that imports it, as a folder that another project imports does (Scoped
