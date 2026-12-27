@@ -27,8 +27,8 @@ const
     flags: "-d:release",
     tracer: "valgrind-3.22.0",
     costs: @[
-      Cost(name: "∧ of algebra", counts: [2, 100, 200, 300, 5, 3, 2_000, 3_000]),
-      Cost(name: "∧ of algebra#2", counts: [1, 50, 60, 70, 0, 0, 0, 0]),
+      Cost(name: "∧ of algebra", counts: [2, 100, 60, 40, 40, 200, 300, 5, 3, 2_000, 3_000]),
+      Cost(name: "∧ of algebra#2", counts: [1, 50, 0, 0, 0, 60, 70, 0, 0, 0, 0]),
     ],
   )
     ## Hold baseline that each small comparison starts from.
@@ -127,7 +127,8 @@ suite "Internal: Guards":
     var baseline = BUILD_BEFORE
     baseline.compiler = "GCC \"13\" \\ of \t tab"
     baseline.flags = "-d:release " & "--passC:-fsome-long-flag=1 ".repeat(12) & "-d:last"
-    baseline.costs.add Cost(name: "`==` of a/b", counts: [1, 1_234_567, 0, 0, 0, 0, 0, 0])
+    baseline.costs.add Cost(name: "`==` of a/b", counts: [1, 1_234_567, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    for count in Count: baseline.costs[0].counts[count] = 1_234_567_890
     let text = baseline.toModule("folder/some.nim")
     for line in text.splitLines: check line.runeLen <= 100
     check "Instructions: 1_234_567" in text and "`some.nim`" in text
@@ -143,7 +144,7 @@ suite "Internal: Guards":
     discard run(quoteShellCommand(
       [command, "--flags:-d:is_crowded", PATH_PROGRAM, path]))
     let baseline = readFile(path).readBack
-    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 9
+    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 11
     let verdict = guard(PATH_PROGRAM, baseline)
     check verdict == Verdict()
     for arguments in [@[command], @[command, PATH_PROGRAM], @[command, path, path]]:
@@ -167,9 +168,10 @@ suite "Internal: Guards":
   test "each marked routine stands in baseline by order of source, and count splits whole":
     var names: seq[string]
     for cost in BEFORE.costs: names.add cost.name
-    check names == @["count_down of C", "copyList of guarded", "copyList of guarded#2",
+    check names == @["count_down of C", "answerKey of guarded", "copyList of guarded",
+      "copyList of guarded#2",
       "countUp of guarded", "growList of guarded", "mixTwo of guarded",
-      "squareUnread of guarded"]
+      "squareUnread of guarded", "walkFar of guarded"]
     check BEFORE.find("copyList of guarded#2").counts[Count.Calls] == 2
     check BEFORE.find("growList of guarded").counts[Count.CallsAllocator] >= 3
     let copying = BEFORE.find("copyList of guarded").counts
@@ -179,6 +181,9 @@ suite "Internal: Guards":
       let (whole, shared, allocator) =
         (inspected.share.whole, inspected.share.shared, inspected.share.allocator)
       checkpoint inspected.symbol
+      check inspected.share.instructions_each.len == inspected.share.calls
+      check inspected.share.instructions_each.foldl(a + b, 0) ==
+        whole.instructions - shared.instructions - allocator.instructions
       check BEFORE.costs.anyIt(
         it.counts[Count.Calls] == inspected.share.calls and
         it.counts[Count.Instructions] + shared.instructions + allocator.instructions ==
@@ -187,6 +192,35 @@ suite "Internal: Guards":
           whole.bytes_read and
         it.counts[Count.BytesWritten] + shared.bytes_written + allocator.bytes_written ==
           whole.bytes_written)
+
+
+  test "one slow call of ten raises dearest call, and leaves first and middle one as they were":
+    let steady = BEFORE.find("answerKey of guarded").counts
+    check steady[Count.Calls] == 11
+    check steady[Count.InstructionsFirst] > steady[Count.InstructionsMiddle]
+    check steady[Count.InstructionsMiddle] == steady[Count.InstructionsMost]
+    check steady[Count.InstructionsMiddle] > 0
+    check steady[Count.Instructions] ==
+      steady[Count.InstructionsFirst] + 10 * steady[Count.InstructionsMiddle]
+    var unsteady = takeBaseline(PATH_PROGRAM, FLAGS_GUARD & " -d:is_unsteady")
+    unsteady.flags = BEFORE.flags
+    let verdict = compare(BEFORE, unsteady)
+    check verdict.dearer.allIt(it.name == "answerKey of guarded") and verdict.cheaper.len == 0
+    check verdict.dearer.mapIt(it.count) == @[Count.Instructions, Count.InstructionsMost,
+      Count.BytesRead, Count.BytesWritten]
+
+
+  test "middle call is lower one of two that stand in middle, wherever each call stood":
+    let walked = BEFORE.find("walkFar of guarded").counts  # 3 steps, then 9, 5, 11 and 7.
+    check walked[Count.InstructionsFirst] < walked[Count.InstructionsMiddle]
+    check walked[Count.InstructionsMiddle] - walked[Count.InstructionsFirst] ==
+      walked[Count.InstructionsMost] - walked[Count.InstructionsMiddle]
+
+
+  test "routine that ran once tells no call apart, since its whole count says as much":
+    let once = BEFORE.find("countUp of guarded").counts
+    check once[Count.Calls] == 1 and once[Count.Instructions] > 0
+    for count in Count.InstructionsFirst..Count.InstructionsMost: check once[count] == 0
 
 
   test "routines of one name stand by order of source, also past tenth":

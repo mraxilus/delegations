@@ -14,6 +14,11 @@
 ##       Over 124 calls of 1 to 70,000 bytes, with nine sets of features hidden from C library,
 ##           bytes moved by up to 128 for each call, whatever its size (2026-12-25).
 ##       Instructions there moved by up to 95%, so nobody holds them.
+##   Three counts tell slow call apart from slow routine: first, middle and dearest call (#1949).
+##     One call in ten that does more leaves middle one as it was, and person still feels it.
+##     First stands apart, since it can fill what later ones read, and would hide slow later one.
+##     They count instructions alone, and in program itself, so they take no band either.
+##     Cost: calls must take equal input, else dearest one tells of its input.
 ##   Build is part of baseline, and count of other build is told as such, and never compared.
 ##   Compiler of C limits its work over whole file, so new probe can move count of old one.
 ##     Two flags of guard keep gcc from that, in 21 programs that were generated for it.
@@ -39,7 +44,10 @@ const
 
 type
   Count* {.pure.} = enum  ## Define what guard holds of each routine, with what it calls.
-    Calls, Instructions, BytesRead, BytesWritten,  # in program itself, without allocator
+    Calls, Instructions,  # in program itself, without allocator
+    InstructionsFirst,  # of first call, which can do work that no later one repeats
+    InstructionsMiddle, InstructionsMost,  # of middle call and of dearest one, first left out
+    BytesRead, BytesWritten,  # in program itself too
     CallsAllocator,  # into allocator of Nim, whose own work hangs on whole program
     CallsLibrary, BytesReadLibrary, BytesWrittenLibrary  # into shared libraries, and there
 
@@ -68,12 +76,26 @@ type
 
 #[ Counts ]#
 
+func splitCalls(each: seq[int]): tuple[first, middle, most: int] =
+  ## Give work of first call, then of middle and of dearest one of all later calls.
+  ##   Routine that ran once gives zeros, since its whole count says as much already.
+  ##   Of even number of calls, lower of two middle ones counts, so figure is that of call that ran.
+  if each.len < 2: return
+  let later = each[1..^1].sorted
+  (each[0], later[(later.len-1) div 2], later[^1])
+
+
 func toCounts(share: Share): array[Count, int] =
   ## Split what routine cost into part of program itself, of its allocator and of libraries.
-  let (whole, shared, allocator) = (share.whole, share.shared, share.allocator)
+  let
+    (whole, shared, allocator) = (share.whole, share.shared, share.allocator)
+    (first, middle, most) = share.instructions_each.splitCalls
   [
     Calls: share.calls,
     Instructions: whole.instructions - shared.instructions - allocator.instructions,
+    InstructionsFirst: first,
+    InstructionsMiddle: middle,
+    InstructionsMost: most,
     BytesRead: whole.bytes_read - shared.bytes_read - allocator.bytes_read,
     BytesWritten: whole.bytes_written - shared.bytes_written - allocator.bytes_written,
     CallsAllocator: share.calls_allocator,
@@ -208,10 +230,13 @@ const COSTS* = Baseline(  ## Hold build, then each routine.
     result.add "  " & part & ": " & text.quoted("    ") & ",\n"
   result.add "  costs: @[\n"
   for cost in baseline.costs:
-    result.add "    Cost(name: " & cost.name.quoted("") & ", counts: ["
+    result.add "    Cost(name: " & cost.name.quoted("") & ", counts: [\n"
+    var line = ""
     for count in Count:
-      if count in {Count.Calls, Count.CallsAllocator}: result.add "\n      "
-      result.add $count & ": " & insertSep($cost.counts[count], '_') &
-        (if count == Count.high: "]),\n" else: ",")
-      if count notin {Count.BytesWritten, Count.high}: result.add " "
+      let part = $count & ": " & insertSep($cost.counts[count], '_') & ","
+      if line.len + part.len >= WIDTH_LINE - 6:
+        result.add "      " & line.strip & "\n"
+        line = ""
+      line.add part & " "
+    result.add "      " & line.strip & "\n    ]),\n"
   result.add "  ],\n)\n"
