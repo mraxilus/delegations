@@ -660,6 +660,13 @@ func beforeSu(reader: ReaderLive, start: int): int =
     dec k
 
 
+func judgedMost(reader: ReaderLive, judged: int): int =
+  ## jarco lo traji be fi `judged` .e le stuzi poi ro jgena poi pu se jmina cu ralte ke'a
+  ##   .i ro nu jmina pa jgena cu pilno le jalge
+  result = judged
+  if reader.items.len > 0: result = max(result, reader.items[^1].judged_most)
+
+
 func judgedBefore(reader: ReaderLive, start: int): int =
   ## jarco lo stuzi poi na se lidne `start` zi'e poi no jgena poi lidne ke'a cu ckini lo valsi poi
   ##     na lidne ke'a
@@ -981,9 +988,7 @@ func addItems(
     let line = children[k].toNif(region.reading) & "\n"
     reader.nif.add line
     change.text.add line
-    item.judged_most = item.judged
-    if reader.items.len > 0:
-      item.judged_most = max(item.judged_most, reader.items[^1].judged_most)
+    item.judged_most = reader.judgedMost(item.judged)
     reader.items.add item
   for m in count ..< order.len: change.tail.add children[order[m]].toNif(region.reading) & "\n"
   when IS_TIMED:
@@ -1100,8 +1105,7 @@ func addRest(reader: var ReaderLive, first: int): ChangeNif =
       )
       line = Node(is_terminal: true, at: 0).toNif(ended) & "\n"
     reader.items.add ItemLive(start: start, offset: reader.nif.len, held: -1, start_reading: start,
-      is_terminal: true, judged: start,
-      judged_most: max(start, if reader.items.len > 0: reader.items[^1].judged_most else: 0))
+      is_terminal: true, judged: start, judged_most: reader.judgedMost(start))
     reader.nif.add line
     result.text.add line
   reader.start_tail = reader.ending
@@ -1356,9 +1360,7 @@ func rejoin(
     items[n].offset = offset
     offset = reader.nif.find('\n', offset) + 1
     items[n].judged += shift
-    items[n].judged_most = items[n].judged
-    if reader.items.len > 0:
-      items[n].judged_most = max(items[n].judged_most, reader.items[^1].judged_most)
+    items[n].judged_most = reader.judgedMost(items[n].judged)
     reader.items.add move(items[n])
 
 
