@@ -4427,19 +4427,20 @@ reads the line on the next step too.
 message. The case that set the row stood before the calls of its turn: `Good request, and it touches
 every project.`
 
-- A sentence praises where it opens in one of four forms: `Good, that changes it`, `That is a fair
-  point`, `Your upload is perfect` and `You are right`. Thanks report too.
+- A sentence praises by the words that open it, as `Good, that changes it`, `That is a fair point`,
+  `Your upload is perfect` or `You are right`. Thanks report too, and `Thanks to the cache` passes.
 - Choice: `right`, `correct`, `fair` and `valid` also say that a claim holds. So `Your draft is
   right` is news and passes, and `Your concern is valid` reports.
-- Choice: a verdict on work passes, as `The review is good`. So does each sentence that opens with
-  `The`, since `The right choice is b` recommends.
+- Choice: a verdict on work passes, as `The review is good`. So do a question, a quote and a
+  recommendation, as `The right choice is b` and `A good plan is b`. So does a verdict with a limit.
 - Measured on 2026-12-27 over 1,408 texts of one curator since 2026-12-19, and 73 texts of other
-  delegates: 5 findings and 2. A read found praise or thanks in each one.
-- Cost: praise in other words passes, as `I like that`. A word of praise that reacts to a result
-  reports, as `Good: all tests pass`. A post on GitHub and the caption of a file go unread.
+  delegates: 5 findings and 2. A read by hand found praise or thanks in each one.
+- Costs, where praise passes: other words, as `I like that` or `Well spotted`, and another order, as
+  `The request is good`. A post on GitHub and the caption of a file go unread.
+- Cost: a word of praise for a result reports, as `Good: all tests pass`.
 - Rejected: the first sentence of each text alone, which misses one of those 7.
-- Verified by `suites/test_hooks.nim`, over the seven recorded texts and each word of the lists, and
-  through `verdictStop` for a delegate and for the coordinator.
+- Verified by `suites/test_hooks.nim`, over the seven recorded texts, each word of the six lists
+  and the forms that pass. It drives `verdictStop` for a delegate and for the coordinator.
 
 **`stop` names each article and duty of the closing message that has no description beside it.**
 A reference is `X.9`, after `Article` or not, or `duty 3`. It passes inside parentheses after a
