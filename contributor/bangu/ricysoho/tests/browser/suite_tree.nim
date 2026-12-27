@@ -14,7 +14,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, math, options, sequtils, strutils]
+import std/[asyncjs, jsffi, math, options, random, sequtils, strutils]
 
 import ../../src/browser/[captions, pace, speed, tree, tree_page]
 import ../../src/ricysoho/[prose, terms]
@@ -61,6 +61,29 @@ const  # lo stodi pe le cipra
   COUNT_BLOCK = 200
     ## lo ni pa clani ju'agri cu vasru jufra
     ##   .i le ju'agri cu clani zmadu le spisa poi le papri cu na pixra ca lo nu ri se tcidu
+  LETTERS_FIRST = "do sutra .i "
+    ## lo lerfu poi se ciska bu'u le krasi be pa clani ju'agri
+    ##   .i zo sutra cu cfari lo lerfu be zo su
+  TOUCHED_LETTER_MOST = 3
+    ## lo ni lo linji be fi `NIF` cu se pixra za'u re'u ca lo nu pa lerfu cu se ciska
+    ##   .i pa valsi poi se to'e curmi cu fendi pa jufra ci linji
+  READ_LETTER_MOST = 100
+    ## lo ni lo stuzi cu se tcidu ca lo nu pa lerfu cu se ciska
+    ##   .i ca lo nu le cipra cu se jmina kei le traji namcu cu du li 33
+  SEED_EDITED = 1917  ## lo tsiju be lo cunso nu galfi
+  COUNT_EDITED = 24  ## lo ni pa selci'a cu se galfi
+  COUNT_COMPARED_LEAST = 600
+    ## lo klani be lo jufra poi se pixra re roi gi'e se karbi
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 662
+  PIECES_EDITED = ["", "a", " ", " .i ", " to ", " toi ", " su ", " klama do", "xyzzq "]
+    ## lo spisa poi basti pa pagbu be pa selci'a
+    ##   .i le kunti cu sinxa lo nu vimcu
+  TEXT_UNFINISHED = "mi klama le "
+    ## pa jufra poi na mulno
+    ##   .i lo bavla'i jufra cu binxo lo krinu be lo nu ri srera
+  TEXT_EDITED = "mi klama le zarci .i do cu cu cadzu .i coi do .i lu mi klama li'u cu se cusku " &
+      ".i mi si do sipna .i lo gerku cu blabi .i mi klama le"
+    ## pa selci'a poi vasru lo srera .e lo nu vimcu .e lo nu sitna
   TEXT_CLOCKED = "mi klama le zarci\n\ndo cadzu .i la .alis. cu cusku lu coi li'u\n\nko sipna"
     ## pa selci'a poi vasru ci ju'agri
     ##   .i ro valsi pe le vi selci'a cu sepli ro drata
@@ -352,6 +375,39 @@ proc countReads(): int {.importjs: "(window.timeHeld.reads)".}
 proc countDraws(): int {.importjs: "(window.timeHeld.draws)".}
   ## le te kancu be lo jufra poi pu se pixra
   ##   .i lo korbi be `JS`
+proc deleted() {.importjs: "document.execCommand('delete')".}
+  ## vimcu le se cuxna selci'a ta'i lo nu le prenu cu danre lo batke pe le skami
+  ##   .i lo korbi be `JS`
+proc watchParts() {.importjs: """(function() {
+  var touched = new Set();
+  var take = function(records) {
+    records.forEach(function(record) {
+      var host = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      var nodes = Array.from(record.addedNodes).concat(Array.from(record.removedNodes));
+      nodes.concat(host ? [host.closest('.part')] : []).forEach(function(node) {
+        if (node && node.classList && node.classList.contains('part')) touched.add(node);
+      });
+    });
+  };
+  var watch = new MutationObserver(take);
+  watch.observe(document.getElementById('tree'),
+    {childList: true, subtree: true, characterData: true});
+  window.takeParts = function() {
+    take(watch.takeRecords());
+    var places = Array.from(touched).map(function(part) { return part.place; });
+    touched.clear();
+    return places;
+  };
+  window.leaveParts = function() { watch.disconnect(); };
+})()""".}
+  ## co'a zgana ro jufra poi le papri cu galfi le pixra be ke'a
+  ##   .i lo korbi be `JS`
+proc takeParts(): seq[int] {.importjs: "window.takeParts()".}
+  ## le stuna'u be ro jufra poi le pixra be ke'a cu cenba ba le romoi nu cpacu la'e di'u
+  ##   .i lo korbi be `JS`
+proc leaveParts() {.importjs: "window.leaveParts()".}
+  ## co'u zgana
+  ##   .i lo korbi be `JS`
 
 
 proc settled() {.async.} =
@@ -548,12 +604,20 @@ proc checkSpeed() {.async.} =
   await checkShown(words)
 
   # lo nu sisti
+  #   .i le cipra cu curmi ro valsi lo nu klama
+  #   .i ki'u bo pa nu danre le batke ba lo nu le romoi valsi cu klama cu cfari pa cnino nu benji
+  holdTime(0, 0)
+  freeTime(true)
   byId("stream").click()
-  while queryAll(".times .draws").len < COUNT_STOPPED + 1: await nextFrame()
+  for n in 1 .. COUNT_STOPPED:
+    if n > 1: arriveNext()
+    while wordsTimes(".times .tip b") != words[0 ..< n]: await nextFrame()
   byId("stream").click()
+  arriveNext()
   await settled()
+  restoreTime()
   let stopped = wordsTimes(".times .tip b")
-  expectThat stopped.len >= COUNT_STOPPED and stopped == words[0 ..< stopped.len],
+  expectThat stopped == words[0 ..< COUNT_STOPPED],
       "le nu sisti na vimcu le temci pe lo valsi poi pu se benji .i ku'i `" & stopped.join(" ") &
       "`"
 
@@ -566,7 +630,9 @@ proc checkSpeed() {.async.} =
   await pressedStream()
   expectThat clocked() == count_closed + 3 and countTimed() == count_timed and
       $times.textContent.to(cstring) == "",
-      "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci"
+      "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci .i " &
+      "ku'i tcidu le junla " & $(clocked() - count_closed) & " roi gi'e cpacu " &
+      $(countTimed() - count_timed) & " temci gi'e vasru `" & $times.textContent.to(cstring) & "`"
 
   # pa clani ju'agri cu nitcu so'i spisa
   #   .i ku'i le tricu na se pixra ca ro spisa ca lo nu rapli
@@ -998,6 +1064,126 @@ proc checkStatements() {.async.} =
   await folded()
 
 
+proc partsNear(): Future[seq[string]] {.async.} =
+  ## le pixra be ro jufra ca lo nu le krasi be le papri cu se viska
+  ##   .i lo jufra poi na se pixra cu kunti
+  WINDOW.scrollTo(0, 0)
+  for _ in 0 ..< FRAMES_HELD: await nextFrame()
+  var shown: seq[string]
+  for host in queryAll(".part"):
+    let is_drawn = not host.firstElementChild.isNull
+    shown.add (if is_drawn: $bared(host.innerHTML.to(cstring)) else: "")
+  result = shown
+
+
+proc edited(first, last: int, piece: string) =
+  ## basti pa pagbu be le selci'a ta'i lo nu le prenu cu ciska
+  ##   .i le selci'a cu vasru no lerfu poi zmadu pa me `byte`
+  byId("source").focus()
+  byId("source").setSelectionRange(first, last)
+  if piece.len > 0: inserted(cstring(piece))
+  elif last > first: deleted()
+
+
+proc checkEdits() {.async.} =
+  ## cipra lo nu galfi pa ju'agri poi pu se tcidu
+  let
+    field = byId("source")
+    block_long = repeat("mi klama le zarci .i ", COUNT_BLOCK) & "do sipna"
+  await given(block_long)
+  discard await partsNear()
+
+  # pa lerfu cu galfi pa jufra .a re jufra
+  let hosts = queryAll(".part")
+  var
+    touched: seq[seq[int]]
+    reads: seq[int]
+  watchParts()
+  for k, letter in LETTERS_FIRST:
+    let count_read = countRead()
+    # le samtci cu denpa lo nu cusku le stuzi be ro jufra
+    #   .i ki'u bo pa jufra poi cenba le ni sraji cu muvdu ro bavla'i jufra
+    holdEntries()
+    edited(k, k, $letter)
+    await settled()
+    touched.add takeParts()
+    reads.add countRead() - count_read
+    discard giveEntries()
+    discard takeParts()
+  let after = queryAll(".part")
+  expectThat after.len == hosts.len + 1,
+      "pa cnino jufra cu zvati .i ku'i " & $(after.len - hosts.len) & " cnino jufra cu zvati"
+  var count_kept = 0
+  for k in 1 ..< min(hosts.len, after.len - 1):
+    if hosts[k] == after[k+1]: inc count_kept
+  expectThat count_kept == hosts.len - 1,
+      "ro jufra poi se lidne le se galfi cu ralte le dacti be vo'a .i ku'i " & $count_kept &
+      " jufra cu ralte ri"
+  expectThat touched.allIt(it.len in 1 .. TOUCHED_LETTER_MOST),
+      "pa lerfu cu galfi le pixra be pa jufra .i ku'i galfi " & $touched & " jufra"
+  expectThat max(reads) <= READ_LETTER_MOST,
+      "pa lerfu cu rinka lo nu tcidu pa jufra .i ku'i rinka lo nu tcidu " & $reads & " me `byte`"
+
+  # lo jufra poi se lidne pa clani se jmina cu stali ca lo nu ri se tcidu
+  let middle = ($field.value.to(cstring)).len div 2
+  var count_least = after.len
+  let watch = watched(byId("tree"), proc() =
+    count_least = min(count_least, after.countIt(it.isConnected.to(bool))))
+  edited(middle, middle, " .i " & block_long & " .i ")
+  await settled()
+  watch.disconnect()
+  leaveParts()
+  expectThat count_least >= after.len - 2,
+      "lo jufra poi na se galfi cu stali ca lo nu pa clani se jmina cu se tcidu .i ku'i " &
+      $count_least & " lo " & $after.len & " jufra cu stali"
+
+  # lo bavla'i jufra cu galfi lo du'u xu kau le pu jufra cu srera gi'e na galfi `NIF` pe ri
+  await given(TEXT_UNFINISHED)
+  for (first, last, piece, count) in [(TEXT_UNFINISHED.len, TEXT_UNFINISHED.len, "i ko", 1),
+      (TEXT_UNFINISHED.len, TEXT_UNFINISHED.len + 4, "", 0)]:
+    edited(first, last, piece)
+    await settled()
+    let counts = (queryAll(".fault.manual").len, queryAll(".fault.incomplete").len)
+    expectThat counts == (count, 1 - count),
+        "le se jdice be `" & TEXT_UNFINISHED & "` cu cenba ca lo nu `i ko` cu klama ja cliva " &
+        ".i ku'i " & $counts[0] & " srera .e " & $counts[1] & " jufra poi na mulno cu zvati"
+
+  # ro se galfi cu mintu pa cnino selci'a
+  var count_compared = 0
+  for form in Form:
+    byId(cstring("form-" & $form)).click()
+    await given("")
+    await given(TEXT_EDITED)
+    var
+      rng = initRand(SEED_EDITED)
+      seen: seq[tuple[text, nif: string, parts: seq[string]]]
+    for _ in 0 ..< COUNT_EDITED:
+      let
+        length = ($field.value.to(cstring)).len
+        first = rng.rand(length)
+      edited(first, min(length, first + rng.rand(6)), PIECES_EDITED[rng.rand(PIECES_EDITED.high)])
+      await settled()
+      let parts = await partsNear()
+      seen.add ($field.value.to(cstring), nifs(), parts)
+    for (text, nif, parts) in seen:
+      await given("")
+      await given(text)
+      expectThat nifs() == nif, "`NIF` pe `" & text & "` cu mintu ba lo nu galfi"
+      let fresh = await partsNear()
+      expectThat fresh.len == parts.len and fresh.len > 0,
+          "`" & text & "` cu vasru " & $fresh.len & " jufra .i ku'i vasru " & $parts.len & " jufra"
+      # le ni pa jufra poi na se pixra cu sraji cu jalge lo purci
+      for k in 0 ..< min(fresh.len, parts.len):
+        if fresh[k].len == 0 or parts[k].len == 0: continue
+        inc count_compared
+        expectThat fresh[k] == parts[k],
+            "le " & $k & " moi jufra pe `" & text & "` cu mintu ba lo nu galfi bu'u le tarmi " &
+            "po'u `" & $form & "` .i ku'i\n`" & parts[k] & "`\ncu basti\n`" & fresh[k] & "`"
+  expectThat count_compared >= COUNT_COMPARED_LEAST,
+      "su'o " & $COUNT_COMPARED_LEAST & " jufra cu se karbi .i ku'i " & $count_compared
+  byId("form-bars").click()
+
+
 proc runSuite() {.async.} =
   ## pilno ro cipra ta'i lo porsi gi'e cusku le jalge
   ##   .i ro cipra cu pilno pa papri
@@ -1110,6 +1296,8 @@ proc runSuite() {.async.} =
   ended "Time of each word runs from when it was due to its tree, by a clock that the test moves"
   await checkStatements()
   ended "Times of a text add up, whatever the person does while it is read"
+  await checkEdits()
+  ended "Edit of a text read before draws what it changes alone, and ends as a fresh text does"
 
   # pa nu sitna poi na se fanmo ca lo nu benji
   #   .i le papri cilta po'o cu kancu ro stuzi poi se tcidu

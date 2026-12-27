@@ -11,6 +11,8 @@
 ##   | `toParts`     | ro jufra be pa ju'agri                                                      |
 ##   | `settle`      | le fanmo be ro linji be fi `NIF` be'o poi stodi                             |
 ##   | `renew`       | lo nu basti lo jufra poi pa cenba cu galfi ke'a po'o                        |
+##   | `Renewal`     | le jalge be `renew`                                                         |
+##   | `origins`     | le pu stuzi be ro jufra poi stali                                           |
 ##   | `bounds`      | le stuzi be ro jufra be pa ju'agri                                          |
 ##   | `toHtmlBars`  | lo valsi .e lo linji poi cnita ke'a                                         |
 ##   | `labels`      | le stuzi be ro cmene be lo linji                                            |
@@ -18,7 +20,9 @@
 ##   | `toHtmlFaults`| lo srera .e lo notci pe pa jufra                                            |
 ##   | `paragraphs`  | le stuzi be ro ju'agri                                                      |
 ##   | `shared`      | lo ni re selci'a cu dunli bu'u le krasi                                     |
+##   | `sharedEnd`   | lo ni re selci'a cu dunli bu'u le fanmo                                     |
 ##   | `kept`        | lo ni re liste cu dunli bu'u le krasi .e le fanmo                           |
+##   | `countBehind` | lo ni lo romoi jufra cu stali ca lo nu tcidu pa se galfi                    |
 ##   | `isEdited`    | xu pa selci'a cu jalge be lo nu galfi pa drata                              |
 ##   |---------------|-----------------------------------------------------------------------------|
 ##
@@ -61,6 +65,13 @@ type  # lo klesi pe lo pixra
     words*: seq[WordShown]
     layers*: Layers
     faults*: seq[Fault]
+
+  Renewal* = object
+    ## le jalge be lo nu `renew` cu basti lo jufra
+    ##   .i lo cnino jufra cu zvati le jbini be le re girzu be lo jufra poi stali
+    stay*: int  ## lo ni lo jufra cu stali bu'u le krasi
+    fresh*: int  ## lo ni lo jufra cu cnino
+    judged*: seq[int]  ## le stuna'u be ro jufra poi stali gi'e vasru lo drata srera
 
 
 const  # lo stodi pe lo pixra
@@ -220,31 +231,94 @@ func settle*[T: string | cstring](ends: var seq[int], at: int, lines: openArray[
   for line in lines: ends.add (if ends.len > 0: ends[^1] else: HEADER.len) + line.len + 1
 
 
-func renew*(parts: var seq[Part], ahead: int, lines: openArray[string]): int =
-  ## basti ro jufra poi lidne no lo pamoi be `ahead` ku'o lo jufra poi `lines` cu krasi ke'a
-  ##   .i dunda le klani be lo jufra poi stali bu'u le krasi be `parts`
+func startLast(parts: openArray[Part]): int =
+  ## le stuzi be le romoi valsi be ro `parts`
+  ##   .i li -1 va'o lo nu no valsi cu zvati
+  result = -1
+  for k in 0 ..< parts.len:
+    if parts[k].words.len > 0: result = max(result, parts[k].words[^1].start)
+
+
+func moveBy(part: var Part, bytes: int) =
+  ## jmina `bytes` ro stuzi be pa jufra
+  ##   .i le tricu .e ro srera cu stali
+  part.nif = part.nif.shifted(bytes)
+  for w in 0 ..< part.words.len:
+    part.words[w].start += bytes
+    part.words[w].finish += bytes
+
+
+func renew*(
+    parts: var seq[Part], ahead: int, lines: openArray[string], behind = 0, shift = 0
+): Renewal =
+  ## basti ro jufra poi lidne no lo pamoi be `ahead` gi'e se lidne no lo romoi be `behind` ku'o lo
+  ##     jufra poi `lines` cu krasi ke'a
+  ##   .i ro stuzi be ro jufra poi se lidne le se basti cu se jmina `shift`
+  ##   .i pa jufra cu stali va'o lo nu `NIF` pe ri na cenba .a lo nu ro stuzi po'o cu cenba
   ##   .i ro linji be fi `NIF` cu vasru pa jufra
   ##   .i ro jufra poi stali cu na se tcidu za'u re'u
   ##   .i se ki'u bo le jdima be pa valsi cu na ckini le ni le ju'agri cu clani
-  result = ahead
-  while result - ahead < lines.len and result < parts.len and parts[result].isFixed and
-      parts[result].nif == lines[result-ahead]:
-    inc result
-  parts.setLen(result)
+  ##
+  ## ni'o lo du'u xu kau pa jufra cu srera cu ka'e jalge lo bavla'i valsi to `isFixed` toi
+  ##   .i se ki'u bo ro jufra poi stali gi'e na stodi cu se jdice za'u re'u
+  var
+    first = ahead  # le stuna'u be le pamoi jufra poi se basti
+    last = parts.len - behind  # le stuna'u be le pamoi jufra poi se lidne ro se basti
+    count = lines.len  # lo ni lo linji cu lidne ro linji poi krasi pa jufra poi stali
+  while first < last and first - ahead < lines.len and parts[first].nif == lines[first - ahead]:
+    inc first
+  while last > first and count > first - ahead and
+      parts[last - 1].nif.shifted(shift) == lines[count - 1]:
+    dec last
+    dec count
+  if shift != 0:
+    for k in last ..< parts.len: parts[k].moveBy(shift)
+
+  # ro cnino linji cu se tcidu
   var
     trees: seq[Node]
     terminals: seq[seq[TerminalNif]]
-    start_last = -1
-  for k in 0 ..< parts.len:
-    if parts[k].words.len > 0: start_last = max(start_last, parts[k].words[^1].start)
-  for k in result - ahead ..< lines.len:
+    start_last = max(parts.toOpenArray(0, first - 1).startLast,
+        parts.toOpenArray(last, parts.high).startLast)
+  for k in first - ahead ..< count:
     let module = (VERSION & "\n" & lines[k]).readModule
     var read: seq[TerminalNif]
     trees.add module.toTree(module.roots[^1], read)
     start_last = max(start_last, read.startLast)
     terminals.add read
+  var
+    kept: seq[Part]  # ro jufra poi se lidne ro se basti
+    judged: seq[int]
+  for k in last ..< parts.len: kept.add move(parts[k])
+  parts.setLen(first)
   for k in 0 ..< trees.len:
-    parts.add toPart(lines[result-ahead+k], trees[k], terminals[k], start_last)
+    parts.add toPart(lines[first - ahead + k], trees[k], terminals[k], start_last)
+  for k in 0 ..< kept.len: parts.add move(kept[k])
+
+  # ro stali poi na stodi cu se jdice za'u re'u
+  for k in 0 ..< parts.len:
+    if k in first ..< first + trees.len or parts[k].isFixed: continue
+    let module = (VERSION & "\n" & parts[k].nif).readModule
+    var read: seq[TerminalNif]
+    let
+      tree = module.toTree(module.roots[^1], read)
+      part = toPart(parts[k].nif, tree, read, start_last)
+    if part.faults == parts[k].faults: continue
+    parts[k] = part
+    judged.add k
+  Renewal(stay: first, fresh: trees.len, judged: judged)
+
+
+func origins*(renewal: Renewal, count_before, count: int): seq[int] =
+  ## le pu stuna'u be ro jufra poi stali
+  ##   .i li -1 cu sinxa pa cnino jufra
+  ##   .i `count_before` cu kancu le jufra pu lo nu basti
+  ##   .i `count` cu kancu le jufra ba lo nu basti
+  for k in 0 ..< count:
+    result.add(
+      if k < renewal.stay: k
+      elif k < renewal.stay + renewal.fresh: -1
+      else: k - count + count_before)
 
 
 func toParts*(nif: string): seq[Part] =
@@ -519,6 +593,15 @@ func shared*(a, b: string): int =
       (result < b.len and (ord(b[result]) and 0xC0) == 0x80)): dec result
 
 
+func sharedEnd*(a, b: string, ahead: int): int =
+  ## lo ni re selci'a cu dunli bu'u le fanmo ta'i `UTF-8`
+  ##   .i ro lerfu poi lidne `ahead` na se kancu
+  ##   .i le jalge cu no roi fendi pa lerfu
+  let most = min(a.len, b.len) - ahead
+  while result < most and a[^(result + 1)] == b[^(result + 1)]: inc result
+  while result > 0 and (ord(a[^result]) and 0xC0) == 0x80: dec result
+
+
 func kept*(before, after: openArray[string]): tuple[ahead, behind: int] =
   ## lo ni re liste be lo ju'agri cu dunli bu'u le krasi .e le fanmo
   ##   .i no ju'agri cu se kancu re roi
@@ -528,6 +611,19 @@ func kept*(before, after: openArray[string]): tuple[ahead, behind: int] =
       before[before.high - result.behind] == after[after.high - result.behind]: inc result.behind
 
 
+func countBehind*(
+    parts: openArray[Part], bounds: openArray[Slice[int]], before, after: string, finish: int
+): int =
+  ## lo ni lo romoi jufra cu stali va'o lo nu `after` cu basti `before` gi'e na mulno se tcidu
+  ##   .i `parts` .e `bounds` cu krasi `before`
+  ##   .i le genturfa'i cu pu tcidu `after` bi'o `finish` po'o
+  ##   .i pa jufra cu se kancu va'o lo nu ro lerfu be ri cu dunli kei .e lo nu ri na lidne `finish`
+  ##   .i ku'i pa jufra poi vasru no valsi cu sisti lo nu kancu
+  let limit = max(before.len - sharedEnd(before, after, 0), finish - (after.len - before.len))
+  while result < parts.len and parts[^(result + 1)].words.len > 0 and
+      bounds[^(result + 1)].a >= limit: inc result
+
+
 func isEdited*(before, after: string): bool =
   ## xu `after` cu jalge be lo nu le prenu cu galfi `before`
   ##   .i le re selci'a cu dunli bu'u su'o le xadba be le cmalu
@@ -535,6 +631,4 @@ func isEdited*(before, after: string): bool =
   let
     least = min(before.len, after.len)
     ahead = shared(before, after)
-  var behind = 0
-  while behind < least - ahead and before[^(behind + 1)] == after[^(behind + 1)]: inc behind
-  2 * (ahead + behind) >= least
+  2 * (ahead + sharedEnd(before, after, ahead)) >= least

@@ -3805,15 +3805,31 @@ ni'o **`rewind` vimcu ro stuzi poi na lidne pa stuzi gi'e dunda le cenba be `NIF
       Verified by `suites/test_live.nim`.
   .i ji'a le nu katna cu rapkra lo selci'a poi lo fanmo be ke'a pu se tcidu
 
-ni'o le tcidu cu raptcidu le romoi re jufra poi lidne le stuzi
+ni'o le tcidu cu raptcidu le romoi jufra poi cfari pu le stuzi
+  .i lo jufra poi lidne ri cu stali
   .i ki'u bo pa jufra cu selbe'i fi `NIF` ca lo nu le bavla'i jufra cu cfari
   .i va'o lo nu le nu katna cu vimcu pa boi zo su kei le tcidu cu raptcidu ro selci'a poi zo su pu
       fanmo ke'a
+  .i la'e di'u jetnu ji'a va'o lo nu zo su stali gi'e selraptcidu
+  .i ki'u bo le bavla'i valsi cu ka'e sitna zo su
   .i le cipra cu katna 120 selci'a bu'u lo cunso stuzi gi'e karbi `NIF` le te tcidu be pa cnino
       tcidu
-  .i lo clani nu sisku de'i `2026-12-25` cu karbi fi 375813 nu katna be 27000 selci'a gi'e facki no
-      srera
-  .i su'o selci'a cu claxu lo kunti
+
+ni'o **va'o lo nu pa valsi poi se vimcu gi'a se to'e curmi le javni cu selraptcidu kei le tcidu cu
+    raptcidu ji'a le pamoi be ro valsi poi simsa ri** Verified by `suites/test_live.nim`.
+  .i ki'u bo pa valsi cu ka'e rinka lo nu pa valsi poi clani lidne ri cu se vimcu gi'a se to'e curmi
+      le javni
+  .i mupli fa `lo'u mi si le'u .i .i .i sa si sa`
+  .i lo nu vimcu le romoi valsi cu rinka lo nu le javni za'u re'u curmi zo lo'u
+  .i pa valsi poi zo sa vimcu ke'a cu ka'e sepli ri
+  .i ki'u bo pa valsi poi se to'e curmi cu ka'e zvati le jbini be le re valsi
+  .i jdima fa lo nu pa selci'a poi vasru re srera poi clani sepli cu mulno selraptcidu ca ro lerfu
+
+ni'o lo clani nu sisku de'i `2026-12-27` cu karbi fi 4889601 nu katna be lo cunso selci'a gi'e facki
+    no srera
+  .i lo srera pe lo pu javni cu fasnu pa roi ca lo jibni be 200000 nu katna
+  .i se ki'u bo ro javni pe `rewind` cu ponse pa nu cipra poi vasru pa stodi selci'a to
+      `CUTS_PINNED` .e `EDITS_PINNED` toi
   .i le nu sisku na cmima le cipra
 
 ni'o le tcidu cu raptcidu le krasi be le lerpoi poi le stuzi cu nenri ke'a
@@ -3823,6 +3839,67 @@ ni'o le tcidu cu raptcidu le krasi be le lerpoi poi le stuzi cu nenri ke'a
 
 ni'o se to'e cuxna fa lo nu ralte pa fukpi be le tcidu ba ro jufra
   .i ki'u bo `JavaScript` cu fukpi ro tricu pe pa tcidu
+
+## ni'o ni'o ni'o lo nu basti pa pagbu be lo jmive se ciska
+
+ni'o **`replace` cu basti pa pagbu be pa selci'a poi mulno se tcidu gi'e dunda le cenba be `NIF`**
+    to `#1917` toi
+  .i le tcidu cu tcidu le jufra poi cenba .e le pamoi valsi be le bavla'i jufra
+  .i ro jufra poi se lidne ri cu stali gi'e cenba lo stuzi be vo'a po'o
+  .i se ki'u bo lo ni lo stuzi cu se tcidu ca lo nu pa lerfu cu se ciska cu na ckini lo ni le
+      selci'a cu clani Verified by `suites/test_live.nim`.
+  .i le cipra cu ciska bu'u le krasi .e le fanmo be pa selci'a poi vasru 30 jufra .a 60 jufra .a
+      120 jufra
+  .i se to'e cuxna fa lo nu `rewind` cu katna le selci'a kei .e ba bo lo nu `push` cu tcidu ro
+      bavla'i jufra
+  .i ki'u bo ca la'e di'u pa lerfu bu'u le krasi cu nitcu pa temci poi ckini le ni le selci'a cu
+      clani
+
+ni'o **ba lo nu basti kei le tcidu cu ralte le mintu datni pe pa cnino tcidu be le cnino selci'a**
+    Verified by `suites/test_live.nim`.
+  .i se ki'u bo pa nu basti cu ka'e jersi pa drata
+  .i ku'i lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu ka'e frica
+  .i ki'u bo ri jalge ji'a lo ni ro spisa cu clani
+  .i lo clani nu sisku de'i `2026-12-27` cu karbi ba 5186344 nu basti gi'e facki no srera
+  .i ro cunso selci'a be le nu sisku cu ka'e vasru lo lerpoi poi na valsi
+  .i ki'u bo pa se vimcu valsi cu ka'e sepli zo sa po'o va'o lo nu ri zvati le jbini
+  .i lo srera poi se krasi la'e di'u cu fasnu re roi ca lo jibni be 1000000 nu basti
+  .i le nu sisku na cmima le cipra
+
+ni'o pa pu jufra cu stali va'o lo nu ci da jetnu
+  .i le pamoi valsi be ri cu krasi pa pagbu be le selci'a va'o ro prula'i to `isCutAt` toi
+  .i no kravla poi lidne ri cu denpa lo famvla
+  .i no valsi poi se lidne ri cu denpa lo pu valsi
+  .i mupli lo valsi poi denpa fa zo sa poi facki no sinxa
+  .i ro javni pe `replace` cu ponse pa nu cipra poi vasru pa stodi selci'a to `EDITS_PINNED` toi
+      Verified by `suites/test_live.nim`.
+
+ni'o **pa nu basti cu tcidu su'e lo jibni be 800 stuzi poi se lidne le cnino spisa** to
+    `BYTES_AHEAD_MOST` toi Verified by `suites/test_live.nim`.
+  .i ku'i pa jufra poi le jimte cu nenri ke'a cu mulno se tcidu
+  .i ki'u bo ri ka'e jorne gi'e sfaile lo nu tcidu ro bavla'i jufra
+  .i pa boi zo to poi se ciska bu'u le krasi cu ka'e cenba ro bavla'i jufra
+  .i ca la'e di'u le tcidu cu sisti pu le fanmo gi'e jarco le stuzi ta'i `finish` pe le cenba
+  .i ba bo `push` cu tcidu le selci'a poi se lidne ri ta'i lo spisa
+  .i se ki'u bo le papri cu ka'e spuda le prenu pu lo nu ro bavla'i jufra cu se tcidu
+  .i le namcu cu selru'a
+
+ni'o **jdima fa lo nu pa nu sitna poi na se fanmo .a pa valsi poi se to'e curmi cu ka'e rinka lo nu
+    tcidu lo pagbu poi darno**
+  .i mupli fa zo lu poi zo li'u na fanmo ke'a
+  .i ca la'e di'u pa mulno pagbu cu vasru ro le selci'a
+  .i mupli ji'a fa re valsi poi zo si vimcu ke'a gi'e clani sepli
+  .i ca la'e di'u pa lerfu poi se ciska bu'u le jbini cu rinka lo nu tcidu le selci'a bu'u le pamoi
+      valsi
+
+ni'o jdima fa lo nu pa cenba cu vasru `NIF` pe ro jufra poi stali
+  .i ki'u bo pa cenba cu basti `NIF` poi selkra pa stuzi
+  .i se ki'u bo le temci cu zenba ji'a ta'i lo ni le selci'a cu clani
+  .i ku'i ri cmalu to lu lo namcu pe le papri pe lo tricu li'u toi
+
+ni'o le selci'a poi `replace` cu galfi ke'a cu bilga lo ka vasru no pezli pe lo nu tavla
+  .i ki'u bo ro pezli cu ponse pa stuzi
+  .i no da cu cpedu lo nu galfi pa selci'a poi pu se tavla
 
 ## ni'o ni'o ni'o lo nu jmina lo pagbu
 
@@ -4094,8 +4171,8 @@ ni'o **`rebuild` cu ciska ro jgena lo stuzi poi ri ba stali ke'a**
 ## ni'o ni'o ni'o lo jmive se ciska ne'i lo samtci pe lo papri
 
 ni'o **`parseLojbanLive` jarco lo tcidu be lo mivyselci'a
-  .i le tcidu cu ponse `push` .e `finish` .e `nif`
-  .i ro le ci fancu cu jarco pa nupre**
+  .i le tcidu cu ponse `push` .e `rewind` .e `replace` .e `finish` .e `nif`
+  .i ro le mu fancu cu jarco pa nupre**
   .i va'o lo nu le papri cu dunda pa gunka kei lo nu tcidu cu fasnu ne'i le gunka
   .i se ki'u bo le papri cu denpa no roi
   .i va'o lo drata le samtci cu tcidu pa jufra ca ro nu `event loop` carna
@@ -4132,7 +4209,7 @@ ni'o se to'e cuxna fa lo nu tcidu ro pagbu ca pa nu carna
 ni'o **ro nupre pe pa pagbu cu jarco lo cenba pe le pagbu
   .i `nif` jarco lo selci'a be fi `NIF` be'o poi ca zasti
   .i `D1 c` pe `#859` cusku le re jufra**
-  .i le cenba cu du `{at, start, text, tail}`
+  .i le cenba cu du `{at, start, text, tail, finish}`
   .i `push` jarco le cenba ta'i le mintu ne'i `Nim`
   .i se ki'u bo lo temci poi jdima lo porsi be lo valsi be'o pe so'i cacra cu ckini le ni le porsi
       cu clani kei ta'i lo linji
@@ -4343,6 +4420,17 @@ ni'o **ro stodi jufra pe pa clani ju'agri cu se pixra ca lo nu ro drata cu se tc
   .i pa tordu ju'agri cu ralte le pu tricu ca lo nu se tcidu
   .i se ki'u bo no pixra cu canci ca ro nu ciska
   .i `renew` cu basti lo jufra poi pa cenba cu galfi ke'a po'o Verified by `suites/test_tree.nim`.
+
+ni'o **pa lerfu poi se ciska cu rinka lo nu le jufra poi cenba po'o cu se pixra** to `#1917` toi
+    Verified by `browser/suite_tree.nim`.
+  .i ro drata jufra cu ralte le dacti be vo'a ji'a va'o lo nu ri cenba lo stuzi be vo'a
+  .i ca lo nu pa clani se jmina cu se tcidu kei ro jufra poi se lidne ri cu stali
+      Verified by `browser/suite_tree.nim`.
+  .i ba lo nu galfi kei `NIF` .e le pixra cu mintu le me la'e di'u pe pa cnino selci'a
+      Verified by `browser/suite_tree.nim`.
+  .i jdima fa lo nu le pamoi lerfu poi se ciska ne'i pa drata ju'agri cu rinka lo nu ri mulno se
+      tcidu
+  .i ki'u bo le papri cu ponse pa genturfa'i po'o
 
 ni'o **ro jufra poi darno le se viska cu selci'a po'o** Verified by `browser/suite_tree.nim`.
   .i `IntersectionObserver` cu jungau le papri lo du'u ma kau jibni
@@ -5592,9 +5680,26 @@ ni'o le namcu cu se merli ne'i `Chromium 159.0.8154.112` de'i `2026-12-25`
 | `citri lo glibau` | 1797 | 0.21 s | 2.9 s | 65 ms |
 | `Alice` | 33601 | 0.21 s | 52 s | 105 ms |
 
-ni'o lo nu ciska pa lerfu ne'i le midju be la .alis. cu nitcu `77 ms`
-  .i le temci cu cfari ca lo nu ciska gi'e fanmo ca lo nu le papri cu pixra le cnino tricu
-  .i le papri cu kancu 15 lerfu
+ni'o le temci be lo nu ciska pa lerfu cu cfari ca lo nu ciska gi'e fanmo ca lo nu le papri cu pixra
+    le cnino tricu
+  .i ro namcu cu se merli ne'i le mintu `Chromium` de'i `2026-12-27` gi'e du le midju be 21 lerfu
+  .i le skami cu ponse vo pagbu be `Intel Xeon` be'o noi slilu `2.10 GHz`
+  .i `0318f022` cu tcidu gi'e pixra ro jufra poi se lidne le lerfu
+  .i `38941cc9` cu tcidu gi'e pixra le jufra poi cenba po'o
+  .i la .alis. cu se merli pa roi
+  .i ro drata cu se merli re roi
+
+| text | letter | `0318f022` | `38941cc9` |
+| --- | --- | --- | --- |
+| paragraph of 574 words | at its start | 239 ms, 236 ms | 48 ms, 46 ms |
+| paragraph of 574 words | at its end | 37 ms, 30 ms | 27 ms, 27 ms |
+| paragraph of 2870 words | at its start | 1188 ms, 1106 ms | 64 ms, 61 ms |
+| paragraph of 2870 words | at its end | 34 ms, 33 ms | 28 ms, 27 ms |
+| `Alice` | in its middle | 49 ms | 33 ms |
+
+ni'o le temci cu zenba ji'a ta'i lo ni le ju'agri cu clani
+  .i le temci pe 2870 valsi cu zmadu le temci pe 574 valsi fo `15 ms` ca lo nu ciska bu'u le krasi
+  .i ki'u bo le genturfa'i cu benji `NIF` pe ro jufra poi se lidne le lerfu
 
 ni'o ca lo nu benji la .gendlin. kei le midju valsi cu nitcu `16 ms`
   .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le papri cu pixra le valsi

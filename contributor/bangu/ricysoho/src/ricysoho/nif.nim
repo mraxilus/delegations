@@ -15,6 +15,8 @@
 ##   |               | .i le tricu cu pagbu lo se tcidu gi'a selrapyzba                    |
 ##   |               | .i ro valsi cu zvati lo stuzi pe vo'a                               |
 ##   | `toNifParts`  | lo selci'a be fi `NIF` be'o poi vasru lo jgena pe ro pagbu          |
+##   | `shifted`     | `NIF` poi pa namcu cu se jmina ro stuzi pe ke'a                     |
+##   | `addShifted`  | le jalge be `shifted` be'o poi se jmina pa lerpoi                   |
 ##   |---------------|---------------------------------------------------------------------|
 ##
 ## ni'o `(.nif27)` noi minde cu krasi lo selci'a be fi `NIF` gi'e se lidne no stuzi
@@ -559,3 +561,51 @@ func toNif*(trees: openArray[Node], leaves: LeavesNif): string =
   for k in 0 ..< trees.len:
     result.addNode(trees[k], leaves)
     result.add '\n'
+
+
+func addShifted*(text: var string, nif: string, first, bytes: int) =
+  ## jmina le selci'a be fi `NIF` be'o poi se lidne `first` gi'e jmina `bytes` ro stuzi pe ri
+  ##   .i se ki'u bo lo jufra na se tcidu za'u re'u ca lo nu lo selci'a poi lidne ri cu cenba lo ka
+  ##       clani
+  ##   .i lo remei be lo lamji namcu cu stuzi va'o po'o lo nu lo lerpoi cu se lidne ri .a lo nu
+  ##       `srera` cu lidne ri
+  ##   .i ro drata namcu cu stali mu'u lo namcu pe lo javni .e lo temci pe lo pezli pe lo nu tavla
+  const opening_error = "(" & TAG_ERROR  # le selci'a poi lidne le stuzi pe pa srejge
+  func readNumber(at: var int): int =
+    ## tcidu pa namcu poi cfari bu'u `at`
+    ##   .i `at` ba se lidne le namcu
+    while at < nif.len and nif[at] in Digits:
+      result = 10 * result + ord(nif[at]) - ord('0')
+      inc at
+
+  var
+    at = first
+    is_literal = false  # lo lerpoi cu ka'e vasru lo namcu
+  while at < nif.len:
+    let letter = nif[at]
+    text.add letter
+    inc at
+    if letter == '"': is_literal = not is_literal
+    if letter != ' ' or is_literal or at >= nif.len or nif[at] notin Digits: continue
+    var finish = at
+    let
+      start = readNumber(finish)
+      is_pair = finish + 1 < nif.len and nif[finish] == ' ' and nif[finish + 1] in Digits
+    if not is_pair: continue
+    inc finish
+    let
+      ending = readNumber(finish)
+      is_word = nif.continuesWith(" \"", finish)
+      is_error = at > opening_error.len and
+        nif.continuesWith(opening_error, at - 1 - opening_error.len)
+    if is_word or is_error:
+      text.addInt start + bytes
+      text.add ' '
+      text.addInt ending + bytes
+      at = finish
+
+
+func shifted*(nif: string, bytes: int): string =
+  ## jmina `bytes` ro stuzi pe le selci'a be fi `NIF`
+  if bytes == 0: return nif
+  result.addShifted(nif, 0, bytes)
