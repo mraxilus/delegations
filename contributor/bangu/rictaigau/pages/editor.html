@@ -40,14 +40,15 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .text { font-size: 23px; }
 
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
-   .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu po'o
+   .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
+   .i ji'a ri jarco pa karda poi le liste cu kalri ke'a
    .i ri cpana le se viska gi'e se ki'u bo stali ca lo nu le papri cu muvdu
    .i `--view-top` .e `--view-height` cu klama `viewFitted`
    .i ki'u bo le jbobatke pe pa fonxa cu ka'e gapru le dizlo be le papri
    .i le se ciska cu cpacu lo kunti stuzi le pritu to `.behind` pu cuxna lo nu na go'i toi */
 .page { --side: clamp(196px, 42vw, 400px); }
 .page.structured { --side: clamp(196px, 46vw, 640px); }
-.side { position: fixed; z-index: 15; right: 0; width: var(--side); display: none;
+.side { position: fixed; right: 0; width: var(--side); display: none;
   top: calc(var(--view-top, 0px) + var(--head)); flex-direction: column;
   height: calc(var(--view-height, 100vh) - var(--head)); container-type: inline-size;
   background: var(--surface); border: solid var(--edge); border-width: 1px 0 0 1px;
@@ -224,6 +225,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .page.structured #lesson { max-height: none; overflow: visible; }
   .side .structure { flex: none; height: 100%; }
   .side .structure .hint { display: none; }
+  .side .card .close { min-width: 44px; height: 44px; }
   .find kbd { display: none; }
   /* pa jbobatke cu gapru le dizlo be le papri gi'e na galfi le ni clani be ri
      .i se ki'u bo le romoi linji ka'e klama lo gapru be ri */
@@ -334,8 +336,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
     </article>
   </main>
 
+  <!-- le selci'a poi pa samtci poi voksa cu cusku ke'a ca lo nu pa karda cu kalri -->
+  <p class="hidden-text" id="card-said" aria-live="polite" lang="en"></p>
+
   <aside class="side" id="side" data-label="Lesson" aria-label="Meaning" lang="en">
-    <div id="lesson" aria-live="polite"></div>
+    <div id="lesson"></div>
     <section class="structure" id="structure" data-label="Structure" aria-label="Structure"
       lang="en" hidden>
       <div class="structure-top">
