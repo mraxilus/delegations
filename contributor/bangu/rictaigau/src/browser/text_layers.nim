@@ -1228,19 +1228,25 @@ func stopNear(model: Model, s: int): int =
   if k < model.stops.len: k else: -1
 
 
+func isAfter(model: Model, near: int, unit: Unit): bool =
+  ## jdice lo du'u le gerna cu sisti pu ro lerfu pe `unit`
+  ##   .i `stopNear` cu dunda `near` ca lo nu tcidu le krasi be `unit`
+  near >= 0 and model.stops[near].at < unit.s
+
+
 func stopSeen(model: Model, unit: Unit): (int, int, bool) =
   ## le stuzi poi le gerna cu sisti bu'u ke'a .e le stuzi be le pagbu poi ca'o kalri ne'i `unit`
   ##   .i ro stuzi cu cfari bu'u le krasi be `unit`
-  ##   .i ro stuzi poi zvati pu `unit` cu mintu
-  ##   .i ji'a ro stuzi poi zvati ba `unit` cu mintu
+  ##   .i ro stuzi poi na zvati `unit` cu mintu
   ##   .i se ki'u bo re pagbu poi mintu fi la'e di'u cu se pixra ta'i le mintu
+  ##   .i ku'i pa pagbu poi zvati ba le stuzi cu ponse le klesi `after` to `isAfter` toi
   let
     near = model.stopNear(unit.s)
     size = unit.e - unit.s
-  if near < 0: return (size + 1, -1, false)
+  if near < 0 or model.isAfter(near, unit): return (size + 1, -1, false)
   template stop: untyped = model.stops[near]
   # pa kunti stuzi cu ka'e cfari bu'u le fanmo be `unit` to `linesBetween` toi
-  let (at, opened) = (clamp(stop.at - unit.s, -1, size + 1), stop.opened - unit.s)
+  let (at, opened) = (min(stop.at - unit.s, size + 1), stop.opened - unit.s)
   (at, if stop.is_open and opened in 0..<size: opened else: -1, stop.is_open and at in 0..<size)
 
 
@@ -2332,7 +2338,8 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, is_last: bool): seq
   let
     text = model.text
     near = model.stopNear(unit.s)
-    cut = if near >= 0: model.stops[near].at else: text.lengthUnits + 1
+    cut = if near >= 0 and not model.isAfter(near, unit): model.stops[near].at
+      else: text.lengthUnits + 1
     editor = byId("editor")
     (is_glossed, is_english) = (not editor.hasClass("no-gloss"), not editor.hasClass("no-english"))
   # ro sinxa poi zvati no valsi .e le pamoi valsi poi le sinxa cu sinxa ke'a
@@ -2354,8 +2361,7 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, is_last: bool): seq
     ##   .i ro stuzi poi se pixra cu se porsi ta'i le se ciska
     proc plain(a, b: int): HostToken =
       ## pa stuzi be lo selci'a poi zvati no valsi
-      HostToken(s: a - origin, class_name: if a >= cut: "tx raw" else: "tx", text: text.slice(a, b),
-          word: -1)
+      HostToken(s: a - origin, class_name: "tx", text: text.slice(a, b), word: -1)
     var at = a
     while cursor < signs.len and signs[cursor][0] < a: inc cursor
     while cursor < signs.len and signs[cursor][1] <= b:
@@ -2398,11 +2404,14 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, is_last: bool): seq
     swap(per, next)
     rowsFilled(next, i + 1)
     # lo valsi poi le gerna cu sisti pu ke'a zi'e poi no linji cu vasru ke'a cu se tcidu no da
+    #   .i va'o lo nu le gerna cu sisti pu le pagbu kei le klesi be le pagbu cu jarco la'e di'u
+    #       to `afterMarked` toi
     #   .i le papri pe lo nu ciska cu sinxa le valsi poi le gerna cu sisti bu'u ke'a ku'o .e le
     #       valsi poi lo jufra poi na mulno cu krasi bu'u ke'a to le cimoi pixra toi
     var class_name = cstring("w ") & CLASS_GROUP[Group(word.group)]
     if model.isStop(near, word.s): class_name = class_name & cstring(" stop")
-    elif word.s >= cut and chains[i].len == 0: class_name = class_name & cstring(" tail")
+    elif chains[i].len == 0:
+      class_name = class_name & (if word.s >= cut: cstring(" tail") else: cstring(" loose"))
     if near >= 0 and model.stops[near].is_open and word.s == model.stops[near].opened:
       class_name = class_name & cstring(" opened")
     if word.refusal >= 0 and Refusal(word.refusal).isProblem:
@@ -2658,6 +2667,14 @@ proc isLast(view: View, u: int): bool = view.is_last and u == view.units.high
   ## jdice lo du'u no pagbu be le selci'a cu bavla'i le pagbu `u`
 
 
+proc afterMarked(view: View, u: int, element: JsObject) =
+  ## le dacti be le pagbu `u` cu ponse le klesi `after` va'o lo nu le gerna cu sisti pu ri
+  ##   .i ro valsi poi no linji cu vasru ke'a cu ponse le klesi `loose` gi'e kandi va'o la'e di'u
+  ##   .i se ki'u bo pa nu sisti cu cenba pa klesi po'o ne'i ro bavla'i pagbu
+  let unit = view.units[u]
+  element.toggled("after", view.model.isAfter(view.model.stopNear(unit.s), unit))
+
+
 proc columns(view: View, u: int): JsObject =
   ## pixra ro valsi pe le pagbu `u` ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o
   ##     .e lo linji
@@ -2673,6 +2690,7 @@ proc columns(view: View, u: int): JsObject =
     token.tokenKeyed(view.texts)
     for node in token.shown.nodes: box.append node
   box.tokensSet(tokens)
+  view.afterMarked(u, box)
   box
 
 
@@ -4294,6 +4312,7 @@ proc patched(view: View, u: int) =
   element.childrenSet(nodes)
   element.staleSet(false)
   element.tokensSet(tokens)
+  view.afterMarked(u, element)
   let wanted = view.rowsWanted(u)
   for row in element.rowsStyled:
     if row >= wanted.len or not wanted[row]: element.unstyled(cstring("--h" & $row))
@@ -4542,6 +4561,10 @@ proc unitsLoaded(flow: Flow) =
   #   .i ji'a le papri cu facki le pagbu poi jibni le se viska ba le pamoi to `next` toi
   #   .i ca lo nu le papri cu jgari le linji pe le korbi kei le pagbu poi jibni ri cu lidne
   #   .i ki'u bo pa pagbu poi banro cu catke ro pagbu poi gapru to `#1561` toi
+  #   .i le pagbu be le korbi cu stali le dacti be vo'a ze'a lo nu lo lerfu cu ca'o jorne ne'i ri
+  #   .i ki'u bo le skami cu ciska fi le pu dacti po'o
+  #   .i se ki'u bo ro lerfu poi jorne cu se cirko va'o lo nu pa cnino dacti cu basti ri
+  #   .i le papri cu pixra le pagbu ba lo nu le nu jorne cu mulno
   let
     (caret, ahead) = (unitCaret(), flow.ahead)
     is_held = now() < TIME_HELD_END
@@ -4563,7 +4586,7 @@ proc unitsLoaded(flow: Flow) =
             top > height * float(1 + SCREENS_KEPT)) and not view.isTyped(u):
           gone.add (view, u)
           continue
-      if view.is_loaded[u]: continue
+      if view.is_loaded[u] or (IS_COMPOSING and element == caret): continue
       if bottom <= -height * float(SCREENS_LOADED) or top >= height * float(1 + SCREENS_LOADED):
         continue
       if IS_DRAW_PENDING and (bottom <= 0 or top >= height or not view.isPlain(u)): continue
@@ -4889,6 +4912,7 @@ proc carried(view: View, j: int, shown: UnitShown, is_carried: var seq[bool]) =
   element.unitSet(view, j)
   element.start = view.units[j].s
   if shift_word != 0 or shift_bar != 0: element.renumbered(shift_word, shift_bar)
+  view.afterMarked(j, element)
   view.elements[j] = element
   (view.is_loaded[j], view.is_built[j]) = (true, was.is_built[i])
   view.rows_open[j] = was.rows_open[i]
@@ -5002,6 +5026,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     torn: seq[Slot]  # ro pagbu poi le dacti be ke'a na vasru le mulno selci'a to `isTextWhole` toi
     stale: seq[Slot]  # ro drata pagbu poi jgari pa pu pixra
     changed: seq[JsObject]  # ro girzu poi vasru pa cnino pagbu gi'a te vimcu pa pagbu
+  let caret = unitCaret()
   for n in 0..<splices.len:
     # le ni clani be lo cnino pagbu cu se jdice le klani be lo valsi be ri .e le ni clani be lo pu
     #     pagbu pe pa valsi
@@ -5030,9 +5055,22 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
         view.heights[j] = height_word * float(view.units[j].weight)
         while at < olds[n].len and (olds[n][at].s < s or
             (olds[n][at].s == s and olds[n][at].e < e)): inc at
-        if at < olds[n].len and olds[n][at].is_drawn and olds[n][at].s == s and
-            olds[n][at].e == e:
-          template old: untyped = olds[n][at]
+        template old: untyped = olds[n][at]
+        let is_same = at < olds[n].len and old.s == s and old.e == e
+        if is_same and not old.is_drawn and
+            old.view.elements[old.u].textShown == view.model.text.slice(view.units[j].s,
+            view.units[j].e):
+          # pa pagbu poi na se pixra gi'e na cenba cu stali le dacti be vo'a
+          #   .i le pagbu be le korbi cu ka'e se viska
+          #   .i se ki'u bo ri se pixra ca le ca gunka
+          let element = old.view.elements[old.u]
+          (old.is_kept, view.heights[j]) = (true, old.height)
+          element.unitSet(view, j)
+          element.start = view.units[j].s
+          view.elements[j] = element
+          if element == caret: placed.add (view, j)
+          inc at
+        elif is_same and old.is_drawn:
           let
             (was, i) = (old.view, old.u)
             element = was.elements[i]

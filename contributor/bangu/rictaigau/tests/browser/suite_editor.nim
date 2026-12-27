@@ -308,6 +308,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COPIES_PLACE_MOST = 20
     ## le traji klani be lo nu fukpi ca lo nu le papri cu karbi le stuzi be le se viska po'o
     ##   .i pa nu sisku lo pagbu cu fukpi ji'i 1 ki'o roi
+  SYLLABLES_WIDE = 100  ## le klani be lo krefu pe pa valsi poi zmadu le se viska lo ka ganra
   HEIGHT_FIRST_MOST = 1.3  ## le traji parbi be le ni clani be le pamoi pagbu fi pa drata
   FRAMES_LATE = 4  ## le klani be lo pixra poi pa se spuda cu denpa ke'a
   FRAMES_LOADS_STILL = 3
@@ -788,10 +789,53 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc unitsLifted(): seq[int] {.importjs: "(function() { " &
+  "var count = function(s) { var all = Array.from(document.querySelectorAll(s)); " &
+  "return [all.length, all.filter(function(u) { " &
+  "return getComputedStyle(u).transform !== 'none'; }).length]; }; " &
+  "return count('.editor .unit:not(.off)').concat(count('.editor .unit.off')); })()".}
+  ## le klani be ro pagbu poi se pixra .e le klani be ro pagbu poi se pixra gi'e ponse `transform`
+  ##   .i ji'a le re klani cu srana ro pagbu poi na se pixra
+proc widthScrolled(node: JsObject): int {.importjs: "((n) => n.scrollWidth - n.clientWidth)(#)".}
+  ## le ni ganra be lo se vasru be le dacti poi le prenu cu nitcu lo nu muvdu fi ke'a
 proc heightsPlain(): seq[float] {.importjs: "(Array.from(document.querySelectorAll(" &
   "'.editor .unit.off')).map(function(u) { return parseFloat(u.style.height) / " &
   "Math.max(1, u.view.units[u.u].last - u.view.units[u.u].first + 1); }))".}
   ## le ni clani be pa valsi ne'i ro pagbu poi na se pixra
+proc elsewhereWatched() {.importjs: "(function() { var w = window.elsewhereHeld = { count: 0 }; " &
+  "var editor = document.getElementById('editor'), n = getSelection().focusNode; " &
+  "w.own = (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
+  "w.units = Array.from(editor.querySelectorAll('.unit')); " &
+  "w.take = function(l) { l.forEach(function(r) { var t = r.target.nodeType === 1 ? r.target : " &
+  "r.target.parentElement, u = t && t.closest('.unit'); if (!u || u === w.own) return; " &
+  "if (r.type === 'attributes' && (t === u || r.attributeName.indexOf('data-') === 0)) return; " &
+  "w.count += 1; }); }; w.observer = new MutationObserver(w.take); " &
+  "w.observer.observe(editor, { attributes: true, characterData: true, childList: true, " &
+  "subtree: true }); })()".}
+  ## cfari lo nu kancu ro nu cenba ne'i ro pagbu poi le korbi na zvati ke'a
+  ##   .i lo stuna'u ne'i lo ckaji .e le klesi be pa pagbu na se kancu
+proc elsewhereCounted(): seq[int] {.importjs: "(function() { var w = window.elsewhereHeld; " &
+  "w.take(w.observer.takeRecords()); w.observer.disconnect(); " &
+  "var editor = document.getElementById('editor'); return [w.count, " &
+  "w.units.filter(function(u) { return !editor.contains(u); }).length]; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu cenba .e le klani be lo pagbu poi se vimcu
+proc unitsStale(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
+  ".filter(function(u) { return u.is_stale === true; }).length)".}
+  ## le klani be lo pagbu poi jgari le pu pixra be vo'a gi'e denpa le cnino
+proc hostsAmiss(text: cstring): int {.importjs: "(function(t) { var n = 0; " &
+  "document.querySelectorAll('.editor .unit [data-s]').forEach(function(h) { " &
+  "var u = h.closest('.unit'), at = u.view.s + u.start + (+h.dataset.s); " &
+  "var own = h.tagName === 'BR' ? '\\n' : h.textContent; " &
+  "if (t.slice(at, at + own.length) !== own) n += 1; }); return n; })(#)".}
+  ## le klani be lo stuzi poi vasru lo lerfu poi na zvati le stuzi be ri ne'i `text`
+proc unitsAfter(): int {.importjs: "(function() { " &
+  "var all = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
+  "return all.filter(function(u) { return u.classList.contains('after'); }).length; })()".}
+  ## le klani be lo pagbu poi zvati ba lo nu le gerna cu sisti
+proc wordsDrawn(): seq[(int, bool)] {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit:not(.off) .w')).map(function(n) { " &
+  "return { Field0: +n.dataset.w, Field1: parseFloat(getComputedStyle(n).opacity) < 1 }; }))".}
+  ## le stuna'u be ro valsi poi se pixra .e le du'u ri kandi
 proc unitsSeen(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
   ".filter(function(n) { var r = n.getBoundingClientRect(); " &
   "return r.bottom > 0 && r.top < innerHeight; }).length)".}
@@ -4084,6 +4128,86 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   ended "Edit in long paragraph reads again only sentence that it changes"
+
+  # pa nu cenba pa jufra cu cenba le pixra be no drata jufra to `#1489` toi
+  #   .i ji'a ro jufra poi na se pixra cu stali le dacti be vo'a
+  #   .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba le klesi po'o be ro bavla'i jufra
+  drawn(TEXT_ARTICLE.toModel(true), none((int, int, bool)))
+  editor.focused
+  scrolledTo(0)
+  await settled()
+  await loadsStilled()
+  var at_word = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.find(" .i ") + 1)
+  for (inserted, is_refusing) in [(" ku", false), (" cu cu", true), (" ku", true)]:
+    selected(at_word, at_word)
+    elsewhereWatched()
+    editor.inputted("insertFromPaste", cstring(inserted))
+    at_word += inserted.len
+    var stale_most = 0
+    for k in 0..<WAIT_MOST:
+      stale_most = max(stale_most, unitsStale())
+      if not isWaiting() and not isUnread(): break
+      await nextFrame()
+    await loadsStilled()
+    let (changes, after) = (elsewhereCounted(), unitsAfter())
+    expectThat stale_most <= 1, "no sentence but edited one waits for new drawing; got `" &
+        $stale_most & "` after `" & inserted & "`"
+    expectThat changes == @[0, 0], "edit in one sentence changes drawing of no other, and each " &
+        "sentence keeps its element; got `" & $changes & "` after `" & inserted & "`"
+    expectThat (after > 0) == is_refusing, "refused word marks each sentence after it; got `" &
+        $after & "` after `" & inserted & "`"
+    let
+      model = current()
+      words = wordsDrawn()
+    var is_barred = newSeq[bool](model.words.len)
+    for bar in model.bars:
+      for i in bar.first..bar.last: is_barred[i] = true
+    let
+      faint = words.filterIt(it[1]).mapIt(it[0])
+      faint_right = words.mapIt(it[0]).filterIt(model.stops.len > 0 and
+          model.words[it].s > model.stops[0].at and
+          not is_barred[it])
+    expectThat faint == faint_right and (faint.len > 0) == is_refusing, "words after refused one " &
+        "that no bar holds are faint, and no other word is; got `" & $faint & "` for `" &
+        $faint_right & "` after `" & inserted & "`"
+    expectThat hostsAmiss(current().text) == 0, "each place holds its own letters"
+
+  # pa pagbu poi muvdu po'o cu se pixra no roi to `pages/editor.html` toi
+  let lifted = unitsLifted()
+  expectThat lifted[0] > 0 and lifted[1] == lifted[0] and lifted[2] > 0 and lifted[3] == 0,
+      "each drawn sentence has transform, and no plain one has; got `" & $lifted & "`"
+
+  # pa darno pagbu cu cenba le selci'a be vo'a gi'e na cenba le stuzi .a le ni clani be vo'a
+  let at_letter = at_word + 1
+  selected(at_letter, at_letter + 1)
+  editor.inputted("insertFromPaste", "x")
+  await settled()
+  scrolledTo(heightPage())
+  await settled()
+  await loadsStilled()
+  editor.inputted("historyUndo", "")
+  let amiss_task = hostsAmiss(current().text)
+  await settled()
+  expectThat amiss_task == 0 and hostsAmiss(current().text) == 0, "undo of one letter far from " &
+      "view gives plain sentence its text; got `" & $amiss_task & "` places amiss in task of undo"
+  scrolledTo(0)
+  await settled()
+
+  # pa kunti linji cu fendi pa ju'agri gi'e cenba le krasi be ro pagbu poi bavla'i
+  #   .i pa pagbu po'o cu basti ki'u lo nu ri se fendi
+  selected(at_word, at_word)
+  elsewhereWatched()
+  for k in 0..<2: editor.inputted("insertParagraph", "\n")
+  await settled()
+  let gone = elsewhereCounted()[1]
+  expectThat gone <= 1 and hostsAmiss(current().text) == 0, "split of long paragraph keeps " &
+      "element of each sentence but its own, and each place holds its own letters; got `" &
+      $gone & "` gone and `" & $hostsAmiss(current().text) & "` amiss"
+  drawn(cstring("mi klama la ." & "alis".repeat(SYLLABLES_WIDE) & ".").toModel(true),
+      none((int, int, bool)))
+  await settled()
+  expectThat editor.widthScrolled > 0, "writer can scroll to end of word wider than view"
+  ended "Edit in long paragraph draws only sentence that it changes, and refused word fades rest"
 
   if is_refused:
     report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
