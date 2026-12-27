@@ -1,0 +1,114 @@
+## Hold run of holds to runs drawn by hand, and to best of all runs where they can be listed.
+
+{.experimental: "strictFuncs".}
+
+import std/[math, options, random, unittest]
+
+import ../../capture/holds {.all.}
+import ../../couple/figure
+
+
+const
+  RUNS = 60  ## Draw so many runs in each law.
+  STEP = 0.1  ## Set moments so many seconds apart.
+
+
+func drawn(rng: var Rand): seq[Hold] =
+  ## Draw run of holds that each last more than second.
+  for _ in 0..<5:
+    let hold = rng.sample(COMMON_HOLDS).hold
+    for _ in 0 ..< rng.rand(12..30): result.add hold
+
+
+func seen(rng: var Rand; holds: seq[Hold]; near, far: Slice[float]): seq[Pairs[float]] =
+  ## Say chance of each pair as model does that saw hands.
+  for hold in holds:
+    var pairs: Pairs[float]
+    for a in Side:
+      for b in Side: pairs[a][b] = rng.rand(if hold[a] == some(b): near else: far)
+    result.add pairs
+
+
+func score(holds: openArray[int]; chances: seq[Pairs[float]]): float =
+  ## Weigh one run by itself, as reference for whole search.
+  for moment, i in holds:
+    let entry = COMMON_HOLDS[i]
+    result += (
+      if moment == 0: ln(entry.share)
+      elif holds[moment-1] == i: ln(1.0 - CHANGES * STEP)
+      else: ln(CHANGES * STEP * entry.share))
+    for a in Side:
+      if entry.hold[a].isNone: continue
+      let b = entry.hold[a].get
+      result += OWN * STEP * (odds(chances[moment][a][b]) - odds(COMMON_PAIRS[a][b]))
+
+
+suite "Internal: Holds":
+  test "run is best of all runs, each of them weighed":
+    var rng = initRand(2201)
+    for _ in 0 ..< RUNS div 6:
+      var chances: seq[Pairs[float]]
+      for _ in 0..<5:
+        var pairs: Pairs[float]
+        for a in Side:
+          for b in Side: pairs[a][b] = 1.0 / (1.0 + exp(rng.gauss(0.0, 12.0)))
+        chances.add pairs
+      var
+        best = -Inf
+        likeliest: array[5, int]
+      for code in 0 ..< COMMON_HOLDS.len^5:
+        var
+          rest = code
+          holds: array[5, int]
+        for i in 0..4:
+          holds[i] = rest mod COMMON_HOLDS.len
+          rest = rest div COMMON_HOLDS.len
+        let now = holds.score(chances)
+        if now > best: (best, likeliest) = (now, holds)
+      let run = lasting(chances, STEP)
+      for i in 0..4: check run[i] == COMMON_HOLDS[likeliest[i]].hold
+
+
+  test "hold that is seen at each moment is read, but for some moments about its change":
+    var
+      rng = initRand(2202)
+      count, right = 0
+    for _ in 0..<RUNS:
+      let
+        holds = rng.drawn
+        run = lasting(rng.seen(holds, near = 0.9..0.99, far = 0.001..0.05), STEP)
+      for i, hold in holds:
+        inc count
+        if run[i] == hold: inc right
+    check right > count * 95 div 100
+
+
+  test "moment that errs alone changes no hold":
+    var rng = initRand(2203)
+    for _ in 0..<RUNS:
+      let hold = rng.sample(COMMON_HOLDS).hold
+      var holds: seq[Hold]
+      for i in 0..<40: holds.add(if i == 20: rng.sample(COMMON_HOLDS).hold else: hold)
+      let chances = rng.seen(holds, near = 0.9..0.99, far = 0.001..0.05)
+      for held in lasting(chances, STEP): check held == hold
+
+
+  test "hands that nobody sees stay as they were seen last":
+    var rng = initRand(2204)
+    for _ in 0..<RUNS:
+      let hold = rng.sample(COMMON_HOLDS).hold
+      var chances: seq[Pairs[float]]
+      for i in 0..<60:
+        # Model that sees nothing says what is common.
+        chances.add(
+          if i in 15..44: COMMON_PAIRS
+          else: rng.seen(@[hold], near = 0.9..0.99, far = 0.001..0.05)[0])
+      for held in lasting(chances, STEP): check held == hold
+
+
+  test "hold gives its own pairs back, and no dance gives no hold":
+    for entry in COMMON_HOLDS:
+      let pairs = entry.hold.toPairs
+      for a in Side:
+        for b in Side: check (pairs[a][b] > 0.5) == (entry.hold[a] == some(b))
+    check lasting([], STEP).len == 0
