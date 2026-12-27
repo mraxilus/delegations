@@ -7765,7 +7765,8 @@ proc spoke(language: Language, is_chosen = true) =
         else: cstring("false"))
   byId("editor").attribute("data-blank", said(Caption.Blank))
   if not is_chosen: return
-  # ro tricu cu cpedu ro selpu'i be vo'a za'u re'u ki'u lo nu ro srera cu ponse pa jufra bau le bangu
+  # ro tricu cu cpedu ro selpu'i be vo'a za'u re'u
+  #   .i ki'u bo ro srera cu ponse pa jufra bau le bangu
   for view in TREES_DRAWN:
     if not view.tree.isNil: view.tree.held = 1..0
   redrawn()

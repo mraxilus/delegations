@@ -368,7 +368,8 @@ suite "Internal: Drawing of live text":
           inc count
       check count >= 1
       if group == GroupNotice.Incomplete: check drawing.count_incomplete >= 1
-      if group == GroupNotice.Note: check drawing.count_errors == 0 and drawing.count_incomplete == 0
+      if group == GroupNotice.Note:
+        check drawing.count_errors == 0 and drawing.count_incomplete == 0
 
 
   test "Each error says its reason in language of page, and lists each class that fits there":

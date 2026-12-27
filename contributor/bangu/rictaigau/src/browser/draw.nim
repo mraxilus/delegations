@@ -43,8 +43,8 @@
 ## ni'o ro srera jgena to `srera` toi cu tanxe gi'e cmima `err`
 ##   .i le tanxe cu ciska lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e le javni poi sisti bu'u
 ##       le stuzi
-##   .i lo cmene be le tanxe cu cusku le srera ta'i lo sampu jufra gi'e liste ro selma'o poi le gerna
-##       ka'e tcidu ke'a bu'u le stuzi to `nitcu` toi
+##   .i lo cmene be le tanxe cu cusku le srera ta'i lo sampu jufra gi'e liste ro selma'o poi le
+##       gerna ka'e tcidu ke'a bu'u le stuzi to `nitcu` toi
 ##   .i ro valsi be le tanxe cu krasi pa `Notice` pe `crier` to `faults.nim` pe `ricysoho` .e
 ##       `#1532` toi
 ##   .i lo srejge poi vasru no valsi cu selxra pa karda pe vo'a bu'u lo stuzi pe vo'a
