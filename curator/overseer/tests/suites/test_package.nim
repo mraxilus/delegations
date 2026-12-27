@@ -22,6 +22,10 @@ const  #  Hold paths of package, and projects that need package of other reposit
     ## List projects whose umbrella imports `pga`, which `replications` on GitLab holds.
   LOCK_OUTSIDE = """{"items": {"pga": {"url": "https://gitlab.com/mraxilus/replications"}}}"""
     ## Hold lock that names package of other repository.
+  LOCK_RENAMED = """{"items": {
+    "pga": {"url": "https://gitlab.com/mraxilus/replications"},
+    "renamed": {"url": "https://github.com/mraxilus/delegations?subdir=curator%2Frenamed"}
+  }}"""  ## Hold lock that names one beside project that tree no longer holds.
 
 
 proc checked(source, folder: string): tuple[output: string, code: int] =
@@ -74,10 +78,15 @@ suite "Package of repository":
     let names = held.filterIt(it notin NAMES_NEEDING)
     var (found, code) = checked("import " & names.join(", ") & "\n", folder)
     if code != 0:
-      # Project is left out only where check names it, so clash of two that each build still fails.
-      let broken = ROOT.checkPackage(ROOT.readTree.directoriesProject)
-        .mapIt(it.path.split('/').directoryProject.lastPathPart)
+      # Project is left out only where it fails alone, and check then names fault, or left it out.
+      #   So clash of two that each build still fails.
+      #   Case as found: reviewer of #1939 saw fault of `ricysoho` break program of each importer.
+      let
+        builds = ROOT.buildPackages(ROOT.readTree.directoriesProject)
+        broken = builds.filterIt(it.isBroken).mapIt(it.directory.lastPathPart)
+        unread = builds.filterIt(it.isLeftOut(held)).mapIt(it.directory.lastPathPart)
       checkpoint broken.join(", ")
+      check unread.sorted == NAMES_NEEDING and builds.checkBuilds.len > 0
       (found, code) =
         checked("import " & names.filterIt(it notin broken).join(", ") & "\n", folder)
     checkpoint found
@@ -116,9 +125,18 @@ func first*[T](item: T): int = item.gone
   folder.writeProject("contributor/ronri/zeta", "import alpha, pga\n")
   folder.writeProject("contributor/ronri/eta", "import alpha\n\n\nlet one* = first(1)\n")
   folder.writeProject("contributor/ronri/theta", "import alpha/gone\n", LOCK_OUTSIDE)
+  folder.writeProject("contributor/ronri/iota", "import renamed\n", LOCK_RENAMED)
+  folder.writeProject("contributor/ronri/kappa", "let fine* = 1\n")
+  folder.writeProject("contributor/ronri/lambda", "import kappa/inner\n\n\nlet four* = deep\n")
+  createDir(folder / "contributor/ronri/kappa/src/kappa")
+  writeFile(folder / "contributor/ronri/kappa/src/kappa/inner.nim", "let deep* = lost\n")
+  folder.writeProject("contributor/ronri/mu", "let five* = 5\n")
+  createDir(folder / "contributor/ronri/mu/src/mu")
+  writeFile(folder / "contributor/ronri/mu/src/mu/page.nim", "import std/dom\n")
   let
-    directories = @["curator/alpha"] &
-      ["beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"].mapIt("contributor/ronri/" & it)
+    directories = @["curator/alpha"] & [
+      "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu",
+    ].mapIt("contributor/ronri/" & it)
     found = folder.checkPackage(directories)
     places = found.mapIt(it.path.lastPathPart & ":" & $it.line)
 
@@ -133,7 +151,27 @@ func first*[T](item: T): int = item.gone
 
   test "project that builds beside rest is no finding, nor is one that breaks through other":
     # `gamma` imports `beta`, so it breaks with it, and `beta` alone has to change.
-    check places.sorted == @["beta.nim:4", "eta.nim:4", "theta.nim:1", "zeta.nim:1"]
+    check places.sorted ==
+      @["beta.nim:4", "eta.nim:4", "inner.nim:1", "iota.nim:1", "theta.nim:1", "zeta.nim:1"]
+
+
+  test "fault in module that umbrella never imports is finding of project that holds it":
+    # Case as found: reviewer of #1939 saw `rickuhi` charged with fault of module of `ricysoho`.
+    #   `lambda` imports `kappa/inner`, whose fault umbrella of `kappa` never reaches.
+    let inner = found.filterIt(it.path.endsWith("inner.nim"))
+    check inner.mapIt(it.path) == @["contributor/ronri/kappa/src/kappa/inner.nim"]
+    check "'lost'" in inner[0].message and "lambda" notin found.mapIt(it.path).join
+
+
+  test "module for JavaScript alone is no fault, and umbrella above it is read":
+    check "mu.nim" notin found.mapIt(it.path).join and "page.nim" notin found.mapIt(it.path).join
+    let script = "/r/js/dom.nim(1, 2) Error: fatal error: Module dom is " &
+      "designed to be used with the JavaScript backend.\n"
+    for (output, is_broken) in {
+      script: false, script & "/r/a.nim(1, 2) Error: b\n": false,
+      "/r/a.nim(1, 2) Error: b\n" & script: true, "": true,
+    }:
+      check Build(code: 1, reports: reports(output, "/r")).isBroken == is_broken
 
 
   test "error in generic of sibling that builds alone is finding of project that calls it":
@@ -155,7 +193,10 @@ func first*[T](item: T): int = item.gone
   test "project that needs package of other repository is left out where its lock names one":
     # `zeta` has no such lock, so its import names nothing that any importer could add.
     #   `theta` has one, yet module it misses is of project of this tree.
+    #   `iota` misses project that its lock pins from this repository, and that tree renamed.
+    #     Case as found: reviewer of #1939 renamed `ricysoho`, and `rictadni` went silent.
     check "epsilon.nim:1" notin places and "zeta.nim:1" in places and "theta.nim:1" in places
+    check "iota.nim:1" in places
 
 
   test "finding fails branch of its own project alone, and each other branch lists it":
