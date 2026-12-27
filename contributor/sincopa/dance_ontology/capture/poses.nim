@@ -7,7 +7,7 @@
 ##   | sight   | line from camera, on which part was read   | near line if right, nothing if wrong |
 ##   | way     | which way limb runs, as sensor on it has   | tip, off base, by length of limb     |
 ##   | bone    | how far two parts of one body are apart    | length, all time                     |
-##   | touch   | chance that two hands are joined           | near each other, as far as it goes   |
+##   | touch   | chance that two hands are joined           | palm apart, as far as chance goes    |
 ##   | solid   | how thick limb or trunk is about its line  | out of those that it may not meet    |
 ##   |---------|--------------------------------------------|--------------------------------------|
 ##
@@ -70,6 +70,7 @@ type  #  Define what sources say, and window that holds it.
     chances, weights_touch: seq[float]  ## Hold them pair by pair, moment by moment.
     solids: seq[Solid[P]]
     aparts: seq[array[2, int]]  ## Hold solids that may not meet, two and two.
+    leads: seq[Vector]  ## Hold way from second hand to first, pair by pair, moment by moment.
     presses: seq[Press]  ## Hold them pair by pair of solids, moment by moment.
     guesses: seq[Row[P, 3]]
     sights: seq[array[P, Sight]]  ## Hold them camera by camera, moment by moment.
@@ -88,7 +89,10 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
   CHANCE_MOST = 0.98  ## Bound chance of sight, since nothing that was read is certain.
   SPREAD_WAY = 0.1  ## Set it for way of sensor, in lengths of limb.
   SPREAD_BONE = 0.02  ## Set it for length, as marks on skin slide.
-  SPREAD_TOUCH = 0.09  ## Set it for two joined hands, whose middles stay palm apart.
+  REACH_TOUCH = 0.12  ## Set how far apart middles of two joined hands stand.
+    ##   Middle half of holds stands 79 to 138 mm apart on two couples of Harmony4D.
+    ##     On 12 dances of CoMPAS3D, it stands 143 to 190 mm. Measured 2026-12-27.
+  SPREAD_TOUCH = 0.045  ## Set it for that distance.
   WEIGHT_TOUCH = 3.0  ## Count each touch for three, since joined hands do not part.
   OPEN_TOUCH = 0.5  ## Weigh hands that are open so much against joined ones at one place.
   OPEN_LEAST = 1e-4  ## Leave so much doubt to touch that is certain.
@@ -130,6 +134,7 @@ func initWindow*[P: enum](
       bones: @bones,
       chances: newSeq[float](moments * pairs.len),
       guesses: newSeq[Row[P, 3]](moments),
+      leads: newSeq[Vector](moments * pairs.len),
       moments: moments,
       pairs: @pairs,
       presses: newSeq[Press](moments * aparts.len),
@@ -282,9 +287,10 @@ func rightness(sight: Sight, square: float): tuple[right, wrong: float] =
    (1.0 - chance) * likely(square, SPREAD_ASTRAY) / SPREAD_ASTRAY^2)
 
 
-func closeness(chance, square: float): tuple[joined, open: float] =
-  ## Weigh that two hands are joined, and that they are not, by square of what lies between them.
-  (chance * likely(square, SPREAD_TOUCH), (1.0 - chance) * OPEN_TOUCH + OPEN_LEAST)
+func closeness(chance, gap: float): tuple[joined, open: float] =
+  ## Weigh that two hands are joined, and that they are not, by how far apart they stand.
+  (chance * likely((gap - REACH_TOUCH)^2, SPREAD_TOUCH),
+   (1.0 - chance) * OPEN_TOUCH + OPEN_LEAST)
 
 
 func depth(a, b: Solid, gap: float): float = a.thick + b.thick - GIVE - gap
@@ -311,9 +317,7 @@ func cost[P](said: Said[P], places: Work[P]): float =
     let off = places[moment][bone.tip] - places[moment][bone.base] - way * bone.length
     result += 0.5 * dot(off, off) / (SPREAD_WAY * bone.length)^2
   for i, moment, a, b, chance in said.joined:
-    let
-      off = places[moment][a] - places[moment][b]
-      (joined, open) = closeness(chance, dot(off, off))
+    let (joined, open) = closeness(chance, distance(places[moment][a], places[moment][b]))
     result -= WEIGHT_TOUCH * ln(joined + open)
   for i, moment, a, b in said.faced:
     let near = closest(
@@ -334,7 +338,8 @@ func weigh[P](said: var Said[P], places: Work[P]) =
   for i, moment, a, b, chance in said.joined:
     let
       off = places[moment][a] - places[moment][b]
-      (joined, open) = closeness(chance, dot(off, off))
+      (joined, open) = closeness(chance, norm(off))
+    said.leads[i] = off.unit.get((0.0, 0.0, 0.0))
     said.weights_touch[i] = WEIGHT_TOUCH * joined / (joined + open) / SPREAD_TOUCH^2
   for i, moment, a, b in said.faced:
     let near = closest(
@@ -384,7 +389,11 @@ func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static b
     draw(moment, bone.base, bone.tip,
       pulled(off, way * bone.length) * (1.0 / (SPREAD_WAY * bone.length)^2))
   for i, moment, a, b, chance in said.joined:
-    draw(moment, b, a, (work[moment][a] - work[moment][b]) * said.weights_touch[i])
+    let
+      lead = said.leads[i]
+      off = work[moment][a] - work[moment][b]
+    draw(moment, b, a,
+      lead * (dot(lead, pulled(off, lead * REACH_TOUCH)) * said.weights_touch[i]))
   for i, moment, a, b in said.faced:
     let press = said.presses[i]
     if press.way == (0.0, 0.0, 0.0): continue  # Exact: solids that stand clear got nought.
