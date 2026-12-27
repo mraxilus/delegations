@@ -38,9 +38,11 @@
   text-underline-offset: 5px; }
 .break, .stop { color: var(--muted); }
 
-/* Card of syllable stands over end of page, where thumb reaches it.
-     While it is open, page is longer by its height, so each syllable can be scrolled past it. */
+/* Card of syllable stands over end of page, where thumb reaches it, and so does panel of times.
+     While one is open, page is longer by its height, so each syllable can be scrolled past it.
+     On phone, panel stands in column, and hides nothing. */
 .page:has(#card:not([hidden])) .work { padding-bottom: 360px; }
+@media (min-width: 761px) { .page:has(#times:not([hidden])) .work { padding-bottom: 360px; } }
 .leaf { scroll-margin: 16px 0 360px; }
 .card { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 16px; z-index: 31;
   width: min(320px, calc(100vw - 32px)); padding: 14px 16px; background: var(--surface);
