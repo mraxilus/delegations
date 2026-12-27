@@ -51,11 +51,12 @@
 
 import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
 
+from crier import GroupNotice
 import tallier except Part, Row, Task
 
 import ../javascript/[bridge, live_text]
 import ../ricysoho/[layers, nif, samples, style, terms, timings]
-import ./[captions, speed, tree]
+import ./[captions, markup, speed, tree]
 
 static: doAssert IS_TIMED, "le papri cu bilga lo ka merli le temci pe ro jufra .i ko pilno " &
     "`-d:ricysoho.timed`"
@@ -529,7 +530,7 @@ proc drawn(id, k: int) =
   template part: untyped = paragraph(id).parts[k]
   let host = paragraph(id).hosts[k]
   host.className = cstring("part")
-  host.toggled("open", part.faults.anyIt(it.level == Level.Unfinished))
+  host.toggled("open", part.faults.anyIt(it.level == GroupNotice.Incomplete))
   host.removeAttribute("style")
   host.hidden = isHidden(id, k)
   paragraph(id).is_drawn[k] = true
@@ -620,7 +621,7 @@ proc arranged(id: int, is_whole: bool) =
   var finish = 0  # le stuzi poi se lidne ro stodi jufra
   for k in 0 ..< count:
     own.count_words += own.parts[k].words.len
-    own.count_errors += own.parts[k].faults.countIt(it.level == Level.Refused)
+    own.count_errors += own.parts[k].faults.countIt(it.level == GroupNotice.Manual)
     finish = max(finish, bounds[k].b + 1)
   own.bounds = bounds
   own.shown = own.text
@@ -1050,7 +1051,7 @@ proc jumped() {.async.} =
   var hosts: seq[JsObject]
   for id in STATE.order:
     for k in 0 ..< paragraph(id).hosts.len:
-      if paragraph(id).parts[k].faults.anyIt(it.level == Level.Refused):
+      if paragraph(id).parts[k].faults.anyIt(it.level == GroupNotice.Manual):
         hosts.add paragraph(id).hosts[k]
   if hosts.len == 0: return
   STATE.at_error = STATE.at_error mod hosts.len

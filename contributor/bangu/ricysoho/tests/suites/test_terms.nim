@@ -43,7 +43,36 @@ suite "Internal: Shown words":
       check REASONS_UNIT[refusal][Language.English].endsWith(".")  # `XIII.3`
 
 
+  test "Reason of an error is whole sentences, and the parser reads each Lojban one":
+    for reason in RefusalText:
+      for k in -1 .. Refusal.high.ord:
+        let refusal = if k < 0: none(Refusal) else: some(Refusal(k))
+        var row: array[Language, string]
+        for language in Language: row[language] = language.refused(reason, refusal)
+        checkRow row
+        check row[Language.English].endsWith(".")  # `XIII.3`
+        check row[Language.English].count(". ") <= 1  # `XIII.3`
+    for wanted in [newSeq[string](), @["bridi-tail"], @["selbri-4", "terms-1"]]:
+      var row: array[Language, string]
+      for language in Language: row[language] = language.stopped(wanted)
+      checkRow row
+      for text in row:
+        for rule in wanted: check text.count("`" & rule & "`") == 1  # `XIII.3`
+      for language in Language: row[language] = language.ended(wanted)
+      checkRow row
+      for text in row:
+        for rule in wanted: check text.count("`" & rule & "`") == 1  # `XIII.3`
+    check Language.English.stopped(["bridi-tail"]) ==
+      "This word cannot stand here, but `bridi-tail` can."  # `#1016`
+    check Language.English.ended(["sumti-tail", "mex"]) ==
+      "After this word, the grammar waits for `sumti-tail` or `mex`."  # `#1016`
+
+
   test "Message that counts agrees with its count at none, one and two":
+    check Language.English.classes(0) == "0 word classes fit here"  # `XIII.4`
+    check Language.English.classes(1) == "1 word class fits here"  # `XIII.4`
+    check Language.English.classes(2) == "2 word classes fit here"  # `XIII.4`
+    check Language.Lojban.classes(43) == "selma'o poi mapti: 43"  # `XIII.3`
     check Language.English.counted(0, 0) == "0 words, 0 statements"  # `XIII.4`
     check Language.English.counted(1, 1) == "1 word, 1 statement"  # `XIII.4`
     check Language.English.counted(2, 2) == "2 words, 2 statements"  # `XIII.4`

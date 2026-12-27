@@ -7,8 +7,10 @@
 
 import std/[options, random, sequtils, strutils, unittest]
 
-import ../../src/browser/tree
-import ../../src/ricysoho/[layers, live, nif, prose, terms]
+import crier
+
+import ../../src/browser/[markup, tree]
+import ../../src/ricysoho/[dictionary, faults, layers, live, nif, prose, selmaho, terms]
 import ./corpora
 
 
@@ -30,21 +32,29 @@ const  # lo stodi pe le cipra pe le pixra
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 1023
   LETTERS_PIECE = 90  ## lo ni pa spisa cu clani va'o lo nu tcidu ta'i lo spisa
   WIDTH_LINE = 700  ## lo ni pa linji be le selci'a cu ganra
+  MARK_STOP = "(srera "  ## le krasi be pa srejge to `nif.nim` toi
+  WORDS_DAMAGED_MOST = 12
+    ## lo ni pa selci'a poi se cipra ba lo nu vimcu pa valsi cu clani
+    ##   .i ro valsi be ro selci'a cu se vimcu pa roi
+  COUNT_STOPPED_LEAST = 3000
+    ## lo klani be lo srera poi sinxa le valsi poi le gerna cu sisti bu'u ke'a
+  COUNT_ENDED_LEAST = 1100
+    ## lo klani be lo srera poi sinxa le romoi valsi poi lidne le stuzi
   LEVELS = [
-    ("mi klama le zarci", none(Level)),
-    ("mi klama le", some(Level.Unfinished)),  # le jufra cu denpa lo sumti
-    ("mi klama zo", some(Level.Unfinished)),  # `CLL 19.10`
-    ("mi klama lo'u do", some(Level.Unfinished)),  # `CLL 19.9`
-    ("mi klama ba'e", some(Level.Unfinished)),  # `CLL 19.11`
-    ("mi klama zei", some(Level.Unfinished)),  # `CLL 4.6`
-    ("mi klama sa", some(Level.Unfinished)),  # `CLL 19.13`
-    ("mi cu cu klama", some(Level.Refused)),
-    ("mi klama le .i do cadzu", some(Level.Refused)),  # le jufra cu fanmo pu lo nu ri mulno
-    ("mi klama xyzzq", some(Level.Refused)),
-    ("lo " & "nu ".repeat(100) & "klama", some(Level.Refused)),  # `DEPTH_MOST` pe `grammar.nim`
-    ("mi si do klama", some(Level.Note)),  # `CLL 19.13`
-    ("mi klama su", some(Level.Note)),  # `CLL 19.13`
-    ("mi klama fa'o blarg", some(Level.Note)),  # `CLL 19.15`
+    ("mi klama le zarci", none(GroupNotice)),
+    ("mi klama le", some(GroupNotice.Incomplete)),  # le jufra cu denpa lo sumti
+    ("mi klama zo", some(GroupNotice.Incomplete)),  # `CLL 19.10`
+    ("mi klama lo'u do", some(GroupNotice.Incomplete)),  # `CLL 19.9`
+    ("mi klama ba'e", some(GroupNotice.Incomplete)),  # `CLL 19.11`
+    ("mi klama zei", some(GroupNotice.Incomplete)),  # `CLL 4.6`
+    ("mi klama sa", some(GroupNotice.Incomplete)),  # `CLL 19.13`
+    ("mi cu cu klama", some(GroupNotice.Manual)),
+    ("mi klama le .i do cadzu", some(GroupNotice.Manual)),  # le jufra cu fanmo pu lo nu ri mulno
+    ("mi klama xyzzq", some(GroupNotice.Manual)),
+    ("lo " & "nu ".repeat(100) & "klama", some(GroupNotice.Manual)),  # `DEPTH_MOST`
+    ("mi si do klama", some(GroupNotice.Note)),  # `CLL 19.13`
+    ("mi klama su", some(GroupNotice.Note)),  # `CLL 19.13`
+    ("mi klama fa'o blarg", some(GroupNotice.Note)),  # `CLL 19.15`
   ]
     ## lo selci'a .e le romoi se jdice be ri
 
@@ -190,9 +200,9 @@ suite "Internal: Tree drawn from NIF":
     let
       line = parts[0].nif
       nif = "mi klama le i ko".nifWhole
-    check parts[0].faults.mapIt(it.level) == @[Level.Unfinished]  # `CLL 21.1`
+    check parts[0].faults.mapIt(it.level) == @[GroupNotice.Incomplete]  # `CLL 21.1`
     check parts.renew(0, nif.replace(HEADER, "").linesNif) == 0  # `#1764`
-    check parts[0].nif == line and parts[0].faults.mapIt(it.level) == @[Level.Refused]
+    check parts[0].nif == line and parts[0].faults.mapIt(it.level) == @[GroupNotice.Manual]
     check parts == nif.toParts  # `#1764`
 
 
@@ -225,10 +235,62 @@ suite "Internal: Tree drawn from NIF":
       checkpoint text
       if level.isNone: check faults.len == 0
       else: check faults.len > 0 and faults[0].level == level.get
-    let faults = "mi klama le".nifWhole.toParts[0].faults
-    check faults[0].word == -1 and faults[0].expects == @["sumti-tail"]
     let faults_deep = ("lo " & "nu ".repeat(100) & "klama").nifWhole.toParts[0].faults
-    check faults_deep.mapIt(it.reason) == @[RefusalText.Depth] and faults_deep[0].expects.len == 0
+    check faults_deep.mapIt(it.reason) == @[RefusalText.Depth]
+    check faults_deep[0].wanted.len == 0 and faults_deep[0].classes.len == 0
+
+
+  test "Error stands at the word that stops the grammar, else at the last word before the stop":
+    # `NIF` cu ciska le stuzi poi le gerna cu sisti bu'u ke'a
+    #   .i se ki'u bo le cipra cu tcidu le stuzi fi le selci'a be fi `NIF`
+    var counts: array[bool, int]
+    for (name, text) in textsCorpora():
+      let words = text.splitWhitespace
+      if words.len > WORDS_DAMAGED_MOST: continue
+      for k in 0 ..< words.len:
+        let damaged = (words[0 ..< k] & words[k+1 .. ^1]).join(" ")
+        checkpoint name & ": " & damaged
+        for part in damaged.nifWhole.toParts:
+          var at = part.nif.find(MARK_STOP)
+          for fault in part.faults:
+            if fault.reason != RefusalText.Grammar: continue
+            let
+              pieces = part.nif[at + MARK_STOP.len .. ^1].split({' ', '('}, maxsplit = 3)
+              stop = pieces[0].parseInt
+              starts = part.words.mapIt(it.start)
+            at = part.nif.find(MARK_STOP, at + 1)
+            check fault.rule.replace('-', '_') == pieces[2]  # `NIF`
+            check fault.is_end == (stop notin starts)  # `#1016`
+            check fault.words.len > 0 and fault.classes.len > 0  # `CLL 21.1`
+            if fault.words.len == 0: continue
+            let (start, last) = (starts[fault.words[0]], starts[fault.words[^1]])
+            if fault.is_end: check last < stop and not starts.anyIt(it > last and it < stop)
+            else:
+              # zo ba'e po'o ka'e zvati le jbini be le stuzi bei le valsi
+              check start >= stop and part.words.allIt(it.start < stop or it.start >= start or
+                  it.letters.selmaho == some(Selmaho.Bahe))  # `CLL 19.11`
+            inc counts[fault.is_end]
+          check at < 0
+    checkpoint "le cipra cu tcidu " & $counts & " nu sisti"
+    check counts[false] >= COUNT_STOPPED_LEAST and counts[true] >= COUNT_ENDED_LEAST
+
+
+  test "Box of an error holds the parts of its finding, and escapes each one":
+    let parts = "mi klama <b>`".nifWhole.toParts & "lo mlatu cu cu klama".nifWhole.toParts
+    for part in parts:
+      if part.faults.len == 0: continue
+      for language in Language:
+        let html = part.toHtmlFaults(language)
+        checkpoint html
+        check html.isClosed
+        check html.count("<details>") == part.faults.countIt(it.classes.len > 0)
+        for fault in part.faults:
+          let notice = part.toNotice(fault, language)
+          check "<li class=\"fault " & $notice.group & "\">" in html  # `#1532`
+          check "lang=\"jbo\">" & notice.actual.get.escaped & "</span>" in html  # `XIII.6`
+          check notice.summary.replace("`", "") in html.stripped  # `#1532`
+          for item in notice.expected_items: check item in html  # `#1016`
+          if fault.classes.len > 0: check language.classes(fault.classes.len) in html  # `XIII.4`
 
 
   test "Quoted text and signs take no colour of a refused word":
