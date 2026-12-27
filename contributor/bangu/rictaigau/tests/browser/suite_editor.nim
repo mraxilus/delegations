@@ -828,13 +828,14 @@ proc hostsAmiss(text: cstring): int {.importjs: "(function(t) { var n = 0; " &
   "var own = h.tagName === 'BR' ? '\\n' : h.textContent; " &
   "if (t.slice(at, at + own.length) !== own) n += 1; }); return n; })(#)".}
   ## le klani be lo stuzi poi vasru lo lerfu poi na zvati le stuzi be ri ne'i `text`
-proc unitsAfter(): seq[int] {.importjs: "(function() { " &
+proc unitsAfter(): int {.importjs: "(function() { " &
   "var all = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
-  "var after = all.filter(function(u) { return u.classList.contains('after'); }); " &
-  "var words = Array.from(document.querySelectorAll('.editor .unit:not(.off) .w')); " &
-  "return [after.length, words.filter(function(n) { " &
-  "return parseFloat(getComputedStyle(n).opacity) < 1; }).length]; })()".}
-  ## le klani be lo pagbu poi zvati ba lo nu le gerna cu sisti .e le klani be lo kandi valsi
+  "return all.filter(function(u) { return u.classList.contains('after'); }).length; })()".}
+  ## le klani be lo pagbu poi zvati ba lo nu le gerna cu sisti
+proc wordsDrawn(): seq[(int, bool)] {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit:not(.off) .w')).map(function(n) { " &
+  "return { Field0: +n.dataset.w, Field1: parseFloat(getComputedStyle(n).opacity) < 1 }; }))".}
+  ## le stuna'u be ro valsi poi se pixra .e le du'u ri kandi
 proc unitsSeen(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
   ".filter(function(n) { var r = n.getBoundingClientRect(); " &
   "return r.bottom > 0 && r.top < innerHeight; }).length)".}
@@ -4153,16 +4154,28 @@ proc runSuite() {.async.} =
         $stale_most & "` after `" & inserted & "`"
     expectThat changes == @[0, 0], "edit in one sentence changes drawing of no other, and each " &
         "sentence keeps its element; got `" & $changes & "` after `" & inserted & "`"
-    expectThat (after[0] > 0) == is_refusing and (after[1] > 0) == is_refusing,
-        "refused word fades words with no bar in each sentence after it; got `" & $after &
-        "` after `" & inserted & "`"
+    expectThat (after > 0) == is_refusing, "refused word marks each sentence after it; got `" &
+        $after & "` after `" & inserted & "`"
+    let
+      model = current()
+      words = wordsDrawn()
+    var is_barred = newSeq[bool](model.words.len)
+    for bar in model.bars:
+      for i in bar.first..bar.last: is_barred[i] = true
+    let
+      faint = words.filterIt(it[1]).mapIt(it[0])
+      faint_right = words.mapIt(it[0]).filterIt(model.stops.len > 0 and
+          model.words[it].s > model.stops[0].at and
+          not is_barred[it])
+    expectThat faint == faint_right and (faint.len > 0) == is_refusing, "words after refused one " &
+        "that no bar holds are faint, and no other word is; got `" & $faint & "` for `" &
+        $faint_right & "` after `" & inserted & "`"
     expectThat hostsAmiss(current().text) == 0, "each place holds its own letters"
 
   # pa pagbu poi muvdu po'o cu se pixra no roi to `pages/editor.html` toi
   let lifted = unitsLifted()
   expectThat lifted[0] > 0 and lifted[1] == lifted[0] and lifted[2] > 0 and lifted[3] == 0,
-      "each drawn sentence moves as one picture, and no other one costs a layer; got `" & $lifted &
-      "`"
+      "each drawn sentence has transform, and no plain one has; got `" & $lifted & "`"
 
   # pa darno pagbu cu cenba le selci'a be vo'a gi'e na cenba le stuzi .a le ni clani be vo'a
   let at_letter = at_word + 1
