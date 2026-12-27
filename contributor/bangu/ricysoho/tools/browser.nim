@@ -46,11 +46,9 @@
 
 import std/[base64, json, os, osproc, strutils, tables]
 
-import ../src/browser/tree
-import ../src/ricysoho/[live, nif, prose, samples, terms]
+import ../src/ricysoho/[nif, prose]
 import ../tests/browser/skeleton
 import ../tests/sample_tatoeba/sentences
-import ../tests/suites/corpora
 import ./[browser_compile, drive, page]
 
 
@@ -77,23 +75,8 @@ const  # lo stodi pe le sabji samtci .e le cipra
     ## ro cipra pe `tests/browser/` ge'u .e lo tadji poi le papri cu dunda ke'a
     ##   .i le cipra pe lo mivyselci'a cu fasnu re roi gi'e pa roi fasnu ne'i lo papri poi to'e
     ##       curmi lo gunka
-  DIRECTORY_TREE = DIRECTORY_DRIVE / "tree"
-    ## lo vasru be lo se cipra pe le papri pe lo tricu
-    ##   .i ji'a vasru lo pixra poi le jbezba cu dunda ke'a
-  TEXTS_TREE = [
-    "mi klama le zarci",
-    "mi klama le",  # le jufra cu denpa lo sumti
-    "mi klama le zarci .i do cu cu klama",  # pa srera be le gerna
-    "mi si do klama zoi gy. a & <b> .gy. .i fa'o blah",  # `CLL 19.13` .e `CLL 19.15`
-    "lo mlatu xyzzq cu klama\n\nmi klama\nle zarci",  # pa valsi cu srera
-    "li 16 du .i li 5% cu du li $5",  # lo sinxa poi sinxa lo cmavo
-    "coi \u{1F600} mi klama",  # pa lerfu poi zmadu `U+FFFF`
-  ]
-    ## lo cmalu se cipra pe le papri pe lo tricu
-  WORDS_BOOK = 10_000
-    ## lo ni pa clani se cipra cu vasru su'o valsi
-    ##   .i ri selzba lo selci'agri to `corpora.nim` toi ki'u lo nu no selfi'i cu selra'e `git`
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"  ## le crepu be lo pixra pe le papri
+  PATH_CASES = "tools" / "drive" / "cases.nim"  ## le samtci poi ciska ro se cipra pe le papri
   DIRECTORY_FONT_FACES = ROOT_SERVED / "font-faces"
     ## lo vasru poi `koch drive` tcidu ke'a
     ##   .i le vasru cu mintu `DIRECTORY_FONT_FACES` pe `font_stacks.nim` pe `curator`
@@ -156,44 +139,6 @@ proc writeTextsLive() =
     writeFile(DIRECTORY_LIVE / $k & ".text", texts[k])
     writeFile(DIRECTORY_LIVE / $k & ".nif", readTextParts(texts[k]).reading.toNifParts)
   writeFile(DIRECTORY_LIVE / "count.text", $texts.len)
-
-
-proc writeCasesTree() =
-  ## ciska ro se cipra pe le papri pe lo tricu
-  ##   .i ro se cipra cu ponse le selci'a .e `NIF` pe ro ju'agri ge'u .e le pixra poi le jbezba cu
-  ##       dunda ke'a
-  ##   .i le pixra cu claxu lo cmene be lo linji ki'u lo nu le papri po'o ka'e merli
-  removeDir(DIRECTORY_TREE)
-  createDir(DIRECTORY_TREE)
-  var
-    texts = @TEXTS_TREE
-    book: seq[string]
-    words = 0
-  for (_, text) in SAMPLES: texts.add text
-  for (_, text) in textsCorpora():
-    if words >= WORDS_BOOK: break
-    for span in text.paragraphs:
-      book.add text[span]
-      words += text[span].splitWhitespace.len
-  texts.add book.join("\n\n")
-  for k in 0 ..< texts.len:
-    var nif, bars = ""
-    for span in texts[k].paragraphs:
-      let text = texts[k][span]
-      var reader = initReaderLive()
-      discard reader.push(text)
-      discard reader.finish
-      nif.add reader.toNif
-      let
-        parts = reader.toNif.toParts
-        bounds = parts.bounds(text)
-      for n in 0 ..< parts.len:
-        bars.add parts[n].toHtmlBars(text, bounds[n], Language.English) &
-            parts[n].toHtmlFaults(Language.English) & "\n"
-    writeFile(DIRECTORY_TREE / $k & ".text", texts[k])
-    writeFile(DIRECTORY_TREE / $k & ".nif", nif)
-    writeFile(DIRECTORY_TREE / $k & ".bars", bars)
-  writeFile(DIRECTORY_TREE / "count.text", $texts.len)
 
 
 
@@ -343,7 +288,7 @@ proc runDrive*(): int =
       return 1
   if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
   writeTextsLive()
-  writeCasesTree()
+  if runNative(PATH_CASES, DIRECTORY_DRIVE / "cases") != 0: return 1
   let chromium = findChromium()
   if chromium.len == 0: return 1
   for (name, mode) in SUITES: result = max(result, chromium.runSuite(name, mode))

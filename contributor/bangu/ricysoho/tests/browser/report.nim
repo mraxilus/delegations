@@ -8,12 +8,12 @@
 ##   | lo fancu        | lo smuni                                                                |
 ##   |-----------------|-------------------------------------------------------------------------|
 ##   | `report`        | benji pa linji le sabji samtci                                          |
-##   | `reportEnd`     | benji lo famna'u pe le cipra                                        |
+##   | `reportEnd`     | benji lo famna'u pe le cipra                                            |
 ##   |                 | .i se ki'u bo le nu cipra cu sisti                                      |
 ##   | `readServed`    | tcidu lo datnyvei poi le sabji samtci cu sabji ke'a ku'o ta'i pa lerpoi |
-##   | `initReporter`  | cusku ro cipra pe `unittest` .e ro rersre pe le papri  |
+##   | `initReporter`  | cusku ro cipra pe `unittest` .e ro rersre pe le papri                   |
 ##   | `expectThat`    | kancu je cusku lo nu pa xusra pe lo cipra pe lo nupre cu fliba          |
-##   | `countFailures` | lo cipra poi fliba ku'o .e lo xusra poi `expectThat` kancu ke'a      |
+##   | `countFailures` | lo cipra poi fliba ku'o .e lo xusra poi `expectThat` kancu ke'a         |
 ##   |-----------------|-------------------------------------------------------------------------|
 ##
 ## ni'o ro nu cpedu cu rinka lo nu le papri cu denpa lo nu le sabji samtci cu spuda

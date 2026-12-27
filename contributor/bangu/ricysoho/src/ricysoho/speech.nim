@@ -86,10 +86,18 @@ type  # lo klesi pe lo slaka pe lo nu tavla
     reasons*: seq[ReasonSpeech]  ## ro krinu be lo nu le slaka cu claxu
 
 
+func constructNames(): array[KindSpeech, string] {.compileTime.} =
+  ## zbasu le tcita be ro klesi be lo pezli
+  for kind in KindSpeech: result[kind] = $kind
+
+
 const  # lo tcita pe lo pezli
   TAG_STRESSED {.used.} = "basna"  # selpli ne'i `nif.nim`
     ## lo tcita be lo cumki be lo nu basna
     ##   .i zo basna gismu gi'e selsmu zoi gy. x1 emphasizes x2 .gy.
+  NAMES_SPEECH = constructNames()
+    ## le tcita be ro klesi
+    ##   .i `$` zbasu lo cnino selci'a ca ro nu pilno ke'a
 
 
 
@@ -138,50 +146,53 @@ func countBefore(
 
 #[ ni'o ni'o ni'o lo selci'a be fi `NIF` ]#
 
-func isLeaf(node: NodeNif): bool =  # selpli ne'i `merge.nim` .e lo cipra
+func isLeaf(module: ModuleNif, k: int): bool =  # selpli ne'i `merge.nim` .e lo cipra
   ## jdice lo du'u xu kau le jgena cu pezli pe lo nu tavla ja'i lo tcita be le jgena
-  if node.kind != KindNif.Compound: return false
+  if module.nodes[k].kind != KindNif.Compound: return false
   for kind in KindSpeech:
-    if node.text == $kind: return true
+    if module.isNamed(k, NAMES_SPEECH[kind]): return true
   false
 
 
-func toLeaf(node: NodeNif): LeafSpeech =  # selpli ne'i `merge.nim` .e lo cipra
+func toLeaf(module: ModuleNif, k: int): LeafSpeech =  # selpli ne'i `merge.nim` .e lo cipra
   ## tcidu pa pezli fi lo jgena pe `NIF`
   ##   .i zoi gy. ' .gy. basti ro `h` pe lo lerfu
   ##   .i va'o lo nu le jgena cu vasru lo drata tarmi kei renro `ValueError`
   template refuse() =
     raise newException(
-      ValueError, "le jgena poi se tcita " & node.text.toSumti & " cu nitcu lo re stuzi .e lo " &
-        "lerpoi .e lo re temci .e lo cumki poi se tcita gi'e pagbu li 100"
+      ValueError, "le jgena poi se tcita " & module.text(k).toSumti & " cu nitcu lo re stuzi " &
+        ".e lo lerpoi .e lo re temci .e lo cumki poi se tcita gi'e pagbu li 100"
     )
 
   const kinds = [
     KindNif.Number, KindNif.Number, KindNif.Literal, KindNif.Number, KindNif.Number,
   ]  # lo klesi be lo pamoi jgena
-  if not node.isLeaf or node.children.len < kinds.len: refuse()
-  for k in 0 ..< kinds.len:
-    if node.children[k].kind != kinds[k]: refuse()
-  if node.children[2].text.len == 0: refuse()
+  let parts = module.children(k)
+  if not module.isLeaf(k) or parts.len < kinds.len: refuse()
+  for n in 0 ..< kinds.len:
+    if module.nodes[parts[n]].kind != kinds[n]: refuse()
+  let letters = module.text(parts[2])
+  if letters.len == 0: refuse()
   result = LeafSpeech(
-    kind: parseEnum[KindSpeech](node.text),
-    start: node.children[0].number,
-    finish: node.children[1].number,
-    letters: node.children[2].text.replace('h', '\''),
-    time_start: TimeSpeech(node.children[3].number),
-    time_finish: TimeSpeech(node.children[4].number),
+    kind: parseEnum[KindSpeech](module.text(k)),
+    start: module.nodes[parts[0]].number,
+    finish: module.nodes[parts[1]].number,
+    letters: letters.replace('h', '\''),
+    time_start: TimeSpeech(module.nodes[parts[3]].number),
+    time_finish: TimeSpeech(module.nodes[parts[4]].number),
   )
-  for k in kinds.len ..< node.children.len:
-    template child: untyped = node.children[k]
-      ## datcme le jgena
-      ##   .i `let` zbasu lo fukpi be le jgena va'o lo nu fanva fi `JavaScript`
-    let is_chance = child.kind == KindNif.Compound and child.children.len == 1 and
-      child.children[0].kind == KindNif.Number and
-      child.children[0].number in ChanceSpeech.low .. ChanceSpeech.high
-    if not is_chance or (child.text == TAG_STRESSED and result.stress.isSome): refuse()
-    let percent = ChanceSpeech(child.children[0].number)
-    if child.text == TAG_STRESSED: result.stress = some(percent)
-    else: result.reasons.add (child.text, percent)
+  for n in kinds.len ..< parts.len:
+    let
+      chance = parts[n]
+      held = module.children(chance)
+      is_chance = module.nodes[chance].kind == KindNif.Compound and held.len == 1 and
+        module.nodes[held[0]].kind == KindNif.Number and
+        module.nodes[held[0]].number in ChanceSpeech.low .. ChanceSpeech.high
+      is_stressed = module.isNamed(chance, TAG_STRESSED)
+    if not is_chance or (is_stressed and result.stress.isSome): refuse()
+    let percent = ChanceSpeech(module.nodes[held[0]].number)
+    if is_stressed: result.stress = some(percent)
+    else: result.reasons.add (module.text(chance), percent)
 
 
 func toLeaves*(nif: string): seq[LeafSpeech] =
@@ -189,5 +200,5 @@ func toLeaves*(nif: string): seq[LeafSpeech] =
   ##   .i lo minde cu na pezli
   ##   .i va'o lo nu le selci'a cu vasru lo drata jgena kei renro `ValueError`
   let module = nif.readModule
-  for k in 0 ..< module.len:
-    if not module[k].text.startsWith('.'): result.add module[k].toLeaf
+  for k in module.roots:
+    if not module.text(k).startsWith('.'): result.add module.toLeaf(k)

@@ -792,7 +792,7 @@ proc runSuite() {.async.} =
       #   .i se ki'u bo pa selci'a poi zmadu pa pagbu cu na mulno secau lo notci to `IX.12` toi
       let held = WORDS_HELD.mapIt(text.replace("\n\n", " " & it & "\n\n")).join("\n\n")
       if is_held:
-        drawn(Model(text: cstring(held), nif: "", is_moved: true, is_placed: true),
+        drawn(Model(text: cstring(held), is_moved: true, is_placed: true),
             none((int, int, bool)))
         scrolledTo(0)
         editor.focused

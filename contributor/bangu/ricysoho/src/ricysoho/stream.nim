@@ -2,16 +2,16 @@
 ##   .i ro valsi cu ponse lo denpa poi lidne le valsi ku'o .e lo nu basna poi le selci'a cu sinxa
 ##       ke'a
 ##
-##   |-----------------|--------------------------------------------------------------------------|
-##   | lo samtci cmene | lo smuni                                                                 |
-##   |-----------------|--------------------------------------------------------------------------|
-##   | `Pause`         | lo li'erde'a                                                           |
-##   |                 | .i le denpa na zvati gi'a selsni denpa bu gi'a selfa'i                |
-##   | `Occurrence`    | lo valsi pe le porsi                                                     |
-##   |                 | .i lo stuzi .e lo lerfu .e lo denpa .e lo nu basna                       |
-##   | `ReadingStream` | lo porsi be lo valsi be'o .a lo nu to'e curmi poi ponse lo stuzi         |
-##   | `readStream`    | tcidu lo valsi pe le selci'a ja'i `CLL` gi'a to'e curmi le selci'a     |
-##   |-----------------|--------------------------------------------------------------------------|
+##   |-----------------|--------------------------------------------------------------------|
+##   | lo samtci cmene | lo smuni                                                           |
+##   |-----------------|--------------------------------------------------------------------|
+##   | `Pause`         | lo li'erde'a                                                       |
+##   |                 | .i le denpa na zvati gi'a selsni denpa bu gi'a selfa'i             |
+##   | `Occurrence`    | lo valsi pe le porsi                                               |
+##   |                 | .i lo stuzi .e lo lerfu .e lo denpa .e lo nu basna                 |
+##   | `ReadingStream` | lo porsi be lo valsi be'o .a lo nu to'e curmi poi ponse lo stuzi   |
+##   | `readStream`    | tcidu lo valsi pe le selci'a ja'i `CLL` gi'a to'e curmi le selci'a |
+##   |-----------------|--------------------------------------------------------------------|
 ##
 ## ni'o lo sinxa pe lo porsi be lo valsi cu du di'e to `CLL 3.3` .e `CLL 3.9` toi
 ##   .i lo kutle'u .e denpa bu cu fendi lo valsi
@@ -386,6 +386,20 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     for (sign, _) in LUT_CMAVO_BY_SUFFIX: signs.add sign
     for (sign, _) in LUT_CMAVO_BY_CONSTANT: signs.add sign
     signs
+
+  # le pamoi `byte` pe ro sinxa pe `SIGNS_STREAM`
+  #   .i so'a lerfu cu na cmima
+  #   .i se ki'u bo `isSignAt` cu tcidu no cartu ca lo nu le lerfu na cmima
+  MARKS_SIGN = block:
+    var marks: set[char]
+    for sign in SIGNS_STREAM: marks.incl sign[0]
+    marks
+
+  # le pamoi `byte` pe ro sinxa pe `LUT_CMAVO_BY_MARK` to `isMarkAt` toi
+  MARKS_MARK = block:
+    var marks: set[char]
+    for (sign, _) in LUT_CMAVO_BY_MARK: marks.incl sign[0]
+    marks
   WORDS_AMOUNT_OPENING = ["lo"]  ## le valsi poi krasi lo klani be lo jdini
   WORDS_AMOUNT_LINKING = ["be", "li"]  ## le valsi poi lidne le namcu
   WORDS_AMOUNT_CLOSING = ["be'o", "ku"]
@@ -425,8 +439,12 @@ func isPauseNeeded(prior, next: Occurrence): bool =
   ##   .i le mumoi javni cu srana lo romoi slaka poi se basna gi'e lidne lo brivla .a lo pamoi slaka
   ##       poi se basna to `CLL 4.2` toi
   if isPauseNeeded(prior.text, next.text): return true
-  if prior.stress != some(prior.text.nuclei(prior.reading.kind, prior.breaks).high): return false
-  next.reading.kind in KINDS_BRIVLA or next.stress == some(0)  # le mumoi javni to `CLL 4.2` toi
+  # le mumoi javni to `CLL 4.2` toi
+  #   .i `nuclei` cu katna le valsi gi'e clani temci
+  #   .i se ki'u bo le fancu cu pilno `nuclei` ba ro drata cipra
+  if prior.stress.isNone: return false
+  if next.reading.kind notin KINDS_BRIVLA and next.stress != some(0): return false
+  prior.stress.get == prior.text.nuclei(prior.reading.kind, prior.breaks).high
 
 
 func isPauseNeededFirst(word: Occurrence): bool =
@@ -518,82 +536,97 @@ func nucleusStressed(word: string, kind: Kind, capitals, breaks: openArray[int])
   some(touched[0])
 
 
-func occurrenceWritten(
-    spelling: Spelling, span: Slice[int], is_parting = true
-): Option[Occurrence] =
-  ## tcidu pa valsi fi lo lerfu pe `span`
+func addWritten(
+    words: var seq[Occurrence], spelling: Spelling, span: Slice[int], is_parting: bool
+): bool =
+  ## tcidu pa valsi fi lo lerfu pe `span` gi'e jmina le valsi `words`
   ##   .i le valsi cu ponse lo nu basna poi le brale'u cu sinxa ke'a
-  ##   .i dunda no da va'o lo nu no valsi cu se tcidu kei .a lo nu le brale'u cu na mapti lo javni
-  ##       pe `CLL 3.9`
+  ##   .i le jalge cu du `false` va'o lo nu no valsi cu se tcidu kei .a lo nu le brale'u cu na mapti
+  ##       lo javni pe `CLL 3.9`
+  ##   .i ba bo `words` cu stali
   ##   .i va'o lo nu `is_parting` jetnu kei slaka bu cu fendi lo slaka
   ##   .i va'o lo drata slaka bu cu jdice no valsi
   ##   .i lo denpa na seljdi
-  let
-    piece = spelling.letters[span]
-    reading = piece.readWord
-  if not reading.is_word: return
+  ##
+  ## ni'o se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi ro datnypau be le valsi
+  ##     ne'i `JavaScript`
+  let piece = spelling.letters[span]
+  words.add Occurrence(
+    start: spelling.places[span.a], finish: spelling.places[span.b] + 1, text: piece,
+    stress: none(int), reading: piece.readWord,
+  )
+  template word: untyped = words[words.high]
+    ## sinxa le valsi poi se jmina
+  template refused() =
+    ## vimcu le valsi
+    words.setLen(words.len - 1)
+    return false
+  if not word.reading.is_word: refused()
 
   # tcidu lo nu basna poi lo brale'u cu sinxa ke'a
   #   .i slaka bu poi zvati lo brale'u cu fendi le porsi be lo brale'u
   #   .i to'e curmi lo nu basna poi `CLL 3.9` na curmi ke'a
-  var capitals, breaks: seq[int]
+  var capitals: seq[int]
   for b in spelling.breaks:
-    if is_parting and b > span.a and b <= span.b: breaks.add b - span.a
+    if is_parting and b > span.a and b <= span.b: word.breaks.add b - span.a
   for c in spelling.capitals:
     if c in span: capitals.add c - span.a
-  var stress = none(int)
   if capitals.len > 0:
-    stress = piece.nucleusStressed(reading.kind, capitals, breaks)
-    if stress.isNone: return
+    word.stress = piece.nucleusStressed(word.reading.kind, capitals, word.breaks)
+    if word.stress.isNone: refused()
 
   # lo selci'avla poi vasru lo brale'u cu sinxa ro nu basna sepi'o le brale'u
   #   .i lo selci'avla poi vasru no brale'u cu basna le slaka po'o poi lidne le romoi slaka pe le se
   #       ciska valsi to `D3 a` bu'u `#811` toi
   #   .i se ki'u bo lo brivla cu vasru lo brale'u gi'a se lidne no karsna poi se kancu mu'i lo nu
   #       basna ne'i le selci'avla
-  if reading.kind in KINDS_BRIVLA:
-    if spelling.capitals.len > 0 and stress.isNone: return
-    if spelling.capitals.len == 0 and spelling.letters[span.b + 1 .. ^1].anyIt(it in VOWELS): return
-  some(Occurrence(
-    start: spelling.places[span.a], finish: spelling.places[span.b] + 1, text: piece,
-    stress: stress, breaks: breaks, reading: reading,
-  ))
+  if word.reading.kind in KINDS_BRIVLA:
+    if spelling.capitals.len > 0 and word.stress.isNone: refused()
+    if spelling.capitals.len == 0:
+      for k in span.b + 1 .. spelling.letters.high:
+        if spelling.letters[k] in VOWELS: refused()
+  true
 
 
-func wordsSpelled(spelling: Spelling, is_parting: bool): seq[seq[Option[Occurrence]]] =
+func wordsSpelled(
+    spelling: Spelling, is_parting: bool
+): tuple[words: seq[Occurrence], slots: seq[seq[Option[int]]]] =
   ## tcidu ro pagbu be le selci'avla ta'i pa valsi
-  ##   .i `result[j][i]` vasru lo valsi pe lo lerfu po'u `j ..< i`
-  ##   .i no da va'o lo nu le lerfu na valsi
+  ##   .i `slots[j][i]` cu stuna'u be le valsi pe lo lerfu po'u `j ..< i` be'o ne'i `words`
+  ##   .i le stuzi cu kunti va'o lo nu le lerfu na valsi
   ##   .i va'o lo nu `is_parting` jetnu kei slaka bu cu fendi lo slaka
   let n = spelling.letters.len
-  result = newSeqWith(n + 1, newSeq[Option[Occurrence]](n + 1))
+  result.slots = newSeqWith(n + 1, newSeq[Option[int]](n + 1))
   for i in 1 .. n:
     for j in 0 ..< i:
-      let word = spelling.occurrenceWritten(j .. i - 1, is_parting)
+      if not result.words.addWritten(spelling, j .. i - 1, is_parting): continue
       # lo cmene cu romoi
-      if word.isSome and (word.get.reading.kind != Kind.Cmene or i == n): result[j][i] = word
-        # `CLL 4.8`
+      if result.words[result.words.high].reading.kind != Kind.Cmene or i == n:
+        result.slots[j][i] = some(result.words.high)  # `CLL 4.8`
 
 
 func scoresFrom(
-    words: openArray[seq[Option[Occurrence]]], breaks: openArray[int], first: int
+    words: openArray[Occurrence],
+    slots: openArray[seq[Option[int]]],
+    breaks: openArray[int],
+    first: int,
 ): seq[seq[Option[Score]]] =
   ## dunda lo namcu ro valsi ja'i lo mecrailai be lo denpa pe lo ve fendi poi le lerfu po'u `first`
   ##     krasi ke'a ku'o zi'e poi le valsi cu fanmo ke'a
   ##   .i `result[j][i]` vasru lo namcu pe lo valsi pe lo lerfu po'u `j ..< i`
   ##   .i no denpa cu zvati lo stuzi be slaka bu
-  let n = words.high
+  let n = slots.high
   result = newSeqWith(n + 1, newSeq[Option[Score]](n + 1))
   for i in first + 1 .. n:
     for j in first ..< i:
-      if words[j][i].isNone: continue
+      if slots[j][i].isNone: continue
       if j == first:
         result[j][i] = some(Score(pauses: 0, ties: 1))
         continue
       let is_comma = j in breaks
       for k in first ..< j:
         if result[k][j].isNone: continue
-        let is_needed = isPauseNeeded(words[k][j].get, words[j][i].get)
+        let is_needed = isPauseNeeded(words[slots[k][j].get], words[slots[j][i].get])
         # ja'i `CLL 3.3` slaka bu cu sinxa zoi gy. no pause between .gy. bu'u lo jbini be lo slaka
         if is_needed and is_comma: continue
         let
@@ -617,8 +650,8 @@ func splitWritten(spelling: Spelling, is_parting: bool): Split =
   ##   .i va'o lo nu `is_parting` jetnu kei slaka bu cu fendi lo slaka
   let
     n = spelling.letters.len
-    words = spelling.wordsSpelled(is_parting)
-    scores = words.scoresFrom(spelling.breaks, 0)
+    (words, slots) = spelling.wordsSpelled(is_parting)
+    scores = words.scoresFrom(slots, spelling.breaks, 0)
 
   # cuxna lo mecrailai be lo denpa pe lo valsi poi fanmo le selci'avla
   #   .i kancu lo nu mintu
@@ -641,20 +674,10 @@ func splitWritten(spelling: Spelling, is_parting: bool): Split =
       path = paths.pop
       (start, finish) = path[^1]
     if start == 0:
-      result.splits.add path.reversed.mapIt(words[it[0]][it[1]].get)
+      result.splits.add path.reversed.mapIt(words[slots[it[0]][it[1]].get])
       continue
     for before in scores[start][finish].get.befores.reversed:
       paths.add path & (before, start)
-
-
-func splitChosen(spelling: Spelling, is_parting: bool): Split =
-  ## cuxna lo valsi pe le selci'avla
-  ##   .i va'o lo nu le lerfu cu se tcidu ta'i pa mulvla kei cuxna pa valsi
-  ##   .i va'o lo datcu'a lo ve fendi poi nitcu lo mecraide'a
-  ##   .i va'o lo nu `is_parting` jetnu kei slaka bu cu fendi lo slaka
-  let whole = spelling.occurrenceWritten(0 .. spelling.letters.high, is_parting)
-  if whole.isSome: return Split(splits: @[@[whole.get]], count: 1)
-  spelling.splitWritten(is_parting)
 
 
 func refusalWritten(spelling: Spelling, start: int): ReadingStream =
@@ -667,11 +690,15 @@ func refusalWritten(spelling: Spelling, start: int): ReadingStream =
   ##   .i va'o lo drata le nu to'e curmi cu zvati le pamoi barda lerfu noi na mapti lo javni pe
   ##       `CLL 3.9`
   ##
-  ## ni'o lo lerfu poi se fendi fi lo cmavo cu se fendi vi ji'a
+  ## ni'o lo lerfu poi se tcidu ta'i pa mulvla cu na se fendi
+  ##   .i lo lerfu poi se fendi fi lo cmavo cu se fendi vi ji'a
   ##   .i se ki'u bo slaka bu .a lo barda lerfu po'o cu fanta lo nu le lerfu cu se tcidu
   var bare = spelling
   (bare.breaks, bare.commas) = (newSeq[int](), newSeq[int]())
-  let split = bare.splitChosen(is_parting = false)
+  var words: seq[Occurrence]
+  let
+    is_whole = words.addWritten(bare, 0 .. bare.letters.high, is_parting = false)
+    split = (if is_whole: Split() else: bare.splitWritten(is_parting = false))
   if split.count > 0:
     var lo = 0
     for i, word in split.splits[0]:
@@ -726,17 +753,17 @@ func isForeign(word: Occurrence): bool =
   not word.reading.is_word and word.reading.refusal == Refusal.Foreign
 
 
-func pauseBefore(occurrences: openArray[Occurrence], word: Occurrence, is_period: bool): Pause =
-  ## cusku lo denpa poi lidne lo valsi poi se lidne `occurrences`
+func pauseAt(occurrences: openArray[Occurrence], at: int, is_period: bool): Pause =
+  ## cusku lo denpa poi lidne le valsi pe `at`
   ##   .i denpa bu cu sinxa le denpa
   ##   .i ja lo javni cu nitcu le denpa
   ##   .i lo selci'a poi se sitna gi'e na lojbo cu se lidne pa denpa gi'e lidne pa denpa to le zemoi
   ##       javni pe `CLL 4.9` toi
   if is_period: return Pause.Written
   let is_needed =
-    if occurrences.len == 0: word.isPauseNeededFirst
-    elif occurrences[^1].isForeign or word.isForeign: true
-    else: isPauseNeeded(occurrences[^1], word)
+    if at == 0: occurrences[at].isPauseNeededFirst
+    elif occurrences[at - 1].isForeign or occurrences[at].isForeign: true
+    else: isPauseNeeded(occurrences[at - 1], occurrences[at])
   if is_needed: Pause.Inferred else: Pause.Absent
 
 
@@ -762,14 +789,22 @@ func isBoundarySettled*(text: string, at: int): bool =
     not (at == text.high and text[at] == '.' and at > 0 and text[at - 1] in DIGITS_STREAM)
 
 
-func wordsLetters(text: string, start, finish: int): ReadingStream =
-  ## tcidu lo valsi pe lo selci'avla pe lo stuzi po'u `start ..< finish`
+func addWordsLetters(
+    occurrences: var seq[Occurrence], refused: var ReadingStream, text: string, start, finish: int
+): bool =
+  ## tcidu lo valsi pe lo selci'avla pe lo stuzi po'u `start ..< finish` gi'e jmina ri `occurrences`
   ##   .i le selci'avla cu vasru no lerfu pe `DIGITS_STREAM` gi'e vasru no sinxa pe `SIGNS_STREAM`
   ##   .i lo denpa na seljdi
   ##   .i to'e curmi lo pagbu poi no javni cu curmi ke'a
+  ##   .i va'o la'e di'u le jalge cu du `false`
+  ##   .i `refused` cu ralte le nu to'e curmi
+  ##   .i ba bo `occurrences` ka'e vasru lo valsi pe le pagbu
+  ##   .i `advance` cu vimcu ri
   ##   .i le pagbu cu sinxa ja lerfu ja ve fendi
   let refusal_marks = text.refusalMarks(start, finish)
-  if refusal_marks.isSome: return refusal_marks.get
+  if refusal_marks.isSome:
+    refused = refusal_marks.get
+    return false
 
   # cuxna lo valsi poi mapti ro sinxa
   #   .i slaka bu cu fendi lo slaka ta'i lo nu `CLL 3.5` fendi lo karsna sepi'o slaka bu
@@ -777,15 +812,24 @@ func wordsLetters(text: string, start, finish: int): ReadingStream =
   #   .i ji'a ja'i `CLL 3.3` no ve fendi cu punji lo denpa lo stuzi be slaka bu
   let
     spelling = text.toSpelling(start, finish)
-    split = spelling.splitChosen(is_parting = true)
-  if split.count == 0: return spelling.refusalWritten(start)
-  if split.count > 1:
-    let detail = split.splits.mapIt(it.mapIt(it.text).join(" ")).join(", or ")
-    # ja'i `CLL 3.3` le genturfa'i na ka'e facki lo pa ve fendi
-    return refuse(Refusal.Split, start, detail)
-  let refusal_commas = spelling.refusalCommas(split.splits[0])
-  if refusal_commas.isSome: return refusal_commas.get
-  ReadingStream(is_read: true, occurrences: split.splits[0])
+    first = occurrences.len
+  if not occurrences.addWritten(spelling, 0 .. spelling.letters.high, is_parting = true):
+    var split = spelling.splitWritten(is_parting = true)
+    if split.count == 0:
+      refused = spelling.refusalWritten(start)
+      return false
+    if split.count > 1:
+      let detail = split.splits.mapIt(it.mapIt(it.text).join(" ")).join(", or ")
+      # ja'i `CLL 3.3` le genturfa'i na ka'e facki lo pa ve fendi
+      refused = refuse(Refusal.Split, start, detail)
+      return false
+    for word in split.splits[0].mitems: occurrences.add move(word)
+  if spelling.breaks.len == 0: return true
+  let refusal_commas = spelling.refusalCommas(occurrences.toOpenArray(first, occurrences.high))
+  if refusal_commas.isSome:
+    refused = refusal_commas.get
+    return false
+  true
 
 
 func syllables(text: string, start, finish: int): seq[Syllable] =
@@ -851,8 +895,11 @@ func isEdge(syllables: openArray[Syllable], k: int): bool =
 func isWhole(text: string, span: Slice[int]): bool =
   ## jdice lo du'u xu kau le genturfa'i cu tcidu le slaka pe `span` ta'i lo mulno valsi
   ##   .i lo cmene cu se lidne lo klina valsi mu'u zo la to `CLL 4.8` toi
-  let stream = text.wordsLetters(span.a, span.b + 1)
-  stream.is_read and stream.occurrences[0].reading.kind != Kind.Cmene
+  var
+    words: seq[Occurrence]
+    refused: ReadingStream
+  words.addWordsLetters(refused, text, span.a, span.b + 1) and
+    words[0].reading.kind != Kind.Cmene
 
 
 func spanRead(text: string, syllables: openArray[Syllable], run: Slice[int]): Option[Slice[int]] =
@@ -876,15 +923,16 @@ func spanRead(text: string, syllables: openArray[Syllable], run: Slice[int]): Op
   #   .i ji'a vimcu lo valsi poi slaka bu cu fendi lo karsna gunma pe ke'a ku'o ki'u lo nu `isWhole`
   #       cu to'e curmi ro porsi poi vasru ke'a gi'e clani temci
   #   .i no cipra cu merli le temci
-  var words = spelling.wordsSpelled(is_parting = true)
-  for row in words.mitems:
-    for word in row.mitems:
-      if word.isNone: continue
+  var (words, slots) = spelling.wordsSpelled(is_parting = true)
+  for row in slots.mitems:
+    for slot in row.mitems:
+      if slot.isNone: continue
+      template word: untyped = words[slot.get]
       let
-        is_unstressed = word.get.reading.kind in KINDS_BRIVLA and word.get.stress.isNone
-        is_unpaused = word.get.reading.kind == Kind.Cmene and not is_last
-      if is_unstressed or is_unpaused or word.get.breaks.anyIt(word.get.isDiphthongCut(it)):
-        word = none(Occurrence)
+        is_unstressed = word.reading.kind in KINDS_BRIVLA and word.stress.isNone
+        is_unpaused = word.reading.kind == Kind.Cmene and not is_last
+      if is_unstressed or is_unpaused or word.breaks.anyIt(word.isDiphthongCut(it)):
+        slot = none(int)
 
   var least = run.len  # lo te kancu be lo slaka poi cliva
   for a in run:
@@ -892,7 +940,7 @@ func spanRead(text: string, syllables: openArray[Syllable], run: Slice[int]): Op
     if not syllables.isEdge(a): continue
     let
       first = spelling.places.lowerBound(syllables[a].span.a)
-      scores = words.scoresFrom(spelling.breaks, first)
+      scores = words.scoresFrom(slots, spelling.breaks, first)
     for b in countdown(run.b, a):
       let count = a - run.a + run.b - b
       if count >= least or (is_last and b < run.b): break
@@ -948,7 +996,7 @@ func signAt[T](lut: openArray[(string, T)], text: string, at: int): Option[int] 
 
 func isSignAt(text: string, at: int): bool =
   ## jdice lo du'u pa sinxa pe `SIGNS_STREAM` cu cfari bu'u `at`
-  SIGNS_STREAM.anyIt(text.continuesWith(it, at))
+  text[at] in MARKS_SIGN and SIGNS_STREAM.anyIt(text.continuesWith(it, at))
 
 
 func occurrenceSigned(sign, word: string, at: int): Occurrence =
@@ -980,8 +1028,68 @@ func amountOpened(words: openArray[string], at: int, sign: Slice[int]): seq[Occu
       WORDS_AMOUNT_LINKING.inferred(at)
 
 
-func wordsWritten(text: string, start, finish: int): ReadingStream =
-  ## tcidu lo valsi pe lo selci'avla pe lo stuzi po'u `start ..< finish`
+func runDigits(text: string, at, finish: int): tuple[finish: int, is_compound: bool] =
+  ## jarco le fanmo be le porsi poi krasi bu'u `at` ku'o .e lo du'u le porsi cu vasru su'o re boi
+  ##     denpa bu
+  ##   .i le porsi cu vasru lo lerfu pe `DIGITS_STREAM` .e denpa bu .e slaka bu poi zvati lo jbini
+  ##       be re lerfu pe `DIGITS_STREAM`
+  ##   .i le porsi cu fanmo pu `finish`
+  var (k, count) = (at, 0)
+  while k < finish and (text[k] in DIGITS_STREAM or (text[k] in {'.', ','} and
+      text[k - 1] in DIGITS_STREAM and k + 1 < finish and text[k + 1] in DIGITS_STREAM)):
+    if text[k] == '.': inc count
+    inc k
+  (k, count >= 2)
+
+
+func isCoreAt(text: string, at, finish: int): bool =
+  ## jdice lo du'u le ralju pagbu be pa namcu cu cfari bu'u `at`
+  ##   .i le ralju pagbu cu cfari ta'i lo lerfu pe `DIGITS_STREAM` .a lo sinxa pe
+  ##       `LUT_CMAVO_BY_CONSTANT`
+  at < finish and (text[at] in DIGITS_STREAM or LUT_CMAVO_BY_CONSTANT.signAt(text, at).isSome)
+
+
+func isNumberAt(text: string, at, finish: int): bool =
+  ## jdice lo du'u pa namcu cu cfari bu'u `at`
+  ##   .i le namcu cu cfari ta'i le ralju pagbu .a lo sinxa pe `LUT_CMAVO_BY_PREFIX` poi se lidne
+  ##       le ralju pagbu .a lo jdini sinxa .e le ralju pagbu
+  if text.isCoreAt(at, finish): return true
+  let prefix = LUT_CMAVO_BY_PREFIX.signAt(text, at)
+  if prefix.isNone: return false
+  let
+    next = at + LUT_CMAVO_BY_PREFIX[prefix.get][0].len
+    currency = LUT_WORDS_BY_SIGN.signAt(text, next)
+  text.isCoreAt(next, finish) or
+    (currency.isSome and text.isCoreAt(next + LUT_WORDS_BY_SIGN[currency.get][0].len, finish))
+
+
+func isPercentAt(text: string, at, finish: int): bool =
+  ## jdice lo du'u zoi gy. % .gy. cu fanmo le namcu poi cfari bu'u `at`
+  ##   .i le namcu cu ka'e cfari ta'i lo sinxa pe `LUT_CMAVO_BY_PREFIX` .e lo jdini sinxa
+  ##   .i no lerfu pe `DIGITS_STREAM` cu se lidne zoi gy. % .gy. to `D6 b` toi
+  var k = at
+  let prefix = LUT_CMAVO_BY_PREFIX.signAt(text, k)
+  if prefix.isSome: k += LUT_CMAVO_BY_PREFIX[prefix.get][0].len
+  let currency = LUT_WORDS_BY_SIGN.signAt(text, k)
+  if currency.isSome: k += LUT_WORDS_BY_SIGN[currency.get][0].len
+  if k >= finish or text[k] notin DIGITS_STREAM: return false
+  k = text.runDigits(k, finish).finish
+  let suffix = LUT_CMAVO_BY_SUFFIX.signAt(text, k)
+  if suffix.isNone: return false
+  let after = k + LUT_CMAVO_BY_SUFFIX[suffix.get][0].len
+  not (after < finish and text[after] in DIGITS_STREAM)
+
+
+func isBefore(signs: openArray[string], text: string, start, at: int): bool =
+  ## jdice lo du'u pa sinxa pe `signs` cu fanmo bu'u `at`
+  signs.anyIt(at - it.len >= start and text.continuesWith(it, at - it.len))
+
+
+func addWordsWritten(
+    occurrences: var seq[Occurrence], refused: var ReadingStream, text: string, start, finish: int
+): bool =
+  ## tcidu lo valsi pe lo selci'avla pe lo stuzi po'u `start ..< finish` gi'e jmina ri `occurrences`
+  ##     ta'i lo nu `addWordsLetters` jmina
   ##   .i ro lerfu pe `DIGITS_STREAM` cu du pa valsi poi le genturfa'i cu tcidu ke'a ta'i le cmavo
   ##       poi le lerfu cu sinxa ke'a
   ##   .i se ki'u bo zoi gy. 10moi .gy. cu se tcidu ta'i zo pa .e zo no .e zo moi
@@ -994,7 +1102,7 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ##       le porsi cu sinxa zo pi'e to `runDigits` toi
   ##   .i `Architect` jdice la'e di'u bu'u `#1003` ta'i `D5 c`
   ##   .i lo drata slaka bu poi se lidne pa lerfu cu se to'e curmi to `CLL 3.3` toi
-  ##   .i `wordsLetters` tcidu ro drata pagbu
+  ##   .i `addWordsLetters` tcidu ro drata pagbu
   ##
   ## ni'o lo jdini sinxa poi pencu pa namcu cu sinxa lo jdini klani to `#1003` toi
   ##   .i zo lo .e lo valsi pe le sinxa .e zo be .e zo li cu lidne le namcu
@@ -1011,6 +1119,9 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ##       `D8 a` pe `#1003` toi
   ##   .i ji'a lo jdini sinxa poi le namcu pe ke'a cu vasru zoi gy. % .gy. cu se to'e curmi mu'u
   ##       zoi gy. $5% .gy. to `D9 b` pe `#1003` toi
+  ##
+  ## ni'o no fancu ne'i le vi fancu cu tcidu `text`
+  ##   .i ki'u bo le mulselci'a cu ba se fukpi ca ro selci'avla
   ##
   ## ni'o ro valsi pe le jdini klani cu vasru no stuzi
   ##   .i ro stuzi pe le sinxa cu zvati no valsi
@@ -1037,60 +1148,12 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   ## ni'o le pamoi valsi pe pa sinxa pe lo namcu cu vasru ro stuzi pe le sinxa
   ##   .i ro drata valsi pe le sinxa cu vasru no stuzi gi'e cfari bu'u le stuzi poi se lidne le
   ##       sinxa
-  func runDigits(at: int): tuple[finish: int, is_compound: bool] =
-    ## jarco le fanmo be le porsi poi krasi bu'u `at` ku'o .e lo du'u le porsi cu vasru su'o re boi
-    ##     denpa bu
-    ##   .i le porsi cu vasru lo lerfu pe `DIGITS_STREAM` .e denpa bu .e slaka bu poi zvati lo jbini
-    ##       be re lerfu pe `DIGITS_STREAM`
-    ##   .i le porsi cu fanmo pu `finish`
-    var (k, count) = (at, 0)
-    while k < finish and (text[k] in DIGITS_STREAM or (text[k] in {'.', ','} and
-        text[k - 1] in DIGITS_STREAM and k + 1 < finish and text[k + 1] in DIGITS_STREAM)):
-      if text[k] == '.': inc count
-      inc k
-    (k, count >= 2)
-
-  func isCoreAt(at: int): bool =
-    ## jdice lo du'u le ralju pagbu be pa namcu cu cfari bu'u `at`
-    ##   .i le ralju pagbu cu cfari ta'i lo lerfu pe `DIGITS_STREAM` .a lo sinxa pe
-    ##       `LUT_CMAVO_BY_CONSTANT`
-    at < finish and (text[at] in DIGITS_STREAM or LUT_CMAVO_BY_CONSTANT.signAt(text, at).isSome)
-
-  func isNumberAt(at: int): bool =
-    ## jdice lo du'u pa namcu cu cfari bu'u `at`
-    ##   .i le namcu cu cfari ta'i le ralju pagbu .a lo sinxa pe `LUT_CMAVO_BY_PREFIX` poi se lidne
-    ##       le ralju pagbu .a lo jdini sinxa .e le ralju pagbu
-    if isCoreAt(at): return true
-    let prefix = LUT_CMAVO_BY_PREFIX.signAt(text, at)
-    if prefix.isNone: return false
-    let
-      next = at + LUT_CMAVO_BY_PREFIX[prefix.get][0].len
-      currency = LUT_WORDS_BY_SIGN.signAt(text, next)
-    isCoreAt(next) or
-      (currency.isSome and isCoreAt(next + LUT_WORDS_BY_SIGN[currency.get][0].len))
-
-  func isPercentAt(at: int): bool =
-    ## jdice lo du'u zoi gy. % .gy. cu fanmo le namcu poi cfari bu'u `at`
-    ##   .i le namcu cu ka'e cfari ta'i lo sinxa pe `LUT_CMAVO_BY_PREFIX` .e lo jdini sinxa
-    ##   .i no lerfu pe `DIGITS_STREAM` cu se lidne zoi gy. % .gy. to `D6 b` toi
-    var k = at
-    let prefix = LUT_CMAVO_BY_PREFIX.signAt(text, k)
-    if prefix.isSome: k += LUT_CMAVO_BY_PREFIX[prefix.get][0].len
-    let currency = LUT_WORDS_BY_SIGN.signAt(text, k)
-    if currency.isSome: k += LUT_WORDS_BY_SIGN[currency.get][0].len
-    if k >= finish or text[k] notin DIGITS_STREAM: return false
-    k = runDigits(k).finish
-    let suffix = LUT_CMAVO_BY_SUFFIX.signAt(text, k)
-    if suffix.isNone: return false
-    let after = k + LUT_CMAVO_BY_SUFFIX[suffix.get][0].len
-    not (after < finish and text[after] in DIGITS_STREAM)
-
-  func isBefore(signs: openArray[string], at: int): bool =
-    ## jdice lo du'u pa sinxa pe `signs` cu fanmo bu'u `at`
-    signs.anyIt(at - it.len >= start and text.continuesWith(it, at - it.len))
+  template refuse(refusal: Refusal, start: int, detail = "") =
+    ## to'e curmi bu'u le stuzi po'u `start`
+    refused = stream.refuse(refusal, start, detail)
+    return false
 
   var
-    occurrences: seq[Occurrence]
     at = start
     opened = none(int)  # lo namcu pe le valsi poi krasi le namcu poi ca'o se tcidu
     opening = start  # le stuzi pe le pamoi lerfu pe le namcu
@@ -1100,12 +1163,14 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
   template closed() =
     # fanmo le namcu
     #   .i jmina zo be'o .e zo ku va'o lo nu lo jdini sinxa cu lidne le namcu
-    if signed.isSome: occurrences.add WORDS_AMOUNT_CLOSING.inferred(at)
-    (opened, signed) = (none(int), none(int))
+    if signed.isSome:
+      occurrences.add WORDS_AMOUNT_CLOSING.inferred(at)
+      signed = none(int)
+    if opened.isSome: opened = none(int)
   while at < finish:
     if text[at] in DIGITS_STREAM:
       if opened.isNone: (opened, opening) = (some(occurrences.len), at)
-      if at >= ending_digits: (ending_digits, is_compound) = runDigits(at)
+      if at >= ending_digits: (ending_digits, is_compound) = text.runDigits(at, finish)
       occurrences.add Occurrence(
         start: at, finish: at + 1, text: $text[at], stress: none(int), sign: some(at .. at),
         reading: LUT_CMAVO_BY_DIGIT[ord(text[at]) - ord('0')].readWord,
@@ -1117,13 +1182,19 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
       #     `isBoundary` toi
       var count = 0  # lo klani be lo lerfu poi slaka bu cu lidne ke'a
       while at + 1 + count < finish and text[at + 1 + count] in DIGITS_STREAM: inc count
-      if text[at] == ',' and count != 3: return refuse(Refusal.Comma, at)
+      if text[at] == ',' and count != 3: refuse(Refusal.Comma, at)
       let word = (if text[at] == ',': WORD_GROUP elif is_compound: WORD_COMPOUND else: WORD_DECIMAL)
       occurrences.add Occurrence(
         start: at, finish: at + 1, text: $text[at], stress: none(int), sign: some(at .. at),
         reading: word.readWord,
       )
       inc at
+      continue
+    if not text.isSignAt(at):
+      closed()
+      let first = at
+      while at < finish and text[at] notin DIGITS_STREAM and not text.isSignAt(at): inc at
+      if not occurrences.addWordsLetters(refused, text, first, at): return false
       continue
     let
       is_digit_before = at > start and text[at - 1] in DIGITS_STREAM
@@ -1136,17 +1207,17 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
         next = at + sign.len  # le stuzi poi se lidne le sinxa
         currency = LUT_WORDS_BY_SIGN.signAt(text, next)  # le jdini sinxa poi se lidne le sinxa
         size = (if currency.isSome: LUT_WORDS_BY_SIGN[currency.get][0].len else: 0)
-        is_inner = currency.isSome and isCoreAt(next + size)
+        is_inner = currency.isSome and text.isCoreAt(next + size, finish)
       # le ralju pagbu be le namcu cu se lidne le sinxa .a le jdini sinxa
       #   .ije no lerfu pe `0` bi'o `9` cu lidne le sinxa to `D4 b` .e `D7 c` toi
-      if is_digit_before or not isNumberAt(at):
-        return refuse(Refusal.Sign, at, sign)
+      if is_digit_before or not text.isNumberAt(at, finish):
+        refuse(Refusal.Sign, at, sign)
       # ro namcu cu ponse su'e pa jdini sinxa to `D2 a` toi
       if is_inner and signed.isSome:
-        return refuse(Refusal.Sign, next, LUT_WORDS_BY_SIGN[currency.get][0])
+        refuse(Refusal.Sign, next, LUT_WORDS_BY_SIGN[currency.get][0])
       # le namcu pe le jdini sinxa cu na vasru zoi gy. % .gy. to `D9 b` toi
-      if is_inner and isPercentAt(next + size):
-        return refuse(Refusal.Sign, next, LUT_WORDS_BY_SIGN[currency.get][0])
+      if is_inner and text.isPercentAt(next + size, finish):
+        refuse(Refusal.Sign, next, LUT_WORDS_BY_SIGN[currency.get][0])
       # le jdini klani poi le jdini sinxa cu krasi ke'a cu vasru le sinxa
       if not (signed.isSome and opened.isNone): closed()
       if is_inner:
@@ -1161,7 +1232,7 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
       # lo lerfu pe `0` bi'o `9` cu lidne le sinxa
       #   .ije no lerfu pe `0` bi'o `9` cu se lidne le sinxa
       if not is_digit_before or (at + sign.len < finish and text[at + sign.len] in DIGITS_STREAM):
-        return refuse(Refusal.Sign, at, sign)
+        refuse(Refusal.Sign, at, sign)
       occurrences.add sign.occurrenceSigned(word, at)
       at += sign.len
       continue
@@ -1172,11 +1243,13 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
       # no lerfu pe `0` bi'o `9` cu pencu le sinxa
       #   .ije ro sinxa poi pencu le sinxa cu pagbu le namcu .a le jdini klani to `D7 c` toi
       if is_digit_before or (after < finish and text[after] in DIGITS_STREAM) or
-          (SIGNS_STREAM.isBefore(at) and not (LUT_CMAVO_BY_PREFIX.mapIt(it[0]).isBefore(at) or
-            LUT_WORDS_BY_SIGN.mapIt(it[0]).isBefore(at))) or
+          (SIGNS_STREAM.isBefore(text, start, at) and not (
+            LUT_CMAVO_BY_PREFIX.mapIt(it[0]).isBefore(text, start, at) or
+            LUT_WORDS_BY_SIGN.mapIt(it[0]).isBefore(text, start, at)
+          )) or
           (after < finish and text.isSignAt(after) and
             LUT_WORDS_BY_SIGN.signAt(text, after).isNone):
-        return refuse(Refusal.Sign, at, sign)
+        refuse(Refusal.Sign, at, sign)
       if opened.isNone: (opened, opening) = (some(occurrences.len), at)
       occurrences.add sign.occurrenceSigned(words[0], at)
       occurrences.add words[1 .. ^1].inferred(after, some(at ..< after))
@@ -1187,16 +1260,16 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
       let
         size = LUT_WORDS_BY_SIGN[sign.get][0].len
         is_after = opened.isSome  # le namcu poi ca'o se tcidu cu fanmo pu le sinxa
-        is_before = isNumberAt(at + size)
+        is_before = text.isNumberAt(at + size, finish)
       # le sinxa cu pencu pa namcu po'o to `D3 a` toi
       #   .i ji'a le sinxa poi pencu lo sinxa pe pa namcu cu pencu le namcu to `D7 c` toi
       #   .i ro namcu cu ponse su'e pa sinxa to `D2 a` toi
       if is_after == is_before or (is_after and signed.isSome):
-        return refuse(Refusal.Sign, at, text.character(at))
+        refuse(Refusal.Sign, at, text.character(at))
       # le namcu pe le sinxa cu na vasru zoi gy. % .gy. to `D9 b` toi
-      if (is_after and LUT_CMAVO_BY_SUFFIX.mapIt(it[0]).isBefore(at)) or
-          (is_before and isPercentAt(at + size)):
-        return refuse(Refusal.Sign, at, text.character(at))
+      if (is_after and LUT_CMAVO_BY_SUFFIX.mapIt(it[0]).isBefore(text, start, at)) or
+          (is_before and text.isPercentAt(at + size, finish)):
+        refuse(Refusal.Sign, at, text.character(at))
       let words = LUT_WORDS_BY_SIGN[sign.get][1]
       if is_after:
         occurrences.insert(words.amountOpened(opening, at ..< at + size), opened.get)
@@ -1207,14 +1280,8 @@ func wordsWritten(text: string, start, finish: int): ReadingStream =
         signed = sign
       at += size
       continue
-    closed()
-    let first = at
-    while at < finish and text[at] notin DIGITS_STREAM and not text.isSignAt(at): inc at
-    let letters = text.wordsLetters(first, at)
-    if not letters.is_read: return letters
-    occurrences.add letters.occurrences
   closed()
-  ReadingStream(is_read: true, occurrences: occurrences)
+  true
 
 
 func markAt(text: string, at: int): Option[int] =
@@ -1223,14 +1290,18 @@ func markAt(text: string, at: int): Option[int] =
   if text[at] in tanru.LETTERS: none(int) else: LUT_CMAVO_BY_MARK.signAt(text, at)
 
 
+func isMarkAt(text: string, at: int): bool =
+  ## jdice lo du'u pa sinxa pe `LUT_CMAVO_BY_MARK` cu cfari bu'u `at`
+  text[at] in MARKS_MARK and LUT_CMAVO_BY_MARK.signAt(text, at).isSome
+
+
 func finishWritten(text: string, at: int): int =  # selpli ne'i `prose.nim` .e `live.nim`
   ## jarco lo fanmo be le pagbu poi cfari bu'u `at` ne'i lo selci'avla
   ##   .i le pagbu cu du pa sinxa pe `LUT_CMAVO_BY_MARK` .a lo selci'a poi zvati lo jbini be re
   ##       sinxa
-  let mark = text.markAt(at)
-  if mark.isSome: return at + LUT_CMAVO_BY_MARK[mark.get][0].len
+  if text.isMarkAt(at): return at + LUT_CMAVO_BY_MARK[text.markAt(at).get][0].len
   result = at
-  while result < text.len and not text.isBoundary(result) and text.markAt(result).isNone:
+  while result < text.len and not text.isBoundary(result) and not text.isMarkAt(result):
     inc result
 
 
@@ -1248,12 +1319,13 @@ func isStart(text: string, at: int): bool {.used.} =  # selpli ne'i `live.nim`
   first == 0 or text[first - 1] in Whitespace or last == text.len or text.markAt(last).isNone
 
 
-func wordMarked(mark, at: int, is_open: bool): ReadingStream =
-  ## tcidu le sinxa po'u `mark` pe `LUT_CMAVO_BY_MARK` ta'i pa cmavo
+func addWordMarked(occurrences: var seq[Occurrence], mark, at: int, is_open: bool) =
+  ## tcidu le sinxa po'u `mark` pe `LUT_CMAVO_BY_MARK` ta'i pa cmavo gi'e jmina ri `occurrences`
   ##   .i le sinxa cu cfari bu'u `at`
   ##   .i va'o lo nu `is_open` jetnu kei lo kalri cu lidne le sinxa
-  let (sign, words) = LUT_CMAVO_BY_MARK[mark]
-  ReadingStream(is_read: true, occurrences: @[sign.occurrenceSigned(words[ord(not is_open)], at)])
+  occurrences.add LUT_CMAVO_BY_MARK[mark][0].occurrenceSigned(
+    LUT_CMAVO_BY_MARK[mark][1][ord(not is_open)], at
+  )
 
 
 func quoted(text: string, start: int, delimiter: string): Option[Slice[int]] =
@@ -1310,6 +1382,7 @@ func advance(progress: var ProgressStream, text, whole: string): Option[ReadingS
     progress.place = back
     return some(refuse(refusal, start, detail))
 
+  var written: ReadingStream  # le nu to'e curmi pa pagbu
   while place.at < text.len:
     # klama pa'o lo sinxa poi zvati lo jbini be lo valsi
     #   .i ralte lo du'u denpa bu cu zvati
@@ -1327,50 +1400,52 @@ func advance(progress: var ProgressStream, text, whole: string): Option[ReadingS
       start = place.at
       mark = text.markAt(start)
     place.at = text.finishWritten(start)
-    let written =
-      if mark.isNone: text.wordsWritten(start, place.at)
-      else: mark.get.wordMarked(start, place.is_open)
     # le romoi koivla poi se to'e curmi cu xruti le nu tcidu le pamoi koivla
     #   .i ki'u bo le nu sisku le romoi cu fasnu ba zi le nu tcidu le pamoi
-    let back = (if place.closing.isSome: progress.delimited else: before)
-    if not written.is_read: refused(back, written.refusal, written.start, written.detail)
-    let words = written.occurrences
-    place.is_open = mark.isSome and words[0].reading.selmaho.get in SELMAHO_OPENING
+    template back: untyped = (if place.closing.isSome: progress.delimited else: before)
+      ## sinxa le stuzi poi le nu tcidu cu xruti ke'a
+    if mark.isSome: occurrences.addWordMarked(mark.get, start, place.is_open)
+    elif not occurrences.addWordsWritten(written, text, start, place.at):
+      refused(back, written.refusal, written.start, written.detail)
+    let first = place.count  # le stuna'u be le pamoi valsi pe le pagbu
+    place.is_open = mark.isSome and occurrences[first].reading.selmaho.get in SELMAHO_OPENING
 
     # tcidu le koivla poi fanmo le selci'a poi se sitna
     #   .i le selci'avla cu vasru pa valsi po'o
     #   .i le valsi cu selci'a ta'i le korbi valsi to `CLL 19.10` toi
     if place.closing.isSome:
-      if words.len != 1 or words[0].text != occurrences[place.closing.get].text:
+      let opening = place.closing.get  # le stuna'u be le koivla poi krasi
+      if occurrences.high != first or occurrences[first].text != occurrences[opening].text:
         refused(back, Refusal.Quotation, start)
-      var occurrence = words[0]
       # le zemoi javni pe `CLL 4.9`
-      occurrence.pause = (if place.is_period: Pause.Written else: Pause.Inferred)
-      occurrences.add occurrence
+      occurrences[first].pause = (if place.is_period: Pause.Written else: Pause.Inferred)
       (place.closing, place.is_period) = (none(int), false)
       continue
 
     # jmina ro valsi
     #   .i ro valsi cu ponse lo denpa poi lidne le valsi
     #   .i jersi lo nu sitna poi le valsi cu krasi ja fanmo ke'a
-    for i, word in words:
-      var occurrence = word
-      occurrence.pause = occurrences.pauseBefore(occurrence, is_period = i == 0 and place.is_period)
-      occurrences.add occurrence
+    let last = occurrences.high
+    for i in first .. last:
+      template word: untyped = occurrences[i]
+        ## sinxa le valsi ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
+      word.pause = occurrences.pauseAt(i, is_period = i == first and place.is_period)
 
       # lo koivla cu fanmo lo selci'avla pe vo'a
       #   .i le selci'a poi le koivla cu sitna ke'a fanmo pu lo nu le koivla cu rapli se ciska to
       #       `CLL 19.10` toi
       if place.zoi.isSome:
-        if i < words.high: refused(before, Refusal.Quotation, words[i + 1].start)
+        if i < last:
+          let start_next = occurrences[i + 1].start  # `refused` cu vimcu le valsi
+          refused(before, Refusal.Quotation, start_next)
         # lo sinxa cu na koivla gi'e na pencu lo koivla
         #   .i ki'u bo re sinxa poi datsi'u cu sruri so'i se sitna
         if mark.isSome or (place.at < text.len and not text.isBoundary(place.at)):
           refused(before, Refusal.Quotation, start)
         let span = text.quoted(place.at, word.text)
         if span.isNone:
-          let at_zoi = occurrences[place.zoi.get].start
-          refused(progress.opened, Refusal.Quotation, at_zoi, word.text)
+          let (at_zoi, delimiter) = (occurrences[place.zoi.get].start, word.text)
+          refused(progress.opened, Refusal.Quotation, at_zoi, delimiter)
         let quotation = text[span.get]
         if word.text in quotation.toLowerAscii:
           # ja'i `CLL 19.10` le koivla cu selski fo zoi gy. not found .gy. ne'i le selci'a
@@ -1391,19 +1466,24 @@ func advance(progress: var ProgressStream, text, whole: string): Option[ReadingS
       if place.is_quoting:
         place.is_quoting = false
         continue
-      let selmaho = word.reading.selmaho
+      if word.reading.selmaho.isNone: continue
+      let selmaho = word.reading.selmaho.get
       if place.is_lohu:
-        if selmaho == some(Selmaho.Zo): place.is_quoting = true
-        elif selmaho == some(Selmaho.Lehu): place.is_lohu = false
+        if selmaho == Selmaho.Zo: place.is_quoting = true
+        elif selmaho == Selmaho.Lehu: place.is_lohu = false
         continue
-      if selmaho == some(Selmaho.Zo): place.is_quoting = true
-      elif selmaho == some(Selmaho.Lohu): place.is_lohu = true
-      elif selmaho == some(Selmaho.Zoi):
-        (place.zoi, progress.opened) = (some(occurrences.high), before)
-      elif selmaho == some(Selmaho.Faho):
+      case selmaho
+      of Selmaho.Zo: place.is_quoting = true
+      of Selmaho.Lohu: place.is_lohu = true
+      of Selmaho.Zoi:
+        place.zoi = some(i)
+        progress.opened = before
+      of Selmaho.Faho:
         # `CLL 19.15`
         #   .i le selci'a cu fanmo
+        occurrences.setLen(i + 1)
         return none(ReadingStream)
+      else: discard
     place.is_period = false
   # `CLL 19.10`
   #   .i no koivla cu zvati
@@ -1435,4 +1515,5 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
   var progress = initProgressStream(is_lohu)
   let refused = progress.advance(text, text)
   if refused.isSome: return refused.get
-  ReadingStream(is_read: true, occurrences: progress.occurrences)
+  result = ReadingStream(is_read: true)
+  swap(result.occurrences, progress.occurrences)  # `move` cu fukpi ro valsi ne'i `JavaScript`

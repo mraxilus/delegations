@@ -6,23 +6,23 @@
 ##   .i va'o lo drata le samtci cu tcidu pa jufra ca ro nu `event loop` carna to `Architect` jdice
 ##       la'e di'u bu'u `#859` toi
 ##
-##   |-------------------|-------------------------------------------------------------------------|
-##   | lo cmene          | lo smuni                                                                |
-##   |-------------------|-------------------------------------------------------------------------|
-##   | `parseLojbanLive` | lo tcidu be lo mivyselci'a ne'i lo gunka poi le papri cu dunda ke'a  |
-##   | `push`            | lo nupre be lo cenba poi le bavla'i spisa cu rinka ke'a ne'i `NIF`      |
-##   | `rewind`          | lo nupre be lo cenba poi lo nu vimcu lo fanmo be le selci'a cu rinka    |
-##   |                   | .i lo namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8` ta'i `start`   |
-##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`      |
-##   | `nif`             | lo nupre be `NIF` poi ca zvati                                          |
-##   |                   | .i lo selbe'i cu lidne le rebla                                        |
-##   | `time`            | cuxna lo nu ro bavla'i cenba cu vasru lo temci be ro pagbu              |
-##   |                   | .i zasti va'o lo nu `IS_TIMED` cu jetnu po'o to `timings.nim` toi       |
-##   | `isWorker`        | lo du'u lo nu tcidu cu fasnu ne'i lo gunka                              |
-##   | `countRead`       | lo sumji be lo stuzi poi le paprycilta cu tcidu                        |
-##   |                   | .i li 0 ne'i lo gunka                                                  |
-##   | `countTurns`      | lo nu `event loop` carna kei poi tcidu ne'i lo cilta pe le papri     |
-##   |-------------------|-------------------------------------------------------------------------|
+##   |-------------------|-----------------------------------------------------------------------|
+##   | lo cmene          | lo smuni                                                              |
+##   |-------------------|-----------------------------------------------------------------------|
+##   | `parseLojbanLive` | lo tcidu be lo mivyselci'a ne'i lo gunka poi le papri cu dunda ke'a   |
+##   | `push`            | lo nupre be lo cenba poi le bavla'i spisa cu rinka ke'a ne'i `NIF`    |
+##   | `rewind`          | lo nupre be lo cenba poi lo nu vimcu lo fanmo be le selci'a cu rinka  |
+##   |                   | .i lo namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8` ta'i `start` |
+##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`         |
+##   | `nif`             | lo nupre be `NIF` poi ca zvati                                        |
+##   |                   | .i lo selbe'i cu lidne le rebla                                       |
+##   | `time`            | cuxna lo nu ro bavla'i cenba cu vasru lo temci be ro pagbu            |
+##   |                   | .i zasti va'o lo nu `IS_TIMED` cu jetnu po'o to `timings.nim` toi     |
+##   | `isWorker`        | lo du'u lo nu tcidu cu fasnu ne'i lo gunka                            |
+##   | `countRead`       | lo sumji be lo stuzi poi le paprycilta cu tcidu                       |
+##   |                   | .i li 0 ne'i lo gunka                                                 |
+##   | `countTurns`      | lo nu `event loop` carna kei poi tcidu ne'i lo cilta pe le papri      |
+##   |-------------------|-----------------------------------------------------------------------|
 ##
 ## ni'o le cenba cu du `{at, start, text, tail}` ta'i lo nu `ChangeNif` pe `live.nim` jarco le cenba
 ##     to `D1 c` pe `#859` toi
@@ -75,7 +75,7 @@
 {.experimental: "strictFuncs".}
 {.used.}  # `bridge.nim` cpacu le vi datnyvei ki'u lo nu benji `parseLojbanLive` le samtci po'o
 
-import std/[algorithm, asyncjs, jsffi, unicode]
+import std/[algorithm, asyncjs, jsffi]
 
 import ../ricysoho/[live, nif, timings]
 
@@ -214,7 +214,13 @@ func countUnits(text: string): int =
   ##     kancu le selci'a
   ##   .i ro lerfu poi zmadu `U+FFFF` nitcu re pagbu
   ##   .i ro datle'u cu nitcu pa pagbu
-  for rune in text.runes: result += (if int32(rune) > 0xFFFF: 2 else: 1)
+  ##
+  ## ni'o le pamoi `byte` pe ro lerfu cu jarco le te kancu
+  ##   .i ro drata `byte` cu cfari ta'i zoi gy. 10 .gy. ne'i `UTF-8`
+  ##   .i se ki'u bo no lerfu cu se zbasu
+  ##   .i le mivyselci'a cu te kancu ca ro nu lo selci'a cu se jmina
+  for k in 0 ..< text.len:
+    if (ord(text[k]) and 0xC0) != 0x80: result += (if ord(text[k]) >= 0xF0: 2 else: 1)
 
 
 func add(lines: var LinesNif, text: string) =

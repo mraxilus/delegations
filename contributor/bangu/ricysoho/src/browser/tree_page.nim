@@ -10,6 +10,7 @@
 ##   | `drawn`       | pixra pa jufra                                                              |
 ##   | `relabeled`   | punji ro cmene poi pa linji cu ganra ke'a                                   |
 ##   | `streamed`    | punji pa valsi le selci'a ca ro nu denpa                                    |
+##   | `paced`       | cuxna le ni le papri cu sutra benji                                         |
 ##   | `formed`      | cuxna le tarmi be le tricu                                                  |
 ##   | `spoke`       | cuxna le bangu be le papri                                                  |
 ##   | `timedAnew`   | cfari pa cnino nu merli lo temci to `speed.nim` toi                         |
@@ -49,13 +50,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, math, options, sequtils, strutils]
 
+from crier import GroupNotice
 import tallier except Part, Row, Task
 
 import ../javascript/[bridge, live_text]
 import ../ricysoho/[layers, nif, samples, style, terms, timings]
-import ./[captions, speed, tree]
+import ./[captions, markup, pace, speed, tree]
 
 static: doAssert IS_TIMED, "le papri cu bilga lo ka merli le temci pe ro jufra .i ko pilno " &
     "`-d:ricysoho.timed`"
@@ -73,13 +75,19 @@ type
   Arrival = object  ## pa valsi poi klama gi'e na pu se pixra
     name: string
     place: int  ## le namcu be le valsi
-    ms_from: float  ## le tcika be lo nu le valsi cu klama
+    ms_from: float
+      ## le tcika be lo nu le valsi cu bilga lo ka klama
+      ##   .i va'o lo nu le papri cu lerci kei le valsi cu klama ba ri
     opening: Option[Opening]  ## no da va'o lo nu `tallier` na ka'e ralte le valsi
     id: Option[int]  ## le ju'agri poi vasru le valsi
     finish: int  ## le fanmo be le valsi ne'i le ju'agri
+    is_timed: bool
+      ## xu le temci be le valsi cu se jarco
+      ##   .i na go'i va'o lo nu no da ka'e viska le papri ca lo nu le valsi cu denpa
 
   Clocked = object  ## ro se merli poi le pagbu po'u `speed` cu jarco ke'a
     run: Run
+    pace: Pace  ## le prenu poi le papri cu simsa ke'a ca lo nu benji le se merli
     is_asked: bool  ## xu le genturfa'i cu nitcu lo nu tcidu le mulno selci'a
     is_reading: bool  ## xu le genturfa'i ca'o tcidu le mulno selci'a
     is_due: bool  ## xu le papri cu pixra le pagbu ca le bavla'i nu jarco
@@ -139,6 +147,12 @@ type
       ## le te kancu be lo nu benji be'o poi pu cfari
       ##   .i lo cnino cu sisti le slabu
     is_streaming: bool
+    pace: Option[Pace]
+      ## le prenu poi le papri cu simsa ke'a lo ka sutra ca lo nu benji
+      ##   .i no da va'o lo nu no da pu cuxna
+    due: Option[float]
+      ## le tcika be lo nu le bavla'i valsi cu bilga lo ka klama
+      ##   .i no da va'o lo nu le nu benji cu cfari za'u re'u
     text_streamed: cstring  ## le mulno selci'a be lo nu benji
     at_error: int  ## le stuna'u be le srera poi le batke cu muvdu fi ke'a ca le romoi
     clocked: Clocked
@@ -164,9 +178,10 @@ const  # lo stodi pe le papri
 
 
 var
-  PAUSE_STREAM* = 140
-    ## le temci poi jbini re valsi ca lo nu benji
+  PAUSE_STREAM* = none(int)
+    ## le temci poi jbini re valsi ca lo nu lo cipra cu jitro le papri
     ##   .i se cenba ki'u lo nu lo cipra cu denpa no temci to `IX.12` toi
+    ##   .i no da va'o lo nu no cipra cu jitro
   STATE = StatePage(id_edited: -1, held: Held(id: -1))  ## le ca tcini be le papri
   WIDTHS_LABEL: array[Category, float]
     ## le ni ro cmene be lo linji cu ganra ta'i le bangu poi se cuxna to `measured` toi
@@ -256,6 +271,14 @@ proc paused(milliseconds: int): Future[void] {.importjs:
   "new Promise(function(resolve) { setTimeout(resolve, #); })".}
   ## denpa pa temci
   ##   .i lo korbi be `JS`
+proc isUnseen(): bool {.importjs: "(document.hidden)".}
+  ## xu no da ka'e viska le papri ki'u lo nu lo drata papri cu se jarco
+  ##   .i lo korbi be `JS`
+proc shownAnew(): Future[void] {.importjs:
+  "new Promise(function(resolve) { document.addEventListener('visibilitychange', " &
+  "function() { resolve(); }, {once: true}); })".}
+  ## denpa lo nu le papri cu co'a ja co'u ka'e se viska
+  ##   .i lo korbi be `JS`
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## denpa le bavla'i nu jarco
@@ -300,6 +323,11 @@ template paragraph(id: int): untyped = STATE.paragraphs[id]
   ## pa ju'agri secau lo nu fukpi ri ne'i `JavaScript`
 
 
+proc paceSet(): Pace = STATE.pace.get(PACE_FASTEST)
+  ## le prenu poi le papri cu simsa ke'a lo ka sutra
+  ##   .i va'o lo nu no da pu cuxna kei le papri cu simsa le prenu poi traji lo ka sutra
+
+
 proc said(message: Message): cstring = cstring(MESSAGES[message][STATE.language])
   ## le selci'a be pa se cusku ta'i le bangu poi se cuxna
 
@@ -319,7 +347,7 @@ proc clockedShown() =
     all = own.timed.sortedByIt(it.place)  # lo valsi cu ka'e fanmo ta'i lo fatne porsi
   host.innerHTML = cstring(
     if own.is_asked or own.is_reading: toHtmlNote(Message.Timing, STATE.language)
-    else: toHtmlSpeed(own.run, all, own.ms_whole, float(PAUSE_STREAM), STATE.language) &
+    else: toHtmlSpeed(own.run, all, own.ms_whole, own.pace, STATE.language) &
       toHtmlStep(TALLY.instrument.ms_step, STATE.language))
   let table = host.querySelector("details")
   if was_open and not table.isNull: table.attribute("open", "")
@@ -347,7 +375,7 @@ proc timedAnew(run: Run, is_asked = false) =
   ## vimcu ro temci gi'e cfari pa cnino nu merli
   TALLY.stop
   TALLY.start(is_counting = false)
-  STATE.clocked = Clocked(run: run, is_asked: is_asked)
+  STATE.clocked = Clocked(run: run, pace: paceSet(), is_asked: is_asked)
   if run == Run.Words: framed()
   clockedShown()
 
@@ -363,18 +391,28 @@ proc forgot() =
 proc opened() =
   ## `tallier` cu cfari le temci be ro valsi poi `tallier` ka'e ralte ke'a
   ##   .i pa valsi poi `tallier` na ka'e ralte ke'a cu cfari ca lo nu pa pu valsi cu fanmo
-  ##   .i ku'i `ms_from` cu ralte le tcika be lo nu le valsi cu klama
+  ##   .i ku'i `ms_from` cu ralte le tcika be lo nu le valsi cu bilga lo ka klama
   for k in 0 ..< min(STATE.clocked.arrivals.len, ACTS_AT_ONCE):
     template arrival: untyped = STATE.clocked.arrivals[k]
     if arrival.opening.isNone:
       arrival.opening = some(TALLY.begin(Stage.Word, arrival.ms_from))
 
 
-proc arrived(name: string, place: int) =
+proc arrived(name: string, place: int, due: float) =
   ## pa valsi cu klama
+  ##   .i `due` cu tcika lo nu le valsi cu bilga lo ka klama
   if not TALLY.isMeasuring: return
-  STATE.clocked.arrivals.add Arrival(name: name, place: place, ms_from: clock())
+  STATE.clocked.arrivals.add Arrival(name: name, place: place, ms_from: due, is_timed: true)
   opened()
+
+
+proc hidden() =
+  ## co'u ka'e viska le papri
+  ##   .i le temci be ro valsi poi denpa na se jarco ki'u lo nu le samtci cu jarco no pixra ca la'e
+  ##       di'u
+  ##   .i le nu benji cu cfari za'u re'u ca lo nu le papri cu se viska to `streamed` toi
+  STATE.due = none(float)
+  for k in 0 ..< STATE.clocked.arrivals.len: STATE.clocked.arrivals[k].is_timed = false
 
 
 proc located() =
@@ -413,8 +451,9 @@ proc drawnWords() =
       ms_drawing =
         if all[k].ms_from <= ms_frame: ms_drawn
         else: taken.rows[Stage.Drawing].whole[Measure.Time].get(0)
-    STATE.clocked.timed.add Timed(name: all[k].name, place: all[k].place, words: 1,
-        ms_reading: ms - ms_drawing, ms_drawing: ms_drawing)
+    if all[k].is_timed:
+      STATE.clocked.timed.add Timed(name: all[k].name, place: all[k].place, words: 1,
+          ms_reading: ms - ms_drawing, ms_drawing: ms_drawing)
     all.delete(k)
     opened()
   clockedDue()
@@ -529,7 +568,7 @@ proc drawn(id, k: int) =
   template part: untyped = paragraph(id).parts[k]
   let host = paragraph(id).hosts[k]
   host.className = cstring("part")
-  host.toggled("open", part.faults.anyIt(it.level == Level.Unfinished))
+  host.toggled("open", part.faults.anyIt(it.level == GroupNotice.Incomplete))
   host.removeAttribute("style")
   host.hidden = isHidden(id, k)
   paragraph(id).is_drawn[k] = true
@@ -620,7 +659,7 @@ proc arranged(id: int, is_whole: bool) =
   var finish = 0  # le stuzi poi se lidne ro stodi jufra
   for k in 0 ..< count:
     own.count_words += own.parts[k].words.len
-    own.count_errors += own.parts[k].faults.countIt(it.level == Level.Refused)
+    own.count_errors += own.parts[k].faults.countIt(it.level == GroupNotice.Manual)
     finish = max(finish, bounds[k].b + 1)
   own.bounds = bounds
   own.shown = own.text
@@ -932,8 +971,18 @@ func startsWord(text: string): seq[int] =
 
 proc streamed() {.async.} =
   ## punji pa valsi le selci'a ca ro nu denpa
+  ##   .i lo nu cuxna pa ni sutra cu galfi ro nu denpa poi bavla'i
   ##   .i le papri cu muvdu lo nu le romoi jufra cu se viska va'o lo nu ri pu se viska to `shown`
   ##       toi
+  ##
+  ## ni'o ro valsi cu ponse pa tcika poi na ckini lo nu gunka
+  ##   .i ki'u bo pa prenu cu tavla ji'a ca lo nu le papri cu lerci
+  ##   .i se ki'u bo pa masno valsi cu na rinka lo nu le temci be le bavla'i cu simlu lo ka tordu
+  ##   .i ji'a lo cmalu temci poi ro nu denpa cu jmina ke'a na binxo lo barda temci
+  ##
+  ## ni'o no valsi cu klama ca lo nu no da ka'e viska le papri
+  ##   .i ki'u bo lo samtci cu curmi pa nu denpa ca ro snidu po'o ca la'e di'u
+  ##   .i se ki'u bo va'o lo drata so'i valsi cu klama ca pa mokca ca lo nu le papri cu se viska
   let
     field = byId("source")
     text = $field.value.to(cstring)
@@ -946,18 +995,23 @@ proc streamed() {.async.} =
   byId("stream").textContent = said(Message.Halt)
   typed("")
   if TALLY.isMeasuring: timedAnew(Run.Words)
+  STATE.due = none(float)
   var
     place = 0
     start = 0
   for at in text.startsWord:
     inc place
+    let due = if STATE.due.isSome: STATE.due.get else: clock()
     field.value = cstring(text[0 ..< at])
     field.scrollTop = field.scrollHeight
-    arrived(text[start ..< at].strip, place)
+    arrived(text[start ..< at].strip, place, due)
     typed(text[0 ..< at])
     located()
     start = at
-    await paused(PAUSE_STREAM)
+    let due_next = due + float(PAUSE_STREAM.get(paceSet().pause))
+    STATE.due = some(due_next)
+    await paused(max(0, int(ceil(due_next - clock()))))
+    while isUnseen(): await shownAnew()
     if mine != STATE.count_streams: return
   stopped()
 
@@ -985,6 +1039,21 @@ proc folded() =
   else:
     timedAnew(Run.Statements, is_asked = STATE.order.len > 0)
     discard readAll()
+
+
+proc pacedAnew() =
+  ## jarco le prenu poi le papri cu simsa ke'a lo ka sutra
+  for button in DOCUMENT.queryAll("[data-pace]"):
+    button.attributeIs("aria-pressed", $button.dataset.pace.to(cstring) == $paceSet())
+  clockedDue()
+
+
+proc paced(pace: Pace) =
+  ## cuxna le ni le papri cu sutra benji
+  ##   .i ba lo nu benji kei le pagbu po'u `speed` cu ralte le prenu poi le se merli cu simsa ke'a
+  STATE.pace = some(pace)
+  if STATE.is_streaming: STATE.clocked.pace = pace
+  pacedAnew()
 
 
 proc formed(form: Form) =
@@ -1050,7 +1119,7 @@ proc jumped() {.async.} =
   var hosts: seq[JsObject]
   for id in STATE.order:
     for k in 0 ..< paragraph(id).hosts.len:
-      if paragraph(id).parts[k].faults.anyIt(it.level == Level.Refused):
+      if paragraph(id).parts[k].faults.anyIt(it.level == GroupNotice.Manual):
         hosts.add paragraph(id).hosts[k]
   if hosts.len == 0: return
   STATE.at_error = STATE.at_error mod hosts.len
@@ -1103,7 +1172,8 @@ proc keptAcross() =
   snapshotHot(proc(): JsObject =
     result = newJsObject()
     result.text = if STATE.is_streaming: STATE.text_streamed.toJs else: field.value
-    result.form = cstring($STATE.form))
+    result.form = cstring($STATE.form)
+    if STATE.pace.isSome: result.pace = cstring($STATE.pace.get))
 
 
 proc nifs*(): string =
@@ -1138,6 +1208,8 @@ proc wired*() =
       clockedDue()
     else: discard streamed())
   byId("speed").addEventListener(cstring("toggle"), proc(event: JsObject) = folded())
+  DOCUMENT.addEventListener(cstring("visibilitychange"), proc(event: JsObject) =
+    if isUnseen(): hidden())
   byId("clear").addEventListener(cstring("click"), proc(event: JsObject) =
     written("")
     byId("source").focus())
@@ -1150,6 +1222,12 @@ proc wired*() =
   for node in DOCUMENT.queryAll("[data-language]"):
     node.addEventListener(cstring("click"),
         speaking(parseEnum[Language]($node.dataset.language.to(cstring))))
+  proc pacing(pace: Pace): proc(event: JsObject) =
+    result = proc(event: JsObject) = paced(pace)
+  for node in DOCUMENT.queryAll("[data-pace]"):
+    node.addEventListener(cstring("click"),
+        pacing(parseEnum[Pace]($node.dataset.pace.to(cstring))))
+  pacedAnew()
   for (name, text) in SAMPLES: offered(cstring(name), cstring(text))
   for work in byId("works").textContent.to(cstring).parsed:
     offered(work.name.to(cstring), work.text.to(cstring))
@@ -1167,6 +1245,7 @@ proc wired*() =
       written(cstring(TEXT_TALE))
       return
     formed(parseEnum[Form]($kept.form.to(cstring), Form.Bars))
+    if not kept.pace.isUndefined: paced(parseEnum[Pace]($kept.pace.to(cstring), PACE_FASTEST))
     written(kept.text.to(cstring)))
 
 

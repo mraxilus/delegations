@@ -59,6 +59,7 @@ when compileOption("profiler"):
 import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
+from ../../src/ricysoho/grammar {.all.} import assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -547,7 +548,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
 func spansNif(nif: string): seq[tuple[start, finish: int]] =
   ## jarco lo stuzi poi ro valsi pe ro genvla pe le datnyvei cu krasi bu'u ke'a ku'o .e lo stuzi poi
   ##     se lidne le valsi ku'o ta'i le porsi pe le datnyvei
-  func addSpans(node: NodeNif, spans: var seq[tuple[start, finish: int]]) =
+  func addSpans(node: TreeNif, spans: var seq[tuple[start, finish: int]]) =
     ## jmina lo stuzi pe ro valsi pe ro genvla poi cnita le jgena ku'o `spans`
     ##   .i lo minde cu vasru no valsi
     if node.kind != KindNif.Compound or node.text.startsWith("."): return
@@ -559,7 +560,7 @@ func spansNif(nif: string): seq[tuple[start, finish: int]] =
       return
     for child in node.children: child.addSpans(spans)
 
-  for node in nif.readModule: node.addSpans(result)
+  for node in nif.readModule.nested: node.addSpans(result)
 
 
 func isOpener(occurrence: Occurrence): bool =
@@ -720,9 +721,11 @@ suite "Internal: Live text":
     privateAccess(ReaderLive)
     var reader = initReaderLive()
     reader.text = "mi ponse $5 .e li ½"
+    var region: ReadingParts
+    region.readFrom(reader, 9, is_final = true)
     let
       whole = readTextParts(reader.text).reading.occurrences
-      piece = reader.readFrom(9, is_final = true).reading.occurrences
+      piece = region.reading.occurrences
     check piece.len == whole.len - 2
     check piece.mapIt(it.sign) == whole[2 .. ^1].mapIt(it.sign)
     check piece.mapIt((it.start, it.finish)) == whole[2 .. ^1].mapIt((it.start, it.finish))
@@ -1072,12 +1075,13 @@ suite "Internal: Live text":
         strict = terminals.readGrammar
       if not strict.is_read: continue
       checkpoint key & ": " & text
-      let tree = terminals.assembleText(reading.tree.children)
+      var
+        parts = reading.tree.children
+        tree: Node
       # lo pagbu cu zbasu lo tricu be le selci'a
-      check tree.isSome  # le stedu be `grammar.nim`
-      if tree.isNone: continue
+      check terminals.assembleText(parts, tree)  # le stedu be `grammar.nim`
       # no pagbu be le tricu cu selcri
-      check tree.get.toNif(reading) == strict.tree.toNif(reading)  # le stedu be `live.nim`
+      check tree.toNif(reading) == strict.tree.toNif(reading)  # le stedu be `live.nim`
       inc count
     # lo bandu cu ralte lo selci'a poi vasru za'u pa pagbu be le selci'a
     check count >= COUNT_PARTED_LEAST  # `IX.3`

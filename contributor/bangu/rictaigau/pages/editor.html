@@ -58,6 +58,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* ro valsi cu pa girzu be lo nu pixra
    .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
 .editor .tk { isolation: isolate; }
+/* pa pagbu poi muvdu po'o cu se pixra no roi ki'u lo nu le skami cu muvdu le pu pixra be ri
+   .i `contain: layout` cu go'i gi'e ku'i fanta lo nu muvdu fi le fanmo be pa ganra valsi */
+.editor .unit:not(.off) { transform: translate(0, 0); }
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
 /* lo valsi */
@@ -74,7 +77,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .page.unfinished .open-note { display: flex; }
 .open-note .tag { flex: none; padding: 0 5px; border: 1px dashed var(--open); border-radius: 4px;
   font: 11px/1.6 var(--mono); }
-.tx.raw { color: var(--muted); }
+.editor .unit.after .w.loose { opacity: .55; }
 .editor .tx[data-s] { color: var(--muted); }
 .w.hl { background: var(--accent-wash); }
 
@@ -199,6 +202,19 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   padding: 16px 22px 24px; box-shadow: 0 -4px 20px rgba(26, 33, 48, .05); }
 .structure-top { display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: 10px; }
+/* le papri cu pixra le pagbu poi jibni le se viska po'o to `piecesAsked` toi
+   .i ku'i ro linji be fi `NIF` cu ponse le mulno selci'a be vo'a
+   .i se ki'u bo le prenu ka'e cuxna gi'e sisku le mulno selci'a
+   .i le papri cu jgari le stuzi be le tricu gi'e se ki'u bo le samtci na jgari
+   le stuzi
+   .i ki'u bo so'o samtci na ka'e jgari
+   .i se ki'u bo ro samtci cu jarco le mintu */
+.tree { overflow-anchor: none; }
+.nif { font-variant-ligatures: common-ligatures no-contextual; }
+.nif .group { width: max-content; content-visibility: auto; }
+.nif .line { width: max-content; min-height: 1lh; }
+.nif .slice { display: inline-block; vertical-align: top; content-visibility: auto; }
+.nif .near { content-visibility: visible; }
 .tree .part { margin: 0 0 12px; overflow-x: auto; background: var(--surface);
   border: 1px solid var(--rule); border-radius: 10px; padding: 6px; }
 .tree .part.open { border-style: dashed; border-color: var(--open); background: var(--open-wash); }
