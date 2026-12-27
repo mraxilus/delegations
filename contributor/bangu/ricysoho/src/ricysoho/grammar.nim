@@ -2705,14 +2705,16 @@ func addIslands(
 
   # le stedu be lo ricpau poi kuspe ro selku'e ku'o ja'i le krasi .e le fanmo
   #   .i le stedu cu du lo javni poi selcme gi'e ponse lo mecraina'u vi
-  var heads = newSeq[Table[int, int]](count)
+  #   .i lo fanmo pe ro krasi cu porsi ja'i lo zenba ki'u lo nu ro fanmo selcmi cu go'i
+  var heads = newSeq[seq[tuple[finish, head: int]]](count)
   for finish in 1 .. count:
     for key in chart.columns[finish].keys:
       let (head, start) = (int(key) div WIDTH_KEY, int(key) mod WIDTH_KEY)
       if start >= finish or GRAMMAR_EBNF.numbers[head].isNone: continue
-      let is_outer = finish notin heads[start] or
-        GRAMMAR_EBNF.numbers[head].get < GRAMMAR_EBNF.numbers[heads[start][finish]].get
-      if is_outer: heads[start][finish] = head
+      template last: untyped = heads[start].itemLast
+        ## sinxa le romoi se liste
+      if heads[start].len == 0 or last.finish != finish: heads[start].add (finish, int(head))
+      elif GRAMMAR_EBNF.numbers[head].get < GRAMMAR_EBNF.numbers[last.head].get: last.head = head
 
   # le gacri be le genvla poi zvati ro stuzi bi'o le fanmo
   #   .i le nu facki cu krasi le romoi stuzi
@@ -2725,7 +2727,7 @@ func addIslands(
     covers[start] = (
       covers[start + 1].between + 1, covers[start + 1].pieces + 1, start + 1, none(int)
     )
-    for finish, head in heads[start]:
+    for (finish, head) in heads[start]:
       let
         cost = (covers[finish].between, covers[finish].pieces + 1)
         kept = (covers[start].between, covers[start].pieces)
