@@ -598,8 +598,10 @@ Three runs by hand on that day hold what no check does:
 - Under the menu of picks, both sides stood within 0.1 of 255 at 2 and at 3. So the shadow is equal.
 - On a screen of 1920 by 1080 at 1.5, the window opened whole, below room for a title bar.
 
-Each scripted run of the window passes at 1.5 too, by hand. The panel took 0.18 ms of a frame at the
-median, over 400 frames of the opening scene. Before it followed a scale, it took 0.17 to 0.18 ms.
+Each scripted run of the window passes at 1.5 too, by hand.
+
+The panel takes 0.185 ms of a frame at the median, against 0.167 before it followed a scale. Each
+is the middle one of five runs in turn, over 400 frames of the opening scene (2026-12-27).
 
 The suite `Look` holds the heights that the browser gave to 14 sizes of letters, and the sizes that
 it cut at 1.25. `Extent` holds how the window stands on its screen. **Unverified**: a real dense
