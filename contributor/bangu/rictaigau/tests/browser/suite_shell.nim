@@ -690,9 +690,9 @@ proc runSuite() {.async.} =
       await settled()
       let (panel, caret) = (node("#structure").getBoundingClientRect(), caretBottom())
       expectThat panel.left.to(float) >= node("#editor").getBoundingClientRect().right.to(float) and
-          panel.top.to(float) > 0 and panel.bottom.to(float) <= heightShown() + 1, "structure of " &
-          name & " text opens beside text; got `" & $panel.top.to(float) & "` to `" &
-          $panel.bottom.to(float) & "` of `" & $heightShown() & "`"
+          abs(panel.top.to(float)) <= 1.0 and panel.bottom.to(float) <= heightShown() + 1,
+          "structure of " & name & " text opens beside text; got `" & $panel.top.to(float) &
+          "` to `" & $panel.bottom.to(float) & "` of `" & $heightShown() & "`"
       expectThat abs(caret - line_rest) < 1, "line of caret of " & name & " text keeps its place"
       editor.keyedControl("End")
       await settled()
