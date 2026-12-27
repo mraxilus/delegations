@@ -277,7 +277,7 @@ func isTerminal(module: ModuleNif, k: int): bool =
   ## jdice lo du'u le jgena cu genvla
   ##   .i lo genvla cu cmima `KindNif.Compound`
   ##   .i le romoi panzi be lo genvla cu lerpoi
-  if not module.isCompound(k) or module.isUnread(k) or module.isNamed(k, TAG_ERROR): return false
+  if not module.isCompound(k) or module.isUnread(k): return false
   for child in module.children(k): result = module.nodes[child].kind == KindNif.Literal
 
 
@@ -533,7 +533,7 @@ func placed(
     height = -1
     sum = 0
   for child in module.children(k):
-    if not module.isCompound(child) or module.isNamed(child, TAG_EXPECTS): continue
+    if not module.isCompound(child): continue
     let kid = module.placed(child, cards, boxes, whole, openings, language)
     if kid.height < 0: continue
     under.add kid
