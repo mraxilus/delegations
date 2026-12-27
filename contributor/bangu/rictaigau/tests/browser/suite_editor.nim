@@ -2584,6 +2584,11 @@ proc sideShape(frame: JsObject): cstring {.importjs: "(function(f) { " &
 proc cardTop(frame: JsObject): float {.importjs: "(#.contentDocument" &
     ".querySelector('[id=lesson] .card').getBoundingClientRect().top)".}
   ## le gapru be le karda ne'i le papri pe le korbi
+proc isCardAt(frame: JsObject, y: float): bool {.importjs: "(function(f, y) { " &
+    "var d = f.contentDocument, n = d.querySelector('.side'); " &
+    "var hit = d.elementFromPoint(n.offsetLeft + n.offsetWidth / 2, y); " &
+    "return !!hit && !!hit.closest('.card'); })(#, #)".}
+  ## jdice lo du'u le karda cu se viska bu'u `y`
 proc cardFoot(frame: JsObject): float {.importjs: "(function(f) { " &
     "var d = f.contentDocument, c = d.querySelector('[id=lesson] .card'); " &
     "var s = [d.querySelector('.side'), d.getElementById('lesson')]; " &
@@ -6876,6 +6881,10 @@ proc runSuite() {.async.} =
   expectThat frame.sideAmiss(0.0, HEIGHT_TURNED / 2.0) == "", "sidebar of framed phone that " &
       "turns leaves half of new view to keyboard; got `" &
       frame.sideAmiss(0.0, HEIGHT_TURNED / 2.0) & "`"
+  # le papri cu smadi le stuzi be le jbobatke
+  #   .i se ki'u bo pa karda poi clani cu se viska ji'a cnita le se smadi
+  expectThat frame.isCardAt(HEIGHT_TURNED / 2.0 + GAP_EDGE), "long card goes on below guessed " &
+      "edge of keyboard, down to foot of sidebar"
   frame.style.width = cstring(WIDTH_PHONE)
   frame.style.height = cstring(HEIGHT_PHONE)
   await frame.stilled
@@ -6901,6 +6910,20 @@ proc runSuite() {.async.} =
         abs(frame.cardTop - shift) <= MARGINS_MOST, "card stands in part of frame that keyboard " &
         "leaves in sight; got `" & frame.sideAmiss(shift, HEIGHT_FRAME / 2.0) & "`, `" &
         $frame.cardTop & "` for `" & $shift & "`"
+  # pa dizlo valsi cu klama le pagbu poi ca se viska ca le gunka be le nu pencu to `revealed` toi
+  #   .i ki'u bo le jbobatke cu kalri ba la'e di'u gi'e da'i muvdu le papri
+  for shift in [0.0, OFFSET_KEYED]:
+    page.getElementById("editor").keyed("Escape", "Escape", false, false)
+    frame.scrolledFramed(0)
+    await frame.stilled
+    frame.touchedFramed("touchstart", OFFSET_KEYED, OFFSET_KEYED + HEIGHT_HEAD_APP - shift)
+    let word_tapped = frame.wordLowFramed
+    discard word_tapped.click()
+    let place = word_tapped.getBoundingClientRect()
+    expectThat place.top.to(float) >= shift and
+        place.bottom.to(float) <= shift + HEIGHT_FRAME / 2.0, "low word comes above keyboard in " &
+        "task of its tap; got `" & $place.top.to(float) & "` for `" & $shift & "`"
+    await frame.stilled
   discard frame.contentDocument.getElementById("editor").blur()
   await frame.stilled
   expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "sidebar takes whole height once text " &
@@ -7011,6 +7034,8 @@ proc runSuite() {.async.} =
               (left_side < side.left.to(float)) == (is_deep and width != WIDTH_PHONE),
               "text of " & width & " wraps beside structure too; got `" & $left_side & "` for `" &
               $side.left.to(float) & "`"
+          expectThat frame.sideShape == "", "sidebar of " & width & " with structure stands " &
+              "beside header at whole height; got `" & $frame.sideShape & "`"
       for step in 0..COUNT_STEPS_SIDE:
         frame.scrolledFramed(int(step / COUNT_STEPS_SIDE *
             page.scrollingElement.scrollHeight.to(float)))
