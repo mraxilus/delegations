@@ -34,6 +34,8 @@ nim r tools/build.nim mockup                     # this project: build/pga_visua
 nim r tools/build.nim drive                      # this project: drive both front-ends
 nim r tools/build.nim desktop                    # this project: binaries/pga_visualiser
 nim r tools/build.nim driven                     # this project: drive the desktop alone
+nim r tools/build.nim windows                    # this project: a zip of the desktop for Windows
+nim r tools/build.nim wine                       # this project: drive that one under Wine
 nim r tools/build.nim head                       # this project: is the library pin its head?
 nim r tools/build.nim system                     # this project: what to install first
 nim r tools/build.nim endian                     # this project: the C suite on a big-endian host
@@ -70,6 +72,10 @@ version, that one is used and nothing is built:
 ```sh
 nim r tools/build.nim desktop
 ```
+
+**The window for Windows 11** is built on Linux too. `windows` writes a zip under `build/windows`,
+which a person extracts and starts. Its compiler and Wine are not in the list of `system`, so each
+verb names the package that is missing. See Window for Windows in `PROVENANCE.md`.
 
 Atlas restores the `pga` library from `atlas.lock` into `dependencies/`, and it is never
 committed. `nim r koch fetch-deps contributor/ronri/pga_visualiser` restores it alone. It is
@@ -217,8 +223,8 @@ src/mockup/panel.ts           the comparison panel, which the mockup page alone 
 src/mockup/measure.ts         the panel's measure, which the drive harness checks alone
 pages/shell.html              committed markup, with tokens the build fills
 tools/build.nim               the build driver: declare, types, web, stretched,
-                              mockup, drive, desktop, driven, alike, assets, head, system,
-                              endian, clean
+                              mockup, drive, desktop, driven, windows, wine, alike, assets,
+                              head, system, endian, clean
 tools/catalogue.nim           the catalogue of shown words, read as text
 tools/front_ends.nim          each word that the page or the window alone shows, and why
 tools/alike.nim               the states both front-ends walk, and what differs between them
@@ -226,6 +232,7 @@ tools/literals.nim            each word that a front-end writes itself, read pur
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure
 tools/sdl3.nim                whether SDL3 configured itself with OpenGL, read pure
+tools/windows.nim             the text beside the window for Windows, and its scales, pure
 tools/woff2.nim               a font face of the page unpacked for the window
 tools/drive/                  the Playwright harness the drive verb runs
 tests/suites.nim              every law, over one seeded pool of objects
