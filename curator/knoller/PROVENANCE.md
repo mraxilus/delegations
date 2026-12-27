@@ -1696,6 +1696,13 @@ modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds 
   name that end a byte late, and on a column and a span in bytes. It failed on a wrong column of two
   rules, on lost places, and on a list and a name of a suite that stand twice.
 
+**`tests/probes.nim` does once what somebody waits on knoller for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It checks and fixes one module that passes each rule, and one that breaks several. Those four
+  take 1.5 to 3.7 million instructions, so the module stays small.
+- A rule that asks the compiler has no probe, since its cost is that of the compiler.
+
 ## Tokens
 
 **`tokens.nim` keeps the rules of the lexer of the compiler.** A run of operator characters is one

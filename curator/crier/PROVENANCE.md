@@ -47,6 +47,14 @@ that runs alone.
   here. So an unused import in crier fails the suite of crier alone, which `koch check` runs
   whenever crier changes.
 
+**`tests/probes.nim` does once what somebody waits on crier for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It renders 20 findings in each form, and the end of a run. A finding with a mark on two spans, or
+  with a list of expected items, has no probe yet.
+- Cost: that file marks its routines with a module of tallier, by a relative path. So it builds
+  beside tallier alone, and `src/` still builds from its own folder.
+
 ## Renderer
 
 **Each finding prints in one of two forms, through `report.nim`.** The terminal form serves a

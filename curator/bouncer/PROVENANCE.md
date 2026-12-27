@@ -222,6 +222,14 @@ text in a copy of the module, then a run of that suite. Verified by hand with Ni
   prefix. Also each word break of the fix, the export marker, the mark of a template, and a type
   built into Nim.
 
+**`tests/probes.nim` does once what somebody waits on bouncer for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It reads one identifier, refuses two, and writes one. A new UUIDv7 has no probe, since it reads
+  the clock and the random source of the machine.
+- Cost: that file marks its routines with a module of tallier, by a relative path. So it builds
+  beside tallier alone, and `src/` still builds from its own folder.
+
 ## Open questions
 
 - Why did some builds write the name of a type as its prefix? Three probes did so, each on the

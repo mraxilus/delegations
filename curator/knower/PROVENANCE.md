@@ -472,6 +472,14 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   of a reply, the guard of the notice and the map of a row with no form. No suite runs `main` of
   koch, so its calls of `noticeStop` and `takeNotice` rest on reading.
 
+**`tests/probes.nim` does once what a delegate waits on knower for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It judges one block of prediction, and reads the claims of that block. Over a log of 40 rows, it
+  reads the rows, rates each kind, and fits the map of each form.
+- Cost: a real log holds thousands of rows. So a step whose cost grows with the square of the rows
+  shows less here than at a start.
+
 ## Blocks of subagents
 
 **`stop` holds steps for each subagent of a kind at the end of each model turn.** `GUIDE.md`,

@@ -2772,8 +2772,10 @@ passes. The compiler tries each path from the folder of its source first, a bare
   projects `overseer`, `knoller`, `crier`, `bouncer`, `knower` and `tallier` of `curator/` build as
   one program from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths
   that it reaches, and any other path into a sibling is a finding.
-  - Crier, bouncer and tallier reach no sibling, so each builds from its own folder. Knoller reaches
-    crier, and overseer reaches two modules of tallier, `guards` and `probes`.
+  - The source of crier, bouncer and tallier reaches no sibling, so each builds from its own folder.
+    Knoller reaches crier, and overseer reaches `guards` of tallier.
+  - `tests/probes.nim` of each project but tallier reaches the module `probes` of tallier, for the
+    mark of its routines (Costs of probes).
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
     knower reach the modules of each other, and overseer reaches those of knoller.
 - A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
