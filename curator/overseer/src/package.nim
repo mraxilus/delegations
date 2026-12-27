@@ -1,30 +1,34 @@
 ## Hold each project buildable beside rest of tree, as importer of repository builds it.
 ##   Install hook of `delegations.nimble` writes modules of each project into `build/packages`.
-##     Check runs that hook over tree, then compiles one program for each project, importing it.
+##     Check runs that hook over tree, then compiles one program for each project.
+##       Program imports umbrella of project, then each module below it, as importer can.
 ##     So project that lags sibling meets it as tree holds it, and never as its lock pins it.
-##   Finding lies in project that breaks, at line where compiler stops first.
+##   Finding lies in project that breaks, at first place compiler names for its first error.
 ##     So it fails branch of that project alone, and each other branch lists it (`scope.nim`).
 ##     Architect ruled so on D1 of #1939, since delegate of project is one who can repair it.
-##   Compiler checks import before module that names it, so its first error is cause.
-##     Where first error lies in other project that breaks too, finding is of that one.
-##       So project that breaks through it repeats that finding, and repeat drops.
-##     Where it lies in project that builds alone, as in generic of sibling, finding is of
-##         project that imports it.
+##   Compiler reads import before module that names it, so first error is cause.
+##     It names each place that instantiates generic or template before error inside.
+##       So error in generic of sibling is finding of project that calls it wrongly.
+##       Error in sibling with no such place is finding of sibling, whoever imports it.
+##     Project that breaks through other one repeats finding of that one, and repeat drops.
 ##   Project whose source imports package of other repository is left out.
 ##     Compiler stops at that import, and lock of project names such package.
+##     Import of project of this repository is never such package, though folder is gone.
 ##
 ##   Rejected: verdict from one program that imports every project.
 ##     Compiler crashed on one such program with errors, and named no project after that one.
 ##     `test_package.nim` keeps program of each project that builds, so clash of two still fails.
 ##   Cost: fault hidden behind first error shows once that one is repaired.
-##   Cost: fault of project left out shows in its own suite alone, which restores that package.
+##   Cost: module for JavaScript stops read, so it and each module after it go unread.
+##     Umbrella comes first, so it is always read.
+##   Cost: fault of project left out goes unread here.
 ##   Cost: compiler is driver's, as for `check-types`, whatever project pins.
 ##   Cost: every project compiles on each run, on each core of machine at once.
 ##     `PROVENANCE.md`, Package of repository, gives time.
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, sequtils, strutils, tempfiles]
+import std/[algorithm, os, osproc, sequtils, strutils, tempfiles]
 from ../../knoller/src/knoller import FILE_LOCK
 import ./[findings, lags, layout, projects]
 
@@ -46,6 +50,9 @@ include "$1"
     ## Mark opening of path of declaration, which compiler adds to message.
   MARK_UNOPENED = "cannot open file: "
     ## Mark opening of message on import that names no file; path of import follows.
+  MARKS_SCRIPT = [
+    "only works on the JavaScript platform", "to be used with the JavaScript backend",
+  ]  ## Mark message of each module of standard library that compiles for JavaScript alone.
 
 
 type  #  Define what compiler says of each project of package.
@@ -60,6 +67,7 @@ type  #  Define what compiler says of each project of package.
     code*: int  ## Hold exit code of compiler.
     reports*: seq[Report]  ## Hold each place compiler names, in its order.
     has_outside*: bool  ## Tell whether lock of project names package of other repository.
+    siblings*: seq[string]  ## Name each project of this repository that lock pins.
 
 
 func reports*(output, root: string): seq[Report] =
@@ -106,7 +114,7 @@ func argumentsCheck*(root, path: string): seq[string] =
   ]
 
 
-proc buildPackages(root: string, directories: openArray[string]): seq[Build] =
+proc buildPackages*(root: string, directories: openArray[string]): seq[Build] =
   ## Compile program that imports each project alone, each core of machine at once.
   ##   Directory for which hook wrote no module is left out: none of its modules has its name.
   let folder = createTempDir("importers_", "")
@@ -116,14 +124,24 @@ proc buildPackages(root: string, directories: openArray[string]): seq[Build] =
     let name = directory.nameProject
     if not fileExists(root / DIRECTORY_PACKAGES / name & EXT_NIM): continue
 
-    # Program takes name of its own, since program named as project would import itself.
-    let program = folder / "import_" & name & EXT_NIM
-    writeFile(program, "import " & name & "\n")
+    # Import umbrella first, then each module below it, since module for JavaScript stops read.
+    #   Program takes name of its own, since program named as project would import itself.
+    let
+      program = folder / "import_" & name & EXT_NIM
+      modules = toSeq(walkDirRec(root / DIRECTORY_PACKAGES / name, relative = true)).sorted
+    var source = "import " & name & "\n"
+    for k, module in modules:
+      source.add "import " & name & "/" & module.changeFileExt("") & " as module_" & $k & "\n"
+    writeFile(program, source)
     commands.add quoteShellCommand(@["".pathNim] & argumentsCheck(root, program)) & " > " &
       quoteShell(folder / name) & " 2>&1"
-    let lock = root / directory / FILE_LOCK
+    let
+      path = root / directory / FILE_LOCK
+      lock = if fileExists(path): path.readFile else: ""
     result.add Build(
-      directory: directory, has_outside: fileExists(lock) and lock.readFile.isNamingOutside
+      directory: directory,
+      has_outside: lock.isNamingOutside,
+      siblings: itemsRepository(FILE_LOCK, lock).mapIt(it.folder.nameProject),
     )
 
   # Read verdict of each program from its exit code and its output.
@@ -137,35 +155,49 @@ proc buildPackages(root: string, directories: openArray[string]): seq[Build] =
     build.reports = readFile(folder / build.directory.nameProject).reports(root)
 
 
-func isLeftOut(build: Build, names: openArray[string]): bool =
+func isBroken*(build: Build): bool =
+  ## Tell whether project does not build; module for JavaScript alone is no fault of it.
+  ##   Errors after that of such module follow from it, so first error alone decides.
+  if build.code == 0: return false
+  let errors = build.reports.filterIt(it.message.len > 0)
+  errors.len == 0 or not MARKS_SCRIPT.anyIt(it in errors[0].message)
+
+
+func isLeftOut*(build: Build, names: openArray[string]): bool =
   ## Tell whether project stops at import of package that other repository holds.
   ##   Names are those of projects of tree, since import of one of them is never such package.
-  build.has_outside and build.reports.anyIt(
-    it.message.startsWith(MARK_UNOPENED) and
-      it.message[MARK_UNOPENED.len .. ^1].split('/')[0] notin names
-  )
+  ##   Nor is import of one that lock pins from this repository, which tree may have renamed.
+  if not build.has_outside: return false
+  for report in build.reports:
+    if not report.message.startsWith(MARK_UNOPENED): continue
+    let name = report.message[MARK_UNOPENED.len .. ^1].split('/')[0]
+    if name notin names and name notin build.siblings: return true
 
 
 func isInside(report: Report, build: Build): bool = report.path.startsWith(build.directory & "/")
   ## Tell whether place lies in project of build.
 
 
+func place(build: Build, builds: openArray[Build]): Report =
+  ## Find place of first error of build that lies in project, as code there has to change.
+  ##   Compiler names each place that instantiates before error itself, outermost first.
+  ##   Where none lies in project, it is first place in build's own, then its umbrella whole.
+  for report in build.reports:
+    if builds.anyIt(report.isInside(it)): return report
+    if report.message.len > 0: break
+  for report in build.reports:
+    if report.isInside(build): return report
+  Report(path: build.directory & "/src/" & build.directory.nameProject & EXT_NIM)
+
+
 func checkBuilds*(builds: openArray[Build]): seq[Finding] =
   ## Report each project that does not build beside rest of tree, at first error compiler names.
-  let
-    names = builds.mapIt(it.directory.nameProject)
-    broken = builds.filterIt(it.code != 0 and not it.isLeftOut(names))
-  for build in broken:
-    # Error is cause where it lies in project that breaks; else importer is what must change.
-    let errors = build.reports.filterIt(it.message.len > 0)
-    var place = Report(path: build.directory & "/src/" & build.directory.nameProject & EXT_NIM)
-    if errors.len > 0 and broken.anyIt(errors[0].isInside(it)): place = errors[0]
-    else:
-      for report in build.reports:
-        if not report.isInside(build): continue
-        place = report
-        break
+  let names = builds.mapIt(it.directory.nameProject)
+  for build in builds:
+    if not build.isBroken or build.isLeftOut(names): continue
     let
+      place = build.place(builds)
+      errors = build.reports.filterIt(it.message.len > 0)
       said = if errors.len > 0: errors[0].message else: "exit code " & $build.code
       found = finding(
         place.path,
