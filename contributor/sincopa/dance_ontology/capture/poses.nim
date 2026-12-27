@@ -23,6 +23,8 @@
 ##   Correction goes smoothly over time, and place itself need not: hand may jolt, as guess has it.
 ##   Window holds some moments, evenly apart, and takes its storage once, as it is opened.
 ##     So live dance settles its last two seconds again and again, and nothing is allocated.
+##     Windows of one dance keep one beat, and curve of stream runs between beats.
+##       Else neighbours read other frames, and hands shake from one picture to next.
 ##   Solids that stand in each other push apart, and arms of joined hands are left to caller.
 ##     Cost: body is no row of round limbs, so measured dancers stand in each other at times too.
 ##   Each round takes line for each bend, solves it, and goes there only if cost falls.
