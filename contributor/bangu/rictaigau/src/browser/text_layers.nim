@@ -1042,6 +1042,10 @@ proc later(work: Work, handler: proc(), milliseconds: int): int =
 
 
 type Side = tuple[is_card, is_structure, is_behind: bool]  ## le tarmi be le mlana
+type Line = tuple[offset: int, is_early: bool, top: float]
+  ## pa linji poi le prenu cu catlu ke'a gi'e zvati `top` ne'i le se viska to `lineWatched` toi
+  ##   .i le fanmo be pa valsi .e le krasi be le bavla'i valsi cu ka'e ponse pa stuzi pe le selci'a
+  ##   .i va'o lo nu `is_early` cu jetnu kei `offset` cu cusku le krasi be le bavla'i valsi
 var  # lo selra'e pe le papri pe lo nu ciska
   LANGUAGE_SHOWN = Language.Lojban
     ## le bangu pe ro cmene
@@ -4685,8 +4689,8 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ## pa nu pixra le linji cu denpa
     ##   .i `TEXT_CURRENT` cu cnino
     ##   .i ku'i le valsi .e le linji pe ro ju'agri poi `is_touched` cu tolcnino
-  TOP_HELD = NaN  ## le gapru be le korbi ne'i le se viska poi le papri cu jgari ke'a
-  CARET_HELD = -1  ## le stuzi be le korbi poi le papri cu jgari le linji pe ke'a
+  LINE_HELD: Line = (-1, false, NaN)  ## le linji poi le papri cu jgari ke'a to `lineHeld` toi
+  CARET_HELD = -1  ## le stuzi be le korbi ca lo nu le papri cu cfari lo nu jgari
   SCROLL_HELD = 0.0  ## le stuzi pe le se viska ba le romoi nu jgari to `scrolledAt` toi
   TIME_HELD_END = 0.0
     ## le temci poi le papri cu sisti lo nu jgari le linji pe le korbi to `now` toi
@@ -4852,7 +4856,7 @@ proc unitsLoaded(flow: Flow) =
       var distance = if bottom <= 0: 1 - bottom elif top >= height: 1 + top - height else: 0.0
       if distance == 0 and element == caret: distance = -1
       elif distance == 0 and is_held:
-        distance = -1 / (2 + max(0.0, max(top - TOP_HELD, TOP_HELD - bottom)))
+        distance = -1 / (2 + max(0.0, max(top - LINE_HELD.top, LINE_HELD.top - bottom)))
       if distance < distance_least:
         (next, distance_next) = (found, distance_least)
         (found, distance_least) = (some((view: view, u: u)), distance)
@@ -6428,6 +6432,8 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   ## pixra le se tcidu `model` gi'e punji le cuxna fi le stuzi `keep`
   ##   .i le cipra po'o cu pilno ti ki'u lo nu ri zbasu le se tcidu
   if model.text == TEXT_CURRENT: heightKept()
+  # pa cnino selci'a cu ponse no linji poi se jgari
+  (LINE_HELD.offset, TIME_HELD_END) = (-1, 0.0)
   TEXT_CURRENT = model.text
   STACK.setLen 0
   paused()
@@ -6614,39 +6620,61 @@ proc roomShrunk() =
   if gone > 0: roomSet(max(0, ROOM - gone))
 
 
-proc caretReturned(top: float) =
-  ## muvdu le se viska lo nu le linji pe le korbi cu zvati le stuzi `top` to `#1489D5 c` toi
-  ##   .i ki'u bo pa nu pixra le linji cu na muvdu le linji pe le korbi bu'u le se viska
-  ##   .i va'o lo nu le papri na ka'e muvdu fi le dizlo kei ri jmina lo kunti stuzi le fanmo
-  ##   .i ku'i le papri na ka'e muvdu fi le gapru be le cfari be vo'a
-  ##   .i se ki'u bo pa linji poi gapru gi'e cmalu binxo cu muvdu le linji pe le korbi
-  if top.isNaN: return
-  let now = caretTop(EDITOR)
-  if now.isNaN or abs(now - top) < 0.5: return
-
-  # le papri cu jmina lo kunti stuzi le fanmo va'o lo nu ri na ka'e muvdu ro le se cpedu
-  let (shift, spare) = (now - top, spareBelow())
-  if shift > spare: roomSet(ROOM + int(ceil(shift - spare)))
-  scrolledBy(shift, true)
-
-
 proc caretOffset(): int =
   ## le stuzi be le korbi ne'i le selci'a .a li ni'u 1
   let chosen = selectionOffsets()
   if chosen.isSome: chosen.get[1] else: -1
 
 
-proc caretHeld(top: float) =
-  ## jgari le linji pe le korbi bu'u le stuzi `top` ze'a `TIME_HELD` to `#1489D5 c` toi
+proc wordsIn(key: Key): Slice[int] =
+  ## ro valsi pe pa pagbu
+  if key.is_word: key.index .. key.index
+  else: key.view.model.bars[key.index].first .. key.view.model.bars[key.index].last
+
+
+func offsetFirst(key: Key): int = key.view.s + key.view.model.words[key.wordFirst].s
+  ## le stuzi be le krasi be le pamoi valsi be `key`
+
+
+proc topNow(offset: int, is_early: bool): float =
+  ## le gapru be le linji pe le stuzi `offset` ne'i le se viska to `Line` toi
+  ##   .i le korbi cu ka'e zvati le fanmo be pa linji .a le krasi be le bavla'i linji
+  ##   .i se ki'u bo le samtci cu jdice le linji be ri
+  if not is_early and caretOffset() == offset: return caretTop(EDITOR)
+  let (node, at) = toPoint(offset, is_early)
+  node.rectAt(at).top.to(float)
+
+
+proc lineReturned(line: Line) =
+  ## muvdu le se viska lo nu `line` cu zvati le stuzi po'u `top` to `#1489D5 c` toi
+  ##   .i ki'u bo pa nu pixra le linji cu na muvdu le linji bu'u le se viska
+  ##   .i va'o lo nu le papri na ka'e muvdu fi le dizlo kei ri jmina lo kunti stuzi le fanmo
+  ##   .i ku'i le papri na ka'e muvdu fi le gapru be le cfari be vo'a
+  ##   .i se ki'u bo pa linji poi gapru gi'e cmalu binxo cu muvdu le linji
+  let now = topNow(line.offset, line.is_early)
+  if now.isNaN or abs(now - line.top) < 0.5: return
+
+  # le papri cu jmina lo kunti stuzi le fanmo va'o lo nu ri na ka'e muvdu ro le se cpedu
+  let (shift, spare) = (now - line.top, spareBelow())
+  if shift > spare: roomSet(ROOM + int(ceil(shift - spare)))
+  scrolledBy(shift, true)
+
+
+proc lineHeld(line: Line) =
+  ## jgari `line` bu'u le stuzi be ri ze'a `TIME_HELD` to `#1489D5 c` .e `#1948` toi
   ##   .i ba lo nu pixra kei lo pagbu poi jibni cu se pixra
   ##   .i ri cenba le ni ganra be le selci'a
   ##   .i ku'i `ResizeObserver` cu xruti le linji pu lo nu le skami cu pixra to `held` toi
-  ##   .i va'o lo nu le korbi na zvati le se viska kei ti jgari no da
+  ##   .i va'o lo nu le linji na zvati le se viska kei ti jgari no da
   ##   .i ki'u bo pa nu cenba poi darno le se viska cu muvdu no se viska
-  if top.isNaN or top < 0 or top >= heightView(): return
-  (TOP_HELD, CARET_HELD, TIME_HELD_END) = (top, caretOffset(), now() + TIME_HELD)
-  caretReturned(top)
+  if line.offset < 0 or line.top.isNaN or line.top < 0 or line.top >= heightView(): return
+  (LINE_HELD, CARET_HELD, TIME_HELD_END) = (line, caretOffset(), now() + TIME_HELD)
+  line.lineReturned
   SCROLL_HELD = scrolledAt()
+
+
+proc caretHeld(top: float) = lineHeld((caretOffset(), false, top))
+  ## jgari le linji pe le korbi
 
 
 proc chosenHeld(flow: Flow, top: float) =
@@ -6664,31 +6692,53 @@ proc chosenHeld(flow: Flow, top: float) =
     shift = place.top.to(float) - max(min(top, most), REVEAL_TOP_LEAST)
   if abs(shift) >= 1: scrolledBy(shift, true)
   flow.chosenKept
-  # ro pagbu poi se pixra ba di'u cu ka'e muvdu le valsi to `caretHeld` toi
-  TIME_HELD_END = 0.0
-  caretHeld(caretTop(EDITOR))
+  # ro pagbu poi se pixra ba di'u cu ka'e muvdu le valsi to `lineHeld` toi
+  lineHeld((flow.clicked.get.offsetFirst, true, TOP_CHOSEN))
 
 
-proc nodeWatched(flow: Flow): JsObject =
-  ## le dacti poi le prenu cu catlu ke'a .a `nil`
-  ##   .i ri du le valsi poi se cuxna .a le valsi pe le korbi .a le pamoi pagbu poi se viska
-  proc isShown(node: JsObject): bool =
-    ## jdice lo du'u le gapru be `node` cu se viska
-    not node.isNull and node.rect.top.to(float) in 0.0 .. heightView()
-  if flow.clicked.isSome:
-    let key = flow.clicked.get
-    result = key.view.wordNode(key.wordFirst)
-    if result.isShown: return
-  let chosen = selection()
-  if chosen.rangeCount.to(int) > 0:
-    let node = chosen.focusNode
-    result = if node.nodeType.to(int) == 3: node.parentElement else: node
-    if result != EDITOR and EDITOR.contains(result).to(bool) and result.isShown: return
+proc wordSeen(flow: Flow): Option[Key] =
+  ## le pamoi valsi poi le gapru be ke'a cu se viska
+  ##   .i pa clani pagbu cu ka'e cfari gapru le se viska
+  let head = DOCUMENT_PAGE.querySelector(".bar").rect.bottom.to(float)
   for view in flow.views:
     for u in 0..<view.units.len:
-      if view.is_loaded[u] and view.elements[u].rect.bottom.to(float) > REVEAL_TOP_LEAST:
-        return view.elements[u]
-  result = nil
+      if not view.is_loaded[u] or view.elements[u].rect.bottom.to(float) <= head: continue
+      for word in view.units[u].first .. view.units[u].last:
+        let node = view.wordNode(word)
+        if not node.isNull and node.rect.top.to(float) >= head:
+          return some(Key(view: view, is_word: true, index: word))
+
+
+proc lineWatched(flow: Flow): Option[Line] =
+  ## le linji poi le prenu cu catlu ke'a to `#1948` toi
+  ##   .i ri vasru le korbi va'o lo nu ri zvati le se cuxna .a lo nu no da cu se cuxna
+  ##   .i va'o lo nu na go'i kei ri vasru le se cuxna .a le korbi .a le pamoi valsi poi se viska
+  ##   .i le korbi cu stali `CARET_KEPT` ze'a lo nu le liste be lo se zukte cu ponse le cuxna
+  let caret = if caretOffset() >= 0: caretOffset() else: min(CARET_KEPT, TEXT_CURRENT.lengthUnits)
+  var places: seq[(int, bool)]
+  if flow.clicked.isSome:
+    let (key, view) = (flow.clicked.get, flow.clicked.get.view)
+    if caret in key.offsetFirst .. view.s + view.model.words[key.wordsIn.b].e:
+      places.add (caret, false)
+    places.add (key.offsetFirst, true)
+  if caret >= 0: places.add (caret, false)
+  for (offset, is_early) in places:
+    let top = topNow(offset, is_early)
+    if top < 0 or top >= heightView(): continue
+    # pa linji poi ca'o se jgari cu ralte le pamoi stuzi be vo'a
+    #   .i ki'u bo da'i ro cmalu nu srera cu sumji ze'a so'i nu cuxna
+    let is_held = LINE_HELD.offset == offset and LINE_HELD.is_early == is_early and
+        abs(LINE_HELD.top - top) < 1
+    return some((offset, is_early, if is_held: LINE_HELD.top else: top))
+  # le linji poi pu se jgari gi'e stali cu bavla'i se jgari
+  #   .i ki'u bo ro pagbu poi zvati le se viska cu ka'e denpa ca ti lo nu pixra
+  if LINE_HELD.offset in 0 .. TEXT_CURRENT.lengthUnits and
+      abs(topNow(LINE_HELD.offset, LINE_HELD.is_early) - LINE_HELD.top) < 1:
+    return some(LINE_HELD)
+  let seen = flow.wordSeen
+  if seen.isNone: return none(Line)
+  let offset = seen.get.offsetFirst
+  some((offset, true, topNow(offset, true)))
 
 
 func cut(side: Side): int =
@@ -6703,15 +6753,13 @@ proc cutNow(flow: Flow) =
   ## galfi le ni ganra be le se ciska ta'i lo nu le mlana cu katna ri to `#1920` toi
   ##   .i le papri cu cmene ro linji za'u re'u ca le ca gunka
   ##   .i ki'u bo pa pixra da'i cu jarco lo pu stuzi be lo cmene
-  ##   .i le valsi poi le prenu cu catlu ke'a cu stali le stuzi be vo'a to `nodeWatched` toi
+  ##   .i le linji poi le prenu cu catlu ke'a cu stali le stuzi be vo'a to `lineWatched` toi
   let (cut_was, cut_now) = (CUT_SHOWN, SIDE_SHOWN.cut)
   if cut_was == cut_now:
     flow.namedLate
     return
   CUT_SHOWN = cut_now
-  let
-    watched = if flow.width > 0: flow.nodeWatched else: nil
-    top = if watched.isNil: 0.0 else: watched.rect.top.to(float)
+  let line = if flow.width > 0: flow.lineWatched else: none(Line)
 
   # ro pagbu poi na ba se viska cu se basti le selci'a be ri po'o to `unloaded` toi
   #   .i se ki'u bo le skami cu ganra le se viska po'o ca le ca gunka
@@ -6739,13 +6787,8 @@ proc cutNow(flow: Flow) =
   flow.width = int(flow.box.rect.width.to(float))
   flow.refitted
   flow.namedLate  # va'o lo nu no da se cuxna kei `refitted` cu vimcu no pu cmene
-  if not watched.isNil:
-    let moved = watched.rect.top.to(float) - top
-    if moved != 0.0: scrolledBy(moved, true)
-  # pa linji pe le korbi poi ca na se viska cu na se jgari
-  #   .i da'i le papri cu xruti ri gi'e muvdu le valsi poi se cuxna
-  TIME_HELD_END = 0.0
-  caretHeld(caretTop(EDITOR))
+  # ro pagbu poi se pixra ba di'u cu ka'e muvdu le linji to `lineHeld` toi
+  if line.isSome: lineHeld(line.get)
   flow.loadAsked
 
 
@@ -6795,8 +6838,10 @@ proc caretReleased() =
   ##   .i ku'i pa nu cenba le ni clani be pa pagbu cu muvdu le linji ta'i pa drata klani
   ##   .i se ki'u bo le papri cu xruti le linji ba pa nu cenba po'o
   if now() >= TIME_HELD_END or IS_REVEALING: return
-  let moved = scrolledAt() - SCROLL_HELD
-  if abs(moved) >= 1 and abs(caretTop(EDITOR) - TOP_HELD + moved) < 1: TIME_HELD_END = 0.0
+  let
+    moved = scrolledAt() - SCROLL_HELD
+    top = topNow(LINE_HELD.offset, LINE_HELD.is_early)
+  if abs(moved) >= 1 and abs(top - LINE_HELD.top + moved) < 1: TIME_HELD_END = 0.0
 
 
 proc movedBy(model: Model, shift: int, text: cstring): Model =
@@ -7121,6 +7166,7 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
       DRAWING.startsMoved(unitOpened(low), high, inserted.lengthUnits - (high - low))
   inc EDITS
   (TEXT_CURRENT, IS_ASKED_AGAIN) = (text, false)
+  (LINE_HELD.offset, TIME_HELD_END) = (-1, 0.0)  # pa cnino selci'a cu ponse no linji poi se jgari
   # le karda be pa valsi poi na zvati le se ciska cu ganlo ca le bavla'i pixra to `sided` toi
   IS_LOOKED_UP = false
   STACK.setLen 0
@@ -7626,12 +7672,6 @@ proc caretWord(): Option[Key] =
   none(Key)
 
 
-proc wordsIn(key: Key): Slice[int] =
-  ## ro valsi pe pa pagbu
-  if key.is_word: key.index .. key.index
-  else: key.view.model.bars[key.index].first .. key.view.model.bars[key.index].last
-
-
 func contains(outer, inner: Key): bool =
   ## jdice lo du'u le valsi `inner` cu pagbu `outer`
   outer.view == inner.view and inner.index in outer.wordsIn
@@ -7663,8 +7703,14 @@ proc returned(should_show = true) =
         key = DRAWING.clicked.get
         at = key.view.s + key.view.model.words[key.wordFirst].s
       if word.isNone or word.get notin key: selected(at, at)
-  let is_revealed = isNarrow() and not DRAWING.isNil and DRAWING.clicked.isSome
-  if should_show and not is_revealed: caretShown()
+  # pa korbi poi se viska na rinka lo nu muvdu to `#1948` toi
+  #   .i ki'u bo le liste be lo se zukte cu cpana le papri gi'e muvdu no da
+  let
+    is_revealed = isNarrow() and not DRAWING.isNil and DRAWING.clicked.isSome
+    top = caretTop(EDITOR)
+    head = max(viewTop(), DOCUMENT_PAGE.querySelector(".bar").rect.bottom.to(float))
+  if should_show and not is_revealed and not (top >= head and
+      top + REVEAL_GAP_FOOT <= viewBottom()): caretShown()
 
 
 proc followed() =
@@ -7752,14 +7798,19 @@ proc sidled(step: int) =
   found.get.picked
 
 
-proc redrawn() =
-  ## rapypixra le se tcidu gi'e cuxna le pu se cuxna
+proc redrawn(change: proc() = nil) =
+  ## zukte `change` gi'e rapypixra le se tcidu gi'e cuxna le pu se cuxna
   ##   .i ki'u bo lo nu cuxna lo bangu .a lo pagbu be le pixra cu na ganlo le ctuca
   ##   .i ro ju'agri cu cnino
   ##   .i se ki'u bo le stuna'u be le ju'agri cu facki le se cuxna
-  if DRAWING.isNil or IS_COMPOSING: return
+  ##   .i le linji poi le prenu cu catlu ke'a cu stali le stuzi be vo'a to `#1948` toi
+  ##   .i se ki'u bo le papri cu tcidu le stuzi pu lo nu `change` cu galfi le ni clani be ro linji
+  if DRAWING.isNil or IS_COMPOSING:
+    if not change.isNil: change()
+    return
   placedNow()
-  let (key, top) = (DRAWING.clicked, TOP_CHOSEN)
+  let (key, line) = (DRAWING.clicked, DRAWING.lineWatched)
+  if not change.isNil: change()
   IS_SIDE_HELD = true
   drawnAnew(selectionOffsets(), is_moved = false)
   if key.isSome and key.get.view.at < DRAWING.views.len:
@@ -7770,7 +7821,8 @@ proc redrawn() =
       Key(view: view, is_word: key.get.is_word, index: key.get.index).picked
   IS_SIDE_HELD = false
   DRAWING.sided
-  if top < viewBottom(): DRAWING.chosenHeld(top)
+  if line.isSome: lineHeld(line.get)
+  DRAWING.chosenKept
 
 
 proc meant(is_meaning: bool) =
@@ -8460,10 +8512,9 @@ proc wiredStructure() =
     wordClosed()  # le tricu cu denpa lo nu le valsi poi ca'o se ciska cu mulno
     structured()
     if not IS_STRUCTURE: return
-    caretShown()
     # pa cmalu mlana cu se muvdu ta'i pa pagbu
     #   .i se ki'u bo da'i pa clani karda cu mipri le tricu poi ca kalri
-    byId("side").scrollTop = byId("structure").offsetTop)
+    byId("side").scrollTop = byId("structure").offsetTop.to(int) - int(VIEW_FITTED[0]))
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
     tab.listened("click", Work.Controls, proc(event: JsObject) =
       tabbed(cstring(($event.currentTarget.id.to(cstring))[4 .. ^1])))
@@ -9448,8 +9499,15 @@ proc paletted(is_shown: bool) =
   if back.isNull or back.hidden.to(bool) != is_shown: return
   back.hidden = not is_shown
   IS_SOUGHT = false
+  # le liste cu cpana le papri to `#1948` toi
+  #   .i se ki'u bo pa nu mipri ri na muvdu le papri
+  #   .i pa danre poi mipri le liste cu sisti lo nu jgari le linji
+  #   .i ku'i lo pagbu ka'e denpa ca la'e di'u lo nu pixra
+  #   .i se ki'u bo le papri cu jgari za'u re'u
   if not is_shown:
-    returned()
+    let line = if DRAWING.isNil: none(Line) else: DRAWING.lineWatched
+    returned(should_show = false)
+    if line.isSome: lineHeld(line.get)
     return
   # le liste cu se pixra pu lo nu le papri cu pixra le se tcidu to `#1489` toi
   #   .i pa valsi poi ca'o se ciska cu mulno ca ti ki'u lo nu le cuxna pe le batke cu cliva
@@ -9705,9 +9763,13 @@ proc wiredEditor() =
   # le papri cu muvdu fi le se cuxna ji'a va'o lo nu pa cnino pixra cu sisti le pu nu muvdu
   #     to `#1561` toi
   #   .i le remoi nu muvdu cu fasnu pa roi po'o
+  #   .i ba bo le papri cu jgari le linji be le se cuxna bu'u le cnino stuzi be ri to `lineHeld` toi
   SELF.listened("scrollend", Work.Scrolling, proc(event: JsObject) =
     if not IS_REVEALING: return
-    if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.clicked.get.revealed(is_still = true)
+    if not DRAWING.isNil and DRAWING.clicked.isSome:
+      DRAWING.clicked.get.revealed(is_still = true)
+      DRAWING.chosenKept
+      lineHeld((DRAWING.clicked.get.offsetFirst, true, TOP_CHOSEN))
     IS_REVEALING = false)
   # le jbobatke pe pa fonxa cu kalri ja ganlo gi'e se ki'u bo galfi le pagbu poi le mlana cu cpana
   #     ke'a to `viewFitted` toi
@@ -9754,7 +9816,7 @@ proc wiredEditor() =
   discard EDITOR.observed(proc() =
     caretReleased()
     if now() >= TIME_HELD_END or IS_REVEALING: return
-    if caretOffset() == CARET_HELD: caretHeld(TOP_HELD) else: TIME_HELD_END = 0.0)
+    if caretOffset() == CARET_HELD: lineHeld(LINE_HELD) else: TIME_HELD_END = 0.0)
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
     DOCUMENT_PAGE.listened(name, Work.Controls, is_early = true, handler = proc(event: JsObject) =
       TIME_HELD_END = 0.0
@@ -9882,8 +9944,8 @@ proc wiredControls() =
     if toggle.isNull: continue
     capture class_name:
       toggle.listened("change", Work.Controls, proc(event: JsObject) =
-        EDITOR.toggled(class_name, not event.target.checked.to(bool))
-        redrawn())
+        let is_shown = event.target.checked.to(bool)
+        redrawn(proc() = EDITOR.toggled(class_name, not is_shown)))
 
 
 proc measured() {.importjs:
