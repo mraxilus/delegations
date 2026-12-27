@@ -57,6 +57,8 @@ const  # lo stodi pe le cipra
   FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
+  FRAMES_FACES_IDLE = 120
+    ## le traji klani be lo pixra poi le cipra cu denpa lo nu ro tadji be lo lerfu cu klama ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
   WIDTH_WIDE = 760.0  ## le ni ganra poi lo zmadu be ri cu na cmalu skami to `px` toi
 
@@ -83,6 +85,10 @@ proc fillsPlaced(): cstring {.importjs: "(Array.from(document.querySelectorAll("
   ## le zunle .e le ni ganra be ro linji poi cmene cu lidne ke'a ta'i `px`
 proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
   ## vimcu ro da poi le papri pu ralte ke'a
+proc facesLeft(): cstring {.importjs: "Array.from(document.fonts).filter(function(f) { " &
+  "return f.status !== 'loaded'; }).map(function(f) { return f.family + ' ' + f.weight; })" &
+  ".join(', ')".}
+  ## ro tadji be lo lerfu poi le samtci na cpacu ke'a
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc stored(key: cstring, time, caret: int, text: cstring) {.importjs:
@@ -369,6 +375,12 @@ proc runSuite() {.async.} =
   #   .i ki'u bo le cmene cu ganra ta'i pa drata tadji pu lo nu ri klama
   await facesReady()
   for _ in 0..<FRAMES_FACES: await nextFrame()
+  # le pamoi karda cu denpa no tadji be lo lerfu
+  for _ in 0..<FRAMES_FACES_IDLE:
+    if facesLeft() == "": break
+    await nextFrame()
+  expectThat facesLeft() == "" and node("#lesson .card").isNull,
+      "page loads each font face before first card opens; got `" & $facesLeft() & "` left"
   let fills_first = fillsPlaced()
   drawn(current(), some((CARET_FIRST, CARET_FIRST, false)))
   await settled()
@@ -595,7 +607,7 @@ proc runSuite() {.async.} =
       "one control shows beside text; got `" & $controlsShown() & "`"
   expectThat ".bar".height <= HEIGHT_LINE, "line above text is one line; got `" &
       $".bar".height & "`"
-  expectThat wordsShown().len <= 1, "no word stands below text, and one hint beside it; got `" &
+  expectThat wordsShown().len <= 1, "one hint alone stands at foot of view; got `" &
       $wordsShown() & "`"
   discard node("#editor .w").click()
   node("#editor").keyed("Escape")
@@ -677,15 +689,14 @@ proc runSuite() {.async.} =
       discard node("#show-structure").click()
       await settled()
       let (panel, caret) = (node("#structure").getBoundingClientRect(), caretBottom())
-      expectThat panel.top.to(float) < heightShown() * 2 / 3 and
-          abs(panel.bottom.to(float) - heightShown()) < 1, "structure of " & name &
-          " text opens at foot of view; got `" & $panel.top.to(float) & "` to `" &
+      expectThat panel.left.to(float) >= node("#editor").getBoundingClientRect().right.to(float) and
+          panel.top.to(float) > 0 and panel.bottom.to(float) <= heightShown() + 1, "structure of " &
+          name & " text opens beside text; got `" & $panel.top.to(float) & "` to `" &
           $panel.bottom.to(float) & "` of `" & $heightShown() & "`"
-      expectThat abs(caret - line_rest) < 1, "text of " & name & " text keeps its place"
+      expectThat abs(caret - line_rest) < 1, "line of caret of " & name & " text keeps its place"
       editor.keyedControl("End")
       await settled()
-      expectThat caretBottom() < node("#structure").getBoundingClientRect().top.to(float),
-          "line of caret at end of " & name & " text stands above structure"
+      expectThat caretBottom() < heightShown(), "line of caret at end of " & name & " text shows"
       let (host, box) = (node("#view-boxes").getBoundingClientRect(),
           node("#view-boxes .here").getBoundingClientRect())
       expectThat box.top.to(float) >= host.top.to(float) - 1 and
@@ -693,7 +704,7 @@ proc runSuite() {.async.} =
           "structure"
       discard node("#show-structure").click()
       await settled()
-  ended "Structure opens at foot of view, and hides no line of caret"
+  ended "Structure opens beside text, and hides no line of caret"
 
   # le linji pe le korbi cu stali ba lo nu klama lo darno to `#1561` toi
   #   .i ki'u bo ro pagbu poi gapru cu banro ca lo nu ri se pixra

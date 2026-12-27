@@ -103,7 +103,7 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i pa pagbu cu vasru pa lerfu poi zmadu `U+FFFF`
   TEXT_START = CAPTIONS[Caption.Start][Language.English]
     ## le selci'a poi le karda cu jarco ke'a pu lo nu le prenu cu cuxna da
-  START_LESSON = ".start > span:not(.hint)"
+  START_LESSON = cstring("#start > span:not(.hint)")
     ## le dacti poi vasru le selci'a pe `TEXT_START` gi'e na vasru le cmene be lo batke
   REACH_MOST = 24.0
     ## lo du'u le cuxna cu zvati su'e xo kau `px` lo stuzi poi le cipra cu cpedu ke'a
@@ -266,6 +266,21 @@ proc shownLesson(selector: cstring): string =
   ## le selci'a pe le pamoi dacti pe le ctuca poi mapti `selector`
   let node = DOCUMENT.querySelector(cstring("#lesson " & $selector))
   if node.isNull: "" else: $node.textContent.to(cstring)
+
+
+proc isLessonShut(): bool =
+  ## jdice lo du'u ge no karda cu kalri gi le papri cu ctuca lo nu cuxna
+  chosenKey() == "" and
+      $DOCUMENT.querySelector(START_LESSON).textContent.to(cstring) == TEXT_START
+
+
+proc lessonOpened() =
+  ## kalri le karda be le pamoi valsi
+  ##   .i ki'u bo pa karda poi ca kalri po'o cu ctuca le valsi poi le pevycpu cu zvati ke'a
+  ##       to `#1920` toi
+  ##   .i pa selci'a poi vasru no valsi cu kalri no da
+  let word = DOCUMENT.querySelector("#editor [data-w]")
+  if not word.isNull: discard word.click()
 
 
 proc shownLessons(selector: cstring): seq[string] =
@@ -549,10 +564,10 @@ proc runSuite() {.async.} =
       "vertical move keeps place that caret took last: " & $caretLeft() & " for " & $goal_left
   ended "Caret moves up and down from place it took last, never from place before"
 
-  # le ctuca cu skicu le valsi poi le korbi cu pencu ke'a
+  # le ctuca poi ca kalri cu skicu le valsi poi le pevycpu cu zvati ke'a
   drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   await nextFrame()
-  expectThat shownLesson(START_LESSON) == TEXT_START, "lesson opens with its call to point"
+  expectThat isLessonShut(), "page opens with its call to point"
   var (glosses_read, glosses_parts) = (0, 0)
   for k, text in texts:
     let
@@ -562,6 +577,7 @@ proc runSuite() {.async.} =
     scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
+    lessonOpened()
     for i, word in model.words:
       await shownAt(word.s)
       nodeWhole(cstring("[data-w=\"" & $i & "\"]")).hovered
@@ -624,6 +640,7 @@ proc runSuite() {.async.} =
     scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
+    lessonOpened()
     for i, word in model.words:
       if word.sign_s < 0 or model.words.anyIt(it.s == word.sign_s and it.e == word.sign_e):
         continue
@@ -655,6 +672,7 @@ proc runSuite() {.async.} =
     # le papri cu pixra lo pagbu poi jibni le se viska po'o
     #   .i se ki'u bo le cmene be ro linji cu se tcidu pu lo nu le cipra cu pencu lo linji
     let names = await namesDrawn()
+    lessonOpened()
     for b, bar in model.bars:
       await shownAt(model.words[bar.first].s)
       nodeWhole(cstring(".cell [data-b=\"" & $b & "\"]")).hovered
@@ -800,7 +818,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w1", "lesson stays on word clicked once pointer leaves"
   discard chosen.click()
   editor.firstElementChild.left
-  expectThat shownLesson(START_LESSON) == TEXT_START, "second click lets lesson go"
+  expectThat isLessonShut(), "second click lets lesson go"
   let bar = DOCUMENT.querySelector("#editor .cell [data-b=\"0\"]")
   bar.hovered
   discard bar.click()
@@ -808,7 +826,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "b0", "lesson stays on bar clicked once pointer leaves"
   discard bar.click()
   editor.firstElementChild.left
-  expectThat shownLesson(START_LESSON) == TEXT_START, "second click on bar lets lesson go"
+  expectThat isLessonShut(), "second click on bar lets lesson go"
   ended "Click keeps lesson on its word or bar once pointer leaves, and second click lets it go"
 
   let credit = $DOCUMENT.querySelector("#about .credit").textContent.to(cstring)
