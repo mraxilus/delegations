@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, random, unittest]
+import std/[math, options, random, sequtils, unittest]
 
 import ../../capture/holds {.all.}
 import ../../couple/figure
@@ -104,6 +104,27 @@ suite "Internal: Holds":
           if i in 15..44: COMMON_PAIRS
           else: rng.seen(@[hold], near = 0.9..0.99, far = 0.001..0.05)[0])
       for held in lasting(chances, STEP): check held == hold
+
+
+  test "hold whose hands settled pose leaves apart is let go, and any other stays":
+    var rng = initRand(2205)
+    for _ in 0..<RUNS:
+      let
+        hold = rng.sample(COMMON_HOLDS[1..^1]).hold
+        holds = newSeqWith(40, hold)
+        chances = rng.seen(holds, near = 0.7..0.95, far = 0.001..0.05)
+      check chances.lasting(STEP) == holds
+      for (gap, is_let_go) in [(0.25, false), (0.55, true)]:
+        var gaps: seq[Pairs[float]]
+        for _ in holds: gaps.add [[gap, gap], [gap, gap]]
+        let doubted = refuted(chances, holds, gaps)
+        for held in doubted.lasting(STEP):
+          for side in Side:
+            if hold[side].isSome: check (held[side] == hold[side]) != is_let_go
+        for moment, chance in chances:
+          for a in Side:
+            for b in Side:
+              if hold[a] != some(b) or not is_let_go: check doubted[moment][a][b] == chance[a][b]
 
 
   test "hold gives its own pairs back, and no dance gives no hold":

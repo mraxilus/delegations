@@ -9,6 +9,8 @@
 ##       Taken as it stands, that would count against pair at each moment that nobody sees it.
 ##     So what is common is taken out again, and hidden pair then says nothing for or against.
 ##   Moments close together err alike, so they count as fewer (`OWN`).
+##   Pose that is settled with those holds can refute one: hands that stay far apart hold nothing.
+##     So caller finds run, settles pose with it, lowers chances by `refuted`, and finds run again.
 ##   Whole hold was right this often at 10 moments each second, measured 2026-12-27:
 ##
 ##   |------------------------------------------------|-----------|----------|
@@ -16,18 +18,20 @@
 ##   |                                                | moment    | holds    |
 ##   |------------------------------------------------|-----------|----------|
 ##   | Second couple of Harmony4D, one camera         | 87%       | 96%      |
-##   | Clear film, 28 s                               | 52%       | 81%      |
-##   | Blurred film, 28 s                             | 58%       | 78%      |
+##   | Clear film, 28 s                               | 65%       | 84%      |
+##   | Blurred film, 28 s                             | 63%       | 77%      |
 ##   |------------------------------------------------|-----------|----------|
 ##
 ##     Chance of each moment is mean over windows of model that hold it.
+##       On films, it is mean of what model says off its own guess and off settled pose.
+##       Runs on films were refuted once too.
 ##     Cost: films are short, and one stretch of blurred one turns on hair.
-##       With one window for each moment, that film reads 68%.
+##       Off guess of model alone, that film reads 62%.
 ##   Cost: run is known once later moments are, so live dance names hold some moments late.
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[math, options, strformat]
 
 import ../couple/figure
 
@@ -57,6 +61,11 @@ const  #  Set what is common, and how fast it changes, off 46 dances of CoMPAS3D
   CHANGES = 31.0 / 60.0  ## Count changes of hold in each second.
   OWN = 2.0  ## Count so many moments of each second as speaking for themselves.
   CHANCE_LEAST = 1e-6  ## Leave so much doubt to chance that is nought or one.
+  GAP_HELD = 0.3  ## Let hands of true hold stand so far apart in settled pose, in metres.
+    ##   Of 425 holds that model read right on two couples, each settled under 0.2 m.
+    ##     Measured 2026-12-27. Fingertips of two stretched arms reach some more.
+  GAP_REFUTED = 0.5  ## Let hold be refuted in full from here on.
+  DOUBT = 20.0  ## Take so much off odds of hold that is refuted in full.
 
 
 func odds(chance: float): float =
@@ -102,7 +111,28 @@ func lasting*(
     best = came[moment][best]
 
 
-func toPairs*(hold: Hold; sure = 0.97; open = 0.02): Pairs[float] =
+func refuted*(
+  chances: openArray[Pairs[float]]; holds: openArray[Hold]; gaps: openArray[Pairs[float]]
+): seq[Pairs[float]] =
+  ## Take chance off each pair that was read as joined, and that settled pose leaves apart.
+  ##   With `gaps`, caller says how far apart hands of each pair stand, in metres.
+  doAssert chances.len == holds.len and chances.len == gaps.len,
+    &"Moments must be as many; got `{chances.len}`, `{holds.len}` and `{gaps.len}`."
+  for moment, chance in chances:
+    var pairs = chance
+    for a in Side:
+      if holds[moment][a].isNone: continue
+      let
+        b = holds[moment][a].get
+        share = clamp((gaps[moment][a][b] - GAP_HELD) / (GAP_REFUTED - GAP_HELD), 0.0, 1.0)
+      if share > 0.0: pairs[a][b] = 1.0 / (1.0 + exp(DOUBT * share - odds(chance[a][b])))
+    result.add pairs
+
+
+func toPairs*(hold: Hold; sure = 0.999; open = 0.02): Pairs[float] =
   ## Say how likely each pair is joined, once hold is known, as settled pose takes it.
+  ##   Hold that was decided counts as decided, so that its hands come together.
+  ##     With `sure` at 0.97, 6.6% of joined hands of clear film stayed over 0.2 m apart.
+  ##       With 0.999, it was 0.7%. Measured 2026-12-27.
   for a in Side:
     for b in Side: result[a][b] = if hold[a] == some(b): sure else: open
