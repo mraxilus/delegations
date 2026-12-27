@@ -376,7 +376,9 @@ static const Letter& letterInked(int face_wanted, int source, const stbtt_fontin
 // Draw letter whose origin stands at place, on whole pixels, as browsers do; report whether it did.
 //   Place along line goes to quarter of pixel, and place across it to whole one.
 //   `index` names letter in file of outlines, since form that suits neighbours has no codepoint.
-static bool drawLetter(ImDrawList* list, int face_wanted, int source, int index, float size,
+//   `drawn` is size as `sizeDrawn` cuts it, which line works out once for all its letters, and so
+//     is place across line, already whole pixels.
+static bool drawLetter(ImDrawList* list, int face_wanted, int source, int index, float drawn,
                        float x, float y, Manner manner, ImU32 colour, bool is_turned) {
   const stbtt_fontinfo* outlines = outlinesOf(face_wanted, source);
   if (outlines == nullptr) return false;
@@ -384,12 +386,11 @@ static bool drawLetter(ImDrawList* list, int face_wanted, int source, int index,
   // Place that stands on edge of quarter goes up, though sum of thirds falls just short of it.
   const float along = (is_turned ? y : x) * density + 0.125f + 1.0f / 16384.0f;
   const float whole = ImFloor(along);
-  const float across = onPixel(is_turned ? x : y) * density;
+  const float across = (is_turned ? x : y) * density;
   manner.reach *= density;
   const int quarter = (int)(4.0f * (along - whole));
   const Letter& letter =
-    letterInked(face_wanted, source, outlines, index, sizeDrawn(size) * density, quarter,
-                manner, is_turned);
+    letterInked(face_wanted, source, outlines, index, drawn * density, quarter, manner, is_turned);
   if (letter.rect < 0) return letter.width <= sideAreaMax() && letter.height <= sideAreaMax();
   ImFontAtlasRect rect;
   if (!ImGui::GetIO().Fonts->GetCustomRect(letter.rect, &rect)) return false;
@@ -677,11 +678,12 @@ static float drawLine(ImDrawList* list, int face_wanted, float size, float spaci
   }
 
   // Draw each; letter that no file outlines is Dear ImGui's own.
+  const float drawn = sizeDrawn(size), foot = onPixel(baseline);
   for (int i = 0; i < line.Size; ++i) {
     const auto& [glyph, baked, along, scale] = line[i];
-    if (!glyph.Visible || drawLetter(list, face_wanted, glyph.SourceIdx, indices[i], size,
-                                     x + along, baseline, manner, colour, false)) continue;
-    const float top = onPixel(baseline) - IM_ROUND(baked->Ascent) * scale;
+    if (!glyph.Visible || drawLetter(list, face_wanted, glyph.SourceIdx, indices[i], drawn,
+                                     x + along, foot, manner, colour, false)) continue;
+    const float top = foot - IM_ROUND(baked->Ascent) * scale;
     const ImVec2 from(x + along + glyph.X0 * scale, top + glyph.Y0 * scale);
     const ImVec2 until(x + along + glyph.X1 * scale, top + glyph.Y1 * scale);
     list->PrimReserve(6, 4);
@@ -776,8 +778,9 @@ void guiMark(int face_wanted, float size, float x, float baseline, float middle_
              float turn, const float* rgba, float alpha) {
   const Face& face = faceOf(face_wanted);
   if (face.font == nullptr) return;
-  ImFontBaked* baked = bakedOf(face, sizeDrawn(size));
-  const float scale = pixelsOf(face, sizeDrawn(size)) / baked->Size;
+  const float drawn = sizeDrawn(size);
+  ImFontBaked* baked = bakedOf(face, drawn);
+  const float scale = pixelsOf(face, drawn) / baked->Size;
   const ImFontGlyph* glyph = baked->FindGlyph((ImWchar)0x25b6);
   if (glyph == nullptr) return;
   const float angle = 1.57079632679f * turn;
@@ -795,7 +798,9 @@ void guiMark(int face_wanted, float size, float x, float baseline, float middle_
   const stbtt_fontinfo* outlines = outlinesOf(face_wanted, glyph->SourceIdx);
   if ((turn > 0.0f && !is_turned) || outlines == nullptr ||
       !drawLetter(list, face_wanted, glyph->SourceIdx,
-                  stbtt_FindGlyphIndex(outlines, (int)glyph->Codepoint), size, origin.x, origin.y,
+                  stbtt_FindGlyphIndex(outlines, (int)glyph->Codepoint), drawn,
+                  is_turned ? onPixel(origin.x) : origin.x,
+                  is_turned ? origin.y : onPixel(origin.y),
                   {levelInk(rgba[0], rgba[1], rgba[2]), 0, 0.0f}, tint(rgba, alpha), is_turned)) {
     list->PrimReserve(6, 4);
     list->PrimQuadUV(placed(left, top), placed(right, top), placed(right, foot),
