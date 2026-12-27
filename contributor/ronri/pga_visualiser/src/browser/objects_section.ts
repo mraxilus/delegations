@@ -598,6 +598,9 @@ function buildObjectRow(handle: number | null) {
 
   const label = document.createElement('span');
   label.className = 'object-label';
+  // Checkbox is named by this very element, so its words are data to translator there too.
+  label.id = 'object-label-' + (handle ?? 'new');
+  check_select.setAttribute('aria-labelledby', label.id);
   label.translate = false; // Name that reader gave.
   label.textContent = labelOf();
   label.style.color = rgbToCss(nimInkColor(inkOf()));
@@ -646,7 +649,6 @@ function buildObjectRow(handle: number | null) {
   // Name controls of row by its object, since ear meets each one apart from its row.
   //   Reader can type another label while row is open, so each names itself again on that.
   const namers: (() => void)[] = [
-    () => { check_select.ariaLabel = labelOf(); },
     () => {
       toggle_edit.ariaLabel =
         nimActSaid(is_open ? Wording.NameRowCommit : Wording.NameRowEdit, labelOf());
