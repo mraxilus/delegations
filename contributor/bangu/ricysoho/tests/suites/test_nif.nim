@@ -36,7 +36,7 @@ import std/[importutils, options, random, sequtils, strutils, tables, unittest]
 import ../../src/ricysoho/grammar {.all.}
 import ../../src/ricysoho/nif {.all.}
 import ../../src/ricysoho/[prose, selmaho]
-import ./[corpora, reader_nif]
+import ./[corpora, reader_nif, texts_built]
 from std/unicode import validateUtf8
 from ../../src/ricysoho/nif_read {.all.} import BYTES_EACH
 from ./reader_prose import errorsMessage, faultsNumbersMessage, textsRecord
@@ -99,6 +99,18 @@ const  # lo mupli pe `NIF`
     ##     pe `CLL 21.1`
     ##   .i ro javni cu vasru lo bavla'i javni po'o va'o lo nu le selci'a cu dunda no pagbu poi le
     ##       javni cu ka'e jmina ke'a
+  NIF_SPOKEN = [
+    "(srera 3 0 text (nitcu) (KOhA 0 2 \"mi 4 5\" (slaka 0 2 \"mi\" 0 200 (basna 1))))\n",
+    "(srera 11 8 text (nitcu) (KOhA 8 10 \"mi 4 5\" (slaka 8 10 \"mi\" 0 200 (basna 1))))\n",
+  ]
+    ## pa linji poi vasru pa pezli pe lo nu tavla to `speech.nim` toi .e le linji poi se muvdu li 8
+    ##   .i lo namcu poi zvati pa lerpoi na stuzi
+  MOVES = [1, 9, 95, 1000]
+    ## lo ni ro stuzi cu muvdu
+    ##   .i lo namcu cu zenba lo ka clani ca lo nu ri muvdu
+  SEED_MOVED = 1917  ## lo tsiju be lo selci'a poi selzba
+  COUNT_MOVED_BUILT = 300  ## lo klani be lo selci'a poi selzba gi'e vasru lo srera
+  COUNT_MOVED_LEAST = 2000  ## lo klani be lo selci'a poi ro stuzi pe ke'a cu muvdu
   LITERALS = [
     (
       "zoi gy. a(b)c \"d\" \\e #f :g @h ~i [j] {k} .gy.",
@@ -343,6 +355,27 @@ suite "Internal: NIF":
         check module.nodes.capacity == nif.len div BYTES_EACH  # le liste na pu zenba
         let least = REQUESTS_WORD * terminals.len + tree.size - terminals.len
         check float((built - read).allocCount) <= REQUESTS_SPARE * float(least)  # `rebuild`
+
+
+  test "Positions moved in NIF are those of same text read behind spaces, over corpora":
+    # ro namcu poi na stuzi cu stali mu'u le namcu pe pa javni .e lo namcu poi cmima pa valsi
+    var
+      rng = initRand(SEED_MOVED)
+      count = 0
+      texts = textsCorpora().mapIt(it[1])
+    for k in 0 ..< COUNT_MOVED_BUILT: texts.add rng.textBuilt
+    for text in texts:
+      let
+        nif = readTextParts(text).reading.toNifParts
+        spaces = MOVES[count mod MOVES.len]
+        nif_moved = readTextParts(spaces.spaces & text).reading.toNifParts
+      checkpoint text
+      check nif.shifted(spaces) == nif_moved  # `shifted` pe `nif.nim`
+      check nif_moved.shifted(-spaces) == nif  # `shifted` pe `nif.nim`
+      inc count
+    # pa pezli pe lo nu tavla cu ralte le temci pe vo'a
+    check NIF_SPOKEN[0].shifted(8) == NIF_SPOKEN[1]  # `shifted` pe `nif.nim`
+    check count >= COUNT_MOVED_LEAST  # `IX.3`
 
 
   test "Example 6.98 writes as module suites hold, byte for byte":
