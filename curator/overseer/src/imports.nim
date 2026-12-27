@@ -20,10 +20,10 @@
 ##     clone under `dependencies/` stays inside its own project, so it passes.
 ##     Path to file of no project names that path, as `koch.nim` at root is part of no package.
 ##   Checker is one exception.
-##     Root `koch.nim`, overseer, knoller, crier, bouncer and knower build as one program from each
-##         checkout.
+##     Root `koch.nim`, overseer, knoller, crier, bouncer, knower and tallier build as one program
+##         from each checkout.
 ##     So each of them reaches by path what `LUT_REACHES_BY_PROJECT` gives it, and nothing else.
-##     Crier and bouncer reach no sibling, so each builds from its own folder.
+##     Crier, bouncer and tallier reach no sibling, so each builds from its own folder.
 ##     Import from them into any other project is finding, as any other.
 ##   Search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is same finding.
 ##     Bare name then compiles what that folder holds, as import by path does.
@@ -90,11 +90,16 @@ const  #  Spell what reader of imports matches, and list what each project of ch
     ## List names of option that adds search path, as `normalize` writes them.
   LUT_REACHES_BY_PROJECT = {
     DIRECTORY_DRIVER: @[
-      DIRECTORY_CRIER & "/src/crier", DIRECTORY_KNOLLER & "/", DIRECTORY_KNOWER & "/"
+      DIRECTORY_CRIER & "/src/crier",
+      DIRECTORY_KNOLLER & "/",
+      DIRECTORY_KNOWER & "/",
+      DIRECTORY_TALLIER & "/src/tallier/guards",
+      DIRECTORY_TALLIER & "/src/tallier/probes",
     ],
     DIRECTORY_KNOLLER: @[DIRECTORY_CRIER & "/src/crier"],
     DIRECTORY_CRIER: @[],
     DIRECTORY_BOUNCER: @[],
+    DIRECTORY_TALLIER: @[],
     DIRECTORY_KNOWER: @[DIRECTORY_BOUNCER & "/src/bouncer", DIRECTORY_DRIVER & "/"],
   }.toTable
     ## Give what each project of checker reaches by path, since they build with `koch.nim` as one

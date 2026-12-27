@@ -58,8 +58,6 @@ const  # ro glico selci'a .e ro javni pe le ctuca
     ## lo selma'o poi jarco le klesi be pa linji pe `Basis.Marker`
     ##   .i lo valsi pe `SE` .a `NAhE` .a `BAhE` .a `JAI` .a lo namcu cu lidne le valsi poi jarco
     ##       le klesi
-  LESSON_NONE* = "The lists hold no meaning for this word."
-    ## le selci'a poi le ctuca cu jarco ke'a va'o lo nu le liste cu vasru no smuni be pa valsi
 
 
 func isMarker*(gloss: string, category: Category): bool =

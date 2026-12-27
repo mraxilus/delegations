@@ -3,7 +3,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "7f80ac9ac1e910de25e0cca954fe5df652f92d93",
+      "commit": "0318f022c03e0186c7b42f4d93d73028cab38706",
       "version": ""
     }
   },
@@ -12,9 +12,12 @@
     "#   `dependencies/`, which `atlas.lock` pins and git never keeps (Article XI.3).",
     "#   `ricysoho` is folder `contributor/bangu/ricysoho` of repository Atlas clones",
     "#     whole, and requirement names no folder, so path below names it by hand.",
+    "#   `crier` is folder `curator/crier` of same clone, which second path names.",
+    "#     Only reader of records of parser imports it, and so law test (`tests/suites/test_laws.nim`).",
     "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
+    "--path:\"dependencies/ricysoho/curator/crier/src\"",
     "",
     "",
     "############# begin Atlas config section ##########",
@@ -40,7 +43,7 @@
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"ricysoho#7f80ac9ac1e910de25e0cca954fe5df652f92d93\"",
+      "requires \"ricysoho#0318f022c03e0186c7b42f4d93d73028cab38706\"",
       ""
     ]
   },

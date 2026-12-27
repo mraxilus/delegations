@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | ef4888a80d5281a4 |
+| Rules   | 5cdb5d966444c9ff |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
@@ -627,8 +627,15 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `39b3d7350bf172e1cca516b104eedfa0f0de3921`, version
-  0.4.0, under Prosperity 3.0.0, the licence of this repository.
+  `contributor/bangu/ricysoho`. The commit is `e2761d8ec1f1eabacbf1814035fcce9e9da5dd38`, version
+  0.6.0, under Prosperity 3.0.0, the licence of this repository.
+- The same clone gives `curator/tallier`, version 0.2.2, under the same licence. So one pin moves
+  both.
+- Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
+  list, since the library writes NIF and never reads it.
+- The counts of words in Stress come from the parser at `39b3d735`. On 2026-12-27, a trial outside
+  the repository ran both parsers over the same texts. Each read as many words, in the three ways of
+  `drive` and in the reading of the Architect. Nobody ran the counts by loudness again.
 - `suites/words.nim` also imports the two word lists of that package, which the Logical
   Language Group placed in the public domain. It copies no entry of them.
 
@@ -1137,7 +1144,7 @@ archive, and `tools/recordings.nim` lists each recording with its day, its diges
 ## Toolchain
 
 **The compiler is pinned exactly, at the version this project was verified on**: `requires "nim ==
-2.4.4"` in `tsicrepu.nimble`. The parser pins 2.4.0, and the suites build it on 2.4.4 here.
+2.4.4"` in `tsicrepu.nimble`. The parser pins the same version.
 
 **`protobuf_serialization` reads and writes the model that learns, and the prepared speech.** ONNX
 is a format of Protocol Buffers, which the rule of data asks for too (CONTRIBUTOR.md, Data). Its

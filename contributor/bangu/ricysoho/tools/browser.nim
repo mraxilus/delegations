@@ -66,6 +66,10 @@ const  # lo stodi pe le sabji samtci .e le cipra
     ##     pe ro le selci'a
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
+  WINDOW_REFUSED = "1920,1080"
+    ## le ni ganra .e le ni sraji pe le canko pe le papri pe lo tricu va'o `MODE_REFUSED`
+    ##   .i le pamoi nu cipra cu pilno pa cmalu canko
+    ##   .i se ki'u bo pa javni pe lo ganra vidni po'o cu se cipra ji'a to `#1920` toi
   POLICY_REFUSED = ("Content-Security-Policy", "worker-src 'none'")
     ## lo sedli'i pe lo papri pe `MODE_REFUSED`
     ##   .i le sedli'i cu to'e curmi ro gunka ta'i lo nu lo javni pe lo papri cu ka'e to'e curmi ro
@@ -198,7 +202,9 @@ proc runSuitePage(chromium, page, mode: string): int =
   let
     headers = (if mode == MODE_REFUSED: @[POLICY_REFUSED] else: @[])
     moded = page.replace("<body>", "<body data-mode=\"" & mode & "\">")
-    run = chromium.runPage(moded, ROOT_SERVED, headers)
+    run =
+      if mode == MODE_REFUSED: chromium.runPage(moded, ROOT_SERVED, headers, WINDOW_REFUSED)
+      else: chromium.runPage(moded, ROOT_SERVED, headers)
   for line in run.lines: echo line
   if run.code != 0:
     stderr.writeLine "le cipra be le papri cu bilga lo ka snada ne'i `Chromium` .i ku'i le " &

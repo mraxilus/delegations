@@ -17,21 +17,23 @@
 
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
 
-import ricysoho/[layers, prose, samples]
+import ricysoho/[layers, nif_read, prose, samples]
 import ricysoho/samples/citri_lo_glibau
 
 import ../../src/browser/[lessons, text_layers]
-from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
+from ../../src/browser/draw {.all.} import nil  # to `parts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     toParagraphs, wordClass
 from ../../src/browser/sentences import toSentences
 from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
     SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
     sentenceRead, sentencesPruned, startsParagraph, stepped
-import ./[report, samples]
+import ./[report, samples, structure]
 
 
 const  # lo stodi pe le cipra pe lo linji
+  MEANING_NONE = CAPTIONS[Caption.None][Language.English]
+    ## le selci'a poi le ctuca cu jarco ke'a va'o lo nu le liste cu vasru no smuni be pa valsi
   WORDS_PUT = [".i", "ni'o", "lu", "li'u", "cu", "ku", "lo", "klama", "zo", "si", "xyz", ".i bo",
       "na", ".ui", "noi", "sei", "to", "toi", "NI'O", "NI'O bo", "ni'o ni'o xi vo", ".I", "§",
       "😀"]
@@ -78,10 +80,10 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo lerfu be ro cmalu selci'a poi le papri .e le gunka cu fendi ke'a
     ##   .i pa lerfu poi na kunti cu mapti ro drata
   LENGTH_CUT = 7  ## le traji klani be lo lerfu be pa cmalu selci'a
-  COPIES_WORD_MOST = 391
+  COPIES_WORD_MOST = 22
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
-    ##   .i ca lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 5000
+    ##   .i ca lo nu ro nu pagre pa jgena cu fukpi le selci'a kei le klani cu du li ji'i 121000
   COUNT_EDITS = 60  ## lo klani be lo nu cenba poi selzba ku'o pe ro se cipra
   TEXT_CONVERTED = "mi se klama"  ## pa brivla poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   CREDIT = ["Meanings come from the word lists of Logical Language Group, Inc.",
@@ -103,7 +105,7 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i pa pagbu cu vasru pa lerfu poi zmadu `U+FFFF`
   TEXT_START = CAPTIONS[Caption.Start][Language.English]
     ## le selci'a poi le karda cu jarco ke'a pu lo nu le prenu cu cuxna da
-  START_LESSON = ".start > span:not(.hint)"
+  START_LESSON = cstring("#start > span:not(.hint)")
     ## le dacti poi vasru le selci'a pe `TEXT_START` gi'e na vasru le cmene be lo batke
   REACH_MOST = 24.0
     ## lo du'u le cuxna cu zvati su'e xo kau `px` lo stuzi poi le cipra cu cpedu ke'a
@@ -268,6 +270,21 @@ proc shownLesson(selector: cstring): string =
   if node.isNull: "" else: $node.textContent.to(cstring)
 
 
+proc isLessonShut(): bool =
+  ## jdice lo du'u ge no karda cu kalri gi le papri cu ctuca lo nu cuxna
+  chosenKey() == "" and
+      $DOCUMENT.querySelector(START_LESSON).textContent.to(cstring) == TEXT_START
+
+
+proc lessonOpened() =
+  ## kalri le karda be le pamoi valsi
+  ##   .i ki'u bo pa karda poi ca kalri po'o cu ctuca le valsi poi le pevycpu cu zvati ke'a
+  ##       to `#1920` toi
+  ##   .i pa selci'a poi vasru no valsi cu kalri no da
+  let word = DOCUMENT.querySelector("#editor [data-w]")
+  if not word.isNull: discard word.click()
+
+
 proc shownLessons(selector: cstring): seq[string] =
   ## le selci'a pe ro dacti pe le ctuca poi mapti `selector` ta'i le porsi
   for node in queryAll(cstring("#lesson " & $selector)): result.add $node.textContent.to(cstring)
@@ -367,9 +384,10 @@ proc runSuite() {.async.} =
   ended "Page folds each case as native build does, and draws each bar under each word of it"
 
   for k, text in texts:
-    let nif = $cstring(text).toModel(true, true).nif
+    let nif = text.nifRead
     expectThat nif == nifs[k], "page reads NIF native build gives: " & text
-    expectThat draw.drawn(nif, "").html == trees[k], "tree draws as native build draws: " & text
+    expectThat text.treeRead == trees[k],
+        "tree draws as native build draws: " & text
   ended "Tree of each case takes NIF and drawing that native build gives"
 
   for text in texts:
@@ -549,10 +567,10 @@ proc runSuite() {.async.} =
       "vertical move keeps place that caret took last: " & $caretLeft() & " for " & $goal_left
   ended "Caret moves up and down from place it took last, never from place before"
 
-  # le ctuca cu skicu le valsi poi le korbi cu pencu ke'a
+  # le ctuca poi ca kalri cu skicu le valsi poi le pevycpu cu zvati ke'a
   drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   await nextFrame()
-  expectThat shownLesson(START_LESSON) == TEXT_START, "lesson opens with its call to point"
+  expectThat isLessonShut(), "page opens with its call to point"
   var (glosses_read, glosses_parts) = (0, 0)
   for k, text in texts:
     let
@@ -562,6 +580,7 @@ proc runSuite() {.async.} =
     scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
+    lessonOpened()
     for i, word in model.words:
       await shownAt(word.s)
       nodeWhole(cstring("[data-w=\"" & $i & "\"]")).hovered
@@ -617,13 +636,14 @@ proc runSuite() {.async.} =
   ended "Lesson teaches word under pointer, its meaning and each bar that holds it as path"
 
   # lo sinxa poi zvati no valsi cu cuxna le pamoi valsi pe vo'a
-  #   .i `Architect` jdice di'u bu'u `#1101` ta'i `D3 a`
+  #   .i `Architect` jdice la'e di'u bu'u `#1101` ta'i `D3 a`
   var signs_drawn = 0
   for k, text in texts:
     let model = cstring(text).toModel
     scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
+    lessonOpened()
     for i, word in model.words:
       if word.sign_s < 0 or model.words.anyIt(it.s == word.sign_s and it.e == word.sign_e):
         continue
@@ -655,6 +675,7 @@ proc runSuite() {.async.} =
     # le papri cu pixra lo pagbu poi jibni le se viska po'o
     #   .i se ki'u bo le cmene be ro linji cu se tcidu pu lo nu le cipra cu pencu lo linji
     let names = await namesDrawn()
+    lessonOpened()
     for b, bar in model.bars:
       await shownAt(model.words[bar.first].s)
       nodeWhole(cstring(".cell [data-b=\"" & $b & "\"]")).hovered
@@ -693,8 +714,8 @@ proc runSuite() {.async.} =
             # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
             #   .i se ki'u bo pa linji pe le karda be pa linji cu jarco le glico valsi poi le cnita
             #       cu jarco ke'a
-            shown = if fields[1].endsWith(LESSON_NONE) and fields[4].len > 0:
-                fields[1].replace(LESSON_NONE, fields[4])
+            shown = if fields[1].endsWith(MEANING_NONE) and fields[4].len > 0:
+                fields[1].replace(MEANING_NONE, fields[4])
               else: fields[1]
           expectThat $item.querySelector(".en").textContent.to(cstring) == shown,
               "word part takes gloss native build gives it, and unlisted lujvo glosses of its " &
@@ -800,7 +821,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w1", "lesson stays on word clicked once pointer leaves"
   discard chosen.click()
   editor.firstElementChild.left
-  expectThat shownLesson(START_LESSON) == TEXT_START, "second click lets lesson go"
+  expectThat isLessonShut(), "second click lets lesson go"
   let bar = DOCUMENT.querySelector("#editor .cell [data-b=\"0\"]")
   bar.hovered
   discard bar.click()
@@ -808,7 +829,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "b0", "lesson stays on bar clicked once pointer leaves"
   discard bar.click()
   editor.firstElementChild.left
-  expectThat shownLesson(START_LESSON) == TEXT_START, "second click on bar lets lesson go"
+  expectThat isLessonShut(), "second click on bar lets lesson go"
   ended "Click keeps lesson on its word or bar once pointer leaves, and second click lets it go"
 
   let credit = $DOCUMENT.querySelector("#about .credit").textContent.to(cstring)
@@ -832,17 +853,17 @@ proc runSuite() {.async.} =
       "samples offer article"
   ended "Credit of article sample names article, links its revision, history and licence"
 
-  # pa nu pagre pa tricu cu fukpi no panzi to `VII.1` toi
-  #   .i pa nu fukpi pa jgena cu fukpi ro jgena poi zvati ne'i ri
-  #   .i se ki'u bo pa nu fukpi ca ro nu pagre cu fukpi pa jgena ta'i le ni ri cu condi
+  # pa nu pagre pa tricu cu fukpi no liste be lo jgena to `VII.1` toi
+  #   .i ro jgena be pa selci'a cu zvati pa liste
+  #   .i se ki'u bo pa nu fukpi ca ro nu pagre cu fukpi ro jgena be le mulno selci'a
   block:
     var words, copies, nodes: int
     for k, text in texts:
       let
-        parts = draw.readParts(nifs[k])
+        module = nifs[k].readModule
         reading = text.readTextMarked
       copiesWatched()
-      discard draw.whole(parts)
+      discard draw.whole(module, draw.parts(module))
       nodes += reading.tree.counted
       copies += copiesCounted()
       words += reading.occurrences.len
@@ -963,7 +984,7 @@ proc runSuite() {.async.} =
   SENTENCES_MOST = SENTENCES_SPARE
   for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
   let count_spare = SENTENCES_HELD.len
-  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), false, @[0, TEXT_ARTICLE.len], 0..0)
+  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), @[0, TEXT_ARTICLE.len], 0..0)
   IS_READING = true
   stepped()
   let count_first = SENTENCES_HELD.len - count_spare

@@ -70,11 +70,11 @@ const  # lo stodi pe le cipra pe le samtci
     ##   .i le pagbu cu vasru 4002 genvla gi'e zmadu li 2542
   COUNT_SECTIONS = 4
     ## le klani be lo pagbu be le clani mupli be'o poi le cipra be lo nu fukpi cu tcidu ke'a
-  COPIES_WORD_MOST = 4_550
+  COPIES_WORD_MOST = 732
     ## le klani be lo nu fukpi pe `nimCopy` poi pa nu tcidu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
-    ##   .i va'o lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 50000
-    ##   .i va'o lo nu pa nu pagre po'o cu fukpi kei le klani cu na mleca li 4555
+    ##   .i va'o lo nu `walkChildren` cu cmene ro panzi ta'i `for` kei le klani cu du li 1157
+    ##   .i va'o lo nu `readTextMarked` cu fukpi le tricu pa roi kei le klani cu du li 835
 
 
 proc workWatched() {.importjs: "(function() { var copy = nimCopy, big = BigInt; " &
@@ -194,7 +194,7 @@ suite "Internal: JavaScript build":
 
 
   test "Part wider than 2,542 words that islands mark reads in JavaScript, as natively":
-    # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `islands`
+    # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `addIslands`
     #   .i pa namcu poi sinxa pa jvasni .e pa krasi .e pa fanmo cu zmadu li 2 te'a 31 gi'e dukse
     #   .i le papri cu pu dukse ca lo nu tcidu le mulno cukta pe la .alis. to `#1382` toi
     let reading = ("mi cu" & " mi klama".repeat(COUNT_PAIRS_WIDE)).readTextMarked
