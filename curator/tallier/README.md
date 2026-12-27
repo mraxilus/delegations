@@ -343,14 +343,77 @@ One more turn of a loop then fails the test, with a line for each count that ros
 - **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
   second thread, or an exit code.
 - **`--flags:"-d:danger"`** adds flags to those of Guard.
-- **It counts compiled programs alone**, and no page.
+
+### The acts of a page
+
+Guard holds a page too, as it ships. Write a small program whose marked routines do what a person
+does. It runs in your built page, after each script of that page:
+
+```nim
+import std/dom
+import tallier/probes
+
+proc pressButton() {.apart.} =
+  document.querySelector("button").click()
+  passTime(16)                                  # page draws one frame in 16 ms
+
+for _ in 0..<11: pressButton()                     # first call stands apart from ten later ones
+```
+
+Name your Chromium and your built page, and write the baseline:
+
+```sh
+nim r <folder of tallier>/tools/guard.nim --chromium:<path> --page:build/page/works.html \
+  tests/probes_page.nim tests/costs_page.nim
+```
+
+Then have your drive hold the page to it. It needs no Node and no Playwright:
+
+```nim
+import tallier/guards_page
+import ../tests/costs_page                      # written by the command, and holds `COSTS`
+
+let host = Host(chromium: path_chromium, page: "build/page/works.html")
+for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo finding
+```
+
+| Count | What it holds, while the marked routine runs |
+| --- | --- |
+| `Calls`, `CallsInside` | calls of the routine itself, and of each function of a script |
+| `Words` | names and numbers of the script that ran, each as often as it ran |
+| `WordsFirst` | words of the first call |
+| `WordsMiddle`, `WordsMost` | words of the middle later call, and of the dearest one |
+| `Copies` | values that Nim copied |
+| `Nodes` | elements and texts that the browser made |
+| `Styles`, `Layouts` | times that the browser worked out styles, and laid the page out |
+
+- **Each count is the same in each fresh browser**, so none takes a band.
+- **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of
+  their time, and each animation frame that the page asked for runs once at the end. So a page that
+  waits for its first frame needs a `passTime` before the first probe.
+- **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
+  routines that it imports.
+- **An event of a script types no letter.** So a probe of a key writes the text itself, and sends
+  the event that your page listens for.
+- **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
+  `Worker`, and a frame inside the page. Paint escapes too, as a blur.
+- **Work inside the browser counts as the word that asks for it.** So a longer list shows no rise
+  where one `slice` copies it. Guard of a page counts no bytes.
+- **Mark no routine that runs inside another marked one.** Guard refuses it, since the inner one
+  would cut the count of the outer one.
+- **Write the baseline again after a new browser.** Guard refuses counts of another one, of another
+  window or of other `arguments` of `Host`.
+- **A dialog is turned down**, as a person does with `Escape`, and an animation of styles stands
+  still.
+
+It needs Linux with `setpriv`, and Chromium 159 was tried.
 
 ## Build and test
 
 ```sh
 nim r koch check                  # from repository root: every check a pull request runs
 nim r koch test curator/tallier   # suites of this project alone
-nim r koch drive curator/tallier  # page in real Chromium
+nim r koch drive curator/tallier  # pages in real Chromium
 ```
 
 The suites need gcc, Node, binutils and valgrind, and the drive needs Chromium. `nim r
@@ -360,4 +423,5 @@ tools/build.nim system` lists the packages. This project publishes no page.
 
 The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
 counts what a compiled routine ran, or how often each line of a script ran. Guard holds the calls,
-the instructions and the bytes of compiled routines. Unreviewed by a human.
+the instructions and the bytes of compiled routines, and the work of a page. Unreviewed by a
+human.

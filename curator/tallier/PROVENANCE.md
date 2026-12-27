@@ -708,12 +708,82 @@ new gcc asks for a new baseline.
   routine that is new or gone. It also holds a neighbour that takes memory first, and each refusal.
 - Verified by hand, 2026-12-25: the generated programs, clang and the sets of processor features.
 
+## Guard of a page
+
+**Guard counts the acts of a page in the engine of Chromium, over the page as it ships.** [The
+request (#1951)](https://github.com/mraxilus/delegations/issues/1951) asked for it, since most
+projects ship a page. The program of probes is one more script in that page, and marks nothing of
+the page itself.
+
+**A marked routine stops the page before and after its work, and Guard reads the counts between
+both.** A page that is stopped runs nothing, so no frame and no timer adds to a count. Rejected:
+counts read between two commands to the browser, as a frame can run between them.
+
+- **The work moves into a routine inside the marked one.** The engine sets its counts back at each
+  read, and then loses the rest of each routine that is open. The inner one opens after the first
+  read, so it counts whole.
+- Cost: a marked routine inside another one would cut the count of that one, so Guard refuses it.
+- Rejected: `Profiler.getBestEffortCoverage`, which sets nothing back. It gives calls, and no
+  stretch inside a routine.
+
+**The work of a script is counted in words: names and numbers, each as often as it ran.** The engine
+tells how often each stretch of a script ran, and no instruction. A loop with one turn more calls
+nothing, so calls alone miss it.
+
+- Rejected: lines. A bundle that was made small stands on one line.
+- Rejected: the sum of what each stretch ran. The engine joins two stretches that ran alike. So a
+  branch that runs less often splits one, and would read as more work.
+- Rejected: signs in place of words, since a name that got longer would then cost more.
+
+**These things stand still, so that each fresh browser gives the same counts:**
+
+- **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
+- **The tiers of the engine that optimise** (Article VII.11). They put one routine into another, and
+  its count then stops.
+- **Garbage**, which the engine collects before each call, with room for 512 MB more. Without the
+  collection, two of 14 calls lost each of the 4,000 nodes that they made, and more. Without the
+  room, a call that made 6,000 nodes read 4,535.
+- **Layout**, which the page brings up to date before and after each call. Without that, one call of
+  15 read a layout more, since the browser drew while the page was stopped.
+- **The start of random numbers**, the language, the zone of time and the window.
+
+A layout that the work leaves to the browser so counts in that work. The page would else pay for it
+later, and nobody would see it.
+
+- Rejected: bytes on the heap. Of 153 calls, 59 read otherwise in a second browser, by 48 bytes in
+  the middle and by 136 kB at most. Cost: Article VII.10 asks for bytes, and Guard of a page has
+  none.
+- Cost: the counted build is not the one that a person runs, since the interpreter runs it alone.
+- Cost: a promise, a message, an observer, a `Worker` and a frame inside the page run outside each
+  call.
+- Cost: nobody names the compiler of a script that the page ships. Koch pins it for each project.
+
+**Guard speaks to the browser itself, over a pipe.** So it needs no Node, no Playwright and no port,
+and a project with a drive of any kind can call it. Rejected: a helper in TypeScript for the drives
+that use Playwright. The curator asks for counts of each project from Nim, and two projects drive
+their page with no Playwright. A shell runs the browser, as it runs a compiled program, and stops it
+where its reader dies.
+
+- Verified by hand, 2026-12-27, on the built page of `curator/teacher`: 13 of its 14 planted faults
+  fail the guard, on each of its three pictures. The page with no fault passes. `Blurred` alone
+  escapes, since the process of the graphics does that work.
+- Verified by hand there: three browsers at once gave the same counts over 153 calls. One count of
+  its frames and turns takes 3.5 to 4.8 s, with the build of the probes.
+- Verified by driven check in Chromium: seven planted faults, each named by the counts that it
+  raises. One of them slows one frame of ten. The drive also holds the laws of the clock, each
+  refusal, and a guard that is killed.
+- Verified by `test_words.nim`: the count of words over 400 scripts drawn at random, against a count
+  that walks each sign.
+- Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.
+
 ## Tests
 
 **The suites run as a matrix, since counts depend on the build** (Article IX.7). `test_suites.nim`
 runs three allocators, and one build with no optimiser. `test_collector.nim` runs the same suites
 with a collector and no thread. `test_page.nim` runs what a page runs, under Node. `test_clock.nim`
 is the one that reads the real clock, and no limit on time decides its verdict.
+
+The suite in `tests/browser/` needs Chromium, so the drive runs it, and not `koch test`.
 
 `test_example.nim` runs the example of `README.md` as it stands there. `test_valgrind.nim` and
 `test_inspections.nim` run programs under valgrind, so they hold counts to a second tool.
@@ -723,7 +793,8 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 
 **Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.
-The code that fourteen of them touched was needless, and is gone.
+The code that fourteen of them touched was needless, and is gone. On 2026-12-27, 54 more stood in
+both halves of Guard: 52 turn a test red, and two change no figure.
 
 ## Toolchain
 
