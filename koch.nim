@@ -527,7 +527,7 @@ proc output(options: Options, file = stdout): tuple[form: Form, is_colored: bool
       elif options.form == FORM_LINE: some(Form.Line)
       else: none(Form)
     form = formOutput(is_terminal, forced)
-  (form, form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR")))
+  (form, form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"), getEnv("TERM")))
 
 
 proc sourcesRead(root: string, found: openArray[Finding]): Table[string, string] =

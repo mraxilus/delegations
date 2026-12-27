@@ -40,7 +40,7 @@
 ##     So tool reading last line reads each group, and each file left unsettled.
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
 ##   Renderer stays pure, as each named routine is `func` under `strictFuncs`.
-##     Caller reads terminal, flag and `NO_COLOR`, and passes what they say (`formOutput`,
+##     Caller reads terminal, flag, `NO_COLOR` and `TERM`, and passes what they say (`formOutput`,
 ##         `isColored`).
 ##     Caller does so, as color shows in terminal form on terminal alone.
 ##   Column and span count runes, as width of line counts them (`form.nim` of knoller).
@@ -174,12 +174,17 @@ const  #  Set color, mark and width of each part that renderer prints.
   COLOR_TOTAL = "\e[1m"  ## Show total row of table, and count of closing sentence, bold.
   COLOR_RESET = "\e[0m"  ## Reset each color.
   WIDTH_GUTTER = 4  ## Count runes gutter gives number of source line at least, right-aligned.
-  WIDTH_SOURCE = 80  ## Bound runes of source line terminal form shows at most.
-  WIDTH_BEFORE = 20  ## Count runes window shows before span, where line runs on past window.
+  WIDTH_TERMINAL = 80  ## Count columns of terminal at its usual width, past which it wraps line.
+  WIDTH_SOURCE = WIDTH_TERMINAL
+    ## Bound runes of source line terminal form shows at most.
+    ##   Cost: gutter stands before them, so line of full width wraps in such terminal.
+  WIDTH_BEFORE = WIDTH_SOURCE div 4
+    ## Count runes window shows before span, where line runs on past window.
+    ##   Reader finds place by words before span, and span with its label takes rest.
   MARK_CUT = "…"  ## Mark edge where window cuts source line.
   GLYPH_PRIMARY = "─"  ## Draw marker of primary span.
   GLYPH_SECONDARY = "┄"  ## Draw marker of each other span, broken, so it reads apart from primary.
-  WIDTH_ITEMS = 80  ## Bound runes of each line listing items, indent included, as terminal of 80.
+  WIDTH_ITEMS = WIDTH_TERMINAL  ## Bound runes of each line listing items, indent included.
   INDENT_ITEMS = ' '.repeat("  expect  ".len)  ## Pad each line listing items under its value.
   WIDTH_LINES = 22
     ## Bound runes list of lines of row takes at most before it wraps.
@@ -699,7 +704,8 @@ func formOutput*(is_terminal: bool, forced = none(Form)): Form =
   else: Form.Line
 
 
-func isColored*(is_terminal: bool, no_color: string): bool =
-  ## Decide whether terminal form shows color: on terminal alone.
+func isColored*(is_terminal: bool; no_color, term: string): bool =
+  ## Decide whether output shows color: on terminal alone, and on none that `TERM` calls `dumb`.
   ##   Color shows only where `NO_COLOR` is unset or empty, as no-color.org reads it.
-  is_terminal and no_color.len == 0
+  ##   `isColoredBy` of assayer copies this rule, since its package takes no crier.
+  is_terminal and no_color.len == 0 and term != "dumb"

@@ -1745,7 +1745,8 @@ proc main*[W](watcher: var W): int =
     nim = options.get.nim
     is_terminal = stdout.isatty
     form = formOutput(is_terminal, options.get.form)
-    is_colored = form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"))
+    is_colored = form == Form.Terminal and
+      isColored(is_terminal, getEnv("NO_COLOR"), getEnv("TERM"))
     directory = getCurrentDir()
     (converted, given) = watcher.stage(Stage.Read):
       (paths.converted, paths.mapIt((it, readFile(it))).toTable)
