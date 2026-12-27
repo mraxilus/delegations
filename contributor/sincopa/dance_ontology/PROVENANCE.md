@@ -3984,6 +3984,10 @@ The section Reading a dance off video gives the order of work that these rules s
 
 ### Rules that reading alone holds
 
+- **Look at each picture of a film yourself, before the Architect sees the page.** Lay the read
+  couple beside the bare picture, one moment each quarter second, and list each mismatch. Then find
+  the cause of each kind, cure it, and look at each picture again. Never ask the Architect to check
+  pictures. A figure over a whole film hides a body that stands 7 cm too high all the time.
 - **Where a played dance blocks at a contact, read those frames again before you change the
   engine.** In the stretch of `social`, three of four such places were misread. One was a fault of
   the engine, which `score.drawn` avoids.
@@ -4273,8 +4277,11 @@ nearer to its place".
 - **A sensor puts the tip of its limb off the base, by the length of that limb.** That turns a
   forearm round that the guess has backward. Verified by the law "sensor turns round forearm that
   guess has backward along sight".
-- **Joined hands pull together as far as the model is sure of them.** The correction of the guess
-  goes smoothly over time, and the hand itself may jolt.
+- **Joined hands stand a palm apart, and never at one place.** The marks of two joined hands stand
+  12 cm apart. On two measured couples, the middle half of the holds had them 8 to 14 cm apart. In
+  CoMPAS3D it was 14 to 19 cm. Verified by the law "hands that are joined come to palm apart, off
+  either side, and others stay".
+- **The correction of the guess goes smoothly over time**, and the hand itself may jolt.
 - **No limb stays inside the other body.** Each limb and trunk is a line with a thickness, and two
   that may not meet push each other out. Flesh gives 2 cm before that counts. Verified by the law
   "limb that guess has in body comes out, and one that stands clear stays".
@@ -4287,9 +4294,9 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 
 | What the window holds | Model alone | Settled | Settled, with eight sensors on the arms |
 | --- | ---: | ---: | ---: |
-| One camera | 155 mm | 146 mm | 77 mm |
-| One camera, and a second reader made up | 107 mm | 101 mm | 56 mm |
-| Two cameras, 60 to 130 degrees apart | 113 mm | 95 mm | 53 mm |
+| One camera | 155 mm | 145 mm | 78 mm |
+| One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
+| Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
 
 **Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
 couple on 2026-12-27, with one camera. The couple that dances closer had a limb deeper than 5 cm in
@@ -4297,9 +4304,9 @@ the other body in 21% of the moments, and then in 1%. The other couple went from
 stayed within 2 mm. The measured bodies themselves stand so deep in 3 to 8% of the moments, since a
 body is no row of round limbs.
 
-One window of 21 moments takes 23 ms on the machine of a delegate, in a release build. It holds two
-cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last two seconds
-again for each moment, at ten moments a second.
+One window of 21 moments takes 18 to 23 ms on the machine of a delegate, in a release build. It
+holds two cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last
+two seconds again for each moment, at ten moments a second.
 
 - Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
   within 1 mm over 540 windows, at up to four times the time.
@@ -4307,11 +4314,48 @@ again for each moment, at ten moments a second.
   times the time.
 - Cost: it finds the nearest rest from the guess on. A forearm that the guess has backward stays so,
   where no sensor speaks against it.
+- Rejected: a pull of joined hands toward one place. The hands then stood in each other, 5 to 6 cm
+  apart. The readings that were trusted most lay 37 mm off the hands of the clear film, and 31 mm
+  with the palm between them.
+- Rejected: a pull that reaches as far as the hands stand apart. It changed no figure for the
+  better. Hands that stayed apart did so since the hold counted as doubtful (Holds that last).
+- Rejected: less trust for a reading whose hand the pose itself has hidden. A reading that is
+  trusted at 93% or more is right in 75 to 87% of the cases behind a body. In sight, it is right in
+  96 to 99%. But the lower trust moved the wrists by less than 1 mm.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: the spreads are set by hand, on another couple than the one of the table.
 - Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
   of the joints. But it moves the joined hands of captured dances by 17 to 25 cm (Limits of the
   couple model). So no reading goes through it whole, and what that would cost is unmeasured.
+
+## A body on its sights
+
+**A body that a network reads off a picture first has to go where the camera saw it**
+(`capture/lays.nim`). Two errors kept both dancers of the films off the picture. Each was found by
+looking at the pictures one by one, and no figure had shown it.
+
+- **The network takes a lens of its own.** On the blurred film it took one of 490 px, and the camera
+  has 544. Laid into the room as it stood, its body fell a median 19 px off the place that the
+  network itself named. Its head and feet stood 7 to 10 cm too far out. So the body goes farther
+  off, by how the two lenses differ, and then falls 2 px off. Verified by the law "body read through
+  other lens covers its own place in picture again, once relaid".
+- **The camera stood too low**, since its height is guessed off the floor and the dancers. The model
+  knows how high feet stand, so it lifted both bodies off their sights. The camera went up by 5 cm
+  on the clear film, and by 7 cm on the blurred one. The neck of the read pose then came from 4 to
+  7 cm off its reading to under 2.5 cm. On the measured couples, that error is under 3 cm from the
+  start. The law "body that was moved whole goes back onto its sights, whatever wrong ones say"
+  holds the step that finds it.
+- **The network doubts itself, and that has to be heard.** For 0.2 s of the blurred film it held a
+  bystander for the follow, and its own trust said so. Moments of low trust, or where a body jumps,
+  now take the line between their neighbours. They are 4% of the blurred film, and 2% of the clear
+  one.
+
+- Rejected: letting the settling move a dancer whole, along the sight. The bodies of the measured
+  couples then left their places. Their wrists got 5 to 6 mm worse.
+- Rejected: the place that most readers name, trusted by how many do. Where all seven agree, a hand
+  is wrong in 2 to 3% of the cases, and where four or fewer agree, in 64 to 80%. But the readers are
+  of one family and err together on the same hard hands. The wrists got 2 and 7 mm worse.
+- Unresolved: the limbs of the follow are still told some 4% too long for the blurred film.
 
 ## Holds that last
 
@@ -4326,6 +4370,13 @@ each of them weighed", against each of the 16,807 runs of five moments.
   pair is rare. Taken as it stands, that counts against the pair at each hidden moment. Without it,
   a hidden pair says nothing, and the hold goes on. Verified by the law "hands that nobody sees stay
   as they were seen last".
+- **The settled pose can refute a hold.** Hands that stay over 0.3 m apart, though the pose was told
+  that they are joined, lower the chance of that pair. Then the run is found again. On two measured
+  couples, all 425 holds that the model read right settled under 0.2 m. On the clear film this
+  took away a false hold of 1.2 s. Verified by the law "hold whose hands settled pose leaves apart
+  is let go, and any other stays".
+- **A hold that was decided counts as decided.** At a chance of 0.97, 6.6% of the joined hands of
+  the clear film stayed over 0.2 m apart. At 0.999, it was 0.7%.
 - **No hand holds two**, so seven holds are all there are.
 - **One moment that errs changes no hold.** Verified by the law of that name.
 
@@ -4336,18 +4387,33 @@ The table says how often the whole hold was right, all four pairs of hands with 
 | --- | ---: | ---: |
 | Second couple of Harmony4D, one camera | 87% | 96% |
 | First couple, which the model learned from | 94% | 93% |
-| Clear film, 28 s | 52% | 81% |
-| Blurred film, 28 s | 58% | 78% |
+| Clear film, 28 s | 65% | 84% |
+| Blurred film, 28 s | 63% | 77% |
 
-Both films are judged by the holds that people saw. In the clear one, a body hides the left hand of
-the lead for the last nine seconds, and that is most of the gain.
+Both films are judged by the holds that people saw. For the last seven seconds of the clear one, the
+left arm of the lead runs behind the shoulders of the follow. Its hand comes out on her far side and
+is seen there. The reader puts that wrist where the arm goes in, and the hold brings it out again.
 
-- Rejected: weighing a pair down where the pose itself has a hand hidden. It gave the same 81% on
-  the clear film, and 73% in place of 78% on the blurred one.
+The chance on the films is the mean of two. The model gives one off its own guess of where the hands
+are. The other takes how far apart the settled pose has them. With the first alone, the blurred film
+reads 62%.
+
+- Rejected: weighing a pair down where the pose itself has a hand hidden. It gained nothing on the
+  clear film, and lost 5 points on the blurred one.
+- Rejected: the price of a hold, which is how much worse the rest of the pose fits once that pair is
+  brought together. It tells a joined pair from another in 95 and 85 of 100 cases on the two films.
+  The model tells it in 97 and 89, and the price adds nothing beside it. Hands that lie together
+  across the picture add nothing either.
 - Rejected: taking out how common the whole hold is, and not the pair. The clear film then fell
   to 50%.
 - Cost: the films are short, with twelve changes of hold in each. One stretch of the blurred film
-  turns on a hair, and with one window of the model for each moment it reads 68%.
+  turns on a hair.
+- Unresolved: what stands wrong on the clear film. The left hands are read as joined from 5.4 to 7.6
+  s, and people saw no hold for most of that time. The right hands over the heads are not read from
+  1.9 to 3.4 s, nor from 6.6 to 7.1 s.
+- Unresolved: what stands wrong on the blurred film. No hold is read from 9.8 to 12.2 s, nor from
+  29.2 to 31.8 s, where people saw one or two. In each such stretch of both films, the reader loses
+  a hand behind a body. The next gain has to come from the pictures of the hands themselves.
 - Cost: the shares are those of 46 dances of CoMPAS3D, by six couples. Another style of dance has
   other shares, and changes its hold more or less often.
 - Cost: a later moment can change an earlier hold, so a live dance names some of them late.
