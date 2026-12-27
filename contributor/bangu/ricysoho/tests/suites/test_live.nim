@@ -131,6 +131,14 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     @["mi do ni'o le", "do ni'o le"],  # lo stuzi be lo nu sisti cu muvdu
     @["ko .i .i su", "ko mi .i su"],  # no jgena cu vasru pa pagbu poi se tcidu
     @["do .i fa'o bu", "doi .i .i fa'o bu"],  # zo fa'o cu fanmo le selci'a poi stali
+    @[".i b lo'u si .i .i le'u sa .i .i", ".i b lo'u mi si .i .i le'u sa .i .i"],
+      # lo valsi poi se vimcu cu sepli zo sa noi vimcu ke'a
+    @["mi b lo'u sa .i .i le'u sa .i .i .i", "mi b lo'u sa .i .i le'u .i .i .i"],
+      # le nu vimcu zo sa cu galfi zo lo'u
+    @[".i .i .i .i", ".i si .i .i .i", ".i si .i .i lo'u"],  # le stuzi be le nu fanmo cu muvdu
+    @[".i .i .i su", "zoi .i .i .i .i su", "zoi .i .i .i .i"],  # le krasi be lo nu tcidu cu muvdu
+    @["zo tu'e do .i fa'o .i .i su b", "zo tu'e do .i .i .i su b", "zo tu'e zoi .i .i .i su b",
+        "zo tu'e zoi .i .i .i ui su b"],  # le krasi be lo nu tcidu cu zvati le se galfi
   ]
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
@@ -713,12 +721,15 @@ func nifEnded(text: string): string = readTextParts(text).reading.toNifParts
 
 func isSame(a, b: ReaderLive): bool =
   ## jdice lo du'u le re tcidu cu ralte lo mintu datni
-  ##   .i lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu na se karbi
-  ##   .i ki'u bo ri jalge ji'a lo ni ro spisa cu clani
+  ##   .i `start` .e `start_reading` pe pa jgena .e `start_ended` cu na se karbi
+  ##   .i ki'u bo lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu jalge ji'a lo ni ro spisa cu
+  ##       clani
+  ##   .i se ki'u bo pa srera stuzi cu se cipra ta'i lo bavla'i nu galfi to `EDITS_PINNED` toi
   privateAccess(ReaderLive)
   privateAccess(ItemLive)
   if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
       (a.is_ended, a.stop, a.openers.len) != (b.is_ended, b.stop, b.openers.len) or
+      a.refusals_tail != b.refusals_tail or
       a.items.len != b.items.len:
     return false
   for k in 0 ..< a.items.len:
@@ -946,6 +957,10 @@ suite "Internal: Live text":
         whole = fresh.push(text[0 ..< at])
       checkpoint text
       check live.toNif == fresh.toNif and tail == whole.tail  # `rewind` pe `live.nim`
+      var emptied = initReaderLive()
+      discard emptied.push(text)
+      discard emptied.rewind(0)
+      check emptied.isSame(initReaderLive())  # `rewind` pe `live.nim`
       for reader in [live.addr, fresh.addr]:
         if rest.len > 0: discard reader[].push(rest)
         discard reader[].finish
@@ -1073,8 +1088,11 @@ suite "Internal: Live text":
     let text = textTyped(COUNTS_TYPED[^1])
     discard live.push(text)
     discard live.finish
-    let change = live.replace(0, 0, "to ")
-    check change.finish < text.len  # `replace` pe `live.nim`
+    let
+      change = live.replace(0, 0, "to ")
+      limit = "to ".len + BYTES_AHEAD_MOST
+      most = text.split(" .i ").mapIt(it.len).max + " .i ".len
+    check change.finish in limit .. limit + most  # `BYTES_AHEAD_MOST` pe `live.nim`
     discard live.push(("to " & text)[change.finish .. ^1])
     discard live.finish
     check live.toNif == ("to " & text).nifEnded  # `replace` pe `live.nim`
@@ -1085,6 +1103,19 @@ suite "Internal: Live text":
     discard live.push(text[change_back.finish .. ^1])
     discard live.finish
     check live.toNif == text.nifEnded  # `replace` pe `live.nim`
+
+
+  test "Edit before one sentence longer than the limit reads it whole, and keeps the rest":
+    let
+      long = "mi klama" & " gi'e klama".repeat(BYTES_AHEAD_MOST div 10)
+      text = "mi mo .i " & long & " .i do mo .i " & textTyped(COUNTS_TYPED[0])
+    var live = text.readEnded
+    let
+      count_read = live.countRead
+      change = live.replace("mi mo ".len, "mi mo ".len, "zo ")  # le jufra cu jorne le clani jufra
+    check long.len > BYTES_AHEAD_MOST  # `BYTES_AHEAD_MOST` pe `live.nim`
+    check change.finish == text.len + "zo ".len  # `anchors` pe `live.nim`
+    check live.countRead - count_read < 2 * long.len  # `anchors` pe `live.nim`
 
 
   test "Text nested too deep, typed word by word, gives NIF of its parts read whole":
