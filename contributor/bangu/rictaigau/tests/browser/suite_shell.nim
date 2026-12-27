@@ -37,6 +37,7 @@ const  # lo stodi pe le cipra
   SENTENCES_FAR = [80, 320]
     ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
     ##   .i le girzu poi vasru le pamoi cu jibni va'o le pamoi klani gi'e darno va'o le remoi
+  TEXT_MARKED = "mi <b>klama</b> &amp; do"  ## pa selci'a poi vasru lo sinxa pe `HTML`
   SENTENCE_LONG = "mi klama le zarci poi barda gi'e melbi"  ## pa jufra poi clani re linji
   LETTERS_GONE = 100  ## le klani be lo lerfu poi pa nu vimcu ne'i pa ju'agri cu vimcu ke'a
   WIDTH_PHONE = cstring("340px")  ## le ni ganra be le se ciska bu'u pa fonxa
@@ -268,6 +269,13 @@ proc openedAgain() {.importjs: "(function() { var s = document.createElement('sc
   "s.text = document.querySelector('.text script').text; document.head.append(s); s.remove(); " &
   "})()".}
   ## za'u re'u gunka le samtci poi jarco le selci'a pu lo nu le papri cu bredi
+proc stylesNamed(rule: cstring): JsObject {.importjs: "(function(r) { return Array.from(" &
+  "document.querySelectorAll('style')).filter(function(s) { " &
+  "return s.textContent.indexOf(r) >= 0; })[0] || null; })(#)".}
+  ## le pamoi `style` poi vasru `rule`
+proc leads(node, other: JsObject): bool {.importjs:
+  "!!((#).compareDocumentPosition(#) & Node.DOCUMENT_POSITION_FOLLOWING)".}
+  ## jdice lo du'u `node` cu lidne `other` ne'i le papri
 proc wordsPlaced(host: JsObject, high: float): seq[cstring] {.importjs: "(function(h, m) { " &
   "var o = h.getBoundingClientRect(), out = [], n; " &
   "var w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); while ((n = w.nextNode())) { " &
@@ -302,6 +310,7 @@ proc runSuite() {.async.} =
   expectThat $editor.textContent.to(cstring) == TEXT_TALE.replace("\n", ""),
       "page shows first sample before its script runs"
   expectThat editor.contentEditable.to(cstring) == "false", "box takes no letter that script loses"
+  expectThat editor.leads(stylesNamed("@font-face")), "page holds its text before its font faces"
   forgotten()
   stored(PREFIX_TEXTS & "1", 1, 0, TEXT_SECOND)
   stored(PREFIX_TEXTS & "2", 2, CARET_FIRST, TEXT_FIRST)
@@ -372,7 +381,12 @@ proc runSuite() {.async.} =
       await settled()
     editor.style.width = cstring""
   # pa clani linji cu se katna ba pa mulno valsi
+  #   .i ro lerfu be le se ciska be le prenu cu jarco vo'a gi'e binxo no pagbu be le papri
   let ahead = editor.cloneNode(false)
+  ahead.innerHTML = cstring(plain(TEXT_MARKED))
+  expectThat $ahead.textContent.to(cstring) == TEXT_MARKED and
+      ahead.querySelector("b").isNull, "marks of text show as themselves before script runs; got `" &
+      $ahead.innerHTML.to(cstring) & "`"
   ahead.innerHTML = cstring(plain((TEXT_FIRST & " ").repeat(LENGTH_OPENED)))
   let opened_long = $ahead.textContent.to(cstring)
   expectThat opened_long.len in LENGTH_OPENED div 2 .. LENGTH_OPENED and
