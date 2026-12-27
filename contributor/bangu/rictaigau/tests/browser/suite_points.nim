@@ -45,7 +45,7 @@ func runed(text: string): seq[int] =
 
 proc read(text: cstring): string =
   ## le selci'a pe `Nim` poi le crepu cu zbasu ke'a lo selci'a pe `JavaScript`
-  ##   .i `collector.nim` cu tcidu `textContent` ta'i di'u
+  ##   .i `collector.nim` cu tcidu `textContent` ta'i la'e di'u
   $text
 
 

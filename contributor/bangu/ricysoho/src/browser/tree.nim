@@ -11,14 +11,23 @@
 ##   | `toParts`     | ro jufra be pa ju'agri                                                      |
 ##   | `settle`      | le fanmo be ro linji be fi `NIF` be'o poi stodi                             |
 ##   | `renew`       | lo nu basti lo jufra poi pa cenba cu galfi ke'a po'o                        |
+##   | `Renewal`     | le jalge be `renew`                                                         |
+##   | `origins`     | le pu stuzi be ro jufra poi stali                                           |
 ##   | `bounds`      | le stuzi be ro jufra be pa ju'agri                                          |
 ##   | `toHtmlBars`  | lo valsi .e lo linji poi cnita ke'a                                         |
+##   | `toHtmlWords` | so'o valsi pe pa jufra .e lo linji poi cnita ke'a                           |
+##   | `toLineDrawn` | ro da poi jdice le pixra be pa jufra                                        |
+##   | `splice`      | le pagbu be pa pixra be'o poi pa cnino pagbu cu basti ke'a                  |
 ##   | `labels`      | le stuzi be ro cmene be lo linji                                            |
 ##   | `toHtmlBoxes` | lo tanxe poi nenri lo tanxe                                                 |
 ##   | `toHtmlFaults`| lo srera .e lo notci pe pa jufra                                            |
 ##   | `paragraphs`  | le stuzi be ro ju'agri                                                      |
 ##   | `shared`      | lo ni re selci'a cu dunli bu'u le krasi                                     |
+##   | `sharedEnd`   | lo ni re selci'a cu dunli bu'u le fanmo                                     |
 ##   | `kept`        | lo ni re liste cu dunli bu'u le krasi .e le fanmo                           |
+##   | `countBehind` | lo ni lo romoi jufra cu stali ca lo nu tcidu pa se galfi                    |
+##   | `isEditedBy`  | xu pa selci'a cu jalge be lo nu lo cmalu cu se jmina pa drata               |
+##   | `isEditedIn`  | xu la'e di'u cu galfi pa clani jufra                                        |
 ##   | `isEdited`    | xu pa selci'a cu jalge be lo nu galfi pa drata                              |
 ##   |---------------|-----------------------------------------------------------------------------|
 ##
@@ -61,6 +70,38 @@ type  # lo klesi pe lo pixra
     words*: seq[WordShown]
     layers*: Layers
     faults*: seq[Fault]
+
+  WordDrawn* = object
+    ## ro da poi jdice le pixra be pa valsi be'o .e le pixra be le kunti poi lidne le bavla'i valsi
+    ##   .i re valsi poi mintu ta'i le vi dacti cu ponse le mintu selci'a be fi `HTML` bau pa bangu
+    ##   .i se ki'u bo le papri cu karbi le vi dacti gi'e na karbi `HTML` noi clani
+    ##   .i ku'i lo cmene be lo linji cu ckini le bangu
+    ##   .i se ki'u bo pa nu le bangu cu cenba cu vimcu ro vi dacti to `redrawn` pe `tree_page.nim`
+    ##       toi
+    ##   .i le cmene be le selma'o na zvati
+    ##   .i ki'u bo `spelled` .e le genvla cu jdice ri
+    spelled: string
+    after: string  ## le selci'a poi lidne le bavla'i valsi
+    marks: seq[int]
+      ## le skari .e ro linji poi cnita ta'i lo namcu to `toMark` toi
+      ##   .i li 0 cu sinxa lo nu no linji cu zvati pa ni gapru
+
+  LineDrawn* = object  ## ro da poi jdice le pixra be pa jufra
+    lead: string  ## le selci'a poi lidne le pamoi valsi
+    words*: seq[WordDrawn]
+    faults*: string  ## le tanxe be ro notci ta'i `HTML`
+
+  Splice* = object  ## le pagbu be le pixra be pa jufra be'o poi pa cnino pagbu cu basti ke'a
+    words*: Slice[int]  ## le stuna'u be ro valsi pe le cnino pagbu
+    at*: int  ## le stuna'u be le pamoi dacti poi se basti
+    count*: int  ## lo ni lo dacti cu se basti
+
+  Renewal* = object
+    ## le jalge be lo nu `renew` cu basti lo jufra
+    ##   .i lo cnino jufra cu zvati le jbini be le re girzu be lo jufra poi stali
+    stay*: int  ## lo ni lo jufra cu stali bu'u le krasi
+    fresh*: int  ## lo ni lo jufra cu cnino
+    judged*: seq[int]  ## le stuna'u be ro jufra poi stali gi'e vasru lo drata srera
 
 
 const  # lo stodi pe lo pixra
@@ -220,31 +261,94 @@ func settle*[T: string | cstring](ends: var seq[int], at: int, lines: openArray[
   for line in lines: ends.add (if ends.len > 0: ends[^1] else: HEADER.len) + line.len + 1
 
 
-func renew*(parts: var seq[Part], ahead: int, lines: openArray[string]): int =
-  ## basti ro jufra poi lidne no lo pamoi be `ahead` ku'o lo jufra poi `lines` cu krasi ke'a
-  ##   .i dunda le klani be lo jufra poi stali bu'u le krasi be `parts`
+func startLast(parts: openArray[Part]): int =
+  ## le stuzi be le romoi valsi be ro `parts`
+  ##   .i li -1 va'o lo nu no valsi cu zvati
+  result = -1
+  for k in 0 ..< parts.len:
+    if parts[k].words.len > 0: result = max(result, parts[k].words[^1].start)
+
+
+func moveBy(part: var Part, bytes: int) =
+  ## jmina `bytes` ro stuzi be pa jufra
+  ##   .i le tricu .e ro srera cu stali
+  part.nif = part.nif.shifted(bytes)
+  for w in 0 ..< part.words.len:
+    part.words[w].start += bytes
+    part.words[w].finish += bytes
+
+
+func renew*(
+    parts: var seq[Part], ahead: int, lines: openArray[string], behind = 0, shift = 0
+): Renewal =
+  ## basti ro jufra poi lidne no lo pamoi be `ahead` gi'e se lidne no lo romoi be `behind` ku'o lo
+  ##     jufra poi `lines` cu krasi ke'a
+  ##   .i ro stuzi be ro jufra poi se lidne le se basti cu se jmina `shift`
+  ##   .i pa jufra cu stali va'o lo nu `NIF` pe ri na cenba .a lo nu ro stuzi po'o cu cenba
   ##   .i ro linji be fi `NIF` cu vasru pa jufra
   ##   .i ro jufra poi stali cu na se tcidu za'u re'u
   ##   .i se ki'u bo le jdima be pa valsi cu na ckini le ni le ju'agri cu clani
-  result = ahead
-  while result - ahead < lines.len and result < parts.len and parts[result].isFixed and
-      parts[result].nif == lines[result-ahead]:
-    inc result
-  parts.setLen(result)
+  ##
+  ## ni'o lo du'u xu kau pa jufra cu srera cu ka'e jalge lo bavla'i valsi to `isFixed` toi
+  ##   .i se ki'u bo ro jufra poi stali gi'e na stodi cu se jdice za'u re'u
+  var
+    first = ahead  # le stuna'u be le pamoi jufra poi se basti
+    last = parts.len - behind  # le stuna'u be le pamoi jufra poi se lidne ro se basti
+    count = lines.len  # lo ni lo linji cu lidne ro linji poi krasi pa jufra poi stali
+  while first < last and first - ahead < lines.len and parts[first].nif == lines[first - ahead]:
+    inc first
+  while last > first and count > first - ahead and
+      parts[last - 1].nif.shifted(shift) == lines[count - 1]:
+    dec last
+    dec count
+  if shift != 0:
+    for k in last ..< parts.len: parts[k].moveBy(shift)
+
+  # ro cnino linji cu se tcidu
   var
     trees: seq[Node]
     terminals: seq[seq[TerminalNif]]
-    start_last = -1
-  for k in 0 ..< parts.len:
-    if parts[k].words.len > 0: start_last = max(start_last, parts[k].words[^1].start)
-  for k in result - ahead ..< lines.len:
+    start_last = max(parts.toOpenArray(0, first - 1).startLast,
+        parts.toOpenArray(last, parts.high).startLast)
+  for k in first - ahead ..< count:
     let module = (VERSION & "\n" & lines[k]).readModule
     var read: seq[TerminalNif]
     trees.add module.toTree(module.roots[^1], read)
     start_last = max(start_last, read.startLast)
     terminals.add read
+  var
+    kept: seq[Part]  # ro jufra poi se lidne ro se basti
+    judged: seq[int]
+  for k in last ..< parts.len: kept.add move(parts[k])
+  parts.setLen(first)
   for k in 0 ..< trees.len:
-    parts.add toPart(lines[result-ahead+k], trees[k], terminals[k], start_last)
+    parts.add toPart(lines[first - ahead + k], trees[k], terminals[k], start_last)
+  for k in 0 ..< kept.len: parts.add move(kept[k])
+
+  # ro stali poi na stodi cu se jdice za'u re'u
+  for k in 0 ..< parts.len:
+    if k in first ..< first + trees.len or parts[k].isFixed: continue
+    let module = (VERSION & "\n" & parts[k].nif).readModule
+    var read: seq[TerminalNif]
+    let
+      tree = module.toTree(module.roots[^1], read)
+      part = toPart(parts[k].nif, tree, read, start_last)
+    if part.faults == parts[k].faults: continue
+    parts[k] = part
+    judged.add k
+  Renewal(stay: first, fresh: trees.len, judged: judged)
+
+
+func origins*(renewal: Renewal, count_before, count: int): seq[int] =
+  ## le pu stuna'u be ro jufra poi stali
+  ##   .i li -1 cu sinxa pa cnino jufra
+  ##   .i `count_before` cu kancu le jufra pu lo nu basti
+  ##   .i `count` cu kancu le jufra ba lo nu basti
+  for k in 0 ..< count:
+    result.add(
+      if k < renewal.stay: k
+      elif k < renewal.stay + renewal.fresh: -1
+      else: k - count + count_before)
 
 
 func toParts*(nif: string): seq[Part] =
@@ -283,49 +387,61 @@ func bounds*(parts: openArray[Part], text: string): seq[Slice[int]] =
 
 #[ ni'o ni'o ni'o lo selci'a be fi `HTML` ]#
 
+func toSigns(part: Part, w: int): tuple[is_stop, is_tail: bool] =
+  ## lo sinxa poi pa valsi cu ponse ke'a
+  ##   .i `is_stop` jetnu va'o lo nu le gerna cu sisti bu'u le valsi
+  ##   .i `is_tail` jetnu va'o lo nu le valsi na srera kei .e lo nu no genvla cu vasru le valsi
+  for k in 0 ..< part.faults.len:
+    template fault: untyped = part.faults[k]
+      ## sinxa le srera ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
+    if w notin fault.words: continue
+    if fault.level == GroupNotice.Manual and
+        fault.reason in {RefusalText.Grammar, RefusalText.Depth}:
+      result.is_stop = true
+    if fault.level == GroupNotice.Note: result.is_tail = true
+
+
 func toHtmlWord(part: Part, w: int, spelled: string): string =
   ## pa valsi poi ponse le skari be le girzu be vo'a gi'e se ciska ta'i `spelled`
-  ##   .i le valsi poi pa srera be le gerna cu sinxa ke'a cu ponse `stop`
-  ##   .i ro valsi poi no genvla cu vasru ke'a gi'e na srera cu ponse `tail`
-  var class = "w " & CLASS_GROUP[part.words[w].group]
-  for fault in part.faults:
-    if w notin fault.words: continue
-    let is_stop = fault.reason in {RefusalText.Grammar, RefusalText.Depth}
-    if is_stop and fault.level == GroupNotice.Manual: class.add " stop"
-    if fault.level == GroupNotice.Note: class.add " tail"
-  "<span class=\"" & class & "\">" & spelled.escaped & "</span>"
+  ##   .i `stop` .e `tail` cu jarco le jalge be `toSigns`
+  let (is_stop, is_tail) = part.toSigns(w)
+  "<span class=\"w " & CLASS_GROUP[part.words[w].group] & (if is_stop: " stop" else: "") &
+      (if is_tail: " tail" else: "") & "\">" & spelled.escaped & "</span>"
 
 
-func rowsAt(part: Part, w: int): seq[int] =
-  ## le stuna'u be ro linji poi cnita pa valsi
+func rowsFor(part: Part, words: Slice[int]): seq[seq[int]] =
+  ## le stuna'u be ro linji poi cnita ro valsi pe `words`
   ##   .i li -1 cu sinxa lo nu no linji cu zvati pa ni gapru
+  ##   .i ro linji cu se cadzu pa roi
+  result = newSeq[seq[int]](words.len)
   for k in 0 ..< part.layers.bars.len:
     template bar: untyped = part.layers.bars[k]
-    if w < bar.first or w > bar.last: continue
-    while result.len <= bar.height: result.add -1
-    result[bar.height] = k
+    for w in max(bar.first, words.a) .. min(bar.last, words.b):
+      template rows: untyped = result[w-words.a]
+      while rows.len <= bar.height: rows.add -1
+      rows[bar.height] = k
 
 
 func toStyle(bar: Bar): string = "--k:" & HUE_CATEGORY[bar.category]
   ## le skari be pa linji ta'i `CSS`
 
 
-func toHtmlCells(part: Part, w: int, language: Language, is_gap: bool): string =
+func toHtmlCells(
+    part: Part, w: int, rows: openArray[int], language: Language, is_gap: bool
+): string =
   ## ro linji poi cnita pa valsi .a le kunti poi se lidne le valsi
+  ##   .i `rows` cu krasi `rowsFor`
   ##   .i le papri cu punji le cmene be pa linji ba lo nu ri merli to `labels` toi
-  let
-    rows = part.rowsAt(w)
-    after = if is_gap and w < part.words.high: part.rowsAt(w + 1) else: @[]
   for row in 0 ..< rows.len:
     result.add "<span class=\"cell\" style=\"--h:var(--h" & $row & ",7px)\">"
     let k = rows[row]
-    if k >= 0 and (not is_gap or row < after.len and after[row] == k):
+    if k >= 0 and (not is_gap or w < part.layers.bars[k].last):
       template bar: untyped = part.layers.bars[k]
       var class = CLASS_MARK[bar.category]
       if not is_gap and bar.first == w: class.add " s"
       if not is_gap and bar.last == w: class.add " e"
-      result.add "<i class=\"" & class.strip & "\" style=\"" & bar.toStyle & "\" data-b=\"" & $k &
-          "\" data-r=\"" & $row & "\" lang=\"" & $language & "\" title=\"" &
+      result.add "<i class=\"" & class.strip & "\" style=\"" & bar.toStyle & "\" lang=\"" &
+          $language & "\" title=\"" &
           NAMES_CATEGORY[bar.category][language].escaped & " · " & bar.rule & "\">"
       result.add "</i>"
     result.add "</span>"
@@ -357,14 +473,59 @@ func toPadding(rows: int): string =
   result.add ")"
 
 
-func toHtmlColumn(shown, gloss, cells, padding: string, w = -1): string =
+func toHtmlColumn(shown, gloss, cells, padding: string, is_word: bool): string =
   ## pa rajypau poi vasru pa selci'a .e le cmene be le selma'o .e lo linji
-  ##   .i `w` cu du le stuna'u be pa valsi
-  ##   .i li -1 cu sinxa pa kunti
-  "<span class=\"col" & (if w >= 0: " word\" data-w=\"" & $w else: "") & "\" style=\"--n:" &
+  ##   .i pa rajypau poi na vasru pa valsi cu vasru pa kunti
+  "<span class=\"col" & (if is_word: " word" else: "") & "\" style=\"--n:" &
       $gloss.runeLen & ";--pb:" & padding & "\"><span class=\"tx\">" & shown &
       "</span><span class=\"ann\"><span class=\"gl c\" data-gl=\"" & gloss.escaped &
       "\"></span>" & cells & "</span></span>"
+
+
+func textsAt(part: Part, text: string, bounds: Slice[int], w: int): tuple[word, after: string] =
+  ## pa valsi .e le selci'a poi lidne le bavla'i valsi
+  ##   .i le kunti poi fanmo le jufra cu se vimcu
+  let
+    is_last = w == part.words.high
+    next = if is_last: bounds.b + 1 else: part.words[w+1].start
+    after = text[min(part.words[w].finish, next) ..< next]
+  (text[part.words[w].start ..< min(part.words[w].finish, text.len)],
+    if is_last: after.strip(leading = false) else: after)
+
+
+func lead(part: Part, text: string, bounds: Slice[int]): string =
+  ## le selci'a poi lidne le pamoi valsi
+  text[bounds.a ..< max(bounds.a, part.words[0].start)]
+
+
+func toHtmlPlain(shown: string): string =
+  ## pa selci'a poi no valsi cu cmima ke'a
+  "<span class=\"tk\"><span class=\"col\"><span class=\"tx\">" & shown.escaped &
+      "</span></span></span>"
+
+
+func toHtmlWords*(
+    part: Part, text: string, bounds, words: Slice[int], language: Language
+): string =
+  ## ro valsi pe `words` .e ro linji poi cnita ri
+  ##   .i ro nu cfari pa linji ne'i `text` cu cfari pa linji ne'i le papri
+  let rows = part.rowsFor(words)
+  for w in words:
+    template own: untyped = rows[w-words.a]
+    let
+      (spelled, after) = part.textsAt(text, bounds, w)
+      gloss = part.words[w].gloss
+      is_wide = spelled.runeLen > LETTERS_WIDE
+      padding = if is_wide: "0px" else: own.len.toPadding
+      lines = after.splitLines
+    result.add "<span class=\"tk" & (if is_wide: " wide" else: "") & "\">" &
+        toHtmlColumn(part.toHtmlWord(w, spelled), gloss,
+            part.toHtmlCells(w, own, language, is_gap = false), padding, is_word = true) &
+        toHtmlColumn(lines[0].escaped, " ", part.toHtmlCells(w, own, language, is_gap = true),
+            padding, is_word = false) & "</span>"
+    for k in 1 ..< lines.len:
+      result.add "<br>"
+      if lines[k].len > 0: result.add lines[k].toHtmlPlain
 
 
 func toHtmlBars*(part: Part, text: string, bounds: Slice[int], language: Language): string =
@@ -372,32 +533,10 @@ func toHtmlBars*(part: Part, text: string, bounds: Slice[int], language: Languag
   ##   .i `text` cu selci'a be le ju'agri gi'e vasru le jufra bu'u `bounds`
   ##   .i ro lerfu pe `bounds` cu se pixra
   ##   .i ku'i le kunti poi fanmo cu na se pixra
-  ##   .i ro nu cfari pa linji ne'i `text` cu cfari pa linji ne'i le papri
   if part.words.len == 0: return
-  let lead = text[bounds.a ..< max(bounds.a, part.words[0].start)]
-  if lead.len > 0:
-    result.add "<span class=\"tk\"><span class=\"col\"><span class=\"tx\">" & lead.escaped &
-        "</span></span></span>"
-  for w in 0 ..< part.words.len:
-    let
-      is_last = w == part.words.high
-      next = if is_last: bounds.b + 1 else: part.words[w+1].start
-      spelled = text[part.words[w].start ..< min(part.words[w].finish, text.len)]
-      gloss = part.words[w].gloss
-      is_wide = spelled.runeLen > LETTERS_WIDE
-      padding = if is_wide: "0px" else: part.rowsAt(w).len.toPadding
-      after = text[min(part.words[w].finish, next) ..< next]
-      lines = (if is_last: after.strip(leading = false) else: after).splitLines
-    result.add "<span class=\"tk" & (if is_wide: " wide" else: "") & "\">" &
-        toHtmlColumn(part.toHtmlWord(w, spelled), gloss,
-            part.toHtmlCells(w, language, is_gap = false), padding, w) &
-        toHtmlColumn(lines[0].escaped, " ", part.toHtmlCells(w, language, is_gap = true),
-            padding) & "</span>"
-    for k in 1 ..< lines.len:
-      result.add "<br>"
-      if lines[k].len > 0:
-        result.add "<span class=\"tk\"><span class=\"col\"><span class=\"tx\">" &
-            lines[k].escaped & "</span></span></span>"
+  let lead = part.lead(text, bounds)
+  if lead.len > 0: result = lead.toHtmlPlain
+  result.add part.toHtmlWords(text, bounds, 0 .. part.words.high, language)
 
 
 func addBox(html: var string, part: Part, k: int, language: Language)
@@ -474,6 +613,76 @@ func toHtmlFaults*(part: Part, language: Language): string =
 
 
 
+#[ ni'o ni'o ni'o lo nu basti lo valsi poi cenba ]#
+
+func toMark(bar: Bar, w: int): int =
+  ## pa linji poi cnita pa valsi ta'i pa namcu
+  ##   .i ro da poi `toHtmlCells` cu pilno ke'a cu jdice le namcu
+  ##   .i se ki'u bo re linji poi ponse le mintu namcu cu ponse le mintu pixra
+  result = (bar.number + 1) * (Category.high.ord + 1) + bar.category.ord
+  for is_so in [bar.first == w, bar.last == w]: result = 2 * result + is_so.ord
+  inc result  # li 0 cu sinxa lo nu no linji cu zvati
+
+
+func toLineDrawn*(
+    part: Part, text: string, bounds: Slice[int], language: Language
+): LineDrawn =
+  ## ro da poi jdice le pixra be pa jufra
+  ##   .i re jufra poi mintu ta'i le vi dacti cu ponse le mintu jalge be `toHtmlBars` bau pa bangu
+  result.faults = part.toHtmlFaults(language)
+  if part.words.len == 0: return
+  result.lead = part.lead(text, bounds)
+  result.words = newSeq[WordDrawn](part.words.len)
+  let rows = part.rowsFor(0 .. part.words.high)
+  for w in 0 ..< part.words.len:
+    template word: untyped = result.words[w]
+    let (is_stop, is_tail) = part.toSigns(w)
+    (word.spelled, word.after) = part.textsAt(text, bounds, w)
+    word.marks = newSeq[int](rows[w].len + 1)
+    word.marks[0] = 4 * part.words[w].group.ord + 2 * is_stop.ord + is_tail.ord
+    for row in 0 ..< rows[w].len:
+      if rows[w][row] >= 0: word.marks[row+1] = part.layers.bars[rows[w][row]].toMark(w)
+
+
+func take*(into, source: var LineDrawn) =
+  ## muvgau ro da poi `source` cu vasru ke'a `into` noi kunti
+  ##   .i `swap` cu fukpi le pamoi be le re dacti ne'i `JavaScript`
+  ##   .i se ki'u bo pa nu muvgau pa kunti cu fukpi no da
+  ##   .i ku'i `swap` cu fukpi pa mulno `object` ci roi
+  swap(into.lead, source.lead)
+  swap(into.words, source.words)
+  swap(into.faults, source.faults)
+
+
+func countHosts(word: WordDrawn): int =
+  ## lo ni lo dacti pe le papri cu pixra pa valsi .e le selci'a poi se lidne ri
+  result = 1
+  let lines = word.after.splitLines
+  for k in 1 ..< lines.len: result += 1 + ord(lines[k].len > 0)
+
+
+func kept*[T](before, after: openArray[T]): tuple[ahead, behind: int] =
+  ## lo ni re liste cu dunli bu'u le krasi .e le fanmo
+  ##   .i no da poi se liste cu se kancu re roi
+  let most = min(before.len, after.len)
+  while result.ahead < most and before[result.ahead] == after[result.ahead]: inc result.ahead
+  while result.behind < most - result.ahead and
+      before[before.high - result.behind] == after[after.high - result.behind]: inc result.behind
+
+
+func splice*(before, after: LineDrawn): Option[Splice] =
+  ## le pagbu be `before` be'o poi pa pagbu be `after` cu bilga lo ka basti ke'a
+  ##   .i no da va'o lo nu le mulno pixra cu se basti
+  if before.words.len == 0 or after.words.len == 0 or before.lead != after.lead: return
+  let (ahead, behind) = kept(before.words, after.words)
+  var spliced = Splice(words: ahead ..< after.words.len - behind, at: ord(before.lead.len > 0))
+  for w in 0 ..< before.words.len - behind:
+    if w < ahead: spliced.at += before.words[w].countHosts
+    else: spliced.count += before.words[w].countHosts
+  some(spliced)
+
+
+
 #[ ni'o ni'o ni'o lo selci'a be le prenu ]#
 
 func isOpening(line: string): bool =
@@ -519,13 +728,45 @@ func shared*(a, b: string): int =
       (result < b.len and (ord(b[result]) and 0xC0) == 0x80)): dec result
 
 
-func kept*(before, after: openArray[string]): tuple[ahead, behind: int] =
-  ## lo ni re liste be lo ju'agri cu dunli bu'u le krasi .e le fanmo
-  ##   .i no ju'agri cu se kancu re roi
-  let most = min(before.len, after.len)
-  while result.ahead < most and before[result.ahead] == after[result.ahead]: inc result.ahead
-  while result.behind < most - result.ahead and
-      before[before.high - result.behind] == after[after.high - result.behind]: inc result.behind
+func sharedEnd*(a, b: string, ahead: int): int =
+  ## lo ni re selci'a cu dunli bu'u le fanmo ta'i `UTF-8`
+  ##   .i ro lerfu poi lidne `ahead` na se kancu
+  ##   .i le jalge cu no roi fendi pa lerfu
+  let most = min(a.len, b.len) - ahead
+  while result < most and a[^(result + 1)] == b[^(result + 1)]: inc result
+  while result > 0 and (ord(a[^result]) and 0xC0) == 0x80: dec result
+
+
+func countBehind*(
+    parts: openArray[Part], bounds: openArray[Slice[int]], before, after: string, finish: int
+): int =
+  ## lo ni lo romoi jufra cu stali va'o lo nu `after` cu basti `before` gi'e na mulno se tcidu
+  ##   .i `parts` .e `bounds` cu krasi `before`
+  ##   .i le genturfa'i cu pu tcidu `after` bi'o `finish` po'o
+  ##   .i pa jufra cu se kancu va'o lo nu ro lerfu be ri cu dunli kei .e lo nu ri na lidne `finish`
+  ##   .i ku'i pa jufra poi vasru no valsi cu sisti lo nu kancu
+  let limit = max(before.len - sharedEnd(before, after, 0), finish - (after.len - before.len))
+  while result < parts.len and parts[^(result + 1)].words.len > 0 and
+      bounds[^(result + 1)].a >= limit: inc result
+
+
+func isEditedBy*(before, after: string, most: int): bool =
+  ## xu `after` cu jalge be lo nu pa selci'a poi clani su'e `most` cu basti pa pagbu be `before`
+  let ahead = shared(before, after)
+  after.len - ahead - sharedEnd(before, after, ahead) <= most
+
+
+func isEditedIn*(
+    bounds: openArray[Slice[int]], before, after: string, most: int
+): bool =
+  ## xu `after` cu jalge be lo nu galfi pa jufra poi clani zmadu `most`
+  ##   .i `bounds` cu stuzi ro jufra ne'i `before`
+  ##   .i pa cenba poi zvati le korbi be pa jufra cu galfi ri ji'a
+  let
+    ahead = shared(before, after)
+    finish = before.len - sharedEnd(before, after, ahead)
+  for bound in bounds:
+    if bound.len > most and bound.a <= finish and bound.b + 1 >= ahead: return true
 
 
 func isEdited*(before, after: string): bool =
@@ -535,6 +776,4 @@ func isEdited*(before, after: string): bool =
   let
     least = min(before.len, after.len)
     ahead = shared(before, after)
-  var behind = 0
-  while behind < least - ahead and before[^(behind + 1)] == after[^(behind + 1)]: inc behind
-  2 * (ahead + behind) >= least
+  2 * (ahead + sharedEnd(before, after, ahead)) >= least

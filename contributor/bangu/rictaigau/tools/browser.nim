@@ -60,7 +60,7 @@ import ricysoho/[layers, nif, prose, samples]
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/[browser_compile, lists]
 import ../src/browser/[draw, lessons]
-from ../src/browser/editor import partsLujvo, toParagraphs
+from ../src/browser/editor import CAPTIONS, Caption, Language, partsLujvo, toParagraphs
 import ./[drive, meanings, page]
 
 
@@ -68,6 +68,8 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   ROOT_SERVED = "build"
     ## lo vasru poi le sabji samtci cu sabji ke'a
     ##   .i ro datnyvei ne'i le vasru cu se sabji sepi'o lo judri be vo'a
+  MEANING_NONE = CAPTIONS[Caption.None][Language.English]
+    ## le selci'a poi le ctuca cu jarco ke'a va'o lo nu le liste cu vasru no smuni be pa valsi
   DIRECTORY_DRIVE = ROOT_SERVED / "drive"  ## lo vasru be ro samtci .e ro selci'a pe lo cipra
   DIRECTORY_LAYERS = DIRECTORY_DRIVE / "layers"
     ## lo vasru be lo se cipra pe le cipra pe lo linji
@@ -184,6 +186,13 @@ func nifParagraphs(text: string): string =
     result.add reading.tree.toNif(reading) & "\n"
 
 
+func treesSvg(nif: string): string =
+  ## ro selpu'i be ro tricu pe ro linji be `nif`
+  ##   .i `treeRead` pe `structure.nim` cu zbasu le mintu ne'i `JavaScript`
+  for line in nif[HEADER.len..^1].strip.splitLines:
+    result.add line.figure(Language.English).part.svg
+
+
 func meant(text: string, found: OrderedTable[string, Meaning]): string =
   ## ciska le karda be ro valsi pe le se tcidu pe `text` ta'i pa linji
   ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e le
@@ -201,7 +210,7 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       spoken = occurrence.toSpoken
       is_signed = occurrence.sign.isSome
       meaning = found.getOrDefault(spoken)
-      gloss = if spoken in found and meaning.gloss.len > 0: meaning.gloss else: LESSON_NONE
+      gloss = if spoken in found and meaning.gloss.len > 0: meaning.gloss else: MEANING_NONE
       parts = if occurrence.reading.toGloss == "BRIVLA": partsLujvo(spoken) else: @[]
       glosses = parts.mapIt(found.getOrDefault(it).gloss)
       rows = if parts.len == 0: (if meaning.parts.len > 0: meaning.parts.split('+') else: @[])
@@ -215,7 +224,7 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       for other in occurrences:
         if other.sign != occurrence.sign: continue
         let word = other.toSpoken
-        lines.add word & " · " & (if word in found: found[word].gloss else: LESSON_NONE)
+        lines.add word & " · " & (if word in found: found[word].gloss else: MEANING_NONE)
     else: lines.add gloss
     result.add [if is_signed: text[occurrence.sign.get] else: occurrence.text,
         if is_signed: spoken & " · " & gloss else: gloss, rows.join(" | "), meaning.definition,
@@ -239,7 +248,7 @@ func kinded(text: string, found: OrderedTable[string, Meaning]): string =
     of Basis.Marker:
       let word = reading.occurrences[glosses.marking(bar.category, bar.first, bar.last)].toSpoken
       shown = if word in found: shownMarker(word, found[word].gloss, found[word].definition)
-          else: LESSON_NONE
+          else: MEANING_NONE
     of Basis.Own: discard
     result.add english & "\t" & shown & "\n"
 
@@ -261,7 +270,7 @@ proc writeCasesLayers() =
     writeFile(DIRECTORY_LAYERS / $k & ".kinds", text.kinded(found))
     let nif = text.nifParagraphs
     writeFile(DIRECTORY_LAYERS / $k & ".nif", nif)
-    writeFile(DIRECTORY_LAYERS / $k & ".tree", drawn(nif, "").html)
+    writeFile(DIRECTORY_LAYERS / $k & ".tree", nif.treesSvg)
     inc k
   writeFile(DIRECTORY_LAYERS / "count.text", $k)
 
@@ -356,7 +365,7 @@ proc collected(chromium, page: string): JsonNode =
   run.posted["/collected"].parseJson
 
 
-proc collectPages(chromium: string, faces: Table[string, string]): int =
+proc collectPages(chromium, opening: string, faces: Table[string, string]): int =
   ## tcidu le papri pe lo nu ciska sepi'o le crepu
   ##   .i va'o lo nu `koch drive` cu ba'o ciska pa tropapri kei tcidu ji'a le tropapri
   ##   .i ciska lo se tcidu be le crepu fi `written.json`
@@ -366,7 +375,7 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   var written = newJObject()
   let editor = chromium.collected(SKELETON_HOSTED[0] & SKELETON_HOSTED[1] &
-      builtEditor(compiledLayers(), faces) & SKELETON_HOSTED[2])
+      builtEditor(compiledLayers(), opening, faces) & SKELETON_HOSTED[2])
   if editor.isNil:
     stderr.writeLine "Collector should post what page draws; got none for `" & PAGE_EDITOR & "`."
     return 1
@@ -401,7 +410,7 @@ proc runDrive(): int =
   ##   .i ciska lo selci'a .e lo se cipra pe lo cipra
   ##   .i ba bo pilno ro cipra .e le crepu ne'i `Chromium`
   ##   .i dunda li 1 va'o lo nu su'o nu zbasu .a su'o cipra .a le crepu cu fliba
-  let faces = fontFaces()
+  let (faces, opening) = (fontFaces(), compiledOpening())
   for name in ["suite_layers", "suite_editor", "suite_shell", "suite_writing", "suite_keys",
       SUITE_POINTS]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
@@ -412,15 +421,15 @@ proc runDrive(): int =
   let chromium = findChromium()
   if chromium.len == 0: return 1
   result = max(result, chromium.runSuite(SUITE_POINTS, ""))
-  let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
+  let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), opening, faces)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
-  let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces)
+  let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), opening, faces)
   for mode in ["", MODE_REFUSED, MODE_BOOK]:
     result = max(result, chromium.runSuitePage(suite_editor, mode))
   for name in ["suite_shell", "suite_writing", "suite_keys"]:
-    let suite = builtEditor(readFile(DIRECTORY_DRIVE / name & ".js"), faces)
+    let suite = builtEditor(readFile(DIRECTORY_DRIVE / name & ".js"), opening, faces)
     result = max(result, chromium.runSuitePage(suite, ""))
-  result = max(result, chromium.collectPages(faces))
+  result = max(result, chromium.collectPages(opening, faces))
 
 
 when isMainModule:

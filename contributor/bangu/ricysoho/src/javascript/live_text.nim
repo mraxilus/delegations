@@ -1,36 +1,43 @@
 ## tcidu lo mivyselci'a ne'i le samtci ca lo nu le selci'a cu klama to `#859` toi
-##   .i `parseLojbanLive` jarco lo tcidu poi ponse `push` .e `finish` .e `nif`
-##   .i ro le ci fancu cu jarco pa nupre
+##   .i `parseLojbanLive` jarco lo tcidu poi ponse `push` .e `rewind` .e `replace` .e `finish` .e
+##       `nif`
+##   .i ro le mu fancu cu jarco pa nupre
 ##   .i va'o lo nu le papri cu dunda pa gunka kei lo nu tcidu cu fasnu ne'i le gunka
 ##   .i se ki'u bo le papri cu denpa no roi
 ##   .i va'o lo drata le samtci cu tcidu pa jufra ca ro nu `event loop` carna to `Architect` jdice
 ##       la'e di'u bu'u `#859` toi
 ##
-##   |-------------------|-------------------------------------------------------------------------|
-##   | lo cmene          | lo smuni                                                                |
-##   |-------------------|-------------------------------------------------------------------------|
-##   | `parseLojbanLive` | lo tcidu be lo mivyselci'a ne'i lo gunka poi le papri cu dunda ke'a  |
-##   | `push`            | lo nupre be lo cenba poi le bavla'i spisa cu rinka ke'a ne'i `NIF`      |
-##   | `rewind`          | lo nupre be lo cenba poi lo nu vimcu lo fanmo be le selci'a cu rinka    |
-##   |                   | .i lo namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8` ta'i `start`   |
-##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`      |
-##   | `nif`             | lo nupre be `NIF` poi ca zvati                                          |
-##   |                   | .i lo selbe'i cu lidne le rebla                                        |
-##   | `time`            | cuxna lo nu ro bavla'i cenba cu vasru lo temci be ro pagbu              |
-##   |                   | .i zasti va'o lo nu `IS_TIMED` cu jetnu po'o to `timings.nim` toi       |
-##   | `isWorker`        | lo du'u lo nu tcidu cu fasnu ne'i lo gunka                              |
-##   | `countRead`       | lo sumji be lo stuzi poi le paprycilta cu tcidu                        |
-##   |                   | .i li 0 ne'i lo gunka                                                  |
-##   | `countTurns`      | lo nu `event loop` carna kei poi tcidu ne'i lo cilta pe le papri     |
-##   |-------------------|-------------------------------------------------------------------------|
+##   |-------------------|-----------------------------------------------------------------------|
+##   | lo cmene          | lo smuni                                                              |
+##   |-------------------|-----------------------------------------------------------------------|
+##   | `parseLojbanLive` | lo tcidu be lo mivyselci'a ne'i lo gunka poi le papri cu dunda ke'a   |
+##   | `push`            | lo nupre be lo cenba poi le bavla'i spisa cu rinka ke'a ne'i `NIF`    |
+##   | `rewind`          | lo nupre be lo cenba poi lo nu vimcu lo fanmo be le selci'a cu rinka  |
+##   |                   | .i lo namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8` ta'i `start` |
+##   | `replace`         | lo nupre be lo cenba poi lo nu basti pa pagbu be le selci'a cu rinka  |
+##   |                   | .i le re namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8`           |
+##   |                   | .i lo fanmo be le selci'a cu bilga lo ka pu se tcidu                  |
+##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`         |
+##   | `nif`             | lo nupre be `NIF` poi ca zvati                                        |
+##   |                   | .i lo selbe'i cu lidne le rebla                                       |
+##   | `time`            | cuxna lo nu ro bavla'i cenba cu vasru lo temci be ro pagbu            |
+##   |                   | .i zasti va'o lo nu `IS_TIMED` cu jetnu po'o to `timings.nim` toi     |
+##   | `isWorker`        | lo du'u lo nu tcidu cu fasnu ne'i lo gunka                            |
+##   | `countRead`       | lo sumji be lo stuzi poi le paprycilta cu tcidu                       |
+##   |                   | .i li 0 ne'i lo gunka                                                 |
+##   | `countTurns`      | lo nu `event loop` carna kei poi tcidu ne'i lo cilta pe le papri      |
+##   |-------------------|-----------------------------------------------------------------------|
 ##
-## ni'o le cenba cu du `{at, start, text, tail}` ta'i lo nu `ChangeNif` pe `live.nim` jarco le cenba
-##     to `D1 c` pe `#859` toi
+## ni'o le cenba cu du `{at, start, text, tail, finish}` ta'i lo nu `ChangeNif` pe `live.nim` jarco
+##     le cenba to `D1 c` pe `#859` toi
 ##   .i le papri cu katna `NIF` poi le papri cu ralte ke'a ku'o bu'u `at`
 ##   .i ba bo le papri cu jmina `text`
 ##   .i se ki'u bo lo temci poi jdima lo porsi be lo valsi be'o pe so'i cacra cu ckini lo ni le
 ##       porsi cu clani kei ta'i lo linji
 ##   .i `nif` jarco `NIF` poi ca zvati ku'o pa roi ca lo nu le papri cu cpedu
+##   .i `finish` cu mleca lo ni le selci'a cu clani va'o po'o lo nu `replace` cu sisti pu lo fanmo
+##   .i ca la'e di'u le papri cu dunda le selci'a poi se lidne `finish` ku'o `push` gi'e ba bo cpedu
+##       `finish`
 ##
 ## ni'o `at` kancu lo pagbu pe `UTF-16` ta'i lo nu lo lerpoi pe `JavaScript` kancu `NIF`
 ##   .i se ki'u bo `slice` katna bu'u `at`
@@ -75,7 +82,7 @@
 {.experimental: "strictFuncs".}
 {.used.}  # `bridge.nim` cpacu le vi datnyvei ki'u lo nu benji `parseLojbanLive` le samtci po'o
 
-import std/[algorithm, asyncjs, jsffi, unicode]
+import std/[algorithm, asyncjs, jsffi]
 
 import ../ricysoho/[live, nif, timings]
 
@@ -85,15 +92,18 @@ when IS_TIMED:
 
 type  # lo klesi pe lo nu cpedu .e lo linji pe `NIF`
   Asked = enum  ## lo selcpe be le papri bei le tcidu
-    Push = "push", Rewind = "rewind", Finish = "finish", Nif = "nif"
+    Push = "push", Rewind = "rewind", Replace = "replace", Finish = "finish", Nif = "nif"
 
   Ask = object  ## pa nu cpedu poi denpa lo nu selspu
     kind: Asked
     piece: string
-      ## lo spisa be lo mivyselci'a poi `push` dunda ke'a
+      ## lo spisa be lo mivyselci'a poi `push` .a `replace` cu dunda ke'a
       ##   .i kunti va'o lo drata nu cpedu
     at: int
-      ## lo stuzi poi `rewind` cu katna le selci'a bu'u ke'a
+      ## lo stuzi poi `rewind` .a `replace` cu katna le selci'a bu'u ke'a
+      ##   .i li 0 va'o lo drata nu cpedu
+    finish: int
+      ## lo stuzi poi se lidne le selci'a poi `replace` cu basti ke'a
       ##   .i li 0 va'o lo drata nu cpedu
     resolve: proc(response: JsObject)  ## dunda lo terspu be le nu cpedu le nupre pe le nu cpedu
 
@@ -214,7 +224,13 @@ func countUnits(text: string): int =
   ##     kancu le selci'a
   ##   .i ro lerfu poi zmadu `U+FFFF` nitcu re pagbu
   ##   .i ro datle'u cu nitcu pa pagbu
-  for rune in text.runes: result += (if int32(rune) > 0xFFFF: 2 else: 1)
+  ##
+  ## ni'o le pamoi `byte` pe ro lerfu cu jarco le te kancu
+  ##   .i ro drata `byte` cu cfari ta'i zoi gy. 10 .gy. ne'i `UTF-8`
+  ##   .i se ki'u bo no lerfu cu se zbasu
+  ##   .i le mivyselci'a cu te kancu ca ro nu lo selci'a cu se jmina
+  for k in 0 ..< text.len:
+    if (ord(text[k]) and 0xC0) != 0x80: result += (if ord(text[k]) >= 0xF0: 2 else: 1)
 
 
 func add(lines: var LinesNif, text: string) =
@@ -258,6 +274,7 @@ proc toObject(change: ChangeNif, units: int): JsObject =
   result.start = change.start
   result.text = cstring(change.text)
   result.tail = cstring(change.tail)
+  result.finish = change.finish
   when IS_TIMED:
     var times: seq[float]  # le krasi ce'o le temci be ro pagbu
     for (start, ms) in change.times: times.add [float(start), ms]
@@ -283,10 +300,13 @@ proc answerPage(event: JsObject) =
   let response = newJsObject()
   when IS_TIMED: measure(event.data.timed.to(bool))
   case $event.data.kind.to(cstring)
-  of $Push, $Rewind, $Finish:
+  of $Push, $Rewind, $Replace, $Finish:
     let change = case $event.data.kind.to(cstring)
       of $Push: READER_WORKER.push($event.data.piece.to(cstring))
       of $Rewind: READER_WORKER.rewind(event.data.at.to(int))
+      of $Replace:
+        READER_WORKER.replace(event.data.at.to(int), event.data.finish.to(int),
+            $event.data.piece.to(cstring))
       else: READER_WORKER.finish
     TAIL_WORKER = change.tail
     response.answer = change.toObject(LINES_WORKER.apply(change))
@@ -344,8 +364,11 @@ proc turn(reader: ReaderScript) =
     reader.changes.setLen(0)
     reader.tail = change.tail
     answer = change.toObject(reader.lines.apply(change))
-  of Rewind, Finish:
-    let change = if ask.kind == Rewind: reader.reader.rewind(ask.at) else: reader.reader.finish
+  of Rewind, Replace, Finish:
+    let change = case ask.kind
+      of Rewind: reader.reader.rewind(ask.at)
+      of Replace: reader.reader.replace(ask.at, ask.finish, ask.piece)
+      else: reader.reader.finish
     reader.tail = change.tail
     answer = change.toObject(reader.lines.apply(change))
   of Nif: answer = cstring(reader.reader.toNif & reader.tail).toJs
@@ -394,15 +417,15 @@ proc startWorker(reader: ReaderScript) =
     if not reader.is_ready: reader.giveWay()
 
 
-proc ask(reader: ReaderScript, kind: Asked, piece = "", at = 0): Future[JsObject] =
+proc ask(reader: ReaderScript, kind: Asked, piece = "", at = 0, finish = 0): Future[JsObject] =
   ## cpedu fi le tcidu fe lo cenba pe pa spisa ge'u .a lo cenba pe lo fanmo ge'u .a `NIF` poi ca
   ##     zvati
   ##   .i jarco lo nupre poi selspu ta'i le porsi be lo nu cpedu
   doAssert not (reader.is_finished and kind in {Push, Finish}), "le mivyselci'a cu bilga lo ka " &
       "cpacu no `" & $kind & "` ba lo nu fanmo"
-  reader.is_finished = kind == Finish or (reader.is_finished and kind != Rewind)
+  reader.is_finished = kind == Finish or (reader.is_finished and kind == Nif)
   newPromise(proc(resolve: proc(response: JsObject)) =
-    let asked = Ask(kind: kind, piece: piece, at: at, resolve: resolve)
+    let asked = Ask(kind: kind, piece: piece, at: at, finish: finish, resolve: resolve)
     if reader.worker.isNil:
       reader.asks.add asked
       reader.schedule()
@@ -412,6 +435,7 @@ proc ask(reader: ReaderScript, kind: Asked, piece = "", at = 0): Future[JsObject
     message.kind = cstring($kind)
     message.piece = cstring(piece)
     message.at = at
+    message.finish = finish
     when IS_TIMED: message.timed = reader.is_timed
     reader.worker.postMessage(message))
 
@@ -435,6 +459,8 @@ proc parseLojbanLive*(options: JsObject): JsObject {.exportc.} =
   result = newJsObject()
   result.push = proc(piece: cstring): Future[JsObject] = reader.ask(Push, $piece)
   result.rewind = proc(at: int): Future[JsObject] = reader.ask(Rewind, at = at)
+  result.replace = proc(first, last: int, piece: cstring): Future[JsObject] =
+    reader.ask(Replace, $piece, first, last)
   result.finish = proc(): Future[JsObject] = reader.ask(Finish)
   result.nif = proc(): Future[JsObject] = reader.ask(Nif)
   when IS_TIMED: result.time = proc(is_timed: bool) = reader.is_timed = is_timed

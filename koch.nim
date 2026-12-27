@@ -28,6 +28,7 @@
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
 ##     So `drive` is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
+##   `check-package` runs on driver's compiler, whatever project pins (`package.nim`).
 ##   Verb taking projects reads first of these that applies:
 ##     Named one.
 ##     `--recent` window.
@@ -48,11 +49,12 @@
 ##       `ROLE_LABELS` from API as JSON array of label names.
 ##     So `check` leaves it out: local run has no pull request to read.
 ##
-##   `check` compiles only projects whose code changed (CURATOR.md duty 11).
+##   `check` runs suites only of projects whose code changed (CURATOR.md duty 11).
 ##     It does so since static pass is cheap next to suites that compile and test
 ##         (`curator/overseer/PROVENANCE.md`, Figures).
 ##     Push run on `main` and weekly run do same against their own base.
-##       So nothing compiles every project.
+##       So nothing runs suites of every project.
+##       `check-package` alone compiles every project, since sibling breaks one that never changed.
 ##     Matrix runs each on its own pin, as `check` does locally.
 ##       `compilers.nim` of knoller serves each changed project's pin from PATH, cache or fetch.
 ##         So which compiler PATH holds decides nothing.
@@ -93,6 +95,7 @@ import ./curator/overseer/src/[
   assets,
   base,
   commits,
+  costs,
   domains,
   findings,
   findings_log,
@@ -102,6 +105,7 @@ import ./curator/overseer/src/[
   merge,
   merges,
   overseer,
+  package,
   packages_node,
   plan,
   projects,
@@ -124,6 +128,8 @@ Usage: koch <verb> [project | file...] [options]
 Verbs:
   check          every check of pull request but check-role; quick first, stopping on own finding
   check-files    static checks over every file git lists; compiles nothing
+  check-package  each project alone beside rest of tree, as importer of repository compiles it
+  check-costs    what probes of each project changed cost machine, against base
   check-types    npm ci, then project's own `types` verb, where node manifest sits
   check-scope    branch name, and every changed path inside branch's folder
   check-commits  commits since base: subject, scope, test before fix, body, record apart, merges
@@ -140,6 +146,7 @@ Verbs:
   merges         merge pull requests named, each into result of those before; exit 1 on conflict
   releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
+  count-costs    what each probe in tests/probes.nim of project costs machine, by valgrind
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
@@ -155,6 +162,7 @@ Options:
   --recent         projects whose code merged within last week
   --drive          list-projects keeps projects carrying `drive` verb
   --head           list-projects keeps projects carrying `head` verb
+  --costs          list-projects keeps projects carrying tests/probes.nim, here or at base
   --node           list-projects keeps projects carrying node manifest beside its lock
   --newer          releases finds each newer series Nim serves, rather than lag of driver
   --write          stamp writes every Rules row rather than printing
@@ -171,7 +179,7 @@ const  #  Spell values that option `--form` takes.
 
 type  #  Define options that verbs of koch read.
   Flag = enum  ## Define option verb may read.
-    Root, Branch, Base, All, Recent, Drive, Head, Node, Newer, Write, DryRun, FormFinding
+    Root, Branch, Base, All, Recent, Drive, Head, Costs, Node, Newer, Write, DryRun, FormFinding
 
   Options = object  ## Define parsed command line.
     command: string
@@ -184,6 +192,7 @@ type  #  Define options that verbs of koch read.
     is_recent: bool
     is_drive: bool
     is_head: bool
+    is_costs: bool
     is_node: bool
     is_newer: bool
     is_write: bool
@@ -215,6 +224,7 @@ proc parseOptions(): Option[Options] =
       of "recent": options.is_recent = true
       of "drive": options.is_drive = true
       of "head": options.is_head = true
+      of "costs": options.is_costs = true
       of "node": options.is_node = true
       of "newer": options.is_newer = true
       of "write": options.is_write = true
@@ -236,6 +246,7 @@ func given(options: Options): set[Flag] =
   if options.is_recent: result.incl Recent
   if options.is_drive: result.incl Drive
   if options.is_head: result.incl Head
+  if options.is_costs: result.incl Costs
   if options.is_node: result.incl Node
   if options.is_newer: result.incl Newer
   if options.is_write: result.incl Write
@@ -641,6 +652,16 @@ proc reportHeld(held: seq[Finding], options: Options) =
   held.report(options)
 
 
+proc ownAfterHeld(options: Options, tree: Tree, found: openArray[Finding]): seq[Finding] =
+  ## Read findings branch must fix, once those it holds for their projects are printed.
+  ##   Runner splits as hook does, so check that reddens project lands once rest is clean.
+  let (held, own) = splitHeld(
+    options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)
+  )
+  held.reportHeld(options)
+  own
+
+
 proc reportUnread(unread: openArray[RowUnread]) =
   ## Print each `Pruned` row shallow clone cannot read, which passes unread (#1273); nothing
   ##   where none is.
@@ -684,7 +705,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
 
   # Finding inside project blocks only branch of role owning it (duty 3).
   #   Finding on line branch changed blocks that branch wherever finding lies; rest blocks here.
-  let (held, own) = splitHeld(branch, found, linesOwned(options.root, tree, base))
+  let lines = linesOwned(options.root, tree, base)
+  var (held, own) = splitHeld(branch, found, lines)
   held.reportHeld(options)
   # Commit of lock that lags `main` is named, and fails nothing (D2 of #927); start prints same.
   for line in noticesLag(readLags(options.root, "origin/" & MAIN), "origin/" & MAIN): echo line
@@ -696,10 +718,13 @@ proc checkInPlace(options: Options; branch, base: string): int =
     return 1
 
   # Compile and test, then ask semantic pass, which runs once restore stands (D1 of #558).
-  found = own
+  #   Project that no longer builds beside rest fails its own branch alone (D1 of #1939).
+  (held, found) = splitHeld(branch, checkPackage(options.root, tree.directoriesProject), lines)
+  held.reportHeld(options)
   found.add runJobsType(options.root, tree, options.directoriesScoped(tree, tip))
   let jobs = tree.jobs(pathsPlanned(options.root, base, tip))
   found.add runJobsCi(options.root, tree, jobs)
+  found.add runCosts(getAppFilename(), options.root, base, jobs, commitsBranch(options.root, base))
   let (converted, unread) = checkConversions(options.root, tree, jobs.mapIt(it.directory))
   found.add converted
   unread.warn(options)
@@ -746,17 +771,33 @@ proc run(options: Options): int =
     found = tree.auditTree
     found.add findingsPruned(options.root, tree, options.baseOrDefault, rows_unread)
     rows_unread.reportUnread
-    # Runner holds as hook does, so check that reddens project lands once rest is clean.
-    let (held, own) = splitHeld(
-      options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)
-    )
-    held.reportHeld(options)
-    found = own
+    found = options.ownAfterHeld(tree, found)
+  of "check-package":
+    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    let tree = options.root.readTree
+    found = options.ownAfterHeld(tree, checkPackage(options.root, tree.directoriesProject))
   of "check-types":
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused
     let tree = options.root.readTree
     found = runJobsType(options.root, tree, options.directoriesScoped(tree))
+  of "check-costs":
+    if not options.isReadAll({Root, Base, All, FormFinding}, has_project = true):
+      return options.refused
+    let
+      base = options.baseOrDefault
+      jobs = options.jobsPlanned(options.root.readTree)
+    found = runCosts(
+      getAppFilename(), options.root, base, jobs, commitsBranch(options.root, base))
+  of "count-costs":
+    # Fails with reason alone on stderr, since `check-costs` runs it for each side and reads both.
+    if not options.isReadAll({Root}, has_project = true): return options.refused
+    let counted = countCosts(options.root, options.project.strip(chars = {'/'}))
+    if counted.failure.len > 0:
+      stderr.writeLine counted.failure
+      return 1
+    for line in counted.baseline.toLines: echo line
+    return 0
   of "check-scope":
     if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
     let base = options.baseOrDefault
@@ -1020,12 +1061,17 @@ proc run(options: Options): int =
     for line in failed.rendered(form, is_colored): stderr.write line & "\n"
     return if failed.len > 0: 1 else: 0
   of "list-projects":
-    if not options.isReadAll({Root, Base, All, Recent, Drive, Head, Node}, has_project = true):
-      return options.refused
+    if not options.isReadAll(
+      {Root, Base, All, Recent, Drive, Head, Costs, Node}, has_project = true
+    ): return options.refused
     let tree = options.root.readTree
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
     if options.is_head: jobs = tree.carryingOnly(jobs, VERB_HEAD)
+    if options.is_costs:
+      # Project whose branch drops its probes stays, since each one it drops is finding.
+      let (now, before) = jobsProbes(options.root, options.baseOrDefault, jobs)
+      jobs = jobs.filterIt(it in now or it in before)
     if options.is_node: jobs = jobs.filterIt(tree.directoriesNode([it.directory]).len > 0)
     echo render(jobs)
     return 0

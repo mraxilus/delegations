@@ -29,15 +29,16 @@
 ##     Change inside that folder, or to nimble file of its project, selects importer.
 ##     Importers of those are selected next, until none is added, since each compiles what it
 ##         imports (`importersByPath`).
-##     Knoller, crier and knower are imported projects: driver imports each, and knoller imports
-##         crier.
+##     Knoller, crier, knower and tallier are imported projects: driver imports each, and knoller
+##         imports crier.
 ##     Knower imports bouncer and driver's sources, so change to either selects knower.
 ##     Folder no importer imports, as its suites, reaches none.
 ##   Source that reads file as it compiles, by literal path, is reached by change to that file.
 ##     So change to `GUIDE.md` selects each project whose suite reads its samples.
 ##   Nothing selects every project.
 ##     Push run on `main` plans against push's own base, and weekly run against its window.
-##     So each compiles what changed and nothing else (CURATOR.md duty 11).
+##     So each tests what changed and nothing else (CURATOR.md duty 11).
+##     `check-package` takes no plan: it compiles every project beside rest (`package.nim`).
 ##     Contributor suite is contributor's to run, and static pass reads every project regardless.
 ##   Path inside no project, which no source imports or reads, selects nothing by itself.
 ##
@@ -53,7 +54,7 @@
 ##       Static pass still checks each stamp.
 ##   Cost: rot checker change brings to unchanged project is unseen until that project next changes.
 ##     So is rot from outside repository, such as runner image moving under pinned compiler.
-##     Weekly run compiles what merged inside its window, nothing more.
+##     Weekly run tests what merged inside its window, nothing more.
 
 {.experimental: "strictFuncs".}
 
@@ -92,6 +93,8 @@ const  #  List files whose change selects projects, and form of stamp that plan 
     ## List sources and nimble file of checker of identifiers knower imports by path.
   FILES_KNOWER* = [DIRECTORY_KNOWER & "/src", DIRECTORY_KNOWER & "/knower.nimble"]
     ## List sources and nimble file of log and scores of claims driver imports by path.
+  FILES_TALLIER* = [DIRECTORY_TALLIER & "/src", DIRECTORY_TALLIER & "/tallier.nimble"]
+    ## List sources and nimble file of profiler whose guard driver imports by path.
 
 
 type Job* = object  ## Define one project to compile, with compiler it pins.
@@ -208,6 +211,7 @@ func projectsTest*(
     DIRECTORY_CRIER & "/src": @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER],
     DIRECTORY_BOUNCER & "/src": @[DIRECTORY_KNOWER],
     DIRECTORY_KNOWER & "/src": @[DIRECTORY_DRIVER],
+    DIRECTORY_TALLIER & "/src": @[DIRECTORY_DRIVER],
     DIRECTORY_DRIVER & "/src": @[DIRECTORY_KNOWER],
   }.toTable,
 ): seq[string] =
@@ -219,7 +223,8 @@ func projectsTest*(
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
   ##     Each project whose source reads file that changed, as it compiles.
   ##     Importers of those, until none is added.
-  ##   `importers` defaults to driver importing knoller, crier and knower, and knoller crier.
+  ##   `importers` defaults to driver importing knoller, crier, knower and tallier.
+  ##     Knoller imports crier.
   ##     Knower imports bouncer, for TypeIDs of each row of log of claims.
   ##     Driver and knower import each other, as hook reads parse of blocks in knower.
   ##       Knower reads transcript and other modules of overseer, as `transcripts.nim`.

@@ -3,7 +3,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "68f7f33174fb195c357004b9ce96ef0b64b57f7d",
+      "commit": "6fb60d1040600f1dbc34401b5813ee4ba82f866d",
       "version": ""
     }
   },
@@ -14,9 +14,13 @@
     "#   .i `ricysoho` cu du le vasru po'u `contributor/bangu/ricysoho` ne'i le sorcu poi `Atlas` fukpi",
     "#   .i le nitcu cu cmene no vasru",
     "#   .i se ki'u bo le judri poi cnita cu selci'a sepi'o lo xance",
+    "#   .i le mintu sorcu cu vasru `crier` ji'a",
+    "#   .i `Atlas` cu fukpi pa sorcu pa roi po'o",
+    "#   .i se ki'u bo no drata nitcu cu cmene `crier`",
     "#   .i `--noNimblePath` rinka lo nu no nu zbasu cu pilno lo bakfu poi `nimble` punji le skami",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
+    "--path:\"dependencies/ricysoho/curator/crier/src\"",
     "",
     "",
     "############# begin Atlas config section ##########",
@@ -37,14 +41,14 @@
       "#   .i `atlas.lock` stodi le genturfa'i",
       "#   .i `atlas.config` cmene lo sorcu .e lo vasru poi le genturfa'i cu zvati ke'a",
       "",
-      "version = \"0.3.6\"",
+      "version = \"0.6.0\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Show tree of each lojban sentence while person writes it.\"",
       "license = \"Prosperity-3.0.0\"",
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"ricysoho#68f7f33174fb195c357004b9ce96ef0b64b57f7d\"",
+      "requires \"ricysoho#6fb60d1040600f1dbc34401b5813ee4ba82f866d\"",
       ""
     ]
   },

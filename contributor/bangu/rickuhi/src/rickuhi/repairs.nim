@@ -309,10 +309,11 @@ func isFaulty(sentence: Sentence): bool =
 func toSentence(nif: string): Sentence =
   ## Read leaves of text as one sentence, without words that CLL takes out of it.
   ##   Unread word before `su` stays, since `su` erases only what reads (19.13).
-  for node in nif.readModule:
-    if node.text.startsWith('.'): continue
+  let module = nif.readModule
+  for k in module.roots:
+    if module.text(k).startsWith('.'): continue
     var leaves: seq[TerminalNif]
-    discard node.toTree(leaves)
+    discard module.toTree(k, leaves)
     for leaf in leaves:
       if leaf.terminal == TERMINAL_ERASED: result.keepItIf(it.isUnread)
       if leaf.terminal notin TERMINALS_SILENT: result.add leaf

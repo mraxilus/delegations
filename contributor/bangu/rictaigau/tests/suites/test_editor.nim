@@ -15,7 +15,16 @@ from ricysoho/names import namePlace
 from ricysoho/samples import SAMPLES, TEXT_TALE
 from ricysoho/tanru import Reading, Refusal, readWord
 
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/reader_prose import
+    errorsMessage
 import ../../src/browser/editor
+
+
+type Shown = object  # pa selci'a be le calku
+  ## pa selci'a poi pa prenu cu viska ke'a ne'i `pages/editor.html`
+  text: string  ## le selci'a .a le selci'a be le ckaji poi pa prenu cu tcidu ke'a
+  caption: string  ## le cmene pe `Caption` .a lo kunti selci'a
+  is_named: bool  ## le dacti .a pa dacti poi vasru ri cu cusku le bangu be vo'a ta'i `lang`
 
 
 const  # lo stodi pe le cipra pe le papri
@@ -56,6 +65,11 @@ const  # lo stodi pe le cipra pe le papri
   DEFINITION_BA = "time tense relation/direction: will [selbri]; after [sumti]; " &
       "default future tense"
     ## le smuni be zo ba ne'i `cmavo.txt`
+  SHELL = staticRead("../../pages/editor.html")  ## le calku be le papri
+  UNITS = ["> 4 ms", "4 ms"]  ## lo namcu .e le gradu be ri cu mintu ne'i ro bangu
+  TAGS_VOID = ["br", "input", "link", "meta"]  ## lo dacti poi ponse no fanmo sinxa
+  COUNT_SHOWN_LEAST = 85
+    ## le traji cmalu klani be lo selci'a poi le cipra cu tcidu ke'a ne'i le calku to `IX.3` toi
   DEFINITION_ROI = "quantified tense; defaults to time tense"
     ## le smuni be zo roi ne'i `cmavo.txt` poi cmene no temci
     ##   .i le romoi pagbu be ri cu fanmo fi `tense` ji'a
@@ -94,6 +108,9 @@ const  # lo stodi pe le cipra pe le papri
     ##   .i ro tarmi be lo rafsi .e ro lerjo'e cu zvati pa lujvo to `CLL 4.5` .e `CLL 4.6` toi
   WORDS_UNSPLIT = ["bangu", "lo", "coi", "spageti", "djan", ""]
     ## lo valsi poi na lujvo gi'e se fendi no rafsi
+  RULES_WAITED = ["sentence", "bridi-tail", "sumti", "selbri", "relative-clause", "linkargs", "tag",
+      "quantifier", "free", "sumti-tail"]
+    ## pa javni ro klesi poi pa javni ka'e cfari ke'a .e pa javni poi no klesi cu mapti ke'a
   PARAGRAPHS_TEXT = [("", newSeq[Slice[int]]()), ("mi klama", @[0..7]), ("a\nb", @[0..2]),
       ("a\n\nb", @[0..0, 3..3]), ("a\n \t\nb", @[0..0, 5..5]),
       ("\n\na\n\n\n\nb\n\n", @[2..2, 7..7]), (" a\r\n\r\nb ", @[0..2, 6..7]),
@@ -117,6 +134,67 @@ func readOrdinal(text: string): Option[int] =
     number = number * 10 + digit
     words = words[2 .. ^1]
   if words.len == 0: some(number) else: none(int)
+
+
+func shownWords(shell: string): seq[Shown] =
+  ## ro selci'a be le calku poi vasru su'o valsi
+  ##   .i ti tcidu ro sinxa pa roi ta'i le porsi
+  ##   .i pa namcu .e pa sinxa cu na valsi
+  ##   .i `@WORKS@` .e ro simsa cu na valsi ki'u lo nu le minde cu basti ri
+  func attribute(tag, name: string): string =
+    ## le selci'a be le ckaji `name` .a lo kunti selci'a
+    let at = tag.find(" " & name & "=\"")
+    if at < 0: return ""
+    let start = at + name.len + 3
+    tag[start ..< tag.find('"', start)]
+
+  func worded(text: string): string =
+    ## `text` ta'i lo nu pa kunti lerfu po'o cu fendi re valsi
+    ##   .i `&mdash;` .e ro simsa cu cliva
+    var plain = text
+    while true:
+      let at = plain.find('&')
+      if at < 0: break
+      plain = plain[0 ..< at] & plain[plain.find(';', at) + 1 .. ^1]
+    plain.splitWhitespace.join(" ")
+
+  # pa prenu cu viska no lertai .e no samtci .e no pinka
+  var body = shell
+  for (opening, ending) in [("<!--", "-->"), ("<style", "</style>"), ("<script", "</script>")]:
+    while opening in body:
+      let at = body.find(opening)
+      body = body[0 ..< at] & body[body.find(ending, at) + ending.len .. ^1]
+  var
+    open: seq[tuple[name, caption: string, is_named: bool]]
+    at = 0
+  while at < body.len:
+    if body[at] != '<':
+      let
+        ending = if '<' in body[at .. ^1]: body.find('<', at) else: body.len
+        text = body[at ..< ending].worded
+      if open.len > 0 and open[^1].name != "kbd" and text notin UNITS and
+          not text.startsWith("@") and text.anyIt(it in Letters):
+        result.add Shown(text: text, caption: open[^1].caption,
+            is_named: open.anyIt(it.is_named))
+      at = ending
+      continue
+    let
+      ending = body.find('>', at)
+      tag = body[at + 1 ..< ending].splitWhitespace.join(" ")
+      name = tag.split(' ')[0]
+    at = ending + 1
+    if name.startsWith("/"):
+      while open.len > 0 and open.pop.name != name[1 .. ^1]: discard
+      continue
+    # `.page` cu vasru ro drata gi'e na jdice le bangu be pa pagbu
+    let is_named = tag.attribute("lang").len > 0 and "page" notin tag.attribute("class").split(' ')
+    for (shown, caption) in [("aria-label", "data-label"), ("placeholder", "data-hint"),
+        ("title", "")]:
+      if tag.attribute(shown).len == 0: continue
+      result.add Shown(text: tag.attribute(shown), caption: tag.attribute(caption),
+          is_named: false)
+    if name in TAGS_VOID or tag.endsWith("/"): continue
+    open.add (name, tag.attribute("data-caption"), is_named)
 
 
 func isDotted(token: string): bool =
@@ -143,6 +221,58 @@ suite "Internal: Editor":
       check CAPTIONS[label][Language.English].len > 0
       check CAPTIONS[label][Language.Lojban].len > 0
       check CAPTIONS[label][Language.English] != CAPTIONS[label][Language.Lojban]
+
+
+  test "Parser reads each Lojban text of tables, and each piece of each Lojban line code builds":
+    var texts, lines: seq[string]
+    for label in Caption: texts.add CAPTIONS[label][Language.Lojban]
+    for group in Group: texts.add KINDS[group][Language.Lojban]
+    for refusal in Refusal: texts.add REASONS_WORD[refusal][Language.Lojban]
+    for refusal in RefusalText: texts.add REASONS_UNIT[refusal][Language.Lojban]
+    for word in ["cu", "nu", "klama"]:
+      for (is_refused, is_deep) in [(false, false), (true, false), (false, true)]:
+        lines.add problemTitle(Language.Lojban, word, is_refused, is_deep)
+        lines.add removeLabel(Language.Lojban, word, is_refused)
+    for rule in RULES_WAITED:
+      for expected in [@["BRIVLA"], @["CMENE", "SE"], Selmaho.toSeq.mapIt($it)]:
+        lines.add waitedLine(Language.Lojban, [rule], expected)
+        lines.add unfinishedLine(Language.Lojban, "le", rule, [rule], expected)
+    for count in 0..2:
+      lines.add statusLine(Language.Lojban, count, count, count, count, count, some(count))
+      lines.add summaryLine(Language.Lojban, count, count)
+      lines.add [problemsLine(Language.Lojban, count), openLine(Language.Lojban, count),
+          waitingLine(Language.Lojban, count)]
+    for unit in ["klama", "se klama"]:
+      for name in [none(string), some("destination")]:
+        lines.add filled(Language.Lojban, "k", 1, 2, unit, "klama", name)
+        lines.add tagged(Language.Lojban, "fi", "fi lo zarci", 3, unit, name)
+        lines.add asPlace(Language.Lojban, "k", 1, 2, unit, "klama", name)
+    lines.add foundLine(Language.Lojban, 3, "fi lo zarci", "le cimoi stuzi be zo klama")
+    for text in texts & lines.mapIt(it.split(" · ")).concat:
+      checkpoint text
+      check errorsMessage(text).len == 0  # `Article XIII.10`
+
+
+  test "Shell takes each word it shows from table of captions, or names its language":
+    let shown = SHELL.shownWords
+    for item in shown:
+      checkpoint item.text
+      if item.caption.len > 0:
+        check item.text == CAPTIONS[parseEnum[Caption](item.caption)][Language.English]
+      else: check item.is_named  # `Article XIII.9`
+    check shown.len >= COUNT_SHOWN_LEAST
+
+
+  test "Page starts in language that person chose, else in first of browser that table holds":
+    check languageFirst("jbo", ["en-GB"]) == Language.Lojban
+    check languageFirst("en", ["jbo"]) == Language.English
+    check languageFirst("", ["fr", "jbo", "en"]) == Language.Lojban
+    check languageFirst("", ["fr", "EN-gb", "jbo"]) == Language.English
+    check languageFirst("", ["JBO-x-lojban"]) == Language.Lojban
+    check languageFirst("", ["fr", "de"]) == Language.English
+    check languageFirst("", []) == Language.English
+    check languageFirst("fr", []) == Language.English
+
 
   test "Each action has its own key, which no browser takes and no symbol of one system names":
     for action in Action:
@@ -255,11 +385,26 @@ suite "Internal: Editor":
           check stop.isNone or parts[0].contains("7")
     check statusLine(Language.English, 4, 1, 9, 5, 0, none(int)) ==
         "4 words · 1 bridi · 9 nodes · 5 bars"
+    check statusLine(Language.English, 1, 1, 1, 1, 1, none(int)) ==
+        "1 word refused · 1 word · 1 bridi · 1 node · 1 bar"
+    check statusLine(Language.English, 0, 0, 0, 0, 2, none(int)) ==
+        "2 words refused · 0 words · 0 bridi · 0 nodes · 0 bars"
     check statusLine(Language.Lojban, 4, 1, 9, 5, 1, some(6)) ==
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
 
-  test "Word between top bar and sheet stays, and other word scrolls to 72 px under top":
+  test "Sidebar takes height that browser tells, or half of page where keyboard tells nothing":
+    # pa jbobatke poi se cusku cu jdice le ni clani
+    for most in [500.0, 700.0, 900.0]:
+      for share in 1 .. 20:
+        let visual = most * float(share) / 20.0
+        check heightFree(visual, most, is_typing = false) == visual
+        let height = heightFree(visual, most, is_typing = true)
+        check height == (if visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most)
+        check height <= visual
+
+
+  test "Word between top bar and foot of view stays, and other word scrolls to 72 px under top":
     check scrollAbove(100, 130, 400).isNone
     check scrollAbove(64, 384, 400).isNone
     check scrollAbove(500, 530, 400) == some(428.0)
@@ -268,10 +413,10 @@ suite "Internal: Editor":
     check scrollAbove(63, 90, 400) == some(-9.0)
 
 
-  test "Each word that scrolls reaches one line above sheet and stays, over random places":
+  test "Each word that scrolls reaches one line above foot and stays, over random places":
     # ro valsi cu cmalu
     #   .i ro karda cu dizlo
-    #   .i se ki'u bo ro valsi cu ka'e zvati le gapru be le karda
+    #   .i se ki'u bo ro valsi cu ka'e zvati le gapru be le dizlo pe le se viska
     #   .i ro stuzi cu mulno namcu
     #   .i se ki'u bo le cipra cu ka'e kancu lo du'u dunli
     var
@@ -281,14 +426,14 @@ suite "Internal: Editor":
       let
         top = float(rng.rand(-200 .. 900))
         bottom = top + float(rng.rand(16 .. 40))
-        sheet = float(rng.rand(300 .. 700))
-        shift = scrollAbove(top, bottom, sheet)
-      checkpoint $(top, bottom, sheet)
+        foot = float(rng.rand(300 .. 700))
+        shift = scrollAbove(top, bottom, foot)
+      checkpoint $(top, bottom, foot)
       if shift.isNone:
-        check scrollAbove(top, bottom, sheet + float(rng.rand(0 .. 300))).isNone
+        check scrollAbove(top, bottom, foot + float(rng.rand(0 .. 300))).isNone
         continue
       lines.add top - shift.get
-      check scrollAbove(top - shift.get, bottom - shift.get, sheet).isNone
+      check scrollAbove(top - shift.get, bottom - shift.get, foot).isNone
     check lines.len >= COUNT_SCROLLED_LEAST
     check lines.allIt(it == lines[0])
 
@@ -410,11 +555,14 @@ suite "Internal: Editor":
     check examples(Language.English, ["KOhA", "CMENE", "BRIVLA"]) ==
         "a brivla, a name, or a word such as ko'a"
     check examples(Language.Lojban, ["SE", "BRIVLA"]) == "lo brivla .a zo se"
+    check examples(Language.Lojban, ["SE", "PU", "NA", "GOhA", "JAI", "ME", "NUhA"]) ==
+        "zo go'a .a zo jai .a zo me .a zo nu'a .a zo se .a lo drata"
 
   test "Plain name of rule follows its kind, with its article in English":
     check plain(Language.English, "bridi-tail") == some("a predicate")
     check plain(Language.English, "sumti-6") == some("an argument")
-    check plain(Language.Lojban, "sumti-6") == some("sumti")
+    check plain(Language.Lojban, "sumti-6") == some("lo sumti")
+    check plain(Language.Lojban, "relative-clause") == some("lo pagbu pe zo poi")
     check plain(Language.English, "sumti-tail") == none(string)
 
   test "Waited and unfinished lines name each plain rule once, then words parser can read":
@@ -430,7 +578,9 @@ suite "Internal: Editor":
         "Unfinished: lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
         "me, nu'a, se …"
     check unfinishedLine(Language.Lojban, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
-        "na mulno: zo le cfagau lo sumti gi'e denpa lo brivla"
+        "zo le cfagau lo sumti gi'e denpa lo brivla"
+    check waitedLine(Language.Lojban, ["bridi-tail"], ["BRIVLA", "SE"]) ==
+        "lo romoi mu'u lo brivla .a zo se"
 
   test "Problem of mock-up screen 3 waits for predicate, and raw line names word and rule":
     let stop = TEXT_PROBLEM.readTextMarked.tree.stop
@@ -470,7 +620,7 @@ suite "Internal: Editor":
         "In this text: sentence 3, in fi lo zarci, as x3 of klama: the origin"
     check foundLine(Language.English, 2, "", "") == "In this text: sentence 2"
     check foundLine(Language.Lojban, 1, "lo zarci", "") ==
-        "ne'i le se ciska: le pamoi jufra · lu lo zarci li'u"
+        "le pamoi jufra ne'i le se ciska · lu lo zarci li'u"
 
   test "UTF-16 count of each byte equals count that decodes each rune, over seeded texts":
     func unitsDecoded(text: string): seq[int] =
@@ -517,14 +667,12 @@ suite "Internal: Editor":
     check not isBridiPlace(ord(Basis.Clause))
     check not isBridiPlace(-1)
 
-  test "Key takes its name for assistive technology, and code of language takes its language":
+  test "Key takes its name for assistive technology":
     check ariaKeys(Action.Wider) == "Alt+ArrowUp"
     check ariaKeys(Action.Meaning) == "Alt+M"
     check ariaKeys(Action.Close) == "Escape"
     check ariaKeys(Action.Palette) == "/"
     check ariaKeys(Action.Keep) == "Control+S"
-    check toLanguage("jbo") == Language.Lojban
-    check toLanguage("en") == Language.English
 
   test "First gloss stops at first comma or semicolon of gloss, and gloss with one meaning stays":
     check glossFirst("tomorrow, the next day") == "tomorrow"
