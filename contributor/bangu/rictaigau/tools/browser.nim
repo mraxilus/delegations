@@ -60,7 +60,7 @@ import ricysoho/[layers, nif, prose, samples]
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/[browser_compile, lists]
 import ../src/browser/[draw, lessons]
-from ../src/browser/editor import partsLujvo, toParagraphs
+from ../src/browser/editor import CAPTIONS, Caption, Language, partsLujvo, toParagraphs
 import ./[drive, meanings, page]
 
 
@@ -68,6 +68,8 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   ROOT_SERVED = "build"
     ## lo vasru poi le sabji samtci cu sabji ke'a
     ##   .i ro datnyvei ne'i le vasru cu se sabji sepi'o lo judri be vo'a
+  MEANING_NONE = CAPTIONS[Caption.None][Language.English]
+    ## le selci'a poi le ctuca cu jarco ke'a va'o lo nu le liste cu vasru no smuni be pa valsi
   DIRECTORY_DRIVE = ROOT_SERVED / "drive"  ## lo vasru be ro samtci .e ro selci'a pe lo cipra
   DIRECTORY_LAYERS = DIRECTORY_DRIVE / "layers"
     ## lo vasru be lo se cipra pe le cipra pe lo linji
@@ -201,7 +203,7 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       spoken = occurrence.toSpoken
       is_signed = occurrence.sign.isSome
       meaning = found.getOrDefault(spoken)
-      gloss = if spoken in found and meaning.gloss.len > 0: meaning.gloss else: LESSON_NONE
+      gloss = if spoken in found and meaning.gloss.len > 0: meaning.gloss else: MEANING_NONE
       parts = if occurrence.reading.toGloss == "BRIVLA": partsLujvo(spoken) else: @[]
       glosses = parts.mapIt(found.getOrDefault(it).gloss)
       rows = if parts.len == 0: (if meaning.parts.len > 0: meaning.parts.split('+') else: @[])
@@ -215,7 +217,7 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       for other in occurrences:
         if other.sign != occurrence.sign: continue
         let word = other.toSpoken
-        lines.add word & " · " & (if word in found: found[word].gloss else: LESSON_NONE)
+        lines.add word & " · " & (if word in found: found[word].gloss else: MEANING_NONE)
     else: lines.add gloss
     result.add [if is_signed: text[occurrence.sign.get] else: occurrence.text,
         if is_signed: spoken & " · " & gloss else: gloss, rows.join(" | "), meaning.definition,
@@ -239,7 +241,7 @@ func kinded(text: string, found: OrderedTable[string, Meaning]): string =
     of Basis.Marker:
       let word = reading.occurrences[glosses.marking(bar.category, bar.first, bar.last)].toSpoken
       shown = if word in found: shownMarker(word, found[word].gloss, found[word].definition)
-          else: LESSON_NONE
+          else: MEANING_NONE
     of Basis.Own: discard
     result.add english & "\t" & shown & "\n"
 

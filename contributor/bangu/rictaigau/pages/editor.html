@@ -37,7 +37,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .work { flex: 1; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 30vh
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
-.text { font-size: 23px; }
+.text { position: relative; font-size: 23px; }
 
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
@@ -80,8 +80,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor { position: relative; min-height: 64px; padding-top: 4px; cursor: text;
   overflow-x: auto; border-radius: 6px; }
 .editor:focus, .editor:focus-visible { outline: none; }
-.editor.empty::before { content: attr(data-blank); position: absolute; left: 0; top: 4px;
-  font: 1em/1.3 var(--sans); color: var(--muted); pointer-events: none; }
+/* le selci'a pe le kunti tanxe cu bartu ri
+   .i ki'u bo le tanxe cu lojbo .i ku'i le selci'a cu pilno le bangu be le papri to `XIII.6` toi */
+.blank { position: absolute; left: 0; top: 4px; margin: 0; font: 1em/1.3 var(--sans);
+  color: var(--muted); pointer-events: none; }
+.editor:not(.empty) ~ .blank { display: none; }
 .editor .w { cursor: text; }
 /* ro valsi cu pa girzu be lo nu pixra
    .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
@@ -333,10 +336,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
     <article class="text" data-label="Text" aria-label="Text">
       <div class="editor no-gloss no-english" id="editor" lang="jbo" contenteditable="false"
         spellcheck="false" autocapitalize="off" autocorrect="off" role="textbox"
-        aria-multiline="true" aria-readonly="true" data-label="Typed" aria-label="Lojban text"
-        aria-describedby="status" data-blank="">@OPENED@</div>
+        aria-multiline="true" aria-readonly="true" aria-labelledby="typed"
+        aria-describedby="status">@OPENED@</div>
       <!-- le vi samtci cu se krasi `opening.nim` -->
       <script>@SCRIPT@</script>
+      <span id="typed" data-caption="Typed" hidden>Lojban text</span>
+      <p class="blank" data-caption="Blank">Type Lojban, or open the menu for a sample.</p>
       <p class="open-note" aria-live="polite"><span class="tag" lang="jbo">na mulno</span><span
         id="unfinished-text"></span></p>
       <p class="start" id="start"></p>
@@ -344,14 +349,13 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   </main>
 
   <!-- le selci'a poi pa samtci poi voksa cu cusku ke'a ca lo nu pa karda cu kalri -->
-  <p class="hidden-text" id="card-said" aria-live="polite" lang="en"></p>
+  <p class="hidden-text" id="card-said" aria-live="polite"></p>
 
-  <aside class="side" id="side" data-label="Lesson" aria-label="Meaning" lang="en">
+  <aside class="side" id="side" data-label="Lesson" aria-label="Lesson">
     <div id="lesson"></div>
-    <section class="structure" id="structure" data-label="Structure" aria-label="Structure"
-      lang="en" hidden>
+    <section class="structure" id="structure" data-label="Structure" aria-label="Structure" hidden>
       <div class="structure-top">
-        <div class="tabs" role="tablist" aria-label="View">
+        <div class="tabs" role="tablist" data-label="View" aria-label="View">
           <button type="button" role="tab" id="tab-boxes" aria-selected="true"
             aria-controls="view-boxes" data-caption="Boxes">Boxes</button>
           <button type="button" role="tab" id="tab-tree" aria-selected="false"
@@ -363,24 +367,25 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
       <div class="view boxes" id="view-boxes" role="tabpanel" aria-labelledby="tab-boxes"></div>
       <div class="view tree" id="view-tree" role="tabpanel" aria-labelledby="tab-tree" hidden></div>
       <pre class="view nif" id="view-nif" role="tabpanel" aria-labelledby="tab-nif" hidden></pre>
-      <nav class="trail" id="trail" aria-label="Path to the part under the cursor"></nav>
+      <nav class="trail" id="trail" data-label="Path"
+        aria-label="Path to the part under the cursor"></nav>
       <p class="hint" data-caption="StructureHint">Point at a box to mark its words in the text,
         and move the cursor in the text to mark its box. Each box gives its plain name first and its
         rule of CLL 21.1 after it.</p>
     </section>
   </aside>
 
-  <section class="frames" id="frames" data-label="ShowFrames" aria-label="Frame times" lang="en"
-    hidden>
+  <section class="frames" id="frames" data-label="ShowFrames" aria-label="Frame times" hidden>
     <div class="frames-top"><b data-caption="ShowFrames">Frame times</b><button type="button"
-      class="chip" id="frames-log" aria-pressed="false">log</button></div>
+      class="chip" id="frames-log" aria-pressed="false"
+      data-caption="FramesLogarithm">log</button></div>
     <canvas aria-hidden="true"></canvas>
     <div class="frames-legend"><span><span data-caption="FramesUnder">frames under</span>
       <span id="frames-span"></span></span><b id="frames-reading">&mdash;</b></div>
     <div class="frames-split">
       <div class="frames-row" id="frames-every"><span data-caption="FramesEvery">every frame</span
         ><span class="frames-bar"></span><b>&mdash;</b></div>
-      <div class="frames-row" id="frames-over"><span id="frames-over-name">over</span
+      <div class="frames-row" id="frames-over"><span id="frames-over-name"></span
         ><span class="frames-bar"></span><b>&mdash;</b></div>
       <div class="frames-row" id="frames-slowest"><span data-caption="FramesSlowest">slowest</span
         ><span class="frames-bar"></span><b>&mdash;</b></div>
@@ -402,8 +407,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 
   <div class="palette-back" id="palette-back" hidden>
     <div class="palette" id="palette" tabindex="-1" role="dialog" aria-modal="true"
-        data-label="Palette"
-      aria-label="Command palette" lang="en">
+      data-label="Palette" aria-label="Command palette">
       <label class="find-row"><svg width="18" height="18" viewBox="0 0 20 20"
         aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor"
         stroke-width="1.8"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.8"
@@ -472,13 +476,14 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
             <dt class="other"><kbd>Ctrl+↑</kbd> <kbd>Ctrl+↓</kbd></dt>
             <dd class="other" data-caption="Paragraphs">paragraph before or after</dd>
             <dt><kbd data-shortcut="Keep"></kbd></dt><dd data-caption="Keeps">keep this text</dd>
-            <dt><kbd data-shortcut="Bars"></kbd></dt><dd data-caption="ShowBars">Show bars</dd>
+            <dt><kbd data-shortcut="Bars"></kbd></dt>
+            <dd data-caption="ShowBars">Bars under each phrase</dd>
             <dt><kbd data-shortcut="Glosses"></kbd></dt>
-            <dd data-caption="ShowGlosses">Show glosses</dd>
+            <dd data-caption="ShowGlosses">Glosses under each word</dd>
             <dt><kbd data-shortcut="Classes"></kbd></dt>
-            <dd data-caption="ShowClasses">Show word classes</dd>
+            <dd data-caption="ShowClasses">Word classes</dd>
             <dt><kbd data-shortcut="Structure"></kbd></dt>
-            <dd data-caption="ShowSentence">Show structure</dd>
+            <dd data-caption="ShowSentence">Structure of this sentence</dd>
             <dt><kbd data-shortcut="Meaning"></kbd></dt>
             <dd data-caption="ShowMeaning">Meaning or role on each bar</dd>
             <dt><kbd data-shortcut="Lines"></kbd></dt>
