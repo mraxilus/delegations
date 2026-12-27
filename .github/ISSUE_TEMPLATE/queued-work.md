@@ -20,11 +20,16 @@ creates it, so a misspelling makes a second label that nobody filters on. -->
 an imperative, with no `type(scope):` prefix, which belongs to commits. One example is "Agree
 the vocabulary the project already speaks". -->
 
+## What it gains, and what it costs
+
+<!-- What gets better, and by how much where you know it. Then what it takes: the work, and what
+it makes worse. A small gain puts the work late in the queue, and never out of it. -->
+
 ## Why not now
 
-<!-- Blocked on something you name, outside the scope of the change that found it, or waiting
-on the Architect. This field keeps a queue from becoming a wish list. Work with no reason for
-the delay is work to do, rather than work to file. -->
+<!-- Blocked on something you name, outside the scope of the change that found it, behind work
+that gains more, or waiting on the Architect. This field keeps a queue from becoming a wish list.
+Work with no reason for the delay is work to do, rather than work to file. -->
 
 ## Where the record says more
 
