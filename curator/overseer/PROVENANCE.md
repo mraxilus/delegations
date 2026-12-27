@@ -2742,8 +2742,8 @@ where nothing holds it (#1949).
   the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
 - **A probe that does no work must fail its run**, where work leaves a trace that the program can
-  read. A probe of crier once rendered findings of the wrong group, and its count looked like any
-  other. So each file of probes checks what each one added, unless a probe rightly finds nothing.
+  read. A probe whose input another change empties would else get cheaper, which is no finding. So
+  each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
 - Unresolved: no check finds a project with no probes. It comes once each curator project has some,
