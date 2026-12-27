@@ -16,7 +16,7 @@
 import std/[algorithm, options, os, osproc, random, sequtils, sets, strutils, times, unittest]
 import ../../../overseer/src/[findings, overseer]
 import ../../../overseer/tests/suites/fixtures
-import ../../src/knower/[claims_log, claims_prior, claims_scores]
+import ../../src/knower/[blocks, claims_log, claims_prior, claims_scores]
 import ./fixtures_claims
 
 
@@ -187,8 +187,11 @@ suite "Rows that stay":
               claims = (if other.isSome: @[row, other.get] else: @[row])
               is_held = claims.isHeld(CUTOFF, prefixes)[0]
               is_settled = k == 1  # other row marks claim, by same marker, in other state
+              is_other_held = k in [2, 4]  # waits for resolver, or stands at cutoff, so stays
             if date.len != 10 or date >= CUTOFF or prefixes == @["s1/c".keyNamed]:
               check is_held  # may still change, or age reads no way
+            elif is_other_held:
+              check is_held  # other row of claim stays, so holds row of its call
             elif state == State.Waiting:
               check is_held == not is_settled  # waits until same marker marks claim again
             else:
@@ -202,23 +205,65 @@ suite "Rows that stay":
       by_resolver = rowDated("2026-01-02", State.Hit, "s1/c2/2/STATE_HIT/MARKER_RESOLVER")
       by_delegate = rowDated("2026-01-02", State.Hit, "s1/c2/2/STATE_HIT")
     check @[waiting, by_resolver].isHeld(CUTOFF, []) == @[false, false]
-    check @[waiting, by_delegate].isHeld(CUTOFF, []) == @[true, false]  # resolver still waits
+    check @[waiting, by_delegate].isHeld(CUTOFF, []) == @[true, true]  # call of waiting row stays
     check @[waiting, waiting].isHeld(CUTOFF, []) == @[true, true]  # wait twice settles none
 
 
-  test "row of call rolls by its own day, though other row of its call stays":
-    # Case as found: roll kept each call whole, so that tally kept mark of its lowest claim.
-    #   Mark went with its column (`D3 a`, `D4` of #1191), so each claim rolls on its own.
+  test "each row of call stays where one row of that call stays, by delegate and id of call":
+    # Table of spread joins figures of call from all its rows, so roll splits no call.
+    #   Same id of call of other delegate rolls on its own.
+    #   Claim that waits stays, so it holds its call, as review of #1258 asks.
+    #   Row of no key names no delegate, since key derives from delegate (#1442).
+    #     So it stays, and holds no call of `s4`, which rolls on its own.
+    var keyless = rowCall("2026-01-01", "s4", "toolu_4", 1)
+    keyless.delegate = TypeId[Delegate]()
     let
       waiting = rowDated("2026-01-01", State.Waiting, "s3/toolu_3/1/STATE_WAITING")
       rows = [
         rowCall("2026-01-01", "s1", "toolu_1", 1),
-        rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day alone
+        rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day, so holds row above
+        rowCall("2026-01-01", "s2", "toolu_1", 1),
+        rowCall("2026-01-01", "s1", "toolu_2", 1),
+        rowCall("2026-01-01", "s1", "toolu_2", 2),
+        rowDated("2026-01-01", key = "s1/c1/1/STATE_HIT"),
         waiting,  # no row settles it
         rowCall("2026-01-01", "s3", "toolu_3", 2),
+        keyless,
+        rowCall("2026-01-01", "s4", "toolu_4", 2),
       ]
-    check rows.isHeld(CUTOFF, []) == @[false, true, true, false]
-    check rows.isHeld(CUTOFF, ["s1/toolu_1/1".keyNamed]) == @[true, true, true, false]
+    check rows.isHeld(CUTOFF, []) ==
+      @[true, true, false, false, false, false, true, true, true, false]
+    check rows.isHeld(CUTOFF, ["s1/toolu_2/1".keyNamed]) ==
+      @[true, true, false, true, true, false, true, true, true, false]
+
+
+  test "roll leaves time and findings of each call that keeps row, so its spread reads same":
+    # Case as found in review of #1959: roll that split call kept its waiting claim alone.
+    #   Rows of its time and findings rolled, so table of spread read five calls and no time.
+    # Domain: calls with claim that waits, and calls that roll whole, of one kind and day.
+    func rowNumber(
+      call: string; position: int; unit: UnitNumber; text: string; outcome: float
+    ): Claim =
+      ## Build row of number of call, held, with its unit.
+      result = rowCall("2026-01-01", "s1", call, position, 0.9)
+      result.text = text
+      result.number = some(Number(low: 1, median: 5, high: 50, outcome: some(outcome), unit: unit))
+
+    var kept, rolled: seq[Claim]
+    for k in 1..3:
+      let call = "toolu_w" & $k
+      kept.add rowDated("2026-01-01", State.Waiting, "s1/" & call & "/1/STATE_WAITING")
+      kept.add rowNumber(call, 2, UnitNumber.Count, "The report ranks 1 to 50 findings.", 7)
+      kept.add rowNumber(call, 3, UnitNumber.Time, "The reviewer takes 1 to 50 min.", 12)
+      rolled.add rowNumber("toolu_r" & $k, 1, UnitNumber.Time, "The reviewer takes 1 to 50 min.",
+        40)
+    let
+      text = HEADER_LOG & (rolled & kept).mapIt(it.lineClaim & "\n").join
+      rest = textRolled(text, CUTOFF, [])
+      spread = rest.text.claimsLog.linesSpread
+    check rest.rolled == rolled.len
+    check spread == kept.linesSpread
+    check spread[^1].endsWith("| 3     | 12, 12, 12 min | 3       | 7, 7, 7  |")
 
 
   test "row whose day has form of date but names no day of calendar stays, as row of no day":

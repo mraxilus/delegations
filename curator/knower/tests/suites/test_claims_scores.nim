@@ -646,8 +646,7 @@ suite "lines of figures":
 
 
   test "each level of table of base rates counts lowest judgement of its call too (#1191)":
-    # Case as found: column `doubted` held one lowest claim of each call, and no level counted it.
-    #   Its rate mixed forms, so `D3 a` of #1191 dropped column, and each claim counts in its level.
+    # Each judgement counts in its level, as `D3 a` of #1191 rules.
     # Domain: call of several judgements, of one, tie at lowest figure, claim under 50%, and none.
     var
       number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)
