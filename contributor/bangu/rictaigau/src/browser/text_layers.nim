@@ -7667,14 +7667,13 @@ proc shownWithin(host, node: JsObject) {.importjs: "(function(h, n) { " &
 proc copied(text: cstring, caption: Caption)
 
 
-proc nearIn(nodes: seq[JsObject], low, high: float, is_across = false): Slice[int] =
+proc nearIn(nodes: seq[JsObject], low, high: float): Slice[int] =
   ## ro dacti pe `nodes` poi pencu le pagbu be le se viska be'o poi jbini `low` `high`
-  ##   .i ro dacti cu se porsi ta'i le clani .a le ganra
+  ##   .i ro dacti cu se porsi ta'i le clani
   ##   .i ti sisku ta'i lo nu fendi re roi ki'u lo nu le papri cu tcidu le kurfa be so'u dacti po'o
   proc edge(at: int, is_end: bool): float =
     let r = nodes[at].rect
-    if is_across: (if is_end: r.right else: r.left).to(float)
-    else: (if is_end: r.bottom else: r.top).to(float)
+    (if is_end: r.bottom else: r.top).to(float)
   var (a, b) = (0, nodes.len)
   while a < b:
     let middle = (a + b) div 2
@@ -7961,7 +7960,7 @@ proc piecesAsked() =
   let
     is_nif = IS_NIF_WANTED or (IS_STRUCTURE and TAB_SHOWN == "nif")
     is_tree = IS_STRUCTURE and TAB_SHOWN == "tree"
-  if DRAWING.isNil or IS_PIECE_PENDING or IS_DRAW_PENDING or IS_COMPOSING: return
+  if DRAWING.isNil or IS_PIECE_PENDING or IS_DRAW_PENDING: return
   if not (is_nif or is_tree): return
   # le gunka cu tcidu le ca selci'a pu lo nu le gunka cu zbasu da
   #   .i ji'a le papri poi le gunka be ke'a cu fliba cu tcidu ta'i vo'a pu lo nu ri zbasu da
