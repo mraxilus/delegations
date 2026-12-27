@@ -361,6 +361,11 @@ ni'o `initReaderLive` zbasu lo mivyselci'a tcidu noi tcidu ro selci'apau ca lo n
 
 ni'o `push` cu tcidu lo selci'a .a lo slaka poi la tsicrepu cu ciska ke'a
 
+ni'o `replace` cu basti pa pagbu be pa selci'a poi `finish` pu tcidu lo fanmo be ke'a
+  .i ro jufra poi na cenba cu na se tcidu za'u re'u
+  .i va'o lo nu `finish` pe le cenba cu mleca lo ni le selci'a cu clani kei `push` cu bilga lo ka
+      tcidu le selci'a poi se lidne ri
+
 ni'o ro cenba pe `push` jarco lo stuzi poi le selci'a be fi `NIF` cu selka'a bu'u ke'a ku'o .e lo
     stuzi poi le katna cu cfari bu'u ke'a ne'i lo jboselci'a
   .i ba bo le cenba cu jarco lo jgena poi selbe'i .e lo rebla
@@ -480,8 +485,9 @@ ni'o lo minde po'u `javascript` zbasu `build/ricysoho.js` noi samtci be fi `Java
 - ny.mai `parseLojbanToNif(text)` jarco lo selci'a be `toNif` ta'i lo porsi be lo lerfu gi'e jarco
       `null` va'o lo nu le selci'a cu se to'e curmi
 - ny.mai `parseLojbanLive()` jarco lo mivyselci'a tcidu
-  .i `push(piece)` .e `finish()` pe le tcidu cu jarco lo nupre be lo cenba po'u
-      `{at, start, text, tail}` noi `push` jarco ke'a ne'i `Nim`
+  .i `push(piece)` .e `rewind(at)` .e `replace(first, last, piece)` .e `finish()` pe le tcidu cu
+      jarco lo nupre be lo cenba po'u `{at, start, text, tail, finish}` noi `push` jarco ke'a ne'i
+      `Nim`
   .i `nif()` pe le tcidu cu jarco lo nupre be lo selci'a be fi `NIF` ca
 
 ni'o lo mivyselci'a tcidu cu tcidu ne'i lo gunka va'o lo nu lo papri cu dunda pa gunka
