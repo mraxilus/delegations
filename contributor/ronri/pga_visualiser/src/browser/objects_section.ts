@@ -252,6 +252,13 @@ function indexHeld(): number {
 
 function heightOf(key: string): number { return heights_row.get(key) ?? PIXELS_ROW_ESTIMATE; }
 
+/** Forget rows of last scene, whose handles name other objects once another one stands. */
+function forgetRows(): void {
+  // Row left open would else keep height of its form, for object far down list of next scene.
+  heights_row.clear();
+  signatures_row.clear();
+}
+
 let is_list_shown_last = false; // Whether list stood in view at last refresh.
 function refreshObjectsUI() {
   // **Closed section builds nothing, and catches up when it opens.** Count in header is.

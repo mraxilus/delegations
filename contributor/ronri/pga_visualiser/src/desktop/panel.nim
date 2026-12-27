@@ -942,7 +942,8 @@ proc layoutRows(
     for stamp in panel.stamps_row.mitems:
       if stamp.isSome: stamp = some(STAMP_STALE)
   panel.count_rows_laid = 0
-  var y = top
+  # Walk by heights of last frame too, since page picks by those which rows it reads.
+  var (y, y_last) = (top, top)
   for position in countdown(panel.count_shown - 1, 0):
     let
       handle = panel.handles_shown[position]
@@ -954,7 +955,9 @@ proc layoutRows(
       panel.heights_row[handle] = HEIGHT_ROW_ESTIMATE
     let
       height_last = rule + float(panel.heights_row[handle])
-      is_near = y + height_last >= column.top - height_view and y <= column.foot + height_view
+      is_near =
+        y_last + height_last > column.top - height_view and y_last < column.foot + height_view
+    y_last += height_last
     if not is_open and not is_measured and (is_near or panel.is_list_whole):
       panel.measureRow(scene, handle, column.width)
       if y + height_last <= column.top:
@@ -2770,7 +2773,9 @@ proc layoutMessage*(panel: var Panel, now: float) =
 func startAfresh(panel: var Panel, scene: Scene, camera: Camera, history: var History) =
   ## Drop each pick, edit and step of undo, once another scene stands in place of last one.
   ##   Each names object by its handle, and same handle holds another object now.
-  ##   Page drops same three around `nimSceneClear` and `nimLoadDemo`.
+  ##     So does height of each row, which is read again as reader comes near it.
+  ##   Page drops same ones around `nimSceneClear` and `nimLoadDemo`.
+  reset(panel.stamps_row)
   panel.selection.clear()
   panel.hideSelectionMenu()
   panel.session = none(EditSession)
