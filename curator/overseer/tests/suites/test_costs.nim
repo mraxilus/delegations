@@ -103,6 +103,18 @@ suite "Costs beside base":
     check toCosts("Hint: used config\n" & text(costs) & "cost\tshort\n") == costs
 
 
+  test "output of counts that ends before its last line gives no counts":
+    # Case: full disk cut output of run at 65,536 bytes, while run ended with 0 (review of #1971).
+    #   Domain: whole output, and output cut after each of its lines, and inside last one.
+    let whole = text([cost("read of probes", 27, 3), cost("join of shapes", 40)])
+    check whole.toCounted.failure == "" and whole.toCounted.baseline.costs.len == 2
+    let lines = whole.strip.splitLines
+    for count in 0..<lines.len:
+      check lines[0..<count].join("\n").toCounted.failure.len > 0
+    check whole.strip[0..^2].toCounted.failure.len > 0
+    check text([]).toCounted == Counted()  # project whose probes all went holds none
+
+
   test "probe that costs more is named once, with each count that rose":
     let
       before = [cost("read of probes", 27, 3), cost("join of probes", 40)]
