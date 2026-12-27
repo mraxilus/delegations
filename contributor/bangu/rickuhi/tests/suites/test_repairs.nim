@@ -24,6 +24,8 @@ const  #  Bound texts and samples.
   SEED = 0
   TEXTS_DAMAGED = 12  ## Count damaged sentences for each kind of damage.
   TEXTS_QUOTING = 5  ## Count those that hold quotation of `zoi` too.
+  TEXTS_PARTED = 25  ## Count texts of two damaged sentences.
+  COUNT_PARTED_LEAST = 5  ## Require as many of those where both have fault.
   QUOTATION = "la'o gy a B gy"  ## Give quotation that takes place of word in those.
   LENGTH_DAMAGED = 7  ## Bound words of sentence to damage, since search grows with them.
   CLASSES_ERASING = ["FAhO", "SA", "SI", "SU"]  ## List classes that hide fault, so none repairs it.
@@ -1069,3 +1071,18 @@ suite "Internal: Laws of Repairs":
         inc count
         checkpoint text
         check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+
+
+  test "Parts of live text hold faults of whole text, over pairs of damaged sentences":
+    let sentences = sentencesShort()
+    var count = 0
+    for _ in 1..TEXTS_PARTED:
+      let
+        pair = newSeqWith(2, sentences.sample.damaged(sentences.sample, rand(Damage)))
+        text = pair.join(" .i ")
+        faults = text.faultsText
+      checkpoint text
+      check text.faults(text.readTextParts.reading.toNifParts) == faults
+      if faults.len > 1: inc count
+    checkpoint $count
+    check count >= COUNT_PARTED_LEAST

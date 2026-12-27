@@ -225,6 +225,9 @@ suite "Internal: Sentences Before":
       check MARK_ERROR notin nif
       check nif.sentences == sentences
       check nif.references({KindPronoun.Utterance}) == written.references
+      let nif_parts = written.text.readTextParts.reading.toNifParts
+      check nif_parts.sentences == sentences
+      check nif_parts.references({KindPronoun.Utterance}) == written.references
       for reason in written.reasons: inc counts[reason]
     checkpoint $counts
     for reason in Reason: check counts[reason] >= COUNTS_LEAST[reason]
