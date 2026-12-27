@@ -6494,7 +6494,7 @@ proc runSuite() {.async.} =
 
   # le liste cu ralte no nu gunka poi fasnu ca lo nu ri ganlo
   #   .i ji'a ri na ralte le gunka be le pixra poi ri binxo lo ganlo ca ke'a
-  #   .i ki'u bo le temci be di'u pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
+  #   .i ki'u bo le temci be le mintu pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
   curveTimed()
   let
     calls_before = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
