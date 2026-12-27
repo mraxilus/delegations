@@ -1243,12 +1243,10 @@ func stopSeen(model: Model, unit: Unit): (int, int, bool) =
   let
     near = model.stopNear(unit.s)
     size = unit.e - unit.s
-  if near < 0: return (size + 1, -1, false)
+  if near < 0 or model.isAfter(near, unit): return (size + 1, -1, false)
   template stop: untyped = model.stops[near]
   # pa kunti stuzi cu ka'e cfari bu'u le fanmo be `unit` to `linesBetween` toi
-  let
-    at = if model.isAfter(near, unit): size + 1 else: min(stop.at - unit.s, size + 1)
-    opened = stop.opened - unit.s
+  let (at, opened) = (min(stop.at - unit.s, size + 1), stop.opened - unit.s)
   (at, if stop.is_open and opened in 0..<size: opened else: -1, stop.is_open and at in 0..<size)
 
 
