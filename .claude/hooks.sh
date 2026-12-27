@@ -30,7 +30,9 @@
 #   Build writes beside binary, then renames, so no hook runs half-written file. Directory lock
 #   lets one build run while concurrent hook runs binary it finds; lock older than ten minutes
 #   is one that killed build left.
-#   Cost: one `git rev-parse` per hook, and about five seconds of build where key moved.
+#   Cost: one `git rev-parse` per hook, and 7 to 12 seconds of build where key moved.
+#     Build with no cache takes 26 seconds, near 30 that Claude Code gives hook of prompt.
+#     So settings give that hook 600, as they give `start`, and as each other one has by default.
 #   Cost: binary built from tree with uncommitted edits keeps them under key of HEAD.
 #   Cost: checker bug committed in this checkout reaches next hook; checker work in worktree
 #     leaves hooks of main checkout as they were.
