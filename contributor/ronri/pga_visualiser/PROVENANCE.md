@@ -183,7 +183,9 @@ rather than the bytes that the sentence names. A control that the window explain
 not is a gap to close, and not a design choice.
 
 A control whose face is a mark, or a word shorter than what it does, has a `Say` key. That is the
-name that a screen reader says. A control whose word says enough has none.
+name that a screen reader says. A control whose word says enough has none. Each button of a row
+names its object too, by `actSaid`, since the ear meets the button apart from its row. A basis
+element is `e 4 1` to the ear, by `basisSaid`, and an operation is its name.
 
 **The application names itself once.** `NameTitle` reads `PGA Visualiser`, and both front-ends take
 it. The caption of the window is `captionWindow`, which reads the catalogue. A law requires that
@@ -212,7 +214,8 @@ own row. On koch's compiler, `nim check` of the driver reaches no module under `
 
 Verified by driven check: the language on the root and on each outermost element, no box that cuts,
 and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
-second language reads, and what a screen reader says.
+second language reads, and how a screen reader pronounces these words. What the browser tells it is
+compared with the window (Words said aloud).
 
 ## Two front-ends, one product
 
@@ -230,7 +233,7 @@ listed name that both hold, or neither, fails too. So the list cannot outlive it
 
 Each reason of `ALONE` holds because one side has nothing to show, or shows it another way:
 
-- a browser has work, memory and files of its own, and speaks to a screen reader;
+- a browser has work, memory and files of its own;
 - the window has a frame loop, arenas and file paths of its own, and counts its copies;
 - the window writes its figures in place, by routines of its own, where the page takes text.
 
@@ -353,11 +356,15 @@ and each side finds them in its own log. So the script holds no place and no nam
 page walks it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`.
 Both run on a simulated clock, at 1440 by 900 pixels.
 
-Each side then writes two things for each state, and both are compared:
+Each side then writes three things for each state, and all are compared:
 
 - **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
   It also names the shape of the pointer. `compareState` allows half a pixel, because each side
   tells where it laid a thing, before that goes to whole pixels.
+- **What each control says**: role, name, value, states and description. The page asks the browser
+  itself for them (`sayControls`), because the rules for a name are the browser's. The window says
+  them where it lays a control out (`controls.say`). A control that says no name fails too, on
+  either side (Words said aloud).
 - **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
   curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
   where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
@@ -469,7 +476,7 @@ rule for each pair of printable letters around it, read off Chromium 161 on 2026
 **It draws each letter, box and line by the rules of the browser** (Ink of the window).
 
 **Both draw their tooltips themselves**, at `pointTipBeside`, after `MILLISECONDS_TIP` of rest. The
-page takes the `title` of an element, which a screen reader still reads, and puts it back after.
+page takes the `title` of an element, which a screen reader reads too, and puts it back after.
 Rejected: the tooltip of the browser, whose look the system decides.
 
 **A number field works alike on both.** A drag along it moves the number, a click opens it for
@@ -520,6 +527,26 @@ stood before these:
 
 The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
 
+
+## Words said aloud
+
+**Each control says one thing to the eye and to the ear.** In the window, the routine that draws a
+button, a switch or a field shows its tooltip and says it. What the panel draws itself calls `say`
+beside its press. On the page the `title` is both the tooltip and the description. The page takes
+that `title` away while the tooltip shows, so it writes the words as `aria-description` meanwhile.
+
+- The window says nothing yet to a screen reader itself: `gui.say` writes to the log alone
+  (repository issue 1897). A frame without a log composes no such words.
+- The value of a number is the text of its field. The browser gives its own log a rounded one, as
+  0.0799999982 for 0.08, so the walk reads the field.
+- A group says what its controls share: the arity, the coefficients, the motor and the sizes of the
+  demo. So a coefficient alone says its basis element.
+- A name on the page comes from the catalogue by `aria-label`, and never from a `<label>`. A press
+  on a `<label>` moves the focus to its field, and the window has no such press.
+
+*Checked.* Verified by the walk of both front-ends, which compares each control in each state. The
+suite holds the comparison to a role, a name, a state and a description that part. **Unverified**: a
+real screen reader.
 
 ## Scale of the screen
 
@@ -1750,8 +1777,10 @@ pictures: 115 at scale 1, and 12 each at 1.25 and 1.5. Wine drew through Mesa 25
 A saved scene loads from a path of 258 bytes with letters past ASCII. Verified by a break on
 purpose: with paths cut at 255 bytes, `--drive-load` fails.
 
-**Unverified**: Windows itself. No run here had its own driver of a graphics card, its dialogs for a
-file or its scale of the screen. The program is not signed, so Windows can warn before it starts.
+**Windows itself runs it.** The Architect ran it on Windows 11 on 2026-12-27, on the driver of a
+graphics card. A picture from there shows the demo of 5,038 objects, so 54,520 vertices. It ran at
+160 frames a second, which is the cap of that machine. **Unverified**: its dialogs for a file and
+its scale of the screen. The program is not signed, so Windows can warn before it starts.
 
 *Limits.* No runner runs either verb, because the compiler and Wine take 1.1 GB of its disk.
 `PACKAGES_SYSTEM_WINDOWS` names them.
@@ -6347,8 +6376,9 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Mesa 25.2.8 reads it,
   and the reference compiler of GLSL accepts all nine shaders (glslang 15.1.0, 2026-12-27).
   Expected, 95%: each vendor driver does too (Shader sources).
-- What does it cost the window to speak to a screen reader, as the page does? Unknown. Dear ImGui
-  tells the system nothing of its controls (One look of both front-ends).
+- What does a real screen reader say of the window on Windows? Unknown. A prototype outside the tree
+  spoke on Linux, and Wine showed nothing of it (repository issue 1897, Words said
+  aloud).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 
