@@ -240,6 +240,16 @@ suite "NIF data format, version 2027":
 
 
 
+  test "String literals: reader gives back each byte of text that writer spells as literal":
+    for c in '\0'..'\255':
+      let
+        text = "a" & c & "b"
+        module = (VERSION & "\n(a " & text.toLiteral & ")\n").readModule.nested
+      checkpoint $ord(c)
+      check module[1].children[0].text == text  # `String literals` .e `Control characters`
+    check "mi klama #1 :ko".toLiteral == "\"mi klama #1 :ko\""  # `Control characters`
+
+
 suite "Internal: NIF":
   test "Reader reads each tree of corpora back from its NIF text, and rebuilds it whole":
     var

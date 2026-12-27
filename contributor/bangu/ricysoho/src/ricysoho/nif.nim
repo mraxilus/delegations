@@ -17,6 +17,7 @@
 ##   | `toNifParts`  | lo selci'a be fi `NIF` be'o poi vasru lo jgena pe ro pagbu          |
 ##   | `shifted`     | `NIF` poi pa namcu cu se jmina ro stuzi pe ke'a                     |
 ##   | `addShifted`  | le jalge be `shifted` be'o poi se jmina pa lerpoi                   |
+##   | `toLiteral`   | pa selci'a ta'i lo lerpoi pe `NIF`                                  |
 ##   |---------------|---------------------------------------------------------------------|
 ##
 ## ni'o `(.nif27)` noi minde cu krasi lo selci'a be fi `NIF` gi'e se lidne no stuzi
@@ -265,6 +266,12 @@ func escaped(text: string, is_identifier: bool): string =
     else:
       result.add '\\'
       result.add toHex(ord(c), 2)
+
+
+func toLiteral*(text: string): string =
+  ## ciska pa selci'a ta'i lo lerpoi pe `NIF`
+  ##   .i pa drata selgu'a poi ciska `NIF` cu pilno ri to `#1605` toi
+  '"' & escaped(text, is_identifier = false) & '"'
 
 
 func tag(name: string): string =
