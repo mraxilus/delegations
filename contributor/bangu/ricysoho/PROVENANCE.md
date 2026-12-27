@@ -4956,8 +4956,31 @@ ni'o le mlana cu se stuzi fi le gapru be le se viska
   .i ki'u bo le jbobatke pe pa fonxa cu gapru le dizlo
   .i le samtci pe pa papri cu cusku le stuzi je clani be le se viska ta'i `--view-top` .e
       `--view-height`
+
+ni'o **`fit` pe `viewport.nim` cu ciska le re namcu ca ro lo nu le se viska cu cenba**
+    Verified by `browser/suite_side.nim`.
+  .i re papri cu nitcu le samtci to `#1920` toi
+  .i pa papri poi no da se ciska ne'i ke'a cu nitcu `STYLE_SIDE` po'o
+  .i se ki'u bo le samtci cu sepli `style.nim`
+  .i `visualViewport` cu cusku le se viska
+  .i ku'i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
+  .i se ki'u bo `heightFree` cu smadi lo du'u le jbobatke cu gapru le xadba
+      Verified by `suites/test_viewport.nim`.
+  .i le nu smadi cu se srana pa skami poi lo degji cu jitro ke'a po'o gi'e temci le nu pa dacti poi
+      se ciska ne'i ke'a cu cpacu le batke
+  .i jdima fa lo nu le mlana cu tordu ji'a va'o lo nu le prenu cu ponse pa jbobatke poi na zvati le
+      skami
+  .i va'o lo nu le prenu pu barda pixra le papri ta'i lo degji kei le mlana cu cpana le mulno se
+      viska
+  .i ki'u bo da'i pa mlana poi jersi `visualViewport` cu mipri le se barda pixra
+  .i le mlana cu cenba ba lo nu pa nu samcu'a cu mulno
+  .i ki'u bo pa degji cu vimcu le cuxna pe pa batke le selci'a pu lo nu samcu'a
+  .i da'i le batke cu muvdu gi'e se ki'u bo cpacu no nu samcu'a
   .i no fonxa poi ponse lo jbobatke cu cipra la'e di'u
-  .i le cipra cu punji le re namcu po'o
+  .i ki'u bo le cipra cu galfi `visualViewport` ta'i vo'a
+  .i la rictaigau cu ralte pa drata samtci poi muvdu ji'a pa valsi poi se cuxna to `#1928` toi
+  .i se to'e cuxna fa lo nu `fit` cu cusku ro cenba fi le papri
+  .i ki'u bo no papri pu cpedu la'e di'u
 
 ni'o no nu gasnu cu galfi le ni le mlana cu ganra
   .i le ni le canko cu ganra po'o cu jdice ri

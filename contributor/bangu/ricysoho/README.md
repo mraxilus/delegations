@@ -714,12 +714,13 @@ ni'o lo minde po'u `javascript` zbasu lo selci'a tcidu .e lo mivyselci'a tcidu
       gi'e cipra lo jdice be le mupli pe `Tatoeba` be'o .e lo selci'a be fi `NIF` pe lo mivyselci'a
       ne'i lo gunka .e lo cilta pe lo papri
 
-ni'o vo drata datnyvei cu sidju lo papri poi pixra lo tricu
+ni'o mu drata datnyvei cu sidju lo papri poi pixra lo tricu
   .i `ricysoho/layers` cu gunma lo jgena pe le tricu ta'i lo linji poi zvati lo cnita be lo valsi
   .i `ricysoho/samples` cu ralte lo mupli selci'a poi ro lojbo papri cu jarco ke'a to `#1605` toi
   .i `ricysoho/style` cu ralte le tarmi be ro lojbo papri ta'i `CSS`
   .i `ricysoho/terms` cu ralte le cmene be ro klesi be lo linji .e ro krinu be lo nu to'e curmi
-  .i `ricysoho` cu benji no le vo datnyvei
+  .i `ricysoho/viewport` cu punji pa mlana le gapru be le jbobatke pe pa fonxa
+  .i `ricysoho` cu benji no le mu datnyvei
   .i la rictaigau cu pixra lo linji ne'i lo papri poi lo prenu cu ciska ne'i ke'a
 
 ni'o lo cipra cu cipra lo du'u ro pagbu cu mapti `CLL`
