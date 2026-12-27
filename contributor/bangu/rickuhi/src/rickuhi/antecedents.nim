@@ -470,8 +470,9 @@ func references*(nif: string, kinds = {KindPronoun.Ri}): seq[Reference] =
   var
     search = Search(kinds: kinds, rooms: @[Room()])
     trees: seq[Node]
-  for node in nif.readModule:
-    if not node.text.startsWith('.'): trees.add node.toTree(search.terminals)
+  let module = nif.readModule
+  for k in module.roots:
+    if not module.text(k).startsWith('.'): trees.add module.toTree(k, search.terminals)
 
   # Tell speech from writing by whole text, since one `ni'o` can stand before first syllable.
   let is_spoken = search.terminals.anyIt(it.words.anyIt(it.leaves.len > 0))
