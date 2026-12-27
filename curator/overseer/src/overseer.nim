@@ -18,8 +18,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, sequtils, sets, strutils, tables]
+import std/[options, os, sequtils, sets, strutils, sugar, tables]
 import ../../knoller/src/knoller
+from ../../knoller/src/knoller/pools import mapParallel
 import ./[
   checker, citations_rule, citations_section, coverage, dependencies, domains,
   duplicates, english, fences_charter, findings, font_families, form, glossary, idioms, imports,
@@ -31,8 +32,23 @@ from ../../knower/src/knower import checkCap, checkFormLog, folderLog, isLog, ro
 export layout.Entry, layout.directoriesProject, layout.Tree
 
 
-type RowUnread* = tuple[path, named: string]
-  ## Define `Pruned` row shallow clone cannot read: its record, and commit it names.
+type
+  RowUnread* = tuple[path, named: string]
+    ## Define `Pruned` row shallow clone cannot read: its record, and commit it names.
+
+  Context = object  ## Define what check of one file reads beside that file.
+    directories: seq[string]  ## List folder of each project.
+    paths: HashSet[string]  ## Hold path of each file of tree.
+    glossaries: seq[(string, string)]  ## Pair path of each glossary of rules with its text.
+    terms: Table[string, seq[string]]  ## Hold terms of each glossary, by its folder.
+    stamp: string  ## Hold stamp of rules of tree.
+
+  JobFile = object  ## Define one file to check, on thread that reads both in place.
+    entry: ptr Entry
+    context: ptr Context
+
+  FindingsFile = object  ## Define findings of one file, in parts that report keeps apart.
+    text, names, waits: seq[Finding]
 
 
 func documents(tree: Tree, paths: openArray[string]): seq[string] =
@@ -198,12 +214,81 @@ proc findingsLock(tree: Tree, directories: openArray[string]): seq[Finding] =
       result.add checkCommitsLock(path_nimble, lock, nimble)
 
 
+func isGlossary(path: string, directories: openArray[string]): bool =
+  ## Decide whether path is glossary of rules: that of root, or one at root of project.
+  path == GLOSSARY_ROOT or directories.anyIt(path == it & "/" & GLOSSARY_ROOT)
+
+
+proc checkFile(job: JobFile): FindingsFile {.gcsafe.} =
+  ## Run each check that reads one file at time, over file of registered kind.
+  ##   It writes nothing that other thread reads, so files share cores (`pools.nim` of knoller).
+  ##     Compiler checks it (`gcsafe`), and pointers are to what no thread writes meanwhile.
+  template e: untyped = job.entry[]
+    ## Alias entry, since `let` would copy its text.
+  template context: untyped = job.context[]
+    ## Alias context, since `let` would copy it.
+  if e.path.isGlossary(context.directories): result.text.add checkGlossary(e.path, e.content)
+  let rule = e.kind.get.rule
+  result.text.add checkForm(e.path, e.content, rule)
+  if rule.is_prose: result.text.add checkProse(e.path, e.content, rule.syntax)
+  result.text.add checkJustification(e.path, e.content, rule)
+  if e.kind.get == Kind.Markdown:
+    result.text.add checkEnglish(e.path, e.content, e.path.termsPath(context.terms))
+    # Charter teaches by fences of Nim, so checks of Nim source read each (`D2 a` of #1192).
+    if e.path in RULES: result.text.add checkFencesCharter(e.path, e.content)
+    # Root files and curator records are held to glossary's people words.
+    #   Contributor prose is its own, and glossary itself lists words it avoids.
+    let is_governed = '/' notin e.path or e.path.startsWith(CURATOR & "/")
+    if is_governed and not e.path.endsWith("GLOSSARY.md"):
+      result.text.add checkWordsPeople(e.path, e.content)
+  if e.path in PATHS_PROMPT: result.text.add checkPrompt(e.path, e.content)
+  # Constitution opens each start through import of `CLAUDE.md`, so it holds cap of its own.
+  if e.path == PATH_CONSTITUTION: result.text.add checkSizeConstitution(e.path, e.content)
+  # Each file of log of claims reads as figures read it (#1049).
+  if e.path.isLog: result.text.add checkFormLog(e.path, e.content)
+  # Checker's own project names these families as data and carries fixture pages.
+  #   So it would report itself.
+  #   It holds no presentation target of its own to check.
+  #   Paths of one machine it names as fixtures, for same reason.
+  if not e.path.startsWith(DIRECTORY_DRIVER & "/"):
+    result.text.add checkFontFamilies(e.path, e.content)
+    if e.kind.get != Kind.Markdown: result.text.add checkPathsMachine(e.path, e.content)
+  if rule.has_guide:
+    result.text.add checkIdioms(
+      e.path, e.content, e.kind.get.dialect, e.path.nimbleProject).toFindings
+  for directory in context.directories:
+    if e.path == directory & "/PROVENANCE.md":
+      result.text.add checkProvenance(e.path, e.content, context.stamp)
+      result.text.add checkCitations(
+        e.path, e.content, directory & "/" & DIRECTORY_TESTS & "/", context.paths)
+      result.text.add checkRecord(e.path, e.content)
+
+  # Names: every Nim file is held to words glossaries admit, root and its own project.
+  #   Acronyms are among them, which knoller reads no glossary for.
+  #   Binding of entry block is its own rule.
+  #   So is prefix call of verb of generation (V.3, STYLE.md §5).
+  if e.kind.get in [Kind.Nim, Kind.NimScript, Kind.Nimble]:
+    let exempt = context.glossaries.exemptions(e.path)
+    result.names.add toFindings(checkNames(e.path, e.content, exempt))
+    result.names.add toFindings(checkBlockEntry(e.path, e.content))
+    result.names.add toFindings(checkGenerations(e.path, e.content))
+    result.names.add checkAcronyms(e.path, e.content, exempt)
+
+  # Fixed waits: drive code of every project, checker's own included.
+  #   Its suite holds names as strings, which Nim source is read without.
+  if e.path.isCodeDrive(context.directories):
+    result.waits.add checkWaits(e.path, e.content, e.kind.get)
+
+
 proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   ## Run every static check over tree.
   ##   Path `only` asks for findings of that file alone, as `edit` hook reads after each write.
   ##     Check that reads one file at time then reads that file alone.
   ##     Check that joins files still reads tree, and its finding elsewhere drops.
-  ##     Verified by `suites/test_audit.nim`, for each file of its tree.
+  ##     Verified by `suites/test_overseer.nim`, for each file of its tree.
+  ##   Checks that read one file at time run on every core, since they take most of pass (#1953).
+  ##     Findings keep order of one thread, which same suite holds.
+  ##     Cost: pass takes every core while it runs.
   template isAsked(path: string): bool =
     ## Decide whether finding of file at path is asked for.
     only.len == 0 or path == only
@@ -268,62 +353,29 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   result.add tree.checkImportsDriver
   # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
   result.add tree.checkPackagesNode
-  let stamp_now = tree.stampRules
   result.add tree.findingsLock(directories)
-  var paths = initHashSet[string]()
-  for e in tree: paths.incl e.path
-  var documents, glossaries: seq[(string, string)]
-  # Terms of each glossary, keyed by its folder, so prose may write word its glossary defines
-  #     (#1149).
-  #   Glossary below root of project keys no project, and so serves none.
-  var terms: Table[string, seq[string]]
+  var
+    context = Context(directories: directories, stamp: tree.stampRules)
+    documents: seq[(string, string)]
   for e in tree:
+    context.paths.incl e.path
     let (folder, name) = e.path.splitPath
-    if name == GLOSSARY_ROOT: terms[folder] = e.content.termsIn  # Empty folder at root.
-  for e in tree:
-    if e.kind.isNone: continue
+    # Terms of each glossary, keyed by its folder, so prose may write word its glossary defines
+    #     (#1149).
+    #   Glossary below root of project keys no project, and so serves none.
+    if name == GLOSSARY_ROOT: context.terms[folder] = e.content.termsIn  # Empty folder at root.
+    if e.path.isGlossary(directories) and e.kind.isSome:
+      context.glossaries.add (e.path, e.content)
+    if e.kind == some(Kind.Markdown): documents.add (e.path, e.content)
 
-    # Gather what checks across files read, whichever file is asked for.
-    if e.kind.get == Kind.Markdown: documents.add (e.path, e.content)
-    let is_glossary = e.path == GLOSSARY_ROOT or
-      directories.anyIt(e.path == it & "/" & GLOSSARY_ROOT)
-    if is_glossary: glossaries.add (e.path, e.content)
-    if not e.path.isAsked: continue
-
-    if is_glossary: result.add checkGlossary(e.path, e.content)
-    let rule = e.kind.get.rule
-    result.add checkForm(e.path, e.content, rule)
-    if rule.is_prose: result.add checkProse(e.path, e.content, rule.syntax)
-    result.add checkJustification(e.path, e.content, rule)
-    if e.kind.get == Kind.Markdown:
-      result.add checkEnglish(e.path, e.content, e.path.termsPath(terms))
-      # Charter teaches by fences of Nim, so checks of Nim source read each (`D2 a` of #1192).
-      if e.path in RULES: result.add checkFencesCharter(e.path, e.content)
-      # Root files and curator records are held to glossary's people words.
-      #   Contributor prose is its own, and glossary itself lists words it avoids.
-      let is_governed = '/' notin e.path or e.path.startsWith(CURATOR & "/")
-      if is_governed and not e.path.endsWith("GLOSSARY.md"):
-        result.add checkWordsPeople(e.path, e.content)
-    if e.path in PATHS_PROMPT: result.add checkPrompt(e.path, e.content)
-    # Constitution opens each start through import of `CLAUDE.md`, so it holds cap of its own.
-    if e.path == PATH_CONSTITUTION: result.add checkSizeConstitution(e.path, e.content)
-    # Each file of log of claims reads as figures read it (#1049).
-    if e.path.isLog: result.add checkFormLog(e.path, e.content)
-    # Checker's own project names these families as data and carries fixture pages.
-    #   So it would report itself.
-    #   It holds no presentation target of its own to check.
-    #   Paths of one machine it names as fixtures, for same reason.
-    if not e.path.startsWith(DIRECTORY_DRIVER & "/"):
-      result.add checkFontFamilies(e.path, e.content)
-      if e.kind.get != Kind.Markdown: result.add checkPathsMachine(e.path, e.content)
-    if e.kind.get.rule.has_guide:
-      result.add checkIdioms(e.path, e.content, e.kind.get.dialect, e.path.nimbleProject).toFindings
-    for directory in directories:
-      if e.path == directory & "/PROVENANCE.md":
-        result.add checkProvenance(e.path, e.content, stamp_now)
-        result.add checkCitations(e.path, e.content, directory & "/" & DIRECTORY_TESTS & "/", paths)
-        result.add checkRecord(e.path, e.content)
-  result.add checkStandardsAcross(glossaries)
+  # Check each file alone, on every core, since those checks take most of pass (#1953).
+  let
+    jobs = collect:
+      for e in tree:
+        if e.kind.isSome and e.path.isAsked: JobFile(entry: e.addr, context: context.addr)
+    parts = jobs.mapParallel(checkFile)
+  for part in parts: result.add part.text
+  result.add checkStandardsAcross(context.glossaries)
   result.add checkDuplicates(documents)
 
   # Log of claims of each project holds at most its cap over its files (#1049, #1676).
@@ -357,24 +409,8 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
           "TypeScript).",
       )
 
-  # Names: every Nim file is held to words glossaries admit, root and its own project.
-  #   Acronyms are among them, which knoller reads no glossary for.
-  #   Binding of entry block is its own rule.
-  #   So is prefix call of verb of generation (V.3, STYLE.md §5).
-  for e in tree:
-    if e.kind.isNone or e.kind.get notin [Kind.Nim, Kind.NimScript, Kind.Nimble]: continue
-    if not e.path.isAsked: continue
-    let exempt = glossaries.exemptions(e.path)
-    result.add toFindings(checkNames(e.path, e.content, exempt))
-    result.add toFindings(checkBlockEntry(e.path, e.content))
-    result.add toFindings(checkGenerations(e.path, e.content))
-    result.add checkAcronyms(e.path, e.content, exempt)
-
-  # Fixed waits: drive code of every project, checker's own included.
-  #   Its suite holds names as strings, which Nim source is read without.
-  for e in tree:
-    if e.kind.isSome and e.path.isAsked and e.path.isCodeDrive(directories):
-      result.add checkWaits(e.path, e.content, e.kind.get)
+  for part in parts: result.add part.names
+  for part in parts: result.add part.waits
 
   # Drop what checks across files found elsewhere, where one file is asked for.
   if only.len > 0: result.keepItIf(it.path == only)

@@ -17,6 +17,8 @@ const  #  Hold least that broken tree reports, so that law over it is no empty o
     "fixed-wait",
   ]
     ## List rules of checks that read other files, or that ask for file apart from main loop.
+  RULES_FILE = ["trailing-whitespace", "name-case", "fixed-wait"]
+    ## List one rule of each part of check of one file, which report keeps apart.
   FLOOR_FINDINGS = 60  ## Count findings of broken tree at least, over all its files.
 
 
@@ -73,6 +75,13 @@ suite "Audit":
       check found.mapIt(it.brief) == whole.filterIt(it.path == e.path).mapIt(it.brief)
       count += found.len
     check count >= FLOOR_FINDINGS
+
+    # Hold order of files too, since cores answer them in any order (#1953).
+    let paths = broken.mapIt(it.path)
+    for rule in RULES_FILE:
+      let places = whole.filterIt(it.rule == rule).mapIt(paths.find(it.path))
+      checkpoint rule & " " & $places
+      check places.deduplicate.len > 1 and places.isSorted
 
 
   test "rules stamp derives from tree contents in RULES order":
