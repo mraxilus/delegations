@@ -617,7 +617,7 @@ proc runSuite() {.async.} =
   ended "Lesson teaches word under pointer, its meaning and each bar that holds it as path"
 
   # lo sinxa poi zvati no valsi cu cuxna le pamoi valsi pe vo'a
-  #   .i `Architect` jdice di'u bu'u `#1101` ta'i `D3 a`
+  #   .i `Architect` jdice la'e di'u bu'u `#1101` ta'i `D3 a`
   var signs_drawn = 0
   for k, text in texts:
     let model = cstring(text).toModel

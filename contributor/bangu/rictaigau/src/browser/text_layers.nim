@@ -112,7 +112,7 @@ const  # lo stodi pe le papri
     ##   .i ca lo nu ro pagbu be le selfi'i cu fendi ri kei le jitro cu temci `8.1 ms` ca pa pixra
     ##   .i ca lo nu ro girzu cu fendi ri kei pa nu muvdu le papri cu temci no pixra poi zmadu
     ##       `8.33 ms`
-    ##   .i di'u se merli ne'i `headless Chromium` de'i `2026-12-18`
+    ##   .i la'e di'u cu se merli ne'i `headless Chromium` de'i `2026-12-18`
   PAUSE_PART = 50
     ## lo traji cmalu temci poi le gunka cu denpa ke'a pu lo nu benji pa cnino pagbu be lo se spuda
     ##   .i le temci cu cfari ca lo nu le papri cu pixra le romoi pagbu to `ms` .e `#1430` toi
@@ -2200,7 +2200,7 @@ func heads(model: Model, lookups: Lookups, root: int, tree: seq[int]): seq[int] 
 func lettering(model: Model, lookups: Lookups, root: int, tree: seq[int]): Lettering =
   ## le lerfu be ro selbri pe le tricu `tree` to `#1303` toi
   ##   .i le temci cu se rinka le klani be le tricu .e le kurfa be le klani be le selbri
-  ##   .i di'u se kanpe gi'e na se merli
+  ##   .i la'e di'u cu se kanpe gi'e na se merli
   result.heads = model.heads(lookups, root, tree)
   result.letters = lettered(result.heads.mapIt($model.words[it].spoken))
 

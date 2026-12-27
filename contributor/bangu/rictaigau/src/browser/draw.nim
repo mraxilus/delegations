@@ -61,7 +61,7 @@
 ## ni'o ro stuzi cu klani lo mulna'u `pixel`
 ##   .i ro namcu cu mulna'u
 ##   .i se ki'u bo le selzba pe `Nim` .e le selzba pe `JavaScript` ciska le mitselci'a
-##   .i lo cipra .e lo minde po'u `drive` cipra di'u
+##   .i lo cipra .e lo minde po'u `drive` cipra la'e di'u
 ##
 ## ni'o le papri cu dunda lo tarmi ro klesi be lo pagbu be le pixra
 ##   .i le pixra cu cusku no skari
