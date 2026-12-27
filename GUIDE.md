@@ -271,8 +271,9 @@ Each claim follows these rules for forecasting:
   `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
 - **Make judgements across your doubt, where a block holds two or more.** State a judgement that
   you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
-  holds shows little of what you know. Start the judgement that you doubt from the cell `doubted`
-  of your row, and not from its level stated (#1191).
+  holds shows little of what you know. Start the judgement that you doubt from the cell of your
+  kind and form, then adjust it for this case. Where that cell holds fewer than 30 claims, read the
+  row `all` (#1191).
 - **Before you state a judgement of form `none`, list how it can fail.** Search for each X that
   would make it false, as a fault would, then state its chance from that list. Do not multiply
   the chances of its parts, since parts of one piece of work are seldom independent. A search
@@ -281,7 +282,7 @@ Each claim follows these rules for forecasting:
 - **Where you would give 60% or less to a judgement of form `none`, state its opposite in its
   place, once (#1720).** The opposite takes the form `some`, and a criterion of its own. So `The
   report finds no stale name` at 60% becomes `The report names a stale name`. Start it from 69%, and
-  not from the cell `doubted`, since 65 of 94 such claims of form `none` failed until 2026-12-24.
+  not from the cell of `some`, since 73 of 106 such claims of form `none` failed until 2026-12-27.
 - **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
   each form on the last 150 judgements of that form that held or missed. It logs the figure of
   the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
@@ -305,8 +306,7 @@ Each claim follows these rules for forecasting:
   refuses an arrow on a hit, a hit outside its range, and a miss whose arrow is missing or wrong.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
-  each level stated (#1119). Its column `doubted` counts the one lowest claim of each call of two
-  claims or more that held or missed. No level counts that claim (#1191).
+  each level stated (#1119).
 - **A table of each kind and form follows, then the gap of each form (#1515).** Each cell reads
   the last 150 judgements of its kind and form. The gap is the log odds of the share held, with one
   hit and one miss added, less the log odds of the mean figure. It has a 90% band, and stands for
