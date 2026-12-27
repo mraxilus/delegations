@@ -46,6 +46,8 @@ const  # lo stodi pe le cipra pe le pixra
   EXAMPLES_GROUP = [
     (text: "lo mlatu cu cu klama", group: GroupNotice.Manual, head: "srera · cu",
         rule: "nitcu bridi-tail"),  # lo valsi cu na ka'e drani le selci'a
+    (text: "mi klama ku'o do", group: GroupNotice.Manual, head: "srera · ku'o",
+        rule: "nitcu selbri-4 tail-terms"),  # `NIF` cu ciska `h` lo stuzi be `'`
     (text: "mi klama le", group: GroupNotice.Incomplete, head: "na mulno · 11",
         rule: "nitcu sumti-tail"),  # lo valsi poi ba se ciska cu ka'e mulgau le selci'a
   ]
@@ -90,6 +92,8 @@ const  # lo stodi pe le cipra pe le pixra
     ("mi cusku zoi gy. aha gy.", @["zoi gy aha gy", "ZOI", "9–23"]),
     ("mi klama le za'i", @["za'i", "NU", "12–16"]),
     ("xqhz mi klama", @["xqhz", "Stream · Letter", "0–4"]),
+    ("ba'e zoi gy. aha gy.", @["ba'e zoi gy ah…", "ZOI", "0–19"]),
+    ("zoi .y'y. aha .y'y.", @["zoi y'y aha y'y", "ZOI", "0–18"]),
   ]
     ## lo selci'a ce'o ro linji be pa karda pe ri
     ##   .i le pamoi .e le cimoi cu vasru lo lerfu po'u `h`
