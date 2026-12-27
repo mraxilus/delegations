@@ -108,6 +108,9 @@ const  # lo stodi pe le cipra
     ## lo ni pa ju'agri cu vasru jufra
     ##   .i le papri cu cpedu pa ju'agri ta'i vo spisa
   COUNT_BLOCKS = 4  ## lo ni le mintu selci'a cu vasru lo mintu ju'agri
+  WIDTHS_PAGE = ["", "360px", "2400px"]  ## ro ni le papri cu ganra ca lo nu cipra lo linji
+  TEXT_WIDE = "le mlatu cu citka lo finpe" & repeat(" gi'e citka lo cnino finpe", 24)
+    ## pa jufra poi clani zmadu ro papri
   WIDTH_NARROW = "300px"  ## le ni le pagbu po'u `speed` cu ganra ne'i pa cmalu skami
   COUNT_STOPPED = 5  ## lo ni valsi cu klama pu lo nu le cipra cu sisti lo nu benji
   LANGUAGES_OTHER = [Language.Lojban, Language.English]
@@ -194,6 +197,24 @@ proc wordsOutside(): seq[cstring] {.importjs: """(function() {
   ##     bacru ke'a
   ##   .i ro stuzi poi vasru lo datni .a lo te kancu cu ponse `data-unlisted`
   ##   .i `test_terms.nim` cu cipra lo te kancu
+  ##   .i lo korbi be `JS`
+proc roomsLeft(): seq[float] {.importjs: """(function() {
+  var found = [], edge = document.querySelector('.bar .chips').getBoundingClientRect().right;
+  document.querySelectorAll('.line').forEach(function(line) {
+    var prev = null;
+    Array.from(line.children).forEach(function(host) {
+      var box = host.getBoundingClientRect(), last = prev;
+      prev = host.matches('.tk') ? box : null;
+      if (prev && last && box.left < last.right - 1) found.push(edge - last.right - box.width);
+    });
+  });
+  return found;
+})()""".}
+  ## ro stuzi poi pa linji pe le tricu cu porpi bu'u ke'a zi'e poi le selci'a na vasru lo cnino
+  ##     linji
+  ##   .i pa namcu cu sinxa lo ni le kunti poi le korbi be le papri cu jibni ke'a cu zmadu le
+  ##       bavla'i valsi
+  ##   .i lo namcu poi mleca li 0 cu sinxa lo nu le valsi cu na mapti le kunti
   ##   .i lo korbi be `JS`
 proc boxesCut(): seq[cstring] {.importjs: """(function() {
   var found = [];
@@ -1520,6 +1541,27 @@ proc runSuite() {.async.} =
       "le sabji cu ralte le selci'a .e le tarmi vu'o pe le papri"
   byId("form-bars").click()
   ended "Text and form outlive new version of page"
+
+  # le ni le papri cu ganra
+  #   .i le cipra cu cenba le papri ki'u lo nu ri na ka'e cenba le vidni
+  let page = DOCUMENT.querySelector(".page")
+  await given(TEXT_WIDE)
+  for width in WIDTHS_PAGE:
+    page.style.width = cstring(width)
+    await nextFrame()
+    let
+      tree = byId("tree").getBoundingClientRect()
+      brand = page.querySelector(".brand").getBoundingClientRect()
+      chips = page.querySelector(".bar .chips").getBoundingClientRect()
+      rooms = roomsLeft()
+    expectThat abs(tree.left.to(float) - brand.left.to(float)) < 1 and
+        abs(tree.right.to(float) - chips.right.to(float)) < 1,
+        "le tricu cu pilno le mulno ni le papri cu ganra va'o lo nu ri du `" & width & "`"
+    expectThat rooms.len > 0, "pa linji cu porpi va'o lo nu le papri cu ganra `" & width & "`"
+    expectThat rooms.allIt(it < 1),
+        "pa linji cu porpi po'o bu'u le korbi be le papri .i ku'i `" & $rooms.max & "` kunti"
+  page.style.width = ""
+  ended "Line of the tree breaks at the edge of the page alone, however wide the page is"
 
   # lo valsi poi se jarco
   await given(TEXT_REFUSED)
