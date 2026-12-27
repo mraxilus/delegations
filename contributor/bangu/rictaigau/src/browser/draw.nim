@@ -1,4 +1,4 @@
-## ro pagbu be lo selci'a be fi `NIF` be'o pe lo mivyselci'a cu selxra pa pixra be fo `SVG`
+## ro pagbu be lo selci'a be fi `NIF` cu selxra pa pixra be fo `SVG`
 ##   .i pa linji cu cusku lo selvau be le selci'a
 ##   .i le papri po'u `pages/editor.html` cu jarco ro pixra
 ##   .i lo cipra cu cipra lo nu pixra ne'i le jbezba .e le selzba pe `JavaScript`
@@ -6,8 +6,8 @@
 ##   |---------------|---------------------------------------------------------------------------|
 ##   | lo fancu      | lo smuni                                                                  |
 ##   |---------------|---------------------------------------------------------------------------|
-##   | `drawn`       | lo namcu .e lo linji .e lo pixra be ro pagbu be le ca selci'a .e le rebla |
-##   | `laidOut`     | punji lo tanxe .e lo karda vu'o pe pa pagbu ta'i lo nu `drawn` punji   |
+##   | `drawn`       | lo namcu .e lo linji .e lo pixra be ro pagbu be pa selci'a be fi `NIF`    |
+##   | `figure`      | le pixra be pa ju'agri .e le cmene be le javni be le genja                |
 ##   |---------------|---------------------------------------------------------------------------|
 ##
 ## ni'o le vi datnyvei cu tcidu lo selci'a be fi `NIF` po'o sepi'o `nif_read.nim` ta'i lo nu ro
@@ -54,10 +54,6 @@
 ## ni'o ro pagbu poi no genvla cu vasru ke'a to `rivbi` toi cu karda gi'e cmima `off`
 ##   .i le karda cu ciska lo cmene be le pagbu be le genturfa'i be'o poi to'e curmi le selvau be le
 ##       karda
-##
-## ni'o ro jgena pe le rebla cu ca'o kalri
-##   .i lo bavla'i cenba cu basti le jgena
-##   .i se ki'u bo le pagbu pe le jgena cu cmima `open`
 ##
 ## ni'o ro valsi cu ciska `'` lo stuzi be `h` noi `NIF` ciska ke'a lo stuzi be `'`
 ##   .i lo selci'a poi zo zoi sitna ke'a na selga'i
@@ -134,20 +130,17 @@ type  # lo klesi pe le pixra be lo tricu
     language*: Language  ## le bangu be le sampu jufra be ro srera
 
   DrawingLive* = object
-    ## lo pixra be le ca selci'a be fi `NIF`
+    ## lo pixra be pa selci'a be fi `NIF`
     ##   .i le klesi cu vasru lo selci'a be fi `HTML` be'o pe ro pagbu ge'u .e lo namcu .e lo linji
     html*: string
       ## ro pagbu cu selxra pa `figure` poi cmima `part`
       ##   .i lo pixra cu selpoi ta'i le pagbu
-      ##   .i lo pixra pe le rebla cu romoi
     status*: string  ## lo linji poi cusku lo selvau be le pagbu
     count_parts*: int
     count_words*: int  ## lo du'u lo genvla cu vasru xo kau valsi
     count_errors*: int  ## lo du'u le pixra cu vasru xo kau srera
     count_incomplete*: int  ## lo du'u le pixra cu vasru xo kau srejge poi na mulno
     count_unread*: int  ## lo du'u lo pagbu poi no genvla cu vasru ke'a vasru xo kau valsi
-    count_open*: int  ## lo du'u le rebla cu vasru xo kau pagbu noi ca'o kalri
-
 
   Whole* = object
     ## lo datni pe ro pagbu be le pixra
@@ -456,9 +449,8 @@ func faultUnread(module: ModuleNif, k: int, whole: Whole): Fault =
         words.len == 1, words[^1].start == whole.last)
 
 
-func whole(module: ModuleNif, parts: openArray[int], tail = default(ModuleNif)): Whole =
+func whole(module: ModuleNif, parts: openArray[int]): Whole =
   ## tcidu ro valsi .e ro srejge pe ro pagbu poi `parts` cu sinxa ke'a
-  ##   .i ji'a tcidu ro pagbu be le rebla
   ##   .i le datni cu jarco lo du'u ma kau romoi valsi kei .e lo valsi pe ro stuzi
   result.last = -1
   var labels: seq[LabelError]
@@ -476,7 +468,6 @@ func whole(module: ModuleNif, parts: openArray[int], tail = default(ModuleNif)):
     for child in module.children(k):
       if module.isCompound(child): module.walk(child, seen, labels)
   for k in parts: module.walk(k, result, labels)
-  for k in tail.parts: tail.walk(k, result, labels)
   for label in labels:
     let stop = label.stopShown(result)
     if stop.groupStop(result) == GroupNotice.Manual: result.stops.incl stop
@@ -723,43 +714,34 @@ func countsMarked(drawing: DrawingLive): string =
       $drawing.count_unread & " valsi poi na se tcidu"
 
 
-func drawn*(nif, tail: string, language: Language): DrawingLive =
-  ## ciska lo pixra be ro pagbu be le ca selci'a be fi `NIF`
-  ##   .i ba bo ciska lo pixra be ro pagbu be le rebla noi ca'o kalri
+func drawn*(nif: string, language: Language): DrawingLive =
+  ## ciska lo pixra be ro pagbu be le selci'a be fi `NIF`
   ##   .i ro pagbu cu selxra pa `figure`
   ##   .i le linji cu cusku lo selvau be le pagbu
-  var module, opened: ModuleNif
-  try:
-    module = nif.readModule
-    opened = (VERSION & "\n" & tail).readModule
+  var module: ModuleNif
+  try: module = nif.readModule
   except ValueError as error:
     result.status = "NIF na se tcidu · " & error.msg
     return
-  func add(drawing: var DrawingLive, name: string, part: PartDrawn, is_open: bool) =
-    ## jmina le pixra be pa pagbu be'o .e le te kancu be lo selvau be le pagbu
+  let
+    parts = module.parts
+    whole = module.whole(parts)
+  for n, k in parts:
+    let part = module.laidOut(k, whole, language)
     for place in part.places:
       case place.kind
-      of KindPlace.Word: drawing.count_words += place.words
-      of KindPlace.Unread: drawing.count_unread += place.words
+      of KindPlace.Word: result.count_words += place.words
+      of KindPlace.Unread: result.count_unread += place.words
       of KindPlace.Error, KindPlace.Rule: discard
       if place.kind in {KindPlace.Error, KindPlace.Unread}:
-        if place.group == some(GroupNotice.Manual): inc drawing.count_errors
-        if place.group == some(GroupNotice.Incomplete): inc drawing.count_incomplete
-    if is_open: inc drawing.count_open
-    else: inc drawing.count_parts
-    let label = "le " & $(drawing.count_parts + drawing.count_open) & "moi pagbu" &
-        (if is_open: " · ca'o kalri" else: "") & ": " & name.spoken
-    drawing.html.add "<figure class=\"part" & (if is_open: " open" else: "") &
-        "\" role=\"img\" lang=\"jbo\" aria-label=\"" & label.escaped & "\">" & part.svg &
-        "</figure>"
-  let whole = module.whole(module.parts, opened)
-  for k in module.parts:
-    result.add(module.text(k), module.laidOut(k, whole, language), is_open = false)
-  for k in opened.parts:
-    result.add(opened.text(k), opened.laidOut(k, whole, language), is_open = true)
-  result.status = $result.count_parts & " pagbu · " & $result.count_words & " valsi · " &
-      result.countsMarked &
-      (if result.count_open > 0: " · " & $result.count_open & " pagbu poi ca'o kalri" else: "")
+        if place.group == some(GroupNotice.Manual): inc result.count_errors
+        if place.group == some(GroupNotice.Incomplete): inc result.count_incomplete
+    let label = "le " & $(n + 1) & "moi pagbu: " & module.text(k).spoken
+    result.html.add "<figure class=\"part\" role=\"img\" lang=\"jbo\" aria-label=\"" &
+        label.escaped & "\">" & part.svg & "</figure>"
+  result.count_parts = parts.len
+  result.status = $parts.len & " pagbu · " & $result.count_words & " valsi · " &
+      result.countsMarked
 
 
 func figure*(nif: string, language: Language): tuple[name: string, part: PartDrawn] =

@@ -1,9 +1,9 @@
-## cipra le pixra be lo jmive se ciska to `src/browser/draw.nim` toi ne'i le jbezba
+## cipra le pixra be lo tricu to `src/browser/draw.nim` toi ne'i le jbezba
 ##   .i le cipra cu cipra lo du'u ro valsi cu selxra pa karda ta'i le porsi pe le selci'a
 ##   .i ro tanxe pe pa pinpoi cu sepli
 ##   .i ro jonli'i cu pencu no tanxe
 ##   .i ro stuzi cu klani lo mulna'u `pixel`
-##   .i lo srejge .e lo pagbu poi ca'o kalri cu selxra ta'i le papri
+##   .i lo srejge cu selxra ta'i le papri
 ##
 ## ni'o le cipra pe le papri cu cipra lo du'u le papri cu jarco le mitxra ne'i `JavaScript` to
 ##     `tests/browser/suite_layers.nim` toi
@@ -19,7 +19,7 @@ when compileOption("profiler"):
 import std/[algorithm, options, sequtils, strutils, unittest]
 
 import crier
-import ricysoho/[live, nif, nif_read, prose, tanru, terms]
+import ricysoho/[nif, nif_read, prose, tanru, terms]
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/browser/draw {.all.}
@@ -222,7 +222,7 @@ suite "Internal: Drawing of live text":
   test "Each word draws one card, in order of its bytes, and line counts each word":
     check POOL.len >= COUNT_TEXTS_LEAST
     for reading in POOL:
-      let drawing = drawn(reading.nif, "", Language.Lojban)
+      let drawing = drawn(reading.nif, Language.Lojban)
       var words, unread: int
       for n, drawn_part in reading.module.drawings(Language.Lojban):
         let
@@ -286,7 +286,7 @@ suite "Internal: Drawing of live text":
 
   test "Each number of drawing is whole pixels, so native and JavaScript builds write it alike":
     for reading in POOL:
-      let svg = drawn(reading.nif, "", Language.Lojban).html
+      let svg = drawn(reading.nif, Language.Lojban).html
       for attribute in ["x=\"", "y=\"", "width=\"", "height=\"", "points=\""]:
         var at = svg.find(attribute)
         while at >= 0:
@@ -306,7 +306,7 @@ suite "Internal: Drawing of live text":
 
   test "Error node draws box at byte grammar stops, naming its rule and what it needs":
     let
-      drawing = drawn(readTextParts(EXAMPLE_ERROR.text).reading.toNifParts, "", Language.Lojban)
+      drawing = drawn(readTextParts(EXAMPLE_ERROR.text).reading.toNifParts, Language.Lojban)
       places = EXAMPLE_ERROR.text.drawings(Language.Lojban)[0].places
     check places[^1].kind == KindPlace.Error
     check places[^1].lines == @[EXAMPLE_ERROR.head, EXAMPLE_ERROR.rule]
@@ -342,7 +342,7 @@ suite "Internal: Drawing of live text":
       "mi klama le zarci .i ".repeat(60) & EXAMPLE_ERROR.text,  # bu'u lo namcu poi zmadu li 1 ki'o
     ]
     for text in texts:
-      let drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
+      let drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
       var count = 0
       for place in text.places(Language.Lojban):
         if place.kind != KindPlace.Error: continue
@@ -354,7 +354,7 @@ suite "Internal: Drawing of live text":
   test "Stop before end of text draws as error, and stop at its end as na mulno":
     for (text, group, head, rule) in EXAMPLES_GROUP:
       checkpoint text
-      let drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
+      let drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
       var count = 0
       for place in text.places(Language.Lojban):
         if place.kind != KindPlace.Error: continue
@@ -365,8 +365,8 @@ suite "Internal: Drawing of live text":
       check drawing.count_errors == (if group == GroupNotice.Manual: 1 else: 0)
       check drawing.count_incomplete == (if group == GroupNotice.Incomplete: 1 else: 0)
     let
-      error = drawn(readTextParts(EXAMPLES_GROUP[0].text).reading.toNifParts, "", Language.Lojban)
-      open = drawn(readTextParts(EXAMPLES_GROUP[1].text).reading.toNifParts, "", Language.Lojban)
+      error = drawn(readTextParts(EXAMPLES_GROUP[0].text).reading.toNifParts, Language.Lojban)
+      open = drawn(readTextParts(EXAMPLES_GROUP[1].text).reading.toNifParts, Language.Lojban)
     check "class=\"card err\"" in error.html  # le valsi poi zvati le stuzi
     check ">ne'i sentence<" in error.html  # le jufra poi ca'o kalri cu krasi bu'u li 0
     check "class=\"box inc\"" in open.html
@@ -378,13 +378,13 @@ suite "Internal: Drawing of live text":
     for k in 1 .. words.len:
       let text = words[0 ..< k].join(" ")
       checkpoint text
-      check drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban).count_errors == 0
+      check drawn(readTextParts(text).reading.toNifParts, Language.Lojban).count_errors == 0
 
 
   test "Word no unit holds draws level its reason and its place give":
     for (text, group) in EXAMPLES_REFUSED:
       checkpoint text
-      let drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
+      let drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
       var count = 0
       for place in text.places(Language.Lojban):
         if place.kind != KindPlace.Unread: continue
@@ -452,19 +452,10 @@ suite "Internal: Drawing of live text":
   test "Each count of a line is its digits":
     let
       text = "mi klama le zarci .i do klama le zarci .i ko klama le zarci"
-      drawing = drawn(readTextParts(text).reading.toNifParts, "", Language.Lojban)
+      drawing = drawn(readTextParts(text).reading.toNifParts, Language.Lojban)
     check drawing.count_words == 14  # lo namcu poi vasru re lerfu
     check drawing.status ==
       "3 pagbu · 14 valsi · 0 srera · 0 valsi poi na se tcidu"  # lo lerfu cu sinxa lo cmavo pe `PA`
-
-  test "Part still open draws as open, and line counts it apart":
-    var reader = initReaderLive()
-    let change = reader.push("mi klama le zarci .i do ")
-    check change.tail.len > 0
-    let drawing = drawn(reader.toNif, change.tail, Language.Lojban)
-    check drawing.count_open == 1
-    check "<figure class=\"part open\" role=\"img\"" in drawing.html
-    check drawing.status.endsWith(" · 1 pagbu poi ca'o kalri")
 
 
   test "Window of drawing holds each mark that touches its columns, whole, and no other mark":
