@@ -130,8 +130,9 @@ capture/                           each source of a dance as a stream or as span
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
                                    what a camera and a motion sensor must read off a pose,
-                                   how a sensor stands in the room, the one pose that all
-                                   sources together say, and which hands stay joined
+                                   how a sensor stands in the room, where a body lies on
+                                   its sights, the one pose that all sources together say,
+                                   and which hands stay joined
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
