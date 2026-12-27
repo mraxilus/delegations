@@ -647,15 +647,28 @@ tree stands there, since other projects own them.
 
 **Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
 Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
-text 1,841 of them. The words before the first speech still stop at 60 characters, since they are
-prose. `browser/suite_speech.nim` holds this in windows of 1,920, 1,280 and 390 pixels.
+text 1,841 of them. The cost is that the eye has a long way back to the next line there. The words
+before the first speech stop at `60ch`, about 70 characters, since they are prose.
 
-- The cost is that the eye has a long way back to the next line in a wide window.
-- The suite repeats the seven syllables of one phrase to fill those lines. Real speech of that
-  length would take minutes to hear.
-- The card of a syllable and the panel of times lie over the end of the page. So the page is longer
-  while one is open, and its last line can stand above both. A sidebar that all these pages share
-  replaces the card, once `ricysoho/style` holds one (#1920).
+- `browser/suite_speech.nim` holds the edges of each part and the end of each line, in windows of
+  2,560, 1,920, 1,280 and 390 pixels. It holds no wider window, and not the width of that prose.
+- It repeats the seven syllables of one phrase to fill those lines. Real speech of that length would
+  take minutes to hear.
+- A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
+  each syllable is one.
+
+**The text ends beside the open panel of times, so the panel hides no syllable.** On a phone, the
+panel stands in the column instead. The cost is 320 pixels of each line while the panel is open.
+
+- The lines change as the panel opens, so a page that stood at its end goes there again. Else it
+  would be too far from its end to follow live speech.
+- Rejected: a longer page under the panel, as the card has it. On 2026-12-27, such a page stood too
+  far from its end as well, and the panel still covered syllables further up.
+
+**The card of a syllable lies over the foot of the window.** While it is open, the page is longer,
+so each syllable can be scrolled past it. The cost is what it covers until then: 45 syllables in the
+middle of a long text at 1,280 pixels, on 2026-12-27. A sidebar that all these pages share replaces
+the card, once `ricysoho/style` holds one (#1920).
 
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
