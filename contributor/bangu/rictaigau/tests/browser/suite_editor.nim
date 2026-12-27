@@ -1580,6 +1580,15 @@ proc attributed(selector, name: cstring): string =
   if node.isNull or node.getAttribute(name).isNull: "" else: $node.getAttribute(name).to(cstring)
 
 
+proc languagesAmiss(code: cstring): cstring {.importjs: "(function(c) { " &
+    "return [document.documentElement].concat(Array.from(document.querySelectorAll(" &
+    "'[data-caption], [data-label]:not([contenteditable]), [data-hint], .count span'))).filter(" &
+    "function(n) { return (n.closest('[lang]') || n).lang !== c; })" &
+    ".map(function(n) { return n.id || n.dataset.caption || n.dataset.label || n.tagName; })" &
+    ".join(', '); })(#)".}
+  ## ro dacti poi vasru pa cmene gi'e na cusku le bangu `code` ta'i `lang` to `XIII.6` toi
+
+
 proc languageHeld(selector: cstring): string =
   ## le bangu pe le pamoi dacti poi mapti `selector` ja'i le ckaji po'u `lang` poi lidne ke'a
   let node = DOCUMENT.querySelector(selector)
@@ -2847,7 +2856,10 @@ proc runSuite() {.async.} =
     reportEnd(if countFailures() > 0: 1 else: 0)
     return
 
-  expectThat attributed(".page", "lang") == "en", "page starts in English"
+  expectThat attributed(".page", "lang") == "en" and $stored() == "",
+      "page starts in English, and keeps no language that nobody chose"
+  expectThat languagesAmiss("en") == "", "each word of shell names English; got `" &
+      $languagesAmiss("en") & "`"
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English], "title is English"
   expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
@@ -3014,6 +3026,8 @@ proc runSuite() {.async.} =
   editor.keyed("KeyL", "", true, false)
   expectThat attributed(".page", "lang") == "jbo", "Alt+L marks page as Lojban"
   expectThat $stored() == "jbo", "page remembers Lojban"
+  expectThat languagesAmiss("jbo") == "", "root and each word of shell name Lojban; got `" &
+      $languagesAmiss("jbo") & "`"
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.Lojban], "title is Lojban"
   expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
       "Lojban button is pressed"
@@ -3022,10 +3036,12 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w" & $klama, "switch of language keeps card"
   expectThat shownAll("#lesson td.name") == [2, 1, 3, 4, 5].mapIt(described("klama", it).get),
       "table names each place in Lojban, in order of converted selbri"
-  expectThat attributed("#lesson table.places caption", "lang") == "jbo",
+  expectThat languageHeld("#lesson table.places caption") == "jbo",
       "Lojban caption of card takes its language"
-  expectThat languageHeld("#lesson .meaning") == "en",
-      "English meaning keeps its language on Lojban page"
+  # lo glico pe le liste cu cusku le bangu be vo'a ne'i ro karda .e le liste be lo se zukte
+  for selector in ["#lesson .meaning", "#lesson .entry p", "#lesson .entry .credit"]:
+    expectThat languageHeld(cstring(selector)) == "en",
+        "English of card keeps its language on Lojban page: " & selector
   expectThat shown("#lesson td.none") == CAPTIONS[Caption.NotSaid][Language.Lojban],
       "table says not said in Lojban"
   expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"
@@ -3044,6 +3060,21 @@ proc runSuite() {.async.} =
       TANRU_GLOSSES[0][2], "tanru names English glosses of its parts on Lojban page"
   drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
   await settled()
+  discard DOCUMENT.querySelector("#editor .cell [data-b]").click()
+  for selector in ["#lesson .titles .kind span:last-child", "#lesson p.meaning", "#lesson li .en"]:
+    let node = DOCUMENT.querySelector(cstring(selector))
+    expectThat not node.isNull and (languageHeld(cstring(selector)) == "en" or
+        languageHeld(cstring(selector & " span:last-child")) == "en"),
+        "English of card of bar keeps its language on Lojban page: " & selector
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat pressed("#palette-open"), "button opens palette on Lojban page"
+  let sought = DOCUMENT.getElementById("palette-input")
+  sought.searched("klama")
+  for (selector, code) in [(".word .title", "jbo"), (".word .title ~ span", "en"),
+      (".word .definition", "en"), (".word .word-top > .k", "jbo")]:
+    expectThat languageHeld(cstring("#palette-list " & selector)) == code,
+        "row of word names language of each part: " & selector
+  sought.keyed("Escape", "Escape", false, false)
   discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
   expectThat attributed(".page", "lang") == "en" and $stored() == "en",
       "English button gives English back"
@@ -4078,7 +4109,8 @@ proc runSuite() {.async.} =
       current().stops[0].wanted.mapIt($it), current().stops[0].expected.mapIt($it)) and
       shown("#lesson .waited p").startsWith("a predicate: a brivla"),
       "card says in plain words what parser waited for"
-  expectThat shown("#lesson .raw") == "srera · cu · nitcu bridi-tail · ne'i sentence",
+  expectThat languageHeld("#lesson .raw") == "jbo" and
+      shown("#lesson .raw") == "srera · cu · nitcu bridi-tail · ne'i sentence",
       "card gives line of parser, as mock-up does"
   expectThat DOCUMENT.querySelector("#editor .dimmed").isNull, "problem dims no word"
   editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)

@@ -15,7 +15,16 @@ from ricysoho/names import namePlace
 from ricysoho/samples import SAMPLES, TEXT_TALE
 from ricysoho/tanru import Reading, Refusal, readWord
 
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/reader_prose import
+    errorsMessage
 import ../../src/browser/editor
+
+
+type Shown = object  # pa selci'a be le calku
+  ## pa selci'a poi pa prenu cu viska ke'a ne'i `pages/editor.html`
+  text: string  ## le selci'a .a le selci'a be le ckaji poi pa prenu cu tcidu ke'a
+  caption: string  ## le cmene pe `Caption` .a lo kunti selci'a
+  is_named: bool  ## le dacti .a pa dacti poi vasru ri cu cusku le bangu be vo'a ta'i `lang`
 
 
 const  # lo stodi pe le cipra pe le papri
@@ -56,6 +65,11 @@ const  # lo stodi pe le cipra pe le papri
   DEFINITION_BA = "time tense relation/direction: will [selbri]; after [sumti]; " &
       "default future tense"
     ## le smuni be zo ba ne'i `cmavo.txt`
+  SHELL = staticRead("../../pages/editor.html")  ## le calku be le papri
+  UNITS = ["> 4 ms", "4 ms"]  ## lo namcu .e le gradu be ri cu mintu ne'i ro bangu
+  TAGS_VOID = ["br", "input", "link", "meta"]  ## lo dacti poi ponse no fanmo sinxa
+  COUNT_SHOWN_LEAST = 85
+    ## le traji cmalu klani be lo selci'a poi le cipra cu tcidu ke'a ne'i le calku to `IX.3` toi
   DEFINITION_ROI = "quantified tense; defaults to time tense"
     ## le smuni be zo roi ne'i `cmavo.txt` poi cmene no temci
     ##   .i le romoi pagbu be ri cu fanmo fi `tense` ji'a
@@ -119,6 +133,67 @@ func readOrdinal(text: string): Option[int] =
   if words.len == 0: some(number) else: none(int)
 
 
+func shownWords(shell: string): seq[Shown] =
+  ## ro selci'a be le calku poi vasru su'o valsi
+  ##   .i ti tcidu ro sinxa pa roi ta'i le porsi
+  ##   .i pa namcu .e pa sinxa cu na valsi
+  ##   .i `@WORKS@` .e ro simsa cu na valsi ki'u lo nu le minde cu basti ri
+  func attribute(tag, name: string): string =
+    ## le selci'a be le ckaji `name` .a lo kunti selci'a
+    let at = tag.find(" " & name & "=\"")
+    if at < 0: return ""
+    let start = at + name.len + 3
+    tag[start ..< tag.find('"', start)]
+
+  func worded(text: string): string =
+    ## `text` ta'i lo nu pa kunti lerfu po'o cu fendi re valsi
+    ##   .i `&mdash;` .e ro simsa cu cliva
+    var plain = text
+    while true:
+      let at = plain.find('&')
+      if at < 0: break
+      plain = plain[0 ..< at] & plain[plain.find(';', at) + 1 .. ^1]
+    plain.splitWhitespace.join(" ")
+
+  # pa prenu cu viska no lertai .e no samtci .e no pinka
+  var body = shell
+  for (opening, ending) in [("<!--", "-->"), ("<style", "</style>"), ("<script", "</script>")]:
+    while opening in body:
+      let at = body.find(opening)
+      body = body[0 ..< at] & body[body.find(ending, at) + ending.len .. ^1]
+  var
+    open: seq[tuple[name, caption: string, is_named: bool]]
+    at = 0
+  while at < body.len:
+    if body[at] != '<':
+      let
+        ending = if '<' in body[at .. ^1]: body.find('<', at) else: body.len
+        text = body[at ..< ending].worded
+      if open.len > 0 and open[^1].name != "kbd" and text notin UNITS and
+          not text.startsWith("@") and text.anyIt(it in Letters):
+        result.add Shown(text: text, caption: open[^1].caption,
+            is_named: open.anyIt(it.is_named))
+      at = ending
+      continue
+    let
+      ending = body.find('>', at)
+      tag = body[at + 1 ..< ending].splitWhitespace.join(" ")
+      name = tag.split(' ')[0]
+    at = ending + 1
+    if name.startsWith("/"):
+      while open.len > 0 and open.pop.name != name[1 .. ^1]: discard
+      continue
+    # `.page` cu vasru ro drata gi'e na jdice le bangu be pa pagbu
+    let is_named = tag.attribute("lang").len > 0 and "page" notin tag.attribute("class").split(' ')
+    for (shown, caption) in [("aria-label", "data-label"), ("placeholder", "data-hint"),
+        ("title", "")]:
+      if tag.attribute(shown).len == 0: continue
+      result.add Shown(text: tag.attribute(shown), caption: tag.attribute(caption),
+          is_named: false)
+    if name in TAGS_VOID or tag.endsWith("/"): continue
+    open.add (name, tag.attribute("data-caption"), is_named)
+
+
 func isDotted(token: string): bool =
   ## jdice lo du'u `token` cu vasru lo sinxa be lo stuzi po'o mu'u `●○` to `#1256` toi
   token.len > 0 and token.replace(DOT_FILLED, "").replace(DOT_UNSAID, "").len == 0
@@ -143,6 +218,39 @@ suite "Internal: Editor":
       check CAPTIONS[label][Language.English].len > 0
       check CAPTIONS[label][Language.Lojban].len > 0
       check CAPTIONS[label][Language.English] != CAPTIONS[label][Language.Lojban]
+
+
+  test "Parser reads each Lojban text that page shows":
+    var texts: seq[string]
+    for label in Caption: texts.add CAPTIONS[label][Language.Lojban]
+    for group in Group: texts.add KINDS[group][Language.Lojban]
+    for refusal in Refusal: texts.add REASONS_WORD[refusal][Language.Lojban]
+    for refusal in RefusalText: texts.add REASONS_UNIT[refusal][Language.Lojban]
+    for text in texts:
+      checkpoint text
+      check errorsMessage(text).len == 0  # `Article XIII.10`
+
+
+  test "Shell takes each word it shows from table of captions, or names its language":
+    let shown = SHELL.shownWords
+    for item in shown:
+      checkpoint item.text
+      if item.caption.len > 0:
+        check item.text == CAPTIONS[parseEnum[Caption](item.caption)][Language.English]
+      else: check item.is_named  # `Article XIII.9`
+    check shown.len >= COUNT_SHOWN_LEAST
+
+
+  test "Page starts in language that person chose, else in first of browser that table holds":
+    check languageFirst("jbo", ["en-GB"]) == Language.Lojban
+    check languageFirst("en", ["jbo"]) == Language.English
+    check languageFirst("", ["fr", "jbo", "en"]) == Language.Lojban
+    check languageFirst("", ["fr", "EN-gb", "jbo"]) == Language.English
+    check languageFirst("", ["JBO-x-lojban"]) == Language.Lojban
+    check languageFirst("", ["fr", "de"]) == Language.English
+    check languageFirst("", []) == Language.English
+    check languageFirst("fr", []) == Language.English
+
 
   test "Each action has its own key, which no browser takes and no symbol of one system names":
     for action in Action:
@@ -255,6 +363,10 @@ suite "Internal: Editor":
           check stop.isNone or parts[0].contains("7")
     check statusLine(Language.English, 4, 1, 9, 5, 0, none(int)) ==
         "4 words · 1 bridi · 9 nodes · 5 bars"
+    check statusLine(Language.English, 1, 1, 1, 1, 1, none(int)) ==
+        "1 word refused · 1 word · 1 bridi · 1 node · 1 bar"
+    check statusLine(Language.English, 0, 0, 0, 0, 2, none(int)) ==
+        "2 words refused · 0 words · 0 bridi · 0 nodes · 0 bars"
     check statusLine(Language.Lojban, 4, 1, 9, 5, 1, some(6)) ==
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
