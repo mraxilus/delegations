@@ -1017,25 +1017,32 @@ up to 1,000 things. At 10,000 things, the menu takes about 0.8 s and the load ab
 lists each thing all the same, because a person who tests the tagger holds far fewer. Expected, and
 no count of real use shows it.
 
-The speed of the load comes from the flat list that the parser reads NIF into. With the pin at
-`288213ec`, whose reader built a tree of nodes, the load of 10,000 things took 880 ms (810 to
-1,089). The loads of the two pages alternated. Each other work took as long on both pages, within
-its spread, but for the prompt of 1 KiB, which took 0.4 ms there. No cause is known for that one.
+The speed of the load comes from the flat list that the parser reads NIF into. The page of
+`730fcb63`, with its pin at `288213ec`, reads a tree of nodes. There, the load of 10,000 things took
+880 ms (810 to 1,089), with the two pages in turn. The pin moves `tallier` too, which takes these
+figures. Without it, under node, the read of 5,000 things took 255 ms and 256 ms with the tree. With
+the flat list, it took 129 ms and 136 ms.
+
+Each other work took as long on both pages, within its spread, but for the prompt of 1 KiB. That one
+takes about 0.4 ms or about 1.2 ms. A page of 2026-12-25 gives either one, and this page gives the
+larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two days
+later. So compare only pages that took turns.
 
 **The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
 1,075,030 characters there, about a fifth of the room that Chromium gives. A trial that held it
 could leave a tag of the person unsaved. So the trial works on text in memory. Cost: it leaves the
 write itself out. That takes 2.2 ms at 10,000 things, as the median of 15 writes, by hand on the
-same machine and day.
+same machine, 2026-12-25.
 
 **The storage is read as an index only where its text is new to the page.** The page must not write
 over text that it cannot read, so each write looks at the text there first. A text that the page
 read or wrote last needs no second read. With that read, a tag typed took 60 ms at 1,000 things
 against 14 ms, and 591 ms at 10,000 against 102 ms.
 
-Each figure is the median of 15 tags, by hand on the same machine and day, on the builds of
-`f5394b69` and `4d5b46d4`. The suite holds the law itself, with a text that another page puts there
-between two acts. No check counts the reads.
+Each figure is the median of 15 tags, by hand on the same machine, 2026-12-25, on the builds of
+`f5394b69` and `4d5b46d4`. The machine was faster that day than for the table above. The suite holds
+the law itself, with a text that another page puts there between two acts. No check counts the
+reads.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
@@ -1619,8 +1626,8 @@ process can move by up to 1.6 times between runs. Measured on 2026-11-07, with e
 pinned by `taskset` to each of the four cores in turn. A figure that names no compiler comes from
 Nim 2.2.12, and one that names no build comes from a release build.
 
-Only the size and the time of the index as NIF were taken on 2.4.4, the pin. Each other figure is
-unmeasured there (Article VII.6).
+Only the size of the index as NIF and the time of the index were taken on 2.4.4, the pin. Each other
+figure is unmeasured there (Article VII.6).
 
 Each figure names its commit and its date. The figures of 2026-11-07 come from copies of the tree
 outside it, and each reads the inputs of `4b5b9ff1`, byte for byte. Each one names its pair at
@@ -1709,7 +1716,7 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 | Reader | Day | `show` of one entity | `find` of one gismu | `tag`, then `untag` |
 | --- | --- | ---: | ---: | ---: |
 | flat list of nodes, `1e7ca673` | 2026-12-27 | 35.0 to 37.9 | 39.2 to 41.6 | 92.1 to 101.1 |
-| tree of nodes, pin `288213ec` | 2026-12-27 | 58.3 to 58.8 | 63.1 to 64.5 | 138.5 to 150.8 |
+| tree of nodes, `730fcb63` | 2026-12-27 | 58.3 to 58.8 | 63.1 to 64.5 | 138.5 to 150.8 |
 | tree of nodes, `5e1ba01` | 2026-12-24 | 53.4 to 53.6 | 57.5 to 59.7 | 132.3 to 133.7 |
 | form before NIF, `56d94f1` | 2026-12-24 | 22.8 to 22.9 | 27.1 to 27.7 | 56.1 to 58.9 |
 
