@@ -7741,9 +7741,6 @@ proc listed(query: cstring, name_row: cstring = "")
 proc rowChosen(): cstring
 
 
-proc treeLabeled(view: View)
-
-
 proc curveTimed*()
 
 
@@ -7776,9 +7773,6 @@ proc spoke(language: Language, is_chosen = true) =
         else: cstring("false"))
   if not is_chosen: return
   redrawn()
-  if not DRAWING.isNil:
-    for view in DRAWING.views:
-      if not view.tree.isNil: view.treeLabeled
   byId("notice").textContent = ""
   if IS_CURVE_SHOWN: curveTimed()
   if not byId("palette-back").hidden.to(bool):
