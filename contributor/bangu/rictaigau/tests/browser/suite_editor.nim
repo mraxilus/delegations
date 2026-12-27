@@ -3070,6 +3070,9 @@ proc runSuite() {.async.} =
   ended "Alt+M, Alt+R, Alt+G and Alt+C each flip their switch, and Ctrl with the key flips none"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
+  for (selector, code) in [("span", "jbo"), ("span:nth-child(2)", "en")]:
+    expectThat languageHeld(cstring("#card-said > " & selector)) == code,
+        "line that screen reader speaks names language of each part on English page: " & selector
   editor.keyed("KeyL", "", true, false)
   expectThat attributed(".page", "lang") == "jbo", "Alt+L marks page as Lojban"
   expectThat $stored() == "jbo", "page remembers Lojban"
@@ -3089,7 +3092,8 @@ proc runSuite() {.async.} =
   for selector in ["#lesson .meaning", "#lesson .entry p", "#lesson .entry .credit"]:
     expectThat languageHeld(cstring(selector)) == "en",
         "English of card keeps its language on Lojban page: " & selector
-  for (selector, code) in [("span", "jbo"), ("span:last-child", "en")]:
+  for (selector, code) in [("span", "jbo"), ("span:nth-child(2)", "jbo"),
+      ("span:last-child", "en")]:
     expectThat languageHeld(cstring("#card-said > " & selector)) == code,
         "line that screen reader speaks names language of each part: " & selector
   expectThat shown("#lesson td.none") == CAPTIONS[Caption.NotSaid][Language.Lojban],
@@ -5327,6 +5331,7 @@ proc runSuite() {.async.} =
   for way in ["letter", "language"]:
     expectThat pressed("#palette-open"), "button opens palette for word that text lacks"
     input.searched("cadzu")
+    expectThat languageHeld(".word .title") == "jbo", "row of word names Lojban on English page"
     input.keyed("Enter", "Enter", false, false)
     await settled()
     expectThat displayed(".side") == "flex", "card of word that text lacks opens before " & way
