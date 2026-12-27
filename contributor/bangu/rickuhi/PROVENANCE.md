@@ -663,7 +663,7 @@ holds no rule of grammar that could disagree with the parser.
 - Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
   repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
   and Wikipedia.
-- Cost: a sentence with two faults has an empty list. In the corpora, 15 of 108 faults have none.
+- Cost: a sentence with two faults has an empty list. In the corpora, 12 of 107 faults have none.
   Each of those holds two or more words that no stage reads.
 - Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
   sentences that lost one word, 585 still read, by the evidence on #918.
@@ -915,7 +915,7 @@ reader.
   sentence alone, so the list lacks the right repair, and the pick was wrong.
 
 Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept. The
-counts of 74 and 77 come from 2026-12-25, at the pin of today.
+counts of 74 and 77 come from 2026-12-25, with the parser at `68f7f331`.
 
 ## Slips that still read
 
@@ -1180,8 +1180,9 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
   word in its place. The passages hid it, and a reviewer found it.
 - A compound takes six parts at most. Without that bound, the search made one endless compound of a
   row of 400 letters of noise, and took 17 s. It takes 0.2 s with it.
-- Cost: the parser reads one word of 800 letters in up to 1.7 s, and that time grows faster than the
-  word. So a text that holds a word of 2,000 letters can fill the memory. No text of people does.
+- Cost: the parser reads one word of 800 letters in 1.9 to 2.6 s, and that time grows faster than
+  the word. So a text that holds a word of 2,000 letters can fill the memory. No text of people
+  does.
 - **The search holds the rates of the listener before it was taught, since newer ones change
   nothing.** The taught listener marks 6.8% of the sounds unclear, and not 11.6%. With its rates, 3
   more words come back of 3,552 simulated ones, and 1 fewer of the 223 heard whole. With its live
@@ -1302,8 +1303,8 @@ pro-sumti of each text into `ri`. Floors make sure that enough `ri` pass.
   A cancel that `no'i` takes back gives what no cancel gives.
 - The parts of a live text give what the whole text gives. The suites of laws, utterances and
   repairs hold that, and each one refuses a search that stops after the first part. By a wider
-  comparison on 2026-12-27, all five kinds and each repair are the same over the 1,944 texts of the
-  corpora.
+  comparison on 2026-12-27, all five kinds and each repair are the same over the corpora. There, 175
+  of the 1,944 texts have more than one part.
 
 **A suite names each example of CLL that holds a `ri`, and fails when the book holds another.**
 Verified by `suites/test_antecedents.nim`.
@@ -1433,21 +1434,21 @@ takes 1.0 to 2.9 s, by 27 runs on 2026-12-27. Without it, the table gives 0.10 t
 The search for repairs takes a median of 0.03 s, over the 103 texts of the corpora with one fault.
 Nine of ten take at most 0.3 s, and the longest takes 1.5 s. That is the time of the processor for
 `faults` alone, in a release build, and the slower of two runs. The machine was a cloud container
-with a Xeon at 2.1 GHz, on 2026-12-27. On 2026-12-22, a search without the repairs of quotations and
-of words that touch took as long as the whole one.
+with a Xeon at 2.1 GHz, on 2026-12-27.
 
 With the parser at `0318f022`, each answer is that of the pin before it, `7f80ac9a`. The comparison
 took each pronoun, each question on it and each repair, on 2026-12-27. It ran over the 1,944 texts
-of the corpora, and over 1,574 of them with one word damaged. It took the pronouns of Oz and Alice
-too. All searches together take 15 to 16 s over the corpora, and 30 s with the pin before.
+of the corpora. It also ran over 1,574 of them with one word lost or added, or with two words that
+changed places. It took the pronouns of Oz and Alice too, and the guesses for 315 passages of
+speech. The pronouns, questions and repairs of the corpora take 15 to 16 s together, and 30 s with
+the pin before.
 
 Marks that touch each other with no space take longer, since the parser reads all that touches a
 place. The search on `mi klma` and 80 times `(mi)` takes 1.2 s, and 0.6 s with words in place of the
 brackets.
 
-The pin `85c02077` was the first to read on after an open quotation. The one before it took 10.5 s
-for a `lu` and 320 sentences after it, and `faults` took 40 s there. With the pin of today, the
-parser takes 0.05 s and `faults` 0.2 s.
+The parser reads on after an open quotation. It takes 0.05 s for a `lu` and 320 sentences after it,
+and `faults` takes 0.2 s there. A parser older than `85c02077` does not read on, and took 10.5 s.
 
 The time for a fault in the last sentence of a quotation follows that sentence, not the quotation:
 
@@ -1482,10 +1483,10 @@ In the whole Oz text, the search finds 376 faults, and 351 of them have a repair
 minutes, or 1.1 s for each fault. That is one run, while other programs ran.
 
 The search for the words of speech takes a median of 0.09 s for a passage, over the 112 passages.
-Nine of ten take at most 0.25 s, and the longest takes 0.6 s. That is the time of the processor on
-the same kind of machine, on 2026-12-27. The slowest of the 93 texts of Tatoeba took 2.4 s, on
-2026-12-25 with an older parser. Of the refused sentences timed alone then, the slowest took 1.5 s,
-for 26 words, while other programs ran.
+Nine of ten take at most 0.25 s, and the longest takes 0.5 to 0.6 s. That is the time of the
+processor on the same kind of machine, on 2026-12-27. The slowest of the 93 texts of Tatoeba took
+2.4 s, on 2026-12-25 with an older parser. Of the refused sentences timed alone then, the slowest
+took 1.5 s, for 26 words, while other programs ran.
 
 The time and the memory grow with the length of the speech. A speech of 4,200 words takes 16 s and
 760 MB, so give a long one in parts. To count the 21,000 words of texts takes 0.24 s, once.

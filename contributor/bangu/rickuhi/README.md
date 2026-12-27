@@ -397,8 +397,8 @@ dinju 99
   belong to its word.
 - It builds a compound that no text holds from its short forms. A name that no text holds comes out
   as other words.
-- A sentence of 20 words takes about 0.1 s, and up to 1.5 s where the parser refuses the likeliest
-  words. No model reads the speech, and nothing leaves the machine.
+- A sentence of 20 words takes about 0.1 s. The slowest of 315 passages took 0.7 s, for 38 words. No
+  model reads the speech, and nothing leaves the machine.
 - `toText` writes the words as text.
 
 ## Trees of speech
