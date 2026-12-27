@@ -189,6 +189,26 @@ func toWave*(bytes: string): Wave =
   raise newException(ValueError, "WAV should hold `data` chunk.")
 
 
+func spellLittle(number: uint64, count: int): string =
+  ## Spell whole number in `count` bytes, lowest byte first.
+  for i in 0..<count: result.add char(number shr (8 * i) and 0xFF)
+
+
+func toFile*(wave: Wave): string =
+  ## Convert wave to content of WAV file, whose samples are whole numbers of 16 bits.
+  ##   Sample past full height is cut there.
+  const bytes = 2  # Counts bytes of one sample.
+  let size = uint64(bytes * wave.samples.len)
+  result = "RIFF" & spellLittle(36 + size, 4) & "WAVEfmt " & 16'u64.spellLittle(4) &
+      uint64(Integer.ord).spellLittle(2) & 1'u64.spellLittle(2) &
+      uint64(RATE).spellLittle(4) & uint64(bytes * RATE).spellLittle(4) &
+      uint64(bytes).spellLittle(2) & uint64(8 * bytes).spellLittle(2) &
+      "data" & size.spellLittle(4)
+  for sample in wave.samples:
+    let whole = int16(clamp(round(float(sample) * 32_768), -32_768, 32_767))
+    result.add uint64(cast[uint16](whole)).spellLittle(bytes)
+
+
 func toSamples*(bytes: openArray[char]): seq[float32] =
   ## Convert bytes of plain samples, each of 16 bits with lowest byte first, whose full height is 1.
   ##   Live audio comes so, with no header; byte after last whole sample is left out.

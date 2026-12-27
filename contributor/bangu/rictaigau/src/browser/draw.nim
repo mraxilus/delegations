@@ -61,7 +61,7 @@
 ## ni'o ro stuzi cu klani lo mulna'u `pixel`
 ##   .i ro namcu cu mulna'u
 ##   .i se ki'u bo le selzba pe `Nim` .e le selzba pe `JavaScript` ciska le mitselci'a
-##   .i lo cipra .e lo minde po'u `drive` cipra di'u
+##   .i lo cipra .e lo minde po'u `drive` cipra la'e di'u
 ##
 ## ni'o le papri cu dunda lo tarmi ro klesi be lo pagbu be le pixra
 ##   .i le pixra cu cusku no skari
@@ -580,22 +580,30 @@ func laidOut*(node: NodeNif): PartDrawn =
 
 #[ ni'o ni'o ni'o lo nu pixra ]#
 
-func svg*(part: PartDrawn, label: string): string =
-  ## ciska pa pixra be le pagbu bei fo `SVG`
+func isWithin(view: Slice[int], first, last: int): bool = last >= view.a and first <= view.b
+  ## jdice lo du'u pa selpu'i cu pencu le ganra pagbu `view` pe le pixra
+
+
+func marks*(part: PartDrawn, view: Slice[int]): string =
+  ## ciska ta'i `SVG` ro selpu'i be le pagbu be'o poi pencu le ganra pagbu `view` pe le pixra
   ##   .i lo jonli'i cu lidne lo tanxe
   ##   .i lo tanxe cu lidne lo karda
   ##   .i ro selpu'i cu ponse lo cmene be vo'a
+  ##   .i pa selpu'i poi pencu pa korbi be `view` cu mulno
+  ##   .i se ki'u bo le papri cu jarco le mintu va'o lo nu `view` cu vasru le se viska
   var marks: seq[string]
   for k in 0 ..< part.places.len:
     template child: untyped = part.places[k]  # lo drata cmene to `let` fukpi le mulno toi
     if child.parent < 0: continue
     template parent: untyped = part.places[child.parent]
-    marks.add elbow(parent.x, parent.y + HEIGHT_BOX, child.x, child.y)
+    if view.isWithin(min(parent.x, child.x), max(parent.x, child.x)):
+      marks.add elbow(parent.x, parent.y + HEIGHT_BOX, child.x, child.y)
   for k in 0 ..< part.places.len:
     template at: untyped = part.places[k]
+    let left = at.x - WIDTH_PLACE div 2
+    if not view.isWithin(left, left + WIDTH_PLACE): continue
     let
       is_card = at.height == 0
-      left = at.x - WIDTH_PLACE div 2
       shape =
         case at.kind
         of KindPlace.Rule, KindPlace.Error: (if is_card: "card" else: "box")
@@ -621,13 +629,38 @@ func svg*(part: PartDrawn, label: string): string =
       left = part.places[bracket.first].x - WIDTH_PLACE div 2
       right = part.places[bracket.last].x + WIDTH_PLACE div 2
       top = part.places[bracket.first].y + HEIGHT_CARD + 4
+    if not view.isWithin(left, right): continue
     marks.add "<g class=\"span" & CLASSES_LEVEL[bracket.level] & "\"><polyline points=\"" &
         $left & "," & $top & " " & $left & "," & $(top + 8) & " " & $right & "," & $(top + 8) &
         " " & $right & "," & $top & "\"/>" &
         mark((left + right) div 2, top + 22, bracket.label, "t m s") & "</g>"
-  "<svg width=\"" & $part.width & "\" height=\"" & $part.height & "\" viewBox=\"0 0 " &
-      $part.width & " " & $part.height & "\" role=\"img\" aria-label=\"" & label.escaped &
-      "\">" & marks.join("") & "</svg>"
+  marks.join("")
+
+
+func svg*(width, height: int; label, marks: string): string =
+  ## ciska pa pixra be fo `SVG` be'o poi vasru `marks`
+  "<svg width=\"" & $width & "\" height=\"" & $height & "\" viewBox=\"0 0 " & $width & " " &
+      $height & "\" role=\"img\" aria-label=\"" & label.escaped & "\">" & marks & "</svg>"
+
+
+func svg*(part: PartDrawn, label: string): string =
+  ## ciska pa pixra be le mulno pagbu bei fo `SVG`
+  svg(part.width, part.height, label, part.marks(0..part.width))
+
+
+func viewWanted*(left, width_view, width: int, held: Slice[int]): Option[Slice[int]] =
+  ## le ganra pagbu poi le papri cu cpedu le selpu'i be ke'a to `#1489` toi
+  ##   .i le pixra cu ganra `width`
+  ##   .i le papri cu jarco le pagbu poi cfari bu'u `left` gi'e ganra `width_view`
+  ##   .i `held` cu vasru le selpu'i poi le papri ca ponse ke'a
+  ##   .i le se dunda cu vasru le se viska .e pa se viska ne'i ro mlana be ri
+  ##   .i no da cu se cpedu ze'a lo nu `held` cu vasru le se viska .e le xadba be ri ne'i ro mlana
+  ##   .i se ki'u bo le selpu'i cu klama pu lo nu le prenu cu viska le kunti
+  let
+    near = max(0, left - width_view div 2) .. min(width, left + width_view + width_view div 2)
+    is_held = held.a <= near.a and held.b >= near.b
+  if is_held: none(Slice[int])
+  else: some(max(0, left - width_view) .. min(width, left + 2 * width_view))
 
 
 func countsMarked(drawing: DrawingLive): string =
@@ -645,11 +678,8 @@ func readParts(module: string): seq[NodeNif] =
     if node.isCompound: result.add node
 
 
-func drawn*(nif, tail: string, as_alone = false): DrawingLive =
+func drawn*(nif, tail: string): DrawingLive =
   ## ciska lo pixra be ro pagbu be le ca selci'a be fi `NIF`
-  ##   .i va'o lo nu `as_alone` jetnu kei ro pagbu cu se pixra ta'i ro valsi pe ke'a po'o
-  ##   .i le papri cu tcidu ro ju'agri po'o to `#1277D4` toi
-  ##   .i se ki'u bo pa srejge poi fanmo pa ju'agri cu na mulno
   ##   .i ba bo ciska lo pixra be ro pagbu be le rebla noi ca'o kalri
   ##   .i ro pagbu cu selxra pa `figure`
   ##   .i le linji cu cusku lo selvau be le pagbu
@@ -660,12 +690,12 @@ func drawn*(nif, tail: string, as_alone = false): DrawingLive =
   except ValueError as error:
     result.status = "NIF na se tcidu · " & error.msg
     return
-  let whole = if as_alone: Whole() else: (parts & opened).whole
+  let whole = (parts & opened).whole
   for k in 0 ..< parts.len + opened.len:
     let
       is_open = k >= parts.len
       node = (if is_open: opened[k - parts.len] else: parts[k])
-      part = node.laidOut(if as_alone: [node].whole else: whole)
+      part = node.laidOut(whole)
     for place in part.places:
       case place.kind
       of KindPlace.Word: result.count_words += place.words
@@ -683,3 +713,16 @@ func drawn*(nif, tail: string, as_alone = false): DrawingLive =
   result.status = $parts.len & " pagbu · " & $result.count_words & " valsi · " &
       result.countsMarked &
       (if opened.len > 0: " · " & $opened.len & " pagbu poi ca'o kalri" else: "")
+
+
+func figure*(nif: string): tuple[name: string, part: PartDrawn] =
+  ## punji le tricu be pa ju'agri poi `nif` cu linji ke'a ne'i le selci'a be fi `NIF`
+  ##   .i ro linji cu vasru pa jgena po'o
+  ##   .i le tricu cu se pixra ta'i ro valsi pe le ju'agri po'o
+  ##   .i ki'u bo le papri cu tcidu ro ju'agri ta'i lo nu sepli to `#1277D4` toi
+  ##   .i se ki'u bo pa srejge poi fanmo pa ju'agri cu na mulno
+  ##   .i `name` cu cmene le javni be le genja
+  let nodes = (VERSION & "\n" & nif).readParts
+  doAssert nodes.len == 1, "Line of NIF should hold tree of one paragraph; got `" & $nodes.len &
+    "` nodes."
+  (nodes[0].text.spoken, nodes[0].laidOut)

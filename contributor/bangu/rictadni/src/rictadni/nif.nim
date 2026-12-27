@@ -46,7 +46,8 @@ type  #  Define outcomes of reading NIF.
   NodesRead = object  ## Define outcome of reading header of this form, and nodes after it.
     case is_read: bool
     of true:
-      nodes: seq[NodeNif]  ## Hold each node after header, in order.
+      module: ModuleNif  ## Hold text, and each node of it in one list.
+      places: seq[int]  ## Hold place of each outer node after header in that list, in order.
     of false:
       problem: string  ## Tell what is wrong, with place of it where parser names one.
 
@@ -77,25 +78,32 @@ func toPercent(confidence: Option[int]): string =
   if confidence.isSome: " " & $confidence.get else: ""
 
 
-func isPercent(node: NodeNif): bool =
-  ## Test node is confidence, i.e. whole percent of `CONFIDENCES_READ`.
-  node.kind == KindNif.Number and node.number in CONFIDENCES_READ
+func isLiteral(module: ModuleNif, k: int): bool = module.nodes[k].kind == KindNif.Literal
+  ## Test node at place is text in quote marks.
+
+
+func isPercent(module: ModuleNif, k: int): bool =
+  ## Test node at place is confidence, i.e. whole percent of `CONFIDENCES_READ`.
+  module.nodes[k].kind == KindNif.Number and module.nodes[k].number in CONFIDENCES_READ
 
 
 func readNodes(text: string): NodesRead =
-  ## Read text as NIF of this form: header, then each node after it.
+  ## Read text as NIF of this form: header, then place of each node after it.
   ##   Text that is no NIF gives reason of `readModule`, which names place in most cases.
   ##     Whole number past `int` names none, since `parseInt` raises there.
-  let nodes =
-    try: text.readModule
-    except ValueError as error: return NodesRead(is_read: false, problem:
-        "Text should read as NIF; reader says `" & error.msg & "`.")
-  if nodes.len < 2 or nodes[1].text != ".lang" or nodes[1].children.len != 1 or
-      nodes[1].children[0].text != LANGUAGE:
-    let found = if nodes.len > 1 and nodes[1].children.len > 0: nodes[1].children[0].text else: ""
+  result = NodesRead(is_read: true)
+  try: result.module = text.readModule  # JS copies nodes once here, and `let` would once more.
+  except ValueError as error: return NodesRead(is_read: false, problem:
+      "Text should read as NIF; reader says `" & error.msg & "`.")
+  let
+    places = result.module.roots
+    parts = if places.len > 1: result.module.children(places[1]) else: @[]
+  if parts.len != 1 or not result.module.isNamed(places[1], ".lang") or
+      not result.module.isNamed(parts[0], LANGUAGE):
+    let found = if parts.len > 0: result.module.text(parts[0]) else: ""
     return NodesRead(is_read: false, problem: "NIF should name its form as `" & LANGUAGE &
         "` in `.lang`; got `" & found.toPrintable(RUNES_SHOWN) & "`.")
-  NodesRead(is_read: true, nodes: nodes[2..^1])  # past two nodes of header
+  result.places = places[2..^1]  # Past two nodes of header.
 
 
 
@@ -109,16 +117,19 @@ func toNif*(suggestions: openArray[Suggestion]): string =
         suggestion.gloss.toLiteral & suggestion.confidence.toPercent & ")\n"
 
 
-func toSuggestion(node: NodeNif): Option[Suggestion] =
-  ## Read node as suggestion; `none` where it is none, or its gismu or confidence breaks its rule.
-  let parts = node.children
-  if node.kind != KindNif.Compound or node.text != TAG_SUGGESTION or parts.len notin 2..3 or
-      not parts[0..1].allIt(it.kind == KindNif.Literal): return
-  let gismu = parts[0].text.word
+func toSuggestion(module: ModuleNif, k: int): Option[Suggestion] =
+  ## Read node at place as suggestion; `none` where it is none, or its gismu or confidence breaks
+  ##     its rule.
+  let parts = module.children(k)  # Only compound has any, so count tells its kind too.
+  if not module.isNamed(k, TAG_SUGGESTION) or parts.len notin 2..3 or
+      not parts[0..1].allIt(module.isLiteral(it)): return
+  let
+    gismu = module.text(parts[0]).word
+    gloss = module.text(parts[1])
   if gismu.isNone or gismu.get.kind != Kind.Gismu: return
-  if parts.len == 2: return some(Suggestion(gismu: gismu.get, gloss: parts[1].text))
-  if not parts[2].isPercent: return
-  some(Suggestion(gismu: gismu.get, gloss: parts[1].text, confidence: some(parts[2].number)))
+  if parts.len == 2: return some(Suggestion(gismu: gismu.get, gloss: gloss))
+  if not module.isPercent(parts[2]): return
+  some(Suggestion(gismu: gismu.get, gloss: gloss, confidence: some(module.nodes[parts[2]].number)))
 
 
 func readSuggestions*(text: string): SuggestionsRead =
@@ -126,8 +137,8 @@ func readSuggestions*(text: string): SuggestionsRead =
   let read = text.readNodes
   if not read.is_read: return SuggestionsRead(is_read: false, problem: read.problem)
   result = SuggestionsRead(is_read: true)
-  for k, node in read.nodes:
-    let suggestion = node.toSuggestion
+  for k, place in read.places:
+    let suggestion = read.module.toSuggestion(place)
     if suggestion.isNone:
       return SuggestionsRead(is_read: false, problem: "Node should be `(" & TAG_SUGGESTION &
           " gismu gloss percent)`, percent in 1..99 where given; got node `" & $(k + 1) & "`.")
@@ -152,14 +163,16 @@ func toNif*(index: Index): string = index.entities.toNif
   ## Spell index as text of its file.
 
 
-func isEntity(node: NodeNif): bool =
-  ## Test node has shape of entity: name, then nodes of tag, each with percent or none.
-  if node.kind != KindNif.Compound or node.text != TAG_ENTITY or node.children.len == 0 or
-      node.children[0].kind != KindNif.Literal: return false
-  for child in node.children[1..^1]:
-    if child.kind != KindNif.Compound or child.text != TAG_KEPT or
-        child.children.len notin 1..2 or child.children[0].kind != KindNif.Literal: return false
-    if child.children.len == 2 and not child.children[1].isPercent: return false
+func isEntity(module: ModuleNif, k: int): bool =
+  ## Test node at place has shape of entity: name, then nodes of tag, each with percent or none.
+  let parts = module.children(k)  # Only compound has any, so count tells its kind too.
+  if not module.isNamed(k, TAG_ENTITY) or parts.len == 0 or not module.isLiteral(parts[0]):
+    return false
+  for part in parts[1..^1]:
+    let fields = module.children(part)
+    if not module.isNamed(part, TAG_KEPT) or fields.len notin 1..2 or
+        not module.isLiteral(fields[0]): return false
+    if fields.len == 2 and not module.isPercent(fields[1]): return false
   true
 
 
@@ -173,22 +186,28 @@ func readIndexNif(text: string): Loaded =
   let read = text.readNodes
   if not read.is_read: return Loaded(is_loaded: false, problem: read.problem)
   var index: Index
-  for k, node in read.nodes:
-    if not node.isEntity:
+  template module: untyped = read.module
+    ## Alias text and its nodes, since `let` copies each node in JS.
+  for k, place in read.places:
+    if not module.isEntity(place):
       return Loaded(is_loaded: false, problem: "Node should be `(" & TAG_ENTITY & " name (" &
           TAG_KEPT & " tanru percent))`, percent in 1..99 where given; got node `" & $(k + 1) &
           "`.")
-    let name = node.children[0].text
+    let
+      parts = module.children(place)
+      name = module.text(parts[0])
     if not name.isNameValid: return refuse("Name should hold text, and no tab or line break", name)
     if index.entities.len > 0 and index.entities[^1].name >= name:
       return refuse("Names should be distinct and sorted", name)
-    if node.children.len == 1: return refuse("Entity should hold at least one tag", name)
+    if parts.len == 1: return refuse("Entity should hold at least one tag", name)
     var kept: seq[TagKept]
-    for child in node.children[1..^1]:
-      let tag = child.children[0].text.readTanru
-      if tag.isNone:
-        return refuse("Tag should be gismu of list joined by `+`", child.children[0].text)
-      let confidence = if child.children.len == 2: some(child.children[1].number) else: none(int)
+    for part in parts[1..^1]:
+      let
+        fields = module.children(part)
+        tanru = module.text(fields[0])
+        tag = tanru.readTanru
+      if tag.isNone: return refuse("Tag should be gismu of list joined by `+`", tanru)
+      let confidence = if fields.len == 2: some(module.nodes[fields[1]].number) else: none(int)
       kept.add TagKept(tag: tag.get, confidence: confidence)
     index.addTagsKept(name, kept)
   Loaded(is_loaded: true, index: index)

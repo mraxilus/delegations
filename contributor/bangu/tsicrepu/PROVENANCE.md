@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | ef4888a80d5281a4 |
+| Rules   | 7a2bed53bbd96149 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
@@ -115,13 +115,11 @@ variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a mach
 same 17 recordings that the figures below use, so other speech can give a worse figure.
 
 **The bounds and the curves of this section were chosen with ZIPA, on 2026-12-22.** Nobody chose
-them again for the taught model. On the 17 recordings, that model gives nearly the same stress and
-the same pauses. One count took both models, on 2026-12-25:
+them again for the taught model. On the 17 recordings, that model gives the same pauses. One count
+took both models, on 2026-12-25:
 
 | Whole recordings | ZIPA | Taught model |
 | --- | ---: | ---: |
-| stressed vowels of long words, written as capitals | 42 of 63 | 40 of 63 |
-| other vowels of long words, written so too | 6 of 67 | 6 of 67 |
 | written periods that gave a pause | 22 of 34 | 22 of 33 |
 | places inside words that gave one | 2 of 495 | 1 of 492 |
 
@@ -131,7 +129,7 @@ rule with its section. The commonest error of the model was a glide after `o`, a
 So dropping it loses nothing.
 
 `suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 65 changes made
-on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
+on purpose to the rules, the bounds, a former curve of stress and the listener, on 2026-12-22, the
 suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
 0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
 on each side. The verb `drive` holds 0.7 and the window through the real model, and nothing holds
@@ -159,46 +157,6 @@ is, since noise can hide the quiet.
 where it starts. The start of the next syllable tells where it ended. Rejected: a pause that waits
 for its end, since the parser would then get no last word until the speaker goes on.
 
-**Each syllable holds the chance of its stress, and not a verdict alone.** The Architect ruled so
-(#919D6), so the arborist can move a stress to repair a word. CLL 3.9 calls stress relative
-loudness, and the model gives none. So the chance comes from how far a vowel stands above the louder
-one of its two neighbours, in dB.
-
-The curve is a logistic fit to 125 vowels of long words, of which 63 are stressed. Unclear vowels
-count among them. The fit gives log odds of 0.50, plus 0.51 for each dB. Their 90% ranges are 0.07
-to 1.11, and 0.39 to 0.74. The table shows those vowels:
-
-| Vowel stands above louder neighbour by | Stressed | Curve says |
-| --- | ---: | ---: |
-| less than -4 dB | 2 of 39 | 8% |
-| -4 to -1 dB | 8 of 21 | 34% |
-| -1 to 1 dB | 12 of 20 | 60% |
-| 1 to 4 dB | 18 of 20 | 85% |
-| more than 4 dB | 23 of 25 | 96% |
-
-- **The curve knows one speaker.** Of the 125 vowels, 112 are from the poem and the prayer, which
-  one person speaks. The 13 vowels of the other speaker do not follow it, and they are too few to
-  tell.
-- A vowel is a capital where the chance reaches 70. Of the 63 stressed vowels, 42 reach it, and so
-  do 5 of the 62 others. The fit paired text and sound in another way than the table above, so it
-  counts 5 fewer of those. So a third of the long words lose their stress, and the parser then finds
-  wrong words.
-- Of 169 vowels of short words, 44 took a capital. CLL lets a speaker stress such a word, but not
-  right before a long one. Nobody counted those apart.
-- A vowel alone between two pauses has no chance, since nothing stands beside it.
-- A syllable with `y` has the chance 0, `iy` and `uy` among them, since CLL 3.9 asks for weak stress
-  there. It is no neighbour of another vowel either. An unclear vowel that is most likely `y` has no
-  chance, since it can also be another one.
-
-Rejected, each on the same vowels:
-
-- **Length.** A stressed vowel was the longest of its neighbours less often than another one.
-- **Pitch.** It found two more, which chance alone can do.
-- **A correction for open vowels, which can be louder by nature.** It moved the log loss from 0.41
-  to 0.39 where each tenth was held out, which is noise.
-- **The place before a pause.** None of the 26 last vowels before a pause had stress. That is a rule
-  of words, and this project knows no words. The arborist can add it.
-
 **The chance of each reason comes from what spoiled sounds showed.** The 17 recordings were spoiled
 with noise and with cuts, and each lost sound was counted. Those counts give the two curves of
 `weigh`, and the rule of Bayes sets them against the 15% of sounds that no cause explains. The
@@ -218,6 +176,93 @@ curves were read before the shift of 30 ms, and the test below ran after it.
 | audio lost for 100 ms | 86 | 54 |
 | nothing | 108 | 107 say a blend, and 1 a foreign sound |
 
+## Stress
+
+**Each syllable holds the chance of its stress, and not a verdict alone.** The Architect ruled so
+(#919D6), so the arborist can move a stress to repair a word. A syllable is a capital where that
+chance reaches 60.
+
+**The model tells the stress itself, though nobody taught it so.** It learned sounds alone, yet what
+its middle layer holds tells a stressed vowel from another one. A small part reads that layer: one
+weight for each of its 512 numbers, and a logistic curve over their sum. `app/teaching/stresses.nim`
+fits the part, and the verb `stress` writes it.
+
+**Synthetic voices taught the part, and no person did.** The 48 voices of Kokoro said 1,040 random
+sentences of lojban, whose stress each symbol tells. That gave 9,813 vowels.
+
+- **Half of the long words took their stress on any vowel.** By CLL 3.9, it falls on the last but
+  one, so a part could learn the place alone. A learner stresses other vowels too, and the
+  listener should write what it hears.
+- **Other voices show how well it hears.** Five voices that taught nothing said 240 such sentences.
+  Of their stressed vowels, 604 of 801 reached 60, and so did 81 of 1,421 others.
+- **It mostly follows the voice, and not the rule.** Of 170 long words that a voice stressed
+  elsewhere, the vowel that it stressed got the highest chance in 144. The vowel of the rule got it
+  in 20. By loudness, those counts are 73 and 85. A voice does not always say the stress that its
+  symbols ask for, so no part can reach 170.
+
+**It finds far more than loudness did**, as this table of vowels of long words shows. The text and
+CLL 3.9 give the stress. The verb `drive` counts the 17 recordings, and `suites/scorer.nim` tells
+how. The Architect read the title and two sentences of the passage. All counts are of 2026-12-26:
+
+| Vowels written as capitals | Loudness | This part |
+| --- | ---: | ---: |
+| stressed ones, recordings, whole | 41 of 65 | 58 of 65 |
+| other ones, recordings, whole | 7 of 71 | 2 of 71 |
+| stressed ones, recordings, live | 42 of 65 | 59 of 65 |
+| other ones, recordings, live | 7 of 71 | 2 of 71 |
+| stressed ones, the Architect, whole | 8 of 24 | 16 of 24 |
+| other ones, the Architect, whole | 4 of 30 | 0 of 30 |
+| stressed ones, the Architect, live | 9 of 24 | 19 of 24 |
+| other ones, the Architect, live | 4 of 30 | 1 of 30 |
+
+- **So the parser finds more words.** It read 89 of the 223 words of the recordings where it had
+  read 77, and live 74 where it had read 71. For the reading of the Architect, it read 48 of 75
+  words where it had read 32, and live 39 where it had read 26. That count took each guess for the
+  sound, and read what stands between two pauses by itself. No code here repeats it.
+- **Those recordings hold hardly more than one speaker.** Nat Krause reads the poem and the prayer,
+  with 59 of the 65 stressed vowels. The part found 34 of 35 in the poem, and 19 of 24 in the
+  prayer. Lukys says the phrases, where it found 5 of 6.
+- **Nobody listened to each word.** So a vowel that the speaker did not stress by the rule counts
+  against the part here.
+- **Short words take a capital less often.** Of 186 vowels of short words in the whole recordings,
+  28 took one, where loudness gave 44. CLL lets a speaker stress such a word, but not right before a
+  long one. Nobody counted those apart.
+- **It holds in noise.** With pink noise 5 dB below the voice, it found 51 of the 65, and took 5 of
+  the 71 others. Loudness found 38, and took 7.
+- **It served each of the four models that were tried.** Behind ZIPA itself, it found 57 of the 65.
+  Behind two models that learned for 300 steps more, it found 60 and 59. So a course should need no
+  part of its own, and nobody tried a longer one.
+
+**The bound of 60 was chosen on those same speeches.** At 70, the part found 54 of the 65 whole, and
+14 of the 24 of the Architect. At 50, it found 60 and 19, but the parser read 86 of the 223 words.
+At 60 and at 70, the words of the three ways of `drive` came to the same sum.
+
+**The part stands beside the model, and not in it.** `app/teaching/stress.txtpb` holds it as text.
+ONNX is a format of Protocol Buffers, whose readers join two messages where their bytes meet. So
+`tools/parts.nim` puts the bytes of the part behind those of the model, in one file under `build/`.
+ONNX Runtime then gives both, and the sounds stayed the same in each count of Figures.
+
+- A better part so takes no new release of a model of 131 MB. The cost is that much disk again for
+  each model that hears, and `protoc` on each machine.
+- A window took no longer with a part of that size, on 2026-12-26: 0.13 s and 0.14 s.
+
+A syllable with `y` has the chance 0, `iy` and `uy` among them, since CLL 3.9 asks for weak stress
+there. An unclear vowel that is most likely `y` has no chance, since it can also be another one. An
+unclear glide has none either, since it may be no vowel.
+
+Rejected, each one tried on 2026-12-26:
+
+- **Loudness beside the neighbours**, which CLL 3.9 names. It gave the first column. On 2026-12-22,
+  three things beside it told hardly more: length, pitch, and a correction for open vowels.
+- **People who speak other languages.** The spelling of Spanish, Polish, Swahili and Greek tells
+  their stress. FLEURS gave 30,000 such vowels, and with them the part did no better on lojban.
+- **Another layer.** In a trial, the two layers beside this one told as much, and the first and the
+  last ones told less.
+- **A larger part, with 64 numbers between.** It did no better.
+
+Rejected without a trial: the place before a pause, where none of 26 last vowels had stress. That is
+a rule of words, and this project knows no words. The arborist can add it.
+
 ## Live speech
 
 **Live speech and a recording take one path, so each rule holds for both.** The judge takes one
@@ -227,15 +272,15 @@ random parts, and each way of cutting gives the leaves of the whole speech.
 
 **The model hears a window of 4.95 s each 0.48 s.** Of that window, 4.16 s were judged before, and
 0.48 s are judged now. The 0.31 s after them decide how well it hears, and how late it writes. The
-table counts the same 717 sounds as Figures with the taught model, on 2026-12-25. The delay runs
+table counts the same 717 sounds as Figures with the taught model, on 2026-12-26. The delay runs
 from the end of a syllable, in the time of the audio alone:
 
 | Audio after the new part | Right, of 717 | Marks for no sound | Middle delay |
 | --- | ---: | ---: | ---: |
-| none | 541 | 56 | 0.73 s |
-| 0.12 s | 588 | 32 | 0.89 s |
-| 0.24 s, as chosen | 593 | 18 | 1.01 s |
-| 0.48 s | 595 | 14 | 1.25 s |
+| none | 541 | 56 | 0.57 s |
+| 0.12 s | 588 | 32 | 0.71 s |
+| 0.24 s, as chosen | 593 | 18 | 0.81 s |
+| 0.48 s | 595 | 14 | 1.05 s |
 | the whole recording | 644 | 6 | |
 
 - **This delegate chose 0.24 s.** The end goal is a listener with little delay (#919), and the step
@@ -243,13 +288,12 @@ from the end of a syllable, in the time of the audio alone:
   for no sound.
 - **What live speech loses, it marks.** The letters that it writes are as right as before, within
   one percent. So it holds to the rule of recording only what is clear.
-- **A syllable comes 1.1 s after it ends, as the middle one.** Nine in ten come within 1.45 s,
-  and the latest one after 1.53 s. The program itself took 40 s of the poem at its real pace, on
-  2026-12-25, and gave 104 syllables. That counts the model, which takes 0.08 s for a window on 2
-  threads of the machine of this delegate. The rest is the window, and the wait for the next vowel,
-  which settles the syllable.
-- The stress and the pauses suffer little. It wrote 41 of 63 stressed vowels of long words as
-  capitals, and 6 of 67 others. Of the written periods, 22 of 33 gave a pause, and so did 1 of 497
+- **A syllable comes 0.9 s after it ends, as the middle one.** That is 0.81 s of audio, and 0.08 s
+  that the model takes for a window on 2 threads of the machine of this delegate. In the time of
+  the audio alone, nine in ten come within 1.03 s, and the latest one after 1.51 s.
+- **The stress no longer waits for the next vowel** (Stress). With loudness, a syllable came one
+  vowel later, 1.01 s after its end as the middle one.
+- The pauses suffer little. Of the written periods, 22 of 33 gave a pause, and so did 1 of 497
   places inside words.
 - Rejected: a window each 0.24 s. With 0.24 s after it, 584 sounds came out right, 0.89 s late. So
   0.12 s after a window each 0.48 s gives more for the same delay, and works the model half as much.
@@ -274,10 +318,10 @@ levels are wrong until those 10 s pass.
   11.5 dB or more above the quiet ones, on 2026-12-22.
 
 **One sound lasts 1 s at most, so a hum or a hiss cannot hold back the leaves.** What goes on past
-that says no more. A cluster takes 20 sounds at most, and 60 sounds at most wait for stress, so the
-storage stays bounded too. `suites/test_listening.nim` holds both. A static check in `listening.nim`
-holds that the listener keeps each level that the judge looks back on. The 17 recordings and the 8
-rooms gave the same leaves without these bounds, on 2026-12-22.
+that says no more. A cluster takes 20 sounds at most, so the storage stays bounded too.
+`suites/test_listening.nim` holds both. A static check in `listening.nim` holds that the listener
+keeps each level that the judge looks back on. The 17 recordings and the 8 rooms gave the same
+leaves without these bounds, on 2026-12-22.
 
 - A sound held for 2 s or more gives a pause where its first second ends, though the voice goes on.
 - A consonant that comes again and again for more than 1 s gives marks. CLL 3.6 allows no consonant
@@ -513,16 +557,16 @@ takes the longest tail whose every pair can open a word, which gives `ARM,strong
 does. CLL calls these edges convention, and the parser reads each choice alike.
 
 **A stressed syllable is a capital whole**, as CLL 3.1 finds easiest to read. It is stressed where
-the chance of its stress reaches 70. Each stress takes its capital, though 3.1 keeps the capital for
+the chance of its stress reaches 60. Each stress takes its capital, though 3.1 keeps the capital for
 irregular stress, because only a word makes stress regular.
 
 The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama le zarci`, and the same text
 without capitals as one borrowed word. So an error of stress costs whole words. Verified by
 `suites/test_parser.nim`.
 
-**An unclear vowel has a chance of stress too, since its loudness is known.** Its guess is a capital
-then, as in `¿E?`. A `?` alone cannot be one, so the text loses that stress. A syllable whose
-consonant alone is unclear keeps its capital. A syllable with no vowel holds no chance.
+**An unclear vowel has a chance of stress too, since the model gives one there.** Its guess is a
+capital then, as in `¿E?`. A `?` alone cannot be one, so the text loses that stress. A syllable
+whose consonant alone is unclear keeps its capital. A syllable with no vowel holds no chance.
 
 **A run of pauses is one leaf, and speech ends in one.** CLL 3.3 gives the period no length, and
 the silence after the last sound is a pause too. The cost is that the leaf holds the time where the
@@ -583,8 +627,15 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `39b3d7350bf172e1cca516b104eedfa0f0de3921`, version
-  0.4.0, under Prosperity 3.0.0, the licence of this repository.
+  `contributor/bangu/ricysoho`. The commit is `e2761d8ec1f1eabacbf1814035fcce9e9da5dd38`, version
+  0.6.0, under Prosperity 3.0.0, the licence of this repository.
+- The same clone gives `curator/tallier`, version 0.2.2, under the same licence. So one pin moves
+  both.
+- Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
+  list, since the library writes NIF and never reads it.
+- The counts of words in Stress come from the parser at `39b3d735`. On 2026-12-27, a trial outside
+  the repository ran both parsers over the same texts. Each read as many words, in the three ways of
+  `drive` and in the reading of the Architect. Nobody ran the counts by loudness again.
 - `suites/words.nim` also imports the two word lists of that package, which the Logical
   Language Group placed in the public domain. It copies no entry of them.
 
@@ -600,6 +651,31 @@ tree stands there, since other projects own them.
 - `curator/tallier` measures the times that the panel shows, and only while the panel is open.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
+
+**Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
+Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
+text 1,841 of them. The cost is that the eye has a long way back to the next line there. The words
+before the first speech stop at `60ch`, about 70 characters, since they are prose.
+
+- `browser/suite_speech.nim` holds the edges of each part and the end of each line, in windows of
+  2,560, 1,920, 1,280 and 390 pixels. It holds no wider window, and not the width of that prose.
+- It repeats the seven syllables of one phrase to fill those lines. Real speech of that length would
+  take minutes to hear.
+- A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
+  each syllable is one.
+
+**The text ends beside the open panel of times, so the panel hides no syllable.** On a phone, the
+panel stands in the column instead. The cost is 320 pixels of each line while the panel is open.
+
+- The lines change as the panel opens, so a page that stood at its end goes there again. Else it
+  would be too far from its end to follow live speech.
+- Rejected: a longer page under the panel, as the card has it. On 2026-12-27, such a page stood too
+  far from its end as well, and the panel still covered syllables further up.
+
+**The card of a syllable lies over the foot of the window.** While it is open, the page is longer,
+so each syllable can be scrolled past it. The cost is what it covers until then: 45 syllables in the
+middle of a long text at 1,280 pixels, on 2026-12-27. A sidebar that all these pages share replaces
+the card, once `ricysoho/style` holds one (#1920).
 
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
@@ -640,17 +716,17 @@ package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
 
 **The page asks the model at one of two paces.** It times a window of silence first. A machine that
 takes more than 0.3 s for it gets a window each 0.96 s, in place of 0.48 s. The table counts the 717
-sounds of Figures, on 2026-12-25:
+sounds of Figures, and the delays are of 2026-12-26:
 
 | Pace | Right | Marked | Wrong | Middle delay | Nine in ten within |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 1.01 s | 1.33 s |
-| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.24 s | 1.65 s |
+| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 0.81 s | 1.03 s |
+| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.05 s | 1.43 s |
 
-- So the slower pace costs 0.23 s of delay, and no sound. The delay is in the time of the audio
+- So the slower pace costs 0.24 s of delay, and no sound. The delay is in the time of the audio
   alone, as in Live speech. The verb `drive` holds the counts of both paces.
 - The browser also adds the time of the model. There, half of the syllables of one phrase came
-  within 1.9 s of their end, at the pace `Steady`.
+  within 1.4 s and 1.6 s of their end, in two runs at the pace `Steady`.
 - A machine that cannot keep up falls behind, and the panel of times says so.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
@@ -695,7 +771,7 @@ nobody measured it.
 
 **`tools/page.nim drive` runs `tests/browser/suite_speech.nim` in Chromium on the built page.** It
 opens 14 phrases as files, and plays one as a microphone, once before the model is there. It breaks
-the microphone and takes the model away, and it reads the page with longer words at two widths.
+the microphone and takes the model away, and it reads the page with longer words at three widths.
 Chromium changes the rate of a file itself, so the suite holds the sounds to a floor, and never to
 an exact count. On 2026-12-25, 74 of 87 sounds came right, and none wrong. From the microphone, 13
 to 16 of 18 came right.
@@ -760,8 +836,9 @@ The rules of the measure, and what it does not reach:
   room.
 - **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
   recordings hold no quiet room and little noise.
-- Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
-  stress, and their authors wrote pauses that a speaker can leave out.
+- **It holds the stress of long words too**, where CLL 3.9 tells it from the text.
+- Pauses, the edges of syllables and the stress of short words are printed, and no count holds
+  them. The authors of the texts wrote pauses that a speaker can leave out.
 - **`koch drive` runs it on the runner for each change of this project**, and `koch check` runs it
   before the push of each such change. On the machine of this delegate, it took 41 s on 2026-12-25,
   and 78 s where it built both programs first.
@@ -925,6 +1002,116 @@ in 15 and 13.
 - A learner can get no right reading of such a sentence for some time. The cost is that this voice
   then teaches less than it could.
 
+**The judge names a long word whose stress fell on the wrong vowel too**, since the parser finds
+words by their stress. `slips_stress.nim` reads the chance of stress where each vowel is clearest.
+It names a word where both of these hold:
+
+- another vowel than that of CLL 3.9 is stressed itself, with a chance of 50 or more
+- the logarithm of its odds is more than 2 above that of the right vowel, so its odds are at least 7
+  times as high.
+
+The listener writes a capital from 60 on (Stress), so a word can be named whose capital it left out.
+A stress on a syllable with `y` is never named, since the rule of 3.9 counts no such syllable.
+
+**Such a word still teaches its sounds**, since the course learns no stress from the speaker. So the
+judge asks the speaker to practise that sentence, and counts it as no sentence to read again.
+
+**It finds about two such words in three, and names about one right word in a hundred.** Voices of
+Kokoro stressed some long words elsewhere, on 2026-12-26. Five of them taught nothing:
+
+| Speech | Stressed elsewhere, named | Stressed by the rule, named |
+| --- | ---: | ---: |
+| random sentences, five voices, which chose the bounds | 122 of 170 | 4 of 430 |
+| the same, with noise at 20 dB | 116 of 170 | 8 of 430 |
+| the same, with noise at 10 dB | 113 of 170 | 9 of 430 |
+| the passage, the same five voices | 124 of 196 | 8 of 929 |
+| the passage, six voices of the practice page | none there | 0 of 1,350 |
+
+- **The voices differ much.** In the passage, it found from 18 of 38 for one voice to 31 of 38 for
+  another. A voice does not always say the stress that its symbols ask for, so no judge can find all
+  196. Of the 124 names, 123 give the vowel that the voice was asked to stress.
+- **One Hindi voice has 7 of the 8 false names of the passage.** Five of the six voices of the
+  practice page taught the part that tells stress, so their row says less.
+- Where a speaker stresses one long word in 20 elsewhere, about four names in five are true. That
+  follows from the row of the passage, and nobody counted it.
+- Of the 65 long words of the 17 recordings, it named one, in the prayer. With ZIPA as the model, it
+  named the same one. Of the 24 long words that the Architect read, it named none.
+- **A word that lacks a vowel names no stress.** Where a speaker leaves a long word out, its other
+  vowel takes the stress of a word beside it. The five voices left out 145 long words of the
+  passage, one in each part, and 12 of those had such a false name.
+- `suites/test_slips_stress.nim` holds the law over random sentences whose chances are made, and
+  `suites/test_reports.nim` holds what the judge prints. `reports.nim` writes that.
+
+Rejected, each one tried on the random sentences:
+
+- **The distance of 2 alone.** It named 133 of the 170, but 8 of the 430 too. It also named a word
+  of the Architect where neither vowel had a chance above 20.
+- **A clear vowel beside that distance**, in place of a stressed one. It named 130 and 8.
+
+## Repeats
+
+**A word that the speaker says again counts once, at its best.** The Architect says a word again
+where it went wrong, reads on, and ruled that the worse ones may go (#919). So `judge` and `teach`
+cut them out before anything else reads the recording.
+
+- **The best path through the text can go back.** It can leave any sound, and go back to the start
+  of its word or of an earlier one, at a weight of 2. A word that breaks off costs 1 more, so that a
+  whole word wins where both fit alike.
+- **It can also go back to the start of an earlier sentence**, even before the one that opened the
+  recording. `findSentences` and `findPasses` of `alignments.nim` share this. A sentence that is
+  said first, and never again after an earlier one, is in no run. The cost is that `judge` says
+  nothing of it, but the sentences that it names show that it is not there.
+- **A run ends after a sentence that the speaker said, and that no later one follows.** Where the
+  last word of a file goes wrong, going back costs less than that word does. So a path that could
+  end anywhere went back, said nothing more, and left an empty run.
+- **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
+  clearest frame, and how much each extra sound inside it weighs.
+- **A later saying wins, unless an earlier one is better by 2 for each later one.** The speaker had
+  a reason to go back. The 2 is a guess. This choice weighs no stress, so a saying with the wrong
+  stress can win, and the judge then names it (Slips).
+- **What stays keeps its order in time.** So a word that is said again only after the text ends
+  stays a slip. The cost is that the speaker says it again at once, or reads the sentence again.
+- **A cut leaves up to 0.2 s at each side, where the model hears no sound.** Those frames can still
+  hold voice, since the model names a sound in few of its frames. A cut keeps each frame beside a
+  word where the model does hear one. A soft `x` starts before the frame that the path gives it. No
+  cut passes the next sound of the path. Each side then fades over 10 ms.
+- The model hears the joined reading once more, since the sounds beside a cut have other neighbours
+  there. The cost is that a recording with repeats is heard twice.
+- `judge` can write the joined reading to a second file, so that the speaker hears it. It raises
+  that file to 0.9 of full height, and refuses a name that exists.
+
+`suites/test_repeats.nim` holds these laws over random sentences whose chances are made. Where one
+saying is wrong or broken off, it takes only repeats of 5 sounds or more. There, less than 1% of
+slips stay beside a cut, since a short wrong sound can look like silence. The judge then still names
+them.
+
+**The judge finds nearly each repeat, but for a short word that went wrong and was said again
+alone.** Five voices of Kokoro that taught nothing said random sentences on 2026-12-26. Each cell
+counts the repeats found, of those said, by how many sounds the word has:
+
+| What the voice did | 1 or 2 sounds | 3 or 4 | 5 or more |
+| --- | ---: | ---: | ---: |
+| read the text | 0 of 30 | 0 of 30 | 0 of 30 |
+| said the word twice | 28 of 30 | 30 of 30 | 30 of 30 |
+| said it with a wrong vowel, then right | 16 of 23 | 23 of 24 | 28 of 28 |
+| said it, then the word before it and it again | 25 of 25 | 24 of 24 | 25 of 25 |
+| said it with a wrong vowel, then the same | 17 of 19 | 19 of 19 | 24 of 24 |
+
+- **So a speaker who repeats a short word should start from the word before it.** The README and the
+  practice page say so. A path can take a wrong sound for one of the text, or hear two extra sounds.
+  The second costs less, so a short repeat can look like that.
+- **It saw no repeat where none was.** That holds for these 90 sentences, for six readings of the
+  whole passage by voices of Kokoro, and for the 17 recordings of people.
+- **These speeches chose the weight of 2.** At 4, it found 12 of the 23, and at 3, it found 14. At
+  1, with 0.5 for a word that breaks off, it found no more, and saw one false repeat in the six
+  readings.
+- After the cut, 263 of the 301 sentences with a repeat had no slip in that word or beside it. Of
+  the right ones, 83 of 90 had none. The model did not hear the joined reading again for this count.
+- One whole passage took 16.0 to 17.3 s to judge, and 2.7 GB of memory. Without the names of stress
+  and the end of a run, it took 15.7 to 18.1 s. Each figure is of four runs, on the machine of this
+  delegate, on 2026-12-26.
+- Rejected: a cut by hand. It took one soft sound with it, in the first reading of the Architect.
+
 ## Recordings
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
@@ -957,7 +1144,7 @@ archive, and `tools/recordings.nim` lists each recording with its day, its diges
 ## Toolchain
 
 **The compiler is pinned exactly, at the version this project was verified on**: `requires "nim ==
-2.4.4"` in `tsicrepu.nimble`. The parser pins 2.4.0, and the suites build it on 2.4.4 here.
+2.4.4"` in `tsicrepu.nimble`. The parser pins the same version.
 
 **`protobuf_serialization` reads and writes the model that learns, and the prepared speech.** ONNX
 is a format of Protocol Buffers, which the rule of data asks for too (CONTRIBUTOR.md, Data). Its
@@ -1073,15 +1260,18 @@ Recogniser gives the memory.
   each figure here comes from the recordings that chose the bounds.
 - How much do recordings of the Architect teach? The Architect ruled that they join the training
   (#919D2), and that they stay private for now (#919D13). So none enters the repository or a release
-  of it. A model that learned from them can carry something of that voice, so it stays private too.
-- How well does the course serve the Architect? No recording of that voice came yet, so a synthetic
-  voice stood in for it. The newest reading should judge each course before it teaches anything.
+  of it. The best ones stand on a page of claude.ai that the Architect alone can open. A model that
+  learned from them can carry something of that voice, so it stays private too.
+- How well does the course serve the Architect? The first reading of that voice came on 2026-12-26,
+  and holds 3 of the 29 parts. That is too little for a course, so a synthetic voice stood in for
+  it. The newest reading should judge each course before it teaches anything.
 - How does the model learn to write nothing where nobody speaks (Live speech)? A course could teach
   it rooms with no voice, whose chances are all silence. Each such room needs an open licence.
-- How does a syllable come sooner still? The window and its wait take about half of the 1.1 s. The
-  rest is mostly the next vowel, which settles the syllable.
-- How well does the listener do with a real microphone and a real room? It heard one recording
-  through a virtual microphone, and recordings that were mixed into rooms.
+- How does a syllable come sooner still? It settles once the sound after the next vowel ends, or a
+  pause comes, since the consonants between two vowels can close it. The window and its wait take
+  the rest.
+- How well does the listener do with a real microphone and a real room? The judge heard three takes
+  of the Architect from one, on 2026-12-26, and 90 to 95% of their sounds were clear. The microphone
+  gave them at about 1% of full height. Live, it heard one recording through a virtual microphone,
+  and recordings that were mixed into rooms.
 - How fast is the page on a phone (Page)? Only the machine of this delegate timed it.
-- How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
-  in three.

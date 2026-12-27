@@ -23,9 +23,9 @@
 ##     Nothing in hand-to-hand ontology depends on it.
 ##     Where it does matter is in stopping turn.
 ##       So it belongs with rotation axis in `rotation.nim`.
-##   Cost of leaving body contact out: workbook's `closed` and `half-closed` have no frame here.
-##     So `workbook.nim` defers them unchecked.
-##     Accepted -- audit reports deferral rather than hiding it.
+##   Cost of leaving body contact out: hand that rests on partner has no frame here.
+##     Workbook gives `closed` and `half-closed` as variants of two holds, and says no more.
+##     Accepted -- `workbook.nim` keeps those two words, and nothing reads body from them.
 
 {.experimental: "strictFuncs".}
 

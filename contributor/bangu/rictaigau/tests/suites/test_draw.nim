@@ -16,7 +16,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, sequtils, strutils, unittest]
+import std/[algorithm, options, sequtils, strutils, unittest]
 
 import ricysoho/[live, nif, nif_read, prose, terms]
 
@@ -56,6 +56,9 @@ const  # lo stodi pe le cipra pe le pixra
     ## lo selci'a poi du'e gensu'a cu vasru pa stuzi pe ke'a ku'o .e lo selsku be le tanxe
     ##   .i 27 me zo nu cu se tcidu ne'i le pamoi to `DEPTH_MOST` pe `grammar.nim` toi
     ##   .i le stuzi pe le remoi cu zvati ba le romoi valsi
+  WIDTH_WINDOW = 200  ## le ni ganra be le pagbu be le pixra poi le cipra cu cpedu ke'a
+  STEP_WINDOW = 150  ## lo ni darno be re pagbu poi le cipra cu cpedu ke'a
+  COUNT_WINDOWS_LEAST = 1000  ## lo du'u le cipra cu cpedu su'o xo kau pagbu to `IX.3` toi
   TEXT_TYPED = "lo mlatu cu klama lo zarci"
     ## pa selci'a poi drani
     ##   .i ro krasi be ke'a poi fanmo pa valsi cu vasru no srera
@@ -137,6 +140,35 @@ func isEntered(box: Rectangle, a, b: (int, int)): bool =
     (left, right) = (min(a[0], b[0]), max(a[0], b[0]))
     (top, bottom) = (min(a[1], b[1]), max(a[1], b[1]))
   left < box.x + box.width and right > box.x and top < box.y + box.height and bottom > box.y
+
+
+func marked(svg: string): seq[string] =
+  ## fendi le selci'a pe `marks` ro selpu'i be ri
+  ##   .i ro selpu'i cu du pa jonli'i .a pa girzu pe `g`
+  var at = 0
+  while at < svg.len:
+    let ending =
+      if svg.continuesWith("<g", at): svg.find("</g>", at) + 4
+      else: svg.find("/>", at) + 2
+    result.add svg[at ..< ending]
+    at = ending
+
+
+func isTouching(mark: string, view: Slice[int]): bool =
+  ## jdice lo du'u pa selpu'i cu pencu le ganra pagbu `view` ja'i ro namcu poi se ciska
+  ##   .i pa tanxe .a pa jonli'i cu ponse le ganra pagbu be vo'a
+  ##   .i le selci'a pe pa selpu'i cu zvati le tanxe be le selpu'i .a le jonli'i be le selpu'i
+  var (first, last) = (int.high, int.low)
+  for element in mark.split('<'):
+    var numbers: seq[int]
+    if element.startsWith("rect "):
+      numbers = @[element.number("x"), element.number("x") + element.number("width")]
+    elif element.startsWith("line "): numbers = @[element.number("x1"), element.number("x2")]
+    elif element.startsWith("polyline "):
+      for pair in element.attribute("points").splitWhitespace:
+        numbers.add pair.split(',')[0].parseInt
+    for number in numbers: (first, last) = (min(first, number), max(last, number))
+  first <= view.b and last >= view.a
 
 
 let POOL = readPool()
@@ -351,3 +383,44 @@ suite "Internal: Drawing of live text":
     check drawing.count_open == 1
     check "<figure class=\"part open\">" in drawing.html
     check drawing.status.endsWith(" · 1 pagbu poi ca'o kalri")
+
+
+  test "Window of drawing holds each mark that touches its columns, whole, and no other mark":
+    var count = 0
+    for reading in POOL:
+      for part in reading.parts:
+        let
+          drawn_part = part.laidOut
+          marks_all = drawn_part.marks(0..drawn_part.width).marked
+        for a in countup(0, drawn_part.width, STEP_WINDOW):
+          let view = a..(a + WIDTH_WINDOW)
+          check drawn_part.marks(view).marked == marks_all.filterIt(it.isTouching(view))
+          inc count
+    check count >= COUNT_WINDOWS_LEAST
+
+
+  test "Page asks marks only where those it holds end within half view of what it shows, and " &
+      "answer holds view and view beside it":
+    for width in [0, 100, WIDTH_WINDOW, 5000]:
+      for left in countup(0, max(0, width - WIDTH_WINDOW), STEP_WINDOW):
+        let asked = viewWanted(left, WIDTH_WINDOW, width, 1..0)
+        check asked.isSome
+        check asked.get.a == max(0, left - WIDTH_WINDOW)
+        check asked.get.b == min(width, left + 2 * WIDTH_WINDOW)
+        for shift in countup(-2 * WIDTH_WINDOW, 2 * WIDTH_WINDOW, 25):
+          let at = left + shift
+          if at < 0 or at > max(0, width - WIDTH_WINDOW): continue
+          let
+            is_near = max(0, at - WIDTH_WINDOW div 2) >= asked.get.a and
+                min(width, at + WIDTH_WINDOW + WIDTH_WINDOW div 2) <= asked.get.b
+          check viewWanted(at, WIDTH_WINDOW, width, asked.get).isNone == is_near
+
+
+  test "Line of NIF draws as its part draws where no other part stands":
+    for reading in POOL:
+      let lines = reading.nif[HEADER.len..^1].strip.splitLines
+      check lines.len == reading.parts.len
+      for k, line in lines:
+        let figure = line.figure
+        check figure.name == reading.parts[k].text.replace('_', '-')
+        check figure.part.svg("") == reading.parts[k].laidOut.svg("")

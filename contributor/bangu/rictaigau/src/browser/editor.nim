@@ -80,6 +80,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Meaning  ## cmene le batke poi jarco lo smuni be ro linji
     Role  ## cmene le batke poi jarco le klesi be ro linji
     LabelsBar  ## cmene le re batke poi cuxna lo smuni .a lo klesi
+    Lines  ## cmene le re batke poi cuxna le stuzi be le se ciska va'o lo nu le mlana cu kalri
+    Wraps  ## cmene le batke poi rinka lo nu le se ciska cu se katna bu'u le mlana
+    Behind  ## cmene le batke poi rinka lo nu le se ciska cu cnita le mlana
     Bars  ## le batke poi jarco lo linji
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
@@ -174,6 +177,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Classes  ## jarco ja mipri lo selma'o
     Structure  ## jarco ja mipri le tricu
     Labels  ## cuxna le drata bangu
+    Lines  ## cuxna le drata stuzi be le se ciska ne'a le mlana to `#1920` toi
     Wider  ## cuxna le barda pagbu
     Narrower  ## cuxna le cmalu pagbu
     Earlier  ## cuxna le pagbu poi prula'i le se cuxna
@@ -214,6 +218,9 @@ const  # ro cmene .e ro batke
     ["Meaning", "smuni"],
     ["Role", "klesi"],
     ["Bar labels", "lo cmene be lo linji"],
+    ["Text beside the card", "le selci'a ne'a le karda"],
+    ["Wraps", "jarco le mulno"],
+    ["Runs on behind", "cnita le karda"],
     ["Bars", "linji"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
@@ -312,6 +319,7 @@ const  # ro cmene .e ro batke
     Shortcut(code: "KeyC", is_alt: true, shown: "Alt+C"),
     Shortcut(code: "KeyU", is_alt: true, shown: "Alt+U"),
     Shortcut(code: "KeyL", is_alt: true, shown: "Alt+L"),
+    Shortcut(code: "KeyW", is_alt: true, shown: "Alt+W"),
     Shortcut(code: "ArrowUp", is_alt: true, shown: "Alt+↑"),
     Shortcut(code: "ArrowDown", is_alt: true, shown: "Alt+↓"),
     Shortcut(code: "ArrowLeft", is_alt: true, shown: "Alt+←"),
@@ -352,12 +360,20 @@ const  # ro cmene .e ro batke
   PAUSE_OPEN* = 1500
     ## lo ni le papri cu denpa ta'i lo milsnidu pu lo nu jarco pa jufra poi na mulno
     ##   .i le cimoi pixra pe le pixra be le papri cu cusku lo milsnidu be li 1500
+  SHARE_FREE* = 0.5
+    ## le pagbu be le se viska be'o poi pa jbobatke na gapru ke'a to `heightFree` toi
+    ##   .i na se merli
+    ##   .i ki'u bo le namcu cu krasi lo nu pa jbobatke cu gapru ji'i `0.4`
+  SHARE_KEYBOARD* = 0.85
+    ## pa ni clani poi mleca le vi pagbu be le traji cu cusku lo nu pa jbobatke cu kalri
+    ##   .i na se merli
   REVEAL_TOP = 72.0
     ## lo ni le valsi cu dizlo le gapru be le papri ba lo nu le papri cu muvdu to `px` toi
     ##   .i ro le ci namcu pe `REVEAL` cu krasi `reveal()` pe `Main.dc.html` pe le pixra be le papri
-  REVEAL_TOP_LEAST = 64.0
+  REVEAL_TOP_LEAST* = 64.0
     ## lo traji cmalu ni pa valsi poi na muvdu cu dizlo le gapru to `px` toi
-  REVEAL_GAP_SHEET = 16.0  ## lo traji cmalu ni pa valsi poi na muvdu cu gapru le karda to `px` toi
+  REVEAL_GAP_FOOT* = 16.0
+    ## lo traji cmalu ni pa valsi poi na muvdu cu gapru le dizlo be le se viska to `px` toi
   CONVERSIONS = ["", "se ", "te ", "ve ", "xe "]
     ## le cmavo be `SE` poi galfi ro stuzi le pamoi stuzi to `CLL 9.4` toi
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
@@ -462,12 +478,22 @@ func ofSelbri*(language: Language, letters: string, position: int, unit: string)
   else: "le " & ordinal(position) & " stuzi be " & quotation(unit)
 
 
-func scrollAbove*(top, bottom, sheet: float): Option[float] =
-  ## le ni le papri cu muvdu lo nu pa valsi cu zvati lo gapru be le karda ne'i lo cmalu skami
+func heightFree*(visual, most: float, is_typing: bool): float =
+  ## le ni clani be le pagbu be le se viska be'o poi le jbobatke pe pa fonxa na gapru ke'a
+  ##   .i `visual` cu du le ni clani poi le samtci cu cusku ke'a
+  ##   .i `most` cu du le ni clani be le papri pu lo nu le jbobatke cu kalri
+  ##   .i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
+  ##   .i va'o lo nu `is_typing` cu jetnu kei le papri cu smadi `SHARE_FREE`
+  ##   .i ku'i pa ni clani poi pu mleca `SHARE_KEYBOARD` cu cusku ri
+  if not is_typing or visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most
+
+
+func scrollAbove*(top, bottom, foot: float): Option[float] =
+  ## le ni le papri cu muvdu lo nu pa valsi cu zvati lo gapru be `foot` po'u le dizlo be le se viska
   ##   .i ro le ci se pilno cu stuzi ne'i le papri to `px` toi
-  ##   .i no da va'o lo nu le valsi cu zvati lo midju be `REVEAL_TOP_LEAST` .e le karda
+  ##   .i no da va'o lo nu le valsi cu zvati lo midju be `REVEAL_TOP_LEAST` .e `foot`
   ##   .i ji'a ro drata le valsi cu klama `REVEAL_TOP` to le mumoi pixra toi
-  if top >= REVEAL_TOP_LEAST and bottom <= sheet - REVEAL_GAP_SHEET: none(float)
+  if top >= REVEAL_TOP_LEAST and bottom <= foot - REVEAL_GAP_FOOT: none(float)
   else: some(top - REVEAL_TOP)
 
 
@@ -535,6 +561,9 @@ func toParagraphs*(text: string): seq[Slice[int]] =
   ##   .i lo kunti lerfu cu du `' '` .a `'\t'` .a `'\r'`
   ##   .i pa linji poi kunti ja vasru lo kunti lerfu po'o cu cmima no ju'agri
   ##   .i ro ju'agri cu cfari bu'u le cfari be pa linji gi'e fanmo bu'u le fanmo be pa linji
+  ##   .i `startsParagraph` pe `browser/text_layers.nim` cu fendi pa selci'a bu'u le mintu stuzi
+  ##   .i se ki'u bo pa nu cenba be pa ri cu sarcu pa nu cenba be le drata
+  ##       to `browser/suite_layers.nim` toi
   var
     first = -1  # le cfari be le ca ju'agri
     last = -1  # le fanmo be le romoi linji poi na kunti

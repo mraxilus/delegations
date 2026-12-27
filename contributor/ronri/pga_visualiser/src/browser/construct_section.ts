@@ -135,7 +135,7 @@ function buildGradedCoefficientGrid(
       label_text.textContent = nimBasisName(b);
       const input = document.createElement('input');
       input.type = 'number';
-      input.step = '0.1';
+      input.step = String(nimStepCoefficient());
       input.value = valueAt(b);
       f.appendChild(label_text);
       f.appendChild(input);

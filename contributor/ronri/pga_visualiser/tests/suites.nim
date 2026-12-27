@@ -28,16 +28,19 @@
 when compileOption("profiler"): import std/nimprof
 
 import ./suites/[
+  test_alike,
   test_arenas_frame,
   test_camera,
   test_camera_aim,
   test_declarations,
   test_exceedance,
+  test_font_faces,
   test_front_ends,
   test_head,
   test_help,
   test_history,
   test_image,
+  test_ink,
   test_interaction,
   test_literals,
   test_marker,

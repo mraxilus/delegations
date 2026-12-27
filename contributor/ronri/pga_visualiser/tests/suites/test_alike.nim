@@ -1,0 +1,123 @@
+## Run `Alike` suite: one module of shared suite, which `../suites.nim` imports in order.
+
+{.experimental: "strictFuncs".}
+
+import ./fixtures
+import ../../tools/alike
+
+
+func textAt(x, y: float; words: string; size = 11.5, ink = "139,150,163,1.00"): string =
+  ## Write line of log for one text, as wide as its words at six pixels for each.
+  &"text\t{x:.1f}\t{y:.1f}\t{6.0 * float(words.len):.1f}\t15.0\t0\t{size:.1f}\t{ink}\t{words}\n"
+
+func boxAt(x, y: float; fill = "22,27,34,1.00", border = "42,50,61,1.00", sides = 15): string =
+  ## Write line of log for one box.
+  &"box\t{x:.1f}\t{y:.1f}\t80.0\t30.0\t8.0\t{sides}\t{fill}\t{border}\n"
+
+func found(page, window: string): seq[string] =
+  ## Compare two still frames.
+  compareState(page, window, is_moving = false, alone = @[])
+
+func foundRows(page, window: string, alone: seq[string] = @[]): seq[string] =
+  ## Compare two frames whose figures move.
+  compareState(page, window, is_moving = true, alone)
+
+
+
+suite "Alike":
+  test "two frames drawn alike hold no finding, whatever order each was drawn in":
+    let (one, other) = (textAt(14.0, 80.0, "undo") & boxAt(4.0, 70.0), boxAt(4.0, 70.0))
+    check found(one, one).len == 0
+    check found(one, other & textAt(14.0, 80.0, "undo")).len == 0
+    # One pixel is what browser and window round differently.
+    check found(textAt(14.0, 80.0, "undo"), textAt(14.9, 79.1, "undo")).len == 0
+
+
+  test "each way in which one thing is drawn otherwise is named":
+    let page = textAt(14.0, 80.0, "undo")
+    for (window, said) in [
+      (textAt(16.0, 80.0, "undo"), "stands at 16.0"),
+      (textAt(14.0, 83.0, "undo"), "stands at 14.0, 83.0"),
+      (textAt(14.0, 80.0, "undo", size = 12.5), "size 12.5 for 11.5"),
+      (textAt(14.0, 80.0, "undo", ink = "231,236,241,1.00"), "colour 231,236,241"),
+      (textAt(14.0, 80.0, "undo", ink = "139,150,163,0.60"), "colour 139,150,163,0.60"),
+    ]:
+      check found(page, window).len == 1
+      check found(page, window)[0].contains(said)
+    let box = boxAt(4.0, 70.0)
+    check found(box, boxAt(4.0, 70.0, fill = "57,84,140,1.00"))[0].contains("fill 57,84,140")
+    check found(box, boxAt(4.0, 70.0, border = "0,167,165,1.00"))[0].contains("border 0,167,165")
+    check found(box, boxAt(4.0, 70.0, sides = 1))[0].contains("sides 1 for 15")
+    # Colour that shows nothing is same in every tone.
+    check found(
+      boxAt(4.0, 70.0, fill = "0,0,0,0.00"), boxAt(4.0, 70.0, fill = "255,255,255,0.00")
+    ).len == 0
+
+
+  test "what one front end alone draws is named, and twice where it is drawn twice":
+    let (one, other) = (textAt(14.0, 80.0, "undo"), textAt(14.0, 80.0, "redo"))
+    check found(one, "") == @["page alone draws text `undo` at 14.0, 80.0, 24.0 by 15.0"]
+    check found("", one)[0].startsWith("window alone draws text `undo`")
+    check found(one, other).len == 2
+    check found(one & one, one).len == 1
+    # Same words far apart stand for two things.
+    check found(one, textAt(14.0, 400.0, "undo")).len == 2
+
+
+  test "each press of Tab is held to the control that it reaches":
+    func stopAt(index: int; x: float): string =
+      ## Write line of log for one place that Tab brought keyboard to.
+      &"stop\t{x:.1f}\t70.0\t80.0\t30.0\t{index}\n"
+    let page = stopAt(0, 4.0) & stopAt(1, 104.0)
+    check found(page, page).len == 0
+    # Two controls in other order are two findings, though each front end rings both.
+    let turned = stopAt(0, 104.0) & stopAt(1, 4.0)
+    check found(page, turned).len == 2
+    check found(page, turned)[0].contains("stop 0 at 4.0") and
+        found(page, turned)[0].contains("stands at 104.0")
+    check found(page, stopAt(0, 4.0)) == @["page alone draws stop 1 at 104.0, 70.0, 80.0 by 30.0"]
+
+
+  test "rows are judged by their names and pitch where their figures move":
+    func table(top: float, figures: openArray[string]): string =
+      ## Write rows of one table, 18 pixels apart, each figure ending at one edge.
+      for index, name in ["build", "camera", "swap"]:
+        let y = top + 18.0 * float(index)
+        result.add textAt(14.0, y, name)
+        result.add textAt(385.0 - 6.0 * float(figures[index].len), y + 2.0, figures[index])
+    let page = table(100.0, ["0.41 (0.40) ms", "0.02 (0.01) ms", "12.00 (9.10) ms"])
+    check foundRows(page, table(100.0, ["1.41 (1.40) ms", "—", "2.00 (9.10) ms"])).len == 0
+    # Table that stands lower as whole is alike: row above it, on one side alone, pushed it.
+    check foundRows(page, table(112.0, ["1.41 (1.40) ms", "—", "2.00 (9.10) ms"])).len == 0
+    let pushed = page.replace("\t136.0\t", "\t141.0\t")  # Name of last row, and not its figure.
+    check foundRows(page, pushed).len > 0
+
+
+  test "a row that one front end alone has is named, unless the script lists it":
+    let
+      page = textAt(14.0, 100.0, "build") & textAt(14.0, 118.0, "heap") &
+          textAt(14.0, 136.0, "acts")
+      window = textAt(14.0, 100.0, "build") & textAt(14.0, 118.0, "acts")
+    check foundRows(page, window) == @["page alone draws row `heap`"]
+    check foundRows(page, window, alone = @["heap"]).len == 0
+    check foundRows(window, page) == @["window alone draws row `heap`"]
+    # Two frames with no row between them are not alike in silence.
+    check foundRows(page, "") == @["no row stands on both"]
+
+
+  test "the script names its states, and the words that one front end alone has":
+    const script = "alone\tvsync\nstate\topen\nclick\tundo\t0\nstate\tdiagnostics\tmoving\n"
+    check script.states == @[(name: "open", is_moving: false), ("diagnostics", true)]
+    check script.wordsAlone == @["vsync"]
+
+
+  test "the shape of the pointer is held, though it has no place":
+    func pointerAs(shape: string): string = "pointer\t0\t0\t0\t0\t" & shape & "\n"
+      ## Write line of log for shape that pointer takes.
+    check found(pointerAs("text"), pointerAs("text")).len == 0
+    check found(pointerAs("text"), pointerAs("default")) ==
+      @["pointer: window's shape default for text"]
+
+
+  test "a line of log that lacks a cell stops the comparison":
+    expect AssertionDefect: discard "text\t1.0\t2.0\t3.0\t4.0\t0\t11.5\n".toDrawn

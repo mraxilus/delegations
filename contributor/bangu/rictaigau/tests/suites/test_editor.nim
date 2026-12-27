@@ -259,7 +259,18 @@ suite "Internal: Editor":
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
 
-  test "Word between top bar and sheet stays, and other word scrolls to 72 px under top":
+  test "Sidebar takes height that browser tells, or half of page where keyboard tells nothing":
+    # pa jbobatke poi se cusku cu jdice le ni clani
+    for most in [500.0, 700.0, 900.0]:
+      for share in 1 .. 20:
+        let visual = most * float(share) / 20.0
+        check heightFree(visual, most, is_typing = false) == visual
+        let height = heightFree(visual, most, is_typing = true)
+        check height == (if visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most)
+        check height <= visual
+
+
+  test "Word between top bar and foot of view stays, and other word scrolls to 72 px under top":
     check scrollAbove(100, 130, 400).isNone
     check scrollAbove(64, 384, 400).isNone
     check scrollAbove(500, 530, 400) == some(428.0)
@@ -268,10 +279,10 @@ suite "Internal: Editor":
     check scrollAbove(63, 90, 400) == some(-9.0)
 
 
-  test "Each word that scrolls reaches one line above sheet and stays, over random places":
+  test "Each word that scrolls reaches one line above foot and stays, over random places":
     # ro valsi cu cmalu
     #   .i ro karda cu dizlo
-    #   .i se ki'u bo ro valsi cu ka'e zvati le gapru be le karda
+    #   .i se ki'u bo ro valsi cu ka'e zvati le gapru be le dizlo pe le se viska
     #   .i ro stuzi cu mulno namcu
     #   .i se ki'u bo le cipra cu ka'e kancu lo du'u dunli
     var
@@ -281,14 +292,14 @@ suite "Internal: Editor":
       let
         top = float(rng.rand(-200 .. 900))
         bottom = top + float(rng.rand(16 .. 40))
-        sheet = float(rng.rand(300 .. 700))
-        shift = scrollAbove(top, bottom, sheet)
-      checkpoint $(top, bottom, sheet)
+        foot = float(rng.rand(300 .. 700))
+        shift = scrollAbove(top, bottom, foot)
+      checkpoint $(top, bottom, foot)
       if shift.isNone:
-        check scrollAbove(top, bottom, sheet + float(rng.rand(0 .. 300))).isNone
+        check scrollAbove(top, bottom, foot + float(rng.rand(0 .. 300))).isNone
         continue
       lines.add top - shift.get
-      check scrollAbove(top - shift.get, bottom - shift.get, sheet).isNone
+      check scrollAbove(top - shift.get, bottom - shift.get, foot).isNone
     check lines.len >= COUNT_SCROLLED_LEAST
     check lines.allIt(it == lines[0])
 

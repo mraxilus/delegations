@@ -33,6 +33,8 @@
 ##       Call of subagent of kind that no block of earlier model turn naming that kind predicts.
 ##         Block counts only where no subagent started between them.
 ##       Report of critic, reviewer, researcher, surveyor or driver with no reflection after it.
+##       Message that gives two merges or more with no run of `koch merges` over them in that order
+##           (row 61 of #1525, `checkMergesTested`).
 ##       Cell of reflection that is neither whole claim of block call took nor `No prediction`.
 ##       Estimate whose text names no range of its cells.
 ##       Result of estimate whose state or arrow differs from side of its value (#1175).
@@ -194,7 +196,7 @@ from ../../knower/src/knower/claims_log import
   folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
 import ./[acts, checker, closing, commits, domains, english, findings, findings_log, markdown,
-  role, scope, transcripts]
+  merges, role, scope, transcripts]
 from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
 from ./kinds import classify, rule
@@ -323,6 +325,9 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
       ## Tell whether message that turn goes on with holds sign-off already, so later text of it
       ##     owes none; false for other role.
       ##   Message of Architect that enters running turn starts it again.
+    orders*: seq[Order]
+      ## List orders that each run of `koch merges` printed since message of turn opened, in order.
+      ##   Message of coordinator can open in turn before, which this turn goes on with.
     givens*: seq[tuple[given: Given, is_turn: bool]]
       ## List each table of acts of whole transcript, in order, and whether this turn gave it.
       ##   Empty for other role, which numbers no act.
@@ -580,6 +585,17 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   OPENING_DECISION = "Decide"  ## Open cell `Act` of act whose card stands below.
   OPENINGS_ACT = ["Merge", OPENING_DECISION]
     ## Open cell `Act` of act whose block or card stands below.
+  VERB_MERGE = "merge"  ## Open cell of act that merges pull request, as `Act` reads its verb.
+  ACTOR_MERGE = "architect"  ## Open Next step that Architect takes, who alone merges, lowercase.
+  ACTOR_OWN = "this delegate"  ## Open part of Next step that its delegate takes itself.
+  MARKS_WORD = {'*', '`', ':', '.', ','}  ## List marks that stand around word of cell or step.
+  WORD_CONFLICT = "conflicts"  ## Say of pull request that it conflicts, in sentence that names it.
+  WORDS_DENYING = ["any", "both", "its", "never", "no", "the", "these", "without"]
+    ## List words after which `WORD_CONFLICT` says of no pull request that it conflicts.
+    ##   It is turned round, or it is noun, as in `I fixed the conflicts`.
+  WORDS_MERGES = ["koch", " merges"]
+    ## List words that shell text of run of `koch merges` holds, whatever stands around them.
+    ##   Cost: other text that holds both reads as run too, and its result then holds no order.
   VERBS_ANSWER* = [
     "Allow", "Answer", "Approve", "Choose", "Confirm", "Let", "Pick", "Reply", "Rule", "Say", "Tell"
   ]
@@ -603,7 +619,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   SEGMENT_PULL = "/pull/"  ## Locate number in address of pull request, as segment before it.
   CLOSED = "closed"
     ## Name state of pull request closed with no merge; its group may drop once sign-off shows it.
-  STATES_PULL = ["draft", "ready", "merged", CLOSED]
+  STATE_READY = "ready"  ## Name state of pull request that waits for its merge.
+  STATES_PULL = ["draft", STATE_READY, "merged", CLOSED]
     ## List words bold line gives after link, as state of its pull request.
   OPENING_MERGE = "Merge pull request #"
     ## Open subject GitHub gives merge commit, before number; other form closes `(#N)`.
@@ -4671,7 +4688,8 @@ func reasonStop*(
   unsent: openArray[Finding] = [];
   unread_whole: openArray[Finding] = [];
   unchecked: openArray[Finding] = [];
-  owed: openArray[Finding] = [],
+  owed: openArray[Finding] = [];
+  untested: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -4691,6 +4709,8 @@ func reasonStop*(
   ##     It takes no diff: read of file fixes it, and no text of message does.
   ##   Work `koch check` did not pass takes part of its own after whole read, and no diff (#1540).
   ##     Check fixes it, and no text of message does.
+  ##   Order of merges that no run tested takes part of its own after check, and no diff.
+  ##     Run gives verdict that message lacks, and reply gives it to Architect.
   ##   Blocks of subagents take part of their own after those, and no diff.
   ##     What each asks is new text.
   ##     Missing prediction is named in reply as miss, with no block (6979936148).
@@ -4725,6 +4745,10 @@ func reasonStop*(
       "committed or discarded. Start it in background, with `koch check` in command itself and " &
       "not in script, since its end wakes you. Reply with one line saying that it runs, or " &
       "naming its result, and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
+  if untested.len > 0:
+    parts.add "Test order of merges that this message gives (/triage), as line below says. Reply " &
+      "with one line that gives what run printed, and no diff. That line withdraws each merge " &
+      "that conflicts:\n" & untested.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -5525,6 +5549,118 @@ func checkSignoffReady(turn: Turn): seq[Finding] =
   )
 
 
+func numberPull(address: string): int =
+  ## Read number of pull request that address of link leads to; 0 where it leads elsewhere.
+  let at = address.find(SEGMENT_PULL)
+  if at >= 0: address.numberAt(at + SEGMENT_PULL.len).number else: 0
+
+
+func mergesActs(message: string): seq[int] =
+  ## Read each pull request that tables of coordinator ask Architect to merge, in order.
+  ##   Act opens with `Merge` and links its pull request (COORDINATOR.md, Give what waits).
+  ##     Act with no such link gives each number that its words name, and no name of decision.
+  ##   Table of sign-off counts too, since Architect merges from it as well.
+  ##   Item put off is no merge yet, and one that two tables name counts once.
+  for given in message.givensIn(""):
+    for act in given.acts:
+      if act.verb.strip(chars = MARKS_WORD) != VERB_MERGE or act.is_put_off: continue
+      var numbers = act.links.mapIt(it.numberPull).filterIt(it > 0)
+      if numbers.len == 0:
+        numbers = act.names.filterIt('D' notin it).mapIt(it.numberAt(1).number)
+      for number in numbers:
+        if number notin result: result.add number
+
+
+func mergesNext(message: string): seq[int] =
+  ## Read each pull request that Next step of sign-off asks Architect to merge, in order.
+  ##   Step opens with `Architect` and says `merge`, and its part before `this delegate` counts.
+  ##   Number counts where bold line of its group says ready, so none of issue or decision does.
+  ##     Number that step links as pull request counts too, as one of other role has no group.
+  ##   Cost: order that words give otherwise, as `#2 after #1`, reads as order of mention.
+  ##   Cost: ready pull requests that Next step leaves unnamed go unread, as in `merge all four`.
+  ##     So does bare number of pull request of other role.
+  ##   Cost: order in message that holds no sign-off goes unread too.
+  let at = message.atSignoff
+  if at.isNone: return
+  let
+    after = message.splitLines[at.get + 1 .. ^1]
+    starts = after.partsAt
+  if not starts.isReadable: return
+  let
+    step = after[starts[Part.Next].get .. ^1].join(" ")[LABELS_SIGNOFF[Part.Next].len .. ^1]
+    text = step.split(ACTOR_OWN)[0]
+    words = text.toLowerAscii.splitWhitespace.mapIt(it.strip(chars = MARKS_WORD))
+    actor = words.filterIt(it != "the")
+    groups = message.groupsSignoff.filterIt(it.number.isSome)
+  if actor.len == 0 or actor[0] != ACTOR_MERGE or VERB_MERGE notin text.toLowerAscii: return
+  for name in text.namesIn:
+    let
+      (number, stop) = name.numberAt(1)
+      states = groups.filterIt(it.number.get == number).mapIt(it.state)
+      is_given =
+        if states.len > 0: STATE_READY in states
+        else: (SEGMENT_PULL & $number & ")") in text
+    if stop == name.len and is_given and number notin result: result.add number
+
+
+func isConflictNamed(message: string, number: int): bool =
+  ## Decide whether sentence of message says that pull request conflicts, as `#340 conflicts`.
+  ##   Word of `WORDS_DENYING` right before it, as in `no conflicts`, says no such thing.
+  ##   Each row of table reads as one sentence, so its number may stand in its other cell.
+  let lines = message.splitLines
+  for unit in lines.filterIt(it.startsWith("|")) &
+      lines.filterIt(not it.startsWith("|")).unitsIn.mapIt(it.sentences).concat:
+    if ("#" & $number) notin unit.namesIn: continue
+    let words = unit.splitWhitespace.mapIt(it.strip(chars = MARKS_WORD))
+    for k, word in words:
+      if word == WORD_CONFLICT and (k == 0 or words[k-1].toLowerAscii notin WORDS_DENYING):
+        return true
+  false
+
+
+func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
+  ## Report merges of message that no run of `koch merges` tested in their order (row 61 of #1525).
+  ##   Run stands beside message, since `main` moves with each merge.
+  ##   Last run that covers merges decides, as earlier one can stand on older heads.
+  ##     Run covers them where they open its order, as what comes later changes none of them.
+  ##     Head that it left out counts as no part of its order, unless message gives it.
+  ##   Merge that conflicts is finding.
+  ##     Coordinator gives it only once those before it merged (COORDINATOR.md, Give what waits).
+  ##     Sign-off of other role passes where it says so of each one (`isConflictNamed`).
+  ##   Message that next turn goes on with is read there, whole (`is_unfinished`).
+  ##   Cost: run in background prints nowhere that hook reads, so message then asks for run again.
+  ##   Cost: coordinator that gives two merges, then takes one back in same turn, is refused still.
+  if turn.is_unfinished: return
+  let
+    message = if is_coordinator: turn.messageWhole else: turn.text
+    merges = if is_coordinator: message.mergesActs else: message.mergesNext
+  if merges.len < 2: return
+  for k in countdown(turn.orders.high, 0):
+    let
+      order = turn.orders[k]
+      counted = order.tested.filterIt(it in order.merging or it in merges)
+    if counted.len < merges.len or counted[0 ..< merges.len] != merges: continue
+    var conflicting = merges.filterIt(it notin order.merging)
+    if not is_coordinator: conflicting.keepItIf(not message.isConflictNamed(it))
+    if conflicting.len == 0: return
+    return @[finding(
+      "",
+      0,
+      Check.OrderMerges,
+      "Message gives no merge that conflicts with result of those before it; got `" &
+        conflicting.mapIt("#" & $it).join(", ") & "`.",
+      help = "withdraw it until those before it merged and its delegate took `main`",
+    )]
+  @[finding(
+    "",
+    0,
+    Check.OrderMerges,
+    "Message that gives two merges or more follows run of `koch merges` over them, in their " &
+      "order (/triage); got no such run for `" & merges.mapIt("#" & $it).join(", ") & "`.",
+    help = "run `nim r koch merges " & merges.join(" ") & "`",
+  )]
+
+
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
@@ -5688,6 +5824,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       if item{"type"}.getStr == "text" and text.startsWith(MARK_SKILL):
         result.skills.add text[MARK_SKILL.len .. ^1].splitLines[0].strip.lastPathPart
 
+  # Read what each run of `koch merges` printed; exit 1 names conflict, so failed one counts.
   # Read id of each call whose result came back as error, so failed send carries no picture.
   #   Read text of each result since message of Architect too, where coordinator relays it.
   #   Read id of each command in background whose end came inside turn, as it wakes nothing later.
@@ -5695,10 +5832,15 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     ended, failed: seq[string]
     ids_list, ids_thread: seq[string]  # Calls that list threads, then calls that read one.
     results_list, results_threads: seq[string]  # Results of first ones, then of all.
+    ids_merges: seq[string]  # Calls that run `koch merges`.
+    runs: seq[tuple[at: int, orders: seq[Order]]]  # Entry of each result of those, and orders.
   for i, e in entries:
-    if is_coordinator and e{"type"}.getStr == "assistant":
+    if e{"type"}.getStr == "assistant":
       for item in e{"message", "content"}.getElems:
         let name = item{"name"}.getStr
+        if WORDS_MERGES.allIt(it in item{"input", "command"}.getStr):
+          ids_merges.add item{"id"}.getStr
+        if not is_coordinator: continue
         if name.endsWith(TOOL_LIST): ids_list.add item{"id"}.getStr
         if name.endsWith(TOOL_THREAD): ids_thread.add item{"id"}.getStr
     let id_ended = e.idEnded
@@ -5707,15 +5849,17 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     for item in e{"message", "content"}.getElems:
       if item{"type"}.getStr != "tool_result": continue
       if item{"is_error"}.getBool: failed.add item{"tool_use_id"}.getStr
-      if i < opened or not is_coordinator: continue
+      let id = item{"tool_use_id"}.getStr
+      if id notin ids_merges and (i < opened or not is_coordinator): continue
       let
         content = item{"content"}
         text =
           if content == nil: ""
           elif content.kind == JArray: content.getElems.mapIt(it{"text"}.getStr).join("\n")
           else: content.getStr
+      if id in ids_merges: runs.add (at: i, orders: text.ordersIn)
+      if i < opened or not is_coordinator: continue
       if text.len > 0: result.results.add text.leavesJson
-      let id = item{"tool_use_id"}.getStr
       if id in ids_list: results_list.add text
       if id in ids_list or id in ids_thread: results_threads.add text
 
@@ -5738,6 +5882,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     is_timed = false  # Whether timer runs that wakes coordinator to go on.
     is_summary = false  # Whether app gave last text as summary, right before its calls.
     is_answer = false  # Whether turn answers message of Architect, or goes on with such turn.
+    opening = if is_coordinator: 0 else: start  # Entry where message of turn opens.
   for i in (if has_origin: 0 else: min(start, window)) .. entries.high:
     let e = entries[i]
     # Carry message of coordinator over wake of its own timer (row 55 of #1525).
@@ -5747,6 +5892,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       let kind = e{"origin", "kind"}.getStr
       if kind == KIND_HUMAN or (kind.len > 0 and not is_timed):
         carried = @[]
+        opening = i
         result.calls_answer = @[]
         (is_answer, result.is_signed) = (kind == KIND_HUMAN, false)
       if kind.len > 0: is_timed = false
@@ -5809,6 +5955,8 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
         result.givens.add (given: given, is_turn: i >= start)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
   result.is_unfinished = is_timed
+  for (at, orders) in runs:
+    if at >= opening: result.orders.add orders
 
   # Sort each earlier sign-off into last window, or into window it sits in before that one.
   var opened_last = -1  # Messages of Architect at or before sign-off sorted last.
@@ -5954,11 +6102,14 @@ proc verdictStop*(
   let
     unread = checkSignoffRead(turn.text, turn.calls, if is_coordinator: COORDINATOR else: "")
     unsent = checkSignoffPicture(turn.text, turn.calls)
+    untested = turn.checkMergesTested(is_coordinator)
     blocks = turn.subagents.checkBlocks(kinds)
   if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
-      unread_whole.len == 0 and unchecked.len == 0 and blocks.len == 0:
+      unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0:
     return ""
-  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked, owed)
+  reasonStop(
+    unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked, owed, untested
+  )
 
 
 proc checkAgent*(

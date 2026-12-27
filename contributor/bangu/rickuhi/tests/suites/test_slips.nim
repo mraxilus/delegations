@@ -15,6 +15,7 @@ import ricysoho
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ../../src/rickuhi/slips
 
 
 const  #  Fix corpora, and floors under what passes.
@@ -28,8 +29,17 @@ const  #  Fix corpora, and floors under what passes.
   COUNT_PASSAGES_LEAST = 100  ## Require as many passages of joined texts.
   COUNT_SLIPS_LEAST = 1500  ## Require as many planted slips that answer mends.
   COUNT_CHANGES_LEAST = 400  ## Require as many changes at random that leave text that reads.
+  MARKS_PAIRED = [
+    ("\"", "\""), ("`", "`"), ("“", "”"), ("„", "“"), ("«", "»"), ("(", ")"), ("[", "]"),
+  ]  ## List pairs of quote marks and brackets.
+  DRAWS_MARKED = 2  ## Bound how many slips each of those texts takes beside marks.
+  WORDS_MARKED = 12  ## Bound words of text that takes marks.
+  COUNT_SLIPS_MARKED_LEAST = 500  ## Require as many planted slips beside marks that answer mends.
   DIGEST_TASK = 2744617301796990861'u64
     ## Hold words of question that figures of `PROVENANCE.md` stand for; new words need new run.
+
+
+type Marked = tuple[before, word, after: string]  ## Define word with marks that touch it.
 
 
 func bare(text: string): seq[string] = text.splitWhitespace.mapIt(it.strip(chars = {'.'}))
@@ -70,6 +80,22 @@ proc textsReading(): seq[string] =
     let words = text.toLowerAscii.bare
     if words.anyIt(it in WORDS_HIDING) or words.len < 2 or not text.readText.is_read: continue
     result.add text
+
+
+proc marked(draw: var Rand, words: seq[string]): seq[Marked] =
+  ## Put bracketed word after some words, and pair of marks around all of them.
+  let (opening, closing) = draw.sample(MARKS_PAIRED)
+  for word in words:
+    result.add ("", word, "")
+    if draw.rand(2) == 0: result.add draw.sample([("(", "broda", ")"), ("[", "ta", "]")])
+  result[0].before = opening & result[0].before
+  result[^1].after.add closing
+  result = @[("", "mi", ""), ("", "cusku", "")] & result
+
+
+func written(words: openArray[Marked]): string =
+  ## Write words with their marks.
+  words.mapIt(it.before & it.word & it.after).join(" ")
 
 
 let TEXTS = textsReading()  ## Hold corpora once, since parser reads each text to choose it.
@@ -206,6 +232,135 @@ suite "Internal: Slips":
       checkpoint written
       let slips = text.slipsText(answered(flagged(1, written, meant)))
       check slips.len == 1 and text.mend(slips[0]) == "la .glindas. cu clani"
+
+
+  test "Change keeps quote mark on each side of word, whether or not answer writes it":
+    let text = "la .alis. cusku \"mi viska lo (barda) troci (to'o ta)\". .i do klama"
+    for (written, meant, sought, mended) in [
+      ("mi viska", "mi catlu", "viska", "catlu"), ("\"mi viska", "\"mi catlu", "viska", "catlu"),
+      ("\"mi viska", "mi catlu", "viska", "catlu"), ("mi viska", "\"mi catlu", "viska", "catlu"),
+      ("troci", "tricu", "troci", "tricu"), ("\"troci\"", "\"tricu\"", "troci", "tricu"),
+      ("\"troci\"", "tricu", "troci", "tricu"), ("(barda)", "(cmalu)", "barda", "cmalu"),
+      ("(barda", "(cmalu", "barda", "cmalu"), ("barda)", "cmalu)", "barda", "cmalu"),
+      ("barda", "(cmalu)", "barda", "cmalu"), ("ta", "tu", " ta", " tu"),
+      ("ta)", "tu)", " ta", " tu"), ("ta)\".", "tu)\"", " ta", " tu"),
+      ("ta)\"", "tu", " ta", " tu"), ("(ta)", "(tu)", " ta", " tu"),
+      ("(to'o)", "(ta'o)", "to'o", "ta'o"),
+      # Change takes marks out, or puts them in, where they stand in pairs.
+      ("(barda)", "cmalu", "(barda)", "cmalu"),
+      ("troci", "troci (cmalu) tricu", "troci", "troci (cmalu) tricu"),
+      ("lo (barda) troci", "ta", "lo (barda) troci", "ta"),
+      ("lo (barda", "lo (cmalu", "barda", "cmalu"),
+      ("troci (to'o ta)", "tricu", "troci (to'o ta)", "tricu"),
+      ("troci (to'o ta)\"", "tricu (to'o ta)\"", "troci", "tricu"),
+      ("viska lo (barda) troci (to'o ta)", "klama (to'o ta)", "viska lo (barda) troci", "klama"),
+    ]:
+      checkpoint written & " -> " & meant
+      let slips = text.slipsText(answered(flagged(1, written, meant)))
+      check slips.mapIt(text.mend(it)) == @[text.replace(sought, mended)]
+
+
+  test "Answer gives back text of writer whether or not it writes marks, over corpora":
+    var
+      count = 0
+      draw = initRand(SEED)
+    for k in 0 ..< DRAWS_MARKED * TEXTS.len:
+      let
+        text = TEXTS[k mod TEXTS.len]
+        words = text.splitWhitespace
+      if words.len > WORDS_MARKED: continue
+      if not text.allCharsInSet(strutils.Letters + {'\'', ' '}): continue
+
+      # Plant other word in some run of words.
+      let
+        meant = draw.marked(words)
+        first = draw.rand(meant.high)
+        last = min(meant.high, first + draw.rand(3))
+      var planted = meant
+      planted[draw.rand(first..last)].word = draw.sample(words)
+      let line = planted.written
+      if planted == meant or not [line, meant.written].allIt(it.readText.is_read): continue
+
+      # Leave marks at ends of run out of one answer, or out of both where one pair can hold run.
+      var runs = [planted[first..last], meant[first..last]]
+      let is_paired = runs[0][0].before.len > 0 and runs[0][^1].after.len > 0
+      for is_before in [false, true]:
+        let is_bare = [draw.rand(1) == 0, draw.rand(1) == 0]
+        for at, run in runs.mpairs:
+          if not is_bare[if is_paired: 0 else: at]: continue
+          if is_before: run[0].before = "" else: run[^1].after = ""
+
+      # Skip words that stand twice, and text that `.i` cuts.
+      let answer = flagged(1, runs[0].written, runs[1].written)
+      if line.places(0..line.high, runs[0].written).len != 1: continue
+      if line.question(line.passages[0]).lines.len != 1: continue
+      checkpoint line & " | " & $answer
+      check line.slipsText(answered(answer)).mapIt(line.mend(it)) == @[meant.written]
+      inc count
+    checkpoint $count
+    check count >= COUNT_SLIPS_MARKED_LEAST
+
+
+  test "Mark goes out with its partner inside words, and other marks stay":
+    for (text, written, meant, mended) in [
+      ("mi cusku \"(barda) mi viska\"", "(barda) mi", "do", "mi cusku \"do viska\""),
+      ("mi cusku \"ko'a (barda) klama (melbi) do\"", "(barda) klama (melbi) do\"", "cadzu\"",
+        "mi cusku \"ko'a cadzu\""),
+      ("mi cusku \"ko'a (barda) klama (melbi) do\"", "\"ko'a (barda) klama (melbi)", "\"ta",
+        "mi cusku \"ta do\""),
+      ("mi klama (lo barda(to'o ta) zarci)", "(lo barda)", "do", "mi klama (do (to'o ta) zarci)"),
+    ]:
+      checkpoint written & " -> " & meant
+      check text.slipsText(answered(flagged(1, written, meant))).mapIt(text.mend(it)) == @[mended]
+
+
+  test "Change that leaves half of pair in text gives no slip":
+    let text = "mi klama lo zarci (to'o ta) do"
+    for (written, meant) in [
+      ("zarci (to'o", "zdani"), ("ta) do", "ti"), ("zarci", "zdani (barda"),
+      ("zarci", "barda) zdani"),
+    ]:
+      checkpoint written & " -> " & meant
+      check text.slipsText(answered(flagged(1, written, meant))).len == 0
+
+
+  test "Words take pair of marks around them where answer writes it, and partner of mark inside":
+    for (text, written, place) in [
+      ("mi cusku (lo mlatu)", "lo mlatu", "lo mlatu"),
+      ("mi cusku (lo mlatu)", "(lo mlatu)", "(lo mlatu)"),
+      ("mi cusku \"(mi) viska lo mlatu (barda)\"", "mi viska", "(mi) viska"),
+      ("mi cusku \"(mi) viska lo mlatu (barda)\"", "lo mlatu barda", "lo mlatu (barda)"),
+      # Empty quotation holds no word, so marks past it hold others too.
+      ("mi cusku («»ti)", "(ti)", "ti"), ("mi cusku (ti«»)", "(ti)", "ti"),
+    ]:
+      checkpoint text
+      check text.places(0..text.high, written).mapIt(text[it]) == @[place]
+
+
+  test "Change can put mark in, and turns no mark that it leaves":
+    let text = "mi cusku \"mi\" ti"
+    check text.slipsText(answered(flagged(1, "ti", "\"ta\""))).mapIt(text.mend(it)) ==
+      @["mi cusku \"mi\" \"ta\""]
+    for (text, count) in {
+      "mi cusku \"klama\" .i do sipna": 0, "mi cusku «klama» .i do sipna": 1,
+    }:
+      checkpoint text
+      check text.slipsText(answered(flagged(1, "klama", ""))).len == count
+
+
+  test "Word that touches mark on far side has its place too":
+    let text = "mi klama(do sipna) .i do cadzu"
+    for (written, meant) in [
+      ("klama", "tavla"), ("klama(do sipna)", "tavla(do sipna)"), ("mi klama(do", "mi tavla (do"),
+    ]:
+      let slips = text.slipsText(answered(flagged(1, written, meant)))
+      checkpoint written
+      check slips.mapIt(text.mend(it).replace(" (", "(")) == @[text.replace("klama", "tavla")]
+
+
+  test "Name keeps pauses that answer gives it":
+    check "coi do".slipsText(answered(flagged(1, "do", ".alis."))).mapIt("coi do".mend(it)) ==
+      @["coi .alis."]
 
 
   test "Slip can take word out, or put one in":

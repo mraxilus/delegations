@@ -121,22 +121,23 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[
-  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, typetraits
+  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, sugar,
+  typetraits
 ]
 
 import pga
 import tallier
 import ../pga_visualiser/[
-  boundary, camera, exceedance, format, framing, help, history, interaction, marker, message,
+  boundary, camera, exceedance, format, framing, help, history, interaction, look, marker, message,
   orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
-import ./[arena, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
+import ./[arena, controls, dialog, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
 
 
 
 #[ Application Configuration ]#
 
-const  #  Fix window's title, samples and size, font faces and their variables, and export path.
+const  #  Fix window's title and size, font faces and their variables, and export path.
   TITLE* = captionWindow(LANGUAGE_WINDOW)
     ## Name window wears in whatever bar host draws for it.
     ##   Read from `wording.captionWindow` rather than typed again.
@@ -144,12 +145,11 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
     ##     That drift happened: window spelled its own name one way where page spelled it another.
     ##   Composition lives there rather than here so suite can hold it.
     ##     Nothing importing this file links without SDL and GL.
-  SAMPLES_MULTISAMPLE* {.define: "visualiser.samples_multisample".} = 4
-    ## Ask framebuffer for this many samples per pixel.
-    ##   Four is where thin ribbon stops reading as dotted; more buys little on geometry
-    ##   this thin.
   PIXELS_WIDTH* {.define: "visualiser.pixels_width".} = 1440
   PIXELS_HEIGHT* {.define: "visualiser.pixels_height".} = 900
+  WIDTH_WINDOW_LEAST = 641
+    ## Bound how narrow person may make window: page lays itself out for phone below this.
+  HEIGHT_WINDOW_LEAST = 480
   DIRECTORY_FONT_FACES* {.define: "visualiser.directory_font_faces".} = "../build/fonts"
     ## Name directory shipped font faces sit in, relative to binary rather than to any machine.
     ##   `tools/build.nim assets` fetches them there, each pinned by tag and digest.
@@ -165,31 +165,26 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
     ##   Neither is in Noto Sans; merged into same atlas font; see `gui_shim.cpp`.
   FONT_FACE_SYMBOL* {.define: "visualiser.font_face_symbol".} = "NotoSansSymbols2-Regular.ttf"
     ## Carry bulk and weight dual stars and abandon button's cross. Merged same way.
-  FONT_FACE_LABEL* {.define: "visualiser.font_face_label".} = "NotoSans-Bold.ttf"
-    ## Set selected object's name label, heavier than UI text as browser's semibold is.
-    ##   Bold is heaviest weight Noto Sans ships as static font face; no semibold there.
-    ##   Own font face rather than merged: label alone is set in it, at `HEIGHT_MARKER_LABEL`.
+  FONT_FACE_STRONG* {.define: "visualiser.font_face_strong".} = "NotoSans-SemiBold.ttf"
+    ## Set names of objects and words of buttons, at weight that page sets both at.
   FONT_FACE_TITLE* {.define: "visualiser.font_face_title".} = "NotoSerif-SemiBold.ttf"
     ## Set every heading, which is title role page's stylesheet names as well.
     ##   Serif against interface's sans.
     ##     So heading is told from row beneath it by shape rather than by weight alone.
     ##   Semibold rather than regular, matching 600 page sets its own titles at.
     ##     Same role is drawn at same weight through both mechanisms.
-  FONT_FACE_MONO* {.define: "visualiser.font_face_mono".} = "CommitMonoV142-400Regular.otf"
+  FONT_FACE_MONO* {.define: "visualiser.font_face_mono".} = "commit-mono-latin-400-normal.otf"
     ## Set notation, figures and message line: text whose columns carry meaning.
-    ##   `otf` rather than `ttf` because that is what its author publishes.
+    ##   Page's own file, which `tools/build.nim` unpacks from `woff2`.
     ##     `stb_truetype` reads its CFF outlines, driven rather than assumed.
-    ##   Ligatures it carries are drawn by page and not here.
-    ##     Dear ImGui shapes no text, so `liga` and `calt` never fire.
-    ##   Letterforms are shared, ligatures are not.
+    ##   Forms that suit neighbours are read by `alternates.nim`, as browsers read them.
   ENV_FONT* = "PGA_FONT"
     ## Name environment variable locating interface font face, where machine keeps its own.
   ENV_FONT_MATH* = "PGA_FONT_MATH"  ## Name environment variable locating operator font face.
   ENV_FONT_SYMBOL* = "PGA_FONT_SYMBOL"  ## Name environment variable locating symbol font face.
-  ENV_FONT_LABEL* = "PGA_FONT_LABEL"  ## Name environment variable locating label font face.
+  ENV_FONT_STRONG* = "PGA_FONT_STRONG"  ## Name environment variable locating semibold font face.
   ENV_FONT_TITLE* = "PGA_FONT_TITLE"  ## Name environment variable locating title font face.
   ENV_FONT_MONO* = "PGA_FONT_MONO"  ## Name environment variable locating mono font face.
-  SIZE_FONT* = 16.0'f32
   PATH_EXPORT_DEFAULT* = $words(NameFileImage) & ".png"
 
 const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities and driven runs.
@@ -225,7 +220,7 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##   Draw scratch carves after them, in 256 KiB of its own.
     ##     Largest is lattice's, bounded by `mesh.LINES_GRID_MAX` chords, well under that.
     ##     Figures are in `PROVENANCE.md`.
-  FRAMES_DRIVEN* {.define: "visualiser.frames_driven".} = 400
+  FRAMES_DRIVEN* {.define: "visualiser.frames_driven".} = 480
     ## Draw this many frames for scripted run given no `--frames` of its own.
     ##   Bound for every drive rather than for longest: keys is longest script.
     ##     Each drive returns on step it does not recognise.
@@ -257,8 +252,9 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##   than none.
 
 static:
-  doAssert PIXELS_WIDTH >= 640 and PIXELS_HEIGHT >= 480,
-    &"Window must be at least 640x480; got `{PIXELS_WIDTH}x{PIXELS_HEIGHT}`."
+  doAssert PIXELS_WIDTH >= WIDTH_WINDOW_LEAST and PIXELS_HEIGHT >= HEIGHT_WINDOW_LEAST,
+    &"Window must be at least {WIDTH_WINDOW_LEAST}x{HEIGHT_WINDOW_LEAST}; got " &
+      &"`{PIXELS_WIDTH}x{PIXELS_HEIGHT}`."
   doAssert PIXELS_WIDTH <= WIDTH_EXPORT_MAX and PIXELS_HEIGHT <= HEIGHT_EXPORT_MAX,
     &"Window must fit within the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound; " &
     &"raise `--define:visualiser.width_export_max` or `...height_export_max`."
@@ -451,6 +447,8 @@ type  #  Define options of command line, and state of each scripted drive.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
     is_turn_driven: bool  ## Tell whether to turn view once about eye, reading scale of grid.
+    directory_alike: string  ## Name directory that holds script of states, and takes log of each.
+      ##   Empty for none. Page walks same script; see `driveAlike`.
     path_help_driven: Option[HelpPath]  ## Tell which help tab to open at startup, if any.
       ##   Headless run cannot click tab strip, so `--drive-help:<tab>` names one.
 
@@ -516,10 +514,9 @@ type  #  Define options of command line, and state of each scripted drive.
     DragBar,  ## Drag bar of list to share of its height.
     EditRow,  ## Give row in middle of list geometry that wraps to more lines.
     OpenRow,  ## Open row for edit that stands near head of list.
-    NarrowPanel,  ## Drag right edge of panel inward, so rows wrap to less.
     CompareWhole,  ## Read list, then read it again with every row laid out.
     TurnWheel,  ## Scroll list by wheel, away from row that holds keyboard.
-    ClickText,  ## Click text of first row, which gives list keyboard and changes nothing.
+    ClickFoot,  ## Click heading under list, which Tab then sets out from.
     PressKey,  ## Press key and let it go.
 
   StepList = object  ## Define one step of `--drive-list`: act, and what that act reads.
@@ -534,14 +531,17 @@ type  #  Define options of command line, and state of each scripted drive.
     rows_laid, rows_whole: int
     pixels_apart: int  ## Count bytes of region that differ between both.
     top, top_whole: float  ## Measure how far list was scrolled.
-    bottom, bottom_whole: float  ## Measure where rows end.
+    bottom_whole, bottom_after: float
+      ## Measure where rows end with every row laid out, and frame after, with those in view alone.
     is_open: bool  ## Tell whether row stood open for edit.
-    width: float  ## Measure region.
+    drop_heading: float  ## Measure how far heading of list stood under top of what scrolls.
+    is_foot_shown: bool  ## Tell whether heading of section after list stood in view.
 
   ListDrive = object  ## Define what `--drive-list` reads, for its verdict.
     readings: seq[ReadingList]
     handles_focused: array[bool, seq[Option[int]]]
       ## Name row that held keyboard after each key, by whether every row was laid out.
+    tops_keyed: array[bool, seq[float]]  ## Measure how far list was scrolled then, likewise.
 
   LoadDrive = object  ## Define what `--drive-load` reads, for its verdict.
     is_kept: bool  ## Tell whether refused file left pick, edit and undo standing.
@@ -598,12 +598,44 @@ type  #  Define options of command line, and state of each scripted drive.
     stages: array[Stage, StageShown]  ## Keep each row as it was last drawn.
     tallies: array[Stage, string]  ## Keep count that row of each stage wrote beside its name.
     is_kept_shut: bool  ## Tell whether curve or row kept figure once section was shut.
-    told_name, told_heads: string  ## Keep tooltip over name of row, and over heads of columns.
+    modules_told: string  ## Keep modules that row of `STAGE_TOLD_DIAGNOSTICS` names.
+    told_ramp: string  ## Keep tooltip over ramp of rows.
+    is_shut_first: bool  ## Tell whether drawer stood shut before anybody opened it.
+    is_open_clicked: bool  ## Tell whether click on name of application slid it in.
     shown_idle: StageShown  ## Keep row of stage that ran in earlier frames alone.
-    is_measuring_unfolded: bool  ## Tell whether both tallies ran just before panel was folded.
-    is_folded: bool  ## Tell whether panel then stood folded to its title.
+    is_measuring_unfolded: bool  ## Tell whether both tallies ran just before drawer was shut.
+    is_folded: bool  ## Tell whether drawer then stood shut.
     is_measuring_folded: bool  ## Tell whether either tally ran while it stood so.
     is_kept_folded: bool  ## Tell whether curve or row kept figure while it stood so.
+
+  ActAlike {.pure.} = enum  ## Define acts of script that window and page both walk.
+    Click = "click"  ## Click text that stands on screen, `index` naming which of several.
+    Key = "key"  ## Press key and let it go.
+    Lift = "lift"  ## Let go of button that `Press` holds.
+    Move = "move"  ## Move pointer to place in window, as `x y`.
+    Over = "over"  ## Hold pointer over text, as `Click` finds it, until next act.
+    Pace = "pace"  ## Give each act after this so many frames, so state can show slide under way.
+    Press = "press"  ## Hold button down where pointer is, by its name.
+    Rest = "rest"  ## Let so many frames pass.
+    State = "state"  ## Write log of each text and box that this frame draws, under this name.
+    Tick = "tick"  ## Click ticked box, `index` naming which from top.
+    Travel = "travel"  ## Press Tab so many times, and log ring each leaves; back where negative.
+    Type = "type"  ## Write text into field that holds keyboard.
+
+  StepAlike = object  ## Define one step of that script.
+    act: ActAlike
+    text: string
+    index: int
+
+  AlikeDrive = object  ## Define what `--drive-alike` carries between frames, for its verdict.
+    steps: seq[StepAlike]
+    index: int  ## Name step under way.
+    frame: int  ## Mark frame that step began.
+    frames_act: int  ## Count frames that each act is given, as `Pace` last set them.
+    is_met: bool  ## Tell whether step found what it names.
+    is_right: bool  ## Tell whether held button is right one.
+    missed: seq[string]  ## Name each step that found nothing on screen to act on.
+    stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -661,6 +693,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-load": options.is_load_driven = true
   of "drive-picks": options.is_picks_driven = true
   of "drive-acts": options.is_acts_driven = true
+  of "drive-alike": options.directory_alike = value
   of "drive-reveal":
     options.is_reveal_driven = true
     options.is_reveal_under = value == "diagnostics"
@@ -676,8 +709,13 @@ proc applyOption(options: var Options; key, value: string) =
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
-      "drive-reveal, drive-turn or drive-help; " &
+      "drive-reveal, drive-turn, drive-alike or drive-help; " &
       &"got `--{key}`."
+
+
+func isPictured(drive: AlikeDrive): bool =
+  ## Report whether script has frame under way photographed, as each state that it names is.
+  drive.index in 0..drive.steps.high and drive.steps[drive.index].act == ActAlike.State
 
 
 func isDriven(options: Options): bool =
@@ -689,7 +727,8 @@ func isDriven(options: Options): bool =
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
       options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
-      options.is_turn_driven or options.path_help_driven.isSome
+      options.is_turn_driven or options.directory_alike.len > 0 or
+      options.path_help_driven.isSome
 
 
 proc parseOptions(): Options =
@@ -929,14 +968,15 @@ proc drawMarkerPulse(marker: Marker, tint: Rgba, alpha: float32) =
     for i in 0..<marker.counts_pulse[run]:
       points[2*i] = cfloat(marker.pulses[run][i].x)
       points[2*i+1] = cfloat(marker.pulses[run][i].y)
-    gui.overlayRibbon(
-      addr points[0],
-      cint(marker.counts_pulse[run]),
-      tint.red,
-      tint.green,
-      tint.blue,
-      alpha,
-    )
+    gui.ribbon(addr points[0], cint(marker.counts_pulse[run]), tint.channels, alpha)
+
+
+proc drawLine(source, destination: ScreenPosition; tint: Rgba; alpha: float32) =
+  ## Stroke one line of marker's own width.
+  var points = [
+    cfloat(source.x), cfloat(source.y), cfloat(destination.x), cfloat(destination.y),
+  ]
+  gui.stroke(addr points[0], 2, false, WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha)
 
 
 proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
@@ -946,31 +986,14 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
   drawMarkerPulse(marker, tint, alpha)
   case marker.kind
   of MarkerKind.Ring:
-    gui.overlayArc(
-      cfloat(marker.centre.x),
-      cfloat(marker.centre.y),
-      cfloat(marker.radius),
-      cfloat(marker.fraction),
-      tint.red,
-      tint.green,
-      tint.blue,
-      alpha,
-      WIDTH_MARKER,
+    gui.ring(
+      cfloat(marker.centre.x), cfloat(marker.centre.y), cfloat(marker.radius),
+      cfloat(marker.fraction), WIDTH_MARKER, tint.channels, alpha,
     )
   of MarkerKind.Rails:
     for i in 0..<marker.count_segment:
       let piece = marker.segments[i]
-      gui.overlayLine(
-        cfloat(piece[0].x),
-        cfloat(piece[0].y),
-        cfloat(piece[1].x),
-        cfloat(piece[1].y),
-        tint.red,
-        tint.green,
-        tint.blue,
-        alpha,
-        WIDTH_MARKER,
-      )
+      drawLine(piece[0], piece[1], tint, alpha)
   of MarkerKind.Loop:
     # Flatten to x/y pairs shim's path call takes.
     #   Stack storage, bound is compile-time.
@@ -978,15 +1001,9 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
     for i in 0..<marker.count_point:
       points[2*i] = cfloat(marker.points[i].x)
       points[2*i+1] = cfloat(marker.points[i].y)
-    gui.overlayPolyline(
-      addr points[0],
-      cint(marker.count_point),
-      tint.red,
-      tint.green,
-      tint.blue,
-      alpha,
-      WIDTH_MARKER,
-      cint(ord(marker.is_closed)),
+    gui.stroke(
+      addr points[0], cint(marker.count_point), marker.is_closed, WIDTH_MARKER, MITER_DRAWING,
+      tint.channels, alpha,
     )
   of MarkerKind.Bands:
     # Stroke two independent runs.
@@ -997,15 +1014,9 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
       for i in 0..<marker.counts_band[side]:
         points[2*i] = cfloat(marker.points_band[side][i].x)
         points[2*i+1] = cfloat(marker.points_band[side][i].y)
-      gui.overlayPolyline(
-        addr points[0],
-        cint(marker.counts_band[side]),
-        tint.red,
-        tint.green,
-        tint.blue,
-        alpha,
-        WIDTH_MARKER,
-        cint(ord(marker.are_closed_band[side])),
+      gui.stroke(
+        addr points[0], cint(marker.counts_band[side]), marker.are_closed_band[side],
+        WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha,
       )
   of MarkerKind.Frame:
     # Close unconditionally: built in screen space, no eye to cut it.
@@ -1013,15 +1024,9 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
     for i in 0..<marker.count_frame:
       points[2*i] = cfloat(marker.points_frame[i].x)
       points[2*i+1] = cfloat(marker.points_frame[i].y)
-    gui.overlayPolyline(
-      addr points[0],
-      cint(marker.count_frame),
-      tint.red,
-      tint.green,
-      tint.blue,
-      alpha,
-      WIDTH_MARKER,
-      1,
+    gui.stroke(
+      addr points[0], cint(marker.count_frame), true, WIDTH_MARKER, MITER_DRAWING,
+      tint.channels, alpha,
     )
 
 
@@ -1070,42 +1075,23 @@ proc drawSelectionMarker(
     # Name above marker, in one's own ink haloed in backdrop's colour.
     #   Label storage is terminated fixed chars, read in place; see `scene.toCstring`.
     if marker.has_label:
-      let (fill, halo) = (one.ink.colour, Ink.Backdrop.colour)
+      let fill = one.ink.colour
+      var halo = Ink.Backdrop.colour
+      halo.alpha = ALPHA_MARKER_LABEL_HALO
       # Push line's label off its anchor by its own measured box; see `is_label_beside`.
       #   Then hold every label wholly inside window; see `labelInView`.
       var at = marker.label_at
-      let half_width = 0.5 * float(gui.labelWidth(one.label.toCstring))
+      let half_width = 0.5 * Control.LabelObject.widthLine(one.label.toCstring)
       if marker.is_label_beside:
         let clearance = clearanceBeside(marker.label_away_x, marker.label_away_y, half_width)
         at.x += clearance * marker.label_away_x
         at.y += clearance * marker.label_away_y
       let held = labelInView(at.x, at.y, half_width, float(width), float(height))
-      gui.overlayLabel(
-        cfloat(held[0]),
-        cfloat(held[1]),
-        fill.red,
-        fill.green,
-        fill.blue,
-        halo.red,
-        halo.green,
-        halo.blue,
-        ALPHA_MARKER_LABEL_HALO,
-        one.label.toCstring,
+      Control.LabelObject.writeHaloed(
+        held[0] - half_width, held[1] - 0.5 * LUT_LOOK_BY_CONTROL[Control.LabelObject].height,
+        one.label.toCstring, fill, halo, 0.5 * WIDTH_MARKER_LABEL_HALO,
       )
     result.inc
-
-
-const  #  Fix tones of choice menu's wedges.
-  # Take floating selection menu's tones, so wheel and that menu read as one control.
-  #   From browser's `--surface-raised`, `--border`, `--accent` and `--accent-ink`.
-  #     Same copy `gui_shim.guiButtonToggle` makes.
-  #     Chrome palette is stylesheet on one front-end and ImGui theme on other.
-  #   Check siblings when changing one: `shell.html`'s `:root` block and `gui_shim.cpp`.
-  TONE_WEDGE_SURFACE = (red: 0.106'f32, green: 0.129'f32, blue: 0.169'f32)
-  TONE_WEDGE_BORDER = (red: 0.165'f32, green: 0.196'f32, blue: 0.239'f32)
-  TONE_WEDGE_CHOSEN = (red: 0.0'f32, green: 0.655'f32, blue: 0.647'f32)
-  TONE_WEDGE_LABEL = (red: 0.906'f32, green: 0.925'f32, blue: 0.945'f32)
-  TONE_WEDGE_LABEL_CHOSEN = (red: 0.741'f32, green: 0.953'f32, blue: 0.941'f32)
 
 
 proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
@@ -1128,18 +1114,9 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
         over.isSome and over.get != interaction.index_source and
         scene.isAlive(over.get) and scene.isAlive(interaction.index_source)
 
-  let dot = Ink.Outline.colour
-  gui.overlayCircle(
-    cfloat(centre.x),
-    cfloat(centre.y),
-    RADIUS_MENU_CENTRE,
-    dot.red,
-    dot.green,
-    dot.blue,
-    0.7,
-    WIDTH_MARKER,
-    is_over_windows = 1,
-  )
+  # Draw over drawer and chips: wheel is control being steered, and no mark on anything.
+  gui.drawOn(Layer.Above)
+  defer: gui.drawOn(Layer.Scene)
   for choice in DragChoice:
     let
       label = label(choice)
@@ -1150,91 +1127,57 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
         ))
       is_chosen = highlighted == some(choice)
       at = anchorWedge(centre, choice)
-      alpha = cfloat(if is_offered: ALPHA_MENU_WEDGE else: ALPHA_MENU_UNOFFERED)
-      width = gui.textWidth(cstring(label)) + PADDING_MENU_WEDGE
-    # Draw border first and surface inside it.
-    #   How hairline outline is drawn with widget that only fills.
-    #   Chosen wedge swaps border for accent.
-    #     So highlight survives reader who cannot tell hues apart.
-    let edge = if is_chosen: TONE_WEDGE_CHOSEN else: TONE_WEDGE_BORDER
-    gui.overlayChip(
-      cfloat(at.x),
-      cfloat(at.y),
-      width + 2.0 * WIDTH_MENU_WEDGE_BORDER,
-      HEIGHT_MENU_WEDGE + 2.0 * WIDTH_MENU_WEDGE_BORDER,
-      edge.red,
-      edge.green,
-      edge.blue,
-      alpha,
-      ROUNDING_MENU_WEDGE + WIDTH_MENU_WEDGE_BORDER,
+      alpha = if is_offered: ALPHA_MENU_WEDGE else: ALPHA_MENU_UNOFFERED
+      width_label = Control.Wedge.widthLine(cstring(label))
+      width = width_label + PADDING_MENU_WEDGE
+      look = LUT_LOOK_BY_CONTROL[Control.Wedge]
+    # Chosen wedge swaps border and words for accent.
+    #   So highlight survives reader who cannot tell hues apart.
+    var fill = LUT_RGBA_BY_TONE[look.fill]
+    let border = LUT_RGBA_BY_TONE[if is_chosen: Tone.Accent else: look.border]
+    fill.alpha *= float32(alpha)
+    gui.wedge(
+      cfloat(at.x - 0.5 * width), cfloat(at.y - 0.5 * HEIGHT_MENU_WEDGE), cfloat(width),
+      HEIGHT_MENU_WEDGE, ROUNDING_MENU_WEDGE, fill.channels, border.channels, 1.0,
     )
-    gui.overlayChip(
-      cfloat(at.x),
-      cfloat(at.y),
-      width,
-      HEIGHT_MENU_WEDGE,
-      TONE_WEDGE_SURFACE.red,
-      TONE_WEDGE_SURFACE.green,
-      TONE_WEDGE_SURFACE.blue,
-      alpha,
-      ROUNDING_MENU_WEDGE,
+    Control.Wedge.writeAt(
+      at.x - 0.5 * width_label, at.y - 0.5 * look.height, cstring(label),
+      LUT_RGBA_BY_TONE[if is_chosen: Tone.AccentBody else: look.ink],
+      if is_offered: 1.0 else: ALPHA_MENU_WORDS_UNOFFERED,
     )
-    let ink_label = if is_chosen: TONE_WEDGE_LABEL_CHOSEN else: TONE_WEDGE_LABEL
-    gui.overlayText(
-      cfloat(at.x), cfloat(at.y), ink_label.red, ink_label.green, ink_label.blue,
-      cfloat(if is_offered: 1.0 else: 0.6), cstring(label),
-    )
+  # Middle is where nothing is chosen, and way out of menu that opened unasked.
+  gui.ring(
+    cfloat(centre.x), cfloat(centre.y), RADIUS_MENU_CENTRE, 1.0, WIDTH_MARKER,
+    LUT_RGBA_BY_TONE[Tone.Border].channels, 1.0,
+  )
 
 
-const  #  Fix tones, margin and heights of scale bar.
-  # Take page's scale bar: `--ink-faint` bracket and `--ink-muted` label, in its corner.
-  #   Check siblings when changing one: `shell.html`'s `.ruler` block and `:root`.
-  TONE_RULER_BAR = (red: 0.357'f32, green: 0.400'f32, blue: 0.451'f32)
-  TONE_RULER_LABEL = (red: 0.545'f32, green: 0.588'f32, blue: 0.639'f32)
-  MARGIN_RULER = 14.0'f32
-    ## Stand bar this far in from view's left and bottom edges, in pixels, as page does.
-  HEIGHT_RULER_BAR = 5.0'f32  ## Rise bar's end ticks this far, in pixels.
-  HEIGHT_RULER_LABEL = 14.0'f32
-    ## Leave this much of corner for bar's label under it, in pixels, gap included.
+const  #  Fix places of scale bar, as `.ruler` of `shell.html` has them.
+  MARGIN_RULER = 14.0  ## Stand bar this far in from view's left and bottom edges.
+  HEIGHT_RULER_BAR = 5.0  ## Rise bar's end ticks this far.
+  GAP_RULER = 3.0  ## Leave this much between bar and its words.
 
 
-proc drawRuler(camera: Camera, scale: DrawExtent, height: int) =
+proc drawRuler(camera: Camera, height: int) =
   ## Draw scale bar in view's lower left corner: length of world at its true screen length.
   ##   Same span and label page shows, both read from `camera.rulerFor`, so two front-ends
   ##   claim one length for one view. Nothing where nothing is measured.
   ##   Bracket rather than filled block, as page's: ticks are where measurement starts and
-  ##   stops. Label under it, centred on it.
-  let (span, pixels) = camera.rulerFor(scale)
+  ##   stops. Words start under its left end.
+  ##   Under drawer, which covers it: bar belongs to view that it measures.
+  let (span, pixels) = camera.rulerFor(height)
   if span <= 0.0: return
   let
-    x_start = MARGIN_RULER
-    x_end = MARGIN_RULER + cfloat(pixels)
-    y_label = cfloat(height) - MARGIN_RULER - 0.5 * HEIGHT_RULER_LABEL
-    y_bar = cfloat(height) - MARGIN_RULER - HEIGHT_RULER_LABEL
-    ink = TONE_RULER_BAR
-  gui.overlayLine(x_start, y_bar, x_end, y_bar, ink.red, ink.green, ink.blue, 1.0, 1.0)
-  for x in [x_start, x_end]:
-    gui.overlayLine(
-      x,
-      y_bar,
-      x,
-      y_bar - HEIGHT_RULER_BAR,
-      ink.red,
-      ink.green,
-      ink.blue,
-      1.0,
-      1.0,
-    )
-  var line: array[32, char]
-  gui.overlayText(
-    0.5 * (x_start + x_end),
-    y_label,
-    TONE_RULER_LABEL.red,
-    TONE_RULER_LABEL.green,
-    TONE_RULER_LABEL.blue,
-    1.0,
-    buildChars(line, appendRuler(line, cursor, LANGUAGE_WINDOW, span)),
+    y_label = float(height) - MARGIN_RULER - LUT_LOOK_BY_CONTROL[Control.Ruler].height
+    y_bar = y_label - GAP_RULER - HEIGHT_RULER_BAR
+  drawBox(
+    MARGIN_RULER, y_bar, pixels, HEIGHT_RULER_BAR, 0.0, Tone.None, Tone.Faint,
+    {Edge.Right, Edge.Bottom, Edge.Left},
   )
+  var line: array[32, char]
+  let label = buildChars(line, appendRuler(line, cursor, LANGUAGE_WINDOW, span))
+  # Darken what stands under words, so they read over pale line of lattice as over dark sky.
+  Control.Ruler.writeShadowed(MARGIN_RULER, y_label, label, Ink.Backdrop.colour)
 
 
 proc drawInteractionOverlay(
@@ -1281,17 +1224,7 @@ proc drawInteractionOverlay(
       if screen.isInFront:
         # Tint by what releasing would do, same rule browser's rubber-band answers from.
         let tint = interaction.inkOfDrag(scene.inkNext).colour
-        gui.overlayLine(
-          cfloat(screen.x),
-          cfloat(screen.y),
-          cfloat(interaction.cursor.x),
-          cfloat(interaction.cursor.y),
-          tint.red,
-          tint.green,
-          tint.blue,
-          0.85,
-          WIDTH_MARKER,
-        )
+        drawLine(screen, interaction.cursor, tint, ALPHA_BAND)
         # Draw which way round pair is taken, at end where answer lands.
         #   None while cursor rests on own source.
         let comet = cometFor(screen, interaction.cursor)
@@ -1300,14 +1233,7 @@ proc drawInteractionOverlay(
           for i, point in comet.get:
             points[2*i] = cfloat(point.x)
             points[2*i+1] = cfloat(point.y)
-          gui.overlayRibbon(
-            addr points[0],
-            POINTS_MARKER_PULSE,
-            tint.red,
-            tint.green,
-            tint.blue,
-            0.85,
-          )
+          gui.ribbon(addr points[0], POINTS_MARKER_PULSE, tint.channels, ALPHA_BAND)
   if interaction.menu.isSome:
     drawChoiceMenu(interaction, scene)
 
@@ -1344,7 +1270,7 @@ func anchorOfSelection(
 
 proc renderFrame(
   window: Window,
-  renderer: Renderer,
+  renderer: var Renderer,
   panel: var Panel,
   scene: var Scene,
   camera: var Camera,
@@ -1352,14 +1278,15 @@ proc renderFrame(
   now: float,
   are_dimmed = default(array[OBJECTS_MAX, bool]),
   path_help = none(HelpPath),
+  is_smooth = true,
 ): (int, int) =
   ## Lay panels out, draw scene and interaction overlay, and report framebuffer size.
   ##   Panels run first, so edit made this frame reaches meshes assembled below.
   ##   Hover is recomputed here from same frame's transform.
   ##     So drag started next frame reads pick matching what was drawn.
   ##   `now` is this frame's clock; caller decides which clock, real or scripted.
-  ##   `are_dimmed` and `path_help` are forwarded untouched to `assembleMeshes` and
-  ##   `layoutHelp`.
+  ##   `are_dimmed`, `path_help` and `is_smooth` are forwarded untouched to `assembleMeshes`,
+  ##   `layoutHelp` and `beginFrame`.
   var (width, height) = (cint(PIXELS_WIDTH), cint(PIXELS_HEIGHT))
   sdl3.getWindowSizeInPixels(window, addr width, addr height)
 
@@ -1387,9 +1314,8 @@ proc renderFrame(
   panel.counts_crossing = RING_CROSSING.pooled(second_now)
 
   gui.frameBegin()
-  # Consume step requests before layout.
-  #   Key pressed this frame and button beside it then reach timeline on same frame.
-  #     Both go through identical call.
+  # Consume step requests before layout, so sections preview scene that step restored.
+  #   Key and button beside it both ask, and go through identical call.
   if panel.is_undo_requested or panel.is_redo_requested:
     let is_undo = panel.is_undo_requested
     (panel.is_undo_requested, panel.is_redo_requested) = (false, false)
@@ -1399,12 +1325,11 @@ proc renderFrame(
     #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
       panel.say($words(if is_undo: NoteUndoEnd else: NoteRedoEnd), now)
+  # Lay sheets out from lowest to topmost, since each stands over those before it.
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
-  # Row of constant controls floats over scene beside panel, as browser's chip row does.
-  layoutChipRow(panel, scene, camera, HISTORY_DESKTOP, now)
-  layoutHelp(panel, path_help)
-  # Outcome floats over scene last of all, so nothing drawn this frame covers it.
   layoutMessage(panel, now)
+  layoutChips(panel, scene, camera, HISTORY_DESKTOP, now)
+  layoutHelp(panel, now, path_help)
   TALLY_FRAME.leave(Stage.Ui)
 
   # Advance tween before this frame's transforms are built, so frame draws where camera is.
@@ -1490,16 +1415,18 @@ proc renderFrame(
     )
   # GPU takes same transform hover, menu and markers read: all about view origin.
   TALLY_FRAME.stage(Stage.Upload):
-    clearFrame(int(width), int(height))
+    renderer.beginFrame(int(width), int(height), is_smooth)
     renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale, width / height)
     renderer.drawMeshes(MESHES_SCENE, view_projection, scale, width / height)
+    renderer.endFrame()
 
   # Take one reading per frame, before any handle advances.
   #   Every selected object's comet then moves by same step.
   let seconds_step = CLOCK_PULSE.secondsStep(now)
   CLOCK_PULSE.tick(now)
   TALLY_FRAME.stage(Stage.Overlay):
-    drawSelectionMarker(
+    gui.drawOn(Layer.Scene)
+    if panel.is_overlay_shown: drawSelectionMarker(
       scene,
       panel.selection,
       CLOCK_PULSE,
@@ -1510,13 +1437,19 @@ proc renderFrame(
       scale,
       seconds_step,
     )
-    panel.count_markers_hover = drawInteractionOverlay(
-      interaction, scene, panel.selection, camera, view_projection, int(width), int(height), scale
-    )
+    panel.count_markers_hover =
+      if not panel.is_overlay_shown: 0
+      else: drawInteractionOverlay(
+        interaction, scene, panel.selection, camera, view_projection, int(width), int(height),
+        scale,
+      )
     # Bar belongs to reader's view, and not to frame storyboard captures.
-    if interaction.is_enabled: drawRuler(camera, scale, int(height))
+    if interaction.is_enabled: drawRuler(camera, int(height))
+    gui.drawOn(Layer.Sheet)
 
-  TALLY_FRAME.stage(Stage.Ui): gui.frameEnd()
+  TALLY_FRAME.stage(Stage.Ui):
+    drawTip()
+    gui.frameEnd()
   (int(width), int(height))
 
 
@@ -1534,6 +1467,47 @@ proc exportFrame(path: string; width, height: int): string =
   ARENA_SCRATCH_EXPORT.reset()
   writePng(ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
   imageWrittenMessage(LANGUAGE_WINDOW, path, width, height)
+
+
+proc serveFiles(
+  window: Window; panel: var Panel; scene: var Scene; camera: Camera; is_attended: bool; now: float
+) =
+  ## Open dialog that menu asks for, and act on answer once person gives one.
+  ##   Each act starts from path that last one took, so second save goes where first one went.
+  ##   Dismissed dialog does nothing and says nothing. System with none takes path as it stands,
+  ##       and so does run that nobody attends.
+  const lut_words_by_asked = [
+    Asked.SaveImage: (NameFileImage, cstring"png"),
+    Asked.SaveScene: (NameFileScene, cstring"pgascene"),
+    Asked.LoadScene: (NameFileScene, cstring"pgascene;rgascene"),
+  ]
+  proc act(panel: var Panel; scene: var Scene; asked: Asked) =
+    ## Write or read file at path that panel now holds.
+    case asked
+    of Asked.SaveImage: panel.is_export_requested = true
+    of Asked.SaveScene: panel.storeScene(scene, now)
+    of Asked.LoadScene: panel.openScene(scene, camera, HISTORY_DESKTOP, now)
+  if panel.file_asked.isSome:
+    let
+      asked = panel.file_asked.get
+      (name, extensions) = lut_words_by_asked[asked]
+      proposed =
+        if asked == Asked.SaveImage: panel.path_export.toText else: panel.path_scene.toText
+    panel.file_asked = none(Asked)
+    if is_attended: ask(window, asked, words(name), extensions, proposed)
+    else: panel.act(scene, asked)
+  var path: array[PATH_MAX, char]
+  let found = answered(path)
+  if found.isNone or found.get.answer == Answer.Dismissed: return
+  let asked = found.get.asked
+  if found.get.answer == Answer.Chosen:
+    # Give name without extension one that this program reads back.
+    let chosen =
+      if path.toText.splitFile.ext.len > 0 or asked == Asked.LoadScene: path.toText
+      else: path.toText & (if asked == Asked.SaveImage: ".png" else: EXTENSION_SCENE)
+    if asked == Asked.SaveImage: toChars(chosen, panel.path_export)
+    else: toChars(chosen, panel.path_scene)
+  panel.act(scene, asked)
 
 
 func downsampleInto(
@@ -1555,26 +1529,23 @@ func downsampleInto(
 
 #[ Input Handling ]#
 
-proc isPanelKeyed(panel: Panel): bool =
-  ## Tell whether panel holds keys: widget that takes them, or list pointer opened.
-  ##   Open list holds them though no widget is focused.
-  ##     So Escape closes list alone, as Dear ImGui closes top popup on Escape.
-  ##   Top menu is popup too, but `BackOut` sheds it in its order, so it holds none.
-  gui.wantsKeys() or (gui.isPopupOpen() and not panel.is_menu_top_open)
+const SCANCODES_PRESS = [
+  uint32(Scancode.Space), uint32(Scancode.Return), uint32(Scancode.EnterKeypad)
+]  ## List keys that press focused control.
 
-
-func isKeyOfView(event: Event, is_panel_keyed: bool): bool =
-  ## Tell whether event is key press that view keeps from Dear ImGui.
-  ##   Every press but Tab and modifier, until panel holds keys (`isPanelKeyed`).
-  ##     Tab is how keys reach widget.
-  ##     Modifier reaches it, so control-click types into field and shift drags faster.
-  ##   Navigation otherwise takes arrow that orbits and lands on widget.
-  ##     View then drops every key.
-  ##     Escape would shed two things at once, since Dear ImGui closes menu too.
+func isKeyOfView(event: Event; is_typing, is_focused: bool): bool =
+  ## Tell whether event is key press that program answers, and keeps from Dear ImGui.
+  ##   Dear ImGui's own navigation walks one window alone, and its arrows leave browser's ways.
+  ##     So `gui.tab` and `gui.key` move keyboard, and it answers only what presses control.
+  ##   While reader types, it hears every key but Tab: arrows move caret, Escape leaves field.
+  ##   Modifier always reaches it, so shortcut of field works in frame that opens it.
   ##   Every release passes, so Dear ImGui never holds key reader let go of.
   ##     Dear ImGui drops release of key it reads as up (`AddKeyAnalogEvent`), so it costs nothing.
-  event.kind == uint32(EventKind.KeyDown) and not is_panel_keyed and
-    event.key.scancode != uint32(Scancode.Tab) and event.key.scancode notin SCANCODES_MODIFIER
+  if event.kind != uint32(EventKind.KeyDown): return
+  let scancode = event.key.scancode
+  if scancode == uint32(Scancode.Tab): return true
+  not is_typing and scancode notin SCANCODES_MODIFIER and
+    not (is_focused and scancode in SCANCODES_PRESS)
 
 
 func keyFor(scancode: uint32): Option[Key] =
@@ -1658,10 +1629,12 @@ proc handleEvent(
   of uint32(EventKind.Quit):
     is_running = false
   of uint32(EventKind.KeyDown):
-    # Ask `isPanelKeyed`, which reads `wantsKeys`, not `wantsKeyboard`.
-    #   With navigation enabled latter is true from first frame.
-    #     It would swallow every key view answers; see `gui_shim.cpp`.
-    if panel.isPanelKeyed: return
+    if event.key.scancode == uint32(Scancode.Tab):
+      # Leave Tab under control, alt and command to system, as page does.
+      if (event.key.modifiers and (MODIFIER_CONTROL or MODIFIER_ALT or MODIFIER_COMMAND)) == 0:
+        gui.tab(is_back = (event.key.modifiers and MODIFIER_SHIFT) != 0)
+      return
+    if gui.isTyping(): return
     # Accept control on every platform, and command as well, for macOS.
     #   Control's own press carries modifier it is, and alone it descends, as page's does;
     #   see `Key.Control`.
@@ -1680,7 +1653,7 @@ proc handleEvent(
       #   Page's `keyboard.ts` asks it too.
       #   Pressing twice to be sure would throw away unsaved scene; quitting is ctrl+Q.
       var standing: set[BackOut]
-      if panel.is_help_open: standing.incl BackOut.Help
+      if panel.help.is_open: standing.incl BackOut.Help
       if panel.is_menu_top_open: standing.incl BackOut.MenuTop
       if interaction.isGesturing: standing.incl BackOut.Gesture
       if panel.session.isSome: standing.incl BackOut.Edit
@@ -1689,8 +1662,8 @@ proc handleEvent(
       let shed = backOut(standing)
       if shed.isSome:
         case shed.get
-        of BackOut.Help: panel.is_help_open = false
-        of BackOut.MenuTop: panel.is_menu_top_shut = true
+        of BackOut.Help: panel.help.turn(is_open = false, now)
+        of BackOut.MenuTop: panel.is_menu_top_open = false
         of BackOut.Gesture:
           if interaction.is_dragging:
             interaction.cancelDrag()
@@ -1717,6 +1690,9 @@ proc handleEvent(
       #   Keycode rather than scancode: it names character printed.
       #     That is what reader looks for, as page reads `e.key` for it.
       panel.is_search_focus_wanted = true
+    elif gui.isFocused():
+      # Leave keys of view to control that Tab reached, as page's canvas does without focus.
+      if not is_accelerator and not is_alted: gui.key(cast[cint](event.key.keycode))
     elif not is_accelerator and not is_alted:
       # Answer keys 3D view binds, what makes canvas reachable without pointer.
       #   Chord that missed every branch above falls through rather than orbiting by
@@ -2068,13 +2044,14 @@ const KEYS_DRIVEN = [
   stepKey(Scancode.Right, KEYCODE_RIGHT, is_down = false),
   stepKey(Scancode.Equals, uint32(ord('='))), stepHold(),
   stepKey(Scancode.Equals, uint32(ord('=')), is_down = false),
-  stepKey(Scancode.Tab, 9'u32),  # Tab is ASCII horizontal tab.
+  # Tab is ASCII horizontal tab: first lands on 3D view, and next on first control.
+  stepKey(Scancode.Tab, 9'u32), stepKey(Scancode.Tab, 9'u32, is_down = false),
+  stepKey(Scancode.Tab, 9'u32),
 ]  ## Schedule one keyboard step per frame for `--drive-keys`.
   ##   Walk focus, select, hold movement key, hold it hastened, orbit and dolly.
   ##   Touches every kind of binding, so one run says whether Dear ImGui's navigation has
   ##   swallowed lot.
-  ##   Trailing Tab is opposite check: application binds it to nothing.
-  ##     So `gui.wantsKeys` false before it and true afterwards is nav having taken it.
+  ##   Trailing Tab is opposite check: no control holds keyboard before it, and one does after.
   ##     That makes panels reachable.
 
 
@@ -2110,7 +2087,7 @@ proc driveKeys(window: Window; count_drawn: int; is_keyed_before_tab: var bool) 
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
   if step notin 0..<len(KEYS_DRIVEN): return
-  if step == len(KEYS_DRIVEN) - 1: is_keyed_before_tab = gui.wantsKeys()
+  if step == len(KEYS_DRIVEN) - 1: is_keyed_before_tab = gui.isFocused()
   let scripted = KEYS_DRIVEN[step]
   if scripted.pressed.isNone: return
   # Fill keycode, which Dear ImGui's backend reads rather than scancode.
@@ -2313,8 +2290,8 @@ proc driveWheel(
     drive.frame_menu = some(count_drawn)
     var reach = Event(kind: uint32(EventKind.MouseMotion))
     reach.motion.window_id = sdl3.windowId(window)
-    reach.motion.x = panel.position_menu_selection[0] + PIXELS_INSIDE_MENU
-    reach.motion.y = panel.position_menu_selection[1] + PIXELS_INSIDE_MENU
+    reach.motion.x = panel.box_menu_selection[0] + PIXELS_INSIDE_MENU
+    reach.motion.y = panel.box_menu_selection[1] + PIXELS_INSIDE_MENU
     sdl3.pushEvent(addr reach)
     return
 
@@ -2501,7 +2478,7 @@ proc driveTurn(drive: var TurnDrive; window: Window; camera: Camera; count_drawn
     let step = abs(azimuth - drive.azimuth)
     drive.radians += min(step, TAU - step)  # Azimuth starts again after whole turn.
     drive.ratio_most = max([drive.ratio_most, scale / drive.scale, drive.scale / scale])
-    if camera.rulerFor(camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE)).span <= 0.0:
+    if camera.rulerFor(PIXELS_HEIGHT).span <= 0.0:
       inc drive.bars_lost
     inc drive.frames
   (drive.azimuth, drive.scale) = (azimuth, scale)
@@ -2511,34 +2488,38 @@ proc driveTurn(drive: var TurnDrive; window: Window; camera: Camera; count_drawn
 
 
 const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each stage.
-  FRAME_OPEN_DIAGNOSTICS = 4  ## Click heading at this frame, and at next two.
-  FRAME_FOLDED_DIAGNOSTICS = 9  ## Count rows at this frame, before any of them is opened.
+  FRAME_BRAND_DIAGNOSTICS = 3  ## Click name of application at this frame, which opens drawer.
+  FRAME_SLID_DIAGNOSTICS = 54  ## Read whether drawer has slid in at this frame.
+  FRAME_OPEN_DIAGNOSTICS = 58  ## Click heading at this frame, and at next two.
+  FRAME_FOLDED_DIAGNOSTICS = 63  ## Count rows at this frame, before any of them is opened.
   STAGES_OPEN_DIAGNOSTICS = [Stage.Build, Stage.Scene, Stage.Furniture]
     ## Open these rows in this order, so name of each stands where last frame drew it.
-  FRAME_SIDES_DIAGNOSTICS = 10
+  FRAME_SIDES_DIAGNOSTICS = 64
     ## Click name of second cut at this frame, and at next two, before rows above it push it out.
-  FRAME_ROWS_DIAGNOSTICS = 15  ## Click first of those rows at this frame, and at next two.
+  FRAME_ROWS_DIAGNOSTICS = 69  ## Click first of those rows at this frame, and at next two.
   FRAMES_ROW_DIAGNOSTICS = 5  ## Click each next row so many frames later.
-  FRAME_SWITCH_DIAGNOSTICS = 60  ## Click `log` switch at this frame, and at next two.
-  FRAME_LOGARITHMIC_DIAGNOSTICS = 66  ## Read curve on log scale at this frame.
-  FRAME_BACK_DIAGNOSTICS = 67  ## Click switch again at this frame, and at next two.
-  FRAME_READ_DIAGNOSTICS = 90
+  FRAME_SWITCH_DIAGNOSTICS = 114  ## Click `log` switch at this frame, and at next two.
+  FRAME_LOGARITHMIC_DIAGNOSTICS = 120  ## Read curve on log scale at this frame.
+  FRAME_BACK_DIAGNOSTICS = 121  ## Click switch again at this frame, and at next two.
+  FRAME_FOOT_DIAGNOSTICS = 130  ## Scroll to last rows at this frame, which open ones push out.
+  FRAME_READ_DIAGNOSTICS = 144
     ## Read rows at this frame: rows are taken five times in second of scripted clock.
-  FRAME_SHUT_DIAGNOSTICS = 91  ## Click heading again at this frame, and at next two.
-  FRAME_LAST_DIAGNOSTICS = 100  ## Read whether tally still runs at this frame.
-  FRAME_AGAIN_DIAGNOSTICS = 101  ## Click heading third time at this frame, and at next two.
-  FRAME_STALE_DIAGNOSTICS = 108  ## Read rows at this frame, before their first figures.
-  STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Choose row to point at, which stands in view.
-  FRAME_MODULES_DIAGNOSTICS = 109  ## Move pointer to its name at this frame.
-  FRAME_HEADS_DIAGNOSTICS = 115  ## Move pointer to heads of columns at this frame.
-  FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after each.
-  FRAME_IDLE_DIAGNOSTICS = 125  ## End edit at this frame, after which no frame draws preview.
-  FRAME_SETTLED_DIAGNOSTICS = 345
+  FRAME_HEAD_DIAGNOSTICS = 145
+    ## Scroll back at this frame, to heading that clicks after this one land on.
+  FRAME_SHUT_DIAGNOSTICS = 148  ## Click heading again at this frame, and at next two.
+  FRAME_LAST_DIAGNOSTICS = 154  ## Read whether tally still runs at this frame.
+  FRAME_AGAIN_DIAGNOSTICS = 155  ## Click heading third time at this frame, and at next two.
+  FRAME_STALE_DIAGNOSTICS = 162  ## Read rows at this frame, before their first figures.
+  STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Choose row whose modules are read.
+  FRAME_RAMP_DIAGNOSTICS = 169  ## Move pointer to ramp of rows at this frame.
+  FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after that.
+  FRAME_IDLE_DIAGNOSTICS = 179  ## End edit at this frame, after which no frame draws preview.
+  FRAME_SETTLED_DIAGNOSTICS = 399
     ## Read row of that stage at this frame: past newest frames, and within frames that tally keeps.
     ##   Newest ones fill `MILLISECONDS_READING` of real time, so machine that draws one in
     ##       millisecond has no preview among them either.
-  FRAME_TITLE_DIAGNOSTICS = 346  ## Click arrow that folds panel at this frame, and at next two.
-  FRAME_TITLED_DIAGNOSTICS = 354  ## Read whether tallies still run at this frame.
+  FRAME_AWAY_DIAGNOSTICS = 400  ## Click name again at this frame, which shuts drawer.
+  FRAME_GONE_DIAGNOSTICS = 454  ## Read whether tallies still run at this frame.
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
     Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 5, Stage.Lines: 1, Stage.Planes: 1,
@@ -2567,12 +2548,12 @@ func isFigure(text: string): bool = text.len > 0 and text[0] in Digits
   ## Tell whether text opens with figure.
 
 
-proc pushButton(window: Window, is_down: bool) =
-  ## Post one press or release of left button onto SDL's queue.
+proc pushButton(window: Window; is_down: bool; button = MouseButton.Left) =
+  ## Post one press or release of button onto SDL's queue.
   var press =
     Event(kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp))
   press.button.window_id = sdl3.windowId(window)
-  press.button.button = uint8(MouseButton.Left)
+  press.button.button = uint8(button)
   sdl3.pushEvent(addr press)
 
 
@@ -2589,9 +2570,8 @@ proc pointAt(window: Window; box: array[4, cfloat]; at_x = 0.5'f32) =
   window.pushPointer(box[0] + at_x * box[2], box[1] + 0.5'f32 * box[3])
 
 
-const  #  Fix where scripted runs click title of panel.
-  HEIGHT_TITLE_PANEL = 20.0'f32  ## Take title of panel to be this high, in pixels.
-  AT_ARROW_TITLE = 0.03'f32  ## Click title this far along it, on arrow that folds panel.
+const FRAMES_SLIDE_DRAWER = 48
+  ## Wait so many frames of scripted clock for drawer to slide in or out, past `SECONDS_SLIDE`.
 
 proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) =
   ## Move pointer into box, press left button there and let it go, over three frames.
@@ -2599,6 +2579,32 @@ proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) 
   of 0: window.pointAt(box, at_x)
   of 1, 2: window.pushButton(is_down = phase == 1)
   else: discard
+
+
+type TextKept = object  ## Define one line of text that window drew: where, and what it says.
+  x, y, width, height: float
+  text: string
+
+proc textsKept(): seq[TextKept] =
+  ## Read each line of text that frame before drew, off log that shim kept of it.
+  for line in ($gui.lookKept()).splitLines:
+    let cells = line.split('\t')
+    if cells.len < 9 or cells[0] != "text": continue
+    result.add TextKept(
+      x: cells[1].parseFloat, y: cells[2].parseFloat, width: cells[3].parseFloat,
+      height: cells[4].parseFloat, text: cells[8],
+    )
+
+
+func rowBeside(texts: seq[TextKept], name: string): seq[string] =
+  ## List what stands right of `name` on its own line; empty where nobody drew that name.
+  for named in texts:
+    if named.text != name: continue
+    let middle = named.y + 0.5 * named.height
+    for other in texts:
+      if other.x <= named.x or other.x >= WIDTH_DRAWER: continue
+      if abs(other.y + 0.5 * other.height - middle) < 4.0: result.add other.text
+    return
 
 
 proc driveDiagnostics(
@@ -2613,19 +2619,19 @@ proc driveDiagnostics(
   ##     folds others, and read curve and rows, for `--drive-diagnostics`.
   ##   `log` switch is clicked on and off again, and curve is read on each scale.
   ##   Then click heading twice more: rows of second opening start empty.
-  ##   Then end edit, so one stage runs no more, and fold whole panel to its title.
+  ##   Then end edit, so one stage runs no more, and shut drawer.
   ##   Picked plane is ruled with lattice, so each stage of furniture runs.
-  panel.is_text_stages_kept = count_drawn == FRAME_READ_DIAGNOSTICS - 1
+  if count_drawn == FRAME_READ_DIAGNOSTICS - 1: gui.lookKeep(true)
+  for frame in [FRAME_BRAND_DIAGNOSTICS, FRAME_AWAY_DIAGNOSTICS]:
+    window.clickIn(panel.box_brand, count_drawn - frame)
   for frame in [FRAME_OPEN_DIAGNOSTICS, FRAME_SHUT_DIAGNOSTICS, FRAME_AGAIN_DIAGNOSTICS]:
-    window.clickIn(panel.box_head_diagnostics, count_drawn - frame)
+    window.clickIn(panel.boxes_heading[Section.Diagnostics], count_drawn - frame)
   for index, stage in STAGES_OPEN_DIAGNOSTICS:
     let frame = FRAME_ROWS_DIAGNOSTICS + index * FRAMES_ROW_DIAGNOSTICS
     window.clickIn(panel.boxes_name[stage], count_drawn - frame)
   window.clickIn(panel.box_fold_sides, count_drawn - FRAME_SIDES_DIAGNOSTICS)
   for frame in [FRAME_SWITCH_DIAGNOSTICS, FRAME_BACK_DIAGNOSTICS]:
     window.clickIn(panel.box_log, count_drawn - frame)
-  let title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], HEIGHT_TITLE_PANEL]
-  window.clickIn(title, count_drawn - FRAME_TITLE_DIAGNOSTICS, at_x = AT_ARROW_TITLE)
   if count_drawn == FRAME_OPEN_DIAGNOSTICS + 1:
     drive.is_measuring_shut = TALLY_FRAME.isMeasuring
   case count_drawn
@@ -2648,6 +2654,9 @@ proc driveDiagnostics(
       toMultivector(Position(z: HEIGHT_UNSEEN_DIAGNOSTICS)), "unseen", Ink.Rose, now
     )
     beginSession(panel, scene, some(scene.addObject(line, "line", Ink.Rose, now)))
+  of FRAME_BRAND_DIAGNOSTICS: drive.is_shut_first = not panel.is_objects_open
+  of FRAME_SLID_DIAGNOSTICS:
+    drive.is_open_clicked = panel.is_objects_open and panel.box_drawer[0] == 0.0
   of FRAME_FOLDED_DIAGNOSTICS:
     drive.rows_folded = panel.rowsShown
     drive.tint_plain = panel.stages[Stage.Swap].tint
@@ -2655,6 +2664,12 @@ proc driveDiagnostics(
   of FRAME_LOGARITHMIC_DIAGNOSTICS:
     drive.is_logarithmic = panel.curve.is_logarithmic
     drive.text_axis_logarithmic = panel.curve.text_axis.toText
+  of FRAME_FOOT_DIAGNOSTICS, FRAME_HEAD_DIAGNOSTICS: window.pointAt(panel.box_scroller)
+  of FRAME_HEAD_DIAGNOSTICS + 1: window.pushWheel(1.0e4)
+  of FRAME_FOOT_DIAGNOSTICS + 1: window.pushWheel(-2.0)
+  of FRAME_FOOT_DIAGNOSTICS + 2:
+    # Leave rows, whose tooltip would stand among them.
+    window.pushPointer(cfloat(PIXELS_WIDTH - 2), cfloat(PIXELS_HEIGHT div 2))
   of FRAME_READ_DIAGNOSTICS:
     drive.is_measuring_open = TALLY_FRAME.isMeasuring
     drive.rows_open = panel.rowsShown
@@ -2672,25 +2687,17 @@ proc driveDiagnostics(
         unnamed -= TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time).get(0.0)
     if whole > 0.0: drive.share_unnamed = unnamed / whole
     # Read rows as frame before drew them: name of stage, count of what it drew, then its time.
-    #   Dear ImGui writes `>` before row that folds others.
     drive.is_measuring_sides_open = TALLY_SIDE.isMeasuring
-    let drawn = panel.text_stages.toText.splitLines
+    let texts = textsKept()
+    gui.lookKeep(false)
     for wording in [NamePhaseUnaccounted, NamePhasePlacing, NamePhaseEmitting]:
-      let name = $words(wording)
-      for row in drawn:
-        let rest = row.strip
-        if rest.startsWith(name) and rest[name.len..^1].strip.isFigure: inc drive.rows_cut
+      if texts.rowBeside($words(wording)).anyIt(it.isFigure): inc drive.rows_cut
     for stage in STAGES_WINDOW:
-      let name = $words(stage.toWording)
-      for row in drawn:
-        let rest = row.strip(chars = Whitespace + {'>'})
-        if not rest.startsWith(name): continue
-        var figures = rest[name.len..^1].strip
-        if figures.startsWith("("):
-          drive.tallies[stage] = figures[0..figures.find(')')]
-          figures = figures[drive.tallies[stage].len..^1].strip
-        if figures.isFigure: inc drive.rows_drawn
-        break
+      let row = texts.rowBeside($words(stage.toWording))
+      if stage == STAGE_TOLD_DIAGNOSTICS and row.len > 0: drive.modules_told = row[0]
+      for cell in row:
+        if cell.startsWith("("): drive.tallies[stage] = cell
+        elif cell.isFigure: inc drive.rows_drawn
   of FRAME_LAST_DIAGNOSTICS:
     drive.is_measuring_after = TALLY_FRAME.isMeasuring
     drive.is_kept_shut =
@@ -2700,18 +2707,16 @@ proc driveDiagnostics(
     for stage in Stage:
       if panel.stages[stage].milliseconds.isSome: inc drive.rows_stale
     if panel.milliseconds_frame.isSome: inc drive.rows_stale
-  of FRAME_MODULES_DIAGNOSTICS:
-    gui.tooltipHasten()
-    window.pointAt(panel.boxes_name[STAGE_TOLD_DIAGNOSTICS])
-  of FRAME_MODULES_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_name = $gui.tooltipShown()
-  of FRAME_HEADS_DIAGNOSTICS: window.pointAt(panel.box_heads_stage, at_x = 0.9)
-  of FRAME_HEADS_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_heads = $gui.tooltipShown()
+  of FRAME_RAMP_DIAGNOSTICS:
+    gui.restSeconds(0.0)
+    window.pointAt(panel.box_ramp)
+  of FRAME_RAMP_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_ramp = $tipShown()
   of FRAME_IDLE_DIAGNOSTICS: panel.session = none(EditSession)
   of FRAME_SETTLED_DIAGNOSTICS:
     drive.shown_idle = panel.stages[Stage.Preview]
     drive.is_measuring_unfolded = TALLY_FRAME.isMeasuring and TALLY_SIDE.isMeasuring
-  of FRAME_TITLED_DIAGNOSTICS:
-    drive.is_folded = panel.is_panel_folded
+  of FRAME_GONE_DIAGNOSTICS:
+    drive.is_folded = not panel.drawer.is_open
     drive.is_measuring_folded = TALLY_FRAME.isMeasuring or TALLY_SIDE.isMeasuring
     drive.is_kept_folded =
       panel.curve.span.isSome or panel.stages.anyIt(it.milliseconds.isSome)
@@ -2733,11 +2738,7 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
   FRAME_FIRST_LIST = 150  ## Start here, once every object of filled scene has appeared.
   FRAMES_STEP_LIST = 6  ## Spend this many frames on each step.
   FRAME_READ_LIST = 4  ## Read list this many frames into step, once its act has landed.
-  INSET_BAR_LIST = 7.0'f32  ## Press this far inside right edge of region, on its bar.
-  INSET_GRAB_LIST = 8.0'f32
-    ## Keep pointer this far inside either end of bar, on its grab, which is 12 px at least.
-  INSET_TEXT_LIST = 40.0'f32  ## Click this far right of and below corner of list: text of row.
-  NARROWING_PANEL_LIST = 90.0'f32  ## Drag edge of panel this far inward.
+  INSET_TEXT_LIST = 40.0'f32  ## Turn wheel this far right of and below corner of list.
   ROW_OPENED_LIST = 5  ## Open row that stands this many rows below head.
   MODIFIER_SHIFT_LEFT = 1'u16  ## Flag left shift, as SDL's bitmask has it.
   STEPS_LIST_LAYOUT = [
@@ -2746,24 +2747,29 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
     StepList(act: EditRow), StepList(act: CompareWhole),
     stepBar(0.5), StepList(act: OpenRow), StepList(act: CompareWhole),
     stepBar(1.0), stepPress(Scancode.Escape, 27'u32), StepList(act: CompareWhole),
-    StepList(act: NarrowPanel), StepList(act: CompareWhole),
   ]
   STEPS_LIST_REACH = [
-    # Bring keyboard to first widget of first row, from wherever last pass left it.
-    stepWheel(1.0e4), StepList(act: ClickText), stepPress(Scancode.Tab, 9'u32),
-    stepPress(Scancode.Home, 1073741898'u32), stepPress(Scancode.Left, 1073741904'u32),
-    stepPress(Scancode.Left, 1073741904'u32), stepPress(Scancode.Left, 1073741904'u32),
+    # Bring keyboard to search of list, from wherever last pass left it.
+    stepWheel(1.0e4), stepPress(Scancode.Slash, uint32(ord('/')))
   ]
   STEPS_LIST_KEYS = [
-    # Leave list at either end, then move from row that wheel has taken off screen.
-    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT), stepPress(Scancode.Tab, 9'u32),
-    stepPress(Scancode.PageDown, 1073741902'u32), stepPress(Scancode.PageDown, 1073741902'u32),
-    stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    # Enter list from its search, whose first row wheel took off screen. Walk past that row, then
+    #   on and back from row that wheel took off screen.
     stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32), stepPress(Scancode.Tab, 9'u32),
-    stepWheel(-60.0), stepPress(Scancode.Down, 1073741905'u32),
-    stepPress(Scancode.Down, 1073741905'u32),
-    stepWheel(-60.0), stepPress(Scancode.PageDown, 1073741902'u32),
-    stepPress(Scancode.End, 1073741901'u32), stepPress(Scancode.Home, 1073741898'u32),
+    stepPress(Scancode.Tab, 9'u32), stepPress(Scancode.Tab, 9'u32),
+    stepPress(Scancode.Tab, 9'u32), stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32),
+    stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    # Scroll by keys, which leave keyboard where it is, then enter list from its foot, whose last
+    #   row wheel took off screen.
+    stepPress(Scancode.Down, 1073741905'u32), stepPress(Scancode.PageDown, 1073741902'u32),
+    stepPress(Scancode.Home, 1073741898'u32), stepPress(Scancode.End, 1073741901'u32),
+    StepList(act: ClickFoot), StepList(act: ClickFoot), stepWheel(60.0),
+    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    stepWheel(60.0), stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
   ]
   STEPS_LIST = @STEPS_LIST_LAYOUT & @STEPS_LIST_REACH & @STEPS_LIST_KEYS &
       @STEPS_LIST_REACH & @STEPS_LIST_KEYS
@@ -2783,9 +2789,8 @@ proc driveList(
   window: Window; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int
 ) =
   ## Take one frame of script over objects list, for `--drive-list`.
-  ##   Bar, edge of panel, wheel and keys are pushed as events, as hand sends them.
+  ##   Bar, wheel and keys are pushed as events, as hand sends them.
   ##     Edit and open row go through scene and panel, as `--drive-edit` has them.
-  ##   Grab is dragged, since press beside it turns one page alone.
   ##   Pointer then leaves list, so no row is lit in either frame that `readList` compares.
   panel.is_list_whole = false
   let reached = stepOfList(count_drawn)
@@ -2794,28 +2799,21 @@ proc driveList(
     (index, phase) = reached.get
     step = STEPS_LIST[index]
     box = panel.box_rows
-    edge_panel = panel.box_panel[0] + panel.box_panel[2]
+    head = box[1] - cfloat(min(panel.top_rows, 0.0))  # Rows start under sections above list.
   panel.is_list_whole = index >= STEP_REACH_WHOLE_LIST
   case step.act
   of DragBar:
-    # Press grab where list is scrolled to now, and let it go where step wants it.
+    # Press bar where it stands now, and let it go where step wants it.
     let
-      share_now = clamp(panel.top_rows / (panel.bottom_rows - float(box[3])), 0.0, 1.0)
-      share = if phase == 0: share_now else: step.share
-      span = box[3] - 2.0'f32 * INSET_GRAB_LIST
+      bar = panel.box_bar
+      (from_top, room) = (panel.box_scroller[1], panel.box_scroller[3] - bar[3])
     case phase
-    of 0, 2:
+    of 0: window.pointAt(bar)
+    of 1, 3: window.pushButton(is_down = phase == 1)
+    of 2:
       window.pushPointer(
-        box[0] + box[2] - INSET_BAR_LIST, box[1] + INSET_GRAB_LIST + cfloat(share) * span
+        bar[0] + 0.5'f32 * bar[2], from_top + cfloat(step.share) * room + 0.5'f32 * bar[3]
       )
-    of 1, 3: window.pushButton(is_down = phase == 1)
-    of 4: window.pushPointer(cfloat(PIXELS_WIDTH div 2), cfloat(PIXELS_HEIGHT - 2))
-    else: discard
-  of NarrowPanel:
-    case phase
-    of 0: window.pushPointer(edge_panel - 1.0, box[1])
-    of 1, 3: window.pushButton(is_down = phase == 1)
-    of 2: window.pushPointer(edge_panel - NARROWING_PANEL_LIST, box[1])
     of 4: window.pushPointer(cfloat(PIXELS_WIDTH div 2), cfloat(PIXELS_HEIGHT - 2))
     else: discard
   of EditRow:
@@ -2832,14 +2830,10 @@ proc driveList(
     if phase == FRAME_READ_LIST + 1: panel.is_list_whole = true
   of TurnWheel:
     case phase
-    of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
+    of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, head + INSET_TEXT_LIST)
     of 1: window.pushWheel(step.notches)
     else: discard
-  of ClickText:
-    case phase
-    of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
-    of 1, 2: window.pushButton(is_down = phase == 1)
-    else: discard
+  of ClickFoot: window.clickIn(panel.boxes_heading[Section.View], phase)
   of PressKey:
     if phase in 0..1:
       window.pushKey(step.scancode, step.keycode, step.modifiers, is_down = phase == 0)
@@ -2859,17 +2853,23 @@ proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: in
       index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
     if phase == FRAMES_STEP_LIST - 1 and not is_reaching:
       drive.handles_focused[is_whole].add panel.handle_focused
+      drive.tops_keyed[is_whole].add panel.top_rows
     return
 
+  # Read length again once rows out of view are left out, which first frame of next step does.
+  if phase == 0 and index > 0 and STEPS_LIST[index-1].act == CompareWhole:
+    drive.readings[^1].bottom_after = panel.bottom_rows
   if STEPS_LIST[index].act != CompareWhole: return
   case phase
   of FRAME_READ_LIST:
     drive.readings.add ReadingList(
       rows_laid: panel.count_rows_laid,
       top: panel.top_rows,
-      bottom: panel.bottom_rows,
       is_open: panel.session.isSome,
-      width: float(panel.box_rows[2]),
+      drop_heading:
+        float(panel.boxes_heading[Section.Objects][1] - panel.box_scroller[1]),
+      is_foot_shown:
+        panel.boxes_heading[Section.View][1] < panel.box_scroller[1] + panel.box_scroller[3],
     )
     capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, bytes - 1))
   of FRAME_READ_LIST + 1:
@@ -2922,7 +2922,7 @@ const  #  Fix frames of `--drive-picks`, and where it clicks name of row.
   FRAMES_STEP_PICKS = 8  ## Spend this many frames on each step: click takes three.
   OPERATION_UNARY_PICKS = Operation.Unitize  ## Remember this as last one applied to one pick.
   OPERATION_BINARY_PICKS = Operation.WedgeAnti  ## Remember this as last one applied to two.
-  OFFSET_NAME_PICKS = [60.0'f32, 5.0'f32]
+  OFFSET_NAME_PICKS = [60.0'f32, 16.0'f32]
     ## Click this far right of and below corner of list: name of row that heads it.
   SIZE_NAME_PICKS = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
 
@@ -2930,7 +2930,7 @@ proc driveClicked(
   drive: var PicksDrive; window: Window; panel: var Panel; step, phase: int
 ) =
   ## Click name that heads list twice, reading picks and menu after each, for `--drive-picks`.
-  let (left, top) = (panel.box_rows[0], panel.box_rows[1])
+  let (left, top) = (panel.box_rows[0], panel.box_rows[1] - cfloat(min(panel.top_rows, 0.0)))
   window.clickIn(
     [left + OFFSET_NAME_PICKS[0], top + OFFSET_NAME_PICKS[1], SIZE_NAME_PICKS[0],
       SIZE_NAME_PICKS[1]],
@@ -2972,7 +2972,7 @@ proc drivePicks(
       drive.are_menus_added[1] = panel.is_menu_selection_shown
       drive.is_added_picked =
         panel.selection.len == 1 and panel.selection.at(0) == handles[scene.len-1]
-  of 3: window.clickIn(panel.box_head_apply, phase)
+  of 3: window.clickIn(panel.boxes_heading[Section.Apply], phase)
   of 4, 5, 6:
     # Pick one, then two, then one: list turns with their count, on what was last applied there.
     #   First pick turns no list, so it leaves operation that section opened on.
@@ -3010,16 +3010,18 @@ proc driveActs(
   ##   Save and load go through panel's own procs, as menu's buttons call them.
   ##   Rows are read some frames after last act, since each one ends as its frame is shown.
   const
-    frame_first = 3  # Past startup, so first frame's layout has settled.
+    frame_brand = 3  # Past startup, so first frame's layout has settled.
+    frame_first = frame_brand + 3 + FRAMES_SLIDE_DRAWER  # Drawer has slid in.
     frames_step = 8  # Click takes three frames.
+  window.clickIn(panel.box_brand, count_drawn - frame_brand)
   let count = count_drawn - frame_first
-  if count notin 0 ..< 7*frames_step: return
+  if count notin 0 ..< 13*frames_step: return
   let
     (step, phase) = (count div frames_step, count mod frames_step)
     path = getTempDir() / "visualiser_drive_acts.pgascene"
   case step
-  of 0: window.clickIn(panel.box_head_objects, phase)
-  of 1: window.clickIn(panel.box_head_diagnostics, phase)
+  of 0: window.clickIn(panel.boxes_heading[Section.Objects], phase)
+  of 1: window.clickIn(panel.boxes_heading[Section.Diagnostics], phase)
   of 2:
     if phase == 0:
       discard scene.addObject(Position().toMultivector, "added", Ink.Rose, now)
@@ -3035,23 +3037,17 @@ proc driveActs(
       removeFile(path)
     else: discard
   of 4:
-    # Scroll panel to its foot, since open rows push heading of list out of it.
-    if phase == 0:
-      window.pushPointer(
-        panel.box_panel[0] + 0.5'f32 * panel.box_panel[2], panel.box_panel[1] + 60.0'f32
-      )
+    # Scroll drawer to its foot, since open rows push heading of list out of it.
+    if phase == 0: window.pointAt(panel.box_scroller)
     elif phase == 1: window.pushWheel(-100.0)
     elif phase == frames_step - 1: drive.is_list_shut = not panel.is_objects_open
   of 5:
-    window.clickIn(panel.box_head_objects, phase)
+    window.clickIn(panel.boxes_heading[Section.Objects], phase)
     if phase == frames_step - 1: drive.milliseconds = MILLISECONDS_ACT
-  of 6:
-    # Fold panel to its title, which shuts section too.
-    let title = [
-      panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], HEIGHT_TITLE_PANEL
-    ]
-    window.clickIn(title, phase, at_x = AT_ARROW_TITLE)
-    if phase == frames_step - 1: drive.milliseconds_shut = MILLISECONDS_ACT
+  of 6..12:
+    # Shut drawer, which shuts section too.
+    window.clickIn(panel.box_brand, count - 6*frames_step)
+    if step == 12 and phase == frames_step - 1: drive.milliseconds_shut = MILLISECONDS_ACT
   else: discard
 
 
@@ -3059,48 +3055,47 @@ proc driveReveal(
   drive: var RevealDrive; window: Window; panel: var Panel; scene: var Scene;
   camera: var Camera; count_drawn: int; now: float; is_under: bool
 ) =
-  ## Shut list and fold panel, press menu's `edit` over object far down list, then do same for
-  ##     `add`, for `--drive-reveal`.
+  ## Shut list and drawer, press menu's `edit` over object far down list, then do same for `add`,
+  ##     for `--drive-reveal`.
   ##   Each press is click on button's own box, so wiring is driven too.
-  ##   `is_under` leaves both open, and opens diagnostics, which push list below foot of panel.
+  ##   `is_under` leaves both open, and opens diagnostics, which push list below foot of drawer.
   ##   Then fill scene while `add` still composes, and save, which has no room to land in.
   const
     frame_first = 150  # Once every object of filled scene has appeared.
-    frames_step = 8  # Click takes three frames, and scroll lands on next one.
+    frames_step = FRAMES_SLIDE_DRAWER + 8  # Click takes three frames, and drawer slides after it.
   let step = count_drawn - frame_first
   if step notin 0..<9*frames_step: return
   let
     phase = step mod frames_step
-    title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], HEIGHT_TITLE_PANEL]
-    foot = panel.box_panel[1] + panel.box_panel[3]
+    foot = panel.box_drawer[1] + panel.box_drawer[3]
   func isHidden(panel: Panel): bool =
     ## Tell whether reader sees no row before press.
-    if is_under: panel.box_head_objects[1] > foot
-    else: panel.is_panel_folded and not panel.is_objects_open
+    if is_under: panel.boxes_heading[Section.Objects][1] > foot
+    else: not (panel.drawer.is_open or panel.sections[Section.Objects].is_open)
   proc read(drive: var RevealDrive; panel: Panel; is_adding: bool) =
     ## Read where row stands against view of list, once press has landed.
-    drive.is_shown[is_adding] = panel.is_objects_open and not panel.is_panel_folded
+    drive.is_shown[is_adding] = panel.is_objects_open and panel.drawer.is_open
     let top = panel.top_rows
     drive.tops_view[is_adding] = [top, top + float(panel.box_rows[3])]
     drive.tops_row[is_adding] = if is_adding: [0.0, 0.0] else: panel.tops_row_open
     let region = panel.box_rows
     drive.is_answered[is_adding] =
       panel.frames_row_wanted == 0 and
-          region[1] >= panel.box_panel[1] and region[1] + region[3] <= foot
+          region[1] >= panel.box_scroller[1] and region[1] + region[3] <= foot
   case step div frames_step
   of 0:
-    if not is_under: window.clickIn(panel.box_head_objects, phase)
+    if not is_under: window.clickIn(panel.boxes_heading[Section.Objects], phase)
   of 1:
-    if is_under: window.clickIn(panel.box_head_diagnostics, phase)
+    if is_under: window.clickIn(panel.boxes_heading[Section.Diagnostics], phase)
   of 2:
-    if not is_under: window.clickIn(title, phase, at_x = AT_ARROW_TITLE)
+    if not is_under: window.clickIn(panel.box_brand, phase)
   of 5:
-    # Bring head of panel back into view by wheel, over sections above list.
-    if not is_under: window.clickIn(panel.box_head_objects, phase)
-    elif phase == 0: window.pushPointer(title[0] + 0.5'f32 * title[2], title[1] + 60.0'f32)
-    elif phase == 1: window.pushWheel(100.0)
+    # Bring head of drawer back into view by wheel, over sections above list.
+    if not is_under: window.clickIn(panel.boxes_heading[Section.Objects], phase)
+    elif phase == 0: window.pointAt(panel.box_scroller)
+    elif phase == 1: window.pushWheel(1.0e4)
   of 6:
-    if not is_under: window.clickIn(title, phase, at_x = AT_ARROW_TITLE)
+    if not is_under: window.clickIn(panel.box_brand, phase)
   of 3:
     # Bring camera to pick at once, since menu follows picked object while view turns to it.
     panel.tween_camera.settle(camera)
@@ -3129,6 +3124,160 @@ proc driveReveal(
     panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
     (drive.message_full, drive.is_composing_kept) = (panel.message.toText, panel.session.isSome)
   else: discard
+
+
+const  #  Fix script of `--drive-alike`, and where pointer waits between its acts.
+  FILE_SCRIPT_ALIKE = "script.txt"  ## Name script in directory that run is given.
+  FRAMES_ACT_ALIKE = 60  ## Give each act half second of scripted clock, past every slide.
+  PLACE_AWAY_ALIKE = [1200.0'f32, 120.0'f32]
+    ## Hold pointer here, over sky that holds no object, so nothing is lit.
+  FRAMES_TAB_ALIKE = 4  ## Give each press of Tab this many, for scroll and ring to land.
+  KEYS_ALIKE = [
+    ("Escape", Scancode.Escape, 27'u32), ("/", Scancode.Slash, uint32(ord('/'))),
+    ("Tab", Scancode.Tab, 9'u32), ("Enter", Scancode.Return, 13'u32),
+    ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
+    ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
+  ]
+    ## List keys that script names, as page's walk spells them, with code of each.
+  SHIFT_ALIKE = "Shift+"  ## Open name of key that is pressed while shift is held.
+
+func toSteps(script: string): seq[StepAlike] =
+  ## Read script: one step to line, as act, text and index, parted by tabs.
+  ##   Line of no act speaks to comparison alone, as `alone` does.
+  for line in script.splitLines:
+    let cells = line.split('\t')
+    for act in ActAlike:
+      if cells[0] != $act: continue
+      result.add StepAlike(
+        act: act, text: cells[1],
+        index: if cells.len > 2 and cells[2].isFigure: cells[2].parseInt else: 0,
+      )
+
+
+proc boxOfStep(step: StepAlike): Option[array[4, cfloat]] =
+  ## Find box that step clicks, among what frame before drew, from top left on.
+  var boxes: seq[array[4, float]]
+  for line in ($gui.lookKept()).splitLines:
+    let cells = line.split('\t')
+    if step.act == ActAlike.Tick and cells[0] != "tick": continue
+    if step.act != ActAlike.Tick and (cells[0] != "text" or cells[^1] != step.text): continue
+    boxes.add [
+      cells[1].parseFloat, cells[2].parseFloat, cells[3].parseFloat, cells[4].parseFloat
+    ]
+  boxes.sort(proc(a, b: array[4, float]): int = cmp((a[1], a[0]), (b[1], b[0])))
+  if step.index notin 0..boxes.high: return
+  let box = boxes[step.index]
+  some([cfloat(box[0]), cfloat(box[1]), cfloat(box[2]), cfloat(box[3])])
+
+
+proc stopKept(index: int): string =
+  ## Read ring that frame before drew as line for stop of keyboard, with no box where none stood.
+  result = &"stop\t0\t0\t0\t0\t{index}\n"
+  for line in ($gui.lookKept()).splitLines:
+    let cells = line.split('\t')
+    if cells[0] == "ring": result = "stop\t" & cells[1..4].join("\t") & &"\t{index}\n"
+
+
+proc driveAlike(
+  drive: var AlikeDrive; window: Window; panel: Panel; directory: string; count_drawn: int
+) =
+  ## Take one frame of script that page walks too, for `--drive-alike`.
+  ##   Each act finds its place in log of frame before, by words that person reads there.
+  ##   Step ends once its slides are over and camera has arrived.
+  const frame_first = 4  # Past startup, so first frame's layout has settled.
+  if count_drawn == 0:
+    drive.steps = readFile(directory / FILE_SCRIPT_ALIKE).toSteps
+    drive.frames_act = FRAMES_ACT_ALIKE
+    gui.restSeconds(0.0)
+    gui.caretBlinks(false)
+  if count_drawn <= frame_first: drive.frame = frame_first + 1
+  if drive.index > drive.steps.high: return
+  let phase = count_drawn - drive.frame
+  if phase < 0:
+    if phase == -2: window.pushPointer(PLACE_AWAY_ALIKE[0], PLACE_AWAY_ALIKE[1])
+    gui.lookKeep(true)
+    return
+  let step = drive.steps[drive.index]
+  case step.act
+  of ActAlike.Click, ActAlike.Over, ActAlike.Tick:
+    case phase
+    of 0:
+      let box = boxOfStep(step)
+      if box.isSome: window.pointAt(box.get)
+      else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+      drive.is_met = box.isSome
+    of 2, 3:
+      if drive.is_met and step.act != ActAlike.Over: window.pushButton(is_down = phase == 2)
+    of 5:
+      if step.act != ActAlike.Over: window.pushPointer(PLACE_AWAY_ALIKE[0], PLACE_AWAY_ALIKE[1])
+    else: discard
+  of ActAlike.Key:
+    let
+      name = step.text.dup(removePrefix(SHIFT_ALIKE))
+      modifiers = if name.len < step.text.len: MODIFIER_SHIFT_LEFT else: 0'u16
+      rank = KEYS_ALIKE.mapIt(it[0]).find(name)
+    if phase == 0 and rank < 0: drive.missed.add &"key `{step.text}`"
+    if phase in 0..1 and rank >= 0:
+      let (_, scancode, keycode) = KEYS_ALIKE[rank]
+      pushKey(window, scancode, keycode, modifiers, is_down = phase == 0)
+  of ActAlike.Type:
+    if phase == 0:
+      var event = Event(kind: uint32(EventKind.TextInput))
+      event.text.window_id = sdl3.windowId(window)
+      event.text.text = cstring(drive.steps[drive.index].text)
+      sdl3.pushEvent(addr event)
+  of ActAlike.Move:
+    let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
+    if phase == 0: window.pushPointer(place[0], place[1])
+  of ActAlike.Press, ActAlike.Lift:
+    if step.act == ActAlike.Press: drive.is_right = step.text == "right"
+    if phase == 0:
+      window.pushButton(
+        is_down = step.act == ActAlike.Press,
+        if drive.is_right: MouseButton.Right else: MouseButton.Left,
+      )
+  of ActAlike.Travel:
+    let
+      count = step.text.parseInt
+      (stop, frame) = (phase div FRAMES_TAB_ALIKE, phase mod FRAMES_TAB_ALIKE)
+    if frame == 0 and stop > 0: drive.stops.add stopKept(drive.stops.len)
+    if stop < abs(count) and frame in 0..1:
+      pushKey(
+        window, Scancode.Tab, 9'u32, (if count < 0: MODIFIER_SHIFT_LEFT else: 0'u16),
+        is_down = frame == 0,
+      )
+  of ActAlike.Pace, ActAlike.Rest, ActAlike.State: discard
+  gui.lookKeep(true)
+
+
+proc keepAlike(
+  drive: var AlikeDrive; panel: Panel; directory: string; width, height, count_drawn: int
+) =
+  ## Write log and picture of frame where script names state, and move on once step has ended.
+  ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
+  if drive.index > drive.steps.high or count_drawn < drive.frame: return
+  let
+    step = drive.steps[drive.index]
+    frames = case step.act
+      of ActAlike.State: 0
+      of ActAlike.Rest: step.text.parseInt
+      of ActAlike.Travel: abs(step.text.parseInt) * FRAMES_TAB_ALIKE
+      of ActAlike.Pace: 0
+      else: drive.frames_act
+  if step.act == ActAlike.Pace: drive.frames_act = step.text.parseInt
+  if step.act == ActAlike.State:
+    writeFile(
+      directory / "window" / step.text & ".txt",
+      $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
+    )
+    drive.stops.setLen(0)
+    discard exportFrame(directory / "window" / step.text & ".png", width, height)
+  # Wait for camera to arrive, but where script asks to see it under way.
+  let is_carried = drive.frames_act == FRAMES_ACT_ALIKE and
+    panel.tween_camera.goal.isSome and not panel.tween_camera.is_arrived
+  if count_drawn - drive.frame < frames or is_carried: return
+  inc drive.index
+  drive.frame = count_drawn + 1
 
 
 const KEYS_UNDO_DRIVEN = [
@@ -3287,7 +3436,7 @@ const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send
 func lettersStanding(panel: Panel, interaction: Interaction): string =
   ## Spell what stands for Escape to shed, as `LETTERS_STANDING` does.
   let flags = [
-    panel.is_help_open, panel.is_menu_top_open, interaction.isGesturing, panel.session.isSome,
+    panel.help.is_open, panel.is_menu_top_open, interaction.isGesturing, panel.session.isSome,
     panel.is_menu_selection_shown, len(panel.selection) > 0,
   ]
   for i, is_standing in flags:
@@ -3348,13 +3497,9 @@ proc driveEscape(
     panel.selection.selectOnly(picked.get)
     panel.showSelectionMenu()
     panel.beginSession(scene, picked)
-    panel.is_help_open = true
-  elif step == 3:
-    # Top menu one frame after help: window appearing takes focus, and focus leaving popup
-    #   closes it.
-    panel.is_menu_top_forced = true
-  elif step == 4:
-    panel.is_menu_top_forced = false  # Opened once; Escape must be what shuts it.
+    panel.help = initSlide(is_open = true)
+    panel.is_menu_top_open = true
+  elif step in 3..4: return  # Let layout of both settle.
   elif step <= step_last:
     drive.seen.add lettersStanding(panel, interaction)
     if step == step_last: return
@@ -3454,6 +3599,7 @@ proc verdictDriven(
   picks_drive: PicksDrive;
   acts_drive: ActsDrive;
   reveal_drive: RevealDrive;
+  alike_drive: AlikeDrive;
 ): int =
   ## Judge what `--drive-*` run reached, and report every check pass or fail.
   ##   Answers with number that failed, for caller to exit on.
@@ -3506,21 +3652,6 @@ proc verdictDriven(
       &"picked {panel.selection.len}, listed {is_pick_listed}, {panel.count_shown} rows",
     )
 
-  # Scene filled to capacity is its own verdict, and fires only in run driven with one.
-  #   Claim is that longest list this build can hold leaves what sits under it on window.
-  #     List used to run window's whole length.
-  #     So `view` and message line were reached by scrolling.
-  #     Heading that collapses list was reached by scrolling back up.
-  #   Read as room left rather than as pixels of list.
-  #     What matters is that something was left, whatever window height this machine gave.
-  #   Open diagnostics leave no such room, so run that opens them over list asks other question.
-  if scene.isFull and not options.is_reveal_under:
-    report(
-      "a full object list leaves what follows it on the window",
-      panel.room_under_sections >= 0.0,
-      &"{int(panel.room_under_sections)} px left under the sections, {scene.len} objects",
-    )
-
   # Menu is its own verdict, and fires only in run that opened it.
   #   Claim is that `☰` opens menu with its groups in it.
   #   Claim is also that demo group offers every size `orrery` has.
@@ -3562,29 +3693,21 @@ proc verdictDriven(
   # Font faces are their own verdict, and fire only in run that asked for them.
   #   Claim is that every codepoint each role sets draws from glyph, never from `.notdef`.
   #     Glyph comes from some font face merged into that role's (Article X.8).
-  #   Title role sets panel headings alone, and is asked for those.
-  #   Other three are asked for every text build writes.
+  #   Each role is asked for every text build writes.
   if options.is_font_faces_driven:
     let codepoints_shown = codepointsShown()
-    for role in RoleFontFace:
-      let codepoints =
-        if role == RoleFontFace.Title:
-          codepoints([
-            $words(NameHeadApply), $words(NameHeadObjects),
-            $words(NameHeadView), $words(NameHeadDiagnostics),
-          ])
-        else: codepoints_shown
+    for face in Face:
       var missing: seq[string]
-      for codepoint in codepoints:
-        if not gui.hasGlyph(role, uint32(codepoint)): missing.add &"U+{codepoint:04X}"
+      for codepoint in codepoints_shown:
+        if not gui.hasGlyph(face, uint32(codepoint)): missing.add &"U+{codepoint:04X}"
       let named = if missing.len == 0: "none" else: missing.join(", ")
       report(
-        &"every codepoint the {role} font face sets has a glyph, and none draws as .notdef",
+        &"every codepoint the {face} font face sets has a glyph, and none draws as .notdef",
         missing.len == 0,
-        &"{codepoints.len} codepoints asked, missing {named}",
+        &"{codepoints_shown.len} codepoints asked, missing {named}",
       )
 
-  # Three roles, three font faces, and every run says so.
+  # Four roles, four font faces, and every run says so.
   #   Claim is that each role got font face of its own.
   #     It did not fall back to interface font face.
   #   Fallback draws readable panel.
@@ -3593,10 +3716,10 @@ proc verdictDriven(
   #   Skipped where interface font face itself is absent, since that run is already reported above.
   #     Asking two questions about one missing directory says nothing new.
   if gui.isFontLoaded():
+    let absent = Face.toSeq.filterIt(not gui.isFontFaceLoaded(it))
     report(
-      "each type role is drawn in a font face of its own",
-      gui.isFontTitleLoaded() and gui.isFontMonoLoaded(),
-      &"title {gui.isFontTitleLoaded()}, mono {gui.isFontMonoLoaded()}, interface true",
+      "each type role is drawn in a font face of its own", absent.len == 0,
+      &"{absent} of {Face.toSeq} took another one",
     )
 
   if options.is_key_driven:
@@ -3632,9 +3755,8 @@ proc verdictDriven(
     #   No widget held keys before it, or Tab would not be what landed.
     report(
       "the trailing Tab lands on a panel widget",
-      not is_keyed_before_tab and gui.wantsKeys(),
-      &"gui.wantsKeys {is_keyed_before_tab} before, then {gui.wantsKeys()}, " &
-        &"nav enabled {gui.isNavEnabled()}",
+      not is_keyed_before_tab and gui.isFocused(),
+      &"control focused {is_keyed_before_tab} before, then {gui.isFocused()}",
     )
     # Where pick put pivot is read off ease's own destination, not where slide started.
     #   First held key can land while ease still carries.
@@ -4027,19 +4149,24 @@ proc verdictDriven(
         &"{diagnostics_drive.shown_idle.milliseconds_median}",
     )
     report(
-      "a panel folded to its title measures nothing and keeps no figure, as the page's shut drawer",
+      "the drawer is shut at first, and a click on the name of the application opens it",
+      diagnostics_drive.is_shut_first and diagnostics_drive.is_open_clicked,
+      &"shut {diagnostics_drive.is_shut_first}, then open {diagnostics_drive.is_open_clicked}",
+    )
+    report(
+      "a shut drawer measures nothing and keeps no figure, as on the page",
       diagnostics_drive.is_measuring_unfolded and diagnostics_drive.is_folded and
           not (diagnostics_drive.is_measuring_folded or diagnostics_drive.is_kept_folded),
-      &"measuring {diagnostics_drive.is_measuring_unfolded}, then folded " &
+      &"measuring {diagnostics_drive.is_measuring_unfolded}, then shut " &
         &"{diagnostics_drive.is_folded}, measuring {diagnostics_drive.is_measuring_folded}, " &
         &"kept {diagnostics_drive.is_kept_folded}",
     )
     report(
-      "a row names its modules on hover, and the heads say what their columns hold",
-      diagnostics_drive.told_name == $STAGE_TOLD_DIAGNOSTICS.modules and
-          diagnostics_drive.told_heads == $words(TipDiagnosticsStages),
-      &"`{diagnostics_drive.told_name}` over the name, `{diagnostics_drive.told_heads}` over " &
-        "the heads",
+      "a row names its modules beside its name, and the ramp says what the rows hold",
+      diagnostics_drive.modules_told == $STAGE_TOLD_DIAGNOSTICS.modules and
+          diagnostics_drive.told_ramp == $words(TipDiagnosticsStages),
+      &"`{diagnostics_drive.modules_told}` beside the name, `{diagnostics_drive.told_ramp}` over " &
+        "the ramp",
     )
   if options.is_list_driven:
     # Check list costs what stands in its view, and looks as if it cost every row.
@@ -4047,8 +4174,7 @@ proc verdictDriven(
     #   Beside those stand one row at each edge, both ends of list, three about keyboard, and
     #       open one.
     let
-      height_line = gui.childHeightForRows(2) - gui.childHeightForRows(1)
-      rows_most = int(panel.box_rows[3] / (2.0 * height_line)) + 2 + 2 + 3 + 1
+      rows_most = int(panel.box_rows[3] / HEIGHT_ROW_LEAST) + 2 + 2 + 3 + 1
       readings = list_drive.readings
       count_read = STEPS_LIST_LAYOUT.countIt(it.act == CompareWhole)
       focused = list_drive.handles_focused
@@ -4064,27 +4190,39 @@ proc verdictDriven(
     report(
       "and it shows the same pixels there as with every row laid out",
       readings.allIt(it.pixels_apart == 0 and it.top == it.top_whole) and
-          readings[0].top == 0.0 and readings[1].top < readings[2].top and
+          readings[0].top <= 0.0 and readings[1].top < readings[2].top and
           readings[2].top < readings[3].top,
       &"{readings.mapIt(it.pixels_apart)} bytes apart, scrolled to {readings.mapIt(it.top)}",
     )
     report(
-      "and as long, after an edit, an open row, a closed one and a new width off screen",
-      readings.allIt(it.bottom == it.bottom_whole) and
-          readings[1].bottom > readings[0].bottom and readings[2].bottom > readings[1].bottom and
-          readings[3].bottom == readings[1].bottom and readings[4].bottom > readings[3].bottom and
-          readings[4].width < readings[3].width and readings.mapIt(it.is_open) ==
-          @[false, false, true, false, false],
-      &"{readings.mapIt(it.bottom)} against {readings.mapIt(it.bottom_whole)}, at widths " &
-        &"{readings.mapIt(it.width)}",
+      "and it stays as long once rows leave the view, after an edit, an open row and a shut one",
+      readings.allIt(it.bottom_after == it.bottom_whole) and
+          readings[1].bottom_whole > readings[0].bottom_whole and
+          readings[2].bottom_whole > readings[1].bottom_whole and
+          readings[3].bottom_whole == readings[1].bottom_whole and
+          readings.mapIt(it.is_open) == @[false, false, true, false],
+      &"{readings.mapIt(it.bottom_after)} against {readings.mapIt(it.bottom_whole)}",
+    )
+    report(
+      "the heading of a list scrolled past stays at the top, and its end shows what follows",
+      readings[2..^1].allIt(it.drop_heading == 0.0) and
+          readings.mapIt(it.is_foot_shown) == @[false, false, false, true],
+      &"{readings.mapIt(it.drop_heading)} px under it, next heading in view " &
+        &"{readings.mapIt(it.is_foot_shown)}",
     )
     report(
       "the keyboard moves to the same rows as with every row laid out, at each end and off screen",
       focused[false] == focused[true] and
           len(focused[false]) == STEPS_LIST_KEYS.countIt(it.act == PressKey) and
-          focused[false][0] == some(oldest) and focused[false][1] == some(newest) and
-          focused[false].deduplicate.len > 6,
+          focused[false][0] == some(newest) and some(oldest) in focused[false] and
+          focused[false].deduplicate.len == 4,
       &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}",
+    )
+    let tops = list_drive.tops_keyed
+    report(
+      "and it scrolls the list as far as there: to each row it reaches, and by the page or the end",
+      tops[false] == tops[true] and tops[false].deduplicate.len >= 4,
+      &"scrolled to {tops[false]} against {tops[true]}",
     )
   if options.is_load_driven:
     report(
@@ -4143,13 +4281,13 @@ proc verdictDriven(
         name = if is_adding: "`add`" else: "the menu's `edit`"
       report(
         if options.is_reveal_under: &"{name} brings its row into view, under open diagnostics"
-        else: &"{name} unfolds the panel, opens the list and brings its row into view",
+        else: &"{name} opens the drawer and the list, and brings its row into view",
         reveal_drive.is_hidden[is_adding] and reveal_drive.is_shown[is_adding] and
             reveal_drive.is_answered[is_adding] and
             row[0] >= view[0] - 1.0 and row[0] < view[1] and
-            (if is_adding: view[0] == 0.0 else: view[0] > 0.0),
+            (if is_adding: view[0] <= 0.0 else: view[0] > 0.0),
         &"hidden before {reveal_drive.is_hidden[is_adding]}, shown after " &
-          &"{reveal_drive.is_shown[is_adding]}, list in the panel " &
+          &"{reveal_drive.is_shown[is_adding]}, list in the drawer " &
           &"{reveal_drive.is_answered[is_adding]}, row at {row}, view over {view}",
       )
     report(
@@ -4158,11 +4296,17 @@ proc verdictDriven(
           reveal_drive.message_full == $words(NoteSceneFull),
       &"kept {reveal_drive.is_composing_kept}, `{reveal_drive.message_full}`",
     )
+  if options.directory_alike.len > 0:
+    report(
+      "the script of states that the page walks too finds each control that it names",
+      alike_drive.missed.len == 0 and alike_drive.index > alike_drive.steps.high,
+      &"missed {alike_drive.missed}, ended step {alike_drive.index} of {alike_drive.steps.len}",
+    )
   if options.path_help_driven.isSome:
     report(
       "the help tab asked for opened, with rows in it",
-      panel.is_help_open and countEntries(options.path_help_driven.get) > 0,
-      &"open {panel.is_help_open}, " &
+      panel.help.is_open and countEntries(options.path_help_driven.get) > 0,
+      &"open {panel.help.is_open}, " &
       &"{countEntries(options.path_help_driven.get)} rows in " &
       &"`{identifier(options.path_help_driven.get)}`",
     )
@@ -4176,7 +4320,7 @@ proc verdictDriven(
 
 proc runInteractive(
   window: Window,
-  renderer: Renderer,
+  renderer: var Renderer,
   options: Options,
   panel: var Panel,
   scene: var Scene,
@@ -4252,6 +4396,13 @@ proc runInteractive(
     picks_drive = PicksDrive()
     acts_drive = ActsDrive()
     reveal_drive = RevealDrive()
+    # Record how far `--drive-alike` has walked its script.
+    alike_drive = AlikeDrive()
+
+  # Slide drawer in for runs that act in it, and leave its own click to runs that drive that.
+  if options.is_list_driven or options.is_picks_driven or options.is_edit_driven or
+      options.is_fields_driven or options.is_escape_driven or options.is_reveal_driven:
+    panel.drawer = initSlide(is_open = true)
 
   while is_running:
     # Close last frame's reading and open this one's, before anything of this frame runs.
@@ -4349,10 +4500,13 @@ proc runInteractive(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
       )
 
+    if options.directory_alike.len > 0:
+      driveAlike(alike_drive, window, panel, options.directory_alike, count_drawn)
+
     TALLY_FRAME.enter(Stage.Events)
     var event: Event
     while sdl3.pollEvent(addr event):
-      if not event.isKeyOfView(panel.isPanelKeyed): gui.processEvent(addr event)
+      if not event.isKeyOfView(gui.isTyping(), gui.isFocused()): gui.processEvent(addr event)
       handleEvent(
         event,
         camera,
@@ -4376,9 +4530,8 @@ proc runInteractive(
     # Move camera by one frame's worth of whatever is held, after events and before drawing.
     #   Elapsed time is frame time measured above, so hold travels same distance however
     #   fast machine draws.
-    #   Panel holding keys takes them back.
-    #     Dear ImGui swallows releases, so anything held has to be let go of here.
-    if panel.isPanelKeyed: interaction.releaseKeysAll()
+    #   Control or field that takes keys lets go of what view held, as page's `focusin` does.
+    if gui.isTyping() or gui.isFocused(): interaction.releaseKeysAll()
     elif interaction.keys_held.len > 0:
       interaction.driveHeld(camera, seconds_frame, panel.selection.len > 0)
       panel.tween_camera.abandon()
@@ -4399,8 +4552,16 @@ proc runInteractive(
         interaction,
         now,
         path_help = options.path_help_driven,
+        is_smooth = not options.isDriven or options.path_screenshot.len > 0 or
+            alike_drive.isPictured,
       )
+    serveFiles(
+      window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
+    )
     if options.is_list_driven: readList(list_drive, panel, width, height, count_drawn)
+    if options.directory_alike.len > 0:
+      keepAlike(alike_drive, panel, options.directory_alike, width, height, count_drawn)
+      if alike_drive.index > alike_drive.steps.high: is_running = false
     if options.isDriven:
       if not is_slide_started and interaction.isMovingCamera:
         # Record first frame key that moves camera is held, not merely any bound key.
@@ -4414,7 +4575,7 @@ proc runInteractive(
       if options.is_drag_driven and count_drawn == FRAME_RELEASE_MORE:
         more_seen = MoreSeen(
           is_picking: panel.is_menu_selection_shown and panel.is_menu_selection_picking,
-          corner: panel.position_menu_selection,
+          corner: [panel.box_menu_selection[0], panel.box_menu_selection[1]],
           cursor: interaction.cursor,
         )
     # Carry size into next iteration's events, which need it to cast sight ray.
@@ -4462,8 +4623,7 @@ proc runInteractive(
         &"distance {camera.distance:.4f}, " &
         &"pivot ({camera.pivotWorld.x:.3f}, {camera.pivotWorld.y:.3f}, " &
         &"{camera.pivotWorld.z:.3f}), " &
-        &"held {len(interaction.keys_held)}; " &
-        &"gui.wantsKeys {gui.wantsKeys()}, nav enabled {gui.isNavEnabled()}."
+        &"held {len(interaction.keys_held)}; control focused {gui.isFocused()}."
   if options.isDriven:
     let count_failed = verdictDriven(
       options,
@@ -4491,6 +4651,7 @@ proc runInteractive(
       picks_drive,
       acts_drive,
       reveal_drive,
+      alike_drive,
     )
     if count_failed > 0:
       echo &"\n{count_failed} driven check(s) failed."
@@ -4520,7 +4681,7 @@ proc runInteractive(
 
 proc runStoryboard(
   window: Window,
-  renderer: Renderer,
+  renderer: var Renderer,
   directory: string,
   panel: var Panel,
   scene: var Scene,
@@ -4702,26 +4863,16 @@ proc main() =
   sdl3.glSetAttribute(GL_CONTEXT_MINOR_VERSION, 3)
   sdl3.glSetAttribute(GL_CONTEXT_PROFILE_MASK, GL_CONTEXT_PROFILE_CORE)
   sdl3.glSetAttribute(GL_DOUBLEBUFFER, 1)
-  sdl3.glSetAttribute(GL_DEPTH_SIZE, 24)
   var flags = WINDOW_OPENGL or WINDOW_RESIZABLE
   if options.is_hidden: flags = flags or WINDOW_HIDDEN
 
-  # Ask for multisampled framebuffer, and open without one where no visual offers it.
-  #   Every line is thin quad; at four samples thin grid ribbon reads as line, with none
-  #   as dotted.
-  #   Asked for rather than required.
-  #     `llvmpipe` under `xvfb` refuses window outright rather than downgrading.
-  #     Every headless capture runs on it.
-  sdl3.glSetAttribute(GL_MULTISAMPLEBUFFERS, 1)
-  sdl3.glSetAttribute(GL_MULTISAMPLESAMPLES, SAMPLES_MULTISAMPLE)
-  var window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
-  if window == nil:
-    echo &"No multisampled visual ({sdl3.getError()}); thin lines will alias."
-    sdl3.glSetAttribute(GL_MULTISAMPLEBUFFERS, 0)
-    sdl3.glSetAttribute(GL_MULTISAMPLESAMPLES, 0)
-    window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
+  # Ask for no samples: scene is drawn on canvas that has them (`renderer.beginFrame`).
+  #   Depth serves frames of scripted run alone, which skip that canvas.
+  sdl3.glSetAttribute(GL_DEPTH_SIZE, 24)
+  let window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
   doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
   defer: sdl3.destroyWindow(window)
+  sdl3.setWindowMinimumSize(window, WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST)
 
   let context = sdl3.glCreateContext(window)
   doAssert context != nil, &"SDL3 must make an OpenGL context; got `{sdl3.getError()}`."
@@ -4733,7 +4884,7 @@ proc main() =
     path_font = fontFaceAt(ENV_FONT, FONT_FACE)
     path_font_math = fontFaceAt(ENV_FONT_MATH, FONT_FACE_MATH)
     path_font_symbol = fontFaceAt(ENV_FONT_SYMBOL, FONT_FACE_SYMBOL)
-    path_font_label = fontFaceAt(ENV_FONT_LABEL, FONT_FACE_LABEL)
+    path_font_strong = fontFaceAt(ENV_FONT_STRONG, FONT_FACE_STRONG)
     path_font_title = fontFaceAt(ENV_FONT_TITLE, FONT_FACE_TITLE)
     path_font_mono = fontFaceAt(ENV_FONT_MONO, FONT_FACE_MONO)
   # Conversion is explicit, since implicit one from `let` is warned on and will be error.
@@ -4743,23 +4894,26 @@ proc main() =
     window,
     context,
     cstring(path_font),
-    cstring(path_font_math),
-    cstring(path_font_symbol),
-    SIZE_FONT,
-    cstring(path_font_label),
-    cfloat(HEIGHT_MARKER_LABEL),
+    cstring(path_font_strong),
     cstring(path_font_title),
     cstring(path_font_mono),
+    cstring(path_font_math),
+    cstring(path_font_symbol),
   ), "Dear ImGui must start; got `false` from `gui.init`."
   defer: gui.shutdown()
+  gui.restSeconds(cfloat(MILLISECONDS_TIP) / 1000.0)
+  gui.setTones(
+    LUT_RGBA_BY_TONE[Tone.Accent].channels, LUT_RGBA_BY_TONE[Tone.SurfaceSolid].channels,
+    LUT_RGBA_BY_TONE[Tone.Border].channels, LUT_RGBA_BY_TONE[Tone.Body].channels,
+  )
   # Second line only where there was file to load.
   #   Absent one is already reported by `fontFaceAt`, with what to do about it.
   #   Repeating it with empty path says less.
   if not gui.isFontLoaded() and path_font.len > 0:
     echo &"Font face `{path_font}` would not load; operator notation will draw as boxes."
 
-  let renderer = initRenderer()
   var
+    renderer = initRenderer()
     scene = initScene()
     camera = initCameraDefault(PIXELS_WIDTH, PIXELS_HEIGHT)
     panel = initPanel(
@@ -4768,9 +4922,9 @@ proc main() =
     )
   panel.is_vsync_enabled = not options.is_novsync
   # Open help panel where command line asked for tab in it.
-  panel.is_help_open = options.path_help_driven.isSome
+  if options.path_help_driven.isSome: panel.help = initSlide(is_open = true)
   # Open top menu where command line asked for it, for reason help's tab is opened.
-  panel.is_menu_top_forced = options.is_menu_driven
+  panel.is_menu_top_open = options.is_menu_driven
 
   # Open on storyboard's seeds alone, unless saved scene or demo was asked for instead.
   #   Window and script then agree on where construction starts.

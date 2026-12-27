@@ -142,16 +142,36 @@ func toInput*[T: float32 | int64](
   )
 
 
-proc run*(model: Model, inputs: openArray[Input], name: string): Output =
-  ## Give named output of model, whose numbers are floating; raise `OSError` where model fails.
-  let table = model.table
+proc read(table: Table, tensor: pointer): Output =
+  ## Copy array that model gave, with its shape.
   var
-    tensors = newSeq[pointer](inputs.len)
-    made, shape: pointer
+    shape: pointer
+    count: csize_t
+    data: ptr UncheckedArray[float32]
+  defer:
+    if shape != nil: cast[Release](table[ReleaseTensorTypeAndShapeInfo.ord])(shape)
+  table.confirm cast[proc (value: pointer, made: ptr pointer): pointer {.cdecl.}](
+    table[GetTensorTypeAndShape.ord])(tensor, addr shape)
+  table.confirm cast[proc (shape: pointer, count: ptr csize_t): pointer {.cdecl.}](
+    table[GetDimensionsCount.ord])(shape, addr count)
+  var sizes = newSeq[int64](int(count))
+  table.confirm cast[proc (shape: pointer, sizes: ptr int64, count: csize_t): pointer {.cdecl.}](
+    table[GetDimensions.ord])(shape, addr sizes[0], count)
+  table.confirm cast[proc (value: pointer, data: ptr ptr UncheckedArray[float32]): pointer {.
+      cdecl.}](table[GetTensorMutableData.ord])(tensor, addr data)
+  result.shape = sizes.mapIt(int(it))
+  result.values = @(data.toOpenArray(0, result.shape.foldl(a * b, 1) - 1))
+
+
+proc run*(model: Model, inputs: openArray[Input], names: openArray[string]): seq[Output] =
+  ## Give each named output of model, whose numbers are floating; raise `OSError` where it fails.
+  let table = model.table
+  var tensors, made: seq[pointer]
   defer:
     for value in tensors & made:
       if value != nil: cast[Release](table[ReleaseValue.ord])(value)
-    if shape != nil: cast[Release](table[ReleaseTensorTypeAndShapeInfo.ord])(shape)
+  tensors = newSeq[pointer](inputs.len)
+  made = newSeq[pointer](names.len)
 
   # Hand each input to model without copy, since it only reads them.
   for i, input in inputs:
@@ -161,26 +181,13 @@ proc run*(model: Model, inputs: openArray[Input], name: string): Output =
         model.memory, input.first, csize_t(input.bytes), addr input.shape[0],
         csize_t(input.shape.len), cint(input.element.ord), addr tensors[i])
 
-  # Run model, then read size of what it gave.
+  # Run model, then read what it gave.
   let
-    names = inputs.mapIt(cstring(it.name))
-    name_output = cstring(name)
+    names_input = inputs.mapIt(cstring(it.name))
+    names_output = names.mapIt(cstring(it))
   table.confirm cast[proc (session, options: pointer; names_input: ptr cstring;
       inputs: ptr pointer; count_input: csize_t; names_output: ptr cstring;
       count_output: csize_t; outputs: ptr pointer): pointer {.cdecl.}](
-    table[Run.ord])(model.session, nil, addr names[0], addr tensors[0], csize_t(inputs.len),
-      addr name_output, 1, addr made)
-  var
-    count: csize_t
-    data: ptr UncheckedArray[float32]
-  table.confirm cast[proc (value: pointer, made: ptr pointer): pointer {.cdecl.}](
-    table[GetTensorTypeAndShape.ord])(made, addr shape)
-  table.confirm cast[proc (shape: pointer, count: ptr csize_t): pointer {.cdecl.}](
-    table[GetDimensionsCount.ord])(shape, addr count)
-  var sizes = newSeq[int64](int(count))
-  table.confirm cast[proc (shape: pointer, sizes: ptr int64, count: csize_t): pointer {.cdecl.}](
-    table[GetDimensions.ord])(shape, addr sizes[0], count)
-  table.confirm cast[proc (value: pointer, data: ptr ptr UncheckedArray[float32]): pointer {.
-      cdecl.}](table[GetTensorMutableData.ord])(made, addr data)
-  result.shape = sizes.mapIt(int(it))
-  result.values = @(data.toOpenArray(0, result.shape.foldl(a * b, 1) - 1))
+    table[Run.ord])(model.session, nil, addr names_input[0], addr tensors[0],
+      csize_t(inputs.len), addr names_output[0], csize_t(names.len), addr made[0])
+  for tensor in made: result.add table.read(tensor)

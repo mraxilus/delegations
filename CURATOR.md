@@ -38,8 +38,8 @@ Every rule below serves it:
 - The tooling is Nim, in the shape that the repository of Nim itself uses: `koch`, one
   compiled program, and Atlas for dependencies. TypeScript only where JavaScript is forced.
   No Python, and no make.
-- Each project pins its own compiler. The checks run for the projects that a change touches,
-  in parallel, so the cost to the runner does not grow as projects arrive.
+- Each project pins its own compiler. Suites run for the projects that a change touches, in
+  parallel, so the time of a run hardly grows as projects arrive.
 
 ## Read first, in this order
 
@@ -217,21 +217,19 @@ and the shared allowance. This section adds only what differs for a curator.
    pull request only through a new head: merge `main` into the branch.
 
 3. **A check that reddens a project.** A new or tightened check can report findings in a
-   project that your branch does not own. As the Architect ruled, a finding inside a project
-   blocks a branch of the role that owns that project. It also blocks a branch that changes its
-   line, and no other. The root curator owns each curator project, so a finding there blocks
-   each of its branches. So the check merges once the rest of the tree is clean, and each
-   project conforms in full when it next moves.
+   project that your branch does not own. A finding inside a project blocks a branch of the role
+   that owns that project. It also blocks a branch that changes its line, and no other. The root
+   curator owns each curator project, so a finding there blocks each of its branches. So the check
+   merges once the rest of the tree is clean, and each project conforms in full when it next moves.
 
    Open a review-finding issue on each project that the check reddens, and quote its findings.
    Never grandfather a finding into the check. Never fix the project yourself, except on a line
-   that your branch changed: a finding there is yours, wherever it lies. The skill `enact`
-   points here.
+   that your branch changed: a finding there is yours, wherever it lies.
 
    `nim r koch check` and the runner both hold each other such finding: they list it, and it
    fails no other branch, and not `main`. A stale stamp and a standard moved to the root
-   glossary are propagation, so they stay yours in any project. Never push with `--no-verify`,
-   and the `bash` hook refuses it.
+   glossary are propagation, so they stay yours in any project. The `bash` hook refuses
+   `git push --no-verify`.
 
 4. **Regression.** Every mistake that slipped past the checks becomes a fixture-driven test, before
    the fix. It lives in the `tests/` of the curator project that holds the check, as overseer,
@@ -241,8 +239,8 @@ and the shared allowance. This section adds only what differs for a curator.
 
 5. **New file kind.** Register it in `curator/overseer/src/kinds.nim` with its comment syntax,
    extend `comments.nim` where the syntax is new, update the header table, and add fixtures.
-   `test_kinds.nim` holds the header table to the registry. Until then the kind does not exist
-   (Article VI.5), and the audit rejects it.
+   `test_kinds.nim` holds the header table to the registry. Until then the audit rejects the kind
+   (Article VI.5).
 
 6. **New domain.** This is the decision of the Architect alone. Add it to `DOMAINS` in
    `curator/overseer/src/domains.nim`, to its header table, and to the table in the root
@@ -298,7 +296,7 @@ and the shared allowance. This section adds only what differs for a curator.
    needs it reports a finding rather than a skip. A check that quietly does nothing reports
    green for work it never did.
 
-9. **The weekly run and the ledger.** The weekly run of `check.yml` compiles the projects
+9. **The weekly run and the ledger.** The weekly run of `check.yml` tests the projects
    whose code merged inside `DAYS_RECENT` (`plan.nim`). Its window is named twice, as that
    constant and as the cron, so change both together.
 
@@ -337,8 +335,7 @@ and the shared allowance. This section adds only what differs for a curator.
 11. **Never** write code inside a contributor project, create a contributor project, or
     resolve a contributor's open question by an edit to their project. Answer it by a change
     to a rule, to a check, or to this file, and let the contributor apply it. Their suites
-    are theirs to run as well, and a change to the checker never compiles them (Checks
-    reference).
+    are theirs to run as well, and a change to the checker never runs them (Checks reference).
 
     The static pass reads every project whatever changed. The `check-scope` job holds this
     duty. On
@@ -487,8 +484,7 @@ merged with `main`, as the runner does.
 ## Checks reference
 
 `koch.nim` at the root is the entry point of every check. Run it as `nim r koch <verb>`, or
-build it once with `nim c koch`, then run `./koch <verb>`. `./koch` alone lists every
-verb and option with its effect. Every check is a module
+build `./koch` with `nim c koch`. `./koch` alone lists each verb and option. Every check is a module
 under `curator/overseer/src/`, tested under `curator/overseer/tests/`. Koch holds the dispatch
 alone. No check exempts an article of the constitution, so each edit of an article re-stamps
 every record (duty 1).
@@ -497,6 +493,7 @@ every record (duty 1).
 |------|-------|------|
 | `check` | merged `origin/main` | every `check-` verb but `check-role`, then `test` and `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
+| `check-package` | every project, as importers get it | each break, for its project alone |
 | `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
 | `check-commits` | commits since base | subject, scope; test, fix; body, `Closes`; record; merges |
@@ -510,6 +507,7 @@ every record (duty 1).
 | `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
+| `merges` | pull requests named, in order | merges each into those before; exit 1 on conflict |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
@@ -522,12 +520,11 @@ every record (duty 1).
 Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
 projects whose code changed. A verb refuses an option or an argument that it does not read.
 
-`fix` writes Nim files only, because Nim is the one language with a style guide. A finding in
-any other kind of file stays for a fix by hand.
+`fix` writes Nim files only, as Nim alone has a style guide. Fix any other finding by hand.
 
 `check` leaves out `check-role`, because `check-role` reads a pull request rather than the
-tree. Its body arrives from the event payload as `ROLE_BODY`, and its labels from the API as
-`ROLE_LABELS`. So only the runner can supply them.
+tree. Only the runner can supply its body, as `ROLE_BODY` from the event payload, and its labels, as
+`ROLE_LABELS` from the API.
 
 `check` runs the static checks first, because they are cheap next to the jobs that compile and
 test. A finding among them stops the run, except one that duty 3 holds apart.
@@ -546,7 +543,7 @@ root file that a suite reads, as `GUIDE.md`, selects the project of that suite a
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/overseer` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of overseer selects knower, which imports both.
-So a change to the checker never compiles a contributor project.
+So a change to the checker never runs the suite of a contributor project.
 
 The checker holds itself to rules of its own, in `checker.nim`, because it checks every
 project and nothing checked it:

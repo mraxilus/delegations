@@ -29,6 +29,28 @@ function leaveField(field: HTMLInputElement) {
   field.blur();
 }
 
+// Hand keys back to view once pointer has pressed control, as window does.
+//   Browser leaves focus on pressed button, which would hold every key of view from there on.
+//     Tab still sets out from that button, since browser remembers where focus last was.
+//   Click that key makes counts none (`detail` 0), so control that Tab reached keeps focus.
+//   Field keeps focus too, to be typed into, and list until choice in it is made.
+let is_pointed = false; // Whether pointer, not key, touched page last.
+window.addEventListener('pointerdown', () => { is_pointed = true; }, { capture: true });
+window.addEventListener('keydown', () => { is_pointed = false; }, { capture: true });
+window.addEventListener('click', (e) => {
+  const pressed = document.activeElement;
+  if (e.detail === 0 || !(pressed instanceof HTMLElement)) return;
+  if (!pressed.matches('input:not([type="checkbox"]), select')) pressed.blur();
+}, { capture: true });
+document.addEventListener('change', (e) => {
+  if (is_pointed && e.target instanceof HTMLSelectElement) e.target.blur();
+});
+
+// Tell whether view answers its keys: Tab brought focus there, or no control holds any.
+function isViewKeyed(): boolean {
+  return document.activeElement === canvas || document.activeElement === document.body;
+}
+
 document.addEventListener('keydown', (e) => {
   // Typing in field is not shortcut: coefficient or label is edited with very.
   //   keys these bind, and ctrl+z inside input already means browser's own undo.
@@ -72,8 +94,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  // 3D view answers its own keys, but only while it actually has focus -- it is one.
-  //   ordinary tab stop (see its `tabindex` in markup), so reader tabs into it,
+  // 3D view answers its own keys unless control or field holds focus.
+  //   It is ordinary tab stop too (see its `tabindex` in markup), so reader tabs into it,
   //   drives it, and tabs onward. Tab itself is never intercepted: rebinding it inside
   //   canvas is tempting design and risks keyboard trap, which WCAG 2.1.2 rules
   //   out at same level 2.1.1 asks for this in first place.
@@ -81,7 +103,7 @@ document.addEventListener('keydown', (e) => {
   //   of keys is translated across, exactly as SDL scancodes are on desktop side.
   //   Control's own press carries modifier it is, and alone it descends, as desktop's does.
   const is_control_own = e.code === 'ControlLeft' || e.code === 'ControlRight';
-  if (document.activeElement === canvas &&
+  if (isViewKeyed() &&
       !((e.ctrlKey && !is_control_own) || e.metaKey || e.altKey)) {
     // `e.code`, physical key, which is what desktop's scancodes name -- see.
     //   `bridge.keyFor`. Key that moves view is held from here until its
@@ -115,12 +137,12 @@ document.addEventListener('keydown', (e) => {
 //   Key can only stop moving camera if its release is seen, and there are three ways
 //   for one to go missing: release lands while another element has focus, window loses
 //   focus entirely, or tab is hidden.
-//   First is handled by matching keydown guard; other two let go of everything.
+//   Control or field that takes focus lets go of everything, and so do other two.
 document.addEventListener('keyup', (e) => {
   nimKeyUp(e.code);
 });
 window.addEventListener('blur', () => { nimReleaseKeysAll(); nimSetCameraDragging(false); });
-canvas.addEventListener('blur', () => { nimReleaseKeysAll(); });
+document.addEventListener('focusin', (e) => { if (e.target !== canvas) nimReleaseKeysAll(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { nimReleaseKeysAll(); nimSetCameraDragging(false); }
 });
