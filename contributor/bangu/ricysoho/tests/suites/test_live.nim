@@ -745,7 +745,6 @@ func isSame(a, b: ReaderLive): bool =
   privateAccess(ItemLive)
   if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
       (a.is_ended, a.stop, a.openers.len) != (b.is_ended, b.stop, b.openers.len) or
-      a.refusals_tail != b.refusals_tail or
       a.items.len != b.items.len:
     return false
   for k in 0 ..< a.items.len:

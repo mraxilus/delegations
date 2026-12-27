@@ -151,10 +151,10 @@
 ##   .i jdima fa lo nu fukpi `NIF` pe ro jufra poi stali
 ##   .i ku'i le pamoi valsi be le pamoi jufra po'o cu se tcidu za'u re'u
 ##   .i pa nu sitna poi na se fanmo .a pa valsi poi se to'e curmi cu ka'e rinka lo nu tcidu lo pagbu
-##       poi darno to `startAgain` toi
+##       poi darno to `anchors` toi
 ##   .i pa pu jufra cu jorne va'o lo nu le pamoi valsi pe ri cu krasi pa pagbu be le selci'a va'o ro
 ##       prula'i kei .e lo nu no kravla poi lidne ri cu denpa .e lo nu no valsi poi se lidne ri cu
-##       denpa lo pu valsi
+##       denpa lo pu valsi .e lo nu no valsi poi lidne ri cu se jdice fi lo valsi poi na lidne ri
 ##
 ## ni'o flalu fa lo du'u ba lo nu `replace` cu galfi pa selci'a kei le tcidu cu ralte le mintu datni
 ##     pe pa cnino tcidu be le cnino selci'a to `test_live.nim` toi
@@ -166,7 +166,6 @@
 ##     pu lo fanmo `NIF` .e le rebla pe ro cenba cu mintu `NIF` pe lo pagbu be lo selci'a poi ca
 ##     zvati gi'e fanmo bu'u lo romoi sinxa pe ke'a be'o poi se tcidu ta'i pa mulno jmive se ciska
 ##     to `test_live.nim` toi
-##   .i ku'i su'o selci'a poi vasru lo nu sitna .e lo nu vimcu cu na mapti la'e di'u to `#1923` toi
 ##
 ## ni'o jdima fa lo nu ro spisa cu raptcidu le pagbu poi ca'o kalri
 ##   .i se ki'u bo le temci cu zenba ta'i lo pilji be lo ni le selci'a cu clani kei bei lo ni pa
@@ -268,9 +267,15 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ## xu le pamoi genvla pe le jgena cu krasi pa pagbu be le selci'a va'o ro prula'i to `isCutAt`
       ##     toi
       ##   .i na jetnu mu'u zo .i zo bo ki'u lo nu lo nu tcidu cu ka'e jorne ri le purci pagbu
-    refusals: set[RefusalText]
-      ## ro krinu be lo nu su'o valsi pe le jgena cu na se tcidu
-      ##   .i lo drata valsi cu ka'e galfi la'e di'u to `startAgain` .e `anchors` toi
+    has_construct: bool
+      ## xu le javni pe `RefusalText.Construct` cu to'e curmi su'o valsi pe le jgena
+      ##   .i pa cnino valsi poi lidne ke'a cu ka'e galfi la'e di'u to `anchors` toi
+    judged: int
+      ## lo stuzi pe le romoi valsi poi lo nu jdice pa valsi pe le jgena cu ckini ke'a
+      ##   .i mupli fa zo sa poi vimcu le valsi
+      ##   .i va'o lo nu no valsi poi se lidne le jgena cu jdice kei le stuzi cu du `start`
+      ##   .i lo nu galfi le romoi valsi cu rinka lo nu le jgena cu selraptcidu tai `judgedBefore`
+    judged_most: int  ## le traji be fi `judged` pe le jgena .e ro jgena poi lidne ri
     start_reading: int
       ## lo stuzi poi lo nu tcidu poi benji le jgena cu cfari bu'u ke'a
       ##   .i lo famvla pe lo nu sitna poi sitna zo su rinka lo nu le selci'a cu selraptcidu bu'u le
@@ -308,7 +313,6 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
     tail: string
       ## `NIF` pe ro jgena poi ca'o kalri
       ##   .i le romoi cenba cu jarco le jgena
-    refusals_tail: set[RefusalText]  ## ro krinu be lo nu su'o valsi pe le rebla cu na se tcidu
     start_tail: int
       ## lo stuzi poi lo pamoi valsi pe le rebla cu krasi bu'u ke'a
       ##   .i le stuzi cu se lidne ro valsi poi pu selbe'i
@@ -621,6 +625,7 @@ func readFrom(region: var ReadingParts, reader: var ReaderLive, start: int, is_f
   for lohu in region.lohus.mitems: lohu += start
   for lohu in region.lohus_ruled.mitems: lohu += start
   for quoted in region.quoted.mitems: quoted += start
+  for (at, by) in region.judged.mitems: (at, by) = (at + start, by + start)
 
 
 
@@ -655,6 +660,19 @@ func beforeSu(reader: ReaderLive, start: int): int =
     dec k
 
 
+func judgedBefore(reader: ReaderLive, start: int): int =
+  ## jarco lo stuzi poi na se lidne `start` zi'e poi no jgena poi lidne ke'a cu ckini lo valsi poi
+  ##     na lidne ke'a
+  ##   .i lo nu jdice pa valsi cu ka'e ckini lo valsi poi clani se lidne ri
+  ##   .i mupli fa pa valsi poi zo sa vimcu ke'a zi'e poi pa valsi poi se to'e curmi cu fendi ke'a
+  ##       zo sa
+  result = start
+  var k = reader.items.high
+  while k >= 0 and (reader.items[k].start >= result or reader.items[k].judged_most >= result):
+    if reader.items[k].judged >= result: result = min(result, reader.items[k].start)
+    dec k
+
+
 func boundary(reader: ReaderLive, at: int): int =
   ## jarco lo stuzi poi na se lidne `at` zi'e poi lo nu tcidu cu ka'e rapcfa bu'u ke'a
   ##   .i lo selci'avla goi ko'a vasru `at`
@@ -669,6 +687,13 @@ func boundary(reader: ReaderLive, at: int): int =
     while k >= 0 and reader.items[k].start > first: dec k
     result = (if k >= 0: reader.items[k].start else: 0)
   result = reader.beforeSu(result)
+
+
+func settled(reader: ReaderLive, at: int): int =
+  ## jarco lo stuzi poi na se lidne `at` zi'e poi ro jgena poi lidne ke'a cu ka'e stali
+  ##   .i ro nu tcidu cu cfari bu'u pa stuzi poi tai se cuxna
+  ##   .i se ki'u bo no jgena poi lidne pa `start_reading` cu ckini lo valsi poi na lidne ri
+  reader.boundary(reader.judgedBefore(reader.boundary(at)))
 
 
 func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
@@ -919,7 +944,9 @@ func addItems(
       elif not children[k].is_terminal and leaves[k].len > 0: count = m
   for m in 0 ..< count:
     let k = order[m]
-    var item = ItemLive(start: spans[k], offset: reader.nif.len, held: -1, start_reading: start)
+    var item = ItemLive(
+      start: spans[k], offset: reader.nif.len, held: -1, start_reading: start, judged: spans[k],
+    )
     item.is_terminal = children[k].is_terminal or leaves[k].len == 0
     if children[k].is_terminal and units[children[k].at].isSu:
       item.is_su = true
@@ -938,7 +965,12 @@ func addItems(
       if unit.is_read:
         (item.last, read_last) = (some(unit.terminal), u)
         terminals.add unit.terminal
-      else: item.refusals.incl unit.refusal
+      elif unit.refusal == RefusalText.Construct: item.has_construct = true
+      let
+        at = occurrences[unit.words[0]].start
+        n = region.judged.lowerBound((at, 0))
+      if n < region.judged.len and region.judged[n].at == at:
+        item.judged = max(item.judged, region.judged[n].by)
       if unit.is_read or unit.refusal == RefusalText.Selmaho:
         for w in unit.words: item.kept.add occurrences[w].reading.toTerminal
     if read_last >= 0:
@@ -949,12 +981,11 @@ func addItems(
     let line = children[k].toNif(region.reading) & "\n"
     reader.nif.add line
     change.text.add line
+    item.judged_most = item.judged
+    if reader.items.len > 0:
+      item.judged_most = max(item.judged_most, reader.items[^1].judged_most)
     reader.items.add item
-  reader.refusals_tail = {}
-  for m in count ..< order.len:
-    change.tail.add children[order[m]].toNif(region.reading) & "\n"
-    for u in leaves[order[m]]:
-      if not units[u].is_read: reader.refusals_tail.incl units[u].refusal
+  for m in count ..< order.len: change.tail.add children[order[m]].toNif(region.reading) & "\n"
   when IS_TIMED:
     for k in 0 ..< children.len:
       if children[k].is_terminal or leaves[k].len == 0: continue
@@ -1069,7 +1100,8 @@ func addRest(reader: var ReaderLive, first: int): ChangeNif =
       )
       line = Node(is_terminal: true, at: 0).toNif(ended) & "\n"
     reader.items.add ItemLive(start: start, offset: reader.nif.len, held: -1, start_reading: start,
-      is_terminal: true)
+      is_terminal: true, judged: start,
+      judged_most: max(start, if reader.items.len > 0: reader.items[^1].judged_most else: 0))
     reader.nif.add line
     result.text.add line
   reader.start_tail = reader.ending
@@ -1082,13 +1114,13 @@ func readChange(reader: var ReaderLive, at: int, is_final: bool): ChangeNif =
   ##       selraptcidu ku'o ku'o ta'i lo nu ro le jgena cu selbe'i
   ##   .i ba bo le cenba cu vasru lo rebla pe le pagbu poi ca'o kalri
   var
-    start = reader.boundary(at)
+    start = reader.settled(at)
     region: ReadingParts
   region.readFrom(reader, start, is_final)
   while true:
     let back = reader.reach(region, start)
     if back.isNone or back.get >= start: break
-    start = reader.boundary(back.get)
+    start = reader.settled(back.get)
     region.readFrom(reader, start, is_final)
   var leaves = newSeq[seq[int]](region.reading.tree.children.len)
   for k in 0 ..< leaves.len: region.reading.tree.children[k].addUnits(leaves[k])
@@ -1204,17 +1236,6 @@ func startAgain(reader: ReaderLive, at: int): int =
     dec k
   result = (if k >= 0: reader.items[k].start else: 0)
   if reader.is_ended: result = min(result, reader.start_ended)
-  # pa valsi poi se vimcu gi'a se to'e curmi le javni cu ka'e rinka lo nu pa valsi poi clani lidne
-  #     ri cu se vimcu gi'a se to'e curmi le javni
-  #   .i se ki'u bo lo nu galfi le valsi cu rapkra le selci'a bu'u le pamoi be ro valsi poi simsa ri
-  const refusals_rule = {RefusalText.Construct, RefusalText.Erasure, RefusalText.Quotation}
-  var refusals = reader.refusals_tail
-  for n in max(k, 0) ..< reader.items.len: refusals.incl reader.items[n].refusals
-  if card(refusals * refusals_rule) > 0:
-    for n in 0 ..< k:
-      if card(reader.items[n].refusals * refusals_rule) == 0: continue
-      result = min(result, reader.items[n].start)
-      break
   result = reader.beforeSu(result)
 
 
@@ -1224,7 +1245,6 @@ func reopen(reader: var ReaderLive, start: int): ChangeNif =
   result = ChangeNif(at: reader.cut(start), start: start)
   (reader.start, reader.start_tail, reader.ending) = (start, start, start)
   reader.tail = ""
-  reader.refusals_tail = {}
   if reader.stop.isSome and reader.stop.get > start: reader.stop = none(int)
   reader.charts = ChartsKept()
   reader.is_ended = false
@@ -1290,10 +1310,10 @@ func anchors(reader: ReaderLive, last, shift, limit: int): seq[Anchor] =
     ##   .i `let` da'i fukpi le jgena
   var first = 1
   for k in 0 ..< items.len:
-    if RefusalText.Construct in items[k].refusals: first = k + 1
+    if items[k].has_construct: first = k + 1
   for k in first ..< items.len:
     if items[k].start < last or items[k].start > reader.start_ended or not items[k].is_cut or
-        items[k - 1].start == items[k].start:
+        items[k - 1].start == items[k].start or items[k - 1].judged_most >= items[k].start:
       continue
     var finish = items[k].start
     while finish < reader.text.len and reader.text.isBoundary(finish): inc finish
@@ -1335,6 +1355,10 @@ func rejoin(
     if items[n].stop.isSome: items[n].stop = some(items[n].stop.get + shift)
     items[n].offset = offset
     offset = reader.nif.find('\n', offset) + 1
+    items[n].judged += shift
+    items[n].judged_most = items[n].judged
+    if reader.items.len > 0:
+      items[n].judged_most = max(items[n].judged_most, reader.items[^1].judged_most)
     reader.items.add move(items[n])
 
 
