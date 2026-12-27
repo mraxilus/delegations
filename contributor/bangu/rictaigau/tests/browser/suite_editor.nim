@@ -4063,6 +4063,13 @@ proc runSuite() {.async.} =
       attributed(".page", "class").contains("unfinished") and attributed(cstring(
       "#editor [data-w=\"" & $opened & "\"]"), "class").contains("opened"),
       "pause shows unfinished sentence in amber, and counts no problem"
+  proc colorWord(index: int): string =
+    ## le skari be pa valsi
+    let node = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $index & "\"]"))
+    $DOCUMENT.defaultView.getComputedStyle(node).color.to(cstring)
+  expectThat colorWord(opened) == colorWord(wordAt("mi")), "word that opens unfinished sentence " &
+      "keeps colour of its group; got `" & colorWord(opened) & "` for `" &
+      colorWord(wordAt("mi")) & "`"
   expectThat shown("#unfinished-text") == unfinishedLine(Language.English, "le",
       $current().stops[0].rule, current().stops[0].wanted.mapIt($it),
       current().stops[0].expected.mapIt($it)),
