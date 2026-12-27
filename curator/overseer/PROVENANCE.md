@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7a2bed53bbd96149 |
+| Rules   | c35d62c6511adab8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -3281,6 +3281,23 @@ its kind. A module takes every idiom, and a script or a package takes those that
   prints it, and each kind of Nim takes the idioms of any Nim code. The case as found on #753
   passes, and a path after each kind of opener, a flag included, stays a finding.
 
+**No idiom finds a call that Nim runs again, which `STYLE.md` §7 lists.** Such a call is wrong only
+where its runs differ, and only the compiler knows which call is pure. An idiom on the text would
+report each pure call too, as the `ord(arm)` of an index. So reading alone holds that rule.
+
+- Measured on 2026-12-26 at `277f8025`, by Nim 2.4.4 with a patch that names each such place. It
+  read the 37 scripts of the pages and the tests, 120 native programs and 41 builds of tests. In
+  native code it named none.
+- In the scripts it named five `case rand(…)` of suites and a repeated read of a property. It also
+  named two loops of a page of `rictaigau`, and one of a suite of `tallier`. By reading, no value
+  there is wrong. Those `case` draw other cases under JavaScript than in C, and still reach each
+  branch.
+- It names a call that the compiler did not prove pure. So it misses a pure call whose input the
+  body of a loop changes, and a `func` that casts its effects away. It also misses a template of
+  the standard library that repeats its argument, and code that no build reads.
+- Rejected: that patched compiler as a check. Each new version of Nim would need the patch again.
+- Cost: a new call of this kind passes until a reader or a wrong value shows it.
+
 ## Knoller
 
 **The fixers and the checks that read the text of one file alone are a project of their own,
@@ -4862,6 +4879,8 @@ prints no record and no carried list, since the coordinator holds neither. `prom
 of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
 in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
 
+On a wake, and on a merge, `prompt` says that neither asks for a group (Groups of the coordinator).
+
 - Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
   message of the Architect.
 - Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
@@ -4989,9 +5008,15 @@ this cause is an inference, since the page describes the model and never the app
   there. The page advises a tool that sends the reader a message, and the app offers none.
 
 **`parseTurn` carries a message over the timer that its turn started, and over nothing else.** A
-background `sleep` is that timer (`COMMAND_TIMER`). So the next turn reads the texts before it
-(`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
+background `sleep` with its time alone is that timer (`isTimer`). So the next turn reads the texts
+before it (`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
 
+- A command that only opens with `sleep` is other work, as a watch of merges that waits first. Read
+  as a timer, it hides the message of its turn from each check of a whole message. It also joins
+  that message to a later one. Cost: `sleep 5; echo done` is no timer either.
+- A timer whose end arrives inside its turn carries nothing, since no later wake is its own.
+- Cost: a `sleep` of any length is a timer. The first wake after it goes on with the message, also
+  where it is the end of another command.
 - An entry with no origin splits no message, as the feedback of a hook or a picture that Read shows.
   A message of the Architect splits it, since the picture would stand below that message.
 - Rejected: the last text of the turn before, whatever that turn did. A turn that closes with a live
@@ -5038,6 +5063,30 @@ in the table, as in the table of the sign-off (row 45).
 
 Each block and card stands under a heading with the number of its act. That heading also links the
 delegate that the table gives for the act (row 44).
+
+**A group comes only where the Architect asks for it (row 62).** Between two groups, news comes as
+live updates. Under row 57, the merge of a group brought the next one, so messages ran ahead of the
+person who reads them.
+
+- `prompt` says so before the message is written, on each notice of the harness (`LINE_WOKEN`). It
+  also says so where the Architect reports a merge and names no group (`LINE_UNASKED`).
+- `stop` logs a group that a turn gave where a wake opened it (`checkGroupAsked`). A heading of a
+  place shows a group, and so does its table of acts. The hook reads each text as it stands in the
+  turn, so a later message of the Architect hides none.
+- Choice: `stop` logs it, and refuses no turn for it. A refusal can ask only for an act that the
+  turn lacks, and it takes back no message on screen. So the line of `prompt` is what prevents one.
+- A wake of the timer of a picture goes on with the message before it. So the second part of a group
+  that the Architect asked for passes.
+- Cost: a group that the Architect asked for, and that comes at a later wake, is logged too. Of 7
+  such groups on 2026-12-25 and 2026-12-26, each came at most 98 s after its request. For 2 of them,
+  the events of the conversation show that no turn ended between.
+- Cost: an answer that asks for no group opens a turn too, so `stop` passes a group in it. No list
+  of words tells a request from a sentence that refuses one, so reading holds it.
+- Cost: a wake whose text opens with no tag gets no such line, as a message of another conversation.
+  Where that text holds the word `group`, `prompt` names `/groups` there.
+- Verified by `suites/test_hooks.nim`, over what opened the turn: the Architect, a notice, another
+  conversation, a compaction of the harness, and one of a mod. Its messages hold a group, an update,
+  a sign-off and an example in a fence.
 
 **The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
 issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
