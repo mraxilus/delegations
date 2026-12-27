@@ -386,7 +386,8 @@ proc runSuite() {.async.} =
   for k, text in texts:
     let nif = text.nifRead
     expectThat nif == nifs[k], "page reads NIF native build gives: " & text
-    expectThat draw.drawn(nif, "").html == trees[k], "tree draws as native build draws: " & text
+    expectThat draw.drawn(nif, "", Language.English).html == trees[k],
+        "tree draws as native build draws: " & text
   ended "Tree of each case takes NIF and drawing that native build gives"
 
   for text in texts:
