@@ -645,6 +645,17 @@ tree stands there, since other projects own them.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
 
+**Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
+Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
+text 1,841 of them. The words before the first speech still stop at 60 characters, since they are
+prose. `browser/suite_speech.nim` holds this in windows of 1,920, 1,280 and 390 pixels.
+
+- The cost is that the eye has a long way back to the next line in a wide window.
+- The suite repeats the seven syllables of one phrase to fill those lines. Real speech of that
+  length would take minutes to hear.
+- The card of a syllable still lies over the end of the page. A sidebar that all these pages share
+  replaces it, once `ricysoho/style` holds one (#1920).
+
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
 cost is speed: a window takes about 0.45 s on one thread there, and 0.08 s natively on two. The page
@@ -739,7 +750,7 @@ nobody measured it.
 
 **`tools/page.nim drive` runs `tests/browser/suite_speech.nim` in Chromium on the built page.** It
 opens 14 phrases as files, and plays one as a microphone, once before the model is there. It breaks
-the microphone and takes the model away, and it reads the page with longer words at two widths.
+the microphone and takes the model away, and it reads the page with longer words at three widths.
 Chromium changes the rate of a file itself, so the suite holds the sounds to a floor, and never to
 an exact count. On 2026-12-25, 74 of 87 sounds came right, and none wrong. From the microphone, 13
 to 16 of 18 came right.
