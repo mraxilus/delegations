@@ -140,8 +140,13 @@ proc composedLetters(text: cstring) {.importjs: "(function(t) { " &
   "getSelection().collapse(n, n.length); })(#)".}
   ## jmina `text` le dacti poi le korbi cu zvati ke'a ta'i le skami ca lo nu lo lerfu cu ca'o jorne
 proc textUnit(): cstring {.importjs: "(function() { var n = getSelection().focusNode; " &
-  "return (n.nodeType === 1 ? n : n.parentElement).closest('.unit').textContent; })()".}
-  ## le selci'a be le pagbu poi le korbi cu zvati ke'a
+  "var u = n && (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
+  "return u ? u.textContent : ''; })()".}
+  ## le selci'a be le pagbu poi le korbi cu zvati ke'a .a lo kunti selci'a
+proc isUnitPlain(): bool {.importjs: "(function() { var n = getSelection().focusNode; " &
+  "var u = n && (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
+  "return !!u && u.classList.contains('off'); })()".}
+  ## jdice lo du'u le pagbu poi le korbi cu zvati ke'a cu na se pixra
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount || !document.getElementById('editor').contains(s.focusNode)) return -1; " &
   "var h = s.focusNode.nodeType === 3 ? s.focusNode.parentElement : s.focusNode; " &
@@ -776,6 +781,34 @@ proc runSuite() {.async.} =
     expectThat ($current().text).startsWith(word & "kaba"), "word of composition ends " &
         "where writer put it; got `" & ($current().text)[0 ..< 2 * TEXT_FIRST.len] & "`"
   ended "Open word keeps its letters while view stands far from it"
+
+  # pa jufra poi na se pixra cu jgari le dacti be vo'a ca lo nu lo lerfu cu ca'o jorne ne'i ri
+  #   .i le skami cu muvdu le papri fi le korbi
+  #   .i se ki'u bo le jufra cu binxo lo ka jibni
+  #   .i ku'i le papri cu pixra le jufra ba lo nu le nu jorne cu mulno
+  block:
+    let
+      text = (TEXT_FIRST & "\n\n").repeat(SENTENCES_FAR[^1]) & TEXT_FIRST
+      at = text.len
+    scrolledTo(0)
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    editor.focused
+    await settled()
+    selected(at, at)
+    let is_plain = isUnitPlain()
+    editor.composed("compositionstart")
+    composedLetters(" mi")
+    scrolledTo(node("#editor").getBoundingClientRect().height.to(float))
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat is_plain and $textUnit() == TEXT_FIRST & " mi", "sentence that is not drawn " &
+        "keeps letters in composition while view comes to it; got `" & $textUnit() & "`"
+    composedLetters(" klama")
+    editor.composed("compositionend")
+    await settled()
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat $current().text == text & " mi klama" and not isUnitPlain(),
+        "page takes composed letters where writer put them, then draws that sentence"
+  ended "Composition in sentence that is not drawn keeps its letters"
 
   # pa clani selci'a poi klama ta'i pa nu ciska cu jarco ro linji be vo'a secau pa batke
   #     to `#1782` toi
