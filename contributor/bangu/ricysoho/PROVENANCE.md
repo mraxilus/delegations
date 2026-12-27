@@ -4559,6 +4559,26 @@ ni'o **pa lerfu poi se ciska cu rinka lo nu le jufra poi cenba po'o cu se pixra*
       tcidu
   .i ki'u bo le papri cu ponse pa genturfa'i po'o
 
+ni'o **ne'i le jufra poi cenba le valsi poi cenba po'o cu se pixra** to `#1931` toi
+    Verified by `browser/suite_tree.nim`.
+  .i le papri cu ralte lo velski be ro valsi poi se pixra to `LineDrawn` toi
+  .i le velski cu vasru ro da poi jdice le pixra Verified by `suites/test_tree.nim`.
+  .i se ki'u bo le papri cu karbi le velski be le pu pixra le velski be le cnino to `splice` toi
+  .i ro valsi poi dunli bu'u le krasi .a le fanmo cu ralte le dacti be vo'a
+  .i se to'e cuxna fa lo nu karbi `HTML`
+  .i ki'u bo `HTML` pe pa valsi cu zmadu le velski be ri lo ka clani
+  .i no valsi cu ponse le stuna'u be vo'a ne'i `HTML`
+  .i ki'u bo pa cnino valsi cu galfi le stuna'u be ro bavla'i valsi
+  .i lo cmene be pa linji .e lo ni pa linji cu sraji cu se ciska va'o po'o lo nu ri cenba
+  .i jdima fa lo nu le papri cu ralte le velski be ro jufra poi se pixra
+
+ni'o **le pu pixra be pa ju'agri cu stali ca lo nu le genturfa'i cu tcidu pa cmalu cenba** to
+    `isEditedBy` toi Verified by `browser/suite_tree.nim`.
+  .i ki'u bo ro jufra poi nenri pa nu sitna poi na pu se fanmo cu se tcidu ta'i lo nu sepli to
+      `#859` toi
+  .i se ki'u bo da'i le papri cu pixra ro ri gi'e ba bo basti ro ri pa jufra ca ro lerfu
+  .i jdima fa lo nu le pixra cu lerci va'o lo nu le prenu cu ciska ca lo nu le genturfa'i cu tcidu
+
 ni'o **pa linji pe le tricu cu porpi bu'u le korbi be le papri po'o** to `#1920` toi
     Verified by `browser/suite_tree.nim`.
   .i se ki'u bo ro pagbu be le papri cu pilno le mulno ni ri cu ganra
