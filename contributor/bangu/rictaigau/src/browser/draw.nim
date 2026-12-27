@@ -156,6 +156,10 @@ type  # lo klesi pe le pixra be lo tricu
     words*: Table[int, string]
       ## lo lerfu pe ro valsi ja'i le stuzi poi le valsi cu krasi bu'u ke'a
     stops*: HashSet[int]  ## ro stuzi poi le gerna cu sisti bu'u ke'a gi'e srera
+    ending*: string
+      ## lo lerfu pe le romoi genvla
+      ##   .i le notci be pa jufra poi na mulno cu sinxa ri
+      ##   .i lo pagbu poi no genvla cu vasru ke'a cu ka'e bavla'i ri
 
 
 const  # lo stodi pe le pixra be lo tricu
@@ -190,6 +194,8 @@ const  # lo stodi pe le pixra be lo tricu
   CLASSES_JOINED = [$Selmaho.Zei, $Selmaho.Bu]
     ## lo cmene be lo selma'o poi jorne re valsi pu lo nu le gerna cu tcidu ri
     ##   .i no ri cu mapti pa stuzi poi le gerna cu sisti bu'u ke'a
+    ##   .i ti fukpi `TERMINALS_JOINED` pe `tree.nim` pe `ricysoho` noi no drata datnyvei cu ka'e
+    ##       cpacu ke'a
 
 
 
@@ -376,11 +382,16 @@ func faultStop(label: LabelError, whole: Whole): Fault =
 
 
 func titled(notice: Notice, language: Language): string =
-  ## le sampu jufra poi cusku le srera ku'o .e le klani be lo selma'o poi mapti .e ro ri
-  ##   .i ro ci pagbu cu ponse pa linji
-  let items = notice.expected_items
-  if items.len == 0: notice.summary
-  else: [notice.summary, language.classes(items.len), items.join(" ")].join("\n")
+  ## le valsi .e le sampu jufra poi cusku le srera ku'o .e le klani be lo selma'o poi mapti .e ro ri
+  ##   .i ro vo pagbu cu ponse pa linji
+  ##   .i le valsi cu pamoi ki'u lo nu le jufra cu sinxa ri gi'e cusku no lerfu pe ri
+  var lines: seq[string]
+  if notice.actual.isSome: lines.add notice.actual.get
+  lines.add notice.summary
+  if notice.expected_items.len > 0:
+    lines.add language.classes(notice.expected_items.len)
+    lines.add notice.expected_items.join(" ")
+  lines.join("\n")
 
 
 func linesError(
@@ -390,18 +401,19 @@ func linesError(
   ##     denpa
   ##   .i va'o lo nu no javni cu se denpa kei cusku le javni poi sisti
   ##   .i va'o lo nu ji'a no genvla cu se denpa kei cusku lo nu du'e gensu'a cu vasru
-  ##   .i va'o lo nu no valsi cu zvati le stuzi kei le namcu be le stuzi cu basti le valsi
+  ##   .i va'o lo nu no valsi cu zvati le stuzi kei le linji cu cusku le namcu be le stuzi
+  ##   .i ku'i le notci cu sinxa le romoi valsi poi le gerna pu tcidu ke'a
   ##   .i le re linji cu mintu ta'i ro bangu ki'u lo nu ri vasru lo cmene po'o
   let
     stop = label.stopShown(whole)
     fault = label.faultStop(whole)
-    word = (if fault.is_end: $stop else: whole.words[stop])
-    notice = fault.toNotice(word, language)
+    place = (if fault.is_end: $stop else: whole.words[stop])
+    notice = fault.toNotice(if fault.is_end: whole.ending else: place, language)
     head =
-      if notice.group == GroupNotice.Incomplete: LABEL_INCOMPLETE & " · " & word
-      else: "srera · " & word
+      if notice.group == GroupNotice.Incomplete: LABEL_INCOMPLETE & " · " & place
+      else: "srera · " & place
     rule =
-      if notice.expected.isSome: "nitcu " & notice.expected.get
+      if fault.wanted.len > 0: "nitcu " & fault.wanted.join(" ")
       elif fault.reason == RefusalText.Depth: LINE_DEEP
       else: "ne'i " & notice.rule
   (@[head.clipped(LABEL_MOST), rule], notice.titled(language))
@@ -437,6 +449,8 @@ func whole*(parts: openArray[NodeNif]): Whole =
       for word in node.words:
         seen.words[word.start] = word.letters.said
         seen.last = max(seen.last, word.start)
+        if node.isTerminal: seen.ending = word.letters.said
+      if node.text in CLASSES_JOINED: seen.ending = node.spelling
       return
     if node.text == TAG_ERROR: labels.add node.labelError
     for k in 0 ..< node.children.len: walk(node.children[k], seen, labels)
@@ -497,15 +511,14 @@ func placed(
       words = node.words
       start = (if words.len > 0: words[0].start else: -1)
     var
-      titles = (if letters.runeLen > LETTERS_MOST: @[letters] else: @[])
+      title = (if letters.runeLen > LETTERS_MOST: letters else: "")
       group = (if start in whole.stops: some(GroupNotice.Manual) else: none(GroupNotice))
     if is_unread:
       let notice = node.faultUnread(whole).toNotice(letters, language)
-      titles.add notice.titled(language)
+      title = notice.titled(language)
       group = some(notice.group)
     return card(if is_unread: KindPlace.Unread else: KindPlace.Word, cards,
-        @[letters.clipped(LETTERS_MOST), stage, node.span], titles.join(" · "), words.len, start,
-        group)
+        @[letters.clipped(LETTERS_MOST), stage, node.span], title, words.len, start, group)
   var
     under: seq[tuple[height, x, index: int, is_card: bool]]
     height = -1
@@ -629,6 +642,9 @@ func marks*(part: PartDrawn, view: Slice[int]): string =
     var group = "<g>"
     if at.title.len > 0:
       # le sampu jufra po'o cu pilno le bangu be le papri to `XIII.6` toi
+      #   .i le valsi poi lidne ri cu lojbo ne'i le mintu selci'a
+      #   .i le se jdima cu du no da ki'u lo nu no samtci poi bacru cu tcidu le nenri be le tricu
+      #       to `treeInit` toi
       let
         is_worded = at.kind in {KindPlace.Error, KindPlace.Unread}
         mark_language = (if is_worded: " lang=\"" & $part.language & "\"" else: "")
