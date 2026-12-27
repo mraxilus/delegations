@@ -364,14 +364,6 @@ func groupStop(stop: int, whole: Whole): GroupNotice =
   if stop > whole.last: GroupNotice.Incomplete else: GroupNotice.Manual
 
 
-func wordBefore(whole: Whole, stop: int): string =
-  ## le romoi valsi poi cfari pu le stuzi `stop` .a lo kunti selci'a
-  var start = -1
-  for at in whole.words.keys:
-    if at < stop: start = max(start, at)
-  if start >= 0: whole.words[start] else: ""
-
-
 func faultStop(label: LabelError, whole: Whole): Fault =
   ## le srera poi pa srejge cu cusku ke'a secau lo valsi be lo bangu
   let stop = label.stopShown(whole)
@@ -395,15 +387,15 @@ func linesError(
   ##     denpa
   ##   .i va'o lo nu no javni cu se denpa kei cusku le javni poi sisti
   ##   .i va'o lo nu ji'a no genvla cu se denpa kei cusku lo nu du'e gensu'a cu vasru
+  ##   .i va'o lo nu no valsi cu zvati le stuzi kei le namcu be le stuzi cu basti le valsi
   ##   .i le re linji cu mintu ta'i ro bangu ki'u lo nu ri vasru lo cmene po'o
   let
     stop = label.stopShown(whole)
     fault = label.faultStop(whole)
-    word = (if fault.is_end: whole.wordBefore(stop) else: whole.words[stop])
+    word = (if fault.is_end: $stop else: whole.words[stop])
     notice = fault.toNotice(word, language)
     head =
-      if notice.group == GroupNotice.Incomplete: LABEL_INCOMPLETE & " · " & $stop
-      elif fault.is_end: "srera · " & $stop
+      if notice.group == GroupNotice.Incomplete: LABEL_INCOMPLETE & " · " & word
       else: "srera · " & word
     rule =
       if notice.expected.isSome: "nitcu " & notice.expected.get
