@@ -107,7 +107,8 @@ here. No hook holds this rule, so reading does.
    - Small work is a repair that you began. Its tests, its check, its push and its step to ready
      belong to it.
    - A new item, a new subagent and a run that takes hours are not small. Stop such a run, and
-     record how to start it again. Wait only for a subagent that is nearly done.
+     record how to start it again. Wait only for a subagent that is nearly done, and stop each
+     other one.
 2. **Save everything that stands nowhere else, and record where you stand.** Commit, run
    `koch check`, then push. Where the check fails, post the diff as a patch on your issue, then
    discard the edit. Post each script, figure, ruling and report that has no other home.
@@ -125,7 +126,8 @@ here. No hook holds this rule, so reading does.
 Two waits stop until the wake:
 
 - **A merge starts no work.** The coordinator reads `main` after each merge of the Architect. It
-  wakes a delegate only where the merge of that delegate turned `main` red.
+  wakes a delegate only where the merge of that delegate turned `main` red. So the coordinator keeps
+  its own watch on `main`.
 - **No silence of an importer counts as yes.** Its 4 hours start again at the wake (How to change a
   project that others import).
 
@@ -668,7 +670,8 @@ The importers have a say in each change that they can see, as the Architect rule
 3. **As an importer, answer there in a few lines.** Agree, or say what you need and why. The
    coordinator wakes each importer that is idle.
 4. **Go ready once each answer is taken in.** Four hours after the post, an importer that said
-   nothing has agreed. Delegates here read their waits about every 4 hours.
+   nothing has agreed. Delegates here read their waits about every 4 hours. In a hold, those hours
+   start at its wake (A hold until the usage resets).
 5. **Where you and an importer disagree, the Architect decides,** with a card on the shared issue.
 
 A repair that no importer can see asks nobody. A repair of a serious fault goes alone and first. The
@@ -1052,9 +1055,9 @@ Seven moves throughout the work, and not at its end:
    not coined. A term of a glossary wins over the word of a standard, and the `_Avoid_` line
    of the term names that word.
 6. **Search the words of the field before you coin one** (row 72 of #1525). Read its papers, its
-   standards and its toolkits, as the documentation of a library. The common word of the field is
-   the first option. A word of our own needs a reason. The card gives that reason, and each word
-   with its source (A decision).
+   standards and its toolkits, as the documentation of a library. Start from the common word of the
+   field, and offer it as an option. A word of our own beside it needs a reason. The card gives that
+   reason, and each word with its source (A decision).
 7. **Propose the term. Never write it on sight.** Set out the concept, offer candidate names
    with what each one would displace, and stop. Only the name that the Architect selects is
    written, and only then. The audit checks the shape of a glossary, and never whether its
@@ -1502,10 +1505,12 @@ The authority names its algebras so, and nothing in this repository explains bot
   the prediction does.
 - **Delay costs** says what waits while nobody decides.
 - **Words of the field** stands after the options, only where the decision proposes a term of a
-  glossary. It gives each word that the field uses, with a link to its source. Where no source holds
-  a word, it says so, and links where you looked. The `stop` hook reports a card that lacks such a
-  link. It knows the card by its question, as `Which word …` or `… as the term …`, or by an option
-  that says `the glossary gains`. #913D1 below shows the line.
+  glossary. It is one paragraph and no list, and gives each word that the field uses, with a link to
+  its source. Where no source holds a word, it says so, and links where you looked. The options keep
+  the order of their chances, also where a word of our own leads. #913D1 below shows the line.
+
+  The `stop` hook reports a card that lacks such a link. It knows the card by its question, as
+  `Which word …` or `… as the term …`, or by an option that says `the glossary gains`.
 
 **A fact records a choice that you made alone.** Its marker is ℹ️, and its heading states the
 choice. Its first sentence names its home, as `A fact on #331, which you can still overturn`. Two

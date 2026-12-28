@@ -201,6 +201,7 @@ import ./[acts, checker, closing, commits, domains, english, findings, findings_
   merges, role, scope, transcripts]
 from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
+from ./lags import ADDRESS_REPOSITORY
 from ./kinds import classify, rule
 from ./prompts import HEADING_READ
 from ./provenance import SOURCES_PORT
@@ -514,7 +515,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   OPENING_SESSION = "https://claude.ai/code/session_"  ## Open address of thread of session.
   OPENING_GITHUB = "https://github.com/"  ## Open address of item on GitHub, before its owner.
   LINK_OPENING = "]("  ## Separate text of inline link from its address.
-  ADDRESSES_OWN = [OPENING_GITHUB & "mraxilus/delegations", "https://claude.ai/"]
+  ADDRESSES_OWN = [ADDRESS_REPOSITORY, "https://claude.ai/"]
     ## List openings of address that leads to this repository or to page it published.
   MARK_COMMENT = "#issuecomment-"  ## Join address of item to id of its comment.
   TOOL_SEND_MESSAGE = "send_message"  ## Name tool that sends message to other session.
@@ -707,8 +708,11 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   PARAGRAPH_DELAY = "Delay costs:"  ## Open paragraph naming what late ruling costs.
   PARAGRAPH_FIELD = "Words of the field:"
     ## Open paragraph giving each word that field uses, with its source (row 72 of #1525).
-  PHRASES_TERM = ["which word", "which term", "as the word", "as the term"]
-    ## List phrases of question that proposes term of glossary, lower case and singular.
+  PHRASES_TERM = [
+    "which word", "which term", "as the word", "as the words", "as the term", "as the terms",
+  ]
+    ## List phrases of question that proposes term of glossary, in lower case.
+    ##   `Which words` is none, since question on shown words opens so (Article XIII).
   PHRASE_GLOSSARY = "glossary gains"
     ## Spell what option says where its pick gives glossary term, lower case.
   OUTSIDE = "outside"  ## Spell word ⛔ row opens last cell with where no role acts.
@@ -2281,13 +2285,12 @@ func optionIn(item: string): tuple[letter: char, label: string, chance: Option[i
 
 func isProposing(question: string): bool =
   ## Tell whether question of decision proposes term of glossary, as `Which word names …?`.
-  ##   Plural passes too, and longer word such as `wording` does not.
+  ##   Phrase ends where its word does, so `Which wording` is none.
   let text = question.toLowerAscii
   for phrase in PHRASES_TERM:
     var at = text.find(phrase)
     while at >= 0:
-      var stop = at + phrase.len
-      if stop < text.len and text[stop] == 's': inc stop
+      let stop = at + phrase.len
       if stop == text.len or text[stop] notin LowercaseLetters: return true
       at = text.find(phrase, stop)
 
@@ -2389,7 +2392,7 @@ func findingsDecision(d: Decision): seq[Finding] =
   ##     Options stand in order of chance that Architect picks each, and chances sum to 100%.
   ##     Prediction names top option, and recommendation names one with chance it is right.
   ##   Decision that proposes term gives words of its field, each with source (row 72 of #1525).
-  ##     Common word stands first and word of our own needs reason, which reading alone holds.
+  ##     Common word is option too, and word of our own needs reason; reading alone holds both.
   ##   Heading opens with marker of its kind: ⚠️ asks for ruling, and ℹ️ marks fact (#1425).
   ##     So card shows at once whether it asks Architect for anything.
   ##     ℹ️ over sentence of neither form reads as fact, so missing sentence takes one finding.
@@ -2618,7 +2621,7 @@ func findingsDecision(d: Decision): seq[Finding] =
         "field uses, with link to its source (GUIDE.md, Glossary process); got `" &
         d.field.shortened & "`.",
       help = "search papers, standards and toolkits of field first; where none holds word, " &
-        "say so and link where you looked",
+        "say so and link where you looked; write one paragraph, and no list",
     )
   if not d.question.endsWith("?"):
     result.add finding(

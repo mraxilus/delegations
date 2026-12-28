@@ -3825,7 +3825,7 @@ suite "Hooks":
 
   test "decision that proposes term gives words of its field, each with source (row 72 of #1525)":
     # Ruling `#1525D36 a`: delegate searches papers, standards and toolkits before it coins word.
-    #   Questions are those of real cards; five propose term, and five speak of words alone.
+    #   Most questions follow real cards: some propose term, and others speak of words alone.
     const
       question = "Keep the names `rga4d` and `cga5d` in the tests?"
       gains = "the tests stay as they are."
@@ -3839,7 +3839,8 @@ suite "Hooks":
 
     for proposing in [
       "Which word replaces \"wave\"?", "Take Lineage as the word for the lit boxes?",
-      "Take act, part and hand as the words of this module?", "Which terms name both?",
+      "Take act, part and hand as the words of this module?", "Which term names both?",
+      "Which wording is it, and which word names both?",
       "Take `unlisted lujvo` as the term for a lujvo that no list holds?",
     ]:
       let bare = SIGNOFF.replace(question, proposing)
@@ -3848,11 +3849,12 @@ suite "Hooks":
     for other in [
       question, "Shall each proposed term start from the words of its field?",
       "Write the rules into the charter, in the words above?", "Which name does that module take?",
-      "Which wording does the page show?",
+      "Which wording does the page show?", "Which words does the button show?",
     ]: check checkSignoff(SIGNOFF.replace(question, other), BRANCH).len == 0
 
     # Option that gives glossary term proposes one too, whatever its question says.
     check SIGNOFF.replace(gains, "the root glossary gains two names.").isAsked
+    check SIGNOFF.replace("twelve suites change.", "The glossary gains one name.").isAsked
     check not SIGNOFF.replace(gains, "the root glossary loses a name.").isAsked
 
     # Source is page outside this repository and its published pages.
@@ -3864,10 +3866,16 @@ suite "Hooks":
       "none, by [our page](https://claude.ai/artifact/abc) and [ISO 704](https://www.iso.org/)":
         false,
       "none in [the grammar](https://lojban.github.io/cll/4/5/)": false,
+      "\"walker\", by [the toolkit](https://github.com/nim-lang/Nim)": false,
     }:
       let said = "**Words of the field:** " & field & ".\n\n"
       check is_asked == SIGNOFF.replace(question, "Which word names both?")
         .replace(predicts, said & predicts).isAsked
+
+    # Fact asks nothing, so it owes no words, whatever it chose.
+    let fact = SIGNOFF.replace("The cga5d baseline runs on the machine of this delegate.",
+      "The record takes baseline as the term for it.")
+    check fact != SIGNOFF and checkSignoff(fact, BRANCH).len == 0
 
 
   test "sign-off fact gives what it chose and its alternatives, and asks nothing (#1433)":
