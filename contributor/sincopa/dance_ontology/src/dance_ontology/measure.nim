@@ -74,6 +74,15 @@ const  #  Set tolerance of each compare of computed floats, from count of places
   TOLERANCE_ABS* = 10.0.pow(-float(TOLERANCE_PLACES))
     ## Set absolute floor of tolerance, and its scale per unit of size.
 
+# Validate that tolerance is within what every suite holds at.
+#   Below 6, arm folded back on itself reads twist that it has not (`test_limb`).
+#   Above 13, rounding of float alone breaks law of shoulder (`test_shoulder`, Equation 3.5.1).
+#   `test_suites` ran at each count from 5 to 16, on 2026-12-28.
+#     To go further, scale those two laws to sizes that they compare.
+static:
+  doAssert TOLERANCE_PLACES in 6..13,
+    "Tolerance should keep 6 to 13 decimal places; got `" & $TOLERANCE_PLACES & "`."
+
 type  #  Define units of rotation and length, so value of one is refused in slot of another.
   Degrees* = distinct float  ## Define angle in degrees, as drawing measures bearing and wind.
   Radians* = distinct float  ## Define angle in radians, as simulation turns joints and bodies.
