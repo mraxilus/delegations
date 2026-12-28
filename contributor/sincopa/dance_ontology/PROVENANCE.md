@@ -5430,11 +5430,11 @@ feel took 60 on average. The places differ by 0.6 mm on average. One in a hundre
   balance is measured, and its weight is set on the couple of the tables.
 - Rejected for now: ends of the joints. The guess comes from measured couples, so it seldom breaks
   one, and the ends can gain some 3% at most. Measured 2026-12-28, over 600 windows off one camera:
-  - Of the hands, 1.2% stood in a trunk, 25 cm or more behind the shoulders, or on an elbow bent past
-    145 degrees. They hold 1.6% of all that hands are off.
+  - Of the hands, 1.2% stood in a trunk, 25 cm or more behind the shoulders, or on an elbow that
+    bent past 145 degrees. They hold 1.6% of all that hands are off.
   - Arms that stand further from each measured arm than 999 in 1,000 measured ones hold 3.3%.
 - Cost: an elbow can bend back here. The couple model holds the ends of the joints. But it moves the
-  joined hands of captured dances by 17 to 25 cm (Limits of the couple model), so no reading goes
+  joined hands of captured dances by 17 to 25 cm (Limits of the couple model). So no reading goes
   through it whole.
 
 ## A body on its sights
