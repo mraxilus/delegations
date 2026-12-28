@@ -465,11 +465,9 @@ with no result gives none. A cell under 3 calls takes `-`.
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
-- Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  94 ms. Over those of `8ed9b01b4`, six alternated pairs put the spread at 102 to 113 ms. Reading
-  the last position moved it 1.9 ms on average, and the unchanged rates 1.8 ms. Each figure is the
-  median of nine runs of nine reads in a debug build of Nim 2.4.2. A four-core Xeon ran them at
-  2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
+- Cost: `start` and the verb read the logs three times, once for each table. Over the logs of
+  `aacb392b1`, the slowest of 81 such reads of all three took 331 ms, and the median 289 ms. It ran
+  in the build of koch, `release` at `-O1`, on a four-core Xeon at 2.10 GHz on 2026-12-28.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -481,12 +479,21 @@ claim. The first two forms err in opposite ways. At `93b3ce496`, the last 150 ju
 held 90% at a stated 71%, and those of `none` held 70% at 81%.
 
 - The cell under `Form` of a table of a block gives the form (`D2 a`), and the hook refuses any
-  other cell. Field 23 of a row stores it. An older row takes its form from its words
-  (`formWords`), and no rewrite gives it one, as `union` keeps both forms of a rewritten row.
-- `formWords` ports the rule of the measurer of #1515. On 2026-12-18 it gave the form of that rule
-  to each of the 1,252 texts of the logs at `427589778`. That rule was wrong on 2 of 30 claims that
-  the critic read. So a new row of a table takes its form from its column. A judgement whose
-  row names no form maps by the form of its words, and its field 23 stays unspecified.
+  other cell. Field 23 of a row stores it. An older row takes its form by a guess from its words
+  (`guessForm`). No rewrite gives it one, as `union` keeps both forms of a rewritten row.
+- The type of `guessForm` says that its form is a guess, and how often such a guess is right. Its
+  figures come from 1,336 claims at `aacb392b1` whose delegates wrote the form themselves. A guess
+  of `some` agreed on 741 of 754, one of `none` on 440 of 449, and one of `other` on 98 of 133.
+  - The rule comes from the measurer of #1515. That one agreed on 1,130 of the 1,336, and its
+    guess of `other` on 45 of 176. It stopped at a phrase between the subject and the verb, at `asks
+    for`, at `names X as a fault` and at a claim about one finding.
+  - Cost: the new rule was written with sight of part of those claims, so its shares read too high.
+    Forty-four older claims that the old rule read as `other` were marked by hand first. The new
+    rule agrees with 39 of these marks, and the old one with 23.
+  - Rejected: no guess. Then 1,592 of 2,928 claims would name no form. Each measure of the page of
+    #2012 that compares claims of one form would lose them.
+- A new row of a table takes its form from its column. A judgement whose row names no form maps by
+  the guess, and its field 23 stays unspecified.
 - `stop` fits `σ(a_form + b · logit p)` over the last 150 judgements of each form that held or
   missed (`D3 a`, `D4 a`). One slope serves each form, and an L2 pull of weight 1 holds the fit
   near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
@@ -515,7 +522,8 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   blocks `stop`. `turnFirst` gives the turns of both notice and rows. Cost: a turn that a task
   wakes runs no `prompt`, so the notice waits.
 - Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
-  the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
+  the gaps. The read with its table of gaps took 98 ms at the slowest of 81 runs, and 94 ms at the
+  median. They ran over the logs of `aacb392b1`, in the build of koch.
 - Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
   `suites/test_claims_log.nim`, `curator/overseer/tests/suites/test_findings_log.nim` and
   `curator/overseer/tests/suites/test_hooks.nim`. The map suite fits 3,000 draws of each form of a
