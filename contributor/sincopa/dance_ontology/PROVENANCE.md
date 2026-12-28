@@ -4377,9 +4377,10 @@ one picture.
 - **A prediction is a stream of the same parts as its source.** `compared` gives its miss by part,
   and the excess over the spread of the source. An excess of zero says that the prediction is as
   good as the source can tell. Verified by the law "prediction is judged by part, and perfect one of
-  noisy source has no excess". A part that the prediction never read has no miss at all. A miss of
-  zero there would look like a perfect one. Verified by the law "prediction that read nothing has no
-  miss, rather than one of nought".
+  noisy source has no excess".
+- **A part that the prediction never read has no miss at all.** A miss of zero there would look like
+  a perfect one. Verified by the law "prediction that read nothing has no miss, rather than one of
+  nought".
 - **A number that is no number stops at the door** (`Adding.Wrong`). So does a trust below zero, a
   chance outside zero to one, and a moment further than 73 years from the start of its clock. The
   stream or the spans stay as they were, and the next good sample goes on. Verified by the law
@@ -4402,9 +4403,10 @@ saw, as a clap. Two of them give the start and the rate, and more of them share 
 missed. One mark gives the start alone, and the rate is then that of the session.
 
 **Marks can contradict each other, and then they give no clock.** A crystal stays within a
-thousandth of the right rate. So a rate past that is taken as the miss of the marks. Where a start
-alone misses a mark by more than 50 ms, which is three frames of film, the source has no clock and
-does not open. Two claps close together pin no rate either, and they give the start alone.
+thousandth of the right rate. So a rate past that is taken as the miss of the marks. A start alone
+may then miss a mark by 50 ms, which is one and a half frames of a film. Past that, the source has
+no clock and does not open. Two claps close together pin no rate either, and they give the start
+alone.
 
 The rate that a file names is no clock. The files of CoMPAS3D say 30 frames a second, and their
 sound shows 29.97. That is 151 ms after one dance of 2.5 minutes, measured 2026-12-26.
@@ -4532,9 +4534,9 @@ the hand.
 - **The sensor follows its own turn, and leans on its pull.** The turn drifts as it adds up. The
   mean pull of the last half second is weight, so it tells which way is up. An arm that swings there
   and back cancels within that time. Verified by the law "sensor on swinging arm keeps up, through
-  drift and noise, for minute". A sensor that fell silent leans back the whole way, and never past
-  upright. Verified by the law "sensor that fell silent comes back toward up, however long it was,
-  and never past it".
+  drift and noise, for minute".
+- **A sensor that fell silent leans back the whole way**, and never past upright. Verified by the
+  law "sensor that fell silent comes back toward up, however long it was, and never past it".
 - **The film gives what the sensor cannot know.** That is which way it faces, since it has no
   compass, and which way the strap lies on the limb. Both stay the same for some time, so many
   moments of one film give them. Verified by the law "film tells how sensor lies on limb and which
@@ -4574,9 +4576,9 @@ nearer to its place".
 
 - **A reading of a camera is right or wrong, and never a little of both.** A right one lies near its
   line of sight. A wrong one is the hand of the other dancer, or a hand behind a body. So a place
-  near the line feels all of its pull, and a place far off it feels none. Verified by the law "sight
-  that is wrong is let go, and one that nobody trusts adds nothing", also for a reading that its
-  reader calls certain.
+  near the line feels all of its pull, and a place far off it feels none. That holds also for a
+  reading that its reader calls certain. Verified by the law "sight that is wrong is let go, and one
+  that nobody trusts adds nothing".
 - **A sight that fits nowhere draws nothing.** That is a line that passes metres off the part, and a
   part that lies behind the camera. Verified by the law "sight that part lies far off, or behind,
   draws nothing and leaves each number whole". The window refuses a number that is none, a chance
@@ -4595,9 +4597,9 @@ nearer to its place".
   its neighbour, and then the hands shake. The table below gives the share of hands that jolt by
   over 15 cm from one picture to the next and back. The wrists miss by the same either way.
 - **A last window over all pictures clears what the curve cuts through.** The curve between two
-  beats knows no body, and alone it leads a limb over 5 cm into the other body in one picture of
-  six. So a second window takes that curve as its guess, 3 cm loose, with the limbs, the solids and
-  the holds. No picture is so deep after it. It takes 0.25 s for a film of 28 s (measured
+  beats knows no body. Alone, it leads a limb over 5 cm into the other body in one picture of six.
+  So a second window takes that curve as its guess, 3 cm loose, with the limbs, the solids and the
+  holds. No picture is so deep after it. It takes 0.25 s for a film of 28 s (measured
   2026-12-27).
 - **No limb stays inside the other body.** Each limb and trunk is a line with a thickness, and two
   that may not meet push each other out. Flesh gives 2 cm before that counts. Verified by the law
@@ -4637,9 +4639,9 @@ body is no row of round limbs, so the marks themselves put one so deep at times.
 | The measured bodies | 3 to 8% | 3 to 8% |
 
 **Bodies are firm.** Past the flesh, 1 cm of depth weighs as much as a limb that is 2 cm too long.
-No limb is deeper than 5 cm on any beat of the two films. At a third of that firmness, one is so
-deep in 9% of the moments of the clear film, and in 4% of the blurred one. No other figure differs.
-The pose that was set by hand has one so deep in 32 and 13% of the moments (measured 2026-12-27).
+No limb is deeper than 5 cm on any beat of the two films. At a third of that firmness, the clear
+film has one so deep in 9% of its moments, and the blurred one in 4%. No other figure differs. The
+pose that was set by hand has one so deep in 32 and 13% of the moments (measured 2026-12-27).
 
 **The pose can say which of its hands to believe.** A reading backs a hand where it is trusted and
 the settled hand lies on it. The table takes the trust, and lets it fall with the distance between
@@ -4666,10 +4668,10 @@ two seconds again for each moment, at ten moments a second.
 - Cost: it finds the nearest rest from the guess on. A forearm that the guess has backward stays so,
   where no sensor speaks against it.
 - Rejected: a pull of joined hands toward one place. The hands then stand in each other, 5 to 6 cm
-  apart. The readings that are trusted most lie 37 mm off the hands of the clear film so, and 31 mm
-  off them with the palm between.
-- Rejected: a pull that reaches as far as the hands stand apart. It changed no figure for the
-  better. Hands that stayed apart did so since the hold counted as doubtful (Holds that last).
+  apart. On the clear film, the readings that are trusted most then lie 37 mm off the hands. With
+  the palm between, they lie 31 mm off.
+- Rejected: a pull that reaches as far as the hands stand apart. It makes no figure better. Hands
+  that stay apart do so where the hold counts as doubtful (Holds that last).
 - Rejected: less trust for a reading whose hand the pose itself has hidden. A reading that is
   trusted at 93% or more is right in 75 to 87% of the cases behind a body. In sight, it is right in
   96 to 99%. But the lower trust moved the wrists by less than 1 mm.
@@ -4691,9 +4693,9 @@ two seconds again for each moment, at ten moments a second.
 (`capture/lays.nim`). Three errors can take a body off the picture. No figure of the settled pose
 shows them, and the pictures do, one by one.
 
-- **The network takes a lens of its own.** On the blurred film it takes one of 490 px, and the camera
-  has 544. Laid into the room as it stands, its body falls a median 19 px off the place that the
-  network itself names. Its head and feet stand 7 to 10 cm too far out. So the body goes farther
+- **The network takes a lens of its own.** On the blurred film it takes one of 490 px, and the
+  camera has 544. Laid into the room as it stands, its body falls a median 19 px off the place that
+  the network itself names. Its head and feet stand 7 to 10 cm too far out. So the body goes farther
   off, by how the two lenses differ, and then falls 2 px off. Verified by the law "body read through
   other lens covers its own place in picture again, once relaid".
 - **The camera can stand too low**, since its height is guessed off the floor and the dancers. The
@@ -4725,13 +4727,13 @@ each of them weighed", against each of the 16,807 runs of five moments.
   how often it met the pair when it learned. Where a body hides both hands, it says only that the
   pair is rare. Taken as it stands, that counts against the pair at each hidden moment. Without it,
   a hidden pair says nothing, and the hold goes on. Verified by the law "hands that nobody sees stay
-  as they were seen last". The caller says how common each pair was where its model learned, and
-  the law "chance that model gives before it looks tells nothing, whatever dances it learned from"
-  holds that.
+  as they were seen last".
+- **The caller says how common each pair was where its model learned.** Verified by the law "chance
+  that model gives before it looks tells nothing, whatever dances it learned from".
 - **The settled pose can refute a hold.** Hands that stay over 0.3 m apart, though the pose was told
   that they are joined, lower the chance of that pair. Then the run is found again. On two measured
-  couples, all 425 holds that the model read right settled under 0.2 m. On the clear film this
-  took away a false hold of 1.2 s. Verified by the law "hold whose hands settled pose leaves apart
+  couples, all 425 holds that the model read right settle under 0.2 m. On the clear film this takes
+  away a false hold of 1.2 s. Verified by the law "hold whose hands settled pose leaves apart
   is let go, and any other stays".
 - **A hold that was decided counts as decided.** At a chance of 0.97, 6.6% of the joined hands of
   the clear film stayed over 0.2 m apart. At 0.999, it was 0.7%.
