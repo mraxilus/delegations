@@ -10,6 +10,9 @@
 ##     Thread of its own fetches that reading, gathers packets and keeps them (`gathering`).
 ##     Loop hands packets to radio, and stands still for as long as radio takes none.
 ##       Cost: packets kept take 97 KB of 256 KB that board has.
+##   Radio has thread of its own, inside its library, and loop goes last of all three.
+##     Loop never rests, so with equal rank system lets radio in only once loop used its turn up.
+##       Beside thread that wakes each millisecond, that never came, and radio stayed silent.
 ##   Microphone hands over hundredth of second at time, and interrupt keeps its loudness alone.
 ##     So no sound that anybody could listen to ever leaves board.
 ##   Light has colour of limb that recorder told, or white before that.
@@ -47,6 +50,8 @@ proc initThread(priority: cint; bytes: uint32): Thread {.
   constructor, importcpp: "rtos::Thread((osPriority)#, #)"
 .}
 proc start(thread: var Thread, run: proc() {.cdecl.}) {.importcpp: "#.start(#)".}
+proc stepBack() {.importcpp: "osThreadSetPriority(osThreadGetId(), osPriorityBelowNormal)".}
+  # Let every other thread go before this one.
 proc set(flags: var Flags, bits: uint32) {.importcpp: "#.set(#)".}
 proc wait(flags: var Flags; bits, ms: uint32): uint32 {.importcpp: "#.wait_any(@)".}
 proc initInterrupt(pin: Pin): Interrupt {.constructor, importcpp: "mbed::InterruptIn(@)".}
@@ -264,6 +269,7 @@ proc setup() {.exportc.} =
   hold(SERVICE_BAND)
   hurry(12, 24)  # Ask for 15 to 30 ms between two talks, in steps of 1.25 ms.
   onLost noteLost
+  stepBack()  # Loop never rests, and thread of radio would wait on it for ever.
   callOut()
   THREAD_CHIP.start fetchReadings
   if isTelling(): PIN_CHIP.rise noteReady
