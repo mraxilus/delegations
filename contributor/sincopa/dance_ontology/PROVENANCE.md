@@ -6151,7 +6151,9 @@ sets the count of places, from 6 to 13, and the default is 9. A static check ref
 
 `test_suites` ran at each count from 3 to 16 but 4, on 2026-12-28, in a copy of the project. Every
 law that computes passes from 6 to 13. The law of the font faces failed at each count, since it
-reads a folder that the copy lacked. At 5, an arm that is folded back on itself reads a twist that it has not. At 14, rounding breaks
+reads a folder that the copy lacked.
+
+At 5, an arm that is folded back on itself reads a twist that it has not. At 14, rounding breaks
 `Equation 3.5.1` of `suites/test_shoulder.nim`. `test_places_6.nim` and `test_places_13.nim` run the
 suites of those two laws at each end. `test_places_few.nim` and `test_places_many.nim` hold that the
 build refuses 5 and 14.
