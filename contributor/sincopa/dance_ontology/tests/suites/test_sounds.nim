@@ -1,5 +1,4 @@
 ## Hold clock of film to bands that heard same made-up song, each through its own ear.
-##   Songs are strokes near beats of one tempo, so few places look alike by chance.
 ##   Not covered: echo of room, voices, real music, and song played twice with cloth on one alone.
 ##     Probe outside tree tried echo and two real songs, and record gives its figures.
 
@@ -7,66 +6,28 @@
 
 import std/[math, options, random, sequtils, unittest]
 
+import ../songs
 from ../../capture/packets import loudness
 import ../../capture/sounds
 
 
 const
-  RATE = 8_000  ## Take so many samples of film each second.
   SECONDS = 48.0  ## Let song last so long.
   GAP = toSpan(0.05)  ## Read across so long at most, as recording of band does.
   OFF_MOST = 1.2  ## Let clock of film stand so many milliseconds off truth.
   HUSH = 1e-9  ## Take song through so little that band hears its own noise alone.
 
 
-type Song = seq[float]  ## Define sound as numbers, before any ear took it.
-
-
-func drawn(rng: var Rand; seconds: float): Song =
-  ## Draw song: strokes that begin at once and fade, near beats of one tempo.
-  result = newSeq[float](int(seconds * RATE))
-  let beat = rng.rand(0.28..0.40)
-  var at = 0.0
-  while at < seconds:
-    let
-      first = int((at + rng.gauss(0.0, 0.008)) * RATE)
-      loud = pow(10.0, rng.rand(2.2..3.6))
-      fades = rng.rand(0.02..0.15) * RATE
-    for i in 0 ..< int(4.0 * fades):
-      if first + i in 0..result.high:
-        result[first+i] += loud * exp(-float(i) / fades) * rng.gauss(0.0, 1.0)
-    at += beat * float(rng.rand(1..4)) / 4.0
-
-
-func film(song: Song, rng: var Rand): seq[int16] =
-  ## Take song through ear of phone.
-  song.mapIt(int16(clamp(it + rng.gauss(0.0, 5.0), -32768.0, 32767.0)))
-
-
 func band(
   song: Song; rng: var Rand; starts, drift, rubs: float; late = 0.0; most = 0.6
 ): Stream[Sound, 1] =
-  ## Take song through band that woke so many seconds after film began, and runs slow by drift.
-  ##   With `rubs`, cloth rubs on it so often each second.
+  ## Take song through band, as `levels` does, and lay what it heard out as stream.
   ##   With `late`, session takes what it heard as so many seconds later than it was.
-  ##   With `most`, band hears no more than this share of song.
-  let
-    count = int((float(song.len) / RATE - starts - 1.0) * 100.0)
-    gain = rng.rand(most / 6.0 .. most)
-  result = initStream[Sound, 1](count, GAP)
-  var rubbed = newSeq[float](count)
-  for _ in 0 ..< int(rubs * float(count) / 100.0):
-    let (first, lasts, loud) = (rng.rand(count - 1), rng.rand(5..40), rng.rand(200.0..2000.0))
-    for i in first ..< min(count, first + lasts): rubbed[i] = loud
-  for i in 0..<count:
-    var samples: array[RATE div 100, int16]
-    let first = (starts + float(i) * 0.01 * (1.0 + drift)) * RATE
-    for k in 0..samples.high:
-      let heard = song[int(first)+k] * gain + rubbed[i] * rng.gauss(0.0, 1.0)
-      samples[k] = int16(clamp(heard + rng.gauss(0.0, 5.0), -32768.0, 32767.0))
+  let levels = song.levels(rng, starts, drift, rubs, most)
+  result = initStream[Sound, 1](levels.len, GAP)
+  for i, level in levels:
     var sample = Sample[Sound, 1](at: Tick(0) + toSpan(float(i + 1) * 0.01 + late))
-    sample.row[Sound.Loudness] =
-      some(Reading[1](value: [float32(samples.loudness)], trust: toTrust(1.0)))
+    sample.row[Sound.Loudness] = some(Reading[1](value: [float32(level)], trust: toTrust(1.0)))
     doAssert result.add(sample) == Adding.Added
 
 
