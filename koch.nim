@@ -272,7 +272,7 @@ proc runHook(root, event, input: string): int =
     branch_root = root.branch
     is_coordinator = branch_root == COORDINATOR
   case event
-  of "path", "bash", "body", "edit", "stop", "agent", "send":
+  of "path", "bash", "body", "edit", "stop", "agent", "send", "relay":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -318,6 +318,12 @@ proc runHook(root, event, input: string): int =
       var found = checkWake(tool, data{"tool_input"}, getTime())
       if is_coordinator: found.add checkSendCoordinator(tool, data{"tool_input"})
       refuse(found, 2)
+    of "relay":
+      # Coordinator takes card and block from transcript, so their form is read as it arrives
+      #     (row 65 of #1525).
+      if is_coordinator:
+        addContext("PostToolUse", contextTaken(checkFormTaken(textsSaid(data{"tool_response"}))))
+      0
     of "body":
       # Act of coordinator reads before post, since merge, close and label carry no body.
       var found =
@@ -376,6 +382,9 @@ proc runHook(root, event, input: string): int =
           else:
             try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
             except IOError: @[]
+        landed =  # Part of group lands through merge of other pull request (row 67 of #1525).
+          if is_coordinator or not turn.text.isSignoff: @[]
+          else: root.pullsLanded(turn.pullsDropped(subjects))
         reason = verdictStop(
           turn,
           branch_root,
@@ -388,6 +397,7 @@ proc runHook(root, event, input: string): int =
           if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
           if is_reply or is_coordinator: @[] else: findingsUnchecked(root, turn.calls),
           if is_coordinator: root.readTree.directoriesProject else: @[],
+          landed,
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.

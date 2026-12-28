@@ -191,7 +191,7 @@ nothing checks that a row is true.
 
 ## Branch and commits
 
-Branch from `main`:
+Branch from `main`, or as `GUIDE.md`, Related work as one merge, says:
 
 ```sh
 git fetch origin main
@@ -211,8 +211,8 @@ git merge --ff-only origin/main
 
 - Exactly four segments, which mirror the path. `<domain>` is a folder that the Domains
   table of `README.md` names. `<project>` matches `[a-z][a-z0-9_]*`, and `<name>` matches
-  `[a-z0-9][a-z0-9_-]*`. A branch that a tool named for you (`claude/...`) is outside
-  the grammar and fails `check-scope`, so push to a branch inside it.
+  `[a-z0-9][a-z0-9_-]*`. A branch that a tool named (`claude/...`) fails
+  `check-scope`, so push to one inside the grammar.
 - Conventional Commits, with the project folder as the scope: `feat(<project>): add parser`.
   The summary is lowercase and imperative, with no final period. The types are `build`,
   `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`. One

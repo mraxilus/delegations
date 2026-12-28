@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 5cdb5d966444c9ff |
+| Rules   | df2d8926b3952c6e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -1341,6 +1341,11 @@ it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
   it. That one reads a rename as a delete and an add.
 - A pull request that conflicts is left out, and the next ones merge without it. So one run also
   gives the order that merges.
+- **The run names each pull request whose commits another one of the run holds**, and each holder.
+  A merge of a holder alone then lands both. So a message that gives a part of a chain is found,
+  also where the run held the whole chain. A holder that conflicts lands nothing, so no line names
+  it. The line stands above both orders, so the last line stays the order that merges.
+  - Cost: two pull requests on one commit hold each other, so the run names neither.
 - **A shallow clone fetches the whole history first**, since its cut can hide an ancestor. The clone
   that a cloud container starts with is shallow. Rejected: a refusal that asks for the fetch, which
   each delegate would then make by hand.
@@ -1361,6 +1366,29 @@ it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
   verdict was wrong. A head with three common ancestors is untested.
 - Verified by hand on 2026-12-25 with the built koch. On `096a2d3e`, the chain `1d4f8d54`,
   `939e8668`, `46a5dad7` stops at the third head, in the two files that row 61 names.
+- **A message that gives two merges, where one pull request holds the other, is refused too, as row
+  67 of #1525 asks** (`koch.held-merge`). The Architect makes each merge by hand. From 23 December
+  2026 to 00:02 UTC on 28 December, 222 pull requests took 212 merges. Where each delegate had given
+  all that it had ready as one merge, they would have taken 133. That is the most that the rule can
+  save, since it joins one subject alone. Read from GitHub on 2026-12-28.
+- What a merge says that it holds is no merge of its own, as `merge #340, which holds #331`
+  (`dropHeld`). Cost: a merge that follows with `and` alone goes unread too.
+- Rejected: a field that names the group of each pull request. Nothing could check it, and each
+  delegate would fill it for the few that have a group. Cost: related pull requests that no branch
+  joins pass unread, so reading holds the rest of that rule.
+- Two pull requests of different subjects can stand on each other. Each one that changes the code of
+  a project raises its version, and that line conflicts otherwise. Such a message passes once a
+  sentence says of the inner one that it stays apart. Rejected: no way past the refusal, since the
+  outer one would then wait for a message of its own.
+- **A `reviewer` reads a join only where git needed a hand.** `main` holds 94 merges from 20 to 28
+  December 2026 whose subject names another branch than `main`. For 74 of them,
+  `git show --remerge-diff` prints nothing. So the full check on the last branch carries the weight,
+  since a clean join can break the build as well.
+  - Cost: two faults pass both. Two parts can raise one version to the same value, and two rules in
+    different sections can contradict each other.
+- **A joined merge is as easy to undo as separate ones.** For #1958 with #1898, #1955, #1961 and
+  #1971, both ways gave one tree. To take one of these four out then conflicts in 7, 1, 2 and 0
+  files, and those are the same files both ways. Read on 2026-12-28, in a throwaway clone.
 
 ## Commits
 
@@ -4052,6 +4080,8 @@ that holds it. The events, each one a verb argument:
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
 - `send` holds the wake of each poll, and what the coordinator sends to a thread. The branch
   `coordinator` names the coordinator to each event (section Hooks of the coordinator).
+- `relay` names faults of form in the cards and blocks of a transcript that the coordinator reads
+  (section Hooks of the coordinator).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -4513,6 +4543,7 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 - A merge that conflicts there is refused as well. The coordinator gives it no more, and a sign-off
   passes where a sentence says so of each one, as `#340 conflicts`. Rejected: the word anywhere in
   the message, since `with no conflict` passed so in the review of #1836.
+- A message that gives a merge which another one holds is refused too (Merges in order).
 - Choice: the sign-off of the coordinator counts too, since the Architect merges from it. Cost: one
   more run for each sign-off where two merges wait.
 - Cost: these pass unread. An order stands outside a sign-off, or the next step names no number, as
@@ -4609,6 +4640,26 @@ reads the line on the next step too.
   leave or for a choice, and one asked for a fact, `Does it publish …?`.
 - Verified by `suites/test_hooks.nim`, over the wording of three delegates, and through
   `verdictStop` for a delegate and for the coordinator.
+
+**`stop` names each sentence of a turn that praises the Architect or gives thanks, as row 64 of
+#1525 asks.** `checkPraise` reads each text of the turn, for each role, and not only the closing
+message. The case that set the row stood before the calls of its turn: `Good request, and it touches
+every project.`
+
+- A sentence praises by the words that open it, as `Good, that changes it`, `That is a fair point`,
+  `Your upload is perfect` or `You are right`. Thanks report too, and `Thanks to the cache` passes.
+- Choice: `right`, `correct`, `fair` and `valid` also say that a claim holds. So `Your draft is
+  right` is news and passes, and `Your concern is valid` reports.
+- Choice: a verdict on work passes, as `The review is good`. So do a question, a quote and a
+  recommendation, as `The right choice is b` and `A good plan is b`. So does a verdict with a limit.
+- Measured on 2026-12-27 over 1,408 texts of one curator since 2026-12-19, and 73 texts of other
+  delegates: 5 findings and 2. A read by hand found praise or thanks in each one.
+- Costs, where praise passes: other words, as `I like that` or `Well spotted`, and another order, as
+  `The request is good`. A post on GitHub and the caption of a file go unread.
+- Cost: a word of praise for a result reports, as `Good: all tests pass`.
+- Rejected: the first sentence of each text alone, which misses one of those 7.
+- Verified by `suites/test_hooks.nim`, over the seven recorded texts, each word of the six lists
+  and the forms that pass. It drives `verdictStop` for a delegate and for the coordinator.
 
 **`stop` names each article and duty of the closing message that has no description beside it.**
 A reference is `X.9`, after `Article` or not, or `duty 3`. It passes inside parentheses after a
@@ -4850,6 +4901,14 @@ group comes back inside that span alone.
   git, 2026-11-14: each first-parent commit of `main` after 2026-09-05 has two parents.
 - A close shows on GitHub alone. So the group of a closed pull request shows `closed` once on its
   bold line, then may drop. The word `merged` alone lets no group drop, as `main` holds that fact.
+- **A part that landed through the merge of another pull request drops too.** No subject of `main`
+  names it. So koch asks origin for the head of each such group, and git says whether `origin/main`
+  holds it (`pullsLanded`). That costs nothing of the shared allowance.
+  - Rejected: the word `merged` on the bold line, which nothing checks.
+  - Cost: one call over the network in each later sign-off of that conversation, 0.3 s for one
+    group. It asks again of each closed pull request too. Where origin does not answer, the group
+    stays. An origin that hangs holds the hook until git gives up.
+  - Cost: a shallow clone can lack the history that shows the part, and the group then stays too.
 - The hook matches a group by the number of its pull request, and counts its items. An item
   keeps its place when its words change, as the Architect ruled (#844, question 2). So a row
   that moves to another group leaves the group that it left one item short. The work outside a
@@ -5041,6 +5100,45 @@ file runs it as a koch that it built. So one test builds, then drives what it bu
   `bash` passed `git fetch` with `git merge --ff-only origin/main`, which then moved the branch to
   a new commit of `main`. `stop` refused a sign-off with no read of the queue, and logged its cell
   `Since (UTC)`. Detached at `main`, `start` printed the role of the root curator.
+
+**`relay` names faults of form in a card or a block as the coordinator reads it.** Row 65 of the
+corrections on #1525 asks for that check before the Architect sees the item, and not only after.
+`.claude/settings.json` runs the hook after `list_events` and `get_event` of any server of MCP.
+`checkFormTaken` reads the last sign-off that the delegate said in the result (`textsSaid`). The
+hook hands each fault to the coordinator beside the result. It refuses nothing, and it reads for the
+coordinator alone.
+
+- Case as found on 2026-12-27: the bold line of #1938 linked no pull request, and no sentence stood
+  below it. The coordinator relayed it, and read its own finding at the next message of the
+  Architect.
+- The rules are those that `stop` holds a sign-off to: each decision (`findingsDecisions`), the bold
+  line (`findingsLine`) and each row (`findingsRow`). A fault in the role or the state stays out,
+  since the coordinator relays no words of them.
+- Where the sign-off lacks a part, no card and no block reads. So the one finding names the part.
+- The last sign-off wins, since each one gives every card and block of its delegate again. Only the
+  text of the delegate counts, and never the input of a call, the result of a tool or a summary
+  after a compaction. Each of those can quote an older sign-off, or one of a test.
+- The coordinator reads its own transcript too, so a sign-off with a part of the coordinator is
+  passed over. So is a text that quotes the heading and holds no part below it.
+- Rejected: a `stop` hook that refuses a sign-off out of form. The ruling on #1300 keeps a finding
+  in the text of a message from blocking it.
+- Rejected: a check that a delegate runs over a draft of its sign-off in a file. It is one more step
+  at each sign-off, and the coordinator reads each block before the Architect does.
+- Cost: a delegate that the Architect reads with no coordinator between still learns of a fault
+  after its message.
+- Cost: a result that the harness saves to a file can reach the coordinator through Bash or Read,
+  and no hook reads it there. A page of older events gives the faults of an older sign-off.
+- Cost: what counts over a whole sign-off is left out. That is the number of a row, the count of ➖
+  rows, the carried rules, two blocks for one pull request, and the English.
+- Cost: a bold line with no run passes, as at `stop`. A bold line with no link hides that its
+  sentence is missing, since `findingsLine` stops at the first of the two.
+- The form of an event is as `list_events` and `get_event` gave it on 2026-12-27. A transcript of
+  the harness holds each result as a list of parts. That the hook gets the same form is assumed, so
+  a string and an object that holds such a list read too.
+- Verified by hand on 2026-12-27 over two results of `list_events` from the transcript of rictadni.
+  The hook names two faults of the sign-off that set this off, and none of the one after it.
+- Verified by `suites/test_hooks.nim`, for each kind of event, each form of a response, and the hook
+  file on both branches. It holds nine faults of a block, six of a card and one missing part.
 
 ## Messages of the coordinator
 
