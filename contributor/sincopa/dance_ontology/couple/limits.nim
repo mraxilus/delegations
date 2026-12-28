@@ -10,8 +10,8 @@
 ##       Sixteen adults of Haering 2015 moved free, so here they decide too below horizontal.
 ##         Then 0.04 in 100 of arm-moments of 18 dancers lie outside.
 ##         Someone of them goes into 97 in 100 of directions that are left inside.
-##       Farthest of twenty-six people is no comfort, so arm also stays within reach of that couple.
-##         Behind own chest it goes 60 degrees while it hangs, as furthest arm of theirs does.
+##       Farthest of twenty-six people is no comfort, so arm also stays within reach of dancers.
+##         Behind own chest it goes 60 degrees while it hangs, as furthest arm of 60 and 61 does.
 ##           999 in 1000 of their arm-moments lie within 54, which is where `MARGIN` stops solver.
 ##         It goes 45 while it is level, where middle one of 18 dancers goes 26, and furthest 55.
 ##         Cost: dancer as supple as study's best reaches 13 degrees further, and is refused.
@@ -20,7 +20,7 @@
 ##       Off middle, everyday poses of issue 622 share one window, whose ends lean.
 ##       Outward end comes in as arm hangs and as it goes back, where shoulder turns out least.
 ##         One end for all let forearm of hanging arm go 100 degrees out, and 148 behind body.
-##         998 in 1000 arm-moments of that couple stand 6 degrees or more inside end as it leans.
+##         998 in 1000 arm-moments of 60 and 61 stand 6 degrees or more inside end as it leans.
 ##       Cost: reading has no meaning for arm that points straight away from middle, across back.
 ##         No shoulder reaches there, and edge refuses it.
 ##   Neck is given by score, so solver judges it and never eases it.

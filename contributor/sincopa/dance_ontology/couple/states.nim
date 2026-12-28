@@ -68,7 +68,7 @@ const  #  Measure how far arm goes round, and bound search.
     ## Let measured angle miss by this: partner stands off straight ahead, but never beside.
     ##   Next way round lies whole turn away, so nothing is near this bound.
   HALVES_CHAIN* = 3  ## End chain at its swan, by half turns from neutral (rule 30).
-  STARTS_STAND = 40  ## Lay arms out so many ways to find state from nothing.
+  STARTS_STAND* = 40  ## Lay arms out so many ways to find state from nothing.
   STANDS_MOST = 6  ## Keep so many poses of state, easiest first.
   STARTS_OFF = 16  ## Lay arms out so many ways for each way dancers stand off half turn.
   STARTS_SOUGHT = 100  ## Lay them out so many ways there before state is refused.
@@ -411,12 +411,12 @@ func round*(figure: Figure, arm: Arm): float =
 
 func isBehindHead(figure: Figure; state: State; arm: Arm; at: Vector): bool =
   ## Decide whether joined hand held high lies behind own head, or past it.
-  ##   Dancers hold it on side that arm reaches partner by, further out than head is broad.
+  ##   Dancers hold it on side that arm reaches partner by, further out than half breadth of head.
   ##     Of 1,083 joined hands behind line of head, 97 in 100 lay so, and 3 in 1,000 past head.
   ##       Those are 18 dancers of CoMPAS3D, with partner behind and hand held high (2026-12-27).
   ##   Read off middle of own body, whose head looks way that chest does.
   let own = figure.chests[arm.dancer].toOwn(at)
-  own.y < 0.0 and own.x * state.sideBeside(arm) < RADIUS_HEAD
+  own.y < 0.0 and own.x * state.sideBeside(arm) < RADIUS_HEAD * figure.stature[arm.dancer]
 
 
 func isIn*(figure: Figure, pose: Pose, state: State): bool =

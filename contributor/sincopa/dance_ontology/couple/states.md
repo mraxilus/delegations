@@ -37,7 +37,8 @@ No state has an arm behind the own neck. From below, the hand climbs the own bac
 calls that painful. From above, the arm wraps behind the own head, and nobody lets it do that.
 
 A joined hand that is held high lies beside the own head where the partner is behind, and never
-behind it. An open arm holds it on its own side, and an arm in a wrap on the other side.
+behind it. Behind the line of the head, an open arm holds it on its own side, and an arm in a wrap
+on the other side.
 
 ## Counts
 

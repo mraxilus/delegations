@@ -92,7 +92,7 @@ const  #  Lay out places of body.
     ## Lay locked hand on front of top of own shoulder: no pose has it on crest itself.
   HINTS_FOLDED: array[3, Vector] = [(0.05, 0.22, -0.18), (0.15, 0.15, -0.05), (-0.05, 0.12, -0.24)]
     ## Start with locked elbow so far out, ahead and up of its shoulder, as body has them.
-  WAYS_BACK = 40 .. 239
+  WAYS_BACK = STARTS_STAND ..< STARTS_STAND + 200
     ## Lay state that no half turn has reached out so many more ways, to look back from it.
   STARTS_FOLDED = 100
     ## Lay arms out anew so many ways at exact half turn: eight of them missed four poses there.
@@ -133,7 +133,7 @@ proc step(
   ## Walk one half turn out of state, and look whether it starts there and arrives where it leads.
   ##   Chain whose hands cannot stay over heads all way is let rest them lower on it (`dipped`).
   let
-    ask = found.state.toAskTurn(who, target)
+    ask = found.state.toAsk
     amount = float(way) * PI
   var route =
     if found.state.isAbove: walk(ask, who, amount)
@@ -555,7 +555,8 @@ No state has an arm behind the own neck. From below, the hand climbs the own bac
 calls that painful. From above, the arm wraps behind the own head, and nobody lets it do that.
 
 A joined hand that is held high lies beside the own head where the partner is behind, and never
-behind it. An open arm holds it on its own side, and an arm in a wrap on the other side.
+behind it. Behind the line of the head, an open arm holds it on its own side, and an arm in a wrap
+on the other side.
 """  ## Open report: what its words mean, and what it cannot say.
 
 
