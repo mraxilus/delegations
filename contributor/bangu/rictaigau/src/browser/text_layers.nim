@@ -6418,13 +6418,30 @@ proc sentenceAt(key: Key): int =
   for k in 0..min(key.wordFirst, key.view.model.words.high): counted(key.view.model.words[k])
 
 
+proc countsShown(problems, open, waiting: int) =
+  ## jarco ci klani ne'i le linji poi gapru le se ciska
+  ##   .i ri klani lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
+  ##   .i pa namcu cu basti le mulno jufra be ri va'o lo cmalu linji
+  proc shown(name: string, count: int, line: string) =
+    ## jarco pa klani gi'a mipri ri va'o lo nu no da se kancu
+    byId(cstring("count-" & name)).hidden = count == 0
+    byId(cstring("count-" & name & "-number")).textContent = cstring($count)
+    byId(cstring("count-" & name & "-text")).textContent = cstring(line)
+  byId("problems").hidden = problems == 0 and open == 0 and waiting == 0
+  # le linji pe le klani be lo jufra cu zvati le liste pe le samtci poi tcidu le papri
+  for node in DOCUMENT_PAGE.queryAll(".state"):
+    node.toggled("hidden-text", problems > 0 or open > 0)
+  shown("problems", problems, problemsLine(LANGUAGE_SHOWN, problems))
+  shown("open", open, openLine(LANGUAGE_SHOWN, open))
+  shown("waiting", waiting, waitingLine(LANGUAGE_SHOWN, waiting))
+
+
 proc tallied(flow: Flow) =
   ## jarco le klani be lo srera .e le jufra poi na mulno ne'i le sarji to le cimoi pixra toi
   ##   .i pa jufra poi na mulno cu se jarco va'o lo nu `IS_PAUSED` jetnu po'o
   ##   .i le linji pe le klani be lo jufra cu se jarco va'o lo nu no srera .e no jufra poi na
   ##       mulno cu se jarco
-  let group = byId("problems")
-  if group.isNull: return
+  if byId("problems").isNull: return
   var
     (count, count_open) = (0, 0)
     first = none(Slot)  # le pamoi ju'agri poi na mulno .e le stuna'u be le stuzi be ri
@@ -6436,15 +6453,7 @@ proc tallied(flow: Flow) =
       inc count_open
       if first.isNone: first = some((view: view, u: k))
   let is_open = count_open > 0
-  group.hidden = count == 0 and not is_open and flow.waiting == 0
-  byId("count-waiting").hidden = flow.waiting == 0
-  byId("count-waiting-text").textContent = cstring(waitingLine(LANGUAGE_SHOWN, flow.waiting))
-  # le linji pe le klani be lo jufra cu zvati le liste pe le samtci poi tcidu le papri
-  for node in DOCUMENT_PAGE.queryAll(".state"): node.toggled("hidden-text", count > 0 or is_open)
-  byId("count-problems").hidden = count == 0
-  byId("count-problems-text").textContent = cstring(problemsLine(LANGUAGE_SHOWN, count))
-  byId("count-open").hidden = not is_open
-  byId("count-open-text").textContent = cstring(openLine(LANGUAGE_SHOWN, count_open))
+  countsShown(count, count_open, flow.waiting)
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("unfinished", is_open)
   let note = byId("unfinished-text")
   note.textContent = ""

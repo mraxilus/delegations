@@ -64,21 +64,53 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .page.structured .side { width: var(--side-structure); }
 .page.sided .bar { padding-right: calc(var(--side) + 16px); }
 .page.structured .bar { padding-right: calc(var(--side-structure) + 16px); }
-/* pa cmalu linji cu mipri le cmene .e le batke sinxa ze'a lo nu le mlana cu kalri
-   .i ki'u bo da'i le mlana cu gapru le batke poi kalri le liste
-   .i ji'a da'i le klani be lo nabmi cu katna gi'e cenba le ni clani be le linji
-   .i `480 px` cu zmadu le ni ganra be ro fonxa poi le cipra cu pilno ke'a
-   .i lo samtci poi tcidu le papri fi le voksa cu tcidu le cmene ji'a */
+/* pa cmalu linji cu se korbi `8 px` po'o ze'a lo nu le mlana cu kalri
+   .i `480 px` cu zmadu le ni ganra be ro fonxa poi le cipra cu pilno ke'a */
 @media (max-width: 480px) {
   .page.sided .bar { padding-left: 8px; padding-right: calc(var(--side) + 8px); }
   .page.structured .bar { padding-right: calc(var(--side-structure) + 8px); }
-  .page.sided .brand { position: absolute; width: 1px; height: 1px; overflow: hidden;
+}
+/* le linji cu merli le ni ganra be vo'a .i se ki'u bo pa javni cu banzu le mlana poi kalri .e poi
+       na kalri
+   .i le ni clani be le linji cu stali .i da'i ri cenba gi'e muvdu le se ciska
+   .i ki'u bo no valsi cu mo'u farlu le bavla'i linji .i le namcu cu lidne ro valsi gi'e na se katna
+   .i le notci cu cpana le dizlo be le linji gi'e se vimcu tu'a lo ni canlu ne'i le linji */
+.bar { container: bar / inline-size; }
+.tools { position: relative; min-width: 0; margin-left: auto; }
+.problems, .count { min-width: 0; }
+.count > svg { flex: none; }
+.count > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count .number { display: none; flex: none; }
+.notice { position: absolute; top: calc(100% + 8px); right: 0; width: max-content;
+  max-width: 100cqi; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 8px;
+  background: var(--surface); pointer-events: none; }
+/* le notci cu se mipri ba pa temci ji'a va'o lo nu le prenu cu to'e djica lo nu muvdu
+   .i da'i ri stali gi'e gapru le se ciska */
+@media (prefers-reduced-motion: reduce) {
+  .notice.shown { animation: notice 2.4s step-end forwards; opacity: 0; }
+}
+/* `660 px` cu banzu le cmene .e ci klani poi vasru `999` .e le batke to `652 px` cu se merli toi
+   .i va'o lo cmalu linji le namcu cu basti le valsi va'o lo nu re klani .a ci klani cu zvati
+   .i lo samtci poi tcidu le papri fi le voksa cu tcidu le valsi ji'a */
+@container bar (max-width: 660px) {
+  .bar kbd { display: none; }
+  .tools, .problems { gap: 6px; }
+  .problems:has(.count:not([hidden]) ~ .count:not([hidden])) .number { display: inline; }
+  .problems:has(.count:not([hidden]) ~ .count:not([hidden])) .number + span { position: absolute;
+    width: 1px; height: 1px; clip-path: inset(50%); }
+}
+/* `288 px` cu banzu le cmene .e ci namcu .e le batke to `287 px` cu se merli toi
+   .i lo linji poi mleca cu mipri le cmene .e ro valsi be lo klani
+   .i ri ji'a cu mipri le klani be lo ju'agri poi denpa va'o lo nu lo drata klani cu zvati
+   .i ki'u bo ri zvati ze'a lo cmalu temci .i pa fonxa poi ganra `320 px` cu banzu re klani po'o */
+@container bar (max-width: 287px) {
+  .brand { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
-  .page.sided .tools { gap: 6px; min-width: 0; }
-  .page.sided .notice:empty { position: absolute; }
-  .page.sided .problems, .page.sided .count { min-width: 0; }
-  .page.sided .count > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .page.sided .bar kbd { display: none; }
+  .count .number { display: inline; }
+  .count .number + span, .count:not([hidden]) ~ .count.waiting { position: absolute; width: 1px;
+    height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+  .tools, .problems, .count { gap: 4px; }
+  .bar .find { padding-left: 4px; }
 }
 /* le se ciska cu se katna ba lo nu le mlana cu se pixra to `placedLater` toi */
 .page.cut .work { padding-right: calc(var(--side) + 20px); }
@@ -238,9 +270,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   .side .card .title { font-size: 22px; }
   .side .card .title.long { font-size: 18px; }
   .side .card .key { font-size: 17px; }
-  .side .card table.places, .side .card .places tbody { display: block; }
-  .side .card .places caption { display: block; }
-  .side .card .places tr { display: grid; grid-template-columns: 26px minmax(0, 1fr);
+  /* le pamoi kamju cu ganra le traji cmene be lo stuzi mu'u `cus1` */
+  .side .card table.places { display: grid; column-gap: 6px;
+    grid-template-columns: minmax(20px, max-content) minmax(0, 1fr); }
+  .side .card .places tbody { display: contents; }
+  .side .card .places caption { display: block; grid-column: 1 / -1; }
+  .side .card .places tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
     border-top: 1px solid var(--line); padding: 4px 0; }
   .side .card .places th, .side .card .places td { border: 0; padding: 0; width: auto; }
   .side .card .places td.name { width: auto; }
@@ -334,14 +369,17 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
           r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5v4.2M8 11.2v.3"
           stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span
+          class="number" id="count-problems-number" aria-hidden="true"></span><span
           id="count-problems-text"></span> <kbd data-shortcut="Next"></kbd></button>
         <span class="count open" id="count-open"><svg width="14" height="14" viewBox="0 0 16 16"
           aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"
           stroke-width="1.6" stroke-dasharray="3 2"/></svg><span
+          class="number" id="count-open-number" aria-hidden="true"></span><span
           id="count-open-text"></span></span>
         <span class="count waiting" id="count-waiting" hidden><svg width="14" height="14"
           viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6" stroke-dasharray="1 2.5"/></svg><span
+          class="number" id="count-waiting-number" aria-hidden="true"></span><span
           id="count-waiting-text"></span></span>
       </span>
       <button type="button" class="find" id="palette-open" data-keys="Palette"
