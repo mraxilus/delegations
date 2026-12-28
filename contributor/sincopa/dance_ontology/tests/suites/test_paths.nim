@@ -31,7 +31,7 @@ type Walk = object  #  Define hand that films, and what it and other sources kno
   cameras: seq[Camera]
   truths: seq[array[Part, Vector]]
   places: seq[Row[Part, 3]]
-  spots: seq[array[Part, Spot]]
+  spots: seq[array[Part, Sighting]]
 
 
 func toRow(places: array[Part, Vector]): Row[Part, 3] =
@@ -62,18 +62,18 @@ func walked(rng: var Rand; body, spot, strays: float; is_even = false): Walk =
             .rolled(0.05 * sin(sways * t))
     var
       truth, guess: array[Part, Vector]
-      spots: array[Part, Spot]
+      spots: array[Part, Sighting]
     for part, at in shape:
       truth[part] = at + (0.3 * sin(0.5 * t), 0.2 * cos(0.4 * t), 0.0)
       guess[part] = truth[part] +
         (rng.gauss(0.0, 1.0), rng.gauss(0.0, 1.0), rng.gauss(0.0, 1.0)) * body
       let seen = camera.seen(truth[part])
       if seen.isNone: continue
-      spots[part] = Spot(
+      spots[part] = Sighting(
         across: seen.get.across + rng.gauss(0.0, spot), chance: 0.9,
         down: seen.get.down + rng.gauss(0.0, spot))
       if rng.rand(1.0) < strays:
-        spots[part] = Spot(across: rng.rand(-0.8..0.8), chance: 0.6, down: rng.rand(-0.5..0.5))
+        spots[part] = Sighting(across: rng.rand(-0.8..0.8), chance: 0.6, down: rng.rand(-0.5..0.5))
     result.cameras.add camera
     result.truths.add truth
     result.places.add guess.toRow
@@ -138,10 +138,10 @@ suite "Internal: Paths":
     for _ in 0..<WALKS:
       var walk = rng.walked(MISS_BODY, MISS_SPOT, strays = 0.0)
       for i in 40..<48:
-        walk.spots[i] = default(array[Part, Spot])
+        walk.spots[i] = default(array[Part, Sighting])
         if i in 42..<45:
           for part in [Part.A, Part.B]:
-            walk.spots[i][part] = Spot(
+            walk.spots[i][part] = Sighting(
               across: rng.rand(-0.8..0.8), chance: 0.6, down: rng.rand(-0.5..0.5))
       let path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, STEP)
       require path.isSome
@@ -173,7 +173,7 @@ suite "Internal: Paths":
     privateAccess(Look)
     let
       camera = initCamera((0.0, -3.0, 1.0), (0.0, 0.0, 1.0), OPENING, ASPECT)
-      spot = Spot(across: 0.0, chance: 0.9, down: 0.0)
+      spot = Sighting(across: 0.0, chance: 0.9, down: 0.0)
       behind = Look(place: (0.0, -6.0, 1.0), spot: spot)  # Straight behind: it would draw as spot.
       beside = Look(place: (0.5, 0.0, 1.0), spot: spot)
     check camera.missed(behind).weight == 0.0
@@ -197,9 +197,9 @@ suite "Internal: Paths":
     for _ in 0..<WALKS:
       var walk = rng.walked(MISS_BODY, MISS_SPOT, strays = 0.0)
       for i in 0..<MOMENTS:
-        if i < 5: walk.spots[i] = default(array[Part, Spot])  # Nobody has come yet.
+        if i < 5: walk.spots[i] = default(array[Part, Sighting])  # Nobody has come yet.
         elif i < 65:
-          for part in Part.M..Part.X: walk.spots[i][part] = Spot()
+          for part in Part.M..Part.X: walk.spots[i][part] = Sighting()
       let path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, STEP)
       require path.isSome
       for i in 5..<MOMENTS:
@@ -212,11 +212,11 @@ suite "Internal: Paths":
       rng = initRand(2505)
       walk = rng.walked(MISS_BODY, MISS_SPOT, strays = 0.0)
     let focal = walk.cameras[0].focal
-    check newSeq[array[Part, Spot]]().pathed(newSeq[Row[Part, 3]](), focal, ASPECT, STEP).isNone
+    check newSeq[array[Part, Sighting]]().pathed(newSeq[Row[Part, 3]](), focal, ASPECT, STEP).isNone
     check walk.spots[0 ..< MOMENTS_FIRST - 1]
       .pathed(walk.places[0 ..< MOMENTS_FIRST - 1], focal, ASPECT, STEP).isNone
     for spots in walk.spots.mitems:
-      for i in int(SURE_LEAST) - 1 .. ord(Part.high): spots[Part(i)] = Spot()
+      for i in int(SURE_LEAST) - 1 .. ord(Part.high): spots[Part(i)] = Sighting()
     check walk.spots.pathed(walk.places, focal, ASPECT, STEP).isNone
 
 
@@ -227,7 +227,7 @@ suite "Internal: Paths":
       proc blur(walk: var Walk; i: int) =
         ## Name each part anywhere, as reader does where picture shows nobody.
         for spot in walk.spots[i].mitems:
-          spot = Spot(across: rng.rand(-0.8..0.8), chance: 0.1, down: rng.rand(-0.5..0.5))
+          spot = Sighting(across: rng.rand(-0.8..0.8), chance: 0.1, down: rng.rand(-0.5..0.5))
       for i in 0..<30: walk.blur(i)
       let path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, STEP)
       require path.isSome
@@ -257,7 +257,9 @@ suite "Internal: Paths":
       expect AssertionDefect: discard walk.spots.pathed(walk.places, focal, wrong, STEP)
       expect AssertionDefect: discard walk.spots.pathed(walk.places, focal, ASPECT, wrong)
     expect AssertionDefect: discard walk.spots.pathed(walk.places[1..^1], focal, ASPECT, STEP)
-    for wrong in [Spot(across: NaN, chance: 0.9), Spot(down: Inf, chance: 0.9), Spot(chance: 2.0),
-                  Spot(chance: NaN), Spot(chance: -0.1)]:
+    for wrong in [
+      Sighting(across: NaN, chance: 0.9), Sighting(down: Inf, chance: 0.9), Sighting(chance: 2.0),
+      Sighting(chance: NaN), Sighting(chance: -0.1),
+    ]:
       walk.spots[30][Part.B] = wrong
       expect AssertionDefect: discard walk.spots.pathed(walk.places, focal, ASPECT, STEP)

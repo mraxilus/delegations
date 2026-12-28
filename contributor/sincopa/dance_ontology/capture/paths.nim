@@ -1,13 +1,13 @@
 ## Find where camera that moves stood at each moment, off bodies that other sources placed.
 ##
-##   |--------|--------------------------------------------------------------------------|
-##   | Code   | Meaning                                                                  |
-##   |--------|--------------------------------------------------------------------------|
-##   | Spot   | where part of couple falls in picture, and how sure that is              |
-##   | pathed | camera at each moment, or none where picture shows too little of couple  |
-##   | fits   | share of what picture shows that agrees with that                        |
-##   | sight  | line on which camera read part, as window of all sources takes it        |
-##   |--------|--------------------------------------------------------------------------|
+##   |----------|--------------------------------------------------------------------------|
+##   | Code     | Meaning                                                                  |
+##   |----------|--------------------------------------------------------------------------|
+##   | Sighting | where part of couple falls in picture, and how sure that is              |
+##   | pathed   | camera at each moment, or none where picture shows too little of couple  |
+##   | fits     | share of what picture shows that agrees with that                        |
+##   | sight    | line on which camera read part, as window of all sources takes it        |
+##   |----------|--------------------------------------------------------------------------|
 ##
 ##   Phone on stand places both bodies, and hand that films walks round them with other phone.
 ##     That phone stands where its own sights pass nearest to parts of those bodies.
@@ -30,7 +30,7 @@ export cameras
 
 
 type  #  Define what camera saw, and what is worked out of it.
-  Spot* = object  ## Define where part of couple falls in picture; default one saw nothing.
+  Sighting* = object  ## Define where part of couple falls in picture; default one saw nothing.
     across*, down*: float  ## Hold it from middle of picture, in heights of picture.
     chance*: float  ## Hold chance that reading is right, from nought to one.
 
@@ -40,7 +40,7 @@ type  #  Define what camera saw, and what is worked out of it.
 
   Look = object  ## Define spot whose part stands at known place.
     place: Vector
-    spot: Spot
+    spot: Sighting
 
   Motion = array[6, float]  ## Define small step of camera, then small turn about axes of room.
 
@@ -293,7 +293,7 @@ func fits(path: openArray[Camera], looks: seq[seq[Look]]): float =
 
 
 func pathed*[P](
-  spots: openArray[array[P, Spot]]; places: openArray[Row[P, 3]]; focal, aspect, step: float
+  spots: openArray[array[P, Sighting]]; places: openArray[Row[P, 3]]; focal, aspect, step: float
 ): Option[Path] =
   ## Find camera at each moment, off spots of parts that stand at known places.
   ##   Moments of both are same ones, so many seconds apart. Focal is in heights of picture.
@@ -308,9 +308,9 @@ func pathed*[P](
     for part in P:
       let spot = spots[i][part]
       if spot.chance == 0.0 or places[i][part].isNone: continue  # Exact: default saw nothing.
-      doAssert spot.chance in 0.0..1.0, &"Spot must have chance; got `{spot.chance}`."
+      doAssert spot.chance in 0.0..1.0, &"Sighting must have chance; got `{spot.chance}`."
       doAssert abs(spot.across) < Inf and abs(spot.down) < Inf,
-        &"Spot must be numbers; got `{spot}`."
+        &"Sighting must be numbers; got `{spot}`."
       let value = places[i][part].get.value
       looks[i].add Look(
         place: (float(value[0]), float(value[1]), float(value[2])), spot: spot)
@@ -328,7 +328,7 @@ func pathed*[P](
   if fits >= FITS_LEAST: some(Path(cameras: cameras, fits: fits)) else: none(Path)
 
 
-func sight*(camera: Camera, spot: Spot): Sight =
+func sight*(camera: Camera, spot: Sighting): Sight =
   ## Read line on which camera saw part, as window of all sources takes it.
   let way = camera.ahead * camera.focal + camera.right * spot.across - camera.up * spot.down
   Sight(at: camera.at, chance: spot.chance, way: way.unit.get)  # Guarded: focal is some length.
