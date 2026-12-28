@@ -205,6 +205,31 @@ suite "Internal: Guards of Page":
           told(PATH_PROBES, Host(chromium: BROWSER, arguments: @[argument]))
 
 
+  test "page whose counts move between two fresh browsers gives no baseline, and no finding":
+    let
+      host = hostWith("drawing", "<script>addEventListener('click', () => { let left = " &
+        "crypto.getRandomValues(new Uint16Array(1))[0]; while (left > 0) left -= 1; })</script>")
+      words = "Page must count same in each fresh browser; got `"
+    check words in told(PATH_PROBES, host)
+    try:
+      discard guardPage(PATH_PROBES, host, BEFORE)
+      check false
+    except ValueError as error: check words in error.msg
+
+
+  test "clock of tallier counts nowhere, also in page inside page":
+    # Call makes element of each kind, by same count of words.
+    #   Browser lays page inside page out by itself, so its other counts can move.
+    var words: seq[int]
+    for name in ["div", "iframe"]:
+      let ran = runInPage("const work = () => document.body.append(document.createElement('" &
+        name & "')); function make() { tallierOpen(); work(); tallierClose(); } make();",
+        build("None"))
+      check ran.failures.len == 0 and ran.calls.len == 1
+      words.add ran.calls[0].words
+    check words[0] > 0 and words[0] == words[1]
+
+
   test "guard raises where page fails, though page itself says nothing":
     # Each page would else give counts of less work than person sees.
     const pressed = "<script>addEventListener('click', "
