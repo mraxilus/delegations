@@ -2,7 +2,7 @@
 
 [Faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists each
 fault that the port found and that still failed on master `b9e0222e` (2026-12-11). The issue of each
-fault holds a test and a workaround. This file holds the rest: the cause of eleven faults, a tested
+fault holds a test. This file holds the rest: the cause and a workaround of eleven faults, a tested
 patch for seven of them, and a suggestion for the others. The patches of `compiler.md` are other
 ones, and build the port at `941d128`.
 
@@ -11,23 +11,26 @@ ones, and build the port at `941d128`.
   one but Y9 fails on `941d128`, the commit of the port, which has no contract for the loop of Y9.
 - **What each patch was tested on.** The patch of Y9 ran alone on `1df3edf5`. Each other one ran
   there beside the others and two more, for Y2 and Y5, which master has fixed since. Those of Y3,
-  Y4, Y6, Y7 and Y8 also ran alone on `2c5b3dca`. Each test of a fault then gave the result of Nim
+  Y4, Y6, Y7 and Y8 also ran alone on `2c5b3dca`. Each file of a fault then gave the result of Nim
   2.4.0, apart from the cases that a section names.
-- **What the tests of Nimony gave.** The tests that a section names gave the same result with the
-  patches and without. Nobody ran the full suite.
+- **What the tests of Nimony gave.** The tests that a section names gave the same result on
+  `1df3edf5` with the patches and without, apart from two messages of Y9. Nobody ran the full suite.
+- **Duplicates.** The review searched the tracker of Nimony in November 2026. It found no issue of
+  Y3 or Y9. It also searched for Y24, Y35, Y37, Y42, Y43, Y45, Y47 and Y48, and each section or line
+  names what it found near.
 - **Where a patch no longer applies.** On `b9e0222e` and on `f43e88b7` (2026-12-27), `git apply`
   refuses those of Y6, Y7 and Y9. Commit `f427e0e6` (2026-12-26) rewrites the place of Y7, so master
   most likely has fixed that fault (90%). Nobody ran its test there.
 - **How to read this file.** `Archive` names the file of the fault in the archive of the port, as
-  `upstream/P5d.md`. Line numbers are those of the commit that a section names. A hunk keeps no
-  context line above 100 characters.
+  `upstream/P5d.md`. The Architect holds that archive, outside the repository. Line numbers are
+  those of the commit that a section names. A hunk keeps no context line above 100 characters.
 
 | Fault | What fails | Archive | Fix |
 | --- | --- | --- | --- |
 | Y1 (#1320) | A constant `seq` of a `distinct` type does not fold | P5d | patch |
 | Y3 (#1322) | A constant from a constant with private fields fails | P3 | patch |
 | Y4 (#1323) | A constant fails on `[]`, `[]=` or `items` of its module | S2 | patch |
-| Y6 (#1325) | A template call in a `static` set argument does not match | P8 | patch |
+| Y6 (#1325) | A template call in a `static` set or array argument does not match | P8 | patch |
 | Y7 (#1326) | `export m except b` does not hide a `b` that `m` re-exports | S7 | patch |
 | Y8 (#1327) | `.borrow` in the body of a template runs at the definition | L10 | patch |
 | Y9 (#1328) | A loop over an enum of 128 to 255 values breaks the contract of `..` | H2c | patch |
@@ -47,7 +50,11 @@ ones, and build the port at `941d128`.
 3. Likely, and not traced: a later pass sees the value that step 2 wrote. For a `seq`, `evalImpl`
    passes the address of its data through unchanged (1310-1320). So each element arrives as `(dconv
    Score (suf 1 "i64"))`.
-4. Step 2 does not unwrap a `dconv`, so the element keeps it, and the error path reports it.
+4. Step 2 does not unwrap a `dconv`, so the element keeps it, and the error path reports it. For a
+   `seq` from a block, and for a `distinct string`, that message names no position.
+
+**Workaround.** Use `let` for the `seq`. Or keep a constant `seq` of the base type, and convert each
+element where it is used.
 
 **Fix.** The patch adds `DconvX` to the unwrap of step 2.
 
@@ -93,6 +100,8 @@ ones, and build the port at `941d128`.
 5. For a field access, `rewriteTreeToIdents` already sets the token to `AlreadyChecked` (179-192).
    It has no such case for a constructor.
 6. A constant of another module is imported, and not copied, so it works.
+
+**Workaround.** Declare the first constant in another module, and import it.
 
 **Fix.** The patch adds a case for `oconstr` to `rewriteTreeToIdents`. Each field name stays a
 symbol, which counts as checked (`sem.nim` 5094-5096).
@@ -155,9 +164,13 @@ index 192e219..c7897ec 100644
 4. In the body of a routine, the constant runs in the body phase, where each call is a symbol. So
    the same constant works there.
 
+**Workaround.** Put the type and its operators in a module of their own. Or put the `const` in the
+body of a routine, which does not help for a generic type.
+
 **Fix.** In the patch, an `at` node also resolves `[]` and `[]=` in the scope of the module, and a
 `for` node also resolves `items` and `pairs`. It can copy a routine that the program does not use. A
-wider fix would check the needed bodies before the copy, and nobody tried it.
+wider fix would check the needed bodies before the copy, through a driver for routines in
+`loadSymWithPhase` (`templates.nim` 524-535). Nobody tried it.
 
 **Patch,** written for `2c5b3dca`. Tests of Nimony: the 35 tests of `const` and `consteval`.
 
@@ -187,33 +200,38 @@ index 192e219..9635013 100644
 
 ```
 
-**Generic type of the module, not mended by the patch:**
+**Generic type of the module, by the lines of `1df3edf5`:**
 
 1. `emitUsedDecls` skips each instance of a generic routine or type, since the program finds the
-   generic original in its imports (`exprexec.nim` 752-760 of `1df3edf5`).
+   generic original in its imports (`exprexec.nim` 752-760).
 2. The checked signature of a routine names only the instance, as `Pair[int64]`. So nothing copies a
-   `Pair` of the module itself, and it is "undeclared". This fails in the body of a routine too.
-3. Suggested, not tested: where `emitUsedDecls` skips an instance, push its generic original on the
-   stack. `instantiationTypevars` gives the `(invoke …)` that names it (76-93). The program then
-   copies an original of the module, and instantiates it.
+   `Pair` of the module itself, and it is "undeclared". This fails in the body of a routine too, and
+   the patch does not mend it. It has no run on `2c5b3dca`.
+3. As the type of a result, the program copies `Pair`, and its type variable as a declaration of its
+   own. That builds with all the patches, likely through the one of Y5.
+4. Suggested, not tested: where `emitUsedDecls` skips an instance, push its generic original on the
+   stack. `instantiationTypevars` gives the `(invoke …)` that names it (`exprexec.nim` 76-93). The
+   program then copies an original of the module, and instantiates it.
 
 **Related:**
 
 - nim-lang/nimony#2866, commit `d5ebfc67`, which added `collectTopLevelIdents`.
 - Row S2 of `deviations.md`, which gives what this fault forced on the port.
 
-## Y6: A template call in a `static` set argument does not match
+## Y6: A template call in a `static` set or array argument does not match
 
 **Cause,** by the lines of `2c5b3dca`:
 
 1. A template call in a `static` argument expands to `(expr <value>)`. `semTypeExpr` removes that
    wrapper only at the root of the argument (`sem.nim` 1682-1697). So it stays inside the
-   `setconstr` of `{first()}`.
+   `setconstr` of `{first()}`, and the `aconstr` of `[one(), 2]`.
 2. A `static` parameter binds only a canonical value. `isStaticValue` rejects a wrapped element
    (`staticmatches.nim` 94-115), so the match fails.
 3. The two helpers that remove the wrapper are right only on the last tree of a cursor
    (`typeprops.nim` 232-259). They step in with `inc`, which keeps the bound of the outer scope. So
    inside an aggregate they misjudge the last child, by the code alone.
+
+**Workaround.** Bind the literal to a `const` first, as `const s = {first()}`, and pass `s`.
 
 **Fix.** The patch removes each pure wrapper at any depth, through two new helpers in
 `typeprops.nim`. The two old helpers walk the bounded scope of their node with `peekInto`.
@@ -345,6 +363,10 @@ index cba07b3..ebc569d 100644
    `b` of its own module. Only the early return keeps it out.
 3. `import m except b` gives its filter to `loadInterface` in the same way (`semimport.nim`
    144-145), and it hides `b`.
+4. `language.md` 4633-4668 says that an `except` list excludes symbols of the module that is
+   exported. No test of Nimony covers a name that it re-exports.
+
+**Workaround.** Hide the name in the module that re-exports it, as `export m_base except b` there.
 
 **Fix.** The patch removes the early return, and the two values that only it uses.
 
@@ -386,8 +408,13 @@ index cfdb576..7277c12 100644
 3. There each parameter has the type `T`, so `genBorrowedProcBody` finds no parameter of a
    `distinct` type (`semborrow.nim` 17), and the build stops.
 
+**Workaround.** Use `{.untyped.}` with `inject` on each routine, or `{.untyped, dirty.}` with none.
+`{.dirty.}` alone does not help.
+
 **Fix.** In the patch, the gate also waits while `c.inGenericDefinition > 0`. So each expansion
-checks the routine with concrete types.
+checks the routine with concrete types. The patch mends the form `[T](t: typedesc[T])` with
+`inject`. The form `(T: typedesc)` still gives "not a type", and row L10 of `deviations.md` holds
+what that forced on the port. Without `inject`, the routine stays invisible to the caller.
 
 **Patch,** written for `1df3edf5`. Tests of Nimony: the 20 tests of `templates` and the 15 of
 `borrows`.
@@ -414,8 +441,8 @@ index 4d50cd9..aead3ca 100644
 
 **Related:**
 
-- nim-lang/nimony#2241 and nim-lang/nimony#2266, which added the gate and left templates on the old
-  path.
+- nim-lang/nimony#2241, and nim-lang/nimony#2266, which added the gate for it and left templates on
+  the old path.
 - nim-lang/nimony#2906, items 5 and 7, of the same family. Commit `d06a2580` fixed item 7, and does
   not touch the gate.
 - Y10, whose cause is another one. This patch does not mend it.
@@ -430,15 +457,22 @@ index 4d50cd9..aead3ca 100644
 2. An enum with no negative value has an unsigned storage: `uint8` up to 255, and `uint16` up to
    65535 (`semtypes.nim` 183-189).
 3. `items` of an enum loops up to `high(E)`. At 128 values, `127 < 127` is false, so the prover
-   reports "contract violated". But in a `uint8`, `inc` takes 127 to 128, and the loop ends.
-4. An enum of 32768 to 65535 values likely fails for the same reason. Nobody ran it.
+   reports "contract violated". But in a `uint8`, `inc` takes 127 to 128, and the loop ends. On
+   master `96b0e562`, `items` runs, and `..` and `countup` still fail (#1328).
+4. The doc comment of `..` exempts "an enum whose `high` is below what its storage holds" (25-27).
+   The test does not follow it for an unsigned storage.
+5. An enum of 32768 to 65535 values likely fails for the same reason. Nobody ran it.
+
+**Workaround.** Loop over a set of all values, as `for e in {E.low..E.high}`. Or loop over the
+ordinals with `..<`, and convert each one. Both also run on `941d128` and under Nim 2.4.0.
 
 **Fix.** The patch accepts the unsigned limit where `low(T)` is not negative. The text of the
 contract changes, so `tdotdothigh.msgs` and `tstringhigh_past.msgs` of `errmsgs` need the new text.
-An enum of 256 values still fails, and so does a range that ends at `high` of a plain integer.
+An enum of 256 values still fails, and so does a range that ends at `high` of a plain integer. Both
+are right, since `inc` wraps there.
 
 **Patch,** written for `1df3edf5`. Tests of Nimony: the folders `iter`, `enums`, `contracts`,
-`sets`, `basics` and `rtchecks`.
+`sets`, `basics`, `rtchecks`, `sysbasics` and `errmsgs`.
 
 ```diff
 diff --git a/lib/std/system/iterators.nim b/lib/std/system/iterators.nim
@@ -488,6 +522,9 @@ index 51df0fd7..d50a77cf 100644
 4. With `{.inject.}` or `{.dirty.}`, the body keeps the name as an identifier, so the index lists
    only the expansion.
 
+**Workaround.** Put `{.inject.}` on each routine, or `{.dirty.}` beside `{.untyped.}` on the
+template.
+
 **Fix.** Suggested, not tested: leave a `SymbolDef` inside a `template` declaration out of the
 index. The expansion has a fresh global name at module scope (`templates.nim` 73), so it stays
 importable.
@@ -503,7 +540,7 @@ importable.
 
 1. The set constructor gives `{32, 64}` the element type `int64`, which `semCurly` rejects as too
    large (`sem.nim` 4221-4224). The rule of `language.md` 716-718 gives it `range[0..255]`, and
-   stands there only in a comment (4219-4220).
+   `sem.nim` 4219-4220 holds that rule only as a comment.
 2. `in` expands to `contains`, which writes the type `set[int64]` as the first child of `(inset
    ...)` (`semcall.nim` 83-95). The check of that type then puts an error node there, which is
    likely and not proven (`semtypes.nim` 1170-1176).
@@ -511,10 +548,13 @@ importable.
    `evalInSet` asserts that the first child is a set type (`expreval.nim` 741), and stops nimsem.
    `evalSetOp` holds the same assertion (823).
 
-**Fix.** Suggested, not tested, in two parts. First, return an error node from `evalInSet` and
-`evalSetOp`, and use `cannotEval` for any other type that is no set. That gives messages in place of
-the crash. Second, implement the rule of the manual in `semCurly`, so that the literal builds as in
-Nim 2.
+**Workaround.** Compare with `!=`, or give the constant and the literals a small type, as `int16`.
+Or test against an array, as `[32, 64]`, which costs one compiled program.
+
+**Fix.** Suggested, not tested, in two parts. First, `evalInSet` and `evalSetOp` return the first
+child where it is an error node, and use `cannotEval` for any other type that is no set. That gives
+messages in place of the crash. Second, implement the rule of the manual in `semCurly`, so that the
+literal builds as in Nim 2.
 
 **Related:**
 
@@ -532,6 +572,11 @@ Nim 2.
 3. Likely, and not traced: the body phase checks the declaration again only when it reaches it. An
    earlier call matches against `auto`, and `singleArgOnFormal` reports it (`sigmatch.nim`
    2501-2505).
+4. `design.md` 12 says that Nimony needs no forward declaration. Nim 2.4.0 needs one here. With one,
+   the program is valid in both, and Nimony refuses it with the same message.
+
+**Workaround.** Write the type of the parameter. Only a caller above it, in the same module, needs
+that.
 
 **Fix.** Suggested, not tested: evaluate the default of such a parameter whole in the signature
 phase, as `semTypeExpr` does for a type expression (`sem.nim` 1682-1697). A default that calls a
@@ -555,6 +600,8 @@ later routine can then fail.
    program can run with a binding that the build never uses, and an instance can report an
    `{.error.}` that Nim 2 never meets.
 
+**Workaround.** Put the `const` outside the template calls, as at module level. It then runs once.
+
 **Fix.** Suggested, not tested, in two parts. Where each candidate takes `untyped` at a position,
 skip the check of that argument. Where a typed overload competes, check it without side effects:
 build no program, and make no instance.
@@ -564,24 +611,29 @@ build no program, and make no instance.
 - nim-lang/nimony#1136, commit `3432eeeb`, which chose this check on purpose. It closes
   nim-lang/nimony#1114, which names its side effects as the problem that remains. `language.md`
   4504-4505 says that such an argument "is not required to be type-checked".
-- nim-lang/nimony#2655, closed and not merged, which would run a program once for each process, and
-  not change this.
+- nim-lang/nimony#2655, closed and not merged. It would compile the program of a call once for each
+  process, and still start it at each call. So it does not mend this, by its code alone.
 
-## Twelve more faults
+## Thirteen more faults
 
 The review of the port met these on `1df3edf5`, and wrote no entry for them. The issue of each one
 holds its test. This list adds what the review found of the cause, and which text of Nimony the
-result breaks.
+result breaks. Y42, Y43, Y45, Y47 and Y48 also occur on `941d128`.
 
+- **Y24 (#1336).** The program of `int(grade(2))` returns `(conv Grade 2)`, and the conversion
+  around the call does not look through it (`expreval.nim` 1095-1150). A block form builds. Near
+  nim-lang/nimony#2926, closed. The form with a template works at run time, and with an exported
+  routine.
 - **Y27 (#1351).** Nested `mapIt` fails with "Type mismatch" inside `sequtils.nim`, and with "not a
   type" on `2c5b3dca`.
 - **Y28 (#1352).** An undeclared routine inside a conversion gives "got: auto".
 - **Y29 (#1353).** A routine that the body of a template declares is not visible to the caller,
-  against `language.md` 4590-4598.
+  against `language.md` 4590-4598. `{.inject.}` on the routine makes it visible.
 - **Y30 (#1354).** `language.md` 3179-3181 says that an undecided contract keeps a guard at run
   time. nim-lang/nimony#2880 says that an unknown bound is not checked outside a module of
   `staticContracts`.
-- **Y32 (#1356).** In a type position, sem reads `sizes[0]` as a type before any fold.
+- **Y32 (#1356).** In a type position, sem reads `sizes[0]` as a type before any fold. On `2c5b3dca`
+  the message was "invalid array index type".
 - **Y35 (#1359).** The program of the constant holds the type, and none of the borrowed operators
   that `..` needs since nim-lang/nimony#2915. It builds on `941d128`, and in a module that imports
   the type.
@@ -590,8 +642,9 @@ result breaks.
 - **Y42 (#1366).** `differences.md` 58-65 says that a value bound to a range carries a proof
   obligation. Near nim-lang/nimony#2856, closed.
 - **Y43 (#1367).** `language.md` 2141-2144 says that a failed conversion raises, or fails at compile
-  time.
+  time. A value at run time passes too.
 - **Y45 (#1369).** The same line builds in a routine. nim-lang/nimony#1553, closed, had this message
   for `when`.
 - **Y47 (#1371).** A literal argument works.
 - **Y48 (#1372).** `language.md` 2196 allows `addr` of an l-value, and `addr v.elements[1]` builds.
+  A result type of `var float` does not help.
