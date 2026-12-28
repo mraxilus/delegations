@@ -4638,7 +4638,9 @@ ni'o **le cmene be le papri cu du le mulno stuzi be ri ne'i ro papri pe `delegat
   .i le liste be lo papri cu jarco le cmene
   .i pa judri linji cu gapru le stedu gi'e judri le papri poi jarco ro selgu'a
   .i `koch name-pages` cu cusku le cmene .e le linji ja'i le liste pe `README.md`
-  .i se ki'u bo pa cnino cmene cu nitcu pa nu ciska po'o
+  .i se ki'u bo no prenu cu ciska le linji .a le cmene
+  .i ku'i pa cnino cmene be le vi selgu'a cu nitcu ji'a lo nu le stedu cu cenba
+  .i le cipra cu fliba va'o lo nu le stedu .e le cmene be le papri cu frica
   .i jdima fa lo nu pa drata minde cu gunka ca ro nu zbasu
   .i le cmene cu stali ca lo nu le bangu be le papri cu cenba
   .i ki'u bo ro pagbu be ri cu cmene pa papri .a pa selgu'a
@@ -5128,7 +5130,7 @@ ni'o **`src/ricysoho/style.nim` cu ralte le skari .e le lertai .e le batke be ro
   .i le pamoi tarmi cu fukpi le tarmi pe le papri pe la rictaigau de'i `2026-12-25`
   .i le vi selgu'a cu ralte le tarmi ki'u lo nu ro lojbo selgu'a cu cpacu `ricysoho`
   .i jdima fa lo nu pa cnino skari cu denpa lo nu ro selgu'a cu muvdu fi pa cnino stodi
-  .i `.path` cu tarmi le judri linji poi gapru le stedu be ro lojbo papri
+  .i `.place` cu tarmi le judri linji poi gapru le stedu be ro lojbo papri
 
 ni'o lo javni poi le papri pe la rictaigau po'o cu pilno ke'a na zvati le tarmi
   .i mupli fa le kunti poi cnita le selci'a .e le nu le batke cu canci ca lo nu ciska
