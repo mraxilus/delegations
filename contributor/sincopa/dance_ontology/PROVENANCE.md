@@ -5131,6 +5131,25 @@ No film of the 1,240 got a wrong place, and no film of the other song got a cloc
   bands about that hour alone.
 - Unresolved: a real band. The echo and the rubs are made up, and no film was heard with one yet.
 
+**One of the two phones stands still, so its path is known** (`Message.StepFilm`). It then says
+where the phone that moves truly was. A probe outside the tree took ten captured dances of 150
+seconds. The hand that films and the faults of reading are made up. Each figure is how far the path
+of the couple over the floor is off. Measured 2026-12-28.
+
+| How the path is found | Median | 90% within |
+| --- | ---: | ---: |
+| standing feet, and the turn off the room in the picture | 10.7 cm | 20.1 cm |
+| standing feet, and the turn off a motion chip on the phone | 10.4 cm | 20.1 cm |
+| the same, and the pull that this chip feels | 8.5 cm | 15.4 cm |
+| standing feet alone, where the picture shows no room | 16.8 cm | 32.9 cm |
+| a phone that stands still | 2.2 cm | 4.6 cm |
+
+- Rejected for now: a band on the phone that moves, or a page that films and reads the chip of the
+  phone. The turn gains nothing where the picture shows the room, and 6 cm where it does not. The
+  pull gains 2 cm, and with faults of reading twice as large it lost 3 cm.
+- Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
+  can tell.
+
 ## The one pose of all sources
 
 **Everything that was said of some moments gives one pose of the couple** (`capture/poses.nim`). A
