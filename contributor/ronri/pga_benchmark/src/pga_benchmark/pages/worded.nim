@@ -29,7 +29,9 @@ const
   ELEMENTS_CODE = ["code", "pre class=\"code\"", "script", "style", "svg"]
     ## List openings of elements whose content is no word of page.
   LETTERS_WORD_MIN = 2  ## Count letters in row that make word, so `D` of `4D` makes none.
-  LENGTH_CONTEXT = 48  ## Bound count of bytes of text that finding quotes from word on.
+  LENGTH_CONTEXT = 48
+    ## Bound count of bytes of text that finding quotes from word on.
+    ##   Some eight words, enough to search table for, and finding stays on one line (intended).
 
 
 type Reading = object  ## Define where reading of text stands: how deep in message and in datum.

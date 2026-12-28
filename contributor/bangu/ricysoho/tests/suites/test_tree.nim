@@ -10,8 +10,9 @@ import std/[options, random, sequtils, strutils, tables, unittest]
 import crier
 
 import ../../src/browser/[markup, tree]
-import ../../src/ricysoho/[dictionary, faults, layers, live, nif, prose, selmaho, terms]
-import ./corpora
+import ../../src/ricysoho/[dictionary, faults, keys, layers, live, nif, prose, selmaho, terms]
+from ../../src/browser/tree {.all.} import readAgain
+import ./[corpora, texts_built]
 
 
 const  # lo stodi pe le cipra pe le pixra
@@ -563,6 +564,18 @@ suite "Internal: Tree drawn from NIF":
           check words[k] == expected
           if expected >= 0: inc labeled
     check labeled >= COUNT_LABELED_LEAST
+
+
+  test "List of classified words empties at its limit, and classifies on as when read anew":
+    # no selci'a pe le selci'agri cu vasru so'i valsi banzu lo nu klama le jimte
+    var words_read: WordsRead
+    for n in 0 .. WORDS_KEPT_MOST:
+      discard words_read.readAgain(nameBuilt(n))
+      if words_read.len == WORDS_KEPT_MOST: check n == WORDS_KEPT_MOST - 1  # `WORDS_KEPT_MOST`
+    check words_read.len == 1  # `WORDS_KEPT_MOST`
+    for word in [nameBuilt(WORDS_KEPT_MOST), nameBuilt(0), "klama", "xyzzq"]:
+      var fresh: WordsRead
+      check words_read.readAgain(word) == fresh.readAgain(word)  # `readAgain`
 
 
 suite "Internal: Text of the reader":

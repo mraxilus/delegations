@@ -23,8 +23,9 @@ import ../../knoller/src/knoller
 from ../../knoller/src/knoller/pools import mapParallel
 import ./[
   checker, citations_rule, citations_section, coverage, dependencies, domains,
-  duplicates, english, fences_charter, findings, font_families, form, glossary, idioms, imports,
-  justification, kinds, layout, names, packages_node, plan, prompts, prose, prose_own, provenance,
+  duplicates, english, fences_charter, findings, font_families, form, glossary, homes,
+  idioms, imports, justification, kinds, layout, names, packages_node, plan, prompts, prose,
+  prose_own, provenance,
   record, toolchain, tree, waits, workflows,
 ]
 from ../../knower/src/knower import checkCap, checkFormLog, folderLog, isLog, rowsLog
@@ -358,6 +359,8 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
   result.add tree.checkCitationsRule
   # Each project list of own prose names stands in tree, and so does each suite its entry demands.
   result.add tree.checkProjectsProseOwn(PROJECTS_PROSE_OWN)
+  # Each published page that project links stands in its table of pages (#2008).
+  result.add tree.checkHomes
   # Import by path stays inside its project, but among projects of checker (D1 of #927).
   #   Driver reaches no package, since it runs before any restore (D1 of #927).
   result.add tree.checkImportsProject

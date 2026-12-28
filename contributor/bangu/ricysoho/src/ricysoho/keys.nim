@@ -20,6 +20,7 @@ const
     ##   .i la .alis. noi traji lo mupli lo ka clani cu vasru 1900 selci'avla poi na mintu
     ##   .i le jimte cu jibni lo pilji be ri bei li 10
     ##   .i ca le jimte le liste pe `stream.nim` cu pilno `28 MB` ne'i `JavaScript`
+    ##   .i ca le mintu jimte le liste pe `tree.nim` cu pilno `5 MB`
 
 
 func `==`*(a, b: KeyText): bool {.borrow.}

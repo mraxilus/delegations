@@ -83,7 +83,7 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
 
 
 const MESSAGES*: array[Message, array[Language, string]] = [
-  Message.Title: ["Lojban parse tree", "tricu be lo lojbo selci'a"],
+  Message.Title: ["ricyso'o: Lojban trees", "ricyso'o .i lo lojbo tricu"],
   Message.Search: ["A parser of Lojban text that draws the tree of each sentence while a person " &
     "types, pastes or streams it word by word. One tree shows as bars under the words, as boxes " &
     "in boxes, or as NIF text that programs read. Each error stands at its word, with what the " &
