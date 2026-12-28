@@ -2,7 +2,8 @@
 ##   Server of test on loopback stands for service, so `curl` runs, and nothing leaves machine.
 ##   Replies follow Messages API of service, as its reference gives them on 2026-12-22.
 ##     Not covered: whether service takes request, which `PROVENANCE.md` gives as verified by hand.
-##     Not covered: limit of time, since test of it would wait that limit out.
+##     Not covered: that limits of time end request, since test of them would wait each one out.
+##   Effort is setting of build, so stub beside `test_suites.nim` runs this suite at each end of it.
 
 {.experimental: "strictFuncs".}
 
@@ -11,16 +12,19 @@ when compileOption("profiler"):
 
 import std/[json, net, os, strutils, tempfiles, unittest]
 
-import ../../src/rickuhi/service
+import ../../src/rickuhi/service {.all.}
 
 
 const  #  Fix one question whose letters break quoting, and answer to it.
   QUESTION = "Broken: \"mi\" \\ 'nelci'\n\tle — do $HOME `ls` %s \\n \\\""
   SCHEMA = """{"type": "object", "additionalProperties": false}"""
   KEY_TEST = Key("key-of-test \"\\")
-  ANSWER = """{"repair": 2, "word": "mlatu"}"""
+  ANSWER = """{"repair": 2, "word": "mlatu", "chance": 80}"""
   ADDRESS_CLOSED = "http://127.0.0.1:1/"  # Nothing listens there, so nothing answers.
-  TOKENS_LEAST = 8000  # Longest answer of large model took 5,510 on 2026-12-22.
+  EFFORT_ASKED {.define: "rickuhi.effort".} = "medium"
+    # Read setting beside module, so default of module cannot change unseen.
+  TOKENS_LEAST = 11_593  # Longest of 965 answers up to effort `xhigh`, on 2026-12-28.
+  SECONDS_LEAST = 162  # Slowest of those answers.
 
 
 type Exchange = object  ## Define what server of test sends, and what it gets.
@@ -85,8 +89,7 @@ suite "Internal: Request":
     check request["model"].getStr == "model-first"
     check request["output_config"]["format"] ==
       %*{"type": "json_schema", "schema": SCHEMA.parseJson}
-    check request["output_config"]["effort"].getStr == EFFORT
-    check request["max_tokens"].getInt >= TOKENS_LEAST
+    check request["output_config"]["effort"].getStr == EFFORT_ASKED
     check "fallbacks" notin request
     for line in [
       "authorization: Bearer " & string(KEY_TEST), "anthropic-version: 2026-10-21",
@@ -96,6 +99,12 @@ suite "Internal: Request":
     check "anthropic-beta" notin head
     check string(KEY_TEST) notin body
     check not compiles($KEY_TEST)
+
+
+  test "Request leaves room and time for longest answer that model gave at each effort":
+    check asked($message("end_turn")).body.parseJson["max_tokens"].getInt >= TOKENS_LEAST
+    check SECONDS_MOST >= SECONDS_LEAST
+    check "max" notin EFFORTS  # Its thoughts alone passed 16,000 tokens in 12 of 70 questions.
 
 
   test "Each model past first one may take over, and beta header asks for that":
