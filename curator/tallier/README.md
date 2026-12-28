@@ -418,8 +418,9 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   call and no word, and the baseline names its file.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
-- **An event of a script types no letter.** So a probe of a key writes the text itself, and sends
-  the event that your page listens for.
+- **An event of a script types no letter, and captures no pointer.** So a marked routine writes the
+  text itself, and sends the event that your page listens for. A program that waits can send input
+  as a person does, as below.
 - **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
   `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
   `passTime`. `probePage` holds the first three, as below. Paint escapes too, as a blur.
@@ -505,6 +506,28 @@ followProgram main()
   some runs. A script that forces a layout still shows by its words, since `offsetWidth` is one.
 - **The inside of a `Worker` counts nowhere.**
 - **Mark no routine inside the block**, since Guard refuses one count in another.
+
+**`sendMouse`, `sendTouch` and `sendKey` give the page the input of a person.** A drag can capture
+its pointer so, two fingers go down at once, and `Tab` moves the focus:
+
+```nim
+probePage turnView:
+  await sendMouse(Press, 400, 300)              # places count from corner of window
+  for step in 1..10: await sendMouse(Move, 400 + 10 * float(step), 300)
+  await sendMouse(Release, 500, 300)
+
+probePage pinchView:
+  await sendTouch(Press, [(200.0, 300.0), (600.0, 300.0)])
+  await sendTouch(Move, [(300.0, 300.0), (500.0, 300.0)])
+  await sendTouch(Release, [])
+
+probePage moveFocus: await sendKey("Tab")
+```
+
+- **Each one ends once the page took it**, so its handlers ran. What they ask of a frame comes in
+  `passTime`, as after each other act.
+- **`sendKey` takes a letter, a digit, or a key that moves**, as `Enter`, `Escape` or `ArrowDown`.
+- **The left button alone is there**, and no wheel.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 

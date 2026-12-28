@@ -1036,6 +1036,21 @@ one of its own.
   routine inside, a second count at once, and one that is open at the end or opens after it. A page
   that collects garbage in the block gives no nodes, and says so.
 
+**A program that waits can send the input of a person**, as `pga_visualiser` and `dance_ontology`
+asked. The browser lets no event of a script capture its pointer, so no drag of a view ran in a
+probe. The page asks Guard by a binding of the protocol, and Guard sends the event and tells the
+page once it was taken.
+
+- **The page can ask for input alone.** Any other command of the protocol could reach past it.
+- **The reply of Guard counts nowhere**, as the script of the program. Before that, each event added
+  two words to its count.
+- **Each step of a gesture is a call of its own.** Rejected: one call for a whole drag, since the
+  importer then has no hand on its steps. Rejected too: the raw commands of the protocol, since
+  each importer would learn the names and the numbers of its keys.
+- In 8 fresh browsers, a drag, a pinch and a `Tab` gave the same counts.
+- Verified by driven check: a drag of ten moves makes ten nodes, and a move with no button none. Two
+  fingers move twice as many, and `Tab` goes on and back.
+
 ## Tests
 
 **The suites run as a matrix, since counts depend on the build** (Article IX.7). `test_suites.nim`
