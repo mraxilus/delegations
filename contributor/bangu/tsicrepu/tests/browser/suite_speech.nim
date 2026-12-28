@@ -4,9 +4,9 @@
 ##   |--------------|---------------------------------------------------------------------------|
 ##   | Mode         | Page as run                                                               |
 ##   |--------------|---------------------------------------------------------------------------|
-##   | `recordings` | suite opens each phrase of archive as person opens file, then acts on it; |
-##   |              | page hears them at pace of slow machine                                   |
-##   | `quick`      | same phrases at pace of quick machine                                     |
+##   | `recordings` | suite opens each phrase of archive as person opens file, then acts on it  |
+##   | `paced`      | machine looks slow, then quick, then slow again, while microphone says    |
+##   |              | same phrase again and again                                               |
 ##   | `microphone` | Chromium plays one phrase as microphone, at pace that page chose          |
 ##   | `cleared`    | microphone says same phrase again and again, while suite clears page and  |
 ##   |              | stops and starts, also behind recordings that page still hears            |
@@ -45,7 +45,7 @@ const  #  Fix what each mode reads, and what it expects.
   PREFIX_PHRASES = "Jbo-"  ## Fix how name of each recording of phrase starts.
   SPOKEN = "Jbo-xu_do_se_glibau,jbobau.ogg"  ## Name recording that false microphone plays.
   RIGHT_LEAST = 70
-    ## Fix least right sounds of 87 in phrases; 74 came at pace `Steady`, and 77 at `Quick`.
+    ## Fix least right sounds of 87 in phrases; 74 came.
   WRONG_MOST = 2  ## Fix most wrong sounds there; none came.
   RIGHT_LEAST_LIVE = 11
     ## Fix least right sounds of `SPOKEN` from microphone; 13 to 16 of 18 came, as pieces of audio
@@ -54,6 +54,8 @@ const  #  Fix what each mode reads, and what it expects.
     ## Fix budget of slowest live syllable, from its end to page; 1.8 came on 2026-12-28.
     ##   Worker at half speed of speech breaks it, since `SPOKEN` lasts 6 s; slower code may not.
     ##     `tests/measured/hear_recordings.nim` holds delay in time of audio exactly.
+  MILLISECONDS_QUICK = 1  ## Fix time of clock at each look, so that machine looks quick.
+  MILLISECONDS_SLOW = 1_000  ## Fix it so that machine looks slow; window takes two looks at least.
   STEPS_LOADING_MOST = 15  ## Fix most steps of loading that page says, i.e. one for each 10 MB.
   CONTRAST_LEAST = 4.5  ## Fix least contrast of text, as WCAG 2.2 asks at level AA (1.4.3).
   PEAK_LEAST = 0.8  ## Fix least loudest sample of syllable that card plays, of 1.
@@ -244,8 +246,8 @@ proc checkEscape() =
 
 #[ Modes ]#
 
-proc countPhrases(pace: Pace): Future[string] {.async.} =
-  ## Give page each phrase alone, hold count of sounds at pace, and give text of last one.
+proc countPhrases(): Future[string] {.async.} =
+  ## Give page each phrase alone, hold count of sounds, and give text of last one.
   var all: Score
   for phrase in await readTexts():
     discard byId("clear").click()
@@ -254,23 +256,31 @@ proc countPhrases(pace: Pace): Future[string] {.async.} =
     report phrase.file & "\t" & text("heard") & "\t" & score.toLine
     all += score
     result = text("heard")
-  let shown = $byId("heard").getAttribute(cstring("data-pace")).to(cstring)
-  report "all\t" & all.toLine & ", at pace " & shown
-  expectThat shown == $pace, "page hears at pace `" & $pace & "`; got `" & shown & "`"
+  report "all\t" & all.toLine
   expectThat all[Right] >= RIGHT_LEAST,
       "page hears `" & $RIGHT_LEAST & "` sounds; got " & all.toLine
   expectThat all[Wrong] <= WRONG_MOST, "page writes few wrong sounds; got " & all.toLine
 
 
-proc runQuick() {.async.} =
-  ## Give page each phrase, as quick machine hears it.
-  forcePace(true)
-  discard await countPhrases(Pace.Quick)
+proc runPaced() {.async.} =
+  ## Hold that page takes quick pace once machine keeps up with it, and leaves it once it does not.
+  setClock(MILLISECONDS_SLOW)
+  watchPaces()
+  discard byId("listen").click()
+  await waitFor(proc (): bool = count(".leaf") > 0)
+  for (milliseconds, pace) in {MILLISECONDS_QUICK: Pace.Quick, MILLISECONDS_SLOW: Pace.Steady}:
+    setClock(milliseconds)
+    await waitFor(proc (): bool = pacesSeen()[^1] == cstring($pace))
+  discard byId("listen").click()
+  await waitFor(proc (): bool = Message.StateDone.isSaid)
+  let score = score(text("heard"), (await readTexts()).filterIt(it.file == SPOKEN)[0].text)
+  report "paced\t" & text("heard") & "\t" & score.toLine
+  expectThat score[Right] >= RIGHT_LEAST_LIVE, "no pace loses sounds; got " & score.toLine
 
 
 proc runRecordings() {.async.} =
   ## Give page each phrase, and act on what it shows of last one.
-  forcePace(false)
+  setClock(MILLISECONDS_QUICK)
   watchPage()
   expectThat "copy-text".isShown and byId("copy-text").disabled.to(bool), "nothing to copy yet"
   expectThat byId("clear").disabled.to(bool), "nothing to clear yet"
@@ -278,7 +288,9 @@ proc runRecordings() {.async.} =
   expectThat "times".isShown, "Alt+P opens times"
   expectThat "times-blank".isShown, "times say that none came yet"
 
-  let text_last = await countPhrases(Pace.Steady)
+  watchPaces()
+  let text_last = await countPhrases()
+  expectThat pacesSeen() == @[cstring($Pace.Steady)], "recording needs no quick pace"
 
   # Read times, then card of syllable, and close both.
   expectThat not "times-blank".isShown and "times-rows".isShown, "times appear"
@@ -361,7 +373,7 @@ proc readLive(before = "", count_before = 0) {.async.} =
     phrases = await readTexts()
     heard = text("heard")[before.len..^1]
     score = score(heard, phrases.filterIt(it.file == SPOKEN)[0].text)
-  report "microphone\t" & heard & "\t" & score.toLine
+  report "microphone\t" & heard & "\t" & score.toLine & "\t" & $pacesSeen()
   expectThat score[Right] >= RIGHT_LEAST_LIVE, "page hears microphone; got " & score.toLine
 
 
@@ -378,6 +390,7 @@ proc runMicrophone() {.async.} =
   ## Open false microphone until some syllables came, then stop it.
   ##   Recording comes first, so model is open once microphone starts, and delay is that of speech.
   watchPage()
+  watchPaces()
   press("p", "KeyP", has_alt = true)
   await hear(SPOKEN)
   let (before, count_before) = (text("heard"), count(".leaf"))
@@ -464,9 +477,13 @@ proc runCleared() {.async.} =
 
 proc runFirst() {.async.} =
   ## Listen on page that loaded nothing yet, so first sounds wait for model.
+  ##   Machine looks quick, and still takes steady pace until it caught up with them.
+  setClock(MILLISECONDS_QUICK)
   delayResume()
+  watchPaces()
   discard byId("listen").click()
   await readLive()
+  expectThat pacesSeen()[0] == cstring($Pace.Steady), "speech that waited is heard at steady pace"
 
 
 proc runLost() {.async.} =
@@ -584,7 +601,7 @@ proc run() {.async.} =
   let mode = $DOCUMENT.body.getAttribute(cstring("data-mode")).to(cstring)
   case mode
   of "recordings": await runRecordings()
-  of "quick": await runQuick()
+  of "paced": await runPaced()
   of "microphone": await runMicrophone()
   of "cleared": await runCleared()
   of "first": await runFirst()

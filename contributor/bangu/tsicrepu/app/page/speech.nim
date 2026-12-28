@@ -248,6 +248,7 @@ proc playChosen() =
 proc draw(answer: Answer) =
   ## Write next leaves, and count their time and their delay.
   let heard = byId("heard")
+  discard heard.setAttribute(cstring("data-pace"), cstring($answer.pace))
   STATE.seconds_heard += answer.seconds
   if STATE.is_behind:
     STATE.seconds_waited = STATE.seconds
@@ -292,13 +293,13 @@ proc closeNext() =
 
 #[ Speech ]#
 
-proc give(samples: JsObject, rate: int) =
+proc give(samples: JsObject, rate: int, is_live = false) =
   ## Give worker next samples; first ones of speech open it, and say their rate.
   if not STATE.is_given:
     (STATE.is_given, STATE.is_behind) = (true, true)  # Next answer tells whether anything waits.
     STATE.speeches.add Speech(rate: rate)
     allowClear()
-    post Ask(turn: STATE.turn, kind: AskKind.Start, rate: rate)
+    post Ask(turn: STATE.turn, kind: AskKind.Start, rate: rate, is_live: is_live)
   STATE.speeches[^1].pieces.add samples
   STATE.seconds += samples.count / rate
   post Ask(turn: STATE.turn, kind: AskKind.Samples, samples: samples)
@@ -309,7 +310,7 @@ proc giveLive(samples: JsObject, rate: int) =
   ##   Loudspeaker comes back through microphone, so page would write its own sound as speech.
   ##     Cost: what person says meanwhile is lost.
   let is_heard = not STATE.sound.isAbsent and STATE.sound.isHeard
-  give(if is_heard: samples.silence else: samples, rate)
+  give(if is_heard: samples.silence else: samples, rate, is_live = true)
 
 
 proc finish() =
@@ -346,7 +347,6 @@ proc take(answer: Answer) =
     sayState()
   of AnswerKind.Opened:
     STATE.is_open = true
-    discard byId("heard").setAttribute(cstring("data-pace"), cstring($answer.pace))
     sayState()
   of AnswerKind.Failed: fail(cstring(answer.reason))
   of AnswerKind.Heard:

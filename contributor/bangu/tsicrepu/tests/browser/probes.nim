@@ -231,15 +231,33 @@ proc countDecoded*(): int {.importjs: "window.count_decoded()@".}
 
 #[ Worker ]#
 
-proc forcePace*(is_quick: bool) {.importjs: """(is_quick => {
-  const Own = Blob, step = is_quick ? 0 : 1000;
+proc watchPaces*() {.importjs: """(() => {
+  const heard = document.getElementById('heard');
+  window.paces_seen = [];
+  new MutationObserver(() => {
+    const pace = heard.dataset.pace;
+    if (window.paces_seen.at(-1) !== pace) window.paces_seen.push(pace);
+  }).observe(heard, {attributeFilter: ['data-pace']});
+})()""".}
+  ## Remember each pace that worker takes from now on.
+proc pacesSeen*(): seq[cstring] {.importjs: "window.paces_seen@".}
+  ## Give those paces, in order.
+
+proc setClock*(step: int) {.importjs: """(step => {
+  if (window.clock) return window.clock.postMessage(step);
+  window.clock = new BroadcastChannel('clock');
+  const Own = Blob;
   window.Blob = function (parts, options) {
-    const clock = 'let ticks = 0; performance.now = () => (ticks += ' + step + ');';
+    const clock = '{ let step = ' + step + ', ticks = 0; ' +
+      'performance.now = () => (ticks += step); ' +
+      'new BroadcastChannel("clock").onmessage = event => { step = event.data; }; }';
     return new Own([clock, ...parts], options);
   };
 })(#)""".}
-  ## Let clock of worker stand still, or run 1 s at each look, so machine looks quick or slow.
+  ## Let clock of worker run so many milliseconds at each look, so its machine looks quick or slow.
+  ##   First call comes before worker starts, and each later one changes its clock.
   ##   Script of worker is made from `Blob`, so nothing else on page meets this.
+  ##   Library looks at that clock too, so window takes some steps of it.
   ##   Cost: worker then times nothing, so panel of times shows no true time.
 
 

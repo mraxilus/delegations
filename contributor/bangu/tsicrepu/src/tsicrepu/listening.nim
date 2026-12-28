@@ -51,7 +51,7 @@ type  #  Define what hears, and what it listens with.
     ## Define what gives chances of each reading in each frame of spectrum.
 
   Listener* = object  ## Define listener to one speech, open until `finish` closes it.
-    pace*: Pace  ## Give how often recogniser hears; caller sets it before first samples.
+    pace*: Pace  ## Give how often recogniser hears; caller can change it between two calls.
     samples: seq[float32]  ## Keep samples from step before next one, or from start of speech.
     spectrum: Spectrum  ## Keep steps that next window holds.
     first, steps: int  ## Give first step of `spectrum`, and count steps taken from audio.

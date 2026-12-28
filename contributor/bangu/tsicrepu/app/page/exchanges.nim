@@ -41,7 +41,9 @@ type  #  Define messages of each side.
     turn*: int
     case kind*: AskKind
     of AskKind.Open: files*: Files
-    of AskKind.Start: rate*: int
+    of AskKind.Start:
+      rate*: int
+      is_live*: bool  ## Tell whether person says it now, so each syllable should come soon.
     of AskKind.Samples: samples*: JsObject
     of AskKind.Drop, AskKind.Finish: discard
     of AskKind.Time: is_timed*: bool
@@ -57,10 +59,11 @@ type  #  Define messages of each side.
     turn*: int
     case kind*: AnswerKind
     of AnswerKind.Loaded: bytes*: int
-    of AnswerKind.Opened: pace*: Pace
+    of AnswerKind.Opened: discard
     of AnswerKind.Failed: reason*: string
     of AnswerKind.Heard:
       leaves*: seq[Leaf]
       seconds*: float  ## Count seconds of speech that these samples hold.
+      pace*: Pace  ## Give pace at which worker hears it.
       times*: Times  ## Give time that they took, where page asked for times.
     of AnswerKind.Finished: next*: Moment  ## Give time where next speech starts.
