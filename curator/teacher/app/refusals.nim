@@ -18,38 +18,49 @@ import ./options as asked
 const  #  Name source of findings, and say how near name must be.
   NAME_SOURCE = "command line"  ## Name source of each finding, which is no file.
   LETTERS_WRONG_MAX = 2  ## Bound letters that person mistyped; two that changed places are two.
-  LETTERS_NEAR = 2  ## Count letters of name for each one that person may have mistyped.
+  LETTERS_NEAR = 2
+    ## Count letters of name for each one that person may have mistyped.
+    ##   Past half of its letters, word is nearer to other words than to name.
   MARKS_VALUE = {':', '='}  ## Hold marks that part name of option from its value.
 
+type Guess = object  ## Define what person most likely meant, which can be wrong (Article IV.9).
+  text: string
+  letters_wrong: int  ## Count letters that part it from what person wrote; 0 where that opens it.
 
-func nearest(text: string, names: openArray[string]): Option[string] =
-  ## Give name that person most likely meant: one that text opens, or else one that few letters
-  ##     part from it; none where each one is far.
+
+func nearest(text: string, names: openArray[string]): Option[Guess] =
+  ## Guess name that person meant: one that text opens, or else one that few letters part from it.
+  ##   None where each one is far, since wrong guess costs person more than none.
   let small = strutils.toLowerAscii(text)
   if small.len > 0:
     for name in names:
-      if name.startsWith(small): return some(name)
+      if name.startsWith(small): return some(Guess(text: name))
   var least = clamp(text.runeLen div LETTERS_NEAR, 1, LETTERS_WRONG_MAX) + 1
   for name in names:
-    let distance = editDistance(small, name)
-    if distance < least: (least, result) = (distance, some(name))
+    let letters_wrong = editDistance(small, name)
+    if letters_wrong >= least: continue
+    least = letters_wrong
+    result = some(Guess(text: name, letters_wrong: letters_wrong))
 
 
-func proposed(argument: string): Option[string] =
-  ## Give argument that person most likely meant, with value that they gave where option takes it.
+func proposed(argument: string): Option[Guess] =
+  ## Guess argument that person meant, with value that they gave where option takes it.
   ##   Word with no dash is value first, as `lace`, and option of that name after.
   let
     bare = argument.strip(trailing = false, chars = {'-'})
     pieces = bare.split(MARKS_VALUE, maxsplit = 1)
   if bare == argument and pieces.len == 1:
     for setting in [Setting.Works, Setting.Fault]:
-      let value = bare.nearest(setting.names)
-      if value.isSome: return some(setting.spelled(value.get))
-  let name = pieces[0].nearest(Setting.mapIt(OPTIONS[it].name))
+      result = bare.nearest(setting.names)
+      if result.isNone: continue
+      result.get.text = setting.spelled(result.get.text)
+      return
+  result = pieces[0].nearest(Setting.mapIt(OPTIONS[it].name))
   for setting in Setting:
-    if name != some(OPTIONS[setting].name): continue
+    if result.isNone or result.get.text != OPTIONS[setting].name: continue
     let value = (if pieces.len > 1: pieces[1] else: "")
-    return some(if setting.isTaken(value): setting.spelled(value) else: setting.spelled)
+    result.get.text = (if setting.isTaken(value): setting.spelled(value) else: setting.spelled)
+    return
 
 
 func help(refusal: Refusal, argument: string): string =
@@ -57,12 +68,12 @@ func help(refusal: Refusal, argument: string): string =
   case refusal.reason
   of Reason.Argument, Reason.Name:
     let meant = argument.proposed
-    if meant.isSome: "write `" & meant.get & "`" else: "leave it out"
+    if meant.isSome: "write `" & meant.get.text & "`" else: "leave it out"
   of Reason.Value:
     let
       setting = refusal.setting.get
       name = refusal.actual.nearest(setting.names)
-    if name.isSome: "write `" & setting.spelled(name.get) & "`"
+    if name.isSome: "write `" & setting.spelled(name.get.text) & "`"
     elif OPTIONS[setting].value.len == 0: "write `" & setting.spelled & "`"
     else: "leave `--" & OPTIONS[setting].name & "` out to " & OPTIONS[setting].absent
 
