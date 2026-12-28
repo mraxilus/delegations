@@ -138,13 +138,17 @@ func isExporting*(path: string): bool =
   ## Decide whether dead-export rule reads exports of path.
   ##   Such path is check module, `koch.nim`, or module of project koch compiles by path:
   ##       knoller, crier, bouncer or knower.
+  ##   Tallier stands out, since other projects import it as package, and rule reads no call of
+  ##       theirs.
   path.startsWith(DIRECTORY_CHECK) or path == PATH_KOCH or
-    PROJECTS_IMPORTED.anyIt(path.startsWith(it & FOLDER_SOURCE))
+    PROJECTS_IMPORTED.anyIt(it != DIRECTORY_TALLIER and path.startsWith(it & FOLDER_SOURCE))
 
 
 func isCalling*(path: string): bool =
   ## Decide whether path is suite whose calls keep export alive: of overseer or project it imports.
-  path.startsWith(DIRECTORY_SUITE) or PROJECTS_IMPORTED.anyIt(path.startsWith(it & FOLDER_SUITE))
+  ##   Suites of tallier call exports of tallier, which rule reads not (`isExporting`).
+  path.startsWith(DIRECTORY_SUITE) or
+    PROJECTS_IMPORTED.anyIt(it != DIRECTORY_TALLIER and path.startsWith(it & FOLDER_SUITE))
 
 
 func exportsDead*(paths, sources, suites: openArray[string]): seq[(string, string)] =
