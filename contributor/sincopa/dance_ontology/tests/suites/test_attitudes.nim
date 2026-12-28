@@ -1,0 +1,179 @@
+## Hold how sensor stands to limbs whose way is known, and what film tells of it to mounts drawn.
+
+{.experimental: "strictFuncs".}
+
+import std/[math, options, random, unittest]
+
+import ../../capture/[attitudes, motions]
+import ../../simulation/vector
+from ../../src/dance_ontology/measure import Radians
+
+
+const
+  STEP = 1.0 / 208.0  ## Ask limb so many seconds apart, as sensor samples.
+  LIMBS = 40  ## Follow so many limbs in each law.
+  UP: Vector = (0.0, 0.0, 1.0)
+
+
+type Swing = object  #  Define arm that swings about shoulder, by three slow waves.
+  axes: array[3, Vector]
+  sizes, rates, starts: array[3, float]
+  side: Vector
+
+
+func way(rng: var Rand): Vector =
+  ## Draw way, evenly over ball.
+  let
+    height = rng.rand(-1.0..1.0)
+    round = rng.rand(0.0..TAU)
+    across = sqrt(1.0 - height * height)
+  (across * cos(round), across * sin(round), height)
+
+
+func swung(rng: var Rand): Swing =
+  ## Draw arm that swings as one that dances does: some two radians each second.
+  result.side = rng.way
+  for k in 0..2:
+    result.axes[k] = rng.way
+    result.sizes[k] = rng.rand(0.3..0.9)
+    result.rates[k] = rng.rand(1.5..4.0)
+    result.starts[k] = rng.rand(0.0..TAU)
+
+
+func at(swing: Swing, t: float): Limb =
+  ## Say where limb is after so many seconds, half metre off shoulder.
+  var
+    along: Vector = (0.6, 0.0, -0.8)
+    side = swing.side
+  for k in 0..2:
+    let by = Radians(swing.sizes[k] * sin(swing.rates[k] * t + swing.starts[k]))
+    along = along.spun(swing.axes[k], by)
+    side = side.spun(swing.axes[k], by)
+  initLimb(along * 0.5 + (0.0, 0.0, 1.4), along, side)
+
+
+func own(limb: Limb, v: Vector): Vector =
+  ## Read way in room by axes of limb.
+  (dot(v, limb.axes[0]), dot(v, limb.axes[1]), dot(v, limb.axes[2]))
+
+
+func off(a, b: Vector): float = radToDeg(float(angleBetween(a, b)))
+  ## Measure degrees between two ways.
+
+
+func follow(
+  swing: Swing; rng: var Rand; seconds, drift, noise: float
+): tuple[attitudes: seq[Attitude], limbs: seq[Limb]] =
+  ## Follow sensor on swinging limb, and keep ten moments of each second.
+  let
+    lost = rng.way * degToRad(drift)
+    first = swing.at(0.0)
+  var attitude = initAttitude(first.own((0.0, 0.0, WEIGHT))).get
+  for i in 0 ..< int(seconds / STEP):
+    let t = float(i) * STEP
+    var row = read(swing.at(t - STEP), swing.at(t), swing.at(t + STEP), STEP)
+    row[Instrument.Turn] = row[Instrument.Turn] + lost + rng.way * degToRad(noise)
+    row[Instrument.Pull] = row[Instrument.Pull] + rng.way * noise * 0.1
+    if i > 0: attitude = attitude.followed(row, STEP)
+    if i mod 21 == 0:
+      result.attitudes.add attitude
+      result.limbs.add swing.at(t)
+
+
+suite "Internal: Attitudes":
+  test "sensor at rest knows which way is up from its first pull, whichever way it lies":
+    var rng = initRand(2001)
+    for _ in 0..<LIMBS:
+      let
+        limb = initLimb((0.0, 0.0, 1.0), rng.way, rng.way)
+        attitude = initAttitude(limb.own((0.0, 0.0, WEIGHT))).get
+      check distance(attitude.way(limb.own(UP)), UP) < 1e-9
+    check initAttitude((0.0, 0.0, 0.0)).isNone  # It falls, so nothing tells up.
+
+
+  test "jolt of first moments leans sensor little, since mean pull starts as weight":
+    var rng = initRand(2006)
+    for _ in 0..<LIMBS:
+      let
+        aside = cross(UP, rng.way).unit.get * WEIGHT  # Pulls as hard aside as weight does down.
+        row = [Instrument.Pull: UP * WEIGHT + aside, Instrument.Turn: (0.0, 0.0, 0.0)]
+      var attitude = initAttitude(UP * WEIGHT).get
+      for _ in 0..<40: attitude = attitude.followed(row, STEP)  # Fifth of second.
+      check off(attitude.way(UP), UP) in 0.2..2.0
+
+
+  test "sensor that fell silent comes back toward up, however long it was, and never past it":
+    # Step of ten seconds turned sensor over by five times its tilt (2026-12-28).
+    var rng = initRand(2005)
+    for _ in 0..<LIMBS:
+      let
+        limb = initLimb((0.0, 0.0, 1.0), rng.way, rng.way)
+        weight = limb.own((0.0, 0.0, WEIGHT))
+        row = [Instrument.Pull: weight, Instrument.Turn: (0.0, 0.0, 0.0)]
+        tilted = initAttitude(unit(weight.unit.get + rng.way * 0.6).get * WEIGHT).get
+        before = off(tilted.way(limb.own(UP)), UP)
+      for step in [0.5, 2.0, 3.0, 10.0, 600.0]:
+        check off(tilted.followed(row, step).way(limb.own(UP)), UP) < before
+    for step in [0.0, -1.0, NaN]:
+      expect AssertionDefect:
+        discard initAttitude((0.0, 0.0, 1.0)).get.followed(default(array[Instrument, Vector]), step)
+
+
+  test "sensor on swinging arm keeps up, through drift and noise, for minute":
+    var
+      rng = initRand(2002)
+      misses: seq[float]
+    for _ in 0 ..< LIMBS div 4:
+      let run = rng.swung.follow(rng, 60.0, drift = 0.5, noise = 0.5)
+      for i, attitude in run.attitudes:
+        misses.add off(attitude.way(run.limbs[i].own(UP)), UP)
+    var worst, sum = 0.0
+    for miss in misses:
+      worst = max(worst, miss)
+      sum += miss / float(misses.len)
+    # Drift alone would lean sensor over by up to 30 degrees.
+    check sum < 3.0
+    check worst < 15.0
+
+
+  test "film tells how sensor lies on limb and which way it faces, though it gets fifth wrong":
+    var
+      rng = initRand(2003)
+      misses: seq[float]
+    for _ in 0..<LIMBS:
+      # Lay strap some way on limb, and let film see limb by its own room.
+      let
+        run = rng.swung.follow(rng, 20.0, drift = 0.0, noise = 0.2)
+        lay = rng.way
+        heading = Radians(rng.rand(0.0..TAU))
+        astray = rng.way  # Film that errs takes same thing for limb each time.
+      var film: seq[Option[Vector]]
+      for limb in run.limbs:
+        let way = (limb.axes[0] * lay.x + limb.axes[1] * lay.y + limb.axes[2] * lay.z)
+          .spun(UP, heading)
+        film.add(
+          if rng.rand(1.0) < 0.2: some(astray)
+          elif rng.rand(1.0) < 0.1: none(Vector)
+          else: unit(way + rng.way * 0.2))
+      let mount = fitted(run.attitudes, film)
+      check mount.isSome
+      for i, limb in run.limbs:
+        let way = (limb.axes[0] * lay.x + limb.axes[1] * lay.y + limb.axes[2] * lay.z)
+          .spun(UP, heading)
+        misses.add off(run.attitudes[i].limb(mount.get), way)
+    var sum = 0.0
+    for miss in misses: sum += miss / float(misses.len)
+    check sum < 3.0
+
+
+  test "limb that hangs upright all time leaves heading open, and so does film that saw nothing":
+    var
+      rng = initRand(2004)
+      attitudes: seq[Attitude]
+      hangs, unseen: seq[Option[Vector]]
+    for _ in 0..<100:
+      attitudes.add initAttitude((0.0, 0.0, WEIGHT)).get
+      hangs.add some(unit(UP * -1.0 + rng.way * 0.01).get)
+      unseen.add none(Vector)
+    check fitted(attitudes, hangs).isNone
+    check fitted(attitudes, unseen).isNone

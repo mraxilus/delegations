@@ -2415,3 +2415,60 @@ suite "Camera Aim":
     )
     tween_point.advance(camera_point, 0.35, easeOutCubic)
     check camera_point.elevation =~ elevation_start
+
+
+  test "an object of any coefficients is one the camera can be offered":
+    # Fault: 1e155 typed into ground's `e 1` ended program while it was staged, before anybody
+    #   saved it (repository issue 1999).
+    # Domain: point, line, plane and zero, each with one coefficient at each 22nd decade of doubles.
+    #   Then values whose every coefficient is drawn over whole range, from generator of its own.
+    # Each is offered staged and picked, and camera eases to it.
+    const drawn = 500  # Draw this many values of coefficients of any size.
+    var
+      generator = initRand(1999)
+      (scene, picked) = initScenePicked(Multivector())  # One scene, since each costs its capacity.
+    proc offerEach(m: Multivector) =
+      ## Offer `m` staged, then picked, and check that camera still stands somewhere.
+      checkpoint &"offered `{m}`"
+      scene.setGeometryAt(picked.at(0), m)
+      for is_staged in [true, false]:
+        let staged =
+          if is_staged: some(previewStaging(m, RADIUS_OBJECT_DEFAULT)) else: none(Preview)
+        var
+          camera = stanceAim(out_to_aim[2])
+          tween: CameraTween
+        for now in [0.0, 0.35]:  # Offered, then landed.
+          tween.offerAim(
+            camera,
+            scene,
+            (if is_staged: Selection() else: picked),
+            staged,
+            camera.drawExtentFor(height_aim, 0.0),
+            width_aim,
+            height_aim,
+            now,
+            0.35,
+          )
+          tween.advance(camera, now, easeOutCubic)
+          discard camera.moveOriginView
+        for x in [camera.eyeWorld.x, camera.eyeWorld.y, camera.eyeWorld.z, camera.distance]:
+          check x.classify notin {fcNan, fcInf, fcNegInf}
+    for base in [GENERAL_FIRST[0], GENERAL_FIRST[1], GENERAL_FIRST[2], Multivector()]:
+      for b in Basis:
+        for exponent in countup(-308, 308, 22):
+          var m = base
+          m[b] = pow(10.0, float(exponent))
+          m.offerEach
+      # File can hold value that is not finite.
+      for value in [NaN, Inf, NegInf]:
+        for b in Basis:
+          var m = base
+          m[b] = value
+          m.offerEach
+    for _ in 1..drawn:
+      var m: Multivector
+      let grade = generator.rand(1..3)
+      for b in Basis:
+        if int(b.grade) == grade or generator.rand(20) == 0:
+          m[b] = float(2 * generator.rand(1) - 1) * pow(10.0, generator.rand(-308.0..308.0))
+      m.offerEach
