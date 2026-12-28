@@ -1521,6 +1521,10 @@ proc checkCostsFinding() =
   costs("thing opened", quiet): byId("query").press("Enter")
   costs("sample opened", quiet): discard all("#samples .chip")[0].click()
   costs("thing named", quiet): typeInto("name", NAME_TAGGED)
+  discard all("#tags .chip")[0].click()
+  costs("things sought from card", quiet): discard all("#card .actions button")[1].click()
+  byId("query").press("Escape")
+  closeCardSuite()
   costs("times shown", quiet): choose("Profile")
   costs("times hidden", quiet): choose("Profile")
   ended "Act that finds or opens thing asks nothing of index of storage"
