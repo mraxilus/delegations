@@ -13,10 +13,8 @@ import std/[json, os, strutils, tempfiles, unittest]
 
 import ricysoho/[samples, style]
 
-from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
-  Work, works
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson
+from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson, Work, works
 import ../../app/words
 import ../../src/rictadni/tags
 
