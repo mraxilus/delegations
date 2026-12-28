@@ -15,21 +15,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils]
-import ./[reports, tokens]
-
-
-type  #  Define `to<Target>` call whose subject moves first.
-  Target = object  ## Define one `to<Target>` call to write subject first.
-    line: int  ## Locate call by zero-based line.
-    first: int  ## Locate callee by byte offset.
-    after: int  ## Bound call by byte offset after closing parenthesis.
-    shaped: string  ## Spell call as rule writes it: argument, `.`, callee.
-    got: string  ## Quote call as written.
-
-
-const  #  Bound passes that fixer takes.
-  PASSES_MAX = 8  ## Bound passes target fixer takes; each writes calls nesting none.
+import std/[options, sequtils, strutils]
+import ./[nests, reports, tokens]
 
 
 func isNameTarget(text: string): bool =
@@ -53,7 +40,7 @@ func isPlain(tokens: openArray[Token]; partners: openArray[int]; a, b: int; sour
   true
 
 
-func targets(source: string): seq[Target] =
+func targets(source: string): seq[Call] =
   ## Find each one-argument `to<Target>` prefix call whose argument is plain.
   let
     tokens = source.tokens
@@ -73,7 +60,7 @@ func targets(source: string): seq[Target] =
         tokens[c + 1].kind == KindToken.Open:
       continue
     let argument = source[tokens[o + 1].first ..< tokens[c - 1].after]
-    result.add Target(
+    result.add Call(
       line: t.line,
       first: t.first,
       after: tokens[c].after,
@@ -100,20 +87,5 @@ func checkTargets*(path, source: string): seq[Report] =
 
 
 func fixTargets*(path, source: string): Fix =
-  ## Write each call check reports subject first.
-  ##   Call holding another such call waits for next pass.
-  ##     So inner one is written first, and its text carries into outer one.
-  result.source = source
-  for pass in 1 .. PASSES_MAX:
-    let found = result.source.targets
-    if found.len == 0: break
-    var
-      shaped = result.source
-      step: Fix
-    for target in found.sortedByIt(-it.first):
-      if found.anyIt(it.first > target.first and it.after <= target.after): continue
-      shaped = shaped[0 ..< target.first] & target.shaped & shaped[target.after .. ^1]
-      step.fixed.add initReport(path, target.line + 1, Rule.SubjectTarget)
-    step.source = shaped
-    step.fixed.reverse
-    result = result.chain(step)
+  ## Write each call check reports subject first, inner one first.
+  fixNested(path, source, Rule.SubjectTarget, targets)
