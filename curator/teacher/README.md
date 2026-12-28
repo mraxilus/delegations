@@ -159,7 +159,7 @@ page too.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Teacher](https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn) | home | what projects share |
+| [Teacher](https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn) | home | example for new projects |
 
 ## Status
 
