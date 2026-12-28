@@ -37,9 +37,6 @@ const  #  Name what person has to read, beside words, and floors of what page sh
   PIECES_LEAST = 6  ## Count pieces and dots below which page showed no bar yet.
   CONTROLS_LEAST = 18  ## Count check box of each fault, and slider.
 
-proc styleBefore(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
-  ## Read computed style of what style sheet puts before element.
-
 
 func parsed(colour: string): tuple[coded: Coded, share: float] =
   ## Read colour as browser writes it, `rgb(1, 2, 3)` or `rgba(1, 2, 3, 0.5)`, with its share.
