@@ -490,10 +490,10 @@ async function driveFocus(page: Page): Promise<void> {
     });
     const change = (): void => { stage.innerHTML = '<table><tr><td>a</table>'.repeat(rows); };
     const calls: Array<[string, () => void]> = [
-      ['focus', () => { find<HTMLElement>('button').focus(); }],
-      ['select of input', () => { find<HTMLInputElement>('input').select(); }],
-      ['select of text area', () => { find<HTMLTextAreaElement>('textarea').select(); }],
-      ['focus of shape', () => { find<SVGElement>('rect').focus(); }],
+      ['focus', () => { host.querySelector('button')!.focus(); }],
+      ['select of input', () => { host.querySelector('input')!.select(); }],
+      ['select of text area', () => { host.querySelector('textarea')!.select(); }],
+      ['focus of shape', () => { host.querySelector('rect')!.focus(); }],
       ['collapse', () => { selection.collapse(text, 1); }],
       ['setBaseAndExtent', () => { selection.setBaseAndExtent(text, 0, text, 3); }],
       ['selectAllChildren', () => { selection.selectAllChildren(find('p')); }],
