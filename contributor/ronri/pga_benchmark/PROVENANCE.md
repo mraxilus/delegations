@@ -505,6 +505,16 @@ the counter is read from its last assignment. Nested loops multiply. A bound tha
 variable counts once, because its trips are not in the text. Callees fold at each call site,
 once for each trip, because the library chains operators.
 
+**The fold of callees reads each pair of caller and callee once for each level of calls**
+(`countsFolded`). A count of calls stands beside each pair, so a callee that a loop calls 256 times
+is one read. Rejected: a walk of each callee again for each call. The cache of `rga4d` holds
+10,062,431 calls between 3,617 pairs. The walk took 20 s over it, and the fold takes 0.03 s, in
+release builds on `linux amd64, 4 cores` on 2026-12-28.
+
+Verified by `test_rga4d.nim` and the other stubs, which hold the fold to that walk on random graphs
+of calls, half of them with a cycle. By hand, both gave the same counts for each function of the
+four algebras. Cost: a cycle that calls many times each way outgrows `int`, and stops `inspect`.
+
 Functions that share stems are numbered by overload index: `{}` over grade and antigrade, and
 `[]` beside its `var` twin. The compiler assigns that index in declaration order, so the keys
 hold whatever order the C emits them in. Emission order moves when a module is renamed, so a
@@ -1070,6 +1080,11 @@ usage before it hands a verb on. Rejected: one driver that imports project modul
 under `src/`, and the dispatcher compiles none, by `--processing:filenames` on 2026-10-04. Cost: a
 second program, which compiles again whenever its sources change.
 
+That program builds with no stack trace (`FLAGS_VERBS`). `pages` then ran in 6.1 s in place of
+9.6 s, and the build took 6 s either way (`linux amd64, 4 cores`, 2026-12-28). Rejected: a release
+build. It ran `pages` in 3.0 s, but its own build took 23 s, so a delegate waits longer after each
+change. Cost: a verb that raises names no line. `nim r tools/verbs.nim <verb>` then names it.
+
 Suite `Internal: Driver` of `test_rga4d.nim` holds the imports of the dispatcher to `std/`. It
 also holds each verb that the dispatcher hands on to one that `tools/verbs.nim` answers.
 
@@ -1112,15 +1127,11 @@ reader waits on a key press in the search box of the docket, and on a tap on the
 
 `published` and `worded` run the steps of `pages` too.
 
-- **The search for the order of cards takes most of `pages`.** Of the samples of a profile on
-  2026-12-28, 74% stood in `rowsFewestCrossings`, and 11% in the assembly of pages. The verb took
-  14.8 s on that day, in the debug build that `nim r` makes, on `linux amd64, 4 cores`. The search
-  tries orders only where links cross. So each layout has a probe whose links cross there, and in
-  columns the search must turn two layers at once.
-- **The fold of callees takes most of `inspect`.** It walks the calls of each function again for
-  each site that calls it (`total`). On that day, `totals` took 20 s over the cache of `rga4d` and
-  153 s over that of `cga5d`, in release builds. So the functions of `readEmitted` each call at two
-  sites, and two of them call each other.
+- **The search for the order of cards is the largest part of `pages`,** 2.5 s of 6.2 s
+  (Layers of proposals). It tries orders only where links cross. So each layout has a
+  probe whose links cross there, and in columns the search must turn two layers at once.
+- **A fold of callees that repeats its walk takes minutes of `inspect`** (Inspector and movement).
+  So the functions of `readEmitted` each call at two sites, and two of them call each other.
 - **A probe fails where it finds other than its fixture holds.** Else a broken step would only look
   cheaper, and that is no finding.
 - **Verified by hand, 2026-12-28.** Two runs gave the same counts, and so did two folders. Then each
@@ -1543,6 +1554,9 @@ The Architect ruled so on #1481, by the rejection of #1481D9. The default order 
 layer farther higher, so a link that skips rises past a jog. An order keeps each entry within 24 px
 over the middle, so the head stays on the card. The gap keeps the first order of least cost.
 
+Each try costs the pieces inside its gap alone, or one group of lines in the bands. Verified by
+`test_rga4d.nim` and the other stubs: over whole layouts, no other order of a gap costs less.
+
 The cost counts the pieces that links which may not share a line share. Then it counts each crossing
 once for each selection that shows it. A tie goes to the fewest cards whose entries leave the
 default order. So a line from above enters over a line that rises from below, and neither crosses
@@ -1636,8 +1650,8 @@ Costs:
 - Bands draw a link a second time, at the right, where a selection needs it there. The size that
   this adds to the page is unmeasured.
 - A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
-- The search of order takes 6.2 to 6.7 s of each build of the page, over 14 undecided proposals.
-  That is the debug build of `pages`, in three runs on 2026-12-18. Number order took 0.06 s.
+- The search of order takes 2.5 s of `pages` over 18 undecided proposals, for 5.7 s with whole costs
+  (`linux amd64, 4 cores`, 2026-12-28).
 - No selection shows a crossing at `89397b4b7`, at 1280, 1128, 390 or 320 px, in Chromium 158. A
   script of Playwright in scratch clicked each card alone and counted them, on 2026-12-18.
 - A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
