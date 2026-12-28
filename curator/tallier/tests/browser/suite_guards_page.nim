@@ -286,6 +286,30 @@ suite "Internal: Guards of Page":
     for _ in 0..<6: check takeBaselinePage(PATH_PROBES, host).costs.len == 2
 
 
+  test "file whose end browser never tells holds nobody, and page that never rests is refused":
+    # Browser tells end of script of worker, and of page inside page, to each of them alone.
+    writeFile(FOLDER / "framed.html", "<!DOCTYPE html><p>Framed</p>")
+    var host = hostWith("working", """<iframe sandbox src="framed.html"></iframe><script>
+      new Worker(URL.createObjectURL(new Blob(["postMessage(1)"]))).onmessage = () => {};
+    </script>""")
+    host.seconds = 20
+    check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+
+    # Each file that came asks for next one here, so browser always has something to tell.
+    host = hostWith("restless", """<script>
+      const ask = () => {
+        const script = document.createElement("script");
+        script.src = "empty.js";
+        script.onload = ask;
+        document.head.append(script);
+      };
+      ask();
+    </script>""")
+    writeFile(FOLDER / "empty.js", "")
+    host.seconds = 3
+    check "must come to rest within `3`" in told(PATH_PROBES, host)
+
+
   test "page reads language, zone of time and screen that no machine changes":
     let
       names = ["LANG", "LANGUAGE", "LC_ALL", "TZ"]
