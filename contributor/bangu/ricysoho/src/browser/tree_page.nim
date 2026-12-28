@@ -173,7 +173,12 @@ type
 
 
 const  # lo stodi pe le papri
-  BYTES_PIECE = 400  ## le ni pa spisa poi le genturfa'i cu cpacu ke'a cu clani
+  BYTES_PIECE = 400
+    ## le ni pa spisa poi le genturfa'i cu cpacu ke'a cu clani
+    ##   .i pa cnino lerfu cu denpa su'e pa spisa
+    ##   .i lo spisa poi zmadu lo ka clani cu jmina lo temci le nu denpa
+    ##   .i lo spisa poi mleca lo ka clani cu jmina lo temci le nu tcidu ro spisa po'o
+    ##   .i ro le namcu poi jdice cu zvati la'o gy. PROVENANCE.md .gy.
   MARGIN_NEAR = "900px 0px"  ## le ni le papri cu pixra lo jufra poi na ca'o se viska
   PIECES_WHOLE = 2
     ## lo ni pa ju'agri cu se tcidu gi'e na se pixra
@@ -181,7 +186,12 @@ const  # lo stodi pe le papri
     ##       se tcidu
     ##   .i se ki'u bo le pu tricu be pa tordu ju'agri cu stali ca ro nu ciska
   PARTS_AT_ONCE = 2  ## lo ni lo cnino jufra cu se pixra secau lo nu denpa le nu jibni
-  FRAMES_JUMP = 3  ## lo ni le papri cu muvdu so'o roi ca lo nu muvdu pa srera
+  FRAMES_JUMP_MOST = 30
+    ## lo ni le papri cu ka'e muvdu za'u re'u ca lo nu muvdu pa srera
+    ##   .i ro nu muvdu cu ka'e rinka lo nu pa cnino jufra cu se pixra gi'e galfi le stuzi
+    ##   .i le papri cu sisti ca lo nu le srera cu stali
+    ##   .i 30 nu jarco cu nitcu lo xadba be pa snidu
+    ##   .i ba bo le prenu ka'e jinvi lo du'u le papri cu fanta lo nu ri muvdu
   SLACK_FOLLOWED = 80.0
     ## lo ni le fanmo be le tricu cu ka'e cnita le canko gi'e se jinvi lo du'u se viska
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le cmene be le se ralte be lo nu cuxna le bangu
@@ -1303,7 +1313,8 @@ proc languageFirst(): Language =
 proc jumped() {.async.} =
   ## muvdu le bavla'i srera
   ##   .i lo nu pixra lo jufra poi jibni cu galfi le stuzi be le srera
-  ##   .i se ki'u bo le papri cu rapli lo nu muvdu to `FRAMES_JUMP` toi
+  ##   .i se ki'u bo le papri cu rapli lo nu muvdu ca'o lo nu le srera cu cliva le stuzi be vo'a to
+  ##       `FRAMES_JUMP_MOST` toi
   var hosts: seq[JsObject]
   for id in STATE.order:
     for k in 0 ..< paragraph(id).hosts.len:
@@ -1315,9 +1326,11 @@ proc jumped() {.async.} =
   options["block"] = cstring("center")
   let host = hosts[STATE.at_error]
   inc STATE.at_error
-  for n in 0 ..< FRAMES_JUMP:
+  for n in 0 ..< FRAMES_JUMP_MOST:
     host.scrollIntoView(options)
+    let top = host.rect.top.to(float)
     await nextFrame()
+    if abs(host.rect.top.to(float) - top) < 1: break  # secau pa `pixel` poi mulno
 
 
 proc offered(name, text: cstring) =
