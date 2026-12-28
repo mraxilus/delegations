@@ -6243,28 +6243,11 @@ one such number (`states.rank`).
 slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `test_rises.nim`,
 `test_passages.nim` and `test_field.nim` add it too, and link nothing of the engine.
 
-**`tests/probes.nim` does once what somebody waits for, and `koch check-costs` counts it.** A change
-that makes one of them dearer than `main` fails, unless its commit says what the cost buys. The count
-takes 36 s. Counted 2026-12-28, at gcc 13 and `-d:release`:
-
-| What somebody waits for | Instructions |
-| --- | ---: |
-| the whole map of the Explorer, once a move has landed | 0.4 million |
-| the close drawing, once a move is clicked | 0.1 million |
-| one pose of a couple who hold both hands above | 11 million |
-| two seconds of one arm, off every source | 4 million |
-| five seconds of a band, read forth and back | 9 million |
-| one packet of a band, on the page that records | 8 thousand |
-
-- Cost: the match of a film to its song stays out, since it needs half a minute of sound. So a change
-  that makes it slower is seen by hand alone.
-- Cost: whole plays and maps of the couple stay out as well, since each one takes minutes.
-
-**`suites/test_callers.nim` builds the window of all sources as an outside program does.** The suite
-`test_poses` imports what that module keeps private, so it cannot see a name that no caller has. A
-message inside a generic routine looks its names up where the caller stands. Two such messages kept
-every caller but the suite from building. Verified by the law "caller who sees exported names alone
-tells window every source, and settles it".
+**`suites/test_callers.nim` builds the window of all sources as an outside program does.** The
+suite `test_poses` imports what that module keeps private, so it cannot see a name that no caller
+has. A message inside a generic routine looks its names up where the caller stands. So it names
+locals alone. Verified by the law "caller who sees exported names alone tells window every source,
+and settles it".
 
 **`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
 two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
@@ -6438,6 +6421,25 @@ recording, and the law of hands above stands the kept answer.
 Both figures come from four cores of a Linux amd64 container with Nim 2.4.0, on 2026-12-12. Each is
 the run of that law alone by name, less the time that its binary takes with no law named. That time
 is 0.2 s for `test_suites.nim` and 0.004 s for `test_rigid.nim`.
+
+## Probes
+
+**`tests/probes.nim` does once what somebody waits for, and `koch check-costs` counts it.** A
+change that makes one of them dearer than `main` fails, unless its commit says what the cost buys.
+The count takes 36 s. Counted 2026-12-28, at gcc 13 and `-d:release`:
+
+| What somebody waits for | Instructions |
+| --- | ---: |
+| the whole map of the Explorer, once a move has landed | 0.4 million |
+| the close drawing, once a move is clicked | 0.1 million |
+| one pose of a couple who hold both hands above | 11 million |
+| two seconds of one arm, off every source | 4 million |
+| five seconds of a band, read forth and back | 9 million |
+| one packet of a band, on the page that records | 8 thousand |
+
+- Cost: the match of a film to its song stays out, since it needs half a minute of sound. So a change
+  that makes it slower is seen by hand alone.
+- Cost: whole plays and maps of the couple stay out as well, since each one takes minutes.
 
 ## Figures
 
