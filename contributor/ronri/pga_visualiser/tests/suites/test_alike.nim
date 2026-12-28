@@ -144,6 +144,21 @@ suite "Alike":
     check script.states ==
       @[(name: "open", is_moving: false, foot: Inf), ("diagnostics", true, Inf)]
     check script.wordsAlone == @["vsync"]
+    check "state\tlist\tabove 224\n".states == @[(name: "list", is_moving: false, foot: 224.0)]
+
+
+  test "a state that stops at a height is held above it, and never to nothing":
+    let
+      page = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "two")
+      under = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "other")
+      above = textAt(14.0, 100.0, "other") & textAt(14.0, 300.0, "two")
+    func found(window: string, foot: float): int =
+      ## Count what comparison finds between page and window down to `foot`.
+      compareState(page, window, is_moving = false, alone = @[], foot).len
+    check found(under, 224.0) == 0
+    check found(under, Inf) > 0
+    check found(above, 224.0) > 0
+    check found(page, 50.0) > 0
 
 
   test "the shape of the pointer is held, though it has no place":
