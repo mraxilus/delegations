@@ -709,7 +709,7 @@ proc checkCost() =
   ended "Cost of frame stays in view beside each fault"
 
   # Walk controls as keyboard does, forwards and back, and see that panel never covers one.
-  let controls = all("input, button, summary")
+  let controls = all("a, input, button, summary")
   for control in controls & controls.reversed:
     control.focus()
     expectThat control.standsInWindow, "window shows control that has focus"
@@ -809,7 +809,14 @@ proc checkLanguage() =
 
 proc checkPath() =
   ## Hold that path stands above heading, links page of repository, and reads as title of page.
+  ##   Mark between names comes from style sheet, so text of path holds none.
   let (path, heading) = (all(".path")[0], all("h1")[0])
+  expectThat path.isShown and $path.styleOf.visibility.to(cstring) == "visible",
+    "page shows its path"
+  for name in all(".path span"):
+    expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
+  expectThat "underline" in $all(".path a")[0].styleOf.textDecorationLine.to(cstring),
+    "link of path looks as one"
   expectThat path.getBoundingClientRect().bottom.to(float) <=
     heading.getBoundingClientRect().top.to(float), "path stands above heading"
   expectThat all(".path a").mapIt($it.getAttribute("href").to(cstring)) == @[ADDRESS_REPOSITORY],
