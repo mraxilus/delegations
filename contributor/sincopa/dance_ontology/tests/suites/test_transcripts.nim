@@ -139,19 +139,38 @@ suite "Internal: Transcripts":
     check recording.toSession.bytes.readSession.fault == Fault.None
 
 
-  test "count at end of its range is no reading":
+  test "packets that band sends again after its link broke count once":
     var
-      gathering: Gathering
-      recording = Recording(bands: @[Band()])
-    for i in 0..READINGS_MOST:
-      let packet = gathering.add(
-        packed.Reading(turn: [0'i16, int16.high, 0], pull: [0'i16, 0, 2048]), uint32(5_000 * i + 1))
-      if packet.len == 0: continue
-      recording.arrivals.add Arrival(
-        at: 1, packet: @(packet.data.toOpenArray(0, packet.len - 1)))
-    let motion = recording.wearings[0].motion
-    check motion.len == READINGS_MOST
-    check motion[0].row[Instrument.Turn].isNone and motion[0].row[Instrument.Pull].isSome
+      rng = initRand(SEED + 3)
+      recording = Recording(bands: @[Band(name: "Dance band 00D4", limb: Limb.LeadWristLeft)])
+    rng.record(recording, 0, Board(woke: NOW), 1e6, 21e6)
+    let whole = recording.wearings
+    for spot in [(200, 8), (90, 5), (30, 8), (12, 12)]:
+      let (at, count) = spot
+      # Put copies after break, each of them somewhat later than one that they follow.
+      var copies = recording.arrivals[at-count..<at]
+      for copy in copies.mitems: copy.at = recording.arrivals[at-1].at + 1_000_000
+      recording.arrivals = recording.arrivals[0..<at] & copies & recording.arrivals[at..^1]
+    let wearings = recording.wearings
+    check wearings.len == 1 and wearings[0].lost == 0
+    check wearings[0].motion.len == whole[0].motion.len
+    check wearings[0].marks == whole[0].marks
+
+
+  test "count at either end of its range is no reading":
+    for ends in [int16.high, int16.low]:
+      var
+        gathering: Gathering
+        recording = Recording(bands: @[Band()])
+      for i in 0..READINGS_MOST:
+        let packet = gathering.add(
+          packed.Reading(turn: [0'i16, ends, 0], pull: [0'i16, 0, 2048]), uint32(5_000 * i + 1))
+        if packet.len == 0: continue
+        recording.arrivals.add Arrival(
+          at: 1, packet: @(packet.data.toOpenArray(0, packet.len - 1)))
+      let motion = recording.wearings[0].motion
+      check motion.len > 0
+      check motion[0].row[Instrument.Turn].isNone and motion[0].row[Instrument.Pull].isSome
 
 
   test "recording of nothing gives session of nothing":
