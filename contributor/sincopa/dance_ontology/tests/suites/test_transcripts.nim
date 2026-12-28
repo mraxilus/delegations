@@ -1,0 +1,159 @@
+## Hold session of bands to what their boards read, through packets, radio that waits, and file.
+
+{.experimental: "strictFuncs".}
+
+import std/[options, random, strutils, unittest]
+
+import ../../boards/gathering except Reading
+import ../../capture/transcripts
+import ../../capture/motions except Limb
+from ../../capture/packets as packed import nil
+
+
+const
+  SEED = 2064
+  SECONDS = 60  ## Record so long.
+  STEP_READING = 5_000.0  ## Read motion each so many microseconds of board.
+  NOW = 1_798_437_600_000_000.0  ## Hold microseconds at some moment of 2026.
+  WAIT_LEAST = 6_000.0  ## Let radio take so many microseconds at least.
+
+
+type Board = object  #  Define board as it is, whatever recorder learns of it.
+  woke: float  ## Hold microseconds on clock of recorder at which it woke.
+  excess: float  ## Hold how much faster its crystal runs than clock of recorder.
+
+
+func countsAt(tick: float, k: int): int16 =
+  ## Say what instrument counts along one axis at tick: slow way that anybody can work out again.
+  let phase = int64(tick / 1000.0) * int64(k + 2)
+  int16(abs(phase mod 12_000 - 6_000) * 3 - 9_000)
+
+
+func levelAt(tick: float): byte = byte(40 + int64(tick / 10_000.0) mod 100)
+  ## Say how loud room is at tick.
+
+
+proc record(
+  rng: var Rand; recording: var Recording; band: int; board: Board; start, stop: float
+) =
+  ## Let board read from one moment of recorder to other, and radio bring its packets late.
+  var
+    gathering: Gathering
+    tick = start
+    free = 0.0
+    next_level = start + 3_000.0
+  func toRecorder(tick: float): float = board.woke + tick / (1.0 + board.excess)
+  while tick < stop:
+    if tick >= next_level:
+      gathering.add(levelAt(next_level), uint32(int64(next_level)))
+      next_level += 10_000.0
+    let reading = packed.Reading(
+      turn: [countsAt(tick, 0), countsAt(tick, 1), countsAt(tick, 2)],
+      pull: [countsAt(tick, 3), countsAt(tick, 4), countsAt(tick, 5)])
+    let packet = gathering.add(reading, uint32(int64(tick)))
+    if packet.len > 0:
+      # Radio takes packet once it is free: mostly soon, and at times seconds late.
+      let ready = toRecorder(tick - STEP_READING)
+      free = max(free, ready + WAIT_LEAST + rng.rand(0.0..25_000.0))
+      if rng.rand(1.0) < 0.004: free += rng.rand(0.0..3_000_000.0)
+      recording.arrivals.add Arrival(
+        band: band, at: uint64(free), packet: @(packet.data.toOpenArray(0, packet.len - 1)))
+    tick += STEP_READING
+
+
+func bytes(text: string): seq[byte] = @(text.toOpenArrayByte(0, text.high))
+  ## Get text as bytes that reader takes.
+
+
+proc recorded(rng: var Rand): tuple[recording: Recording, boards: seq[Board]] =
+  ## Record two bands, whose clocks run apart.
+  result.boards = @[
+    Board(woke: NOW - 5e6, excess: 60e-6), Board(woke: NOW - 2_700e6, excess: -45e-6)]
+  result.recording.bands = @[
+    Band(name: "Dance band 00A1", limb: Limb.LeadLeft),
+    Band(name: "Dance band 00B2", limb: Limb.FollowRight)]
+  for band, board in result.boards:
+    let start = NOW - board.woke
+    rng.record(result.recording, band, board, start, start + float(SECONDS) * 1e6)
+
+
+suite "Internal: Transcripts":
+  test "session gives each reading of board, at its moment, however radio waited":
+    var rng = initRand(SEED)
+    let
+      (recording, boards) = rng.recorded
+      opened = recording.toSession.bytes.readSession
+      nought = float(recording.arrivals[0].at)
+    check opened.fault == Fault.None
+    check opened.session.len == 4
+    for band, board in boards:
+      let motion = toStream[Instrument, 3](opened.session, 2 * band)
+      check motion.isSome
+      check motion.get.len > SECONDS * 200 - 2 * READINGS_MOST
+      var worst = 0.0
+      for i in 0..<motion.get.len:
+        let
+          sample = motion.get[i]
+          tick = float(int64(sample.at)) / 1000.0
+          turn = packed.toTurn([countsAt(tick, 0), countsAt(tick, 1), countsAt(tick, 2)])
+          pull = packed.toPull([countsAt(tick, 3), countsAt(tick, 4), countsAt(tick, 5)])
+        check sample.row[Instrument.Turn].get.value == [
+          float32(turn.x), float32(turn.y), float32(turn.z)]
+        check sample.row[Instrument.Pull].get.value == [
+          float32(pull.x), float32(pull.y), float32(pull.z)]
+        let
+          truth = board.woke + tick / (1.0 + board.excess) - nought
+          got = float(int64(motion.get.clock.toSession(sample.at))) / 1000.0
+        worst = max(worst, abs(got - truth - WAIT_LEAST))
+      checkpoint "clock off by " & $worst & " microseconds at most, past least wait"
+      check worst < 1_500.0
+      let sound = toStream[Sound, 1](opened.session, 2 * band + 1)
+      check sound.isSome and sound.get.len > SECONDS * 100 - 20
+      for i in 0..<sound.get.len:
+        let sample = sound.get[i]
+        check sample.row[Sound.Loudness].get.value[0] ==
+          float32(levelAt(float(int64(sample.at)) / 1000.0))
+
+
+  test "session names each source by limb and by band":
+    var rng = initRand(SEED + 1)
+    let session = rng.recorded.recording.toSession.bytes.readSession.session
+    check "LeadLeft" in session[0].name and "00A1" in session[0].name
+    check "FollowRight" in session[3].name and "00B2" in session[3].name
+
+
+  test "band that woke anew is source of its own, and packets that never came are counted":
+    var
+      rng = initRand(SEED + 2)
+      recording = Recording(bands: @[Band(name: "Dance band 00C3", limb: Limb.LeadRight)])
+    rng.record(recording, 0, Board(woke: NOW), 1e6, 11e6)
+    let whole = recording.arrivals.len
+    for _ in 0..<5: recording.arrivals.delete 20  # Store of board ran over.
+    recording.arrivals[40].packet.setLen 9  # Packet that says nothing is lost too.
+    rng.record(recording, 0, Board(woke: NOW + 15e6), 1e6, 11e6)
+    let wearings = recording.wearings
+    check wearings.len == 2
+    check wearings[0].lost == 6 and wearings[1].lost == 0
+    check wearings[0].motion.len == (whole - 6) * READINGS_MOST
+    check wearings[1].marks.len == 2
+    check recording.toSession.bytes.readSession.fault == Fault.None
+
+
+  test "count at end of its range is no reading":
+    var
+      gathering: Gathering
+      recording = Recording(bands: @[Band()])
+    for i in 0..READINGS_MOST:
+      let packet = gathering.add(
+        packed.Reading(turn: [0'i16, int16.high, 0], pull: [0'i16, 0, 2048]), uint32(5_000 * i + 1))
+      if packet.len == 0: continue
+      recording.arrivals.add Arrival(
+        at: 1, packet: @(packet.data.toOpenArray(0, packet.len - 1)))
+    let motion = recording.wearings[0].motion
+    check motion.len == READINGS_MOST
+    check motion[0].row[Instrument.Turn].isNone and motion[0].row[Instrument.Pull].isSome
+
+
+  test "recording of nothing gives session of nothing":
+    check Recording().toSession.bytes.readSession.session.len == 0
+    check Recording(bands: @[Band()]).toSession.bytes.readSession.session.len == 0
