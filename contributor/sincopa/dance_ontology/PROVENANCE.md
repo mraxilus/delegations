@@ -15,7 +15,8 @@ Origin: built from three sources.
 - The workbook of the Architect, `ontology.partnerwork`, as a PDF that the Architect gave on
   2026-12-26. `src/dance_ontology/workbook.nim` holds it as data. The PDF names none of its tables,
   so this record calls them the vocabulary, the states, the transitions and the rotations.
-- The drawing rules of the Architect as given, held as data in `design/rules.nim`.
+- The 41 rules that the Architect gave the drawing, in the words of the project, in
+  `design/README.md`.
 - For the body simulation, the ANSUR II medians with the AAOS and NASA-STD-3000 joint ranges, in
   `simulation/rig.nim`.
 
@@ -644,10 +645,9 @@ the prose to its bounds. The older words of the page stand in no table yet (#168
 
 ## Design workbench
 
-**Rules are data, and the Reference is held to them.** The rules as given live in
-`design/rules.nim`, in the words they arrived in, and `design/README.md` quotes each one.
-`checks.nim` asserts what the rules ask of the drawing, of the single-hand turns and of the
-hand-to-hand chain.
+**The Reference is held to the rules of the drawing.** `design/README.md` says each rule once, by
+its number. `checks.nim` asserts what the rules ask of the drawing, of the single-hand turns and of
+the hand-to-hand chain.
 `checkRulings` asserts what the Reference claims. Both run between the build of its parts and
 the write, and the build refuses to write the page where a claim fails.
 
@@ -713,7 +713,7 @@ warm. So the gain is inside the spread of the whole run. Measured on 2026-12-11,
 2.1 GHz Xeon at a load of about 1.9.
 
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
-through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
+through the workbench. The pages, the checks and the rules say "manner". "Way" names clockwise
 against anticlockwise, as `wayTurn` and `nameWay` return it. Rejected: one word for both senses.
 Rejected: a rename of `Way` as well, which leaves the direction of the turn unnamed.
 
@@ -853,11 +853,9 @@ project. So that check reads neither `simulation/README.md` nor `design/README.m
 the two numbers the pages keep. `WRITTEN` names the files held, and a README joins it when it is
 written again.
 
-**The rules that `design/README.md` quotes are held to the ledger, and not to the two numbers.**
-They are the words of the Architect, so a quotation is never rewritten. A `>` quotation carries no
-prose, so neither check counts it. `test_readme.nim` holds each one to its entry in `RULES` instead,
-word for word, once each and in order. Verified by `suites/test_readme.nim`, which fails on a
-changed word, a missing rule and a missing quotation.
+**The rules of the drawing are prose of the project too, so the two numbers hold them.** A
+quotation carries no prose, so neither check counts it. `suites/test_readme.nim` refuses a line of
+the README that is marked as quoted, and asks for each rule once and in order.
 
 **The reader of Markdown is copied from the check, and not imported.** A suite compiled against the
 check of the curator would break whenever the curator changed that check. Duty 3 forbids the
@@ -899,18 +897,27 @@ the record is held by reading alone.
 ## Rules of the drawing
 
 **The checks of the workbench hold a drawing to a rule as written.**
-`design/rules.nim` holds every rule the drawing was given, in the words it arrived in, and
-`design/README.md` quotes each one. `design/checks.nim` checks each standing rule on every build and
-prints one line for it. A check verifies that a drawing follows a rule as it is written. It never
-verifies that a couple can dance what the drawing shows. The Architect trusts only a cell of the
-Reference that is kept, modelled and confirmed, and `CONFIRMED` in `design/reference_page.nim`
-names each one.
+`design/README.md` says every rule the drawing was given. `design/checks.nim` checks each standing
+rule on every build and prints one line for it. A check verifies that a drawing follows a rule as it
+is written. It never verifies that a couple can dance what the drawing shows. The Architect trusts
+only a cell of the Reference that is kept, modelled and confirmed, and `CONFIRMED` in
+`design/reference_page.nim` names each one.
 
 **A rule that is implemented and not checked stops being true, so each rule drawn has a check.** A
 check names its rules in a comment in `checks.nim` that opens `Check rule`. Nothing in the workbench
-checks rules 36 to 40, and the simulation reports in their words. `tests/suites/test_readme.nim`
-holds every quotation in the README to `RULES` word for word, so the two copies cannot drift. The
-checks do not quote `RULES`, because their printed lines say what was measured.
+checks rules 36 to 40, and the simulation reports in their words. The README names the checks of
+each rule, and `tests/suites/test_readme.nim` holds that list to the comments of `checks.nim`, both
+ways. The law fails where one of the two drops a rule that the other names.
+
+**The README states each rule, in the words of the project, and this record says how the drawing
+follows it.** The README quotes nobody (#1549). The words as they arrived stand in git, in
+`design/rules.nim` at commit `89a550f77`. Rejected: a constant that holds the rules, since no
+program reads them. Cost: a paraphrase can lose a condition that the words had, and only a reader
+who opens that commit sees it.
+
+Two comments of `simulation/rigid.nim` still quote the Architect, on arms that pass through bodies
+and on hands that rest. A change of that file moves the stamp of the physics, which each recording
+carries. So they go with the next change of the physics.
 
 **A moving picture is checked where it is drawn, and not only at its frames (rule 1).** A browser
 blends two frames point by point. So two frames that disagree about which side of a body a line
@@ -966,17 +973,21 @@ for a high lock, against the back way of rule 6, which the Architect retired.
 **Above takes no lock and no wrap, and its line passes over the body (rule 8).** Above is over the
 head, so from overhead nothing is under it, and `reachStraight` draws its line straight. Verified by
 `checkRules` for that half. No figure moves out of above, so nothing holds where above may go
-next. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
-words of the rule.
+next. Assumed: the upper wrap of rule 8 is the high wrap. That is a reading, and not the words of
+the rule.
 
 **A connection is drawn in the colours of its two hands, which meet at its middle (rule 9).** So the
-line says which named hands are joined, where two marks at node size could not. The half of the
-lead is in the deep shade, so the line says which end is the lead's when both hands share a hue.
-Verified by `checkRules`.
+line says which named hands are joined, where two marks at node size could not. The half of the lead
+is in the deep shade, so the line says which end is the lead's when both hands share a hue.
+`checkRules` finds both colours in a figure. Nothing reads off a figure that they meet at its
+middle.
 
-**Every level is a height (rule 36).** Low is below the shoulder, high is above it, and above is
-over the head. Which arm lies over which is part of what a wrap is (rule 38), and not part of the
-level. Assumed, and read by the simulation rather than by the workbench.
+**Every level is a height (rule 36).** Low is below the shoulders. High is above them and below the
+top of the head, and above is over that. Which arm lies over which is part of what a wrap is (rule
+38), and not part of the level. Assumed, and read by the simulation rather than by the workbench.
+
+The older simulation offers its high at 1.40 to 1.50 m, with the top of its head at 1.69 m
+(`simulation/rig.nim`). So it covers the lower third of high alone.
 
 **Rules 10 to 14 name a rotation page that the workbench does not draw.** Where a later rule
 replaces one of them, the README says which. Rule 11 stands on the single-hand turns of the
@@ -2292,6 +2303,23 @@ carries a way that turns negative (`TURNS_PLANNED`). The laws of `tests/test_rig
 ways of the single holds held above, walked alone (`simulation/answers.json`). The report prints
 how far the walk carries each way, and no law reads its numbers.
 
+**On the Claude host, a layer over the view takes the drag and the wheel** (`rig_view.surfaceDrag`).
+The host reads back each canvas that it finds under a press, which can hold a frame
+(`CONTRIBUTOR.md`, Pages and assets). It finds none that takes no pointer event. Off the host, the
+canvas takes them itself, since nothing reads it there.
+
+The layer lets no text be selected from it, as a canvas starts no selection. Without that, a drag
+that leaves the view selects the text beside it. The browser then takes the next drag for a drag of
+that text, and the view never lets go.
+
+Verified by `tools/drive/drags.ts`, which `drive` runs with a real mouse and a finger, with a
+stand-in `window.claude` and without. What the layer saves here is unmeasured. At rest, the page
+looks the same as without it, on both, at 390 and 1280 px. That is by a probe outside the tree in
+Chromium 159, 2026-12-26.
+
+The canvases of the cards keep their pointer events, since none of them takes a drag. Cost: on the
+host, a right click on the view offers no image to save. That is inferred.
+
 ## Against the floor
 
 **Against the floor, which is the Architect's.** The floor says that everything gets a whole turn
@@ -3022,9 +3050,10 @@ showed it.
 **A wrap and a lock are turns below the head, and nothing in the code names them.** A connection
 held low or high winds round the body as its dancer turns. The turn ends where the arm runs out.
 
-One pair turns 338 to 529 degrees low, and 330 to 510 high. The cross-name chain turns 386 low, and
-326 to 338 high. The same-name chain turns 158 to 173 low, and 184 to 330 high. Each figure is the
-range over both dancers and both ways, on 2026-12-25.
+One pair turns 334 to 525 degrees low. High it turns 390 degrees or more, and under one of its eight
+turns it went all 1,080 that were asked. The cross-name chain turns 386 low, and 338 to 341 high.
+The same-name chain turns 176 to 214 low, and 146 to 514 high. Each figure is the range over both
+dancers and both ways, on 2026-12-26.
 
 Such a turn is searched from six stills, and the furthest route is kept (`turn.isBetter`). A
 turn that ends short can have set off on the side where the arm runs out sooner. From one still, one
@@ -3064,6 +3093,8 @@ pain). Each item below gives a refusal, its reason and its ruling. The laws that
 - **The elbows of one dancer past each other, or an arm on the own other upper arm.** Own arms cross
   at the hands or the forearms (#375, 2026-10-04). The arms of two partners are free of this. Held
   by "own arms cross below elbow alone, and elbows keep their order".
+- **A hand that climbs the own back** (2026-12-26). The Architect called four pictures of it
+  painful. Comfort and pain gives the end that refuses it, and the laws that hold it.
 - **An arm in a face**, of either dancer. An arm that rests on a face is clear of it (#375,
   2026-10-08). Held by "no arm goes into any face", which holds the size and the place of the face
   first.
@@ -3138,8 +3169,8 @@ one moment short of it, as Limits of the couple model says.
 **What the model does not refuse yet:**
 
 - **Left to left held low, past half a turn into the wrap or a whole turn into the lock.** Further
-  is uncomfortable, though no joint ends there (#440, 2026-10-04). The model goes on to 0.94 and
-  1.47 of a turn. It has no stop by comfort (#601), so the test of it is skipped, and prints both
+  is uncomfortable, though no joint ends there (#440, 2026-10-04). The model goes on to 0.93 and
+  1.46 of a turn. It has no stop by comfort (#601), so the test of it is skipped, and prints both
   figures. A law of `tests/test_couple.nim` still asks more than 0.85 of that wrap, and changes with
   #601. It is "connection held low or high winds round body, past wrap and as far as lock".
 - **The arms low behind the back that the ruled edge refuses.** On #611 the adults decide in the
@@ -3150,8 +3181,15 @@ one moment short of it, as Limits of the couple model says.
 - **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
   past the wrist, and the fingertips are at 0.175 m.
 - **The way into a lock, and the shape of a high one** (#375, item 6). Two rulings disagree on the
-  shape, and #796 holds the decision. Four turns held high end with the wrist of a held arm behind
-  the own neck. It lies 0.10 m behind in three, and 0.37 m where the lead turns the same-name chain.
+  shape, and #796 holds the decision.
+- **A hand that comes behind the own neck from above, over the own shoulder.** No state asks for it,
+  and no end refuses it. The Architect decides whether such an arm hurts (#796).
+  - Four turns of one pair held high end so, with the joined hands 14 to 15 cm behind the middle of
+    the head.
+  - In 15 states, the pose that the map judges by holds a joined hand there. In seven of them, no
+    other pose that the map keeps is at ease. High reaches up to the top of the head, so an open arm
+    can go over the own shoulder to a partner behind. Both are measured 2026-12-26 by probes outside
+    the tree.
 - **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
   back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
 - **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
@@ -3477,6 +3515,32 @@ lay up to 5.5 degrees past the clinic, and random poses had not shown it. The la
 further than clinic lets it, whichever way it points" reads the end in every direction, one degree
 apart.
 
+**A hand behind the own back goes no higher than 19 cm under the shoulder** (`limits.climb`). The
+shoulder is turned in and drawn back at once there, so it hurts inside the end of each. The two
+dances carry a wrist up to 24 cm under the shoulder. The Architect called four pictures painful on
+2026-12-26, and the lowest wrist behind a back in them is 14 cm under. The end stands midway, so it
+is a choice between the two and not measured.
+
+It counts as an end of the roll. The solver keeps its margin from it too, so it stands a hand no
+higher than about 22 cm under. Cost: the highest hand of the dances has only 1 to 2 cm to spare.
+
+The end gives way as the wrist comes ahead or outside the shoulder, or as the elbow leaves its place
+low and behind. So a hand on the own shoulder, across the own front or over the head never meets it.
+Verified by the law "hand climbs own back as high as dances take it, and never as high as it hurts".
+The law "hand that climbs own back is refused by its joint, and by solver, on either arm" holds the
+solver to it.
+
+- Rejected: a bound on the rise of the forearm. The solver then drew the elbow 50 degrees back, kept
+  the forearm level and bent the wrist up. So the hand still came between the shoulder blades.
+- Rejected: a tighter end of the roll alone. The six arms of the pictures keep 22 to 39 degrees of
+  roll there. The locks in the poses that the map keeps have 31 to 62, and half of them under 36.
+  Read by `limits.rollInside` over 216 locked arms, 2026-12-26.
+- Cost: both dances settle into other poses, though no arm in them comes near this end. A try of the
+  solver meets the end on its way, so the next moments start elsewhere. In Duck, no value of a pose
+  differs by more than 0.001. In Stroll, 380 of the 1,801 moments differ by more than 0.01, and
+  none by more than 0.072. Read by a probe that plays both dances with and without the end,
+  2026-12-26.
+
 **The elbow folds to 150 degrees** (`limits.BEND_UPPER`). AAOS gives 150. The middle of the 5th and
 the 95th percentile of men in NASA-STD-3000, Figure 3.3.2.3.1-1, is 150 too. A hand on its own
 shoulder needs 148, and the film shows one there.
@@ -3571,6 +3635,206 @@ use in research and commercial projects worldwide". The site of the database did
 
 The database asks for these thanks: "The data used in this project was obtained from
 mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+
+## Map of states
+
+**The couple model tries each state that a couple can hold, so that nobody has to check each one by
+hand** (`couple/map.nim`, #1405). `couple/states.md` gives what it says of each. A state is a hold,
+the height of each connection, the facing at a half turn, and how each held arm lies. There are 152
+of them, with a mirror twin and an exchange of the two dancers counted once. Which connection lies
+over the other is no part of a state, though rules 13 and 38 speak of it.
+
+**Each state carries a name in the form that the sheet of the Architect uses** (`states.name`), as
+`L-Lock-Low–to–l`. A capital names an arm of the lead. The list of states on that sheet has no
+column for the facing, or for the height of a connection whose arms have no modifier. So the map
+puts both behind the name. The list leaves out 24 of the 152 states, as `L–to–r and
+R-Lock-Low–to–l-lock-low`, and the same form names them.
+Verified by the law "state is named as sheet of Architect names it, with facing behind".
+
+**The level of a connection is read off the joints of the couple** (`ask.level`). The Architect
+gives the two bounds, the shoulders and the top of the head (2026-12-26). In the couple of the map
+these are at 1.40 and 1.69 m. So a state that is named above keeps its hands over the heads at each
+facing, Face-to-face too. Verified by the law "joined hands are as high as name of state says, by
+joints, at each facing".
+
+A turn of the Reference that is led over the heads still brings the hands down Face-to-face, as the
+Architect ruled of A09. Couples do both. In each social dance, some joined hands are over the heads
+while the couple are Face-to-face, up to 1.80 m high.
+
+- Rejected: let a state above rest its hands between the couple there. They are low then, so the
+  name of the state is false.
+- Where the two dancers differ in size, the shorter one sets both bounds, since hands that go over a
+  head go over that one first. Cost: in the two social dances, 117 connections near a half turn are
+  above by the shorter dancer, and high by the taller one. The Architect can still overturn it
+  (#1405D9).
+- Rejected: hold high to 1.38 to 1.52 m. The top of the head bounds it, and not the neck. In the
+  narrow band, the same-name pair held high Back-to-back was refused, and it stands at ease.
+
+**How far an arm goes round its own body says how it lies, and no picture is judged by eye**
+(`states.round`). The partner stands straight ahead or straight behind at a half turn. An open arm
+goes there by the short way, a quarter of the way round. A wound arm goes the other way, which is
+three quarters. With the partner behind, that is a wrap. With the partner ahead, it is a lock where
+it is held low.
+
+**An arm behind the own neck is no state** (`states.isBehindNeck`). A connection held high would lie
+there where the sheet has its high lock, whose hand lies on the own shoulder instead (rule 37). The
+Architect called such an arm painful where the hand climbs the own back to get there (2026-12-26).
+From above, with the elbow up, the couple model finds a pose for it. But nobody lets an arm wrap
+behind the own head (#130). That ruling speaks of a wrap, so to read it for each arm held high is an
+inference.
+
+Verified by the law "no state asks for arm behind own neck, and half turn that would ask for one
+leads nowhere". The law reads what a state asks for, and not where an arm of a pose lies.
+
+So a half turn changes each arm of the dancer who turns by a half. The state that it leads to
+follows from that count alone. Rule 40 gives a wrap by half a turn to one side, and a lock by a
+whole turn to the other. The count gives both. Verified by the law "left to left held low wraps by
+half turn one way, and locks by whole turn other way". Each law of this section stands in
+`tests/test_states.nim`.
+
+Rule 40 speaks of left to left held low alone. That the count holds for each other hold and height
+is expected, since the bodies are the same.
+
+**The map asks for no state past the ends that the rulings give.** No chain goes past its swan (rule
+30), and no dancer has two modifiers (rule 39). No arm goes past its wrap or its lock. The ruling on
+that speaks of the follow under left to left at the waist (#440), and the map takes it for every
+arm. So the map cannot say whether such a state would stand.
+
+**The way that a dancer turns decides between a wrap and a lock, and not the size of the turn.** By
+half a turn to the other side, the held arm goes straight back to the partner, and is open.
+`rotation.modifier` reads the size alone, so it calls that arm a wrap. Both readings give the two
+turns of rule 40. The Architect rules which one the drawings follow (#796).
+
+**A state stands where the solver finds a pose that keeps every limit.** Its search lays both arms
+round the bodies as the state asks, in 40 ways. Below the head, the state that is hardest to find
+comes out of 30 of 200 ways. So 40 ways miss it in 2 searches of 1,000. Where none of the 40 gave a
+pose, 1,000 more gave none either. Measured 2026-12-26 by a probe outside the tree.
+
+An open arm that is held high goes to a partner behind in one of two ways. It goes straight out to
+the side, or the hand comes over the own shoulder with the elbow up. Half of the 40 ways start so.
+Rejected: start each arm round the body with its elbow low. The hand then climbs the own back, and
+one state came out of 3 of 200 ways.
+
+**The map asks the solver for room, and not only for a pose** (`Guide.wider`, `states.WIDER`). The
+solver keeps each joint 6 degrees inside its end, and is content there. So a pose that presses a
+joint shows nothing of the room that its state allows. Where each pose of a state is pressed, the
+map asks again with a margin of 10 degrees. The solver may give 2 of them, so 8 are left.
+
+Rejected: call a state near an end where the plain search leaves less than 8. It says so of states
+that have a pose with room. Verified by the law "state is called near end only
+where solver, asked for more room, finds no pose with it". No dance asks for the wider margin, so
+each one settles as before.
+
+**The pose with the most room decides what the map says, and it is always kept** (`states.stands`).
+The map keeps six poses of each state, for the walks. Rejected: the six easiest ones. The easiest
+pose of a state can press a joint while another one clears it. So a state then reads as pressed at
+the half turn, though a pose with room was found. Verified by the law "map keeps
+pose with most room that its search finds, and not easiest ones alone".
+
+**Each dancer may stand up to 30 degrees off the half turn** (`states.standOff`). The hips stand
+just where the solver is told. So at an exact half turn, the waist takes what a dancer would do with
+the feet. At exact half turns, 14 states are refused. With the feet free none is, and one is near an
+end. The next facing is nearer from 45 degrees on.
+
+| Verdict | One connection wound round both dancers | Every other state |
+| --- | --- | --- |
+| At ease at the exact half turn | 20 | 118 |
+| At ease 15 or 30 degrees off it | 11 | 2 |
+| Near an end | 1 | 0 |
+| Refused | 0 | 0 |
+
+**The one state near an end stands Face-to-face**: `L-Lock-Low–to–l-lock-low and R–to–r above`. Its
+best pose leaves 6 degrees. The 16 ways at each facing miss it, so 84 more are tried before a state
+is refused. Verified by the law "couple stand at ease in each state, but in one with two low locks".
+
+**A half turn that stops short of a state can still show a pose of it** (`map.seek`). No way of
+laying the arms out from nothing finds the same-name swan Back-to-back. The half turn toward it
+stops 4 degrees short, and its last poses give one at ease, with a dancer 30 degrees off. So a state
+is refused only once those poses were tried too.
+
+The room of the states runs on past the mark of 8 degrees with no gap (`states.NEAR`). So the room
+says more than the word.
+
+**A half turn is walked from the poses of its state, and must arrive in the state that the count
+gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
+poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
+150 half turns, 129 are danced whole. Of the other 21, 19 lead to or from a state with no pose at
+the exact half turn.
+
+Verified by the law "half turn that is danced whole goes from state to state that count gives, clear
+all way". It reads both ends and each moment, lifts too.
+
+**A chain comes into a swan only where the hands come down on the way, and are then lifted again**
+(`lift.dipped`). With the hands over the heads throughout, none of 18 starts gave a route from a
+diamond into a swan. The Architect ruled so of A09: the swan may be reached only as the arms come
+down. So such a turn rests the hands lower while the couple are Face-to-face, and raises them there
+with both dancers still. The cross-name swan is reached so.
+
+In the same-name swan, that lift winds the connection which the ruling keeps straight (#375). Ten
+straight ways to two poses that stand there were tried, and each broke. So the map does not call
+that swan reached, and nothing proves that no way leads there.
+
+**A state is in reach where a chain of half turns leads to it, each one joined to the next**
+(`map.reach`). In 59 states, the two connections lie over each other in more ways than one. A turn
+that arrives one way is never joined to a turn that leaves from another. Where no turn leads to a
+state, the search walks on from the very pose that the last turn ended in. Rejected: join the turns
+by state alone. That names states as reached that no joined chain has shown.
+
+The half turns reach 137 of the 138 states that stand at the exact half turn. They start where a
+couple can take hands: each arm is open, and a chain is wound half a turn at most. The one that is
+left is the same-name swan, Face-to-face. Verified by the law "half turns reach each state that
+stands, from those where every arm is open".
+
+The other 14 states stand off the half turn alone, and a half turn ends at an exact one. So no half
+turn was asked to end there.
+
+**Two other measures agree with the map, and each says less than it seems to.**
+
+- **Two real dances.** Each moment within 30 degrees of a half turn is read again, from its pose
+  alone. The 572 moments name 29 states. Each one is at ease in the map, and within reach. In 7
+  moments the hands are on their way over a head, and name no state.
+
+  The holds and their order come from film. The poses come from the same solver, under the same
+  limits. Only 6 of the 29 have an arm wound, and none has a connection wound round both dancers.
+  The dances say nothing of the other 123 states. Verified by the law "each state that two social
+  dances pass through is at ease, and within reach".
+- **The still cards of the Reference.** Each card is held above. At a half turn, its state stands,
+  and at a quarter turn, both states beside it do. The same solver stands them. So this holds the
+  list of states to the cards, and says nothing of a hold low or high. Verified by the law "each
+  still card of Reference, held above, is state that stands, or lies between two".
+
+**A free hand keeps no state from standing.** In each of the 38 states of one connection, each free
+hand comes to the waist and the torso of either dancer. Where it misses a place higher up, the
+report names it. Verified by the law "each free hand comes to
+waist and torso of either dancer, in each state of one connection".
+
+**The laws judge the map by measures of their own.** Off the points of a pose, they read the height
+of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
+law holds the report to the map, to the last word.
+
+Fourteen breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one.
+One counted a turn the other way. One let the hands of a state above come down Face-to-face, and one
+kept them up on each turn into a swan. One kept the easiest poses alone. One let the lift refuse
+nothing, and one let it jump. The others looked at no height, no arm, no arrival, no stance, no
+stop, no room, no pose off the half turn and no crossing.
+
+**What the map does not say:**
+
+- **Whether a high lock stands.** A high lock folds the arm at the elbow, with the hand on top of
+  the own shoulder (rule 41). It goes round nothing, so no count finds it, and the map tries none.
+- **That a half turn is easy on its way.** Of the 129 danced whole, 80 press some joint to within
+  8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
+  easiest one. Measured 2026-12-26 by a probe outside the tree.
+- **How a couple changes height.** Each state is reached at its own heights. A probe outside the
+  tree raised one hand on 2026-12-25, while one dancer had the partner behind. No lock came up over
+  the heads, and some wraps did. That agrees with rules 8 and 37, and no law holds it yet.
+- **How a free hand comes to its place**, or that a turn leaves it there.
+- **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
+
+Rejected: threads for the map. It takes about a minute on one core, and the engine of `simulation/`
+has a routine for every core at once. That module brings the whole engine with it, and a copy in
+`couple/` would have to be named in it. A change to any file of `simulation/` asks for all its kept
+answers again, 24 min of work. Cost: `tests/test_states.nim` adds about 80 s to each check.
 
 ## Limits of the couple model
 
@@ -4777,8 +5041,10 @@ runner walks every kept sweep and both drawn walks to the numbers this container
 engine. `test_said.nim` compiles to JavaScript. `test_suites.nim` imports every other suite from
 `tests/suites/`, and each of them runs at import under its own suite name. `test_suites.nim` links
 the C archive of the engine too, through `simulation/rigid.nim`, and calls nothing in it.
+
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
-slow part and `doAssert` survives it.
+slow part and `doAssert` survives it. `test_couple.nim` and `test_states.nim` add it too, and link
+nothing of the engine.
 
 **`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
 two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
@@ -5870,8 +6136,8 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
 **Open in the workbench, and on the side of the Architect.** Each one waits on a ruling, and the
 workbench draws the current reading meanwhile.
 
-- **Whether the "upper wrap" of rule 8 is the high wrap.** It is the one reading in the ledger that
-  is not the words of a rule.
+- **Whether the upper wrap of rule 8 is the high wrap.** The drawing reads it so, and nothing
+  confirms that reading.
 - **How far round the rim `OFFSET_SLOT` sets front and back from a side.** It is a drawn convention,
   and not something the dance says.
 - **Whether an arm carried past some limit is marked at all.** Nothing on the rim counts, and the

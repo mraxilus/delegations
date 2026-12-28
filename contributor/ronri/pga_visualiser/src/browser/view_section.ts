@@ -137,10 +137,12 @@ function refreshCameraFields() {
 //   frozen UI.
 let is_capture_wanted = false;
 elementById('button-export-png').title = nimWording(Wording.TipMenuSaveImage);
-elementById('button-export-png').addEventListener('click', () => {
+elementById('button-export-png').addEventListener('click', askImage);
+
+function askImage() {
   is_capture_wanted = true;
   toast(nimWording(Wording.NoteImageCapturing));
-});
+}
 
 function captureFrameIfAsked() {
   if (!is_capture_wanted) return;

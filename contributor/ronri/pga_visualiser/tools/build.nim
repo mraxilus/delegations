@@ -22,6 +22,8 @@
 ##   | drive     | fetch font faces and browser, build page, drive it, report every check |
 ##   | desktop   | fetch SDL3 and Dear ImGui, compile desktop front-end into `binaries/`  |
 ##   | driven    | build desktop front-end, drive it through every scripted run, report   |
+##   | windows   | cross-compile window for Windows, and zip it with all that it needs    |
+##   | wine      | windows, then drive it under Wine, and compare it with page            |
 ##   | assets    | fetch vendored font faces page embeds, and verify each against its pin |
 ##   | head      | hold library's pin to head of its repository; finding where head moved |
 ##   | system    | print system packages build needs, one per line, for caller to install |
@@ -50,6 +52,7 @@
 ##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree.
 ##     It fetches SDL3 and Dear ImGui itself, and refuses to build against wrong version of either.
 ##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
+##   Cost: `windows` needs cross compiler, and `wine` needs Wine too, as `system` does not name.
 
 {.experimental: "strictFuncs".}
 
@@ -61,7 +64,9 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch, woff2]
+import ./[
+  alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch, windows, woff2
+]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -92,6 +97,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name catalogue of shown text, read for its keys and words; see `catalogue`.
   PATH_HELP_NIM = "src" / "pga_visualiser" / "help.nim"
     ## Name help tables, swept for shown text written where they are composed.
+  PATH_FINGERS_NIM = "src" / "pga_visualiser" / "fingers.nim"
+    ## Name rules of fingers, read for enums page names likewise.
   PATH_INTERACTION_NIM = "src" / "pga_visualiser" / "interaction.nim"
     ## Name gesture rules, read for enums page names beside wording's keys; see `declare`.
   PATH_SCENE_NIM = "src" / "pga_visualiser" / "scene.nim"
@@ -133,9 +140,10 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
     ##     Tabs are not listed again, so `help.HelpPath` stays their one home (Article I.4).
+  DIRECTORY_LOGS = BUILD / "logs"  ## Name directory where each of runs that go at once writes log.
   DIRECTORY_ALIKE = BUILD / "alike"
-    ## Name directory that both front ends log one script of states into, each in its own folder.
-  FRAMES_ALIKE = 40000  ## Bound window's walk of it, which ends by itself once script does.
+    ## Name directory that both front ends log scripts of states into, by scale of screen and side.
+  FRAMES_ALIKE = 40000  ## Bound window's walk of one, which ends by itself once script does.
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
     ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
   PATH_DESKTOP_BINARY = BINARIES / "pga_visualiser"
@@ -144,6 +152,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name environment variable overriding font face front-end sets its interface in.
     ##   Declared by `src/desktop/main.nim`, which says what all four are for.
     ##   Named again here rather than imported, since driver compiles no project code.
+  ENV_SCALE = "SDL_VIDEO_X11_SCALING_FACTOR"
+    ## Name environment variable that SDL takes scale of screen from, before it asks display.
   PATH_FONT_ABSENT = "/nonexistent/no-such-font-face.ttf"
     ## Name path no machine carries, so run with no font face asks same question everywhere.
   DIRECTORY_IMGUI = "dependencies" / "imgui"
@@ -186,6 +196,30 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Tag stays beside it rather than giving way to it.
     ##     `--depth 1 --branch` needs ref to fetch, and one it fetches is this commit.
     ##     Tag says where to look, commit says what must arrive.
+  BUILD_WINDOWS = BUILD / "windows"  ## Name directory that products for Windows land in.
+  PATH_WINDOWS_BINARY = BUILD_WINDOWS / "pga_visualiser" / "pga_visualiser.exe"
+    ## Name window for Windows, in folder that zip holds whole.
+  BYTES_STACK_WINDOWS = 8 * 1024 * 1024
+    ## Give window as much stack on Windows as Linux gives it, so runs there speak for both.
+    ##   Linker gives 2 MiB where none is told, which full scene overruns.
+  PATH_LICENCE = ".." / ".." / ".." / "LICENSE.md"
+    ## Name licence of repository, whose terms want its text beside each copy of program.
+  LICENCES_WINDOWS = [
+    ("dear_imgui", DIRECTORY_IMGUI / "LICENSE.txt"),
+    ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
+    ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
+    ("sdl3", DIRECTORY_SDL3 / "LICENSE.txt"),
+    ("zlib", "/usr/share/doc/libz-mingw-w64-dev/copyright"),
+  ]
+    ## List licences of parts that others wrote and that window for Windows holds, by part.
+    ##   Nim's stands beside its compiler, and each font face holds its own.
+  PACKAGES_SYSTEM_WINDOWS = [
+    ("g++-mingw-w64-x86-64-posix", "x86_64-w64-mingw32-g++", "compile the window for Windows"),
+    ("libz-mingw-w64-dev", "/usr/x86_64-w64-mingw32/lib/libz.a", "deflate pictures it writes"),
+    ("wine", "wine", "run the window for Windows on this machine"),
+  ]
+    ## List system packages `windows` and `wine` alone need, with file each gives and what for.
+    ##   Kept out of `PACKAGES_SYSTEM`, for reason `PACKAGES_SYSTEM_BIG_ENDIAN` is.
   COMMIT_IMGUI = "fd13a1e8923a0a7077b404fc36fd063b25a0c0b5"
     ## Commit that checkout must stand at, i.e. `v1.92.9b-docking-35-gfd13a1e`, MIT licence.
     ##   Pinned for reason `FONT_FACES` are.
@@ -305,8 +339,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Both are pinned to commit rather than to package manager.
     ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<declare|types|web|stretched|mockup|drive|desktop|driven|alike|assets|head|system|" &
-      "endian|clean>\n"
+      "<declare|types|web|stretched|mockup|drive|desktop|driven|windows|wine|alike|assets|head|" &
+      "system|endian|clean>\n"
     ## Hold text printed on usage error.
 
 
@@ -347,6 +381,8 @@ proc declare() =
     ("Wording", keys),
     ("FilePart", keysEnum(readFile(PATH_WORDING_NIM), "FilePart")),
     ("BackOut", keysEnum(readFile(PATH_INTERACTION_NIM), "BackOut")),
+    ("FingerLifting", keysEnum(readFile(PATH_FINGERS_NIM), "FingerLifting")),
+    ("FingerTap", keysEnum(readFile(PATH_FINGERS_NIM), "FingerTap")),
     ("Shader", keysEnum(readFile(PATH_SHADERS_NIM), "Shader")),
     ("Dialect", keysEnum(readFile(PATH_SHADERS_NIM), "Dialect")),
     ("Stage", keysEnum(readFile(PATH_SHADERS_NIM), "Stage")),
@@ -849,6 +885,21 @@ proc checkImgui() =
   checkCommit(DIRECTORY_IMGUI, COMMIT_IMGUI, "Dear ImGui")
 
 
+proc fetchSdl3() =
+  ## Clone SDL3 at pinned tag, unless checkout already stands, and hold it to its commit.
+  ##   `--depth 1` is safe here where it is not for Dear ImGui.
+  ##     Commit pinned is one tag names, which is exactly what shallow clone fetches.
+  ##     Dear ImGui's sits behind branch head, where no shallow clone reaches it.
+  if not dirExists(DIRECTORY_SDL3):
+    run(
+      "git",
+      [
+        "clone", "--depth", "1", "--branch", "release-" & VERSION_SDL3, URL_SDL3, DIRECTORY_SDL3,
+      ],
+    )
+  checkCommit(DIRECTORY_SDL3, COMMIT_SDL3, "SDL3")
+
+
 proc versionSdl3(): string =
   ## Read version `pkg-config` reports for SDL3, workspace prefix first; empty where none.
   ##   `pkg-config` rather than header read: SDL3 installs its own `.pc`.
@@ -873,9 +924,6 @@ proc sdl3() =
   ##     Build needing root is build CI cannot run unattended without granting it.
   ##     Prefix under `build/` is removed by `clean` like any other product.
   ##     Cost is `-rpath` below, since loader would not find library there otherwise.
-  ##   `--depth 1` is safe here where it is not for Dear ImGui.
-  ##     Commit pinned is one tag names, which is exactly what shallow clone fetches.
-  ##     Dear ImGui's sits behind branch head, where no shallow clone reaches it.
   ##   Costs nothing warm: already-built prefix reports pinned version, holds OpenGL by copy of
   ##       its build config, and is left alone.
   let
@@ -886,16 +934,9 @@ proc sdl3() =
   if isKept(versionSdl3(), VERSION_SDL3, is_built_here, config_kept):
     echo "Kept SDL3 ", VERSION_SDL3, ", already reported by pkg-config"
     return
-  if not dirExists(DIRECTORY_SDL3):
-    run(
-      "git",
-      [
-        "clone", "--depth", "1", "--branch", "release-" & VERSION_SDL3, URL_SDL3, DIRECTORY_SDL3,
-      ],
-    )
   # Held before cmake rather than after: build is minutes.
   #   Sources this refuses are sources none of those minutes should be spent on.
-  checkCommit(DIRECTORY_SDL3, COMMIT_SDL3, "SDL3")
+  fetchSdl3()
   # Configured fresh, since cmake keeps each probe that failed after its header arrives.
   #   Flag needs cmake 3.24, and Ubuntu 24.04 carries 3.28.
   run(
@@ -963,8 +1004,7 @@ proc desktop() =
   ##     Loader takes no relative path it can trust.
   ##     Committing one machine's layout is what CONTRIBUTOR.md forbids.
   ##   Binary is build product beside prefix it names, so pair moves or is rebuilt together.
-  ##   No `-d:release`, unlike `web`: this binary is driven and read rather than shipped.
-  ##     Every check it carries is `--drive-*` run reporting through assertions release removes.
+  ##   No `-d:release`, unlike `web` and `windows`: sampler reads stack that release drops.
   sdl3()
   checkSdl3()
   imgui()
@@ -981,148 +1021,206 @@ proc desktop() =
   echo "Wrote ", PATH_DESKTOP_BINARY, "."
 
 
-proc under(program: string; flags: openArray[string]): (string, seq[string]) =
-  ## Name command and arguments that run program, borrowing display where none is set.
+
+#[ Driven Windows ]#
+
+type Host {.pure.} = enum  ## Define system that window is built for, and driven on here.
+  Linux,
+  Windows,  ## Run it under Wine.
+
+
+proc under(program: string; flags: openArray[string]): seq[string] =
+  ## Compose command that runs program, borrowing display where none is set.
   ##   Checks are headless by nature, and machine running them may have no screen at all.
   ##   `xvfb-run -a` picks free display number rather than colliding with one in use.
-  if getEnv("DISPLAY").len > 0: (program, @flags)
-  else: ("xvfb-run", @["-a", program] & @flags)
+  result = @[program] & @flags
+  if getEnv("DISPLAY").len == 0: result = @["xvfb-run", "-a"] & result
 
 
-proc reported(flags: openArray[string]): bool =
-  ## Run desktop binary with flags, streaming what it says; report whether it passed.
-  ##   Does not raise on failure, unlike `run`.
-  ##     Caller drives every scripted run and reports all of them.
-  ##     First failure must not hide rest.
-  let
-    (command, arguments) = under(PATH_DESKTOP_BINARY, flags)
-    process = startProcess(command, args = arguments, options = {poUsePath, poParentStreams})
-    code = process.waitForExit
-  process.close
-  code == 0
+proc directoryWine(scale: string): string =
+  ## Name folder where Wine keeps system whose screen has this scale, whole, as Wine asks.
+  getCurrentDir() / BUILD_WINDOWS / "wine_" & scale
 
 
-proc tabsHelp(): seq[string] =
-  ## Ask binary which help tabs it has, one per line.
-  let
-    (command, arguments) = under(PATH_DESKTOP_BINARY, ["--help-tabs"])
-    (written, code) = execCmdEx(command & " " & arguments.quoteShellCommand)
+proc settingsWine(scale: string): seq[string] =
+  ## Give environment that Wine runs in, on screen of this scale.
+  ##   Letters past ASCII can then name files, as on Windows.
+  ##   Wine says nothing of itself, and asks for neither .NET nor browser as it starts.
+  @[
+    "WINEPREFIX=" & directoryWine(scale), "LC_ALL=C.UTF-8", "WINEDEBUG=-all",
+    "WINEDLLOVERRIDES=mscoree,mshtml=",
+  ]
+
+
+proc commandWindow(
+  host: Host; scale: string; flags: openArray[string]; settings: seq[string] = @[]
+): string =
+  ## Compose command that runs window of host on screen of this scale, with settings in its
+  ##     environment.
+  ##   Scale is always told, so verdict is same on machine whose own screen is denser.
+  let words =
+    case host
+    of Host.Linux:
+      @["env", ENV_SCALE & "=" & scale] & settings & under(PATH_DESKTOP_BINARY, flags)
+    of Host.Windows:
+      # Wine cuts window to its screen, so screen holds largest window that any run asks for.
+      @["env"] & settingsWine(scale) & settings &
+          @["xvfb-run", "-a", "-s", "-screen 0 3000x1900x24", "wine", PATH_WINDOWS_BINARY] & @flags
+  words.quoteShellCommand
+
+
+proc tabsHelp(host: Host): seq[string] =
+  ## Ask window of host which help tabs it has, one per line.
+  ##   Wine writes lines of its own among them, so line that spells no identifier is left out.
+  let (written, code) = execCmdEx(commandWindow(host, "1", ["--help-tabs"]) & " 2>/dev/null")
   if code != 0:
     raise newException(OSError, "Cannot read help tabs; got exit `" & $code & "`.")
   for line in written.splitLines:
-    if line.strip.len > 0: result.add line.strip
+    let name = line.strip
+    if name.len > 0 and name.allCharsInSet({'a'..'z', '-'}): result.add name
 
 
-proc driven() =
-  ## Drive desktop front-end through every scripted run, and report every check each runs.
-  ##   Builds first, for reason `drive` does: checks against stale binary check build nobody
-  ##   has.
+func pathLog(index: int): string = DIRECTORY_LOGS / "run_" & $index & ".txt"
+  ## Name log that run at this place of its list writes.
+
+
+proc runAtOnce(names, commands: seq[string]): seq[string] =
+  ## Run commands, as many at once as machine has cores, and give names of those that failed.
+  ##   Prints whole log of each as it ends, since lines of several would mix.
+  createDir DIRECTORY_LOGS
+  var
+    failed: seq[string]
+    commands_logged: seq[string]
+  for index, command in commands:
+    commands_logged.add command & " >" & quoteShell(pathLog(index)) & " 2>&1"
+  proc report(index: int; process: Process) =
+    ## Print log of run that ended, and keep its name where it failed.
+    echo "== ", names[index]
+    stdout.write readFile(pathLog(index))
+    if process.peekExitCode != 0: failed.add names[index]
+  discard execProcesses(commands_logged, options = {}, afterRunEvent = report)
+  failed
+
+
+proc driveAll(host: Host) =
+  ## Drive window of host through every scripted run, and report every check each runs.
   ##   Runs every scripted mode rather than one, since each drives different wiring.
   ##     No caller should have to know list.
   ##   Help is driven once per tab binary reports.
-  ##   Exit follows checks: non-zero where any failed, so one command is whole answer.
   ##   Every failure is reported before exit rather than first one raising.
   ##     Run takes seconds, and knowing which three broke beats knowing that one did.
-  ##   Fetches font faces first, for reason `drive` does.
-  ##     Front-end draws in font faces this project ships.
-  ##     Run against absent one checks nothing anybody would ship.
-  assets()
-  desktop()
-  var failed: seq[string]
-  for drive in DRIVES:
-    echo "== --drive-", drive
-    if not reported(["--hidden", "--drive-" & drive]): failed.add "drive-" & drive
-  for tab in tabsHelp():
-    echo "== --drive-help:", tab
-    if not reported(["--hidden", "--drive-help:" & tab]): failed.add "drive-help:" & tab
+  var names, commands: seq[string]
+  proc add(name: string; flags: openArray[string]; settings: seq[string] = @[]) =
+    ## Add run of window that shows nothing, for this name to report.
+    names.add name
+    commands.add commandWindow(host, "1", @["--hidden"] & @flags, settings)
+
+  for drive in DRIVES: add("--drive-" & drive, ["--drive-" & drive])
+  # Fingers make twelve gestures, and view eases to rest after each.
+  add("--drive-touch", ["--drive-touch", "--frames:1100"])
+  for tab in tabsHelp(host): add("--drive-help:" & tab, ["--drive-help:" & tab])
   # Scene at capacity, driven once, since panel's own layout is what fills first.
   #   `--fill` tops scene up before first frame, so list is longest this build can hold.
   #     So verdict about what fits under it has run to fire in.
   #   Keys drive is carrier: it asks nothing of list.
   #     So anything it reports about one is layout's doing rather than its.
-  echo "== --drive-keys, with the scene filled to capacity"
-  if not reported(["--hidden", "--fill", "--drive-keys"]): failed.add "drive-keys filled"
+  add("--drive-keys, with the scene filled to capacity", ["--fill", "--drive-keys"])
   # List itself is driven there too, since rows left out are its whole question.
-  echo "== --drive-list, with the scene filled to capacity"
-  if not reported(["--hidden", "--fill", "--drive-list", "--frames:690"]):
-    failed.add "drive-list filled"
-
+  add(
+    "--drive-list, with the scene filled to capacity", ["--fill", "--drive-list", "--frames:690"]
+  )
   # Asked for row stands thousands down list there, and full scene has no room for one more.
   for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
-    echo "== ", flag, ", with the scene filled to capacity"
-    if not reported(["--hidden", "--fill", flag, "--frames:700"]): failed.add flag & " filled"
-
+    add(flag & ", with the scene filled to capacity", ["--fill", flag, "--frames:700"])
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.
   #     So run asks same question everywhere.
   #   Interface font face alone is hidden: it is one Dear ImGui asserted on.
   #     Other three are reached through same code.
-  echo "== --drive-keys, with no font face to load"
-  putEnv(ENV_FONT, PATH_FONT_ABSENT)
-  if not reported(["--hidden", "--drive-keys"]): failed.add "drive-keys without font face"
-  delEnv(ENV_FONT)
+  add(
+    "--drive-keys, with no font face to load", ["--drive-keys"],
+    @[ENV_FONT & "=" & PATH_FONT_ABSENT],
+  )
+
+  let failed = runAtOnce(names, commands)
   if failed.len > 0:
     raise newException(OSError,
-      "Driven runs failed; got `" & $failed.len & "` -- `" & failed.join(", ") & "`.")
+      "Driven runs failed; got `" & $failed.len & "` -- `" & failed.join("`, `") & "`.")
   echo "\nEvery scripted run passed."
 
 
-proc walkWindow(): bool =
-  ## Walk script of states in window, logging each text and box; report whether run passed.
-  createDir DIRECTORY_ALIKE / "window"
-  echo "== --drive-alike"
-  reported([
-    "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE, "--drive-alike:" & DIRECTORY_ALIKE
-  ])
+proc driven() =
+  ## Drive desktop front-end through every scripted run.
+  ##   Builds first, for reason `drive` does: checks against stale binary check build nobody
+  ##   has.
+  ##   Exit follows checks: non-zero where any failed, so one command is whole answer.
+  ##   Fetches font faces first, for reason `drive` does.
+  ##     Front-end draws in font faces this project ships.
+  ##     Run against absent one checks nothing anybody would ship.
+  assets()
+  desktop()
+  driveAll(Host.Linux)
 
 
-proc walkPage() =
-  ## Walk script of states on page, logging each text and box; raise where it finds no control.
-  ##   Borrows display: page draws its scene on driver of machine there, as window does.
-  let (command, arguments) = under("node", [BUILD / "drive" / "main.js", "alike"])
-  run(command, arguments)
+func directoryAlike(scale: string): string = DIRECTORY_ALIKE / scale
+  ## Name directory that both sides log one walk at this scale of screen into.
 
 
-proc walkReady() =
-  ## Lay script where both walks read it, and drop logs of last ones.
-  removeDir DIRECTORY_ALIKE
-  createDir DIRECTORY_ALIKE
-  writeFile(DIRECTORY_ALIKE / "script.txt", SCRIPT_ALIKE)
-
-
-proc compareAlike() =
+proc compareAlike(scale, script: string) =
   ## Compare what both front ends drew in each state; raise where reader would see difference.
   ##   Page and window are one product, so difference is fault of one of them (issue 1760).
   var count = 0
-  for (state, is_moving) in SCRIPT_ALIKE.states:
+  for (state, is_moving) in script.states:
     let findings = compareState(
-      readFile(DIRECTORY_ALIKE / "page" / state & ".txt"),
-      readFile(DIRECTORY_ALIKE / "window" / state & ".txt"), is_moving, SCRIPT_ALIKE.wordsAlone,
+      readFile(directoryAlike(scale) / "page" / state & ".txt"),
+      readFile(directoryAlike(scale) / "window" / state & ".txt"), is_moving, script.wordsAlone,
     )
     echo (if findings.len == 0: "  ok   " else: " FAIL  "),
-      "the window draws `", state, "` as the page does -- ", findings.len, " differences"
+      "the window draws `", state, "` at scale ", scale, " as the page does -- ", findings.len,
+      " differences"
     for finding in findings: echo "         ", finding
     count += findings.len
   # Hold pictures too, since log names no ring, curve, mark or letter, and no part of scene.
-  let is_drawn_alike =
-    execCmd(quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures"])) == 0
+  let is_drawn_alike = execCmd(
+    quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", scale])
+  ) == 0
   if count > 0 or not is_drawn_alike:
     raise newException(OSError,
       "Page and window must look as one; got `" & $count & "` differences in what they log, and " &
       "pictures alike `" & $is_drawn_alike & "`. Pictures of each state stand under `" &
-      DIRECTORY_ALIKE & "`.")
+      directoryAlike(scale) & "`.")
+
+
+proc walkAlike(host: Host) =
+  ## Walk page and window of host through script of each scale of screen, and compare them.
+  ##   All walks run at once: both sides keep simulated clock, so no verdict moves with load.
+  ##   Page borrows display too, since it draws its scene on driver of machine, as window does.
+  ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
+  removeDir DIRECTORY_ALIKE
+  var names, commands: seq[string]
+  for (scale, script) in WALKS_ALIKE:
+    createDir directoryAlike(scale) / "window"
+    writeFile(directoryAlike(scale) / "script.txt", script)
+    names.add "page walked at scale " & scale
+    commands.add under("node", [BUILD / "drive" / "main.js", "alike", scale]).quoteShellCommand
+    names.add "--drive-alike at scale " & scale
+    commands.add commandWindow(host, scale, [
+      "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
+      "--drive-alike:" & directoryAlike(scale),
+    ])
+  let failed = runAtOnce(names, commands)
+  if failed.len > 0:
+    raise newException(OSError, "Walks of the script failed; got `" & failed.join("`, `") & "`.")
+  for (scale, script) in WALKS_ALIKE: compareAlike(scale, script)
 
 
 proc alikeAlone() =
-  ## Build both front ends, walk script of states through each, and compare; for person at work.
+  ## Build both front ends, walk them and compare; for person at work on look of either.
   assets()
   web()
   browser()
   desktop()
-  walkReady()
-  walkPage()
-  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
-  compareAlike()
+  walkAlike(Host.Linux)
 
 
 proc drive() =
@@ -1147,7 +1245,7 @@ proc drive() =
   ##     Check that runs on one machine alone is check nobody runs.
   ##   `driven` alone drives desktop by itself.
   ##   Both then walk one script of states, and what they drew is compared (`tools/alike.nim`).
-  ##     `alike` alone does that by itself.
+  ##     Shorter one follows at each other scale of screen. `alike` alone does all that by itself.
   ##   Harness also reads what page draws and declares, and control page `koch drive` writes.
   ##     It reads them into `build/font-faces/written.json`.
   ##     `koch drive` judges that file once this passes.
@@ -1164,16 +1262,143 @@ proc drive() =
   browser()
   run("node", [BUILD / "drive" / "main.js"])
   driven()
-  walkReady()
-  walkPage()
-  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
-  compareAlike()
+  walkAlike(Host.Linux)
+
 
 proc clean() =
   ## Remove every product, leaving only what git holds.
   for directory in [BUILD, BINARIES, "nimcache"]:
     removeDir directory
     echo "Removed ", directory
+
+
+
+#[ Window for Windows ]#
+
+proc checkPrograms(packages: openArray[tuple[package, program, purpose: string]]) =
+  ## Raise where machine lacks program or file of package, naming package that gives it.
+  for (package, program, purpose) in packages:
+    if findExe(program).len == 0 and not fileExists(program):
+      raise newException(OSError,
+        "`" & program & "` is missing, which must " & purpose & "; install package `" & package &
+        "`.")
+
+
+proc flagPathsCut(): string = "-ffile-prefix-map=" & getCurrentDir() & "=."
+  ## Give flag that starts each path in program at project, so it names no folder of this machine.
+
+
+proc sdl3Windows(): string =
+  ## Build SDL3 for Windows as static library, unless prefix holds it, and give flags to link it.
+  ##   Flags are those that SDL3 states of itself, since it calls libraries of Windows by dozen.
+  ##   Prefix is told to `pkg-config`, since SDL3 states one that it was configured with.
+  let
+    prefix = getCurrentDir() / BUILD_WINDOWS / "sdl3"
+    pkg_config = "PKG_CONFIG_LIBDIR=" & quoteShell(prefix / "lib" / "pkgconfig") &
+        " pkg-config --define-variable=" & quoteShell("prefix=" & prefix) & " "
+  if execCmdEx(pkg_config & "--modversion sdl3")[0].strip != VERSION_SDL3:
+    fetchSdl3()
+    let build = BUILD_WINDOWS / "sdl3-build"
+    run("cmake", [
+      "--fresh", "-S", DIRECTORY_SDL3, "-B", build, "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_TOOLCHAIN_FILE=" & getCurrentDir() / DIRECTORY_SDL3 / "build-scripts" /
+          "cmake-toolchain-mingw64-x86_64.cmake",
+      "-DCMAKE_C_FLAGS=" & flagPathsCut(),
+      "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TEST_LIBRARY=OFF",
+    ])
+    run("cmake", ["--build", build, "-j", $countProcessors()])
+    run("cmake", ["--install", build, "--prefix", prefix])
+  let (flags, code) = execCmdEx(pkg_config & "--static --libs sdl3")
+  if code != 0:
+    raise newException(OSError, "SDL3 must stand in `" & prefix & "`; got `" & flags.strip & "`.")
+  flags.strip
+
+
+proc sourceBuilt(): string =
+  ## Name commit that tree stands at, and say where tree holds more than it.
+  let (commit, code) = execCmdEx("git rev-parse HEAD")
+  if code != 0: raise newException(OSError, "Git must name the commit; got `" & commit & "`.")
+  "https://github.com/mraxilus/delegations, commit " & commit.strip[0..8] &
+      (if execCmdEx("git status --porcelain")[0].len > 0: ", changed since" else: "")
+
+
+proc windows() =
+  ## Compile window for Windows on this machine, and zip folder of it with font faces and licences.
+  ##   Release, unlike `desktop`: this one ships, and Windows has no sampler that reads stack.
+  ##     Release of Nim keeps each check of ranges and each assertion, and `danger` drops them.
+  ##   Linked static, so folder holds no library: that of compiler, zlib and SDL3 are inside.
+  ##   Stack is told, since program keeps its scene there; see `BYTES_STACK_WINDOWS`.
+  ##   Program is not signed, which needs certificate that this project does not have.
+  checkPrograms(PACKAGES_SYSTEM_WINDOWS.filterIt(it[1] != "wine"))
+  assets()
+  imgui()
+  checkImgui()
+  let
+    folder = PATH_WINDOWS_BINARY.parentDir
+    flags_sdl3 = sdl3Windows()
+    version = versionPackage(readFile("pga_visualiser.nimble"))
+  removeDir folder
+  createDir folder / "fonts"
+  run("nim", [
+    "cpp", "--hints:off", "-d:mingw", "-d:release", "-d:strip", "--app:gui",
+    "-d:visualiser.directory_font_faces=fonts",
+    "--passC:" & flagPathsCut(),
+    "--passC:-I" & getCurrentDir() / BUILD_WINDOWS / "sdl3" / "include",
+    "--passL:-static -Wl,--stack," & $BYTES_STACK_WINDOWS & " " & flags_sdl3,
+    "--nimcache:" & BUILD_WINDOWS / "nimcache", "-o:" & PATH_WINDOWS_BINARY, PATH_DESKTOP_NIM,
+  ])
+
+  # Lay beside it what it reads, what person reads, and licence of each part.
+  for font_face in @FONT_FACES_DESKTOP & FONT_FACE_UNPACKED[1]:
+    copyFile(DIRECTORY_FONTS / font_face, folder / "fonts" / font_face)
+  writeFile(folder / "README.txt", readme(version, sourceBuilt()))
+  copyFile(PATH_LICENCE, folder / "LICENSE.md")
+  createDir folder / "licences"
+  let path_nim = findExe("nim").expandFilename.parentDir.parentDir / "copying.txt"
+  for (part, path) in @LICENCES_WINDOWS & ("nim", path_nim):
+    copyFile(path, folder / "licences" / part & ".txt")
+
+  # Zip by cmake, which this build needs anyway.
+  let zip = "pga_visualiser_windows_" & version & ".zip"
+  removeFile BUILD_WINDOWS / zip
+  run("cmake", [
+    "-E", "chdir", BUILD_WINDOWS,
+    "cmake", "-E", "tar", "cf", zip, "--format=zip", folder.lastPathPart,
+  ])
+  echo "Wrote ", BUILD_WINDOWS / zip, "."
+
+
+proc prepareWine(scale: string) =
+  ## Make system for Wine whose screen has this scale, unless its folder stands whole.
+  ##   Last act leaves file that says so, since act before it can stop halfway.
+  let path_whole = directoryWine(scale) / "whole.txt"
+  if fileExists(path_whole): return
+  let command = settingsWine(scale) & @["xvfb-run", "-a", "wine"]
+  run("env", command & @["wineboot", "--init"])
+  run("env", command & @[
+    "reg", "add", "HKCU\\Control Panel\\Desktop", "/v", "LogPixels",
+    "/t", "REG_DWORD", "/d", $densityScreen(scale), "/f",
+  ])
+  writeFile(path_whole, scale & "\n")
+
+
+proc wine() =
+  ## Build window for Windows, drive it under Wine, and compare it with page at each scale.
+  ##   Same runs, script and comparison as `drive` asks of window for Linux.
+  ##   Cost: no runner holds it, since its packages weigh more than all others that build needs.
+  ##   Cost: Wine draws through Mesa of this machine, so graphics driver of Windows is untested.
+  checkPrograms(PACKAGES_SYSTEM_WINDOWS)
+  let folder_server = "/run/user/" & execCmdEx("id -u")[0].strip
+  if not dirExists(folder_server):
+    raise newException(OSError,
+      "Folder `" & folder_server & "` is missing, where Wine of Ubuntu keeps its server; make it " &
+      "with `mkdir -p -m 700 " & folder_server & "`.")
+  windows()
+  web()
+  browser()
+  for (scale, _) in WALKS_ALIKE: prepareWine(scale)
+  driveAll(Host.Windows)
+  walkAlike(Host.Windows)
 
 
 
@@ -1219,15 +1444,9 @@ proc endian() =
   ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz.
   ##     Compile 36 s, then 2 min 45 s under QEMU 8.2.2.
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
+  checkPrograms(PACKAGES_SYSTEM_BIG_ENDIAN)
   let root = BUILD_BIG_ENDIAN / "root"
   createDir root
-
-  # Name each program missing, and package that gives it, before any fetch.
-  for (package, program, _) in PACKAGES_SYSTEM_BIG_ENDIAN:
-    if findExe(program).len == 0:
-      raise newException(
-        OSError, "Program `" & program & "` is missing; install package `" & package & "`."
-      )
 
   # Fetch each package once, and refuse any byte its pin does not name.
   for (name, digest_pinned) in PACKAGES_ZLIB_BIG_ENDIAN:
@@ -1316,6 +1535,8 @@ proc main(): int =
     of "drive": drive()
     of "desktop": desktop()
     of "driven": driven()
+    of "windows": windows()
+    of "wine": wine()
     of "alike": alikeAlone()
     of "assets": assets()
     of "head": head()

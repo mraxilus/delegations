@@ -44,7 +44,9 @@ const
   SECONDS_SLIDE = float(ANIMATION_MILLISECONDS) / 1000.0
     ## Take this long from shut to open, as page's `--anim` does.
   SIDES_ALL* = {Edge.Top .. Edge.Left}
-  WIDTH_TIP = 320.0  ## Break lines of tooltip at this width.
+  WIDTH_MARK* = 14.0  ## Give triangle that folds column this wide.
+  HEIGHT_MARK* = 16.0  ## Give it line this tall, so it turns about whole pixel.
+  WIDTH_TIP = 338.0  ## Bound box of tooltip, as style sheet does.
   SIDE_TICK* = 15.0  ## Draw ticked box this wide and tall.
   OFFSET_RING_FIELD = -1.0  ## Draw ring of field on its own edge, as style sheet does.
   BYTES_TIP_MOST = 1024  ## Bound words of one tooltip, whose longest says what memory holds.
@@ -96,7 +98,7 @@ proc widthLine*(control: Control; text: cstring; count = -1): float =
   ## Measure one line of text, or its first `count` bytes.
   let look = LUT_LOOK_BY_CONTROL[control]
   float(gui.lineWidth(
-    look.face, cfloat(look.size), cfloat(look.spacing), look.is_upper, text, cint(count)
+    look.face, cfloat(look.size), cfloat(look.spaced), look.is_upper, text, cint(count)
   ))
 
 
@@ -106,7 +108,7 @@ proc writeAt*(control: Control; x, top: float; text: cstring; ink: Rgba; alpha =
   gui.lineWrite(
     look.face,
     cfloat(look.size),
-    cfloat(look.spacing),
+    cfloat(look.spaced),
     look.is_upper,
     cfloat(x),
     cfloat(top + look.ascent),
@@ -142,7 +144,7 @@ proc writeCut*(control: Control; x, top, width: float; text: cstring; ink: Rgba;
     if control.widthLine(text, after) > width_kept: break
     count = after
   control.writeAt(x, top, text, ink, alpha, count)
-  control.writeAt(x + control.widthLine(text, count) - look.spacing, top, "…", ink, alpha)
+  control.writeAt(x + control.widthLine(text, count) - look.spaced, top, "…", ink, alpha)
 
 
 proc writeAround(
@@ -151,7 +153,7 @@ proc writeAround(
   ## Write what stands around letters of one line.
   let look = LUT_LOOK_BY_CONTROL[control]
   gui.lineAround(
-    look.face, cfloat(look.size), cfloat(look.spacing), look.is_upper, cfloat(x),
+    look.face, cfloat(look.size), cfloat(look.spaced), look.is_upper, cfloat(x),
     cfloat(top + look.ascent), colour.channels, text, cfloat(reach), is_soft,
   )
 
@@ -180,18 +182,20 @@ iterator lines*(
   while text[first] != '\0':
     var next: cint
     let count = gui.lineFit(
-      look.face, cfloat(look.size), cfloat(look.spacing), look.is_upper,
+      look.face, cfloat(look.size), cfloat(look.spaced), look.is_upper,
       cast[cstring](addr text[first]), cfloat(width), addr next,
     )
     let is_last = text[first+int(next)] == '\0'
     var at = int(count) - 1
     if tail > 0.0 and is_last and
         control.widthLine(cast[cstring](addr text[first]), int(count)) + tail > width:
-      while at > 0 and text[first+at] != ' ': dec at
+      while at > 0 and text[first+at] != ' ' and
+          not gui.breaksAt(cast[cstring](addr text[first]), cint(at)): dec at
     else: at = 0
     if at > 0:
       yield (first, at)
-      first += at + 1
+      first += at
+      if text[first] == ' ': inc first
       continue
     yield (first, int(count))
     if next <= 0: break
@@ -204,15 +208,19 @@ proc countLines*(control: Control; text: cstring; width: float; tail = 0.0): int
 
 
 proc writeLines*(
-  control: Control; x, top, width: float; text: cstring; ink: Rgba; alpha = 1.0; tail = 0.0
+  control: Control; x, top, width: float; text: cstring; ink: Rgba; alpha = 1.0; tail = 0.0;
+  slid = 0.0;
 ): int {.discardable.} =
   ## Write text over as many lines as it takes at this width; report their count.
   ##   First line box opens at `top`; its letters stand in middle of it, as in browser.
+  ##   `slid` moves whole text down by what browser slides its box by. Each line goes to whole
+  ##       pixels inside that box first, and so to other ones than where it would stand by itself.
   let look = LUT_LOOK_BY_CONTROL[control]
   for first, count in control.lines(text, width, tail):
+    let y = top + float(result) * look.heightLine + look.leading
     control.writeAt(
       x,
-      top + float(result) * look.heightLine + floor(0.5 * (look.heightLine - look.height)),
+      if slid > 0.0: slid + roundScreen(y + look.ascent) - look.ascent else: y,
       cast[cstring](addr text[first]),
       ink,
       alpha,
@@ -265,7 +273,7 @@ proc drawBox*(control: Control; x, y, width, height: float; sides = SIDES_ALL; a
 
 proc drawRule*(x, y, width: float; alpha = 1.0) =
   ## Draw rule of one pixel that parts what stands above from what stands below.
-  drawBox(x, y, width, 1.0, 0.0, Tone.None, Tone.Border, {Edge.Top}, alpha)
+  drawBox(x, y, width, border(), 0.0, Tone.None, Tone.Border, {Edge.Top}, alpha)
 
 
 proc drawFill*(x, y, width, height: float; colour: Rgba; radius = 0.0; alpha = 1.0) =
@@ -283,13 +291,19 @@ proc drawMenu*(control: Control; x, y, width, height: float) =
 
 
 proc drawMark*(
-  control: Control; x, baseline, middle_x, middle_y, turn: float; ink: Rgba; alpha = 1.0
+  control: Control; x, baseline, left, top, turn: float; ink: Rgba; down = 0.5 * HEIGHT_MARK
 ) =
-  ## Draw triangle that says whether what stands under it is open, turned about its middle.
-  let look = LUT_LOOK_BY_CONTROL[control]
+  ## Draw triangle that says whether what stands under it is open, from `x` on `baseline`.
+  ##   Turned about middle of its column, `down` from `top` of its box, whose corner is at `left`.
+  ##   Browser moves box that it turns to whole pixels of screen, and leaves other one be.
+  let
+    look = LUT_LOOK_BY_CONTROL[control]
+    (right, under) =
+      if turn > 0.0: (roundScreen(left) - left, roundScreen(top) - top) else: (0.0, 0.0)
   gui.mark(
-    look.face, cfloat(look.size), cfloat(x), cfloat(baseline), cfloat(middle_x),
-    cfloat(middle_y), cfloat(turn), ink.channels, cfloat(alpha),
+    look.face, cfloat(look.size), cfloat(x + right), cfloat(baseline + under),
+    cfloat(left + right + 0.5 * WIDTH_MARK), cfloat(top + under + down), cfloat(turn),
+    ink.channels, 1.0,
   )
 
 
@@ -344,26 +358,37 @@ proc drawTip*() =
   let
     look = LUT_LOOK_BY_CONTROL[Control.Tip]
     text = tipShown()
-    count = Control.Tip.countLines(text, WIDTH_TIP)
+    width_around = 2.0 * look.pad_x + 2.0 * border()
+    width_most =
+      min(WIDTH_TIP, float(gui.viewportWidth()) - 2.0 * PIXELS_MARGIN_MENU_SELECTION) -
+        width_around
+    count = Control.Tip.countLines(text, width_most)
     # Box around broken text is as wide as text may be, as browser's is.
-    width_text = if count == 1: Control.Tip.widthLine(text) else: WIDTH_TIP
-    width = width_text + 2.0 * look.pad_x + 2.0
-    height = float(count) * look.heightLine + 2.0 * look.pad_y + 2.0
+    width_text = if count == 1: Control.Tip.widthLine(text) else: width_most
+    width = width_text + width_around
+    height = float(count) * look.heightLine + 2.0 * look.pad_y + 2.0 * border()
     corner = pointTipBeside(
-      ScreenPosition(x: gui.pointerX(), y: gui.pointerY()),
+      # Browser tells place of mouse in whole pixels of layout.
+      ScreenPosition(x: floor(gui.pointerX()), y: floor(gui.pointerY())),
       gui.viewportWidth(), gui.viewportHeight(), width, height,
     )
+  # Draw box where it falls, since browser slides it there without moving it to whole pixels.
   gui.drawOn(Layer.Above)
-  Control.Tip.drawBox(corner.x, corner.y, width, height)
+  gui.plateFree(
+    cfloat(corner.x), cfloat(corner.y), cfloat(roundScreen(width)), cfloat(roundScreen(height)),
+    cfloat(look.radius), LUT_RGBA_BY_TONE[look.fill].channels,
+    LUT_RGBA_BY_TONE[look.border].channels, 1.0,
+  )
   Control.Tip.writeLines(
-    corner.x + 1.0 + look.pad_x, corner.y + 1.0 + look.pad_y, width_text, text
+    corner.x + border() + look.pad_x, border() + look.pad_y, width_text, text,
+    LUT_RGBA_BY_TONE[look.ink], slid = corner.y,
   )
   gui.drawOn(Layer.Sheet)
 
 
 proc widthAct*(control: Control; label: cstring): float =
   ## Measure button that holds these words, its border included.
-  control.widthLine(label) + 2.0 * LUT_LOOK_BY_CONTROL[control].pad_x + 2.0
+  control.widthLine(label) + 2.0 * LUT_LOOK_BY_CONTROL[control].pad_x + 2.0 * border()
 
 
 proc act*(
@@ -390,10 +415,12 @@ proc act*(
     look.border,
     alpha = weight,
   )
+  let is_cross = drop > 0.0 and not is_centred
   control.writeAt(
-    # Browser keeps lengths in 1/64 of pixel, and middle of box may fall between two.
-    floor(64.0 * (x + 0.5 * (across - control.widthLine(label))) + 0.01) / 64.0,
-    y + floor(0.5 * (tall - (if is_centred: 0.0 else: drop) - look.height)),
+    # Middle of box may fall between two units of browser.
+    floor(unitsLayout() * (x + 0.5 * (across - control.widthLine(label))) + 0.01) / unitsLayout(),
+    y + border() + look.pad_y + look.leading + (if is_centred: 0.5 * drop else: 0.0) +
+        (if is_cross: look.ascentCross - look.ascent else: 0.0),
     label,
     LUT_RGBA_BY_TONE[look.ink],
     weight,
@@ -476,7 +503,7 @@ proc choose*(
   control.drawBox(x, y, width, look.heightBox)
   if entries.len == 0: return
   index = clamp(index, 0, cint(entries.len - 1))
-  control.writeAt(x + 1.0 + look.pad_x, y + 1.0 + look.pad_y, entries[index])
+  control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[index])
   let taken = gui.choose(
     id, cfloat(x), cfloat(y + look.heightBox + 2.0), cfloat(width),
     state.is_pressed or is_forced, look.face, cfloat(look.size),

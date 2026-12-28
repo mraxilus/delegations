@@ -93,7 +93,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
       "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|engine|shot|system|clean>\n"
+      "answers|floors|states|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -453,6 +453,11 @@ proc verdicts() =
   compileRunDanger(["design/record.nim", "verdicts"])
 
 
+proc states() =
+  ## Rewrite `couple/states.md`: what couple model says of each state; instrument run, not build.
+  compileRunDanger(["tools/states.nim"])
+
+
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
   ##     answered them.
@@ -519,8 +524,8 @@ proc drive() =
   ##   Control page is read as `koch drive` wrote it, outside skeleton.
   ##     It declares its own charset, and skeleton adds no place text stands in.
   ##   `koch drive` resolves file once this passes, and reports each finding on font faces.
-  ##     Harness judges three laws of its own, on costs, focus and choices of Explorer
-  ##         (`costs.ts`, `focus.ts`, `choices.ts`).
+  ##     Harness judges laws of its own, on costs, focus and choices of Explorer (`costs.ts`,
+  ##         `focus.ts`, `choices.ts`), and on drags of simulation (`drags.ts`).
   ##     Where no control page stands, file holds pages alone, and verb says so.
   ##       Verb running alone on fresh build is one such case.
   types()
@@ -596,6 +601,7 @@ proc main(): int =
     of "verdicts": verdicts()
     of "answers": answers()
     of "floors": floors()
+    of "states": states()
     of "engine": engine()
     of "shot": shot()
     of "system": system()

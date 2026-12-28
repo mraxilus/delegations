@@ -31,32 +31,37 @@ func sum*(things: openArray[Thing]): int =
     ## Hold small module that passes check of prose.
 
 
-var FOUND = 0  ## Hold sum of findings, so compiler drops no probe; mutable since probes write it.
+var FOUND = 0  ## Count what probes found, so compiler drops none; mutable since they write it.
 
 
-proc answerCommand() {.apart.} = FOUND += checkBash(BRANCH, COMMAND, is_head_pushed = false).len
-  ## Judge command, as `bash` hook does before each one.
+proc answerCommand() {.apart.} =
+  ## Judge command that passes, as `bash` hook does before each one.
+  FOUND += int(checkBash(BRANCH, COMMAND, is_head_pushed = false).len == 0)
 
 
-proc answerInstaller() {.apart.} = FOUND += checkInstallers(COMMAND).len
+proc answerInstaller() {.apart.} = FOUND += int(checkInstallers(COMMAND).len == 0)
   ## Look for installer in command, as `bash` hook does before each one.
 
 
-proc answerSignoff() {.apart.} = FOUND += checkSignoff(SIGNOFF, BRANCH).len
-  ## Judge whole sign-off, as `stop` hook does at end of turn.
+proc answerSignoff() {.apart.} = FOUND += int(checkSignoff(SIGNOFF, BRANCH).len == 0)
+  ## Judge whole sign-off that passes, as `stop` hook does at end of turn.
 
 
 proc answerMessage() {.apart.} = FOUND += contextPrompt(SIGNOFF).len
   ## Read message for each skill whose moment it holds, as `prompt` hook does.
 
 
-proc auditModule() {.apart.} = FOUND += checkProse("koch/sum.nim", MODULE, Syntax.Nim).len
-  ## Judge comments of one module, as static pass does for each file.
+proc auditModule() {.apart.} =
+  ## Judge comments of one module that passes, as static pass does for each file.
+  FOUND += int(checkProse("koch/sum.nim", MODULE, Syntax.Nim).len == 0)
 
 
-answerCommand()
-answerInstaller()
-answerSignoff()
-answerMessage()
-auditModule()
-if FOUND < 0: quit "Sum of findings must not be negative."
+proc main() =
+  ## Run each probe once, and leave by failure where answer of one is not that of its fixture.
+  for probe in [answerCommand, answerInstaller, answerSignoff, answerMessage, auditModule]:
+    let before = FOUND
+    probe()
+    if FOUND == before: quit "Each probe must answer its text as fixture asks."
+
+
+main()

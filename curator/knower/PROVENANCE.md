@@ -257,9 +257,8 @@ Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
 the first and last day of its rows, and the FNV-1a hash of each key. It holds a tally for each
-model, effort, project, kind, marker, band and doubt (#1191). Each sum of a tally is exact, so each
-figure but those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as D4 a
-rules.
+model, effort, project, kind, marker and band. Each sum of a tally is exact, so each figure but
+those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as D4 a rules.
 
 - No decay weighs a rolled claim, as #1051D1 a rules. The table of levels reads a window instead
   (Scores of claims).
@@ -270,9 +269,13 @@ rules.
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
   the cutoff on, of no key, of no real day, or of a prefix for an open study.
-- Each row of a call stays where one row of that call stays, by delegate and id of call. So each
-  tally keeps the mark of its doubted claim (Scores of claims, #1191). Cost: a claim that waits
-  holds each row of its call. No call of `1554d7e4d` spans two days or two logs, so none splits.
+- Each row of a call stays where one row of that call stays, by delegate and id of call. The table
+  of spread joins the time and the findings of a call from all its rows. In a trial over the logs
+  of `e8615d5e1`, a roll that split calls left five calls of `reviewer` with no time. Cost: a claim
+  that waits holds each row of its call.
+- Rejected: a tally that keeps the mark of the lowest claim of a call (#1191D4). Only a count of
+  those claims reads it, and that count finds them again from the rows. Cost: a count of rolled
+  claims reads the commit before their roll. No log had rolled at `e8615d5e1`, so none held a mark.
 - The cutoff is the first day of the month that holds the day 30 days before the latest day of the
   log. So each row of the last 30 to 60 days stays. The prior names no field of a branch, and its
   keys, tallies and partials are canonical. So two rolls of one set of rows write one line.
@@ -353,16 +356,20 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
 
-- The column `doubted` holds the claim of the one lowest figure of each call, by whole percent on
-  its side. That call holds two judgements or more that held or missed, as D1 d of #1191 rules
-  (comment 7517679076). No level of `start` counts it, so each arrow reads the other claims alone,
-  and the verb keeps it in its level. A tie at the lowest figure gives none.
-- At `1554d7e4d`, level 51% to 60% of `reviewer` mixed two groups, and only its 89 doubted claims
-  gave its `↑`. They held 72% at a stated 56%, and its 71 other claims held 56% at 58%.
-- Each log marks its own rows, as the roll does, and rows that mark one claim rank as that claim.
-  A claim that waits takes no rank until it settles, so the mark of its call can move then.
-- Cost: the rank stands in for the doubt that a delegate names. Each level holds fewer claims, so
-  its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
+- Each level counts each judgement of its kind, the lowest of its call too. A delegate starts the
+  judgement that it doubts from the cell of its kind and form, as #1191D3 a rules. The legend of the
+  table of forms says so. It sends the reader of a cell under 30 claims to the row `all` (choice,
+  the limit of the map).
+- Reason: a rate is a forecast, and the script of comment 8131106723 of #1191 scores it on later
+  claims. Over 472 lowest claims from 2026-12-08 to `e8615d5e1`, the rate of the kind and form lost
+  0.574 nats a claim. A column for those claims alone lost 0.603, a difference of 0.029 (90% band
+  0.001 to 0.058). Over the 1,371 other claims, levels that count each claim lost 0.418, and levels
+  that leave the lowest claim out lost 0.424.
+- The lowest claim of a call holds less often than the others of its form. The two held 84% and 93%
+  for `some`, 59% and 76% for `none`, and 65% and 76% for `other`. So the guide still asks for a
+  claim that the delegate doubts, and its rate is only a start.
+- Rejected: a column for the lowest claim of each call, which no level counts. Its one rate mixed
+  the forms, and forms err in opposite ways.
 
 **The table of levels of `start` reads the last 150 judgements of each kind (#1533).** #1051D1 a
 rules a window in place of a decay of the prior. `talliesRecent` walks back from the latest row of
@@ -375,9 +382,8 @@ the table of forms, so one constant names one span of recent claims.
   show. At `59b1974a4`, a window of 150 starts on 2026-12-06 for `builder` and on 2026-12-13 for
   `reviewer`. A window of 300 still reaches the builder claims of 2026-11-21. Each other kind holds
   fewer than 150, so it reads each claim.
-- The mark of a doubted claim comes from its whole log before the window cuts, so the window moves
-  no mark. A number or a mark of the resolver after the cut stays, and one before it goes. A kind
-  of no more than 150 judgements in its rows keeps each row, a number before its first included.
+- A number or a mark of the resolver after the cut stays, and one before it goes. A kind of no more
+  than 150 judgements in its rows keeps each row, a number before its first included.
 - The prior of a kind counts only where its judgements and those of the rows hold no more than 150.
   A prior keeps no day, so the window cannot cut it, and the table never reads past the window.
 - So a kind of no more than 150 judgements in all reads the same after a roll. Cost: a kind of more
@@ -386,11 +392,10 @@ the table of forms, so one constant names one span of recent claims.
 - Cost: each level holds fewer claims, so its band is wider and its arrow rarer. The verb `figures`
   still reads each claim and each prior.
 - Verified by `suites/test_claims_scores.nim`, against tallies that the test keeps by hand. Rows
-  before the 150th judgement count in no cell, in each order, and each mark comes from the whole
-  log. A kind of exactly 150 keeps a number before its first judgement. A prior counts where it fits
-  the window, and not where it passes it. Four faults put into `talliesRecent` on purpose each fail
-  the suite. They count each row, or the resolver, drop each number, or drop the rows before the
-  first judgement.
+  before the 150th judgement count in no cell, in each order. A kind of exactly 150 keeps a number
+  before its first judgement. A prior counts where it fits the window, and not where it passes it.
+  Four faults put into `talliesRecent` on purpose each fail the suite. They count each row, or the
+  resolver, drop each number, or drop the rows before the first judgement.
 - The random law of the roll in `suites/test_claims_prior.nim` reads the window too. Its logs of
   150 rows over four kinds never pass the window, so it holds kinds of no more than 150 alone.
 
@@ -415,10 +420,10 @@ with no result gives none. A cell under 3 calls takes `-`.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
 - Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  94 ms, and 105 ms with `doubted`. Over those of `8ed9b01b4`, six alternated pairs put the spread
-  at 102 to 113 ms. Reading the last position moved it 1.9 ms on average, and the unchanged rates
-  1.8 ms. Each figure is the median of nine runs of nine reads in a debug build of Nim 2.4.2. A
-  four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
+  94 ms. Over those of `8ed9b01b4`, six alternated pairs put the spread at 102 to 113 ms. Reading
+  the last position moved it 1.9 ms on average, and the unchanged rates 1.8 ms. Each figure is the
+  median of nine runs of nine reads in a debug build of Nim 2.4.2. A four-core Xeon ran them at
+  2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -471,6 +476,16 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
   of a reply, the guard of the notice and the map of a row with no form. No suite runs `main` of
   koch, so its calls of `noticeStop` and `takeNotice` rest on reading.
+
+**`tests/probes.nim` does once what a delegate waits on knower for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It judges one block of prediction, and reads the claims of that block.
+- Over a log of 90 rows, it reads the rows and rates each kind. It also writes both tables of the
+  forms, and fits the map of each form.
+- Cost: 90 rows are the fewest that fit a map for each form, and a real log holds thousands. So a
+  step whose cost grows with the square of the rows shows less here than at a start. A log of 450
+  rows took 1 min 54 s to count, and this one 31 s, on 4 busy cores, 2026-12-27.
 
 ## Blocks of subagents
 
@@ -670,9 +685,10 @@ each reflection of the turn, below the sign-off too.
 
 ## Open questions
 
-- Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
-  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). The
-  check counts only delegates whose earliest row, on `main` or at `03285c331`, is dated 2026-12-08
-  or later (D2 b). An older one started before `GUIDE.md` named the column, so the verdict waits for
-  new ones. Once 70 stand, +0.4 or more proves D1 d wrong and brings back option `c`, and +0.33 or
-  less closes about half the gap. Else a check-in of the curator waits for 70 more.
+- Whether delegates state a doubted claim better from the rate of its kind and form (#1191). From
+  2026-12-08 to `e8615d5e1`, their own figures lost 0.592 nats a claim over 472 lowest claims, and
+  that rate 0.574. The difference of 0.018 has a 90% band of −0.018 to 0.052.
+  - From 2027-01-08, a check runs the script of comment 8131106723 again. It sets the first day of
+    the script to the day after the merge of this change, and waits for 400 lowest claims.
+  - Where that band then lies above 0, the start helps too little, and the map of the form becomes
+    the next candidate. Else this entry goes.

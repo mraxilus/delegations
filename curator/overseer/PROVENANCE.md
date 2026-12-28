@@ -39,6 +39,21 @@ and `koch list-packages` reach through.
   default cache of Nim is one folder for every checkout. So two builds at once write the same
   objects, and one link failed on 2026-12-21. Verified by `suites/test_merge.nim`. Cost: a hook that
   builds while `nim r koch` builds in the same checkout can still meet it.
+- **`koch.nims` optimises koch for a delegate, and leaves the runner the plain build** (#1953). A
+  delegate runs one build many times. The runner builds koch cold in each job, and runs a few short
+  verbs of it there. The figures are in Figures. Verified by `suites/test_merge.nim`, which reads
+  what Nim defines for each.
+  - Rejected: `-O3`, which Nim takes by default. It gains 0.4 s of the static pass. It takes
+    4 s more of a build after a change of the hooks, and 8 s more of a cold one.
+  - Cost: a crash of the optimised koch names no line. `nim r -d:debug koch <verb>` runs the plain
+    build, which names each one. Both builds share one cache, so that run compiles koch anew, and
+    the next build does so too.
+  - Cost: the plain build stops a recursion at 2,000 calls and says so. The optimised koch has no
+    such bound, so a file with 10,000 nested parentheses ends it by a segmentation fault. It passes
+    6,000 (by hand, 2026-12-27).
+  - Cost: `nim r` compares its command line and its configuration, and never the environment. So
+    `CI` set in a checkout that holds an optimised build runs that build. The runner has fresh
+    checkouts, so no job meets this.
 
 **Each verb names its action and its object.** `check` runs every check that a pull request
 runs, and each `check-<object>` runs one of them. The other verbs act (`test`, `drive`, `head`,
@@ -2703,9 +2718,21 @@ where nothing holds it (#1949).
   then would blame the branch otherwise.
 - **It stands in a second tree**, `koch-costs` in the git dir of the checkout, as the merge does
   (Merge with base). It stays there, so `dependencies/` is restored once.
-- **A run of koch counts each side, and both runs go side by side.** Both hold the Guard of the
-  branch, so a change of Guard moves both alike. The mark `{.apart.}` comes from the tallier that
-  each tree holds or pins.
+- **A run of koch counts each side of each project, as many at once as the machine holds cores.**
+  Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
+  `{.apart.}` comes from the tallier that each tree holds or pins.
+- **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
+  `startProcess` serves no run beside another one, for three causes:
+  - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
+    folder.
+  - Each program that starts at the same moment inherits the pipe of a run. The reader of that pipe
+    then waits until those programs end too. So runs beside each other took turns.
+  - Its `poStdErrToStdOut` closes one handle twice, so the run of another thread can lose its
+    output.
+  - Cost: a full disk cuts the file, and the run still ends with 0. So the last line of the counts
+    gives their number, and output without that line gives no counts (`toCounted`). Verified by
+    `suites/test_costs.nim`, with the output cut after each line.
+  - Cost: a signal that stops koch stops none of these runs, so each one goes on to its end.
 - **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
   That default covers a library that picks its code by processor (Article VII.12). Here both sides
   run on one machine, so only the place of each block on the heap moves them. Changes to the file of
@@ -2732,17 +2759,22 @@ where nothing holds it (#1949).
 - Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
   read the wrong commit.
 - Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
-  probes of koch take 18 s on 4 cores, 2026-12-27.
+  probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
+  and 42 s side by side, in one run of each on the same day.
 - Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
   the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
 - Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
+- **A probe that does no work must fail its run**, where work leaves a trace that the program can
+  read. A probe whose input another change empties would else get cheaper, which is no finding. So
+  each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
 - Unresolved: no check finds a project with no probes. It comes once each curator project has some,
   since a finding there would block each branch of the root curator.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
-  more output than a pipe holds.
+  more output than a pipe holds. Another one counts many projects side by side, four times over, and
+  it failed at each try with the form before `runCaptured`, 2026-12-27.
 - Verified by hand, 2026-12-27, with one read of `checkInstallers` done twice. Its probe rose from
   31,400 to 53,777 instructions, and the check named it with five counts.
 
@@ -2772,8 +2804,10 @@ passes. The compiler tries each path from the folder of its source first, a bare
   projects `overseer`, `knoller`, `crier`, `bouncer`, `knower` and `tallier` of `curator/` build as
   one program from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths
   that it reaches, and any other path into a sibling is a finding.
-  - Crier, bouncer and tallier reach no sibling, so each builds from its own folder. Knoller reaches
-    crier, and overseer reaches two modules of tallier, `guards` and `probes`.
+  - The source of crier, bouncer and tallier reaches no sibling, so each builds from its own folder.
+    Knoller reaches crier, and overseer reaches `guards` of tallier.
+  - `tests/probes.nim` of each project but tallier reaches the module `probes` of tallier, for the
+    mark of its routines (Costs of probes). No other file of these projects reaches it.
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
     knower reach the modules of each other, and overseer reaches those of knoller.
 - A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
@@ -2835,7 +2869,7 @@ contributor's to run. A path inside no project selects nothing, unless a source
 imports it or a suite reads it. A re-stamp of records alone compiles no project, while every stamp
 is still checked.
 
-- Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
+- Rejected: a scope on the static pass. The static pass takes 10 to 13 s on four cores (Figures).
   The suites of `curator/overseer`, which a change to the checker selects, cost about 66 s warm. A
   scope saves a part of the pass. It costs a second code path, and the whole-tree layout and stamp
   guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
@@ -2953,17 +2987,32 @@ to compile a project that nothing touched is runner time for no information.
 
 ## Project runner
 
-**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, serially, with the
-output streamed.** Koch holds the verb once, and no build file for each project exists. The compiler
-path is absolute, because testament resolves `--nim` against its working directory. A failure is a
-finding at the `tests` directory of the project, and it echoes the exit code.
+**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, for three projects
+at once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
+absolute, because testament resolves `--nim` against its working directory. A failure is a finding
+at the `tests` directory of the project, and it echoes the exit code.
+
+- One project alone streams what it prints. Of several, each one prints a line as it starts, and all
+  of its output as it ends (`runCaptured`, Costs of probes). So the order of output varies from run
+  to run, and the findings keep the order of the projects.
+- Rejected: the output of every project once all ended. A run that a time limit stops then shows
+  nothing.
+- Cost: a signal that stops koch stops no testament. So each one that runs goes on to its end, and
+  a second run can meet it in the same `testresults/` and `nimcache/`.
+- The project with the most bytes of tests starts first, so a long one seldom runs alone at the end.
+  Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament never runs.
+- The suites of six projects took 252 s in turn, 147 s two at once and 127 s three at once. Those
+  are single runs, warm, on 4 cores, 2026-12-27. The longest project, knoller, took 120 s of the
+  last one, so a fourth at once gains little.
+- Cost: each project takes longer than alone, knower most, with 50 s in place of 35 s.
 
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
 passing and a failing fixture, driven through real testament.
 
-- Cost: projects and stubs run one by one. A project in another language needs its own runner arm.
+- Cost: the stubs of one project run one by one. A project in another language needs its own runner
+  arm.
 - Rejected: one testament for each stub, four at a time. It took `dance_ontology` without
   `trigid` from 52 s to 17 s, measured 2026-09-24 on the Figures machine. But concurrent runs
   share `testresults/` and interleave their output, and the slowest stub bounds each project.
@@ -4120,8 +4169,11 @@ concurrent hook runs the binary that it finds.
 
 - Rejected: a key of file times, which builds again after each edit of the checker in the main
   checkout. Half-made code then fails that build on every hook.
-- Cost: about five seconds of build where the key moved, and one `git rev-parse` on each hook.
-  A lock older than ten minutes is one that a killed build left, and the next hook removes it.
+- Cost: 7 to 12 s of build where the key moved, and one `git rev-parse` on each hook. A lock older
+  than ten minutes is one that a killed build left, and the next hook removes it.
+- A build with no cache takes 26 s, and longer beside other work. Claude Code stops a hook of
+  `UserPromptSubmit` after 30 s by default (code.claude.com/docs/en/hooks, 2026-12-27). So
+  `.claude/settings.json` gives it 600 s, which each other hook has.
 - Cost: a binary built from a tree with uncommitted edits keeps them under the key of HEAD. A
   checker bug that this checkout commits reaches the next hook. Checker work in a worktree
   leaves the hooks of the main checkout as they were.
@@ -5857,29 +5909,47 @@ a hand-written copy drifts from it. So `overseer.nim` names no module order.
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
 
-**The static pass cost about 54 s at `dcf3d470e`, and rule `sentence lines` about 4 s of it.** Warm
-`nim r koch check-files` took a median of 53.6 s there. It took a median of 49.1 s on a probe of
-that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
-pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
-2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
-12 s at `78f64f91a`, in two pairs of 2026-12-06.
+**The static pass takes 10 to 13 s on four cores, about a third of what it took on one.** The
+checks that read one file at a time took 28 of its 31 s. So `checkFile` runs them for each file as
+one job of `mapParallel` of knoller, and the checks that join files stay on one core (#1953).
 
-- With the rule, the runs took 53.51, 57.35, 53.67, 52.84, 56.78 and 51.22 s. Without it, they
-  took 52.27, 51.10, 48.47, 48.98, 49.28 and 48.98 s. The probe ran first in the last three pairs.
-- Each pair ran slower with the rule, by 1.2 to 7.5 s, and by 4.4 s on average. The runs of one
-  build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
-- Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
-  their projects.
-- Knoller reads docs faster since then. On another container, the pass took 40.5 and 46.1 s before,
-  and 34.1 and 36.2 s after (`curator/knoller/PROVENANCE.md`, Verbs of docs). The share of each rule
-  after that change is unmeasured.
-- In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
-  derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
-- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
-  container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
-  cold run of 127.99 s. So the static pass costs less than the suites of `curator/overseer`.
+- The runs alternated with a build of its parent, over one tree, on 2026-12-27. At `0856890b3` they
+  took 10.1, 10.1, 12.8 and 11.5 s. The parent took 31.6 and 39.2 s. They ran with Nim 2.4.4 on a
+  container of four cores, timed with `date +%s.%N`.
+- Both builds give the same findings in the same order, by hand, over a tree with faults planted in
+  every seventh file. That run compared what `auditTree` gives, since `koch check-files` sorts what
+  it prints. `suites/test_overseer.nim` holds the order of parts and of files over its fixture
+  tree.
+- No file is at fault. `checkProse` takes 14 s of the 31, at 0.2 to 0.9 ms for each kB of Nim. No
+  routine of it takes more than a tenth of that by itself.
+- Cost: the pass takes every core while it runs, so a run beside it waits.
+- Cost: a check that raises names its file and its error, and no longer the line of the check. A
+  thread hands over the message alone.
+- Rejected: fewer copies in the routines of knoller. The dearest one that a rewrite would free,
+  `isRule`, takes 7% of the prose check.
+- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on a four-core Intel
+  Xeon 2.30 GHz container on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
+  cold run of 127.99 s. The static pass of one core took about 54 s there. So the static pass costs
+  less than the suites of `curator/overseer`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
+
+**An optimised koch takes a third of the time of a plain one on long passes, and its build takes
+longer** (Build glue). The runs took one tree in turn, on 2026-12-27, with Nim 2.4.4 on a container
+of four cores.
+The plain build is that of Nim by default, and `-O1` is the form that `koch.nims` gives.
+
+| Run | Plain | `-O1` | `-O3` |
+| --- | ---: | ---: | ---: |
+| `koch check-files`, whole tree | 11.4 s | 3.75 s | 3.4 s |
+| `stop` hook, over a transcript of 164 MB | 4.6 s | 1.47 s | 1.3 s |
+| `bash` hook, one command | 41 ms | 39 ms | - |
+| Build after a change of `hooks.nim` | 7.9 s | 11.8 s | 16.0 s |
+| Build after a change of a module of knoller | 6.3 s | 6.7 s | 6.9 s |
+| Build with no cache | 12.4 s | 25.6 s | 34.0 s |
+
+- The root curator ran the `stop` hook 82 times in two days, which took 394 s.
+- Each cell is one run or two, so a gap under a tenth says nothing.
 
 **Warm, the joined suites of `curator/audit` compile and run about three times faster than each
 suite in turn.** A compile and run of `tests/test_suites.nim` took a median of 77.61 s at

@@ -43,8 +43,8 @@ type
     cells*: seq[string]  ## Hold what kind alone has, in order that header gives.
 
 const  #  Fix how far two front-ends may stand apart before reader sees it.
-  PIXELS_APART_MOST = 1.05
-    ## Allow one pixel: browser rounds each letter's place, and window each baseline.
+  PIXELS_APART_MOST = 0.55
+    ## Allow half pixel: both sides tell where thing is laid, before it goes to whole pixels.
   SIZE_APART_MOST = 0.05
   CHANNEL_APART_MOST = 2
   ALPHA_APART_MOST = 0.021
@@ -52,6 +52,7 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   WIDTH_DRAWER = 400.0  ## Look for rows whose figures move this far from left edge.
   FOOT_ROWS = 860.0
     ## Read rows down to here: view cuts those under it, and bar of scale lies among them.
+  NAME_CHIP_HELP = "?"  ## Leave out chip that stands over rows of narrow window, and never moves.
   PIXELS_ROW_MOST = 5.0  ## Take texts whose middles lie this near each other for one row.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
@@ -176,6 +177,7 @@ type Row = object  ## Define texts that stand on one line of drawer, from left o
   name: string  ## Hold words of first one, with figures masked.
   y: float
   cells: seq[Drawn]
+  mark: Option[Drawn]  ## Hold triangle that folds rows under it.
 
 func masked(text: string): string =
   ## Write each run of digits as one sign, so figures that move read as same words.
@@ -187,7 +189,10 @@ func masked(text: string): string =
 func rows(frame: seq[Drawn]): seq[Row] =
   ## Gather texts of drawer into rows, from top on.
   ##   Row whose first words hold figure is left out: it is rest of row above, whose figure wrapped.
-  let texts = frame.filterIt(it.kind == Kind.Text and it.x < WIDTH_DRAWER and it.y < FOOT_ROWS)
+  let texts = frame.filterIt(
+    it.kind == Kind.Text and it.x < WIDTH_DRAWER and it.y < FOOT_ROWS and
+        it.cells[3] != NAME_CHIP_HELP
+  )
   for one in texts.sortedByIt((it.y, it.x)):
     let middle = one.y + 0.5 * one.height
     if result.len > 0 and abs(result[^1].y - middle) < PIXELS_ROW_MOST: result[^1].cells.add one
@@ -195,6 +200,9 @@ func rows(frame: seq[Drawn]): seq[Row] =
   for row in result.mitems:
     row.cells = row.cells.sortedByIt(it.x)
     row.name = row.cells[0].cells[3].masked
+    for one in frame:
+      if one.kind == Kind.Mark and one.x < WIDTH_DRAWER and
+          abs(one.y + 0.5 * one.height - row.y) < PIXELS_ROW_MOST: row.mark = some(one)
   result.keepItIf('#' notin it.name)
 
 
@@ -203,7 +211,7 @@ func compareRows*(page, window: seq[Drawn], alone: seq[string]): seq[string] =
   ##   Rows that one front-end alone has stand in `alone`, and push those under them down.
   ##     So row is judged by its room to row before it, where both front-ends hold that one there.
   ##   Colour of row follows time that it took, and modules behind it have names of their own.
-  ##     So neither is judged here.
+  ##     So neither is judged here, and nor is colour of triangle that folds it.
   let (rows_page, rows_window) = (page.rows, window.rows)
   var last = none(tuple[page, window: int])
   for index, row in rows_page:
@@ -216,6 +224,16 @@ func compareRows*(page, window: seq[Drawn], alone: seq[string]): seq[string] =
         result.add &"row `{row.name}` stands {room:.1f} under the one before it: window's " &
           &"{room_other:.1f}"
     last = some((index, at))
+    if row.mark.isSome != other.mark.isSome:
+      result.add &"row `{row.name}` has triangle on one side alone"
+    elif row.mark.isSome:
+      # Triangle stands off middle of its row by as much on both sides, wherever row itself is.
+      let
+        (mark, twin) = (row.mark.get, other.mark.get)
+        drop = (mark.y - row.y) - (twin.y - other.y)
+      if abs(mark.x - twin.x) > PIXELS_APART_MOST or abs(drop) > PIXELS_APART_MOST or
+          abs(mark.cells[0].parseFloat - twin.cells[0].parseFloat) > TURN_APART_MOST:
+        result.add &"row `{row.name}`: {mark.named}, window's {twin.named}"
     if row.cells.len != other.cells.len:
       result.add &"row `{row.name}` holds {row.cells.len} texts: window's {other.cells.len}"
       continue
@@ -255,6 +273,7 @@ alone | program arena
 alone | frame arena
 alone | Unavailable: this page was not served with Document-Policy: js-
 alone | profiling.
+alone | Unavailable: this build samples on Linux alone.
 alone | flatten + pack
 alone | browser
 alone | display wait
@@ -264,9 +283,11 @@ alone | hi-dpi
 alone | js heap
 alone | page ·
 alone | page · browser
+alone | program ·
 alone | program · wait
 alone | style + layout + paint
 alone | vsync
+alone | wait
 rest | 240
 state | open
 travel | 2
@@ -291,6 +312,76 @@ key | Escape
 lift | right
 move | 1200 120
 state | drag-over
+touch | 508 365
+slide | 719 503
+state | finger-drag
+rest | 60
+state | finger-wheel
+key | Escape
+raise | all
+state | finger-lifted
+touch | 508 365
+slide | 719 503
+raise | all
+rest | 60
+state | finger-built | sliding
+tap | undo | 0
+key | Home
+rest | 480
+touch | 600 700 800 700
+slide | 500 700 900 700
+state | finger-pinch
+raise | all
+touch | 900 200
+slide | 1020 280
+raise | all
+rest | 60
+state | finger-turned
+key | Home
+rest | 60
+pace | 40
+touch | 508 365
+state | finger-hold
+pace | 60
+rest | 120
+state | finger-held
+raise | all
+rest | 60
+state | finger-picked
+tap | apply | 0
+state | finger-apply
+tap | back | 0
+pace | 20
+touch | 1200 200
+raise | all
+pace | 60
+state | finger-dropped
+key | Home
+rest | 60
+tap | ? | 0
+state | finger-help
+tap | KEYS | 0
+touch | 1000 780
+slide | 1000 600
+raise | all
+rest | 60
+state | finger-help-scrolled
+tap | DRAG | 0
+tap | ? | 0
+click | PGA Visualiser | 0
+click | ☰ | 0
+touch | 200 700
+slide | 200 600
+state | finger-menu
+raise | all
+tap | search | 0
+touch | 1300 700
+slide | 1200 640
+state | finger-field
+raise | all
+key | Home
+rest | 60
+click | PGA Visualiser | 0
 over | add | 0
 rest | 60
 state | tip
@@ -452,6 +543,15 @@ rest | 60
 state | view
 travel | 22
 state | travel-view-section
+tap | 45 | 0
+state | finger-number
+type | 60
+key | Enter
+state | finger-typed
+tap | 60 | 0
+type | 45
+key | Enter
+key | Escape
 click | view | 0
 click | diagnostics | 0
 rest | 360
@@ -462,8 +562,88 @@ click | PLACING AND EMITTING | 0
 click | log | 0
 rest | 240
 state | diagnostics-open | moving
+size | 320 844
+rest | 60
+state | phone-diagnostics | moving
+size | 1440 900
+rest | 60
+click | diagnostics | 0
 click | PGA Visualiser | 0
 state | shut
+size | 497 700
+state | width-497
+size | 496 700
+state | width-496
+size | 408 700
+state | width-408
+size | 407 700
+state | width-407
+size | 390 844
+state | phone-shut
+pace | 23
+click | ◧ | 0
+state | phone-sliding | sliding
+pace | 60
+rest | 60
+state | phone
+click | ☰ | 0
+state | phone-menu
+travel | 9
+state | travel-phone
+click | ☰ | 0
+click | add | 0
+click | COEFFICIENTS | 0
+touch | 200 780
+slide | 200 400
+raise | all
+rest | 240
+state | phone-add
+key | Escape
+key | Escape
+click | objects | 0
+click | apply | 0
+state | phone-apply
+click | apply | 0
+click | view | 0
+state | phone-view
+click | view | 0
+click | objects | 0
+tick | b | 3
+click | ◧ | 0
+rest | 60
+state | phone-picks
+click | apply | 0
+rest | 60
+state | phone-picker
+click | ✕ | 0
+click | ? | 0
+rest | 60
+state | phone-help
+click | ? | 0
+size | 320 568
+click | ◧ | 0
+state | small
+tick | b | 3
+click | ◧ | 0
+rest | 60
+state | small-picked
+click | apply | 0
+rest | 60
+state | small-picker
+click | ✕ | 0
+over | redo | 0
+rest | 60
+state | small-tip
+size | 600 800
+click | PGA Visualiser | 0
+state | sheet
+size | 640 480
+state | sheet-low
+size | 641 480
+state | beside-low
+click | PGA Visualiser | 0
+size | 1440 900
+rest | 60
 click | ☰ | 0
 click | 60 | 0
 rest | 240
@@ -474,8 +654,23 @@ move | 1200 450
 state | demo-over
 move | 1200 120
 click | PGA Visualiser | 0
-click | diagnostics | 0
 state | demo-list
+touch | 200 700
+slide | 200 600
+slide | 200 500
+rest | 60
+state | finger-scroll
+raise | all
+rest | 60
+state | finger-scrolled
+touch | 200 300
+slide | 200 700
+raise | all
+rest | 60
+tap | apply | 0
+rest | 60
+state | finger-tap
+tap | apply | 0
 key | /
 travel | 40
 state | travel-list
@@ -492,10 +687,91 @@ click | objects | 0
 click | apply | 0
 click | binary | 0
 state | demo-apply
+click | apply | 0
+click | objects | 0
+size | 390 844
+rest | 60
+state | phone-demo
+touch | 200 700
+slide | 200 300
+raise | all
+rest | 120
+state | phone-scrolled
+size | 560 700
+rest | 60
+state | sheet-demo
+size | 1440 900
+rest | 60
+state | demo-wide
 """.replace(" | ", "\t")
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
     ##   Lines of `alone` stand first, and speak to comparison alone.
+  SCRIPT_SCALED* = """
+rest | 240
+travel | 2
+state | travel-view
+travel | 4
+state | travel-chips
+press | left
+lift | left
+move | 508 365
+press | left
+move | 719 503
+state | drag
+move | 1200 120
+lift | left
+over | add | 0
+rest | 60
+state | tip
+move | 1200 120
+click | ☰ | 0
+state | menu
+click | ☰ | 0
+click | ? | 0
+rest | 60
+state | help
+click | ? | 0
+click | PGA Visualiser | 0
+rest | 60
+click | objects | 0
+click | apply | 0
+click | view | 0
+rest | 60
+state | sections
+click | view | 0
+click | apply | 0
+click | objects | 0
+rest | 60
+click | ground | 0
+click | apply | 1
+state | picker
+click | back | 0
+click | edit | 1
+state | edit
+click | search | 0
+type | point
+state | edit-searched
+key | Escape
+key | Escape
+size | 390 844
+rest | 60
+state | phone
+size | 1440 900
+rest | 60
+click | ☰ | 0
+click | 60 | 0
+click | ☰ | 0
+rest | 120
+state | demo
+""".replace(" | ", "\t")
+    ## Hold script for other scales of screen: each kind of box, field and mark once, since both
+    ##     sides walk it again at each.
+  WALKS_ALIKE* = [("1", SCRIPT_ALIKE), ("1.25", SCRIPT_SCALED), ("1.5", SCRIPT_SCALED)]
+    ## Name script that both sides walk at each scale of screen, as person sets it in system.
+    ##   Last two leave fractions of pixel, so length that one side rounds otherwise shows there.
+    ##     Scale 2 leaves half ones alone, and those stand at 1.5 too.
+
 
 func wordsAlone*(script: string): seq[string] =
   ## Read words that script says one front-end alone shows.

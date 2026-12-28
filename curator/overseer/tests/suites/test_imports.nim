@@ -157,10 +157,19 @@ suite "Imports by path":
             check tree.found.len == int(not (pair in whole or (is_umbrella and pair in umbrellas)))
             inc count
     check count == 6 * 5 * 2 * 5
-    # Two modules of tallier alone are reached, since its umbrella would bring report of times.
-    for (name, count) in [("guards", 0), ("probes", 0), ("reports", 1)]:
-      let path = "../../tallier/src/tallier/" & name
-      check @[entry(SOURCE_CHECKER & "/y.nim", "import " & path & "\n")].found.len == count
+    # Checker alone reaches guard of tallier, and probes of each project alone reach their mark.
+    #   Umbrella of tallier would bring report of times.
+    for importer in projects:
+      if importer == DIRECTORY_TALLIER: continue
+      let is_checker = importer == DIRECTORY_DRIVER
+      for (source, is_probes) in [("/tests/probes.nim", true), ("/tests/y.nim", false),
+          ("/src/y.nim", false), ("/src/probes.nim", false)]:
+        for (name, is_free) in [("guards", is_checker), ("probes", is_probes), ("tallies", false)]:
+          let path = "../../tallier/src/tallier/" & name
+          check @[entry(importer & source, "import " & path & "\n")].found.len == int(not is_free)
+    # Project outside checker takes mark from its package, and by path never.
+    check @[entry(TAGGER & "/tests/probes.nim",
+      "import ../../../../curator/tallier/src/tallier/probes\n")].found.len == 1
 
 
   test "import that leaves its project is finding in each form of path, in project of checker too":
