@@ -33,7 +33,7 @@ type  #  Define words of page by message and language.
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by part of page.
     # Name page, and hold its bar.
-    PageTitle  ## Name tab of browser, by project, since page is its home page.
+    PageTitle  ## Name tab of browser by whole path of page, as `koch name-pages` prints it.
     BarAbout  ## Say after name of page what it holds, to screen reader.
     BarMenu  ## Offer menu, on button that opens it.
 
@@ -84,7 +84,6 @@ type  #  Define words of page by message and language.
     NoteStorage  ## Say in fold where tags stay.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
     NoteHistory  ## Name there link to authors of sample that is article.
-    NoteHome  ## Say there, before its link, what page of repository holds.
 
     # Show times of acts, in panel of profile.
     ProfileTitle  ## Name panel, over rows of acts and to screen reader.
@@ -144,7 +143,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     ## Tell whether each message comes longer and in brackets, for drive alone.
 
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-    Message.PageTitle: [Language.English: "rictadni"],
+    Message.PageTitle: [Language.English: "Delegations › Bangu › rictadni"],
     Message.BarAbout: [Language.English: "tags in Lojban"],
     Message.BarMenu: [Language.English: "Menu"],
 
@@ -199,7 +198,6 @@ const  #  Fix words of each message without value, language page shows, and mark
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
     Message.NoteHistory: [Language.English: "authors"],
-    Message.NoteHome: [Language.English: "The home page of each project:"],
 
     Message.ProfileTitle: [Language.English: "Times in ms"],
     Message.ProfileTry: [Language.English: "Try sizes"],
