@@ -268,8 +268,9 @@ Each claim follows these rules for forecasting:
   as `73%`. A step of five drops part of what you know (#1119).
 - **Start each confidence from the rate at which claims like it held, then adjust it for this
   case.** The start hook gives that rate in a row for your kind, at each level stated (#1119).
-  Where a kind has a row for each form, take the row of the form of your claim (#1962). `↑` marks a
-  level whose claims held more often than stated, so state higher, and `↓` the reverse.
+  Where a kind has a row for each form, take the row of the form of your claim (#1962). A cell of
+  fewer than 20 claims starts nothing, so start from your own figure there. `↑` marks a level whose
+  claims held more often than stated, so state higher, and `↓` the reverse.
 - **Make judgements across your doubt, where a block holds two or more.** State a judgement that
   you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
   holds shows little of what you know.
@@ -281,7 +282,7 @@ Each claim follows these rules for forecasting:
 - **Where you would give 60% or less to a judgement of form `none`, state its opposite in its
   place, once (#1720).** The opposite takes the form `some`, and a criterion of its own. So `The
   report finds no stale name` at 60% becomes `The report names a stale name`. Start it from 69%, and
-  not from the cell of `some`, since 73 of 106 such claims of form `none` failed until 2026-12-27.
+  not from the row of `some`, since 73 of 106 such claims of form `none` failed until 2026-12-27.
 - **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
   each form on the last 150 judgements of that form that held or missed. It logs the figure of
   the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
@@ -304,8 +305,8 @@ Each claim follows these rules for forecasting:
   arrow says which way to move the range next time, as `↑` does in the start hook. The hook
   refuses an arrow on a hit, a hit outside its range, and a miss whose arrow is missing or wrong.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
-  base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
-  each level stated (#1119).
+  base rate (#964). It lays them out as a Markdown table, with a column for each level stated
+  (#1119). A kind takes one row, or a row for each form once each form has enough claims (#1962).
 - **The gap of each form follows (#1515).** It reads the last 150 judgements of that form. The gap
   is the log odds of the share held, with one hit and one miss added, less the log odds of the mean
   figure. It has a 90% band, and stands for your figure and for the figure of the map. A gap above 0

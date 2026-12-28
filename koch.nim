@@ -527,7 +527,7 @@ proc runHook(root, event, input: string): int =
     try: notices.add noticesPin(readPins(root))
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
-    #   Table of each kind and form follows them, then spread of each kind (#1179, #1515).
+    #   Gap of each form follows them, then spread of each kind (#1179, #1515).
     let rates = root.ratesTree & root.formsTree & root.spreadTree
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
