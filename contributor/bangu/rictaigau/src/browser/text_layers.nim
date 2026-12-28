@@ -6838,15 +6838,21 @@ proc viewFilled(flow: Flow, line: Option[Line]) =
   ##   .i pa pagbu poi pa cnino pixra cu galfi le ni clani be ke'a cu ka'e muvdu pa drata fi le se
   ##       viska
   ##   .i se ki'u bo ti rapli gi'e fanmo va'o lo nu ro pagbu poi se viska cu se pixra
+  ##   .i pa darno girzu cu ka'e se viska va'o lo nu le prenu cu muvdu le papri ca lo nu cuxna
+  ##   .i ki'u bo le samtci cu cusku lo nu ri jibni ba lo nu pixra le papri po'o
   let height = heightView()
+  func isSeen(place: JsObject): bool =
+    place.bottom.to(float) > 0 and place.top.to(float) < height
   while true:
     var slots: seq[Slot]
     for c, chunk in flow.chunks:
-      if not flow.is_chunk_near[c]: continue
+      if not flow.is_chunk_near[c]:
+        if not chunk.rect.isSeen: continue
+        flow.is_chunk_near[c] = true
+        chunk.farSet(false)
       for (view, u) in chunk.slotsChunk:
-        if view.is_loaded[u] or not view.isPlain(u): continue
-        let r = view.elements[u].rect
-        if r.bottom.to(float) > 0 and r.top.to(float) < height: slots.add (view, u)
+        if not view.is_loaded[u] and view.isPlain(u) and view.elements[u].rect.isSeen:
+          slots.add (view, u)
     if slots.len == 0: return
     for (view, u) in slots: view.loaded(u)
     flow.shownUnits(slots)
@@ -10004,7 +10010,9 @@ proc wiredEditor() =
   discard EDITOR.observed(proc() =
     caretReleased()
     if now() >= TIME_HELD_END or IS_REVEALING: return
-    if caretOffset() == CARET_HELD: lineHeld(LINE_HELD) else: TIME_HELD_END = 0.0)
+    # pa linji poi na ponse le korbi cu stali secau lo nu karbi le stuzi be ri
+    if CARET_HELD < 0 or caretOffset() == CARET_HELD: lineHeld(LINE_HELD)
+    else: TIME_HELD_END = 0.0)
   for name in [cstring("keydown"), "pointerdown", "wheel", "touchstart"]:
     DOCUMENT_PAGE.listened(name, Work.Controls, is_early = true, handler = proc(event: JsObject) =
       TIME_HELD_END = 0.0
