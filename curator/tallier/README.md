@@ -235,8 +235,8 @@ probe negate:                                   # same, for work that is no rout
 ```
 
 Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. Where no `nim.cfg` of yours
-gives the path of tallier, add `--flags:"--path:<folder of tallier>/src"` before the program. This is
-a part of its answer, with shorter names:
+gives the path of tallier, add `--flags:"--path:<folder of tallier>/src"` before the program. This
+is a part of its answer, with shorter names:
 
 ```text
 add of join              instructions   bytes read      written  one float  two, more
