@@ -67,6 +67,38 @@ suite "Internal: Words":
       check script.placesWords == words
 
 
+  test "text of template and pattern hold no word, and code around them does":
+    for (script, words) in [
+      ("a = `b // c '${d}' /* ${`e ${f}`}`; g", @[0, 15, 29, 36]),
+      ("a = `\\` ${\"}\" + b}`; c", @[0, 16, 21]),
+      ("a = `b ${{ c: { d: 1 } }}`; e", @[0, 11, 16, 19, 28]),
+      ("`a", @[]),
+      ("a.replace(/\\/\\/'/g, b)", @[0, 2, 20]),
+      ("a = /b\\/ c/; d", @[0, 13]),
+      ("a = /[/'\"]/iu; b", @[0, 15]),
+      ("a = b / c; d = e / f", @[0, 4, 8, 11, 15, 19]),
+      ("a = 4 / /b c/.d", @[0, 4, 14]),
+      ("a = (b) / c / d", @[0, 5, 10, 14]),
+      ("a = b[0] / c / d", @[0, 4, 6, 11, 15]),
+      ("if (a) /b/.test(c)", @[0, 4, 11, 16]),
+      ("while (a) { } /b/.test(c)", @[0, 7, 18, 23]),
+      ("return /b c/", @[0]),
+      ("a.return / b / c", @[0, 2, 11, 15]),
+      ("[...typeof /b c/]", @[4]),
+      ("a++ / b / c", @[0, 6, 10]),
+      ("a + /b c/", @[0]),
+      ("a = \"b\" / c / d", @[0, 10, 14]),
+      ("a = `b` / c / d", @[0, 10, 14]),
+      ("a = /b/ / c / d", @[0, 10, 14]),
+      ("a = 1 /* b */ / c / d", @[0, 4, 16, 20]),
+      ("/* a */ b = c / d", @[8, 12, 16]),
+      ("a = /b\nc / d", @[0, 5, 7, 11]),  # slash with no partner on its line divides
+      ("#!/usr/bin/env node\na", @[20]),
+    ]:
+      checkpoint script
+      check script.placesWords == words
+
+
   test "each word counts as often as shortest stretch around it ran":
     # Function runs once, its loop five times, and branch in loop twice.
     let places = "f a b c d".placesWords
