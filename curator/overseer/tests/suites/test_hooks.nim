@@ -3823,6 +3823,53 @@ suite "Hooks":
       .messages.anyIt("lacks `Delay costs:`" in it)
 
 
+  test "decision that proposes term gives words of its field, each with source (row 72 of #1525)":
+    # Ruling `#1525D36 a`: delegate searches papers, standards and toolkits before it coins word.
+    #   Questions are those of real cards; five propose term, and five speak of words alone.
+    const
+      question = "Keep the names `rga4d` and `cga5d` in the tests?"
+      gains = "the tests stay as they are."
+      source = "**Words of the field:** \"nonce word\" " &
+        "([Wikipedia](https://en.wikipedia.org/wiki/Nonce_word)).\n\n"
+      predicts = "**I predict you choose a**"
+
+    func isAsked(message: string): bool =
+      ## Tell whether sign-off takes finding that names words of field.
+      checkSignoff(message, BRANCH).messages.anyIt("proposes term" in it)
+
+    for proposing in [
+      "Which word replaces \"wave\"?", "Take Lineage as the word for the lit boxes?",
+      "Take act, part and hand as the words of this module?", "Which terms name both?",
+      "Take `unlisted lujvo` as the term for a lujvo that no list holds?",
+    ]:
+      let bare = SIGNOFF.replace(question, proposing)
+      check bare.isAsked
+      check checkSignoff(bare.replace(predicts, source & predicts), BRANCH).len == 0
+    for other in [
+      question, "Shall each proposed term start from the words of its field?",
+      "Write the rules into the charter, in the words above?", "Which name does that module take?",
+      "Which wording does the page show?",
+    ]: check checkSignoff(SIGNOFF.replace(question, other), BRANCH).len == 0
+
+    # Option that gives glossary term proposes one too, whatever its question says.
+    check SIGNOFF.replace(gains, "the root glossary gains two names.").isAsked
+    check not SIGNOFF.replace(gains, "the root glossary loses a name.").isAsked
+
+    # Source is page outside this repository and its published pages.
+    for (field, is_asked) in {
+      "\"nonce word\", as linguists say": true,  # word with no link
+      "none, by [our record](https://github.com/mraxilus/delegations/issues/913)": true,
+      "none, by [our page](https://claude.ai/artifact/abc)": true,
+      "none, by [the record](PROVENANCE.md)": true,
+      "none, by [our page](https://claude.ai/artifact/abc) and [ISO 704](https://www.iso.org/)":
+        false,
+      "none in [the grammar](https://lojban.github.io/cll/4/5/)": false,
+    }:
+      let said = "**Words of the field:** " & field & ".\n\n"
+      check is_asked == SIGNOFF.replace(question, "Which word names both?")
+        .replace(predicts, said & predicts).isAsked
+
+
   test "sign-off fact gives what it chose and its alternatives, and asks nothing (#1433)":
     # Ruling on #1433: fact records choice made alone, as `Chose:` and `Alternatives:`.
     #   So it offers no option, predicts no pick and recommends none.
