@@ -5501,6 +5501,27 @@ suite "Hooks":
       checkpoint event & ": " & output
       check code == 0 and output.len == 0
     check runHookFile("send", wake).code == 2  # wake binds each role
+
+    # Read page that call names, and refuse one whose title or links lack its path (#2008).
+    let
+      address = "https://claude.ai/artifact/UVdybSYjYs3oHkt6bsR1sU"
+      row = "| [Overseer: claims](" & address & ") | home | rules |\n"
+      page = built / "index.html"
+    root.writeInto("README.md", "See https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf\n")
+    root.writeInto("curator/overseer/README.md", row)
+    discard root.git("add -A")
+    for (title, link, count) in [
+      ("Delegations › Curator › Overseer", "MPkWJfAdRAhmzL4gqvGpPf", 0),
+      ("Delegations › Curator › Overseer", "", 1), ("Overseer", "MPkWJfAdRAhmzL4gqvGpPf", 1),
+    ]:
+      writeFile(page, "<a href=\"https://claude.ai/artifact/" & link & "\">x</a>")
+      let (output, code) = runHookFile("page", $(%*{"cwd": root,
+        "tool_name": "mcp__claude-artifacts__publish_files",
+        "tool_input": {"slug": address, "title": title,
+          "files": [{"as": "index.html", "path": page}]}}))
+      checkpoint output
+      check code == (if count > 0: 2 else: 0) and output.count("koch.page-path") == count
+    discard root.git("reset -q --hard")
     check runHookFile("relay", taken) == ("", 0)  # only coordinator relays
     check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
 

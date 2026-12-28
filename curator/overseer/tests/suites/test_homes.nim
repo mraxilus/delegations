@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[base64, intsets, os, sequtils, strutils, tempfiles, unittest]
+import std/[base64, intsets, json, options, os, sequtils, strutils, tempfiles, unittest]
 import ../../src/[domains, findings, homes, layout]
 import ./fixtures
 
@@ -113,14 +113,110 @@ suite "Checking":
 
 
 
+suite "Naming":
+  test "title of page is its path: repository, domain, project, page":
+    # Domain: name with colon, page that repeats its project, and folder that is no name of domain.
+    for (directory, titles, path) in [
+      ("contributor/sincopa/dance", @["Dance Ontology"], "Delegations › Síncopa › Dance Ontology"),
+      ("contributor/sincopa/dance", @["Dance Ontology", "Dance Ontology Explorer"],
+        "Delegations › Síncopa › Dance Ontology › Explorer"),
+      ("contributor/sincopa/dance", @["Dance Ontology", "Turns of the map"],
+        "Delegations › Síncopa › Dance Ontology › Turns of the map"),
+      ("contributor/bangu/tagger", @["ricyso'o: trees", "ricyso'o: `words`"],
+        "Delegations › Bangu › ricyso'o › words"),
+      ("curator/knower", @["Knower: forecasts of delegates"], "Delegations › Curator › Knower"),
+    ]:
+      checkpoint path
+      check directory.titlePath(titles.mapIt(Page(title: it)), titles.high) == path
+
+
+  test "path above heading links page of repository and home page, and leaves page itself out":
+    let pages = TABLE.pages(README)
+    let
+      separator = "<span aria-hidden=\"true\"> › </span>"
+      named = DIRECTORY.names(pages, OLD)
+    check DIRECTORY.bar(pages, 1, OLD) ==
+      "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a>" & separator & "Ronri" & separator &
+        "<a href=\"" & HOME & "\">Viewer</a></nav>"
+    check named.count("\n") == 6
+    check "\nDelegations › Ronri › Viewer › Old *form*\n  " & OLD in named
+
+
+  test "call that publishes page gives its path as title, in either form of its address":
+    let
+      other = "https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN"  # page of repository
+      tree = treeWith(TABLE, @[entry("README.md", "See [all](" & other & ").")])
+      slug = "a523f27b-d74e-4987-9b6e-7b1680e469a6"  # slug of `OLD`
+      (publish, edit) = ("mcp__claude-artifacts__publish_files", "mcp__a__edit_version")
+      path = "Delegations › Ronri › Viewer › Old *form*"
+      linked = "<nav><a href=\"" & other & "\">x</a><a href='" & HOME & "'>y</a></nav>"
+
+    proc rules(tool: string; input: JsonNode; page = ""): seq[string] =
+      ## Read rule of each finding that call gives.
+      tree.checkPublished(tool, input, page).mapIt(it.rule)
+
+    for (tool, input, count) in [
+      (publish, %*{"slug": slug, "title": path}, 0),
+      (publish, %*{"slug": OLD_SHORT, "title": path}, 0),
+      (publish, %*{"slug": slug, "title": "Old form"}, 1),
+      (publish, %*{"slug": slug}, 1),  # tool keeps old title then
+      (publish, %*{"slug": HOME, "title": path}, 1),  # title of other page
+      (publish, %*{"slug": other, "title": "Delegations"}, 0),
+      (publish, %*{"slug": other, "title": path}, 1),
+      (publish, %*{"title": "Delegations › Síncopa › Dance Ontology › Steps"}, 0),
+      (publish, %*{"title": "Delegations › Curator › Overseer"}, 0),
+      (publish, %*{"title": "Delegations › Sincopa › Dance"}, 1),  # folder is no name of domain
+      (publish, %*{"title": "Delegations › Ronri"}, 1),
+      (publish, %*{"title": "Delegations › Ronri › "}, 1),
+      (publish, %*{"title": "Steps"}, 1),
+      (edit, %*{"slug": slug}, 0),  # edit keeps title of page
+      (edit, %*{"slug": slug, "title": "Old form"}, 1),
+    ]:
+      checkpoint tool & " " & $input
+      check tool.rules(input) == newSeqWith(count, "koch.page-path")
+    let found = tree.checkPublished(publish, %*{"slug": slug, "title": "Old form"}, "")
+    check found[0].expected == some(path) and (found[0].path, found[0].line) == (README, 6)
+
+    # Page that call sends links its path; call with no page leaves links unread.
+    let call = %*{"slug": slug, "title": path}
+    check publish.rules(call, linked).len == 0
+    check publish.rules(call, linked.replace(HOME, OLD)) == @["koch.page-path"]
+    check publish.rules(call, "<h1>Old form</h1>") == @["koch.page-path", "koch.page-path"]
+    let untitled = %*{"slug": slug}  # tool keeps old title, whatever page says
+    check publish.rules(untitled, "<title>" & path & "</title>" & linked) == @["koch.page-path"]
+    let home = %*{"slug": HOME, "title": "Delegations › Ronri › Viewer"}
+    check publish.rules(home, linked.replace(HOME, OLD)).len == 0  # home page names no home
+
+    # Tool of harness takes title from page, and call of it that names no file publishes none.
+    let file = %*{"file_path": "/x/index.html", "url": OLD}
+    check "Artifact".rules(file, "<title>" & path & "</title>" & linked).len == 0
+    check "Artifact".rules(file, "<title>Old</title>" & linked) == @["koch.page-path"]
+    check "Artifact".rules(%*{"action": "open"}).len == 0
+
+
+  test "call names file that it publishes as page itself":
+    for (input, path) in {
+      """{"files": [{"as": "a.css", "path": "/a"}, {"as": "index.html", "path": "/b"}]}""":
+        "/b",
+      """{"files": [{"as": "a.css", "path": "/a"}]}""": "",
+      """{"file_path": "/c"}""": "/c", "{}": "",
+    }:
+      checkpoint input
+      check input.parseJson.pathIndex == path
+
+
+
 suite "Pages":
   test "home page opens with first row, links page of repository, and gives card to each other":
     let page = DIRECTORY.pageProject(TABLE.pages(README), OLD, "0123abcd", "2026-12-28")
-    check "<html lang=\"en\">" in page and "<title>Viewer</title>" in page
+    check "<html lang=\"en\">" in page and "<title>Delegations › Ronri › Viewer</title>" in page
     check "<body>\n<div lang=\"en\">\n<nav>" in page  # host writes root of its own
-    check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a></nav>" in page
+    check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a><span aria-hidden=\"true\"> › " &
+      "</span>Ronri</nav>" in page
     check "<h1>Viewer</h1><p class=\"shows\">points, and lines</p>" in page  # mark of code goes
     check page.count("<li>") == 1  # no card of page itself
+    let titled = TABLE.replace("Old *form*", "Viewer: old").pages(README)
+    check "<h2>old</h2>" in DIRECTORY.pageProject(titled, OLD, "0123abcd", "2026-12-28")
     check "<p class=\"shows\">a &amp; b &lt; c</p>" in page  # text of table opens no markup
     check "0123abcd · <time>2026-12-28</time>" in page
     check "@TITLE@" notin page and "@BODY@" notin page and "@SEARCH@" notin page
@@ -141,7 +237,7 @@ suite "Pages":
     for text in [page, whole]:
       check TEXT_MARKUP notin text and "<b>" notin text
       check text.count("@EMBED:NotoSans-Regular.ttf@") == 1  # that of template alone
-    check "<title>" & TEXT_ESCAPED & "0</title>" in page
+    check "<title>Delegations › Ronri › " & TEXT_ESCAPED & "0</title>" in page
     check "<h1>" & TEXT_ESCAPED & "0</h1>" in page
     check "content=\"" & TEXT_ESCAPED & "0: " & TEXT_ESCAPED in page
     check "<h2>" & TEXT_ESCAPED & "1</h2>" in page

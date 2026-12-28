@@ -24,6 +24,12 @@
 ##     Cost: page that no record links goes unseen, since account alone lists it.
 ##       Delegate reads that list by hand (GUIDE.md, How to build home pages).
 ##   Second file of same shape gives rows that repository never holds, as pages made from film.
+##   Title of each page is its whole path: repository, domain, project, page (`titlePath`).
+##     List of artifacts and tab show it, so page there says where it belongs.
+##     Path comes from folder and table, so nobody types it.
+##     Heading of page stays short, and path stands above it as links (`bar`).
+##     Hook refuses call that publishes page under other title (`checkPublished`).
+##     Cost: narrow tab cuts end of title, which is part that differs, so page takes icon too.
 ##   Page ships font faces of Article X.8 whole, so each one weighs about 2.7 MB.
 ##     Text that one of its Noto faces lacks is refused, since font face of system would draw it.
 ##   Cost: footer names commit that is checked out, so tree with edits builds page that names
@@ -31,7 +37,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[base64, intsets, options, os, sequtils, strutils, tables, unicode]
+import std/[base64, intsets, json, options, os, sequtils, strutils, tables, unicode]
 import ./[domains, findings, font_files, kinds, layout, markdown, prose_own]
 
 
@@ -62,6 +68,7 @@ type  #  Define published pages, and words that builder itself shows.
 const  #  Name address, files and words that pages take.
   ADDRESSES = ["https://claude.ai/artifact/", "https://claude.ai/code/artifact/"]
     ## Open address of each published page, in either form that claude.ai gives.
+  HOST = "https://claude.ai/"  ## Open both forms, so search finds each one by it.
   CHARS_IDENTIFIER = Letters + Digits + {'-'}  ## List characters that name page in its address.
   DIGITS_SHORT = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
     ## List digits of base 58 in order, in which short address spells its identifier.
@@ -75,6 +82,9 @@ const  #  Name address, files and words that pages take.
   PATH_REPOSITORY = "curator/overseer/build/repository.html"
     ## Name built page of repository, apart from home page of overseer, which stands beside it.
   TEMPLATE = staticRead("../pages/home.html")  ## Hold page with tokens in place of its parts.
+  SEPARATOR = " › "  ## Separate names in title of page, where slash reads as path of files.
+  SEPARATOR_SHOWN = "<span aria-hidden=\"true\">" & SEPARATOR & "</span>"
+    ## Separate links of path on page; screen reader leaves it out.
   COMMON = "common"  ## Name folder of domain whose projects every other domain may import.
   WIDTH_MAX = 4  ## Count columns of page of repository where it is widest, as template lays out.
   FOLDERS = "https://github.com/mraxilus/delegations/tree/main/"
@@ -100,7 +110,9 @@ const  #  Name address, files and words that pages take.
 func addresses*(line: string): seq[string] =
   ## List each address of published page in line, in order.
   var at = 0
-  while at < line.len:
+  while true:
+    at = line.find(HOST, at)  # Page of megabytes holds few addresses.
+    if at < 0: return
     let opening = ADDRESSES.filterIt(line.continuesWith(it, at))
     if opening.len == 0:
       inc at
@@ -180,6 +192,11 @@ func pages*(markdown, path: string): seq[Page] =
     )
 
 
+func pagesProject*(tree: Tree, directory: string): seq[Page] =
+  ## Read each page that table of project names, in order; empty where it names none.
+  tree.filterIt(it.path == directory & README).mapIt(it.content.pages(it.path)).concat
+
+
 func groups*(tree: Tree): seq[Group] =
   ## Read projects by domain, each by its home page or as quiet: curator, common, then others.
   ##   Domain with no project gives no group.
@@ -188,8 +205,7 @@ func groups*(tree: Tree): seq[Group] =
     result = Group(name: name, theme: theme)
     for directory in tree.directoriesProject:
       if not directory.startsWith(prefix): continue
-      let pages =
-        tree.filterIt(it.path == directory & README).mapIt(it.content.pages(it.path)).concat
+      let pages = tree.pagesProject(directory)
       if pages.len == 0: result.quiet.add directory
       else: result.homes.add Home(directory: directory, page: pages[0], count: pages.len)
 
@@ -272,14 +288,7 @@ func checkHomes*(tree: Tree): seq[Finding] =
 
 
 
-#[ Rendering ]#
-
-func escaped(text: string): string =
-  ## Escape characters that open markup, close attribute or open token of template.
-  text.multiReplace(
-    ("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"), ("@", "&#64;")
-  )
-
+#[ Naming ]#
 
 func plain*(cell: string): string =
   ## Read text of cell as person reads it: link gives its text, and marks of code and bold go.
@@ -297,6 +306,144 @@ func plain*(cell: string): string =
     if cell[i] != '`' and not cell.continuesWith("**", i): result.add cell[i]
     elif cell[i] == '*': inc i
     inc i
+
+
+func nameDomain(directory: string): string =
+  ## Read name of group that project stands in, with capital letter, as `Síncopa`.
+  let folder = directory.split('/')[^2]
+  for domain in DOMAINS:
+    if domain.folder == folder: return domain.name.capitalize
+  folder.capitalize
+
+
+func nameProject(home: Page): string =
+  ## Read name of project as people write it: title of its home page, up to colon.
+  home.title.plain.split(": ", maxsplit = 1)[0]
+
+
+func titleShort(page: Page, project: string): string =
+  ## Read title of page without name of project that opens it, since page around it gives that name.
+  result = page.title.plain
+  for opening in [project & ": ", project & " "]:
+    if result.startsWith(opening): return result[opening.len .. ^1]
+
+
+func titlePath*(directory: string; pages: openArray[Page]; i: int): string =
+  ## Name page `i` of project by its path, i.e. `Delegations › Síncopa › Dance Ontology › Explorer`.
+  ##   First page is home of project, so its path ends at project.
+  let name = pages[0].nameProject
+  result = [WORDS[Message.TitleRepository], directory.nameDomain, name].join(SEPARATOR)
+  if i > 0: result.add SEPARATOR & pages[i].titleShort(name)
+
+
+func isPath(title: string): bool =
+  ## Decide whether title opens as path of page: repository, domain of registry, then project.
+  let parts = title.split(SEPARATOR)
+  parts.len >= 3 and parts[0] == WORDS[Message.TitleRepository] and parts.allIt(it.len > 0) and
+    parts[1] in DOMAINS.mapIt(it.name.capitalize) & CURATOR.capitalize
+
+
+func titled(page: string): string =
+  ## Read text of `title` element of page; empty where it has none.
+  let
+    opening = "<title>"
+    at = page.find(opening)
+    stop = if at < 0: -1 else: page.find("</title>", at)
+  if stop < 0: "" else: page[at + opening.len ..< stop].strip
+
+
+func pathIndex*(input: JsonNode): string =
+  ## Read path of file that call publishes as page itself; empty where call names none.
+  for file in input{"files"}.getElems:
+    if file{"as"}.getStr == "index.html": return file{"path"}.getStr
+  input{"file_path"}.getStr
+
+
+func placed(
+  tree: Tree, address: string
+): tuple[path: string; line: int; title: string; links: seq[string]] =
+  ## Read row that names page of address, title that page takes, and pages that its path links.
+  ##   Title is empty where no table names page. Page of repository links none.
+  let (page, repository) = (address.identity, tree.addressRepository)
+  if page == repository.identity: return ("README.md", 0, WORDS[Message.TitleRepository], @[])
+  for directory in tree.directoriesProject:
+    let pages = tree.pagesProject(directory)
+    for i, row in pages:
+      if row.address.identity != page: continue
+      let links = @[repository] & (if i > 0: @[pages[0].address] else: @[])
+      return (row.path, row.line, directory.titlePath(pages, i), links.filterIt(it.len > 0))
+
+
+func checkPublished*(
+  tree: Tree; tool: string; input: JsonNode; page: string
+): seq[Finding] =
+  ## Report call that publishes page under title other than its path, or page without that path.
+  ##   `page` is markup that call publishes; empty where it sends none, so its links go unread.
+  ##   Page that table names takes its path whole; other one takes any path of right form.
+  ##     So page made from film is held too, with no row of its own in repository.
+  ##   Call that edits page keeps title unless it gives one.
+  ##   Tool of harness itself takes title from page, so `title` element serves there.
+  ##     Cost: its form is assumed, and call of it that names no file passes.
+  let
+    is_connector = tool.startsWith("mcp__")
+    given = input{"title"}.getStr
+    title = if given.len == 0 and not is_connector: page.titled else: given
+    address = if input{"slug"} != nil: input{"slug"}.getStr else: input{"url"}.getStr
+    help = "`nim r koch name-pages <project>` prints title and path of each page of table"
+  if tool.endsWith("edit_version") and title.len == 0: return
+  if not is_connector and input{"file_path"} == nil: return
+
+  # Hold title first, since list of artifacts shows it alone.
+  let (path, line, expected, links) =
+    if address.len > 0: tree.placed(address) else: ("", 0, "", @[])
+  if (if expected.len > 0: title != expected else: not title.isPath):
+    result.add finding(
+      path, line, Check.PathPage,
+      "Title of published page is its whole path; got `" & title & "`.",
+      expected = some(
+        if expected.len > 0: expected
+        else: ["Delegations", "<Domain>", "<Project>", "<Page>"].join(SEPARATOR)
+      ),
+      help = "give it as `title`; " & help,
+    )
+  if page.len == 0: return
+  let linked = page.addresses.mapIt(it.identity)
+  for link in links:
+    if link.identity in linked: continue
+    result.add finding(
+      path, line, Check.PathPage,
+      "Path of page stands above its heading as links; got no link to `" & link & "`.",
+      help = help,
+    )
+
+
+
+#[ Rendering ]#
+
+func escaped(text: string): string =
+  ## Escape characters that open markup, close attribute or open token of template.
+  text.multiReplace(
+    ("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"), ("@", "&#64;")
+  )
+
+
+func bar*(directory: string; pages: openArray[Page]; i: int; repository: string): string =
+  ## Render path of page `i` as links, which stand above its heading.
+  ##   Domain is text alone, since no page shows domain by itself.
+  ##   Page itself is left out, since heading below names it.
+  result = "<nav><a href=\"" & repository.escaped & "\" lang=\"en\">" &
+    WORDS[Message.TitleRepository] & "</a>" & SEPARATOR_SHOWN & directory.nameDomain.escaped
+  if i > 0:
+    result.add SEPARATOR_SHOWN & "<a href=\"" & pages[0].address.escaped & "\">" &
+      pages[0].nameProject.escaped & "</a>"
+  result.add "</nav>"
+
+
+func names*(directory: string; pages: openArray[Page]; repository: string): string =
+  ## List each page of project by title, then by address and path that stands above its heading.
+  for i, page in pages:
+    result.add directory.titlePath(pages, i) & "\n  " & page.address & "\n  " &
+      directory.bar(pages, i, repository) & "\n"
 
 
 func plate(page: Page): string =
@@ -344,24 +491,22 @@ func pageProject*(
   directory: string; pages: openArray[Page]; repository, commit, day: string
 ): string =
   ## Render home page of project from its rows, first of which is that page itself.
-  ##   Bar leads back to page of repository, where root README.md names one.
+  ##   Bar gives path to it, where root README.md names page of repository.
   let
     language = directory.language
     (title, shows) = (pages[0].title.plain, pages[0].shows.plain)
   var body = ""
-  if repository.len > 0:
-    body.add "<nav><a href=\"" & repository.escaped & "\" lang=\"en\">" &
-      WORDS[Message.TitleRepository] & "</a></nav>\n"
+  if repository.len > 0: body.add directory.bar(pages, 0, repository) & "\n"
   body.add "<header class=\"project\"><div><h1>" & title.escaped & "</h1><p class=\"shows\">" &
     shows.escaped & "</p></div>" & pages[0].plate & "</header>\n<main><ul class=\"pages\">\n"
   for page in pages[1 .. ^1]:
     let
-      heading = "<h2>" & page.title.plain.escaped & "</h2>"
+      heading = "<h2>" & page.titleShort(pages[0].nameProject).escaped & "</h2>"
       line = "<p class=\"state\">" & page.state.plain.escaped & "</p>"
     body.add page.tile(heading, line, language, language_page = language)
   body.add "</ul></main>\n" & footer(commit, day)
   let search = title & ": " & shows & " " & pages[1 .. ^1].mapIt(it.title.plain).join(", ") & "."
-  language.filled(title, search, body)
+  language.filled(directory.titlePath(pages, 0), search, body)
 
 
 func pageRepository*(groups: openArray[Group]; commit, day: string): string =
@@ -455,7 +600,7 @@ proc buildHome*(
   for group in groups.mitems:
     for home in group.homes.mitems: home.page = home.page.drawn(root)
   let
-    own = tree.filterIt(it.path == directory & README).mapIt(it.content.pages(it.path)).concat
+    own = tree.pagesProject(directory)
     shown =
       if directory.len == 0: groups.mapIt(it.homes.mapIt(it.page)).concat
       else: own.mapIt(it.drawn(root)) & extra.mapIt(it.drawn(""))
