@@ -751,9 +751,16 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
    publishes reads it there. Publish it, and each later time to the same address. The first time,
    any address of that form serves in the first row. Publish, then write the address that you get.
-4. **Open each other page with a link to the home page,** whose text is the title of the home page.
-   One line serves: `<nav><a href="<address>">Dance Ontology</a></nav>`. The home page itself links
-   the page of the repository.
+4. **Give each page its whole path as its title,** as `Delegations › Síncopa › Dance Ontology ›
+   Explorer`. The list of pages and the tab of a browser show that title. So each page there says
+   where it belongs.
+   - `nim r koch name-pages contributor/<domain>/<project>` prints the title of each page of the
+     table, and one line of HTML with the same path as links. Nobody types a path.
+   - Give the title as `title` in each call that publishes. The hook on such a call refuses any
+     other title, and a page of the table that does not link its path.
+   - Put the line of HTML above the heading of the page. The heading itself stays short.
+   - Give each page an icon of its own, where the tool takes one. A narrow tab cuts the end of a
+     title, which is the part that differs.
 5. **Give a page that the repository must not name in a file outside it.** A page made from film is
    one. The file holds rows of the same form, with each picture beside it. `nim r koch build-home
    <project> <file>` adds them. Then no title and no link of such a page stands on GitHub.
@@ -770,8 +777,7 @@ table of pages in the `README.md` of the project is the one source, and koch bui
 
 `koch check-files` reports a page that a record of the project links and no table names. It takes
 both forms of an address as one page. It also reports a row without one of its three cells, and a
-picture that the project lacks.
-Nothing checks step 4, or finds a page that no record links.
+picture that the project lacks. Nothing finds a page that no record links.
 
 ### How to profile code
 
