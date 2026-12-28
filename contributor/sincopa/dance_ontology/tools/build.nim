@@ -8,12 +8,14 @@
 ##   | Command  | Effect                                                                |
 ##   |----------|-----------------------------------------------------------------------|
 ##   | pages    | fetch font faces, copy Explorer's shell, compile its script and fold  |
-##   |          | it into one self-contained file, build Reference, then rig viewer     |
+##   |          | it into one self-contained file, build Reference, then rig viewer,    |
+##   |          | then recorder, which person opens from disk                           |
 ##   | assets   | fetch font faces pages embed from repository store into build/fonts   |
 ##   | types    | type-check harness `tools/drive/`, and emit it into build/drive       |
 ##   | drive    | build every page, then read each as publish host serves it, and       |
 ##   |          | control page koch drive writes, into build/font-faces/written.json;   |
-##   |          | hold costs and keyboard focus of Explorer to clicks and keys          |
+##   |          | hold costs and keyboard focus of Explorer to clicks and keys, and     |
+##   |          | recorder to what bands that stand in for real ones sent               |
 ##   | fixtures | rewrite design/review-fixtures.json from page just built: run when    |
 ##   |          | Architect rules on cards, never to quiet check that says one moved    |
 ##   | confirmed| rewrite design/confirmed-fixtures.json from page just built: run when |
@@ -179,7 +181,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
   ENTRY_HARNESS = BUILD / "drive" / "main.js"  ## Name harness as `types` emits it, which node runs.
   INCLUDES_BAND = ["Arduino_BMI270_BMM150.h", "ArduinoBLE.h", "PDM.h"]
     ## List headers by which Arduino finds libraries that program needs.
-  DIRECTORIES_PAGES = ["app", "design"]
+  DIRECTORIES_PAGES = ["app", "design", "recorder"]
     ## List directories under `build/` that `pages` writes pages into, and dresses
     ##     and `drive` reads.
     ##   Named rather than walked from `build/`.
@@ -196,6 +198,12 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     fresh build.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
     ## Locate what collector read on each page and on control page, for `koch drive` to resolve.
+  DIRECTORY_RECORDER = BUILD / "recorder"
+    ## Name directory of recorder: page, bands that stand in for drive, and what drive saved.
+  PATH_RECORDED = DIRECTORY_RECORDER / "drive.bands"
+    ## Locate recording that page saved under drive, for `tools/heard.nim` to hold.
+    ##   Copied in `tools/drive/recorder.ts`, with seconds that it lets go by.
+  SECONDS_RECORDED = 45  ## Let drive record so many seconds of stand-ins.
   PAGE_UNBUNDLED = BUILD / "app" / "index.html"
     ## Locate Explorer before `bundle` folds its script in. Not driven: it loads `app.js` beside it,
     ##     which hosted copy has not, and `app/artifact.html` is same page as published.
@@ -373,7 +381,7 @@ proc pages() =
   # Clear pages earlier builds wrote: dress and `drive` walk every page there, retired ones too.
   for page in pagesBuilt(): removeFile(page)
 
-  # Write Explorer, Reference and rig viewer, in order rig viewer reads them; then dress all.
+  # Write Explorer, Reference and rig viewer, in order rig viewer reads them, and recorder.
   compileRun(["tools/pages.nim", BUILD])
   nim(@["js"] & RELEASE & @["-o:" & BUILD / "app" / "app.js", "app/app.nim"])
   compileRun(["tools/bundle.nim", BUILD / "app", "app"])
@@ -384,6 +392,8 @@ proc pages() =
     ],
   )
   compileRun(["design/rig_page.nim", BUILD / "design"])
+  nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_RECORDER / "recorder.js", "recorder/recorder.nim"])
+  compileRun(["recorder/page.nim", DIRECTORY_RECORDER])
   dress()
 
 
@@ -577,6 +587,7 @@ proc drive() =
   types()
   browser()
   pages()
+  nim(@["js"] & RELEASE & @["-o:" & DIRECTORY_RECORDER / "stand_ins.js", "recorder/stand_ins.nim"])
   removeDir(BUILD_HOSTED)
   createDir(BUILD_HOSTED)
   var paths: seq[string]
@@ -595,6 +606,7 @@ proc drive() =
     @[ENTRY_HARNESS, PATH_WRITTEN] & paths,
     failure = PATH_HARNESS & ":0: Render of pages failed, as harness printed above",
   )
+  compileRun(["tools/heard.nim", PATH_RECORDED, $SECONDS_RECORDED])
   if found_control:
     echo "Wrote ", PATH_WRITTEN, " from ", paths.len - 1, " pages and control page."
   else:
