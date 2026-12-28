@@ -22,6 +22,7 @@ const  #  Locate programs, and list what each fault raises.
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
   PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
+  PATH_STYLED = FOLDER_PROGRAMS / "styled.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
   DRAWING = {CountPage.Styles, CountPage.Layouts, CountPage.ElementsStyled}
@@ -180,18 +181,24 @@ suite "Internal: Guards of Page":
 
 
   test "rule of style that touches more elements is told by them alone":
-    # Both pages run one script, and press turns outline of box, or of each element in it.
-    proc hostRuled(name, rule: string): Host =
+    # Both pages run one script, and turn outline of box, or of each element in it.
+    #   Program turns it once more between two counts, and nobody counts that.
+    proc hostRuled(name, rule: string, more = ""): Host =
       ## Give host of page with that rule of style.
-      hostWith(name, "<style>" & rule & " { outline: 1px solid; }</style><div>" &
-        "<b>b</b>".repeat(100) & """</div><script>addEventListener("click", () => {
+      hostWith(name, "<style>b { display: block; } " & rule & " { outline: 1px solid; }</style>" &
+        "<div>" & "<b>b</b>".repeat(100) & """</div><script>globalThis.turnBox = () => {
           document.querySelector("div").classList.toggle("on");
-        });</script>""")
+        };</script>""" & more)
     let
-      narrow = takeBaselinePage(PATH_PROBES, hostRuled("narrow", ".on"))
-      dearer = guardPage(PATH_PROBES, hostRuled("wide", ".on b"), narrow).dearer
-    check dearer.mapIt((it.name, it.count, it.after - it.before)) ==
-      @[("pressButton of probed_page", CountPage.ElementsStyled, 3 * 99)]
+      narrow = takeBaselinePage(PATH_STYLED, hostRuled("narrow", ".on"))
+      dearer = guardPage(PATH_STYLED, hostRuled("wide", ".on b"), narrow).dearer
+    check narrow.costs[0].counts[CountPage.ElementsStyled] == 3
+    check dearer.mapIt((it.name, it.count, it.after)) ==
+      @[("turnCounted of styled", CountPage.ElementsStyled, 3 * 100)]
+    for mark in ["tallierOpen", "tallierClose"]:
+      check "must leave marks" in told(PATH_STYLED, hostRuled("marking", ".on", "<script>" &
+        "console.timeStamp('" & mark & "');</script><script>const turn = turnBox;" &
+        "turnBox = () => { turn(); console.timeStamp('" & mark & "'); };</script>"))
 
 
   test "clock moves by hand alone, and mark takes routine of each shape":
@@ -300,6 +307,7 @@ suite "Internal: Guards of Page":
     var standing = host
     standing.script = FOLDER / "standing.js"
     writeFile(standing.script, """
+      if (Date.now() !== 1700000000000) throw new Error("Clock must come first.");
       globalThis.Worker = class {
         asked = 0;
         postMessage() {
@@ -311,6 +319,18 @@ suite "Internal: Guards of Page":
     check stood.costs == awaited.costs and stood.tracer == awaited.tracer & " standing.js"
     writeFile(standing.script, "throw new Error('Script broke.');")
     check "Script broke." in told(PATH_AWAITED, standing)
+    writeFile(standing.script, "// \xE9")
+    check "must be UTF-8" in told(PATH_AWAITED, standing)
+
+    # Script of page counts, also where text of first script is same.
+    const summing = "addEventListener('click', () => { for (let at = 0; at < 9; at += 1) at; });"
+    writeFile(standing.script, summing)
+    var twin = hostWith("twin", "<script>" & summing & "</script>")
+    let alone = takeBaselinePage(PATH_PROBES, twin)
+    twin.script = standing.script
+    check takeBaselinePage(PATH_PROBES, twin).costs == alone.costs
+    check alone.find("pressButton of probed_page").counts[CountPage.Words] >
+      BEFORE.find("pressButton of probed_page").counts[CountPage.Words]
     check "Probe raised after its wait." in told(PATH_AWAITED, host, " -d:is_raising")
     check "Question raised." in told(PATH_AWAITED, host, " -d:is_doubting")
     check "must be given to `followProgram`" in told(PATH_AWAITED, host, " -d:is_alone")
@@ -416,33 +436,58 @@ suite "Internal: Guards of Page":
 
 
   test "input reaches page as that of person, and its drag captures pointer":
-    # Page makes one node for each move of each finger that it holds, and three at focus.
+    # Page makes one node for each move of each finger or button that it holds, and three at focus.
+    #   Press of button opens panel under pointer, and browser then tells panel of it by itself.
+    #   Its own routine of same name as that of guard changes nothing.
     let
-      sent = takeBaselinePage(PATH_SENT, hostWith("sent", """<div id="view"></div>
-        <input id="first"><input id="second"><style>
-          #view { width: 600px; height: 400px; touch-action: none; }
-        </style><script>
+      sent = takeBaselinePage(PATH_SENT, hostWith("sent", """<style>
+          body { margin: 0; } #view, #first { width: 600px; height: 200px; touch-action: none; }
+          #press, #panel, #tap { position: absolute; top: 200px; width: 90px; height: 90px; }
+          #press, #panel { left: 0; } #tap { left: 200px; }
+        </style><div id="view"></div><div id="press"></div><div id="tap"></div>
+        <textarea id="first" style="margin-top: 90px"></textarea><input id="second"><script>
+        function tallierInput() { throw new Error("Page asked for no input."); }
         const view = document.querySelector("#view"), held = new Set();
+        const press = document.querySelector("#press");
         const mark = () => { view.append(document.createElement("i")); };
         view.addEventListener("pointerdown", ({ pointerId }) => {
           view.setPointerCapture(pointerId);
           held.add(pointerId);
         });
-        view.addEventListener("pointermove", ({ pointerId }) => {
-          if (held.has(pointerId)) mark();
+        view.addEventListener("pointermove", ({ pointerId, buttons }) => {
+          if (held.has(pointerId) && buttons === 1) mark();
         });
         view.addEventListener("pointerup", ({ pointerId }) => { held.delete(pointerId); });
+        press.addEventListener("click", () => {
+          mark();
+          const panel = document.createElement("div");
+          panel.id = "panel";
+          panel.addEventListener("mouseenter", () => { mark(); panel.remove(); });
+          document.body.append(panel);
+        });
+        const tap = document.querySelector("#tap");
+        tap.addEventListener("click", mark);
+        tap.addEventListener("dblclick", () => { throw new Error("Tap joined other one."); });
+        const first = document.querySelector("#first");
+        first.addEventListener("keydown", ({ key, code, keyCode, shiftKey }) => {
+          if (key === "C" && code === "KeyC" && keyCode === 67 && shiftKey) mark();
+        });
         document.querySelector("#second").addEventListener("focus", () => {
           for (let made = 0; made < 3; made += 1) mark();
         });
       </script>"""))
       nodes = sent.costs.mapIt((it.name, it.counts[CountPage.Nodes]))
       still = sent.find("moveFocusBack of sent").counts
-    check nodes == @[("dragMouse of sent", 2 * 10), ("moveFocus of sent", 3),
-      ("moveFocusBack of sent", 0), ("pinchFingers of sent", 2 * 2 * 3)]
+    check nodes == @[("clickMouse of sent", 2 * (1 + 1 + 1)), ("dragMouse of sent", 2 * 10),
+      ("moveFocus of sent", 3), ("moveFocusBack of sent", 0), ("pinchFingers of sent", 2 * 2 * 3),
+      ("tapFinger of sent", 2), ("typeCapital of sent", 1 + 1)]
     check (still[CountPage.CallsInside], still[CountPage.Words]) == (0, 0)
-    check "Key must be letter" in told(PATH_SENT, build("None"), " -d:is_unnamed")
-    check "must be given to `followProgram`" in told(PATH_SENT, build("None"), " -d:is_alone")
+    for (flags, words) in [
+      (" -d:is_unnamed", "Key must be letter"), (" -d:is_nowhere", "Browser must take input"),
+      (" -d:is_reaching", "Page must send input alone"),
+      (" -d:is_alone", "must be given to `followProgram`"),
+    ]:
+      check words in told(PATH_SENT, build("None"), flags)
 
 
   test "clock of tallier counts nowhere, also in page inside page":
