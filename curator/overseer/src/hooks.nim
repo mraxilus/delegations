@@ -541,7 +541,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
   MARK_GROUP = MARK_ACTS & " You do | What follows |"
-    ## Spell header of that table in message of what waits alone.
+    ## Spell header of that table in message of what waits alone, since sign-off has `You do` too.
+    ##   Cost: message with no heading of place, whose last column differs, reads as no group.
   LENGTH_DAY = 10  ## Count characters of day that opens time of entry, as `2026-12-24`.
   LEGEND_LIST = [
     "⛔ waits on a merge", "⚠ waits on an answer", "⏳ under way", "⏸ set aside", "🚫 overdue",

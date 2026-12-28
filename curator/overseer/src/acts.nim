@@ -1,6 +1,6 @@
 ## Derive number of each act that coordinator gives Architect, from messages it gave before.
 ##   Act is merge, decision or other step that waits on Architect (COORDINATOR.md, Give what waits).
-##     Charter and each message say step, since Architect asked what act is (#1967).
+##     Charter and each message on them say step, since Architect asked what act is (#1967).
 ##     Code keeps act, since step is next step of sign-off there (`LABELS_STEP` of `hooks.nim`).
 ##   New act takes lowest free number above each number given that day, in UTC (#1525D30).
 ##     Number is free where no open act holds it, so open act keeps its number over midnight.
