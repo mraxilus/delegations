@@ -76,10 +76,10 @@ proc crc32(crc: culong, bytes: ptr uint8, count: cuint): culong {.importc, sideE
 {.pop.}
 
 proc fwrite(bytes: ptr uint8; size, count: csize_t; file: File): csize_t
-  {.header: "<stdio.h>", importc, sideEffect.}
+  {.importc, sideEffect, header: "<stdio.h>".}
   ## Give bytes to C library, and count those that it took.
 
-proc fclose(file: File): cint {.header: "<stdio.h>", importc, sideEffect.}
+proc fclose(file: File): cint {.importc, sideEffect, header: "<stdio.h>".}
   ## Give last bytes to system, with answer 0 where it took them all.
   ##   `close` of standard library drops that answer, so file cut at its end passes for whole.
 
@@ -87,7 +87,7 @@ proc fclose(file: File): cint {.header: "<stdio.h>", importc, sideEffect.}
 
 # Name error of system for want of memory, since zlib tells it by answer of its own.
 when defined(windows):
-  const MEMORY_ABSENT = 8.cint  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
+  const MEMORY_ABSENT = cint(8)  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
 else:
   let MEMORY_ABSENT {.header: "<errno.h>", importc: "ENOMEM".}: cint  ## Name it on others.
 
@@ -106,8 +106,8 @@ const  #  Fix form of file, and pieces that picture goes through.
   KIND_COLOUR = 2'u8
   FILTER = [0'u8]
     ## Leave each row as it stands.
-    ##   Rows less pixel before or above them pack no better: two of three posters that teacher
-    ##       draws grow by up to three quarters (PROVENANCE.md, Pictures).
+    ##   Row less one above it packs better for one of three posters that teacher draws, and each
+    ##       other pair packs worse, by up to three quarters (PROVENANCE.md, Pictures).
   LEVEL_PACKING = 6
     ## Set effort of zlib to its own default.
     ##   Level 9 saves up to 16% of file, and takes up to ten times as long.
@@ -115,7 +115,6 @@ const  #  Fix form of file, and pieces that picture goes through.
     ## Bound data of one chunk, as wide as window that deflate looks back through.
   SIDE_MOST = int(high(uint32) div uint32(sizeof(Rgb)))
     ## Bound sides of picture, so zlib can count bytes of one row; PNG allows sides past it (7.1).
-    ##   No suite reads it, since such row takes 4 GiB.
   PIXELS_PIECE = 1024
     ## Bound pixels whose alpha is taken out at once, so piece stays on stack.
 
