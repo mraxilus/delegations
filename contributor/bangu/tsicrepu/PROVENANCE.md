@@ -1124,6 +1124,7 @@ and brings new slips. `app/teaching/splices.nim` does it.
 - **Where the text holds the same words twice, those that the reading says worst are meant.**
 - **Each word is weighed in both recordings**, as Repeats weighs a word that was said again. The new
   one gains 2, since the speaker had a reason to read it again.
+  The result says how much better the taken words are, since the model can be wrong there.
 - **The run of words that gains most is taken.** So each short recording brings two cuts at most,
   and a wrong word at its edge stays out. The cost is that an old word that was better falls out
   where both words beside it gain more.
