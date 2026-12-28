@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<!-- Page of knower: how well each delegate forecasts, measured as superforecasters are (#2012).
+       Page runs no script: build draws each part from logs of claims (`app/drawing.nim`).
+       Shell holds no word: `@WORD:<Message>@` takes words of `app/shown.nim`, `@PART:<Part>@` part
+       of `app/drawing.nim`, and `@LANGUAGE@` tag of their language. `@EMBED:<file>@` takes font
+       face of store. Build replaces each before page ships (`tools/page.nim`).
+       Page follows theme of viewer, or of system where viewer names none. -->
+<html lang="@LANGUAGE@">
+<head>
+<meta charset="utf-8">
+<title>@WORD:Title@</title>
+<meta name="claude:search" content="@WORD:Search@">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "Noto Sans"; font-weight: 400;
+  src: url(@EMBED:NotoSans-Regular.ttf@) format("truetype"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600;
+  src: url(@EMBED:NotoSans-SemiBold.ttf@) format("truetype"); }
+@font-face { font-family: "Noto Serif"; font-weight: 600;
+  src: url(@EMBED:NotoSerif-SemiBold.ttf@) format("truetype"); }
+@font-face { font-family: "Commit Mono"; font-weight: 400;
+  src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
+
+/* Blue says good, orange falls short, grey no clear answer; both hues pass validator of dataviz
+   skill on ground of each theme, 2026-12-28. */
+:root {
+  color-scheme: light dark;
+  font-variant-ligatures: common-ligatures contextual;
+  --ground: light-dark(#ffffff, #11161d); --ink: light-dark(#15202c, #eef2f6);
+  --soft: light-dark(#4d5a69, #a9b5c2); --line: light-dark(#dbe2ea, #2a333e);
+  --rule-strong: light-dark(#bccad9, #3a4756);
+  --goal: light-dark(#15202c, #dbe3ec); --wash: light-dark(#ebf2fa, #18212c);
+  --good: light-dark(#257de0, #338ced); --short: light-dark(#e0561a, #e76624);
+  --unclear: light-dark(#8593a2, #8593a2); --luck: light-dark(#d3dae2, #37424f);
+  --serif: "Noto Serif", serif; --sans: "Noto Sans", sans-serif;
+  --mono: "Commit Mono", monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--sans);
+  overflow-x: clip; }
+h1, h2, h3, p, ul { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(32px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -0.01em; }
+h2 { font-size: 26px; line-height: 1.2; }
+h3 { font-size: 16px; line-height: 1.3; }
+a { color: inherit; text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--good); outline-offset: 3px; }
+i { font-style: normal; }
+.band-page { padding-block: clamp(28px, 4vw, 52px);
+  padding-inline: max(16px, (100vw - 1200px) / 2, env(safe-area-inset-left, 0px)); }
+.top { background: var(--wash); }
+.rule { border-top: 1px solid var(--line); }
+.soft { color: var(--soft); max-width: 70ch; }
+
+/* Head: finding, then curve of all delegates, and its four figures. */
+.project { font: 600 15px/1.4 var(--serif); }
+.top h1 { margin-top: 10px; }
+.top .counts { margin-top: 12px; color: var(--soft); }
+.story { display: grid; grid-template: "curve read" auto "curve figures" 1fr
+    / minmax(0, 7fr) minmax(0, 5fr); gap: 24px 56px; margin-top: 28px; }
+.large { grid-area: curve; }
+.read { grid-area: read; display: grid; gap: 8px; }
+.figures { grid-area: figures; display: grid; gap: 14px; align-content: start; }
+.figure { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 18px;
+  align-items: start; padding-top: 12px; border-top: 1px solid var(--rule-strong); }
+.figure b { padding-top: 4px; font: 400 40px/1 var(--mono); letter-spacing: -0.04em; }
+.figure strong { font-weight: 600; }
+.figure small { display: block; color: var(--soft); font: 400 13px/1.5 var(--mono); }
+.figure p { color: var(--soft); font-size: 15px; line-height: 1.45; }
+
+/* Marks: each stands at percent of its box, and takes colour of its verdict. */
+.good { --of: var(--good); }
+.short { --of: var(--short); }
+.unclear { --of: var(--unclear); }
+.dot { position: absolute; width: var(--size, 12px); height: var(--size, 12px); border-radius: 50%;
+  background: var(--of); box-shadow: 0 0 0 2px var(--under, var(--ground)); }
+.band { position: absolute; background: var(--of); opacity: 0.32; border-radius: 4px; }
+
+/* Table: axis of each column runs through its rows, so its goal is one line. */
+.keys { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 12px; padding: 0;
+  list-style: none; color: var(--soft); font-size: 15px; }
+.keys li { display: flex; align-items: center; gap: 8px; }
+.keys i { position: static; flex: none; }
+.keys .band { width: 28px; height: 7px; }
+table { width: 100%; margin-top: 18px; border-collapse: collapse; table-layout: fixed; }
+thead th { padding: 0 20px 10px 0; text-align: left; vertical-align: bottom; font-weight: 600;
+  font-size: 15px; line-height: 1.3; }
+thead th:nth-child(1) { width: 15%; }
+thead th:nth-child(2) { width: 8%; }
+thead th:nth-child(n + 3) { padding-left: 14px; }
+thead small { display: block; color: var(--soft); font: 400 13px/1.4 var(--sans); }
+tbody tr { border-top: 1px solid var(--line); }
+tbody th { padding: 0 8px 0 0; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+td { padding: 0; }
+.count { font: 400 14px/1 var(--mono); }
+td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: right; }
+.strip { position: relative; display: block; margin: 0 28px 0 54px; height: 38px; }
+.strip .goal { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px;
+  background: var(--goal); }
+.strip .band { top: 16px; height: 6px; }
+.strip .dot { top: 13px; margin-left: -6px; }
+.few { margin-top: 14px; }
+
+/* Curves: figure said runs across, and share that came true runs up. */
+.plot { position: relative; margin: 14px 0 30px 44px; aspect-ratio: 1.35; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path { fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke; }
+.line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.line b { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
+.tick { position: absolute; top: calc(100% + 9px); transform: translateX(-50%); }
+.curve .tick:last-of-type { transform: translateX(-100%); }
+.line b, .tick { color: var(--soft); font: 400 12px/1.3 var(--mono); white-space: nowrap; }
+.luck { position: absolute; width: 8px; margin-left: -4px; border-radius: 4px;
+  background: var(--luck); }
+.plot .dot { --size: calc(7px + var(--root) * 0.3px); transform: translate(-50%, 50%); }
+.large { --under: var(--wash); }
+.large .plot { margin: 12px 0 34px 48px; aspect-ratio: 1.12; }
+.large .luck { width: 16px; margin-left: -8px; background: var(--luck); }
+.large .dot { --size: calc(9px + var(--root) * 0.8px); }
+.held, .said { display: block; color: var(--soft); font-size: 14px; }
+.said { text-align: right; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 32px;
+  margin-top: 22px; }
+
+/* Weeks: one small curve for each trait, over time. */
+.weeks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 40px;
+  margin-top: 22px; }
+.week .plot { margin-left: 40px; aspect-ratio: 2; }
+.week path { stroke: var(--unclear); stroke-dasharray: none; }
+.week .goal { position: absolute; left: 0; right: 0; border-top: 1.5px solid var(--goal); }
+.week .band { width: 6px; margin-left: -3px; }
+.week .dot { --size: 11px; }
+
+/* Limits, and papers that measures come from. */
+.limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 56px;
+  margin-top: 16px; padding: 0; list-style: none; color: var(--soft); }
+.limits b { color: var(--ink); font-weight: 600; }
+.limits a { display: block; }
+.built { margin-top: 24px; font-size: 15px; }
+
+@media (max-width: 900px) {
+  .large .plot { aspect-ratio: 1.4; }
+  .story { grid-template: "read" auto "curve" auto "figures" auto / minmax(0, 1fr); }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 24px; }
+  .weeks, .limits { grid-template-columns: minmax(0, 1fr); }
+  .week .plot { aspect-ratio: 2.6; }
+  thead th { padding-right: 8px; font-size: 14px; }
+  thead th:nth-child(1) { width: 19%; }
+  thead th:nth-child(2) { width: 9%; }
+  thead th:nth-child(n + 3) { padding-left: 4px; }
+  tbody th { font-size: 15px; }
+  td b { width: 32px; }
+  .strip { margin: 0 10px 0 42px; }
+  .strip .dot { --size: 10px; top: 14px; margin-left: -5px; }
+}
+@media (max-width: 699px) {
+  /* Row of table stands as card: name and count, then four traits, two to line. */
+  thead { display: none; }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px;
+    padding: 14px 0; }
+  tbody th { font-size: 16px; font-weight: 600; }
+  td::before { content: attr(data-label); display: block; color: var(--soft);
+    font: 400 13px/1.4 var(--sans); }
+  .count { text-align: right; }
+  .count::before { display: inline; margin-right: 8px; }
+  td b { width: 34px; line-height: 30px; text-align: left; }
+  .strip { height: 30px; margin: 0 4px 0 46px; }
+  .strip .band { top: 12px; }
+  .strip .dot { top: 10px; }
+}
+@media (max-width: 480px) {
+  .figure { grid-template-columns: 90px minmax(0, 1fr); column-gap: 14px; }
+  .figure b { font-size: 32px; }
+  .plot, .large .plot { margin-left: 38px; }
+  .large .plot { aspect-ratio: 1.1; }
+  .grid { gap: 20px 14px; }
+  .grid .plot { aspect-ratio: 1.1; }
+}
+</style>
+</head>
+<body>
+<header class="band-page top">
+<p class="project">@WORD:NameProject@</p>
+<h1>@PART:Headline@</h1>
+<p class="counts">@PART:Counts@</p>
+<div class="story">
+<div class="read"><p class="soft">@WORD:LineCurve@</p><p class="soft">@WORD:LineColours@</p></div>
+@PART:CurveAll@
+<div class="figures">
+@PART:FiguresAll@
+</div>
+</div>
+</header>
+<main>
+<section class="band-page">
+<h2>@WORD:HeadDelegates@</h2>
+<ul class="keys">
+<li><i class="dot good"></i><span>@WORD:KeyGood@</span></li>
+<li><i class="dot short"></i><span>@WORD:KeyShort@</span></li>
+<li><i class="dot unclear"></i><span>@WORD:KeyUnclear@</span></li>
+<li><i class="band good"></i><span>@WORD:KeyBand@</span></li>
+</ul>
+@PART:Delegates@
+<p class="few soft">@PART:Few@</p>
+</section>
+<section class="band-page rule">
+<h2>@WORD:HeadCurves@</h2>
+<p class="soft">@WORD:LineCurves@</p>
+<div class="grid">
+@PART:Curves@
+</div>
+</section>
+<section class="band-page rule">
+<h2>@WORD:HeadWeeks@</h2>
+<p class="soft">@WORD:LineWeeks@</p>
+<div class="weeks">
+@PART:Weeks@
+</div>
+</section>
+</main>
+<footer class="band-page top">
+<h2>@WORD:HeadLimits@</h2>
+<ul class="limits">
+<li><b>@WORD:LimitBestHead@</b> <span>@WORD:LimitBest@</span></li>
+<li><b>@WORD:LimitMarksHead@</b> <span>@PART:Marks@</span></li>
+<li><b>@WORD:LimitBandHead@</b> <span>@WORD:LimitBand@</span></li>
+<li><b>@WORD:LimitChangeHead@</b> <span>@WORD:LimitChange@</span></li>
+<li><b>@WORD:LimitPastHead@</b> <span>@WORD:LimitPast@</span></li>
+<li><b>@WORD:HeadSources@</b>
+@PART:Sources@</li>
+</ul>
+<p class="built soft">@PART:Built@</p>
+</footer>
+</body>
+</html>
