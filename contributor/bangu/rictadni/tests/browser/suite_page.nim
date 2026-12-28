@@ -95,6 +95,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
   WORDS_REFUSED = ["datni", "qwzx"]  ## Hold words page refuses whole, since second is no tag.
+  TAG_NEW = "jipci"  ## Hold tag that no other test keeps, so typing it changes index.
   TAGS_COPIED = ["selci'a", "cukta"]  ## Hold tags of command copied; shell reads first in quotes.
   QUERY_ENGLISH = "file"  ## Hold English that leads to lujvo `datnyvei`, among others.
   GISMU_TALL = ["purdi", "barda", "cukta", "ractu", "mensi", "kevna"]
@@ -201,6 +202,16 @@ proc writeStorage(key, value: cstring) {.importjs: "window.localStorage.setItem(
 proc addFrame(): JsObject {.importjs:
     "document.body.appendChild(document.createElement('iframe')).contentWindow".}
   ## Add empty frame to page, and give its window: other page of same storage.
+
+proc tallyCalls(host: JsObject, name: cstring): JsObject {.importjs:
+    "((host, name) => { const tally = {found: 0, calls: 0}; " &
+        "for (const key of Object.getOwnPropertyNames(host)) { " &
+        "if (key !== name && !key.startsWith(name + '_')) continue; " &
+        "const routine = host[key]; tally.found += 1; " &
+        "host[key] = function (...given) { tally.calls += 1; " &
+        "return routine.apply(this, given); }; } return tally; })(#, #)".}
+  ## Count calls of routine of host from now on, by its name; compiler closes name of routine of page
+  ##   by `_` and more.
 
 proc refusal(): JsObject {.importjs: "(() => { throw new Error('storage is full'); })".}
   ## Give function that throws, as storage does where browser refuses write.
@@ -1403,6 +1414,42 @@ proc checkOtherPage() {.async.} =
   ended "Text page cannot read stays, though it came to storage between two acts"
 
 
+proc checkCosts() =
+  ## Count what each act asks of index that storage keeps, since its size sets cost of page.
+  ##   Read of whole index took most of time of one tag typed (`PROVENANCE.md`, Profile of tag page).
+  ##   Counts are same on each machine, so each has no band (VII.12).
+  let
+    reads = tallyCalls(WINDOW, "readIndex")
+    writes = tallyCalls(WINDOW.Storage.prototype, "setItem")
+  expectThat reads.found.to(int) == 1 and writes.found.to(int) == 1, "law covers both routines"
+
+  template costs(act: string; count_reads, count_writes: int; body: untyped) =
+    ## Check act reads and writes index so many times.
+    let (reads_before, writes_before) = (reads.calls.to(int), writes.calls.to(int))
+    body
+    let found = (reads.calls.to(int) - reads_before, writes.calls.to(int) - writes_before)
+    expectThat found == (count_reads, count_writes), act & " reads index `" & $count_reads &
+        "` times and writes it `" & $count_writes & "` times; got `" & $found & "`"
+
+  costs("tag typed", 0, 1): tagTyped(TAG_NEW)
+  costs("tag that thing holds", 0, 0): tagTyped(TAG_NEW)
+  costs("tag refused", 0, 0): tagTyped(WORDS_REFUSED[1])
+  typeInto("entry", "")
+  costs("gismu read", 0, 0): discard all("#tags .chip")[0].click()
+  costs("tag removed", 0, 1): discard all("#tags .remove")[^1].click()
+  costs("menu opened", 0, 0): DOCUMENT.body.press("/")
+  costs("query typed", 0, 0): typeInto("query", TAG_STORED)
+  costs("thing opened", 0, 0): byId("query").press("Enter")
+  typeInto("name", NAME_TAGGED)
+
+  # Put index of other page into storage with no event of it: next act alone reads it, once.
+  writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
+  costs("tag after other page wrote", 1, 1): tagTyped(TAG_NEW)
+  costs("tag after that", 0, 1): discard all("#tags .remove")[^1].click()
+  checkTags(NAME_TAGGED)
+  ended "Act reads index of storage only where other page wrote it, and writes it once at most"
+
+
 proc checkCommand() {.async.} =
   ## Copy command from menu, found by its name, through clipboard that takes it, then through one
   ##   that refuses it.
@@ -1643,6 +1690,7 @@ proc runSuite(mode: string) {.async.} =
     checkRemoval()
     checkRefusedWrite()
     await checkOtherPage()
+    checkCosts()
     await checkCommand()
     await checkProfile()
     checkPost()
