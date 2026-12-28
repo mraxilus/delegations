@@ -14,7 +14,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, strformat, strutils, tempfiles, unittest]
+import std/[os, osproc, sequtils, strformat, strutils, tempfiles, unittest]
 
 
 type End {.pure.} = enum  ## Define ends of range that each setting has.
@@ -43,6 +43,8 @@ const  #  Locate programs, and give settings at both ends, and first ones past t
   ]
     ## Name program and its arguments; every fault stands in first one.
   FAULTS = ["Copied", "Hoarded"]  ## Name first and last fault that terminal takes.
+  FAULTS_SAME = ["Lean", "Copied", "Built", "Called", "Unread", "Clocked", "Hoarded"]
+    ## Name rows whose turns of Julia set are those of lean frame.
 
 
 proc codes(commands: openArray[string], folder: string): seq[int] =
@@ -76,6 +78,26 @@ suite "Ends of settings":
       check code == 0
       if "poster" in commands[at]: continue
       for fault in FAULTS: check fault in printed
+
+
+  test "report gives each fault same turns of Julia set, so its rows compare one picture":
+    let folder = createTempDir("teacher_same_", "")
+    defer: removeDir(folder)
+    let command = &"nim r --hints:off -d:release {LUT_OPTIONS_BY_END[End.Lowest]} " &
+      &"--nimcache:{folder}/cache {FOLDER_PROJECT}/app/terminal.nim " &
+      "--work:julia --fault:each --rounds:1"
+    check [command].codes(folder) == @[0]
+    var
+      fault = ""
+      turns: seq[string]  # Steps of `compute`, under each fault of list.
+    for line in readFile(folder / "0.txt").splitLines:
+      let cells = line.splitWhitespace
+      if cells.len < 5: continue
+      if cells[0] == "Julia": fault = cells[1]
+      elif cells[0] == "compute" and fault in FAULTS_SAME: turns.add cells[4]
+    checkpoint &"Rows `{FAULTS_SAME}` take turns `{turns}`."
+    check turns.len == FAULTS_SAME.len
+    check turns.deduplicate.len == 1
 
 
   test "build refuses each setting past either end":
