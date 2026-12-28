@@ -173,7 +173,9 @@ suite "Internal: Command Line":
       check parseOptions(["--bogus", option]).isNone  # fault before it is still told
       check parseOptions([option & ":no"]).isNone
     check not parseOptions(["a.nim"]).get.is_help
-    check refusals(["--help:no", "a.nim"]) == @["Option takes no value; got `no` for `--help`."]
+    # Case of review of #2040: `--bogus --help` was told that it names no path too.
+    check refusals(["--help:no"]) == @["Option takes no value; got `no` for `--help`."]
+    check refusals(["--bogus", "-h"]) == @["Knoller takes no such option; got `--bogus`."]
 
 
   test "usage error says which option run takes not, and why":
