@@ -1,6 +1,8 @@
 ## Trace copies on threads while program forks, and copy once in each child.
 ##   Prints children that ended by themselves; one that waits for lock is stopped by its alarm.
 ##   Child holds one thread alone, so lock that other thread closed as it forked opens never.
+##   Program copies in handler of its own too, which it gives before tally starts.
+##     Handlers of child run in order that they were given, so lock must open before that one.
 
 {.experimental: "strictFuncs".}
 
@@ -16,7 +18,7 @@ type Stage {.pure.} = enum Work
 const  #  Bound work of program.
   THREADS = 3  ## Count threads that copy meanwhile.
   CHILDREN = 600  ## Count children, enough for some to fork while lock is closed.
-  SECONDS_CHILD = 2  ## Bound child, which ends in no time else.
+  SECONDS_CHILD = 60  ## Bound child, which ends in no time else, on slow machine too.
 
 
 var  #  Hold work of program, global since each thread reaches it.
@@ -36,8 +38,15 @@ proc work(index: int) {.thread.} =
   while atomicLoadN(addr IS_COPYING, ATOMIC_RELAXED): copyFrom(index)
 
 
+proc workChild() {.noconv.} =
+  ## Copy as child begins, before `fork` returns there.
+  discard alarm(SECONDS_CHILD)
+  copyFrom(THREADS)
+
+
 proc main() =
-  ## Fork so often, and count children that copied and ended.
+  ## Fork so often, and count children that copied and ended, up to first that did not.
+  doAssert pthread_atfork(nil, nil, workChild) == 0
   TALLY_FORKED.start(should_trace = true)
   var
     threads: array[THREADS, Thread[int]]
@@ -46,12 +55,12 @@ proc main() =
   for _ in 0..<CHILDREN:
     let child = fork()
     if child == 0:
-      discard alarm(SECONDS_CHILD)
       copyFrom(THREADS)
       exitnow(0)
     var status: cint
     discard waitpid(child, status, 0)
-    if WIFEXITED(status) and WEXITSTATUS(status) == 0: inc ended
+    if not WIFEXITED(status) or WEXITSTATUS(status) != 0: break  # Each one waits for its alarm.
+    inc ended
   atomicStoreN(addr IS_COPYING, false, ATOMIC_RELAXED)
   joinThreads(threads)
   echo ended, " of ", CHILDREN, " children ended"
