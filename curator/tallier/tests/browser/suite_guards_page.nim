@@ -178,7 +178,12 @@ suite "Internal: Guards of Page":
       "fill of clocked#2", "first of clocked", "join of clocked", "leaveCrowd of clocked",
       "leaveNodes of clocked", "passNothing of clocked", "shown of clocked", "turnHot of clocked",
       "walkDrawn of clocked"]
-    check clocked.find("countDown of clocked").counts[CountPage.Calls] == 1
+    # Routine that ran once has its one call in each figure, and guard tells rise of it once.
+    let once = clocked.find("countDown of clocked").counts
+    check once[CountPage.Calls] == 1 and once[CountPage.WordsMost] == once[CountPage.Words]
+    var dearer = clocked
+    for count in CountPage.Words..CountPage.WordsMost: inc dearer.costs[0].counts[count]
+    check compare(clocked, dearer).dearer.mapIt(it.count) == @[CountPage.Words]
     check clocked.find("fill of clocked").counts[CountPage.Calls] == 2
     check guardPage(PATH_CLOCKED, Host(chromium: BROWSER), clocked) == VerdictPage()
 
