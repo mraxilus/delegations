@@ -604,6 +604,7 @@ key | Shift+Home
 type | 6-1*2/3.4.5e2e
 key | Enter
 state | lens-odd
+key | Escape
 move | 290 861
 press | left
 move | 333 861
@@ -615,6 +616,13 @@ state | lens-dropped
 move | 290 861
 press | left
 lift | left
+type | 50
+move | 330 861
+press | left
+lift | left
+key | Enter
+state | lens-clicked
+key | Shift+Home
 type | 45
 key | Enter
 key | Escape
@@ -638,11 +646,49 @@ rest | 30
 state | cell-escaped
 move | 250 520
 press | left
+lift | left
+type | 1e
+key | ArrowUp
+state | cell-worded
+key | Shift+Home
+type | 0.123456
+key | Enter
+type | 7
+key | Backspace
+travel | 1
+state | cell-mended
+key | Escape
+press | left
 move | 337 520
 state | cell-dragged
 move | 250 520
+state | cell-returned
+move | 500 520
 lift | left
-state | cell-dropped
+key | Escape
+move | 250 520
+press | left
+lift | left
+type | 2
+key | Enter
+key | Escape
+press | left
+lift | left
+key | ArrowUp
+key | Shift+Home
+type | 2
+key | Escape
+state | cell-kept
+press | left
+lift | left
+type | 1234.56
+key | Enter
+key | Escape
+click | PGA Visualiser | 0
+rest | 60
+click | PGA Visualiser | 0
+rest | 60
+state | cell-forgotten
 move | 1200 120
 click | 0.08 | 0
 type | 1000

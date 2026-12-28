@@ -2189,7 +2189,7 @@ suite "Interaction":
         (1235.5, 1235.5000000000002), (-2.5, -2.5), (1.0e60, 1.0e60)]:
       check said.isStanding(number)
     for (said, number) in [(1235.0, 1234.56), (0.0, 1.0e-20), (1.0e-9, 0.0), (2.5, -2.5),
-        (NaN, 0.0), (0.0, NaN)]:
+        (NaN, 0.0), (0.0, NaN), (1000.1, 1000.2), (1.0, 1.0 + 2.0e-7)]:
       check not said.isStanding(number)
 
 
