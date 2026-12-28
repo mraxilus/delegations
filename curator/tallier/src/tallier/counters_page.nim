@@ -48,6 +48,7 @@
 ##       Focus took 7.2 ms in page of 400 rows, and 0.1 ms after such read (Chromium 159,
 ##           2026-12-25).
 ##     Selection moves focus too, where it lands in part of page that person can edit.
+##       Any other call of it runs no handler, so wrapper times that call whole.
 ##     Element that has focus needs no layout, so wrapper reads nothing there.
 ##       Else tallier itself would force layout that page never asked for.
 ##     Cost: it does so where element takes no focus, as button that is disabled. Call then holds
@@ -87,7 +88,7 @@ type  #  Define what is counted, and routine replaced.
   CallsOwned = object  ## Define calls of one interface of page that need layout.
     owner*: cstring  ## Name interface, or global that is owner itself.
     key*: cstring  ## Say which routine of property it is: `value`, `get` or `set`.
-    is_heard: bool  ## Say that handlers of page run inside, as call moves focus.
+    is_heard: bool  ## Say that handlers of page can run inside, as call can move focus.
     names*: seq[cstring]
 
   Control = object  ## Define value that control copies, with list, so Nim copies it deep.
@@ -377,27 +378,47 @@ proc sizeWrapped(plain, owner, given: JsObject): JsObject =
   COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
 
 
-proc sizedFor(owner: JsObject): JsObject =
-  ## Get element whose size takes layout that call on owner needs, null where call needs none.
-  ##   Selection is no element, so whole page stands for it.
-  if owner.getRootNode.isUndefined: globalNamed("document").documentElement
-  elif owner.getRootNode().activeElement == owner: nil
-  else: owner
+proc isEditing(selection, given: JsObject): bool =
+  ## Tell whether call puts selection in part that person can edit, and that has no focus yet.
+  ##   Browser then moves focus there, and handlers of page run inside call.
+  ##   Call gives node or range first, but for `modify`, which moves selection where it stands.
+  ##     Selection that holds range takes no second one, so that call does nothing.
+  let asked = given[0]
+  if asked.isUndefined or asked == nil: return false
+  let is_range = not asked.startContainer.isUndefined
+  if is_range and selection.anchorNode != nil: return false
+  let node = if is_range: asked.startContainer else: asked
+  if node.nodeType.isUndefined or not node.isConnected.to(bool): return false
+  let element = if node.closest.isUndefined: node.parentElement else: node
+  if element == nil: return false
+  let place = element.closest(cstring"[contenteditable]")
+  place != nil and place.getRootNode().activeElement != place
 
 
 proc focusWrapped(plain, owner, given: JsObject): JsObject =
   ## Move focus, and count read of size right before it, which takes layout that call needs.
   ##   Element that stands in no document forces none either way.
-  if DEPTH_QUIET == 0:
-    COUNTS[Measure.SizesRead] += 1.0
-    trace(Measure.SizesRead, 1.0)
-    let sized = owner.sizedFor
-    if sized != nil:
-      inc DEPTH_QUIET
-      let ms_opened = nowMilliseconds()
-      try: discard sized.getBoundingClientRect()
-      finally: dec DEPTH_QUIET
-      COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
+  ##   Selection that moves no focus runs no handler, so its call is timed whole.
+  ##     Clock opens before that question, which forces same layout where nothing was selected.
+  if DEPTH_QUIET > 0: return plain.applied(owner, given)
+  COUNTS[Measure.SizesRead] += 1.0
+  trace(Measure.SizesRead, 1.0)
+  let
+    ms_opened = nowMilliseconds()
+    is_selection = owner.getRootNode.isUndefined
+  if is_selection and not owner.isEditing(given):
+    result = plain.applied(owner, given)
+    COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
+    return
+  let sized =  # Selection is no element, so whole page stands for it.
+    if is_selection: globalNamed("document").documentElement
+    elif owner.getRootNode().activeElement == owner: nil
+    else: owner
+  if sized != nil:
+    inc DEPTH_QUIET
+    try: discard sized.getBoundingClientRect()
+    finally: dec DEPTH_QUIET
+    COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
   plain.applied(owner, given)
 
 
