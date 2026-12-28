@@ -5,7 +5,7 @@
 ##       Figures of panel are keyed on their revision, so each other picture or fault drops them.
 ##     `Fault.Bursting` is exception on purpose: its handler draws at once.
 ##   Frame that shows nothing new is never asked for: paused page draws once for each act.
-##   Faults of `FORMS_BROWSER` stand in this file, since they are faults of page and not of picture.
+##   Faults of `FAULTS_BROWSER` stand in this file, since they are faults of page and not of picture.
 ##
 ##   Panel shows what frame costs (`panel.nim`), from figures that tallier takes (`costs.nim`).
 ##     Each stage of frame runs under clock of tally, fault of page among them.
@@ -130,7 +130,9 @@ proc showPicks() =
   byId("veil").className = cstring(if Fault.Blurred in PICKED.faults: "veil on" else: "veil")
   byId(choiceShown("work", $PICKED.work)).checked = true
   for fault in Fault: byId(choiceShown("fault", $fault)).checked = fault in PICKED.faults
-  byId("planted").textContent = cstring(LANGUAGE.plantedShown(PICKED.faults.len))
+  let planted = cstring(LANGUAGE.plantedShown(PICKED.faults.len))
+  if byId("planted").textContent.to(cstring) != planted:  # Person who hears page hears each write.
+    byId("planted").textContent = planted
   byId("clear").setAttribute("aria-disabled", cstring($(PICKED.faults == {})))
   byId("turn").value = PICKED.turn
   if PAGE.revision_measured != PICKED.revision: dropFigures()  # Turn of colours keeps them.
@@ -146,11 +148,12 @@ proc walkRows(faults: Faults) =
   ##   Two margins differ by hundredth of pixel, so nobody sees them move.
   let (is_rebuilt, is_laid_out) = (Fault.Rebuilt in faults, Fault.LaidOut in faults)
   var width = 0
-  PAGE.is_even = not PAGE.is_even
+  if is_laid_out: PAGE.is_even = not PAGE.is_even
   for fault in Fault:
     if is_rebuilt:
-      ROWS[fault].lastElementChild.replaceWith(
-        make("small", text = LUT_LINE_BY_FAULT[fault].words(LANGUAGE)))
+      let line = make("small")
+      line.textContent = ROWS[fault].lastElementChild.textContent  # Words of table would be copies.
+      ROWS[fault].lastElementChild.replaceWith(line)
     if is_laid_out:
       ROWS[fault].style.marginRight = cstring(if PAGE.is_even: "0.01px" else: "0")
       width += ROWS[fault].offsetWidth.to(int)

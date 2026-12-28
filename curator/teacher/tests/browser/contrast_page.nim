@@ -29,7 +29,8 @@ const  #  Name what person has to read, beside words, and floors of what page sh
     ## Select check boxes of faults, and slider, whose fill browser draws.
     ##   Label shows radio of picture.
   SELECTOR_BETWEEN = ".found span + span"  ## Select counts with mark of style sheet before them.
-  FAULT_BETWEEN = "Rebuilt"  ## Name fault under which one stage has two counts in one line.
+  FAULTS_BETWEEN = ["LaidOut", "Rebuilt"]
+    ## Name faults under which one stage has two counts in one line.
   WORKS = ["Attractor", "Julia", "Lace"]  ## Hold pictures, each of which has colours of its own.
   TEXTS_LEAST = 60  ## Count texts below which check did not read page.
   CURVES = 2
@@ -140,7 +141,7 @@ proc checkContrast*() =
 proc checkContrastBetween*() =
   ## Hold contrast of mark that style sheet puts between two counts of one stage.
   ##   Page counts only while it plays, so paused page has no such mark.
-  plant(FAULT_BETWEEN)
+  plant(FAULTS_BETWEEN)
   stepPanel()
   expectThat all(SELECTOR_BETWEEN).anyIt(it.isShown), "stage shows two counts, with mark between"
   checkTexts()

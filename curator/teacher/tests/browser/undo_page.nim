@@ -81,12 +81,14 @@ proc checkSteps() =
 proc checkClear() =
   ## Hold that one press takes each fault out, and that one undo plants them again.
   plant(FAULTS)
+  slide("0.3")
   let planted = state()
   expectThat all("#faults input:checked").len == FAULTS.len, "page plants many faults at once"
   expectThat $byId("clear").getAttribute("aria-disabled").to(cstring) == "false", "button can act"
   discard byId("clear").click()
   let cleared = state()
   expectThat all("#faults input:checked").len == 0, "button takes each fault out"
+  expectThat $byId("turn").value.to(cstring) == "0.3", "button leaves colours as they are"
   expectThat $byId("clear").getAttribute("aria-disabled").to(cstring) == "true",
     "button says that it has nothing to do"
   discard byId("clear").click()  # Leaves no step, since nothing changed.

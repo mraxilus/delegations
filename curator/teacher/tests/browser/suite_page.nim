@@ -205,12 +205,19 @@ proc checkReadings() =
   ## Hold that page reads sizes under one fault alone, and makes elements under one alone.
   countReadings()
   for faults in plantings():
-    let (sizes, elements) = (sizesRead(), elementsMade())
+    let
+      (sizes, elements) = (sizesRead(), elementsMade())
+      row = all("#faults label")[0]
+      margin = $row.style.marginRight.to(cstring)
     stepBoth(Work.Lace)
     expectThat (sizesRead() > sizes) == (Fault.LaidOut in faults), "sizes read under `" &
         $faults & "`"
     expectThat (elementsMade() > elements) == (Fault.Rebuilt in faults), "elements made under `" &
         $faults & "`"
+
+    # Layout that nothing asks for costs nothing, so margin differs from frame to frame.
+    expectThat ($row.style.marginRight.to(cstring) != margin) == (Fault.LaidOut in faults),
+      "margin of row changes under `" & $faults & "`"
   ended "Page reads sizes and makes elements under fault of each alone"
 
 
@@ -387,6 +394,7 @@ proc checkNames() =
       elif rows.anyIt(it.name notin names_lean): signs.incl Added
       var expected: set[Sign]
       for fault in faults: expected.incl lut_signs_by_fault[fault]
+      expectThat (Copied in signs) == (Copied in expected), "fault that copies nothing shows none"
       expectThat expected <= signs, "list names `" & $faults & "` in `" & $work & "`; got `" &
           $signs & "`"
       if expected == {}:
@@ -734,6 +742,8 @@ proc checkHearing() =
   expectThat $curve.getAttribute("aria-labelledby").to(cstring) == "axis slow",
     "curve takes its words as its name"
   expectThat byId("status").text.len > 0, "page says once that figures came"
+  expectThat $byId("planted").getAttribute("role").to(cstring) == "status",
+    "page says how many faults stand, also while it is paused"
   let status = byId("status").text
   for _ in 1..60: stepClock(STEP)
   expectThat byId("status").text == status, "page says it once alone"
