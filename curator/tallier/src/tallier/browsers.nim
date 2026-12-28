@@ -16,8 +16,13 @@
 ##     - layout that call leaves to do, which browser would else do in one count or in next.
 ##   Rejected: bytes that script asks for, by growth of heap.
 ##     Over 153 calls, 59 of them differed between two browsers, by 48 bytes and by 136 kB at most.
+##   Page has settled before first count: each file that it asked for came, and its messages went.
+##     So script that page adds as it loads counts in each browser, and not in some.
+##   Error that leaves less to count stops guard, since fall of counts is no finding.
+##     Script or style that did not come is one, and so is page that goes elsewhere.
 ##   Cost: promise, message, observer, worker and frame inside page run outside any call.
 ##     So no count holds them.
+##   Cost: number that page draws from `crypto` differs in each browser, and nothing holds it.
 ##   Cost: call that leaves over `MEGABYTES_YOUNG` of garbage can lose nodes to collection.
 ##   Needs Linux, with `setpriv`: Chromium 159 was tried, whole and as headless shell.
 
@@ -37,10 +42,14 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ## Name routines of `SCRIPT_CLOCK` that stop page before work and after it.
   MS_CLOSING = 10_000  ## Bound wait for answer of browser that ends.
   NAME_COPY = "nimCopy"  ## Name routine by which script of Nim copies value.
+  TYPES_NEEDED = ["Script", "Stylesheet"]
+    ## List types of file without which page is not one that ships; image or data can fail there too.
+  TYPES_ENDLESS = ["EventSource", "Media", "Ping"]  ## List types of file whose end nobody awaits.
   SCRIPT_CLOCK = """
 (() => {
   let now = 0, number = 0, depth = 0, frames = new Map();
   const start = 1.7e12, timers = new Map(), collect = globalThis.gc, Real = Date;
+  const settle = scheduler.postTask.bind(scheduler, () => {}, { priority: "background" });
   const wait = (work, ms, every, given) => {
     timers.set(++number, { work, at: now + ms, every, given });
     return number;
@@ -66,6 +75,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     requestAnimationFrame: (work) => { frames.set(++number, work); return number; },
     cancelAnimationFrame: (which) => { frames.delete(which); },
     Date: Held,
+    tallierSettle: settle,
     tallierOpen() {
       if (depth++ === 0) { collect(); layOut(); }
       debugger;
@@ -100,6 +110,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##   Page is laid out right before each count and right after its work.
     ##     So call pays for each layout that it causes, one that it leaves to browser among them.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
+    ##   Page has settled once task of least priority runs, after all that page had asked for.
   SCRIPT_BROWSER = """
 folder=$1
 trap 'kill -9 $!; rm -rf "$folder"; exit 1' TERM
@@ -120,6 +131,7 @@ type  #  Define browser, what one call did in it, and talk with it.
     page*: string  ## Locate built page, or give its address; empty one opens blank document.
     width* = 1280
     height* = 800
+    seconds* = 120  ## Bound silence of browser, as while script of page never ends.
     arguments*: seq[string]  ## List arguments that browser takes beside its own.
 
   CallPage* = object  ## Define what one call of marked routine did.
@@ -141,19 +153,22 @@ type  #  Define browser, what one call did in it, and talk with it.
   Client = object  ## Define talk with one browser.
     process: Process
     folder: string
+    seconds: int  ## Bound its silence.
     commands: File
     answers: cint
     held: string  ## Hold bytes that came past last whole message.
     number: int  ## Hold number of last command.
+    page: string  ## Name target that holds page, and with it its outermost frame.
     session: string  ## Name talk with page, empty until it stands.
     events: Deque[JsonNode]  ## Hold events that came while answer was awaited.
+    requests: Table[string, string]  ## Hold address of each file that page waits for.
 
 
 
 #[ Messages ]#
 
 proc receive(client: var Client): JsonNode =
-  ## Take next message of browser; raise where it ended.
+  ## Take next message of browser; raise where it ended, or told nothing for too long.
   var
     bytes {.noinit.}: array[65_536, char]
     start_search = 0  # Message of script can be long, and most of it was searched before.
@@ -163,6 +178,10 @@ proc receive(client: var Client): JsonNode =
       result = client.held[0..<at].parseJson
       client.held = client.held[at+1..^1]
       return
+    var waiting = TPollfd(fd: client.answers, events: POLLIN)
+    if poll(addr waiting, 1, cint(1_000 * client.seconds)) == 0:
+      raise newException(OSError, "Browser must tell something within `" & $client.seconds &
+        "` s; got nothing, as where script never ends.")
     let count = read(client.answers, addr bytes[0], bytes.len)
     if count <= 0:
       raise newException(OSError, "Browser must answer; it ended with:\n`" &
@@ -216,6 +235,7 @@ proc nextEvent(client: var Client): JsonNode =
 
 proc openBrowser(host: Host): Client =
   ## Start browser with profile of its own, and hold both of its pipes.
+  result.seconds = host.seconds
   result.folder = expandFilename(getTempDir()) / "tallier_page_" & $getCurrentProcessId()
   createDir(result.folder)
   discard run("mkfifo " & quoteShell(result.folder / "commands") & " " &
@@ -261,19 +281,62 @@ proc describe(details: JsonNode): string =
   details{"exception", "description"}.getStr(details{"text"}.getStr)
 
 
+proc note(client: var Client, event: JsonNode, run: var RunPage) =
+  ## Note error that event tells, and each file that page waits for; page that stopped goes on.
+  let given = event{"params"}
+  case event{"method"}.getStr
+  of "Runtime.exceptionThrown": run.failures.add given["exceptionDetails"].describe
+  of "Debugger.paused": discard client.ask("Debugger.resume")  # Page can hold stop of its own.
+  of "Network.requestWillBeSent":
+    if given{"type"}.getStr notin TYPES_ENDLESS:
+      client.requests[given["requestId"].getStr] = given["request"]["url"].getStr
+  of "Network.responseReceived":
+    let status = given["response"]["status"].getInt
+    if status >= 400 and given["type"].getStr in TYPES_NEEDED:
+      run.failures.add "Page must get each script and style; got status `" & $status & "` for `" &
+          given["response"]["url"].getStr & "`."
+  of "Network.loadingFinished": client.requests.del given["requestId"].getStr
+  of "Network.loadingFailed":
+    let id = given["requestId"].getStr
+    if given["type"].getStr in TYPES_NEEDED:
+      run.failures.add "Page must get each script and style; got `" & given["errorText"].getStr &
+          "` for `" & client.requests.getOrDefault(id) & "`."
+    client.requests.del id
+  else: discard
+
+
+proc settle(client: var Client, run: var RunPage) =
+  ## Wait until page did what it had asked for by itself: its messages, and files that it opens with.
+  ##   File can ask for next one, so each that came gives page one turn more.
+  while true:
+    let number = client.send(
+      "Runtime.evaluate",
+      %*{
+        "expression": "tallierSettle()", "awaitPromise": true}
+    )
+    var
+      is_waiting = true
+      has_loaded = false
+    while is_waiting or client.requests.len > 0:
+      if not is_waiting: has_loaded = true
+      let event = client.nextEvent
+      if event{"id"}.getInt == number: is_waiting = false
+      else: client.note(event, run)
+    if not has_loaded: return
+
+
 proc openPage(client: var Client, host: Host): RunPage =
-  ## Open page behind script of clock, wait until it loaded, and name what counts it.
+  ## Open page behind script of clock, wait until it settled, and name what counts it.
   ##   Engine counts from before page on, since it counts no stretch of routine compiled sooner.
-  let
-    version = client.ask("Browser.getVersion")
-    target = client.ask("Target.createTarget", %*{"url": "about:blank"})["targetId"]
+  let version = client.ask("Browser.getVersion")
+  client.page = client.ask("Target.createTarget", %*{"url": "about:blank"})["targetId"].getStr
   result.engine = "V8 " & version["jsVersion"].getStr & " " & FLAGS_ENGINE
   result.browser = version["product"].getStr & " " & $host.width & "x" & $host.height
   for argument in host.arguments: result.browser.add " " & argument
   client.session = client.ask(
-    "Target.attachToTarget", %*{"targetId": target, "flatten": true})["sessionId"].getStr
+    "Target.attachToTarget", %*{"targetId": client.page, "flatten": true})["sessionId"].getStr
   for domain in ["Inspector", "Page", "Runtime", "Debugger", "Profiler", "Performance",
-      "Animation"]:
+      "Animation", "Network"]:
     discard client.ask(domain & ".enable")
   discard client.ask("Animation.setPlaybackRate", %*{"playbackRate": 0})
   discard client.ask("Emulation.setFocusEmulationEnabled", %*{"enabled": true})
@@ -285,7 +348,7 @@ proc openPage(client: var Client, host: Host): RunPage =
   discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{"source": SCRIPT_CLOCK})
   discard client.ask("Profiler.startPreciseCoverage", %*{"callCount": true, "detailed": true})
 
-  # Page asks for nothing by itself once it loaded, since its clock stands still.
+  # Open page, and let it finish all that it does with no time passing.
   let
     address =
       if host.page.len == 0: "about:blank"
@@ -297,12 +360,9 @@ proc openPage(client: var Client, host: Host): RunPage =
       address & "`.")
   while true:
     let event = client.nextEvent
-    case event{"method"}.getStr
-    of "Page.loadEventFired": return
-    of "Runtime.exceptionThrown":
-      result.failures.add event["params"]["exceptionDetails"].describe
-    of "Debugger.paused": discard client.ask("Debugger.resume")  # Page can hold stop of its own.
-    else: discard
+    if event{"method"}.getStr == "Page.loadEventFired": break
+    client.note(event, result)
+  client.settle(result)
 
 
 
@@ -350,6 +410,7 @@ proc follow(client: var Client, number: int, run: var RunPage) =
   ##   Read of counts sets them back, and engine then loses rest of routine that is open.
   ##     So marked routine inside other one would cut what that one did, and is refused.
   ##     Routine inside itself takes no read, so it counts within its outermost call.
+  ##   Page that goes elsewhere is refused, since engine stops at no mark from then on.
   var
     places: Table[string, seq[int]]
     entered: seq[string]
@@ -359,37 +420,41 @@ proc follow(client: var Client, number: int, run: var RunPage) =
     if event{"id"}.getInt == number:
       let details = event{"result", "exceptionDetails"}
       if not details.isNil: run.failures.add details.describe
-      if "error" in event: run.failures.add event["error"]{"message"}.getStr
+      else:
+        doAssert event{"result", "result", "value"}.getBool,
+          "Program must end in its own value; got `" & $event & "`."
       return
-    case event{"method"}.getStr
-    of "Runtime.exceptionThrown":
-      run.failures.add event["params"]["exceptionDetails"].describe
-    of "Debugger.paused":
-      let
-        frames = event["params"]["callFrames"]
-        name = frames[0]["functionName"].getStr
-      if name in NAMES_STOP:  # Page can hold stop of its own.
-        if name == NAMES_STOP[0]:
-          let symbol = frames[1]["functionName"].getStr
-          if entered.len == 0:
-            before = client.readMetrics
-            discard client.ask("Profiler.takePreciseCoverage")
-          elif entered[0] != symbol:
-            raise newException(ValueError, "Marked routine must hold no other one; got `" &
-              symbol.title & "` in `" & entered[0].title & "`.")
-          entered.add symbol
-        else:
-          let symbol = entered.pop
-          if entered.len == 0:
-            var call = client.readCall(places, frames[0]["location"]["scriptId"].getStr)
-            let after = client.readMetrics
-            call.symbol = symbol
-            call.nodes = after.nodes - before.nodes
-            call.styles = after.styles - before.styles
-            call.layouts = after.layouts - before.layouts
-            run.calls.add call
-      discard client.ask("Debugger.resume")
-    else: discard
+    if event{"method"}.getStr == "Page.frameRequestedNavigation":
+      let given = event["params"]
+      if given["frameId"].getStr == client.page and given["disposition"].getStr == "currentTab":
+        raise newException(ValueError, "Page must stand until its program ends; it left for `" &
+          given["url"].getStr & "`.")
+    let
+      frames = event{"params", "callFrames"}
+      name = if frames.isNil: "" else: frames[0]["functionName"].getStr
+    if name notin NAMES_STOP:
+      client.note(event, run)
+      continue
+    if name == NAMES_STOP[0]:
+      let symbol = frames[1]["functionName"].getStr
+      if entered.len == 0:
+        before = client.readMetrics
+        discard client.ask("Profiler.takePreciseCoverage")
+      elif entered[0] != symbol:
+        raise newException(ValueError, "Marked routine must hold no other one; got `" &
+          symbol.title & "` in `" & entered[0].title & "`.")
+      entered.add symbol
+    else:
+      let symbol = entered.pop
+      if entered.len == 0:
+        var call = client.readCall(places, frames[0]["location"]["scriptId"].getStr)
+        let after = client.readMetrics
+        call.symbol = symbol
+        call.nodes = after.nodes - before.nodes
+        call.styles = after.styles - before.styles
+        call.layouts = after.layouts - before.layouts
+        run.calls.add call
+    discard client.ask("Debugger.resume")
 
 
 proc runInPage*(script: string, host: Host): RunPage =
@@ -409,6 +474,11 @@ proc runInPage*(script: string, host: Host): RunPage =
   let number = client.send(
     "Runtime.evaluate",
     %*{
-      "expression": "(function () {\n" & script & "\n})();\n//# sourceURL=tallier-probes.js"}
+      "expression": "(function () {\n" & script & "\n})();\ntrue;\n" &
+          "//# sourceURL=tallier-probes.js"}
   )
   client.follow(number, result)
+
+  # Let page go on until each error of its last work came, as that of promise; files are no matter.
+  client.requests.clear
+  client.settle(result)

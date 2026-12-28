@@ -50,13 +50,12 @@ const FLAG_PAGE = "-d:tallier.is_page_guarded=true"
 
 func symbolsMarked(script: string): seq[string] =
   ## List each routine of script that is marked, by call that opens it, also where it never ran.
+  ##   Nim writes no routine that nothing names, so no list can hold that one.
   const (call, opening) = ("tallierOpen()", "function ")
   var at = script.find(call)
   while at >= 0:
-    let
-      start = script.rfind(opening, last = at) + opening.len
-      name = script[start..<script.find('(', start)]
-    if name notin result: result.add name
+    let start = script.rfind(opening, last = at) + opening.len
+    result.add script[start..<script.find('(', start)]
     at = script.find(call, at + 1)
 
 
@@ -81,6 +80,7 @@ func toCounts(calls: seq[CallPage]): array[CountPage, int] =
 proc compileScript(program, flags: string): string =
   ## Compile program to script whose marked routines stop page, and give its text.
   ##   Folder goes before browser starts, so guard that is killed there leaves none.
+  ##     Cost: guard that is killed while it compiles leaves folder behind.
   let
     folder = expandFilename(getTempDir()) / "tallier_guard_page_" & $getCurrentProcessId()
     path = folder / "program.js"
