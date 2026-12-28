@@ -147,7 +147,12 @@ const  # lo stodi pe lo pixra
   CAP_BAR = 1.5
     ## le ni le cukla fanmo be pa linji cu clani
     ##   .i le namcu cu xadba le ni pa linji cu ganra to `.bars path` toi
-  OVERHANG_BAR = 6.5
+  MARKS_PARTED = ["dash", "dot"]
+    ## lo klesi pe `CSS` pe lo linji poi vasru lo kunti
+    ##   .i le farna pe le prenu na penmi lo kunti
+    ##   .i se ki'u bo le linji cu se pixra re roi
+    ##   .i le remoi pixra cu mulno gi'e na se viska
+  OVERHANG_BAR* = 6.5
     ## le ni pa linji poi ranji fi le bavla'i linji be le selci'a cu cliva le romoi valsi
     ##   .i le namcu cu ni le kunti poi jbini re valsi cu ganra to `--gl-ch` toi
   LUT_MESSAGE_BY_LEVEL: array[GroupNotice, Message] = [
@@ -630,7 +635,7 @@ func toHtmlLayer*(
   let heights = part.heights(words_labeled)
   var
     codes: seq[int]  # le klesi .e le javni be ro dacti ta'i pa namcu
-    heads, paths, names: seq[string]
+    looks, heads, paths, names: seq[string]
   for k in 0 ..< part.layers.bars.len:
     template bar: untyped = part.layers.bars[k]
     let code = bar.number * (Category.high.ord + 1) + bar.category.ord
@@ -638,6 +643,7 @@ func toHtmlLayer*(
     if kind < 0:
       kind = codes.len
       codes.add code
+      looks.add CLASS_MARK[bar.category]
       heads.add "<g class=\"" & CLASS_MARK[bar.category] & "\" style=\"" & bar.toStyle &
           "\"><title>" & bar.toTitle(language) & "</title>"
       paths.add ""
@@ -659,7 +665,10 @@ func toHtmlLayer*(
       paths[kind].add "M" & (left + CAP_BAR).toPixels & " " & y & "H" &
           (right - CAP_BAR).toPixels
   for kind in 0 ..< codes.len:
-    result.add heads[kind] & "<path d=\"" & paths[kind] & "\"/>" & names[kind] & "</g>"
+    let path = " d=\"" & paths[kind] & "\"/>"
+    result.add heads[kind] & "<path" & path
+    if looks[kind] in MARKS_PARTED: result.add "<path class=\"whole\"" & path
+    result.add names[kind] & "</g>"
 
 
 func addBox(html: var string, part: Part, k: int, language: Language)
