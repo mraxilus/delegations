@@ -8,7 +8,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, sequtils, strutils, tables, unittest]
+import std/[net, os, osproc, posix, sequtils, strutils, tables, typedthreads, unittest]
 
 import ../../src/tallier/[browsers, guards_page, inspections]
 
@@ -80,11 +80,36 @@ let  #  Hold what several tests read.
   BEFORE = takeBaselinePage(PATH_PROBES, build("None"))  ## Hold counts of page with no fault.
 
 
+proc hostWith(name, before: string): Host =
+  ## Give host that opens page with no fault, after text of its own.
+  let path = FOLDER / name & ".html"
+  writeFile(path, "<!DOCTYPE html>" & before & readFile(build("None").page))
+  Host(chromium: BROWSER, page: path)
+
+
 proc find(baseline: BaselinePage, name: string): CostPage =
   ## Get cost of routine of that name; suite stops where there is none.
   for cost in baseline.costs:
     if cost.name == name: return cost
   doAssert false, "Baseline must hold routine; got none for `" & name & "`."
+
+
+proc serve(handle: SocketHandle) {.thread.} =
+  ## Give page that wants script, and no script, to each browser that asks, until socket closes.
+  ##   It waits for next one in `accept`, which fails once suite shut its socket.
+  while true:
+    let client = posix.accept(handle, nil, nil)
+    if cint(client) < 0: return
+    var asked: array[4_096, char]
+    let
+      count = recv(client, addr asked[0], asked.len, 0)
+      is_page = count > 6 and asked[4] == '/' and asked[5] == ' '
+      body = if is_page: "<!DOCTYPE html><script src=\"gone.js\"></script>" else: ""
+      answer = "HTTP/1.1 " & (if is_page: "200 OK" else: "404 Not Found") &
+          "\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: " & $body.len &
+          "\r\n\r\n" & body
+    discard send(client, addr answer[0], answer.len, 0)
+    discard posix.close(client)
 
 
 proc told(program: string, host: Host, flags = ""): string =
@@ -156,10 +181,6 @@ suite "Internal: Guards of Page":
     ]:
       checkpoint flags
       check words in told(PATH_PROBES, host, flags)
-    let path = FOLDER / "raising.html"
-    writeFile(path, "<!DOCTYPE html><script>throw new Error('Page raised.')</script>" &
-      readFile(host.page))
-    check "Page raised." in told(PATH_PROBES, Host(chromium: BROWSER, page: path))
     check "must open" in told(PATH_PROBES, Host(chromium: BROWSER, page: FOLDER / "none.html"))
     check "must answer" in told(PATH_PROBES, Host(chromium: FOLDER / "none", page: host.page))
     var bare: Host
@@ -167,6 +188,88 @@ suite "Internal: Guards of Page":
     check "Window must have size" in told(PATH_PROBES, bare)
     check "Flags of engine must stay" in
         told(PATH_PROBES, Host(chromium: BROWSER, arguments: @["--js-flags=--no-opt"]))
+
+
+  test "guard raises where page fails, though page itself says nothing":
+    # Each page would else give counts of less work than person sees.
+    const pressed = "<script>addEventListener('click', "
+    for (name, before, words) in [
+      ("raising", "<script>throw new Error('Page raised.')</script>", "Page raised."),
+      ("lost", "<script src=\"gone.js\"></script>", "gone.js"),
+      ("plain", "<link rel=\"stylesheet\" href=\"gone.css\">", "gone.css"),
+      ("module", "<script type=\"module\" src=\"raising.html\"></script>", "raising.html"),
+      ("handler", pressed & "() => { throw new Error('Handler raised.'); })</script>",
+        "Handler raised."),
+      ("promise", pressed & "async () => { throw new Error('Promise raised.'); })</script>",
+        "Promise raised."),
+      ("reload", pressed & "() => location.reload())</script>", "left for"),
+      ("endless", pressed & "() => { for (;;); })</script>", "must tell something within `2`"),
+    ]:
+      checkpoint name
+      var host = hostWith(name, before)
+      if name == "endless": host.seconds = 2
+      check words in told(PATH_PROBES, host)
+
+
+  test "guard raises where server has no script of page":
+    var
+      server = newSocket()
+      thread: Thread[SocketHandle]
+    server.setSockOpt(OptReuseAddr, true)
+    server.bindAddr(address = "127.0.0.1")
+    server.listen
+    let port = server.getLocalAddr[1]
+    createThread(thread, serve, server.getFd)
+    check "status `404`" in told(
+      PATH_PROBES,
+      Host(chromium: BROWSER, page: "http://127.0.0.1:" & $port & "/")
+    )
+    server.close
+
+
+  test "page that moves in its own document, opens tab or saves file, stands":
+    let host = hostWith("saving", """<a id="save" download="a.txt" href="data:,a">Save</a>
+      <a id="next" href="#rows">Rows</a><script>
+      let presses = 0;
+      addEventListener("click", (event) => {
+        if (event.target.localName !== "button") return;
+        const next = document.querySelector("#next");
+        if (++presses === 1) next.click();
+        if (presses === 2) {
+          history.pushState({}, "", "#other");
+          next.dispatchEvent(new MouseEvent("click", { ctrlKey: true }));
+        }
+        if (presses === 3) document.querySelector("#save").click();
+      });
+    </script>""")
+    check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+
+
+  test "page does all that it opens with before first call, in each browser":
+    # Script that comes late asks for next one, and messages follow each other.
+    writeFile(FOLDER / "late.js", "const next = document.createElement('script'); " &
+      "next.src = 'later.js'; document.body.append(next);")
+    writeFile(FOLDER / "later.js", "globalThis.PARTS += 1;")
+    let host = hostWith("late", """<script>
+      globalThis.PARTS = 0;
+      debugger;
+      addEventListener("load", () => {
+        debugger;
+        const script = document.createElement("script");
+        script.src = "late.js";
+        document.body.append(script);
+        const { port1, port2 } = new MessageChannel();
+        let left = 100;
+        port1.onmessage = () => {
+          if (--left > 0) port2.postMessage(0); else globalThis.PARTS += 1;
+        };
+        port2.postMessage(0);
+      });
+      addEventListener("click", () => {
+        if (globalThis.PARTS !== 2) throw new Error(`Page has ${globalThis.PARTS} parts.`);
+      });
+    </script>""")
+    for _ in 0..<6: check takeBaselinePage(PATH_PROBES, host).costs.len == 2
 
 
   test "page that is gone ends guard, and nobody waits for it":
@@ -180,12 +283,9 @@ suite "Internal: Guards of Page":
 
 
   test "animation of page stands still, so it changes no count":
-    let path = FOLDER / "moving.html"
-    writeFile(path, "<!DOCTYPE html><style>@keyframes grow { to { width: 900px } } " &
-      "button { width: 90px; animation: grow 50ms infinite alternate }</style>" &
-      readFile(build("None").page))
     let
-      host = Host(chromium: BROWSER, page: path)
+      host = hostWith("moving", "<style>@keyframes grow { to { width: 900px } } " &
+        "button { width: 90px; animation: grow 50ms infinite alternate }</style>")
       moving = takeBaselinePage(PATH_PROBES, host)
     for _ in 0..<3: check guardPage(PATH_PROBES, host, moving) == VerdictPage()
     check moving.find("drawFrame of probed_page").counts == BEFORE.find("drawFrame of probed_page")
@@ -193,10 +293,8 @@ suite "Internal: Guards of Page":
 
 
   test "page has window that its host names":
-    let path = FOLDER / "sized.html"
-    writeFile(path, "<!DOCTYPE html><script>if (`${innerWidth} ${innerHeight}` !== '360 640') " &
-      "throw new Error('Window has other size.')</script>" & readFile(build("None").page))
-    var host = Host(chromium: BROWSER, page: path)
+    var host = hostWith("sized", "<script>if (`${innerWidth} ${innerHeight}` !== '360 640') " &
+      "throw new Error('Window has other size.')</script>")
     check "Window has other size." in told(PATH_PROBES, host)
     (host.width, host.height) = (360, 640)
     check takeBaselinePage(PATH_PROBES, host).costs.len == 2
