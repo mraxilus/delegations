@@ -78,16 +78,20 @@ From this folder, `nim r tools/build.nim page` builds the pages into `build/page
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Tailor][home] | home | how one program takes keys, voice, touch and eyes alike |
-| [Desk proof][desk] | tool | a desk whose things you move, name and link by each way of input |
-| [Editor settings proof][editor] | tool | an editor whose settings you search, say or file |
+| [Tailor][home] ![][tailor.svg] | home | lets any program take keys, voice, touch and eyes alike |
+| [Desk proof][desk] ![][desk.svg] | tool | try each way of input on things that you move |
+| [Editor settings proof][editor] ![][editor.svg] | tool | try settings by search, voice and file |
 
 [home]: https://claude.ai/artifact/QQ4ky34sUYsb6GqrrVu8yz
+[tailor.svg]: pages/pictures/tailor.svg
 [desk]: https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1
+[desk.svg]: pages/pictures/desk.svg
 [editor]: https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9
+[editor.svg]: pages/pictures/editor.svg
 
 The first row is the home page, which `nim r koch build-home contributor/common/tailor` builds from
-this table. Each other page takes its link to it from the same row (`tools/page.nim`).
+this table. Each other page takes its title and the path above its heading from it too
+(`tools/page.nim`).
 
 ## Status
 

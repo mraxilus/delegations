@@ -344,10 +344,19 @@ settings needs a table, and no routine of its own.
 is the language, the answers, the voice, the grid of media, the files, the swipes and the rest of
 the eyes. A page adds how it draws, and what its events mean. So a third page starts from there.
 
-**Each page opens with a link to the home page of the project.** `tools/page.nim` takes it from the
-first row of the table of pages in `README.md`, so the address stands in one place. Verified by the
-drive, which follows the link by enter. The desk takes enter for itself elsewhere, and gives it back
-to a link. Cost: neither eyes nor the one button reach that link, since it is no act of the program.
+**Each page opens with its path, which leads to the page of the repository and to the home page of
+the project.** `tools/page.nim` asks `koch name-pages` for the path and for the whole title. So both
+come from the table of pages in `README.md`, and a page that this table does not name stops the
+build. The path is one line above the heading, so the bar stays as high as its tabs. A title turns
+its last name alone with the language, since the names before it are the same in each one. Verified
+by the drive, which reads both links and the title, and follows the path home by enter.
+
+- **The desk takes enter for itself elsewhere**, and gives it back to a link.
+- **Cost: neither eyes nor the one button reach these links**, since they are no act of the program.
+
+**Each page has one picture for its card, in `pages/pictures/`.** The home page shows three things
+of the desk. The desk shows a cup on its way to a place, and the editor shows the outline with one
+branch open. The colours are those of the domain (`GUIDE.md`, How to build home pages).
 
 ### Page of the desk
 
