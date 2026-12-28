@@ -46,13 +46,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, strutils, tables]
 from std/unicode import runeLen  # `strip` pe `unicode` na vimcu ro kunti bu'u pa kunti selci'a
 
 import crier
 
 import ../ricysoho/[
-  dictionary, faults, grammar, layers, merge, nif, nif_read, prose, selmaho, style, tanru, terms,
+  dictionary, faults, grammar, keys, layers, merge, nif, nif_read, prose, selmaho, style, tanru,
+  terms,
 ]
 import ./[captions, markup]
 
@@ -70,6 +71,11 @@ type  # lo klesi pe lo pixra
     words*: seq[WordShown]
     layers*: Layers
     faults*: seq[Fault]
+
+  WordRead = tuple[is_word: bool, group: Group, gloss: string]
+    ## le klesi be pa valsi be'o poi le lerfu po'o cu jdice ke'a
+
+  WordsRead* = Table[KeyText, WordRead]  ## le klesi be ro valsi poi pu se tcidu
 
   WordDrawn* = object
     ## ro da poi jdice le pixra be pa valsi be'o .e le pixra be le kunti poi lidne le bavla'i valsi
@@ -169,14 +175,16 @@ func addStops(
     if stop.wanted.len == 0 and stop.expected.len == 0: fault.reason = RefusalText.Depth
     for terminal in stop.expected:
       if terminal notin TERMINALS_JOINED: fault.classes.add $terminal
-    for unit in units:
+    for u in 0 ..< units.len:
+      template unit: untyped = units[u]
+        ## sinxa le pagbu ki'u lo nu `for unit in units` cu fukpi ri ne'i `JavaScript`
       if not unit.is_read or unit.words.len == 0: continue
       let start = words[unit.words[0]].start
       if start == stop.at: (fault.words, fault.is_end) = (unit.wordsNamed(words), false)
       elif start < stop.at and fault.is_end:
         fault.words = if unit.terminal in TERMINALS_JOINED: unit.wordsNamed(words)
           else: @[unit.words[^1]]
-    faults.add fault
+    faults.add move(fault)
   for k in 0 ..< node.children.len: faults.addStops(node.children[k], units, words, start_last)
 
 
@@ -189,7 +197,21 @@ func placeFor(part: Part, start: int): int =
   while result > 0 and part.words[result-1].start > start: dec result
 
 
-func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_last: int): Part =
+func readAgain(words_read: var WordsRead, letters: string): WordRead =
+  ## klesi pa valsi
+  ##   .i le genturfa'i cu tcidu ro valsi pa roi
+  let key = KeyText(letters)
+  if key notin words_read:
+    let reading = letters.readWord
+    if words_read.len >= WORDS_KEPT_MOST: words_read.clear
+    words_read[key] = (reading.is_word, reading.toGroup, reading.toGloss)
+  words_read[key]
+
+
+func toPart(
+    words_read: var WordsRead, nif: string, tree: Node, terminals: openArray[TerminalNif],
+    start_last: int
+): Part =
   ## pa jufra poi `tree` .e `terminals` cu krasi ke'a
   ##   .i `start_last` cu stuzi le romoi valsi be le ju'agri
   result.nif = nif
@@ -201,14 +223,17 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
       is_read = not terminal.terminal.startsWith(TAG_UNREAD)
       first = if is_read or terminal.words.len == 0: result.words.len
         else: result.placeFor(terminal.words[0].start)
-      (stage, refusal) = terminal.terminal.toStage
     var
       level = GroupNotice.Note
-      unit = if is_read: Unit(is_read: true, terminal: terminal.terminal.toTerminal)
-        else: Unit(is_read: false, refusal: stage)
-    if not is_read and terminal.words.len > 0:
-      level = toGroupNotice(stage, refusal, terminal.words[^1].letters, terminal.words.len == 1,
-          terminal.words[^1].start == start_last)
+      stage: RefusalText
+      refusal: Option[Refusal]
+    if is_read: units.add Unit(is_read: true, terminal: terminal.terminal.toTerminal)
+    else:
+      (stage, refusal) = terminal.terminal.toStage
+      units.add Unit(is_read: false, refusal: stage)
+      if terminal.words.len > 0:
+        level = toGroupNotice(stage, refusal, terminal.words[^1].letters,
+            terminal.words.len == 1, terminal.words[^1].start == start_last)
     # lo valsi poi na zvati le fanmo cu muvdu ro valsi poi se lidne ri
     if first < result.words.len:
       for unit in units.mitems:
@@ -219,10 +244,10 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
           if w >= first: w += terminal.words.len
     for w in 0 ..< terminal.words.len:
       let
-        reading = terminal.words[w].letters.readWord
-        named = if is_read and not reading.is_word: terminal.terminal.toSelmaho
+        read = words_read.readAgain(terminal.words[w].letters)
+        named = if is_read and not read.is_word: terminal.terminal.toSelmaho
           else: none(Selmaho)
-      var (group, gloss) = (reading.toGroup, reading.toGloss)
+      var (group, gloss) = (read.group, read.gloss)
       # lo sinxa be pa valsi cu cmima le selma'o be le genvla
       #   .i lo selci'a poi se sitna cu na nitcu lo ka lojbo
       if named.isSome and named.get notin {Selmaho.Zo, Selmaho.Zoi, Selmaho.Lohu}:
@@ -230,15 +255,17 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
       elif group == Group.Refused and is_read: group = Group.Free
       if not is_read and level != GroupNotice.Incomplete:
         group = if level == GroupNotice.Manual: Group.Refused else: Group.Free
-      unit.words.add first + w
-      result.words.insert(WordShown(start: terminal.words[w].start,
-          finish: terminal.words[w].finish, letters: terminal.words[w].letters, group: group,
-          gloss: gloss), first + w)
+      units[units.high].words.add first + w
+      var word = WordShown(start: terminal.words[w].start, finish: terminal.words[w].finish,
+          letters: terminal.words[w].letters, group: group, gloss: gloss)
+      if first + w == result.words.len: result.words.add move(word)
+      else: result.words.insert(word, first + w)
     if not is_read:
       let named = if terminal.words.len > 0: @[first] else: @[]
       result.faults.add Fault(level: level, words: named, reason: stage, refusal: refusal)
-    units.add unit
-  result.layers = tree.toLayers(units)
+  var layers = tree.toLayers(units)
+  swap(result.layers.bars, layers.bars)  # le nu cusku pa `Layers` cu fukpi ri ne'i `JavaScript`
+  result.layers.rows = layers.rows
   result.faults.addStops(tree, units, result.words, start_last)
 
 
@@ -279,7 +306,8 @@ func moveBy(part: var Part, bytes: int) =
 
 
 func renew*(
-    parts: var seq[Part], ahead: int, lines: openArray[string], behind = 0, shift = 0
+    parts: var seq[Part], words_read: var WordsRead, ahead: int, lines: openArray[string],
+    behind = 0, shift = 0
 ): Renewal =
   ## basti ro jufra poi lidne no lo pamoi be `ahead` gi'e se lidne no lo romoi be `behind` ku'o lo
   ##     jufra poi `lines` cu krasi ke'a
@@ -315,14 +343,14 @@ func renew*(
     var read: seq[TerminalNif]
     trees.add module.toTree(module.roots[^1], read)
     start_last = max(start_last, read.startLast)
-    terminals.add read
+    terminals.add move(read)
   var
     kept: seq[Part]  # ro jufra poi se lidne ro se basti
     judged: seq[int]
   for k in last ..< parts.len: kept.add move(parts[k])
   parts.setLen(first)
   for k in 0 ..< trees.len:
-    parts.add toPart(lines[first - ahead + k], trees[k], terminals[k], start_last)
+    parts.add words_read.toPart(lines[first - ahead + k], trees[k], terminals[k], start_last)
   for k in 0 ..< kept.len: parts.add move(kept[k])
 
   # ro stali poi na stodi cu se jdice za'u re'u
@@ -332,7 +360,7 @@ func renew*(
     var read: seq[TerminalNif]
     let
       tree = module.toTree(module.roots[^1], read)
-      part = toPart(parts[k].nif, tree, read, start_last)
+      part = words_read.toPart(parts[k].nif, tree, read, start_last)
     if part.faults == parts[k].faults: continue
     parts[k] = part
     judged.add k
@@ -357,7 +385,8 @@ func toParts*(nif: string): seq[Part] =
   var lines: seq[string]
   for line in nif.splitLines:
     if line.len > 0 and not line.startsWith("(."): lines.add line
-  discard result.renew(0, lines)
+  var words_read: WordsRead
+  discard result.renew(words_read, 0, lines)
 
 
 func bounds*(parts: openArray[Part], text: string): seq[Slice[int]] =
@@ -426,25 +455,37 @@ func toStyle(bar: Bar): string = "--k:" & HUE_CATEGORY[bar.category]
   ## le skari be pa linji ta'i `CSS`
 
 
+func toHeights(rows: Slice[int]): string =
+  ## le ni ro linji pe `rows` cu sraji ta'i pa sumji pe `CSS`
+  for row in rows: result.add (if row > rows.a: " + " else: "") & "var(--h" & $row & ",7px)"
+
+
 func toHtmlCells(
     part: Part, w: int, rows: openArray[int], language: Language, is_gap: bool
 ): string =
   ## ro linji poi cnita pa valsi .a le kunti poi se lidne le valsi
   ##   .i `rows` cu krasi `rowsFor`
   ##   .i le papri cu punji le cmene be pa linji ba lo nu ri merli to `labels` toi
+  ##
+  ## ni'o pa ni gapru poi no linji cu zvati ke'a cu ponse no dacti
+  ##   .i le bavla'i linji cu cpacu le ni ri sraji ta'i `margin-top`
+  ##   .i ki'u bo le samtci pe lo papri cu skari ji'a ro kunti dacti
+  ##   .i se ki'u bo `data-row` cu cusku le ni pa linji cu gapru
+  var first = 0  # le pamoi be le kunti poi lidne le bavla'i linji
   for row in 0 ..< rows.len:
-    result.add "<span class=\"cell\" style=\"--h:var(--h" & $row & ",7px)\">"
     let k = rows[row]
-    if k >= 0 and (not is_gap or w < part.layers.bars[k].last):
-      template bar: untyped = part.layers.bars[k]
-      var class = CLASS_MARK[bar.category]
-      if not is_gap and bar.first == w: class.add " s"
-      if not is_gap and bar.last == w: class.add " e"
-      result.add "<i class=\"" & class.strip & "\" style=\"" & bar.toStyle & "\" lang=\"" &
-          $language & "\" title=\"" &
-          NAMES_CATEGORY[bar.category][language].escaped & " · " & bar.rule & "\">"
-      result.add "</i>"
-    result.add "</span>"
+    if k < 0 or (is_gap and w >= part.layers.bars[k].last): continue
+    template bar: untyped = part.layers.bars[k]
+    var class = CLASS_MARK[bar.category]
+    if not is_gap and bar.first == w: class.add " s"
+    if not is_gap and bar.last == w: class.add " e"
+    result.add "<span class=\"cell\"" & (if is_gap: "" else: " data-row=\"" & $row & "\"") &
+        " style=\"" &
+        (if first < row: "margin-top:calc(" & toHeights(first ..< row) & ");" else: "") &
+        "--h:" & toHeights(row .. row) & "\"><i class=\"" & class.strip & "\" style=\"" &
+        bar.toStyle & "\" lang=\"" & $language & "\" title=\"" &
+        NAMES_CATEGORY[bar.category][language].escaped & " · " & bar.rule & "\"></i></span>"
+    first = row + 1
 
 
 type Column* = tuple[left, right, top: float]  ## le stuzi be pa valsi ne'i le papri
@@ -468,9 +509,7 @@ func labels*(part: Part, columns: openArray[Column], widths: array[Category, flo
 
 func toPadding(rows: int): string =
   ## lo ni pa valsi cu nitcu lo kunti vi'a le linji
-  result = "calc(var(--gl)"
-  for row in 0 ..< rows: result.add " + var(--h" & $row & ",7px)"
-  result.add ")"
+  "calc(var(--gl)" & (if rows > 0: " + " & toHeights(0 ..< rows) else: "") & ")"
 
 
 func toHtmlColumn(shown, gloss, cells, padding: string, is_word: bool): string =
@@ -509,6 +548,10 @@ func toHtmlWords*(
 ): string =
   ## ro valsi pe `words` .e ro linji poi cnita ri
   ##   .i ro nu cfari pa linji ne'i `text` cu cfari pa linji ne'i le papri
+  ##
+  ## ni'o pa valsi poi se lidne pa kunti po'o cu ponse pa rajypau po'o to `joined` toi
+  ##   .i ki'u bo pa rajypau pe pa kunti cu jmina so'i dacti poi le samtci cu skari ke'a
+  ##   .i lo drata selci'a poi se lidne pa valsi cu ponse le sevzi rajypau
   let rows = part.rowsFor(words)
   for w in words:
     template own: untyped = rows[w-words.a]
@@ -518,11 +561,16 @@ func toHtmlWords*(
       is_wide = spelled.runeLen > LETTERS_WIDE
       padding = if is_wide: "0px" else: own.len.toPadding
       lines = after.splitLines
-    result.add "<span class=\"tk" & (if is_wide: " wide" else: "") & "\">" &
+      is_joined = after == " " and not is_wide
+      class = if is_wide: " wide" elif is_joined: " joined" else: ""
+    result.add "<span class=\"tk" & class & "\">" &
         toHtmlColumn(part.toHtmlWord(w, spelled), gloss,
-            part.toHtmlCells(w, own, language, is_gap = false), padding, is_word = true) &
-        toHtmlColumn(lines[0].escaped, " ", part.toHtmlCells(w, own, language, is_gap = true),
-            padding, is_word = false) & "</span>"
+            part.toHtmlCells(w, own, language, is_gap = false), padding, is_word = true)
+    if is_joined: result.add after
+    else:
+      result.add toHtmlColumn(lines[0].escaped, " ",
+          part.toHtmlCells(w, own, language, is_gap = true), padding, is_word = false)
+    result.add "</span>"
     for k in 1 ..< lines.len:
       result.add "<br>"
       if lines[k].len > 0: result.add lines[k].toHtmlPlain

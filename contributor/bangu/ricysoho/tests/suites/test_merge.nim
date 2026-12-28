@@ -244,26 +244,28 @@ const  # lo stodi pe le cipra pe lo nu jmina
   EXAMPLES_LIVE = [
     (
       text: ".i lu le'u si gy li'u bu broda do le to .i broda", is_read: true, count: 2,
-      held: @[(0, "(srera 41 37 text (nitcu free sumti_tail text ")],
+      held: @[
+        (0, "(text_1 0 (I 1 2 \"i\") (sumti_6 4 (LU 3 5 \"lu\") (srera 41 37 text (nitcu free "),
+      ],
     ),  # lo pagbu poi se lidne zo to sisti bu'u lo bigystu be zo toi
     (
       text: "lu gy li'u zarci lo lu .i cadzu je bu", is_read: true, count: 2,
       held: @[(0, "(srera 24 20 sumti_tail (nitcu sumti_tail_1 text ")],
     ),  # lo pagbu poi se lidne lo remoi be zo lu cu sisti bu'u lo bigystu be zo li'u
     (
-      text: "tu'e to nai .i zo sa'a .i zoi bu", is_read: false, count: 1,
-      held: @[(
-        0, "(text (statement_3 2 (TUhE 0 4 \"tuhe\") (free (TO 5 7 \"to\") " &
-          "(text (NAI 8 11 \"nai\") (text_1)))",
-      )],
-    ),  # lo pagbu cu se jmina fo lo drata se tcidu to no zo toi se lidne zo nai toi
+      text: "mi lu ku .i xyz klama", is_read: false, count: 2,
+      held: @[
+        (0, "(terms 0 (sumti_6 81 (KOhA 0 2 \"mi\")) (sumti_6 81 (LU 3 5 \"lu\") (srera 6 6 text "),
+        (1, "(srera 12 12 text_1 (nitcu "),
+      ],
+    ),  # lo jufra poi se lidne zo lu cu drata pagbu
   ]
     ## lo selci'a poi selzba
     ##   .i lo mivypau be le selci'a cu na mapti lo flalu
     ##   .i ku'i lo pagbu be le selci'a ta'i lo nu tcidu le mulselci'a cu mapti le flalu
-    ##   .i le ci selci'a cu pagbu lo 3000 selci'a poi selzba sepi'o lo tsiju pe le cipra gi'e
+    ##   .i le ci selci'a cu pagbu lo 30000 selci'a poi selzba sepi'o lo tsiju pe le cipra gi'e
     ##       selka'a ta'i ro lo re tadji
-    ##   .i lo namcu pe le ci selci'a cu du li 10259 .e li 19141 .e li 25354
+    ##   .i lo namcu pe le ci selci'a cu du li 10259 .e li 25354 .e li 276
     ##
     ## ni'o ro mupli cu vasru lo du'u xu kau lo nu tcidu le mulselci'a cu curmi le selci'a pe le
     ##     mupli kei .e lo jgena poi lo nu jmina lo mivypau cu dunda ke'a ta'i le tarmi pe

@@ -35,10 +35,17 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
   color: var(--accent-ink); font-weight: 600; }
 
 /* ro ju'agri cu ponse pa pagbu .i ro jufra pe ri cu cfari pa linji */
-.tree { font-size: 17px; }
+.tree { --size-word: 17px; font-size: var(--size-word); }
 .para + .para { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .para .raw, .part.plain { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
 .part { min-height: 1.3em; contain: layout style; }
+/* pa valsi poi se lidne pa kunti po'o cu ponse pa rajypau po'o to `toHtmlWords` toi
+   .i pa linji poi ranji fi le bavla'i valsi cu ganra le kunti ji'a
+   .i le kunti cu lerfu gi'e se ki'u bo se fukpi ca lo nu le prenu cu fukpi le selci'a
+   .i ku'i `font-size: 0` cu rinka lo nu le ni ri ganra na ckini lo ci'artai */
+.tk.joined { white-space: pre; font-size: 0; }
+.tk.joined .col { margin-right: var(--gl-ch, 6.5px); font-size: var(--size-word); }
+.tk.joined .cell i:not(.e) { margin-right: calc(-1 * var(--gl-ch, 6.5px)); }
 .probe { position: absolute; visibility: hidden; }
 .part + .part { margin-top: 4px; }
 .cell i, .boxes .n, .boxes .lf { cursor: default; }
@@ -145,7 +152,7 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 <body>
 <main class="page" lang="en">
   <header class="bar">
-    <h1 class="brand" data-caption="Title">Lojban parse tree</h1>
+    <h1 class="brand" data-caption="Title">ricyso'o: Lojban trees</h1>
     <div class="chips" role="group" data-label="Languages" aria-label="Language of the page">
       <button class="chip" type="button" lang="en" data-language="en">English</button>
       <button class="chip" type="button" lang="jbo" data-language="jbo">la .lojban.</button>

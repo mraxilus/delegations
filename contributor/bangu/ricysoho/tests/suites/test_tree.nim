@@ -10,8 +10,9 @@ import std/[options, random, sequtils, strutils, tables, unittest]
 import crier
 
 import ../../src/browser/[markup, tree]
-import ../../src/ricysoho/[dictionary, faults, layers, live, nif, prose, selmaho, terms]
-import ./corpora
+import ../../src/ricysoho/[dictionary, faults, keys, layers, live, nif, prose, selmaho, terms]
+from ../../src/browser/tree {.all.} import readAgain
+import ./[corpora, texts_built]
 
 
 const  # lo stodi pe le cipra pe le pixra
@@ -44,6 +45,9 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_DESCRIBED_LEAST = 46_000
     ## lo klani be lo valsi poi le cipra cu karbi le velski be ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 47937
+  COUNT_COLUMNS_LEAST = 5000
+    ## lo klani be lo valsi be'o poi ponse pa rajypau .a re rajypau .a pa kunti ni gapru
+    ##   .i ca lo nu le cipra cu se jmina kei le traji cmalu klani cu du li 5071
   EDITS_SPLICED = 4  ## lo ni ro selci'a cu se galfi bu'u lo nu basti lo valsi
   PIECES_SPLICED = [" do", " ", "\n", " lu ", " klama", "a", "\n\n", " li'u ", " cu "]
     ## lo spisa poi se jmina pa selci'a bu'u lo nu basti lo valsi
@@ -213,6 +217,34 @@ suite "Internal: Tree drawn from NIF":
     check words >= COUNT_DESCRIBED_LEAST and htmls.len < words
 
 
+  test "Word draws no element without a bar, and one column before one space, over corpora":
+    var count_joined, count_apart, count_empty = 0
+    for (name, text) in textsCorpora():
+      let
+        parts = text.nifWhole.toParts
+        bounds = parts.bounds(text)
+      checkpoint name & ": " & text
+      for k in 0 ..< parts.len:
+        template words: untyped = parts[k].words
+          ## sinxa ro valsi pe le jufra
+        for w in 0 ..< words.len:
+          let
+            html = parts[k].toHtmlWords(text, bounds[k], w .. w, Language.English)
+            is_followed = w < words.high and words[w].finish < words[w+1].start and
+              text[words[w].finish ..< words[w+1].start] == " "
+            is_joined = is_followed and "tk wide" notin html
+            # ro linji poi cnita le valsi .e ro linji poi cnita le kunti ji'a
+            bars = parts[k].layers.bars.filterIt(w in it.first .. it.last)
+            count_gaps = bars.countIt(w < it.last)
+          check html.count("class=\"cell\"") == html.count("<i ")  # `toHtmlCells`
+          check html.count("<i ") == bars.len + (if is_joined: 0 else: count_gaps)  # `toHtmlWords`
+          if is_joined: check html.count("class=\"col") == 1  # `toHtmlWords`
+          if is_joined: inc count_joined else: inc count_apart
+          if bars.anyIt(it.height >= bars.len): inc count_empty  # pa ni gapru cu kunti
+    checkpoint $(count_joined, count_apart, count_empty)
+    check min([count_joined, count_apart, count_empty]) >= COUNT_COLUMNS_LEAST  # `Article IX.3`
+
+
   test "Splice of one drawing gives next drawing, over random edits of corpora":
     var
       random = initRand(SEED)
@@ -250,6 +282,7 @@ suite "Internal: Tree drawn from NIF":
     var
       random = initRand(SEED)
       count = 0
+      words_read: WordsRead  # ro selci'a cu pilno pa liste
     let texts = textsCorpora()
     for n in countup(0, texts.high, STRIDE_RENEWED):
       let text = texts[n][1] & " .i " & texts[(n + 1) mod texts.len][1]
@@ -285,8 +318,8 @@ suite "Internal: Tree drawn from NIF":
           changed reader.finish
           is_ended = true
         if at < text.len and random.rand(1) == 0: continue
-        discard parts.renew(ahead, (nif[(if ahead > 0: ends[ahead-1] else: HEADER.len) .. ^1] &
-            tail).linesNif)
+        let start = (if ahead > 0: ends[ahead-1] else: HEADER.len)
+        discard parts.renew(words_read, ahead, (nif[start .. ^1] & tail).linesNif)
         ahead = ends.len
         check parts == (nif & tail).toParts
         inc count
@@ -300,6 +333,7 @@ suite "Internal: Tree drawn from NIF":
     var
       random = initRand(SEED)
       count_stayed, count_unfinished = 0
+      words_read: WordsRead  # ro selci'a cu pilno pa liste
     let texts = textsCorpora()
     for _ in 0 ..< COUNT_REPLACED:
       let start = random.rand(texts.high - TEXTS_REPLACED)
@@ -324,7 +358,7 @@ suite "Internal: Tree drawn from NIF":
 
       changed reader.push(text)
       changed reader.finish
-      discard parts.renew(ahead, linesRead())
+      discard parts.renew(words_read, ahead, linesRead())
       for _ in 0 ..< ROUNDS_REPLACED:
         ahead = ends.len
         let
@@ -340,7 +374,7 @@ suite "Internal: Tree drawn from NIF":
         checkpoint "`" & text.escape & "` " & $first & " " & $last & " `" & piece & "`"
         changed change
         let
-          renewal = parts.renew(ahead, linesRead(), behind, after.len - text.len)
+          renewal = parts.renew(words_read, ahead, linesRead(), behind, after.len - text.len)
           origins = renewal.origins(before.len, parts.len)
         for k, origin in origins:
           if origin < 0: continue
@@ -362,7 +396,7 @@ suite "Internal: Tree drawn from NIF":
           ahead = ends.len
           changed reader.push(text[change.finish .. ^1])
           changed reader.finish
-          discard parts.renew(ahead, linesRead())
+          discard parts.renew(words_read, ahead, linesRead())
         check parts == nif.toParts  # `#1917`
     checkpoint $count_stayed & " " & $count_unfinished
     check count_stayed >= COUNT_STAYED_LEAST  # `IX.3`
@@ -387,12 +421,14 @@ suite "Internal: Tree drawn from NIF":
   test "Statement whose NIF stays is judged again once a word follows it":
     # `NIF` cu jarco le stuzi poi le gerna cu sisti bu'u ke'a
     #   .i ri cu du le fanmo be le selci'a .a le krasi be le bavla'i valsi
-    var parts = "mi klama le ".nifWhole.toParts
+    var
+      parts = "mi klama le ".nifWhole.toParts
+      words_read: WordsRead
     let
       line = parts[0].nif
       nif = "mi klama le i ko".nifWhole
     check parts[0].faults.mapIt(it.level) == @[GroupNotice.Incomplete]  # `CLL 21.1`
-    let renewal = parts.renew(0, nif.replace(HEADER, "").linesNif)
+    let renewal = parts.renew(words_read, 0, nif.replace(HEADER, "").linesNif)
     check renewal == Renewal(stay: 1, fresh: 1, judged: @[0])  # `#1764`
     check parts[0].nif == line and parts[0].faults.mapIt(it.level) == @[GroupNotice.Manual]
     check parts == nif.toParts  # `#1764`
@@ -528,6 +564,18 @@ suite "Internal: Tree drawn from NIF":
           check words[k] == expected
           if expected >= 0: inc labeled
     check labeled >= COUNT_LABELED_LEAST
+
+
+  test "List of classified words empties at its limit, and classifies on as when read anew":
+    # no selci'a pe le selci'agri cu vasru so'i valsi banzu lo nu klama le jimte
+    var words_read: WordsRead
+    for n in 0 .. WORDS_KEPT_MOST:
+      discard words_read.readAgain(nameBuilt(n))
+      if words_read.len == WORDS_KEPT_MOST: check n == WORDS_KEPT_MOST - 1  # `WORDS_KEPT_MOST`
+    check words_read.len == 1  # `WORDS_KEPT_MOST`
+    for word in [nameBuilt(WORDS_KEPT_MOST), nameBuilt(0), "klama", "xyzzq"]:
+      var fresh: WordsRead
+      check words_read.readAgain(word) == fresh.readAgain(word)  # `readAgain`
 
 
 suite "Internal: Text of the reader":
