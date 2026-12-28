@@ -1,6 +1,7 @@
 ## Do once what person waits on `tagger` and `suggester` for, so `koch check-costs` can count it.
-##   Each probe takes same steps as run of its command, between read of its file and write of it.
-##     So files, network and start of program are left out.
+##   Probe of `tagger` takes each step of its run, from text of index file read to text written.
+##   Probe of `suggester` takes steps of its run that its doc names, since network parts them.
+##     Files, network and start of program are left out (`PROVENANCE.md`, Tests).
 ##   Tag page runs same verbs, so probe of verb counts that part of its act too.
 ##     Cost: compiler to JavaScript makes other code of them, and nothing here counts that.
 ##   Each text here is fixed, or made from lists of project, so probe does same work in each run.
@@ -23,15 +24,17 @@ const  #  Fix sizes and words that probes read.
   THING = "thing/100"  ## Hold thing in middle of index, which verbs of one thing name.
   GISMU = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
   LUJVO = "datnyvreji"  ## Hold tag of two gismu that `THING` keeps beside its own.
-  WORD_LONG = "cizy".repeat(128) & "ci'a"
-    ## Hold longest word of record, whose read takes most time (`PROVENANCE.md`, Figures).
+  WORD_LONG = "cizy".repeat(64) & "ci'a"
+    ## Hold half of longest word of record (`PROVENANCE.md`, Figures).
+    ##   Its time grows faster than its length, so whole word would take tens of millions of
+    ##       instructions.
   ENGLISH_BROAD = "than"  ## Hold English word that leads to most meanings of lists, i.e. 107.
   SENTENCE = "Alice was beginning to get very tired of sitting by her sister on the bank. "
     ## Hold sentence that passage and page repeat.
   COUNT_SENTENCES = 50  ## Count sentences of passage and of page, i.e. about 4 kB.
 
 
-func initText(count: int): string =
+func initTextIndex(count: int): string =
   ## Write index file of so many things, each with 1 to 8 gismu of list, as `tagger` writes it.
   ##   Lujvo comes last, on one thing, so `find` has one to rank and `untag` one to remove.
   var tags: seq[Tag]
@@ -74,8 +77,8 @@ func initReply(suggestions: openArray[Suggestion]): Reply =
   )
 
 
-let  #  TODO: Document.
-  TEXT_INDEX = initText(COUNT_THINGS)  ## Hold index file, so no probe counts its making.
+let  #  Make inputs of probes once, so no probe counts their making.
+  TEXT_INDEX = initTextIndex(COUNT_THINGS)  ## Hold text of index file.
   SUGGESTIONS = initSuggestions(COUNT_TAGS_MAX)  ## Hold as many suggestions as reader takes.
   TEXT_SUGGESTIONS = SUGGESTIONS.toNif  ## Hold what `suggester --nif` prints of them.
   REPLY = initReply(SUGGESTIONS)  ## Hold reply of service that gives them.
@@ -102,11 +105,12 @@ var ANSWERED = 0
 
 #[ Verbs of Tagger ]#
 
-proc answer(arguments: openArray[string], input = "") =
+proc answer(arguments: openArray[string], input = "", is_writing = false) =
   ## Run verb as `tagger` does: read index file, answer, write file where verb changed index.
-  ##   Verb that exits with failure answers nothing, so its probe fails.
+  ##   Verb that exits with failure adds nothing, so its probe fails.
+  ##     So does verb that writes where its probe says that it writes not, or other way round.
   let outcome = run(arguments, TEXT_INDEX.readIndex.index, input)
-  if outcome.code != 0: return
+  if outcome.code != 0 or outcome.is_changed != is_writing: return
   ANSWERED += outcome.output.len
   if outcome.is_changed: ANSWERED += outcome.index.toNif.len
 
@@ -116,36 +120,44 @@ proc showThing() {.apart.} = answer(["show", THING])
 proc showIndex() {.apart.} = answer(["show"])
   ## Print each thing.
 
-proc tagThing() {.apart.} = answer(["tag", THING, GISMU])
+proc tagThing() {.apart.} = answer(["tag", THING, GISMU], is_writing = true)
   ## Tag thing with one gismu, and write index file.
 
-proc tagSuggested() {.apart.} = answer(["tag", THING, "-"], TEXT_SUGGESTIONS)
-  ## Tag thing with each suggestion of `suggester`, and write index file.
 
-proc untagThing() {.apart.} = answer(["untag", THING, LUJVO])
+proc tagSuggested() {.apart.} =
+  ## Tag thing with each suggestion of `suggester`, and write index file.
+  answer(["tag", THING, "-"], TEXT_SUGGESTIONS, is_writing = true)
+
+proc untagThing() {.apart.} = answer(["untag", THING, LUJVO], is_writing = true)
   ## Remove one tag, and write index file.
 
 proc findTag() {.apart.} = answer(["find", LUJVO])
   ## Find things by tag of two gismu.
 
 proc findEnglish() {.apart.} = answer(["find", ENGLISH_BROAD])
-  ## Find things by English word of most meanings, which is slowest term.
+  ## Find things by English word of most meanings.
 
 proc readWord() {.apart.} = answer(["read", LUJVO])
   ## Explain one lujvo.
 
-
-proc readLong() {.apart.} =
-  ## Read longest word as tag, since time of that read grows faster than its length.
-  let reading = WORD_LONG.readTag
-  if reading.is_tag: ANSWERED += reading.tag.words.len
+proc readLong() {.apart.} = answer(["read", WORD_LONG])
+  ## Explain long lujvo, since time of its read and of its render grows faster than its length.
 
 
 
 #[ Steps of Suggester ]#
 
-proc askText() {.apart.} = ANSWERED += SETTINGS.toBody(PASSAGE.toPassage).len
-  ## Write request for text given.
+proc answerGiven() {.apart.} =
+  ## Answer text that is tag already, which `suggester` does with no request.
+  let given = LUJVO.readTagGiven
+  if given.isSome and given.get.is_kept:
+    ANSWERED += [given.get].suggestions.toNif.len + toReportGiven(LUJVO, given.get.tag).len
+
+
+proc askText() {.apart.} =
+  ## Write request for text of standard input, once it holds words and is no tag.
+  if PASSAGE.toPassage.text.isBlank or PASSAGE.readTagGiven.isSome: return
+  ANSWERED += SETTINGS.toBody(PASSAGE.toPassage).len
 
 
 proc askPage() {.apart.} =
@@ -162,15 +174,28 @@ proc readAnswer() {.apart.} =
       answer.toReport(PASSAGE.toPassage, SETTINGS.model).len
 
 
+template test(probe: untyped) =
+  ## Run probe once, and leave by failure where it adds nothing, since it did not do its work.
+  let before = ANSWERED
+  probe()
+  if ANSWERED == before: quit "Each probe must do its work; `" & astToStr(probe) & "` did not."
+
+
 proc main() =
-  ## Run each probe once, and leave by failure where one answers nothing, since it does no work.
-  for k, probe in [
-    showThing, showIndex, tagThing, tagSuggested, untagThing, findTag, findEnglish, readWord,
-    readLong, askText, askPage, readAnswer,
-  ]:
-    let before = ANSWERED
-    probe()
-    if ANSWERED == before: quit "Each probe must answer; probe `" & $k & "` wrote nothing."
+  ## Run each probe once.
+  test showThing
+  test showIndex
+  test tagThing
+  test tagSuggested
+  test untagThing
+  test findTag
+  test findEnglish
+  test readWord
+  test readLong
+  test answerGiven
+  test askText
+  test askPage
+  test readAnswer
 
 
 main()
