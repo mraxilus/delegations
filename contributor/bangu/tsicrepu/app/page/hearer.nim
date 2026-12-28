@@ -1,6 +1,6 @@
 ## Turn speech into leaves in worker of page: load model, then take samples as they come.
 ##   Worker serves one ask, then looks for new ones.
-##     So speech that person stopped leaves queue at once, however much of it waits.
+##     So speech that person cleared leaves queue at once, however much of it waits.
 ##   Pace follows machine: model hears one window of silence, and slow one asks half as often.
 ##     Window of `Pace.Quick` holds 0.48 s of new speech, so model that takes longer falls behind.
 ##     Pace is chosen once, as model opens, so one visit hears each speech alike.
@@ -30,7 +30,7 @@ type Hearer = object  ## Define state of worker.
   listener: Listener
   resampler: Resampler
   queue: Deque[Ask]  ## Hold asks that wait.
-  turn: int  ## Give speech that worker hears.
+  turn: int  ## Give turn that worker hears.
   rate: int  ## Give rate of samples of that speech.
   pace: Pace  ## Give pace that machine keeps up with.
   is_open, is_working: bool  ## Tell whether model is open, and whether queue is walked.
@@ -67,6 +67,7 @@ proc open(files: Files) {.async.} =
       discard hear(Spectrum(values: newSeq[float32](STEPS_TRIAL * BANDS)))
       milliseconds = now() - start
     STATE.pace = if milliseconds <= MILLISECONDS_QUICK: Pace.Quick else: Pace.Steady
+    STATE.listener = Listener(pace: STATE.pace)
     STATE.is_open = true
     say Answer(turn: STATE.turn, kind: AnswerKind.Opened, pace: STATE.pace)
   except CatchableError as error: fail(error.msg)
@@ -94,16 +95,15 @@ proc serve(ask: Ask) =
   of AskKind.Start:
     STATE.rate = ask.rate
     STATE.resampler = initResampler(ask.rate)
-    STATE.listener = Listener(pace: STATE.pace)
   of AskKind.Samples:
     let leaves = STATE.tally.act(Work.Hearing):
       STATE.listener.listen(STATE.resampler.resample(ask.samples.toSamples), hear)
     answerLeaves(leaves, ask.samples.count / STATE.rate)
   of AskKind.Finish:
     let leaves = STATE.tally.act(Work.Hearing):
-      STATE.listener.listen(STATE.resampler.finish, hear) & STATE.listener.finish(hear)
+      STATE.listener.listen(STATE.resampler.finish, hear) & STATE.listener.pause(hear)
     answerLeaves(leaves, 0)
-    say Answer(turn: STATE.turn, kind: AnswerKind.Finished)
+    say Answer(turn: STATE.turn, kind: AnswerKind.Finished, next: STATE.listener.time)
 
 
 proc walk() =
@@ -126,6 +126,7 @@ proc startHearer*() =
       return
     if ask.kind == AskKind.Drop:
       STATE.turn = ask.turn
+      STATE.listener = Listener(pace: STATE.pace)
       STATE.queue.clear
       return
     STATE.queue.addLast ask

@@ -6,7 +6,9 @@
 ##   Speech stays on device: page loads files beside it, and sends nothing.
 ##   Recording goes same way as live speech, only faster, so both show what listener does live.
 ##     Cost: page hears it less well than `nim r tools/build.nim listen`, which knows what follows.
-##   Audio stays in memory until next speech, so person can play each syllable again.
+##   Each speech stands behind that before it, so page drops one only where person clears page.
+##     Cost: speech that follows long recording waits until that is heard.
+##   Audio stays in memory until then too, so person can play each syllable again.
 ##     Cost: 11 MB for each minute of microphone at 48,000 samples each second.
 ##   Times are taken only while their panel is open (VII.4).
 
@@ -27,15 +29,26 @@ import ./[browser, excerpts, exchanges, files, hearer, shown, words]
 const  #  Fix how page feeds worker, and symbols of model.
   PATH_SYMBOLS {.strdefine: "tsicrepu.symbols".} = ""  ## Name list of symbols, which build gives.
   SECONDS_PIECE = 0.96  ## Fix length of each piece of recording, i.e. one window at steady pace.
-  PIXELS_NEAR = 80  ## Fix how near its end page follows new syllables.
-  BYTES_STEP = 10_000_000  ## Fix how much more of model comes before status says so.
-  SECONDS_STEP = 5  ## Fix how much more is heard of recording before status says so.
+  PIXELS_NEAR = 84
+    ## Fix how near its end page follows new syllables, i.e. two lines of 42 pixels (`.heard`).
+    ##   New syllables add one line at once, and person who scrolled up by more reads there.
+  BYTES_STEP = 10_000_000
+    ## Fix how much more of model comes before status says so, since screen reader says each.
+    ##   Whole model then takes 15 of them, and suite bounds that count.
+  SECONDS_STEP = 5
+    ## Fix how much more is heard of recording before status says so, as for `BYTES_STEP`.
+    ##   Choice: page hears them in 2.4 s at pace `Steady`, while screen reader says one.
   SECONDS_ECHO = 0.3
     ## Fix how long page hears silence after sound of card, since loudspeaker and room come late.
+    ##   Choice that nobody measured (`PROVENANCE.md`, Page).
 
 type  #  Define what page holds.
   Sums = object  ## Define times of one speech, in milliseconds, over seconds that were timed.
     seconds, model, sounds, drawing: float
+
+  Speech = object  ## Define audio of one speech, i.e. of one recording or one use of microphone.
+    pieces: seq[JsObject]
+    rate: int  ## Give rate of audio.
 
   Page = object  ## Define state of page.
     worker: JsObject  ## Hold worker, `nil` until person first asks for speech.
@@ -43,14 +56,19 @@ type  #  Define what page holds.
     said: string  ## Hold last state that page said.
     is_failed: bool  ## Tell whether model did not load, which only new visit can mend.
     bytes: int  ## Count bytes of model that came.
-    turn: int  ## Give number of speech; answers of older ones are dropped.
-    asks: int  ## Count asks of person for speech; browser can answer older one late.
+    turn: int  ## Count times that person cleared page; answers of older turns are dropped.
+    asks: int  ## Count asks of person for speech; browser can give microphone of older one late.
+    opened: Future[void]  ## Hold last recording that person opened, until its audio is given.
     microphone: JsObject  ## Hold microphone while it is heard.
-    is_done: bool  ## Tell whether speech is heard to its end.
-    pieces: seq[JsObject]  ## Hold audio of speech.
-    rate: int  ## Give rate of audio.
-    seconds, seconds_heard: float  ## Give length of audio, and how much of it worker heard.
-    seconds_waited: float  ## Give length of audio that came before model opened.
+    speeches: seq[Speech]  ## Hold each speech since page was empty.
+    is_given: bool  ## Tell whether last speech still takes audio.
+    starts: seq[int]
+      ## Give time in milliseconds where each speech starts, up to one that worker hears next.
+    seconds, seconds_heard: float  ## Give length of all audio, and how much of it worker heard.
+    seconds_done: float  ## Give length of speeches heard to their end.
+    is_behind: bool
+      ## Tell whether audio waits that came while model opened, or while other speech was heard.
+    seconds_waited: float  ## Give length of audio that came until worker caught up with it.
     leaves: seq[Leaf]
     at: int  ## Count bytes of text of leaves.
     chosen: int  ## Give leaf whose card is open.
@@ -58,8 +76,9 @@ type  #  Define what page holds.
     tally: Tally[Work]  ## Hold times of drawing, while their panel is open.
     sums: Sums
     delays: seq[float]  ## Hold seconds from end of each live syllable to page.
+    is_parted: bool  ## Tell whether next leaves open new line, since speech before them ended.
 
-var STATE: Page  ## Hold state of page, which each handler reaches.
+var STATE = Page(starts: @[0])  ## Hold state of page, which each handler reaches.
 
 
 
@@ -83,11 +102,13 @@ func state(page: Page): string =
     LANGUAGE_PAGE.loading(page.bytes div BYTES_STEP * BYTES_STEP, whole)
   elif not page.is_open: Message.StateOpening.words(LANGUAGE_PAGE)
   elif not page.microphone.isAbsent: Message.StateListening.words(LANGUAGE_PAGE)
-  elif page.pieces.len == 0: Message.StateReady.words(LANGUAGE_PAGE)
-  elif page.is_done: Message.StateDone.words(LANGUAGE_PAGE)
+  elif page.speeches.len == 0: Message.StateReady.words(LANGUAGE_PAGE)
+  elif page.starts.high == page.speeches.len: Message.StateDone.words(LANGUAGE_PAGE)
   else:
     LANGUAGE_PAGE.hearing(
-      int(page.seconds_heard) div SECONDS_STEP * SECONDS_STEP, int(page.seconds + 0.5))
+      int(page.seconds_heard - page.seconds_done) div SECONDS_STEP * SECONDS_STEP,
+      int(page.seconds - page.seconds_done + 0.5)
+    )
 
 
 proc sayState(is_asked = false) =
@@ -148,6 +169,12 @@ proc toggleTimes() =
   drawTimes()
 
 
+proc closeTimes() =
+  ## Close open panel of times, and take key to button that opens it.
+  toggleTimes()
+  discard byId("times-open").focus()
+
+
 
 #[ Syllables ]#
 
@@ -185,21 +212,32 @@ proc playChosen() =
   stopSound()
   let
     leaf = STATE.leaves[STATE.chosen]
-    count = STATE.pieces.foldl(a + b.count, 0)
-    cut = excerpt(leaf.time_start, leaf.time_finish, STATE.rate, count)
-    samples = STATE.pieces.join(cut.around.a, cut.around.len).sounding(cut, STATE.rate)
-  STATE.sound = samples.play(STATE.rate, SECONDS_FADE, SECONDS_ECHO)
+    at = STATE.starts.countIt(it <= int(leaf.time_start)) - 1
+    (speech, start) = (STATE.speeches[at], STATE.starts[at])
+    cut = excerpt(
+      Moment(int(leaf.time_start) - start), Moment(int(leaf.time_finish) - start), speech.rate,
+      speech.pieces.foldl(a + b.count, 0)
+    )
+    samples = speech.pieces.join(cut.around.a, cut.around.len).sounding(cut, speech.rate)
+  STATE.sound = samples.play(speech.rate, SECONDS_FADE, SECONDS_ECHO)
 
 
 proc draw(answer: Answer) =
   ## Write next leaves, and count their time and their delay.
   let heard = byId("heard")
+  STATE.seconds_heard += answer.seconds
+  if STATE.is_behind:
+    STATE.seconds_waited = STATE.seconds
+    STATE.is_behind = STATE.seconds - STATE.seconds_heard > SECONDS_PIECE
   if answer.leaves.len > 0:
     STATE.tally.act(Work.Drawing):
       let is_near = countBelow() < PIXELS_NEAR
       show("blank", false)
       discard heard.insertAdjacentHTML(
-        cstring("beforeend"), cstring(answer.leaves.toMarkup(STATE.leaves.len, STATE.at)))
+        cstring("beforeend"),
+        cstring(answer.leaves.toMarkup(STATE.leaves.len, STATE.at, STATE.is_parted))
+      )
+      STATE.is_parted = false
       if is_near: scrollToEnd()
       discard countBelow()  # Lay page out now, inside time of drawing.
     STATE.leaves.add answer.leaves
@@ -209,8 +247,7 @@ proc draw(answer: Answer) =
       for leaf in answer.leaves:
         let finish = int(leaf.time_finish) / 1_000
         if leaf.kind != KindLeaf.Pause and finish >= STATE.seconds_waited:
-          STATE.delays.add STATE.seconds - finish  # Model that still opens delays no listener.
-  STATE.seconds_heard += answer.seconds
+          STATE.delays.add STATE.seconds - finish  # Audio that waited delays no listener.
   if answer.times.is_taken:
     STATE.sums.seconds += answer.seconds
     STATE.sums.model += answer.times.model
@@ -221,14 +258,25 @@ proc draw(answer: Answer) =
 
 
 
+proc closeNext() =
+  ## Close card, else panel of times; panel goes first where it holds focus.
+  ##   Original: `keyPressed` of `rictadni/app/page.nim`, whose Escape does same (II.10).
+  let times = byId("times")
+  if times.hidden.to(bool): closeCard()
+  elif byId("card").hidden.to(bool) or times.contains(DOCUMENT.activeElement).to(bool): closeTimes()
+  else: closeCard()
+
+
+
 #[ Speech ]#
 
 proc give(samples: JsObject, rate: int) =
-  ## Give worker next samples; first ones of speech say their rate.
-  if STATE.pieces.len == 0:
-    STATE.rate = rate
+  ## Give worker next samples; first ones of speech open it, and say their rate.
+  if not STATE.is_given:
+    (STATE.is_given, STATE.is_behind) = (true, true)  # Next answer tells whether anything waits.
+    STATE.speeches.add Speech(rate: rate)
     post Ask(turn: STATE.turn, kind: AskKind.Start, rate: rate)
-  STATE.pieces.add samples
+  STATE.speeches[^1].pieces.add samples
   STATE.seconds += samples.count / rate
   post Ask(turn: STATE.turn, kind: AskKind.Samples, samples: samples)
 
@@ -241,14 +289,21 @@ proc giveLive(samples: JsObject, rate: int) =
   give(if is_heard: samples.silence else: samples, rate)
 
 
+proc finish() =
+  ## End speech that takes audio, so that worker settles what still waits.
+  if not STATE.is_given: return
+  STATE.is_given = false
+  post Ask(turn: STATE.turn, kind: AskKind.Finish)
+
+
 proc stop() =
-  ## Give microphone back, and settle what still waits.
+  ## Give microphone back, and end its speech.
   ##   Every way that live speech ends goes through here, so microphone never stays on.
   if STATE.microphone.isAbsent: return
   close(STATE.microphone)
   STATE.microphone = nil
   write("listen", Message.SpeechListen.words(LANGUAGE_PAGE))
-  if STATE.pieces.len > 0: post Ask(turn: STATE.turn, kind: AskKind.Finish)
+  finish()
   sayState()
 
 
@@ -267,7 +322,7 @@ proc take(answer: Answer) =
     STATE.bytes += answer.bytes
     sayState()
   of AnswerKind.Opened:
-    (STATE.is_open, STATE.seconds_waited) = (true, STATE.seconds)
+    STATE.is_open = true
     discard byId("heard").setAttribute(cstring("data-pace"), cstring($answer.pace))
     sayState()
   of AnswerKind.Failed: fail(cstring(answer.reason))
@@ -277,7 +332,9 @@ proc take(answer: Answer) =
     sayState()
   of AnswerKind.Finished:
     if answer.turn != STATE.turn: return
-    STATE.is_done = true
+    STATE.starts.add int(answer.next)
+    STATE.seconds_done = STATE.seconds_heard
+    STATE.is_parted = STATE.leaves.len > 0
     sayState()
 
 
@@ -299,16 +356,19 @@ proc startWorker() =
 
 
 proc clear() =
-  ## Forget speech, and start new turn.
+  ## Forget each speech, and start new turn.
+  ##   Microphone stays as it is, so speech that goes on opens next text.
   closeCard()
   stopSound()
   inc STATE.turn
   byId("heard").textContent = cstring("")
-  STATE.pieces.setLen 0
+  STATE.speeches.setLen 0
+  STATE.starts = @[0]
   STATE.leaves.setLen 0
   STATE.delays.setLen 0
-  (STATE.at, STATE.seconds, STATE.seconds_heard, STATE.sums) = (0, 0.0, 0.0, Sums())
-  (STATE.seconds_waited, STATE.is_done) = (0.0, false)
+  (STATE.is_given, STATE.is_parted, STATE.at) = (false, false, 0)
+  (STATE.seconds, STATE.seconds_heard, STATE.seconds_done) = (0.0, 0.0, 0.0)
+  (STATE.seconds_waited, STATE.sums) = (0.0, Sums())
   post Ask(turn: STATE.turn, kind: AskKind.Drop)
   for id in ["copy-text", "copy-nif", "clear"]: enable(cstring(id), false)
   show("blank")
@@ -317,7 +377,7 @@ proc clear() =
 
 proc toggleMicrophone() {.async.} =
   ## Open microphone, or stop it.
-  ##   Speech on page stays until new one comes.
+  ##   New speech stands behind that on page, so person can stop and go on.
   if not STATE.microphone.isAbsent:
     stop()
     return
@@ -328,13 +388,13 @@ proc toggleMicrophone() {.async.} =
   let
     ask = STATE.asks
     microphone = await openMicrophone()
+  await STATE.opened  # Recordings that person opened before stand before live speech.
   if ask != STATE.asks:  # Person chose other speech while browser asked.
     if not microphone.isAbsent: close(microphone)
     return
   if microphone.isAbsent:
     say Message.StateNoMicrophone
     return
-  clear()
   STATE.microphone = microphone
   startWorker()
   microphone.start(giveLive, stop)
@@ -342,19 +402,15 @@ proc toggleMicrophone() {.async.} =
   sayState(is_asked = true)
 
 
-proc openRecording(file: JsObject) {.async.} =
-  ## Give worker recording, piece by piece.
-  ##   Speech on page stays until new one comes.
-  stop()
-  inc STATE.asks
-  let
-    ask = STATE.asks
-    samples = await decode(file, RATE)
-  if ask != STATE.asks: return
+proc giveRecording(file: JsObject; before: Future[void]; turn: int) {.async.} =
+  ## Give worker recording, piece by piece, once recording before it is given.
+  ##   Longer one takes longer to decode, so order of person would be lost else.
+  let samples = await decode(file, RATE)
+  await before
+  if turn != STATE.turn: return  # Person cleared page meanwhile.
   if samples.isAbsent:
     say Message.StateNoAudio
     return
-  clear()
   if STATE.is_failed:
     sayState(is_asked = true)
     return
@@ -362,8 +418,16 @@ proc openRecording(file: JsObject) {.async.} =
   let piece = int(SECONDS_PIECE * RATE)
   for first in countup(0, samples.count - 1, piece):
     give(samples.part(first, min(samples.count, first + piece)), RATE)
-  post Ask(turn: STATE.turn, kind: AskKind.Finish)
+  finish()
   sayState(is_asked = true)
+
+
+proc openRecording(file: JsObject) =
+  ## Put recording behind speech on page.
+  ##   It ends live speech, which would else go on before it for ever.
+  stop()
+  inc STATE.asks
+  STATE.opened = giveRecording(file, STATE.opened, STATE.turn)
 
 
 proc copy(text: string) {.async.} =
@@ -381,12 +445,11 @@ proc wire() =
   byId("open").listen("click", proc (event: JsObject) = discard byId("file").click())
   byId("file").listen("change", proc (event: JsObject) =
     let file = byId("file").files[0]
-    if not file.isAbsent: discard openRecording(file)
+    if not file.isAbsent: openRecording(file)
     byId("file").value = cstring(""))  # Same file can then be chosen again.
   byId("clear").listen("click", proc (event: JsObject) =
-    stop()
     clear()
-    if not STATE.worker.isAbsent: sayState(is_asked = true))
+    sayState(is_asked = true))
   byId("copy-text").listen("click", proc (event: JsObject) = discard copy(STATE.leaves.toText))
   byId("copy-nif").listen("click", proc (event: JsObject) = discard copy(STATE.leaves.toNif))
   byId("heard").listen("click", proc (event: JsObject) =
@@ -395,11 +458,9 @@ proc wire() =
   byId("card-close").listen("click", proc (event: JsObject) = closeCard())
   byId("card-play").listen("click", proc (event: JsObject) = playChosen())
   byId("times-open").listen("click", proc (event: JsObject) = toggleTimes())
-  byId("times-close").listen("click", proc (event: JsObject) =
-    toggleTimes()
-    discard byId("times-open").focus())
+  byId("times-close").listen("click", proc (event: JsObject) = closeTimes())
   DOCUMENT.listen("keydown", proc (event: JsObject) =
-    if event.key.to(cstring) == "Escape": closeCard()
+    if event.key.to(cstring) == "Escape": closeNext()
     elif event.altKey.to(bool) and event.code.to(cstring) == "KeyP":
       discard event.preventDefault()
       toggleTimes())

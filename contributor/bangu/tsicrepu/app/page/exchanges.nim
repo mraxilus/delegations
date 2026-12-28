@@ -1,7 +1,8 @@
 ## Define what page asks of its worker, and what worker answers.
 ##   Page and worker are one program in two roles, so compiler checks both sides of each message.
 ##   Browser copies each message, so neither side holds what other one changes.
-##   Each speech has turn, and answer of older turn is dropped, since page has moved on.
+##   Page asks for one speech after other, and each stands behind that before it.
+##   Person who empties page starts new turn, and answer of older turn is dropped.
 
 {.experimental: "strictFuncs".}
 
@@ -31,7 +32,7 @@ type  #  Define messages of each side.
   AskKind* {.pure.} = enum  ## Define what page asks.
     Open  ## Load model.
     Start  ## Start new speech.
-    Drop  ## Drop what waits, since person wants it no more, and take turn of next speech.
+    Drop  ## Drop each speech, since person wants none of it more, and take next turn.
     Samples  ## Give next samples.
     Finish  ## Settle what still waits, as speech ends here.
     Time  ## Start or stop times of work.
@@ -50,7 +51,7 @@ type  #  Define messages of each side.
     Opened  ## Say that model hears now.
     Failed  ## Say that model did not open.
     Heard  ## Give leaves that samples settled, and time that it took.
-    Finished  ## Say that speech is heard to its end.
+    Finished  ## Say that speech is heard to its end; next one then starts behind it.
 
   Answer* = object  ## Define one message to page.
     turn*: int
@@ -62,4 +63,4 @@ type  #  Define messages of each side.
       leaves*: seq[Leaf]
       seconds*: float  ## Count seconds of speech that these samples hold.
       times*: Times  ## Give time that they took, where page asked for times.
-    of AnswerKind.Finished: discard
+    of AnswerKind.Finished: next*: Moment  ## Give time where next speech starts.
