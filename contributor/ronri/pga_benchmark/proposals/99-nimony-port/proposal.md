@@ -79,41 +79,50 @@ moving target. This proposal records that target at one commit, and waits for a 
 ## Open decisions
 
 - Take which optional changes of the review into the port. The review kept 20 changes as patches
-  outside the repository, O1 to O20, and each one passes its check on the port.
-- Report which defects of Nimony upstream, and when. The defect list holds 15 entries in the bug
-  report form of Nim, and 26 more defects under "Seen". None is reported.
+  outside the repository, O1 to O20. `report.md` gives what speaks for each one and against it.
+- Report which defects of Nimony upstream, and when. None is reported.
+  [Faults of Nim and Nimony](https://github.com/mraxilus/delegations/issues/1311) holds each one
+  that still fails on the newest Nimony that it names. `upstream.md` holds the cause of eleven of
+  them, and a tested patch for seven.
 - Port again at the release of Nimony, or update this port to that release.
 - Take which architecture candidates of the review into the port. The Architect asked for them
   here (#1295D1 a). The review built each one on the port before the review, and ranked 10 of 15
   by reading. It recommends ranks 1 to 3, since each keeps a form or a check of Nim 2 at almost no
   cost. Its times come from a loaded machine, so each one is rough. No candidate is in the port.
 
-The ranked candidates, each with what it gives and what it needs:
+The ranked candidates, each with what it gives, what it costs and what it needs:
 
-1. **`[]` and `[]=` as untyped templates.** A constant basis outside a subset stops the build
-   again, as in Nim 2, and row X2 goes. It needs nothing.
+1. **`[]` and `[]=` as untyped templates.** A constant basis outside a subset stops the build again,
+   as in Nim 2, and row X2 goes. It costs 3 to 5 lines in each of the two templates, and no program.
+   It needs nothing.
 2. **Integer index refused on `array[Basis, T]`.** `cayley[3]` stops the build, as in Nim 2. It
+   costs 11 lines and 2 public overloads, and a table indexed by `Grade` or `Order` stays open. It
    needs nothing.
 3. **`block:` in the 8 table constants.** 16 fewer compiled programs, and 29% less processor time
-   for a clean rga3d suite build. It needs nothing.
+   for a clean rga3d suite build. Each of 8 lines differs from the reference by one word. It needs
+   nothing.
 4. **One constant computes every table.** 42 programs become 14, patch C3 goes, and a clean rga4d
-   suite build takes 53% less processor time. It needs a ruling: more changed text for less cost.
-5. **Native evaluation in three modules alone.** With rank 4, 65% less processor time at the
-   pinned compiler, and 86% less at master. It needs rank 4.
+   suite build takes 53% less processor time. It changes 106 lines, since the tables stand in one
+   block. It needs a ruling: more changed text for less cost.
+5. **Native evaluation in three modules alone.** With rank 4, 65% less processor time at the pinned
+   compiler, and 86% less at master. 6 more lines differ, and `TOLERANCE_ABS` becomes a value at run
+   time. It needs rank 4.
 6. **Generators as library functions over `Basis`, with one generic plugin.** `emitters.nim` falls
-   from 489 to 67 lines, and patch C2 goes, but a clean build takes 69% more processor time. It
+   from 489 to 67 lines, and patch C2 goes. But a clean build compiles 20 to 26 more programs, and
+   takes 69% more processor time, or 27% more with rank 3. With rank 9, master needs no patch. It
    needs a ruling on how a plugin receives the tables.
 7. **A kit in the shape of `std/macros`, over rank 6.** Each generator body equals the reference
-   word for word. It needs rank 6, and a ruling on macros in the style of Nim 2.
-8. **Contracts on the bounds of grades.** `m{Grade(7)}` stops the build, which Nim 2 does not do.
-   It needs a change of the reference.
-9. **Public fields of `BasesSigned`.** Patch C3 goes. It needs master of Nimony, or a ruling
-   against P12.
-10. **Subtypes of `Multivector` as type definitions.** One of four generators goes. It needs a
-    change of the reference.
+   word for word. The kit takes 195 lines, and copies an interface of Nim 2 by name. It needs rank
+   6, and a ruling on macros in the style of Nim 2.
+8. **Contracts on the bounds of grades.** `m{Grade(7)}` stops the build, which Nim 2 does not do. It
+   costs 3 pragmas. It needs a change of the reference, which adds 2 pragmas to stay equal.
+9. **Public fields of `BasesSigned`.** Patch C3 goes. It costs 2 public names, which P12 keeps
+   private. It needs master of Nimony, or a ruling against P12.
+10. **Subtypes of `Multivector` as type definitions.** One of four generators goes, and 3 more
+    programs compile. It needs a change of the reference.
 
-Five candidates have no rank. One writes Nim text, one is a defect now in the defect list, and one
-is a report to upstream. The other two are refuted. The full text of each candidate stands in
+Five candidates have no rank. One writes Nim text, one is a defect of Nimony, and one is a report to
+upstream. The other two are refuted. The full text of each candidate stands in
 `review/ARCHITECTURE.md` of the archive, which the Architect holds.
 
 ## Landing
@@ -152,7 +161,6 @@ cga3d.
   `tests/unittest.nim`.
 - **Each compiler patch removed.** The build of the rga3d suite fails without any one of C1 to C9.
 
-[The full report](https://claude.ai/artifact/KEr1i8zyWLksRFrmfaBnSM) holds each table of this
-evidence, and the deviations of each row. The defects of Nimony that the port met stand in
-[the defect list](https://claude.ai/artifact/GAakVtaMvnsMrAXuUJV8Th). The scripts of the runs, the
-self-test, and the review of the port stay in an archive outside the repository.
+`report.md` holds the figures of these runs for each suite, build and kernel. `deviations.md` holds
+the reason of each row. The scripts of the runs, the self-test, and the review of the port stay in
+an archive outside the repository, which the Architect holds.

@@ -35,11 +35,11 @@ proc drawAttractor() {.apart.} = draw(Work.Attractor)
 
 
 proc drawJulia() {.apart.} = draw(Work.Julia)
-  ## Compute next rows of picture and shade sheet, as page does in each frame.
+  ## Compute whole picture anew and shade sheet, as page does in each frame.
 
 
 proc drawLace() {.apart.} = draw(Work.Lace)
-  ## Grow next round of lace and let it fade, as page does in each frame.
+  ## Bring next round of lace and colour it, as page does once in 1.6 seconds.
 
 
 proc searchTexts() {.apart.} = TEXTS.draw(QUERIES, {})
