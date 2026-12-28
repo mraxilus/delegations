@@ -30,16 +30,16 @@ import ./naming
 const  #  Count what is asked, and bound what is let.
   STATES_COUNT = 152  ## Count states up to mirror twin and exchange of dancers.
   LAYS = 12  ## Lay each state out so many ways.
-  FOUND_FLOOR = 3800  ## Set floor of poses found so, with each hand beside head.
+  FOUND_FLOOR = 4000  ## Set floor of poses found so: 4,111 when set.
   LAYS_AGAIN = 40  ## Search so many ways again for pose that map has not kept: as many as it tries.
-  STEPS_FLOOR = 128  ## Set floor of half turns that are danced whole: 129 of 150 when set.
+  STEPS_FLOOR = 129  ## Set floor of half turns that are danced whole: 130 of 150 when set.
   ROUND_MISS = 0.375  ## Let arm as laid miss its angle by this, in turns: as `states` does.
   EASED_LEAST = 150  ## Expect so many states at ease, at exact half turn or off it.
   WIDER_ASKED = degToRad(4.0)  ## Ask solver to keep joints so much further inside than margin.
   GIVE_ASKED = degToRad(3.5)  ## Let it give so much of that: folded elbow is read by its cosine.
   ASKED_FLOOR = 145  ## Set floor of states that stand when asked so: 150 when set.
   ROUND_GIVEN = 1e-9  ## Let rounding take so much off that, in radians.
-  PLACED_FLOOR = 550  ## Set floor of moments of both dances that name state: 572 when set.
+  PLACED_FLOOR = 550  ## Set floor of moments of both dances that name state: 571 when set.
   UNPLACED_MOST = 12  ## Let so many name none, as hands change height over head: 7 when set.
   DANCED_FLOOR = 27  ## Set floor of states that two dances pass through: 29 when set.
   DANCED_WOUND = 6  ## Expect so many of them to have arm wound.
@@ -56,12 +56,15 @@ const  #  Count what is asked, and bound what is let.
     ##   Hands come down on way into this swan, and no lift that was found keeps it so.
   STRIDE_MOST = 0.15  ## Let no point go further than this from one moment to next, in metres.
   FACING_COUNT = 14  ## Expect so many states Face-to-face with some connection above.
-  HANDS_BEHIND_FLOOR = 300  ## Set floor of joined hands held high to partner behind, that are read.
+  HANDS_BEHIND_FLOOR = 650
+    ## Set floor of joined hands held high to partner behind, that are read: 711 when set.
+  HANDS_MOVED_FLOOR = 100  ## Set floor of those that each dancer holds behind line of own head.
+  BESIDE_SHORT = 0.9  ## Move hand to this share of way that head is broad, so it lies behind it.
   PRESSED = ["L-Lock-Low–to–l-lock-low and R–to–r above, Face-to-face"]
     ## List states where each pose that was found has some joint near its end.
   REFUSED = ["L–to–l and R–to–r high, Back-to-back"]
     ## List states that no pose holds: each hand would lie past head of one of two dancers.
-    ##   Each connection there goes to left of one dancer, which is right of other.
+    ##   One connection alone stands so, since couple shift aside; two ask for opposite shifts.
   REPORT = currentSourcePath.parentDir / ".." / "couple" / "states.md"
 
 let
@@ -287,6 +290,30 @@ suite "Internal: Map of states":
     check count >= HANDS_BEHIND_FLOOR
 
 
+  test "hand moved behind own head is refused, whichever dancer holds it":
+    # Hand moves by some centimetres, so arms still lie as state says, and head alone refuses it.
+    var moved: array[Dancer, int]
+    for found in MAP.founds:
+      var figure = initFigure(found.state.hold)
+      for stand in found.stands:
+        figure.place(stand.turned, stand.pose)
+        if not figure.isIn(stand.pose, found.state): continue
+        for arm in Arm:
+          if not found.state.isRound(arm): continue
+          let link = found.state.hold.link(arm).get
+          if found.state.level[link] != Level.High: continue
+          let own = figure.chests[arm.dancer].toOwn(stand.pose.point(link.grip))
+          if own.y >= 0.0 or abs(own.x) > 2.0 * RADIUS_HEAD: continue
+          var pose = stand.pose
+          pose.setPoint(link.grip, stand.pose.point(link.grip) - figure.chests[arm.dancer].right *
+            (own.x * (1.0 - BESIDE_SHORT * RADIUS_HEAD / abs(own.x))))
+          inc moved[arm.dancer]
+          checkpoint &"{found.state.name}: `{arm}`, hand at `{own}`"
+          check not figure.isIn(pose, found.state)
+    checkpoint &"`{moved}` hands moved"
+    for who in Dancer: check moved[who] >= HANDS_MOVED_FLOOR
+
+
   test "pose of each state keeps its heights and its arms, with every joint inside its end":
     for found in MAP.founds:
       var figure = initFigure(found.state.hold)
@@ -424,7 +451,7 @@ suite "Internal: Map of states":
           check stride(route.poses[k-1], pose) < STRIDE_MOST
         places = figure.places
     checkpoint &"`{count}` whole, `{count_lifted}` with lift"
-    check count > STEPS_FLOOR
+    check count >= STEPS_FLOOR
     check count_lifted > 0
 
 

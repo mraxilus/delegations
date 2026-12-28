@@ -103,6 +103,7 @@ suite "Internal: Changes of height":
       checkpoint &"{rise.first.name}, `{rise.link}` up"
       check route.is_whole
       check route.poses.len == MOMENTS_LIFT + 1
+      if not route.is_whole: continue  # Empty route would end run, and hide each law after it.
       var
         figure = initFigure(rise.first.hold)
         places: Places
