@@ -228,7 +228,7 @@ suite "Internal: Editor":
   test "Title of page opens with name of project, and table of pages gives that title":
     for language in Language:
       check CAPTIONS[Caption.Title][language].startsWith(NAME_PROJECT)
-    check README.count("| [" & CAPTIONS[Caption.Title][Language.English] & "](https://") == 1
+    check README.count("| [" & CAPTIONS[Caption.Title][Language.English] & "][papri] |") == 1
 
 
   test "Parser reads each Lojban text of tables, and each piece of each Lojban line code builds":
