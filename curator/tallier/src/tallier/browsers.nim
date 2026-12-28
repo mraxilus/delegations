@@ -47,6 +47,8 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   TYPES_NEEDED = ["Script", "Stylesheet"]
     ## List types of file without which page is not one that ships; image or data can fail there too.
   TYPES_ENDLESS = ["EventSource", "Media", "Ping"]  ## List types of file whose end nobody awaits.
+  OPTIONS_OWN = ["js-flags", "remote-debugging-pipe", "remote-debugging-port", "user-data-dir"]
+    ## List options of browser that host may not give, since last one stands alone.
   SCRIPT_CLOCK = """
 (() => {
   let now = 0, number = 0, depth = 0, nested = 0, frames = new Map(), drawing = new Map();
@@ -125,17 +127,20 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
   SCRIPT_BROWSER = """
 folder=$1
-trap 'kill -9 $!; rm -rf "$folder"; exit 1' TERM
 shift
-env --default-signal TZ=UTC "$@" 3<"$folder/commands" 4>"$folder/answers" \
-  >"$folder/output" 2>&1 </dev/null &
+trap 'kill -s KILL -- "-$!"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do rm -rf "$folder" && break; sleep 0.1; done
+  exit 1' TERM INT HUP
+env --default-signal TZ=UTC LANGUAGE=en_US LC_ALL=en_US.UTF-8 TMPDIR="$folder" setsid "$@" \
+  3<"$folder/commands" 4>"$folder/answers" >"$folder/output" 2>&1 </dev/null &
 wait $!
 """
     ## Hold script of shell that runs browser: its folder comes first, then command in full.
     ##   Shell takes `TERM` as inspection dies, also where it was killed, and then stops browser.
     ##     So does `SCRIPT_TRACE` of `inspections.nim`.
     ##   Folder takes name before `shift`, since first argument is binary of browser after it.
-    ##   Browser stops before its folder goes, since it would write there again.
+    ##   Browser leads group of its own (`setsid`), so all that it started stops with it.
+    ##     Dying process can still write into folder, so its removal is tried again.
 
 type  #  Define browser, what one call did in it, and talk with it.
   Host* = object  ## Define browser that counts, and page that it opens.
@@ -250,18 +255,21 @@ proc openBrowser(host: Host): Client =
   result.seconds = host.seconds
   result.folder = expandFilename(getTempDir()) / "tallier_page_" & $getCurrentProcessId()
   createDir(result.folder)
-  discard run("mkfifo " & quoteShell(result.folder / "commands") & " " &
-    quoteShell(result.folder / "answers"))
-  result.process = startProcess(
-    "setpriv",
-    options = {poUsePath},
-    args = @[
-      "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder, host.chromium,
-      "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
-      "--lang=en-US",
-      "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
-      "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
-  )
+  try:
+    discard run("mkfifo " & quoteShell(result.folder / "commands") & " " &
+      quoteShell(result.folder / "answers"))
+    result.process = startProcess(
+      "setpriv",
+      options = {poUsePath},
+      args = @[
+        "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder, host.chromium,
+        "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
+        "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
+        "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
+    )
+  except OSError:
+    removeDir(result.folder)
+    raise
   result.commands = open(result.folder / "commands", fmWrite)
   result.answers = posix.open(cstring(result.folder / "answers"), O_RDONLY)
 
@@ -351,7 +359,6 @@ proc openPage(client: var Client, host: Host): RunPage =
       "Animation", "Network"]:
     discard client.ask(domain & ".enable")
   discard client.ask("Animation.setPlaybackRate", %*{"playbackRate": 0})
-  discard client.ask("Emulation.setFocusEmulationEnabled", %*{"enabled": true})
   discard client.ask(
     "Emulation.setDeviceMetricsOverride",
     %*{
@@ -474,6 +481,11 @@ proc follow(client: var Client, number: int, run: var RunPage) =
     discard client.ask("Debugger.resume")
 
 
+func isOwn(argument: string): bool =
+  ## Tell whether argument gives option that tallier gives itself; one dash opens option too.
+  argument.strip(trailing = false, chars = {'-'}).split('=')[0] in OPTIONS_OWN
+
+
 proc runInPage*(script: string, host: Host): RunPage =
   ## Open page in browser of its own, run script there once, and count each marked call.
   ##   Script runs in function of its own, since each script of Nim declares same global names.
@@ -481,10 +493,8 @@ proc runInPage*(script: string, host: Host): RunPage =
     raise newException(ValueError, "Window must have size; got `" & $host.width & "x" &
       $host.height & "`, so write `Host(chromium: ...)`.")
   for argument in host.arguments:
-    if argument.startsWith("--js-flags"):  # Browser takes last one alone, so counts would move.
-      raise newException(ValueError, "Flags of engine must stay; got `" & argument & "`.")
-  let handler = signal(SIGPIPE, SIG_IGN)  # Browser that ended closes pipe, and answer says why.
-  defer: signal(SIGPIPE, handler)
+    if argument.isOwn:  # Counts would move, or browser would open profile of person.
+      raise newException(ValueError, "Options of tallier must stay; got `" & argument & "`.")
   var client = host.openBrowser
   defer: client.close
   result = client.openPage(host)
