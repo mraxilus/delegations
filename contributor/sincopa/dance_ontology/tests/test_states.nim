@@ -265,7 +265,8 @@ suite "Internal: Map of states":
 
 
   test "joined hand held high lies beside own head, and never behind it":
-    # Pose that report judges had one behind it in 15 states, as `L–to–l high, Back-to-back` (2026-12-27).
+    # Pose that report judges had one behind it in 15 states (2026-12-27).
+    #   `L–to–l high, Back-to-back` was one of them.
     var count = 0
     for i, found in MAP.founds:
       var stands = found.stands

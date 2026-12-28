@@ -428,8 +428,8 @@ func isIn*(figure: Figure, pose: Pose, state: State): bool =
     if link.isNone: continue
     if figure.level(pose[link.get.grip+2]) != state.level[link.get]: return false
     if not state.isRound(arm): continue
-    if state.level[link.get] == Level.High and figure.isBehindHead(state, arm, pose.point(link.get.grip)):
-      return false
+    if state.level[link.get] == Level.High:
+      if figure.isBehindHead(state, arm, pose.point(link.get.grip)): return false
     let asked = roundAsked(arm, state.is_away[arm.dancer], state.is_wound[arm])
     if abs(figure.round(arm) - asked) > ROUND_GIVE: return false
   true
