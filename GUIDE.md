@@ -626,6 +626,10 @@ Every later delegate:
    - `X` rises only where the Architect tags a new version by hand. `Y` and `Z` then go back to 0.
 
    A change to records, tests or the charter alone keeps the version.
+9. **A feature that projects share is finished once `curator/teacher` shows it**, as the Architect
+   ruled (#1994D1 a). So its issue stays open until then, and its own pull request merges as before.
+   This holds for each curator project, and for each project of `contributor/common/`. Where the
+   teacher lacks the feature, say so on an issue with the label `curator/teacher`.
 
 ### How far some rules reach
 
