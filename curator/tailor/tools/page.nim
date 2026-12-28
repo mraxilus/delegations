@@ -16,7 +16,8 @@ import ../programs/styles
 
 
 const  #  Name pages, tokens and paths.
-  PAGES = [("desk", "programs" / "desks_page.nim")]  ## List each page with source of its script.
+  PAGES = [("desk", "programs" / "desks_page.nim"), ("editor", "programs" / "editors_page.nim")]
+    ## List each page with source of its script.
   SUFFIX_FALSE = "_false"  ## Close name of page whose words are dressed, which drive alone reads.
   DIRECTORY_SHELLS = "pages"
   DIRECTORY_BUILT = "build" / "page"
