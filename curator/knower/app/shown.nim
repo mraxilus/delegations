@@ -47,7 +47,7 @@ const  #  Hold language of page, and its words.
   LANGUAGE_PAGE* = Language.English  ## Hold language that page shows; table holds no other.
   MINUS* = "\u2212"  ## Hold sign of negative number, as wide as plus.
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-    Message.Title: [Language.English: "Forecasts of delegates"],
+    Message.Title: [Language.English: "Knower: forecasts of delegates"],
     Message.Search: [
       Language.English: "How well AI delegates forecast the work of their subagents, measured as " &
           "studies of superforecasters measure people. One curve of all claims, a table with a " &
@@ -297,9 +297,8 @@ proc rolledShown*(voice: Voice; claims: int; last: string): string =
       text =
         if claims == 1: &"1 older claim, of {voice.dayShown(last)}, is folded into sums. No " &
           "figure here counts it, so the week of that day misses it."
-        else: &"{voice.countShown(claims)} older claims are folded into sums, the last of them " &
-          &"of {voice.dayShown(last)}. No figure here counts them, so weeks up to that day miss " &
-          "claims."
+        else: &"{voice.countShown(claims)} older claims, up to {voice.dayShown(last)}, are " &
+          "folded into sums. No figure here counts them, so weeks up to that day miss claims."
     text.dressed(voice)
 
 
@@ -309,9 +308,9 @@ func bandsShown*(voice: Voice; claims_dot, claims, parts: int): string =
   case voice.language
   of Language.English:
     (&"Under 100 claims, a band is a little too narrow. A mark of a curve joins {claims_dot} " &
-      &"claims or more. Any other mark gives no clear answer from fewer than {claims} claims or " &
-      &"ranges, nor from fewer than {parts} pieces of work. Right order also needs {parts} " &
-      &"claims that came true and {parts} that failed.").dressed(voice)
+      &"claims or more. For a clear answer, any other mark needs {claims} claims or ranges, from " &
+      &"{parts} pieces of work. Right order also needs {parts} claims that came true and {parts} " &
+      "that failed.").dressed(voice)
 
 
 func marksShown*(voice: Voice; refused, hits: int; points: float): string =
