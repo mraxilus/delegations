@@ -357,6 +357,46 @@ func headed*(way: Vector, heading: Radians): Vector = way.spun(UP, heading)
   ## Turn way in room of sensor to room of session.
 
 
+func bend*(
+  stretch: Stretch; motion: Stream[Instrument, 3]; at: Tick; step: Span
+): Option[Vector] =
+  ## Say how far way of sensor bends about moment, in room of sensor (`headed`).
+  ##   That is its place one step before and one step after, less twice its place then.
+  ##   Pull less weight says how speed changes, and it is added up twice, nearer moments for more.
+  ##     So nobody has to know place or speed, and nothing drifts on from one moment to next.
+  ##   None where stretch does not hold both steps whole.
+  ##   Cost: lean of one degree puts it off by 1.7 mm over steps of tenth of second.
+  doAssert step > Span(0), &"Step must take time; got `{step.toSeconds}` s."
+  let
+    (first, last) = (stretch.first, stretch.first + stretch.attitudes.len - 1)
+    (start, finish) = (at + Span(-int64(step)), at + step)
+  if start < motion[first].at or motion[last].at < finish: return none(Vector)
+
+  # Find first reading past start of first step.
+  var (low, high) = (first, last)
+  while low < high:
+    let middle = (low + high) div 2
+    if start < motion[middle].at: high = middle else: low = middle + 1
+
+  # Add up from reading to reading, each weighed by how near it is to end of its step.
+  var
+    sum, before: Vector
+    at_before = start
+  for i in low..last:
+    let sample = motion[i]
+    if finish <= sample.at: break
+    if sample.row[Instrument.Pull].isNone: continue
+    let
+      value = sample.row[Instrument.Pull].get.value
+      pull = stretch.attitudes[i-first].way(
+        (float(value[0]), float(value[1]), float(value[2])))
+      left = step.toSeconds - abs((sample.at - at).toSeconds)
+      now = (pull - UP * WEIGHT) * left
+    sum = sum + (before + now) * (0.5 * (sample.at - at_before).toSeconds)
+    (before, at_before) = (now, sample.at)
+  some(sum + before * (0.5 * (finish - at_before).toSeconds))
+
+
 func limb*(attitude: Attitude, mount: Mount): Vector =
   ## Say which way limb runs in room of session.
   attitude.way(mount.along).headed(mount.heading)

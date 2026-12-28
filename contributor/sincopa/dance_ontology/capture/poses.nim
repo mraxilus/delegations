@@ -6,6 +6,7 @@
 ##   | guess   | place of each part, as model gave it       | place, by its trust                  |
 ##   | sight   | line from camera, on which part was read   | near line if right, nothing if wrong |
 ##   | way     | which way limb runs, as sensor on it has   | tip, off base, by length of limb     |
+##   | pull    | how far way of part bends, as sensor felt  | bend, in place of what guess has     |
 ##   | bone    | how far two parts of one body are apart    | length, all time                     |
 ##   | touch   | chance that two hands are joined           | palm apart, as far as chance goes    |
 ##   | solid   | how thick limb or trunk is about its line  | out of those that it may not meet    |
@@ -22,6 +23,7 @@
 ##     So place far off sight feels no pull, and one near it feels all of it.
 ##     Rejected: sights that start blurred and sharpen, which found nothing more in 540 windows.
 ##   Correction goes smoothly over time, and place itself need not: hand may jolt, as guess has it.
+##     Part that wears sensor jolts as that sensor felt it instead, and guess has no say in that.
 ##   Window holds some moments, evenly apart, and takes its storage once, as it is opened.
 ##     So live dance settles its last two seconds again and again, and nothing is allocated.
 ##     Windows of one dance keep one beat, and curve of stream runs between beats.
@@ -79,6 +81,7 @@ type  #  Define what sources say, and window that holds it.
     runs: seq[Vector]  ## Hold way that each bone runs, bone by bone, moment by moment.
     straps: seq[int]  ## Hold bone that each sensor is strapped to.
     ways: seq[Option[Vector]]  ## Hold them sensor by sensor, moment by moment.
+    felts: seq[array[P, Option[Vector]]]  ## Hold bend that sensor on part felt at each moment.
     pairs: seq[array[2, P]]  ## Hold parts that may be joined.
     chances, weights_touch: seq[float]  ## Hold them pair by pair, moment by moment.
     solids: seq[Solid[P]]
@@ -117,6 +120,10 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
   FAINT = 1e-300  ## Leave so much to sight that fits nowhere, so that its cost stays number.
   SAME_LONG = 1e-3  ## Take way as one long within this.
   SPREAD_BEND = 0.04  ## Set how far correction may bend from moment to moment.
+  SPREAD_FELT = 0.01
+    ## Set how far bend that sensor felt may be off, over steps of tenth of second.
+    ##   Hand came out nearest at 4 to 10 mm, off sensor that points 5 degrees off about upright.
+    ##     At 2 mm it came out worse than without, where sensor points twice as badly.
   SPREAD_PRESS = 0.01  ## Set how far solid may stand in other one, past what flesh gives.
   GIVE = 0.02  ## Let flesh of two solids give so much before it counts.
   SPREAD_BALANCE = 0.035  ## Set how far weight stands off line between feet, each way over floor.
@@ -175,6 +182,7 @@ func initWindow*[P: enum](
       runs: newSeq[Vector](moments * bones.len),
       sights: newSeq[array[P, Sight]](moments * cameras),
       solids: @solids,
+      felts: newSeq[array[P, Option[Vector]]](moments),
       footings: @footings,
       straps: @straps,
       ways: newSeq[Option[Vector]](moments * straps.len),
@@ -227,6 +235,14 @@ func point*[P](window: var Window[P]; sensor, moment: int; way: Option[Vector]) 
   window.said.ways[window.said.slot(sensor, window.said.straps.len, moment)] = way
 
 
+func feel*[P](window: var Window[P]; part: P; moment: int; bend: Option[Vector]) =
+  ## Say how far way of part bends about moment, as sensor on it felt; none where it fell silent.
+  ##   That is place moment before and place moment after, less twice place then.
+  ##   Moments of window are tenth of second apart, or `SPREAD_FELT` does not hold.
+  if bend.isSome: doAssert norm(bend.get) < Inf, &"Bend must be numbers; got `{bend.get}`."
+  window.said.felts[window.said.slot(0, 1, moment)][part] = bend
+
+
 func join*[P](window: var Window[P]; pair, moment: int; chance: float) =
   ## Say how likely two parts of pair are joined at moment.
   doAssert chance.isChance, &"Chance must lie from nought to one; got `{chance}`."
@@ -257,15 +273,20 @@ iterator guessed[P](said: Said[P]): tuple[moment: int, part: P, at: Vector, trus
       yield (moment, part, guess.value.toVector, float(guess.trust))
 
 
-iterator bent[P](said: Said[P]): tuple[moment: int, part: P, bend: Vector] =
-  ## Walk parts that model gave at three moments on end, with bend of its own way at middle one.
+iterator bent[P](said: Said[P]): tuple[moment: int, part: P, bend: Vector, weight: float] =
+  ## Walk parts that model gave at three moments on end, with bend that way has at middle one.
+  ##   Sensor that felt it says so, and guess where none did.
   for moment in 1..<said.moments-1:
     for part in P:
       if not (said.isHeld(moment - 1, {part}) and said.isHeld(moment, {part}) and
           said.isHeld(moment + 1, {part})): continue
       template at(i: int): Vector = said.guesses[i][part].get.value.toVector
         ## Get place that model gave.
-      yield (moment, part, at(moment - 1) + at(moment + 1) - at(moment) * 2.0)
+      let felt = said.felts[moment][part]
+      if felt.isSome: yield (moment, part, felt.get, 1.0 / SPREAD_FELT^2)
+      else:
+        let bend = at(moment - 1) + at(moment + 1) - at(moment) * 2.0
+        yield (moment, part, bend, 1.0 / SPREAD_BEND^2)
 
 
 iterator boned[P](said: Said[P]): tuple[i, moment: int, bone: Bone[P]] =
@@ -391,9 +412,9 @@ func cost[P](said: Said[P], places: Work[P]): float =
   for moment, part, at, trust in said.guessed:
     let off = places[moment][part] - at
     result += 0.5 * trust * dot(off, off)
-  for moment, part, bend in said.bent:
+  for moment, part, bend, weight in said.bent:
     let off = places.bend(moment, part) - bend
-    result += 0.5 * dot(off, off) / SPREAD_BEND^2
+    result += 0.5 * weight * dot(off, off)
   for i, moment, bone in said.boned:
     let long = distance(places[moment][bone.base], places[moment][bone.tip])
     result += 0.5 * ((long - bone.length) / SPREAD_BONE)^2
@@ -457,8 +478,8 @@ func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static b
   for row in sum.mitems: row = default(array[P, Vector])
   for moment, part, at, trust in said.guessed:
     sum[moment][part] = sum[moment][part] + pulled(work[moment][part], at) * trust
-  for moment, part, bend in said.bent:
-    let force = pulled(work.bend(moment, part), bend) * (1.0 / SPREAD_BEND^2)
+  for moment, part, bend, weight in said.bent:
+    let force = pulled(work.bend(moment, part), bend) * weight
     sum[moment-1][part] = sum[moment-1][part] + force
     sum[moment][part] = sum[moment][part] - force * 2.0
     sum[moment+1][part] = sum[moment+1][part] + force

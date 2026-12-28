@@ -111,13 +111,17 @@ func danced(swing: Swing; rng: var Rand; seconds, drift, noise: float; rests = 0
     result.limbs.add stood(t)
 
 
-func misses(dance: Dance, stretch: Stretch): tuple[up, way: float] =
-  ## Measure how far sensor leans, and how far limb points off, on mean, in degrees.
-  ##   Heading is taken off at middle of stretch, since sensor has none of its own.
+func heading(dance: Dance, stretch: Stretch): Radians =
+  ## Find heading that room of sensor has at middle of stretch, since sensor has none of its own.
   let
     middle = stretch.attitudes.len div 2
     own = dance.limbs[stretch.first + middle].own(EAST)
-    heading = signedAngle(stretch.attitudes[middle].way(own), EAST, UP)
+  signedAngle(stretch.attitudes[middle].way(own), EAST, UP)
+
+
+func misses(dance: Dance, stretch: Stretch): tuple[up, way: float] =
+  ## Measure how far sensor leans, and how far limb points off, on mean, in degrees.
+  let heading = dance.heading(stretch)
   for i, attitude in stretch.attitudes:
     let limb = dance.limbs[stretch.first + i]
     result.up += off(attitude.way(limb.own(UP)), UP) / float(stretch.attitudes.len)
@@ -364,6 +368,57 @@ suite "Internal: Attitudes":
         (way, way_thin) = (stretch.attitudes[place].way(UP), stretch_thin.attitudes[i].way(UP))
       most = max(most, off(way, way_thin))
     check most < 0.5
+
+
+  test "sensor feels how far way of its limb bends, and nobody tells it place or speed":
+    const (seconds, rests, step) = (20.0, 5.0, 0.1)
+    var
+      rng = initRand(2011)
+      miss, whole = 0.0
+      count = 0
+    for _ in 0 ..< LIMBS div 4:
+      let
+        swing = rng.swung
+        dance = swing.danced(rng, seconds, drift = 0.5, noise = 0.3, rests = rests)
+        stretch = dance.motion.stretches[0]
+        heading = dance.heading(stretch)
+      for i in 60..190:
+        let
+          t = float(i) * 0.1
+          bend = stretch.bend(dance.motion, Tick(0) + toSpan(t), toSpan(step))
+          truth = swing.at(t - rests - step).at + swing.at(t - rests + step).at -
+            swing.at(t - rests).at * 2.0
+        require bend.isSome
+        miss += distance(bend.get.headed(heading), truth)
+        whole += norm(truth)
+        inc count
+      for t in [0.0, 0.05, seconds - 0.05, seconds + 1.0]:  # One step has no readings.
+        check stretch.bend(dance.motion, Tick(0) + toSpan(t), toSpan(step)).isNone
+    checkpoint $(miss / float(count), whole / float(count))
+    check miss / float(count) < 0.003
+    check miss < 0.15 * whole
+
+
+  test "bend that sensor felt comes out alike, though third of readings were lost":
+    const (size, rate, step) = (4.0, TAU, 0.1)
+    var
+      rng = initRand(2012)
+      motion = initStream[Instrument, 3](4000, GAP)
+    for i in 0..<4000:
+      if i > 0 and rng.rand(2) == 0: continue
+      let t = float(i) * STEP
+      var sample = Sample[Instrument, 3](at: Tick(0) + toSpan(t))
+      sample.row[Instrument.Pull] = toReading(UP * WEIGHT + EAST * (size * sin(rate * t)))
+      sample.row[Instrument.Turn] = toReading((0.0, 0.0, 0.0))
+      discard motion.add sample
+    let stretch = motion.stretches[0]
+    for i in 30..150:
+      let
+        t = float(i) * 0.1037
+        bend = stretch.bend(motion, Tick(0) + toSpan(t), toSpan(step))
+        truth = EAST * (size * sin(rate * t) * 2.0 * (1.0 - cos(rate * step)) / rate^2)
+      require bend.isSome
+      check distance(bend.get, truth) < 1e-3
 
 
   test "sensor that said nothing gives no stretch, and one reading alone gives its upright":

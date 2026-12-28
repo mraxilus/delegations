@@ -304,6 +304,40 @@ suite "Internal: Poses":
     check with_sensor < 0.5 * without
 
 
+  test "hand keeps to way that sensor on it felt, where guess wanders and no camera sees":
+    const hidden = 6..14
+    var
+      rng = initRand(2115)
+      with_sensor, without = 0.0
+    for _ in 0..<ARMS:
+      let
+        (way_a, way_b, shake) = (rng.way * 0.1, rng.way * 0.1, rng.way * 0.05)
+        (start_a, start_b) = (rng.rand(TAU), rng.rand(TAU))
+      var arm = rng.drawn
+      for i in 0..<MOMENTS:  # Hand shakes there and back in three moments.
+        arm[i][Part.Hand] = arm[i][Part.Hand] + shake * sin(TAU * float(i) / 3.0 + start_a)
+      for is_worn in [false, true]:
+        var window = initWindow[Part](MOMENTS, [], cameras = 2)
+        for i in 0..<MOMENTS:
+          var guess = arm[i]
+          guess[Part.Hand] = guess[Part.Hand] +
+            way_a * sin(0.8 * float(i) + start_a) + way_b * sin(1.1 * float(i) + start_b)
+          window.guess(i, guess.toRow)
+          if i notin hidden:
+            for camera in 0..1: window.see(camera, i, arm[i].sighted(CAMERAS[camera]))
+          if is_worn and i in 1..<MOMENTS-1:
+            window.feel(Part.Hand, i, some(
+              arm[i-1][Part.Hand] + arm[i+1][Part.Hand] - arm[i][Part.Hand] * 2.0 +
+              rng.way * 0.003))
+        window.settle
+        for i in hidden:
+          let miss = window[i].off(Part.Hand, arm[i][Part.Hand]) / float(ARMS * hidden.len)
+          if is_worn: with_sensor += miss else: without += miss
+    checkpoint $(without, with_sensor)
+    check without > 0.05
+    check with_sensor < 0.1 * without
+
+
   test "hands that are joined come to palm apart, off either side, and others stay":
     var rng = initRand(2107)
     for round in 0..<ARMS:
@@ -423,6 +457,9 @@ suite "Internal: Poses":
     for length in [0.0, -0.3, NaN]:
       expect AssertionDefect:
         discard initWindow[Part](MOMENTS, [Bone[Part](length: length)])
+    for wrong in [NaN, Inf]:
+      expect AssertionDefect: window.feel(Part.Hand, 0, some((0.0, wrong, 0.0)))
+    window.feel(Part.Hand, 0, none(Vector))
     window.point(0, 0, none(Vector))
     window.see(0, 0, default(array[Part, Sight]))  # Default saw nothing, so it needs no way.
 
@@ -474,10 +511,12 @@ suite "Internal: Poses":
     privateAccess(Window[Part])
     const step = 1e-5
     var rng = initRand(2109)
-    for round in 0..<2*ARMS:
-      # Ask for balance in one half: its pull is large, and would hide small fault of other terms.
+    for round in 0..<3*ARMS:
+      # Ask for balance in one third, and for pull that sensor felt in another.
+      #   Each weighs much, and would hide small fault of other terms.
       let
-        has_balance = round >= ARMS
+        has_balance = round div ARMS == 1
+        has_felt = round div ARMS == 2
         arm = rng.drawn
         guess = rng.missed(arm)
       var window = initWindow(
@@ -488,6 +527,7 @@ suite "Internal: Poses":
         for camera in 0..1: window.see(camera, i, rng.missed(arm)[i].sighted(CAMERAS[camera], 0.7))
         for sensor in 0..1: window.point(sensor, i, some(rng.way))
         window.join(0, i, rng.rand(1.0))
+        if has_felt: window.feel(Part.Hand, i, some(rng.way * 0.1))
       var places, slope: Work[Part]
       for i in 0..<MOMENTS:
         places.add rng.missed(arm)[i]
