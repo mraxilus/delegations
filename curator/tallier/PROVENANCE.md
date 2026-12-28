@@ -224,6 +224,21 @@ more:
 
 - Cost: C sets the pointers as the program loads, so the module declares nine prototypes in C.
 
+**A wrapper looks at no flag of exceptions, since a program can copy while one flies.** Nim holds an
+exception in a flag, and leaves after each call that finds the flag set. A `finally` that calls
+nothing that can raise runs with the flag still set, and so can a destructor. A wrapper that looks
+at the flag counts there, leaves, and never makes the copy, the fill or the block. The routines that
+keep a stack would leave with their lock held, so the next thread would wait for good. Each routine
+that runs under a wrapper is therefore `quirky`, which is the pragma of Nim for this.
+
+- Verified by `test_counters.nim`, under four builds: each of the nine routines counts and does its
+  work in a `finally` while an exception flies.
+- Verified by `test_targets.nim`: three threads make 12,288 copies so, from 4,096 stacks, and the
+  trace names each one. The table of stacks grows while an exception flies.
+- Only `--exceptions:goto` has such a flag. It is the default of Nim in C, and `-d:danger` read
+  right even without the pragma.
+- Cost: Nim does not check a `quirky` routine, so one that raises there would go unseen.
+
 **Allocations need a flag of the build.** Nim takes its memory from the system by itself, where no
 wrapper stands. Without a flag, both measures are absent.
 
