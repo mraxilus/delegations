@@ -173,6 +173,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   PinImported = "imported pin"  ## Ask that project driver imports by path pins driver version.
   ScopesWorkflow = "workflow scopes"  ## Ask that permissions of workflow grant scope its steps use.
   GateWorkflow = "workflow gate"  ## Ask that gate of merge reads verdict of each job beside it.
+  LimitJob = "job limit"  ## Ask that each job of workflow names its limit of time.
   CommitAction = "action commit"  ## Ask that action of third party names exact commit.
   WindowRecent = "recent window"  ## Ask that schedule and `DAYS_RECENT` name one window.
   DayWeekly = "weekly day"  ## Ask that each weekly workflow runs on one weekday.

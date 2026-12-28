@@ -429,6 +429,61 @@ jobs:
 
 
 
+suite "Limit of time":
+  const text_jobs = """
+name: x
+
+jobs:
+  # Comment of job.
+  first:
+    runs-on: x
+    timeout-minutes: 10
+    steps:
+      - run: a
+
+  second:
+    timeout-minutes: 45  # Slowest run took 15 min.
+    runs-on: x
+"""
+    ## Hold workflow of two jobs, each with limit of its own.
+
+
+  func unlimited(workflow: string): seq[tuple[line: int, echoed: string]] =
+    ## Read line of each finding on limits, with what it echoes.
+    for f in checkLimits("x.yml", workflow):
+      doAssert f.rule == "koch.job-limit"
+      result.add (f.line, f.message.split("got ")[^1])
+
+
+  test "each job names limit, and job that names none is finding at its line":
+    check unlimited(text_jobs).len == 0
+    check unlimited(text_jobs.replace("  ", "    ")).len == 0  # Four spaces to level.
+    check unlimited(text_jobs.replace("    timeout-minutes: 10\n", "")) == @[(5, "`` for `first`.")]
+    check unlimited(text_jobs.replace("    timeout-minutes: 45", "    # x")) ==
+      @[(11, "`` for `second`.")]
+    check unlimited("name: x\n").len == 0  # No job.
+    check unlimited("jobs:\n  a:\n").len == 1  # Job with no key.
+
+
+  test "limit of step bounds no job, and limit is whole number below default of GitHub":
+    let step = text_jobs.replace("    timeout-minutes: 10\n", "")
+      .replace("      - run: a\n", "      - run: a\n        timeout-minutes: 10\n")
+    check unlimited(step) == @[(5, "`` for `first`.")]
+    # Domain: each end of range, and form that holds no number.
+    for good in ["1", "359"]:
+      check unlimited(text_jobs.replace(" 10\n", " " & good & "\n")).len == 0
+    for bad in ["0", "360", "1000", "99999999999999999999", "-5", "1.5", "${{ inputs.limit }}", ""]:
+      check unlimited(text_jobs.replace(" 10\n", " " & bad & "\n")) ==
+        @[(5, "`" & bad & "` for `first`.")]
+
+
+  test "job that calls workflow takes no limit, and step that uses action is no such job":
+    let called = "jobs:\n  a:\n    uses: ./.github/workflows/b.yml\n"
+    check unlimited(called).len == 0
+    check unlimited("jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n").len == 1
+
+
+
 suite "Watch":
   test "one failed call of GitHub at any place delays the report, and never loses it":
     # Case: run 45649185975 stopped on "GraphQL: Something went wrong" on 2026-11-25 (#1401).
