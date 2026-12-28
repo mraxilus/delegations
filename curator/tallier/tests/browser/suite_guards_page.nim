@@ -603,8 +603,7 @@ suite "Internal: Guards of Page":
           addEventListener("scroll", () => { document.body.append(document.createElement("i")); });
         </script>"""))
       nodes = scrolled.costs.mapIt((it.name, it.counts[CountPage.Nodes]))
-    check nodes[2] == ("turnPage of scrolled", 1)
-    check nodes[1][0] == "dragPage of scrolled" and nodes[1][1] in 1..10
+    check nodes[1..2] == @[("dragPage of scrolled", 10), ("turnPage of scrolled", 1)]
 
 
   test "clock of tallier counts nowhere, also in page inside page":

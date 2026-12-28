@@ -11,8 +11,8 @@ import std/[asyncjs, dom]
 import ../../src/tallier/probes
 
 
-const (STEPS, PICTURES) = (10, 20)
-  ## Count moves of finger, and pictures over which page must stand still after each act.
+const (STEPS, PIXELS, PICTURES) = (10, 40, 20)
+  ## Count moves of finger with pixels of each, and pictures over which page must then stand still.
 
 
 proc scrolled(): float {.importjs: "scrollY@".}
@@ -36,9 +36,13 @@ proc main() {.async.} =
   before = scrolled()
   probePage dragPage:
     await sendTouch(Press, [(200.0, 700.0)])
-    for step in 1..STEPS: await sendTouch(Move, [(200.0, 700 - 40 * float(step))])
+    for step in 1..STEPS: await sendTouch(Move, [(200.0, 700 - float(PIXELS * step))])
     await sendTouch(Release, [])
   await requireStill(before)
+  # Browser takes first half of one step to tell drag from tap.
+  let moved = scrolled() - before
+  doAssert moved in float(PIXELS * STEPS - PIXELS div 2)..float(PIXELS * STEPS),
+    "Page must follow finger; got `" & $moved & "`."
   probePage chooseLine:
     await sendMouse(Press, 20, 10)
     await sendMouse(Release, 20, 10)
