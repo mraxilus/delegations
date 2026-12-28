@@ -27,6 +27,7 @@
 import std/[strformat, syncio]
 
 import ./arena
+import ../pga_visualiser/saving
 
 
 
@@ -109,8 +110,8 @@ proc writeChunk(file: File, name: string, payload: openArray[uint8]) =
 
 proc writePng*(
   arena: var Arena; path: string; width, height: int; rows_bottom_up: openArray[uint8]
-) =
-  ## Write pixels as PNG file, flipping rows so image reads top-down.
+): bool =
+  ## Write pixels as PNG file, flipping rows so image reads top-down; tell whether it is saved.
   ##   `rows_bottom_up` holds tightly packed RGB triples, first row nearest bottom.
   ##   Both scratch buffers come from `arena`; caller resets it once this returns.
   doAssert width > 0 and height > 0,
@@ -153,9 +154,8 @@ proc writePng*(
   header[8] = 8  # Bit depth.
   header[9] = 2  # Colour type: truecolour.
 
-  let file = open(path, fmWrite)
-  defer: file.close
-  discard file.writeBytes(SIGNATURE_PNG, 0, len(SIGNATURE_PNG))
-  file.writeChunk("IHDR", header)
-  file.writeChunk("IDAT", compressed.toOpenArray(0, int(count_compressed) - 1))
-  file.writeChunk("IEND", [])
+  path.saveWhole(file):
+    discard file.writeBytes(SIGNATURE_PNG, 0, len(SIGNATURE_PNG))
+    file.writeChunk("IHDR", header)
+    file.writeChunk("IDAT", compressed.toOpenArray(0, int(count_compressed) - 1))
+    file.writeChunk("IEND", [])

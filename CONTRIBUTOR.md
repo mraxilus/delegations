@@ -532,9 +532,9 @@ without. With it, `document.elementsFromPoint` names no such canvas.
   by its text. `check-role` holds this form at each event, and the `body` hook at each create
   and update.
 - **A published page is linked, and not described.** Where your change alters what a page
-  shows, publish it again and put the URL in the Evidence section. The Architect then
-  opens it rather than rebuilds it. Where you cannot publish a page again before review, say
-  which pages would change, and why they are not up now.
+  shows, publish it again and put the URL in the Evidence section. Where you cannot publish it
+  again before review, say which pages would change, and why they are not up now. Each page stands
+  in the table of pages in `README.md` (`GUIDE.md`, How to build home pages).
 - **Show the change before and after, as whoever meets it sees it, and not by a count alone.**
   That is a person who opens a page, a person at a terminal, or a delegate that reads a hook.
   - A minor change of text, even on a page, takes no picture. Its line before and after is its
@@ -557,10 +557,9 @@ without. With it, `document.elementsFromPoint` names no such canvas.
     view that did not exist takes a picture of its after half alone, with its label and commit.
   - Never give a description of what would happen.
 - **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that, and why.
-  A body can show an image only from an address that hosts it. No API puts a screenshot into the
-  store of GitHub, and Pages and assets keeps binaries out of the repository. So the picture goes as
-  a file in the message that says the work is ready. The pull request carries the figures and the
-  link of each page.
+  A body shows a picture only from an address, and Pages and assets keeps binaries out of the tree.
+  So the picture goes as a file in the message that says the work is ready. The pull request carries
+  the figures and the link of each page.
 - **Open it as a draft; mark it ready only when it is, and put it back the moment you intend another
   commit.** Ready means a `reviewer` read its diff, CI green on the runner, every review comment
   answered, and nothing you still intend to change. A draft says "not yet" in the one place the

@@ -374,8 +374,9 @@ proc report*(
   is_colored = false,
   sources = initTable[string, string](),
 ) =
-  ## Print findings sorted, through renderer in form asked (`rendered`), then count.
-  ##   Terminal form takes blank line before count where any finding printed.
+  ## Print findings sorted, through renderer in form asked (`rendered`), then closing sentence.
+  ##   Sentence is that of crier (`renderSentence`), as `koch fix` and knoller close their runs.
+  ##   Terminal form takes blank line before sentence where any finding printed.
   for line in findings.rendered(form, is_colored, sources): echo line
   if form == Form.Terminal and findings.len > 0: echo ""
-  echo $findings.len & " finding(s)."
+  echo findings.mapIt(it.toNotice).renderSentence(is_colored = is_colored)

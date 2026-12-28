@@ -54,6 +54,7 @@ import ./suites/[
   test_orrery,
   test_picking,
   test_ramp,
+  test_saving,
   test_scene,
   test_sdl3,
   test_selection,
