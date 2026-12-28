@@ -6055,6 +6055,27 @@ pin of `curator/overseer`. The gate reads its verdict, and a run that names neit
 - Rejected: `koch test` on Windows, which would port koch as well, where knoller alone runs there.
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.
 
+**`build-windows` builds the program of a project for Windows on Linux, and `drive-windows` runs it
+on `windows-latest`** (#1969). A project gains both by the verb `system-windows` of its driver, as
+it gains `drive` by that verb. `GUIDE.md`, How to run programs on Windows, says what a project
+writes.
+
+- **A person gets this very program,** so the run tests it. Rejected: a build on Windows itself,
+  which tests another program. Rejected: Wine on the runner. Its packages and the compiler take
+  1.1 GB, and Wine has its own dialogs, registry and driver.
+- **Windows Server 2025 gives a program a desktop,** of 1024 by 768 pixels. Windows alone gives the
+  calls of OpenGL 1.1, so the window of `contributor/ronri/pga_visualiser` stops at
+  `glCreateShader`. With `opengl32.dll` of Mesa 26.3.3 beside it, each of its 20 runs passed.
+  Verified on the runner by run 52262501227, 2026-12-28.
+- **Mesa comes from MSYS2,** whose `pacman` stands on the runner and checks a signature. Cost: its
+  version moves by itself, as that of a package of Ubuntu does.
+- The two verbs of packages stand apart, since the cross compiler weighs 450 MB and no other job of
+  the project needs it.
+- Cost: two jobs more for a change of such a project, of 3.6 and 3.1 min. Its drive takes longer, so
+  a delegate waits no longer.
+- Cost: no run sees the driver of a real card, a dialog for a file, or a screen of another scale.
+- Verified by `suites/test_plan.nim` for the packages and the selection of a project.
+
 **`nim r koch test --all` runs every project, each on its own compiler.** Every verb that takes
 projects reads the one named, else `--recent`, else `--all`, else what a change touches. So one
 rule serves `test`, `drive`, `head`, `fix`, `check-types`, `fetch-deps` and `list-projects`.
