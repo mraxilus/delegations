@@ -68,9 +68,13 @@ proc saveScene(path: string, scene: Scene) =
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
 - **The old file stands until the new one is whole.** So it outlives a full disk, and a film that
   nobody finishes. The new bytes stand beside it until then, as `glazier_1.part`.
-- **A program that is killed leaves one whole file.** At the path stands the old one or the new one,
-  where the old one belongs to you, and has one name and no attributes. Any other old file is
-  written over, so the path can hold a mix of both. The new one is then whole as `glazier_1.part`.
+- **A program that is killed leaves one whole file.** Most often that is the old one or the new one,
+  at the path. Some old files are written over instead, so the path can hold a mix of both. The new
+  one is then whole as `glazier_1.part`.
+  - A file is written over that has a second name, other owner or group than its writer, or
+    attributes. So is each file on macOS, one behind a link on Windows, and one whose folder takes
+    no new file.
+  - In that last case, `glazier_1.part` stands among the temporary files.
 - **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way.
 - **A link stays a link**, and a file keeps its rights and its owner. A file that you may not write
   is refused.

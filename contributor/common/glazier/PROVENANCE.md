@@ -56,18 +56,18 @@ file and packs rows. The umbrella leaves it out, so its names can change with an
 second file beside the path, which is flushed and then renamed over the old one. The writers of
 pictures and films save through it, so a film under way leaves the old file alone.
 
-**A rename keeps a whole file at the path at each moment, and no other way does.** Three ways were
-built, and each was killed before each of its system calls. The table counts those calls by what
-then stood on the disk.
+**A rename keeps a whole file at the path at each moment, and no other way does.** Three ways saved
+over a file of 300 KB and one of 500 KB, and each was killed before each of its system calls. The
+table counts those calls by what then stood on the disk.
 
 | Way | A whole file at the path | A mixed one, and the new one whole beside it | Both lost |
 | --- | ---: | ---: | ---: |
-| Write over the old file, whose bytes the program holds | 21 | 0 | 3 |
-| Rename a second file over it | 20 | 0 | 0 |
-| Copy a second file over it | 28 | 25 | 0 |
+| Write over the old file, as `saving.nim` of `pga_visualiser` | 42 | 0 | 4 |
+| Rename a second file over it | 76 | 0 | 0 |
+| Copy a second file over it | 90 | 32 | 0 |
 
-- Rejected: the first way, which `saving.nim` of `pga_visualiser` takes. A film would also hold the
-  old file in memory, and be open to a crash for as long as it runs.
+- Rejected: the first way. A film would also hold the old file in memory, and be open to a crash for
+  as long as it runs.
 - Cost: room for both files. A disk that has room for one alone refuses the save, and names itself
   full.
 - Cost: a second file stays where the program is killed. Its name says no more than
@@ -83,7 +83,12 @@ where the folder takes no second file, which then stands among the temporary fil
   cut back as well. Where it took some, the new file stays beside the old one, whole, and the caller
   reads an error.
 - The second file is never removed while it is the only whole one. So it stays where the disk
-  refuses to cut the old file back, and where the old file is gone.
+  refuses to cut the old file back, and where somebody removed the old file meanwhile.
+- The copy reads the second file by the handle that made it, and never by its name. In a folder that
+  others may write, somebody could put a link in its place, and have a private file copied. Windows
+  gives nobody that name while the file is open.
+- The name of the second file is on the disk too, before the first old byte goes. A temporary folder
+  that stands in memory gives no such promise.
 - Cost: a kill during the copy leaves a mix at the path, and the new file whole beside it. That
   holds for a file that a browser marked as a download, and for each file on NFS that shows its
   lists.
@@ -102,12 +107,14 @@ to, and a link stays a link.
   Nobody asks to read it, since a person can be let write a file that they may not read.
 - A device or a pipe takes the bytes as they come, since a rename would put a file in its place. It
   is looked for before links are followed, because `/dev/stdout` leads to a pipe by no path.
-- At the end, a rename goes onto a free path or a plain file alone. So a pipe that took the path
-  meanwhile stays, and the save is refused.
+- At the end, the path is asked once more. So a file that was made read-only during a film stays,
+  and so does a pipe or a link that took the path. The save is then refused.
 - Windows does not tell here what a link names. So a save goes through a link there by a copy, and
   refuses a link to nothing.
 - Cost: a person who may not pass some folder above their own is refused, though a path from their
   own folder would do.
+- Cost: a rename drops the flags of an inode, as `chattr` sets them. A copy drops the bits that name
+  an owner to each run, as any write by others than root does.
 
 **The second file belongs to its writer alone, until a rename follows at once.** It then gets the
 rights of the old one, where owner, group and attributes are equal. Rejected: those rights from the
@@ -117,6 +124,7 @@ files, and a killed program would leave it so.
 - It is made only where its name is free, and opened by that one step. So nobody can put a link in
   its place, and have a save write elsewhere.
 - Its name is never that of the path itself, which would be removed at the end.
+- Among the temporary files it never gets other rights, since no rename follows there.
 
 **A replacement of Windows can fail half way.** `ReplaceFileW` can remove the old file, and leave
 the new one under its own name (its error 1176). So a save then moves the new one onto the free
@@ -356,6 +364,9 @@ that no part here exists to understand, and it stands wherever OpenGL does (Arti
   written over today, so a kill can leave a mix at its path. To copy each attribute to the second
   file first would let a rename take its place. It costs a rule for each attribute that the system
   refuses to copy. The first person whose files carry lists or marks would decide this.
+- **Should a caller learn where a second file stayed?** It stays where it is the only whole one, and
+  the outcome gives the error alone. A window could then tell a person where the new file is. The
+  first window that saves a person's work decides this.
 - **Should a film follow a live window?** Its size can change, and a frame can stand for less than
   11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
   each would not. The first program that records its window while a person works in it decides
