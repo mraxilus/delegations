@@ -2002,6 +2002,8 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   - The hook event `page` refuses a call that publishes a page under another title. It refuses a
     page of the table that links no page of the repository, or not its own home page. A page that
     no table names, as one made from film, takes any path of the right form.
+  - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
+    though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
   - Rejected: a title that koch writes into each built page. Each project builds its page with its
     own code, and the server sets the title of the call in the page anyway.
   - Cost: the hook reads the table of the checkout that Claude Code runs in. So a new title in a
