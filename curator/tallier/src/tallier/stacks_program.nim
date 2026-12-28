@@ -11,7 +11,8 @@
 ##     Rejected: table of 4,096 stacks. Fixers of knoller, which run on four threads, made more of
 ##         them, and 53% of 41 million copies then stood with no name (#1698, 2026-12-25).
 ##     Kernel gives its pages, so neither allocator of program counts them as its own.
-##     Cost: each stack takes 224 bytes until next trace begins, however long program runs.
+##     Cost: each stack takes 300 to 600 bytes until next trace begins, however long program runs.
+##       Its place takes 224, and quarter of table or more stays free.
 ##   Whole costs far more than count alone, so reader asks for it apart, and for one act.
 
 {.experimental: "strictFuncs".}
@@ -41,7 +42,7 @@ var  #  Hold sites, global since each thread adds to them.
   ROOM = 0  ## Count places of table.
   SITES_BOUND = 0  ## Count places taken.
   LOST: array[Measure, tuple[count, bytes: int]]
-    ## Hold work whose stack found no place, since kernel gave no page; no suite can bring that on.
+    ## Hold work whose new stack found no place, since kernel gave no page.
   IS_LOCKED: bool  ## Say that thread writes or reads sites.
   IS_FORK_KNOWN = false  ## Say that child of `fork` learnt to open lock.
 
@@ -113,15 +114,16 @@ proc noteStack*(measure: Measure, bytes: int) {.bare.} =
   var site = Site(is_taken: true, measure: measure, count: 1, bytes: bytes)
   site.frames_bound = int(backtrace(addr site.frames[0], cint(FRAMES_MAX)))
   locked:
-    # Quarter of table stays free, so search for place ends soon.
-    if 4 * SITES_BOUND < 3 * ROOM or grow():
-      let index = site.place
-      if SITES[index].is_taken:
-        inc SITES[index].count
-        SITES[index].bytes = SITES[index].bytes +% bytes
-      else:
-        SITES[index] = site
-        inc SITES_BOUND
+    # Quarter of table stays free, so search for place ends soon; stack that has one needs no room.
+    let has_room = 4 * SITES_BOUND < 3 * ROOM
+    var index = if ROOM > 0: site.place else: 0
+    if ROOM > 0 and SITES[index].is_taken:
+      inc SITES[index].count
+      SITES[index].bytes = SITES[index].bytes +% bytes
+    elif has_room or grow():
+      if not has_room: index = site.place  # Table is new one, so each place moved.
+      SITES[index] = site
+      inc SITES_BOUND
     else:
       inc LOST[measure].count
       LOST[measure].bytes = LOST[measure].bytes +% bytes
