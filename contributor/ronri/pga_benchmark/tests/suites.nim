@@ -38,8 +38,11 @@ from ../src/pga_benchmark/inspector {.all.} import countsFolded, DEPTH_CALLS_MOS
 from ../src/pga_benchmark/machine import entries
 from ../src/pga_benchmark/measurements {.all.} as twins import nil
 from ../src/pga_benchmark/pages/layers {.all.} import
-  GUTTER, heightCard, heightHeadBand, heightHeadColumn, Held, INSET_CARD, INSET_CHIP, INSET_PAGE,
-  linesWrapped, WIDTH_LETTER_CHIP, WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
+  COUNT_LANES, crossingsShown, entriesColumns, GUTTER, heightCard, heightHeadBand,
+  heightHeadColumn, Held, initLayers, INSET_CARD, INSET_CHIP, INSET_PAGE, LaidBands, laidBands,
+  LaidColumns, laidColumns, linesWrapped, ordersColumns, overlaps, picks, Piece, piecesBands,
+  piecesColumns, ranksEntry, Side, stackDefault, stacksFitting, straights, WIDTH_LETTER_CHIP,
+  WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
 from ../src/pga_benchmark/unitized import nil
 
 
@@ -4928,6 +4931,98 @@ suiteInProc "Internal: Proposal list":
     check ["p9", "p11", "p13"].mapIt(styleCard(overview, it, bands)) ==
         @["top: calc(132px + 7 * var(--step-y))", "top: calc(132px + 9 * var(--step-y))",
           "top: calc(132px + 10 * var(--step-y))"]  # same in bands, apart from columns
+
+
+  test "no other order of one gap, or lanes of one side, costs less over whole layout":
+    # Each try of search costs only pieces that it moves, so law costs whole layout instead.
+    #   Sample is sparse, so gaps hold few lines, and sides few enough for lane each.
+    #   Side of more lines than lanes is left out, since search may then share outer lane.
+    privateAccess(LaidBands)
+    privateAccess(LaidColumns)
+    privateAccess(layers.Route)
+    const
+      seed = 1978  # Any seed serves.
+      count_graphs = 150
+      floor_tried_columns = 5000  # Floor of other orders that law must read.
+      floor_tried_bands = 400  # Floor of other lanes that law must read.
+    var
+      state = initRand(seed)
+      (count_columns, count_bands) = (0, 0)
+
+    func cost(
+      pieces: seq[Piece]; links: seq[(int, int)]; layers: seq[int]; showing: seq[seq[int]]
+    ): (int, int) =
+      ## Count overlaps of whole layout, then crossings selections show, as search does of part.
+      (overlaps(pieces, links, layers, showing), crossingsShown(pieces, showing))
+
+    for graph in 1..count_graphs:
+      var undecided: seq[Proposal]
+      for number in 1..9:
+        undecided.add listed(number, bases = toSeq(1..<number).filterIt(state.rand(6) == 0))
+      let layers = initLayers(undecided)
+
+      # Order lines of each gap, and entries of cards after it, every way that search may.
+      #   Each other gap keeps what search gave. Tie goes to fewest cards that leave default order.
+      let
+        columns = laidColumns(layers)
+        links = columns.routes.mapIt(layers.links[it.link])
+        is_trunk = columns.routes.mapIt(it.is_trunk)
+        ranks = columns.routes.mapIt(ranksEntry(layers.layers, layers.links)[it.link])
+        showing = columns.routes.mapIt(it.showing)
+        (orders, stacks) = ordersColumns(columns.places, links, is_trunk, ranks, showing)
+        is_straight = straights(columns.places, links)
+        least = cost(columns.pieces, links, layers.layers, showing)
+      for gap, lines in orders:
+        var
+          order = toSeq(0..<lines.len)
+          cards: seq[int]
+          choices: seq[seq[seq[int]]]  # Card, to orders of its entries it may take, default first.
+        for card, layer in layers.layers:
+          let stack = stackDefault(links, ranks, card)
+          if layer != gap + 1 or stack.len < 2: continue
+          cards.add card
+          choices.add stacksFitting(stack, is_straight[card])
+        let moved = toSeq(0..<cards.len).countIt(stacks[cards[it]] != choices[it][0])
+        while true:
+          for pick in picks(choices.mapIt(it.len)):
+            var (orders_other, stacks_other) = (orders, stacks)
+            orders_other[gap] = order.mapIt(lines[it])
+            for at, card in cards: stacks_other[card] = choices[at][pick[at]]
+            let
+              entries = entriesColumns(columns.places, links, ranks, stacks_other)
+              pieces = piecesColumns(
+                columns.places, links, is_trunk, ranks, entries, orders_other
+              )
+            check (least, moved) <=
+                (cost(pieces, links, layers.layers, showing), pick.countIt(it != 0))
+            inc count_columns
+          if not order.nextPermutation: break
+
+      # Give each line down one side lane of its own, every way, where side has lanes for that.
+      let bands = laidBands(layers)
+      for (side, routes, laid) in [
+        (Side.Left, bands.routes_left, bands.pieces_left),
+        (Side.Right, bands.routes_right, bands.pieces_right),
+      ]:
+        let
+          links = routes.mapIt(layers.links[it.link])
+          showing = routes.mapIt(it.showing)
+          drawn = links.deduplicate
+          ranks = links.mapIt(ranksEntry(layers.layers, drawn)[drawn.find(it)])
+          lines = routes.mapIt((it.is_trunk, layers.links[it.link])).mapIt(
+            if it[0]: (1, it[1][1], layers.layers[it[1][0]]) else: (0, it[1][0], 0))
+          lines_apart = lines.deduplicate
+        if lines_apart.len > COUNT_LANES: continue
+        var lanes = toSeq(0..<COUNT_LANES)
+        while true:
+          let pieces = piecesBands(
+            bands.tops, links, side, lines.mapIt(lanes[lines_apart.find(it)]), ranks
+          )
+          check cost(laid, links, layers.layers, showing) <=
+              cost(pieces, links, layers.layers, showing)
+          inc count_bands
+          if not lanes.nextPermutation: break
+    check count_columns >= floor_tried_columns and count_bands >= floor_tried_bands
 
 
   test "bands draw lineage of selection on sides by hops: own and odd at left, even at right":
