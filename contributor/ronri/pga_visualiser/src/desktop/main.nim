@@ -664,6 +664,7 @@ type  #  Define options of command line, and state of each scripted drive.
     stages: array[Stage, StageShown]  ## Keep each row as it was last drawn.
     tallies: array[Stage, string]  ## Keep count that row of each stage wrote beside its name.
     is_kept_shut: bool  ## Tell whether curve or row kept figure once section was shut.
+    count_unawaited: int  ## Count frames drawn that window did not wait for before next one.
     modules_told: string  ## Keep modules that row of `STAGE_TOLD_DIAGNOSTICS` names.
     told_ramp: string  ## Keep tooltip over ramp of rows.
     is_shut_first: bool  ## Tell whether drawer stood shut before anybody opened it.
@@ -5159,6 +5160,11 @@ proc verdictDriven(
       &"kept {diagnostics_drive.is_kept_shut}",
     )
     report(
+      "the window waits for each frame before it draws the next but one",
+      diagnostics_drive.count_unawaited == 0,
+      &"{diagnostics_drive.count_unawaited} frames that nothing waited for",
+    )
+    report(
       "a stage that no late frame ran keeps its settled figure, as on the page",
       diagnostics_drive.shown_idle.milliseconds.isSome and
           diagnostics_drive.shown_idle.milliseconds ==
@@ -5675,7 +5681,9 @@ proc runInteractive(
       panel.say(report, now)
       echo report
 
-    TALLY_FRAME.stage(Stage.Swap): sdl3.glSwapWindow(window)
+    TALLY_FRAME.stage(Stage.Swap):
+      sdl3.glSwapWindow(window)
+      renderer.awaitFrame()
     for act in Act: finishAct(act)  # Result of each that began in this frame now stands on screen.
     if is_final: is_running = false
 
@@ -5689,6 +5697,7 @@ proc runInteractive(
         &"pivot ({camera.pivotWorld.x:.3f}, {camera.pivotWorld.y:.3f}, " &
         &"{camera.pivotWorld.z:.3f}), " &
         &"held {len(interaction.keys_held)}; control focused {gui.isFocused()}."
+  diagnostics_drive.count_unawaited = count_drawn - 1 - renderer.count_frames_awaited
   if options.isDriven:
     let count_failed = verdictDriven(
       options,

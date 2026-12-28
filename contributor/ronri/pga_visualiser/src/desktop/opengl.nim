@@ -60,6 +60,13 @@ type  #  Define mirrors of scalar types of OpenGL.
   Sizeiptr* = int  ## Define mirror of `GLsizeiptr`.
   Uint* = uint32  ## Define mirror of `GLuint`.
 
+when not defined(windows):
+  type Sync* {.header: HEADER, importc: "GLsync".} = pointer
+    ## Define mark in work of GPU, which `clientWaitSync` waits for.
+    ##   C++ turns no plain pointer into type of header, so this one names it.
+else:
+  type Sync* = pointer  ## Define mark in work of GPU, where no header names its type.
+
 
 const  #  Mirror OpenGL's flags and enumerants that this module passes.
   COLOR_BUFFER_BIT* = 0x00004000'u32
@@ -97,6 +104,8 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   DEPTH_COMPONENT24* = 0x81A6'u32
   NEAREST* = 0x2600'u32
   VERSION* = 0x1F02'u32
+  SYNC_GPU_COMMANDS_COMPLETE* = 0x9117'u32
+  SYNC_FLUSH_COMMANDS_BIT* = 0x00000001'u32
   FALSE* = 0'u8
   TRUE* = 1'u8
 
@@ -274,3 +283,13 @@ proc uniform1i*(location: Int, value: Int) {.entry, importc: "glUniform1i".}
 
 proc uniform3f*(location: Int; x, y, z: Float) {.entry, importc: "glUniform3f".}
   ## Set three-float uniform.
+
+proc fenceSync*(condition: Enum, flags: Bitfield): Sync {.entry, importc: "glFenceSync".}
+  ## Set mark behind every command so far, which GPU passes once those are done.
+
+proc clientWaitSync*(mark: Sync, flags: Bitfield, nanoseconds: uint64): Enum
+  {.entry, importc: "glClientWaitSync".}
+  ## Wait until GPU has passed mark, or that long; report which came first.
+
+proc deleteSync*(mark: Sync) {.entry, importc: "glDeleteSync".}
+  ## Forget mark.
