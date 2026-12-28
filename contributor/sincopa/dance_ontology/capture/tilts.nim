@@ -34,12 +34,12 @@ export cameras
 
 
 type  #  Define what camera saw of dancers, and how it stands.
-  Mark* {.pure.} = enum  ## Define mark that lies middle between left and right of body.
+  Landmark* {.pure.} = enum  ## Define mark that lies middle between left and right of body.
     Foot, Hip, Chest, Ear
 
   Glimpse* = object  ## Define what camera saw of one dancer at one moment.
     dancer*: Dancer
-    marks*: array[Mark, Option[array[2, float]]]
+    marks*: array[Landmark, Option[array[2, float]]]
       ## Hold each mark across to right and down, from middle of picture, in heights of picture.
 
   Turn {.pure.} = enum  ## Define what is sought of camera, last one only where nobody measured it.
@@ -56,7 +56,9 @@ type  #  Define what camera saw of dancers, and how it stands.
     weight: float  ## Hold how much it counts: near one whole, and far one for little.
 
 const  #  Set what body is like, and how marks are weighed.
-  SHARES: array[Mark, float] = [Mark.Foot: 0.078, Mark.Hip: 0.53, Mark.Chest: 0.82, Mark.Ear: 0.932]
+  SHARES: array[Landmark, float] = [
+    Landmark.Foot: 0.078, Landmark.Hip: 0.53, Landmark.Chest: 0.82, Landmark.Ear: 0.932,
+  ]
     ## Set height of each mark as share of stature, feet as they are held through dance.
     ##   Read off two dancers of Harmony4D. Other bodies change little (`PROVENANCE.md`).
   SPREAD = 0.08  ## Count mark that lies so many metres off for half.
@@ -110,16 +112,16 @@ func camera*(tilt: Tilt; focal, aspect: float): Camera =
 
 func stands(camera: Camera; glimpse: Glimpse; stature: float): Option[Vector] =
   ## Find where feet of dancer are, from lens on; none where they would stand over horizon.
-  if glimpse.marks[Mark.Foot].isNone: return
+  if glimpse.marks[Landmark.Foot].isNone: return
   let
-    foot = glimpse.marks[Mark.Foot].get
+    foot = glimpse.marks[Landmark.Foot].get
     sight = camera.ahead * camera.focal + camera.right * foot[0] - camera.up * foot[1]
   if sight.z >= 0.0: return
-  some(sight * ((camera.at.z - SHARES[Mark.Foot] * stature) / -sight.z))
+  some(sight * ((camera.at.z - SHARES[Landmark.Foot] * stature) / -sight.z))
 
 
 func missed(
-  camera: Camera; glimpse: Glimpse; mark: Mark; stature, far: float
+  camera: Camera; glimpse: Glimpse; mark: Landmark; stature, far: float
 ): Option[Miss] =
   ## Measure how far mark lies beside line that rises from feet.
   ##   None where camera missed one of them, and where that tilt can place neither.
@@ -141,22 +143,22 @@ func missed(
 
 func isWhole(glimpse: Glimpse): bool =
   ## Say whether glimpse shows feet and something over them, so that it can tell tilt.
-  if glimpse.marks[Mark.Foot].isNone: return false
-  for mark in Mark.Hip..Mark.Ear:
+  if glimpse.marks[Landmark.Foot].isNone: return false
+  for mark in Landmark.Hip..Landmark.Ear:
     if glimpse.marks[mark].isSome: return true
 
 
 iterator misses(
   camera, sizing: Camera; glimpses: openArray[Glimpse]; statures: array[Dancer, float]
-): tuple[i: int, mark: Mark, far: float, miss: Option[Miss]] =
+): tuple[i: int, mark: Landmark, far: float, miss: Option[Miss]] =
   ## Walk each mark that stands over feet, with its miss, and size it by other camera.
   for i, glimpse in glimpses:
-    if glimpse.marks[Mark.Foot].isNone: continue
+    if glimpse.marks[Landmark.Foot].isNone: continue
     let
       stature = statures[glimpse.dancer]
       feet = sizing.stands(glimpse, stature)
       far = if feet.isSome: norm(feet.get) else: 1.0
-    for mark in Mark.Hip..Mark.Ear:
+    for mark in Landmark.Hip..Landmark.Ear:
       if glimpse.marks[mark].isSome:
         yield (i, mark, far, camera.missed(glimpse, mark, stature, far))
 
@@ -261,7 +263,7 @@ func tilted*(
   doAssert focal > 0.0 and focal < Inf, &"Focal must be some length; got `{focal}`."
   for stature in statures:
     doAssert stature > 0.0 and stature < Inf, &"Stature must be some length; got `{stature}`."
-  let feet = SHARES[Mark.Foot] * max(statures)
+  let feet = SHARES[Landmark.Foot] * max(statures)
   doAssert high.isNone or (high.get > feet and high.get < Inf),
     &"Lens must stand over feet, at `{feet}`; got `{high}`."
   let half = glimpses.len div 2
@@ -269,7 +271,7 @@ func tilted*(
   for i, glimpse in glimpses:
     for mark in glimpse.marks:
       doAssert mark.isNone or (mark.get[0].abs < Inf and mark.get[1].abs < Inf),
-        &"Mark must be numbers; got `{mark}`."
+        &"Landmark must be numbers; got `{mark}`."
     if glimpse.isWhole: inc counts[ord(i >= half)]
   if min(counts) < GLIMPSES_LEAST: return
 
