@@ -285,7 +285,7 @@ suite "Picking":
         anchor_aside = anchorZoomAt(
           catalogue, home, scale_home, view_home, 1200, 900, aside, is_banded = false
         )
-      check star.isSome and catalogue.labelAt(star.get).toText == "L  763-63"
+      check star.isSome and catalogue.labelAt(star.get).toText == "L 763-63"
       check anchor_aside.isSome
       check depthAlongSight(view_home, anchor_aside.get.at) > 1.0e6
 
