@@ -29,7 +29,8 @@ more.
 
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
   says what its stage copied, built or read. So a fault shows by name.
-- The terminal program prints the same figures as a table.
+- The terminal program prints the same figures as a table. `app/options.nim` holds each of its
+  options, and `app/refusals.nim` prints each wrong one as a finding, through `curator/crier`.
 - Inspect counts what each routine calls and writes, where those figures stand still. The test
   `tests/test_works_inspected.nim` runs it on `tests/programs/frame.nim`.
 - A test fails where tallier names no fault. `PROVENANCE.md`, Planted faults, maps each fault to the
@@ -38,10 +39,31 @@ more.
 To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` and `app/panel.nim`,
 in that order.
 
-To copy the ring alone, leave out `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`,
-`tests/browser/`, `tests/programs/`, `tests/suites_works.nim` and the stubs
-`tests/test_works*.nim`. Leave out `nim.cfg`, `atlas.config` and `atlas.lock` too, and the
-requirement of tallier in `teacher.nimble`.
+## Parts, and how to leave one out
+
+A project copies this one, and then deletes each part that it does not need. Delete the files of the
+part, and then each line of a Nim, nimble or `cfg` file that holds one of its words. The rest then
+compiles, and `tests/test_parts.nim` holds that for each part.
+
+### Works
+
+- **It shows** a page, a terminal program, and a profiler that finds a planted fault.
+- **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
+  `tests/programs/`, `tests/command_lines.nim`, `tests/suites_works.nim`, `tests/test_options.nim`,
+  `tests/test_refusals.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
+- **Words:** `tallier`.
+
+### Refusals
+
+- **It shows** a finding for each wrong option, with its place and what to write.
+- **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
+- **Words:** `refusals,`, `refusals.write`, `crier`.
+
+### Inspection
+
+- **It shows** what one routine costs, down to its calls and the bytes that it writes.
+- **Files:** `tests/programs/`, `tests/test_works_inspected.nim`.
+- **Words:** `inspection`, `inspected`.
 
 ## Build and test
 
@@ -58,6 +80,7 @@ nim r tools/build.nim page       # build/page/works.html, one file that loads no
 nim r tools/build.nim measure    # time of frame for each picture and fault, in Chromium
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
+binaries/works --help
 binaries/works --work:lace --picture
 binaries/works --work:texts --fault:all           # each stage: time, steps, copies, memory held
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`

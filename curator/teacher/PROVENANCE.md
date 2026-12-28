@@ -19,14 +19,28 @@ to be copied:
 - **The ring** shows the compile-time mechanisms that the constitution asks for, each one once,
   in the smallest project shape that the audit accepts. It is `src/teacher.nim`, with its suite.
 - **The works** show how a program with a page keeps a frame cheap, and what a profiler has to
-  name where it does not. They stand in files of their own. A project with no page leaves out
-  `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
-  `tests/programs/`, `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. It leaves out
-  `nim.cfg`, `atlas.config` and `atlas.lock` too, and the requirement of tallier in the nimble
-  file.
+  name where it does not. They stand in files of their own, and a project with no page leaves them
+  out (Parts).
 
 The name is that of a person who shows others how, as each project under `curator/` takes one
 (`curator/README.md`). A new project copies this one (#1565).
+
+## Parts
+
+**A project copies this one whole, and then deletes each part that it does not need.** `README.md`
+names the files of each part, and the words that mark its lines in other files. Verified by
+`test_parts.nim`, which reads those names. For each part, it does in a copy what `README.md` says,
+and then lets the compiler check each program that is left.
+
+- **So each use of a part in a shared file stands on a line of its own.** Therefore the import list
+  of `app/terminal.nim` takes one module to a line.
+- Rejected: a build flag for each part. The code of a part that is out would then stay in the copy,
+  and a reader would learn it for nothing.
+- Rejected: fences around the lines of a part, which add a comment for each use.
+- **Cost:** the test compiles the rest, and runs none of it. A dead line that still compiles passes
+  too, as a search path in `nim.cfg` that nobody uses.
+- **Cost:** the test takes 14 to 21 s for three parts, on the machine of Figures. Verified by hand,
+  2026-12-28.
 
 ## Representation
 
@@ -344,12 +358,44 @@ mean and the longest time of a row, and the pieces of both bars. It holds the cu
 2,048 frames, and the steps of the first screen. Twenty-two errors were planted one at a time in the
 panel, and each one fails that suite. Verified by hand, 2026-12-25.
 
+## Options
+
+**One table names each option of the terminal program,** in `app/options.nim`. The usage, the
+reading and each refusal come from it, so they never disagree. A new option is one row of that
+table, with its values.
+
+**A wrong argument prints as a finding, through `curator/crier`.** The finding marks the wrong part
+of the command line. It gives the right values, and says what to write. The program prints a finding
+for each wrong argument at once, runs nothing, and exits with 2. A terminal gets a block, and a pipe
+gets one line for each finding. `--form` forces either one (STYLE.md §3).
+
+- **The location reads `<command line>:1:<column>`**, since a command line is no file.
+- **Each argument is read alone.** After a bare `:`, `std/parseopt` takes the next argument as the
+  value, and nobody could then tell which of both was wrong.
+- **A wrong value changes nothing.** So a refused `--picture:yes` leaves a `--picture` before it as
+  it was.
+- **A finding names the option that the person most likely meant.** It takes the nearest name, where
+  at most half of the letters differ. Of two names that are equally near, it takes the first.
+- Rejected: the usage alone, which leaves the person to find the wrong argument.
+- The page needs no findings, since each of its controls offers right values alone.
+
+Verified by `test_options.nim` and `test_refusals.nim`, over 2,000 random command lines each. The
+last test of `test_refusals.nim` runs the terminal program itself.
+
 ## Tallier
 
-**`curator/tallier` is the one dependency**, a project of this repository. Atlas restores it from
-`atlas.lock`, and `atlas.config` names its folder. Its licence is that of this repository. The page,
-the terminal program and the suites import it, and nothing under `src/` does. So a project that
-copies the ring or the works needs no package.
+**Both dependencies are projects of this repository:** `curator/tallier`, and `curator/crier` for
+the findings (Options). Atlas restores one clone from `atlas.lock`, and that clone holds both. So
+`atlas.config` names the folder of tallier, and `nim.cfg` names both. The licence is that of this
+repository.
+
+- **Cost:** the start hook of koch counts the later commits of tallier alone. A change to crier
+  shows to nobody, until the pin moves.
+- Rejected: a clone for each package. It takes 115 MB more, and two commits of one repository can
+  disagree.
+
+The page, the terminal program and the suites import tallier, and nothing under `src/` does. So a
+project that copies the ring or the works needs no package.
 
 **The terminal program has two builds**, since the one that ships hides its blocks from tallier. The
 suite runs in both, and each program says under its report which count it lacks.
@@ -379,9 +425,9 @@ in Node, and counts how often each line ran. The test reads the calls of a scrip
   so the program draws small works. Verified by hand, 2026-12-28.
 - **Cost:** it needs Linux on x86-64, with valgrind, binutils, `setpriv` and Node.
 
-The counts of both builds are verified by `test_works.nim` and `test_works_blocks.nim`. No test runs
-the terminal program itself. Its line under the report, and its refusal of the flag, are verified by
-hand, 2026-12-25.
+The counts of both builds are verified by `test_works.nim` and `test_works_blocks.nim`. The line
+under the report of the program that ships is verified by `test_refusals.nim`. The refusal of the
+flag is verified by hand, 2026-12-25.
 
 ## Font faces
 
