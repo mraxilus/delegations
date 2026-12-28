@@ -6692,14 +6692,15 @@ suiteInProc "Internal: Driver":
       start = verbs.find("proc drive() =")
       body = verbs[start..<verbs.find("\n\n\n", start)]
 
-    func flags(source: string): string =
-      ## Read flags of build in false language, as source spells them.
-      let first = source.find("FLAGS_WORDED = [")
+    func flags(source, name: string): string =
+      ## Read flags of build under name, as source spells them.
+      let first = source.find(name & " = [")
       source[first..<source.find('\n', first)]
 
     check body.find("startWorded()") < body.find("inspect()")  # it runs beside rest
     check "findings.add wordedChecked(process_worded)" in body  # its findings are findings
-    check flags(driver) == flags(verbs) and "words_long" in flags(driver)  # twins agree
+    for (name, flag) in {"FLAGS_WORDED": "words_long", "FLAGS_VERBS": "stackTrace:off"}:
+      check flags(driver, name) == flags(verbs, name) and flag in flags(driver, name)  # twins agree
 
 
   test "header table names files verbs write":
