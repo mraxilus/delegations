@@ -1,8 +1,10 @@
 ## Parse command line of koch into options that its verbs read.
 ##   Root `koch.nim` holds usage and dispatch, and suite reaches neither, so parser stands here.
 ##   Failure says which argument stopped parse, and echoes it, so typo reads as typo.
-##     Koch prints it above usage, which is longer than screen.
-##   Verb names each option that it does not read (`unread`), so none passes in silence.
+##     Koch prints it below usage, which is longer than screen.
+##   Verb names each option that it does not read (`unread`), so typo of one passes no verb.
+##     Cost: option with no text, as `--branch:`, reads as unset, and so does `--root:.`.
+##       So verb that reads neither passes them unnamed.
 ##
 ##   Cost: usage in `koch.nim` spells each option again.
 ##     `checker.nim` reads that text to judge options that records name.

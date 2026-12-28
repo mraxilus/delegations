@@ -758,7 +758,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
     ## List git subcommands that make commit, so stop reads checkout they act in.
   SUBCOMMANDS_JUDGED = ["commit", "push", "rebase"]
-    ## List git subcommands that `checkBash` judges, by branch and by whether HEAD is pushed.
+    ## List git subcommands that `checkCommand` judges, by branch and by whether HEAD is pushed.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
   LINE_RULE = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
@@ -1264,7 +1264,10 @@ func readGit(command: string; directory: var string): seq[CommandGit] =
   ##     Relative path resolves against directory so far, which `cd` moves for each later command.
   ##     `cd` inside script moves none outside it.
   ##   Cost: word `git` after command that runs nothing, as in `echo git push`, reads as git too.
-  ##   Cost: `--git-dir` and `--work-tree` name other repository, and directory stays.
+  ##   Cost: other ways to name directory go unread, and directory stays as last one read.
+  ##     They are `--git-dir`, `--work-tree`, `GIT_DIR`, `env -C`, `pushd` and `cd -`.
+  ##     So are `cd` with flag, `cd` after `{` or `then`, and path that opens with `~` or holds
+  ##         variable.
 
   template resolved(base, path: string): string =
     if path.isAbsolute: path else: base / path
@@ -1395,6 +1398,8 @@ func checkCommand(
 
 func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
   ## Report what rules of branch refuse in shell text, where one checkout holds each command.
+  ##   Suite and probe call it, since koch judges each command by its own checkout
+  ##       (`checkBashCheckouts`).
   for c in command.commandsJudged(""): result.add checkCommand(branch, c.arguments, is_head_pushed)
 
 
@@ -1408,7 +1413,10 @@ proc checkBashCheckouts*(root, directory, command: string): seq[Finding] =
     let
       branch = fieldsGit(checkout.get, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip
       is_head_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
-    result.add checkCommand(branch, c.arguments, is_head_pushed)
+    # Name checkout judged, since line can hold several, and detached one names no branch.
+    for f in checkCommand(branch, c.arguments, is_head_pushed):
+      result.add f
+      result[^1].help.add (if f.help.len > 0: "; " else: "") & "checkout is `" & checkout.get & "`"
 
 
 func packageNamed(text: string): string =

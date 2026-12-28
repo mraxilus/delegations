@@ -3,7 +3,8 @@
 ##   Or `nim r koch <verb>`, which rebuilds when sources changed, then runs (Article IX.6).
 ##     Warm run costs ~0.1 s.
 ##   `USAGE` names every verb and option with its effect, and `./koch` alone prints it.
-##     Command line that koch refuses prints reason first (`command.nim`), then usage.
+##     Command line that koch refuses prints usage, then reason (`command.nim`), which stays on
+##         screen so.
 ##     `checker.nim` holds usage, dispatch and CURATOR.md table to one verb set, so no fourth
 ##     copy lives here.
 ##
@@ -41,7 +42,8 @@
 ##   Each verb that reports prints each finding and note through renderer of crier (STYLE.md §3).
 ##     Terminal form, with text of its line from disk, where stdout is terminal, else one line each.
 ##     `--form` forces either, and koch of merge takes it too.
-##     Color shows at terminal alone, and `NO_COLOR` set to any text drops it (`output`).
+##     Color shows at terminal alone (`output`).
+##       `NO_COLOR` set to any text drops it, and so does `TERM` of `dumb` (`isColored` of crier).
 ##     Rewrite of `fix` prints as row (STYLE.md §3).
 ##       One line each in pipe, grouped by file and rule at terminal.
 ##   `check-role` reads pull request rather than tree.
@@ -175,10 +177,11 @@ Options:
 
 
 proc refused(command, reason: string): int =
-  ## Print why command line is refused, then usage; exit code 2.
+  ## Print usage, then why command line is refused; exit code 2.
+  ##   Usage is longer than screen, so reason stands last.
   let named = if command.len == 0: "koch" else: "koch " & command
-  stderr.writeLine named & ": " & reason & "."
   stderr.write USAGE
+  stderr.writeLine "\n" & named & ": " & reason & "."
   2
 
 
@@ -529,7 +532,8 @@ proc runHook(root, event, input: string): int =
 proc output(options: Options, file = stdout): tuple[form: Form, is_colored: bool] =
   ## Read form each finding prints in on file, and whether it takes color.
   ##   Form is one `--form` names, else terminal form where file is terminal (STYLE.md §3).
-  ##   Color shows at terminal alone, and `NO_COLOR` set to any text drops it.
+  ##   Color shows at terminal alone.
+  ##     `NO_COLOR` set to any text drops it, and so does `TERM` of `dumb` (`isColored` of crier).
   let
     is_terminal = file.isatty
     forced =
@@ -1006,7 +1010,7 @@ proc run(options: Options): int =
 
 proc main(): int =
   ## Parse options, point git at hooks of checkout, and run.
-  ##   `./koch` alone prints usage, and usage error exits 2 with its reason above usage.
+  ##   `./koch` alone prints usage, and usage error exits 2 with its reason below usage.
   let (options, failure) = commandLineParams().parseOptions
   if failure.len > 0: return options.command.refused(failure)
   if options.command.len == 0:
