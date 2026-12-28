@@ -147,6 +147,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
       # zo zo cu rinka lo nu zo sa cu facki lo sinxa poi clani lidne ri
     @["la'oui (ui .i mi klama .i ui mi", "la'oui (ui .i mi klama .i unui mi"],
       # le koivla poi se cenba cu pu jdice lo du'u le sinxa cu zvati lo se sitna
+    @["la'oui ui la'oui", "su la'oui"],  # le krasi be lo nu tcidu cu muvdu secau lo nu jdice
   ]
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
@@ -765,22 +766,25 @@ func isSame(a, b: ReaderLive): bool =
   ##   .i ki'u bo lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu jalge ji'a lo ni ro spisa cu
   ##       clani
   ##   .i se ki'u bo pa srera stuzi cu se cipra ta'i lo bavla'i nu galfi to `EDITS_PINNED` toi
-  ##   .i `judged` .e `judged_most` pe `a` cu na zmadu le mintu pe `b`
-  ##   .i ki'u bo `push` cu tcidu pu lo nu le fanmo cu se djuno
-  ##   .i se ki'u bo ri ka'e jdice pa stuzi poi zmadu
+  ##   .i `judged` pe lo jgena poi no valsi poi clani se lidne ke'a cu jdice ke'a cu du le stuzi poi
+  ##       ke'a krasi bu'u ke'a
+  ##   .i se ki'u bo le nu karbi cu cipra lo stuzi pe lo valsi poi clani po'o
+  ##   .i ji'a le nu karbi cu cipra lo du'u `judged_most` du le traji be ro `judged` poi na se lidne
   privateAccess(ReaderLive)
   privateAccess(ItemLive)
   if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
       (a.is_ended, a.stop, a.openers.len) != (b.is_ended, b.stop, b.openers.len) or
       a.items.len != b.items.len:
     return false
+  var most: array[2, int]  # le traji be ro `judged` poi pu se tcidu
   for k in 0 ..< a.items.len:
-    var (one, two) = (a.items[k], b.items[k])
-    (one.start, one.start_reading) = (0, 0)
-    (two.start, two.start_reading) = (0, 0)
-    if one.judged > two.judged or one.judged_most > two.judged_most: return false
-    (one.judged, one.judged_most) = (two.judged, two.judged_most)
-    if one != two: return false
+    var pair = [a.items[k], b.items[k]]
+    for n, item in pair.mpairs:
+      most[n] = max(most[n], item.judged)
+      if item.judged_most != most[n]: return false
+      if item.judged <= item.start: item.judged = 0  # no valsi poi clani cu jdice le jgena
+      (item.start, item.start_reading, item.judged_most) = (0, 0, 0)
+    if pair[0] != pair[1]: return false
   true
 
 
