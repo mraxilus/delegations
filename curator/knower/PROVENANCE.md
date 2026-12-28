@@ -594,6 +594,49 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
 - By hand at `237ad22e1`, a script in Python gives the same gap, order, gain and coverage. It read
   each delegate of 30 claims or more, and no band.
 
+## Page of forecasts
+
+**`tools/page.nim` builds one page from the logs of the tree, and the page runs no script (#2012).**
+`claims_page.nim` gathers each figure, `app/drawing.nim` draws each part as text of HTML, and
+`pages/forecasts.html` holds the frame and the style. `app/shown.nim` holds each word.
+
+- #2012D1 joins the cards of delegates with one table. So the page opens with the curve of all
+  delegates and four figures. Then come one table, a small curve for each delegate, and the weeks.
+- Choice: the table and the curves stand apart. Twelve delegates then stand in about 530 px, so one
+  look down a column compares them. Cost: each name stands twice.
+  - Rejected: a curve inside each row, where the same look takes about 1,550 px.
+  - Rejected: wide cards with a curve and four marks, which have no columns.
+- Choice: below 700 px, each row stands as a card. At 620 px, names of projects break and dots hide
+  their bands. A pane beside a chat is about 720 px wide, so it keeps the rows.
+- Choice: a mark takes a colour for its verdict. Blue is good, orange falls short, and grey gives no
+  clear answer yet. The place of the mark beside its goal says the same, for who sees no hue.
+- A band across a goal is good where it is at most 10 points wide. A wider one says nothing yet.
+- Marks stand at percents of their box, so text and dots keep their size at each width. Rejected: a
+  picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
+- Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
+  a delegate as text.
+- Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
+- The page is the home page of the project (#2008), so it links the page of the repository.
+
+**`drive` reads the page that Chromium drew, and never a routine of the page.** It compares the
+place of each mark with the values that the mark says, on the axis that the page draws.
+
+- Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
+  `suites/test_shown.nim`. By hand on 2026-12-28, `drive` failed on each of 28 faults put on purpose
+  into the page.
+- Not covered: the theme that a system names where the viewer names none.
+
+**The store of the repository holds each font face, with its address and its digest**
+(`curator/overseer/src/assets.nim`). The built page carries each one whole, so it takes 2.8 MB.
+
+- **Noto Sans** 2.013, in the weights 400 and 600, from `notofonts/notofonts.github.io`.
+- **Noto Serif** 2.013, in the weight 600, from the same source.
+- **Commit Mono** 5.3.0 of Fontsource, in the weight 400.
+- Each one is under the SIL Open Font License 1.1, as `curator/teacher/PROVENANCE.md`, Font faces,
+  verified by hand on 2026-12-24.
+- Choice: `blocks.nim` writes the markers of claims as codepoints. The check of coverage reads each
+  character of a project that ships font faces, and no page draws these four.
+
 ## Blocks of subagents
 
 **`stop` holds steps for each subagent of a kind at the end of each model turn.** `GUIDE.md`,
