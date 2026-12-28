@@ -883,9 +883,6 @@ proc layoutRow(
     height_top =
       heightRowTop() + (if is_open: LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross else: 0.0)
 
-  gui.dimBegin(if row.is_visible: 1.0 else: ALPHA_HIDDEN)
-  defer: gui.dimEnd()
-
   # Draw what row stands on: rule over it, or ground of row that is picked.
   let rule = if is_first: {} else: {Edge.Top}
   if is_picked:
@@ -894,6 +891,9 @@ proc layoutRow(
       Tone.AccentRow, Tone.Border, rule,
     )
   elif not is_first: drawRule(column.x, top, column.width)
+
+  # Dim head of row whose object is hidden, until form under it, which is typed into.
+  gui.dimBegin(if row.is_visible: 1.0 else: ALPHA_HIDDEN)
 
   # Lay out what picks row: box joins it to picks, and name picks it alone.
   #   Second and third object join in pick order, which names operands m and n.
@@ -929,7 +929,9 @@ proc layoutRow(
   # Write name and what it stands for, off session where it is open, so edit previews itself.
   #   Discard above can have closed session, and then row stands for nothing until next frame.
   let is_staged = is_open and panel.session.isSome
-  if is_pending and not is_staged: return (y_top + height_top + PAD_ROW, false)
+  if is_pending and not is_staged:
+    gui.dimEnd()
+    return (y_top + height_top + PAD_ROW, false)
   Control.ObjectName.writeCut(
     x + LEFT_NAME, y_name, width_name,
     (if is_staged: panel.session.get.label.toCstring else: scene.labelAt(handle.get).toCstring),
@@ -941,6 +943,7 @@ proc layoutRow(
   result.bottom = line.writeLines(
     x + LEFT_ROW_LINE, y_top + height_top + GAP_ROW_LINE, x_end - (x + LEFT_ROW_LINE)
   )
+  gui.dimEnd()
   if is_staged:
     result.bottom = panel.layoutSessionForm(
       is_pending, x + LEFT_ROW_LINE, result.bottom + GAP_ROW, x_end - (x + LEFT_ROW_LINE)

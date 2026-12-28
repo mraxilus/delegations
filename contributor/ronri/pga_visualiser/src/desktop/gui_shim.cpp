@@ -1267,18 +1267,11 @@ void guiClipEnd() {
   --clips_open;
 }
 
-static float share_dim = 1.0f;  // Share of opacity that `guiDimBegin` left.
-
-// Draw everything at this share of its opacity until `guiDimEnd`, as style sheet dims whole row.
+// Draw everything at this share of its opacity until `guiDimEnd`, as style sheet dims head of row.
 void guiDimBegin(float share) {
-  share_dim = share;
   ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * share);
 }
-
-void guiDimEnd() {
-  share_dim = 1.0f;
-  ImGui::PopStyleVar();
-}
+void guiDimEnd() { ImGui::PopStyleVar(); }
 
 // ---- Lines ----
 
@@ -2228,8 +2221,6 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f, 4.0f));
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
   ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 5.0f);
-  // Open list stands over its row, so it is dimmed by none.
-  ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha / share_dim);
   int taken = -1;
   if (ImGui::BeginPopup(id, ImGuiWindowFlags_NoMove)) {
     const float across = ImGui::GetContentRegionAvail().x;
@@ -2265,7 +2256,7 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
     if (is_shutting && !is_entry_asked) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
   }
-  ImGui::PopStyleVar(4);
+  ImGui::PopStyleVar(3);
   return taken;
 }
 

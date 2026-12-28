@@ -1079,9 +1079,8 @@
     margin: 0 -10px;
     padding: 9px 10px;
   }
-  .object-row.hidden-object { opacity: 0.45; } /* Dimmed but still legible -- mirrors
-    .object-row.selected's own role as lightweight whole-row state cue, just for
-    "hidden" instead of "selected"; two are independent and may combine. */
+  /* Head of row dims alone: form under it is typed into, and ground of row says it is picked. */
+  .object-row.hidden-object > :not(.object-edit) { opacity: 0.45; }
   /* Buttons wrap under label where their words leave it no room, so object keeps its name. */
   .object-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .object-top input[type="checkbox"] {
