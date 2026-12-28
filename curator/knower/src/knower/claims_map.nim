@@ -86,7 +86,7 @@ const  #  Fix window, fit and words of map of forms.
   NOUNS_SUBJECT = ["report", "reviewer", "review", "critic", "survey", "surveyor", "builder",
     "investigator", "measurer", "researcher", "driver", "resolver", "list", "answer", "run",
     "subagent", "reply", "summary", "table", "output", "design round", NOUN_FINDING]
-    ## List nouns that close subject of judgement, as `features.py` of #1515 lists them.
+    ## List nouns that close subject of judgement: those of `features.py` of #1515, and `finding`.
   PRONOUNS_SUBJECT = ["it", "they"]  ## List words that are whole subject of judgement.
   FILLERS_SUBJECT_MAX = 3
     ## Count words at most between opening and noun of subject, as `features.py` of #1515 does.
@@ -94,12 +94,13 @@ const  #  Fix window, fit and words of map of forms.
     ##       from 2 on, so 3 leaves room for one word more than any claim needs.
   PREPOSITIONS_SUBJECT = ["on", "of", "about", "for", "from", "in", "to"]
     ## List words that open phrase between noun of subject and its verb.
-  VERBS_REPORT = ["asks", "calls", "do", "does", "doubts", "finds", "flags", "gives", "has",
-    "holds", "keeps", "lists", "marks", "names", "puts", "questions", "ranks", "reports", "says",
-    "shows", "states"]
+  VERBS_REPORT = ["asks", "calls", "do", "does", "finds", "flags", "gives", "has", "holds",
+    "keeps", "lists", "marks", "names", "puts", "questions", "ranks", "reports", "says", "shows",
+    "states"]
     ## List verbs of report, at which such phrase ends.
-  VERBS_NAMING = ["doubts", "flags", "marks", "names", "questions"]
+  VERBS_NAMING = ["flags", "names", "questions"]
     ## List verbs whose object with no quantifier is one thing that report names, so form is `Some`.
+    ##   Verb `marks` gives verdict on rows named before, as `marks row 36 as done`, so it is none.
   WORD_REQUEST = "for"  ## Stand between verb and its object, as in `asks for no change`.
   NEGATIONS = ["does not", "do not", "did not", "doesn't", "don't", "will not", "cannot", "can't",
     "is not", "are not", "never", "not"]
@@ -120,6 +121,8 @@ const  #  Fix window, fit and words of map of forms.
     ##     `some` agreed on 741 of 754, `none` on 440 of 449, and `other` on 98 of 133.
     ##   Cost: rule was written with sight of part of those claims, so its share reads too high.
     ##     On 44 older claims that hand marked before it, all once read as `other`, it agreed on 39.
+    ##   Cost: older claims, which take guess, word themselves otherwise than these.
+    ##     Of 269 older guesses of `other`, 56 say `0 findings` or `no findings`; here, 1 of 133.
     ##   No guess gives unspecified form, so its share is 0.
 
 
@@ -192,6 +195,8 @@ func subjectEnd(words: openArray[string]): Option[int] =
   for fillers in 0..FILLERS_SUBJECT_MAX:
     let at = 1 + fillers
     for noun in NOUNS_SUBJECT:
+      # Finding after preposition heads no subject, as in `The fix of finding 3`.
+      if noun == NOUN_FINDING and words.len > at and words[at-1] in PREPOSITIONS_SUBJECT: continue
       let parts = noun.split(' ')
       if at + parts.len <= words.len and words[at..<at+parts.len] == parts:
         return some(at + parts.len)
@@ -208,6 +213,7 @@ func formWords(text: string): FormClaim =
   ##       Verb of `VERBS_NAMING` with no quantifier after it gives `Some`.
   ##     Subject that is one finding gives `Other`, as `The first finding is about form`.
   ##     Without subject, first quantifier names it, and none gives `Other`.
+  ##   Cost: verb of report used as noun ends phrase too early, as in `The report on marks finds X`.
   ##   Cost: words split as `\w` of regex splits them, so `doesn't` reads `doesn` and `t`.
   ##     Negation of two words is matched on whole text after subject, as regex matches it.
   let
