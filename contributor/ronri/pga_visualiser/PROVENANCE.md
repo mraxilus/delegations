@@ -365,7 +365,7 @@ travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_
 typed and marked in the fields of text (Text fields). Cost: each opens a page and a window more.
 
 Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
-first two scripts apart, and 410 s with both in one. One run each, and 75 states came since.
+first two scripts apart, and 410 s with both in one. One run each, and 81 states came since.
 
 A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
 mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
@@ -638,17 +638,25 @@ places ends the run, and so does a field that loses the keyboard.
 **One history serves all fields, as in a browser.** So `ctrl+z` in one field can go back to the
 field before it, which takes the keyboard and its old text. The steps of a field are forgotten where
 the program writes its text, as Escape does, and where the field is gone. Rejected: the undo of Dear
-ImGui, which holds one field and no marks. Cost: 15 kB for 100 steps.
+ImGui, which holds one field and no marks. Cost: 17 kB for 100 steps.
 
 **A page can end a run of typing without a sign.** Chromium ends it once any node of the document is
 added or dropped. The name in the row changes at each letter, so undo took back one letter there.
 Now `rewriteText` changes the letters of the node that stands. The search writes its list anew at
 each letter, so there each letter is a step, and the window ends the run too.
 
+The layer of markers was built anew in each frame, so a picked object ended the run too. Now
+`stageElement` writes to the elements of the last frame. A pulse is one path, whatever its count of
+runs.
+
 **A second press marks the word, and a drag goes on by words.** `pieceAround` finds the piece at the
 gap between letters that is nearest to the pointer. Dear ImGui finds the letter by its own widths,
 1.8% wider than those that are drawn at this size. That put the caret 5 pixels off at the end of the
 longest name. Above the letters a press takes the start of the text, and under them the end.
+
+**Marks begin where the field says that they do, read again at each move.** Keys can change the text
+while the button is down. A place kept from the press could then cut a letter of three bytes. Where
+a key moved the caret away, the caret follows the pointer and marks nothing, as in Chromium.
 
 **A press of the right or the middle button puts the caret where it falls**, and gives the field the
 keyboard. It moves nothing where it falls inside marked text, and beside the field it takes the
@@ -683,13 +691,21 @@ here shows it. On macOS other keys step over words, and Dear ImGui answers those
 
 These differences stay:
 
-- a browser parts Chinese, Japanese and Korean by a dictionary or by script, and the window takes
-  a run of any letters for one word;
-- a browser keeps the steps of a field while its section is shut, and the window forgets them.
+- a browser parts Chinese, Japanese and Thai by a dictionary, and parts letters of two scripts. The
+  window takes a run of any letters for one word;
+- a browser keeps the steps of a field while its section is shut, and the window forgets them;
+- a press with shift held in a second field marks in the first one on the page, up to its end. In
+  the window it goes to the start of the second field;
+- a press inside marked text leaves the marks on the page until the button lifts. A drag from there
+  carries the text to another place. The window puts the caret there at once;
+- a middle press pastes on Linux what was marked last, and starts to scroll on Windows (recalled).
+  In the window it places the caret alone.
+
+The last two are open, and each needs its own twin in the window.
 
 *Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
 the texts. The other 11 have scripts, accents or blanks that the window parts in another way. Seven
-faults put in on purpose each fail it. Verified by the walk of both front-ends, in 56 states of
+faults put in on purpose each fail it. Verified by the walk of both front-ends, in 62 states of
 `SCRIPT_TEXTS`, in their logs and their pictures.
 
 
@@ -741,7 +757,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 262 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 268 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
