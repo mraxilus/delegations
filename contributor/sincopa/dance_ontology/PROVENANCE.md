@@ -4852,6 +4852,51 @@ the hand.
   Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
   saw nothing".
 
+**A dance that is over is read both ways, and then says more** (`stretches`). Three things change
+against the live form:
+
+- **The pull is smoothed forth and back,** so its mean is not late, and leans the sensor behind no
+  limb. The smoothing goes by the time that passed, so a lost reading shifts nothing.
+- **The drift of the chip comes off.** Weight stays where it is, so what turns it is drift. Least
+  squares find one drift for the stretch, and hold it near nought by what the maker of the chip
+  states.
+- **A limb that rests for three seconds tells its drift whole,** about the upright too, which weight
+  never tells. So a recording starts with a moment of rest.
+
+Two laws verify this:
+
+- "dance that is over tells drift of chip, and how sensor stood far better than live";
+- "break starts stretch anew, and reading that chip had no number for breaks nothing".
+
+In the first law, a sensor that rested first leans 0.6 degrees off on average. The live form leans
+4.5 there.
+
+The forearms of the probe below judged this form too, in halves: one half set its numbers, and the
+other one gave these figures. Each says how many degrees the limb points off. Measured 2026-12-28.
+
+| Way | Drift, degrees a second | Median | 90% within | 99% within |
+| --- | --- | --- | --- | --- |
+| live form | 0.5 | 3.50 | 10.74 | 46.1 |
+| VQF, both ways | 0.5 | 3.07 | 8.52 | 30.4 |
+| `stretches` | 0.5 | 3.21 | 8.63 | 28.9 |
+| live form | 3 | 5.48 | 14.70 | 47.5 |
+| VQF, both ways | 3 | 3.20 | 8.85 | 31.0 |
+| `stretches` | 3 | 3.41 | 9.15 | 29.1 |
+| live form, after a rest | 3 | 5.81 | 16.08 | 49.4 |
+| VQF, both ways, after a rest | 3 | 3.45 | 12.63 | 36.6 |
+| `stretches`, after a rest | 3 | 3.52 | 12.29 | 35.9 |
+
+The last three rows put five seconds of rest before the same dances. They also judge the moments of
+that rest, so they compare with each other alone.
+
+- Rejected: VQF, the best published way (`https://arxiv.org/abs/2203.17024`). It follows a drift
+  that changes, by a Kalman filter each way, and points 0.1 to 0.2 degrees nearer at the median. One
+  drift and one solve do nearly as well here, and err less at their worst.
+- Cost: one drift serves the whole stretch, though a chip that warms drifts on. A drift that changed
+  by some 2 degrees a second over two minutes cost 0.1 degree at the median.
+- Cost: 1.3 µs for each reading, on the processor of a delegate, measured 2026-12-28.
+- Unresolved: without a rest, the drift about the upright stays open, so the heading drifts on.
+
 A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
 have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film got each
 fifth way wrong, and the others 22 degrees off on average. The way of the limb came out 3.3 degrees
