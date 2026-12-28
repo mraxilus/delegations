@@ -13,6 +13,9 @@ const  #  Name project and addresses that each test reads.
   README = DIRECTORY & "/README.md"
   HOME = "https://claude.ai/artifact/UVdybSYjYs3oHkt6bsR1sU"
   OLD = "https://claude.ai/code/artifact/a523f27b-d74e-4987-9b6e-7b1680e469a6"
+  OLD_SHORT = "https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf"  ## Spell `OLD` in short form.
+  TEXT_MARKUP = "<b>\"&"  ## Hold each character that opens markup or closes attribute.
+  TEXT_ESCAPED = "&lt;b&gt;&quot;&amp;"  ## Spell `TEXT_MARKUP` as page writes it.
   TABLE = "# viewer\n\n| Page | State | What it shows | Built from |\n| --- | --- | --- | --- |\n" &
     "| [Viewer](" & HOME & ") | home | points, and `lines` | x.html |\n" &
     "| [Old *form*][old] | tool | a & b < c |\n\n[old]: " & OLD & "\n"
@@ -26,12 +29,12 @@ func treeWith(readme: string; more: seq[Entry] = @[]): Tree =
 
 suite "Reading":
   test "row links its page inline or by reference, in either form of address":
-    let found = TABLE.pages
+    let found = TABLE.pages(README)
     check found.mapIt(it.title) == @["Viewer", "Old *form*"]
     check found.mapIt(it.address) == @[HOME, OLD]
     check found.mapIt(it.state) == @["home", "tool"]
     check found.mapIt(it.shows) == @["points, and `lines`", "a & b < c"]
-    check found.mapIt(it.line) == @[5, 6]
+    check found.mapIt(it.line) == @[5, 6] and found.allIt(it.path == README)
 
 
   test "table of other things, prose and fenced example give no page":
@@ -42,7 +45,12 @@ suite "Reading":
       "| [Viewer][gone] | home | points |", "",
     ]:
       checkpoint text
-      check text.pages.len == 0
+      check text.pages(README).len == 0
+
+
+  test "first of two definitions of one label gives address":
+    let found = ("| [Viewer][it] | home | points |\n\n[it]: " & HOME & "\n[IT]: " & OLD).pages("")
+    check found.mapIt(it.address) == @[HOME]
 
 
   test "address ends where its characters do, and address without name is none":
@@ -59,7 +67,28 @@ suite "Checking":
       found = treeWith(TABLE, @[record]).checkHomes
     check found.len == 1
     check found[0].path == record.path and found[0].line == 3
+    # Case: name of project opens that of other one, whose records are none of its own.
+    let nimble = entry("contributor/ronri/view/view.nimble", TEXT_NIMBLE)
+    check treeWith(TABLE, @[record, nimble]).checkHomes.len == 1
     check found[0].rule == "koch.pages-table" and lost in found[0].message
+
+
+  test "page passes in both forms of its address, and each unknown page is named by one of them":
+    let record = entry(DIRECTORY & "/PROVENANCE.md", "See " & OLD_SHORT & ".\n")
+    check treeWith(TABLE, @[record]).checkHomes.len == 0
+    check treeWith("See " & OLD & " and " & OLD_SHORT & ".").checkHomes.len == 1
+
+
+  test "page of other project, page of repository and address in example pass":
+    let
+      other = entry("contributor/ronri/view/README.md", "| [View](" & OLD & ") | home | lines |")
+      root = entry("README.md", "See [all](" & HOME & ").")
+      links = "See " & OLD & " and " & HOME & ".\n```\n" & HOME & "2\n```\n"
+      nimble = entry("contributor/ronri/view/view.nimble", TEXT_NIMBLE)
+    check treeWith(links, @[other, root, nimble]).checkHomes.len == 0
+    # Case: table of nested folder is no table of project, so it lets no page pass.
+    let nested = entry(DIRECTORY & "/proposals/README.md", other.content)
+    check treeWith("# viewer\n", @[nested]).checkHomes.mapIt(it.path) == @[nested.path]
 
 
   test "table whose pages stand in second cell is reported, as that of four projects was":
@@ -86,15 +115,38 @@ suite "Checking":
 
 suite "Pages":
   test "home page opens with first row, links page of repository, and gives card to each other":
-    let page = DIRECTORY.pageProject(TABLE.pages, OLD, "0123abcd", "2026-12-28")
+    let page = DIRECTORY.pageProject(TABLE.pages(README), OLD, "0123abcd", "2026-12-28")
     check "<html lang=\"en\">" in page and "<title>Viewer</title>" in page
+    check "<body>\n<div lang=\"en\">\n<nav>" in page  # host writes root of its own
     check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a></nav>" in page
     check "<h1>Viewer</h1><p>points, and lines</p>" in page  # mark of code goes
     check page.count("<li>") == 1  # no card of page itself
     check "<p class=\"shows\">a &amp; b &lt; c</p>" in page  # text of table opens no markup
     check "0123abcd · <time>2026-12-28</time>" in page
     check "@TITLE@" notin page and "@BODY@" notin page and "@SEARCH@" notin page
-    check "<nav>" notin DIRECTORY.pageProject(TABLE.pages, "", "0123abcd", "2026-12-28")
+    check "<nav>" notin DIRECTORY.pageProject(TABLE.pages(README), "", "0123abcd", "2026-12-28")
+
+
+  test "text of row opens no markup, closes no attribute and names no token, wherever it stands":
+    var pages = TABLE.pages(README)
+    for i in 0..pages.high:
+      pages[i].title = TEXT_MARKUP & $i
+      pages[i].state = TEXT_MARKUP
+      pages[i].shows = TEXT_MARKUP & "@EMBED:NotoSans-Regular.ttf@"
+    let
+      page = DIRECTORY.pageProject(pages, OLD, "0123abcd", "2026-12-28")
+      home = Home(directory: DIRECTORY, page: pages[0], count: 2)
+      whole = @[Group(name: "ronri", theme: "Logic.", homes: @[home])]
+        .pageRepository("0123abcd", "2026-12-28")
+    for text in [page, whole]:
+      check TEXT_MARKUP notin text and "<b>" notin text
+      check text.count("@EMBED:NotoSans-Regular.ttf@") == 1  # that of template alone
+    check "<title>" & TEXT_ESCAPED & "0</title>" in page
+    check "<h1>" & TEXT_ESCAPED & "0</h1>" in page
+    check "content=\"" & TEXT_ESCAPED & "0: " & TEXT_ESCAPED in page
+    check "<h2>" & TEXT_ESCAPED & "1</h2>" in page
+    check "<p class=\"state\">" & TEXT_ESCAPED & "</p>" in page
+    check "<h3>" & TEXT_ESCAPED & "0</h3>" in whole
 
 
   test "page of repository gives each project one card, by domain in order, curator last":
@@ -108,6 +160,8 @@ suite "Pages":
         entry("contributor/bangu/ricysoho/ricysoho.nimble", ""),
         entry("contributor/ronri/quiet/README.md", "# quiet\n"),
         entry("contributor/ronri/quiet/quiet.nimble", ""),
+        entry("contributor/ronri/quiet2/README.md", ""),  # name that opens as other one does
+        entry("contributor/ronri/quiet2/quiet2.nimble", ""),
       ]
       groups = tree.groups
       page = groups.pageRepository("0123abcd", "2026-12-28")
@@ -136,18 +190,21 @@ suite "Pages":
 
   test "character that font faces lack is refused with its row, once":
     let held = toSeq(32..126).toIntSet
-    var pages = TABLE.pages
-    check README.checkCovered(pages, held).len == 0
+    var pages = TABLE.pages(README)
+    check pages.checkCovered(held).len == 0
     pages[1].shows = "𝟙 and 𝟙"
-    let found = README.checkCovered(pages, held)
-    check found.mapIt(it.rule) == @["koch.font-coverage"] and found[0].line == 6
-    check "U+1D7D9" in found[0].message
+    pages[1].path = "/elsewhere/films.md"
+    pages[0].title = "∧"
+    let found = pages.checkCovered(held)
+    check found.mapIt(it.rule) == @["koch.font-coverage", "koch.font-coverage"]
+    check found.mapIt((it.path, it.line)) == @[(README, 5), ("/elsewhere/films.md", 6)]
+    check "U+2227" in found[0].message and "U+1D7D9" in found[1].message
 
 
   test "each font face goes into page as data, and missing one gives no page":
     let
       directory = createTempDir("overseer_", "_homes")
-      page = DIRECTORY.pageProject(TABLE.pages, "", "0123abcd", "2026-12-28")
+      page = DIRECTORY.pageProject(TABLE.pages(README), "", "0123abcd", "2026-12-28")
     defer: removeDir(directory)
     let whole = page.embedded(
       proc(file: string): string =
@@ -158,9 +215,46 @@ suite "Pages":
     check page.embedded(proc(file: string): string = "") == ""
 
 
-  test "project with no table gets finding, and no page":
-    let (path, found) = buildHome(
-      treeWith("# viewer\n"), "/nowhere", DIRECTORY, "", "0123abcd", "2026-12-28",
-      proc(file: string): string = ""
-    )
-    check path == "" and found.mapIt(it.rule) == @["koch.pages-table"]
+  test "build writes page of project and page of repository, each to file of its own":
+    let
+      root = createTempDir("overseer_", "_homes")
+      extra = ("| [Film](" & HOME & "2) | film | steps |").pages("/elsewhere/films.md")
+      other = entry("curator/overseer/README.md", "| [Koch](" & HOME & "3) | home | rules |")
+      tree = treeWith(TABLE, @[other, entry("curator/overseer/overseer.nimble", TEXT_NIMBLE)])
+    defer: removeDir(root)
+    # Serve small font faces, one of which lacks letter `F` that others hold.
+    proc serve(file: string): string =
+      result = root / file
+      let runs = if "Serif" in file: @[0x20 .. 0x45, 0x47 .. 0x7E] else: @[0x20 .. 0x7E]
+      writeFile(result, runs.fileFontFace)
+
+    proc built(directory: string; extra: openArray[Page]): (string, seq[Finding]) =
+      tree.buildHome(root, directory, extra, "0123abcd", "2026-12-28", serve)
+
+    let (path, found) = built(DIRECTORY, @[])
+    check found.len == 0 and path == root / DIRECTORY / "build/home.html"
+    check "<h2>Old *form*</h2>" in path.readFile and "@EMBED:" notin path.readFile
+    let (whole, _) = built("", @[])
+    check whole == root / "curator/overseer/build/repository.html"
+    check whole.readFile.count("<li>") == 2
+
+    # Refuse letter that one font face of three lacks, and keep page that stands.
+    let refused = built(DIRECTORY, extra)
+    check refused[0] == "" and refused[1].mapIt(it.path) == @["/elsewhere/films.md"]
+    check "Film" notin path.readFile
+    var renamed = extra
+    renamed[0].title = "Steps"
+    check "<h2>Steps</h2>" in built(DIRECTORY, renamed)[0].readFile
+    # Refuse row of second file that lacks part, as one of table.
+    renamed[0].state = ""
+    check built(DIRECTORY, renamed)[1].mapIt(it.rule) == @["koch.page-row"]
+
+
+  test "project with no table, or with one page alone, gets finding and no page":
+    for readme in ["# viewer\n", "| [Viewer](" & HOME & ") | home | points |\n"]:
+      checkpoint readme
+      let (path, found) = buildHome(
+        treeWith(readme), "/nowhere", DIRECTORY, @[], "0123abcd", "2026-12-28",
+        proc(file: string): string = ""
+      )
+      check path == "" and found.mapIt(it.rule) == @["koch.pages-table"]
