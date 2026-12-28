@@ -28,7 +28,7 @@
 ##   Cost: ratio moves with text and with tokenizer of model, so ceiling drifts until next measure.
 ##   Cost: window is intended as smallest one delegate runs on.
 ##     Larger window leaves more room than ceiling grants.
-##   Cost: cap leaves 246 bytes over `82003253`, so nearly each growth raises it.
+##   Cost: cap leaves few hundred bytes, so nearly each growth raises it.
 ##   Cost: share counts constitution alone, and not `AGENTS.md` that `CLAUDE.md` imports beside it.
 
 {.experimental: "strictFuncs".}
@@ -51,7 +51,7 @@ const  #  Name files that open delegates, limits each is held to, and inputs of 
     ## Name words that, followed by number, name one incident rather than rule.
   PATH_CONSTITUTION* = "CONSTITUTION.md"
     ## Name constitution, which `CLAUDE.md` imports into start of each delegate and subagent.
-  BYTES_CONSTITUTION* = 60_000
+  BYTES_CONSTITUTION* = 61_000
     ## Bound bytes constitution may hold, as ratchet that pull request growing it raises.
     ##   Number is Architect's.
   TOKENS_WINDOW = 200_000

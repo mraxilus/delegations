@@ -92,7 +92,7 @@ Every rule below serves it:
 | `.github/ISSUE_TEMPLATE/queued-work.md` | Body of every queued-work issue | curator |
 | `curator/README.md` | Curator root index | curator |
 | `curator/overseer/` | The checker: every check, tested against its own fixtures | curator |
-| `curator/teacher/` | Domain-neutral worked example of the project shape | curator |
+| `curator/teacher/` | Example of a project, to show each feature that projects share | curator |
 | `curator/knoller/` | Fixers and checks of style, for any repository | curator |
 | `curator/assayer/` | Runner of each test file under each configuration, in parallel | curator |
 | `curator/crier/` | Renderer of each finding, in two forms, for any tool | curator |

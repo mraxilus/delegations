@@ -126,6 +126,29 @@ suite "Merges":
     check trials.allIt(it.isMerging)
 
 
+  test "head that other head of run holds names it, before it and after it (row 67 of #1525)":
+    # Last branch of group holds each commit of others, so merge of it alone lands them.
+    #   Domain: one holder, chain, two holders apart, holder first, head named twice, head that base
+    #       holds, and heads apart.
+    let root = repoCrossed()
+    discard root.git("checkout -q -b above depth")
+    root.write("above", "above.txt", "own\n")
+    discard root.git("checkout -q -b left depth")
+    root.write("left", "left.txt", "own\n")
+    discard root.git("checkout -q main")
+    proc holders(names: varargs[string]): string =
+      ## List holders of each head named, in order.
+      root.tryMerges("main", root.heads(names)).mapIt(it.holders.join(" ")).join(", ")
+    check holders("depth", "above") == "above, "
+    check holders("above", "depth") == ", above"
+    check holders("versions~1", "depth", "above") == "depth above, above, "
+    check holders("depth", "above", "left") == "above left, , "
+    check holders("depth", "depth") == ", "
+    check holders("main~1", "depth") == ", "  # landed already
+    check holders("versions", "depth", "other") == ", , "
+    check holders("depth") == ""
+
+
   test "merge driver of attributes joins no lines, as on GitHub":
     let root = repoTemp()
     defer: removeDir(root)
@@ -290,6 +313,26 @@ suite "Heads":
     check root.readHeads(["8"])[0].commit == origin.git("rev-parse other").strip
 
 
+  test "pull request landed once `main` holds its head, whichever merge brought it (row 67)":
+    # Part of group lands through merge of its last branch, whose subject names that one alone.
+    let
+      origin = repoCrossed()
+      root = cloneAt(origin)
+    defer:
+      removeDir(origin)
+      removeDir(root)
+    check root.pullsLanded([7, 8]).len == 0
+    discard origin.git("merge -q --no-ff -m 'Merge pull request #8 from depth' depth~1")
+    discard root.git("fetch -q origin main")
+    check root.pullsLanded([7, 8]).len == 0  # clone holds commits of 8, and not its head
+    discard origin.git("update-ref refs/pull/9/head depth~1")
+    check root.pullsLanded([7, 9, 10]) == @[9]
+    check root.pullsLanded([]).len == 0
+    # Origin that is gone gives none, so group stays.
+    discard root.git("remote set-url origin " & (root / "gone").quoteShell)
+    check root.pullsLanded([9]).len == 0
+
+
   test "number that origin lacks, and commit that git lacks, each fail":
     let
       origin = repoCrossed()
@@ -389,6 +432,46 @@ suite "Lines of merges":
     let lines = linesTrials("origin/main", COMMIT_HEAD, [trial("#7"), trial("versions")])
     check "versions merges." in lines
     check lines.join("\n").ordersIn.len == 0
+
+
+  test "run names each head held above both orders, and hook reads each pair":
+    func held(name: string; holders: seq[string]): Trial =
+      ## Construct trial of head that others hold.
+      result = trial(name)
+      result.holders = holders
+    let lines = linesTrials(
+      "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#8"), trial("#9")]
+    )
+    check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in lines
+    check lines[^3 .. ^1] == @[
+      "Held on origin/main: #7 by #9",
+      "Order tested on origin/main: #7, #8, #9",
+      "Order that merges on origin/main: #7, #8, #9",
+    ]
+    check lines.join("\n").ordersIn ==
+      @[Order(tested: @[7, 8, 9], merging: @[7, 8, 9], held: @[(part: 7, whole: 9)])]
+    # Pair belongs to run that prints it alone, and commit gives no pair.
+    let later = linesTrials("origin/main", COMMIT_HEAD, [trial("#7"), trial("#9")])
+    check (lines & later).join("\n").ordersIn.mapIt(it.held.len) == @[1, 0]
+    check linesTrials(
+      "origin/main", COMMIT_HEAD, [held("#7", @["versions"]), trial("versions")]
+    ).join("\n").ordersIn.len == 0  # commit named gives no order at all
+
+    # Chain gives each pair, and line of each head names top one (review of #1994).
+    let chain = linesTrials(
+      "origin/main", COMMIT_HEAD,
+      [held("#7", @["#8", "#9"]), held("#8", @["#9"]), trial("#9")],
+    )
+    check chain.join("\n").ordersIn[0].held ==
+      @[(part: 7, whole: 8), (part: 7, whole: 9), (part: 8, whole: 9)]
+    check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in chain
+
+    # Holder that conflicts lands nothing, so no line names it as one that does.
+    let conflicting = linesTrials(
+      "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#9", @[@["a.txt"]])]
+    )
+    check "#7 at 01234567 merges." in conflicting
+    check conflicting.join("\n").ordersIn[0].held.len == 0
 
 
   test "each run of text gives order of its own":
