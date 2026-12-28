@@ -2757,10 +2757,9 @@ ni'o **le genturfa'i cu tcidu 743 lo 811 ju'agri pe `Alice` ge'u .e 56 lo 173 ju
   .i se ki'u bo pa srera cu rinka lo nu le genturfa'i cu to'e curmi le mulno ju'agri
   .i le cipra cu cipra le re te kancu va'o lo nu le papri cu zvati
       Verified by `suites/test_translations.nim`.
-  .i ji'a le gerna na sisti bu'u 749 ju'agri pe `Alice` ca lo nu ro ju'agri cu se tcidu pa roi to
-      `#1382D6 b` toi
-  .i de'i `2026-12-27` pa samtci poi selzba sepi'o `-d:release` cu kancu la'e di'u
-  .i no cipra cu cipra le namcu po'u li 749
+  .i ji'a le gerna na sisti bu'u 765 ju'agri pe `Alice` .e 64 ju'agri pe `Oz` ca lo nu ro ju'agri cu
+      se tcidu pa roi to `#1382D6 b` toi
+  .i le mintu cipra cu cipra le re namcu Verified by `suites/test_translations.nim`.
 
 ni'o **ro nu to'e curmi pe le xe fanva cu na'e mapti su'o javni be fi `CLL`
   .i lo pamoi stuzi poi le genturfa'i cu sisti bu'u ke'a jarco le javni**
@@ -5122,14 +5121,17 @@ ni'o **ro lojbo selgu'a pe `delegations` cu cpacu lo mupli pe vo'a fi `samples.n
   .i le genturfa'i cu tcidu ro valsi pe ro mupli to `#1382` toi
       Verified by `suites/test_samples.nim`.
 
-ni'o **ro jufra pe lo mupli cu krasi pa linji to `#1432` toi**
-  .i pa kunti linji cu lidne ro ju'agri
+ni'o **ro jufra pe lo mupli zi'e poi zo .i .a zo ni'o kalri ke'a cu krasi pa linji to `#1432` toi**
+  .i pa kunti linji cu sepli re ju'agri
   .i re kutle'u cu krasi ro drata linji
+  .i lo jufra poi zo lu .a zo to .a zo tu'e po'o kalri ke'a na krasi pa linji
+  .i ki'u bo pa drata jufra cu vasru le jufra
+  .i zo .i po'o .a zo ni'o po'o na ka'e du pa linji Verified by `suites/test_samples.nim`.
   .i le lisri poi `Architect` dunda ke'a cu ponse le tarmi
   .i `toLines` pe `tools/lines.nim` cu ciska ro drata mupli ta'i le tarmi
   .i se ki'u bo le selci'a cu vasru ro le kutle'u Verified by `suites/test_samples.nim`.
   .i no papri cu bilga lo nu jmina lo kutle'u
-  .i le papri pe lo tricu cu pilno `toLines` ji'a lo nu ciska la .alis.
+  .i le papri pe lo tricu cu pilno `toText` pe le mintu datnyvei lo nu ciska la .alis.
   .i ku'i pa linji pe lo pemci cu stali
 
 ni'o `Architect` dunda le lisri be lo cicyractu .e lo cakyrespa to `#1382` toi

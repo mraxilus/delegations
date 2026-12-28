@@ -38,7 +38,9 @@ a paragraph.
 | Heading line (`== ==`) | Nothing |
 | Mark of a list (`*`, `#`, `:` or `;`) that opens a line | The rest of the line |
 | Line with no text | Nothing, and each other line is one paragraph |
-| Paragraph | The same words, with a line for each sentence and an empty line before it |
+| Paragraph that opens with `ni'o` | The same words, after an empty line |
+| Other paragraph | The same words, joined to the paragraph before it |
+| Sentence that opens with `.i` or `ni'o` | The same words, from the start of a line |
 
 No program of this project writes this folder, so a new revision needs these steps again. The
-routine `toLines` of `tools/lines.nim` does the last one.
+routine `toLines` of `tools/lines.nim` does the last three.

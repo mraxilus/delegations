@@ -147,4 +147,5 @@ const  # le prosa pe `Wikipedia` poi mupli
     "  .i lo'i xa bangu poi selpli fi lo nu zbasu loi lojbo gismu ku cu se cmima ko'a ce lo " &
     "jugbau ku ce lo xinbau ku ce lo sanbau ku ce lo rukybau ku ce lo rabybau"
     ## le selci'a be le prosa
-    ##   .i ro linji cu du pa ju'agri
+    ##   .i pa jufra cu krasi ro linji
+    ##   .i pa kunti linji cu sepli re ju'agri
