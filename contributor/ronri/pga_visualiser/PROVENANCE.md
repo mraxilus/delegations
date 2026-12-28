@@ -1081,7 +1081,7 @@ fault against the new baselines, expected over them as its stand-in only adds wo
 |-------|----------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 3,032,174 | 4,817,506 | 8,893,698 |
+| Calls that the lattice adds to 9 moving frames | 3,032,192 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -1089,6 +1089,10 @@ repaired in this repository, so no commit holds it. The stand-in of the marker s
 the loop of a plane in the algebra, as the reference of the marker suite does. The stand-in of the
 lattice sums four points along each line and takes the distance of each, and adds no record. So its
 records stay one for each line, and only the count of calls reads that fault.
+
+**The bound on the ruled planes costs 4 calls for each frame**, beside a plain walk of the picks. A
+number of a line in floats saves 2. So the baseline of the lattice stands 18 calls over the one
+before them. Verified by a count of the page with each change alone, 2026-12-28.
 
 **Time does not read the fault of the lattice.** With its stand-in, the moving grid read 15.4 to
 18.9 ms in 5 runs, under the budget of 26 ms. Without it, the grid read 8.4 to 10.8 ms.
