@@ -162,6 +162,18 @@ suite "Internal: Careless library":
           check picture == (if call == Call.Seek: none(OSErrorCode) else: expected)
           check film == expected
 
+          # Program makes call of its own while film is under way, and that leaves error behind.
+          proc failureOfLater(): Option[OSErrorCode] =
+            ## End film whose last call is refused after one that found no folder.
+            var film = initFilm(path, 1, 1)
+            film.add([0'u32], initDuration(milliseconds = 80))
+            check not fileExists(folder / "none" / "film.png")
+            check osLastError() notin [OSErrorCode(0), ERROR_FULL]
+            CALL_REFUSED = call
+            result = film.move.finish
+            CALL_REFUSED = Call.None
+          check failureOfLater() == expected
+
 
   test "a file past those that the library holds open is named":
     when not defined(windows): skip()  # Other libraries leave that bound to system, which names it.
