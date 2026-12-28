@@ -665,25 +665,38 @@ quit(readFile("exit.txt").strip.parseInt)
 
 
   test "build for Windows adds packages of its own verb, and selects project that carries it":
-    # Domain: driver with both verbs, and one with `system` alone, each asked both ways.
+    # Domain: driver with both verbs, with each one alone, and one whose verb for Windows fails.
     let root = createTempDir("delegations_", "_windows")
     defer: removeDir(root)
     const
       both = CONTRIBUTOR & "/ronri/both"
       one = CONTRIBUTOR & "/ronri/one"
+      other = CONTRIBUTOR & "/ronri/other"
+      fails = CONTRIBUTOR & "/ronri/fails"
       system = "import std/os\ncase paramStr(1)\nof \"" & VERB_SYSTEM & "\": echo \"curl\"\n"
       windows = "of \"" & VERB_SYSTEM_WINDOWS & "\": echo \"curl\\nbinutils\"\n"
     let tree = @[
       entry(both & "/" & FILE_DRIVER, system & windows & "else: quit(2)\n"),
       entry(one & "/" & FILE_DRIVER, system & "else: quit(2)\n"),
+      entry(
+        other & "/" & FILE_DRIVER,
+        "import std/os\ncase paramStr(1)\n" & windows & "else: quit(2)\n",
+      ),
+      entry(
+        fails & "/" & FILE_DRIVER,
+        system & "of \"" & VERB_SYSTEM_WINDOWS & "\": quit(1)\nelse: quit(2)\n",
+      ),
     ]
     for e in tree: root.writeInto(e.path, e.content)
     for (directory, is_windows, packages) in {
-      both: (false, @["curl"]), both: (true, @["binutils", "curl"]), one: (true, @["curl"])
+      both: (false, @["curl"]), both: (true, @["binutils", "curl"]), one: (true, @["curl"]),
+      other: (true, @["binutils", "curl"]),
     }.mapIt((it[0], it[1][0], it[1][1])):
       let read = packagesProject(root, tree, directory, is_windows)
       check read.packages == packages  # package named twice is asked for once
       check read.failed.len == 0
+    let failing = packagesProject(root, tree, fails, is_windows = true)
+    check failing.failed.mapIt(it.path) == @[fails & "/" & FILE_DRIVER]  # so verb exits 1 (#934)
     let jobs = @[Job(directory: both, pin: PIN), Job(directory: one, pin: PIN)]
     check tree.carryingOnly(jobs, VERB_SYSTEM_WINDOWS).mapIt(it.directory) == @[both]
 
