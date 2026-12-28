@@ -564,7 +564,9 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
 
 | papri | tcini | le se jarco | le datnyvei ne'i `build/` |
 | --- | --- | --- | --- |
-| [ricyso'o: Lojban trees](https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4) | home | le tricu be ro jufra poi lo prenu cu ciska ke'a bau la lojban. | tree.html |
+| [ricyso'o: Lojban trees][tricu] | home | le tricu be ro lojbo jufra poi se ciska | tree.html |
+
+[tricu]: https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4
 
 ni'o le vi selgu'a cu ponse pa papri po'o
   .i se ki'u bo ri cfari papri to `GUIDE.md` toi
