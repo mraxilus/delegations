@@ -341,7 +341,8 @@ One more turn of a loop then fails the test, with a line for each count that ros
   name. Guard refuses counts of another build. Do so too where a new tallier holds more counts, as
   your compiler then says. Then read the difference in git.
 - **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
-  second thread, or an exit code.
+  second thread, or an exit code. Nim drops a routine that your program names nowhere, so Guard
+  cannot know of that one.
 - **`--flags:"-d:danger"`** adds flags to those of Guard.
 
 ### The acts of a page
@@ -380,17 +381,26 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 | Count | What it holds, while the marked routine runs |
 | --- | --- |
 | `Calls`, `CallsInside` | calls of the routine itself, and of each function of a script |
-| `Words` | names and numbers of the script that ran, each as often as it ran |
+| `Words` | names and numbers of the script that ran; each turn of a loop adds those of its body |
 | `WordsFirst` | words of the first call |
 | `WordsMiddle`, `WordsMost` | words of the middle later call, and of the dearest one |
 | `Copies` | values that Nim copied |
 | `Nodes` | elements and texts that the browser made |
 | `Styles`, `Layouts` | times that the browser worked out styles, and laid the page out |
 
-- **Each count is the same in each fresh browser**, so none takes a band.
+- **Each count is the same in each fresh browser**, so none takes a band. A number that your page
+  draws from `crypto` can still move one.
+- **The head of a loop counts once each time that the loop starts.** So a loop with no body shows no
+  turn, as `while (list[++index] !== 9);`.
 - **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of
   their time, and each animation frame that the page asked for runs once at the end. So a page that
   waits for its first frame needs a `passTime` before the first probe.
+- **The first probe waits until the page has loaded each file that it asks for by itself.** What the
+  page does after a timer or a frame waits for your `passTime`.
+- **An error stops Guard.** It can be an error that no code of the page catches, a script or a style
+  that does not come, or a page that leaves for another one.
+- **A script that never ends stops Guard too**, once the browser has told nothing for 120 seconds.
+  `seconds` of `Host` changes that.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
 - **An event of a script types no letter.** So a probe of a key writes the text itself, and sends

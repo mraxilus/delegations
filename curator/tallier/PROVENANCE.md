@@ -726,10 +726,21 @@ counts read between two commands to the browser, as a frame can run between them
 - Rejected: `Profiler.getBestEffortCoverage`, which sets nothing back. It gives calls, and no
   stretch inside a routine.
 
-**The work of a script is counted in words: names and numbers, each as often as it ran.** The engine
-tells how often each stretch of a script ran, and no instruction. A loop with one turn more calls
-nothing, so calls alone miss it.
+**The work of a script is counted in words, which are its names and numbers.** The engine tells how
+often each stretch of a script ran, and no instruction. Each word counts as often as the shortest
+stretch around it. A loop with one turn more calls nothing, so calls alone miss it.
 
+- Cost: the engine counts the body of a loop, and neither its condition nor its step. So each of
+  those counts once for each start of the loop, and a loop with no body shows no turn.
+- **`words.nim` reads strings, templates, patterns and comments as a compiler does.** A script that
+  was made small stands on one line. There, a pattern with a quote, or a template with `//`, would
+  hide the rest. The first version of this module took a slash as a sign, and hid 40 to 90% of the
+  words of five such scripts (review, 2026-12-27).
+- Verified by hand against the parser `acorn`, 2026-12-27: 7,100 of 7,102 scripts from packages of
+  Node give the same places, over 16.7 million words. The other two are one file that is not UTF-8,
+  which stands there twice.
+- Cost: a slash after `}` opens a pattern, though a value can end there. None of those scripts shows
+  that.
 - Rejected: lines. A bundle that was made small stands on one line.
 - Rejected: the sum of what each stretch ran. The engine joins two stretches that ran alike. So a
   branch that runs less often splits one, and would read as more work.
@@ -738,6 +749,10 @@ nothing, so calls alone miss it.
 **These things stand still, so that each fresh browser gives the same counts:**
 
 - **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
+  The browser holds its own time too, so `Temporal` and the stamp of an event stand still.
+- **What the page does by itself as it opens.** Guard waits until each file came and each message
+  went, before the first call. Without that, a page that asks for a script after it loaded read 19
+  words in 5 of 12 browsers, and 316 in 7.
 - **The tiers of the engine that optimise** (Article VII.11). They put one routine into another, and
   its count then stops.
 - **Garbage**, which the engine collects before each call, with room for 512 MB more. Without the
@@ -745,7 +760,8 @@ nothing, so calls alone miss it.
   room, a call that made 6,000 nodes read 4,535.
 - **Layout**, which the page brings up to date before and after each call. Without that, one call of
   15 read a layout more, since the browser drew while the page was stopped.
-- **The start of random numbers**, the language, the zone of time and the window.
+- **The start of random numbers**, the language, the zone of time and the window. The language comes
+  by the environment, since the browser puts that over its option `--lang`.
 
 A layout that the work leaves to the browser so counts in that work. The page would else pay for it
 later, and nobody would see it.
@@ -757,6 +773,15 @@ later, and nobody would see it.
 - Cost: a promise, a message, an observer, a `Worker` and a frame inside the page run outside each
   call.
 - Cost: nobody names the compiler of a script that the page ships. Koch pins it for each project.
+- Cost: a number from `crypto` differs in each browser, so work that hangs on it moves its counts.
+
+**An error stops Guard, since a page that fails does less work, and less work is no finding.** These
+are an error that nobody catches, one in a promise, a script or a style that does not come, a page
+that leaves, a page that is gone, and a silence of 120 seconds.
+
+- An image or data that does not come stops nothing, since a page can ask for one that is not there.
+- A timer that asks for itself with no wait gets four milliseconds from the sixth on, as each
+  browser gives it. Else `passTime` would never end.
 
 **Guard speaks to the browser itself, over a pipe.** So it needs no Node, no Playwright and no port,
 and a project with a drive of any kind can call it. Rejected: a helper in TypeScript for the drives
@@ -764,14 +789,20 @@ that use Playwright. The curator asks for counts of each project from Nim, and t
 their page with no Playwright. A shell runs the browser, as it runs a compiled program, and stops it
 where its reader dies.
 
-- Verified by hand, 2026-12-27, on the built page of `curator/teacher`: 13 of its 14 planted faults
+- **The browser leads a process group of its own, and the shell kills that group.** Else a child of
+  the browser writes into the folder after the shell removed it. So 18 of 25 kills left a folder
+  behind, and now none of 30 does.
+- The shell tries ten times to remove the folder, since a child that dies can still write. With one
+  try, 1 of 60 kills left a folder. That is too rare for a test, so none holds it.
+- Cost: a guard that is killed while it compiles the probes leaves the folder of that build.
+- Verified by hand, 2026-12-28, on the built page of `curator/teacher`: 13 of its 14 planted faults
   fail the guard, on each of its three pictures. The page with no fault passes. `Blurred` alone
   escapes, since the process of the graphics does that work.
 - Verified by hand there: three browsers at once gave the same counts over 153 calls. One count of
-  its frames and turns takes 3.5 to 4.8 s, with the build of the probes.
+  its frames and turns takes 3.3 to 4.7 s, with the build of the probes.
 - Verified by driven check in Chromium: seven planted faults, each named by the counts that it
   raises. One of them slows one frame of ten. The drive also holds the laws of the clock, each
-  refusal, and a guard that is killed.
+  refusal, eight pages that fail, and a guard that is killed or interrupted.
 - Verified by `test_words.nim`: the count of words over 400 scripts drawn at random, against a count
   that walks each sign.
 - Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.
@@ -794,7 +825,10 @@ The suite in `tests/browser/` needs Chromium, so the drive runs it, and not `koc
 **Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.
 The code that fourteen of them touched was needless, and is gone. On 2026-12-27, 54 more stood in
-both halves of Guard: 52 turn a test red, and two change no figure.
+both halves of Guard: 52 turn a test red, and two change no figure. A review then found more
+than ten that no test caught, so each of those now has a test, or its code is gone. On 2026-12-28,
+64 stood in the half for pages, and 63 turn a test red. The last one takes the repeat from the
+removal of a folder.
 
 ## Toolchain
 
