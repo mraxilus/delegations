@@ -1055,21 +1055,31 @@ anchor at 23.5 µs and the loaded pick at 7.4 ms, each over its bound. That is l
 |-------|-------|--------|-----------|-------|
 | Still frame, median | 2.1 ms | | 0.7 to 1.4 | |
 | Still frame, nine in ten | 3.2 ms | | 1.0 to 2.1 | |
+| Moving frame, nine in ten | 7.5 ms | | 1.2 to 1.3 | budget |
 | Moving frame, median | 3 ms | | 1.3 to 2.0 | |
 | Hover pick | 2.6 ms | 0.1 | 0.2 to 1.7 | 7.1 |
 | Anchor lookup | 15 µs | 5.0 | 3.0 to 10.0 | 280 |
 | Marker and its pulse, worst kind | 2.5 ms | 0.38 | 0.28 to 1.66 | 3.2, budget |
+| Moving grid, nine in ten | 40 ms | | 6.2 to 6.9 | budget |
 | Moving grid, median | 26 ms | 4.3 | 5.4 to 17.1 | 26.1, budget |
 | CPU emit, median | 2 ms | 0.3 | 0.3 to 1.3 | 6.3 |
 | Edit past the timeline capacity, at 5,038 | 9.6 ms | 1.7 | 1.7 to 6.4 | |
 | Frame after an edit, at 5,038 | 31 ms | | 8.4 to 20.2 | |
 | Hover pick, at 5,038 | 7.2 ms | 1.9 | 1.2 to 4.8 | |
+| Page opened, to the end of its first frame | 4,000 ms | | 656 to 695 | budget |
+| Largest demo loaded, slowest of 3 | 890 ms | | 144 to 156 | budget |
 
 The marker fault read 3.2 ms against 1.2 ms repaired, both with each outline shaped twice, so it
 costs 2.7 times the repair. The repair alone read 0.28 to 1.66 ms across delegates, a spread of
 almost 6 times. So the fault reads inside the spread of unchanged code, and its bound is a budget.
 The moving grid fault reads over its bound by 0.1 ms only, inside the spread of unchanged code, so
 its bound is a budget too.
+
+**Four bounds are 5.7 times their slowest reading, and are budgets.** They are the two at nine
+frames in ten that move, the page opened and the largest demo loaded. Their readings are from 20
+runs on one fast delegate with nothing else running, on 2026-12-28. That delegate reads the median
+of the moving grid at 4.1 to 4.5 ms, and the slowest one read 17.1, which is 3.8 times. So each
+bound takes that factor beside the 1.5. The cost: a slowdown under 5.7 times passes there.
 
 **A fault that reads close to its speed bound is pinned by a count too.** A count reads the same on
 every machine, and load never moves it. The marker suite counts the points that each marker reads
