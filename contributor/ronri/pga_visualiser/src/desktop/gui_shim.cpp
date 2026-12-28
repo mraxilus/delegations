@@ -1684,12 +1684,18 @@ bool guiIsFocusWithin(float top, float bottom) {
 // Hand keyboard to next field drawn, as `/` does to search of objects.
 void guiFocusNext() { ImGui::SetKeyboardFocusHere(0); }
 
+// Ask Dear ImGui what lies under pointer, whatever it is busy with.
+//   It says that nothing does while button is held on item, and while key has moved its focus.
+//     Words beside control would then come back, since pointer seemed to have left it.
+static const ImGuiHoveredFlags HOVERED_ALWAYS =
+  ImGuiHoveredFlags_AllowWhenBlockedByActiveItem | ImGuiHoveredFlags_NoNavOverride;
+
 // Tell whether pointer is over box, with nothing between them.
 bool guiOver(float x, float y, float width, float height) {
   if (guiIsTouched()) return false;
   const ImRect box(ImVec2(x, y), ImVec2(x + width, y + height));
   return ImGui::IsMouseHoveringRect(box.Min, box.Max) && ImGui::ItemAdd(box, 0) &&
-    ImGui::IsItemHovered();
+    ImGui::IsItemHovered(HOVERED_ALWAYS);
 }
 
 // Tell whether pointer has rested over box for as long as words beside it wait.
@@ -1698,7 +1704,8 @@ bool guiRested(float x, float y, float width, float height) {
   if (guiIsTouched()) return false;
   const ImRect box(ImVec2(x, y), ImVec2(x + width, y + height));
   if (!ImGui::IsMouseHoveringRect(box.Min, box.Max)) return false;
-  return ImGui::ItemAdd(box, 0) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
+  return ImGui::ItemAdd(box, 0) &&
+    ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal | HOVERED_ALWAYS);
 }
 
 // Report where pointer is, in pixels of window.
