@@ -366,9 +366,9 @@ proc runDrive(): int =
   var is_passed = true
   for mode in ["recordings", "quick", "refused"]:
     if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, [FLAG_SOUND]): is_passed = false
-  for mode in ["microphone", "first", "cleared", "lost", "missing"]:
+  for mode in ["microphone", "first", "cleared", "lost", "missing", "asked"]:
     let
-      root = if mode == "missing": DIRECTORY_MISSING else: DIRECTORY_PAGE
+      root = if mode in ["missing", "asked"]: DIRECTORY_MISSING else: DIRECTORY_PAGE
       ending = if mode == "cleared": "" else: "%noloop"  # Microphone goes on while suite clears.
       flags = @FLAGS_MICROPHONE & @[microphone & ending]
     if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, flags, root): is_passed = false

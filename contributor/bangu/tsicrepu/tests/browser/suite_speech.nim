@@ -14,6 +14,7 @@
 ##   | `lost`       | microphone breaks as it opens, and later as it hears                      |
 ##   | `refused`    | browser has no microphone, and file holds no audio                        |
 ##   | `missing`    | server lacks model, while microphone works                                |
+##   | `asked`      | server lacks model, which page learns while browser asks for microphone   |
 ##   | `stretched`  | words of page are longer and in brackets, in window of `data-width`       |
 ##   |--------------|---------------------------------------------------------------------------|
 ##
@@ -43,7 +44,8 @@ const  #  Fix what each mode reads, and what it expects.
   ADDRESS_RECORDINGS = "/drive/"  ## Fix address of what archive of recordings holds.
   PREFIX_PHRASES = "Jbo-"  ## Fix how name of each recording of phrase starts.
   SPOKEN = "Jbo-xu_do_se_glibau,jbobau.ogg"  ## Name recording that false microphone plays.
-  RIGHT_LEAST = 70  ## Fix least right sounds of 87 in phrases; 74 came at each pace.
+  RIGHT_LEAST = 70
+    ## Fix least right sounds of 87 in phrases; 74 came at pace `Steady`, and 77 at `Quick`.
   WRONG_MOST = 2  ## Fix most wrong sounds there; none came.
   RIGHT_LEAST_LIVE = 11
     ## Fix least right sounds of `SPOKEN` from microphone; 13 to 16 of 18 came, as pieces of audio
@@ -128,8 +130,13 @@ proc checkPlayed() {.async.} =
   quieten(SHARE_QUIET)
   watchPlayed()
   await loadRecording(ADDRESS_RECORDINGS & SPOKEN)
+  let count_said = wordsSaid().len
   for _ in 1..2: await hear(SPOKEN)  # Second one holds same syllables, later.
-  let count = count(".leaf") div 2
+  let
+    count = count(".leaf") div 2
+    steps = wordsSaid()[count_said..^1].filterIt(($it).startsWith("Hearing"))
+  expectThat steps.len > 0 and steps[0 ..< steps.len div 2] == steps[steps.len div 2 .. ^1],
+      "status counts each recording from its own start; got `" & steps.mapIt($it).join("`, `") & "`"
   var spans: seq[seq[float]]  # Seconds where each syllable of first one starts and ends.
   for at in 0 ..< 2 * count:
     discard DOCUMENT.querySelectorAll(cstring(".leaf"))[at].click()
@@ -266,6 +273,7 @@ proc runRecordings() {.async.} =
   forcePace(false)
   watchPage()
   expectThat "copy-text".isShown and byId("copy-text").disabled.to(bool), "nothing to copy yet"
+  expectThat byId("clear").disabled.to(bool), "nothing to clear yet"
   press("p", "KeyP", has_alt = true)
   expectThat "times".isShown, "Alt+P opens times"
   expectThat "times-blank".isShown, "times say that none came yet"
@@ -331,6 +339,7 @@ proc runRecordings() {.async.} =
   discard byId("clear").click()
   expectThat text("heard") == "" and "blank".isShown, "page is empty again"
   expectThat byId("copy-nif").disabled.to(bool), "nothing to copy any more"
+  expectThat byId("clear").disabled.to(bool), "nothing to clear any more"
   expectThat kindAsked() == ord(AskKind.Drop), "worker hears no more of it"
   expectThat Message.StateReady.isSaid, "page is ready for next speech"
   await checkPlayed()
@@ -357,10 +366,12 @@ proc readLive(before = "", count_before = 0) {.async.} =
 
 
 proc expectBudget() =
-  ## Hold budget of slowest live syllable, which panel of times gives first.
-  let slowest = text("times-delay").splitWhitespace.filterIt(it[0] in Digits)[0].parseFloat
-  expectThat slowest <= SECONDS_DELAY_MOST,
-      "slowest syllable keeps budget; got `" & $slowest & "` s"
+  ## Hold that panel of times gives slowest live syllable first, and hold budget of that one.
+  let delays = text("times-delay").splitWhitespace.filterIt(it[0] in Digits).mapIt(it.parseFloat)
+  expectThat delays.len == 2 and delays[0] >= delays[1],
+      "slowest syllable stands before middle one; got `" & text("times-delay") & "`"
+  expectThat delays[0] <= SECONDS_DELAY_MOST,
+      "slowest syllable keeps budget; got `" & $delays[0] & "` s"
 
 
 proc runMicrophone() {.async.} =
@@ -409,23 +420,46 @@ proc runCleared() {.async.} =
   discard byId("listen").click()
   await waitFor(proc (): bool = Message.StateDone.isSaid)
 
-  # Listen while recordings are still heard: speech that waits for them comes late by no fault.
+  # Clear recording that browser still reads, then listen: speech waits for nothing dropped.
+  discard byId("clear").click()
+  holdDecode()
+  await giveFile(ADDRESS_RECORDINGS & SPOKEN, SPOKEN)
+  expectThat Message.StateReading.isSaid, "page says that browser reads recording"
+  expectThat not byId("clear").disabled.to(bool), "person can drop it before its first syllable"
+  discard byId("clear").click()
+  expectThat Message.StateReady.isSaid and byId("clear").disabled.to(bool), "page holds nothing"
+  discard byId("listen").click()
+  await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE)
+  releaseDecode()
+  discard byId("listen").click()
+  await waitFor(proc (): bool = Message.StateDone.isSaid)
+
+  # Listen while recordings are still read: microphone waits for them.
   discard byId("clear").click()
   discard byId("times-open").click()
   holdDecode()
-  watchResumed()
+  let count_tracks = countTracks()
   for _ in 1..RECORDINGS_QUEUED: await giveFile(ADDRESS_RECORDINGS & SPOKEN, SPOKEN)
   discard byId("listen").click()
-  await waitFor(proc (): bool = countResumed() == 1)
+  await waitFor(proc (): bool = countDecoded() == RECORDINGS_QUEUED - 1)
   await nextFrame()
-  expectThat text("listen") == Message.SpeechListen.words, "microphone waits for recordings"
+  expectThat text("listen") == Message.SpeechListen.words and countTracks() == count_tracks,
+      "microphone is off while recordings are read"
   releaseDecode()
+
+  # Hear them, then speech that waited for them, which comes late by no fault.
   await waitFor(proc (): bool = "times-delay".isShown)
   await waitFor(proc (): bool = count("br ~ br ~ .leaf") >= LEAVES_LIVE)
   expectThat Message.StateListening.isSaid, "page still listens"
   expectThat text("heard").toUpperAscii.count("GLI") >= RECORDINGS_QUEUED + 1,
       "each recording is heard"
   expectBudget()
+
+  # Stop, and hear recording alone, which has no delay.
+  discard byId("listen").click()
+  discard byId("clear").click()
+  await hear(SPOKEN)
+  expectThat "times-rows".isShown and not "times-delay".isShown, "page forgot delay with speech"
 
 
 proc runFirst() {.async.} =
@@ -449,8 +483,25 @@ proc runLost() {.async.} =
   await waitFor(proc (): bool = Message.StateNoAudio.isSaid)
   expectThat text("heard") == heard, "speech stays where file holds no audio"
 
-  # Card plays while microphone hears, and page must not hear that.
+  # File that holds no audio comes behind recording, which page still hears.
+  let count_before = count(".leaf")
+  await giveFile(ADDRESS_RECORDINGS & SPOKEN, SPOKEN)
+  await giveFile(ADDRESS_RECORDINGS & "CREDITS.md", "CREDITS.md")
+  await waitFor(proc (): bool = count(".leaf") == 2 * count_before)
+  await nextFrame()
+  expectThat Message.StateNoAudio.isSaid, "page still says what file lacked; got `" &
+      text("status") & "`"
+
+  # Microphone ends before page hears it.
   breakTap(false)
+  breakTracks(true)
+  discard byId("listen").click()
+  await waitFor(proc (): bool = Message.StateNoMicrophone.isSaid)
+  expectThat text("listen") == Message.SpeechListen.words and countLive() == 0,
+      "page listens to no microphone that ended"
+  breakTracks(false)
+
+  # Card plays while microphone hears, and page must not hear that.
   watchPlayed()
   watchPage()
   discard byId("listen").click()
@@ -494,6 +545,19 @@ proc runMissing() {.async.} =
     await waitFor(proc (): bool = Message.StateNoModel.isSaid)
 
 
+proc runAsked() {.async.} =
+  ## Hold that page keeps no microphone that person allows once model failed.
+  watchTracks()
+  holdMicrophone()
+  await giveFile(ADDRESS_RECORDINGS & SPOKEN, SPOKEN)
+  discard byId("listen").click()
+  await waitFor(proc (): bool = countHeld() == 1 and Message.StateNoModel.isSaid)
+  releaseMicrophone()
+  await waitFor(proc (): bool = countTracks() == 1 and countLive() == 0)
+  expectThat text("listen") == Message.SpeechListen.words, "page does not listen"
+  expectThat Message.StateNoModel.isSaid, "page still says that model does not work"
+
+
 proc runStretched() {.async.} =
   ## Hold that each word shown comes from table, and that none leaves its box or window.
   let width = $DOCUMENT.body.getAttribute(cstring("data-width")).to(cstring)
@@ -527,6 +591,7 @@ proc run() {.async.} =
   of "lost": await runLost()
   of "refused": await runRefused()
   of "missing": await runMissing()
+  of "asked": await runAsked()
   of "stretched": await runStretched()
   else: expectThat false, "mode has suite; got `" & mode & "`"
   report "Mode `" & mode & "` ended with `" & $countFailures() & "` failures."

@@ -211,19 +211,20 @@ proc quieten*(share: float) {.importjs: """(share => {
 proc holdDecode*() {.importjs: """(() => {
   const own = OfflineAudioContext.prototype, decode = own.decodeAudioData;
   const released = new Promise(done => { window.release_decode = done; });
-  let count = 0;
-  window.count_decoded = 0;
+  let count = 0, count_given = 0;
+  window.count_decoded = () => count_given;
   own.decodeAudioData = async function (...rest) {
     const is_held = count++ === 0, audio = await decode.apply(this, rest);
     if (is_held) await released;
-    window.count_decoded++;
+    count_given++;
     return audio;
   };
 })()""".}
   ## Let browser hold next recording back once it is decoded, until `releaseDecode`.
+  ##   Each call counts anew, since it wraps probe of call before it.
 proc releaseDecode*() {.importjs: "window.release_decode()@".}
   ## Give page recording that `holdDecode` held back.
-proc countDecoded*(): int {.importjs: "window.count_decoded@".}
+proc countDecoded*(): int {.importjs: "window.count_decoded()@".}
   ## Count recordings that page got since `holdDecode`.
 
 
@@ -277,14 +278,27 @@ proc delayResume*() {.importjs: """(() => {
   };
 })()""".}
   ## Let audio run for 0.3 s before browser says that it does.
-proc watchResumed*() {.importjs: """(() => {
-  const resume = AudioContext.prototype.resume;
-  window.count_resumed = 0;
-  AudioContext.prototype.resume = async function () {
-    await resume.call(this);
-    window.count_resumed++;
+proc breakTracks*(is_broken: bool) {.importjs: """(is_broken => {
+  const own = AudioContext.prototype;
+  window.resume_own ??= own.resume;
+  own.resume = !is_broken ? window.resume_own : async function () {
+    window.tracks_seen.forEach(track => track.stop());
+    await window.resume_own.call(this);
+  };
+})(#)""".}
+  ## Let each track end before browser says that audio runs, as cable that person pulls then.
+proc holdMicrophone*() {.importjs: """(() => {
+  const media = navigator.mediaDevices, open = media.getUserMedia.bind(media);
+  const released = new Promise(done => { window.release_microphone = done; });
+  window.count_held = 0;
+  media.getUserMedia = async wanted => {
+    window.count_held++;
+    await released;
+    return open(wanted);
   };
 })()""".}
-  ## Count each microphone that browser made ready from now on.
-proc countResumed*(): int {.importjs: "window.count_resumed@".}
-  ## Give count of `watchResumed`.
+  ## Let browser ask person for microphone, who answers nothing until `releaseMicrophone`.
+proc countHeld*(): int {.importjs: "window.count_held@".}
+  ## Count how often page asked for microphone since `holdMicrophone`.
+proc releaseMicrophone*() {.importjs: "window.release_microphone()@".}
+  ## Let person allow microphone that `holdMicrophone` held back.
