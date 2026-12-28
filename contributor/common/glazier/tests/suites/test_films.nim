@@ -290,7 +290,7 @@ suite "Internal: Refusal":
             check writeFilm("/dev/full", side, frames) == some(OSErrorCode(ENOSPC))
 
 
-  test "a file that the system cuts at any byte is no whole file":
+  test "a disk that refuses at any byte leaves the old file":
     when not defined(linux): skip()  # Limit on size of file is that of Linux here.
     else:
       withFolder folder:
@@ -302,14 +302,16 @@ suite "Internal: Refusal":
           var cuts = toSeq(0..60) & toSeq(whole-8 ..< whole)
           for _ in 1..CUTS: cuts.add rand(0 ..< whole)
           for cut in cuts:
+            path.writeFile "old file"
             bounded(cut, is_lifted = false):
               check writeFilm(path, 150, frames) == some(OSErrorCode(EFBIG))
-            check path.getFileSize <= cut
+            check path.readFile == "old file"
+            check toSeq(walkDir(folder)).len == 1
           bounded(whole, is_lifted = false):
             check writeFilm(path, 150, frames).isNone
 
 
-  test "a file with a hole is no whole file, though the system took each later byte":
+  test "a file with a hole takes no place, though the system took each later byte":
     when not defined(linux): skip()  # Limit on size of file is that of Linux here.
     else:
       withFolder folder:
@@ -319,6 +321,7 @@ suite "Internal: Refusal":
           for cut in [0, 1, 8, 40, 100]:
             bounded(cut, is_lifted = true):
               check writeFilm(path, 150, frames) == some(OSErrorCode(EFBIG))
+            check toSeq(walkDir(folder)).len == 0
 
 
   test "a path that cannot be written is named, and nothing is made":
@@ -408,14 +411,15 @@ suite "Internal: Refusal":
       refuse()
 
 
-  test "a film that nobody finished says so to its reader":
+  test "the old file stands until the film ends, and after a film that nobody finished":
     withFolder folder:
       let path = folder / "film.png"
       proc leave() =
         ## Begin film, and never finish it.
         var film = initFilm(path, 1, 1)
         for _ in 1..3: film.add([0'u32], HOLD)
+        check path.readFile == "old file"
+      path.writeFile "old file"
       leave()
-      let file = cast[seq[uint8]](path.readFile)
-      check file[41..44] == [0'u8, 0, 0, 1]  # 11.3.6.1: count differs from 3, which is error.
-      check file[^8..^5] != cast[seq[uint8]]("IEND")  # 5.6
+      check path.readFile == "old file"
+      check toSeq(walkDir(folder)).len == 1

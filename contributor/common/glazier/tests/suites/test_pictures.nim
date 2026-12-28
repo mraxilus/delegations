@@ -157,7 +157,7 @@ suite "Internal: Refusal":
           check failure == some(OSErrorCode(ENOSPC))
 
 
-  test "a file that the system cuts at any byte is no whole file":
+  test "a disk that refuses at any byte leaves the old file":
     when not defined(linux): skip()  # Limit on size of file is that of Linux here.
     else:
       withFolder folder:
@@ -169,14 +169,16 @@ suite "Internal: Refusal":
           var cuts = toSeq(0..7) & toSeq(whole-8 ..< whole)
           for _ in 1..CUTS: cuts.add rand(0 ..< whole)
           for cut in cuts:
+            path.writeFile "old file"
             bounded(cut, is_lifted = false):
               check writePng(path, 150, 100, pixels) == some(OSErrorCode(EFBIG))
-            check path.getFileSize <= cut
+            check path.readFile == "old file"
+            check toSeq(walkDir(folder)).len == 1
           bounded(whole, is_lifted = false):
             check writePng(path, 150, 100, pixels).isNone
 
 
-  test "a file with a hole is no whole file, though the system took each later byte":
+  test "a file with a hole takes no place, though the system took each later byte":
     when not defined(linux): skip()  # Limit on size of file is that of Linux here.
     else:
       withFolder folder:
@@ -186,6 +188,7 @@ suite "Internal: Refusal":
           for cut in [0, 1, 8, 100]:
             bounded(cut, is_lifted = true):
               check writePng(path, 150, 100, pixels) == some(OSErrorCode(EFBIG))
+            check toSeq(walkDir(folder)).len == 0
 
 
   test "a path that cannot be written is named, and nothing is made":

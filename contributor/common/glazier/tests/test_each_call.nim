@@ -16,10 +16,10 @@ when compileOption("profiler"):
 import std/unittest
 
 when defined(linux):
-  import std/[options, os, oserrors, sequtils, strutils]
+  import std/[options, os, oserrors, sequtils, strutils, times]
   from std/posix import EIO, errno, fork, waitpid, exitnow, WEXITSTATUS, WIFEXITED
 
-  import ../src/glazier/saves
+  import ../src/glazier
   import ./suites/fixtures
 
 
@@ -34,10 +34,14 @@ when defined(linux):
       Linked,  ## Mark link to file, which copy goes over too.
       Dangling  ## Mark link that names nothing.
 
+    Maker {.pure.} = enum  ## Define what is saved.
+      Bytes, Picture, Film
+
   const  #  Fix samples.
     LENGTHS = [0, 5, 70_000, 200_000]
       ## Set lengths of old file: none, less than each new one, and more than one or each.
     LENGTH_NEW = 100_000  ## Set length of bytes saved, past one piece of copy.
+    SIDE = 180  ## Set side of picture of noise, whose file is past one piece too.
     CALLS_MOST = 1000  ## Bound calls of one save, so test ends where save never does.
     CALLS_LEAST = 8  ## Set floor for calls of one save, so test that counts none fails.
     DIED = 77  ## Name status of child that died at its call.
@@ -115,15 +119,24 @@ when defined(linux):
 
   #[ Saves ]#
 
-  let NEW = repeat('n', LENGTH_NEW)
+  let
+    NEW = repeat('n', LENGTH_NEW)
+    NOISE = Look.Noise.sample(SIDE, SIDE).bytes
 
 
-  proc make(path: string): Option[OSErrorCode] =
-    ## Save one file at path, in two parts.
-    var save = initSave(path)
-    save.add NEW.toOpenArray(0, 9)
-    save.add NEW.toOpenArray(10, NEW.high)
-    save.finish
+  proc make(maker: Maker, path: string): Option[OSErrorCode] =
+    ## Save one file of that kind at path.
+    case maker
+    of Maker.Bytes:
+      var save = initSave(path)
+      save.add NEW.toOpenArray(0, 9)
+      save.add NEW.toOpenArray(10, NEW.high)
+      save.finish
+    of Maker.Picture: writePng(path, SIDE, SIDE, NOISE)
+    of Maker.Film:
+      var film = initFilm(path, SIDE, SIDE)
+      for _ in 1..2: film.add(NOISE, initDuration(milliseconds = 80))
+      film.finish
 
 
   proc prepare(folder: string; place: Place; length: int) =
@@ -143,12 +156,13 @@ when defined(linux):
     of Place.Dangling: createSymlink(folder / "other", folder / "path")
 
 
-  iterator samples(): tuple[place: Place, length: int] =
-    ## Walk each place with each length of old file.
-    for place in Place:
-      for length in LENGTHS:
-        if place in {Place.Free, Place.Dangling} and length > 0: continue
-        yield (place, length)
+  iterator samples(): tuple[place: Place, length: int, maker: Maker] =
+    ## Walk each place with each length of old file, and each kind of new one.
+    for maker in Maker:
+      for place in Place:
+        for length in LENGTHS:
+          if place in {Place.Free, Place.Dangling} and length > 0: continue
+          yield (place, length, maker)
 
 
   proc read(path: string): Option[string] =
@@ -169,10 +183,10 @@ suite "Internal: Each call":
         let
           folder = folder_whole / "in"
           path = folder / "path"
-        for (place, length) in samples():
+        for (place, length, maker) in samples():
           prepare(folder, place, length)
           let old = path.read
-          check make(path).isNone
+          check make(maker, path).isNone
           let new = path.read
           check new.isSome and new != old and folder.seconds.len == 0
           let files_before = filesOpen()
@@ -180,9 +194,9 @@ suite "Internal: Each call":
           for call in 1..CALLS_MOST:
             prepare(folder, place, length)
             (BLOW, CALL_STRUCK, CALLS) = (Strike.Refusal, call, 0)
-            let failure = make(path)
+            let failure = make(maker, path)
             BLOW = Strike.None
-            checkpoint $(place, length, call, failure)
+            checkpoint $(place, length, maker, call, failure)
             check filesOpen() == files_before
             if failure.isNone: check path.read == new
             else:
@@ -204,10 +218,10 @@ suite "Internal: Each call":
         let
           folder = folder_whole / "in"
           path = folder / "path"
-        for (place, length) in samples():
+        for (place, length, maker) in samples():
           prepare(folder, place, length)
           let old = path.read
-          check make(path).isNone
+          check make(maker, path).isNone
           let new = path.read
 
           for call in 1..CALLS_MOST:
@@ -216,10 +230,10 @@ suite "Internal: Each call":
             doAssert child >= 0
             if child == 0:
               (BLOW, CALL_STRUCK, CALLS) = (Strike.Death, call, 0)
-              exitnow(if make(path).isNone: 0 else: 1)
+              exitnow(if make(maker, path).isNone: 0 else: 1)
             var status: cint
             doAssert waitpid(child, status, 0) == child
-            checkpoint $(place, length, call)
+            checkpoint $(place, length, maker, call)
             check WIFEXITED(status) and WEXITSTATUS(status) in [0, DIED]
             if place in {Place.Free, Place.Plain}: check path.read in [old, new]
             else: check path.read in [old, new] or folder.seconds == @[new.get]

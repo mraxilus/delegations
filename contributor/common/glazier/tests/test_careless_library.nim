@@ -4,8 +4,9 @@ cmd: "nim c --hints:off -d:testing $options $file"
 """
 ## Hold writers where C library drops failure of its last write, or refuses close alone.
 ##   Library of Wine 9.0 drops it at `fclose`, so small picture was lost in silence there.
-##     GNU library names full disk at both `fclose` and `fseek`, and Wine at `fseek` alone.
+##     GNU library names full disk at both `fclose` and `fseeko`, and Wine at `_fseeki64` alone.
 ##     Routines below drop it at both, which is worst that writers can meet.
+##   File system can lack what save asks for: `fsync`, and attributes of files.
 ##   Library of Windows can refuse with no error, and last error is then that of some call before.
 ##     Under Wine 9.0 it does so where disk takes part of bytes, and where 509 files are open.
 ##   Program answers for these routines itself: linker takes ones below in their place.
@@ -32,9 +33,11 @@ when defined(linux) or defined(windows):
 
 
 when defined(linux):
-  from std/posix import EDQUOT, errno
+  from std/posix import EDQUOT, EINVAL, ENOTSUP, errno
 
-  var IS_CLOSE_REFUSED = false  ## Set whether close is refused; mutable, for routine of C below.
+  var  #  Set what routines of C below do; mutable, since they alone read it.
+    IS_CLOSE_REFUSED = false  ## Set whether close is refused.
+    IS_SYSTEM_POOR = false  ## Set whether file system has neither `fsync` nor attributes.
 
   proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
     ## Give last bytes to system, and answer 0 where it took them all.
@@ -53,7 +56,7 @@ when defined(linux):
     discard fflush(file)
     fpurge(file)
 
-  proc seekCareless(file: File; at: clong; origin: cint): cint {.cdecl, exportc: "fseek".} =
+  proc seekCareless(file: File; at: clong; origin: cint): cint {.cdecl, exportc: "fseeko".} =
     ## Go to place in file, after last bytes went their way.
     file.writeCareless
     if seek(file.fileno, at, origin) < 0: -1 else: 0
@@ -63,6 +66,20 @@ when defined(linux):
     file.writeCareless
     if not IS_CLOSE_REFUSED: return 0
     errno = EDQUOT
+    -1
+
+  proc syncPoor(file: cint): cint {.cdecl, exportc: "fsync".} =
+    ## Say that file has no such step, as some network and user file systems do.
+    if not IS_SYSTEM_POOR: return 0
+    errno = EINVAL
+    -1
+
+  proc listPoor(path: cstring; names: ptr char; room: csize_t): int {.
+    cdecl, exportc: "listxattr"
+  .} =
+    ## Say that file system has no attributes, as FAT.
+    if not IS_SYSTEM_POOR: return 0
+    errno = ENOTSUP
     -1
 
 
@@ -77,7 +94,7 @@ when defined(windows):
 
   var CALL_REFUSED = Call.None  ## Name call that refuses; mutable, for routines of C below.
 
-  {.passL: "-Wl,--wrap=fwrite,--wrap=fflush,--wrap=fseek,--wrap=fclose".}
+  {.passL: "-Wl,--wrap=fwrite,--wrap=fflush,--wrap=__imp__fseeki64,--wrap=fclose".}
 
   proc writeWhole(bytes: pointer; size, count: csize_t; file: File): csize_t {.
     cdecl, importc: "__real_fwrite"
@@ -87,8 +104,10 @@ when defined(windows):
   proc flushWhole(file: File): cint {.cdecl, importc: "__real_fflush".}
     ## Give last bytes to system.
 
-  proc seekWhole(file: File; at: clong; origin: cint): cint {.cdecl, importc: "__real_fseek".}
-    ## Go to place in file.
+  var SEEK_WHOLE {.importc: "__real___imp__fseeki64".}: proc(
+    file: File; at: int64; origin: cint
+  ): cint {.cdecl.}
+    ## Go to place in file, through pointer that library of Windows gives; linker fills it.
 
   proc closeWhole(file: File): cint {.cdecl, importc: "__real_fclose".}
     ## Close file.
@@ -103,9 +122,12 @@ when defined(windows):
     ## Refuse last bytes, and name no error.
     if CALL_REFUSED == Call.Flush: -1 else: flushWhole(file)
 
-  proc seekSilent(file: File; at: clong; origin: cint): cint {.cdecl, exportc: "__wrap_fseek".} =
+  proc seekSilent(file: File; at: int64; origin: cint): cint {.cdecl.} =
     ## Refuse place, and name no error.
-    if CALL_REFUSED == Call.Seek: -1 else: seekWhole(file, at, origin)
+    if CALL_REFUSED == Call.Seek: -1 else: SEEK_WHOLE(file, at, origin)
+
+  var SEEK_LED {.exportc: "__wrap___imp__fseeki64".} = seekSilent
+    ## Lead each call to routine above, through pointer that program calls; mutable, as C has it.
 
   proc closeSilent(file: File): cint {.cdecl, exportc: "__wrap_fclose".} =
     ## Close file, then refuse, and name no error.
@@ -146,6 +168,23 @@ suite "Internal: Careless library":
           # First error is cause, so refusal at close never takes its place.
           check writePng("/dev/full", 1, 1, [0'u32]) == some(OSErrorCode(ENOSPC))
           check failureOfFilm("/dev/full", 2) == some(OSErrorCode(ENOSPC))
+        IS_CLOSE_REFUSED = false
+
+
+  test "a file system without `fsync` and attributes still takes a file, by rename":
+    when not defined(linux): skip()  # Routines above stand on Linux alone.
+    else:
+      withFolder folder:
+        let path = folder / "picture.png"
+        for is_poor in [false, true]:
+          path.writeFile "old file"
+          let id = path.getFileInfo.id
+          IS_SYSTEM_POOR = is_poor
+          let failure = writePng(path, 1, 1, [0'u32])
+          IS_SYSTEM_POOR = false
+          check failure.isNone
+          check path.readFile != "old file"
+          check path.getFileInfo.id != id  # Rename puts other file there, and copy never does.
 
 
   test "a refusal with no error is named as full disk, and never by error of call before":

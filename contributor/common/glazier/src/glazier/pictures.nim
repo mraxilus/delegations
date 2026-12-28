@@ -70,18 +70,16 @@ when not defined(js):
     ##     Or it is one `uint32`, with red in its lowest byte, then green, blue and alpha.
     ##       Canvas of page holds it so on each machine that browser runs on today.
     ##   Program stops where pixels do not fill picture, or where path holds zero byte.
-    ##   Want of memory is error of system too, and file that stood at path then stays.
-    ##   File that stood at path is gone from first byte on, also where new one is cut short.
-    ##     Cut file stays, since path can name what is not writer's to remove, as device.
+    ##   Want of memory is error of system too.
+    ##   Path then keeps file that stood there, as `finish` of `saves.nim` says.
     checkPlace(path, width, height)
     checkPixels(pixels, width, height)
 
-    # Take memory of zlib first, so file that stood at path outlives want of it.
     var
       packer: Packer
       writer: Writer
-    writer.failure = packer.begin(Chunk.Data)
-    if writer.failure.isSome: return writer.failure
+    let failure = packer.begin(Chunk.Data)
+    if failure.isSome: return failure
     writer.open(path, width, height)
 
     # Pack rows from top to foot, whichever stands first in memory.
@@ -93,8 +91,7 @@ when not defined(js):
     if writer.failure.isNone: writer.finish(packer)
     packer.drop
     writer.putChunk(Chunk.End, [])
-    writer.close
-    writer.failure
+    writer.finish
 
 else:
   proc writePng*[P: uint8 | uint32](

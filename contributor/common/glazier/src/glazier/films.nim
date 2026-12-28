@@ -62,9 +62,8 @@ when not defined(js):
 
 
   proc `=destroy`*(film: Film) =
-    ## Give back what film took, where nobody finished it too; its file then stays cut.
-    var writer = film.writer
-    writer.close
+    ## Give back what film took, where nobody finished it too; path then keeps what stood there.
+    `=destroy`(film.writer)
     free(film.kept)
 
 
@@ -104,14 +103,14 @@ when not defined(js):
   ): Film {.raises: [].} =
     ## Begin film as PNG file at path, whose frames all have that size and that order of rows.
     ##   `finish` gives error of system, one met here too.
-    ##   File that stood at path is gone from here on, unless memory for one frame is missing.
+    ##   File that stood at path stands until `finish`.
     checkPlace(path, width, height)
     result = Film(width: width, height: height, row_first: row_first)
     result.kept = cast[ptr UncheckedArray[uint8]](
       calloc(csize_t(width) * csize_t(BYTES_PIXEL), csize_t(height))
     )
     if result.kept.isNil:
-      result.writer.failure = some(OSErrorCode(MEMORY_ABSENT))
+      result.writer.fail(OSErrorCode(MEMORY_ABSENT))
       return
     result.writer.open(path, width, height)
     result.writer.putControl(FRAMES_UNFINISHED)
@@ -166,7 +165,10 @@ when not defined(js):
 
     # Pack rows, first frame as picture that viewer of pictures shows.
     var packer: Packer
-    film.writer.failure = packer.begin(if film.count == 0: Chunk.Data else: Chunk.DataFrame)
+    let failure = packer.begin(if film.count == 0: Chunk.Data else: Chunk.DataFrame)
+    if failure.isSome:
+      film.writer.fail(failure.get)
+      return
     film.writer.putChunk(Chunk.ControlFrame, control)
     for row in top..foot:
       if film.writer.failure.isSome: break
@@ -178,21 +180,21 @@ when not defined(js):
 
 
   proc finish*(film: sink Film): Option[OSErrorCode] {.raises: [].} =
-    ## End film, and give error of system where file is not whole.
+    ## Put film at its path, and give error of system where it does not stand there whole.
+    ##   Path then keeps file that stood there, as `finish` of `saves.nim` says.
     ##   Program stops where film holds no frame.
     ##   Film is gone afterwards, so build refuses `add` that follows in routine that owns film.
     ##     Film that is global, `var` parameter or part of closure needs `film.move.finish`.
     ##       Program then stops at `add` that follows.
     film.checkBegun
     var film = film
+    if film.writer.failure.isSome: return film.writer.failure
+    if film.count == 0: film.writer.drop  # Stop of program runs no `=destroy` here.
+    doAssert film.count > 0, "Film must hold one frame or more."
     film.writer.putChunk(Chunk.End, [])
     film.writer.rewind
     film.writer.putControl(film.count)
-    film.writer.close
-
-    # Stop only once file is closed, since stop of program runs no `=destroy` here.
-    doAssert film.count > 0 or film.writer.failure.isSome, "Film must hold one frame or more."
-    film.writer.failure
+    film.writer.finish
 
 else:
   const REFUSAL =
