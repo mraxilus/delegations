@@ -100,6 +100,13 @@ asks for the last bytes with `fflush` before it closes the file, and reads both 
   answers 0 on a full disk. A flat picture of 700 by 700 pixels was lost so in silence. The writer
   flushes before it goes back to the start of a film too. Wine and Linux both name a refusal there,
   so that is a guard. A true Windows machine is unmeasured.
+- **The error of a refusal can be stale on Windows.** Under Wine 9.0, no error is set where a disk
+  takes part of the bytes, or where 509 files are open. The last error then stays that of an earlier
+  call, as "file already exists", or it is empty. So the writers clear it before each call. They
+  name a refusal without one as a full disk, 112, or as too many open files, 4.
+- Rejected for that: `errno` of the C library. Under Wine it was as stale as the last error. Cost of
+  the meaning that the writers give: another cause without an error would take the same name.
+- The first error is the one that a caller reads, since it is the cause of those after it.
 - With that `close`, a full disk loses the end of a file in silence. A flat picture of 700 by 700
   pixels is lost whole so, in each of 40 colours. Its file fits the 4,096 bytes of the C library.
 - Rejected: an exception, which a caller can forget until a person meets it.
@@ -124,22 +131,27 @@ random ones between. It does so with the limit of Linux on the size of a file. A
 that limit at the first refusal, so the file has a hole and the later bytes arrive.
 
 **Three programs hold what the suite cannot reach.** `test_careless_library.nim` holds both writers
-to a C library that drops its last write, as that of Wine does. `test_zlib_memory.nim` answers for
-zlib that it finds no memory. `test_picture_page_refusal.nim` holds the words that a page reads.
+to a C library that drops its last write, or that refuses and names no error. `test_zlib_memory.nim`
+answers for zlib that it finds no memory. `test_picture_page_refusal.nim` holds the words that a
+page reads.
 
-Verified by 35 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+Verified by 45 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 each answer of the system, the order of rows and lights, and each chunk. They also cover what the
-writer gives back, and both refusals of the compiler.
+writer gives back, the words of each stop, and both refusals of the compiler. Four of them show only
+in a program for Windows, and one only in a program of 32 bits.
 
 Verified by hand in Chromium 159.0.8154.112 on 2026-12-28: it reads each of the three posters, of
 4,194,304 pixels, with no light apart from the source.
 
-**The suites also pass as a Windows program, under Wine 9.0**, verified on 2026-12-28. Tests that
-need a device or a limit of Linux skip there. The compiler was gcc 13 of mingw-w64, with these
-flags: `-d:mingw --cpu:amd64 -d:release --passL:-static`.
+**Each test program that runs also passes as a Windows program, under Wine 9.0**, verified on
+2026-12-28. Tests that need Linux skip there, and two tests of the careless library run there alone.
+The compiler was gcc 13 of mingw-w64, with `-d:mingw --cpu:amd64 -d:release --passL:-static`.
+`test_zlib_memory.nim` takes no `-static`, because it answers for zlib itself. The runner has no
+Wine, so these runs are by hand.
 
-- By hand, a disk of 64 KiB there names error 112 for each picture and film that does not fit. A
-  missing folder names error 3.
+- By hand, a disk there with 0 to 60 KiB free names error 112 for each picture and film that does
+  not fit. A missing folder names error 3.
+- They also pass as a program of 32 bits on Linux, with and without the checks of Nim.
 - **Unverified:** a true Windows machine, and macOS.
 
 ## Films
@@ -206,7 +218,7 @@ of the specification. It reads 200 random films, each written four ways, and all
 equal. The refusals are held as those of a picture are. `test_film_late_refusal.nim` and
 `test_film_copy_refusal.nim` hold what the compiler says.
 
-Verified by 46 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+Verified by 51 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 which rows a frame brings, its time, its number and its place in the file. They also cover what a
 film gives back, and each refusal. Some show only in a film as large as a window, or in one of more
 than 256 frames, and the suite plays both.
