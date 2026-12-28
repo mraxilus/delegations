@@ -869,6 +869,26 @@ costs (Article VII.10). `koch check-files` names a project with no file of probe
 wait that such a file leaves out, so the delegate looks for each one.
 `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
 
+### How to run programs on Windows
+
+A project that gives a person a program for Windows runs it there at each change. The job
+`build-windows` of `check` builds it on Linux, and `drive-windows` then runs it on a Windows machine
+of GitHub. A project gains both jobs by three things in its `tools/build.nim`:
+
+1. **The verb `windows` builds the program** into `build/windows/<project>/`, the folder that a
+   person gets. That folder holds one `.exe`.
+2. **The same verb writes `build/windows/runs.txt`,** with one scripted run on each line. A line
+   gives settings as `NAME=value` first, and then the flags of the program. The program ends with
+   exit 0 where its run passed.
+3. **The verb `system-windows` prints the packages** that this build needs beside those of `system`,
+   one on each line. Koch finds the project by this verb, so write it last.
+   `nim r koch list-projects --all --windows` then names the project.
+
+- **The machine has no graphics card.** The software driver of Mesa stands beside the program there,
+  and gives OpenGL 4.6. So no run sees the driver of a real card.
+- **Its screen has 1024 by 768 pixels, at scale 1.** As many runs go at once as it has cores.
+- **A run that waits for a person stops after 10 min, and fails.** So a scripted run shows no box.
+
 ## How to drive a page on a simulated clock
 
 A correctness check moves time itself (Article IX.12). Install the clock of Playwright, paused,
