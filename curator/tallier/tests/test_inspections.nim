@@ -168,6 +168,14 @@ suite "Internal: Inspections":
       check inspection.find("work").share.calls == 1
 
 
+  test "trace that lost its end gives no counts":
+    # Program kills shell, as kernel does where memory ends, so nobody knows its exit code.
+    var message = ""
+    try: discard inspect(PATH_ENDED, ["work"], "-d:release -d:ended.how=alone")
+    except OSError as error: message = error.msg
+    check "Trace must hold exit code of program" in message
+
+
   test "routine that runs other program costs what callgrind counts":
     # Found by reviewer on 2026-12-25: trace held what child ran before it became that program.
     const flags = "-d:ended.how=child"
