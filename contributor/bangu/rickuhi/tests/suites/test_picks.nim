@@ -15,12 +15,15 @@ import ricysoho
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/ricysoho/lists/cmavo
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ./digests
 
 
 const  #  Bound texts, and give one word of each class.
   CHANCE = 97  ## Give each answer as much chance, where test asks for no other.
   LENGTH_MOST = 40  ## Bound bytes of text, since search grows with them.
   COUNT_PICKS_LEAST = 2500  ## Require as many repairs of corpora that model can name.
+  DIGEST_TASK = 10301591462217787059'u64
+    ## Hold words of question that figures of `PROVENANCE.md` stand for; new words need new run.
   LUT_WORDS_BY_CLASS = block:
     var lut = {"BRIVLA": "klama", "CMENE": ".djan."}.toTable
     for entry in LIST_CMAVO: lut[$entry.selmaho] = entry.word
@@ -104,7 +107,18 @@ suite "Internal: Question":
     let
       text = "mi nelci le do"
       question = text.question(text.faultsText[0])
-    for (name, _) in SCHEMA_PICK.parseJson["properties"].pairs: check "- `" & name & "`:" in question
+    for (name, _) in SCHEMA_PICK.parseJson["properties"].pairs:
+      check "- `" & name & "`:" in question
+
+
+  test "Question and form of answer are those that figures stand for":
+    let
+      question = "mi klma".question("mi klma".faultsText[0])
+      types = SCHEMA_PICK.parseJson["properties"].pairs.toSeq.mapIt((it.key, it.val["type"].getStr))
+    checkpoint $question[0 ..< question.rfind("\nBroken: ")].digest
+    check question[0 ..< question.rfind("\nBroken: ")].digest == DIGEST_TASK
+    check types == [("repair", "integer"), ("word", "string"), ("chance", "integer")]
+    check SCHEMA_PICK.parseJson["required"].to(seq[string]) == types.mapIt(it[0])
 
 
   test "Question leaves out sentence that text lacks on either side":
@@ -173,7 +187,8 @@ suite "Internal: Pick":
     let
       text = "mi nelci le do"
       fault = text.faultsText[0]
-    for chance in [1, 50, 99, 100]: check text.pick(fault, answered(2, chance = chance)).get.chance == chance
+    for chance in [1, 50, 99, 100]:
+      check text.pick(fault, answered(2, chance = chance)).get.chance == chance
 
 
   test "Answer that gives no chance picks nothing":

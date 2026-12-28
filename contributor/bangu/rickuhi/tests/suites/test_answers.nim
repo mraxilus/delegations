@@ -23,10 +23,11 @@ const  #  List numbers as model could write them, and texts that each search rea
   TEXT_PRONOUN = "la .alis. cu tavla lo ractu .i ri cmila"
 
 
-proc isPicked(number: string): bool =
-  ## Test whether answer with number of repair picks one.
+proc isPicked(number, chance: string): bool =
+  ## Test whether answer with number of repair and chance picks one.
   let fault = TEXT_BROKEN.faults(TEXT_BROKEN.readTextMarked.toNif)[0]
-  TEXT_BROKEN.pick(fault, """{"repair": $1, "word": "klama"}""" % number).isSome
+  let answer = """{"repair": $1, "word": "klama", "chance": $2}"""
+  TEXT_BROKEN.pick(fault, answer % [number, chance]).isSome
 
 
 proc countSlips(sentence, chance: string): int =
@@ -47,7 +48,7 @@ suite "Internal: Numbers of Answers":
   test "Whole number counts by its value, however model writes it":
     for form in WHOLE:
       checkpoint form
-      check (form % "1").isPicked
+      check isPicked(form % "1", form % "95")
       check countSlips(form % "1", form % "95") == 1
       check (form % "95").isReferred
 
@@ -55,7 +56,8 @@ suite "Internal: Numbers of Answers":
   test "Other number, and value of other kind, gives nothing and raises nothing":
     for form in OTHERS:
       checkpoint form
-      check not (form % "1").isPicked
+      check not isPicked(form % "1", "95")
+      check not isPicked("1", form % "95")
       check countSlips(form % "1", "95") == 0
       check countSlips("1", form % "95") == 0
       check not (form % "95").isReferred

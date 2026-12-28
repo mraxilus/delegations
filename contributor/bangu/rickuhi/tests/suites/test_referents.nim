@@ -15,6 +15,7 @@ import ricysoho/samples
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ./digests
 
 
 const  #  Fix corpora, and floors under what passes.
@@ -59,12 +60,6 @@ const  #  Fix corpora, and floors under what passes.
   DIGEST_QUESTIONS = 7836923148314140872'u64
     ## Hold questions on those texts, for which figures of `PROVENANCE.md` stand.
     ##   New words need new run.
-
-
-func digest(text: string): uint64 =
-  ## Give FNV-1a of text, so change of one byte shows.
-  result = 0xcbf29ce484222325'u64
-  for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
 
 
 func bare(text: string): seq[string] =

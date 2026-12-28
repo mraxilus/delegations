@@ -16,6 +16,7 @@ import ricysoho
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
 import ../../src/rickuhi/slips
+import ./digests
 
 
 const  #  Fix corpora, and floors under what passes.
@@ -66,12 +67,6 @@ func lines(question: string): seq[string] =
   for line in question.splitLines:
     let number = $(result.len + 1) & ". "
     if line.startsWith(number): result.add line[number.len..^1]
-
-
-func digest(text: string): uint64 =
-  ## Give FNV-1a of text, so change of one byte shows.
-  result = 0xcbf29ce484222325'u64
-  for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
 
 
 proc textsReading(): seq[string] =
