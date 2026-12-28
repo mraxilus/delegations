@@ -963,6 +963,10 @@ code keeps the telegraphic register instead (VI.5).
   Report the verification that you did: what ran, and on which build.
 - Write for a reader who did not watch. Say what changed, what it cost, what you verified and
   how, and what you left undone and why. Do not replay the order of your work.
+- Open with the answer, the news or the act. A message or a post holds no praise, no flattery and
+  no thanks to the Architect. Where an idea of the Architect has a cost or a fault, say so, with
+  its evidence. Where the Architect corrects you, say what was wrong and what you now believe, and
+  not that the Architect is right.
 - Show each change before and after, as whoever meets it sees it. Never describe what would
   happen.
   - A minor change of text takes no picture, even on a page. Give the line before and after.
