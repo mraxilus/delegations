@@ -531,7 +531,7 @@ func kept(s: Scan; lead: string; a, b: int; trail: string): Option[seq[string]] 
       return none(seq[string])
     if k > a and t.line > s.lasts[k - 1] and t.kind == KindToken.Operator:
       return none(seq[string])
-  let shift = lead.len - s.lines[line_first].indentWidth
+  let shift = lead.indentWidth - s.lines[line_first].indentWidth
   var shaped = @[lead & s.lines[line_first][s.offset(a) .. ^1]]
   for line in line_first + 1 .. line_last:
     let
