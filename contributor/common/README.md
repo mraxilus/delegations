@@ -7,4 +7,4 @@ PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`. To start one, follo
 [CONTRIBUTOR.md](../../CONTRIBUTOR.md) on branch `contributor/common/<project>/<name>`.
 
 The name of a project is a person, named by a trade: one short noun, as `tailor`. The Architect
-rules on each name (#2000).
+rules on each name, as for a curator project (#1565, #1935).

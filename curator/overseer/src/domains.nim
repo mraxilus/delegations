@@ -45,8 +45,9 @@
 import std/[options, strutils]
 
 
-type  #  Define life area, owner and parsed name of branch.
-  Domain* = object  ## Define one life area: folder slug, display name, one-line theme.
+type  #  Define domain, owner and parsed name of branch.
+  Domain* = object
+    ## Define one domain: life area of Architect, or `common`, whose projects others import.
     folder*: string  ## Name directory under `contributor/`; also branch segment.
     name*: string  ## Name domain for display; may hold characters git refs reject.
     theme*: string  ## State in one sentence what projects under it are about.
