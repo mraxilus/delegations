@@ -59,6 +59,13 @@ ni'o **le mintu bakfu cu vasru `crier` ji'a noi ralte le tarmi be lo notci be lo
   .i le judri be `crier` cu zvati `nim.cfg`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `crier.nimble` toi
 
+ni'o **le mintu bakfu cu vasru `tallier` ji'a noi kancu le nu gunka be pa cipra to `#2085` toi**
+  .i le vasru cu du `curator/tallier`
+  .i `tests/probes.nim` po'o cu cpacu ri
+  .i se ki'u bo le papri cu vasru no pagbu be ri
+  .i le judri be ri cu zvati `nim.cfg` ki'u lo nu le judri be `crier` cu go'i
+  .i le crujva cu du `Prosperity Public License 3.0.0` to `tallier.nimble` toi
+
 ni'o **le bakfu cu sabji lo mupli .e lo javni pe `CSS` .e lo cmene ro lojbo papri to `#1605` toi**
   .i `ricysoho/samples` cu vasru vo mupli poi `Architect` cuxna ke'a
   .i `ricysoho/style` cu vasru lo javni pe `CSS` ge'u .e le skari be ro klesi be lo linji
@@ -1861,6 +1868,31 @@ ni'o **`browser/suite_layers.nim` .e `browser/suite_editor.nim` cu cipra le papr
   .i le cipra cu fasnu pa roi ne'i pa gunka gi'e fasnu pa roi va'o lo nu le papri cu to'e curmi ro
       gunka
 
+ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `VII.14` .e `#2085`
+    toi**
+  .i `nim r koch check-costs` cu kancu le nu gunka gi'e fliba va'o lo nu ri cu zenba
+  .i le vi datnyvei cu kancu le jbezba po'o
+  .i `text_layers.nim` cu se fanva fi `JavaScript` po'o
+  .i se ki'u bo le cipra cu fukpi le porsi be lo nu gunka pe ci fancu pe ri
+  .i ro le re fukpi cu cmene le drata
+  .i jdima fa lo nu pa nu cenba be le porsi po'o cu cenba no klani
+  .i ji'a no da kancu le nu le papri cu pixra
+  .i ji'a cumki fa lo nu le ci fancu cu cliva `text_layers.nim`
+  .i ku'i le ci fancu cu zbasu `cstring` gi'e fukpi no tricu sepi'o `JavaScript`
+  .i ro namcu cu klani lo nu gunka pe le skami de'i `2026-12-28`
+  .i re nu kancu cu dunda le mintu namcu
+
+| Se cipra | Le se denpa | Nu gunka |
+| --- | --- | ---: |
+| `typeLetter` | pa lerfu ne'i pa ju'agri poi clani 345 lerfu | 6 367 342 |
+| `deleteLetterLong` | pa lerfu cu rinka pa srera ne'i pa clani ju'agri | 4 472 650 |
+| `findParagraphs` | lo ju'agri be pa selci'a poi clani 28 ki'o lerfu | 1 720 836 |
+| `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 718 192 |
+| `openTree` | le tricu be pa ju'agri | 1 317 288 |
+| `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 151 878 |
+| `copyGlosses` | lo valsi .e lo glico valsi be ri | 229 943 |
+| `scrollTree` | le bavla'i pagbu be le tricu | 123 896 |
+
 ni'o **`suites/test_drive.nim` cu cipra lo du'u le samtci pe `Nim` cu sisti ro pruce poi `Chromium`
     cu rinka lo nu ke'a cfari**
   .i le cipra cu pilno pa fukpi be `Chromium` be'o noi selci'a fi `shell`
@@ -2146,9 +2178,10 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
   .i le pamoi se spuda cu se benji ze'a lo temci poi jbini `111 ms` ce `765 ms` ca `dec9c50be`
   .i le pamoi se spuda cu denpa lo nu `drawnPending` cu mulno va'o lo nu ri lidne le se spuda
   .i `Architect` jdice no da
-- ny.mai **no cipra cu karbi le temci be pa danre ca ro nu cenba to `VII.14` toi**
+- ny.mai **no cipra cu karbi le nu le papri cu gunka ca ro nu cenba to `VII.14` toi**
+  .i `tests/probes.nim` cu kancu le jbezba po'o
   .i ro cipra pe le papri cu kancu po'o mu'a lo dacti poi se zbasu .e lo nu ganra
-  .i se ki'u bo pa nu cenba cu ka'e masno le nu danre gi'e fliba no cipra
+  .i se ki'u bo pa nu cenba cu ka'e masno le nu pixra gi'e fliba no cipra
   .i `curator/tallier` cu zbasu pa cipra poi kancu le nu gunka be pa papri to `#1970` .e `#2051` toi
   .i ri cu ka'e denpa le danfu be le gunka
   .i se ki'u bo le vi selgu'a cu denpa ri gi'e na zbasu pa drata
