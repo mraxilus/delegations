@@ -23,13 +23,10 @@ proc compiled(source: string, arguments: openArray[string]): int =
       $result & "`."
 
 
-proc compileJs*(source, output: string): int =
-  ## fanva pa datnyvei fi `JavaScript` sepi'o `-d:release` gi'e dunda lo famna'u pe le fanva
+proc compileJs*(source, output: string, defines: openArray[string] = []): int =
+  ## fanva pa datnyvei fi `JavaScript` sepi'o `-d:release` ta'i le samtci poi selbe'i gi'e dunda lo
+  ##     famna'u pe le fanva
   createDir(output.parentDir)
-  source.compiled(["js", "--hints:off", "-d:release", "--out:" & output])
-
-
-proc runNative*(source, output: string): int =
-  ## fanva pa datnyvei gi'e jitro le samtci poi se zbasu gi'e dunda lo famna'u
-  createDir(output.parentDir)
-  source.compiled(["c", "--hints:off", "--run", "--out:" & output])
+  var arguments = @["js", "--hints:off", "-d:release", "--out:" & output]
+  for define in defines: arguments.add "-d:" & define
+  source.compiled(arguments)
