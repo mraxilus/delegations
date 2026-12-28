@@ -135,7 +135,7 @@ proc numbers*(pixels: seq[Rgb]): seq[uint32] =
   )
 
 
-func holds*(message, words: string): bool = words in message
+func isIn*(words, message: string): bool = words in message
   ## Tell whether message holds those words.
 
 
@@ -146,7 +146,7 @@ template expectStop*(words: string, body: untyped) =
     var message = ""
     try: body
     except AssertionDefect as defect: message = defect.msg
-    check message.holds(words)
+    check words.isIn(message)
 
 
 template withFolder*(folder, body: untyped) =
