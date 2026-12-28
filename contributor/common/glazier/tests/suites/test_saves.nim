@@ -10,7 +10,14 @@ import ../../src/glazier/saves {.all.}
 import ./fixtures
 
 when defined(linux):
-  from std/posix import alarm, chmod, close, mkfifo, Mode, pipe, read, seteuid
+  from std/posix import alarm, chmod, close, EEXIST, exitnow, F_UNLCK, F_WRLCK, fcntl, fork, mkfifo,
+    Mode, O_NONBLOCK, O_RDONLY, O_RDWR, open, pipe, read, seteuid, SIG_IGN, signal, usleep, waitpid,
+    WEXITSTATUS, WIFEXITED, write
+
+  let  #  Name what standard library leaves out.
+    F_GETLEASE {.header: "<fcntl.h>", importc.}: cint
+    F_SETLEASE {.header: "<fcntl.h>", importc.}: cint
+    SIGIO {.header: "<signal.h>", importc.}: cint
 
 
 const  #  Fix samples.
@@ -551,14 +558,49 @@ suite "Internal: Places":
     else:
       withFolder folder:
         let path = folder / "file"
-        var save = initSave(path)
-        save.add "new"
-        doAssert mkfifo(cstring(path), 0o600) == 0
-        discard alarm(SECONDS_WAITED)  # Pipe that nobody reads holds its writer for ever.
-        check save.move.finish.isSome
+        for is_read in [false, true]:
+          var save = initSave(path)
+          save.add "new"
+          doAssert mkfifo(cstring(path), 0o600) == 0
+          let reader = if is_read: open(cstring(path), O_NONBLOCK or O_RDONLY) else: -1
+          discard alarm(SECONDS_WAITED)  # Pipe that nobody reads holds its writer for ever.
+          check save.move.finish == some(OSErrorCode(EEXIST))
+          discard alarm(0)
+          check path.getFileInfo.isSpecial
+          check folder.names == @["file"]
+          if is_read: doAssert reader.close == 0
+          removeFile path
+
+
+  test "a file that other program has on lease is saved once that one gives it back":
+    when not defined(linux): skip()  # Leases are those of Linux here.
+    else:
+      withFolder folder:
+        let path = folder / "file"
+        path.writeFile "old"
+        var ends: array[2, cint]
+        doAssert pipe(ends) == 0
+        let holder = fork()
+        doAssert holder >= 0
+        if holder == 0:  # Holder gives lease back once somebody asks for file.
+          discard alarm(SECONDS_WAITED)
+          signal(SIGIO, SIG_IGN)
+          let file = open(cstring(path), O_RDWR)
+          if fcntl(file, F_SETLEASE, F_WRLCK) != 0: exitnow(1)
+          discard write(ends[1], cstring("."), 1)
+          while fcntl(file, F_GETLEASE) == F_WRLCK: discard usleep(1000)
+          exitnow(if fcntl(file, F_SETLEASE, F_UNLCK) == 0: 0 else: 1)
+        doAssert close(ends[1]) == 0
+        var ready: array[1, char]
+        let has_lease = read(ends[0], addr ready[0], 1) == 1
+        doAssert close(ends[0]) == 0
+        discard alarm(SECONDS_WAITED)
+        let failure = path.save("new")
         discard alarm(0)
-        check path.getFileInfo.isSpecial
-        check folder.names == @["file"]
+        var status: cint
+        doAssert waitpid(holder, status, 0) == holder
+        check has_lease and WIFEXITED(status) and WEXITSTATUS(status) == 0
+        check failure.isNone and path.readFile == "new"
 
 
   test "a device takes the bytes itself, and its refusal is named":
