@@ -51,9 +51,9 @@ const  # lo stodi pe le cipra
   FRAMES_QUIET = 12  ## lo ni le cipra cu catlu le tricu poi ba'o se tcidu
   FRAMES_HELD = 4  ## lo ni le cipra cu denpa lo nu le samtci cu cusku le stuzi be ro jufra
   FRAMES_JUMPED = 6  ## lo ni le cipra cu denpa lo nu le papri cu muvdu fi pa srera
-  FRAMES_RESTED = 40
-    ## lo ni le cipra cu denpa lo nu le papri ba'o muvdu fi pa darno srera
-    ##   .i zmadu `FRAMES_JUMP_MOST` pe `tree_page.nim`
+  FRAMES_RESTED = 12
+    ## lo ni le cipra cu catlu pa srera ba lo nu le papri cu muvdu fi ri
+    ##   .i `IntersectionObserver` cu dunda lo jibni jufra ca lo pamoi be ro le nu jarco
   COUNT_TALL = 40  ## lo ni lo jufra poi lidne pa darno srera cu porsi
   SENTENCE_TALL =
     " .i mi cusku lu lo prenu poi klama lo zarci cu nelci lo nu lo gerku cu bajra li'u"
@@ -190,6 +190,10 @@ proc nextTask(): Future[void] {.importjs:
   ##   .i lo nu pa prenu cu danre pa batke cu cfari ta'i le mintu
   ##   .i lo nu danre ca lo nu jarco cu lidne lo nu `IntersectionObserver` cu cusku lo cnino jufra
   ##   .i se ki'u bo la'e di'u cu mipri lo srera
+  ##   .i lo korbi be `JS`
+proc middle(host: JsObject): float {.importjs:
+  "(function(r) { return r.top + r.height / 2; })(#.getBoundingClientRect())".}
+  ## dunda le jbini be le gapru be le canko bei le midju be pa dacti
   ##   .i lo korbi be `JS`
 proc inserted(text: cstring) {.importjs: "document.execCommand('insertText', false, #)".}
   ## ciska ta'i lo nu le prenu cu danre lo batke pe le skami
@@ -1689,16 +1693,38 @@ proc runSuite() {.async.} =
   await given([jufra, jufra, jufra].join("\n\n"))
   WINDOW.scrollTo(0, 0)
   for k in 0 ..< 3:
+    # lo nu danre cu se gunka secau lo nu jarco
     await nextTask()
     byId("errors").click()
-    for n in 0 ..< FRAMES_RESTED: await nextFrame()
     let
-      place = queryAll(".part")[k * (COUNT_TALL + 5) + COUNT_TALL + 1].getBoundingClientRect()
+      host = queryAll(".part")[k * (COUNT_TALL + 5) + COUNT_TALL + 1]
+      middle_clicked = host.middle
       height_window = WINDOW.innerHeight.to(float)
-      middle_error = place.top.to(float) + place.height.to(float) / 2
-    expectThat abs(middle_error - height_window / 2) < height_window / 4,
+    expectThat abs(middle_clicked - height_window / 2) < height_window / 4,
         "ro nu danre le te kancu cu rinka lo nu pa darno srera cu zvati le midju be le canko .i " &
-        "ku'i le midju be le srera cu zvati `" & $middle_error & "`"
+        "ku'i le midju be le srera cu zvati `" & $middle_clicked & "`"
+    # lo jufra poi ba se pixra cu ka'e muvdu le srera ca su'o nu jarco poi le papri na jitro ke'a
+    var count_waiting = 0
+    for part in queryAll(".part.plain"):
+      if part.middle in 0.0 .. height_window: inc count_waiting
+    expectThat count_waiting == 0,
+        "ro jufra poi zvati le canko cu se pixra ca lo nu danre .i ku'i " & $count_waiting &
+        " jufra cu denpa"
+    for n in 0 ..< FRAMES_RESTED: await nextFrame()
+    let middle_rested = host.middle
+    expectThat abs(middle_rested - middle_clicked) < 1,
+        "le srera cu stali ca lo nu lo jibni jufra cu se pixra .i ku'i muvdu `" & $middle_clicked &
+        "` `" & $middle_rested & "`"
+
+  # le prenu ka'e muvdu le papri ca lo bavla'i nu jarco
+  await nextTask()
+  byId("errors").click()
+  WINDOW.scrollBy(0, 40)
+  let place_scrolled = WINDOW.scrollY.to(float)
+  for n in 0 ..< FRAMES_HELD: await nextFrame()
+  expectThat abs(WINDOW.scrollY.to(float) - place_scrolled) < 1,
+      "le papri cu fanta no nu le prenu cu muvdu ri ba lo nu danre le te kancu .i ku'i zvati `" &
+      $WINDOW.scrollY.to(float) & "` secau lo nu zvati `" & $place_scrolled & "`"
   ended "Error is counted, reached by a click, and says what the grammar needs"
 
   # lo jufra poi vasru no valsi
