@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 06a3b948ffcd2606 |
+| Rules   | 638cfd2002db417d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -4823,11 +4823,14 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   check knows it by its question, as `Which word` or `as the term`. It also knows it by an option
   that says `the glossary gains`. A source is a link to a page outside this repository and its
   published pages.
-  - Measured on 2026-12-28, over the 109 cards of the last 2,670 comments: four proposed a term. The
-    phrases find those four, and no other.
+  - Measured on 2026-12-28, over the 109 cards of the last 2,670 comments: five proposed a term. The
+    phrases find those five, and no other. One of them stood in a second post in other words, which
+    they miss.
   - Rejected: any option that names a glossary, since one such card dropped an entry.
-  - Cost: a proposal in other words passes. Only a reader can say whether the words are those of the
-    field, and whether the reason for a word of our own holds.
+  - Cost: a proposal in other words passes, and one link passes for all the words. Only a reader
+    can say whether the words are those of the field, and whether our own word has a good reason.
+  - Cost: a question such as `Which word order does the parser take?` is reported, though it
+    proposes no term. So is an option that says `the glossary gains nothing`. No card did either.
 - The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
