@@ -305,10 +305,10 @@ suite "Internal: Callers":
 
 suite "Internal: Routines":
   test "caller that asked most stands first, and equal ones stand by name":
-    var callers: seq[Caller]
+    var works: seq[Caller]
     for (name, count) in [("later", 2), ("first", 1), ("often", 1), ("first", 1), ("often", 2)]:
-      callers.addWork(@[Routine(name: name)], count, some(8 * count))
-    callers.sortByCount
+      works.add Caller(routines: @[Routine(name: name)], count: count, bytes: some(8 * count))
+    let callers = works.joined
     var names: seq[string]
     for caller in callers: names.add caller.routines[0].name & " " & $caller.count
     check names == @["often 3", "first 2", "later 2"]

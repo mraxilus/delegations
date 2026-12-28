@@ -23,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, compilesettings, options, os, strutils]
+import std/[algorithm, compilesettings, hashes, options, os, strutils, tables]
 
 
 type
@@ -283,19 +283,23 @@ func isShown*(routine: Routine): bool =
 
 #[ Callers ]#
 
-func addWork*(callers: var seq[Caller], routines: seq[Routine], count: int, bytes: Option[int]) =
-  ## Add count and bytes to caller of those routines, or add that caller.
+func hash*(routine: Routine): Hash = hash((routine.name, routine.module))
+  ## Give hash by which table finds routine.
+
+
+func joined*(works: seq[Caller]): seq[Caller] =
+  ## Add up work of each caller, and put one that asked most often first.
   ##   Several stacks give one caller, as where routine copies on two lines.
-  for index in 0..<callers.len:
-    if callers[index].routines != routines: continue
-    callers[index].count += count
-    if bytes.isSome: callers[index].bytes = some(callers[index].bytes.get(0) + bytes.get)
-    return
-  callers.add Caller(routines: routines, count: count, bytes: bytes)
-
-
-func sortByCount*(callers: var seq[Caller]) =
-  ## Put caller that asked most often first, and first by name of those that asked as often.
-  callers.sort(proc(a, b: Caller): int =
+  ##   Table finds caller, since trace can hold 100,000 stacks, and walk over all took 13 s then.
+  ##   Those that asked as often stand by name.
+  var places: Table[seq[Routine], int]
+  for work in works:
+    let place = places.mgetOrPut(work.routines, result.len)
+    if place == result.len:
+      result.add work
+      continue
+    result[place].count += work.count
+    if work.bytes.isSome: result[place].bytes = some(result[place].bytes.get(0) + work.bytes.get)
+  result.sort(proc(a, b: Caller): int =
     result = cmp(b.count, a.count)
     if result == 0: result = cmp($a.routines, $b.routines))

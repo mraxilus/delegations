@@ -192,7 +192,7 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
   # Name each stack once, since several stacks share their routines.
   var
     named: Table[uint, Option[Routine]]
-    callers: seq[Caller]
+    works: seq[Caller]
   for site in sites:
     var routines: seq[Routine]
     for index in 0..<site.frames_bound:
@@ -204,7 +204,6 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
       if routine.isNone or not routine.get.isShown: continue
       routines.add routine.get
       if routines.len == ROUTINES_MAX: break
-    callers.addWork(routines, site.count, some(site.bytes))
-  if lost.count > 0: callers.addWork(@[], lost.count, some(lost.bytes))
-  callers.sortByCount
-  some(callers)
+    works.add Caller(routines: routines, count: site.count, bytes: some(site.bytes))
+  if lost.count > 0: works.add Caller(count: lost.count, bytes: some(lost.bytes))
+  some(works.joined)
