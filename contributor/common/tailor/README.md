@@ -23,9 +23,15 @@ the rows of a menu.
 headers of `src/tailor/dialogues.nim` and `src/tailor/lines.nim` list them. `programs/desks.nim` is
 one that uses every kind of part.
 
+**To require it, name this repository in the nimble file of your project.** Atlas then clones it
+whole, and no requirement names a folder. So add the path of `contributor/common/tailor/src` in that
+clone to your `nim.cfg` by hand. `contributor/bangu/rictadni/nim.cfg` does so for another project.
+
 Then hold one dialogue, and turn each event into a signal:
 
 ```nim
+import std/options
+
 import tailor
 import desks
 

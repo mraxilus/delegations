@@ -76,10 +76,12 @@ takes, and no code joins those two. Verified by `test_dialogues.nim`.
 - **The same place taken twice ends a stroke**, so one signal both adds to a line and ends it.
 - **Steps go from thing to thing in the order of reading**, and not from cell to cell. So a step
   also reaches a thing that another one covers. Verified by `test_dialogues.nim`.
+- **An act that is whole and waits for a yes offers two choices**, go and leave. So a finger, eyes
+  and one button answer it as a voice does.
 - **An act can last**, as each setting does. It then stays open once it ran, and each step takes the
   next value at once. Words are whole, so they end their act. Cost: each step is one act to undo.
 
-**What each medium alone costs, in signals, over 537 acts on the desk.** The suite walks each thing
+**What each medium alone costs, in signals, over 538 acts on the desk.** The suite walks each thing
 with each cell, direction and size, and takes samples of strokes and words. One signal is a key, a
 swipe, a tap, or a wait of the one button. Taken on 2026-12-28, and the suite holds the most:
 
@@ -108,8 +110,14 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   before a number, as probed at its commit `288213eca`. It also stops at the first fault. So two
   readers of NIF stand in this repository.
 - **A broken node loses itself alone**, and its problem names the line. A list that nobody closed
-  gives back the nodes that it swallowed. A text without its closing mark gives back the brackets
-  at the end of its line. Verified by `test_texts.nim`, `test_desks.nim` and `test_settings.nim`.
+  gives back the nodes that it swallowed, and so does a key. A text without its closing mark gives
+  back the brackets at the end of its line that it did not open itself. Verified by
+  `test_texts.nim`, `test_desks.nim` and `test_settings.nim`. Cost: a key that nobody closed and
+  that lacks its act takes the next node for it.
+- **A file that lost its list gets a new one at its end**, with the change in it. A reader takes
+  each such list, and the later node counts. So the change also stays once the person names the
+  first list again. Rejected: to refuse the change, since a person could then set nothing before
+  the file is whole.
 - **A key stands in the file as a node that holds an act**, as `(key "Alt+T" (theme flip))`. So a
   person binds any act of a program there, and no program lists its keys in code.
 - **An act that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
@@ -132,6 +140,11 @@ for its acts, its things and its values. Verified by `test_lines.nim`, with the 
 - **A word that points takes the hand as it stood at that word.** A page notes the hand as each such
   word comes, since the eyes go on. A tap after "here" is too late. To wait for it would break
   "this", then a tap, then "here".
+- **A line says one act.** A second act stops the line, and so does a part that the act has no room
+  for. "No" or "undo" beside an act stops it too, and each answer says why. "Okay", "yes" and "done"
+  agree with the line, so they change nothing. Cost: a person says two acts in two lines.
+  Rejected: to run both, since one word that a microphone misheard would then run two wrong acts.
+- **A place after "from" is no goal**, so "move the clock from 27 to 45" ends at 45.
 - **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
   known word, the act is ready and waits for a yes. Rejected: to run it at once, since a microphone
   mishears.
@@ -150,12 +163,18 @@ act, the choices, the words of the reader, and the file. `tests/suites/lamps.nim
 with one setting of each kind. `faults` checks a table as the program compiles.
 
 - **A change rewrites one value where it stands, and each other byte stays**, comments of the person
-  among them. Verified by `test_settings.nim`, over 1,500 files with random broken bytes. In each,
-  the change reads back, and a write of the same values changes nothing.
+  among them. Verified by `test_settings.nim`, over 1,500 files with random broken bytes, of which
+  one in ten at least lost its list. In each, the change reads back, and a write of the same values
+  changes nothing.
+- **A file gives the same state each time that somebody opens it.** So a setting that it lacks has
+  its first value, and a step or a `flip` there is a named problem, and never runs. While a person
+  writes, a setting whose node is broken keeps its last value.
 - **The page holds the text, and the state holds the values.** So an undo gives back values alone,
   and leaves a comment that the person wrote since then.
 - **`flip` gives the next value of a list**, so that one key turns a setting on and off.
 - **A step stops at the last amount.** One that goes nowhere says between which amounts it goes.
+- **An amount goes from 0 to 999,999**, since a sign before a number makes a step of it, and a line
+  reads six digits. `faults` refuses a table that passes those bounds.
 - **A word that several settings take waits**, as `off`. The page asks which one, and the name of
   one setting then runs it.
 - Rejected: a file that the program writes whole, as the desk does. The table below says why.
@@ -273,11 +292,19 @@ acts, on 2026-12-28 in Chromium 159.0.8154.112.
   starts on the bare desk draws. A drag under 220 ms is a flick, which pushes. So to draw over a
   thing, a person names the act first.
 - **Eyes alone rest twice for a place.** A bare place is no button, since eyes rest everywhere. So
-  the first rest puts a mark, and a button beside the mark takes it. Cost: one second more.
+  the first rest puts a mark, and a button beside the mark takes it. Cost: one second more. A line
+  has no card, so one rest near it takes it.
+- **A thing that another one covers whole has a button in the strip** while an act wants a thing.
+  Neither a finger nor eyes find it on the desk.
 - **The numbers of places show only while an act wants a place**, and the cards fade meanwhile.
   Rejected: numbers that always stand, since they cover the desk.
 - **A swipe shows each step as the finger goes**, one for each 44 pixels. So a person sees the count
   and stops there. Nobody measured how well a person does so.
+- **The typed line and the voice keep the hand apart**, each at its own words, since both can stand
+  unfinished at one time. The voice forgets its own as it starts to listen, and as it ends.
+- **The file loses a broken node alone, as the file of settings does.** Cost: the thing of that node
+  leaves the desk until the node is whole again. An act meanwhile writes the file without it, and an
+  undo brings it back.
 - **The pointer stands in for the eyes**, and the drive feeds words in place of a microphone. No
   tracker and no microphone was tried.
 
@@ -290,7 +317,12 @@ setting. Verified by the drive: each of seven media alone changed each of nine s
 
 - **The search says the line to a dialogue of its own.** The row then shows what would come of it,
   as `auto → dark`, before anybody gives the go. So no second reader of lines stands in the page.
+- **Where an act refuses a line, enter says why, and runs no row that the search found.** Otherwise
+  "turn off glosses and bars" would turn one switch.
 - **A setting that eyes or keys point at opens nothing.** The rows below would move under the eyes.
+- **A look ends nothing that waits**, as a question to the person, or the words of a heading.
+- **One button also walks to undo, and to yes and no while the page asks.** Where another medium
+  changes what it walks over, its frame starts anew.
 - **A key of the file works in each view**, and a change of the file binds it anew at once.
 - **The text of the person is written after each signal**, one value for each setting that changed.
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
@@ -302,8 +334,9 @@ setting. Verified by the drive: each of seven media alone changed each of nine s
 
 ### Words, style and drive
 
-**Each word of a page comes from a table**, in English or in Lojban. A shell holds none, and each
-element names its message.
+**Each word of a page comes from a table**, in English or in Lojban. Each element of a shell names
+its message. A shell holds its title alone, in English, since the list of artifacts reads it there.
+The page then writes the title from its table too.
 
 - A second build dresses each word in brackets and makes it longer, up to three times. The drive
   reads both builds in each view, three widths and two languages. It fails on a word without
@@ -326,21 +359,23 @@ reading in `curator/teacher/tools/drive/collector.nim`, and names it.
 
 ## Cost
 
-**A person waits on one key press, and each one takes less than a frame of 16 ms on both pages.**
-Taken on 2026-12-28 in Chromium 159.0.8154.112 of a cloud container, with handlers and layout
-together, by a script that sends the events:
+**A person waits on one key press.** Each one takes less than a frame of 16 ms on both pages, save
+one. The first letter of a search stands at the edge of a frame. Taken on 2026-12-28 in Chromium
+159.0.8154.112 of a cloud container, with handlers and layout together. One script sends the events,
+in five takes of each row:
 
-| What the person does | Runs | Slowest | Median |
+| What the person does | Runs in a take | Slowest | Median, by take |
 | --- | --- | --- | --- |
-| types a letter in the search of the editor | 96 | 12.6 ms | 2.7 ms |
-| steps the size of the letters | 13 | 7.6 ms | 3.2 ms |
-| opens a topic | 20 | 3.5 ms | 1.4 ms |
-| presses a key on the desk | 40 | 4.7 ms | 2.0 ms |
-| types a letter in the line of the desk | 48 | 0.9 ms | 0.1 ms |
+| types a letter in the search of the editor | 96 | 16.4 ms | 2.5 to 2.9 ms |
+| steps the size of the letters | 13 | 11.2 ms | 3.3 to 3.5 ms |
+| opens a topic | 20 | 4.2 ms | 1.4 to 2.1 ms |
+| presses a key on the desk | 40 | 7.8 ms | 2.0 to 2.3 ms |
+| types a letter in the line of the desk | 48 | 1.0 ms | 0.1 ms |
 
-- **The first letter of a search is the slowest.** It took 15.9 to 17.2 ms in three takes, since the
-  browser compiles code at its first run. The page now searches once by itself as it opens. The
-  first letter then took 12.0 and 12.6 ms in two takes.
+- **The first letter of a search is the slowest.** It took 10.6 to 16.4 ms in those takes, and each
+  later letter took 10.7 ms at most. The browser compiles code at its first run, so the page
+  searches once by itself as it opens. Without that search, the first letter took 15.9 to 17.2 ms
+  in three takes.
 - **A phone was not timed**, and there a letter can pass the frame.
 - **`tests/probes.nim` holds one probe for each kind of act**, and `koch check-costs` compares them
   at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
