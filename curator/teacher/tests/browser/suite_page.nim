@@ -820,7 +820,9 @@ proc measure() =
     if frames < FRAMES_MEASURED or byId("script").text.len == 0:
       onFrameReal(watch)
       return
+    # Give slowest frame first, since person feels that one (Article VII.13).
     var line = "    " & alignLeft($picks[at][0], 10) & alignLeft(picks[at][1].named, 11) &
+        "slowest " & alignLeft(all("#bars dd")[^1].text, 10) &
         "script " & alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
     if Fault.Bursting in picks[at][1]:
       let sorted = answers.sorted
