@@ -43,6 +43,8 @@
 {.experimental: "strictFuncs".}
 
 import std/options
+when compileOption("exceptions", "goto"):
+  from system {.all.} import nimErrorFlag  # Tells that exception flies, and is private there.
 
 import ./[measures, routines, stacks_program]
 
@@ -100,8 +102,12 @@ when defined(gcDestructors):  # Collector frees storage some time later, so nobo
 #[ Counts ]#
 
 # Mark routine that runs inside wrapper, where frame of trace would cost each call.
-#   Routine takes no pragma against checks, so sums below wrap (`+%`) and need none.
-{.pragma: bare, raises: [], stackTrace: off.}
+#   Pragma can hold none against checks, so sums below wrap (`+%`) and sizes are cast.
+#     Check that failed would raise in program itself.
+#   It looks at no flag of exception (`quirky`), since program can copy while one flies.
+#     Nim leaves that flag set in `finally` that calls nothing that can raise, and in destructor.
+#     Wrapper that looked at it would leave after its count, and never make copy itself.
+{.pragma: bare, quirky, raises: [], stackTrace: off.}
 
 
 proc claimBlock() {.bare.} =
@@ -126,11 +132,11 @@ proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noin
   let (count, sum) = (addr BLOCK_MINE.counts[measure], addr BLOCK_MINE.counts[measure_bytes])
   if BLOCK_MINE == addr BLOCKS[THREADS_MAX-1]:
     discard atomicFetchAdd(count, 1, ATOMIC_RELAXED)
-    discard atomicFetchAdd(sum, int(bytes), ATOMIC_RELAXED)
+    discard atomicFetchAdd(sum, cast[int](bytes), ATOMIC_RELAXED)
   else:
     atomicStoreN(count, count[] +% 1, ATOMIC_RELAXED)
-    atomicStoreN(sum, sum[] +% int(bytes), ATOMIC_RELAXED)
-  if TRACERS > 0: trace(measure, int(bytes))
+    atomicStoreN(sum, sum[] +% cast[int](bytes), ATOMIC_RELAXED)
+  if TRACERS > 0: trace(measure, cast[int](bytes))
 
 
 
@@ -138,7 +144,7 @@ proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noin
 
 # Mark routine that linker keeps under its real name, and one that it calls in its place.
 {.pragma: real, cdecl, raises: [].}
-{.pragma: wrapper, cdecl, noinit, raises: [], stackTrace: off.}
+{.pragma: wrapper, cdecl, noinit, quirky, raises: [], stackTrace: off.}
 
 type  #  Define shape of each routine wrapped.
   Copier = proc(into, source: pointer, bytes: csize_t): pointer {.real.}
@@ -288,21 +294,23 @@ proc fillCheckedCounted(into: pointer, value: cint; bytes, room: csize_t): point
 
 
 proc allocateCounted(bytes: csize_t): pointer {.wrapper.} =
-  ## Count one block, then ask for it.
-  charge(Measure.Allocations, Measure.BytesAllocated, bytes)
-  allocateReal(bytes)
+  ## Ask for block, then count it.
+  ##   One that C library refuses counts nowhere, and nor does one below.
+  ##     Program can ask for `high(csize_t)` bytes, and no sum would hold them beside others.
+  result = allocateReal(bytes)
+  if result != nil: charge(Measure.Allocations, Measure.BytesAllocated, bytes)
 
 
 proc allocateZeroCounted(count, bytes: csize_t): pointer {.wrapper.} =
-  ## Count one block of zeros, then ask for it.
-  charge(Measure.Allocations, Measure.BytesAllocated, count * bytes)
-  allocateZeroReal(count, bytes)
+  ## Ask for block of zeros, then count it.
+  result = allocateZeroReal(count, bytes)
+  if result != nil: charge(Measure.Allocations, Measure.BytesAllocated, count * bytes)
 
 
 proc reallocateCounted(old: pointer, bytes: csize_t): pointer {.wrapper.} =
-  ## Count one block that grows or shrinks as new one, then ask for it.
-  charge(Measure.Allocations, Measure.BytesAllocated, bytes)
-  reallocateReal(old, bytes)
+  ## Ask for block that grows or shrinks, then count it as new one.
+  result = reallocateReal(old, bytes)
+  if result != nil: charge(Measure.Allocations, Measure.BytesAllocated, bytes)
 
 
 proc route(is_counting: bool) =
@@ -343,8 +351,10 @@ proc countNim(): int =
   when IS_COUNTED_BY_NIM: cast[array[2, int]](getAllocStats())[0] else: 0
 
 
-proc openQuiet*() {.inline.} = inc DEPTH_QUIET
+proc openQuiet*() {.enforceNoRaises, inline.} = inc DEPTH_QUIET
   ## Open stretch of tallier's own work, of which wrappers count nothing.
+  ##   Program can open one while exception flies, and Nim would then leave before it closes.
+  ##     So routine holds `enforceNoRaises`, since its sum has check that Nim would look at.
   ##   Nim counts its blocks through it, where it counts them, so such stretch makes none; take
   ##       `storing` for one that does.
   ##     Rejected: growth of that count taken off, which took blocks of each other thread too.
@@ -366,11 +376,30 @@ proc readCounts*(into: var Amounts) =
   into[Measure.Allocations] += float(countNim() - BLOCKS_OWN)
 
 
+proc holdFlag(): bool {.inline.} =
+  ## Put away flag that says whether exception flies, and tell what it said.
+  when compileOption("exceptions", "goto"):
+    result = nimErrorFlag()[]
+    nimErrorFlag()[] = false
+
+
+proc giveFlag(is_flying: bool) {.inline.} =
+  ## Put flag back.
+  when compileOption("exceptions", "goto"):
+    if is_flying: nimErrorFlag()[] = true
+
+
 template quietly*(body: untyped) =
   ## Run work of tallier itself, of which nothing is counted.
+  ##   Program can open or close stage while exception flies, as destructor does.
+  ##     Nim leaves each routine there after its first call, and count would stay off for good.
+  ##     So work runs with flag put away, as `finally` runs that Nim shelters itself.
+  ##   Body raises nothing, since count would then stay off.
+  let is_flying = holdFlag()
   openQuiet()
   body
   closeQuiet()
+  giveFlag(is_flying)
 
 
 template storing*(storage: var Storage, blocks: int, body: untyped) =
@@ -388,6 +417,9 @@ template storing*(storage: var Storage, blocks: int, body: untyped) =
 template quiet*(work: untyped): untyped =
   ## Get value of work of tallier itself, of which nothing is counted.
   ##   Value goes straight to where caller wants it, before stretch closes, so no copy counts.
+  ##   Flag of exception stays as it is, and Nim leaves after `try` where it is set.
+  ##     Rejected: flag put away as above. Nim gave back flag of its own after `finally`, which
+  ##         said that nothing flies, and exception of program was gone.
   openQuiet()
   try: work
   finally: closeQuiet()

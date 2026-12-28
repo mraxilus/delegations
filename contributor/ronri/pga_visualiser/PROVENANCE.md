@@ -5338,10 +5338,11 @@ and replaces the caller's only on complete success. It is native-only. A file th
 or read says so, and the scene stands.
 
 **The window says that a file is saved only once the system has each byte of it.**
-`saving.saveWhole` writes each scene, picture and film that the window saves, and reads the answer
-of `fclose`. The `close` of the standard library drops that answer, and the last 4 KiB of a file
-reach the system only there. So a full disk lost a small scene, and the window said that it was
-saved. A larger one ended the program.
+`saving.saveWhole` writes each scene, picture and film that the window saves. It reads the answer of
+`fflush` and then of `fclose`, since the last 4 KiB of a file reach the system only there. The
+`close` of the standard library drops that answer. The `fclose` of Wine 9.0 answers zero on a full
+disk, and nobody tried the one of Windows. So with either alone, a small scene is lost on a full
+disk while the window says that it is saved.
 
 The file is written over the old one, whose bytes are held in memory until then. It is cut to its
 new length last. So a save that fails puts the old bytes back where they stood, and no other program
@@ -5369,13 +5370,14 @@ comparisons. The desktop saves the browser-written file again byte-identical, al
 parsers read hand-built files of versions 1 and 2 alike, and refuse a file one version ahead and
 ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
 
-Each of eleven faults put into a save or a load on purpose fails `test_saving`. The suite lowers the
-limit on the size of a file, which fails a write at the same calls as a full disk. One case needs an
-ordinary user, and skips for root. `--drive-load` saves a scene and a picture into a folder that
-does not stand.
+Each of twelve faults put into a save or a load on purpose fails `test_saving`. The suite lowers the
+limit on the size of a file, which fails a write at the same calls as a full disk. One case wraps
+`fclose` at link time, so that it answers zero as that of Wine does. One needs an ordinary user, and
+skips for root. `--drive-load` saves a scene and a picture into a folder that does not stand.
 
-Verified by runs on 2026-12-28, on a disk of 8 KiB. A picture that does not fit leaves what stood
-there, on Linux and under Wine. On Linux, it does so while another file takes room.
+Verified by runs on 2026-12-28, on a disk of 8 KiB. A file that does not fit leaves what stood
+there, or nothing where nothing stood, on Linux and under Wine. On Linux, it does so while another
+file takes room.
 
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene
