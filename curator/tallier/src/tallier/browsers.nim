@@ -102,7 +102,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     tallierSettle: settle,
     async tallierAwait(isReady) {
       hasWaited = true;
-      do await settle(); while (!isReady());
+      while (!isReady()) await settle();
     },
     tallierFollow(program) { programs.push(program); },
     async tallierEnd() {
@@ -157,7 +157,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
     ##   Program that waits has ended once its promise did, whatever it waited for.
-    ##     Wait for page asks it after each task of least priority, so one processor works then.
+    ##     Wait asks page again after each task of least priority, so one processor works then.
   SCRIPT_BROWSER = """
 folder=$1
 shift
@@ -579,7 +579,7 @@ proc follow(client: var Client, script: string, run: var RunPage) =
         call.layouts = after.layouts - before.layouts
         run.calls.add call
     discard client.ask("Debugger.resume")
-    ending = client.bound
+    ending = client.bound  # Only test that waits for real time could hold this.
 
 
 func isOwn(argument: string): bool =
