@@ -90,7 +90,7 @@ suite "Large scale (text)":
   test "Definition":
     check isLarge(24, 400) and not isLarge(23.9, 400)  # "at least 18 point", i.e. 24 px
     check isLarge(18.7, 700) and not isLarge(18.6, 700)  # "or 14 point bold", i.e. 18 2/3 px
-    check not isLarge(18.7, 600)  # bold is weight 700, in CSS
+    check isLarge(18.7, 900) and not isLarge(18.7, 699)  # CSS: `bold` is weight 700, or heavier
 
 
 

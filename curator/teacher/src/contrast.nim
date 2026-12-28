@@ -79,12 +79,15 @@ func contrast*(a, b: Coded): float =
 
 func isLarge*(pixels: float, weight: int): bool =
   ## Tell whether text of that size in pixels of CSS, and of that weight, is large scale.
+  ##   WCAG gives no weight for bold, so weight is that of CSS.
+  ##   Cost: size that WCAG calls equivalent for Chinese, Japanese and Korean is not known here.
   let points = (if weight >= WEIGHT_BOLD: POINTS_LARGE_BOLD else: POINTS_LARGE)
   pixels >= float(points) * PIXELS_POINT
 
 
 func ratioLeast*(criterion: Criterion, is_large = false): float =
   ## Give least contrast ratio that criterion asks for; large text needs less.
+  ##   Cost: caller leaves out what criterion exempts, as logotype or part that is off.
   case criterion
   of Criterion.Minimum: (if is_large: 3.0 else: 4.5)
   of Criterion.Enhanced: (if is_large: 4.5 else: 7.0)
