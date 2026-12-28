@@ -33,8 +33,8 @@ const
     ##   They fit wherever no count changes by over 8,191 from one reading to next.
   LEVELS_MOST* = 10  ## Pack so many levels at most: 75 ms hold eight.
   BYTES_MOST* = 239
-    ## Bound packet: notification of this board holds no more.
-    ##   Controller takes 251 bytes at once; `ArduinoBLE` keeps nine of them, and head three.
+    ## Bound packet, so one notification holds it whole.
+    ##   Radio takes 251 bytes at once or more; `ArduinoBLE` keeps nine of them, and head three.
   RANGE_TURN* = 2000.0  ## Read gyroscope up to so many degrees per second, either way.
   RANGE_PULL* = 16.0  ## Read accelerometer up to so many times weight, either way.
   COUNTS_HALF = 32768.0  ## Count so far either way over whole range.

@@ -11,7 +11,7 @@
 ##     So no sound that anybody could listen to ever leaves board.
 ##   Light has colour of limb that recorder told, or white before that.
 ##     So dancer straps band where its colour says.
-##     It blinks while nobody listens, and red alone says that part of board does not start.
+##     It blinks while nobody listens, and flickers red where part of board does not start.
 ##   Axes are those of chip, and nothing here says how band sits on its limb.
 ##     Recorder learns that from film.
 
@@ -152,7 +152,26 @@ proc hurry(least, most: uint16) {.importcpp: "BLE.setConnectionInterval(@)".}
 proc callOut() {.importcpp: "BLE.advertise()".}
 proc isLinked(): bool {.importcpp: "BLE.connected()".}
 proc poll() {.importcpp: "BLE.poll()".}
+type Listener {.importcpp: "BLEDevice".} = object
+proc onLost(run: proc(listener: Listener) {.cdecl.}) {.
+  importcpp: "BLE.setEventHandler(BLEDisconnected, #)"
+.}
 {.pop.}
+
+# Reach count of packets that radio holds, which library keeps to itself and never sets back.
+#   Packet that is handed over as link breaks is never counted off, so count grows by one each time.
+#     At four, library waits for ever, and band links but tells nothing (`HCI.cpp`, `sendAclPkt`).
+#   Library is one that person installs, so it cannot be mended here.
+#     Cost: name of library's own field stands here, and later library may have another one.
+#       C++ then refuses to build, so nobody meets band that fails in silence.
+{.emit: """/*INCLUDESECTION*/
+#include <Arduino.h>
+#include <ArduinoBLE.h>
+#define private public
+#include <utility/HCI.h>
+#undef private
+""".}
+var PACKETS_HELD {.importcpp: "HCI._pendingPkt", nodecl.}: uint8
 
 
 const
@@ -162,6 +181,9 @@ const
   CLOCK_WIRE = 400_000  ## Run wire to chip so fast: reading then takes some 0.4 ms of 5.
   STACK = 4096  ## Give thread of chip so many bytes.
   READY = 1'u32  ## Mark new reading of chip.
+  MICROS_SOUND = 10_000'u32
+    ## Take loudness as so many microseconds older than its interrupt.
+    ##   Driver gives buffer before last one: it hands over one that microphone fills just then.
 
 
 type Chip = object of Driver  ## Define motion chip of board, set to its full ranges.
@@ -224,7 +246,7 @@ proc noteSound() {.cdecl.} =
   ## Keep loudness of hundredth of second that just ended, and nothing else of it.
   let tick = micros()
   discard hearInto(addr SOUND[0], csize_t(sizeof(SOUND)))
-  LEVEL = (SOUND.loudness, tick)
+  LEVEL = (SOUND.loudness, tick - MICROS_SOUND)
   inc LEVELS_HEARD
 
 
@@ -274,6 +296,11 @@ proc nameBand() =
   nameDevice(cstring(name))
 
 
+proc noteLost(listener: Listener) {.cdecl.} =
+  ## Count packets of link that broke off, so that library waits for none of them.
+  PACKETS_HELD = 0
+
+
 proc NimMain() {.importc.}
 
 
@@ -290,17 +317,17 @@ proc setup() {.exportc.} =
     is_sound = hear(1, HERTZ_SOUND) != 0
     is_radio = beginRadio() != 0
   if not (is_chip and is_sound and is_radio):
-    # Shine red alone and stop, since band with part missing would record half dance.
+    # Flicker red and stop, since band with part missing would record half dance.
     LIGHT_GREEN.shine 255
     LIGHT_BLUE.shine 255
-    LIGHT_RED.shine 0
-    while true: discard
+    while true: LIGHT_RED.shine(if (millis() div 100) mod 2 == 0: 0 else: 255)
   nameBand()
   SERVICE_BAND.add PACKETS_BAND
   SERVICE_BAND.add LIMB_BAND
   offer(SERVICE_BAND)
   hold(SERVICE_BAND)
   hurry(12, 24)  # Ask for 15 to 30 ms between two talks, in steps of 1.25 ms.
+  onLost noteLost
   callOut()
   THREAD_CHIP.start fetchReadings
   PIN_CHIP.rise noteReady
@@ -312,6 +339,7 @@ proc loop() {.exportc.} =
     limb {.global.} = Limb.None
     shown {.global.} = (Limb.None, true)
     waiting {.global.}: Bytes  # Hold packet that radio did not take yet.
+    is_heard_before {.global.} = false
   poll()
   if LIMB_BAND.isWritten:
     let told = LIMB_BAND.value[]
@@ -320,7 +348,15 @@ proc loop() {.exportc.} =
   if light != shown:
     shown = light
     shine(light[0], is_on = light[1])
-  if not PACKETS_BAND.isHeard: return
+  if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
+  let is_heard = PACKETS_BAND.isHeard
+  if is_heard and not is_heard_before:
+    waiting.len = 0
+    stopOthers()
+    STORE_BAND.rewind REWIND
+    letOthers()
+  is_heard_before = is_heard
+  if not is_heard: return
   if waiting.len == 0:
     stopOthers()
     waiting = STORE_BAND.take

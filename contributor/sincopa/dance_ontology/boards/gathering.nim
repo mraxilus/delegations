@@ -7,16 +7,20 @@
 ##   | add       | take one reading, or one level, with tick at which it came           |
 ##   | Store     | packets that wait for radio, oldest first                           |
 ##   | keep      | put packet on end, over oldest one where store is full               |
-##   | take      | oldest packet, which then leaves store                               |
+##   | take      | oldest packet, which then counts as sent                            |
+##   | rewind    | count last few that were sent as waiting again                      |
 ##   |-----------|---------------------------------------------------------------------|
 ##
 ##   Module holds all of band that needs no board, so suite drives it on any machine.
 ##   Radio takes nothing while body stands between, for seconds at times.
 ##     So store holds half minute, and packet that is lost past that leaves gap in its count.
+##   Radio that breaks off loses packets that it took and never sent, and never says which.
+##     So band sends last few again once somebody listens anew, and reader drops repeats.
 ##   Packet tells first and last tick alone, and readings stand evenly between.
 ##     Chip reads by clock of its own, which holds even within one packet.
 ##     Reading that comes late, since one before was missed, opens packet anew.
-##     Cost: reading may stand off its place by as much as one interrupt waits: below 0.1 ms.
+##     Cost: reading may stand off its place by as much as its interrupt waits for other ones.
+##       That of microphone works out loudness, so it may take some tenth of millisecond.
 ##       Expected, and unmeasured on board.
 ##   Everything has fixed storage, and nothing here allocates.
 
@@ -31,6 +35,9 @@ const
   RATE* = 200  ## Read motion so many times each second.
   STEP = 1_000_000 div RATE  ## Take so many microseconds from one reading to next.
   LATE = STEP * 3 div 2  ## Take reading as late past so many: one before it was missed.
+  REWIND* = 8
+    ## Send so many packets again once somebody listens anew.
+    ##   Radio of board holds four at most, and program holds one more; rest is margin.
 
 
 type
@@ -42,6 +49,7 @@ type
 
   Store*[N: static int] = object  ## Define packets that wait for radio, oldest first.
     start, count: int
+    sent: int  ## Count packets before start that were sent, and that nothing overwrote yet.
     packets: array[N, Bytes]
 
 
@@ -112,11 +120,21 @@ func keep*[N](store: var Store[N], packet: Bytes) =
   store.packets[(store.start + store.count) mod N] = packet
   if store.count < N: inc store.count
   else: store.start = (store.start + 1) mod N
+  store.sent = min(store.sent, N - store.count)
 
 
 func take*[N](store: var Store[N]): Bytes =
-  ## Take oldest packet out, or one of no bytes where none waits.
+  ## Take oldest packet that waits, or one of no bytes where none does.
   if store.count == 0: return
   result = store.packets[store.start]
   store.start = (store.start + 1) mod N
   dec store.count
+  inc store.sent
+
+
+func rewind*[N](store: var Store[N], count: int) =
+  ## Count last packets that were sent as waiting again, as many as store still holds.
+  let back = min(count, store.sent)
+  store.start = (store.start + N - back) mod N
+  store.count += back
+  store.sent -= back
