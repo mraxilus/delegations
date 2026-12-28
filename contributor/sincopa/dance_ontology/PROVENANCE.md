@@ -568,8 +568,8 @@ integer is refused for a span.
 compare spans. A helper that the library does not need stays in its suite (Article IX.11).
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
-(`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
-from `tools/title.nim`, so that a gallery sorts the body of work together.
+(`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It takes
+its title, and the path above its heading, from `tools/title.nim`.
 
 ## Costs of the Explorer
 
@@ -5587,28 +5587,24 @@ reads 62%.
 
 ## Pages and build
 
-**Every published title is the name of the work, then the name of the page.** The project stands
-behind each of the three pages that it publishes, so every title takes this one form. A gallery then
-sorts the pages of the work together.
+**The title of every published page is its whole path,** and `Delegations › Síncopa › Dance
+Ontology › Explorer` is one. The list of pages and the tab of a browser then say where the page
+belongs. `GUIDE.md`, How to build home pages, gives the form.
 
-Each page takes its own name after the name of the work:
+**The same path stands above the heading, and its steps are links.** The first one leads to the page
+of the repository, and the last one to the home page of this project. The domain has no page, so it
+is a word alone. The heading itself is short, and holds the name of the page.
 
-- the Explorer is `Dance Ontology Explorer`
-- the Reference is `Dance Ontology Reference`
-- the rig viewer is `Dance Ontology Simulation`.
+The three pages that the project builds are the Explorer, the Reference and the Simulation. Inside
+the project the third one is the rig viewer, because simulation already names the body simulation.
 
-Inside the project the third page is the rig viewer, because simulation already names the body
-simulation.
+`tools/title.nim` holds the path once. `design/page.nim` and `tools/bundle.nim` take it from there.
+`tests/suites/test_marks.nim` holds each page of the workbench to it: the title, the two links, and
+the short heading below them.
 
-The name of the work is spelt once, as `WORK` in `tools/title.nim` (Article II.1).
-`design/page.nim` and `tools/bundle.nim` put it in front of the name of each page, with a space
-and no dash.
-The heading of each page shows the same title. The workbench takes it from `page.toTitle`, and the
-Explorer takes it from `WORK` in `app/app.nim`.
-
-`tests/suites/test_marks.nim` asserts that each page it builds carries the name of the work, then
-its own name. It asserts it against the constant, rather than against a repeated literal.
-**Verified** on 2026-10-21: a dash put back into `page.toTitle` reddens that suite.
+- Cost: the addresses of the two linked pages stand in that module and in the table of `README.md`.
+  Nothing in the project compares the two. The hook on each publish refuses a page whose path is not
+  the one that `koch name-pages` prints.
 
 Every title reads in title case. `tests/suites/test_marks.nim` holds each page of the workbench to
 it. It reads the title that the page was written with, rather than a list. It reads the title of
