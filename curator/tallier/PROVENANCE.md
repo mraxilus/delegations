@@ -863,7 +863,7 @@ cannot tell it from one that is done.
 
 **A program can wait for its page, and each call after the wait counts.** Three importers asked for
 it on [their issue (#2051)](https://github.com/mraxilus/delegations/issues/2051). Their pages draw
-the answer of a `Worker` or of a promise. `awaitPage` asks the page after each task of least
+the answer of a `Worker` or of a promise. `awaitPage` asks the page again after each task of least
 priority, and `followProgram` hands Guard the promise of the program. So Guard knows the end, by
 whatever the program waits.
 
