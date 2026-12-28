@@ -33,13 +33,21 @@ import ./[browser, profile, shown, tagging, words]
 
 
 const  #  Fix sizes, rounds, and what trial works on.
-  THINGS_SIZES = [10, 100, 1_000, 10_000]  ## Count things of index, at each size.
-  KIBIBYTES_SIZES = [1, 4, 16, 64]  ## Count KiB of text, at each size; reader cuts text past last.
-  ROUNDS_SIZES = 3  ## Count runs of each work at each size; panel shows middle one.
+  THINGS_SIZES = [10, 100, 1_000, 10_000]
+    ## Count things of index, at each size: tenfold each time, so growth with index reads off row.
+    ##   Last is size of index that search is timed on too (PROVENANCE.md, Figures).
+  KIBIBYTES_SIZES = [1, 4, 16, BYTES_PASSAGE_MAX div 1024]
+    ## Count KiB of text, at each size: fourfold each time, up to cap that reader cuts text at.
+  ROUNDS_SIZES = 3
+    ## Count runs of each work at each size; panel shows slowest, then middle one.
+    ##   Three is fewest whose middle is neither slowest nor fastest, and person waits for each.
   WORKS_THINGS = [Work.Load, Work.Tag, Work.Menu, Work.Find]  ## Hold works that index grows.
   WORKS_TEXT = [Work.Ask, Work.Answer]  ## Hold works that text grows.
-  TAGS_THING_MOST = 8  ## Bound tags of thing made here; things take 1 to 8 in turn.
-  STRIDE_TAGS = 7  ## Hold step through list of gismu from tag to tag, so things differ.
+  TAGS_THING_MOST = 8
+    ## Bound tags of thing made here; things take 1 to 8 in turn, as those of that index do.
+  STRIDE_TAGS = 7
+    ## Hold step through list of gismu from tag to tag, so things that stand together differ.
+    ##   It shares no factor with 1,341 gismu walked, so walk meets each before it repeats one.
   TAG_TRIAL = "cukta"  ## Hold gismu that trial tags with and finds.
 
 var TALLY_TRIAL: Tally[Work]

@@ -266,12 +266,21 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
     ## Hold environment names `proxy` reads; uppercase `HTTP_PROXY` stays unread, as curl leaves it.
   COUNT_REDIRECTS_MAX = 5
     ## Bound redirects page fetch follows, as many as client follows by default.
-  MS_DEADLINE_PAGE = 30_000  ## Hold milliseconds one page hop may take, whole.
+  MS_DEADLINE_PAGE = 30_000
+    ## Hold milliseconds one page hop may take, whole.
+    ##   Page of `BYTES_PAGE_MAX` still arrives over link of 1.2 Mbit/s, and person waits no longer.
   MS_DEADLINE_SERVICE = 600_000
     ## Hold milliseconds service request may take, whole; long answer without streaming needs it.
+    ##   Ten minutes is default of client library of Anthropic, and docs ask streaming past it:
+    ##     `https://platform.claude.com/docs/en/api/errors`, Long requests, read 2026-12-28.
+  BYTES_FORM_MAX = BYTES_PAGE_MAX + 4_096
+    ## Bound bytes of form page posts: as much text as standard input takes, and 4 KiB for rest.
+    ##   Browser writes each byte outside ASCII as three, so text of such bytes alone ends at
+    ##       1.4 MiB; model reads first `BYTES_PASSAGE_MAX` of either.
   BYTES_FIELDS_MAX = 65_536
     ## Bound bytes exchange file holds past its request and cap of its body, i.e. 64 KiB.
     ##   Those bytes are frame, label, headers and keys of fields.
+    ##   Headers take most, and this is four times 16 KiB of them that Node reads by default.
     ##   Larger file is refused before it is read.
 
 
@@ -802,7 +811,7 @@ proc serve(command: Command): int =
   if problem.len > 0:
     stderr.writeLine problem
     return 2
-  let server = newAsyncHttpServer(maxBody = BYTES_PAGE_MAX + 4096)
+  let server = newAsyncHttpServer(maxBody = BYTES_FORM_MAX)
   try: server.listen(Port(port), "127.0.0.1")
   except OSError as error:
     stderr.writeLine "Port `" & $port & "` of loopback should be free; got `" &

@@ -82,7 +82,9 @@ const  #  Fix usage, words that change what verb reads or prints, and count of m
     ## Hold text printed on usage error.
   FLAG_NIF = "--nif"  ## Hold flag before verb that prints entities as NIF.
   WORD_INPUT = "-"  ## Hold word that stands for suggestions of input.
-  COUNT_MEANINGS_SHOWN = 8  ## Count meanings report names per English term before it counts rest.
+  COUNT_MEANINGS_SHOWN = 8
+    ## Count meanings report names per English term before it counts rest.
+    ##   Of 4,725 English words of lists, 120 lead to more, and one leads to 107 (2026-12-28).
 
 
 

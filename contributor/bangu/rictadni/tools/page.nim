@@ -72,9 +72,10 @@ const  #  Fix paths, tokens and names of page build and drive.
   DEFINE_STRETCHED = "-d:rictadni.stretched=true"
     ## Hold flag that gives each message longer and in brackets (`app/words.nim`).
   WIDTHS_STRETCHED = [1280, 390]
-    ## Hold widths of window that suite reads stretched words at: wide screen, and phone.
-  HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite.
-  WIDTH_WINDOW = 1280  ## Hold width of window of each run on page as it ships.
+    ## Hold widths of window that suite reads stretched words at: small laptop, and phone.
+    ##   Style of page changes at 760 px, so each form of it is read.
+  HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite, i.e. of phone 390 px wide.
+  WIDTH_WINDOW = WIDTHS_STRETCHED[0]  ## Hold width of window of each run on page as it ships.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Hold script of page, compiled.
   PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"

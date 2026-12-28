@@ -22,7 +22,7 @@ const  #  Fix sizes and words that probes read.
   COUNT_TAGS_THING = 8
     ## Bound tags of thing made here, as trial of tag page does (`app/trial.nim`), so both read
     ##   things of one shape; things take 1 to 8 in turn.
-  STRIDE_TAGS = 7  ## Hold step through list of gismu from tag to tag, so things differ.
+  STRIDE_TAGS = 7  ## Hold step through list of gismu, which that trial gives reason of.
   THING = "thing/100"  ## Hold thing in middle of index, which verbs of one thing name.
   GISMU = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
   LUJVO = "datnyvreji"  ## Hold tag of two gismu that `THING` keeps beside its own.
