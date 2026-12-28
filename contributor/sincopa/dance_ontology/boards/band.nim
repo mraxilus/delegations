@@ -1,6 +1,7 @@
 ## Read motion of limb and loudness of room, and send both over Bluetooth.
 ##
 ##   Program runs on Arduino Nano 33 BLE Sense Rev2, strapped to limb.
+##     Module `nano` holds its motion chip and its lights.
 ##     `tools/build.nim boards` turns it into C++, and Arduino's own tools build that.
 ##   Three things run at once, and each waits for nothing that another does.
 ##     Chip raises its pin as it has new reading, and interrupt notes tick there and then.
@@ -17,69 +18,19 @@
 
 {.experimental: "strictFuncs".}
 
-import ./gathering
+import ./[gathering, nano, pins]
 import ../capture/bands
 
 
-# Take driver of motion chip, microphone, radio and system of board from Arduino.
+# Take microphone, radio and system of board from Arduino.
 #   Each is external concern (Article II.8), and tools of Arduino fetch it as they build.
-{.push header: "<BoschSensorClass.h>".}
-type
-  Driver {.importcpp: "BoschSensorClass", inheritable, pure.} = object
-  Link {.importcpp: "struct bmi2_dev", incompleteStruct.} = object
-  Axes {.importcpp: "struct bmi2_sens_axes_data".} = object
-    x, y, z: int16
-  Sensed {.importcpp: "struct bmi2_sens_data".} = object
-    acc, gyr: Axes
-  SettingPull {.importcpp: "struct bmi2_accel_config".} = object
-    bwp, filter_perf, odr, range: uint8
-  SettingTurn {.importcpp: "struct bmi2_gyro_config".} = object
-    bwp, filter_perf, odr, ois_range, range: uint8
-  Either {.importcpp: "union bmi2_sens_config_types", union.} = object
-    acc: SettingPull
-    gyr: SettingTurn
-  Setting {.importcpp: "struct bmi2_sens_config".} = object
-    `type`: uint8
-    setting {.importc: "cfg".}: Either
-  Way {.importcpp: "struct bmi2_int_pin_cfg".} = object
-    input_en, lvl, od, output_en: uint8
-  Ways {.importcpp: "struct bmi2_int_pin_config".} = object
-    int_latch, pin_type: uint8
-    ways {.importc: "pin_cfg".}: array[2, Way]
-
-let
-  PULL {.importcpp: "BMI2_ACCEL".}: uint8
-  TURN {.importcpp: "BMI2_GYRO".}: uint8
-  RATE_200 {.importcpp: "BMI2_ACC_ODR_200HZ".}: uint8  # Gyroscope counts its rates alike.
-  RANGE_16 {.importcpp: "BMI2_ACC_RANGE_16G".}: uint8
-  RANGE_2000 {.importcpp: "BMI2_GYR_RANGE_2000".}: uint8
-  RANGE_OIS {.importcpp: "BMI2_GYR_OIS_2000".}: uint8
-  NARROW_PULL {.importcpp: "BMI2_ACC_NORMAL_AVG4".}: uint8
-  NARROW_TURN {.importcpp: "BMI2_GYR_NORMAL_MODE".}: uint8
-  EXACT {.importcpp: "BMI2_PERF_OPT_MODE".}: uint8
-  FIRST_PIN {.importcpp: "BMI2_INT1".}: uint8
-
-func setPin(ways: ptr Ways, link: ptr Link): int8 {.importcpp: "bmi2_set_int_pin_config(@)".}
-func mapReady(link: ptr Link): int8 {.importcpp: "bmi2_map_data_int(BMI2_DRDY_INT, BMI2_INT1, #)".}
-func setChip(settings: ptr Setting; count: uint8; link: ptr Link): int8 {.
-  importcpp: "bmi2_set_sensor_config(@)"
-.}
-func enable(kinds: ptr uint8; count: uint8; link: ptr Link): int8 {.
-  importcpp: "bmi2_sensor_enable(@)"
-.}
-proc sense(sensed: ptr Sensed, link: ptr Link): int8 {.importcpp: "bmi2_get_sensor_data(@)".}
-{.pop.}
-
 {.push header: "<mbed.h>".}
 type
   Thread {.importcpp: "rtos::Thread".} = object
   Flags {.importcpp: "rtos::EventFlags".} = object
   Interrupt {.importcpp: "mbed::InterruptIn".} = object
-  Pin {.importcpp: "PinName".} = object
 
-let
-  PIN_READY {.importcpp: "p11".}: Pin  # Chip raises it as reading is ready.
-  FIRST {.importcpp: "osPriorityHigh".}: cint
+let FIRST {.importcpp: "osPriorityHigh".}: cint
 
 proc initThread(priority: cint; bytes: uint32): Thread {.
   constructor, importcpp: "rtos::Thread((osPriority)#, #)"
@@ -94,22 +45,10 @@ proc letOthers() {.importcpp: "core_util_critical_section_exit()".}
 {.pop.}
 
 {.push header: "<Arduino.h>".}
-let
-  LIGHT_RED {.importcpp: "LEDR".}: cint
-  LIGHT_GREEN {.importcpp: "LEDG".}: cint
-  LIGHT_BLUE {.importcpp: "LEDB".}: cint
-  IDENTITY {.importcpp: "NRF_FICR->DEVICEID[0]".}: uint32
+let IDENTITY {.importcpp: "NRF_FICR->DEVICEID[0]".}: uint32
 
 proc micros(): uint32 {.importcpp: "micros()".}
 proc millis(): uint32 {.importcpp: "millis()".}
-proc pinOut(pin: cint) {.importcpp: "pinMode(#, OUTPUT)".}
-proc shine(pin: cint, strength: cint) {.importcpp: "analogWrite(#, #)".}
-{.pop.}
-
-{.push header: "<Wire.h>".}
-type Wire {.importcpp: "TwoWire".} = object
-var WIRE_INSIDE {.importcpp: "Wire1".}: Wire  # Chips on board hang on second wire.
-proc setClock(wire: var Wire, hertz: uint32) {.importcpp: "#.setClock(#)".}
 {.pop.}
 
 {.push header: "<PDM.h>".}
@@ -178,7 +117,6 @@ const
   KEPT = 400  ## Keep so many packets: 30 seconds.
   HERTZ_SOUND = 16_000  ## Take so many samples of sound each second.
   SAMPLES = HERTZ_SOUND div 100  ## Take hundredth of second at once.
-  CLOCK_WIRE = 400_000  ## Run wire to chip so fast: reading then takes some 0.4 ms of 5.
   STACK = 4096  ## Give thread of chip so many bytes.
   READY = 1'u32  ## Mark new reading of chip.
   MICROS_SOUND = 10_000'u32
@@ -186,18 +124,8 @@ const
     ##   Driver gives buffer before last one: it hands over one that microphone fills just then.
 
 
-type Chip = object of Driver  ## Define motion chip of board, set to its full ranges.
-
-proc initChip(wire: var Wire): Chip {.constructor: "Chip('1 #1): BoschSensorClass(#1)".} = discard
-  ## Hang chip on its wire.
-
-proc begin(chip: var Chip): cint {.importcpp: "#.begin(BOSCH_ACCELEROMETER_ONLY)".}
-
-
 # Hold what interrupts, thread and loop share, since none of them can hand it to other.
 var
-  LINK_CHIP: ptr Link  ## Hold way to chip, which its driver tells as it sets chip.
-  CHIP_BOARD = initChip(WIRE_INSIDE)
   PIN_CHIP = initInterrupt(PIN_READY)
   THREAD_CHIP = initThread(FIRST, STACK)
   FLAGS_CHIP: Flags
@@ -213,28 +141,6 @@ var
 
 
 #[ Chip ]#
-
-proc configure(chip: ptr Chip, link: ptr Link): int8 {.virtual: "configure_sensor".} =
-  ## Set chip to full ranges and to 200 readings each second, as its driver starts it.
-  LINK_CHIP = link
-  var
-    ways: Ways
-    settings: array[2, Setting]
-    kinds = [PULL, TURN]
-  ways.pin_type = FIRST_PIN
-  ways.ways[0].lvl = 1
-  ways.ways[0].output_en = 1
-  settings[0].`type` = PULL
-  settings[0].setting.acc = SettingPull(
-    bwp: NARROW_PULL, filter_perf: EXACT, odr: RATE_200, range: RANGE_16)
-  settings[1].`type` = TURN
-  settings[1].setting.gyr = SettingTurn(
-    bwp: NARROW_TURN, filter_perf: EXACT, odr: RATE_200, ois_range: RANGE_OIS, range: RANGE_2000)
-  for failure in [
-    setPin(addr ways, link), mapReady(link), setChip(addr settings[0], 2, link),
-    enable(addr kinds[0], 2, link)]:
-    if failure != 0: return failure
-
 
 proc noteReady() {.cdecl.} =
   ## Note tick at which chip has new reading, and wake thread that fetches it.
@@ -252,7 +158,7 @@ proc noteSound() {.cdecl.} =
 
 proc fetchReadings() {.cdecl.} =
   ## Fetch each reading as it is ready, gather packets, and keep them for radio.
-  ##   Hot path: runs 200 times each second, and allocates nothing.
+  ##   Hot path: runs some 200 times each second, and allocates nothing.
   ##     Constant: one reading, and one packet in fifteen.
   var
     gathering: Gathering
@@ -265,11 +171,9 @@ proc fetchReadings() {.cdecl.} =
     if heard_now != heard:
       gathering.add(level.level, level.tick)
       heard = heard_now
-    var sensed: Sensed
-    if sense(addr sensed, LINK_CHIP) != 0: continue
-    let packet = gathering.add(Reading(
-      turn: [sensed.gyr.x, sensed.gyr.y, sensed.gyr.z],
-      pull: [sensed.acc.x, sensed.acc.y, sensed.acc.z]), tick)
+    var reading: Reading
+    if not reading.fetch: continue
+    let packet = gathering.add(reading, tick)
     if packet.len == 0: continue
     stopOthers()
     STORE_BAND.keep packet
@@ -309,8 +213,7 @@ proc setup() {.exportc.} =
   NimMain()
   for pin in [LIGHT_RED, LIGHT_GREEN, LIGHT_BLUE]: pin.pinOut
   shine(Limb.None, is_on = true)
-  let is_chip = CHIP_BOARD.begin() != 0
-  WIRE_INSIDE.setClock CLOCK_WIRE
+  let is_chip = beginChip()
   hearWith(noteSound)
   setHearing(cint(sizeof(SOUND)))
   let
