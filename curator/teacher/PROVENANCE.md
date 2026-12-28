@@ -299,8 +299,10 @@ time is not.
 
 Verified by `test_works_inspected.nim`, which works out what each fault takes over all its items. A
 block shows as two calls into the allocator, and a light step as one call. The zeros show as at
-least their own bytes. The cost is that neither the panel nor the terminal report shows `Called`.
-So a person runs Inspect by hand (`README.md`).
+least their own bytes. It also counts the calls of `Repeated`, and those of `Searched` in a picture.
+Their steps would stay where their work went, since no loop of their own counts them. The cost is
+that neither the panel nor the terminal report shows `Called`. So a person runs Inspect by hand
+(`README.md`).
 
 **No count names `Blurred`.** It stands on the page alone. The graphics process does that work, and
 no page can count there. The panel shows it as frames that get later while the code stays as fast.
@@ -636,7 +638,7 @@ in Node, and counts how often each line ran. The test reads the calls of a scrip
 - **One program holds all works,** since each routine names its module. The test reads the one
   routine of each work that runs the faults, and that holds what it calls.
 - **Cost:** one run takes 6 to 8 s in C, and 0.5 s as a script, on the machine of Figures. So the
-  stub inspects six sets of faults in 49 s. One work alone took 34 to 55 s at the sizes of
+  stub inspects seven sets of faults in 62 s. One work alone took 34 to 55 s at the sizes of
   `test_works.nim`, so the program draws small works. Verified by hand, 2026-12-28.
 - **Cost:** it needs Linux on x86-64, with valgrind, binutils, `setpriv` and Node.
 
