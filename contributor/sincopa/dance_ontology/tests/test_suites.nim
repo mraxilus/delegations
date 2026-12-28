@@ -31,4 +31,4 @@ import
             test_holds, test_lays, test_limb, test_map, test_marks, test_motions, test_packets,
             test_plain, test_poses, test_readme, test_record, test_recordings, test_render,
             test_rotation, test_route, test_sessions, test_shoulder, test_spans, test_spokes,
-            test_streams, test_transcripts, test_transition, test_words, test_workbook]
+            test_streams, test_strips, test_transcripts, test_transition, test_words, test_workbook]
