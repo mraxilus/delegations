@@ -189,6 +189,7 @@ const
   FACTOR_HASTE* = 4.0  ## Multiply every rate above by this while shift is held.
     ##   Shift means *faster* on every movement key rather than something different on each:
     ##     what Blender, Unity, Unreal and Godot all do.
+    ##   Four brings whole turn to about second, and tap of 50 ms still turns only 16 degrees.
   ROLL_SECOND* = 1.4  ## Set angle held roll key turns sight axis through per second, in radians.
     ##   Same rate as `TURN_SECOND`: both are turns of whole view, and reader learns one feel.
 

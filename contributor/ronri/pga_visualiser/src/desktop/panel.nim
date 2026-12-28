@@ -105,7 +105,7 @@ const
   SHARE_HELP_MOST = 0.82  ## Give it this share of window's height at most.
   ROOM_HELP_CLOSE = 26.0  ## Keep tabs of help clear of button in its corner by this much.
   WIDTH_ACTION_LEAST = 122.0  ## Give each column of help this width at least.
-  WIDTH_MESSAGE_MOST = 420.0
+  WIDTH_MESSAGE_MOST = 420.0  ## Let message grow to this width, as `.toast` of style sheet does.
   PITCH_LINE = 6.0  ## Leave this much between rows of diagnostics.
   GAP_FIGURE = 8.0  ## Leave this much between figure of such row and its name, where figure wraps.
   INDENT_LINE = 12.0  ## Move rows under folded one right by this much.
