@@ -522,7 +522,6 @@ suite "Scene":
     #     Test above is what runs there, and it pins text rather than second mechanism.
     when not defined(js):
       for value in magnitudes:
-        if value == 0.0: continue  # C signs zero, this does not; pinned above.
         var
           storage: array[64, char]
           cursor = 0
