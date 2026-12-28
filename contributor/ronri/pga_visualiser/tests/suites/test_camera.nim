@@ -2180,3 +2180,49 @@ suite "Camera":
     var weightless = camera.motor.toMultivector
     for basis in [Basis.E41, Basis.E42, Basis.E43, Basis.E1234]: weightless[basis] = 0.0
     check motorRigid(weightless).isNone
+
+
+  test "zooming out never ends, and an orbit turns about the pivot from any distance":
+    # Fault: eye billion units from view origin read as direction, and ended program.
+    #   Key held out for sixteen seconds came to it (repository issue 1999).
+    # Reference of orbit is chord: eye turned by `angle` moves `2·sin(angle/2)` of distance.
+    const
+      steps = 1_000  # Carry camera past far bound, which 1.1 to each step meets at 180.
+      angle = 0.5
+      error_orbit = 1.0e-9  # Bound error of place far out, as share of distance to pivot.
+    let out_to = Direction(x: 4, y: 5, z: 2)
+    var
+      dollied = cameraAround(ORIGIN, 19.0, out_to)
+      flown = dollied
+    for step in 1..steps:
+      let distance = dollied.distance
+      dollied.dolly(1.1)
+      discard dollied.moveOriginView
+      check dollied.distance >= distance
+      flown.travelToward(1.1, ORIGIN.toView(flown.originView), 0.0)
+      discard flown.moveOriginView
+    check abs(dollied.distance / DISTANCE_LIMIT_FAR - 1.0) < error_orbit
+    check abs(norm(flown.eyeWorld - ORIGIN) / DISTANCE_LIMIT_FAR - 1.0) < error_orbit
+    for distance in [1.0e-12, 1.0e-6, 1.0, 1.0e6, 1.0e8, DISTANCE_LIMIT_FAR]:
+      checkpoint &"distance {distance}"
+      var camera = cameraAround(ORIGIN, distance, out_to)
+      discard camera.moveOriginView
+      let (eye, pivot, held) = (camera.eye, camera.pivot, camera.distance)
+      camera.orbit(angle, 0.0)
+      check norm(camera.pivot - pivot) <= error_orbit * distance
+      check abs(norm(camera.eye - eye) / distance - 2.0 * sin(0.5 * angle)) < error_orbit
+      check camera.distance == held
+
+
+  test "a stance past a billion units is put back where it stood, as undo does":
+    # Object can stand almost billion units out, and eye beyond it.
+    #   Stance is stored about world origin, so eye that far from it is read again there.
+    const error_stance = 1.0e-9  # Bound error of eye put back, as share of how far out it is.
+    let pivot = Position(x: 9.0e8, y: 0.0, z: 0.0)
+    for out_to in [Direction(x: 1, y: 0, z: 0), Direction(x: 1, y: 2, z: -1)]:
+      let camera = cameraAround(pivot, DISTANCE_LIMIT_FAR, out_to)
+      var back = initCamera(Position(x: 9, y: 7, z: 5), ORIGIN).placed(camera.stanceWorld)
+      let (_, frame) = back.moveOriginView
+      check norm(camera.eyeWorld - ORIGIN) > 1.0e9
+      check norm(back.eyeWorld - camera.eyeWorld) <= error_stance * norm(camera.eyeWorld - ORIGIN)
+      check frame.forward =~ camera.frame.forward
