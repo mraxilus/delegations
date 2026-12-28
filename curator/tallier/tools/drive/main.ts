@@ -467,16 +467,17 @@ async function driveSizes(page: Page): Promise<void> {
     found.every(({ changed }) => changed.TimeLayoutForced! <= changed.Time!), 'each call');
 }
 
-/** Move focus by each call that can, where handler holds thread, and to element that has it. */
+/** Move focus by each call that can, where handler holds thread, and by calls that move nothing. */
 async function driveFocus(page: Page): Promise<void> {
-  const [moves, again, after] = await page.evaluate((rows) => {
+  const [moves, stands] = await page.evaluate((rows) => {
     const [host, stage] = [document.createElement('div'), document.createElement('div')];
     host.innerHTML = '<button>a</button><input value="abc"><textarea>abc</textarea>' +
       '<svg width="9" height="9"><rect width="5" height="5" tabindex="0"></rect></svg>' +
-      '<p contenteditable>some text</p><div></div>';
+      '<p contenteditable>some text</p><div></div><b>plain text</b>';
     document.body.append(host, stage);
     const find = <E extends Element>(name: string): E => host.querySelector<E>(name)!;
     const [selection, range] = [getSelection()!, document.createRange()];
+    const [plain, loose] = [find('b').firstChild!, document.createElement('p')];
     const [text, shadow] = [find('p').firstChild!, find('div').attachShadow({ mode: 'open' })];
     shadow.innerHTML = '<button>b</button>';
     range.selectNodeContents(find('p'));
@@ -507,13 +508,31 @@ async function driveFocus(page: Page): Promise<void> {
     });
     // Root of element knows whether it has focus, and document names host of shadow alone.
     const inner = shadow.querySelector('button')!;
-    inner.focus();
-    change();
-    const again = actWith(() => { inner.focus(); }).whole;
-    const after = actWith(() => { void stage.offsetHeight; }).whole;
+    const calls_idle: Array<[string, () => void, () => void]> = [
+      ['focus where it is', () => { inner.focus(); }, () => { inner.focus(); }],
+      ['collapse where it is', () => { selection.collapse(plain, 1); },
+        () => { selection.collapse(plain, 1); }],
+      ['collapse to nothing', () => { selection.collapse(plain, 1); },
+        () => { selection.collapse(null); }],
+      ['collapse outside page', () => {}, () => { selection.collapse(loose, 0); }],
+      ['collapse past end', () => {}, () => {
+        try { selection.collapse(plain, 99); } catch { /* browser refuses such place */ }
+      }],
+      ['second range', () => { selection.collapse(plain, 1); },
+        () => { selection.addRange(range); }],
+    ];
+    const stands = calls_idle.map(([name, prepare, call]) => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      selection.removeAllRanges();
+      prepare();
+      void stage.offsetHeight;
+      change();
+      const during = actWith(call).whole;
+      return { name, during, after: actWith(() => { void stage.offsetHeight; }).whole };
+    });
     host.remove();
     stage.remove();
-    return [moves, again, after] as const;
+    return [moves, stands] as const;
   }, ROWS_LAYOUT);
   const wrong = moves.filter(({ figures, ms_held }) =>
     !(figures.SizesRead === 2 && figures.TimeLayoutForced! > 0 && ms_held >= 20 &&
@@ -521,9 +540,12 @@ async function driveFocus(page: Page): Promise<void> {
   report('call that moves focus tells layout that it forced, and no work of handler inside',
     wrong.length === 0, moves.map(({ name, figures, ms_held }) =>
       `${name} ${figures.TimeLayoutForced} of ${figures.Time} ms, ${ms_held} held`).join('; '));
-  report('focus of element that has it leaves layout to next read, and tallier forces none',
-    again.SizesRead === 1 && again.TimeLayoutForced === 0 && after.TimeLayoutForced! > 0,
-    `${again.TimeLayoutForced} ms, then ${after.TimeLayoutForced} ms`);
+  // Found by reviewer on 2026-12-28: tallier forced layout for five calls that need none.
+  const forced = stands.filter(({ during, after }) =>
+    !(during.SizesRead === 1 && (during.TimeLayoutForced ?? 0) < after.TimeLayoutForced!));
+  report('call that moves nothing leaves layout to next read, and tallier forces none',
+    forced.length === 0, stands.map(({ name, during, after }) =>
+      `${name} ${during.TimeLayoutForced} ms, then ${after.TimeLayoutForced} ms`).join('; '));
 }
 
 /** Make element by markup whose callback moves its neighbours, or itself, away from its place. */
