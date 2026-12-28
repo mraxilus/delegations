@@ -30,7 +30,7 @@ const  # lo stodi pe le cipra
   DRAWN_BOOK_MOST = 200
     ## lo ni lo jufra pe pa clani selci'a cu se pixra ca pa nu jarco
     ##   .i le papri cu pixra lo jufra poi jibni le se viska po'o
-  WORDS_SHOWN = ["English", "la .lojban.", "CC BY-SA 4.0", "·"]
+  WORDS_SHOWN = ["English", "la lojban.", "CC BY-SA 4.0", "·"]
     ## lo selci'a poi no liste cu vasru ke'a
     ##   .i ro bangu cu se cmene ta'i vo'a
     ##   .i le cmene be le javni cu datni to `XIII` toi
