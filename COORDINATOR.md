@@ -73,7 +73,7 @@ none, because each delegate that you start holds one project (Start a delegate).
 
 ## What you may do
 
-| Step | Allowed | Why |
+| Action | Allowed | Why |
 | --- | --- | --- |
 | Read every conversation, issue, pull request and run | yes | the Architect sees it all |
 | Start a delegate with a brief, for a project that has none | yes | `Start a delegate` |
@@ -352,7 +352,7 @@ Its parts come in this order, and a part with nothing in it does not show:
      step put off comes last.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
-   - `You do` names it, and links its pull request or card.
+   - `You do` names the step, and links its pull request or card.
    - `Since (UTC)` holds the time at which the item began to wait, as `11:06`. Where that time is
      before today, the cell adds the date, as `12-18 11:06`.
 4. **`**Needs nothing from you:**`** One line names each other delegate that is not done, and
@@ -398,7 +398,7 @@ Each message holds these parts in order:
    - A step of the hand, or a fact that only the Architect sees, opens with its own verb, as
      `Publish`, `Turn on` or `Look at`.
    - A new step takes the lowest free number above each number given that day, in UTC. So the
-     numbers of a day only rise, and show how much came. The first one of a day takes `C1`.
+     numbers of a day only rise, and show how much came. The day's first new step takes `C1`.
    - An open step keeps its number, also over midnight. A new step passes that number by. The number
      of a step that finished or moved is free again on the next day, once a sign-off leaves it out.
    - A step that the Architect puts off takes the lowest number from `C900` up that no open step
@@ -407,7 +407,7 @@ Each message holds these parts in order:
    - The hook `prompt` prints the next numbers and each open step. Copy them, and count none.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
-     place, as `C58`. Read a bare number in an answer as the number of a step.
+     place. Read a bare number in an answer as that of a step.
    - `Delegate` holds the role string, as a link to the live thread. A step of your own links yours.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
    and its table. Above it stands the heading, as `### C58 · [curator](…)`. It gives the number of
