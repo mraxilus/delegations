@@ -8,7 +8,8 @@ import std/[sequtils, unittest]
 
 from ricysoho/prose import readText
 
-import ../../programs/[curations, desks, desks_shown, editors], ../../src/tailor
+import ../../programs/[curations, desks, desks_shown, editors, editors_shown, frames_shown]
+import ../../src/tailor
 
 
 const TEXT_EXAMPLE = "muvdu junla 45"
@@ -18,7 +19,8 @@ const TEXT_EXAMPLE = "muvdu junla 45"
 func textsShown(): seq[Words] =
   ## List each text of tables, and one of each routine that gives message.
   result.add Message.mapIt(it.words)
-  result.add Shown.mapIt(desks_shown.words(it))
+  result.add desks_shown.Shown.mapIt(desks_shown.words(it)) & Framed.mapIt(frames_shown.words(it))
+  result.add editors_shown.Shown.mapIt(editors_shown.words(it)) & Command.mapIt(it.words)
   result.add LUT_NAME_BY_DIRECTION.toSeq & LUT_NAME_BY_MEDIUM.toSeq & LUT_NAME_BY_KIND.toSeq &
       LUT_NAME_BY_ACT.toSeq & LUT_NAME_BY_LOOK.toSeq
   for setting in Setting:
@@ -31,6 +33,18 @@ func textsShown(): seq[Words] =
     "chunky".wordLost, "cat".heardWords, problemShown(3, Message.ListOpen.words),
     "a.nif".openedFile, 3.placesCounted
   ]
+  let settings = Setting.mapIt(editors.described(it).shown)[0..1]
+  result.add [
+    settings.listed, settings.fittingShown, topicOpened(settings[0], 5), topicsCounted(7, 13),
+    leftCounted(18), pathsCounted("16,576", 9), settings.besideShown, settings[0].sameShown,
+    countedShown(5, @[]), countedShown(5, settings), settingPlaced(settings[0], ""),
+    settingPlaced(settings[0], "ciska › lerfu"), "ciska › lerfu".topicLeft,
+    "ciska › lerfu".topicKept, wordListed("key", "ckiku: x1 is a key"), linesCounted(0),
+    linesCounted(1), linesCounted(2), "weight".settingHidden
+  ]
+  for setting in Setting:
+    let about = editors.described(setting)
+    result.add takesShown(about.helps, about)
 
 
 suite "Internal: Lojban":

@@ -1,0 +1,646 @@
+// Drive page of settings by real events, one medium at time and then two together; not Nim because
+//   Playwright's API gives trusted press, touch and key, which no import reaches.
+//   Suites hold values, topics and lines, so this holds only that events reach them, and what page
+//   shows of them.
+
+import { readFileSync } from 'node:fs';
+import { type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
+import { findWordsLoose, report, Seat } from './pages.js';
+
+const PAGE = 'build/page/editor.html';
+const PAGE_FALSE = 'build/page/editor_false.html';
+
+/** Settings of menu, in order in which outline walks them. */
+const SETTINGS = ['typeface', 'size', 'glosses', 'colours', 'bars', 'labels', 'spacing', 'heading',
+  'theme'] as const;
+type Setting = typeof SETTINGS[number];
+
+/** Settings that are on or off, whose row takes them. */
+const SWITCHES: readonly string[] = ['glosses', 'colours', 'bars'];
+
+/** Topics that person opens on way to each setting. */
+const TOPICS: Record<Setting, readonly string[]> = {
+  typeface: ['ciska', 'ciska-lerfu'], size: ['ciska', 'ciska-lerfu'],
+  glosses: ['ciska', 'ciska-valsi'], colours: ['ciska', 'ciska-valsi'],
+  bars: ['ciska', 'ciska-pagbu'], labels: ['ciska', 'ciska-pagbu'],
+  spacing: ['ciska'], heading: ['ciska'], theme: ['tarmi', 'tarmi-skari'],
+};
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz,. \'';
+
+const row = (setting: string): string => `#told-${setting}`;
+const branch = (topic: string): string => `#topic-${topic}`;
+const choice = (setting: string, change: string): string =>
+  `#control-${setting} [data-change="${change}"]`;
+const letter = (index: number): string => `[data-letter="${index}"]`;
+const [BACK, FINISH] = [LETTERS.length, LETTERS.length + 1];
+
+/** Page of settings, with what person sees of its menu. */
+class Desk extends Seat {
+  /** Open page of settings. */
+  static async start(browser: Browser, options: BrowserContextOptions = {}, path = PAGE):
+      Promise<Desk> {
+    return new Desk((await Seat.open(browser, path, options)).page);
+  }
+
+  /** Value that file gives setting. */
+  async value(setting: string): Promise<string> {
+    const pattern = new RegExp(`\\(${setting}\\s+(?:"([^"]*)"|([^)]*))\\)`);
+    const found = pattern.exec(await this.file());
+    return found?.[1] ?? found?.[2] ?? '';
+  }
+
+  /** Rows of menu, each behind one dot for each topic it stands in. */
+  async rows(): Promise<string> {
+    return this.page.$$eval('#menu > :not([hidden])', (all) => all.map((node) => {
+      const depth = Number((node as HTMLElement).style.getPropertyValue('--depth'));
+      return '·'.repeat(depth) + (node.querySelector('.name')?.textContent ?? '');
+    }).join(' '));
+  }
+
+  /** Settings that menu shows. */
+  async shown(): Promise<string> {
+    return this.page.$$eval('.row:not([hidden])', (all) =>
+      all.map((node) => (node as HTMLElement).dataset['setting']).join());
+  }
+
+  /** Tell whether element says that it is open. */
+  async isOpen(selector: string): Promise<boolean> {
+    return await this.page.getAttribute(selector, 'aria-expanded') === 'true';
+  }
+
+  /** Open each topic on way to setting, and setting itself, by act that medium makes on row. */
+  async reach(setting: Setting, take: (selector: string) => Promise<void>): Promise<void> {
+    for (const topic of TOPICS[setting])
+      if (!(await this.isOpen(branch(topic)))) await take(branch(topic));
+    if (!SWITCHES.includes(setting) && !(await this.isOpen(row(setting)))) await take(row(setting));
+  }
+
+  /** Change each setting of menu by act that medium makes on what stands in menu. */
+  async changeAll(take: (selector: string) => Promise<void>): Promise<void> {
+    const changes = { typeface: 'mono', size: '+1', labels: 'role', spacing: '-1', theme: 'dark' };
+    for (const setting of SETTINGS) {
+      await this.reach(setting, take);
+      if (SWITCHES.includes(setting)) await take(row(setting));
+      else if (setting === 'heading') {
+        if (!(await this.page.isVisible('#letters'))) await take('#abc');
+        for (const index of [BACK, LETTERS.indexOf('x'), FINISH]) await take(letter(index));
+      } else await take(choice(setting, changes[setting as keyof typeof changes]));
+    }
+  }
+
+  /** Hold that medium alone changed each setting of menu. */
+  async checkEach(medium: string): Promise<void> {
+    const marks = await this.page.$$eval(`tr:not([hidden]) [id^="mark-"][id$="-${medium}"]`,
+      (all) => all.map((node) => node.className));
+    report(`${medium} alone changed each of ${SETTINGS.length} settings`,
+      marks.length === SETTINGS.length && marks.every((mark) => mark === 'alone'), marks.join());
+  }
+
+  /** Identifier of element that keys go to. */
+  async focused(): Promise<string> {
+    return this.page.evaluate(() => document.activeElement?.id ?? '');
+  }
+
+  /** Text of each element. */
+  async texts(selector: string): Promise<string[]> {
+    return this.page.$$eval(selector, (all) => all.map((node) => node.textContent ?? ''));
+  }
+
+  /** Swipe over text that settings change. */
+  async sweep(dx: number, dy: number, steps = 1): Promise<void> {
+    const [x, y] = await this.middle('#sample');
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x + dx * (steps * 44 + 4), y + dy * (steps * 44 + 4), { steps: 6 });
+    await this.page.mouse.up();
+  }
+}
+
+async function driveEditorTouch(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  const press = (selector: string): Promise<void> => page.click(selector);
+  report('menu opens closed, with topics alone', await seat.rows() === 'Text Style',
+    await seat.rows());
+  await seat.changeAll(press);
+  await seat.checkEach('Touch');
+  report('press writes file', await seat.value('theme') === 'dark' &&
+    await seat.value('size') === '27' && await seat.value('heading') === 'three sentencex',
+  await seat.file());
+  report('answer names act and who gave it', await seat.told() === '(theme dark)Touch',
+    await seat.told());
+
+  // Read each setting off text that it changes.
+  const look = await page.$eval('#sample', (node) => {
+    const style = (selector: string): CSSStyleDeclaration =>
+      getComputedStyle(node.querySelector(selector) ?? node);
+    return [getComputedStyle(document.body).backgroundColor, getComputedStyle(node).fontFamily,
+      style('.mark').display, style('small').display, style('.word').fontSize,
+      style('.b').color].join(' ');
+  });
+  report('each setting shows on text', look ===
+    'rgb(17, 20, 26) "Commit Mono", monospace none none 27px rgb(119, 210, 245)', look);
+
+  // One setting stands in several topics, and one branch is open at time.
+  await press(branch('ciska'));
+  await press(branch('ciska-valsi'));
+  report('one branch is open', await seat.rows() ===
+    'Text ·Letter ·Word ··Glosses ··Word colours ·Part ·Line spacing ·Heading Style',
+  await seat.rows());
+  await press(branch('tarmi'));
+  await press(branch('tarmi-skari'));
+  report('same setting stands in other topic, once, with its value', await seat.rows() ===
+    'Text Style ·Colour ··Theme ··Word colours ·Letter ·Line spacing' &&
+    await page.getAttribute(row('colours'), 'aria-checked') === 'true', await seat.rows());
+  for (let i = 0; i < 2; i += 1) await press(row('theme'));
+  report('second press closes setting, and row names its value',
+    await page.isVisible('#control-theme') === false && await seat.text('#value-theme') === 'dark',
+    await seat.text('#value-theme'));
+  await press(branch('tarmi'));
+  report('second press closes topic', await seat.rows() === 'Text Style', await seat.rows());
+  await seat.reach('size', press);
+  await page.fill('#field-size', '33');
+  report('slider sets value at once', await seat.value('size') === '33' &&
+    await seat.text('#value-size') === '33 px', await seat.value('size'));
+  const count = async (): Promise<number> => {
+    let steps = 0;
+    for (; steps < 40 && await page.isEnabled('#undo'); steps += 1) await press('#undo');
+    return steps;
+  };
+  await count();
+  report('undo leads back to first values', await seat.value('theme') === 'auto' &&
+    await seat.value('heading') === 'three sentences', await seat.file());
+}
+
+async function driveEditorKeys(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  for (let i = 0; i < 20 && await seat.focused() !== 'line'; i += 1) await seat.keys('Tab');
+  await seat.keys('ArrowDown');
+  report('down leads from line into menu', await seat.focused() === 'topic-ciska',
+    await seat.focused());
+  await seat.keys('ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight');
+  const change = (): Promise<string> => page.evaluate(() =>
+    (document.activeElement as HTMLElement).dataset['change'] ?? '');
+  report('right opens topic, then setting, on its value', await change() === 'serif',
+    await seat.focused());
+  await seat.keys('ArrowRight');
+  report('arrows step value', await seat.value('typeface') === 'sans' && await change() === 'sans',
+    await seat.value('typeface'));
+  await seat.keys('Escape', 'ArrowLeft');
+  report('escape leaves values, and left closes them', await seat.focused() === 'told-typeface' &&
+    !(await page.isVisible('#control-typeface')), await seat.focused());
+  await seat.keys('ArrowDown', 'Enter', 'ArrowRight', 'ArrowRight', 'ArrowDown');
+  report('down leaves values for next row', await seat.focused() === 'topic-ciska-valsi' &&
+    await seat.value('size') === '27', await seat.focused());
+  await seat.keys('ArrowRight', 'ArrowDown', 'Space', 'ArrowDown', 'Space', 'ArrowDown',
+    'ArrowRight');
+  report('space flips switches', await seat.value('glosses') === 'off' &&
+    await seat.value('colours') === 'on', await seat.file());
+  await seat.keys('ArrowDown', 'Space', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowDown',
+    'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowRight');
+  await page.keyboard.type('x');
+  await seat.keys('ArrowUp');
+  report('field takes words, and up leaves it for its row',
+    await seat.focused() === 'told-heading' && await seat.value('heading') === 'three sentencesx',
+    `${await seat.focused()} ${await seat.value('heading')}`);
+  await seat.keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+  report('left goes out and closes topic', await seat.rows() === 'Text Style', await seat.rows());
+  await seat.keys('ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight',
+    'ArrowRight', 'ArrowRight');
+  await seat.checkEach('Keys');
+  await seat.keys('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp');
+  report('up leads back to line', await seat.focused() === 'line', await seat.focused());
+
+  // Keys that file names work in each view and field, and change with file.
+  await seat.keys('Alt+g');
+  report('key of file works from field', await seat.value('glosses') === 'on',
+    await seat.value('glosses'));
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Alt+B" (bars', '"Alt+J" (bars'));
+  const bars = await seat.value('bars');
+  await seat.keys('Alt+b');
+  report('old key is free', await seat.value('bars') === bars, await seat.value('bars'));
+  await seat.keys('Alt+j');
+  report('new key works at once, and its row names it', await seat.value('bars') !== bars &&
+    await page.getAttribute(row('bars'), 'aria-keyshortcuts') === 'Alt+J',
+  await seat.value('bars'));
+}
+
+async function driveEditorText(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  for (const line of ['dark', 'typeface sans', 'size 32', 'line spacing 7', 'hide glosses',
+    'bars off', 'role', 'show word colours', 'heading My Words']) await seat.line(line);
+  await seat.checkEach('Text');
+  report('line keeps case of words', await seat.value('heading') === 'My Words',
+    await seat.value('heading'));
+
+  // Search narrows menu, and row says what enter would do.
+  const colour = 'Style ·Colour ··Theme ··Word colours';
+  for (const [query, rows] of [['under', 'Text ·Word ··Glosses ·Part ··Bars'], ['skari', colour],
+    ['colour', colour], ['col', colour], ['taiska', colour],
+    ['style', 'Style ·Colour ·Letter ·Line spacing'], ['translate', 'Text ·Word ··Glosses'],
+    ["tamle'u", 'Style ·Letter ··Typeface ··Letter size'], ['mlatu', ''], ['undo', 'Undo'],
+    ['xrut', 'Undo']] as const) {
+    await page.fill('#line', query);
+    report(`search shows where “${query}” leads`, await seat.rows() === rows, await seat.rows());
+  }
+  await page.fill('#line', 'pelji');
+  report('row says which value would stand', await seat.text('#next-theme') === '→ paper' &&
+    await seat.value('theme') === 'dark', await seat.text('#next-theme'));
+  await page.click(row('theme'));
+  report('press on such row puts it', await seat.value('theme') === 'paper',
+    await seat.value('theme'));
+  await page.fill('#line', 'size 36');
+  report('number shows in row before enter', await seat.text('#next-size') === '→ 36 px' &&
+    await seat.value('size') === '32', await seat.text('#next-size'));
+  await page.fill('#line', 'under');
+  await seat.keys('ArrowDown', 'Enter');
+  report('arrow and enter take another row', await seat.value('bars') === 'on',
+    await seat.value('bars'));
+
+  // Lines run by tags, open topics, and wait for yes where word is near miss.
+  for (const [line, setting, value] of [['barda 21', 'size', '21'],
+    ['jarco fanva', 'glosses', 'on'], ['skari off', 'colours', 'off'],
+    ['xruti', 'colours', 'on']] as const) {
+    await seat.line(line);
+    report(`line “${line}” runs`, await seat.value(setting) === value, await seat.value(setting));
+  }
+  await seat.line('style');
+  report('line opens topic', await seat.rows() ===
+    'Text Style ·Colour ·Letter ·Line spacing', await seat.rows());
+  await seat.line('show the glasses');
+  report('near miss asks first', await page.isVisible('#yes'), await seat.told());
+  await page.click('#no');
+  report('no drops it', !(await page.isVisible('#yes')), await seat.told());
+  await seat.line('open the window');
+  report('word that nobody knows is named, and line stays', /open/.test(await seat.told()) &&
+    await page.inputValue('#line') === 'open the window', await seat.told());
+}
+
+async function driveEditorVoice(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#voice');
+  for (const line of ['Night theme please.', 'sans serif', 'Make the letters bigger',
+    'Line spacing seven.', 'Hide the glosses.', 'hide the bars', 'bar labels role',
+    'turn on the word colors', 'set the title to mi tavla do']) await seat.say(line);
+  await seat.checkEach('Voice');
+  await seat.say('size');
+  report('voice opens setting that it names', await page.isVisible('#control-size'),
+    await seat.told());
+  await seat.say('twenty two');
+  report('next words fill it', await seat.value('size') === '22', await seat.value('size'));
+  await seat.say('show the glasses');
+  report('unsure words ask first', await page.isVisible('#yes') &&
+    await seat.value('glosses') === 'off', await seat.told());
+  await seat.say('yes');
+  report('yes runs them', await seat.value('glosses') === 'on', await seat.value('glosses'));
+  await seat.say('undo');
+  report('voice undoes', await seat.value('glosses') === 'off', await seat.value('glosses'));
+  await seat.say('skari');
+  report('page asks which setting is meant', /Theme, Word colours/.test(await seat.told()),
+    await seat.told());
+  await seat.say('on');
+  await seat.say('glosses');
+  report('value waits for its setting', await seat.value('glosses') === 'on', await seat.told());
+  await seat.say('Style colour.');
+  report('voice opens topic inside topic', await seat.shown() === 'theme,colours,spacing',
+    await seat.shown());
+  await seat.say('Developer.');
+  report('voice opens view', await page.isVisible('#view-project'), await seat.told());
+  await seat.say('editor');
+  await seat.say('fly to the moon');
+  report('page repeats what it heard', /fly to the moon/.test(await seat.told()),
+    await seat.told());
+}
+
+async function driveEditorFile(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#tab-text');
+  let text = await seat.file();
+  for (const [from, to] of [['(theme auto)', '(theme paper)'], ['serif', 'mono'],
+    ['(size 26)', '(size 18)'], ['(spacing 4)', '(spacing 9)'], ['(glosses on)', '(glosses off)'],
+    ['(bars on)', '(bars off)'], ['meaning', 'role'], ['(colours off)', '(colours on)'],
+    ['three sentences', 'mine']] as const) {
+    text = text.replace(from, to);
+    await page.fill('#file', text);
+  }
+  await seat.checkEach('Text');
+  await page.fill('#file', text.replace('(size 18)', '(size 18) #my own note#')
+    .replace('(bars off)', '(bars perhaps)\n  (hat 3)'));
+  report('two bad lines are named, and rest counts',
+    (await seat.texts('#file-problems li')).length === 2 &&
+    await page.getAttribute(row('bars'), 'aria-checked') === 'false',
+  (await seat.texts('#file-problems li')).join('; '));
+  await seat.keys('Alt+ArrowUp');
+  text = await seat.file();
+  report('change keeps comment, unknown node and bad line', ['(size 20) #my own note#', '(hat 3)',
+    '(bars perhaps)'].every((node) => text.includes(node)), text);
+  await seat.keys('Alt+t');
+  await page.click('#undo');
+  report('undo keeps comment', await seat.value('theme') === 'paper' &&
+    (await seat.file()).includes('#my own note#'), await seat.file());
+
+  // Files go in and out whole.
+  await page.setInputFiles('#pick', { name: 'other.txt', mimeType: 'text/plain',
+    buffer: Buffer.from('hello') });
+  await page.waitForFunction(() =>
+    /tailor/.test(document.querySelector('#told')?.textContent ?? ''));
+  report('file of something else changes nothing', await seat.file() === text, await seat.file());
+  await page.setInputFiles('#pick', { name: 'mine.nif', mimeType: 'text/plain',
+    buffer: Buffer.from('(.nif27)\n(tailor 1 (theme dark) (size 30))\n') });
+  await page.waitForFunction(() =>
+    /mine/.test(document.querySelector('#told')?.textContent ?? ''));
+  report('opened file counts', await page.getAttribute('html', 'data-look') === 'dark',
+    await seat.file());
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+  report('saved file is text of page', readFileSync(await download.path(), 'utf8') ===
+    await seat.file(), download.suggestedFilename());
+  await page.reload();
+  report('text and view stay after reload', (await seat.file()).includes('(size 30)') &&
+    await page.isVisible('#view-text'), await seat.file());
+  await page.click('#reset');
+  report('start over gives first values', await seat.value('theme') === 'auto',
+    await seat.file());
+}
+
+async function driveEditorEyes(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#eyes');
+  const lookAt = async (selector: string): Promise<void> => {
+    await page.locator(selector).scrollIntoViewIfNeeded();
+    await seat.look(await seat.middle(selector));
+  };
+  const rest = async (selector: string): Promise<void> => {
+    await seat.look([5, 700]);
+    await lookAt(selector);
+    await seat.pass(1050);
+  };
+  await seat.keys('Space');
+  report('key before any look leaves eyes on',
+    await page.getAttribute('#eyes', 'aria-pressed') === 'true', await seat.told());
+  await lookAt(branch('ciska'));
+  await seat.keys('Space');
+  await lookAt(branch('ciska-pagbu'));
+  await seat.keys('Space');
+  await lookAt(row('bars'));
+  report('look alone changes nothing', await seat.value('bars') === 'on', await seat.file());
+  await seat.keys('Space');
+  report('eyes give setting and key gives value',
+    /act: Eyes · ?.*Keys|act: Eyes.*Keys/.test(await seat.told()) &&
+    await seat.value('bars') === 'off', await seat.told());
+  await page.mouse.click(...await seat.middle(row('bars')));
+  report('press of eyes does nothing', await seat.value('bars') === 'off', await seat.told());
+  await seat.pass(2300);
+  report('switch flips once in one rest', await seat.value('bars') === 'on', await seat.told());
+  await seat.changeAll(rest);
+  await seat.checkEach('Eyes');
+  await lookAt(row('theme'));
+  await page.evaluate(() => { document.querySelector<HTMLElement>('#voice')?.click(); });
+  await seat.say('light');
+  report('eyes and voice work together', await seat.value('theme') === 'light',
+    await seat.told());
+  await rest('[data-language="jbo"]');
+  report('eyes turn language', (await seat.rows()).startsWith('ciska'), await seat.rows());
+  await rest('#tab-ways');
+  report('eyes open view', await page.isVisible('#view-ways'), await seat.told());
+}
+
+async function driveEditorSwipes(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#swipes');
+  const tap = async (): Promise<void> => {
+    await page.mouse.click(...await seat.middle('#sample'));
+  };
+  for (const setting of SETTINGS) {
+    await seat.sweep(0, 1);
+    if (setting === 'bars') report('swipe opens branch of setting',
+      (await seat.shown()).startsWith('bars'), await seat.shown());
+    if (setting !== 'heading') { await seat.sweep(1, 0); continue; }
+
+    // Tap opens letters; swipes then walk them, and tap takes one.
+    await tap();
+    await seat.sweep(1, 0);
+    await tap();
+    for (let i = 0; i < 8; i += 1) {
+      const at = Number(await page.getAttribute('.stepped', 'data-letter'));
+      if (at === FINISH) break;
+      if (Math.floor(at / 8) < Math.floor(FINISH / 8)) await seat.sweep(0, 1);
+      else await seat.sweep(1, 0, Math.min(5, FINISH - at));
+    }
+    await tap();
+  }
+  await seat.checkEach('Swipes');
+  report('swipe writes letter', await seat.value('heading') === 'three sentencesb',
+    await seat.value('heading'));
+  await tap();
+  report('tap gives next value', await seat.value('theme') === 'paper', await seat.value('theme'));
+  await seat.sweep(0, -1);
+  await tap();
+  report('letters stand open', await page.isVisible('#letters'), await seat.told());
+  await page.mouse.down();
+  await seat.pass(700);
+  await page.mouse.up();
+  report('long press leaves them', !(await page.isVisible('#letters')), await seat.told());
+}
+
+async function driveEditorButton(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#single');
+  const take = async (selector: string): Promise<void> => {
+    for (let i = 0; i < 60; i += 1) {
+      const [is_on, count] = await page.evaluate((wanted) =>
+        [document.querySelector(wanted)?.matches('.scanned') ?? false,
+          document.querySelectorAll('.scanned').length] as const, selector);
+      if (!is_on) { await seat.pass(1100); continue; }
+      await seat.keys('Space');
+      if (count === 1) return;
+    }
+    throw new Error(`Frame should reach \`${selector}\`.`);
+  };
+  await seat.changeAll(take);
+  await seat.checkEach('Button');
+  await take(row('theme'));
+  report('row closes its values again', !(await page.isVisible('#control-theme')),
+    await seat.told());
+  await take('[data-language="jbo"]');
+  report('one button turns language', (await seat.rows()).startsWith('ciska'), await seat.rows());
+}
+
+async function driveEditorProject(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  const places = (): Promise<string> => page.inputValue('#places');
+  const first = await places();
+  const describe = async (setting: string, words: string): Promise<void> => {
+    await page.click('#tab-project');
+    await page.selectOption('#which', setting);
+    await page.fill('#describe', words);
+  };
+  await describe('weight', 'how thick the letters are');
+  report('counts stand', /16,576.* 9 /.test(await seat.text('#possible')) &&
+    await seat.text('#kept-count') === 'Kept: 7 topics, 13 places' &&
+    await page.isDisabled('#propose'), await seat.text('#kept-count'));
+  report('words give tags, and tags give places', (await seat.texts('#tags li')).join() ===
+    'lerfuletter,rotsuweight,ciskatext,tarmistyle' && (await seat.texts('#spots li')).join() ===
+    'ciskatext›lerfuletterbeside Typeface, Letter size,' +
+    'tarmistyle›lerfuletterbeside Typeface, Letter size', (await seat.texts('#spots li')).join());
+  await page.fill('#describe', 'how chunky the key is');
+  report('word that leads nowhere is named, and word of list shows its meaning',
+    /chunky.*nowhere.*ckiku/.test(await seat.text('#describe-note')),
+    await seat.text('#describe-note'));
+  await page.fill('#describe', 'zzz');
+  report('words without tag add nothing', await page.isDisabled('#adding'),
+    await seat.text('#describe-note'));
+
+  // New setting joins menu, file and search at once.
+  await page.fill('#describe', 'how thick the letters are');
+  await page.press('#describe', 'Enter');
+  report('new setting stands in both texts',
+    (await places()).includes('(weight "how thick the letters are")') &&
+    await seat.value('weight') === '0', await places());
+  await page.click('#added button');
+  report('button leads to it, beside others', (await seat.shown()).startsWith(
+    'typeface,size,weight'), await seat.shown());
+  for (const [line, value] of [['rotsu 4', '4'], ['how thick the letters are 2', '2']] as const) {
+    await seat.line(line);
+    report(`“${line}” sets it`, await seat.value('weight') === value, await seat.told());
+  }
+  for (const [setting, words, line, selector] of [
+    ['slant', 'slant of the letters', 'slant 10', '--slant: 10deg'],
+    ['width', 'width of the page', 'ganra 50', '--width: 50%'],
+    ['edge', 'edge around the page', 'edge on', 'edged']] as const) {
+    await describe(setting, words);
+    await page.click('#adding');
+    await page.click('#tab-editor');
+    await seat.line(line);
+    const sample = await page.$eval('#sample', (node) =>
+      `${node.className} ${node.getAttribute('style') ?? ''}`);
+    report(`${setting} joins and shows on text`, sample.includes(selector), sample);
+  }
+
+  // Topics go and come back, and each setting still stands.
+  await page.click('#tab-project');
+  await page.click('#as-text summary');
+  await page.click('#places-reset');
+  report('start over gives first topics', await places() === first, await places());
+  await page.click('[data-without="ciska"]');
+  report('page says which topic went', await seat.text('#answer') === 'Left out ciska.' &&
+    await seat.text('#kept-count') === 'Kept: 3 topics, 5 places', await seat.text('#answer'));
+  await page.click('[data-without="tarmi"]');
+  report('setting without topic stands at root, and is named',
+    (await seat.texts('#places-problems li')).length === 9 &&
+    (await seat.shown()).split(',').length === 9, await seat.rows());
+  await page.click('#undo');
+  await page.click('#left-out summary');
+  await page.click('[data-with="tarmi klesi"]');
+  report('topic is kept on wish', (await places()).includes('(tarmi skari lerfu klesi)'),
+    await places());
+  await page.click('#propose');
+  report('proposal brings topics back', await seat.text('#kept-count') ===
+    'Kept: 7 topics, 13 places' && await page.isDisabled('#propose'),
+  await seat.text('#kept-count'));
+  await page.fill('#places', first.replace('(tarmi skari lerfu)', '(taiska valsi zzz)'));
+  report('word that is no word is named', /zzz/.test(await seat.text('#places-problems')),
+    await seat.text('#places-problems'));
+  await page.reload();
+  report('text of project stays after reload', (await places()).includes('(taiska valsi zzz)'),
+    await places());
+}
+
+async function driveEditorViews(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  const seen = (): Promise<string> => page.$$eval('[role=tabpanel]', (all) =>
+    all.filter((node) => (node as HTMLElement).offsetParent !== null).map((node) => node.id)
+      .join());
+  for (const [view, is_beside] of [['text', true], ['project', false], ['ways', false],
+    ['editor', true]] as const) {
+    await page.click(`#tab-${view}`);
+    report(`view of ${view} stands alone`, await seen() === `view-${view}` &&
+      await page.isVisible('#sample') === is_beside, await seen());
+  }
+  await seat.keys('ArrowRight');
+  report('arrows walk tabs', await seen() === 'view-text' && await seat.focused() === 'tab-text',
+    await seen());
+  await seat.keys('/');
+  report('key of line leads to it', await seen() === 'view-editor' &&
+    await seat.focused() === 'line', await seen());
+  await seat.line('settings text');
+  report('line opens view', await seen() === 'view-text', await seen());
+}
+
+async function driveEditorPhone(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser,
+    { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const { page } = seat;
+  const top = (): Promise<number> => page.$eval(branch('ciska'), (node) =>
+    Math.round(node.getBoundingClientRect().top));
+  const before = await top();
+  await page.tap(branch('ciska'));
+  await page.tap(row('spacing'));
+  report('row stays where finger took it', Math.abs(await top() - before) <= 1,
+    `${before} ${await top()}`);
+  await seat.line('hide the glasses');
+  report('phone asks on near miss', await page.isVisible('#yes'), await seat.told());
+}
+
+async function driveEditorWords(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('[data-language="jbo"]');
+  await page.click(branch('ciska'));
+  await page.click(branch('ciska-pagbu'));
+  report('menu stands in lojban', await seat.rows() === 'ciska ·lerfu ·valsi ·pagbu ' +
+    '··pagbu linji ··pagbu linji cmene ·jufra canlu ·ciska cmene tarmi' &&
+    await page.getAttribute('html', 'lang') === 'jbo', await seat.rows());
+  await page.fill('#line', 'lerfu tarmi dunli');
+  report('name in menu is line that works', await seat.text('#next-typeface') === '→ dunli',
+    await seat.text('#next-typeface'));
+  await page.reload();
+  report('language stays after reload', (await seat.rows()).startsWith('ciska'),
+    await seat.rows());
+  await seat.line('in english');
+  report('line turns language back', (await seat.rows()).startsWith('Text'), await seat.rows());
+
+  // Read each view in each language and width, then in false language, whose words are longer.
+  for (const path of [PAGE, PAGE_FALSE]) {
+    const is_dressed = path === PAGE_FALSE;
+    const other = await Desk.start(browser, {}, path);
+    for (const topic of ['ciska', 'ciska-lerfu']) await other.page.click(branch(topic));
+    await other.page.click(row('typeface'));
+    for (const width of [1280, 780, 390]) {
+      await other.page.setViewportSize({ width, height: 844 });
+      for (const language of ['jbo', 'en']) {
+        for (const view of ['editor', 'text', 'project', 'ways']) {
+          await other.page.click('#tab-editor');
+          await other.page.click(`[data-language="${language}"]`);
+          await other.page.click(`#tab-${view}`);
+          const loose = await findWordsLoose(other.page, is_dressed);
+          report(`words of ${view} stand in their boxes, ${is_dressed ? 'dressed, ' : ''}` +
+            `${language}, ${width} wide`, loose.length === 0, loose.join('; '));
+        }
+      }
+    }
+  }
+}
+
+/** Open page with each letter that it draws in view, for judge of font faces. */
+export async function openEditor(browser: Browser): Promise<Page> {
+  const seat = await Desk.start(browser);
+  for (const topic of ['ciska']) await seat.page.click(branch(topic));
+  await seat.page.click(row('heading'));
+  await seat.page.click('#abc');
+  return seat.page;
+}
+
+/** Drives of this page, each on page of its own. */
+export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorText,
+  driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes, driveEditorButton,
+  driveEditorProject, driveEditorViews, driveEditorPhone, driveEditorWords];
