@@ -639,6 +639,28 @@ Every later delegate:
    issue by hand once the teacher shows the feature. Where the teacher lacks it, say so on an issue
    with the label `curator/teacher`.
 
+### How to change a project that others import
+
+**Each project of `contributor/common/` that somebody works on has a group from the start** (row 70
+of #1525). The group is that project, each project that imports it or plans to, and
+`curator/teacher`, which shows each shared feature. `nim r koch list-importers <project>` names
+those that import it. The group has one shared issue (`COORDINATOR.md`, Work that projects share).
+`curator/tallier` counts as such a project.
+
+The importers have a say in each change that they can see, as the Architect ruled (#2000D3 a):
+
+1. **Post the change on the shared issue,** before you build it or while you do. Give the surface
+   before and after, what each importer would change, and what you ask of whom.
+2. **Build on.** Only the step to ready waits.
+3. **As an importer, answer there in a few lines.** Agree, or say what you need and why. The
+   coordinator wakes each importer that is idle.
+4. **Go ready once each answer is taken in, or 4 hours after the post.** An importer that said
+   nothing agreed. Delegates here read their waits about every 4 hours.
+5. **Where you and an importer disagree, the Architect decides,** with a card on the shared issue.
+
+A repair that no importer can see asks nobody. A repair of a serious fault goes alone and first. The
+lock protects each importer in every case, since a change reaches it only once it moves its pin.
+
 ### How far some rules reach
 
 Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
