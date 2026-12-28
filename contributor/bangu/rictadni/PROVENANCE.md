@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 5cdb5d966444c9ff |
+| Rules   | df2d8926b3952c6e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect. A tag is a gismu or a lujvo that
@@ -1544,6 +1544,37 @@ read the installed `lujvo.txt`, which holds each word of the committed list, and
 it is absent (IX.9). CI installs `lojban-common`, so CI runs them. Cost: without the package, a run
 holds the committed lujvo list to no rule of form. It holds each word only to the reader, in
 `suites/test_english.nim`.
+
+**`tests/probes.nim` does once what a person waits on, so `koch check-costs` holds its cost**
+(`curator/overseer/PROVENANCE.md`, Costs of probes). Each of the five verbs of `tagger` has a probe
+or more, from the text of its index to the text that it writes. Four steps of `suggester` have one
+each:
+
+- the answer to a text that is a tag already
+- the request for a text
+- the request for a page
+- the read of an answer
+
+What the probes hold, and what they leave out:
+
+- **A probe fails where its work is not done.** A verb that must write the index fails its probe
+  where it changes nothing. Else a broken verb would only look cheaper, and that is no finding.
+  Verified by hand, 2026-12-28, with three verbs that each change nothing.
+- **The long inputs have a probe of their own.** They are a long lujvo in `read`, the English word
+  with the most meanings in `find`, and the whole index in `show`. The lujvo is half as long as the
+  longest word of Figures, which would take about 20 million instructions. No verb keeps anything
+  from its last call, so a first call costs what a later one does.
+- **The index holds 200 things.** The nine probes that read it run 3.7 to 6.5 million instructions,
+  2026-12-28, and the read alone takes about 3.7 million. The four others run 0.02 to 2.6 million.
+  Cost: a small rise in one verb is a small part of its count.
+- Cost: the tag page runs the same verbs as JavaScript, and no probe counts that. It waits for a
+  guard that reads a page (#1951).
+- Cost: files, the network and the start of a program have no probe. Nor have `--serve`, the
+  settings of `suggester`, its headers and its plain output.
+- Cost: no probe reads the longest text of `suggester`, of 64 KiB, or its longest page, of 4 MiB.
+- Verified by hand, 2026-12-28: two runs in two folders gave the same counts. Then the writer of a
+  literal that the parser exports took the place of the one here. The four probes that write NIF
+  cost 0.3% to 1.0% more instructions with it, and the others stood still.
 
 ## Toolchain
 
