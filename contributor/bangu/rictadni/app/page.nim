@@ -73,7 +73,7 @@ var  #  Hold what page has once: opener of menu, report, samples, count of thing
   REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
   SAMPLES_PAGE: seq[Sample]  ## Hold each sample of menu, in order.
   VISITS_PAGE = 0
-    ## Count times that page cleared its text, so answer for text before is told apart.
+    ## Count times that page reset ask, so answer to ask before is told apart.
   WARNING_PAGE: Warning  ## Hold warning page shows.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
@@ -133,10 +133,10 @@ proc show(shown: Shown) =
   if shown.is_fail: readReport(is_asked = false)
 
 
-proc clearText() =
-  ## Clear what belongs to last text alone: that text, and report of its suggestions.
+proc resetAsk() =
+  ## Put ask back as it stood before person gave text: field empty, no report, and status ready.
   ##   Tagging part empties suggestions themselves (`openThing`).
-  ##   Answer that is still to come belongs to it too, so person can ask for new text at once.
+  ##   Answer that is still to come goes unread, so person can ask for new text at once.
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
   field("text").input.value = cstring("")
   field("text").accept
@@ -157,7 +157,7 @@ proc suggestAsked(event: JsObject) {.async.} =
   ##   Button is off before first wait, so key that repeats asks once.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
-  ##   Answer and refusal go unread once page cleared text, since `Keep all` would then tag thing in
+  ##   Answer and refusal go unread once page reset ask, since `Keep all` would then tag thing in
   ##       front by text of other one.
   ##     Cost: person paid for such answer.
   let text = $field("text").input.value.to(cstring)
@@ -258,7 +258,7 @@ proc openSample(sample: Sample) =
   ##         those of other thing alone.
   openThing(sample.name)
   suggest([])
-  clearText()
+  resetAsk()
   byId("text").value = sample.text
 
 
@@ -500,7 +500,7 @@ proc load() =
       on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
-    if is_other: clearText()
+    if is_other: resetAsk()
     closeMenu())
   warn(warning)
 
