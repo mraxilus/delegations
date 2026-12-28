@@ -23,12 +23,15 @@ const  #  Fix speech that probes hear.
   SAMPLES_MICROPHONE = 4_096
     ## Fix samples of two pieces of microphone, as page gets them (`app/page/browser.nim`).
   FRAMES_WINDOW = 24  ## Count frames of each window at pace `Quick`, i.e. 0.48 s.
+  SAMPLES_PIECE = FRAMES_WINDOW * RATE div 50  ## Count samples of audio that lasts as long.
   FRAMES_AFTER = 12  ## Count frames that window hears past those.
-  WINDOWS_BEFORE = 1  ## Count windows heard before probe; more only copy longer past of spectrum.
+  PIECES_BEFORE = 2
+    ## Count pieces of audio, each as long as window, that listener takes before probe.
+    ##   First one settles no window, since window also hears what follows it; third settles leaves.
   PITCH = 220.0  ## Fix pitch of voice, in Hz.
   HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
   HEIGHT_NOISE = 0.0001  ## Fix height of quiet under it.
-  TEXT = "lo cicyractu"  ## Hold words that speaker says.
+  TEXT = "lo cicyractu"  ## Hold words that speaker says, which last longer than those pieces.
   WORD_AGAIN = 1  ## Name word that speaker says twice in reading that is judged.
 
 type Audio = object  ## Define speech that listener hears.
@@ -54,6 +57,9 @@ let  #  Make speech of probes once, so no probe counts its making.
   SAID = TEXT.toSaid  ## Hold each sound of text, with its word.
   SOUNDS = SAID.mapIt(it.reading)
   VOICE = speakAloud(SOUNDS)
+  FRAMES_ALL = Wave(samples: VOICE.wave.samples[0..<(PIECES_BEFORE+1)*SAMPLES_PIECE])
+    .toSpectrum.countFrames
+    ## Count frames of audio that listener gets in all, where its speech ends.
 
 
 proc hearOpening(spectrum: Spectrum): seq[Shares] = VOICE.frames[0..<spectrum.countFrames]
@@ -83,14 +89,14 @@ var  #  Hold what live listener keeps between two windows, which each hearing ch
 proc hearNext(spectrum: Spectrum): seq[Shares] =
   ## Give chances of next window, as model would.
   inc COUNT_HEARD
-  let finish = COUNT_HEARD * FRAMES_WINDOW + FRAMES_AFTER
+  let finish = min(COUNT_HEARD * FRAMES_WINDOW + FRAMES_AFTER, FRAMES_ALL)
   VOICE.frames[finish-spectrum.countFrames..<finish]
 
 
-proc hearPiece(window: int): seq[Leaf] =
+proc hearPiece(at: int): seq[Leaf] =
   ## Let listener hear new audio of one window.
-  const count = FRAMES_WINDOW * RATE div 50
-  LISTENER.listen(VOICE.wave.samples[window*count..<(window+1)*count], hearNext)
+  let first = at * SAMPLES_PIECE
+  LISTENER.listen(VOICE.wave.samples.toOpenArray(first, first + SAMPLES_PIECE - 1), hearNext)
 
 
 
@@ -98,7 +104,7 @@ proc hearPiece(window: int): seq[Leaf] =
 
 proc hearWindow() {.apart.} =
   ## Take next 0.48 s of live speech, whose syllables person waits for.
-  ANSWERED += hearPiece(WINDOWS_BEFORE).toText.len + COUNT_HEARD
+  ANSWERED += hearPiece(PIECES_BEFORE).toText.len
 
 
 proc endSpeech() {.apart.} =
@@ -143,7 +149,7 @@ proc cutRepeats() {.apart.} = ANSWERED += AGAIN.keepBest(SAID).repeats.len
 
 proc judgeSentence() {.apart.} =
   ## Look for each slip of one sentence.
-  ANSWERED += AGAIN.toTake(@[SAID]).sentences[0].slips.len + 1
+  ANSWERED += AGAIN.toTake(@[SAID]).sentences[0].slips.len
 
 
 template test(probe: untyped) =
@@ -155,8 +161,8 @@ template test(probe: untyped) =
 
 proc main() =
   ## Run each probe once.
-  for window in 0..<WINDOWS_BEFORE:
-    discard hearPiece(window)
+  for at in 0..<PIECES_BEFORE:
+    discard hearPiece(at)
   test hearWindow
   test endSpeech
   test hearRecording
