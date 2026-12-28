@@ -14,8 +14,12 @@ hand-rolled typed reference spends, derived from Lengyel's own forms.
 
 A home page and three views answer the question: Progress, Performance and Proposals. Each page is
 built from committed files alone. `drive` holds each file to the library at pin, and `head` holds
-the pin to library head. A bar on top of each page links the home page and the three views. On the
-home page, it also links the page of the repository.
+the pin to library head. A bar on top of each page links its path, from the page of the repository
+on, and the three views.
+
+The home page shows every page by its picture, its title and its text. The table below is their
+source, and `drive` fails where a published page has no row or no picture there. The title of each
+page is its whole path, as `Delegations › Ronri › PGA Benchmark › Progress`.
 
 `drive` also renders each page, and writes every string each page draws for `koch drive` to judge.
 Then `koch drive` fails where a font face of the system draws a character beyond ASCII, or where
@@ -83,6 +87,8 @@ When the library adds a table, each proposal that the table concerns takes it in
 | `evaluations/` | what each change or proposal measured when tried at pin | proposals |
 | `marginalia/notes.md` | notes on library source, each quoting the lines it is about | marginalia |
 | `pages/` | shell every page is built in, library map, publications | every page |
+| `pages/pictures/` | one picture for each page, by the name of its page | home |
+| `README.md` | the table of pages above | home, and the title of each page |
 
 A change, a proposal and a note quote the library, and never give a line number. A quote that
 does not occur once at pin is a finding, so no file points at lines that say something else.

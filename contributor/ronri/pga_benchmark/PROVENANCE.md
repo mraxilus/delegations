@@ -1778,8 +1778,8 @@ judges only the strings that the collector writes. On the pages of 2026-11-03 th
 a weight of 600 or more, and the verdict finds no bold that the browser synthesises.
 
 `drive` holds the collector to this, on what it writes for each page it ships. Each page must write
-every character of the bar it draws, whose titles are ASCII. The bar of the home page also holds the
-title of the page of the repository. Some string must also mix ASCII with characters past it. A
+every character of the titles in the bar it draws, which are ASCII. The home page draws its own
+title as its heading, and not in the bar. Some string must also mix ASCII with characters past it. A
 collector that keeps the characters past ASCII alone fails both, on every page. Verified by
 `test_rga4d.nim`, suites `Internal: Render` and `Internal: Driver`.
 
@@ -2263,11 +2263,36 @@ Architect named the views Progress, Performance and Proposals on 2026-10-18. Pro
 complete the library is, in the library map. Performance shows how far each operation stands from
 what it could spend, in the gap docket. Proposals shows what to change next.
 
-The home page gives each view a card with one figure, read from the files that the view reads. A bar
-on top of each page links the home page and the views, and it marks the view that the page belongs
-to. On the home page, the bar ends with a link to the page of the repository. That page is to link
-the home page of each project (#2008). This project builds its own home page, because the page shows
-live figures, which the table of pages does not hold.
+**The home page shows every page by its picture, its title and its text,** in the form that all home
+pages share (#2008). Each view also has one figure there, read from the files that the view reads.
+The table of pages holds no figure, so this project builds its own home page. The cards of the
+proposals follow in the order of their numbers, each with the state of its proposal.
+
+**The table of pages in `README.md` is the source of each card and of each title.** `rows.nim` reads
+it, and koch names each page by the same rows. `drive` fails where a published page has no row or no
+picture, and where a row gives a proposal another state than its `claims.json`. Rejected: the text
+of each card in `words.nim`, since GitHub shows the table too, and two copies can drift apart.
+The cost: the reader copies a rule of `curator/overseer/src/homes.nim`, for the one form that this
+table takes. Verified by `test_rga4d.nim`, suite `Internal: Pages`.
+
+**Each page has its whole path as its title, and shows that path as links above its heading.** So
+the list of published pages and the tab of a browser say where each page belongs. A bar on top of
+each page holds the path, then the views, and marks the view that the page belongs to. The path
+leaves out the page itself, since the heading names it. `titlePath` in `shell.nim` gives the title.
+A hook of koch refuses a call that publishes a page under another title.
+
+**Each page has one picture, `pages/pictures/<page>.svg`,** in the five colours of `ronri` that
+`GUIDE.md` gives. Each one draws one idea of its page, in a few large shapes:
+
+- The home page has a part of the library map, as the curator drew it. Progress has boxes that are
+  built, derived or missing, Performance has bars from a lower bound, and Proposals has a graph in
+  layers.
+- P02, P04 and P19 have a multivector with one column for each grade.
+- Each other proposal has the one thing that it changes, as a chain that becomes one table.
+
+Each file is its own source, and no program derives it, since the ideas share no rule. A suite holds
+each one to its size, its ground and its colours. It also refuses text, and a picture that two pages
+share. Only the eye of a model judged what the pictures say, on the built home page (2026-12-28).
 
 The card of the docket counts the operations at the multivector lower bound on multiplies, at the
 first algebra of the docket. One figure fits a card, and the docket opens on that algebra.
