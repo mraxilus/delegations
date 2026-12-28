@@ -58,13 +58,16 @@ pictures and films save through it, so a film under way leaves the old file alon
 
 **A rename keeps a whole file at the path at each moment, and no other way does.** Three ways saved
 over a file of 300 KB and one of 500 KB, and each was killed before each of its system calls. The
-table counts those calls by what then stood on the disk.
+table counts those calls by what then stood on the disk. In the last two rows, somebody removed the
+second file before the end of the save.
 
 | Way | A whole file at the path | A mixed one, and the new one whole beside it | Both lost |
 | --- | ---: | ---: | ---: |
 | Write over the old file, as `saving.nim` of `pga_visualiser` | 42 | 0 | 4 |
-| Rename a second file over it | 76 | 0 | 0 |
-| Copy a second file over it | 90 | 32 | 0 |
+| Rename a second file over it | 74 | 0 | 0 |
+| Copy a second file over it | 102 | 32 | 0 |
+| Rename, with the second file removed | 157 | 0 | 0 |
+| Copy, with the second file removed | 181 | 32 | 0 |
 
 - Rejected: the first way. A film would also hold the old file in memory, and be open to a crash for
   as long as it runs.
@@ -87,8 +90,9 @@ where the folder takes no second file, which then stands among the temporary fil
 - The copy reads the second file by the handle that made it, and never by its name. In a folder that
   others may write, somebody could put a link in its place, and have a private file copied. Windows
   gives nobody that name while the file is open.
-- The name of the second file is on the disk too, before the first old byte goes. A temporary folder
-  that stands in memory gives no such promise.
+- The name of the second file is on the disk too, before the first old byte goes. Where the disk
+  refuses that, the save is refused. Windows gives no such promise. Nor does a folder that stands in
+  memory, or one that its writer may not read.
 - Cost: a kill during the copy leaves a mix at the path, and the new file whole beside it. That
   holds for a file that a browser marked as a download, and for each file on NFS that shows its
   lists.
@@ -96,6 +100,29 @@ where the folder takes no second file, which then stands among the temporary fil
   list of rights that its attributes do not name, recalled and not tried.
 - Two programs that copy over one file at once can mix their bytes, and both read no error. Rejected
   for now: a lock, since a bare write has the same fault, and no user saves so.
+
+**A second file that lost its name is written once more, before the old one is touched.** Somebody
+can remove `glazier_1.part` during a long film, as a tool that tidies a folder does. The bytes then
+stand under no name, so a kill during a copy from them would lose both files.
+
+- The name is asked for once the disk has the bytes, since that wait can be long. It must lead to
+  the very file that the save holds open.
+- A file of somebody else at that name stays, and so does one of another save.
+- Where the second name goes too, the save is refused, and the old file stands.
+- Rejected: a new name for the same bytes. Linux gives none to a file that has lost its last one
+  (`linkat`, tried).
+- Cost: room for the bytes twice over, since the removed file goes only with its last handle.
+- **Open:** the name can still go between that question and the rename, which follows it at once.
+
+**A save holds its second file open twice.** The end opens other files in the room of the spare
+handle. So a program at the bound of its open files is refused at the start, and not once a film is
+made.
+
+- Some file systems refuse bytes only as a handle closes, as over a quota of a network disk. So the
+  answer of the spare handle is read while the other one still holds the bytes.
+- On Windows, a save opens the file once, and closes it before the rename. That system renames no
+  open file.
+- Cost: one more open file for each save under way.
 
 **The path is settled at the start.** It is taken from the folder that the program runs in then, and
 followed through each link. So a program that changes its folder during a film saves where it meant
@@ -109,6 +136,8 @@ to, and a link stays a link.
   is looked for before links are followed, because `/dev/stdout` leads to a pipe by no path.
 - At the end, the path is asked once more. So a file that was made read-only during a film stays,
   and so does a pipe or a link that took the path. The save is then refused.
+- That question never waits for a pipe. It waits for a file that another program holds on lease, as
+  a server of files does, until that program gives it back.
 - Windows does not tell here what a link names. So a save goes through a link there by a copy, and
   refuses a link to nothing.
 - Cost: a person who may not pass some folder above their own is refused, though a path from their
@@ -124,7 +153,8 @@ files, and a killed program would leave it so.
 - It is made only where its name is free, and opened by that one step. So nobody can put a link in
   its place, and have a save write elsewhere.
 - Its name is never that of the path itself, which would be removed at the end.
-- Among the temporary files it never gets other rights, since no rename follows there.
+- Among the temporary files it never gets other rights, since everybody can look there. A rename can
+  still follow, where the old file is gone by then, and the new one is then private.
 
 **A replacement of Windows can fail half way.** `ReplaceFileW` can remove the old file, and leave
 the new one under its own name (its error 1176). So a save then moves the new one onto the free
@@ -169,8 +199,9 @@ download, and answers for it.
 
 *Checked.* **Verified by `test_each_call.nim`, which refuses each call to the system in turn, and
 kills the program before each.** It does so for bytes, a picture and a film, over each kind of old
-file, on Linux. A refused write takes half of its bytes, or none. A third run refuses each call
-after the first too, as a disk that somebody pulls out.
+file, on Linux. It does so too where somebody removes the second file during the save. A refused
+write takes half of its bytes, or none. A third run refuses each call after the first too, as a disk
+that somebody pulls out. A fourth refuses two kinds of call each time.
 
 - After a refusal, the old file stands and no second one does, or the new one stands whole.
 - After a death, the old file or the new one stands whole at the path, and a free path can still be

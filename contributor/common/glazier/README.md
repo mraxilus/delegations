@@ -71,11 +71,13 @@ proc saveScene(path: string, scene: Scene) =
 - **A program that is killed leaves one whole file.** Most often that is the old one or the new one,
   at the path. Some old files are written over instead, so the path can hold a mix of both. The new
   one is then whole as `glazier_1.part`.
-  - A file is written over that has a second name, other owner or group than its writer, or
-    attributes. So is each file on macOS, one behind a link on Windows, and one whose folder takes
-    no new file.
-  - In that last case, `glazier_1.part` stands among the temporary files.
+  - A file with a second name is written over. So is one that has another owner or group than its
+    writer, or attributes, where the system is Linux.
+  - So is each file on macOS, one behind a link on Windows, and one whose folder takes no new file.
+    In that last case, `glazier_1.part` stands among the temporary files.
 - **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way.
+- **A save outlives the loss of `glazier_1.part`.** Where something removes it during the save, the
+  end writes it once more.
 - **A link stays a link**, and a file keeps its rights and its owner. A file that you may not write
   is refused.
 - **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one
