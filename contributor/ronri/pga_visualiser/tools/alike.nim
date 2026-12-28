@@ -1191,6 +1191,21 @@ rest | 10
 state | text-typed-held
 lift | left
 rest | 60
+key | Control+a
+type | 012345678901234567890123456789
+key | Control+a
+key | Control+c
+key | End
+type | abc
+key | Control+v
+rest | 30
+state | text-overfilled
+key | Control+z
+rest | 30
+state | text-overfilled-undone
+key | Control+a
+type | one two.three f-g
+rest | 60
 move | 60 340
 press | left
 move | 100 340
@@ -1374,9 +1389,21 @@ press | left
 lift | left
 rest | 60
 state | search-cleared
+click | c | 0
+click | edit | 0
+rest | 60
+move | 80 340
+press | left
+lift | left
+key | Control+a
+type | one
+key | Control+z
+rest | 60
+state | text-undone-picked
 """.replace(" | ", "\t")
     ## Hold script of what is typed into fields of text, and of what mouse marks there.
     ##   It undoes over fields, names object by most letters and by none, and overfills search.
+    ##   Last state undoes beside picked object, whose marker moves in each frame.
   SCRIPT_SCALED* = """
 rest | 240
 travel | 2

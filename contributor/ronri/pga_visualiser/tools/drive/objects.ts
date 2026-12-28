@@ -863,20 +863,25 @@ export async function driveTickWrites(page: Page): Promise<void> {
     const rows_before = new Map(
       Array.from(document.querySelectorAll('[id^="diagnostic-"]'), (row) => [row.id, row]),
     );
-    const descriptor = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+    // Count both ways that text is written: whole content, and letters of node that stands.
+    const ways = ([[Node.prototype, 'textContent'], [CharacterData.prototype, 'data']] as const)
+      .map(([owner, name]) => (
+        { owner, name, descriptor: Object.getOwnPropertyDescriptor(owner, name) }));
     let writes = 0;
     let repeated = 0;
     let is_ticking = false;
-    Object.defineProperty(Node.prototype, 'textContent', {
-      ...descriptor,
-      set(value: string) {
-        if (is_ticking) {
-          writes += 1;
-          if (descriptor?.get?.call(this) === value) repeated += 1;
-        }
-        descriptor?.set?.call(this, value);
-      },
-    });
+    for (const { owner, name, descriptor } of ways) {
+      Object.defineProperty(owner, name, {
+        ...descriptor,
+        set(value: string) {
+          if (is_ticking) {
+            writes += 1;
+            if (descriptor?.get?.call(this) === value) repeated += 1;
+          }
+          descriptor?.set?.call(this, value);
+        },
+      });
+    }
     const scope = globalThis as unknown as { refreshDiagnostics: typeof refreshDiagnostics };
     const original = scope.refreshDiagnostics;
     const per_tick: number[] = [];
@@ -892,8 +897,8 @@ export async function driveTickWrites(page: Page): Promise<void> {
     if (removed !== undefined) nimRemoveObject(removed);
     await wait(800);
     scope.refreshDiagnostics = original;
-    if (descriptor !== undefined) {
-      Object.defineProperty(Node.prototype, 'textContent', descriptor);
+    for (const { owner, name, descriptor } of ways) {
+      if (descriptor !== undefined) Object.defineProperty(owner, name, descriptor);
     }
     if (removed !== undefined) nimUndo();
     let kept = 0;
