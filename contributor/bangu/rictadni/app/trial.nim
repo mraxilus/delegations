@@ -69,15 +69,21 @@ proc initIndexTrial(count: int): Index =
     result.entities.add Entity(name: name(at), kept: kept)
 
 
+proc initField(): Field =
+  ## Make field with its line, hidden as that of page is.
+  result = Field(input: make("input"), problem: make("p", "problem"))
+  result.problem.hidden = true
+
+
 proc initHosts(frame: JsObject): Hosts =
   ## Make elements that tagging part draws into, off screen, in boxes of same style as page.
   let (front, menu) = (make("div", "text"), make("div", "palette"))
-  result = Hosts(name: make("input"), tags: make("ul", "strip"), entry: make("input"),
-      problem: make("p", "problem"), suggested: make("ul", "tiles"), keep: make("button"),
-      card: make("section", "card"), blank: make("p"), terms: make("ul", "terms"),
-      found: make("ul", "palette-list"), notice: make("p", "notice"))
-  discard front.append(result.name, result.tags, result.entry, result.problem, result.suggested,
-      result.keep, result.notice)
+  result = Hosts(name: initField(), tags: make("ul", "strip"), entry: initField(),
+      suggested: make("ul", "tiles"), keep: make("button"), card: make("section", "card"),
+      blank: make("p"), terms: make("ul", "terms"), found: make("ul", "palette-list"),
+      notice: make("p", "notice"))
+  discard front.append(result.name.input, result.name.problem, result.tags, result.entry.input,
+      result.entry.problem, result.suggested, result.keep, result.notice)
   discard menu.append(result.terms, result.found)
   discard frame.append(front, menu, result.card, result.blank)
 

@@ -69,8 +69,11 @@
 .tag:hover { border-color: var(--accent); }
 .tag .remove:hover { background: var(--wash); color: var(--ink); }
 .entry { flex: 1 1 12rem; min-height: 32px; }
-.entry:has(input[aria-invalid="true"]) { color: var(--fail); }
 .entry input { padding: 4px 0; outline: none; }
+/* Field that holds what page refuses, and line under it that says why: one form for each field.
+   Its line doubles while it has focus, since red of problem goes over accent of focus. */
+.field:has([aria-invalid="true"]) { border-color: var(--fail); color: var(--fail); }
+.field:has([aria-invalid="true"]):focus-within { box-shadow: 0 1px var(--fail); }
 .problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1.5;
   white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -146,7 +149,7 @@
 .meanings button:hover { text-decoration: underline; }
 .meanings [lang="jbo"] { color: var(--c-pred); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.typed + .actions { margin-top: 12px; }
+.typed ~ .actions { margin-top: 12px; }
 .actions button { display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
   min-height: 40px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 8px;
   background: var(--surface); font-size: 13px; text-align: left; overflow-wrap: anywhere;
@@ -251,6 +254,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         <input id="name" type="text" spellcheck="false" autocomplete="off" placeholder=" ">
         <span class="ghost" data-word="ThingEntry"></span>
       </label>
+      <p id="name-problem" class="problem" role="alert" hidden></p>
       <div class="strip tags">
         <ul id="tags" class="strip" data-word-aria-label="TagsRegion"></ul>
         <label class="field entry">
@@ -260,7 +264,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         </label>
       </div>
       <p id="entry-hint" class="hidden-text" data-word="TagsEntryHint"></p>
-      <p id="problem" class="problem" role="alert" hidden></p>
+      <p id="entry-problem" class="problem" role="alert" hidden></p>
       <p id="warning" class="problem" role="alert" hidden></p>
 
       <form id="form" method="post" action="/">
@@ -268,6 +272,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
           <textarea id="text" name="text" spellcheck="false" placeholder=" "></textarea>
           <span class="ghost" data-word="TextEntry"></span>
         </label>
+        <p id="text-problem" class="problem" role="alert" hidden></p>
         <div class="actions">
           <button id="suggest" type="submit" aria-keyshortcuts="Control+Enter"><span
             data-word="TextSuggest"></span> <kbd aria-hidden="true"

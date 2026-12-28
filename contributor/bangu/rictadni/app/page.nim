@@ -138,7 +138,8 @@ proc clearText() =
   ##   Tagging part empties suggestions themselves (`openThing`).
   ##   Answer that is still to come belongs to it too, so person can ask for new text at once.
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
-  byId("text").value = cstring("")
+  field("text").input.value = cstring("")
+  field("text").accept
   REPORT_PAGE = ""
   inc VISITS_PAGE
   byId("suggest").disabled = false
@@ -152,20 +153,22 @@ proc clearText() =
 
 proc suggestAsked(event: JsObject) {.async.} =
   ## Ask `sample` once for text in field, then show what reader keeps of answer.
+  ##   Field with no text says so under itself, and nothing goes out.
   ##   Button is off before first wait, so key that repeats asks once.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
   ##   Answer and refusal go unread once page cleared text, since `Keep all` would then tag thing in
   ##       front by text of other one.
   ##     Cost: person paid for such answer.
+  let text = $field("text").input.value.to(cstring)
+  if text.strip.len == 0:
+    discard event.preventDefault()
+    field("text").refuse(Message.ProblemText.words(LANGUAGE_PAGE))
+    return
   if not WINDOW.claude.isTruthy:
     discard store(KEY_NAME, cstring(TAGGING_PAGE.name), Storage.Visit)
     return
   discard event.preventDefault()
-  let text = $byId("text").value.to(cstring)
-  if text.strip.len == 0:
-    setStatus(Message.StatusBlank.words(LANGUAGE_PAGE), is_fail = true)
-    return
   byId("suggest").disabled = true
   let
     visit = VISITS_PAGE
@@ -490,10 +493,9 @@ proc load() =
   let
     (index, warning) = readKept()
     name = stored(KEY_NAME, Storage.Visit)
-  let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
-      problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
-      card: byId("card"), blank: byId("card-blank"), terms: byId("terms"), found: byId("found"),
-      notice: byId("notice"))
+  let hosts = Hosts(name: field("name"), tags: byId("tags"), entry: field("entry"),
+      suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), blank: byId("card-blank"),
+      terms: byId("terms"), found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
       on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
@@ -522,6 +524,7 @@ proc load() =
   SAMPLES_PAGE = samplesOffered()
   drawSamples()
   byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
+  byId("text").listen("input", proc(event: JsObject) = field("text").accept)
   byId("menu-open").listen("click", proc(event: JsObject) =
     timed(Work.Menu, event, proc() = openMenu("")))
   byId("query").listen("input", proc(event: JsObject) =

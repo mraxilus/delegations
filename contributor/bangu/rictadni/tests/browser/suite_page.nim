@@ -506,7 +506,7 @@ proc checkRefusals() {.async.} =
   let (tiles_example, status_ready) = (tiles(), byId("status").text)
   typeInto("text", "  ")
   discard byId("form").requestSubmit()
-  checkProblems([("text", Message.StatusBlank.words(LANGUAGE_PAGE))])
+  checkProblems([("text", Message.ProblemText.words(LANGUAGE_PAGE))])
   expectThat byId("status").text == status_ready and not isFailing(),
     "status tells of asks alone, and page asked nothing"
   expectThat PROMPT_ASKED == "", "page asks Claude nothing"
@@ -1600,7 +1600,7 @@ proc checkPost() =
   typeInto("text", " ")
   discard byId("form").requestSubmit()
   expectThat not is_posted, "form with no text posts nothing"
-  checkProblems([("text", Message.StatusBlank.words(LANGUAGE_PAGE))])
+  checkProblems([("text", Message.ProblemText.words(LANGUAGE_PAGE))])
   typeInto("text", TEXT_ASKED)
   discard byId("form").requestSubmit()
   expectThat is_posted, "form posts to server"

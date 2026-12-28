@@ -113,7 +113,6 @@ type  #  Define words of page by message and language.
     # Say beside button of text what ask does, or why it failed.
     StatusServer  ## Say that ask goes to server on machine of person.
     StatusAsking  ## Say that ask is under way.
-    StatusBlank  ## Say that field holds no text.
     StatusRuntimeNone  ## Say that page has no way to ask, i.e. it stands outside claude.ai.
     StatusRuntimeRefused  ## Say that person has not allowed page to ask.
     StatusRuntimeLimited  ## Say that service takes no more asks now.
@@ -121,8 +120,9 @@ type  #  Define words of page by message and language.
     StatusRunNone  ## Say that run of server kept no gismu.
     StatusRunUnread  ## Say that page cannot read what run of server printed.
 
-    # Say under tags why index or name takes none.
+    # Say under field what is wrong with what it holds, and under tags what is with index.
     ProblemName  ## Say that index can hold no thing of name given.
+    ProblemText  ## Say that field of text holds none.
     ProblemIndex  ## Say that page cannot read text of storage; reason of reader follows.
     ProblemStorage  ## Say that browser refuses to keep index.
 
@@ -225,7 +225,6 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.StatusServer: [Language.English: "Sends text to suggester on this machine, which " &
         "asks with your key."],
     Message.StatusAsking: [Language.English: "Asking Claude…"],
-    Message.StatusBlank: [Language.English: "Paste a text first."],
     Message.StatusRuntimeNone: [Language.English: "This view cannot ask Claude. Open the page on " &
         "claude.ai, signed in."],
     Message.StatusRuntimeRefused: [Language.English: "The page may not ask Claude for you. Allow " &
@@ -240,6 +239,7 @@ const  #  Fix words of each message without value, language page shows, and mark
 
     Message.ProblemName: [Language.English: "Name the thing first: a path, a URL or a title, on " &
         "one line."],
+    Message.ProblemText: [Language.English: "Paste a text first."],
     Message.ProblemIndex: [Language.English: "This page cannot read the index that this browser " &
         "keeps, so it leaves that index as it is. New tags last for this visit alone."],
     Message.ProblemStorage: [Language.English: "This browser does not keep the index, so new " &

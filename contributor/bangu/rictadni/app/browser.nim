@@ -7,6 +7,8 @@
 ##     Write that it refuses gives false, so page can say so.
 ##     It refuses them where site data is blocked, or storage is full.
 ##     Cost: index of such viewer lasts one visit.
+##   Each field that person types in has line of its own under it (`Field`).
+##     Line says what is wrong with what field holds, in one form for each field (II.10).
 
 {.experimental: "strictFuncs".}
 
@@ -18,9 +20,14 @@ import std/[asyncjs, jsffi, strutils]
 import ./words
 
 
-type Storage* {.pure.} = enum  ## Define storage of browser, by name `window` gives it.
-  Browser = "localStorage"  ## Mark storage every page of site shares, and browser keeps.
-  Visit = "sessionStorage"  ## Mark storage one tab has, which lasts as long as tab does.
+type  #  Define storage of browser, and field with line of what is wrong with it.
+  Field* = object  ## Define field that person types in, and line under it that says what is wrong.
+    input*: JsObject  ## Hold field itself.
+    problem*: JsObject  ## Hold line, hidden while nothing is wrong.
+
+  Storage* {.pure.} = enum  ## Define storage of browser, by name `window` gives it.
+    Browser = "localStorage"  ## Mark storage every page of site shares, and browser keeps.
+    Visit = "sessionStorage"  ## Mark storage one tab has, which lasts as long as tab does.
 
 
 let  #  Name globals of browser page reaches.
@@ -59,6 +66,9 @@ proc toText*(value: JsObject): string = (if value.isTruthy: $value.to(cstring) e
 
 proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
+
+proc field*(id: string): Field = Field(input: byId(id), problem: byId(id & "-problem"))
+  ## Find field of page by id, and its line, whose id closes with `-problem`.
 
 proc storedAsIs*(key: string, storage = Storage.Browser): cstring =
   ## Read text storage keeps under key, as string of browser; empty where none or refused.
@@ -116,6 +126,33 @@ proc write*(element: JsObject, text: string) =
     discard element.append(
       if k mod 2 == 1: make("span", "", spans[k]).asLojban else: textNode(cstring(spans[k]))
     )
+
+
+proc refuse*(field: Field, reasons: varargs[JsObject]) =
+  ## Mark field as wrong, and say why in line under it, in place of what line says.
+  ##   Line comes into view, since act that finds field wrong can stand far under it.
+  discard field.problem.replaceChildren()
+  for reason in reasons: discard field.problem.append(reason)
+  field.problem.hidden = false
+  discard field.input.setAttribute(cstring("aria-invalid"), cstring("true"))
+  let options = newJsObject()
+  options.`block` = cstring("nearest")  # page moves only where line is out of sight
+  discard field.problem.scrollIntoView(options)
+
+
+proc refuse*(field: Field, message: string) =
+  ## Mark field as wrong, and say why by words of message.
+  let line = make("span")
+  line.write(message)
+  field.refuse(line)
+
+
+proc accept*(field: Field) =
+  ## Mark field as right again, and hide its line.
+  if field.problem.hidden.to(bool): return
+  discard field.problem.replaceChildren()
+  field.problem.hidden = true
+  discard field.input.removeAttribute(cstring("aria-invalid"))
 
 
 proc isControlled*(event: JsObject): bool = event.ctrlKey.to(bool) or event.metaKey.to(bool)
