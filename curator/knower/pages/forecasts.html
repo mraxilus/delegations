@@ -57,9 +57,9 @@ i { font-style: normal; }
 
 /* Head: path, then finding, curve of all delegates, and its four figures.
    Heading is finding and names no project, so path ends with its name. Who hears page skips mark
-   between names. */
+   between names. Browser that knows no text for them keeps first `content`. */
 .path { display: flex; flex-wrap: wrap; color: var(--soft); font-size: 15px; }
-.path span::before { content: "›" / ""; margin-inline: 8px; }
+.path span::before { content: "›"; content: "›" / ""; margin-inline: 8px; }
 .top h1 { margin-top: 10px; }
 .top .counts { margin-top: 12px; color: var(--soft); }
 .story { display: grid; grid-template: "curve read" auto "curve figures" 1fr
