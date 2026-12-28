@@ -349,14 +349,17 @@ the project.** `tools/page.nim` asks `koch name-pages` for the path and for the 
 come from the table of pages in `README.md`, and a page that this table does not name stops the
 build. The path is one line above the heading, so the bar stays as high as its tabs. A title turns
 its last name alone with the language, since the names before it are the same in each one. Verified
-by the drive, which reads both links and the title, and follows the path home by enter.
+by the drive, which reads both links, and follows the path home by enter.
 
+- **The last name of a title stands in three places**: the table of pages, the shell and the table
+  of words of the page. The build ties the first two, and the drive holds all three equal.
 - **The desk takes enter for itself elsewhere**, and gives it back to a link.
 - **Cost: neither eyes nor the one button reach these links**, since they are no act of the program.
 
-**Each page has one picture for its card, in `pages/pictures/`.** The home page shows three things
-of the desk. The desk shows a cup on its way to a place, and the editor shows the outline with one
-branch open. The colours are those of the domain (`GUIDE.md`, How to build home pages).
+**Each page has one picture for its card, in `pages/pictures/`.** The picture of the home
+page shows three things of the desk. That of the desk shows a cup on its way to a place, and that of
+the editor shows the outline with one branch open. The colours are those of the domain (`GUIDE.md`,
+How to build home pages).
 
 ### Page of the desk
 
@@ -414,8 +417,8 @@ setting. Verified by the drive: each of seven media alone changed each of nine s
 ### Words, style and drive
 
 **Each word of a page comes from a table**, in English or in Lojban. Each element of a shell names
-its message. A shell holds its title alone, in English, since the list of artifacts reads it there.
-The page then writes the title from its table too.
+its message. A shell holds the last name of its title alone, in English. The build finds the row of
+the page in the table of pages by it.
 
 - A second build dresses each word in brackets and makes it longer, up to three times. The drive
   reads both builds in each view, three widths and two languages. It fails on a word without
