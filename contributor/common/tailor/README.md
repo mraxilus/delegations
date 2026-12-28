@@ -74,16 +74,21 @@ own.
 
 From this folder, `nim r tools/build.nim page` builds the pages into `build/page/`.
 
-## Status
+## Pages
 
-The module and its two test pages are here. Two pages are up, each built from this folder:
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Tailor][home] | home | how one program takes keys, voice, touch and eyes alike |
+| [Desk proof][desk] | tool | a desk whose things you move, name and link by each way of input |
+| [Editor settings proof][editor] | tool | an editor whose settings you search, say or file |
 
-| Page | What it is for |
-| --- | --- |
-| [Desk proof][desk] | Move things on a desk, so that places are tried. |
-| [Editor settings proof][editor] | Set an editor, and sort its settings by topics. |
-
+[home]: https://claude.ai/artifact/QQ4ky34sUYsb6GqrrVu8yz
 [desk]: https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1
 [editor]: https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9
 
-No project imports this one yet.
+The first row is the home page, which `nim r koch build-home contributor/common/tailor` builds from
+this table. Each other page takes its link to it from the same row (`tools/page.nim`).
+
+## Status
+
+The module and its two test pages are here. No project imports this one yet.

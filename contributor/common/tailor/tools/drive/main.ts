@@ -6,6 +6,7 @@ import { chromium } from '@playwright/test';
 import { DRIVES_DESK, openDesk } from './desk.js';
 import { DRIVES_EDITOR, openEditor } from './editor.js';
 import { writeFonts } from './fonts.js';
+import { DRIVES_HOME } from './home.js';
 import { countFailed, report } from './pages.js';
 
 /** Variable naming Chromium to drive in place of Playwright's own. */
@@ -19,7 +20,8 @@ async function main(): Promise<number> {
   // Drive each medium on page of its own, side by side; one that stops leaves others to run.
   //   Word as argument keeps drives whose name holds it, for person who changes one of them.
   const word = process.argv[2] ?? '';
-  const drives = [...DRIVES_DESK, ...DRIVES_EDITOR].filter(({ name }) => name.includes(word));
+  const drives = [...DRIVES_DESK, ...DRIVES_EDITOR, ...DRIVES_HOME]
+    .filter(({ name }) => name.includes(word));
   await Promise.all(drives.map((drive) => drive(browser).catch((error: unknown) => {
     report(`${drive.name} runs to its end`, false, error instanceof Error ? error.stack : error);
   })));

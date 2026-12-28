@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Shell of page of desk; `tools/page.nim` fills style, font faces and script.
+<!-- Shell of page of desk; `tools/page.nim` fills style, font faces, script and link home.
      Words come from `programs/desks_shown.nim` and `programs/frames_shown.nim` as page opens:
      `data-shown` names each message.
      Desk holds nine rows of nine cells, whose numbers show only while act wants place. -->
@@ -144,6 +144,7 @@
 <body>
 <div class="page" id="page">
 <header class="bar">
+  @HOME@
   <h1 class="brand" data-shown="ViewDesk"></h1>
   <div class="tabs" id="views" role="tablist">
     <button type="button" role="tab" id="tab-desk" data-view="desk" data-shown="ViewDesk"></button>

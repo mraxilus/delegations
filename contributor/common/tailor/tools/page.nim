@@ -1,4 +1,4 @@
-## Build each page: compile its script, then fill it, style and font faces into its shell.
+## Build each page: compile its script, then fill it, style, font faces and way home into its shell.
 ##   Run from directory of project: `nim r tools/page.nim`; writes `build/page/<name>.html`.
 ##   Page ships each font face whole, as `data:` source (Article X.8), since it loads nothing else.
 ##     `koch fetch-assets` serves them from store of repository.
@@ -21,9 +21,11 @@ const  #  Name pages, tokens and paths.
   SUFFIX_FALSE = "_false"  ## Close name of page whose words are dressed, which drive alone reads.
   DIRECTORY_SHELLS = "pages"
   DIRECTORY_BUILT = "build" / "page"
+  PATH_TABLE = "README.md"  ## Locate table of pages, whose first row names home page.
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Locate koch, which serves store.
   TOKEN_STYLE = "@STYLE@"
   TOKEN_SCRIPT = "@SCRIPT@"
+  TOKEN_HOME = "@HOME@"
   TOKEN_EMBED = "@EMBED:"  ## Open token of font face, i.e. `@EMBED:<file>@`.
 
 
@@ -53,7 +55,27 @@ proc embedded(text: string): string =
       "data:" & kind & ";base64," & encode(readFile(paths[i])))
 
 
-proc build(name, source, style: string, is_false: bool) =
+proc readHome(): string =
+  ## Write link to home page of project out of its row, so that table alone holds address.
+  ##   Name of project is same in each language, so it is data and no shown word (XIII).
+  let rows = readFile(PATH_TABLE).splitLines
+  for row in rows:
+
+    # Read title and name of address, as `| [Tailor][home] | home |` holds them.
+    let cells = row.split('|').mapIt(it.strip)
+    if cells.len < 4 or cells[2] != "home": continue
+    let parts = cells[1].split({'[', ']'})
+    if parts.len != 5: continue
+    let opening = "[" & parts[3] & "]: "
+    for line in rows:
+      if line.startsWith(opening):
+        return "<nav lang=\"en\" data-is=\"data\"><a href=\"" & line[opening.len .. ^1] & "\">" &
+            parts[1] & "</a></nav>"
+  raise newException(ValueError, "Table of pages should name home page; got none in `" &
+      PATH_TABLE & "`.")
+
+
+proc build(name, source, style, home: string, is_false: bool) =
   ## Compile script of page, and write page; false one dresses each word of it.
   let
     stem = DIRECTORY_BUILT / name & (if is_false: SUFFIX_FALSE else: "")
@@ -73,7 +95,8 @@ proc build(name, source, style: string, is_false: bool) =
     (first, last) = (shell.find("<!--"), shell.find("-->"))
     bare = shell[0 ..< first] & shell[last + 4 .. ^1]
   writeFile(path_page,
-    bare.replace(TOKEN_STYLE, style).replace(TOKEN_SCRIPT, "(() => {\n" & script & "\n})();"))
+    bare.replace(TOKEN_STYLE, style).replace(TOKEN_HOME, home)
+      .replace(TOKEN_SCRIPT, "(() => {\n" & script & "\n})();"))
   echo path_page, " ", getFileSize(path_page), " bytes"
 
 
@@ -81,9 +104,9 @@ proc main(): int =
   ## Build each page; exit 1 where one fails.
   createDir(DIRECTORY_BUILT)
   try:
-    let style = STYLE_SHARED.embedded
+    let (style, home) = (STYLE_SHARED.embedded, readHome())
     for (name, source) in PAGES:
-      for is_false in [false, true]: build(name, source, style, is_false)
+      for is_false in [false, true]: build(name, source, style, home, is_false)
   except CatchableError as error:
     stderr.write error.msg & "\n"
     return 1

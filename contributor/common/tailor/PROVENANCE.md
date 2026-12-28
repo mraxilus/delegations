@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-28 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: the brief of the Architect on repository issue 1935. The project stands in the domain
@@ -343,6 +343,11 @@ settings needs a table, and no routine of its own.
 **Both pages share what they do alike** (`programs/frames.nim`, `programs/frames_shown.nim`). That
 is the language, the answers, the voice, the grid of media, the files, the swipes and the rest of
 the eyes. A page adds how it draws, and what its events mean. So a third page starts from there.
+
+**Each page opens with a link to the home page of the project.** `tools/page.nim` takes it from the
+first row of the table of pages in `README.md`, so the address stands in one place. Verified by the
+drive, which follows the link by enter. The desk takes enter for itself elsewhere, and gives it back
+to a link. Cost: neither eyes nor the one button reach that link, since it is no act of the program.
 
 ### Page of the desk
 

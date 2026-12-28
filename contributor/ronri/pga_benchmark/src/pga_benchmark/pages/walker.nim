@@ -38,8 +38,19 @@ const
   CLASSES_LIT = ["lineage-lit", "lineage-up", "lineage-down", "lineage-selected", "lineage-hop",
     "lineage-target"]
     ## List classes selection gives, so clearing takes each back.
-  ROOM_MARGIN = 8.0  ## Keep box this far, in CSS pixels, from each edge of room.
-  TAG_HEIGHT = 18.0  ## Set height of tag, in units of map; width follows its text.
+  ROOM_MARGIN = 8.0
+    ## Keep box this far, in CSS pixels, from each edge of room.
+    ##   Leaves ring of selected box whole, and shows ground past it (intended).
+  TAG_HEIGHT = 18.0
+    ## Set height of tag, in units of map; width follows its text.
+    ##   Text of 12 units takes half of itself again as room.
+  TAG_INSET = 6.0  ## Set room on each side of text in tag, in units of map: half of its size.
+  TAG_BELOW = 13.0
+    ## Set how far under cell middle of its tag stands, in units of map.
+    ##   Leaves 4 units between cell and tag, past ring of cell (intended).
+  TAG_BASELINE = 4.5
+    ## Set how far under middle of tag its text stands, in units of map.
+    ##   About half height of digit at 12 units, so digit stands in middle (intended).
   WORDS_SELECTED = words(Message.WalkSelected)  ## Bind words, so script carries no table.
   WORDS_UP = words(Message.WalkUp)  ## Bind name of arrow up.
   WORDS_DOWN = words(Message.WalkDown)  ## Bind name of arrow down.
@@ -158,16 +169,16 @@ proc main() =
     group.appendChild(text)
     svg.appendChild(group)
     let
-      width = text.textLength + 12
-      x = if frame.is_cell: (frame.left + frame.right) / 2 else: frame.right - width / 2 - 6
-      y = if frame.is_cell: frame.bottom + 13 else: frame.top
+      width = text.textLength + 2 * TAG_INSET
+      x = if frame.is_cell: (frame.left + frame.right) / 2 else: frame.right - width / 2 - TAG_INSET
+      y = if frame.is_cell: frame.bottom + TAG_BELOW else: frame.top
     rectangle.setAttribute("x", cstring($(x - width / 2)))
     rectangle.setAttribute("y", cstring($(y - TAG_HEIGHT / 2)))
     rectangle.setAttribute("width", cstring($width))
     rectangle.setAttribute("height", cstring($TAG_HEIGHT))
     rectangle.setAttribute("rx", cstring($(TAG_HEIGHT / 2)))
     text.setAttribute("x", cstring($x))
-    text.setAttribute("y", cstring($(y + 4.5)))
+    text.setAttribute("y", cstring($(y + TAG_BASELINE)))
     text.setAttribute("text-anchor", "middle")
 
   proc clear() =
