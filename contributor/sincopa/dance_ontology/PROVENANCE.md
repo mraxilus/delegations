@@ -3512,13 +3512,14 @@ The shoulder was found in two ways that share no mark: off the marks on its skin
 of the fitted bodies. The two agree on the middle hanging arm to 1 degree. Measured 2026-12-26 by a
 probe outside the tree. The skeleton of the older database gives 30.3% for the edge of
 `simulation/`. Its shoulder most likely lies further out, and nobody tested that. So this record
-rests no choice on it.
+rests one choice alone on it: how far behind the own chest a hanging arm goes, which is next.
 
 **The furthest of 26 people is no measure of comfort, so an arm also stays within reach of those who
 dance.** It goes at most 60 degrees behind its own chest while it hangs, and 45 while it is level
-(`limits.behindMost`). Half way up, the furthest of the 18 dancers goes 64. With a level arm, the
-middle one goes 26 and the furthest 55, each at 999 moments in 1,000. Cost: a dancer as supple as
-the furthest is refused some 10 degrees of a level arm.
+(`limits.behindMost`). The 60 is the furthest arm of the two dancers of the older database. Half way
+up, the furthest of the 18 dancers goes 64. With a level arm, the middle one goes 26 and the
+furthest 55, each at 999 moments in 1,000. Cost: a dancer as supple as the furthest is refused some
+10 degrees of a level arm.
 
 **The end of a turn outward leans with the arm** (`limits.rollUpper`). An arm out to the side turns
 125 degrees out, and one that hangs or goes back turns some 80. Rejected: one end for each
@@ -3681,8 +3682,7 @@ while the couple are Face-to-face, up to 1.80 m high.
   head go over that one first. Cost: in the two social dances, 117 connections near a half turn are
   above by the shorter dancer, and high by the taller one. The Architect can still overturn it
   (#1405D9).
-- Rejected: hold high to 1.38 to 1.52 m. The top of the head bounds it, and not the neck. In the
-  narrow band, the same-name pair held high Back-to-back was refused, and it stands at ease.
+- Rejected: hold high to 1.38 to 1.52 m. The top of the head bounds it, and not the neck.
 
 **How far an arm goes round its own body says how it lies, and no picture is judged by eye**
 (`states.round`). The partner stands straight ahead or straight behind at a half turn. An open arm
@@ -3701,8 +3701,10 @@ Verified by the law "no state asks for arm behind own neck, and half turn that w
 leads nowhere". The law reads what a state asks for, and not where an arm of a pose lies.
 
 **A joined hand held high lies beside the own head, and never behind it** (`states.isBehindHead`).
-That holds where the partner is behind. An open arm holds the hand on its own side, and an arm in a
-wrap comes round the front to the other side. The hand is further out than the head is broad.
+That holds where the partner is behind, for a hand behind the line of the own head. An open arm
+holds it on its own side, and an arm in a wrap on the other side. It lies further out than half the
+breadth of the head. A hand ahead of the own body is not asked. Of the 268 such hands in the
+stations of the passages, 7 lie ahead and on another side than this.
 
 Real dancers do so. The evidence is 18 dancers of CoMPAS3D, with the partner behind and a joined
 hand held high. Of 1,083 such hands behind the line of the head, 97 in 100 lie so. 3 in 100 lie
@@ -3714,8 +3716,14 @@ behind the head, and 3 in 1,000 past it. Measured 2026-12-27 by a probe outside 
   nothing moves it aside. Two states lost their way in.
 - **Rejected: push to the nearer side.** The hand of an open arm then goes past the head, with the
   forearm behind it.
-- **Cost:** `L–to–l and R–to–r high, Back-to-back` is refused. Each of its connections goes to the
-  left of one dancer, which is the right of the other.
+- **A half turn of a passage asks for the side of the state that it leads to**
+  (`states.toAskTurn`). Without it, a new search gives 279 stations and 336 half turns, against 283
+  and 345. The map asks for the side of the state that a turn leaves, and finds the same states.
+- **Cost:** `L–to–l and R–to–r high, Back-to-back` is refused. One such connection stands alone,
+  since the couple shift aside. The two ask for opposite shifts, which is an inference from the
+  poses of the one.
+- Cost: the law reads the joined hand alone. In 8 kept arms of high wraps Back-to-back, the forearm
+  passes over the back of the crown.
 - Verified by the law "joined hand held high lies beside own head, and never behind it". It reads
   the hand off the capsule of the head, in each kept pose of each state and of each high lock.
 
@@ -3740,8 +3748,9 @@ turns of rule 40. The drawings still read the size, and #796 holds that work.
 
 **A state stands where the solver finds a pose that keeps every limit.** Its search lays both arms
 round the bodies as the state asks, in 40 ways. Below the head, the state that is hardest to find
-comes out of 30 of 200 ways. So 40 ways miss it in 2 searches of 1,000. Where none of the 40 gave a
-pose, 1,000 more gave none either. Measured 2026-12-26 by a probe outside the tree.
+comes out of 66 of 200 ways. Were the ways independent, 40 of them would miss it once in 9 million
+searches. Where none of the 40 gave a pose, 1,000 more gave none either. Measured 2026-12-28 by a
+probe outside the tree.
 
 An open arm that is held high goes to a partner behind in one of two ways. It goes straight out to
 the side, or the hand comes over the own shoulder with the elbow up. Half of the 40 ways start so.
@@ -3811,7 +3820,7 @@ straight ways to two poses that stand there were tried, and each broke. So the m
 that swan reached, and nothing proves that no way leads there.
 
 **A state is in reach where a chain of half turns leads to it, each one joined to the next**
-(`map.reach`). In 59 states, the two connections lie over each other in more ways than one. A turn
+(`map.reach`). In 58 states, the two connections lie over each other in more ways than one. A turn
 that arrives one way is never joined to a turn that leaves from another. Where no turn leads to a
 state, the search walks on from the very pose that the last turn ended in. Rejected: join the turns
 by state alone. That names states as reached that no joined chain has shown.
@@ -3826,13 +3835,13 @@ couple can take hands: each arm is open, and a chain is wound half a turn at mos
 left is the same-name swan, Face-to-face. Verified by the law "half turns reach each state that
 stands, from those where every arm is open".
 
-The other 14 states stand off the half turn alone, and a half turn ends at an exact one. So no half
-turn was asked to end there.
+Of the other 15 states, 14 stand off the half turn alone, and a half turn ends at an exact one. So
+no half turn was asked to end there. The last one is refused.
 
 **Two other measures agree with the map, and each says less than it seems to.**
 
 - **Two real dances.** Each moment within 30 degrees of a half turn is read again, from its pose
-  alone. The 572 moments name 29 states. Each one is at ease in the map, and within reach. In 7
+  alone. The 571 moments name 29 states. Each one is at ease in the map, and within reach. In 7
   moments the hands are on their way over a head, and name no state.
 
   The holds and their order come from film. The poses come from the same solver, under the same
@@ -4101,9 +4110,12 @@ The stop lies 6 degrees inside the end, where the solver stops too. So the room 
 is nought where a drag comes to rest.
 
 **A field is worked out by itself, and held to the figure.** Couples stand in each hold, at four
-facings and two heights. Two laws put the elbow, and then the wrist, at each seventh place. They
-read the figure there as the solver does, and it must say what the field says. A third law asks the
-solver itself. It kept a free wrist at each of the 337 open places that were tried.
+facings and two heights, and half of the couples are of two sizes.
+
+Two laws put the elbow, and then the wrist, at each seventh place. They read the end and the body
+off the figure there, as the solver does. They measure the hold off its points, with both arms laid
+straight. A third law asks the solver itself, and it kept a free wrist at each of the 672 open
+places that were tried.
 
 An elbow field takes 0.1 ms and a wrist field 0.3 ms. In JavaScript they take 3 ms and 11 ms, so
 one can be drawn again in each picture of a drag. Measured 2026-12-26 with Node 22, on a machine
@@ -4120,7 +4132,9 @@ those far past end".
 - Cost: a field says what one joint can do while all else stays. A drag can go further, because the
   solver moves the rest of the couple out of the way.
 - Cost: an arm that is all but straight shows an end of its roll that the solver does not read. That
-  is 22 of the 603 places far past an end that the law tried.
+  is 44 of the 1,210 places far past an end that the law tried.
+- Cost: an elbow field does not look at the upper arm. At 3,735 of 47,256 open places, 8 in 100, the
+  upper arm comes nearer to a part than its pair allows. The solver then stops the drag short.
 - Cost: no field for a knee or an ankle yet.
 
 ## Limits of the couple model
@@ -5777,8 +5791,8 @@ overflow in a page, and no law of the C build sees that. The order of the four t
 one such number (`states.rank`).
 
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
-slow part and `doAssert` survives it. `test_couple.nim` and `test_states.nim` add it too, and link
-nothing of the engine.
+slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `test_rises.nim`,
+`test_passages.nim` and `test_field.nim` add it too, and link nothing of the engine.
 
 **`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
 two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
