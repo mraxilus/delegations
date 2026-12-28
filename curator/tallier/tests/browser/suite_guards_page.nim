@@ -321,7 +321,8 @@ suite "Internal: Guards of Page":
         const worker = new Worker(URL.createObjectURL(
           new Blob(["onmessage = () => postMessage(0)"])));
         const answers = document.querySelector("#answers");
-        const copy = function nimCopy(row) { return row; };  // As page of Nim copies value.
+        // Page of Nim copies value by routine of this name; script here has no address of its own.
+        const copy = (0, eval)("(function nimCopy(row) { return row; })");
         let asked = 0;
         addEventListener("click", async ({ target }) => {
           asked += 1;
