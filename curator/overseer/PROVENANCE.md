@@ -2023,6 +2023,27 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **A picture is abstract, and comes from what its page shows,** as the Architect chose (#2008D4).
   The three here draw the chart of knower, the figure of overseer and circles folded by the map of
   the first work of teacher. Rejected: a drawing with each detail, which is hard to read so small.
+- **One rule gives every colour, so the cards match as one set** (`colours.nim`, #2008D5). The
+  Architect asked for slightly warmer colours that match, and named the hue of each domain on
+  2026-12-28. The teal of `common` is a default of the coordinator.
+  - A domain gives its ground, and the hue and the lightness of its accent. The other colours take
+    one strength for each part, alike in each domain. One warm light then falls on all of them, and
+    on the page itself.
+  - The table in `GUIDE.md` is a copy for each delegate that draws, and a test compares it with the
+    rule. `koch build-home` builds no page with a picture on another ground.
+  - The set moved by 0.021 in Oklab on average, and one step that an eye sees is 0.02. By the model
+    of warmth of Ou and Luo, 28 of the 30 colours of the pictures are as warm as before or warmer.
+    Two middle tones, of `common` and of `ronri`, fell by at most 0.04.
+  - The closest two grounds for a person without one kind of cone stood 0.015 apart, and now stand
+    0.045 apart. The green and the red of the first set looked alike without red cones.
+  - The model of harmony of Ou and Luo hardly moved. Two colours of one card score 0.17, from 0.21.
+    Two grounds score -0.58, from -0.59. So one light and one strength make the set, and no score
+    proves it.
+  - Rejected: colours that a search over that model gives. It turned red to orange, and purple to
+    grey. Rejected: each hue turned toward warm, whose score fell to 0.10.
+  - Rejected: codes of the Natural Colour System. The atlas belongs to a company, so the rule takes
+    its idea of one nuance across hues, and no colour of it.
+  - Chromium 158 gives each colour before the light within 1 of 255 for each channel, 2026-12-28.
 - **A picture goes into the page as the data of an image, and never as its markup.** It then runs no
   script, and two pictures never share a name.
 - **A domain is as wide as its cards, up to four.** So domains with one or two cards share a row.
@@ -2038,8 +2059,11 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
   and each finding. It also holds the order of the cards, their language and each file written.
   It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
-  such a call through the hook file. The suite failed for each of 31 faults planted in `homes.nim`,
+  such a call through the hook file. The suite failed for each of 36 faults planted in `homes.nim`,
   one at a time, 2026-12-28.
+- Verified by `suites/test_colours.nim`, which replicates the sources that the rule names. It holds
+  that the light warms each colour, that grounds look apart, and that text has the contrast that
+  WCAG asks. It failed for each of 22 faults planted in `colours.nim`, 2026-12-28.
 - Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
   in light or in dark.
 - Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
