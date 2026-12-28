@@ -4894,8 +4894,18 @@ never delays a reading.
 - It keeps 400 packets, which is half a minute. A body between the band and its recorder stops the
   radio for seconds at a time. Verified by the law "store gives packets in order, and leaves out
   oldest ones alone where it is full".
+- It sends its last eight packets again once somebody listens anew. A radio whose link breaks loses
+  up to four packets that it took, and never says which. The reader drops what came before. Two laws
+  verify this:
+  - "store sends its last packets again, as many as nothing overwrote, and then goes on";
+  - "packets that band sends again after its link broke count once".
+- It sets the count of packets in the radio back to zero as a link breaks. `ArduinoBLE` 2.1.1 never
+  does, and it waits for ever once that count reaches four. So the program reaches a field that the
+  library keeps to itself. A later library without that field stops the build.
+- It counts loudness as 10 ms older than its interrupt. The driver of the microphone gives the
+  buffer before the last one, by its source.
 - Its light has the colour of its limb. The recorder and the board read it from one table
-  (`capture/bands.nim`).
+  (`capture/bands.nim`). It flickers red where a part of the board does not start.
 
 **One packet is one message of the radio, of 239 bytes at most** (`capture/packets.nim`). It holds
 15 readings, and eight levels of loudness. Each reading goes as its change from the one before, so
@@ -4938,11 +4948,17 @@ wrists and ankles alone (#2061).
 - **A band that goes out of reach is linked again by itself,** and then sends what it kept. Verified
   by `tools/drive/recorder.ts`, which takes one band of four out of reach for 5 seconds. Its saved
   file then holds each reading, by `tools/heard.nim`.
+- **Stop waits for each band that still holds a part of the dance,** and the person can save without
+  it. Verified by the same drive.
+- **A band is up to date only once its least wait stands still for a second.** A band that comes
+  back sends what it kept faster than time goes, so each packet waits less than the one before.
 - **Bands that stand in for real ones drive the page** (`recorder/stand_ins.nim`). They gather and
   keep packets by the code of the board. Only the radio and the chips are made up. No real band has
   been on the page yet.
 - The page draws a strip only after a packet of its band. Verified by the same drive.
 - Rejected: a program for the desktop. It would need a Bluetooth library for each system.
+- It asks the device to stay awake while it records, and asks again each time a person comes back to
+  the page. The browser takes that right away as soon as the page is hidden.
 - Cost: a recording stays in memory until it is saved. A page that dies loses the dance.
 
 **A reader turns the recording into a session** (`capture/transcripts.nim`). Each band gives two
@@ -4951,10 +4967,18 @@ counts from zero, so it is a source of its own from there on. Verified by the la
 anew is source of its own, and packets that never came are counted".
 
 **The packets that waited least set the clock of a band** (`quickest` in `capture/clocks.nim`). The
-radio only ever adds time, so no arrival comes before the line that the clock follows. The best such
-line is the edge of the hull below them, over their middle. Verified by the law "session gives each
-reading of board, at its moment, however radio waited". The radio there waits up to 31 ms, and at
-times 3 seconds. The clock is within 1.5 ms over one minute, apart from the least wait itself.
+radio only ever adds time, so no arrival comes before the line that the clock follows. Such lines
+are edges of the hull below the arrivals. The longest edge that a crystal can follow gives the
+clock. Two laws verify this:
+
+- "device that was away sends its heap at once, and clock still comes from what waited least";
+- "session gives each reading of board, at its moment, however radio waited".
+
+The heap of the first law is 30 seconds long, before 20 seconds live. The radio of the second waits
+up to 31 ms, and at times 3 seconds. Its clock is within 1.5 ms over one minute, apart from the
+least wait itself.
+
+What this costs, and what it leaves:
 
 - Cost: that least wait stays in the clock, and nothing in the packets tells it. The sound that a
   band and a film both heard sets it.
