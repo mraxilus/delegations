@@ -91,6 +91,7 @@ em { font-style: normal; font-weight: 600; }
 .tabs { display: flex; gap: 0.25rem; }
 button { font: inherit; color: inherit; cursor: pointer; border-radius: 7px;
   background: var(--panel); border: 1px solid var(--rule); }
+button[aria-disabled] { opacity: 0.45; cursor: default; }
 .tab { padding: 0.3rem 0.7rem; font-size: 0.82rem; }
 .tab.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .flat { padding: 0.25rem 0.6rem; font-size: 0.8rem; margin: 0 0.35rem 0.35rem 0; }

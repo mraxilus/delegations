@@ -1,14 +1,8 @@
 ## Run four works in terminal, and report where time of each goes: `works [option …]`.
-##
-##   |---------------------|----------------------------------------------------------------|
-##   | Option              | Effect                                                         |
-##   |---------------------|----------------------------------------------------------------|
-##   | `--work:<name>`     | run this work alone: attractor, julia, lace or texts           |
-##   | `--fault:<name>`    | plant this fault, i.e. name of `Form` in `forms.nim`; or `all` |
-##   | `--rounds:<count>`  | run this many rounds of each, 60 where none is given           |
-##   | `--picture`         | print last frame of each picture, two cells to character       |
-##   |---------------------|----------------------------------------------------------------|
-##   Exit: 0 done, 2 usage error.
+##   Table of `options.nim` holds each option, and `works --help` prints it.
+##     Wrong argument stops program before anything runs, and last line of output names each one.
+##     Crier prints finding of each one before that line (`refusals.nim`).
+##   Exit: 0 done, 2 where program refuses argument.
 ##
 ##   Report has one line for whole round, and one for each stage in it (`stages.nim`).
 ##     Time is median and slowest over last 64 rounds, which tally keeps.
@@ -24,32 +18,30 @@
 ##     Rejected: `-d:nimAllocStats`, which shows both, since it slows each block that times cover.
 ##
 ##   Round takes six acts of person, as six turns of wheel come in one frame of page (#1698).
-##     Lean form answers them once, so fault `Form.Bursting` has acts to answer.
+##     Lean frame answers them once, so `Fault.Bursting` has acts to answer.
 ##   Tallier is package (Article II.8): it times stages and counts what each one copies and takes.
-##   Faults of browser have no place in terminal, so they are refused.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, parseopt, strformat, strutils]
+import std/[options, os, sequtils, strformat, strutils]
 
 import pkg/tallier
 
 import ../src/works
-import ./counts
+import ./[
+  counts,
+  options as asked,
+  refusals,
+]
 
 
-const  #  Fix usage, rounds and size of printed picture.
-  USAGE = "Usage: works [--work:<attractor|julia|lace|texts>] [--fault:<name>|all] " &
-      "[--rounds:<count>] [--picture]\n"
-    ## Hold text printed on usage error.
-  ROUNDS_DEFAULT = 60  ## Count rounds of each work where person names none.
-  ROUNDS_MAX = 100_000  ## Bound rounds, so mistyped count ends.
+const  #  Fix rounds and size of printed picture.
   ROUNDS_WARM = 5
     ## Count rounds before first timed one.
-    ##   First rounds take memory and fill caches; five are few beside `ROUNDS_DEFAULT`.
+    ##   First rounds take memory and fill caches; five are few beside sixty (`options.nim`).
   ACTS = 6  ## Count acts of person in one round.
   TURN_ACT = 0.0005  ## Turn colours by this in each act, in whole turns.
   SECONDS_ROUND_WORKS = 1 / 60  ## Move works by this time in each round.
@@ -71,54 +63,10 @@ static:
     "Times should come from build without `-d:nimAllocStats`; count blocks with `-d:useMalloc`."
 
 
-type Ask = object  ## Define what person asked for.
-  works: set[Work]
-  forms: set[Form]
-  rounds: int
-  has_picture: bool
-
 var  #  Hold state of works in globals, since their size would cross stack.
   STUDIO_TERMINAL: Studio
-  TEXTS_TERMINAL = initTexts()
+  TEXTS_TERMINAL: Texts
   TALLY_TERMINAL: Tally[Stage]  ## Hold what tallier measured of one work and fault.
-
-
-
-#[ Options ]#
-
-func parsed[T: enum](text: string, among: set[T]): Option[T] =
-  ## Read member of set by its name, with case ignored; none where set lacks it.
-  for member in among:
-    if cmpIgnoreCase($member, text) == 0: return some(member)
-
-
-proc readAsk(): Option[Ask] =
-  ## Read options of command line; none where one is unknown or has no such value.
-  var ask = Ask(
-    works: {Work.low..Work.high},
-    forms: {Form.Lean},
-    rounds: ROUNDS_DEFAULT,
-    has_picture: false
-  )
-  const forms_work = {Form.low..Form.high} - FORMS_BROWSER
-  for kind, key, value in getopt():
-    case (if kind == cmdLongOption: key else: "")
-    of "work":
-      let work = parsed(value, {Work.low..Work.high})
-      if work.isNone: return none(Ask)
-      ask.works = {work.get}
-    of "fault":
-      let form = parsed(value, forms_work)
-      if value == "all": ask.forms = forms_work
-      elif form.isSome: ask.forms = {form.get}
-      else: return none(Ask)
-    of "rounds":
-      try: ask.rounds = value.parseInt
-      except ValueError: return none(Ask)
-      if ask.rounds notin 1..ROUNDS_MAX: return none(Ask)
-    of "picture": ask.has_picture = true
-    else: return none(Ask)
-  some(ask)
 
 
 
@@ -128,26 +76,29 @@ template timed(name: Stage, steps: untyped) = TALLY_TERMINAL.stageCounted(name, 
   ## Run stage of work under clock of tally, and count its steps beside it.
 
 
-proc runRound(work: Work, form: Form, round: int) =
+proc runRound(work: Work, faults: Faults, round: int) =
   ## Run one round of work, with acts of person before it.
   if work in WORKS_DRAWN:
     var turns: array[ACTS, float]
     for turn in turns.mitems: turn = TURN_ACT
     TALLY_TERMINAL.run:
-      STUDIO_TERMINAL.drawStaged(work, SECONDS_ROUND_WORKS, turns, form, false, timed)
+      STUDIO_TERMINAL.drawStaged(work, SECONDS_ROUND_WORKS, turns, faults, false, timed)
     return
   var queries: seq[string]
   let word = WORDS_TYPED[round mod WORDS_TYPED.len]
   for last in 0..<min(word.len, ACTS): queries.add word[0..last]
-  TALLY_TERMINAL.run: TEXTS_TERMINAL.drawStaged(queries, form, timed)
+  TALLY_TERMINAL.run: TEXTS_TERMINAL.drawStaged(queries, faults, timed)
 
 
-proc measureRounds(work: Work, form: Form, rounds: int) =
-  ## Run so many rounds of work and fault under tally, after few that nobody times.
+proc measureRounds(work: Work, faults: Faults, rounds: int) =
+  ## Run so many rounds of work with those faults under tally, after few that nobody times.
+  ##   Work starts at its opening each time, so rows of report compare rounds of one picture.
+  ##     Reason: Julia set takes from 0.8 to 1.2 million turns, as its number drifts.
   TALLY_TERMINAL.stop
-  for round in 0..<ROUNDS_WARM: runRound(work, form, round)
+  if work in WORKS_DRAWN: STUDIO_TERMINAL.restart(work)
+  for round in 0..<ROUNDS_WARM: runRound(work, faults, round)
   TALLY_TERMINAL.start
-  for round in 0..<rounds: runRound(work, form, round)
+  for round in 0..<rounds: runRound(work, faults, round)
 
 
 
@@ -196,11 +147,12 @@ func shown(count: Count, measure: Measure): string =
   if count.amounts[measure].isNone: "-" else: insertSep($count.whole(measure), ',')
 
 
-proc printReport(work: Work, form: Form) =
+proc printReport(work: Work, faults: Faults) =
   ## Print line of whole round, and line of each stage that ran.
-  ##   Stage takes its place by order of frame, so two faults compare line by line.
+  ##   Stage takes its place by order of frame, so two runs compare line by line.
   let counts = TALLY_TERMINAL.takeCounts(Unit.Run)
-  echo alignLeft($work, 11), alignLeft($form, 11), alignLeft("round", 9),
+  if faults.len > 1: echo faults.mapIt($it).join(", "), ":"
+  echo alignLeft($work, 11), alignLeft(faults.named, 11), alignLeft("round", 9),
       align(TALLY_TERMINAL.median(Unit.Run, Measure.Time).shown, 9),
       align(TALLY_TERMINAL.most(Unit.Run, Measure.Time).shown, 12)
   for stage in StageShown.low..StageShown.high:
@@ -210,28 +162,40 @@ proc printReport(work: Work, form: Form) =
         align(TALLY_TERMINAL.median(Unit.Run, stage, Measure.Time, as_own = true).shown, 9),
         align(TALLY_TERMINAL.most(Unit.Run, stage, Measure.Time, as_own = true).shown, 12),
         align($count.runs, 6), align(count.steps.shown, 12),
-        align(count.shown(Measure.Copies), 11), align(count.shown(Measure.BytesCopied), 13),
+        align(count.shown(Measure.Copies), 11), align(count.shown(Measure.BytesCopied), 16),
         align(count.shown(Measure.Allocations), 9), align(count.shown(Measure.BytesHeld), 12)
 
 
+func lineRefused(refused: openArray[Refusal]): string =
+  ## Name each argument that program refuses, and say where right ones stand.
+  ##   Finding says more of each, but project can leave findings out, and this line stays.
+  let names = refused.mapIt("`" & it.actual & "`").join(", ")
+  &"Refused: {names}. `works --help` prints each option."
+
+
 proc main(): int =
-  ## Run each work that person asked for, in each form, and print one row for each pair.
-  let ask = readAsk()
-  if ask.isNone:
-    stderr.write &"Options should be as usage says; got `{commandLineParams().join(\" \")}`.\n"
-    stderr.write USAGE
+  ## Run each work that person asked for, with each set of faults, and print rows of each pair.
+  let
+    arguments = commandLineParams()
+    (ask, refused) = arguments.readAsk
+  if refused.len > 0:
+    refusals.write(stderr, refused, arguments, ask.layout)
+    stderr.writeLine lineRefused(refused)
     return 2
-  STUDIO_TERMINAL.prepare
+  if ask.has_help:
+    stdout.write usage()
+    return 0
+  TEXTS_TERMINAL = initTexts(ask.texts)
   echo "work       fault      stage    median ms  slowest ms  runs       steps     copies  " &
-      " bytes copied   blocks  bytes held"
-  for work in ask.get.works:
-    for form in ask.get.forms:
-      measureRounds(work, form, ask.get.rounds)
-      printReport(work, form)
+      "    bytes copied   blocks  bytes held"
+  for work in ask.works:
+    for faults in ask.stacks:
+      measureRounds(work, faults, ask.rounds)
+      printReport(work, faults)
     if work == Work.Texts:
       echo &"  {TEXTS_TERMINAL.found} texts hold `{TEXTS_TERMINAL.query}`; first of them:"
       for place in TEXTS_TERMINAL.rows: echo "  ", TEXTS_TERMINAL.text(place)
-    elif ask.get.has_picture: STUDIO_TERMINAL.sheet(work).pixels.printPicture
+    elif ask.has_picture: STUDIO_TERMINAL.sheet(work).pixels.printPicture
   echo LINE_ABSENT
 
 

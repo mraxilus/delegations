@@ -6,7 +6,7 @@
 ##   |-------------|--------------------------------------------------------------|
 ##   | Module      | What it holds                                                |
 ##   |-------------|--------------------------------------------------------------|
-##   | `forms`     | names of works, and of lean form and each planted fault      |
+##   | `faults`    | names of works, and of each fault that person can plant      |
 ##   | `pictures`  | sheet of cells, ramps of colour, shading and census          |
 ##   | `attractor` | points that all move in each frame                           |
 ##   | `julia`     | picture whose each cell comes from one long sum              |
@@ -24,6 +24,6 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./works/[attractor, forms, julia, lace, pictures, stages, studios, texts]
+import ./works/[attractor, faults, julia, lace, pictures, stages, studios, texts]
 
-export attractor, forms, julia, lace, pictures, stages, studios, texts
+export attractor, faults, julia, lace, pictures, stages, studios, texts

@@ -39,7 +39,8 @@
 ##   | types     | type-check harness `tools/drive/`, and emit it into `build/drive/`;  |
 ##   |           | no browser, no page                                                  |
 ##   | published | record URL and digest of page just published, as                     |
-##   |           | `published docket <url>`, in `pages/published.json`                  |
+##   |           | `published docket <url>`, in `pages/published.json`; builds every    |
+##   |           | page for it, and names each other one that changed since             |
 ##   | drive     | inspect, guard, hold `gaps.md` to regeneration, and hold every       |
 ##   |           | measurement, evaluation, file, page and checkout to pin (`head.nim`) |
 ##   |           | then `types`, render every page as host serves it, write what each   |
@@ -50,7 +51,8 @@
 ##   |           | control page raises other cards than it expects (`render.nim`); runs |
 ##   |           | `worded` too, and fails where longer message leaves its box          |
 ##   | head      | compare pin with library head; finding where library moved since     |
-##   | gaps      | regenerate `gaps.md` and docket from committed baselines             |
+##   | gaps      | regenerate gaps from committed baselines: their list `gaps.md`, and  |
+##   |           | docket, `baseline/docket.json`, which numbers each of them           |
 ##   | show      | print one function's emitted C, its counts, its movement and its     |
 ##   |           | machine code, as `show ∧` or `show ⟇ cga5d`                          |
 ##   | sweep     | time general measurands at two to six dimensions, rigid, in five     |
@@ -80,6 +82,12 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
   PATH_VERBS = "tools" / "verbs.nim"
     ## Locate program every verb but `types` and `system` runs in, on compiler on PATH.
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
+  FLAGS_VERBS = ["--hints:off", "--stackTrace:off"]
+    ## List flags of each build of verbs.
+    ##   Without stack trace, `pages` ran in 6.1 s for 9.6, and build took as long (2026-12-28).
+    ##     Release build ran in 3.0 s, but took 23 s for 6, so somebody waits longer after change.
+    ##   Cost: verb that raises names no line. Then run `nim r tools/verbs.nim <verb>`, which does.
+    ##   Twin of `FLAGS_VERBS` in `tools/verbs.nim`: this file imports `std/` alone.
   FLAGS_WORDED = ["-d:pga_benchmark.words_long", "--nimcache:build/cache_worded"]
     ## List flags of build whose pages show false language (`words.nim`), with cache of its own.
     ##   Twin of `FLAGS_WORDED` in `tools/verbs.nim`: this file imports `std/` alone.
@@ -132,7 +140,7 @@ proc delegated(flags: openArray[string] = []): int =
   ## Run verb command line names in `tools/verbs.nim`, with its arguments; exit code of run.
   ##   Build of verbs takes `flags` besides its own.
   ##   Compiler is one on PATH, which koch sets to pin, so project code compiles on pin alone.
-  var arguments = @["r", "--hints:off"] & @flags & @[PATH_VERBS]
+  var arguments = @["r"] & @FLAGS_VERBS & @flags & @[PATH_VERBS]
   for index in 1..paramCount(): arguments.add paramStr(index)
   runStatus("nim", arguments)
 

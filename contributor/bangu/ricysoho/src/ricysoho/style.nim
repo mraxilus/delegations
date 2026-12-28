@@ -395,6 +395,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ## le linji poi cnita lo valsi
     ##   .i ro valsi cu du pa tanxe be lo selci'a
     ##   .i ro linji .e ro cmene cu zvati lo bartu be le selci'a
+    ##   .i `.bars path` pe `pages/tree.html` cu fukpi le tarmi be ro klesi be lo linji
     ##   .i `content-visibility` cu fanta lo nu le skami cu stuzi le selci'a pe pa girzu poi darno
     ##       le se viska to `#1489` toi
     ##   .i `isolation` cu ralte pa liste be lo dacti poi stuzi ne'i ro pagbu

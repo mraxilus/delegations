@@ -66,6 +66,8 @@ const  # lo stodi pe le cipra pe le papri
       "default future tense"
     ## le smuni be zo ba ne'i `cmavo.txt`
   SHELL = staticRead("../../pages/editor.html")  ## le calku be le papri
+  README = staticRead("../../README.md")  ## le selci'a poi vasru le liste be ro papri
+  NAME_PROJECT = "rictaigau"  ## le cmene be le selgu'a
   UNITS = ["> 4 ms", "4 ms"]  ## lo namcu .e le gradu be ri cu mintu ne'i ro bangu
   TAGS_VOID = ["br", "input", "link", "meta"]  ## lo dacti poi ponse no fanmo sinxa
   COUNT_SHOWN_LEAST = 85
@@ -221,6 +223,12 @@ suite "Internal: Editor":
       check CAPTIONS[label][Language.English].len > 0
       check CAPTIONS[label][Language.Lojban].len > 0
       check CAPTIONS[label][Language.English] != CAPTIONS[label][Language.Lojban]
+
+
+  test "Title of page opens with name of project, and table of pages gives that title":
+    for language in Language:
+      check CAPTIONS[Caption.Title][language].startsWith(NAME_PROJECT)
+    check README.count("| [" & CAPTIONS[Caption.Title][Language.English] & "][papri] |") == 1
 
 
   test "Parser reads each Lojban text of tables, and each piece of each Lojban line code builds":

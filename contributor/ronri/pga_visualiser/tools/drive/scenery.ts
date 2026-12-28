@@ -22,6 +22,9 @@ const MILLISECONDS_MOVING_MEDIAN = 3;
 /** Bound scenery holds itself to: two families of lattice lines, from `mesh.LINES_GRID_MAX`. */
 const RECORDS_GRID_MAX = 2 * (2 * 120 + 1);
 
+/** Count planes picked at once: over hundred, where grids once overflowed store of lines. */
+const PLANES_PICKED_RULED = 150;
+
 /** How many frames of sample may miss accounting, at unchanged per-frame tolerance.
  *
  *  Every reading is quantised, so summing six parts against one whole carries rounding before
@@ -177,6 +180,45 @@ export async function driveSceneryBound(page: Page): Promise<void> {
     // Bound at one record per lattice line, since fog fade is fragment shader's.
     far.segments > 0 && far.segments <= RECORDS_GRID_MAX,
     `${far.segments} grid records at orbit distance 300, ${far.median.toFixed(1)} ms of grid`,
+  );
+}
+
+/** Pick more planes than one frame can rule, and assert page still builds it.
+ *
+ *  Fault: grids of about hundred picked planes overflowed store of lines, and stopped page
+ *  (repository issue 2042). Lattice has most lines just before its cell steps, near 316 units.
+ *  Leaves scene, picks and camera as it found them, and timeline of undo full of its own steps.
+ */
+export async function driveSceneryPicked(page: Page): Promise<void> {
+  const ruled = await page.evaluate((count) => {
+    const canvas = document.getElementById('gl') as HTMLCanvasElement;
+    const plane = nimSceneHandles().find((handle) => nimObjectKindWord(handle) === 'plane');
+    if (plane === undefined) return { picked: 0, segments: 0, alone: 0 };
+    // One moment for every build, since camera eases toward picks between two.
+    const at = performance.now() / 1000;
+    const segmentsNow = (): number => nimBuildFrame(
+      canvas.width / canvas.height, at, canvas.height, true, true,
+    ).count_grid_segments;
+    const model = nimObjectCoefficients(plane);
+    const added = Array.from({ length: count }, () =>
+      nimAddObject(model, 'ruled', nimDefaultInk(), nimDefaultRadius(), 0));
+    const distance_before = nimCameraDistance();
+    nimSetCameraDistance(315);
+    nimSelectClear(); // Add picks what it adds.
+    nimSelectAddAll(added);
+    const picked = nimSelectionCount(), segments = segmentsNow();
+    nimSelectOnly(added[0] ?? plane);
+    const alone = segmentsNow();
+    nimSetCameraDistance(distance_before);
+    for (const handle of added) nimRemoveObject(handle);
+    nimSelectClear();
+    return { picked, segments, alone };
+  }, PLANES_PICKED_RULED);
+  const count_grids = ruled.segments / ruled.alone;
+  report(
+    'more picked planes than one frame can rule still draw, and each grid drawn is whole',
+    ruled.picked === PLANES_PICKED_RULED && Number.isInteger(count_grids) && count_grids > 1,
+    `${ruled.picked} planes picked, ${count_grids} grids of ${ruled.alone} records`,
   );
 }
 

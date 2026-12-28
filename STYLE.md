@@ -28,7 +28,10 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
 
   ```nim
   func `[]`*(m: var Multivector, b: Basis): var float = m.elements[b]
+    ## Access element of multivector to read or write it.
+
   func `[]`*(m: Multivector, b: Basis): float = m.elements[b]
+    ## Read element of multivector.
   ```
 
 - `iterator` only where lazy enumeration is the concept you expose. Yield `lent` from a

@@ -251,8 +251,8 @@ Before any code:
    `nim r koch test contributor/<domain>/<project>` runs your tests alone.
 
 The directories inside your project are yours. Nest `src/`, `app/`, `design/` or anything
-else that the work wants. Koch runs your tests and reaches four verbs of your own, and holds
-nothing else.
+else that the work wants. Koch runs your tests and calls the verbs of your driver that it knows,
+and holds nothing else.
 
 A project that needs more carries one compiled driver, `tools/build.nim`, which takes one
 command argument. That need is a page to build, an instrument to run, or a package to

@@ -96,7 +96,8 @@ suite "Internal: Clocks":
       check reading.rows[Stage.Outer].own[Measure.TimeProcessor].get >= 2_000.0 * SECONDS_WORKED
       check reading.rows[Stage.Outer].own[Measure.TimeProcessor].get <= ms_worked
       # Other program works through that stage, and this one waits for it.
+      #   Its work takes nearly all of that time, so half tells whether anybody added it here.
       check reading.rows[Stage.Inner].own[Measure.TimeProcessor].get <
-        reading.rows[Stage.Inner].own[Measure.Time].get
+        0.5 * reading.rows[Stage.Inner].own[Measure.Time].get
       TALLY_SUITE.stop
     else: skip()  # Page has no clock of processor.

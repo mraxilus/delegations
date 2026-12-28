@@ -11,7 +11,8 @@
 ##     Rejected: table of 4,096 stacks. Fixers of knoller, which run on four threads, made more of
 ##         them, and 53% of 41 million copies then stood with no name (#1698, 2026-12-25).
 ##     Kernel gives its pages, so neither allocator of program counts them as its own.
-##     Cost: each stack takes 224 bytes until next trace begins, however long program runs.
+##     Cost: each stack takes 300 to 600 bytes until next trace begins, however long program runs.
+##       Its place takes 224, and quarter of table or more stays free.
 ##   Whole costs far more than count alone, so reader asks for it apart, and for one act.
 
 {.experimental: "strictFuncs".}
@@ -41,7 +42,7 @@ var  #  Hold sites, global since each thread adds to them.
   ROOM = 0  ## Count places of table.
   SITES_BOUND = 0  ## Count places taken.
   LOST: array[Measure, tuple[count, bytes: int]]
-    ## Hold work whose stack found no place, since kernel gave no page; no suite can bring that on.
+    ## Hold work whose new stack found no place, since kernel gave no page.
   IS_LOCKED: bool  ## Say that thread writes or reads sites.
 
 
@@ -57,6 +58,13 @@ proc anchor() {.exportc: "tallier_anchor", noinline.} = discard
 
 #[ Sites ]#
 
+# Mark routine that runs under lock while program copies, maybe while exception flies.
+#   With flag of exception looked at, it would leave with lock held (`counters_program.nim`).
+#     Check that failed would leave so too, so sums of bytes wrap (`+%`).
+#   It takes no frame of trace, since program can stand near bound of its own calls.
+{.pragma: bare, quirky, raises: [], stackTrace: off.}
+
+
 template locked(body: untyped) =
   ## Run body while no other thread reads or writes sites.
   while atomicTestAndSet(addr IS_LOCKED, ATOMIC_ACQUIRE): cpuRelax()
@@ -64,7 +72,7 @@ template locked(body: untyped) =
   atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
 
 
-proc isSame(a, b: Site): bool =
+proc isSame(a, b: Site): bool {.bare.} =
   ## Tell whether both are one stack behind one measure.
   if a.measure != b.measure or a.frames_bound != b.frames_bound: return false
   for index in 0..<a.frames_bound:
@@ -72,7 +80,7 @@ proc isSame(a, b: Site): bool =
   true
 
 
-proc place(site: Site): int =
+proc place(site: Site): int {.bare.} =
   ## Find place of stack, or free one where it has none; table has one, since it grows before full.
   var hash = uint(ord(site.measure)) + 1
   for index in 0..<site.frames_bound:
@@ -82,7 +90,7 @@ proc place(site: Site): int =
     result = (result + 1) and (ROOM - 1)
 
 
-proc grow(): bool =
+proc grow(): bool {.bare.} =
   ## Move stacks into table of twice as many places, and tell whether kernel gave its pages.
   ##   Called only under lock.
   let
@@ -100,23 +108,38 @@ proc grow(): bool =
   true
 
 
-proc noteStack*(measure: Measure, bytes: int) {.raises: [].} =
+proc noteStack*(measure: Measure, bytes: int) {.bare.} =
   ## Count work under stack that asked for it.
+  ##   Error of last call of system stays as it was, though kernel refuses pages, since program can
+  ##       copy between its call and its read of that error.
+  let error = errno
   var site = Site(is_taken: true, measure: measure, count: 1, bytes: bytes)
   site.frames_bound = int(backtrace(addr site.frames[0], cint(FRAMES_MAX)))
   locked:
-    # Quarter of table stays free, so search for place ends soon.
-    if 4 * SITES_BOUND < 3 * ROOM or grow():
-      let index = site.place
-      if SITES[index].is_taken:
-        inc SITES[index].count
-        SITES[index].bytes += bytes
-      else:
-        SITES[index] = site
-        inc SITES_BOUND
+    # Quarter of table stays free, so search for place ends soon; stack that has one needs no room.
+    let has_room = 4 * SITES_BOUND < 3 * ROOM
+    var index = if ROOM > 0: site.place else: 0
+    if ROOM > 0 and SITES[index].is_taken:
+      inc SITES[index].count
+      SITES[index].bytes = SITES[index].bytes +% bytes
+    elif has_room or grow():
+      if not has_room: index = site.place  # Table is new one, so each place moved.
+      SITES[index] = site
+      inc SITES_BOUND
     else:
       inc LOST[measure].count
-      LOST[measure].bytes += bytes
+      LOST[measure].bytes = LOST[measure].bytes +% bytes
+  errno = error
+
+
+proc openLock() {.noconv.} = atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
+  ## Open lock in child of `fork`, whose one thread did not close it.
+  ##   Other thread can have written there as program forked, so child can miss names of stacks.
+  ##     Rejected: `fork` that waits for lock, since signal can fork inside this module.
+  ##   Handlers of child run in order that they were given, and one of program can copy.
+  ##     So this one is given as module loads, before program gives its own.
+
+discard pthread_atfork(nil, nil, openLock)
 
 
 proc startStacks*() =
@@ -175,7 +198,7 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
   # Name each stack once, since several stacks share their routines.
   var
     named: Table[uint, Option[Routine]]
-    callers: seq[Caller]
+    works: seq[Caller]
   for site in sites:
     var routines: seq[Routine]
     for index in 0..<site.frames_bound:
@@ -187,7 +210,6 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
       if routine.isNone or not routine.get.isShown: continue
       routines.add routine.get
       if routines.len == ROUTINES_MAX: break
-    callers.addWork(routines, site.count, some(site.bytes))
-  if lost.count > 0: callers.addWork(@[], lost.count, some(lost.bytes))
-  callers.sortByCount
-  some(callers)
+    works.add Caller(routines: routines, count: site.count, bytes: some(site.bytes))
+  if lost.count > 0: works.add Caller(count: lost.count, bytes: some(lost.bytes))
+  some(works.joinCallers)

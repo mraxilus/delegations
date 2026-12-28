@@ -1899,6 +1899,22 @@ suite "Log of claims":
       removeDir(root)
 
 
+  test "rows wait in folder that variable names, else under home, as where it is empty":
+    # Name of variable stands here as text, since it is what person sets.
+    const key = "KOCH_CLAIMS_DIR"
+    let
+      saved = (if existsEnv(key): some(getEnv(key)) else: none(string))
+      default = getHomeDir() / ".cache/koch/claims" / FILE_WAITING
+    defer:
+      if saved.isSome: putEnv(key, saved.get) else: delEnv(key)
+    delEnv(key)
+    check pathWaiting() == default
+    putEnv(key, "")
+    check pathWaiting() == default
+    putEnv(key, "/elsewhere/rows")
+    check pathWaiting() == "/elsewhere/rows" / FILE_WAITING
+
+
   test "work branch moves waiting rows of its project once, and leaves rows of each other":
     # Architect ruled `D4 a` of #1491: each work branch takes waiting rows of its own project.
     #   Branch of curator project takes rows of `curator` too, which root curator writes (#1494).

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 08054a41f1e8957d |
+| Rules   | 9d3a540883d7ac9e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -6231,10 +6231,10 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Steps of a profile
 
-**`GUIDE.md`, How to profile code, gives twelve steps, and each one names a case that
-`curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
-find. Three points in the steps have no such case, and the second table gives their readings. The
-steps come from the lists and the reports on
+**`GUIDE.md`, How to profile code, gives thirteen steps, and each of the first twelve names a case
+that `curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it
+must find. Three points in the steps have no such case, and the second table gives their readings.
+The steps come from the lists and the reports on
 [the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
 
 - The steps stand inside How to build on a project, which is a section of process. So an edit of
@@ -6243,42 +6243,54 @@ steps come from the lists and the reports on
 - They repeat no rule of Article VII whole. Step 11 says how many runs one take of VII.9 needs, and
   leaves the verdict to that article.
 - Steps 10 and 11 name no planted fault. They name a wrong reading that the same program gives.
+- `--fault:each` starts each row at the opening of its picture, as the teacher holds with a test. So
+  the wrong reading of step 10 stands on the page alone.
 - Cost: no check ties the names in the steps to the teacher. A fault that takes a new name there
   leaves a stale step.
 
-**Each step was followed by hand on 2026-12-25, at `5d71bb95`, and each one found its case.** The
-container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and Chromium on a software
-GPU. A time of the terminal program is the least median of ten runs, in turns with `lean`. A second
-read by a subagent repeated most rows, with the same counts. The row of a script and that of step 12
-come from `d94d0b72` on the same day, and nobody repeated them.
+**Each of the first twelve steps was followed by hand on 2026-12-28, at `4ba94736`, and each one
+found its case.** The container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and
+Chromium on a software GPU. A time of the terminal program is the least median of ten runs, in turns
+with a run of no fault. A subagent repeated steps 1 to 10, with the same counts. The rows of steps
+11 and 12 answer its findings, and nobody repeated them.
 
-| Step | Case | Reading, beside the reading of `lean` |
+| Step | Case | Reading, beside the reading with no fault |
 | ---: | --- | --- |
-| 1 | `julia`, `copied` | 0 copies in the terminal, and 1,003,719 in a frame of the page |
+| before 1 | `lace`, `copied`, then `overrun` too | 196,608,000 bytes copied, then 268,435,456 |
+| 1 | `julia`, `copied` | 0 copies in the terminal, and 131,072 in a frame of the page |
 | 2 | `attractor`, `unread` | the stage `census` ran once, and never without the fault |
-| 2 | `attractor`, `bursting` | `colour` ran 7 times in a round, beside 1 |
-| 3 | `attractor`, `copied` | 2 copies of 960,000 bytes, beside 0; 1.221 ms, beside 1.120 |
+| 2 | `attractor`, `bursting` and `clocked` | `colour` ran 7 and 513 times in a round, beside 1 |
+| 2 | `lace`, `unchanged` | 140,625 steps in `compute`, which rests else |
+| 3 | `attractor`, `copied` | 1 copy of 320,000 bytes, beside 0; 0.865 ms, beside 0.806 |
+| 3 | `attractor`, `grown` | 15 copies of 556,832 bytes, beside 0; 0.887 ms |
 | 4 | `attractor`, `overrun` and `repeated` | 60,001 and 40,001 steps, beside 20,001 |
 | 4 | `attractor`, `filled` | 340,001 steps, beside 20,001 |
-| 4 | `texts`, `searched` | 4,000,101 steps, beside 20,001 |
-| 5 | `attractor`, `hoarded` | `keep`: median 0.000 ms, slowest 4.418 ms, 15,466,496 bytes held |
-| 6 | `attractor`, `built` | `-` under blocks, and 20,000 in the build that counts them |
-| 7 | `lace`, `called` | 0.080 ms, beside 0.041; Inspect gives 140,625 calls of `colourCalled` |
-| 7 | `texts`, `filled` | 0.730 ms, beside 0.555; `toLetters` writes 5,023,000 bytes in Inspect |
-| 7 | `julia`, `copied`, as a script | the line that takes `next` ran 1,226,177 times |
-| 8 | page, three buttons | 15 sizes read; 15 elements made; 2 runs of the canvas, beside 1 |
-| 9 | page, blur | 10.8 to 12.0 ms of the graphics process for each frame, beside 2.0 to 2.1 |
-| 10 | `julia`, `all` | `Called` 2.569 ms over 933,707 steps, `Lean` 2.902 ms over 1,223,182 |
-| 10 | `julia`, `called` alone | 3.223 ms, beside 2.878, over the same steps |
-| 11 | `lace`, `lean`, ten runs | least 0.041 ms, most 0.065 ms |
-| 12 | `julia`, `called` | 38,517,317 instructions, beside a baseline of 23,678,533 |
+| 4 | `texts`, `searched` | 4,000,101 steps, beside 20,001; 1,005,051 with half the texts |
+| 4 | the same, and `clocked` | 0.954 and 1.716 ms at 10,000 texts, 6.028 and 5.569 at 33,333 |
+| 5 | `attractor`, `hoarded` | `keep`: median 0.000 ms, slowest 7.6 ms, 15,466,496 bytes held |
+| 6 | `attractor`, `built` | `-` under blocks |
+| 7 | `lace`, `called` | 0.087 ms, beside 0.040; Inspect gives one call of `colourCalled` a cell |
+| 7 | `texts`, 20,000, `filled` | 1.280 ms, beside 0.507; `toLetters` writes 5,023,000 bytes |
+| 7 | `julia`, `copied`, as a script | the `nimCopy` of `initComplex` ran 131,072 times, beside 0 |
+| 8 | page, three check boxes | 17 sizes read; 17 elements made; 2 runs of the canvas, beside 1 |
+| 9 | page, blur | 10.5 to 11.3 ms of the graphics process for each frame, beside 1.6 to 2.2 |
+| 10 | `julia` on one page, `called` | 2.7 ms over 864,444 steps, beside 2.6 over 1,225,804 |
+| 10 | the same, on a page loaded anew | 3.0 ms over 1,225,094 steps, beside 2.6 over 1,225,804 |
+| 10 | `julia`, `called` | 3.520 ms, beside 2.770, over the same 1,223,182 steps |
+| 11 | `attractor`, 30 runs beside tests | 9 slowest rounds of 5.2 to 9.1 ms, 1 median of 1.543 |
+| 11 | `lace`, 60 runs beside tests | 3 medians of 0.067 to 0.071 ms, beside 0.041 |
+| 12 | `drawJulia` of the probes, `called` | 820,732 instructions, beside 446,173 |
 
-- Nine pairs of a work and a form ran ten times each. In four of them, one run read 1.5 to 1.8
-  times the least. The least of five misleads only where all five ran under load.
+- Eight busy loops beside the runs move no median by more than 5%, and only the slowest round. So
+  step 11 asks for the tests of a project. Assumed: they move a median since they use the memory
+  too. On a quiet machine, ten medians of a work stay within 8%. The least of five misleads only
+  where all five ran under load.
 - Against step 11: load that lasts longer than all runs still misleads. So it ends at Article VII.9,
   which takes each pair twice.
 - Against step 4: the number that the work needs is a judgement. A round of the Julia set takes
-  about five steps for each cell with no fault.
+  about five steps for each cell with no fault. The need can also grow faster than a size, as the
+  cells of a sheet with twice the side. So the step compares a count with the need, and orders the
+  repairs by time.
 - Against step 9: with a real GPU, another process or the GPU itself can hold the blur. Nobody
   tried it there.
 
@@ -6305,13 +6317,11 @@ that of five, and a count comes from one. The page has 20,000 rows.
 - Against step 8: `showModal` changes the page itself. It takes 86 ms alone, and 186 with the read
   before it, so the read does not show its layout.
 - The panel of the teacher shows the sizes that a stage read, and not the layout that it forced. So
-  its button `Layout after each write` shows the first count of step 8 alone.
+  its check box `Layout after each write` shows the first count of step 8 alone.
 
-**Four cases that the lists and the reports ask for stay out, since the teacher shows none of
+**Three cases that the lists and the reports ask for stay out, since the teacher shows none of
 them:**
 
-- the same act on two sizes of its input, which shows how a cost grows. The builds of the teacher
-  take a size, but no fault there grows faster than its input.
 - the time from an act of a person to the frame that shows its result
 - the work of a `Worker` of a page, which has a thread of its own
 - one routine and one batch for each operation that a library times

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 08054a41f1e8957d |
+| Rules   | 9d3a540883d7ac9e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #918. The parser `ricyso'o` checks
@@ -29,11 +29,13 @@ through ricysoho, gives the reasons for that route, and this project takes it un
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
   `0318f022c03e0186c7b42f4d93d73028cab38706`, the newest one of `main` that changed that folder at
-  17:35 UTC on 2026-12-27. The licence is the Prosperity Public License 3.0.0, as
-  `ricysoho.nimble` gives it.
+  17:35 UTC on 2026-12-27. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble`
+  gives it.
 - `crier` comes from `curator/crier` in the same clone, at the same commit and under the same
   licence. The reader of records of the parser imports it, and `suites/test_laws.nim` imports that
   reader. So `nim.cfg` names a second folder of the clone, and no module of `src/` needs it.
+- `tallier` comes from `curator/tallier` in the same clone, by the same terms. `tests/probes.nim`
+  alone imports it (Tests). Cost: the pin of the parser moves it too.
 - Rejected: the feature `page` of the parser, which asks for `crier` too. It clones this whole
   repository a second time.
 - `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
@@ -823,7 +825,7 @@ text, since the quotation would then hold other sentences.
 ## The pick of a model
 
 **A large model of a service picks first, and a local model can replace it.** The Architect ruled so
-on #918D2. `question`, `SCHEMA` and `pick` of `picks.nim` name no model and call none, and
+on #918D2. `question`, `SCHEMA_PICK` and `pick` of `picks.nim` name no model and call none, and
 `service.nim` alone knows the service. So a local model replaces one file, and gets the same
 question and the same check.
 
@@ -832,11 +834,47 @@ short question goes out, and no other part of the text leaves the machine. Insid
 are sentences of the quotation. Cost: the model cannot see a subject that only an earlier sentence
 names. No run compared more sentences than these.
 
-**The answer is the number of a repair and the new word, as JSON of a fixed schema.** `pick` takes
-it only where the word has a class of that repair, and the parser then reads that sentence in its
-place. So a text that gives orders to the model gets at most one repair of the list. Verified by
-`suites/test_picks.nim`. Cost: where a word that no stage reads stands before `su`, `pick` refuses
-each answer. The parser reads such a text whole, but still marks that word.
+A repair shows two words on each side of its
+place. Those stand once in their sentence at 99% of the places in the corpora and in two books. One
+word on each side does so at 90% to 94%.
+
+**The answer is the number of a repair, the new word and its chance, as JSON of a fixed schema.**
+`pick` takes it only where the word has a class of that repair, and the parser then reads that
+sentence in its place. So a text that gives orders to the model gets at most one repair of the list.
+Verified by `suites/test_picks.nim`. Cost: where a word that no stage reads stands before `su`,
+`pick` refuses each answer. The parser reads such a text whole, but still marks that word.
+
+**A pick is a guess, so it holds the chance that the model gives it.** The rule for that stood on
+[#1975](https://github.com/mraxilus/delegations/issues/1975#issuecomment-8139409520) before the run.
+
+The large model picked at medium effort on 2026-12-28. The first column holds the 160 sentences of
+Figures, and the second one 160 others that no run had met. The third one holds 46 marks of A whole
+book, where the pick is the one that a reader judged. Nine other marks got a new pick, which nobody
+judged. A pick that stays the same is likely an easier one, so that column can flatter:
+
+| Chance stated | Right, sentences of Figures | Right, fresh ones | Right, Alice |
+|---|---|---|---|
+| Below 50 | 2 of 18 | 1 of 14 | 2 of 4 |
+| 50 to 79 | 40 of 54 | 32 of 57 | 18 of 25 |
+| 80 and more | 81 of 87 | 82 of 87 | 16 of 17 |
+
+- The mean chance is 77% on the fresh sentences, and 73% of those picks are right.
+- The three bands had no rule before the run. A second run on the fresh sentences agrees: 5 of 17,
+  29 of 50, and 86 of 91.
+- **`pick` drops no pick for its chance, and `slips` and `referent` drop unsure ones.** Those two
+  change a sentence that reads, and here the sentence is broken either way. Cost: a caller that
+  repairs by code has to choose a bar.
+- Rejected: the share of right picks for each kind of repair, which the code could give alone. It
+  holds on damaged sentences and not on real ones. A repair that puts in a word of a class was right
+  in 18 of 39 of those. In Alice, it was right at 25 of 30 marks. One that takes a word out was
+  right in 37 of 39, and at 2 of 4 marks, which are too few to tell.
+- Rejected: to ask twice and compare. On the 158 fresh sentences that got a pick, its log loss is
+  0.51, and that of the stated chance 0.38. One fixed share gives 0.59. It also doubles the price.
+- The question gained the chance and lost no right words. It gives back 123 of the 160 words, and
+  the question without a chance gave 121 on 2026-12-22. The service changed between those days. So
+  60 of the sentences went out with both questions on 2026-12-28, and gave 44 words and 42.
+- Limit: these chances are those of one model. `pick` takes any whole number from 1 to 100, so
+  another model needs a table of its own.
 
 Two forms of the answer were rejected, on trials by hand on 2026-12-22:
 
@@ -854,6 +892,10 @@ the service reads harmless questions on lojban as work on ciphers, and refuses t
 31. With other models of the same size named, each of those questions got an answer. At low effort,
 one question of 160 got none. The classifier stopped the second model after it had begun, as
 `reasoning_extraction`, and `ask` then raises an error.
+
+Those counts are of 2026-12-22. On 2026-12-28, the large model refused 3 of the same 160. The
+service likely changed, and not the question. Of 60 sentences asked again without a chance, it
+refused 5 on that day, and 19 before.
 
 - The guide of the service asks for this. Its page Refusals and fallback, read at
   `platform.claude.com` on 2026-12-22, says to try a benign question on another model. It also says
@@ -876,7 +918,36 @@ of one service stand in `bangu`, so a change of the service touches both.
 **The effort is `medium`, by a rule set before the runs.** The rule takes the lowest effort whose
 rate of right words is within 3 points of medium effort. A higher one needs a gain of 5 points.
 `low` is 6 points behind, and `high` gains nothing, as Figures shows. Cost: against `low`, an answer
-takes 1 s longer, and 1,000 answers cost $1.84 more. `-d:rickuhi.effort` sets another level.
+takes 1 s longer, and 1,000 answers cost $1.84 more.
+
+The table below does not repeat that gap, since `low` did as well there. Its 40 sentences are too
+few to overturn 160.
+
+**`-d:rickuhi.effort` sets another level, and the build refuses `max`.** On 2026-12-28, the large
+model got 40 of the fresh sentences at each other level. It also got 23 passages for `slips` and 7
+pronouns for `referent`, from the shared texts:
+
+| Effort | Right picks, of 40 | Questions without answer, of 70 | Slowest answer | Price of the 70 |
+|---|---|---|---|---|
+| Low | 30 | 0 | 23 s | $1.13 |
+| Medium | 28 and 32, two runs | none of 640 picks | 27 s | not run |
+| High | 30 | 0 | 146 s | $1.68 |
+| Extra high (`xhigh`) | 32 | 0 | 161 s | $2.23 |
+| Max | 32 | 12 | 171 s | $8.74 |
+
+- **At `max`, 12 questions spent all 16,000 tokens on thoughts, and the service bills those.** They
+  are 9 of the 23 passages, 3 of the 40 picks and none of the 7 pronouns. No more picks were right.
+  So the price grows and nothing comes for it. No rule for this stood before the run.
+- **The bound of 16,000 tokens fits each other level.** The longest of 965 answers up to `xhigh`
+  took 11,593.
+- **The request waits 450 s, by the count of the official library of the service.** It takes an hour
+  for 128,000 tokens, in the package `anthropic` 2.25.0 for Python. The slowest of 148 answers of
+  1,000 tokens or more wrote 60 tokens in a second, and that count takes 36. A wait of 120 s is too
+  short, since one answer at `high` and one at `xhigh` took longer.
+- Cost: a service that hangs holds the caller for 450 s. A machine without a network says so after
+  10 s.
+- To take `max`, a caller needs more tokens, and then a wait past 10 minutes. The library asks for a
+  stream there, and this module reads none.
 
 ## A whole book
 
@@ -1080,20 +1151,19 @@ said are right:
 
 | Speech, and the mark in it    | Words back        | Right among sure  |
 |-------------------------------|-------------------|-------------------|
-| Recordings heard whole, `?`   | 182 of 223, 82%   | 149 of 160, 93%   |
-| Recordings heard whole, `¿e?` | 185 of 223, 83%   | 158 of 167, 95%   |
-| Recordings heard live, `?`    | 170 of 223, 76%   | 132 of 141, 94%   |
-| Recordings heard live, `¿e?`  | 182 of 223, 82%   | 153 of 163, 94%   |
-| Sentences of the suite, `?`   | 1276 of 1707, 75% | 1028 of 1089, 94% |
-| Sentences of the suite, `¿e?` | 1416 of 1707, 83% | 1159 of 1225, 95% |
+| Recordings heard whole, `?` | 186 of 223, 83% | 150 of 161, 93% |
+| Recordings heard whole, `¿e?` | 192 of 223, 86% | 163 of 172, 95% |
+| Recordings heard live, `?` | 172 of 223, 77% | 132 of 141, 94% |
+| Recordings heard live, `¿e?` | 182 of 223, 82% | 154 of 164, 94% |
+| Sentences of the suite, `?` | 1279 of 1707, 75% | 1036 of 1102, 94% |
+| Sentences of the suite, `¿e?` | 1427 of 1707, 84% | 1172 of 1236, 95% |
 
-- **A guess is worth its place in live speech, and hardly in whole recordings.** It brings 5.4 words
-  of 100 more back live, and 1.3 whole. The record asked for 5 before the run. The form stays for
-  both, since one form costs less than two. Before the listener was taught, a guess brought 8.5 and
-  8.1 of 100.
-- **Of the 38 words lost whole, 13 went into four compounds that nobody said**, as
-  `cmenartu'icensa` for `cmene ru'i censa`. Ten of the 38 stand in no text of the caller, as `censa`
-  and `palci`.
+- **A guess is worth its place in live speech, and hardly in whole recordings.** It brings 4.5 words
+  of 100 more back live, and 2.7 whole. The record asked for 5 before the run, and the run gave 5.4
+  live, with the longer compounds of that day. The form stays for both, since one form costs less
+  than two. Before the listener was taught, a guess brought 8.5 and 8.1 of 100.
+- **Of the 31 words lost whole, 6 went into two compounds that nobody said**, as `terkucysfa` for
+  `ter ku se cfari`. Eight of the 31 stand in no text of the caller, as `palci` and `xa'o`.
 
 The trials that follow ran on 2026-12-24, before the search took the grammar in and before the
 listener was taught:
@@ -1148,7 +1218,7 @@ on 205 passages that this part had not met. They are the 112 above and 93 texts 
 - **A row never takes the word that opens the next sentence as noise.** Between two same openers,
   such a row holds no word, and joins two sentences. `suites/test_speech.nim` holds this.
 - **Cost: speech that breaks the grammar can come out as other words.** Clear speech of the suite
-  gives back 1590 of 1707 words, and the likeliest row alone gave 1599. The search knows no speaker
+  gives back 1600 of 1707 words, and the likeliest row alone gives 1607. The search knows no speaker
   who breaks the grammar on purpose.
 - No row takes `si`, `sa`, `su` or `fa'o` to make a sentence read, as no repair of text does.
 - Limit: `la'o` quotes the words after it, so a false one hides a fault. The prayer says `.a'o la`,
@@ -1178,8 +1248,20 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
 - **A word that ends each of its texts still takes any word after it.** Its count of followers is
   zero, and no such word has a pair. The search once gave that an infinite weight, and put a false
   word in its place. The passages hid it, and a reviewer found it.
-- A compound takes six parts at most. Without that bound, the search made one endless compound of a
-  row of 400 letters of noise, and took 17 s. It takes 0.2 s with it.
+- **A compound that the search builds takes three parts at most, since longer ones are mostly
+  false.** With six, rows of short words came out as one compound, and 185 of the recorded words
+  came back whole in place of 192. Over nine sets of 19,367 words, three parts bring 55 more words
+  back, and no set loses one. The chances fit about as well.
+- Rejected: compounds of two parts at most. Over the nine sets, 31 more words come back than with
+  three parts, and 10 of them are of the recordings. But the chances then fit less well in eight of
+  the nine.
+- Limit: no rule for the bound stood before the runs. Four sets, the recordings among them, first
+  showed three parts. The other five then agreed.
+- Cost: of 1,864 compounds of the corpora and of two books, 24 hold more than three parts. The
+  search gives such a word only where a text of the caller holds it. Without any bound, the search
+  made one endless compound of a row of 400 letters of noise, and took 17 s.
+- The tables of this section stand for compounds of six parts, but for that of the recordings.
+  `suites/test_speech.nim` holds the bound with a compound of four parts.
 - Cost: the parser reads one word of 800 letters in 1.9 to 2.6 s, and that time grows faster than
   the word. So a text that holds a word of 2,000 letters can fill the memory. No text of people
   does.
@@ -1194,16 +1276,47 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
 - Cost: `speech.nim` copies those rates as constants, so a listener that errs in another way needs
   new ones here.
 
+## Numbers of speech
+
+**Two numbers of the search decide much: the weight of the texts, and the parts of a compound.** So
+no other one is tuned further. Each rate and weight took a lower and a higher value in turn, which
+is half and twice for most of them. The run of 2026-12-28 held 6,582 words, and 5,616 came back.
+They are the 112 passages, 382 sentences blurred at the rates of the taught listener, and the
+recordings. That run still took compounds of six parts:
+
+| Number | Values tried | Words back, of 5,616 |
+|---|---|---|
+| Weight of the texts, 0.6 | 0.3, 0.45, 0.75, 1 | -119, -44, -5, -64 |
+| Parts of a compound, 3 since that run | 3, 4, 12 | +32, +9, 0 |
+| Rates of the listener, and of a pause | half, twice | -11 to +13 |
+| Sounds that share a wrong one, 8 | 2, 4, 16, 27 | -14, +3, +5, 0 |
+| Share of new compounds, 0.006 | 0.0015, 0.003, 0.012 | +8, +9, -5 |
+| Count of a new word, 0.3, and the discount, 0.75 | half and twice, 0.5 and 0.9 | -7 to +8 |
+| Words under way at each sound, 1,500 | 750, 3,000 | -2, +1 |
+| Grain of the weights, 2^20 | 2^10, 2^30 | 0, 0 |
+
+- Counts back some of them. In the recordings, a pause stands before 19 of 130 words that need none,
+  where the search takes 12%. Each of 14 words that need one has it.
+- One count speaks against its number. Three words of the recordings open with a vowel, and none has
+  a pause before it. The search takes 80%, which gives that once in 125. A rate of 60% brings 5 more
+  words back, so it hardly matters, and more recordings would settle it.
+- No run of that day changed the steps of the search, how unlikely a row the parser reads, or
+  `CHANCE_SURE`. Speech that the parser reads holds older runs of the first two.
+- In the corpora, 282 of 22,816 words are compounds that stand there once. So about 1.2% of the
+  words of a new text are new compounds. The search takes half of that, since more brings back fewer
+  words.
+- Limit: chance alone moves a few words, so no difference under ten says which value is better.
+
 ## Trees of speech
 
 **The tree of speech holds the guessed words, and each syllable stands under its word as heard.**
 `tsicrepu` writes each syllable as a leaf, with its letters, its time and its doubts (#1577). `mend`
 of `leaves.nim` reads the guessed words as text, and gives each leaf the bytes of its word there. On
-the 17 recordings, on 2026-12-25:
+the 17 recordings, on 2026-12-28:
 
 | Recordings  | Words said, in tree of parser | In repaired tree | Refused sentences   |
 |-------------|-------------------------------|------------------|---------------------|
-| Heard whole | 111 of 223                    | 185 of 223       | 27 before, 2 after  |
+| Heard whole | 111 of 223 | 192 of 223 | 27 before, 2 after |
 | Heard live  | 108 of 223                    | 182 of 223       | 23 before, 1 after  |
 
 - All 390 leaves heard whole stay in the tree, and so do all 400 heard live. A script took these
@@ -1356,8 +1469,8 @@ Cost: the suite shares the choice on quotations with the search. This suite, the
 **`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
 takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
 the nearest place of its words. A digest holds three questions, so that the figures stand for what
-the module asks. Twelve broken copies of the module each fail the suite, tried by hand on
-2026-12-25.
+the module asks. The suites of slips and of picks hold theirs so too. Twelve broken copies of the
+module each fail the suite, tried by hand on 2026-12-25.
 
 **`suites/test_speech.nim` speaks the sentences of Tatoeba, and blurs them itself.** The counts come
 from the other corpora, so the search has met no sentence that it hears. Floors hold the words that
@@ -1368,6 +1481,27 @@ is simpler than that of `tsicrepu`, so its floors stand below the figures of Wor
 **`suites/test_leaves.nim` takes the parser as the reference for the words of a tree.** The tree
 without its leaves is the tree of the guessed text. Each leaf comes back once, in order, with its
 own letters and time. `suites/speaker.nim` speaks for each suite on speech.
+
+**`tests/probes.nim` does once what a person waits for, so `koch check-costs` fails a change that
+costs more.** Each probe counts instructions, and load on the machine moves none (`GUIDE.md`, How to
+keep a project from getting slower).
+
+| Probe | What it does | Instructions, in millions |
+|---|---|---|
+| `repairMisspelled` | finds repairs of a sentence of one misspelled word | 27.7 |
+| `repairQuoted` | finds them inside a quotation, which is the slow search | 53.8 |
+| `pickRepair` | writes the question on a pick, and reads the answer | 1.0 |
+| `findPronouns` | finds what a pronoun of each kind repeats | 1.3 |
+| `judgeReferent` | writes the question on one of them, and reads the answer | 0.04 |
+| `findSlips` | does so for the slips of one passage | 8.2 |
+| `countHabits` | counts the words of four short texts | 28.0 |
+| `guessWords` | guesses the word of `TAV,?a` | 29.3 |
+
+- A probe fails where its search finds nothing, so an empty one never passes as cheap.
+- Cost: the texts are as short as they can be, since the count takes a second for each million. Work
+  that grows faster than its text shows less in them.
+- Cost: no probe reads the parser alone, the model of the service, or a page. Figures gives those
+  times, by hand.
 
 **`suites/test_shared.nim` holds what this project needs from the shared texts.** A sibling writes
 those texts, so a change of one can take a need away, and the suite then fails at the next pin. Each
@@ -1395,10 +1529,14 @@ test failed on a copy of a text that lacked its need, or on code broken by hand,
   With blurred sounds and guesses, 367 come back. Around the 12 names, 398 of 400 words come back,
   and one of the names. No person read a text aloud for these figures.
 
-`suites/test_service.nim` runs `curl` against a server on the same
-machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
-no suite sees a change of the service. The example of `README.md` got an answer from the service,
-verified by hand on 2026-12-22.
+`suites/test_service.nim` runs `curl` against a server on the same machine, and compares the headers
+and the body that arrive. No test ends a request by its limit of time, since that takes the whole
+limit. A program in place of `curl` shows that each request gives both limits. The suite asks that
+the limits leave room for the longest and the slowest answer that the model gave.
+
+`tests/test_effort_low.nim` and `tests/test_effort_xhigh.nim` run it at each end of the effort.
+Cost: no suite sees a change of the service. The example of `README.md` got an answer from the
+service, verified by hand on 2026-12-22.
 
 ## Toolchain
 
@@ -1500,7 +1638,7 @@ Chromium 159, and three of the same program natively, on 2026-12-27 on a cloud c
 | All five kinds of pronoun in it, first time | 0.13 to 0.14 s | 0.003 to 0.004 s |
 | The same again                              | 0.06 s         | 0.003 s          |
 | Repairs of `mi klma le zarci`               | 0.24 to 0.25 s | 0.008 to 0.010 s |
-| Counts of the words of the tale             | 0.20 to 0.21 s | 0.011 to 0.013 s |
+| Counts of the words of the tale             | 0.18 to 0.20 s | 0.012 s          |
 | Speech of 13 words, first time              | 0.6 to 0.7 s   | 0.03 to 0.04 s   |
 | The same again                              | 0.4 to 0.5 s   | 0.03 to 0.04 s   |
 
@@ -1516,9 +1654,17 @@ start of the sentence again. A reader that keeps that start saves half to two th
 a trial in a copy of an older parser. The saving matters once live text is repaired, and the parser
 gives no such reader yet.
 
-**The large model gives back the word of the writer in 76% of damaged sentences, at medium effort.**
-The same class of word comes back in 91%. The rows are 160 damaged sentences, 40 of each kind: a
-word lost, a word added, a word replaced, and a word misspelled.
+**The large model gives back the word of the writer in 72% to 77% of damaged sentences, at medium
+effort.** The same class of word comes back in 85% to 92%. There are two sets of 160 damaged
+sentences, and two runs on each. A set holds 40 of each kind: a word lost, a word added, a word
+replaced, and a word misspelled.
+
+On 2026-12-28, the runs gave 123 and 120 words on the first set, and 115 and 120 on the
+other. The median answer took 4.9 to 5.3 s, and nine of ten took 11 s at most. A thousand answers
+cost $12.38 to $12.64.
+
+The choice of the model and of the effort rests on the first set and on the question without a
+chance:
 
 | Model  | Effort | Class | Word | Median  | Nine of ten | Price of 1,000 |
 |--------|--------|-------|------|---------|-------------|----------------|
