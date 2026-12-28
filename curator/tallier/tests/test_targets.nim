@@ -78,6 +78,20 @@ suite "Internal: Targets":
       removeDir(folder)
 
 
+  test "child of program ends, though thread of its parent traced copy as it forked":
+    let
+      folder = getTempDir() / "tallier_forked_" & $getCurrentProcessId()
+      (output, code) = execCmdEx(
+        "nim c -r --hints:off --warnings:off -d:release --nimcache:" & quoteShell(folder) &
+          " -o:" & quoteShell(folder / "forked") & " " &
+          quoteShell(FOLDER_PROGRAMS / "forked.nim")
+      )
+    checkpoint output
+    check code == 0
+    check output.strip == "600 of 600 children ended"
+    removeDir(folder)
+
+
   test "library names its own routines, in program that holds tallier too":
     # Found by reviewer on 2026-12-24: it looked for them in file of program, and named others.
     let

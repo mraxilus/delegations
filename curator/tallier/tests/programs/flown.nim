@@ -1,6 +1,8 @@
 ## Copy in `finally` while exception flies, on each of several threads, and trace each copy.
 ##   Prints copies that were made, those that trace names, and those that count after it.
 ##   Copies come from more stacks than first table holds, so table grows while exception flies.
+##   Program also asks for block that C library refuses, and calls as deep as Nim lets it.
+##     Either one would raise or stop, where work of trace took part in it.
 
 {.experimental: "strictFuncs".}
 
@@ -17,6 +19,7 @@ const  #  Bound work of program.
   THREADS = 3  ## Count threads, beside one that waits for them.
   DEPTH = 12  ## Count steps of path, two ways each.
   PATHS = 1 shl DEPTH  ## Count paths, each with stack of its own, on each thread.
+  DEPTH_MOST = 1_997  ## Count calls inside each other that build with traces of Nim lets stand.
 
 
 var  #  Hold work of program, global so compiler cannot leave it out.
@@ -25,6 +28,11 @@ var  #  Hold work of program, global so compiler cannot leave it out.
   SIZE {.volatile.} = 1_600  ## Hold size that compiler cannot see.
   STEPS {.threadvar.}: int  ## Count calls, as work that stands last in each routine.
   MADE: array[THREADS, int]  ## Count copies that brought their bytes.
+  TIMES_REFUSED {.volatile.} = 4  ## Count blocks refused, unseen, so one line asks for each.
+
+
+proc malloc(bytes: csize_t): pointer {.cdecl, importc, header: "<stdlib.h>".}
+  ## Ask C library for block.
 
 
 proc copyFlown(index: int) {.noinline, quirky.} =
@@ -57,9 +65,22 @@ proc fly(index: int) {.thread.} =
   except ValueError: discard
 
 
+proc askRefused(bytes: csize_t) {.noinline.} =
+  ## Ask for block that no memory holds, so often that sum of its sizes passes bound of `int`.
+  for _ in 0..<TIMES_REFUSED: doAssert malloc(bytes) == nil, "No memory holds such block."
+
+
+proc dive(depth: int) {.noinline.} =
+  ## Copy at bottom of so many calls.
+  if depth == 0: copyMem(addr INTO[0], addr FROM[0], SIZE) else: dive(depth - 1)
+  inc STEPS
+
+
 proc main() =
   ## Trace copies of each thread, then count those of one more flight with no trace.
   TALLY_FLOWN.start(should_trace = true)
+  for bytes in [csize_t(high(int)), high(csize_t)]: askRefused(bytes)
+  dive(DEPTH_MOST)
   var threads: array[THREADS, Thread[int]]
   for index in 0..<THREADS: createThread(threads[index], fly, index)
   joinThreads(threads)
