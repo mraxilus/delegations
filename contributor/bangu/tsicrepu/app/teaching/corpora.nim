@@ -38,7 +38,7 @@ const  #  Fix form of clips.
   FULL = 32_767  ## Fix greatest sample of 16 bits.
   STEP_HELD* = 5
     ## Fix that each fifth sentence that speaker reads teaches nothing.
-    ##   So 5 or 6 of 29 test course; fewer say little, and more leave less to teach.
+    ##   So 5 of 29 test course; fewer say little, and more leave less to teach.
 
 type  #  Define prepared speech.
   Speech* = corpora_schema.Speech  ## Define one speech with what it teaches.
