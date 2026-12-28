@@ -3,7 +3,7 @@
 ##     Pool of threads is that of `knoller`, which holds one for each tool of repository (II.8).
 ##       It is folder of clone that holds tallier too (`nim.cfg`).
 ##   File is PPM, i.e. three numbers of head and three bytes for each pixel, which needs no codec.
-##     Cost: file of 2,048 by 2,048 pixels takes 12.6 MB, where page writes PNG of 3 MB at most.
+##     Cost: file of 2,048 by 2,048 pixels takes 12.6 MB, where page writes PNG of 3.1 MB at most.
 ##   Picture is first one of its work, as page opens on it, since nobody moves it here.
 ##   Exit: 0 done, 1 where file cannot be written, 2 usage error.
 
@@ -27,7 +27,9 @@ var STUDIO_POSTER: Studio  ## Hold works in global, since their size would cross
 
 proc drawn(scene: Scene): seq[uint32] =
   ## Give colours of poster, drawn on each core at once.
-  let counts = scene.toParts(countProcessors()).mapParallel(countCells)
+  let
+    cores = max(countProcessors(), 1)  # Count is 0 where system does not tell it.
+    counts = scene.toParts(cores).mapParallel(countCells)
   var whole = counts[0]
   for part in 1..counts.high: whole.merge(counts[part])
   scene.toPixels(whole)

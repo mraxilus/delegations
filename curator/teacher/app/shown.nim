@@ -49,7 +49,7 @@ type  #  Define words of page by message and language.
     # Acts of person.
     NameTurn, NamePause, NamePlay
     NameUndo, NameRedo
-    NamePoster, LinePosterDrawn, LinePosterFailed
+    NamePoster, LinePosterDrawn, LinePosterAsked, LinePosterCrowded, LinePosterFailed
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -186,6 +186,8 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.NameRedo: [Language.English: "Redo"],
     Message.NamePoster: [Language.English: "Save large picture"],
     Message.LinePosterDrawn: [Language.English: "The page draws the large picture now."],
+    Message.LinePosterAsked: [Language.English: "Confirm the file to save it."],
+    Message.LinePosterCrowded: [Language.English: "Too many files. Try again in a moment."],
     Message.LinePosterFailed: [Language.English: "This browser cannot save the large picture."],
     Message.HeadCensus: [Language.English: "Brightness of the picture"],
     Message.LineCensus: [
