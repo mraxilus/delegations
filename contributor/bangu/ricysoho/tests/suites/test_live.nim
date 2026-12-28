@@ -152,6 +152,11 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
     ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
+  STARTS_DEEP = ["", "u .i ", "mi klama .i do cadzu .i mi citka .i "]
+    ## lo selci'a poi lidne `TEXT_DEEP` ku'o noi le te kancu be lo valsi pe ke'a na jdice lo stuzi be
+    ##     le srera
+  TEXT_DEEP = "to gy o to gy ni'o to to to to to gy zo o .i"
+    ## pa selci'a poi lo nu facki lo fanmo be ro nenri selci'a cu dukse fi `TRIES_MOST`
   TEXTS_JUDGED = [
     ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
     "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
@@ -1025,6 +1030,16 @@ suite "Internal: Live text":
         if rest.len > 0: discard reader[].push(rest)
         discard reader[].finish
       check live.toNif == fresh.toNif  # `rewind` pe `live.nim`
+
+
+  test "Text too deep to read is refused at the same place, live and whole, whatever stands before":
+    for start in STARTS_DEEP:
+      let
+        text = start & TEXT_DEEP
+        nif = text.nifEnded
+      checkpoint text
+      check " text (nitcu) " in nif  # `Depth`
+      check text.readEnded.toNif == nif  # `initSettling`
 
 
   test "Edit that reaches past its sentence reads as far as its text asks, and leaves same reader":
