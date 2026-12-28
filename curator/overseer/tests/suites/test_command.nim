@@ -40,7 +40,6 @@ suite "Options":
 
 
   test "form takes its two names, and no name leaves it unset":
-    # Workflow passes `--form:` with text of variable, which can be empty.
     for form in [FORM_TERMINAL, FORM_LINE]:
       check ["check", "--form:" & form].parseOptions.options.form == form
     check ["check", "--form:"].parseOptions == ["check"].parseOptions

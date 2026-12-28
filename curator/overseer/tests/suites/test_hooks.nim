@@ -4403,6 +4403,9 @@ suite "Hooks":
     ]:
       checkpoint line
       check checkBashCheckouts(root, tree, line).mapIt(it.rule) == @["koch.commit-to-main"]
+    # Refusal names checkout that it judged, since line can hold several.
+    check checkBashCheckouts(root, tree, on_branch & " && " & on_main)[0].help.endsWith(
+      "checkout is `" & root.expandFilename & "`")
     check checkBashCheckouts(root, root, "git log; " & on_branch).len == 0  # read of `main`
     check checkBashCheckouts(root, tree, "git commit --amend").mapIt(it.rule) ==
       @["koch.history-rewrite"]  # HEAD stands on remote
