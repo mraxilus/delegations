@@ -17,7 +17,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os]
+import std/[options, os, strutils]
 
 import ../pga_visualiser/[look, mesh]
 import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
@@ -31,10 +31,12 @@ import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
 const
   PATH_IMGUI* {.define: "visualiser.path_imgui".} = "../../dependencies/imgui"
 
-  PATH_IMGUI_ROOTED =
+  PATH_IMGUI_ROOTED = (
     if isAbsolute(PATH_IMGUI): PATH_IMGUI
     else: currentSourcePath().parentDir / PATH_IMGUI
+  ).replace('\\', '/')
     ## Resolve dependency against this file, as C compiler runs from elsewhere.
+    ##   `os` joins by separator of target, and compiler on Linux reads no `\` of Windows.
 
 {.passC: "-I" & PATH_IMGUI_ROOTED.}
 
@@ -46,12 +48,12 @@ const
 {.passC: "-DIMGUI_USE_WCHAR32".}
 
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
-{.compile: PATH_IMGUI_ROOTED / "imgui.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "imgui_draw.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "imgui_tables.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "imgui_widgets.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "backends/imgui_impl_sdl3.cpp".}
-{.compile: PATH_IMGUI_ROOTED / "backends/imgui_impl_opengl3.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui_draw.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui_tables.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/imgui_widgets.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_sdl3.cpp".}
+{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_opengl3.cpp".}
 {.compile: "gui_shim.cpp".}
 
 
@@ -79,6 +81,33 @@ type
 func channels*(colour: Rgba): Channels =
   ## Write colour as shim takes it.
   [cfloat(colour.red), cfloat(colour.green), cfloat(colour.blue), cfloat(colour.alpha)]
+
+
+
+#[ Pixels of Screen ]#
+
+# Give rules of `look` to shim, so what it draws is rounded as what is laid out is.
+proc onPixel(length: cfloat): cfloat {.cdecl, exportc: "onPixel".} = cfloat(roundScreen(length))
+proc bordered(width: cfloat): cfloat {.cdecl, exportc: "bordered".} = cfloat(border(width))
+proc cutSize(size: cfloat): cfloat {.cdecl, exportc: "sizeCut".} = cfloat(sizeCut(float(size)))
+proc drawnSize(size: cfloat): cfloat {.cdecl, exportc: "sizeDrawn".} =
+  ## Give `look.sizeDrawn` to shim.
+  cfloat(sizeDrawn(float(size)))
+
+
+func toLook(face: cint, size: cfloat): Look =
+  ## Take look of plain text in font face of role, by place of role in `Face`.
+  Look(face: Face(clamp(face, 0, cint(ord(Face.high)))), size: float(size))
+
+
+proc ascentOf(face: cint, size: cfloat): cfloat {.cdecl, exportc: "ascentOf".} =
+  ## Measure room above baseline.
+  cfloat(toLook(face, size).ascent)
+
+
+proc heightOf(face: cint, size: cfloat): cfloat {.cdecl, exportc: "heightOf".} =
+  ## Measure letters from top to foot.
+  cfloat(toLook(face, size).height)
 
 
 
@@ -143,8 +172,8 @@ proc tab*(is_back: bool) {.importc: "guiTab", sideEffect.}
 proc key*(keycode: cint) {.importc: "guiKey", sideEffect.}
   ## Tell focused control of key: shut list moves by it, and part that scrolls control moves.
 
-proc frameBegin*() {.importc: "guiFrameBegin", sideEffect.}
-  ## Open frame for both backends and Dear ImGui.
+proc frameBegin*(scale: cfloat) {.importc: "guiFrameBegin", sideEffect.}
+  ## Open frame for both backends and Dear ImGui, at this many pixels of screen to one of layout.
 
 proc frameEnd*() {.importc: "guiFrameEnd", sideEffect.}
   ## Render frame's draw lists through OpenGL backend.
@@ -179,6 +208,9 @@ proc lineFit*(
 ): cint {.importc: "guiLineFit", sideEffect.}
   ## Count bytes of text that fit one line of `width`; `next` takes where line after it starts.
 
+proc breaksAt*(text: cstring, at: cint): bool {.importc: "guiBreaksAt", sideEffect.}
+  ## Tell whether line can end before byte `at`, though no blank stands there: after hyphen.
+
 proc mark*(
   face: Face; size, x, baseline, middle_x, middle_y, turn: cfloat; colour: Channels;
   alpha: cfloat;
@@ -189,6 +221,11 @@ proc plate*(
   x, y, width, height, radius: cfloat; fill, border: Channels; sides: cint; alpha: cfloat
 ) {.importc: "guiPlate", sideEffect.}
   ## Draw box: fill under border of one pixel, on each side that bits of `sides` name.
+
+proc plateFooted*(
+  x, y, width, height, radius: cfloat; fill, border: Channels; alpha: cfloat
+) {.importc: "guiPlateFooted", sideEffect.}
+  ## Draw box that stands on foot of window, round at its upper corners and ruled along its top.
 
 proc plateFree*(
   x, y, width, height, radius: cfloat; fill, border: Channels; alpha: cfloat
@@ -218,9 +255,9 @@ proc stroke*(
   ##   Joint is cut where it would reach further than `miter` halves of thickness.
 
 proc ring*(
-  x, y, radius, fraction, thickness: cfloat; colour: Channels; alpha: cfloat
+  x, y, radius, thickness: cfloat; colour: Channels; alpha: cfloat
 ) {.importc: "guiRing", sideEffect.}
-  ## Stroke `fraction` of circle, clockwise from twelve o'clock; whole one at 1.
+  ## Stroke circle.
 
 proc ribbon*(
   points: ptr cfloat; count: cint; colour: Channels; alpha: cfloat
@@ -288,6 +325,27 @@ proc isFocusWithin*(top, bottom: cfloat): bool {.importc: "guiIsFocusWithin", si
 
 proc focusNext*() {.importc: "guiFocusNext", sideEffect.}
   ## Give keyboard to next field drawn.
+
+proc isSheetAt*(x, y: cfloat): bool {.importc: "guiIsSheetAt", sideEffect.}
+  ## Tell whether finger that lands at point belongs to sheets rather than to 3D view.
+
+proc isTouched*(): bool {.importc: "guiIsTouched", sideEffect.}
+  ## Tell whether last pointer that sheets took was finger, and mouse has not moved since.
+
+proc mouseAt*(x, y: cfloat) {.importc: "guiMouseAt", sideEffect.}
+  ## Give pointer of sheets back to mouse, which stands at point.
+
+proc tap*(x, y: cfloat) {.importc: "guiTap", sideEffect.}
+  ## Press and release at point, as finger that tapped it.
+
+proc scrollGrab*(x, y: cfloat): bool {.importc: "guiScrollGrab", sideEffect.}
+  ## Take part that scrolls under point, and tell whether there is one.
+
+proc scrollBy*(moved: cfloat): bool {.importc: "guiScrollBy", sideEffect.}
+  ## Move what that part holds by `moved` pixels down, and tell whether it moved.
+
+proc pressView*() {.importc: "guiPressView", sideEffect.}
+  ## Take keyboard from whatever control held it, as mouse's press on 3D view does.
 
 proc isRested*(x, y, width, height: cfloat): bool {.importc: "guiRested", sideEffect.}
   ## Tell whether pointer has rested over box for `restSeconds`.

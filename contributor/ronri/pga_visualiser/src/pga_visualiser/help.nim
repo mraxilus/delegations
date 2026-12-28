@@ -48,13 +48,14 @@ const  #  Bound how many entries each help path may hold.
     ##     Only bound worth checking is that it holds every one.
     ##   Scrolls on any screen; reference list read by lookup.
 
-  ENTRIES_MAX_PATH_KEYS* = 13
+  ENTRIES_MAX_PATH_KEYS* = 14
     ## Bound how many entries `keys` path may hold, checked at compile time.
     ##   Larger than other paths': keyboard tab describes what phone-sized viewport lacks.
     ##     So fitting it there is wrong trade; measurement in `PROVENANCE.md`.
     ##   Bound stays so tab cannot grow unnoticed; raising it is deliberate.
     ##     Thirteenth is `/`, which reaches objects search.
     ##       Key belongs on keys tab, and tab already scrolls on phone.
+    ##     Fourteenth is `ctrl+s`, for same reason.
 
   ENTRIES_MAX_PATH* = 8
     ## Bound how many entries any other path may hold, checked at compile time.
@@ -146,7 +147,7 @@ func description*(language: Language, path: HelpPath): string =
 
 #[ Entry Table ]#
 
-const COUNT_ENTRIES = 42 + COUNT_OPERATION
+const COUNT_ENTRIES = 43 + COUNT_OPERATION
   ## Count entries of help: hand-written rows, plus catalogue, which is generated.
 
 
@@ -266,6 +267,7 @@ proc constructEntries(language: Language): array[COUNT_ENTRIES, HelpEntry] {.com
 
   add(HelpPath.Keys, HelpEscape, HelpBackOut)
   add(HelpPath.Keys, HelpUndoRedoKeys, HelpUndoRedo)
+  add(HelpPath.Keys, HelpSaveKeys, HelpSaveImage)
   add(HelpPath.Keys, HelpTab, HelpMoveFocus)
   add(HelpPath.Keys, HelpSearchKey, HelpSearchObjects)
   # Name keys out of `interaction.nameSpoken`, so key renamed is renamed in its row.

@@ -23,7 +23,7 @@
 
 import std/[options, strformat]
 
-import ../pga_visualiser/[camera, mesh, shaders]
+import ../pga_visualiser/[camera, look, mesh, shaders]
 import ./opengl as gl
 
 
@@ -766,7 +766,10 @@ proc drawMeshes*(
   gl.uniform1f(renderer.location_point_depth_near, gl.Float(scale.depthNear))
   gl.uniform1f(renderer.location_point_tangent, gl.Float(scale.tangentHalfView))
   gl.uniform1f(renderer.location_point_height, gl.Float(scale.heightPixels))
-  gl.uniform1f(renderer.location_point_diameter_least, gl.Float(DIAMETER_POINT_LEAST))
+  gl.uniform1f(
+    renderer.location_point_diameter_least,
+    gl.Float(DIAMETER_POINT_LEAST * scaleScreen()),  # Height below is counted in pixels of screen.
+  )
   gl.uniform1f(renderer.location_point_ambient, gl.Float(FRACTION_AMBIENT_SHADE))
   gl.uniform1f(renderer.location_point_depth_log, gl.Float(scale.depthLog))
   renderer.uploadPoints(meshes)

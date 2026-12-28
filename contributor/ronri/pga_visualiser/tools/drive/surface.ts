@@ -60,7 +60,10 @@ export async function driveSurfacesFilled(page: Page): Promise<void> {
         if (rule instanceof CSSStyleRule) {
           const filter = rule.style.getPropertyValue('backdrop-filter') ||
             rule.style.getPropertyValue('-webkit-backdrop-filter');
-          if (filter !== '' && filter !== 'none') declared.push(`${rule.selectorText} ${filter}`);
+          // `initial` of this property is `none`, and `all` of page's root rule sets it so.
+          if (!['', 'none', 'initial'].includes(filter)) {
+            declared.push(`${rule.selectorText} ${filter}`);
+          }
         }
         if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
       }

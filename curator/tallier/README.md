@@ -97,6 +97,9 @@ These hold for each type of project:
 - **Counts slow what they count.** Small copies on a page run about three times slower while tallier
   counts them. For times as they are, use `TALLY_PAGE.start(is_counting = false)`. A tally that
   measures already ignores a second `start`, so stop it before you change this.
+- **Let a stage be the last act of a destructor.** While an exception flies, Nim leaves a destructor
+  after each `try`, and a stage holds one. So what follows it there is lost, as it is after any call
+  that can raise.
 - **A stage that waits, or that runs on several cores,** shows by the time of the processor. Ask for
   it with `TALLY_PAGE.start(should_time_processor = true)`, with counts or without. Divide
   `Measure.TimeProcessor` by `Measure.Time` to get the cores at work. A stage that waits for another
