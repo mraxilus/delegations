@@ -21,9 +21,12 @@
 ##     Cost: calls must take equal input, else dearest one tells of its input.
 ##   Build is part of baseline, and count of other build is told as such, and never compared.
 ##   Compiler of C limits its work over whole file, so new probe can move count of old one.
-##     Two flags of guard keep gcc from that, in 21 programs that were generated for it.
+##     Four flags of guard keep gcc from that.
 ##       One has it treat routine with one caller as any other, and one has it split no routine.
-##     Rejected: three flags of pga_benchmark, which changed no count of these 21 beside those two.
+##       Two let file grow as far as routines put inline, and copies for fixed operands, take it.
+##         Without them, `answerMessage` of overseer read 189,953 instructions, and 211,575 once
+##             file of runtime held other types, as gcc then put `realloc` inline (#2017).
+##     Cost: file that ships keeps both limits, so its large file can hold calls that guard has not.
 ##     Cost: two routines that share hook of compiler, as `=sink` of list, can still move by some
 ##         instructions, and clang takes none of these flags.
 
@@ -35,8 +38,10 @@ import ./[inspections, routines, traces]
 
 
 const
-  FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining"
+  FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining" &
+      " --passC:--param=large-unit-insns=1000000000 --passC:--param=ipa-cp-unit-growth=1000000"
     ## Name flags of build where importer gives none.
+    ##   Last two lift what gcc lets one file grow, each to number that no file here comes near.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
   WIDTH_LINE = 100  ## Bound line of baseline, as each file here is bound.
