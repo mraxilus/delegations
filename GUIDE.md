@@ -271,8 +271,11 @@ Each claim follows these rules for forecasting:
   `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
 - **Make judgements across your doubt, where a block holds two or more.** State a judgement that
   you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
-  holds shows little of what you know. Start the judgement that you doubt from the cell `doubted`
-  of your row, and not from its level stated (#1191).
+  holds shows little of what you know.
+- **Start the judgement that you doubt from the cell of your kind and form**, in the table of forms
+  of the start hook. Where that cell holds fewer than 30 claims, read the cell of that form in the
+  row `all`. Then adjust it for this case, and as a rule downwards. Such claims held 6 to 13 points
+  less often than all claims of their form (#1191).
 - **Before you state a judgement of form `none`, list how it can fail.** Search for each X that
   would make it false, as a fault would, then state its chance from that list. Do not multiply
   the chances of its parts, since parts of one piece of work are seldom independent. A search
@@ -281,7 +284,7 @@ Each claim follows these rules for forecasting:
 - **Where you would give 60% or less to a judgement of form `none`, state its opposite in its
   place, once (#1720).** The opposite takes the form `some`, and a criterion of its own. So `The
   report finds no stale name` at 60% becomes `The report names a stale name`. Start it from 69%, and
-  not from the cell `doubted`, since 65 of 94 such claims of form `none` failed until 2026-12-24.
+  not from the cell of `some`, since 73 of 106 such claims of form `none` failed until 2026-12-27.
 - **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
   each form on the last 150 judgements of that form that held or missed. It logs the figure of
   the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
@@ -305,8 +308,7 @@ Each claim follows these rules for forecasting:
   refuses an arrow on a hit, a hit outside its range, and a miss whose arrow is missing or wrong.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
-  each level stated (#1119). Its column `doubted` counts the one lowest claim of each call of two
-  claims or more that held or missed. No level counts that claim (#1191).
+  each level stated (#1119).
 - **A table of each kind and form follows, then the gap of each form (#1515).** Each cell reads
   the last 150 judgements of its kind and form. The gap is the log odds of the share held, with one
   hit and one miss added, less the log odds of the mean figure. It has a 90% band, and stands for
@@ -704,7 +706,7 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
      about five times as long for each frame.
 10. **Compare two times only where both ran the same work.** So read a count of that work beside
     each time. Where the code keeps something from its last call, measure a first call and a later
-    one apart. In a compiled program with two calls, Inspect prints the cheapest and the dearest.
+    one apart. In a compiled program with two calls, Inspect prints the least and the most.
     With `--script`, and at each line, it adds up all calls. There, take a program with one call
     away from one with two.
     - With `--work:julia --fault:all`, `Called` reads faster than `Lean`. The picture moved on, so
@@ -712,10 +714,37 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of
     each.** Load on the machine only adds time. Article VII.9 then says when the difference counts.
     - Run `lace` with `lean` ten times. One run can read half as much again as the least.
-12. **After a repair, hold the counts of that routine in a test.** The command Guard of tallier
-    writes them as a baseline, and the test fails on each count that rises. Guard reads compiled
-    programs alone, and no page.
+12. **After a repair, give that routine a probe, as the next part says.** Each later change that
+    makes it slower then fails its check. A program outside this repository takes the command Guard
+    of tallier instead, which writes a baseline for a test.
     - A baseline of `julia` with `lean` fails once the program takes `called`.
+
+### How to keep a project from getting slower
+
+**`koch check-costs` fails a change that makes something slower that somebody waits for.** That is
+one drawn frame, one key press or click, or one run of a command. For each of them, the project
+writes one short routine that does it once, in `tests/probes.nim`. Such a routine is a probe.
+
+The check counts the machine work of each probe on the branch, and on the commit of `main` that the
+branch started from. It names each probe that costs more, and each one that is gone. Load on the
+machine never moves a count (Article VII.10).
+
+1. **Write each probe as one routine, mark it `{.apart.}`, and call it.** The mark comes from
+   `tallier/probes`, which a lock older than `a7cfab14e` of tallier lacks. Give the probe real work
+   of a small size, up to a few million instructions. The count reads about one million in a second.
+2. **Give each probe the same input in each run.** It reads no path, no time and no random number,
+   so its count is the same in each run and in each folder. A change to its input moves its count.
+3. **Give a slow case a probe of its own**, as the first call, the longest input, or the letter that
+   ends a word. Somebody notices the slowest time, and a sum over many calls hides it.
+4. **Run `nim r koch count-costs <project>`.** It prints what each probe costs, on one line.
+5. **Where `check-costs` names a probe, find the cause with the steps above, and repair it.** Where
+   the extra cost buys something, say so in a commit of the branch, as a trailer of its last
+   paragraph: `Cost: countUp, join: sign is read twice, so sum is exact`. It names each probe that
+   it explains, and a probe that no trailer names still fails (#1949). A probe that you rename or
+   remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
+
+The check reads compiled programs alone, and no page. `curator/overseer/tests/probes.nim` is an
+example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
