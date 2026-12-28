@@ -117,10 +117,13 @@ button { cursor: pointer; }
 .lower i.together { background: none; border: 3px solid var(--ink-soft); }
 .keyed { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--muted); }
 .keyed i { margin-right: 8px; vertical-align: -1px; }
-@media (max-width: 700px) {
-  .bar { flex-wrap: wrap; padding-inline: 16px; }
+@media (max-width: 860px) {
+  .bar { flex-wrap: wrap; }
   #views { order: 1; flex: 1 0 100%; }
   #views button { flex: 1; }
+}
+@media (max-width: 700px) {
+  .bar { padding-inline: 16px; }
   .find kbd, .ways > span { display: none; }
   .lower tr:first-child th span { display: inline-block; writing-mode: vertical-rl;
     transform: rotate(180deg); }

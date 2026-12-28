@@ -170,8 +170,8 @@ summary { min-height: 32px; font-size: 14px; color: var(--ink-soft); cursor: poi
     padding: 10px 32px; border-top: 1px solid var(--line); background: var(--bg); }
   .last:has(#told:empty):has(#ask[hidden]) { display: none; }
 }
+@media (max-width: 860px) { :root { --bar: 92px; } }
 @media (max-width: 700px) {
-  :root { --bar: 92px; }
   #views { flex-wrap: wrap; }
   #views button { padding-inline: 6px; }
   .work, .lower > div { padding-inline: 16px; }
