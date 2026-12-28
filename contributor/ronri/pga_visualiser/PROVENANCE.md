@@ -354,11 +354,15 @@ that takes its numbers from `look.nim`. The driver that builds the page compiles
 project, and the places need a check in any case. Cost: a change of the look is written twice, and
 the comparison names what the second place lacks.
 
-**One script of states walks both front-ends, and each frame that it names is compared.**
-`SCRIPT_ALIKE` of `tools/alike.nim` holds the script. An act names the words that a person reads,
-and each side finds them in its own log. So the script holds no place and no name of an element. The
-page walks it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`.
-Both run on a simulated clock, at 1440 by 900 pixels.
+**Both front-ends walk the same scripts of states, and each frame that a script names is compared.**
+`WALKS_ALIKE` of `tools/alike.nim` holds them. An act names the words that a person reads, and each
+side finds them in its own log. So a script holds no place and no name of an element. The page walks
+it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
+a simulated clock, at 1440 by 900 pixels.
+
+The fields of the drawer and the travel by Tab have a script of their own (`SCRIPT_FIELDS`), which
+runs beside the longest one. Measured on 4 cores and software GL, 2026-12-28: the comparison took
+330 s, and 410 s with both in one script. One run each. Cost: it opens a page and a window more.
 
 Each side then writes three things for each state, and all are compared:
 
