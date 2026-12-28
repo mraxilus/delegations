@@ -2856,18 +2856,25 @@ and not a property of any object. Rejected: a point that shines on the others, a
 and 6 carried, under which that point itself drew flat. The saving is three floats fewer for each
 point record, and no relighting pass for each edit.
 
-**Furniture**, the world axes and the lattice on each selected plane, reaches `extent_furniture`,
+**Furniture**, the world axes and the lattices on selected planes, reaches `extent_furniture`,
 which is `FACTOR_CLIP_FAR` orbit distances. It is drawn as **fog about the eye**, not a halo about
 the origin. A halo makes the origin a place the reader may not leave. It is not the far clip, which
 also reaches the farthest object of the scene. The demo reaches millions of units. A lattice sized
 to that puts its cell at a hundred thousand, with no line under any camera in the system of Sol.
 
 **The world rules no ground.** Its origin is Sol, and no plane through it is anybody's floor.
-`framing.addLatticesPicked` rules each visible finite plane that is selected, and the grid chip
+`framing.addLatticesPicked` rules the visible finite planes that are selected, and the grid chip
 turns those lattices on and off. `tessellate.addLattice` lays lines in the plane's own frame
 (`boundary.frame`), on multiples of the cell from its anchor, the foot of the world origin. So a
 plane whose normal is a world axis is ruled along the other two, and its lines stay where the world
 puts them. Rejected: a grid on `z = 0`, which read as a floor in a scene that has none.
+
+**The last 41 picked planes are ruled, and no earlier one.** `framing.LATTICES_MAX` follows from the
+store of ribbons and the lines of one lattice, with the axes after them. Without it, `select all`
+over 50 planes overflows the store from just under 320 units, where a lattice has most lines. That
+ends the window, and stops the page. The bound counts planes and not lines, because the lines
+change with the distance, and grids would come and go as the camera moves. The last ones are ruled
+so that a new pick always shows its grid.
 
 The fog holds full strength within `FRACTION_GRID_FADE_START` at 0.06 of the extent, and is gone by
 `FRACTION_GRID_FADE_END` at 0.20. Those are 1.14 and 3.8 orbit distances. At 0.03 and 0.12 the
