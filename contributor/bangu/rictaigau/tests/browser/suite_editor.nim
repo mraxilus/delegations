@@ -5893,7 +5893,7 @@ proc runSuite() {.async.} =
   let text_long = (paragraphsLong() & paragraphsLong()).join(" ")
   drawn(cstring(text_long).toModel(true), none((int, int, bool)))
   await settled()
-  for k in 0..<FRAMES_STILL: await nextFrame()
+  await loadsSettled()
   let (units_all, units_off) = (queryAll("#editor .unit").len, queryAll("#editor .unit.off").len)
   expectThat units_off > 0 and units_off < units_all,
       "long text draws units near view only: " & $units_off & " of " & $units_all & " off"
@@ -7227,6 +7227,21 @@ proc runSuite() {.async.} =
     entry.keyed(cstring(SHORTCUTS[action].code), "", true, false)
   entry.keyed("Escape", "Escape", false, false)
   await frame.stilled
+  # ro linji cu banro ca lo nu le mlana cu ganlo gi'e jarco ro pagbu poi pu gapru le se viska
+  frame.drawnFramed(cstring((TEXT_SHORT & "\n\n").repeat(COUNT_ABOVE)))
+  for _ in 0..<2:
+    await frame.settledFramed
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+  discard frame.wordShownFramed.click()
+  await frame.stilled
+  await frame.settledFramed
+  frame.blanksWatched
+  entry.keyed("Escape", "Escape", false, false)
+  await frame.stilled
+  let blanks = frame.blanksSeen
+  expectThat blanks == 0, "text that takes whole width back draws each part in view at once; " &
+      "got `" & $blanks & "` blank parts"
   ended "Sidebar opens with chosen word alone, stays in view as page scrolls, and moves no " &
       "chosen word"
 
