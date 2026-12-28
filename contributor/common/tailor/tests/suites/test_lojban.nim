@@ -56,5 +56,11 @@ suite "Internal: Lojban":
       check text.readText.is_read
 
 
+  test "list of names joins them by words, since comma joins nothing in lojban":
+    let settings = [["Theme", "papri skari"], ["Typeface", "lerfu tarmi"]]
+    check settings.listed == ["Theme, Typeface", "lo papri skari .e lo lerfu tarmi"]
+    check settings.fittingShown[Language.Lojban] == "ko cuxna lo papri skari .a lo lerfu tarmi"
+
+
   test "grammar refuses what is no text":
     check not "no da facki se".readText.is_read and not TEXT_EXAMPLE.readText.is_read
