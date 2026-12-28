@@ -197,7 +197,7 @@ A language with no style file waits for the Architect.
 10. Routines, files, controls and pages of one kind look alike and behave alike. A change of one
     reaches each other one in the same change, or the record says why one differs.
 11. A number that somebody chose has its reason beside it, follows from another number, or is a
-    setting.
+    setting. The default of a setting takes a reason too.
 
 ## Article III: Notation is the surface
 
@@ -272,6 +272,8 @@ A language with no style file waits for the Architect.
    instance. A routine that takes only the whole instance keeps it. Where a value has no result, the
    routine follows IV.4.
 9. A result that can be wrong says so in its type, and how sure it is where that can be measured.
+   Such a result is a guess, as the pick of a model or the answer of a search that stops early. A
+   value that the code computes keeps its policy from item 5.
 
 ## Article V: Names form an ordered system
 
@@ -328,7 +330,8 @@ A language with no style file waits for the Architect.
     one common instance takes the bare name.
 14. A routine, a command, a control and a page each do what their name says, and nothing more.
     `sort` changes the order and drops nothing, and a button *Save* saves and closes nothing. Where
-    one must do more, its name says so.
+    one must do more, its name says so. A result kept for the next call is no more, and a download
+    or a build is.
 
 ## Article VI: Documentation is an outline
 
@@ -405,7 +408,7 @@ A language with no style file waits for the Architect.
     bound moves only with new readings, and never to quiet a red run.
 13. A steady time goes before a short one. Somebody who repeats an action, as a key press, notices
     the slowest time and not the usual one. So compare the slowest time first, and the usual time
-    after it.
+    after it. To compare two builds, take the least median of each (How to profile code).
 14. Measure what somebody waits for: one drawn frame, one key press, or one run of a command. The
     gate compares each one at every change. A change that makes one slower fails, unless a commit
     says what the extra cost buys (How to profile code).
@@ -472,7 +475,8 @@ A language with no style file waits for the Architect.
     - **CSS transitions.** Run the timeline of the document fast.
     - **The idle callback.** Grant 50 ms, the longest idle period that a browser grants.
 13. Try what you built in each setting that it allows, before you hand it over. Where the settings
-    are too many, try each end of each one, and the one that people meet most.
+    are too many, try each end of each one, and the one that people meet most. A test holds each try
+    that can run in one.
 
 The rules that hold these:
 
