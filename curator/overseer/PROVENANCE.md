@@ -1993,6 +1993,20 @@ GCC. `rowConda` reads the address of each package from the name of its file.
 project** (`homes.nim`, #2008). The Architect asked for one place that leads to each published
 page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main` could lead there.
 
+- **The title of each page is its whole path,** as `Delegations › Ronri › PGA Benchmark › Progress`.
+  The Architect asked for it on 2026-12-28 (#2008), since a list of pages showed no project. The
+  separator and the capital letter of the domain are defaults of the coordinator.
+  - koch derives the path from the folder and the table (`titlePath`). `koch name-pages` prints it,
+    with the same path as links for the head of the page. The name of a project is the title of its
+    first row, up to a colon.
+  - The hook event `page` refuses a call that publishes a page under another title. It refuses a
+    page of the table that links no page of the repository, or not its own home page. A page that
+    no table names, as one made from film, takes any path of the right form.
+  - Rejected: a title that koch writes into each built page. Each project builds its page with its
+    own code, and the server sets the title of the call in the page anyway.
+  - Cost: the hook reads the table of the checkout that Claude Code runs in. So a new title in a
+    worktree counts once that checkout holds it.
+  - Cost: the form of the tool `Artifact` of the harness is assumed, since no call of it was seen.
 - **A row is any row whose first cell links a published page.** So koch knows no heading and no word
   of the table, and a project writes it in Lojban where its records are.
 - **The first row is the home page.** Its title and its text open that page, and they stand on the
@@ -2023,7 +2037,9 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   `curator/overseer/build/`, under two names. So neither replaces the other.
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
   and each finding. It also holds the order of the cards, their language and each file written.
-  It failed for each of 15 faults planted in `homes.nim`, one at a time, 2026-12-28.
+  It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
+  such a call through the hook file. The suite failed for each of 31 faults planted in `homes.nim`,
+  one at a time, 2026-12-28.
 - Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
   in light or in dark.
 - Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
@@ -4216,6 +4232,8 @@ that holds it. The events, each one a verb argument:
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
 - `send` holds the wake of each poll, and what the coordinator sends to a thread. The branch
   `coordinator` names the coordinator to each event (section Hooks of the coordinator).
+- `page` refuses a call that publishes a page whose title is not its path, or that does not link
+  that path (section Home pages).
 - `relay` names faults of form in the cards and blocks of a transcript that the coordinator reads
   (section Hooks of the coordinator).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
