@@ -320,8 +320,9 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     count_shown*: int  ## Count how many of `handles_shown` are filled.
     count_matched*: int  ## Count how many of `handles_shown` search matches, rather than keeps.
       ##   Zero while picks still stand is what list's note answers.
-    heights_row: array[OBJECTS_MAX, float32]
+    heights_row*: array[OBJECTS_MAX, float32]
       ## Hold height of each row, without rule over it, as its text last gave it.
+      ##   Scripted run of list reads them too, to click one row under others.
     stamps_row: array[OBJECTS_MAX, Option[int]]
       ## Record `scene.revisionPlacingAt` that height of each row was read at.
       ##   None where it was never read, and where row stood open, since its form counts then.

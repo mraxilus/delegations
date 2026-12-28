@@ -590,6 +590,7 @@ type  #  Define options of command line, and state of each scripted drive.
     CompareWhole,  ## Read list, then read it again with every row laid out.
     TurnWheel,  ## Scroll list by wheel, away from row that holds keyboard.
     ClickFoot,  ## Click heading under list, which Tab then sets out from.
+    ClickRow,  ## Click name of third row while list stands at its top.
     PressKey,  ## Press key and let it go.
 
   StepList = object  ## Define one step of `--drive-list`: act, and what that act reads.
@@ -612,6 +613,8 @@ type  #  Define options of command line, and state of each scripted drive.
 
   ListDrive = object  ## Define what `--drive-list` reads, for its verdict.
     readings: seq[ReadingList]
+    top_wheeled: float  ## Remember how far list was scrolled as wheel found it.
+    count_wheels_still: int  ## Count turns of wheel that moved nothing, which test nothing.
     handles_focused: array[bool, seq[Option[int]]]
       ## Name row that held keyboard after each key, by whether every row was laid out.
     tops_keyed: array[bool, seq[float]]  ## Measure how far list was scrolled then, likewise.
@@ -3418,6 +3421,10 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
   FRAME_READ_LIST = 4  ## Read list this many frames into step, once its act has landed.
   INSET_TEXT_LIST = 40.0'f32  ## Turn wheel this far right of and below corner of list.
   ROW_OPENED_LIST = 5  ## Open row that stands this many rows below head.
+  ROW_CLICKED_LIST = 2  ## Click row that so many stand above: first one is laid out always.
+  OFFSET_NAME_ROW = [60.0'f32, 16.0'f32]
+    ## Click this far right of and below corner of row: its name.
+  SIZE_NAME_ROW = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
   PIXELS_DUST_LIST = 1e-6
     ## Take two lengths of list for one within this: at scale 1.5 rows are thirds of pixel, and
     ##   their sum depends on order that they are added in.
@@ -3451,6 +3458,8 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    # Go on from row that pointer pressed, once wheel took it off screen.
+    stepWheel(1.0e4), StepList(act: ClickRow), stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32),
   ]
   STEPS_LIST = @STEPS_LIST_LAYOUT & @STEPS_LIST_REACH & @STEPS_LIST_KEYS &
       @STEPS_LIST_REACH & @STEPS_LIST_KEYS
@@ -3515,9 +3524,21 @@ proc driveList(
     of 1: window.pushWheel(step.notches)
     else: discard
   of ClickFoot: window.clickIn(panel.boxes_heading[Section.View], phase)
+  of ClickRow:
+    var top = head
+    for at in 1..ROW_CLICKED_LIST:
+      top += cfloat(panel.heights_row[panel.handles_shown[panel.count_shown-at]])
+    window.clickIn(
+      [box[0] + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
+        SIZE_NAME_ROW[1]],
+      phase,
+    )
   of PressKey:
+    # Let go of shift with its key: Dear ImGui turns wheel under shift sideways.
     if phase in 0..1:
-      window.pushKey(step.scancode, step.keycode, step.modifiers, is_down = phase == 0)
+      window.pushKey(
+        step.scancode, step.keycode, (if phase == 0: step.modifiers else: 0), is_down = phase == 0
+      )
 
 
 proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
@@ -3530,9 +3551,8 @@ proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
     is_whole = index >= STEP_REACH_WHOLE_LIST
     (width, height) = SIZE_DRAWN
     bytes = width * height * 3
+    is_reaching = index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
   if STEPS_LIST[index].act == PressKey:
-    let is_reaching =
-      index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
     if phase == FRAMES_STEP_LIST - 1 and not is_reaching:
       drive.handles_focused[is_whole].add panel.handle_focused
       drive.tops_keyed[is_whole].add panel.top_rows
@@ -3541,6 +3561,10 @@ proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
   # Read length again once rows out of view are left out, which first frame of next step does.
   if phase == 0 and index > 0 and STEPS_LIST[index-1].act == CompareWhole:
     drive.readings[^1].bottom_after = panel.bottom_rows
+  if STEPS_LIST[index].act == TurnWheel and not is_reaching:
+    if phase == 0: drive.top_wheeled = panel.top_rows
+    elif phase == FRAMES_STEP_LIST - 1 and panel.top_rows == drive.top_wheeled:
+      inc drive.count_wheels_still
   if STEPS_LIST[index].act != CompareWhole: return
   case phase
   of FRAME_READ_LIST:
@@ -3620,9 +3644,6 @@ const  #  Fix frames of `--drive-picks`, and where it clicks name of row.
   FRAMES_STEP_PICKS = 8  ## Spend this many frames on each step: click takes three.
   OPERATION_UNARY_PICKS = Operation.Unitize  ## Remember this as last one applied to one pick.
   OPERATION_BINARY_PICKS = Operation.WedgeAnti  ## Remember this as last one applied to two.
-  OFFSET_NAME_PICKS = [60.0'f32, 16.0'f32]
-    ## Click this far right of and below corner of list: name of row that heads it.
-  SIZE_NAME_PICKS = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
 
 proc driveClicked(
   drive: var PicksDrive; window: Window; panel: var Panel; step, phase: int
@@ -3630,8 +3651,8 @@ proc driveClicked(
   ## Click name that heads list twice, reading picks and menu after each, for `--drive-picks`.
   let (left, top) = (panel.box_rows[0], panel.box_rows[1] - cfloat(min(panel.top_rows, 0.0)))
   window.clickIn(
-    [left + OFFSET_NAME_PICKS[0], top + OFFSET_NAME_PICKS[1], SIZE_NAME_PICKS[0],
-      SIZE_NAME_PICKS[1]],
+    [left + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
+      SIZE_NAME_ROW[1]],
     phase,
   )
   if phase < FRAMES_STEP_PICKS - 1: return
@@ -5345,8 +5366,10 @@ proc verdictDriven(
       focused[false] == focused[true] and
           len(focused[false]) == STEPS_LIST_KEYS.countIt(it.act == PressKey) and
           focused[false][0] == some(newest) and some(oldest) in focused[false] and
-          focused[false].deduplicate.len == 4,
-      &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}",
+          focused[false][^1] == some(panel.handles_shown[panel.count_shown-1-ROW_CLICKED_LIST]) and
+          focused[false].deduplicate.len == 5 and list_drive.count_wheels_still == 0,
+      &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}, " &
+        &"{list_drive.count_wheels_still} turns of the wheel moved nothing",
     )
     let tops = list_drive.tops_keyed
     report(
