@@ -148,6 +148,8 @@ proc trace(
   defer: lines.close
   var line = ""
   while lines.readLine(line) and not line.startsWith(MARK_END): result.trace.read(line)
+  if not line.startsWith(MARK_END):
+    raise newException(OSError, "Trace must hold exit code of program; shell that runs it died.")
   result.code_exit = parseInt(line[MARK_END.len..^1])
   if not result.trace.isStarted:
     raise newException(OSError, "Program did not start; got exit `" & $result.code_exit &
