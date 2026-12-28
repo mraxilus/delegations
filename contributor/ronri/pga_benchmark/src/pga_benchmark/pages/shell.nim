@@ -64,6 +64,9 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
     ("docket", Message.ViewPerformance), ("proposals", Message.ViewProposals)]
     ## Pair page name with title for home and each view, in order bar shows them.
     ##   Performance keeps page name `docket`, and Proposals keeps `proposals`, so URLs stay.
+  URL_REPOSITORY* = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    ## Locate page of repository, which is to link home page of each project (#2008).
+    ##   Copies address that #2008 gives. No check compares both, since tests read this one alone.
   SKELETON_HOST* = (
     "<!doctype html><html lang=\"" & $LANGUAGE_SHOWN & "\"><head><meta charset=\"utf-8\">" &
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" &
@@ -253,6 +256,7 @@ func htmlViews*(urls: Table[string, string], current: string, is_view = true): s
   ## Render bar every page opens with: home and each view, linked where published.
   ##   `current` names view page belongs to. Page that is view itself marks it as current page,
   ##     and proposal page marks its view alone.
+  ##   Home closes it with link to page of repository, as form of home pages asks (#2008).
   result = "<nav class=\"views\" aria-label=\"" & words(Message.ViewsNamed) & "\">"
   for (name, message) in VIEWS:
     let
@@ -266,6 +270,8 @@ func htmlViews*(urls: Table[string, string], current: string, is_view = true): s
       if url.len > 0: "<a" & mark & " href=\"" & escapeHtml(url) & "\">" & title & "</a>"
       else: "<span" & mark & ">" & title & "</span>"
     )
+  if current == "home":
+    result.add "<a href=\"" & URL_REPOSITORY & "\">" & words(Message.ViewRepository) & "</a>"
   result.add "</nav>"
 
 
