@@ -222,9 +222,8 @@
 ##   Cost: `##` trailing call's line, and `##` opening its body under blank line, stay as they
 ##       stand.
 ##   Cost: helper of nested calls standing under group comment passes too, as `f(g(a), h(b))`.
-##     Routine on one line reads as forward where its body applies one operator at most
-##         (`isForwarding`).
 ##     Tokens tell not conversion from call, so no count of calls tells forward from logic.
+##     `isForwarding` gives each body that reads as forward.
 ##   Cost: forward declaration reads by name alone.
 ##     It is routine without body where any overload of its name follows.
 ##   Cost: literal with suffix (`0'u8`) and raw string keep their type, though it is exact.
@@ -614,22 +613,29 @@ func indentBody(lines, code, kept: openArray[string]; first, indent: int): int =
 
 
 func isForwarding(tokens: openArray[Token], source: string): bool =
-  ## Decide whether body of routine hands on to one operation, as forward does (VI.1).
-  ##   It applies one operator at most, since `m ∧ n` is alias of operator (III.2).
+  ## Decide whether body of routine reads as forward: one expression, one operator at most (VI.1).
+  ##   One operator passes, since `m ∧ n` is alias of operator (III.2).
   ##     Body applying two derives value of its own.
-  ##   It holds no keyword of statement: `if` decides, `proc` makes closure, `discard` drops value.
-  ##     Iterator is exception, since it hands on by walk alone: `for x in xs: yield x`.
+  ##   No keyword of statement passes: `if` decides, `proc` makes closure, `discard` drops value.
+  ##     `return` opening body passes, since value it hands on is same without it.
+  ##     Iterator forwards by one walk with one yield: `for x in xs: yield x`.
+  ##   Semicolon refuses body, since it parts two statements.
   ##   `.`, `:` and `=` apply nothing, since they stand for field, type and named argument.
-  ##     Cost: assignment reads so too.
+  ##     Keyword after `.` names field.
+  ##   Cost: assignment, constructor and interpolated string read as calls, so they pass.
+  ##   Cost: each prefix counts, and so does range, so `f($a, $b)` and `a in {B..C}` take doc.
+  ##   Cost: keyword inside type refuses body, as in `cast[proc ()](p)`.
   var
     operators = 0
     walk: seq[string]  # Keywords of iterator's walk, in order.
-  for t in tokens:
+  for k, t in tokens:
     let text = t.spelling(source)
     case t.kind
+    of KindToken.Semicolon: return false
     of KindToken.Operator:
       if text notin [".", ":", "="]: inc operators
     of KindToken.Word:
+      if (k == 0 and text == "return") or (k > 0 and tokens[k-1].spelling(source) == "."): continue
       if text in ["for", "yield"]: walk.add text
       elif text in KEYWORDS_STATEMENT: return false
       elif text == "not" or text in OPERATORS_KEYWORD: inc operators
@@ -743,7 +749,8 @@ func placements(source: string): seq[Placement] =
     var after = first
     while after < tokens.len and (tokens[after].line == j or
         lines[tokens[after].line].indentWidth > lines[j].indentWidth):
-      if tokens[after].kind != KindToken.Comment and tokens[after].line > j: return false
+      if tokens[after].kind != KindToken.Comment and tokens[after].lineLast(source) > j:
+        return false
       inc after
     after > first and isForwarding(tokens[first..<after], source)
 

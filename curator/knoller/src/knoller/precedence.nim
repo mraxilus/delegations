@@ -94,7 +94,7 @@ const  #  Rank operators by how tightly they bind.
     "return", "template", "try", "using", "var", "when", "while", "yield",
   ]
     ## List keywords opening statement, branch or expression, which bound expression around them.
-    ##   `declarations.nim` reaches it, since no forward holds one.
+    ##   `declarations.nim` reaches it, since forward holds none but `return` and walk.
   KEYWORDS_OPERAND = ["addr", "cast", "false", "nil", "static", "true", "type"]
     ## List keywords and words standing as operands.
     ##   Nim reads `addr`, `static` and `type` as names of routines inside expression.
