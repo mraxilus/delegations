@@ -108,7 +108,8 @@ ni'o **pa cikre be pa fukpi cu mulno ba lo nu cipra le krasi ji'a po'o to `Artic
 | `tests/browser/report.nim` | `contributor/bangu/ricysoho/tests/browser/report.nim` |
 | `tests/suites/test_drive.nim` | `contributor/bangu/ricysoho/tests/suites/test_drive.nim` |
 | pa pagbu be `tools/browser.nim` | `contributor/bangu/ricysoho/tools/browser.nim` |
-| `mediaType` .e `worksJson` pe `tools/page.nim` | `contributor/bangu/ricysoho/tools/page.nim` |
+| pa pagbu be `tools/page.nim` | `contributor/bangu/ricysoho/tools/page.nim` |
+| `tools/browser_compile.nim` | `contributor/bangu/ricysoho/tools/browser_compile.nim` |
 | pa pagbu be `test_prose_own.nim` | `contributor/bangu/ricysoho/tests/suites/test_prose_own.nim` |
 | `src/browser/frames.nim` | `contributor/ronri/pga_visualiser` |
 | `tools/drive/collector.nim` | `contributor/ronri/pga_benchmark/tools/drive/text.ts` |
@@ -843,6 +844,22 @@ ni'o **le papri cu jarco le se ciska .e pa linji be le gapru po'o to `#1561` toi
   .i le se jdima cu du lo nu ri gapru pa pagbu be le se ciska ze'a `2.4 s`
   .i pa fonxa poi ganra `320 px` cu banzu vo lerfu be lo re namcu va'o lo nu le mlana cu kalri po'o
   .i le se jdima cu du lo nu ro mupli cu zvati re nu danre
+
+ni'o **pa nu fukpi cu cusku le danfu be le samtci to `clipboardWritten` .e `V.14` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i pa samtci cu ka'e to'e curmi le nu fukpi
+  .i ji'a so'o samtci cu curmi pa nu fukpi po'o poi fasnu ca lo nu danre
+  .i ku'i le selci'a be fi `NIF` cu klama fi le gunka ba lo nu danre
+  .i se ki'u bo le papri cu dunda pa nupre le samtci ca lo nu danre
+      Verified by `browser/suite_editor.nim`.
+  .i pa samtci poi na djuno lo nupre cu cpacu le selci'a ca lo nu ri klama
+      Verified by `browser/suite_editor.nim`.
+  .i no da pu cipra ti ne'i la'o gy. Safari .gy.
+
+ni'o **le nu jarco le glico valsi be lo cnino valsi po'o cu xruti ro glico valsi le pu tcini be vo'a to
+    `onlyNewFlipped` .e `V.14` toi** Verified by `browser/suite_editor.nim`.
+  .i le prenu poi cenba le nu jarco ze'a la'e di'u cu jitro le jalge
+      Verified by `browser/suite_editor.nim`.
 
 ni'o **le samtci cu ralte ro se ciska be le prenu ne'i `localStorage` to `#1561` toi**
     Verified by `browser/suite_shell.nim`.
@@ -1906,30 +1923,31 @@ ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi
       selci'a pe le selci'agri
 
 ni'o **le temci be pa se zukte cu cfari le nu danre gi'e fanmo le nu le skami cu pixra to `#1561`
-    toi**
-  .i `358f87395` cu lidne le cenba
-  .i `8cfe190c6` cu bavla'i le cenba
+    .e `VII.13` toi**
+  .i le traji masno nu danre cu lidne le midju be ro nu danre
+  .i ki'u bo le prenu poi rapli pa se zukte cu zgana le traji masno po'o
   .i le cmalu cu vasru lo 4 jufra
   .i le clani cu du `citri lo glibau`
-  .i ro namcu cu midju lo temci ta'i `ms` ca re nu cipra ne'i `headless Chromium`
-      `158.0.8127.36` de'i `2026-12-22`
+  .i ro namcu cu temci ta'i `ms` ca 40 nu danre ne'i re nu kalri le papri
+      ne'i `headless Chromium` ca `4e260089` de'i `2026-12-28`
+  .i `Enter` .e le nu cuxna ro selci'a .e le nu cuxna pa se jarco cu fasnu 20 roi
 
-| Se zukte | Cmalu `358f87395` | Cmalu `8cfe190c6` | Clani `358f87395` | Clani `8cfe190c6` |
+| Se zukte | Cmalu, masno | Cmalu, midju | Clani, masno | Clani, midju |
 | --- | --- | --- | --- | --- |
-| `→` | 3.3–3.8 | 3.9–5.8 | 16.9–17.0 | 5.7–5.8 |
-| `↓` | 3.2–4.2 | 2.1–2.7 | 454–482 | 11.9–19.5 |
-| `↑` | 5.1–6.3 | 4.8–4.9 | 430–461 | 13.1–17.9 |
-| `End` | 5.5–6.4 | 2.2–3.1 | 481–491 | 7.1–8.9 |
-| Lerfu | 7.6–9.1 | 5.4–13.1 | 23.6–33.0 | 17.4–28.8 |
-| Kunti lerfu | 28.0–51.8 | 22.2–35.0 | 22.6–45.4 | 18.9–35.0 |
-| `Backspace` | 5.6–10.6 | 4.7–15.5 | 27.3–28.4 | 13.6–47.6 |
-| `Delete` | 8.2–10.4 | 4.3–5.3 | 32.0–32.1 | 24.3–29.3 |
-| `Enter` | 39.8–77.6 | 5.5–22.1 | 327–362 | 44.3–81.3 |
-| Samcu'a pa valsi | 29.8–35.6 | 18.8–20.8 | 115–145 | 58.0–78.0 |
-| Pamoi lerfu be le se sisku | | | 37.0–46.5 | 8.0–9.7 |
-| Cuxna le clani | | | 12520–13052 | 11.1–15.7 |
-| `→` ca lo nu le karda cu kalri | | | 14.1–16.8 | 5.1–5.2 |
-| `↓` ca lo nu le karda cu kalri | | | 590–627 | 35.3–39.9 |
+| Samcu'a pa valsi | 17.0 | 5.2 | 149.7 | 73.5 |
+| `Alt+R` | 17.5 | 9.9 | 97.1 | 85.1 |
+| `Enter` | 16.6 | 13.3 | 87.6 | 54.7 |
+| Cuxna ro selci'a | 18.0 | 2.5 | 44.8 | 18.0 |
+| Lerfu | 13.3 | 2.7 | 33.3 | 15.1 |
+| `→` ca lo nu le karda cu kalri | 11.7 | 1.8 | 31.0 | 4.6 |
+| `↓` | 2.0 | 1.7 | 28.0 | 4.4 |
+| `↓` ca lo nu le karda cu kalri | 18.1 | 8.5 | 27.3 | 17.0 |
+| Kunti lerfu | 18.1 | 11.1 | 17.9 | 16.1 |
+| `Delete` | 3.4 | 2.9 | 17.2 | 11.5 |
+| `Backspace` | 3.4 | 2.8 | 14.0 | 11.5 |
+| `→` | 2.3 | 1.7 | 8.0 | 5.6 |
+| `↑` | 8.4 | 1.7 | 6.0 | 4.3 |
+| `End` | 2.0 | 1.6 | 4.9 | 4.3 |
 
 ni'o **le midju temci be no se zukte cu zenba lo zmadu be `1.5 ms` to `#1489` toi**
   .i `358f87395` cu lidne `#1561`
@@ -2110,6 +2128,12 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
   .i le pamoi se spuda cu se benji ze'a lo temci poi jbini `111 ms` ce `765 ms` ca `dec9c50be`
   .i le pamoi se spuda cu denpa lo nu `drawnPending` cu mulno va'o lo nu ri lidne le se spuda
   .i `Architect` jdice no da
+- ny.mai **no cipra cu karbi le temci be pa danre ca ro nu cenba to `VII.14` toi**
+  .i ro cipra pe le papri cu kancu po'o mu'a lo dacti poi se zbasu .e lo nu ganra
+  .i se ki'u bo pa nu cenba cu ka'e masno le nu danre gi'e fliba no cipra
+  .i `curator/tallier` cu zbasu pa cipra poi kancu le nu gunka be pa papri to `#1970` .e `#2051` toi
+  .i ri cu ka'e denpa le danfu be le gunka
+  .i se ki'u bo le vi selgu'a cu denpa ri gi'e na zbasu pa drata
 - ny.mai **pa nu pixra pa pagbu cu temci zmadu `8.33 ms`**
   .i ba pa kunti lerfu ne'i le pamoi lisri le pixra poi basti le valsi cu temci `17.8–18.8 ms`
       ca `692f364c6`
