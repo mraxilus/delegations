@@ -96,7 +96,8 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
     ##   Bound of numbers, never of region: twice billion units out, lines and axes are gone.
     ##     Shader of line crosses its run with offset of eye, then squares that for length.
     ##     Run is at most `FACTOR_CLIP_FAR` of distance either way, and `float32` ends at 3.4e38.
-    ##       So square is sure to stay in it up to 6.8e8; checked below.
+    ##       So square is sure to stay in it up to 6.8e8, for line that passes near pivot.
+    ##       Checked below. Line far from pivot can go out sooner.
     ##     Star field ends about 6.5 million units out, seventy-fifth of this.
     ##   Zoom key held out four times each second comes to it in twelve seconds.
     ##   Nothing nearer needs ceiling.
@@ -483,7 +484,7 @@ func motorFacing*(eye, pivot: Position): Motor =
 
 func initCamera*(eye, pivot: Position): Camera =
   ## Construct camera standing at `eye`, facing `pivot`, level, through 45 degree lens.
-  ##   Distance to pivot is held off near bound; see `stanceFacing`.
+  ##   Distance to pivot is held inside both bounds; see `stanceFacing`.
   ##   Point zoom out reads its reach from is pivot; see `pointTaken`.
   let stance = stanceFacing(eye, pivot)
   result = Camera(motor: stance.motor, depth_pivot: stance.distance, degrees_field_of_view: 45.0)
@@ -810,7 +811,7 @@ func acrossLevel(frame: FrameCamera): Direction =
 
 
 func dolly*(camera: var Camera, factor: float) =
-  ## Scale eye's distance to pivot, holding it off near bound.
+  ## Scale eye's distance to pivot, holding it inside both bounds.
   ##   Eye slides along sight line and pivot stands, which is what dolly means.
   ##     Pivot is derived now.
   ##     So holding it means sliding eye by what distance to pivot gave up, then naming new
@@ -821,7 +822,7 @@ func dolly*(camera: var Camera, factor: float) =
 
 
 func dollyTo*(camera: var Camera, distance: float) =
-  ## Set eye's distance to pivot outright, holding it off near bound.
+  ## Set eye's distance to pivot outright, holding it inside both bounds.
   ##   For reader typing figure into numeric field, where `dolly` takes factor.
   ##   Through `dolly`, so one statement says what holding pivot means.
   if camera.depth_pivot <= 0.0: return
@@ -1592,8 +1593,8 @@ func distanceFitting*(radius: float; camera: Camera; width, height: int; inset: 
   ## Solve how far eye must stand from sphere's centre for whole of it to fit centred box.
   ##   Sphere's tangent condition, `sin`, not flat one, `tan`.
   ##     Near side stands as far off sight axis as far side while closer, so subtends more.
-  ##   Held off near bound as user's dolly is, and unbounded above.
-  ##     Nothing about frustum or furniture stops working at distance.
+  ##   Held inside both bounds, as user's dolly is.
+  ##     So selection wider than far bound shows is not framed whole, and eye stops there.
   ##   Solves centred box, what point is held to and stricter than plane's rim
   ##   (`picking.isPlaneShownCentrally` holds that to frame).
   ##     Keeps this valid *upper bracket* for `framing.stanceFor`'s bisection, never
@@ -1626,7 +1627,7 @@ func stanceFacing*(eye, pivot: Position; origin: Position = ORIGIN_WORLD): Camer
   ## Build stance standing at `eye`, facing `pivot`, level; see `motorFacing`.
   ##   Both points are about `origin`, which stance is then held about.
   ##     World origin for world points, camera's view origin for what frame reads.
-  ##   Distance to pivot is held off near bound.
+  ##   Distance to pivot is held inside both bounds.
   CameraStance(
     origin: origin,
     motor: motorFacing(eye, pivot),
@@ -1716,13 +1717,17 @@ func motorRigid*(m: Multivector): Option[Motor] =
   ##       That slide carries eye off orthonormal frame rather than moving it.
   ##   Library's own `unitize`, which `log` takes; nothing here normalises.
   ##   None where weight of even part is no more than `TOLERANCE_ABS` of its bulk.
-  ##     Weight zero names no motion, and less than that slides eye billion units.
+  ##     Weight zero names no motion, and less than that slides eye two billion units.
   ##     Judged against its own bulk, as `isHorizon` judges object, so at any scale.
+  ##   None too where any coefficient of it is not finite, as window reads infinity from `1e999`.
   ##   Motion is read off `scaleFree` copy: `log` squares what it takes.
+  ##     Copy is zero, and names none, where every coefficient of it is subnormal.
   var even: Multivector
   for b in MultivectorEven.bases: even[b] = m[b]
-  if even.isHorizon: return
-  some(exp(log(even.scaleFree)).toMotor)
+  if not even.isFinite: return
+  let scaled = even.scaleFree
+  if scaled.isHorizon: return
+  some(exp(log(scaled)).toMotor)
 
 
 func placedAtMotor*(camera: Camera, motor: Motor): Camera =

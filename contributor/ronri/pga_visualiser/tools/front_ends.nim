@@ -45,8 +45,8 @@ const ALONE = [
     names: """
       NameSaveDismiss NoteImageCapturing NoteImageFailed NoteSaveBlocked NoteSaveByHold
       NoteSaveDeclined NoteSaveWaiting NoteZipDirectory NoteZipPacked NoteZipScene
-      fileHandedMessage fileSavedMessage fileSharedMessage fileUnreadMessage imageReadyMessage
-      linkSaving sceneReadyMessage
+      fileHandedMessage fileSavedMessage fileSharedMessage imageReadyMessage linkSaving
+      sceneReadyMessage
     """,
   ),
   Reason(

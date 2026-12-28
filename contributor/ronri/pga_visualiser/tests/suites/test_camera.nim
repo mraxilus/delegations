@@ -2203,6 +2203,20 @@ suite "Camera":
           check norm(frame.forward) =~ 1.0 and norm(frame.axis_up) =~ 1.0
           check abs(dot(frame.forward, frame.axis_up)) < TOLERANCE_TEST
     check count_standing >= typed_standing_floor
+    # Window's field reads 1e999 as infinity, and nan as itself.
+    #   Odd grade drops with whatever stands in it.
+    for b in Basis:
+      for value in [Inf, NegInf, NaN]:
+        checkpoint &"{b} at {value}"
+        var typed = camera.motor.toMultivector
+        typed[b] = value
+        check motorRigid(typed).isSome == (int(b.grade) mod 2 == 1)
+    # Weight alone names motion that moves nothing, down to where doubles lose their digits.
+    for exponent in [-323, -320, -309, -300, 0, 300]:
+      checkpoint &"weight alone at 1e{exponent}"
+      let settled = motorRigid(initElement(Basis.scalarAnti, pow(10.0, float(exponent))))
+      check settled.isSome == (exponent >= -300)
+      if settled.isSome: check settled.get.toMultivector =~ initElement(Basis.scalarAnti, 1.0)
 
 
   test "zooming out never ends, and an orbit turns about the pivot from any distance":
@@ -2226,6 +2240,13 @@ suite "Camera":
       discard flown.moveOriginView
     check abs(dollied.distance / DISTANCE_LIMIT_FAR - 1.0) < error_orbit
     check abs(norm(flown.eyeWorld - ORIGIN) / DISTANCE_LIMIT_FAR - 1.0) < error_orbit
+    # Eye already further from anchor than bound stays on way out, and travels on way in.
+    let far = 1.6 * DISTANCE_LIMIT_FAR
+    for (factor, settled) in [(1.1, far), (0.9, 0.9 * far)]:
+      var beyond = cameraAround(ORIGIN, 19.0, out_to)
+      let anchor = beyond.eye - far * out_to.normalize.get
+      beyond.travelToward(factor, anchor, 0.0)
+      check abs(norm(beyond.eye - anchor) / settled - 1.0) < error_orbit
     for distance in [1.0e-12, 1.0e-6, 1.0, 1.0e6, 1.0e8, DISTANCE_LIMIT_FAR]:
       checkpoint &"distance {distance}"
       var camera = cameraAround(ORIGIN, distance, out_to)
