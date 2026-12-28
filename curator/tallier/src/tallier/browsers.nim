@@ -105,7 +105,6 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
   const programs = [], draw = requestAnimationFrame, stamp = console.timeStamp.bind(console);
   const hand = globalThis.""" & NAME_INPUT & """;
-  delete globalThis.""" & NAME_INPUT & """;
   let garbage = null, waits = 0, held = "none", touched = Real.now() / 1000, is_moved = false;
   const sent = new Map();
   const enter = () => {
