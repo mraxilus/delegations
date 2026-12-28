@@ -804,9 +804,11 @@ to 16 of 18 came right.
 - The suite plays each syllable of one phrase at half its level. It holds the sound against the same
   part of the recording, with its length, its loudness and its ends.
 - Nobody listened to the sound of the card since then.
-- One mode sets the clock of the worker, so the machine looks slow, then quick, then slow again. The
-  page must follow it. Two other modes make the machine look quick. A recording must still take the
-  pace `Steady` there, and so must speech that waited for the model.
+- One mode sets the clock of the worker, so the machine looks quick, then slow, then quick again.
+  The suite says each phrase into the microphone there, as fast as the page hears it. So every
+  machine reaches the same verdict, and 77 of the 87 sounds came right at `Quick`, with none wrong.
+- Two other modes make the machine look quick too. A recording must still take the pace `Steady`
+  there, and so must speech that waited for the model.
 - One mode clears the page while the microphone hears, then stops and goes on. It also clears a
   recording that the browser still reads. Another mode takes the model away while the browser asks
   the person for the microphone.
@@ -815,8 +817,10 @@ to 16 of 18 came right.
 
 **The page asks the model at one of two paces, and live speech takes the one that the machine keeps
 up with.** The page times each whole window, and starts from one of silence. Three windows in a row
-of 0.3 s or less ask for the pace `Quick`, and three of more than 0.4 s ask for `Steady`. The table
-counts the 717 sounds of Figures, and the delays are of 2026-12-28:
+of 0.3 s or less ask for the pace `Quick`, and three of more than 0.4 s ask for `Steady`. The first
+change to `Quick` needs 7 s of one speech, since its first 5 s hold no whole window.
+
+The table counts the 717 sounds of Figures, and the delays are of 2026-12-28:
 
 | Pace | Right | Marked | Wrong | Slowest delay | Nine in ten within | Middle delay |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -831,15 +835,23 @@ counts the 717 sounds of Figures, and the delays are of 2026-12-28:
   2026-12-28. Its slowest syllable came 1.8 s after its end, and half of them within 1.5 s.
 - The suite has a budget of 4 s for that slowest one. Time on a clock moves with the load of the
   machine, so the budget shows only a page that falls behind.
-- **The two bounds lie apart, so a machine of one speed keeps one pace.** Its times can vary by 14%
-  and move nothing, and `suites/test_paces.nim` holds that. A phone that gets warm goes to `Steady`,
-  and back once it is quick again. The three windows and both bounds are choices.
-- **A change of pace costs no sound.** On 2026-12-28, the recordings changed it each 3 s. They kept
-  593 sounds right where they began at `Quick`, and 595 where they began at `Steady`.
+- **The two bounds lie apart, so a machine whose speed stays changes its pace once at most.** Its
+  times can vary by 14%, and `suites/test_paces.nim` holds that. The three windows and both bounds
+  are choices.
+- **A machine that `Quick` itself makes slow rests at `Steady`.** `Quick` runs the model twice as
+  often, so a machine can be quick at one pace and slow at the other. Each fall doubles the windows
+  that the way back needs, up to 96. In 1,000 windows, such a machine changes 27 times in place of
+  333. The suite holds that count.
+- A phone that gets warm should so fall to `Steady`, and come back once it is cool. That is expected
+  and not measured, since nobody tried a phone.
+- **A change of pace costs no sound, but it can cost delay.** On 2026-12-28, the recordings changed
+  it each 3 s, in a run by hand that no verb repeats. They kept 593 sounds right where they began at
+  `Quick`, and 595 where they began at `Steady`. The slowest syllable came 1.85 s after its end
+  there, which is 0.2 s later than at `Steady` alone.
 - **A recording takes `Steady`, whatever the machine is.** Nobody waits for its next syllable, and
-  the model runs half as often, on windows a tenth longer. So a machine that keeps up with `Quick`
-  needs about 55% of the time, which is reckoned and not measured. The cost is that its first
-  syllable needs 0.48 s more of the audio.
+  the model runs half as often, on windows a tenth longer. So on a machine that keeps up with
+  `Quick`, the model needs about 55% of its time, which is reckoned and not measured. The cost is
+  that the first syllable needs 0.48 s more of the audio.
 - **Live speech that waited takes `Steady` too**, until at most 0.5 s of it waits. It waits while
   the model opens, or while the page hears a recording.
 - **The first window can read too slow.** On the runner of 2026-12-28, the page chose `Steady`, and
