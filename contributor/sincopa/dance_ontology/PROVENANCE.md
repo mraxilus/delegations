@@ -6452,7 +6452,10 @@ is inline in each caller and writes each element once. It was read by hand on 20
 (Costs of the Explorer), and no other code here imports it. `atlas.config` maps its name to its
 folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds the path by hand. It
 is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
-2026-12-25. Cost: every build of this project restores a clone of the repository first.
+2026-12-28. Cost: every build of this project restores a clone of the repository first.
+
+- `atlas pin` also moves the packages of `protobuf_serialization` to their newest commits. So a
+  later commit of tallier goes into `atlas.lock` by hand, and `atlas rep` restores from it.
 
 **`protobuf_serialization` reads and writes the file of a session.** The rule of data asks for it
 (CONTRIBUTOR.md, Data), and `capture/sessions_schema.nim` alone imports it. Its commit and its six
