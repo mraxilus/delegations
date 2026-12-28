@@ -4009,6 +4009,45 @@ The laws take about 6 s. The search takes some 9 min on one core, so it runs as 
   places, and a place is a station seen as one twin.
 - Cost: a state that stands off the half turn alone has no station, and no passage.
 
+## Field of a joint
+
+**Each joint of an arm has a field: the places where it could go, and what bars the rest**
+(`couple/field.nim`). The Architect asked to see that field while a person moves a joint (#1903). A
+joint moves on a ball about the joint before it. So a field is one place for each of 720 ways from
+there, about eight degrees apart.
+
+| Bar | What it says | Read off |
+| --- | --- | --- |
+| end | the joint would stand past its stop | the ends of the shoulder and the elbow |
+| body | the forearm or a free hand would come too near a part | the pairs that keep clear |
+| hold | the joined hands would be out of reach | the length of both arms |
+
+The stop lies 6 degrees inside the end, where the solver stops too. So the room that a place gives
+is nought where a drag comes to rest.
+
+**A field is worked out by itself, and held to the figure.** Couples stand in each hold, at four
+facings and two heights. Two laws put the elbow, and then the wrist, at each seventh place. They
+read the figure there as the solver does, and it must say what the field says. A third law asks the
+solver itself. It kept a free wrist at each of the 337 open places that were tried.
+
+An elbow field takes 0.1 ms and a wrist field 0.3 ms. In JavaScript they take 3 ms and 11 ms, so
+one can be drawn again in each picture of a drag. Measured 2026-12-26 with Node 22, on a machine
+that ran other checks at the time.
+
+Verified by the law "elbow at each place of field stands as far inside its stop as field says".
+Verified by the law "wrist at each place of field stands as far inside its stops, and meets what
+field says". Verified by the law "solver keeps free wrist at open places, and draws it back from
+those far past end".
+
+- Rejected: place the figure for each way. In JavaScript that takes 131 ms for one field, and no
+  limit is read yet.
+- Rejected: rings of ways round an axis. They crowd at both poles.
+- Cost: a field says what one joint can do while all else stays. A drag can go further, because the
+  solver moves the rest of the couple out of the way.
+- Cost: an arm that is all but straight shows an end of its roll that the solver does not read. That
+  is 22 of the 603 places far past an end that the law tried.
+- Cost: no field for a knee or an ankle yet.
+
 ## Limits of the couple model
 
 **What it does not hold.**
