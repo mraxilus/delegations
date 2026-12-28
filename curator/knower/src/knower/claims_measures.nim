@@ -44,7 +44,7 @@ type  #  Define claims as measures read them, and measures with their bands.
       ##   It stands here and not in `JudgementScored`, which each start of delegate copies.
     share_past*: float  ## Hold share that claims of its kind and form held before, elsewhere.
 
-  NumberMeasured* = object  ## Define range of 90%, and its result, each on logarithm of its unit.
+  NumberMeasured* = object  ## Define range of 90%, and its result.
     date*: string  ## Name day of reflection, as `2026-11-20`.
     project*: string  ## Name role string of branch that wrote row.
     kind*: string  ## Name kind of call that number takes.
@@ -187,23 +187,21 @@ func judgementsMeasured*(claims: openArray[Claim]): seq[JudgementMeasured] =
 
 
 func numbersMeasured*(claims: openArray[Claim]): seq[NumberMeasured] =
-  ## Read each range of 90% that has result, once, on logarithm above zero point of its unit.
+  ## Read each range of 90% that has result, once.
   ##   First mark of each claim counts, as `judgementsScored` reads it.
-  ##   Number of no unit or no result gives none, and nor does value at or under zero point.
-  ##     Nor does number annulled, as it takes no score either (`scoreNumber`).
+  ##   Number of no result gives none, nor does number annulled, as it takes no score either
+  ##       (`scoreNumber`).
   ##   Range holds result by its numbers, so mark of delegate decides nothing here.
   var seen: HashSet[string]
   for claim in claims:
     if claim.number.isNone or claim.marker == Marker.Resolver or
         claim.state notin {State.Hit, State.Miss}: continue
-    let (number, unit) = (claim.number.get, claim.unitClaim)
-    if unit.isNone or number.outcome.isNone: continue
-    if abs(claim.confidence - CONFIDENCE_RANGE) > 0.5 / FIGURES_WHOLE: continue
-    let values = [number.low, number.high, number.outcome.get]
-    if values.anyIt(it <= unit.get.zero) or seen.containsOrIncl(claim.identity): continue
-    let logs = values.mapIt(ln(it - unit.get.zero))
+    let number = claim.number.get
+    if number.outcome.isNone or abs(claim.confidence - CONFIDENCE_RANGE) > 0.5 / FIGURES_WHOLE:
+      continue
+    if seen.containsOrIncl(claim.identity): continue
     result.add NumberMeasured(date: claim.date, project: claim.project, kind: claim.kind,
-      call: claim.keyCall, low: logs[0], high: logs[1], outcome: logs[2])
+      call: claim.keyCall, low: number.low, high: number.high, outcome: number.outcome.get)
 
 
 proc dayMonday*(date: string): string =
