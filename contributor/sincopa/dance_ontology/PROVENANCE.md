@@ -4920,18 +4920,41 @@ takes one on each wrist of the couple, and two phones that film.
 
 **The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
 board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
-`boards` of `tools/build.nim` writes the sketch that the Arduino IDE opens. The board needs the core
-`arduino:mbed_nano` and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`.
+`boards` of `tools/build.nim` writes a sketch for each board, which the Arduino IDE opens.
 
-The sketch was built on 2026-12-28 with core 4.6.0 and the libraries 2.1.1 and 1.2.4. It took 37% of
-the storage and 65% of the memory. No board has run it yet. Everything that this section says of
-time and radio on a board is expected, and unmeasured.
+**One program serves two boards** (`band.board` in `boards/band.nim`). Each board has a module with
+its motion chip and its lights, and everything else is one. The Nano serves the first recording. The
+small board makes the band that the Architect wants, of the size of a fitness tracker (#2061).
+
+| Board | Module | Core | Storage | Memory |
+| --- | --- | --- | ---: | ---: |
+| Arduino Nano 33 BLE Sense Rev2 | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
+| Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
+
+Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its chip. Both
+were built on 2026-12-28. No board has run either yet.
+Everything that this section says of time, radio and power on a board is expected, and unmeasured.
+
+- **The small board talks to its chip by registers.** Verified against the driver that the maker of
+  the chip gives for its twin (`STM32duino LSM6DSL` 2.0.0), register by register, by reading.
+  Rejected: the library of the maker of the board. It raises no pin as a reading is ready.
+- **Its chip counts turn in larger steps,** so the board turns its counts into those of a packet.
+  Verified by the law "each count of chip comes out as turn that it means, or as end of range".
+- **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
+  first reading and its span, so the reader needs no rate.
+- **It sleeps after five minutes in which nobody was linked,** and two taps wake it. It stays awake
+  while it draws from USB, since a computer could not reach it otherwise. Rejected: a switch, which
+  is one more part and one more hole in the housing.
+- **A trap in the files of its maker:** they number the lights one too high. So the pin that they
+  call blue light feeds the motion chip. The program names each pin as the processor does. Verified
+  by the law "no light of small board stands for pin that feeds its motion chip".
+- **It charges its cell at 100 mA,** which suits the cell of 350 mAh that the band takes.
 
 **Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
 reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
 never delays a reading.
 
-- It reads turn and pull 200 times a second, over the full ranges of the chip: 2,000 degrees a
+- It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
 - It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
