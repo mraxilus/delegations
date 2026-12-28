@@ -128,6 +128,27 @@ suite "Layout":
       @["curator/teacher/tests/probes.nim"]
 
 
+  test "project with page names its languages in code, and mock-up needs none":
+    let
+      page = DIRECTORY_ALPHA & "/pages/view.html"
+      paged = treeGood() & @[entry(page, "<p>Text</p>\n")]
+    func with(tree: Tree, path, content: string): Tree = tree & @[entry(path, content)]
+    check paged.checkLayout.mapIt((it.path, it.rule)) == @[(page, "koch.words-table")]  # XIII.1
+    # Domain: each place that can name enum, declared or imported, and each that proves nothing.
+    for (path, content, is_held) in {
+      "/app/words.nim": ("type Language {.pure.} = enum English\n", true),
+      "/src/alpha/view.nim": ("import ../words\nlet shown = Language.English\n", true),
+      "/app/plain.nim": ("## Language of page.\ndiscard  # Language\n", false),
+      "/app/longer.nim": ("type LanguageShown = enum English\n", false),
+      "/tests/suites/test_words.nim": ("discard Language.English\n", false),
+    }.mapIt((it[0], it[1][0], it[1][1])):
+      check paged.with(DIRECTORY_ALPHA & path, content).paths == (if is_held: @[] else: @[page])
+    # Enum of one project holds no other one.
+    let other = DIRECTORY_DRIVER & "/src/words.nim"
+    check paged.with(other, "type Language = enum A\n").paths == @[page]
+    check treeGood().with(DIRECTORY_ALPHA & "/mockups/try.html", "<p>Text</p>\n").paths.len == 0
+
+
   test "project may nest source directories to any depth":
     let deep = treeGood() & @[
       entry(DIRECTORY_ALPHA & "/app/app.nim", "## Drive app.\n\ndiscard\n"),
@@ -209,6 +230,7 @@ suite "Layout":
           "<!doctype html>\n<p>x</p>\n",
         ),
         entry(DIRECTORY_DRIVER & "/" & directory_page & "/deep/frame.svg", "<svg></svg>\n"),
+        entry(DIRECTORY_ALPHA & "/app/words.nim", "type Language = enum English\n"),  # XIII.1
       ]
       check inside.checkLayout.len == 0  # page in its place, at any depth
     let stray = treeGood() & @[entry(DIRECTORY_ALPHA & "/design/stray.html", "<p>x</p>\n")]

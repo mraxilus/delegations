@@ -100,6 +100,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   FilesProject = "project files"  ## Ask that project holds its file, tests and nimble file.
   ProbesProject = "project probes"
     ## Ask that project holds file of probes (Article VII.14); `check-costs` counts them.
+  TableWords = "words table"
+    ## Ask that project with page declares its languages, which index its table of shown words.
   LockMissing = "missing lock"  ## Ask that project requiring packages holds lock.
   ViewsRoot = "root views"  ## Ask that root holds its glossary and README of each root folder.
   FileEntry = "entry file"  ## Ask that entry file stands, and `CLAUDE.md` imports it.

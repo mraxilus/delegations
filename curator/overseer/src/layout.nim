@@ -10,6 +10,11 @@
 ##     `tests/` holding at least one file, and `tests/probes.nim` beside it (Article VII.14).
 ##       Project of `DIRECTORIES_UNPROBED` holds no probe, for reason that its list gives.
 ##       Cost: file stands for its probes, and nothing here says which waits they leave out.
+##   Project that keeps page under `pages/` names enum `Language` in its code (Article XIII.1).
+##     That enum indexes table of shown words, so page with no such enum has no table.
+##     Name counts in code of any file outside `tests/`, as project can import enum of other one.
+##     Cost: page that program writes whole, with no file under `pages/`, passes.
+##     Cost: word that stands beside table passes; drive of project finds that one (XIII.9).
 ##   Packages required by nimble file demand `atlas.lock`.
 ##   Nimble file pins its own compiler exactly (`toolchain.nim`), since no version serves every
 ##       project.
@@ -93,6 +98,7 @@ const  #  List files and folders that layout allows or demands.
     ##   Wayfarer is text of charter, and its code is example inside that text.
   DIRECTORIES_PAGE* = ["pages", "mockups"]
     ## List directories committed pages live in: kept pages, then one-off mock-ups.
+  NAME_LANGUAGE = "Language"  ## Name enum that indexes table of shown words, by one name (XIII.1).
   DIRECTORIES_SHELL = [".claude", DIRECTORY_HOOKS]
     ## List root directories Shell may live in: command Claude Code runs, and hooks git runs.
   KINDS_PATH = "curator/overseer/src/kinds.nim"
@@ -262,6 +268,35 @@ func checkEntry(e: Entry): seq[Finding] =
   )
 
 
+func isNamingLanguage(source: string): bool =
+  ## Decide whether code of Nim source names enum `Language`, outside comments.
+  ##   Line is read up to its first `#`, so name after `#` of string goes unread.
+  for line in source.splitLines:
+    let code = line.split('#', maxsplit = 1)[0]
+    if NAME_LANGUAGE in code.split(AllChars - IdentChars): return true
+
+
+func checkLanguages(tree: Tree, directory: string): seq[Finding] =
+  ## Report project whose page has no table of shown words, by first page that lacks one.
+  let page = tree.filterIt(
+    it.kind == some(Kind.Html) and it.path.startsWith(directory & "/" & DIRECTORIES_PAGE[0] & "/")
+  )
+  if page.len == 0: return
+  let prefix_tests = directory & "/" & DIRECTORY_TESTS & "/"
+  for e in tree:
+    if e.kind != some(Kind.Nim) or not e.path.startsWith(directory & "/"): continue
+    if not e.path.startsWith(prefix_tests) and e.content.isNamingLanguage: return
+  result.add finding(
+    page[0].path,
+    0,
+    Check.TableWords,
+    "Project shows page and names no enum `Language`, so no table holds its words " &
+      "(Article XIII.1).",
+    help = "declare enum `Language`, and index table of each shown word by it (GUIDE.md, How to " &
+      "show words)",
+  )
+
+
 func checkProject(tree: Tree, paths: Table[string, int], directory: string): seq[Finding] =
   ## Report missing project files, missing tests, nimble file faults, missing lock.
   for file in FILES_PROJECT:
@@ -287,6 +322,8 @@ func checkProject(tree: Tree, paths: Table[string, int], directory: string): seq
       help = "write one routine for each thing that somebody waits for (GUIDE.md, How to keep a " &
         "project from getting slower)",
     )
+
+  result.add tree.checkLanguages(directory)
 
   # Demand exactly one nimble file, named after project, and lock when it requires packages.
   let nimble = directory.pathNimble
