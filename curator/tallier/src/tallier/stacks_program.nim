@@ -43,6 +43,7 @@ var  #  Hold sites, global since each thread adds to them.
   LOST: array[Measure, tuple[count, bytes: int]]
     ## Hold work whose stack found no place, since kernel gave no page; no suite can bring that on.
   IS_LOCKED: bool  ## Say that thread writes or reads sites.
+  IS_FORK_KNOWN = false  ## Say that child of `fork` learnt to open lock.
 
 
 
@@ -59,7 +60,9 @@ proc anchor() {.exportc: "tallier_anchor", noinline.} = discard
 
 # Mark routine that runs under lock while program copies, maybe while exception flies.
 #   With flag of exception looked at, it would leave with lock held (`counters_program.nim`).
-{.pragma: bare, quirky, raises: [].}
+#     Check that failed would leave so too, so sums of bytes wrap (`+%`).
+#   It takes no frame of trace, since program can stand near bound of its own calls.
+{.pragma: bare, quirky, raises: [], stackTrace: off.}
 
 
 template locked(body: untyped) =
@@ -115,18 +118,25 @@ proc noteStack*(measure: Measure, bytes: int) {.bare.} =
       let index = site.place
       if SITES[index].is_taken:
         inc SITES[index].count
-        SITES[index].bytes += bytes
+        SITES[index].bytes = SITES[index].bytes +% bytes
       else:
         SITES[index] = site
         inc SITES_BOUND
     else:
       inc LOST[measure].count
-      LOST[measure].bytes += bytes
+      LOST[measure].bytes = LOST[measure].bytes +% bytes
+
+
+proc openLock() {.noconv.} = atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
+  ## Open lock in child of `fork`, whose one thread did not close it.
+  ##   Other thread can have written there as program forked, so child can miss names of stacks.
+  ##     Rejected: `fork` that waits for lock, since signal can fork inside this module.
 
 
 proc startStacks*() =
   ## Forget each stack held, and have unwinder load what it needs, which takes blocks once.
   ##   Table goes back to kernel, so trace that ended keeps its pages until next one begins.
+  if not IS_FORK_KNOWN: IS_FORK_KNOWN = pthread_atfork(nil, nil, openLock) == 0
   locked:
     if SITES != nil: discard munmap(SITES, ROOM * sizeof(Site))
     SITES = nil
