@@ -104,13 +104,18 @@ func toValue(about: Described, now: string, part: Part): Result[string] =
     result.value = some(part.text)
 
 
-func faults*(about: Described): seq[string] =
+func faults*(
+  about: Described, languages: set[Language] = {Language.low..Language.high}
+): seq[string] =
   ## Say what is wrong with row of table, for program that checks its table as it compiles.
+  ##   Program names languages that it shows, and leaves cell of each other one empty.
   template expect(is_so: bool, fault: string) =
     ## Name fault where row breaks rule.
     if not is_so: result.add fault
   expect(about.kind in {Kind.Thing, Kind.Amount, Kind.Text}, "setting takes no such part")
-  expect(about.shown.allIt(it.len > 0) and about.helps.allIt(it.len > 0), "words are missing")
+  let shown = @[about.shown, about.helps] & about.values.mapIt(it.shown)
+  for language in languages:
+    expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
   expect(about.names.deduplicate.len == about.values.len, "two values share one name")
   expect(about.names.allIt(it.len > 0 and it != FLIP and it.allCharsInSet(Letters + Digits)),
@@ -196,9 +201,11 @@ func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
   ## List words that name each setting and value, in both languages.
   ##   Value that one setting alone has names that setting too, so "dark" is whole act.
   mixin described
-  func spoken(value: Value): seq[string] =
-    ## List each word that gives value, once.
-    (@[value.name] & value.shown.toSeq & value.said).mapIt(it.toLowerAscii).deduplicate
+  func spoken(name: string, shown: Words, said: seq[string]): seq[string] =
+    ## List each word that gives setting or value, once; language that program lacks gives none.
+    (@[name] & shown.toSeq & said).filterIt(it.len > 0).mapIt(it.toLowerAscii).deduplicate
+  func spoken(value: Value): seq[string] = value.name.spoken(value.shown, value.said)
+    ## List each word that gives value.
   var counts: seq[tuple[text: string, act: A]]
   for act in A:
     for value in act.described.values:
@@ -207,7 +214,7 @@ func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
   # Name setting, then its values, and then words that step it.
   for act in A:
     let about = act.described
-    for text in (@[$act] & about.shown.toSeq & about.said).mapIt(it.toLowerAscii).deduplicate:
+    for text in spoken($act, about.shown, about.said):
       result.add Phrase[A](words: text.toWords, act: some(act))
     for value in about.values:
       for text in value.spoken:
