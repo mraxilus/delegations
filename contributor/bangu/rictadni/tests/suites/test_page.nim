@@ -13,10 +13,8 @@ import std/[json, os, strutils, tempfiles, unittest]
 
 import ricysoho/[samples, style]
 
-from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
-  Work, works
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson
+from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson, Work, works
 import ../../app/words
 import ../../src/rictadni/tags
 
@@ -170,6 +168,12 @@ suite "Internal: Build of tag page":
 
   test "shell names address of source of meanings, as Logical Language Group asks":
     check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
+
+
+  test "shell links page of repository, as home page of project":
+    let link = "<a\n            href=\"https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c\" " &
+        "translate=\"no\">Delegations</a>"  # Address of `README.md` at root of repository.
+    check readFile(PATH_SHELL).count(link) == 1
 
 
   test "shell holds each mark that server fills once, so server writes text and run once":
