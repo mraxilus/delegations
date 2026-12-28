@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, random, unittest]
+import std/[math, options, random, sequtils, unittest]
 
 import ../../boards/gathering
 
@@ -170,3 +170,29 @@ suite "Internal: Gathering":
           waiting.delete 0
       check store.len == waiting.len
     check left_out > 100
+
+
+  test "reading that was missed opens packet anew, at rate of each chip, though ticks come late":
+    var rng = initRand(SEED)
+    for (rate, late_most) in [(200, 60), (208, 60), (238, 1_200)]:  # Older Nano has to be asked.
+      var
+        gathering: Gathering
+        packets: seq[Packet]
+        starts: seq[uint64]  # Hold tick of each reading that came after one that was missed.
+        is_missed = false
+      for i in 0..<4_000:
+        if i > 0 and not is_missed and rng.rand(1.0) < 0.02:
+          is_missed = true
+          continue
+        let
+          tick = 1_000_000 + uint64(i * 1_000_000 div rate) + uint64(rng.rand(late_most))
+          packed = gathering.add(Reading(), uint32(tick), rate)
+        if is_missed: starts.add tick
+        is_missed = false
+        if packed.len > 0: packets.add packed.bytes.unpack.get
+      check starts.len > 50
+      for packet in packets: check packet.span < uint32(15_000_000 div rate)
+      for start in starts:
+        if start <= packets[^1].tick: check packets.anyIt(it.tick == start)
+      # Nothing else closes packet early.
+      check packets.countIt(it.count < READINGS_MOST) <= starts.len

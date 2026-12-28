@@ -87,25 +87,31 @@ suite "Internal: Registers of older Nano":
     check FORGETS_NANO == (0x22'u8, 0b0000_0101'u8)  # Table 73
     check IDENTITY_NANO == (0x0F'u8, 0b0110_1000'u8)  # Section 7.11
     check STATE_NANO == 0x17 and IS_NEW_NANO == 0b10  # Section 7.18: new turn.
-    check FIRST_TURN_NANO == 0x18 and FIRST_PULL_NANO == 0x28  # Section 7.19, 7.32.
+    check FIRST_TURN_NANO == 0x18 and FIRST_PULL_NANO == 0x28  # Section 7.19, 7.31.
 
 
   test "each count of older chip comes out as turn and pull that it means, or as end of range":
     const none_read = default(array[BYTES_AXES, uint8])
-    for count in int16.low..int16.high:
-      let
-        both = bytes([count, 0, 0], [0'i16, 0, 0])
-        axes = [both[0], both[1], 0'u8, 0, 0, 0]
-        turn = toReading(axes, none_read)
-        pull = toReading(none_read, axes)
-        (meant, weights) = (float(count) * STEP_CHIP, float(count) * 0.732 / 1000.0)  # Table 3.
-      if abs(meant) < degToRad(1999.9):
-        check abs(turn.turn.toTurn.x - meant) <= 0.501 * LEAST_PACKET
-      if abs(weights) < 15.999:
-        check abs(float(pull.pull[0]) * 16.0 / 32768.0 - weights) <= 0.501 * 16.0 / 32768.0
-      elif abs(weights) > 16.001: check pull.pull[0] in [int16.low, int16.high]
-      check turn.pull == [0'i16, 0, 0] and pull.turn == [0'i16, 0, 0]
-      check pull.pull[1] == 0 and pull.pull[2] == 0
+    for k, sign in [1.0, -1.0, 1.0]:  # Second axis of chip points other way.
+      for count in int16.low..int16.high:
+        var axes = none_read
+        axes[2*k] = uint8(cast[uint16](count) and 0xFF)
+        axes[2*k+1] = uint8(cast[uint16](count) shr 8)
+        let
+          (turn, pull) = (toReading(axes, none_read), toReading(none_read, axes))
+          meant = sign * float(count) * STEP_CHIP
+          weights = sign * float(count) * 0.732 / 1000.0  # Table 3.
+          turned = float(turn.turn[k]) * LEAST_PACKET
+        if abs(meant) < degToRad(1999.9): check abs(turned - meant) <= 0.501 * LEAST_PACKET
+        elif abs(meant) > degToRad(2000.1):
+          check turn.turn[k] == (if meant > 0.0: int16.high else: int16.low)
+        if abs(weights) < 15.999:
+          check abs(float(pull.pull[k]) * 16.0 / 32768.0 - weights) <= 0.501 * 16.0 / 32768.0
+        elif abs(weights) > 16.001:
+          check pull.pull[k] == (if weights > 0.0: int16.high else: int16.low)
+        for other in 0..2:
+          if other != k: check turn.turn[other] == 0 and pull.pull[other] == 0
+        check turn.pull == [0'i16, 0, 0] and pull.turn == [0'i16, 0, 0]
 
 
   test "no axis of older chip takes that of other":
