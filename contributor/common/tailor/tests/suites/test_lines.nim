@@ -9,7 +9,7 @@ import ../../programs/desks, ../../src/tailor
 import ./[lamps, samples]
 
 
-let DESK = TEXT_FIRST.toDesk.desk  #  Hold desk that each line starts from.
+let DESK_FIRST = TEXT_FIRST.toDesk.desk  #  Hold desk that each line starts from.
 
 
 func said(desk: Desk, lines: varargs[string]): Dialogue[Desk, Act] =
@@ -26,60 +26,62 @@ func at(dialogue: Dialogue[Desk, Act], name: string): string =
 suite "Internal: Lines":
   test "act in brackets does as its parts do, over each part of each act":
     for act in Act:
-      for parts in DESK.partsAll(act):
+      for parts in DESK_FIRST.partsAll(act):
         let
           line = toText($act, parts)
-          expected = DESK.ran(act, parts)
-          dialogue = DESK.said(line)
+          expected = DESK_FIRST.ran(act, parts)
+          dialogue = DESK_FIRST.said(line)
         checkpoint line
         check dialogue.state == expected.state and dialogue.told == expected.problem
 
 
   test "each thing goes to each cell by words, by number words and by digits":
     const ones = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
-    for thing in DESK.things:
+    for thing in DESK_FIRST.things:
       for cell in toCells():
         let
           digits = cell.toDigits
           spoken = digits.mapIt(ones[ord(it) - ord('1')]).join(" ")
-          expected = DESK.ran(Act.Move, [initThing(thing.name), initPlace(cell)]).state
+          expected = DESK_FIRST.ran(Act.Move, [initThing(thing.name), initPlace(cell)]).state
         for line in ["Move the " & thing.name & " to " & digits & ".",
             "put " & thing.name & " at " & spoken, digits & " " & thing.name & " move",
             "muvdu le " & thing.shown(Language.Lojban) & " bu'u " & digits]:
           checkpoint line
-          check DESK.said(line).state == expected
+          check DESK_FIRST.said(line).state == expected
 
 
   test "number word of two parts is one number":
-    check DESK.said("move the clock to forty five").at("clock") == "45"
-    check DESK.said("move the clock to four five two seven").at("clock") == "4527"
-    check DESK.said("move clock 45 27").at("clock") == "4527"
-    check DESK.said("draw 45 27").state.things[^1].stroke.len == 2
+    check DESK_FIRST.said("move the clock to forty five").at("clock") == "45"
+    check DESK_FIRST.said("move the clock to four five two seven").at("clock") == "4527"
+    check DESK_FIRST.said("move clock 45 27").at("clock") == "4527"
+    check DESK_FIRST.said("draw 45 27").state.things[^1].stroke.len == 2
 
 
   test "each act comes in one spoken line":
-    check DESK.said("push the cup left").at("cup") != "67"
-    check DESK.said("size the cup three").state.thing("cup").get.size == 3
-    check DESK.said("make the cup bigger").state.thing("cup").get.size == 3
-    check DESK.said("join the clock and the note").state.joins == @[("clock", "note")]
-    let line = DESK.said("draw from twenty two to twenty eight to eighty eight").state.things[^1]
+    check DESK_FIRST.said("push the cup left").at("cup") != "67"
+    check DESK_FIRST.said("size the cup three").state.thing("cup").get.size == 3
+    check DESK_FIRST.said("make the cup bigger").state.thing("cup").get.size == 3
+    check DESK_FIRST.said("join the clock and the note").state.joins == @[("clock", "note")]
+    let
+      drawn = DESK_FIRST.said("draw from twenty two to twenty eight to eighty eight")
+      line = drawn.state.things[^1]
     check line.stroke.mapIt(it.toDigits) == @["22", "28", "88"]
-    check DESK.said("draw a line from the clock to the note").state.things[^1].stroke.len == 2
-    check DESK.said("write call Anna at thirty three").at("call") == "33"
-    check DESK.said("remove the picture").state.thing("picture").isNone
+    check DESK_FIRST.said("draw a line from the clock to the note").state.things[^1].stroke.len == 2
+    check DESK_FIRST.said("write call Anna at thirty three").at("call") == "33"
+    check DESK_FIRST.said("remove the picture").state.thing("picture").isNone
 
 
   test "place comes by name, by thing and by side of thing":
-    check DESK.said("move the cup to the middle").at("cup") == "55"
-    check DESK.said("move the cup to the top left corner").at("cup") == "22"
-    check DESK.said("move the cup onto the note").at("cup") == "73"
-    check DESK.said("move the cup left").at("cup") == "66"
+    check DESK_FIRST.said("move the cup to the middle").at("cup") == "55"
+    check DESK_FIRST.said("move the cup to the top left corner").at("cup") == "22"
+    check DESK_FIRST.said("move the cup onto the note").at("cup") == "73"
+    check DESK_FIRST.said("move the cup left").at("cup") == "66"
     let
-      beside = DESK.said("move the cup to the right of the note").state
+      beside = DESK_FIRST.said("move the cup to the right of the note").state
       (cup, note) = (beside.thing("cup").get, beside.thing("note").get)
     check box(cup.at, cup.size).left > box(note.at, note.size).right and cup.at.y == note.at.y
-    let crowded = DESK.said("move the cup to the left of the note")
-    check crowded.state == DESK and crowded.told == some("note".roomMissing)
+    let crowded = DESK_FIRST.said("move the cup to the left of the note")
+    check crowded.state == DESK_FIRST and crowded.told == some("note".roomMissing)
 
 
   test "words of note hold anything, and place can follow them":
@@ -89,14 +91,14 @@ suite "Internal: Lines":
       ("Write Milk, bread at 82.", "Milk, bread", "82"),
       ("write look here below the clock", "look here", "47"),
     ]:
-      let note = DESK.said(line).state.things[^1]
+      let note = DESK_FIRST.said(line).state.things[^1]
       checkpoint line
       check note.text == text and note.at.toDigits[0..1] == cell
-    check DESK.said("write tea at home").isWanting({Kind.Place})
+    check DESK_FIRST.said("write tea at home").isWanting({Kind.Place})
 
 
   test "act waits for each part that line lacks, and next line gives it":
-    var dialogue = DESK.said("move")
+    var dialogue = DESK_FIRST.said("move")
     check dialogue.isWanting({Kind.Thing})
     dialogue.say("the clock", Medium.Voice)
     check dialogue.isWanting({Kind.Place})
@@ -104,32 +106,76 @@ suite "Internal: Lines":
     check dialogue.told == some("purple".wordUnknown) and dialogue.isWanting({Kind.Place})
     dialogue.say("forty five", Medium.Voice)
     check dialogue.at("clock") == "45" and dialogue.act.isNone
-    check DESK.said("write", "33", "at home by ten").state.things[^1].text == "at home by ten"
-    check DESK.said("draw", "22", "28", "done").state.things[^1].look == Look.Line
-    check DESK.said("write milk", "here").at("milk") == "55"
-    check DESK.said("push", "next", "take", "left").state != DESK
+    check DESK_FIRST.said("write", "33", "at home by ten").state.things[^1].text == "at home by ten"
+    check DESK_FIRST.said("draw", "22", "28", "done").state.things[^1].look == Look.Line
+    check DESK_FIRST.said("write milk", "here").at("milk") == "55"
+    check DESK_FIRST.said("push", "next", "take", "left").state != DESK_FIRST
 
 
   test "word that nobody knows changes nothing, and is named":
     for (line, word) in [("move the lamp to 45", "lamp"), ("fnord", "fnord")]:
-      let dialogue = DESK.said(line)
-      check dialogue.state == DESK and dialogue.told == some(word.wordUnknown)
+      let dialogue = DESK_FIRST.said(line)
+      check dialogue.state == DESK_FIRST and dialogue.told == some(word.wordUnknown)
     for line in ["move the clock to 40", "size the cup 9", "remove 45", "move this to 45"]:
-      let dialogue = DESK.said(line)
-      check dialogue.state == DESK and dialogue.told.isSome
+      let dialogue = DESK_FIRST.said(line)
+      check dialogue.state == DESK_FIRST and dialogue.told.isSome
+
+
+  test "line that says more than one act runs none, and says so":
+    for line in ["move clock to 45 then push cup left", "move the cup to 45 and the note to 22",
+        "remove clock, cup and note", "move clock and cup to 45", "push the cup left right",
+        "put the clock at the top left 45", "push the cup to the note", "no, remove the clock",
+        "cancel remove clock", "undo remove clock", "remove the clock and stop"]:
+      let dialogue = DESK_FIRST.said(line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.OneAct.words)
+      check dialogue.act.isNone
+    for line in ["remove clock left", "push the cup to the middle"]:
+      let dialogue = DESK_FIRST.said(line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.PartUnfit.words)
+
+
+  test "word that agrees with line, and place that thing comes from, change nothing of it":
+    for line in ["okay, move the clock to 45", "move the clock to 45, done",
+        "move the clock from 27 to 45", "move clock from the note to 45"]:
+      checkpoint line
+      check DESK_FIRST.said(line).at("clock") == "45"
+    check DESK_FIRST.said("move the clock", "the clock to 45").at("clock") == "45"
+
+
+  test "line that fails leaves older act as it waited":
+    var dialogue = DESK_FIRST.said("size cup")
+    check dialogue.isWanting({Kind.Amount}) and dialogue.amount == 2
+    for line in ["size picture 9", "picture 4", "size picture 3 and note 1"]:
+      dialogue.say(line, Medium.Voice)
+      checkpoint line
+      check dialogue.told.isSome and dialogue.state == DESK_FIRST and dialogue.amount == 2
+      check dialogue.part(Kind.Thing).get.part.thing == "cup"
+    dialogue.take(Medium.Keys)
+    check dialogue.state == DESK_FIRST and dialogue.last.get.given[0].part.thing == "cup"
+    dialogue = DESK_FIRST.said("move cup", "size the note 9", "45")
+    check dialogue.at("cup") == "45"
+
+
+  test "short word is never near miss, since many words lie one letter off it":
+    for word in ["cuq", "clok"]:
+      let dialogue = DESK_FIRST.said("remove the " & word)
+      check dialogue.told == some(word.wordUnknown) and dialogue.act.isNone
 
 
   test "word one letter off waits for yes, and no drops it":
-    var dialogue = DESK.said("remove the pictura")
-    check dialogue.state == DESK and dialogue.isReady
+    var dialogue = DESK_FIRST.said("remove the pictura")
+    check dialogue.state == DESK_FIRST and dialogue.isReady
+    check dialogue.given.mapIt(it.by) == @[Medium.Voice]
     dialogue.say("yes", Medium.Voice)
     check dialogue.state.thing("picture").isNone
-    dialogue = DESK.said("remove the pictura", "no")
-    check dialogue.state == DESK and dialogue.act.isNone
+    dialogue = DESK_FIRST.said("remove the pictura", "no")
+    check dialogue.state == DESK_FIRST and dialogue.act.isNone
 
 
   test "each word that points takes hand as it stood then":
-    var dialogue = initDialogue[Desk, Act](DESK)
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     dialogue.pointed = @[
       Pointed(at: "27".toPoint.get, near: some("clock"), by: Medium.Eyes),
       Pointed(at: "82".toPoint.get, by: Medium.Touch),
@@ -144,12 +190,12 @@ suite "Internal: Lines":
 
   test "each name that page shows works as input, in both languages":
     for language in Language:
-      for act in Act: check DESK.said(LUT_NAME_BY_ACT[act][language]).act == some(act)
-      for thing in DESK.things:
-        check DESK.said(thing.shown(language)).near == some(thing.name)
+      for act in Act: check DESK_FIRST.said(LUT_NAME_BY_ACT[act][language]).act == some(act)
+      for thing in DESK_FIRST.things:
+        check DESK_FIRST.said(thing.shown(language)).near == some(thing.name)
       for direction in Direction:
         let name = LUT_NAME_BY_DIRECTION[direction][language]
-        check DESK.said("move cup 55", "push cup", name).last.get.act == Act.Push
+        check DESK_FIRST.said("move cup 55", "push cup", name).last.get.act == Act.Push
 
 
 suite "Internal: Lines of settings":
@@ -174,6 +220,36 @@ suite "Internal: Lines of settings":
       dialogue.say(line, Medium.Text)
       check dialogue.state.values[Setting.Light] == $light
       check dialogue.state.values[Setting.Shade] == shade
+
+
+  test "numbers that make no one amount are refused, and change nothing":
+    for line in ["light 5 -3", "light 14-16", "light 5+5", "light 10 20", "light -5 -5"]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say(line, Medium.Text)
+      checkpoint line
+      check dialogue.state == initSettings[Setting]()
+      check dialogue.told == some(amountUnfit(0, 60, 5))
+
+
+  test "line that names two settings, or value that its setting has no room for, runs none":
+    for (line, told) in [("timer and glow off", Message.OneAct), ("cancel glass", Message.OneAct),
+        ("light up down", Message.OneAct), ("glass and cloth", Message.OneAct),
+        ("light off", Message.PartUnfit)]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say(line, Medium.Voice)
+      checkpoint line
+      check dialogue.state == initSettings[Setting]() and dialogue.told == some(told.words)
+
+
+  test "line that act refuses is told from word that nobody knows":
+    for (line, is_refused) in [("light 7", true), ("light 99", true), ("light 5-3", true),
+        ("light off", true), ("glass and cloth", true), ("cancel glass", true), ("light 35", false),
+        ("light", false), ("fnord", false), ("light fnord", false), ("under", false),
+        ("off", false)]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say(line, Medium.Text)
+      checkpoint line
+      check dialogue.is_refused == is_refused
 
 
   test "setting stays open for next value alone":

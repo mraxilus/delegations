@@ -16,7 +16,13 @@ type  #  Define what suite drives.
     ## Define how one medium alone gives act.
 
 
-let DESK = TEXT_FIRST.toDesk.desk  #  Hold desk that each dialogue starts from.
+let DESK_FIRST = TEXT_FIRST.toDesk.desk  #  Hold desk that each dialogue starts from.
+
+
+func initLampNamed(label: string): Lamp =
+  ## Build lamp with that label.
+  result = initSettings[Setting]()
+  result.values[Setting.Label] = label
 
 
 proc walk(dialogue: var Seat, goal: proc (dialogue: Seat): bool, direction: Direction): Signals =
@@ -156,11 +162,11 @@ proc byButton(dialogue: var Seat, act: Act, parts: seq[Part]): Signals =
 
 proc checkAlone(medium: Medium, way: Way, act: Act, signals_most: Signals) =
   ## Hold that medium alone gives act with each of its parts as text does, within count of signals.
-  for parts in DESK.partsAll(act):
-    var dialogue = initDialogue[Desk, Act](DESK)
+  for parts in DESK_FIRST.partsAll(act):
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     let
       signals = dialogue.way(act, parts)
-      expected = DESK.ran(act, parts)
+      expected = DESK_FIRST.ran(act, parts)
     checkpoint toText($act, parts)
     check dialogue.state == expected.state and dialogue.act.isNone
     check dialogue.told == expected.problem
@@ -192,14 +198,14 @@ suite "Internal: One medium alone":
 
 suite "Internal: Two media together":
   test "eyes aim, and nothing runs until key takes":
-    var dialogue = initDialogue[Desk, Act](DESK)
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     dialogue.begin(Act.Move, Medium.Keys)
     dialogue.aim("27".toPoint.get, Medium.Eyes)
-    check dialogue.state == DESK and dialogue.isWanting({Kind.Thing})
+    check dialogue.state == DESK_FIRST and dialogue.isWanting({Kind.Thing})
     dialogue.take(Medium.Keys)
     for cell in toCells():
       dialogue.aim(cell, Medium.Eyes)
-      check dialogue.state == DESK
+      check dialogue.state == DESK_FIRST
     dialogue.aim("73".toPoint.get, Medium.Eyes)
     dialogue.take(Medium.Keys)
     check dialogue.state.place("clock") == "73".toPoint
@@ -208,7 +214,7 @@ suite "Internal: Two media together":
 
 
   test "one key names act on thing that eyes look at":
-    var dialogue = initDialogue[Desk, Act](DESK)
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     dialogue.aim("67".toPoint.get, Medium.Eyes)
     dialogue.beginNear(Act.Remove, Medium.Keys)
     check dialogue.state.thing("cup").isNone
@@ -218,7 +224,7 @@ suite "Internal: Two media together":
   test "thing and act come in either order, each from any medium":
     for first in Medium:
       for second in Medium:
-        var (a, b) = (initDialogue[Desk, Act](DESK), initDialogue[Desk, Act](DESK))
+        var (a, b) = (initDialogue[Desk, Act](DESK_FIRST), initDialogue[Desk, Act](DESK_FIRST))
         a.begin(Act.Size, first)
         a.give(initThing("cup"), second)
         b.give(initThing("cup"), second)
@@ -230,7 +236,7 @@ suite "Internal: Two media together":
 
 
   test "direction stands for place one cell away, and spare thing for its own place":
-    var dialogue = initDialogue[Desk, Act](DESK)
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     dialogue.give(initThing("cup"), Medium.Touch)
     dialogue.begin(Act.Move, Medium.Voice)
     dialogue.give(initDirection(Direction.Left), Medium.Voice)
@@ -238,14 +244,14 @@ suite "Internal: Two media together":
     dialogue.begin(Act.Move, Medium.Voice)
     dialogue.give(initThing("cup"), Medium.Voice, is_go = false)
     dialogue.give(initThing("note"), Medium.Voice)
-    check dialogue.state.place("cup") == DESK.place("note")
+    check dialogue.state.place("cup") == DESK_FIRST.place("note")
 
 
 suite "Internal: Dialogue":
   test "undo gives back each state, and redo leads on":
     var
-      dialogue = initDialogue[Desk, Act](DESK)
-      states = @[DESK]
+      dialogue = initDialogue[Desk, Act](DESK_FIRST)
+      states = @[DESK_FIRST]
     let text = "(desk (move cup 22) (push cup right) (write 82 \"tea\") (remove clock))"
     for told in readActs[Act](text, ROOT).acts:
       dialogue.begin(told.act, Medium.Text)
@@ -255,22 +261,77 @@ suite "Internal: Dialogue":
       dialogue.turnBack
       check dialogue.state == states[i]
     dialogue.turnBack
-    check dialogue.state == DESK and dialogue.told == some(Message.NothingToUndo.words)
+    check dialogue.state == DESK_FIRST and dialogue.told == some(Message.NothingToUndo.words)
     for i in 1..states.high:
       dialogue.turnBack(is_redo = true)
       check dialogue.state == states[i]
 
 
   test "act that fails leaves state, and says why":
-    var dialogue = initDialogue[Desk, Act](DESK)
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     dialogue.begin(Act.Size, Medium.Keys)
     dialogue.give(initThing("cup"), Medium.Keys)
     dialogue.give(initAmount(9), Medium.Keys)
-    check dialogue.state == DESK and dialogue.undone.len == 0 and dialogue.told.isSome
+    check dialogue.state == DESK_FIRST and dialogue.undone.len == 0 and dialogue.told.isSome
+
+
+  test "new act ends what could be done again":
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
+    dialogue.say("move cup 22", Medium.Text)
+    dialogue.turnBack
+    check dialogue.redone.len == 1
+    dialogue.say("move clock 22", Medium.Text)
+    let after = dialogue.state
+    dialogue.turnBack(is_redo = true)
+    check dialogue.state == after and dialogue.told == some(Message.NothingToRedo.words)
+
+
+  test "states for undo stay within their bound, by act and by whole state":
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
+    for i in 0 ..< UNDO_MOST + 5:
+      dialogue.say("size cup " & $(i mod 2 + 1), Medium.Text)
+      check dialogue.undone.len == min(i + 1, UNDO_MOST)
+    for i in 0..5:
+      dialogue.replace(DESK_FIRST.ran(Act.Size, [initThing("cup"), initAmount(i mod 2 + 1)]).state)
+      check dialogue.undone.len == UNDO_MOST
+
+
+  test "act whose thing is missing offers way out alone":
+    for (desk, line) in [(Desk(), "move"), (Desk(), "push"), (Desk(), "size"), (Desk(), "join"),
+        (Desk(), "remove"), ("(desk (move cup 55))".toDesk.desk, "join cup")]:
+      var dialogue = initDialogue[Desk, Act](desk)
+      dialogue.say(line, Medium.Text)
+      checkpoint line
+      check dialogue.isWanting({Kind.Thing})
+      check dialogue.choices.mapIt(it.kind) == @[Choosing.Leave]
+      dialogue.step(Direction.Right, Medium.Keys)
+      check dialogue.told == some(Message.NothingHere.words)
+
+
+  test "act that waits for yes offers go and way out, for medium that chooses in steps":
+    for (at, count) in [(0, 3), (1, 4)]:
+      var dialogue = initDialogue[Desk, Act](DESK_FIRST)
+      dialogue.say("remove the pictura", Medium.Voice)
+      check dialogue.choices.mapIt(it.kind) == @[Choosing.Finish, Choosing.Leave]
+      check dialogue.choices.mapIt(it.group) == @[0, 1]
+      dialogue.pick(dialogue.choices[at], Medium.Button)
+      check dialogue.state.things.len == count and dialogue.act.isNone
+
+
+  test "steps go down board to its last choice, and stop there":
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
+    dialogue.say("write", Medium.Text)
+    dialogue.say("55", Medium.Text)
+    dialogue.step(Direction.Right, Medium.Swipes)
+    let last = dialogue.choices.high
+    check last div COLUMNS == 4 and last mod COLUMNS == 0  # Last row holds one choice alone.
+    for at in [9, 17, 25, last, last]:
+      dialogue.step(Direction.Down, Medium.Swipes)
+      check dialogue.cursor == at
 
 
   test "leaving drops act, its parts and thing in hand":
-    var dialogue = initDialogue[Desk, Act](DESK)
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     dialogue.begin(Act.Move, Medium.Keys)
     dialogue.give(initThing("cup"), Medium.Keys)
     dialogue.leave
@@ -278,7 +339,7 @@ suite "Internal: Dialogue":
 
 
   test "steps reach thing that another one covers":
-    var dialogue = initDialogue[Desk, Act](DESK)
+    var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     for told in readActs[Act]("(desk (move cup 34))", ROOT).acts:
       dialogue.begin(told.act, Medium.Text)
       for part in told.parts: dialogue.give(part, Medium.Text)
@@ -323,3 +384,17 @@ suite "Internal: Program without places":
     dialogue.pick(Choice[Setting](kind: Choosing.Back), Medium.Swipes)
     dialogue.finish(Medium.Swipes)
     check dialogue.state.values[Setting.Label] == "des"
+
+
+  test "letter back takes whole letter, of any alphabet, and bound counts letters":
+    var dialogue = initDialogue[Lamp, Setting](initLampNamed("Café"))
+    dialogue.begin(Setting.Label, Medium.Swipes)
+    dialogue.pick(Choice[Setting](kind: Choosing.Back), Medium.Swipes)
+    check dialogue.typed == "Caf"
+    dialogue = initDialogue[Lamp, Setting](initLampNamed("настройки моей лам"))
+    dialogue.begin(Setting.Label, Medium.Swipes)
+    for _ in 1..4:
+      dialogue.pick(Choice[Setting](kind: Choosing.Letter, letter: 'a'), Medium.Swipes)
+    check dialogue.typed == "настройки моей ламaa"
+    dialogue.finish(Medium.Swipes)
+    check dialogue.state.values[Setting.Label] == "настройки моей ламaa"
