@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | d3472a4810974019 |
+| Rules   | 9f464c5e277b6c7a |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
