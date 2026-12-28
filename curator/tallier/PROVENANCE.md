@@ -870,6 +870,9 @@ reads it once at the end.
   of each count, since it stands still where no program waits, and each event then fell outside.
 - Rejected: `dirtyObjects` as the size of a layout. It tells what asked for one, and read 4 where a
   new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
+- Cost: at most 5% more time for a baseline, inside the spread of its runs. That is the middle of
+  six runs in turns with and without the trace, on three pictures of `curator/teacher` (2026-12-28).
+- Over about 90 browsers on those pictures, two runs of one page never differed.
 - Verified by driven check: a rule for each of 100 elements in a box adds 99 to each press, and
   moves no other count.
 
