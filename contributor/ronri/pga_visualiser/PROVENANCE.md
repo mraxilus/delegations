@@ -360,10 +360,12 @@ side finds them in its own log. So a script holds no place and no name of an ele
 it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
 a simulated clock, at 1440 by 900 pixels.
 
-A second script runs beside the longest one (`SCRIPT_FIELDS`). It holds the fields of the drawer,
-the travel by Tab, the view under a mouse and the words beside the pointer. Measured on 4 cores and
-software GL over 187 states, 2026-12-28: the comparison took 330 s, and 410 s with both in one
-script. One run each, and 14 states came since. Cost: it opens a page and a window more.
+Two more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
+travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
+typed and marked in the fields of text (Text fields). Cost: each opens a page and a window more.
+
+Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
+first two scripts apart, and 410 s with both in one. One run each, and 75 states came since.
 
 A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
 mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
@@ -490,6 +492,12 @@ past both (`HOVERED_ALWAYS`), and the states `tip-held` to `tip-field-escaped` h
 both, and the chips stay over it. A session of the window asks the system for the path of a file
 (`dialog.nim`), as the browser does for the page. A hidden run takes the default path.
 
+**A list that stands open leaves its field ringed, on both, and Escape keeps the ring there.** The
+tooltip of the field stays away meanwhile. Dear ImGui stops the order of the sheets while a list is
+open. So a sheet that is laid out after the list stood under the drawer, and the name of the program
+was dim. The window now asks whether a list was open as the frame began (`is_list_open`). A browser
+draws the open list itself, so the state `list-open` is compared above it alone.
+
 These differences stay, because the system or the browser owns the thing:
 
 - the dialog of a file, and the open list of a choice, which a browser draws itself;
@@ -614,6 +622,77 @@ over each letter. Each of twelve faults put in on purpose fails it. Verified by 
 front-ends on 2026-12-28, in 23 states that hold each rule here, in their logs and their pictures.
 
 
+## Text fields
+
+**A field of text answers each key and each press as Chromium does, on both front-ends.** The page
+leaves its fields to the browser. Dear ImGui edits the text of the window, but it knows other words,
+and its undo takes back one letter. So `gui_shim.cpp` keeps those keys from it (`keepStroke`), and
+`typing.nim` answers them. Chromium 161 on Linux gave the rules, over each place of 122 texts and
+over 52 runs of keys (run on 2026-12-28).
+
+**One undo takes back one run of typing**, and marks again what the run replaced. Letters join the
+run that stands open. So does a letter erased forward, and one erased backward only after another
+one. Each word erased, each paste and each cut begins a step of its own. A caret that a person
+places ends the run, and so does a field that loses the keyboard.
+
+**One history serves all fields, as in a browser.** So `ctrl+z` in one field can go back to the
+field before it, which takes the keyboard and its old text. The steps of a field are forgotten where
+the program writes its text, as Escape does, and where the field is gone. Rejected: the undo of Dear
+ImGui, which holds one field and no marks. Cost: 15 kB for 100 steps.
+
+**A page can end a run of typing without a sign.** Chromium ends it once any node of the document is
+added or dropped. The name in the row changes at each letter, so undo took back one letter there.
+Now `rewriteText` changes the letters of the node that stands. The search writes its list anew at
+each letter, so there each letter is a step, and the window ends the run too.
+
+**A second press marks the word, and a drag goes on by words.** `pieceAround` finds the piece at the
+gap between letters that is nearest to the pointer. Dear ImGui finds the letter by its own widths,
+1.8% wider than those that are drawn at this size. That put the caret 5 pixels off at the end of the
+longest name. Above the letters a press takes the start of the text, and under them the end.
+
+**A press of the right or the middle button puts the caret where it falls**, and gives the field the
+keyboard. It moves nothing where it falls inside marked text, and beside the field it takes the
+keyboard away. The menu that a browser opens for it has no twin in the window. Keys give each of its
+entries.
+
+**Up and Down go to the ends of the text, and the page keys scroll the drawer.** Dear ImGui moved
+the keyboard to the next control instead.
+
+**The page takes what undo brings to a number.** Undo writes the text before it gives the field the
+keyboard. So the page took the new text for the old one, and dropped it as the person left the
+field. Now `followNumber` takes a text of another number for what undo brought.
+
+**A name holds 39 bytes, and both fields refuse the letter that does not fit.** A sign as `∧` takes
+three bytes. The page counted 39 letters, and then cut the name as it was saved. The search takes as
+much as a name, since it finds names. Cost: an input method composes letters that the page cannot
+refuse, so such a name is still cut, with `…`.
+
+**A name keeps no blank that nobody sees** (`scene.tidied`): one at an end, or one after another. A
+browser draws none of them, so the window moved such a name by one letter. A search of the name as
+it reads would also miss it. An object can be left with no name, and then its box is said by the
+words beside it, as in a browser.
+
+**Text longer than its field moves by whole pixels, and only once the caret moves.** It stays where
+it is as `ctrl+a` marks all of it, and as undo brings marks back. Its last letter ends at the
+padding of the field, and the caret stays inside.
+
+**Windows ends words in another place**, and the program for Windows does so too. A step to the
+right goes to the start of the next word, and a second press marks the blanks behind the word. That
+is read in the source of Chromium (`editing_behavior.h`, `settings.json5`, 2026-12-28), and no run
+here shows it. On macOS other keys step over words, and Dear ImGui answers those.
+
+These differences stay:
+
+- a browser parts Chinese, Japanese and Korean by a dictionary or by script, and the window takes
+  a run of any letters for one word;
+- a browser keeps the steps of a field while its section is shut, and the window forgets them.
+
+*Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
+the texts. The other 11 have scripts, accents or blanks that the window parts in another way. Seven
+faults put in on purpose each fail it. Verified by the walk of both front-ends, in 56 states of
+`SCRIPT_TEXTS`, in their logs and their pictures.
+
+
 ## Words said aloud
 
 **Each control says one thing to the eye and to the ear.** In the window, the routine that draws a
@@ -662,7 +741,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 200 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 262 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
