@@ -8,7 +8,7 @@ import std/[
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, markdown, merges, transcripts, tree]
+import ../../src/[findings, findings_log, homes, hooks, lags, markdown, merges, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -5541,9 +5541,7 @@ suite "Hooks":
     for entry in settings{"hooks", "PreToolUse"}:
       if entry{"hooks"}.getElems.anyIt(it{"command"}.getStr.endsWith(" page")):
         tools.add entry{"matcher"}.getStr.split({'|', '(', ')'})
-    for tool in [
-      "Artifact", "create_from_type", "edit_version", "publish_files", "publish_version"
-    ]:
+    for tool in @["Artifact"] & @TOOLS_PUBLISH:
       checkpoint tool
       check tool in tools
     discard root.git("reset -q --hard")
