@@ -336,8 +336,9 @@ suite "Internal: Poses":
     var
       rng = initRand(2112)
       window = initWindow(MOMENTS, BONES, straps = [1], pairs = PAIRS)
-    let arm = rng.drawn
-    let row = arm[0].toRow
+    let
+      arm = rng.drawn
+      row = arm[0].toRow
     for wrong in [float32(NaN), float32(Inf)]:
       var off = row
       off[Part.Hand].get.value[1] = wrong

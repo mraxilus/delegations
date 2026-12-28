@@ -108,7 +108,8 @@ suite "Internal: Holds":
   test "chance that model gives before it looks tells nothing, whatever dances it learned from":
     let
       others: Pairs[float] = [
-        Side.Left: [Side.Left: 0.45, Side.Right: 0.05], Side.Right: [Side.Left: 0.02, Side.Right: 0.3]]
+        Side.Left: [Side.Left: 0.45, Side.Right: 0.05],
+        Side.Right: [Side.Left: 0.02, Side.Right: 0.3]]
       (plain, same) = (newSeqWith(40, COMMON_PAIRS), newSeqWith(40, others))
     check lasting(same, STEP, others) == lasting(plain, STEP)
     check lasting(same, STEP) != lasting(plain, STEP)
