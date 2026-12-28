@@ -85,7 +85,15 @@ proc fclose(file: File): cint {.importc, sideEffect.}
 
 # Name error of system for want of memory, since zlib and `calloc` tell it by answer of their own.
 when defined(windows):
-  const MEMORY_ABSENT* = cint(8)  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
+  from std/winlean import setLastError
+
+  const  #  Spell errors, two of which library of Windows leaves unnamed.
+    MEMORY_ABSENT* = cint(8)  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
+    ERRORS_NONE = [0'i32, 183]
+      ## List errors that name no refusal: none, and `ERROR_ALREADY_EXISTS`.
+      ##   System sets second one where it opens file over old one, and does so with success.
+    FILES_MOST = 4  ## Spell `ERROR_TOO_MANY_OPEN_FILES`.
+    DISK_FULL = 112  ## Spell `ERROR_DISK_FULL`.
 else:
   let MEMORY_ABSENT* {.header: "<errno.h>", importc: "ENOMEM".}: cint  ## Name it on others.
 
@@ -137,11 +145,24 @@ func toBytes*[N: uint16 | uint32](number: N): array[sizeof(N), uint8] =
   for i in 0..<sizeof(N): result[i] = uint8(number shr (8 * (sizeof(N) - 1 - i)) and 0xff)
 
 
+template heed(writer: var Writer; is_done: untyped; unnamed: untyped = DISK_FULL) =
+  ## Make call of C library, and keep first error of system where it is refused.
+  ##   Library of Windows can refuse with no error: under Wine 9.0 where disk takes part of bytes,
+  ##       and where 509 files are open; `unnamed` says there what refusal means.
+  ##     So last error goes first, since it is that of some call before.
+  when defined(windows): setLastError(0)
+  if not is_done and writer.failure.isNone:
+    var error = osLastError()
+    when defined(windows):
+      if int32(error) in ERRORS_NONE: error = OSErrorCode(unnamed)
+    writer.failure = some(error)
+
+
 proc put(writer: var Writer, bytes: openArray[uint8]) =
   ## Write bytes, unless system refused some before them.
   if writer.failure.isSome or bytes.len == 0: return
   let count = csize_t(bytes.len)
-  if fwrite(addr bytes[0], 1, count, writer.file) != count: writer.failure = some(osLastError())
+  writer.heed fwrite(addr bytes[0], 1, count, writer.file) == count
 
 
 proc carry(checksum: var culong, bytes: openArray[uint8]) =
@@ -170,9 +191,8 @@ proc putChunk*(writer: var Writer, chunk: Chunk, data: openArray[uint8]) =
 
 proc open*(writer: var Writer; path: string; width, height: int) =
   ## Make file at path, and say what it is before its first row.
-  if not writer.file.open(path, fmWrite):
-    writer.failure = some(osLastError())
-    return
+  writer.heed(writer.file.open(path, fmWrite), unnamed = FILES_MOST)
+  if writer.failure.isSome: return
   var header: array[13, uint8]  # Last three stay 0: packing, filter and interlace (11.2.1).
   header[0..3] = uint32(width).toBytes
   header[4..7] = uint32(height).toBytes
@@ -182,25 +202,19 @@ proc open*(writer: var Writer; path: string; width, height: int) =
   writer.putChunk(Chunk.Header, header)
 
 
-proc flush(writer: var Writer) =
-  ## Give bytes so far to system, before call that can drop its refusal.
-  ##   `fclose` of Wine 9.0 writes last bytes, and answers 0 on full disk.
-  ##   `fseek` names it there, and is guarded too, since library of other system can drop it.
-  if writer.failure.isNone and fflush(writer.file) != 0: writer.failure = some(osLastError())
-
-
 proc rewind*(writer: var Writer) =
   ## Go back to first chunk after header, whose room next one of its size then takes.
-  writer.flush
-  if writer.failure.isNone and fseek(writer.file, AT_HEADED, SEEK_SET) != 0:
-    writer.failure = some(osLastError())
+  if writer.failure.isSome: return
+  writer.heed fflush(writer.file) == 0  # `fseek` of some library can drop refusal of last bytes.
+  writer.heed fseek(writer.file, AT_HEADED, SEEK_SET) == 0
 
 
 proc close*(writer: var Writer) =
   ## Close file, and ask system for last bytes too, which it can still refuse.
+  ##   `fclose` of Wine 9.0 drops that refusal, and answers 0 on full disk, so `fflush` goes first.
   if writer.file.isNil: return
-  writer.flush
-  if fclose(writer.file) != 0 and writer.failure.isNone: writer.failure = some(osLastError())
+  writer.heed fflush(writer.file) == 0
+  writer.heed fclose(writer.file) == 0
   writer.file = nil
 
 
