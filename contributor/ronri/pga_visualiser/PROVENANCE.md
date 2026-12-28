@@ -583,6 +583,9 @@ under one other.
 `--drive-alike` holds the same in each of its 141 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
+It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
+stands somewhere. The page's `driveFieldsHeld` types the same (Camera).
+
 Verified by breaks on purpose. The run fails where a control is left out, its description or its
 state is lost, or a still window tells a tree. It fails where a press does not arrive, a text that
 is no number passes, or an open list opens again.
