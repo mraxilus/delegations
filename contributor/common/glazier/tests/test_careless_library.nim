@@ -13,14 +13,15 @@ cmd: "nim c --hints:off -d:testing $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, oserrors, times, unittest]
-
-import ../src/glazier
-import ./suites/fixtures
-
+import std/unittest
 
 when defined(linux):
+  import std/[options, os, oserrors, times]
   from std/posix import EDQUOT, errno
+
+  import ../src/glazier
+  import ./suites/fixtures
+
 
   var IS_CLOSE_REFUSED = false  ## Set whether close is refused; mutable, for routine of C below.
 
