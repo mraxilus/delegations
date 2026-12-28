@@ -47,7 +47,9 @@ const  #  Fix usage, rounds and size of printed picture.
     ## Hold text printed on usage error.
   ROUNDS_DEFAULT = 60  ## Count rounds of each work where person names none.
   ROUNDS_MAX = 100_000  ## Bound rounds, so mistyped count ends.
-  ROUNDS_WARM = 5  ## Count rounds before first timed one.
+  ROUNDS_WARM = 5
+    ## Count rounds before first timed one.
+    ##   First rounds take memory and fill caches; five are few beside `ROUNDS_DEFAULT`.
   ACTS = 6  ## Count acts of person in one round.
   TURN_ACT = 0.0005  ## Turn colours by this in each act, in whole turns.
   SECONDS_ROUND_WORKS = 1 / 60  ## Move works by this time in each round.

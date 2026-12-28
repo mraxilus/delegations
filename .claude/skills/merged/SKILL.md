@@ -29,6 +29,9 @@ Use this after a pull request of yours merges, before you take your next item.
    `git switch --detach origin/main && git branch -d curator`.
 4. A curator also reads each branch on GitHub for one that is merged and not deleted, as
    `CURATOR.md`, duty 12, says.
+   - The root curator then builds the page of the repository again, where a table of pages changed
+     since the commit that the page names (`CURATOR.md`, duty 14). Contributors change most tables,
+     so it reads their merges too: `git log -p <commit>..origin/main -- '*/README.md'`.
 5. If the merge changed the charter or the code of the stamp, run `/sync` on each of your open
    branches.
 6. Take your next item with `/triage`.

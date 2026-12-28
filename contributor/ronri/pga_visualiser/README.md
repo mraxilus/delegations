@@ -254,11 +254,12 @@ The browser front-end is published, so it can be opened rather than rebuilt. Pub
 `build/pga_visualiser.html` after any change that alters what the page shows. Put the URL in the
 pull request, and in the message that says the work is ready.
 
-| built file, under `build/` | published at |
-| --- | --- |
-| pga_visualiser.html | https://claude.ai/code/artifact/a523f27b-d74e-4987-9b6e-7b1680e469a6 |
+| Page | State | What it shows |
+| --- | --- | --- |
+| [PGA Visualiser](https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf) | home | geometry as algebra |
 
-The URL lives here, so that a reader of this repository finds where the page is published.
+The URL lives here, so that a reader of this repository finds where the page is published. The first
+row is the home page of the project, and this is its one page.
 
 The desktop front-end has no entry. It is a binary, and Article XI.3 keeps binaries out of the tree,
 so it is shown as a screenshot instead.

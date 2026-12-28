@@ -547,7 +547,7 @@ $ nim r --hints:off koch drive contributor/bangu/ricysoho
   [OK] Each text reads to NIF and drawing of native build
   [OK] Text typed letter by letter waits on its way, and ends as text read whole
 build/font-faces/written.json
-0 finding(s).
+0 findings.
 ```
 
 ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`

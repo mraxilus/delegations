@@ -194,20 +194,24 @@ export async function driveSceneryPicked(page: Page): Promise<void> {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const plane = nimSceneHandles().find((handle) => nimObjectKindWord(handle) === 'plane');
     if (plane === undefined) return { picked: 0, segments: 0, alone: 0 };
+    // One moment for every build, since camera eases toward picks between two.
+    const at = performance.now() / 1000;
     const segmentsNow = (): number => nimBuildFrame(
-      canvas.width / canvas.height, performance.now() / 1000, canvas.height, true, true,
+      canvas.width / canvas.height, at, canvas.height, true, true,
     ).count_grid_segments;
     const model = nimObjectCoefficients(plane);
     const added = Array.from({ length: count }, () =>
       nimAddObject(model, 'ruled', nimDefaultInk(), nimDefaultRadius(), 0));
     const distance_before = nimCameraDistance();
     nimSetCameraDistance(315);
-    nimSelectAddAll(added.slice(0, 1));
-    const alone = segmentsNow();
+    nimSelectClear(); // Add picks what it adds.
     nimSelectAddAll(added);
     const picked = nimSelectionCount(), segments = segmentsNow();
+    nimSelectOnly(added[0] ?? plane);
+    const alone = segmentsNow();
     nimSetCameraDistance(distance_before);
     for (const handle of added) nimRemoveObject(handle);
+    nimSelectClear();
     return { picked, segments, alone };
   }, PLANES_PICKED_RULED);
   const count_grids = ruled.segments / ruled.alone;
