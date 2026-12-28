@@ -1201,10 +1201,10 @@ suite "Internal: Live text":
 
   test "Letter typed right before the last sentence keeps the long quotation that it holds":
     # ro stuzi cu zvati lo jbini be le romoi valsi bei le bavla'i me zo .i
-    const SENTENCE = "mi citka"
-    for at in SENTENCE.len .. SENTENCE.len + 2:
+    let sentence = "mi citka"
+    for at in sentence.len .. sentence.len + 2:
       var
-        text = SENTENCE & " .i mi cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
+        text = sentence & " .i mi cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
         live = text.readEnded
       for letter in " do":
         let count_read = live.countRead
