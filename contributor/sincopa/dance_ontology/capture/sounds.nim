@@ -26,8 +26,10 @@
 ##     How alike best place is tells little, since it depends on length of film and on song.
 ##   All bands are matched as one, since their clocks are tied by recorder already.
 ##     Cloth that rubs on one band is no sound that other ones heard.
-##   Each band is then placed alone, which tells how much longer radio held its packets.
-##     Bands are laid once more with that taken off, so clock carries shortest of these waits alone.
+##   Each band then takes place of its own, at one rate for all of them.
+##     Places tell how much longer radio held packets of one, and clock carries shortest wait alone.
+##     Rate is sought with places apart, since bands may have heard other parts of film.
+##       Off one place for all, rate leaned to make up for waits, and bands stood 4 ms off, not 0.5.
 ##   Cost: song played twice, with rubs so loud on bands that they heard one time alone, fits there.
 ##     So caller that knows when film began gives bands about that hour alone.
 
@@ -288,6 +290,14 @@ func means(lay: Lay; rate: float; band = none(int)): seq[float] =
   for value in result.mitems: value = value / float(max(count, 1))
 
 
+func rates(lay: Lay): seq[float] =
+  ## List rates to try, each of which moves ends of film by `STEP_END` against one before.
+  let
+    step = STEP_END / lay.half
+    most = int(ceil(RATE_MOST / step))
+  for i in -most..most: result.add step * float(i)
+
+
 func laid(film: openArray[float32]; bands: openArray[seq[Rise]]; near, lasted: float): Lay =
   ## Find shift and rate at which rises of all bands are most alike to those of film.
   ##   Rate moves windows about middle of what both heard, so neither of two leans on other.
@@ -297,14 +307,12 @@ func laid(film: openArray[float32]; bands: openArray[seq[Rise]]; near, lasted: f
   result.windows = film.windows(bands, near, result.reach)
 
   # Try each rate, and keep that whose best shift is best.
-  let
-    step = STEP_END / result.half
-    rates = int(ceil(RATE_MOST / step))
+  let rates = result.rates
   var
-    table = newSeq[seq[float]](2 * rates + 1)
+    table = newSeq[seq[float]](rates.len)
     (at_rate, at) = (0, 0)
-  for i in 0..table.high:
-    table[i] = result.means(float(i - rates) * step)
+  for i, rate in rates:
+    table[i] = result.means(rate)
     let best = table[i].maxIndex
     if table[i][best] > table[at_rate][at]: (at_rate, at) = (i, best)
   if at in [0, table[0].high]: return
@@ -314,24 +322,43 @@ func laid(film: openArray[float32]; bands: openArray[seq[Rise]]; near, lasted: f
     if at_rate in [0, table.high]: 0.0
     else: top(table[at_rate-1][at], table[at_rate][at], table[at_rate+1][at])
   result.likeness = table[at_rate][at]
-  result.rate = (float(at_rate - rates) + turn) * step
+  result.rate = rates[at_rate] + turn * STEP_END / result.half
   result.shift = near + float(at - result.reach) +
     top(table[at_rate][at-1], table[at_rate][at], table[at_rate][at+1])
 
 
-func late(best, next: Lay; band: int): Option[float] =
-  ## Say by how many milliseconds band alone stands late against all of them at best place.
-  ##   None where it alone is in doubt: about that place, or between that place and next one.
+func isSure(best, next: Lay; band: int): bool =
+  ## Say whether band alone tells its place: about best one, and between that and next one.
   let
     means = best.means(best.rate, some(band))
     own = means.maxIndex
-  if own in [0, means.high]: return none(float)
+  if own in [0, means.high]: return false
   var rival = next.means(next.rate, some(band)).max
   for i, value in means:
     if abs(i - own) > WIDTH: rival = max(rival, value)
-  if means[own] - rival < LEAD_LEAST: return none(float)
-  let placed = best.near + float(own - best.reach) + top(means[own-1], means[own], means[own+1])
-  some(best.shift - placed)
+  means[own] - rival >= LEAD_LEAST
+
+
+func rateApart(lay: Lay, bands: openArray[int]): float =
+  ## Find rate at which bands are most alike to film, each one at best shift of its own.
+  ##   Radio held each band for time of its own, and each may have heard other part of film.
+  ##     One shift for all would then lean rate, to make up for what radio did.
+  let rates = lay.rates
+  var sums = newSeq[float](rates.len)
+  for i, rate in rates:
+    for band in bands: sums[i] += lay.means(rate, some(band)).max
+  let at = sums.maxIndex
+  if at in [0, sums.high]: return rates[at]
+  rates[at] + top(sums[at-1], sums[at], sums[at+1]) * STEP_END / lay.half
+
+
+func placeAlone(lay: Lay; rate: float; band: int): Option[float] =
+  ## Find shift at which band alone is most alike to film; none where it was last one tried.
+  let
+    means = lay.means(rate, some(band))
+    at = means.maxIndex
+  if at in [0, means.high]: return none(float)
+  some(lay.near + float(at - lay.reach) + top(means[at-1], means[at], means[at+1]))
 
 
 func ends(bands: openArray[Stream[Sound, 1]]): Option[array[2, Instant]] =
@@ -378,24 +405,27 @@ func matched*(film: Hearing; bands: openArray[Stream[Sound, 1]]): Option[Matchin
   if lead < LEAD_LEAST or lays[1].likeness - lays[^1].likeness > SPREAD_MOST:
     return none(Matching)
 
-  # Lay bands once more, each moved to band that stands least late.
-  var least = Inf
-  let lates = toSeq(0..bands.high).mapIt(lays[0].late(lays[1], it))
-  for late in lates:
-    if late.isSome: least = min(least, late.get)
-  if least == Inf: return none(Matching)
-  for band, late in lates:
-    if late.isNone: rises[band].setLen 0
-    for rise in rises[band].mitems: rise.at -= late.get - least
-  let best = film_rises.laid(rises, round(lays[0].shift), lasted)
+  # Let each band that is in no doubt take place of its own, at one rate for all.
+  let
+    best = lays[0]
+    sure = toSeq(0..bands.high).filterIt(best.isSure(lays[1], it))
+  if sure.len == 0: return none(Matching)
+  let rate = best.rateApart(sure)
+  var
+    places = newSeq[Option[float]](bands.len)
+    shift = -Inf  # Band that stands least late lies furthest on in film.
+  for band in sure:
+    places[band] = best.placeAlone(rate, band)
+    if places[band].isSome: shift = max(shift, places[band].get)
+  if shift == -Inf: return none(Matching)
 
   # Pin clock of film at both ends of what both heard.
   var matching = Matching(lead: lead)
   for i, by in [-best.half, best.half]:
     matching.marks[i] = Mark(
-      device: film.start + toSpan((best.middle + by + best.shift + best.rate * by) / 1000.0),
+      device: film.start + toSpan((best.middle + by + shift + rate * by) / 1000.0),
       session: start + toSpan((best.middle + by) / 1000.0))
-  for late in lates:
-    matching.lates.add if late.isNone: none(Span)
-                       else: some(toSpan((late.get - least) / 1000.0))
+  for place in places:
+    matching.lates.add if place.isNone: none(Span)
+                       else: some(toSpan((shift - place.get) / 1000.0))
   some(matching)
