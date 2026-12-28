@@ -720,31 +720,6 @@ package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
 - `tests/test_javascript.nim` runs the suites of what the page runs, compiled to JavaScript. Nim
   2.4.4 indexes an array by `bool` wrongly there, so the table of foreign sounds takes an enum.
 
-**The page asks the model at one of two paces.** It times a window of silence first. A machine that
-takes more than 0.3 s for it gets a window each 0.96 s, in place of 0.48 s. The table counts the 717
-sounds of Figures, and the delays are of 2026-12-28:
-
-| Pace | Right | Marked | Wrong | Slowest delay | Nine in ten within | Middle delay |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 1.37 s | 1.03 s | 0.81 s |
-| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.65 s | 1.43 s | 1.06 s |
-
-- So the slower pace costs 0.25 s of delay for the middle syllable, and no sound. The delay is in
-  the time of the audio alone, as in Live speech.
-- Over the recordings, the model runs 302 times at the pace `Quick`, and 155 times at `Steady`. The
-  verb `drive` holds these two, the counts and the delays.
-- The browser also adds the time of the model. One phrase ran there at the pace `Steady`, on
-  2026-12-28. Its slowest syllable came 1.8 s after its end, and half of them within 1.5 s.
-- The suite has a budget of 4 s for that slowest one. Time on a clock moves with the load of the
-  machine, so the budget shows only a page that falls behind.
-- **The window of silence can read too slow.** On the runner of 2026-12-28, the page chose `Steady`,
-  and each later window took about 0.16 s. The likely cause is that Chromium compiles the library
-  better only while it runs. Nobody tested that.
-- A machine that cannot keep up falls behind, and the panel of times says so.
-- **The panel tells the slowest syllable first**, since a person notices that one. It counts only
-  speech that the page could hear at once. What came while the model opened, or while the page heard
-  a recording, waited by no fault of the listener.
-
 **Each button does what its name says, and nothing more** (#1973). `Clear` empties the page, and
 the microphone goes on if it was on. `Listen` and `Open a recording` drop nothing, so what follows
 stands behind the text of the page, on a line of its own. The browser suite holds each of these.
@@ -829,12 +804,55 @@ to 16 of 18 came right.
 - The suite plays each syllable of one phrase at half its level. It holds the sound against the same
   part of the recording, with its length, its loudness and its ends.
 - Nobody listened to the sound of the card since then.
-- The suite sets the clock of the worker, so the phrases run at each pace, whatever the machine is.
-  At `Quick`, 77 of the 87 sounds came right, and none wrong. The microphone runs at the pace that
-  the page chose itself.
+- One mode sets the clock of the worker, so the machine looks slow, then quick, then slow again. The
+  page must follow it. Two other modes make the machine look quick. A recording must still take the
+  pace `Steady` there, and so must speech that waited for the model.
 - One mode clears the page while the microphone hears, then stops and goes on. It also clears a
   recording that the browser still reads. Another mode takes the model away while the browser asks
   the person for the microphone.
+
+## Pace of the page
+
+**The page asks the model at one of two paces, and live speech takes the one that the machine keeps
+up with.** The page times each whole window, and starts from one of silence. Three windows in a row
+of 0.3 s or less ask for the pace `Quick`, and three of more than 0.4 s ask for `Steady`. The table
+counts the 717 sounds of Figures, and the delays are of 2026-12-28:
+
+| Pace | Right | Marked | Wrong | Slowest delay | Nine in ten within | Middle delay |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 1.37 s | 1.03 s | 0.81 s |
+| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.65 s | 1.43 s | 1.06 s |
+
+- So the slower pace costs 0.25 s of delay for the middle syllable, and no sound. The delay is in
+  the time of the audio alone, as in Live speech.
+- Over the recordings, the model runs 302 times at the pace `Quick`, and 155 times at `Steady`. The
+  verb `drive` holds these two, the counts and the delays.
+- The browser also adds the time of the model. One phrase ran there at the pace `Steady`, on
+  2026-12-28. Its slowest syllable came 1.8 s after its end, and half of them within 1.5 s.
+- The suite has a budget of 4 s for that slowest one. Time on a clock moves with the load of the
+  machine, so the budget shows only a page that falls behind.
+- **The two bounds lie apart, so a machine of one speed keeps one pace.** Its times can vary by 14%
+  and move nothing, and `suites/test_paces.nim` holds that. A phone that gets warm goes to `Steady`,
+  and back once it is quick again. The three windows and both bounds are choices.
+- **A change of pace costs no sound.** On 2026-12-28, the recordings changed it each 3 s. They kept
+  593 sounds right where they began at `Quick`, and 595 where they began at `Steady`.
+- **A recording takes `Steady`, whatever the machine is.** Nobody waits for its next syllable, and
+  the model runs half as often, on windows a tenth longer. So a machine that keeps up with `Quick`
+  needs about 55% of the time, which is reckoned and not measured. The cost is that its first
+  syllable needs 0.48 s more of the audio.
+- **Live speech that waited takes `Steady` too**, until at most 0.5 s of it waits. It waits while
+  the model opens, or while the page hears a recording.
+- **The first window can read too slow.** On the runner of 2026-12-28, the page chose `Steady`, and
+  the later windows took 163 ms for each second of speech. A window grows with the first 5 s of
+  speech, so a whole one took about 0.2 s there. That is an estimate from the machine of this
+  delegate, where a whole one takes 0.49 s.
+- The cause is not known. On the machine of this delegate, the first window of 40 took 0.59 s, and
+  the third one 0.49 s, as each later one did. So the compiler of Chromium explains it only if it
+  takes longer on the runner.
+- A machine that cannot keep up falls behind, and the panel of times says so.
+- **The panel tells the slowest syllable first**, since a person notices that one. It counts only
+  speech that the page could hear at once. What came while the model opened, or while the page heard
+  a recording, waited by no fault of the listener.
 
 ## Tests
 
