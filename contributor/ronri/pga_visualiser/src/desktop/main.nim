@@ -718,6 +718,7 @@ type  #  Define options of command line, and state of each scripted drive.
     frame: int  ## Mark frame that step began.
     frames_act: int  ## Count frames that each act is given, as `Pace` last set them.
     is_met: bool  ## Tell whether step found what it names.
+    box_aimed: array[4, cfloat]  ## Keep where that stood as pointer was moved over it.
     is_right: bool  ## Tell whether held button is right one.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
     apart: seq[string]  ## Name what screen reader is told otherwise than log, by state.
@@ -4088,20 +4089,33 @@ func toSteps(script: string): seq[StepAlike] =
       )
 
 
-proc boxOfStep(step: StepAlike): Option[array[4, cfloat]] =
-  ## Find box that step clicks, among what frame before drew, from top left on.
-  var boxes: seq[array[4, float]]
+proc boxesNamed(step: StepAlike): seq[array[4, cfloat]] =
+  ## List each box that step can mean, among what frame before drew, from top left on.
   for line in ($gui.lookKept()).splitLines:
     let cells = line.split('\t')
     if step.act == ActAlike.Tick and cells[0] != "tick": continue
     if step.act != ActAlike.Tick and (cells[0] != "text" or cells[^1] != step.text): continue
-    boxes.add [
-      cells[1].parseFloat, cells[2].parseFloat, cells[3].parseFloat, cells[4].parseFloat
+    result.add [
+      cfloat(cells[1].parseFloat), cfloat(cells[2].parseFloat), cfloat(cells[3].parseFloat),
+      cfloat(cells[4].parseFloat),
     ]
-  boxes.sort(proc(a, b: array[4, float]): int = cmp((a[1], a[0]), (b[1], b[0])))
-  if step.index notin 0..boxes.high: return
-  let box = boxes[step.index]
-  some([cfloat(box[0]), cfloat(box[1]), cfloat(box[2]), cfloat(box[3])])
+  result.sort(proc(a, b: array[4, cfloat]): int = cmp((a[1], a[0]), (b[1], b[0])))
+
+
+proc boxOfStep(step: StepAlike): Option[array[4, cfloat]] =
+  ## Find box that step clicks.
+  let boxes = step.boxesNamed
+  if step.index in 0..boxes.high: some(boxes[step.index]) else: none(array[4, cfloat])
+
+
+proc followBox(step: StepAlike, aimed: array[4, cfloat]): array[4, cfloat] =
+  ## Find where box that pointer was aimed at stands now.
+  ##   Figure over row can take second line between aim and press, and then row stands lower.
+  result = aimed
+  var apart_least = Inf
+  for box in step.boxesNamed:
+    let apart = hypot(float(box[0] - aimed[0]), float(box[1] - aimed[1]))
+    if apart < apart_least: (result, apart_least) = (box, apart)
 
 
 proc stopKept(index: int): string =
@@ -4173,8 +4187,13 @@ proc driveAlike(
       if box.isSome: window.pointAt(box.get)
       else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
       drive.is_met = box.isSome
+      drive.box_aimed = box.get(default(array[4, cfloat]))
     of 2, 3:
-      if drive.is_met and step.act != ActAlike.Over: window.pushButton(is_down = phase == 2)
+      if drive.is_met and step.act != ActAlike.Over:
+        let box = step.followBox(drive.box_aimed)
+        if box != drive.box_aimed: window.pointAt(box)
+        drive.box_aimed = box
+        window.pushButton(is_down = phase == 2)
     of 5:
       if step.act != ActAlike.Over: window.pushAway()
     else: discard
