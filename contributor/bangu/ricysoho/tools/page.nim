@@ -5,6 +5,7 @@
 ##   |----------------|---------------------------------------------------------------------------|
 ##   | `fontFaces`    | lo stuzi pe ro lertai poi le tarmi cu vasru ke'a ku'o ta'i le sorcu       |
 ##   | `compiledPage` | le se fanva samtci pe le papri                                            |
+##   | `placePage`    | le cmene be le papri be'o .e le judri linji poi `koch name-pages` cusku   |
 ##   | `works`        | ro selfi'i poi lo stopapri be ke'a cu zvati `build/translations/`         |
 ##   | `builtPage`    | le papri poi selzba fi le calku .e le se dunda samtci                     |
 ##   | `writePage`    | zbasu ne'i `build/` gi'e ciska le judri .e le snina'u .e le ni barda      |
@@ -13,6 +14,11 @@
 ## ni'o le papri cu du le calku po'u `pages/tree.html`
 ##   .i ro sinxa pe le calku cu se basti to `CONTRIBUTOR.md, Pages and assets` toi
 ##   .i le tarmi be ro lojbo papri cu basti `@STYLE@` pu lo nu ro lertai cu basti lo sinxa
+##
+## ni'o `koch name-pages` cu cusku le cmene be le papri .e le linji poi gapru le stedu
+##   .i le liste be lo papri be'o pe `README.md` cu krasi ri
+##   .i se ki'u bo no prenu cu ciska ri
+##   .i jdima fa lo nu pa drata minde cu gunka ca ro nu zbasu
 ##
 ## ni'o ro lertai poi le tarmi cu punji ke'a basti pa sinxa
 ##   .i `koch fetch-assets` sabji le lertai ba lo nu cipra lo du'u lo snina'u cu mintu le sorcu pe
@@ -33,17 +39,22 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[base64, json, options, os, osproc, strutils, tables]
+import std/[base64, json, options, os, osproc, sequtils, strutils, tables]
 
 import ../src/browser/[captions, markup]
 import ../src/ricysoho/[style, terms]
 import ./[browser_compile, lines, translations]
 
 
-type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
-  name*: string  ## le cmene pe le batke
-  text*: string  ## le selci'a be le selfi'i
-  source*: string  ## le krasi be le selfi'i
+type  # le se dunda be le calku
+  Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
+    name*: string  ## le cmene pe le batke
+    text*: string  ## le selci'a be le selfi'i
+    source*: string  ## le krasi be le selfi'i
+
+  Place* = object  ## le stuzi be le papri be'o ne'i ro papri pe `delegations`
+    title*: string  ## le mulno cmene poi le liste be lo papri cu jarco ke'a
+    path*: string  ## le judri linji poi gapru le stedu ku'o ta'i `HTML`
 
 
 const  # lo stodi pe le zbasu be le papri
@@ -63,6 +74,8 @@ const  # lo stodi pe le zbasu be le papri
   TOKEN_WORD = "@WORD:"
     ## lo krasi be lo sinxa poi pa se cusku pe `captions.nim` cu basti ke'a
     ##   .i `@` fanmo le sinxa
+  TOKEN_TITLE = "@TITLE@"  ## le sinxa poi le cmene be le papri cu basti ke'a to `Place` toi
+  TOKEN_PATH = "@PATH@"  ## le sinxa poi le judri linji cu basti ke'a to `Place` toi
   TOKEN_STYLE = "@STYLE@"  ## le sinxa poi le tarmi be ro lojbo papri cu basti ke'a
   TOKEN_WORKS = "@WORKS@"  ## le sinxa poi ro selfi'i ta'i `JSON` cu basti ke'a
   TOKEN_SCRIPT = "@SCRIPT@"
@@ -123,6 +136,22 @@ proc fontFaces*(): Table[string, string] =
   for k in 0 ..< names.len: result[names[k]] = readFile(paths[k])
 
 
+proc placePage*(): Place =
+  ## cpedu le cmene be le papri be'o .e le judri linji fi `koch name-pages`
+  ##   .i `koch` cu cusku ci linji be ro papri be'o noi du le cmene .e le judri .e le judri linji
+  ##   .i le vi selgu'a cu ponse pa papri po'o
+  let
+    root = PATH_KOCH.parentDir
+    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+      " name-pages " & quoteShell(getCurrentDir().relativePath(root.absolutePath)) & " " &
+      quoteShell("--root:" & root))
+    lines = output.strip.splitLines.mapIt(it.strip)
+  if code != 0 or lines.len != 3 or lines.anyIt(it.len == 0):
+    raise newException(OSError, "`koch name-pages` cu bilga lo ka cusku ci linji .i ku'i cusku `" &
+        output.strip & "`")
+  Place(title: lines[0], path: lines[2])
+
+
 proc compiledPage*(): string =
   ## fanva le samtci pe le papri to `src/browser/tree_page.nim` toi gi'e dunda le selci'a pe ri
   if compileJs(PATH_ENTRY, PATH_COMPILED, [DEFINE_TIMED]) != 0:
@@ -154,18 +183,21 @@ proc worksJson(root: string): string =
   $nodes
 
 
-proc builtPage*(script: string, faces: Table[string, string]): string =
+proc builtPage*(script: string, faces: Table[string, string], place: Place): string =
   ## zbasu le papri le calku po'u `pages/tree.html`
-  ##   .i punji le tarmi .e lo lertai gi'e ba bo punji `script`
+  ##   .i punji `place` .e le tarmi .e lo lertai gi'e ba bo punji `script`
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "le samtci cu bilga lo ka vasru no famvla be le pagbu be le " &
         "papri be'o poi vasru le samtci")
   result = readFile(PATH_SHELL)
-  for token in [TOKEN_STYLE, TOKEN_WORKS, TOKEN_SCRIPT]:
+  for token in [TOKEN_TITLE, TOKEN_PATH, TOKEN_STYLE, TOKEN_WORKS, TOKEN_SCRIPT]:
     if result.count(token) != 1:
       raise newException(ValueError, "le calku cu bilga lo ka vasru `" & token & "` pa roi .i " &
           "ku'i vasru " & $result.count(token) & " roi")
-  result = result.replace(TOKEN_STYLE, STYLE_SHARED & STYLE_TREE)
+  result = result.multiReplace(
+    (TOKEN_TITLE, place.title.escaped), (TOKEN_PATH, place.path),
+    (TOKEN_STYLE, STYLE_SHARED & STYLE_TREE)
+  )
   for name in result.fontFacesAsked:
     result = result.replace(TOKEN_EMBED & name & "@",
         "data:" & mediaType(name) & ";base64," & encode(faces[name]))
@@ -184,7 +216,7 @@ proc builtPage*(script: string, faces: Table[string, string]): string =
 
 proc writePage*(): int =
   ## zbasu le papri ne'i `build/` gi'e ciska le judri .e le snina'u .e lo ni le papri cu barda
-  let page = builtPage(compiledPage(), fontFaces())
+  let page = builtPage(compiledPage(), fontFaces(), placePage())
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
   echo "le snina'u cu du `", page.digestText, "` .i le papri cu vasru ", $page.len, " me `byte`"

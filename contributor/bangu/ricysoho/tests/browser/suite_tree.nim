@@ -240,7 +240,6 @@ proc wordsOutside(): seq[cstring] {.importjs: """(function() {
     }
     found.push(node.textContent.replace(/\s+/g, ' ').trim());
   }
-  found.push(document.title);
   ['aria-label', 'placeholder', 'title'].forEach(function(name) {
     document.querySelectorAll('.page [' + name + ']').forEach(function(host) {
       found.push(host.getAttribute(name));
@@ -2012,6 +2011,18 @@ proc runSuite() {.async.} =
       "le sabji cu ralte le selci'a .e le tarmi vu'o pe le papri"
   byId("form-bars").click()
   ended "Text and form outlive new version of page"
+
+  # le stuzi be le papri
+  let
+    path = DOCUMENT.querySelector(cstring(".path nav"))
+    stedu = DOCUMENT.querySelector(cstring("h1"))
+    name = ($stedu.textContent.to(cstring)).split(": ")[0]
+  expectThat $DOCUMENT.title.to(cstring) == $path.textContent.to(cstring) & " › " & name,
+      "le cmene be le papri cu du le judri linji ce'o le cmene be le vi selgu'a .i ku'i du `" &
+      $DOCUMENT.title.to(cstring) & "`"
+  expectThat path.getBoundingClientRect().bottom.to(float) <=
+      stedu.getBoundingClientRect().top.to(float), "le judri linji cu gapru le stedu"
+  ended "Page gives its place among all pages, above its heading and as its title"
 
   # lo valsi poi se jarco
   await given(TEXT_REFUSED)
