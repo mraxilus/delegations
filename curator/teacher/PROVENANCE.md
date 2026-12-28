@@ -42,7 +42,7 @@ and then lets the compiler check each program that is left.
 - Rejected: fences around the lines of a part, which add a comment for each use.
 - **Cost:** the test compiles the rest, and runs none of it. A dead line that still compiles passes
   too, as a search path in `nim.cfg` that nobody uses.
-- **Cost:** the test takes 14 to 21 s for three parts, on the machine of Figures. Verified by hand,
+- **Cost:** the test takes 41 s for six parts, on the machine of Figures. Verified by hand, once,
   2026-12-28.
 
 ## Representation
@@ -302,6 +302,57 @@ Verified by the suite of the page, over 40 random picks. It holds the state afte
 each redo, the colours on the canvas, the figures, the keys and the focus. Nine errors were planted
 one at a time, and each one fails a suite. Verified by hand, 2026-12-28.
 
+## Poster
+
+**The page saves the picture as a large file, and plays on while it draws that file.** A poster has
+2,048 pixels to a side, which is four times the side of the sheet. It takes longer than a frame may.
+So the page gives the work to a `Worker` of the browser, and the terminal program shares it between
+the cores. `src/works/posters.nim` holds the poster for both.
+
+- **The work splits into parts that share nothing, and the sum of their counts is the poster.** Each
+  count is a whole number, so the sum is the same for each count of parts. Verified by
+  `test_posters.nim`, for 2, 3, 7 and 300 parts, in C and as a script.
+- **The `Worker` runs the script of the page itself**, from the text that the page holds. So both
+  sides are one program, and the page still loads no second file. The `Worker` ends with its poster.
+- **The page has one `Worker` and not one for each core.** More of them would end sooner. But each
+  one would hold the counts of a whole poster, and the page plays on in any case.
+- **The poster of the attractor shows one moment**, and the frame shows about eight at once. So its
+  lines are finer. Such a line gathers its light in fewer cells, and they reach the last level. The
+  mean level is 3.7, against 4.7 of a frame that stands still. Verified by hand, once, 2026-12-28.
+
+**The file reaches a person by one of two routes.** A page that stands alone in a browser clicks a
+link with `download`. The frame of claude.ai refuses such a link, and offers `downloads` of its
+host instead. The page asks for that as it opens. Where the host refuses it, the page shows no
+button, since the button could give nothing.
+
+- **The line under the acts says what came of it:** the name of the file, or that the browser cannot
+  save it. A person who declines the file of the host reads the first line again.
+- **Cost:** the link gives no sign of a download that failed. So the line says that the browser has
+  the file, and no more.
+- **Unverified:** the real host. The suite stands in for it, by the text of its contract, read on
+  2026-12-28.
+
+**The terminal program writes PPM**, which is a head and three bytes for each pixel. PNG needs a
+codec, and this project takes no dependency for one. The cost is a file of 12.6 MB, where the PNG
+of the page takes 0.1 to 3.1 MB. The pool of threads is that of `curator/knoller`.
+
+**The page kept its beat while the poster was drawn.** The time is from the press to the file, over
+three presses for each picture. The frames came 16.7 ms apart as before. One frame of the nine
+presses came late, after 33.4 ms. Verified by hand in Chromium 153, 2026-12-28.
+
+| Picture | Page | Program, 4 cores | Program, 1 core |
+| --- | ---: | ---: | ---: |
+| Attractor | 1,414 to 1,601 ms | 245 to 361 ms | 684 to 761 ms |
+| Julia set | 407 to 474 ms | 163 to 196 ms | 243 to 274 ms |
+| Lace | 504 to 559 ms | 130 to 160 ms | 144 to 186 ms |
+
+The two right columns are the lowest and the highest of nine runs of the whole program. That holds
+the first picture and the file too, which one core does in each case.
+
+Verified by `test_posters.nim`, `test_poster_terminal.nim` and the suite of the page in its three
+modes `poster…`. Nineteen errors were planted one at a time, and each one fails a suite. Verified by
+hand, 2026-12-28.
+
 ## Panel
 
 **The panel shows what a frame costs, in the form of two panels that exist.** The Architect asked
@@ -441,13 +492,13 @@ last test of `test_refusals.nim` runs the terminal program itself.
 
 ## Tallier
 
-**Both dependencies are projects of this repository:** `curator/tallier`, and `curator/crier` for
-the findings (Options). Atlas restores one clone from `atlas.lock`, and that clone holds both. So
-`atlas.config` names the folder of tallier, and `nim.cfg` names both. The licence is that of this
-repository.
+**Each dependency is a project of this repository:** `curator/tallier`, `curator/crier` for the
+findings (Options), and `curator/knoller` for its pool of threads (Poster). Atlas restores one clone
+from `atlas.lock`, and that clone holds all three. So `atlas.config` names the folder of tallier,
+and `nim.cfg` names each one. The licence is that of this repository.
 
-- **Cost:** the start hook of koch counts the later commits of tallier alone. A change to crier
-  shows to nobody, until the pin moves.
+- **Cost:** the start hook of koch counts the later commits of tallier alone. A change to crier or
+  knoller shows to nobody, until the pin moves.
 - Rejected: a clone for each package. It takes 115 MB more, and two commits of one repository can
   disagree.
 
