@@ -31,6 +31,12 @@ func amplify(wave: Wave): Wave =
   Wave(samples: wave.samples.mapIt(it * HEIGHT_BEST / top))
 
 
+proc readWave(path: string): Wave =
+  ## Read recording, and name its file where it is no such recording.
+  try: readFile(path).toWave
+  except ValueError: raise newException(ValueError, &"`{path}`: {getCurrentExceptionMsg()}")
+
+
 proc main(): int =
   ## Print slips of reading that fourth argument names, sentence by sentence.
   ##   First ones name library, model and list of its symbols.
@@ -46,17 +52,17 @@ proc main(): int =
     refuseSpeaker(paramStr(2))
     let
       recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
-      wave = readFile(paramStr(4)).toWave
     proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
       ## Give chances of one window through model.
     let
       sentences = PASSAGE.mapIt(it.text.toSaid)
       has_best = paramCount() >= 5
-    var reading = wave.hearBest(hear, sentences)
-    let said = sentences[reading.span].joinSaid
-    for i in 6..paramCount():
-      let splice = reading.splice(readFile(paramStr(i)).toWave, hear, said)
-      echo splice.toReport(i - 5, reading.span)
+      waves = toSeq(6..paramCount()).mapIt(it.paramStr.readWave)
+    var reading = paramStr(4).readWave.hearBest(hear, sentences)
+    if waves.len > 0:
+      stdout.write reading.spellRepeats  # Joined reading has no time for these.
+      let splices = reading.splice(waves, hear, sentences[reading.span].joinSaid)
+      stdout.write splices.toReport(reading.span)
     let take = reading.scores.toTake(sentences[reading.span])
     stdout.write reading.toReport(take)
     if has_best and take.isClear: writeFile(paramStr(5), reading.wave.amplify.toFile)

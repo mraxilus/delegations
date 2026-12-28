@@ -204,6 +204,12 @@ proc findRecogniser*(model: Model = Model.Taught): seq[string] =
   result[1] = path.get
 
 
+proc removeCopies*(directory: string) =
+  ## Remove copies of recordings that stopped runs left, since recording can be private.
+  ##   Each run has folder of its own; before version 0.1.1, each copy was file beside others.
+  for ending in ["", ".wav"]: removeLeft(directory, ending = ending)
+
+
 proc hear(
   program, file: string; models: openArray[Model]; outputs: seq[string] = @[];
   others: seq[string] = @[]
@@ -211,7 +217,7 @@ proc hear(
   ## Run program that hears one recording through each model, and give exit code of what failed.
   ##   Program writes each of `outputs`, and hears each of `others` too.
   ##   Where two hear, name of each stands before what it heard.
-  removeLeft(DIRECTORY_COPIES)  # Recording can be private.
+  removeCopies(DIRECTORY_COPIES)
   let recognisers = models.mapIt(it.findRecogniser)
   if recognisers.anyIt(it.len == 0): return 1
   let copies = DIRECTORY_COPIES / $getCurrentProcessId()  # Two runs share no folder.

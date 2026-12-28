@@ -59,15 +59,37 @@ func isWhole(said: seq[Said]; word: int; slips: seq[Slip]): bool =
     said[it.at].is_stressed.isSome)
 
 
-func toReport*(splice: Splice; count: int; span: Slice[int]): string =
-  ## Say what became of recording of few words, by its count, in reading of these sentences.
-  let words = PASSAGE[span].text.words
-  result = &"Recording {count} of few words: "
-  result.add(
-    if splice.taken.len == 0:
-      &"`{words[splice.words].join(\" \")}` is better in reading, so nothing of it is used."
-    else: &"`{words[splice.taken].join(\" \")}` now stands in reading."
-  )
+func spellRepeats*(reading: Reading): string =
+  ## Name words that were cut out of reading, since they are better at other time of it.
+  let words = PASSAGE[reading.span].text.words
+  for repeat in reading.repeats:
+    result.add &"  {repeat.time.spellTime}  `{words[repeat.words].join(\" \")}` is cut, since it " &
+      &"is better at {repeat.time_kept.spellTime}.\n"
+
+
+func toReport*(splices: openArray[Splice]; span: Slice[int]): string =
+  ## Say what became of each recording of few words, in reading of these sentences.
+  ##   Times are those of joined reading.
+  ##   Slip in recording says why its word is not taken, so speaker can read it once more.
+  let
+    sentences = PASSAGE[span].mapIt(it.text.toSaid)
+    said = sentences.joinSaid
+    words = PASSAGE[span].text.words
+  for i, splice in splices:
+    let taken = words[splice.taken].join(" ")
+    result.add &"Recording {i + 1} of few words: "
+    if splice.words.len == 0: result.add "holds no word of reading.\n"
+    elif splice.taken.len > 0:
+      var place, first = 0  # Finds sentence that holds first word that is taken.
+      while first + sentences[place][^1].word < splice.taken.a:
+        first += sentences[place][^1].word + 1
+        inc place
+      result.add &"`{taken}` now stands in {(span.a + place).spellPlace}, at " &
+        &"{splice.time.spellTime}" &
+        (if splice.weight > 0: ".\n" else: ", though old one was as good.\n")
+    elif splice.slips.len > 0: result.add "went wrong too, so nothing of it is used.\n"
+    else: result.add &"`{words[splice.words].join(\" \")}` is better in reading.\n"
+    for slip in splice.slips: result.add &"  {slip.explain(said, words)}\n"
 
 
 func toReport*(reading: Reading, take: Take): string =
@@ -81,10 +103,7 @@ func toReport*(reading: Reading, take: Take): string =
     sentences = PASSAGE[span].mapIt(it.text.toSaid)
     slips_stress = reading.scores.findSlipsStress(reading.stresses, sentences)
   result = &"File holds {span.spellSpan}.\n{take.share_clear.spellShare}.\n"
-  for repeat in reading.repeats:
-    let said = PASSAGE[span].text.words[repeat.words].join(" ")
-    result.add &"  {repeat.time.spellTime}  `{said}` is cut, since it is better at " &
-      &"{repeat.time_kept.spellTime}.\n"
+  result.add reading.spellRepeats
 
   # Name slips under sentence of each.
   var count, count_stress = 0  # Count sentences to read again, and words with wrong stress.
