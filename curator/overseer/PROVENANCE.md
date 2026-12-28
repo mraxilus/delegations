@@ -3097,35 +3097,51 @@ to compile a project that nothing touched is runner time for no information.
 
 ## Project runner
 
-**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, for three projects
-at once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
+**`testament --nim:<absolute> pattern <file>` for each test file of each project, four files at
+once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
 absolute, because testament resolves `--nim` against its working directory. A failure is a finding
-at the `tests` directory of the project, and it echoes the exit code.
+at the file, and it echoes the exit code.
 
-- One project alone streams what it prints. Of several, each one prints a line as it starts, and all
-  of its output as it ends (`runCaptured`, Costs of probes). So the order of output varies from run
-  to run, and the findings keep the order of the projects.
-- Rejected: the output of every project once all ended. A run that a time limit stops then shows
-  nothing.
+- Each file prints a line as it starts, and all of its output as it ends (`runCaptured`, Costs of
+  probes). So the order of output varies from run to run. The findings keep the order of the
+  projects, then of the files.
+- Rejected: the output of every file once all ended. A run that a time limit stops then shows
+  nothing. Cost: such a run still shows no output of the files that ran.
 - Cost: a signal that stops koch stops no testament. So each one that runs goes on to its end, and
-  a second run can meet it in the same `testresults/` and `nimcache/`.
-- The project with the most bytes of tests starts first, so a long one seldom runs alone at the end.
-  Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament never runs.
-- The suites of six projects took 252 s in turn, 147 s two at once and 127 s three at once. Those
-  are single runs, warm, on 4 cores, 2026-12-27. The longest project, knoller, took 120 s of the
-  last one, so a fourth at once gains little.
-- Cost: each project takes longer than alone, knower most, with 50 s in place of 35 s.
+  a second run can meet it in the same `nimcache/`.
+- The runs of one project share `testresults/pattern.json` alone, and nobody reads it.
+- The files of the project with the most bytes of tests start first, so a long one seldom runs alone
+  at the end. Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament
+  never runs.
+- **One file can build what the other files of its project link, and then it runs before them**
+  (`LUT_FIRST_BY_PROJECT`). Each file of `dance_ontology` that links its engine builds it where it
+  is absent. Four at once on a fresh checkout cloned it into one folder, and two of them failed,
+  2026-12-28. Cost: the files of other projects wait for that file too.
+- Where the project lacks the file that its row names, its files run in turn. So a rename there
+  breaks nothing, and costs time until the row follows.
+- Cost: two files that write to one path break each other, and nothing checks for it. Each project
+  with two files or more ran with four at once on 2026-12-28, and only `dance_ontology` broke.
 
+Each row is one run of the tests of one project, warm, on a container of four cores, 2026-12-28.
+
+| Project | Files | In turn | Four at once | Its longest file |
+| --- | ---: | ---: | ---: | ---: |
+| `dance_ontology` | 9 | 428 s | 249 s | 249 s |
+| `curator/tallier` | 9 | 268 s | 115 s | 115 s |
+| `pga_benchmark` | 4 | 170 s | 59 s | 59 s |
+| `curator/teacher` | 8 | 55 s | 30 s | 28 s |
+
+- `dance_ontology` ran three at once in that row, and the other three projects ran four.
+- Four files of `pga_benchmark` took 2.6 GB at once, the most of any project. The runner of GitHub
+  holds 16 GB.
+- `ricysoho`, `pga_visualiser`, `rickuhi`, `rictadni` and `tsicrepu` gain little, since one file of
+  each takes most of its time. `curator/wayfarer` and `glazier` take seconds either way.
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
 passing and a failing fixture, driven through real testament.
 
-- Cost: the stubs of one project run one by one. A project in another language needs its own runner
-  arm.
-- Rejected: one testament for each stub, four at a time. It took `dance_ontology` without
-  `trigid` from 52 s to 17 s, measured 2026-09-24 on the Figures machine. But concurrent runs
-  share `testresults/` and interleave their output, and the slowest stub bounds each project.
+- Cost: a project in another language needs its own runner arm.
 
 ## System packages
 
@@ -3254,8 +3270,7 @@ The stub leaves out `-d:nimUnittestAbortOnError:on`, so every failure shows in o
   a compile and run of the joined program takes about 78 s, against about 231 s for each suite in
   turn (Figures).
 - Rejected: one testament for each suite, four at a time. Warm on four cores, it takes about 63 s,
-  so it saves about 15 s (Figures). But concurrent runs share `testresults/` and interleave their
-  output, as one testament for each stub does (Project runner).
+  so it saves about 15 s (Figures). That is one compile of the standard library for each suite.
 - Rejected: the `joinable` megatest of testament. `pattern` never reads that key, and
   `testament all` reports "output different" for passing `std/unittest` suites.
 - Rejected: `-d:nimBetterRun`, which skips a compile whose inputs did not change. The import
