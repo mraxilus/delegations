@@ -44,7 +44,10 @@ const  # Number sources of factors, and bound coefficient below which term vanis
   SOURCE_M = 0  ## Name source of first operand.
   SOURCE_N = 1  ## Name source of second operand.
   INDEX_WHOLE = -1  ## Mark index that reads source whole, as scalar.
-  TOLERANCE_COEFFICIENT = 1e-12  ## Bound coefficient below which combined term vanishes.
+  TOLERANCE_COEFFICIENT = 1e-12
+    ## Bound coefficient below which combined term vanishes.
+    ##   Each term starts from 1 or sign of table, so every sum is whole, and any bound under 1
+    ##     serves.
 
 
 
