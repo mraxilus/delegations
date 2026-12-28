@@ -162,6 +162,25 @@ suite "Internal: Listening":
           check samples.heardLive(proc (): int = state.rand(1..most), pace).toNif == leaves.toNif
 
 
+  test "Speech gives leaves of whole speech too where pace changes between its parts":
+    var state = initRand(0)
+    for words in speechesRandom(SPEECHES):
+      let samples = words.heardsSpoken.toSamples
+      for _ in 1..PARTS:
+        let most = state.sample([1_000, PARTS_MOST])
+        var
+          listener = Listener()
+          leaves: seq[Leaf]
+          at = 0
+        while at < samples.len:
+          let next = min(samples.len, at + state.rand(1..most))
+          listener.pace = state.sample([Pace.Quick, Pace.Steady])
+          leaves.add listener.listen(samples.toOpenArray(at, next - 1), hear)
+          at = next
+        leaves.add listener.finish(hear)
+        check leaves.toNif == samples.heardWhole.toNif
+
+
   test "Steady pace hears half as often":
     let samples = "la,lojban.mi,klama,le,zarci".toHeards.toSamples
     var counts: array[Pace, int]
