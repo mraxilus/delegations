@@ -1,5 +1,5 @@
-<!-- Home page that `src/homes.nim` fills: tokens for language, title, search text, body and one
-     embed for each font face.
+<!-- Home page that `src/homes.nim` fills: tokens for language, title, search text, body, colours
+     of each look (`src/colours.nim`) and one embed for each font face.
      Look is that of print shop: plain ground, picture as plate, and caption below it (#2008).
      Each plate has ratio of 8 to 5 and ground of its domain, which stays in light and in dark.
        So one drawing serves both, and domain reads by its colour before its name does.
@@ -24,8 +24,8 @@
 
 :root {
   color-scheme: light;
-  --bg: #ffffff; --ink: #15191f; --ink-2: #454d58; --muted: #626b77; --rule: #dde1e6;
-  --bare: #e9ecf0; --edge: rgb(0 0 0 / 0.08); --link: #1d5fa8;
+  @COLOURS_LIGHT@
+  --edge: rgb(0 0 0 / 0.08);
   --serif: "Noto Serif", Georgia, serif;
   --sans: "Noto Sans", system-ui, sans-serif;
   --mono: "Commit Mono", ui-monospace, monospace;
@@ -33,14 +33,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #111418; --ink: #eceff3; --ink-2: #b9c1cb; --muted: #929ca8; --rule: #2b313a;
-    --bare: #1d2229; --edge: rgb(255 255 255 / 0.10); --link: #7db3f0;
+    @COLOURS_DARK@
+    --edge: rgb(255 255 255 / 0.10);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111418; --ink: #eceff3; --ink-2: #b9c1cb; --muted: #929ca8; --rule: #2b313a;
-  --bare: #1d2229; --edge: rgb(255 255 255 / 0.10); --link: #7db3f0;
+  @COLOURS_DARK@
+  --edge: rgb(255 255 255 / 0.10);
 }
 
 * { box-sizing: border-box; min-width: 0; }

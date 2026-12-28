@@ -18,6 +18,7 @@
 ##   Picture goes into page as `img` with its file as data, never as markup of page itself.
 ##     So it runs no script, and its names meet those of no other picture.
 ##     Cost: it takes no colour or font face of page, so it holds no text and its own ground.
+##     Ground is that of its domain (`colours.nim`), so page that shows other one is not built.
 ##   Check holds each address that record of project links to tables of all projects (`checkHomes`).
 ##     So page that no table names is finding, where some record links it.
 ##     Both forms of address name one page, so they compare by identifier (`identity`).
@@ -38,7 +39,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[base64, intsets, json, options, os, sequtils, strutils, tables, unicode]
-import ./[domains, findings, font_files, kinds, layout, markdown, prose_own]
+import ./[colours, domains, findings, font_files, kinds, layout, markdown, prose_own]
 
 
 type  #  Define published pages, and words that builder itself shows.
@@ -308,9 +309,14 @@ func plain*(cell: string): string =
     inc i
 
 
+func nameFolder(directory: string): string =
+  ## Read folder of group that project stands in: that of its domain, or `curator`.
+  directory.split('/')[^2]
+
+
 func nameDomain(directory: string): string =
   ## Read name of group that project stands in, with capital letter, as `Síncopa`.
-  let folder = directory.split('/')[^2]
+  let folder = directory.nameFolder
   for domain in DOMAINS:
     if domain.folder == folder: return domain.name.capitalize
   folder.capitalize
@@ -480,6 +486,8 @@ func language(directory: string): Language =
 func filled(language: Language; title, search, body: string): string =
   ## Fill page but its font faces.
   TEMPLATE.multiReplace(
+    ("@COLOURS_DARK@", STYLES[Theme.Dark]),
+    ("@COLOURS_LIGHT@", STYLES[Theme.Light]),
     ("@LANGUAGE@", $language),
     ("@TITLE@", title.escaped),
     ("@SEARCH@", search.escaped),
@@ -570,6 +578,12 @@ proc drawn(page: Page, root: string): Page =
   if kind.len > 0: result.drawing = "data:" & kind & ";base64," & path.readFile.encode
 
 
+func markup(drawing: string): string =
+  ## Read file of picture back from address of `img`; empty where address holds none.
+  let comma = drawing.find(',')
+  if comma >= 0: result = drawing[comma+1 .. ^1].decode
+
+
 proc held*(paths: openArray[string]): IntSet =
   ## Read characters that every font face at paths holds.
   for k, path in paths:
@@ -618,7 +632,7 @@ proc buildHome*(
       help = "build none, until project publishes second page",
     )])
 
-  # Refuse row that page would show with hole or with letter of other font face.
+  # Refuse row that page would show with hole, with letter of other font face or on other ground.
   var faces: seq[string]
   for file in FACES:
     let path = serve(file)
@@ -634,6 +648,18 @@ proc buildHome*(
         page.path, page.line, Check.RowPage,
         "Picture of page is file of kind that page can show; got `" & page.picture & "`.",
         help = "write path from folder of file that holds row, to file in `.svg`",
+      )
+      continue
+    let
+      folder = (if directory.len > 0: directory else: page.path.parentDir).nameFolder
+      ground = folder.ground
+    if page.picture.endsWith(".svg") and ground notin page.drawing.markup.toLowerAscii:
+      result.found.add finding(
+        page.path, page.line, Check.RowPage,
+        "Picture of page stands on ground of its domain, `" & ground & "`; got none in `" &
+          page.picture & "`.",
+        help = "take five colours of `" & folder & "` from table in GUIDE.md, How to build home " &
+          "pages",
       )
   if directory.len > 0: result.found.add shown.checkRows
   if result.found.len > 0: return

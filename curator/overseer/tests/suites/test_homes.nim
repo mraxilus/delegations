@@ -4,7 +4,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[base64, intsets, json, options, os, sequtils, strutils, tempfiles, unittest]
-import ../../src/[domains, findings, homes, layout]
+import ../../src/[colours, domains, findings, homes, layout]
 import ./fixtures
 
 
@@ -223,6 +223,15 @@ suite "Pages":
     check "<nav>" notin DIRECTORY.pageProject(TABLE.pages(README), "", "0123abcd", "2026-12-28")
 
 
+  test "page takes its colours of each look from their rule, and dark ones for each way to ask":
+    let
+      page = DIRECTORY.pageProject(TABLE.pages(README), OLD, "0123abcd", "2026-12-28")
+      whole = treeWith(TABLE).groups.pageRepository("0123abcd", "2026-12-28")
+    for built in [page, whole]:
+      check built.count(STYLES[Theme.Light]) == 1 and built.count(STYLES[Theme.Dark]) == 2
+      check built.find(STYLES[Theme.Light]) < built.find("prefers-color-scheme: dark")
+
+
   test "text of row opens no markup, closes no attribute and names no token, wherever it stands":
     var pages = TABLE.pages(README)
     for i in 0..pages.high:
@@ -292,6 +301,7 @@ suite "Pages":
       outside = createTempDir("overseer_", "_films")
       drawn = TABLE.replace(HOME & ")", HOME & ") ![](pages/viewer.svg)")
       film = "| [Steps](" & HOME & "2) ![](steps.png) | film | steps |"
+      drawing = "<svg><rect fill=\"" & "ronri".ground & "\"/><script></script></svg>"
     defer:
       removeDir(root)
       removeDir(outside)
@@ -302,7 +312,7 @@ suite "Pages":
     check drawn.replace("![](pages/viewer.svg)", "![][gone]").pages(README)[0].picture == ""
     check drawn.pages(README).mapIt(it.title) == @["Viewer", "Old *form*"]
     createDir(root / DIRECTORY / "pages")
-    writeFile(root / DIRECTORY / "pages/viewer.svg", "<svg><script></script></svg>")
+    writeFile(root / DIRECTORY / "pages/viewer.svg", drawing)
     writeFile(outside / "steps.png", "png")
 
     proc built(directory, readme: string; extra: openArray[Page]): (string, seq[Finding]) =
@@ -315,7 +325,7 @@ suite "Pages":
 
     # Picture stands as data of image, so its markup is none of page, and card without one is bare.
     let
-      viewer = "src=\"data:image/svg+xml;base64," & "<svg><script></script></svg>".encode & "\">"
+      viewer = "src=\"data:image/svg+xml;base64," & drawing.encode & "\">"
       page = built(DIRECTORY, drawn, film.pages(outside / "films.md"))[0].readFile
       whole = built("", drawn, @[])[0].readFile
     check "</div><img class=\"plate\" alt=\"\"" in page and page.count(viewer) == 1
@@ -328,6 +338,23 @@ suite "Pages":
       checkpoint name
       let (path, found) = built(DIRECTORY, drawn.replace("pages/viewer.svg", name), @[])
       check path == "" and found.mapIt(it.rule) == @["koch.page-row"] and name in found[0].message
+
+    # Refuse picture on ground of other domain, or on none, on page of project and of repository.
+    for fill in ["bangu".ground, ""]:
+      checkpoint fill
+      writeFile(root / DIRECTORY / "pages/viewer.svg", drawing.replace("ronri".ground, fill))
+      for directory in [DIRECTORY, ""]:
+        let (path, found) = built(directory, drawn, @[])
+        check path == "" and found.mapIt(it.rule) == @["koch.page-row"]
+        check "ronri".ground in found[0].message and "`ronri`" in found[0].help
+
+    # Row outside repository belongs to project that shows it, so its picture takes same ground.
+    writeFile(root / DIRECTORY / "pages/viewer.svg", drawing)
+    for (fill, count) in [("ronri".ground, 0), ("bangu".ground, 1)]:
+      checkpoint fill
+      writeFile(outside / "steps.svg", drawing.replace("ronri".ground, fill))
+      let rows = film.replace(".png", ".svg").pages(outside / "films.md")
+      check built(DIRECTORY, drawn, rows)[1].len == count
 
 
   test "check names picture that row gives and project lacks":
