@@ -7,6 +7,8 @@
 ##   It counts turn as small board does (`registers`), so same scale serves.
 ##   It counts pull by 0.732 thousandths of weight, where packet counts by half of 0.977.
 ##     So its counts are made larger by half, and pull past 16 weights stands at end of range.
+##   Its axes are left-handed (`DocID025715`, Figure 1), and all else here is right-handed.
+##     So `y` of both instruments is turned over, or each turn would count other way round.
 
 {.experimental: "strictFuncs".}
 
@@ -34,8 +36,15 @@ const  #  Read counts.
   SCALE_PULL = STEP_PULL / (RANGE_PULL / 32768.0)  ## Turn count of chip into one of packet.
 
 
+func turnedOver(count: int16): int16 =
+  ## Read count along axis that points other way; end of range stays end of range.
+  if count == int16.low: int16.high else: -count
+
+
 func toReading*(turn, pull: array[BYTES_AXES, uint8]): Reading =
-  ## Read both instruments off bytes of chip.
+  ## Read both instruments off bytes of chip, along axes that are right-handed.
   for k in 0..2:
     result.turn[k] = toCount(turn[2*k], turn[2*k+1]).scaled(SCALE_TURN)
     result.pull[k] = toCount(pull[2*k], pull[2*k+1]).scaled(SCALE_PULL)
+  result.turn[1] = result.turn[1].turnedOver
+  result.pull[1] = result.pull[1].turnedOver
