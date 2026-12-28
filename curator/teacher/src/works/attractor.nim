@@ -37,13 +37,14 @@ const  #  Fix points, drift and glow.
     ##   Cost: about as long as 32 frames without their shading, once, as program starts.
   WIDTH = 16  ## Count numbers of wide point, as value of algebra with 16 bases holds them.
 
-# Validate count of points within project scope.
-#   Implementation allows any count from 1 up to memory of machine.
-#   Upper limit is choice of scope: frame of 20,000 points already takes over half of its budget.
-#   Lift either limit here alone; no test reads it.
+# Validate count of points within range that is safe on every machine.
+#   Implementation allows any count from 1 up to memory of machine, but for one form.
+#   Upper limit comes from `Form.Copied`: it puts whole list on stack, i.e. 48 bytes for each point.
+#     Stack of 8 MB, as Linux gives it, ends near 170,000 points.
+#   Lift it once that form keeps its copy on heap, and `test_works_ends.nim` with it.
 static:
-  doAssert POINTS_LIVE in 1..200_000,
-    &"Count of points should be in range 1..200000; got `{POINTS_LIVE}`."
+  doAssert POINTS_LIVE in 1..100_000,
+    &"Count of points should be in range 1..100000; got `{POINTS_LIVE}`."
 
 
 type  #  Define attractor and its parts.

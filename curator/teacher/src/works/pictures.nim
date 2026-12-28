@@ -22,13 +22,15 @@ const  #  Fix size of sheet, and count of levels.
   LEVELS_MAX* = 256  ## Count levels that cell can take, i.e. every value of `uint8`.
   HALF* = SIDE div 2  ## Count cells from middle of sheet to its edge.
 
-# Validate side of sheet within project scope.
+# Validate side of sheet within range that is safe on every machine.
 #   Implementation allows each even side from 32 up; lace has no room for its start below that.
 #     Its walk is centred, so odd side would leave one row out.
-#   Upper limit is choice of scope: frame costs grow with square of side, and budget is 8.3 ms.
-#   Lift upper limit here alone; `lace.nim` derives its steps from side.
+#   Upper limit comes from `Form.Copied` of lace: it puts whole grid on stack twice, i.e. 2 bytes
+#       for each cell.
+#     Stack of 8 MB, as Linux gives it, ends at side of 2,048.
+#   Lift it once that form keeps its copy on heap, and `test_works_ends.nim` with it.
 static:
-  doAssert SIDE in 32..2048, &"Side of sheet should be in range 32..2048; got `{SIDE}`."
+  doAssert SIDE in 32..1024, &"Side of sheet should be in range 32..1024; got `{SIDE}`."
   doAssert SIDE mod 2 == 0, &"Side of sheet should be even; got `{SIDE}`."
 
 
