@@ -12,6 +12,7 @@
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
 ##     Order means nothing between two settings, and only values stand there, never steps.
 ##     Setting that file lacks has its first value, so file gives same state at each read.
+##     It is not in `chosen` then, so page can put value there that browser gives, as language.
 ##     Change by any medium rewrites one value where it stands, so comments of person stay.
 ##   `flip` gives next value of short list, so that one key can turn it on and off.
 ##   Step stops at last amount, and step that changes nothing says between which amounts it goes.
@@ -48,8 +49,9 @@ type  #  Define what table says of setting, and state of all of them.
     unit*: string
     first*: string  ## Hold value of new person.
 
-  Settings*[A] = object  ## Define value of each setting, as its text without marks.
-    values*: array[A, string]
+  Settings*[A] = object  ## Define value of each setting, and which ones person chose.
+    values*: array[A, string]  ## Hold each value as its text, without marks.
+    chosen*: set[A]  ## Name settings that file or act gave value; page can work each other one out.
 
 
 const  #  Name values that many settings share, and bound amounts.
@@ -178,7 +180,9 @@ func ran*[A: enum](
   mixin described
   result.state = settings
   let read = act.described.toValue(settings.values[act], parts[0])
-  if read.value.isSome: result.state.values[act] = read.value.get
+  if read.value.isSome:
+    result.state.values[act] = read.value.get
+    result.state.chosen.incl act
   else: result.problem = some(read.problem)
 
 
@@ -260,6 +264,7 @@ func readSettings*[A: enum](
   for act in A:
     if act notin read.broken and not read.acts.anyIt(it.act == act):
       result.settings.values[act] = act.described.first
+      result.settings.chosen.excl act
 
   # Take each value; step would give other state at each read.
   for told in read.acts:
@@ -276,9 +281,11 @@ func readSettings*[A: enum](
 
 
 func withSettings*[A: enum](text, root: string, before, after: Settings[A]): string =
-  ## Write each value that changed since page read file, and keep every other byte.
+  ## Write each value that changed or was chosen since page read file, and keep every other byte.
   ##   So node that person left broken stays as it is, until its own setting changes.
+  ##   Value that page worked out stays out of file, until person chooses it.
+  ##   Cost: undo of first choice writes value that stood before, so file holds it from then on.
   result = text
   for act in A:
-    if before.values[act] != after.values[act]:
+    if before.values[act] != after.values[act] or act in after.chosen - before.chosen:
       result = result.withAct(root, $act, [after.part(act)])

@@ -120,7 +120,8 @@ proc pending(setting: Setting): Option[Part] =
   for row in ROWS:
     if row.setting != some(setting) or row.part.isNone: continue
     let outcome = TALK.state.ran(setting, [row.part.get])
-    if outcome.problem.isNone and outcome.state.settings != TALK.state.settings: return row.part
+    if outcome.problem.isNone and outcome.state.settings.values != TALK.state.settings.values:
+      return row.part
 
 
 proc nodeTold(topic: Topic): JsObject = byId(cstring("topic-" & topic.join("-")))
