@@ -21,19 +21,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils]
-import ./[conversions {.all.}, reports, rules, targets {.all.}, tokens]
-
-
-type Prefix = object  ## Define dotted `to<Target>` call of compound argument.
-  line: int  ## Locate `.` by zero-based line.
-  first: int  ## Locate group's `(` by byte offset.
-  after: int  ## Bound call by byte offset after its `)`, or after name where it takes none.
-  shaped: string  ## Spell call as prefix call; empty where fixer reaches none.
-  got: string  ## Quote call as written.
-
-
-const PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose spans hold none.
+import std/[options, strutils]
+import ./[conversions {.all.}, nests, reports, rules, targets {.all.}, tokens]
 
 
 func isCompound(
@@ -47,7 +36,7 @@ func isCompound(
   not tokens.isPlain(partners, a, b, source)
 
 
-func prefixes(source: string): seq[Prefix] =
+func prefixes(source: string): seq[Call] =
   ## Find each `to<Target>` call glued by dot after group holding compound argument.
   ##   Find its rewrite too where fixer reaches it.
   let
@@ -81,7 +70,7 @@ func prefixes(source: string): seq[Prefix] =
       is_glued = o < tokens.len and tokens[o].first == name.after
       opening = if is_glued: tokens[o].spelling(source) else: ""
       is_command = tokens.isArgumentCommand(o, source)
-    var prefix = Prefix(line: t.line, first: tokens[first].first, after: name.after)
+    var prefix = Call(line: t.line, first: tokens[first].first, after: name.after)
     if opening == "(" and partners[o] > o:
       prefix.after = tokens[partners[o]].after
       let arguments = source[tokens[o].after ..< tokens[partners[o]].first]
@@ -112,22 +101,5 @@ func checkPrefixes*(path, source: string): seq[Report] =
 
 
 func fixPrefixes*(path, source: string): Fix =
-  ## Write each call check reports as prefix call, where fixer reaches it.
-  ##   Call whose span holds another waits for next pass.
-  ##     So inner one is written first, and its text carries outward.
-  result.source = source
-  for pass in 1 .. PASSES_MAX:
-    let found = result.source.prefixes.filterIt(it.shaped.len > 0)
-    if found.len == 0: break
-    var
-      shaped = result.source
-      step: Fix
-    for prefix in found.sortedByIt(-it.first):
-      if found.anyIt(it.first >= prefix.first and it.after <= prefix.after and
-          it.after - it.first < prefix.after - prefix.first):
-        continue
-      shaped = shaped[0 ..< prefix.first] & prefix.shaped & shaped[prefix.after .. ^1]
-      step.fixed.add initReport(path, prefix.line + 1, Rule.PrefixConversion)
-    step.source = shaped
-    step.fixed.reverse
-    result = result.chain(step)
+  ## Write each call check reports as prefix call, where fixer reaches it, inner one first.
+  fixNested(path, source, Rule.PrefixConversion, prefixes)

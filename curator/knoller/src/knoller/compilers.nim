@@ -1,7 +1,7 @@
 ## Obtain compiler serving pin, fetching or building one when machine has none.
 ##   Every project pins its own compiler and one machine has one `nim` on PATH.
 ##     So one command over files of two pins would read one of them with wrong compiler.
-##     Resolution removes that: PATH when it already serves, else cache, else fetch.
+##     `fetchBin` removes that: PATH when it already serves, else cache, else fetch.
 ##   Compiler is what `nim --version` says (`compilerAt`), never `NimVersion` caller was built
 ##       with.
 ##     Prebuilt binary and newer `nim` on PATH would otherwise disagree silently.
@@ -18,11 +18,11 @@
 ##     Wrong tarball is not toolchain.
 ##     Half-built tree carries bootstrap `bin/nim` answering with another commit entirely.
 ##       Build therefore lands beside destination and moves in once finished.
-##   Caller holds one `Toolchains`, which resolves each pin once however many files or projects
+##   Caller holds one `Toolchains`, which fetches each pin once however many files or projects
 ##       share it.
 ##     `Toolchains` holds failure too, so pin nothing serves costs one try.
 ##     Suites of koch, semantic pass of overseer and prover of each pin (`proofs.nim`) all read it.
-##   Everything resolution prints goes to stderr (`runAside`).
+##   Everything fetch prints goes to stderr (`runAside`).
 ##     That is its own line, and output of curl, tar, git and build, streamed line by line.
 ##     Stdout of caller holds its own product alone, such as report of `koch fix`.
 ##     Rejected: runner of `curator/overseer`, which streams to stdout, since output of verb it
@@ -79,7 +79,7 @@ type  #  Define compiler, and toolchain that serves each pin.
     commit*: string  ## Hold Git hash it reports; empty when it reports none.
 
   Toolchains* = object
-    ## Define toolchain serving each pin asked so far, each resolved once (`binFor`).
+    ## Define toolchain serving each pin asked so far, each fetched once (`fetchBin`).
     root*: string  ## Cache toolchains live under.
     running: Option[Compiler]  ## Cache compiler on PATH, read where first pin asks.
     bins: Table[string, Option[string]]
@@ -266,8 +266,8 @@ proc buildSource(pin, directory: string) =
   moveIn(work, directory, pin)
 
 
-proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
-  ## Read `bin` of toolchain serving pin, fetching or building it when absent.
+proc fetchBin*(pin: string, running: Compiler, root: string): Option[string] =
+  ## Fetch `bin` of toolchain serving pin: PATH where it serves, cache next, else download or build.
   ##   `none` is failure; `some("")` names compiler on PATH.
   ##     CI installs that compiler per job, and so always takes first branch.
   ##   Two outcomes stay apart, since empty string means PATH everywhere else here.
@@ -297,15 +297,20 @@ proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
 proc initToolchains*(
   root: string = rootCache(getEnv(KEY_CACHE)), running = none(Compiler)
 ): Toolchains =
-  ## Construct toolchains of none resolved yet, under cache `root`.
+  ## Construct toolchains of none fetched yet, under cache `root`.
   ##   Compiler on PATH is read where first pin asks, unless `running` names it.
   Toolchains(root: root, running: running)
 
 
-proc binFor*(toolchains: var Toolchains, pin: string): Option[string] =
-  ## Read `bin` of toolchain serving pin, resolving it on first ask alone.
+proc fetchBin*(toolchains: var Toolchains, pin: string): Option[string] =
+  ## Fetch `bin` of toolchain serving pin on first ask alone, which can take minutes.
   ##   `some("")` names PATH, and `none` failure, which no later ask tries again.
   if pin notin toolchains.bins:
     if toolchains.running.isNone: toolchains.running = some(compilerRunning())
-    toolchains.bins[pin] = resolve(pin, toolchains.running.get, toolchains.root)
+    toolchains.bins[pin] = fetchBin(pin, toolchains.running.get, toolchains.root)
   toolchains.bins[pin]
+
+
+proc binFor*(toolchains: var Toolchains, pin: string): Option[string] = toolchains.fetchBin(pin)
+  ## Forward to `fetchBin` for `curator/overseer`, which calls this name still.
+  ##   TODO: Remove with last call of overseer (#1983).
