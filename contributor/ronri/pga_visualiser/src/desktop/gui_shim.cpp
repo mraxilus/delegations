@@ -1420,6 +1420,7 @@ static int placeLeft(int way) {
   const int gone = placeOfId(stops_kept, id_kept);
   int nearest = -1, from = -1;
   for (int at = 0; at < stops_kept.Size && gone >= 0; ++at) {
+    if (!stops_kept[at].is_stop) continue;
     const int place = placeOf(stops_kept, at), stands = placeOfId(stops, stops_kept[at].id);
     if (stands < 0 || (way > 0 ? place >= gone : place <= gone)) continue;
     if (nearest < 0 || (way > 0 ? place > nearest : place < nearest))
@@ -1483,7 +1484,12 @@ void guiFrameBegin(float scale) {
         !ImGui::IsAnyMouseDown())
       io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
   }
+  // Dear ImGui hands keyboard on to last control of another window once its own is shut. So let go
+  //   of it, and Tab goes on from where control stood (`placeLeft`).
+  ImGuiContext& g = *ImGui::GetCurrentContext();
+  const bool is_shut = g.NavWindow != nullptr && !g.NavWindow->Active;
   ImGui::NewFrame();
+  if (is_shut) g.NavId = 0;
   stops.resize(0);
   if (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2)) {
     is_view_ringed = false;

@@ -31,7 +31,7 @@ function leaveField(field: HTMLInputElement) {
 
 // Hand keys back to view once pointer has pressed control, as window does.
 //   Browser leaves focus on pressed button, which would hold every key of view from there on.
-//     Tab still sets out from that button, since browser remembers where focus last was.
+//     Tab still sets out from that button (`resumeLeft`).
 //   Click that key makes counts none (`detail` 0), so control that Tab reached keeps focus.
 //   Field keeps focus too, to be typed into, and list until choice in it is made.
 let is_pointed = false; // Whether pointer, not key, touched page last.
@@ -45,6 +45,39 @@ window.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   if (is_pointed && e.target instanceof HTMLSelectElement) e.target.blur();
 });
+
+// **Tab goes on from pressed control, or from where it stood.** Browser would set out from inside
+//   it, so Tab with shift would land on it again, and from start of row that its press built anew.
+//   Window goes on from nearest control before it that still stands, and back from nearest one
+//   after it (`placeLeft` of its shim). So page gives that one focus, and browser moves on from it.
+let controls_left: Dropped[] = []; // Every control as press found it, in order that Tab walks.
+let index_left = 0; // Which of them was pressed.
+
+function resumeLeft(is_back: boolean) {
+  // Bring row of that control back first, since list drops rows out of view.
+  const key = focus_dropped !== null ? focus_dropped.key : controls_left[index_left]?.key;
+  if (key !== undefined && isDrawerObjectsOpen() && !isRowStanding(key)) revealObjectRow(key);
+  if (document.activeElement !== document.body) return;
+  // Pressed one comes first, then nearest one on either side; what takes no focus is passed by.
+  const among = is_back
+    ? controls_left.slice(index_left) : controls_left.slice(0, index_left + 1).reverse();
+  for (const left of among) {
+    const control = left.control.isConnected ? left.control : rebuiltOf(left);
+    control?.focus({ preventScroll: true });
+    if (control !== undefined && document.activeElement === control) return;
+  }
+}
+
+window.addEventListener('pointerdown', () => { controls_left = []; }, { capture: true });
+document.addEventListener('focusin', () => { controls_left = []; });
+window.addEventListener('click', (e) => {
+  const pressed = e.target instanceof Element
+    ? e.target.closest<HTMLElement>(SELECTOR_PRESSED) : null;
+  if (pressed === null) return;
+  const controls = controlsOf(document.body);
+  index_left = controls.indexOf(pressed);
+  controls_left = controls.map(toDropped);
+}, { capture: true });
 
 // Tell whether view answers its keys: Tab brought focus there, or no control holds any.
 function isViewKeyed(): boolean {

@@ -245,6 +245,11 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     tint*: Rgba  ## Colour row's name draws in.
       ##   Staged where session is open, so recolouring previews itself.
 
+  PlacedRowButtons = object  ## Define words of one row's buttons, and where each starts.
+    ##   Found before any is drawn, since name of row stands between its box and them for Tab.
+    key_first, key_hide, key_last: Wording
+    x_first, x_hide, x_last: float
+
   CurveShown* = object  ## Define what curve of frame times draws, taken as rows of stages are.
     ##   Text is kept as it was taken, since each line of it is composed in memory of its own.
     shares: array[BUCKETS, float]  ## Hold share of frames at duration of each bucket, or over.
@@ -782,28 +787,32 @@ proc layoutSessionForm(panel: var Panel; is_pending: bool; x, top, width: float)
   ).bottom
 
 
+proc placeRowButtons(row: ObjectRow, x_end: float): PlacedRowButtons =
+  ## Name row's actions and find where each starts, ending at `x_end`.
+  ##   Buttons end flush against panel's right edge, so they form one column down list.
+  result.key_first = if row.is_open: NameRowCommit else: NameRowEdit
+  result.key_hide = visibilityLabel(row.is_visible, NameRowHide, NameRowShow)
+  result.key_last = if row.is_open: NameRowDiscard else: NameRowDelete
+  result.x_last = x_end - Control.ActRow.widthAct(words(result.key_last))
+  result.x_hide = result.x_last - GAP_ROW - Control.ActRow.widthAct(words(result.key_hide))
+  result.x_first =
+    (if row.is_open: result.x_last else: result.x_hide) - GAP_ROW -
+      Control.ActRow.widthAct(words(result.key_first))
+
+
 proc layoutRowButtons(
   panel: var Panel;
   scene: var Scene;
   camera: Camera;
   history: var History;
   row: ObjectRow;
+  placed: PlacedRowButtons;
   label: cstring;
-  x_end, top, alpha, now: float;
-): tuple[x: float, is_removal_wanted: bool] =
-  ## Lay out row's actions, ending at `x_end`; report where they start, and whether object goes.
-  ##   Buttons end flush against panel's right edge, so they form one column down list.
+  top, alpha, now: float;
+): bool =
+  ## Lay out row's actions; report whether object goes.
   ##   Laid out from their start, since Tab walks controls in that order.
   ##   Each says object that it acts on by `label`, since ear meets it apart from its row.
-  let
-    key_first = if row.is_open: NameRowCommit else: NameRowEdit
-    key_hide = visibilityLabel(row.is_visible, NameRowHide, NameRowShow)
-    key_last = if row.is_open: NameRowDiscard else: NameRowDelete
-    x_last = x_end - Control.ActRow.widthAct(words(key_last))
-    x_hide = x_last - GAP_ROW - Control.ActRow.widthAct(words(key_hide))
-    x_first =
-      (if row.is_open: x_last else: x_hide) - GAP_ROW - Control.ActRow.widthAct(words(key_first))
-  result.x = x_first - GAP_ROW
   proc act(key, told: Wording; x: float; said: Wording; drop = 0.0): bool =
     ## Draw one button from `x`, and say what it does to which object.
     let name = if isHeard(): actSaid(LANGUAGE_WINDOW, said, $label) else: ""
@@ -812,7 +821,8 @@ proc layoutRowButtons(
       said = cstring(name),
     )
 
-  if act(key_first, if row.is_open: TipRowCommit else: TipRowEdit, x_first, key_first):
+  let told_first = if row.is_open: TipRowCommit else: TipRowEdit
+  if act(placed.key_first, told_first, placed.x_first, placed.key_first):
     if not row.is_open: panel.beginSession(scene, row.handle)
     elif panel.session.isSome: panel.saveSession(scene, camera, history, now)
   if row.is_open:
@@ -820,7 +830,8 @@ proc layoutRowButtons(
     #   Scene was never touched, so this only drops session.
     let told = if row.isPending: TipRowDiscardNew else: TipRowDiscardEdit
     if act(
-      key_last, told, x_last, SayRowDiscard, LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross
+      placed.key_last, told, placed.x_last, SayRowDiscard,
+      LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross,
     ):
       panel.session = none(EditSession)
     return
@@ -828,10 +839,10 @@ proc layoutRowButtons(
   #   They act on object as scene holds it, which open session is staging replacement for.
   #   Offering them mid-edit invites acting on one version while looking at another.
   #   Absent for composing row, whose object does not exist yet.
-  if act(key_hide, TipRowVisible, x_hide, key_hide):
+  if act(placed.key_hide, TipRowVisible, placed.x_hide, placed.key_hide):
     scene.setVisible(row.handle.get, not row.is_visible)
     history.recordEdit(scene, camera)
-  result.is_removal_wanted = act(key_last, TipRowDelete, x_last, key_last)
+  act(placed.key_last, TipRowDelete, placed.x_last, placed.key_last)
 
 
 proc layoutRow(
@@ -894,16 +905,12 @@ proc layoutRow(
     x + LEFT_SWATCH, y_top + 0.5 * (height_top - SIDE_SWATCH), SIDE_SWATCH, SIDE_SWATCH,
     row.tint, 0.5 * SIDE_SWATCH, alpha,
   )
-  let buttons = layoutRowButtons(
-    panel, scene, camera, history, row, label, x_end, y_top + 0.5 * (height_top - heightRowTop()),
-    alpha, now,
-  )
-  result.is_removal_wanted = buttons.is_removal_wanted
   let
+    placed = row.placeRowButtons(x_end)
     look_name = LUT_LOOK_BY_CONTROL[Control.ObjectName]
     height_name = look_name.heightLine
     y_name = y_top + look_name.insetLine(height_top)
-    width_name = buttons.x - (x + LEFT_NAME)
+    width_name = placed.x_first - GAP_ROW - (x + LEFT_NAME)
   if not is_pending:
     if press(
       "##name", x + LEFT_NAME, y_name, width_name, height_name, is_stop = false
@@ -911,6 +918,10 @@ proc layoutRow(
       if is_picked and panel.selection.len == 1: panel.selection.clear()
       else: panel.selection.selectOnly(handle.get)
       panel.showSelectionMenu()
+  result.is_removal_wanted = layoutRowButtons(
+    panel, scene, camera, history, row, placed, label,
+    y_top + 0.5 * (height_top - heightRowTop()), alpha, now,
+  )
 
   # Write name and what it stands for, off session where it is open, so edit previews itself.
   #   Discard above can have closed session, and then row stands for nothing until next frame.

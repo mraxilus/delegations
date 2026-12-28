@@ -473,30 +473,50 @@ function renderObjectWindow() {
 //   its window, or as it is built again, and browser then forgets it. So control that held focus is
 //   remembered, and takes it back once its row stands.
 //   Window keeps rows that Tab can reach laid out instead (`panel.nim`, `layoutRows`).
-let focus_dropped: { key: string; at: number } | null = null;
+interface Dropped { control: HTMLElement; key: string | undefined; at: number }
+let focus_dropped: Dropped | null = null;
 
-function controlsOf(row: HTMLElement): HTMLElement[] {
-  return Array.from(row.querySelectorAll<HTMLElement>('button, input, select'));
+// What pointer presses: name of object is among them, though it takes no focus.
+const SELECTOR_PRESSED = 'button, input, select, .object-label';
+
+function controlsOf(within: HTMLElement): HTMLElement[] {
+  return Array.from(within.querySelectorAll<HTMLElement>(SELECTOR_PRESSED));
+}
+
+function toDropped(control: HTMLElement): Dropped {
+  const row = control.closest<HTMLElement>('[data-key]');
+  const at = row === null ? -1 : controlsOf(row).indexOf(control);
+  return { control, key: row?.dataset.key, at };
+}
+
+function rebuiltOf({ control, key, at }: Dropped): HTMLElement | undefined {
+  // Find control that took its place as row was built anew: button by its class, and field, which
+  //   has none, by its place alone. Name follows label of object, so it finds neither.
+  const row = key === undefined ? null
+    : list_objects.querySelector<HTMLElement>('[data-key="' + key + '"]');
+  const controls = row === null ? [] : controlsOf(row);
+  if (controls[at]?.className === control.className) return controls[at];
+  return controls.find((one) => one.className !== '' && one.className === control.className);
 }
 
 function restoreFocus() {
   if (focus_dropped === null || document.activeElement !== document.body) return;
-  const row = list_objects.querySelector<HTMLElement>('[data-key="' + focus_dropped.key + '"]');
-  if (row !== null) controlsOf(row)[focus_dropped.at]?.focus({ preventScroll: true });
+  rebuiltOf(focus_dropped)?.focus({ preventScroll: true });
 }
 
 document.addEventListener('focusin', () => { focus_dropped = null; });
 document.addEventListener('pointerdown', () => { focus_dropped = null; }, { capture: true });
 document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+  resumeLeft(e.shiftKey);
   // Bring row that Tab is about to land in back, and leave move itself to browser.
   //   List is entered at its first row from search, and at its last one from heading under it.
-  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || !isDrawerObjectsOpen()) return;
+  if (!isDrawerObjectsOpen()) return;
   const last_above = button_select_search.hidden || button_select_search.disabled
     ? field_search : button_select_search;
   const heading_below = document.querySelector('.section[data-section="view"] .section-header');
   const held = document.activeElement;
-  const key = focus_dropped !== null ? focus_dropped.key
-    : held === last_above && !e.shiftKey ? keys_list[0]
+  const key = held === last_above && !e.shiftKey ? keys_list[0]
     : held === heading_below && e.shiftKey ? keys_list[keys_list.length - 1] : undefined;
   if (key !== undefined && !isRowStanding(key)) revealObjectRow(key);
 }, { capture: true });
@@ -508,7 +528,7 @@ function isRowStanding(key: string): boolean {
 function dropRow(node: HTMLElement, key: string) {
   const held = document.activeElement;
   if (held instanceof HTMLElement && node.contains(held)) {
-    focus_dropped = { key, at: controlsOf(node).indexOf(held) };
+    focus_dropped = toDropped(held);
   }
   measurer_rows?.unobserve(node);
   node.remove();

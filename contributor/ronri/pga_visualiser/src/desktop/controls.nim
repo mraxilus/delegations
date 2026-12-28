@@ -58,6 +58,11 @@ const
     ##   Rejected: words themselves, since heading and button of `apply` say same one.
     var lut: array[Wording, string]
     for key in Wording: lut[key] = "##" & $ord(key)
+    # Keep name of button whose word turns, so keyboard stays on it, and Tab goes on from it.
+    for (word, turned) in [
+      (NameRowEdit, NameRowCommit), (NameRowHide, NameRowShow), (NamePickHide, NamePickShow),
+    ]:
+      lut[turned] = lut[word]
     lut
 
 
