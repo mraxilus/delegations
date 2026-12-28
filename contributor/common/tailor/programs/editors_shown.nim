@@ -184,9 +184,11 @@ func takesShown*(helps: Words, about: Described): Words =
   let unit = if about.unit.len > 0: " " & about.unit else: ""
   case about.kind
   of Kind.Amount:
-    [&"{helps[Language.English]}, from {about.low} to {about.high}{unit}.",
-        &"{helps[Language.Lojban]} .i li {about.low} bi'o li {about.high}"]
-  of Kind.Text: [&"{helps[Language.English]}, up to {about.high} letters.", helps[Language.Lojban]]
+    let (low, high) = (about.low.toText, about.high.toText)
+    [&"{helps[Language.English]}, from {low} to {high}{unit}.",
+        &"{helps[Language.Lojban]} .i li {low.inLojban} bi'o li {high.inLojban}"]
+  of Kind.Text:
+    [&"{helps[Language.English]}, up to {int(about.high)} letters.", helps[Language.Lojban]]
   else: [&"{helps[Language.English]}.", helps[Language.Lojban]]
 
 

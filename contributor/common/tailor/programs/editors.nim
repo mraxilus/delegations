@@ -76,9 +76,10 @@ const  #  Describe each setting; every menu, name, limit and file reads this tab
     Setting.Spacing: Described(
       shown: ["Line spacing", "jufra canlu"],
       helps: ["Room between two sentences", "lo canlu be lo jufra"],
-      said: @["gap", "line height", "room"], kind: Kind.Amount, low: 0, high: 10, first: "4",
-      steps: @[
-        ("closer", -2), ("darno", 2), ("jibni", -2), ("looser", 2), ("tighter", -2), ("wider", 2),
+      said: @["gap", "line height", "room"], kind: Kind.Amount, low: 0, high: 3, step: 0.25,
+      first: "1", steps: @[
+        ("closer", -0.5), ("darno", 0.5), ("jibni", -0.5), ("looser", 0.5), ("tighter", -0.5),
+        ("wider", 0.5),
       ]
     ),
     Setting.Glosses: Described(
@@ -116,7 +117,7 @@ const  #  Describe each setting; every menu, name, limit and file reads this tab
     ),
     Setting.Slant: Described(
       shown: ["Letter slant", "lerfu salpo"], helps: ["Lean of the letters", "lo ni salpo"],
-      said: @["italic"], kind: Kind.Amount, low: 0, high: 20, step: 2, unit: "°", first: "0"
+      said: @["italic"], kind: Kind.Amount, low: -20, high: 20, step: 2, unit: "°", first: "0"
     ),
     Setting.Width: Described(
       shown: ["Page width", "papri ganra"],

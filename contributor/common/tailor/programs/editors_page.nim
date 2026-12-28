@@ -146,16 +146,16 @@ proc drawSample() =
   ## Show every setting on text itself.
   let
     sample = byId("sample")
-    spacing = value(Setting.Spacing).parseInt * 6
-    weight = value(Setting.Weight).parseInt / 100
+    weight = value(Setting.Weight).toAmount.get / 100
   DOCUMENT.documentElement.attribute("data-look", cstring(value(Setting.Theme)))
   sample.attribute("data-typeface", cstring(value(Setting.Typeface)))
   sample.attribute("data-labels", cstring(value(Setting.Labels)))
   for (class_name, setting) in [("glossed", Setting.Glosses), ("barred", Setting.Bars),
       ("coloured", Setting.Colours), ("edged", Setting.Edge)]:
     sample.marked(cstring(class_name), value(setting) == "on")
-  for (name, text) in [("--size", value(Setting.Size) & "px"), ("--gap", $spacing & "px"),
-      ("--weight", $weight & "em"), ("--slant", value(Setting.Slant) & "deg"),
+  for (name, text) in [("--size", value(Setting.Size) & "px"),
+      ("--gap", "calc(var(--size) * " & value(Setting.Spacing) & ")"),
+      ("--weight", weight.toText & "em"), ("--slant", value(Setting.Slant) & "deg"),
       ("--width", value(Setting.Width) & "%")]:
     sample.style.setProperty(cstring(name), cstring(text))
   byId("sample-heading").textContent = cstring(value(Setting.Heading))
@@ -1440,14 +1440,15 @@ proc buildRow(setting: Setting): JsObject =
     for value in about.values: tabs.add button(value.name, "")
     control.add tabs
   of Kind.Amount:
-    for (name, value) in [("type", "range"), ("min", $about.low), ("max", $about.high),
-        ("step", $about.step)]: field.attribute(cstring(name), cstring(value))
+    for (name, value) in [("type", "range"), ("min", about.low.toText),
+        ("max", about.high.toText), ("step", about.step.toText)]:
+      field.attribute(cstring(name), cstring(value))
     control.add(button("-1", "−"), field, button("+1", "+"))
   else:
     let abc = makeButton("plain", "abc")
     abc.id = cstring("abc")
     field.attribute("type", "text")
-    field.attribute("maxlength", cstring($about.high))
+    field.attribute("maxlength", cstring($int(about.high)))
     control.add(field, abc)
   row.add control
   row
@@ -1477,7 +1478,7 @@ proc fieldChanged(event: JsObject) =
   else:
     let setting = event.target.settingAt
     if setting.isNone: return
-    let part = if setting.get.described.kind == Kind.Amount: initAmount(text.parseInt)
+    let part = if setting.get.described.kind == Kind.Amount: initAmount(text.toAmount.get(0))
       else: initText(text)
     put(setting.get, part, medium, key = "field " & $setting.get)
 

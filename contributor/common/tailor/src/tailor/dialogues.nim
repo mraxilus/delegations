@@ -45,7 +45,7 @@ when compileOption("profiler"):
 import std/[options, sequtils, strutils]
 from std/unicode import lastRune, runeLen
 
-import ./[parts, places, words]
+import ./[amounts, parts, places, words]
 
 
 type  #  Define media, signals and dialogue.
@@ -88,7 +88,7 @@ type  #  Define media, signals and dialogue.
     pointed*: seq[Pointed]  ## Hold hand at each word of line that points, in order.
     is_choosing*: bool  ## Tell whether steps walk over names of acts.
     cursor*: int  ## Hold which act or letter steps stand on.
-    amount*: int  ## Hold amount that steps stand on.
+    amount*: float  ## Hold amount that steps stand on.
     typed*: string  ## Hold words so far.
     traced*: seq[Point]  ## Hold places of stroke so far.
     digits*: string  ## Hold digits so far, where they give place.
@@ -341,10 +341,6 @@ func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
 
 #[ Choices ]#
 
-func isListed(slot: Slot): bool = (slot.high - slot.low) div slot.step < LISTED_MOST
-  ## Tell whether each amount of slot stands as choice of its own.
-
-
 func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
   ## List all that person can choose now, for medium that takes one thing at time.
   template offer(choosing: Choosing, at: int) =
@@ -374,10 +370,9 @@ func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
   of Kind.Direction:
     for direction in Direction: offerPart(initDirection(direction), ord(direction))
   of Kind.Amount:
-    if slot.isListed:
-      for i in 0 .. (slot.high - slot.low) div slot.step:
-        offerPart(initAmount(slot.low + i * slot.step), i)
-    else:
+    let amounts = slot.scale.listed(LISTED_MOST)
+    for i, amount in amounts: offerPart(initAmount(amount), i)
+    if amounts.len == 0:
       offerPart(initAmount(-slot.step, is_step = true), 0)
       offerPart(initAmount(slot.step, is_step = true), 1)
   of Kind.Place, Kind.Stroke:
@@ -426,7 +421,7 @@ func pick*[S, A](dialogue: var Dialogue[S, A], choice: Choice[A], medium: Medium
   of Choosing.Letter:
     let
       slot = dialogue.wanted
-      most = if slot.isSome and slot.get.high > 0: slot.get.high else: LETTERS_MOST
+      most = if slot.isSome and slot.get.high > 0: int(slot.get.high) else: LETTERS_MOST
     if dialogue.typed.runeLen < most: dialogue.typed.add choice.letter
   of Choosing.Back:
     if dialogue.typed.len > 0:
@@ -465,7 +460,7 @@ func stepAmount[S, A](dialogue: var Dialogue[S, A], direction: Direction, medium
     slot = dialogue.wanted.get
     by = if direction in {Direction.Right, Direction.Up}: slot.step else: -slot.step
   if dialogue.act.get.needs.is_lasting: dialogue.give(initAmount(by, is_step = true), medium)
-  else: dialogue.amount = max(slot.low, min(slot.high, dialogue.amount + by))
+  else: dialogue.amount = slot.scale.stepped(dialogue.amount, by).get(dialogue.amount)
 
 
 func stepChoice[S, A](dialogue: var Dialogue[S, A], direction: Direction) =
@@ -527,10 +522,10 @@ func isTaken*[S, A](dialogue: var Dialogue[S, A], digit: char, medium: Medium): 
   if dialogue.isWanting({Kind.Amount}):
     let
       slot = dialogue.wanted.get
-      amount = ord(digit) - ord('0')
-    if slot.high > 9: return false
-    if amount in slot.low..slot.high: dialogue.give(initAmount(amount), medium)
-    else: dialogue.told = some(amountUnfit(slot.low, slot.high, slot.step))
+      amount = slot.scale.fitted(float(ord(digit) - ord('0')))
+    if slot.high > 9 or slot.low < 0 or slot.is_smooth or slot.step < 1: return false
+    if amount.isSome: dialogue.give(initAmount(amount.get), medium)
+    else: dialogue.told = some(slot.scale.amountUnfit)
     return true
 
   # Read digits as place, and start anew past exact one.

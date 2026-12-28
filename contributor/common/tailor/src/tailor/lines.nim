@@ -3,6 +3,7 @@
 ##     So `move clock 45`, `put the clock at forty five` and `(move clock 45)` are one act.
 ##   Act decides how number reads: `45` is place for move, and amount for size.
 ##     So "four five two seven" is one exact place for move, and two places for line.
+##     Amount can be `2.5`, `-2`, `1e-13`, "two point five" or "minus two", and `+=2` steps it.
 ##   Thing, `here` and `left of the note` stand for place where act wants place.
 ##   "This" is what hand stands on, and "here" is where it stands, whichever medium put it there.
 ##     So voice names act while eyes or finger point (Bolt, 1980).
@@ -33,7 +34,7 @@ when compileOption("profiler"):
 
 import std/[options, sequtils, strutils]
 
-import ./[dialogues, files, parts, places, texts, words]
+import ./[amounts, dialogues, files, parts, places, texts, words]
 
 
 type  #  Define what words give.
@@ -54,21 +55,25 @@ type  #  Define what words give.
     Undo, Redo, Take, Next, Previous, Finish, Leave
 
   Sign {.pure.} = enum  ## Define what item of line is.
-    Act, Part, Number, This, Here, Side, On, From, Order
+    Act, Part, Number, Step, This, Here, Side, On, From, Order
+
+  Lead {.pure.} = enum  ## Define what word or mark stands right before number.
+    By, Point, Minus, Plus, Comma
 
   Item[A] = object  ## Define what one phrase or number of line gives.
     sign: Sign
     act: Option[A]
     part: Option[Part]
     number: string
-    is_by: bool  ## Tell whether "by" stands before number.
-    direction: Direction  ## Hold side of thing.
+    leads: set[Lead]  ## Hold what stands before number.
+    direction: Direction  ## Hold side of thing, or whether step goes up.
     order: Order
     by: Medium
     nth: int  ## Hold which word that points it is.
 
   Token = object  ## Define one word of line, with place where line holds it.
     word: string  ## Hold word without case or marks, and number in digits.
+    is_comma: bool  ## Tell whether comma alone parts it from digit before it.
     first, stop: int
 
   Scan[A] = object  ## Define all that line gives, before act decides what it means.
@@ -76,20 +81,25 @@ type  #  Define what words give.
     unknown: seq[string]
 
 
-const  #  List words that every program shares.
+const  #  List marks between words, and words that every program shares.
+  MARKS = Whitespace + {',', '(', ')', '"', '!', '?', ';', ':', '%'}
   FILLERS = [
     "a", "all", "an", "and", "at", "be", "bu'u", "by", "cell", "column", "corner", "cu", "fa'a",
-    "for", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le", "lo",
-    "make", "me", "much", "my", "of", "pixels", "place", "please", "point", "points", "px", "row",
-    "set", "setting", "side", "size", "the", "them", "then", "these", "those", "ti", "to",
-    "together", "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
+    "for", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le",
+    "li", "lo", "make", "me", "much", "my", "of", "pixels", "place", "please", "point", "points",
+    "px", "row", "set", "setting", "side", "size", "the", "them", "then", "these", "those", "ti",
+    "to", "together", "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
   ]
     ## List words that carry no part, where no phrase holds them.
   WORDS_THIS = ["it", "ta", "that", "this"]  ## List words for thing that hand is on.
   WORDS_HERE = ["here", "there"]  ## List words for place where hand stands.
   WORDS_ON = ["on", "onto", "on top of"]  ## List words that put thing on another.
   WORD_FROM = "from"  ## Hold word before place that thing comes from, or that stroke starts at.
-  WORD_BY = "by"  ## Hold word that makes number step, as in "up by 5".
+  LEADS = [
+    ("by", Lead.By), ("ma'u", Lead.Plus), ("minus", Lead.Minus), ("negative", Lead.Minus),
+    ("ni'u", Lead.Minus), ("pi", Lead.Point), ("plus", Lead.Plus), ("point", Lead.Point),
+  ]
+    ## List words that tell how number after them reads, as in "up by 5" and "two point five".
   ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
   TEENS = [
     "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
@@ -108,7 +118,10 @@ const  #  List words that every program shares.
     ("top left", "22"), ("top right", "28"),
   ]
     ## List places that people name, each at middle of its third of surface.
-  AMOUNTS = [("less", -1), ("more", 1), ("jdika", -1), ("zenba", 1)]
+  AMOUNTS = [
+    ("jdika", Direction.Down), ("less", Direction.Down), ("more", Direction.Up),
+    ("zenba", Direction.Up),
+  ]
     ## List words that step amount.
   ORDERS = [
     ("back", Order.Previous), ("cancel", Order.Leave), ("cliva", Order.Leave),
@@ -128,23 +141,54 @@ const  #  List words that every program shares.
 
 #[ Words ]#
 
+func isNumber(word: string): bool =
+  ## Tell whether word is number, also one that steps, as `+=2`.
+  let is_told = word.startsWith("+=") or word.startsWith("-=")
+  word[(if is_told: 2 else: 0) .. ^1].toAmount.isSome
+
+
+func numberAt(line: string, first: int): Token =
+  ## Read number that opens there, with its sign, as `-2.5`, `.5`, `+= 2` or `1e-13`.
+  ##   Token is empty where none does, or where letters go on, as in `3d`.
+  var
+    at = first
+    word = ""
+  if line[at] in {'-', '+'}:
+    word.add line[at]
+    inc at
+    if at < line.len and line[at] == '=':
+      word.add '='
+      inc at
+    while at < line.len and line[at] == ' ': inc at
+  let stop = line.numberStop(at)
+  if stop == at or (stop < line.len and line[stop] notin MARKS + {'-', '+', '.'}): return
+  if line[at] == '.': word.add '0'
+  Token(word: word & line[at ..< stop], first: first, stop: stop)
+
+
 func toTokens(line: string): seq[Token] =
   ## Split line into words, and write numbers in digits, so that "forty five" is `45`.
-  const marks = Whitespace + {',', '(', ')', '"', '!', '?', ';', ':', '%'}
-  let lowered = line.multiReplace(("“", "\"\"\""), ("”", "\"\"\"")).toLowerAscii
+  ##   Each mark of other form gives way to as many bytes, so that places of words hold in line.
+  let lowered = line.multiReplace(("“", "\"\"\""), ("”", "\"\"\""), ("−", "  -")).toLowerAscii
   var at = 0
   while at < lowered.len:
-    if lowered[at] in marks:
+    if lowered[at] in MARKS:
       inc at
+      continue
+
+    # Take number whole, since point and sign are part of it; most words open with letter.
+    var number = if lowered[at] in Digits + {'-', '+', '.'}: lowered.numberAt(at) else: Token()
+    if number.word.len > 0:
+      number.is_comma = at > 1 and lowered[at-1] == ',' and lowered[at-2] in Digits
+      result.add number
+      at = number.stop
       continue
 
     # Read up to next mark; hyphen between letters parts two words, and before digit it is sign.
     var stop = at + 1
-    while stop < lowered.len and lowered[stop] notin marks + {'-', '+'}: inc stop
+    while stop < lowered.len and lowered[stop] notin MARKS + {'-', '+'}: inc stop
     let
-      word = lowered[at ..< stop].strip(leading = false, chars = {'.'})
-      is_sign = word.len > 1 and word[0] in {'-', '+'} and word[1] in Digits
-      bare = if is_sign: word else: word.strip(chars = {'-', '+', '.'})
+      bare = lowered[at ..< stop].strip(chars = {'-', '+', '.'})
       (one, teen, ten) = (ONES.find(bare), TEENS.find(bare), TENS.find(bare))
       is_joined = one > 0 and result.len > 0 and result[^1].word.len == 2 and
           result[^1].word[1] == '0' and result[^1].word[0] in {'2'..'9'}
@@ -197,8 +241,7 @@ func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
   for (text, digits) in PLACES_NAMED:
     add(text, Item[A](sign: Sign.Part, part: some(initPlace(digits.toPoint.get))))
   for (text, direction) in SIDES: add(text, Item[A](sign: Sign.Side, direction: direction))
-  for (text, by) in AMOUNTS:
-    add(text, Item[A](sign: Sign.Part, part: some(initAmount(by, is_step = true))))
+  for (text, direction) in AMOUNTS: add(text, Item[A](sign: Sign.Step, direction: direction))
   for text in WORDS_ON: add(text, Item[A](sign: Sign.On))
   add(WORD_FROM, Item[A](sign: Sign.From))
   for text in WORDS_THIS: add(text, Item[A](sign: Sign.This))
@@ -210,6 +253,24 @@ func toItems[A](phrase: Phrase[A], medium: Medium): seq[Item[A]] =
   ## Give items of phrase: act alone, parts alone, or parts that also name their act.
   if phrase.parts.len == 0: return @[Item[A](sign: Sign.Act, act: phrase.act, by: medium)]
   phrase.parts.mapIt(Item[A](sign: Sign.Part, act: phrase.act, part: some(it), by: medium))
+
+
+func isLead(tokens: seq[Token], at: int): bool =
+  ## Tell whether word there tells how number after it reads.
+  var i = at
+  while i < tokens.len and LEADS.anyIt(it[0] == tokens[i].word): inc i
+  i > at and i < tokens.len and tokens[i].word.isNumber
+
+
+func leads(tokens: seq[Token], at: int): set[Lead] =
+  ## Read words and mark right before number, as in "by minus 2".
+  if tokens[at].is_comma: result.incl Lead.Comma
+  var i = at - 1
+  while i >= 0:
+    let found = LEADS.filterIt(it[0] == tokens[i].word)
+    if found.len == 0: return
+    result.incl found[0][1]
+    dec i
 
 
 func toScan[S, A](
@@ -244,10 +305,9 @@ func toScan[S, A](
         item.nth = nth
         if item.sign in {Sign.This, Sign.Here}: inc nth
       result.items.add items
-    elif word.strip(trailing = false, chars = {'-', '+'}).allCharsInSet(Digits):
-      let is_by = at > 0 and tokens[at-1].word == WORD_BY
-      result.items.add Item[A](sign: Sign.Number, number: word, is_by: is_by, by: medium)
-    elif word notin FILLERS: result.unknown.add word
+    elif word.isNumber:
+      result.items.add Item[A](sign: Sign.Number, number: word, leads: tokens.leads(at), by: medium)
+    elif word notin FILLERS and not tokens.isLead(at): result.unknown.add word
     at += max(1, most)
 
 
@@ -274,6 +334,31 @@ func isTaking[S, A](state: S, act: A, part: Part): bool =
       else: true
 
 
+func toAmount[A](slot: Slot, numbers: seq[Item[A]], steps: seq[Part]): Option[Part] =
+  ## Read amount out of numbers and of words that step it; "down to 20" is 20, and "up by 5" adds.
+  ##   Digits that follow each other are one number, as "two six" and "three point one four".
+  ##   Sign past first digit leaves no number, as in range "14-16".
+  ##   Comma before fewer than three digits is refused, since `2,5` is 2.5 to one person and slip
+  ##       to another.
+  if numbers.len == 0: return if steps.len > 0: some(steps[^1]) else: none(Part)
+  var text = ""
+  for i, item in numbers:
+    if Lead.Comma in item.leads and item.number.split('.')[0].len != 3: return
+    if Lead.Minus in item.leads: text.add "-"
+    if Lead.Plus in item.leads: text.add "+"
+    if Lead.Point in item.leads: text.add(if i == 0: "0." else: ".")
+    text.add item.number
+
+  # Read text as file does, and let "by" make step of it.
+  let read = slot.toPart(Span(word: text)).value
+  if read.isNone or read.get.is_step: return read
+  let
+    is_by = numbers.anyIt(Lead.By in it.leads)
+    is_down = steps.len > 0 and steps[^1].amount < 0
+  if not is_by or (steps.len == 0 and text[0] notin {'-', '+'}): return read
+  some(initAmount(if is_down: -read.get.amount else: read.get.amount, is_step = true))
+
+
 func isFitting[S, A](state: S, act: A, items: seq[Item[A]]): bool =
   ## Tell whether act takes each value of line, so that "off" and `6` tell settings apart.
   mixin needs
@@ -284,14 +369,15 @@ func isFitting[S, A](state: S, act: A, items: seq[Item[A]]): bool =
     of Sign.Part:
       if item.part.get.kind in {Kind.Thing, Kind.Amount} and
           not state.isTaking(act, item.part.get): return false
-    of Sign.Number:
-      let slot = slots[0]
-      if slot.kind != Kind.Amount: return false
-      let number = initAmount(if item.number.len > 6: slot.high + 1 else: item.number.parseInt,
-        is_step = item.number[0] in {'-', '+'})
-      if not state.isTaking(act, number): return false
+    of Sign.Number, Sign.Step:
+      if slots[0].kind != Kind.Amount: return false
     else: discard
-  true
+
+  # Read all numbers as one amount, since "two point five" gives three words.
+  let numbers = items.filterIt(it.sign == Sign.Number)
+  if numbers.len == 0: return true
+  let amount = slots[0].toAmount(numbers, @[])
+  amount.isSome and state.isTaking(act, amount.get)
 
 
 func actsTaking[S, A](state: S, items: seq[Item[A]]): seq[A] =
@@ -317,21 +403,6 @@ func toAct[S, A](state: S, items: seq[Item[A]]): Option[A] =
     if item.sign != Sign.Part or item.act.isNone: continue
     if named.len == 0 or not state.isTaking(named[0], item.part.get): return item.act
   if named.len > 0: return some(named[0])
-
-
-func toAmount(slot: Slot, numbers: seq[string], steps: seq[Part], is_by: bool): Option[Part] =
-  ## Read amount out of numbers and of words that step it; "down to 20" is 20, and "up by 5" adds.
-  ##   Sign past first digit makes no amount, as in range "14-16".
-  if numbers.len > 0:
-    let
-      text = numbers.join
-      digits = text.strip(trailing = false, chars = {'-', '+'})
-    if digits.len > 6 or not digits.allCharsInSet(Digits): return
-    if text[0] in {'-', '+'}: return some(initAmount(text.parseInt, is_step = true))
-    if not is_by or steps.len == 0: return some(initAmount(text.parseInt))
-    let sign = if steps[^1].amount < 0: -1 else: 1
-    return some(initAmount(sign * text.parseInt, is_step = true))
-  if steps.len > 0: some(steps[^1]) else: none(Part)
 
 
 func toPlaces(numbers: seq[string], is_one: bool): seq[Point] =
@@ -380,16 +451,21 @@ func toGiven[S, A](
   var
     given: seq[Given]
     points: seq[Given]  # Places in order, since stroke takes them all.
-    numbers: seq[string]
+    numbers: seq[Item[A]]
     steps: seq[Part]
     side = none(Direction)
     by_last = Medium.Text
     is_leaving = false  # Tell whether line says from where thing comes.
   let is_stroke = isIn({Kind.Stroke})
+  template addStep(is_up: bool) =
+    ## Add one step of amount, where act takes one.
+    for slot in slots:
+      if slot.kind == Kind.Amount:
+        steps.add initAmount(if is_up: slot.step else: -slot.step, is_step = true)
   template settle() =
     ## Turn numbers so far into places, before place of other form follows.
     if numbers.len > 0:
-      let read = numbers.toPlaces(is_one = not (is_stroke or is_leaving))
+      let read = numbers.mapIt(it.number).toPlaces(is_one = not (is_stroke or is_leaving))
       if read.len == 0: refuse Message.PlaceNumber.words
       for point in read: points.add Given(part: initPlace(point), by: by_last)
       numbers = @[]
@@ -440,7 +516,8 @@ func toGiven[S, A](
     of Sign.From:
       settle()
       is_leaving = true
-    of Sign.Number: numbers.add item.number
+    of Sign.Number: numbers.add item
+    of Sign.Step: addStep(item.direction == Direction.Up)
     of Sign.Part:
       let part = item.part.get
       case part.kind
@@ -449,12 +526,11 @@ func toGiven[S, A](
         points.add Given(part: part, by: item.by)
       of Kind.Amount:
         # Step that belongs to other act counts as one step of this one.
-        let is_other = item.act.isSome and item.act != act
-        steps.add(if is_other: initAmount(cmp(part.amount, 0), is_step = true) else: part)
+        if item.act.isSome and item.act != act: addStep(part.amount > 0)
+        else: steps.add part
       of Kind.Direction:
         if isIn({Kind.Amount}) and not isIn({Kind.Direction}):
-          let by = if part.direction in {Direction.Up, Direction.Right}: 1 else: -1
-          steps.add initAmount(by, is_step = true)
+          addStep(part.direction in {Direction.Up, Direction.Right})
         else: given.add Given(part: part, by: item.by)
       else: given.add Given(part: part, by: item.by)
     else: discard
@@ -464,12 +540,9 @@ func toGiven[S, A](
   if isIn({Kind.Amount}):
     let slot = slots.filterIt(it.kind == Kind.Amount)[0]
     if steps.anyIt(it.amount < 0) and steps.anyIt(it.amount > 0): refuse Message.OneAct.words
-    var amount = slot.toAmount(numbers, steps, is_by = items.anyIt(it.is_by))
-    if numbers.len > 0 and amount.isNone: refuse amountUnfit(slot.low, slot.high, slot.step)
-    if amount.isSome:
-      if amount.get.is_step and numbers.len == 0 and abs(amount.get.amount) == 1:
-        amount = some(initAmount(amount.get.amount * slot.step, is_step = true))
-      given.add Given(part: amount.get, by: by_last)
+    let amount = slot.toAmount(numbers, steps)
+    if numbers.len > 0 and amount.isNone: refuse slot.scale.amountUnfit
+    if amount.isSome: given.add Given(part: amount.get, by: by_last)
   elif slots.len > 0 and not isIn({Kind.Place, Kind.Stroke}):
     if numbers.len > 0: refuse Message.NumberUnfit.words
   else: settle()

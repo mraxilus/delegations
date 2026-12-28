@@ -3,6 +3,7 @@
 ##   Act names kinds of its parts and nothing of any medium, so table of acts is whole interface.
 ##   Each part has one form in text, and that form stands in line, in file and in answer of page.
 ##     Cost: medium that knows more than part holds, as pen with its pressure, loses that part.
+##     Step of amount opens with `+=` or `-=`, since `-2` is value where amount can be below zero.
 
 {.experimental: "strictFuncs".}
 
@@ -11,7 +12,7 @@ when compileOption("profiler"):
 
 import std/[options, sequtils, strutils]
 
-import ./[places, texts, words]
+import ./[amounts, places, texts, words]
 
 
 type  #  Define parts, and what act needs.
@@ -25,14 +26,15 @@ type  #  Define parts, and what act needs.
     of Kind.Direction: direction*: Direction
     of Kind.Stroke: stroke*: seq[Point]
     of Kind.Amount:
-      amount*: int
+      amount*: float
       is_step*: bool  ## Tell whether amount adds to one that thing has.
     of Kind.Text: text*: string
 
   Slot* = object  ## Define part that act needs.
     kind*: Kind
-    low*, high*: int  ## Bound amount; high one bounds letters of text too, where it is above 0.
-    step*: int = 1  ## Hold gap between two amounts next to each other.
+    low*, high*: float  ## Bound amount; high one bounds letters of text too, where it is above 0.
+    step*: float = 1  ## Hold gap between two amounts next to each other.
+    is_smooth*: bool  ## Tell whether amount can stand between two steps.
 
   Needs* = object  ## Define all that act needs, and how it ends.
     slots*: seq[Slot]  ## Hold each part, in order of text.
@@ -62,12 +64,29 @@ func initDirection*(direction: Direction): Part =
 func initStroke*(stroke: seq[Point]): Part = Part(kind: Kind.Stroke, stroke: stroke)
   ## Build part that gives stroke.
 
-func initAmount*(amount: int, is_step = false): Part =
+func initAmount*(amount: float, is_step = false): Part =
   ## Build part that gives amount, or steps that add to one.
   Part(kind: Kind.Amount, amount: amount, is_step: is_step)
 
+func initAmount*(amount: int, is_step = false): Part = initAmount(float(amount), is_step)
+  ## Build part that gives whole amount.
+
 func initText*(text: string): Part = Part(kind: Kind.Text, text: text)
   ## Build part that gives words.
+
+
+
+#[ Amounts ]#
+
+func scale*(slot: Slot): Scale =
+  ## Give amounts that slot takes.
+  Scale(low: slot.low, high: slot.high, step: slot.step, is_smooth: slot.is_smooth)
+
+
+func amountUnfit*(scale: Scale): Words =
+  ## Say between which amounts act takes one, and how far apart they are.
+  if scale.step == 1 or scale.is_smooth: amountUnfit(scale.low.toText, scale.high.toText)
+  else: amountUnfit(scale.low.toText, scale.high.toText, scale.step.toText)
 
 
 
@@ -84,7 +103,9 @@ func toText*(part: Part): string =
   of Kind.Place: part.place.toDigits
   of Kind.Direction: part.direction.toText
   of Kind.Stroke: part.stroke.mapIt(it.toDigits).join(" ")
-  of Kind.Amount: (if part.is_step and part.amount >= 0: "+" else: "") & $part.amount
+  of Kind.Amount:
+    if not part.is_step: part.amount.toText
+    else: (if part.amount < 0: "-=" else: "+=") & abs(part.amount).toText
   of Kind.Text: part.text.toLiteral
 
 
@@ -120,7 +141,15 @@ func toPart*(slot: Slot, word: Span): Result[Part] =
       if direction.toText == text: result.value = some(initDirection(direction))
     if result.value.isNone: result.problem = Message.DirectionUnfit.words
   of Kind.Amount:
-    let digits = text.strip(trailing = false, chars = {'+', '-'})
-    if digits.len in 1..6 and text.len - digits.len <= 1 and digits.allCharsInSet(Digits):
-      result.value = some(initAmount(text.parseInt, is_step = text[0] in {'+', '-'}))
-    else: result.problem = Message.AmountUnfit.words
+    # Sign alone steps amount that never goes below zero, and is part of any other one.
+    let
+      is_told = text.startsWith("+=") or text.startsWith("-=")
+      is_signed = text.len > 0 and text[0] in {'+', '-'}
+      bare = if is_told: text[2..^1] else: text
+      amount = bare.toAmount
+    if amount.isNone or (is_told and bare[0] in {'+', '-'}):
+      result.problem = Message.AmountUnfit.words
+      return
+    let is_below = is_told and text[0] == '-'
+    result.value = some(initAmount(if is_below: -amount.get else: amount.get,
+      is_step = is_told or (is_signed and slot.low >= 0)))

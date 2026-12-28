@@ -16,6 +16,7 @@
 ##     Change by any medium rewrites one value where it stands, so comments of person stay.
 ##   `flip` gives next value of short list, so that one key can turn it on and off.
 ##   Step stops at last amount, and step that changes nothing says between which amounts it goes.
+##     Amount can hold fraction and stand below zero, and its table says so by its bounds alone.
 ##   Cost: value stands as text, so amount is read out of it at each step.
 ##   Cost: missing table is named as missing `described`, and not as routine that dialogue calls.
 
@@ -27,7 +28,7 @@ when compileOption("profiler"):
 import std/[options, sequtils, strutils]
 from std/unicode import runeLen
 
-import ./[files, lines, parts, places, texts, words]
+import ./[amounts, files, lines, parts, places, texts, words]
 
 
 type  #  Define what table says of setting, and state of all of them.
@@ -36,15 +37,16 @@ type  #  Define what table says of setting, and state of all of them.
     shown*: Words
     said*: seq[string]  ## Hold other words that give it.
 
-  Stepping* = tuple[word: string, by: int]  ## Define word that steps amount, as "bigger".
+  Stepping* = tuple[word: string, by: float]  ## Define word that steps amount, as "bigger".
 
   Described* = object  ## Define all that media need to know of one setting.
     shown*, helps*: Words  ## Hold its name, and what it changes.
     said*: seq[string]  ## Hold other words that name it.
     kind*: Kind  ## Tell which part it takes: thing for value of list, amount or text.
     values*: seq[Value]
-    low*, high*: int  ## Bound amount; high one bounds letters of text.
-    step*: int = 1
+    low*, high*: float  ## Bound amount; high one bounds letters of text.
+    step*: float = 1
+    is_smooth*: bool  ## Tell whether amount can stand between two steps, as one that drag gives.
     steps*: seq[Stepping]
     unit*: string
     first*: string  ## Hold value of new person.
@@ -54,9 +56,8 @@ type  #  Define what table says of setting, and state of all of them.
     chosen*: set[A]  ## Name settings that file or act gave value; page can work each other one out.
 
 
-const  #  Name values that many settings share, and bound amounts.
+const  #  Name values that many settings share.
   FLIP* = "flip"  ## Name next value of short list.
-  AMOUNT_MOST = 999_999  ## Bound amount by six digits that line and file read (`parts.nim`).
   WORDS_FLIP = ["flip", "other", "switch", "toggle"]
   VALUES_SWITCH* = @[
     Value(name: "off", shown: ["off", "mipri"], said: @["disable", "hide", "remove", "without"]),
@@ -72,10 +73,16 @@ func names*(about: Described): seq[string] = about.values.mapIt(it.name)
   ## Name values out of short list, in order.
 
 
+func toSlot(about: Described): Slot =
+  ## Give slot that setting takes.
+  Slot(kind: about.kind, low: about.low, high: about.high, step: about.step,
+      is_smooth: about.is_smooth)
+
+
 func toPart*(about: Described, value: string): Part =
   ## Give value as part that setting takes.
   case about.kind
-  of Kind.Amount: initAmount(value.parseInt)
+  of Kind.Amount: initAmount(value.toAmount.get)
   of Kind.Text: initText(value)
   else: initThing(value)
 
@@ -95,14 +102,13 @@ func toValue(about: Described, now: string, part: Part): Result[string] =
   of Kind.Amount:
     # Step stops at last amount, and one that goes nowhere is refused.
     let
-      amount = if part.is_step: now.parseInt + part.amount else: part.amount
-      goal = if part.is_step: max(about.low, min(about.high, amount)) else: amount
-      is_fit = goal in about.low..about.high and (goal - about.low) mod about.step == 0
-    if not is_fit or (part.is_step and $goal == now):
-      refuse amountUnfit(about.low, about.high, about.step)
-    result.value = some($goal)
+      scale = about.toSlot.scale
+      goal = if part.is_step: scale.stepped(now.toAmount.get, part.amount)
+        else: scale.fitted(part.amount)
+    if goal.isNone or (part.is_step and goal.get.toText == now): refuse scale.amountUnfit
+    result.value = some(goal.get.toText)
   else:
-    if part.text.runeLen > about.high: refuse lettersUnfit(about.high)
+    if part.text.runeLen > int(about.high): refuse lettersUnfit(int(about.high))
     result.value = some(part.text)
 
 
@@ -122,16 +128,15 @@ func faults*(
   expect(about.names.deduplicate.len == about.values.len, "two values share one name")
   expect(about.names.allIt(it.len > 0 and it != FLIP and it.allCharsInSet(Letters + Digits)),
     "name of value is no plain word")
-  let is_stepped = about.step > 0 and about.low < about.high and
-      (about.high - about.low) mod about.step == 0
-  expect(about.kind != Kind.Amount or is_stepped, "steps miss one of two bounds")
 
-  # Sign before number makes step of it, so amount below zero never reads back.
-  expect(about.kind != Kind.Amount or (about.low >= 0 and about.high <= AMOUNT_MOST),
-    "amount leaves numbers that file reads")
-  if result.len > 0: return
-  let is_number = about.first.len in 1..6 and about.first.allCharsInSet(Digits)
-  expect(about.kind != Kind.Amount or is_number, "first value is no number")
+  # Check amounts, and that each word which steps them goes by whole steps.
+  if about.kind == Kind.Amount:
+    let scale = about.toSlot.scale
+    result.add scale.faults
+    if result.len > 0: return
+    for (word, by) in about.steps:
+      expect(scale.stepped(about.low, by).isSome, "`" & word & "` goes by no whole count of steps")
+    expect(about.first.toAmount.isSome, "first value is no number")
   if result.len > 0: return
   expect(about.toValue(about.first, about.toPart(about.first)).value == some(about.first),
     "first value is none that setting takes")
@@ -156,8 +161,7 @@ func needs*[A: enum](act: A): Needs =
   ## Give one part that setting takes; act lasts, so that person steps value on.
   mixin described
   let about = act.described
-  Needs(slots: @[Slot(kind: about.kind, low: about.low, high: about.high, step: about.step)],
-      is_lasting: true)
+  Needs(slots: @[about.toSlot], is_lasting: true)
 
 
 func offers*[A: enum](

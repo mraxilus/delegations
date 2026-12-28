@@ -64,7 +64,7 @@ const  #  Hold words of each message, in order of `Message`.
     Message.NodeEmpty: ["This node is empty.", "lo selci'a cu kunti"],
     Message.NodeNested: ["An act takes no list.", "lo liste na mapti"],
     Message.DirectionUnfit: ["A direction is left, right, up or down.", "ko cusku lo farna"],
-    Message.AmountUnfit: ["An amount is a whole number.", "ko cusku lo mulna'u"],
+    Message.AmountUnfit: ["An amount is a number, as 2.5.", "ko cusku lo namcu mu'u li 2 pi 5"],
     Message.StepInFile: ["A file holds values, and no steps.", "ko ciska lo vamji"],
     Message.KeyUnfit:
       ["A key takes its name in marks, and one act.", "lo batke cu nitcu lo cmene .e lo minde"],
@@ -108,12 +108,20 @@ func words*(message: Message): Words = LUT_WORDS_BY_MESSAGE[message]
   ## Read words of message in each language.
 
 
-func amountUnfit*(low, high: int, step = 1): Words =
-  ## Say between which amounts act takes one, and how far apart they are.
-  if step == 1: [&"This goes from {low} to {high}.", &"ko cuxna li {low} bi'o li {high}"]
+func inLojban*(amount: string): string =
+  ## Write text of amount as number of lojban: `-2.5` is `ni'u 2 pi 5`, and `3E8` is `8 gei 3`.
+  ##   Power stands first (CLL 18.104).
+  let halves = amount.multiReplace(("-", "ni'u "), (".", " pi ")).split('E')
+  if halves.len == 1: halves[0] else: halves[1] & " gei " & halves[0]
+
+
+func amountUnfit*(low, high: string, step = ""): Words =
+  ## Say between which amounts act takes one, and how far apart they are, where that is not 1.
+  let (first, last) = (low.inLojban, high.inLojban)
+  if step.len == 0: [&"This goes from {low} to {high}.", &"ko cuxna li {first} bi'o li {last}"]
   else:
     [&"This goes from {low} to {high}, in steps of {step}.",
-        &"ko cuxna li {low} bi'o li {high} .i lo se jmina cu du li {step}"]
+        &"ko cuxna li {first} bi'o li {last} .i lo se jmina cu du li {step.inLojban}"]
 
 
 func lettersUnfit*(most: int): Words =

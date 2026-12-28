@@ -4,6 +4,7 @@
 ##   |-------------|-----------------------------------------------------------------|
 ##   | Module      | Holds                                                           |
 ##   |-------------|-----------------------------------------------------------------|
+##   | `amounts`   | amounts as short decimals, and their steps                      |
 ##   | `places`    | place as its row and its column, i.e. `45`, and strokes of them |
 ##   | `words`     | each word that module shows, in English and in lojban           |
 ##   | `parts`     | six kinds of part, and what act needs of them                   |
@@ -25,7 +26,8 @@ when compileOption("profiler"):
   import std/nimprof
 
 import tailor/[
-  dialogues, files, lines, outlines, parts, places, settings, texts, topics, words
+  amounts, dialogues, files, lines, outlines, parts, places, settings, texts, topics, words
 ]
 
-export dialogues, files, lines, outlines, parts, places, settings, texts, topics, words
+export
+  amounts, dialogues, files, lines, outlines, parts, places, settings, texts, topics, words

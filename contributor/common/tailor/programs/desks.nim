@@ -376,11 +376,12 @@ func ran*(
   of Act.Size:
     let
       thing = desk.things[things[0]]
+      scale = Scale(low: 1, high: SIZE_MOST)
       size =
-        if parts[1].is_step: max(1, min(SIZE_MOST, thing.size + parts[1].amount))
-        else: parts[1].amount
-    if size notin 1..SIZE_MOST: refuse amountUnfit(1, SIZE_MOST)
-    result.state.things[things[0]] = thing.sized(size)
+        if parts[1].is_step: scale.stepped(float(thing.size), parts[1].amount)
+        else: scale.fitted(parts[1].amount)
+    if size.isNone: refuse scale.amountUnfit
+    result.state.things[things[0]] = thing.sized(int(size.get))
   of Act.Join:
     let
       (a, b) = (parts[0].thing, parts[1].thing)
