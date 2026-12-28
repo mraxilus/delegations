@@ -349,9 +349,8 @@ Its parts come in this order, and a part with nothing in it does not show:
    - An entry links each post of yours that is neither a ruling nor a correction.
 3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
    `Since (UTC)`.
-   - `#` holds the number of the act, as `C58`, which the messages of Give what waits give it. An
-     item that the Architect put off holds `Put off` there, and comes last. Its cell `You do` then
-     opens with the number, as `C14: …`.
+   - `#` holds the number of the act, which Give what waits gives, as `C58`. The numbers rise, so an
+     act put off comes last.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
    - `You do` names the act, and links its pull request or card.
@@ -385,8 +384,8 @@ command that only reads it with `Watch for merges`, since any other stops compac
 
 **Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
 of your sign-off too. One that conflicts waits until those before it merged and its delegate took
-`main`. Until then, its open act keeps its row as `Wait for`. One that stands on another waits until
-that one merged and GitHub shows it clean.
+`main`. Until then, its open act keeps its row as `Wait for`. Where one holds its group, give it
+alone (`GUIDE.md`, Related work as one merge).
 
 Each message holds these parts in order:
 
@@ -400,16 +399,16 @@ Each message holds these parts in order:
      `Publish`, `Turn on` or `Look at`.
    - A new act takes the lowest free number above each number given that day, in UTC. So the
      numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
-   - An open act keeps its number, also over midnight and while it is put off. A new act passes that
-     number by. The number of an act that finished is free again on the next day, once a sign-off
-     leaves that act out.
-   - The hook `prompt` prints your next ten numbers and each open act. Copy them, and count none.
+   - An open act keeps its number, also over midnight. A new act passes that number by. The number
+     of an act that finished or moved is free again on the next day, once a sign-off leaves it out.
+   - An act that the Architect puts off takes the lowest number from `C900` up that no open act
+     holds. Such a number is free at once. Its `Act` ends with `(put off)`, and its block or card
+     stays. Taken up again, it counts as a new act.
+   - The hook `prompt` prints the next numbers and each open act. Copy them, and count none.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
      place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
    - `Delegate` holds the role string, as a link to the live thread. An act of your own links yours.
-   - An item put off keeps its number here, and its block or card below. Its `Act` ends with
-     `(put off)`.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
    and its table. Above it stands the heading, as `### C58 · [curator](…)`. It gives the number of
    the act, and the link of its cell `Delegate`. So the Architect sees whose act it is, with the
@@ -544,9 +543,9 @@ Every row of every sign-off of a delegate lands in one part of your sign-off, or
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence, and
   give each card and each block whole.
 - **Check the form of each card and block before you relay it.** `GUIDE.md`, A decision and The
-  sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
-  to run `/refresh` and give the item again. The Architect ruled this check, so the request needs
-  no other leave.
+  sign-off, gives each form. The hook `relay` names faults as you read the transcript. Where the
+  form fails, relay nothing of that item. Ask its delegate to run `/refresh` and give the item
+  again. That request needs no other leave.
 - **Say which item waits for its form, and why.** The log says it. In a message of what waits, its
   `Act` opens with `Wait for`, and one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
@@ -602,9 +601,10 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `agent` | refuses each subagent |
 | `send` | refuses a thread that names no project or issue, and a message with no comment |
 | `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
+| `relay` | names faults of form in the cards and blocks that you read in a transcript |
 | `stop` | refuses a turn that pushed or posted and has no close |
 | `stop` | refuses a list of delegates, or an answer that posted, with no sign-off and no act |
-| `stop` | refuses two merges or more with no run of `koch merges` in their order |
+| `stop` | refuses merges that no `koch merges` ran in order, or that another holds |
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |
@@ -613,16 +613,15 @@ commit or a push from that branch shows that you did not follow this file. So th
 
 A call that replaces the whole set of labels of an item is refused, because the hook cannot see the
 labels that it removes. Add and remove one label at a time. A message to a delegate links the
-comment that states it, or names the decision that it answers. Each switch of branch is refused,
-because the hooks know you by your branch.
+comment that states it, or names the decision that it answers. Each switch of branch is refused.
 
-The `stop` hook reads the form, and never whether a row says anything true. It logs each break of a
-form that this file gives, and your next turn opens with it. `curator/overseer/PROVENANCE.md` lists
-each check.
+The `stop` hook reads the form, and never whether a row is true. It logs each break of a form that
+this file gives, and your next turn opens with it. `curator/overseer/PROVENANCE.md` lists each
+check.
 
-Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
-A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.
-It also covers each explanation that you relay, and the order of the domains.
+Reading alone holds the rest. That is how many coordinators work, each read of the threads, each
+explanation that you relay and the order of the domains. A write through the shell, as `>` or
+`sed -i`, passes the hooks too.
 
 ## Output contract
 

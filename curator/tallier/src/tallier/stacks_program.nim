@@ -57,6 +57,13 @@ proc anchor() {.exportc: "tallier_anchor", noinline.} = discard
 
 #[ Sites ]#
 
+# Mark routine that runs under lock while program copies, maybe while exception flies.
+#   With flag of exception looked at, it would leave with lock held (`counters_program.nim`).
+#     Check that failed would leave so too, so sums of bytes wrap (`+%`).
+#   It takes no frame of trace, since program can stand near bound of its own calls.
+{.pragma: bare, quirky, raises: [], stackTrace: off.}
+
+
 template locked(body: untyped) =
   ## Run body while no other thread reads or writes sites.
   while atomicTestAndSet(addr IS_LOCKED, ATOMIC_ACQUIRE): cpuRelax()
@@ -64,7 +71,7 @@ template locked(body: untyped) =
   atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
 
 
-proc isSame(a, b: Site): bool =
+proc isSame(a, b: Site): bool {.bare.} =
   ## Tell whether both are one stack behind one measure.
   if a.measure != b.measure or a.frames_bound != b.frames_bound: return false
   for index in 0..<a.frames_bound:
@@ -72,7 +79,7 @@ proc isSame(a, b: Site): bool =
   true
 
 
-proc place(site: Site): int =
+proc place(site: Site): int {.bare.} =
   ## Find place of stack, or free one where it has none; table has one, since it grows before full.
   var hash = uint(ord(site.measure)) + 1
   for index in 0..<site.frames_bound:
@@ -82,7 +89,7 @@ proc place(site: Site): int =
     result = (result + 1) and (ROOM - 1)
 
 
-proc grow(): bool =
+proc grow(): bool {.bare.} =
   ## Move stacks into table of twice as many places, and tell whether kernel gave its pages.
   ##   Called only under lock.
   let
@@ -100,7 +107,7 @@ proc grow(): bool =
   true
 
 
-proc noteStack*(measure: Measure, bytes: int) {.raises: [].} =
+proc noteStack*(measure: Measure, bytes: int) {.bare.} =
   ## Count work under stack that asked for it.
   var site = Site(is_taken: true, measure: measure, count: 1, bytes: bytes)
   site.frames_bound = int(backtrace(addr site.frames[0], cint(FRAMES_MAX)))
@@ -110,13 +117,23 @@ proc noteStack*(measure: Measure, bytes: int) {.raises: [].} =
       let index = site.place
       if SITES[index].is_taken:
         inc SITES[index].count
-        SITES[index].bytes += bytes
+        SITES[index].bytes = SITES[index].bytes +% bytes
       else:
         SITES[index] = site
         inc SITES_BOUND
     else:
       inc LOST[measure].count
-      LOST[measure].bytes += bytes
+      LOST[measure].bytes = LOST[measure].bytes +% bytes
+
+
+proc openLock() {.noconv.} = atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
+  ## Open lock in child of `fork`, whose one thread did not close it.
+  ##   Other thread can have written there as program forked, so child can miss names of stacks.
+  ##     Rejected: `fork` that waits for lock, since signal can fork inside this module.
+  ##   Handlers of child run in order that they were given, and one of program can copy.
+  ##     So this one is given as module loads, before program gives its own.
+
+discard pthread_atfork(nil, nil, openLock)
 
 
 proc startStacks*() =

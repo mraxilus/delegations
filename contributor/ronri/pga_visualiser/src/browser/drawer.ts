@@ -40,16 +40,15 @@ button_menu.addEventListener('click', () => {
 });
 
 // **Axes and grid ride in chip row where it fits them, and in menu where it does not.**
-//   Row carries six controls; measured, it fits down to 395px and overflows by one pixel at
-//   394 and by nine at 386. Below that, flex takes overflow out of chips themselves, so every
-//   control shrinks to keep group that no longer fits -- toggles included, and they are what
-//   reader reaches for least often of six.
+//   Row carries six controls. Below width that core gives, it wraps, and menu button would stand
+//   alone on second line. So toggles leave it: they are what reader reaches for least often of
+//   six.
 //   Moved, never copied. Second pair of buttons in menu would be second `on` state to keep in
 //   step with scene's own, and first refresh that wrote one and not other would be wrong in
 //   way nothing reports. One node, one id, one handler, two homes.
-//   Breakpoint is measured rather than rounded to device: 394 is width row actually stops
-//   fitting at, and `driveChipRowFits` sweeps either side of it.
-const PIXELS_ROW_TOGGLES_LEAST = 395;
+//   Bound is `look.WIDTH_VIEW_SWITCHES`, which window reads too, and `driveChipRowFits` sweeps
+//   either side of it.
+const PIXELS_ROW_TOGGLES_LEAST = nimWidthRowToggles();
 const fits_toggles = window.matchMedia(`(min-width: ${PIXELS_ROW_TOGGLES_LEAST}px)`);
 const group_toggles = document.querySelector('.toggles');
 const home_menu_toggles = document.getElementById('top-menu-show');
