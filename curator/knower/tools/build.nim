@@ -34,7 +34,8 @@ const  #  Hold usage text, and packages that suites and verbs need.
       "back with"),
     ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
   ]
-    ## List packages suites and verbs need, each with reason (Article II.8); `system` prints names alone.
+    ## List packages suites and verbs need, each with reason (Article II.8).
+    ##   Verb `system` prints names alone.
 
 
 proc main(): int =

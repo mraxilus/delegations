@@ -56,7 +56,8 @@ i { font-style: normal; }
 .soft { color: var(--soft); max-width: 70ch; }
 
 /* Head: finding, then curve of all delegates, and its four figures. */
-.project { font: 600 15px/1.4 var(--serif); }
+.project { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; }
+.project span { font-family: var(--serif); font-weight: 600; }
 .top h1 { margin-top: 10px; }
 .top .counts { margin-top: 12px; color: var(--soft); }
 .story { display: grid; grid-template: "curve read" auto "curve figures" 1fr
@@ -185,7 +186,8 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 </head>
 <body>
 <header class="band-page top">
-<p class="project">@WORD:NameProject@</p>
+<nav class="project"><span>@WORD:NameProject@</span>
+<a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c">@WORD:NameRepository@</a></nav>
 <h1>@PART:Headline@</h1>
 <p class="counts">@PART:Counts@</p>
 <div class="story">
