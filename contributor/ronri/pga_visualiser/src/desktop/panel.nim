@@ -1254,10 +1254,12 @@ func offerOperationsOfArity*(
     inc result[2]
 
 
-func namesSaid(
+proc namesSaid(
   operations: array[COUNT_OPERATION, Operation], count: int
 ): array[COUNT_OPERATION, cstring] =
   ## Name operations offered as ear hears them, since symbols alone say nothing aloud.
+  ##   Empty in frame that nobody hears.
+  if not isHeard(): return
   for position in 0..<count: result[position] = words(operations[position].toWording)
 
 

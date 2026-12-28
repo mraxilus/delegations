@@ -103,12 +103,15 @@ when IS_SPEAKING:
     NODES_LAID: array[NODES_MOST, Laid]
     COUNT_LAID = 0
     IS_IN_LINES* = false  ## Tell whether lines under way are part of text that is said already.
-    COUNTS_SPOKEN: array[Spoken, uint64]  ## Count nodes of each kind that no control names.
+    ID_BEFORE = ID_WINDOW  ## Name control said last, by which nodes that no control names are named.
+    COUNT_SINCE = 0  ## Count those said since.
     HASH_LAID, HASH_TOLD: Hash  ## Hold what this frame says, and what reader was told last.
     ADAPTER: ptr Adapter  ## Hold what answers system; nil where window asks for none.
     IS_LISTENED: Atomic[bool]  ## Tell whether reader listens; thread of library writes it.
     IS_FRESH: Atomic[bool]  ## Tell whether one has come that no tree was told yet.
+    IS_FRAME_HEARD = false  ## Tell whether it listened as this frame began, so frame is one kind.
     IS_WINDOW_FOCUSED = false  ## Tell whether window held keyboard when library was told last.
+    BOUNDS_TOLD: Bounds  ## Hold place of window that library was told last.
     LOCK_WISHES: Lock
     WISHES: array[WISHES_MOST, Wish]
     COUNT_WISHES = 0
@@ -119,12 +122,12 @@ when IS_SPEAKING:
   LOCK_WISHES.initLock()
 
 
-  proc isHeard*(): bool = gui.isKept() or IS_REHEARSED or IS_LISTENED.load(moRelaxed)
-    ## Tell whether anything hears what controls say, so other frames compose nothing.
-
-
-  proc isListened(): bool = IS_REHEARSED or IS_LISTENED.load(moRelaxed)
+  proc isListened(): bool = IS_FRAME_HEARD
     ## Tell whether tree is heard, and not log alone.
+
+
+  proc isHeard*(): bool = gui.isKept() or isListened()
+    ## Tell whether anything hears what controls say, so other frames compose nothing.
 
 
   proc activate(userdata: pointer): ptr TreeUpdate {.cdecl, gcsafe, raises: [].} =
@@ -139,8 +142,11 @@ when IS_SPEAKING:
 
 
   proc deactivate(userdata: pointer) {.cdecl, gcsafe, raises: [].} =
-    ## Note that nobody listens any more.
+    ## Note that nobody listens any more, and drop what nobody waits for now.
     IS_LISTENED.store(false, moRelaxed)
+    LOCK_WISHES.acquire()
+    COUNT_WISHES = 0
+    LOCK_WISHES.release()
 
 
   proc c_snprintf(buffer: pointer, count: csize_t, frmt: cstring): cint
@@ -215,8 +221,9 @@ when IS_SPEAKING:
 
 
   proc hear*() =
-    ## Pass oldest thing that reader asked to controls; call before frame is laid out.
+    ## Begin frame: note whether anybody hears it, and pass oldest thing that reader asked.
     ##   One for each frame, since control answers once in each.
+    IS_FRAME_HEARD = IS_REHEARSED or IS_LISTENED.load(moRelaxed)
     if not isListened(): return
     var one: Wish
     LOCK_WISHES.acquire()
@@ -259,6 +266,19 @@ when IS_SPEAKING:
     for at in countdown(COUNT_LAID - 1, 0):
       if NODES_LAID[at].spoken == spoken: return at
     HOLDER_WINDOW
+
+
+  proc idBeside(spoken: Spoken): NodeId =
+    ## Name node that no control names, by control before it and its count since that one.
+    ##   So line that joins or goes renames none beyond next control, and reader keeps its place.
+    ##   Frame lays out few hundred nodes, so plain search finds name that is taken.
+    result = NodeId(ord(spoken) + 1) shl 32 or
+        NodeId(hash((ID_BEFORE, COUNT_SINCE)) and 0xffff_ffff)
+    inc COUNT_SINCE
+    var at = 0
+    while at < COUNT_LAID:
+      if NODES_LAID[at].id == result: (result, at) = (result + 1, 0)
+      else: inc at
 
 
   proc addLaid(
@@ -328,9 +348,9 @@ when IS_SPEAKING:
         elif spoken == Spoken.Entry and id_entry == 0: ID_RUNS or NODES_LAID[COUNT_LAID-1].id
         elif spoken == Spoken.Entry: ID_CONTROLS or NodeId(id_entry)
         elif spoken in SPOKEN_LAID: ID_CONTROLS or NodeId(gui.idLaid())
-        else: NodeId(ord(spoken) + 1) shl 32 or COUNTS_SPOKEN[spoken]
+        else: spoken.idBeside
       node = initNode(spoken.role)
-    if spoken notin SPOKEN_LAID + {Spoken.Entry}: inc COUNTS_SPOKEN[spoken]
+    if spoken in SPOKEN_LAID: (ID_BEFORE, COUNT_SINCE) = (id, 0)
     addLaid(
       spoken, id, node,
       if spoken == Spoken.View: HOLDER_WINDOW
@@ -419,7 +439,7 @@ when IS_SPEAKING:
     ## Start next frame with no node.
     COUNT_LAID = 0
     HASH_LAID = Hash(0)
-    reset(COUNTS_SPOKEN)
+    (ID_BEFORE, COUNT_SINCE) = (ID_WINDOW, 0)
 
 
   proc give(userdata: pointer): ptr TreeUpdate {.cdecl, gcsafe, raises: [].} =
@@ -429,14 +449,34 @@ when IS_SPEAKING:
     held[] = nil
 
 
+  when not defined(windows):
+    proc tellPlace(window: Window) =
+      ## Tell library where window stands and whether it holds keyboard, where either changed.
+      ##   Still window that person drags says nothing new, and its places on screen move.
+      ##   Bus tells places on screen, which X11 alone gives of window.
+      let is_focused = (sdl3.getWindowFlags(window) and WINDOW_INPUT_FOCUS) != 0
+      if is_focused != IS_WINDOW_FOCUSED:
+        ADAPTER.setWindowFocus(is_focused)
+        IS_WINDOW_FOCUSED = is_focused
+      if not isListened(): return
+      var x, y: cint
+      discard sdl3.getWindowPosition(window, addr x, addr y)
+      let
+        density = float(sdl3.getWindowPixelDensity(window))
+        (left, top) = (density * float(x), density * float(y))
+        size = (gui.viewportWidth() * scaleScreen(), gui.viewportHeight() * scaleScreen())
+        bounds = Bounds(x0: left, y0: top, x1: left + size[0], y1: top + size[1])
+      if (bounds.x0, bounds.y0, bounds.x1, bounds.y1) !=
+          (BOUNDS_TOLD.x0, BOUNDS_TOLD.y0, BOUNDS_TOLD.x1, BOUNDS_TOLD.y1):
+        ADAPTER.setWindowBounds(bounds, bounds)
+        BOUNDS_TOLD = bounds
+
+
   proc tell*(window: Window, caption: string) =
     ## Tell reader what this frame said, where it said other than last one; call at end of frame.
     defer: forget()
     when not defined(windows):  # Windows tells library that itself.
-      let is_focused = (sdl3.getWindowFlags(window) and WINDOW_INPUT_FOCUS) != 0
-      if ADAPTER != nil and is_focused != IS_WINDOW_FOCUSED:
-        ADAPTER.setWindowFocus(is_focused)
-        IS_WINDOW_FOCUSED = is_focused
+      if ADAPTER != nil: window.tellPlace()
     if not isListened():
       for one in NODES_LAID.toOpenArray(0, COUNT_LAID - 1): one.node.freeNode()
       return
@@ -489,17 +529,7 @@ when IS_SPEAKING:
       when defined(windows):
         let events = ADAPTER.updateWhereHeard(give, addr update)
         if events != nil: events.raiseEvents()
-      else:
-        # Bus tells places on screen, which X11 alone gives of window.
-        var x, y: cint
-        discard sdl3.getWindowPosition(window, addr x, addr y)
-        let
-          density = float(sdl3.getWindowPixelDensity(window))
-          (left, top) = (density * float(x), density * float(y))
-          size = (gui.viewportWidth() * scaleScreen(), gui.viewportHeight() * scaleScreen())
-          bounds = Bounds(x0: left, y0: top, x1: left + size[0], y1: top + size[1])
-        ADAPTER.setWindowBounds(bounds, bounds)
-        ADAPTER.updateWhereHeard(give, addr update)
+      else: ADAPTER.updateWhereHeard(give, addr update)
     if update != nil: update.freeUpdate()
 
 

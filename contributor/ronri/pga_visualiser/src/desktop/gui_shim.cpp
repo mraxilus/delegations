@@ -1411,9 +1411,12 @@ static void keepStops() {
   std::memcpy(stops_kept.Data, stops.Data, (size_t)stops.size_in_bytes());
 }
 
-// Find place that Tab sets out from once focused control is gone, as row that was removed.
-//   Browser goes on from where it stood, so nearest one behind it that still stands serves.
+// Find place that Tab sets out from once keyboard is on no stop, as after row was removed.
+//   Browser goes on from where focused control stands, or stood. So one that still stands serves
+//     itself, and nearest one behind it that does serves where it is gone.
 static int placeLeft(int way) {
+  const int still = placeOfId(stops, id_kept);
+  if (still >= 0) return still;
   const int gone = placeOfId(stops_kept, id_kept);
   int nearest = -1, from = -1;
   for (int at = 0; at < stops_kept.Size && gone >= 0; ++at) {
@@ -1817,8 +1820,9 @@ bool guiFieldText(const char* id, float x, float y, float width, float height, i
   const bool was_entered = noteCaret(id_field);
   const bool is_written = isAsked(id_field, ASK_WRITE);
   if (is_written) {
-    // Let go of field that holds text of its own, so it takes up what is written now.
+    // Let go of field that holds text of its own, and of copy that Dear ImGui keeps of it.
     if (ImGui::GetActiveID() == id_field) ImGui::ClearActiveID();
+    ImGui::GetCurrentContext()->InputTextDeactivatedState.ID = 0;
     std::snprintf(buffer, capacity, "%s", asked.text);
   }
   // `|` lays field out where it was written too, which `||` would skip.
@@ -1847,16 +1851,27 @@ static double number_held = 0.0;
 static char number_entered[64], number_text[64];
 static char number_shown[64] = "";  // Text of field laid out last, for what is said of it.
 
-// Move number by one step on key up and down, as number field of page does.
+// Read text of field as number, where all of it is one and that one is finite, as page's field does.
+static bool readNumber(const char* text, double* number) {
+  char* end = nullptr;
+  *number = std::strtod(text, &end);
+  return end != text && *end == '\0' && std::isfinite(*number);
+}
+
+// Write number one step up or down from another, as number field of page moves it.
 //   Number that stands between two steps goes to next one.
-static int stepNumber(ImGuiInputTextCallbackData* data) {
-  const double step = *(const double*)data->UserData;
-  const double steps = std::strtod(data->Buf, nullptr) / step;
+static void writeStepped(char* text, size_t capacity, double from, double step, bool is_up) {
+  const double steps = from / step;
   const double slack = 1e-6;  // Hold step that tenth of double misses by its last bit.
-  const double value = step * (data->EventKey == ImGuiKey_UpArrow
-    ? std::floor(steps + slack) + 1.0 : std::ceil(steps - slack) - 1.0);
+  std::snprintf(text, capacity, "%.4g", step * (is_up
+    ? std::floor(steps + slack) + 1.0 : std::ceil(steps - slack) - 1.0));
+}
+
+// Move number by one step on key up and down.
+static int stepNumber(ImGuiInputTextCallbackData* data) {
   char text[64];
-  std::snprintf(text, sizeof(text), "%.4g", value);
+  writeStepped(text, sizeof(text), std::strtod(data->Buf, nullptr),
+               *(const double*)data->UserData, data->EventKey == ImGuiKey_UpArrow);
   data->DeleteChars(0, data->BufTextLen);
   data->InsertChars(0, text);
   data->SelectAll();
@@ -1875,24 +1890,27 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
   ImGuiContext& g = *ImGui::GetCurrentContext();
   const Face& face = faceOf(face_wanted);
   const ImGuiID id = ImGui::GetCurrentWindow()->GetID(label);
+  ImGui::SetCursorScreenPos(ImVec2(x, y));
+  addStop(id, x, y, width, height, true, true);
+  int answer = 0;
+  if (asked.id == id && asked.kind >= ASK_WRITE) {
+    // Take number that is written or stepped to as done, and shut field that was open.
+    if (asked.kind != ASK_WRITE)
+      writeStepped(asked.text, sizeof(asked.text), *value, step, asked.kind == ASK_RAISE);
+    double written = 0.0;
+    if (readNumber(asked.text, &written)) {
+      *value = written;
+      answer = 4;
+      if (number_typed == id) {
+        number_typed = 0;
+        ImGui::ClearActiveID();
+      }
+    }
+  }
   char shown[64];
   std::snprintf(shown, sizeof(shown), "%.4g", *value);
   std::snprintf(number_shown, sizeof(number_shown), "%s",
                 number_typed == id ? number_text : shown);
-  ImGui::SetCursorScreenPos(ImVec2(x, y));
-  addStop(id, x, y, width, height, true, true);
-  if (asked.id == id && asked.kind >= ASK_WRITE) {
-    // Take number that is written or stepped to as done, and shut field that was open.
-    char* end = nullptr;
-    const double written = std::strtod(asked.text, &end);
-    if (asked.kind == ASK_WRITE && end == asked.text) return 0;
-    *value = asked.kind == ASK_WRITE ? written : *value + (asked.kind == ASK_RAISE ? step : -step);
-    if (number_typed == id) {
-      number_typed = 0;
-      ImGui::ClearActiveID();
-    }
-    return 4;
-  }
   if (number_typed == id) {
     if (is_number_fresh) ImGui::SetKeyboardFocusHere();
     pushField(face, size, pad_x, pad_y);
@@ -1909,10 +1927,9 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     drawField(id, face_wanted, size, x, y, width, pad_x, pad_y, ink, ink, number_text);
     keepField(face_wanted, size, x, y, pad_x, pad_y, ink, number_text);
     // Read text back only where it says another number than field opened with.
-    char* end = nullptr;
-    const double typed = std::strtod(number_text, &end);
-    const bool is_other = end != number_text && std::strcmp(number_text, number_entered) != 0;
-    int answer = 0;
+    double typed = 0.0;
+    const bool is_other =
+      readNumber(number_text, &typed) && std::strcmp(number_text, number_entered) != 0;
     if (is_edited) {
       *value = is_other ? typed : number_held;
       answer |= 1;
@@ -1936,14 +1953,13 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
 
   const ImRect box(ImVec2(x, y), ImVec2(x + width, y + height));
   ImGui::ItemSize(box);
-  if (!ImGui::ItemAdd(box, id, nullptr, ImGuiItemFlags_Inputable)) return 0;
+  if (!ImGui::ItemAdd(box, id, nullptr, ImGuiItemFlags_Inputable)) return answer;
   const bool is_reached = g.NavActivateId == id;
   bool is_over = false, is_held = false;
   const bool is_let_go = ImGui::ButtonBehavior(box, id, &is_over, &is_held, 0);
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride))
     ImGui::SetMouseCursor(ImGuiMouseCursor_TextInput);
   if (g.NavId == id && g.IO.NavVisible) ringFocus(x, y, width, height, radius, -1.0f);
-  int answer = 0;
   static bool is_dragged = false;
   if (is_held && g.ActiveIdIsJustActivated) is_dragged = false;
   if (is_held && ImGui::IsMouseDragPastThreshold(0, pull)) {
@@ -2027,7 +2043,10 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
               const char* const items[], int count) {
   const Face& face = faceOf(face_wanted);
   choices.resize(0);
-  if (is_wanted) ImGui::OpenPopup(id);
+  // Pointer that presses beside open list shuts it, so press that reader asks for does too.
+  const bool is_shutting = asked.kind == ASK_PRESS && ImGui::IsPopupOpen(id);
+  bool is_entry_asked = false;
+  if (is_wanted && !is_shutting) ImGui::OpenPopup(id);
   if (!ImGui::IsPopupOpen(id)) {
     const ImGuiContext& g = *ImGui::GetCurrentContext();
     if (key_sought == 0 || !g.NavCursorVisible || g.NavId != ImGui::GetID(id)) return -1;
@@ -2054,6 +2073,7 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
       const bool is_pressed = ImGui::InvisibleButton(
         "##item", ImVec2(across, height_row), ImGuiButtonFlags_EnableNav) ||
         isAsked(ImGui::GetItemID(), ASK_PRESS);
+      is_entry_asked |= isAsked(ImGui::GetItemID(), ASK_PRESS);
       choices.push_back(Choice{ImGui::GetItemID(),
                                ImRect(at, ImVec2(at.x + across, at.y + height_row))});
       if (item == index && ImGui::IsWindowAppearing()) {
@@ -2074,6 +2094,7 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
       }
       ImGui::PopID();
     }
+    if (is_shutting && !is_entry_asked) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
   }
   ImGui::PopStyleVar(3);
