@@ -4966,9 +4966,17 @@ expected, and unmeasured, where it gives no date.
   The first real one gave 234 to 235, measured 2026-12-28. It counts turn as the small board does,
   and pull by half as much again (`boards/registers_nano.nim`). The suite `Internal: Registers of
   older Nano` holds each value to a table of the data sheet.
-- **The older chip drifts up to ten times more.** Its maker gives 30 degrees a second as typical,
-  and `attitudes.DRIFT` takes 3. So whoever reads such a band gives the search a wider spread. A
-  limb at rest reads as one that turns otherwise. Expected, and unmeasured on a board.
+- **The older chip can drift up to ten times more.** Its maker gives 30 degrees a second as typical,
+  and `attitudes.DRIFT` takes 3. The first real one stood 3.4 off at rest. That stayed within 0.1
+  over a minute, measured 2026-12-28. Another chip can stand further off, so whoever reads such a
+  band gives the search a wider spread.
+- **The axes of the older chip are left-handed,** as Figure 1 of its data sheet draws them. So the
+  program turns `y` of both instruments over. Without that, each turn counts the other way round
+  against the pull. Verified by the law "turn of older chip carries its pull along, as body that
+  turns under its weight does".
+  - The first recording found this, and no test before it. Somebody shook the band through 3,000
+    degrees in 11 seconds. The way up that the turns gave then stood 144 degrees off the pull. With
+    the axes turned over it stood 3.8 degrees off. Measured 2026-12-28.
 - **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
   Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
   the board. It raises no pin as a reading is ready.
@@ -5003,6 +5011,10 @@ never delays a reading.
 - It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
+- **The first recording lost nothing.** One Nano sent 998 packets to a phone beside it in 64
+  seconds, and each one came. The radio held half of them 24 ms longer than the quickest one, and
+  one of them 127 ms. The two clocks parted by 15 millionths. Measured 2026-12-28, with no body
+  between.
 - It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
   listen to leaves the board. The sound of a film then sets the clock of the band.
 - It keeps 400 packets, which is half a minute. A body between the band and its recorder stops the
