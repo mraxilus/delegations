@@ -1,10 +1,10 @@
 ## Save file whole, or leave what stood at its path.
 ##   Bytes go into second file beside path, which takes its place once system has each of them.
 ##     So old file stands while save is under way, and after one that disk refuses.
-##     Cost: room for both files, and second one stays where program is killed.
-##       Its name tells whose it is: `picture.png.`, eight letters, then `.part`.
+##     Cost: room for both files, and second one stays where program is killed, as
+##         `glazier_1.part`, or next number whose name is free.
 ##   It takes place by rename where old file is plain, and whole file then stands at path always.
-##     Elsewhere rename would lose link, other name, owner, or attributes of old file.
+##     Elsewhere rename would lose other name, owner, or attributes of old file.
 ##       So second file is copied over it, and is there whole until copy is.
 ##   Rejected: writing over old file whose bytes program holds.
 ##     Program killed then can lose both files, and film under way is long time to be killed in.
@@ -18,11 +18,12 @@ import std/[options, oserrors]
 
 
 when not defined(js):
-  import std/[os, tempfiles]
+  import std/os
 
   when defined(windows):
     import std/widestrs
-    from std/winlean import moveFileExW, setLastError, WINBOOL
+    from std/winlean import closeHandle, CREATE_NEW, createFileW, ERROR_FILE_EXISTS,
+      GENERIC_WRITE, INVALID_HANDLE_VALUE, moveFileExW, setLastError, WINBOOL
   else:
     import std/posix
 
@@ -78,6 +79,7 @@ when not defined(js):
     const  #  Spell errors, two of which library of Windows leaves unnamed.
       FILES_MOST = 4  ## Spell `ERROR_TOO_MANY_OPEN_FILES`.
       DISK_FULL = 112  ## Spell `ERROR_DISK_FULL`.
+      TO_DISK = 8  ## Spell `MOVEFILE_WRITE_THROUGH`, which waits until disk itself has new name.
       ERRORS_NONE = [0'i32, 183]
         ## List errors that name no refusal: none, and `ERROR_ALREADY_EXISTS`.
         ##   System sets second one where it opens file over old one, and does so with success.
@@ -110,9 +112,7 @@ when not defined(js):
 
   const
     BYTES_PIECE = 65536  ## Bound bytes that copy takes at once, so piece stays on stack.
-    NAME_MOST = 200
-      ## Bound name that second file repeats, in bytes.
-      ##   File systems take 255 for whole name, so longer one leaves its own out.
+    LINKS_MOST = 40  ## Bound links that path leads through, as Linux does.
 
 
   type Save* = object  ## Define file under way, from `initSave` to `finish`.
@@ -188,63 +188,93 @@ when not defined(js):
     except OSError: Standing.Nothing
 
 
-  proc nameSecond(path, folder: string): string =
-    ## Draw name in folder that nothing has, and that says whose second file it is.
-    let name = path.extractFilename
-    while true:
-      result = genTempPath(if name.len > NAME_MOST: "" else: name & ".", ".part", folder)
-      if not result.fileExists: return
+  func folder(path: string): string =
+    ## Name folder that file stands in; path holds one.
+    ##   Text is cut and joined here as it stands, since library takes `..` away with name before it.
+    ##     System follows that name first, and link can lead elsewhere.
+    path.splitPath.head
+
+
+  proc pathFollowed(path: string): string =
+    ## Name file that path leads to, through each link, also one that stands nowhere yet.
+    ##   So rename replaces file, and never link.
+    ##   Path is taken from folder that program runs in now, wherever it runs at end.
+    ##   Windows does not say here what link names, so copy goes through link there.
+    result = path
+    try:
+      if path.len > 0 and not path.isAbsolute: result = getCurrentDir() & DirSep & path
+      when not defined(windows):
+        for _ in 1..LINKS_MOST:
+          let named = result.expandSymlink
+          result = if named.isAbsolute: named else: result.folder & DirSep & named
+    except OSError: discard  # No link stands there, or folder that program runs in is gone.
+
+
+  proc isMade(path: string, rights: int): bool =
+    ## Make empty file whose name is free, and tell whether system did.
+    ##   Rights that person withholds from new files are taken from those given.
+    when defined(windows):
+      let handle = createFileW(newWideCString(path), GENERIC_WRITE, 0, nil, CREATE_NEW, 0, 0)
+      result = handle != INVALID_HANDLE_VALUE
+      if result: discard handle.closeHandle  # File is empty, so its answer tells nothing.
+    else:
+      let file = posix.open(cstring(path), O_CREAT or O_EXCL or O_WRONLY, Mode(rights))
+      result = file >= 0
+      if result: discard posix.close(file)  # File is empty, so its answer tells nothing.
 
 
   proc openSecond(save: var Save, standing: Standing) =
     ## Make second file in folder of path, or among temporary files where that folder takes none.
     ##   Latter is for old file that person can write, in folder that they cannot.
-    let folder = save.path.parentDir
-    for place in [if folder.len > 0: folder else: ".", getTempDir()]:
-      let path_second = save.path.nameSecond(place)
-      var failure: Option[OSErrorCode]
-      failure.heed(save.file.open(path_second, fmReadWrite), FILES_MOST)
+    ##   Second file has rights of old one before it holds byte that others could read.
+    ##     Where system refuses to give them, old file counts as not plain, and keeps its own.
+    let name_taken = OSErrorCode(when defined(windows): ERROR_FILE_EXISTS else: EEXIST)
+    var rights = 0o666
+    when not defined(windows):  # `ReplaceFileW` keeps rights of old file by itself.
+      var old: Stat
+      if standing == Standing.Old and stat(cstring(save.path), old) == 0:
+        rights = int(old.st_mode) and 0o7777
+    for place in [save.path.folder, getTempDir()]:
+      # Take first number that is free.
+      var
+        failure: Option[OSErrorCode]
+        path_second: string
+      for number in 1..high(int):
+        path_second = place & DirSep & "glazier_" & $number & ".part"
+        failure = none(OSErrorCode)
+        failure.heed(path_second.isMade(rights), FILES_MOST)
+        if failure != some(name_taken): break
       if failure.isNone:
         save.path_second = path_second
-        save.failure = failure
+        save.failure = none(OSErrorCode)
+        when not defined(windows):
+          if standing == Standing.Old: discard chmod(cstring(path_second), Mode(rights))
+        save.failure.heed(save.file.open(path_second, fmReadWriteExisting), FILES_MOST)
         return
       if save.failure.isNone: save.failure = failure
       if standing == Standing.Nothing: return
-
-
-  proc copyRights(save: Save) =
-    ## Give second file rights of old one, before it holds byte that others could read.
-    ##   Refusal is left alone: old file then counts as not plain, and keeps its own.
-    when not defined(windows):  # `ReplaceFileW` keeps those of old file by itself.
-      var old: Stat
-      if stat(cstring(save.path), old) == 0:
-        discard chmod(cstring(save.path_second), old.st_mode and 0o7777)
 
 
   proc initSave*(path: string): Save {.raises: [].} =
     ## Begin save of file at path, which keeps what stands there until `finish`.
     ##   `finish` gives error of system, one met here too.
     ##   File that nobody may write, folder, and path in no folder are refused here.
-    ##   Path is taken from folder that program runs in now, wherever it runs at end.
     ##   Program stops where path holds zero byte.
     checkPath(path)
-    result = Save(is_begun: true, path: path)
-    if path.len > 0:
-      try: result.path = path.absolutePath
-      except OSError, ValueError: discard  # Folder that program runs in is gone, so path stays.
+    result = Save(is_begun: true, path: path.pathFollowed)
     let standing = result.path.standing
     if standing == Standing.Device:
       result.failure.heed(result.file.open(result.path, fmWrite), FILES_MOST)
       return
 
     # Ask system whether old file can be written, since rename would pass over that.
-    if standing == Standing.Old or path.extractFilename.len == 0:
+    #   Path without name, and link that leads nowhere, get their error so too.
+    if standing == Standing.Old or path.extractFilename.len == 0 or result.path.symlinkExists:
       var old: File
       result.failure.heed(old.open(result.path, fmReadWriteExisting), FILES_MOST)
       if result.failure.isSome: return
       discard fclose(old)
     result.openSecond(standing)
-    if result.failure.isNone and standing == Standing.Old: result.copyRights
 
 
 
@@ -294,12 +324,11 @@ when not defined(js):
     ##   Old file is plain where it has one name and no link leads to it, and where second one has
     ##       its owner and its rights, and neither has attributes that could differ.
     ##     Attribute can hold rights for more people, or mark that person gave file.
-    ##   Path that is free is plain too.
     when defined(windows):
       try:
         let old = path.getFileInfo(followSymlink = false)
         old.kind == pcFile and old.linkCount == 1
-      except OSError: true
+      except OSError: false
     elif defined(linux) or defined(macosx):
       proc hasAttributes(path: string): bool =
         ## Tell whether file has attribute, but for label that system gives each file by itself.
@@ -311,8 +340,8 @@ when not defined(js):
         else: count > 0 and names.toOpenArray(0, count - 1) != LABEL.toOpenArray(0, LABEL.high)
 
       var old, second: Stat
-      if lstat(cstring(path), old) != 0: return errno == ENOENT
-      lstat(cstring(path_second), second) == 0 and S_ISREG(old.st_mode) and old.st_nlink == 1 and
+      lstat(cstring(path), old) == 0 and lstat(cstring(path_second), second) == 0 and
+        S_ISREG(old.st_mode) and old.st_nlink == 1 and
         old.st_mode == second.st_mode and old.st_uid == second.st_uid and
         old.st_gid == second.st_gid and
         not path.hasAttributes and not path_second.hasAttributes
@@ -323,8 +352,18 @@ when not defined(js):
     ## Put second file in place of old one in one step, and tell whether system did.
     when defined(windows):
       let (old, second) = (newWideCString(path), newWideCString(path_second))
-      moveFileExW(second, old, 0) != 0 or replaceFileW(old, second, nil, 0, nil, nil) != 0
+      moveFileExW(second, old, TO_DISK) != 0 or replaceFileW(old, second, nil, 0, nil, nil) != 0
     else: rename(cstring(path_second), cstring(path)) == 0
+
+
+  proc settleFolder(folder: string) =
+    ## Give new name of file to disk itself, so loss of power later leaves new file at its path.
+    ##   Answer is left alone, since new file stands there whole by now, and old one is gone.
+    when not defined(windows):  # Rename waits for disk there by itself.
+      let handle = posix.open(cstring(folder), O_RDONLY)
+      if handle < 0: return
+      discard commit(handle)
+      discard posix.close(handle)
 
 
   proc copyPiece(failure: var Option[OSErrorCode]; source, target: File; first, past: int64) =
@@ -370,38 +409,27 @@ when not defined(js):
     true
 
 
-  proc removeLinked(path: string) =
-    ## Remove file that link names, and never link.
-    if defined(windows) and path.symlinkExists: return  # System does not say there what it names.
-    try: discard tryRemoveFile(path.expandFilename)
-    except OSError: discard
-
-
   proc copyOver(save: var Save) =
-    ## Write second file over what stands at path, past any link.
+    ## Write second file over old one, which keeps its name, its owner and all else.
     ##   Full disk refuses bytes past end of old file alone, so refusal leaves old file as it was.
     ##     Disk that copies on write can refuse others too, and second file then stays.
-    let is_old = save.path.standing != Standing.Nothing
     var source, target: File
     save.failure.heed(source.open(save.path_second, fmRead), FILES_MOST)
     if save.failure.isSome: return
 
     # Take no buffer, since bytes that wait in one would be written after file is cut.
-    let mode = if is_old: fmReadWriteExisting else: fmReadWrite
-    save.failure.heed(target.open(save.path, mode, bufSize = 0), FILES_MOST)
+    save.failure.heed(target.open(save.path, fmReadWriteExisting, bufSize = 0), FILES_MOST)
     if save.failure.isNone:
       let is_changed = save.failure.isWrittenOver(source, target)
       save.failure.close(target)
-      if save.failure.isSome:
-        if not is_old: save.path.removeLinked
-        elif is_changed: save.path_second = ""  # Second file stays, as only whole one.
+      if save.failure.isSome and is_changed: save.path_second = ""  # It stays, as only whole one.
     discard fclose(source)
 
 
   proc finish*(save: sink Save): Option[OSErrorCode] {.raises: [].} =
     ## Put file at its path, and give error of system where it does not stand there whole.
-    ##   Path then keeps what stood there, unless system refused to write over bytes of old file.
-    ##     Whole new file then stands beside it, as `picture.png.` and eight letters and `.part`.
+    ##   Path then keeps what stood there, unless disk refused to write over bytes that it holds.
+    ##     Whole new file then stands beside old one, as `glazier_1.part` or next number.
     ##   Save is gone afterwards, so build refuses `add` that follows in routine that owns save.
     save.checkBegun
     var save = save
@@ -411,10 +439,20 @@ when not defined(js):
       return save.failure
     save.failure.settle(save.file)
     save.failure.close(save.file)
+
+    # Rename second file, or copy it over old one that is not plain, or that system keeps there.
     if save.failure.isNone:
-      if isPlain(save.path, save.path_second) and isRenamed(save.path, save.path_second):
+      let is_old = save.path.standing == Standing.Old
+      var is_renamed = false
+      if not is_old or isPlain(save.path, save.path_second):
+        var failure: Option[OSErrorCode]
+        failure.heed isRenamed(save.path, save.path_second)
+        is_renamed = failure.isNone
+        if not is_old: save.failure = failure
+      if is_renamed:
         save.path_second = ""
-      else: save.copyOver
+        save.path.folder.settleFolder
+      elif is_old: save.copyOver
     save.drop
     save.failure
 

@@ -31,7 +31,7 @@ when defined(linux):
       Free,  ## Mark path that is free.
       Plain,  ## Mark file that rename replaces.
       Shared,  ## Mark file with second name, which copy goes over.
-      Linked,  ## Mark link to file, which copy goes over too.
+      Linked,  ## Mark link to file, which rename replaces behind it.
       Dangling  ## Mark link that names nothing.
 
     Maker {.pure.} = enum  ## Define what is saved.
@@ -66,7 +66,7 @@ when defined(linux):
   {.passL: "-Wl,--wrap=fopen,--wrap=fwrite,--wrap=fread,--wrap=fflush,--wrap=fclose".}
   {.passL: "-Wl,--wrap=fseeko,--wrap=ftello,--wrap=fsync,--wrap=ftruncate,--wrap=rename".}
   {.passL: "-Wl,--wrap=unlink,--wrap=remove,--wrap=chmod,--wrap=stat,--wrap=lstat".}
-  {.passL: "-Wl,--wrap=listxattr".}
+  {.passL: "-Wl,--wrap=listxattr,--wrap=open,--wrap=close,--wrap=readlink".}
 
   template lead(name: untyped; symbol: string; refused: untyped; R: typedesc) {.dirty.} =
     ## Count call of that name, which takes up to four words, and give refusal where it is struck.
@@ -75,6 +75,8 @@ when defined(linux):
       if isStruck(): refused else: `name Whole`(a, b, c, d)
 
   lead(open, "fopen", nil, pointer)
+  lead(create, "open", -1, cint)
+  lead(follow, "readlink", -1, int)
   lead(read, "fread", 0, csize_t)
   lead(seek, "fseeko", -1, cint)
   lead(tell, "ftello", -1, int)
@@ -103,6 +105,17 @@ when defined(linux):
     discard writeWhole(bytes, size, count div 2, file)
     errno = EIO
     count div 2
+
+  proc shutWhole(file: cint): cint {.cdecl, importc: "__real_close".}
+    ## Close file of system.
+
+  proc shutLed(file: cint): cint {.cdecl, exportc: "__wrap_close".} =
+    ## Close file of system, and then refuse where call is struck, as Linux does.
+    let is_struck = isStruck()
+    result = shutWhole(file)
+    if is_struck:
+      errno = EIO
+      result = -1
 
   proc closeWhole(file: pointer): cint {.cdecl, importc: "__real_fclose".}
     ## Close file.
@@ -201,8 +214,11 @@ suite "Internal: Each call":
             if failure.isNone: check path.read == new
             else:
               # Mixed file stands only where disk refused bytes that it holds, and new one with it.
-              check failure == some(OSErrorCode(EIO))
-              check path.read == old or (old.isSome and folder.seconds == @[new.get])
+              #   Link to nothing that system does not read gives other error: no file stands there.
+              check failure == some(OSErrorCode(EIO)) or
+                (place == Place.Dangling and failure == some(OSErrorCode(ENOENT)))
+              if path.read == old: check folder.seconds.len == 0
+              else: check old.isSome and folder.seconds == @[new.get]
             if path.read notin [old, new]: check place in {Place.Shared, Place.Linked}
             if place in {Place.Linked, Place.Dangling}: check path.symlinkExists
             if CALLS < call:
@@ -235,8 +251,8 @@ suite "Internal: Each call":
             doAssert waitpid(child, status, 0) == child
             checkpoint $(place, length, maker, call)
             check WIFEXITED(status) and WEXITSTATUS(status) in [0, DIED]
-            if place in {Place.Free, Place.Plain}: check path.read in [old, new]
-            else: check path.read in [old, new] or folder.seconds == @[new.get]
+            if place == Place.Shared: check path.read in [old, new] or folder.seconds == @[new.get]
+            else: check path.read in [old, new]
             if WEXITSTATUS(status) == 0:
               check path.read == new and folder.seconds.len == 0 and call > CALLS_LEAST
               break

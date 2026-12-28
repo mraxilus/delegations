@@ -80,8 +80,7 @@ suite "Saves":
         save.add "new"
         check path.readFile == "old"
         let seconds = folder.names.filterIt(it != "file")
-        check seconds.len == 1
-        check seconds[0].startsWith("file.") and seconds[0].endsWith(".part")
+        check seconds == @["glazier_1.part"]
         if not is_dropped: check save.finish.isNone
       path.writeFile "old"
       leave(is_dropped = true)
@@ -94,7 +93,7 @@ suite "Saves":
 
   test "a name of any length is saved, in the folder that runs the program too":
     withFolder folder:
-      for length in [1, 200, 201, 255]:
+      for length in [1, 254, 255]:  # File systems take 255 bytes for name.
         let path = folder / repeat('a', length)
         for text in ["one", "two"]:
           check path.save(text).isNone
@@ -104,7 +103,22 @@ suite "Saves":
       defer: setCurrentDir before
       check "file".save("one").isNone
       check readFile("file") == "one"
-      check folder.names.len == 5
+      check folder.names.len == 4
+
+
+  test "a second file never takes a name that something has, and leaves that as it is":
+    withFolder folder:
+      let path = folder / "file"
+      writeFile(folder / "glazier_1.part", "of a person")
+      createDir folder / "glazier_2.part"
+      for text in ["one", "two"]:
+        var save = initSave(path)
+        save.add text
+        check folder.names.filterIt(it == "glazier_3.part").len == 1
+        check save.move.finish.isNone
+        check path.readFile == text
+      check readFile(folder / "glazier_1.part") == "of a person"
+      check folder.names.len == 3
 
 
   test "a save goes where its path led at the start, though the program moves since":
@@ -176,6 +190,31 @@ suite "Internal: Places":
         check folder.names.len == 2
 
 
+  test "a link that climbs out of a linked folder leads where the system says":
+    when defined(windows): skip()  # Wine 9.0 makes no link.
+    else:
+      withFolder folder:
+        createDir folder / "deep" / "one"
+        createSymlink(folder / "deep" / "one", folder / "short")
+        createSymlink("../file", folder / "deep" / "one" / "link")
+        for path in [folder & "/short/link", folder & "/short/../other"]:
+          check path.save("new").isNone
+          check path.readFile == "new"
+        check names(folder / "deep").len == 3 and fileExists(folder / "deep" / "file")
+        check names(folder / "deep" / "one") == @["link"]
+        check folder.names.len == 2
+
+
+  test "a link that leads to itself is refused":
+    when not defined(linux): skip()  # Number of error is that of Linux here.
+    else:
+      withFolder folder:
+        createSymlink(folder / "b", folder / "a")
+        createSymlink(folder / "a", folder / "b")
+        check save(folder / "a", "new") == some(OSErrorCode(ELOOP))
+        check folder.names.len == 2
+
+
   test "a file keeps its rights, and its new bytes have them from the start":
     when defined(windows): skip()  # Rights there are lists, which `ReplaceFileW` keeps.
     else:
@@ -186,6 +225,7 @@ suite "Internal: Places":
           path.writeFile "old"
           path.setFilePermissions rights
           var save = initSave(path)
+          check folder.names.len == 2
           for name in folder.names: check getFilePermissions(folder / name) == rights
           save.add "new"
           check save.move.finish.isNone
