@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | ef4888a80d5281a4 |
+| Rules   | 5cdb5d966444c9ff |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -39,6 +39,21 @@ and `koch list-packages` reach through.
   default cache of Nim is one folder for every checkout. So two builds at once write the same
   objects, and one link failed on 2026-12-21. Verified by `suites/test_merge.nim`. Cost: a hook that
   builds while `nim r koch` builds in the same checkout can still meet it.
+- **`koch.nims` optimises koch for a delegate, and leaves the runner the plain build** (#1953). A
+  delegate runs one build many times. The runner builds koch cold in each job, and runs a few short
+  verbs of it there. The figures are in Figures. Verified by `suites/test_merge.nim`, which reads
+  what Nim defines for each.
+  - Rejected: `-O3`, which Nim takes by default. It gains 0.4 s of the static pass. It takes
+    4 s more of a build after a change of the hooks, and 8 s more of a cold one.
+  - Cost: a crash of the optimised koch names no line. `nim r -d:debug koch <verb>` runs the plain
+    build, which names each one. Both builds share one cache, so that run compiles koch anew, and
+    the next build does so too.
+  - Cost: the plain build stops a recursion at 2,000 calls and says so. The optimised koch has no
+    such bound, so a file with 10,000 nested parentheses ends it by a segmentation fault. It passes
+    6,000 (by hand, 2026-12-27).
+  - Cost: `nim r` compares its command line and its configuration, and never the environment. So
+    `CI` set in a checkout that holds an optimised build runs that build. The runner has fresh
+    checkouts, so no job meets this.
 
 **Each verb names its action and its object.** `check` runs every check that a pull request
 runs, and each `check-<object>` runs one of them. The other verbs act (`test`, `drive`, `head`,
@@ -1296,6 +1311,53 @@ merge passes, as `judgeMerged` decides.
   the tree of the branch, so `koch hook push` passes its head and refuses the merge commit. A
   conflict gives one finding, and no mark.
 
+## Merges in order
+
+**`koch merges` merges the pull requests that it names in their order, each one into the result of
+those before it (`merges.nim`).** A merge can bring a second common ancestor into `main`. A pull
+request that merged alone then conflicts, so a test of two branches on `main` as it stands misses
+it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
+
+- **Each best common ancestor is tried alone, with no merge driver, and a conflict from any one
+  counts.** Git joins several ancestors into one before it merges. In the case of row 61, that
+  joined ancestor hides both conflicts, and each ancestor alone gives one.
+- Which ancestor GitHub takes is unresolved. Over the 1,094 merges on `main` that GitHub made, 2 had
+  two ancestors. One of those (#16) conflicts from the first ancestor, and GitHub made the tree that
+  the second one gives. In the case of row 61, GitHub refused #1796, which the joined ancestor
+  merges.
+- So a run can name a conflict that GitHub would not find, 1 time in those 1,094 merges. The line of
+  such a pull request then says from how many ancestors it conflicts. Rejected: a conflict only
+  where each ancestor gives one, since GitHub can take the one that conflicts.
+- For each other merge of the 1,094, the run gives the tree that GitHub made. Measured on 2026-12-25
+  at `39b3d735`, by a script over each first parent of `main`, with git 2.43.0.
+- **Each merge is a commit in a store of its own, which the run removes.** Git then finds the
+  ancestors of the next merge itself. The clone keeps none of these commits, so the coordinator can
+  run the verb. A fetch moves `origin/main` alone, and brings the heads named, which no ref holds.
+  Rejected: the merged tree in memory over `git merge-file`, as the script of the coordinator had
+  it. That one reads a rename as a delete and an add.
+- A pull request that conflicts is left out, and the next ones merge without it. So one run also
+  gives the order that merges.
+- **A shallow clone fetches the whole history first**, since its cut can hide an ancestor. The clone
+  that a cloud container starts with is shallow. Rejected: a refusal that asks for the fetch, which
+  each delegate would then make by hand.
+- Cost: that first run took 9.9 s in a cloud container on 2026-12-25, and a later run over five pull
+  requests took 1.3 s. The history of all branches adds about 40 MB to the clone.
+- Cost: the run reads no state of a pull request, so a closed one merges as any other. It takes each
+  one as opened on `main`. Whether GitHub finds each rename that git finds is unread.
+- Settings of the clone that change a verdict take their default there: `merge.default`,
+  `core.attributesFile` and `merge.directoryRenames`. Cost: the file `info/attributes` of the git
+  dir still names a driver, since git gives no switch for it.
+- Cost: a run that a signal ends leaves its folder `koch-merges-…` in the temporary folder.
+- Cost: git 2.41 or newer runs it, for `--attr-source`. Assumed from the release notes of git.
+- Verified by `suites/test_merges.nim`, over real git in throwaway repositories. It holds the shape
+  of the case, the other order, one ancestor of two, a driver, a rename, and settings of the clone.
+  It holds a shallow clone, a linked worktree, and a path with a colon. It also holds that the clone
+  and the environment stay as they were, after a failure too.
+- A subagent compared the verb with `git merge` by hand on 2026-12-25, over 20 kinds of change. No
+  verdict was wrong. A head with three common ancestors is untested.
+- Verified by hand on 2026-12-25 with the built koch. On `096a2d3e`, the chain `1d4f8d54`,
+  `939e8668`, `46a5dad7` stops at the third head, in the two files that row 61 names.
+
 ## Commits
 
 **`type(scope)!?: summary`, with the commit types as data. On a project branch the scope must equal
@@ -2417,10 +2479,9 @@ ended with `unable to convert to full clone`, and the suites built the older cod
 - A checkout still apart from its lock gives one finding, with its cause as help. That is what git
   said of a failed fetch, a commit that is not whole, or else a local edit.
 - `atlas install` has the same fault, and koch does not run it. So the heading of the lags, below,
-  puts `atlas update <name>` before it. Verified by hand on 2026-12-25 on two copies of
-  `curator/assayer`. Without `update`, `install` ended with `no compatible release of knoller`.
-- Rejected: that step in `GUIDE.md`, How to add a dependency. That section holds the stamp, so its
-  next change takes the step. Cost: a package from outside this repository has no such heading.
+  puts `atlas update <name>` before it, as `GUIDE.md`, How to add a dependency, does. Verified by
+  hand on 2026-12-25 on two copies of `curator/assayer`. Without `update`, `install` ended with
+  `no compatible release of knoller`.
 - Cost: under a `GIT_DIR` of a git hook, the fetch reaches the clone and the checkout of Atlas does
   not. No hook of `.githooks` restores.
 - Verified by `suites/test_dependencies.nim`, through the Atlas of the toolchain and real git, with
@@ -2508,7 +2569,8 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   names no lag at all, since each commit would read as lacked, as in a checkout with no `origin`.
   Verified by `suites/test_lags.nim`.
 - The lines fail nothing and add no finding, as the ruling asks. A lock that lags builds as it did,
-  and its project moves it when it wants what changed (`GUIDE.md`, How to add a dependency). The
+  and its project moves it when it wants what changed (`GUIDE.md`, How to add a dependency). A
+  project that no longer builds beside the rest is a finding (Package of repository). The
   heading names the first command of a move, `atlas update <name>` (#1797).
 - `koch check` prints the lines after the held findings, from the tree that it judges. So the koch
   of a merge prints them in the second tree. The start hook prints the same lines after the drift,
@@ -2572,14 +2634,149 @@ nobody writes a path.
 - Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
   the pinned commit. An importer builds it with the commit of the clone. The suite below compiles
   that second build, and runs none of its tests.
-- Cost: `pga_benchmark` and `pga_visualiser` import `pga` from a repository with no nimble file for
-  it. So an importer of either names that path by hand.
 - Verified by `suites/test_package.nim`. It runs the hook over the tree beside a stale module, and
-  compares what stands after it with the modules of each project. It checks one program that
-  imports each project. It checks a program where knoller and its importer share a type of crier.
+  compares what stands after it with the modules of each project. It checks one program that imports
+  each project, save each one that the check below names. It checks a program where knoller and its
+  importer share a type of crier.
 - Verified by hand with Atlas 0.16.3 and Nim 2.4.4, 2026-12-22, in projects outside this
   repository. In a copy of the PGA library at `681633c`, `atlas use` and one `nim r` of assayer ran
   its nine configurations, and all passed.
+
+**`koch check-package` names each project that no longer builds beside the rest of the tree.** A
+project whose lock lags a sibling builds as it did in its own suite, and can still fail here. That
+follows a change of the public form of the sibling. The Architect ruled on D1 of #1939 that the
+delegate of that project repairs it. So the check runs the install hook over the tree, and then
+compiles one program for each project, which imports that project alone (`package.nim`). A break is
+a finding inside the project, at the first error of the compiler.
+
+Duty 3 of `CURATOR.md` then does the rest: the finding fails the branch of that project, and each
+other branch and `main` list it. A lag that breaks nothing still fails nothing (Dependencies).
+
+- The program imports the umbrella of the project, then each module below it, since an importer can
+  import each. Cost: a module for JavaScript ends that read, so it goes unread, and so does each
+  module after it. On 2026-12-27, those are modules of `tallier` and `tsicrepu`.
+- The first error is the cause, because the compiler reads an import before the module that names
+  it. So a project that breaks through another one repeats the finding of that one, and the repeat
+  drops.
+- The finding lies at the first place that the compiler names for that error. For an error inside a
+  generic of a sibling, that is the call, so the caller has the finding. For any other error, it is
+  the line itself, so the project of that line has it, whoever imports it.
+- `pga_benchmark` and `pga_visualiser` are left out, since each one stops at the import of `pga`.
+  The check reads that from the error of the compiler and from the lock, and holds no list. Cost: a
+  break that a sibling causes there shows nowhere until the lock of that project moves.
+- Each run tests what changed, by a rule of the Architect (Scoped checks). This check reads every
+  project on each run instead, because a change of one project breaks another that nothing touched.
+  The ruling on D1 of #1939 asks that each branch names it.
+- Rejected: a suite that fails for such a project. On 2026-12-27, the new reader of `ricysoho` left
+  `rickuhi` and `rictadni` behind, as the plan on #1605 expects. That suite then failed on each
+  branch that changed the checker, though none of them could repair it.
+- Rejected: a suite that leaves such a project out and skips. Testament prints nothing of a suite
+  that passes, so the project could stay broken with no sign.
+- Rejected: a verdict from one program that imports every project. On 2026-12-27, the compiler ended
+  in a segmentation fault on one such program with errors, so it named no project after that point.
+  The suite keeps such a program over the projects that build, so a clash of two still fails there.
+- Rejected: the check inside `check-files`, whose name and usage text promise that it compiles
+  nothing.
+- Cost: every project compiles on each `koch check` and in one job of each run. On 2026-12-27, with
+  Nim 2.4.4 on the container of four cores, the check of 16 programs took 10 s, and 32 s of
+  processor time.
+- Cost: a fault behind the first error shows once that one is repaired.
+- Cost: the root curator owns each curator project. So a break in one of them blocks each root
+  branch until it is repaired.
+- Cost: no suite runs this verb of koch, so its call and its split hold by hand, as those of `check`
+  do.
+- Verified by `suites/test_package.nim`, over a tree of its own whose projects break in each way,
+  and by `suites/test_lags.nim` for the lock.
+- Verified by hand on 2026-12-27, with faults planted in a clone:
+  - A name dropped from crier gave one finding, in knoller, and none in overseer or knower, which
+    import knoller.
+  - A fault in a module of `ricysoho` that its umbrella never imports gave one finding there. It
+    gave none in `rickuhi`, which imports that module.
+  - With `ricysoho` renamed, each of the three projects that import it had a finding.
+
+## Costs of probes
+
+**`koch check-costs` counts what each probe of a project costs the machine, at base and at the
+branch** (`costs.nim`). A probe is a routine that does once what somebody waits for, as one drawn
+frame, one key press or one run of a command. The check names each probe that costs more, and each
+one that is gone. A project writes its probes in `tests/probes.nim`, and marks each one `{.apart.}`
+of tallier. The Architect asked for a check of each project on 2026-12-27, since code gets slower
+where nothing holds it (#1949).
+
+- **Counts gate, and never a time** (Article VII.10). Guard of tallier takes them under valgrind.
+  It gives the calls, the instructions and the bytes of each probe, and what it asks of the
+  allocator.
+- **Both sides are counted in one run, so the repository holds no file of counts.** Rejected: a
+  baseline that each project commits. Two branches that move one cost would conflict on it, and each
+  new compiler would age every one of them.
+- **A rise takes a reason in a commit of the branch**, as the trailer `Cost: <probe>: <reason>`. The
+  Architect ruled so on D1 of #1949. A probe that no trailer names still fails. Rejected: one
+  trailer for all rises, since a reason for one would then hide the others.
+- **A probe that base holds and the branch does not is a finding too**, and takes such a trailer. A
+  new name could hide a rise, and so could a probe file that the branch drops.
+- **Base is the commit that the branch forked from.** A probe that `main` made cheaper since
+  then would blame the branch otherwise.
+- **It stands in a second tree**, `koch-costs` in the git dir of the checkout, as the merge does
+  (Merge with base). It stays there, so `dependencies/` is restored once.
+- **A run of koch counts each side of each project, as many at once as the machine holds cores.**
+  Each run holds the Guard of the branch, so a change of Guard moves both sides alike. The mark
+  `{.apart.}` comes from the tallier that each tree holds or pins.
+- **A shell starts each of these runs, and a file holds what it prints** (`runCaptured`). Nim's
+  `startProcess` serves no run beside another one, for three causes:
+  - Its `workingDir` moves the whole process, so the run of another thread starts in the wrong
+    folder.
+  - Each program that starts at the same moment inherits the pipe of a run. The reader of that pipe
+    then waits until those programs end too. So runs beside each other took turns.
+  - Its `poStdErrToStdOut` closes one handle twice, so the run of another thread can lose its
+    output.
+  - Cost: a full disk cuts the file, and the run still ends with 0. So the last line of the counts
+    gives their number, and output without that line gives no counts (`toCounted`). Verified by
+    `suites/test_costs.nim`, with the output cut after each line.
+  - Cost: a signal that stops koch stops none of these runs, so each one goes on to its end.
+- **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
+  That default covers a library that picks its code by processor (Article VII.12). Here both sides
+  run on one machine, so only the place of each block on the heap moves them. Changes to the file of
+  probes alone moved 2,226 bytes over 2,674 calls, 2026-12-27. The default would pass a rise to four
+  times.
+- **A probe that base lacks passes**, since it has nothing to rise from. So do the first probes of a
+  project, and those of a base that does not build or restore. The run says that nothing was
+  compared, since a finding there would blame the branch that repairs base.
+- `koch check` runs it after the suites, for each changed project that holds probes. On the runner,
+  one job does so for a pull request, and none for `main`, which has no base.
+- `koch list-packages` names valgrind and binutils for it.
+- Koch compiles tallier by path, so tallier pins the version of the driver. The rule on dead
+  exports leaves it out, since other projects import it as a package.
+- Cost: each side counts its own probes. So a change to the input of a probe moves its count, up or
+  down. The probes of koch read `SIGNOFF` of `fixtures.nim`, which other suites read too.
+- Cost: a trailer that names a routine alone explains each one of that name, in each project of the
+  branch. It explains a rise of any size, also one that a later commit adds.
+- Cost: an edit that touches no probe can move a count. Two globals and another order of the calls
+  moved `answerSignoff` from 1,218,442 to 1,218,050 instructions, 2026-12-27. Two routines that
+  share a hook of the compiler move so (`guards.nim` of tallier), and three smaller edits moved
+  nothing.
+- Cost: Guard builds with the compiler of koch, and not with the pin of the project. All pins are
+  one version today.
+- Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
+  read the wrong commit.
+- Cost: a build with optimisation of the probes and of all that they import, twice in each run. The
+  probes of koch take 18 s on 4 cores, 2026-12-27. Five projects with six sides took 94 s in turn,
+  and 42 s side by side, in one run of each on the same day.
+- Cost: a probe that reads a path, a time or a random number moves by itself. The same commit read
+  the same counts in two folders whose paths differ in length, by hand, 2026-12-27.
+- Cost: the counts see a compiled program alone. A page waits on a guard of its own (#1951).
+- **A probe that does no work must fail its run**, where work leaves a trace that the program can
+  read. A probe whose input another change empties would else get cheaper, which is no finding. So
+  each file of probes checks the answer of each one, also where the right answer is no finding.
+- Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
+  until Guard tells the most that one call cost (#1951).
+- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
+  since a finding there would block each branch of the root curator.
+- Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
+  the commit that each side reads, each verdict, the band and the trailer. One run there fails with
+  more output than a pipe holds. Another one counts many projects side by side, four times over, and
+  it failed at each try with the form before `runCaptured`, 2026-12-27.
+- Verified by hand, 2026-12-27, with one read of `checkInstallers` done twice. Its probe rose from
+  31,400 to 53,777 instructions, and the check named it with five counts.
 
 ## Imports
 
@@ -2604,10 +2801,13 @@ passes. The compiler tries each path from the folder of its source first, a bare
 `x/../../../knoller` leaves its project as `../../knoller` does, and the check resolves each one.
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
-  projects `overseer`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
-  from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths that it
-  reaches, and any other path into a sibling is a finding.
-  - Crier and bouncer reach no sibling, so each builds from its own folder. Knoller reaches crier.
+  projects `overseer`, `knoller`, `crier`, `bouncer`, `knower` and `tallier` of `curator/` build as
+  one program from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths
+  that it reaches, and any other path into a sibling is a finding.
+  - The source of crier, bouncer and tallier reaches no sibling, so each builds from its own folder.
+    Knoller reaches crier, and overseer reaches `guards` of tallier.
+  - `tests/probes.nim` of each project but tallier reaches the module `probes` of tallier, for the
+    mark of its routines (Costs of probes). No other file of these projects reaches it.
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
     knower reach the modules of each other, and overseer reaches those of knoller.
 - A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
@@ -2663,12 +2863,13 @@ change to `koch.nim` or to one of its two configs selects `curator/overseer` alo
 read koch. Nothing selects every project.
 
 The push run on `main` plans against the base of that push, and the weekly run against its window.
-So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of a
-contributor is the contributor's to run. A path inside no project selects nothing, unless a source
+So every run tests what changed and nothing else (CURATOR.md duty 11). `check-package` alone takes
+no plan, and compiles every project (Package of repository). The suite of a contributor is the
+contributor's to run. A path inside no project selects nothing, unless a source
 imports it or a suite reads it. A re-stamp of records alone compiles no project, while every stamp
 is still checked.
 
-- Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
+- Rejected: a scope on the static pass. The static pass takes 10 to 13 s on four cores (Figures).
   The suites of `curator/overseer`, which a change to the checker selects, cost about 66 s warm. A
   scope saves a part of the pass. It costs a second code path, and the whole-tree layout and stamp
   guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
@@ -2754,7 +2955,8 @@ name of the package, and it compiles the commit that its `atlas.lock` pins. So a
 other project does not select it, and a move of its lock does, as any change of its code does.
 `curator/assayer` requires knoller so (`curator/assayer/PROVENANCE.md`, Package).
 
-- Cost: a change to knoller that breaks assayer shows when the lock of assayer next moves.
+- Cost: a change to knoller that breaks a test of assayer shows when the lock of assayer next moves.
+  `check-package` names a break of its source at once.
 - Verified by `suites/test_plan.nim`, on a fixture of the case. A change to a source or to the
   nimble file of knoller plans `curator/overseer` and not a project that requires knoller as a
   package. A change to the lock of that project plans it, and an import by path plans it again.
@@ -2767,13 +2969,13 @@ The phase finished in about four minutes, against about nine summed. It fired **
 its 06:00 slot**, which is what GitHub does with `schedule` under load. So a curator who reads
 the cron and returns at 06:05 finds nothing. To wait is part of a read of this signal.
 
-**The weekly run plans what merged inside `DAYS_RECENT`**, and nothing in a quiet week. It
+**The weekly run tests what merged inside `DAYS_RECENT`**, and nothing in a quiet week. It
 judges "code" by the record-file exclusion that scoped runs use. Rot arrives with merges, and
 to compile a project that nothing touched is runner time for no information.
 
 - Rejected, by the rule of the Architect that every run covers what changed: a weekly run of
-  every project whenever anything merged. Cross-project rot from a checker change surfaces when
-  that project next changes.
+  the suites of every project whenever anything merged. Rot that a change of the checker brings to a
+  project surfaces when that project next changes.
 - Cost: rot from outside the repository goes unseen through a quiet week, such as a runner
   image that moves under a pinned compiler.
 - The window is named twice, as the cron and as `DAYS_RECENT`, and `checkWindow` holds the two
@@ -2785,17 +2987,32 @@ to compile a project that nothing touched is runner time for no information.
 
 ## Project runner
 
-**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, serially, with the
-output streamed.** Koch holds the verb once, and no build file for each project exists. The compiler
-path is absolute, because testament resolves `--nim` against its working directory. A failure is a
-finding at the `tests` directory of the project, and it echoes the exit code.
+**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, for three projects
+at once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
+absolute, because testament resolves `--nim` against its working directory. A failure is a finding
+at the `tests` directory of the project, and it echoes the exit code.
+
+- One project alone streams what it prints. Of several, each one prints a line as it starts, and all
+  of its output as it ends (`runCaptured`, Costs of probes). So the order of output varies from run
+  to run, and the findings keep the order of the projects.
+- Rejected: the output of every project once all ended. A run that a time limit stops then shows
+  nothing.
+- Cost: a signal that stops koch stops no testament. So each one that runs goes on to its end, and
+  a second run can meet it in the same `testresults/` and `nimcache/`.
+- The project with the most bytes of tests starts first, so a long one seldom runs alone at the end.
+  Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament never runs.
+- The suites of six projects took 252 s in turn, 147 s two at once and 127 s three at once. Those
+  are single runs, warm, on 4 cores, 2026-12-27. The longest project, knoller, took 120 s of the
+  last one, so a fourth at once gains little.
+- Cost: each project takes longer than alone, knower most, with 50 s in place of 35 s.
 
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
 passing and a failing fixture, driven through real testament.
 
-- Cost: projects and stubs run one by one. A project in another language needs its own runner arm.
+- Cost: the stubs of one project run one by one. A project in another language needs its own runner
+  arm.
 - Rejected: one testament for each stub, four at a time. It took `dance_ontology` without
   `trigid` from 52 s to 17 s, measured 2026-09-24 on the Figures machine. But concurrent runs
   share `testresults/` and interleave their output, and the slowest stub bounds each project.
@@ -2861,6 +3078,7 @@ driver, where the compiler says why. It goes to stderr, since the runner pipes s
 `SYSTEM_KOCH` in `projects.nim` pairs each one with its reason. It holds git and curl, `tar` for the
 tarball that `fetchRelease` unpacks, and `coreutils` for `sha256sum`. It also holds `libbrotli1`,
 because `koch drive` and the suite of the store read `woff2` font faces through `font_files.nim`.
+Guard of tallier runs valgrind, and `objdump` of `binutils`, for `koch check-costs`.
 The runner holds it: verified by run 906 of `check`, whose `test` job ran that suite and passed.
 
 `koch list-packages` with no project prints those and every project's, unscoped, so one
@@ -2879,12 +3097,12 @@ both. A project that declares nothing installs nothing, so the jobs of
 - Unverified on the runner for `test` until a job of a project that declares packages runs it.
   The lines are the ones that `drive` runs.
 
-**The jobs `test` and `drive` run on `ubuntu-24.04`, the release that the machine baselines
-name.** They build and run the code of a project, so the toolchain of the image reaches what they
-measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of Ubuntu
-24.04, and the delegate containers run that release too. `ubuntu-latest` moved to Ubuntu 26.04,
-with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of pga_benchmark gave 8
-findings: `compiler_c` and `tracer` differ in each of four machine baselines (#848).
+**The jobs `test`, `drive` and `check-costs` run on `ubuntu-24.04`, the release that the machine
+baselines name.** They build and run the code of a project, so the toolchain of the image reaches
+what they measure. The machine baselines of pga_benchmark name gcc 13.3.0 and valgrind 3.22.0 of
+Ubuntu 24.04, and the delegate containers run that release too. `ubuntu-latest` moved to Ubuntu
+26.04, with gcc 15.2.0, between 2026-11-04 and 2026-11-09. On it, `koch drive` of pga_benchmark
+gave 8 findings: `compiler_c` and `tracer` differ in each of four machine baselines (#848).
 
 - Verified from the logs of the runner. Image `ubuntu-24.04` 20261101.360.1 drove pga_benchmark
   green on 2026-11-04, and image `ubuntu-26.04` 20261101.186.1 gave the 8 findings on 2026-11-09.
@@ -3181,6 +3399,23 @@ its kind. A module takes every idiom, and a script or a package takes those that
   prints it, and each kind of Nim takes the idioms of any Nim code. The case as found on #753
   passes, and a path after each kind of opener, a flag included, stays a finding.
 
+**No idiom finds a call that Nim runs again, which `STYLE.md` §7 lists.** Such a call is wrong only
+where its runs differ, and only the compiler knows which call is pure. An idiom on the text would
+report each pure call too, as the `ord(arm)` of an index. So reading alone holds that rule.
+
+- Measured on 2026-12-26 at `277f8025`, by Nim 2.4.4 with a patch that names each such place. It
+  read the 37 scripts of the pages and the tests, 120 native programs and 41 builds of tests. In
+  native code it named none.
+- In the scripts it named five `case rand(…)` of suites and a repeated read of a property. It also
+  named two loops of a page of `rictaigau`, and one of a suite of `tallier`. By reading, no value
+  there is wrong. Those `case` draw other cases under JavaScript than in C, and still reach each
+  branch.
+- It names a call that the compiler did not prove pure. So it misses a pure call whose input the
+  body of a loop changes, and a `func` that casts its effects away. It also misses a template of
+  the standard library that repeats its argument, and code that no build reads.
+- Rejected: that patched compiler as a check. Each new version of Nim would need the patch again.
+- Cost: a new call of this kind passes until a reader or a wrong value shows it.
+
 ## Knoller
 
 **The fixers and the checks that read the text of one file alone are a project of their own,
@@ -3250,13 +3485,14 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
 **The checker holds knoller, crier, bouncer and knower as it holds itself, because koch compiles
-each.**
+each.** It holds tallier so too, save for the rule on dead exports (Costs of probes).
 
-- The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
-  crier, then of bouncer, then of knower. `git rev-parse` prints the first path that HEAD lacks
-  and stops. So the newest project comes last, each source before its nimble file, and an older
-  branch keeps its key. Verified by `suites/test_hooks.nim`: a commit of the source of each alone
-  builds the binary again. The key of the koch of the merge holds the same paths (Merge with base).
+- The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of five projects. They
+  are knoller, crier, bouncer, knower and tallier, in that order. `git rev-parse` prints the first
+  path that HEAD lacks and stops. So the newest project comes last, each source before its nimble
+  file, and an older branch keeps its key. Verified by `suites/test_hooks.nim`: a commit of the
+  source of each alone builds the binary again. The key of the koch of the merge holds the same
+  paths (Merge with base).
 - A change to the source or the nimble file of each is a change of the checker. So it reaches a
   branch through the merge that `koch check` judges, and drift names it not. It selects that project
   for test, and each project that imports it, as a folder that another project imports does (Scoped
@@ -3933,8 +4169,11 @@ concurrent hook runs the binary that it finds.
 
 - Rejected: a key of file times, which builds again after each edit of the checker in the main
   checkout. Half-made code then fails that build on every hook.
-- Cost: about five seconds of build where the key moved, and one `git rev-parse` on each hook.
-  A lock older than ten minutes is one that a killed build left, and the next hook removes it.
+- Cost: 7 to 12 s of build where the key moved, and one `git rev-parse` on each hook. A lock older
+  than ten minutes is one that a killed build left, and the next hook removes it.
+- A build with no cache takes 26 s, and longer beside other work. Claude Code stops a hook of
+  `UserPromptSubmit` after 30 s by default (code.claude.com/docs/en/hooks, 2026-12-27). So
+  `.claude/settings.json` gives it 600 s, which each other hook has.
 - Cost: a binary built from a tree with uncommitted edits keeps them under the key of HEAD. A
   checker bug that this checkout commits reaches the next hook. Checker work in a worktree
   leaves the hooks of the main checkout as they were.
@@ -4208,8 +4447,8 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   message stands on screen, so `stop` logs the finding, the reply to a refusal too. The next turn
   reads it through `prompt`, or `start` after a compaction, with each kind of the last 10 messages.
   `stop` refuses only for an act that the turn lacks: its closing block or line, a read, a picture
-  or a block. A check of the work that it leaves is such an act too. Rejected: a diff of each
-  error, which showed the Architect each error twice.
+  or a block. A check of the work that it leaves is such an act too, and so is a run over the
+  merges that it gives. Rejected: a diff of each error, which showed the Architect each error twice.
 - **`stop` refuses a turn that leaves a checkout it wrote with work that `koch check` did not
   pass, as the Architect ruled on #1540.** A turn writes a checkout through a write tool, or
   through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
@@ -4256,6 +4495,27 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   each checkout, and a commit through `git -C`, after git in another checkout too. The dispatch test
   drives `stop` for the coordinator and for another role. A reply passes, so a refused turn cannot
   loop.
+- **`stop` refuses a message that gives two merges or more where no run tested them in their order,
+  as row 61 of #1525 asks.** That run is one of `koch merges`. For the coordinator, the merges are
+  the acts that open with `Merge`, in its table and in its sign-off. For each other role, they are
+  the ready pull requests that the next step of its sign-off gives the Architect
+  (`checkMergesTested`).
+- The run stands in the turn of the message, since each merge moves `main`. The hook reads the order
+  that the run printed. So a run in the background, whose output stands in a file, counts for none.
+  A run that gave more merges after them serves too.
+- A merge that conflicts there is refused as well. The coordinator gives it no more, and a sign-off
+  passes where a sentence says so of each one, as `#340 conflicts`. Rejected: the word anywhere in
+  the message, since `with no conflict` passed so in the review of #1836.
+- Choice: the sign-off of the coordinator counts too, since the Architect merges from it. Cost: one
+  more run for each sign-off where two merges wait.
+- Cost: these pass unread. An order stands outside a sign-off, or the next step names no number, as
+  `merge all four`. So does a pull request of another role that the step gives with no link. Words
+  that turn the order round, as `#2 after #1`, read as they stand.
+- Cost: these are refused though nothing is wrong. The coordinator takes a merge back in the same
+  turn, or the output of the run lacks its last line. A next step that names a second ready pull
+  request before `this delegate` reads as two merges.
+- Verified by `suites/test_hooks.nim`. Read by hand over 38 past sign-offs of the root curator that
+  gave two merges or more: each order was read as written.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.
@@ -4662,7 +4922,7 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read.
 - A fetch whose refspec or `--refmap` names a local ref is refused, and so are `--set-upstream` and
   `--output`. A short form of a long flag reads as the flag, as `--edit-desc`. `merge-tree` passes,
-  since it writes objects alone, and `/triage` tests a merge order with it.
+  since it writes objects alone.
 - `bash` reads git of the coordinator wherever it runs, in a checkout or outside every checkout.
   Cost: so the fast-forward passes in the worktree of another role too.
 - `bash` and `body` refuse a post that opens a pull request, merges, or closes an issue or a pull
@@ -4741,6 +5001,8 @@ prints no record and no carried list, since the coordinator holds neither. `prom
 of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
 in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
 
+On a wake, and on a merge, `prompt` says that neither asks for a group (Groups of the coordinator).
+
 - Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
   message of the Architect.
 - Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
@@ -4782,16 +5044,16 @@ reads `COORDINATOR.md` whole.
 
 `stop` refuses a turn of the coordinator only for an act that the turn lacks, as for each role
 (`GUIDE.md`, The sign-off). That act is a close, a read of the queue, a whole read, a picture, or a
-block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
-logs each of these, and the next turn opens with them:
+block of a subagent. It can also be a run over its merges. `stop` never reads the coordinator
+sign-off with the shape of a delegate. It logs each of these, and the next turn opens with them:
 
 - A part out of order, and a part that is empty or says `None.`. It is also anything that is no
   entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
   the groups by topic and the tables of states and acts. A line on a red `main` passes as it
   stands, since the hook does not read `main`.
-- A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
-  as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
-  thread, and a cell `Since (UTC)` that is no time.
+- A table with other columns, and a cell out of form. That is a cell `#` that holds no number
+  as `C58`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
+  cell `Since (UTC)` that is no time.
 - A working line in the sign-off (row 60). Its last part is `**Next read:**`, since the mod of a
   compaction after a sign-off reads a working line as work that goes on.
 - A sign-off where something waits, with no example of a reply, or one that names no act by number.
@@ -4868,9 +5130,15 @@ this cause is an inference, since the page describes the model and never the app
   there. The page advises a tool that sends the reader a message, and the app offers none.
 
 **`parseTurn` carries a message over the timer that its turn started, and over nothing else.** A
-background `sleep` is that timer (`COMMAND_TIMER`). So the next turn reads the texts before it
-(`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
+background `sleep` with its time alone is that timer (`isTimer`). So the next turn reads the texts
+before it (`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
 
+- A command that only opens with `sleep` is other work, as a watch of merges that waits first. Read
+  as a timer, it hides the message of its turn from each check of a whole message. It also joins
+  that message to a later one. Cost: `sleep 5; echo done` is no timer either.
+- A timer whose end arrives inside its turn carries nothing, since no later wake is its own.
+- Cost: a `sleep` of any length is a timer. The first wake after it goes on with the message, also
+  where it is the end of another command.
 - An entry with no origin splits no message, as the feedback of a hook or a picture that Read shows.
   A message of the Architect splits it, since the picture would stand below that message.
 - Rejected: the last text of the turn before, whatever that turn did. A turn that closes with a live
@@ -4918,6 +5186,30 @@ in the table, as in the table of the sign-off (row 45).
 Each block and card stands under a heading with the number of its act. That heading also links the
 delegate that the table gives for the act (row 44).
 
+**A group comes only where the Architect asks for it (row 62).** Between two groups, news comes as
+live updates. Under row 57, the merge of a group brought the next one, so messages ran ahead of the
+person who reads them.
+
+- `prompt` says so before the message is written, on each notice of the harness (`LINE_WOKEN`). It
+  also says so where the Architect reports a merge and names no group (`LINE_UNASKED`).
+- `stop` logs a group that a turn gave where a wake opened it (`checkGroupAsked`). A heading of a
+  place shows a group, and so does its table of acts. The hook reads each text as it stands in the
+  turn, so a later message of the Architect hides none.
+- Choice: `stop` logs it, and refuses no turn for it. A refusal can ask only for an act that the
+  turn lacks, and it takes back no message on screen. So the line of `prompt` is what prevents one.
+- A wake of the timer of a picture goes on with the message before it. So the second part of a group
+  that the Architect asked for passes.
+- Cost: a group that the Architect asked for, and that comes at a later wake, is logged too. Of 7
+  such groups on 2026-12-25 and 2026-12-26, each came at most 98 s after its request. For 2 of them,
+  the events of the conversation show that no turn ended between.
+- Cost: an answer that asks for no group opens a turn too, so `stop` passes a group in it. No list
+  of words tells a request from a sentence that refuses one, so reading holds it.
+- Cost: a wake whose text opens with no tag gets no such line, as a message of another conversation.
+  Where that text holds the word `group`, `prompt` names `/groups` there.
+- Verified by `suites/test_hooks.nim`, over what opened the turn: the Architect, a notice, another
+  conversation, a compaction of the harness, and one of a mod. Its messages hold a group, an update,
+  a sign-off and an example in a fence.
+
 **The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
 issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
 since the Architect left its choice open. A number with no letter is a finding in a cell `#`, in a
@@ -4940,9 +5232,22 @@ open act that moved, and one number over two acts (`checkActsNumbered`).
 
 - The number tells the act, since the coordinator copies it. A row with the number of an open act is
   that act, whatever its words, unless their links and names tell two acts apart. An act that moved
-  is told by its verb and its links. So two acts on one issue stay apart.
-- The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
-  item put off keeps its number, which its cell `You do` gives.
+  is told by its verb and its links, or by its text where it holds neither. So two acts on one
+  issue stay apart.
+- The table of a sign-off lists each act that waits, so it closes each act that it leaves out.
+- An act that the Architect puts off takes the lowest number from `C900` up that no open act holds
+  (`NUMBER_OFF`). Row 63 of #1525 asks for it. So its number alone tells it, and it comes last in
+  each table by number. It raises no count of the day, and once taken up again it counts as a new
+  act. `prompt` prints three such numbers too.
+- The number that an act leaves, as it finishes or moves, stays used until the day ends. So a
+  number names one act in one day. A number from `C900` up is free at once, as row 63 has it. The
+  table that frees one still holds it, since `prompt` passed it by.
+- `stop` logs an act put off with another number, and one whose suffix `(put off)` stands beside a
+  number of the day. Cost: an act from `C900` up with no suffix passes, since its number tells it.
+- Cost: an act that is put off and whose verb or links change too stands twice in the line of
+  `prompt`, until the next sign-off.
+- Cost: a day of 900 new acts would run into that range, and nothing refuses it. The highest number
+  in the messages of 2026-12-26 from 17:00 to 17:10 UTC is `C97`.
 - Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
   never ran leaves no gap, and an edit by hand has nothing to break.
 - Cost: `prompt` takes 0.21 to 0.28 s more over a transcript of 95 MB. `stop` parses that transcript
@@ -4976,7 +5281,7 @@ of form goes back to its delegate, and not to the Architect.
 - Costs: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
   passes. A step of the hand behind a verb of the list reports, as `Allow the app in System
   Settings`, so it opens with another verb, as `Turn on`.
-- Costs: the order of the acts is left to reading, since an item that the Architect put off comes
+- Costs: the order of the acts is left to reading, since an act that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
@@ -5184,7 +5489,7 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 | --- | --- | --- |
 | `explain` | The Architect asks for the reasons of a decision | None |
 | `rule` | The Architect rules | One comment for each item |
-| `triage` | The Architect asks for status or duties | Merge order, proven by `git merge-tree` |
+| `triage` | The Architect asks for status or duties | Merge order, proven by `koch merges` |
 | `sync` | Drift, or a conflict with `main` | A Rules row in conflict takes either side |
 | `sign-off` | The turn stops | None |
 | `propose-term` | A concept needs a word | None |
@@ -5444,11 +5749,11 @@ still ends before 02:00 UTC on Thursday.
 **`check.yml` runs a fixed set of jobs, and a gate stands for the ones whose names vary.** Each job
 carries the name of the koch verb that it runs, so a red job names the command to run locally.
 
-`list-projects` emits the matrices, and `check-files` runs the static pass. `test` is one matrix
-job for each listed project, on its own pin. `drive` is a second matrix over the subset that
-carries that verb, and `check-types` is one plain job on the compiler of koch. `check-scope`,
-`check-commits` and `check-drift` run only on pull requests, with full history. `summarize` is a
-gate that reads the rest.
+`list-projects` emits the matrices, `check-files` runs the static pass, and `check-package` builds
+each project beside the rest. `test` is one matrix job for each listed project, on its own pin.
+`drive` is a second matrix over the subset that carries that verb, and `check-types` is one plain
+job on the compiler of koch. `check-scope`, `check-commits` and `check-drift` run only on pull
+requests, with full history. `summarize` is a gate that reads the rest.
 
 The gate exists because matrix job names vary with the change, and can never be required checks. The
 required checks are `summarize`, `check-scope`, `check-commits` and `check-role` (CURATOR.md,
@@ -5509,10 +5814,10 @@ commands, `check-files` and `test --all`, rather than one.
 
 **`nim r koch check` is the local form of the jobs.** It fetches `origin/main`, then runs every
 `check-` verb but `check-role`, then `test` and `drive`, in one process. The static checks come
-first: the whole-tree pass, scope, commits, drift and schemas. A finding among them stops the
-run, except one that duty 3 holds apart. Then come the type check, the restores and suites of
-the planned projects, and the driven checks. Every pull request passes it before somebody opens
-it, and the runner confirms it.
+first: the whole-tree pass, scope, commits, drift and schemas. A finding among them stops the run,
+except one that duty 3 holds apart. Then come the build of each project beside the rest, the type
+check, the restores and suites of the planned projects, and the driven checks. Every pull request
+passes it before somebody opens it, and the runner confirms it.
 
 A clean branch that lacks `origin/main` is judged in the second tree, by the koch of its merge
 with the base. The runner judges the merge ref so too (Merge with base). Drift runs first, on
@@ -5604,29 +5909,47 @@ a hand-written copy drifts from it. So `overseer.nim` names no module order.
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
 
-**The static pass cost about 54 s at `dcf3d470e`, and rule `sentence lines` about 4 s of it.** Warm
-`nim r koch check-files` took a median of 53.6 s there. It took a median of 49.1 s on a probe of
-that commit, whose prose check calls no `checkSentences` (`## Prose`). The runs alternated in six
-pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-core Intel Xeon
-2.30 GHz container, timed with `date +%s.%N`. Rules `comment-form` and `doc-summary` added about
-12 s at `78f64f91a`, in two pairs of 2026-12-06.
+**The static pass takes 10 to 13 s on four cores, about a third of what it took on one.** The
+checks that read one file at a time took 28 of its 31 s. So `checkFile` runs them for each file as
+one job of `mapParallel` of knoller, and the checks that join files stay on one core (#1953).
 
-- With the rule, the runs took 53.51, 57.35, 53.67, 52.84, 56.78 and 51.22 s. Without it, they
-  took 52.27, 51.10, 48.47, 48.98, 49.28 and 48.98 s. The probe ran first in the last three pairs.
-- Each pair ran slower with the rule, by 1.2 to 7.5 s, and by 4.4 s on average. The runs of one
-  build spread over up to 6.1 s. So 4 s is a rough figure, and a cost from 1 to 8 s fits these runs.
-- Both builds printed the same findings, except the 26 of the rule, which `koch check` holds for
-  their projects.
-- Knoller reads docs faster since then. On another container, the pass took 40.5 and 46.1 s before,
-  and 34.1 and 36.2 s after (`curator/knoller/PROVENANCE.md`, Verbs of docs). The share of each rule
-  after that change is unmeasured.
-- In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
-  derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
-- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
-  container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
-  cold run of 127.99 s. So the static pass costs less than the suites of `curator/overseer`.
+- The runs alternated with a build of its parent, over one tree, on 2026-12-27. At `0856890b3` they
+  took 10.1, 10.1, 12.8 and 11.5 s. The parent took 31.6 and 39.2 s. They ran with Nim 2.4.4 on a
+  container of four cores, timed with `date +%s.%N`.
+- Both builds give the same findings in the same order, by hand, over a tree with faults planted in
+  every seventh file. That run compared what `auditTree` gives, since `koch check-files` sorts what
+  it prints. `suites/test_overseer.nim` holds the order of parts and of files over its fixture
+  tree.
+- No file is at fault. `checkProse` takes 14 s of the 31, at 0.2 to 0.9 ms for each kB of Nim. No
+  routine of it takes more than a tenth of that by itself.
+- Cost: the pass takes every core while it runs, so a run beside it waits.
+- Cost: a check that raises names its file and its error, and no longer the line of the check. A
+  thread hands over the message alone.
+- Rejected: fewer copies in the routines of knoller. The dearest one that a rewrite would free,
+  `isRule`, takes 7% of the prose check.
+- Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on a four-core Intel
+  Xeon 2.30 GHz container on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
+  cold run of 127.99 s. The static pass of one core took about 54 s there. So the static pass costs
+  less than the suites of `curator/overseer`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
+
+**An optimised koch takes a third of the time of a plain one on long passes, and its build takes
+longer** (Build glue). The runs took one tree in turn, on 2026-12-27, with Nim 2.4.4 on a container
+of four cores.
+The plain build is that of Nim by default, and `-O1` is the form that `koch.nims` gives.
+
+| Run | Plain | `-O1` | `-O3` |
+| --- | ---: | ---: | ---: |
+| `koch check-files`, whole tree | 11.4 s | 3.75 s | 3.4 s |
+| `stop` hook, over a transcript of 164 MB | 4.6 s | 1.47 s | 1.3 s |
+| `bash` hook, one command | 41 ms | 39 ms | - |
+| Build after a change of `hooks.nim` | 7.9 s | 11.8 s | 16.0 s |
+| Build after a change of a module of knoller | 6.3 s | 6.7 s | 6.9 s |
+| Build with no cache | 12.4 s | 25.6 s | 34.0 s |
+
+- The root curator ran the `stop` hook 82 times in two days, which took 394 s.
+- Each cell is one run or two, so a gap under a tenth says nothing.
 
 **Warm, the joined suites of `curator/audit` compile and run about three times faster than each
 suite in turn.** A compile and run of `tests/test_suites.nim` took a median of 77.61 s at
@@ -5657,7 +5980,8 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 **`GUIDE.md`, How to profile code, gives twelve steps, and each one names a case that
 `curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
-find. The steps come from the lists and the reports on
+find. Three points in the steps have no such case, and the second table gives their readings. The
+steps come from the lists and the reports on
 [the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
 
 - The steps stand inside How to build on a project, which is a section of process. So an edit of
@@ -5705,7 +6029,32 @@ come from `d94d0b72` on the same day, and nobody repeated them.
 - Against step 9: with a real GPU, another process or the GPU itself can hold the blur. Nobody
   tried it there.
 
-**Five cases that the lists and the reports ask for stay out, since the teacher shows none of
+**Three points rest on small programs, since no fault of the teacher shows them.** The reports on
+#1698 asked for them. Read by hand on 2026-12-26, with tallier at `277f8025`, on a container of 4
+processors with Chromium 158. A time of the page is the median of seven runs, one of the processor
+that of five, and a count comes from one. The page has 20,000 rows.
+
+| Step | Case | Reading |
+| ---: | --- | --- |
+| 7 | a stage that sleeps 20 ms, and one that works as long | 0.02 and 20.0 ms of the processor |
+| 7 | the first of these, beside a thread that works | 20.0 ms of the processor |
+| 8 | `focus`, after a new width of each row | 106 ms, 105 of it forced; 1 size read, 0 copies |
+| 8 | a new width of each row, then the width of a style | 92 ms, 0 of it forced |
+| 8 | the same, with `offsetWidth` right before the style | 94 ms, 78 of it forced |
+| 8 | the colour of a style, after a new width of each row | 17 ms, and 71 with that read |
+| 10 | a routine that keeps 1,000 numbers | 10,513 instructions in a first call, 2,508 later |
+
+- Rejected: the read of a size before the whole stage. A stage that changes the page itself forces
+  its layout again, so nothing moves. The stage of the fourth row then took no less.
+- A new colour alone changes no size, so there the read adds no layout, by the counter of the
+  browser. But the first new colour after a new width costs one more layout. So a probe of a colour
+  lays out new colours once before it reads.
+- Against step 8: `showModal` changes the page itself. It takes 86 ms alone, and 186 with the read
+  before it, so the read does not show its layout.
+- The panel of the teacher shows the sizes that a stage read, and not the layout that it forced. So
+  its button `Layout after each write` shows the first count of step 8 alone.
+
+**Four cases that the lists and the reports ask for stay out, since the teacher shows none of
 them:**
 
 - the same act on two sizes of its input, which shows how a cost grows. The builds of the teacher
@@ -5713,7 +6062,6 @@ them:**
 - the time from an act of a person to the frame that shows its result
 - the work of a `Worker` of a page, which has a thread of its own
 - one routine and one batch for each operation that a library times
-- a stage that waits, told apart from one that works by the time of the processor
 
 ## Outside code
 

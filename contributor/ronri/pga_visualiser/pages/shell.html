@@ -113,8 +113,17 @@
     src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* Draw letters as font face gives them, as window does: Linux bends them to pixels of coarse
+     screen else. Asked of everything, since browser gives each control rule of its own. */
+  * { text-rendering: geometricPrecision; }
 
-  html, body {
+  :root, body {
+    /* Take nothing from host: page it publishes stands under style sheet of its own, and what
+       page leaves unsaid falls to that. So all of it is dropped first, then said here, under
+       selector as strong as `:root` of host. `driveHostStyled` holds it. */
+    all: initial;
+    color-scheme: light;
+    display: block;
     /* Arrow over plain words, as window has it: they can be marked, but nothing asks for that. */
     cursor: default;
     margin: 0;
@@ -125,6 +134,9 @@
     overflow: hidden;
     overscroll-behavior: none;
     font-family: var(--sans);
+    /* Line of smaller letters still takes its height from this size, so reader's own default
+       would set rows off window's. */
+    font-size: 16px;
     /* **Commit Mono splits its ligatures across two switches, and page needs both.**
        Most of them ride on `calt`, which browsers apply unasked -- `&&`, `||`, `::`, `...`
        and their kin all draw joined with nothing set. Block-comment delimiters ligate too,
@@ -410,10 +422,12 @@
     transition: color var(--anim) var(--ease), border-color var(--anim) var(--ease);
     z-index: 6;
   }
-  .help-open:hover, .help-open:focus-visible {
-    color: var(--accent-ink);
-    border-color: var(--accent);
+  /* Pointer alone hovers: browser leaves `:hover` on what finger tapped, until next tap.
+     So each rule of hover stands under this query, and window follows it (`guiPress`). */
+  @media (hover: hover) {
+    .help-open:hover { color: var(--accent-ink); border-color: var(--accent); }
   }
+  .help-open:focus-visible { color: var(--accent-ink); border-color: var(--accent); }
 
   .help-panel {
     position: fixed;
@@ -473,7 +487,9 @@
     line-height: 1;
     cursor: pointer;
   }
-  .help-close:hover { color: var(--ink); background: var(--surface-raised); }
+  @media (hover: hover) {
+    .help-close:hover { color: var(--ink); background: var(--surface-raised); }
+  }
   /* Tabs wrap rather than scroll sideways: five short words fit one line on desktop and
      two on phone, and horizontally scrolling strip hides tabs past its edge. */
   .help-tabs {
@@ -504,7 +520,10 @@
     padding: 6px 11px;
     cursor: pointer;
   }
-  .help-tab:hover, .help-tab:focus-visible { color: var(--ink); border-color: var(--border); }
+  @media (hover: hover) {
+    .help-tab:hover { color: var(--ink); border-color: var(--border); }
+  }
+  .help-tab:focus-visible { color: var(--ink); border-color: var(--border); }
   .help-tab.on { color: var(--accent-ink); border-color: var(--accent-ink); }
   /* What open tab is about, above its rows. Outside `.help-rows` so it stays put while
      they scroll: sentence that scrolls away is one reader loses exactly when they need
@@ -592,7 +611,7 @@
     left: 0;
     top: 0;
     z-index: 9;
-    max-width: 338px;
+    max-width: min(338px, 100vw - 16px); /* Margins that core keeps on each side of it. */
     padding: 6px 8px;
     font-family: var(--sans);
     font-size: 11.5px;
@@ -783,12 +802,13 @@
       right: 0; left: 0; top: auto;
       width: auto;
       height: min(78vh, 640px, 100vh - var(--height-chips, 0px) - 22px);
+      /* Whole pixels, so rows and marks in it stand sharp; older browser keeps line above. */
+      height: round(min(78vh, 640px, 100vh - var(--height-chips, 0px) - 22px), 1px);
       border-right: none;
       border-top: 1px solid var(--border);
       border-radius: 18px 18px 0 0;
       transform: translateY(100%);
     }
-    .section { width: calc(100vw - 28px); }
     .drawer.open { transform: translateY(0); }
   }
 
@@ -805,7 +825,9 @@
      on winning over rows.
      No rule under section: pills part sections by themselves, and rule beside them stood as
      residual line over next pill at rest. */
-  .section { padding: 10px 0; width: calc(min(400px, 100vw) - 29px); }
+  .section { padding: 10px 0; width: 371px; }
+  /* Fills sheet at foot of narrow window; stands after rule above, which would win else. */
+  @media (max-width: 640px) { .section { width: calc(100vw - 28px); } }
   .section-header {
     appearance: none;
     /* Width carries side margins, not `100%`: percentage measures content box margins shift
@@ -1035,7 +1057,7 @@
     line-height: 1;
     cursor: pointer;
   }
-  .objects-search-clear:hover { color: var(--ink); }
+  @media (hover: hover) { .objects-search-clear:hover { color: var(--ink); } }
   .objects-shown { font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
   .objects-select { font-size: 10.5px; padding: 4px 8px; white-space: nowrap; }
@@ -1097,7 +1119,8 @@
      rather than letting fixed column count cut across grade boundaries instead. */
   .coefficient-grid { display: flex; flex-direction: column; gap: 6px; }
   .coefficient-grid .field { margin-bottom: 0; }
-  .coefficient-grid label { font-size: 8.5px; }
+  /* Line height is said, since basis comes from second font face, whose own would add pixel. */
+  .coefficient-grid label { font-size: 8.5px; line-height: 12px; }
   .coefficient-grid input { padding: 5px 5px; font-size: 10.5px; }
   .coefficient-grade-row { display: flex; flex-wrap: wrap; gap: 5px; }
   .coefficient-grade-row .field { flex: 1 1 56px; min-width: 56px; }
@@ -1169,7 +1192,8 @@
     font-size: 10px;
     transition: transform var(--anim) var(--ease);
   }
-  .diagnostic-parent:hover .chev, .diagnostic-parent:focus-visible .chev { color: var(--accent); }
+  @media (hover: hover) { .diagnostic-parent:hover .chev { color: var(--accent); } }
+  .diagnostic-parent:focus-visible .chev { color: var(--accent); }
   /* **`>`, not descendant combinator.** These nodes nest, and descendant selector
      matched every `.diagnostic-children` and every `.chev` *below* open node -- so opening
      `build` revealed whole tree at once and rotated all three chevrons, while
@@ -1266,7 +1290,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 5px;
-    max-width: calc(100vw - 28px);
+    /* Margins that core keeps on each side of it, so it stands on one line on smallest phone. */
+    max-width: calc(100vw - 16px);
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }
   .selection-menu.show { display: flex; }
@@ -1343,7 +1368,7 @@
     color: var(--ink-faint);
     padding: 0 2px;
   }
-  .top-menu-title:not(:first-child) {
+  .top-menu-title:not(:first-child), #top-menu-show .top-menu-title {
     margin-top: 2px;
     padding-top: 8px;
     border-top: 1px solid var(--border);

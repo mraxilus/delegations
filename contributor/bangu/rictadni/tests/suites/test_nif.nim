@@ -19,6 +19,8 @@ import ../../src/rictadni/lists/gismu
 const  #  Fix samples, bounds and header that laws read.
   SAMPLES = 1000  ## Count random lists of suggestions that read back, seeded.
   BYTES_GLOSS_MAX = 40  ## Bound bytes of random gloss, any byte among them.
+  LEVELS_DEEP = 200_000
+    ## Count levels of nested node, which crash reader that calls itself once for each level.
   HEADER = "(.nif27)\n(.lang \"rictadni-1\")\n"  ## Hold header, written apart from library.
   WORDS_GISMU = block:  ## Hold every gismu of list, by index; loop, since `mapIt` needs default.
     var words: seq[Word]
@@ -73,6 +75,7 @@ suite "Internal: NIF of suggestions":
       ("(.nif27)\n", "rictadni-1"), ("(.nif27)\n(.lang \"cll-21.1\")\n", "cll-21.1"),
       ("(.nif27)\n(.lang \"rictadni-2\")\n", "rictadni-2"),
       ("(.nif27)\n(.vendor \"rictadni-1\")\n", "`.lang`"),
+      ("(.nif27)\n(.lang \"rictadni-1\" 2)\n", "`.lang`"),
       (HEADER & "(stidi \"cukta\" \"book\" 80", "`)`"),
     ]:
       let read = text.readSuggestions
@@ -90,3 +93,8 @@ suite "Internal: NIF of suggestions":
         nodes.insert(node, at)
         let read = (HEADER & nodes.join("\n") & "\n").readSuggestions
         check not read.is_read and "node `" & $(at + 1) & "`" in read.problem  # good ones go too
+
+
+  test "text nested deep is refused as any other, and ends no program":
+    let read = (HEADER & "(stidi ".repeat(LEVELS_DEEP) & ")".repeat(LEVELS_DEEP)).readSuggestions
+    check not read.is_read and "node `1`" in read.problem

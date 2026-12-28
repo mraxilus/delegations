@@ -551,7 +551,8 @@ proc runSuite() {.async.} =
   press("/")
   for (selector, key) in [("label:has(#show-bars)", "Alt+R"), ("label:has(#show-english)", "Alt+G"),
       ("label:has(#show-gloss)", "Alt+C"), ("label:has(#show-structure)", "Alt+U"),
-      ("[data-keyed=Meaning]", "Alt+M"), ("[data-keyed=Labels]", "Alt+L")]:
+      ("[data-keyed=Meaning]", "Alt+M"), ("[data-keyed=Lines]", "Alt+W"),
+      ("[data-keyed=Labels]", "Alt+L")]:
     expectThat keysShown(cstring(selector)) == cstring(key), "menu shows key of " & selector &
         "; got `" & $keysShown(cstring(selector)) & "`"
   press("Escape")

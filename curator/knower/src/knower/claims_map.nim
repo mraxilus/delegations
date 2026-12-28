@@ -65,6 +65,7 @@ const  #  Fix window, fit and words of map of forms.
     ## Count last judgements of each form that map and rates read (`D4 a` of #1515).
   JUDGEMENTS_FIT_MIN* = 30
     ## Count judgements of form under which it takes no map (choice).
+    ##   Legend of table of forms sends reader of cell under it to row of all kinds (#1191).
     ##   Gap of 30 claims at 80% has 90% band of about ±0.8 logit, so fewer say little.
   PENALTY_MAP = 1.0
     ## Weigh pull of each parameter toward identity map: intercept 0, slope 1.

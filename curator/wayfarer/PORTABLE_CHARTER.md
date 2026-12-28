@@ -35,6 +35,9 @@ either file.
    - exposition: I (exposition), VI (documentation), XI (record), XIII (shown words).
 4. Where this file is silent, choose what a careful reader of the finished file would prefer.
    Record the choice and its cost.
+5. Good enough is no reason to stop. Where you know a better way, take it, or queue it with its
+   gain and its cost. Queue it where your work does not change that part (item 2). The queue
+   decides when, and never whether. So a small gain puts a way late, and never drops it.
 
 Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4),
 notation (III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of
@@ -616,22 +619,45 @@ step, plant a fault of its kind once, and look whether the step finds it.
    leaves the median as it was.
 6. Read an absent count as unknown, and never as 0. Some counts stand in another build alone. Take
    no time from that build. Where no build gives a count, say that it is unknown.
-7. Where the time moves and each count stands still, count the instructions of the routine. Do so
-   over a small program that runs the work once. For a compiled program on Linux, `callgrind` of
-   valgrind counts them. For a script, the precise coverage of Node counts how often each part ran.
-   Node has no `document`, so take the work out of the page first.
+7. Where the time moves and each count stands still, count the instructions of the routine. In a
+   compiled program on Linux, first take the processor time of the stage, from the clock
+   `CLOCK_PROCESS_CPUTIME_ID`. A stage that waits for another program takes almost none, and its
+   instructions then explain nothing. That clock adds up all threads. So where another thread works
+   meanwhile, a stage that waits reads as one that works.
+
+   Count over a small program that runs the work once. For a compiled program on Linux,
+   `callgrind` of valgrind counts them. For a script, the precise coverage of Node counts how often
+   each part ran. Node has no `document`, so take the work out of the page first.
 8. On a page, count what the code asks of the browser. Wrap `document.createElement` and each read
    of a size, as `offsetWidth`, while you count. Give each read of the canvas a stage of its own,
    and count its runs.
+
+   A focus, a scroll and a value from `getComputedStyle` can make the browser lay out a changed page
+   too. So read `offsetWidth` right before such a line of a slow stage, and time that read alone.
+   Where the stage takes no longer with it, the line forced the layout. Where the stage takes
+   longer, the read added a layout itself.
 9. Where frames come later and the code stays as fast, switch one effect off at a time. Do so too
    where a page feels slow and no figure moves. With a software GPU, compare the processor time of
    the graphics process with the effect and without. That is the process of Chromium with
    `--type=gpu-process`, whose time stands in `/proc/<pid>/stat` on Linux.
 10. Compare two times only where both ran the same work. So read a count of that work beside each
-    time.
+    time. Where the code keeps something from its last call, measure a first call and a later
+    one apart.
 11. Take each time in five runs or more, in turns with its base, and compare the least median of
     each. Load on the machine only adds time. Article VII.9 then says when the difference counts.
 12. After a repair, hold the counts of that routine in a test, which fails on each count that rises.
+
+Keep the project from getting slower, where somebody waits for it: one drawn frame, one key press,
+or one run of a command.
+
+- One small program holds one routine for each of them, a probe, which does it once. It reads no
+  path, no time and no random number, so its counts are the same in each run.
+- Each slow case is a probe of its own, as the first call or the longest input. Somebody notices the
+  slowest time, and a sum over many calls hides it.
+- A check counts that program at the change, and at the commit that the change started from, with
+  one compiler. It commits no file of counts, since two branches would conflict on it.
+- A probe that costs more fails the check, and so does one that is gone. A commit that names the
+  probe and gives the reason lets it pass.
 
 ## Data and files
 
@@ -738,9 +764,10 @@ _Avoid_: <rejected synonyms, comma separated>
   `STYLE.md`, Names, govern it, and it needs no proposal.
 
 The queue is the open issues of the repository, where it has a tracker. Without a tracker, the
-queue is `QUEUE.md` at the root, which is not part of the record. Each item says what it is, why
-it waits, and what done means. A design question left undecided goes to `## Open questions`
-instead. Remove an item when it ships, or when you no longer mean to do it.
+queue is `QUEUE.md` at the root, which is not part of the record. Each item says what it is,
+what it gains and costs, why it waits, and what done means. A design question left undecided goes
+to `## Open questions` instead. Remove an item when it ships, once it would improve nothing, or
+where the Architect declines it.
 
 ## Commits and branches
 
@@ -942,8 +969,9 @@ code keeps the telegraphic register instead (VI.5).
 
 Choose alone where one option is clearly better. It is clearly better where you would recommend
 it, and its choice binds no other role and no rule of the charter. Record the choice and its
-reason where the decision would have gone. Name it in the sign-off as a fact. Ask the Architect
-only where the options are close, or where the choice binds another role or the charter.
+reason where the decision would have gone. That the present form is good enough is no such reason
+(Precedence). Name the choice in the sign-off as a fact. Ask the Architect only where the options
+are close, or where the choice binds another role or the charter.
 
 Ask each question for the Architect as a decision, also where its answer is only yes or no. A
 merge takes no such form. Nor does a step that only the hand of the Architect can do, or a question
@@ -995,7 +1023,9 @@ and its ruling goes on #140.
 - Record a ruling before you act on it. A ruling that shapes the design goes into the record.
   A ruling that binds all later work goes into this file, by the Architect.
 - A correction of how you work is such a ruling. Record it in your own words, with its time, and
-  say how a check can hold it, or that reading alone holds it. Act on it from then on.
+  say how a check can hold it, or that reading alone holds it. Write it as widely as its reason
+  holds. The case that raised it is an example, and no part of the rule. A limit in it needs a
+  reason of its own. Act on it from then on.
 
 End the message with this block when you stop:
 

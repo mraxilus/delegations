@@ -8,7 +8,8 @@
 ##     No letter moved on processors tried by 2026-12-25 (`PROVENANCE.md`, Tests).
 ##     Cost: nothing pins `ffmpeg`, so its next release can move count with no fault here.
 ##   Cost: bounds of hearing were chosen on same recordings, so this holds no other voice.
-##   Cost: pause, stress and edges of syllables are printed and never held (`suites/scorer.nim`).
+##   Stress is held for vowels of long words, where rule of 3.9 tells it (`suites/scorer.nim`).
+##   Cost: pause, edges of syllables and stress of short words are printed and never held.
 ##   Exit: 0 each count held, 1 count or file is wrong, 2 usage error.
 
 {.experimental: "strictFuncs".}
@@ -34,6 +35,9 @@ const  #  Fix counts that hearing gives.
     ## Give count of each outcome over all recordings, as verb gave them on 2026-12-25.
   GUESSED: array[Way, int] = [Whole: 32, Live: 60, Steady: 62]
     ## Give count of marks whose guess names sound said, as verb gave it on 2026-12-25.
+  STRESSED: array[Way, array[bool, int]] = [Whole: [2, 58], Live: [2, 59], Steady: [2, 60]]
+    ## Give count of vowels of long words in capitals, where rule stresses none, then where it does.
+    ##   Verb gave them on 2026-12-26, of 71 and of 65 such vowels.
 
 
 proc main(): int =
@@ -45,6 +49,7 @@ proc main(): int =
   var
     scores: array[Way, array[Origin, Score]]
     counts_guessed: array[Way, int]
+    counts_stressed: array[Way, Stresses]
   try:
     let recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
     proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
@@ -65,6 +70,7 @@ proc main(): int =
         echo way, "\t", recording.file, "\t", leaves[way].toText
         scores[way][recording.origin] += score(leaves[way].toText, recording.text)
         counts_guessed[way] += guessed(leaves[way].toText, recording.text)
+        counts_stressed[way] += stresses(leaves[way].toText, recording.text)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1
@@ -75,7 +81,8 @@ proc main(): int =
     for origin, score in scores[way]:
       all += score
       echo way, "\t", origin, "\t", score.toLine
-    echo way, "\tall\t", all.toLine, "; ", counts_guessed[way], " of marks guessed right"
+    echo way, "\tall\t", all.toLine, "; ", counts_guessed[way], " of marks guessed right; ",
+      counts_stressed[way].toLine
     for outcome, count in all:
       if count != EXPECTED[way][outcome]:
         stderr.writeLine "Sounds `" & $outcome & "` should count `" & $EXPECTED[way][outcome] &
@@ -84,6 +91,10 @@ proc main(): int =
     if counts_guessed[way] != GUESSED[way]:
       stderr.writeLine "Guesses that are right should count `", GUESSED[way],
         "` where recordings are heard ", way, "; got `", counts_guessed[way], "`."
+      result = 1
+    if counts_stressed[way].written != STRESSED[way]:
+      stderr.writeLine "Vowels in capitals should count `", STRESSED[way],
+        "` where recordings are heard ", way, "; got `", counts_stressed[way].written, "`."
       result = 1
 
 

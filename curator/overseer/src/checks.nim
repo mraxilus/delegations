@@ -103,6 +103,12 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   TreeSecond = "second tree"  ## Ask that second tree is worktree of its own.
   BuildMerge = "merge build"  ## Ask that koch of merge with base builds.
   Acronym = "acronym"  ## Ask that acronym stands only where glossary lists it.
+  PackageBuild = "package build"
+    ## Ask that project builds beside rest of tree, as importer of repository builds it.
+  CostAbsent = "cost absent"  ## Ask that probe of base stands, or that commit says why it is gone.
+  CostCount = "cost count"  ## Ask that probes of project build and run, so they can be counted.
+  CostRise = "cost rise"
+    ## Ask that probe costs no more than at base, or that commit says what rise buys (#1949).
   VerbProject = "project verb"  ## Ask that verb of project runs green.
   PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
   PackageListed = "listed package"
@@ -210,6 +216,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   CheckPush = "push check"  ## Ask that commit pushed is one `koch check` passed.
   WorkUnchecked = "unchecked work"
     ## Ask that turn leaves no checkout it wrote with work `koch check` did not pass.
+  OrderMerges = "merge order"
+    ## Ask that message giving two merges or more follows run of `koch merges` over them in order.
   ActCoordinator = "coordinator act"
     ## Ask that coordinator does no act that COORDINATOR.md, What you may do, refuses it.
   SendCoordinator = "coordinator send"
@@ -225,6 +233,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that list of delegates holds each one once, as at work or as inactive, in its order.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
+  GroupAsked = "asked group"
+    ## Ask that coordinator gives message of what waits where Architect asks, and never on wake.
   ActNumber = "act number"
     ## Ask that coordinator gives each act number that its earlier tables leave free, and keeps it.
   DelegateBare = "bare delegate"

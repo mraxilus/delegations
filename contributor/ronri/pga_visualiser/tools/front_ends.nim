@@ -58,16 +58,6 @@ const ALONE = [
     """,
   ),
   Reason(
-    front_end: FrontEnd.Page,
-    text: "controls that fold away on a narrow screen, where the window folds to its title",
-    names: "NameChipDrawer NameMenuShow",
-  ),
-  Reason(
-    front_end: FrontEnd.Page,
-    text: "a picker that can stand empty, which Dear ImGui's cannot",
-    names: "NotePickTwo",
-  ),
-  Reason(
     front_end: FrontEnd.Window,
     text: "a frame loop, arenas and copies that a browser does not show its page",
     names: """
@@ -81,7 +71,9 @@ const ALONE = [
   Reason(
     front_end: FrontEnd.Window,
     text: "files that the window writes and reads by path",
-    names: "NoteExportPathEmpty NoteSeedsPlaced captionWindow imageWrittenMessage",
+    names: """
+      NoteExportPathEmpty NoteSeedsPlaced captionWindow imageTooLargeMessage imageWrittenMessage
+    """,
   ),
   Reason(
     front_end: FrontEnd.Window,

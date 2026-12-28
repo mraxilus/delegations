@@ -28,7 +28,7 @@ const  #  Map names of ONNX Runtime 1.31.1 to what each one is.
   LUT_EXPORT_BY_NAME = {
     "start": "Wa", "startStorage": "Eb", "startThread": "Gb", "table": "Fb",
     "_free": "Cb", "_malloc": "Db", "_OrtCreateSession": "fb", "_OrtCreateSessionOptions": "Za",
-    "_OrtCreateTensor": "kb", "_OrtGetLastError": "Ya", "_OrtGetTensorData": "lb",
+    "_OrtCreateTensor": "kb", "_OrtFree": "jb", "_OrtGetLastError": "Ya", "_OrtGetTensorData": "lb",
     "_OrtInit": "Xa", "_OrtReleaseTensor": "mb", "_OrtRun": "zb",
   }
     ## Give name of each function that library offers and page calls, by its name in C.

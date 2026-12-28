@@ -68,8 +68,6 @@ const  #  Name second tree where koch judges merge, and what it holds.
   NAME_KOCH = "koch"  ## Name binary of koch of merge; its key sits beside it, with `.key` added.
   MESSAGE_MERGE = "Merge base, for koch check"
     ## Spell subject of merge commit, which no branch holds.
-  IDENTITY_MERGE = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
-    ## Name author of merge commit, which never leaves second tree.
 
 
 type  #  Define merge of branch with base, and verdict on it.
@@ -121,6 +119,31 @@ proc isTop(directory: string): bool =
   except IOError, OSError: false
 
 
+proc placeSecond(root, directory, commit: string): seq[Finding] =
+  ## Put second tree at commit exactly, untracked files cleaned and ignored ones kept.
+  ##   Directory git names as no top of its own is left to person.
+  ##     Clean there would reach files of other tree.
+  if not dirExists(directory):
+    discard fieldsGit(root, ["worktree", "add", "-q", "--force", "--detach", directory, commit])
+  elif directory.isTop:
+    discard fieldsGit(directory, ["checkout", "-q", "--force", "--detach", commit])
+    discard fieldsGit(directory, ["clean", "-q", "-f", "-d"])
+  else:
+    result.add finding(
+      directory,
+      0,
+      Check.TreeSecond,
+      "Second tree is no worktree of its own; got `" & directory & "`.",
+      help = "remove it, then check again",
+    )
+
+
+proc writeSecond*(root, commit, name: string): (string, seq[Finding]) =
+  ## Check commit out in second tree of that name, in git dir of checkout; give its top.
+  let directory = fieldsGit(root, ["rev-parse", "--absolute-git-dir"])[0].strip / name
+  (directory, placeSecond(root, directory, commit))
+
+
 proc writeMerge*(root, base: string): Merge =
   ## Merge HEAD with base into second tree, as merge commit of its own whose second parent is base.
   ##   Conflict names each path, and leaves second tree as it was.
@@ -150,28 +173,12 @@ proc writeMerge*(root, base: string): Merge =
   if code != 0: raise newException(IOError, "git failed; got `" & failure.strip & "`.")
 
   # Write merge commit, then put second tree at it exactly.
-  #   Directory git names as no top of its own is left to person.
-  #     Clean there would reach files of other tree.
   let commit = fieldsGit(
     root,
-    @IDENTITY_MERGE &
+    @IDENTITY_KOCH &
       @["commit-tree", fields[0].strip, "-p", head, "-p", result.base, "-m", MESSAGE_MERGE],
   )[0].strip
-  if not dirExists(result.directory):
-    discard fieldsGit(
-      root, ["worktree", "add", "-q", "--force", "--detach", result.directory, commit]
-    )
-  elif result.directory.isTop:
-    discard fieldsGit(result.directory, ["checkout", "-q", "--force", "--detach", commit])
-    discard fieldsGit(result.directory, ["clean", "-q", "-f", "-d"])
-  else:
-    result.findings.add finding(
-      result.directory,
-      0,
-      Check.TreeSecond,
-      "Second tree is no worktree of its own; got `" & result.directory & "`.",
-      help = "remove it, then check again",
-    )
+  result.findings = placeSecond(root, result.directory, commit)
 
 
 proc keyKoch(directory: string): string =
@@ -182,7 +189,7 @@ proc keyKoch(directory: string): string =
   ##     `rev-parse` instead stops at first path HEAD lacks.
   ##     So no path that exists drops out of key.
   let paths = @FILES_CHECKER & @[DIRECTORY_DRIVER.pathNimble, DIRECTORY_CHECKER] &
-    @FILES_KNOLLER & @FILES_CRIER & @FILES_BOUNCER & @FILES_KNOWER
+    @FILES_KNOLLER & @FILES_CRIER & @FILES_BOUNCER & @FILES_KNOWER & @FILES_TALLIER
   fieldsGit(directory, @["ls-tree", "-z", "HEAD", "--"] & paths).join("\n")
 
 

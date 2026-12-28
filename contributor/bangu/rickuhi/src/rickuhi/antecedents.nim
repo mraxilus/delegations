@@ -466,12 +466,13 @@ func references*(nif: string, kinds = {KindPronoun.Ri}): seq[Reference] =
   ##   Quotation of word, as `zo ri`, holds no pronoun, so it has no entry.
   ##   Tree of speech is one that holds syllable, pause or gap with its time, as `mend` gives it.
   ##   Raise `ValueError` where NIF does not read, or its tree does not follow grammar.
-  ##     Leaf whose words parser cannot write, as `ZO` of one word, is out of scope.
+  ##     Tree that parser cannot write is out of scope, as `ZO` of one word, or rule with no part.
   var
     search = Search(kinds: kinds, rooms: @[Room()])
     trees: seq[Node]
-  for node in nif.readModule:
-    if not node.text.startsWith('.'): trees.add node.toTree(search.terminals)
+  let module = nif.readModule
+  for k in module.roots:
+    if not module.text(k).startsWith('.'): trees.add module.toTree(k, search.terminals)
 
   # Tell speech from writing by whole text, since one `ni'o` can stand before first syllable.
   let is_spoken = search.terminals.anyIt(it.words.anyIt(it.leaves.len > 0))

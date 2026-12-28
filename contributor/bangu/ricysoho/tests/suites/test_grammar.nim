@@ -29,7 +29,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[
-  algorithm, importutils, math, options, random, sequtils, sets, strutils, tables, unittest
+  algorithm, importutils, math, options, random, sequtils, sets, strutils, tables, unittest,
 ]
 
 import ../../src/ricysoho/[grammar {.all.}, prose, selmaho, stream]
@@ -71,12 +71,18 @@ const  # lo stodi pe le cipra pe le gerna
     ## lo te kancu be lo jufra poi bavla'i re kravla poi ca'o kalri be'o .e lo kravla to `bounds`
     ##     toi
   TEXTS_LONG = [
-    ("lu ", ".i mi klama ", 150), ("lu ", ".ije mi klama ", 150),
-    ("mi klama ", ".i ba bo mi klama ", 60),
+    ("lu ", ".i mi klama ", 150, [39_242, 78_392]),
+    ("lu ", ".ije mi klama ", 150, [43_159, 86_209]),
+    ("mi klama ", ".i ba bo mi klama ", 60, [26_119, 73_699]),
   ]
     ## lo krasi be pa clani selci'a be'o .e lo jufra poi rapli ku'o .e lo te kancu be lo jufra be'o
     ##     pe le cmalu selci'a to `#1846` toi
     ##   .i le barda selci'a cu vasru re fukpi be ro jufra pe le cmalu selci'a
+    ##   .i le romoi remei cu te kancu lo cmima be ro selcmi ca lo nu tcidu le re selci'a
+    ##   .i le te kancu na ckini le samtci to `VII.12` toi
+    ##   .i lo te kancu pe lo jufra poi zo bo jorne ke'a cu jmina ji'i 3 cmima ro remei be lo jufra
+    ##   .i ki'u bo ro jufra cu vasru lo jufra poi bavla'i gi'e mulno ca ro nu le romoi cu mulno
+    ##   .i `DEPTH_MOST` cu jimte lo te kancu be lo jufra poi jorne
     ##   .i le barda selci'a poi zo lu krasi ke'a cu dukse fi `DEPTH_MOST` va'o lo nu ro jufra cu
     ##       jmina lo te kancu be lo jvasni
   PERCENT_WORK_MOST = 225
@@ -86,6 +92,16 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_DEEP_LEAST = 12  ## lo te kancu be lo selci'a poi dukse gi'e se cipra
   COUNT_KEYS_LEAST = 5000
     ## lo klani be lo cmima pe le romoi selcmi poi le cipra be lo nu sisku cu tcidu ke'a
+  COUNT_TURNS = 40  ## lo te kancu be lo selcmi poi le cipra be `KeysSeen` cu tisna ke'a
+  KEYS_TURN_MOST = 400  ## lo traji be lo te kancu be lo ckiku pe pa selcmi ne'i le cipra
+  COUNT_EMPTIES_LEAST = 190
+    ## lo dzijimte be lo te kancu be lo jvasni poi ka'e binxo lo kutpoi gi'e se cipra
+  COUNT_CHOSEN_LEAST = 30
+    ## lo dzijimte be lo te kancu be lo jvasni poi `choose` cu cuxna lo kutpoi be ke'a ne'i le cipra
+    ##   .i le mulcmi pe lo kunti selci'a cu kanpe le jvasni
+  PARTS_OPEN_LEAST = 4
+    ## lo namcu poi lo cmima be ro selcmi cu mleca lo cmima be le jicmu selcmi fi ke'a
+    ##   .i le jufra pe `CLL` cu ralte ji'i `20%` lo cmima
   PROBES_KEY_MOST = 3
     ## le klani be lo nu sisku poi pa namcu cu ka'e nitcu ke'a
     ##   .i lo cunso namcu cu nitcu su'e li 2 va'o lo nu lo re fi'u ci pagbu be le porsi cu culno
@@ -198,6 +214,47 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_PARTS_JOINED = 75
     ## lo te kancu be lo pagbu poi le nu tcidu ro pagbu cu katna le se ciska poi jorne lo ju'agri pe
     ##     pa prosa ku'o fi ke'a
+  TEXTS_HELD = [
+    ("to na broda", 1 .. 2), ("lu na broda .i mi klama", 1 .. 5),
+    ("mi klama to na sutra", 3 .. 4), ("mi cusku lu na pu broda", 3 .. 5),
+    ("lu na broda li'u cu xamgu", 1 .. 2), ("mi klama ni'o doi lu na broda", 5 .. 6),
+    ("mi klama ni'o doi lu do to na broda li'u", 7 .. 8),
+  ]
+    ## lo selci'a poi vasru pa kravla ku'o .e lo selku'e be lo nenri selci'a
+    ##   .i zo na poi zvati lo nenri selci'a ka'e du pa mulno spisa to le javni pe li 20 toi
+    ##   .i se ki'u bo da'i lo mecraijva poi mulno cu fanmo le nenri selci'a ba zo na
+    ##   .i le romoi re selci'a cu se tcidu pa roi
+    ##   .i ki'u bo le romoi pagbu be ri cu vasru zo ni'o .e lo zifre galfi po'o to `assemble` toi
+  TEXTS_LEFT = [("lu do klama cu xamgu", 1 .. 1), ("lu mi klama do broda", 1 .. 3)]
+    ## lo selci'a poi lo famvla na ka'e zvati le fanmo be ke'a ku'o .e lo selku'e be lo nenri
+    ##     selci'a
+  TEXTS_FREE = [("tu'e to do toi mi klama tu'u", true), ("tu'e je mi klama tu'u", false)]
+    ## lo selci'a poi pa pagbu cu zvati lo jbini be zo tu'e be'o .e lo jufra ku'o .e lo du'u xu kau
+    ##     le selci'a cu se tcidu
+    ##   .i lo zifre galfi po'o ka'e jbini to le javni pe li 14 toi
+  TEXTS_CHAINED = [
+    ("lu " & "ni'o mi klama ".repeat(120) & "li'u", true),
+    ("lu " & "ni'o mi klama ".repeat(300) & "li'u", false),
+    ("lu " & ".i tu'e ".repeat(24) & "lo " & "nu ".repeat(8) & "klama", true),
+    ("lu " & ".i tu'e ".repeat(24) & "lo " & "nu ".repeat(24) & "klama", false),
+  ]
+    ## lo selci'a poi le tricu be ke'a cu condi ki'u lo te kancu be lo ju'agri .a lo te kancu be zo
+    ##     tu'e ku'o .e lo du'u xu kau le selci'a cu se tcidu
+  SEED_NESTED = 1931  ## lo tsiju be lo cunso selci'a poi vasru lo nenri selci'a
+  COUNT_NESTED = 1000  ## lo te kancu be lo cunso selci'a poi vasru lo nenri selci'a
+  COUNT_NESTED_LEAST = 40
+    ## lo dzijimte be lo te kancu be lo cunso selci'a poi `readNested` cu tcidu pa nenri selci'a pe
+    ##     ke'a to `Article IX.3` toi
+  WORDS_NESTED_MOST = 60  ## lo rairterkancu be lo genvla pe pa cunso selci'a
+  COUNT_LONG = 160
+    ## lo te kancu be lo jufra pe pa nu sitna poi lo te kancu be lo genvla pe ke'a cu zmadu
+    ##     `TERMINALS_KEPT_MOST`
+  COUNT_EDITS_LONG = 5  ## lo te kancu be lo nu galfi pa jufra pe le nu sitna
+  STRIDE_SWEPT = 5  ## lo te kancu be lo cunso selci'a poi jbini re nu `sweep` cu vimcu lo jalge
+  COUNT_CHAINS = 400  ## lo te kancu be lo cunso selci'a poi jibni `DEPTH_MOST`
+  COUNT_CHAINS_LEAST = 10
+    ## lo dzijimte be lo te kancu be lo selci'a poi dukse fi `DEPTH_MOST` ku'o .e lo te kancu be lo
+    ##     selci'a poi na dukse to `Article IX.3` toi
   WORDS_DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## lo cmavo pe `PA` poi sinxa lo lerfu pe `0` bi'o `9` to `CLL 18.2` toi
   COUNT_PA = 46
@@ -314,6 +371,12 @@ func leaves(node: Node): seq[int] =
   for child in node.children: result.add child.leaves
 
 
+func leavesParts(terminals: openArray[Terminal]): seq[int] =
+  ## liste le stuna'u pe ro genvla pe ro jgena poi `readGrammarParts` dunda ke'a
+  ##   .i pa genvla poi zvati re jgena cu rapli
+  for part in terminals.readGrammarParts.parts: result.add part.leaves
+
+
 func spans(node: Node, rule: string): seq[Slice[int]] =
   ## liste lo selku'e be ro jgena pe `rule` be'o poi vasru su'o re valsi ku'o ja'i lo porsi be lo nu
   ##     le jgena cu cfari
@@ -385,13 +448,44 @@ func shape(node: Node): string =
 
 func readWhole(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar =
   ## tcidu lo genvla ta'i lo nu `NESTS_MOST` na jimte
-  chart.readWhole(terminals, none(int))
+  var trees: seq[Node]
+  result = chart.readWhole(terminals, none(int), trees)
+  if result.is_read: result.tree = trees[0]
 
 
 func readWhole(terminals: openArray[Terminal]): ReadingGrammar =
   ## tcidu lo genvla pe le selci'a sepi'o lo mulcmi poi cnino
   var chart: Chart
   chart.readWhole(terminals)
+
+
+func islands(chart: var Chart, terminals: openArray[Terminal]): seq[Node] =
+  ## gacri ro genvla ta'i lo nu `addIslands` gacri
+  result.addIslands(chart, terminals, 0, terminals.len)
+
+
+func remains(
+    chart: var Chart, reading: ReadingGrammar, terminals: openArray[Terminal]
+): seq[Node] =
+  ## gacri ro genvla ta'i lo nu `addRemains` gacri
+  result.addRemains(chart, reading, terminals, 0 .. terminals.high)
+
+
+func countKept(terminals: openArray[Terminal], reading: ReadingGrammar): int =
+  ## kancu lo genvla poi lo mulcmi cu ralte ke'a ba lo nu tcidu ro genvla
+  ##   .i va'o lo nu to'e curmi kei le mulcmi cu ralte no genvla poi se lidne le stistu to
+  ##       `openLast` toi
+  if reading.is_read: terminals.len else: reading.at
+
+
+func countFilled(previous, step: openArray[Terminal], count_kept: int): int =
+  ## kancu lo selcmi poi `fillSets` cu bilga lo ka tisna ke'a ba lo nu tcidu `previous`
+  ##   .i `count_kept` cu te kancu lo genvla poi le mulcmi cu ralte ke'a
+  ##   .i pa selcmi cu nitcu lo genvla poi lidne le selcmi ku'o .e le bavla'i genvla
+  ##   .i se ki'u bo le selcmi poi lidne le pamoi genvla poi cenba cu se tisna ji'a
+  var same = 0  # lo te kancu be lo genvla poi stali
+  while same < min(count_kept, step.len) and previous[same] == step[same]: inc same
+  if same == step.len and same == count_kept: 0 else: step.len + 1 - same
 
 
 func shape(reading: ReadingGrammar): string =
@@ -414,6 +508,77 @@ func shapesRead(text: string): Option[tuple[passes, whole: string]] =
   let terminals = text.terminalsStream
   if terminals.isNone: return none(tuple[passes, whole: string])
   some((terminals.get.readGrammar.shape, terminals.get.readWhole.shape))
+
+
+func shapeClosed(terminals: openArray[Terminal]): string =
+  ## tcidu le mulselci'a pa roi ta'i lo nu ro famvla cu se ciska kei gi'e ciska le se tcidu
+  ##   .i no nenri selci'a cu se tcidu ta'i lo nu sepli
+  ##   .i va'o lo nu le gerna cu to'e curmi kei le selci'a cu se tcidu secau ro famvla poi se jmina
+  ##   .i le vi samtci cu jmina le famvla secau lo nu pilno `addClosers`
+  ##   .i se ki'u bo pa srera be `addClosers` cu se facki
+  var
+    closed: seq[Terminal]
+    places: seq[int]  # le stuna'u pe ro genvla .a li -1
+    waiting: seq[Terminal]  # lo famvla pe ro kravla poi ca'o kalri
+  for i, terminal in terminals:
+    if terminal in waiting:
+      while waiting[^1] != terminal:
+        closed.add waiting.pop
+        places.add -1
+      discard waiting.pop
+    for k, opener in OPENERS:
+      if terminal == opener.toTerminal: waiting.add CLOSERS[k].toTerminal
+    closed.add terminal
+    places.add i
+  while waiting.len > 0:
+    closed.add waiting.pop
+    places.add -1
+  let reading = closed.readWhole
+  if not reading.is_read: return terminals.readWhole.shape
+  func shapePlaced(node: Node): string =
+    ## ciska le tricu secau ro famvla poi se jmina
+    if node.is_terminal: return (if places[node.at] < 0: "" else: $places[node.at])
+    $node.number & "(" & node.children.mapIt(it.shapePlaced).filterIt(it.len > 0).join(" ") & ")"
+  reading.tree.shapePlaced
+
+
+func isNested(terminals: openArray[Terminal]): bool =
+  ## jdice lo du'u xu kau `readNested` cu tcidu pa nenri selci'a pe le selci'a noi vasru pa pagbu
+  var
+    charts: ChartsKept
+    trees: seq[Node]
+  terminals.nests(0 .. terminals.high).anyIt(not it.isEmpty) and
+    charts.readNested(terminals, 0 .. terminals.high, trees) > 0
+
+
+proc addNested(terminals: var seq[Terminal], rng: var Rand, pool: seq[seq[Terminal]], depth: int) =
+  ## jmina so'o cunso jufra poi pa kravla cu ka'e zvati ke'a
+  ##   .i `depth` cu jimte lo te kancu be lo drata kravla poi ro ke'a cu nenri le pu kravla
+  ##   .i lo famvla cu so'o roi na se ciska
+  for k in 0 .. rng.rand(2):
+    var part = pool[rng.rand(pool.high)]
+    if rng.rand(3) == 0: part.setLen(rng.rand(part.len))
+    if k > 0 and rng.rand(2) > 0:
+      terminals.add (if rng.rand(4) == 0: Selmaho.Niho else: Selmaho.I).toTerminal
+    let
+      kind = rng.rand(OPENERS.high)
+      at = (if depth > 0 and rng.rand(2) > 0: rng.rand(part.len) else: -1)
+    for i in 0 .. part.len:
+      if i == at:
+        terminals.add OPENERS[kind].toTerminal
+        terminals.addNested(rng, pool, depth - 1)
+        if rng.rand(3) > 0: terminals.add CLOSERS[kind].toTerminal
+      if i < part.len: terminals.add part[i]
+
+
+proc terminalsChained(rng: var Rand): seq[Terminal] =
+  ## zbasu pa pagbu poi vasru so'o porsi be zo nu be'o poi pa kravla cu ka'e jbini ke'a
+  ##   .i le te kancu be lo jvasni poi selvau cu jibni `DEPTH_MOST`
+  for k in 0 .. rng.rand(1 .. 4):
+    if k > 0: result.add OPENERS[rng.rand(1 .. 2)].toTerminal
+    result.add Selmaho.Le.toTerminal
+    for _ in 0 .. rng.rand(13): result.add Selmaho.Nu.toTerminal
+    result.add TERMINAL_BRIVLA
 
 
 
@@ -658,25 +823,47 @@ suite "Internal: Grammar":
     #   .i se ki'u bo pa clani selci'a poi le gerna cu sisti bu'u le krasi be ke'a cu masno
     #   .i le cipra cu kancu lo nu sisku po'o gi'e merli no temci
     privateAccess(Chart)
-    var chart = default(Chart)
+    privateAccess(KeysSeen)
+    var
+      chart = default(Chart)
+      seen = initKeysSeen()
     let brivla = "klama".occurrencesRead[0].reading.toTerminal.get
     check chart.fillSets(repeat(brivla, 255), true) == 256
-    let
-      cmima = chart.sets[^1]
-      length = nextPowerOfTwo(cmima.len * 3 div 2)  # le ni `HashSet` cu barda
-    var
-      is_taken = newSeq[bool](length)
-      count_probes = 0
+    # le romoi selcmi cu vasru ro cmima ca lo nu to'e curmi
+    chart.openLast
+    let cmima = chart.sets[^1]
     for item in cmima:
-      let key = (item.production * WIDTH_BODY + item.dot) * 256 + item.origin
-      var slot = hash(KeyChart(key)) and (length - 1)
-      inc count_probes
-      while is_taken[slot]:
-        slot = (slot + 1) and (length - 1)
-        inc count_probes
-      is_taken[slot] = true
+      check not seen.containsOrIncl(keySeen(item.production, item.dot, item.origin, 255))
+    # ro cmima cu nitcu lo nu cadzu ro stuzi poi jbini le ve sisku pamoi .e le stuzi pe le cmima
+    let mask = seen.keys.high
+    var count_probes = 0
+    for slot in 0 .. mask:
+      if seen.turns[slot] != seen.turn: continue
+      count_probes += ((slot - (int(hash(seen.keys[slot])) and mask)) and mask) + 1
     check cmima.len > COUNT_KEYS_LEAST
     check count_probes <= PROBES_KEY_MOST * cmima.len
+
+
+  test "Table of seen keys holds what a set holds, as it grows and as each turn clears it":
+    # le jicmu tadji cu du `HashSet` pe `std/sets`
+    privateAccess(KeysSeen)
+    var
+      rng = initRand(SEED_KEPT)
+      seen = initKeysSeen()
+      count_held = 0
+    for turn in 0 ..< COUNT_TURNS:
+      var held = initHashSet[int]()
+      seen.clear
+      # so'i ckiku cu rapli
+      #   .i lo barda se ki'u cu lidne lo cmalu se ki'u ji'a
+      let size = rng.rand(1 .. KEYS_TURN_MOST)
+      for _ in 0 ..< size:
+        let key = rng.rand(0 .. size)
+        if key in held: inc count_held
+        check seen.containsOrIncl(KeyChart(key)) == held.containsOrIncl(key)  # `KeysSeen`
+      check seen.count == held.len  # `KeysSeen`
+      check 2 * held.len < seen.keys.len  # `containsOrIncl` to ro nu sisku cu fanmo toi
+    check seen.keys.len > COUNT_SEEN and count_held > 0  # `Article IX.3`
 
 
   test "Terminator text leaves out changes no tree, as square brackets of CLL mark":
@@ -772,6 +959,7 @@ suite "Internal: Grammar":
     var
       whole, everywhere: Chart  # le mulcmi poi stali ca ro nu tcidu
       previous: seq[Terminal]  # le genvla pe le pu nu tcidu
+      count_whole = 0  # lo te kancu be lo genvla poi `whole` cu ralte ke'a
       rng = initRand(SEED_KEPT)
       count = 0
     for k, text in texts:
@@ -788,27 +976,18 @@ suite "Internal: Grammar":
           ## le selci'a cu zenba gi'e ba bo cenba lo genvla poi lidne le romoi gi'e ba bo vimcu
           ##     lo genvla poi zvati le midju
       for step in steps:
-        var
-          same = 0  # lo te kancu be lo genvla poi stali
-          whole_fresh, everywhere_fresh: Chart
-        while same < min(previous.len, step.len) and previous[same] == step[same]: inc same
-        # ro spisa cu tisna lo selcmi po'o poi se lidne le pamoi genvla poi cenba
-        #   .i ji'a le selcmi poi lidne le genvla cu se tisna va'o lo nu le genvla .e le pu genvla
-        #       cu frica lo ka ce'u cmima `SELMAHO_JOINING`
-        #   .i ki'u bo le genvla cu jdice lo du'u xu kau pa namcu .a pa lerfu porsi cu mulno ne'i le
-        #       selcmi
-        let
-          is_joining_kept = same < previous.len and previous[same].isJoining
-          is_joining_step = same < step.len and step[same].isJoining
-          filled =
-            if previous.len == 0 or is_joining_kept != is_joining_step: step.len + 1 - same
-            else: step.len - same
-        check whole.fillSets(step, is_everywhere = false) == filled
-        check everywhere.fillSets(step, is_everywhere = true) == filled
-        check whole.readWhole(step).shape == whole_fresh.readWhole(step).shape
-        let islands = everywhere.islands(step, 0, step.len).mapIt(it.shape)
-        check islands == everywhere_fresh.islands(step, 0, step.len).mapIt(it.shape)
-        previous = step
+        var whole_fresh, everywhere_fresh: Chart
+        # ro spisa cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o .e lo selcmi poi
+        #     se lidne le genvla
+        check whole.fillSets(step, is_everywhere = false) ==
+          countFilled(previous, step, count_whole)  # `fillSets`
+        check everywhere.fillSets(step, is_everywhere = true) ==
+          countFilled(previous, step, previous.len)  # `fillSets`
+        let reading = whole.readWhole(step)
+        check reading.shape == whole_fresh.readWhole(step).shape
+        check everywhere.islands(step).mapIt(it.shape) ==
+          everywhere_fresh.islands(step).mapIt(it.shape)
+        (previous, count_whole) = (step, step.countKept(reading))
       inc count
     check count >= COUNT_KEPT_LEAST  # `Article IX.3`
 
@@ -816,8 +995,7 @@ suite "Internal: Grammar":
   test "Chart filled from kept columns is chart filled anew, as run grows word by word":
     # lo namcu .e lo lerfu porsi cu na mulno pu lo valsi pe `PA` .a lo lerfu valsi to `CLL 17.9`
     #     .e `CLL 18.6` toi
-    #   .i se ki'u bo pa valsi poi se jmina gi'e cmima `SELMAHO_JOINING` cu cenba le selcmi poi
-    #       lidne ke'a
+    #   .i se ki'u bo pa valsi poi se jmina cu cenba le selcmi poi lidne ke'a
     let words = @WORDS_DIGITS & @WORDS_BU & @["by", "lo'a"]  # lo valsi poi jorne lo porsi
     var texts = @["li su'i pa re ci du li xa", ".abu dunda by. cy. .i xy. boi ro prenu cu prami"]
     for a in words:
@@ -826,25 +1004,135 @@ suite "Internal: Grammar":
     for text in texts:
       checkpoint text
       let read = text.terminalsRead.get
-      var whole, everywhere: Chart  # le mulcmi poi stali ca ro nu tcidu
+      var
+        whole, everywhere: Chart  # le mulcmi poi stali ca ro nu tcidu
+        count_whole = 0  # lo te kancu be lo genvla poi `whole` cu ralte ke'a
       for count in 1 .. read.len:
         let step = read[0 ..< count]
         var whole_fresh, everywhere_fresh: Chart
-        # ro spisa cu tisna le selcmi poi se lidne le valsi poi se jmina
-        #   .i va'o lo nu le valsi cu cmima `SELMAHO_JOINING` kei ji'a le selcmi poi lidne le valsi
-        #       cu se tisna
-        let filled = (if count == 1 or step[^1].isJoining: 2 else: 1)
-        check whole.fillSets(step, is_everywhere = false) == filled
-        check everywhere.fillSets(step, is_everywhere = true) == filled
-        check whole.readWhole(step).shape == whole_fresh.readWhole(step).shape
-        let islands = everywhere.islands(step, 0, step.len).mapIt(it.shape)
-        check islands == everywhere_fresh.islands(step, 0, step.len).mapIt(it.shape)
+        # ro spisa cu tisna po'o le selcmi poi lidne le valsi poi se jmina ku'o .e le selcmi poi se
+        #     lidne le valsi
+        check whole.fillSets(step, is_everywhere = false) ==
+          countFilled(read, step, count_whole)  # `fillSets`
+        check everywhere.fillSets(step, is_everywhere = true) == 2  # `fillSets`
+        let reading = whole.readWhole(step)
+        check reading.shape == whole_fresh.readWhole(step).shape
+        check everywhere.islands(step).mapIt(it.shape) ==
+          everywhere_fresh.islands(step).mapIt(it.shape)
+        count_whole = step.countKept(reading)
+
+
+  test "Chart that keeps only items next word can go on with gives tree the whole chart gives":
+    # le jicmu tadji cu tisna ro selcmi ta'i lo nu `is_open` jetnu
+    #   .i ro cmima poi `isLeading` cu to'e curmi ke'a cu zvati le jicmu selcmi po'o
+    #   .i lo cmima poi stali cu stali lo ka porsi ji'a
+    privateAccess(Chart)
+    privateAccess(Grammar)
+    privateAccess(Production)
+    var
+      texts = @TEXTS_PASSES
+      count_items, count_open, count = 0
+    for k, example in EXAMPLES_CLL:
+      if k mod STRIDE_KEPT == 0: texts.add example.rows.join(" ")
+    for text in texts:
+      let read = text.terminalsRead
+      if read.isNone: continue
+      checkpoint text
+      for is_everywhere in [false, true]:
+        let terminals = read.get
+        var
+          chart, whole: Chart
+          seen = initKeysSeen()
+        discard chart.fillSets(terminals, is_everywhere)
+        discard whole.fillSets(terminals, is_everywhere)
+        for head in 0 ..< COUNT_HEADS: whole.predicted[head] = -1
+        for i in 0 .. terminals.len:
+          whole.clearSet(i)
+          whole.fillSet(seen, i, is_open = true)
+          let held = chart.sets[i].toHashSet
+          check whole.sets[i].filterIt(it in held) == chart.sets[i]  # `fillSet`
+          count_items += chart.sets[i].len
+          count_open += whole.sets[i].len
+        chart.fillCompletions
+        whole.fillCompletions
+        # ro selku'e poi le tricu ka'e vasru ke'a cu ponse le mintu selcu'a
+        for head in 0 ..< COUNT_HEADS:
+          for finish in 1 .. terminals.len:
+            if not chart.columns[finish].isListed(keyCompleted(head, 0)): continue
+            var nodes, nodes_whole: seq[Node]
+            check chart.chooseTree(head, 0, finish) and whole.chooseTree(head, 0, finish)
+            chart.addTree(head, 0, finish, nodes)
+            whole.addTree(head, 0, finish, nodes_whole)
+            check nodes.mapIt(it.shape) == nodes_whole.mapIt(it.shape)  # `fillSet`
+            inc count
+    check count >= COUNT_KEPT_LEAST  # `Article IX.3`
+    checkpoint "le mulcmi cu ralte " & $count_items & " lo " & $count_open & " cmima"
+    check PARTS_OPEN_LEAST * count_items <= count_open  # `fillSet` to lo cmima cu cliva toi
+
+
+  test "Rule chosen for each empty run at build closes fewest rules, and is rule chart chooses":
+    privateAccess(Chart)
+    privateAccess(Choice)
+    privateAccess(Grammar)
+    privateAccess(Production)
+    privateAccess(Symbol)
+    # le jicmu tadji cu rapli jdika lo te kancu be lo javni sinxa poi mulno
+    #   .i se ki'u bo le jicmu tadji cu xruti no roi vo'a
+    const unknown = 1_000_000  # lo te kancu be lo jvasni poi na ka'e binxo lo kutpoi
+    var
+      closed = newSeqWith(COUNT_HEADS, unknown)
+      is_changed = true
+      count = 0
+    func closing(production: Production, closed: openArray[int]): int =
+      ## kancu lo javni sinxa poi mulno ne'i le basyjva poi binxo lo kutpoi
+      for symbol in production.body:
+        result += (if symbol.is_terminal: unknown else: closed[symbol.code])
+      min(result + 1, unknown)
+    while is_changed:
+      is_changed = false
+      for production in GRAMMAR_EBNF.productions:
+        let least = min(closed[production.head], production.closing(closed))
+        is_changed = is_changed or least < closed[production.head]
+        closed[production.head] = least
+    for head in 0 ..< COUNT_HEADS:
+      let empty = LUT_EMPTY_BY_HEAD[head]
+      checkpoint GRAMMAR_EBNF.names[head]
+      check GRAMMAR_EBNF.nullable[head] == (closed[head] < unknown)  # `constructEmpties`
+      check empty.closed == (if closed[head] < unknown: closed[head] else: 0)  # `addEmpty`
+      if empty.closed == 0: continue
+      # le pamoi basti javni cu jinga va'o lo nu dunli
+      let least = GRAMMAR_EBNF.heads[head].filterIt(
+        GRAMMAR_EBNF.productions[it].closing(closed) == empty.closed
+      )
+      check empty.production == least[0]  # `addEmpty`
+      inc count
+    check count >= COUNT_EMPTIES_LEAST  # `Article IX.3`
+
+    # `choose` cu pilno `LUT_EMPTY_BY_HEAD` ro panzi gi'e cuxna le basti javni pe le jvasni
+    var
+      chart: Chart
+      seen = initKeysSeen()
+      count_chosen = 0
+    discard chart.fillSets(newSeq[Terminal](), is_everywhere = true)
+    for head in 0 ..< COUNT_HEADS: chart.predicted[head] = -1
+    chart.clearSet(0)
+    chart.fillSet(seen, 0, is_open = true)
+    chart.fillCompletions
+    for head in 0 ..< COUNT_HEADS:
+      if not chart.columns[0].isListed(keyCompleted(head, 0)): continue
+      let empty = LUT_EMPTY_BY_HEAD[head]
+      checkpoint GRAMMAR_EBNF.names[head]
+      let choice = chart.choices[chart.choose(head, 0, 0)]
+      check (choice.production, chart.traces[choice.trace].size, choice.height) ==
+        (empty.production, empty.closed, empty.height)  # `addEmpty`
+      inc count_chosen
+    check count_chosen >= COUNT_CHOSEN_LEAST  # `Article IX.3`
 
 
   test "Chart records no number or lerfu string closed before word that joins it, in either mode":
     # lo namcu .e lo lerfu porsi cu na mulno pu lo valsi pe `PA` .a lo lerfu valsi to `CLL 17.9`
     #     .e `CLL 18.6` toi
-    #   .i le nu cuxna lo tricu .e lo ricpau cu tcidu `completions` po'o
+    #   .i le nu cuxna lo tricu .e lo ricpau cu tcidu `columns` po'o
     #   .i se ki'u bo `choose` cu cuxna no namcu .e no lerfu porsi poi mulno pu le valsi
     var texts = @TEXTS_PASSES
     for example in EXAMPLES_CLL: texts.add example.rows.join(" ")
@@ -867,7 +1155,7 @@ suite "Internal: Grammar":
           var is_held = true
           for start in 0 ..< i:
             for head in [HEAD_NUMBER, HEAD_LERFU_STRING]:
-              if chart.choose(head, start, i): is_held = false
+              if chart.choose(head, start, i) != CHOICE_NONE: is_held = false
           check is_held
           inc count
     check count >= COUNT_HELD_LEAST  # `Article IX.3`
@@ -882,9 +1170,9 @@ suite "Internal: Grammar":
       let read = text.terminalsRead.get
       var whole_first, islands_first, whole_fresh, everywhere_fresh: Chart
       discard whole_first.readWhole(read)
-      let islands = whole_first.islands(read, 0, read.len).mapIt(it.shape)
-      check islands == everywhere_fresh.islands(read, 0, read.len).mapIt(it.shape)
-      discard islands_first.islands(read, 0, read.len)
+      check whole_first.islands(read).mapIt(it.shape) ==
+        everywhere_fresh.islands(read).mapIt(it.shape)
+      discard islands_first.islands(read)
       check islands_first.readWhole(read).shape == whole_fresh.readWhole(read).shape
 
 
@@ -907,7 +1195,7 @@ suite "Internal: Grammar":
         check not reading.is_read and reading.refusal == RefusalText.Depth  # `NESTS_MOST`
         check reading.start == before.len + NESTS_MOST * opener.len  # `NESTS_MOST`
         var charts: ChartsKept
-        let node = charts.markPart(terminals, first .. terminals.high)
+        let node = charts.markPart(terminals, first .. terminals.high, is_kept = false)
         check node.stop.get.at == first + NESTS_MOST  # `NESTS_MOST`
         check node.children.mapIt(it.at) == toSeq(first .. terminals.high)  # `D1 a` pe `#859`
       # no mulcmi cu vasru pa selcmi
@@ -918,7 +1206,7 @@ suite "Internal: Grammar":
           checkpoint opener & $count
           let terminals = text.terminalsStream.get
           var charts: ChartsKept
-          let node = charts.markPart(terminals, 0 .. terminals.high)
+          let node = charts.markPart(terminals, 0 .. terminals.high, is_kept = false)
           check node.stop.get.at == NESTS_MOST and node.stop.get.expected.len == 0  # `NESTS_MOST`
           check charts.whole.sets.len == 0 and charts.everywhere.sets.len == 0  # `#1825`
           check node.children.mapIt(it.at) == toSeq(0 ..< terminals.len)  # `D1 a` pe `#859`
@@ -946,8 +1234,6 @@ suite "Internal: Grammar":
       var chart: Chart
       discard chart.fillSets(terminals, is_everywhere = false)
       chart.fillCompletions
-      for finish in 0 .. terminals.len:
-        chart.keys[finish] = chart.completions[finish].keys.toSeq.sorted(compareKeys)
       for body in bodies:
         for low in 0 .. terminals.len:
           let ends = toSeq(low .. terminals.len).filterIt(chart.isDerived(body[0], low, it))
@@ -998,13 +1284,13 @@ suite "Internal: Grammar":
                 let body = GRAMMAR_EBNF.productions[p].body
                 if body.len != 2 or body[0] != list: continue
                 for bound in countdown(ending - 1, start):
-                  if keyCompleted(head, start) notin chart.completions[bound]: continue
+                  if not chart.columns[bound].isListed(keyCompleted(head, start)): continue
                   if chart.isDerived(body[1], bound, ending) and bound notin reached:
                     reached.add bound
             check chart.listsShorter(head, start, finish) == reached[1 .. ^1].sorted
               # `listsShorter`
             if not reached.isSorted(Descending): inc count_apart
-            check chosen.choose(head, start, finish)
+            check chosen.choose(head, start, finish) > CHOICE_OPEN
             check chosen.listsShorter(head, start, finish).len == 0  # `listsShorter`
     check count_apart > 0  # su'o cnino stuzi cu jbini re stuzi poi pu se facki
 
@@ -1044,22 +1330,38 @@ suite "Internal: Grammar":
     check count >= COUNT_PAIRS_LEAST and count_equal > 0  # `Article IX.3`
 
 
-  test "Work on long text doubles as text doubles, after open quotation and in sentences of BO":
+  test "Choice that ends where another ends stays only where it closes fewer rules first":
+    # le selci'agri cu vasru no selci'a poi re na'e mulno selcu'a cu dunli ne'i ke'a
+    privateAccess(Chart)
+    let
+      traces = @[(0, 0, 0, 0), (0, 0, 0, 1), (1, 0, 1, 2), (1, 0, 2, 3)]
+      held = (trace: 3, bound: 9, pick: 0, previous: 0)  # `first` cu bavla'i le selcu'a
+    # le remei cu fanmo le mintu stuzi gi'e dunli lo ka mulgau
+    var partials = @[held, (2, 5, 0, 1), (2, 3, 0, 2), (2, 5, 0, 3)]
+    partials.settle(1, traces)
+    check partials == @[held, (2, 3, 0, 2), (2, 5, 0, 1)]  # `settle` to le pamoi cu stali toi
+    # le remoi cu mleca lo ka mulgau
+    partials = @[held, (3, 5, 0, 1), (2, 5, 0, 2), (3, 5, 0, 3)]
+    partials.settle(1, traces)
+    check partials == @[held, (2, 5, 0, 2)]  # `settle`
+
+
+  test "Work on long text stays at its count, after open quotation and in sentences of BO":
     # le nu sitna cu ka'e fanmo bu'u ro stuzi poi jorne re jufra
     #   .i se ki'u bo da'i ro selcmi cu vasru lo cmima be ro stuzi poi lidne to `#1846` toi
     #   .i zo bo cu gunma ro jufra ta'i lo pritu
     #   .i se ki'u bo no clani liste cu pilno lo cmalu liste to `listsShorter` toi
     privateAccess(Chart)
-    for (opener, sentence, count_sentences) in TEXTS_LONG:
+    for (opener, sentence, count_sentences, counts_items) in TEXTS_LONG:
       var filled, chosen: seq[int]
       for count in [count_sentences, 2 * count_sentences]:
         let terminals = (opener & sentence.repeat(count)).terminalsStream.get
         var chart: Chart
         check chart.readWhole(terminals).is_read  # `#1846`
         filled.add chart.sets.mapIt(it.len).sum
-        chosen.add chart.choices.mapIt(it.len).sum + chart.traces.len
+        chosen.add chart.choices.len + chart.traces.len
       checkpoint opener & sentence & $filled & $chosen
-      check 100 * filled[1] <= PERCENT_WORK_MOST * filled[0]  # `#1846`
+      check filled[0] <= counts_items[0] and filled[1] <= counts_items[1]  # `#1846`
       check 100 * chosen[1] <= PERCENT_WORK_MOST * chosen[0]  # `#1846`
 
 
@@ -1103,7 +1405,7 @@ suite "Internal: Grammar":
 
   test "Part nested too deep gives its words alone, as islands of its chart do":
     # le pagbu cu dukse fi `DEPTH_MOST`
-    #   .i se ki'u bo `remains` cu dunda le jalge be `islands` secau lo nu tcidu za'u re'u
+    #   .i se ki'u bo `addRemains` cu dunda le jalge be `addIslands` secau lo nu tcidu za'u re'u
     var count = 0
     for count_nested in COUNTS_DEEP:
       for text in textsNested(count_nested):
@@ -1113,8 +1415,8 @@ suite "Internal: Grammar":
         if reading.is_read or not reading.is_deep: continue
         checkpoint text
         let
-          remains = everywhere.remains(reading, terminals, 0 .. terminals.high)
-          islands = everywhere.islands(terminals, 0, terminals.len)
+          islands = everywhere.islands(terminals)
+          remains = everywhere.remains(reading, terminals)
         check remains.mapIt(it.shape) == islands.mapIt(it.shape)
         inc count
     check count >= COUNT_DEEP_LEAST  # `Article IX.3`
@@ -1122,7 +1424,139 @@ suite "Internal: Grammar":
 
   test "Passes read text of article joined part by part, its open tu'e too":
     let terminals = textJoined().terminalsRead.get
-    var reading: ReadingGrammar
+    var
+      charts: ChartsKept
+      reading: ReadingGrammar
+      trees: seq[Node]
     check terminals.toParts(0, terminals.len).parts.len == COUNT_PARTS_JOINED  # `#849`
     # snada gi'e na nitcu lo nu tcidu pa roi
-    check terminals.buildText(reading) and reading.is_read
+    check charts.buildText(terminals, reading, trees) and reading.is_read
+
+
+  test "Open quotation holds each word after it, where they read as one text":
+    for (text, held) in TEXTS_HELD:
+      checkpoint text
+      check held in text.spansRead("text")  # `readClosed`
+    # le gerna cu to'e curmi lo nu ro valsi cu nenri le kravla
+    for (text, held) in TEXTS_LEFT:
+      checkpoint text
+      let tree = text.treeRead.get
+      check tree.shape == text.terminalsStream.get.readWhole.shape  # `readClosed`
+      check tree.leaves == toSeq(0 .. text.splitWhitespace.high)  # `dropClosers`
+      if held.len > 1: check held in tree.spans("text")  # `readClosed`
+
+
+  test "Free modifiers alone stand between TUhE and its first sentence":
+    for (text, is_read) in TEXTS_FREE:
+      checkpoint text
+      let terminals = text.terminalsStream.get
+      check terminals.readGrammar.is_read == is_read  # `statement-3`
+      check terminals.readGrammar.shape == terminals.readWhole.shape  # `readNested`
+
+
+  test "Sentence of quotation read alone gives tree whole reading gives, over corpora and runs":
+    var
+      rng = initRand(SEED_NESTED)
+      texts: seq[string]
+      pool: seq[seq[Terminal]]
+      count = 0
+      charts: ChartsKept  # ro selci'a cu tcidu fi le mintu jalge
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    for example in EXAMPLES_CLL: texts.add example.rows.join(" ")
+    for sentence in SENTENCES_TATOEBA: texts.add sentence.text
+    for text in texts:
+      let read = text.terminalsRead
+      if read.isNone: continue
+      if read.get.len in 1 .. 14: pool.add read.get
+      if not read.get.anyIt(it.isAmong(CUTTING)): continue
+      check read.get.readGrammar.shape == read.get.shapeClosed  # `readNested`
+    for n in 0 ..< COUNT_NESTED:
+      var terminals: seq[Terminal]
+      terminals.addNested(rng, pool, 2)
+      if terminals.len notin 1 .. WORDS_NESTED_MOST: continue
+      checkpoint $terminals.mapIt($it)
+      # le genturfa'i cu jdice lo stuzi pe lo famvla ne'i pa pagbu po'o
+      #   .i se ki'u bo ro pagbu cu se cipra ta'i lo nu du pa selci'a
+      for part in terminals.toParts(0, terminals.len).parts:
+        let words = terminals[part]
+        check words.readGrammar.shape == words.shapeClosed  # `readNested`
+        if words.isNested: inc count
+      # lo jalge poi stali cu mintu lo jalge poi cnino
+      if n mod STRIDE_SWEPT == 0: charts.parts.sweep(rng.rand(WORDS_NESTED_MOST))
+      let kept = charts.readGrammarParts(terminals, is_kept = true)
+      check kept.parts.mapIt(it.shape) == terminals.readGrammarParts.parts.mapIt(it.shape)
+        # `readKept`
+      check charts.parts.places.len == charts.parts.parts.len  # `sweep`
+    check count >= COUNT_NESTED_LEAST  # `Article IX.3`
+
+
+  test "Sweep of kept trees drops those that no reading used for longest":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    # re nu tcidu cu pilno lo'u mi klama le'u .e lo'u lu li'u le'u
+    #   .i pa nu tcidu cu pilno lo'u klama do le'u
+    for (most, count_left) in [(0, 2), (2, 2), (5, 2), (6, 3)]:
+      checkpoint $most
+      var charts: ChartsKept
+      for text in ["lu mi klama li'u", "lu klama do li'u", "lu mi klama li'u"]:
+        discard charts.readGrammarParts(text.terminalsStream.get)
+      check charts.parts.count_terminals == 6
+      charts.parts.sweep(most)
+      check charts.parts.parts.len == count_left  # `sweep`
+      # le jalge poi stali cu du le jalge poi le romoi nu tcidu cu pilno ke'a
+      #   .i pa nu tcidu cu krasi lo nu `sweep` cu gunka va'o lo nu le te kancu cu dukse
+      charts.parts.count_terminals = TERMINALS_KEPT_MOST + 1
+      discard charts.readGrammarParts("lu mi klama li'u".terminalsStream.get)
+      check charts.parts.parts.len == count_left  # `sweep`
+      check charts.parts.count_terminals == 2 * count_left  # `readGrammarParts`
+
+
+  test "Edit of a quotation past limit of kept trees drops no sentence that it does not change":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    var sentences: seq[string]
+    for k in 0 ..< COUNT_LONG: sentences.add "mi" & " .e do".repeat(k) & " klama"
+    let
+      at = COUNT_LONG * 4 div 5  # le stuna'u pe le jufra poi se galfi
+      whole = ("lu " & sentences.join(" .i ")).terminalsStream.get
+    check whole.len > TERMINALS_KEPT_MOST
+    var charts: ChartsKept
+    discard charts.readGrammarParts(whole)
+    # pa nu galfi cu rinka re nu tcidu
+    #   .i le pamoi cu tcidu le selci'a poi selfa'o le se galfi
+    let count = charts.parts.parts.len
+    for n in 1 .. COUNT_EDITS_LONG:
+      sentences[at] = "do" & " .e mi".repeat(n) & " cu klama"  # le genvla be ri na se rapli
+      for last in [at, sentences.high]:
+        discard charts.readGrammarParts(
+          ("lu " & sentences[0 .. last].join(" .i ")).terminalsStream.get)
+      check charts.parts.parts.len == count + n  # `sweep`
+    # lo tricu poi no nu tcidu cu pilno ke'a cu se vimcu va'o lo nu le te kancu cu dukse
+    charts.parts.count_terminals = 3 * whole.len
+    discard charts.readGrammarParts(whole)
+    check charts.parts.parts.len == count + 1  # `sweep`
+
+
+  test "Quotation nested near limit of depth gives tree whole reading gives, and none past limit":
+    var
+      rng = initRand(SEED_NESTED)
+      count_read, count_deep = 0
+    for _ in 0 ..< COUNT_CHAINS:
+      let
+        terminals = rng.terminalsChained
+        reading = terminals.readGrammar
+      checkpoint $terminals.mapIt($it)
+      check reading.shape == terminals.shapeClosed  # `readNested`
+      check terminals.leavesParts == toSeq(0 .. terminals.high)  # `readPart`
+      if reading.is_read: inc count_read elif reading.is_deep: inc count_deep
+    checkpoint $count_read & " " & $count_deep
+    check min(count_read, count_deep) >= COUNT_CHAINS_LEAST  # `Article IX.3`
+    for (text, is_read) in TEXTS_CHAINED:
+      checkpoint text
+      let
+        terminals = text.terminalsStream.get
+        reading = terminals.readGrammar
+      check reading.is_read == is_read and (is_read or reading.is_deep)  # `DEPTH_MOST`
+      check reading.shape == terminals.shapeClosed  # `HEIGHT_PARAGRAPH`
+      check terminals.leavesParts == toSeq(0 .. terminals.high)  # `readPart`

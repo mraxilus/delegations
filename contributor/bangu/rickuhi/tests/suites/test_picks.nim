@@ -146,6 +146,13 @@ suite "Internal: Pick":
     check "mi nelci le .zarci" in "mi nelci le .i zarci".texts("")
 
 
+  test "Word can hold quote mark or bracket that touches it in text":
+    for word in ["klama", "klama\"", "\"klama\"", "(klama)", "klama\"."]:
+      checkpoint word
+      check "mi cusku \"mi klama\"" in "mi cusku \"mi klma\"".texts(word)
+    check "mi klama le zarci" in "mi klma le zarci".texts("«klama»")
+
+
   test "Answer that names no repair of list picks nothing":
     let
       text = "mi nelci le do"

@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | ef4888a80d5281a4 |
+| Rules   | 5cdb5d966444c9ff |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -264,6 +264,11 @@ both sides:
 | Shut the panel over open diagnostics | `driveReopened` | `--drive-diagnostics` |
 | Edit, undo, save, load and open the list, each timed | `driveActs` | `--drive-acts` |
 | Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
+| Hold, tap and lift a finger on the view | `driveTouchSelect` | `--drive-touch` |
+| Build by a finger | `driveTouchConstruct` | `--drive-touch` |
+| Pause a finger, to open the wheel | `drivePausedDrag` | `--drive-touch` |
+| Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
+| Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -351,13 +356,13 @@ Both run on a simulated clock, at 1440 by 900 pixels.
 Each side then writes two things for each state, and both are compared:
 
 - **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
-  It also names the shape of the pointer. `compareState` allows one pixel, since a browser rounds
-  the place of a letter and the window that of a baseline.
+  It also names the shape of the pointer. `compareState` allows half a pixel, because each side
+  tells where it laid a thing, before that goes to whole pixels.
 - **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
   curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
   where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
   line differ by more than 20. The widest blot measured is 7 pixels, and
-  the longest run is 4 but for two states below.
+  the longest run is 4 but for one state below.
 
 **Both walks draw the 3D scene on one driver.** SwiftShader, the driver of the browser, rounds each
 corner of a triangle to 1/16 of a pixel. The driver of the machine does not, so the edges of one
@@ -368,33 +373,48 @@ SwiftShader.
 The boxes and the letters of the page stay with the processor. A graphics card smooths a corner by
 other rules, and page and page then part by up to 58 of 255. So the window follows one of the two.
 
+**A frame of the page falls on the end of each paced act** (`alignFrame`). The page loads at another
+moment between two of its frames on each run. So a ring that fills was up to 16 ms behind, by
+another span each time, and one run in two failed.
+
 **An act of `pace` pictures a slide under way.** The page pauses each transition at the time that
 the window has reached. The browser moves a layer that it has drawn already, and that blurs its
 letters. So a picture that the script marks `sliding` tells only what is missing or out of place.
 
-Two states have an outline that crosses the view, and a wider limit for a run. The browser seems to
-cut such an outline at the edge of each tile, and to round each cut. That cause is inferred.
+**The driven browser draws the view as one tile** (`--default-tile-width`). By default it draws
+tiles of 256 pixels, and cuts a long outline at the edge of each. Measured on 2026-12-26 on an
+outline that crosses the view: its jumps stand at 1 + 254 k, up to 40 of 255 apart. With one tile,
+the same places part by 8 at most. A browser that draws by the graphics card has other tiles, so a
+reader can meet such a jump or none.
 
-The figures of the diagnostics move, so those states are compared row by row, and their pictures
-only around the figures. The margin beside them has to be clear on both, so a plot that runs past
-its edge fails. A line of `alone` in the script names each row that one front-end alone has. `drive`
-runs the comparison at its end, and `nim r tools/build.nim alike` runs it by itself.
+The states `picked` and `picker` keep a wider limit for a run. Beside two corners of an outline, 8
+pixels in line part by up to 47, in `picked` at scale 1 and in `picker` at 1.25. The browser seems
+to round each corner to a quarter of a pixel. That cause is inferred. Rejected: rounding each end to
+1/256 pixel first, as Skia is recalled to do. It left those pixels, and moved others at 1.5.
+
+The figures of the diagnostics move, so those states are compared row by row, each row with the
+triangle that folds it. Their pictures are compared only around the figures. The margin beside them
+has to be clear on both, so a plot that runs past its edge fails. A line of `alone` in the script
+names each row that one front-end alone has. `drive` runs the comparison at its end, and
+`nim r tools/build.nim alike` runs it by itself.
 
 Nothing holds these, so a person has to look:
 
 - the curve and the plot of the frames, inside their edges;
 - a difference of fewer than 11 pixels in a square, or of 24 levels or less;
-- a window of another size: 1000 by 640 was walked by hand on 2026-12-25;
-- letters that a system bends to the pixels, since the driven browser bends none.
+- a window of a size that the script leaves out.
+
+**The act `size` walks other sizes too.** They run from 320 to 641 pixels wide, on both sides of
+each width where the layout folds. Both keep the pointer at rest inside the window, since a browser
+drops the hover of one outside.
 
 **The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
 lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
 it has a plane on the horizon.
 
-**The driven browser places letters as the browser of a reader does.** It keeps the widths of
-letters as the font face gives them (`--font-render-hinting=none`), and its bars that scroll stay in
-view. Chrome's headless build, which Playwright fetches, rounds each width to a whole pixel by
-default. Playwright also hides the bars.
+**The driven browser bends letters as hard as any Linux system does**
+(`--font-render-hinting=full`). So the ask of the page for plain letters is what each picture holds.
+Its bars that scroll stay in view, which Playwright hides by default.
 
 **No letter of the page has coloured edges, as none of the window has.** Where a system asks for
 them, a browser colours the edges of a letter over an opaque ground. So one page had both kinds, by
@@ -427,8 +447,24 @@ shut part, so Tab passes it by. The ring shows for Tab alone, around the control
 
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
 face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim draws by them and
-joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser does. A run
-of spaces counts as one, but in a field. Cost: a letter past ASCII has no pair.
+joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser does. Cost:
+a letter past ASCII has no pair.
+
+**The page asks for each letter as the font face gives it** (`text-rendering: geometricPrecision`),
+and the window draws no other. Linux bends letters to the pixels of a coarse screen by default, and
+rounds some widths.
+
+**A baseline follows Chromium on Linux.** With that ask, it moves some baselines up by one pixel,
+where the reach under the baseline rounds down (`look.ascent`). So the window does too. A cross
+takes the baseline of its own font face, whose reach is larger (`look.ascentCross`).
+
+The source of Chromium does so on Linux, ChromeOS and Android alone (`font_metrics.cc`, read on
+2026-12-26). So the page on Windows or macOS keeps those baselines one pixel lower than the window.
+No run here shows that.
+
+**The window breaks and joins text as a browser does too.** A run of spaces counts as one, but in a
+field. A line can end after a hyphen inside a word, and never after a minus. `guiBreaksAt` holds the
+rule for each pair of printable letters around it, read off Chromium 161 on 2026-12-26.
 
 **It draws each letter, box and line by the rules of the browser** (Ink of the window).
 
@@ -448,8 +484,6 @@ These differences stay, because the system or the browser owns the thing:
 
 - the dialog of a file, and the open list of a choice, which a browser draws itself;
 - text of the page outside a field, which a reader can select;
-- the shape of a letter, where the system bends letters to the pixels of a coarse screen (hinting).
-  Linux does by default. The letters stand in the same places, and some lose or gain a faint row;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
 
 **A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
@@ -462,9 +496,9 @@ keeps the scroll while it writes its rows again, since a browser cuts the scroll
 alike. A step taken by the button itself left the camera the preview of the scene before it. The
 view that the step restored then slid away.
 
-*Checked.* Verified by a run of `alike` on 2026-12-25 over 68 states: no difference in the logs, and
-70 pictures alike. That run was a page in the headless build of Chrome 161 against the window, both
-under Xvfb on llvmpipe. **Unverified**: a real graphics card, and a screen of high density.
+*Checked.* Verified by a run of `alike` on 2026-12-27 over 115 states: no difference in the logs,
+and each picture alike. That run was a page in the headless build of Chrome 161 against the window,
+both under Xvfb on llvmpipe. **Unverified**: a real graphics card.
 
 A blind test agrees with it. A script cut 24 pairs out of the pictures of 93 states, half at random
 and half where they differ most. It hid which side was the window. A model looked at each pair, at
@@ -484,7 +518,94 @@ stood before these:
 - a ring with square corners, no ground under selected text, and lines drawn ragged;
 - the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
 
-Both walks at once take two minutes on four cores, and the pictures take 10 s.
+The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
+
+
+## Scale of the screen
+
+**Both front-ends lay out in pixels of layout, and draw in the pixels of the screen.** A person sets
+a scale in the system, as 150% on a dense laptop. A browser applies it by itself. SDL only tells it,
+so `screen.nim` reads it before each frame. That module gives the window its size, and carries each
+place of the mouse. Everything above it counts in pixels of layout.
+
+**The scene is drawn, aimed and framed in pixels of the screen, on both.** Its lines are as wide in
+those pixels at each scale. Picks, markers and the ruler count in pixels of layout.
+
+**The window rounds each length as Chromium does at that scale.** Scale 1 hides most of these rules,
+because lengths are whole there. Each one was read off Chromium 161 at 1.25, 1.5 and 2, on
+2026-12-27, and the source of Chromium was only recalled:
+
+| Length | How it is rounded | Where |
+|--------|-------------------|-------|
+| Border of one pixel | Down to whole pixels, one at least | `look.border` |
+| Edge of a box | To the nearest whole pixel, half of one up | `look.roundScreen` |
+| Size of letters | Down to 1/100 pixel, then down to 1/64 | `look.sizeDrawn` |
+| Kerning | From the size cut to 1/100 pixel alone | `look.sizeCut` |
+| Room after a letter | From the size that the style sheet gives | `look.spaced` |
+| Reach of letters over and under the line | Each to a whole pixel | `look.reach` |
+| Room over letters in a line of set height | Down to a whole pixel | `look.leading` |
+| Width of a text | Up to 1/64 pixel | `guiLineWidth` |
+| Place of the mouse | Down to whole pixels of layout | `controls.drawTip` |
+| Tick box | Its corner alone | `guiTick` |
+| Focus ring | Its width down, and its distance from the box towards zero | `ringFocus` |
+| Caret | Its left edge and its width, each to the nearest whole pixel | `drawField` |
+
+`gui.nim` hands the rules of `look.nim` to the shim, so one text holds each of them.
+
+**A box that the browser turns or slides follows a rule of its own.** The corner of a turned
+triangle goes to a whole pixel first, with all that it holds. A tooltip keeps the fraction of its
+place, and each line in it goes to a whole pixel inside the box.
+
+**The shadow of a menu is inked at scale 1 and stretched**, because it holds nothing finer.
+Rejected: the scale of the screen. The shadow then outgrew the area that is inked at once
+(`SIDE_AREA_MAX`), so it faded from 1.5 on, and stopped the program at 3.
+
+**The window asks for the scale in each frame**, because it can be dragged to another screen. It
+keeps its size of layout there, as the window of a browser does. It grows about its own middle and
+stays whole on that screen, or its new size could give the scale back to the first one. A window
+that fills its screen keeps the size that the system gave.
+
+It opens as large as its screen has room for, since a dense laptop can hold less than 1440 by 900
+pixels of layout. The opening view is framed for that size. A storyboard follows no scale, so its
+pictures have one size on every machine.
+
+**SDL counts in pixels of the screen on Windows and X11, and in points on macOS and Wayland.** There
+the window asks for each pixel of the screen (`WINDOW_HIGH_PIXEL_DENSITY`). Nobody ran it on either.
+
+**The comparison walks a shorter script at 1.25 and 1.5 too** (`SCRIPT_SCALED`). Those two scales
+leave fractions of a pixel. Rejected: 2 as well, which leaves halves alone, and 1.5 has those. The
+browser starts at the scale (`--force-device-scale-factor`). Rejected: the scale that Playwright
+emulates, where a browser lays out at scale 1 and enlarges the result. Its borders were 1.5 pixels
+wide there, which no reader sees.
+
+Each move of the pointer in that script is posted in the units of SDL (`pushPointer`), so a wrong
+scale of the mouse fails there.
+
+One difference stays. The page draws its scene at a scale of 2.5 at most (Browser front-end), and
+the window at the whole one.
+
+*Checked.* Verified by a run of `alike` on 2026-12-27, over 12 states at 1.25 and at 1.5. It ran in
+Chrome 161 and the window, both under Xvfb on llvmpipe. The logs held no difference, and each
+picture was alike.
+
+The pixels that part by more than 20 of 255 number 55 at most, of 0.5 to 2.9 million. They lie on
+single letters and on outlines of the scene, as they do at scale 1.
+
+Three runs by hand on that day hold what no check does:
+
+- A small library gave another scale to the running window, from 1 to 1.5 and from 2 to 1.25. It
+  changed at four moments, one of them with the list open. Each later state equalled the page's.
+- Under the menu of picks, both sides stood within 0.1 of 255 at 2 and at 3. So the shadow is equal.
+- On a screen of 1920 by 1080 at 1.5, the window opened whole, below room for a title bar.
+
+Each scripted run of the window passes at 1.5 too, by hand.
+
+The panel takes 0.185 ms of a frame at the median, against 0.167 before it followed a scale. Each
+is the middle one of five runs in turn, over 400 frames of the opening scene (2026-12-27).
+
+The suite `Look` holds the heights that the browser gave to 14 sizes of letters, and the sizes that
+it cut at 1.25. `Extent` holds how the window stands on its screen. **Unverified**: a real dense
+screen, two screens of unlike scale, and macOS.
 
 
 ## Ink of the window
@@ -510,8 +631,8 @@ window's.
 way. A wider line is the outline of both its sides. A corner of a box is one quadratic curve where
 that strays less than a quarter of a pixel from the circle, and two otherwise.
 
-**A box stands on whole pixels, and so does the edge of a part that clips.** The message alone does
-not. The page rounds that box first, then moves it left by half its width.
+**A box stands on whole pixels, and so does the edge of a part that clips.** The message and the
+tooltip alone do not. The page rounds each of those boxes first, then slides it to its place.
 
 **`alternates.nim` picks the form of each letter of Commit Mono by its neighbours**, as `calt`,
 `ss01` and `ss02` of the font face state it. Narrow letters lean, and marks beside capitals and
@@ -535,8 +656,8 @@ the cloud (2026-12-25).
 *Checked.* The suites `Ink`, `Kerning`, `Alternates` and `Unpacking` hold the laws. A shape inked in
 pieces is the shape inked whole, and a corner is that of the page within 6 of 255. Verified by hand
 on 2026-12-25 against HarfBuzz: each pair of printed ASCII in three font faces, and 40,000 random
-lines of Commit Mono. HarfBuzz is no dependency, so no run repeats that. **Unverified**: a screen of
-high density, and a browser that draws by a graphics card.
+lines of Commit Mono. HarfBuzz is no dependency, so no run repeats that. **Unverified**: a browser
+that draws by a graphics card.
 
 
 ## Driven checks
@@ -563,7 +684,7 @@ and this file does not:
 | `demo`, `loaded`, `objects` | preset, culling, occlusion, a line through a point, loaded |
 | `message`, `style`, `alike`, `pictures` | outcome fade, declared CSS, each state (One look) |
 | `type`, `canvas`, `words` | font faces in roles, blank refused, longer words in their boxes |
-| `host`, `sampler`, `shade` | save and input on the host, every point shaded from world-up |
+| `host`, `sampler`, `shade` | save, style, input on host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
 | `veil` | the veil of a plane over every spot its pick finds it at |
 | `clock`, `measure` | simulated time of correctness checks, panel's verdicts fed in a blank page |
@@ -731,9 +852,9 @@ read. On Chromium 161, each of four mutations fails it. They are a ring of 1, 31
 id taken from the place of the finger in its gesture.
 
 **The check of the chip row asserts reach beside fit.** `driveChipRowFits` requires exactly two
-toggles wherever they stand, beside zero overflow, because a row that fits by dropping two controls
-is broken more quietly. It sweeps 396, 395 and 394, because a rule written one pixel out passes
-every sweep that never lands on it.
+toggles wherever they stand, beside zero overflow and one line. A row that fits by dropping two
+controls is broken more quietly. It sweeps 409, 408 and 407, because a rule written one pixel out
+passes every sweep that never lands on it.
 
 *Checked.* Verified by a run. Every check goes through `tools/build.nim drive`, on both front-ends,
 software-rendered, here and on the runner. `drive` gates `summarize`, so a green push run is the
@@ -1063,9 +1184,12 @@ pairs each package with what it is for, and `system` prints those names for the 
 **The chip row floats over the canvas, and its width budget is measured.** Six controls ride the
 flex row, so where it stops fitting, the controls inside it give. Each of two breakpoints is swept a
 pixel at a time. Below **497 px** the brand draws `NameChipDrawer` in place of its name, at 123 px
-wide at 497, and 34 at 496. Below **395 px** `.toggles` moves into the menu popover, under its own
-`show` heading: 1 px over at 394, 75 at 320. It is moved rather than copied, because a second pair
-of buttons is a second `on` state to keep in step with the scene.
+wide at 497, and 34 at 496.
+
+Below **408 px** `.toggles` moves into the menu popover, under its own `show` heading, since the row
+takes 407.4 px and would wrap. The core holds that width (`look.WIDTH_VIEW_SWITCHES`), and the
+window reads it too. It is moved rather than copied, because a second pair of buttons is a second
+`on` state to keep in step with the scene.
 
 `#top-menu-show[hidden]` spells out `display: none`, because an author `display` beats the
 user-agent rule for the attribute.
@@ -1184,6 +1308,44 @@ second format to read.
 Verified by driven check against a stand-in host: a scene saves as a zip and loads back, and a PNG
 saves as itself. A declined save offers no link. Verified by `unzip -t`: the zip is sound.
 **Untested**: the real host. **Unverified**: no human has driven this page.
+
+**The page takes no style from a host, and states what it wants instead.** The host puts a page that
+it publishes into the body of a document of its own. That document opens with a style sheet, whose
+text is 14 pixels. The rules of the page come later and win, but a property that the page leaves
+unsaid falls to the host. So the root and the body of the page drop each property first
+(`all: initial`), then state their own.
+
+**The base text is 16 pixels.** A line of small letters still takes its height from that size. Under
+the 14 pixels of the host, the fields of the editor stand closer together than in the window. The
+default size that a reader sets in the browser moves them too, so the page takes neither.
+
+- Rejected: a page published without the style sheet of the host. It repairs one copy, and no other
+  host.
+- Rejected: a list of the properties that a host can set. It holds only those that somebody named.
+- Cost: a reader who raises the default size of the browser gains no taller lines. No letter that
+  shows follows that size, since each states its own.
+- Cost: a rule of a host with a stronger selector, or with `!important`, still wins.
+- Open: a minimum text size that a reader sets in the browser still moves the rows, as most labels
+  are smaller than 12 pixels. A phone that scales text can do the same, and nobody tried one.
+
+Verified by driven check: `driveHostStyled` puts two style sheets above that of the page, at 1200
+and at 390 pixels wide. One is that of the Claude host, as it stood on 2026-12-26, with another font
+family. The other sets on the root and the body what no page here wants. The check opens each of
+four states, and proves that it stands open. Then it reads the box of each element, and each
+property that the sheet sets, with the sheet and without. Nothing moves and nothing changes.
+
+Verified by a break on purpose, on 2026-12-26, each on a page of its own build:
+
+- a page with no `all: initial` fails under the second sheet;
+- a page that leaves the size of its base text unsaid fails under both, and 182 of 730 elements move
+  in the editor;
+- a page whose rule names `html` in place of `:root` fails under the second sheet;
+- buttons that open no state fail the check at once.
+
+Verified in pictures of the editor, in headless Chromium at 1280 by 800 and a pixel ratio of 2, on
+2026-12-26. Under the sheet of the host, and under a default size of 20 pixels, the page equals the
+plain one in each pixel. **Assumed**: the host keeps that style sheet, since nothing here reads it
+again.
 
 **On the Claude host, a layer over the view takes its input, and the canvas takes none.** The
 runtime of the host samples each canvas that a drag starts on. It finds each canvas under the press
@@ -1500,8 +1662,8 @@ and `--drive-*`. Each one pushes real events through the queue of SDL, rather th
 
 **The compiler flags of the desktop live in the build driver.** The `desktop` verb of
 `tools/build.nim` passes the `cpp` backend and the output path. Rejected: `main.nim.cfg`, which Nim
-applies invisibly to any build of that file. There is no `-d:release`, because the `--drive-*` runs
-report through assertions that release removes.
+applies invisibly to any build of that file. There is no `-d:release`, because the samples of PGA
+share walk the frames of the stack, which release drops.
 
 **Each part stands on a sheet of its own over the 3D view.** `gui.Sheet` names them: the chips, the
 help, both menus, the drawer and the message. A sheet is a window of Dear ImGui with no look, at the
@@ -1513,8 +1675,22 @@ builds its own from `nimDemoScales`. A size added to `orrery` then arrives in bo
 from its own button, and not from the pointer. A menu that lands in a different place each time is
 one that the reader must find twice.
 
-**The window is at least 641 by 480 pixels.** The page folds its chips under 641, for a phone, and
-the window has no such form.
+**A narrow window folds as the narrow page does.** `panel.nim` holds the widths, and the style sheet
+the same ones. The last one stands in the core (`look`):
+
+- under 641 pixels, the drawer is a sheet at the foot, and slides up;
+- under 497, the first chip shows the mark of the drawer in place of the name;
+- under 497, a name and a figure of the diagnostics share their row, so both wrap;
+- under 408, the switches of the axes and the grid move into the top menu.
+
+The window is at least 320 by 480 pixels, the width of the smallest phone. The sheet takes 78% of
+the height, and at most 640 pixels or what the chips leave, in whole pixels. A part of a pixel there
+moved each triangle off its row.
+
+**The row at the top of the list keeps its place at another width**, on both. The rows above it wrap
+their text anew, so the scroll moves by what they gain or lose. Rejected: the scroll in pixels, as a
+browser keeps it, because the list then runs away under the reader. Verified by the walk: 60
+objects, scrolled at 390 pixels, then at 600, 390, 560 and 1440.
 
 *Checked.* Verified by a run. Both bindings compile and link against SDL3 3.2.30 and libGL
 through `nim cpp`, and their assertions run against real headers. Dear ImGui starts over a hidden
@@ -1525,6 +1701,60 @@ Verified by looking, 2026-10-02, at the PNG that `binaries/pga_visualiser --hidd
 axes, the scale bar, the disc of the ground plane, the points and the panel. Both front-ends draw
 one scene from one core. With `--frames:60` the disc is not drawn yet, because the entrance
 animation still runs. **Unverified**: no human has seen this on real graphics hardware.
+
+## Window for Windows
+
+**One verb builds the window for Windows 11 on Linux, and one drives it there under Wine.**
+`windows` of `tools/build.nim` writes `build/windows/pga_visualiser_windows_<version>.zip`. A person
+extracts the folder and starts the program. `wine` builds it, runs each scripted run of `driven` on
+it, and compares it with the page at each scale of the screen. Both share the runs, the script and
+the comparison with the window for Linux, so neither can fall behind it.
+
+**The compiler is GCC 13 of `mingw-w64`, through the setting `-d:mingw` of Nim.** SDL3 is built from
+the sources that `desktop` pins, with the toolchain file that SDL3 ships. Everything links static,
+so the program needs no library beside it. Rejected: the library files of SDL3 and of the compiler
+beside the program, since a person can move the program without them.
+
+The zip holds the font faces, the licence of this project and the licence of each part of others.
+Each font face names its own licence. A text for the person says how to start the program, and which
+commit it comes from.
+
+**Windows gives a program the calls of OpenGL 1.1 alone, and the driver holds the rest.** So
+`opengl.nim` declares each call once, by one pragma, `entry`. On Linux the linker binds it, and the
+C compiler checks it against the header. On Windows it is a pointer, and `loadEntries` asks the
+driver for each once the context stands. A driver that lacks one stops the program with the name of
+that call. Rejected: pointers on Linux too, which lose the check of the header.
+
+**The program asks for a stack of 8 MiB, as much as Linux gives.** It keeps its scene there. The
+linker gives 2 MiB where nothing is told. Under Wine, a full scene then stops the program, and with
+1 MiB no scene opens (2026-12-27).
+
+**It is a release build.** Nim keeps each check of a range and each assertion there. Windows has no
+timer that `sampler.nim` reads, so the frames of the stack serve nothing. The diagnostics say so in
+place of the share of PGA, and a line of `alone` allows that one row. The profiler counts copies on
+Linux alone, so the check of the diagnostics asks that no stage shows a count here.
+
+**A run that shows no window writes its failure, and shows no box.** A program without a console has
+Nim show a failure in a box. Nobody clicks it in such a run, so the run would never end.
+
+Three facts of Wine 9.0 of Ubuntu 24.04 can stop or spoil a run, so the driver handles each:
+
+- it aborts where `/run/user/<id>` is missing, so `wine` names that folder;
+- it cannot name a file in letters past ASCII unless its locale is of UTF-8;
+- it mixes lines of its own into what the program prints.
+
+*Checked.* Verified by `wine` on 2026-12-27, on 4 cores, from an empty `build/windows`, in 9 m 42 s.
+All 33 scripted runs passed. All 139 states of the script equalled the page, in logs and in
+pictures: 115 at scale 1, and 12 each at 1.25 and 1.5. Wine drew through Mesa 25.2.8.
+
+A saved scene loads from a path of 258 bytes with letters past ASCII. Verified by a break on
+purpose: with paths cut at 255 bytes, `--drive-load` fails.
+
+**Unverified**: Windows itself. No run here had its own driver of a graphics card, its dialogs for a
+file or its scale of the screen. The program is not signed, so Windows can warn before it starts.
+
+*Limits.* No runner runs either verb, because the compiler and Wine take 1.1 GB of its disk.
+`PACKAGES_SYSTEM_WINDOWS` names them.
 
 ## Desktop driven checks
 
@@ -1560,6 +1790,7 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - typed values past the bounds of the view section land inside them, as on the page;
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
 - one turn of the view about the eye leaves the scale of the grid standing;
+- fingers hold, tap, build, turn, pinch and scroll, and a mouse hovers again after them (Fingers);
 - the diagnostics measure the frame only while their section is open;
 - the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
@@ -1612,14 +1843,14 @@ machine. `--timings` keeps the real clock, since speed is what it measures.
 
 **No default favours a silent pass.** A scripted run supplies `FRAMES_DRIVEN` where the caller gave
 no frame bound, because the loop ends only on one. Every scripted run ends in its verdict. Its 480
-frames are 4 s of the scripted clock. The list and its row that comes into view take more, and the
-verb gives them theirs.
+frames are 4 s of the scripted clock. The list, its row that comes into view and the fingers take
+more, and the verb gives them theirs.
 
-**What `driven` costs, on this container, on 4 cores and software GL.** Cold, with neither checkout
-present and nothing built, it costs **1 m 27 s**. Warm, it costs **29.3 s**, because a prefix that
-already reports the pinned version is kept. On the runner the `driven` step costs about **3 m 15 s**
-more with the desktop half than without. That is 215 s against 411 s, one run against one run.
-Repository issue 79 weighs that against the rest of the job.
+**The scripted runs go at once, one for each core.** Each writes a log of its own, which is printed
+whole as it ends. The walks of the comparison go at once too. No verdict moves with the load, since
+each run keeps its own clock, and the checks of the diagnostics compare times only with each other.
+Measured on 4 cores and software GL, 2026-12-27, warm: `driven` took 2 m 51 s, and 4 m 17 s with one
+run after another. One run each.
 
 *Checked.* Verified by a run. Every scripted run passes under Xvfb on software GL, from a tree that
 carries neither checkout and with no SDL3 anywhere on the machine. A second run kept the prefix and
@@ -2384,7 +2615,7 @@ holds its memory in three regions, which the Architect set on pull request 565:
 
 | Region | Capacity | Backs | Reclaimed |
 |---|---|---|---|
-| program arena | `CAPACITY_ARENA_PROGRAM` 224 MiB | readback, GIF frames, export scratch | never |
+| program arena | `CAPACITY_ARENA_PROGRAM` 271 MiB | readback, GIF frames, export scratch | never |
 | frame arenas | `CAPACITY_ARENA_FRAME` 886 KiB × 2 | placements, then `DrawScratch` | in turn |
 | object pool | `sizeof(Scene)` 1.15 MiB | each object, by its handle | by handle |
 
@@ -2402,7 +2633,14 @@ readable through the next, while the block that it moves to starts empty.
 overwrites it from its start. At most one export runs in a frame, and each one finishes inside its
 own call. Rejected: an arena for exports alone, which adds a fourth region for no gain. Rejected:
 the scratch in the frame arenas, where each of the two would reserve it for a turn that an export
-never uses. Cost: 64 MiB that the program arena holds for the whole run.
+never uses.
+
+Cost: 92 MiB that the program arena reserves for the whole run. The system hands out a page of it
+only once an export writes there.
+
+**An image holds as many pixels as 5120 by 2880 at most**, and the readback and that scratch derive
+from the two bounds. That covers a screen of 5K, upright or not. A larger window gets a refusal in
+words. Rejected: an assertion, which stopped the program and took the scene with it.
 
 A frame carves 666,728 bytes sixty times a second: 645,120 of placements and 21,608 of
 `DrawScratch`, as `sizeof` reads them. That is also the peak of each frame arena, since a frame
@@ -2443,8 +2681,8 @@ symbol earlier on a decode than on an encode. A decoder written from scratch in 
 round-trips a real frame past the point of growth.
 
 *Checked.* Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --storyboard:<dir>`: 12
-PNG frames and a GIF go through the export scratch in one process. With its overwrite taken out, the
-ninth PNG asks for 70,010,991 bytes of 67,108,864, and the arena stops it. Verified by `suites.nim`:
+PNG frames and a GIF go through the export scratch in one process. With its overwrite taken out, a
+later PNG asks for more than that scratch holds, and the arena stops it. Verified by `suites.nim`:
 the frame arenas keep the bytes of the last frame, and the GIF round-trip holds. Verified by
 `sizeof`: the sizes of the struct and of the timeline, and on 2026-10-06, 128 bytes for a placement
 and 21,608 for `DrawScratch`.
@@ -4397,12 +4635,12 @@ which is linear in the scene. While a mouse is the pointer, the frame loop picks
 after `nimDriveHeld`, as the desktop does. Hover then follows what the camera carries under a still
 cursor, and drops while the camera moves (`interaction.updateHover`). That is one pick in each
 frame, the cost that the desktop pays (Clocks of the driven checks). A finger leaves no cursor, so
-only its move marks hover stale, and `nimClearHover` drops hover once it lifts.
+only its move marks hover stale, and `fingers.rest` drops hover once the last one lifts.
 
 The wheel sums its notches and the loop applies one dolly, the same zoom, because notches compose
 (`interaction.factorWheel`). Rejected: a pick for each notch, at 83.8 ms of picking for six notches
-a frame. Three paths pick in their handler, because they answer before it returns: `pointerdown`, a
-touch-down and `handleTap`.
+a frame. Three paths pick in their handler, because they answer before it returns: a press of the
+mouse, a finger that lands, and a tap.
 
 **The pick ranks what was drawn.** It takes the placements of the frame and dispatches on
 `Placement.kind`, rather than asks `position`, `direction`, `frame` and `spanPerpendicular` again
@@ -4524,8 +4762,8 @@ whenever the cursor moves further than `PIXELS_TAP_SLOP`. Rejected: a dwell that
 which opens the menu under a finger that moves continuously.
 
 **Middle is unbound.** **A press that can construct never moves the camera, not even before its slop
-is crossed.** The browser decides at the press, in `is_touch_press_constructing`, which is the same
-question that `beginDrag` answers when the slop is crossed.
+is crossed.** `fingers.press` decides as the finger lands, by the question that `beginDrag` answers
+when the slop is crossed.
 
 **A finger over a crowd moves the view, and never builds.** In the demo the 34 px reach of the pick
 lands on some star almost anywhere. A one-finger orbit would then become a construction drag.
@@ -4533,10 +4771,9 @@ lands on some star almost anywhere. A one-finger orbit would then become a const
 `RADIUS_CROWD_TOUCH` 72 px. That is wider than the pick reach, because the question is whether the
 finger could have meant something else.
 
-`interaction.isConstructibleByTouch` is true only with no rival, and is asked at the press through
-`nimCanTouchConstruct`. Where a gesture is ambiguous, movement wins, because the reader can zoom in
-until it is not, while an unwanted object must be undone. It is same-rank only, or every point on
-the ground would be a crowd.
+`interaction.isConstructibleByTouch` is true only with no rival. Where a gesture is ambiguous,
+movement wins, because the reader can zoom in until it is not, while an unwanted object must be
+undone. It is same-rank only, or every point on the ground would be a crowd.
 
 **The pivot of the turntable follows what the zoom lands on.** Every rate but the orbit is scaled by
 the orbit distance on purpose. A drag or a key hold then moves the view by the same fraction of what
@@ -4621,9 +4858,8 @@ full scene, is **refused**, with a message that names why.
 
 **Touch.** A finger on an object constructs, and one on empty space moves the camera. Two fingers
 hold what each touched, and cancel any construction. A long press selects. Once a selection exists,
-a tap (`TAP_MAX_MS` 350) toggles another in or out, and a tap on empty space clears.
+a tap (`SECONDS_TAP` 0.35) toggles another in or out, and a tap on empty space clears (Fingers).
 
-`nimClearHover` runs once the last finger lifts, or the last reading sits stale for ever.
 `SELECTION_PAGE` in Nim is the sole source of truth, and the browser keeps a render snapshot.
 
 **Selection menu.** It is one row on both builds, and follows its anchor in every frame. `apply` is
@@ -4663,6 +4899,80 @@ Verified by `--drive-drag` and the page's `driveMoreAtPointer`: `more…` opens 
 pointer and its inset, on both. On `main`, the desktop opened it 68 px right of that and 54 px high.
 
 Assumed: that 0.75 s is the right dwell for any hand.
+
+## Fingers
+
+**One module says what each finger on the view asks, for both front-ends** (`fingers.nim`). It
+follows the fingers in the order that they landed, and answers each event by a name, as `Turning` or
+`Tapped`. Each front-end then does what the name says. The table in its header gives the calls.
+
+- Rejected: these rules in each front-end. The script of the page held them alone, so the window
+  knew no finger at all.
+- Cost: each side asks for the hover between two calls, since the pick needs the view of its last
+  frame.
+
+**The window takes fingers as fingers** (`main.handleFinger`). SDL turns the first finger into a
+mouse unless two hints forbid it. That mouse has no long press and no second finger, and its left
+button builds at once. The fingers of a trackpad are left to the system, which moves the pointer by
+them. A pen on the screen counts as a finger, as it does on the page.
+
+**A finger stays with what it landed on**, the view or a sheet over it. So a turn goes on where the
+finger crosses the drawer, as a browser keeps a touch with its first element. Three fingers rest the
+view. The pair goes on only while both of it still stand. Each side shuts the top menu as a finger
+lands off it, and takes the keyboard from a field as one lands on the view.
+
+**A finger that lands while the mouse holds a button does nothing**, on both sides. Both would steer
+one cursor, and the drag of the mouse then built nothing. Cost: a hand on the screen cannot pinch
+while the other hand drags by mouse.
+
+**A mouse at rest clicks where it stands, whatever a finger did since.** The window learns the place
+of the mouse from its motion alone, and a tap moves the pointer of Dear ImGui. So `takeMouse` and
+`gui.mouseAt` read the place from the click itself. Without them, the click fell on what the finger
+had tapped.
+
+**A window that loses focus lets go of every finger** (`fingers.drop`), since their lifts can go to
+the window that took it. A finger left standing would make each later one the second of two.
+
+**On a sheet of the window, a tap presses, a drag scrolls, and a let go runs on** (`touch.nim`). A
+browser gives the page all three, and Dear ImGui knows a mouse alone. A finger that moved over 15
+pixels scrolls and presses nothing. The press reaches Dear ImGui once the finger lifts, so a drag
+that starts on a button is no press. The part that scrolls is the nearest one under the finger that
+can.
+
+**A finger leaves no hover behind.** A browser keeps `:hover` on what a finger tapped, until the
+next tap. So each rule of hover on the page stands under `hover: hover`, and `guiPress` leaves the
+look out after a tap. A mouse that rests keeps its hover over the 3D view, on both.
+
+**A tap in a number field marks its number, on both**, so the next key replaces it, as after a
+click.
+
+**A ring that fills is a line of points on both** (`marker.pointArc`). A browser rounds an arc by a
+rule of its own, and the ends of two arcs then stood up to a pixel apart.
+
+*Checked.* Verified by `test_fingers.nim`: each rule of `fingers.nim`, and 2,000 random gestures,
+after which nothing of a finger is left. Verified by `test_marker.nim`: the points of the ring that
+fills. Verified by `driveTapHovers`: the help button of the page after a tap. Verified by
+`--drive-touch`, which posts fingers to the queue of SDL:
+
+- a hold fills its marker, selects once, and shows the menu, and the lift leaves no hold;
+- a tap adds another object, and a tap on empty space drops both;
+- a drag from one object to another builds, and turns nothing;
+- a pause opens the wheel, and a finger that the system takes builds nothing;
+- one finger turns the view, and two that part bring the eye in;
+- a tap presses a chip, a drag over a heading scrolls the drawer, and the drawer runs on;
+- a tap beside a drag of the mouse leaves that drag alone;
+- a mouse at rest keeps its hover while a finger taps, and clicks where it stands after that.
+
+Verified by `alike`, whose script holds, drags, builds, pinches, scrolls and taps by finger on both.
+
+Verified by a break on purpose, 2026-12-26, one at a time. Each fails `--drive-touch`: a finger
+taken beside the mouse, sheets not told where the mouse is, and a view not told.
+
+**Unverified**: a real touch screen, since nobody has tried the window on one. No check posts a pen,
+a finger of a trackpad or the loss of focus. **Recalled**: the
+speed at which a scrolled part runs on (`RATE_RUN`), from the source of Chromium. **Open**: a
+browser can darken a button under a finger that rests on it. The driven browser does not, and the
+window does not.
 
 ## Two fingers
 
@@ -4762,8 +5072,8 @@ on past the fill.
 
 **Both fingers are read once for each frame.** The move of each finger arrives as its own
 `pointermove`. A solve read there chases the new place of one finger and the old place of the other.
-`pointer.settleTwoFingers` reads both from the frame loop instead. The grip is dropped as either
-finger lifts, so a third finger lifting back to two takes no old grip.
+`fingers.takePair` gives both once in each frame instead, on both front-ends. The grip is dropped as
+either finger lifts, so a third finger lifting back to two takes no old grip.
 
 *Checked.* Verified by `suites.nim`:
 
@@ -5666,15 +5976,15 @@ Both front-ends carry a `?` in the bottom-right corner, at least 44 px, which op
 generated from the catalogue, so it cannot fall behind.
 
 **Tabbed by how the reader is working**: `drag`, `select`, `menu`, `panel`, `camera`, `keys` and
-`operations`. `ENTRIES_MAX_PATH` is 8 for each tab, with `ENTRIES_MAX_PATH_KEYS` at 13 and
+`operations`. `ENTRIES_MAX_PATH` is 8 for each tab, with `ENTRIES_MAX_PATH_KEYS` at 14 and
 `ENTRIES_MAX_PATH_CATALOGUE` at the operation count. It is asserted at compile time and in the
 suite, and it is a **proxy, named as one**. The real constraint is the rendered height, measured as
-the overflow of `.help-rows` for each tab. In Chromium at 320×568 on 2026-09-30, `drag` is 94 px
-over, `select` 86, `panel` 11, `camera` 103 and `keys` 459. Those tabs are left to scroll on
+the overflow of `.help-rows` for each tab. In Chromium at 320×568 on 2026-12-26, `drag` is 94 px
+over, `select` 86, `panel` 11, `camera` 121 and `keys` 553. Those tabs are left to scroll on
 purpose, on the one screen with no keyboard.
 
-`camera` carries a row for the twist of two fingers, which rolls the view, and that row is 41 of
-its 103. Rows say what an input does with a selection in one clause, to hold that cost down. **Every
+`camera` carries a row for the twist of two fingers, which rolls the view, and that row is 40 px
+tall. Rows say what an input does with a selection in one clause, to hold that cost down. **Every
 row makes sense with the rows above covered up.** What a two-column row cannot carry goes in
 `description`, one sentence for each tab, which crosses as `nimHelpDescriptions`. One word, one
 meaning: objects are **selected**, and operations **chosen**.
@@ -5733,7 +6043,10 @@ A view key under alt is refused on both front-ends, because alt belongs to the s
 
 **Undo and redo read the printed key**, as `e.key` and the SDL keycode name it. So control with the
 key printed Z undoes on any layout. `releaseKeysAll` empties the held set on a blur, when the tab is
-hidden, and when a control or a field takes the keys. Save is `ctrl+s`, because `s` flies.
+hidden, and when a control or a field takes the keys. Save reads it too: `ctrl+s` writes the image
+of the view on both, because `s` flies. The page keeps that key from the browser everywhere, since
+the browser would save the page itself. In a field it saves nothing, on both, and a held key saves
+once.
 
 **Tab reaches every control on both, and brings the keys of the view to a stop there** (One look of
 both front-ends). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
@@ -6011,6 +6324,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
 - Only the `endian` verb runs the suite on a big-endian host, and no runner runs it (Testing).
+- Only the `wine` verb drives the window for Windows, and no runner runs it (Window for Windows).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
   field with it, and the disc of every plane at the depth of its centre.
 - The planet inclinations, ring phases and neighbour planes of the demo are stated simplifications.
@@ -6030,8 +6344,11 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Why did the runner read blank through `readPixels` and white through the compositor? Neither
   Chromium here reproduces it (Driven checks).
 - Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
-  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
-  it (Shader sources).
+  `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Mesa 25.2.8 reads it,
+  and the reference compiler of GLSL accepts all nine shaders (glslang 15.1.0, 2026-12-27).
+  Expected, 95%: each vendor driver does too (Shader sources).
+- What does it cost the window to speak to a screen reader, as the page does? Unknown. Dear ImGui
+  tells the system nothing of its controls (One look of both front-ends).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 

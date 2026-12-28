@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | ef4888a80d5281a4 |
+| Rules   | 5cdb5d966444c9ff |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -15,7 +15,8 @@ Origin: built from three sources.
 - The workbook of the Architect, `ontology.partnerwork`, as a PDF that the Architect gave on
   2026-12-26. `src/dance_ontology/workbook.nim` holds it as data. The PDF names none of its tables,
   so this record calls them the vocabulary, the states, the transitions and the rotations.
-- The drawing rules of the Architect as given, held as data in `design/rules.nim`.
+- The 41 rules that the Architect gave the drawing, in the words of the project, in
+  `design/README.md`.
 - For the body simulation, the ANSUR II medians with the AAOS and NASA-STD-3000 joint ranges, in
   `simulation/rig.nim`.
 
@@ -644,10 +645,9 @@ the prose to its bounds. The older words of the page stand in no table yet (#168
 
 ## Design workbench
 
-**Rules are data, and the Reference is held to them.** The rules as given live in
-`design/rules.nim`, in the words they arrived in, and `design/README.md` quotes each one.
-`checks.nim` asserts what the rules ask of the drawing, of the single-hand turns and of the
-hand-to-hand chain.
+**The Reference is held to the rules of the drawing.** `design/README.md` says each rule once, by
+its number. `checks.nim` asserts what the rules ask of the drawing, of the single-hand turns and of
+the hand-to-hand chain.
 `checkRulings` asserts what the Reference claims. Both run between the build of its parts and
 the write, and the build refuses to write the page where a claim fails.
 
@@ -713,7 +713,7 @@ warm. So the gain is inside the spread of the whole run. Measured on 2026-12-11,
 2.1 GHz Xeon at a load of about 1.9.
 
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
-through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
+through the workbench. The pages, the checks and the rules say "manner". "Way" names clockwise
 against anticlockwise, as `wayTurn` and `nameWay` return it. Rejected: one word for both senses.
 Rejected: a rename of `Way` as well, which leaves the direction of the turn unnamed.
 
@@ -853,11 +853,9 @@ project. So that check reads neither `simulation/README.md` nor `design/README.m
 the two numbers the pages keep. `WRITTEN` names the files held, and a README joins it when it is
 written again.
 
-**The rules that `design/README.md` quotes are held to the ledger, and not to the two numbers.**
-They are the words of the Architect, so a quotation is never rewritten. A `>` quotation carries no
-prose, so neither check counts it. `test_readme.nim` holds each one to its entry in `RULES` instead,
-word for word, once each and in order. Verified by `suites/test_readme.nim`, which fails on a
-changed word, a missing rule and a missing quotation.
+**The rules of the drawing are prose of the project too, so the two numbers hold them.** A
+quotation carries no prose, so neither check counts it. `suites/test_readme.nim` refuses a line of
+the README that is marked as quoted, and asks for each rule once and in order.
 
 **The reader of Markdown is copied from the check, and not imported.** A suite compiled against the
 check of the curator would break whenever the curator changed that check. Duty 3 forbids the
@@ -899,18 +897,27 @@ the record is held by reading alone.
 ## Rules of the drawing
 
 **The checks of the workbench hold a drawing to a rule as written.**
-`design/rules.nim` holds every rule the drawing was given, in the words it arrived in, and
-`design/README.md` quotes each one. `design/checks.nim` checks each standing rule on every build and
-prints one line for it. A check verifies that a drawing follows a rule as it is written. It never
-verifies that a couple can dance what the drawing shows. The Architect trusts only a cell of the
-Reference that is kept, modelled and confirmed, and `CONFIRMED` in `design/reference_page.nim`
-names each one.
+`design/README.md` says every rule the drawing was given. `design/checks.nim` checks each standing
+rule on every build and prints one line for it. A check verifies that a drawing follows a rule as it
+is written. It never verifies that a couple can dance what the drawing shows. The Architect trusts
+only a cell of the Reference that is kept, modelled and confirmed, and `CONFIRMED` in
+`design/reference_page.nim` names each one.
 
 **A rule that is implemented and not checked stops being true, so each rule drawn has a check.** A
 check names its rules in a comment in `checks.nim` that opens `Check rule`. Nothing in the workbench
-checks rules 36 to 40, and the simulation reports in their words. `tests/suites/test_readme.nim`
-holds every quotation in the README to `RULES` word for word, so the two copies cannot drift. The
-checks do not quote `RULES`, because their printed lines say what was measured.
+checks rules 36 to 40, and the simulation reports in their words. The README names the checks of
+each rule, and `tests/suites/test_readme.nim` holds that list to the comments of `checks.nim`, both
+ways. The law fails where one of the two drops a rule that the other names.
+
+**The README states each rule, in the words of the project, and this record says how the drawing
+follows it.** The README quotes nobody (#1549). The words as they arrived stand in git, in
+`design/rules.nim` at commit `89a550f77`. Rejected: a constant that holds the rules, since no
+program reads them. Cost: a paraphrase can lose a condition that the words had, and only a reader
+who opens that commit sees it.
+
+Two comments of `simulation/rigid.nim` still quote the Architect, on arms that pass through bodies
+and on hands that rest. A change of that file moves the stamp of the physics, which each recording
+carries. So they go with the next change of the physics.
 
 **A moving picture is checked where it is drawn, and not only at its frames (rule 1).** A browser
 blends two frames point by point. So two frames that disagree about which side of a body a line
@@ -966,17 +973,21 @@ for a high lock, against the back way of rule 6, which the Architect retired.
 **Above takes no lock and no wrap, and its line passes over the body (rule 8).** Above is over the
 head, so from overhead nothing is under it, and `reachStraight` draws its line straight. Verified by
 `checkRules` for that half. No figure moves out of above, so nothing holds where above may go
-next. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
-words of the rule.
+next. Assumed: the upper wrap of rule 8 is the high wrap. That is a reading, and not the words of
+the rule.
 
 **A connection is drawn in the colours of its two hands, which meet at its middle (rule 9).** So the
-line says which named hands are joined, where two marks at node size could not. The half of the
-lead is in the deep shade, so the line says which end is the lead's when both hands share a hue.
-Verified by `checkRules`.
+line says which named hands are joined, where two marks at node size could not. The half of the lead
+is in the deep shade, so the line says which end is the lead's when both hands share a hue.
+`checkRules` finds both colours in a figure. Nothing reads off a figure that they meet at its
+middle.
 
-**Every level is a height (rule 36).** Low is below the shoulder, high is above it, and above is
-over the head. Which arm lies over which is part of what a wrap is (rule 38), and not part of the
-level. Assumed, and read by the simulation rather than by the workbench.
+**Every level is a height (rule 36).** Low is below the shoulders. High is above them and below the
+top of the head, and above is over that. Which arm lies over which is part of what a wrap is (rule
+38), and not part of the level. Assumed, and read by the simulation rather than by the workbench.
+
+The older simulation offers its high at 1.40 to 1.50 m, with the top of its head at 1.69 m
+(`simulation/rig.nim`). So it covers the lower third of high alone.
 
 **Rules 10 to 14 name a rotation page that the workbench does not draw.** Where a later rule
 replaces one of them, the README says which. Rule 11 stands on the single-hand turns of the
@@ -2291,6 +2302,23 @@ hands reads 733 fewer moments. Counted 2026-10-20 at `2c6c9b62`. No floor holds 
 carries a way that turns negative (`TURNS_PLANNED`). The laws of `tests/test_rigid.nim` read both
 ways of the single holds held above, walked alone (`simulation/answers.json`). The report prints
 how far the walk carries each way, and no law reads its numbers.
+
+**On the Claude host, a layer over the view takes the drag and the wheel** (`rig_view.surfaceDrag`).
+The host reads back each canvas that it finds under a press, which can hold a frame
+(`CONTRIBUTOR.md`, Pages and assets). It finds none that takes no pointer event. Off the host, the
+canvas takes them itself, since nothing reads it there.
+
+The layer lets no text be selected from it, as a canvas starts no selection. Without that, a drag
+that leaves the view selects the text beside it. The browser then takes the next drag for a drag of
+that text, and the view never lets go.
+
+Verified by `tools/drive/drags.ts`, which `drive` runs with a real mouse and a finger, with a
+stand-in `window.claude` and without. What the layer saves here is unmeasured. At rest, the page
+looks the same as without it, on both, at 390 and 1280 px. That is by a probe outside the tree in
+Chromium 159, 2026-12-26.
+
+The canvases of the cards keep their pointer events, since none of them takes a drag. Cost: on the
+host, a right click on the view offers no image to save. That is inferred.
 
 ## Against the floor
 
@@ -6362,8 +6390,8 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
 **Open in the workbench, and on the side of the Architect.** Each one waits on a ruling, and the
 workbench draws the current reading meanwhile.
 
-- **Whether the "upper wrap" of rule 8 is the high wrap.** It is the one reading in the ledger that
-  is not the words of a rule.
+- **Whether the upper wrap of rule 8 is the high wrap.** The drawing reads it so, and nothing
+  confirms that reading.
 - **How far round the rim `OFFSET_SLOT` sets front and back from a side.** It is a drawn convention,
   and not something the dance says.
 - **Whether an arm carried past some limit is marked at all.** Nothing on the rim counts, and the

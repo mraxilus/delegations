@@ -11,8 +11,7 @@
 
 import std/[math, options, sequtils, strformat, strutils, tables]
 
-import ./rules
-import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style]
+import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style, terms]
 from ../src/dance_ontology/diagram import renderFrame
 from ../src/dance_ontology/frame import Frame, Side, Site
 from ../src/dance_ontology/rotation import Facing, facing, name, Seen

@@ -4,7 +4,7 @@
 ##     Braids of two strands are whole numbers and nothing more: σ to some power.
 ##       So neutral is σ⁰, cross σ¹, diamond σ² and swan σ³, one crossing for each half turn.
 ##     One joined pair is braid of one strand, which has no crossing to keep.
-##       So hand held above turns without end (rule 16 of `design/rules`).
+##       So hand held above turns without end (rule 16 of `design/README.md`).
 ##     Pose is right state exactly where its signed crossings give that number.
 ##       Nobody looks at picture to say so, and no path has to be walked to know it.
 ##   Turns of two dancers add up in it, and do not take each other away.

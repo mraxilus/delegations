@@ -4,15 +4,15 @@
 ##   |----------|----------|--------------------------------------------------------|------------|
 ##   | lo cmima | lo tarmi | lo smuni                                               | lo ckupau  |
 ##   |----------|----------|--------------------------------------------------------|------------|
-##   | `Cvc`    | `CVC`    | lo cmarafsi poi no roi fanmo lo lujvo               | `4.6`      |
-##   | `Ccv`    | `CCV`    | lo cmarafsi                                         | `4.6`      |
+##   | `Cvc`    | `CVC`    | lo cmarafsi poi no roi fanmo lo lujvo                  | `4.6`      |
+##   | `Ccv`    | `CCV`    | lo cmarafsi                                            | `4.6`      |
 ##   |          |          | .i `CC` cu ka'e krasi lo valsi                         |            |
-##   | `Cvv`    | `CVV`    | lo cmarafsi poi seltai `CV'V` .a `CVV`            | `4.6`      |
-##   |          |          | `VV` du pa le vo karsna remei po'u `ai ei oi au`    |            |
+##   | `Cvv`    | `CVV`    | lo cmarafsi poi seltai `CV'V` .a `CVV`                 | `4.6`      |
+##   |          |          | `VV` du pa le vo karsna remei po'u `ai ei oi au`       |            |
 ##   | `Cvcc`   | `CVC/C`  | lo rafsi poi vasru vo lerfu gi'e no roi fanmo lo lujvo | `4.6`      |
-##   |          |          | le rafsi cu selkra lo gismu poi seltai `CVCCV`     |            |
+##   |          |          | le rafsi cu selkra lo gismu poi seltai `CVCCV`         |            |
 ##   | `Ccvc`   | `CCVC`   | lo rafsi poi vasru vo lerfu gi'e no roi fanmo lo lujvo | `4.6`      |
-##   |          |          | le rafsi cu selkra lo gismu poi seltai `CCVCV`     |            |
+##   |          |          | le rafsi cu selkra lo gismu poi seltai `CCVCV`         |            |
 ##   | `Cvccv`  | `CVC/CV` | lo gismu .a lo rafsi be ri be'o poi vasru mu lerfu     | `4.4, 4.6` |
 ##   |          |          | le rafsi cu fanmo ro lujvo poi vasru ke'a              |            |
 ##   | `Ccvcv`  | `CCVCV`  | lo gismu .a lo rafsi be ri be'o poi vasru mu lerfu     | `4.4, 4.6` |
