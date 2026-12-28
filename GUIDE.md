@@ -742,6 +742,18 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
     makes it slower then fails its check. A program outside this repository takes the command Guard
     of tallier instead, which writes a baseline for a test.
     - A baseline of `julia` with `lean` fails once the program takes `called`.
+13. **Where the fault stood on `main`, report it once its repair is ready.** This is for a fault of
+    speed or memory that no check and no review caught before its merge. Post one row on
+    [what the frame profilers missed (#1698)](https://github.com/mraxilus/delegations/issues/1698).
+    It gives the fault, what the profiler showed, and what found the cause.
+
+    `curator/teacher` then plants each kind of fault that it lacks, so that others learn to see it.
+    Else it says there why that kind has no place. A fault of a compiler, a bench or a build has
+    none, and nor has one that changes the picture. `curator/tallier` gives the count that names the
+    fault. Where no count can, a skipped test of the teacher shows that gap. No check holds this
+    step, so reading holds it.
+    - In `ricysoho`, one space made about 26,000 deep copies, and the profiler showed only a long
+      time. A counter of the copies found the cause, and `copied` plants that kind of fault.
 
 ### How to keep a project from getting slower
 
