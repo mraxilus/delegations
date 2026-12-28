@@ -8,7 +8,7 @@ import ../../design/[checks, marks, parts, plain, rig_page]
 import ../../src/dance_ontology/draw/[body, geometry, pose, route, style, terms]
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 from ../../design/rig_recording import PATH_RIG
-import ../../tools/title
+import ../../tools/[bundle, title]
 from ../../src/dance_ontology/measure import TOLERANCE_ABS
 from ../../src/dance_ontology/rotation import facing, QuarterTurns, seenAfter
 
@@ -253,9 +253,12 @@ suite "Internal: Every page this project publishes":
 
 
   test "each page links the home page above its heading":
-    #  Check link once, and that viewer opens with it; laws of `PAGES` hold it on each other page.
+    #  Check link once, and that viewer and Explorer open with it; law of Reference holds it there.
     check "href=\"https://claude.ai/artifact/" in LINK_HOME
     check HEAD_BODY.find(LINK_HOME) in 0..<HEAD_BODY.find("<h1>")
+    let explorer = folded(readFile("pages/app/index.html"), "script();", "app")
+    check explorer.find(LINK_HOME) in 0..<explorer.find("<div id=\"app\">")
+    check explorer.count(LINK_HOME) == 1
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":

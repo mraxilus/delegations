@@ -21,7 +21,8 @@ func addressHome(readme: string): string =
   const mark = "\n[home]: "
   let at = readme.find(mark)
   doAssert at >= 0, "README.md must name address of home page on line of its own, as `[home]: …`."
-  readme[at+mark.len..<readme.find('\n', at + mark.len)]
+  result = readme[at+mark.len..<readme.find('\n', at + mark.len)]
+  doAssert result.startsWith("https://"), &"Home page must have address; got `{result}`."
 
 
 const  #  Name work every title of project derives from, and link to page that lists all others.
