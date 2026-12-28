@@ -776,7 +776,8 @@ code. Where a word that the person gave holds a backtick, the report shows as it
 then mean nothing.
 
 The page has no standard input. So it gives `run` none for a word that a person types, and `-` is
-refused there as each other word that is no tag. Verified by `suites/test_commands.nim`, and in
+refused there as each other word that is no tag. Cost: up to 18 instructions more for a verb, of
+3.7 million or more, and 80 more for `tag <name> -`. Verified by `suites/test_commands.nim`, and in
 Chromium by `browser/suite_page.nim`.
 
 Verified in Chromium by `browser/suite_page.nim`. After each act, it compares the tags and the index
