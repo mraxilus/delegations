@@ -12,11 +12,16 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils]
+import std/[algorithm, math, options, sequtils]
 import ./[claims_log, claims_map, claims_measures]
 
 
 type  #  Define figures of page.
+  Dot* = object  ## Define dot of curve: judgements whose figures lie close, taken together.
+    figure*: float  ## Hold their mean figure.
+    share*: float  ## Hold share of them that held.
+    count*: int  ## Count them.
+
   FiguresGroup* = object  ## Define measures of claims of one delegate, or of all.
     name*: string  ## Name role of delegate; empty for all.
     count*: int  ## Count judgements.
@@ -30,6 +35,7 @@ type  #  Define figures of page.
     coverage*: Option[Measure]  ## Hold share of ranges that hold result (`coverage`).
     width*: Option[Measure]  ## Hold width of ranges over width that results ask (`ratioWidth`).
     curve*: seq[PointCurve]  ## Hold curve of shares held (`curveHeld`).
+    dots*: seq[Dot]  ## List dots of that curve, from lowest figure.
 
   FiguresWeek* = object  ## Define measures of claims of all delegates in one week.
     monday*: string  ## Name its Monday, as `2026-12-21`.
@@ -46,8 +52,6 @@ type  #  Define figures of page.
     count_small*: int  ## Count delegates of too few judgements for row.
     count_claims_small*: int  ## Count judgements of those delegates.
     weeks*: seq[FiguresWeek]  ## List weeks that take point, from first.
-    losses*: seq[tuple[levels: int, loss: Measure]]
-      ## List score lost by figures rounded to so many levels, from fewest.
     marks*: MarksChecked  ## Hold check of marks by second reader.
 
 
@@ -56,16 +60,34 @@ const  #  Fix which groups page shows.
     ## Count judgements from which delegate or week shows.
     ##   Map of form asks as many, as fewer say little (`claims_map.nim`).
     ##   Band of 30 claims is slightly too narrow already (`PROVENANCE.md`, Measures of forecasts).
-  LEVELS_ROUNDED = [1, 2, 3, 5, 10]
-    ## List counts of levels that figures round to.
-    ##   One level gives one figure for all, and 2 and 3 are what words as `likely` tell apart.
-    ##   Counts 5 and 10 make steps of 10% and 5%, so last one keeps nearly each figure.
+  WIDTH_DOT = 0.05
+    ## Hold width of figures that one dot of curve joins.
+    ##   Choice: ten dots over 50% to 100% stay apart on card of delegate, and twenty overlap.
+  EPSILON_STEP = 1e-9  ## Hold figure on edge in its lower step, past rounding of floats.
+
+
+func dots*(curve: openArray[PointCurve]): seq[Dot] =
+  ## Join points of curve whose figures lie in one step of `WIDTH_DOT`, upper end inside.
+  ##   Dot shows raw share, which curve smooths, so eye sees how far each group strays.
+  var step = -1
+  for point in curve:
+    let own = max(0, int(ceil((point.figure - 0.5) / WIDTH_DOT - EPSILON_STEP)) - 1)
+    if own != step:
+      result.add Dot()
+      step = own
+    let
+      before = float(result[^1].count)
+      after = before + float(point.count)
+    result[^1].figure = (result[^1].figure * before + point.figure * float(point.count)) / after
+    result[^1].share = (result[^1].share * before + float(point.hits)) / after
+    result[^1].count += point.count
 
 
 proc figuresGroup(
   name: string, judgements: openArray[JudgementMeasured], numbers: openArray[NumberMeasured]
 ): FiguresGroup =
   ## Measure judgements and ranges of group; judgements hold one at least.
+  let curve = judgements.curveHeld
   FiguresGroup(
     name: name,
     count: judgements.len,
@@ -78,7 +100,8 @@ proc figuresGroup(
     gain: judgements.gainPast,
     coverage: numbers.coverage,
     width: numbers.ratioWidth,
-    curve: judgements.curveHeld,
+    curve: curve,
+    dots: curve.dots,
   )
 
 
@@ -106,13 +129,10 @@ proc figuresPage*(claims: openArray[Claim]): Option[FiguresPage] =
     result = cmp(b.count, a.count)
     if result == 0: result = cmp(a.name, b.name)
 
-  # Measure each week of enough claims, then each count of levels.
+  # Measure each week of enough claims.
   for monday in judgements.mapIt(it.judgement.date.dayMonday).deduplicate(is_sorted = true):
     let own = judgements.filterIt(it.judgement.date.dayMonday == monday)
     if own.len < CLAIMS_SHOWN_MIN: continue
     page.weeks.add FiguresWeek(monday: monday, count: own.len, gap: own.gapHeld,
       order: own.orderPairs, coverage: numbers.filterIt(it.date.dayMonday == monday).coverage)
-  for levels in LEVELS_ROUNDED:
-    let loss = judgements.lossRounded(levels)
-    if loss.isSome: page.losses.add (levels, loss.get)
   some(page)

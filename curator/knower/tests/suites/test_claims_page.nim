@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, unittest]
+import std/[math, options, sequtils, unittest]
 import ../../src/knower/[blocks, claims_log, claims_measures, claims_page]
 import ./fixtures_claims
 
@@ -64,13 +64,26 @@ suite "Internal: Figures of page":
     check page.weeks[0].coverage.isNone and page.weeks[1].coverage.get.value == 0.8
 
 
-  test "page names each count of levels, and check of marks, over all claims":
+  test "dot joins figures of one step of 5%, edge in lower one, and dots keep each claim":
+    # Figures 50% to 55% share first dot, and 56% opens second one.
+    func point(percent, count, hits: int): PointCurve =
+      ## Write point of curve at whole percent.
+      PointCurve(figure: float(percent) / 100, count: count, hits: hits)
+    let dots = [point(50, 1, 1), point(52, 2, 0), point(55, 1, 1), point(56, 4, 3),
+      point(60, 4, 4), point(100, 2, 2)].dots
+    check dots.mapIt(it.count) == @[4, 8, 2]
+    check dots.mapIt(int(round(it.share * 1000))) == @[500, 875, 1000]
+    check dots.mapIt(int(round(it.figure * 10_000))) == @[5225, 5800, 10_000]
+    # Each whole percent on edge stays in its lower step.
+    for k in 1..10: check [point(5*k + 49, 1, 1), point(5*k + 50, 1, 1)].dots.len == 1
+    let group = claims("a", "2026-12-01", 40).figuresPage.get.all
+    check group.dots.mapIt(it.count).foldl(a + b) == group.count
+
+
+  test "page holds check of marks over all claims":
     var second = claims("a", "2026-12-01", 32)[3]  # Missed by its delegate.
     (second.marker, second.state) = (Marker.Resolver, State.Hit)
     let page = (claims("a", "2026-12-01", 32) & second).figuresPage.get
-    check page.losses.mapIt(it.levels) == @[1, 2, 3, 5, 10]
-    for (levels, loss) in page.losses:
-      check some(loss) == claims("a", "2026-12-01", 32).judgementsMeasured.lossRounded(levels)
     check page.marks == MarksChecked(count: 1, agreed: 0, hits: 0, hits_refused: 0)
 
 

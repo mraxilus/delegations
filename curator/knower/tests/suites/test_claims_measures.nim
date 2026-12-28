@@ -4,7 +4,7 @@
 ##     Share of past, against filter of each earlier claim of other projects.
 ##     Curve that never falls, against its min-max formula, over every small case.
 ##   Suite also holds these laws:
-##     Side of claim, bands over whole calls, loss of rounding, width of ranges, and marks.
+##     Side of claim, bands over whole calls, width of ranges, and marks.
 ##   Not covered: share of bands that hold true measure, as only simulation of many logs shows it.
 ##     Record gives that simulation (`PROVENANCE.md`, Measures of forecasts).
 
@@ -201,20 +201,6 @@ suite "Internal: Measures of judgements":
     check isNear(judgements.gainPast.get.value, 50 * (log2(0.9 / 0.8) + log2(0.4 / 0.2)))
 
 
-  test "rounding to one level loses score of each figure over that of their mean":
-    let
-      judgements = [judgement(0.6, false), judgement(0.9, true)].measured
-      loss = judgements.lossRounded(1).get.value
-    check isNear(loss, 50 * (log2(0.4 / 0.25) + log2(0.9 / 0.75)))
-
-
-  test "rounding loses nothing where each level holds one figure, and edge falls in lower one":
-    let judgements = [0.5, 0.6, 0.7, 0.8, 0.9].mapIt(judgement(it, it > 0.6)).measured
-    # Figures 0.5 and 0.6 share first of five levels, which ends on 0.6.
-    check isNear(judgements[1..4].lossRounded(5).get.value, 0)
-    check not isNear(judgements.lossRounded(5).get.value, 0)
-
-
   test "band is same at each run, and holds measure over each claim once":
     let drawn = judgementsDrawn().measured
     for measure in [drawn.gapHeld.get, drawn.orderPairs.get, drawn.gainPast.get]:
@@ -279,7 +265,8 @@ suite "Internal: Curve of shares held":
           for b in i..<STEPS_CURVE: least = min(least, hits[a..b].sum / (2 * (b - a + 1)))
           share = max(share, least)
         check isNear(point.share, share)
-        check point.count == 2 and isNear(point.figure, 0.55 + float(i) / 10)
+        check (point.count, point.hits) == (2, hits[i])
+        check isNear(point.figure, 0.55 + float(i) / 10)
       inc count
     check count == 243
 

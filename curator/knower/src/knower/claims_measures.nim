@@ -7,7 +7,6 @@
 ##   | `gapHeld`      | Do claims hold as often as their figures say?                            |
 ##   | `orderPairs`   | Does claim that held carry higher figure than claim that missed?         |
 ##   | `gainPast`     | Does figure say more than share that such claims held before?            |
-##   | `lossRounded`  | Do fine figures say more than rough ones?                                |
 ##   | `coverage`     | Do ranges hold result as often as they say?                              |
 ##   | `ratioWidth`   | Are ranges as wide as results ask?                                       |
 ##   | `curveHeld`    | How often do claims hold at each figure?                                 |
@@ -65,6 +64,7 @@ type  #  Define claims as measures read them, and measures with their bands.
   PointCurve* = object  ## Define point of curve of shares held, at one figure stated.
     figure*: float  ## Hold figure stated, from 0.5 to 1.
     count*: int  ## Count judgements that state it.
+    hits*: int  ## Count judgements of `count` that held.
     share*: float  ## Hold share held there, as curve that never falls fits it.
     low*: float  ## Hold 5th percentile of share, were each figure true.
     high*: float  ## Hold 95th percentile of share, were each figure true.
@@ -265,29 +265,6 @@ proc gainPast*(judgements: openArray[JudgementMeasured]): Option[Measure] =
     .meanMeasured(judgements.calls)
 
 
-proc lossRounded*(judgements: openArray[JudgementMeasured], levels: Positive): Option[Measure] =
-  ## Measure baseline score that figures lose where each reads as mean of its level, in points.
-  ##   Levels split 50% to 100% evenly, and figure on edge falls in lower one.
-  ##   Method is that of Friedman and others (draft of 2017), who round to middle of level.
-  ##     Mean of level is kinder to rounding, and leaves mean figure as it was.
-  ##       So loss shows what order of figures inside level says, and no shift of figures.
-  let places = judgements.mapIt((block:
-    let steps = int(round((it.judgement.confidence - 0.5) * FIGURES_WHOLE))
-    max(0, ceilDiv(steps * 2 * levels, int(FIGURES_WHOLE)) - 1)))
-  var
-    sums = newSeq[float](levels)
-    counts = newSeq[float](levels)
-  for i, place in places:
-    sums[place] += judgements[i].judgement.confidence
-    counts[place] += 1
-  var losses: seq[float]
-  for i, place in places:
-    let judgement = judgements[i]
-    losses.add judgement.score(judgement.judgement.confidence) -
-      judgement.score(sums[place] / counts[place])
-  losses.meanMeasured(judgements.calls)
-
-
 func classes(judgements: openArray[JudgementMeasured]): Classes =
   ## Place judgements by class of kind and form, then by figure, from lowest.
   ##   Figures of one step of `FIGURES_WHOLE` tie, so turn of side by one minus splits none.
@@ -385,8 +362,14 @@ proc curveHeld*(judgements: openArray[JudgementMeasured]): seq[PointCurve] =
     for i, share in hits.sharesRising(counts): drawn[i].add share
   for i, step in steps:
     drawn[i].sort
-    result.add PointCurve(figure: step[0].confidence, count: step.len, share: shares[i],
-      low: drawn[i].percentile(FRACTIONS_BAND.low), high: drawn[i].percentile(FRACTIONS_BAND.high))
+    result.add PointCurve(
+      figure: step[0].confidence,
+      count: step.len,
+      hits: step.countIt(it.is_hit),
+      share: shares[i],
+      low: drawn[i].percentile(FRACTIONS_BAND.low),
+      high: drawn[i].percentile(FRACTIONS_BAND.high)
+    )
 
 
 
