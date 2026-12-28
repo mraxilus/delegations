@@ -891,7 +891,8 @@ proc nimDescribeCoefficients(coefficients: seq[float]): cstring {.exportc.} =
   ##   Composed row then previews exactly what it reads as once committed.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
-  cstring(textShown(kindText(LANGUAGE_PAGE, geometry)) & ": " & multivectorText(geometry))
+  let held = geometry.coefficientsHeld
+  cstring(textShown(kindText(LANGUAGE_PAGE, held)) & ": " & multivectorText(held))
 
 
 proc nimClearPreviewStaged() {.exportc.} =

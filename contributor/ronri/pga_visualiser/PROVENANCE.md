@@ -2370,7 +2370,7 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `scene`, `selection`, `picking`, `marker`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
-|  |  | `motors`, `shaders`, `share`, `shown` |
+|  |  | `motors`, `saving` on native alone, `shaders`, `share`, `shown` |
 | `src/desktop` | `main.nim` alone | `main`, `panel`, `controls`, `gui`, `gui_shim.cpp`, |
 |  |  | `ink`, `ink_letters`, `ink_shapes`, `kerning`, `alternates`, |
 |  |  | `font_tables`, `renderer`, `sampler`, `opengl`, `sdl3`, |
@@ -3092,9 +3092,10 @@ unitizes it, and `exp`. `unitize` alone leaves a slide that the turn does not al
 the eye off an orthonormal frame.
 
 Any number can be typed. `motorRigid` reads a copy divided by its largest coefficient, because `log`
-squares what it takes. Where the weight is no more than a billionth of the bulk, it names no motion,
-and the camera stands where it stood. The page's `driveFieldsHeld` types `1e300` into each of 35
-fields of number, those of an object and the distance among them.
+squares what it takes. Some numbers name no motion, and the camera then stands where it stood. Those
+are a weight no more than a billionth of the bulk, subnormal coefficients alone, and the infinity
+that the window reads from `1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the
+page. `--drive-fields` types it and infinity into each coefficient of the motor and of an object.
 
 Only the changed coefficient is written into the live motor. On the desktop, each field holds a
 double, and never rounds to the four digits that it shows.
@@ -3265,14 +3266,16 @@ scale, and the logarithmic depth spans it out to a far bound millions of units o
 `DISTANCE_LIMIT_FAR`, 500 million units, is where the picture is sure to hold. The shader of a line
 crosses its run with the offset of the eye, and squares that for a length. The run is at most forty
 times the distance, so the square stays inside float32 up to 680 million units. A `doAssert` at
-build time holds the limit under that.
+build time holds the limit under that. That covers a line that passes near the pivot. One far from
+the pivot has a greater offset, and can go out sooner.
 
 Verified on 2026-12-28 by pictures of the page with the limit lifted. A line and the three axes
 stand at 1e9 units, and all four are gone at 2e9. The dots go out near 1e19.
 
 The limit stands 75 times past the farthest star, so no reader comes to it on the way to an object.
-A zoom key held out comes to it in 12 seconds, and `travelToward` stops there too. Rejected: no
-limit, which ends in an empty view, and in a double that overflows past 1e154.
+A zoom key held out comes to it in 12 seconds, and `travelToward` stops there too. The cost is that
+a selection too wide for a frame from there is not framed whole. Rejected: no limit, which ends in
+an empty view, and in a double that overflows past 1e154.
 
 *Checked.* Verified by `suites.nim`:
 
@@ -4179,12 +4182,14 @@ it at its own scale.
 The anchor of a plane multiplies four coefficients, so it leaves the range of a double past 1e77. A
 plane out there was drawn through the origin, and one past 1e154 ended the program.
 `addObject`, `setGeometryAt`, `previewStaging` and `applyOperation` hold what they take or answer.
-So no reader in a frame asks again, and a frame pays nothing. Rejected: a bound that each field
-refuses a number past, since a product of two objects in range can leave it too.
+So a frame asks of no object in the scene. An edit form that stands open asks for what it stages.
+Rejected: a bound that each field refuses a number past, since a product of two objects in range can
+leave it too.
 
-A value that names no object keeps its size, because a scalar is a value. A value that is not finite
-is held as NaN alone. It draws nothing and says so, and the camera never faces it. A file can hold
-one, and to refuse the file would cost its reader each other object.
+A value that names no object keeps its size, because a scalar is a value. So a product of it can
+leave the range of a double, and a product of two objects never does. A value that is not finite is
+held as NaN alone. It draws nothing and says so, and the camera never faces it. A file can hold one,
+and to refuse the file would cost its reader each other object.
 
 Norms square to subnormals under 2^-511, and to infinity past 2^512. So where both are under 2^-450,
 or either is infinite, `isHorizon` reads a copy scaled exactly by 2^±600. Otherwise it pays two
@@ -5326,12 +5331,35 @@ scene. Reading is written once against `VERSION_SCENE`. The difference of each p
 one `upgradedFrom<n>`, and `objectUpgraded` walks an `ObjectSaved` up the chain one step at a time.
 
 Version 3 costs sizes, with `upgradedFrom3` filling `RADIUS_OBJECT_DEFAULT`. The chain refuses a
-radius that is zero, negative or NaN, as it refuses an unknown palette index. Version 1 costs
-colours alone: its ordinals name a palette that no longer exists, folded by the same cycle that
-`inkCycled` walks. `ORDINAL_INK_HIGH_V1` 14 bounds it, refusing a byte that version 1 never wrote.
+radius that is zero, negative or NaN, as it refuses an unknown palette index. It holds a greater one
+than `RADIUS_OBJECT_MOST` to that, since an infinite one left the horizon without a number.
+
+Version 1 costs colours alone: its ordinals name a palette that no longer exists, folded by the same
+cycle that `inkCycled` walks. `ORDINAL_INK_HIGH_V1` 14 bounds it, refusing a byte that version 1
+never wrote.
 
 **A wrong hue is recoverable, and a refused scene is not.** `loadScene` parses into a staging scene,
-and replaces the caller's only on complete success. It is native-only.
+and replaces the caller's only on complete success. It is native-only. A file that cannot be opened
+or read says so, and the scene stands.
+
+**The window says that a file is saved only once the system has each byte of it.**
+`saving.saveWhole` writes each scene, picture and film that the window saves, and reads the answer
+of `fclose`. The `close` of the standard library drops that answer, and the last 4 KiB of a file
+reach the system only there. So a full disk lost a small scene, and the window said that it was
+saved. A larger one ended the program.
+
+The file is written over the old one, whose bytes are held in memory until then. It is cut to its
+new length last. So a save that fails puts the old bytes back where they stood, and no other program
+can take their room. Where nothing stood, it leaves nothing.
+
+The cost is memory for the old file, so one over 1 GiB is refused. A program killed during a save
+leaves the two mixed. A disk that copies on write or compresses can refuse the old bytes too. A file
+that cannot be read is refused, since nothing could be put back.
+
+Rejected: a file beside the path that is renamed over it. It replaced a file that is read-only, a
+link that names nothing yet, and a file of a person that had that other name. It also refused a
+name past 250 bytes. Not done: `fsync`, so a loss of power right after a save can still cost it. The
+page needs none of this: the browser saves a download, and answers for it.
 
 **A load raises the revision of the scene, and a refused file does not.** The load goes through
 `restoreFrom`, as each replacement does. An assignment would give the scene the revision of the
@@ -5345,6 +5373,14 @@ reloaded and compared in creation order: label, ink, visibility and 16 coefficie
 comparisons. The desktop saves the browser-written file again byte-identical, all 2245 bytes. Both
 parsers read hand-built files of versions 1 and 2 alike, and refuse a file one version ahead and
 ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
+
+Each of eleven faults put into a save or a load on purpose fails `test_saving`. The suite lowers the
+limit on the size of a file, which fails a write at the same calls as a full disk. One case needs an
+ordinary user, and skips for root. `--drive-load` saves a scene and a picture into a folder that
+does not stand.
+
+Verified by runs on 2026-12-28, on a disk of 8 KiB. A picture that does not fit leaves what stood
+there, on Linux and under Wine. On Linux, it does so while another file takes room.
 
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene

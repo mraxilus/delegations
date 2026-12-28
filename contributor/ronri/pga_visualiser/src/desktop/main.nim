@@ -508,6 +508,9 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Measure distance after 0, after -5, and after one past far limit.
     radii: array[3, float]  ## Measure staged size after each of `RADII_FIELDS_DRIVEN`.
     radius_saved: Option[float]  ## Measure size that save left on object, after 0 was typed.
+    count_motor_held: int  ## Count huge numbers in motor's grid that left camera standing.
+    count_object_held: int
+      ## Count huge numbers in object's grid that save held: in range, or marked as no number.
 
   HoverDrive = object  ## Define what `--drive-hover` reads between frames, for its verdict.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
@@ -593,6 +596,9 @@ type  #  Define options of command line, and state of each scripted drive.
     is_afresh: bool  ## Tell whether loaded one left none of them.
     message_refused: string  ## Keep what refused file was told.
     message_loaded: string  ## Keep what loaded one was told.
+    messages_unwritten: array[2, string]
+      ## Keep what scene, then image, was told at path that takes no file.
+    are_told: array[2, bool]  ## Tell whether each of those says that nothing was saved.
 
   PicksDrive = object  ## Define what `--drive-picks` reads, for its verdict.
     picks_named: array[2, int]  ## Count picks after one click on name in list, and after two.
@@ -1588,23 +1594,35 @@ proc renderFrame(
   (int(width), int(height))
 
 
-proc exportFrame(path: string): string =
+proc exportFrame(path: string): tuple[is_saved: bool, report: string] =
   ## Read framebuffer back and write it out as PNG, reporting what happened.
   ##   Must run before buffers are swapped, as back buffer is what was drawn into.
   ##   Reads into program arena's pixel buffer, and writes through export's scratch.
   ##     It overwrites that scratch from start.
-  if len(path) == 0: return $words(NoteExportPathEmpty)
+  if len(path) == 0: return (false, $words(NoteExportPathEmpty))
   let
     (width, height) = SIZE_DRAWN
     count = width * height * 3
   if count > BYTES_EXPORT_MAX:
-    return imageTooLargeMessage(
-      LANGUAGE_WINDOW, width, height, WIDTH_EXPORT_MAX, HEIGHT_EXPORT_MAX
+    return (
+      false,
+      imageTooLargeMessage(LANGUAGE_WINDOW, width, height, WIDTH_EXPORT_MAX, HEIGHT_EXPORT_MAX),
     )
   capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
   ARENA_SCRATCH_EXPORT.reset()
-  writePng(ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
-  imageWrittenMessage(LANGUAGE_WINDOW, path, width, height)
+  let is_saved = writePng(
+    ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1)
+  )
+  if is_saved: (true, imageWrittenMessage(LANGUAGE_WINDOW, path, width, height))
+  else: (false, fileUnwrittenMessage(LANGUAGE_WINDOW, path))
+
+
+proc exportFrameOrQuit(path: string): string =
+  ## Write frame as `exportFrame` does, and end run that nobody attends where it cannot be.
+  ##   So command that asked for picture learns of every reason that gave it none.
+  let (is_saved, report) = exportFrame(path)
+  if not is_saved: quit report
+  report
 
 
 proc serveFiles(
@@ -2667,8 +2685,10 @@ proc driveBulk(
   else: discard
 
 
-const RADII_FIELDS_DRIVEN = [0.0, -5.0, 1.0e12]
-  ## Fix sizes that `--drive-fields` types into edit form, all past what form takes.
+const  #  Fix what `--drive-fields` types.
+  RADII_FIELDS_DRIVEN = [0.0, -5.0, 1.0e12]  ## Give sizes past what edit form takes.
+  NUMBERS_FIELDS_DRIVEN = [1.0e300, Inf]
+    ## Give coefficients past what scene holds; Dear ImGui reads second from `1e999`.
 
 proc driveFields(
   drive: var FieldsDrive; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int;
@@ -2676,7 +2696,9 @@ proc driveFields(
 ) =
   ## Feed view section's field of view and distance values past their bounds, then size field
   ##   of edit form, for `--drive-fields`.
-  ##   Through panel's own `commitFieldOfView` and `commitDistance`, as fields call them.
+  ##   Then each of `NUMBERS_FIELDS_DRIVEN` into each coefficient of motor and of object.
+  ##   Through panel's own `commitFieldOfView`, `commitDistance` and `commitMotor`, as fields
+  ##   call them.
   ##     Headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
   ##   Entry left empty never reaches either, since Dear ImGui keeps value field held.
   ##   Size is written into session, as Dear ImGui writes typed one, and read frame later.
@@ -2712,6 +2734,27 @@ proc driveFields(
   drive.distance_below = camera.distance
   panel.commitDistance(camera, 1.0e12)
   drive.distance_past = camera.distance
+  for number in NUMBERS_FIELDS_DRIVEN:
+    for b in Basis:
+      camera = camera_before
+      panel.commitMotor(camera, b, number)
+      discard camera.moveOriginView
+      let turned = max(abs(norm(camera.frame.forward) - 1.0), abs(norm(camera.frame.axis_up) - 1.0))
+      if turned < 1.0e-9: inc drive.count_motor_held
+      let (handle, session) = (panel.session.get.handle.get, panel.session)
+      panel.session.get.coefficients[b] = number
+      panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
+      let
+        geometry = scene.geometryAt(handle)
+        is_held =
+          if number.classify == fcInf: not geometry.isFinite and geometry.classify.isNone
+          else:
+            geometry.isFinite and
+              (geometry.classify.isNone or
+               geometry.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST)
+      if is_held: inc drive.count_object_held
+      discard panel.stepHistory(scene, camera, HISTORY_DESKTOP, is_undo = true)
+      panel.session = session
   camera = camera_before
   drive.is_run = true
 
@@ -3496,6 +3539,7 @@ proc driveLoad(
   now: float
 ) =
   ## Stand up pick, edit and step of undo, load no file, then load scene, for `--drive-load`.
+  ##   Before them, save scene and image into folder that does not stand.
   ##   Through panel's own `openScene`, as menu's button does: menu takes path from field.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   if count_drawn != frame_first: return
@@ -3503,8 +3547,19 @@ proc driveLoad(
   let
     directory = getTempDir() / "visualiser_drive_load_" & "é".repeat(100)
     path = directory / "visualiser_drive_load.pgascene"
+    path_unwritten = getTempDir() / "visualiser_drive_absent" / "a"
   createDir directory
   defer: removeDir directory
+  toChars(path_unwritten, panel.path_scene)
+  panel.storeScene(scene, now)
+  drive.messages_unwritten[0] = panel.message.toText
+  let message = fileUnwrittenMessage(LANGUAGE_WINDOW, path_unwritten)
+  drive.messages_unwritten[1] = exportFrame(path_unwritten).report
+  drive.are_told = [
+    # Panel cuts path at its end, so its words alone are read there.
+    drive.messages_unwritten[0].startsWith(message[0..<message.find('`')]),
+    drive.messages_unwritten[1] == message,
+  ]
   toChars(path, panel.path_scene)
   panel.storeScene(scene, now)
   let handle = scene.addObject(Position().toMultivector, "added", Ink.Rose, now)
@@ -3919,7 +3974,7 @@ proc keepAlike(
       $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
     )
     drive.stops.setLen(0)
-    discard exportFrame(directory / "window" / step.text & ".png")
+    discard exportFrameOrQuit(directory / "window" / step.text & ".png")
   # Wait for camera to arrive, but where script asks to see it under way.
   let is_carried = drive.frames_act == FRAMES_ACT_ALIKE and
     panel.tween_camera.goal.isSome and not panel.tween_camera.is_arrived
@@ -4648,6 +4703,15 @@ proc verdictDriven(
           fields_drive.radius_saved == some(RADIUS_OBJECT_LEAST),
       &"{RADII_FIELDS_DRIVEN} read {fields_drive.radii}, and 0 saves {fields_drive.radius_saved}",
     )
+    const count_numbers_driven = len(NUMBERS_FIELDS_DRIVEN) * (ord(Basis.high) + 1)
+    report(
+      "a huge number in any coefficient leaves the camera standing, and the object in range " &
+        "or marked as no number",
+      fields_drive.count_motor_held == count_numbers_driven and
+          fields_drive.count_object_held == count_numbers_driven,
+      &"camera at {fields_drive.count_motor_held} and object at " &
+        &"{fields_drive.count_object_held} of {count_numbers_driven} numbers typed",
+    )
   if options.is_hover_driven:
     # Check hover follows ease under still pointer, and drops for whole of held key's move.
     #   Page's `acts.ts` holds same sequence.
@@ -5003,6 +5067,11 @@ proc verdictDriven(
       "a loaded scene starts afresh: no pick, no edit and nothing to undo, as on the page",
       load_drive.is_afresh,
       &"afresh {load_drive.is_afresh}, `{load_drive.message_loaded}`",
+    )
+    report(
+      "a scene and an image that cannot be written say so, and the program goes on",
+      load_drive.are_told == [true, true],
+      &"{load_drive.messages_unwritten}",
     )
   if options.is_acts_driven:
     report(
@@ -5414,7 +5483,9 @@ proc runInteractive(
 
     if panel.is_export_requested:
       panel.is_export_requested = false
-      let report = exportFrame(panel.path_export.toText)
+      let
+        path = panel.path_export.toText
+        report = if is_final: exportFrameOrQuit(path) else: exportFrame(path).report
       panel.say(report, now)
       echo report
 
@@ -5562,7 +5633,7 @@ proc runStoryboard(
         captureGif(now_settled)
 
       for _ in 1..FRAMES_SETTLE: discard renderAt(now_settled)
-      echo exportFrame(directory / (stem & ".png"))
+      echo exportFrameOrQuit(directory / (stem & ".png"))
       sdl3.glSwapWindow(window)
 
   scene.restoreFrom initScene()
@@ -5619,7 +5690,7 @@ proc runStoryboard(
     path_gif = directory / "storyboard.gif"
     frame_size_gif = dims_gif[0] * dims_gif[1] * 3
   ARENA_SCRATCH_EXPORT.reset()
-  writeGif(
+  let is_saved = writeGif(
     ARENA_SCRATCH_EXPORT,
     path_gif,
     dims_gif[0],
@@ -5628,6 +5699,7 @@ proc runStoryboard(
     count_frames_gif,
     CENTISECONDS_GIF_DELAY,
   )
+  if not is_saved: quit fileUnwrittenMessage(LANGUAGE_WINDOW, path_gif)
   echo &"Wrote {count_frames_gif} frames to `{path_gif}`."
   echo &"Wrote {len(STEPS) + 1} frames to `{directory}`."
 
