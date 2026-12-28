@@ -706,7 +706,6 @@ static float drawLine(ImDrawList* list, int face_wanted, float size, float spaci
   return width;
 }
 
-// Write one line from `x`, its letters standing on `baseline`.
 // Log letters of one line without blanks that nobody sees, as page's log has them.
 //   Field shows blanks inside its text, each of them, so its log keeps those (`is_field`).
 static void keepLetters(const char* text, const char* end, bool is_upper, bool is_field) {
@@ -719,6 +718,7 @@ static void keepLetters(const char* text, const char* end, bool is_upper, bool i
   look_kept.append("\n");
 }
 
+// Write one line from `x`, its letters standing on `baseline`.
 void guiLineWrite(int face_wanted, float size, float spacing, bool is_upper, float x,
                   float baseline, const float* rgba, float alpha, const char* text, int count) {
   const Face& face = faceOf(face_wanted);
@@ -1857,10 +1857,14 @@ static void keepField(int face_wanted, float size, float x, float y, float pad_x
 // Keep caret and what is marked where Enter finds them, as browser does.
 //   Dear ImGui leaves field on Enter, takes it up again frame later, and marks all of its text.
 //   Called before field is edited, then after it; answers whether Enter came one frame ago.
+//   Places are bytes of one field: `is_caret_own` says that field being laid out had keyboard as
+//     frame began, so they are its own.
 static int caret_from = 0, caret_until = 0;
+static bool is_caret_own = false;
 static bool noteCaret(ImGuiID id) {
   const ImGuiInputTextState* state = ImGui::GetInputTextState(id);
-  if (state != nullptr && ImGui::GetActiveID() == id) {
+  is_caret_own = state != nullptr && ImGui::GetActiveID() == id;
+  if (is_caret_own) {
     caret_until = state->GetCursorPos();
     caret_from = !state->HasSelection() ? caret_until
       : state->GetSelectionStart() == caret_until ? state->GetSelectionEnd()
@@ -1875,7 +1879,7 @@ static void keepCaret(ImGuiID id, bool was_entered) {
 }
 
 // Rules of `typing.nim`, which `controls.nim` hands over: words, and steps that undo takes back.
-//   `gui.nim` defines `BYTES_TYPED`, so each text here has room for what that module writes.
+//   `gui.nim` defines `BYTES_TYPED`, and `panel.nim` holds that longest name fits it.
 extern "C" void typedNote(ImGuiID field, const char* before, int start_before, int caret_before,
                           const char* text, int start, int caret, int edit);
 extern "C" void typedClose();
@@ -1888,6 +1892,8 @@ extern "C" void typedPiece(const char* text, int place, int is_pressed, int* fir
 
 // Hold keys that text field answers by rules of browser, from their events until it is laid out.
 //   Order is that of `typing.Stroke`.
+//   Cost: letters of same frame go before them all, and undo waits for end of frame. So slow frame
+//     that took `ctrl+Left` and then letter puts letter first.
 enum StrokeKind {
   STROKE_WORD_LEFT, STROKE_WORD_RIGHT, STROKE_ERASE_LEFT, STROKE_ERASE_RIGHT, STROKE_TEXT_START,
   STROKE_TEXT_END
@@ -1900,7 +1906,7 @@ static bool isNumberTyped();
 
 // Keep key that Dear ImGui answers otherwise than browser, and tell whether it was one.
 //   Under alt, keys type letters or belong to system. macOS moves by words with other keys, which
-//     Dear ImGui knows, so words stay with it there.
+//     Dear ImGui knows, so words stay with it there. Its command key is nothing to field elsewhere.
 static bool keepStroke(const SDL_Event* event) {
   const ImGuiContext& g = *ImGui::GetCurrentContext();
   if (event->type != SDL_EVENT_KEY_DOWN || !g.IO.WantTextInput || guiIsPopupOpen()) return false;
@@ -1909,7 +1915,9 @@ static bool keepStroke(const SDL_Event* event) {
   const SDL_Keycode key = event->key.key;
   const bool is_marking = (held & SDL_KMOD_SHIFT) != 0;
   int kind = -1;
-  if ((held & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) != 0) {
+  const SDL_Keymod commanding =
+    g.IO.ConfigMacOSXBehaviors ? SDL_KMOD_CTRL | SDL_KMOD_GUI : SDL_KMOD_CTRL;
+  if ((held & commanding) != 0) {
     if (key == SDLK_Z || key == SDLK_Y) {
       steps_typed += key == SDLK_Y || is_marking ? -1 : 1;
       return true;
@@ -2014,6 +2022,7 @@ static void readMarks(const ImGuiInputTextState* state, int* start, int* caret) 
 //   Browser forgets steps of field that its page writes to, as after Escape and after step of
 //     number: `is_written` says so, and `typedMeet` finds it on next frame.
 //   It ends run of letters as page changes, which search does at each: `is_lone` says so.
+static bool is_text_moved = false;  // Text changed since pointer was pressed in it.
 static bool followKeys(ImGuiID id, const char* before, char* text, bool is_written, bool is_lone) {
   const ImGuiContext& g = *ImGui::GetCurrentContext();
   ImGuiInputTextState* state = ImGui::GetInputTextState(id);
@@ -2037,6 +2046,13 @@ static bool followKeys(ImGuiID id, const char* before, char* text, bool is_writt
     state->ReloadUserBufAndKeepSelection();
     state->CursorAnimReset();
   }
+  if (is_changed) {
+    // Give state new text now: field that loses keyboard before next frame writes back state's.
+    is_text_moved = true;
+    state->TextLen = (int)std::strlen(text);
+    state->TextA.resize(ImMax(state->TextA.Size, state->TextLen + 1));
+    std::memcpy(state->TextA.Data, text, state->TextLen + 1);
+  }
   strokes_count = 0;
   if (is_lone) typedClose();
   return is_changed;
@@ -2045,13 +2061,12 @@ static bool followKeys(ImGuiID id, const char* before, char* text, bool is_writt
 // Hold where letters of field are drawn, and by which font face, for pointer to find them.
 struct Letters { int face_wanted; float size, left, top; };
 
-// Find gap between letters that pointer is nearest to, by byte.
+// Find gap between letters that point is nearest to, by byte.
 //   Dear ImGui finds it by its own widths (`pushField`): 5 pixels off at end of longest name.
-//   Above letters it is start of text, and under them its end, wherever along pointer stands.
-static int placePointed(const Letters& letters, const char* text) {
-  const ImVec2 at_pointer = ImGui::GetIO().MousePos;
-  if (at_pointer.y < letters.top) return 0;
-  if (at_pointer.y >= letters.top + heightOf(letters.face_wanted, letters.size))
+//   Above letters it is start of text, and under them its end, wherever along point stands.
+static int placeAt(ImVec2 point, const Letters& letters, const char* text) {
+  if (point.y < letters.top) return 0;
+  if (point.y >= letters.top + heightOf(letters.face_wanted, letters.size))
     return (int)std::strlen(text);
   int place = 0;
   float reach = 0.0f;
@@ -2060,11 +2075,15 @@ static int placePointed(const Letters& letters, const char* text) {
     at += ImTextCharFromUtf8(&letter, at, nullptr);
     const float next = walkLetters(faceOf(letters.face_wanted), letters.size, 0.0f, false, true,
                                    text, at, [](const ImFontGlyph*, float, float, ImFontBaked*) {});
-    if (at_pointer.x - letters.left < 0.5f * (reach + next)) break;
+    if (point.x - letters.left < 0.5f * (reach + next)) break;
     reach = next;
     place = (int)(at - text);
   }
   return place;
+}
+
+static int placePointed(const Letters& letters, const char* text) {
+  return placeAt(ImGui::GetIO().MousePos, letters, text);
 }
 
 // Answer press of right or middle button as browser does: field takes keyboard, and caret goes
@@ -2093,11 +2112,16 @@ static void pressAside(ImGuiID id, const Letters& letters, const char* text) {
 
 // Mark letters by pointer, as browser does: second press takes word, and drag then goes by words.
 //   Dear ImGui parts words elsewhere. Runs while button is down alone.
-static void markByPointer(ImGuiID id, const Letters& letters, const char* text) {
+//   Marks begin where field holds that they do, read anew at each move: keys change text and marks
+//     while button is down, and place kept from press could then fall inside letter.
+//     Where they leave caret elsewhere than press fell, caret follows pointer and marks nothing.
+static void markByPointer(ImGuiID id, const Letters& letters, const char* before,
+                          const char* text) {
   static int first_pressed = 0, last_pressed = 0;
   static bool is_marking = false, is_by_word = false;
   const ImGuiIO& io = ImGui::GetIO();
   ImGuiInputTextState* state = ImGui::GetInputTextState(id);
+  if (std::strcmp(before, text) != 0) is_text_moved = true;
   if (!io.MouseDown[0]) is_marking = false;
   if (!io.MouseDown[0] || state == nullptr || ImGui::GetActiveID() != id) return;
   const bool is_pressed = io.MouseClicked[0] && ImGui::IsItemHovered(HOVERED_ALWAYS);
@@ -2108,18 +2132,26 @@ static void markByPointer(ImGuiID id, const Letters& letters, const char* text) 
   if (is_pressed) {
     const int count = io.MouseClickedCount[0];
     is_marking = true;
+    is_text_moved = false;
     is_by_word = count == 2 && !io.KeyShift;
-    first_pressed = io.KeyShift ? caret_from : place;
+    // Mark on under shift from where marks of field began. Field that had no keyboard has none,
+    //   and its caret goes to start, as in browser.
+    first = io.KeyShift ? (is_caret_own ? caret_from : 0) : place;
+    if (io.KeyShift && !is_caret_own) place = 0;
     if (is_by_word) typedPiece(text, place, 1, &first_pressed, &last_pressed);
     else if (count > 2)
-      first_pressed = 0, place = (int)std::strlen(text), is_marking = false, is_text_held = true;
-    state->SetSelection(first_pressed, is_by_word ? last_pressed : place);
-  } else if (is_by_word) {
+      first = 0, place = (int)std::strlen(text), is_marking = false, is_text_held = true;
+    if (is_by_word) state->SetSelection(first_pressed, last_pressed);
+    else state->SetSelection(first, place);
+  } else if (is_by_word && !is_text_moved) {
     typedPiece(text, place, 0, &first, &last);
     if (place >= first_pressed) state->SetSelection(first_pressed, ImMax(last, last_pressed));
     else state->SetSelection(last_pressed, first);
-  } else {
-    state->SetSelection(first_pressed, place);
+  } else if (std::strcmp(before, text) == 0) {
+    // Read marks as frame found them, since Dear ImGui has dragged its own by now.
+    const bool is_begun =
+      caret_from != caret_until || caret_from == placeAt(io.MouseClickedPos[0], letters, text);
+    state->SetSelection(is_begun ? caret_from : place, place);
   }
 }
 
@@ -2169,7 +2201,7 @@ bool guiFieldText(const char* id, float x, float y, float width, float height, i
   keepCaret(ImGui::GetItemID(), was_entered);
   markReturned(id_field);
   const Letters letters = lettersOf(id_field, face_wanted, size, x, y, pad_x, pad_y);
-  markByPointer(id_field, letters, buffer);
+  markByPointer(id_field, letters, before, buffer);
   pressAside(id_field, letters, buffer);
   is_changed |= followKeys(id_field, before, buffer, false, is_search);
   leaveQuietly();
@@ -2370,7 +2402,7 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     keepCaret(id, was_entered);
     markReturned(id);
     const Letters letters = lettersOf(id, face_wanted, size, x, y, pad_x, pad_y);
-    markByPointer(id, letters, number_text);
+    markByPointer(id, letters, before, number_text);
     pressAside(id, letters, number_text);
     is_edited |= followKeys(id, before, number_text, is_number_stepped, false);
     leaveQuietly();

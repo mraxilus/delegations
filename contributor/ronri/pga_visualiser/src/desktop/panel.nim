@@ -44,7 +44,7 @@ import std/[math, options, sequtils, strformat]
 
 import pga
 import tallier
-import ./[controls, dialog, gui, sampler, speech]
+import ./[controls, dialog, gui, sampler, speech, typing]
 import ../pga_visualiser/[
   boundary, camera, exceedance, format, framing, help, history, interaction, look, mesh, message,
   orrery, picking, ramp, scene, selection, share, tessellate, timings, wording,
@@ -211,6 +211,10 @@ proc heightRowLeast*(): float =
 
 
 #[ Type Definitions ]#
+
+static:
+  doAssert LABEL_MAX <= BYTES_TYPED,
+    &"Undo must hold whole name; got `{LABEL_MAX}` bytes over `{BYTES_TYPED}`."
 
 type  #  Define staged edit session, resolved object row, and panel's state between frames.
   Section* {.pure.} = enum  ## Define sections of drawer, in order they stand in.

@@ -18,7 +18,7 @@
 ##   Read in source of Chromium on 2026-12-28, and never run here, since each run was on Linux:
 ##     `ShouldSkipSpaceWhenMovingRight` of `editing_behavior.h`;
 ##     `selectTrailingWhitespaceEnabled` of `settings.json5`.
-## Browser parts Chinese, Japanese and Thai by dictionary, and Latin from kana by script.
+## Browser parts Chinese, Japanese and Thai by dictionary, and letters of two scripts from another.
 ##   Here run of any letters is one word. Cost: those names step in longer strides than on page.
 ##   Space of no width is sign here, and one letter of equations takes blank before it there.
 ##
@@ -36,7 +36,7 @@ const
   BYTES_TYPED* = 64  ## Hold text of field and its closing zero; longest field takes 64.
   STEPS_TYPED* {.define: "visualiser.steps_typed".} = 100
     ## Keep this many steps, about as many as Dear ImGui keeps (99); oldest goes first.
-    ##   Cost: 15 kB. Browser keeps 1000.
+    ##   Cost: 17 kB. Browser keeps 1000.
 
 static: doAssert STEPS_TYPED >= 1, &"Undo must keep one step; got `{STEPS_TYPED}`."
 
@@ -190,7 +190,8 @@ func stopAfter*(text: openArray[char]; place: int; as_windows = false): int =
 
 func toTyped*(text: openArray[char]; start, caret: int): Typed =
   ## Take text of field, with what is marked in it.
-  ##   Text past `BYTES_TYPED` is cut; no field takes one, which `controls.nim` holds.
+  ##   Text past `BYTES_TYPED` is cut; no field takes one: `panel.nim` checks name as it builds,
+  ##     and shim gives number 64 bytes.
   var length = 0
   while length < min(len(text), BYTES_TYPED - 1) and text[length] != '\0':
     result.text[length] = text[length]
