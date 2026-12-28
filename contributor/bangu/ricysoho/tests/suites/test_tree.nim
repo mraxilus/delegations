@@ -252,7 +252,7 @@ suite "Internal: Tree drawn from NIF":
           check line.faults == parts[k].toHtmlFaults(Language.English)
           for w in 0 ..< line.words.len:
             let html = parts[k].toHtmlWords(text, bounds[k], w .. w)
-            check htmls.mgetOrPut($line.words[w], html) == html  # `toMark`
+            check htmls.mgetOrPut($line.words[w], html) == html  # `toLineDrawn`
             inc words
     check words >= COUNT_DESCRIBED_LEAST and htmls.len < words
 
@@ -276,8 +276,13 @@ suite "Internal: Tree drawn from NIF":
             bars = parts[k].layers.bars.filterIt(w in it.first .. it.last)
             rows = bars.foldl(max(a, b.height + 1), 0)
           check (html.count("class=\"col") == 1) == is_joined  # `toHtmlWords`
-          check html.count("var(--h") == ord(rows > 0)  # `toPadding`
-          check rows == 0 or "var(--h" & $rows & "," in html  # `countRows`
+          let
+            height = "var(--h" & $rows & "," & $(rows * HEIGHT_BARE) & "px)"
+            room =
+              if "tk wide" in html: (if rows == 0: "0px" else: height)
+              elif rows == 0: "var(--gl)"
+              else: "calc(var(--gl) + " & height & ")"
+          check html.count("--pb:" & room & "\"") == 1  # `toPadding`
           if is_joined: inc count_joined else: inc count_apart
           if rows == 0: inc count_bare
     checkpoint $(count_joined, count_apart, count_bare)
@@ -626,10 +631,17 @@ suite "Internal: Tree drawn from NIF":
         let shapes = html.split("<g ")[1 .. ^1]
         var titles: seq[string]
         for shape in shapes:
-          let title = shape.between("<title>", "</title>")
+          let
+            title = shape.between("<title>", "</title>")
+            path = shape.between("<path d=\"M", "\"/>")
+            category = bars[(0 ..< bars.len).toSeq.filterIt(bars[it].titled == title)[0]].category
           titles.add title
+          check shape.startsWith("class=\"" & CLASS_MARK[category] & "\" style=\"--k:" &
+            HUE_CATEGORY[category] & "\">")
+          check shape.count("<path class=\"whole\" d=\"M" & path & "\"/>") ==
+            ord(CLASS_MARK[category] in ["dash", "dot"])  # `MARKS_PARTED`
           var
-            strokes = shape.between("<path d=\"M", "\"/>").split('M')
+            strokes = path.split('M')
             texts = shape.split("<text ")[1 .. ^1]
           for bar in 0 ..< bars.len:
             if bars[bar].titled != title: continue
@@ -641,10 +653,13 @@ suite "Internal: Tree drawn from NIF":
               let
                 ends = strokes[0].split({' ', 'H'}).mapIt(it.parseFloat)
                 width = if labels[bar] == w: widths[bars[bar].category] else: 0.0
+                inset = if w == bars[bar].first: 1.0 else: 0.0
+                outset = if last == bars[bar].last: -1.0 else: OVERHANG_BAR
                 y = ends[1] - columns[w].top
-              check ends[0] - columns[w].left - width in 1.0 .. 3.0  # `INSET_BAR`
-              if last == bars[bar].last: check columns[last].right - ends[2] in 1.0 .. 3.0
-              else: check ends[2] - columns[last].right in 3.0 .. 6.0  # `OVERHANG_BAR`
+
+              # le cukla fanmo be pa linji cu ganra `1.5px`
+              check abs(ends[0] - 1.5 - columns[w].left - inset - width) < 0.06  # `INSET_BAR`
+              check abs(ends[2] + 1.5 - columns[last].right - outset) < 0.06  # `OVERHANG_BAR`
               check ends[2] >= ends[0]
               check y > float(heights[bars[bar].height]) + 2
               check y < float(heights[bars[bar].height+1]) - 2  # `heights`
