@@ -209,7 +209,9 @@ type  # lo klesi pe lo cmene .e lo batke
 
 
 const  # ro cmene .e ro batke
-  TOLERANCE_CELL = 12.0  ## le traji barda nu frica fi lo gapru be re dacti pe pa linji to `px` toi
+  TOLERANCE_CELL = 12.0
+    ## le traji barda nu frica fi lo gapru be re dacti pe pa linji to `px` toi
+    ##   .i ri mleca le xadba be le ni re linji be lo batke cu darno po'u `38 px`
   CAPTIONS*: array[Caption, array[Language, string]] = [
     ["Lojban editor", "ciska bau la .lojban."],
     ["Menu", "cuxna"],
@@ -288,9 +290,9 @@ const  # ro cmene .e ro batke
     ["keep this text", "ralte le se ciska"],
     ["Keys, colours and sources", "lo batke .e lo skari .e lo krasi"],
     ["Copied", "se fukpi"],
+    ["The browser refused the copy", "le samtci na curmi lo nu fukpi"],
     ["Kept in this browser", "le samtci cu ralte le se ciska"],
     ["The menu keeps each sample", "le liste cu ralte ro mupli"],
-    ["The browser refused the copy", "le samtci na curmi lo nu fukpi"],
     ["This browser keeps no text", "le samtci na ralte le se ciska"],
     ["Nothing to keep yet", "le se ciska cu kunti"],
     ["addressee", "le se tavla"],
@@ -361,12 +363,20 @@ const  # ro cmene .e ro batke
   ]
     ## le cmene be ro girzu be lo valsi ta'i re bangu
     ##   .i lo jbocme cu du le cmene pe lo skari pe le papri
-  EXAMPLES_MOST = 5  ## lo klani be lo cmavo poi `examples` cu ciska ke'a
+  EXAMPLES_MOST = 5
+    ## lo klani be lo cmavo poi `examples` cu ciska ke'a
+    ##   .i le fanmo cu cusku lo du'u lo drata cu zasti
+    ##   .i na se merli
   LINE_DEEP* = "du'e gensu'a"
     ## le krinu pe pa srera poi no valsi cu ka'e cikre ke'a ne'i le linji pe le gerna to `Depth` pe
     ##     `RefusalText` toi
-  FOUND_MOST* = 5  ## lo klani be lo stuzi be pa valsi ne'i le se ciska poi le liste cu jarco ke'a
-  WORDS_FOUND_MOST* = 8  ## lo traji klani be lo valsi pe le liste poi le se sisku cu facki ke'a
+  FOUND_MOST* = 5
+    ## lo klani be lo stuzi be pa valsi ne'i le se ciska poi le liste cu jarco ke'a
+    ##   .i ro linji cu clani `36 px`
+    ##   .i se ki'u bo ti jo'u `WORDS_FOUND_MOST` cu clani `468 px` gi'e mapti pa canko poi clani
+    ##       `800 px`
+  WORDS_FOUND_MOST* = 8
+    ## lo traji klani be lo valsi pe le liste poi le se sisku cu facki ke'a to `FOUND_MOST` toi
   PAUSE_OPEN* = 1500
     ## lo ni le papri cu denpa ta'i lo milsnidu pu lo nu jarco pa jufra poi na mulno
     ##   .i le cimoi pixra pe le pixra be le papri cu cusku lo milsnidu be li 1500
@@ -377,7 +387,7 @@ const  # ro cmene .e ro batke
   SHARE_KEYBOARD* = 0.85
     ## pa ni clani poi mleca le vi pagbu be le traji cu cusku lo nu pa jbobatke cu kalri
     ##   .i na se merli
-  REVEAL_TOP = 72.0
+  REVEAL_TOP* = 72.0
     ## lo ni le valsi cu dizlo le gapru be le papri ba lo nu le papri cu muvdu to `px` toi
     ##   .i ro le ci namcu pe `REVEAL` cu krasi `reveal()` pe `Main.dc.html` pe le pixra be le papri
   REVEAL_TOP_LEAST* = 64.0

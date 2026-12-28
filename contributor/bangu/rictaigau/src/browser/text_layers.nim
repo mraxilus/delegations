@@ -75,13 +75,22 @@ const  # lo stodi pe le papri
     ##   .i se ki'u bo le romoi valsi cu ponse pa `ms` pu le traji pe pa nu gunka
   NAMES_LANGUAGE: array[Language, string] = ["English", "la .lojban."]
     ## le cmene be ro bangu ta'i ri
-  ROW = 7.0  ## lo ni gapru be pa pagbu be lo linji ca lo nu surla to `px` toi
-  ROW_OPEN = 14.0  ## lo ni gapru be pa pagbu be lo linji ca lo nu pa cmene cu zvati ke'a
-  GAP_SIDE = 12.0  ## le traji cmalu ni pa valsi poi se cuxna cu darno le mlana to `px` toi
+  ROW = 7.0
+    ## lo ni gapru be pa pagbu be lo linji ca lo nu surla to `px` toi
+    ##   .i ri vasru pa linji poi clani `3 px` ku'o .e pa kunti be li 2 bei le gapru .e le dizlo
+  ROW_OPEN = 14.0
+    ## lo ni gapru be pa pagbu be lo linji ca lo nu pa cmene cu zvati ke'a
+    ##   .i ri zmadu le ni clani be le linji be pa cmene be'o po'u `13 px`
+  GAP_SIDE = 12.0
+    ## le traji cmalu ni pa valsi poi se cuxna cu darno le mlana to `px` toi
+    ##   .i ri mleca le kunti korbi be le papri be'o po'u `16 px`
+    ##   .i se ki'u bo pa valsi poi cfari pa linji cu muvdu no da
   TIME_HELD = 500.0
     ## lo temci poi le papri cu jgari le linji pe le korbi ba pa nu pixra to `ms` .e `#1489D5 c` toi
     ##   .i ri zmadu le temci be lo nu pixra lo pagbu poi jibni
-  GAP = 3.0  ## lo ni jbini be pa cmene .e le linji poi lidne ke'a to `px` toi
+  GAP = 3.0
+    ## lo ni jbini be pa cmene .e le linji poi lidne ke'a to `px` toi
+    ##   .i ri du le ni clani be pa linji
   LABELS_APART = 10.0
     ## lo ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
     ##   .i le ni jbini cu zmadu le ni jbini be re valsi pe pa cmene
@@ -95,6 +104,7 @@ const  # lo stodi pe le papri
     ##   .i pa pagbu poi cmalu cu ponse su'o pa sferi poi ro ke'a cu zvati le pagbu
     ##   .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
     ##   .i se ki'u bo le sferi cu simsa lo nu le linji cu ranji
+    ##   .i ri ci mei ki'u lo nu `MARK_MORE` cu ci mei ji'a
   PITCH_DOT = 5.0
     ## lo ni jbini be le midju be re sferi pe `DOTS` to `px` toi
     ##   .i le kunti pagbu be re sferi cu du lo kunti pagbu be le sferi .e le linji
@@ -119,7 +129,10 @@ const  # lo stodi pe le papri
     ##       to se merli ne'i `headless Chromium` de'i `2026-12-28` toi
   SCREENS_WIDENED = 1.5
     ## le ni le se viska cu banro ca lo nu le mlana cu ganlo to `sided` toi
-  SCREENS_KEPT* = 4
+    ##   .i pa papri poi ganra `1200 px` cu cirko `400 px` ze'a lo nu le mlana cu kalri
+    ##   .i pa fonxa cu ka'e cirko le xadba
+    ##   .i ca la'e di'u `viewFilled` cu pixra ro drata pagbu poi se viska
+  SCREENS_KEPT* = 2 * SCREENS_LOADED
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
     ##   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
@@ -129,27 +142,43 @@ const  # lo stodi pe le papri
     ##   .i ki'u bo le skami cu jitro ro dacti poi fendi ri ca ro pixra
     ##   .i pa nu tcidu cu fendi pa pagbu lo pagbu gi'e na galfi le klani be lo valsi
     ##   .i ki'u bo pa nu tcidu cu fendi no girzu to `chunkSplit` toi
+    ##   .i le selfi'i pe `Alice` cu vasru 33106 valsi
+    ##   .i se ki'u bo le skami cu jitro ji'i 70 girzu po'o
     ##   .i ca lo nu ro pagbu be le selfi'i cu fendi ri kei le jitro cu temci `8.1 ms` ca pa pixra
     ##   .i ca lo nu ro girzu cu fendi ri kei pa nu muvdu le papri cu temci no pixra poi zmadu
     ##       `8.33 ms`
     ##   .i la'e di'u cu se merli ne'i `headless Chromium` de'i `2026-12-18`
-  PAUSE_PART = 50
+  SLICE_READ = 50
+    ## lo temci poi le gunka cu tcidu ke'a pu lo nu ri curmi lo notci pe le papri to `ms` toi
+    ##   .i le gunka cu ka'e cfari lo cnino nu tcidu ca lo nu le papri cu cpedu
+    ##   .i lo prenu na zgana pa nu denpa poi mleca `100 ms`
+    ##       to se morji fi `Nielsen 1993` gi'e na se cipra toi
+    ##   .i ti cu xadba la'e di'u
+    ##   .i se ki'u bo le papri cu cpacu le drata xadba
+  PAUSE_PART = SLICE_READ
     ## lo traji cmalu temci poi le gunka cu denpa ke'a pu lo nu benji pa cnino pagbu be lo se spuda
     ##   .i le temci cu cfari ca lo nu le papri cu pixra le romoi pagbu to `ms` .e `#1430` toi
+    ##   .i ki'u bo le gunka cu catlu lo cumki be lo nu benji pa roi ca ro `SLICE_READ`
   RATIO_READ_PART = 9.0
     ## lo frinu be le temci be lo nu tcidu bei le temci be lo nu zbasu pa pagbu to `#1430` toi
     ##   .i pa pagbu cu vasru lo ju'agri poi le papri na pu te benji ke'a po'o
     ##       to `posted` toi
     ##   .i se ki'u bo le temci be lo nu zbasu pa pagbu cu zenba ta'i le klani be lo cnino
     ##       ju'agri po'o
+    ##   .i ti cu curmi lo nu ro nu zbasu cu cpacu su'e `10 %` le temci be le gunka
   LENGTH_PART_MOST* = 8000
     ## le traji klani be ro ju'agri pe pa pagbu be lo se spuda ta'i `UTF-16` to `#1457D4 a` toi
     ##   .i pa pagbu cu ka'e zmadu ri ta'i pa ju'agri po'o
     ##   .i ki'u bo pa se spuda poi le gunka cu tcidu ro ju'agri pe ke'a ta'i le vreji cu rinka
     ##       no nu le papri cu denpa
+    ##   .i le midju temci be lo nu pixra pa pagbu pe `Alice` cu du `35 ms`
+    ##       to se merli ne'i `headless Chromium` de'i `2026-12-18` toi
   PARAGRAPHS_SPARE = 64
     ## le klani be lo ju'agri poi le gunka ca'o ralte ke'a ba lo nu ri cliva le selci'a
     ##     to `heldPruned` toi
+    ##   .i pa nu xruti le pu selci'a cu tcidu no ju'agri za'u re'u va'o lo nu so'u ju'agri cu cenba
+    ##   .i na se merli
+    ##   .i le se jdima be pa barda namcu cu du lo vanbi be le gunka po'o
   LENGTH_WHOLE_MOST* = 1100
     ## le traji klani be lo bivjetka be pa ju'agri poi le gunka cu tcidu ke'a ta'i lo mulno
     ##     to `#1489` toi
@@ -165,9 +194,14 @@ const  # lo stodi pe le papri
   TREES_MOST = 8
     ## le klani be lo ju'agri poi le papri cu ralte le selpu'i be le tricu be ke'a ba lo nu ri
     ##     cliva le se viska to `treesAsked` toi
+    ##   .i 8 tricu poi cnano lo ka clani cu clani `8 * HEIGHT_TREE` po'u ji'i ze se viska
+    ##   .i se ki'u bo pa nu xruti cu denpa no da
   LINES_GROUP = 8
     ## le klani be lo linji be fi `NIF` pe pa girzu to `linesPlaced` toi
     ##   .i le samtci cu jitro ro girzu ca ro pixra
+    ##   .i pa girzu cu clani su'o `144 px` gi'e mleca le se viska
+    ##   .i `Alice` cu vasru 856 ju'agri
+    ##   .i se ki'u bo le samtci cu jitro 107 girzu
   LETTERS_HEADER = max(HEADER.splitLines.mapIt(it.len))
     ## le ni clani be le traji clani linji be le minde poi krasi le selci'a be fi `NIF`
     ##   .i le ni ganra be le minde cu jdice le ni ganra be pa lerfu to `linesNear` toi
@@ -176,28 +210,34 @@ const  # lo stodi pe le papri
     ##   .i pa linji poi zmadu cu temci su'o `1 ms` le nu ganra
   SLICES_LINE = 128
     ## le klani be lo pagbu be pa linji poi zmadu `LETTERS_LINE_MOST` to `lineDrawn` toi
-  WIDTHS_KEPT = 4.0
+    ##   .i pa pagbu be le traji cmalu linji poi se fendi cu vasru lo 128 lerfu
+  WIDTHS_KEPT = float(SCREENS_KEPT)
     ## le klani be lo ni ganra be le se viska be'o poi pa pagbu be pa linji cu stali lo nu se ganra
     ##     ne'i ke'a to `slicesNear` toi
-  LENGTH_PIECES = 4000
+  LENGTH_PIECES = LENGTH_PART_MOST div 2
     ## le klani be lo bivjetka be lo ju'agri poi le papri cu cpedu le ni barda .a le linji be ke'a
     ##     ca pa nu cpedu to `piecesAsked` toi
+    ##   .i ri du le xadba be `LENGTH_PART_MOST`
+    ##   .i ki'u bo le papri cu cpedu ca lo nu le prenu cu denpa
+    ##   .i na se merli
   FIGURES_MOST = 16
     ## le traji klani be lo ju'agri poi le gunka cu ralte ro selpu'i be le tricu be ke'a
     ##     to `figurePlaced` toi
     ##   .i le namcu cu zmadu le klani be lo ju'agri poi le papri cu jarco ke'a ca pa nu pixra
-  SENTENCES_SPARE = 256
+  SENTENCES_SPARE = 4 * PARAGRAPHS_SPARE
     ## le klani be lo jufra poi le gunka ca'o ralte ke'a ba lo nu ri cliva le selci'a
     ##     to `sentencesPruned` toi
-  SLICE_READ = 50
-    ## lo temci poi le gunka cu tcidu ke'a pu lo nu ri curmi lo notci pe le papri to `ms` toi
-    ##   .i le gunka cu ka'e cfari lo cnino nu tcidu ca lo nu le papri cu cpedu
-  SLICE_WAIT = 8
+    ##   .i pa ju'agri cu vasru so'u jufra
+    ##   .i na se merli
+  SLICE_WAIT = int(1000.0 / RATE_LEAST)
     ## lo temci poi le gunka cu denpa ke'a pu lo nu catlu lo du'u ri ka'e benji pa pagbu to `ms` toi
     ##   .i ri cmalu ki'u lo nu ro ju'agri cu ca se tcidu
+    ##   .i ri du le temci be pa pixra ki'u lo nu le papri cu pixra pa roi po'o ca pa pixra
   PAUSE* = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
+    ##   .i ri zmadu le temci poi jbini re lerfu ca lo nu pa prenu cu ciska
+    ##   .i na se merli
   NAME_NONE = ""
     ## le cmene be lo stuzi poi ponse no cmene ne'i le se tcidu poi le gunka cu benji ke'a
     ##   .i le gunka na ka'e benji `Option` le papri
@@ -1139,6 +1179,9 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ##   .i ca ri le papri cu cuxna no stuzi be lo nu ciska
     ##   .i ki'u bo pa fonxa cu mipri xadba le se viska ca lo nu pa stuzi be lo nu ciska cu se cuxna
   IS_ONLY_NEW = false  ## le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a cu mipri
+  IS_GLOSS_LENT = false
+    ## `onlyNewFlipped` pu jarco le glico valsi gi'e ba mipri
+    ##   .i le prenu poi cenba le nu jarco ta'i vo'a cu sisti la'e di'u
   OPENED = initHashSet[string]()  ## ro valsi poi le prenu pu kalri le karda be ke'a
   NIF_PROMISED: JsObject
     ## pa nupre be le selci'a be fi `NIF` poi le samtci cu denpa ke'a .a `nil` to `nifCopied` toi
@@ -1192,9 +1235,6 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
         sign_e: if sign.isSome: units[min(sign.get.b + 1, text.len)] else: -1,
         refusal: if word.is_word: -1 else: ord(word.refusal),
         detail: if word.is_word: cstring("") else: cstring(word.detail))
-  IS_GLOSS_LENT = false
-    ## `onlyNewFlipped` pu jarco le glico valsi gi'e ba mipri
-    ##   .i le prenu poi cenba le nu jarco ta'i vo'a cu sisti la'e di'u
   for bar in layers.bars:
     model.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
         parent: bar.parent, height: bar.height, depth: bar.depth, rule: cstring(bar.rule))
@@ -6024,12 +6064,20 @@ proc selected*(a, f: int, is_early = false) =
 #[ ni'o ni'o ni'o lo nu muvdu le cuxna ]#
 
 const  # lo stodi pe lo nu muvdu le cuxna
-  TOLERANCE_ROW = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
+  TOLERANCE_ROW = 6.0
+    ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
+    ##   .i ri mleca le xadba be le ni clani be pa linji
+    ##   .i se ki'u bo re linji na ka'e simsa pa linji
   UNIT_LINE = 10  ## le lerfu poi fanmo pa linji be le selci'a ta'i `UTF-16`
-  MARGIN_CARET_ABOVE = 72.0  ## le traji cmalu ni le linji pe le korbi cu darno le gapru
+  MARGIN_CARET_ABOVE = REVEAL_TOP
+    ## le traji cmalu ni le linji pe le korbi cu darno le gapru
+    ##   .i ri du le stuzi poi pa valsi poi se cuxna cu klama ke'a
   MARGIN_CARET_BELOW = 160.0
     ## le traji cmalu ni le linji pe le korbi cu darno le dizlo be le se viska to `px` toi
-    ##   .i ro linji be le jufra cu jarco le cnita be le linji pe le korbi
+    ##   .i lo linji be le jufra cu jarco le cnita be le linji pe le korbi
+    ##   .i le midju ni ri clani cu du `156 px` ne'i le pamoi 60000 lerfu be `Alice`
+    ##       to se merli ne'i `headless Chromium` de'i `2026-12-28` toi
+    ##   .i pa namcu poi zmadu cu jarco so'i linji gi'e mipri so'i valsi poi gapru ri
 
 
 type  # lo stuzi .e lo linji poi le cuxna ka'e zvati ke'a
@@ -8981,6 +9029,8 @@ proc profileDrawn() =
   ##   .i ki'u bo ri gunka ca lo nu le liste cu kalri po'o
   let split = TIMES_FRAME.split
   byId("frames-slowest").barDrawn(split.slowest)
+  byId("frames-over").barDrawn(split.over)
+  byId("frames-every").barDrawn(split.every)
   let name_over = said(Caption.FramesOver) & " " & (1000.0 / RATE_LEAST).fixed(1) & " ms"
   byId("frames-over-name").textContent = name_over & " · " & cstring($split.count_over)
   madeDrawn(name_over)
@@ -9029,8 +9079,6 @@ proc curveDrawn() =
   let
     (first, last) = TIMES_FRAME.span
     ms_full = max(MS_AXIS_LEAST, float(last + 1) * MS_BUCKET)
-  byId("frames-over").barDrawn(split.over)
-  byId("frames-every").barDrawn(split.every)
   template abscissa(ms: float): float =
     ## le dizlo pe le temci `ms`
     ms / ms_full * width
@@ -10181,6 +10229,7 @@ proc wiredControls() =
     capture class_name:
       toggle.listened("change", Work.Controls, proc(event: JsObject) =
         let is_shown = event.target.checked.to(bool)
+        if class_name == cstring("no-english"): IS_GLOSS_LENT = false
         redrawn(proc() = EDITOR.toggled(class_name, not is_shown)))
 
 
@@ -10242,7 +10291,6 @@ proc chunksWords*(): seq[(int, int)] =
 
 proc answersTaken*(): int = ANSWERS
   ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
-        if class_name == cstring("no-english"): IS_GLOSS_LENT = false
 
 
 proc readsAsked*(): int = ASKED
