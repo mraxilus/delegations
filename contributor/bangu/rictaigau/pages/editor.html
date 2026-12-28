@@ -39,6 +39,20 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
 .text { position: relative; font-size: 23px; }
 
+/* pa valsi cu ganra le selma'o .e le glico valsi poi se jarco ke'a to `#1489` toi
+   .i ro valsi cu ponse le re klani ta'i lo lerfu
+   .i se ki'u bo pa nu cenba le se jarco cu galfi no valsi
+   .i pa kunti stuzi cu ponse no klani gi'e ganra pa lerfu */
+.editor { --on-class: 1; --on-english: 1; }
+.no-gloss { --on-class: 0; }
+.no-english { --on-english: 0; }
+.editor .col { min-width: calc(max(var(--n-class, 1) * var(--on-class),
+    var(--n-english, 1) * var(--on-english)) * var(--gl-ch, 6.5px)); }
+
+/* le skami na ganra pa pagbu poi surla to `rested` pe `text_layers.nim` toi
+   .i pa samtci poi na jimpe le remoi javni cu ganra ri gi'e jarco ri ji'a */
+.unit.rest { overflow: hidden; content-visibility: hidden; }
+
 /* le mlana: le ctuca .e le tricu to `#1519` .e `#1920` toi
    .i ri jarco va'o lo nu pa valsi .a pa linji cu se cuxna .a lo nu le prenu cu kalri le tricu
    .i ji'a ri jarco pa karda poi le liste cu kalri ke'a
