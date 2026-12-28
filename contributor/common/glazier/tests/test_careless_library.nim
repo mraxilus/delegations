@@ -33,11 +33,13 @@ when defined(linux) or defined(windows):
 
 
 when defined(linux):
-  from std/posix import EDQUOT, EINVAL, ENOTSUP, errno
+  from std/posix import EDQUOT, EINVAL, ENODATA, ENOTSUP, errno
 
   var  #  Set what routines of C below do; mutable, since they alone read it.
     IS_CLOSE_REFUSED = false  ## Set whether close is refused.
-    IS_SYSTEM_POOR = false  ## Set whether file system has neither `fsync` nor attributes.
+    ERROR_POOR = cint(0)
+      ## Set error of `fsync` where file system has neither that nor attributes, or 0 where it has.
+    LABELS: seq[string]  ## Set labels that system gives file after file, or none.
 
   proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
     ## Give last bytes to system, and answer 0 where it took them all.
@@ -70,20 +72,56 @@ when defined(linux):
 
   proc syncPoor(file: cint): cint {.cdecl, exportc: "fsync".} =
     ## Say that file has no such step, as some network and user file systems do.
-    if not IS_SYSTEM_POOR: return 0
-    errno = EINVAL
+    if ERROR_POOR == 0: return 0
+    errno = ERROR_POOR
     -1
 
   proc listPoor(path: cstring; names: ptr char; room: csize_t): int {.
     cdecl, exportc: "listxattr"
   .} =
-    ## Say that file system has no attributes, as FAT.
-    if not IS_SYSTEM_POOR: return 0
-    errno = ENOTSUP
-    -1
+    ## Say that file system has no attributes, as FAT, or that file has label alone.
+    const label = "security.selinux\0"
+    if ERROR_POOR != 0:
+      errno = ENOTSUP
+      return -1
+    if LABELS.len == 0: return 0
+    copyMem(names, cstring(label), label.len)
+    label.len
+
+  proc readPoor(path, name: cstring; value: ptr char; room: csize_t): int {.
+    cdecl, exportc: "getxattr"
+  .} =
+    ## Give label of file, i.e. next one of list.
+    if LABELS.len == 0:
+      errno = ENODATA
+      return -1
+    result = LABELS[0].len
+    copyMem(value, cstring(LABELS[0]), result)
+    LABELS.delete 0
 
 
 when defined(windows):
+  import std/widestrs
+
+  var  #  Set what replacement does; mutable, for routine of system below.
+    IS_REPLACED_HALF = false  ## Set whether it removes old file, and then fails.
+
+  {.passL: "-Wl,--wrap=ReplaceFileW".}
+
+  proc replaceWhole(old, second, kept: WideCString; flags: int32; a, b: pointer): int32 {.
+    importc: "__real_ReplaceFileW", stdcall
+  .}
+    ## Put second file in place of old one.
+
+  proc replaceHalf(old, second, kept: WideCString; flags: int32; a, b: pointer): int32 {.
+    exportc: "__wrap_ReplaceFileW", stdcall
+  .} =
+    ## Remove old file, and fail, as system can (error 1176 of `ReplaceFileW`).
+    if not IS_REPLACED_HALF: return replaceWhole(old, second, kept, flags, a, b)
+    removeFile $old
+    0
+
+
   type Call {.pure.} = enum  ## Define calls of C library that can refuse with no error.
     None, Write, Flush, Seek, Close
 
@@ -176,15 +214,45 @@ suite "Internal: Careless library":
     else:
       withFolder folder:
         let path = folder / "picture.png"
-        for is_poor in [false, true]:
+        for error in [cint(0), EINVAL, ENOTSUP]:
           path.writeFile "old file"
           let id = path.getFileInfo.id
-          IS_SYSTEM_POOR = is_poor
+          ERROR_POOR = error
           let failure = writePng(path, 1, 1, [0'u32])
-          IS_SYSTEM_POOR = false
+          ERROR_POOR = 0
           check failure.isNone
           check path.readFile != "old file"
           check path.getFileInfo.id != id  # Rename puts other file there, and copy never does.
+
+
+  test "a file whose label is that of each new one is renamed, and one with its own is not":
+    when not defined(linux): skip()  # Routines above stand on Linux alone.
+    else:
+      withFolder folder:
+        let path = folder / "picture.png"
+        for labels in [@["common", "common"], @["common", "mine"], @["mine", "common"]]:
+          path.writeFile "old file"
+          let id = path.getFileInfo.id
+          LABELS = labels
+          check writePng(path, 1, 1, [0'u32]).isNone
+          check (path.getFileInfo.id != id) == (labels[0] == labels[1])
+          LABELS.setLen 0
+
+
+  test "a replacement that fails half way still puts the new file there":
+    when not defined(windows): skip()  # Rename of other systems has no half way.
+    else:
+      withFolder folder:
+        let path = folder / "picture.png"
+        path.writeFile "old file"
+        IS_REPLACED_HALF = true
+        let failure = writePng(path, 1, 1, [0'u32])
+        IS_REPLACED_HALF = false
+        check failure.isNone
+        check path.fileExists and path.readFile != "old file"
+        var count = 0
+        for _ in walkDir(folder): inc count
+        check count == 1
 
 
   test "a refusal with no error is named as full disk, and never by error of call before":

@@ -9,6 +9,9 @@ import std/[importutils, options, os, oserrors, random, sequtils, strutils, unit
 import ../../src/glazier/saves {.all.}
 import ./fixtures
 
+when defined(linux):
+  from std/posix import chmod, close, Mode, pipe, read, seteuid
+
 
 const  #  Fix samples.
   SAMPLES = 200  ## Count random saves over random old files.
@@ -122,6 +125,22 @@ suite "Saves":
       check folder.names.len == 3
 
 
+  test "a path that has the name of a second file is saved too":
+    withFolder folder:
+      for has_list in [false, true]:
+        when defined(linux):
+          if has_list and not folder.isGivenList: break
+        for name in ["glazier_1.part", "Glazier_1.Part"]:
+          let path = folder / name
+          var save = initSave(path)
+          save.add "new"
+          check not path.fileExists  # Path holds nothing until end.
+          check save.move.finish.isNone
+          check path.fileExists and path.readFile == "new"
+          check folder.names == @[name]
+          removeFile path
+
+
   test "a save goes where its path led at the start, though the program moves since":
     withFolder folder:
       let before = getCurrentDir()
@@ -136,6 +155,28 @@ suite "Saves":
         check one[].move.finish.isNone
       check readFile(folder / "file") == "new" and readFile(folder / "free") == "new"
       check folder.names.len == 3 and names(folder / "other").len == 0
+
+      # Drive with no separator after it names folder that program runs in on that drive.
+      when defined(windows):
+        setCurrentDir folder
+        var save_drive = initSave(folder[0] & ":file")
+        setCurrentDir "other"
+        save_drive.add "newer"
+        check save_drive.move.finish.isNone
+        check readFile(folder / "file") == "newer" and names(folder / "other").len == 0
+
+
+  test "a save from a folder that is gone is refused, and leaves nothing elsewhere":
+    when defined(windows): skip()  # Windows removes no folder that program runs in.
+    else:
+      withFolder folder:
+        let before = getCurrentDir()
+        createDir folder / "gone"
+        setCurrentDir folder / "gone"
+        defer: setCurrentDir before
+        removeDir folder / "gone"
+        let save = initSave("file")
+        check save.failure.isSome and save.path_second.len == 0
 
 
   test "a save that was never begun, or that ended, stops the program and names the call":
@@ -234,26 +275,50 @@ suite "Internal: Places":
         check folder.names.len == 2
 
 
-  test "a file keeps its rights, and its new bytes have them from the start":
-    when defined(windows): skip()  # Rights there are lists, which `ReplaceFileW` keeps.
+  test "a file keeps its rights, and its second file is that of its writer alone":
+    when not defined(linux): skip()  # Rights are numbers of Linux here.
     else:
       withFolder folder:
         let path = folder / "file"
-        const mine = {fpUserRead, fpUserWrite}
-        for rights in [
-          mine, mine + {fpUserExec}, mine + {fpGroupRead, fpOthersRead},
-          mine + {fpGroupRead, fpGroupWrite, fpOthersRead, fpOthersWrite},
-            # System takes last ones from each new file, unless they are given again.
-        ]:
+        for rights in [0o600, 0o644, 0o666, 0o700, 0o1644, 0o6755]:
           path.writeFile "old"
-          path.setFilePermissions rights
+          doAssert chmod(cstring(path), Mode(rights)) == 0
+          let id = path.getFileInfo.id
           var save = initSave(path)
-          check folder.names.len == 2
-          for name in folder.names: check getFilePermissions(folder / name) == rights
+          check save.path_second.rightsWhole == 0o600
           save.add "new"
           check save.move.finish.isNone
-          check path.getFilePermissions == rights
+          check path.rightsWhole == rights
           check path.readFile == "new"
+          check path.getFileInfo.id != id  # Rename replaced it, since second one has rights now.
+          removeFile path
+
+        # New file has rights that system gives each new one.
+        writeFile(folder / "plain", "")
+        check path.save("new").isNone
+        check path.rightsWhole == rightsWhole(folder / "plain")
+
+
+  test "a file that its writer may not read is saved, and so is one whose owner may not write":
+    when not defined(linux): skip()  # Rights are numbers of Linux here.
+    else:
+      if geteuid() != 0: skip()  # Only root gives file away.
+      else:
+        withFolder folder:
+          let path = folder / "file"
+          for (owner, rights) in [(int(OWNER_OTHER), 0o200), (1234, 0o460), (1234, 0o620)]:
+            withoutRoot folder:
+              path.writeFile "old"
+              doAssert chmod(cstring(path), Mode(rights)) == 0
+              doAssert seteuid(0) == 0
+              doAssert chown(cstring(path), Uid(owner), 0) == 0
+              doAssert seteuid(OWNER_OTHER) == 0
+              check path.save("new").isNone
+              doAssert seteuid(0) == 0
+              check path.readFile == "new" and path.rightsWhole == rights
+              removeFile path
+              doAssert seteuid(OWNER_OTHER) == 0
+            check folder.names.len == 0
 
 
   test "a file keeps its attributes":
@@ -262,12 +327,43 @@ suite "Internal: Places":
       withFolder folder:
         let path = folder / "file"
         path.writeFile "old"
-        if setxattr(cstring(path), "user.note", "kept", 4, 0) != 0: skip()
+        if not isGiven(cstring(path), "user.note", "kept", 4): skip()
+        else:
+          for name in ["user.note", "user.note.whose.name.is.longer.than.any.label"]:
+            removeFile path
+            path.writeFile "old"
+            doAssert isGiven(cstring(path), cstring(name), "kept", 4)
+            check path.save("new").isNone
+            check path.readFile == "new" and path.attribute(name) == some("kept")
+
+          # Longer list than reader has room for counts as other too.
+          for number in 1..30:
+            doAssert isGiven(cstring(path), cstring("user.note" & $number), "", 0)
+          check path.save("newer").isNone
+          check path.readFile == "newer" and path.attribute("user.note30") == some("")
+
+        # Label that system gives by itself can be set by hand too, by root alone.
+        if geteuid() == 0:
+          removeFile path
+          path.writeFile "old"
+          if isGiven(cstring(path), "security.selinux", "mine", 4):
+            check path.save("new").isNone
+            check path.attribute("security.selinux") == some("mine")
+
+
+  test "a folder that gives rights to each new file gives none to an old one":
+    when not defined(linux): skip()  # Calls that set them are those of Linux here.
+    else:
+      withFolder folder:
+        let path = folder / "file"
+        path.writeFile "old"
+        if not folder.isGivenList: skip()
         else:
           check path.save("new").isNone
           check path.readFile == "new"
-          var note: array[4, char]
-          check getxattr(cstring(path), "user.note", addr note[0], 4) == 4 and note == "kept"
+          check path.attribute("system.posix_acl_access").isNone
+          check save(folder / "free", "new").isNone
+          check attribute(folder / "free", "system.posix_acl_access").isSome
 
 
   test "a file keeps its owner, and its group":
@@ -286,6 +382,26 @@ suite "Internal: Places":
             var status: Stat
             check stat(cstring(path), status) == 0
             check (int(status.st_uid), int(status.st_gid)) == (owner, group)
+
+
+  test "a device of Windows takes the bytes itself, in each folder":
+    when not defined(windows): skip()  # Device stands in each folder there alone.
+    else:
+      withFolder folder:
+        for path in ["NUL", folder / "NUL"]: check path.save("new").isNone
+        check folder.names.len == 0
+
+
+  test "a long chain of links is followed":
+    when defined(windows): skip()  # Wine 9.0 makes no link.
+    else:
+      withFolder folder:
+        writeFile(folder / "0", "old")
+        for number in 1..LINKS_MOST-1: createSymlink($(number - 1), folder / $number)
+        let id = getFileInfo(folder / "0").id
+        check save(folder / $(LINKS_MOST - 1), "new").isNone
+        check readFile(folder / "0") == "new"
+        check getFileInfo(folder / "0").id != id  # Rename replaced file at end of chain.
 
 
   test "a file that nobody may write is refused, though its folder would take a new one":
@@ -316,7 +432,11 @@ suite "Internal: Places":
         withoutRoot folder:
           folder.setFilePermissions {fpUserRead, fpUserExec, fpOthersRead, fpOthersExec}
           for text in ["longer than old", "new"]:
-            check path.save(text).isNone
+            var save = initSave(path)
+            check save.path_second.startsWith(getTempDir())  # Everybody can look there.
+            when defined(linux): check save.path_second.rightsWhole == 0o600
+            save.add text
+            check save.move.finish.isNone
             check path.readFile == text
           check initSave(folder / "free").failure.isSome  # It is refused before its first byte.
           folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
@@ -365,6 +485,16 @@ suite "Internal: Places":
         withPipe path:
           check path.save("new").isNone
         check path.getFileInfo.isSpecial
+
+        # Shell names pipe by link that leads to no path, as `/dev/stdout` does.
+        var ends: array[2, cint]
+        doAssert pipe(ends) == 0
+        let failure = save("/proc/self/fd/" & $ends[1], "new")
+        check failure.isNone
+        if failure.isNone:  # Pipe without bytes would hold reader for ever.
+          var bytes: array[4, char]
+          check read(ends[0], addr bytes[0], 4) == 3 and bytes[0..2] == "new"
+        for one in ends: discard close(one)
         check folder.names == @["pipe"]
 
 
@@ -403,6 +533,6 @@ suite "Internal: Refusal":
               (bytes_before, files_before) = (bytesInUse(), filesOpen())
               texts_before = getOccupiedMem()  # Paths stand in memory of Nim itself.
             for _ in 1..TURNS_KEPT: turn()
-            check getOccupiedMem() == texts_before
+            when defined(gcDestructors): check getOccupiedMem() == texts_before
             check bytesInUse() - bytes_before < BYTES_KEPT_MOST
             check filesOpen() == files_before

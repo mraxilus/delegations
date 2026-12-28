@@ -192,18 +192,44 @@ else:
     ## Run body, since read-only file binds each owner there.
 
 when defined(linux):
+  import std/options
   export posix.chown, posix.EFBIG, posix.EISDIR, posix.ELOOP, posix.ENAMETOOLONG, posix.ENOENT,
     posix.ENOSPC, posix.ESPIPE, posix.geteuid, posix.Gid, posix.stat, posix.Stat, posix.Uid
 
-  proc setxattr*(path, name, value: cstring; count: csize_t; flags: cint): cint {.
-    header: "<sys/xattr.h>", importc
-  .}
-    ## Give file attribute, with answer 0 where file system holds such.
+  proc isGiven*(path, name, value: cstring; count: csize_t): bool =
+    ## Give file attribute, and tell whether file system holds such.
+    proc setxattr(path, name, value: cstring; count: csize_t; flags: cint): cint {.
+      header: "<sys/xattr.h>", importc
+    .}
+      ## Give file attribute, with answer 0 where system did.
+    setxattr(path, name, value, count, 0) == 0
 
-  proc getxattr*(path, name: cstring; value: ptr char; room: csize_t): int {.
-    header: "<sys/xattr.h>", importc
-  .}
-    ## Read attribute of file, and count its bytes.
+  proc attribute*(path, name: string): Option[string] =
+    ## Read attribute of file, or nothing where it has none of that name.
+    proc getxattr(path, name: cstring; value: ptr char; room: csize_t): int {.
+      header: "<sys/xattr.h>", importc
+    .}
+      ## Write value of attribute, and count its bytes.
+    var value: array[256, char]
+    let count = getxattr(cstring(path), cstring(name), addr value[0], csize_t(value.len))
+    if count >= 0: some(value.toOpenArray(0, count - 1).substr) else: none(string)
+
+  proc isGivenList*(folder: string): bool =
+    ## Give folder list of more people who may read each new file in it, where its disk holds such.
+    ##   List is that of `acl(5)`: version, then tag, rights and number of each entry.
+    var list = @[2'u8, 0, 0, 0]
+    for (tag, rights, id) in [(1, 7, -1), (2, 4, 1234), (4, 5, -1), (16, 5, -1), (32, 0, -1)]:
+      list.add [uint8(tag), 0, uint8(rights), 0]
+      for shift in [0, 8, 16, 24]: list.add uint8(int32(id) shr shift and 0xff)
+    isGiven(
+      cstring(folder), "system.posix_acl_default", cast[cstring](addr list[0]), csize_t(list.len)
+    )
+
+  proc rightsWhole*(path: string): int =
+    ## Read rights of file with bits that name its owner to each run, which library leaves out.
+    var status: Stat
+    doAssert stat(cstring(path), status) == 0
+    int(status.st_mode) and 0o7777
 
   type Usage {.header: "<malloc.h>", importc: "struct mallinfo2".} = object
     ## Define what C library says of its memory.
