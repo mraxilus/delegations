@@ -188,7 +188,7 @@
 
 import std/[algorithm, hashes, options, sequtils, sets, strutils, tables]
 
-import ./[forms, selmaho, tanru, timings]
+import ./[forms, keys, selmaho, tanru, timings]
 
 
 const EBNF* = """
@@ -426,7 +426,6 @@ const  # lo stodi pe le gerna
     ##   .i se ki'u bo pa nu karbi cu cipra lo du'u pa genvla cu ka'e cfari pa jvasni
     ##   .i `int` pe `JavaScript` cu vasru 31 `bit` .e pa `bit` poi sinxa lo ni'u namcu
   PLACES_STARTS = int(TERMINAL_CMENE) div BITS_PLACE + 1  ## lo te kancu be lo namcu pe `starts`
-  MASK_KEY = 1 shl 26 - 1  ## le namcu poi le jalge be `hash` pe `KeyPart` cu na zmadu ke'a
   REWRITES = [
     ("ZO any-word #", "ZO #"), ("LOhU any-word ... LEhU #", "LOhU #"),
     ("ZOI any-word anything any-word #", "ZOI #"), ("any-word (ZEI any-word) ...", "ZEI"),
@@ -920,7 +919,7 @@ func constructNames(): seq[string] {.compileTime.} =
     result[number] = name
 
 
-const LUT_RULE_BY_NUMBER = constructNames()  # selpli ne'i `merge.nim` .e lo cipra
+const LUT_RULE_BY_NUMBER = constructNames()  # selpli ne'i `layers.nim` .e `merge.nim` .e lo cipra
   ## lo cmene be ro javni poi selcme ne'i `CLL 21.1` ja'i le namcu be le javni
 
 
@@ -1235,15 +1234,10 @@ type  # lo klesi pe le mulcmi
       ## lo krasi be le pamoi jvasni poi dukse fi `DEPTH_MOST`
       ##   .i ca lo nu `deep` cu na kunti kei `choices` cu vasru lo selcu'a poi na mulno
 
-  KeyPart = distinct string
-    ## pa porsi be lo genvla ta'i pa lerpoi poi ro lerfu be ke'a cu sinxa pa genvla
-    ##   .i `hash` pe `string` cu zbasu lo namcu pe `BigInt` ne'i `JavaScript` gi'e masno
-    ##   .i se ki'u bo le klesi cu ponse lo sevzi `hash`
-
   PartKept = object
     ## lo jalge be lo nu tcidu pa porsi be lo genvla be'o poi vasru no nenri selci'a to `readKept`
     ##     toi
-    key: KeyPart
+    key: KeyText  ## le genvla ta'i pa lerpoi poi ro lerfu be ke'a cu sinxa pa genvla
     tree: Node
       ## le tricu
       ##   .i ne'i le tricu le stuna'u pe le pamoi genvla cu du li 0
@@ -1260,7 +1254,7 @@ type  # lo klesi pe le mulcmi
     ##   .i ro jalge cu ckini lo genvla po'o
     ##   .i se ki'u bo no nu galfi le selci'a cu spofu pa jalge
     parts: seq[PartKept]
-    places: Table[KeyPart, int]  ## le stuna'u pe ro jalge ne'i `parts`
+    places: Table[KeyText, int]  ## le stuna'u pe ro jalge ne'i `parts`
     turn: int  ## le namcu pe le ca nu tcidu
     count_terminals: int  ## lo te kancu be lo genvla pe ro jalge
     count_stayed: int  ## lo te kancu be lo genvla pe ro jalge ba le romoi nu `sweep` cu vimcu
@@ -1277,17 +1271,6 @@ type  # lo klesi pe le mulcmi
     everywhere: Chart  ## le mulcmi pe `addIslands`
     nested: Chart  ## le mulcmi pe `readKept`
     parts: PartsKept  ## le jalge pe `readKept`
-
-
-func `==`(a, b: KeyPart): bool {.borrow.}
-  ## jdice lo du'u xu kau `a` du `b`
-
-
-func hash(key: KeyPart): Hash =
-  ## zbasu le namcu poi `Table` cu cuxna lo stuzi be lo jalge ta'i ke'a
-  ##   .i `!&` pe `hashes` cu zbasu ci namcu pe `BigInt` ne'i `JavaScript` ca ro genvla
-  ##   .i ro namcu cu mleca me'o te'a re boi 31 noi traji ne'i `JavaScript`
-  for terminal in string(key): result = (31 * result + ord(terminal)) and MASK_KEY
 
 
 func `==`(a, b: KeyChart): bool {.borrow.}
@@ -2229,7 +2212,7 @@ const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
     ## lo selma'o pe lo tcita poi lidne `BO` ne'i `statement-2` to le javni pe li 13 .e `stag` toi
     ##   .i lo porsi be le selma'o be'o poi selfa'o `BO` jorne lo jufra
   NIHO = Selmaho.Niho.toTerminal  ## lo genvla be lo cmavo be `NIhO`
-  MARK_AFTER = char.high  ## le romoi lerfu pe `KeyPart` pe lo pagbu poi se tcidu ba lo jufra
+  MARK_AFTER = char.high  ## le romoi lerfu pe `KeyText` pe lo pagbu poi se tcidu ba lo jufra
   RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
     ## lo namcu pe le javni poi vasru lo se ciska ju'agri
   RULE_TEXT_1 = LUT_NUMBER_BY_RULE["text-1"]
@@ -2255,7 +2238,7 @@ const  # lo jimte pe lo nu tcidu lo nenri selci'a
 
 static:
   doAssert int(TERMINAL_CMENE) < int(MARK_AFTER),
-    "lo lerfu cu bilga lo ka sinxa ro genvla to `KeyPart` toi .i ku'i `" & $int(TERMINAL_CMENE) &
+    "lo lerfu cu bilga lo ka sinxa ro genvla to `KeyText` toi .i ku'i `" & $int(TERMINAL_CMENE) &
     "` cu zmadu"
 
 
@@ -3046,7 +3029,7 @@ func readKept(
   ##   .i va'o lo nu `is_after` jetnu kei le gerna cu tcidu le genvla ba lo jufra to `readAfter` toi
   template kept: untyped = charts.parts
     ## sinxa le jalge ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
-  var key = KeyPart(newString(terminals.len + ord(is_after)))
+  var key = KeyText(newString(terminals.len + ord(is_after)))
   for i in 0 ..< terminals.len: string(key)[i] = char(int(terminals[i]))
   if is_after: string(key)[terminals.len] = MARK_AFTER
   result = kept.places.getOrDefault(key, -1)
@@ -3183,20 +3166,22 @@ func isLacking(
   ##   .i va'o lo nu le jalge cu jetnu kei lo famvla poi fanmo `opener` cu ka'e se nitcu le sruri
   var
     opened: seq[Opened]
+    places: seq[int]  # le stuzi pe ro kravla poi ca'o kalri
     outer: seq[int]
   for i in part:
     if i == opener:
-      for item in opened:
-        if item.selmaho.toTerminal == terminals[i] and not item.is_skipped: outer.add item.at
-    let
-      before = opened
-      is_tracked = opened.isTracked(terminals, i, skipped = skipped)
-    if i <= opener or not is_tracked or opened.len >= before.len: continue
+      for k in 0 ..< opened.len:
+        if opened[k].selmaho.toTerminal == terminals[i] and not opened[k].is_skipped:
+          outer.add opened[k].at
+    if not opened.isTracked(terminals, i, skipped = skipped): continue
+    if opened.len > places.len: places.add opened[opened.high].at
     # le famvla cu fanmo pa kravla gi'e vimcu ro kravla poi se lidne le kravla
     #   .i ro kravla poi se vimcu cu claxu lo famvla pe vo'a
-    for k in opened.len + 1 ..< before.len:
-      if before[k].at in outer: return true
-  opened.anyIt(it.at in outer)
+    if i > opener:
+      for k in opened.len + 1 ..< places.len:
+        if places[k] in outer: return true
+    if opened.len < places.len: places.setLen(opened.len)
+  places.anyIt(it in outer)
 
 
 func toContext(before: Joint): seq[Terminal] =

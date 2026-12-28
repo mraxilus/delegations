@@ -763,6 +763,9 @@ func isSame(a, b: ReaderLive): bool =
   ##   .i ki'u bo lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu jalge ji'a lo ni ro spisa cu
   ##       clani
   ##   .i se ki'u bo pa srera stuzi cu se cipra ta'i lo bavla'i nu galfi to `EDITS_PINNED` toi
+  ##   .i `judged` .e `judged_most` pe `a` cu na zmadu le mintu pe `b`
+  ##   .i ki'u bo `push` cu tcidu pu lo nu le fanmo cu se djuno
+  ##   .i se ki'u bo ri ka'e jdice pa stuzi poi zmadu
   privateAccess(ReaderLive)
   privateAccess(ItemLive)
   if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
@@ -773,6 +776,8 @@ func isSame(a, b: ReaderLive): bool =
     var (one, two) = (a.items[k], b.items[k])
     (one.start, one.start_reading) = (0, 0)
     (two.start, two.start_reading) = (0, 0)
+    if one.judged > two.judged or one.judged_most > two.judged_most: return false
+    (one.judged, one.judged_most) = (two.judged, two.judged_most)
     if one != two: return false
   true
 
@@ -1167,6 +1172,27 @@ suite "Internal: Live text":
       check live.charts.parts.parts.len - count >= PARTS_TYPED_LEAST  # `forgetSets`
 
 
+  test "Letter typed in the last sentence has the reader read that sentence once":
+    # le jufra cu fanmo le selci'a
+    #   .i se ki'u bo lo nu tcidu za'u re'u cu gunka secau lo prali
+    #   .i lo selci'a pe zo tu'e poi ca'o kalri cu du so'i jgena
+    for (start, ending) in QUOTES_TYPED[0 .. 2]:
+      checkpoint "`" & start & "` `" & ending & "`"
+      var
+        text = "mi citka .i " & start & textTyped(COUNTS_TYPED[0]) & ending
+        at = text.find(" .i ", text.len div 2) + 4
+        live = text.readEnded
+      for letter in "do klama ":
+        let
+          count_read = live.countRead
+          change = live.replace(at, at, $letter)
+        text.insert($letter, at)
+        inc at
+        check change.finish == text.len  # `replace` pe `live.nim`
+        check live.countRead - count_read <= text.len  # `replace` pe `live.nim`
+      check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
   test "Letter typed after quotation keeps the trees of its sentences":
     privateAccess(ReaderLive)
     privateAccess(ChartsKept)
@@ -1210,7 +1236,7 @@ suite "Internal: Live text":
     check live.countRead - count_read <= READ_TYPED_MOST  # `#1917`
 
 
-  test "Edit that opens a parenthesis stops on its way, and pieces of rest end text":
+  test "Edit that opens a parenthesis stops on its way, and one that takes it back reads all once":
     var live = initReaderLive()
     let text = textTyped(COUNTS_TYPED[^1])
     discard live.push(text)
@@ -1224,11 +1250,12 @@ suite "Internal: Live text":
     discard live.finish
     check live.toNif == ("to " & text).nifEnded  # `replace` pe `live.nim`
     # pa mulno pagbu cu vasru ro le selci'a
-    #   .i se ki'u bo no jufra cu ka'e stali
-    let change_back = live.replace(0, 3, "")
-    check change_back.finish < text.len  # `replace` pe `live.nim`
-    discard live.push(text[change_back.finish .. ^1])
-    discard live.finish
+    #   .i se ki'u bo no jufra cu ka'e stali gi'a jorne
+    let
+      count_read = live.countRead
+      change_back = live.replace(0, 3, "")
+    check change_back.finish == text.len  # `replace` pe `live.nim`
+    check live.countRead - count_read <= text.len  # `replace` pe `live.nim`
     check live.toNif == text.nifEnded  # `replace` pe `live.nim`
 
 
