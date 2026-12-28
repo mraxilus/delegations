@@ -1,13 +1,13 @@
 ## Replicate map of figures of each form, its window, and rule of words of older rows (#1515).
 ##   Suite holds:
-##     Form of words, against forms that `features.py` of measurer on #1515 gives.
+##     Form of words, against forms that delegates wrote, or that hand gave on 2026-12-28.
 ##     Fit that finds map which drew outcomes, on seeded random judgements (`SAMPLES_FORM`).
 ##     Fit of calibrated figures near identity map.
 ##     Form of too few judgements, and form that only held.
 ##     Window of last judgements of each form, by day then by order.
-##   Rule of words ran on each of 1,252 texts of logs at `427589778`, and agreed with `features.py`
-##       on each.
-##     Cases below keep one or more of each branch of rule.
+##   Cases of words keep one or more of each branch of rule.
+##     Record gives how often rule agrees with form that delegate wrote (`PROVENANCE.md`, Forms of
+##         judgements).
 
 {.experimental: "strictFuncs".}
 
@@ -50,8 +50,9 @@ func judgement(date, order: string; form: FormClaim; is_hit = true): JudgementSc
 
 
 suite "Internal: Map of forms":
-  test "form of words is form that `features.py` of #1515 gives, on claims of each branch":
+  test "form of words is form that claim takes, on claims of each branch":
     # Domain: subject then negation, verb then quantifier, verb then clause of `that`, other verb.
+    #   Then phrase between subject and verb, `for` after verb, verb that names, and one finding.
     #   Then no subject, spans of code and quotations, and mark left open.
     const cases = [
       ("The reviewer does not call the bound of the test a weakened test.", FormClaim.None),
@@ -71,7 +72,21 @@ suite "Internal: Map of forms":
       ("The report finds the change to the record of knoller true to the code.", FormClaim.Other),
       ("The builder's last record writes each recording as `main` holds it.", FormClaim.Other),
       ("it names `sizeof(p ∘ m) < sizeof(Multivector)` as an assertion weaker than its message",
+        FormClaim.Some),
+      ("The report names broken code that the suites miss.", FormClaim.Some),
+      ("The report flags the full rebuild of `indexSpliced` on a mismatch as a silent fallback.",
+        FormClaim.Some),
+      ("The report on the second half names a fixer whose suite never compiles the fixed text.",
+        FormClaim.Some),
+      ("The report on the diff of the command line finds no input for which the new code is worse.",
+        FormClaim.None),
+      ("The report on the diff does not question a sentence.", FormClaim.None),
+      ("The report asks for a change of at least one sentence of the record.", FormClaim.Some),
+      ("it asks for no change to the steps that score a number", FormClaim.None),
+      ("The report asks for the second form of the table.", FormClaim.Other),
+      ("The first finding is about a test or a text, and not about the page itself.",
         FormClaim.Other),
+      ("The strongest finding is about words, and never about code.", FormClaim.Other),
       ("no finding names a fault that changes what the code does", FormClaim.None),
       ("Each `at_most` of a build claim in `claims.json` holds by the figures.", FormClaim.None),
       ("`koch check` exits 0 on the head of the builder.", FormClaim.Other),
