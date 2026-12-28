@@ -53,7 +53,7 @@ proc rewriteFile() {.apart.} =
   var after = before
   after.values[Setting.Size] = "31"
   let text = TEXT_FILE.withSettings(editors.ROOT, before, after)
-  FOUND += int(text.readSettings(editors.ROOT, before).settings == after)
+  FOUND += int(text.readSettings(editors.ROOT, before).settings.values == after.values)
 
 
 proc placeSettings() {.apart.} =

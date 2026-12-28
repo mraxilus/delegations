@@ -295,16 +295,19 @@ suite "Internal: Lines of editor":
 suite "Internal: State of editor":
   test "file of new person holds each setting of menu and each key":
     let read = FIRST.toFile.readSettings(ROOT, FIRST.settings)
-    check read.problems.len == 0 and read.settings == FIRST.settings and read.keys.len == 8
+    check read.problems.len == 0 and read.keys.len == 8
+    check read.settings.values == FIRST.settings.values
     for setting in Setting:
       check ("(" & $setting & " ") in FIRST.toFile == (setting in FIRST.listed)
+      check (setting in read.settings.chosen) == (setting in FIRST.listed)
 
 
   test "each key of new person runs its act":
     for key in FIRST.toFile.readSettings(ROOT, FIRST.settings).keys:
       checkpoint key.toText
       let dialogue = toText($key.act, key.parts).said
-      check dialogue.last.get.act == key.act and dialogue.state.settings != FIRST.settings
+      check dialogue.last.get.act == key.act
+      check dialogue.state.settings.values != FIRST.settings.values
 
 
   test "undo gives back value and place":

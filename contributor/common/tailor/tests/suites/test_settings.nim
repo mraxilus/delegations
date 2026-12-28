@@ -40,14 +40,18 @@ func valuesAll(setting: Setting): seq[string] =
 
 
 func initLamp(values: varargs[(Setting, string)]): Lamp =
-  ## Build lamp with those values.
+  ## Build lamp whose person chose those values.
   result = initSettings[Setting]()
-  for (setting, value) in values: result.values[setting] = value
+  for (setting, value) in values:
+    result.values[setting] = value
+    result.chosen.incl setting
 
 
 proc lampAny(generator: var Rand): Lamp =
-  ## Give lamp with random values.
-  for setting in Setting: result.values[setting] = generator.sample(setting.valuesAll)
+  ## Give lamp whose person chose random value for each setting.
+  for setting in Setting:
+    result.values[setting] = generator.sample(setting.valuesAll)
+    result.chosen.incl setting
 
 
 func read(text: string): auto = readSettings(text, "lamp", initLamp())
@@ -195,8 +199,7 @@ suite "Internal: File of settings":
       ("(lamp 1 #mine#)", "(lamp 1 #mine#\n  (glow off))"),
       ("(lamp 1 (light 30) #open", "(lamp 1 (light 30)\n  (glow off) #open"),
     ]:
-      let after = text.changed(initLamp((Setting.Light, text.read.settings.values[Setting.Light]),
-        (Setting.Glow, "off")))
+      let after = text.changed(text.read.settings.ran(Setting.Glow, [initThing("off")]).state)
       check after == expected
       check after.read.settings.values[Setting.Glow] == "off"
 
@@ -269,12 +272,50 @@ suite "Internal: File of settings":
     check "".readSettings("lamp", before).settings == before
 
 
+  test "value that person chose is told apart from first one and from guess of page":
+    var guessed = initSettings[Setting]()
+    guessed.values[Setting.Shade] = "glass"
+    for (text, chosen) in [
+      ("", {}), ("(lamp 1)", {}),
+      ("(lamp 1 (light 20) (shade paper))", {Setting.Light, Setting.Shade}),
+      ("(lamp 1 (light 3) (glow on))", {Setting.Glow}),
+      ("(lamp 1 (light) (glow flip))", {})
+    ]:
+      checkpoint text
+      check text.readSettings("lamp", guessed).settings.chosen == chosen
+
+    # Broken node keeps choice from before, so page puts no guess over it as person types.
+    let typed = "(lamp 1 (shade gla))".readSettings("lamp", initLamp((Setting.Shade, "cloth")))
+    check typed.settings == initLamp((Setting.Shade, "cloth"))
+
+
+  test "file takes each value that person chose, and no guess of page":
+    var guessed = initSettings[Setting]()
+    guessed.values[Setting.Shade] = "glass"
+    for text in ["", "(lamp 1 #mine#)"]:
+      # Other setting changes, and guess stays out of file.
+      let other = guessed.ran(Setting.Glow, [initThing("off")]).state
+      check text.withSettings("lamp", guessed, guessed) == text
+      check "shade" notin text.withSettings("lamp", guessed, other)
+
+      # Person picks very value that page guessed, or one that table gives first.
+      for setting in Setting:
+        let
+          chosen = guessed.ran(setting, [guessed.part(setting)]).state
+          after = text.withSettings("lamp", guessed, chosen)
+          read = after.readSettings("lamp", initSettings[Setting]()).settings
+        checkpoint after
+        check chosen.values == guessed.values and chosen.chosen == {setting}
+        check read.values[setting] == guessed.values[setting] and read.chosen == {setting}
+
+
   test "value that person has not finished keeps last one, and its broken node stays":
     let
       before = initLamp((Setting.Light, "35"))
       typed = "(lamp 1 (light 3) (glow on))"
       read = typed.readSettings("lamp", before)
-    check read.settings == before and read.problems.len == 1
+    check read.settings == initLamp((Setting.Light, "35"), (Setting.Glow, "on"))
+    check read.problems.len == 1
     let after = typed.withSettings("lamp", before, initLamp((Setting.Light, "35"), (Setting.Glow,
         "off")))
     check after == "(lamp 1 (light 3) (glow off))"
