@@ -1,7 +1,10 @@
 ## Let person undo and redo each pick of page, by two buttons and by keys that editors use.
 ##   Module makes its own buttons, so project that leaves it out changes no other file but lines
 ##       that name it.
-##   Page gives routine that restores picks, and this module calls it with step that it goes to.
+##   Page gives routine that reads its picks, and one that restores them.
+##     Slider moves picks many times for one act, so step comes once act ends:
+##         person lets slider go, or lets key go that moves it, or does another act.
+##     So key that person holds is one step, and undo in middle of drag takes drag back alone.
 ##   Button with nothing to do stays in place and keeps focus of keyboard, so it says so by
 ##       `aria-disabled`.
 ##     Rejected: `disabled`, since focus goes to `body` one frame after person undoes last step.
@@ -15,7 +18,9 @@ import ./[browser, picks, shown, timeline]
 
 var  #  Hold state of module; browser calls each handler with event alone, so it is global.
   TIMELINE: Timeline
+  READ: proc (): Picks  ## Hold routine of page that gives picks as they stand.
   RESTORE: proc (picks: Picks)  ## Hold routine of page that shows picks.
+  IS_KEY_DOWN = false  ## Tell whether person holds key at slider, which then moves it again.
   BUTTON_UNDO, BUTTON_REDO: JsObject
 
 
@@ -26,13 +31,26 @@ proc showButtons() =
 
 
 proc recordUndo*(picks: Picks) =
-  ## Take picks that person made as step of its own.
+  ## Take picks that person made as step of its own, after act that no step holds yet.
+  TIMELINE.record READ()
   TIMELINE.record(picks)
   showButtons()
 
 
+proc endAct() =
+  ## Take picks as they stand as step, once person ends act at slider.
+  if not IS_KEY_DOWN: recordUndo(READ())
+
+
+proc turnKey(is_down: bool) =
+  ## Keep whether key is down at slider; act ends as person lets it go.
+  IS_KEY_DOWN = is_down
+  endAct()
+
+
 proc go(is_back: bool) =
-  ## Go by one step, and have page show it.
+  ## Go by one step from what page shows now, and have page show it.
+  recordUndo(READ())
   let picks = (if is_back: TIMELINE.undo else: TIMELINE.redo)
   if picks.isSome: RESTORE(picks.get)
   showButtons()
@@ -49,9 +67,10 @@ proc takeKey(event: JsObject) =
   event.preventDefault()
 
 
-proc prepareUndo*(picks: Picks, restore: proc (picks: Picks)) =
+proc prepareUndo*(read: proc (): Picks, restore: proc (picks: Picks)) =
   ## Add both buttons beside acts of person, and start from picks that page opens on.
-  TIMELINE = initTimeline(picks)
+  TIMELINE = initTimeline(read())
+  READ = read
   RESTORE = restore
   BUTTON_UNDO = make("button", text = Message.NameUndo.words(LANGUAGE_PAGE))
   BUTTON_REDO = make("button", text = Message.NameRedo.words(LANGUAGE_PAGE))
@@ -61,4 +80,8 @@ proc prepareUndo*(picks: Picks, restore: proc (picks: Picks)) =
     button["type"] = cstring("button")
     byId("acts").append(button)
   DOCUMENT.listen("keydown", takeKey)
+  byId("turn").listen("change", proc (event: JsObject) = endAct())
+  byId("turn").listen("keydown", proc (event: JsObject) = turnKey(is_down = true))
+  for kind in ["keyup", "blur"]:  # Focus can leave while key is down, and key then ends elsewhere.
+    byId("turn").listen(kind, proc (event: JsObject) = turnKey(is_down = false))
   showButtons()

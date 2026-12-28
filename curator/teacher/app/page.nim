@@ -233,7 +233,7 @@ proc pick(chosen: Picks) =
 
 
 proc moveSlider(place: float) =
-  ## Turn colours while person moves slider; its last place is step of its own.
+  ## Turn colours while person moves slider.
   PICKED.turnTo(place)
   turnColours(place)
 
@@ -310,14 +310,13 @@ proc main() =
   byId("log").listen("click", proc (event: JsObject) = turnScale())
   byId("turn").listen("input", proc (event: JsObject) =
     moveSlider(event.target.valueAsNumber.to(float)))
-  byId("turn").listen("change", proc (event: JsObject) = recordUndo(PICKED.now))
   byId("pause").listen("click", proc (event: JsObject) = pause(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
     measureFrames()  # Frame has stage more, or less, from now on.
     ask())
   showPicks()
-  prepareUndo(PICKED.now, restore)
+  prepareUndo(proc (): Picks = PICKED.now, restore)
   preparePoster(proc (): Scene = STUDIO_PAGE.toScene(PICKED.work))
   if isMotionReduced(): pause(true)
   else: ask()

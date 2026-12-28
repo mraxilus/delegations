@@ -1,6 +1,7 @@
 ## Keep picks that person made, in order, so that each one can be undone and redone.
 ##   Step is whole value of picks, and no difference, since value is small (`picks.nim`).
-##     Entry at cursor always equals what page shows.
+##     Entry at cursor is what page showed at last step.
+##       Caller records act that goes on, as drag of slider, before it goes back or forward.
 ##   New pick after undo drops steps that were undone, as person expects of any editor.
 ##   Storage is fixed ring, so person who picks all day takes no more memory (Article IV.6).
 ##     Cost: first steps go once ring is full.
