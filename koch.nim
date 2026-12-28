@@ -156,6 +156,7 @@ Verbs:
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
   build-home     home page of project from table of its README, or page of repository; print path
+  name-pages     title of each page of project as its path, and that path as links above heading
   list-importers projects that import project, one per line; exit 2 where tree holds no such one
   list-packages  OS packages koch and projects need, one per line
   list-projects  projects to compile, as JSON for CI matrix
@@ -278,7 +279,7 @@ proc runHook(root, event, input: string): int =
     branch_root = root.branch
     is_coordinator = branch_root == COORDINATOR
   case event
-  of "path", "bash", "body", "edit", "stop", "agent", "send", "relay":
+  of "path", "bash", "body", "edit", "stop", "agent", "send", "relay", "page":
     let
       data = input.parseJson
       tool = data{"tool_name"}.getStr
@@ -324,6 +325,16 @@ proc runHook(root, event, input: string): int =
       var found = checkWake(tool, data{"tool_input"}, getTime())
       if is_coordinator: found.add checkSendCoordinator(tool, data{"tool_input"})
       refuse(found, 2)
+    of "page":
+      # Page is known by its title in list of artifacts, so call that publishes it is read (#2008).
+      #   File that hook cannot read leaves links unread, and tool then refuses it by itself.
+      let
+        call = data{"tool_input"}
+        path = call.pathIndex
+        text =
+          try: (if path.len > 0: readFile(path) else: call{"content"}.getStr)
+          except IOError: ""
+      refuse(checkPublished(root.readTree, tool, call, text), 2)
     of "relay":
       # Coordinator takes card and block from transcript, so their form is read as it arrives
       #     (row 65 of #1525).
@@ -999,6 +1010,25 @@ proc run(options: Options): int =
     if found.len == 0:
       echo built.path
       return 0
+  of "name-pages":
+    # Second argument names file of rows that repository never holds, as `build-home` takes it.
+    options.takeOnly({Root}, has_project = true)
+    let
+      tree = options.root.readTree
+      directory = options.project.strip(chars = {'/'})
+      extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
+      pages = tree.pagesProject(directory) & extra.concat
+    if options.rest.len == 1 and extra[0].len == 0:
+      return options.command.refused(
+        "file holds rows of published pages; got `" & options.rest[0] & "` with none"
+      )
+    if options.rest.len > 1 or pages.len == 0:
+      return options.command.refused(
+        "verb takes project whose README.md names its pages, and one file of rows; got `" &
+          options.project & "`"
+      )
+    stdout.write directory.names(pages, tree.addressRepository)
+    return 0
   of "list-importers":
     # Name whom change of project asks, so that nobody keeps list by hand (#2000).
     options.takeOnly({Root}, has_project = true)
