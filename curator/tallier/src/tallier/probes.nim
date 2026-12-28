@@ -43,7 +43,7 @@ when defined(js) and IS_PAGE_GUARDED:
   template probePage*(name, body: untyped) =
     ## Count all that script of page does until body ends, as probe of that name.
     ##   Body can wait for page, so what page does with answer counts too.
-    ##     Without wait, promise of page runs after body, and counts nowhere.
+    ##     Without wait, promise of page runs after body, so it counts in no body or in next one.
     ##   Script of program counts no call and no word here, since wait asks page again and again.
     ##     Node that it makes counts, as each other one.
     ##     So question of wait reads document alone: function of page that it calls would count.

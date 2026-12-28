@@ -27,7 +27,7 @@
 ##     So no marked routine holds them, and `probePage` holds first three (`probes.nim`).
 ##   Cost: number that page draws from `crypto`, or reads off mark of `performance`, differs in
 ##       each browser, and nothing holds it.
-##   Cost: call that leaves over `MEGABYTES_YOUNG` of garbage can lose nodes to collection.
+##   Cost: call in which engine collected garbage counts no nodes, since those go with it.
 ##   Needs Linux, with `setpriv`: Chromium 159 was tried, whole and as headless shell.
 
 {.experimental: "strictFuncs".}
@@ -42,7 +42,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   MEGABYTES_YOUNG = 512
     ## Give engine room for garbage, so it collects none while call runs.
     ##   So call that makes 480 MB keeps each node that it made (`clocked.nim`).
-    ##   Program that waits inside count can still fill it, and guard then raises.
+    ##   Typed arrays start collection sooner: 50 MB of them passed, and 70 MB did not (2026-12-28).
   FLAGS_ENGINE* = "--no-opt --no-maglev --no-sparkplug --random-seed=1 --expose-gc " &
       "--min-semi-space-size=" & $MEGABYTES_YOUNG & " --max-semi-space-size=" & $MEGABYTES_YOUNG
     ## Name flags of engine: interpreter alone, one start of random numbers, and collection by call.
@@ -96,8 +96,10 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Held.now = () => start + now;
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
   const programs = [], draw = requestAnimationFrame;
-  const enter = () => { if (depth++ === 0) { collect(); layOut(); } };
-  let garbage = null;
+  let garbage = null, waits = 0;
+  const enter = () => {
+    if (depth++ === 0) { collect(); layOut(); garbage = new WeakRef({}); }
+  };
   Object.assign(globalThis, {
     setTimeout: (work, ms, ...given) => wait(work, span(ms), false, given),
     setInterval: (work, ms, ...given) => wait(work, span(ms), true, given),
@@ -111,17 +113,22 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     Date: Held,
     tallierSettle: settle,
     async tallierAwait(isReady) {
-      while (!isReady()) await new Promise(draw);
-      await new Promise(draw);
-      await settle();
+      waits += 1;
+      try {
+        while (!isReady()) await new Promise(draw);
+        await new Promise(draw);
+        await settle();
+      } finally { waits -= 1; }
     },
     tallierFollow(program) { programs.push(program); },
     async tallierEnd() {
       for (const program of programs) await program;
-      return true;
+      await settle();
+      if (waits === 0) return true;
+      throw new Error("Each wait must end before its program, so follow each one that waits.");
     },
     tallierOpen() { enter(); debugger; },
-    tallierOpenPage() { enter(); garbage = new WeakRef({}); debugger; },
+    tallierOpenPage() { enter(); debugger; },
     tallierClose() {
       if (--depth === 0) layOut();
       debugger;
@@ -154,7 +161,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Object.defineProperty(Event.prototype, "timeStamp", { get: () => now });
 })();
 """
-    ## Hold script that runs before any other of page: clock that stands still, and both stops.
+    ## Hold script that runs before any other of page: clock that stands still, and its stops.
     ##   Browser takes 32 bits of span, so timer with no end runs at once, and so does this one.
     ##   Timer that timer asked for, more than five deep, waits four milliseconds at least.
     ##     Each browser does so, and time would else stand while such timers ask for each other.
@@ -164,12 +171,13 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
     ##   Program that waits has ended once its promise did, whatever it waited for.
     ##     It can hand over more of them meanwhile, and walk over list takes in each one.
+    ##     Wait that is open then is of helper that nobody follows, whose later calls would be lost.
+    ##       Cost: helper that waits for promise of page itself shows in nothing.
     ##     Wait asks page again at each picture of browser, and so leaves little garbage.
     ##       Rejected: question after each task of least priority. Its garbage filled room of engine
     ##           in 7 s, and count that was open then lost its nodes.
     ##     It ends after one picture more, since observers of page run with that.
     ##   `garbage` points at object that nobody holds, so guard sees collection by its loss.
-    ##     Cost: engine keeps it until turn of program ends, so collection in that turn is not seen.
   SCRIPT_BROWSER = """
 folder=$1
 shift
@@ -212,6 +220,7 @@ type  #  Define browser, what one call did in it, and talk with it.
     styles*, layouts*: int  ## Count times that browser worked out styles, and layout.
     is_page_alone*: bool
       ## Say that program could wait meanwhile, so no word of it counts, and no drawing of browser.
+    has_collected*: bool  ## Say that engine collected garbage meanwhile, so `nodes` can be too few.
 
   RunPage* = object  ## Define what one run of script in page told.
     engine*, browser*: string  ## Name engine with its flags, and browser with its window.
@@ -563,9 +572,8 @@ proc follow(client: var Client; script: string, is_waiting: bool, run: var RunPa
           event["error"]["message"].getStr & "`.")
       let details = event{"result", "exceptionDetails"}
       if not details.isNil: run.failures.add details.describe
-      elif entered.len > 0: raise newException(ValueError, "Count must close before its program " &
-          "ends, so give each one that waits to `followProgram`; got `" & entered[0].title &
-          "` open.")
+      elif entered.len > 0: run.failures.add "Count must close before its program ends, so give " &
+          "each one that waits to `followProgram`; got `" & entered[0].title & "` open."
       else:
         doAssert event{"result", "result", "value"}.getBool,
           "Script must end in its own value; got `" & $event & "`."
@@ -598,15 +606,12 @@ proc follow(client: var Client; script: string, is_waiting: bool, run: var RunPa
         let after = client.readMetrics
         call.symbol = symbol
         call.nodes = after.nodes - before.nodes
-        if is_page_alone:  # Browser draws by its own time while program waits, and can collect.
-          let answer = client.ask("Debugger.evaluateOnCallFrame", %*{
-            "callFrameId": frames[0]["callFrameId"], "expression": "garbage.deref() === undefined"})
-          if answer["result"]["value"].getBool:
-            raise newException(ValueError, "Engine must keep garbage until count ends, since " &
-              "nodes go with it; it collected some in `" & symbol.title & "`, so wait less there.")
-        else:
+        if not is_page_alone:  # Browser draws by its own time while program waits.
           call.styles = after.styles - before.styles
           call.layouts = after.layouts - before.layouts
+        call.has_collected = client.ask("Debugger.evaluateOnCallFrame", %*{
+          "callFrameId": frames[0]["callFrameId"], "expression": "garbage.deref() === undefined",
+        })["result"]["value"].getBool
         run.calls.add call
     discard client.ask("Debugger.resume")
     ending = client.bound  # Only test that waits for real time could hold this.
@@ -639,7 +644,8 @@ proc runInPage*(script: string, host: Host): RunPage =
     client.follow(
       "(function () {\n" & script & "\n})();\n" & (if is_waiting: "tallierEnd()" else: "true") &
         ";\n//# sourceURL=" & URL_PROBES, is_waiting, result)
-  except OSError as error:  # Page that raised can be why its answer never came.
+  except OSError, ValueError:  # Page that raised can be why its answer never came.
+    let error = getCurrentException()
     if result.failures.len > 0:
       error.msg.add " Page raised `" & result.failures.join("`, then `") & "` before."
     raise

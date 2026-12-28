@@ -61,22 +61,27 @@ func symbolsMarked(script: string): seq[string] =
       at = script.find(call, at + 1)
 
 
-func toCounts(calls: seq[CallPage]): array[CountPage, int] =
+func toCost(calls: seq[CallPage], title: string): CostPage =
   ## Add up what each call of one routine did, and tell its words apart by call.
+  ##   Count that one call lacks is uncounted for whole routine, since sum would be too low.
+  result.name = title
   var words: seq[int]
   for call in calls:
     words.add call.words
-    result[CountPage.Words] += call.words
-    result[CountPage.CallsInside] += call.calls
-    result[CountPage.Copies] += call.copies
-    result[CountPage.Nodes] += call.nodes
-    result[CountPage.Styles] += call.styles
-    result[CountPage.Layouts] += call.layouts
-  result[CountPage.Calls] = calls.len
+    result.counts[CountPage.Words] += call.words
+    result.counts[CountPage.CallsInside] += call.calls
+    result.counts[CountPage.Copies] += call.copies
+    result.counts[CountPage.Nodes] += call.nodes
+    result.counts[CountPage.Styles] += call.styles
+    result.counts[CountPage.Layouts] += call.layouts
+    if call.is_page_alone: result.uncounted.incl {CountPage.Styles, CountPage.Layouts}
+    if call.has_collected: result.uncounted.incl CountPage.Nodes
+  result.counts[CountPage.Calls] = calls.len
   let (first, middle, most) = words.splitCalls
-  result[CountPage.WordsFirst] = first
-  result[CountPage.WordsMiddle] = middle
-  result[CountPage.WordsMost] = most
+  result.counts[CountPage.WordsFirst] = first
+  result.counts[CountPage.WordsMiddle] = middle
+  result.counts[CountPage.WordsMost] = most
+  for count in result.uncounted: result.counts[count] = 0
 
 
 proc compileScript(program, flags: string): string =
@@ -116,8 +121,7 @@ proc count(script, program, flags: string, host: Host): BaselinePage =
       if call.symbol == symbol: calls.add call
     if calls.len == 0:
       raise newException(ValueError, "Marked routine must run; got none for `" & title & "`.")
-    result.costs.add CostPage(name: title, counts: calls.toCounts,
-      uncounted: if calls[0].is_page_alone: {CountPage.Styles, CountPage.Layouts} else: {})
+    result.costs.add calls.toCost(title)
   if result.costs.len == 0:
     raise newException(ValueError, "Program must mark routine with `{.apart.}`; got none in `" &
       program & "`.")
@@ -126,6 +130,10 @@ proc count(script, program, flags: string, host: Host): BaselinePage =
 proc requireSteady(once, again: BaselinePage) =
   ## Raise where two fresh browsers counted one script apart.
   for index, cost in once.costs:
+    let taken = again.costs[index].uncounted
+    if taken != cost.uncounted:  # Garbage was collected in one of them alone.
+      raise newException(ValueError, "Page must count same in each fresh browser; got `" &
+        $cost.uncounted & "`, then `" & $taken & "`, as what nobody counts of `" & cost.name & "`.")
     for count, value in cost.counts:
       let other = again.costs[index].counts[count]
       if other != value:

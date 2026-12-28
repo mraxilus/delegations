@@ -83,7 +83,7 @@ type
     absent*: seq[string]  ## List routines of baseline that ran no more.
     unknown*: seq[string]  ## List routines that baseline does not hold.
     recounted*: seq[string]
-      ## List routines whose `uncounted` differs, so nothing else of them was compared.
+      ## List routines whose `uncounted` differs, so only counts that both took were compared.
 
   Cost* = CostOf[Count]  ## Define what one compiled routine costs.
   Baseline* = BaselineOf[Count]  ## Define counts of one compiled program.
@@ -189,10 +189,8 @@ func compare*[C: enum](
     for old in before.costs:
       if old.name != new.name: continue
       is_known = true
-      if old.uncounted != new.uncounted:
-        result.recounted.add new.name
-        continue
-      for count in C:
+      if old.uncounted != new.uncounted: result.recounted.add new.name
+      for count in {C.low..C.high} - old.uncounted - new.uncounted:
         let
           change = ChangeOf[C](
             name: new.name, count: count, before: old.counts[count], after: new.counts[count])
