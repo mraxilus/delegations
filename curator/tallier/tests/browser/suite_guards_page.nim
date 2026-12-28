@@ -45,6 +45,7 @@ proc run(command: string): string =
 let  #  Locate folder of suite, and browser that it starts.
   FOLDER = getTempDir() / "tallier_guards_page_" & $getCurrentProcessId()
     ## Locate folder of suite, which each test shares and end of file removes.
+  FOLDER_TEMPORARY = FOLDER / "temporary"  ## Locate folder of guard and its browser.
   CHROMIUM = paramStr(1)
   BROWSER = FOLDER / "browser"
     ## Locate link to browser, so test sees whether anything removed it.
@@ -52,6 +53,8 @@ let  #  Locate folder of suite, and browser that it starts.
 disableParamFiltering()  # Else path of browser names no test, and none runs.
 createDir(FOLDER)
 createSymlink(CHROMIUM, BROWSER)
+createDir(FOLDER_TEMPORARY)
+putEnv("TMPDIR", FOLDER_TEMPORARY)  # So guard leaves its folders there, and each one shows.
 
 
 proc build(fault: string): Host =
@@ -110,6 +113,13 @@ proc serve(handle: SocketHandle) {.thread.} =
           "\r\n\r\n" & body
     discard send(client, addr answer[0], answer.len, 0)
     discard posix.close(client)
+
+
+proc isTidy(): bool =
+  ## Tell whether folder of temporary files is empty, and name what stands there where not.
+  let left = walkDir(FOLDER_TEMPORARY).toSeq
+  checkpoint "left: " & $left
+  left.len == 0
 
 
 proc told(program: string, host: Host, flags = ""): string =
@@ -189,8 +199,9 @@ suite "Internal: Guards of Page":
     var bare: Host
     bare.chromium = BROWSER
     check "Window must have size" in told(PATH_PROBES, bare)
-    check "Flags of engine must stay" in
-        told(PATH_PROBES, Host(chromium: BROWSER, arguments: @["--js-flags=--no-opt"]))
+    for argument in ["--js-flags=--no-opt", "-js-flags=--no-opt", "--user-data-dir=/tmp"]:
+      check "Options of tallier must stay" in
+          told(PATH_PROBES, Host(chromium: BROWSER, arguments: @[argument]))
 
 
   test "guard raises where page fails, though page itself says nothing":
@@ -275,6 +286,21 @@ suite "Internal: Guards of Page":
     for _ in 0..<6: check takeBaselinePage(PATH_PROBES, host).costs.len == 2
 
 
+  test "page reads language, zone of time and screen that no machine changes":
+    let
+      names = ["LANG", "LANGUAGE", "LC_ALL", "TZ"]
+      before = names.mapIt(getEnv(it))
+      host = hostWith("placed", "<script>addEventListener('click', () => { const seen = " &
+        "[navigator.language, new Date(0).getTimezoneOffset(), devicePixelRatio, " &
+        "document.hasFocus()].join(' '); " &
+        "if (seen !== 'en-US 0 1 true') throw new Error(`Page reads ${seen}.`); })</script>")
+    for (name, value) in names.zip(["de_DE.UTF-8", "de", "de_DE.UTF-8", "Asia/Tokyo"]):
+      putEnv(name, value)
+    check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+    for (name, value) in names.zip(before):
+      if value.len > 0: putEnv(name, value) else: delEnv(name)
+
+
   test "page that is gone ends guard, and nobody waits for it":
     # Script stands for browser whose engine has little memory, so page is gone soon.
     let small = FOLDER / "small"
@@ -332,34 +358,56 @@ suite "Internal: Guards of Page":
       check code == 2 and output.startsWith("Usage: ")
 
 
-  test "guard that is killed stops its browser, and leaves no folder":
-    let pipe = FOLDER / "pipe"
-    discard run("mkfifo " & quoteShell(pipe))
-    # Each process that guard starts holds pipe, so its end says that none runs any more.
+  test "guard that is killed or interrupted stops its browser, and leaves no folder":
+    # Browser ends by itself once nobody reads it, so script that would not stands for it too.
     let
-      guard = startProcess(
-        "sh",
-        args = ["-c", "exec 9>\"$1\"; shift; exec \"$@\"", "sh", pipe,
-          COMMAND, "--flags:-d:is_endless", "--chromium:" & BROWSER, "--page:" & build("None").page,
-          PATH_PROBES, FOLDER / "never.nim"],
-        options = {poUsePath, poStdErrToStdOut}
-      )
-      held = open(pipe)
-      folder = getTempDir() / "tallier_page_" & $guard.processID
-    while guard.running and not dirExists(folder / "profile" / "Default"): cpuRelax()
-    check guard.running
-    guard.kill
-    discard guard.waitForExit
-    check held.readAll == ""
-    check not dirExists(folder)
-    check not dirExists(getTempDir() / "tallier_guard_page_" & $guard.processID)
-    held.close
-    guard.close
+      pipe = FOLDER / "pipe"
+      stubborn = FOLDER / "stubborn"
+    discard run("mkfifo " & quoteShell(pipe))
+    writeFile(stubborn, """#!/bin/sh
+mkdir -p "$TMPDIR/profile/Default"
+work() { n=0; while [ $((n += 1)) -lt 3000000 ]; do : > "$TMPDIR/profile/$1"; done; }
+work child &
+work parent
+""")
+    setFilePermissions(stubborn, {fpUserRead, fpUserExec})
+    for (signal, chromium) in [(SIGKILL, BROWSER), (SIGINT, BROWSER), (SIGKILL, stubborn),
+        (SIGINT, stubborn)]:
+      checkpoint $signal & " " & chromium
+      # Each process that guard starts holds pipe, so its end says that none runs any more.
+      let
+        guard = startProcess(
+          "sh",
+          args = ["-c", "exec 9>\"$1\"; shift; exec setsid \"$@\"", "sh", pipe, COMMAND,
+            "--flags:-d:is_endless", "--chromium:" & chromium, "--page:" & build("None").page,
+            PATH_PROBES, FOLDER / "never.nim"],
+          options = {poUsePath, poStdErrToStdOut}
+        )
+        held = open(pipe)
+        folder = getTempDir() / "tallier_page_" & $guard.processID
+      while guard.running and not dirExists(folder / "profile" / "Default"): cpuRelax()
+      check guard.running
+      # Terminal interrupts whole group, and other signal hits guard alone.
+      let target = if signal == SIGINT: -guard.processID else: guard.processID
+      check posix.kill(Pid(target), signal) == 0
+      discard guard.waitForExit
+      check held.readAll == ""
+      check isTidy()
+      held.close
+      guard.close
+
+
+  test "guard that cannot start its browser leaves no folder":
+    let path = getEnv("PATH")
+    putEnv("PATH", FOLDER)  # Holds no `mkfifo`.
+    expect OSError: discard runInPage("", Host(chromium: BROWSER))
+    putEnv("PATH", path)
+    check isTidy()
 
 
   test "browser stands where it stood, and no folder of guard is left":
     check symlinkExists(BROWSER) and fileExists(CHROMIUM)
-    check walkDirs(getTempDir() / "tallier_page_" & $getCurrentProcessId() & "*").toSeq.len == 0
+    check isTidy()
 
 
 removeDir(FOLDER)
