@@ -58,12 +58,15 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     ##   USB HID usage IDs, which is what SDL scancode is.
     ##     Every one is checked against header's macro at compile time by `CHECKS_MIRROR`.
     A = 4,
+    C = 6,  ## Allow `--drive-alike` to post it, and `V` and `X`: field copies, takes and cuts.
     D = 7,
     E = 8,
     F = 9,
     Q = 20,
     S = 22,
+    V = 25,
     W = 26,
+    X = 27,
     Y = 28,
     Z = 29,
     Return = 40,
@@ -82,6 +85,9 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ## Allow `--drive-search` to post one.
       ##   `/` is read by keycode instead, which names character printed; see `keycode`.
     Home = 74,
+    PageUp = 75,
+    Delete = 76,
+      ## Allow `--drive-alike` to post it: field drops letter after caret.
     End = 77,
       ## Allow `--drive-list` to post one, and `PageDown`: both scroll part that holds focus.
     PageDown = 78,
@@ -404,7 +410,12 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(TouchDevice.IndirectRelative), "SDL_TOUCH_DEVICE_INDIRECT_RELATIVE"),
   (int(Scancode.Escape), "SDL_SCANCODE_ESCAPE"),
   (int(Scancode.A), "SDL_SCANCODE_A"),
+  (int(Scancode.C), "SDL_SCANCODE_C"),
   (int(Scancode.D), "SDL_SCANCODE_D"),
+  (int(Scancode.V), "SDL_SCANCODE_V"),
+  (int(Scancode.X), "SDL_SCANCODE_X"),
+  (int(Scancode.PageUp), "SDL_SCANCODE_PAGEUP"),
+  (int(Scancode.Delete), "SDL_SCANCODE_DELETE"),
   (int(Scancode.E), "SDL_SCANCODE_E"),
   (int(Scancode.F), "SDL_SCANCODE_F"),
   (int(Scancode.W), "SDL_SCANCODE_W"),

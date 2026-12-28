@@ -129,6 +129,7 @@ import std/[
   algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, sugar, tables,
   typetraits
 ]
+from std/unicode import runeLen, runeStrAtPos
 
 import pga
 import tallier
@@ -690,6 +691,7 @@ type  #  Define options of command line, and state of each scripted drive.
 
   ActAlike {.pure.} = enum  ## Define acts of script that window and page both walk.
     Click = "click"  ## Click text that stands on screen, `index` naming which of several.
+    Clicks = "clicks"  ## Press button and let it go so many times at once, where pointer is.
     Key = "key"  ## Press key and let it go.
     Lift = "lift"  ## Let go of button that `Press` holds.
     Move = "move"  ## Move pointer to place in window, as `x y`.
@@ -725,6 +727,7 @@ type  #  Define options of command line, and state of each scripted drive.
     apart: seq[string]  ## Name what screen reader is told otherwise than log, by state.
     stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
     fingers: seq[ScreenPosition]  ## Keep places of fingers that are down.
+    letter: string  ## Keep letter that `Type` writes, until its event is read.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -2388,8 +2391,9 @@ func stepHold(): KeyStep = KeyStep(pressed: none((Scancode, uint32)), is_down: f
 const  #  Name keycodes that scripted key runs send.
   KEYCODE_RIGHT = 1073741903'u32
   KEYCODE_UP = 1073741906'u32
+  KEYCODE_CONTROL = 1073742048'u32
   KEYCODE_SHIFT = 1073742049'u32
-    ## Name SDL's keycodes for three non-ASCII keys script sends.
+    ## Name SDL's keycodes for four non-ASCII keys script sends.
     ##   See `driveKeys` on why synthesised event needs one.
 
 const KEYS_DRIVEN = [
@@ -4080,9 +4084,21 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
     ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
     ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
     ("ArrowDown", Scancode.Down, 1073741905'u32), ("ArrowUp", Scancode.Up, KEYCODE_UP),
+    ("Delete", Scancode.Delete, 127'u32),
+    ("PageDown", Scancode.PageDown, 1073741902'u32), ("PageUp", Scancode.PageUp, 1073741899'u32),
+    ("a", Scancode.A, uint32(ord('a'))), ("c", Scancode.C, uint32(ord('c'))),
+    ("v", Scancode.V, uint32(ord('v'))), ("x", Scancode.X, uint32(ord('x'))),
+    ("y", Scancode.Y, uint32(ord('y'))), ("z", Scancode.Z, uint32(ord('z'))),
   ]
     ## List keys that script names, as page's walk spells them, with code of each.
-  SHIFT_ALIKE = "Shift+"  ## Open name of key that is pressed while shift is held.
+    ##   Letter goes with modifier: `Type` writes text.
+  MODIFIERS_ALIKE = [
+    ("Control+", Scancode.ControlLeft, KEYCODE_CONTROL, MODIFIER_CONTROL),
+    ("Shift+", Scancode.ShiftLeft, KEYCODE_SHIFT, MODIFIER_SHIFT_LEFT),
+  ]
+    ## List what opens name of key that is pressed while modifier is held, in their order.
+    ##   Modifier goes down before its key and up after it, as hand presses it.
+    ##     Key that goes up with modifier alone leaves it held, and Dear ImGui then drops text.
 
 func toSteps(script: string): seq[StepAlike] =
   ## Read script: one step to line, as act, text and index, parted by tabs.
@@ -4203,24 +4219,42 @@ proc driveAlike(
         drive.box_aimed = box
         window.pushButton(is_down = phase == 2)
     of 5:
-      if step.act != ActAlike.Over: window.pushAway()
+      if drive.is_met and step.act != ActAlike.Over: window.pushAway()
     else: discard
   of ActAlike.Key:
-    let
-      name = step.text.dup(removePrefix(SHIFT_ALIKE))
-      modifiers = if name.len < step.text.len: MODIFIER_SHIFT_LEFT else: 0'u16
-      rank = KEYS_ALIKE.mapIt(it[0]).find(name)
+    var (name, modifiers) = (step.text, 0'u16)
+    for (opening, scancode, keycode, modifier) in MODIFIERS_ALIKE:
+      if not name.startsWith(opening): continue
+      name.removePrefix(opening)
+      modifiers = modifiers or modifier
+      if phase == 0: pushKey(window, scancode, keycode, modifiers, is_down = true)
+    let rank = KEYS_ALIKE.mapIt(it[0]).find(name)
     if phase == 0 and rank < 0: drive.missed.add &"key `{step.text}`"
     if phase in 0..1 and rank >= 0:
       let (_, scancode, keycode) = KEYS_ALIKE[rank]
       pushKey(window, scancode, keycode, modifiers, is_down = phase == 0)
+    if phase == 1:
+      for (_, scancode, keycode, modifier) in MODIFIERS_ALIKE:
+        if (modifiers and modifier) == 0: continue
+        modifiers = modifiers and not modifier
+        pushKey(window, scancode, keycode, modifiers, is_down = false)
   of ActAlike.Type:
-    if phase == 0: window.typeText(cstring(drive.steps[drive.index].text))
+    # Type one letter in each frame, as page's walk and hand do; all at once where act is shorter.
+    let count = step.text.runeLen
+    if count > drive.frames_act:
+      if phase == 0: window.typeText(cstring(drive.steps[drive.index].text))
+    elif phase < count:
+      drive.letter = step.text.runeStrAtPos(phase)
+      window.typeText(cstring(drive.letter))
   of ActAlike.Move:
     let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
     if phase == 0: window.pushPointer(place[0], place[1])
   of ActAlike.Wheel:
     if phase == 0: window.pushWheel(step.text.parseFloat)
+  of ActAlike.Clicks:
+    # Let each press stand two frames, so all fall within time that Dear ImGui counts as one.
+    if phase < 4 * step.text.parseInt and phase mod 2 == 0:
+      window.pushButton(is_down = phase mod 4 == 0)
   of ActAlike.Press, ActAlike.Lift:
     if step.act == ActAlike.Press: drive.is_right = step.text == "right"
     if phase == 0:
@@ -4427,7 +4461,6 @@ const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send
   FRAMES_HELD_CHORDS = 60
     ## Hold each key `--drive-chords` holds this many frames, from rest.
     ##   Half second at `SECONDS_FRAME_DRIVEN`, as page's `keys.ts` holds.
-  KEYCODE_CONTROL = 1073742048'u32  ## Name SDL's keycode for left control, as script sends it.
   KEYCODE_ALT = 1073742050'u32  ## Name SDL's keycode for left alt, as script sends it.
 
 

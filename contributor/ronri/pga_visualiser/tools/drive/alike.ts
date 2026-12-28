@@ -488,6 +488,7 @@ export async function driveAlike(
   let milliseconds_paced: number | undefined;
   let count_states = 0;
   const stops: string[] = [];
+  const fields_corrected = new Set<string>();
   let button: 'left' | 'right' = 'left';
   let pointer: readonly [number, number] = [away.x, away.y];
   const reach = async (x: number, y: number): Promise<void> => {
@@ -503,6 +504,12 @@ export async function driveAlike(
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
       await page.screenshot({ path: join(directory_page, `${text}.png`), caret: 'initial' });
       count_states += 1;
+      // Browser marks and completes words on machines of people, and never in this one.
+      for (const field of await page.evaluate(() =>
+        [...document.querySelectorAll('input')].filter((one) =>
+          ['search', 'text'].includes(one.type) &&
+          (one.spellcheck || one.autocomplete !== 'off' || one.autocapitalize !== 'none'),
+        ).map((one) => one.ariaLabel ?? one.id))) fields_corrected.add(field);
       continue;
     }
     if (act === 'pace') {
@@ -515,7 +522,13 @@ export async function driveAlike(
       if (milliseconds_paced !== undefined) await alignFrame(page, milliseconds_paced);
       continue;
     }
-    if (['click', 'over', 'tick'].includes(act)) {
+    if (act === 'clicks') {
+      // Press again before browser and window both forget press before, whose place it shares.
+      for (let count = 1; count <= Number(text); count += 1) {
+        await page.mouse.down({ clickCount: count });
+        await page.mouse.up({ clickCount: count });
+      }
+    } else if (['click', 'over', 'tick'].includes(act)) {
       const place = await placeOf(page, act, text, Number(index));
       if (place === undefined) {
         missed.push(line);
@@ -596,6 +609,10 @@ export async function driveAlike(
   report(
     'the script of states that the window walks too finds each control that it names',
     missed.length === 0 && count_states > 0, `${count_states} states, missed ${missed.join('; ')}`,
+  );
+  report(
+    'the browser marks, completes and capitalises no name that is typed, as the window does not',
+    fields_corrected.size === 0, [...fields_corrected].join('; '),
   );
   await page.close();
 }

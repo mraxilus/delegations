@@ -1098,6 +1098,240 @@ state | tip-field-escaped
     ## Hold script of drawer's fields, of what Tab goes on from after press, of turns, slides and
     ##     zooms of view by mouse, and of words beside pointer.
     ##   Stands apart, so walk of it runs beside longest one.
+  SCRIPT_TEXTS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+click | edit | 0
+rest | 60
+click | ground | 1
+rest | 60
+key | Control+a
+type | one two.three f-g
+move | 80 340
+clicks | 2
+rest | 60
+state | text-word
+key | Shift+ArrowLeft
+rest | 30
+state | text-word-less
+move | 130 340
+clicks | 2
+rest | 60
+state | text-word-next
+key | Control+Shift+ArrowRight
+rest | 30
+state | text-word-more
+move | 68 340
+clicks | 2
+rest | 60
+state | text-blank
+move | 80 340
+clicks | 3
+rest | 60
+state | text-all
+move | 200 340
+clicks | 2
+rest | 60
+state | text-word-last
+move | 60 340
+press | left
+rest | 10
+move | 100 340
+rest | 10
+state | text-dragged
+move | 100 380
+rest | 10
+state | text-dragged-below
+move | 100 300
+rest | 10
+state | text-dragged-above
+move | 500 400
+rest | 10
+state | text-dragged-out
+lift | left
+rest | 30
+move | 75 340
+press | right
+lift | right
+rest | 30
+state | text-pressed-inside
+move | 150 340
+press | right
+lift | right
+rest | 30
+state | text-pressed-aside
+key | Control+a
+key | Control+Delete
+key | Control+Backspace
+rest | 30
+state | text-erased
+key | Control+z
+rest | 30
+state | text-undone
+key | Control+z
+rest | 30
+state | text-undone-typed
+key | Control+y
+rest | 30
+state | text-redone
+key | ArrowUp
+rest | 30
+state | text-up
+key | Shift+ArrowDown
+rest | 30
+state | text-down-marked
+key | ArrowDown
+type | x
+key | Tab
+key | Tab
+type | 0.5
+rest | 30
+key | Control+z
+rest | 30
+state | text-number-undone
+key | Control+z
+rest | 60
+state | text-undone-before
+key | Control+y
+rest | 30
+key | Control+y
+rest | 60
+state | text-redone-after
+move | 300 454
+press | right
+lift | right
+rest | 30
+state | text-number-kept
+move | 900 200
+press | right
+lift | right
+rest | 60
+state | text-number-left
+move | 45 454
+press | right
+lift | right
+rest | 60
+state | text-number-pressed
+key | Escape
+rest | 60
+state | text-escaped
+key | Escape
+rest | 60
+click | edit | 0
+rest | 60
+click | ground | 1
+rest | 60
+key | Control+a
+type | abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH
+rest | 30
+state | name-longest
+key | Control+z
+rest | 30
+state | name-undone
+key | Control+y
+key | Control+a
+key | Control+c
+key | ArrowRight
+key | ArrowLeft
+key | Control+v
+rest | 30
+state | name-pasted-over
+key | Control+a
+type |   one  two
+rest | 30
+state | name-blanks
+click | save | 0
+rest | 60
+state | name-blanks-saved
+click | edit | 0
+rest | 60
+click | one two | 1
+key | Control+a
+key | Delete
+rest | 30
+state | name-none
+key | PageDown
+rest | 30
+state | name-page-down
+key | PageUp
+rest | 30
+state | name-page-up
+key | Escape
+rest | 30
+state | name-escaped
+key | Escape
+rest | 60
+state | name-shut
+key | /
+type | abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ
+rest | 60
+state | search-longest
+key | Control+a
+key | Control+x
+rest | 30
+state | search-cut
+key | Control+z
+rest | 30
+state | search-cut-undone
+key | Escape
+rest | 30
+state | search-shed
+key | Control+z
+rest | 30
+state | search-shed-kept
+type | gro
+rest | 30
+state | search-typed
+key | Control+z
+rest | 30
+state | search-undone
+key | PageDown
+rest | 30
+state | search-page-down
+key | Control+a
+type | abcdefghijklmnopqrstuvwxyz0123456789ABC
+key | Home
+rest | 30
+state | search-far-start
+key | Control+a
+rest | 30
+state | search-far-all
+key | ArrowRight
+rest | 30
+state | search-far-end
+key | Shift+Home
+rest | 30
+state | search-far-marked
+key | End
+key | Tab
+rest | 30
+state | search-far-left
+key | Shift+Tab
+rest | 30
+state | search-far-back
+key | Escape
+key | Escape
+rest | 30
+key | /
+rest | 60
+state | search-emptied
+move | 40 221
+press | left
+lift | left
+type | abc def
+move | 40 221
+clicks | 2
+rest | 30
+state | search-word
+move | 228 221
+press | left
+lift | left
+rest | 60
+state | search-cleared
+""".replace(" | ", "\t")
+    ## Hold script of what is typed into fields of text, and of what mouse marks there.
+    ##   It undoes over fields, names object by most letters and by none, and overfills search.
   SCRIPT_SCALED* = """
 rest | 240
 travel | 2
@@ -1134,6 +1368,19 @@ click | view | 0
 click | apply | 0
 click | objects | 0
 rest | 60
+click | search | 0
+type | abcdefghijklmnopqrstuvwxyz0123456789ABC
+rest | 30
+state | search-longest
+key | Control+a
+rest | 30
+state | search-far-all
+key | Home
+rest | 30
+state | search-far-start
+key | Escape
+key | Escape
+rest | 60
 click | ground | 0
 click | apply | 1
 state | picker
@@ -1158,9 +1405,10 @@ state | demo
 """.replace(" | ", "\t")
     ## Hold script for other scales of screen: each kind of box, field and mark once, since both
     ##     sides walk it again at each.
-  WALKS_ALIKE*: array[4, tuple[name, scale, script: string]] = [
+  WALKS_ALIKE*: array[5, tuple[name, scale, script: string]] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
-    ("scale_1.25", "1.25", SCRIPT_SCALED), ("scale_1.5", "1.5", SCRIPT_SCALED),
+    ("texts", "1", SCRIPT_TEXTS), ("scale_1.25", "1.25", SCRIPT_SCALED),
+    ("scale_1.5", "1.5", SCRIPT_SCALED),
   ]
     ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
     ##   Last two leave fractions of pixel, so length that one side rounds otherwise shows there.
