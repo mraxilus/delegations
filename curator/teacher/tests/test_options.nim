@@ -1,0 +1,94 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
+matrix: "-d:teacher.modulus=5"
+"""
+## Verify that terminal program takes each right option, and refuses each wrong argument once.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[options, sequtils, strutils, unicode, unittest]
+
+import ../app/options as asked
+import ../src/works
+import ./command_lines
+
+
+const WIDTH_TERMINAL = 80  ## Count runes that narrow terminal shows in one line.
+
+
+
+suite "Options":
+  test "each right value is taken, in any case":
+    for setting, argument in argumentsRight():
+      checkpoint "Argument `" & argument & "`."
+      let (ask, refused) = readAsk([argument])
+      check refused.len == 0
+
+      func isGiven(value: string): bool = cmpIgnoreCase(setting.spelled(value), argument) == 0
+        ## Tell whether argument gives value.
+
+      case setting
+      of Setting.Works:
+        for work in Work: check (work in ask.works) == isGiven($work)
+      of Setting.Fault:
+        for form in FORMS_TERMINAL:
+          check (form in ask.forms) == (isGiven($form) or isGiven("all"))
+      of Setting.Report: check ask.layout.isSome and isGiven($ask.layout.get)
+      of Setting.Rounds: check isGiven($ask.rounds)
+      of Setting.Texts: check isGiven($ask.texts)
+      of Setting.Picture: check ask.has_picture
+      of Setting.Help: check ask.has_help
+
+
+  test "each count at either end is taken":
+    for argument in ["--rounds:1", "--rounds:100000", "--texts:100", "--texts:33333"]:
+      check readAsk([argument]).refused.len == 0
+
+
+  test "empty command line runs every work with no fault":
+    let (ask, refused) = readAsk([])
+    check refused.len == 0
+    check ask.works == {Work.low..Work.high}
+    check ask.forms == {Form.Lean}
+    check ask.texts == TEXTS_LIVE
+    check not ask.has_help
+
+
+  test "later option of one name wins":
+    let (ask, refused) = readAsk(["--work:lace", "--rounds:7", "--work:texts", "--rounds:9"])
+    check refused.len == 0
+    check ask.works == {Work.Texts}
+    check ask.rounds == 9
+
+
+  test "each wrong argument is refused once, in order, and right ones beside it are taken":
+    for line in linesRandom():
+      let
+        arguments = line.mapIt(it.argument)
+        (ask, refused) = arguments.readAsk
+        (ask_right, refused_right) = line.filterIt(it.is_right).mapIt(it.argument).readAsk
+      checkpoint "Command line `" & arguments.join(" ") & "`."
+      check refused_right.len == 0
+      check refused.mapIt(it.argument) == (0..<line.len).toSeq.filterIt(not line[it].is_right)
+      check ask == ask_right
+
+
+  test "refusal holds part of argument that is wrong":
+    for argument in ARGUMENTS_WRONG:
+      let (_, refused) = readAsk([argument])
+      checkpoint "Argument `" & argument & "`."
+      check refused.len == 1
+      check argument.runeSubStr(refused[0].column, refused[0].actual.runeLen) == refused[0].actual
+      check refused[0].setting.isSome == (refused[0].reason == Reason.Value)
+
+
+  test "usage names each option and each value, in lines that narrow terminal shows whole":
+    let words = strutils.splitWhitespace(usage()).mapIt(it.strip(chars = {',', ';'}))
+    for setting in Setting:
+      check setting.spelled in words
+      for name in setting.names: check name in words
+    for line in usage().splitLines: check line.runeLen <= WIDTH_TERMINAL
