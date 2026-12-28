@@ -59,7 +59,7 @@
         ]
       },
       {
-        "matcher": "Artifact|mcp__.*__(edit_version|publish_files|publish_version)",
+        "matcher": "Artifact|.*__(create_from_type|edit_version|publish_files|publish_version)",
         "hooks": [
           {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" page"}
         ]

@@ -31,7 +31,7 @@
 ##     Heading of page stays short, and path stands above it as links (`bar`).
 ##     Hook refuses call that publishes page under other title (`checkPublished`).
 ##     Cost: narrow tab cuts end of title, which is part that differs, so page takes icon too.
-##   Page ships font faces of Article X.8 whole, so each one weighs about 2.7 MB.
+##   Page ships each font face that it draws whole, as Article X.8 asks, so it weighs 1.9 MB.
 ##     Text that one of its Noto faces lacks is refused, since font face of system would draw it.
 ##   Cost: footer names commit that is checked out, so tree with edits builds page that names
 ##       commit without them.
@@ -75,7 +75,7 @@ const  #  Name address, files and words that pages take.
     ## List digits of base 58 in order, in which short address spells its identifier.
     ##   Read off three pages whose two forms are known, 2026-12-28.
   README = "/README.md"  ## Close path of file whose table names pages of project.
-  FACES = ["NotoSans-Regular.ttf", "NotoSans-SemiBold.ttf", "NotoSerif-SemiBold.ttf"]
+  FACES = ["NotoSans-Regular.ttf", "NotoSerif-SemiBold.ttf"]
     ## List font faces that draw text of table, so each one must hold it.
   FACE_FIGURE = "commit-mono-latin-400-normal.woff2"
     ## Name font face that draws count and commit, whose characters are ASCII alone.
@@ -350,12 +350,15 @@ func isPath(title: string): bool =
 
 
 func titled(page: string): string =
-  ## Read text of `title` element of page; empty where it has none.
+  ## Read text of `title` element of page, without its escapes; empty where it has none.
   let
     opening = "<title>"
     at = page.find(opening)
     stop = if at < 0: -1 else: page.find("</title>", at)
-  if stop < 0: "" else: page[at + opening.len ..< stop].strip
+  if stop < 0: return
+  page[at + opening.len ..< stop].strip.multiReplace(
+    ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#64;", "@")
+  )
 
 
 func pathIndex*(input: JsonNode): string =
@@ -388,13 +391,17 @@ func checkPublished*(
   ##   Page that table names takes its path whole; other one takes any path of right form.
   ##     So page made from film is held too, with no row of its own in repository.
   ##   Call that edits page keeps title unless it gives one.
+  ##     Cost: other call that leaves title out is refused, also where page keeps right one, since
+  ##       hook cannot read page that is published.
+  ##   Links count wherever they stand in markup, so page that hides them passes.
   ##   Tool of harness itself takes title from page, so `title` element serves there.
   ##     Cost: its form is assumed, and call of it that names no file passes.
   let
     is_connector = tool.startsWith("mcp__")
     given = input{"title"}.getStr
     title = if given.len == 0 and not is_connector: page.titled else: given
-    address = if input{"slug"} != nil: input{"slug"}.getStr else: input{"url"}.getStr
+    given_address = if input{"slug"} != nil: input{"slug"}.getStr else: input{"url"}.getStr
+    address = (given_address.addresses & @[given_address])[0]  # Pasted link can carry tail.
     help = "`nim r koch name-pages <project>` prints title and path of each page of table"
   if tool.endsWith("edit_version") and title.len == 0: return
   if not is_connector and input{"file_path"} == nil: return
@@ -408,7 +415,7 @@ func checkPublished*(
       "Title of published page is its whole path; got `" & title & "`.",
       expected = some(
         if expected.len > 0: expected
-        else: ["Delegations", "<Domain>", "<Project>", "<Page>"].join(SEPARATOR)
+        else: [WORDS[Message.TitleRepository], "<Domain>", "<Project>", "<Page>"].join(SEPARATOR)
       ),
       help = "give it as `title`; " & help,
     )
@@ -447,9 +454,10 @@ func bar*(directory: string; pages: openArray[Page]; i: int; repository: string)
 
 func names*(directory: string; pages: openArray[Page]; repository: string): string =
   ## List each page of project by title, then by address and path that stands above its heading.
+  ##   Path is empty where root README.md names no page of repository, as `pageProject` has it.
   for i, page in pages:
     result.add directory.titlePath(pages, i) & "\n  " & page.address & "\n  " &
-      directory.bar(pages, i, repository) & "\n"
+      (if repository.len > 0: directory.bar(pages, i, repository) else: "") & "\n"
 
 
 func plate(page: Page): string =
@@ -578,10 +586,17 @@ proc drawn(page: Page, root: string): Page =
   if kind.len > 0: result.drawing = "data:" & kind & ";base64," & path.readFile.encode
 
 
-func markup(drawing: string): string =
-  ## Read file of picture back from address of `img`; empty where address holds none.
-  let comma = drawing.find(',')
-  if comma >= 0: result = drawing[comma+1 .. ^1].decode
+func fillFirst(drawing: string): string =
+  ## Read colour that fills first rectangle of drawing, i.e. its ground; empty where none is.
+  ##   `drawing` is address of `img`, which holds file as data.
+  let
+    markup = drawing[drawing.find(',')+1 .. ^1].decode
+    at = markup.find("<rect")
+    stop = markup.find('>', max(at, 0))
+  if at < 0 or stop < 0: return
+  const opening = " fill=\""
+  let fill = markup.find(opening, at, stop)
+  if fill >= 0: result = markup[fill + opening.len ..< stop].split('"')[0]
 
 
 proc held*(paths: openArray[string]): IntSet =
@@ -653,11 +668,12 @@ proc buildHome*(
     let
       folder = (if directory.len > 0: directory else: page.path.parentDir).nameFolder
       ground = folder.ground
-    if page.picture.endsWith(".svg") and ground notin page.drawing.markup.toLowerAscii:
+      fill = if page.picture.endsWith(".svg"): page.drawing.fillFirst else: ground
+    if fill.toLowerAscii != ground:
       result.found.add finding(
         page.path, page.line, Check.RowPage,
-        "Picture of page stands on ground of its domain, `" & ground & "`; got none in `" &
-          page.picture & "`.",
+        "First rectangle of picture is ground of its domain, `" & ground & "`; got `" & fill &
+          "` in `" & page.picture & "`.",
         help = "take five colours of `" & folder & "` from table in GUIDE.md, How to build home " &
           "pages",
       )

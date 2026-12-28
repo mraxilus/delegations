@@ -1016,8 +1016,12 @@ proc run(options: Options): int =
     let
       tree = options.root.readTree
       directory = options.project.strip(chars = {'/'})
-      extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[]).concat
-      pages = tree.pagesProject(directory) & extra
+      extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
+      pages = tree.pagesProject(directory) & extra.concat
+    if options.rest.len == 1 and extra[0].len == 0:
+      return options.command.refused(
+        "file holds rows of published pages; got `" & options.rest[0] & "` with none"
+      )
     if options.rest.len > 1 or pages.len == 0:
       return options.command.refused(
         "verb takes project whose README.md names its pages, and one file of rows; got `" &
