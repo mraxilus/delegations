@@ -409,6 +409,7 @@ const  #  List keywords that declare or continue, spell docs that wait, and boun
   TAG_NOTE = "TODO:"  ## Open text of doc holding design note in place of text (VIII.3).
   BODY_FORWARD_MAX = 40
     ## Bound body, in bytes, routine on one line holds and still reads as forward (VI.1).
+    ##   92 of 100 forwards are shorter (`PROVENANCE.md`, Chosen numbers).
 
 
 func wordFirst(code: string): string =

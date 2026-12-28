@@ -106,7 +106,9 @@ macro prove(name: static string, groups: static seq[array[4, int]]): untyped =
   echo line
 """
     ## Hold library of probe program: tree of source, tree without groups, and comparison.
-  ITERATIONS_VM = 1_000_000_000  ## Loop iterations probe may take in compiler's VM.
+  ITERATIONS_VM = 1_000_000_000
+    ## Bound loop iterations probe takes in VM of compiler, whose default is 10_000_000.
+    ##   Ten large files take over third of that default (`PROVENANCE.md`, Chosen numbers).
 
 
 func probe*(sources: openArray[string]): string =
