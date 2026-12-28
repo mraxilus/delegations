@@ -35,14 +35,18 @@ import ./[inspections, routines, words]
 
 
 const  #  Fix flags of engine, names of page, and scripts of both sides.
-  MEGABYTES_YOUNG = 512  ## Give engine room for garbage, so it collects none while call runs.
+  MEGABYTES_YOUNG = 512
+    ## Give engine room for garbage, so it collects none while call runs.
+    ##   So call that makes 480 MB keeps each node that it made (`clocked.nim`).
   FLAGS_ENGINE* = "--no-opt --no-maglev --no-sparkplug --random-seed=1 --expose-gc " &
       "--min-semi-space-size=" & $MEGABYTES_YOUNG & " --max-semi-space-size=" & $MEGABYTES_YOUNG
     ## Name flags of engine: interpreter alone, one start of random numbers, and collection by call.
   NAMES_STOP = ["tallierOpen", "tallierClose"]
     ## Name routines of `SCRIPT_CLOCK` that stop page before work and after it.
-  MS_CLOSING = 10_000  ## Bound wait for answer of browser that ends.
-  MS_START = 1_700_000_000_000  ## Fix time that each clock of page tells first, since 1970.
+  MS_CLOSING = 10_000
+    ## Bound wait for answer of browser that ends; eight ends took 0.1 to 0.4 s (2026-12-28).
+  MS_START = 1_700_000_000_000
+    ## Fix time that each clock of page tells first, since 1970; any past time serves, as this one.
   NAME_COPY = "nimCopy"  ## Name routine by which script of Nim copies value.
   TYPES_NEEDED = ["Script", "Stylesheet"]
     ## List types of file without which page is not one that ships; image or data can fail there too.
@@ -146,9 +150,11 @@ type  #  Define browser, what one call did in it, and talk with it.
   Host* = object  ## Define browser that counts, and page that it opens.
     chromium*: string  ## Locate binary of browser.
     page*: string  ## Locate built page, or give its address; empty one opens blank document.
-    width* = 1280
+    width* = 1280  ## Give width of small laptop, and page of phone wants baseline of its own.
     height* = 800
-    seconds* = 120  ## Bound silence of browser, as while script of page never ends.
+    seconds* = 120
+      ## Bound silence of browser, as while script of page never ends.
+      ##   Whole guard of teacher's page takes 5 s, so script still silent then hardly ends.
     arguments*: seq[string]  ## List arguments that browser takes beside its own.
 
   CallPage* = object  ## Define what one call of marked routine did.
