@@ -1790,6 +1790,55 @@ suite "Declarations":
     check broken.documented.isDocumented  # one run writes each doc due
 
 
+  test "body in stack forwards where it applies one operation at most, whatever its length":
+    template linesDue(body: string): seq[int] =
+      ## Read each line that takes doc, where routine of `body` stands alone under its comment.
+      checkDocsMissing("a.nim", "# Forward.\nfunc apply(a, b: O): O = " & body & "\n")
+        .mapIt(it.line)
+    for body in [
+      "a",  # name
+      "entry(PICK)",  # call
+      "a.b[c].d(e, f = 1)",  # field, index and named argument
+      "cast[O](a)",
+      "⊖a",  # operator, as `attitudePin` of `alias_results` of `pga_benchmark`
+      "a ∧ b",
+      "a in b",
+      "not a",
+      "clamp(a, -1, b)",  # sign of literal is part of it
+      "commandsOfPanel(a.view_of_model, b.view_of_model, CAPTIONS_OF_PANEL)",  # 68 bytes
+    ]:
+      checkpoint body
+      check body.linesDue.len == 0
+    for body in [
+      "(-a.x, -a.y)",  # own value, though short, as `-` of `vector.nim` of `dance_ontology`
+      "b ∨ (a ∧☆ b)",
+      "not (a in b)",
+      "if a: b else: c",
+      "(proc() = a.flipped)",  # closure, as `flipping` of `text_layers.nim` of `rictaigau`
+      "discard a.click()",
+      "a + b - c",
+    ]:
+      checkpoint body
+      check body.linesDue == @[2]
+
+
+  test "iterator in stack forwards where it yields each item of one walk as walk gives it":
+    # Case held: `items` of `pga/algebra.nim` of PGA library, which stands among borrows.
+    check "# Borrow.\niterator items(b: O): char = (for d in string(b): yield d)\n".isDocumented
+    for body in ["(for i in 0..<b.len: yield b[i])", "yield b", "(for d in b: echo d)"]:
+      checkpoint body
+      let source = "# Borrow.\niterator items(b: O): char = " & body & "\n"
+      check checkDocsMissing("a.nim", source).mapIt(it.line) == @[2]
+
+
+  test "default of parameter is no body, and body running past its line forwards nothing":
+    let defaulted = "# Forward.\nfunc apply(a: int = 1, b = 2): int = (if a > b: a else: b)\n"
+    check checkDocsMissing("a.nim", defaulted).mapIt(it.line) == @[2]
+    check "# Forward.\nfunc apply(a: int = 1 + 2 + 3): int = twice(a)\n".isDocumented
+    let spanned = "# Forward.\nfunc apply(a: int): int = twice(a,\n  a)\n"
+    check checkDocsMissing("a.nim", spanned).mapIt(it.line) == @[2]
+
+
   test "fix writes comments alone, so each token of code stays as it was":
     for breach in [
       "const N* = 3\ntype\n  Box* = object\n    width*: int\n" &
