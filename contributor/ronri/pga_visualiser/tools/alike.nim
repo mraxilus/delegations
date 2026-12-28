@@ -499,8 +499,22 @@ click | hide | 0
 rest | 60
 travel | 1
 state | tab-after-hide
+click | edit | 0
+rest | 30
+state | hidden-edit
+travel | 3
+state | hidden-edit-choice
+travel | 1
+state | hidden-edit-number
+click | save | 0
+rest | 60
 click | show | 0
 rest | 60
+click | edit | 0
+rest | 30
+travel | 3
+state | edit-choice
+click | ✕ | 0
 click | ground | 0
 rest | 60
 click | ground | 0
