@@ -1,12 +1,14 @@
 ## Gather figures that page of knower shows, from logs of claims of tree (#2012).
 ##   Page draws these and computes none, so suite holds each figure without browser.
-##   Delegate is role of branch that wrote claim, as `curator/overseer` or `curator`.
-##   Delegate of under `CLAIMS_SHOWN_MIN` judgements takes no row, and page counts such delegates.
+##   Row joins every delegate of one role, as `curator/overseer` or `curator`.
+##     Role is that of branch that wrote claim.
+##   Role of under `CLAIMS_MEASURE_MIN` judgements takes no row, and page counts such roles.
 ##     So does week, whose last one is often young.
-##     Cost: new delegate waits for its row, about as long as 10 calls take.
+##     Cost: new role waits for its row, about as long as 10 calls take.
 ##   Rows stand by count of judgements, from most.
-##     Rejected: rows by score, which rank delegates by luck (`PROVENANCE.md`, Measures of
-##         forecasts).
+##     Rejected: rows by score, which rank roles by luck (`PROVENANCE.md`, Measures of forecasts).
+##   Page reads rows of logs alone, and counts claims that roll moved into prior.
+##     Prior keeps no day, call or figure of claim, so no band and no curve can read it.
 ##
 ##   Cost: bands of each group take `RESAMPLES` resamples, so whole takes about 0.5 s in release.
 
@@ -17,8 +19,8 @@ import ./[claims_log, claims_map, claims_measures]
 
 
 type  #  Define figures of page.
-  FiguresGroup* = object  ## Define measures of claims of one delegate, or of all.
-    name*: string  ## Name role of delegate; empty for all.
+  FiguresGroup* = object  ## Define measures of claims of one role, or of all.
+    name*: string  ## Name role; empty for all.
     count*: int  ## Count judgements.
     count_ranges*: int  ## Count ranges of 90%.
     held*: float  ## Hold share of judgements held.
@@ -39,19 +41,13 @@ type  #  Define figures of page.
   FiguresPage* = object  ## Define every figure that page shows.
     first*: string  ## Name day of first claim.
     last*: string  ## Name day of last claim.
+    count_rolled*: int  ## Count judgements that roll moved into prior, which no figure reads.
     all*: FiguresGroup  ## Hold measures of all delegates together.
-    delegates*: seq[FiguresGroup]  ## List delegates that take row, from most judgements.
-    count_small*: int  ## Count delegates of too few judgements for row.
-    count_claims_small*: int  ## Count judgements of those delegates.
+    roles*: seq[FiguresGroup]  ## List roles that take row, from most judgements.
+    count_small*: int  ## Count roles of too few judgements for row.
+    count_claims_small*: int  ## Count judgements of those roles.
     weeks*: seq[FiguresWeek]  ## List weeks that take point, from first.
     marks*: MarksChecked  ## Hold check of marks by second reader.
-
-
-const  #  Fix which groups page shows.
-  CLAIMS_SHOWN_MIN* = JUDGEMENTS_FIT_MIN
-    ## Count judgements from which delegate or week shows.
-    ##   Map of form asks as many, as fewer say little (`claims_map.nim`).
-    ##   Band of 30 claims is slightly too narrow already (`PROVENANCE.md`, Measures of forecasts).
 
 
 proc figuresGroup(
@@ -72,7 +68,7 @@ proc figuresGroup(
   )
 
 
-proc figuresPage*(claims: openArray[Claim]): Option[FiguresPage] =
+proc figuresPage*(claims: openArray[Claim], count_rolled = 0): Option[FiguresPage] =
   ## Gather each figure that page shows; none where claims hold no judgement.
   let
     judgements = claims.judgementsMeasured
@@ -81,25 +77,39 @@ proc figuresPage*(claims: openArray[Claim]): Option[FiguresPage] =
   var page = FiguresPage(
     first: judgements[0].judgement.date,
     last: judgements[^1].judgement.date,
+    count_rolled: count_rolled,
     all: figuresGroup("", judgements, numbers),
     marks: claims.marksChecked,
   )
 
-  # Measure each delegate of enough claims, and count others.
+  # Measure each role of enough claims, and count others.
   for project in judgements.mapIt(it.project).deduplicate:
     let own = judgements.filterIt(it.project == project)
-    if own.len < CLAIMS_SHOWN_MIN:
+    if own.len < CLAIMS_MEASURE_MIN:
       inc page.count_small
       page.count_claims_small += own.len
-    else: page.delegates.add figuresGroup(project, own, numbers.filterIt(it.project == project))
-  page.delegates.sort do (a, b: FiguresGroup) -> int:
+    else: page.roles.add figuresGroup(project, own, numbers.filterIt(it.project == project))
+  page.roles.sort do (a, b: FiguresGroup) -> int:
     result = cmp(b.count, a.count)
     if result == 0: result = cmp(a.name, b.name)
 
   # Measure each week of enough claims.
   for monday in judgements.mapIt(it.judgement.date.dayMonday).deduplicate(is_sorted = true):
     let own = judgements.filterIt(it.judgement.date.dayMonday == monday)
-    if own.len < CLAIMS_SHOWN_MIN: continue
+    if own.len < CLAIMS_MEASURE_MIN: continue
     page.weeks.add FiguresWeek(monday: monday, count: own.len, gap: own.gapHeld,
       order: own.orderPairs, coverage: numbers.filterIt(it.date.dayMonday == monday).coverage)
   some(page)
+
+
+proc figuresTree*(root: string): Option[FiguresPage] =
+  ## Gather each figure of logs of tree, and count judgements of delegates that their priors hold.
+  var
+    claims: seq[Claim]
+    count_rolled = 0
+  for log in root.logsTree:
+    claims.add log.claimsCounted
+    if log.prior.isNone: continue
+    for tally in log.prior.get.tallies:
+      if tally.marker == Marker.Delegate and tally.kind != KIND_PICK: count_rolled += tally.count
+  claims.figuresPage(count_rolled)

@@ -225,6 +225,22 @@ suite "Internal: Measures of judgements":
     check abs(gap.high - (gap.value + half)) < TOLERANCE_BAND * half
 
 
+  test "measure is thin under 30 claims, 10 calls, or for order 10 hits and 10 misses":
+
+    func drawn(count, per_call, misses: int): seq[JudgementMeasured] =
+      ## Write judgements, so many to call, so many of them missed.
+      toSeq(0..<count).mapIt(judgement(0.8, it >= misses, call = $(it div per_call))).measured
+
+    for (count, per_call, misses, is_thin, is_thin_order) in [
+      (30, 3, 10, false, false), (29, 2, 10, true, true), (30, 4, 10, true, true),
+      (40, 2, 9, false, true), (40, 2, 31, false, true), (40, 2, 30, false, false)
+    ]:
+      let judgements = drawn(count, per_call, misses)
+      check judgements.gapHeld.get.is_thin == is_thin
+      check judgements.gainPast.get.is_thin == is_thin
+      check judgements.orderPairs.get.is_thin == is_thin_order
+
+
   test "resample draws each call, and weighs hit and miss of call alike":
     # Pair of call `a` stands in order and that of `b` does not, so either call alone gives end.
     let order = [judgement(0.9, true, call = "a"), judgement(0.5, false, call = "a"),
@@ -285,6 +301,8 @@ suite "Internal: Curve of shares held":
       while chances[0..low].sum < 0.05: inc low
       while chances[0..high].sum < 0.95: inc high
       check isNear(dot.low, low / count) and isNear(dot.high, high / count)
+      check isNear(dot.beyond, chances[0..<low].sum + chances[high+1..^1].sum)
+      check dot.beyond < 0.1
 
 
   test "band of dot narrows with its claims, and holds their figure":

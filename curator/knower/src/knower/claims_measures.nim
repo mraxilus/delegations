@@ -58,6 +58,9 @@ type  #  Define claims as measures read them, and measures with their bands.
     value*: float  ## Hold measure over each claim once.
     low*: float  ## Hold 5th percentile of resamples.
     high*: float  ## Hold 95th percentile of resamples.
+    is_thin*: bool
+      ## Tell whether too few claims stand behind measure for its band to say anything.
+      ##   Claims that all agree give band of no width, however few they are.
 
   Dot* = object  ## Define dot of curve: judgements whose figures lie close, taken together.
     count*: int  ## Count judgements of dot.
@@ -65,6 +68,9 @@ type  #  Define claims as measures read them, and measures with their bands.
     share*: float  ## Hold share of them that held.
     low*: float  ## Hold 5th percentile of that share, were each figure true.
     high*: float  ## Hold 95th percentile of that share, were each figure true.
+    beyond*: float
+      ## Hold chance that luck alone puts share outside band.
+      ##   Share moves by whole claims, so it is under 10%.
 
   MarksChecked* = object  ## Define count of judgements that delegate and resolver both marked.
     count*: int  ## Count judgements marked by both.
@@ -89,6 +95,13 @@ const  #  Fix resamples, weights of past share, and constants of ranges.
     ##     Formula gives it, for normal measure: `sqrt(0.05 × 0.95 / 1000) / φ(z) / z`, `z` 1.645.
   SEED_RESAMPLES = 2012  ## Fix seed of resamples, so same logs give same page.
   FRACTIONS_BAND = (low: 0.05, high: 0.95)  ## Pick ends of 90% band.
+  CLAIMS_MEASURE_MIN* = JUDGEMENTS_FIT_MIN
+    ## Count claims under which measure is thin.
+    ##   Map of form asks as many, as fewer say little (`claims_map.nim`).
+    ##   Band of 30 claims is slightly too narrow already (`PROVENANCE.md`, Measures of forecasts).
+  PARTS_MEASURE_MIN = 10
+    ## Count calls, hits and misses under which measure that weighs them is thin.
+    ##   Choice: with fewer, one of them carries over tenth of measure.
   SHARE_PRIOR = 0.8
     ## Hold share that claims held before any other project logged one.
     ##   Choice: near share of all claims, 82% at `237ad22e1`; it weighs on first days alone.
@@ -202,8 +215,9 @@ proc dayMonday*(date: string): string =
 
 #[ Bands ]#
 
-proc measured(value: Weighted, calls: openArray[string]): Option[Measure] =
+proc measured(value: Weighted; calls: openArray[string]; is_thin = false): Option[Measure] =
   ## Give measure over claims of calls, and its band over resamples of whole calls.
+  ##   Few claims or few calls leave it thin, and so does its caller for reason of its own.
   ##   Resample draws as many calls as there are, each time from all of them.
   ##     So claim weighs as often as its call is drawn.
   ##   Resample that leaves measure none counts none.
@@ -222,8 +236,13 @@ proc measured(value: Weighted, calls: openArray[string]): Option[Measure] =
     let drawn = value(at.mapIt(draws[it]))
     if drawn.isSome: values.add drawn.get
   values.sort
-  some(Measure(count: calls.len, value: once.get, low: values.percentile(FRACTIONS_BAND.low),
-    high: values.percentile(FRACTIONS_BAND.high)))
+  some(Measure(
+    count: calls.len,
+    value: once.get,
+    low: values.percentile(FRACTIONS_BAND.low),
+    high: values.percentile(FRACTIONS_BAND.high),
+    is_thin: is_thin or calls.len < CLAIMS_MEASURE_MIN or by_call.len < PARTS_MEASURE_MIN,
+  ))
 
 
 func ratioWeighted(tops, bottoms: seq[float]): Weighted =
@@ -265,7 +284,8 @@ proc gapHeld*(judgements: openArray[JudgementMeasured]): Option[Measure] =
 
 proc gainPast*(judgements: openArray[JudgementMeasured]): Option[Measure] =
   ## Measure baseline score of figures less that of share held before, in points.
-  ##   At 0, figure says no more than share of its kind and form.
+  ##   At 0, figure scores as well as share of its kind and form does.
+  ##     It can still say more than that share, as delegate who is too careful loses score.
   judgements.mapIt(it.score(it.judgement.confidence) - it.score(it.share_past))
     .meanMeasured(judgements.calls)
 
@@ -300,6 +320,7 @@ proc orderPairs*(judgements: openArray[JudgementMeasured]): Option[Measure] =
   ## Measure share of pairs, one held and one missed, whose hit carries higher figure.
   ##   Pairs stand within one kind and form, and coin gives 0.5.
   ##   It is area under curve of operating characteristic, pooled over classes by their pairs.
+  ##   Few hits or few misses leave it thin, since each one stands in many pairs.
   let
     classes = judgements.classes
     hits = judgements.mapIt(float(ord(it.judgement.is_hit)))
@@ -310,14 +331,17 @@ proc orderPairs*(judgements: openArray[JudgementMeasured]): Option[Measure] =
       missed.add weight * (1 - hits[i])
     let pairs = classes.pairsOrdered(held, missed)
     if pairs.all > 0: some(pairs.ordered / pairs.all) else: none(float)
-  ordered.measured(judgements.calls)
+  let count_hits = judgements.countIt(it.judgement.is_hit)
+  ordered.measured(judgements.calls,
+    is_thin = min(count_hits, judgements.len - count_hits) < PARTS_MEASURE_MIN)
 
 
 
 #[ Curve of Shares Held ]#
 
-func bandTrue(figures: openArray[float]): tuple[low, high: float] =
-  ## Compute 5th and 95th percentiles of share that holds, were each figure chance of its claim.
+func bandTrue(figures: openArray[float]): tuple[low, high, beyond: float] =
+  ## Compute 5th and 95th percentiles of share that holds, were each figure chance of its claim,
+  ##     and chance that share falls outside them.
   ##   It walks chance of each count of hits, one claim after another, so it needs no resample.
   ##     Percentile is least count whose chance, with that of each lower one, reaches it.
   ##   Cost: it takes claims of one call as independent.
@@ -332,11 +356,15 @@ func bandTrue(figures: openArray[float]): tuple[low, high: float] =
       chances[hits] = chances[hits] * (1 - figure) + chances[hits-1] * figure
     chances[0] *= 1 - figure
 
-  # Read each end as share; sum that rounding leaves under fraction counts as reaching it.
-  let below = chances.cumsummed
+  # Read each end as count of hits; sum that rounding leaves under fraction counts as reaching it.
+  let
+    below = chances.cumsummed
+    low = below.countIt(it < FRACTIONS_BAND.low - EPSILON_STEP)
+    high = below.countIt(it < FRACTIONS_BAND.high - EPSILON_STEP)
   (
-    low: below.countIt(it < FRACTIONS_BAND.low - EPSILON_STEP) / figures.len,
-    high: below.countIt(it < FRACTIONS_BAND.high - EPSILON_STEP) / figures.len,
+    low: low / figures.len,
+    high: high / figures.len,
+    beyond: 1 - chances[low..high].sum,
   )
 
 
@@ -344,7 +372,8 @@ func dotsHeld*(judgements: openArray[JudgementMeasured]): seq[Dot] =
   ## Join judgements whose figures lie close into dots, from lowest figure, each with its band.
   ##   Dot takes whole steps of `WIDTH_DOT`, upper end inside, until it holds `CLAIMS_DOT_MIN`.
   ##     Steps that stay under it at end join last dot, so each claim stands in one dot.
-  ##   Dot outside its band shows figures that luck does not explain, as one in ten does by luck.
+  ##   Dot outside its band shows figures that luck does not explain.
+  ##     Luck puts few dots there too, and `beyond` says how often.
   ##   Rejected: curve that never falls, as Dimitriadis, Gneiting and Jordan (2021) draw it.
   ##     It takes no steps, whose choice moves each dot, but its band judges line and no dot.
   ##     So reader takes dot of two claims outside it as proven.
@@ -373,6 +402,7 @@ func dotsHeld*(judgements: openArray[JudgementMeasured]): seq[Dot] =
       share: own.countIt(it.judgement.is_hit) / own.len,
       low: band.low,
       high: band.high,
+      beyond: band.beyond,
     )
 
 
