@@ -22,8 +22,8 @@ from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikip
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
-from ../../src/browser/text_layers {.all.} import FIGURES_HELD, FIGURES_MOST,
-  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, TREES_MOST, WORKER
+from ../../src/browser/text_layers {.all.} import countsShown, FIGURES_HELD, FIGURES_MOST,
+  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, noticed, TREES_MOST, WORKER
 import ./[report, samples, structure]
 
 
@@ -196,6 +196,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     text
   TEXT_LINE = "mi klama " & "le zarci .e ".repeat(6) & "le zdani"
     ## pa jufra poi klama le cnita be le mlana gi'e na se katna ne'i `WIDTH_HALF`
+  TEXT_NAMED = "mi cusku lo se du'u do citka .i mi cuxna lo cukta gi'e cusku do"
+    ## re jufra poi so'i valsi be ke'a cu cfari le lerfu po'u `cu`
+    ##   .i le cmene be lo stuzi be zo cuxna cu clani ki'u la'e di'u mu'u `cux1`
   TEXT_SHORT = "mi klama le zarci .e le zdani"
     ## pa ju'agri poi pa linji be ke'a cu se katna bu'u le mlana po'o ne'i le korbi pe le fonxa
   MARGINS_MOST = 80.0  ## le traji ni ganra be le re kunti mlana be le se ciska be'o .e le grana
@@ -207,7 +210,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_HALF = "960px"  ## le ni ganra be le xadba be pa skami poi ganra li 1920
   WIDTH_BESIDE = "1200px"  ## le ni ganra be pa barda korbi
   WAIT_PLACED = 6  ## le traji klani be lo nu punji le linji pe le korbi pa stuzi
-  WIDTHS_PHONE = ["360px", WIDTH_PHONE]  ## le ni ganra be le korbi pe re cmalu fonxa
+  WIDTHS_HEAD = ["320px", "360px", WIDTH_PHONE, "500px", WIDTH_WIDE, WIDTH_BESIDE]
+    ## le ni ganra be ro korbi poi le linji poi gapru le se ciska cu mulno ne'i ke'a
+  COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (12, 1, 3), (0, 0, 99)]
+    ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
+  HEIGHT_HEAD = 44.0  ## le ni clani be le linji poi gapru le se ciska
   PLACES_LINE = [("caret at end of page", WIDTH_BESIDE, 1.0, NaN),
       ("caret at end of page on phone", WIDTH_PHONE, 1.0, NaN),
       ("first word under caret that header hides", WIDTH_BESIDE, 0.5, GAP_EDGE),
@@ -1661,6 +1668,31 @@ proc blanksSeen(frame: JsObject): int {.importjs: "(function(f) { var w = f.cont
 proc headFramed(frame: JsObject): float {.importjs: "(#.contentDocument" &
     ".querySelector('.bar').getBoundingClientRect().height)".}
   ## le ni clani be le linji poi gapru le selci'a
+proc headAmissFramed(frame: JsObject): cstring {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, root = d.documentElement; " &
+    "var place = function(n) { return n.getBoundingClientRect(); }; " &
+    "var side = d.querySelector('.side'), brand = place(d.querySelector('.brand')); " &
+    "var end = side.offsetWidth ? side.offsetLeft : root.clientWidth, last = 0; " &
+    "if (root.scrollWidth > root.clientWidth) return 'page moves sideways'; " &
+    "if (brand.width > 1) last = brand.right; " &
+    "var counts = Array.from(d.querySelectorAll('.bar .count')); " &
+    "for (var n of counts.filter(function(n) { return place(n).width > 1; })) { " &
+    "var icon = place(n.querySelector('svg')); " &
+    "var shown = Array.from(n.querySelectorAll('span')).filter(function(s) { " &
+    "return place(s).width > 1; }); " &
+    "if (icon.width < 14 || icon.left < last) return n.id + ' without room for its icon'; " &
+    "if (shown.length !== 1) return n.id + ' shows ' + shown.length + ' texts'; " &
+    "if (shown[0].scrollWidth > shown[0].clientWidth) return n.id + ' cuts its text'; " &
+    "last = place(shown[0]).right; } " &
+    "var menu = place(d.querySelector('.bar .find')); " &
+    "if (menu.left < last || menu.right > end) return 'menu without room'; " &
+    "var notice = d.querySelector('.bar .notice'), at = place(notice); " &
+    "if (notice.textContent && (at.left < 0 || at.right > end || " &
+    "at.top < place(d.querySelector('.bar')).bottom)) return 'notice over header or sidebar'; " &
+    "return ''; })(#)".}
+  ## le srera be le linji poi gapru le se ciska
+  ##   .i ro sinxa .e ro namcu cu mulno gi'e gapru no drata
+  ##   .i le notci cu dizlo le linji
 proc wordClearFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
     "var d = f.contentDocument, x = d.querySelector('.side').offsetLeft; " &
     "return Array.from(d.querySelectorAll('.editor .w')).find(function(n) { " &
@@ -2686,6 +2718,9 @@ proc sideAmiss(frame: JsObject, top, height: float): string =
   let caption = card.querySelector(".places caption")
   if not caption.isNull and caption.offsetWidth.to(int) < caption.parentNode.offsetWidth.to(int):
     return "caption in part of its table"
+  for name in card.queryAllIn(".places th"):
+    if name.scrollWidth.to(int) > name.clientWidth.to(int):
+      return "name of place `" & $name.textContent.to(cstring) & "` over its meaning"
 
 
 proc runFramed() =
@@ -2695,6 +2730,8 @@ proc runFramed() =
   started(scriptText())
   SELF.drawnText = proc(text: cstring) = drawn(text.toModel(true), none((int, int, bool)))
   SELF.isSettled = proc(): bool = not isWaiting() and not isUnread()
+  SELF.countsShown = proc(problems, open, waiting: int) = countsShown(problems, open, waiting)
+  SELF.noticeShown = proc(text: cstring) = noticed(text)
 
 
 proc bookTested(editor: JsObject) {.async.} =
@@ -7043,27 +7080,43 @@ proc runSuite() {.async.} =
   frame.contentWindow.zoomed(1.0)
   frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
   await frame.stilled
-  # le batke poi kalri le liste cu zvati le zunle be le mlana ji'a va'o lo nu lo nabmi cu se kancu
-  #   .i le linji poi gapru le selci'a cu cenba no ni clani
-  for width in WIDTHS_PHONE:
-    page.getElementById("editor").keyed("Escape", "Escape", false, false)
-    frame.style.width = cstring(width)
-    frame.drawnFramed(cstring(TEXT_STOPPED & "\n\n" & TEXT_RELATIVE))
-    await frame.settledFramed
-    await frame.stilled
-    let head = frame.headFramed
-    discard frame.wordFramed("melbi").click()
-    await frame.stilled
-    expectThat not page.getElementById("problems").hidden.to(bool) and
-        frame.sideAmiss(0.0, HEIGHT_FRAME) == "" and frame.headFramed == head,
-        "header of " & width & " keeps its height, and its buttons stand beside sidebar; got `" &
-        frame.sideAmiss(0.0, HEIGHT_FRAME) & "`, `" & $frame.headFramed & "` for `" & $head & "`"
-    let count = page.getElementById("count-problems-text")
-    expectThat count.scrollWidth.to(int) <= count.clientWidth.to(int) + 1, "header of " & width &
-        " shows whole count of problems beside sidebar; got `" & $count.scrollWidth.to(int) &
-        "` px in `" & $count.clientWidth.to(int) & "`"
+  # le cmene be ro stuzi cu gapru no drata valsi ne'i le cmalu mlana
+  frame.drawnFramed(cstring(TEXT_NAMED))
+  await frame.settledFramed
+  discard frame.wordFramed("cuxna").click()
+  await frame.stilled
+  expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "", "card of phone keeps each name of place " &
+      "beside its meaning; got `" & frame.sideAmiss(0.0, HEIGHT_FRAME) & "`"
   frame.style.width = cstring(WIDTH_PHONE)
   ended "On phone, whole sidebar and chosen word stand above keyboard"
+
+  # le linji poi gapru le se ciska cu cenba no ni clani gi'e katna no namcu to `#1920` toi
+  #   .i da'i le linji cu cenba le ni clani be vo'a gi'e muvdu le se ciska
+  #   .i no fonxa cu pixra pa kamju poi ganra li 15 gi'e muvdu le papri
+  page.documentElement.style.scrollbarWidth = cstring"none"
+  for width in WIDTHS_HEAD:
+    for is_open in [false, true]:
+      page.getElementById("editor").keyed("Escape", "Escape", false, false)
+      frame.style.width = cstring(width)
+      frame.drawnFramed(cstring(TEXT_RELATIVE))
+      await frame.settledFramed
+      if is_open: discard frame.wordFramed("melbi").click()
+      await frame.stilled
+      let state = width & (if is_open: " with" else: " without") & " sidebar"
+      expectThat (page.querySelector(".side").offsetWidth.to(int) > 0) == is_open, "sidebar of " &
+          state & " stands as test asks"
+      for (problems, open, waiting) in COUNTS_HEAD:
+        frame.contentWindow.countsShown(problems, open, waiting)
+        for caption in [none(Caption), some(Caption.Given)]:
+          frame.contentWindow.noticeShown(if caption.isNone: cstring""
+            else: cstring(CAPTIONS[caption.get][Language.English]))
+          expectThat frame.headFramed == HEIGHT_HEAD and $frame.headAmissFramed == "",
+              "header of " & state & " shows " & $(problems, open, waiting) & " whole" &
+              (if caption.isSome: ", under a notice" else: "") & "; got `" &
+              $frame.headAmissFramed & "`, `" & $frame.headFramed & "` px"
+  page.documentElement.style.scrollbarWidth = cstring""
+  frame.style.width = cstring(WIDTH_PHONE)
+  ended "Header keeps its height at each width, and shows each number whole"
 
   # le mlana cu stali le se viska ca lo nu le papri cu muvdu to `#1519` toi
   #   .i so'o samtci na jgari le se viska
