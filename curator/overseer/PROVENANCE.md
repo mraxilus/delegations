@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -1986,6 +1986,43 @@ GCC. `rowConda` reads the address of each package from the name of its file.
   would also fetch the files past the store, which `CONTRIBUTOR.md`, Pages and assets, refuses.
 - Cost: a new version of LibTorch can move several rows at once, since its packages name each other
   by version.
+
+## Home pages
+
+**`koch build-home` builds each home page from the table of pages in the `README.md` of its
+project** (`homes.nim`, #2008). The Architect asked for one place that leads to each published
+page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main` could lead there.
+
+- **A row is any row whose first cell links a published page.** So koch knows no heading and no word
+  of the table, and a project writes it in Lojban where its records are.
+- **The first row is the home page.** Its title and its text open that page, and they stand on the
+  page of the repository too.
+- **The page of the repository takes no list of its own.** It walks `DOMAINS`, then the curator
+  projects, and shows each one that has a table. The root `README.md` holds its address, which each
+  home page links.
+- **The look is that of the home page of `contributor/ronri/pga_benchmark`,** which the Architect
+  named as the model. The colours and the card come from its `pages/shell.html`.
+- **A page ships its font faces whole,** as Article X.8 asks, so it weighs 2.7 MB. A character that
+  one of the three Noto faces lacks is refused, with its row. No page here has a script.
+- **`koch check-files` reports a page that a record links and no table names.** The branch that
+  owns the project clears it (`CURATOR.md`, duty 3). A link to a page of another project passes,
+  where the table of that project names it. A row for it here would be a second one.
+- **Both forms of an address are one page.** The long form spells a UUID, and the short form spells
+  the same 128 bits in base 58. Three pages whose two forms are known gave the digits, 2026-12-28.
+- **The page of the repository and the home page of overseer stand side by side** in
+  `curator/overseer/build/`, under two names. So neither replaces the other.
+- Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
+  and each finding. It also holds the order of the cards, their language and each file written.
+  It failed for each of 15 faults planted in `homes.nim`, one at a time, 2026-12-28.
+- Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
+  in light or in dark.
+- Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
+  page. A project with live figures still draws its own, as pga_benchmark does.
+- Rejected: a list of every page in the root `README.md`. Each new page would then need a merge of
+  the root curator.
+- Cost: nothing here can read the list of published pages, since only an account opens it. So a page
+  that no record links goes unseen, and the guide asks each delegate to read that list.
+- Cost: no drive runs these pages, so a fault of their look shows by hand alone.
 
 ## Data formats
 

@@ -104,6 +104,7 @@ import ./curator/overseer/src/[
   findings,
   findings_log,
   fixes,
+  homes,
   hooks,
   lags,
   merge,
@@ -154,6 +155,7 @@ Verbs:
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
+  build-home     home page of project from table of its README, or page of repository; print path
   list-packages  OS packages koch and projects need, one per line
   list-projects  projects to compile, as JSON for CI matrix
   stamp          print rules stamp; --write sets every Rules row to it
@@ -961,6 +963,34 @@ proc run(options: Options): int =
         found.add(if file.digestDeclared.len == 0: unknown(file) else: unfetched(file))
       else: echo path
     if found.len == 0: return 0
+  of "build-home":
+    # Second argument names file of rows that repository never holds, outside tree.
+    options.takeOnly({Root, FormFinding}, has_project = true)
+    if options.rest.len > 1:
+      return options.command.refused(
+        "verb takes project and one file; got `" & options.rest[1] & "`"
+      )
+    let extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
+    if options.rest.len == 1 and extra[0].len == 0:
+      return options.command.refused(
+        "file holds rows of published pages; got `" & options.rest[0] & "` with none"
+      )
+    let
+      store = rootStore(getEnv(KEY_ASSETS))
+      stamped = fieldsGit(options.root, ["log", "-1", "--format=%h%x00%cs"])
+      built = buildHome(
+        options.root.readTree,
+        options.root,
+        options.project.strip(chars = {'/'}),
+        extra.concat,
+        stamped[0],
+        stamped[1].strip,
+        proc(file: string): string = serveAsset(store, file, stderr),
+      )
+    found = built.found
+    if found.len == 0:
+      echo built.path
+      return 0
   of "list-packages":
     # Named project answers for that project, which is what runner asks per matrix job.
     #   Named none answers for machine: koch's own packages and every project's, unscoped.

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect on repository issue 1702. It replicates
@@ -115,7 +115,9 @@ After some batches, a loop counts as cold there, and gcc divides where it shifte
   routine for each batch, and nobody read the estimate itself.
 - `{.apart.}` on the routine holds with `-d:lto` too, which else puts it back into its one caller.
 - Verified by `test_inspections.nim`: the loops of six batches hold no division in six marked
-  routines, and hold some in one.
+  routines, and those of twelve batches hold some in one.
+- That starts at the eighth batch of one routine, with gcc 13.3.0. It started at the fifth while Nim
+  looked at its flag after each stage that opened or closed (2026-12-28).
 
 **Each unit closes by a number of its own, so units of one name can overlap.** Two keys can come
 before one paint, and a run can hold another run. Rejected: a unit that closes by its name, where
@@ -223,6 +225,52 @@ more:
   only the build that `test_valgrind.nim` drives is held.
 
 - Cost: C sets the pointers as the program loads, so the module declares nine prototypes in C.
+
+**A wrapper does what the program asked for, also while an exception flies.** Nim holds an exception
+in a flag, and leaves after each call that finds the flag set. A `finally` that calls nothing that
+can raise runs with the flag still set, and so can a destructor. A wrapper that looks at the flag
+counts there, leaves, and never makes the copy, the fill or the block. The routines that keep a
+stack would leave with their lock held, so the next thread would wait for good.
+
+- **Each routine that runs under a wrapper is `quirky`**, which is the pragma of Nim that takes the
+  check out. Either side of a call is enough, so a routine that lost its pragma alone breaks
+  nothing.
+- **Sizes are cast, and their sums wrap.** A check would cost each call, and one that failed would
+  raise in the program itself.
+- **A block counts once the C library gave it.** A program that asks for `high(csize_t)` bytes gets
+  no block and no error. Two such sizes in one sum made the next stage raise an `OverflowDefect`.
+- **A child of `fork` opens the lock of the stacks.** Another thread can have closed it at that
+  moment, and does not live in the child. Before, 12 of 600 children waited for good. The module
+  gives its handler as it loads, since a handler of the program can copy, and runs in its turn.
+  Cost: each program that imports tallier runs that handler in each child.
+- Verified by `test_counters.nim`, under four builds: each of the nine routines counts and works in
+  a `finally` while an exception flies. The exception then arrives.
+- Verified by `test_targets.nim`: three threads make 12,288 copies so, from 4,096 stacks, and the
+  trace names each one. The table of stacks grows while an exception flies. The program also asks
+  for refused blocks, and calls as deep as Nim lets it. Each of 600 children copies twice and ends.
+- Only `--exceptions:goto` has such a flag. It is the default of Nim in C with ARC, ORC and
+  atomicArc. `-d:danger` read right even without the pragma.
+- Cost: a trace needs a stack of 8,192 bytes, so a handler of a signal on one of 4,096 dies. Counts
+  alone run there.
+- Cost: with `--tlsEmulation:on`, a thread that C made dies as it counts. Read by a review,
+  2026-12-28.
+
+**A destructor can open and close a stage, also while an exception flies.**
+
+- **A stage puts the flag away while it opens or closes**, and gives it back. Each routine below it
+  then runs whole. Rejected: `quirky` on each of those too, since a new one without it would stop
+  the counts of its thread for good.
+- **Each routine that opens or closes holds `enforceNoRaises`**, so Nim looks at no flag after it.
+  Else it left the destructor once the stage was open. The work of the stage was lost, and the stage
+  took 50 ms of later work.
+- **A sum leaves the flag as it is.** It gives its value out of a `try`, and Nim writes a copy of
+  the flag back after such a `finally`. Rejected: the flag put away there too. That copy said that
+  nothing flies, so the program went on past its own `raise`.
+- Cost: Nim leaves a destructor after each `try` too, and a stage holds one. So what a destructor
+  does after a stage or a sum is lost, as after any call that can raise.
+- Verified by `test_flights.nim`: 12 uses of a tally in the destructor of an item in a list, with
+  the tally on and off. Of the faults planted one at a time in the lines above, 21 turn a test red
+  and none stays (2026-12-28).
 
 **Allocations need a flag of the build.** Nim takes its memory from the system by itself, where no
 wrapper stands. Without a flag, both measures are absent.

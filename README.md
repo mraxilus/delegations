@@ -10,6 +10,9 @@ words that the repository uses for itself are in [GLOSSARY.md](GLOSSARY.md).
 
 Overarching theme: methods of communication.
 
+[Delegations](https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c) is the page of the repository. It
+links the home page of each project that publishes pages, and only the Architect can open it.
+
 ## Domains
 
 | Folder | Name | Theme |
