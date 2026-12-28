@@ -216,8 +216,9 @@ func speed*(language: Language, factor: float): string =
     else: given(&"It falls behind: it hears at {factor.decimal} times the speed of speech.")
 
 
-func delay*(language: Language, seconds: float): string =
-  ## Say how long after its end syllable came, as middle one of last speech.
+func delay*(language: Language; most, middle: float): string =
+  ## Say how long after its end syllable of live speech came: slowest one first, then middle one.
   case language
   of Language.English:
-    given(&"Half of the syllables came within {seconds.decimal} s of their end.")
+    given(&"The slowest syllable came {most.decimal} s after its end, and half of them within " &
+        &"{middle.decimal} s.")

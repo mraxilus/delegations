@@ -122,8 +122,9 @@ proc drawTimes() =
     byId(cstring("times-" & name & "-bar")).style.width = cstring($(100 * value / most) & "%")
   write("times-speed", LANGUAGE_PAGE.speed(sums.seconds * 1_000 / whole))
   show("times-delay", STATE.delays.len > 0)
-  if STATE.delays.len > 0:
-    write("times-delay", LANGUAGE_PAGE.delay(STATE.delays.sorted[STATE.delays.len div 2]))
+  if STATE.delays.len > 0:  # Person notices slowest one first (VII.13).
+    write("times-delay",
+      LANGUAGE_PAGE.delay(STATE.delays.max, STATE.delays.sorted[STATE.delays.len div 2]))
 
 
 proc post(ask: Ask) =
