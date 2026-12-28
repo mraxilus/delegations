@@ -18,9 +18,11 @@
 ##
 ##   Test files run `FILES_BESIDE` at once, whichever project each belongs to.
 ##     So project with several files waits for longest one, and no longer for their sum.
-##     Runs of one project share `testresults/pattern.json` alone, which nobody reads.
 ##     File that builds what others of its project link runs before them (`LUT_FIRST_BY_PROJECT`).
-##     Cost: two files that write to one path break each other, and nothing checks for it.
+##     Each file gets temporary folder of its own (`testFiles`), so fixed name in it meets none.
+##     Runs of one project share `testresults/pattern.json`, which nobody reads.
+##     Cost: two files that write to one path of their project break each other.
+##       Nothing checks for it, and run that passes shows nothing, since fault depends on moment.
 ##   Cost: project in other language needs its own runner arm here (none exists yet).
 
 {.experimental: "strictFuncs".}
@@ -87,7 +89,8 @@ const  #  Name verbs that build driver of project answers and packages of koch, 
     ## Give test file of project that builds what its other ones link, so it runs before them.
     ##   Each file of `dance_ontology` that links engine builds it where it is absent.
     ##     Two of them at once clone it into one folder, and one fails, as seen on 2026-12-28.
-    ##   Project whose row names file that it lacks runs its files in turn, so rename breaks none.
+    ##   Project whose row names file that it lacks runs its files in turn.
+    ##     So rename of file breaks none, and suite names row that is out of date.
 
 
 type
@@ -123,16 +126,18 @@ proc pathNim*(bin: string): string =
   if bin.len == 0: findExe(NIM) else: bin / NIM
 
 
-proc envChild(bin: string): StringTableRef =
+proc envChild(bin: string; folder_temporary = ""): StringTableRef =
   ## Build environment putting toolchain first on PATH; `nil` inherits this process's own.
+  ##   Folder is where child writes its temporary files; empty leaves that to machine.
   ##   Naming tool by path is not enough: Atlas resolves `nim` through PATH.
   ##     So toolchain's own Atlas still reads whichever compiler PATH holds.
   ##     It reports environment mismatch against lock.
   ##       Measured 2026-09-06, same Atlas warning appearing under one PATH and silent under other.
-  if bin.len == 0: return nil
+  if bin.len == 0 and folder_temporary.len == 0: return nil
   result = newStringTable(modeCaseSensitive)
   for key, value in envPairs(): result[key] = value
-  result["PATH"] = bin & PathSep & getEnv("PATH")
+  if bin.len > 0: result["PATH"] = bin & PathSep & getEnv("PATH")
+  if folder_temporary.len > 0: result["TMPDIR"] = folder_temporary
 
 
 proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""): int =
@@ -150,9 +155,10 @@ proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""):
 
 
 proc runCaptured*(
-  directory, program: string; arguments: openArray[string]; bin = ""
+  directory, program: string; arguments: openArray[string]; bin = ""; folder_temporary = ""
 ): tuple[output: string, code: int] =
   ## Run program with arguments in directory, and hold all that it prints, with its exit code.
+  ##   Temporary files of program go to folder, where caller gives one.
   ##   It reads no input, since nobody writes any.
   ##   Threads may call it side by side, so shell moves into directory and writes to file.
   ##     `workingDir` of `startProcess` moves whole process, so other thread would start there too.
@@ -168,7 +174,7 @@ proc runCaptured*(
   let process = startProcess(
     "cd " & directory.quoteShellPosix & " && exec " & words & " < " & DEVICE_EMPTY & " > " &
       path.quoteShellPosix & " 2>&1",
-    env = envChild(bin),
+    env = envChild(bin, folder_temporary),
     options = {poEvalCommand, poParentStreams},
   )
   defer: process.close
@@ -283,17 +289,27 @@ proc testFiles(testing: Testing): seq[int] {.gcsafe.} =
   ## Run testament over each file in turn, and give its exit codes.
   ##   Prints line as each starts, then all that testament printed, in one write once it ends.
   ##     So two files never mix their lines, and run that is stopped has shown each ended one.
+  ##   Each file writes its temporary files to folder of its own.
+  ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
+  ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
+  ##     Folder of file that failed stays where it holds anything, for reader of what it left.
   let target = testing.target
   for file in testing.files:
-    let name = target.directory & "/" & file
+    let
+      name = target.directory & "/" & file
+      folder = createTempDir("koch_", "_tests")
     echo "== " & name & " starts"
     let (output, code) = runCaptured(
       testing.root / target.directory,
       target.bin.toolIn("testament"),
       ["--nim:" & target.bin.pathNim, "pattern", file],
       target.bin,
+      folder,
     )
-    stdout.write "== " & name & "\n" & output
+    var said = "== " & name & "\n" & output
+    if code == 0 or toSeq(walkDir(folder)).len == 0: removeDir(folder)
+    else: said.add "Temporary files of `" & name & "` stay in `" & folder & "`.\n"
+    stdout.write said
     stdout.flushFile
     result.add code
 
@@ -327,6 +343,7 @@ proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
     let
       files = root.filesTest(target)
       file_first = LUT_FIRST_BY_PROJECT.getOrDefault(target.directory)
+    if files.len == 0: echo "== " & target.directory & " holds no test file"
     if file_first.len > 0 and file_first notin files:
       runs.add Testing(root: root, target: target, files: files)
       continue
