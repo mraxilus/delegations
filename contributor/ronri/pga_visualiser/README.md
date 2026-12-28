@@ -256,7 +256,7 @@ pull request, and in the message that says the work is ready.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [PGA Visualiser](https://claude.ai/code/artifact/a523f27b-d74e-4987-9b6e-7b1680e469a6) | home | points, lines and planes of projective geometric algebra, and the operations that derive them |
+| [PGA Visualiser](https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf) | home | the algebra in 3D |
 
 The URL lives here, so that a reader of this repository finds where the page is published. The first
 row is the home page of the project, and this is its one page.
