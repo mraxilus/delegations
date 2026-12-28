@@ -2,12 +2,13 @@
 ##   Architect asked for set that is slightly warmer and matches, and named hue of each domain
 ##       (#2008D5).
 ##   Rule has three steps:
-##     Domain gives ground of its pictures, and hue and lightness of their accent (`SEEDS`).
+##     Domain gives ground of its pictures (`SEEDS`).
 ##       Hue comes from Architect, and lightness from colour vision (below).
-##     Each other colour takes lightness and strength of its part, alike in each domain (`tint`).
-##       So middles are of one strength, and so are lights and accents, as nuance of Natural Colour
-##           System is one across hues.
-##       Rule takes that idea alone, and no colour, code or table of that system.
+##     Other parts follow (`tint`).
+##       Deep is shade of its ground. Middles share one strength, and so do lights, as nuance of
+##           Natural Colour System is one across hues.
+##         Rule takes that idea alone, and no colour, code or table of that system.
+##       Accent is one gold in every domain (`GOLD`), as Architect chose.
 ##     One warm light falls on whole set (`warmed`), i.e. daylight of mid-morning, D55 of CIE.
 ##       It warms each colour and keeps relations between them, as one light in one room does.
 ##       Page takes same light for its ground, lines and text (`SHADES`).
@@ -19,6 +20,7 @@
 ##       So deep and middle keep hue of their ground.
 ##       Schloss and Palmer found near same: similar hue, lower strength and unlike lightness
 ##           (https://pmc.ncbi.nlm.nih.gov/articles/PMC3037488).
+##         They found that cooler pairs match better too, which speaks against warm set.
 ##       Cost: that model alone turns red to orange and greys purple, so it judged sets and
 ##           chose none.
 ##     Move is small, near one step that eye sees. Viewers of images preferred original to one moved
@@ -29,6 +31,7 @@
 ##     - Hue of each colour turned toward warm: blue and teal got loud, and harmony fell.
 ##     - Glaze of one amber over set: green and purple got muddy.
 ##     - One lightness and strength for all grounds: ochre became brown, and red lost its depth.
+##     - Accent of its own hue for each domain: cards stood apart, and mint was cooler than rest.
 ##   Cost: change of one number moves every picture that is drawn already.
 ##     So `GUIDE.md` holds result as table, which pictures copy, and test compares both.
 
@@ -52,9 +55,9 @@ type  #  Define what rule takes and gives.
 
   Theme* {.pure.} = enum Light, Dark  ## Define look that viewer asks for.
 
-  Seed = object  ## Define what domain chooses: ground, and hue and lightness of accent.
-    folder*: string  ## Name folder of domain, which suite reads too.
-    ground, accent: Colour
+  Seed = object  ## Define what domain chooses: ground of its pictures.
+    folder*: string  ## Name folder of domain; suite reads both.
+    ground*: Colour
 
 
 const  #  Name spaces of colour and light, each by its source.
@@ -88,36 +91,20 @@ const  #  Name spaces of colour and light, each by its source.
     ##   Light of 4800 K made greens olive, and one of 6000 K left most colours as they were.
 
 const  #  Hold numbers of rule. Each was tuned on ten cards by model of harmony, then by eye.
-  STRENGTH_ACCENT = 0.124  ## Hold one strength of all accents, where screen can show it.
+  GOLD = Colour(lightness: 0.820, strength: 0.124, hue: 79)
+    ## Hold accent of every picture before light, since one shared colour ties cards together.
+    ##   Lighter than other parts, since dark yellow reads as mustard.
   SEEDS = [
-    Seed(
-      folder: "abstand", ground: Colour(lightness: 0.400, strength: 0.112, hue: 259),
-      accent: Colour(lightness: 0.793, strength: STRENGTH_ACCENT, hue: 53),
-    ),
-    Seed(
-      folder: "bangu", ground: Colour(lightness: 0.362, strength: 0.058, hue: 170),
-      accent: Colour(lightness: 0.820, strength: STRENGTH_ACCENT, hue: 79),
-    ),
-    Seed(
-      folder: "common", ground: Colour(lightness: 0.446, strength: 0.064, hue: 213),
-      accent: Colour(lightness: 0.793, strength: STRENGTH_ACCENT, hue: 45),
-    ),
-    Seed(
-      folder: "ronri", ground: Colour(lightness: 0.610, strength: 0.114, hue: 67),
-      accent: Colour(lightness: 0.345, strength: STRENGTH_ACCENT, hue: 45),
-    ),
-    Seed(
-      folder: "sincopa", ground: Colour(lightness: 0.502, strength: 0.130, hue: 17),
-      accent: Colour(lightness: 0.850, strength: STRENGTH_ACCENT, hue: 85),
-    ),
-    Seed(
-      folder: "curator", ground: Colour(lightness: 0.390, strength: 0.077, hue: 297),
-      accent: Colour(lightness: 0.793, strength: STRENGTH_ACCENT, hue: 175),
-    ),
+    Seed(folder: "abstand", ground: Colour(lightness: 0.400, strength: 0.112, hue: 259)),
+    Seed(folder: "bangu", ground: Colour(lightness: 0.362, strength: 0.058, hue: 170)),
+    Seed(folder: "common", ground: Colour(lightness: 0.446, strength: 0.064, hue: 213)),
+    Seed(folder: "ronri", ground: Colour(lightness: 0.530, strength: 0.120, hue: 58)),
+    Seed(folder: "sincopa", ground: Colour(lightness: 0.502, strength: 0.130, hue: 17)),
+    Seed(folder: "curator", ground: Colour(lightness: 0.390, strength: 0.077, hue: 297)),
   ]
-    ## Hold what each domain chooses, before light: blue, green, teal, ochre, red and purple.
-    ##   Accent near yellow is lighter than others, since dark yellow reads as mustard.
-    ##     Ochre is light itself, so its accent is dark.
+    ## Hold ground of each domain before light: blue, green, teal, burnt orange, red and purple.
+    ##   Orange stood as bright ochre first. Gold sank into it, since both had one hue and near
+    ##       lightness, so it is darker and turned to orange.
     ##   Domains stand in order of table in `GUIDE.md`.
   SHADES: array[Theme, array[Shade, Colour]] = [
     Theme.Light: [
@@ -224,6 +211,8 @@ func warmed(c: Colour): string =
 
 func tint(seed: Seed; part: Tint): Colour =
   ## Derive colour of picture from what its domain chooses.
+  ##   Three runs of search over model of harmony gave these numbers, alike to two digits.
+  ##     Search kept hue of each domain, and let no colour turn cooler by more than trace.
   let ground = seed.ground
   case part
   of Tint.Ground: ground
@@ -232,7 +221,7 @@ func tint(seed: Seed; part: Tint): Colour =
   of Tint.Middle:  # Ground of more lightness lifts it by part of that, so both stay apart.
     Colour(lightness: 0.69 + 0.40*(ground.lightness - 0.40), strength: 0.092, hue: ground.hue)
   of Tint.Light: Colour(lightness: 0.961, strength: 0.014, hue: ground.hue)
-  of Tint.Accent: seed.accent
+  of Tint.Accent: GOLD
 
 
 func ground*(folder: string): string =

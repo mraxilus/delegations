@@ -32,7 +32,7 @@ const  #  Name files of repository, models and floors that tests read.
   ]
     ## Hold how eye sees that lacks one kind of cone, at severity 1.0 (Machado and others, 2009).
     ##   Matrices are those of `colour/blindness/datasets/machado2010.py` of `colour-science`.
-  STEP_SEEN = 0.02  ## Hold least difference in Oklab that eye sees (CSS Color 4, 13.2.1).
+  STEP_SEEN = 0.02  ## Hold least difference in Oklab that eye sees (CSS Color 4, 14.2.1).
   CONTRAST_SHAPE = 3.0  ## Ask this of shape on its ground (WCAG 2.2, 1.4.11).
   CONTRAST_TEXT = 4.5  ## Ask this of text on its ground (WCAG 2.2, 1.4.3).
 
@@ -172,6 +172,7 @@ suite "Set":
       check contrast(colours[Tint.Light], colours[Tint.Ground]) >= CONTRAST_SHAPE
       check contrast(colours[Tint.Accent], colours[Tint.Ground]) >= CONTRAST_SHAPE
       check contrast(colours[Tint.Deep], colours[Tint.Ground]) < CONTRAST_SHAPE
+      check colours[Tint.Accent] == TINTS[0].colours[Tint.Accent]  # one gold ties cards together
 
 
   test "text of page reads on its ground in both looks":
@@ -180,6 +181,11 @@ suite "Set":
       for shade in [Shade.Ink, Shade.InkSecond, Shade.Muted, Shade.Link]:
         checkpoint $theme & " " & $shade
         check contrast(SHADES[theme][shade].warmed, background) >= CONTRAST_TEXT
+      # Line and bare plate are seen on that ground, and link has hue of `abstand`.
+      for shade in [Shade.Line, Shade.Bare]:
+        checkpoint $theme & " " & $shade
+        check contrast(SHADES[theme][shade].warmed, background) > 1.1
+      check SHADES[theme][Shade.Link].hue == SEEDS[0].ground.hue
 
 
 
