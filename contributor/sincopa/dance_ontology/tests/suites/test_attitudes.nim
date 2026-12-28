@@ -393,6 +393,40 @@ suite "Internal: Attitudes":
       check distance(bend.get, truth) < 1e-3
 
 
+  test "bend is none where chip gave no pull for long, and each stretch reads what is its own":
+    const step = 0.1
+    var rng = initRand(2014)
+    let
+      swing = rng.swung
+      dance = swing.danced(rng, 20.0, drift = 0.0, noise = 0.0)
+    var cut = Dance(motion: initStream[Instrument, 3](dance.motion.len, GAP))
+    for i in 0..<dance.motion.len:
+      let t = float(i) * STEP
+      var sample = dance.motion[i]
+      if t > 9.0 and t < 9.2: continue  # Stretch breaks here.
+      if (t > 13.96 and t < 14.04) or t > 19.6:  # Limb jolts past range, and chip gives up.
+        sample.row[Instrument.Pull] = none(Reading[3])
+      discard cut.motion.add sample
+      cut.limbs.add dance.limbs[i]
+    let stretches = cut.motion.stretches
+    require stretches.len == 2
+    for (own, moments) in [(0, @[2.0, 4.4, 7.1]), (1, @[11.3, 11.9, 13.7, 14.3, 17.2])]:
+      for t in moments:
+        let
+          bend = stretches[own].bend(cut.motion, Tick(0) + toSpan(t), toSpan(step))
+          truth = swing.at(t - step).at + swing.at(t + step).at - swing.at(t).at * 2.0
+        check stretches[1-own].bend(cut.motion, Tick(0) + toSpan(t), toSpan(step)).isNone
+        require bend.isSome
+        check distance(bend.get.headed(cut.heading(stretches[own])), truth) < 0.005
+    for t in [8.95, 9.1, 9.25, 13.95, 14.0, 19.6, 19.8]:
+      for stretch in stretches:
+        check stretch.bend(cut.motion, Tick(0) + toSpan(t), toSpan(step)).isNone
+    check stretches[0].bend(cut.motion, Tick(0) + toSpan(3.0025), toSpan(0.001)).isNone
+    for wrong in [0.0, -0.1]:
+      expect AssertionDefect:
+        discard stretches[0].bend(cut.motion, Tick(0) + toSpan(3.0), toSpan(wrong))
+
+
   test "sensor that said nothing gives no stretch, and one reading alone gives its upright":
     var motion = initStream[Instrument, 3](8, GAP)
     check motion.stretches.len == 0

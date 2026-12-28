@@ -4854,10 +4854,12 @@ the hand.
   where it parts from the fit before. The law above holds that with one way in five wrong. A film
   that errs one way more often than that could still lead the first round astray, and no law tries
   it.
-- **The pull says how far the way of the sensor bends,** once its lean and its heading are known.
-  Two laws verify it:
+- **The pull says how far the way of the sensor bends,** once its lean and its heading are known. A
+  jolt past the range of the chip gives no pull, and then no bend either.
+  Three laws verify it:
   - "sensor feels how far way of its limb bends, and nobody tells it place or speed";
-  - "bend that sensor felt comes out alike, though third of readings were lost".
+  - "bend that sensor felt comes out alike, though third of readings were lost";
+  - "bend is none where chip gave no pull for long, and each stretch reads what is its own".
 - **A limb that hangs upright all the time leaves the heading open.** The fit then gives none.
   Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
   saw nothing".
@@ -5182,6 +5184,8 @@ of the couple over the floor is off. Measured 2026-12-28.
 - Rejected for now: a band on the phone that moves, or a page that films and reads the chip of the
   phone. The turn gains nothing where the picture shows the room, and 6 cm where it does not. The
   pull gains 2 cm, and with faults of reading twice as large it lost 3 cm.
+- Cost: the still phone of the probe knows its own place and turn exactly. A real one has to find
+  them first, and no figure here holds that fault.
 - Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
   can tell.
 
@@ -5255,7 +5259,7 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
 | Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
 
-**The pull that a band feels brings its hand an eighth to a fifth nearer.** A probe outside the
+**The pull that a band feels brings its hand a tenth to a fifth nearer.** A probe outside the
 tree took 600 windows of measured couples, with one moving camera and the network of whole bodies.
 The bands are made up. They lean 1.5 degrees off about each level axis, and 5 about the upright.
 Each figure is how far a hand is off in the middle of a window. Measured 2026-12-28.
@@ -5270,8 +5274,9 @@ Each figure is how far a hand is off in the middle of a window. Measured 2026-12
 | Wrists and upper arms of both: ways alone | 48 mm | 67 mm | 47 mm | 74 mm |
 | Wrists and upper arms of both: ways and pull | 42 mm | 56 mm | 42 mm | 60 mm |
 
-- **It holds for worse bands too.** With 5 degrees of lean and 20 about the upright, wrists of both
-  still come 1 cm nearer. A band that is held to 2 mm of its word brings them further off then.
+- **It holds for a worse pull too.** Where the pull alone leans 5 degrees off, and 20 about the
+  upright, wrists of both still come 6 to 12 mm nearer. A band that is held to 2 mm of its word
+  brings them further off then.
 - **The bend itself comes out 2.8 mm off at the median,** and under 7.5 mm nine times in ten. It is
   58 mm long at the median. A probe took 48 forearms through dances of CoMPAS3D, with noise, drift,
   and a scale that is off by a hundredth.
@@ -5348,8 +5353,10 @@ each moment, at ten moments a second.
 **Each step of the solver is first divided by what each part weighs along all moments** (`brace`).
 Without that, the same windows took 96 ms at most and 26 on average, and one with four bands that
 feel took 60 on average. The places differ by 0.6 mm on average. One in a hundred differs by over
-1 cm, since a guess can have two rests near it. Verified by the law "eased pull is step that takes
-pull away, where parts hang on nothing but themselves".
+1 cm. We expect that a guess with two rests near it explains those. Two laws verify the solver:
+
+- "eased pull is step that takes pull away, where parts hang on nothing but themselves";
+- "solver takes few turns, since all that speaks of part weighs in what eases it".
 
 - Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
   within 1 mm over 540 windows, at up to four times the time.
