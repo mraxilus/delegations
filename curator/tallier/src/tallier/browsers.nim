@@ -198,6 +198,7 @@ type  #  Define browser, what one call did in it, and talk with it.
     session: string  ## Name talk with page, empty until it stands.
     events: Deque[JsonNode]  ## Hold events that came while answer was awaited.
     requests: Table[string, Request]  ## Hold each file that page waits for.
+    errors: Table[int, string]  ## Hold each error that nobody caught yet, since page still can.
 
 
 
@@ -357,7 +358,13 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
   ##       that waits for message does, and nobody counts it.
   let given = event{"params"}
   case event{"method"}.getStr
-  of "Runtime.exceptionThrown": run.failures.add given["exceptionDetails"].describe
+  of "Runtime.exceptionThrown":
+    let details = given["exceptionDetails"]
+    client.errors[details["exceptionId"].getInt] = details.describe
+    run.failures.add details.describe
+  of "Runtime.exceptionRevoked":  # Page caught it after all.
+    let at = run.failures.find(client.errors.getOrDefault(given["exceptionId"].getInt))
+    if at >= 0: run.failures.delete(at)
   of "Debugger.paused":
     let frames = given["callFrames"]
     if frames[0]["functionName"].getStr == NAMES_STOP[0]:
@@ -502,6 +509,9 @@ proc follow(client: var Client, number: int, run: var RunPage) =
   while true:
     let event = client.nextEvent
     if event{"id"}.getInt == number:
+      if "error" in event:
+        raise newException(ValueError, "Page must stand until its program ends; got `" &
+          event["error"]["message"].getStr & "`.")
       let details = event{"result", "exceptionDetails"}
       if not details.isNil: run.failures.add details.describe
       else:
