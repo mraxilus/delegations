@@ -151,6 +151,11 @@ for its acts, its things and its values. Verified by `test_lines.nim`, with the 
 - **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
   known word, the act is ready and waits for a yes. Rejected: to run it at once, since a microphone
   mishears.
+- **A program can say that it heard a line with doubt**, as `contributor/bangu/tsicrepu` asked. The
+  act then waits for a yes, as after a near miss. An order in doubt, as "undo", runs nothing, and
+  the person says it again. Rejected: an order that waits for a yes too. It costs the person one
+  word as well, and the dialogue would hold a second thing that waits. Verified by
+  `test_lines.nim`, over each part of each act on the desk.
 - **Trap: a local that takes the name of a routine of the program crashes Nim 2.4.4** as it
   compiles. `let phrases = dialogue.state.phrases` did. No test can hold it, so a comment stands
   there.
@@ -398,6 +403,14 @@ in five takes of each row:
   in one act, which then refuses all of them where one is wrong. A list of things would be a
   seventh kind, or a slot that repeats. Cost: each medium then needs a signal that ends the list, as
   a stroke has. Until a second project asks, one act for each tag does it.
+- **How does an amount hold a fraction, or a value below zero?** `contributor/ronri/pga_visualiser`
+  has coefficients of either sign, and distances from 1e-13 to 5e8. An amount is a whole number
+  today, and a sign before it makes a step. A decimal as text with its step beside it is the first
+  candidate. A step then needs a form of its own in a line and in the node of a key. Settle it
+  before that project takes the module, since it changes the type of an amount.
+- **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
+  way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
+  units. Nobody tried either on such a view.
 - **Does one act give several settings their first value?** `curator/teacher` would clear each
   planted fault at once. `replace` takes a whole state, so that project can write the act itself.
 - **How does one table serve a page and a terminal that hold different settings?** The teacher tries

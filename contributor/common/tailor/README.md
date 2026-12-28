@@ -49,7 +49,7 @@ echo dialogue.state.toFile                         # each act that leads to this
 
 | Signal | Says | Runs the act |
 | --- | --- | --- |
-| `begin` | which act | never |
+| `begin` | which act, for the thing in hand | where that thing was the last part |
 | `give` | one part, whole | where the part was the last one |
 | `aim` | where the hand stands | never |
 | `step` | next thing, act, amount, letter or cell | as a direction alone |
