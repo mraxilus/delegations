@@ -2,9 +2,10 @@
 ##   Authority is Portable Network Graphics Specification, Third Edition (W3C, 24 June 2025).
 ##     It gives films in 4.9 and 11.3.6, and table in `chunks.nim` maps names to its sections.
 ##   Film keeps each colour, and first frame is picture to viewer that knows no films.
-##     Rejected: GIF, whose 256 colours turn dark grey of panel into navy blue.
-##       Film of 120 frames also took 60% more time so (PROVENANCE.md, Films).
-##     Cost: its file is up to fifth larger, and place that takes GIF alone takes no such film.
+##     Rejected: GIF, whose frame holds 256 colours at most (PROVENANCE.md, Films).
+##       Fixed ones turn dark grey of window into navy blue.
+##       Ones fitted to each frame look right, and need two more algorithms here.
+##     Cost: file is up to third larger, and place that takes GIF alone takes no such film.
 ##   Frames go to file one by one, so film of any length takes memory of one.
 ##     Each frame after first holds only rows from first to last that changed.
 ##       Rejected: box around change, 2% smaller and no faster on same film.
@@ -184,7 +185,7 @@ else:
     "Page has no file to write; record its canvas: `new MediaRecorder(canvas.captureStream())`."
     ## Name what records film on page, whose browser packs it itself.
 
-  type Film* = object  ## Stand for film that no page begins.
+  type Film* = object  ## Define film that no page begins.
 
   proc initFilm*(
     path: string; width, height: int; row_first = RowFirst.Top
