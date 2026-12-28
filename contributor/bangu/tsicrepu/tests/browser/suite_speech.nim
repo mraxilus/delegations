@@ -172,7 +172,7 @@ proc checkWidth() =
   ## Hold that each part is as wide as bar of page, and that line breaks at its edge alone.
   ##   Fault that it pins: text stopped at 828 pixels in every wider window (#1920).
   let heard = byId("heard").getBoundingClientRect()
-  for selector in [".brand", ".row", "#status", ".about", ".about summary"]:
+  for selector in [".home a", ".brand", ".row", "#status", ".about", ".about summary"]:
     let left = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().left.to(float)
     expectThat abs(left - heard.left.to(float)) < 1, "`" & selector & "` starts where text does"
   for selector in [".tools", ".row", "#status", ".about"]:
@@ -284,7 +284,7 @@ proc runRecordings() {.async.} =
   expectThat isFocused("#times-open"), "key goes on from button that opens times"
   checkCard()
   checkEscape()
-  for selector in [".leaf", ".leaf.gap", ".break", ".stop", "#status", "#blank"]:
+  for selector in [".home a", ".leaf", ".leaf.gap", ".break", ".stop", "#status", "#blank"]:
     let contrast = readContrast(cstring(selector))
     expectThat contrast >= CONTRAST_LEAST,
         "text `" & selector & "` stands out; got `" & $contrast & "`"
