@@ -2110,7 +2110,6 @@ of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
 | `ATTEMPTS_MAX` of `chain.nim` | 4 | A file takes 3 attempts at most |
 | `RUNES_EXCERPT` of `spacing.nim` | 12 | It shows 96 of 100 tokens whole |
 | `ITERATIONS_VM` of `proofs.nim` | 1,000,000,000 | One file needs up to 4,650,000 |
-| `BODY_FORWARD_MAX` of `declarations.nim` | 40 | 92 of 100 forwards are shorter |
 
 - **The passes over calls.** `fixCalls` read each file as given, and again with the lines of each
   call joined. That is 4,264 files of Nim and 1,011 of this repository, none past 400 kB. A rewrite
@@ -2127,9 +2126,6 @@ of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
   one call of a macro. The largest need is that of `text_layers.nim` of `rictaigau`, of 464 kB, to
   the nearest 50,000. The default of the compiler is 10,000,000. So a file of about twice that text
   would cross it, and no group in that file could be proven.
-- **The bodies of forwards.** This repository has 1,144 routines on one line whose body holds names,
-  fields, calls and literals alone. 1,054 of those bodies are shorter than 40 bytes. Cost: 339 of
-  474 bodies with an operator are shorter too, so the length tells the two apart badly (#2041).
 
 ## Definition blank lines
 
@@ -2401,10 +2397,18 @@ trails a line which opens a bracket holds apart a call that the wraps would join
   fixer never writes a doc there, and doc position moves such a doc (below).
 - Cost: a routine with no body reads as a forward declaration where any overload of its name
   follows.
-- Cost: a routine on one line reads as a forward where its body after `= ` is shorter than
-  `BODY_FORWARD_MAX`, 40 bytes. A forward calls one routine with the arguments it takes, as
-  `entry(PICK)` does, and a longer body holds logic of its own (`## Chosen numbers`). So a short
-  helper under a group comment passes too.
+- A routine on one line reads as a forward where its body applies one operator at most, and holds
+  no keyword of a statement (`isForwarding`). `m ∧ n` hands on to an operator as `wedge(m, n)` hands
+  on to a routine, and III.2 makes one the alias of the other. A body with two operators, an `if` or
+  a closure derives something of its own, so it takes a doc. An iterator hands on by its walk, as
+  `items` of the PGA library does: `for d in string(b): yield d`.
+  - Verified by `suites/test_declarations.nim`: each shape of body, on both sides of the line.
+  - Rejected: a bound of 40 bytes on the body. It passed `dot` of `vector.nim` of `dance_ontology`,
+    which applies five operators in 33 bytes.
+  - Rejected: no operator at all. It refused four plain forwards to one operator, in `timing.nim` of
+    `pga_benchmark`.
+  - Cost: calls nest freely, as `f(g(a), h(b))`, since the tokens do not tell a conversion from a
+    call. So a helper of nested calls under a group comment passes too.
 
 **Each doc stands in the one position that STYLE.md §5 gives its shape (VI.9).** The Architect
 ruled so on rule 5 of #443. For most shapes that position is where `nim doc` reads the doc. Doc
