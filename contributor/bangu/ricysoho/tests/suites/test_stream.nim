@@ -24,7 +24,7 @@ when compileOption("profiler"):
 
 import std/[importutils, options, random, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[dictionary, forms, selmaho, stream {.all.}, tanru]
+import ../../src/ricysoho/[dictionary, forms, keys, selmaho, stream {.all.}, tanru]
 import ../../src/ricysoho/lists/[cmavo, gismu]
 from ../../src/ricysoho/prose {.all.} import writtenAt
 import ./texts_built
@@ -1695,6 +1695,27 @@ suite "Internal: Stream":
             check text[occurrence.start ..< occurrence.finish] == occurrence.text  # `CLL 3.3`
           inc count
     check count >= SAMPLES  # `Article IX.3`
+
+
+  test "List of written words empties at its limit, and each word reads on as when read anew":
+    # no selci'a pe le selci'agri cu vasru so'i valsi banzu lo nu klama le jimte
+    privateAccess(WordsKept)
+    var
+      kept: WordsKept
+      occurrences: seq[Occurrence]
+      refused: ReadingStream
+    for n in 0 .. WORDS_KEPT_MOST:
+      let name = nameBuilt(n)
+      check occurrences.addWordsKept(kept, refused, name, 0, name.len)  # `WORDS_KEPT_MOST`
+      if kept.words.len == WORDS_KEPT_MOST: check n == WORDS_KEPT_MOST - 1  # `WORDS_KEPT_MOST`
+    check kept.words.len == 1 and kept.places.len == 1  # `WORDS_KEPT_MOST`
+    for n in [WORDS_KEPT_MOST, 0]:
+      let name = nameBuilt(n)
+      var anew: seq[Occurrence]
+      occurrences.setLen(0)
+      check occurrences.addWordsKept(kept, refused, name, 0, name.len)  # `addWordsKept`
+      check anew.addWordsWritten(refused, name, 0, name.len)  # `addWordsWritten`
+      check $occurrences == $anew  # `addWordsKept`
 
 
   test "Each word ends past its last letter, and bytes it spans spell it":

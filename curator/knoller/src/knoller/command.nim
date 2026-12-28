@@ -47,7 +47,8 @@
 ##     - table by rule and group, and one sentence, which counts unsettled files too
 ##         (`renderTally`).
 ##   Terminal form prints at terminal, and line form in pipe or log; `--form` forces either.
-##     Color shows at terminal alone, and `NO_COLOR` set to any text drops it (`main`).
+##     Color shows at terminal alone (`main`).
+##       `NO_COLOR` set to any text drops it, and so does `TERM` of `dumb` (`isColored` of crier).
 ##   Every line printed is line of file as given.
 ##     Finding left in fixed text is traced back through fix (`traced`), as each rewrite is.
 ##     Finding on line fix inserts has no line as given, so it prints at line `0`, path alone.
@@ -1745,7 +1746,8 @@ proc main*[W](watcher: var W): int =
     nim = options.get.nim
     is_terminal = stdout.isatty
     form = formOutput(is_terminal, options.get.form)
-    is_colored = form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"))
+    is_colored = form == Form.Terminal and
+      isColored(is_terminal, getEnv("NO_COLOR"), getEnv("TERM"))
     directory = getCurrentDir()
     (converted, given) = watcher.stage(Stage.Read):
       (paths.converted, paths.mapIt((it, readFile(it))).toTable)

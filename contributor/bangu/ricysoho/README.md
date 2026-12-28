@@ -549,7 +549,7 @@ $ nim r --hints:off koch drive contributor/bangu/ricysoho
   [OK] Each text reads to NIF and drawing of native build
   [OK] Text typed letter by letter waits on its way, and ends as text read whole
 build/font-faces/written.json
-0 finding(s).
+0 findings.
 ```
 
 ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
@@ -562,12 +562,16 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
 
 ## ni'o ni'o ni'o lo papri
 
-| built file, under `build/` | published at |
-| --- | --- |
-| tree.html | https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4 |
+| papri | tcini | le se jarco | le datnyvei ne'i `build/` |
+| --- | --- | --- | --- |
+| [ricyso'o: Lojban trees][tricu] | home | le tricu be ro lojbo jufra poi se ciska | tree.html |
 
-ni'o [`Lojban parse tree`](https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4) pixra le tricu be ro
-    jufra poi lo prenu cu ciska ke'a
+[tricu]: https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4
+
+ni'o le vi selgu'a cu ponse pa papri po'o
+  .i se ki'u bo ri cfari papri to `GUIDE.md` toi
+
+ni'o le papri cu pixra le tricu be ro jufra poi lo prenu cu ciska ke'a
   .i le papri cu pixra le nu tcidu po'o gi'e cusku no smuni be lo valsi
   .i lo prenu cu ciska gi'a punji lo selci'a
   .i no jimte cu fanta lo nu punji pa mulno cukta

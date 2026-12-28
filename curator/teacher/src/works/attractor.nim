@@ -39,11 +39,12 @@ const  #  Fix points, drift and glow.
 
 # Validate count of points within project scope.
 #   Implementation allows any count from 1 up to memory of machine.
-#   Upper limit is choice of scope: frame of 20,000 points already takes over half of its budget.
-#   Lift either limit here alone; no test reads it.
+#   Range is what this project runs: probes at 500, suite at 2,000 and 20,000, and page at 20,000.
+#     Frame of 20,000 points already takes over half of its budget.
+#   Lift limit here, and give suite stub at its new end.
 static:
-  doAssert POINTS_LIVE in 1..200_000,
-    &"Count of points should be in range 1..200000; got `{POINTS_LIVE}`."
+  doAssert POINTS_LIVE in 500..20_000,
+    &"Count of points should be in range 500..20000; got `{POINTS_LIVE}`."
 
 
 type  #  Define attractor and its parts.

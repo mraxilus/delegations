@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -181,17 +181,19 @@ dependency until the Architect acts.
 
 **The code of this project is the worked example of `styles/STYLE_NIM.md`, byte for byte.**
 `src/ring.nim`, `tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of that
-file, and `tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository run
-the example, and `nim r koch check` reads its form as it reads each project. The module is `ring`
-and not `wayfarer`, to match the example, so the project has no umbrella named after it.
-Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, over every pair and triple of each ring
-size: commutativity, associativity, identity, inverse and involution. Cost: only reading holds the
-equality of the code blocks and the files (Open questions).
+file. The stubs for rings of 2, 5 and 16 steps are the twins that it names. So the tests of this
+repository run the example, and `nim r koch check` reads its form as it reads each project. The
+module is `ring` and not `wayfarer`, to match the example, so the project has no umbrella named
+after it.
 
-**The check of ring size gives both limits, in each example (II.5).** The check holds 2..16. A ring
-of one step makes each law trivial, and the suites walk every triple, so their cost is cubic. The
-limits of the code differ by language. Verified by hand on 2026-12-24, on copies with the check
-lifted:
+Verified by the four stubs, over every pair and triple of each ring size: commutativity,
+associativity, identity, inverse and involution. Cost: only reading holds the equality of the code
+blocks and the files (Open questions).
+
+**The check of ring size gives both limits, in each example (II.5).** The check holds 2..16, and a
+stub runs at each end of it. A ring of one step makes each law trivial, and the suites walk every
+triple, so their cost is cubic. The limits of the code differ by language. Verified by hand on
+2026-12-24, on copies with the check lifted:
 
 | Language | Code allows | Past it |
 |----------|-------------|---------|
@@ -203,15 +205,16 @@ lifted:
 domain, as the idiom Storage of the style asks. The iterator stays in the suite, since only the
 tests need it (IX.11).
 
-The command that the style names, `testament pattern 'tests/test_*.nim'`, passes both stubs in a
-copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
+The command that the style names, `testament pattern 'tests/test_*.nim'`, passes the stubs of 4 and
+5 steps in a copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`. The
+four stubs of the other two examples pass too. Verified by hand on 2026-12-27, on Node 22.23.5 and
+on Python 3.14.6. That Python lacks `lazy from`, so its copy held `from` in place.
 
 ## Toolchain
 
 **The compiler is pinned exactly, at the version that this project was verified on**:
 `requires "nim == 2.4.4"` in `wayfarer.nimble`. The pin moves with `curator/overseer`, which
-holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.nim` on Nim
-2.4.4.
+holds the version that builds koch. Verified by the four stubs of `tests/` on Nim 2.4.4.
 
 **The Nim style names no tool that reads advisories, since Atlas has no such command.** GitHub also
 reviews no advisory for Nim, so no fix of Nim meets the conditions that shorten the wait. Verified

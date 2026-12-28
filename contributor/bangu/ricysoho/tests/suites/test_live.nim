@@ -145,10 +145,18 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     @["si .i mi sa si mi do .i klama .i do .i klama",
         "zo si .i mi sa si mi do .i klama .i do .i klama"],
       # zo zo cu rinka lo nu zo sa cu facki lo sinxa poi clani lidne ri
+    @["la'oui (ui .i mi klama .i ui mi", "la'oui (ui .i mi klama .i unui mi"],
+      # le koivla poi se cenba cu pu jdice lo du'u le sinxa cu zvati lo se sitna
+    @["la'oui ui la'oui", "su la'oui"],  # le krasi be lo nu tcidu cu muvdu secau lo nu jdice
   ]
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
     ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
+  STARTS_DEEP = ["", "u .i ", "mi klama .i do cadzu .i mi citka .i "]
+    ## lo selci'a poi lidne `TEXT_DEEP` ku'o noi le te kancu be lo valsi pe ke'a na jdice lo stuzi be
+    ##     le srera
+  TEXT_DEEP = "to gy o to gy ni'o to to to to to gy zo o .i"
+    ## pa selci'a poi lo nu facki lo fanmo be ro nenri selci'a cu dukse fi `TRIES_MOST`
   TEXTS_JUDGED = [
     ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
     "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
@@ -763,22 +771,25 @@ func isSame(a, b: ReaderLive): bool =
   ##   .i ki'u bo lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu jalge ji'a lo ni ro spisa cu
   ##       clani
   ##   .i se ki'u bo pa srera stuzi cu se cipra ta'i lo bavla'i nu galfi to `EDITS_PINNED` toi
-  ##   .i `judged` .e `judged_most` pe `a` cu na zmadu le mintu pe `b`
-  ##   .i ki'u bo `push` cu tcidu pu lo nu le fanmo cu se djuno
-  ##   .i se ki'u bo ri ka'e jdice pa stuzi poi zmadu
+  ##   .i `judged` pe lo jgena poi no valsi poi clani se lidne ke'a cu jdice ke'a cu du le stuzi poi
+  ##       ke'a krasi bu'u ke'a
+  ##   .i se ki'u bo le nu karbi cu cipra lo stuzi pe lo valsi poi clani po'o
+  ##   .i ji'a le nu karbi cu cipra lo du'u `judged_most` du le traji be ro `judged` poi na se lidne
   privateAccess(ReaderLive)
   privateAccess(ItemLive)
   if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
       (a.is_ended, a.stop, a.openers.len) != (b.is_ended, b.stop, b.openers.len) or
       a.items.len != b.items.len:
     return false
+  var most: array[2, int]  # le traji be ro `judged` poi pu se tcidu
   for k in 0 ..< a.items.len:
-    var (one, two) = (a.items[k], b.items[k])
-    (one.start, one.start_reading) = (0, 0)
-    (two.start, two.start_reading) = (0, 0)
-    if one.judged > two.judged or one.judged_most > two.judged_most: return false
-    (one.judged, one.judged_most) = (two.judged, two.judged_most)
-    if one != two: return false
+    var pair = [a.items[k], b.items[k]]
+    for n, item in pair.mpairs:
+      most[n] = max(most[n], item.judged)
+      if item.judged_most != most[n]: return false
+      if item.judged <= item.start: item.judged = 0  # no valsi poi clani cu jdice le jgena
+      (item.start, item.start_reading, item.judged_most) = (0, 0, 0)
+    if pair[0] != pair[1]: return false
   true
 
 
@@ -1021,6 +1032,16 @@ suite "Internal: Live text":
       check live.toNif == fresh.toNif  # `rewind` pe `live.nim`
 
 
+  test "Text too deep to read is refused at the same place, live and whole, whatever stands before":
+    for start in STARTS_DEEP:
+      let
+        text = start & TEXT_DEEP
+        nif = text.nifEnded
+      checkpoint text
+      check " text (nitcu) " in nif  # `Depth`
+      check text.readEnded.toNif == nif  # `initSettling`
+
+
   test "Edit that reaches past its sentence reads as far as its text asks, and leaves same reader":
     for texts in EDITS_PINNED:
       var live = texts[0].readEnded
@@ -1191,6 +1212,35 @@ suite "Internal: Live text":
         check change.finish == text.len  # `replace` pe `live.nim`
         check live.countRead - count_read <= text.len  # `replace` pe `live.nim`
       check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Letter typed right before the last sentence keeps the long quotation that it holds":
+    # ro stuzi cu zvati lo jbini be le romoi valsi bei le bavla'i me zo .i
+    let sentence = "mi citka"
+    for at in sentence.len .. sentence.len + 2:
+      var
+        text = sentence & " .i mi cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
+        live = text.readEnded
+      for letter in " do":
+        let count_read = live.countRead
+        checkpoint "`" & text[0 ..< at] & "` ce'o `" & letter & "`"
+        check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+        text.insert($letter, at)
+        check live.countRead - count_read <= READ_TYPED_MOST  # `#1917`
+      check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Edit that joins the last sentence to the one before it reads both once":
+    let
+      ending = "cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
+      joined = "mi citka " & ending
+    var live = readEnded("mi citka .i " & ending)
+    let
+      count_read = live.countRead
+      change = live.replace("mi citka ".len, "mi citka .i ".len, "")
+    check change.finish == joined.len  # `replace` pe `live.nim`
+    check live.countRead - count_read <= joined.len  # `replace` pe `live.nim`
+    check live.isSame(joined.readEnded)  # `replace` pe `live.nim`
 
 
   test "Letter typed after quotation keeps the trees of its sentences":
