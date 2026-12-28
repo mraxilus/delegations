@@ -26,11 +26,11 @@ const
     Solid[Part](base: Part.Shoulder, tip: Part.Held, thick: 0.10)]
   SPREAD_GUESS = 0.12  ## Let guess of model be so far off, in metres.
   WILD = 400  ## Settle so many windows whose sources part by metre: 2 in 100 would cost more.
-  STANCE: array[Part, Vector] = [
+  ARM_RESTING: array[Part, Vector] = [
     Part.Shoulder: (0.0, 0.0, 1.4), Part.Elbow: (0.2, 0.1, 1.2), Part.Hand: (0.4, -0.1, 1.3),
     Part.Held: (0.45, -0.05, 1.35)]  ## Stand arm there, before sources part.
   BEAT = 0.1  ## Set moments so many seconds apart.
-  STANCE_ARM = Stance[Part](
+  FOOTING_ARM = Footing[Part](
     feet: [Part.Shoulder, Part.Held],
     shares: [Part.Shoulder: 0.0, Part.Elbow: 0.7, Part.Hand: 0.3, Part.Held: 0.0])
     ## Balance arm as if it were dancer, so that every source can pull at once.
@@ -100,7 +100,7 @@ type Joint {.pure.} = enum  #  Define dancer in small: trunk and two feet.
   Chest, Hips, FootLeft, FootRight
 
 const
-  STANCES = [Stance[Joint](
+  FOOTINGS = [Footing[Joint](
     feet: [Joint.FootLeft, Joint.FootRight],
     shares: [Joint.Chest: 0.6, Joint.Hips: 0.4, Joint.FootLeft: 0.0, Joint.FootRight: 0.0])]
   UPRIGHT: array[Joint, Vector] = [
@@ -110,10 +110,10 @@ const
 
 
 proc settledOn(
-  guess: array[MOMENTS, array[Joint, Vector]]; stances: openArray[Stance[Joint]]; even = EVEN
+  guess: array[MOMENTS, array[Joint, Vector]]; footings: openArray[Footing[Joint]]; even = EVEN
 ): array[MOMENTS, array[Joint, Vector]] =
   ## Settle dancer whom guess has so, with balance asked or not.
-  var window = initWindow[Joint](MOMENTS, [], stances = stances, beat = BEAT)
+  var window = initWindow[Joint](MOMENTS, [], footings = footings, beat = BEAT)
   for i in 0..<MOMENTS:
     var row: Row[Joint, 3]
     for joint, at in guess[i]:
@@ -451,7 +451,7 @@ suite "Internal: Poses":
         guess = rng.missed(arm)
       var window = initWindow(
         MOMENTS, BONES, cameras = 2, straps = [0, 1], pairs = PAIRS, solids = SOLIDS,
-        aparts = [[0, 1]], stances = [STANCE_ARM], beat = BEAT)
+        aparts = [[0, 1]], footings = [FOOTING_ARM], beat = BEAT)
       for i in 0..<MOMENTS:
         window.guess(i, guess[i].toRow)
         for camera in 0..1: window.see(camera, i, rng.missed(arm)[i].sighted(CAMERAS[camera], 0.7))
@@ -505,7 +505,7 @@ suite "Internal: Poses":
       for i in 0..<MOMENTS:
         var wild: array[3, array[Part, Vector]]
         for places in wild.mitems:
-          for part, at in STANCE: places[part] = at + rng.way * rng.rand(1.0)
+          for part, at in ARM_RESTING: places[part] = at + rng.way * rng.rand(1.0)
         window.guess(i, wild[0].toRow)
         for camera in 0..1:
           window.see(camera, i, wild[1+camera].sighted(CAMERAS[camera], rng.rand(1.0)))
@@ -526,9 +526,9 @@ suite "Internal: Poses":
         guess[i] = UPRIGHT
         for joint in [Joint.Chest, Joint.Hips]: guess[i][joint] = UPRIGHT[joint] + (0.0, off, 0.0)
       let
-        (kept, stood) = (settledOn(guess, [], even), settledOn(guess, STANCES, even))
+        (kept, stood) = (settledOn(guess, [], even), settledOn(guess, FOOTINGS, even))
         square = even * even / 3.0 * (0.6 * 0.6 + 0.4 * 0.4 + 0.5 * 0.5 + 0.5 * 0.5)
-        balance = SPREAD_STANCE * SPREAD_STANCE / WEIGHT_STANCE
+        balance = SPREAD_BALANCE * SPREAD_BALANCE / WEIGHT_BALANCE
         left = off * balance / (balance + square)
       func gap(at: array[Joint, Vector]): float =
         ## Measure how far weight stands behind middle between feet.
@@ -549,7 +549,7 @@ suite "Internal: Poses":
         for joint in [Joint.Chest, Joint.Hips]:
           guess[i][joint].x = UPRIGHT[Joint.FootLeft].x * (1.0 - share) +
             UPRIGHT[Joint.FootRight].x * share
-      let stood = settledOn(guess, STANCES)
+      let stood = settledOn(guess, FOOTINGS)
       for i in 0..<MOMENTS:
         for joint in Joint: check distance(stood[i][joint], guess[i][joint]) < 1e-4
 
@@ -565,13 +565,13 @@ suite "Internal: Poses":
         let lean = if joint in {Joint.Chest, Joint.Hips}: ahead else: 0.0
         stands[i][joint] = UPRIGHT[joint] + (0.0, lean, 0.0)
         speeds[i][joint] = stands[i][joint] + (0.0, 0.5 * speeding * t * t, 0.0)
-    let (sped, stood) = (settledOn(speeds, STANCES), settledOn(stands, STANCES))
+    let (sped, stood) = (settledOn(speeds, FOOTINGS), settledOn(stands, FOOTINGS))
     for joint in Joint: check distance(sped[MIDDLE][joint], speeds[MIDDLE][joint]) < 1e-3
     check distance(stood[MIDDLE][Joint.Hips], stands[MIDDLE][Joint.Hips]) > 0.1 * ahead
 
 
   test "balance with no beat, or whose shares do not make one, is refused":
-    var heavy = STANCES[0]
+    var heavy = FOOTINGS[0]
     heavy.shares[Joint.Chest] = 0.7
-    expect AssertionDefect: discard initWindow[Joint](MOMENTS, [], stances = STANCES)
-    expect AssertionDefect: discard initWindow[Joint](MOMENTS, [], stances = [heavy], beat = BEAT)
+    expect AssertionDefect: discard initWindow[Joint](MOMENTS, [], footings = FOOTINGS)
+    expect AssertionDefect: discard initWindow[Joint](MOMENTS, [], footings = [heavy], beat = BEAT)
