@@ -744,7 +744,7 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#f7b953` |
    | bangu | `#1e4733` | `#123424` | `#61a882` | `#f5f4dd` | `#f7b953` |
    | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
-   | ronri | `#a25607` | `#7a3e00` | `#de9c65` | `#fff0de` | `#f7b953` |
+   | ronri | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
    | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
    | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#f7b953` |
 
