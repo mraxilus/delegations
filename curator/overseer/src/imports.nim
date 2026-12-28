@@ -57,6 +57,7 @@
 ##       Path that opens with `$` or `/`.
 ##       Second option on one line.
 ##     Line inside `#[ … ]#` of `nim.cfg` is read, though compiler skips it.
+##       So is line inside `@if`, whatever its condition gives.
 ##     NimScript and nimble files are unread, as plan reads modules alone.
 ##   Cost: import that stays in its project passes, though install of `src/` alone lacks its file.
 ##   Cost: import of package that no nimble file requires is no finding here.
@@ -258,6 +259,12 @@ func isReached(importer, source, path: string): bool =
     if module == reach or (reach.endsWith("/") and module.startsWith(reach)): return true
 
 
+func isConfiguration*(path: string): bool =
+  ## Decide whether compiler reads search paths from file at path.
+  ##   I.e. `nim.cfg` of folder above source, or `<module>.nim.cfg` beside main module.
+  path.endsWith("/" & FILE_CONFIG) or path.endsWith("." & FILE_CONFIG)
+
+
 func searches*(config: string): seq[Import] =
   ## Read each search path of text of `nim.cfg`, with its line, quotes dropped.
   ##   Line is option: dashes or none, name in any case and with any `_`, `:` or `=`, then path.
@@ -281,7 +288,7 @@ func checkImportsProject*(tree: Tree): seq[Finding] =
   ##   Report it once for each project it reaches.
   ##   Import that table of reaches gives project of checker stands.
   for e in tree:
-    let is_config = e.path.endsWith("/" & FILE_CONFIG) or e.path.endsWith("." & FILE_CONFIG)
+    let is_config = e.path.isConfiguration
     if not is_config and not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
     let importer = e.path.split('/').directoryProject
     if importer.len == 0: continue
