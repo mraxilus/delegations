@@ -59,6 +59,9 @@ proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
 proc styleOf(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
   ## Read computed style of element.
 
+proc styleBefore(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
+  ## Read computed style of what style sheet puts before element.
+
 proc runsOfText(): JsObject {.importjs:
     "(() => { const runs = []; const walker = document.createTreeWalker(document.body, 4); " &
         "while (walker.nextNode()) { const n = walker.currentNode; const p = n.parentElement; " &
@@ -211,8 +214,15 @@ proc checkLanguage() =
 
 proc checkPath() =
   ## Hold that path stands above heading, links page of repository, and reads as title of page.
+  ##   Mark between names comes from style sheet, so text of path holds none.
   let path = all(".path")[0]
+  expectThat path.getClientRects().length.to(int) > 0 and
+    $path.styleOf.visibility.to(cstring) == "visible", "page shows its path"
   expectThat path.box.bottom <= all("h1")[0].box.top, "path stands above heading"
+  for name in path.all("span"):
+    expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
+  expectThat "underline" in $path.all("a")[0].styleOf.textDecorationLine.to(cstring),
+    "link of path looks as one"
   expectThat path.all("a").mapIt(it.attribute("href")) == @[ADDRESS_REPOSITORY],
     "path links page of repository"
   expectThat path.all("a, span").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
