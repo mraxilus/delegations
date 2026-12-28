@@ -192,6 +192,13 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
       for (const work of drawing.values()) work(now);
     },
   });
+  const { observe } = PerformanceObserver.prototype;
+  const isSlow = (type) => ["event", "long-animation-frame", "longtask"].includes(type);
+  PerformanceObserver.prototype.observe = function (asked) {
+    if (isSlow(asked?.type)) return;
+    const entryTypes = asked?.entryTypes?.filter?.((type) => !isSlow(type));
+    observe.call(this, entryTypes ? { ...asked, entryTypes } : asked);
+  };
   Performance.prototype.now = () => now;
   Object.defineProperty(Performance.prototype, "timeOrigin", { get: () => start });
   Object.defineProperty(Event.prototype, "timeStamp", { get: () => now });
@@ -205,6 +212,8 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##     So call pays for each layout that it causes, one that it leaves to browser among them.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
+    ##   No task and no frame is slow, since clock stands still. So page hears of none.
+    ##     Browser would tell of each by time of machine, as watcher of tallier itself asks it.
     ##   Program that waits has ended once its promise did, whatever it waited for.
     ##     It can hand over more of them meanwhile, and walk over list takes in each one.
     ##     Wait that is open then is of helper that nobody follows, whose later calls would be lost.
