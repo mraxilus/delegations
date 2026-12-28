@@ -27,8 +27,13 @@
 ##     Part that file lacks reads as unseen, and part that reader does not know refuses source.
 ##   What is hidden must be hidden whole, when model learns to give source back.
 ##     Pose that was worked out with sensor on wrist tells what that sensor read.
-##     So each source names those that it was made from, and `hiddenWith` hides them all.
+##     So each source names those that it was made from, and none of them opens once one is hidden.
+##       Source that model made names one at least.
 ##     Cost: it hides whole source, though one part of it alone may have come from hidden one.
+##     Cost: source names what it was made from once, as it is declared.
+##       Model that takes in sensor later has to declare source anew.
+##     Cost: mark says not which other source heard its clap.
+##       Clock of camera that sensor set still tells of that sensor once it is hidden.
 ##   Four minutes of 52 places, 30 times each second, take 6.0 MB.
 ##     They were written in 65 ms, and read as stream in 48 ms, each check with it.
 ##     Second of them as live session tells it took 0.2 ms.
@@ -137,6 +142,9 @@ func isDeclared(source: sessions_schema.Source; count: int): bool =
     if not part.isText: return false
   if count >= SOURCES_MAX or source.gap < 0 or source.parts.len == 0: return false
   if source.between == sessions_schema.Between.BETWEEN_UNSPECIFIED: return false
+  if source.maker.len > 0 and source.made_from.len == 0: return false
+  for i, part in source.parts:
+    if part in source.parts.toOpenArray(0, i - 1): return false
   for made in source.made_from:
     if made >= uint32(count): return false
   true
@@ -395,12 +403,23 @@ func places[E: enum](session: Session, source: int): Option[seq[E]] =
   if places.len == session.whole.sources[source].parts.len: some(places) else: none(seq[E])
 
 
+func hiddenWith*(session: Session; hidden: set[uint8]): set[uint8] =
+  ## Find every source that tells what hidden ones read: those, and each that was made from one.
+  ##   One pass in order is enough, since source is made from ones declared before it.
+  result = hidden
+  for source in 0..<session.len:
+    for made in session.whole.sources[source].made_from:
+      if uint8(made) in result: result.incl uint8(source)
+
+
 func toStream*[P: enum; W: static int](
-  session: Session; source: int; room = 0
+  session: Session; source: int; room = 0; hidden: set[uint8] = {}
 ): Option[Stream[P, W]] =
   ## Get source as stream, with room for so many samples more; none where it has another form.
+  ##   None too where it is hidden, or was made from source in `hidden`.
   template held: untyped = session.whole.sources[source]
     ## Alias source, since `let` of object copies it.
+  if uint8(source) in session.hiddenWith(hidden): return none(Stream[P, W])
   let places = session.places[:P](source)
   if places.isNone or held.width != uint32(W): return none(Stream[P, W])
 
@@ -433,9 +452,13 @@ func toStream*[P: enum; W: static int](
   some(stream)
 
 
-func toSpans*[L: enum](session: Session; source: int; room = 0): Option[Spans[L, string]] =
+func toSpans*[L: enum](
+  session: Session; source: int; room = 0; hidden: set[uint8] = {}
+): Option[Spans[L, string]] =
   ## Get source as spans, with room for so many more in each lane; none where it has another form.
+  ##   None too where it is hidden, or was made from source in `hidden`.
   ##   What lasted stays in words of file, since only reader of them knows what they may be.
+  if uint8(source) in session.hiddenWith(hidden): return none(Spans[L, string])
   let places = session.places[:L](source)
   if places.isNone or session.whole.sources[source].width != 0: return none(Spans[L, string])
   var counts: array[L, int]
@@ -456,12 +479,3 @@ func toSpans*[L: enum](session: Session; source: int; room = 0): Option[Spans[L,
         "Reader let through span that goes back."
     else: doAssert spans.add(lane, now) == Adding.Added, "Reader let through span that overlaps."
   some(spans)
-
-
-func hiddenWith*(session: Session; hidden: set[uint8]): set[uint8] =
-  ## Find every source that tells what hidden ones read: those, and each that was made from one.
-  ##   One pass in order is enough, since source is made from ones declared before it.
-  result = hidden
-  for source in 0..<session.len:
-    for made in session.whole.sources[source].made_from:
-      if uint8(made) in result: result.incl uint8(source)
