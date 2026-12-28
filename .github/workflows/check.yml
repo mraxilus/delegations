@@ -5,8 +5,9 @@
 #   that compile and test, and so stay unscoped; it reads branch, and holds each finding inside
 #   project that branch's role does not own (CURATOR.md, duty 3), except on line branch
 #   changed, which it reads against base. `check-package` splits its findings so too: it compiles
-#   each project beside rest of tree, on compiler of koch. `check-scope` and `check-commits` read
-#   branch too.
+#   each project beside rest of tree, on compiler of koch. `check-costs` counts probes of each
+#   changed project at base and at branch, and names probe that costs more. `check-scope` and
+#   `check-commits` read branch too.
 #   `test` is one matrix job per named project, each installing that project's own pin and
 #   system packages, since suites load what project declares (issue 780). `drive` is second
 #   matrix over subset of same list, building each page and driving it through real events.
@@ -21,10 +22,10 @@
 #   through, whenever `list-projects` names knoller or crier; change to suite of crier names crier
 #   alone. Knoller runs there and koch does not: job compiles and runs each suite file itself,
 #   with options its testament header names. `summarize` reads verdicts of `list-projects`,
-#   `check-files`, `check-package`, `test`, `test-windows`, `drive`, `check-types`, `check-drift`
-#   and `check-schemas`, and is gate branch protection requires, since matrix job names vary;
-#   `check-scope` and `check-commits` are required by name (CURATOR.md, repository settings
-#   section).
+#   `check-files`, `check-package`, `check-costs`, `test`, `test-windows`, `drive`,
+#   `check-types`, `check-drift` and `check-schemas`, and is gate branch protection requires,
+#   since matrix job names vary; `check-scope` and `check-commits` are required by name
+#   (CURATOR.md, repository settings section).
 #
 #   `drive` is matrix where `check-types` is one job, and difference is what each compiles.
 #   Type check derives declarations by reading source as text, so koch's compiler serves it;
@@ -36,11 +37,11 @@
 #   `nim r koch check` runs same checks locally before pull request opens; runner confirms,
 #   never discovers.
 #
-#   `test` and `drive` run on `ubuntu-24.04`, never `ubuntu-latest`: they build and run project
-#   code, so their toolchain is measured. Machine baselines of pga_benchmark name gcc 13.3.0
-#   and valgrind 3.22.0 of that release, and delegate containers run it too. `ubuntu-latest`
-#   moved to 26.04, with gcc 15.2.0, in 2026-11 (repository issue 848). Every other job runs
-#   koch alone on its own pin, so image moves nothing it reads.
+#   `test`, `drive` and `check-costs` run on `ubuntu-24.04`, never `ubuntu-latest`: they build
+#   and run project code, so their toolchain is measured. Machine baselines of pga_benchmark
+#   name gcc 13.3.0 and valgrind 3.22.0 of that release, and delegate containers run it too.
+#   `ubuntu-latest` moved to 26.04, with gcc 15.2.0, in 2026-11 (repository issue 848). Every
+#   other job runs koch alone on its own pin, so image moves nothing it reads.
 #
 #   `NIM_VERSION` builds koch and runs whole-tree checks. It is `curator/overseer`'s pin, never
 #   second pin, and `toolchain.nim` fails audit when any workflow disagrees with it. Every
@@ -93,6 +94,7 @@ jobs:
     outputs:
       projects: ${{ steps.select.outputs.projects }}
       drive: ${{ steps.select.outputs.drive }}
+      costs: ${{ steps.select.outputs.costs }}
     env:
       BASE: >-
         ${{ github.event_name == 'pull_request'
@@ -112,8 +114,10 @@ jobs:
         run: |
           projects="$(nim r koch list-projects $RECENT)"
           drive="$(nim r koch list-projects $RECENT --drive)"
+          costs="$(nim r koch list-projects $RECENT --costs)"
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
           echo "drive=$drive" >> "$GITHUB_OUTPUT"
+          echo "costs=$costs" >> "$GITHUB_OUTPUT"
 
   check-files:
     runs-on: ubuntu-latest
@@ -142,6 +146,27 @@ jobs:
         with:
           nim-version: ${{ env.NIM_VERSION }}
       - run: nim r koch check-package
+
+  # Counts of pull request against its base, for each changed project that holds probes.
+  #   Push to `main` has no base to compare with, so job runs for pull requests alone.
+  check-costs:
+    needs: list-projects
+    if: github.event_name == 'pull_request' && needs.list-projects.outputs.costs != '[]'
+    # Release whose gcc and valgrind delegates run too, so both read same counts.
+    runs-on: ubuntu-24.04
+    env:
+      BASE: origin/${{ github.base_ref || 'main' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # base is checked out in second tree
+      - uses: ./.github/actions/setup-nim
+        with:
+          nim-version: ${{ env.NIM_VERSION }}
+      - run: |
+          sudo apt-get update -qq
+          nim r koch list-packages | xargs sudo apt-get install -y --no-install-recommends
+      - run: nim r koch check-costs
 
   test:
     needs: list-projects
@@ -491,6 +516,7 @@ jobs:
       - list-projects
       - check-files
       - check-package
+      - check-costs
       - test
       - test-windows
       - drive
@@ -506,6 +532,7 @@ jobs:
             list-projects=${{ needs.list-projects.result }}
             check-files=${{ needs.check-files.result }}
             check-package=${{ needs.check-package.result }}
+            check-costs=${{ needs.check-costs.result }}
             test=${{ needs.test.result }}
             test-windows=${{ needs.test-windows.result }}
             drive=${{ needs.drive.result }}

@@ -3,12 +3,16 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, os, sequtils, strutils, tempfiles, unittest]
+from ../../../knoller/src/knoller/pools import mapParallel
 import ../../src/[findings, projects]
 import ./fixtures
 
 
-const HEADER = "discard \"\"\"\naction: run\ncmd: \"nim c --hints:off $options $file\"\n\"\"\"\n"
-  ## Hold testament header of fixture tests.
+const  #  Fix header of fixture tests, and count of runs beside each other.
+  HEADER = "discard \"\"\"\naction: run\ncmd: \"nim c --hints:off $options $file\"\n\"\"\"\n"
+    ## Hold testament header of fixture tests.
+  COUNT_RUNS = 200  ## Count short runs, since fault of threads shows in some alone.
+  COUNT_ROUNDS = 20  ## Count rounds of three runs, for same reason.
 
 
 
@@ -18,6 +22,45 @@ suite "Article IX":
     defer: removeDir(root)
     check runIn(root, "true", []) == 0  # success
     check runIn(root, "false", []) == 1  # failure
+
+
+  test "runs side by side each stay in own directory, and hold own output and exit code":
+    # Runs end within few milliseconds, so threads start and close programs at once.
+    let root = createTempDir("delegations_", "_captured")
+    defer: removeDir(root)
+    let directories = (0..<COUNT_RUNS).mapIt(root / "run " & $it)
+    for directory in directories: createDir(directory)
+    proc captured(directory: string): tuple[output: string, code: int] =
+      ## Run script that names its directory on one stream and leaves by its digit on other.
+      runCaptured(directory, "sh", ["-c", "pwd; echo \"$0\" >&2; exit \"$0\"", $(directory[^1])])
+    let runs = directories.mapParallel(captured, threads = 8)
+    for k, directory in directories:
+      let digit = $(k mod 10)
+      check runs[k] == (directory & "\n" & digit & "\n", digit.parseInt)
+
+
+  test "run that ends is answered while other run beside it goes on":
+    # First run waits for file that third one makes, and third starts once second is answered.
+    #   So answer that waits for both runs leaves first waiting, until its patience of 2 s ends.
+    const scripts = [
+      "i=0; while [ ! -e made ] && [ $i -lt 40 ]; do sleep 0.05; i=$((i+1)); done; [ -e made ]",
+      "true", "touch made",
+    ]
+    proc captured(job: (string, int)): tuple[output: string, code: int] =
+      ## Run script of number in directory.
+      runCaptured(job[0], "sh", ["-c", scripts[job[1]]])
+    for _ in 1..COUNT_ROUNDS:
+      let root = createTempDir("delegations_", "_beside")
+      defer: removeDir(root)
+      let runs = (0..scripts.high).mapIt((root, it)).mapParallel(captured, threads = 2)
+      check runs.mapIt(it.code) == [0, 0, 0]
+
+
+  test "run that is held reads no input, so program that asks for it ends":
+    # `timeout` ends run that waits, since suite would otherwise wait with it.
+    let root = createTempDir("delegations_", "_input")
+    defer: removeDir(root)
+    check runCaptured(root, "timeout", ["5", "cat"]) == ("", 0)
 
 
   test "declared packages are read as lines, and only bare names count":
@@ -72,7 +115,9 @@ suite "Article IX":
     let root = createTempDir("delegations_", "_projects")
     defer: removeDir(root)
     root.writeInto("contributor/ronri/pass/tests/tok.nim", HEADER & "doAssert 1 == 1\n")
-    root.writeInto("contributor/ronri/fail/tests/tbad.nim", HEADER & "doAssert 1 == 2\n")
+    # Failing project holds most bytes, so it starts first while it stands last among targets.
+    #   Result that went to project of its turn, and not its own, then names wrong one.
+    root.writeInto("contributor/ronri/fail/tests/tbad.nim", HEADER & "doAssert 1 == 2  # Long.\n")
     # Empty `bin` names compiler on PATH, which is what CI already installs per job.
     let
       pass = Target(directory: "contributor/ronri/pass")
@@ -82,6 +127,13 @@ suite "Article IX":
     check found[0].path == "contributor/ronri/fail/tests"  # failing named
     check found[0].brief.endsWith("got exit `1`")  # testament exits 1 on failure
     check found.anyIt(it.rule == "koch.testament")
+    # Several projects run at once, and their findings still keep order of targets.
+    root.writeInto("contributor/ronri/last/tests/tbad.nim", HEADER & "doAssert 1 == 2\n")
+    let last = Target(directory: "contributor/ronri/last")
+    check runTests(root, [last, pass, fail]).mapIt(it.path) ==
+      ["contributor/ronri/last/tests", "contributor/ronri/fail/tests"]
+    check runTests(root, [fail]).mapIt(it.path) == [found[0].path]  # one alone, as it streams
+    check runTests(root, [pass]).len == 0
 
 
   test "IX.6 project's own verb runs through its driver, and its exit becomes finding":
