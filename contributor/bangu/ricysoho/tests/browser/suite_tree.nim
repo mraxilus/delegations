@@ -465,6 +465,17 @@ proc wordsBarred(): seq[cstring] {.importjs: """(function() {
   ##   .i kunti va'o lo nu le linji poi traji lo ka cnita cu se pixra le mapti stuzi
   ##   .i lo cripu be `ELEMENT` cu cusku lo du'u ma kau se viska bu'u pa stuzi
   ##   .i lo korbi be `JS`
+proc wordsCovered(): seq[cstring] {.importjs: """(function() {
+  return Array.from(document.querySelectorAll('.tree .word .w')).map(function(word) {
+    const at = word.getBoundingClientRect();
+    const top = document.elementFromPoint((at.left + at.right) / 2, (at.top + at.bottom) / 2);
+    return top === null ? null : top === word ? '' : word.textContent;
+  }).filter(text => text !== null);
+})()""".}
+  ## ro se viska valsi
+  ##   .i kunti va'o lo nu lo nu danre cu klama le valsi
+  ##   .i ki'u bo le pixra be ro linji cu gapru ro valsi
+  ##   .i lo korbi be `JS`
 proc strokesLoose(): seq[cstring] {.importjs: """(function() {
   const found = [], isNear = (a, b) => Math.abs(a - b) < 1.2;
   document.querySelectorAll('.tree .part').forEach(function(part) {
@@ -688,13 +699,16 @@ proc checkShown(names: seq[string]) {.async.} =
 proc expectBarred(occasion: string) =
   ## cipra lo du'u ro linji poi se viska cu mapti le stuzi be ro valsi
   ##   .i `occasion` cu sinxa le tcini be le papri
-  let (words, strokes) = (wordsBarred(), strokesLoose())
+  let (words, strokes, covered) = (wordsBarred(), strokesLoose(), wordsCovered())
   expectThat words.len > 0 and words.allIt($it == ""),
       "pa linji cu cnita ro valsi be vo'a va'o `" & occasion & "` .i ku'i no linji cu cnita `" &
       words.mapIt($it).join(" ") & "`"
   expectThat strokes.len > 0 and strokes.allIt($it == ""),
       "ro linji cu cfari gi'e fanmo bu'u lo korbi be lo valsi va'o `" & occasion & "` .i ku'i `" &
       strokes.mapIt($it).join(" ") & "` na go'i"
+  expectThat covered.len > 0 and covered.allIt($it == ""),
+      "lo nu danre cu klama ro valsi va'o `" & occasion & "` .i ku'i su'o da gapru `" &
+      covered.mapIt($it).join(" ") & "`"
 
 
 proc checkWidths() {.async.} =
