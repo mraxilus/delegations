@@ -14,7 +14,7 @@
 ##   |---------------|---------------------------------|------------------------------------|
 ##
 ##   Exponent takes `E`, as NIF writes it; reader takes `e` too, since people type that.
-##   Cost: steps are few enough that double tells each two apart, which `faults` checks.
+##   Cost: largest amount is at most 1E9 steps from zero, so that each step moves (`faults`).
 
 {.experimental: "strictFuncs".}
 
@@ -35,7 +35,9 @@ const  #  Bound doubt of quotients, and forms of text.
   SLACK = 1e-6
     ## Hold part of step that amount can miss it by, since tenth of double misses by its last bit.
     ##   Same as number field of `contributor/ronri/pga_visualiser`; chosen there by hand.
-  STEPS_MOST = 1e9  ## Bound steps of scale, so that error of quotient stays far under slack.
+  STEPS_MOST = 1e9
+    ## Bound steps from zero to largest amount, so that error of their quotient stays under slack.
+    ##   Error grows with amount over step, and not with count of steps between two bounds.
   WHOLE_MOST = 9_007_199_254_740_992.0  ## Bound whole numbers that double holds each of.
   PLACES_PLAIN = -3..15  ## Bound place of decimal point that text writes without exponent.
   LETTERS_AMOUNT = 40  ## Bound text of amount; longest one that `toText` writes has 24 letters.
@@ -180,10 +182,10 @@ func faults*(scale: Scale): seq[string] =
   expect(scale.step > 0 and scale.low < scale.high, "bounds hold no step")
   if result.len > 0: return
   let
-    count = (scale.high - scale.low) / scale.step
     most = max(abs(scale.low), abs(scale.high))
     power = pow(10.0, float(max(scale.step.places, scale.base.places)))
-  expect(count <= STEPS_MOST and most * power <= WHOLE_MOST, "steps are too many to tell apart")
+  expect(most / scale.step <= STEPS_MOST and most * power <= WHOLE_MOST,
+    "steps are too small beside their amounts")
   if result.len > 0: return
   expect(scale.is_smooth or scale.fitted(scale.high) == some(scale.high),
     "steps miss one of two bounds")
