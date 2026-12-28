@@ -6,7 +6,7 @@
 ##   | Origin       | what source is called, and what it was worked out from               |
 ##   | Journal      | session as it is written, piece after piece on end of file           |
 ##   | declare      | name source and form of its numbers; gives its place among sources   |
-##   | tell         | put samples, mark of clock, or what lasted, into next piece          |
+##   | tell         | put samples, mark of clock, or what lasted, into next piece, if right |
 ##   | take         | bytes that go on end of file next                                    |
 ##   | readSession  | session of file, and what stopped reader before its end              |
 ##   | toStream     | source of session as stream, where its form is one that was asked    |
@@ -20,6 +20,9 @@
 ##   Reader stops at first piece that is cut, changed or wrong, and keeps all before it.
 ##     It says which, so nobody takes half dance for whole one.
 ##     Piece that passes holds what `Stream` and `Spans` ask, so nothing after it checks again.
+##   Journal holds each thing that it is told to rules of reader, and says no at once.
+##     So one number that sensor got wrong never costs what comes after it.
+##     Cost: journal keeps end of each lane, as reader does.
 ##   Parts go by name, and never by number, so part that joins enum later moves no other one.
 ##     Part that file lacks reads as unseen, and part that reader does not know refuses source.
 ##   What is hidden must be hidden whole, when model learns to give source back.
@@ -33,7 +36,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strformat]
+import std/[options, strformat, unicode]
 
 from ./sessions_schema import nil
 import ./sessions_schema except Between, Lasting, Mark, Samples, Session, Source
@@ -50,7 +53,8 @@ type  #  Define session as it is written, and as it is read.
     made_from*: seq[int]  ## Hold sources that it was worked out from, by their places.
 
   Journal* = object  ## Define session as it is written: what still has to go on end of file.
-    count: int  ## Count sources declared so far.
+    sources: seq[sessions_schema.Source]  ## Hold those declared so far.
+    ends: Ends
     is_open: bool  ## Say that format line is written already.
     piece: sessions_schema.Session
 
@@ -115,100 +119,33 @@ func readFixed(bytes: openArray[byte], at: int): uint32 =
 
 
 
-#[ Journal ]#
-
-func declareForm(
-  journal: var Journal; origin: Origin; parts: seq[string]; width: int; between: Between;
-  gap: Span
-): int =
-  ## Put source of such form into next piece, and give its place among sources.
-  doAssert journal.count < SOURCES_MAX, &"Session holds `{SOURCES_MAX}` sources at most."
-  for made in origin.made_from:
-    doAssert made in 0..<journal.count,
-      &"Source must be made from one declared before it; got `{made}` of `{journal.count}`."
-  var source = sessions_schema.Source(
-    name: origin.name, parts: parts, width: uint32(width), gap: int64(gap), maker: origin.maker)
-  source.between = case between
-    of Between.Curve: sessions_schema.Between.BETWEEN_CURVE
-    of Between.Step: sessions_schema.Between.BETWEEN_STEP
-  for made in origin.made_from: source.made_from.add uint32(made)
-  journal.piece.sources.add source
-  inc journal.count
-  journal.count - 1
-
-
-func names[E: enum](): seq[string] =
-  ## List names of parts, in order.
-  for part in E: result.add $part
-
-
-func declare*[P, W](journal: var Journal; origin: Origin; stream: Stream[P, W]): int =
-  ## Name source that speaks at moments, and give its place among sources.
-  ##   Samples that stream holds already are told on their own.
-  journal.declareForm(origin, names[P](), W, stream.between, stream.gap)
-
-
-func declare*[L, V](journal: var Journal; origin: Origin; spans: Spans[L, V]): int =
-  ## Name source of what lasts, and give its place among sources.
-  journal.declareForm(origin, names[L](), 0, Between.Step, FOREVER)
-
-
-func tell*[P, W](journal: var Journal; source: int; stream: Stream[P, W]; since = 0) =
-  ## Put samples of stream into next piece, from one at `since` to its end.
-  ##   Live session tells each time what came after `len` that stream had last time.
-  doAssert source in 0..<journal.count, &"Source must be declared; got `{source}`."
-  if since >= stream.len: return
-  var
-    samples = sessions_schema.Samples(source: uint32(source))
-    before = 0'i64
-  for i in since..<stream.len:
-    let sample = stream[i]
-    samples.steps.add int64(sample.at) - before
-    before = int64(sample.at)
-    for part in P:
-      if sample.row[part].isNone: samples.trusts.add 0
-      else:
-        samples.trusts.add float32(sample.row[part].get.trust)
-        samples.values.add sample.row[part].get.value
-  journal.piece.samples.add samples
-
-
-func tell*(journal: var Journal; source: int; mark: Mark) =
-  ## Put moment that source and session both saw into next piece.
-  doAssert source in 0..<journal.count, &"Source must be declared; got `{source}`."
-  journal.piece.marks.add sessions_schema.Mark(
-    source: uint32(source), device: int64(mark.device), session: int64(mark.session))
-
-
-func tell*[L: enum, V](journal: var Journal; source: int; lane: L; lasting: Lasting[V]) =
-  ## Put what lasted into next piece; one that goes on is told again, with its later end.
-  doAssert source in 0..<journal.count, &"Source must be declared; got `{source}`."
-  journal.piece.lasting.add sessions_schema.Lasting(
-    source: uint32(source), lane: uint32(ord(lane) - ord(L.low)), first: int64(lasting.first),
-    last: int64(lasting.last), what: $lasting.what, chance: lasting.chance)
-
-
-func take*(journal: var Journal): string =
-  ## Render what was told since last time as bytes that go on end of file.
-  ##   Format line goes before first piece.
-  let message = Protobuf.encode(journal.piece)
-  if not journal.is_open: result = LINE_FORMAT
-  result.add uint32(message.len).toFixed & message.checksum.toFixed
-  for value in message: result.add char(value)
-  journal.piece = sessions_schema.Session()
-  journal.is_open = true
-
-
-
 #[ Checks ]#
+
+func isText(text: string): bool = text.validateUtf8 < 0
+  ## Say whether file can hold text, which reader takes as UTF-8 alone.
+
 
 func isDeclared(source: sessions_schema.Source; count: int): bool =
   ## Say whether form of source is one that streams or spans take, after so many others.
+  for text in [source.name, source.maker]:
+    if not text.isText: return false
+  for part in source.parts:
+    if not part.isText: return false
   if count >= SOURCES_MAX or source.gap < 0 or source.parts.len == 0: return false
   if source.between == sessions_schema.Between.BETWEEN_UNSPECIFIED: return false
   for made in source.made_from:
     if made >= uint32(count): return false
   true
+
+
+func initEnds(source: sessions_schema.Source): seq[Option[Slice[Tick]]] =
+  ## Open lanes of source that told nothing yet: one lane where it speaks at moments.
+  newSeq[Option[Slice[Tick]]](if source.width == 0: source.parts.len else: 1)
+
+
+func isTold(mark: sessions_schema.Mark): bool =
+  ## Say whether clocks can count with both moments of mark.
+  Tick(mark.device).isWithin and Instant(mark.session).isWithin
 
 
 func isTold(
@@ -223,8 +160,9 @@ func isTold(
     ## Alias end of source, which each sample moves.
   var at = 0'i64
   for i, step in samples.steps:
-    if i > 0 and (step <= 0 or at > int64.high - step): return false
+    if step notin -2 * REACH_MOST .. 2 * REACH_MOST or (i > 0 and step <= 0): return false
     at += step
+    if not Tick(at).isWithin: return false
     if last.isSome and Tick(at) <= last.get.b: return false
     last = some(Tick(at)..Tick(at))
 
@@ -244,6 +182,8 @@ func isTold(
   ## Say whether what lasted fits form of its source, and follows its lane or goes on in it.
   if source.width != 0 or lasting.lane >= uint32(source.parts.len): return false
   if lasting.first > lasting.last or not (lasting.chance in 0'f32..1'f32): return false
+  if not (Tick(lasting.first).isWithin and Tick(lasting.last).isWithin): return false
+  if not lasting.what.isText: return false
   let
     now = Tick(lasting.first)..Tick(lasting.last)
     last = ends[lasting.source][lasting.lane]
@@ -252,6 +192,118 @@ func isTold(
   ends[lasting.source][lasting.lane] = some(now)
   true
 
+
+#[ Journal ]#
+
+func declareForm(
+  journal: var Journal; origin: Origin; parts: seq[string]; width: int; between: Between;
+  gap: Span
+): int =
+  ## Put source of such form into next piece, and give its place among sources.
+  for made in origin.made_from:
+    doAssert made in 0..<journal.sources.len,
+      &"Source must be made from one declared before it; got `{made}` of `{journal.sources.len}`."
+  var source = sessions_schema.Source(
+    name: origin.name, parts: parts, width: uint32(width), gap: int64(gap), maker: origin.maker)
+  source.between = case between
+    of Between.Curve: sessions_schema.Between.BETWEEN_CURVE
+    of Between.Step: sessions_schema.Between.BETWEEN_STEP
+  for made in origin.made_from: source.made_from.add uint32(made)
+  doAssert source.isDeclared(journal.sources.len),
+    &"Source must have form that file holds; got `{origin.name}`, `{journal.sources.len}` before."
+  journal.piece.sources.add source
+  journal.sources.add source
+  journal.ends.add source.initEnds
+  journal.sources.high
+
+
+func names[E: enum](): seq[string] =
+  ## List names of parts, in order.
+  for part in E: result.add $part
+
+
+func declare*[P, W](journal: var Journal; origin: Origin; stream: Stream[P, W]): int =
+  ## Name source that speaks at moments, and give its place among sources.
+  ##   Samples that stream holds already are told on their own.
+  journal.declareForm(origin, names[P](), W, stream.between, stream.gap)
+
+
+func declare*[L, V](journal: var Journal; origin: Origin; spans: Spans[L, V]): int =
+  ## Name source of what lasts, and give its place among sources.
+  journal.declareForm(origin, names[L](), 0, Between.Step, FOREVER)
+
+
+func check(journal: Journal, source: int) =
+  ## Hold caller to sources that it declared.
+  doAssert source in 0..<journal.sources.len, &"Source must be declared; got `{source}`."
+
+
+func tell*[P, W](
+  journal: var Journal; source: int; stream: Stream[P, W]; since = 0
+): bool =
+  ## Put samples of stream into next piece, from one at `since` to its end.
+  ##   Live session tells each time what came after `len` that stream had last time.
+  ##   Say no, and put none, where source has another form or told as late a sample already.
+  journal.check(source)
+  if since >= stream.len: return true
+  var
+    samples = sessions_schema.Samples(source: uint32(source))
+    before = 0'i64
+  for i in since..<stream.len:
+    let sample = stream[i]
+    samples.steps.add int64(sample.at) - before
+    before = int64(sample.at)
+    for part in P:
+      if sample.row[part].isNone: samples.trusts.add 0
+      else:
+        samples.trusts.add float32(sample.row[part].get.trust)
+        samples.values.add sample.row[part].get.value
+  var ends = journal.ends
+  result = samples.isTold(journal.sources[source], ends)
+  if not result: return
+  journal.ends = ends
+  journal.piece.samples.add samples
+
+
+func tell*(journal: var Journal; source: int; mark: Mark): bool =
+  ## Put moment that source and session both saw into next piece; say no where none can count so far.
+  journal.check(source)
+  let told = sessions_schema.Mark(
+    source: uint32(source), device: int64(mark.device), session: int64(mark.session))
+  result = told.isTold
+  if result: journal.piece.marks.add told
+
+
+func tell*[L: enum, V](
+  journal: var Journal; source: int; lane: L; lasting: Lasting[V]
+): bool =
+  ## Put what lasted into next piece; one that goes on is told again, with its later end.
+  ##   Say no, and put none, where it overlaps last one, or holds what is no chance.
+  journal.check(source)
+  let told = sessions_schema.Lasting(
+    source: uint32(source), lane: uint32(ord(lane) - ord(L.low)), first: int64(lasting.first),
+    last: int64(lasting.last), what: $lasting.what, chance: lasting.chance)
+  var ends = journal.ends
+  result = told.isTold(journal.sources[source], ends)
+  if not result: return
+  journal.ends = ends
+  journal.piece.lasting.add told
+
+
+func take*(journal: var Journal): string =
+  ## Render what was told since last time as bytes that go on end of file.
+  ##   Format line goes before first piece.
+  ##   Reader takes each piece, since each thing in it was held to rules of reader.
+  let message = Protobuf.encode(journal.piece)
+  if not journal.is_open: result = LINE_FORMAT
+  result.add uint32(message.len).toFixed & message.checksum.toFixed
+  for value in message: result.add char(value)
+  journal.piece = sessions_schema.Session()
+  journal.is_open = true
+
+
+
+#[ Session ]#
 
 func add(session: var Session; piece: sessions_schema.Session): bool =
   ## Put piece on end of session, where each part of it can be so.
@@ -262,9 +314,9 @@ func add(session: var Session; piece: sessions_schema.Session): bool =
   for source in piece.sources:
     if not source.isDeclared(sources.len): return false
     sources.add source
-    ends.add newSeq[Option[Slice[Tick]]](if source.width == 0: source.parts.len else: 1)
+    ends.add source.initEnds
   for mark in piece.marks:
-    if mark.source >= uint32(sources.len): return false
+    if mark.source >= uint32(sources.len) or not mark.isTold: return false
   for samples in piece.samples:
     if samples.source >= uint32(sources.len): return false
     if not samples.isTold(sources[samples.source], ends): return false
@@ -280,9 +332,6 @@ func add(session: var Session; piece: sessions_schema.Session): bool =
   session.whole.lasting.add piece.lasting
   true
 
-
-
-#[ Session ]#
 
 func stopped(opened: sink Opened; fault: Fault): Opened =
   ## Say why reader goes no further.
