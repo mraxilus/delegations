@@ -91,7 +91,10 @@ type  # Define rows of docket with their figures, and parts of page that shows t
       ## Map algebra name to changed functions, as evaluation records them.
 
 
-const  # List operand kinds, sorts and filters that docket page offers.
+const  # List operand kinds, sorts and filters that docket page offers, and bound its bars.
+  SHARE_BAR_LEAST = 0.8
+    ## Set least width of bar of any amount, in percent of its track, so no amount reads as none.
+    ##   Takes 1 px of track of 125 px (intended).
   KINDS = ["point", "line", "plane", "motor", "flector", "round_point", "dipole", "circle",
     "sphere", "flat_point", "flat_line", "flat_plane", "scalar"]
     ## List operand kinds as typed measurand's id spells them, in order operand dropdown lists them.
@@ -341,8 +344,9 @@ func htmlFacts(sheet: Sheet, rows: openArray[Row]): string =
 
   func bar(kind: string; amount, top: int; tip: string): string =
     ## Render one summed bar: width against greatest of its group, value, tip.
-    let width =
-      if top > 0: max(if amount > 0: 0.8 else: 0.0, 100.0 * float(amount) / float(top)) else: 0.0
+    let
+      least = if amount > 0: SHARE_BAR_LEAST else: 0.0
+      width = if top > 0: max(least, 100.0 * float(amount) / float(top)) else: 0.0
     "<div class=\"bar " & kind & "\" title=\"" & escapeHtml(tip) &
         "\"><div class=\"track\"><i style=\"width:" & width.fixed & "%\"></i></div>" &
         "<span class=\"v\">" & grouped(amount) & "</span></div>"
@@ -737,6 +741,7 @@ func bodyDocket*(
 
   func fitAxis(every: openArray[seq[Row]]): Axis =
     ## Fit axis to every ratio on page: ×1 inside, whole powers of two, ×1/8 to ×1024 at most.
+    ##   Past those, one far ratio would press every other bar into few pixels (intended).
     var low, high = 0.0
     for rows in every:
       for row in rows:
