@@ -199,10 +199,11 @@ download, and answers for it.
 
 *Checked.* **Verified by `test_each_call.nim`, which refuses each call to the system in turn, and
 kills the program before each.** It does so for bytes, a picture and a film, over each kind of old
-file, on Linux. It does so too where somebody removes the second file during the save. A refused
-write takes half of its bytes, or none. A third run refuses each call after the first too, as a disk
-that somebody pulls out. A fourth refuses two kinds of call each time.
+file, on Linux. It does so too where somebody removes the second file during the save.
 
+- A refused write takes half of its bytes, or none.
+- A third run refuses each call after the first too, as a disk that somebody pulls out. A fourth
+  refuses two kinds of call each time.
 - After a refusal, the old file stands and no second one does, or the new one stands whole.
 - After a death, the old file or the new one stands whole at the path, and a free path can still be
   free. Where a copy was under way, the new one stands whole beside it.
