@@ -96,7 +96,7 @@ const  #  Hold words that both pages show.
     Kind.Place: ["place", "stuzi"],
     Kind.Direction: ["direction", "farna"],
     Kind.Stroke: ["stroke", "linji"],
-    Kind.Amount: ["size", "nilbra"],
+    Kind.Amount: ["amount", "klani"],
     Kind.Text: ["words", "valsi"],
   ]
 
@@ -128,4 +128,5 @@ func openedFile*(name: string): Words =
 
 func marksCounted*(count, total: int): Words =
   ## Count cells of grid that one medium alone filled.
-  [&"{count} of {total} are full so far.", &".i {count} pi'e {total}"]
+  let verb = if count == 1: "is" else: "are"
+  [&"{count} of {total} {verb} full so far.", &".i {count} pi'e {total}"]

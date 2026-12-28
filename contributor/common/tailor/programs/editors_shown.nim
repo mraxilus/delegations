@@ -197,20 +197,31 @@ func topicOpened*(name: Words, count: int): Words =
       &"{count} cuxna cu zvati la'o gy. {name[Language.Lojban]} .gy."]
 
 
+func counted(count: int, noun: string): string =
+  ## Write count with comma at each thousand, and noun of English in its number.
+  let digits = $count
+  for i, digit in digits:
+    if i > 0 and (digits.len - i) mod 3 == 0: result.add ","
+    result.add digit
+  if noun.len > 0: result.add " " & noun & (if count == 1: "" else: "s")
+
+
 func topicsCounted*(topics, places: int): Words =
   ## Count topics that project keeps, and places that settings have in them.
-  [&"Kept: {topics} topics, {places} places", &"{topics} klesi .i {places} stuzi"]
+  [&"Kept: {topics.counted(\"topic\")}, {places.counted(\"place\")}",
+      &"{topics} klesi .i {places} stuzi"]
 
 
 func leftCounted*(count: int): Words =
   ## Count topics that project leaves out.
-  [&"{count} left out, each for a reason", &"{count} se vimcu klesi"]
+  let reason = if count == 0: "" elif count == 1: ", for a reason" else: ", each for a reason"
+  [&"{count} left out{reason}", &"{count} se vimcu klesi"]
 
 
-func pathsCounted*(paths: string, settings: int): Words =
+func pathsCounted*(paths, settings: int): Words =
   ## Count paths that tags would allow.
-  [&"Tags allow {paths} paths for {settings} settings.",
-      &"{settings} cuxna cu se tcita .i {paths} da cumki"]
+  [&"Tags allow {paths.counted(\"path\")} for {settings.counted(\"setting\")}.",
+      &"{settings} cuxna cu se tcita .i {paths.counted(\"\")} da cumki"]
 
 
 func besideShown*(names: openArray[Words]): Words =
@@ -226,8 +237,10 @@ func sameShown*(topic: Words): Words =
 
 func countedShown*(count: int, only: openArray[Words]): Words =
   ## Count settings of widest topic, and name those that stand nowhere else.
-  let settings = if count == 1: "1 setting" else: &"{count} settings"
-  if only.len == 0: [&"{settings}, each in another topic too.", &"{count} cuxna"]
+  let
+    settings = count.counted("setting")
+    other = if count == 1: "in another topic too" else: "each in another topic too"
+  if only.len == 0: [&"{settings}, {other}.", &"{count} cuxna"]
   else:
     [&"{settings}. Nowhere else: {only.listing(Language.English)}.",
         &"{count} cuxna .i {only.listing(Language.Lojban)} cu sepli"]

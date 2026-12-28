@@ -1190,14 +1190,6 @@ proc fileOpened(text, name: string) =
 
 #[ Side of project ]#
 
-func grouped(count: int): string =
-  ## Write count with comma at each thousand.
-  let digits = $count
-  for i, digit in digits:
-    if i > 0 and (digits.len - i) mod 3 == 0: result.add ","
-    result.add digit
-
-
 proc addGismu(parent: JsObject, gismu: string, is_first = false) =
   ## Add gismu, and its English quieter beside it.
   let
@@ -1305,7 +1297,7 @@ proc drawProject() =
     proposed = tags.propose(CATALOGUE.curation.words)
     is_proposed = proposed.allIt(it in tree) and tree.allIt(it in proposed)
     count = tags.mapIt(it.places(tree).len).foldl(a + b, 0)
-  byId("possible").textContent = shown(pathsCounted(tags.countPaths.grouped, tags.len))
+  byId("possible").textContent = shown(pathsCounted(tags.countPaths, tags.len))
   byId("kept-count").textContent = shown(topicsCounted(tree.len, count))
   byId("left-count").textContent = shown(leftCounted(left_out.len))
   for node in [kept, left]: node.replaceChildren()
