@@ -4753,6 +4753,11 @@ The table says how often the whole hold was right, all four pairs of hands with 
 | Clear film, 28 s | 65% | 84% |
 | Blurred film, 28 s | 63% | 77% |
 
+These shares were taken with a chance of staying that falls in a straight line with time. On 6,000
+made-up runs at this step, that line and the law of time differ in 0.15% of the moments. The share
+that is right differs by 0.1 points at most. So no whole figure of the table hangs on it, and the
+table was not taken again (measured 2026-12-28 by a probe outside the tree).
+
 Both films are judged by the holds that people saw. For the last seven seconds of the clear one, the
 left arm of the lead runs behind the shoulders of the follow. Its hand comes out on her far side and
 is seen there. The reader puts that wrist where the arm goes in, and the hold brings it out again.
