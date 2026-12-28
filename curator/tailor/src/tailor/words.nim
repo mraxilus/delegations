@@ -11,7 +11,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/strformat
+import std/[sequtils, strformat, strutils]
 
 import ./places
 
@@ -29,7 +29,7 @@ type  #  Define languages and messages.
     LineGoesOn, GiveDirection, SayPart, SayWhich, SayYes, NumberUnfit, PlaceNumber,
     # What file lacks.
     CommentOpen, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested, DirectionUnfit,
-    AmountUnfit,
+    AmountUnfit, KeyUnfit, EditionNewer,
     # What page asks next.
     WhichThing, Where, WhichWay, HowMuch, WhatWords, FromWhere, ThenWhere, Ready,
     # What buttons do.
@@ -61,6 +61,12 @@ const  #  Hold words of each message, in order of `Message`.
     Message.NodeNested: ["An act takes no list.", "lo liste na mapti"],
     Message.DirectionUnfit: ["A direction is left, right, up or down.", "ko cusku lo farna"],
     Message.AmountUnfit: ["An amount is a whole number.", "ko cusku lo mulna'u"],
+    Message.KeyUnfit:
+      ["A key takes its name in marks, and one act.", "lo batke cu nitcu lo cmene .e lo minde"],
+    Message.EditionNewer: [
+      "A newer edition wrote this file, so some of it may mean nothing here.",
+      "lo vreji cu cnino .i su'o da na se jimpe mi"
+    ],
     Message.WhichThing: ["which thing?", "ma"],
     Message.Where: ["where?", "bu'u ma"],
     Message.WhichWay: ["which way?", "fa'a ma"],
@@ -97,9 +103,32 @@ func words*(message: Message): Words = LUT_WORDS_BY_MESSAGE[message]
   ## Read words of message in each language.
 
 
-func amountUnfit*(low, high: int): Words =
-  ## Say between which amounts act takes one.
-  [&"This goes from {low} to {high}.", &"ko cuxna li {low} bi'o li {high}"]
+func amountUnfit*(low, high: int, step = 1): Words =
+  ## Say between which amounts act takes one, and how far apart they are.
+  if step == 1: [&"This goes from {low} to {high}.", &"ko cuxna li {low} bi'o li {high}"]
+  else:
+    [&"This goes from {low} to {high}, in steps of {step}.",
+        &"ko cuxna li {low} bi'o li {high} .i lo se jmina cu du li {step}"]
+
+
+func lettersUnfit*(most: int): Words =
+  ## Say how many letters act takes.
+  let letters = if most == 1: "1 letter" else: &"{most} letters"
+  [&"This takes at most {letters}.", &"lo lerpoi cu vasru su'e {most} lerfu"]
+
+
+func valueUnfit*(values: openArray[Words]): Words =
+  ## List values that act takes.
+  let
+    english = values.mapIt(it[Language.English]).join(", ")
+    lojban = values.mapIt("lo " & it[Language.Lojban]).join(" .a ")
+  [&"This takes one of these: {english}.", &"ko cuxna {lojban}"]
+
+
+func keyTwice*(chord: string): Words =
+  ## Name key that two acts stand on.
+  [&"`{chord}` calls two acts, and the first one counts.",
+      &"zoi gy. {chord} .gy. cu minde re da .i lo pa moi cu se pilno"]
 
 
 func wordUnknown*(word: string): Words =

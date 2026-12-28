@@ -186,7 +186,7 @@ suite "Internal: One medium alone":
 
   test "one button gives each act":
     for (act, most) in [(Act.Move, 23), (Act.Push, 10), (Act.Size, 12), (Act.Join, 11),
-        (Act.Draw, 45), (Act.Write, 87), (Act.Remove, 11)]:
+        (Act.Draw, 45), (Act.Write, 88), (Act.Remove, 11)]:
       checkAlone(Medium.Button, byButton, act, most)
 
 
@@ -292,11 +292,11 @@ suite "Internal: Dialogue":
 
 suite "Internal: Program without places":
   test "lasting act stays open, and each step runs it":
-    var dialogue = initDialogue[Lamp, Setting](Lamp())
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.begin(Setting.Light, Medium.Keys)
     check dialogue.amount == 20
     for _ in 1..3: dialogue.step(Direction.Right, Medium.Keys)
-    check dialogue.state.light == 35 and dialogue.amount == 35
+    check dialogue.state.values[Setting.Light] == "35" and dialogue.amount == 35
     check dialogue.act == some(Setting.Light)
     check dialogue.undone.len == 3
     dialogue.leave
@@ -304,22 +304,22 @@ suite "Internal: Program without places":
 
 
   test "one button steps long amount, and takes each value of short list":
-    var dialogue = initDialogue[Lamp, Setting](Lamp())
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.begin(Setting.Light, Medium.Button)
     check dialogue.choices.mapIt(it.kind) == @[Choosing.Part, Choosing.Part, Choosing.Leave]
     dialogue.pick(dialogue.choices[1], Medium.Button)
     dialogue.pick(dialogue.choices[1], Medium.Button)
-    check dialogue.state.light == 30
+    check dialogue.state.values[Setting.Light] == "30"
     dialogue.begin(Setting.Shade, Medium.Button)
-    for i, shade in SHADES:
+    for i, shade in Setting.Shade.described.names:
       dialogue.pick(dialogue.choices[i], Medium.Button)
-      check dialogue.state.shade == shade
+      check dialogue.state.values[Setting.Shade] == shade
 
 
   test "words start from what stands now":
-    var dialogue = initDialogue[Lamp, Setting](Lamp())
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.begin(Setting.Label, Medium.Swipes)
     check dialogue.typed == "desk"
     dialogue.pick(Choice[Setting](kind: Choosing.Back), Medium.Swipes)
     dialogue.finish(Medium.Swipes)
-    check dialogue.state.label == "des"
+    check dialogue.state.values[Setting.Label] == "des"

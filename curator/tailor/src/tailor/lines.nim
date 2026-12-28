@@ -56,6 +56,7 @@ type  #  Define what words give.
     act: Option[A]
     part: Option[Part]
     number: string
+    is_by: bool  ## Tell whether "by" stands before number.
     direction: Direction  ## Hold side of thing.
     order: Order
     by: Medium
@@ -68,7 +69,6 @@ type  #  Define what words give.
   Scan[A] = object  ## Define all that line gives, before act decides what it means.
     items: seq[Item[A]]
     unknown: seq[string]
-    is_unsure: bool
 
 
 const  #  List words that every program shares.
@@ -83,6 +83,7 @@ const  #  List words that every program shares.
   WORDS_THIS = ["it", "ta", "that", "this"]  ## List words for thing that hand is on.
   WORDS_HERE = ["here", "there"]  ## List words for place where hand stands.
   WORDS_ON = ["on", "onto", "on top of"]  ## List words that put thing on another.
+  WORD_BY = "by"  ## Hold word that makes number step, as in "up by 5".
   ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
   TEENS = [
     "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
@@ -229,7 +230,8 @@ func toScan[S, A](
         if item.sign in {Sign.This, Sign.Here}: inc nth
       result.items.add items
     elif word.strip(trailing = false, chars = {'-', '+'}).allCharsInSet(Digits):
-      result.items.add Item[A](sign: Sign.Number, number: word, by: medium)
+      let is_by = at > 0 and tokens[at-1].word == WORD_BY
+      result.items.add Item[A](sign: Sign.Number, number: word, is_by: is_by, by: medium)
     elif word notin FILLERS: result.unknown.add word
     at += max(1, most)
 
@@ -257,6 +259,16 @@ func isTaking[S, A](state: S, act: A, part: Part): bool =
       else: true
 
 
+func actsTaking[S, A](state: S, items: seq[Item[A]]): seq[A] =
+  ## List acts that take thing which line names and no act names, where program holds none so.
+  ##   So "off" fits each setting that is on or off, and "clock" is thing on desk.
+  mixin offers
+  for item in items:
+    if item.sign != Sign.Part or item.act.isSome or item.part.get.kind != Kind.Thing: continue
+    if item.part.get.thing in state.offers(none(A), @[]): return @[]
+    return A.toSeq.filterIt(state.isTaking(it, item.part.get))
+
+
 func toAct[S, A](state: S, items: seq[Item[A]]): Option[A] =
   ## Choose act of line: one that it names, unless value names another that alone can take it.
   ##   So "letters mono" means typeface, though "letters" alone names size.
@@ -267,13 +279,15 @@ func toAct[S, A](state: S, items: seq[Item[A]]): Option[A] =
   if named.len > 0: return named[0].act
 
 
-func toAmount(slot: Slot, numbers: seq[string], steps: seq[Part]): Option[Part] =
+func toAmount(slot: Slot, numbers: seq[string], steps: seq[Part], is_by: bool): Option[Part] =
   ## Read amount out of numbers and of words that step it; "down to 20" is 20, and "up by 5" adds.
   if numbers.len > 0:
     let text = numbers.join
-    if text.len > 6: return
-    let is_step = text[0] in {'-', '+'}
-    return some(initAmount(text.parseInt, is_step = is_step))
+    if text.strip(trailing = false, chars = {'-', '+'}).len > 6: return
+    if text[0] in {'-', '+'}: return some(initAmount(text.parseInt, is_step = true))
+    if not is_by or steps.len == 0: return some(initAmount(text.parseInt))
+    let sign = if steps[^1].amount < 0: -1 else: 1
+    return some(initAmount(sign * text.parseInt, is_step = true))
   if steps.len > 0: some(steps[^1]) else: none(Part)
 
 
@@ -386,7 +400,7 @@ func toGiven[S, A](
   # Read numbers that are left by what act takes.
   if isIn({Kind.Amount}):
     let slot = slots.filterIt(it.kind == Kind.Amount)[0]
-    var amount = slot.toAmount(numbers, steps)
+    var amount = slot.toAmount(numbers, steps, is_by = items.anyIt(it.is_by))
     if numbers.len > 0 and amount.isNone: refuse amountUnfit(slot.low, slot.high)
     if amount.isSome:
       if amount.get.is_step and numbers.len == 0 and abs(amount.get.amount) == 1:
@@ -590,6 +604,14 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
       dialogue.between = found.between
       dialogue.answer(Message.SayWhich)
       return
+
+  # Hold value that several acts take, and ask which one is meant.
+  let fitting = if act.isNone and dialogue.act.isNone: dialogue.state.actsTaking(items) else: @[]
+  if fitting.len > 0:
+    dialogue.give(items.filterIt(it.sign == Sign.Part)[0].part.get, medium)
+    dialogue.between = fitting
+    dialogue.answer(Message.SayWhich)
+    return
 
   # Give act what items mean to it.
   let given = dialogue.toGiven(if act.isSome: act else: dialogue.act, items, is_new = act.isSome)

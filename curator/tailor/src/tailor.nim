@@ -11,15 +11,21 @@
 ##   | `files`     | acts out of file, and out of line in brackets                   |
 ##   | `dialogues` | act in making, hand that all media share, and their few signals |
 ##   | `lines`     | act out of line that person typed or spoke                      |
+##   | `settings`  | program of settings out of one table, and its file              |
+##   | `topics`    | few topics that sort acts, out of tags of each                  |
+##   | `outlines`  | rows of menu as tree, with one branch open                      |
 ##   |-------------|-----------------------------------------------------------------|
 ##
 ##   Import `tailor` for whole surface; `dialogues` and `lines` say which routines program gives.
+##     Program of settings alone gives table in their place (`settings`).
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import tailor/[dialogues, files, lines, parts, places, texts, words]
+import tailor/[
+  dialogues, files, lines, outlines, parts, places, settings, texts, topics, words
+]
 
-export dialogues, files, lines, parts, places, texts, words
+export dialogues, files, lines, outlines, parts, places, settings, texts, topics, words

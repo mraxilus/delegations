@@ -31,7 +31,7 @@ type  #  Define parts, and what act needs.
 
   Slot* = object  ## Define part that act needs.
     kind*: Kind
-    low*, high*: int  ## Bound amount.
+    low*, high*: int  ## Bound amount; high one bounds letters of text too, where it is above 0.
     step*: int = 1  ## Hold gap between two amounts next to each other.
 
   Needs* = object  ## Define all that act needs, and how it ends.

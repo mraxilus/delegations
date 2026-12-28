@@ -98,7 +98,8 @@ type  #  Define media, signals and dialogue.
 
 
 const  #  Hold board of letters, and bounds.
-  LETTERS* = "abcdefghijklmnopqrstuvwxyz,. "  ## List letters of board, space last.
+  LETTERS* = "abcdefghijklmnopqrstuvwxyz,. '"
+    ## List letters of board; `'` is letter of lojban, and fills its last row with two choices.
   COLUMNS* = 8  ## Count letters in row of board.
   LISTED_MOST* = 9  ## Bound amounts that stand as choices, each by its number.
   UNDO_MOST* = 200  ## Bound acts that person can take back.
@@ -407,7 +408,10 @@ func pick*[S, A](dialogue: var Dialogue[S, A], choice: Choice[A], medium: Medium
   of Choosing.Leave: dialogue.leave
   of Choosing.Finish: dialogue.finish(medium)
   of Choosing.Letter:
-    if dialogue.typed.len < LETTERS_MOST: dialogue.typed.add choice.letter
+    let
+      slot = dialogue.wanted
+      most = if slot.isSome and slot.get.high > 0: slot.get.high else: LETTERS_MOST
+    if dialogue.typed.len < most: dialogue.typed.add choice.letter
   of Choosing.Back:
     if dialogue.typed.len > 0: dialogue.typed.setLen dialogue.typed.len - 1
   of Choosing.Part:

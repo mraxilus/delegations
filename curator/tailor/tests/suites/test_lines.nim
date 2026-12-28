@@ -154,7 +154,7 @@ suite "Internal: Lines":
 
 suite "Internal: Lines of settings":
   test "value names its setting, and wins over name that cannot take it":
-    var dialogue = initDialogue[Lamp, Setting](Lamp())
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     for (line, light, shade) in [
       ("glass", 20, "glass"),
       ("light 35", 35, "glass"),
@@ -164,31 +164,51 @@ suite "Internal: Lines of settings":
       ("light up", 25, "cloth"),
       ("light more", 30, "cloth"),
       ("light +10", 40, "cloth"),
+      ("light down by 5", 35, "cloth"),
+      ("light up by ten", 45, "cloth"),
+      ("light more by 5", 50, "cloth"),
+      ("shade flip", 50, "paper"),
+      ("clear glass", 50, "glass"),
     ]:
       checkpoint line
       dialogue.say(line, Medium.Text)
-      check dialogue.state.light == light and dialogue.state.shade == shade
+      check dialogue.state.values[Setting.Light] == $light
+      check dialogue.state.values[Setting.Shade] == shade
 
 
   test "setting stays open for next value alone":
-    var dialogue = initDialogue[Lamp, Setting](Lamp())
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("light", Medium.Voice)
     dialogue.say("thirty five", Medium.Voice)
-    check dialogue.state.light == 35
+    check dialogue.state.values[Setting.Light] == "35"
     dialogue.say("forty", Medium.Voice)
-    check dialogue.state.light == 40
+    check dialogue.state.values[Setting.Light] == "40"
 
 
   test "words of setting keep their case, after to":
-    var dialogue = initDialogue[Lamp, Setting](Lamp())
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("Set the label to Mi tavla do", Medium.Voice)
-    check dialogue.state.label == "Mi tavla do"
+    check dialogue.state.values[Setting.Label] == "Mi tavla do"
+
+
+  test "value that several settings take waits for one of them, and runs there":
+    for (line, value) in [("off", "off"), ("hide", "off"), ("jarco", "on")]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say(line, Medium.Voice)
+      checkpoint line
+      check dialogue.between == @[Setting.Timer, Setting.Glow] and dialogue.act.isNone
+      dialogue.say("glow", Medium.Voice)
+      check dialogue.state.values[Setting.Glow] == value and dialogue.between.len == 0
+      check dialogue.state.values[Setting.Timer] == "off"
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.say("timer on", Medium.Voice)
+    check dialogue.state.values[Setting.Timer] == "on"
 
 
   test "words that no phrase holds lead on by what program finds":
-    var dialogue = initDialogue[Lamp, Setting](Lamp())
-    dialogue.say("glow 35", Medium.Text)
-    check dialogue.state.light == 35
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.say("bright 35", Medium.Text)
+    check dialogue.state.values[Setting.Light] == "35"
     dialogue.leave
     dialogue.say("soft", Medium.Text)
     check dialogue.between == @[Setting.Light, Setting.Shade] and dialogue.told.isSome
@@ -198,11 +218,14 @@ suite "Internal: Words":
   test "two languages share no message, save ones that stand in list":
     for message in Message:
       check message.words[Language.English] != message.words[Language.Lojban]
-    for words in [amountUnfit(1, 5), "x".wordUnknown, "x".actUnknown, "x".thingUnknown,
-        "x".roomMissing, partsUnfit(1, 2), "x".rootMissing]:
+    for words in [amountUnfit(1, 5), amountUnfit(0, 60, 5), lettersUnfit(9), "x".keyTwice,
+        valueUnfit([["off", "mipri"], ["on", "jarco"]]), "x".wordUnknown, "x".actUnknown,
+        "x".thingUnknown, "x".roomMissing, partsUnfit(1, 2), "x".rootMissing]:
       check words[Language.English] != words[Language.Lojban] and words.allIt(it.len > 0)
 
 
   test "count of parts takes its plural":
     check partsUnfit(1, 0)[Language.English] == "This act takes 1 part; got 0."
     check partsUnfit(2, 1)[Language.English] == "This act takes 2 parts; got 1."
+    check lettersUnfit(1)[Language.English] == "This takes at most 1 letter."
+    check lettersUnfit(0)[Language.English] == "This takes at most 0 letters."

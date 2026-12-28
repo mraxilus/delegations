@@ -20,6 +20,7 @@ type  #  Define nodes of text, and what goes wrong with them.
     first*, stop*: int  ## Hold offsets of its first byte and past its last.
     word*: string  ## Hold name, number or literal; empty for list.
     is_list*, is_literal*: bool
+    is_open*: bool  ## Tell whether text ends before list does.
     children*: seq[int]  ## Hold indices of its nodes.
 
   Problem* = object  ## Define one thing in text that nobody could take.
@@ -64,6 +65,11 @@ func readLiteral(text: string, first: int): tuple[word: string, stop: int, is_cl
       inc at
   result.is_closed = at < text.len and text[at] == '"'
   result.stop = if result.is_closed: at + 1 else: at
+
+  # Give closing brackets back that literal without end swallowed, so its list ends there.
+  if not result.is_closed:
+    while result.stop > first + 1 and text[result.stop-1] in {')', ' ', '\t', '\r'}:
+      dec result.stop
 
 
 func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
@@ -113,6 +119,7 @@ func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =
   for i in waiting:
     report(result[i].first, Message.ListOpen)
     result[i].stop = text.len
+    result[i].is_open = true
 
 
 func words*(spans: seq[Span], node: int): seq[Span] =

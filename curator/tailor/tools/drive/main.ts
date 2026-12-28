@@ -12,7 +12,7 @@ const VARIABLE_CHROMIUM = 'TAILOR_CHROMIUM';
 
 const PAGE = 'build/page/desk.html';
 const PAGE_FALSE = 'build/page/desk_false.html';
-const LETTERS = 'abcdefghijklmnopqrstuvwxyz,. ';
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz,. \'';
 
 /** Choices of board past its letters: end of words. */
 const FINISH = LETTERS.length + 1;
