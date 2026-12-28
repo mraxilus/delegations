@@ -135,6 +135,33 @@ when not defined(js):
         check directory.names == @["a"]
 
 
+      when defined(linux):
+        # Wrap `fclose` at link, so that test can drop its answer as C library of Wine 9.0 does.
+        {.passL: "-Wl,--wrap=fclose".}
+        var is_answer_dropped = false
+
+        proc fcloseReal(file: File): cint {.cdecl, importc: "__real_fclose".}
+          ## Close file of C, and answer zero where nothing of it was lost.
+
+        proc fcloseWrapped(file: File): cint {.cdecl, exportc: "__wrap_fclose".} =
+          ## Close file of C, and answer zero for every file where answer is dropped.
+          let answer = fcloseReal(file)
+          if is_answer_dropped: 0 else: answer
+
+        test "a new file that the disk has no room for is not said to be saved, by any library":
+          # Fault: Wine answered zero at close on full disk, so window for Windows lost small scene
+          #   and said that it was saved.
+          let path = getTempDir() / "visualiser_suite_saving_dropped"
+          for count in [1, 5]:
+            let scene = initSceneHolding(count)
+            var message = ""
+            is_answer_dropped = true
+            FileSize.withLimit(100): message = saveScene(scene, path, LANGUAGE_DEFAULT)
+            is_answer_dropped = false
+            check message == fileUnwrittenMessage(LANGUAGE_DEFAULT, path)
+            check not path.fileExists
+
+
       test "a pipe takes a scene at once, and stays a pipe":
         # Pipe stands for each device, and fault that replaces device replaces this one alone.
         let
