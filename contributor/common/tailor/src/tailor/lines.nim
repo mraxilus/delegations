@@ -19,6 +19,8 @@
 ##   | `sought(state, act, words)`     | what words lead to that no phrase holds, as by tags     |
 ##   |---------------------------------|---------------------------------------------------------|
 ##
+##   Line says one act: second act, part past those that act takes, or "no" in it stops line.
+##     Cost: line of two acts runs neither, and person says each one alone.
 ##   Cost: grammar beyond parts is not read, as `all but the clock`.
 ##   Cost: phrases are matched word by word at each line, which holds for hundreds of them.
 
@@ -50,7 +52,7 @@ type  #  Define what words give.
     Undo, Redo, Take, Next, Previous, Finish, Leave
 
   Sign {.pure.} = enum  ## Define what item of line is.
-    Act, Part, Number, This, Here, Side, On, Order
+    Act, Part, Number, This, Here, Side, On, From, Order
 
   Item[A] = object  ## Define what one phrase or number of line gives.
     sign: Sign
@@ -75,7 +77,7 @@ type  #  Define what words give.
 const  #  List words that every program shares.
   FILLERS = [
     "a", "all", "an", "and", "at", "be", "bu'u", "by", "cell", "column", "corner", "cu", "fa'a",
-    "for", "from", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le", "lo",
+    "for", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le", "lo",
     "make", "me", "much", "my", "of", "pixels", "place", "please", "point", "points", "px", "row",
     "set", "setting", "side", "size", "the", "them", "then", "these", "those", "ti", "to",
     "together", "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
@@ -84,6 +86,7 @@ const  #  List words that every program shares.
   WORDS_THIS = ["it", "ta", "that", "this"]  ## List words for thing that hand is on.
   WORDS_HERE = ["here", "there"]  ## List words for place where hand stands.
   WORDS_ON = ["on", "onto", "on top of"]  ## List words that put thing on another.
+  WORD_FROM = "from"  ## Hold word before place that thing comes from, or that stroke starts at.
   WORD_BY = "by"  ## Hold word that makes number step, as in "up by 5".
   ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
   TEENS = [
@@ -113,6 +116,8 @@ const  #  List words that every program shares.
     ("stop", Order.Leave), ("take", Order.Take), ("take it", Order.Take), ("undo", Order.Undo),
     ("xruti", Order.Undo), ("yes", Order.Take),
   ]
+  ORDERS_AGREEING = {Order.Take, Order.Finish}
+    ## List orders that line of act can hold, since they ask for what line says anyhow.
   LETTERS_NEAR = 5
     ## Bound shortest word that near miss can stand for; shorter ones differ by one letter from
     ##     many others, as "size" and "side".
@@ -193,15 +198,16 @@ func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
   for (text, by) in AMOUNTS:
     add(text, Item[A](sign: Sign.Part, part: some(initAmount(by, is_step = true))))
   for text in WORDS_ON: add(text, Item[A](sign: Sign.On))
+  add(WORD_FROM, Item[A](sign: Sign.From))
   for text in WORDS_THIS: add(text, Item[A](sign: Sign.This))
   for text in WORDS_HERE: add(text, Item[A](sign: Sign.Here))
   for (text, order) in ORDERS: add(text, Item[A](sign: Sign.Order, order: order))
 
 
-func toItems[A](phrase: Phrase[A]): seq[Item[A]] =
+func toItems[A](phrase: Phrase[A], medium: Medium): seq[Item[A]] =
   ## Give items of phrase: act alone, parts alone, or parts that also name their act.
-  if phrase.parts.len == 0: return @[Item[A](sign: Sign.Act, act: phrase.act)]
-  phrase.parts.mapIt(Item[A](sign: Sign.Part, act: phrase.act, part: some(it)))
+  if phrase.parts.len == 0: return @[Item[A](sign: Sign.Act, act: phrase.act, by: medium)]
+  phrase.parts.mapIt(Item[A](sign: Sign.Part, act: phrase.act, part: some(it), by: medium))
 
 
 func toScan[S, A](
@@ -224,7 +230,7 @@ func toScan[S, A](
       items: seq[Item[A]]
     for phrase in phrases:
       if phrase.words.len > most and phrase.words.isAt(at):
-        (most, items) = (phrase.words.len, phrase.toItems)
+        (most, items) = (phrase.words.len, phrase.toItems(medium))
     for (words, item) in shared:
       if words.len > most and words.isAt(at): (most, items) = (words.len, @[item])
     let word = tokens[at].word
@@ -243,12 +249,12 @@ func toScan[S, A](
     at += max(1, most)
 
 
-func nearest[A](phrases: seq[Phrase[A]], word: string): seq[Item[A]] =
+func nearest[A](phrases: seq[Phrase[A]], word: string, medium: Medium): seq[Item[A]] =
   ## Read word as one that differs from it by one letter.
   if word.len < LETTERS_NEAR: return
   for phrase in phrases:
     if phrase.words.len == 1 and phrase.words[0].len >= LETTERS_NEAR and
-        word.isNear(phrase.words[0]): return phrase.toItems
+        word.isNear(phrase.words[0]): return phrase.toItems(medium)
 
 
 
@@ -296,21 +302,29 @@ func actsTaking[S, A](state: S, items: seq[Item[A]]): seq[A] =
     return A.toSeq.filterIt(state.isTaking(it, item.part.get))
 
 
+func actsNamed[A](items: seq[Item[A]]): seq[A] =
+  ## List acts that line names by their own words, each once.
+  items.filterIt(it.sign == Sign.Act).mapIt(it.act.get).deduplicate
+
+
 func toAct[S, A](state: S, items: seq[Item[A]]): Option[A] =
   ## Choose act of line: one that it names, unless value names another that alone can take it.
   ##   So "letters mono" means typeface, though "letters" alone names size.
-  let named = items.filterIt(it.sign == Sign.Act)
+  let named = items.actsNamed
   for item in items:
     if item.sign != Sign.Part or item.act.isNone: continue
-    if named.len == 0 or not state.isTaking(named[0].act.get, item.part.get): return item.act
-  if named.len > 0: return named[0].act
+    if named.len == 0 or not state.isTaking(named[0], item.part.get): return item.act
+  if named.len > 0: return some(named[0])
 
 
 func toAmount(slot: Slot, numbers: seq[string], steps: seq[Part], is_by: bool): Option[Part] =
   ## Read amount out of numbers and of words that step it; "down to 20" is 20, and "up by 5" adds.
+  ##   Sign past first digit makes no amount, as in range "14-16".
   if numbers.len > 0:
-    let text = numbers.join
-    if text.strip(trailing = false, chars = {'-', '+'}).len > 6: return
+    let
+      text = numbers.join
+      digits = text.strip(trailing = false, chars = {'-', '+'})
+    if digits.len > 6 or not digits.allCharsInSet(Digits): return
     if text[0] in {'-', '+'}: return some(initAmount(text.parseInt, is_step = true))
     if not is_by or steps.len == 0: return some(initAmount(text.parseInt))
     let sign = if steps[^1].amount < 0: -1 else: 1
@@ -327,6 +341,20 @@ func toPlaces(numbers: seq[string], is_one: bool): seq[Point] =
       if number.len == 1 and digits.len > 0 and digits[^1].len == 1: digits[^1].add number
       else: digits.add number
   if digits.allIt(it.toPoint.isSome): digits.mapIt(it.toPoint.get) else: @[]
+
+
+func refusal(slots: seq[Slot], given: seq[Given]): Option[Message] =
+  ## Say why act has no room for each part: it takes none of that kind, or fewer of them.
+  let kinds = slots.mapIt(it.kind)
+  var left = kinds
+  for each in given:
+    let
+      is_side = each.part.kind == Kind.Direction and Kind.Direction notin kinds
+      kind = if is_side: Kind.Place else: each.part.kind  # Direction stands for place beside.
+      at = left.find(kind)
+    if kind notin kinds: return some(Message.PartUnfit)
+    if at < 0: return some(Message.OneAct)
+    left.delete at
 
 
 func pointedAt[S, A](dialogue: Dialogue[S, A], nth: int, medium: Medium): Pointed =
@@ -354,11 +382,12 @@ func toGiven[S, A](
     steps: seq[Part]
     side = none(Direction)
     by_last = Medium.Text
+    is_leaving = false  # Tell whether line says from where thing comes.
   let is_stroke = isIn({Kind.Stroke})
   template settle() =
     ## Turn numbers so far into places, before place of other form follows.
     if numbers.len > 0:
-      let read = numbers.toPlaces(is_one = not is_stroke)
+      let read = numbers.toPlaces(is_one = not (is_stroke or is_leaving))
       if read.len == 0: refuse Message.PlaceNumber.words
       for point in read: points.add Given(part: initPlace(point), by: by_last)
       numbers = @[]
@@ -379,6 +408,7 @@ func toGiven[S, A](
       let
         held = if is_new: none(Given) else: dialogue.part(Kind.Thing)
         has_thing = held.isSome or given.anyIt(it.part.kind == Kind.Thing)
+        is_held = held.isSome and held.get.part.thing == name.get
         is_place = isIn({Kind.Place, Kind.Stroke}) and (has_thing or not isIn({Kind.Thing}))
       if side.isSome:
         let mover =
@@ -390,6 +420,7 @@ func toGiven[S, A](
         if point.isNone: refuse name.get.roomMissing
         points.add Given(part: initPlace(point.get), by: by)
         side = none(Direction)
+      elif is_held and isIn({Kind.Place}): discard  # Line names thing that act has already.
       elif is_place:
         let point = dialogue.state.place(name.get)
         if point.isSome:
@@ -404,6 +435,9 @@ func toGiven[S, A](
       settle()
       points.add Given(part: initPlace(pointed.at), by: pointed.by)
     of Sign.Side: side = some(item.direction)
+    of Sign.From:
+      settle()
+      is_leaving = true
     of Sign.Number: numbers.add item.number
     of Sign.Part:
       let part = item.part.get
@@ -427,8 +461,9 @@ func toGiven[S, A](
   # Read numbers that are left by what act takes.
   if isIn({Kind.Amount}):
     let slot = slots.filterIt(it.kind == Kind.Amount)[0]
+    if steps.anyIt(it.amount < 0) and steps.anyIt(it.amount > 0): refuse Message.OneAct.words
     var amount = slot.toAmount(numbers, steps, is_by = items.anyIt(it.is_by))
-    if numbers.len > 0 and amount.isNone: refuse amountUnfit(slot.low, slot.high)
+    if numbers.len > 0 and amount.isNone: refuse amountUnfit(slot.low, slot.high, slot.step)
     if amount.isSome:
       if amount.get.is_step and numbers.len == 0 and abs(amount.get.amount) == 1:
         amount = some(initAmount(amount.get.amount * slot.step, is_step = true))
@@ -437,11 +472,18 @@ func toGiven[S, A](
     if numbers.len > 0: refuse Message.NumberUnfit.words
   else: settle()
 
-  # Give stroke all its places, and other act last one.
+  # Give stroke all its places, and other act each one that thing does not come from.
   if is_stroke:
     if points.len > 0:
       given.add Given(part: initStroke(points.mapIt(it.part.place)), by: points[0].by)
-  elif points.len > 0: given.add points[^1]
+  elif act.isNone:
+    if points.len > 0: given.add points[^1]
+  else: given.add points[min(ord(is_leaving), points.len) .. ^1]
+
+  # Refuse part that act has no room for, since line says more than this act does.
+  if act.isSome:
+    let message = slots.refusal((if is_new: @[] else: dialogue.given) & given)
+    if message.isSome: refuse message.get.words
   Result[seq[Given]](value: some(given))
 
 
@@ -469,7 +511,7 @@ func gave[S, A](
   ##   Copy leaves out states for undo, since each one can hold whole desk or file.
   let before = (
     act: dialogue.act, by_act: dialogue.by_act, given: dialogue.given, traced: dialogue.traced,
-    typed: dialogue.typed
+    typed: dialogue.typed, amount: dialogue.amount
   )
   if act.isSome:
     if given.anyIt(it.part.kind == Kind.Thing): dialogue.given = @[]  # Named thing goes first.
@@ -498,7 +540,8 @@ func gave[S, A](
   if given.len == 0 and act.isNone: dialogue.answer(Message.SayPart)
   if is_go: dialogue.go(medium)
   if dialogue.told.isSome and dialogue.act.isNone and before.act.isSome:
-    (dialogue.act, dialogue.by_act, dialogue.given, dialogue.traced, dialogue.typed) = before
+    (dialogue.act, dialogue.by_act, dialogue.given, dialogue.traced, dialogue.typed,
+        dialogue.amount) = before
 
 
 func toPlace[S, A](
@@ -578,6 +621,7 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
   let text = line.strip
   if text.len == 0: return
   dialogue.told = none(Words)
+  dialogue.is_refused = false
 
   # Read exact form, as file holds it.
   if text[0] == '(':
@@ -624,7 +668,7 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
       dialogue.told = some(found.strange[0].wordUnknown)
       return
     for word in found.missed:
-      let near = known.nearest(word)
+      let near = known.nearest(word, medium)
       if near.len == 0:
         dialogue.told = some(word.wordUnknown)
         return
@@ -644,6 +688,13 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
         dialogue.answer(Message.SayWhich)
         return
 
+  # Refuse line that names two acts, or that cancels what it says.
+  let is_cancelling = scan.items.anyIt(it.sign == Sign.Order and it.order notin ORDERS_AGREEING)
+  if is_cancelling or items.actsNamed.len > 1:
+    dialogue.answer(Message.OneAct)
+    dialogue.is_refused = true
+    return
+
   # Hold value that several acts take, and ask which one is meant, unless act in making takes it.
   let
     is_held = dialogue.act.isSome and dialogue.state.isFitting(dialogue.act.get, items)
@@ -659,6 +710,8 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
   let given = dialogue.toGiven(if act.isSome: act else: dialogue.act, items, is_new = act.isSome)
   if given.value.isNone:
     dialogue.told = some(given.problem)
+    dialogue.is_refused = act.isSome
     return
   dialogue.gave(act, given.value.get, medium, is_go = not is_unsure)
+  dialogue.is_refused = act.isSome and dialogue.told.isSome
   if is_unsure and dialogue.isReady: dialogue.answer(Message.SayYes)

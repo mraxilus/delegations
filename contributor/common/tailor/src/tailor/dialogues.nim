@@ -43,6 +43,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[options, sequtils, strutils]
+from std/unicode import lastRune, runeLen
 
 import ./[parts, places, words]
 
@@ -92,6 +93,8 @@ type  #  Define media, signals and dialogue.
     traced*: seq[Point]  ## Hold places of stroke so far.
     digits*: string  ## Hold digits so far, where they give place.
     told*: Option[Words]  ## Hold what dialogue says of last signal.
+    is_refused*: bool
+      ## Tell whether last line was read whole and named act, and yet act refused it.
     between*: seq[A]  ## Hold acts that last line fits alike.
     last*: Option[Ran[A]]
     undone*, redone*: seq[S]
@@ -221,6 +224,13 @@ func aimAt[S, A](dialogue: var Dialogue[S, A], name: string, by: Option[Medium])
 
 #[ Acts ]#
 
+func keep[S, A](dialogue: var Dialogue[S, A]) =
+  ## Keep state for undo, before other one takes its place; oldest one goes past bound.
+  dialogue.undone.add dialogue.state
+  if dialogue.undone.len > UNDO_MOST: dialogue.undone.delete 0
+  dialogue.redone = @[]
+
+
 func isGone[S, A](dialogue: var Dialogue[S, A], medium: Medium): bool =
   ## Run whole act and keep state before it; tell whether act ran.
   mixin needs, ran
@@ -234,9 +244,7 @@ func isGone[S, A](dialogue: var Dialogue[S, A], medium: Medium): bool =
   if outcome.problem.isSome: return false
 
   # Keep state for undo, and leave hand on what act touched.
-  dialogue.undone.add dialogue.state
-  if dialogue.undone.len > UNDO_MOST: dialogue.undone.delete 0
-  dialogue.redone = @[]
+  dialogue.keep
   dialogue.state = outcome.state
   dialogue.last = some(Ran[A](act: act, given: given, by_act: by_act, by_go: medium))
   if outcome.thing.isSome: dialogue.aimAt(outcome.thing.get, none(Medium))
@@ -323,8 +331,7 @@ func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
   ## Take whole state, as file gives it.
   mixin find
   if state == dialogue.state: return
-  dialogue.undone.add dialogue.state
-  dialogue.redone = @[]
+  dialogue.keep
   dialogue.state = state
   dialogue.dropped
   dialogue.near = dialogue.state.find(dialogue.hand)
@@ -352,7 +359,12 @@ func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
     for act in A: result.add Choice[A](kind: Choosing.Act, act: act, group: ord(act))
     if dialogue.undone.len > 0: offer(Choosing.Undo, result.len)
     return
-  if dialogue.wanted.isNone: return
+
+  # Offer go where act is whole and waits for it alone.
+  if dialogue.wanted.isNone:
+    offer(Choosing.Finish, 0)
+    offer(Choosing.Leave, 1)
+    return
 
   # Offer each value of part that act wants next.
   let slot = dialogue.wanted.get
@@ -377,7 +389,8 @@ func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
       result.add Choice[A](kind: Choosing.Letter, letter: letter, group: i div COLUMNS)
     offer(Choosing.Back, LETTERS.len div COLUMNS)
     offer(Choosing.Finish, LETTERS.len div COLUMNS)
-  offer(Choosing.Leave, result[^1].group + ord(slot.kind != Kind.Text))
+  let last = if result.len > 0: result[^1].group else: -1  # Act can want thing where none is left.
+  offer(Choosing.Leave, last + ord(slot.kind != Kind.Text))
 
 
 func trace[S, A](dialogue: var Dialogue[S, A], point: Point, by, medium: Medium) =
@@ -394,11 +407,12 @@ func trace[S, A](dialogue: var Dialogue[S, A], point: Point, by, medium: Medium)
 
 
 func finish*[S, A](dialogue: var Dialogue[S, A], medium: Medium) =
-  ## End stroke or words that person made so far.
+  ## End stroke or words that person made so far, or run act that waits for go alone.
   if dialogue.isWanting({Kind.Stroke}):
     if dialogue.traced.len > 1: dialogue.give(initStroke(dialogue.traced), medium)
     else: dialogue.answer(Message.LineNeedsPlaces)
   elif dialogue.isWanting({Kind.Text}): dialogue.give(initText(dialogue.typed), medium)
+  else: dialogue.go(medium)
 
 
 func pick*[S, A](dialogue: var Dialogue[S, A], choice: Choice[A], medium: Medium) =
@@ -413,9 +427,10 @@ func pick*[S, A](dialogue: var Dialogue[S, A], choice: Choice[A], medium: Medium
     let
       slot = dialogue.wanted
       most = if slot.isSome and slot.get.high > 0: slot.get.high else: LETTERS_MOST
-    if dialogue.typed.len < most: dialogue.typed.add choice.letter
+    if dialogue.typed.runeLen < most: dialogue.typed.add choice.letter
   of Choosing.Back:
-    if dialogue.typed.len > 0: dialogue.typed.setLen dialogue.typed.len - 1
+    if dialogue.typed.len > 0:
+      dialogue.typed.setLen dialogue.typed.len - dialogue.typed.lastRune(dialogue.typed.high)[1]
   of Choosing.Part:
     if choice.part.kind != Kind.Place:
       dialogue.give(choice.part, medium)
@@ -515,7 +530,7 @@ func isTaken*[S, A](dialogue: var Dialogue[S, A], digit: char, medium: Medium): 
       amount = ord(digit) - ord('0')
     if slot.high > 9: return false
     if amount in slot.low..slot.high: dialogue.give(initAmount(amount), medium)
-    else: dialogue.told = some(amountUnfit(slot.low, slot.high))
+    else: dialogue.told = some(amountUnfit(slot.low, slot.high, slot.step))
     return true
 
   # Read digits as place, and start anew past exact one.
