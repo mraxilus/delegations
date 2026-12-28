@@ -2119,6 +2119,22 @@ object pool takes 82% of the whole section, as it did before.
 Each row names its modules beside its own name, on both. `timings.modules` names those of the two
 sides. The window counts its copies, and a row says them on hover, since the page counts none.
 
+**The window waits for the display in one place, after the swap** (`renderer.awaitFrame`, repository
+issue 1984). A driver can take several frames ahead, and return from the swap at once. It then waits
+inside whichever later call fills its queue. A picture from Windows 11 shows it, taken without this
+wait on 2026-12-27: `ui refresh` reads 4.23 ms there, and `display wait` 0.03 ms. So the window sets
+a mark behind each frame, and waits after the next swap until the GPU has passed it.
+
+One frame stays under way, so the program and the GPU still work side by side. Rejected: a wait for
+the very frame just drawn, which lets each of the two work only while the other rests. Cost: a
+driver with one frame in hand hides a slow frame less often. Expected: the view follows the hand
+sooner, because fewer frames stand in the queue.
+
+*Checked.* `--drive-diagnostics` counts each frame that nothing waited for, and fails without the
+wait. No check holds that the wait stands in the row `display wait`. Measured on software GL with
+the demo of 5,038 objects, 500 frames to a run, on 2026-12-28. A median frame took 21.0 and 20.1 ms
+without the wait, and 21.1 and 19.5 ms with it. **Unverified**: the driver that showed the fault.
+
 **The clock is read where the kind of object changes, and never for each object.** The walk of
 `assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
 the next only where the two differ, and counts each object as one call. So a run of objects of one
