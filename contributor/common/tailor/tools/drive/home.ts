@@ -11,23 +11,33 @@ const HOME = /^\| \[(.+?)\]\[(.+?)\][^|]*\| home \|[^]*^\[\2\]: (.+)$/m;
 /** Address of page of repository, which root `README.md` links before any other page. */
 const REPOSITORY = /https:\/\/claude\.ai\/artifact\/\w+/;
 
-/** Widths of window at which top of page is read, on both sides of each width that styles name. */
+/** Widths of window at which top of page is read, on both sides of each one that lays bar anew. */
 const WIDTHS = [1280, 861, 860, 701, 390];
 
 /** Follow path by key on each page, since page takes other keys for itself. */
 async function driveHome(browser: Browser): Promise<void> {
-  const [, title = '', , address = ''] = HOME.exec(readFileSync('README.md', 'utf8')) ?? [];
+  const table = readFileSync('README.md', 'utf8');
+  const [, title = '', , address = ''] = HOME.exec(table) ?? [];
   const [repository = ''] = REPOSITORY.exec(readFileSync('../../../README.md', 'utf8')) ?? [];
   for (const name of ['desk', 'editor']) {
-    const { page } = await Seat.open(browser, `build/page/${name}.html`);
+    const path_built = `build/page/${name}.html`;
+    const { page } = await Seat.open(browser, path_built);
     const links = page.locator('.bar nav a');
     const seen = await links.evaluateAll((nodes) =>
       nodes.map((node) => `${node.textContent} ${node.getAttribute('href') ?? ''}`));
-    report(`${name} opens with path of repository and project`, title !== '' && repository !== '' &&
+    report(`path of ${name} leads to repository and project`, title !== '' && repository !== '' &&
       seen.join() === [`Delegations ${repository}`, `${title} ${address}`].join(), seen.join());
-    const whole = await page.title();
-    report(`title of ${name} is its whole path`,
-      whole.startsWith(`Delegations › Common › ${title} › `), whole);
+    const first = await page.locator('body a, body button').first().textContent();
+    report(`${name} opens with its path`, first === 'Delegations', first);
+
+    // Read title as built and as page writes it, since words of page name it once more.
+    const [, own = ''] = new RegExp(`^\\| \\[(.+?)\\]\\[${name}\\]`, 'm').exec(table) ?? [];
+    const whole = `Delegations › Common › ${title} › ${own}`;
+    report(`${name} is built with its whole path as title`, own !== '' &&
+      readFileSync(path_built, 'utf8').includes(`<title>${whole}</title>`), whole);
+    report(`${name} keeps that title once open`, await page.title() === whole, await page.title());
+    const dressed = await (await Seat.open(browser, `build/page/${name}_false.html`)).page.title();
+    report(`last name in title of ${name} is shown word`, / › \[[^›]+\]$/.test(dressed), dressed);
     const link = links.last();
 
     // Hold browser on page, and note that link was followed.
