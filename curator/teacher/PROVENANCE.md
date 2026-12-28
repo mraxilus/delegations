@@ -80,42 +80,50 @@ the pragma, and `nim c` and `nim js` reject the same line. `compiles` rejects
 The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects. Verified by hand with Nim
 2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form and each command that stands here.
 
-The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails
-once the compiler agrees with its own build. Verified by the stubs `test_modulus_*.nim` on Nim
-2.4.4, the pin.
+The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails once
+the compiler agrees with its own build. Verified by the stub of each ring size on Nim 2.4.4, the
+pin.
 
 ## Operations
 
-**Advance is `⊕` with the alias `advance`, and inversion and identity are named.** `𝟎` is a
-Unicode identifier on purpose. It exercises rune-counted line width and the prose scanner,
-rather than notation from an authority. Article III.1 asks for canonical notation where a
-domain has one, and this ring has none. Verified by the stubs `test_modulus_*.nim`, exhaustively
-over every pair and triple in each ring size: commutativity, associativity, identity, inverse,
-involution, and positions inside the ring.
+**Advance is `⊕` with the alias `advance`, and inversion and identity are named.** `𝟎` is a Unicode
+identifier on purpose. It exercises rune-counted line width and the prose scanner, rather than
+notation from an authority. Article III.1 asks for canonical notation where a domain has one, and
+this ring has none. Each law is verified by the stub of each ring size, over every pair and triple.
+The laws are commutativity, associativity, identity, inverse, involution, and positions inside the
+ring.
 
 ## Tests
 
-**One stub for each ring size, and each includes one shared suite** (Article IX.7). The suite
-is `suites.nim`, and its suites are named after the subject of the header table, because no
-external authority exists. Each stub is its own compile, so a ring size fails by name and runs
-alone. Verified by hand: `nim r koch test curator/teacher` lists each stub.
-
-**Each setting of the build is tried at both of its ends** (Article IX.13). Stubs run the ring at 2
-and at 16 steps, beside 4, which the build takes by default. `test_works_ends.nim` runs both
-programs of the terminal at both ends of the sheet and of the points, under each fault. It also
-holds that the build refuses the first value past each end.
-
-- **A sheet has at most 1,024 cells to its side, and the attractor at most 100,000 points.** The
-  form `Copied` puts a whole copy on the stack, which has 8 MB. At a side of 2,048 the program
-  crashed before its first frame of the lace.
-- **The page took both ends by hand,** each picture under each fault, and gave each poster. No error
-  came. Verified by hand in Chromium 153, 2026-12-28.
+**One stub for each ring size, and each includes one shared suite** (Article IX.7). The suite is
+`suites.nim`, and its suites are named after the subject of the header table, because no external
+authority exists. Each stub is its own compile, so a ring size fails by name and runs alone. The
+sizes are both ends of the range, 2 and 16, and an even and an odd one between them. `nim r koch
+test curator/teacher` lists each stub.
 
 The works have one shared suite too, `suites_works.nim`. Two stubs run it as a compiled program, one
 for each source of memory (Tallier), and one runs it as JavaScript. Each takes a sheet of 128 cells
-to the side, so that each form of a frame runs through every round of the lace. The laws also held
-at 512, the size of the page. Verified by hand with the C stub on Nim 2.4.4, 2026-12-24, for each
-suite.
+to the side, so that each form of a frame runs through every round of the lace. A fourth stub,
+`test_works_page.nim`, takes the sheet and the points of the page.
+
+**Each size of the build is tried at both of its ends** (Article IX.13), 32 to 1,024 cells and 1 to
+100,000 points. `test_works_ends.nim` runs both programs of the terminal at each end, under each
+fault. It also holds that the build refuses the first value past each end.
+
+- **The upper ends come from the stack of 8 MB.** The form `Copied` puts a whole copy there, with 2
+  bytes for each cell of the lace and 48 for each point. At a side of 2,048 the program crashed
+  before its first frame of the lace.
+- **A `Studio` never stands on the stack.** It takes 6.7 MB at the size of the page, so each program
+  and each suite holds it in a global. A routine of the suite did not, and it crashed at 1,024
+  cells.
+- **The whole suite passed at the upper ends too.** It takes 79 s there, so no stub repeats it.
+  Verified by hand on Nim 2.4.4, 2026-12-28.
+- **The page took both ends by hand,** each picture under each fault, and gave each poster. No error
+  came. Verified by hand in Chromium 153, 2026-12-28.
+- **The terminal prints 64 columns, so its lower end is 64.** The stub `test_works_inspected.nim`
+  draws at 32.
+- Cost: on a sheet of 64 cells or fewer, the planted copy of the lace shows no sign. So no stub runs
+  the suite there.
 
 One stub stands apart, `test_works_inspected.nim`. It runs a small program, `programs/frame.nim`,
 under Inspect of tallier (Tallier). That program draws each work once, in the form that its build
@@ -126,6 +134,16 @@ that the canvas shows what the library draws, for each picture and each fault. I
 panel (Panel). It moves the clock of the page by hand, so no verdict depends on the speed of a
 machine. Its reference is the library itself, so a law of a picture stands in `suites_works.nim`
 alone.
+
+**`tests/probes.nim` does once what a person waits on the teacher for, so `koch check-costs` holds
+its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It draws one frame of each work that draws, with the census open, and searches the texts for one
+  query of three letters. The run fails where a frame changes no picture, or where no text is found.
+- `tests/probes.nim.cfg` gives a sheet of 64 cells to a side and 500 points. Guard reads about one
+  million instructions in a second, and a frame of the page takes far more.
+- Cost: a cost that only the sheet of the page shows stays unseen, since that sheet is 512 to a
+  side. The page itself waits for a guard of pages (#1951).
 
 ## Works
 
@@ -435,7 +453,8 @@ words out after it.
 
 **The share of the browser comes from one frame in seven.** It stands in a whole reading, and one
 reading takes 0.3 ms. So its row gives a mean, and no longest time. The time of the readings stands
-in the wait, as 0.04 ms for each frame on average.
+in the wait, as 0.04 ms for each frame on average. That mean comes from some frames alone, so the
+parts can pass their frame. The row of the wait then holds no figure, and never a 0.
 
 The panel draws each 30 or 60 frames, and seven shares no factor with either. So the readings meet
 the frame of a drawing as often as it comes. Rejected: one frame in ten, which shares a factor with
@@ -448,9 +467,14 @@ of 560 pixels or less in height has no room for it, so it scrolls away there, at
 
 **A person who hears the page, or who uses the keyboard, gets the same figures.** Each bar has a
 name that lists its stages, the browser and the wait, with their times. Each count names its stage
-as its head. The curve takes the words under it as its name. One sentence gives both figures after
-each pick, and no more, since a new one twice in a second would never end. The control that has the
-focus never stands under the curve.
+as its head. The curve takes the words under it as its name. Two short sentences give the slowest
+frame, then both figures, after each pick. They come once, since new ones twice in a second would
+never end.
+
+- Cost: the slowest frame that a person hears is that of the first figures, which can hold five
+  frames alone.
+
+The control that has the focus never stands under the curve.
 
 Verified by the suite of the page, at 360, 1180 and 1280 pixels of width. It also takes two low
 windows, of 780 by 360 and 1280 by 480. Nobody tried a real screen reader yet.

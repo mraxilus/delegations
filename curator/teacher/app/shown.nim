@@ -370,12 +370,16 @@ func fewShown*(language: Language, frames: int): string =
     dressed(if frames == 1: "1 frame so far" else: &"{frames} frames so far", IS_FALSE)
 
 
-func figuresShown*(language: Language; code, interval: float): string =
-  ## Say both figures as sentence, for person who hears page.
+func figuresShown*(language: Language; slowest, code, interval: float): string =
+  ## Say time of slowest frame, then both medians, for person who hears page.
   case language
   of Language.English:
     let whole = &"{language.numberShown(interval)}{SPACE_UNIT}ms"
-    dressed(&"Code takes {language.numberShown(code)} of {whole} in one frame.", IS_FALSE)
+    dressed(
+      &"Slowest frame takes {language.numberShown(slowest)}{SPACE_UNIT}ms. " &
+        &"Code takes {language.numberShown(code)} of {whole} in one frame.",
+      IS_FALSE,
+    )
 
 
 func splitShown*(

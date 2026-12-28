@@ -39,7 +39,9 @@ const  #  Fix language, budget of frame, and size of chart.
   LANGUAGE = LANGUAGE_PAGE  ## Alias language of page.
   BUDGET = 1000 / 120  ## Give time that frame may take, in milliseconds, at 120 in each second.
   MS_SHOWN = 500.0  ## Give time from one drawing of panel to next, so that person can read it.
-  HEIGHT_CHART = 64  ## Count rows of chart of census.
+  HEIGHT_CHART = 64
+    ## Count rows of chart of census.
+    ##   Page draws them over 96 pixels, so step of one row stays under 2 pixels.
   TURN_LEAST = 1e-6  ## Give least turn of colours that person can ask for; less is rounding.
   LUT_NOTATION_BY_WORK: array[WorkDrawn, string] = [
     "𝑥′ = sin(𝑎𝑦) + 𝑐 cos(𝑎𝑥)\n𝑦′ = sin(𝑏𝑥) + 𝑑 cos(𝑏𝑦)",
@@ -238,8 +240,10 @@ proc moveSlider(place: float) =
   turnColours(place)
 
 
-proc pause(is_paused: bool) =
-  ## Stop or start motion, and name act that button does next.
+proc switchMotion(is_paused: bool) =
+  ## Stop or start motion, measure from its start, and name act that button does next.
+  ##   Button changes its words, as button of player does, and so takes no `aria-pressed`.
+  ##     Button of scale keeps its words, so it takes one; both at once would say change twice.
   PAGE.is_paused = is_paused
   if is_paused: stopMeasuring()
   measureFrames()
@@ -310,7 +314,7 @@ proc main() =
   byId("log").listen("click", proc (event: JsObject) = turnScale())
   byId("turn").listen("input", proc (event: JsObject) =
     moveSlider(event.target.valueAsNumber.to(float)))
-  byId("pause").listen("click", proc (event: JsObject) = pause(not PAGE.is_paused))
+  byId("pause").listen("click", proc (event: JsObject) = switchMotion(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
     measureFrames()  # Frame has stage more, or less, from now on.
@@ -318,7 +322,7 @@ proc main() =
   showPicks()
   prepareUndo(proc (): Picks = PICKED.now, restore)
   preparePoster(proc (): Scene = STUDIO_PAGE.toScene(PICKED.work))
-  if isMotionReduced(): pause(true)
+  if isMotionReduced(): switchMotion(true)
   else: ask()
 
 
