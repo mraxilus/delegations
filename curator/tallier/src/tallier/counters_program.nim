@@ -350,8 +350,10 @@ proc countNim(): int =
   when IS_COUNTED_BY_NIM: cast[array[2, int]](getAllocStats())[0] else: 0
 
 
-proc openQuiet*() {.inline.} = inc DEPTH_QUIET
+proc openQuiet*() {.enforceNoRaises, inline.} = inc DEPTH_QUIET
   ## Open stretch of tallier's own work, of which wrappers count nothing.
+  ##   Program can open one while exception flies, and Nim would then leave before it closes.
+  ##     So routine holds `enforceNoRaises`, since its sum has check that Nim would look at.
   ##   Nim counts its blocks through it, where it counts them, so such stretch makes none; take
   ##       `storing` for one that does.
   ##     Rejected: growth of that count taken off, which took blocks of each other thread too.
@@ -381,7 +383,7 @@ proc holdFlag(): bool {.inline.} =
 
 
 proc giveFlag(is_flying: bool) {.inline.} =
-  ## Put flag back; error that work itself raised meanwhile stands.
+  ## Put flag back.
   when compileOption("exceptions", "goto"):
     if is_flying: nimErrorFlag()[] = true
 
@@ -391,6 +393,7 @@ template quietly*(body: untyped) =
   ##   Program can open or close stage while exception flies, as destructor does.
   ##     Nim leaves each routine there after its first call, and count would stay off for good.
   ##     So work runs with flag put away, as `finally` runs that Nim shelters itself.
+  ##   Body raises nothing, since count would then stay off.
   let is_flying = holdFlag()
   openQuiet()
   body
@@ -413,12 +416,12 @@ template storing*(storage: var Storage, blocks: int, body: untyped) =
 template quiet*(work: untyped): untyped =
   ## Get value of work of tallier itself, of which nothing is counted.
   ##   Value goes straight to where caller wants it, before stretch closes, so no copy counts.
-  let is_flying = holdFlag()
+  ##   Flag of exception stays as it is, and Nim leaves after `try` where it is set.
+  ##     Rejected: flag put away as above. Nim gave back flag of its own after `finally`, which
+  ##         said that nothing flies, and exception of program was gone.
   openQuiet()
   try: work
-  finally:
-    closeQuiet()
-    giveFlag(is_flying)
+  finally: closeQuiet()
 
 
 proc control(into, source: pointer, bytes: int): seq[byte] {.noinline.} =
