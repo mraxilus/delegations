@@ -2789,7 +2789,8 @@ Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
 **Tallier is a pinned dependency too.** It is the profiler of this repository, in `curator/tallier`,
 under the Prosperity Public License 3.0.0. `atlas.lock` records the commit
-`d94d0b72ee695fed4d1947f3c0f568ddc00a0552`, the merge of #1766 on 2026-12-25.
+`d4dcaa89ee0332675a9e368fb5102632f1dca326`, the merge of #1988 on 2026-12-28. At that commit,
+`batches` reads each count as it did before.
 `batches.nim`, `tools/verbs.nim` and the suites import it. Cost: Atlas clones the whole repository
 for it, 94 MB on 2026-12-25.
 
