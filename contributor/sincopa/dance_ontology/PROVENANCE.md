@@ -6437,8 +6437,8 @@ The count takes 36 s. Counted 2026-12-28, at gcc 13 and `-d:release`:
 | five seconds of a band, read forth and back | 9 million |
 | one packet of a band, on the page that records | 8 thousand |
 
-- Cost: the match of a film to its song stays out, since it needs half a minute of sound. So a change
-  that makes it slower is seen by hand alone.
+- Cost: the match of a film to its song stays out, since it needs half a minute of sound. So a
+  change that makes it slower is seen by hand alone.
 - Cost: whole plays and maps of the couple stay out as well, since each one takes minutes.
 
 ## Figures
