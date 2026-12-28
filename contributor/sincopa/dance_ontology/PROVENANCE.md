@@ -4943,19 +4943,24 @@ Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 f
 were built on 2026-12-28. No board has run either yet.
 Everything that this section says of time, radio and power on a board is expected, and unmeasured.
 
-- **The small board talks to its chip by registers.** Verified against the driver that the maker of
-  the chip gives for its twin (`STM32duino LSM6DSL` 2.0.0), register by register, by reading.
-  Rejected: the library of the maker of the board. It raises no pin as a reading is ready.
+- **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
+  Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
+  the board. It raises no pin as a reading is ready.
+- **The pin of a reading stays high until the reading is fetched.** The handler of a pin looks at it
+  only when it runs, so a short pulse can be gone by then. An edge that was missed would stop
+  everything, so the thread waits 20 ms at most. It then throws the late reading away, whose tick
+  nobody knows. The Nano waits so too.
 - **Its chip counts turn in larger steps,** so the board turns its counts into those of a packet.
   Verified by the law "each count of chip comes out as turn that it means, or as end of range".
 - **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
   first reading and its span, so the reader needs no rate.
-- **It sleeps after five minutes in which nobody was linked,** and two taps wake it. It stays awake
-  while it draws from USB, since a computer could not reach it otherwise. Rejected: a switch, which
-  is one more part and one more hole in the housing.
+- **It sleeps after five minutes in which nobody listened,** and two taps wake it. So does a band
+  whose part does not start, since its cell would run flat otherwise. It stays awake while it draws
+  from USB, since a computer could not reach it otherwise. Rejected: a switch, which is one more
+  part and one more hole in the housing.
 - **A trap in the files of its maker:** they number the lights one too high. So the pin that they
   call blue light feeds the motion chip. The program names each pin as the processor does. Verified
-  by the law "no light of small board stands for pin that feeds its motion chip".
+  by the law "each light stands for its own pin, and none for pin that feeds motion chip".
 - **It charges its cell at 100 mA,** which suits the cell of 350 mAh that the band takes.
 
 **Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each

@@ -79,9 +79,10 @@ contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also n
 tools of `package-lock.json` installed by `npm ci`.
 
 The sketch of `boards` opens in the Arduino IDE, which needs the board package "Arduino Mbed OS Nano
-Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. `pages` also writes
-`build/recorder/recorder.html`, which records the bands. Open that file in Chrome or Edge, on a
-computer with Bluetooth.
+Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. A second sketch is for the
+Seeed XIAO nRF52840 Sense Plus. It needs the package "Seeed nRF52 mbed-enabled Boards" and
+`ArduinoBLE`. `pages` also writes `build/recorder/recorder.html`, which records the bands. Open that
+file in Chrome or Edge, on a computer with Bluetooth.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
