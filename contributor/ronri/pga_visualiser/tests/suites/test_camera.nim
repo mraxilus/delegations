@@ -2211,6 +2211,12 @@ suite "Camera":
         var typed = camera.motor.toMultivector
         typed[b] = value
         check motorRigid(typed).isSome == (int(b.grade) mod 2 == 1)
+    # Weight alone names motion that moves nothing, down to where doubles lose their digits.
+    for exponent in [-323, -320, -309, -300, 0, 300]:
+      checkpoint &"weight alone at 1e{exponent}"
+      let settled = motorRigid(initElement(Basis.scalarAnti, pow(10.0, float(exponent))))
+      check settled.isSome == (exponent >= -300)
+      if settled.isSome: check settled.get.toMultivector =~ initElement(Basis.scalarAnti, 1.0)
 
 
   test "zooming out never ends, and an orbit turns about the pivot from any distance":
