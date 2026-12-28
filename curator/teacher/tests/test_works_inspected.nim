@@ -31,7 +31,7 @@ const  #  Locate program, and give its sizes.
   QUERY_FRAME = "rose"  ## Hold query of program (`programs/frame.nim`).
   TEXTS_FRAME = TEXTS_CHOSEN  ## Count texts that program searches, fewest that `initTexts` makes.
   FLAGS_FRAME = &"-d:release -d:teacher.modulus={MODULUS} -d:works.side={SIDE} " &
-    &"-d:works.points={POINTS_LIVE} -d:works.texts={TEXTS_FRAME}"
+      &"-d:works.points={POINTS_LIVE} -d:works.texts={TEXTS_FRAME}"
     ## Give program sizes of this stub, so items below are those that it draws.
   SECONDS_FRAME = 1 / 60  ## Give time of its frame.
   ROWS_LACE = 2 * ROUND_FIRST + 1  ## Count rows and columns that lace reaches in its first frame.
@@ -80,7 +80,7 @@ proc inspectedScript(form: Form): InspectionScript =
 
 func isFrom(routine: Routine, work: Work): bool =
   ## Tell whether routine stands in module of work.
-  routine.module.extractFilename == ($work).toLowerAscii
+  routine.module.extractFilename == toLowerAscii($work)
 
 
 proc loop(inspection: Inspection, work: Work): Inspected =
@@ -94,6 +94,7 @@ func countCalls(inspection: Inspection, name: string): int =
   ## Count calls of routine of that name, 0 where none ran.
   for part in inspection.routines:
     if part.routine.name == name: result += part.share.calls
+
 
 func countCalls(inspection: InspectionScript, name: string): int =
   ## Count such calls in script.
@@ -137,7 +138,6 @@ proc countSteps(work: Work): int =
   of Work.Julia: countTurns()
   of Work.Lace: ROWS_LACE^2
   of Work.Texts: countLetters()
-
 
 let LEAN = inspected(Form.Lean)  ## Hold counts of lean form, which each test compares with.
 
@@ -187,4 +187,4 @@ suite "Inspection":
     check after.whole.bytes_written == before.whole.bytes_written
     check after.calls_allocator == before.calls_allocator
     check copied.loop(Work.Attractor).share.whole.bytes_written >
-      LEAN.loop(Work.Attractor).share.whole.bytes_written  # Fault stands in build.
+        LEAN.loop(Work.Attractor).share.whole.bytes_written  # Fault stands in build.

@@ -14,7 +14,6 @@ const  #  Fix walk of person over page.
   WORKS = ["Attractor", "Julia", "Lace"]
   FORMS = ["Lean", "Copied", "Filled", "Bursting"]
 
-
 proc pixels(canvas: JsObject): cstring {.importjs: "#.toDataURL()".}
   ## Read what canvas shows, as one text.
 
@@ -27,7 +26,6 @@ proc pressKey(key: cstring; is_ctrl, is_meta, is_shift: bool): bool {.importjs:
 proc button(name: string): JsObject =
   ## Find button by its words.
   all("#acts button").filterIt(it.text == name)[0]
-
 
 proc isOff(name: string): bool = $button(name).getAttribute("aria-disabled").to(cstring) == "true"
   ## Tell whether button says that it has nothing to do.
@@ -133,7 +131,7 @@ proc checkKeys() =
   expectThat state() == newest, "letter alone does nothing"
 
   # Pick more than page keeps, then go back to oldest step by button that has focus.
-  for step in 1..2*STEPS_MAX: slide($((step mod 100) / 100))
+  for step in 1 .. 2 * STEPS_MAX: slide($((step mod 100) / 100))
   discard button("Undo").focus()
   var count = 0
   while not isOff("Undo"):

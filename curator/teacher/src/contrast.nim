@@ -39,7 +39,6 @@ type  #  Define colour, and criteria that ask for contrast.
     Enhanced = "1.4.6"  ## Ask more of text, at level AAA.
     Part = "1.4.11"  ## Ask it of each part of control or figure that person needs, at level AA.
 
-
 const  #  Fix numbers of authority.
   LUT_WEIGHT_BY_LIGHT: array[Light, float] = [
     Light.Red: 0.2126, Light.Green: 0.7152, Light.Blue: 0.0722

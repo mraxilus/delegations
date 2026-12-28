@@ -16,7 +16,6 @@ import std/[random, unittest]
 import ../app/picks
 import ../src/works
 
-
 const CHANGES = 2_000  ## Count random changes and restores.
 
 
@@ -55,7 +54,7 @@ suite "Picks":
 
   test "turn of colours keeps revision, and turns picked picture alone":
     var picked: Picked
-    picked.put(picksRandom())
+    picked.put picksRandom()
     let (before, revision_before) = (picked.now, picked.revision)
     picked.turnTo(0.25)
     check picked.revision == revision_before

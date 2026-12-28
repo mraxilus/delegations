@@ -11,7 +11,6 @@ import std/options
 
 import ./picks
 
-
 const STEPS_MAX* = 64  ## Bound steps that ring keeps, one that page shows among them.
 
 type Timeline* = object  ## Define steps in ring: live ones, and cursor among them.
@@ -19,7 +18,6 @@ type Timeline* = object  ## Define steps in ring: live ones, and cursor among th
   first: int  ## Name slot of oldest step.
   bound: int  ## Count live steps.
   at: int  ## Count steps before one that page shows.
-
 
 func slot(timeline: Timeline, step: int): int = (timeline.first + step) mod STEPS_MAX
   ## Give slot of step, counted from oldest one.
@@ -29,7 +27,6 @@ func initTimeline*(picks: Picks): Timeline =
   ## Make timeline whose one step is what page opens on.
   result.steps[0] = picks
   result.bound = 1
-
 
 func isUndoable*(timeline: Timeline): bool = timeline.at > 0
   ## Tell whether step stands before one that page shows.

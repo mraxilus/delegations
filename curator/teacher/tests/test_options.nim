@@ -16,7 +16,6 @@ import ../app/options as asked
 import ../src/works
 import ./command_lines
 
-
 const WIDTH_TERMINAL = 80  ## Count runes that narrow terminal shows in one line.
 
 
@@ -73,7 +72,7 @@ suite "Options":
         (ask_right, refused_right) = line.filterIt(it.is_right).mapIt(it.argument).readAsk
       checkpoint "Command line `" & arguments.join(" ") & "`."
       check refused_right.len == 0
-      check refused.mapIt(it.argument) == (0..<line.len).toSeq.filterIt(not line[it].is_right)
+      check refused.mapIt(it.argument) == toSeq(0..<line.len).filterIt(not line[it].is_right)
       check ask == ask_right
 
 

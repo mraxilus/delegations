@@ -23,7 +23,6 @@ const  #  Fix rounds that person can ask for.
   FORMS_TERMINAL* = {Form.low..Form.high} - FORMS_BROWSER
     ## Hold forms that terminal can take, since faults of browser have no place in it.
 
-
 type  #  Define options, and what reading them gives.
   Setting* {.pure.} = enum  ## Define what person sets by option, in order that usage lists.
     Works
@@ -84,12 +83,12 @@ func names*(setting: Setting): seq[string] =
   ## Give each name that option takes as value, none where it takes count or nothing.
   case setting
   of Setting.Works:
-    for work in Work: result.add ($work).toLowerAscii
+    for work in Work: result.add toLowerAscii($work)
   of Setting.Fault:
-    for form in FORMS_TERMINAL: result.add ($form).toLowerAscii
+    for form in FORMS_TERMINAL: result.add toLowerAscii($form)
     result.add FAULT_ALL
   of Setting.Report:
-    for layout in Layout: result.add ($layout).toLowerAscii
+    for layout in Layout: result.add toLowerAscii($layout)
   of Setting.Rounds, Setting.Texts, Setting.Picture, Setting.Help: discard
 
 
@@ -124,7 +123,7 @@ func parsed(text: string, among: Slice[int]): Option[int] =
   except ValueError: discard
 
 
-func take(ask: var Ask; setting: Setting; value: string): bool =
+func take(ask: var Ask, setting: Setting, value: string): bool =
   ## Take value of option into what person asks for, and tell whether option has such value.
   ##   Wrong value changes nothing, so refusal of it says nothing of options before it.
   case setting

@@ -78,7 +78,7 @@ func toNotice*(refusal: Refusal, arguments: openArray[string]): Notice =
 
 
 proc write*(
-  file: File; refused: openArray[Refusal]; arguments: openArray[string]; layout: Option[Layout]
+  file: File, refused: openArray[Refusal], arguments: openArray[string], layout: Option[Layout]
 ) =
   ## Print each refused argument to file, in form that person forces, or else that file asks for.
   let

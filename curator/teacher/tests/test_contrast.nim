@@ -24,7 +24,6 @@ const  #  Fix samples, and both ends of colours.
   BLACK = [0'u8, 0, 0]
   WHITE = [255'u8, 255, 255]
 
-
 func `=~`(a, b: float): bool = abs(a - b) <= 1e-9 * max(1.0, max(abs(a), abs(b)))
   ## Compare numbers within tolerance of rounding.
 
@@ -58,7 +57,7 @@ suite "Relative luminance":
     for _ in 0..<SAMPLES:
       let c = colourRandom()
       check luminance(c) =~ luminance([c[Light.Red], 0, 0]) + luminance([0'u8, c[Light.Green], 0]) +
-        luminance([0'u8, 0, c[Light.Blue]])  # L is sum of its lights
+          luminance([0'u8, 0, c[Light.Blue]])  # L is sum of its lights
 
 
   test "Note 2":

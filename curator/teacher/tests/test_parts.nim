@@ -127,7 +127,7 @@ suite "Parts":
       var commands: seq[string]
       for at, program in programs:
         commands.add &"cd {folder} && nim check --backend:{program.backend} --hints:off " &
-          &"--warnings:off {program.options} {program.path} > {folder}/{at}.txt 2>&1"
+            &"--warnings:off {program.options} {program.path} > {folder}/{at}.txt 2>&1"
       var codes = newSeq[int](commands.len)
       discard execProcesses(
         commands,
@@ -137,5 +137,5 @@ suite "Parts":
       for at, code in codes:
         if code == 0: continue
         checkpoint &"Program `{programs[at].path}` without `{part.name}` fails with:\n" &
-          readFile(folder / &"{at}.txt")
+            readFile(folder / &"{at}.txt")
         fail()

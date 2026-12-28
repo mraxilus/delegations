@@ -24,7 +24,7 @@ const  #  Name what person has to read, beside words.
   PIECES_LEAST = 3  ## Count pieces below which page showed no bar yet.
 
 
-proc parsed(colour: string): tuple[coded: Coded, share: float] =
+func parsed(colour: string): tuple[coded: Coded, share: float] =
   ## Read colour as browser writes it, `rgb(1, 2, 3)` or `rgba(1, 2, 3, 0.5)`, with its share.
   let parts = colour.split('(')[1].strip(chars = {')'}).split(',')
   for light in Light: result.coded[light] = uint8(parts[ord(light)].strip.parseInt)

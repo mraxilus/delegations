@@ -11,6 +11,7 @@ import ../../src/works
 import ../../src/works/posters
 import ./[acts, report]
 
+
 const  #  Fix line that page opens with, and moment of press.
   LINE_OPEN = "PNG of 2,048 by 2,048 pixels"
   FRAMES_FADING = int(1.5 * SECONDS_ROUND * 1000 / STEP)

@@ -22,7 +22,6 @@ const  #  Fix samples.
   ACTS = 20_000  ## Count random acts.
   TURNS = 5  ## Count places of slider, few enough that same picks come twice in row.
 
-
 type Reference = object  ## Define steps of person as list that never drops one.
   steps: seq[Picks]
   at: int  ## Mark step that page shows.
@@ -76,7 +75,7 @@ suite "Timeline":
 
   test "ring keeps newest steps, and drops oldest":
     var timeline = initTimeline(Picks(turns: [0.0, 0, 0]))
-    for step in 1..3*STEPS_MAX: timeline.record(Picks(turns: [float(step), 0, 0]))
+    for step in 1 .. 3 * STEPS_MAX: timeline.record(Picks(turns: [float(step), 0, 0]))
     for step in countdown(3 * STEPS_MAX - 1, 2 * STEPS_MAX + 1):
       check timeline.undo.get.turns[WorkDrawn.low] == float(step)
     check timeline.undo.isNone

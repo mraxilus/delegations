@@ -62,7 +62,6 @@ proc ownText*(element: JsObject): cstring {.importjs:
     "Array.from(#.childNodes).filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim()".}
   ## Read text that element itself holds, without text of its children.
 
-
 proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
 
@@ -71,10 +70,8 @@ proc all*(selector: string): seq[JsObject] =
   ## Find each element that selector names.
   DOCUMENT.querySelectorAll(cstring(selector)).toArray.to(seq[JsObject])
 
-
 proc text*(element: JsObject): string = $element.textContent.to(cstring)
   ## Read text of element.
-
 
 proc isShown*(element: JsObject): bool = element.getClientRects().length.to(int) > 0
   ## Tell whether element takes place on page.

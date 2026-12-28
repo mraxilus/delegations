@@ -10,7 +10,7 @@
 import ../src/works
 
 
-type
+type  #  Define what person picked, and state that holds it behind one door.
   Picks* = object  ## Define what person picked.
     work*: WorkDrawn
     form*: Form
@@ -19,7 +19,6 @@ type
   Picked* = object  ## Define picks that page shows now.
     picks: Picks
     count_changes: int  ## Count changes of picture or fault, restores among them.
-
 
 func now*(picked: Picked): Picks = picked.picks
   ## Give copy of picks that hold now, for act that changes one of them.
@@ -43,7 +42,6 @@ func put*(picked: var Picked, picks: Picks) =
   ## Put picks in place of those before; each act, undo, redo and load passes here.
   if picks.work != picked.picks.work or picks.form != picked.picks.form: inc picked.count_changes
   picked.picks = picks
-
 
 func turnTo*(picked: var Picked, place: float) = picked.picks.turns[picked.picks.work] = place
   ## Turn colours of picture to place of slider, in place.

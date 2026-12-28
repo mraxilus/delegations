@@ -24,7 +24,6 @@ import ../app/[
 ]
 import ./command_lines
 
-
 const PATH_TERMINAL = currentSourcePath().parentDir.parentDir / "app" / "terminal.nim"
   ## Locate terminal program.
 

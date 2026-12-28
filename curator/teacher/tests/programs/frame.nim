@@ -6,6 +6,9 @@
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import std/strutils
 
 import ../../src/works
