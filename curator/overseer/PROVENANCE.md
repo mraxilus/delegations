@@ -487,6 +487,20 @@ suite leaves a citation that points at nothing.
   or to the bare name of a test of another project reports one finding. `koch check-files` resolves
   every citation on each run.
 
+**A project that keeps a page under `pages/` names an enum `Language` in its code**
+(`checkLanguages`). That enum indexes the table of shown words (Article XIII.1), so a page with no
+such enum has no table. The name can stand in any Nim file outside `tests/`, since a project can
+take the enum of another one.
+
+- Each project with such a page names it, over the tree of 2026-12-28.
+- Rejected: a check of each literal that code gives to a page. A trial script found 41 of them. 27
+  were shown words of dance_ontology, whose own issue names them (#1689), and 14 were none.
+  So the check would find nothing new, and ask for 14 exemptions.
+- Cost: a word that stands beside the table passes. The drive or the suite of each other project
+  finds that one. It reads the page in a second language, or in a false one (XIII.9).
+- Cost: a page that a program writes whole, with no file under `pages/`, passes too.
+- Verified by `suites/test_layout.nim`.
+
 ## Provenance stamp
 
 **FNV-1a 64-bit over CONSTITUTION.md, STYLE.md, CONTRIBUTOR.md, EXAMPLES.md and GUIDE.md**, with CR
