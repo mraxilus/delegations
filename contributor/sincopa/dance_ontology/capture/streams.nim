@@ -68,14 +68,17 @@ type  #  Define reading, sample, and stream that holds them.
     values: seq[array[P, array[W, float32]]]
     trusts: seq[array[P, Trust]]
 
-  Comparison*[P: enum] = object  ## Define how far prediction stands off its source, by part.
-    error*: array[P, float32]  ## Hold root of mean square of miss, over each number of part.
-    excess*: array[P, float32]
+  Miss* = object  ## Define how far prediction stands off one part of its source.
+    error*: float32  ## Hold root of mean square of miss, over each number of part.
+    excess*: float32
       ## Hold what is left of miss once spread of source itself is taken off.
       ##   Nought says that prediction is as good as source can tell.
-    surprise*: array[P, float32]
+    surprise*: float32
       ## Hold square of miss over square of what both spreads foretell: one is honest.
       ##   Above one, prediction claims more than it knows.
+
+  Comparison*[P: enum] = object  ## Define how prediction stands to its source, by part.
+    miss*: array[P, Option[Miss]]  ## Hold none where prediction read nothing that source saw.
     share*: array[P, float32]  ## Hold how much of what source saw had prediction, as share.
 
 
@@ -233,17 +236,20 @@ func readPart[P, W](stream: Stream[P, W]; at: Tick; i: int; part: P): Option[Rea
   some(reading)
 
 
+func readAt[P, W](stream: Stream[P, W]; at: Tick; hidden: set[P]): Row[P, W] =
+  ## Read each part at moment of device itself, but for hidden ones.
+  let i = stream.before(at)
+  for part in P:
+    if part notin hidden: result[part] = stream.readPart(at, i, part)
+
+
 func read*[P, W](stream: Stream[P, W]; at: Instant; hidden: set[P] = {}): Row[P, W] =
   ## Read what source says of each part at moment of session.
   ##   None for part outside samples or in gap: nothing is guessed here.
   ##     Model that guesses writes stream of its own.
   ##   Parts in `hidden` give none, as if source had never seen them, and no sample changes.
   ##     So model learns to give them back, and source itself judges it.
-  let
-    tick = stream.clock.toDevice(at)
-    i = stream.before(tick)
-  for part in P:
-    if part notin hidden: result[part] = stream.readPart(tick, i, part)
+  stream.readAt(stream.clock.toDevice(at), hidden)
 
 
 
@@ -252,11 +258,15 @@ func read*[P, W](stream: Stream[P, W]; at: Instant; hidden: set[P] = {}): Row[P,
 func compared*[P, W](prediction, source: Stream[P, W]): Comparison[P] =
   ## Judge prediction by source it stands in for, at each moment and part that source saw.
   ##   Prediction that leaves some out is judged on rest, and `share` says how many it read.
+  ##   Two streams of one clock are read by its ticks, for way to session and back rounds them.
+  let is_same = prediction.clock == source.clock
   var
     counts, saw: array[P, int]
     misses, noises, surprises: array[P, float]
   for i in 0..<source.bound:
-    let guess = prediction.read(source.clock.toSession(source.ticks[i]))
+    let guess =
+      if is_same: prediction.readAt(source.ticks[i], {})
+      else: prediction.read(source.clock.toSession(source.ticks[i]))
     for part in P:
       let truth = source.reading(i, part)
       if truth.isNone: continue
@@ -272,7 +282,8 @@ func compared*[P, W](prediction, source: Stream[P, W]): Comparison[P] =
   for part in P:
     if counts[part] == 0: continue
     let count = float(counts[part])
-    result.error[part] = float32(sqrt(misses[part] / count))
-    result.excess[part] = float32(sqrt(max(0.0, (misses[part] - noises[part]) / count)))
-    result.surprise[part] = float32(surprises[part] / count)
+    result.miss[part] = some(Miss(
+      error: float32(sqrt(misses[part] / count)),
+      excess: float32(sqrt(max(0.0, (misses[part] - noises[part]) / count))),
+      surprise: float32(surprises[part] / count)))
     result.share[part] = float32(count / float(saw[part]))
