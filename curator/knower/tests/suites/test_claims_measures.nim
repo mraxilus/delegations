@@ -246,7 +246,8 @@ suite "Internal: Curve of shares held":
       claims.reverse  # Order of claims decides nothing.
       claims.measured.dotsHeld.mapIt((it.count, int(round(it.figure * 1000))))
 
-    # Both ends of step stand in one dot, and next percent opens other.
+    # Both ends of step stand in one dot, 50% among them, and next percent opens other.
+    check dots([(50, 20), (51, 20)]) == @[(40, 505)]
     check dots([(51, 10), (55, 10), (56, 20)]) == @[(20, 530), (20, 560)]
     for k in 1..9: check dots([(5*k + 50, 20), (5*k + 51, 20)]).len == 2
     # Dot under 20 takes next step whole, and end under 20 joins dot before it.
