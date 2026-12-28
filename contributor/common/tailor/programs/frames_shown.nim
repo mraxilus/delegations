@@ -27,6 +27,7 @@ type Framed* {.pure.} = enum  ## Define each message that both pages show, and t
 
 
 const  #  Hold words that both pages show.
+  SEPARATOR_PATH* = " › "  ## Separate names in title of page, as koch writes its path.
   LUT_WORDS_BY_FRAMED*: array[Framed, Words] = [
     Framed.ViewText: ["As text", "lerpoi"],
     Framed.ViewWays: ["Ways in", "tadji"],

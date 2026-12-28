@@ -1,22 +1,44 @@
-// Drive way from each page to home page of project, which table of `README.md` names first; not Nim
-//   because Playwright's API gives trusted key, which no Nim import reaches.
+// Drive path above heading of each page, which leads to page of repository and to home page of
+//   project; not Nim because Playwright's API gives trusted key, which no Nim import reaches.
 
 import { readFileSync } from 'node:fs';
 import { type Browser } from '@playwright/test';
 import { report, Seat } from './pages.js';
 
 /** Row that names home page, and line that gives its address: title, name and address. */
-const HOME = /^\| \[(.+?)\]\[(.+?)\] \| home \|[^]*^\[\2\]: (.+)$/m;
+const HOME = /^\| \[(.+?)\]\[(.+?)\][^|]*\| home \|[^]*^\[\2\]: (.+)$/m;
 
-/** Follow link home by key on each page, since page takes other keys for itself. */
+/** Address of page of repository, which root `README.md` links before any other page. */
+const REPOSITORY = /https:\/\/claude\.ai\/artifact\/\w+/;
+
+/** Widths of window at which top of page is read, on both sides of each one that lays bar anew. */
+const WIDTHS = [1280, 861, 860, 701, 390];
+
+/** Follow path by key on each page, since page takes other keys for itself. */
 async function driveHome(browser: Browser): Promise<void> {
-  const [, title = '', , address = ''] = HOME.exec(readFileSync('README.md', 'utf8')) ?? [];
+  const table = readFileSync('README.md', 'utf8');
+  const [, title = '', , address = ''] = HOME.exec(table) ?? [];
+  const [repository = ''] = REPOSITORY.exec(readFileSync('../../../README.md', 'utf8')) ?? [];
   for (const name of ['desk', 'editor']) {
-    const { page } = await Seat.open(browser, `build/page/${name}.html`);
-    const link = page.locator('body a, body button').first();
-    const seen = [await link.textContent(), await link.getAttribute('href')];
-    report(`${name} opens with link to home page of table`, title !== '' && seen[0] === title &&
-      seen[1] === address, seen.join(' '));
+    const path_built = `build/page/${name}.html`;
+    const { page } = await Seat.open(browser, path_built);
+    const links = page.locator('.bar nav a');
+    const seen = await links.evaluateAll((nodes) =>
+      nodes.map((node) => `${node.textContent} ${node.getAttribute('href') ?? ''}`));
+    report(`path of ${name} leads to repository and project`, title !== '' && repository !== '' &&
+      seen.join() === [`Delegations ${repository}`, `${title} ${address}`].join(), seen.join());
+    const first = await page.locator('body a, body button').first().textContent();
+    report(`${name} opens with its path`, first === 'Delegations', first);
+
+    // Read title as built and as page writes it, since words of page name it once more.
+    const [, own = ''] = new RegExp(`^\\| \\[(.+?)\\]\\[${name}\\]`, 'm').exec(table) ?? [];
+    const whole = `Delegations › Common › ${title} › ${own}`;
+    report(`${name} is built with its whole path as title`, own !== '' &&
+      readFileSync(path_built, 'utf8').includes(`<title>${whole}</title>`), whole);
+    report(`${name} keeps that title once open`, await page.title() === whole, await page.title());
+    const dressed = await (await Seat.open(browser, `build/page/${name}_false.html`)).page.title();
+    report(`last name in title of ${name} is shown word`, / › \[[^›]+\]$/.test(dressed), dressed);
+    const link = links.last();
 
     // Hold browser on page, and note that link was followed.
     await link.evaluate((node) => { node.addEventListener('click', (event) => {
@@ -25,22 +47,28 @@ async function driveHome(browser: Browser): Promise<void> {
     }); });
     await link.focus();
     await page.keyboard.press('Enter');
-    report(`${name} follows link home by enter`, await page.title() === 'followed',
+    report(`${name} follows path home by enter`, await page.title() === 'followed',
       await page.title());
 
-    // Read top of page at each width, since link takes room that title and tabs had.
-    for (const width of [1280, 861, 860, 701, 390]) {
+    // Read top of page at each width, since path takes room that heading and tabs had.
+    for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 400 });
       for (const language of ['jbo', 'en']) {
         await page.click(`[data-language="${language}"]`);
-        const broken = await page.locator('.brand, .tabs button').evaluateAll((nodes) =>
+        const broken = await page.locator('.bar nav, .brand, .tabs button').evaluateAll((nodes) =>
           nodes.filter((node) => {
             const range = document.createRange();
             range.selectNodeContents(node);
             return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1;
           }).map((node) => node.textContent));
-        report(`top of ${name} breaks no title and no tab, ${language}, ${String(width)} wide`,
+        report(`top of ${name} breaks no path, title or tab, ${language}, ${String(width)} wide`,
           broken.length === 0, broken.join('; '));
+        const [path, heading] = await page.evaluate(() => {
+          const box = (id: string) => document.querySelector(id)?.getBoundingClientRect();
+          return [box('.bar nav')?.bottom ?? Infinity, box('.brand')?.top ?? 0];
+        });
+        report(`path of ${name} stands above heading, ${language}, ${String(width)} wide`,
+          Number(path) <= Number(heading), `${String(path)}, then ${String(heading)}`);
       }
       if (name === 'desk' || width > 1000) continue;
 
@@ -56,5 +84,5 @@ async function driveHome(browser: Browser): Promise<void> {
   }
 }
 
-/** Drives of way home. */
+/** Drives of path. */
 export const DRIVES_HOME = [driveHome];
