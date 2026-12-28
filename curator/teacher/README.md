@@ -58,7 +58,8 @@ compiles, and `tests/test_parts.nim` holds that for each part.
 - **It shows** a page, a terminal program, and a profiler that finds a planted fault.
 - **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
   `tests/programs/`, `tests/command_lines.nim`, `tests/suites_works.nim`, `tests/test_options.nim`,
-  `tests/test_refusals.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
+  `tests/test_picks.nim`, `tests/test_refusals.nim`, `tests/test_timeline.nim`,
+  `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
 - **Words:** `tallier`.
 
 ### Refusals
@@ -66,6 +67,14 @@ compiles, and `tests/test_parts.nim` holds that for each part.
 - **It shows** a finding for each wrong option, with its place and what to write.
 - **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
 - **Words:** `refusals,`, `refusals.write`, `crier`.
+
+### Undo
+
+- **It shows** how a person goes back over each pick of the page, by button and by key. One routine
+  shows picks, whoever made them, and figures are keyed on a revision.
+- **Files:** `app/timeline.nim`, `app/undo.nim`, `tests/browser/undo_page.nim`,
+  `tests/test_timeline.nim`.
+- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`.
 
 ### Contrast
 

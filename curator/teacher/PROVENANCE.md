@@ -250,7 +250,7 @@ compiler removed.
 the script, the words and the font faces. It ships each font face whole, so the file holds about
 3.8 MB, and nearly all of that is font faces.
 
-**Each act changes state alone, and the next frame shows it.** A page that is paused draws once
+**Each act changes state alone, and the next frame draws it.** A page that is paused draws once
 for each act, and then asks for no frame. The page opens paused where the person asked the system
 for less motion. It then says that the cost comes once the picture plays. Verified by the suite of
 the page.
@@ -274,6 +274,33 @@ name these copies.
 
 **The page shows its picture by this command:** `nim r tools/build.nim page` in this folder, and
 then a browser that opens `build/page/works.html`.
+
+## Picks and undo
+
+**What a person picked is one value, and each change to it passes one door.** `app/picks.nim` holds
+the picture, the fault and the turn of each picture behind private fields. An act, an undo and a
+redo all go through its `put`. A later load of a file can take the same way.
+
+**The figures of the panel are keyed on a revision, which only rises.** Each other picture or fault
+takes a new one, and a restore does too. So no two states that the page showed share one (Article
+II.6). No figure of an old state then comes back as if it were new. A turn of the colours keeps the
+revision, since a frame costs the same in each colour. Verified by `test_picks.nim`.
+
+**Undo keeps whole picks, and no differences.** One step takes 5 numbers. The ring holds 64 steps,
+and its oldest one goes first. Verified by `test_timeline.nim`, against a plain list of all steps.
+
+- **A drag of the slider is one step**, which the page takes as the person lets go.
+- **Pause, the scale of the curve and the open census are no picks**, so undo leaves them.
+- **The keys are Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y**, and Command stands for Ctrl on a Mac.
+- **A button with no step to go to keeps its place and its focus.** It says so by `aria-disabled`.
+  Rejected: `disabled`, since Chromium then moves the focus to `body` one frame later. Verified by
+  hand, 2026-12-28.
+- **The page reads one pick at a time.** On a script, a routine that returns `lent` of an object
+  builds a default value at each call ([the finding][lent]). The panel showed it as a new array.
+
+Verified by the suite of the page, over 40 random picks. It holds the state after each undo and
+each redo, the colours on the canvas, the figures, the keys and the focus. Nine errors were planted
+one at a time, and each one fails a suite. Verified by hand, 2026-12-28.
 
 ## Panel
 
@@ -572,5 +599,6 @@ same verdict on the same code. What each audit found is in the log rather than r
 
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
+[lent]: https://github.com/mraxilus/delegations/issues/1998
 [flag]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8050186070
 [list-r]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8043276721
