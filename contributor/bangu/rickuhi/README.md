@@ -288,8 +288,8 @@ mi klama le zarci .i mi cadzu 40
 - `pick` takes the number of a repair, the new word, and the chance that the model gives it. It
   gives nothing where the word has another class, or where that sentence still does not read.
 - `chance` is a percent, and says how sure the model is that the writer meant this sentence. From 80
-  up, 94% of the picks were right on fresh sentences, and below 80 fewer than half. So mend by code
-  from 80 up, and show a person the others.
+  up, 94% of the picks were right on fresh sentences, and below 80 fewer than half. So let code take
+  a pick from 80 up, and show a person the others.
 
 `rickuhi/service` asks a model of a service on the internet. The question leaves the machine then,
 so ask only about text that may leave it:

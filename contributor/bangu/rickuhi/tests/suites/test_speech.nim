@@ -25,7 +25,7 @@ const  #  Fix floors under what comes back.
   TEXTS_NOISE = 40  ## Read as many rows of random letters.
   LETTERS_NOISE = 40  ## Bound length of each.
   LETTERS_NAME = 100  ## Fix length of rows that hold no word of lojban.
-  COUNT_WORDS_LEAST = 1500  ## Require as many words spoken.
+  COUNT_WORDS_LEAST = 1500  ## Require as many words spoken; run gave 1,707.
   SHARE_CLEAR_LEAST = 92  ## Require as many words of clear speech, in percent; run gave 93.1.
     ##   Rest are mostly names and compounds that no list and no other corpus holds.
   SHARE_BACK_LEAST = 73  ## Require as many words of blurred speech; run gave 74.8.

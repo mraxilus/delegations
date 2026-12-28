@@ -21,7 +21,8 @@ import ./digests
 const  #  Bound texts, and give one word of each class.
   CHANCE = 97  ## Give each answer as much chance, where test asks for no other.
   LENGTH_MOST = 40  ## Bound bytes of text, since search grows with them.
-  COUNT_PICKS_LEAST = 2500  ## Require as many repairs of corpora that model can name.
+  COUNT_PICKS_LEAST = 2500
+    ## Require as many repairs of corpora that model can name; run gave 3,111.
   DIGEST_TASK = 10301591462217787059'u64
     ## Hold words of question that figures of `PROVENANCE.md` stand for; new words need new run.
   LUT_WORDS_BY_CLASS = block:

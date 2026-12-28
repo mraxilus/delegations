@@ -69,8 +69,12 @@ const  #  Fix what model reads, and which flag counts.
   CHANCE_SLIP_LEAST* = 80
     ## Require as much chance of flag; `PROVENANCE.md` gives share of real ones on two books.
     ##   Caller sets other bar by argument, and no figure stands behind one between 50 and 80.
-  WORDS_PASSAGE = 100  ## Close passage once it holds as many words.
-  WORDS_LINE = 60  ## Cut longer sentence at each `.i` and `ni'o`, as in long quotation.
+  WORDS_PASSAGE = 100
+    ## Close passage once it holds as many words; figures hold for this length, and none compares
+    ##     others.
+  WORDS_LINE = 60
+    ## Cut longer sentence at each `.i` and `ni'o`, as in long quotation.
+    ##   Of 171 sentences of corpora and of two books past it, 143 hold quotation or bracket.
   LENGTH_MEANT = 200
     ## Bound bytes that change puts in; longest of 625 flags that model gave had 43.
     ##   Longer one is no change of few words, so no reading of text goes to it.

@@ -25,8 +25,9 @@ const  #  List numbers as model could write them, and texts that each search rea
 
 proc isPicked(number, chance: string): bool =
   ## Test whether answer with number of repair and chance picks one.
-  let fault = TEXT_BROKEN.faults(TEXT_BROKEN.readTextMarked.toNif)[0]
-  let answer = """{"repair": $1, "word": "klama", "chance": $2}"""
+  let
+    fault = TEXT_BROKEN.faults(TEXT_BROKEN.readTextMarked.toNif)[0]
+    answer = """{"repair": $1, "word": "klama", "chance": $2}"""
   TEXT_BROKEN.pick(fault, answer % [number, chance]).isSome
 
 

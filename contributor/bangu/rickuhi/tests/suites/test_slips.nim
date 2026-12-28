@@ -26,16 +26,19 @@ const  #  Fix corpora, and floors under what passes.
     ## List words that take others out of text, or quote them unread.
   TEXTS_JOINED = 50  ## Join as many texts of corpora, to fill several passages.
   DRAWS_TEXT = 3  ## Bound how many slips each text of corpora takes.
-  COUNT_TEXTS_LEAST = 1000  ## Require as many texts of corpora that read, without such word.
-  COUNT_PASSAGES_LEAST = 100  ## Require as many passages of joined texts.
-  COUNT_SLIPS_LEAST = 1500  ## Require as many planted slips that answer mends.
-  COUNT_CHANGES_LEAST = 400  ## Require as many changes at random that leave text that reads.
+  COUNT_TEXTS_LEAST = 1000
+    ## Require as many texts of corpora that read, without such word; run gave 1,687.
+  COUNT_PASSAGES_LEAST = 100  ## Require as many passages of joined texts; run gave 195.
+  COUNT_SLIPS_LEAST = 1500  ## Require as many planted slips that answer mends; run gave 1,973.
+  COUNT_CHANGES_LEAST = 400
+    ## Require as many changes at random that leave text that reads; run gave 630.
   MARKS_PAIRED = [
     ("\"", "\""), ("`", "`"), ("“", "”"), ("„", "“"), ("«", "»"), ("(", ")"), ("[", "]"),
   ]  ## List pairs of quote marks and brackets.
   DRAWS_MARKED = 2  ## Bound how many slips each of those texts takes beside marks.
   WORDS_MARKED = 12  ## Bound words of text that takes marks.
-  COUNT_SLIPS_MARKED_LEAST = 500  ## Require as many planted slips beside marks that answer mends.
+  COUNT_SLIPS_MARKED_LEAST = 500
+    ## Require as many planted slips beside marks that answer mends; run gave 595.
   DIGEST_TASK = 2744617301796990861'u64
     ## Hold words of question that figures of `PROVENANCE.md` stand for; new words need new run.
 

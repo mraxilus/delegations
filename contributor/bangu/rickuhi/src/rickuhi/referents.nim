@@ -69,7 +69,10 @@ const  #  Fix what model reads, and which answer counts.
   CHANCE_REFERENT_LEAST* = 50
     ## Require as much chance that writer meant other words, i.e. more likely than not.
     ##   `PROVENANCE.md` gives share of real ones, and why bar stands lower than that of slips.
-  WORDS_BEFORE = 100  ## Show as many words before line of pronoun, where text holds them.
+  WORDS_BEFORE = 100
+    ## Show as many words before line of pronoun, where text holds them.
+    ##   Words of rule stand within so many for 92% of letter words of two books, and for 99% of
+    ##       other pronouns.
   MARKS = (opening: ">>", closing: "<<")  ## Mark pronoun that question asks for.
   PREFIX_FACT = "la'e "  ## Open answer on `di'u` that means what sentence says.
   TASKS: array[KindAsked, string] = ["""
