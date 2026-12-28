@@ -210,14 +210,15 @@ that no part here exists to understand, and it stands wherever OpenGL does (Arti
 
 ## Open questions
 
-- **Should a save that fails leave the file that stood at the path?** `pga_visualiser` asks for it, on
-  repository issue 1986, for a scene, a picture and a film. Its own repair writes over the old bytes
-  and puts them back where the write fails. A second file that takes the place of the first at its
-  end keeps the old one through a crash too. It needs room for both, and it replaces a link. That
-  choice waits for the code of the repair.
-- **Should a film follow a live window?** Its size can change, and a frame can stand for less than 11
-  ms or more than a minute. Each of these stops the program today, and an outcome or a rule for each
-  would not. The first program that records its window while a person works in it decides this.
+- **Should a save that fails leave the file that stood at the path?** `pga_visualiser` asks for it,
+  on repository issue 1986, for a scene, a picture and a film. Its own repair writes over the old
+  bytes and puts them back where the write fails. A second file that takes the place of the first
+  at its end keeps the old one through a crash too. It needs room for both, and it replaces a link.
+  That choice waits for the code of the repair.
+- **Should a film follow a live window?** Its size can change, and a frame can stand for less than
+  11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
+  each would not. The first program that records its window while a person works in it decides
+  this.
 - **What does a frame of a film cost, held by a check?** Today the figures above are measured by
   hand, so a slower level of zlib passes each suite. A check needs the counts of `tallier`, which is
   to move to `common` (repository issue 2025).
