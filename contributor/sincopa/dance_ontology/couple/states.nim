@@ -197,14 +197,15 @@ func exchanged*(state: State): State =
 
 func rank(state: State): int =
   ## Write state as one number, so that one of four that are same question comes first.
-  func push(rank: var int, digit: int) = rank = rank * 8 + digit
-    ## Put one more digit at end: none here is over seven.
+  func push(rank: var int; digit, base: int) = rank = rank * base + digit
+    ## Put one more digit at end, in base of its own.
+    ##   One base of eight for all would pass 32 bits, which is all whole number has in browser.
   for link in Side:
-    result.push (if state.hold[link].isSome: ord(state.hold[link].get) else: 2)
-    result.push ord(state.level[link])
-  for who in Dancer: result.push ord(state.is_away[who])
-  for arm in Arm: result.push ord(state.is_wound[arm])
-  result.push HALVES_CHAIN - state.crossed
+    result.push((if state.hold[link].isSome: ord(state.hold[link].get) else: 2), base = 3)
+    result.push(ord(state.level[link]), base = Level.toSeq.len)
+  for who in Dancer: result.push(ord(state.is_away[who]), base = 2)
+  for arm in Arm: result.push(ord(state.is_wound[arm]), base = 2)
+  result.push(HALVES_CHAIN - state.crossed, base = 2 * HALVES_CHAIN + 1)
 
 
 func twins*(state: State, arms: set[Arm]): seq[set[Arm]] =
