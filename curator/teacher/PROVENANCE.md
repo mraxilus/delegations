@@ -63,12 +63,12 @@ Verified by hand, 2026-12-28.
 It also lets plain `+` be poisoned in favour of `⊕`. `MODULUS` defaults to 4, and a static
 check validates it in 2 .. 16 and names the value when it fails. Rejected: a plain `int`
 with runtime checks, which would exercise none of the compile-time mechanisms that the
-project exists to show. Cost: two ring sizes mean two builds, which the test matrix covers.
+project exists to show. Cost: each ring size means one build, and the stubs cover four of them.
 
 The code allows a ring of one step. There each ring law holds trivially, and only the poison
 and render checks keep their meaning. The upper limit is a choice of scope. The suite walks
-every triple of steps, so its cost grows as the cube of the ring size. No test reads
-either limit, so each one moves in the static check alone. Verified by hand with Nim 2.4.4,
+every triple of steps, so its cost grows as the cube of the ring size. A limit moves in the
+static check and in the stub of that end (Tests). Verified by hand with Nim 2.4.4,
 2026-12-24: with the check lifted, the suite passes at 1, and 0 fails as an empty range.
 
 Here is a trap, and it is why the poison test reads as it does. `compiles(Step(MODULUS))`
@@ -81,25 +81,35 @@ The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects. Verified by
 2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form and each command that stands here.
 
 The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails
-once the compiler agrees with its own build. Verified by `test_modulus_4.nim` and
-`test_modulus_5.nim` on Nim 2.4.4, the pin.
+once the compiler agrees with its own build. Verified by the stubs `test_modulus_*.nim` on Nim
+2.4.4, the pin.
 
 ## Operations
 
 **Advance is `⊕` with the alias `advance`, and inversion and identity are named.** `𝟎` is a
 Unicode identifier on purpose. It exercises rune-counted line width and the prose scanner,
 rather than notation from an authority. Article III.1 asks for canonical notation where a
-domain has one, and this ring has none. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`,
-exhaustively over every pair and triple in each ring size: commutativity, associativity,
-identity, inverse, involution, and positions inside the ring.
+domain has one, and this ring has none. Verified by the stubs `test_modulus_*.nim`, exhaustively
+over every pair and triple in each ring size: commutativity, associativity, identity, inverse,
+involution, and positions inside the ring.
 
 ## Tests
 
 **One stub for each ring size, and each includes one shared suite** (Article IX.7). The suite
 is `suites.nim`, and its suites are named after the subject of the header table, because no
 external authority exists. Each stub is its own compile, so a ring size fails by name and runs
-alone. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, and
-`nim r koch test curator/teacher` lists each stub.
+alone. Verified by hand: `nim r koch test curator/teacher` lists each stub.
+
+**Each setting of the build is tried at both of its ends** (Article IX.13). Stubs run the ring at 2
+and at 16 steps, beside 4, which the build takes by default. `test_works_ends.nim` runs both
+programs of the terminal at both ends of the sheet and of the points, under each fault. It also
+holds that the build refuses the first value past each end.
+
+- **A sheet has at most 1,024 cells to its side, and the attractor at most 100,000 points.** The
+  form `Copied` puts a whole copy on the stack, which has 8 MB. At a side of 2,048 the program
+  crashed before its first frame of the lace.
+- **The page took both ends by hand,** each picture under each fault, and gave each poster. No error
+  came. Verified by hand in Chromium 153, 2026-12-28.
 
 The works have one shared suite too, `suites_works.nim`. Two stubs run it as a compiled program, one
 for each source of memory (Tallier), and one runs it as JavaScript. Each takes a sheet of 128 cells
