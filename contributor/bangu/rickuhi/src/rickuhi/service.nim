@@ -52,6 +52,7 @@ const  #  Fix shape of request.
     ##   To take it, raise that bound and read reply as stream, since wait then passes 10 minutes.
   EFFORT* {.define: "rickuhi.effort".} = "medium"
     ## Bound how long model thinks; lowest level whose picks are as right as those above it.
+    ##   Choice rests on 160 sentences; on 40 later ones `low` did as well, but those are too few.
     ##   Stated in each request, since default differs by model.
   TOKENS_MOST = 16_000
     ## Bound thoughts and answer together; longest of 965 answers up to `xhigh` took 11,593.

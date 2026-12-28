@@ -132,8 +132,8 @@ type  #  Define search: words under way, and places where one ended.
     link: int  # Last step taken; `LINK_NONE` where end has none.
 
 const  #  Fix chance of each thing that listener and speaker do.
-  #   Half and twice of each one, or nearest that rate can take, move at most 13 of 5,616 words that
-  #       come back (`PROVENANCE.md`, Numbers of speech).
+  #   Lower and higher values of each rate move at most 14 of 5,616 words that come back, i.e. half
+  #       and twice for most of them (`PROVENANCE.md`, Numbers of speech).
   CHANCE_SURE* = 80
     ## Take word of as much chance as said; `PROVENANCE.md` gives share of right ones.
   RATE_UNCLEAR = 0.116  # First four fit listener before it was taught; newer ones gain nothing.
@@ -146,7 +146,8 @@ const  #  Fix chance of each thing that listener and speaker do.
   RATE_PAUSE_FORCED = 0.97
     # Pause before `i`, and after name, which must close with one (4.8); recordings hold 14 of 14.
   RATE_PAUSE_VOWEL = 0.8
-    # Pause before other word that opens with vowel; recordings hold 3 such words, so none decides.
+    # Pause before other word that opens with vowel; 0.6 brings 5 words more, which is noise.
+    #   None of 3 such words of recordings has pause, which this rate gives once in 125.
   RATE_PAUSE_OTHER = 0.12  # Pause before each other word; recordings hold 19 before 130.
   RATE_COINED = 0.006
     # Word that is compound outside lists and texts, i.e. half of share in texts of parser.
@@ -155,7 +156,7 @@ const  #  Fix chance of each thing that listener and speaker do.
 const  #  Fix how texts weigh against sounds, and how far search looks.
   SHARE_HABITS = 0.6
     # Weigh words by as much of weight that texts give, since texts are few and sounds are plain.
-    #   0.45 loses 44 of 5,616 words, 0.75 loses 5, and 1 loses 164.
+    #   0.45 loses 44 of 5,616 words, 0.75 loses 5, and 1 loses 64.
   COUNT_UNSEEN = 0.3  # Count word that no text holds as often; half and twice move 7 words.
   DISCOUNT = 0.75
     # Take as much from each count of pair, for pairs that no text holds, as Kneser and Ney do.
@@ -163,7 +164,7 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   PARTS_MOST = 3
     # Bound parts of compound that search builds, so row of short words makes no false long one.
     #   Of 1,864 compounds of corpora and of two books, 24 hold more, which texts can still give.
-  PATHS_MOST = 1500  # Bound words under way at each mark; twice as many bring back no word more.
+  PATHS_MOST = 1500  # Bound words under way at each mark; twice as many bring back 1 more.
   STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
   GRAIN = float(1 shl 20)  # Round weight to one part of so many; 2^10 to 2^30 give same words.
   WEIGHT_READ_MOST = 6.0
