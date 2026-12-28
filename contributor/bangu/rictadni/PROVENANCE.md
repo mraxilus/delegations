@@ -1232,6 +1232,9 @@ as its title. The same path stands over the name in the bar, and links the page 
 `koch name-pages` prints both, and the page holds them as they are.
 
 - The path is small, so that the bar keeps its height of 44 pixels, and nothing on the page moves.
+  Measured by hand in Chromium 158 at 320, 360 and 390 pixels, 2026-12-28.
+- Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
+  The bar then grows by 12 pixels while a notice shows. A second language can bring such words.
 - Cost: the path stands here by hand, and only the hook on a call that publishes compares it.
 - Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
 - Two other forms lost, each tried on the page at 390 and at 1280 pixels:
