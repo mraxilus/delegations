@@ -103,8 +103,7 @@ when defined(gcDestructors):  # Collector frees storage some time later, so nobo
 
 # Mark routine that runs inside wrapper, where frame of trace would cost each call.
 #   Pragma can hold none against checks, so sums below wrap (`+%`) and sizes are cast.
-#     Check that failed would raise in program itself, as for block of more than `high(int)`
-#         bytes, which C library refuses with no error.
+#     Check that failed would raise in program itself.
 #   It looks at no flag of exception (`quirky`), since program can copy while one flies.
 #     Nim leaves that flag set in `finally` that calls nothing that can raise, and in destructor.
 #     Wrapper that looked at it would leave after its count, and never make copy itself.
@@ -295,21 +294,23 @@ proc fillCheckedCounted(into: pointer, value: cint; bytes, room: csize_t): point
 
 
 proc allocateCounted(bytes: csize_t): pointer {.wrapper.} =
-  ## Count one block, then ask for it.
-  charge(Measure.Allocations, Measure.BytesAllocated, bytes)
-  allocateReal(bytes)
+  ## Ask for block, then count it.
+  ##   One that C library refuses counts nowhere, and nor does one below.
+  ##     Program can ask for `high(csize_t)` bytes, and no sum would hold them beside others.
+  result = allocateReal(bytes)
+  if result != nil: charge(Measure.Allocations, Measure.BytesAllocated, bytes)
 
 
 proc allocateZeroCounted(count, bytes: csize_t): pointer {.wrapper.} =
-  ## Count one block of zeros, then ask for it.
-  charge(Measure.Allocations, Measure.BytesAllocated, count * bytes)
-  allocateZeroReal(count, bytes)
+  ## Ask for block of zeros, then count it.
+  result = allocateZeroReal(count, bytes)
+  if result != nil: charge(Measure.Allocations, Measure.BytesAllocated, count * bytes)
 
 
 proc reallocateCounted(old: pointer, bytes: csize_t): pointer {.wrapper.} =
-  ## Count one block that grows or shrinks as new one, then ask for it.
-  charge(Measure.Allocations, Measure.BytesAllocated, bytes)
-  reallocateReal(old, bytes)
+  ## Ask for block that grows or shrinks, then count it as new one.
+  result = reallocateReal(old, bytes)
+  if result != nil: charge(Measure.Allocations, Measure.BytesAllocated, bytes)
 
 
 proc route(is_counting: bool) =
