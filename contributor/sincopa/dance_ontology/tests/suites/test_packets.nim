@@ -39,6 +39,8 @@ func drawn(rng: var Rand; count, levels, most: int): Packet =
       turn: rng.drawnCounts(before.turn, most), pull: rng.drawnCounts(before.pull, most))
     result.readings[i] = before
   for i in 0..<levels: result.levels[i] = byte(rng.rand(0..181))
+  result.model = rng.rand(Model)
+  result.program = uint32(rng.rand(0..300))
 
 
 func bytes(packed: Bytes): seq[byte] = @(packed.data.toOpenArray(0, packed.len - 1))
@@ -72,6 +74,7 @@ suite "Internal: Packets":
       check told.span == packet.span and told.tick_levels == packet.tick_levels
       check told.turns.len == 3 * packet.count and told.pulls.len == 3 * packet.count
       check told.levels == packet.levels[0..<packet.count_levels]
+      check int(told.model) == ord(packet.model) and told.program == packet.program
       var (turn, pull) = ([0, 0, 0], [0, 0, 0])
       for j in 0..<packet.count:
         for k in 0..2:
@@ -93,7 +96,7 @@ suite "Internal: Packets":
       if left.isSome:
         inc read
         check left.get.count in [0, 10]
-    check read <= 5
+    check read <= 7  # Nine fields part at eight places, and turns with no pulls are no reading.
     check newSeq[byte](11).unpack.isNone  # Field nought is none.
     check @[0x22'u8, 0x03, 0x02, 0x02, 0x02].unpack.isNone  # Gyroscope alone.
     check @[0x0D'u8, 1, 2].unpack.isNone  # Number of four bytes that ends early.
@@ -109,6 +112,14 @@ suite "Internal: Packets":
       packet = rng.drawn(8, 4, 600)
       later = packet.pack.bytes & @[0x78'u8, 0x96, 0x01, 0x82, 0x01, 0x02, 0xAA, 0xBB]
     check later.unpack == some(packet)
+
+
+  test "board that reader does not know stays unnamed, and rest of packet reads":
+    var
+      rng = initRand(SEED + 5)
+      packet = rng.drawn(8, 4, 600)
+    packet.model = Model.None
+    check (packet.pack.bytes & @[0x40'u8, 99]).unpack == some(packet)
 
 
   test "limb that whips fits fewer readings, and packet says so by its length":

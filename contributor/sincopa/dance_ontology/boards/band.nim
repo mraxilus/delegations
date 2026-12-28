@@ -131,6 +131,9 @@ var PACKETS_HELD {.importcpp: "HCI._pendingPkt", nodecl.}: uint8
 
 
 const
+  PROGRAM = 4'u32
+    ## Tell this program from others; raise it with each change to what band tells, or how.
+    ##   Programs up to 3 told no number, and up to 2 left older chip its left-handed axes.
   KEPT = 30 * HERTZ_CHIP div READINGS_MOST  ## Keep so many packets: 30 seconds.
     ##   Limb that whips fills packet with fewer readings, so store then holds less.
   HERTZ_SOUND = 16_000  ## Take so many samples of sound each second.
@@ -187,7 +190,7 @@ proc fetchReadings() {.cdecl.} =
   ##     So reading that comes too late is fetched and thrown away, since nobody knows its tick.
   ##   Band goes to sleep here, since this thread alone talks to chip.
   var
-    gathering: Gathering
+    gathering = Gathering(model: model(), program: PROGRAM)
     heard = 0'u32
   while true:
     var reading: Reading

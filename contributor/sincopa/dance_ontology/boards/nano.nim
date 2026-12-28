@@ -138,6 +138,11 @@ proc isTelling*(): bool = VERSION_BOARD == Version.Second
   ## Say whether chip raises its pin as reading is ready, or has to be asked.
 
 
+proc model*(): Model =
+  ## Name board, as packet tells it, by chip that answered.
+  if VERSION_BOARD == Version.First: Model.NanoFirst else: Model.NanoSecond
+
+
 proc isReady*(): bool =
   ## Ask older chip whether it has new reading.
   var state: array[1, uint8]

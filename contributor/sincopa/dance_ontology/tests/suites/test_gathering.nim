@@ -196,3 +196,12 @@ suite "Internal: Gathering":
         if start <= packets[^1].tick: check packets.anyIt(it.tick == start)
       # Nothing else closes packet early.
       check packets.countIt(it.count < READINGS_MOST) <= starts.len
+
+
+  test "each packet says which board and which program made it":
+    var gathering = Gathering(model: Model.XiaoPlus, program: 7)
+    for i in 0..<100:
+      let packed = gathering.add(Reading(), uint32(i * 5_000))
+      if packed.len == 0: continue
+      let packet = packed.bytes.unpack.get
+      check packet.model == Model.XiaoPlus and packet.program == 7

@@ -46,6 +46,8 @@ func toLate(rate: int): uint64 = uint64(1_000_000 * 3 div (2 * rate))
 
 type
   Gathering* = object  ## Define readings and levels that wait for their packet to be full.
+    model*: Model
+    program*: uint32  ## Hold what each packet says of its maker.
     packet: Packet
     long: int  ## Count bytes that its readings take.
     tick_last: uint64  ## Hold tick of last reading in packet.
@@ -73,6 +75,7 @@ func toTick(gathering: var Gathering, micros: uint32): uint64 =
 func close(gathering: var Gathering): Bytes =
   ## Pack what was gathered, and open next packet.
   gathering.packet.span = uint32(gathering.tick_last - gathering.packet.tick)
+  (gathering.packet.model, gathering.packet.program) = (gathering.model, gathering.program)
   result = gathering.packet.pack
   gathering.packet = Packet(sequence: gathering.packet.sequence + 1)
   gathering.long = 0
