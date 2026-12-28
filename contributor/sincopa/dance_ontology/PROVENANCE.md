@@ -5062,10 +5062,68 @@ least wait itself.
 What this costs, and what it leaves:
 
 - Cost: that least wait stays in the clock, and nothing in the packets tells it. The sound that a
-  band and a film both heard sets it.
+  film heard too tells how much longer it is for one band than for another (`capture/sounds.nim`).
 - A count at the end of its range is no reading, since the limb was faster than the chip can say.
-- The trust of a reading is what the makers say of offset and noise at rest. Nothing takes the
-  offset off yet.
+- The trust of a reading is what the makers say of offset and noise at rest. `stretches` takes the
+  offset of the turn off, and nothing takes off that of the pull yet.
+
+**A film takes its clock from the sound that the bands heard too** (`capture/sounds.nim`). A phone
+filmed since a moment that nobody knows, by a crystal of its own. Each band keeps how loud each
+hundredth of a second was, and the film holds the whole sound. So the film is measured at each
+thousandth, and all bands are laid on it at once, by the moments at which the sound rises.
+
+- **It finds the start and the rate of the film together.** The crystals of the law part by 7 to
+  10 ms over the song. Verified by the law "four bands set clock of film at both ends, though cloth
+  rubs on each".
+- **One place has to stand clear of the others, or there is no clock.** Loudness names six places
+  where the bands may lie, and the rises say how alike each one is. For another song, the best place
+  is hardly better than the next one. Verified by the law "film that heard other song sets no clock,
+  and nor does silence or nothing".
+- **A song that was played twice fits at two places, so it sets no clock.** That holds where cloth
+  rubbed on the bands in one of the two times, and that time looks less alike. Then the second place
+  stands clear of the rest. Verified by the law "song that fits at two places sets no clock, though
+  cloth rubs on one of them alone".
+- **The clock carries the shortest wait of the radio, and no longer one.** Each band is placed alone
+  too, which tells how much later it stands than the others. All are then laid once more with that
+  taken off. Verified by the law "band whose packets radio held longer is told by how much, and
+  leaves clock alone".
+
+A probe outside the tree cut films out of two songs of 190 seconds, 310 for each row. Four made-up
+bands heard them through an echo and with cloth that rubs on each. The radio held the packets of
+each by up to 8 ms more or less. A film counts as off by its worse end, with the shortest wait taken
+off. Measured 2026-12-28.
+
+| Rubs a second, on each band | Length of the film | Films | Placed | Off on average | Off at most |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | 31 to 60 s | 180 | 168 | 1.4 ms | 3.9 ms |
+| 0 | 90 s and more | 130 | 130 | 1.3 ms | 2.4 ms |
+| 3 | 31 to 60 s | 180 | 167 | 1.5 ms | 3.8 ms |
+| 3 | 90 s and more | 130 | 130 | 1.4 ms | 2.6 ms |
+| 6 | 31 to 60 s | 180 | 116 | 2.0 ms | 7.8 ms |
+| 6 | 90 s and more | 130 | 124 | 1.6 ms | 7.2 ms |
+| 10 | 31 to 60 s | 180 | 22 | 4.1 ms | 9.8 ms |
+| 10 | 90 s and more | 130 | 45 | 2.7 ms | 5.1 ms |
+
+No film of the 1,240 got a wrong place, and no film of the other song got a clock, in 1,240 more. Of
+240 films of a song that was played twice, one got a clock, and it was the right one.
+
+- Rejected: a bound on how alike the best place is, which stood here first. A review laid the bands
+  of one song on films of the other. Of 30 films of 15 seconds, 17 got a clock. A song that was
+  played twice got a clock 200 s off in 10 runs of 18.
+- Rejected: loudness itself, less its mean, in place of its rises. It came out 3 to 14 ms off on the
+  same sound, since the echo of a room fades slowly.
+- Rejected: the falls of loudness beside its rises. They placed 8% more films. But one band alone
+  then stood up to 22 ms off, and without them it stands 9 ms off at most.
+- Rejected: each window of a few seconds placed alone, and a line through those places. A window
+  that locks onto a wrong beat leaned that line by up to 47 ms.
+- Cost: a film under half a minute gets no clock, and nor does a session of over six hours.
+- Cost: a match takes a quarter of a second for three minutes, and a minute for an hour. Measured
+  2026-12-28.
+- Cost: sound takes 3 ms for each metre, and no distance is taken off.
+- Unresolved: a song that was played twice, where rubs drowned the time that the film saw. The other
+  time then fits alone, and the clock is wrong. A caller that knows when the film began can give the
+  bands about that hour alone.
+- Unresolved: a real band. The echo and the rubs are made up, and no film was heard with one yet.
 
 ## The one pose of all sources
 
