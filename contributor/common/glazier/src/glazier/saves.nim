@@ -591,7 +591,6 @@ when not defined(js):
     save.failure.settle(save.file)
     let is_whole = save.failure.isNone
     if not is_free: save.failure.ask(save.path)
-    elif not is_movable and is_whole: save.failure = some(OSErrorCode(NAME_TAKEN))
 
     # Rename second file onto path that is free, or onto plain file.
     #   It is closed first, for its last answer; other handle stays, since others can take its name.
