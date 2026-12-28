@@ -5311,10 +5311,19 @@ bodies are guesses and some spots stray".
   - "marks of nobody, which reader hardly believes, neither begin path nor lead it off";
   - "spots that reader itself doubts count for little, though they agree and are most".
 - **A film that never shows enough gives no path, and so does one that hardly fits its path.** Ten
-  moments in a row have to show eight sure parts each. Then two fifths of what the picture shows
-  has to pass near its part. `fits` gives that share to the caller. Two laws verify that:
+  moments in a row have to show eight sure parts, on the mean. Then the picture has to fit the path
+  by 0.4. `fit` gives that figure to the caller: how near the sights pass their parts, on the mean,
+  where 10 cm off counts for half. Two laws verify that:
   - "film that never shows enough of couple gives no path";
   - "path that picture hardly fits is refused, as one of parts that stand elsewhere".
+- **Each moment says how well it fits (`fits`), and nought where it shows nobody.** The camera is
+  carried on there, and it is a guess. After 5 s with nobody it stood 2.5 m off, and after 20 s it
+  stood 6.5 m off. So a caller takes sights from moments that fit alone.
+- **A reader that takes each dancer for the other one is found out,** where the caller says which
+  part is whose. The search then tries both namings, and gives the better one back (`is_swapped`).
+  On 60 measured windows the true naming fitted better each time, by 0.16 at least. A wrong naming
+  fitted 0.5 at the median and 0.67 at most, so `fit` alone does not show it. Verified by the law
+  "reader that takes each dancer for other one is found out, and path is same".
 
 A probe outside the tree took 120 windows of measured couples, two seconds each. One phone stood
 still. The other walked, by half a metre at the median and 1.8 m at most. It swung meanwhile by 10
@@ -5341,6 +5350,8 @@ high. Phones were rolled by up to 90 degrees, shook by up to 10, and walked at u
 kinds, each path was found, and none stood off by a quarter of the way to the couple. In the last
 one, the first phone had placed each part some 24 cm wrong, and no path was given.
 
+The picture fitted the path by 0.56 at the worst of those windows.
+
 One window took 8 ms, and three minutes of ten moments each second took 0.2 s. That is a release
 build on the machine of a delegate.
 
@@ -5353,6 +5364,11 @@ build on the machine of a delegate.
 - Cost: an error of the first phone goes on into the place of the second one. So the second phone
   gains nothing where the first one placed the whole couple wrong.
 - Cost: the place of this camera is no measure of where the phone was.
+- Cost: dancers whose names change in the midst of a film lead the path off by metres. Those moments
+  fit little, and nothing mends them.
+- Cost: a mirrored picture fits by 0.72 at the median, and nothing tells it from a true one. A phone
+  that films its owner may write such a picture.
+- Cost: each place of the first phone counts alike, however little that phone trusts it.
 - Cost: a film that is upside down goes wrong. Of 100 such walks, 29 were found, 64 were refused and
   7 came out wrong. Phones write into a film which way is up, so its reader has to turn it first.
 - Unresolved: the walk and the shake of those windows are drawn, and the couples and the marks are
