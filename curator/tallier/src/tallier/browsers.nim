@@ -49,7 +49,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ## Fix time that each clock of page tells first, since 1970; any past time serves, as this one.
   NAME_COPY = "nimCopy"  ## Name routine by which script of Nim copies value.
   TYPES_NEEDED = ["Script", "Stylesheet"]
-    ## List types of file without which page is not one that ships; image or data can fail there too.
+    ## List types of file without which page is not one that ships, where image or data can fail.
   TYPES_ENDLESS = ["EventSource", "Media", "Ping"]  ## List types of file whose end nobody awaits.
   OPTIONS_OWN = ["js-flags", "remote-debugging-pipe", "remote-debugging-port", "user-data-dir"]
     ## List options of browser that host may not give, since last one stands alone.
@@ -332,7 +332,7 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
 
 
 proc settle(client: var Client, run: var RunPage) =
-  ## Wait until page did what it had asked for by itself: its messages, and files that it opens with.
+  ## Wait until page did what it asked for by itself: its messages, and files that it opens with.
   ##   File can ask for next one, so each that came gives page one turn more.
   while true:
     let number = client.send(

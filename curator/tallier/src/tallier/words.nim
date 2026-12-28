@@ -1,11 +1,11 @@
 ## Count words of script that ran, from stretches of it that engine counted.
 ##   Word is name or number, as `length_1` or `16`; signs, strings, patterns and comments hold none.
-##     So each statement more, and each turn more of body of loop, adds words, where no call shows it.
+##     So each statement more, and each turn more of body of loop, adds words that no call shows.
 ##     Name that got longer adds none, since word counts one whatever its length.
 ##   Rejected: count of lines, since script that was made small stands on one line whole.
 ##   Rejected: sum of counts of stretches, which engine joins where neighbours ran alike.
 ##     Branch that ran less often would then add stretch, and read as more work.
-##   Cost: engine counts turns of body alone, so condition and step of loop count once for each entry.
+##   Cost: engine counts turns of body alone, so condition and step of loop count once each start.
 ##     So loop with no body shows no turn, as `for (i = 0; list[i] !== 9; i++);`.
 ##   Cost: work inside engine shows as one word, as `slice` of long list and `JSON.parse`.
 ##   Slash divides after value, and else opens pattern, so sign before it is read as compiler does.
@@ -70,7 +70,7 @@ func skipTemplate(script: string, at: int): tuple[finish: int, is_holed: bool] =
 
 
 func skipPattern(script: string, at: int): int =
-  ## Find end of pattern that opens there, with its flags; slash with no partner on its line divides.
+  ## Find end of pattern that opens there, with its flags; slash alone on its line divides.
   ##   Slash inside square brackets ends no pattern.
   var
     place = at + 1
