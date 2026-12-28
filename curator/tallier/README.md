@@ -510,8 +510,8 @@ followProgram main()
 - **The inside of a `Worker` counts nowhere.**
 - **Mark no routine inside the block**, since Guard refuses one count in another.
 
-**`sendMouse`, `sendTouch` and `sendKey` give the page the input of a person.** A drag can capture
-its pointer so, two fingers go down at once, and `Tab` moves the focus:
+**`sendMouse`, `sendWheel`, `sendTouch` and `sendKey` give the page the input of a person.** A drag
+can capture its pointer so, two fingers go down at once, and `Tab` moves the focus:
 
 ```nim
 probePage turnView:
@@ -524,7 +524,14 @@ probePage pinchView:
   await sendTouch(Move, [(300.0, 300.0), (500.0, 300.0)])
   await sendTouch(Release, [])
 
-probePage moveFocus: await sendKey("Tab")
+probePage zoomIn: await sendWheel(400, 300, -120)  # 120 pixels up, as one notch
+
+probePage moveFocus: await sendKey("Tab")         # down and up at once
+
+probePage flyView:
+  await sendKey(Press, "w")                     # stays down until its release
+  for _ in 1..10: passTime(16)
+  await sendKey(Release, "w")
 ```
 
 - **Each one ends one picture after the page took it.** So its handlers ran, and those of what the
@@ -536,7 +543,8 @@ probePage moveFocus: await sendKey("Tab")
 - **`sendKey` takes a letter, a digit, or a key that moves**, as `Enter`, `Escape` or `ArrowDown`.
   `is_shifted = true` types a capital, and it refuses a digit.
 - **A touch bears a time of its own.** So two taps never join, and no page rolls on after a scroll.
-- **The left button alone is there**, with no double click and no wheel.
+- **`sendMouse(Press, x, y, Right)` holds the right button** until the next release, so moves
+  between both drag with it. No double click is there.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 

@@ -1080,9 +1080,9 @@ once the page took that.
 - In 8 fresh browsers, a drag, a pinch and a `Tab` gave the same counts (2026-12-28), as did the
   other figures here.
 - Verified by driven check: a drag of ten moves makes ten nodes, and a move with no button none. Two
-  fingers move twice as many, two taps are two clicks, and `Tab` goes on and back. A key gives its
-  name, its `code` and its number. Guard refuses a place that is none, and a command that is no
-  input.
+  fingers move twice as many, two taps are two clicks, and `Tab` goes on and back. The right button
+  drags, the wheel turns, and a key stays down until its release. A key gives its name, its `code`
+  and its number. Guard refuses a place that is none, and a command that is no input.
 
 ## Tests
 
