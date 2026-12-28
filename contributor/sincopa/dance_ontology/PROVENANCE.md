@@ -4867,6 +4867,84 @@ off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
 - Unresolved: a real sensor. No board has been read, and the noise is that of a data sheet, recalled
   and not verified.
 
+## A band on a limb
+
+**A band is a board on a limb that reads its motion and the loudness of the room** (`boards/`). The
+Architect has four boards of the kind Arduino Nano 33 BLE Sense Rev2 (#2061). The first recording
+takes one on each wrist of the couple, and two phones that film.
+
+**The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
+board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
+`boards` of `tools/build.nim` writes the sketch that the Arduino IDE opens. The board needs the core
+`arduino:mbed_nano` and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`.
+
+The sketch was built on 2026-12-28 with core 4.6.0 and the libraries 2.1.1 and 1.2.4. It took 37% of
+the storage and 65% of the memory. No board has run it yet. Everything that this section says of
+time and radio on a board is expected, and unmeasured.
+
+**Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
+reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
+never delays a reading.
+
+- It reads turn and pull 200 times a second, over the full ranges of the chip: 2,000 degrees a
+  second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
+  dancers.
+- It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
+  listen to leaves the board. The sound of a film then sets the clock of the band.
+- It keeps 400 packets, which is half a minute. A body between the band and its recorder stops the
+  radio for seconds at a time. Verified by the law "store gives packets in order, and leaves out
+  oldest ones alone where it is full".
+- Its light has the colour of its limb. The recorder and the board read it from one table
+  (`capture/bands.nim`).
+
+**One packet is one message of the radio, of 239 bytes at most** (`capture/packets.nim`). It holds
+15 readings, and eight levels of loudness. Each reading goes as its change from the one before, so
+most counts take a byte or two. A limb that whips changes more, and its packet closes with fewer
+readings. Two laws verify this:
+
+- "packet comes back as it was packed, whatever limb does";
+- "each reading comes out once, whole, in order, and within tenth of its millisecond".
+
+**The board and the page put their Protocol Buffers together from one small module**
+(`capture/wires.nim`). The library that sessions use allocates and raises, and does not compile to
+JavaScript. Each form stands twice, in code and in a schema, and a law holds each pair together both
+ways.
+
+- Rejected: a program in the C++ of Arduino. The form of a packet would then stand in two languages.
+- Rejected: MicroPython. Nobody measured whether it keeps 200 readings a second beside a radio.
+- Rejected: raw sound over the radio. It takes 32 kB a second for each band, and holds speech.
+- Cost: `koch check` makes the C++ and never builds it (`tests/suites/test_band.nim`). No runner has
+  the tools of Arduino, or a board.
+
+## A recording of bands
+
+**The recorder keeps each packet as it came, with the moment at which it came**
+(`capture/recordings.nim`). It works nothing out. So a later reader can learn a better way, and read
+an old dance again. The file stands in pieces as the file of a session does, and one module holds
+that form for both (`capture/pieces.nim`).
+
+- Each packet is a piece of its own, so a recorder that dies loses the last one alone. Verified by
+  the law "file that is cut gives every piece that stands whole".
+- Cost: some 20 bytes beside each packet of 200. Four bands and four minutes take about 3 MB.
+  Expected, and unmeasured with bands.
+
+**A reader turns the recording into a session** (`capture/transcripts.nim`). Each band gives two
+sources, its motion and the loudness at it, on the clock of the recorder. A band that woke anew
+counts from zero, so it is a source of its own from there on. Verified by the law "band that woke
+anew is source of its own, and packets that never came are counted".
+
+**The packets that waited least set the clock of a band** (`quickest` in `capture/clocks.nim`). The
+radio only ever adds time, so no arrival comes before the line that the clock follows. The best such
+line is the edge of the hull below them, over their middle. Verified by the law "session gives each
+reading of board, at its moment, however radio waited". The radio there waits up to 31 ms, and at
+times 3 seconds. The clock is within 1.5 ms over one minute, apart from the least wait itself.
+
+- Cost: that least wait stays in the clock, and nothing in the packets tells it. The sound that a
+  band and a film both heard sets it.
+- A count at the end of its range is no reading, since the limb was faster than the chip can say.
+- The trust of a reading is what the makers say of offset and noise at rest. Nothing takes the
+  offset off yet.
+
 ## The one pose of all sources
 
 **Everything that was said of some moments gives one pose of the couple** (`capture/poses.nim`). A
