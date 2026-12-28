@@ -23,8 +23,9 @@ when not defined(js):
   when defined(windows):
     import std/widestrs
     from std/winlean import closeHandle, CREATE_NEW, createFileW, FILE_FLAG_BACKUP_SEMANTICS,
-      FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, GENERIC_WRITE, getFullPathNameW,
-      Handle, INVALID_HANDLE_VALUE, moveFileExW, OPEN_EXISTING, setLastError, WINBOOL
+      FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, GENERIC_READ, GENERIC_WRITE,
+      getFullPathNameW, Handle, INVALID_HANDLE_VALUE, moveFileExW, OPEN_EXISTING, setLastError,
+      WINBOOL
   else:
     import std/posix
 
@@ -70,6 +71,9 @@ when not defined(js):
   {.pop.}
 
   when defined(windows):
+    proc closeOfSystem(file: FileHandle): cint {.header: "<io.h>", importc: "_close", sideEffect.}
+      ## Close handle that no file of C library holds.
+
     proc commit(file: FileHandle): cint {.header: "<io.h>", importc: "_commit", sideEffect.}
       ## Give bytes of file to disk itself, with answer 0 where it took them.
 
@@ -85,7 +89,12 @@ when not defined(js):
       ##   Where it fails half way, old file can be gone, and second one has its own name still.
 
     proc fileType(file: Handle): int32 {.importc: "GetFileType", sideEffect, stdcall.}
-      ## Tell file of disk, i.e. 1, from device and pipe.
+      ## Tell file of disk, i.e. 1, from device, i.e. 2, and pipe, i.e. 3; 0 is unknown.
+
+    proc handleOfLibrary(file: Handle, mode: cint): FileHandle {.
+      header: "<io.h>", importc: "_open_osfhandle", sideEffect
+    .}
+      ## Give handle of C library for one of system, or answer -1.
 
     const  #  Spell errors, last two of which library of Windows leaves unnamed.
       FILE_ABSENT = 2  ## Spell `ERROR_FILE_NOT_FOUND`; path in no folder has other one.
@@ -97,9 +106,15 @@ when not defined(js):
     let  #  Name errors as Windows is spelled above.
       FILE_ABSENT = ENOENT
       NAME_TAKEN = EEXIST
+      NO_LINK {.header: "<fcntl.h>", importc: "O_NOFOLLOW".}: cint
 
     proc rename(path, path_new: cstring): cint {.header: "<stdio.h>", importc, sideEffect.}
       ## Give file other name in one step, whatever had that name, with answer 0 where system did.
+
+    proc closeOfSystem(file: FileHandle): cint {.
+      header: "<unistd.h>", importc: "close", sideEffect
+    .}
+      ## Close handle that no file of C library holds.
 
     proc commit(file: FileHandle): cint {.header: "<unistd.h>", importc: "fsync", sideEffect.}
       ## Give bytes of file to disk itself, with answer 0 where it took them.
@@ -200,7 +215,7 @@ when not defined(js):
         newWideCString(path), 0, shared, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0
       )
       if handle == INVALID_HANDLE_VALUE: return false
-      result = handle.fileType != 1
+      result = handle.fileType in [2'i32, 3]
       discard handle.closeHandle
     else:
       try: path.getFileInfo.isSpecial
@@ -251,32 +266,49 @@ when not defined(js):
     ##   Private one is that of its writer alone; other has rights that person gives new files.
     ##   Name is used once, so nobody can put link there between making file and opening it.
     when defined(windows):
-      let handle = createFileW(newWideCString(path), GENERIC_WRITE, 0, nil, CREATE_NEW, 0, 0)
-      if handle == INVALID_HANDLE_VALUE: return false
-      discard handle.closeHandle  # File is empty, so its answer tells nothing.
-      result = file.open(path, fmReadWriteExisting)
+      let one = createFileW(
+        newWideCString(path), GENERIC_READ or GENERIC_WRITE, FILE_SHARE_READ, nil, CREATE_NEW, 0, 0
+      )
+      if one == INVALID_HANDLE_VALUE: return false
+      let handle = one.handleOfLibrary(0)
+      if handle < 0:
+        discard one.closeHandle
+        discard tryRemoveFile(path)
+        return false
     else:
       let handle = posix.open(
         cstring(path), O_CLOEXEC or O_CREAT or O_EXCL or O_RDWR,
         Mode(if is_private: 0o600 else: 0o666)
       )
       if handle < 0: return false
-      result = file.open(handle, fmReadWriteExisting)
-      if not result: discard posix.close(handle)
-    if not result: discard tryRemoveFile(path)
+    result = file.open(handle, fmReadWriteExisting)
+    if not result:
+      discard handle.closeOfSystem
+      discard tryRemoveFile(path)
 
 
   proc isOpenedOver(file: var File, path: string): bool =
     ## Open old file to write over it, and tell whether system gave it.
     ##   Person can be let write file that they may not read, so nothing asks to read it.
+    ##   Link is refused, since path was followed at start; one that stands there now is of other
+    ##       person, and can name any file of this one.
     ##   File takes no buffer, since bytes that wait in one would be written after file is cut.
     when defined(windows): result = file.open(path, fmReadWriteExisting)
     else:
-      let handle = posix.open(cstring(path), O_CLOEXEC or O_WRONLY)
+      let handle = posix.open(cstring(path), O_CLOEXEC or NO_LINK or O_WRONLY)
       if handle < 0: return false
       result = file.open(handle, fmWrite)
-      if not result: discard posix.close(handle)
+      if not result: discard handle.closeOfSystem
     if result: setvbuf(file, nil, UNBUFFERED, 0)
+
+
+  proc isOpenedAgain(file: var File, other: File): bool =
+    ## Open file that stands open once more by its handle, so nobody is asked for its name.
+    when not defined(windows):
+      let handle = dup(other.getFileHandle)
+      if handle < 0: return false
+      result = file.open(handle, fmRead)
+      if not result: discard handle.closeOfSystem
 
 
   proc openSecond(save: var Save) =
@@ -317,7 +349,8 @@ when not defined(js):
     result.path = path.pathFollowed
 
     # Ask system for old file as one to write, since rename would pass over right to do so.
-    #   Free path is one that has name, and where system finds nothing, not even link.
+    #   Free path is one that has name, and where system finds nothing.
+    #   Path that system finds, and that leads nowhere, is that of open file that was removed.
     var
       old: File
       failure: Option[OSErrorCode]
@@ -325,7 +358,7 @@ when not defined(js):
     result.is_old = failure.isNone
     if result.is_old: discard fclose(old)
     elif failure != some(OSErrorCode(FILE_ABSENT)) or path.extractFilename.len == 0 or
-        result.path.symlinkExists:
+        path.fileExists:
       result.failure = failure
       return
     result.openSecond
@@ -377,7 +410,9 @@ when not defined(js):
     ##   Old file must have one name, and second one its owner and its group.
     ##   Neither may have attributes that could differ: such can hold rights for more people, or
     ##       mark that person gave file.
-    ##   Rights come last, so second file never has them where owner or list differs.
+    ##   Rights come last, so second file never has them where owner or list differs, or where it
+    ##       stands among temporary files, which everybody can look at.
+    if save.path_second.folder != save.path.folder: return false
     when defined(windows):  # `ReplaceFileW` keeps rights and attributes of old file by itself.
       try:
         let old = save.path.getFileInfo(followSymlink = false)
@@ -418,6 +453,21 @@ when not defined(js):
     else: false  # What rename loses on other systems is unknown here, as lists of rights on macOS.
 
 
+  proc isNamed(failure: var Option[OSErrorCode], save: Save): bool =
+    ## Tell whether second file still has its name, since others can write in its folder too.
+    if failure.isSome: return false
+    when defined(windows): true  # Nobody can take its name there while it stands open.
+    else:
+      var
+        held, named: Stat
+        failure_asked: Option[OSErrorCode]
+      failure_asked.heed fstat(save.file.getFileHandle, held) == 0
+      if failure_asked.isNone: failure_asked.heed lstat(cstring(save.path_second), named) == 0
+      if failure_asked == some(OSErrorCode(FILE_ABSENT)): return false
+      failure = failure_asked
+      failure.isNone and held.st_dev == named.st_dev and held.st_ino == named.st_ino
+
+
   proc isRenamed(path, path_second: string): bool =
     ## Put second file in place of old one in one step, and tell whether system did.
     when defined(windows):
@@ -436,7 +486,7 @@ when not defined(js):
       let handle = posix.open(cstring(folder), O_CLOEXEC or O_RDONLY)
       if handle < 0: return
       discard commit(handle)
-      discard posix.close(handle)
+      discard handle.closeOfSystem
 
 
   proc copyPiece(
@@ -491,32 +541,37 @@ when not defined(js):
     true
 
 
-  proc copyOver(save: var Save) =
-    ## Write second file over old one, which keeps its name, its owner and all else.
-    ##   Full disk refuses bytes past end of old file alone, so refusal leaves old file as it was.
-    ##     Disk that copies on write can refuse others too, and second file then stays.
-    ##   Two programs that copy over one file at once can mix their bytes, as with any write.
-    if save.path.isDevice:  # Pipe that took path meanwhile would hold program until it is read.
-      save.failure = some(OSErrorCode(NAME_TAKEN))
+  proc ask(failure: var Option[OSErrorCode], path: string) =
+    ## Ask system whether what stands at path can still be written, which rename would pass over.
+    ##   Pipe that took path meanwhile would hold program until somebody reads it.
+    if failure.isSome: return
+    if path.isDevice:
+      failure = some(OSErrorCode(NAME_TAKEN))
       return
-    var source, target: File
-    save.failure.heed(source.open(save.path_second, fmRead), FILES_MOST)
-    if save.failure.isSome: return
-    save.failure.heed(target.isOpenedOver(save.path), FILES_MOST)
-    var is_only = false  # Second file stays where it is only whole one.
-    if save.failure.isNone:
-      let is_changed = save.failure.isWrittenOver(source, target)
-      save.failure.close(target)
-      is_only = save.failure.isSome and is_changed
-    else: is_only = save.path.isFree(is_free_else = false)
-    if is_only: save.path_second = ""
-    discard fclose(source)
+    var old: File
+    failure.heed(old.isOpenedOver(path), FILES_MOST)
+    if not old.isNil: discard fclose(old)
+
+
+  proc isCopiedOver(failure: var Option[OSErrorCode]; source: File; path: string): bool =
+    ## Write second file over old one, which keeps its name, its owner and all else.
+    ##   Tell whether path holds other file than before, also where failure says that it is mixed.
+    ##   Full disk refuses bytes past end of old file alone, so refusal leaves old file as it was.
+    ##     Disk that copies on write can refuse others too.
+    ##   Two programs that copy over one file at once can mix their bytes, as with any write.
+    var target: File
+    failure.heed(target.isOpenedOver(path), FILES_MOST)
+    if failure.isSome: return false
+    result = failure.isWrittenOver(source, target)
+    failure.close(target)
 
 
   proc finish*(save: sink Save): Option[OSErrorCode] {.raises: [].} =
     ## Put file at its path, and give error of system where it does not stand there whole.
-    ##   Path then keeps what stood there, unless disk refused to write over bytes that it holds.
-    ##     Whole new file then stands beside old one, as `glazier_1.part` or next number.
+    ##   Path then keeps what stood there, unless disk refused to write over bytes that it holds,
+    ##       or somebody removed old file meanwhile.
+    ##     Whole new file then stays as `glazier_1.part` or next number, beside path, or among
+    ##         temporary files where folder of path takes no new file.
     ##   Save is gone afterwards, so build refuses `add` that follows in routine that owns save.
     save.checkBegun
     var save = save
@@ -527,25 +582,45 @@ when not defined(js):
       save.failure.close(save.file)
       return save.failure
 
-    # Rename second file onto path that is free, or onto plain file.
+    # See what stands at path now, and give second file to disk.
     #   System has each byte before rights are given, since write takes some of them away.
     save.failure.heed fflush(save.file) == 0
     let
       is_free = save.path.isFree(is_free_else = not save.is_old)
-      is_movable = is_free or save.isLikened
+      is_movable = save.failure.isNamed(save) and (is_free or save.isLikened)
     save.failure.settle(save.file)
-    save.failure.close(save.file)
+    let is_whole = save.failure.isNone
+    if not is_free: save.failure.ask(save.path)
+    elif not is_movable and is_whole: save.failure = some(OSErrorCode(NAME_TAKEN))
+
+    # Rename second file onto path that is free, or onto plain file.
+    #   It is closed first, for its last answer; other handle stays, since others can take its name.
+    var source: File
     if save.failure.isNone and is_movable:
-      var failure: Option[OSErrorCode]
-      failure.heed isRenamed(save.path, save.path_second)
-      if failure.isNone:
-        save.path_second = ""
-        save.path.folder.settleFolder
-        return failure
-      if is_free: save.failure = failure
+      when not defined(windows):
+        save.failure.heed(source.isOpenedAgain(save.file), FILES_MOST)
+      save.failure.close(save.file)
+      if save.failure.isNone:
+        var failure: Option[OSErrorCode]
+        failure.heed isRenamed(save.path, save.path_second)
+        if failure.isNone:
+          save.path_second = ""
+          save.path.folder.settleFolder
+        elif is_free: save.failure = failure
+        else:
+          when defined(windows): save.failure.heed(source.open(save.path_second, fmRead), FILES_MOST)
 
     # Copy it over anything else, and over file that system does not let rename replace.
-    if save.failure.isNone: save.copyOver
+    var is_changed = false
+    if save.failure.isNone and save.path_second.len > 0:
+      save.path_second.folder.settleFolder  # Disk has its name too, before old bytes go.
+      is_changed = save.failure.isCopiedOver(if source.isNil: save.file else: source, save.path)
+    if not source.isNil: discard fclose(source)
+
+    # Leave second file where it is only whole one.
+    if save.failure.isSome and is_whole and
+        (is_changed or (save.is_old and save.path.isFree(is_free_else = false))):
+      save.path_second = ""
     save.drop
     save.failure
 
