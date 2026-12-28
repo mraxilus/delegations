@@ -592,6 +592,14 @@ the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the prog
 folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
 program leaves the folder in the place of temporary files.
 
+- **The reader waits by time, and never on the pipe.** Valgrind writes each line alone, and each
+  write wakes a reader that waits on the pipe. So the reader sleeps 1 ms where a read gave little.
+  An inspection of 22.9 million instructions takes 7.7 s so, and 18.9 to 19.9 s with a reader that
+  waits on the pipe. That is three runs of each in turns, on 4 cores beside other work, 2026-12-28.
+  - Rejected: both ends on one core by `taskset`, and a larger pipe alone. In a trial of the pipe
+    by itself, they took 9.0 to 9.2 s and 8.1 to 8.9 s. A pipe with neither took 9.0 to
+    10.8 s, and one with the rest 4.1 to 5.6 s.
+  - Rejected: a file in place of the pipe, which holds 1 GB for 70 million lines of the trace.
 - `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
 - Any exit code gives the counts up to there, since a program can stop where its work is done.
 
@@ -599,8 +607,8 @@ program leaves the folder in the place of temporary files.
   caller.
 - Cost: the trace does not say which thread ran an instruction. So `whole` takes in what another
   thread did meanwhile, and `own` holds. A call on a second stack shows it, and the command warns.
-- Cost: valgrind writes a line for each instruction and each access. The command read 1.3 to 1.9
-  million instructions in a second, in two runs of one loop on 2026-12-25.
+- Cost: valgrind writes a line for each instruction and each access, so an inspection reads about 3
+  million instructions in a second.
 - Cost: a routine of C that `longjmp` leaves holds the work until the next call, as in C++.
 - Cost: `xorpd` on one float reads as an instruction on two, since its name says no more.
 - Cost: only x86-64 is read, since the names of its instructions tell their width.
