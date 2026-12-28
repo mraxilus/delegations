@@ -210,8 +210,8 @@ proc tallyCalls(host: JsObject, name: cstring): JsObject {.importjs:
         "const routine = host[key]; tally.found += 1; " &
         "host[key] = function (...given) { tally.calls += 1; " &
         "return routine.apply(this, given); }; } return tally; })(#, #)".}
-  ## Count calls of routine of host from now on, by its name; compiler closes name of routine of page
-  ##   by `_` and more.
+  ## Count calls of routine of host from now on, by its name.
+  ##   Compiler closes name of routine of page by `_` and more, so name opens it.
 
 proc refusal(): JsObject {.importjs: "(() => { throw new Error('storage is full'); })".}
   ## Give function that throws, as storage does where browser refuses write.
@@ -336,7 +336,7 @@ proc checkNotice(message: Option[Message]) =
 
 
 proc checkProblems(problems: openArray[(string, string)]) =
-  ## Check each field that problems name shows its text under itself, and each other field shows none.
+  ## Check each field that problems name shows its text under itself, and each other one shows none.
   ##   Form is one for all: line in colour of failure, field underlined in it, and mark on field.
   for k, id in FIELDS_FRONT:
     let
@@ -1416,7 +1416,7 @@ proc checkOtherPage() {.async.} =
 
 proc checkCosts() =
   ## Count what each act asks of index that storage keeps, since its size sets cost of page.
-  ##   Read of whole index took most of time of one tag typed (`PROVENANCE.md`, Profile of tag page).
+  ##   Read before each write takes most of time of one tag (`PROVENANCE.md`, Profile of tag page).
   ##   Counts are same on each machine, so each has no band (VII.12).
   let
     reads = tallyCalls(WINDOW, "readIndex")
