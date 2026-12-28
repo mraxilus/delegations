@@ -130,7 +130,9 @@ when not defined(js):
     ##   Work grows with size of frame, and packing with rows that changed; only zlib allocates.
     film.checkBegun
     checkPixels(pixels, film.width, film.height)
-    let units = (hold.inMicroseconds + 500) div 1000
+    let
+      hold_near = hold.clamp(DurationZero, initDuration(minutes = 2))  # Any time fits number so.
+      units = (hold_near.inMicroseconds + 500) div 1000
     doAssert units in HOLDS,
       "Frame must stand for `" & $HOLDS & "` ms; got `" & $hold & "`."
     if film.writer.failure.isSome: return
