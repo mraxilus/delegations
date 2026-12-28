@@ -5,7 +5,7 @@
 ##     It opens packets for picture and figures alone, and none of that reaches file.
 ##   Recording stays in memory until it is saved, and after that until next one starts.
 ##     Cost: page that is closed or that dies loses dance. Browser asks before it closes.
-##     Cost: four bands and four minutes take some 3 MB. Expected, and unmeasured with bands.
+##     Cost: four bands and four minutes take 2.3 MB, by what first real band took (2026-12-28).
 ##   Band that goes out of reach is linked again by itself, and then sends what it kept.
 ##     So stop waits for each band that still holds part of dance, or until person saves anyway.
 ##     Band also sends its last few packets again, which file keeps and reader drops.
