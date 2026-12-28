@@ -28,7 +28,7 @@ inputs:
     required: true
   seconds:
     description: Seconds after which run fails, as box that Windows shows waits for person.
-    # Slowest of 26 runs took 124 s beside three others, 2026-12-28.
+    # Slowest of 26 runs took 124 and 164 s in two trials, beside three others, 2026-12-28.
     default: '300'
 
 runs:

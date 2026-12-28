@@ -471,7 +471,8 @@ jobs:
     needs: [list-projects, build-windows]
     if: needs.list-projects.outputs.windows != '[]'
     runs-on: windows-latest
-    # Trial took 199 s for 26 runs, 2026-12-28. Were each to hang, they would take 35 min.
+    # Two trials took 199 and 228 s for 26 runs, 2026-12-28.
+    #   Were each run to hang, they would take 35 min.
     timeout-minutes: 45
     strategy:
       fail-fast: false
