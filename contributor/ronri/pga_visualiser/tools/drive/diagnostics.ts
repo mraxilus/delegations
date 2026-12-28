@@ -259,6 +259,8 @@ export async function drivePhaseSumsCoarse(page: Page): Promise<void> {
  *  first half, tree that never closed would pass.
  */
 export async function driveTree(page: Page): Promise<void> {
+  // Page asks once in each frame, so check before this one may have shut panel after last ask.
+  await waitUntil(page, () => !nimIsMeasuring(), null, FRAMES_STOP_MOST).catch(() => undefined);
   const shut = await page.evaluate(() => nimIsMeasuring());
   const was = await openDiagnostics(page);
 

@@ -1,6 +1,6 @@
 ## Save file whole, or put back what stood at its path.
 ##
-## Answer of every write is read, that of `fclose` among them.
+## Answer of every write is read, those of `fflush` and `fclose` among them.
 ##   `close` of standard library drops it, and last 4 KiB of file reach system only there.
 ##     So full disk lost small scene whole, and window said that it was saved.
 ## File is written over what stood there, whose bytes are held in memory until system has new ones.
@@ -55,10 +55,12 @@ proc openOver(before: StoodBefore; path: string; file: var File): bool =
   of Standing.Refused: false
 
 
+proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
+  ## Give system what is held of file, and answer zero where nothing of it was lost.
+
+
 proc cutHere(file: File): bool =
   ## End file where its last write ended, and tell whether system did.
-  proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
-    ## Give system what is held of file, and answer zero where nothing of it was lost.
   if fflush(file) != 0: return false
   when defined(windows):
     proc chsize(handle: FileHandle, count: int64): cint {.header: "<io.h>", importc: "_chsize_s".}
@@ -73,14 +75,15 @@ proc cutHere(file: File): bool =
 
 proc closeAnswered(file: File): bool =
   ## Close file, and tell whether system took each byte that was written to it.
+  ##   Last bytes are given before close, whose answer C library of Wine 9.0 drops on full disk.
   ##   Error that earlier write met is read too, since `write` of one letter drops its own.
-  ##     No test reaches that: C library of Linux keeps such error until `fclose`.
+  ##     No test reaches that one: C library of Linux keeps such error until `fclose`.
   proc ferror(file: File): cint {.header: "<stdio.h>", importc.}
     ## Read mark of C that write to file failed; zero where none did.
   proc fclose(file: File): cint {.header: "<stdio.h>", importc.}
     ## Close file of C, and answer zero where nothing of it was lost.
-  let has_failed = ferror(file) != 0
-  fclose(file) == 0 and not has_failed
+  let is_given = fflush(file) == 0 and ferror(file) == 0
+  fclose(file) == 0 and is_given
 
 
 proc putBack(before: StoodBefore, path: string) =
