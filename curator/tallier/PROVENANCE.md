@@ -240,6 +240,8 @@ routines that keep a stack would leave with their lock held, so the next thread 
 - **Sizes are cast, and their sums wrap.** A check that fails in such a routine raises in the
   program itself. A program that asks for more than `high(int)` bytes gets no block and no error,
   and one that counted got a `RangeDefect`.
+- **A trace gives back the last error of the system.** The kernel can refuse it pages, and a program
+  can copy between its own call and its read of `errno`.
 - **A child of `fork` opens the lock of the stacks.** Another thread can have closed it at that
   moment, and does not live in the child. Before, 12 of 600 children waited for good.
 - Verified by `test_counters.nim`, under four builds: each of the nine routines counts and does its
