@@ -23,11 +23,13 @@ import std/[jsffi, math, options]
 import pkg/tallier
 
 import ../src/works
+import ../src/works/posters
 import ./[
   browser,
   costs,
   panel,
   picks,
+  poster_page,
   shown,
   undo,
 ]
@@ -295,6 +297,7 @@ proc addRows() =
 
 proc main() =
   ## Open page on its first picture, and draw until person pauses it.
+  if servedPoster(): return  # Worker runs this script too, and has no page.
   STUDIO_PAGE.prepare
   DOCUMENT.documentElement.lang = cstring($LANGUAGE)
   for (id, width, height) in [("picture", SIDE, SIDE), ("chart", LEVELS_MAX, HEIGHT_CHART)]:
@@ -315,6 +318,7 @@ proc main() =
     ask())
   showPicks()
   prepareUndo(PICKED.now, restore)
+  preparePoster(proc (): Scene = STUDIO_PAGE.toScene(PICKED.work))
   if isMotionReduced(): pause(true)
   else: ask()
 

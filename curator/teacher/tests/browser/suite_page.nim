@@ -12,6 +12,7 @@
 ##   |           | cost of frame stays in view beside each fault                                |
 ##   |           | contrast of text and of figures is what WCAG 2.2 asks                        |
 ##   | `false`   | same, over page in false language: each shown word comes from table          |
+##   | `poster…` | poster of picture reaches person by link, by host of page, or by no button   |
 ##   | `measure` | no law: time of frame for each work and fault, on real clock                 |
 ##   |-----------|------------------------------------------------------------------------------|
 ##
@@ -30,6 +31,7 @@ import ../../src/works
 import ./[
   acts,
   contrast_page,
+  poster_page,
   report,
   undo_page,
 ]
@@ -851,6 +853,7 @@ proc runSuite(mode: string) =
     checkContrast()
     ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
+  of "poster", "poster_host", "poster_none": discard checkPoster(mode); return
   of "measure":
     measure()
     return  # Run ends once its last figure came.
@@ -865,6 +868,7 @@ proc main() =
   initReporter()
   if mode != "measure": holdClock()
   if mode == "still": askLessMotion()
+  if mode.startsWith("poster"): holdFiles(mode)
   WINDOW.addEventListener(cstring("load"), proc (event: JsObject) = runSuite(mode))
 
 

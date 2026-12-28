@@ -49,6 +49,7 @@ type  #  Define words of page by message and language.
     # Acts of person.
     NameTurn, NamePause, NamePlay
     NameUndo, NameRedo
+    NamePoster, LinePosterDrawn, LinePosterFailed
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -182,6 +183,9 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.NamePlay: [Language.English: "Play"],
     Message.NameUndo: [Language.English: "Undo"],
     Message.NameRedo: [Language.English: "Redo"],
+    Message.NamePoster: [Language.English: "Save large picture"],
+    Message.LinePosterDrawn: [Language.English: "The page draws the large picture now."],
+    Message.LinePosterFailed: [Language.English: "This browser cannot save the large picture."],
     Message.HeadCensus: [Language.English: "Brightness of the picture"],
     Message.LineCensus: [
       Language.English: "How many cells have each brightness, from dark to bright, on a log scale."
@@ -303,6 +307,25 @@ func millisecondsShown*(language: Language, milliseconds: float): string =
   ## Say time in milliseconds.
   case language
   of Language.English: dressed(&"{language.numberShown(milliseconds)}{SPACE_UNIT}ms", IS_FALSE)
+
+
+func imageShown*(language: Language, side: int): string =
+  ## Say what square picture file holds: its format, and pixels along its sides.
+  case language
+  of Language.English:
+    let counted = language.countShown(side)
+    dressed(&"PNG of {counted} by {counted} pixels", IS_FALSE)
+
+
+func fileShown*(language: Language, name: Message): string =
+  ## Name picture file that person saves, after what it shows.
+  name.words(language) & ".png"
+
+
+func givenShown*(language: Language, file: string): string =
+  ## Say that browser took file, which is as far as page can see it go.
+  case language
+  of Language.English: dressed(&"Your browser has {file}.", IS_FALSE)
 
 
 func budgetShown*(language: Language, budget: float): string =
