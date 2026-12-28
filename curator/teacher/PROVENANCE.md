@@ -33,16 +33,27 @@ The name is that of a person who shows others how, as each project under `curato
 **A project copies this one whole, and then deletes each part that it does not need.** `README.md`
 names the files of each part, and the words that mark its lines in other files. Verified by
 `test_parts.nim`, which reads those names. For each part, it does in a copy what `README.md` says,
-and then lets the compiler check each program that is left.
+and then holds six rules:
+
+1. The compiler takes each program that is left, and each module that is left serves one of them.
+2. Each word marks a line, so the list holds no useless one.
+3. No line names a file that is gone.
+4. No comment is cut in the middle of its sentence, and no routine loses its doc.
+5. Each path of `nim.cfg` leads to a module, and the lock stands only where a package is required.
+6. The list of system packages keeps the ones that every rest needs.
+
+Eight errors were planted one at a time in that list and in the code, and the test names each one.
+Three parts were left out by hand as `README.md` says, and the test passed in what was left.
+Verified by hand, 2026-12-28.
 
 - **So each use of a part in a shared file stands on a line of its own.** Therefore the import list
   of `app/terminal.nim` takes one module to a line.
 - Rejected: a build flag for each part. The code of a part that is out would then stay in the copy,
   and a reader would learn it for nothing.
 - Rejected: fences around the lines of a part, which add a comment for each use.
-- **Cost:** the test compiles the rest, and runs none of it. A dead line that still compiles passes
-  too, as a search path in `nim.cfg` that nobody uses.
-- **Cost:** the test takes 41 s for six parts, on the machine of Figures. Verified by hand, once,
+- **Cost:** the test compiles the rest, and runs none of it. A dead option passes, as `--form` where
+  Refusals is out, and `README.md` says so.
+- **Cost:** the test takes 39 to 54 s for six parts, on the machine of Figures. Verified by hand,
   2026-12-28.
 
 ## Representation
@@ -289,7 +300,9 @@ revision, since a frame costs the same in each colour. Verified by `test_picks.n
 **Undo keeps whole picks, and no differences.** One step takes 5 numbers. The ring holds 64 steps,
 and its oldest one goes first. Verified by `test_timeline.nim`, against a plain list of all steps.
 
-- **A drag of the slider is one step**, which the page takes as the person lets go.
+- **An act at the slider is one step**, whatever it takes: a drag, or a key that a person holds. The
+  page takes the step as the act ends. An undo in the middle of a drag takes the drag back alone.
+- **Each press of an arrow key is a step,** so 64 of them push the oldest pick out of the ring.
 - **Pause, the scale of the curve and the open census are no picks**, so undo leaves them.
 - **The keys are Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y**, and Command stands for Ctrl on a Mac.
 - **A button with no step to go to keeps its place and its focus.** It says so by `aria-disabled`.
@@ -299,8 +312,9 @@ and its oldest one goes first. Verified by `test_timeline.nim`, against a plain 
   builds a default value at each call ([the finding][lent]). The panel showed it as a new array.
 
 Verified by the suite of the page, over 40 random picks. It holds the state after each undo and
-each redo, the colours on the canvas, the figures, the keys and the focus. Nine errors were planted
-one at a time, and each one fails a suite. Verified by hand, 2026-12-28.
+each redo, the colours on the canvas, the figures, the keys and the focus. It undoes in the middle
+of a drag, and after a key that goes on 70 times. Thirteen errors were planted one at a time, and
+each one fails a suite. Verified by hand, 2026-12-28.
 
 ## Poster
 
@@ -323,10 +337,13 @@ the cores. `src/works/posters.nim` holds the poster for both.
 **The file reaches a person by one of two routes.** A page that stands alone in a browser clicks a
 link with `download`. The frame of claude.ai refuses such a link, and offers `downloads` of its
 host instead. The page asks for that as it opens. Where the host refuses it, the page shows no
-button, since the button could give nothing.
+button, since the button could give nothing. It refuses it for each page that does not declare the
+capability `downloads` (`README.md`, Published pages), and for a visitor from outside.
 
-- **The line under the acts says what came of it:** the name of the file, or that the browser cannot
-  save it. A person who declines the file of the host reads the first line again.
+- **The line under the acts says where the save stands.** The page draws, the host waits for a yes,
+  or the browser has the file. The line also says that the browser cannot save it. A person who
+  declines reads the first line again.
+- **The button takes one save at a time,** until the person answered the host.
 - **Cost:** the link gives no sign of a download that failed. So the line says that the browser has
   the file, and no more.
 - **Unverified:** the real host. The suite stands in for it, by the text of its contract, read on
@@ -349,9 +366,10 @@ presses came late, after 33.4 ms. Verified by hand in Chromium 153, 2026-12-28.
 The two right columns are the lowest and the highest of nine runs of the whole program. That holds
 the first picture and the file too, which one core does in each case.
 
-Verified by `test_posters.nim`, `test_poster_terminal.nim` and the suite of the page in its three
-modes `poster…`. Nineteen errors were planted one at a time, and each one fails a suite. Verified by
-hand, 2026-12-28.
+Verified by `test_posters.nim`, `test_poster_terminal.nim` and the suite of the page in its four
+modes `poster…`. That suite plants a browser that refuses the `Worker`, a script that throws, and an
+encoder that fails. It also plants a host that waits, throws or refuses. Twenty-nine errors were
+planted one at a time in the code, and each one fails a suite. Verified by hand, 2026-12-28.
 
 ## Panel
 
@@ -455,15 +473,20 @@ ratio is enough. Each cited sentence was read at <https://www.w3.org/TR/WCAG22/>
 
 **The page is held to it as Chromium shows it.** The suite of the page reads the computed colour of
 each shown text, and of the ground behind it. It does so for each picture, while the page plays and
-while it stands still. Each text meets 7:1, the level AAA of 1.4.6. Each curve and each piece of a
-bar meets 3:1, as 1.4.11 asks.
+while it stands still. Each text meets 7:1, the level AAA of 1.4.6.
 
-- **Two things are not held to 3:1**, since text says what each one is. The piece `Wait` is the rest
-  of its bar, drawn as a ring in the colour of a line. The border of a control has that colour too.
-- **Cost:** a colour that shows only under a pointer is not read.
+**Each figure and each fill of a control meets 3:1**, as 1.4.11 asks. Figures are the curves, the
+swatches that name them, the pieces of the bars and the dots of the list. Controls are the radios
+and the slider. Nothing around them may be faint, by opacity or by a filter.
 
-Verified by `test_contrast.nim`, in C and as a script, and by the suite of the page. Six errors of
-colour were planted one at a time in the page, and each one fails that suite. Verified by hand,
+- **Two things are not held to 3:1**, since text says what each one is. The piece `Wait` and its dot
+  are rings in the colour of a line. The border of a control has that colour too.
+- **Four things are not read.** They are a colour that shows only under a pointer, the ring of the
+  focus, and the lines of the marks. The fourth is the look of a button while a person presses it.
+  The button of the scale is the exception, and the suite reads it both ways.
+
+Verified by `test_contrast.nim`, in C and as a script, and by the suite of the page. Eighteen errors
+of colour were planted one at a time in the page, and each one fails that suite. Verified by hand,
 2026-12-28.
 
 ## Options
@@ -482,13 +505,19 @@ gets one line for each finding. `--form` forces either one (STYLE.md §3).
   value, and nobody could then tell which of both was wrong.
 - **A wrong value changes nothing.** So a refused `--picture:yes` leaves a `--picture` before it as
   it was.
-- **A finding names the option that the person most likely meant.** It takes the nearest name, where
-  at most half of the letters differ. Of two names that are equally near, it takes the first.
+- **A finding names the argument that the person most likely meant.** It takes a name that the
+  letters open, as `-h` for `--help`. Else it takes the nearest name, where at most two letters
+  differ, and at most half of them. Of two names that are equally near, it takes the first. A value
+  that fits the option stays, so `--wrok:lace` leads to `--work:lace`.
+- **The last line names each refused argument in one sentence.** So a project that leaves the
+  findings out still says what was wrong.
 - Rejected: the usage alone, which leaves the person to find the wrong argument.
 - The page needs no findings, since each of its controls offers right values alone.
 
 Verified by `test_options.nim` and `test_refusals.nim`, over 2,000 random command lines each. The
-last test of `test_refusals.nim` runs the terminal program itself.
+last test of `test_refusals.nim` runs the terminal program itself. One line for each reason stands
+there in full, so no part of a finding can change unseen. Eleven errors were planted one at a time,
+and each one fails a suite. Verified by hand, 2026-12-28.
 
 ## Tallier
 
