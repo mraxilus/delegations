@@ -370,8 +370,8 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
       ##   Refusing keeps camera working.
       ##     Press on empty space becomes orbit because `beginDrag` fails when nothing is hovered.
       ##     Sky is hovered everywhere.
-    count_hover_rivals*: int  ## Count how many objects of hovered object's rank were in reach.
-      ##   `picking.PickReport.count_rivals`; one where hover is unambiguous, zero where nothing
+    count_hover_rivals*: int  ## Bound how many objects of hovered object's rank were in reach.
+      ##   `picking.PickReport.count_rivals_most`; one where hover is unambiguous, zero where nothing
       ##     is hovered.
       ##   Touch reads it through `isConstructibleByTouch`.
     index_focus*: Option[int]  ## Name object keyboard stands on.
@@ -948,7 +948,7 @@ proc updateHover*(
       placed,
     )
     interaction.index_hover = report.handle
-    interaction.count_hover_rivals = report.count_rivals
+    interaction.count_hover_rivals = report.count_rivals_most
     interaction.depth_pointer = none(float)
     if report.handle.isSome:
       let found = positionUnderPointerOn(
