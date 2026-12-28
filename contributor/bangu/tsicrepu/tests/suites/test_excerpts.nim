@@ -20,8 +20,9 @@ const  #  Fix speech that laws are held over.
   SEED = 1837  ## Fix seed of each corpus.
   CASES = SAMPLES div 10  ## Count excerpts of each law, each of which holds some 20,000 samples.
   RATES_HEARD = [16_000, 44_100, 48_000]  ## List rates of recording, and of microphones.
-  SECONDS_LATE = [30, 44, 45, 134, 135, 3_600, 10_000]
-    ## List lengths of speech before syllable; 10,000 s at 48,000 is most that 32 bits can count.
+  SECONDS_LATE = [30, 44, 45, 134, 135, 3_600, 44_000]
+    ## List lengths of speech before syllable; page counts samples in 32 bits (`Wave`), so speech at
+    ##   48,000 can last 44,739 s there.
   NEAR = 1e-6  ## Fix how far sample of 32 bits may lie from its law.
 
 static: doAssert CASES > 10, "Each law should hold over some cases; got `" & $CASES & "`."
