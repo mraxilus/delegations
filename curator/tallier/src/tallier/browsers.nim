@@ -1,6 +1,7 @@
 ## Run script in page of Chromium, and count what each call of marked routine did there.
 ##   Marked routine stops page before and after its work (`probes.nim`).
-##     Stopped page runs nothing, so counts read there hold that work alone.
+##     Stopped page runs no script, so counts read there hold that work alone.
+##     Cost: browser still takes in page that call opens inside page, and its counts move by that.
 ##     Rejected: counts read between two commands, since frame of page can run between them.
 ##   Browser takes commands by pipe, as JSON that its protocol asks for.
 ##     So no server, no port and no package of Node stands between, and drive of any kind can call.
@@ -19,6 +20,7 @@
 ##     Over 153 calls, 59 of them differed between two browsers, by 48 bytes and by 136 kB at most.
 ##   Page has settled before first count: each file that it asked for came, and its messages went.
 ##     So script that page adds as it loads counts in each browser, and not in some.
+##     Cost: nobody waits for work that browser does beside page, as for database or worker.
 ##   Error that leaves less to count stops guard, since fall of counts is no finding.
 ##     Script or style that did not come is one, and so is page that goes elsewhere.
 ##   Cost: promise, message, observer, worker and frame inside page run outside any call.
@@ -310,7 +312,7 @@ proc close(client: var Client) =
       bytes {.noinit.}: array[4_096, char]
     while poll(addr waiting, 1, MS_CLOSING) > 0 and
         read(client.answers, addr bytes[0], bytes.len) > 0: discard
-  except IOError: discard  # It ended before.
+  except IOError: discard  # It ended before; no test reaches this, as pipe holds small command.
   client.process.terminate
   discard client.process.waitForExit
   client.process.close
@@ -447,16 +449,17 @@ proc readMetrics(client: var Client): Metrics =
     else: discard
 
 
-proc readCall(client: var Client, places: var Table[string, seq[int]], clock: string): CallPage =
+proc readCall(client: var Client, places: var Table[string, seq[int]]): CallPage =
   ## Read what engine counted since last read, and set its counts back to 0.
-  ##   Script of clock counts nowhere, since page has it from tallier alone.
   ##   Engine gives words no name, so text of each script is read once, for places of its words.
+  ##   Script of clock counts nowhere, since page has it from tallier alone.
+  ##     Each page inside page has one too, so its text tells it apart.
   for script in client.ask("Profiler.takePreciseCoverage")["result"]:
     let id = script["scriptId"].getStr
-    if id == clock: continue
     if id notin places:
-      places[id] = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"]
-        .getStr.placesWords
+      let text = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"].getStr
+      places[id] = if text == SCRIPT_CLOCK: @[] else: text.placesWords
+    if places[id].len == 0: continue
     var stretches: seq[Stretch]
     for function in script["functions"]:
       let calls = function["ranges"][0]["count"].getInt
@@ -509,7 +512,7 @@ proc follow(client: var Client, number: int, run: var RunPage) =
     else:
       let symbol = entered.pop
       if entered.len == 0:
-        var call = client.readCall(places, frames[0]["location"]["scriptId"].getStr)
+        var call = client.readCall(places)
         let after = client.readMetrics
         call.symbol = symbol
         call.nodes = after.nodes - before.nodes

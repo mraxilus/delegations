@@ -92,13 +92,9 @@ proc compileScript(program, flags: string): string =
   readFile(path)
 
 
-proc takeBaselinePage*(program: string, host: Host, flags = FLAGS_DEFAULT): BaselinePage =
-  ## Count each routine that is marked `{.apart.}` in page, and name build that gave counts.
-  ##   Raises where guard would hold less than its reader thinks: no mark, marked routine that never
-  ##       ran or that ran inside other one, and page or program that failed.
-  let
-    script = program.compileScript(flags)
-    ran = script.runInPage(host)
+proc count(script, program, flags: string, host: Host): BaselinePage =
+  ## Run script of program once in page of fresh browser, and count each marked routine of it.
+  let ran = script.runInPage(host)
   if ran.failures.len > 0:
     raise newException(ValueError, "Page and program must raise nothing; got `" &
       ran.failures.join("`, then `") & "`.")
@@ -124,12 +120,40 @@ proc takeBaselinePage*(program: string, host: Host, flags = FLAGS_DEFAULT): Base
       program & "`.")
 
 
+proc requireSteady(once, again: BaselinePage) =
+  ## Raise where two fresh browsers counted one script apart.
+  for index, cost in once.costs:
+    for count, value in cost.counts:
+      let other = again.costs[index].counts[count]
+      if other != value:
+        raise newException(ValueError, "Page must count same in each fresh browser; got `" &
+          $value & "`, then `" & $other & "`, for " & $count & " of `" & cost.name & "`.")
+
+
+proc takeBaselinePage*(program: string, host: Host, flags = FLAGS_DEFAULT): BaselinePage =
+  ## Count each routine that is marked `{.apart.}` in page, and name build that gave counts.
+  ##   Raises where guard would hold less than its reader thinks: no mark, marked routine that never
+  ##       ran or that ran inside other one, and page or program that failed.
+  ##   Counts twice, each time in fresh browser, and raises where both differ.
+  ##     Cost: count that moves in one browser of six passes so seven times in ten.
+  let script = program.compileScript(flags)
+  result = script.count(program, flags, host)
+  requireSteady(result, script.count(program, flags, host))
+
+
 
 #[ Comparison ]#
 
 proc guardPage*(program: string, host: Host, baseline: BaselinePage): VerdictPage =
   ## Count program again in page, with flags of baseline, and tell what moved.
-  compare(baseline, takeBaselinePage(program, host, baseline.flags))
+  ##   Counts twice only where something moved, and raises where both differ, since page then moves
+  ##       by itself, and no change of it made it dearer.
+  let
+    script = program.compileScript(baseline.flags)
+    counted = script.count(program, baseline.flags, host)
+  result = compare(baseline, counted)
+  if result.dearer.len + result.cheaper.len > 0:
+    requireSteady(counted, script.count(program, baseline.flags, host))
 
 
 func toModule*(baseline: BaselinePage, program: string): string =
