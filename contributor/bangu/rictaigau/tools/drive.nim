@@ -64,7 +64,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
-from std/posix import EINTR, Pid, SIGKILL, errno, kill, waitpid
+from std/posix import EINTR, F_SETFL, O_NONBLOCK, Pid, SIGKILL, errno, fcntl, kill, read, waitpid
 
 
 type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
@@ -169,6 +169,15 @@ proc serve(
     except OSError: return
 
 
+proc drained(handle: FileHandle) =
+  ## tcidu gi'e vimcu ro se ciska poi denpa ne'i le tubnu po'u `handle`
+  ##   .i ki'u bo da'i pa tubnu poi mulno cu denpa ro nu cpedu pe lo papri poi cnino
+  ##   .i `Chromium` cu ciska lo notci be ro nu lo papri cu merli lo se mipri
+  ##   .i ti denpa no da ki'u lo nu `O_NONBLOCK` cu jitro le tubnu to `runPage` toi
+  var bytes: array[4096, char]
+  while read(handle, addr bytes, bytes.len) > 0: discard
+
+
 proc endGroup(process: Process) =
   ## catra ro pruce pe le girzu poi `Chromium` jatna ke'a ku'o gi'e cpacu lo fanmo be ro le pruce ba
   ##     lo nu catra
@@ -209,8 +218,11 @@ proc runPage*(
       options = {poStdErrToStdOut, poDaemon},
     )
     start = now()
+  if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
   asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running: poll(20)
+  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+    poll(20)
+    process.outputHandle.drained
   process.endGroup()
   server.close()
   removeDir(profile)
