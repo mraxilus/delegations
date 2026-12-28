@@ -45,13 +45,21 @@ in that order.
 `src/contrast.nim` tells how far two colours stand apart for the eye. It is the example of a project
 that replicates an authority, here the contrast ratio of
 [WCAG 2.2](https://www.w3.org/TR/WCAG22/). Its header maps each name to the text of the authority,
-and `tests/test_contrast.nim` cites that text at each check.
+and `tests/test_contrast.nim` cites the sentence that each check holds. For the weight of bold, it
+cites CSS, since WCAG gives none.
 
 ## Parts, and how to leave one out
 
-A project copies this one, and then deletes each part that it does not need. Delete the files of the
-part, and then each line of a Nim, nimble or `cfg` file that holds one of its words. The rest then
-compiles, and `tests/test_parts.nim` holds that for each part.
+A project copies this one, and then deletes each part that it does not need:
+
+1. Delete the files of the part.
+2. Delete each line of a Nim, nimble or `cfg` file that holds one of its words, in capitals or not.
+3. Delete its section here. In the other sections, delete each path that is gone and each word that
+   marks no line now. A section with no path left goes too. The test below reads this list.
+4. Cut the part from `PROVENANCE.md`, and run `atlas pin atlas.lock` where the nimble file changed.
+
+The rest then compiles, and holds nothing that served the part alone. `tests/test_parts.nim` holds
+that for each part, by steps 1 and 2 of this list.
 
 ### Works
 
@@ -64,7 +72,8 @@ compiles, and `tests/test_parts.nim` holds that for each part.
 
 ### Refusals
 
-- **It shows** a finding for each wrong option, with its place and what to write.
+- **It shows** a finding for each wrong option, with its place and what to write. Without this part,
+  one line names each wrong option, and the option `--form` does nothing.
 - **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
 - **Words:** `refusals,`, `refusals.write`, `crier`.
 
@@ -86,8 +95,8 @@ compiles, and `tests/test_parts.nim` holds that for each part.
 
 ### Contrast
 
-- **It shows** a module that implements an authority, WCAG 2.2, and a suite that cites it at each
-  check. The page is held to it in Chromium.
+- **It shows** a module that implements an authority, WCAG 2.2, and a suite that cites the
+  sentence of each check. The page is held to it in Chromium.
 - **Files:** `src/contrast.nim`, `tests/browser/contrast_page.nim`, `tests/test_contrast.nim`.
 - **Words:** `contrast`.
 
@@ -135,6 +144,10 @@ system` lists the other packages. The tests run as a matrix over `-d:teacher.mod
 page and the program.
 
 ## Published pages
+
+A page on claude.ai starts no download of its own. So declare the capability `downloads` for the
+page, and then publish it. Without that, and for a visitor from outside, the page shows no button to
+save the large picture.
 
 | Built file, under `build/` | Page |
 | --- | --- |

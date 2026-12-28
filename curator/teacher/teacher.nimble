@@ -1,9 +1,10 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 #   Tallier measures each stage of works, for page, terminal and suites (`app/`, `tests/`).
-#     So it is package here, at commit that `atlas.lock` holds.
-#     Requirement reads no folder, so `atlas.config` names repository and folder it lives in.
-#     Clone of it holds crier too, which prints findings of terminal, so `nim.cfg` names both.
-#     It holds knoller too, whose pool of threads draws poster of terminal.
+#     Tallier is package here, at commit that `atlas.lock` holds.
+#     Requirement reads no folder, so `atlas.config` names repository and folder of tallier.
+#     Clone of tallier holds crier too, which prints findings of terminal.
+#     Clone of tallier holds knoller too, whose pool of threads draws poster of terminal.
+#     So `nim.cfg` names folder of each project that clone of tallier serves.
 #   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.
 
 version = "0.3.5"

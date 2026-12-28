@@ -39,7 +39,7 @@ func revision*(picked: Picked): int = picked.count_changes
 
 
 func put*(picked: var Picked, picks: Picks) =
-  ## Put picks in place of those before; each act, undo, redo and load passes here.
+  ## Put picks in place of those before; each act and each restore passes here.
   if picks.work != picked.picks.work or picks.form != picked.picks.form: inc picked.count_changes
   picked.picks = picks
 

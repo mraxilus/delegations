@@ -35,14 +35,15 @@ const  #  Fix usage, options of builds, and system packages.
   SYSTEM = [
     ("binutils", "`objdump` and `readelf`, by which inspection of tallier reads program"),
     ("coreutils", "`sha256sum`, which build of page names its output with"),
-    ("gcc", "compiles each program, and inspection reads its machine code"),
+    ("gcc", "compiles each program"),
     ("libbrotli1", "`koch drive` reads `woff2` font face of page through it"),
-    ("nodejs", "runs suite of works as script, and counts its calls for inspection"),
+    ("nodejs", "runs each suite that is compiled as script"),
     ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
     ("util-linux", "`setpriv`, which stops inspected program once its reader dies"),
     ("valgrind", "`lackey`, under which inspection counts what each routine ran"),
   ]
     ## Hold packages that verbs and suites need, each with reason (Article II.8).
+    ##   Inspection reads machine code of `gcc` too, and counts calls of script in `nodejs`.
     ##   `system` prints names alone.
 
 
