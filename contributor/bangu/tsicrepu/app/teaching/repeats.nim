@@ -12,7 +12,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/sequtils
+import std/[math, sequtils]
 
 import ../../src/tsicrepu
 import ../../src/tsicrepu/hearing {.all.}
@@ -32,6 +32,10 @@ type  #  Define reading without its worse repeats.
   Repeat* = object  ## Define words that were cut, since they were said again.
     words*: Slice[int]
     time*, time_kept*: int  ## Give millisecond of cut words, and of those that stay in place.
+    weight*: float
+      ## Say how much better words that stay fit text, as natural logarithm (`weigh`).
+      ##   It is 0 or less where cut ones were as good, and later ones won as speaker chose them.
+      ##   Word that speaker broke off is worse than any whole one, i.e. by `Inf`.
 
   Reading* = object  ## Define reading as model heard it, without what was cut.
     wave*: Wave
@@ -45,6 +49,8 @@ type  #  Define reading without its worse repeats.
 func weigh(scores: Scores; pass: Pass; said: openArray[Said]; word: Slice[int]): float =
   ## Say how far word of pass stands from text, as natural logarithm.
   ##   Each sound counts at its clearest frame, and each sound that text lacks inside word too.
+  ##   Word that speaker broke off there stands farthest of all.
+  if word.b >= pass.first + pass.places.len: return Inf
   for at in word:
     var best = -Inf
     for frame in pass.places[at-pass.first]: best = max(best, scores[frame][said[at].reading])
@@ -158,7 +164,13 @@ func keepBest*(scores: Scores; said: openArray[Said]):
       else: runs.add i..i
     for run in runs:
       result.repeats.add Repeat(
-        words: run, time: time(p, run.a), time_kept: time(chosen[run.a], run.a))
+        words: run,
+        time: time(p, run.a),
+        time_kept: time(chosen[run.a], run.a),
+        weight: run.mapIt(
+          scores.weigh(pass, said, words[it]) - scores.weigh(passes[chosen[it]], said, words[it])
+        ).sum
+      )
 
 
 proc take(reading: var Reading; wave: Wave; hear: Hear) =

@@ -60,11 +60,13 @@ func isWhole(said: seq[Said]; word: int; slips: seq[Slip]): bool =
 
 
 func spellRepeats*(reading: Reading): string =
-  ## Name words that were cut out of reading, since they are better at other time of it.
+  ## Name words that were cut out of reading, since speaker said them at other time of it too.
   let words = PASSAGE[reading.span].text.words
   for repeat in reading.repeats:
-    result.add &"  {repeat.time.spellTime}  `{words[repeat.words].join(\" \")}` is cut, since it " &
-      &"is better at {repeat.time_kept.spellTime}.\n"
+    let reason =
+      if repeat.weight > 0: "since it is better at " & repeat.time_kept.spellTime
+      else: "though it was as good as at " & repeat.time_kept.spellTime
+    result.add &"  {repeat.time.spellTime}  `{words[repeat.words].join(\" \")}` is cut, {reason}.\n"
 
 
 func toReport*(splices: openArray[Splice]; span: Slice[int]): string =

@@ -103,8 +103,9 @@ suite "Internal: Reports":
     spoken.delete(spoken.find("stodi", 3))
     let
       first = spoken.find("jboce'u")
-      again = spoken[first..<first+7]
-    spoken.insert(again, first)
+    var wrong = spoken[first..<first+7]
+    wrong[4].reading = Phone(role: Role.Plain, sound: Sound.I).reading  # Speaker said `jboci'u`.
+    spoken.insert(wrong, first)
     let
       (speech, report) = spoken.judge
       sidbo = speech.spellTime(spoken.find("sidbo"))
@@ -124,6 +125,15 @@ suite "Internal: Reports":
     check lines[10] == &"  {xagmau}  `xagmau`: stress was heard as `xag,MAU`, in place of `XAG,mau`"
     check lines[11] == "2 of 3 parts to read again."
     check lines[12] == "The stress fell on another vowel in 3 of 13 long words."
+
+
+  test "Word that was right both times is cut as speaker chose, and report says so":
+    var spoken = speakPassage()
+    let first = spoken.find("jboce'u")
+    spoken.insert(spoken[first..<first+7], first)
+    let (speech, report) = spoken.judge
+    check report.splitLines[2] == &"  {speech.spellTime(first)}  `jboce'u` is cut, though it was " &
+      &"as good as at {speech.spellTime(first + 7)}."
 
 
   test "Word that lacks vowel names no stress, since its frames are of other sound":
