@@ -269,7 +269,7 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
 - **A program reads the same figures from `inspect` of `tallier/inspections`**, as data. `Build`
   names the compilers, the flags, the tracer and the commit, so compare no counts of two builds.
 - **Count to find a cause, then time the change.** Fewer instructions are no promise of less time.
-- **Keep the program short.** The command reads 1 to 2 million instructions in a second.
+- **Keep the program short.** The command reads about 3 million instructions in a second.
 - **With threads, trust the row `itself` alone.** The trace does not say which thread ran an
   instruction, and the command warns of it.
 

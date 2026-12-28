@@ -600,6 +600,7 @@ program leaves the folder in the place of temporary files.
     by itself, they took 9.0 to 9.2 s and 8.1 to 8.9 s. A pipe with neither took 9.0 to
     10.8 s, and one with the rest 4.1 to 5.6 s.
   - Rejected: a file in place of the pipe, which holds 1 GB for 70 million lines of the trace.
+  - Cost: no test holds the rest, since only its time would show it, and no count.
 - `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
 - Any exit code gives the counts up to there, since a program can stop where its work is done.
 
