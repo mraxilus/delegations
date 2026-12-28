@@ -704,43 +704,68 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    ```md
    | Page | State | What it shows |
    | --- | --- | --- |
-   | [Dance Ontology](https://claude.ai/artifact/abc) | home | couple dances as states and moves |
-   | [Explorer](https://claude.ai/artifact/def) | tool | every move, from any hold |
+   | [Dance Ontology][home] ![][home.svg] | home | couple dances as states and moves |
+   | [Explorer][explorer] ![][explorer.svg] | tool | every move, from any hold |
+
+   [home]: https://claude.ai/artifact/abc
+   [home.svg]: pages/pictures/home.svg
+   [explorer]: https://claude.ai/artifact/def
+   [explorer.svg]: pages/pictures/explorer.svg
    ```
 
-   - The first cell opens with a plain link, whose text is the title of the page. The second gives
-     its state or one figure, and the third says in one line what it shows. Each further column is
-     yours, as the file that is built.
+   - The first cell opens with a plain link, whose text is the title of the page. Its picture stands
+     after the link (step 2). The second cell gives its state or one figure.
+   - The third cell says in one line what the page is, or why it exists. It is the text of its card.
+     Each further column is yours, as the file that is built.
    - The title of the first row is the name of the project. Its third cell says what the project is.
-     Both stand on the page of the repository, so write them for a reader who does not know it.
+     The page of the repository shows that text under the name of the folder. So write it for a
+     reader who does not know the project.
    - A project of one page has one row, and that page is its home. koch builds none for it, so the
      title of the row opens with the name of the project.
    - koch reads no word of the table, so write it in the language of your records.
-2. **Commit the table, then build the home page, and publish it.** At the repository root,
+2. **Draw one picture for each page,** as `pages/pictures/<page>.svg`. All share one look, so that
+   the cards read as one set:
+   - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
+     the domain below. It stays the same in light and in dark.
+   - It takes the five colours of its domain, and few others.
+   - It draws a detail of the work itself, as a recorded pose or a real tree, in a few large shapes.
+     A cut of the whole page does not read at the size of a card.
+   - It holds no text, since a card stands beside its name and its text.
+
+   | Domain | Ground | Deep | Middle | Light | Accent |
+   | --- | --- | --- | --- | --- | --- |
+   | abstand | `#1d5660` | `#123d45` | `#5fa3ab` | `#e8f4f3` | `#f08a6c` |
+   | bangu | `#1f5243` | `#163c31` | `#5c9a7d` | `#edf3e1` | `#f2b84f` |
+   | common | `#b27424` | `#8a5615` | `#dcab5c` | `#fdf4de` | `#5a2a1c` |
+   | ronri | `#22427c` | `#17305d` | `#7b9fd9` | `#eaf0fb` | `#ffa566` |
+   | sincopa | `#a23b43` | `#7b2832` | `#dc8a80` | `#fdf0e8` | `#f7c96b` |
+   | curator | `#4d3d68` | `#382b4e` | `#a08cc0` | `#f3eef9` | `#84d6c6` |
+3. **Commit the table, then build the home page, and publish it.** At the repository root,
    `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
    publishes reads it there. Publish it, and each later time to the same address. The first time,
    any address of that form serves in the first row. Publish, then write the address that you get.
-3. **Open each other page with a link to the home page,** whose text is the title of the home page.
+4. **Open each other page with a link to the home page,** whose text is the title of the home page.
    One line serves: `<nav><a href="<address>">Dance Ontology</a></nav>`. The home page itself links
    the page of the repository.
-4. **Give a page that the repository must not name in a file outside it.** A page made from film is
-   one. The file holds rows of the same form, and `nim r koch build-home <project> <file>` adds
-   them. Then no title and no link of such a page stands on GitHub.
-5. **Build a home page of your own where it shows live figures,** as
+5. **Give a page that the repository must not name in a file outside it.** A page made from film is
+   one. The file holds rows of the same form, with each picture beside it. `nim r koch build-home
+   <project> <file>` adds them. Then no title and no link of such a page stands on GitHub.
+6. **Build a home page of your own where it shows live figures,** as
    `contributor/ronri/pga_benchmark` does. The table then still names each page.
-6. **Commit, build and publish again when the table changes.** The last line of the page names the
+7. **Commit, build and publish again when the table changes.** The last line of the page names the
    commit that is checked out, so a table with no commit yet gives it the wrong one.
-7. **Delete a page that nobody needs,** once a record on `main` or an issue holds what is useful of
+8. **Delete a page that nobody needs,** once a record on `main` or an issue holds what is useful of
    it. Nothing brings a deleted page back. So ask first about a page that the Architect pinned, and
    about one that waits on an answer. Never delete a page that another project may own. In the same
    change, take out its row and each link to it.
-8. **Read the list of all published pages each time you publish.** The tool that lists artifacts
-   gives it. Each page of your project stands in the table or in the file of step 4, or goes.
+9. **Read the list of all published pages each time you publish.** The tool that lists artifacts
+   gives it. Each page of your project stands in the table or in the file of step 5, or goes.
 
 `koch check-files` reports a page that a record of the project links and no table names. It takes
-both forms of an address as one page, and it also reports a row without one of its three cells.
-Nothing checks step 3, or finds a page that no record links.
+both forms of an address as one page. It also reports a row without one of its three cells, and a
+picture that the project lacks.
+Nothing checks step 4, or finds a page that no record links.
 
 ### How to profile code
 
