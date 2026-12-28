@@ -4953,17 +4953,19 @@ small board makes the band that the Architect wants, of the size of a fitness tr
 | Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
 
 Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its newer chip.
-Both were built on 2026-12-28. No board has run either yet.
-Everything that this section says of time, radio and power on a board is expected, and unmeasured.
+Both were built on 2026-12-28. A Nano of the first version ran its program that day, and a phone
+linked it. No small board has run yet. What this section says of time, radio and power on a board is
+expected, and unmeasured, where it gives no date.
 
 - **The program of the Nano asks at start which motion chip answers.** The second version carries
   `BMI270`, and the first one `LSM9DS1`. The print on a board of the second version says `REV2`. The
   power chip tells them apart too: `MPM3610` stands on the first one.
 - **The older chip is asked each millisecond whether it has a reading.** Nothing that this project
   found says that a wire leads from its pin to the processor. Cost: a tick comes up to 1.2 ms late.
-- **The older chip reads 238 times a second,** since its next slower rate is 119. It counts turn as
-  the small board does, and pull by half as much again (`boards/registers_nano.nim`). The suite
-  `Internal: Registers of older Nano` holds each value to a table of the data sheet.
+- **The older chip reads 238 times a second by its data sheet,** since its next slower rate is 119.
+  The first real one gave 234 to 235, measured 2026-12-28. It counts turn as the small board does,
+  and pull by half as much again (`boards/registers_nano.nim`). The suite `Internal: Registers of
+  older Nano` holds each value to a table of the data sheet.
 - **The older chip drifts up to ten times more.** Its maker gives 30 degrees a second as typical,
   and `attitudes.DRIFT` takes 3. So whoever reads such a band gives the search a wider spread. A
   limb at rest reads as one that turns otherwise. Expected, and unmeasured on a board.
@@ -4991,6 +4993,13 @@ Everything that this section says of time, radio and power on a board is expecte
 reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
 never delays a reading.
 
+- **The loop goes last, after the radio and after the thread of the chip** (`stepBack`). The library
+  of the radio has a thread of its own, and the loop never rests. With equal rank, the first real
+  Nano never called out. In 6 seconds, its radio sent 0 times beside the thread of the chip, and 711
+  times without it. Measured 2026-12-28, by a sketch that read the state of the radio. Verified by
+  the law "loop goes after radio, before band calls out and before chip is asked".
+  - Likely, each wake of that thread starts the turn of the loop anew, so the radio never gets one.
+    Nobody read the system of the board to prove that.
 - It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
