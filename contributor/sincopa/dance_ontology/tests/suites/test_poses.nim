@@ -33,7 +33,6 @@ const
     feet: [Part.Shoulder, Part.Held],
     shares: [Part.Shoulder: 0.0, Part.Elbow: 0.7, Part.Hand: 0.3, Part.Held: 0.0])
     ## Balance arm as if it were dancer, so that every source can pull at once.
-  BEAT = 0.1  ## Set moments so many seconds apart.
   PALM: Vector = (0.0, 0.0, REACH_TOUCH)  ## Hold held hand so far above hand that holds it.
 
 
@@ -135,7 +134,7 @@ proc settledOn(
 ): Pair =
   ## Settle dancers whom guess has so, with balance asked or not; part that is lost stays as it was.
   result = guess
-  var window = initWindow[Joint](MOMENTS, [], footings = footings, beat = BEAT)
+  var window = initWindow[Joint](MOMENTS, [], footings = footings)
   for i in 0..<MOMENTS:
     var row: Row[Joint, 3]
     for joint, at in guess[i]:
@@ -483,7 +482,7 @@ suite "Internal: Poses":
         guess = rng.missed(arm)
       var window = initWindow(
         MOMENTS, BONES, cameras = 2, straps = [0, 1], pairs = PAIRS, solids = SOLIDS,
-        aparts = [[0, 1]], footings = (if has_balance: @[FOOTING_ARM] else: @[]), beat = BEAT)
+        aparts = [[0, 1]], footings = (if has_balance: @[FOOTING_ARM] else: @[]))
       for i in 0..<MOMENTS:
         window.guess(i, guess[i].toRow)
         for camera in 0..1: window.see(camera, i, rng.missed(arm)[i].sighted(CAMERAS[camera], 0.7))
@@ -536,7 +535,7 @@ suite "Internal: Poses":
     for _ in 0..<WILD:
       var window = initWindow(
         MOMENTS, BONES, cameras = 2, pairs = PAIRS, solids = SOLIDS, aparts = [[0, 1]],
-        footings = [FOOTING_ARM], beat = BEAT)
+        footings = [FOOTING_ARM])
       for i in 0..<MOMENTS:
         var wild: array[3, array[Part, Vector]]
         for places in wild.mitems:
@@ -627,4 +626,4 @@ suite "Internal: Poses":
       var footing = FOOTINGS[0]
       (footing.shares[Joint.Chest], footing.shares[Joint.Hips]) = (chest, hips)
       expect AssertionDefect:
-        discard initWindow[Joint](MOMENTS, [], footings = [footing], beat = BEAT)
+        discard initWindow[Joint](MOMENTS, [], footings = [footing])
