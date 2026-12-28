@@ -55,8 +55,9 @@ const  #  Bound what tally holds.
   ROUNDS_WARM = 4  ## Count rounds before first read, since engine of page runs new code slowly.
   ROUNDS_CALIBRATED = 16  ## Bound rounds read, since stopped clock never shows cost.
   STEPS_ENOUGH = 8.0
-    ## Count steps of clock that calibration lasts at least.
-    ##   Read errs by one step at most, so cost of stage errs by eighth of itself at most.
+    ## Count steps of clock that calibration lasts, where `ROUNDS_CALIBRATED` leaves it that long.
+    ##   Read errs by one step at most, so cost of stage then errs by eighth of itself at most.
+    ##   Those rounds can end sooner where step is 1 ms, as in Firefox, and it errs by more there.
   MS_TIE = 0.001  ## Bound two reads of clock that are one, under step of each engine.
   MS_PART_LEAST = 5.0  ## Tell part of long task from this time on, as engine tells scripts.
 

@@ -83,8 +83,9 @@ type  #  Define reading, its rows, and ring of readings.
     ms_start*: float  ## Give clock as it opened.
     whole*: Figures  ## Take in all that it took, in stage or not.
     ms_browser*: Option[float]
-      ## Give style, layout and paint at most, on page alone.
+      ## Give at most style, layout and paint that engine does after script of frame, on page alone.
       ##   Script that no stage names, and that runs right after frame, counts there too.
+      ##   Layout that stage forces counts in that stage instead.
     ms_tasks*: Option[float]  ## Add up long tasks, none where engine reports no such task.
     ms_scripts*: Option[float]  ## Add up scripts that engine names, none where it names none.
     task*: Option[Task]
