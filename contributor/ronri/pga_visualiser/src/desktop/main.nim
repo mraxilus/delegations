@@ -706,6 +706,7 @@ type  #  Define options of command line, and state of each scripted drive.
     Touch = "touch"  ## Put one finger down, or two, at places written as `Slide` has them.
     Travel = "travel"  ## Press Tab so many times, and log ring each leaves; back where negative.
     Type = "type"  ## Write text into field that holds keyboard.
+    Wheel = "wheel"  ## Turn wheel by so many notches, away from person where above zero.
 
   StepAlike = object  ## Define one step of that script.
     act: ActAlike
@@ -2446,6 +2447,10 @@ proc pushKey(
   postEvent(event)
 
 
+var PLACE_PUSHED: array[2, cfloat]
+  ## Hold where last scripted motion left pointer, in units of SDL; next one says how far it goes.
+  ##   Mutable, since system knows that of mouse, and queue takes event as it is told.
+
 proc pushPointer(window: Window; x, y: cfloat) =
   ## Post one motion of pointer onto SDL's queue, as system posts it.
   ##   Units of SDL are read off window here, and not asked of `screen`, so each run that moves
@@ -2457,6 +2462,9 @@ proc pushPointer(window: Window; x, y: cfloat) =
   reach.motion.window_id = sdl3.windowId(window)
   reach.motion.x = x * (cfloat(width) / gui.viewportWidth())
   reach.motion.y = y * (cfloat(height) / gui.viewportHeight())
+  reach.motion.xrel = reach.motion.x - PLACE_PUSHED[0]
+  reach.motion.yrel = reach.motion.y - PLACE_PUSHED[1]
+  PLACE_PUSHED = [reach.motion.x, reach.motion.y]
   sdl3.pushEvent(addr reach)
 
 
@@ -4211,6 +4219,8 @@ proc driveAlike(
   of ActAlike.Move:
     let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
     if phase == 0: window.pushPointer(place[0], place[1])
+  of ActAlike.Wheel:
+    if phase == 0: window.pushWheel(step.text.parseFloat)
   of ActAlike.Press, ActAlike.Lift:
     if step.act == ActAlike.Press: drive.is_right = step.text == "right"
     if phase == 0:

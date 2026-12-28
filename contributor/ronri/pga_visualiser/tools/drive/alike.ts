@@ -35,6 +35,8 @@ const FRAMES_SETTLE_MOST = 100;
 const ATTRIBUTE_FRAME = 'frameAligned';
 /** Simulated span that each press of Tab is given, as window's is. */
 const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
+/** Pixels of wheel that make one notch, as core counts them (`interaction.PIXELS_NOTCH`). */
+const PIXELS_NOTCH = 100;
 
 /** States of control that browser tells screen reader of, and that window tells of too. */
 const STATES_SAID: readonly string[] = ['checked', 'disabled', 'expanded', 'pressed', 'selected'];
@@ -550,6 +552,8 @@ export async function driveAlike(
     } else if (act === 'move') {
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
+    } else if (act === 'wheel') {
+      await page.mouse.wheel(0, -PIXELS_NOTCH * Number(text));
     } else if (act === 'size') {
       const [width = 0, height = 0] = text.split(' ').map(Number);
       await sizeView(width, height);

@@ -798,7 +798,6 @@ click | save | 0
 rest | 60
 click | show | 0
 rest | 60
-state | tip-hushed
 click | edit | 0
 rest | 30
 travel | 3
@@ -1022,8 +1021,82 @@ rest | 60
 click | view | 0
 rest | 60
 state | view-again | sliding
+click | view | 0
+click | ground | 0
+key | Home
+rest | 120
+move | 1000 300
+press | left
+move | 1100 400
+rest | 60
+state | view-turned
+over | axes | 0
+rest | 60
+state | view-turned-over
+move | 1000 700
+lift | left
+press | right
+move | 1100 500
+rest | 60
+state | view-slid
+lift | right
+move | 800 500
+wheel | 3
+rest | 90
+state | view-near
+wheel | -8
+rest | 90
+state | view-far
+over | axes | 0
+rest | 60
+press | left
+rest | 60
+state | tip-held
+lift | left
+rest | 60
+state | tip-hushed
+press | left
+over | grid | 0
+rest | 60
+state | tip-slid
+lift | left
+key | Escape
+rest | 60
+state | tip-keyed
+click | c | 0
+rest | 120
+move | 1000 300
+press | left
+move | 1100 400
+lift | left
+press | right
+move | 1000 600
+lift | right
+wheel | 2
+rest | 90
+state | point-turned
+key | Escape
+click | view | 0
+rest | 60
+move | 200 600
+wheel | -2
+rest | 90
+state | drawer-scrolled
+wheel | -30
+rest | 90
+over | 45 | 0
+rest | 60
+state | tip-field
+press | left
+lift | left
+rest | 60
+state | tip-field-hushed
+key | Escape
+rest | 60
+state | tip-field-escaped
 """.replace(" | ", "\t")
-    ## Hold script of drawer's fields, and of what Tab goes on from after press.
+    ## Hold script of drawer's fields, of what Tab goes on from after press, of turns, slides and
+    ##     zooms of view by mouse, and of words beside pointer.
     ##   Stands apart, so walk of it runs beside longest one.
   SCRIPT_SCALED* = """
 rest | 240
