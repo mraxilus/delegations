@@ -19,12 +19,14 @@ const  #  Fix form that each work takes, and count of texts; sheet and points ha
   TEXTS_DRAWN {.define: "works.texts".} = TEXTS_LIVE
 
 
+var STUDIO_FRAME: Studio  ## Hold works in global, since their size would cross stack.
+
+
 proc main() =
   ## Draw one frame of each work, from its opening on.
   const form = parseEnum[Form](FORM_DRAWN)
-  var studio: Studio
-  studio.prepare
-  for work in WorkDrawn.low..WorkDrawn.high: studio.draw(work, 1 / 60, [], form, false)
+  STUDIO_FRAME.prepare
+  for work in WorkDrawn.low..WorkDrawn.high: STUDIO_FRAME.draw(work, 1 / 60, [], form, false)
   when not defined(js):  # Program in terminal alone searches texts.
     var texts = initTexts(TEXTS_DRAWN)
     texts.draw(["rose"], form)
