@@ -32,7 +32,7 @@ import ../src/pga_benchmark/[
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
-  completion, docket, home, lineages, listing, marginalia, render, shell, words
+  completion, docket, home, lineages, listing, marginalia, render, rows, shell, words
 ]
 when IS_LONG: import ../src/pga_benchmark/pages/worded  # Serves verb of that build alone.
 import ../src/pga_benchmark/pages/proposal as page_proposal
@@ -1202,7 +1202,12 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
   result.add checkNotation(svg, PATH_MAP)
   var digests: Table[string, string]
   for name, page in built.pairs: digests[name] = digestPage(page)
-  result.add checkPublished(digests, publications(), readFile(PATH_README), PATH_PUBLICATIONS)
+  let (published, readme) = (publications(), readFile(PATH_README))
+  result.add checkPublished(digests, published, readme, PATH_PUBLICATIONS)
+  var urls, states: Table[string, string]
+  for name, entry in published.pairs: urls[name] = entry{"url"}.getStr
+  for proposal in proposals: states[proposal.name] = WORDS_STATUS[ord(proposal.status)]
+  result.add checkRows(rows(readme), urls, states, PATH_README)
 
 
 proc drive() =

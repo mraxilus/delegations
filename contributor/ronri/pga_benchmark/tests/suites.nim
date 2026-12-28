@@ -13,7 +13,7 @@ import std/[
 ]
 from std/unicode import runeLen
 
-import tallier except Gap, Tally  # Names of `gaps.nim` and `trace.nim` win.
+import tallier except Gap, Row, Tally  # Names of `gaps.nim`, `rows.nim` and `trace.nim` win.
 
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
@@ -21,8 +21,8 @@ import ../src/pga_benchmark/[
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
-  completion, docket, evaluation, home, hops, layers, lineages, listing, proposal, render, search,
-  shell, worded, words,
+  completion, docket, evaluation, home, hops, layers, lineages, listing, proposal, render, rows,
+  search, shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
@@ -4291,6 +4291,34 @@ suiteInProc "Internal: Pages":
         "boxes</p><p>What.</p></a>" in body  # published view linked
     check "<div class=\"tile\"><h2>Docket</h2>" in body  # unpublished one unlinked
     check "pga <code>bd6b23c</code>" in body  # pin named
+
+
+  test "row of page gives its title, address, state, text and picture, and no other row does":
+    let rows = rows(
+      "| Page | State | Shows |\n|---|---|---|\n| [A][a] ![][a.svg] | view | what |\n" &
+      "| [B][b] ![][b.svg] | proposed |\n| [C](https://x/c) | view | what |\n\n" &
+      "| `src/` | sources | build |\n\n[a]: https://x/a\n[a.svg]: pages/a.svg\n"
+    )
+    check rows == @[
+      Row(title: "A", url: "https://x/a", state: "view", shows: "what", picture: "pages/a.svg")
+    ]  # row that lacks cell, row with no picture and row of other table name none
+    check rows.row("https://x/a").title == "A" and rows.row("https://x/b") == Row()
+    check [Row(title: "A")].row("") == Row()  # unpublished page has no address to find it by
+
+
+  test "table of pages names each published page, its picture and state of its proposal":
+    let
+      rows = [
+        Row(title: "A", url: "u/a", state: "proposed", picture: "a.svg"),
+        Row(title: "B", url: "u/b", state: "view"),
+      ]
+      urls = {"a": "u/a", "b": "u/b", "c": "u/c"}.toTable
+      found = checkRows(rows, urls, {"a": "withdrawn"}.toTable, "README.md").mapIt(it.message)
+    check found.len == 3
+    check found.anyIt("holds, `withdrawn`; got `proposed` for `a`" in it)  # record moved on
+    check found.anyIt("names its picture; got none for `b`" in it)
+    check found.anyIt("got none for `c`" in it)
+    check checkRows(rows[0..0], {"a": "u/a"}.toTable, {"a": "proposed"}.toTable, "r").len == 0
 
 
   test "deferred proposal page says it is tested apart, with no failing chip for its evaluation":
