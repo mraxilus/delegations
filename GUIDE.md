@@ -675,8 +675,9 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    - koch reads no word of the table, so write it in the language of your records.
 2. **Build the home page, and publish it.** At the repository root,
    `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
-   the project. Publish that file, and each later time to the same address. The first time, any
-   address of that form serves in the first row. Publish, then write the address that you get.
+   the project. Copy that file into your scratch folder as `index.html`, since the tool that
+   publishes reads it there. Publish it, and each later time to the same address. The first time,
+   any address of that form serves in the first row. Publish, then write the address that you get.
 3. **Open each other page with a link to the home page,** whose text is the title of the home page.
    One line serves: `<nav><a href="<address>">Dance Ontology</a></nav>`. The home page itself links
    the page of the repository.
