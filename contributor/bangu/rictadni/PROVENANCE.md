@@ -1227,8 +1227,14 @@ script of the page shows them. The status follows the exit code, so a refused ru
 The shell keeps the empty box of text and one `</main>`, since the server writes into both.
 
 **The page is the home page of the project, since the project has no other one (#2008).** So its tab
-takes the name of the project, and `README.md` lists it in a table of pages. Verified by
-`suites/test_words.nim`, which holds the title.
+takes the name of the project, and `README.md` lists it in a table of pages. The last line of the
+fold in the menu links the page of the repository, which lists each home page. Verified by
+`suites/test_words.nim`, which holds the title, and by `suites/test_page.nim`, which holds the link.
+
+- Cost: the address stands here and in the `README.md` at the root, and nothing compares the two.
+- Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
+- Rejected without a try: a link in the bar. It would stand over each text for a way out that a
+  person seldom takes.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
