@@ -62,6 +62,16 @@ func sensor(seed: int, between = Between.Curve): Stream[Instrument, WIDTH] =
     doAssert result.add(sample) == Adding.Added
 
 
+func with[W: static int](
+  stream: Stream[Instrument, W]; at: Tick
+): Stream[Instrument, W] =
+  ## Put one sample on end of stream, which saw its first part alone.
+  result = stream
+  var sample = Sample[Instrument, W](at: at)
+  sample.row[Instrument.Pull] = some(Reading[W](trust: 1'f32.toTrust))
+  doAssert result.add(sample) == Adding.Added
+
+
 func held(): array[2, Lasting[string]] =
   ## Say what right hand of lead holds, one after other.
   [Lasting[string](first: Tick(-5), last: Tick(20), what: "L–to–r", chance: 0.75),
@@ -82,12 +92,12 @@ func written(streams: openArray[Stream[Instrument, WIDTH]]; step: int): seq[seq[
     for i, stream in streams:
       var part = initStream[Instrument, WIDTH](COUNT, GAP)
       for j in 0..<min(COUNT, start + step): discard part.add(stream[j])
-      journal.tell(i, part, start)
+      doAssert journal.tell(i, part, start)
     result.add journal.take.bytes
   for mark in [Mark(device: Tick(0), session: Instant(7)),
                Mark(device: Tick(1_000_000_000), session: Instant(1_000_050_000))]:
-    journal.tell(0, mark)
-  for lasting in held(): journal.tell(holds, Hand.Right, lasting)
+    doAssert journal.tell(0, mark)
+  for lasting in held(): doAssert journal.tell(holds, Hand.Right, lasting)
   result.add journal.take.bytes
 
 
@@ -181,13 +191,47 @@ suite "Internal: Sessions":
         check opened.session.isPrefix(stream, 0)
 
 
+  test "what reader would refuse is refused as it is told, and all after it still reads":
+    # One chance of 1.0000001 lost every piece after it, though each was in file (2026-12-28).
+    let whole = sensor(9)
+    var
+      journal: Journal
+      text: string
+    let
+      wrist = journal.declare(Origin(name: "wrist"), whole)
+      holds = journal.declare(Origin(name: "holds"), initSpans[Hand, string](1))
+    for i in 0..<COUNT:
+      var told = initStream[Instrument, WIDTH](COUNT, GAP)
+      for j in 0..i: check told.add(whole[j]) == Adding.Added
+      check journal.tell(wrist, told, i)
+      check not journal.tell(wrist, told)  # Tells all of it again, from its start on.
+      check not journal.tell(wrist, initStream[Instrument, 2](1, GAP).with(whole[COUNT-1].at))
+      check not journal.tell(holds, told, i)
+      let first = Tick(10 * i)
+      for (last, what, chance) in [
+        (first, "x", 1.0000001'f32), (first, "x", NaN), (first, "x", -1), (first, "\xFF", 1),
+        (Tick(10 * i - 1), "x", 1), (Tick(int64.high), "x", 1)]:
+        check not journal.tell(
+          holds, Hand.Left, Lasting[string](first: first, last: last, what: what, chance: chance))
+      check not journal.tell(wrist, Hand.Left, Lasting[string](first: first, last: first))
+      check not journal.tell(wrist, Mark(device: Tick(int64.low)))
+      check journal.tell(holds, Hand.Left, Lasting[string](first: first, last: first, chance: 1))
+      text.add journal.take
+    let opened = text.bytes.readSession
+    check opened.fault == Fault.None
+    check opened.kept == text.len
+    check toStream[Instrument, WIDTH](opened.session, wrist).get.len == COUNT
+    check toSpans[Hand](opened.session, holds).get.len(Hand.Left) == COUNT
+
+
   test "hold that goes on is told again, and reads as one":
     var
       journal: Journal
       text: string
     let holds = journal.declare(Origin(name: "holds"), initSpans[Hand, string](1))
     for last in [3, 8, 12]:
-      journal.tell(holds, Hand.Left, Lasting[string](first: Tick(1), last: Tick(last), what: "x"))
+      check journal.tell(
+        holds, Hand.Left, Lasting[string](first: Tick(1), last: Tick(last), what: "x"))
       text.add journal.take
     let read = toSpans[Hand](text.bytes.readSession.session, 0).get
     check read.len(Hand.Left) == 1
