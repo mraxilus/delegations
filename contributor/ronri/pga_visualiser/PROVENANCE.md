@@ -1081,7 +1081,7 @@ fault against the new baselines, expected over them as its stand-in only adds wo
 |-------|----------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 3,032,174 | 4,817,506 | 8,893,698 |
+| Calls that the lattice adds to 9 moving frames | 3,032,192 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -1089,6 +1089,10 @@ repaired in this repository, so no commit holds it. The stand-in of the marker s
 the loop of a plane in the algebra, as the reference of the marker suite does. The stand-in of the
 lattice sums four points along each line and takes the distance of each, and adds no record. So its
 records stay one for each line, and only the count of calls reads that fault.
+
+**The bound on the ruled planes costs 4 calls for each frame**, beside a plain walk of the picks. A
+number of a line in floats saves 2. So the baseline of the lattice stands 18 calls over the one
+before them. Verified by a count of the page with each change alone, 2026-12-28.
 
 **Time does not read the fault of the lattice.** With its stand-in, the moving grid read 15.4 to
 18.9 ms in 5 runs, under the budget of 26 ms. Without it, the grid read 8.4 to 10.8 ms.
@@ -2856,18 +2860,25 @@ and not a property of any object. Rejected: a point that shines on the others, a
 and 6 carried, under which that point itself drew flat. The saving is three floats fewer for each
 point record, and no relighting pass for each edit.
 
-**Furniture**, the world axes and the lattice on each selected plane, reaches `extent_furniture`,
+**Furniture**, the world axes and the lattices on selected planes, reaches `extent_furniture`,
 which is `FACTOR_CLIP_FAR` orbit distances. It is drawn as **fog about the eye**, not a halo about
 the origin. A halo makes the origin a place the reader may not leave. It is not the far clip, which
 also reaches the farthest object of the scene. The demo reaches millions of units. A lattice sized
 to that puts its cell at a hundred thousand, with no line under any camera in the system of Sol.
 
 **The world rules no ground.** Its origin is Sol, and no plane through it is anybody's floor.
-`framing.addLatticesPicked` rules each visible finite plane that is selected, and the grid chip
+`framing.addLatticesPicked` rules the visible finite planes that are selected, and the grid chip
 turns those lattices on and off. `tessellate.addLattice` lays lines in the plane's own frame
 (`boundary.frame`), on multiples of the cell from its anchor, the foot of the world origin. So a
 plane whose normal is a world axis is ruled along the other two, and its lines stay where the world
 puts them. Rejected: a grid on `z = 0`, which read as a floor in a scene that has none.
+
+**The last 41 picked planes are ruled, and no earlier one.** `framing.LATTICES_MAX` follows from the
+store of ribbons and the lines of one lattice, with the axes after them. Without it, `select all`
+over 50 planes overflows the store from just under 320 units, where a lattice has most lines. That
+ends the window, and stops the page. The bound counts planes and not lines, because the lines
+change with the distance, and grids would come and go as the camera moves. The last ones are ruled
+so that a new pick always shows its grid.
 
 The fog holds full strength within `FRACTION_GRID_FADE_START` at 0.06 of the extent, and is gone by
 `FRACTION_GRID_FADE_END` at 0.20. Those are 1.14 and 3.8 orbit distances. At 0.03 and 0.12 the
