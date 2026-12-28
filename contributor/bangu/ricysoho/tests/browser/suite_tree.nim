@@ -794,11 +794,13 @@ proc checkWidths() {.async.} =
 
   # lo prenu ka'e cpedu lo kunti poi jbini re lerfu gi'e na cenba le canko
   let root = DOCUMENT.documentElement
-  root.style.letterSpacing = "1.5px"
+  for _ in 0 ..< FRAMES_RESIZED: await nextFrame()  # le pu cenba cu fanmo
+  root.style.letterSpacing = cstring("1.5px")
+  expectThat strokesLoose().anyIt($it != ""), "lo kunti poi jbini re lerfu cu muvdu lo valsi"
   for _ in 0 ..< FRAMES_RESIZED: await nextFrame()
   byId("tree").scrollIntoView()
   expectBarred("letter-spacing")
-  root.style.letterSpacing = ""
+  root.style.letterSpacing = cstring("")
   for _ in 0 ..< FRAMES_RESIZED: await nextFrame()
 
   # pa pelji cu ganra ja sraji lo drata klani gi'e rinka no fasnu
@@ -808,8 +810,8 @@ proc checkWidths() {.async.} =
     let host = if name == "width": page else: tree
     host.style.setProperty(cstring(name), cstring(value))
     if name == "columns":
-      tree.style.setProperty("height", HEIGHT_PAPER)
-      tree.style.setProperty("column-fill", "auto")
+      tree.style.setProperty(cstring("height"), HEIGHT_PAPER)
+      tree.style.setProperty(cstring("column-fill"), cstring("auto"))
     expectThat strokesLoose().anyIt($it != ""),
         "`" & name & "` cu muvdu lo valsi secau lo javni pe lo pelji"
     printedAs("all")
@@ -1644,7 +1646,7 @@ proc runSuite() {.async.} =
   await settled()
   expectThat queryAll(".part .line").len > 0,
       "le papri cu jarco lo pixra be lo selci'a ca lo nu cfari"
-  expectThat $byId("tree").style.getPropertyValue("--width-tree").to(cstring) ==
+  expectThat $byId("tree").style.getPropertyValue(cstring("--width-tree")).to(cstring) ==
       $byId("tree").getBoundingClientRect().width.to(float) & "px",
       "le papri cu ralte le ni le tricu cu ganra pu lo nu le canko cu cenba"
   ended "Page opens on an example, drawn"

@@ -50,6 +50,9 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_COLUMNS_LEAST = 5000
     ## lo klani be lo valsi poi ponse pa rajypau .a re rajypau
     ##   .i ca lo nu le cipra cu se jmina kei le traji cmalu klani cu du li 5071
+  TEXT_WIDE = "mi cusku zoi gy. " & "long ".repeat(12) & "words .gy."
+    ## pa selci'a poi vasru pa valsi poi clani zmadu pa linji be le tricu to `LETTERS_WIDE` toi
+    ##   .i no selci'a pe le selci'agri cu vasru pa valsi poi se cnita su'o linji gi'e clani
   COUNT_BARE_LEAST = 1600
     ## lo klani be lo valsi poi no linji cu cnita ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 1664
@@ -258,8 +261,8 @@ suite "Internal: Tree drawn from NIF":
 
 
   test "Word draws one column before one space, and room for each row of its bars, over corpora":
-    var count_joined, count_apart, count_bare = 0
-    for (name, text) in textsCorpora():
+    var count_joined, count_apart, count_bare, count_wide = 0
+    for (name, text) in textsCorpora() & @[("wide", TEXT_WIDE)]:
       let
         parts = text.nifWhole.toParts
         bounds = parts.bounds(text)
@@ -285,9 +288,10 @@ suite "Internal: Tree drawn from NIF":
           check html.count("--pb:" & room & "\"") == 1  # `toPadding`
           if is_joined: inc count_joined else: inc count_apart
           if rows == 0: inc count_bare
-    checkpoint $(count_joined, count_apart, count_bare)
+          if "tk wide" in html and rows > 0: inc count_wide
+    checkpoint $(count_joined, count_apart, count_bare, count_wide)
     check min(count_joined, count_apart) >= COUNT_COLUMNS_LEAST  # `Article IX.3`
-    check count_bare >= COUNT_BARE_LEAST
+    check count_bare >= COUNT_BARE_LEAST and count_wide > 0
 
 
   test "Splice of one drawing gives next drawing, over random edits of corpora":
