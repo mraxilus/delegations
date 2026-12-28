@@ -6,6 +6,7 @@
 ##   Published page is titled for body of work as well as for itself.
 ##     So gallery holding several sorts them together.
 ##     Page served locally keeps its own plain name.
+##   It opens with link to home page of project too, as every published page does.
 ##   Cost: runs once per build, so no hot path exists (unmeasured).
 
 {.experimental: "strictFuncs".}
@@ -44,7 +45,7 @@ proc bundle(directory, name: string) =
   doAssert body.contains(tag),
     "Markup should load its script as bundle expects; got `" & path_markup & "`."
   body = body.replace(tag, "<script>\n" & script & "\n</script>")
-  writeFile(directory / "artifact.html", head & body)
+  writeFile(directory / "artifact.html", head & "\n" & LINK_HOME & body)
   echo "wrote ", directory / "artifact.html"
 
 
