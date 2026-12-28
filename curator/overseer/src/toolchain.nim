@@ -12,8 +12,7 @@
 ##     Every workflow installing compiler names it as `NIM_VERSION`.
 ##     Check below demands agreement, as `layout.nim` demands agreement between `DOMAINS` and
 ##         README tables.
-##   `curator/knoller` and `curator/crier` pin driver version too.
-##     Driver imports each by path, so koch compiles it (`PROJECTS_IMPORTED`).
+##   Each project that koch compiles by path pins driver version too (`PROJECTS_IMPORTED`).
 ##     Sibling imported by path is no package, so it carries no lock.
 ##
 ##   Pin is exact version, or exact commit of compiler itself.
@@ -59,7 +58,12 @@ const  #  Name projects that koch compiles as one program, and files that pin it
   DIRECTORY_KNOWER* = "curator/knower"
     ## Name log and scores of claims driver imports by path, so koch compiles it and it pins
     ##   driver version.
-  PROJECTS_IMPORTED* = [DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER, DIRECTORY_KNOWER]
+  DIRECTORY_TALLIER* = "curator/tallier"
+    ## Name profiler whose guard driver imports by path, so koch compiles it and it pins driver
+    ##   version.
+  PROJECTS_IMPORTED* = [
+    DIRECTORY_KNOLLER, DIRECTORY_CRIER, DIRECTORY_BOUNCER, DIRECTORY_KNOWER, DIRECTORY_TALLIER
+  ]
     ## List projects koch compiles by path, each of which pins driver version.
   PATH_WORKFLOW* = ".github/workflows/check.yml"
     ## Name driver's own workflow, which must name driver version; others must agree where they do.

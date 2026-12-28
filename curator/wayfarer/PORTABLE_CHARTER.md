@@ -61,9 +61,11 @@ Each time you start, and after each compaction of your context:
 For each change:
 
 1. Work on a branch. Never commit to `main`, and never rewrite history that you pushed.
-2. Work in small commits, with one intention to each commit (Commits and branches).
-3. Update the record in the same delivery as the change.
-4. Before you merge several states or paths into one, list each behaviour of the old design
+2. Where several forms could serve, try at least three on the real case before you build one.
+   Record why the others lost.
+3. Work in small commits, with one intention to each commit (Commits and branches).
+4. Update the record in the same delivery as the change.
+5. Before you merge several states or paths into one, list each behaviour of the old design
    (IV.7).
 
 Before you stop, or say that work is ready:
@@ -192,6 +194,10 @@ A language with no style file waits for the Architect.
    dependencies of the original. Each copy names its original. Where both stand in one project,
    each names the other, and a fix to one is finished only when you check both. Where one
    language compiles to another, write the source language, and keep the crossing narrow.
+10. Routines, files, controls and pages of one kind look alike and behave alike. A change of one
+    reaches each other one in the same change, or the record says why one differs.
+11. A number that somebody chose has its reason beside it, follows from another number, or is a
+    setting. The default of a setting takes a reason too.
 
 ## Article III: Notation is the surface
 
@@ -265,6 +271,9 @@ A language with no style file waits for the Architect.
    types are instances of one generic type, a routine that takes a narrower instance takes every
    instance. A routine that takes only the whole instance keeps it. Where a value has no result, the
    routine follows IV.4.
+9. A result that can be wrong says so in its type, and how sure it is where that can be measured.
+   Such a result is a guess, as the pick of a model or the answer of a search that stops early. A
+   value that the code computes keeps its policy from item 5.
 
 ## Article V: Names form an ordered system
 
@@ -319,6 +328,10 @@ A language with no style file waits for the Architect.
     nothing constrains it.
 13. A generic type takes its bare name (`Pool[T]`). It closes with `Of` only where an alias of
     one common instance takes the bare name.
+14. A routine, a command, a control and a page each do what their name says, and nothing more.
+    `sort` changes the order and drops nothing, and a button *Save* saves and closes nothing. Where
+    one must do more, its name says so. A result kept for the next call is no more, and a download
+    or a build is.
 
 ## Article VI: Documentation is an outline
 
@@ -393,6 +406,12 @@ A language with no style file waits for the Architect.
     difference that you measured between two machines, with its margin. A bound on time pins a fault
     only where the fault reads beyond the spread of unchanged code, and is a budget otherwise. A
     bound moves only with new readings, and never to quiet a red run.
+13. A steady time goes before a short one. Somebody who repeats an action, as a key press, notices
+    the slowest time and not the usual one. So compare the slowest time first, and the usual time
+    after it. To compare two builds, take the least median of each (How to profile code).
+14. Measure what somebody waits for: one drawn frame, one key press, or one run of a command. The
+    gate compares each one at every change. A change that makes one slower fails, unless a commit
+    says what the extra cost buys (How to profile code).
 
 ## Article VIII: The notebook is honest
 
@@ -455,6 +474,9 @@ A language with no style file waits for the Architect.
       resize, scroll and observer events fire on real frames.
     - **CSS transitions.** Run the timeline of the document fast.
     - **The idle callback.** Grant 50 ms, the longest idle period that a browser grants.
+13. Try what you built in each setting that it allows, before you hand it over. Where the settings
+    are too many, try each end of each one, and the one that people meet most. A test holds each try
+    that can run in one.
 
 The rules that hold these:
 
@@ -647,6 +669,18 @@ step, plant a fault of its kind once, and look whether the step finds it.
     each. Load on the machine only adds time. Article VII.9 then says when the difference counts.
 12. After a repair, hold the counts of that routine in a test, which fails on each count that rises.
 
+Keep the project from getting slower, where somebody waits for it: one drawn frame, one key press,
+or one run of a command.
+
+- One small program holds one routine for each of them, a probe, which does it once. It reads no
+  path, no time and no random number, so its counts are the same in each run.
+- Each slow case is a probe of its own, as the first call or the longest input. Somebody notices the
+  slowest time, and a sum over many calls hides it.
+- A check counts that program at the change, and at the commit that the change started from, with
+  one compiler. It commits no file of counts, since two branches would conflict on it.
+- A probe that costs more fails the check, and so does one that is gone. A commit that names the
+  probe and gives the reason lets it pass.
+
 ## Data and files
 
 - Data that a person writes, or a fixed list that code reads, is a module of typed constants in
@@ -773,6 +807,9 @@ where the Architect declines it.
 - Work on a branch, and never commit to `main`. Where the repository has a remote with pull
   requests, open a draft pull request once `check` passes. Mark it ready only when nothing
   remains that you intend to change. The Architect merges it.
+- Give the pull requests of one subject as one merge. Join each part that is ready into the last
+  branch, then `main`, and run the gate there. A join with no conflict can still break the build.
+  Ready work waits for none that is not ready. A repair of a serious fault goes alone, and first.
 - Raise the version in the manifest in each delivery that changes code. `Z` of `X.Y.Z` rises
   for a feature or a patch that keeps compatibility. `Y` rises for a change that breaks a command
   line, output that a tool reads, or a public API, and `Z` returns to 0. Only the Architect
@@ -929,6 +966,10 @@ code keeps the telegraphic register instead (VI.5).
   Report the verification that you did: what ran, and on which build.
 - Write for a reader who did not watch. Say what changed, what it cost, what you verified and
   how, and what you left undone and why. Do not replay the order of your work.
+- Open with the answer, the news or the act. A message or a post holds no praise, no flattery and
+  no thanks to the Architect. Where an idea of the Architect has a cost or a fault, say so, with
+  its evidence. Where the Architect corrects you, say what was wrong and what you now believe, and
+  not that the Architect is right.
 - Show each change before and after, as whoever meets it sees it. Never describe what would
   happen.
   - A minor change of text takes no picture, even on a page. Give the line before and after.
@@ -1014,6 +1055,8 @@ and its ruling goes on #140.
   say how a check can hold it, or that reading alone holds it. Write it as widely as its reason
   holds. The case that raised it is an example, and no part of the rule. A limit in it needs a
   reason of its own. Act on it from then on.
+- A correction shows one case of a rule. So look for each other place that breaks that rule. Put
+  each one that you do not repair now into the queue.
 
 End the message with this block when you stop:
 

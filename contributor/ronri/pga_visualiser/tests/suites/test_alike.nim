@@ -29,8 +29,9 @@ suite "Alike":
     let (one, other) = (textAt(14.0, 80.0, "undo") & boxAt(4.0, 70.0), boxAt(4.0, 70.0))
     check found(one, one).len == 0
     check found(one, other & textAt(14.0, 80.0, "undo")).len == 0
-    # One pixel is what browser and window round differently.
-    check found(textAt(14.0, 80.0, "undo"), textAt(14.9, 79.1, "undo")).len == 0
+    # Half pixel is what log's own digits and lengths of browser leave between two.
+    check found(textAt(14.0, 80.0, "undo"), textAt(14.5, 79.5, "undo")).len == 0
+    check found(textAt(14.0, 80.0, "undo"), textAt(14.0, 81.0, "undo")).len == 1
 
 
   test "each way in which one thing is drawn otherwise is named":
@@ -91,6 +92,13 @@ suite "Alike":
     check foundRows(page, table(112.0, ["1.41 (1.40) ms", "—", "2.00 (9.10) ms"])).len == 0
     let pushed = page.replace("\t136.0\t", "\t141.0\t")  # Name of last row, and not its figure.
     check foundRows(page, pushed).len > 0
+    # Triangle beside name is held to its row, and to way that it points.
+    func markAt(y: float, turn = 0.0): string =
+      ## Write line of log for triangle that folds row.
+      &"mark\t14.0\t{y:.1f}\t8.0\t8.0\t{turn:.2f}\t139,150,163,1.00\n"
+    check foundRows(page & markAt(103.0), page & markAt(103.0)).len == 0
+    for other in ["", markAt(104.1), markAt(103.0, turn = 1.0)]:
+      check foundRows(page & markAt(103.0), page & other).len == 1
 
 
   test "a row that one front end alone has is named, unless the script lists it":
