@@ -19,6 +19,7 @@ const  #  Locate programs, and list what each fault raises.
   PATH_PAGE = FOLDER_PROGRAMS / "acted.nim"
   PATH_PROBES = FOLDER_PROGRAMS / "probed_page.nim"
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
+  PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
   DRAWING = {CountPage.Styles, CountPage.Layouts}
@@ -218,7 +219,7 @@ suite "Internal: Guards of Page":
       (" -d:is_bare", "must mark routine"),
       (" -d:is_async", "Marked routine must be done as it returns, so it is not `async`."),
       (" -d:is_waiting", "Marked routine must be done as it returns, so it is not `async`."),
-      (" -d:is_late", "Marked routine must run before its program ends; got `drawFrame of"),
+      (" -d:is_late", "Marked routine must run before its program ends, so give program that"),
     ]:
       checkpoint flags
       check words in told(PATH_PROBES, host, flags)
@@ -243,6 +244,52 @@ suite "Internal: Guards of Page":
       discard guardPage(PATH_PROBES, host, BEFORE)
       check false
     except ValueError as error: check words in error.msg
+
+
+  test "program waits for page between its calls, and each later call counts":
+    # Worker answers with one row more each time, so each draw makes more nodes.
+    const answering = """<p id="size"></p><script>
+      const worker = new Worker(URL.createObjectURL(new Blob([
+        "let asked = 0; onmessage = () => { asked += 1; postMessage(asked); }"])));
+      let settle = () => {};
+      worker.onmessage = ({ data }) => {
+        requestAnimationFrame(() => {
+          for (let row = 0; row < data; row += 1) {
+            document.body.append(document.createElement("p"));
+          }
+        });
+        globalThis.ANSWERS = data;
+        settle();
+      };
+      addEventListener("click", () => worker.postMessage(0));
+      Object.assign(globalThis, {
+        answered: () => new Promise((resolve) => { settle = resolve; }),
+        askSize: () => {
+          new ResizeObserver(() => { globalThis.IS_SIZED = true; })
+            .observe(document.querySelector("#size"));
+        },
+        IS_SIZED: false,
+      });
+    </script>"""
+    var host = hostWith("answering", answering)
+    let
+      awaited = takeBaselinePage(PATH_AWAITED, host)
+      drawn = awaited.find("drawAnswer of awaited").counts
+    check awaited.find("pressButton of awaited").counts[CountPage.Calls] == 3
+    check (drawn[CountPage.Calls], drawn[CountPage.Nodes]) == (3, 1 + 2 + 3)
+    check "Probe raised after its wait." in told(PATH_AWAITED, host, " -d:is_raising")
+    check "Question raised." in told(PATH_AWAITED, host, " -d:is_doubting")
+    check "must be given to `followProgram`" in told(PATH_AWAITED, host, " -d:is_alone")
+
+    # Wait that never ends is refused, also in page that asks for file after file meanwhile.
+    host.seconds = 3
+    check "or page that is never ready" in told(PATH_AWAITED, host, " -d:is_never")
+    host = hostWith("asking", answering & """<script>
+      const ask = () => fetch("data:,a").then(ask);
+      addEventListener("click", ask, { once: true });
+    </script>""")
+    host.seconds = 3
+    check "must come to rest within `3` s" in told(PATH_AWAITED, host, " -d:is_never")
 
 
   test "clock of tallier counts nowhere, also in page inside page":
