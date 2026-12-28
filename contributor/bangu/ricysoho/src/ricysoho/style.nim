@@ -178,6 +178,7 @@ html { scroll-padding: 72px 0 96px; }
 .path a { display: inline-block; margin-block: -4px; padding-block: 4px; color: inherit;
   text-underline-offset: 3px; }
 .path a:hover { color: var(--accent-ink); }
+.path a:focus-visible { outline-offset: -2px; }
 .brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
 .tools { display: flex; align-items: center; gap: 14px; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px;
