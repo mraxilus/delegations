@@ -100,16 +100,16 @@ suite "Internal: Shown words":
   test "Message that counts timed words agrees with its count at none, one and two":
     for (count, words) in [(1, "<b>1 word.</b>"), (2, "<b>2 words.</b>")]:
       check Language.English.wordsTimed(count, 0.5, 9, "klama", count) == words &
-        " The middle word took <b>0.5 ms</b>. The slowest took <b>9 ms</b>: klama, word " &
-        $count & "."  # `XIII.4`
+        " The slowest word took <b>9 ms</b>: klama, word " & $count &
+        ". The middle one took <b>0.5 ms</b>."  # `XIII.4`
     check Language.English.textTimed(1, 1, 2, some(500.0), 1, 2, "coi", 1) == "<b>1 word</b> in " &
-      "<b>1 statement</b> took <b>2 ms</b>, so 500 words a second. The middle statement took " &
-      "<b>1 ms</b>. The slowest took <b>2 ms</b>: coi, statement 1."  # `XIII.4`
+      "<b>1 statement</b> took <b>2 ms</b>, so 500 words a second. The slowest statement took " &
+      "<b>2 ms</b>: coi, statement 1. The middle one took <b>1 ms</b>."  # `XIII.4`
     check Language.English.textTimed(2, 2, 0, none(float), 0, 0, "coi", 2).startsWith(
-      "<b>2 words</b> in <b>2 statements</b> took <b>0 ms</b>. The middle ")  # `XIII.4`
+      "<b>2 words</b> in <b>2 statements</b> took <b>0 ms</b>. The slowest ")  # `XIII.4`
     check Language.Lojban.textTimed(2, 1, 4, some(500.0), 4, 4, "coi", 1) == "valsi: <b>2</b> · " &
-      "jufra: <b>1</b> · temci: <b>4 ms</b> · valsi ca pa snidu: 500 · midju temci: " &
-      "<b>4 ms</b> · zmaraitemci: <b>4 ms</b> · masno jufra: coi · namcu: 1"  # `XIII.3`
+      "jufra: <b>1</b> · temci: <b>4 ms</b> · valsi ca pa snidu: 500 · zmaraitemci: " &
+      "<b>4 ms</b> · masno jufra: coi · namcu: 1 · midju temci: <b>4 ms</b>"  # `XIII.3`
     check Language.English.statementTimed("coi", 3, 1, 9) ==
       "coi<br>statement 3, 1 word: <b>9 ms</b>"  # `XIII.4`
     check Language.English.statementTimed("coi", 3, 1200, 9) ==

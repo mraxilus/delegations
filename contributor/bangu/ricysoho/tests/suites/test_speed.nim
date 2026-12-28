@@ -242,8 +242,8 @@ suite "Internal: Speed panel":
     let html = Run.Statements.toHtml(timed, 90)
     # le krapinka pe `toHtmlSpeed`
     check html.between("<p class=\"sum\">", "</p>") == @["<b>9 words</b> in <b>3 statements</b> " &
-      "took <b>90 ms</b>, so 100 words a second. The middle statement took <b>20 ms</b>. The " &
-      "slowest took <b>40 ms</b>: <b lang=\"jbo\">v1</b>, statement 2."]
+      "took <b>90 ms</b>, so 100 words a second. The slowest statement took <b>40 ms</b>: " &
+      "<b lang=\"jbo\">v1</b>, statement 2. The middle one took <b>20 ms</b>."]
     # le krapinka pe `toHtmlSlowest`
     check html.between("<tr><td><b lang=\"jbo\">", "</td></tr>").mapIt(
       it.multiReplace(("</b></td><td class=\"n\">", " "), ("</td><td class=\"n\">", " "))) ==
@@ -321,5 +321,5 @@ suite "Internal: Speed panel":
 
   test "Clock that does not move gives no speed, and no division by nothing":
     let html = Run.Statements.toHtml([0.0, 0.0].toTimed, 0)
-    check "<b>2 words</b> in <b>2 statements</b> took <b>0 ms</b>. The middle" in html
+    check "<b>2 words</b> in <b>2 statements</b> took <b>0 ms</b>. The slowest" in html
     check "words a second" notin html and "nan" notin html and "inf" notin html  # `Article IV.5`
