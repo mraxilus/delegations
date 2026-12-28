@@ -229,7 +229,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le ni ganra be ro korbi poi le linji poi gapru le se ciska cu mulno ne'i ke'a
   COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (99, 12, 3), (0, 0, 99), (0, 0, 1712)]
     ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
-    ##   .i `1712` cu simsa le klani be lo ju'agri be pa selfi'i
+    ##   .i `1712` cu zmadu le klani be lo ju'agri be `Alice` be'o po'u `856`
   HEIGHT_HEAD = 44.0  ## le ni clani be le linji poi gapru le se ciska
   PLACES_LINE = [("caret at end of page", WIDTH_BESIDE, 1.0, NaN, true),
       ("caret at end of page on phone", WIDTH_PHONE, 1.0, NaN, true),
@@ -1447,11 +1447,22 @@ proc pausesHeld(pause: int): int {.importjs: "(function(p) { return " &
 proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
     "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## ciska `text` ne'i le stuzi be lo nu sisku gi'e rinka pa nu ciska
-proc clipboardFaked() {.importjs: "(function() { window.clipboardHeld = ''; try { " &
-    "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { " &
-    "writeText: function(t) { window.clipboardHeld = t; return Promise.resolve(); } } }); " &
-    "} catch (e) {} })()".}
+proc clipboardFaked(is_refused = false, is_plain = false) {.importjs:
+    "(function(refused, plain) { " &
+    "window.clipboardHeld = ''; document.getElementById('notice').textContent = ''; " &
+    "var held = function(t) { window.clipboardHeld = t; }; " &
+    "var asked = function(f) { return function(x) { var e = window.event; " &
+    "return refused || !(plain || e && /^(key|click)/.test(e.type)) ? " &
+    "Promise.reject(new Error('refused')) : f(x); }; }; " &
+    "var clip = { writeText: asked(function(t) { held(t); return Promise.resolve(); }) }; " &
+    "if (!plain) clip.write = asked(function(items) { return items[0].getType('text/plain')" &
+    ".then(function(b) { return b.text(); }).then(held); }); " &
+    "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clip }); " &
+    "})(#, #)".}
   ## basti le vreji pe le samtci pa vreji poi le cipra cu tcidu ke'a
+  ##   .i ri curmi lo nu fukpi ca lo nu danre pa batke po'o mu'a la'o gy. Safari .gy.
+  ##   .i ri curmi no da va'o lo nu `is_refused` cu jetnu
+  ##   .i pa samtci poi na ponse `write` cu simsa ri va'o lo nu `is_plain` cu jetnu
 proc clipboardHeld(): cstring {.importjs: "String(window.clipboardHeld || '')".}
   ## le selci'a poi le papri pu fukpi ke'a
 proc isBlankInEditor(): bool {.importjs: "(function() { window.scrollTo(0, 0); " &
@@ -2494,6 +2505,15 @@ proc settled() {.async.} =
   expectThat false, "page draws read of its text before wait of test ends"
 
 
+proc copyAnswered() {.async.} =
+  ## denpa lo nu le papri cu cusku le danfu be le samtci lo nu fukpi
+  ##   .i `clipboardFaked` cu vimcu le pu notci
+  for k in 0 ..< WAIT_MOST:
+    if shown("#notice").len > 0: return
+    await nextFrame()
+  expectThat false, "page says what became of copy before wait of test ends"
+
+
 proc loadsSettled() {.async.} =
   ## denpa lo nu le papri cu pixra ro pagbu poi jibni le se viska to `#1457D4 a` toi
   ##   .i le papri cu pixra pa pagbu po'o ca pa pixra to `unitsLoaded` toi
@@ -3496,7 +3516,7 @@ proc runSuite() {.async.} =
   let input_first = DOCUMENT.getElementById("palette-input")
   input_first.searched("NIF")
   input_first.keyed("Enter", "Enter", false, false)
-  await settled()
+  await copyAnswered()
   expectThat $clipboardHeld() == nifRead($current().text), "copy as NIF needs no tab of NIF"
   discard DOCUMENT.getElementById("tab-nif").click()
   await settled()
@@ -5374,7 +5394,7 @@ proc runSuite() {.async.} =
     let input_shut = DOCUMENT.getElementById("palette-input")
     input_shut.searched("NIF")
     input_shut.keyed("Enter", "Enter", false, false)
-    await settled()
+    await copyAnswered()
     expectThat $clipboardHeld() == nifRead(text_uneven), "copy as NIF needs no open structure"
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
     discard DOCUMENT.getElementById("tab-nif").click()
@@ -5469,11 +5489,11 @@ proc runSuite() {.async.} =
     let input_nif = DOCUMENT.getElementById("palette-input")
     input_nif.searched("NIF")
     input_nif.keyed("Enter", "Enter", false, false)
-    let copied_part = $clipboardHeld()
-    await settled()
+    let copied_part = $clipboardHeld() & shown("#notice")
+    await copyAnswered()
     expectThat copied_part.len == 0 and $clipboardHeld() == nifRead(text_waiting),
         "copy as NIF waits for whole read, and copies NIF of whole text; got `" &
-        $copied_part.len & "` characters while rest waited"
+        $copied_part.len & "` characters of copy and notice while rest waited"
     discard DOCUMENT.getElementById("tab-boxes").click()
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
     await settled()
@@ -5629,13 +5649,30 @@ proc runSuite() {.async.} =
   expectThat pressed("#palette-open"), "button opens palette for copy"
   input.searched("interlinear")
   input.keyed("Enter", "Enter", false, false)
+  await copyAnswered()
   expectThat ($clipboardHeld()).splitLines.len == 5 and "djica" in ($clipboardHeld()).splitLines[0],
       "interlinear gloss gives two lines for each sentence"
+  clipboardFaked()
   expectThat pressed("#palette-open"), "button opens palette for NIF"
   input.searched("NIF")
   input.keyed("Enter", "Enter", false, false)
-  await settled()
+  await copyAnswered()
   expectThat $clipboardHeld() == nifRead($current().text), "copy as NIF reads NIF and copies it"
+
+  # le notci cu cusku le danfu be le samtci to `V.14` toi
+  for (is_refused, is_plain, caption) in [(true, false, Caption.Uncopied),
+      (true, true, Caption.Uncopied), (false, true, Caption.Copied)]:
+    for query in ["interlinear", "NIF"]:
+      clipboardFaked(is_refused, is_plain)
+      expectThat pressed("#palette-open"), "button opens palette for copy that browser judges"
+      input.searched(cstring(query))
+      input.keyed("Enter", "Enter", false, false)
+      await copyAnswered()
+      expectThat shown("#notice") == CAPTIONS[caption][Language.English] and
+          ($clipboardHeld()).len == 0 == is_refused, "page says what browser did with copy of `" &
+          query & "`; got `" & shown("#notice") & "` with `" & $($clipboardHeld()).len &
+          "` characters held"
+  clipboardFaked()
   expectThat pressed("#palette-open"), "button opens palette to close"
   input.keyed("Escape", "Escape", false, false)
   expectThat back.hidden.to(bool) and focusedAction() == "#editor", "Escape closes palette"
@@ -5686,7 +5723,8 @@ proc runSuite() {.async.} =
   expectThat pressed("#palette-open"), "button opens palette for note"
   input.searched("interlinear")
   input.keyed("Enter", "Enter", false, false)
-  expectThat shown("#notice").startsWith(CAPTIONS[Caption.Copied][Language.English]),
+  await copyAnswered()
+  expectThat shown("#notice") == CAPTIONS[Caption.Copied][Language.English],
       "copy says so; got `" & shown("#notice") & "`"
   editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
   expectThat shown("#notice") == "", "switch of language empties note of old one; got `" &
@@ -6642,7 +6680,7 @@ proc runSuite() {.async.} =
     let input_nif = DOCUMENT.getElementById("palette-input")
     input_nif.searched("NIF")
     input_nif.keyed("Enter", "Enter", false, false)
-    await settled()
+    await copyAnswered()
     expectThat $clipboardHeld() == nifRead($current().text),
         "copy as NIF after space copies NIF of whole text; got `" & $($clipboardHeld()).len &
         "` characters"
