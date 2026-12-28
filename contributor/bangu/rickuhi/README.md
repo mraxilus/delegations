@@ -286,10 +286,11 @@ mi klama le zarci .i mi cadzu 40
 - The question holds the broken sentence, the sentence on each side of it, and the repairs. No other
   part of the text goes into it.
 - `pick` takes the number of a repair, the new word, and the chance that the model gives it. It
-  gives nothing where the word has another class, or where that sentence still does not read.
+  gives nothing where the word has another class, or where that sentence still does not read. Nor
+  does it where the chance is no whole number from 1 to 100.
 - `chance` is a percent, and says how sure the model is that the writer meant this sentence. From 80
-  up, 94% of the picks were right on fresh sentences, and below 80 fewer than half. So let code take
-  a pick from 80 up, and show a person the others.
+  up, 94% of the picks were right on fresh sentences, and below 80 about half. So let code take a
+  pick from 80 up, and show a person the others.
 
 `rickuhi/service` asks a model of a service on the internet. The question leaves the machine then,
 so ask only about text that may leave it:
@@ -316,9 +317,9 @@ for fault in text.faults(text.readTextMarked.toNif):
 - The caller names each model, since the names change with each release of the service. The first
   one answers. Each other one takes over where the one before it refuses, as `PROVENANCE.md`
   explains.
-- The build option `-d:rickuhi.effort=low` gives faster answers, and fewer of them are right. The
-  build takes `low`, `medium`, `high` and `xhigh`. It refuses `max`, where one question of six got
-  no answer.
+- The build option `-d:rickuhi.effort=low` gives faster answers. Fewer of them were right on 160
+  sentences, and as many on 40 later ones. The build takes `low`, `medium`, `high` and `xhigh`. It
+  refuses `max`, where one question of six got no answer.
 - A request waits 450 s at most. A machine without a network says so after 10 s.
 
 ## Slips that still read
@@ -434,7 +435,7 @@ jimpe from 1530 ms: ¿dj?im pei .
 - Take the guesses of the same leaves, since `mend` finds the word of a leaf by its place.
 - Each leaf holds the bytes of its whole word, since nothing says which letters a syllable became.
 - On 17 real recordings, the tree of the parser holds 111 of the 223 words said, and the tree of
-  `mend` holds 185. The parser refuses 27 sentences of the first tree, and 2 of the second.
+  `mend` holds 192. The parser refuses 27 sentences of the first tree, and 2 of the second.
 
 ## In a browser
 

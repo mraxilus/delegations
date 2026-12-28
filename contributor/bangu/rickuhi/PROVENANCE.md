@@ -846,9 +846,11 @@ Verified by `suites/test_picks.nim`. Cost: where a word that no stage reads stan
 
 **A pick is a guess, so it holds the chance that the model gives it.** The rule for that stood on
 [#1975](https://github.com/mraxilus/delegations/issues/1975#issuecomment-8139409520) before the run.
+
 The large model picked at medium effort on 2026-12-28. The first column holds the 160 sentences of
 Figures, and the second one 160 others that no run had met. The third one holds 46 marks of A whole
-book, where the pick is the one that a reader judged:
+book, where the pick is the one that a reader judged. Nine other marks got a new pick, which nobody
+judged. A pick that stays the same is likely an easier one, so that column can flatter:
 
 | Chance stated | Right, sentences of Figures | Right, fresh ones | Right, Alice |
 |---|---|---|---|
@@ -857,17 +859,20 @@ book, where the pick is the one that a reader judged:
 | 80 and more | 81 of 87 | 82 of 87 | 16 of 17 |
 
 - The mean chance is 77% on the fresh sentences, and 73% of those picks are right.
+- The three bands had no rule before the run. A second run on the fresh sentences agrees: 5 of 17,
+  29 of 50, and 86 of 91.
 - **`pick` drops no pick for its chance, and `slips` and `referent` drop unsure ones.** Those two
   change a sentence that reads, and here the sentence is broken either way. Cost: a caller that
   repairs by code has to choose a bar.
 - Rejected: the share of right picks for each kind of repair, which the code could give alone. It
-  holds on damaged sentences and turns around on real ones. A repair that takes a word out was right
-  in 37 of 39 of those, and in 2 of 4 marks of Alice. One that puts a word in was right in 18 of 39,
-  and in 25 of 30.
-- Rejected: to ask twice and compare. On the fresh sentences, its log loss is 0.51, and that of the
-  stated chance 0.38. One fixed share gives 0.59. It also doubles the price.
+  holds on damaged sentences and not on real ones. A repair that puts in a word of a class was right
+  in 18 of 39 of those. In Alice, it was right at 25 of 30 marks. One that takes a word out was
+  right in 37 of 39, and at 2 of 4 marks, which are too few to tell.
+- Rejected: to ask twice and compare. On the 158 fresh sentences that got a pick, its log loss is
+  0.51, and that of the stated chance 0.38. One fixed share gives 0.59. It also doubles the price.
 - The question gained the chance and lost no right words. It gives back 123 of the 160 words, and
-  the question without a chance gave 121 on 2026-12-22.
+  the question without a chance gave 121 on 2026-12-22. The service changed between those days. So
+  60 of the sentences went out with both questions on 2026-12-28, and gave 44 words and 42.
 - Limit: these chances are those of one model. `pick` takes any whole number from 1 to 100, so
   another model needs a table of its own.
 
@@ -915,6 +920,9 @@ rate of right words is within 3 points of medium effort. A higher one needs a ga
 `low` is 6 points behind, and `high` gains nothing, as Figures shows. Cost: against `low`, an answer
 takes 1 s longer, and 1,000 answers cost $1.84 more.
 
+The table below does not repeat that gap, since `low` did as well there. Its 40 sentences are too
+few to overturn 160.
+
 **`-d:rickuhi.effort` sets another level, and the build refuses `max`.** On 2026-12-28, the large
 model got 40 of the fresh sentences at each other level. It also got 23 passages for `slips` and 7
 pronouns for `referent`, from the shared texts:
@@ -922,13 +930,14 @@ pronouns for `referent`, from the shared texts:
 | Effort | Right picks, of 40 | Questions without answer, of 70 | Slowest answer | Price of the 70 |
 |---|---|---|---|---|
 | Low | 30 | 0 | 23 s | $1.13 |
-| Medium | 28 and 32, two runs | none of 640 picks | 22 s | not run |
+| Medium | 28 and 32, two runs | none of 640 picks | 27 s | not run |
 | High | 30 | 0 | 146 s | $1.68 |
 | Extra high (`xhigh`) | 32 | 0 | 161 s | $2.23 |
-| Max | 32 | 12 | 171 s | $8.68 |
+| Max | 32 | 12 | 171 s | $8.74 |
 
-- **At `max`, 12 questions spent all 16,000 tokens on thoughts, and the service bills those.** No
-  more picks were right. So the price grows and nothing comes for it.
+- **At `max`, 12 questions spent all 16,000 tokens on thoughts, and the service bills those.** They
+  are 9 of the 23 passages, 3 of the 40 picks and none of the 7 pronouns. No more picks were right.
+  So the price grows and nothing comes for it. No rule for this stood before the run.
 - **The bound of 16,000 tokens fits each other level.** The longest of 965 answers up to `xhigh`
   took 11,593.
 - **The request waits 450 s, by the count of the official library of the service.** It takes an hour
@@ -1209,7 +1218,7 @@ on 205 passages that this part had not met. They are the 112 above and 93 texts 
 - **A row never takes the word that opens the next sentence as noise.** Between two same openers,
   such a row holds no word, and joins two sentences. `suites/test_speech.nim` holds this.
 - **Cost: speech that breaks the grammar can come out as other words.** Clear speech of the suite
-  gives back 1590 of 1707 words, and the likeliest row alone gave 1599. The search knows no speaker
+  gives back 1600 of 1707 words, and the likeliest row alone gives 1607. The search knows no speaker
   who breaks the grammar on purpose.
 - No row takes `si`, `sa`, `su` or `fa'o` to make a sentence read, as no repair of text does.
 - Limit: `la'o` quotes the words after it, so a false one hides a fault. The prayer says `.a'o la`,
@@ -1243,12 +1252,16 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
   false.** With six, rows of short words came out as one compound, and 185 of the recorded words
   came back whole in place of 192. Over nine sets of 19,367 words, three parts bring 55 more words
   back, and no set loses one. The chances fit about as well.
-- Rejected: compounds of two parts at most. On five of the sets, 42 more words come back, and 23
-  with three parts. But the chances then fit less well in each of the five.
+- Rejected: compounds of two parts at most. Over the nine sets, 31 more words come back than with
+  three parts, and 10 of them are of the recordings. But the chances then fit less well in eight of
+  the nine.
+- Limit: no rule for the bound stood before the runs. Four sets, the recordings among them, first
+  showed three parts. The other five then agreed.
 - Cost: of 1,864 compounds of the corpora and of two books, 24 hold more than three parts. The
   search gives such a word only where a text of the caller holds it. Without any bound, the search
   made one endless compound of a row of 400 letters of noise, and took 17 s.
 - The tables of this section stand for compounds of six parts, but for that of the recordings.
+  `suites/test_speech.nim` holds the bound with a compound of four parts.
 - Cost: the parser reads one word of 800 letters in 1.9 to 2.6 s, and that time grows faster than
   the word. So a text that holds a word of 2,000 letters can fill the memory. No text of people
   does.
@@ -1265,24 +1278,30 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
 
 ## Numbers of speech
 
-**Hardly any number of the search decides much, so none is tuned further.** Each one took half and
-twice its value in turn, or the nearest that a rate can take. The run of 2026-12-28 held 6,582
-words, and 5,616 came back. They are the 112 passages, 382 sentences blurred at the rates of the
-taught listener, and the recordings. That run still took compounds of six parts:
+**Two numbers of the search decide much: the weight of the texts, and the parts of a compound.** So
+no other one is tuned further. Each rate and weight took a lower and a higher value in turn, which
+is half and twice for most of them. The run of 2026-12-28 held 6,582 words, and 5,616 came back.
+They are the 112 passages, 382 sentences blurred at the rates of the taught listener, and the
+recordings. That run still took compounds of six parts:
 
 | Number | Values tried | Words back, of 5,616 |
 |---|---|---|
-| Weight of the texts, 0.6 | 0.3, 0.45, 0.75, 1 | -119, -44, -5, -164 |
+| Weight of the texts, 0.6 | 0.3, 0.45, 0.75, 1 | -119, -44, -5, -64 |
+| Parts of a compound, 3 since that run | 3, 4, 12 | +32, +9, 0 |
 | Rates of the listener, and of a pause | half, twice | -11 to +13 |
 | Sounds that share a wrong one, 8 | 2, 4, 16, 27 | -14, +3, +5, 0 |
 | Share of new compounds, 0.006 | 0.0015, 0.003, 0.012 | +8, +9, -5 |
 | Count of a new word, 0.3, and the discount, 0.75 | half and twice, 0.5 and 0.9 | -7 to +8 |
-| Words under way at each sound, 1,500 | 750, 3,000 | -2, 0 |
+| Words under way at each sound, 1,500 | 750, 3,000 | -2, +1 |
 | Grain of the weights, 2^20 | 2^10, 2^30 | 0, 0 |
 
 - Counts back some of them. In the recordings, a pause stands before 19 of 130 words that need none,
-  where the search takes 12%. Each of 14 words that need one has it. Only three open with a vowel,
-  which is too few to say anything.
+  where the search takes 12%. Each of 14 words that need one has it.
+- One count speaks against its number. Three words of the recordings open with a vowel, and none has
+  a pause before it. The search takes 80%, which gives that once in 125. A rate of 60% brings 5 more
+  words back, so it hardly matters, and more recordings would settle it.
+- No run of that day changed the steps of the search, how unlikely a row the parser reads, or
+  `CHANCE_SURE`. Speech that the parser reads holds older runs of the first two.
 - In the corpora, 282 of 22,816 words are compounds that stand there once. So about 1.2% of the
   words of a new text are new compounds. The search takes half of that, since more brings back fewer
   words.
@@ -1512,10 +1531,12 @@ test failed on a copy of a text that lacked its need, or on code broken by hand,
 
 `suites/test_service.nim` runs `curl` against a server on the same machine, and compares the headers
 and the body that arrive. No test ends a request by its limit of time, since that takes the whole
-limit. The suite asks that the limits leave room for the longest and the slowest answer that the
-model gave. `tests/test_effort_low.nim` and `tests/test_effort_xhigh.nim` run it at each end of the
-effort. Cost: no suite sees a change of the service. The example of `README.md` got an answer from
-the service, verified by hand on 2026-12-22.
+limit. A program in place of `curl` shows that each request gives both limits. The suite asks that
+the limits leave room for the longest and the slowest answer that the model gave.
+
+`tests/test_effort_low.nim` and `tests/test_effort_xhigh.nim` run it at each end of the effort.
+Cost: no suite sees a change of the service. The example of `README.md` got an answer from the
+service, verified by hand on 2026-12-22.
 
 ## Toolchain
 
@@ -1640,7 +1661,7 @@ replaced, and a word misspelled.
 
 On 2026-12-28, the runs gave 123 and 120 words on the first set, and 115 and 120 on the
 other. The median answer took 4.9 to 5.3 s, and nine of ten took 11 s at most. A thousand answers
-cost $12.40.
+cost $12.38 to $12.64.
 
 The choice of the model and of the effort rests on the first set and on the question without a
 chance:
