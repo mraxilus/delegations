@@ -45,14 +45,29 @@ const  #  Fix shape of request.
   ADDRESS* = "https://api.anthropic.com/v1/messages"  ## Name where service takes questions.
   VERSION_SERVICE = "2026-10-21"  ## Name version of API that request and reply follow.
   BETA_FALLBACK = "server-side-fallback-2026-07-01"  ## Name beta that lets other model take over.
+  EFFORTS* = ["low", "medium", "high", "xhigh"]
+    ## List levels whose answers come back whole; service names `max` too, which gives fewer.
+    ##   At `max`, 12 of 70 questions spent `TOKENS_MOST` on thoughts and got no answer, and no
+    ##       more picks were right.
+    ##   To take it, raise that bound and read reply as stream, since wait then passes 10 minutes.
   EFFORT* {.define: "rickuhi.effort".} = "medium"
-    ## Bound how long model thinks; stated, since default differs by model.
-  TOKENS_MOST = 16_000  ## Bound thoughts and answer together, which take far fewer.
-  SECONDS_MOST = 120  ## Bound wait for reply.
+    ## Bound how long model thinks; lowest level whose picks are as right as those above it.
+    ##   Stated in each request, since default differs by model.
+  TOKENS_MOST = 16_000
+    ## Bound thoughts and answer together; longest of 965 answers up to `xhigh` took 11,593.
+  SECONDS_MOST = TOKENS_MOST * 3600 div 128_000
+    ## Bound wait for reply, by time in which service writes as many tokens as reply can hold.
+    ##   Library of service counts hour for 128,000 tokens, i.e. 36 for each second.
+    ##     Slowest of 148 answers of 1,000 tokens or more wrote 60.
+    ##   Cost: service that hangs holds caller for 450 s.
+  SECONDS_CONNECT_MOST = 10
+    ## Bound wait for connection, so machine without network says so soon.
+    ##   Library of service waits 5 s, and `curl` counts name, proxy and handshake too, so twice that.
 
 static:
-  doAssert EFFORT in ["low", "medium", "high", "xhigh", "max"],
-    "Effort should be one that service names; got `" & EFFORT & "`."
+  doAssert EFFORT in EFFORTS,
+    "Effort should be one that gives whole answers, of " & EFFORTS.join(", ") & "; got `" & EFFORT &
+      "`."
 
 
 func quoted(value: string): string =
@@ -116,7 +131,8 @@ proc ask*(
 
   # Send request; `--disable` works as first option alone.
   let (output, code) = execCmdEx(
-    "curl --disable --silent --show-error --max-time " & $SECONDS_MOST & " --config -",
+    "curl --disable --silent --show-error --connect-timeout " & $SECONDS_CONNECT_MOST &
+        " --max-time " & $SECONDS_MOST & " --config -",
     input = toOptions(question, schema, model, key, models_next, address)
   )
   if code != 0:
