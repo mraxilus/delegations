@@ -28,6 +28,9 @@ var  #  Hold work of suite, global so compiler cannot leave it out.
   PLACE_INTO {.volatile.} = pointer(addr INTO)  ## Hold place that compiler cannot see.
   PLACE_FROM {.volatile.} = pointer(addr FROM)
   BLOCK_GIVEN {.volatile.}: pointer  ## Hold what last routine of C library gave.
+  BLOCK_KEPT {.volatile.}: pointer  ## Hold block that no refusal takes away.
+  SIZE_REFUSED {.volatile.}: csize_t  ## Hold size of block that no memory holds.
+  TIMES_QUIET = 0  ## Count steps of quiet work that ran.
 
 
 # Reach each routine that tallier wraps by its C name, so no form of it goes untested.
@@ -55,13 +58,15 @@ proc realloc(old: pointer, bytes: csize_t): pointer {.library, header: "<stdlib.
 proc free(old: pointer) {.library, header: "<stdlib.h>".}
 
 
-proc callOnce(routine: string) {.noinline.} =
-  ## Run one routine of C library by name, at size known only at runtime.
+proc callOnce(routine: string) {.noinline, quirky.} =
+  ## Run one routine of C library by name, at size known only at runtime, and none for empty name.
   ##   Each writes other byte or gives other block, so call that did not reach it shows.
+  ##   It is `quirky`, since `finally` that calls what can raise clears flag of exception first.
   let
     bytes = csize_t(BYTES_LATE)
     (into, source) = (PLACE_INTO, PLACE_FROM)
   case routine
+  of "": discard
   of "memcpy": BLOCK_GIVEN = memcpy(into, source, bytes)
   of "memmove": BLOCK_GIVEN = memmove(into, source, bytes)
   of "memset": BLOCK_GIVEN = memset(into, 7, bytes)
@@ -72,6 +77,28 @@ proc callOnce(routine: string) {.noinline.} =
   of "calloc": BLOCK_GIVEN = calloc(3, bytes)
   of "realloc": BLOCK_GIVEN = realloc(BLOCK_GIVEN, bytes)
   else: doAssert false, "Suite names no such routine; got `" & routine & "`."
+
+
+proc callFlying(routine: string) {.noinline.} =
+  ## Run one routine by name in `finally`, while exception flies and its flag stands.
+  try:
+    try: raise newException(ValueError, "Suite has exception fly.")
+    finally: callOnce(routine)
+  except ValueError: return
+  doAssert false, "Exception must arrive; got none after `" & routine & "`."
+
+
+proc stepQuiet() {.noinline.} =
+  ## Do one step of quiet work, after which Nim looks for error.
+  inc TIMES_QUIET
+
+
+proc doQuietly() {.enforceNoRaises, noinline.} =
+  ## Do quiet work of two steps.
+  ##   Pragma has caller leave flag of exception as it stands, and `quirky` would drop checks here.
+  quietly:
+    stepQuiet()
+    stepQuiet()
 
 
 proc copyLate(times: int) {.noinline.} =
@@ -148,21 +175,57 @@ suite "Internal: Counters":
       ("realloc", Measure.Allocations, 1),  # grows block that `malloc` gave
       ("calloc", Measure.Allocations, 3),  # asks for three times size
     ]
-    for bytes in [48, 700]:
-      BYTES_LATE = bytes
-      for (routine, measure, parts) in routines:
-        checkpoint routine
-        INTO[bytes-1] = 1  # neither what copy brings nor what fill writes
-        let counted = taken: callOnce(routine)
-        for other in [Measure.Copies, Measure.Fills, Measure.Allocations]:
-          let bytes_counted = counted[succ(other)]  # bytes stand beside their count
-          check counted[other] == (if other == measure: 1.0 else: 0.0)
-          check bytes_counted == (if other == measure: float(parts * bytes) else: 0.0)
-        case measure
-        of Measure.Copies: check BLOCK_GIVEN == PLACE_INTO and INTO[bytes-1] == 0
-        of Measure.Fills: check BLOCK_GIVEN == PLACE_INTO and INTO[bytes-1] == 7
-        else: check BLOCK_GIVEN != nil and BLOCK_GIVEN != PLACE_INTO
-        if routine in ["realloc", "calloc"]: free(BLOCK_GIVEN)
+    for (form, call) in [("plain", callOnce), ("flying", callFlying)]:
+      # Exception takes blocks of its own, and work counts and is done while it flies too.
+      let own = taken: call("")
+      for measure in Measure.Copies..Measure.BytesAllocated:
+        check form == "flying" or own[measure] == 0.0
+      for bytes in [48, 700]:
+        BYTES_LATE = bytes
+        for (routine, measure, parts) in routines:
+          checkpoint form & " " & routine
+          INTO[bytes-1] = 1  # neither what copy brings nor what fill writes
+          let counted = taken: call(routine)
+          for other in [Measure.Copies, Measure.Fills, Measure.Allocations]:
+            let
+              more = counted[other] - own[other]
+              more_bytes = counted[succ(other)] - own[succ(other)]  # bytes stand beside their count
+            check more == (if other == measure: 1.0 else: 0.0)
+            check more_bytes == (if other == measure: float(parts * bytes) else: 0.0)
+          case measure
+          of Measure.Copies: check BLOCK_GIVEN == PLACE_INTO and INTO[bytes-1] == 0
+          of Measure.Fills: check BLOCK_GIVEN == PLACE_INTO and INTO[bytes-1] == 7
+          else: check BLOCK_GIVEN != nil and BLOCK_GIVEN != PLACE_INTO
+          if routine in ["realloc", "calloc"]: free(BLOCK_GIVEN)
+
+
+  test "block that C library refuses counts nowhere, however large":
+    # Found by reviewers on 2026-12-28: it raised in program, or as next start summed its bytes.
+    BLOCK_KEPT = malloc(16)
+    for bytes in [csize_t(high(int)), high(csize_t)]:
+      SIZE_REFUSED = bytes
+      for ask in [
+        proc (): pointer = malloc(SIZE_REFUSED),
+        proc (): pointer = calloc(3, SIZE_REFUSED),
+        proc (): pointer = realloc(BLOCK_KEPT, SIZE_REFUSED)
+      ]:
+        let refused = taken: BLOCK_GIVEN = ask()
+        check BLOCK_GIVEN == nil
+        check refused[Measure.Allocations] == 0.0 and refused[Measure.BytesAllocated] == 0.0
+    free(BLOCK_KEPT)
+
+
+  test "work of tallier runs whole while exception flies, and count goes on after it":
+    proc isArriving(): bool =
+      ## Do quiet work in `finally`, where call would leave with flag of exception set.
+      try:
+        try: raise newException(ValueError, "Suite has exception fly.")
+        finally: doQuietly()
+      except ValueError: result = true
+    TIMES_QUIET = 0
+    check isArriving() and TIMES_QUIET == 2
+    let copied = taken: copyOnce()
+    check copied[Measure.Copies] == 1.0
 
 
   test "copy whose size is known only at runtime counts, as gcc of Ubuntu checks its room":

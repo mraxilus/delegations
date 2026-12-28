@@ -68,7 +68,7 @@ The report goes to stdout, in this order:
   beside the program holds the whole output of each step.
 - Each path below the working directory prints relative to it.
 - Color marks the status, the reasons and the count, on a terminal alone. `NO_COLOR` turns it
-  off and `FORCE_COLOR` turns it on, and the text reads the same without it.
+  off, and the text reads the same without it.
 - A usage error prints its reason and the synopsis on stderr.
 
 The PGA library, with one test file that lists the 8 configurations of its stubs, gives this

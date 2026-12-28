@@ -473,8 +473,8 @@ proc fetchAsset(root, file: string, log: File): bool =
   true
 
 
-proc assetIn*(root, file: string, log = stdout): string =
-  ## Read path to asset in store, fetching it when store holds none; empty when it cannot.
+proc serveAsset*(root, file: string, log = stdout): string =
+  ## Serve path to asset from store, fetching it when store holds none; empty when it cannot.
   ##   Entry already present is trusted without re-reading its bytes: name is digest.
   ##     So file at that path either carries it, or was never written there by this.
   let path = pathStore(root, file)

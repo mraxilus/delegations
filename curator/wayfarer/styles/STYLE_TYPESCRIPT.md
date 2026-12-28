@@ -217,7 +217,7 @@ in the cache of npm, and with no network, each command below passes:
 ```sh
 npm ci --offline
 node_modules/.bin/tsc
-node --throw-deprecation --test tests/test_modulus_4.ts tests/test_modulus_5.ts
+node --throw-deprecation --test tests/test_modulus_*.ts
 ```
 
 Copy its shape, and not its domain. Beside the files below, `.gitignore` holds `node_modules/` and
@@ -476,7 +476,8 @@ describe('ring laws', () => {
 });
 ```
 
-`tests/test_modulus_4.ts`, and its twin `tests/test_modulus_5.ts`:
+`tests/test_modulus_4.ts`, and its twins for rings of 2, 5 and 16 steps, since tests try each
+end of a range:
 
 ```ts
 // Run shared suite on ring of four steps.

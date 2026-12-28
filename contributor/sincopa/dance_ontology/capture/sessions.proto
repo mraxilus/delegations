@@ -1,0 +1,69 @@
+// Schema of file of session: dance as each source of it told, live or recorded.
+//   Two programs, or two devices, write and read it, so it is Protocol Buffers.
+//     Rule of data asks for it (CONTRIBUTOR.md, Data).
+//   File opens with format line `dance_ontology session 1` and line break, then holds pieces.
+//     Piece is length and CRC-32C of message, four bytes each, lowest byte first, then message.
+//     Reader checks both before it decodes (`sessions.nim`).
+//   Each piece is one `Session`, and all of them together are one `Session` too.
+//     Repeated fields of two messages join, one after other, as Protocol Buffers have it.
+//     So live session goes on end of file alone, and one that stops short loses last piece at most.
+//   Source is named by its place among sources, from nought, in order of their pieces.
+//   Field numbers carry versions of format: field joins under new number, and leaves only with
+//     its number and name reserved (CONTRIBUTOR.md, Data).
+//   No field is `optional`: each means what its nought says.
+
+syntax = "proto3";
+
+package dance_ontology;
+
+// Define session, or piece of one: what sources there are, and what each of them told.
+message Session {
+  repeated Source sources = 1;
+  repeated Mark marks = 2;
+  repeated Samples samples = 3;
+  repeated Lasting lasting = 4;
+}
+
+// Define one source, and form that its numbers take.
+message Source {
+  string name = 1;  // What person calls it, as `phone by door`.
+  repeated string parts = 2;  // Name of each part or lane that it speaks of, in order of numbers.
+  uint32 width = 3;  // Numbers that each part takes; nought for source of what lasts.
+  Between between = 4;  // What stands between two samples.
+  sint64 gap = 5;  // Longest time that it is read across, in nanoseconds.
+  repeated uint32 made_from = 6;  // Sources before it that it was made from; none where measured.
+  string maker = 7;  // Model or program that made it, with its version; empty where measured.
+}
+
+// Say what stands between two samples of source.
+enum Between {
+  BETWEEN_UNSPECIFIED = 0;
+  BETWEEN_CURVE = 1;  // Smooth way from one to other, as limb goes.
+  BETWEEN_STEP = 2;  // Last sample, until next one comes.
+}
+
+// Define moment that clock of source and clock of session both saw, in nanoseconds.
+message Mark {
+  uint32 source = 1;
+  sint64 device = 2;
+  sint64 session = 3;
+}
+
+// Define samples of one source, in order of time, each column on its own.
+message Samples {
+  uint32 source = 1;
+  repeated sint64 steps = 2;  // Nanoseconds from sample before; first one from nought of clock.
+  // One over square of spread, for each part of each sample; nought where it was not seen.
+  repeated float trusts = 3;
+  repeated float values = 4;  // Numbers of each part that was seen, and of no other.
+}
+
+// Define one thing that lasted.
+message Lasting {
+  uint32 source = 1;
+  uint32 lane = 2;  // Place among parts of its source.
+  sint64 first = 3;  // Nanoseconds on clock of source.
+  sint64 last = 4;
+  string what = 5;
+  float chance = 6;  // Chance that it was so, from nought to one.
+}

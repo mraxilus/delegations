@@ -1,0 +1,13 @@
+discard """
+action: run
+targets: "js"
+"""
+## Run every suite on backend of page, where parts of window alone refuse to build.
+
+{.experimental: "strictFuncs".}
+{.warning[UnusedImport]: off.}  # Suite runs for effect and exports nothing.
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./suites/test_page
