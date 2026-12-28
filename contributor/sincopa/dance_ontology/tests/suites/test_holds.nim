@@ -105,6 +105,25 @@ suite "Internal: Holds":
       for held in lasting(chances, STEP): check held == hold
 
 
+  test "chance that model gives before it looks tells nothing, whatever dances it learned from":
+    let
+      others: Pairs[float] = [
+        Side.Left: [Side.Left: 0.45, Side.Right: 0.05], Side.Right: [Side.Left: 0.02, Side.Right: 0.3]]
+      (plain, same) = (newSeqWith(40, COMMON_PAIRS), newSeqWith(40, others))
+    check lasting(same, STEP, others) == lasting(plain, STEP)
+    check lasting(same, STEP) != lasting(plain, STEP)
+
+
+  test "hands that show joined for quarter second alone change no hold":
+    var rng = initRand(2207)
+    for _ in 0..<RUNS:
+      let (hold, other) = (rng.sample(COMMON_HOLDS).hold, rng.sample(COMMON_HOLDS).hold)
+      var holds: seq[Hold]
+      for i in 0..<100: holds.add(if i in 50..<55: other else: hold)
+      let chances = rng.seen(holds, near = 0.7..0.8, far = 0.05..0.1)
+      for held in lasting(chances, 0.05): check held == hold
+
+
   test "hands that nobody sees stay as they were seen last":
     var rng = initRand(2204)
     for _ in 0..<RUNS:
@@ -137,6 +156,22 @@ suite "Internal: Holds":
           for a in Side:
             for b in Side:
               if hold[a] != some(b) or not is_let_go: check doubted[moment][a][b] == chance[a][b]
+
+
+  test "doubt of hold grows evenly from gap that true hold can leave to one that refutes it":
+    let hold: Hold = [some(Side.Right), none(Side)]
+    var last = Inf
+    for (gap, doubt) in [
+      (0.0, 0.0), (GAP_HELD, 0.0), (0.35, 0.25), (0.4, 0.5), (0.45, 0.75), (GAP_REFUTED, 1.0),
+      (2.0, 1.0)]:
+      let
+        chances = [[[0.1, 0.8], [0.1, 0.1]]]
+        doubted = refuted(chances, [hold], [[[0.0, gap], [0.0, 0.0]]])[0][Side.Left][Side.Right]
+      check abs(odds(0.8) - odds(max(doubted, CHANCE_LEAST)) -
+        min(DOUBT * doubt, odds(0.8) - odds(CHANCE_LEAST))) < 1e-6
+      check doubted <= last
+      last = doubted
+    check (GAP_HELD, GAP_REFUTED) == (0.3, 0.5)  # Both were measured, so neither moves unseen.
 
 
   test "hold gives its own pairs back, and no dance gives no hold":

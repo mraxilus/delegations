@@ -91,6 +91,17 @@ suite "Internal: Attitudes":
     check initAttitude((0.0, 0.0, 0.0)).isNone  # It falls, so nothing tells up.
 
 
+  test "jolt of first moments leans sensor little, since mean pull starts as weight":
+    var rng = initRand(2006)
+    for _ in 0..<LIMBS:
+      let
+        aside = cross(UP, rng.way).unit.get * WEIGHT  # Pulls as hard aside as weight does down.
+        row = [Instrument.Pull: UP * WEIGHT + aside, Instrument.Turn: (0.0, 0.0, 0.0)]
+      var attitude = initAttitude(UP * WEIGHT).get
+      for _ in 0..<40: attitude = attitude.followed(row, STEP)  # Fifth of second.
+      check off(attitude.way(UP), UP) in 0.2..2.0
+
+
   test "sensor that fell silent comes back toward up, however long it was, and never past it":
     # Step of ten seconds turned sensor over by five times its tilt (2026-12-28).
     var rng = initRand(2005)

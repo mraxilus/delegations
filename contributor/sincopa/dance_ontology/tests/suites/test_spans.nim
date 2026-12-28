@@ -57,6 +57,25 @@ suite "Internal: Spans":
           check holds.read(Instant(at))[lane] != some(span)
 
 
+  test "span is read by clock of its source":
+    # Let source start five seconds late, and run fast by thousandth.
+    var holds = recorded(1912)
+    let plain = holds
+    holds.clock = initClock([
+      Mark(device: Tick(0), session: Instant(5_000_000_000)),
+      Mark(device: Tick(100_000_000_000), session: Instant(104_900_000_000))]).get
+    var covered = 0
+    for lane in Link:
+      for i in 0..<COUNT:
+        let
+          span = plain[lane, i]
+          middle = Tick((int64(span.first) + int64(span.last)) div 2)
+        check holds.read(holds.clock.toSession(middle))[lane] ==
+          plain.read(Instant(int64(middle)))[lane]
+        if holds.read(Instant(int64(middle)))[lane].isSome: inc covered
+    check covered == 0
+
+
   test "live source that keeps its last span ends as its recording does":
     let whole = recorded(1911)
     var live = initSpans[Link, int](COUNT)

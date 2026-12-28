@@ -132,6 +132,32 @@ suite "Internal: Poses":
     check misses[4] < 0.035  # Touch says how far apart hands stand, and never where.
 
 
+  test "what is seen at one moment moves moments beside it too, and each further one less":
+    # Correction bends little from moment to moment, though place itself may jolt.
+    var rng = initRand(2113)
+    for _ in 0..<ARMS:
+      let
+        arm = rng.drawn
+        off = rng.way * 0.1
+      var
+        jolted = arm
+        window = initWindow[Part](MOMENTS, [], cameras = 2)
+      for i in 0..<MOMENTS: jolted[i][Part.Hand] = arm[i][Part.Hand] + rng.way * 0.03
+      for i in 0..<MOMENTS: window.guess(i, jolted[i].toRow)
+      for camera in 0..1:
+        var sights: array[Part, Sight]
+        sights[Part.Hand] = Sight(at: CAMERAS[camera], chance: 0.95,
+          way: (jolted[MIDDLE][Part.Hand] + off - CAMERAS[camera]).unit.get)
+        window.see(camera, MIDDLE, sights)
+      window.settle
+      var moved: array[MOMENTS, float]
+      for i in 0..<MOMENTS: moved[i] = window[i].off(Part.Hand, jolted[i][Part.Hand])
+      check moved[MIDDLE] > 0.01
+      for side in [-1, 1]:
+        check moved[MIDDLE+side] in 0.6 * moved[MIDDLE] .. moved[MIDDLE]
+        check moved[MIDDLE+2*side] in 0.3 * moved[MIDDLE] .. moved[MIDDLE+side]
+
+
   test "sight that is wrong is let go, and one that nobody trusts adds nothing":
     var rng = initRand(2103)
     for _ in 0..<ARMS:
@@ -139,9 +165,9 @@ suite "Internal: Poses":
         arm = rng.drawn
         guess = rng.missed(arm)
         astray = arm[MIDDLE][Part.Hand] + rng.way * 0.8
-      var plain, wrong, unseen = initWindow(MOMENTS, BONES, cameras = 2)
+      var plain, wrong, certain, unseen = initWindow(MOMENTS, BONES, cameras = 2)
       for i in 0..<MOMENTS:
-        for window in [addr plain, addr wrong, addr unseen]:
+        for window in [addr plain, addr wrong, addr certain, addr unseen]:
           window[].guess(i, guess[i].toRow)
           window[].see(0, i, arm[i].sighted(CAMERAS[0]))
         var sights = arm[i].sighted(CAMERAS[1], chance = 0.0)
@@ -150,12 +176,13 @@ suite "Internal: Poses":
         sights[Part.Hand] = Sight(
           at: CAMERAS[1], chance: 0.6, way: (astray - CAMERAS[1]).unit.get)
         wrong.see(1, i, sights)
-      plain.settle
-      wrong.settle
-      unseen.settle
+        sights[Part.Hand].chance = 1.0  # Reader may err however sure it is.
+        certain.see(1, i, sights)
+      for window in [addr plain, addr wrong, addr certain, addr unseen]: window[].settle
       let at = plain[MIDDLE][Part.Hand].get.value
       check unseen[MIDDLE][Part.Hand].get.value == at
-      check wrong[MIDDLE].off(Part.Hand, (float(at[0]), float(at[1]), float(at[2]))) < 0.06
+      for window in [wrong, certain]:
+        check window[MIDDLE].off(Part.Hand, (float(at[0]), float(at[1]), float(at[2]))) < 0.06
 
 
   test "limbs keep their length, whatever guess has":
@@ -352,6 +379,23 @@ suite "Internal: Poses":
       # Sight that is right tells two ways of three, and counts for half.
       check trusts[2] <= trusts[0] + WEIGHT_SIGHT / SPREAD_SIGHT^2 * 2.0 / 3.0 + 1e-3
     check misses[1] < misses[0]
+
+
+  test "each camera that sees part adds to what it is worth":
+    var rng = initRand(2114)
+    for _ in 0..<ARMS:
+      let arm = rng.drawn
+      var trusts: array[4, float]
+      for seen, cameras in [{0'u8}, {1'u8}, {0'u8, 1}, {}]:
+        var window = initWindow(MOMENTS, BONES, cameras = 2)
+        for i in 0..<MOMENTS:
+          window.guess(i, arm[i].toRow)
+          for camera in 0..1:
+            if uint8(camera) in cameras: window.see(camera, i, arm[i].sighted(CAMERAS[camera]))
+        window.settle
+        trusts[seen] = float(window[MIDDLE][Part.Hand].get.trust)
+      check trusts[0] > trusts[3] and trusts[1] > trusts[3]
+      check abs(trusts[2] + trusts[3] - trusts[0] - trusts[1]) < 0.02 * trusts[2]
 
 
   test "slope that settling goes down is slope of cost, and no answer costs more than guess":

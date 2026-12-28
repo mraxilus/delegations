@@ -59,6 +59,25 @@ suite "Internal: Motions":
     check abs(norm(initLimb((0.0, 0.0, 1.0), along, along).axes[1]) - 1.0) < 1e-9
 
 
+  test "second axis of limb leans toward side that is given, as far as square to limb allows":
+    var rng = initRand(1916)
+    for _ in 0..<LIMBS:
+      let
+        (along, side) = (rng.way, rng.way)
+        limb = initLimb((0.0, 0.0, 1.0), along, side)
+      check abs(dot(limb.axes[1], side) - norm(side - along * dot(side, along))) < 1e-9
+
+
+  test "turn is read whole up to half turn between two moments":
+    var rng = initRand(1917)
+    for _ in 0..<LIMBS:
+      let
+        limb = initLimb((0.0, 0.0, 0.0), rng.way, rng.way)
+        (axis, by) = (rng.way, rng.rand(0.0..3.1))
+        row = read(limb, limb, limb.carriedRound(axis, by), 0.5)
+      check distance(row[Instrument.Turn], limb.own(axis * by)) < SAME
+
+
   test "moments that lie at no distance from each other tell nothing, and are refused":
     # They gave infinite pull and turn (2026-12-28).
     let limb = initLimb((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))

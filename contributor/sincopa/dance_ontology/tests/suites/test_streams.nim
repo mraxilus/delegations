@@ -95,6 +95,52 @@ suite "Internal: Streams":
       check stream.read(moment(t)).miss(t) < 2e-5
 
 
+  test "curve follows bend of samples that come unevenly":
+    # Parabola through three samples has one slope at middle one, however far apart they are.
+    func bend(t: float): float = 3.0 * t * t - 2.0 * t + 1.0
+      ## Say how high parabola is at moment.
+    var stream = initStream[Instrument, 1](6, FOREVER)
+    for t in [0.0, 0.1, 0.4, 0.5, 1.2, 1.3]:
+      let reading = some(Reading[1](trust: SPREAD.toTrust, value: [float32(bend(t))]))
+      check stream.add(Sample[Instrument, 1](at: tick(t), row: [reading, reading])) == Adding.Added
+    for i in 0..100:
+      let t = 0.1 + 1.1 * float(i) / 100.0  # Between second sample and last but one.
+      check abs(stream.read(moment(t))[Instrument.Pull].get.value[0] - bend(t)) < 1e-5
+
+
+  test "part is read between samples that saw it, by neighbours that saw it, at lesser trust":
+    # Lose part in sample next to pair that is read, and in one of pair itself.
+    var
+      rng = initRand(1913)
+      full, holed = initStream[Instrument, WIDTH](8, FOREVER)
+    let lost = [2, 5]
+    for i in 0..<8:
+      var told = Told(at: tick(float(i)), row: swing(float(i)))
+      for part in Instrument: told.row[part].get.trust = Trust(rng.rand(1.0..9.0))
+      check holed.add(
+        if i in lost: Told(at: told.at, row: [none(Reading[WIDTH]), told.row[Instrument.Turn]])
+        else: told) == Adding.Added
+      if i notin lost: check full.add(told) == Adding.Added
+    for i in 0..<100:
+      let at = moment(rng.rand(0.0..7.0))
+      check holed.read(at)[Instrument.Pull] == full.read(at)[Instrument.Pull]
+    for i in 0..<7:
+      let read = holed.read(moment(float(i) + 0.5))[Instrument.Turn].get.trust
+      check float32(read) == min(
+        float32(holed[i].row[Instrument.Turn].get.trust),
+        float32(holed[i+1].row[Instrument.Turn].get.trust))
+
+
+  test "samples exactly one gap apart are read across, and any further ones are not":
+    for (apart, is_read) in [(int64(GAP), true), (int64(GAP) + 1, false)]:
+      var stream = initStream[Instrument, WIDTH](2, GAP)
+      for at in [0'i64, apart]:
+        check stream.add(Told(at: Tick(at), row: swing(0.0))) == Adding.Added
+      # Moment near second sample is nearer to it than gap, yet first one is too far behind it.
+      for at in [1'i64, apart div 2, apart - 1]:
+        check stream.read(Instant(at))[Instrument.Pull].isSome == is_read
+
+
   test "curve needs neighbours, and falls back on what stands about moment without them":
     let two = recorded(2)
     check two.read(moment(0.5 / RATE)).miss(0.5 / RATE) < 3e-3  # Straight line between two.
@@ -233,6 +279,19 @@ suite "Internal: Streams":
     check poor.miss[Instrument.Pull].get.excess < 0.1
     check abs(poor.miss[Instrument.Turn].get.excess - 2.0) < 0.05
     check poor.miss[Instrument.Turn].get.surprise > 5.0
+
+
+  test "prediction is read where session has moment of source, whatever clock each has":
+    let (source, truth) = (recorded(), recorded())
+    var late = truth
+    late.clock = initClock([
+      Mark(device: tick(0.0), session: moment(2.0)),
+      Mark(device: tick(20.0), session: moment(22.0))]).get
+    for judged in [late.compared(source), source.compared(late)]:
+      for part in Instrument:
+        # Each has thirty seconds, and one of them starts two later.
+        check abs(judged.share[part] - 28.0 / 30.0) < 1e-3
+        check judged.miss[part].get.error > 0.5
 
 
   test "prediction that read nothing has no miss, rather than one of nought":

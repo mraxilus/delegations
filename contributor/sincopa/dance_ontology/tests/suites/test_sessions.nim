@@ -157,6 +157,16 @@ suite "Internal: Sessions":
     check stream.add(whole[0]) == Adding.Full
 
 
+  test "holds that are open go on where their reader stopped":
+    let opened = written([sensor(14)], COUNT).joined.readSession
+    for room in 0..2:
+      var holds = toSpans[Hand](opened.session, 1, room = room).get
+      check holds.len(Hand.Right) == 2
+      for i in 0..room:
+        let next = Lasting[string](first: Tick(100 + i), last: Tick(100 + i))
+        check holds.add(Hand.Right, next) == (if i < room: Adding.Added else: Adding.Full)
+
+
   test "writer goes on with file that was cut, and it reads as if nothing had happened":
     let
       stream = sensor(13)

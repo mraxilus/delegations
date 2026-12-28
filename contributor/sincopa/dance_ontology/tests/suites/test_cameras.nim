@@ -86,6 +86,35 @@ suite "Internal: Cameras":
       check sgn(rolled.across) == -sgn(by)
 
 
+  test "camera that looks straight up or down still has three square axes":
+    for (target, ahead) in [((1.0, 2.0, 9.0), 1.0), ((1.0, 2.0, -9.0), -1.0)]:
+      let camera = initCamera((1.0, 2.0, 1.0), target, 1.0, 1.0)
+      check camera.ahead == (0.0, 0.0, ahead)
+      for (a, b, want) in [
+        (camera.right, camera.right, 1.0), (camera.up, camera.up, 1.0),
+        (camera.right, camera.up, 0.0), (camera.right, camera.ahead, 0.0),
+        (camera.up, camera.ahead, 0.0)]: check abs(dot(a, b) - want) < SAME
+      check camera.seen((1.1, 2.0, 1.0 + ahead)).isSome
+
+
+  test "joint lies inside its own arm and hand that holds it, and inside no other part":
+    for hold in HOLDS:
+      let figure = initFigure(hold)
+      for arm in Arm:
+        for i in 0..<figure.capsules.len:
+          let
+            part = figure.capsules[i]
+            is_own = part.arm == some(arm)
+            is_holding = part.part == Part.Hand and part.arm.isSome and hold.link(arm).isSome and
+              hold.link(part.arm.get) == hold.link(arm)
+          check (uint8(i) in figure.limbs(arm)) == (is_own or is_holding)
+        # One hand of partner is inside where arm is joined, so its own parts are not all.
+        var others = 0
+        for i in figure.limbs(arm):
+          if figure.capsules[i].arm != some(arm): inc others
+        check (others > 0) == hold.link(arm).isSome
+
+
   test "part hides place just where sight line, walked in steps, passes through it":
     var
       rng = initRand(1910)
