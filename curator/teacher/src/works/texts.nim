@@ -17,10 +17,10 @@ import ./[forms, hoards, stages]
 
 
 const  #  Fix texts, their words, and what list shows.
-  TEXTS_LIVE = 20_000  ## Count texts that program searches.
-  TEXTS_MAX = 3 * TEXTS_LIVE  ## Bound slots of list, live ones first.
+  TEXTS_LIVE* = 20_000  ## Count texts that program searches, where caller names no count.
+  SLOTS_TEXT = 3  ## Count slots of list for each live text, live ones first.
   ROWS_MAX* = 8  ## Bound texts found that program shows.
-  CHOSEN_MAX = 200  ## Count texts that person chose, which list marks.
+  TEXTS_CHOSEN* = 100  ## Count texts for each one that person chose, which list marks.
   STEP_CHOSEN = 97  ## Count texts from one chosen text to next, so each word has some.
   LETTERS_MAX = 64  ## Bound letters of one text.
   COLOURS = ["Amber", "Ash", "Brass", "Cobalt", "Coral", "Flax", "Indigo", "Jade", "Linen",
@@ -141,11 +141,11 @@ func search*(work: var Texts, form: Form): int =
   of Form.Filled: walk(work.bound, place, query.isInFilled(work.slots[place]))
   of Form.Called: walk(work.bound, place, query.isInCalled(work.slots[place]))
   of Form.Overrun:
-    for place in 0..<TEXTS_MAX:  # Slots past bound are searched for nobody.
+    for place in 0..<work.slots.len:  # Slots past bound are searched for nobody.
       if query.isIn(work.slots[place]) and place < work.bound:
         work.take(place)
         if work.are_chosen[place]: inc work.found_chosen
-    result = 1 + TEXTS_MAX
+    result = 1 + work.slots.len
   of Form.Repeated:
     walk(work.bound, place, work.query.toLowerAscii.isIn(work.slots[place]))
     result += work.bound
@@ -198,13 +198,16 @@ func draw*(work: var Texts, queries: openArray[string], form: Form) =
   work.drawStaged(queries, form, untimed)
 
 
-func initTexts*(): Texts =
-  ## Make texts, some of them chosen, before first frame.
-  result.bound = TEXTS_LIVE
-  result.are_chosen = newSeq[bool](TEXTS_MAX)
-  for i in 0..<TEXTS_MAX:
+func initTexts*(live: range[TEXTS_CHOSEN..33_333] = TEXTS_LIVE): Texts =
+  ## Make so many live texts, some of them chosen, before first frame.
+  ##   Chosen ones grow with texts, so walk over them for each text grows as square of count.
+  ##   Bound of 33,333 keeps number of last slot at five digits, as each text shows it.
+  let slots = SLOTS_TEXT * live
+  result.bound = live
+  result.are_chosen = newSeq[bool](slots)
+  for i in 0..<slots:
     result.slots.add COLOURS[i mod COLOURS.len] & " " &
         STITCHES[i div COLOURS.len mod STITCHES.len] & " " & align($i, 5, '0')
-  for i in 0..<CHOSEN_MAX:
+  for i in 0 ..< live div TEXTS_CHOSEN:
     result.chosen.add i * STEP_CHOSEN
     result.are_chosen[result.chosen[i]] = true

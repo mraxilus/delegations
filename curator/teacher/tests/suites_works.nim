@@ -52,6 +52,7 @@ const  #  Fix samples, and frames of each comparison.
   FRAMES_FADED = 120
     ## Count frames that take such glow to ground, since each one takes eighth of it.
   FRAMES_COUNTED = 4  ## Count frames whose copies and arrays suite counts.
+  TEXTS_FEW = 1_000  ## Count texts of smaller search, whose steps suite compares with double.
   FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
   IS_HELD_KNOWN = not (defined(js) or defined(useMalloc))
     ## Say whether memory comes from allocator of Nim, which alone says what program holds.
@@ -554,20 +555,42 @@ suite "Forms":
           ## Add steps of stage to those of round.
 
         work.drawStaged(["r", "ro", "ros"], form, counted)
-        let texts = work.bound
+        let (texts, chosen) = (work.bound, work.bound div TEXTS_CHOSEN)
         var expected: array[Stage, int]
         expected[Stage.Compute] =
           case form
           of Form.Overrun: 1 + 3 * texts
           of Form.Repeated: 1 + 2 * texts
-          of Form.Searched:  # Chosen text is found at its own place of 200; others compare each.
-            1 + texts + 200 * (texts - 200) + 200 * 201 div 2
+          of Form.Searched:  # Chosen text is found at its own place; others compare each.
+            1 + texts + chosen * (texts - chosen) + chosen * (chosen + 1) div 2
           of Form.Bursting: 3 * (1 + texts)
           else: 1 + texts
         if form == Form.Unread:
           for place in 0..<texts: expected[Stage.Census] += work.text(place).len
         checkpoint "Form `" & $form & "` of texts counts `" & $steps & "`."
         check steps == expected
+
+
+  test "search of chosen list for each text alone grows faster than texts":
+    when defined(js): skip()  # Program in terminal alone searches texts.
+    else:
+
+      proc countSteps(form: Form, live: int): int =
+        ## Count steps of one frame over so many texts.
+        var
+          work = initTexts(live)
+          steps = 0
+
+        template counted(stage: Stage, steps_stage: untyped) = steps += steps_stage
+          ## Add steps of each stage.
+
+        work.drawStaged(["rose"], form, counted)
+        steps
+
+      for form in FORMS_WORK:
+        let growth = countSteps(form, 2 * TEXTS_FEW) / countSteps(form, TEXTS_FEW)
+        checkpoint "Form `" & $form & "` grows by `" & $growth & "` where texts double."
+        check (growth > 3) == (form == Form.Searched)
 
 
   test "copied value alone copies on page, and lean frame copies nothing":
