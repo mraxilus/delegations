@@ -211,7 +211,7 @@ type  # lo klesi pe lo cmene .e lo batke
 const  # ro cmene .e ro batke
   TOLERANCE_CELL = 12.0  ## le traji barda nu frica fi lo gapru be re dacti pe pa linji to `px` toi
   CAPTIONS*: array[Caption, array[Language, string]] = [
-    ["Lojban editor", "ciska bau la lojban."],
+    ["Lojban editor", "ciska bau la .lojban."],
     ["Menu", "cuxna"],
     ["Text", "le se ciska"],
     ["Lojban text", "lo jboselci'a"],

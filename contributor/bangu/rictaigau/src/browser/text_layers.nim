@@ -56,11 +56,24 @@ const  # lo stodi pe le papri
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
   KEY_LINES = cstring("ricysoho-lines")
     ## le vreji poi le samtci cu ralte ke'a le du'u le se ciska cu cnita le mlana to `lined` toi
-  PAUSE_KEPT = 500  ## lo temci be le romoi nu ciska bei le nu ralte le selci'a to `ms` toi
-  TEXTS_OFFERED = 8  ## le traji klani be lo se ciska poi ponse pa batke ne'i le liste
-  LABEL_MOST = 60  ## le traji klani be lo lerfu pe le cmene be pa se ciska
-  TIME_IDLE = 3.0  ## lo temci poi pa pagbu be lo nu cupra `ENTRIES` cu pilno ke'a to `ms` toi
-  NAMES_LANGUAGE: array[Language, string] = ["English", "la lojban."]
+  PAUSE_KEPT = 500
+    ## lo temci be le romoi nu ciska bei le nu ralte le selci'a to `ms` toi
+    ##   .i pa nu ralte cu ciska le mulno selci'a
+    ##   .i se ki'u bo ri na fasnu ca ro lerfu
+    ##   .i le nu cliva le papri cu ralte ji'a
+    ##   .i se ki'u bo pa clani temci cu cirko no valsi
+  TEXTS_OFFERED = 8
+    ## le traji klani be lo se ciska poi ponse pa batke ne'i le liste
+    ##   .i pa canko poi clani `800 px` cu jarco ro ri secau lo nu muvdu le liste
+  LABEL_MOST = 60
+    ## le traji klani be lo lerfu pe le cmene be pa se ciska
+    ##   .i pa batke be le liste cu jarco ji'i 40 lerfu gi'e katna le drata
+    ##   .i se ki'u bo pa namcu poi cmalu cu cirko lo se viska
+  TIME_IDLE = MS_TASK_MOST - 1.0
+    ## lo temci poi pa pagbu be lo nu cupra `ENTRIES` cu pilno ke'a to `ms` toi
+    ##   .i le papri cu tcidu le junla ba ro valsi
+    ##   .i se ki'u bo le romoi valsi cu ponse pa `ms` pu le traji pe pa nu gunka
+  NAMES_LANGUAGE: array[Language, string] = ["English", "la .lojban."]
     ## le cmene be ro bangu ta'i ri
   ROW = 7.0  ## lo ni gapru be pa pagbu be lo linji ca lo nu surla to `px` toi
   ROW_OPEN = 14.0  ## lo ni gapru be pa pagbu be lo linji ca lo nu pa cmene cu zvati ke'a
@@ -8967,8 +8980,6 @@ proc profileDrawn() =
   ##   .i ti fasnu ca lo nu le liste be lo temci be lo pixra cu se pixra po'o
   ##   .i ki'u bo ri gunka ca lo nu le liste cu kalri po'o
   let split = TIMES_FRAME.split
-  byId("frames-every").barDrawn(split.every)
-  byId("frames-over").barDrawn(split.over)
   byId("frames-slowest").barDrawn(split.slowest)
   let name_over = said(Caption.FramesOver) & " " & (1000.0 / RATE_LEAST).fixed(1) & " ms"
   byId("frames-over-name").textContent = name_over & " · " & cstring($split.count_over)
@@ -9018,6 +9029,8 @@ proc curveDrawn() =
   let
     (first, last) = TIMES_FRAME.span
     ms_full = max(MS_AXIS_LEAST, float(last + 1) * MS_BUCKET)
+  byId("frames-over").barDrawn(split.over)
+  byId("frames-every").barDrawn(split.every)
   template abscissa(ms: float): float =
     ## le dizlo pe le temci `ms`
     ms / ms_full * width
