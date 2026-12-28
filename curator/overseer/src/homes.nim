@@ -9,7 +9,9 @@
 ##     First row is home page itself, and its title and text open that page.
 ##       Project of one page has one row, and that page is its home.
 ##     So koch reads no word of table, and project writes it in its own language.
-##   Page of repository takes first row of each project, in order of `DOMAINS`, curator last.
+##   Page of repository takes first row of each project: curator, then common, then each other
+##       domain in order of `DOMAINS`, which is that of alphabet.
+##     Architect set that order: what serves every project stands first.
 ##     Card there takes name of project, since each one is delegate, and no title of page.
 ##     Project with no page stands on line below cards, with link to its folder.
 ##     Its own address is first one that root README.md links.
@@ -73,6 +75,7 @@ const  #  Name address, files and words that pages take.
   PATH_REPOSITORY = "curator/overseer/build/repository.html"
     ## Name built page of repository, apart from home page of overseer, which stands beside it.
   TEMPLATE = staticRead("../pages/home.html")  ## Hold page with tokens in place of its parts.
+  COMMON = "common"  ## Name folder of domain whose projects every other domain may import.
   WIDTH_MAX = 4  ## Count columns of page of repository where it is widest, as template lays out.
   FOLDERS = "https://github.com/mraxilus/delegations/tree/main/"
     ## Open address of folder of project on GitHub.
@@ -178,7 +181,7 @@ func pages*(markdown, path: string): seq[Page] =
 
 
 func groups*(tree: Tree): seq[Group] =
-  ## Read projects by domain in order of `DOMAINS`, curator last, each by its home page or as quiet.
+  ## Read projects by domain, each by its home page or as quiet: curator, common, then others.
   ##   Domain with no project gives no group.
   func group(name, theme, prefix: string): Group =
     ## Read projects under folder.
@@ -190,9 +193,11 @@ func groups*(tree: Tree): seq[Group] =
       if pages.len == 0: result.quiet.add directory
       else: result.homes.add Home(directory: directory, page: pages[0], count: pages.len)
 
-  for domain in DOMAINS:
-    result.add group(domain.name, domain.theme, CONTRIBUTOR & "/" & domain.folder & "/")
   result.add group(CURATOR, WORDS[Message.ThemeCurator], CURATOR & "/")
+  for is_common in [true, false]:
+    for domain in DOMAINS:
+      if (domain.folder == COMMON) == is_common:
+        result.add group(domain.name, domain.theme, CONTRIBUTOR & "/" & domain.folder & "/")
   result.keepItIf(it.homes.len + it.quiet.len > 0)
 
 

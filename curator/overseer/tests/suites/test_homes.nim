@@ -150,11 +150,13 @@ suite "Pages":
     check "<p class=\"shows\">" & TEXT_ESCAPED in whole and TEXT_ESCAPED & "0" notin whole
 
 
-  test "page of repository gives each project one card, by domain in order, curator last":
+  test "page of repository gives each project one card, curator first, then common, then others":
     let
       row = "| [Name](" & HOME & ") | home | what |\n"
       tree = @[
         entry("curator/teacher/README.md", row), entry("curator/teacher/teacher.nimble", ""),
+        entry("contributor/common/tailor/README.md", row),
+        entry("contributor/common/tailor/tailor.nimble", ""),
         entry("contributor/sincopa/dance/README.md", row & row),
         entry("contributor/sincopa/dance/dance.nimble", ""),
         entry("contributor/bangu/ricysoho/README.md", row),
@@ -166,15 +168,15 @@ suite "Pages":
       ]
       groups = tree.groups
       page = groups.pageRepository("0123abcd", "2026-12-28")
-    check groups.mapIt(it.name) == @["bangu", "ronri", "síncopa", "curator"]
-    check groups.mapIt(it.homes.mapIt(it.count)) == @[@[1], @[], @[2], @[1]]
-    check page.count("<li>") == 3
+    check groups.mapIt(it.name) == @["curator", "common", "bangu", "ronri", "síncopa"]
+    check groups.mapIt(it.homes.mapIt(it.count)) == @[@[1], @[1], @[1], @[], @[2]]
+    check page.count("<li>") == 4
     check page.count("class=\"figure\"") == 1 and "<p class=\"figure\">2 pages</p>" in page
     check page.count("lang=\"jbo\"") == 1  # text of project in Lojban alone
-    check CURATOR in groups[^1].homes[0].directory
+    check CURATOR in groups[0].homes[0].directory
     # Project with no page has no card, and its name leads to its folder.
     check groups.mapIt(it.quiet) ==
-      @[@[], @["contributor/ronri/quiet", "contributor/ronri/quiet2"], @[], @[]]
+      @[@[], @[], @[], @["contributor/ronri/quiet", "contributor/ronri/quiet2"], @[]]
     check page.count("No page yet: ") == 1
     check "/tree/main/contributor/ronri/quiet\" translate=\"no\">quiet</a>, <a href=" in page
     check @[entry("README.md", "")].groups.len == 0  # domain with no project gives no part
