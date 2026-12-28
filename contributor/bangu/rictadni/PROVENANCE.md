@@ -1229,13 +1229,16 @@ The shell keeps the empty box of text and one `</main>`, since the server writes
 **The page is the home page of the project, since the project has no other one (#2008).** So
 `README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
 as its title. The same path stands over the name in the bar, and links the page of the repository.
-`koch name-pages` prints both, and the page holds them as they are.
+`koch name-pages` prints both. The page adds `translate="no"` to the path, since names stand in no
+table of words.
 
 - The path is small, so that the bar keeps its height of 44 pixels, and nothing on the page moves.
   Measured by hand in Chromium 158 at 320, 360 and 390 pixels, 2026-12-28.
 - Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
-  The bar then grows by 12 pixels while a notice shows. A second language can bring such words.
-- Cost: the path stands here by hand, and only the hook on a call that publishes compares it.
+  The bar then stays 12 pixels higher until the next act changes the notice. A second language can
+  bring such words.
+- Cost: the path stands here by hand. The hook on a call that publishes compares the title and the
+  address of the link. Nothing compares the words of the path with those of koch.
 - Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
 - Two other forms lost, each tried on the page at 390 and at 1280 pixels:
   - The path before the name on one line takes the place of a notice on a phone.
@@ -1245,7 +1248,9 @@ as its title. The same path stands over the name in the bar, and links the page 
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
 Verified by `suites/test_words.nim`, which holds the title, by `suites/test_page.nim`, which holds
-the path, and in Chromium by `browser/suite_page.nim`, which holds the height of the bar.
+the path. Verified in Chromium by `browser/suite_page.nim`, at 1280 pixels and with long words at 390.
+It holds the height of the bar and the one line of the path. It also holds that a finger reaches the
+link from the edge of the page, and that the ring of its focus stays in the window.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
