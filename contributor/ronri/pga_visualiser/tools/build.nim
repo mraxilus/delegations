@@ -20,7 +20,8 @@
 ##   | mockup    | web, with bridge under `-d:mockup` and comparison panel appended, into |
 ##   |           | its own page; see README, Comparison mockups                           |
 ##   | drive     | fetch font faces and browser, build page, drive it, report every check |
-##   | desktop   | fetch SDL3 and Dear ImGui, compile desktop front-end into `binaries/`  |
+##   | desktop   | fetch SDL3, Dear ImGui and AccessKit, compile desktop front-end into   |
+##   |           | `binaries/`                                                            |
 ##   | driven    | build desktop front-end, drive it through every scripted run, report   |
 ##   | windows   | cross-compile window for Windows, and zip it with all that it needs    |
 ##   | wine      | windows, then drive it under Wine, and compare it with page            |
@@ -50,7 +51,7 @@
 ##   Cost: `assets` and `web` need `sha256sum`, for reason `digestOf` gives.
 ##   Cost: `endian` needs network on cold tree, and cross compiler and QEMU that `system` names.
 ##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree.
-##     It fetches SDL3 and Dear ImGui itself, and refuses to build against wrong version of either.
+##     It fetches SDL3, Dear ImGui and AccessKit itself, and refuses wrong version of each.
 ##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
 ##   Cost: `windows` needs cross compiler, and `wine` needs Wine too, as `system` does not name.
 
@@ -196,6 +197,23 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Tag stays beside it rather than giving way to it.
     ##     `--depth 1 --branch` needs ref to fetch, and one it fetches is this commit.
     ##     Tag says where to look, commit says what must arrive.
+  BUILD_ACCESSKIT = BUILD / "accesskit"
+    ## Name directory that AccessKit's header, archives and licences land in.
+  VERSION_ACCESSKIT = "0.24.0"
+    ## Release of AccessKit's C library that window links, so screen reader of system reads it.
+    ##   Prebuilt archives rather than source: source is Rust, whose toolchain nothing else needs.
+    ##     Cost: 72 MB once for each cold tree, for 60 MB of archives that build reads.
+  DIGEST_ACCESSKIT = "648da01c966ad94aef91d15b3af3ffb1f988c137368608b441e3ca4e949cc186"
+    ## Pin its zip by SHA-256, as GitHub states it beside release.
+  URL_ACCESSKIT = "https://github.com/AccessKit/accesskit-c/releases/download/"
+  FILES_ACCESSKIT = [
+    ("include/accesskit.h", "include"),
+    ("lib/linux/x86_64/static/libaccesskit.a", "linux"),
+    ("lib/windows/x86_64/mingw/static/libaccesskit.a", "windows"),
+    ("LICENSE-APACHE", "licences"),
+    ("LICENSE.chromium", "licences"),
+  ]
+    ## List files that build takes from that zip, by directory of `BUILD_ACCESSKIT` each lands in.
   BUILD_WINDOWS = BUILD / "windows"  ## Name directory that products for Windows land in.
   PATH_WINDOWS_BINARY = BUILD_WINDOWS / "pga_visualiser" / "pga_visualiser.exe"
     ## Name window for Windows, in folder that zip holds whole.
@@ -205,6 +223,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   PATH_LICENCE = ".." / ".." / ".." / "LICENSE.md"
     ## Name licence of repository, whose terms want its text beside each copy of program.
   LICENCES_WINDOWS = [
+    ("accesskit", BUILD_ACCESSKIT / "licences" / "LICENSE-APACHE"),
+    ("accesskit_chromium", BUILD_ACCESSKIT / "licences" / "LICENSE.chromium"),
     ("dear_imgui", DIRECTORY_IMGUI / "LICENSE.txt"),
     ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
     ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
@@ -213,6 +233,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   ]
     ## List licences of parts that others wrote and that window for Windows holds, by part.
     ##   Nim's stands beside its compiler, and each font face holds its own.
+    ##   AccessKit's covers Rust that its archive holds too, which offers same licence.
+    ##     One part is under zlib's instead, which asks nothing of binary.
   PACKAGES_SYSTEM_WINDOWS = [
     ("g++-mingw-w64-x86-64-posix", "x86_64-w64-mingw32-g++", "compile the window for Windows"),
     ("libz-mingw-w64-dev", "/usr/x86_64-w64-mingw32/lib/libz.a", "deflate pictures it writes"),
@@ -308,12 +330,12 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name font face that window cannot read as page ships it, and file `assets` unpacks it to.
     ##   Its author's own `otf` is of another version, whose figure 1 has other shape.
   PACKAGES_SYSTEM = [
-    ("curl", "fetch font faces asked of shared store, one level down through `koch fetch-assets`"),
-    ("coreutils", "`base64` inlining those font faces, and `sha256sum` store checks them with"),
+    ("curl", "fetch AccessKit, and font faces of shared store, down through `koch fetch-assets`"),
+    ("coreutils", "`base64` inlining those font faces, and `sha256sum` that holds both to pins"),
     ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
     ("libbrotli1", "decode `woff2` font face page ships, for window and for `koch drive`"),
     ("git", "clone Dear ImGui and SDL3, read commits `desktop` holds them at, and library head"),
-    ("cmake", "build SDL3 from source, since no package of it exists on Ubuntu 24.04"),
+    ("cmake", "build SDL3 from source, since Ubuntu 24.04 lacks it, and unpack AccessKit"),
     ("pkg-config", "read version of that SDL3, which `desktop` checks before compiling"),
     ("libx11-dev", "X11 headers SDL3 builds its video backend from; window is X11 one"),
     ("libxext-dev", "X extensions that backend also needs, and without which build refuses"),
@@ -330,7 +352,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   No version is pinned and none is invented: package's version is whatever machine carries.
     ##     That is honest limit rather than omission.
     ##   What *is* pinned is every byte fetched at build time.
-    ##     See `FONT_FACES`, `COMMIT_IMGUI` and `COMMIT_SDL3`.
+    ##     See `FONT_FACES`, `COMMIT_IMGUI`, `COMMIT_SDL3` and `DIGEST_ACCESSKIT`.
     ##     That is what keeps unpinned download out of merge process.
     ##   Dear ImGui and SDL3 are absent deliberately: neither arrives as package.
     ##     Dear ImGui is compiled from source into binary.
@@ -352,6 +374,65 @@ proc run(command: string, arguments: openArray[string]) =
   process.close
   if code != 0:
     raise newException(OSError, command & " failed; got exit `" & $code & "`.")
+
+
+
+#[ Pinned Archives ]#
+
+proc digest(path: string): string =
+  ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
+  if not fileExists(path): return ""
+  let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
+  if code != 0: return ""
+  output.split(' ')[0]
+
+
+proc fetch(url, path, digest_pinned: string) =
+  ## Fetch file once, and refuse any byte that its pin does not name.
+  if digest(path) == digest_pinned: return
+  createDir path.parentDir
+  run("curl", ["--fail", "--silent", "--show-error", "--location", "--output", path, url])
+  if digest(path) != digest_pinned:
+    raise newException(
+      OSError, "File `" & url & "` is not what its pin names; got `" & digest(path) & "`."
+    )
+
+
+proc accesskit() =
+  ## Lay out what window links of AccessKit, from zip of its release, unless it stands already.
+  ##   Zip goes once it is unpacked, since it holds each system that library serves.
+  ##   Mark is written last, so unpacking that stopped halfway leaves none, and is redone.
+  let path_mark = BUILD_ACCESSKIT / "digest.txt"
+  if fileExists(path_mark) and readFile(path_mark) == DIGEST_ACCESSKIT:
+    echo "Kept AccessKit ", VERSION_ACCESSKIT, ", already unpacked"
+    return
+  let
+    name = "accesskit-c-" & VERSION_ACCESSKIT
+    path_zip = BUILD_ACCESSKIT / "release.zip"
+  removeDir BUILD_ACCESSKIT
+  fetch(URL_ACCESSKIT & VERSION_ACCESSKIT & "/" & name & ".zip", path_zip, DIGEST_ACCESSKIT)
+  run("cmake", @[
+    "-E", "chdir", BUILD_ACCESSKIT, "cmake", "-E", "tar", "xf", path_zip.extractFilename, "--",
+  ] & FILES_ACCESSKIT.mapIt(name & "/" & it[0]))
+  for (path, directory) in FILES_ACCESSKIT:
+    createDir BUILD_ACCESSKIT / directory
+    moveFile(
+      BUILD_ACCESSKIT / name / path, BUILD_ACCESSKIT / directory / path.extractFilename
+    )
+  removeDir BUILD_ACCESSKIT / name
+  removeFile path_zip
+  writeFile(path_mark, DIGEST_ACCESSKIT)
+  echo "Unpacked AccessKit ", VERSION_ACCESSKIT, " into ", BUILD_ACCESSKIT
+
+
+proc flagsSpeaking(directory: string): seq[string] =
+  ## Fetch AccessKit, and give flags that let window tell screen reader of system what it shows.
+  accesskit()
+  let folder = getCurrentDir() / BUILD_ACCESSKIT
+  @[
+    "-d:visualiser.is_speaking", "--passC:-I" & folder / "include",
+    "--passL:-L" & folder / directory,
+  ]
 
 
 
@@ -1005,6 +1086,7 @@ proc desktop() =
   ##     Committing one machine's layout is what CONTRIBUTOR.md forbids.
   ##   Binary is build product beside prefix it names, so pair moves or is rebuilt together.
   ##   No `-d:release`, unlike `web` and `windows`: sampler reads stack that release drops.
+  ##   Machine that AccessKit has no archive for gets window that tells screen reader nothing.
   sdl3()
   checkSdl3()
   imgui()
@@ -1016,6 +1098,8 @@ proc desktop() =
     arguments.add "--passC:-I" & prefix / "include"
     arguments.add "--passL:-L" & prefix / "lib"
     arguments.add "--passL:-Wl,-rpath," & prefix / "lib"
+  if (hostOS, hostCPU) == ("linux", "amd64"): arguments.add flagsSpeaking("linux")
+  else: echo "Left out what tells screen reader, since AccessKit has no archive for this machine"
   arguments.add PATH_DESKTOP_NIM
   run("nim", arguments)
   echo "Wrote ", PATH_DESKTOP_BINARY, "."
@@ -1339,14 +1423,14 @@ proc windows() =
     version = versionPackage(readFile("pga_visualiser.nimble"))
   removeDir folder
   createDir folder / "fonts"
-  run("nim", [
+  run("nim", @[
     "cpp", "--hints:off", "-d:mingw", "-d:release", "-d:strip", "--app:gui",
     "-d:visualiser.directory_font_faces=fonts",
     "--passC:" & flagPathsCut(),
     "--passC:-I" & getCurrentDir() / BUILD_WINDOWS / "sdl3" / "include",
     "--passL:-static -Wl,--stack," & $BYTES_STACK_WINDOWS & " " & flags_sdl3,
-    "--nimcache:" & BUILD_WINDOWS / "nimcache", "-o:" & PATH_WINDOWS_BINARY, PATH_DESKTOP_NIM,
-  ])
+    "--nimcache:" & BUILD_WINDOWS / "nimcache", "-o:" & PATH_WINDOWS_BINARY,
+  ] & flagsSpeaking("windows") & PATH_DESKTOP_NIM)
 
   # Lay beside it what it reads, what person reads, and licence of each part.
   for font_face in @FONT_FACES_DESKTOP & FONT_FACE_UNPACKED[1]:
@@ -1424,14 +1508,6 @@ const  #  Pin zlib of s390x, and name where big-endian products land.
   BUILD_BIG_ENDIAN = BUILD / "big_endian"  ## Name directory big-endian products land in.
 
 
-proc digest(path: string): string =
-  ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
-  if not fileExists(path): return ""
-  let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
-  if code != 0: return ""
-  output.split(' ')[0]
-
-
 proc endian() =
   ## Run C suite on big-endian host: cross-compile it for s390x, then run it under QEMU.
   ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
@@ -1450,17 +1526,8 @@ proc endian() =
 
   # Fetch each package once, and refuse any byte its pin does not name.
   for (name, digest_pinned) in PACKAGES_ZLIB_BIG_ENDIAN:
-    let path = BUILD_BIG_ENDIAN / name
-    if digest(path) != digest_pinned:
-      run("curl", [
-        "--fail", "--silent", "--show-error", "--output", path, URL_ZLIB_BIG_ENDIAN & name,
-      ])
-    if digest(path) != digest_pinned:
-      raise newException(
-        OSError,
-        "Package `" & name & "` is not what its pin names; got `" & digest(path) & "`.",
-      )
-    run("dpkg-deb", ["-x", path, root])
+    fetch(URL_ZLIB_BIG_ENDIAN & name, BUILD_BIG_ENDIAN / name, digest_pinned)
+    run("dpkg-deb", ["-x", BUILD_BIG_ENDIAN / name, root])
 
   # Cross-compile whole C suite for s390x, against zlib just unpacked.
   run("nim", [
