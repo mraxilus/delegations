@@ -3145,12 +3145,13 @@ type
     count_left: int
 
 
-func initSettling(count: int): Settling =
-  ## zbasu lo datni poi vasru no jalge
-  ##   .i `count` cu te kancu le genvla pe le mulselci'a
+func initSettling(part: Slice[int]): Settling =
+  ## zbasu lo datni be pa pagbu be'o poi vasru no jalge
+  ##   .i le te kancu be le genvla pe le pagbu po'o cu jdice le jimte
+  ##   .i se ki'u bo le pagbu cu sisti bu'u le mintu stuzi va'o ro selci'a poi lidne ke'a
   ##   .i se to'e cuxna fa `newSeqWith` noi fukpi ro namcu ne'i `JavaScript`
-  result.count_left = count * TRIES_MOST
-  result.lasts.setLen(count)
+  result.count_left = part.len * TRIES_MOST
+  result.lasts.setLen(part.b + 1)
   for last in result.lasts.mitems: last = -1
 
 
@@ -3744,7 +3745,7 @@ func markPart(
     refusal.opened += part.a
     nodes.addRemains(charts.everywhere, refusal, terminals, part)
   else:
-    var settling = initSettling(terminals.len)
+    var settling = initSettling(part)
     charts.buildPart(settling, terminals, before, part, least, 0, nodes, marks)
     if marks.deep.isNone:
       node.take(nodes[0])
@@ -3812,7 +3813,7 @@ func mark(
         let
           (n, least, outside) = opened[^1]
           whole = result.spans[n].a .. terminals.high
-        var settling = initSettling(terminals.len)
+        var settling = initSettling(whole)
         if charts.settle(settling, terminals, outside, whole, least, 0).is_read:
           result.nodes.setLen(n)
           result.spans.setLen(n)
