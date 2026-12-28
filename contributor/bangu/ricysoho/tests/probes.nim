@@ -15,7 +15,15 @@ import std/[options, strutils]
 import tallier/probes  # cuxna ro fancu poi se kancu gi'e sepli ro drata
 
 import ../src/browser/tree
-import ../src/ricysoho/[live, samples, terms]
+import ../src/ricysoho/[layers, live, samples, terms]
+
+
+const WIDTHS_LABEL = block:
+  ## le ni ro cmene be pa linji cu ganra ta'i `px`
+  ##   .i pa lerfu cu ganra ji'i `6px` ne'i le papri
+  var widths: array[Category, float]
+  for category in Category: widths[category] = 6.0 * float(len($category))
+  widths
 
 
 type Typing = object  ## pa selci'a poi pa prenu cu ca'o ciska ke'a
@@ -33,8 +41,17 @@ func linesParts(reader: ReaderLive): seq[string] =
     if line.len > 0 and not line.startsWith("(."): result.add line
 
 
+func place(count: int): seq[Column] =
+  ## le stuzi be lo valsi ne'i pa papri poi no da ka'e merli ke'a
+  ##   .i pa linji be le selci'a cu vasru 20 valsi poi ganra `56px`
+  ##   .i ro le namcu cu jibni le midju be la .gendlin. ne'i pa canko poi ganra `1280px`
+  for w in 0 ..< count:
+    let left = 62.5 * float(w mod 20)
+    result.add (left, left + 56, 100.0 * float(w div 20))
+
+
 func draw(typing: var Typing): string =
-  ## zbasu le pixra be ro cnino valsi be le pamoi jufra
+  ## zbasu le pixra be ro cnino valsi pe le pamoi jufra be'o .e le pixra be ro linji pe ri
   discard typing.parts.renew(typing.words_read, 0, typing.reader.linesParts)
   let bounds = typing.parts.bounds(typing.text)
   var drawn = typing.parts[0].toLineDrawn(typing.text, bounds[0], Language.English)
@@ -42,7 +59,11 @@ func draw(typing: var Typing): string =
     splice = typing.drawn.splice(drawn)
     words = if splice.isSome: splice.get.words else: 0 .. typing.parts[0].words.high
   typing.drawn.take(drawn)
-  typing.parts[0].toHtmlWords(typing.text, bounds[0], words, Language.English)
+  result = typing.parts[0].toHtmlWords(typing.text, bounds[0], words)
+  let
+    columns = place(typing.parts[0].words.len)
+    labels = typing.parts[0].labels(columns, WIDTHS_LABEL)
+  result.add typing.parts[0].toHtmlLayer(columns, labels, WIDTHS_LABEL, Language.English)
 
 
 func initTyping(before: string, after = ""): Typing =

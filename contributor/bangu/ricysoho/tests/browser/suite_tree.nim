@@ -97,9 +97,18 @@ const  # lo stodi pe le cipra
     ##   .i pa linji poi zenba cu cnita le valsi poi lidne le spisa
   TEXTS_BARS = [
     "to mi klama toi do sipna", "mi cusku lu mi klama, le barda. zarci  .i do sipna li'u",
+    "mi cusku zoi gy. " & repeat("long ", 12) & "words .gy. le barda",
   ]
     ## lo selci'a poi lo pixra be ke'a cu vasru lo clani linji .e lo clani cmene
+    ##   .i le pamoi cu vasru pa linji poi vasru lo kunti
     ##   .i le remoi cu vasru lo kunti .e lo drata sinxa bu'u le fanmo be so'o valsi
+    ##   .i le cimoi cu vasru pa valsi poi clani zmadu pa linji be le tricu to `LETTERS_WIDE` toi
+  FRAMES_RESIZED = 2
+    ## lo ni lo nu jarco cu lidne lo nu ro linji cu se pixra ta'i le cnino ni ganra
+    ##   .i `ResizeObserver` cu cusku pa cenba ba `requestAnimationFrame` ca le mintu nu jarco
+  HEIGHT_PAPER = cstring("300px")
+    ## le ni pa rajypau poi simsa pa pelji cu sraji
+    ##   .i le jufra be `TEXT_WIDE` cu sraji zmadu ri
   TEXT_BEFORE = "coi"
     ## pa ju'agri poi lidne le se galfi
     ##   .i pa nu galfi ri cu rinka lo nu le genturfa'i na ralte le bavla'i ju'agri
@@ -158,7 +167,7 @@ const  # lo stodi pe le cipra
 type Case = object  ## pa se cipra
   text: string
   nif: string  ## le selci'a be fi `NIF` be'o pe ro ju'agri
-  bars: string
+  drawn: string
     ## le pixra be ro jufra
     ##   .i pa linji cu vasru pa jufra
 
@@ -213,17 +222,13 @@ proc watched(host: JsObject, then: proc()): JsObject {.importjs: """(function(ho
 })(@)""".}
   ## gasnu ba ro nu pa dacti cu cenba
   ##   .i lo korbi be `JS`
-proc bared(html: cstring): cstring {.importjs: """(function(html) {
+proc written(html: cstring): cstring {.importjs: """(function(html) {
   var held = document.createElement('template');
   held.innerHTML = html;
-  held.content.querySelectorAll('i.host').forEach(function(bar) {
-    bar.classList.remove('host');
-    bar.textContent = '';
-  });
   return held.innerHTML;
 })(#)""".}
-  ## le pixra secau ro cmene be lo linji
-  ##   .i le samtci cu ciska ri
+  ## pa selci'a be fi `HTML` ta'i le tarmi poi le samtci cu ciska
+  ##   .i le samtci cu ciska ro pixra ta'i le mintu tarmi
   ##   .i se ki'u bo no cizra be pa ciska cu zvati re pixra
   ##   .i lo korbi be `JS`
 proc wordsOutside(): seq[cstring] {.importjs: """(function() {
@@ -436,41 +441,124 @@ proc hidePage(is_hidden: bool) {.importjs: """(function(isHidden) {
 proc pausesHeld(): seq[int] {.importjs: "(window.timeHeld.pauses.splice(0))".}
   ## ro temci poi le papri pu cpedu lo nu denpa ke'a
   ##   .i lo korbi be `JS`
-proc labelsLong(): seq[cstring] {.importjs: """(function() {
-  return Array.from(document.querySelectorAll('.tree .cell b')).map(function(label) {
-    const own = label.getBoundingClientRect(), word = label.closest('.tk').getBoundingClientRect();
-    if (own.right - 2 <= word.right) return null;
-    label.style.pointerEvents = 'auto';
+proc labelsShown(): seq[cstring] {.importjs: """(function() {
+  return Array.from(document.querySelectorAll('.tree .bars text')).map(function(label) {
+    const own = label.getBoundingClientRect();
     const top = document.elementFromPoint(own.right - 2, (own.top + own.bottom) / 2);
-    label.style.pointerEvents = '';
     if (top === null) return null;
-    return label.contains(top) ? '' : label.firstElementChild.dataset.c;
+    return top === label ? '' : label.textContent;
   }).filter(name => name !== null);
 })()""".}
-  ## ro se viska cmene be lo linji poi clani zmadu le valsi be vo'a
+  ## ro se viska cmene be lo linji
   ##   .i kunti va'o lo nu no da gapru le fanmo be le cmene
   ##   .i lo korbi be `JS`
-proc barsLong(): seq[cstring] {.importjs: """(function() {
-  const found = [], words = Array.from(document.querySelectorAll('.tree .part .tk'));
-  const bars = word => Array.from(word.querySelectorAll('.cell i')).map(bar => [bar,
-    bar.getBoundingClientRect()]);
-  words.forEach(function(word, k) {
-    const next = words[k + 1];
-    if (!next || next.offsetTop !== word.offsetTop) return;
-    const after = bars(next), own = bars(word);
-    for (const [bar, at] of own) {
-      if (bar.matches('.word .e') || !bar.closest('.word')) continue;
-      const right = Math.max(...own.filter(([, room]) => Math.abs(room.top - at.top) < 1)
-        .map(([, room]) => room.right));
-      const met = after.find(([, room]) => Math.abs(room.top - at.top) < 1);
-      if (met && Math.abs(met[1].left - right) < 0.1) found.push('');
-      else found.push(word.textContent + bar.title);
+proc wordsBarred(): seq[cstring] {.importjs: """(function() {
+  const found = [];
+  document.querySelectorAll('.tree .part').forEach(function(part) {
+    part.querySelectorAll('.word').forEach(function(word) {
+      const row = Number((/--h(\d+)/.exec(word.getAttribute('style')) || [0, 0])[1]);
+      if (row === 0) return;
+      const at = word.getBoundingClientRect(), middle = (at.left + at.right) / 2;
+      const height = n => parseFloat(part.style.getPropertyValue('--h' + n)) || 0;
+      const y = at.bottom - (height(row) - height(row - 1)) / 2;
+      const hits = [-3, 0, 3].flatMap(x => [-1, 0, 1].map(gap =>
+        document.elementFromPoint(middle + x, y + gap)));
+      if (hits.includes(null)) return;
+      found.push(hits.some(hit => hit.closest('.bars') === part.querySelector('.bars')) ? '' :
+        word.textContent);
+    });
+  });
+  return found;
+})()""".}
+  ## ro se viska valsi poi su'o linji cu cnita ke'a
+  ##   .i kunti va'o lo nu le linji poi traji lo ka cnita cu se pixra le mapti stuzi
+  ##   .i lo cripu be `ELEMENT` cu cusku lo du'u ma kau se viska bu'u pa stuzi
+  ##   .i lo korbi be `JS`
+proc wordsCovered(): seq[cstring] {.importjs: """(function() {
+  return Array.from(document.querySelectorAll('.tree .word .w')).map(function(word) {
+    const at = word.getBoundingClientRect();
+    const top = document.elementFromPoint((at.left + at.right) / 2, (at.top + at.bottom) / 2);
+    return top === null ? null : top === word ? '' : word.textContent;
+  }).filter(text => text !== null);
+})()""".}
+  ## ro se viska valsi
+  ##   .i kunti va'o lo nu lo nu danre cu klama le valsi
+  ##   .i ki'u bo le pixra be ro linji cu gapru ro valsi
+  ##   .i lo korbi be `JS`
+proc strokesLoose(): seq[cstring] {.importjs: """(function() {
+  const found = [], isNear = (a, b) => Math.abs(a - b) < 1.2;
+  document.querySelectorAll('.tree .part').forEach(function(part) {
+    const host = part.getBoundingClientRect(), place = function(node, top) {
+      const at = node.getBoundingClientRect();
+      return {left: at.left - host.left, right: at.right - host.left, bottom: at.bottom - host.top,
+        top: (top ? top.getBoundingClientRect().bottom : at.top) - host.top};
+    };
+    const words = Array.from(part.querySelectorAll('.word'))
+      .map(word => place(word, word.querySelector('.gl')));
+    const names = Array.from(part.querySelectorAll('.bars text')).map(name => place(name));
+    part.querySelectorAll('.bars path').forEach(function(path) {
+      for (const stroke of path.getAttribute('d').matchAll(/M(.+?) (.+?)H([^M]+)/g)) {
+        const [left, y, right] = stroke.slice(1).map(Number);
+        const isLevel = box => box.top <= y && y <= box.bottom;
+        const starts = words.filter(isLevel).map(word => word.left)
+          .concat(names.filter(isLevel).map(name => name.right));
+        const ends = words.filter(isLevel).flatMap(word => [word.right, word.right + 6.5]);
+        found.push(starts.some(x => isNear(x, left - 1.5)) && ends.some(x =>
+          isNear(x, right + 1.5)) ? '' : stroke[0]);
+      }
+    });
+  });
+  return found;
+})()""".}
+  ## ro pagbu be ro linji pe le pixra
+  ##   .i kunti va'o lo nu le pagbu cu cfari bu'u le krasi be pa valsi .a le fanmo be pa cmene gi'e
+  ##       fanmo bu'u le fanmo be pa valsi
+  ##   .i lo korbi be `JS`
+proc strokesMissed(): seq[cstring] {.importjs: """(function() {
+  const found = [];
+  document.querySelectorAll('.tree .bars path:last-of-type').forEach(function(path) {
+    const host = path.closest('.part').getBoundingClientRect();
+    for (const stroke of path.getAttribute('d').matchAll(/M(.+?) (.+?)H([^M]+)/g)) {
+      const [left, y, right] = stroke.slice(1).map(Number), hits = [];
+      for (let x = Math.ceil(left); x < right; x++) {
+        hits.push(document.elementFromPoint(host.left + x, host.top + y));
+      }
+      if (hits.includes(null)) continue;
+      found.push(hits.every(hit => hit.parentElement === path.parentElement) ? '' : stroke[0]);
     }
   });
   return found;
 })()""".}
-  ## ro pagbu be lo linji be'o poi ranji fi le bavla'i valsi pe le mintu linji be le selci'a
-  ##   .i kunti va'o lo nu le pagbu cu pencu le bavla'i pagbu
+  ## ro se viska pagbu be ro linji pe le pixra
+  ##   .i kunti va'o lo nu le farna pe le prenu cu penmi le linji bu'u ro stuzi be le pagbu
+  ##   .i lo korbi be `JS`
+proc layersNamed(language: cstring): bool {.importjs: """(function(language) {
+  const layers = Array.from(document.querySelectorAll('.tree .bars'));
+  return layers.length > 0 && layers.every(layer => layer.lang === language ||
+    layer.getAttribute('lang') === language) &&
+    layers.every(layer => layer.getAttribute('aria-hidden') === 'true');
+})(#)""".}
+  ## xu ro pixra cu cusku le bangu be vo'a gi'e se mipri lo samtci poi tcidu bacru
+  ##   .i lo korbi be `JS`
+proc printedAs(medium: cstring) {.importjs: """(function(medium) {
+  for (const rule of document.styleSheets[0].cssRules) {
+    if (rule instanceof CSSMediaRule && (rule.isPrint || rule.media.mediaText === 'print')) {
+      rule.isPrint = true;
+      rule.media.mediaText = medium;
+    }
+  }
+})(#)""".}
+  ## gasnu lo nu le samtci cu pilno le javni pe lo pelji
+  ##   .i le cipra na ka'e prina
+  ##   .i lo korbi be `JS`
+proc selected(host: JsObject): cstring {.importjs: """(function(host) {
+  const choice = getSelection();
+  choice.selectAllChildren(host);
+  const text = choice.toString();
+  choice.removeAllRanges();
+  return text;
+})(#)""".}
+  ## le selci'a poi pa prenu cu fukpi ke'a va'o lo nu ri cuxna pa mulno dacti
   ##   .i lo korbi be `JS`
 proc labelsCrossed(): seq[cstring] {.importjs: """(function() {
   var found = [];
@@ -559,7 +647,7 @@ proc cases(): seq[Case] =
   for k in 0 ..< readServed(DIRECTORY_CASES & "count.text").strip.parseInt:
     let path = DIRECTORY_CASES & $k
     result.add Case(text: readServed(path & ".text"), nif: readServed(path & ".nif"),
-        bars: readServed(path & ".bars"))
+        drawn: readServed(path & ".drawn"))
 
 
 proc partsShown(): seq[string] =
@@ -570,7 +658,7 @@ proc partsShown(): seq[string] =
     if line.isNull: result.add ""
     else:
       let faults = host.querySelector(cstring(".faults"))
-      result.add $bared(line.innerHTML.to(cstring) &
+      result.add $written(line.innerHTML.to(cstring) &
           (if faults.isNull: cstring("") else: faults.outerHTML.to(cstring)))
 
 
@@ -643,6 +731,30 @@ proc checkShown(names: seq[string]) {.async.} =
     expectThat not times.querySelector("details[open]").isNull, "le cartu cu stali lo ka kalri"
 
 
+proc expectFitted(occasion: string) =
+  ## cipra lo du'u ro linji cu mapti le stuzi be ro valsi
+  ##   .i `occasion` cu sinxa le tcini be le papri
+  let strokes = strokesLoose()
+  expectThat strokes.len > 0 and strokes.allIt($it == ""),
+      "ro linji cu cfari gi'e fanmo bu'u lo korbi be lo valsi va'o `" & occasion & "` .i ku'i `" &
+      strokes.mapIt($it).join(" ") & "` na go'i"
+  expectThat queryAll(".tree .line + .bars:empty").len == 0,
+      "ro jufra poi se pixra cu ponse lo linji va'o `" & occasion & "`"
+
+
+proc expectBarred(occasion: string) =
+  ## cipra ji'a lo du'u ro linji .e ro valsi cu se viska
+  ##   .i `occasion` cu sinxa le tcini be le papri
+  expectFitted(occasion)
+  let (words, covered) = (wordsBarred(), wordsCovered())
+  expectThat words.len > 0 and words.allIt($it == ""),
+      "pa linji cu cnita ro valsi be vo'a va'o `" & occasion & "` .i ku'i no linji cu cnita `" &
+      words.mapIt($it).join(" ") & "`"
+  expectThat covered.len > 0 and covered.allIt($it == ""),
+      "lo nu danre cu klama ro valsi va'o `" & occasion & "` .i ku'i su'o da gapru `" &
+      covered.mapIt($it).join(" ") & "`"
+
+
 proc checkWidths() {.async.} =
   ## cipra lo du'u ro pagbu be le papri cu pilno le mulno ni le papri cu ganra
   ##   .i le cipra cu cenba le papri ki'u lo nu ri na ka'e cenba le canko
@@ -650,17 +762,21 @@ proc checkWidths() {.async.} =
   let
     page = DOCUMENT.querySelector(".page")
     folds = queryAll(".work > details")
+  var count_moved = 0  # lo ni lo nu cenba le ni ganra cu muvdu lo valsi fi lo linji be ri
   await given(TEXT_WIDE)
   for fold in folds: fold.open = true
   for width in WIDTHS_PAGE:
     page.style.width = cstring(width)
-    await nextFrame()
+    byId("tree").scrollIntoView()
+    if strokesLoose().anyIt($it != ""): inc count_moved
+    for _ in 0 ..< FRAMES_RESIZED: await nextFrame()
+    expectBarred(width)
     let
       left = page.querySelector(".brand").getBoundingClientRect().left.to(float)
       right = page.querySelector(".bar .chips").getBoundingClientRect().right.to(float)
       rooms = roomsLeft()
       room = rooms.foldl(max(a, b), -Inf)
-    for host in queryAll(".work > *:not(.hidden-text)"):
+    for host in queryAll(".work > *:not(.hidden-text, .probe)"):
       let box = host.getBoundingClientRect()
       expectThat abs(box.left.to(float) - left) < 1 and abs(box.right.to(float) - right) < 1,
           "ro pagbu cu pilno le mulno ni le papri cu ganra .i ku'i `" &
@@ -674,6 +790,36 @@ proc checkWidths() {.async.} =
         "pa linji be lo prosa cu na ganra zmadu `" & $WIDTH_PROSE_MOST & "` .i ku'i `" &
         prose.mapIt($it).join(" ") & "`"
   page.style.width = ""
+  expectThat count_moved == WIDTHS_PAGE.len - 1, "ro nu cenba le ni ganra cu muvdu lo valsi"
+
+  # lo prenu ka'e cpedu lo kunti poi jbini re lerfu gi'e na cenba le canko
+  let root = DOCUMENT.documentElement
+  for _ in 0 ..< FRAMES_RESIZED: await nextFrame()  # le pu cenba cu fanmo
+  root.style.letterSpacing = cstring("1.5px")
+  expectThat strokesLoose().anyIt($it != ""), "lo kunti poi jbini re lerfu cu muvdu lo valsi"
+  for _ in 0 ..< FRAMES_RESIZED: await nextFrame()
+  byId("tree").scrollIntoView()
+  expectBarred("letter-spacing")
+  root.style.letterSpacing = cstring("")
+  for _ in 0 ..< FRAMES_RESIZED: await nextFrame()
+
+  # pa pelji cu ganra ja sraji lo drata klani gi'e rinka no fasnu
+  #   .i le liste be lo rajypau cu simsa lo pelji lo ka katna pa jufra ce'u
+  let tree = byId("tree")
+  for (name, value) in [("width", WIDTHS_PAGE[1]), ("columns", "2")]:
+    let host = if name == "width": page else: tree
+    host.style.setProperty(cstring(name), cstring(value))
+    if name == "columns":
+      tree.style.setProperty(cstring("height"), HEIGHT_PAPER)
+      tree.style.setProperty(cstring("column-fill"), cstring("auto"))
+    expectThat strokesLoose().anyIt($it != ""),
+        "`" & name & "` cu muvdu lo valsi secau lo javni pe lo pelji"
+    printedAs("all")
+    expectFitted("@media print: " & name)
+    printedAs("print")
+    for property in [name, "height", "column-fill"]:
+      host.style.removeProperty(cstring(property))
+  WINDOW.scrollTo(0, 0)
   for form in [Form.Boxes, Form.Nif]:
     byId(cstring("form-" & $form)).click()
     let right = byId("tree").getBoundingClientRect().right.to(float)
@@ -1233,15 +1379,6 @@ proc heightsAt(host: JsObject): cstring {.importjs: """(function(host) {
 })(#)""".}
   ## le ni ro linji pe pa jufra cu sraji
 
-proc namesAt(host: JsObject): cstring {.importjs: """(function(host) {
-  return Array.from(host.querySelectorAll('.cell i'))
-    .map((bar, k) => bar.childElementCount ? k + ':' + bar.innerHTML : '').join('');
-})(#)""".}
-  ## ro cmene pe pa jufra ge'u .e le stuzi be ri
-  ##   .i `bared` cu vimcu ro cmene
-  ##   .i ki'u bo le jbezba cu ciska no cmene
-
-
 proc partsNear(): Future[seq[string]] {.async.} =
   ## le pixra be ro jufra ca lo nu le krasi be le papri cu se viska
   ##   .i le pixra cu vasru le ni ro linji cu sraji .e ro cmene be lo linji
@@ -1251,8 +1388,7 @@ proc partsNear(): Future[seq[string]] {.async.} =
   var shown: seq[string]
   for host in queryAll(".part"):
     let is_drawn = not host.firstElementChild.isNull
-    shown.add (if is_drawn: $host.heightsAt & $host.namesAt &
-        $bared(host.innerHTML.to(cstring)) else: "")
+    shown.add (if is_drawn: $host.heightsAt & $written(host.innerHTML.to(cstring)) else: "")
   result = shown
 
 
@@ -1510,6 +1646,9 @@ proc runSuite() {.async.} =
   await settled()
   expectThat queryAll(".part .line").len > 0,
       "le papri cu jarco lo pixra be lo selci'a ca lo nu cfari"
+  expectThat $byId("tree").style.getPropertyValue(cstring("--width-tree")).to(cstring) ==
+      $byId("tree").getBoundingClientRect().width.to(float) & "px",
+      "le papri cu ralte le ni le tricu cu ganra pu lo nu le canko cu cenba"
   ended "Page opens on an example, drawn"
 
   # ro se cipra
@@ -1520,14 +1659,14 @@ proc runSuite() {.async.} =
     expectThat nifs() == all[k].nif,
         "`NIF` pe le " & $k & " moi se cipra cu mintu le me `NIF` me'u pe le jbezba"
     let
-      native = all[k].bars.strip(leading = false).splitLines
+      native = all[k].drawn.strip(leading = false).splitLines
       shown = partsShown()
     expectThat shown.len == native.len,
         "le " & $k & " moi se cipra cu ponse lo pixra be " & $native.len & " jufra .i ku'i ponse " &
         "lo pixra be " & $shown.len & " jufra"
     for n in 0 ..< min(shown.len, native.len):
       if shown[n].len == 0: continue
-      let want = $bared(cstring(native[n]))
+      let want = $written(cstring(native[n]))
       expectThat shown[n] == want,
           "le " & $n & " moi jufra pe le " & $k &
           " moi se cipra cu se pixra ta'i le jbezba .i ku'i\n`" & shown[n] & "`\ncu basti\n`" &
@@ -1700,6 +1839,7 @@ proc runSuite() {.async.} =
     # lo nu danre cu se gunka secau lo nu jarco
     await nextTask()
     byId("errors").click()
+    expectFitted("errors")
     let
       host = queryAll(".part")[k * (COUNT_TALL + 5) + COUNT_TALL + 1]
       middle_clicked = host.middle
@@ -1750,20 +1890,31 @@ proc runSuite() {.async.} =
       "lo sinxa poi se lidne le romoi valsi pe pa jufra cu mintu ne'i le selci'a .e le pixra"
   ended "Tree rests once read, and counts and draws what its text holds"
 
-  # pa linji cu mulno le ni ro valsi pe vo'a cu ganra
+  # le pixra be ro linji cu mapti le stuzi be ro valsi
   #   .i no linji cu gapru pa cmene
-  #   .i ro kunti poi se lidne pa valsi cu ganra ta'i le mintu
   for text in TEXTS_BARS:
     await given(text)
     discard await partsNear()
-    let (labels, bars) = (labelsLong(), barsLong())
+    for language in LANGUAGES_OTHER:
+      DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
+      expectBarred($language & ": " & text)
+      expectThat layersNamed(cstring($language)),
+          "ro pixra be lo linji cu cusku bau `" & $language & "` gi'e se mipri lo tcidu bacru"
+    let missed = strokesMissed()
+    expectThat missed.len > 0 and missed.allIt($it == ""),
+        "le farna pe le prenu cu penmi ro linji bu'u ro stuzi be ri .i ku'i `" &
+        missed.mapIt($it).join(" ") & "` na go'i"
+    let labels = labelsShown()
     expectThat labels.len > 0 and labels.allIt($it == ""),
         "no linji cu gapru pa cmene ne'i le pixra be `" & text & "` .i ku'i su'o linji cu gapru `" &
         labels.mapIt($it).join(" ") & "`"
-    expectThat bars.len > 0 and bars.allIt($it == ""),
-        "ro linji poi ranji fi le bavla'i valsi cu pencu le bavla'i pagbu ne'i le pixra be `" &
-        text & "` .i ku'i `" & bars.mapIt($it).join(" ") & "` na pencu"
-  ended "Bar reaches the next word without a gap, and covers no label"
+    let
+      copied = $byId("tree").selected
+      names = queryAll(".bars text").mapIt($it.textContent.to(cstring))
+    expectThat text.splitWhitespace.join in copied.splitWhitespace.join and
+        names.allIt(it notin copied),
+        "lo selci'a poi se fukpi cu vasru no cmene be lo linji .i ku'i `" & copied & "`"
+  ended "Bar lies under each of its words, covers no label, and stays out of copied text"
 
   # pa clani selci'a
   let book = all[^1]

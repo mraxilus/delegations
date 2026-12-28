@@ -52,7 +52,7 @@ proc main() =
       words += text[span].splitWhitespace.len
   texts.add book.join("\n\n")
   for k in 0 ..< texts.len:
-    var nif, bars = ""
+    var nif, drawn = ""
     for span in texts[k].paragraphs:
       let text = texts[k][span]
       var reader = initReaderLive()
@@ -63,11 +63,11 @@ proc main() =
         parts = reader.toNif.toParts
         bounds = parts.bounds(text)
       for n in 0 ..< parts.len:
-        bars.add parts[n].toHtmlBars(text, bounds[n], Language.English) &
+        drawn.add parts[n].toHtmlLine(text, bounds[n]) &
             parts[n].toHtmlFaults(Language.English) & "\n"
     writeFile(DIRECTORY_TREE / $k & ".text", texts[k])
     writeFile(DIRECTORY_TREE / $k & ".nif", nif)
-    writeFile(DIRECTORY_TREE / $k & ".bars", bars)
+    writeFile(DIRECTORY_TREE / $k & ".drawn", drawn)
   writeFile(DIRECTORY_TREE / "count.text", $texts.len)
 
 

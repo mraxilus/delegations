@@ -4790,7 +4790,7 @@ ni'o **ne'i le jufra poi cenba le valsi poi cenba po'o cu se pixra** to `#1931` 
   .i ki'u bo `HTML` pe pa valsi cu zmadu le velski be ri lo ka clani
   .i no valsi cu ponse le stuna'u be vo'a ne'i `HTML`
   .i ki'u bo pa cnino valsi cu galfi le stuna'u be ro bavla'i valsi
-  .i lo cmene be pa linji .e lo ni pa linji cu sraji cu se ciska va'o po'o lo nu ri cenba
+  .i lo ni pa linji cu sraji cu se ciska va'o po'o lo nu ri cenba
   .i jdima fa lo nu le papri cu ralte le velski be ro jufra poi se pixra
   .i jdima ji'a fa lo nu pa cenba poi lidne le pamoi valsi be pa jufra cu rinka lo nu ro valsi be ri
       cu se pixra za'u re'u
@@ -4806,16 +4806,64 @@ ni'o **le papri cu ralte le klesi be ro valsi poi pu se pixra** to `WordsRead` t
 
 ni'o **pa valsi poi se lidne pa kunti po'o cu ponse pa rajypau po'o** to `toHtmlWords` toi
     Verified by `suites/test_tree.nim`.
-  .i ro linji poi ranji fi le bavla'i valsi cu ganra le kunti ji'a
-      Verified by `browser/suite_tree.nim`.
-  .i pa ni gapru poi no linji cu zvati ke'a cu ponse no dacti Verified by `suites/test_tree.nim`.
   .i ki'u bo pa cnino valsi cu muvdu ro bavla'i valsi pe pa clani nu sitna
-  .i ca la'e di'u le samtci pe lo papri cu skari ji'a ro kunti dacti za'u re'u
+  .i ca la'e di'u le samtci pe lo papri cu skari ro dacti za'u re'u
   .i se to'e cuxna fa lo nu pa kunti cu ponse le sevzi rajypau
-  .i se to'e cuxna ji'a fa `isolation` pe ro valsi
-  .i ki'u bo ca la'e di'u pa linji pe le bavla'i valsi cu gapru le cmene be le pu linji
-      Verified by `browser/suite_tree.nim`.
   .i jdima fa lo nu pa valsi poi se lidne lo drata selci'a cu ponse lo drata tarmi
+
+ni'o **ro linji poi cnita ro valsi pe pa jufra cu du pa pixra be fi `SVG`** to `toHtmlLayer` toi
+    Verified by `suites/test_tree.nim`.
+  .i le papri cu merli ro valsi gi'e ba bo pixra ro linji Verified by `browser/suite_tree.nim`.
+  .i ro linji poi mintu le klesi .e le javni cu du pa dacti gi'e ponse pa cmene
+      Verified by `suites/test_tree.nim`.
+  .i se ki'u bo le samtci cu jarco le cmene ca lo nu le prenu cu farna pa linji
+  .i pa linji cu cfari ba le cmene be vo'a
+  .i se ki'u bo no linji cu gapru pa cmene Verified by `browser/suite_tree.nim`.
+  .i se to'e cuxna fa lo nu ro valsi cu ponse pa dacti pe ro linji poi cnita ke'a
+  .i ki'u bo ca ro lerfu le samtci pe lo papri cu stuzi gi'e skari ro bavla'i dacti
+  .i se to'e cuxna fa lo nu ro linji cu ponse le sevzi dacti
+  .i ki'u bo so'i linji cu mintu le klesi .e le javni
+  .i se ki'u bo le mintu cmene cu banzu ro ri
+  .i ro la'e di'u cu zmadu le ca tarmi lo ka nitcu lo temci to `#2074` toi
+  .i se to'e cuxna fa lo nu pa valsi cu du ci dacti po'o
+  .i ki'u bo la'e di'u na jdika le temci
+  .i jdima fa lo nu le papri cu pixra ro linji za'u re'u ca ro nu pa valsi cu muvdu
+      Verified by `browser/suite_tree.nim`.
+  .i jdima fa lo nu lo samtci poi tcidu bacru cu cusku no cmene be lo linji
+  .i ki'u bo le pixra cu ponse `aria-hidden` Verified by `browser/suite_tree.nim`.
+  .i ku'i le tarmi po'u `Form.Boxes` cu jarco ro ri ta'i lo selci'a
+  .i jdima fa lo nu lo linji poi vasru lo kunti cu se pixra re roi
+  .i ki'u bo le farna pe le prenu na penmi lo kunti Verified by `browser/suite_tree.nim`.
+  .i le samtci cu ka'e sisku ro cmene be lo linji ne'i le papri
+  .i le pu tarmi na curmi la'e di'u
+
+ni'o **le papri cu zgana le ni lo mupli selci'a cu ganra** to `resized` toi
+    Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo ro linji cu se pixra za'u re'u ca lo nu le tricu .a pa lerfu cu cenba le ni ganra
+  .i mupli fa lo nu le canko cu cenba .e lo nu pa lertai cu klama
+  .i mupli ji'a fa lo nu le prenu cu cpedu lo kunti poi jbini re lerfu
+  .i se to'e cuxna fa lo nu zgana le canko po'o
+  .i ki'u bo la'e di'u na cusku lo du'u pa lerfu cu cenba
+  .i no nu pixra cu fasnu va'o lo nu le tricu cu cenba le ni sraji po'o
+  .i jdima fa lo nu `zoom` pe `CSS` cu muvdu ro linji
+  .i ku'i lo nu le prenu cu barda gasnu le papri na rinka la'e di'u
+
+ni'o **ca lo nu prina kei pa jufra cu ralte le ni vo'a cu ganra je sraji ne'i le canko** to
+    `fitted` toi Verified by `browser/suite_tree.nim`.
+  .i ki'u bo pa pelji cu ganra lo drata klani gi'e rinka lo nu ro linji be le selci'a cu porpi lo
+      drata stuzi
+  .i ca lo nu prina kei le papri ka'e pixra no da za'u re'u
+  .i no jufra cu porpi bu'u le fanmo be pa pelji
+  .i ki'u bo ca la'e di'u ro valsi poi se lidne le fanmo cu muvdu
+  .i ku'i le pixra be ro linji na muvdu
+  .i jdima fa lo nu pa jufra poi sraji zmadu pa pelji cu se katna bu'u le fanmo be le pelji
+  .i se to'e cuxna fa lo nu curmi lo nu ri po'o cu porpi
+  .i ki'u bo ca la'e di'u ro linji pe le bavla'i pelji cu gapru lo na'e mapti valsi
+  .i `Chromium` cu cmalu gasnu pa papri poi ganra zmadu le pelji
+  .i jdima fa lo nu lo selci'a pe pa ganra canko cu cmalu ne'i le pelji
+  .i lo re datnyvei poi se prina cu se catlu de'i `2026-12-28`
+  .i le pamoi cu vasru ci jufra poi ponse 60 valsi
+  .i le remoi cu vasru pa jufra poi ponse 574 valsi
 
 ni'o **pa cmalu cenba cu rinka lo nu pa pagbu be le se tcidu cu se pixra pa roi po'o** to
     `isEditedBy` toi Verified by `browser/suite_tree.nim`.
@@ -6043,11 +6091,15 @@ ni'o le papri cu tcidu gi'e pixra le jufra poi cenba po'o to `#1917` toi
 
 ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmadu temci
     to `#1990` toi
-  .i ro namcu cu se merli re roi de'i `2026-12-28` gi'e cusku lo temci be 15 lerfu
+  .i ro lerfu cu se merli ze roi de'i `2026-12-28` gi'e ponse le midju be lo ze temci
+  .i pa namcu cu cusku lo temci be 15 lerfu
   .i le genturfa'i cu se merli ne'i `node 22.24.0`
   .i le papri cu se merli ne'i le mintu `Chromium`
-  .i `5e6f3f62` cu tcidu ro valsi be le nu sitna ca ro lerfu gi'e pixra ri ta'i 24555 dacti
-  .i le ca tarmi cu tcidu le cnino valsi po'o gi'e pixra ri ta'i 11243 dacti
+  .i le re papri cu se merli ta'i lo nu basti
+  .i ki'u bo le skami cu masno ca so'o mentu
+  .i mupli fa lo nu `5e6f3f62` cu nitcu `137 ms` ca pa cacra gi'e nitcu `156 ms` ca lo drata
+  .i `5e6f3f62` cu tcidu ro valsi be le nu sitna ca ro lerfu gi'e pixra ri ta'i 24558 dacti
+  .i le ca tarmi cu tcidu le cnino valsi po'o gi'e pixra ri ta'i 4032 dacti
   .i le traji temci pe le genturfa'i cu zvati lo jbini be `36 ms` bei `57 ms` va'o `5e6f3f62`
   .i ri zvati lo jbini be `17 ms` bei `20 ms` va'o le ca tarmi
   .i pa lerfu poi jmina pa valsi bu'u le krasi cu nitcu lo zmadu temci
@@ -6055,12 +6107,12 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
 
 | quotation | letter | longest, `5e6f3f62` | longest | median, `5e6f3f62` | median |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `lu …` | at its start | 128 ms, 126 ms | 72 ms, 68 ms | 101 ms, 98 ms | 44 ms, 48 ms |
-| `lu …` | at its end | 89 ms, 88 ms | 57 ms, 52 ms | 74 ms, 74 ms | 43 ms, 44 ms |
-| `to … toi` | at its start | 123 ms, 119 ms | 77 ms, 76 ms | 100 ms, 98 ms | 46 ms, 46 ms |
-| `to … toi` | at its end | 92 ms, 88 ms | 55 ms, 63 ms | 77 ms, 76 ms | 44 ms, 50 ms |
-| none | at the start | 31 ms, 27 ms | 29 ms, 33 ms | 20 ms, 20 ms | 20 ms, 20 ms |
-| none | at the end | 32 ms, 34 ms | 29 ms, 21 ms | 20 ms, 20 ms | 19 ms, 19 ms |
+| `lu …` | at its start | 148 ms | 82 ms | 119 ms | 56 ms |
+| `lu …` | at its end | 100 ms | 73 ms | 88 ms | 56 ms |
+| `to … toi` | at its start | 156 ms | 71 ms | 123 ms | 58 ms |
+| `to … toi` | at its end | 114 ms | 71 ms | 91 ms | 56 ms |
+| none | at the start | 31 ms | 26 ms | 22 ms | 20 ms |
+| none | at the end | 24 ms | 20 ms | 21 ms | 19 ms |
 
 ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni le drata
   .i le lerfu cu ciska lo'u .i do le cu mi le'u
@@ -6068,10 +6120,19 @@ ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni
 
 | quotation | letter | longest, `5e6f3f62` | longest | median, `5e6f3f62` | median |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `lu …` | at its start | 133 ms, 138 ms | 79 ms, 81 ms | 95 ms, 98 ms | 43 ms, 45 ms |
-| `lu …` | at its end | 95 ms, 85 ms | 69 ms, 52 ms | 74 ms, 75 ms | 43 ms, 43 ms |
-| `to … toi` | at its start | 148 ms, 147 ms | 92 ms, 99 ms | 97 ms, 99 ms | 46 ms, 52 ms |
-| `to … toi` | at its end | 94 ms, 101 ms | 52 ms, 57 ms | 78 ms, 73 ms | 43 ms, 44 ms |
+| `lu …` | at its start | 149 ms | 80 ms | 106 ms | 52 ms |
+| `lu …` | at its end | 104 ms | 66 ms | 82 ms | 54 ms |
+| `to … toi` | at its start | 154 ms | 75 ms | 109 ms | 53 ms |
+| `to … toi` | at its end | 112 ms | 66 ms | 85 ms | 52 ms |
+
+ni'o lo nu ro linji cu du pa pixra cu jdika le temci be le lerfu poi traji to `#2074` toi
+  .i `5d31c5cd` cu pixra ro pagbu be ro linji ta'i lo sevzi dacti
+  .i le clani nu sitna cu ponse 12606 dacti va'o la'e di'u gi'e ponse 4032 dacti va'o le ca tarmi
+  .i pa lerfu poi rinka lo nu le mulno nu sitna cu porpi lo drata stuzi cu traji va'o `5d31c5cd`
+  .i ri nitcu `93 ms` va'o la'e di'u gi'e nitcu `75 ms` va'o le ca tarmi
+  .i le midju temci na cenba
+  .i ca lo nu le skami cu masno fi li 4 kei le papri cu gunka ze'a `293 ms` va'o `5d31c5cd`
+  .i le papri cu gunka ze'a `170 ms` va'o le ca tarmi
 
 ni'o le temci be lo nu le genturfa'i cu tcidu pa lerfu cu zenba ta'i lo ni le nu sitna cu clani
   .i ro namcu cu se merli re roi fi so lerfu ne'i `node 22.24.0` de'i `2026-12-28`
@@ -6124,9 +6185,10 @@ ni'o le genturfa'i cu tcidu pa clani selci'a ta'i lo spisa poi vasru `400 bytes`
 | 800 bytes | 14 ms to 16 ms | 122 ms to 125 ms |
 | 1600 bytes | 41 ms to 42 ms | 144 ms to 160 ms |
 
-ni'o ca lo nu benji la .gendlin. kei le valsi poi traji lo ka masno cu nitcu `31 ms` bi'o `36 ms`
-  .i le midju valsi cu nitcu `7 ms`
-  .i le papri cu merli re le namcu ci roi de'i `2026-12-28`
+ni'o ca lo nu benji la .gendlin. kei le valsi poi traji lo ka masno cu nitcu `22 ms` bi'o `27 ms`
+  .i le midju valsi cu nitcu `8 ms` bi'o `9 ms`
+  .i le papri cu merli re le namcu xa roi de'i `2026-12-28`
+  .i ca le mintu cacra le traji valsi cu nitcu `29 ms` bi'o `48 ms` va'o `5d31c5cd`
   .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le papri cu pixra le valsi
   .i zo li'u .a lo valsi poi jersi ri cu traji
   .i ki'u bo le mulno sitna cu cmima pa jufra poi na stodi gi'e se pixra ca ro le vi valsi
