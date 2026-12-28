@@ -22,7 +22,7 @@ const  #  Bound work of program.
   TRACES = 40  ## Count traces before, each of which gives its table back.
   PATHS_GROWING = 1 shl DEPTH  ## Count paths that make table grow once more than its first time.
   BYTES_SPARE = 12_000_000  ## Bound memory past start, for few tables of 0.9 MB, and not for 40.
-  RESOURCE_ADDRESSES = 9.cint  ## Name limit of addresses, as `RLIMIT_AS` of Linux.
+  RESOURCE_ADDRESSES = cint(9)  ## Name limit of addresses, as `RLIMIT_AS` of Linux.
 
 
 var  #  Hold work of program, global so compiler cannot leave it out.
