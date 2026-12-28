@@ -41,10 +41,13 @@ type  #  Define published pages, and words that builder itself shows.
     page*: Page  ## Hold first row of its table.
     count*: int  ## Count pages that table names.
 
-  Language {.pure.} = enum English = "en", Lojban = "jbo"
-    ## Define language of text, by tag that `lang` takes.
+  LanguageRecords {.pure.} = enum English = "en", Lojban = "jbo"
+    ## Define language that records of project keep, by tag that `lang` takes.
+    ##   Page of project shows its records, and no text of this module but title of repository.
+  Language {.pure.} = enum English = "en"  ## Define languages that page of repository shows.
   Message {.pure.} = enum  ## Define each text that page of repository shows by itself.
     TitleRepository, IntroductionRepository, ThemeCurator
+  Words = array[Language, string]  ## Define text of one message in each language.
 
 
 const  #  Name address, files and words that pages take.
@@ -63,17 +66,23 @@ const  #  Name address, files and words that pages take.
   PATH_REPOSITORY = "curator/overseer/build/repository.html"
     ## Name built page of repository, apart from home page of overseer, which stands beside it.
   TEMPLATE = staticRead("../pages/home.html")  ## Hold page with tokens in place of its parts.
-  WORDS: array[Message, string] = [
-    Message.TitleRepository: "Delegations",
-    Message.IntroductionRepository: "Each card opens the home page of one project.",
-    Message.ThemeCurator: "Tools and rules of this repository.",
+  LANGUAGE_PAGE = Language.English  ## Name language that page of repository shows.
+  LUT_WORDS_BY_MESSAGE: array[Message, Words] = [
+    Message.TitleRepository: [Language.English: "Delegations"],
+    Message.IntroductionRepository: [
+      Language.English: "Each card opens the home page of one project.",
+    ],
+    Message.ThemeCurator: [Language.English: "Tools and rules of this repository."],
   ]
-    ## Hold each text in English, language of repository.
-    ##   Second language makes it table by language, as Article XIII.1 has it.
+    ## List text of each message, by message and language (Article XIII.1).
 
 
 
 #[ Reading ]#
+
+func said(message: Message): string = LUT_WORDS_BY_MESSAGE[message][LANGUAGE_PAGE]
+  ## Read text of message in language of page.
+
 
 func addresses*(line: string): seq[string] =
   ## List each address of published page in line, in order.
@@ -169,7 +178,7 @@ func groups*(tree: Tree): seq[Group] =
     if found.len > 0: result.add Group(name: domain.name, theme: domain.theme, homes: found)
   let found = homes(CURATOR & "/")
   if found.len > 0:
-    result.add Group(name: CURATOR, theme: WORDS[Message.ThemeCurator], homes: found)
+    result.add Group(name: CURATOR, theme: Message.ThemeCurator.said, homes: found)
 
 
 func addressRepository*(tree: Tree): string =
@@ -262,7 +271,7 @@ func plain*(cell: string): string =
     inc i
 
 
-func tile(page: Page; heading, line: string; language, language_page: Language): string =
+func tile(page: Page; heading, line: string; language, language_page: LanguageRecords): string =
   ## Render card of page as one link: title, line under it, then what page shows.
   ##   Words of project carry `lang` where page around them has other one (Article XIII.6).
   let lang = if language == language_page: "" else: " lang=\"" & $language & "\""
@@ -271,9 +280,10 @@ func tile(page: Page; heading, line: string; language, language_page: Language):
     page.shows.plain.escaped & "</p></a></li>\n"
 
 
-func pagesCounted(count: int): string =
-  ## Say how many pages project has, in English.
-  if count == 1: "1 page" else: $count & " pages"
+func pagesCounted(language: Language, count: int): string =
+  ## Say how many pages project has, each language with its own plural.
+  case language
+  of Language.English: (if count == 1: "1 page" else: $count & " pages")
 
 
 func footer(commit, day: string): string =
@@ -281,12 +291,12 @@ func footer(commit, day: string): string =
   "<footer>" & commit.escaped & " · <time>" & day.escaped & "</time></footer>"
 
 
-func language(directory: string): Language =
+func language(directory: string): LanguageRecords =
   ## Read language that records of project keep.
-  if (directory & README).isProseOwn: Language.Lojban else: Language.English
+  if (directory & README).isProseOwn: LanguageRecords.Lojban else: LanguageRecords.English
 
 
-func filled(language: Language; title, search, body: string): string =
+func filled(language: LanguageRecords; title, search, body: string): string =
   ## Fill page but its font faces.
   TEMPLATE.multiReplace(
     ("@LANGUAGE@", $language),
@@ -307,7 +317,7 @@ func pageProject*(
   var body = ""
   if repository.len > 0:
     body.add "<nav><a href=\"" & repository.escaped & "\" lang=\"en\">" &
-      WORDS[Message.TitleRepository] & "</a></nav>\n"
+      Message.TitleRepository.said & "</a></nav>\n"
   body.add "<header><h1>" & title.escaped & "</h1><p>" & shows.escaped &
     "</p></header>\n<main><ul class=\"pages\">\n"
   for page in pages[1 .. ^1]:
@@ -321,23 +331,23 @@ func pageProject*(
 func pageRepository*(groups: openArray[Group]; commit, day: string): string =
   ## Render page of repository: one part for each domain, one card for each project.
   var
-    body = "<header><h1>" & WORDS[Message.TitleRepository] & "</h1><p>" &
-      WORDS[Message.IntroductionRepository] & "</p></header>\n<main>\n"
+    body = "<header><h1>" & Message.TitleRepository.said & "</h1><p>" &
+      Message.IntroductionRepository.said & "</p></header>\n<main>\n"
     titles: seq[string]
   for group in groups:
     body.add "<section><div><h2>" & group.name.escaped & "</h2><p>" & group.theme.escaped &
       "</p></div><ul>\n"
     for home in group.homes:
-      let line = "<p class=\"figure\">" & home.count.pagesCounted & "</p>"
+      let line = "<p class=\"figure\">" & LANGUAGE_PAGE.pagesCounted(home.count) & "</p>"
       body.add home.page.tile(
-        "h3", line, home.directory.language, language_page = Language.English
+        "h3", line, home.directory.language, language_page = LanguageRecords.English
       )
       titles.add home.page.title.plain
     body.add "</ul></section>\n"
   body.add "</main>\n" & footer(commit, day)
-  Language.English.filled(
-    WORDS[Message.TitleRepository],
-    WORDS[Message.TitleRepository] & ": " & WORDS[Message.IntroductionRepository] & " " &
+  LanguageRecords.English.filled(
+    Message.TitleRepository.said,
+    Message.TitleRepository.said & ": " & Message.IntroductionRepository.said & " " &
       titles.join(", ") & ".",
     body,
   )
