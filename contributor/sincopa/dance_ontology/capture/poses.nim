@@ -86,6 +86,7 @@ type  #  Define what sources say, and window that holds it.
 
 
 const  #  Set how far off each source may be, in metres where nothing else is said.
+  UP: Vector = (0.0, 0.0, 1.0)  ## Part what stands at one place this way, where no other is given.
   SPREAD_SIGHT = 0.05  ## Set it for sight that is right, as reader names joint.
   SPREAD_ASTRAY = 0.45  ## Set it for sight that is wrong.
   WEIGHT_SIGHT = 0.5  ## Count each sight for half, since reader errs alike for some moments on end.
@@ -342,15 +343,19 @@ func weigh[P](said: var Said[P], places: Work[P]) =
     let
       off = places[moment][a] - places[moment][b]
       (joined, open) = closeness(chance, norm(off))
-    said.leads[i] = off.unit.get((0.0, 0.0, 0.0))
+    said.leads[i] = off.unit.get(UP)  # Hands at one place part one above other.
     said.weights_touch[i] = WEIGHT_TOUCH * joined / (joined + open) / SPREAD_TOUCH^2
   for i, moment, a, b in said.faced:
     let near = closest(
       places[moment][a.base], places[moment][a.tip], places[moment][b.base], places[moment][b.tip])
     said.presses[i] = Press(along_a: near.t, along_b: near.u)
     if depth(a, b, near.gap) <= 0.0: continue
+
+    # Push along way between lines, or square to both where they cross.
+    let across = cross(
+      places[moment][a.tip] - places[moment][a.base], places[moment][b.tip] - places[moment][b.base])
     said.presses[i].way = unit(
-      places[moment].on(a, near.t) - places[moment].on(b, near.u)).get((0.0, 0.0, 0.0))
+      places[moment].on(a, near.t) - places[moment].on(b, near.u)).get(across.unit.get(UP))
 
 
 func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static bool) =
