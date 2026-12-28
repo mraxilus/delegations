@@ -13,7 +13,7 @@ when compileOption("profiler"):
 
 import std/[algorithm, math, options, sequtils, strformat, strutils]
 
-import ./[passage, phrases, readings, repeats, slips, slips_stress, texts]
+import ./[passage, phrases, readings, repeats, slips, slips_stress, splices, texts]
 
 
 func spellTime(milliseconds: int): string =
@@ -57,6 +57,17 @@ func isWhole(said: seq[Said]; word: int; slips: seq[Slip]): bool =
   ## Say whether speaker said each vowel of long word of sentence.
   not slips.anyIt(it.fault == Fault.Missing and said[it.at].word == word and
     said[it.at].is_stressed.isSome)
+
+
+func toReport*(splice: Splice; count: int; span: Slice[int]): string =
+  ## Say what became of recording of few words, by its count, in reading of these sentences.
+  let words = PASSAGE[span].text.words
+  result = &"Recording {count} of few words: "
+  result.add(
+    if splice.taken.len == 0:
+      &"`{words[splice.words].join(\" \")}` is better in reading, so nothing of it is used."
+    else: &"`{words[splice.taken].join(\" \")}` now stands in reading."
+  )
 
 
 func toReport*(reading: Reading, take: Take): string =

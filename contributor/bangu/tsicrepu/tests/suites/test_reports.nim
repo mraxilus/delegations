@@ -8,7 +8,7 @@ when compileOption("profiler"):
 
 import std/[math, options, random, sequtils, strformat, strutils, unittest]
 
-import ../../app/teaching/[alignments, passage, phrases, repeats, reports, texts]
+import ../../app/teaching/[alignments, passage, phrases, repeats, reports, splices, texts]
 import ../../src/tsicrepu
 import ./[reader, recorder]
 
@@ -133,6 +133,14 @@ suite "Internal: Reports":
     check "`prosa`: `a` was not heard" in report
     check "stress was heard" notin report
     check "in 0 of 13 long words" in report
+
+
+  test "Recording of few words names those that stand in reading now, or says that none does":
+    let words = PASSAGE[SPAN].text.words
+    check Splice(words: 3..5, taken: 4..5).toReport(2, SPAN) ==
+      &"Recording 2 of few words: `{words[4]} {words[5]}` now stands in reading."
+    check Splice(words: 0..0, taken: 0 .. -1).toReport(1, SPAN) ==
+      &"Recording 1 of few words: `{words[0]}` is better in reading, so nothing of it is used."
 
 
   test "Take with few clear sounds gives its reason alone":
