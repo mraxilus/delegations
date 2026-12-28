@@ -1274,6 +1274,18 @@ proc checkMenu() =
   checkTags(NAME_STORED)
   ended "Arrows walk rows of menu, and Enter puts thing of row in front"
 
+  # Find path of page over its name, both in height that bar has with no path.
+  let
+    bar = all(".bar")[0]
+    (path, name) = (all(".bar nav")[0], all(".bar h1")[0])
+    height = $bar.offsetHeight.to(int) & "px"
+    height_least = $WINDOW.getComputedStyle(bar).minHeight.to(cstring)
+  expectThat path.getBoundingClientRect().bottom.to(float) <=
+      name.getBoundingClientRect().top.to(float) + 0.5, "path stands over name of page"
+  expectThat height == height_least,
+    "path makes bar no higher; got `" & height & "` in place of `" & height_least & "`"
+  ended "Path of page stands over its name, and bar keeps its height"
+
   # Open thing of row by click, from button of bar.
   discard byId("menu-open").click()
   expectThat isShown("palette-back"), "button opens menu"

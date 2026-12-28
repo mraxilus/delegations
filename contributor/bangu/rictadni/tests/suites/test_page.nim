@@ -170,10 +170,13 @@ suite "Internal: Build of tag page":
     check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
 
 
-  test "shell links page of repository, as home page of project":
-    let link = "<a\n            href=\"https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c\" " &
-        "translate=\"no\">Delegations</a>"  # Address of `README.md` at root of repository.
-    check readFile(PATH_SHELL).count(link) == 1
+  test "path of page stands above its heading, as `koch name-pages` prints it":
+    let
+      shell = readFile(PATH_SHELL).splitWhitespace.join(" ")  # Shell breaks long line.
+      path = "<nav><a href=\"https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c\" lang=\"en\">" &
+          "Delegations</a><span aria-hidden=\"true\"> › </span>Bangu</nav>"
+    check shell.count(path) == 1
+    check shell.find(path) < shell.find("<h1 ")
 
 
   test "shell holds each mark that server fills once, so server writes text and run once":
