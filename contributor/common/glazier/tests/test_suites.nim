@@ -1,0 +1,15 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing $options $file"
+matrix: "--stackTrace:on; -d:release"
+"""
+## Run every suite that compiled program can run, as one program.
+##   Last build is one that ships, with optimiser on (IX.7).
+
+{.experimental: "strictFuncs".}
+{.warning[UnusedImport]: off.}  # Suite runs for effect and exports nothing.
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./suites/test_pictures
