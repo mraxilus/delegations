@@ -878,16 +878,24 @@ of GitHub. A project gains both jobs by three things in its `tools/build.nim`:
 1. **The verb `windows` builds the program** into `build/windows/<project>/`, the folder that a
    person gets. That folder holds one `.exe`.
 2. **The same verb writes `build/windows/runs.txt`,** with one scripted run on each line. A line
-   gives settings as `NAME=value` first, and then the flags of the program. The program ends with
-   exit 0 where its run passed.
+   gives settings as `NAME=value` first, and then the flags of the program. A blank always parts two
+   words, and a quote has no meaning. The name of a setting is in capitals. The program ends with
+   exit 0 where its run passed, and with exit 1 where it failed.
 3. **The verb `system-windows` prints the packages** that this build needs beside those of `system`,
-   one on each line. Koch finds the project by this verb, so write it last.
-   `nim r koch list-projects --all --windows` then names the project.
+   one on each line. Koch finds the project by a line `of "system-windows":` of its own in the
+   dispatch of the driver, so write it last. `nim r koch list-projects --all --windows` then names
+   the project.
 
 - **The machine has no graphics card.** The software driver of Mesa stands beside the program there,
   and gives OpenGL 4.6. So no run sees the driver of a real card.
-- **Its screen has 1024 by 768 pixels, at scale 1.** As many runs go at once as it has cores.
-- **A run that waits for a person stops after 10 min, and fails.** So a scripted run shows no box.
+- **Its screen has 1024 by 768 pixels, at scale 1.** As many runs go at once as it has cores. Each
+  has a temporary folder of its own, and all start in the folder of the program. So no two runs
+  write one file there.
+- **Link each library of the compiler static, or lay it in the folder.** The job refuses a program
+  that asks for a library which neither its folder nor Windows holds.
+- **A run that waits for a person stops after 5 min, and fails.** So a scripted run shows no box.
+- **`koch check` runs neither job,** so read their result on the pull request.
+- **A project that pins a commit of Nim** has no such job yet. Ask `curator` for it.
 
 ## How to drive a page on a simulated clock
 
