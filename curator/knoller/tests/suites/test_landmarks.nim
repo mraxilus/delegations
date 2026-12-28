@@ -143,7 +143,7 @@ suite "Article V.8":
       @[("Grade", "2", @["r"])]
 
 
-  test "alias reads through every other alias of file, however many stand between":
+  test "alias reads through every other alias, however many stand between":
     # Case as found (#1980): walk ended at 8 aliases, so tenth named no index, with no word of it.
     const depth = 20  #  Set aliases that name one another in turn, past those 8.
     var source = "template a0*(t: typedesc[Grade]): Grade = Grade(2)\n  ## A.\n"

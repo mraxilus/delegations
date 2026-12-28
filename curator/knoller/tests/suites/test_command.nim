@@ -457,7 +457,7 @@ suite "Internal: Command Line":
     check again.written.len == 0 and again.lines == @["0 findings."]  # second run writes nothing
 
 
-  test "check writes nothing, reports each change due, and exits 1 where any":
+  test "dry run writes nothing, reports each change due, and exits 1 where any":
     let outcome = outcome([("a.nim", DIRTY)], [], is_dry_run = true)
     check outcome.written.len == 0
     check outcome.lines[^1] == "5 findings in 1 file: 5 auto."
