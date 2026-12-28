@@ -171,6 +171,10 @@ suite "Naming":
       (publish, %*{"title": "Steps"}, 1),
       (edit, %*{"slug": slug}, 0),  # edit keeps title of page
       (edit, %*{"slug": slug, "title": "Old form"}, 1),
+      (edit, %*{"slug": slug, "title": ""}, 0),
+      # Pasted link can carry tail, and still names its page.
+      (publish, %*{"slug": OLD & "/", "title": path}, 0),
+      (publish, %*{"slug": OLD & "?a=1", "title": "Delegations › Ronri › Viewer › New"}, 1),
     ]:
       checkpoint tool & " " & $input
       check tool.rules(input) == newSeqWith(count, "koch.page-path")
@@ -186,11 +190,22 @@ suite "Naming":
     check publish.rules(untitled, "<title>" & path & "</title>" & linked) == @["koch.page-path"]
     let home = %*{"slug": HOME, "title": "Delegations › Ronri › Viewer"}
     check publish.rules(home, linked.replace(HOME, OLD)).len == 0  # home page names no home
+    # Page of repository opens every path, so it links none.
+    check publish.rules(%*{"slug": other, "title": "Delegations"}, "<h1>x</h1>").len == 0
 
     # Tool of harness takes title from page, and call of it that names no file publishes none.
     let file = %*{"file_path": "/x/index.html", "url": OLD}
     check "Artifact".rules(file, "<title>" & path & "</title>" & linked).len == 0
     check "Artifact".rules(file, "<title>Old</title>" & linked) == @["koch.page-path"]
+    check "Artifact".rules(file, "<title>" & path & " 2</title>" & linked) == @["koch.page-path"]
+    let escaped = treeWith(TABLE.replace("Old *form*", "This & that"))
+    check escaped.checkPublished(
+      "Artifact", %*{"file_path": "/x"}, "<title>Delegations › Ronri › Viewer › A &amp; b</title>"
+    ).len == 0
+    check escaped.checkPublished(
+      "Artifact", %*{"file_path": "/x", "url": OLD},
+      "<title>Delegations › Ronri › Viewer › This &amp; that</title><a href=\"" & HOME & "\">",
+    ).len == 0
     check "Artifact".rules(%*{"action": "open"}).len == 0
 
 
@@ -230,6 +245,28 @@ suite "Pages":
     for built in [page, whole]:
       check built.count(STYLES[Theme.Light]) == 1 and built.count(STYLES[Theme.Dark]) == 2
       check built.find(STYLES[Theme.Light]) < built.find("prefers-color-scheme: dark")
+
+
+  test "style sheet defines each variable that it reads, ships each face, and shows focus":
+    let
+      page = treeWith(TABLE).groups.pageRepository("0123abcd", "2026-12-28")
+      style = page[page.find("<style>") ..< page.find("</style>")]
+    var at, count = 0
+    while true:
+      at = style.find("var(--", at)
+      if at < 0: break
+      let name = style[at + 4 ..< style.find(')', at)]
+      checkpoint name
+      check name & ": " in style
+      at += name.len
+      inc count
+    check count > 10
+    for face in ["\"Noto Sans\"", "\"Noto Serif\"", "\"Commit Mono\""]:
+      # Face stands once where it is declared, and once in stack that rules read.
+      check style.count(face) == 2
+    check ":root[data-theme=\"dark\"]" in style and ":focus-visible { outline: 3px solid" in style
+    for width in 3..4:
+      check ".wide-" & $width & " { grid-column: span " & $width & "; }" in style
 
 
   test "text of row opens no markup, closes no attribute and names no token, wherever it stands":
@@ -277,6 +314,10 @@ suite "Pages":
     check groups.mapIt(it.homes.mapIt(it.count)) == @[@[1], @[1], @[1], @[], @[2]]
     check page.count("<li>") == 4
     check page.count("class=\"figure\"") == 1 and "<p class=\"figure\">2 pages</p>" in page
+    check "</h1><p>Each project has one delegate." in page
+    check "</h2><p>Dance and movement.</p>" in page and "</h2><p>Tools and rules" in page
+    check "<meta name=\"claude:search\"" in page
+    for name in ["teacher", "tailor", "dance", "ricysoho"]: check page.count(name) >= 2
     check page.count("lang=\"jbo\"") == 1  # text of project in Lojban alone
     check CURATOR in groups[0].homes[0].directory
     # Project with no page has no card, and its name leads to its folder.
@@ -348,6 +389,16 @@ suite "Pages":
         check path == "" and found.mapIt(it.rule) == @["koch.page-row"]
         check "ronri".ground in found[0].message and "`ronri`" in found[0].help
 
+    # Refuse drawing that names ground elsewhere than in its first rectangle, or has none.
+    for markup in [
+      "<svg><rect fill=\"#ff00ff\" stroke=\"" & "ronri".ground & "\"/></svg>",
+      "<svg><circle fill=\"" & "ronri".ground & "\"/></svg>", "<svg><rect/></svg>",
+      "<svg><rect fill=\"" & "ronri".ground,
+    ]:
+      checkpoint markup
+      writeFile(root / DIRECTORY / "pages/viewer.svg", markup)
+      check built(DIRECTORY, drawn, @[])[1].mapIt(it.rule) == @["koch.page-row"]
+
     # Row outside repository belongs to project that shows it, so its picture takes same ground.
     writeFile(root / DIRECTORY / "pages/viewer.svg", drawing)
     for (fill, count) in [("ronri".ground, 0), ("bangu".ground, 1)]:
@@ -401,7 +452,7 @@ suite "Pages":
         result = directory / file
         writeFile(result, file)
     )
-    check "@EMBED:" notin whole and whole.count(";base64,") == 4
+    check "@EMBED:" notin whole and whole.count(";base64,") == 3
     check page.embedded(proc(file: string): string = "") == ""
 
 
