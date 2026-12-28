@@ -739,6 +739,8 @@ proc keep*[S](tally: var Tally[S]; unit: Unit; rows: Positive; times: Positive =
   ##     Each one takes 0.2 kB, and 0.2 kB more for each stage.
   ##   `times` counts whole times alone, of 8 bytes each, which `times` and `shares` take.
   ##     They reach as far back as rows at least, since each row has its time.
+  ##   Each call sets both, so one without `times` takes default again.
+  ##   Start takes memory of each window at once, so one that memory cannot hold ends program there.
   ##   Unit that importer never names here keeps `TIMES` times, and rows of 480 frames or of 64
   ##       acts, runs or batches.
   tally.rows[unit] = rows

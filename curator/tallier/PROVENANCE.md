@@ -55,8 +55,9 @@ The figure is that of the whole process, so it holds each thread, as the copies 
 this one starts has a clock of its own.
 
 - A start asks for it, with counts or without. The kernel sums the threads at each read, which takes
-  0.16 µs, against 0.02 µs for the clock. So one stage takes 0.35 µs more. Rejected: to take it with
-  each count. A stage with counts would then cost 3.7 times as much, and one importer asked for it.
+  0.16 µs, against 0.02 µs for the clock (2026-12-25). So one stage takes 0.35 µs more. Rejected: to
+  take it with each count. A stage with counts would then cost 3.7 times as much, and one importer
+  asked for it.
 - Rejected: `cpuTime` of the standard library. It reads the thread that asks alone, so a stage whose
   work runs in a pool reads as idle.
 - Cost: beside a thread that works, a stage that waits reads as work. Read by hand on 2026-12-26, in
@@ -239,6 +240,8 @@ stack would leave with their lock held, so the next thread would wait for good.
   raise in the program itself.
 - **A block counts once the C library gave it.** A program that asks for `high(csize_t)` bytes gets
   no block and no error. Two such sizes in one sum made the next stage raise an `OverflowDefect`.
+- **A trace gives back the last error of the system.** The kernel can refuse it pages, and a program
+  can copy between its own call and its read of `errno`.
 - **A child of `fork` opens the lock of the stacks.** Another thread can have closed it at that
   moment, and does not live in the child. Before, 12 of 600 children waited for good. The module
   gives its handler as it loads, since a handler of the program can copy, and runs in its turn.
@@ -351,8 +354,8 @@ of them in a frame with that fault, against 0 without it.
 
 **The time of those reads is the layout that they forced.** dance_ontology missed that figure
 (#1698). Its slowest stage put the focus back, and each count there was 0. In Chromium, 58 calls on
-a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms.
-So the time tells what the count alone cannot.
+a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms
+(2026-12-25). So the time tells what the count alone cannot.
 
 - Rejected: `forcedStyleAndLayoutDuration` of a long animation frame. It names a script and no
   stage, and stands only for a frame past 50 ms.
@@ -365,16 +368,22 @@ as `innerWidth`, `setSelectionRange` and `animate`. So a write of `scrollTop` co
 
 - **The call that moves the focus runs handlers of the page inside.** So tallier reads a size right
   before it, and times that read alone. Rejected: the time of the whole call. A handler that held
-  the page for 20 ms then read as layout.
+  the page for 20 ms then read as layout. The drive holds eight such calls.
+- **A selection moves the focus only where it lands in a part that a person can edit**, and that has
+  no focus yet. Any other call of it runs no handler, so tallier times that call whole.
+  - Rejected: a read of a size before each of them. It forced a layout for calls that need none, as
+    those of an editor that puts its selection back. The drive holds six calls that move nothing.
 - **An element that has the focus already forces nothing**, so tallier reads no size there. Else the
-  page would lay itself out for tallier alone.
+  page would lay itself out for tallier alone. Cost: it does so where an element takes no focus, as
+  a disabled button or one that no style shows. That call then holds the layout of the next read.
 - Cost: the time of a computed style escapes. The page reads `width` from the object that
   `getComputedStyle` gave, and that object holds each value as its own. Rejected: a stand-in for the
   object, since routines of the browser refuse one.
 - Cost: a read of a size before a computed style adds a layout, where the style needs none. Read by
   hand on 2026-12-26, in Chromium 159, on 20,000 rows of new widths. A colour took 24 ms, and 86 ms
   after such a read.
-- Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`.
+- Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`. A read
+  of `innerWidth` in a frame forces layout of the page around it, and escapes too.
 - Assumed: Firefox and Safari force layout at the same calls. Nobody tried them.
 
 **Memory held is absent on a page.** The figure of Chromium stood still in a trial, unless a flag of
@@ -445,8 +454,16 @@ page locks it, nobody is named, since the text could then hold anything.
 
 **The table of stacks grows, so each count keeps its name.** One run of knoller over its own source
 made 41 million copies. With a table of 4,096 stacks, 53% of them stood with no name, and with this
-one none does. One traced copy takes 0.88 µs either way. The kernel gives the pages, so no count of
-the program holds them. Rejected: a bound that the importer sets, since nobody knows it beforehand.
+one none does. One traced copy takes 0.88 µs either way (2026-12-25). The kernel gives the pages, so
+no count of the program holds them. Rejected: a bound that the importer sets, since nobody knows it
+beforehand.
+
+- Where the kernel gives no more pages, a stack that has its place keeps its name, and a new one has
+  none. Verified by `test_targets.nim`, whose program takes its own memory away.
+- One read of the callers sorts the stacks, so those of one caller stand together. Rejected: a walk
+  over all callers for each stack. One read of 100,000 stacks with 31,263 callers took 23 s so, and
+  takes 0.23 s now (2026-12-28). Rejected: a table of callers, whose modules made a page that asks
+  for them 27 kB larger.
 
 **The trace serves a pool of threads, and no tally belongs to several.** curator/knoller missed
 stages inside its pool (#1698). The trace names the routine on each thread, and a pool of one thread
@@ -473,7 +490,9 @@ tallier, and each hook of a type. The routine that called such a one stands ther
 - Cost: a library names its own routines alone, and passes by those of the program.
 - Cost: the compiler spells a few names alike, as a setter `bar=` and the operator `|=`. The header
   of `routines.nim` lists them, with the name that each one reads as.
-- Cost: each stack takes 224 bytes until the next trace begins, so trace one act, and no whole day.
+- Cost: each stack takes 300 to 600 bytes until the next trace begins, so trace one act, and no
+  whole day. Its place takes 224, and a quarter of the table or more stays free. The memory of a
+  program grew by 310 bytes for each of 3,008 stacks, and by 586 for each of 100,008 (2026-12-27).
 - Cost: a script grows by 10 kB before any tool shortens it, from 115 to 125 kB in one trial.
 - Verified by `test_callers.nim`, on both targets: a routine, an operator, an instance of a generic
   and a closure each stand behind their copies.
@@ -592,6 +611,18 @@ the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the prog
 folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
 program leaves the folder in the place of temporary files.
 
+- **The reader waits by time, and never on the pipe.** Valgrind writes each line alone, and each
+  write wakes a reader that waits on the pipe. So the reader sleeps 1 ms where a read gave little.
+  An inspection of 22.9 million instructions takes 7.7 s so, and 18.9 to 19.9 s with a reader that
+  waits on the pipe. That is three runs of each in turns, on 4 cores beside other work, 2026-12-28.
+  - Rejected: both ends on one core by `taskset`, and a larger pipe alone. In a trial of the pipe
+    by itself, they took 9.0 to 9.2 s and 8.1 to 8.9 s. A pipe with neither took 9.0 to
+    10.8 s, and one with the rest 4.1 to 5.6 s.
+  - Rejected: a file in place of the pipe, which holds 1 GB for 70 million lines of the trace.
+  - Cost: no test holds the rest, since only its time would show it, and no count.
+- **A line stands where it was read, and nobody copies it.** So the reader of a line takes a stretch
+  of characters, and no text of its own. Cost: a line that is a text already takes 3 instructions
+  more, as each one of the probe `readTrace` is.
 - `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
 - Any exit code gives the counts up to there, since a program can stop where its work is done.
 
@@ -599,8 +630,8 @@ program leaves the folder in the place of temporary files.
   caller.
 - Cost: the trace does not say which thread ran an instruction. So `whole` takes in what another
   thread did meanwhile, and `own` holds. A call on a second stack shows it, and the command warns.
-- Cost: valgrind writes a line for each instruction and each access. The command read 1.3 to 1.9
-  million instructions in a second, in two runs of one loop on 2026-12-25.
+- Cost: valgrind writes a line for each instruction and each access, so an inspection reads about 3
+  million instructions in a second.
 - Cost: a routine of C that `longjmp` leaves holds the work until the next call, as in C++.
 - Cost: `xorpd` on one float reads as an instruction on two, since its name says no more.
 - Cost: only x86-64 is read, since the names of its instructions tell their width.
@@ -736,13 +767,39 @@ inline, and the set-up of the program would stand among them.
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
 
-**Two flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
-routine can move the count of an old one. It puts a routine with one caller inline, and it splits
-another one in two. One flag stops each. Without them, a routine of `guarded.nim` read 2,143
-instructions alone and 2,171 beside a neighbour, and one of `split.nim` read 188 and 159.
+**Four flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
+routine can move the count of an old one. Each flag stops one way:
 
-- With both flags, no count moved in 21 generated programs, one of them of 23,859 instructions.
-- Rejected: the three flags of pga_benchmark. Beside the two, they changed no count of the 21.
+| What gcc does | Flag that stops it | Alone | Beside | Program |
+| --- | --- | ---: | ---: | --- |
+| puts a routine of one caller inline | `-fkeep-inline-functions` | 2,143 | 2,171 | `guarded.nim` |
+| splits a routine in two | `-fno-partial-inlining` | 188 | 159 | `split.nim` |
+| puts nothing inline past 40% more code | `large-unit-insns` | 700 | 710 | `limited.nim` |
+| copies a routine for fixed operands | `-fno-ipa-cp-clone` | 320 | 303 | `limited.nim` |
+
+The columns give the instructions of one probe on 2026-12-28, alone and beside neighbours, with that
+flag gone. The code is that of one file, and gcc counts it from 10,000 of its own units at least. So
+the third way needs a large file. The flag against it is a `--param` of gcc.
+
+- [A count of `curator/overseer` (#2017)](https://github.com/mraxilus/delegations/issues/2017)
+  showed the third way. `answerMessage` read 189,953 instructions, and 211,575 on a branch that
+  changed none of its code, since gcc had put `realloc` inline there. With the flags, it reads
+  212,429 on both. Its three neighbours whose code is the same on both read alike too.
+- **The fourth way needs only neighbours that call the same routine**, in a file of any size. gcc
+  weighs a copy by all callers together. In 30 generated programs, 8 probes each share plain
+  routines with 1 to 120 neighbours. Without the flag, 59 of the 240 probes moved.
+- Cost: 2 of those 240 probes still move, by 9% and by 39%. gcc puts small routines inline in an
+  order that hangs on all callers. Only a build that puts none of them inline would stop it, and
+  that is too far from the program that ships.
+- Rejected: `ipa-cp-unit-growth`, which lifts the limit on copies and leaves that weighing. The 59
+  probes moved with it.
+- Rejected: `-fno-ipa-cp`. It moved the same 2 probes, and takes more from the build.
+- Rejected: `-fno-inline-functions-called-once`, the third flag of pga_benchmark. It changed no
+  count of those programs, and none of the probes of `curator/overseer`.
+- Cost: the program that ships keeps the limit and the copies. So it can hold calls that Guard does
+  not count, and copies that Guard never runs.
+- One inspection of the probes of `curator/overseer` took 17.6 and 18.3 s with the last two flags.
+  It took 19.6 and 18.5 s without them.
 - Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
   a list. One trial moved 11 of 688 instructions.
 - Cost: clang takes none of these flags, and two of six programs moved a count there.

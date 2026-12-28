@@ -11,7 +11,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, strutils, tables, unittest]
+import std/[os, osproc, sequtils, strutils, tables, unittest]
 
 import ../src/tallier/[inspections, routines, traces]
 
@@ -166,6 +166,30 @@ suite "Internal: Inspections":
         " -d:ended.path=" & quoteShell(getCurrentDir()))
       check inspection.code_exit == code
       check inspection.find("work").share.calls == 1
+
+
+  test "line that end of room cuts comes whole":
+    let path = getTempDir() / "tallier_lines_" & $getCurrentProcessId()
+    defer: removeFile(path)
+    const lines = ["I  0400,3", " S 1ffe,8", "", "E 0"]
+    writeFile(path, lines.join("\n") & "\n")
+    let count_open = walkDir("/proc/self/fd").toSeq.len
+    for bytes in 10..40:
+      checkpoint $bytes
+      var
+        room = newString(bytes)  # Smallest one holds longest line with its end.
+        seen: seq[string]
+      for line in linesRested(path, room): seen.add room[line]
+      check seen == lines
+    check walkDir("/proc/self/fd").toSeq.len == count_open  # Each pipe was closed.
+
+
+  test "trace that lost its end gives no counts":
+    # Program kills shell, as kernel does where memory ends, so nobody knows its exit code.
+    var message = ""
+    try: discard inspect(PATH_ENDED, ["work"], "-d:release -d:ended.how=alone")
+    except OSError as error: message = error.msg
+    check "Trace must hold exit code of program" in message
 
 
   test "routine that runs other program costs what callgrind counts":

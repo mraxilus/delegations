@@ -19,6 +19,7 @@ import ../src/tallier/[guards, inspections]
 const
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
+  PATH_LIMITED = FOLDER_PROJECT / "tests" / "programs" / "limited.nim"
   PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   BUILD_BEFORE = Baseline(
@@ -270,22 +271,30 @@ suite "Internal: Guards":
 
 
   test "each flag of guard keeps neighbour of one program from moving its probe":
-    # Fault of each program shows with gcc 13.3.0 on 2026-12-25, so other gcc can ask for other one.
+    # Fault of each program shows with gcc 13.3.0 on 2026-12-28, so other gcc can ask for other one.
     const
       flag_keep = " --passC:-fkeep-inline-functions"
       flag_whole = " --passC:-fno-partial-inlining"
-    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole
-    for (path, name, flag_needed, flag_other) in [
-      (PATH_PROGRAM, "mixTwo of guarded", flag_keep, flag_whole),
-      (PATH_SPLIT, "runProbe of split", flag_whole, flag_keep),
+      flag_inline = " --passC:--param=large-unit-insns=1000000000"
+      flag_copies = " --passC:-fno-ipa-cp-clone"
+    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole & flag_inline & flag_copies
+    for (path, flag_gone, names_moved) in [
+      (PATH_PROGRAM, "", newSeq[string]()),
+      (PATH_PROGRAM, flag_keep, @["mixTwo of guarded"]),
+      (PATH_SPLIT, "", @[]),
+      (PATH_SPLIT, flag_whole, @["runProbe of split"]),
+      (PATH_LIMITED, "", @[]),
+      (PATH_LIMITED, flag_inline, @["runInline of limited"]),
+      (PATH_LIMITED, flag_copies, @["runFixed of limited"]),
     ]:
-      for (flags, is_still) in [(FLAGS_DEFAULT & flag_needed, true),
-          (FLAGS_DEFAULT & flag_other, false)]:
-        checkpoint name & " with " & flags
-        let
-          alone = takeBaseline(path, flags).find(name)
-          beside = takeBaseline(path, flags & " -d:is_crowded").find(name)
-        check (alone == beside) == is_still
+      checkpoint path.lastPathPart & " without `" & flag_gone & "`"
+      let
+        flags = FLAGS_GUARD.replace(flag_gone)
+        beside = takeBaseline(path, flags & " -d:is_crowded")
+      var names: seq[string]
+      for cost in takeBaseline(path, flags).costs:
+        if beside.find(cost.name) != cost: names.add cost.name
+      check names == names_moved
 
 
   test "program that guard would hold less of than its reader thinks gives no baseline":
