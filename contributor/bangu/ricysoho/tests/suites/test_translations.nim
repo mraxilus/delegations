@@ -41,7 +41,8 @@ const  # lo stodi pe le cipra pe lo xe fanva
     ##   .i pa ju'agri cu vasru pa pagbu be lo pemci to `#1432` toi
   PAGE_VERSE = "<p>mi klama\n  do</p><pre>*</pre><div class=\"poem\">\n<div class=\"stanza\"> \n" &
     "<p>.i mi <em>klama</em><br > \n   le zarci .i\ndo</p>\n<p>cu citka<BR>.i ko</p>\n</div>\n" &
-    "<div class=\"wide-stanza\"><p></p></div></div><p>.i do</p>" &
+    "<div class=\"wide-stanza\"><p>mi pu<br/>klama<br />l&agrave; .djan.</p></div>\n" &
+    "<div class=\"stanza\"><p></p></div></div><p>.i do</p>" &
     "<pre><div class=\"stanza\">   la smacu\n      noi fy\n\n  cu </div></pre><p>li'u</p>"
     ## lo papri poi simsa la .alis. gi'e vasru re pemci
     ##   .i le romoi pemci cu vasru no jgena po'u `p`
@@ -70,6 +71,7 @@ suite "Internal: Translations":
     check PAGE_VERSE.paragraphs == @[
       "mi klama do",
       ".i mi klama\n  le zarci .i do\n  cu citka\n  .i ko",  # `#1432`
+      "mi pu\n  klama\n  la .djan.",  # `#1432`
       ".i do",
       "la smacu\n  noi fy\n  cu",  # `#1432` to no jgena po'u `p` cu vasru le linji toi
       "li'u",
