@@ -137,8 +137,14 @@ const  # lo selma'o .e lo minde pe lo nu jmina
     ##   .i zo le'u poi pa le re klesi cu vasru ke'a fanmo no zo lo'u to `CLL 19.9` .e `CLL 19.10`
     ##       toi
   NUMBER_RULE_MOST = LUT_RULE_BY_NUMBER.high  ## le namcu poi traji be lo javni
-  SLOTS_RULE = 512  ## lo ni le cartu be lo cmene cu ponse lo stuzi
-  SLOTS_ENDS = 2048  ## lo ni le cartu be lo porsi cu ponse lo stuzi
+  SLOTS_RULE = 512
+    ## lo ni le cartu be lo cmene cu ponse lo stuzi
+    ##   .i 88 javni cu ponse pa cmene
+    ##   .i se ki'u bo pa nu sisku cu catlu su'e 5 stuzi de'i `2026-12-28`
+  SLOTS_ENDS = 2048
+    ## lo ni le cartu be lo porsi cu ponse lo stuzi
+    ##   .i 591 porsi cu zasti
+    ##   .i se ki'u bo pa nu sisku cu catlu su'e 7 stuzi de'i `2026-12-28`
 
 
 

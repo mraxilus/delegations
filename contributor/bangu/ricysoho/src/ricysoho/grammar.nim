@@ -1101,7 +1101,10 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
     ##       nitcu ke'a ca lo nu tcidu le selci'agri
 
 const
-  COUNT_SEEN = 64  ## lo te kancu be lo stuzi pe lo cnino cartu to `KeysSeen` toi
+  COUNT_SEEN = 64
+    ## lo te kancu be lo stuzi pe lo cnino cartu to `KeysSeen` toi
+    ##   .i le cartu cu vasru 31 cmima pu lo nu ri zenba fi li 2
+    ##   .i 2443 lo 4136 selcmi pe lo mupli cu ponse su'e 31 cmima de'i `2026-12-28`
   KEYS_WALKED = 8
     ## lo jimte be lo te kancu be lo krasi be le romoi sinxa be'o poi `bounds` ka'e litru secau lo
     ##     nu tisna `Chart.ends`

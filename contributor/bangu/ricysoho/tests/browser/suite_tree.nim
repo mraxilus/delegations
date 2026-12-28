@@ -30,7 +30,7 @@ const  # lo stodi pe le cipra
   DRAWN_BOOK_MOST = 200
     ## lo ni lo jufra pe pa clani selci'a cu se pixra ca pa nu jarco
     ##   .i le papri cu pixra lo jufra poi jibni le se viska po'o
-  WORDS_SHOWN = ["English", "la .lojban.", "CC BY-SA 4.0", "·"]
+  WORDS_SHOWN = ["English", "la lojban.", "CC BY-SA 4.0", "·"]
     ## lo selci'a poi no liste cu vasru ke'a
     ##   .i ro bangu cu se cmene ta'i vo'a
     ##   .i le cmene be le javni cu datni to `XIII` toi
@@ -51,6 +51,13 @@ const  # lo stodi pe le cipra
   FRAMES_QUIET = 12  ## lo ni le cipra cu catlu le tricu poi ba'o se tcidu
   FRAMES_HELD = 4  ## lo ni le cipra cu denpa lo nu le samtci cu cusku le stuzi be ro jufra
   FRAMES_JUMPED = 6  ## lo ni le cipra cu denpa lo nu le papri cu muvdu fi pa srera
+  FRAMES_RESTED = 12
+    ## lo ni le cipra cu catlu pa srera ba lo nu le papri cu muvdu fi ri
+    ##   .i `IntersectionObserver` cu dunda lo jibni jufra ca lo pamoi be ro le nu jarco
+  COUNT_TALL = 40  ## lo ni lo jufra poi lidne pa darno srera cu porsi
+  SENTENCE_TALL =
+    " .i mi cusku lu lo prenu poi klama lo zarci cu nelci lo nu lo gerku cu bajra li'u"
+    ## pa jufra poi le pixra be ke'a cu sraji zmadu le stuzi poi se ralte pu lo nu pixra ke'a
   COUNT_FOLLOWED = 60  ## lo ni pa ju'agri poi zmadu le canko le ni sraji cu vasru jufra
   FRAMES_STOPPED = 12  ## lo ni le cipra cu denpa pu lo nu sisti lo nu benji
   COUNT_QUOTED = 40  ## lo ni pa nu sitna poi na se fanmo cu vasru jufra
@@ -175,6 +182,18 @@ proc queryAll(selector: cstring): seq[JsObject]
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## denpa le bavla'i nu jarco
+  ##   .i lo korbi be `JS`
+proc nextTask(): Future[void] {.importjs:
+  "new Promise(function(resolve) { var c = new MessageChannel(); " &
+  "c.port1.onmessage = function() { resolve(); }; c.port2.postMessage(0); })".}
+  ## denpa lo nu pa cnino nu gunka cu cfari bu'u no nu jarco
+  ##   .i lo nu pa prenu cu danre pa batke cu cfari ta'i le mintu
+  ##   .i lo nu danre ca lo nu jarco cu lidne lo nu `IntersectionObserver` cu cusku lo cnino jufra
+  ##   .i se ki'u bo la'e di'u cu mipri lo srera
+  ##   .i lo korbi be `JS`
+proc middle(host: JsObject): float {.importjs:
+  "(function(r) { return r.top + r.height / 2; })(#.getBoundingClientRect())".}
+  ## dunda le jbini be le gapru be le canko bei le midju be pa dacti
   ##   .i lo korbi be `JS`
 proc inserted(text: cstring) {.importjs: "document.execCommand('insertText', false, #)".}
   ## ciska ta'i lo nu le prenu cu danre lo batke pe le skami
@@ -1585,8 +1604,12 @@ proc runSuite() {.async.} =
   await given(tale.text)
   byId("stream").click()
   expectThat field.readOnly.to(bool), "le ciska tanxe cu cpacu no lerfu ca lo nu benji"
-  expectThat $byId("stream").textContent.to(cstring) == messaged(Message.Halt),
-      "le batke cu sinxa lo nu sisti"
+  expectThat $byId("stream").textContent.to(cstring) == messaged(Message.Rest),
+      "le batke cu cusku lo du'u lo nu danre cu rinka lo nu ro bavla'i valsi cu se viska"
+  for language in [Language.Lojban, Language.English]:
+    DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
+    expectThat $byId("stream").textContent.to(cstring) == MESSAGES[Message.Rest][language],
+        "le batke cu cenba lo ka bangu ma kau ca lo nu benji .i ku'i cusku bau `" & $language & "`"
   var lengths: seq[int]
   while field.readOnly.to(bool):
     let length = ($field.value.to(cstring)).len
@@ -1667,6 +1690,45 @@ proc runSuite() {.async.} =
     expectThat top > 0 and top < WINDOW.innerHeight.to(float),
         "le pamoi nu danre ba lo nu cnino selci'a cu rinka lo nu le pamoi srera cu se viska .i " &
         "ku'i zvati `" & $top & "`"
+  # lo jufra poi na se pixra cu lidne ro srera
+  #   .i lo nu la'e di'u se pixra cu muvdu le srera
+  const jufra = "mi klama" & repeat(SENTENCE_TALL, COUNT_TALL) & " .i ko'a cu cu klama" &
+      repeat(SENTENCE_TALL, 3)
+  await given([jufra, jufra, jufra].join("\n\n"))
+  WINDOW.scrollTo(0, 0)
+  for k in 0 ..< 3:
+    # lo nu danre cu se gunka secau lo nu jarco
+    await nextTask()
+    byId("errors").click()
+    let
+      host = queryAll(".part")[k * (COUNT_TALL + 5) + COUNT_TALL + 1]
+      middle_clicked = host.middle
+      height_window = WINDOW.innerHeight.to(float)
+    expectThat abs(middle_clicked - height_window / 2) < height_window / 4,
+        "ro nu danre le te kancu cu rinka lo nu pa darno srera cu zvati le midju be le canko .i " &
+        "ku'i le midju be le srera cu zvati `" & $middle_clicked & "`"
+    # lo jufra poi ba se pixra cu ka'e muvdu le srera ca su'o nu jarco poi le papri na jitro ke'a
+    var count_waiting = 0
+    for part in queryAll(".part.plain"):
+      if part.middle in 0.0 .. height_window: inc count_waiting
+    expectThat count_waiting == 0,
+        "ro jufra poi zvati le canko cu se pixra ca lo nu danre .i ku'i " & $count_waiting &
+        " jufra cu denpa"
+    for n in 0 ..< FRAMES_RESTED: await nextFrame()
+    let middle_rested = host.middle
+    expectThat abs(middle_rested - middle_clicked) < 1,
+        "le srera cu stali ca lo nu lo jibni jufra cu se pixra .i ku'i muvdu `" & $middle_clicked &
+        "` `" & $middle_rested & "`"
+
+  # le prenu ka'e muvdu le papri ca lo bavla'i nu jarco
+  await nextTask()
+  byId("errors").click()
+  WINDOW.scrollBy(0, 40)
+  let place_scrolled = WINDOW.scrollY.to(float)
+  for n in 0 ..< FRAMES_HELD: await nextFrame()
+  expectThat abs(WINDOW.scrollY.to(float) - place_scrolled) < 1,
+      "le papri cu fanta no nu le prenu cu muvdu ri ba lo nu danre le te kancu .i ku'i zvati `" &
+      $WINDOW.scrollY.to(float) & "` secau lo nu zvati `" & $place_scrolled & "`"
   ended "Error is counted, reached by a click, and says what the grammar needs"
 
   # lo jufra poi vasru no valsi

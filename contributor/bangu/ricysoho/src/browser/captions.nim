@@ -37,7 +37,7 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
   Field  ## le cmene be le stuzi be lo nu ciska
   Hint  ## le se cusku be le kunti stuzi be lo nu ciska
   Stream  ## le batke be lo nu benji ro valsi
-  Halt  ## le batke be lo nu sisti lo nu benji
+  Rest  ## le batke be lo nu jarco ro bavla'i valsi ca lo nu benji
   Paces  ## le cmene be le girzu be lo prenu poi le papri cu simsa ke'a lo ka sutra
   Speaker  ## le prenu poi traji lo ka sutra tavla
   Typist  ## le prenu poi traji lo ka sutra ciska
@@ -94,7 +94,7 @@ const MESSAGES*: array[Message, array[Language, string]] = [
   Message.Hint: ["Write or paste Lojban text of any length.",
     "ko ciska gi'a punji lo lojbo selci'a"],
   Message.Stream: ["Stream by word", "benji ro valsi"],
-  Message.Halt: ["Stop", "sisti"],
+  Message.Rest: ["Show the rest", "jarco ro bavla'i"],
   Message.Paces: ["Pace of the stream", "ni sutra fa lo nu benji"],
   Message.Speaker: ["Fastest speaker", "sutrai tavla"],
   Message.Typist: ["Fastest typist", "sutrai ciska"],
@@ -256,26 +256,26 @@ func strong(text: string): string = "<b>" & text & "</b>"
 func wordsTimed*(
   language: Language, count: int, median, slowest: float, word: string, place: int
 ): string =
-  ## le te kancu be lo valsi .e le midju temci .e le zmaraitemci
+  ## le te kancu be lo valsi .e le zmaraitemci .e le midju temci
+  ##   .i le zmaraitemci cu pamoi ki'u lo nu lo prenu cu sanji ri
   ##   .i le jalge .e `word` cu selci'a be fi `HTML`
   case language
   of Language.English:
     strong(language.number(float(count)) & (if count == 1: " word." else: " words.")) &
-      " The middle word took " & strong(language.duration(median)) & ". The slowest took " &
-      strong(language.duration(slowest)) & ": " & word & ", word " &
-      language.number(float(place)) & "."
+      " The slowest word took " & strong(language.duration(slowest)) & ": " & word & ", word " &
+      language.number(float(place)) & ". The middle one took " &
+      strong(language.duration(median)) & "."
   of Language.Lojban:
-    "valsi: " & strong(language.number(float(count))) & " · midju temci: " &
-      strong(language.duration(median)) & " · zmaraitemci: " &
+    "valsi: " & strong(language.number(float(count))) & " · zmaraitemci: " &
       strong(language.duration(slowest)) & " · masno valsi: " & word & " · namcu: " &
-      language.number(float(place))
+      language.number(float(place)) & " · midju temci: " & strong(language.duration(median))
 
 
 func textTimed*(
   language: Language; words, statements: int; ms: float; speed: Option[float];
   median, slowest: float; statement: string; place: int
 ): string =
-  ## le te kancu be lo valsi .e lo jufra be'o .e le mulno temci .e le midju .e le zmaraitemci
+  ## le te kancu be lo valsi .e lo jufra be'o .e le mulno temci .e le zmaraitemci .e le midju
   ##   .i `speed` cu kancu lo valsi poi se tcidu ca pa snidu
   ##   .i no da va'o lo nu le junla na cenba
   ##   .i le jalge .e `statement` cu selci'a be fi `HTML`
@@ -288,15 +288,15 @@ func textTimed*(
       (if statements == 1: " statement" else: " statements")) & " took " &
       strong(language.duration(ms)) &
       (if speed.isSome: ", so " & pace & " words a second" else: "") &
-      ". The middle statement took " & strong(language.duration(median)) & ". The slowest took " &
-      strong(language.duration(slowest)) & ": " & statement & ", statement " &
-      language.number(float(place)) & "."
+      ". The slowest statement took " & strong(language.duration(slowest)) & ": " & statement &
+      ", statement " & language.number(float(place)) & ". The middle one took " &
+      strong(language.duration(median)) & "."
   of Language.Lojban:
     "valsi: " & strong(size) & " · jufra: " & strong(count) & " · temci: " &
       strong(language.duration(ms)) & (if speed.isSome: " · valsi ca pa snidu: " & pace else: "") &
-      " · midju temci: " & strong(language.duration(median)) & " · zmaraitemci: " &
-      strong(language.duration(slowest)) & " · masno jufra: " & statement & " · namcu: " &
-      language.number(float(place))
+      " · zmaraitemci: " & strong(language.duration(slowest)) & " · masno jufra: " & statement &
+      " · namcu: " & language.number(float(place)) & " · midju temci: " &
+      strong(language.duration(median))
 
 
 func wordTimed*(language: Language, word: string, place: int; reading, drawing: float): string =
