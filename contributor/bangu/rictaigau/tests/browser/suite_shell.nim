@@ -50,6 +50,7 @@ const  # lo stodi pe le cipra
   SENTENCE_LONG = "mi klama le zarci poi barda gi'e melbi"  ## pa jufra poi clani re linji
   LETTERS_GONE = 100  ## le klani be lo lerfu poi pa nu vimcu ne'i pa ju'agri cu vimcu ke'a
   WIDTH_PHONE = cstring("340px")  ## le ni ganra be le se ciska bu'u pa fonxa
+  WIDTH_MENU = cstring("260px")  ## le ni ganra be le liste ne'i pa fonxa poi cmalu traji
   HEIGHT_OPENED = 600.0  ## le ni clani be le pagbu be le se ciska be'o poi le cipra cu tcidu ke'a
   WORDS_OPENED_LEAST = 150
     ## le traji cmalu klani be lo valsi poi le cipra cu tcidu to `IX.3` toi
@@ -283,6 +284,13 @@ proc awaited(selector: cstring, value: float) {.async.} =
   for k in 0..<WAIT_MOST:
     if selector.opacity == value: return
     await nextFrame()
+
+
+proc chipsCut(): seq[cstring] {.importjs: "Array.from(" &
+    "document.querySelectorAll('[id=texts] .chip')).filter(function(n) { return n.scrollWidth > n.clientWidth; }).map(function(n) { " &
+    "var s = getComputedStyle(n); return s.display + ' ' + s.textOverflow + ' ' + " &
+    "n.getBoundingClientRect().height.toFixed(1); })".}
+  ## le tarmi .e le ni clani be ro batke poi na banzu le cmene be pa se ciska
 
 
 proc keptAt(at: int, text: cstring): Future[bool] {.async.} =
@@ -601,6 +609,21 @@ proc runSuite() {.async.} =
   expectThat scrolledAt() == 0, "text that is picked again shows its start; got `" &
       $scrolledAt() & "`"
   ended "Text that is picked starts at its top, and scroll bar moves no word"
+
+  # pa clani cmene cu fanmo `…` gi'e na katna pa lerfu
+  #   .i le samtci cu punji `…` ne'i pa `block` po'o
+  #   .i no batke poi du `flex` cu go'i
+  #   .i le cipra na ka'e tcidu `…`
+  #   .i se ki'u bo ri cu tcidu le tarmi poi rinka
+  node("#menu").style.width = WIDTH_MENU
+  discard node("#palette-open").click()
+  let names_cut = chipsCut()
+  expectThat names_cut.len > 0 and
+      names_cut.allIt($it == "block ellipsis " & $"[data-sample]".height),
+      "long name of kept text ends in mark, on one line; got `" & $names_cut & "`"
+  node("#palette-input").keyed("Escape")
+  node("#menu").style.width = cstring""
+  ended "Name of kept text that its button cannot hold ends in mark of a cut"
 
   commanded("new text")
   for word in ["mi klama", " ", "le zarci", " "]: editor.inputted("insertText", cstring(word))
