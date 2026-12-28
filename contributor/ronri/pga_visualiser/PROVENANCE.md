@@ -3024,18 +3024,6 @@ angles. Rejected: a key built from the pivot and the two angles, which derives t
 for each field it reads. `ensureViewOverlay` runs for every overlay call, so such a key costs about
 eighteen sandwiches to decide whether to skip four. `drivePinAnchor` allows an anchor lookup 15 µs.
 
-**An orbit distance has a floor and no ceiling.** `DISTANCE_LIMIT_NEAR` at 10⁻¹³ is geometry: at
-zero the eye coincides with its pivot, and every direction that `camera.frame` derives collapses.
-`distanceHeld` is the one statement of it. Both distance fields write through it, so a typed zero or
-less lands on the near limit. A field left empty changes nothing on either. Dear ImGui keeps the
-value of a typed entry left empty, and the page does the same, so the two front-ends stay in sync.
-
-It is tiny rather than small: 1.5 cm, so an object a metre wide fills the frame. The stance, the
-records and the transform are held about the view origin, near the eye. So doubles and float32 hold
-that close-up wherever the eye stands (Origins). The near clip is a four-hundredth of the local
-scale, and the logarithmic depth spans it out to a far bound millions of units off. There is no
-ceiling, which would read as a camera bounded to a region, and which nothing downstream needs.
-
 **The field of view is held inside 10 to 120 degrees.** `fieldOfViewHeld` holds
 `DEGREES_FIELD_OF_VIEW_LEAST` and `DEGREES_FIELD_OF_VIEW_MOST`, and both fields write through it,
 typed or dragged. Rejected: bounds on the widget alone, which a typed entry passes in Dear ImGui.
@@ -3087,6 +3075,12 @@ typed on the rigid motion it names. Odd grades drop, and the even part passes th
 unitizes it, and `exp`. `unitize` alone leaves a slide that the turn does not allow, which carries
 the eye off an orthonormal frame.
 
+Any number can be typed. `motorRigid` reads a copy divided by its largest coefficient, because `log`
+squares what it takes. Some numbers name no motion, and the camera then stands where it stood. Those
+are a weight no more than a billionth of the bulk, and the infinity that the window reads from
+`1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the page. `--drive-fields` types
+it and infinity into each coefficient of the motor and of an object.
+
 Only the changed coefficient is written into the live motor. On the desktop, each field holds a
 double, and never rounds to the four digits that it shows.
 
@@ -3111,6 +3105,11 @@ measures it from. The speed of the ship shows only without one, as a multiple of
   two sides stand more than a sixteen-bit step apart in depth;
 - a typed motor settles on the rigid motion it names, with the frame orthonormal after any typed
   slide, and a weightless one refused;
+- each coefficient of a motor takes each fourth power of ten that a double holds, of either sign.
+  The camera then stands on an orthonormal frame, or where it stood;
+- a dolly and a flight of 1,000 steps out stop at the far limit. An orbit holds its pivot and its
+  chord within a billionth of the distance, at six distances from 1e-12 to that limit;
+- a stance whose eye stands over a billion units from the origin is put back where it stood;
 - every seed object stands inside the opening frame, on six frames from upright phones to wide
   desktops. A frame wider than tall keeps 19 units;
 - the far bound reaches the scene's reach that its caller passes, however close the orbit is;
@@ -3235,6 +3234,32 @@ the wheel goes on past the fill to the surface.
 **Flight goes on into a point**, by the Architect's ruling: the cap is on the zoom, and flight is
 travel. Nothing is picked to hold, and the wheel and the pinch still stop at the fill. Rejected: a
 floor on flight at the fill of the point ahead, which stops it at each point of a field.
+
+**An orbit distance has a floor of geometry, and a ceiling of numbers alone.** `DISTANCE_LIMIT_NEAR`
+at 10⁻¹³ is geometry: at zero the eye coincides with its pivot, and every direction that
+`camera.frame` derives collapses. `distanceHeld` is the one statement of both. Both distance fields
+write through it, so a typed zero or less lands on the near limit. A field left empty changes
+nothing on either. Dear ImGui keeps the value of a typed entry left empty, and the page does the
+same, so the two front-ends stay in sync.
+
+The floor is tiny rather than small: 1.5 cm, so an object a metre wide fills the frame. The stance,
+the records and the transform are held about the view origin, near the eye. So doubles and float32
+hold that close-up wherever the eye stands (Origins). The near clip is a four-hundredth of the local
+scale, and the logarithmic depth spans it out to a far bound millions of units off.
+
+`DISTANCE_LIMIT_FAR`, 500 million units, is where the picture is sure to hold. The shader of a line
+crosses its run with the offset of the eye, and squares that for a length. The run is at most forty
+times the distance, so the square stays inside float32 up to 680 million units. A `doAssert` at
+build time holds the limit under that. That covers a line that passes near the pivot. One far from
+the pivot has a greater offset, and can go out sooner.
+
+Verified on 2026-12-28 by pictures of the page with the limit lifted. A line and the three axes
+stand at 1e9 units, and all four are gone at 2e9. The dots go out near 1e19.
+
+The limit stands 75 times past the farthest star, so no reader comes to it on the way to an object.
+A zoom key held out comes to it in 12 seconds, and `travelToward` stops there too. The cost is that
+a selection too wide for a frame from there is not framed whole. Rejected: no limit, which ends in
+an empty view, and in a double that overflows past 1e154.
 
 *Checked.* Verified by `suites.nim`:
 
@@ -4133,6 +4158,23 @@ no more than a billionth of its bulk norm. That is an object more than a billion
 `boundary.position` weighs the weight of a point against its bulk in the same way, and
 `motors.turnAbout` refuses an axis by the same rule. The library does not change (Algebra boundary).
 
+**A scene and a preview hold each object in range.** `objects.coefficientsHeld` keeps the largest
+coefficient of an object between 1e-60 and 1e60. Outside them it takes the copy that `scaleFree`
+gives, which names the same object. So a person who types `1e300` keeps an object, whose row shows
+it at its own scale.
+
+The anchor of a plane multiplies four coefficients, so it leaves the range of a double past 1e77. A
+plane out there was drawn through the origin, and one past 1e154 ended the program.
+`addObject`, `setGeometryAt`, `previewStaging` and `applyOperation` hold what they take or answer.
+So a frame asks of no object in the scene. An edit form that stands open asks for what it stages.
+Rejected: a bound that each field refuses a number past, since a product of two objects in range can
+leave it too.
+
+A value that names no object keeps its size, because a scalar is a value. So a product of it can
+leave the range of a double, and a product of two objects never does. A value that is not finite is
+held as NaN alone. It draws nothing and says so, and the camera never faces it. A file can hold one,
+and to refuse the file would cost its reader each other object.
+
 Norms square to subnormals under 2^-511, and to infinity past 2^512. So where both are under 2^-450,
 or either is infinite, `isHorizon` reads a copy scaled exactly by 2^±600. Otherwise it pays two
 tests. Rejected: a `scaleFree` copy on each test, which adds a call and a copy on the normal path.
@@ -4144,8 +4186,12 @@ far out it stands. So `pointFrom` tests the weight against zero, and not against
 The horizon stands at `FRACTION_HORIZON` 0.9 of the far bound from the eye, and a camera 5.6e7 out
 puts it past a billion units. There a test against the bulk reads each point of the horizon as a
 direction, and the assert in `pointFrom` stops the frame loop. The anchor and the pick of a star
-build the same point, so a star past a billion units would have no place to pick. Rejected: a
-ceiling on the distance to the pivot, which no reader is assumed to want (Camera).
+build the same point, so a star past a billion units would have no place to pick.
+
+**The eye of the camera is read so too.** Against its bulk, an eye past a billion units reads as a
+direction. That ended the program, and a zoom key held out for 16 seconds came to it. The far limit
+stops that zoom (Zoom), but an eye still comes so far from the origin. An object can stand almost a
+billion units out, and an undo reads the eye about the origin.
 
 **A product that a caller builds on the spot is judged against its factors**, because rounding of
 zero carries no scale of its own. `euclid.normalize` and the four direction readers of `boundary`
@@ -5269,9 +5315,12 @@ scene. Reading is written once against `VERSION_SCENE`. The difference of each p
 one `upgradedFrom<n>`, and `objectUpgraded` walks an `ObjectSaved` up the chain one step at a time.
 
 Version 3 costs sizes, with `upgradedFrom3` filling `RADIUS_OBJECT_DEFAULT`. The chain refuses a
-radius that is zero, negative or NaN, as it refuses an unknown palette index. Version 1 costs
-colours alone: its ordinals name a palette that no longer exists, folded by the same cycle that
-`inkCycled` walks. `ORDINAL_INK_HIGH_V1` 14 bounds it, refusing a byte that version 1 never wrote.
+radius that is zero, negative or NaN, as it refuses an unknown palette index. It holds a greater one
+than `RADIUS_OBJECT_MOST` to that, since an infinite one left the horizon without a number.
+
+Version 1 costs colours alone: its ordinals name a palette that no longer exists, folded by the same
+cycle that `inkCycled` walks. `ORDINAL_INK_HIGH_V1` 14 bounds it, refusing a byte that version 1
+never wrote.
 
 **A wrong hue is recoverable, and a refused scene is not.** `loadScene` parses into a staging scene,
 and replaces the caller's only on complete success. It is native-only.
