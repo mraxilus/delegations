@@ -279,6 +279,22 @@ suite "Internal: Guards of Page":
     check awaited.find("pressButton of awaited").counts[CountPage.Calls] == 3
     check (drawn[CountPage.Calls], drawn[CountPage.Nodes]) == (3, 1 + 2 + 3)
     check awaited.find("drawLate of awaited").counts[CountPage.Calls] == 1
+
+    # Object in place of worker, from script before those of page, costs page nothing more.
+    var standing = host
+    standing.script = FOLDER / "standing.js"
+    writeFile(standing.script, """
+      globalThis.Worker = class {
+        asked = 0;
+        postMessage() {
+          this.asked += 1;
+          queueMicrotask(() => this.onmessage({ data: this.asked }));
+        }
+      };""")
+    let stood = takeBaselinePage(PATH_AWAITED, standing)
+    check stood.costs == awaited.costs and stood.tracer == awaited.tracer & " standing.js"
+    writeFile(standing.script, "throw new Error('Script broke.');")
+    check "Script broke." in told(PATH_AWAITED, standing)
     check "Probe raised after its wait." in told(PATH_AWAITED, host, " -d:is_raising")
     check "Question raised." in told(PATH_AWAITED, host, " -d:is_doubting")
     check "must be given to `followProgram`" in told(PATH_AWAITED, host, " -d:is_alone")
@@ -601,8 +617,9 @@ suite "Internal: Guards of Page":
       " --nimcache:" & quoteShell(FOLDER / "cache_reader") & " " &
       quoteShell(FOLDER / "reader.nim")) == readFile(path)
     check readFile(path) == BEFORE.toModule(PATH_PROBES)
-    for option in ["--chromium:", "--page:", "--page:" & build("None").page]:
-      checkpoint option  # Page wants browser, and option wants name.
+    for option in [
+      "--chromium:", "--page:", "--script:", "--page:" & build("None").page, "--script:" & path]:
+      checkpoint option  # Page and script want browser, and option wants name.
       let (output, code) = execCmdEx(quoteShellCommand([COMMAND, option, PATH_PROBES, path]))
       check code == 2 and output.startsWith("Usage: ")
     let (output, code) = execCmdEx(quoteShellCommand([COMMAND, path, path]))
