@@ -43,7 +43,6 @@ var  #  Hold sites, global since each thread adds to them.
   LOST: array[Measure, tuple[count, bytes: int]]
     ## Hold work whose stack found no place, since kernel gave no page; no suite can bring that on.
   IS_LOCKED: bool  ## Say that thread writes or reads sites.
-  IS_FORK_KNOWN = false  ## Say that child of `fork` learnt to open lock.
 
 
 
@@ -131,12 +130,15 @@ proc openLock() {.noconv.} = atomicClear(addr IS_LOCKED, ATOMIC_RELEASE)
   ## Open lock in child of `fork`, whose one thread did not close it.
   ##   Other thread can have written there as program forked, so child can miss names of stacks.
   ##     Rejected: `fork` that waits for lock, since signal can fork inside this module.
+  ##   Handlers of child run in order that they were given, and one of program can copy.
+  ##     So this one is given as module loads, before program gives its own.
+
+discard pthread_atfork(nil, nil, openLock)
 
 
 proc startStacks*() =
   ## Forget each stack held, and have unwinder load what it needs, which takes blocks once.
   ##   Table goes back to kernel, so trace that ended keeps its pages until next one begins.
-  if not IS_FORK_KNOWN: IS_FORK_KNOWN = pthread_atfork(nil, nil, openLock) == 0
   locked:
     if SITES != nil: discard munmap(SITES, ROOM * sizeof(Site))
     SITES = nil
