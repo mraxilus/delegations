@@ -88,7 +88,9 @@ it then held more than it took.
 **What no stage holds is called the rest, and never the browser.** pga_visualiser found that each
 step of its page with no row read as the share of the browser. `ms_browser` holds only the time from
 a message that is posted in the frame until the engine hands it over. Cost: a script that no stage
-names, and that runs between the two, counts in that share too.
+names, and that runs between the two, counts in that share too. Its type says only that a browser
+gave the figure. A `Coverage` for it would say `at least` or `whole`, and it is neither, so the doc
+of the field says `at most`.
 
 **Four units cover the types of project**: a frame, an act, a run and a batch of calls. An act has a
 reading of its own, and its stage is also a row of the frame around it. A batch exists since a clock
