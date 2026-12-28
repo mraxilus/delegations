@@ -185,11 +185,13 @@ when isMainModule:
     check not isExporting("curator/knoller/tests/suites/test_tokens.nim")  # suite exports none
     check not isExporting("curator/crier/tests/suites/test_report.nim")  # nor crier's
     check not isExporting("curator/teacher/src/teacher.nim")  # other project
+    check not isExporting("curator/tallier/src/tallier/guards.nim")  # package of other projects
     check not isExporting("curator/crierx/src/x.nim")  # folder sharing prefix is no project
     check isCalling("curator/overseer/tests/suites/test_layout.nim")  # overseer's suite calls
     check isCalling("curator/knoller/tests/suites/test_tokens.nim")  # knoller's suite calls
     check isCalling("curator/crier/tests/suites/test_report.nim")  # crier's suite calls
     check isCalling("curator/knower/tests/suites/test_claims_log.nim")  # knower's suite calls
+    check not isCalling("curator/tallier/tests/suites/test_guards.nim")  # calls tallier alone
     check not isCalling("curator/knoller/src/knoller/tokens.nim")  # module is no suite
     check not isCalling("curator/crier/src/crier/report.nim")  # nor is crier's
 
