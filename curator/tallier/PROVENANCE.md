@@ -744,23 +744,31 @@ routine can move the count of an old one. Each flag stops one way:
 | puts a routine with one caller inline | `-fkeep-inline-functions` | 2,143 | 2,171 | `guarded.nim` |
 | splits a routine in two | `-fno-partial-inlining` | 188 | 159 | `split.nim` |
 | puts nothing inline past 40% more code | `large-unit-insns` | 700 | 710 | `limited.nim` |
-| copies nothing past 10% more code | `ipa-cp-unit-growth` | 320 | 317 | `limited.nim` |
+| copies a routine for fixed operands | `-fno-ipa-cp-clone` | 320 | 303 | `limited.nim` |
 
 The columns give the instructions of one probe on 2026-12-28, alone and beside neighbours, with that
-flag gone. The code is that of one file, and a copy is one of a routine, for fixed operands. The last
-two flags are a `--param` of gcc.
+flag gone. The code is that of one file, and gcc counts it from 10,000 of its own units at least. So
+the third way needs a large file. The flag against it is a `--param` of gcc.
 
 - [A count of `curator/overseer` (#2017)](https://github.com/mraxilus/delegations/issues/2017)
   showed the third way. `answerMessage` read 189,953 instructions, and 211,575 on a branch that
   changed none of its code, since gcc had put `realloc` inline there. With the flags, it reads
-  211,789 on both. Its three neighbours whose code is the same on both read alike too.
-- With the first two flags, no count moved in 21 generated programs, one of them of 23,859
-  instructions. Neither limit of a file bound in them.
+  212,429 on both. Its three neighbours whose code is the same on both read alike too.
+- **The fourth way needs only neighbours that call the same routine**, in a file of any size, since
+  gcc weighs a copy by all callers together. In 30 generated programs, 8 probes each share plain
+  routines with 1 to 120 neighbours. Without the flag, 59 of the 240 probes moved.
+- Cost: 2 of those 240 probes still move, by 9% and by 39%. gcc puts small routines inline in an
+  order that hangs on all callers. Only a build that puts none of them inline would stop it, and
+  that is too far from the program that ships.
+- Rejected: `ipa-cp-unit-growth`, which lifts the limit on copies and leaves that weighing. The 59
+  probes moved with it.
+- Rejected: `-fno-ipa-cp`. It moved the same 2 probes, and takes more from the build.
 - Rejected: `-fno-inline-functions-called-once`, the third flag of pga_benchmark. It changed no
   count of those programs, and none of the probes of `curator/overseer`.
-- Cost: the program that ships keeps both limits. So where its file is large, it can hold calls that
-  Guard does not count. The build of the probes of `curator/overseer` takes as long with the flags,
-  10.3 s for 10.6 s, and its binary is 4% larger.
+- Cost: the program that ships keeps the limit and the copies. So it can hold calls that Guard does
+  not count, and copies that Guard never runs.
+- One inspection of the probes of `curator/overseer` takes as long with the last two flags as
+  without them: 17.6 and 18.3 s, for 19.6 and 18.5 s.
 - Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
   a list. One trial moved 11 of 688 instructions.
 - Cost: clang takes none of these flags, and two of six programs moved a count there.
