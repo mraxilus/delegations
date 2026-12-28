@@ -119,7 +119,7 @@ nim r tools/build.nim head          # compare pin with library head, as the dail
 nim r tools/build.nim bench         # five alternating runs into baseline/runtime_<algebra>.json
 nim r tools/build.nim baseline      # re-record static and machine measurements after a change
 nim r tools/build.nim guard         # compare the last inspection against the baselines
-nim r tools/build.nim gaps          # regenerate gaps.md and the docket from baseline/
+nim r tools/build.nim gaps          # regenerate the gaps from baseline/: their list and docket
 nim r tools/build.nim evaluate all  # try every change and proposal at pin, into evaluations/
 nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as well
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same

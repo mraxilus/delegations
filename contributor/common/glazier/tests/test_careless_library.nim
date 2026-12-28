@@ -1,0 +1,190 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing $options $file"
+"""
+## Hold writers where C library drops failure of its last write, or refuses close alone.
+##   Library of Wine 9.0 drops it at `fclose`, so small picture was lost in silence there.
+##     GNU library names full disk at both `fclose` and `fseek`, and Wine at `fseek` alone.
+##     Routines below drop it at both, which is worst that writers can meet.
+##   Library of Windows can refuse with no error, and last error is then that of some call before.
+##     Under Wine 9.0 it does so where disk takes part of bytes, and where 509 files are open.
+##   Program answers for these routines itself: linker takes ones below in their place.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/unittest
+
+when defined(linux) or defined(windows):
+  import std/[options, os, oserrors, times]
+
+  import ../src/glazier
+  import ./suites/fixtures
+
+
+  proc failureOfFilm(path: string, count: int): Option[OSErrorCode] =
+    ## Write small film, all of which stands in buffer of C library until its end.
+    var film = initFilm(path, 1, 1)
+    for _ in 1..count: film.add([0'u32], initDuration(milliseconds = 80))
+    film.finish
+
+
+when defined(linux):
+  from std/posix import EDQUOT, errno
+
+  var IS_CLOSE_REFUSED = false  ## Set whether close is refused; mutable, for routine of C below.
+
+  proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
+    ## Give last bytes to system, and answer 0 where it took them all.
+
+  proc fpurge(file: File) {.header: "<stdio_ext.h>", importc: "__fpurge".}
+    ## Forget bytes that system did not take.
+
+  proc seek(file: cint; at: clong; origin: cint): clong {.header: "<unistd.h>", importc: "lseek".}
+    ## Go to place in file of system, or answer -1.
+
+  proc fileno(file: File): cint {.header: "<stdio.h>", importc.}
+    ## Name file of system behind file.
+
+  proc writeCareless(file: File) =
+    ## Write last bytes, lose those that system refused, and say nothing.
+    discard fflush(file)
+    fpurge(file)
+
+  proc seekCareless(file: File; at: clong; origin: cint): cint {.cdecl, exportc: "fseek".} =
+    ## Go to place in file, after last bytes went their way.
+    file.writeCareless
+    if seek(file.fileno, at, origin) < 0: -1 else: 0
+
+  proc closeCareless(file: File): cint {.cdecl, exportc: "fclose".} =
+    ## Leave file open until program ends, after last bytes went their way.
+    file.writeCareless
+    if not IS_CLOSE_REFUSED: return 0
+    errno = EDQUOT
+    -1
+
+
+when defined(windows):
+  type Call {.pure.} = enum  ## Define calls of C library that can refuse with no error.
+    None, Write, Flush, Seek, Close
+
+  const  #  Spell errors of Windows.
+    ERROR_FILES = OSErrorCode(4)  ## Spell `ERROR_TOO_MANY_OPEN_FILES`.
+    ERROR_FULL = OSErrorCode(112)  ## Spell `ERROR_DISK_FULL`.
+    FILES_TRIED = 3000  ## Count films begun at once, past any bound that library has by itself.
+
+  var CALL_REFUSED = Call.None  ## Name call that refuses; mutable, for routines of C below.
+
+  {.passL: "-Wl,--wrap=fwrite,--wrap=fflush,--wrap=fseek,--wrap=fclose".}
+
+  proc writeWhole(bytes: pointer; size, count: csize_t; file: File): csize_t {.
+    cdecl, importc: "__real_fwrite"
+  .}
+    ## Give bytes to C library.
+
+  proc flushWhole(file: File): cint {.cdecl, importc: "__real_fflush".}
+    ## Give last bytes to system.
+
+  proc seekWhole(file: File; at: clong; origin: cint): cint {.cdecl, importc: "__real_fseek".}
+    ## Go to place in file.
+
+  proc closeWhole(file: File): cint {.cdecl, importc: "__real_fclose".}
+    ## Close file.
+
+  proc writePart(bytes: pointer; size, count: csize_t; file: File): csize_t {.
+    cdecl, exportc: "__wrap_fwrite"
+  .} =
+    ## Take half of bytes, and name no error.
+    if CALL_REFUSED == Call.Write: count div 2 else: writeWhole(bytes, size, count, file)
+
+  proc flushSilent(file: File): cint {.cdecl, exportc: "__wrap_fflush".} =
+    ## Refuse last bytes, and name no error.
+    if CALL_REFUSED == Call.Flush: -1 else: flushWhole(file)
+
+  proc seekSilent(file: File; at: clong; origin: cint): cint {.cdecl, exportc: "__wrap_fseek".} =
+    ## Refuse place, and name no error.
+    if CALL_REFUSED == Call.Seek: -1 else: seekWhole(file, at, origin)
+
+  proc closeSilent(file: File): cint {.cdecl, exportc: "__wrap_fclose".} =
+    ## Close file, then refuse, and name no error.
+    let answer = closeWhole(file)
+    if CALL_REFUSED == Call.Close: -1 else: answer
+
+
+suite "Internal: Careless library":
+  test "a full disk is named, though the C library drops it at the end":
+    when not defined(linux): skip()  # Only Linux has device that is always full.
+    else:
+      check writePng("/dev/full", 1, 1, [0'u32]) == some(OSErrorCode(ENOSPC))
+      for count in 1..3: check failureOfFilm("/dev/full", count) == some(OSErrorCode(ENOSPC))
+
+
+  test "a film whose end the system cuts is named, though its count fits at the start":
+    when not defined(linux): skip()  # Limit on size of file is that of Linux here.
+    else:
+      withFolder folder:
+        let path = folder / "film.png"
+        check failureOfFilm(path, 3).isNone
+        let whole = int(path.getFileSize)
+        for cut in 60 ..< whole:  # Count stands before byte 53.
+          bounded(cut, is_lifted = false):
+            check failureOfFilm(path, 3) == some(OSErrorCode(EFBIG))
+
+
+  test "a close that the system refuses is named, as over a quota of a network disk":
+    when not defined(linux): skip()  # Routines above stand on Linux alone.
+    else:
+      withFolder folder:
+        for is_refused in [false, true]:
+          IS_CLOSE_REFUSED = is_refused
+          let expected = if is_refused: some(OSErrorCode(EDQUOT)) else: none(OSErrorCode)
+          check writePng(folder / "picture.png", 1, 1, [0'u32]) == expected
+          check failureOfFilm(folder / "film.png", 2) == expected
+
+          # First error is cause, so refusal at close never takes its place.
+          check writePng("/dev/full", 1, 1, [0'u32]) == some(OSErrorCode(ENOSPC))
+          check failureOfFilm("/dev/full", 2) == some(OSErrorCode(ENOSPC))
+
+
+  test "a refusal with no error is named as full disk, and never by error of call before":
+    when not defined(windows): skip()  # Only library of Windows refuses so.
+    else:
+      withFolder folder:
+        let path = folder / "film.png"
+        path.writeFile "old file"  # Opening over it leaves 183 behind, i.e. "file exists".
+        for call in Call:
+          let expected = if call == Call.None: none(OSErrorCode) else: some(ERROR_FULL)
+          CALL_REFUSED = call
+          let (picture, film) = (writePng(path, 1, 1, [0'u32]), failureOfFilm(path, 2))
+          CALL_REFUSED = Call.None
+          check picture == (if call == Call.Seek: none(OSErrorCode) else: expected)
+          check film == expected
+
+          # Program makes call of its own while film is under way, and that leaves error behind.
+          proc failureOfLater(): Option[OSErrorCode] =
+            ## End film whose last call is refused after one that found no folder.
+            var film = initFilm(path, 1, 1)
+            film.add([0'u32], initDuration(milliseconds = 80))
+            check not fileExists(folder / "none" / "film.png")
+            check osLastError() notin [OSErrorCode(0), ERROR_FULL]
+            CALL_REFUSED = call
+            result = film.move.finish
+            CALL_REFUSED = Call.None
+          check failureOfLater() == expected
+
+
+  test "a file past those that the library holds open is named":
+    when not defined(windows): skip()  # Other libraries leave that bound to system, which names it.
+    else:
+      withFolder folder:
+        var
+          films: seq[Film]
+          failure = none(OSErrorCode)
+        for index in 1..FILES_TRIED:
+          films.add initFilm(folder / $index, 1, 1)
+          failure = writePng(folder / "picture.png", 1, 1, [0'u32])
+          if failure.isSome: break
+        films.setLen 0  # Close each file, so folder can go.
+        check failure == some(ERROR_FILES)

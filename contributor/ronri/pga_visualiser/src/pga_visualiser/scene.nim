@@ -446,6 +446,7 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
   ##     Judged on operands as slid, against scale of point they were slid from.
   ##       Each carries rounding of where it stood, so far out rounding still reads as zero.
   ##   Sum is judged against its larger operand, as it rounds to that.
+  ##   Result is held in range, as `objects.coefficientsHeld` holds each object.
   ##   Every other operation is homogeneous in each operand.
   ##     So it runs again on `scaleFree` copies, giving positive multiple of result.
   ##     Rounding is at `TOLERANCE_ROUNDING` of one, whatever degree operation has in each operand.
@@ -506,6 +507,11 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
   if origin.isSome:
     let back = motorSliding(subtract(origin.get.toMultivector, 1.0.e4))
     result = slid(result, back)
+
+  # Hold object in range, and mark value that left range of doubles as not finite.
+  #   Scene holds each object in range, so answer of two objects never leaves range of doubles.
+  #     Value that names none keeps its size there, as scalar of 1e300, and its product can leave.
+  result = result.coefficientsHeld
 
 
 func creationAnchor*(operation: Operation; m, n, derived: Multivector): Option[Position] =
@@ -635,13 +641,6 @@ const SCALE_SUBNORMAL = powerOfTwo(600)
   ##   Takes largest coefficient under `2^-1022` to under `2^-422`, and least `2^-1074` to `2^-474`.
   ##     `scaleFree` then reads it, and nothing overflows.
   ##   Power of two, so lifted copy carries every bit value carried.
-
-
-func isFinite(m: Multivector): bool =
-  ## Report whether every coefficient of `m` is finite, neither NaN nor infinite.
-  for b in Basis:
-    if m[b].classify in {fcNan, fcInf, fcNegInf}: return false
-  true
 
 
 func wordingKind(kind: Kind, m: Multivector): Wording =
@@ -935,7 +934,7 @@ func setGeometryAt*(scene: var Scene, handle: int, geometry: Multivector) =
   ##     Every write passes one door; see `revision`.
   ##       Only so can front-end holding last frame's meshes know scene changed.
   doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
-  scene.geometries[handle] = geometry
+  scene.geometries[handle] = geometry.coefficientsHeld
   scene.markEdited()
   scene.revisions_placing[handle] = scene.count_edits
 
@@ -1179,7 +1178,12 @@ func previewStaging*(geometry: Multivector, radius: float): Preview =
   ##   Radius is staged one.
   ##     Otherwise preview of moon under edit was drawn at default.
   ##     It then read as grey disc three times its size.
-  Preview(geometry: geometry, anchor: none(Position), operands: none((int, int)), radius: radius)
+  Preview(
+    geometry: geometry.coefficientsHeld,
+    anchor: none(Position),
+    operands: none((int, int)),
+    radius: radius,
+  )
 
 
 func setInk*(scene: var Scene, handle: int, ink: Ink) =
@@ -1244,7 +1248,7 @@ func addObject*(
     &"`{scene.len}`."
   result = scene.handle_free_first.get
   scene.handle_free_first = scene.next_free[result]
-  scene.geometries[result] = geometry
+  scene.geometries[result] = geometry.coefficientsHeld
   toChars(label, scene.labels[result])
   scene.inks[result] = ink
   doAssert radius > 0.0, &"Object radius must be positive; got `{radius}`."
@@ -1543,6 +1547,9 @@ func objectUpgraded*(saved: ObjectSaved, version: uint8): Option[ObjectSaved] =
   # Refuse radius no build could have written, as palette index is refused above.
   #   Zero or negative would draw nothing and trip `addObject`; NaN compares false to both.
   if not (carried.radius > 0.0): return none(ObjectSaved)
+  # Hold radius to most that either editor gives, since builds before that bound wrote any.
+  #   Infinite one left horizon and depth of whole frame without number.
+  carried.radius = min(carried.radius, RADIUS_OBJECT_MOST)
   some(carried)
 
 
@@ -1598,6 +1605,7 @@ when not defined(js):
   #   JS build then never warns about imports nothing on its path uses.
   #   `endians` joins them because byte order is property of file.
   import std/[endians, os, syncio]
+  import ./saving
 
   proc writeLittle[T](file: File, value: T) =
     ## Write one multi-byte field in file's little-endian order.
@@ -1622,12 +1630,8 @@ when not defined(js):
     true
 
 
-  proc saveScene*(scene: Scene, path: string, language: Language): string =
-    ## Write every live object to `path`, in format documented above; report outcome.
-    if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
-    let file = open(path, fmWrite)
-    defer: file.close
-
+  proc writeScene(file: File, scene: Scene) =
+    ## Write every live object to `file`, in format documented above.
     discard file.writeChars(MAGIC_SCENE, 0, len(MAGIC_SCENE))
     file.write char(VERSION_SCENE)
     file.write char(ord(Basis.high) + 1)
@@ -1648,11 +1652,20 @@ when not defined(js):
       for b in Basis: file.writeLittle(geometry[b])
       file.writeLittle(one.radius)
 
-    sceneSavedMessage(language, path, scene.len)
+
+  proc saveScene*(scene: Scene, path: string, language: Language): string =
+    ## Write every live object to `path`, in format documented above; report outcome.
+    ##   Save that fails says so, and leaves file that stood there; see `saving.saveWhole`.
+    if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
+    let is_saved = path.saveWhole(file): file.writeScene(scene)
+    if is_saved: sceneSavedMessage(language, path, scene.len)
+    else: fileUnwrittenMessage(language, path)
 
 
-  proc loadScene*(scene: var Scene, path: string, language: Language, now = 0.0): string =
-    ## Replace scene's contents with what `path` holds; report outcome for display.
+  proc readScene(
+    scene: var Scene; file: File; path: string; language: Language; now: float
+  ): string =
+    ## Replace scene's contents with what `file` holds; report outcome for display.
     ##   Parses into scene of own and replaces caller's only on complete success.
     ##     So bad or foreign file leaves scene untouched rather than half-overwritten.
     ##   `now` is clock arrival is staggered from (see `bornReplaying`).
@@ -1660,12 +1673,6 @@ when not defined(js):
     ##   Reads every version down to `VERSION_SCENE_LEAST`; see format table.
     ##   Exceeds 60-line default: format is strict sequence of fixed-size fields.
     ##     Each field needs own guard against truncated or foreign file.
-    if len(path) == 0: return $wordingText(language, NoteLoadPathEmpty)
-    if not fileExists(path): return fileAbsentMessage(language, path)
-
-    let file = open(path, fmRead)
-    defer: file.close
-
     var magic = newString(len(MAGIC_SCENE))
     if file.readChars(magic) != len(MAGIC_SCENE) or not isSceneMagic(magic):
       return fileForeignMessage(language, path)
@@ -1743,6 +1750,18 @@ when not defined(js):
     staging.continueInks()
     scene.restoreFrom staging
     fileLoadedMessage(language, path, int(count))
+
+
+  proc loadScene*(scene: var Scene, path: string, language: Language, now = 0.0): string =
+    ## Replace scene's contents with file at `path`; report outcome for display.
+    ##   File that is refused, or cannot be read, leaves scene untouched; see `readScene`.
+    if len(path) == 0: return $wordingText(language, NoteLoadPathEmpty)
+    if not fileExists(path): return fileAbsentMessage(language, path)
+    var file: File
+    if not file.open(path, fmRead): return fileUnreadMessage(language, path)
+    defer: file.close
+    try: scene.readScene(file, path, language, now)
+    except IOError: fileUnreadMessage(language, path)
 
 
 const  #  Open each picker on its first operation.

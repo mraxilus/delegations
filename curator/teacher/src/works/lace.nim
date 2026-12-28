@@ -20,7 +20,7 @@
 import std/strformat
 
 import ../teacher
-import ./[forms, hoards, pictures, stages]
+import ./[faults, hoards, pictures, stages]
 
 
 func distanceCopies(): int =
@@ -90,9 +90,11 @@ func weave*(target: var Grid, source: Grid, reach: int) =
 
 
 func initSpan(reach: int): Span =
-  ## Make span of rows up to reach from middle.
-  result.first = HALF - reach
-  result.last = HALF + reach
+  ## Make span of rows and columns up to reach from middle.
+  result.row_first = HALF - reach
+  result.row_last = HALF + reach
+  result.column_first = result.row_first
+  result.column_last = result.row_last
 
 
 func spread(target: var Grid; source: Grid; distance, reach: int): int =
@@ -158,7 +160,11 @@ func walk(work: var Lace): int =
 
 
 
-#[ Forms of Shading ]#
+#[ Faults of Shading ]#
+
+type Place = object  ## Define cell by its row and column, for list that grows (`Fault.Grown`).
+  row, column: int
+
 
 template threadAt(step: int, turn: float): Colour =
   ## Give colour of step at turn; ground never turns.
@@ -167,56 +173,91 @@ template threadAt(step: int, turn: float): Colour =
 
 
 func pixelAgain(before, now: int; share, turn: float): uint32 {.noinline.} =
-  ## Derive colour of pair again, from codes on (`Form.Repeated`).
+  ## Derive colour of pair again, from codes on (`Fault.Repeated`).
   mixed(before.threadAt(turn), now.threadAt(turn), share).toPixel
 
 func levelsTaken(work: Lace): Levels = work.sheet.levels
-  ## Return whole grid of levels by value (`Form.Copied`).
+  ## Return whole grid of levels by value (`Fault.Copied`).
 
 func colourCalled(palette: Palette, level: uint8): uint32 {.noinline.} = palette[level]
-  ## Read colour of level through call that compiler may not put inline (`Form.Called`).
+  ## Read colour of level through call that compiler may not put inline (`Fault.Called`).
 
 
-func shadeForm(work: var Lace, share: float, form: Form): int =
-  ## Shade cells that lace reaches, and count steps of it.
-  ##   Hot path: linear in cells of reach; lean form copies nothing and allocates nothing.
-  let span = work.reach.initSpan
+func passRow(sheet: var Sheet; row: int; span: Span) =
+  ## Take colours of row through storage of its own, new for each row (`Fault.Built`).
+  when defined(js):
+    var pixels_row: array[SIDE, uint32]  # Typed array, new for each row.
+  else:
+    var pixels_row = newSeq[uint32](SIDE)  # New storage on heap for each row.
+  for column in span.column_first..span.column_last:
+    pixels_row[column] = sheet.pixels[row*SIDE+column]
+  for column in span.column_first..span.column_last:
+    sheet.pixels[row*SIDE+column] = pixels_row[column]
 
-  template eachCell(cell, body: untyped) =
-    ## Run body for each cell of span.
-    for row in span.first..span.last:
-      for cell in row * SIDE + span.first .. row * SIDE + span.last: body
 
-  result = span.cells
-  case form
-  of Form.Copied:
-    let levels = work.levelsTaken
-    eachCell(cell): work.sheet.pixels[cell] = work.sheet.palette[levels[cell]]
-  of Form.Built:
-    for row in span.first..span.last:
-      when defined(js):
-        var pixels_row: array[SIDE, uint32]  # Typed array, new for each row.
-      else:
-        var pixels_row = newSeq[uint32](SIDE)  # New storage on heap for each row.
-      for column in span.first..span.last:
-        pixels_row[column] = work.sheet.palette[work.sheet.levels[row*SIDE+column]]
-      for column in span.first..span.last: work.sheet.pixels[row*SIDE+column] = pixels_row[column]
-    result += span.cells  # Each cell goes into row, and then onto sheet.
-  of Form.Filled:
-    eachCell(cell): work.sheet.pixels[cell] = 0
-    result += work.sheet.shade(span, form)
-  of Form.Called:
-    eachCell(cell):
-      work.sheet.pixels[cell] = colourCalled(work.sheet.palette, work.sheet.levels[cell])
-  of Form.Overrun: result = work.sheet.shade(SPAN_WHOLE, form)
-  of Form.Repeated:
-    eachCell(cell):
-      let (level, turn) = (int(work.sheet.levels[cell]), work.sheet.turn)
-      work.sheet.pixels[cell] = pixelAgain(level div MODULUS, level mod MODULUS, share, turn)
-    result += span.cells  # Each cell derives its colour, and then takes it.
-  of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
-      Form.Rebuilt, Form.Blurred, Form.ReadBack:
-    result = work.sheet.shade(span, form)
+func shadeFaulted(
+  work: var Lace; levels: Levels; span: Span; share: float; faults: Faults
+): int =
+  ## Shade cells of span in one walk that holds each fault of set, and count steps.
+  ##   Each cell meets each fault, so faults compound.
+  ##   Answers that two faults give for one cell are equal, and `and` keeps compiler from dropping
+  ##       either one.
+  let
+    is_called = Fault.Called in faults
+    is_repeated = Fault.Repeated in faults
+    is_searched = Fault.Searched in faults
+  if Fault.Filled in faults:
+    for cell in span.cellsWalked: work.sheet.pixels[cell] = 0
+
+  template shadeCell(cell: int) =
+    ## Give cell colour of its level, through each fault that asks for it.
+    let level = levels[cell]
+    var pixel = (if is_called: colourCalled(work.sheet.palette, level) else:
+      work.sheet.palette[level])
+    if is_searched:
+      let place = level.placeSearched
+      pixel = pixel and work.sheet.palette[place]
+      result += place + 1  # Walk compares each level up to its own.
+    if is_repeated:
+      pixel = pixel and pixelAgain(int(level) div MODULUS, int(level) mod MODULUS, share,
+        work.sheet.turn)
+    work.sheet.pixels[cell] = pixel
+
+  if Fault.Grown in faults:
+    var listed: seq[Place]
+    for row in span.row_first..span.row_last:
+      for column in span.column_first..span.column_last:
+        let place = Place(row: row, column: column)
+        listed.add place
+    for i in 0..<listed.len: shadeCell(listed[i].row * SIDE + listed[i].column)
+  else:
+    for cell in span.cellsWalked: shadeCell(cell)
+  if Fault.Built in faults:
+    for row in span.row_first..span.row_last: work.sheet.passRow(row, span)
+
+  # Count one step for each cell coloured, zeroed, listed, passed on or derived again.
+  result += span.cells * (1 + ord(is_repeated) + ord(Fault.Filled in faults) +
+      ord(Fault.Grown in faults) + ord(Fault.Built in faults))
+
+
+func shadeTaken(work: var Lace; span: Span; share: float; faults: Faults): int {.noinline.} =
+  ## Shade one row of cells from whole grid of levels, which came by value (`Fault.Copied`).
+  ##   Call stays out of line, so copy takes stack of this routine alone.
+  let levels = work.levelsTaken
+  work.shadeFaulted(levels, span, share, faults)
+
+
+func shade(work: var Lace; span: Span; share: float; faults: Faults): int =
+  ## Shade cells of span, and count steps of it.
+  ##   Shading of every sheet serves lean frame, search of palette, and span of whole sheet.
+  ##   Each row takes copy of whole grid under `Fault.Copied`, as page copied whole scene for each
+  ##       object that it asked about (#1698).
+  if faults * (FAULTS_ITEM - {Fault.Overrun}) == {}: work.sheet.shade(span, faults)
+  elif Fault.Copied in faults:
+    var steps = 0
+    for row in span.row_first..span.row_last: steps += work.shadeTaken(span.row(row), share, faults)
+    steps
+  else: work.shadeFaulted(work.sheet.levels, span, share, faults)
 
 
 
@@ -243,50 +284,76 @@ func fade(work: var Lace, share: float): int =
   MODULUS * MODULUS
 
 
-func compute*(work: var Lace, seconds: float, form: Form): int =
+func compute*(work: var Lace, seconds: float, faults: Faults): int =
   ## Take next round where seconds bring it, and count steps of it; most frames bring none.
-  ##   Fault of lace stands in shading, so form changes nothing here.
+  ##   Frame with no round pairs both grids again under `Fault.Unchanged`, and rests else.
+  ##   Other faults of lace stand in shading.
   work.seconds += min(seconds, SECONDS_FRAME_MAX)
-  if work.seconds < SECONDS_ROUND: return
+  if work.seconds < SECONDS_ROUND:
+    return (if Fault.Unchanged in faults: work.pair else: 0)
   work.seconds -= SECONDS_ROUND
   work.walk
 
 
 func keep*(work: var Lace): int = work.hoard.keep(work.sheet.levels)
-  ## Keep levels of this frame (`Form.Hoarded`); copy is no step.
+  ## Keep levels of this frame (`Fault.Hoarded`); copy is no step.
 
 
-func colour*(work: var Lace, form: Form): int =
+func spanShaded(work: Lace, faults: Faults): Span =
+  ## Give span of cells that frame shades: those that lace reaches, or all (`Fault.Overrun`).
+  ##   Each field is written by itself, since page copies span that one expression picks of two.
+  let
+    is_whole = Fault.Overrun in faults
+    first = (if is_whole: 0 else: HALF - work.reach)
+    last = (if is_whole: SIDE - 1 else: HALF + work.reach)
+  result.row_first = first
+  result.row_last = last
+  result.column_first = first
+  result.column_last = last
+
+
+func colour*(work: var Lace, faults: Faults): int =
   ## Give each pair of steps its colour now, and shade sheet; count steps.
+  ##   Hot path: linear in cells of reach; lean frame copies nothing and allocates nothing.
   let share = work.seconds.toShare
   result = work.fade(share)
-  result += work.shadeForm(share, form)
+  result += work.shade(work.spanShaded(faults), share, faults)
 
 
-template answerStaged*(work: var Lace, by: float, timed: untyped) =
-  ## Turn colours, and shade sheet at once (`Form.Bursting`).
+template colourStaged(work: var Lace; faults: Faults; timed: untyped) =
+  ## Colour sheet in one stage, or in stage for each row (`Fault.Clocked`).
+  if Fault.Clocked in faults:
+    timed(Stage.Colour, work.fade(work.seconds.toShare))
+    let span = work.spanShaded(faults)
+    for row in span.row_first..span.row_last:
+      timed(Stage.Colour, work.shade(span.row(row), work.seconds.toShare, faults))
+  else: timed(Stage.Colour, work.colour(faults))
+
+
+template answerStaged*(work: var Lace, by: float, faults: Faults, timed: untyped) =
+  ## Turn colours, and shade sheet at once (`Fault.Bursting`).
   work.turnThreads(by)
-  timed(Stage.Colour, work.colour(Form.Bursting))
+  work.colourStaged(faults, timed)
 
 
 template drawStaged*(
-  work: var Lace; seconds: float; turns: openArray[float]; form: Form; timed: untyped
+  work: var Lace; seconds: float; turns: openArray[float]; faults: Faults; timed: untyped
 ) =
   ## Draw next frame, after seconds, with each turn of colours that person asked for since.
   ##   Colours fade in each frame, so each frame colours its pairs, turned or not.
-  if seconds > 0: timed(Stage.Compute, work.compute(seconds, form))
-  if form == Form.Hoarded: timed(Stage.Keep, work.keep)
+  if seconds > 0: timed(Stage.Compute, work.compute(seconds, faults))
+  if Fault.Hoarded in faults: timed(Stage.Keep, work.keep)
 
   # Answer turns of colours: once for all of them, or each at once.
   for by in turns:
-    if form == Form.Bursting: work.answerStaged(by, timed)
+    if Fault.Bursting in faults: work.answerStaged(by, faults, timed)
     else: work.turnThreads(by)
-  timed(Stage.Colour, work.colour(form))
+  work.colourStaged(faults, timed)
 
 
-func draw*(work: var Lace, seconds: float, turns: openArray[float], form: Form) =
+func draw*(work: var Lace, seconds: float, turns: openArray[float], faults: Faults) =
   ## Draw next frame as `drawStaged` does, with no stage timed.
-  work.drawStaged(seconds, turns, form, untimed)
+  work.drawStaged(seconds, turns, faults, untimed)
 
 
 func prepare*(work: var Lace) =
