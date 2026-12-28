@@ -122,6 +122,9 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   person binds any act of a program there, and no program lists its keys in code.
 - **An act that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
   `line2` would change when somebody removes `line` and loads the file again.
+- **A name of a thing can hold any words**, as a title that somebody typed. It stands bare where it
+  is a plain word, as `clock` or `notes/plan.md`, and in marks elsewhere. Verified by
+  `test_texts.nim` and `test_desks.nim`, with names of random bytes.
 - **The order of acts can count.** The edge of the desk moves a large thing and not a small one, so
   the size stands before the place. Verified by `test_desks.nim`, which reads back each desk of a
   random walk.
@@ -391,7 +394,14 @@ in five takes of each row:
 
 - **Which count holds the cost of a page?** `curator/tallier` counts copies and calls in a page. A
   count of nodes made for each key press is the first candidate, since both pages build rows anew.
-
+- **Does a part hold several things?** `contributor/bangu/rictadni` would give one file several tags
+  in one act, which then refuses all of them where one is wrong. A list of things would be a
+  seventh kind, or a slot that repeats. Cost: each medium then needs a signal that ends the list, as
+  a stroke has. Until a second project asks, one act for each tag does it.
+- **Does one act give several settings their first value?** `curator/teacher` would clear each
+  planted fault at once. `replace` takes a whole state, so that project can write the act itself.
+- **How does one table serve a page and a terminal that hold different settings?** The teacher tries
+  it first.
 - **Which words does the glossary take?** Act, part, medium, hand and go carry the module, and only
   topic is ruled. They wait as proposals.
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
