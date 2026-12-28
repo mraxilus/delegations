@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 9d3a540883d7ac9e |
+| Rules   | 06a3b948ffcd2606 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect and the rulings on #1016. It holds the
