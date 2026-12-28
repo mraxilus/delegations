@@ -209,7 +209,7 @@ type  #  Define row of log of claims, and parts that it is read from.
 
   Tally* = object
     ## Define tally of prior, as message `Tally` of `claims.proto`.
-    ##   It sums rolled rows whose model, effort, project, kind, marker, band and doubt agree.
+    ##   It sums rolled rows whose model, effort, project, kind, marker and band agree.
     model*: string  ## Name model of call of each row.
     effort*: string  ## Name effort of call of each row.
     project*: string  ## Name role string of branch that wrote each row.
@@ -224,8 +224,6 @@ type  #  Define row of log of claims, and parts that it is read from.
     score*: SumExact  ## Hold exact sum of baseline score.
     count_number*: int  ## Count numbers that take score as continuous question.
     score_number*: SumExact  ## Hold exact sum of score of those numbers.
-    is_doubted*: bool
-      ## Tell whether each row is doubted claim of its call: its one lowest figure (#1191).
 
   Prior* = object
     ## Define prior at head of log: tallies of rows rolled out of it (#1049).
@@ -293,7 +291,7 @@ const  #  Name files and fields of log of claims, and words that reader matches.
     ## List fields of message `Prior` of `claims.proto` that reader of prior knows.
   FIELDS_REPEATED_PRIOR* = ["keys", FIELD_TALLIES]  ## List repeated fields of message `Prior`.
   FIELDS_TALLY* = ["model", "effort", "project", "kind", "marker", "band", "rows", "count", "hits",
-    "hits_band", "confidence", "score", "count_number", "score_number", "is_doubted"]
+    "hits_band", "confidence", "score", "count_number", "score_number"]
     ## List fields of message `Tally` of `claims.proto` that reader of prior knows.
   FIELDS_REPEATED_TALLY* = ["confidence", "score", "score_number"]
     ## List repeated fields of message `Tally`.
@@ -629,8 +627,7 @@ func claimMarked*(key: string): string =
   ## Read claim and marker key names: key without its state.
   ##   Key `d/c/1/STATE_HIT/MARKER_RESOLVER` gives `d/c/1/MARKER_RESOLVER`.
   ##   Whole key stands where it holds no state.
-  ##   So rows that mark one claim, in roll (`claims_prior.nim`) and rank of doubt
-  ##       (`claims_scores.nim`), share it.
+  ##   So rows that mark one claim share it in roll (`claims_prior.nim`).
   let parts = key.split(MARK_KEY)
   if parts.len <= PART_STATE: return key
   (parts[0 ..< PART_STATE] & parts[PART_STATE + 1 .. ^1]).join($MARK_KEY)
@@ -671,7 +668,6 @@ func lineTally(tally: Tally): string =
   putPartials "score", tally.score
   if tally.count_number != 0: put "count_number", $tally.count_number
   putPartials "score_number", tally.score_number
-  if tally.is_doubted: put "is_doubted", "true"
   "{" & fields.join(" ") & "}"
 
 
@@ -762,15 +758,6 @@ func numeral(value: string): string =
       (unsigned.len > 1 and unsigned[0] == '0' and unsigned[1] in Digits):
     raise newException(ValueError, &"Number of row stands in form of no writer; got `{value}`.")
   value
-
-
-func isTrue(value: string): bool =
-  ## Decide whether value of truth is `true`, where it is `true` or `false` alone.
-  ##   `ValueError` for other, as `yes` or `on`, which `parseBool` reads and `protoc` refuses.
-  case value
-  of "true": true
-  of "false": false
-  else: raise newException(ValueError, &"Truth of row is neither true nor false; got `{value}`.")
 
 
 iterator itemsList(cursor: var Cursor): int =
@@ -1036,7 +1023,7 @@ func priorLine*(line: string): Prior =
   ## Read prior of line that `linePrior` writes, each field by its name.
   ##   `ValueError` for line that `fieldsLine` refuses, or that holds unknown field or value.
   ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
-  ##   Number and truth take form that writer writes alone (`numeral`, `isTrue`).
+  ##   Number takes form that writer writes alone (`numeral`).
   ##   Field of tally goes to tally opened last, since tally holds no block.
   var tallies: seq[Tally]
   let fields = line.fieldsLine(OPENING_PRIOR, [FIELD_TALLIES], PATHS_REPEATED_PRIOR)
@@ -1064,7 +1051,6 @@ func priorLine*(line: string): Prior =
       of "score": tally.score.add value.numeral.parseFloat
       of "count_number": tally.count_number = value.numeral.parseInt
       of "score_number": tally.score_number.add value.numeral.parseFloat
-      of "is_doubted": tally.is_doubted = value.isTrue
       else: raise newException(ValueError, &"Tally of prior holds unknown field; got `{name}`.")
       continue
     case name

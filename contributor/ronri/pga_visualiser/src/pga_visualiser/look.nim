@@ -249,11 +249,13 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
     face: Face.Title, size: 13, spacing: 0.02, ink: Tone.Body,
     border: Tone.Border, pad_x: 10, pad_y: 10, radius: RADIUS_PILL,
   )
-  result[Control.HeadingMark] = Look(face: Face.Title, size: 10, ink: Tone.Muted)
+  result[Control.HeadingMark] = Look(
+    face: Face.Title, size: 10, spacing: 0.02 * 13 / 10, line: 1.6, ink: Tone.Muted,
+  )
   result[Control.HeadingCount] = Look(
     face: Face.Strong, size: 11, spacing: 0.02 * 13 / 11, ink: Tone.Faint,
   )
-    # Browsers hand room between letters down as length, so count has that of its heading.
+    # Browsers hand room between letters down as length, so both have that of their heading.
   result[Control.FieldName] = Look(size: 10.5, spacing: 0.04, is_upper: true, ink: Tone.Faint)
   result[Control.Field] = Look(
     face: Face.Mono, size: 12.5, ink: Tone.Body,
@@ -266,7 +268,7 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
   result[Control.Cell].pad_x = 5
   result[Control.Cell].pad_y = 5
   result[Control.Note] = Look(size: 11, line: 1.4, ink: Tone.Faint)
-  result[Control.ObjectName] = Look(face: Face.Strong, size: 12.5, ink: Tone.Body)
+  result[Control.ObjectName] = Look(face: Face.Strong, size: 12.5, line: 1.36, ink: Tone.Body)
   result[Control.ObjectLine] = Look(face: Face.Mono, size: 10.5, ink: Tone.Faint)
   result[Control.Shown] = Look(size: 11, ink: Tone.Faint)
   result[Control.LabelObject] = Look(face: Face.Strong, size: 16, spacing: 0.02, ink: Tone.Body)
@@ -275,7 +277,7 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
   result[Control.FigureMuted] = Look(face: Face.Mono, size: 11.5, line: 1, ink: Tone.Muted)
   result[Control.FigureWhere] = Look(face: Face.Mono, size: 9.5, ink: Tone.Muted)
   result[Control.FigureNote] = Look(size: 11.5, line: 1.35, ink: Tone.Body)
-  result[Control.FigureMark] = Look(size: 10, ink: Tone.Muted)
+  result[Control.FigureMark] = Look(size: 10, line: 1, ink: Tone.Muted)
   result[Control.Legend] = Look(size: 10.5, ink: Tone.Faint)
   result[Control.LegendAxis] = Look(face: Face.Mono, size: 10.5, ink: Tone.Faint)
   result[Control.LegendFigure] = Look(face: Face.Mono, size: 10.5, ink: Tone.Muted)
@@ -289,6 +291,49 @@ const
 
 
 
+#[ Bounds of Narrow View ]#
+
+const WIDTH_VIEW_SWITCHES* = 408.0
+  ## Stand switches of axes and grid in row of chips from this width on, and in menu below it.
+  ##   Row with its six controls and gaps takes 407.4 pixels, measured in both front-ends.
+
+
+
+#[ Pixels of Screen ]#
+
+const HAIR = 1.0 / 256.0
+  ## Take half pixel up where sums of thirds fall just short of it, by quarter of browser's unit.
+
+var SCALE_SCREEN = 1.0
+  ## Hold pixels of screen for each pixel of layout.
+  ##   Mutable, since window can move to another screen; page reads its browser's own instead.
+
+
+proc scaleScreen*(): float = SCALE_SCREEN
+  ## Read pixels of screen for each pixel of layout, as 1.5 where person set 150%.
+
+
+proc setScaleScreen*(scale: float) = SCALE_SCREEN = scale
+  ## Set that scale; `screen.followScale` alone does, before frame is laid out.
+
+
+proc roundScreen*(length: float): float = floor(length * SCALE_SCREEN + 0.5 + HAIR) / SCALE_SCREEN
+  ## Round length of layout to whole pixels of screen, as browsers do with each edge of box.
+
+
+proc ceilScreen*(length: float): float = ceil(length * SCALE_SCREEN) / SCALE_SCREEN
+  ## Round it up to them.
+
+
+proc unitsLayout*(): float = 64.0 * SCALE_SCREEN
+  ## Count units of browser in one pixel of layout: it keeps lengths in 1/64 of pixel of screen.
+
+
+proc border*(width = 1.0): float = max(1.0, floor(width * SCALE_SCREEN)) / SCALE_SCREEN
+  ## Measure border so wide in layout, which browsers cut down to whole pixels of screen.
+
+
+
 #[ Font Face Metrics ]#
 
 const
@@ -296,21 +341,99 @@ const
     ## Reach above baseline, as share of em square, as each file of font face states it.
   LUT_DESCENT_BY_FACE*: array[Face, float] = [0.293, 0.293, 0.293, 0.2]
     ## Reach below baseline, likewise.
+  REACH_CROSS = (ascent: 1.069, descent: 0.63)
+    ## Reach of Noto Sans Symbols 2, which draws cross of button that shuts.
+  REACH_BASIS = (ascent: 1.069, descent: 0.423)
+    ## Reach of Noto Sans Math, which draws basis elements.
 
 
-func ascent*(look: Look): float = round(LUT_ASCENT_BY_FACE[look.face] * look.size)
-  ## Measure room above baseline of line, in whole pixels, as browsers round it.
+type Reach = tuple[ascent, descent: float]  ## Define room that letters take over and under line.
 
 
-func height*(look: Look): float =
+proc sizeCut*(size: float): float = floor(size * SCALE_SCREEN * 100.0 + HAIR) / 100.0 / SCALE_SCREEN
+  ## Cut size of letters to 1/100 pixel of screen, as Chromium does before it asks for font face.
+
+
+proc sizeDrawn*(size: float): float = floor(size.sizeCut * unitsLayout() + HAIR) / unitsLayout()
+  ## Measure size that letters are drawn at, which Chromium cuts to 1/64 pixel of screen too.
+  ##   It cuts away nothing at scale 1, 1.5 or 2, and 1/64 pixel from some sizes at 1.25.
+
+
+proc sizeDrawn*(look: Look): float = look.size.sizeDrawn
+  ## Measure size that letters of look are drawn at.
+
+
+func spaced*(look: Look): float = look.spacing * look.size
+  ## Measure room after each letter, which browsers take from size before they cut it.
+
+
+proc reachRounded(reach: Reach, size: float): Reach =
+  ## Round reach of font face to whole pixels of screen, as browsers do.
+  ##   Where room below rounds down, Chromium on Linux takes one pixel for it from room above.
+  ##     It does so for letters that stand at fractions of pixel, as page asks for its own.
+  let
+    pixels = size.sizeDrawn * SCALE_SCREEN
+    down = reach.descent * pixels
+  result = (round(reach.ascent * pixels), round(down))
+  if result.descent < down: result = (result.ascent - 1.0, result.descent + 1.0)
+  result = (result.ascent / SCALE_SCREEN, result.descent / SCALE_SCREEN)
+
+
+proc reach(look: Look): Reach =
+  ## Measure room that letters of look take over and under their line.
+  reachRounded((LUT_ASCENT_BY_FACE[look.face], LUT_DESCENT_BY_FACE[look.face]), look.size)
+
+
+proc reachWith(look: Look, other: Reach): Reach =
+  ## Measure room of line that holds letters of another font face too: browsers give it both.
+  let (own, more) = (look.reach, reachRounded(other, look.size))
+  (max(own.ascent, more.ascent), max(own.descent, more.descent))
+
+
+proc ascent*(look: Look): float = look.reach.ascent
+  ## Measure room above baseline of line.
+
+
+proc ascentCross*(look: Look): float = look.reachWith(REACH_CROSS).ascent
+  ## Measure room above baseline of line that holds cross, where line takes height of its own.
+
+
+proc ascentBasis*(look: Look): float = look.reachWith(REACH_BASIS).ascent
+  ## Measure room above baseline of line that names basis elements, likewise.
+
+
+proc heightBasis*(look: Look): float =
+  ## Measure line that names basis elements, where line takes height of its own.
+  let (ascent, descent) = look.reachWith(REACH_BASIS)
+  ascent + descent
+
+
+proc height*(look: Look): float =
   ## Measure height of letters from top of line to its foot, whatever line height is set.
-  look.ascent + round(LUT_DESCENT_BY_FACE[look.face] * look.size)
+  let (ascent, descent) = look.reach
+  ascent + descent
 
 
-func heightLine*(look: Look): float =
+proc heightLine*(look: Look): float =
   ## Measure height that one line of text takes.
   if look.line > 0.0: look.line * look.size else: look.height
 
 
-func heightBox*(look: Look): float = look.heightLine + 2.0 * look.pad_y + 2.0
+proc dropCross*(look: Look): float =
+  ## Measure how much taller line is that holds cross too, where line takes height of its own.
+  let (ascent, descent) = look.reachWith(REACH_CROSS)
+  ascent + descent - look.height
+
+
+proc leading*(look: Look): float =
+  ## Measure room over letters in their line, where its height is set; negative in tight one.
+  floor(0.5 * (look.heightLine - look.height) * SCALE_SCREEN + 0.001) / SCALE_SCREEN
+
+
+proc insetLine*(look: Look, height: float): float =
+  ## Measure from top of box this tall to letters of line that stands in its middle.
+  0.5 * (height - look.heightLine) + look.leading
+
+
+proc heightBox*(look: Look): float = look.heightLine + 2.0 * look.pad_y + 2.0 * border()
   ## Measure height of control around one line, its border of one pixel included.
