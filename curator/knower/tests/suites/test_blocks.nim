@@ -57,6 +57,9 @@ const  #  Hold reflection, refusals, rows and headers that suite writes blocks w
     "each other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
     "Prediction, critic and reflection); got `"
     ## Open finding of block with second estimate of tokens or of cost (`D4 a` of #1413).
+  HINT_STARTED = ", and block in turn that started subagent, which is no evidence: block " &
+    "stands in later turn that starts none"
+    ## Quote hint of refusal where block of kind of call stands in turn that started subagent.
   ROWS_NUMBERS = ["| The builder uses 1M to 4M tokens. | 1M | 2M | 4M | The line. |",
     "| The builder costs $1.00 to $4.00. | $1.00 | $2.00 | $4.00 | The line. |",
     "| The builder takes 10 to 40 min. | 10 min | 20 min | 40 min | The line. |"]
@@ -379,16 +382,28 @@ suite "Blocks":
           started & called)
         check found.len == 1 and found[0].endsWith(refused)
 
-    # Block in turn that starts subagent, before or after its call, is no evidence, and adds no
-    #     hint.
-    #   Block in turn of call adds its hint, after turns with no block.
+    # Block in turn that starts subagent, before or after its call, is no evidence, and refusal
+    #     says so (#2002).
+    #   It says so whatever count of turns stands between that turn and call.
+    #   Hint of turn of call follows it.
     for kind in ["builder", "web-fetch"]:
-      for earlier in [lineSaid(predicted, "tool_use") & linesAgent(kind),
-          linesAgent(kind) & lineSaid(predicted, "tool_use")]:
-        check blocksHeld(asked & earlier & started & waited & called) == @["call of subagent of " &
-          "kind takes `## Prediction` block of model turn before its own, and after each " &
-          "earlier turn that starts subagent (GUIDE.md, Prediction, critic and reflection); " &
-          "got none for `reviewer` call `Do the work`"]
+      for earlier in [lineSaid(predicted, "tool_use") & linesAgent(kind) & started,
+          linesAgent(kind) & lineSaid(predicted)]:
+        for count in 0 .. 2:
+          let before = asked & earlier & waited.repeat(count)
+          check blocksHeld(before & called) ==
+            @[refusalCall("reviewer", "Do the work", HINT_STARTED)]
+          check blocksHeld(before & wake & lineSaid(predicted, "tool_use") &
+            linesAgent("reviewer") & started) == @[refusalCall("reviewer", "Do the work",
+              HINT_STARTED & ", and block in turn of call, which is no evidence: block stands " &
+              "in earlier turn")]
+          check blocksHeld(before & wake & lineSaid(predicted) & called).len == 0  # given again
+
+        # Hint stands only for block that names kind of call, and only for latest of those turns.
+        check blocksHeld(asked & earlier & wake & linesAgent("builder", "Second") & started) ==
+          @[refusalCall("builder", "Second")]
+        check blocksHeld(asked & earlier & wake & linesAgent("web-fetch") & started & called) ==
+          @[refusalCall("reviewer", "Do the work")]
     let inside = blocksHeld(asked & lineSaid(predicted) & wake & linesAgent("web-fetch") &
       started & waited & wake & lineSaid(predicted, "tool_use") & linesAgent("reviewer") & started)
     check inside.len == 1 and inside[0].endsWith("block stands in earlier turn")
