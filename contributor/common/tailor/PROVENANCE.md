@@ -129,6 +129,7 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   alone is part of the amount where that amount can be below zero, and a step elsewhere. So
   `(tilt -2)` is a value, and `(size -2)` steps. Rejected: a sign that always steps, since a person
   types `-2.5` as a value. An exponent takes `E`, as NIF writes it, and a reader takes `e` too.
+  Cost: once the low bound of a row goes below zero, each `-2` in a key of an older file is a value.
 - **The order of acts can count.** The edge of the desk moves a large thing and not a small one, so
   the size stands before the place. Verified by `test_desks.nim`, which reads back each desk of a
   random walk.
@@ -144,11 +145,18 @@ for its acts, its things and its values. Verified by `test_lines.nim`, with the 
 - **The act decides how a number reads.** `45` is a place for a move, and an amount for a light.
 - **An amount can be typed or spoken with its fraction and its sign**, as `-2.5`, `.5`, `1e-13`,
   "two point five" and "minus two". The words `ni'u`, `ma'u` and `pi` do the same in Lojban.
-  - A comma counts before three digits alone, as `1,000`. The reader refuses `2,5`, since it is 2.5
-    to one person and a slip to another. It read 25 there before.
+  - A comma groups thousands alone, as `1,000`. The reader refuses `2,5` and `0,500`, since each is
+    a fraction to one person and a slip to another.
+  - A number with a point of its own joins no other one, so `1 .5` is refused. "Two six" is 26, and
+    "three point one four" is 3.14.
+  - A dash that stands alone is a minus where the amount can be below zero. Elsewhere it parts
+    words, as in `light - 25`.
+  - "Down by minus 5" is one step down, and "up by minus 5" is refused.
+  - A place takes no sign. So "write set fridge at minus 18" keeps each word of the note.
+  - A word that names a setting leads no number, so "point 12" gives 12 to a setting called point.
   - Cost: the names of digits in Lojban are not read, as `re pi mu`. `no` is 0 there, and an order
     in English.
-  - Verified by `test_lines.nim`, over 45 lines.
+  - Verified by `test_lines.nim`, with a line for each form above.
 - **A value can name its act**, as `glass` names the shade. It wins over a named act that cannot
   take it. So "letters mono" is a typeface, though "letters" alone is a size.
 - **A word that points takes the hand as it stood at that word.** A page notes the hand as each such
@@ -217,10 +225,13 @@ with one setting of each kind. `faults` checks a table as the program compiles.
   | A double, whose step counts whole units | no tail, and no step that moves nothing |
 
 - **An amount stands on a step, unless its row says `is_smooth`.** A smooth one takes any value
-  between its bounds, as a drag gives. A step then goes to the next multiple, as in the number field
-  of a browser. Cost: eyes, swipes and one button reach the multiples alone.
-- **A step stops counting at 1e9 steps between the bounds.** `faults` refuses more, since a quotient
-  of doubles then errs by as much as the slack that finds the step.
+  between its bounds, as a drag gives. A step then goes to its next multiple, as the arrows of
+  `contributor/ronri/pga_visualiser` do. Cost: eyes, swipes and one button reach the multiples
+  alone.
+- **`faults` refuses a bound that lies more than 1e9 steps from zero.** The error of a quotient of
+  doubles grows with the amount over its step, and past there a step can go nowhere. Verified by
+  `test_amounts.nim`, over 20,000 random scales. Cost: a count of days near 2,451,545 by 0.001 is
+  refused too, though its steps would hold.
 - **A word that several settings take waits**, as `off`. The page asks which one, and the name of
   one setting then runs it.
 - Rejected: a file that the program writes whole, as the desk does. The table below says why.
