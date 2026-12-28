@@ -10,9 +10,10 @@ import ../../src/glazier/saves {.all.}
 import ./fixtures
 
 when defined(linux):
-  from std/posix import alarm, chmod, close, EEXIST, exitnow, F_UNLCK, F_WRLCK, fcntl, fork, mkfifo,
-    Mode, O_NONBLOCK, O_RDONLY, O_RDWR, open, pipe, read, seteuid, SIG_IGN, signal, usleep, waitpid,
-    WEXITSTATUS, WIFEXITED, write
+  from std/posix import alarm, chmod, close, EEXIST, EMFILE, exitnow, F_GETFD, F_UNLCK, F_WRLCK,
+    fcntl, FD_CLOEXEC, fork, getrlimit, mkfifo, Mode, O_NONBLOCK, O_RDONLY, O_RDWR, open, pipe,
+    read, RLimit, RLIMIT_NOFILE, seteuid, setrlimit, SIG_IGN, signal, usleep, waitpid, WEXITSTATUS,
+    WIFEXITED, write
 
   let  #  Name what standard library leaves out.
     F_GETLEASE {.header: "<fcntl.h>", importc.}: cint
@@ -26,6 +27,7 @@ const  #  Fix samples.
   PARTS_MOST = 5  ## Bound parts that bytes are added in.
   TURNS_KEPT = 8  ## Count saves in row.
   SECONDS_WAITED = 20  ## Bound wait for pipe, past which system ends program that hangs.
+  FILES_ASKED = 1024  ## Bound handles that are looked through, past any that suite opens.
   BYTES_KEPT_MOST = 4096  ## Bound what they may leave in use, far below one piece.
 
 
@@ -456,21 +458,44 @@ suite "Internal: Places":
         let (path, other, secret) = (folder / "file", folder / "other", folder / "secret")
         secret.writeFile "secret"
         for (is_old, is_shared) in [(false, false), (true, false), (true, true)]:
-          for is_link in [false, true]:
+          for place in ["gone", "secret", "taken", "other bytes"]:
             if is_old: path.writeFile "old"
             if is_shared: createHardlink(path, other)
             var save = initSave(path)
             save.add "new"
-            # Do what other person can in folder that they may write.
+            # Do what other person can in folder that they may write: leave nothing at name of
+            #   second file, link to private file, link to second file itself, or other file.
             let second = save.path_second
             moveFile(second, folder / "taken")
-            if is_link: createSymlink(secret, second)
-            # Old file takes bytes from handle, and free path has no file to take them.
-            check save.move.finish.isNone == is_old
-            check path.fileExists == is_old
-            if is_old: check path.readFile == "new"
+            case place
+            of "gone": discard
+            of "other bytes": second.writeFile place
+            else: createSymlink(folder / place, second)
+            check save.move.finish.isNone
+            check path.readFile == "new" and not path.symlinkExists
             check secret.readFile == "secret"
+            if place == "other bytes": check second.readFile == place  # That file is not of save.
             for name in ["taken", "glazier_1.part", "file", "other"]: removeFile folder / name
+
+        # Second save in same folder can have that name by then.
+        path.writeFile "old"
+        var save_one = initSave(path)
+        removeFile save_one.path_second
+        var save_two = initSave(other)
+        check save_two.path_second.extractFilename == "glazier_1.part"
+        save_two.add "two"
+        save_one.add "one"
+        check save_one.move.finish.isNone and save_two.move.finish.isNone
+        check path.readFile == "one" and other.readFile == "two"
+        for one in [path, other]: removeFile one
+        proc leave() =
+          ## Begin save whose second file goes, and leave it while other file has that name.
+          let save = initSave(path)
+          removeFile save.path_second
+          save.path_second.writeFile "of a person"
+        leave()
+        check readFile(folder / "glazier_1.part") == "of a person"
+        removeFile folder / "glazier_1.part"
 
         # Link that takes path itself is no way to file that it names.
         path.writeFile "old"
@@ -535,6 +560,21 @@ suite "Internal: Places":
         check folder.names == @["file"]
 
 
+  test "a file is saved in a folder that its writer may not list":
+    when not defined(linux): skip()  # Rights are read as Linux gives them.
+    else:
+      withFolder folder:
+        let (path, other) = (folder / "file", folder / "other")
+        withoutRoot folder:
+          for is_shared in [false, true]:
+            path.writeFile "old"
+            if is_shared: createHardlink(path, other)
+            folder.setFilePermissions {fpUserWrite, fpUserExec}
+            check path.save("new").isNone
+            folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
+            check path.readFile == "new"
+
+
   test "a path that cannot be written is named, and nothing is made":
     when not defined(linux): skip()  # Numbers of errors are those of Linux here.
     else:
@@ -551,6 +591,43 @@ suite "Internal: Places":
         var save = initSave(folder / "none" / "file")
         save.goBack 0
         check save.move.finish == some(OSErrorCode(ENOENT))
+
+
+  test "a save without room for its open files is refused at its start, and never later":
+    when not defined(linux): skip()  # Bound on open files is that of Linux here.
+    else:
+      withFolder folder:
+        let (path, other) = (folder / "file", folder / "other")
+        for (is_old, is_shared) in [(false, false), (true, false), (true, true)]:
+          for (count_free, is_robbed) in [(0, false), (1, false), (2, false), (2, true)]:
+            if is_old: path.writeFile "old"
+            if is_shared: createHardlink(path, other)
+
+            # Leave program that many files to open, and count holes between those that it has.
+            var
+              before: RLimit
+              (bound, count) = (0, 0)
+            while count < count_free or fcntl(cint(bound), F_GETFD) >= 0:
+              if fcntl(cint(bound), F_GETFD) < 0: inc count
+              inc bound
+            doAssert getrlimit(RLIMIT_NOFILE, before) == 0
+            var during = before
+            during.rlim_cur = bound
+            doAssert setrlimit(RLIMIT_NOFILE, during) == 0
+            var save = initSave(path)
+            let is_refused = save.failure.isSome
+            save.add "new"
+            if is_robbed: removeFile save.path_second
+            let failure = save.move.finish
+            doAssert setrlimit(RLIMIT_NOFILE, before) == 0
+
+            checkpoint $(is_old, is_shared, count_free, is_robbed, failure)
+            check is_refused == (count_free < 2)
+            check failure == (if is_refused: some(OSErrorCode(EMFILE)) else: none(OSErrorCode))
+            if not is_refused: check path.readFile == "new"
+            elif is_old: check path.readFile == "old"
+            check folder.names.len == int(is_shared) + int(is_old or not is_refused)
+            for one in [path, other]: removeFile one
 
 
   test "a pipe that takes the path during a save stays, and the save is refused":
@@ -601,6 +678,21 @@ suite "Internal: Places":
         doAssert waitpid(holder, status, 0) == holder
         check has_lease and WIFEXITED(status) and WEXITSTATUS(status) == 0
         check failure.isNone and path.readFile == "new"
+
+
+  test "a program that this one starts during a save gets none of its files":
+    when not defined(linux): skip()  # Handles are those of Linux here.
+    else:
+      withFolder folder:
+        proc handles(): seq[cint] = toSeq(0..<FILES_ASKED).mapIt(cint(it)).filterIt(
+          fcntl(it, F_GETFD) >= 0)
+          ## List handles that stand open.
+        let before = handles()
+        var save = initSave(folder / "file")
+        let taken = handles().filterIt(it notin before)
+        check taken.len > 0 and taken.allIt((fcntl(it, F_GETFD) and FD_CLOEXEC) != 0)
+        check save.move.finish.isNone
+        check handles() == before
 
 
   test "a device takes the bytes itself, and its refusal is named":

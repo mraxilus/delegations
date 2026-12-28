@@ -73,6 +73,16 @@ when defined(linux):
     errno = EDQUOT
     -1
 
+  proc shutWhole(file: cint): cint {.cdecl, importc: "__close".}
+    ## Close file of system.
+
+  proc shutCareless(file: cint): cint {.cdecl, exportc: "close".} =
+    ## Close file of system, and then refuse, as `fclose` above does, which passes this one on.
+    result = shutWhole(file)
+    if IS_CLOSE_REFUSED:
+      errno = EDQUOT
+      result = -1
+
   proc syncPoor(file: cint): cint {.cdecl, exportc: "fsync".} =
     ## Say that file has no such step, as some network and user file systems do.
     if ERROR_POOR == 0: return 0
