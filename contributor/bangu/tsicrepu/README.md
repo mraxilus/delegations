@@ -235,7 +235,15 @@ before it runs the suites.
 
 ## Pages
 
-One page shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
+| Page | State | What it shows |
+| --- | --- | --- |
+| [tsicrepu](https://claude.ai/artifact/A1EM6GuEd9SPQTHT7s3qQ4) | home | Lojban speech as text: each syllable that is clear, and marks where one is not |
+| [Lojban speech to text](https://claude.ai/artifact/3P27niM9UB1YX9bCAESWB4) | tool | each syllable of your voice or of a recording, as the page hears it |
+| [Hare and tortoise, read aloud](https://claude.ai/artifact/HfZHMXn3TLUK9cvZ5y38si) | practice | each sentence of the shared tale, to hear, to practise and to record |
+
+The last page is private, since it holds recordings of a person. No file here builds it.
+
+The page of the speech shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
 appears as the page hears it, and one that was not clear stands between marks. Press a syllable to
 read its time, its stress and the likely reasons. `Play it` gives its sound, with a quarter of a
 second on each side where the audio holds it. `Copy text` and `Copy NIF` give the syllables to the
