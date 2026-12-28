@@ -225,10 +225,16 @@ that no part here exists to understand, and it stands wherever OpenGL does (Arti
 ## Open questions
 
 - **Should a save that fails leave the file that stood at the path?** `pga_visualiser` asks for it,
-  on repository issue 1986, for a scene, a picture and a film. Its own repair writes over the old
-  bytes and puts them back where the write fails. A second file that takes the place of the first
-  at its end keeps the old one through a crash too. It needs room for both, and it replaces a link.
-  That choice waits for the code of the repair.
+  on repository issue 1986, for a scene, a picture and a film. Each way keeps the old file on a
+  full disk. That choice waits for the code of its repair, which takes the first way.
+  - Write over the old bytes, and put them back where the write fails. A link stays, and so do the
+    rights and the owner of the file. A crash in the middle can lose both files.
+  - Write a second file, which takes the place of the first at its end. The old one then outlives a
+    crash. It needs room for both, replaces a link, and drops rights and owner. It also replaces a
+    file that nobody may write.
+  - Write a second file whole, write over the first, then delete the second. Nobody has tried it.
+    It would keep what both others keep. It costs each byte written twice, and a rule for the copy
+    that a crash leaves.
 - **Should a film follow a live window?** Its size can change, and a frame can stand for less than
   11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
   each would not. The first program that records its window while a person works in it decides
