@@ -63,6 +63,20 @@ suite "Internal: Parts":
       check read.value.isSome and read.value.get == part
 
 
+  test "name of thing reads back, whatever somebody typed":
+    var
+      generator = initRand(1)
+      names = @["clock", "notes/plan.md", "Alice's Adventures", "la .alis.", "notes (old).md",
+        "https://e.org/a?b=1#c", "45", "", " ", "жук", "a\"b", "[x]", "+1"]
+    for _ in 1..SAMPLES: names.add newSeqWith(generator.rand(1..12), char(generator.rand(255))).join
+    for name in names:
+      var problems: seq[Problem]
+      let spans = initThing(name).toText.readSpans(problems)
+      checkpoint name
+      check problems.len == 0 and spans.len == 1 and spans[0].word == name
+    for name in ["clock", "notes/plan.md", "45", "line2"]: check initThing(name).toText == name
+
+
   test "word that is no part says what slot takes":
     for (kind, word) in [(Kind.Place, "40"), (Kind.Place, "x"), (Kind.Direction, "north"),
         (Kind.Amount, "+"), (Kind.Amount, "1.5"), (Kind.Amount, "--2"), (Kind.Amount, "")]:

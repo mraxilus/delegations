@@ -115,6 +115,19 @@ suite "Internal: Desk":
       check desk.ran(Act.Write, [place, initText(word)]).thing == some("note2")
 
 
+  test "act that makes thing names it by any words, and file gives them back":
+    for name in ["tea", "Alice's Adventures", "2nd note", "жук", "a (b) #c", "\"x\""]:
+      let
+        place = [initPlace(Point(x: 300, y: 300)), initText("milk")]
+        stroke = [initStroke(@["22".toPoint.get, "28".toPoint.get])]
+      checkpoint name
+      for (act, parts) in [(Act.Write, place.toSeq), (Act.Draw, stroke.toSeq)]:
+        let desk = Desk().ran(act, parts, some(name)).state
+        check desk.things.mapIt(it.name) == @[name]
+        let read = desk.toFile.toDesk
+        check read.problems.len == 0 and read.desk == desk
+
+
   test "note counts its letters, of any alphabet":
     let (desk, place) = (TEXT_FIRST.toDesk.desk, initPlace(Point(x: 100, y: 100)))
     check desk.ran(Act.Write, [place, initText("ж".repeat(LETTERS_MOST))]).problem.isNone
