@@ -68,6 +68,11 @@ when not defined(js):
     free(film.kept)
 
 
+  proc checkBegun(film: Film) =
+    ## Stop program where film has no file, since nobody began it or it was moved away.
+    doAssert film.width > 0, "Film must be under way; begin it with `initFilm`."
+
+
   proc putControl(writer: var Writer, count: uint32) =
     ## Write how many frames film has, and how often it plays (11.3.6.1).
     var control: array[8, uint8]
@@ -121,6 +126,7 @@ when not defined(js):
     ##   Frame equal to one before it costs one row, so caller need not look for such frames.
     ##   Nothing is written once system refused some byte, and `finish` then says so.
     ##   Work grows with size of frame, and packing with rows that changed; only zlib allocates.
+    film.checkBegun
     checkPixels(pixels, film.width, film.height)
     let units = (hold.inMicroseconds + 500) div 1000
     doAssert units in HOLDS,
@@ -170,6 +176,7 @@ when not defined(js):
   proc finish*(film: sink Film): Option[OSErrorCode] {.raises: [].} =
     ## End film, and give error of system where file is not whole.
     ##   Film is gone afterwards, so build refuses `add` that follows.
+    film.checkBegun
     var film = film
     doAssert film.count > 0 or film.writer.failure.isSome, "Film must hold one frame or more."
     film.writer.putChunk(Chunk.End, [])
