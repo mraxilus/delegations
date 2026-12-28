@@ -87,13 +87,14 @@ const  #  Rank operators by how tightly they bind.
   PRECEDENCE_TIMES = 9  ## Rank `*`, and operator opening with any other glyph.
   COMPARING_FIRST = {'<', '>', '!', '=', '~', '?'}
     ## List first characters whose operator ending with `=` compares rather than assigns.
-  KEYWORDS_STATEMENT = [
+  KEYWORDS_STATEMENT* = [
     "asm", "bind", "block", "break", "case", "const", "continue", "converter", "defer",
     "discard", "do", "elif", "else", "except", "export", "finally", "for", "from", "func",
     "if", "import", "include", "iterator", "let", "macro", "method", "mixin", "proc", "raise",
     "return", "template", "try", "using", "var", "when", "while", "yield",
   ]
     ## List keywords opening statement, branch or expression, which bound expression around them.
+    ##   `declarations.nim` reaches it, since no forward holds one.
   KEYWORDS_OPERAND = ["addr", "cast", "false", "nil", "static", "true", "type"]
     ## List keywords and words standing as operands.
     ##   Nim reads `addr`, `static` and `type` as names of routines inside expression.
