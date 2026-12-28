@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[intsets, os, sequtils, strutils, tempfiles, unittest]
+import std/[base64, intsets, os, sequtils, strutils, tempfiles, unittest]
 import ../../src/[domains, findings, homes, layout]
 import ./fixtures
 
@@ -119,7 +119,7 @@ suite "Pages":
     check "<html lang=\"en\">" in page and "<title>Viewer</title>" in page
     check "<body>\n<div lang=\"en\">\n<nav>" in page  # host writes root of its own
     check "<nav><a href=\"" & OLD & "\" lang=\"en\">Delegations</a></nav>" in page
-    check "<h1>Viewer</h1><p>points, and lines</p>" in page  # mark of code goes
+    check "<h1>Viewer</h1><p class=\"shows\">points, and lines</p>" in page  # mark of code goes
     check page.count("<li>") == 1  # no card of page itself
     check "<p class=\"shows\">a &amp; b &lt; c</p>" in page  # text of table opens no markup
     check "0123abcd · <time>2026-12-28</time>" in page
@@ -146,7 +146,8 @@ suite "Pages":
     check "content=\"" & TEXT_ESCAPED & "0: " & TEXT_ESCAPED in page
     check "<h2>" & TEXT_ESCAPED & "1</h2>" in page
     check "<p class=\"state\">" & TEXT_ESCAPED & "</p>" in page
-    check "<h3>" & TEXT_ESCAPED & "0</h3>" in whole
+    check "<h3 translate=\"no\">viewer</h3>" in whole  # name of project, and no title of page
+    check "<p class=\"shows\">" & TEXT_ESCAPED in whole and TEXT_ESCAPED & "0" notin whole
 
 
   test "page of repository gives each project one card, by domain in order, curator last":
@@ -165,12 +166,76 @@ suite "Pages":
       ]
       groups = tree.groups
       page = groups.pageRepository("0123abcd", "2026-12-28")
-    check groups.mapIt(it.name) == @["bangu", "síncopa", "curator"]  # none without page
-    check groups.mapIt(it.homes[0].count) == @[1, 2, 1]
+    check groups.mapIt(it.name) == @["bangu", "ronri", "síncopa", "curator"]
+    check groups.mapIt(it.homes.mapIt(it.count)) == @[@[1], @[], @[2], @[1]]
     check page.count("<li>") == 3
-    check "<p class=\"figure\">1 page</p>" in page and "<p class=\"figure\">2 pages</p>" in page
-    check page.count("lang=\"jbo\"") == 2  # title and text of project in Lojban alone
+    check page.count("class=\"figure\"") == 1 and "<p class=\"figure\">2 pages</p>" in page
+    check page.count("lang=\"jbo\"") == 1  # text of project in Lojban alone
     check CURATOR in groups[^1].homes[0].directory
+    # Project with no page has no card, and its name leads to its folder.
+    check groups.mapIt(it.quiet) ==
+      @[@[], @["contributor/ronri/quiet", "contributor/ronri/quiet2"], @[], @[]]
+    check page.count("No page yet: ") == 1
+    check "/tree/main/contributor/ronri/quiet\" translate=\"no\">quiet</a>, <a href=" in page
+    check @[entry("README.md", "")].groups.len == 0  # domain with no project gives no part
+
+
+  test "domain is as wide as its cards, from one column to widest page":
+    for (count, wide) in {0: 1, 1: 1, 3: 3, 4: 4, 9: 4}:
+      checkpoint $count
+      let homes = newSeqWith(count, Home(directory: DIRECTORY, page: TABLE.pages(README)[0]))
+      check "<section class=\"wide-" & $wide & "\">" in
+        @[Group(name: "ronri", homes: homes)].pageRepository("0123abcd", "2026-12-28")
+
+
+  test "picture goes from file that row names into its card, and into head of its own page":
+    let
+      root = createTempDir("overseer_", "_homes")
+      outside = createTempDir("overseer_", "_films")
+      drawn = TABLE.replace(HOME & ")", HOME & ") ![](pages/viewer.svg)")
+      film = "| [Steps](" & HOME & "2) ![](steps.png) | film | steps |"
+    defer:
+      removeDir(root)
+      removeDir(outside)
+    check drawn.pages(README).mapIt(it.picture) == @["pages/viewer.svg", ""]
+    let named =
+      drawn.replace("![](pages/viewer.svg)", "![][Home.svg]") & "[home.svg]: pages/v.svg\n"
+    check named.pages(README).mapIt(it.picture) == @["pages/v.svg", ""]
+    check drawn.replace("![](pages/viewer.svg)", "![][gone]").pages(README)[0].picture == ""
+    check drawn.pages(README).mapIt(it.title) == @["Viewer", "Old *form*"]
+    createDir(root / DIRECTORY / "pages")
+    writeFile(root / DIRECTORY / "pages/viewer.svg", "<svg><script></script></svg>")
+    writeFile(outside / "steps.png", "png")
+
+    proc built(directory, readme: string; extra: openArray[Page]): (string, seq[Finding]) =
+      treeWith(readme).buildHome(
+        root, directory, extra, "0123abcd", "2026-12-28",
+        proc(file: string): string =
+          result = root / file
+          writeFile(result, @[0x20 .. 0x7E].fileFontFace)
+      )
+
+    # Picture stands as data of image, so its markup is none of page, and card without one is bare.
+    let
+      viewer = "src=\"data:image/svg+xml;base64," & "<svg><script></script></svg>".encode & "\">"
+      page = built(DIRECTORY, drawn, film.pages(outside / "films.md"))[0].readFile
+      whole = built("", drawn, @[])[0].readFile
+    check "</div><img class=\"plate\" alt=\"\"" in page and page.count(viewer) == 1
+    check "src=\"data:image/png;base64," & "png".encode & "\">" in page
+    check page.count("<div class=\"plate\"></div>") == 1 and "<script>" notin page
+    check whole.count(viewer) == 1
+
+    # Refuse picture that is missing, or of kind that no page shows.
+    for name in ["pages/gone.svg", "viewer.nimble"]:
+      checkpoint name
+      let (path, found) = built(DIRECTORY, drawn.replace("pages/viewer.svg", name), @[])
+      check path == "" and found.mapIt(it.rule) == @["koch.page-row"] and name in found[0].message
+
+
+  test "check names picture that row gives and project lacks":
+    let drawn = TABLE.replace(HOME & ")", HOME & ") ![](pages/viewer.svg)")
+    check treeWith(drawn).checkHomes.mapIt((it.rule, it.line)) == @[("koch.page-row", 5)]
+    check treeWith(drawn, @[entry(DIRECTORY & "/pages/viewer.svg", "")]).checkHomes.len == 0
 
 
   test "address of repository page is first one that root README links":

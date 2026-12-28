@@ -1,7 +1,8 @@
 <!-- Home page that `src/homes.nim` fills: tokens for language, title, search text, body and one
      embed for each font face.
-     Look is that of home page of `contributor/ronri/pga_benchmark`, which Architect named as
-     model (#2008). Its `pages/shell.html` holds colours and tile that stand here too.
+     Look is that of print shop: plain ground, picture as plate, and caption below it (#2008).
+     Each plate has ratio of 8 to 5 and ground of its domain, which stays in light and in dark.
+       So one drawing serves both, and domain reads by its colour before its name does.
      Page runs no script: each card is link, and theme follows viewer.
      `lang` stands on `div` too, since host of published page writes root of its own. -->
 <!DOCTYPE html>
@@ -23,8 +24,8 @@
 
 :root {
   color-scheme: light;
-  --bg: #f5f7f9; --surface: #ffffff; --ink: #16202c; --ink-2: #465262; --muted: #5f6c7c;
-  --rule: #c6ced8; --link: #1d5fa8;
+  --bg: #ffffff; --ink: #15191f; --ink-2: #454d58; --muted: #626b77; --rule: #dde1e6;
+  --bare: #e9ecf0; --edge: rgb(0 0 0 / 0.08); --link: #1d5fa8;
   --serif: "Noto Serif", Georgia, serif;
   --sans: "Noto Sans", system-ui, sans-serif;
   --mono: "Commit Mono", ui-monospace, monospace;
@@ -32,51 +33,84 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0f141a; --surface: #161c24; --ink: #e6ebf0; --ink-2: #b4bfcb; --muted: #93a0ae;
-    --rule: #34404f; --link: #7db3f0;
+    --bg: #111418; --ink: #eceff3; --ink-2: #b9c1cb; --muted: #929ca8; --rule: #2b313a;
+    --bare: #1d2229; --edge: rgb(255 255 255 / 0.10); --link: #7db3f0;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f141a; --surface: #161c24; --ink: #e6ebf0; --ink-2: #b4bfcb; --muted: #93a0ae;
-  --rule: #34404f; --link: #7db3f0;
+  --bg: #111418; --ink: #eceff3; --ink-2: #b9c1cb; --muted: #929ca8; --rule: #2b313a;
+  --bare: #1d2229; --edge: rgb(255 255 255 / 0.10); --link: #7db3f0;
 }
 
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans);
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans);
   overflow-wrap: break-word; }
-nav, header, main, footer { max-width: 1180px; margin-inline: auto; padding-inline: 20px; }
-nav { padding-block: 14px 10px; }
-nav a { color: var(--link); text-underline-offset: 3px; }
-header { padding-block: 32px 12px; }
-nav + header { padding-block-start: 12px; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0;
+nav, div > header, main, footer { max-width: 1240px; margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px); }
+nav { padding-block: 18px 0; }
+a { color: var(--link); text-underline-offset: 3px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0;
   text-wrap: balance; }
-h1 { font-size: clamp(2rem, 5vw, 2.75rem); }
-h2 { font-size: 1.35rem; }
-h3, ul.pages h2 { font-size: 1.15rem; }
-p { margin: 0; max-width: 70ch; }
-header p { margin-block-start: 10px; color: var(--ink-2); }
-main { padding-block: 12px 40px; }
-section { display: grid; gap: 14px 32px; padding-block: 28px; border-block-start: 1px solid
-  var(--rule); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 860px) { section { grid-template-columns: 13rem minmax(0, 1fr); } }
-section > div p { color: var(--ink-2); margin-block-start: 4px; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.5rem; }
+h3, ul.pages h2 { font-size: 1.2rem; }
+p { margin: 0; max-width: 62ch; }
+header { padding-block: clamp(36px, 6vw, 72px) clamp(24px, 4vw, 44px); }
+header p { margin-block-start: 14px; color: var(--ink-2); font-size: 1.15rem; }
+nav + header { padding-block-start: clamp(20px, 3vw, 32px); }
+main { padding-block: 0 40px; }
+
+/* Page of project opens with its own plate, beside its name or above it on phone. */
+header.project { display: grid; gap: 24px 48px; align-items: center; }
+header.project .plate { max-width: 34rem; }
+@media (min-width: 760px) {
+  header.project { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  header.project .plate { justify-self: end; }
+}
+
+/* Page of repository: domain takes as many columns as it has cards, so small ones share row.
+   Rows of heads, cards and lines align across that row, since each section takes them over. */
+main:has(section) { display: grid; gap: 0 24px; grid-template-columns: minmax(0, 1fr); }
+section { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start;
+  padding-block-end: 48px; }
+section > header { padding: 22px 0 18px; border-block-start: 1px solid var(--rule); }
+section > header p { margin-block-start: 4px; font-size: 1rem; }
+.quiet { margin-block: 24px 0; color: var(--muted); }
+.quiet a { color: var(--ink-2); }
+@media (min-width: 620px) {
+  main:has(section) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wide-2, .wide-3, .wide-4 { grid-column: span 2; }
+}
+@media (min-width: 1000px) {
+  main:has(section) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wide-3 { grid-column: span 3; }
+  .wide-4 { grid-column: span 4; }
+}
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 24px;
+  align-content: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+@media (min-width: 620px) {
+  .wide-1 ul { grid-template-columns: minmax(0, 1fr); }
+  .wide-2 ul, .wide-3 ul, .wide-4 ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .wide-3 ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wide-4 ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 li { display: grid; }
-li a { display: grid; gap: 6px; align-content: start; padding: 18px 20px; border-radius: 8px;
-  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
-  text-decoration: none; }
-li a:hover { border-color: var(--link); }
+li a { display: block; color: var(--ink); text-decoration: none; border-radius: 10px; }
+.plate { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 10px;
+  background: var(--bare); outline: 1px solid var(--edge); outline-offset: -1px; }
+li h2, li h3 { margin-block: 14px 4px; }
+li a:hover .plate { outline: 3px solid var(--link); outline-offset: 2px; }
 li a:hover h2, li a:hover h3 { color: var(--link); }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
-.state { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
 .shows { color: var(--ink-2); }
-code, .figure, footer { font-family: var(--mono); font-size: 0.9rem;
-  font-variant-ligatures: common-ligatures contextual; }
-.figure { color: var(--muted); font-variant-numeric: tabular-nums; }
-footer { color: var(--muted); padding-block: 0 40px; }
+.shows:lang(en)::first-letter { text-transform: uppercase; }
+.state, .figure { margin-block-start: 4px; color: var(--muted); font-size: 0.875rem; }
+.figure { font-variant-numeric: tabular-nums; }
+footer { font-family: var(--mono); font-size: 0.875rem; color: var(--muted);
+  font-variant-ligatures: common-ligatures contextual; padding-block: 0 40px; }
 </style>
 </head>
 <body>
