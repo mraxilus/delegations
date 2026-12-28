@@ -5,7 +5,8 @@
 ##   Last tests hold that tallier names each fault, by count and never by time.
 ##     Reason: count is same on each machine, and time is not (IX.12).
 ##     Import counts while program runs, and `isGap` lists each fault that it misses.
-##       `test_works_inspected.nim` holds that inspection names each of those.
+##       `test_works_inspected.nim` holds that inspection names each of those, but one.
+##         Nothing is there to name in copied value of Julia set, which gcc removes.
 
 {.experimental: "strictFuncs".}
 

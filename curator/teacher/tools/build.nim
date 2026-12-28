@@ -35,7 +35,9 @@ const  #  Fix usage, options of builds, and system packages.
   SYSTEM = [
     ("binutils", "`objdump` and `readelf`, by which inspection of tallier reads program"),
     ("coreutils", "`sha256sum`, which build of page names its output with"),
+    ("gcc", "compiles each program, and inspection reads its machine code"),
     ("libbrotli1", "`koch drive` reads `woff2` font face of page through it"),
+    ("nodejs", "runs suite of works as script, and counts its calls for inspection"),
     ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
     ("util-linux", "`setpriv`, which stops inspected program once its reader dies"),
     ("valgrind", "`lackey`, under which inspection counts what each routine ran"),
