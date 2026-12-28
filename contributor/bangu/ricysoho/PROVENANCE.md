@@ -5923,6 +5923,7 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
   .i ro namcu cu se merli re roi de'i `2026-12-27` gi'e du le midju be 15 lerfu
   .i le genturfa'i cu se merli ne'i `node 22.24.0`
   .i le papri cu se merli ne'i le mintu `Chromium`
+  .i le ca tarmi cu se merli de'i `2026-12-28`
   .i `5f356eba` cu tcidu le mulno nu sitna pa roi ca ro lerfu
   .i le ca tarmi cu tcidu le jufra poi cenba po'o
   .i `667ff544` cu pixra le mulno nu sitna za'u re'u ca ro lerfu
@@ -5932,20 +5933,20 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
 
 | quotation | letter | parser, `5f356eba` | parser |
 | --- | --- | ---: | ---: |
-| `lu …` | at its start | 154 ms, 159 ms | 49 ms, 56 ms |
-| `lu …` | at its end | 130 ms, 155 ms | 35 ms, 39 ms |
-| `to … toi` | at its start | 237 ms, 283 ms | 54 ms, 67 ms |
-| `to … toi` | at its end | 213 ms, 250 ms | 37 ms, 39 ms |
+| `lu …` | at its start | 154 ms, 159 ms | 52 ms, 51 ms |
+| `lu …` | at its end | 130 ms, 155 ms | 37 ms, 38 ms |
+| `to … toi` | at its start | 237 ms, 283 ms | 49 ms, 50 ms |
+| `to … toi` | at its end | 213 ms, 250 ms | 36 ms, 37 ms |
 
 | quotation | letter | page, `5f356eba` | page, `667ff544` | page |
 | --- | --- | ---: | ---: | ---: |
-| `lu …` | at its start | 809 ms, 770 ms | 574 ms, 558 ms | 132 ms, 133 ms |
-| `lu …` | at its end | 494 ms, 490 ms | 305 ms, 306 ms | 71 ms, 68 ms |
-| `to … toi` | at its start | 821 ms, 794 ms | 572 ms, 596 ms | 129 ms, 138 ms |
-| `to … toi` | at its end | 614 ms, 578 ms | 353 ms, 345 ms | 94 ms, 86 ms |
+| `lu …` | at its start | 809 ms, 770 ms | 574 ms, 558 ms | 106 ms, 98 ms |
+| `lu …` | at its end | 494 ms, 490 ms | 305 ms, 306 ms | 63 ms, 66 ms |
+| `to … toi` | at its start | 821 ms, 794 ms | 572 ms, 596 ms | 117 ms, 120 ms |
+| `to … toi` | at its end | 614 ms, 578 ms | 353 ms, 345 ms | 100 ms, 76 ms |
 
 ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni le drata
-  .i ro namcu cu se merli re roi de'i `2026-12-27` ne'i le mintu `Chromium` gi'e du le midju .a le
+  .i ro namcu cu se merli re roi de'i `2026-12-28` ne'i le mintu `Chromium` gi'e du le midju .a le
       traji be 15 lerfu
   .i le lerfu cu ciska lo'u .i do le cu mi le'u
   .i `1220f31a` cu tcidu le mulno pagbu re roi ca ro lerfu poi rinka lo srera gi'e cenba le linji be
@@ -5954,10 +5955,10 @@ ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni
 
 | quotation | letter | median, `1220f31a` | median | longest, `1220f31a` | longest |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `lu …` | at its start | 288 ms, 273 ms | 110 ms, 118 ms | 523 ms, 523 ms | 156 ms, 142 ms |
-| `lu …` | at its end | 321 ms, 372 ms | 84 ms, 85 ms | 532 ms, 540 ms | 134 ms, 126 ms |
-| `to … toi` | at its start | 291 ms, 306 ms | 111 ms, 133 ms | 536 ms, 550 ms | 156 ms, 210 ms |
-| `to … toi` | at its end | 341 ms, 387 ms | 81 ms, 92 ms | 509 ms, 648 ms | 96 ms, 113 ms |
+| `lu …` | at its start | 263 ms, 264 ms | 96 ms, 104 ms | 474 ms, 483 ms | 139 ms, 136 ms |
+| `lu …` | at its end | 329 ms, 314 ms | 71 ms, 65 ms | 468 ms, 470 ms | 127 ms, 123 ms |
+| `to … toi` | at its start | 256 ms, 251 ms | 105 ms, 111 ms | 471 ms, 484 ms | 187 ms, 193 ms |
+| `to … toi` | at its end | 322 ms, 320 ms | 94 ms, 89 ms | 457 ms, 471 ms | 116 ms, 111 ms |
 
 ni'o pa prenu ka'e ciska ca lo nu le genturfa'i cu tcidu pa clani ju'agri
   .i ro namcu cu se merli re roi de'i `2026-12-27`
