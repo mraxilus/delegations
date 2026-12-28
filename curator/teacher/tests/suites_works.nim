@@ -4,7 +4,8 @@
 ##     Cost: sheet of page, 512 to side, runs in drive of page alone.
 ##   Last tests hold that tallier names each fault, by count and never by time.
 ##     Reason: count is same on each machine, and time is not (IX.12).
-##     Gap that no count can close stands as test of its own, which reports itself skipped.
+##     Import counts while program runs, and `isGap` lists each fault that it misses.
+##       `test_works_inspected.nim` holds that inspection names each of those.
 
 {.experimental: "strictFuncs".}
 
@@ -70,7 +71,7 @@ const LUT_SIGN_BY_FORM: array[Form.Copied..Form.Hoarded, Sign] = [
   Form.Copied: Sign.Copy,
   Form.Built: Sign.Block,
   Form.Filled: Sign.Step,
-  Form.Called: Sign.Step,  # Nothing counts calls, so each work is gap here.
+  Form.Called: Sign.Step,  # Import counts no calls, so each work is gap here.
   Form.Overrun: Sign.Step,
   Form.Repeated: Sign.Step,
   Form.Searched: Sign.Step,
@@ -82,12 +83,12 @@ const LUT_SIGN_BY_FORM: array[Form.Copied..Form.Hoarded, Sign] = [
 
 
 func isGap(work: Work, form: Form): bool =
-  ## Tell whether no count names fault in work, for reason that its skipped test gives.
+  ## Tell whether no count of import names fault in work.
   case form
-  of Form.Built: IS_HELD_KNOWN
-  of Form.Called: true
-  of Form.Copied: work == Work.Julia and not defined(js)
-  of Form.Filled: work == Work.Texts
+  of Form.Built: IS_HELD_KNOWN  # Nim takes that memory where no import sees it.
+  of Form.Called: true  # Import counts no call that compiler leaves.
+  of Form.Copied: work == Work.Julia and not defined(js)  # gcc removes that copy.
+  of Form.Filled: work == Work.Texts  # C writes zeros inline, with no call and no loop.
   else: false
 
 
@@ -733,19 +734,3 @@ suite "Forms":
         let named = signs(lean, countSearched(form))
         checkpoint "Fault `" & $form & "` of texts gives signs `" & $named & "`."
         check (LUT_SIGN_BY_FORM[form] in named) != isGap(Work.Texts, form)
-
-
-  test "profiler names storage for each item in program that ships":
-    skip()  # Nim takes that memory where no import sees it; `test_works_blocks.nim` names it.
-
-
-  test "profiler names light step that stays call":
-    skip()  # Nothing counts calls that compiler leaves; count of instructions would show them.
-
-
-  test "profiler names copied value of Julia set in C":
-    skip()  # gcc removes that copy, so fault costs nothing there.
-
-
-  test "profiler names zeros that search writes first":
-    skip()  # C writes them inline, where no call and no loop of code exists to count.

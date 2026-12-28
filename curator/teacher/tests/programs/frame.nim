@@ -1,0 +1,27 @@
+## Draw one frame of each work, in form that build names, for inspection to count.
+##   Inspection runs program once and to its end, so form is define, and each form is one build.
+##   Each routine names its module, so one program holds every work, and reader tells them apart.
+
+{.experimental: "strictFuncs".}
+
+import std/strutils
+
+import ../../src/works
+
+
+const  #  Fix form that each work takes, and count of texts; sheet and points have their own.
+  FORM_DRAWN {.define: "works.form".} = "Lean"
+  TEXTS_DRAWN {.define: "works.texts".} = TEXTS_LIVE
+
+
+proc main() =
+  ## Draw one frame of each work, from its opening on.
+  const form = parseEnum[Form](FORM_DRAWN)
+  var studio: Studio
+  studio.prepare
+  for work in WorkDrawn.low..WorkDrawn.high: studio.draw(work, 1 / 60, [], form, false)
+  when not defined(js):  # Program in terminal alone searches texts.
+    var texts = initTexts(TEXTS_DRAWN)
+    texts.draw(["rose"], form)
+
+when isMainModule: main()
