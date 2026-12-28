@@ -148,6 +148,7 @@ suite "Naming":
       tree = treeWith(TABLE, @[entry("README.md", "See [all](" & other & ").")])
       slug = "a523f27b-d74e-4987-9b6e-7b1680e469a6"  # slug of `OLD`
       (publish, edit) = ("mcp__claude-artifacts__publish_files", "mcp__a__edit_version")
+      (create, guide) = ("mcp__a__create_from_type", "mcp__claude-artifacts__guide")
       path = "Delegations › Ronri › Viewer › Old *form*"
       linked = "<nav><a href=\"" & other & "\">x</a><a href='" & HOME & "'>y</a></nav>"
 
@@ -175,6 +176,11 @@ suite "Naming":
       # Pasted link can carry tail, and still names its page.
       (publish, %*{"slug": OLD & "/", "title": path}, 0),
       (publish, %*{"slug": OLD & "?a=1", "title": "Delegations › Ronri › Viewer › New"}, 1),
+      (create, %*{"title": "Steps"}, 1),
+      # Harness sends other tools of connector too, and they publish nothing (#2119).
+      (guide, %*{}, 0),
+      (guide, %*{"topic": "pages"}, 0),
+      ("mcp__a__db_write", %*{"slug": slug, "title": "Old form"}, 0),
     ]:
       checkpoint tool & " " & $input
       check tool.rules(input) == newSeqWith(count, "koch.page-path")
