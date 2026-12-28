@@ -70,12 +70,15 @@ let SEEK_SET {.importc.}: cint  ## Name start of file, as place that `fseek` cou
 proc fwrite(bytes: ptr uint8; size, count: csize_t; file: File): csize_t {.importc, sideEffect.}
   ## Give bytes to C library, and count those that it took.
 
+proc fflush(file: File): cint {.importc, sideEffect.}
+  ## Give bytes so far to system, with answer 0 where it took them all.
+
 proc fseek(file: File; at: clong; origin: cint): cint {.importc, sideEffect.}
-  ## Give bytes so far to system, and go to place in file; answer is 0 where both held.
+  ## Go to place in file, with answer 0 where file has such place.
 
 proc fclose(file: File): cint {.importc, sideEffect.}
-  ## Give last bytes to system, with answer 0 where it took them all.
-  ##   `close` of standard library drops that answer, so file cut at its end passes for whole.
+  ## Close file, with answer 0 where system had no complaint.
+  ##   `close` of standard library drops that answer.
 {.pop.}
 
 
@@ -179,8 +182,16 @@ proc open*(writer: var Writer; path: string; width, height: int) =
   writer.putChunk(Chunk.Header, header)
 
 
+proc flush(writer: var Writer) =
+  ## Give bytes so far to system, before call that can drop its refusal.
+  ##   `fclose` of Wine 9.0 writes last bytes, and answers 0 on full disk.
+  ##   `fseek` names it there, and is guarded too, since library of other system can drop it.
+  if writer.failure.isNone and fflush(writer.file) != 0: writer.failure = some(osLastError())
+
+
 proc rewind*(writer: var Writer) =
   ## Go back to first chunk after header, whose room next one of its size then takes.
+  writer.flush
   if writer.failure.isNone and fseek(writer.file, AT_HEADED, SEEK_SET) != 0:
     writer.failure = some(osLastError())
 
@@ -188,6 +199,7 @@ proc rewind*(writer: var Writer) =
 proc close*(writer: var Writer) =
   ## Close file, and ask system for last bytes too, which it can still refuse.
   if writer.file.isNil: return
+  writer.flush
   if fclose(writer.file) != 0 and writer.failure.isNone: writer.failure = some(osLastError())
   writer.file = nil
 
