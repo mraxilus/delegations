@@ -261,9 +261,10 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
   A routine that the compiler put inline has no machine code of its own, and the command says so.
 - **A count opens at the first instruction of the routine, and holds its return.** The call itself
   counts in the caller. Where a routine ends by a jump to its last call, it holds that call too.
-- **`--flags:"-d:danger --cc:clang"`** builds with those flags beside `-d:release`. The flags
-  decide the answer, so use those of the build that you ship. valgrind knows no AVX-512, so a build
-  with `-march=native` can stop there.
+- **`--flags:"-d:danger --cc:clang"`** builds with those flags beside `-d:release`. For a build with
+  checks and no optimiser, give `--flags:"--opt:none --checks:on"`. The flags decide the answer, so
+  use those of the build that you ship. valgrind knows no AVX-512, so a build with `-march=native`
+  can stop there.
 - **The program gets no input and no arguments**, and runs in the folder where you are. Where it
   ends with an exit code, the command says so, and gives the counts up to there.
 - **A program reads the same figures from `inspect` of `tallier/inspections`**, as data. `Build`
