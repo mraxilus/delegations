@@ -337,10 +337,13 @@ suite "Report":
     check formOutput(is_terminal = false) == Form.Line
     check formOutput(is_terminal = true, forced = some(Form.Line)) == Form.Line
     check formOutput(is_terminal = false, forced = some(Form.Terminal)) == Form.Terminal
-    check isColored(is_terminal = true, no_color = "")
-    check not isColored(is_terminal = true, no_color = "1")
-    check not isColored(is_terminal = true, no_color = "0")  # any text, as no-color.org reads it
-    check not isColored(is_terminal = false, no_color = "")
+    for term in ["xterm-256color", "", "dumb"]:
+      for no_color in ["", "0", "1"]:  # any text, as no-color.org reads it
+        for is_terminal in [false, true]:
+          check isColored(is_terminal, no_color, term) ==
+            (is_terminal and no_color.len == 0 and term != "dumb")
+    check isColored(is_terminal = true, no_color = "", term = "xterm-256color")
+    check not isColored(is_terminal = true, no_color = "", term = "dumb")  # prints no color
 
 
   test "short text holds each part finding holds, as test of each check compares it (`D3 c`)":

@@ -39,7 +39,8 @@
 ##   | types     | type-check harness `tools/drive/`, and emit it into `build/drive/`;  |
 ##   |           | no browser, no page                                                  |
 ##   | published | record URL and digest of page just published, as                     |
-##   |           | `published docket <url>`, in `pages/published.json`                  |
+##   |           | `published docket <url>`, in `pages/published.json`; builds every    |
+##   |           | page for it, and names each other one that changed since             |
 ##   | drive     | inspect, guard, hold `gaps.md` to regeneration, and hold every       |
 ##   |           | measurement, evaluation, file, page and checkout to pin (`head.nim`) |
 ##   |           | then `types`, render every page as host serves it, write what each   |
@@ -50,7 +51,8 @@
 ##   |           | control page raises other cards than it expects (`render.nim`); runs |
 ##   |           | `worded` too, and fails where longer message leaves its box          |
 ##   | head      | compare pin with library head; finding where library moved since     |
-##   | gaps      | regenerate `gaps.md` and docket from committed baselines             |
+##   | gaps      | regenerate gaps from committed baselines: their list `gaps.md`, and  |
+##   |           | docket, `baseline/docket.json`, which numbers each of them           |
 ##   | show      | print one function's emitted C, its counts, its movement and its     |
 ##   |           | machine code, as `show ∧` or `show ⟇ cga5d`                          |
 ##   | sweep     | time general measurands at two to six dimensions, rigid, in five     |
