@@ -2004,11 +2004,16 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   named as the model. The colours and the card come from its `pages/shell.html`.
 - **A page ships its font faces whole,** as Article X.8 asks, so it weighs 2.7 MB. A character that
   one of the three Noto faces lacks is refused, with its row. No page here has a script.
-- **`koch check-files` reports a page that a record links and the table lacks.** The branch that
-  owns the project clears it (`CURATOR.md`, duty 3). On its first run it named two pages that
-  `contributor/ronri/pga_benchmark` is about to delete, in two proposals.
-- Verified by `suites/test_homes.nim`. It holds links inline and by reference, both forms of an
-  address, each finding, the order of the cards and the language of each part.
+- **`koch check-files` reports a page that a record links and no table names.** The branch that
+  owns the project clears it (`CURATOR.md`, duty 3). A link to a page of another project passes,
+  where the table of that project names it. A row for it here would be a second one.
+- **Both forms of an address are one page.** The long form spells a UUID, and the short form spells
+  the same 128 bits in base 58. Three pages whose two forms are known gave the digits, 2026-12-28.
+- **The page of the repository and the home page of overseer stand side by side** in
+  `curator/overseer/build/`, under two names. So neither replaces the other.
+- Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
+  and each finding. It also holds the order of the cards, their language and each file written.
+  It failed for each of 15 faults planted in `homes.nim`, one at a time, 2026-12-28.
 - Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
   in light or in dark.
 - Rejected: a home page that each project draws. Ten projects would then hold ten copies of one

@@ -27,7 +27,7 @@ each font face, and fetches each font face that the store lacks. So a cold store
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Claims and evidence][claims] | reference | the source of each rule of Article XII |
+| [Overseer: claims and evidence][claims] | reference | the source of each rule of Article XII |
 
 [claims]: https://claude.ai/artifact/FW9fgYJKjdRBFeuSYfRS9T
 
