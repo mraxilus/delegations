@@ -100,6 +100,8 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
   WEIGHT_TOUCH = 3.0  ## Count each touch for three, since joined hands do not part.
   OPEN_TOUCH = 0.5  ## Weigh hands that are open so much against joined ones at one place.
   OPEN_LEAST = 1e-4  ## Leave so much doubt to touch that is certain.
+  FAINT = 1e-300  ## Leave so much to sight that fits nowhere, so that its cost stays number.
+  SAME_LONG = 1e-3  ## Take way as one long within this.
   SPREAD_BEND = 0.04  ## Set how far correction may bend from moment to moment.
   SPREAD_PRESS = 0.01  ## Set how far solid may stand in other one, past what flesh gives.
   GIVE = 0.02  ## Let flesh of two solids give so much before it counts.
@@ -122,6 +124,9 @@ func initWindow*[P: enum](
 ): Window[P] =
   ## Open window for so many moments, cameras, sensors on bones, and pairs that may be joined.
   ##   Solids that `aparts` names two and two stay out of each other.
+  for bone in bones:
+    doAssert bone.length > 0.0 and bone.length < Inf,
+      &"Bone must be of some length; got `{bone.length}`."
   for strap in straps:
     doAssert strap in 0..<bones.len, &"Sensor must be on bone; got `{strap}` of `{bones.len}`."
   for apart in aparts:
@@ -166,24 +171,39 @@ func slot(said: Said; source, sources, moment: int): int =
   source * said.moments + moment
 
 
+func isChance(value: float): bool = value >= 0.0 and value <= 1.0
+  ## Say whether number is chance.
+
+
+func isWay(way: Vector): bool = abs(norm(way) - 1.0) <= SAME_LONG
+  ## Say whether vector is one long.
+
+
 func guess*[P](window: var Window[P]; moment: int; row: Row[P, 3]) =
   ## Say where model has each part at moment; part that it leaves out is not settled either.
+  for reading in row:
+    if reading.isSome: doAssert reading.get.isRight, &"Guess must be numbers; got `{reading.get}`."
   window.said.guesses[window.said.slot(0, 1, moment)] = row
 
 
 func see*[P](window: var Window[P]; camera, moment: int; sights: array[P, Sight]) =
   ## Say what camera saw of each part at moment.
+  for sight in sights:
+    doAssert sight.chance.isChance, &"Chance must lie from nought to one; got `{sight.chance}`."
+    if sight.chance > 0.0: doAssert sight.way.isWay, &"Way must be one long; got `{sight.way}`."
   let cameras = window.said.sights.len div window.said.moments
   window.said.sights[window.said.slot(camera, cameras, moment)] = sights
 
 
 func point*[P](window: var Window[P]; sensor, moment: int; way: Option[Vector]) =
   ## Say which way limb of sensor runs from base to tip, one long; none where sensor fell silent.
+  if way.isSome: doAssert way.get.isWay, &"Way must be one long; got `{way.get}`."
   window.said.ways[window.said.slot(sensor, window.said.straps.len, moment)] = way
 
 
 func join*[P](window: var Window[P]; pair, moment: int; chance: float) =
   ## Say how likely two parts of pair are joined at moment.
+  doAssert chance.isChance, &"Chance must lie from nought to one; got `{chance}`."
   window.said.chances[window.said.slot(pair, window.said.pairs.len, moment)] = chance
 
 
@@ -284,9 +304,14 @@ func likely(square, spread: float): float = exp(-square / (2.0 * spread * spread
   ## Weigh square of miss against spread: one where there is no miss.
 
 
-func rightness(sight: Sight, square: float): tuple[right, wrong: float] =
-  ## Weigh that sight is right, and that it is wrong, by square of how far off it part stands.
-  let chance = min(sight.chance, CHANCE_MOST)
+func rightness(sight: Sight, off: Vector): tuple[right, wrong: float] =
+  ## Weigh that sight is right, and that it is wrong, by way from camera to part.
+  ##   Part behind camera fits neither, however near it lies to line that is drawn on backward.
+  if dot(off, sight.way) <= 0.0: return
+  let
+    chance = min(sight.chance, CHANCE_MOST)
+    aside = sight.across(off)
+    square = dot(aside, aside)
   (chance * likely(square, SPREAD_SIGHT) / SPREAD_SIGHT^2,
    (1.0 - chance) * likely(square, SPREAD_ASTRAY) / SPREAD_ASTRAY^2)
 
@@ -313,10 +338,8 @@ func cost[P](said: Said[P], places: Work[P]): float =
     let long = distance(places[moment][bone.base], places[moment][bone.tip])
     result += 0.5 * ((long - bone.length) / SPREAD_BONE)^2
   for i, moment, part, sight in said.seen:
-    let
-      off = sight.across(places[moment][part] - sight.at)
-      (right, wrong) = sight.rightness(dot(off, off))
-    result -= WEIGHT_SIGHT * ln(right + wrong)
+    let (right, wrong) = sight.rightness(places[moment][part] - sight.at)
+    result -= WEIGHT_SIGHT * ln(right + wrong + FAINT)
   for moment, bone, way in said.pointed:
     let off = places[moment][bone.tip] - places[moment][bone.base] - way * bone.length
     result += 0.5 * dot(off, off) / (SPREAD_WAY * bone.length)^2
@@ -334,11 +357,9 @@ func weigh[P](said: var Said[P], places: Work[P]) =
   for i, moment, bone in said.boned:
     said.runs[i] = (places[moment][bone.tip] - places[moment][bone.base]).unit.get((0.0, 0.0, 0.0))
   for i, moment, part, sight in said.seen:
-    let
-      off = sight.across(places[moment][part] - sight.at)
-      (right, wrong) = sight.rightness(dot(off, off))
+    let (right, wrong) = sight.rightness(places[moment][part] - sight.at)
     said.weights_sight[i][part] = WEIGHT_SIGHT *
-      (right / SPREAD_SIGHT^2 + wrong / SPREAD_ASTRAY^2) / (right + wrong)
+      (right / SPREAD_SIGHT^2 + wrong / SPREAD_ASTRAY^2) / (right + wrong + FAINT)
   for i, moment, a, b, chance in said.joined:
     let
       off = places[moment][a] - places[moment][b]

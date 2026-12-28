@@ -150,15 +150,18 @@ func `[]`*[P, W](stream: Stream[P, W], i: int): Sample[P, W] =
   for part in P: result.row[part] = stream.reading(i, part)
 
 
+func isRight*(reading: Reading): bool =
+  ## Say whether reading holds numbers that can be reckoned with.
+  for value in reading.value:
+    if not value.isNumber: return false
+  float32(reading.trust).isNumber and float32(reading.trust) >= 0
+
+
 func isRight(sample: Sample): bool =
   ## Say whether sample holds moment and numbers that can be reckoned with.
   if not sample.at.isWithin: return false
   for reading in sample.row:
-    if reading.isNone: continue
-    let trust = float32(reading.get.trust)
-    if not (trust.isNumber and trust >= 0): return false
-    for value in reading.get.value:
-      if not value.isNumber: return false
+    if reading.isSome and not reading.get.isRight: return false
   true
 
 
