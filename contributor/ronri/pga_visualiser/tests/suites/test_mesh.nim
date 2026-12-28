@@ -2215,6 +2215,25 @@ suite "Mesh":
         check count_lines > 0
 
 
+  test "a plane is ruled alike however far along it the eye stands":
+    # Fault: page numbers lines in 32 bits, so eye 3e10 units along picked plane stopped it.
+    # View origin moves whole number of cells and eye stays by it, so same lines are in reach.
+    #   Two of them lie on world's axes at first, and are left to those.
+    let scale_near = scaleFurnitureAt(Position(x: 3, y: 4, z: 6), FACTOR_CLIP_FAR * 19.0)
+    check sizeCellGridFor(radiusFogGoneFor(scale_near.extentFurniture)) == SIZE_CELL_GRID
+    MESHES_SCENE.clearMeshes
+    MESHES_SCENE.addLattice(SCRATCH, scale_near.extentFurniture, scale_near, groundPlane())
+    let count_near = MESHES_SCENE.ribbons.count
+    check count_near > 0
+    for cells in [1.0e3, 1.0e6, 1.0e9, 1.0e12]:
+      checkpoint &"cells {cells}"
+      var scale_far = scale_near
+      scale_far.scale.origin = Position(x: cells * SIZE_CELL_GRID, y: -cells * SIZE_CELL_GRID)
+      MESHES_SCENE.clearMeshes
+      MESHES_SCENE.addLattice(SCRATCH, scale_far.extentFurniture, scale_far, groundPlane())
+      check MESHES_SCENE.ribbons.count == count_near + 2
+
+
   test "the axes fog too: the one the camera stands by is drawn, the far ones are not":
     # Fog applies to axes as well.
     #   So all furniture ends at one horizon rather than grid stopping while axes run on.
