@@ -33,6 +33,7 @@ type  #  Define measures, their coverage, and figures.
       ## Count reads of size or place on page, each of which can force layout.
       ##   Call that needs layout by itself counts too, as `focus` or scroll does.
     TimeLayoutForced  ## Measure milliseconds that those reads took, nearly all of it layout.
+      ##   Handler that such call runs stands outside it.
 
   Coverage* {.pure.} = enum  ## Define how far figures of one measure reach.
     Absent,  ## Say that no figure can be taken here.
@@ -45,7 +46,7 @@ type  #  Define measures, their coverage, and figures.
     Compiler,  ## Say that compiler writes some inline, where no call exists to count.
     Engine,  ## Say that engine of page makes some by ways that no script can see.
     Threads,  ## Say that other threads hold some, which thread that asks cannot see.
-    Choice  ## Say that reader asked for times alone.
+    Choice  ## Say that reader did not ask for it at start.
 
   Unseen* {.pure.} = enum  ## Define work that no figure of tallier shows on its target.
     Painting,  ## Name work of graphics processor, and of process that paints page.

@@ -21,8 +21,8 @@
 ##   |                                |                       | what `<template>` holds,       |
 ##   |                                |                       | parser of page                 |
 ##   | each one of `CALLS_LAYOUT`, as | SizesRead,            | time of style that page reads  |
-##   |   `offsetWidth`, `scrollTo`,   | TimeLayoutForced      | from `getComputedStyle`, size  |
-##   |   `innerText` and `focus`      |                       | of window, `showModal`         |
+##   |   `offsetWidth`, `scrollTo`,   | TimeLayoutForced      | from `getComputedStyle`,       |
+##   |   `innerText` and `focus`      |                       | `visualViewport`, `showModal`  |
 ##   |--------------------------------|-----------------------|--------------------------------|
 ##
 ##   Typed array names its real constructor while its global name reaches wrapper.
@@ -47,8 +47,11 @@
 ##     So wrapper reads size first, by itself, and times that alone; call then finds layout done.
 ##       Focus took 7.2 ms in page of 400 rows, and 0.1 ms after such read (Chromium 159,
 ##           2026-12-25).
+##     Selection moves focus too, where it lands in part of page that person can edit.
 ##     Element that has focus needs no layout, so wrapper reads nothing there.
 ##       Else tallier itself would force layout that page never asked for.
+##     Cost: it does so where element takes no focus, as button that is disabled. Call then holds
+##         layout that next read of size would else force, and page rarely asks for such focus.
 ##     Cost: other script that wraps same routines, as second import of tallier, counts that read.
 ##   Style that page computed forces layout as page reads value, and no script can wrap that.
 ##     Object holds each value as its own, so its call counts, and its time escapes.
@@ -136,10 +139,10 @@ const
       cstring"getComputedTextLength",
     ]),
     CallsOwned(owner: "Selection", key: "get", names: @[cstring"rangeCount"]),
-    CallsOwned(owner: "Selection", key: "value", names: @[
+    CallsOwned(owner: "Selection", key: "value", is_heard: true, names: @[
       cstring"addRange", "collapse", "extend", "modify", "selectAllChildren", "setBaseAndExtent",
-      "toString",
     ]),
+    CallsOwned(owner: "Selection", key: "value", names: @[cstring"toString"]),
     CallsOwned(owner: "ShadowRoot", key: "value", names: @[
       cstring"elementFromPoint", "elementsFromPoint",
     ]),
@@ -374,16 +377,25 @@ proc sizeWrapped(plain, owner, given: JsObject): JsObject =
   COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
 
 
+proc sizedFor(owner: JsObject): JsObject =
+  ## Get element whose size takes layout that call on owner needs, null where call needs none.
+  ##   Selection is no element, so whole page stands for it.
+  if owner.getRootNode.isUndefined: globalNamed("document").documentElement
+  elif owner.getRootNode().activeElement == owner: nil
+  else: owner
+
+
 proc focusWrapped(plain, owner, given: JsObject): JsObject =
-  ## Focus element, and count read of size right before it, which takes layout that call needs.
+  ## Move focus, and count read of size right before it, which takes layout that call needs.
   ##   Element that stands in no document forces none either way.
   if DEPTH_QUIET == 0:
     COUNTS[Measure.SizesRead] += 1.0
     trace(Measure.SizesRead, 1.0)
-    if owner.getRootNode().activeElement != owner:
+    let sized = owner.sizedFor
+    if sized != nil:
       inc DEPTH_QUIET
       let ms_opened = nowMilliseconds()
-      try: discard owner.getBoundingClientRect()
+      try: discard sized.getBoundingClientRect()
       finally: dec DEPTH_QUIET
       COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
   plain.applied(owner, given)
