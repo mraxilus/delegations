@@ -627,9 +627,12 @@ Every later delegate:
 
    A change to records, tests or the charter alone keeps the version.
 9. **A feature that projects share is finished once `curator/teacher` shows it**, as the Architect
-   ruled (#1994D1 a). So its issue stays open until then, and its own pull request merges as before.
-   This holds for each curator project, and for each project of `contributor/common/`. Where the
-   teacher lacks the feature, say so on an issue with the label `curator/teacher`.
+   ruled (#1994D1 a). This holds from the first delegate on, for each curator project and for each
+   project of `contributor/common/`.
+
+   The pull request of the feature merges as before, but writes no `Closes` for its issue. Close the
+   issue by hand once the teacher shows the feature. Where the teacher lacks it, say so on an issue
+   with the label `curator/teacher`.
 
 ### How far some rules reach
 
@@ -743,17 +746,20 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
     of tallier instead, which writes a baseline for a test.
     - A baseline of `julia` with `lean` fails once the program takes `called`.
 13. **Where the fault stood on `main`, report it once its repair is ready.** This is for a fault of
-    speed or memory that no check and no review caught before its merge. Post one row on
-    [what the frame profilers missed (#1698)](https://github.com/mraxilus/delegations/issues/1698).
-    It gives the fault, what the profiler showed, and what found the cause.
+    speed or memory that no check and no review caught before its merge. Post one comment, with one
+    row for each fault, on
+    [what the frame profilers missed (#1698)](https://github.com/mraxilus/delegations/issues/1698),
+    which stays open for these rows. A row gives the fault, what the profiler showed, and what found
+    the cause.
 
     `curator/teacher` then plants each kind of fault that it lacks, so that others learn to see it.
     Else it says there why that kind has no place. A fault of a compiler, a bench or a build has
     none, and nor has one that changes the picture. `curator/tallier` gives the count that names the
     fault. Where no count can, a skipped test of the teacher shows that gap. No check holds this
     step, so reading holds it.
-    - In `ricysoho`, one space made about 26,000 deep copies, and the profiler showed only a long
-      time. A counter of the copies found the cause, and `copied` plants that kind of fault.
+    - In `ricysoho`, one read of a long text took 12 to 15 s. The profiler showed nothing, since the
+      read ran outside the thread of the page. A profile of the script found 85% of the time in
+      copies, and `copied` plants that kind of fault.
 
 ### How to keep a project from getting slower
 
