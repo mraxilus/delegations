@@ -715,8 +715,8 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 - `tests/probes.nim.cfg` gives the clock that the probes move. A real clock gives other times in
   each run, and a branch on a time then goes another way. Cost: the read of the real clock is not
   counted.
-- The run fails where a frame, a call or a product is missing. Two runs side by side gave equal
-  counts, 2026-12-28.
+- The run fails where a frame, a call or a product is missing, and where the stopped frame did no
+  work. Two runs side by side gave equal counts, 2026-12-28.
 
 **Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.

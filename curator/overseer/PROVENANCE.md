@@ -4430,8 +4430,11 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
   Verified by `suites/test_hooks.nim`, over two checkouts in both orders.
 - Rejected: the branch of the first commit for the whole line. A second commit, on `main`, then
   passed. Verified by a line with two checkouts, given to the built koch by hand on 2026-12-27.
-- Cost: a line that commits asks git for two facts of each command that it judges. A line that
-  commits nothing asks git nothing.
+- Cost: a line that commits asks git for two facts of each command that it judges.
+- Each refusal names the checkout that it judged, since a line can hold several.
+- Cost: some ways to name a folder go unread, and the hook then judges the folder that it read
+  last. They are `--git-dir`, `--work-tree`, `GIT_DIR`, `env -C`, `pushd` and `cd -`. So are a `cd`
+  with a flag, a `cd` after `{` or `then`, and a path that opens with `~` or holds a variable.
 
 **`path` and `edit` judge only a file inside the repository.** A directory in no repository reads as
 the primary checkout, so a write there reaches both hooks. `insideRoot` then hands the file on

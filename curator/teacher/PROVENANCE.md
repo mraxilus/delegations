@@ -331,6 +331,9 @@ as its head. The curve takes the words under it as its name. Two short sentences
 frame, then both figures, after each pick. They come once, since new ones twice in a second would
 never end.
 
+- Cost: the slowest frame that a person hears is that of the first figures, which can hold five
+  frames alone.
+
 The control that has the focus never stands under the curve.
 
 Verified by the suite of the page, at 360, 1180 and 1280 pixels of width. It also takes two low

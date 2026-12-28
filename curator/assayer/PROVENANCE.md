@@ -288,10 +288,13 @@ that of `clap`, the argument parser of cargo: an `error:` line, the synopsis, an
 that assayer refused a file. Verified by `suites/test_command.nim` for each message.
 
 **Color goes on where stdout is a terminal, unless `NO_COLOR` holds text or `TERM` is `dumb`.**
-STYLE.md §3 gives that rule, and `isColored` of crier holds it for koch and knoller. Assayer copies
-it (`isColoredBy`), since its package takes no crier. Verified by `suites/test_command.nim`, over
-each combination of the three inputs.
+STYLE.md §3 gives the terminal and `NO_COLOR`. `isColored` of crier adds `TERM`, and holds all
+three for koch and knoller. Assayer copies it (`isColoredBy`), since the commit of its lock holds
+an older crier, which reads no `TERM`. Verified by `suites/test_command.nim`, over each
+combination of the three inputs.
 
+- Queued: take `isColored` from the same clone, as `tests/probes.nim` takes the mark of tallier.
+  The copy goes once the lock moves past crier 0.4.0.
 - Rejected: `FORCE_COLOR`, which turns color on in a pipe. No other tool here reads it, so one word
   in the environment would color one report of three.
 
