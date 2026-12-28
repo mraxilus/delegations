@@ -225,8 +225,9 @@ uv sync --locked --offline
 uv run --locked --offline ruff format --check
 uv run --locked --offline ruff check
 uv run --locked --offline ty check
-uv run --locked --offline python -m pytest tests/test_modulus_4.py
-uv run --locked --offline python -m pytest tests/test_modulus_5.py
+for size in 2 4 5 16; do
+  uv run --locked --offline python -m pytest "tests/test_modulus_$size.py" || exit 1
+done
 ```
 
 Copy its shape, and not its domain. Beside the files below, `.python-version` holds `3.15.2`,
@@ -458,7 +459,8 @@ settings.register_profile("gate", database=None, deadline=None, derandomize=True
 settings.load_profile("gate")
 ```
 
-`tests/test_modulus_4.py`, and its twin `tests/test_modulus_5.py`:
+`tests/test_modulus_4.py`, and its twins for rings of 2, 5 and 16 steps, since tests try each
+end of a range:
 
 ```python
 """Run shared suite on ring of four steps."""
