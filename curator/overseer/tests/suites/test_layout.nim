@@ -129,23 +129,40 @@ suite "Layout":
 
 
   test "project with page names its languages in code, and mock-up needs none":
+    const declared = "type Language {.pure.} = enum English\n"
+    func with(tree: Tree, path, content: string): Tree = tree & @[entry(path, content)]
+    # Domain: page of project under either root, and at any depth of its folder.
+    for page in [
+      DIRECTORY_ALPHA & "/pages/view.html", DIRECTORY_ALPHA & "/pages/deep/view.html",
+      DIRECTORY_DRIVER & "/pages/view.html",
+    ]:
+      let paged = treeGood().with(page, "<p>Text</p>\n")
+      check paged.checkLayout.mapIt((it.path, it.rule)) == @[(page, "koch.words-table")]  # XIII.1
+      check paged.with(page.replace("view", "wide"), "<p>Text</p>\n").paths == @[page]  # first
+
+    # Domain: each place that can name enum, declared or imported, and each that proves nothing.
     let
       page = DIRECTORY_ALPHA & "/pages/view.html"
-      paged = treeGood() & @[entry(page, "<p>Text</p>\n")]
-    func with(tree: Tree, path, content: string): Tree = tree & @[entry(path, content)]
-    check paged.checkLayout.mapIt((it.path, it.rule)) == @[(page, "koch.words-table")]  # XIII.1
-    # Domain: each place that can name enum, declared or imported, and each that proves nothing.
+      paged = treeGood().with(page, "<p>Text</p>\n")
     for (path, content, is_held) in {
-      "/app/words.nim": ("type Language {.pure.} = enum English\n", true),
+      "/app/words.nim": (declared, true),
+      "/src/tests/words.nim": (declared, true),
       "/src/alpha/view.nim": ("import ../words\nlet shown = Language.English\n", true),
+      "/app/colour.nim": ("const INK = \"#111\"; type Language = enum English\n", true),
       "/app/plain.nim": ("## Language of page.\ndiscard  # Language\n", false),
+      "/app/block.nim": ("#[ Hold\n  Language. ]#\ndiscard\n", false),
+      "/app/cited.nim": ("echo \"The Complete Lojban Language\"\n", false),
+      "/app/long.nim": ("echo \"\"\"\n  Language\n\"\"\"\n", false),
       "/app/longer.nim": ("type LanguageShown = enum English\n", false),
+      "/app/words.ts": ("enum Language { English }\n", false),
       "/tests/suites/test_words.nim": ("discard Language.English\n", false),
     }.mapIt((it[0], it[1][0], it[1][1])):
-      check paged.with(DIRECTORY_ALPHA & path, content).paths == (if is_held: @[] else: @[page])
-    # Enum of one project holds no other one.
-    let other = DIRECTORY_DRIVER & "/src/words.nim"
-    check paged.with(other, "type Language = enum A\n").paths == @[page]
+      check paged.with(DIRECTORY_ALPHA & path, content).paths.filterIt(it == page).len ==
+        (if is_held: 0 else: 1)
+
+    # Enum of other project holds none, not even where its name opens with name of this one.
+    for other in [DIRECTORY_DRIVER, DIRECTORY_ALPHA & "_two"]:
+      check page in paged.with(other & "/src/words.nim", declared).paths
     check treeGood().with(DIRECTORY_ALPHA & "/mockups/try.html", "<p>Text</p>\n").paths.len == 0
 
 
