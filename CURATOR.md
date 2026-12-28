@@ -152,7 +152,7 @@ and the shared allowance. This section adds only what differs for a curator.
   `architect` marks a state instead, and comes off as `CONTRIBUTOR.md`, Boundaries, says.
 - **An issue you would decline** stays open, with your reasoning on it, because to decline
   is the Architect's act and not yours. Label it `architect`, because it now waits on the
-  Architect. Close only work of your own queue that you no longer intend to do.
+  Architect. Close only work of your own queue that would improve nothing.
 - **An answered issue that you close by hand** also says where the result differs from what
   was asked.
 - **`main` is green.** Read the latest `push` run. `watch.yml` opens an issue labelled
@@ -494,6 +494,7 @@ every record (duty 1).
 | `check` | merged `origin/main` | every `check-` verb but `check-role`, then `test` and `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
 | `check-package` | every project, as importers get it | each break, for its project alone |
+| `check-costs` | probes of changed projects, and base | each probe that costs more |
 | `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
 | `check-commits` | commits since base | subject, scope; test, fix; body, `Closes`; record; merges |
@@ -510,6 +511,7 @@ every record (duty 1).
 | `merges` | pull requests named, in order | merges each into those before; exit 1 on conflict |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
+| `count-costs` | probes of a project | prints what each one costs |
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
 | `fetch-deps` | changed projects' `atlas.lock` | checkouts made and matching the lock |
 | `fetch-assets` | files named, against the store | fetches and checks each, prints its path |
@@ -520,7 +522,7 @@ every record (duty 1).
 Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
 projects whose code changed. A verb refuses an option or an argument that it does not read.
 
-`fix` writes Nim files only, as Nim alone has a style guide. Fix any other finding by hand.
+`fix` writes Nim files only. Fix any other finding by hand.
 
 `check` leaves out `check-role`, because `check-role` reads a pull request rather than the
 tree. Only the runner can supply its body, as `ROLE_BODY` from the event payload, and its labels, as
@@ -534,8 +536,7 @@ merge. The merge stands in a second tree under the git directory. Drift, the nam
 and the mark of the `pre-push` hook read the checkout itself. `curator/overseer/PROVENANCE.md`,
 Merge with base, gives the design.
 
-`check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
-page of that project and drives a real browser, exactly as the runner does.
+`check` costs minutes where a changed project carries a `drive` verb, which drives a browser.
 
 A change to `koch.nim` or one of its two configs selects `curator/overseer` alone. A change to a
 root file that a suite reads, as `GUIDE.md`, selects the project of that suite and its importers.
@@ -543,13 +544,12 @@ root file that a suite reads, as `GUIDE.md`, selects the project of that suite a
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/overseer` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of overseer selects knower, which imports both.
-So a change to the checker never runs the suite of a contributor project.
 
 The checker holds itself to rules of its own, in `checker.nim`, because it checks every
 project and nothing checked it:
 
 - A routine exported and named by no other module and no suite is a finding. This holds in each
-  project that the checker imports by path too.
+  project that the checker imports by path too, but not in tallier.
 - A check module without `tests/suites/test_<module>.nim` is a finding.
 - The verbs that koch dispatches, the verbs that its usage text lists, and the rows of the
   table above are one set named three times. Any two that differ are a finding.

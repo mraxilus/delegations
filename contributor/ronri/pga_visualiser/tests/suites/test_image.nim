@@ -57,6 +57,26 @@ when not defined(js):
       check names == @["IHDR", "IDAT", "IEND"]
 
 
+    test "same pixels give the same file, whatever the arena held before":
+      # Person saves image, resizes window and saves again: scratch still holds first one.
+      const (width, height) = (16, 9)
+      let
+        pixels = newSeq[uint8](2 * width * height * 3)
+        path = getTempDir() / "visualiser_suite_scratch"
+      defer: removeFile(path)
+      var written: array[2, array[2, string]]
+      for round, filler in [0'u8, 0xFF'u8]:
+        for cell in buffer_arena.mitems: cell = byte(filler)
+        var test_arena = initArena(buffer_arena)
+        writePng(test_arena, path, width, height, pixels)
+        written[round][0] = readFile(path)
+        test_arena.reset()
+        writeGif(test_arena, path, width, height, pixels, 2, 8)
+        written[round][1] = readFile(path)
+      check written[0][0] == written[1][0]
+      check written[0][1] == written[1][1]
+
+
 
   suite "Gif":
     var buffer_arena: array[1024*1024, byte]

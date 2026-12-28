@@ -193,7 +193,7 @@ function appendMarker(
   }
 
   if (kind === MARKER_RING) {
-    // Keep whole ring as <circle>; only partial one becomes arc path.
+    // Keep whole ring as <circle>; only partial one becomes line of points.
     //   Marker that is not filling draws exactly as plain ring.
     if (fraction >= 1) {
       stageElement('circle', {
@@ -201,16 +201,9 @@ function appendMarker(
         fill: 'none', stroke: stroke, 'stroke-width': WIDTH_OVERLAY_LINE,
       });
     } else if (fraction > 0) {
-      // Sweep clockwise from twelve o'clock, measuring angle from top.
-      //   Sweep then reads way every other progress dial does; with y downward, SVG's
-      //   positive sweep direction (flag 1) is that same clockwise sense.
-      const [centre_x, centre_y] = pointAt(points, 0);
-      const turn = fraction * 2 * Math.PI;
-      const end_x = centre_x + radius * Math.sin(turn), end_y = centre_y - radius * Math.cos(turn);
-      stageElement('path', {
-        d: 'M ' + centre_x + ',' + (centre_y - radius) +
-           ' A ' + radius + ',' + radius + ' 0 ' + (fraction > 0.5 ? 1 : 0) + ',1 ' +
-           end_x + ',' + end_y,
+      // Ring that fills is line of points, which window strokes too: browser rounds arc of its own.
+      stageElement('polyline', {
+        points: points.slice(1).map((p) => p[0] + ',' + p[1]).join(' '),
         fill: 'none', stroke: stroke, 'stroke-width': WIDTH_OVERLAY_LINE,
       });
     }
@@ -276,8 +269,8 @@ function refreshOverlay(cursor: PointLocal | null) {
   //   Drawn at selected weight it is about to become, and skipped for object already
   //   selected, whose finished marker is on screen already.
   // Swell filled marker clear of finger doing filling.
-  //   `nimBeginHold` is called from touch branch of `pointerdown` and from nowhere
-  //   else, so hold in progress on this build is finger's by construction.
+  //   `fingers.press` alone begins hold, so hold in progress on this build is finger's by
+  //   construction.
   //   Flag is passed rather than inferred inside marker.nim, which cannot see what kind
   //   of pointer is on glass.
   // Draw even once handle is selected, unlike every other overlay rule here.
