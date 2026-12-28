@@ -109,25 +109,25 @@ func initClock*(marks: openArray[Mark]; excess_most = EXCESS_MOST): Option[Clock
   if worst <= MISS_MOST: some(clock) else: none(Clock)
 
 
-func quickest*(arrivals: openArray[Mark]): seq[Mark] =
+func quickest*(arrivals: openArray[Mark]; excess_most = EXCESS_MOST): seq[Mark] =
   ## Find two arrivals that waited least on their way, which pin clock of device that sends.
   ##   Way by radio only ever adds time, so no arrival comes before line that clock follows.
-  ##     Of all such lines, one lies nearest to arrivals as whole.
-  ##     It is edge of hull below them that stands over their middle, and its ends are given.
+  ##     Such lines are edges of hull below arrivals, and longest one pins rate best.
+  ##   Edge that no crystal can follow is none of clock, but of packets that waited in heap.
+  ##     Device that was away sends them all at once, so their waits fall as fast as time goes.
+  ##     Where no edge is left, arrival that waited least stands alone, and pins start alone.
   ##   Arrivals come in order of ticks. One alone is its own answer.
   ##   Cost: least wait of all stays in clock, since nothing here tells it from late clock.
   ##     Sound that both heard tells it (`Mark`).
+  ##   Rejected: edge that stands over middle of ticks, which lies in heap where that is long.
   if arrivals.len < 2: return @arrivals
   let first = arrivals[0]
   func along(mark: Mark): float = (mark.device - first.device).toSeconds
   func wait(mark: Mark): float = (mark.session - first.session).toSeconds - mark.along
 
   # Lay hull below arrivals, dropping each one that stands over line between its neighbours.
-  var
-    hull: seq[Mark]
-    middle = 0.0
+  var hull: seq[Mark]
   for mark in arrivals:
-    middle += mark.along / float(arrivals.len)
     while hull.len >= 2:
       let
         (a, b) = (hull[^2], hull[^1])
@@ -140,10 +140,17 @@ func quickest*(arrivals: openArray[Mark]): seq[Mark] =
       continue
     hull.add mark
 
-  # Take edge that middle of ticks falls on.
+  # Take longest edge that crystal can follow, or arrival that waited least.
+  var long = 0.0
   for i in 1..<hull.len:
-    if hull[i].along >= middle: return @[hull[i-1], hull[i]]
-  hull
+    let (a, b) = (hull[i-1], hull[i])
+    if abs(b.wait - a.wait) > excess_most * (b.along - a.along): continue
+    if b.along - a.along > long: (long, result) = (b.along - a.along, @[a, b])
+  if result.len > 0: return
+  var quick = hull[0]
+  for mark in hull:
+    if mark.wait < quick.wait: quick = mark
+  result = @[quick]
 
 
 func drift*(clock: Clock): float = clock.excess
