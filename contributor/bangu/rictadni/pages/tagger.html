@@ -29,6 +29,12 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>@STYLE@</style>
 <style>
+/* Path of page over its name, as `koch name-pages` prints it; both fit in height bar has anyway.
+   Padding lets finger hit link from edge of page on; under link, it would leave its box. */
+.bar nav { color: var(--muted); font: 11px/1.3 var(--sans); white-space: nowrap; }
+.bar nav a { padding-top: 5px; color: inherit; }
+.bar nav a:focus-visible { padding-top: 0; outline-offset: 0; }  /* Else window cuts ring. */
+
 /* Text in front, and card of word chosen beside it. */
 .work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
   gap: 40px; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px
@@ -225,8 +231,12 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 
 <div class="page" lang="en">
   <header class="bar">
-    <h1 class="brand"><span lang="jbo" translate="no">rictadni</span> <span class="hidden-text"
-      data-word="BarAbout"></span></h1>
+    <div>
+      <nav translate="no"><a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+        lang="en">Delegations</a><span aria-hidden="true"> › </span>Bangu</nav>
+      <h1 class="brand"><span lang="jbo" translate="no">rictadni</span> <span class="hidden-text"
+        data-word="BarAbout"></span></h1>
+    </div>
     <div class="tools">
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
       <button type="button" class="find" id="menu-open" aria-haspopup="dialog"
@@ -340,9 +350,6 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
             href="https://creativecommons.org/licenses/by-sa/4.0/" translate="no">CC BY-SA
             4.0</a></p>
           <div id="note-works"></div>
-          <p class="credit"><span data-word="NoteHome"></span> <a
-            href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c" translate="no">Delegations</a>
-          </p>
         </details>
       </div>
     </div>
