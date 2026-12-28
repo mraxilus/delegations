@@ -5549,6 +5549,17 @@ proc refitted(flow: Flow) =
   flow.namedAnew
 
 
+proc firstSeen(nodes: seq[JsObject]): int =
+  ## le pamoi dacti pe `nodes` poi le cnita be ke'a cu zvati le se viska .a le romoi dacti
+  ##   .i `nodes` cu porsi ta'i le stuzi be ro dacti ne'i le papri
+  ##   .i ri tcidu le stuzi be no pagbu pe pa darno girzu va'o lo nu ri sisku le girzu pu le pagbu
+  var (a, b) = (0, nodes.high)
+  while a < b:
+    let middle = (a + b) div 2
+    if nodes[middle].rect.bottom.to(float) > 0: b = middle else: a = middle + 1
+  a
+
+
 proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
   ## pixra ro ju'agri pe `views` ne'i `host` gi'e jitro lo nu le prenu cu cuxna
   ##   .i le papri cu pixra ro pagbu poi jibni le se viska po'o to `#1277` toi
@@ -5578,6 +5589,7 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
   #   .i ji'a le pamoi pagbu poi se viska cu ralte le stuzi be vo'a
   #   .i ki'u bo ro pagbu poi mintu le selci'a be ri cu cenba le ni clani ca pa pixra
   #   .i se ki'u bo da'i ro stuzi poi se kancu le krasi be le selci'a cu srera
+  #   .i pa pagbu poi na pu se pixra cu ka'e go'i ji'a ba lo nu le prenu cu muvdu le papri
   var
     is_guessed = newSeq[bool](slots.len)
     seen = none((int, float))  # le krasi be le pamoi pagbu poi se viska ku'o .e le gapru be ri
@@ -5589,10 +5601,13 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
         if not view.is_loaded[u]:
           heights.heightSet(text, view.heights[u])
           continue
-        let place = view.elements[u].rect
-        heights.heightSet(text, place.height.to(float))
-        if is_same and seen.isNone and place.bottom.to(float) > 0:
-          seen = some((view.s + view.units[u].s, place.top.to(float)))
+        heights.heightSet(text, view.elements[u].rect.height.to(float))
+    if is_same and kept.chunks.len > 0:
+      let
+        units = kept.chunks[kept.chunks.firstSeen].childrenOf
+        element = units[units.firstSeen]
+        (view, u) = (element.viewOf, element.unitOf)
+      seen = some((view.s + view.units[u].s, element.rect.top.to(float)))
   for k, slot in slots:
     let
       (view, u) = slot
@@ -6837,21 +6852,15 @@ proc viewFilled(flow: Flow, line: Option[Line]) =
   ##   .i pa pagbu poi pa cnino pixra cu galfi le ni clani be ke'a cu ka'e muvdu pa drata fi le se
   ##       viska
   ##   .i se ki'u bo ti rapli gi'e fanmo va'o lo nu ro pagbu poi se viska cu se pixra
-  ##   .i pa darno girzu cu ka'e se viska va'o lo nu le prenu cu muvdu le papri ca lo nu cuxna
-  ##   .i ki'u bo le samtci cu cusku lo nu ri jibni ba lo nu pixra le papri po'o
   let height = heightView()
-  func isSeen(place: JsObject): bool =
-    place.bottom.to(float) > 0 and place.top.to(float) < height
   while true:
     var slots: seq[Slot]
     for c, chunk in flow.chunks:
-      if not flow.is_chunk_near[c]:
-        if not chunk.rect.isSeen: continue
-        flow.is_chunk_near[c] = true
-        chunk.farSet(false)
+      if not flow.is_chunk_near[c]: continue
       for (view, u) in chunk.slotsChunk:
-        if not view.is_loaded[u] and view.isPlain(u) and view.elements[u].rect.isSeen:
-          slots.add (view, u)
+        if view.is_loaded[u] or not view.isPlain(u): continue
+        let r = view.elements[u].rect
+        if r.bottom.to(float) > 0 and r.top.to(float) < height: slots.add (view, u)
     if slots.len == 0: return
     for (view, u) in slots: view.loaded(u)
     flow.shownUnits(slots)
@@ -7647,13 +7656,6 @@ proc viewShown(): Slice[int] =
   # le pamoi girzu .e le pamoi pagbu poi le cnita be ke'a cu zvati le se viska
   #   .i le papri cu sisku le girzu pu le pagbu to `WORDS_CHUNK` toi
   #   .i ki'u bo ri tcidu le stuzi be no pagbu pe pa darno girzu
-  proc first(nodes: seq[JsObject]): int =
-    ## le pamoi dacti pe `nodes` poi le cnita be ke'a cu zvati le se viska .a le romoi dacti
-    var (a, b) = (0, nodes.high)
-    while a < b:
-      let middle = (a + b) div 2
-      if nodes[middle].rect.bottom.to(float) > 0: b = middle else: a = middle + 1
-    a
   proc last(nodes: seq[JsObject], low: int): int =
     ## le romoi dacti pe `nodes` poi le gapru be ke'a cu zvati le se viska .a le dacti `low`
     var (a, b) = (low, nodes.high)
@@ -7662,9 +7664,9 @@ proc viewShown(): Slice[int] =
       if nodes[middle].rect.top.to(float) < height: a = middle else: b = middle - 1
     a
   let
-    c = flow.chunks.first
+    c = flow.chunks.firstSeen
     units = flow.chunks[c].childrenOf
-    u = units.first
+    u = units.firstSeen
     c_last = flow.chunks.last(c)
     units_last = if c_last == c: units else: flow.chunks[c_last].childrenOf
     opened = units[u].openingUnit
