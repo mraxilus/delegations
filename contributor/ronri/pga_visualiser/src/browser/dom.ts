@@ -28,6 +28,17 @@ function elementIfPresent<T extends Element = HTMLElement>(id: string): T | null
 }
 
 
+/** Write text of element that holds text alone, and leave run of typing whole.
+ *    Chromium ends run once any node of page is added or dropped, so undo would then take back one
+ *      letter each time. Letters of node that stands can change.
+ */
+function rewriteText(element: HTMLElement, text: string): void {
+  const held = element.firstChild;
+  if (held instanceof Text) held.data = text;
+  else element.textContent = text;
+}
+
+
 /** Hold namespace Claude's artifact host gives page, i.e. `window.claude`, or `undefined` off host.
  *    Host defines it before any script of page runs, and copy opened from file has none.
  *      `claude.d.ts` of host's runtime contract 0.2.58 says both.

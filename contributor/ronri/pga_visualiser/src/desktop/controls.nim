@@ -16,7 +16,7 @@
 import std/[hashes, math, options]
 
 import ../pga_visualiser/[interaction, look, mesh, picking, wording]
-import ./[gui, speech]
+import ./[gui, speech, typing]
 
 
 
@@ -551,6 +551,78 @@ proc isLetterTaken(text: cstring; length, start, finish, letter: cint): cint {.
   for i in 0..<start: left.add text[i]
   for i in finish..<length: right.add text[i]
   cint(isLetterTaken(left, right, char(letter)))
+
+
+var STEPS_FIELDS = Steps()
+  ## Hold what was typed into fields, for undo; mutable, since each key adds to it.
+  ##   Global, as fields that shim lays out are: undo in one can give keyboard to another.
+
+const IS_WINDOWS = defined(windows)  ## Tell whether words end as browser ends them on Windows.
+
+template toLetters(text: cstring): untyped = text.toOpenArray(0, text.len - 1)
+  ## Read text of shim in place.
+
+proc typedNote(
+  field: uint32; before: cstring; start_before, caret_before: cint; text: cstring;
+  start, caret, edit: cint;
+) {.cdecl, exportc: "typedNote".} =
+  ## Keep one change of text for undo; see `typing.note`.
+  STEPS_FIELDS.note(
+    field, before.toLetters.toTyped(start_before, caret_before),
+    text.toLetters.toTyped(start, caret), Edit(edit),
+  )
+
+proc typedClose() {.cdecl, exportc: "typedClose".} = STEPS_FIELDS.close()
+  ## Give shim end of run of letters.
+
+proc typedMeet(field: uint32, text: cstring) {.cdecl, exportc: "typedMeet".} =
+  ## Forget steps of field that program wrote to since.
+  ##   Cost: while steps are kept, each field laid out reads 100 of them each frame at most.
+  if STEPS_FIELDS.isHolding: STEPS_FIELDS.meet(field, text.toLetters)
+
+proc typedSift() {.cdecl, exportc: "typedSift".} =
+  ## Forget steps of each field that is laid out no longer, as those of form that was shut.
+  if not STEPS_FIELDS.isHolding: return
+  for field in STEPS_FIELDS.fields:
+    if not gui.isFieldLaid(field):
+      STEPS_FIELDS.drop(field)
+      return  # One for each frame, since walk stands on what this drops from.
+
+proc give(typed: Typed; text: cstring; start, caret: var cint) =
+  ## Write text of field and its marks where shim keeps them; it holds as many bytes.
+  copyMem(text, unsafeAddr typed.text[0], typed.len + 1)
+  (start, caret) = (cint(typed.start), cint(typed.caret))
+
+proc typedStrike(
+  field: uint32; text: cstring; start, caret: var cint; stroke, is_marking: cint
+): cint {.cdecl, exportc: "typedStrike".} =
+  ## Answer key of field, keeping what it erases for undo; tell whether it changed text.
+  let
+    before = text.toLetters.toTyped(start, caret)
+    after = before.struck(Stroke(stroke), is_marking != 0, IS_WINDOWS)
+    edit = Stroke(stroke).toEdit
+    is_changed = after.text != before.text
+  if is_changed: STEPS_FIELDS.note(field, before, after, edit.get)
+  elif edit.isNone: STEPS_FIELDS.close()
+  after.give(text, start, caret)
+  cint(is_changed)
+
+proc typedStep(
+  is_back: cint; field: var uint32; text: cstring; start, caret: var cint
+): cint {.cdecl, exportc: "typedStep".} =
+  ## Undo one step of typed text, or redo it; tell whether there was one.
+  let step = if is_back != 0: STEPS_FIELDS.stepBack else: STEPS_FIELDS.stepOn
+  if step.isNone: return 0
+  field = step.get[0]
+  step.get[1].give(text, start, caret)
+  1
+
+proc typedPiece(
+  text: cstring; place, is_pressed: cint; first, last: var cint
+) {.cdecl, exportc: "typedPiece".} =
+  ## Give shim word under pointer; on Windows, press takes blanks behind it too.
+  let (start, finish) = text.toLetters.pieceAround(place, IS_WINDOWS and is_pressed != 0)
+  (first, last) = (cint(start), cint(finish))
 
 
 proc editNumber*(

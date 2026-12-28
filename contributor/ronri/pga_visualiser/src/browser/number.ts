@@ -25,7 +25,12 @@ function followNumber(
   field: HTMLInputElement, held: () => number, take: (number: number) => void, is_live: boolean,
 ): void {
   let entered = NaN, text = '';
-  const enter = () => { entered = held(); text = field.value; };
+  // Undo writes field before it hands it keyboard, so text of another number is what it brings.
+  const enter = () => {
+    entered = held();
+    const is_standing = nimIsTextStanding(parseFloat(field.value), entered);
+    text = is_standing ? field.value : nimFormatNumber(entered);
+  };
   const says = () => field.value !== text && !Number.isNaN(parseFloat(field.value));
   const read = () => says() ? parseFloat(field.value) : entered;
   const isDragged = () => held_number !== null && held_number.field === field;

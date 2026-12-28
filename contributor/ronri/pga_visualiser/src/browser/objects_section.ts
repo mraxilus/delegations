@@ -9,6 +9,22 @@
 /* coefficients -- mirrors panel.layoutObjects / layoutObject exactly.      */
 /* ---------------------------------------------------------------------- */
 
+/** Refuse letters that name has no room for, as field of window does.
+ *    Name holds bytes (`scene.LABEL_MAX`), which `maxLength` cannot count.
+ *    Cost: letters that input method composes come unasked, and name marks its cut with `…`.
+ */
+function boundName(field: HTMLInputElement): void {
+  field.addEventListener('beforeinput', (event) => {
+    const given = event.data ?? '';
+    const from = field.selectionStart ?? 0, until = field.selectionEnd ?? 0;
+    const fitting = nimLetterFitting(field.value.slice(0, from) + field.value.slice(until), given);
+    if (event.isComposing || fitting === given) return;
+    event.preventDefault();
+    // Give rest to browser as typing, since value that script writes would drop its undo.
+    if (fitting !== '') document.execCommand('insertText', false, fitting);
+  });
+}
+
 const list_objects = elementById('objects-list');
 const count_objects = elementById('objects-count');
 
@@ -363,6 +379,7 @@ if (heading_objects !== null) {
   if (typeof ResizeObserver === 'function') new ResizeObserver(pinSearch).observe(heading_objects);
 }
 
+boundName(field_search); // Search finds names, so it takes as much as name does.
 const button_clear_search = elementById<HTMLButtonElement>('objects-search-clear');
 field_search.addEventListener('input', () => {
   button_clear_search.hidden = field_search.value === '';
@@ -775,10 +792,14 @@ function buildObjectRow(handle: number | null) {
     input_label.type = 'text';
     input_label.ariaLabel = nimWording(Wording.NameRowLabel);
     input_label.value = labelOf();
-    input_label.maxLength = 39;
+    // Name is no prose, so browser marks, completes and capitalises none of it, as window does not.
+    input_label.spellcheck = false;
+    input_label.autocomplete = 'off';
+    input_label.autocapitalize = 'off';
+    boundName(input_label);
     input_label.addEventListener('input', () => {
       openSession().label = input_label.value;
-      label.textContent = input_label.value;
+      rewriteText(label, input_label.value);
       nameRow();
     });
     field_label.appendChild(input_label);
@@ -865,7 +886,7 @@ function buildObjectRow(handle: number | null) {
       followNumber(input, () => openSession().coefficients[b] ?? 0, (typed) => {
         openSession().coefficients[b] = typed;
         nimSetPreviewStaged(openSession().coefficients, openSession().radius);
-        line_coefficient.textContent = describeStaged();
+        rewriteText(line_coefficient, describeStaged());
       }, true);
     });
     box_edit.appendChild(grid);

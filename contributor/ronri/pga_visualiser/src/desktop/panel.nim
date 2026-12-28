@@ -82,6 +82,7 @@ const
   CELLS_LINE_MOST = 5  ## Break grade of more elements than this into lines of three.
   CELLS_LINE_BROKEN = 3
   PAD_ROW = 9.0  ## Leave this much over and under row of object.
+  PAD_SEARCH_END = 26.0  ## Keep text of search clear of button at its end, as style sheet does.
   GAP_ROW = 8.0  ## Leave this much between controls of row.
   LEFT_ROW_LINE = 23.0  ## Start coefficients and form of row here, under its name.
   GAP_ROW_LINE = 3.0
@@ -865,10 +866,10 @@ proc layoutRow(
   gui.idPush(if is_pending: cint(OBJECTS_MAX) else: cint(handle.get))
   defer: gui.idPop()
 
-  let
   let is_open = is_pending or (panel.session.isSome and panel.session.get.handle == handle)
   var label_staged: Label  # Name as it is typed, shown as it will be saved.
   if is_open: toChars(panel.session.get.label.toText.tidied, label_staged)
+  let
     # Bind ink first: `colour` lends, and C++ backend cannot lend from converted temporary.
     ink = if is_open: Ink(panel.session.get.index_ink) else: scene.inkAt(handle.get)
     row = ObjectRow(
@@ -1135,7 +1136,8 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     panel.is_search_focus_wanted = true  # Reader types next search at once.
   let is_edited = Control.Field.editText(
     "##search", column.x, top, width_field, panel.search, words(SayListSearch),
-    words(NameListSearch), width_clear, words(TipListSearch),
+    words(NameListSearch), PAD_SEARCH_END - LUT_LOOK_BY_CONTROL[Control.Field].pad_x,
+    words(TipListSearch),
   )
   result = is_edited or clear.is_pressed
   if panel.search[0] != '\0':

@@ -21,6 +21,7 @@ import std/[options, os, strutils]
 
 import ../pga_visualiser/[look, mesh]
 import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
+from ./typing import BYTES_TYPED
 
 
 
@@ -41,6 +42,9 @@ const
 #   Compiler flag rather than edit to checkout's `imconfig.h`.
 #     Checkout is build-time dependency never committed, so edit would not survive reclone.
 {.passC: "-DIMGUI_USE_WCHAR32".}
+
+# Give shim room for text of field that rules of typing take, from their one home.
+{.passC: "-DBYTES_TYPED=" & $BYTES_TYPED.}
 
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
 {.compile: PATH_IMGUI_ROOTED & "/imgui.cpp".}
@@ -420,6 +424,9 @@ proc fieldNumber*(
 ): cint {.importc: "guiFieldNumber", sideEffect.}
   ## Edit number in place, by drag or by typing; `controls.editNumber` reads bits of answer.
   ##   Nim's `float` is C's `double` on every target this binds.
+
+proc isFieldLaid*(id: uint32): bool {.importc: "guiIsFieldLaid", sideEffect.}
+  ## Tell whether field that takes text was laid out this frame.
 
 proc caretLaid*(origin, until: var cint) {.importc: "guiCaretLaid", sideEffect.}
   ## Tell which bytes of field laid out last are marked; -1 where nobody types into it.

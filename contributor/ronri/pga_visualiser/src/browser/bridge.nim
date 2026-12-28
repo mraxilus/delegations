@@ -726,6 +726,13 @@ proc nimDefaultLabel(): cstring {.exportc.} = cstring(&"m{SCENE_PAGE.len}")
   ## Report label freshly composed object starts out carrying.
   ##   For pre-filling edit session.
 
+proc nimLetterFitting(kept, given: cstring): cstring {.exportc.} =
+  ## Give as much of `given` as field of name takes beside what it keeps, in whole letters.
+  ##   Name holds bytes, so sign of three takes room of three, in field of window too.
+  let (text, room) = ($given, LABEL_MAX - 1 - len($kept))
+  cstring(text[0..<text.lengthFitting(room)])
+
+
 proc nimDefaultInk(): cint {.exportc.} = cint(SCENE_PAGE.inkNext)
   ## Report palette index freshly composed object starts out carrying.
   ##   Cycled as every construction path cycles it.

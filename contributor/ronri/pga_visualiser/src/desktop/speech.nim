@@ -562,7 +562,9 @@ proc say*(
 ) =
   ## Say what control in box is, to whatever hears it.
   ##   Call beside press of control and before its words are drawn, so they are taken for its own.
+  ##   Words beside it name control that has no name, as in browser: object can be left without one.
   if not isHeard(): return
+  let (name, told) = if name[0] == '\0': (told, name) else: (name, told)
   if gui.isKept() and spoken != Spoken.Entry:
     var states: seq[string]
     for state in State:
