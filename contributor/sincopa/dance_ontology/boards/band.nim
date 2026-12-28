@@ -18,6 +18,7 @@
 {.experimental: "strictFuncs".}
 
 import ./gathering
+import ../capture/bands
 
 
 # Take driver of motion chip, microphone, radio and system of board from Arduino.
@@ -155,19 +156,12 @@ proc poll() {.importcpp: "BLE.poll()".}
 
 
 const
-  NAME_SERVICE = "7a1c0001-5d2e-4b0f-9a57-0d64616e6365"  ## Name service of band, at random.
-  NAME_PACKETS = "7a1c0002-5d2e-4b0f-9a57-0d64616e6365"  ## Name what carries packets.
-  NAME_LIMB = "7a1c0003-5d2e-4b0f-9a57-0d64616e6365"  ## Name what recorder writes limb to.
   KEPT = 400  ## Keep so many packets: 30 seconds.
   HERTZ_SOUND = 16_000  ## Take so many samples of sound each second.
   SAMPLES = HERTZ_SOUND div 100  ## Take hundredth of second at once.
   CLOCK_WIRE = 400_000  ## Run wire to chip so fast: reading then takes some 0.4 ms of 5.
   STACK = 4096  ## Give thread of chip so many bytes.
   READY = 1'u32  ## Mark new reading of chip.
-  COLOURS: array[5, array[3, cint]] = [
-    [40.cint, 40, 40], [0.cint, 0, 255], [0.cint, 160, 255], [255.cint, 0, 0], [255.cint, 110, 0]]
-    ## Set red, green and blue so: no limb yet, then wrists of lead and of follow, left first.
-    ##   Lead is cold and follow warm, as in each picture of this project.
 
 
 type Chip = object of Driver  ## Define motion chip of board, set to its full ranges.
@@ -263,10 +257,12 @@ proc fetchReadings() {.cdecl.} =
 
 #[ Radio ]#
 
-proc shine(limb: int, is_on: bool) =
+proc shine(limb: Limb, is_on: bool) =
   ## Set light to colour of limb, or to dark; light is on where its pin is low.
-  for i, pin in [LIGHT_RED, LIGHT_GREEN, LIGHT_BLUE]:
-    pin.shine(if is_on: 255 - COLOURS[limb][i] else: 255)
+  let light = if is_on: LUT_LIGHT_BY_LIMB[limb] else: (0'u8, 0'u8, 0'u8)
+  LIGHT_RED.shine 255 - cint(light.red)
+  LIGHT_GREEN.shine 255 - cint(light.green)
+  LIGHT_BLUE.shine 255 - cint(light.blue)
 
 
 proc nameBand() =
@@ -285,7 +281,7 @@ proc setup() {.exportc.} =
   ## Start chip, microphone and radio, as board wakes.
   NimMain()
   for pin in [LIGHT_RED, LIGHT_GREEN, LIGHT_BLUE]: pin.pinOut
-  shine(0, is_on = true)
+  shine(Limb.None, is_on = true)
   let is_chip = CHIP_BOARD.begin() != 0
   WIRE_INSIDE.setClock CLOCK_WIRE
   hearWith(noteSound)
@@ -313,13 +309,13 @@ proc setup() {.exportc.} =
 proc loop() {.exportc.} =
   ## Send packets while somebody listens, and show how band stands.
   var
-    limb {.global.} = 0
-    shown {.global.} = (0, true)
+    limb {.global.} = Limb.None
+    shown {.global.} = (Limb.None, true)
     waiting {.global.}: Bytes  # Hold packet that radio did not take yet.
   poll()
   if LIMB_BAND.isWritten:
-    limb = int(LIMB_BAND.value[])
-    if limb notin 1..COLOURS.high: limb = 0
+    let told = LIMB_BAND.value[]
+    limb = if told <= uint8(ord(Limb.high)): Limb(told) else: Limb.None
   let light = (limb, isLinked() or (millis() div 500) mod 2 == 0)
   if light != shown:
     shown = light
