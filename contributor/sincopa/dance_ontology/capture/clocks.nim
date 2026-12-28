@@ -13,6 +13,7 @@
 ##     Claps close together pin no rate, since frame of film is large beside time between them.
 ##       So rate that no crystal has is taken as miss of marks, and start stands alone.
 ##       Marks that miss by more than `MISS_MOST` then contradict each other, and give no clock.
+##   Radio gives such moments too, each of them late by its own wait (`quickest`).
 ##   Rate is kept as its excess over one, since it is millionths.
 ##     Whole rate would lose digits of moment in 64-bit float after some hours.
 
@@ -106,6 +107,43 @@ func initClock*(marks: openArray[Mark]; excess_most = EXCESS_MOST): Option[Clock
     clock.excess = together / alone
     return some(clock)
   if worst <= MISS_MOST: some(clock) else: none(Clock)
+
+
+func quickest*(arrivals: openArray[Mark]): seq[Mark] =
+  ## Find two arrivals that waited least on their way, which pin clock of device that sends.
+  ##   Way by radio only ever adds time, so no arrival comes before line that clock follows.
+  ##     Of all such lines, one lies nearest to arrivals as whole.
+  ##     It is edge of hull below them that stands over their middle, and its ends are given.
+  ##   Arrivals come in order of ticks. One alone is its own answer.
+  ##   Cost: least wait of all stays in clock, since nothing here tells it from late clock.
+  ##     Sound that both heard tells it (`Mark`).
+  if arrivals.len < 2: return @arrivals
+  let first = arrivals[0]
+  func along(mark: Mark): float = (mark.device - first.device).toSeconds
+  func wait(mark: Mark): float = (mark.session - first.session).toSeconds - mark.along
+
+  # Lay hull below arrivals, dropping each one that stands over line between its neighbours.
+  var
+    hull: seq[Mark]
+    middle = 0.0
+  for mark in arrivals:
+    middle += mark.along / float(arrivals.len)
+    while hull.len >= 2:
+      let
+        (a, b) = (hull[^2], hull[^1])
+        turn = (b.along - a.along) * (mark.wait - a.wait) -
+          (mark.along - a.along) * (b.wait - a.wait)
+      if turn > 0.0: break
+      discard hull.pop
+    if hull.len == 1 and hull[0].along == mark.along:
+      if mark.wait < hull[0].wait: hull[0] = mark
+      continue
+    hull.add mark
+
+  # Take edge that middle of ticks falls on.
+  for i in 1..<hull.len:
+    if hull[i].along >= middle: return @[hull[i-1], hull[i]]
+  hull
 
 
 func drift*(clock: Clock): float = clock.excess
