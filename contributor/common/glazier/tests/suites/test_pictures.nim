@@ -201,28 +201,33 @@ suite "Internal: Refusal":
     withFolder folder:
       let path = folder / "picture.png"
       for (width, height) in [(0, 1), (1, 0), (-1, 1), (-1, -1)]:
-        expect AssertionDefect: discard writePng(path, width, height, [0'u32])
-        expect AssertionDefect: discard writePng(path, width, height, newSeq[uint32]())
+        for pixels in [newSeq[uint32](), @[0'u32]]:
+          expectStop "got `" & $width & "` by `" & $height & "`":
+            discard writePng(path, width, height, pixels)
 
       # Name more pixels than any stand there: writer refuses them before it reads one.
       var pixel: uint32
       let pixels = cast[ptr UncheckedArray[uint32]](addr pixel)
       for (width, height) in [(1, SIDE_MOST + 1), (SIDE_MOST + 1, 1)]:
-        expect AssertionDefect:
+        expectStop "got `" & $width & "` by `" & $height & "`":
           discard writePng(path, width, height, pixels.toOpenArray(0, SIDE_MOST))
 
       # Offer wrong counts, and that of picture whose alpha stands in byte of its own.
       for count in [0, 1, 11, 13, 16, 24]:
-        expect AssertionDefect: discard writePng(path, 2, 2, newSeq[uint8](count))
+        expectStop "`12` of `uint8`; got `" & $count & "`":
+          discard writePng(path, 2, 2, newSeq[uint8](count))
       for count in [0, 1, 3, 5, 12]:
-        expect AssertionDefect: discard writePng(path, 2, 2, newSeq[uint32](count))
+        expectStop "`4` of `uint32`; got `" & $count & "`":
+          discard writePng(path, 2, 2, newSeq[uint32](count))
 
       # Offer none for picture whose count is 2^32, which number of 32 bits holds as 0.
-      expect AssertionDefect: discard writePng(path, 65536, 65536, newSeq[uint32]())
+      expectStop "`4294967296` of `uint32`; got `0`":
+        discard writePng(path, 65536, 65536, newSeq[uint32]())
       check not fileExists(path)
 
 
   test "a path with a zero byte stops the program, where the system would cut it there":
     withFolder folder:
-      expect AssertionDefect: discard writePng(folder / "cut.png\0tail", 1, 1, [0'u32])
+      expectStop "no zero byte":
+        discard writePng(folder / "cut.png\0tail", 1, 1, [0'u32])
       check not fileExists(folder / "cut.png")

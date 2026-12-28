@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, oserrors, random, sequtils, tempfiles]
+import std/[os, oserrors, random, sequtils, strutils, tempfiles, unittest]
 
 
 {.passL: "-lz".}
@@ -133,6 +133,20 @@ proc numbers*(pixels: seq[Rgb]): seq[uint32] =
   pixels.mapIt(
     uint32(it.red) or uint32(it.green) shl 8 or uint32(it.blue) shl 16 or uint32(rand(255)) shl 24
   )
+
+
+func holds*(message, words: string): bool = words in message
+  ## Tell whether message holds those words.
+
+
+template expectStop*(words: string, body: untyped) =
+  ## Fail test unless body stops program with message that holds those words.
+  ##   Check stands here, since `check` in routine fails program and still calls its test good.
+  block:
+    var message = ""
+    try: body
+    except AssertionDefect as defect: message = defect.msg
+    check message.holds(words)
 
 
 template withFolder*(folder, body: untyped) =

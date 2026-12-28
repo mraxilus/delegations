@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, oserrors, random, sequtils, strutils, times, unittest]
+import std/[options, os, oserrors, random, sequtils, times, unittest]
 
 import ../../src/glazier/films
 from ../../src/glazier/pictures import writePng
@@ -352,22 +352,29 @@ suite "Internal: Refusal":
     withFolder folder:
       let path = folder / "film.png"
       for (width, height) in [(0, 1), (1, 0), (-1, 1), (1, SIDE_MOST + 1), (SIDE_MOST + 1, 1)]:
-        expect AssertionDefect: discard initFilm(path, width, height).finish
-      expect AssertionDefect: discard initFilm(folder / "cut.png\0tail", 1, 1).finish
+        expectStop "got `" & $width & "` by `" & $height & "`":
+          discard initFilm(path, width, height).finish
+      expectStop "no zero byte":
+        discard initFilm(folder / "cut.png\0tail", 1, 1).finish
       check toSeq(walkDir(folder)).len == 0
 
       proc refuse() =
         ## Offer frames that do not fit, then one that does, which film then holds alone.
         var film = initFilm(path, 2, 2)
         for count in [0, 2, 3, 5, 12]:
-          expect AssertionDefect: film.add(newSeq[uint32](count), HOLD)
+          expectStop "`4` of `uint32`; got `" & $count & "`":
+            film.add(newSeq[uint32](count), HOLD)
         for count in [0, 4, 11, 13, 16]:
-          expect AssertionDefect: film.add(newSeq[uint8](count), HOLD)
-        for microseconds in [-1000, 0, 10_499, 65_535_500]:
-          expect AssertionDefect:
-            film.add(newSeq[uint32](4), initDuration(microseconds = microseconds))
-        for days in [-300_000_000, 300_000_000]:  # Its microseconds fit no number.
-          expect AssertionDefect: film.add(newSeq[uint32](4), initDuration(days = days))
+          expectStop "`12` of `uint8`; got `" & $count & "`":
+            film.add(newSeq[uint8](count), HOLD)
+        for hold in [
+          initDuration(milliseconds = -1), initDuration(), initDuration(microseconds = 10_499),
+          initDuration(microseconds = 65_535_500),
+          initDuration(days = -300_000_000), initDuration(days = 300_000_000),
+            # Microseconds of last two fit no number.
+        ]:
+          expectStop "`11 .. 65535` ms; got `" & $hold & "`":
+            film.add(newSeq[uint32](4), hold)
         film.add(newSeq[uint32](4), HOLD)
         check film.finish.isNone
       refuse()
@@ -379,7 +386,8 @@ suite "Internal: Refusal":
       let path = folder / "film.png"
       when defined(linux):
         let files_before = filesOpen()
-      expect AssertionDefect: discard initFilm(path, 1, 1).finish
+      expectStop "one frame or more":
+        discard initFilm(path, 1, 1).finish
       when defined(linux): check filesOpen() == files_before
 
 
@@ -390,14 +398,10 @@ suite "Internal: Refusal":
         var film: Film
         for _ in 1..2:
           for count in [0, 1]:
-            try:
+            expectStop "begin it with `initFilm`":
               film.add(newSeq[uint32](count), HOLD)
-              check false
-            except AssertionDefect as defect: check "initFilm" in defect.msg
-          try:
+          expectStop "begin it with `initFilm`":
             discard film.move.finish
-            check false
-          except AssertionDefect as defect: check "initFilm" in defect.msg
           film = initFilm(folder / "film.png", 1, 1)
           film.add([0'u32], HOLD)
           check film.move.finish.isNone
