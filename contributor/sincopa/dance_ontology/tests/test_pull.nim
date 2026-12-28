@@ -40,7 +40,19 @@ const
   MIRROR_MOST = 1e-4  ## Let mirrored pull differ by this: sums are rounded in other order.
   NEAR = 0.35  ## Pull to places of field no further than this.
   SMALL = 0.03  ## Pull so little, where joint stands next to its end as often as not.
-  SHORT_SHARE = 0.65  ## Let half of small pulls fall short by no more than this share.
+  SHORT_SHARE: array[Kind.Hand..Kind.Foot, float] = [0.6, 0.62, 0.2]
+    ## Let half of small pulls fall short by no more than this share.
+    ##   Knee goes round hip alone, and so never straight up or down: 0.54 when set.
+  ASKED = 0.02  ## Ask head, chest, dancer and step for so little, in metres of `TURNS`.
+  ARRIVED_SHARE = 0.9  ## Expect half of those to go this share of way at least.
+  AGAINST_MOST = 0.02  ## Let limit push joint so far against way that is asked, as share of it.
+  STAYED: array[Kind, float] = [0.018, 0.018, 0.018, 0.018, 0.018, 0.002, 0.002, 0.002]
+    ## Let 9 of 10 pulls move arms that do not come along by no more than this, in metres.
+  TURN_ON = degToRad(12.0)  ## Let one call turn dancer on by no more than this.
+  STEP_ON = 0.13  ## Let one call move them by less than body is thick, in metres.
+  CROUCH = 0.15  ## Let couple down so far on their knees, in metres.
+  SIZES: array[Dancer, float] = [1.06, 0.95]  ## Make lead tall and follow short.
+  STANDS_SHARE = 0.99  ## Expect so many couples to stand once they are let go.
   STEP_PLACES = 7  ## Pull to every so many places of field.
   TAKEN_MISS = 0.03  ## Let pull end so far off open place, in metres.
   TAKEN_SHARE: array[Kind.Elbow..Kind.Hand, float] = [0.7, 0.98]
@@ -156,6 +168,7 @@ suite "Internal: Pulls":
       for station in PASSAGES.stations:
         let (was, arm, way) = (station.grabbed, Arm(random.rand(ord(Arm.high))), random.drawn)
         checkpoint &"{station.state.name}: `{kind}`, `{arm}`, `{way}`"
+        let crossed_was = was.figure.crossed(was.stoops) + SAME
         var posed = was
         for k in 1..2*STEPS_WAY:
           let share = 1.0 - abs(float(k) / STEPS_WAY - 1.0)
@@ -165,6 +178,7 @@ suite "Internal: Pulls":
           worst.missed = max(worst.missed, missed)
           worst.room = min(worst.room, posed.room)
           check sunk < SUNK_MOST and missed < MISSED_MOST and posed.room > ROOM_LEAST
+          check posed.figure.crossed(posed.stoops) < max(SUNK_MOST, crossed_was)
         backs[kind].add posed.apart(was)
     checkpoint &"deepest `{worst.sunk*1000:.2f}` mm, off `{worst.missed*1000:.2f}` mm, " &
       &"least room `{worst.room.radToDeg:.2f}` degrees"
@@ -217,7 +231,171 @@ suite "Internal: Pulls":
           near[kind].add distance(posed.joint(kind, arm), was.joint(kind, arm) + way)
     for kind in Kind.Hand..Kind.Foot:
       checkpoint &"half of `{kind}` came within `{near[kind].share(0.5)*100:.2f}` cm"
-      check near[kind].share(0.5) < SMALL * SHORT_SHARE
+      check near[kind].share(0.5) < SMALL * SHORT_SHARE[kind]
+
+
+  test "pull brings head, chest, dancer and step where it asks, and never other way":
+    var
+      desk: Desk
+      random = initRand(SEED)
+      arrived: array[Kind.Head..Kind.Step, seq[float]]
+    for station in PASSAGES.stations:
+      let was = station.grabbed
+      for arm in Arm:
+        let
+          who = arm.dancer
+          sign = if random.rand(1) == 0: -1.0 else: 1.0
+          way: Vector = (sign * ASKED, sign * ASKED, sign * ASKED)
+        for kind in Kind.Head..Kind.Step:
+          var posed = was
+          desk.pulled(posed, was, kind, arm, way)
+          let
+            (stoop, stoop_was) = (posed.stoops[who], was.stoops[who])
+            moved =
+              case kind
+              of Kind.Head: @[
+                stoop.nod - stoop_was.nod, stoop.tilt - stoop_was.tilt,
+                stoop.look - stoop_was.look]
+              of Kind.Chest: @[posed.pose[who.waist] - was.pose[who.waist]]
+              of Kind.Dancer: @[posed.turned[who] - was.turned[who]]
+              else: @[posed.pose[APART] - was.pose[APART], posed.pose[ASIDE] - was.pose[ASIDE]]
+            turn = if kind == Kind.Step: 1.0 else: TURNS[kind]
+          checkpoint &"{station.state.name}: `{kind}`, `{arm}`, `{sign}` gave `{moved}`"
+          var share = 0.0
+          for value in moved: share += value / (sign * ASKED * turn) / float(moved.len)
+          arrived[kind].add share
+    for kind in Kind.Head..Kind.Step:
+      checkpoint &"`{kind}`: half go `{arrived[kind].share(0.5):.3f}` of way, " &
+        &"one in twenty `{arrived[kind].share(0.05):.3f}`"
+      check arrived[kind].share(0.5) > ARRIVED_SHARE
+      check arrived[kind].share(0.05) > -AGAINST_MOST
+
+
+  test "pull leaves arms alone that do not come along":
+    var
+      desk: Desk
+      random = initRand(SEED)
+      stayed: array[Kind, seq[float]]
+    for kind in Kind:
+      for station in PASSAGES.stations:
+        let
+          was = station.grabbed
+          arm = Arm(random.rand(ord(Arm.high)))
+          link = was.figure.hold.link(arm)
+        var posed = was
+        desk.pulled(posed, was, kind, arm, random.drawn * (1.0 / STEPS_WAY))
+        var far = 0.0
+        for other in Arm:
+          let
+            held = was.figure.hold.link(other)
+            is_moved = other.dancer == arm.dancer or
+              (kind == Kind.Step and other.dancer == Dancer.Follow)
+            is_pulled = other == arm or (link.isSome and held == link)
+            is_along =
+              case kind
+              of Kind.Elbow, Kind.Hand: is_pulled
+              of Kind.Knee, Kind.Foot, Kind.Head: false
+              of Kind.Chest, Kind.Dancer, Kind.Step: held.isSome or is_moved
+          if is_along: continue
+          far = max(far, distance(posed.figure.elbow(other), was.figure.elbow(other)))
+          far = max(far, distance(posed.figure.wrist(other), was.figure.wrist(other)))
+        stayed[kind].add far
+    for kind in Kind:
+      checkpoint &"`{kind}` moves others by `{stayed[kind].share(0.5)*100:.2f}` and " &
+        &"`{stayed[kind].share(0.9)*100:.2f}` cm"
+      check stayed[kind].share(0.9) < STAYED[kind]
+
+
+  test "dancer goes on by little at each call, so nobody is put past what bars way":
+    var desk: Desk
+    for station in PASSAGES.stations:
+      let was = station.grabbed
+      checkpoint station.state.name
+      for by in [-TAU, TAU]:
+        var posed = was
+        desk.turn(posed, was, Dancer.Follow, by)
+        check abs(posed.turned[Dancer.Follow] - was.turned[Dancer.Follow]) < TURN_ON
+      for by in [(2.0, 0.0, 0.0), (0.0, -2.0, 0.0)]:
+        var posed = was
+        desk.step(posed, was, by)
+        check distance(posed.pose.foot(Dancer.Follow), was.pose.foot(Dancer.Follow)) < STEP_ON
+
+
+  test "target that is no number moves nobody":
+    var desk: Desk
+    let was = PASSAGES.stations[0].grabbed
+    for kind in Kind:
+      for value in [NaN, Inf, -Inf]:
+        for way in [(value, 0.0, 0.0), (value, value, value)]:
+          var posed = was
+          checkpoint &"`{kind}` toward `{way}`"
+          desk.pulled(posed, was, kind, Arm.LeadLeft, way)
+          check posed.pose == was.pose and posed.turned == was.turned and posed.stoops == was.stoops
+
+
+  test "couple grabbed with neck or leg past its end come back inside it, and can be pulled":
+    var
+      desk: Desk
+      stands = 0
+    for station in PASSAGES.stations:
+      var stoops: Stoops
+      stoops[Dancer.Lead].nod = degToRad(80.0)
+      stoops[Dancer.Follow].legs[Side.Left] = [
+        Bone.Thigh: (0.0, 0.0, -1.0), Bone.Shin: (0.0, 0.6, -0.8), Bone.Foot: (0.0, 1.0, 0.0)]
+      let was = initPosed(
+        initFigure(station.state.hold), station.state.toAsk.turned, station.pose, stoops)
+      var posed = was
+      checkpoint station.state.name
+      check was.stoops[Dancer.Lead].nod > 0.0  # Neck is bent less, and not set upright.
+      check was.room > ROOM_LEAST
+      if desk.letGo(posed): inc stands
+    checkpoint &"`{stands}` of `{PASSAGES.stations.len}` stand"
+    check float(stands) > STANDS_SHARE * float(PASSAGES.stations.len)
+
+
+  test "couple of two sizes who crouch are pulled as others are, and no foot goes under floor":
+    var
+      desk: Desk
+      random = initRand(SEED)
+      count = 0
+    for station in PASSAGES.stations:
+      var stoops: Stoops
+      for who in Dancer: stoops[who].down = CROUCH
+      var was = initPosed(initFigure(Contact(hold: station.state.hold), SIZES),
+        station.state.toAsk.turned, station.pose, stoops)
+      if not desk.letGo(was): continue  # Pose is made for two dancers of one size.
+      inc count
+      for kind in Kind:
+        let (arm, way) = (Arm(random.rand(ord(Arm.high))), random.drawn)
+        var posed = was
+        for k in 1..STEPS_WAY:
+          desk.pulled(posed, was, kind, arm, way * (float(k) / STEPS_WAY))
+          checkpoint &"{station.state.name}: `{kind}`, `{arm}`, `{way}`, step `{k}`"
+          check posed.figure.sunk < SUNK_MOST and posed.room > ROOM_LEAST
+          for who in Dancer:
+            for side in Side:
+              check posed.leg(who, side).ankle.z > ANKLE * SIZES[who] - MISSED_MOST
+    check count > PASSAGES.stations.len div 2
+
+
+  test "couple who are let go after pull stand, near where they were left":
+    var
+      desk: Desk
+      random = initRand(SEED)
+      moved: seq[float]
+      stands = 0
+    for kind in Kind:
+      for station in PASSAGES.stations:
+        let (was, arm, way) = (station.grabbed, Arm(random.rand(ord(Arm.high))), random.drawn)
+        var posed = was
+        for k in 1..STEPS_WAY: desk.pulled(posed, was, kind, arm, way * (float(k) / STEPS_WAY))
+        let left = posed
+        if desk.letGo(posed): inc stands
+        moved.add posed.apart(left)
+    checkpoint &"`{stands}` of `{moved.len}` stand, moved by `{moved.share(0.5)*100:.2f}` and " &
+      &"`{moved.share(0.95)*100:.2f}` cm"
+    check float(stands) > STANDS_SHARE * float(moved.len)
+    check moved.share(0.95) < REST_MOST
 
 
   test "mirrored pull moves mirrored couple alike":
@@ -253,6 +431,25 @@ suite "Internal: Pulls":
         let change = posed - was
         check (was + change).apart(posed) < SAME
         check (was + change * 0.0).apart(was) < SAME
+
+
+  test "share of change goes that share of way":
+    var
+      desk: Desk
+      random = initRand(SEED)
+    for kind in Kind:
+      for station in PASSAGES.stations:
+        let (was, share) = (station.grabbed, random.rand(0.1..0.9))
+        var posed = was
+        desk.pulled(posed, was, kind, Arm.LeadRight, random.drawn)
+        let part = was + (posed - was) * share
+        checkpoint &"{station.state.name}: `{kind}`, `{share}`"
+        for who in Dancer:
+          check abs(part.turned[who] - was.turned[who] -
+            (posed.turned[who] - was.turned[who]) * share) < SAME
+        if kind == Kind.Dancer: continue  # Arms go round with dancer, and so on no straight line.
+        for i in 0..<SIZE:
+          check abs(part.pose[i] - was.pose[i] - (posed.pose[i] - was.pose[i]) * share) < SAME
 
 
   test "change fits couple however they have turned":

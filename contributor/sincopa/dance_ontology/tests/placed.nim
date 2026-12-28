@@ -17,6 +17,24 @@ func sunk*(figure: Figure): float =
     if not pair.is_let: result = max(result, -figure.between(pair).gap)
 
 
+func crossed*(figure: Figure, stoops: Stoops): float =
+  ## Measure how deep shin or foot of any leg stands in any other leg, where couple are placed.
+  ##   No capsule holds them (`figure.leg`), so `sunk` is blind to both.
+  const radius = 0.04  ## Take each link as no thicker than ankle, so touch of calves passes.
+  var links: seq[tuple[leg: int, is_thigh: bool, a, z: Vector]]
+  for who in Dancer:
+    for side in Side:
+      let (i, leg) = (2 * ord(who) + ord(side), figure.leg(stoops, who, side))
+      links.add (i, true, leg.hip, leg.knee)
+      links.add (i, false, leg.knee, leg.ankle)
+      links.add (i, false, leg.ankle, leg.ball)
+  for i in 0..links.high:
+    for j in i + 1 .. links.high:
+      let (a, z) = (links[i], links[j])
+      if a.leg == z.leg or (a.is_thigh and z.is_thigh): continue
+      result = max(result, 2.0 * radius - closest(a.a, a.z, z.a, z.z).gap)
+
+
 func missed*(figure: Figure, pose: Pose): float =
   ## Measure how far any arm is off its length, and any held hand off its reach.
   for arm in Arm:
