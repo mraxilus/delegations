@@ -91,6 +91,13 @@ suite "Internal: Samples":
       check laid.toLines == laid  # pa nu rapli cu galfi no da
 
 
+  test "Text of paragraphs lays out prose by sentence, and keeps each line of a verse":
+    # lo pemci cu vasru zo .i poi na krasi pa linji
+    check ["mi klama .i do citka", ".i mi klama\n  le zarci .i do\n  citka", "ko klama"].toText ==
+      "mi klama\n  .i do citka\n\n.i mi klama\n  le zarci .i do\n  citka\n\nko klama"  # `#1432`
+    check newSeq[string]().toText == ""
+
+
   test "Short samples hold the two translations that #1382D2 a chose, by count of words":
     for (name, count) in COUNTS_SHORT:
       let found = SAMPLES.filterIt(it[0] == name)

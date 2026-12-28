@@ -46,7 +46,8 @@ func toLines*(text: string): string =
     for kind in selmaho:
       if reading.units[u].terminal == kind.toTerminal: return true
   func isBare(u: int, selmaho: set[Selmaho]): bool =
-    ## jdice lo du'u xu kau le pagbu po'u `u` cu cmavo pa cmima be `selmaho` gi'e se kansa no cnima'o
+    ## jdice lo du'u xu kau le pagbu po'u `u` cu cmavo pa cmima be `selmaho`
+    ##   .i lo cmavo poi se kansa pa cnima'o na mapti
     u >= 0 and reading.units[u].words.len == 1 and u.isAt(selmaho)
   var at = 0
   for u in 0 ..< reading.units.len:
@@ -67,3 +68,11 @@ func toLines*(text: string): string =
     result.add before
     result.add (if u.isAt({Selmaho.Niho}): BREAK_PARAGRAPH else: BREAK_LINE)
   result.add text[at .. ^1].toIndented
+
+
+func toText*(paragraphs: openArray[string]): string =
+  ## zbasu pa selci'a lo ju'agri
+  ##   .i pa kunti linji cu sepli re ju'agri
+  ##   .i ro jufra poi `toLines` facki le krasi be ke'a cu krasi pa linji
+  ##   .i lo ju'agri poi vasru su'o re linji cu pagbu lo pemci gi'e stali
+  paragraphs.mapIt(if '\n' in it: it else: it.toLines).join(BREAK_PARAGRAPH)
