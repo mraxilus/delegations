@@ -3,7 +3,9 @@
 ##     Skill `triage` calls it before delegate gives order of merges.
 ##     Hook `stop` asks for run of it beside message giving two merges or more (`hooks.nim`).
 ##   Branch can hold each commit of other one, as last branch of group does (row 67 of #1525).
-##     Run names both, since merge of that branch alone then lands both.
+##     Run names each such pair, since merge of holder alone then lands both.
+##     Holder that conflicts lands nothing, so no pair names it.
+##     Cost: two heads on one commit hold each other, so no pair names them, and both merge.
 ##   Pair of branches tested on `main` as it stands misses conflict that earlier merge brings.
 ##     Merge can add common ancestor, and GitHub merges from one ancestor alone.
 ##     So each head merges here into result of merges before it, never into `main` as it stands.
@@ -37,7 +39,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[envvars, os, sequtils, strutils, tempfiles]
+import std/[envvars, os, sequtils, strutils, sugar, tempfiles]
 from ../../knoller/src/knoller/command import runGit
 import ./[domains, tree]
 
@@ -82,15 +84,16 @@ type
   Trial* = object  ## Define merge of one head into result of merges before it.
     head*: Head
     is_held*: bool  ## Tell whether that result holds head already.
-    holder*: string
-      ## Name other head of run that holds each commit of it, and no other holds; empty for none.
+    holders*: seq[string]
+      ## Name each other head of run that holds each commit of it, in order of run.
+      ##   Empty where base holds head already, as it landed then.
     count_ancestors*: int  ## Count best common ancestors; 0 where result holds head.
     conflicts*: seq[Conflict]  ## List conflict from each ancestor; empty where head merges.
 
   Order* = object  ## Define what one run printed, as hook reads it.
     tested*: seq[int]  ## List number of each pull request, in order of run.
     merging*: seq[int]  ## List those of them that merge, in same order.
-    held*: seq[tuple[part, whole: int]]  ## Pair each one held with one of run that holds it.
+    held*: seq[tuple[part, whole: int]]  ## Pair each one held with each of run that holds it.
 
 
 func isMerging*(trial: Trial): bool = trial.conflicts.len == 0
@@ -143,6 +146,7 @@ proc pullsLanded*(root: string; numbers: openArray[int]): seq[int] =
   ## List each pull request whose head `main` of origin holds, as clone last read it.
   ##   So part that landed through merge of other pull request counts, with no request of API.
   ##   Commit that clone lacks stands in no `main` that it read, and failure of git gives none.
+  ##     So shallow clone, whose cut hides history, can give none of them.
   try:
     for (number, commit) in root.commitsPulls(numbers.mapIt($it)):
       if runGit(root, ["merge-base", "--is-ancestor", commit, BASE_PULL]).code == 0:
@@ -195,7 +199,7 @@ func quoteStore(path: string): string =
 
 proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
   ## Merge each head in order into base and those before it, and read what each merge gives.
-  ##   Name also head that holds each one, as it can stand before it or after it.
+  ##   Name also heads that hold each one, as they can stand before it or after it.
   ##   Each new object goes into store of its own, which goes with its folder once run ends.
   ##     Git reads store of clone beside it, and store that caller named, as inside git hook.
   let
@@ -210,16 +214,18 @@ proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
     @[objects.quoteStore, before[1].value].filterIt(it.len > 0).join($PathSep),
   )
   try:
-    var current = fieldsGit(root, ["rev-parse", "--verify", base & "^{commit}"])[0].strip
-    for i, head in heads:
+    proc isIn(commit, whole: string): bool =
+      ## Decide whether history of whole holds commit.
+      runGit(root, ["merge-base", "--is-ancestor", commit, whole]).code == 0
+    let start = fieldsGit(root, ["rev-parse", "--verify", base & "^{commit}"])[0].strip
+    var current = start
+    for head in heads:
       var (trial, commit) = root.tryHead(current, head)
       current = commit
-      # Find head that lands this one with it; head named twice holds itself, so it counts none.
-      var top = head.commit  # Commit of holder so far, so holder of holder wins.
-      for k, other in heads:
-        if k == i or other.commit == top: continue
-        if runGit(root, ["merge-base", "--is-ancestor", top, other.commit]).code != 0: continue
-        (trial.holder, top) = (other.name, other.commit)
+      if not head.commit.isIn(start):  # Head named twice holds itself, so it counts none.
+        for other in heads:
+          if other.commit != head.commit and head.commit.isIn(other.commit):
+            trial.holders.add other.name
       result.add trial
   finally:
     for (name, value) in before:
@@ -234,9 +240,13 @@ func shorten(commit: string): string = commit[0 ..< min(LENGTH_SHORT, commit.len
 func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
   ## Compose lines that run prints: base, each merge, each conflict, heads held, then both orders.
   ##   Hook reads both orders back (`ordersIn`), and only those of run on `main` of origin.
-  let orders = [trials.toSeq, trials.filterIt(it.isMerging)].mapIt(
-    if it.len == 0: NONE_MERGING else: it.mapIt(it.head.name).join(", ")
-  )
+  let
+    merging = trials.filterIt(it.isMerging)
+    orders = [trials.toSeq, merging].mapIt(
+      if it.len == 0: NONE_MERGING else: it.mapIt(it.head.name).join(", ")
+    )
+    # Holder that conflicts lands nothing, and one that no other holds lands most.
+    holders = merging.mapIt((name: it.head.name, is_top: it.holders.len == 0))
   result.add "Base `" & base & "` stands at " & commit.shorten &
     ". Each head merges into result of those above it, as GitHub merges."
   for trial in trials:
@@ -251,17 +261,19 @@ func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
       else:
         " conflicts from " & $trial.conflicts.len & " of " & $trial.count_ancestors &
           " ancestors, so GitHub can refuse it, and each line below leaves it out."
-    ) & (
-      if trial.holder.len == 0: ""
-      else: " " & trial.holder & " holds it, so merge of " & trial.holder & " alone lands both."
     )
+    let tops = holders.filterIt(it.is_top and it.name in trial.holders)
+    if tops.len > 0:
+      result[^1].add " " & tops[0].name & " holds it, so merge of " & tops[0].name &
+        " alone lands both."
     for conflict in trial.conflicts:
       result.add "  From ancestor " & conflict.ancestor.shorten & ": " &
         conflict.paths.mapIt("`" & it & "`").join(", ") & "."
-  let held = trials.filterIt(it.holder.len > 0)
-  if held.len > 0:
-    result.add LABEL_HELD & base & ": " &
-      held.mapIt(it.head.name & JOINT_HELD & it.holder).join(", ")
+  let pairs = collect:
+    for trial in trials:
+      for holder in holders:
+        if holder.name in trial.holders: trial.head.name & JOINT_HELD & holder.name
+  if pairs.len > 0: result.add LABEL_HELD & base & ": " & pairs.join(", ")
   result.add LABEL_TESTED & base & ": " & orders[0]
   result.add LABEL_MERGING & base & ": " & orders[1]
 

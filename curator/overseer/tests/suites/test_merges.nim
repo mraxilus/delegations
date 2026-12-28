@@ -128,20 +128,25 @@ suite "Merges":
 
   test "head that other head of run holds names it, before it and after it (row 67 of #1525)":
     # Last branch of group holds each commit of others, so merge of it alone lands them.
-    #   Domain: one holder, two holders, holder first, head named twice, and heads apart.
+    #   Domain: one holder, chain, two holders apart, holder first, head named twice, head that base
+    #       holds, and heads apart.
     let root = repoCrossed()
     discard root.git("checkout -q -b above depth")
     root.write("above", "above.txt", "own\n")
-    proc holders(names: varargs[string]): seq[string] =
-      ## List holder of each head named, in order.
-      root.tryMerges("main", root.heads(names)).mapIt(it.holder)
-    check holders("depth", "above") == @["above", ""]
-    check holders("above", "depth") == @["", "above"]
-    check holders("versions~1", "depth", "above") == @["above", "above", ""]
-    check holders("above", "depth", "versions~1") == @["", "above", "above"]
-    check holders("depth", "depth") == @["", ""]
-    check holders("versions", "depth", "other") == @["", "", ""]
-    check holders("depth") == @[""]
+    discard root.git("checkout -q -b left depth")
+    root.write("left", "left.txt", "own\n")
+    discard root.git("checkout -q main")
+    proc holders(names: varargs[string]): string =
+      ## List holders of each head named, in order.
+      root.tryMerges("main", root.heads(names)).mapIt(it.holders.join(" ")).join(", ")
+    check holders("depth", "above") == "above, "
+    check holders("above", "depth") == ", above"
+    check holders("versions~1", "depth", "above") == "depth above, above, "
+    check holders("depth", "above", "left") == "above left, , "
+    check holders("depth", "depth") == ", "
+    check holders("main~1", "depth") == ", "  # landed already
+    check holders("versions", "depth", "other") == ", , "
+    check holders("depth") == ""
 
 
   test "merge driver of attributes joins no lines, as on GitHub":
@@ -430,10 +435,12 @@ suite "Lines of merges":
 
 
   test "run names each head held above both orders, and hook reads each pair":
-    var held = trial("#7")
-    held.holder = "#9"
+    func held(name: string; holders: seq[string]): Trial =
+      ## Construct trial of head that others hold.
+      result = trial(name)
+      result.holders = holders
     let lines = linesTrials(
-      "origin/main", COMMIT_HEAD, [held, trial("#8"), trial("#9", is_held = false)]
+      "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#8"), trial("#9")]
     )
     check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in lines
     check lines[^3 .. ^1] == @[
@@ -446,9 +453,25 @@ suite "Lines of merges":
     # Pair belongs to run that prints it alone, and commit gives no pair.
     let later = linesTrials("origin/main", COMMIT_HEAD, [trial("#7"), trial("#9")])
     check (lines & later).join("\n").ordersIn.mapIt(it.held.len) == @[1, 0]
-    held.holder = "versions"
-    check linesTrials("origin/main", COMMIT_HEAD, [held, trial("#8")]).join("\n")
-      .ordersIn[0].held.len == 0
+    check linesTrials(
+      "origin/main", COMMIT_HEAD, [held("#7", @["versions"]), trial("versions")]
+    ).join("\n").ordersIn.len == 0  # commit named gives no order at all
+
+    # Chain gives each pair, and line of each head names top one (review of #1994).
+    let chain = linesTrials(
+      "origin/main", COMMIT_HEAD,
+      [held("#7", @["#8", "#9"]), held("#8", @["#9"]), trial("#9")],
+    )
+    check chain.join("\n").ordersIn[0].held ==
+      @[(part: 7, whole: 8), (part: 7, whole: 9), (part: 8, whole: 9)]
+    check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in chain
+
+    # Holder that conflicts lands nothing, so no line names it as one that does.
+    let conflicting = linesTrials(
+      "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#9", @[@["a.txt"]])]
+    )
+    check "#7 at 01234567 merges." in conflicting
+    check conflicting.join("\n").ordersIn[0].held.len == 0
 
 
   test "each run of text gives order of its own":

@@ -2257,14 +2257,18 @@ suite "Hooks":
 
   test "message gives no merge of pull request that other merge of it holds (row 67 of #1525)":
     # Architect merges by hand, so last branch of group lands each part of it by one merge.
-    #   Domain: holder last, holder first, both apart, holder that message does not give, and
-    #       coordinator.
+    #   Domain: holder last, holder first, both apart, holder that message does not give, chain that
+    #       run gives whole, holder that conflicts, and coordinator.
     const refusal = "message gives no merge of pull request that other merge of it holds"
-    func ran(tested: openArray[int]; part, whole = 0): string =
-      ## Write run of `koch merges` over pull requests, where `whole` holds `part`.
+    func ran(
+      tested: openArray[int]; part = 0; wholes: varargs[int]; conflicting = 0
+    ): string =
+      ## Write run of `koch merges` over pull requests, where each of `wholes` holds `part`.
       let output = linesTrials("origin/main", "0123456789abcdef", tested.mapIt(Trial(
         head: Head(name: "#" & $it, commit: "0123456789abcdef"),
-        holder: if it == part: "#" & $whole else: "",
+        holders: if it == part: wholes.mapIt("#" & $it) else: @[],
+        conflicts:
+          if it == conflicting: @[Conflict(ancestor: "0123456789", paths: @["a.txt"])] else: @[],
       ))).join("\n")
       $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "m",
         "name": "Bash", "input": {"command": "nim r koch merges"}}]}}) & "\n" &
@@ -2295,6 +2299,38 @@ suite "Hooks":
       check "give #331 alone" in ran([331, 340], 340, 331).verdict(text, branch)
       check refusal notin ran([331, 340]).verdict(text, branch)
       check refusal notin ran([331, 340, 350], 331, 350).verdict(text, branch)
+      # Unrelated subject passes once message says so of one held, and of no other.
+      for (said, is_passed) in {
+        "#331 stays apart, since it has a subject of its own.": true,
+        "#340 stays apart.": false,
+        "#331 and #340 never apart.": false,
+        "#331 merges first. The parts stay apart.": false,
+      }:
+        checkpoint said
+        check (refusal notin ran([331, 340], 331, 340).verdict(said & "\n\n" & text, branch)) ==
+          is_passed
+      # Run over whole stack names each pair, so part of stack that message gives is found.
+      check "#331 by #340`" notin ran([331, 340, 350], 331, 350).verdict(text, branch)
+      check "#331 by #340" in ran([331, 340, 350], 331, 340, 350).verdict(text, branch)
+      # Holder that conflicts lands nothing, so finding on conflict stands alone.
+      let conflicted = ran([331, 340], 331, 340, conflicting = 340).verdict(text, branch)
+      check refusal notin conflicted and "gives no merge that conflicts" in conflicted
+    # What pull request holds takes no merge, in step and in act.
+    for (text, branch) in {
+      parts[0] & "**Next step:** Architect: merge #340, which holds #331.\n": BRANCH,
+      parts[0] & "**Next step:** Architect: merge #340. It holds #331 and #332.\n": BRANCH,
+      given.replace("| C331 |", "| C331 | x |").replace(
+        "[it (#340)](https://github.com/o/r/pull/340)",
+        "[it (#340)](https://github.com/o/r/pull/340), which holds " &
+          "[it (#331)](https://github.com/o/r/pull/331)"
+      ): COORDINATOR,
+    }:
+      checkpoint text
+      check "koch.merge-order" notin "".verdict(text, branch)
+      check refusal notin ran([331, 340], 331, 340).verdict(text, branch)
+    check "koch merges 340 350`" in
+      "".verdict(two.replace("merge #331, then #340", "merge #340, which holds #331, then " &
+        "[it (#350)](https://github.com/o/r/pull/350)"))
     check "koch.held-merge" in ran([331, 340], 331, 340).verdict(two)
     check refusal notin ran([331, 340], 331, 340).verdict(one)
 
