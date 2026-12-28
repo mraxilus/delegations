@@ -1199,6 +1199,35 @@ suite "Internal: Live text":
       check live.isSame(text.readEnded)  # `replace` pe `live.nim`
 
 
+  test "Letter typed right before the last sentence keeps the long quotation that it holds":
+    # ro stuzi cu zvati lo jbini be le romoi valsi bei le bavla'i me zo .i
+    const SENTENCE = "mi citka"
+    for at in SENTENCE.len .. SENTENCE.len + 2:
+      var
+        text = SENTENCE & " .i mi cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
+        live = text.readEnded
+      for letter in " do":
+        let count_read = live.countRead
+        checkpoint "`" & text[0 ..< at] & "` ce'o `" & letter & "`"
+        check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+        text.insert($letter, at)
+        check live.countRead - count_read <= READ_TYPED_MOST  # `#1917`
+      check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Edit that joins the last sentence to the one before it reads both once":
+    let
+      ending = "cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
+      joined = "mi citka " & ending
+    var live = readEnded("mi citka .i " & ending)
+    let
+      count_read = live.countRead
+      change = live.replace("mi citka ".len, "mi citka .i ".len, "")
+    check change.finish == joined.len  # `replace` pe `live.nim`
+    check live.countRead - count_read <= joined.len  # `replace` pe `live.nim`
+    check live.isSame(joined.readEnded)  # `replace` pe `live.nim`
+
+
   test "Letter typed after quotation keeps the trees of its sentences":
     privateAccess(ReaderLive)
     privateAccess(ChartsKept)

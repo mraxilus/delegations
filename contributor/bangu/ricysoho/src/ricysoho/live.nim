@@ -1141,8 +1141,7 @@ func readChange(reader: var ReaderLive, at: int, is_final: bool): ChangeNif =
   (result.at, result.start) = (reader.cut(start), start)
   let spans = region.toSpans(leaves, start)
   reader.addItems(region, leaves, spans, start, is_final or region.faho.isSome, result)
-  if is_final: reader.stop = none(int)  # le mulno selci'a po'o cu jdice lo du'u zo fa'o fanmo ri
-  else: reader.addOpeners(region, leaves, spans, start)
+  if not is_final: reader.addOpeners(region, leaves, spans, start)
   if region.faho.isNone: return
   let faho = region.reading.byteAt(region.faho.get)
   var stop = faho
@@ -1403,7 +1402,7 @@ func replace*(reader: var ReaderLive, first, last: int, piece: string): ChangeNi
     stop = reader.stop
     anchors = reader.anchors(last, shift, limit)
     is_last = anchors.len == 0 and reader.items.len > 0 and
-      reader.items[reader.items.high].start <= first
+      reader.items[reader.items.high].start <= last
   var
     items: seq[ItemLive]  # lo jgena poi ka'e stali
     nif: string  # le linji pe `items`
@@ -1438,9 +1437,9 @@ func replace*(reader: var ReaderLive, first, last: int, piece: string): ChangeNi
     reader.charts.forgetSets
     break
 
-  # le cenba cu nenri le romoi jgena
-  #   .i no pagbu ka'e jorne
-  #   .i se ki'u bo le jgena cu se tcidu pa roi po'o
+  # no jgena cu se lidne le se galfi
+  #   .i se ki'u bo no pagbu ka'e jorne
+  #   .i le romoi jgena cu se tcidu pa roi po'o
   if is_last:
     reader.text = whole
     take reader.readEnd
