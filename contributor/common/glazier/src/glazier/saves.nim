@@ -185,6 +185,14 @@ when not defined(js):
     except OSError: false
 
 
+  proc isFree(path: string): bool =
+    ## Tell whether nothing stands at path, not even link that names nothing.
+    try:
+      discard path.getFileInfo(followSymlink = false)
+      false
+    except OSError: true
+
+
   func folder(path: string): string =
     ## Name folder that file stands in; path holds one.
     ##   Text is cut and joined as it stands, since library takes `..` away with name before it.
@@ -439,19 +447,20 @@ when not defined(js):
     save.failure.settle(save.file)
     save.failure.close(save.file)
 
-    # Rename second file, or copy it over old one that is not plain, or that system keeps there.
+    # Rename second file onto path that is free, or onto plain file.
+    #   Copy it over anything else, and over file that system does not let rename replace.
     if save.failure.isNone:
-      let is_old = save.path.fileExists
+      let is_free = save.path.isFree
       var is_renamed = false
-      if not is_old or isPlain(save.path, save.path_second):
+      if is_free or isPlain(save.path, save.path_second):
         var failure: Option[OSErrorCode]
         failure.heed isRenamed(save.path, save.path_second)
         is_renamed = failure.isNone
-        if not is_old: save.failure = failure
+        if is_free: save.failure = failure
       if is_renamed:
         save.path_second = ""
         save.path.folder.settleFolder
-      elif is_old: save.copyOver
+      elif not is_free: save.copyOver
     save.drop
     save.failure
 
