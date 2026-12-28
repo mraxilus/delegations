@@ -40,7 +40,10 @@ when defined(testing): from ./measurements import fold, isAnyNan
 const  # Name algebra, count batches, and tell what this build is for.
   NAME_ALGEBRA = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
     ## Name algebra this build measures, as `bench` does.
-  BATCHES = 21  ## Count batches of each measurand; odd, so median is one of them.
+  BATCHES = 21
+    ## Count batches of each measurand; odd, so median is one of them.
+    ##   Driver runs all of them `RUNS_BENCH` times, and time is least of those medians
+    ##     (`guard.nim`). Count is chosen by hand, and none was measured against others.
   IS_COUNTING = defined(useMalloc)  ## Tell whether build counts; else it times.
 
 

@@ -22,9 +22,9 @@ Each figure below comes from one container, with 4 cores, on 2026-12-28. The bui
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and the writer of pictures alone is here. A browser
-gives a page its letters, its controls, its files and its words for a screen reader. A window has
-none of these, so its program has to bring them.
+Nobody can then tell the two apart. Intended, and only the writers of pictures and films are here.
+A browser gives a page its letters, its controls, its files and its words for a screen reader. A
+window has none of these, so its program has to bring them.
 
 - **A user brings its own looks, colours and words**, and glazier holds none of them. Presentation
   stays with each user, as repository issue 1986 asks. A default look was rejected, because two
@@ -46,12 +46,24 @@ imports `glazier/pictures`, and links zlib and nothing else.
 - Cost: a user has to know which module it needs. The table in the header of `src/glazier.nim` says
   it.
 
+**`chunks.nim` is for its two siblings alone.** It binds zlib, writes one chunk of a file and packs
+rows. The umbrella leaves it out, so its names can change with any version.
+
 ## Pictures
 
 **`writePng` writes a picture as a PNG file, in a stream.** It replicates the Portable Network
 Graphics Specification, Third Edition (W3C Recommendation, 24 June 2025). The table in the header
-of `src/glazier/pictures.nim` maps each name to its section. The writer makes one form alone: 8
+of `src/glazier/chunks.nim` maps each name to its section. The writer makes one form alone: 8
 bits for each of red, green and blue, with no alpha and no interlace.
+
+**Pixels come as bytes or as numbers, with the width and the height beside them.** OpenGL gives a
+window as three bytes for each pixel, and a canvas and the pictures of the teacher are numbers of
+four. The program stops where the pixels do not fill the picture.
+
+- Rejected: a type of glazier for a pixel. A window then needs a cast, whose length the caller
+  writes by hand, so a buffer that is too short passes. Its name also clashes with types of users.
+- Rejected: a height that the writer works out from the count. Bytes with an alpha then pass as a
+  picture of another height.
 
 **No copy of the picture is made.** The rows go through zlib one by one, and each 32 KiB of packed
 data goes to the file as a chunk. The original, `src/desktop/image.nim` of `pga_visualiser`,
@@ -81,9 +93,21 @@ and takes 1.6 to 10.5 times as long.
 
 **A caller has to look at the outcome, since the compiler refuses a call that drops it.** The
 writer gives the error of the system where the file is not whole, as an `Option[OSErrorCode]`. It
-checks the answer of the last write too, which comes at the close. Rejected: `close` of the
-standard library, which drops that answer.
+asks for the last bytes with `fflush` before it closes the file, and reads both answers. Rejected:
+`close` of the standard library, which drops them.
 
+- **`fclose` alone is not enough.** The C library of Wine 9.0 writes the last bytes there and
+  answers 0 on a full disk. A flat picture of 700 by 700 pixels was lost so in silence. The writer
+  flushes before it goes back to the start of a film too. Wine and Linux both name a refusal there,
+  so that is a guard. A true Windows machine is unmeasured.
+- **The error of a refusal can be stale on Windows.** Under Wine 9.0, no error is set where a disk
+  takes part of the bytes, or where the C library holds no more files open. The last error then
+  stays that of an earlier call, as "file already exists", or it is empty. So the writers clear it
+  before each call. They name a refusal without one as a full disk, 112, or as too many open files,
+  4.
+- Rejected for that: `errno` of the C library. Under Wine it was as stale as the last error. Cost of
+  the meaning that the writers give: another cause without an error would take the same name.
+- The first error is the one that a caller reads, since it is the cause of those after it.
 - With that `close`, a full disk loses the end of a file in silence. A flat picture of 700 by 700
   pixels is lost whole so, in each of 40 colours. Its file fits the 4,096 bytes of the C library.
 - Rejected: an exception, which a caller can forget until a person meets it.
@@ -106,24 +130,131 @@ and all four files are equal.
 **The refusals are held too.** The suite cuts a file at each of its first and last bytes, and at
 random ones between. It does so with the limit of Linux on the size of a file. A second test lifts
 that limit at the first refusal, so the file has a hole and the later bytes arrive.
-`test_pictures_memory.nim` answers for zlib that it finds no memory. `test_page_refusal.nim` holds
-the words that a page reads.
 
-Verified by 30 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+**Three programs hold what the suite cannot reach.** `test_careless_library.nim` holds both writers
+to a C library that drops its last write, or that refuses and names no error. `test_zlib_memory.nim`
+answers for zlib that it finds no memory. `test_picture_page_refusal.nim` holds the words that a
+page reads.
+
+Verified by 45 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 each answer of the system, the order of rows and lights, and each chunk. They also cover what the
-writer gives back, and both refusals of the compiler.
+writer gives back, the words of each stop, and both refusals of the compiler. Four of them show only
+in a program for Windows, and one only in a program of 32 bits.
 
 Verified by hand in Chromium 159.0.8154.112 on 2026-12-28: it reads each of the three posters, of
-4,194,304 pixels, with no light apart from the source. **Unverified:** a run on Windows or macOS.
+4,194,304 pixels, with no light apart from the source.
+
+**Each test program that runs also passes as a Windows program, under Wine 9.0**, verified on
+2026-12-28. Tests that need Linux skip there, and two tests of the careless library run there alone.
+The compiler was gcc 13 of mingw-w64, with `-d:mingw --cpu:amd64 -d:release --passL:-static`.
+`test_zlib_memory.nim` takes no `-static`, because it answers for zlib itself. The runner has no
+Wine, so these runs are by hand.
+
+- By hand, a disk there with 0 to 60 KiB free names error 112 for each picture and film that does
+  not fit. A missing folder names error 3.
+- They also pass as a program of 32 bits on Linux, with and without the checks of Nim.
+- **Unverified:** a true Windows machine, and macOS.
+
+## Films
+
+**`initFilm`, `add` and `finish` write a film as an animated PNG, frame by frame.** The same
+specification defines it, in its sections 4.9 and 11.3.6. The film keeps each colour and plays for
+ever. A viewer that knows no films shows the first frame.
+
+**A film of any length takes the memory of one frame.** The storyboard of `pga_visualiser` keeps
+each frame until its end, and then writes a GIF. Four forms were run twice on its 120 frames:
+
+| Form | Half size, 720 by 450 | Whole size, 1440 by 900 | Memory at half size |
+| --- | ---: | ---: | ---: |
+| GIF, `src/desktop/gif.nim` | 402 ms, 1.02 MB | 1,594 ms, 2.63 MB | 117.6 MB |
+| Animated PNG, whole frames | 509 ms, 2.31 MB | 1,747 ms, 6.10 MB | 1.0 MB |
+| Animated PNG, rows that changed | 251 ms, 1.17 MB | 850 ms, 3.11 MB | 1.0 MB |
+| Animated PNG, box around change | 254 ms, 1.14 MB | 873 ms, 3.04 MB | 1.0 MB |
+
+- **Each frame after the first holds the rows from the first to the last that changed.** The box is
+  2% smaller, and no faster. An equal frame adds one row, and 44 of the 120 are equal.
+- One frame of the whole size takes 3.3 ms in the median, and 17 ms at most. Frames of numbers take
+  6.0 ms and 20 ms, since each number is taken apart.
+- The memory of zlib itself, about 268 KB, is not in the table. Each frame takes it, and gives it
+  back.
+- The film owns the memory of one frame, which it takes once and never grows. Rejected: memory of
+  the caller at each frame, because a wrong buffer would spoil the film in silence.
+
+**A GIF was rejected, though a better one than that of the storyboard exists.** Its frame holds 256
+colours at most, and a half-size frame here has 451 to 1,732.
+
+- The 216 fixed colours of the storyboard give no pixel of the 120 frames its own colour. The ground
+  of the window goes from `#10131a` to `#000033`, which is navy blue.
+- Colours fitted to each frame give 99.2% of the pixels their own colour, in 0.89 MB. That is 23%
+  smaller than the film here. It needs LZW and a fitting of colours, where a film needs three more
+  chunks of the PNG writer. Measured with Pillow 13.0.0, so its time in Nim is unmeasured.
+- Cost: a place that takes a GIF alone takes no such film. A user who names one would decide this
+  again.
+
+**The count of frames stands at the start of the file, so `finish` goes back there.** The caller
+need not know the count first. Until then the file says 1 frame. A film that nobody finished has no
+end chunk, and its count is wrong where it holds more than one frame. Cost: a pipe refuses that
+step, and `finish` then gives its error.
+
+**A frame stands for 11 ms at least, though the authority allows 0.** Chromium shows a frame of 10
+ms or less for 100 ms, so such a film would play far too slowly. Measured by screenshots of films of
+100 frames: 10 ms asked gave 99.5 ms, and 11 ms gave 11.1 ms. Time is told to the nearest
+millisecond, so 60 frames a second play 2% slower.
+
+**The compiler refuses three mistakes.** They are a dropped outcome, a second owner of the film, and
+a frame after its end. It sees the last two because a film moves and is never copied.
+
+- It sees a frame after the end only in the routine that owns the film. A global, a `var` parameter
+  and a closure need `film.move.finish`, and a frame after that stops the program.
+- A film that nobody finishes gives its memory and its file back. No compiler sees that mistake.
+- Other mistakes stop the program: a frame of another size, a time out of range, and a film with no
+  frame. Rejected for now: an outcome for each, since the one caller has a window of a fixed size
+  and a fixed time. A film of a live window would ask for more (Open questions).
+
+**On a page, all three fail the build, and name `MediaRecorder`.** That gives a video, whose pixels
+are near to those of the canvas and not equal. Recalled, and not measured here.
+
+*Checked.* Verified by `suites/test_films.nim`. A player there puts the frames together by the text
+of the specification. It reads 200 random films, each written four ways, and all four files are
+equal. The refusals are held as those of a picture are. `test_film_late_refusal.nim` and
+`test_film_copy_refusal.nim` hold what the compiler says.
+
+Verified by 51 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+which rows a frame brings, its time, its number and its place in the file. They also cover what a
+film gives back, and each refusal. Some show only in a film as large as a window, or in one of more
+than 256 frames, and the suite plays both.
+
+Verified by hand on 2026-12-28, on the 120 frames of the storyboard. Pillow 13.0.0 reads both films,
+and Chromium 159.0.8154.112 the half-size one, with no light apart from the source. A scratch copy
+of `pga_visualiser` wrote its storyboard through these three calls, with each frame equal. The run
+under Wine is that of Pictures. **Unverified:** a true Windows machine, and macOS.
 
 ## Dependencies
 
-**Zlib of the system packs and checks each picture** (`-lz`, zlib licence). It is a codec that no
-part here exists to understand, and it stands wherever OpenGL does (Article II.8).
+**Zlib of the system packs and checks each picture and frame** (`-lz`, zlib licence). It is a codec
+that no part here exists to understand, and it stands wherever OpenGL does (Article II.8).
 `tools/build.nim` names its package, `zlib1g-dev`. Its version is whatever the machine has.
 
 ## Open questions
 
+- **Should a save that fails leave the file that stood at the path?** `pga_visualiser` asks for it,
+  on repository issue 1986, for a scene, a picture and a film. Each way keeps the old file on a
+  full disk. That choice waits for the code of its repair, which takes the first way.
+  - Write over the old bytes, and put them back where the write fails. A link stays, and so do the
+    rights and the owner of the file. A crash in the middle can lose both files.
+  - Write a second file, which takes the place of the first at its end. The old one then outlives a
+    crash. It needs room for both, replaces a link, and drops rights and owner. It also replaces a
+    file that nobody may write.
+  - Write a second file whole, write over the first, then delete the second. Nobody has tried it.
+    It would keep what both others keep. It costs each byte written twice, and a rule for the copy
+    that a crash leaves.
+- **Should a film follow a live window?** Its size can change, and a frame can stand for less than
+  11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
+  each would not. The first program that records its window while a person works in it decides
+  this.
+- **What does a frame of a film cost, held by a check?** Today the figures above are measured by
+  hand, so a slower level of zlib passes each suite. A check needs the counts of `tallier`, which is
+  to move to `common` (repository issue 2025).
 - **Can one panel, written once, be drawn on the page and in the window?** Today the style of a
   page and the look of a window are written twice, and a comparison holds them equal. One
   description would remove most of that comparison. It would also replace the page of

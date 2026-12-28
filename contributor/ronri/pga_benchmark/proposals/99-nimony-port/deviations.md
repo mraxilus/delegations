@@ -66,7 +66,7 @@ Port keeps modules, names and order of Nim 2 library, apart from what rows say. 
   "undeclared identifier: Pair". Containers `Chiral`, `Formal`, `Partial` and `Spatial` are such
   types. Third cause also stops master, with patch of `upstream/S2.md` too
   (`review/umbrella-api/probes/samemod/`). Not patched: second cause is phase order of whole module,
-  and third stays with every patch of defect list applied.
+  and third stays with every patch of `upstream.md` applied.
 
 ### S3
 
