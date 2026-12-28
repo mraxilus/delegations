@@ -213,7 +213,7 @@ its command that runs a program once more, and each other count comes from its i
 
 | Name | Fault | Rows | Named by |
 | --- | --- | --- | --- |
-| `Copied` | A value copied whole | V1, 5, 6, 17, 22, 23, 25 to 27, W4, 5, B9, R1, 3, 9, 12, 14 | Copies |
+| `Copied` | A whole copy | V1, 5, 6, 17, 22, 23, 25 to 27, W4, 5, B9, R1, 3, 9, 12, 14 | Copies |
 | `Built` | Storage built for each item | V13, 21, 24, B10 | Allocations, or Inspect |
 | `Grown` | A list that grows from empty | K | Copies |
 | `Filled` | Storage filled, then written | B2, 3, 5, 6, C | Steps, or Inspect in the texts |
