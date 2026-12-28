@@ -598,6 +598,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   ACTOR_OWN = "this delegate"  ## Open part of Next step that its delegate takes itself.
   MARKS_WORD = {'*', '`', ':', '.', ','}  ## List marks that stand around word of cell or step.
   WORD_CONFLICT = "conflicts"  ## Say of pull request that it conflicts, in sentence that names it.
+  WORD_HOLDS = " holds "
+    ## Open what act or step says that pull request holds, which names no merge of its own.
+  WORD_APART = "apart"
+    ## Say of pull request that its subject differs from that of one that holds it.
   WORDS_DENYING = ["any", "both", "its", "never", "no", "the", "these", "without"]
     ## List words after which `WORD_CONFLICT` says of no pull request that it conflicts.
     ##   It is turned round, or it is noun, as in `I fixed the conflicts`.
@@ -3211,7 +3215,8 @@ func checkSignoffWindow*(
   message, branch: string;
   earlier, subjects: openArray[string];
   before: openArray[seq[string]] = [];
-  terms: openArray[string] = [],
+  terms: openArray[string] = [];
+  landed: openArray[int] = [],
 ): seq[Finding] =
   ## Report sign-off that drops or shrinks group of last sign-off that passed.
   ##   Group of pull request counts whatever Architect wrote since (`D3 a` of #895).
@@ -3225,11 +3230,13 @@ func checkSignoffWindow*(
   ##   Replay of those verdicts over each window finds base, and no field of harness is read.
   ##   Merge shows in first-parent subject of `main` that koch hands in, at no cost to shared
   ##       allowance.
+  ##     Part of group lands through merge of other pull request, whose number that subject holds.
+  ##       So `landed` lists each one whose head `main` holds (`pullsLanded`).
   ##   Close shows on GitHub alone, so its group shows `closed` once, then drops.
   ##   Cost: verdict of block alone is replayed.
   ##     So sign-off found only for bare number or reference serves as base, as its rows stand
   ##         whole.
-  let merged = subjects.numbersMerged
+  let merged = subjects.numbersMerged & @landed
   var
     base = ""
     window_base = -1  # Window base sits in, counted from oldest; this one is `before.len`.
@@ -3320,13 +3327,27 @@ func namesIn(text: string): seq[string] =
     i = stop
 
 
+func dropHeld(text: string): string =
+  ## Drop what text says that pull request holds, as `#2, #3` in `merge #1, which holds #2, #3`.
+  ##   It runs up to `then`, or up to end of sentence, so later merge of same step stays.
+  ##   Cost: merge that follows with `and` alone drops too, as `, and #4` there.
+  result = text
+  var at = result.find(WORD_HOLDS)
+  while at >= 0:
+    let ends = [" then ", ". ", ".\n"].mapIt(result.find(it, at)).filterIt(it >= 0)
+    result.delete at .. (if ends.len > 0: min(ends) - 1 else: result.high)
+    at = result.find(WORD_HOLDS)
+
+
 func toAct(number, cell: string): Act =
   ## Read act from word of its number and from cell that says what Architect does.
   ##   Address of link is no text, so number inside it names nothing.
   ##   Number with no letter reads too, since messages before row 47 of #1525 gave it so.
+  ##   Pull request that merged one holds is no link of its act, and no name (`dropHeld`).
   var cell_bare = cell
   cell_bare.removeSuffix(SUFFIX_PUT_OFF)
   result.has_suffix = cell_bare.len < cell.len
+  if VERB_MERGE in cell_bare.split(' ')[0].toLowerAscii: cell_bare = cell_bare.dropHeld
   result.number = (if number.startsWith(LETTER_ACT): number else: LETTER_ACT & number).actIn
   var
     text = ""
@@ -4961,7 +4982,8 @@ func reasonStop*(
   if untested.len > 0:
     parts.add "Test order of merges that this message gives (/triage), as line below says. Reply " &
       "with one line that gives what run printed, and no diff. That line withdraws each merge " &
-      "that conflicts:\n" & untested.mapIt(it.toLine).join("\n")
+      "that conflicts, and each one that other merge holds:\n" &
+      untested.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -5822,6 +5844,7 @@ func mergesNext(message: string): seq[int] =
   ##   Step opens with `Architect` and says `merge`, and its part before `this delegate` counts.
   ##   Number counts where bold line of its group says ready, so none of issue or decision does.
   ##     Number that step links as pull request counts too, as one of other role has no group.
+  ##     Number that step says other one holds counts for none (`dropHeld`).
   ##   Cost: order that words give otherwise, as `#2 after #1`, reads as order of mention.
   ##   Cost: ready pull requests that Next step leaves unnamed go unread, as in `merge all four`.
   ##     So does bare number of pull request of other role.
@@ -5834,7 +5857,7 @@ func mergesNext(message: string): seq[int] =
   if not starts.isReadable: return
   let
     step = after[starts[Part.Next].get .. ^1].join(" ")[LABELS_SIGNOFF[Part.Next].len .. ^1]
-    text = step.split(ACTOR_OWN)[0]
+    text = step.split(ACTOR_OWN)[0].dropHeld
     words = text.toLowerAscii.splitWhitespace.mapIt(it.strip(chars = MARKS_WORD))
     actor = words.filterIt(it != "the")
     groups = message.groupsSignoff.filterIt(it.number.isSome)
@@ -5849,8 +5872,8 @@ func mergesNext(message: string): seq[int] =
     if stop == name.len and is_given and number notin result: result.add number
 
 
-func isConflictNamed(message: string, number: int): bool =
-  ## Decide whether sentence of message says that pull request conflicts, as `#340 conflicts`.
+func isSaid(message, said: string; number: int): bool =
+  ## Decide whether sentence of message says word of pull request, as `#340 conflicts`.
   ##   Word of `WORDS_DENYING` right before it, as in `no conflicts`, says no such thing.
   ##   Each row of table reads as one sentence, so its number may stand in its other cell.
   let lines = message.splitLines
@@ -5859,7 +5882,7 @@ func isConflictNamed(message: string, number: int): bool =
     if ("#" & $number) notin unit.namesIn: continue
     let words = unit.splitWhitespace.mapIt(it.strip(chars = MARKS_WORD))
     for k, word in words:
-      if word == WORD_CONFLICT and (k == 0 or words[k-1].toLowerAscii notin WORDS_DENYING):
+      if word == said and (k == 0 or words[k-1].toLowerAscii notin WORDS_DENYING):
         return true
   false
 
@@ -5870,9 +5893,13 @@ func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
   ##   Last run that covers merges decides, as earlier one can stand on older heads.
   ##     Run covers them where they open its order, as what comes later changes none of them.
   ##     Head that it left out counts as no part of its order, unless message gives it.
+  ##   Merge that other merge of message holds is finding, since that other one lands both.
+  ##     So related pull requests reach Architect as one merge (row 67 of #1525).
+  ##     Two of unrelated subjects pass, once sentence says of one held that it stays apart.
+  ##     Cost: related ones that no branch joins go unread, since nothing names their subject.
   ##   Merge that conflicts is finding.
   ##     Coordinator gives it only once those before it merged (COORDINATOR.md, Give what waits).
-  ##     Sign-off of other role passes where it says so of each one (`isConflictNamed`).
+  ##     Sign-off of other role passes where it says so of each one (`isSaid`).
   ##   Message that next turn goes on with is read there, whole (`is_unfinished`).
   ##   Cost: run in background prints nowhere that hook reads, so message then asks for run again.
   ##   Cost: coordinator that gives two merges, then takes one back in same turn, is refused still.
@@ -5886,8 +5913,23 @@ func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
       order = turn.orders[k]
       counted = order.tested.filterIt(it in order.merging or it in merges)
     if counted.len < merges.len or counted[0 ..< merges.len] != merges: continue
+    let held = order.held.filterIt(
+      it.part in merges and it.whole in merges and not message.isSaid(WORD_APART, it.part)
+    )
+    if held.len > 0:
+      let wholes = held.mapIt("#" & $it.whole).deduplicate.join(" and ")
+      return @[finding(
+        "",
+        0,
+        Check.MergeHeld,
+        "Message gives no merge of pull request that other merge of it holds (GUIDE.md, " &
+          "Related work as one merge); got `" &
+          held.mapIt("#" & $it.part & " by #" & $it.whole).join(", ") & "`.",
+        help = "give " & wholes & " alone, or, where subjects differ, say so of each one held, " &
+          "as `#" & $held[0].part & " stays " & WORD_APART & "`",
+      )]
     var conflicting = merges.filterIt(it notin order.merging)
-    if not is_coordinator: conflicting.keepItIf(not message.isConflictNamed(it))
+    if not is_coordinator: conflicting.keepItIf(not message.isSaid(WORD_CONFLICT, it))
     if conflicting.len == 0: return
     return @[finding(
       "",
@@ -6311,11 +6353,24 @@ func isSignoffEarlier*(turn: Turn): bool =
   turn.signoffs_earlier.len > 0 or turn.signoffs_before.len > 0
 
 
+func pullsDropped*(turn: Turn; subjects: openArray[string]): seq[int] =
+  ## List each pull request whose group earlier sign-off gives and message does not, where no
+  ##     subject of `main` names its merge.
+  ##   Koch asks origin whether `main` holds head of each one (`pullsLanded`).
+  let merged = subjects.numbersMerged & turn.text.groupsSignoff.filterIt(it.number.isSome)
+    .mapIt(it.number.get)
+  for signoff in turn.signoffs_before.concat & turn.signoffs_earlier:
+    for group in signoff.groupsSignoff:
+      if group.number.isNone or group.number.get in merged or group.number.get in result: continue
+      result.add group.number.get
+
+
 func findingsStop(
   turn: Turn;
   branch: string;
   kinds, subjects, terms: openArray[string];
-  bodies, roles: openArray[string],
+  bodies, roles: openArray[string];
+  landed: openArray[int],
 ): tuple[unclosed, owed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
@@ -6350,7 +6405,7 @@ func findingsStop(
   result.logged.add checkWorking(turn.text, turn.subagents, kinds)
   if turn.isSignoffEarlier and turn.text.isSignoff and not is_coordinator:
     result.logged.add checkSignoffWindow(
-      turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
+      turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms, landed
     )
   if is_coordinator:
     result.logged.add checkSignoffCoordinator(turn.text)
@@ -6375,7 +6430,8 @@ proc verdictStop*(
   is_reply: bool;
   unread_whole: openArray[Finding] = [];
   unchecked: openArray[Finding] = [];
-  roles: openArray[string] = [],
+  roles: openArray[string] = [];
+  landed: openArray[int] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -6393,7 +6449,8 @@ proc verdictStop*(
       subjects,
       terms,
       if is_coordinator: turn.calls.bodiesPosted else: @[],
-      roles
+      roles,
+      landed
     )
   if path.len > 0:
     try: logFindings(path, logged, at)

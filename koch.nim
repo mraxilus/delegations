@@ -462,6 +462,9 @@ proc runHook(root, event, input: string): int =
           else:
             try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
             except IOError: @[]
+        landed =  # Part of group lands through merge of other pull request (row 67 of #1525).
+          if is_coordinator or not turn.text.isSignoff: @[]
+          else: root.pullsLanded(turn.pullsDropped(subjects))
         reason = verdictStop(
           turn,
           branch_root,
@@ -474,6 +477,7 @@ proc runHook(root, event, input: string): int =
           if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
           if is_reply or is_coordinator: @[] else: findingsUnchecked(root, turn.calls),
           if is_coordinator: root.readTree.directoriesProject else: @[],
+          landed,
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.

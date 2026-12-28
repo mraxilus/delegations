@@ -219,6 +219,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that turn leaves no checkout it wrote with work `koch check` did not pass.
   OrderMerges = "merge order"
     ## Ask that message giving two merges or more follows run of `koch merges` over them in order.
+  MergeHeld = "held merge"
+    ## Ask that message gives no merge of pull request that other merge of it holds.
   ActCoordinator = "coordinator act"
     ## Ask that coordinator does no act that COORDINATOR.md, What you may do, refuses it.
   SendCoordinator = "coordinator send"
