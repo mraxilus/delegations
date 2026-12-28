@@ -1095,36 +1095,47 @@ function holds 8 316 057 bytes.
 ## Costs of probes
 
 **`tests/probes.nim` does once what somebody waits for here, so `koch check-costs` holds its cost**
-(`curator/overseer/PROVENANCE.md`, Costs of probes). A delegate waits on verbs of the driver, and a
-reader waits on one key press in the search box of the docket.
+(`curator/overseer/PROVENANCE.md`, Costs of probes). A delegate waits on verbs of the driver. A
+reader waits on a key press in the search box of the docket, and on a tap on the library map.
 
 | Probe | Who waits | What it does once |
 | --- | --- | --- |
-| `drawLayersBands` | `pages`, `drive` | draws five proposals whose links cross in bands |
-| `drawLayersColumns` | `pages`, `drive` | draws five proposals whose links cross in columns |
-| `renderProposal` | `pages`, `drive` | renders one proposal, with its neighbours and one edit |
-| `assemblePage` | `pages`, `drive` | puts a body in a shell, boxes its marks, and digests it |
-| `readEmitted` | `inspect`, `drive` | reads twelve functions, where each calls the one before |
-| `readTrace` | `inspect`, `drive` | reads the trace of eight wrappers |
+| `drawLayersBands` | `pages`, `drive` | draws proposals whose links cross in bands |
+| `drawLayersColumns` | `pages`, `drive` | draws proposals whose links cross in columns |
+| `renderProposal` | `pages`, `drive` | renders one proposal, with its evidence and one edit |
+| `assemblePage` | `pages`, `drive` | puts a body and a font face in a shell, and digests the page |
+| `readEmitted` | `inspect`, `drive` | counts emitted functions with what they call |
+| `readTrace` | `inspect`, `drive` | reads the work of wrappers from a trace |
 | `listGaps` | `gaps`, `drive` | writes the list of one algebra |
-| `pressKey` | a reader | decides which of 581 rows show |
+| `pressKey` | a reader | decides which rows of the docket show |
+| `tapMap` | a reader | reads the lineage of a box, and picks the box that an arrow walks to |
+
+`published` and `worded` run the steps of `pages` too.
 
 - **The search for the order of cards takes most of `pages`.** Of the samples of a profile on
   2026-12-28, 74% stood in `rowsFewestCrossings`, and 11% in the assembly of pages. The verb took
-  14.8 s then, on 4 cores, in the debug build that `nim r` makes. The search tries orders only where
-  links cross. So each layout has a probe whose links cross there.
-- **A probe fails where it does not find what its fixture holds.** Else a broken step would only
-  look cheaper, and that is no finding.
-- **Verified by hand, 2026-12-28.** Two runs gave the same counts. Then each step got one fault, as
-  a second read of one line, and each of the eight probes read higher.
+  14.8 s on that day, in the debug build that `nim r` makes, on `linux amd64, 4 cores`. The search
+  tries orders only where links cross. So each layout has a probe whose links cross there, and in
+  columns the search must turn two layers at once.
+- **The fold of callees takes most of `inspect`.** It walks the calls of each function again for
+  each site that calls it (`total`). On that day, `totals` took 20 s over the cache of `rga4d` and
+  153 s over that of `cga5d`, in release builds. So the functions of `readEmitted` each call at two
+  sites, and two of them call each other.
+- **A probe fails where it finds other than its fixture holds.** Else a broken step would only look
+  cheaper, and that is no finding.
+- **Verified by hand, 2026-12-28.** Two runs gave the same counts, and so did two folders. Then each
+  step got one fault, as a second read of one line, and each probe read higher. A search that never
+  starts, a search over one layer alone and a filter that finds each row each failed their probe.
 - **The verbs that time code have no probe,** which are `bench`, `sweep`, `unitized`, `batches` and
   `evaluate`. Their time is their setting of rounds and runs.
 - Cost: each fixture is small. So a cost that grows with the real input alone moves no count, as one
   more line that the search of one gap tries (`COUNT_SEARCHED`).
-- Cost: the time that a compiler, valgrind or the browser takes inside a verb has no probe.
-- Cost: no probe counts a page in the browser, so `pressKey` holds the rule of the search alone. The
-  page also reads one attribute and writes one class for each row. Nor does a probe count a click on
-  a card of the layers (Render of layers). Both wait for a guard that reads a page,
+- Cost: the time that a compiler, valgrind or the browser takes inside a verb has no probe. That is
+  nearly all the time of `restamp` and `show`.
+- Cost: no probe counts a page in the browser. So `pressKey` and `tapMap` hold rules alone, and a
+  click on a card of the layers has no probe (Render of layers). In Chromium 159 on 2026-12-28, the
+  script of a key press took 1 to 5 ms. The styles and the layout after it took up to 76 ms. All
+  three acts wait for a guard that reads a page,
   [the counts of a page (#1951)](https://github.com/mraxilus/delegations/issues/1951).
 
 ## Changes, proposals and evaluations
