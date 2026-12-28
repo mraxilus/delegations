@@ -50,7 +50,7 @@ when not defined(js):
     ## Give bytes so far to system, with answer 0 where it took them all.
 
   proc setvbuf(
-    file: File; buffer: pointer; mode: cint; room: csize_t
+    file: File, buffer: pointer, mode: cint, room: csize_t
   ): cint {.discardable, importc, sideEffect.}
     ## Set how C library holds bytes back.
 
@@ -59,24 +59,24 @@ when not defined(js):
     ##   `close` of standard library drops that answer.
 
   when defined(windows):
-    proc fseek(file: File; at: int64; origin: cint): cint {.importc: "_fseeki64", sideEffect.}
+    proc fseek(file: File, at: int64, origin: cint): cint {.sideEffect, importc: "_fseeki64".}
       ## Go to place in file, with answer 0 where file has such place.
 
-    proc ftell(file: File): int64 {.importc: "_ftelli64", sideEffect.}
+    proc ftell(file: File): int64 {.sideEffect, importc: "_ftelli64".}
       ## Name place in file, or answer -1.
   else:
-    proc fseek(file: File; at: Off; origin: cint): cint {.importc: "fseeko", sideEffect.}
+    proc fseek(file: File, at: Off, origin: cint): cint {.sideEffect, importc: "fseeko".}
       ## Go to place in file, with answer 0 where file has such place.
 
-    proc ftell(file: File): Off {.importc: "ftello", sideEffect.}
+    proc ftell(file: File): Off {.sideEffect, importc: "ftello".}
       ## Name place in file, or answer -1.
   {.pop.}
 
   when defined(windows):
-    proc closeOfSystem(file: FileHandle): cint {.header: "<io.h>", importc: "_close", sideEffect.}
+    proc closeOfSystem(file: FileHandle): cint {.sideEffect, header: "<io.h>", importc: "_close".}
       ## Close handle that no file of C library holds.
 
-    proc commit(file: FileHandle): cint {.header: "<io.h>", importc: "_commit", sideEffect.}
+    proc commit(file: FileHandle): cint {.sideEffect, header: "<io.h>", importc: "_commit".}
       ## Give bytes of file to disk itself, with answer 0 where it took them.
 
     proc setLength(file: FileHandle, length: int64): cint {.
@@ -90,13 +90,14 @@ when not defined(js):
       ## Put second file in place of old one, with rights and attributes of old one.
       ##   Where it fails half way, old file can be gone, and second one has its own name still.
 
-    proc fileType(file: Handle): int32 {.importc: "GetFileType", sideEffect, stdcall.}
+    proc fileType(file: Handle): int32 {.sideEffect, stdcall, importc: "GetFileType".}
       ## Tell file of disk, i.e. 1, from device, i.e. 2, and pipe, i.e. 3; 0 is unknown.
 
     proc handleOfLibrary(file: Handle, mode: cint): FileHandle {.
       header: "<io.h>", importc: "_open_osfhandle", sideEffect
     .}
       ## Give handle of C library for one of system, or answer -1.
+
 
     const  #  Spell errors, last two of which library of Windows leaves unnamed.
       FILE_ABSENT = 2  ## Spell `ERROR_FILE_NOT_FOUND`; path in no folder has other one.
@@ -113,7 +114,7 @@ when not defined(js):
       TWICE {.header: "<fcntl.h>", importc: "F_DUPFD_CLOEXEC".}: cint
         # Standard library spells `F_DUPFD` so on 32 bits, and each child would hold file then.
 
-    proc rename(path, path_new: cstring): cint {.header: "<stdio.h>", importc, sideEffect.}
+    proc rename(path, path_new: cstring): cint {.importc, sideEffect, header: "<stdio.h>".}
       ## Give file other name in one step, whatever had that name, with answer 0 where system did.
 
     proc closeOfSystem(file: FileHandle): cint {.
@@ -121,7 +122,7 @@ when not defined(js):
     .}
       ## Close handle that no file of C library holds.
 
-    proc commit(file: FileHandle): cint {.header: "<unistd.h>", importc: "fsync", sideEffect.}
+    proc commit(file: FileHandle): cint {.sideEffect, header: "<unistd.h>", importc: "fsync".}
       ## Give bytes of file to disk itself, with answer 0 where it took them.
 
     proc setLength(file: FileHandle, length: Off): cint {.
@@ -129,16 +130,17 @@ when not defined(js):
     .}
       ## Cut file to length, with answer 0 where system did.
 
+
   when defined(linux):
     let  #  Name what standard library leaves out.
       FOLDER_NOW {.header: "<fcntl.h>", importc: "AT_FDCWD".}: cint
       NEW_ALONE {.header: "<stdio.h>", importc: "RENAME_NOREPLACE".}: cuint
 
-    proc renameNew(folder: cint; path: cstring; folder_new: cint; path_new: cstring; flags: cuint):
-      cint {.header: "<stdio.h>", importc: "renameat2", sideEffect.}
+    proc renameNew(folder: cint, path: cstring, folder_new: cint, path_new: cstring, flags: cuint):
+      cint {.sideEffect, header: "<stdio.h>", importc: "renameat2".}
       ## Give file other name, as flags say, with answer 0 where system did.
 
-    proc listxattr(path: cstring; names: ptr char; room: csize_t): int {.
+    proc listxattr(path: cstring, names: ptr char, room: csize_t): int {.
       header: "<sys/xattr.h>", importc, sideEffect
     .}
       ## Write names of attributes of file, each behind zero, and count their bytes.
@@ -152,13 +154,12 @@ when not defined(js):
 
   #[ Save ]#
 
-  const
+  const  #  Fix what save takes at once, and how long it waits.
     BYTES_PIECE = 65536  ## Bound bytes that copy takes at once, so piece stays on stack.
     LINKS_MOST = 40  ## Bound links that path leads through, as Linux does.
     HANDLE_FIRST = 3  ## Set lowest handle that save takes, past those of text that program has.
     LEASE_ASKED = 10  ## Set ms between questions for file on lease, too short for person to see.
     LEASE_MOST = 60_000  ## Bound ms of them; Linux takes lease back after 45 s by itself.
-
 
   type Save* = object  ## Define file under way, from `initSave` to `finish`.
     ##   Save owns its second file, so it moves and is never copied.
@@ -171,7 +172,7 @@ when not defined(js):
     failure: Option[OSErrorCode]  ## Hold first error of system, which ends writing.
 
 
-  template heed(failure: var Option[OSErrorCode]; is_done: untyped; unnamed: untyped) =
+  template heed(failure: var Option[OSErrorCode], is_done: untyped, unnamed: untyped) =
     ## Make call of C library, and keep first error of system where it is refused.
     ##   Library of Windows can refuse with no error: under Wine 9.0 where disk takes part of bytes,
     ##       and where 509 files are open; `unnamed` says there what refusal means.
@@ -209,8 +210,10 @@ when not defined(js):
     ##   Where system does not tell, file stays, since other person can have that name by then.
     var failure: Option[OSErrorCode]
     let is_own = save.path_second.len > 0 and (save.file.isNil or failure.isNamed(save))
+
     template remove() = (if is_own: discard tryRemoveFile(save.path_second))
       ## Remove second file, right after question about its name.
+
     when not defined(windows): remove()
     if save.spare > 0: discard save.spare.closeOfSystem
     if not save.file.isNil: discard fclose(save.file)
@@ -224,7 +227,6 @@ when not defined(js):
     save.file = nil
     save.path_second = ""
 
-
   proc `=copy`*(target: var Save, source: Save) {.error.}
     ## Refuse second owner of file; pass save as `var`, or give it away with `move`.
 
@@ -237,12 +239,12 @@ when not defined(js):
       `=destroy`(save.path_second)
 
 
-  proc checkPath(path: string) =
+  func checkPath(path: string) =
     ## Stop program where system would cut path.
     doAssert '\0' notin path, "Path must hold no zero byte; got `" & path & "`."
 
 
-  proc checkBegun(save: Save) =
+  func checkBegun(save: Save) =
     ## Stop program where save has no file, since nobody began it or it was moved away.
     doAssert save.is_begun, "Save must be under way; begin it with `initSave`."
 
@@ -251,7 +253,7 @@ when not defined(js):
   #[ Beginning ]#
 
   when not defined(windows):
-    proc openHandle(path: string; flags: cint; rights = Mode(0)): FileHandle =
+    proc openHandle(path: string, flags: cint, rights = Mode(0)): FileHandle =
       ## Open file by system, or answer -1; no program that this one starts gets it.
       ##   Handle is past three of text, since program whose output is closed gives first one next.
       ##     Its lines would then go into file.
@@ -262,7 +264,8 @@ when not defined(js):
           discard result.closeOfSystem
           result = handle
 
-    proc isTaken(file: var File; handle: FileHandle; is_plain: bool): bool =
+
+    proc isTaken(file: var File, handle: FileHandle, is_plain: bool): bool =
       ## Give open handle to C library where it leads to plain file, or to anything but one.
       ##   Kind is read by handle, since path can lead elsewhere by then.
       var stat: Stat
@@ -326,7 +329,7 @@ when not defined(js):
       except OSError: discard  # No link stands there, or folder that program runs in is gone.
 
 
-  proc isOpenedNew(file: var File; path: string; is_private: bool): bool =
+  proc isOpenedNew(file: var File, path: string, is_private: bool): bool =
     ## Make file whose name is free, open it, and tell whether system did.
     ##   Private one is that of its writer alone; other has rights that person gives new files.
     ##   Name is used once, so nobody can put link there between making file and opening it.
@@ -368,7 +371,7 @@ when not defined(js):
       #   File that other program has on lease, as server of files does, is asked for again.
       #     So file is that which path names now, and not one that it named before wait.
       var handle = FileHandle(-1)
-      for _ in 0..LEASE_MOST div LEASE_ASKED:
+      for _ in 0 .. LEASE_MOST div LEASE_ASKED:
         handle = openHandle(path, NO_LINK or O_NONBLOCK or O_WRONLY)
         if handle >= 0 or errno != EWOULDBLOCK: break
         sleep LEASE_ASKED
@@ -466,7 +469,7 @@ when not defined(js):
     save.failure.heed fwrite(cast[ptr uint8](addr bytes[0]), 1, count, save.file) == count
 
 
-  proc goBack(save: var Save, at: int) =
+  proc goBack(save: var Save, at: int) {.used.} =  # Used in `chunks.nim`.
     ## Go back to place in file, whose bytes next ones then replace.
     ##   Internal of glazier: `chunks.nim` reaches it, to count frames of film at its end.
     if save.failure.isSome: return
@@ -543,7 +546,7 @@ when not defined(js):
           (names != label & "\0" or save.path.labelled != save.path_second.labelled):
         return false
       fchmod(handle, Mode(int(old.st_mode) and 0o7777)) == 0 and fstat(handle, second) == 0 and
-        old.st_mode == second.st_mode  # Mode holds kind too, so folder and pipe differ here.
+          old.st_mode == second.st_mode  # Mode holds kind too, so folder and pipe differ here.
     else: false  # What rename loses on other systems is unknown here, as lists of rights on macOS.
 
 
@@ -556,7 +559,7 @@ when not defined(js):
         ## Move second file onto path that is free, which this call asks for.
       # Move once more, since replacement that failed half way leaves path free.
       isMoved() or
-        (not is_free and (replaceFileW(old, second, nil, 0, nil, nil) != 0 or isMoved()))
+          (not is_free and (replaceFileW(old, second, nil, 0, nil, nil) != 0 or isMoved()))
     else:
       when defined(linux):
         if is_free:

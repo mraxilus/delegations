@@ -22,13 +22,12 @@ type RowFirst* {.pure.} = enum  ## Define which row of picture stands first in m
   Top,  ## Mark picture as canvas of page holds it.
   Bottom,  ## Mark picture as OpenGL reads window back.
 
-
 when not defined(js):
   const PIXELS_PIECE = 1024
     ## Bound pixels whose alpha is taken out at once, so piece stays on stack.
 
 
-  func countPerPixel(element: typedesc[uint8 | uint32]): int =
+  func countPerPixel(element: typedesc[uint8|uint32]): int =
     ## Count elements that one pixel takes: three bytes, or one number.
     when element is uint8: BYTES_PIXEL else: 1
 
@@ -38,7 +37,7 @@ when not defined(js):
     [uint8(pixel and 0xff), uint8(pixel shr 8 and 0xff), uint8(pixel shr 16 and 0xff)]
 
 
-  proc checkPixels[P: uint8 | uint32](pixels: openArray[P]; width, height: int) =
+  func checkPixels[P: uint8 | uint32](pixels: openArray[P]; width, height: int) =
     ## Stop program where pixels do not fill picture, as those with alpha in byte of its own.
     let count = int64(width) * height * P.countPerPixel  # Program of 32 bits counts whole too.
     doAssert pixels.len == count,
@@ -53,7 +52,7 @@ when not defined(js):
     else:
       # Leave alpha out piece by piece, so row of any width needs no memory of its own.
       var
-        piece {.noinit.}: array[PIXELS_PIECE * BYTES_PIXEL, uint8]
+        piece {.noinit.}: array[PIXELS_PIECE*BYTES_PIXEL, uint8]
         count = 0
       for index, pixel in row:
         for light in pixel.toLights:
@@ -77,6 +76,7 @@ when not defined(js):
     checkPlace(path, width, height)
     checkPixels(pixels, width, height)
 
+    # Take memory of zlib before file, so want of it leaves path as it was.
     var
       packer: Packer
       writer: Writer

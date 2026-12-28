@@ -8,6 +8,9 @@ errormsg: "Page has no file to write; hand its bytes over: `URL.createObjectURL(
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import ../src/glazier
 
 

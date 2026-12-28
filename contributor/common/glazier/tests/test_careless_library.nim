@@ -36,6 +36,7 @@ when defined(linux):
   import std/[sequtils, strutils]
   from std/posix import chmod, EDQUOT, EINVAL, ENODATA, ENOSYS, ENOTSUP, errno, Mode
 
+
   var  #  Set what routines of C below do; mutable, since they alone read it.
     IS_CLOSE_REFUSED = false  ## Set whether close is refused.
     ERROR_POOR = cint(0)
@@ -45,27 +46,30 @@ when defined(linux):
     LIST = "security.selinux\0"  ## Set list of attributes that each file with label has.
     COUNT_GIVEN = 0  ## Count files that were given rights.
 
-  proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
+  proc fflush(file: File): cint {.importc, header: "<stdio.h>".}
     ## Give last bytes to system, and answer 0 where it took them all.
 
   proc fpurge(file: File) {.header: "<stdio_ext.h>", importc: "__fpurge".}
     ## Forget bytes that system did not take.
 
-  proc seek(file: cint; at: clong; origin: cint): clong {.header: "<unistd.h>", importc: "lseek".}
+  proc seek(file: cint, at: clong, origin: cint): clong {.header: "<unistd.h>", importc: "lseek".}
     ## Go to place in file of system, or answer -1.
 
-  proc fileno(file: File): cint {.header: "<stdio.h>", importc.}
+  proc fileno(file: File): cint {.importc, header: "<stdio.h>".}
     ## Name file of system behind file.
+
 
   proc writeCareless(file: File) =
     ## Write last bytes, lose those that system refused, and say nothing.
     discard fflush(file)
     fpurge(file)
 
-  proc seekCareless(file: File; at: clong; origin: cint): cint {.cdecl, exportc: "fseeko".} =
+
+  proc seekCareless(file: File, at: clong, origin: cint): cint {.cdecl, exportc: "fseeko".} =
     ## Go to place in file, after last bytes went their way.
     file.writeCareless
     if seek(file.fileno, at, origin) < 0: -1 else: 0
+
 
   proc closeCareless(file: File): cint {.cdecl, exportc: "fclose".} =
     ## Leave file open until program ends, after last bytes went their way.
@@ -77,12 +81,14 @@ when defined(linux):
   proc shutWhole(file: cint): cint {.cdecl, importc: "__close".}
     ## Close file of system.
 
+
   proc shutCareless(file: cint): cint {.cdecl, exportc: "close".} =
     ## Close file of system, and then refuse, as `fclose` above does, which passes this one on.
     result = shutWhole(file)
     if IS_CLOSE_REFUSED:
       errno = EDQUOT
       result = -1
+
 
   proc syncPoor(file: cint): cint {.cdecl, exportc: "fsync".} =
     ## Say that file has no such step, as some network and user file systems do.
@@ -93,24 +99,27 @@ when defined(linux):
   {.passL: "-Wl,--wrap=renameat2".}  # Header of C library declares it otherwise than Nim would.
 
   proc renameWhole(
-    folder: cint; path: cstring; folder_new: cint; path_new: cstring; flags: cuint
+    folder: cint, path: cstring, folder_new: cint, path_new: cstring, flags: cuint
   ): cint {.cdecl, importc: "__real_renameat2".}
     ## Give file other name, as flags say.
 
+
   proc renamePoor(
-    folder: cint; path: cstring; folder_new: cint; path_new: cstring; flags: cuint
+    folder: cint, path: cstring, folder_new: cint, path_new: cstring, flags: cuint
   ): cint {.cdecl, exportc: "__wrap_renameat2".} =
     ## Say that file system cannot keep what stands at new name, as some do not.
     if ERROR_POOR == 0: return renameWhole(folder, path, folder_new, path_new, flags)
     errno = if ERROR_POOR == ENOTSUP: ENOSYS else: EINVAL  # Older system lacks whole call.
     -1
 
+
   proc giveCounted(file: cint, rights: Mode): cint {.cdecl, exportc: "fchmod".} =
     ## Give file rights, and count that.
     inc COUNT_GIVEN
     chmod(cstring("/proc/self/fd/" & $file), rights)
 
-  proc listPoor(path: cstring; names: ptr char; room: csize_t): int {.
+
+  proc listPoor(path: cstring, names: ptr char, room: csize_t): int {.
     cdecl, exportc: "listxattr"
   .} =
     ## Say that file system has no attributes, as FAT, or that file has label alone.
@@ -120,6 +129,7 @@ when defined(linux):
     if LABELS.len == 0: return 0
     copyMem(names, cstring(LIST), LIST.len)
     LIST.len
+
 
   proc readPoor(path, name: cstring; value: ptr char; room: csize_t): int {.
     cdecl, exportc: "getxattr"
@@ -140,6 +150,7 @@ when defined(linux):
 when defined(windows):
   import std/widestrs
 
+
   var  #  Set what replacement does; mutable, for routine of system below.
     IS_REPLACED_HALF = false  ## Set whether it removes old file, and then fails.
 
@@ -149,6 +160,7 @@ when defined(windows):
     importc: "__real_ReplaceFileW", stdcall
   .}
     ## Put second file in place of old one.
+
 
   proc replaceHalf(old, second, kept: WideCString; flags: int32; a, b: pointer): int32 {.
     exportc: "__wrap_ReplaceFileW", stdcall
@@ -179,13 +191,15 @@ when defined(windows):
   proc flushWhole(file: File): cint {.cdecl, importc: "__real_fflush".}
     ## Give last bytes to system.
 
+
   var SEEK_WHOLE {.importc: "__real___imp__fseeki64".}: proc(
-    file: File; at: int64; origin: cint
+    file: File, at: int64, origin: cint
   ): cint {.cdecl.}
     ## Go to place in file, through pointer that library of Windows gives; linker fills it.
 
   proc closeWhole(file: File): cint {.cdecl, importc: "__real_fclose".}
     ## Close file.
+
 
   proc writePart(bytes: pointer; size, count: csize_t; file: File): csize_t {.
     cdecl, exportc: "__wrap_fwrite"
@@ -193,21 +207,25 @@ when defined(windows):
     ## Take half of bytes, and name no error.
     if CALL_REFUSED == Call.Write: count div 2 else: writeWhole(bytes, size, count, file)
 
+
   proc flushSilent(file: File): cint {.cdecl, exportc: "__wrap_fflush".} =
     ## Refuse last bytes, and name no error.
     if CALL_REFUSED == Call.Flush: -1 else: flushWhole(file)
 
-  proc seekSilent(file: File; at: int64; origin: cint): cint {.cdecl.} =
+
+  proc seekSilent(file: File, at: int64, origin: cint): cint {.cdecl.} =
     ## Refuse place, and name no error.
     if CALL_REFUSED == Call.Seek: -1 else: SEEK_WHOLE(file, at, origin)
 
   var SEEK_LED {.exportc: "__wrap___imp__fseeki64".} = seekSilent
     ## Lead each call to routine above, through pointer that program calls; mutable, as C has it.
 
+
   proc closeSilent(file: File): cint {.cdecl, exportc: "__wrap_fclose".} =
     ## Close file, then refuse, and name no error.
     let answer = closeWhole(file)
     if CALL_REFUSED == Call.Close: -1 else: answer
+
 
 
 suite "Internal: Careless library":
@@ -225,7 +243,7 @@ suite "Internal: Careless library":
         let path = folder / "film.png"
         check failureOfFilm(path, 3).isNone
         let whole = int(path.getFileSize)
-        for cut in 60 ..< whole:  # Count stands before byte 53.
+        for cut in 60..<whole:  # Count stands before byte 53.
           bounded(cut, is_lifted = false):
             check failureOfFilm(path, 3) == some(OSErrorCode(EFBIG))
 

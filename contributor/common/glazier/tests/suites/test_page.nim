@@ -8,6 +8,7 @@ import std/[times, unittest]
 import ../../src/glazier
 
 
+
 suite "Internal: Page":
   test "a page cannot write a file, and the build says so":
     check compiles(RowFirst.Top)  # Page shares types, so writer alone refuses.

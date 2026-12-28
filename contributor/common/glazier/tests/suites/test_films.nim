@@ -12,7 +12,7 @@ from ../../src/glazier/pictures import writePng
 import ./fixtures
 
 
-type
+type  #  Define film as player reads it, and what changes between two frames.
   Frame = object  ## Define frame as player shows it, first row at top.
     pixels: seq[Rgb]
     top, height: int  ## Name rows that frame brings; others stay from frame before.
@@ -71,7 +71,7 @@ proc play(path: string): seq[Frame] =
         inc sequence
         packed.add parts[at].data[4..^1]  # 11.3.6.3
       inc at
-    pixels[frame.top * width ..< (frame.top + frame.height) * width] =
+    pixels[frame.top*width..<(frame.top+frame.height)*width] =
       packed.unpack(width, frame.height).unfilter(width, frame.height)
     frame.pixels = pixels
     result.add frame
@@ -86,8 +86,10 @@ proc changed(pixels: seq[Rgb], width: int, change: Change): seq[Rgb] =
   ## Draw frame that follows, which differs so much.
   result = pixels
   let height = pixels.len div width
-  proc other(pixel: Rgb): Rgb = Rgb(red: pixel.red + 1, green: pixel.green, blue: pixel.blue)
+
+  func other(pixel: Rgb): Rgb = Rgb(red: pixel.red + 1, green: pixel.green, blue: pixel.blue)
     ## Move one light by least step.
+
   case change
   of Change.None: discard
   of Change.Pixel:
@@ -102,16 +104,20 @@ proc changed(pixels: seq[Rgb], width: int, change: Change): seq[Rgb] =
     for pixel in result.mitems: pixel = pixel.other
 
 
-func spanChanged(before, after: seq[Rgb], width: int): (int, int) =
+func spanChanged(before, after: seq[Rgb]; width: int): (int, int) =
   ## Name first row that differs, and count rows down to last one; one row where none does.
   let rows = toSeq(0 ..< before.len div width).filterIt(
-    before[it * width ..< (it+1) * width] != after[it * width ..< (it+1) * width]
+    before[it*width..<(it+1)*width] != after[it*width..<(it+1)*width]
   )
   if rows.len == 0: (0, 1) else: (rows[0], rows[^1] - rows[0] + 1)
 
 
 proc writeFilm(
-  path: string; width: int; frames: seq[seq[Rgb]]; row_first = RowFirst.Top; hold = HOLD;
+  path: string,
+  width: int,
+  frames: seq[seq[Rgb]],
+  row_first = RowFirst.Top,
+  hold = HOLD,
   is_of_numbers = false
 ): Option[OSErrorCode] =
   ## Write whole film, whose frames stand in memory in that order and that form.
@@ -192,7 +198,7 @@ suite "4 Concepts":
         check writeFilm(path, 200, @[first, first.changed(200, Change.All)]).isNone
         check writePng(path_picture, 200, 150, first.bytes).isNone
         check path.readPicture.parts.filterIt(it.kind notin KINDS_FILM) ==
-          path_picture.readPicture.parts  # 4.9
+            path_picture.readPicture.parts  # 4.9
 
 
 
@@ -204,7 +210,7 @@ suite "11 Chunk specifications":
         check writeFilm(path, 1, repeat(@[Rgb()], count)).isNone
         let parts = path.readPicture.parts
         check parts[1] ==
-          ("acTL", @[0'u8, 0, uint8(count div 256), uint8(count mod 256), 0, 0, 0, 0])  # 11.3.6.1
+            ("acTL", @[0'u8, 0, uint8(count div 256), uint8(count mod 256), 0, 0, 0, 0])  # 11.3.6.1
         check parts.countIt(it.kind == "acTL") == 1  # 5.6, table 7
         check path.play.len == count  # 4.9.2, 11.3.6.1
 
@@ -264,6 +270,7 @@ suite "Internal: Memory":
         for path_tried in [path, "/dev/full", folder / "none" / "film.png"]:
           for is_left in [false, true]:
             template turn() =
+              ## Leave film or end it, as loop asks.
               if is_left: path_tried.leave else: discard writeFilm(path_tried, 150, frames)
             turn()
             let (bytes_before, files_before) = (bytesInUse(), filesOpen())
@@ -299,14 +306,14 @@ suite "Internal: Refusal":
           let frames = @[look.sample(150, 100), look.sample(150, 100)]
           check writeFilm(path, 150, frames).isNone
           let whole = int(path.getFileSize)
-          var cuts = toSeq(0..60) & toSeq(whole-8 ..< whole)
-          for _ in 1..CUTS: cuts.add rand(0 ..< whole)
+          var cuts = toSeq(0..60) & toSeq(whole - 8 ..< whole)
+          for _ in 1..CUTS: cuts.add rand(0..<whole)
           for cut in cuts:
             path.writeFile "old file"
             bounded(cut, is_lifted = false):
               check writeFilm(path, 150, frames) == some(OSErrorCode(EFBIG))
             check path.readFile == "old file"
-            check toSeq(walkDir(folder)).len == 1
+            check walkDir(folder).toSeq.len == 1
           bounded(whole, is_lifted = false):
             check writeFilm(path, 150, frames).isNone
 
@@ -321,7 +328,7 @@ suite "Internal: Refusal":
           for cut in [0, 1, 8, 40, 100]:
             bounded(cut, is_lifted = true):
               check writeFilm(path, 150, frames) == some(OSErrorCode(EFBIG))
-            check toSeq(walkDir(folder)).len == 0
+            check walkDir(folder).toSeq.len == 0
 
 
   test "a path that cannot be written is named, and nothing is made":
@@ -359,7 +366,7 @@ suite "Internal: Refusal":
           discard initFilm(path, width, height).finish
       expectStop "no zero byte":
         discard initFilm(folder / "cut.png\0tail", 1, 1).finish
-      check toSeq(walkDir(folder)).len == 0
+      check walkDir(folder).toSeq.len == 0
 
       proc refuse() =
         ## Offer frames that do not fit, then one that does, which film then holds alone.
@@ -424,4 +431,4 @@ suite "Internal: Refusal":
       path.writeFile "old file"
       leave()
       check path.readFile == "old file"
-      check toSeq(walkDir(folder)).len == 1
+      check walkDir(folder).toSeq.len == 1

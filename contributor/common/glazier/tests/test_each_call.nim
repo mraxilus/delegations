@@ -23,13 +23,13 @@ when defined(linux):
     WEXITSTATUS, WIFEXITED
 
   import ../src/glazier
-  import ../src/glazier/saves {.all.}
+  import ../src/glazier/saves
   import ./suites/fixtures
 
   privateAccess(Save)  # Test asks save under way whether it was refused.
 
 
-  type
+  type  #  Define what happens during save, and what stands at its path before.
     Strike {.pure.} = enum  ## Define what happens at call that is struck.
       None,
       Refusal,  ## Refuse that call, and take half of bytes where it writes.
@@ -66,7 +66,7 @@ when defined(linux):
 
     Deed = tuple[act: Act, call: int]  ## Define what other person does before that call.
 
-    Thing = tuple[name, kind, text: string; rights: int]
+    Thing = tuple[name, kind, text: string, rights: int]
       ## Define what stands in folder at some name.
 
   const  #  Fix samples.
@@ -96,7 +96,6 @@ when defined(linux):
     KINDS_STRUCK: seq[string]  # Name calls that are refused each time.
     RIGHTS_SECOND: seq[int]  # Read rights of second file at each call that gives it name or copies.
 
-
   var SECOND = ""  ## Name second file of save under way; mutable, for routine below.
 
 
@@ -106,7 +105,7 @@ when defined(linux):
     case act
     of Act.None: discard
     of Act.Rob, Act.Swap:
-      var seconds = toSeq(walkFiles(folder / "glazier_*.part")).filterIt(it.readFile != THEIRS)
+      var seconds = walkFiles(folder / "glazier_*.part").toSeq.filterIt(it.readFile != THEIRS)
       if seconds.len == 0 and act == Act.Swap: seconds.add folder / "glazier_1.part"
       for second in seconds:
         removeFile second
@@ -166,9 +165,10 @@ when defined(linux):
   {.passL: "-Wl,--wrap=nanosleep".}
   {.passL: "-Wl,--wrap=listxattr,--wrap=open,--wrap=close,--wrap=readlink".}
 
-  template lead(name: untyped; symbol: string; refused: untyped; R: typedesc) {.dirty.} =
+  template lead(name: untyped, symbol: string, refused: untyped, R: typedesc) {.dirty.} =
     ## Count call of that name, which takes up to five words, and give refusal where it is struck.
     proc `name Whole`(a, b, c, d, e: uint): R {.cdecl, importc: "__real_" & symbol.}
+
     proc `name Led`(a, b, c, d, e: uint): R {.cdecl, exportc: "__wrap_" & symbol.} =
       if isStruck(symbol): refused else: `name Whole`(a, b, c, d, e)
 
@@ -191,13 +191,13 @@ when defined(linux):
   lead(ask, "fstat", -1, cint)
   lead(flush, "fflush", -1, cint)
 
-
-  proc createWhole(path: cstring; flags: cint; rights: Mode): cint {.
+  proc createWhole(path: cstring, flags: cint, rights: Mode): cint {.
     cdecl, importc: "__real_open"
   .}
     ## Open file.
 
-  proc createLed(path: cstring; flags: cint; rights: Mode): cint {.
+
+  proc createLed(path: cstring, flags: cint, rights: Mode): cint {.
     cdecl, exportc: "__wrap_open"
   .} =
     ## Open file, or say that other program has it on lease, where save asks with no wait.
@@ -211,16 +211,19 @@ when defined(linux):
   proc doubleWhole(file, command, number: cint): cint {.cdecl, importc: "__real_fcntl".}
     ## Open file once more.
 
+
   proc doubleLed(file, command, number: cint): cint {.cdecl, exportc: "__wrap_fcntl".} =
     ## Open file once more, by command that keeps it from programs that this one starts.
     if isStruck("fcntl"): return -1
     if BLOW != Strike.None: doAssert command != F_DUPFD, "Program started now gets file."
     doubleWhole(file, command, number)
 
+
   proc sleepLed(time, rest: ptr Timespec): cint {.cdecl, exportc: "__wrap_nanosleep".} =
     ## Move clock of test on, and wait for nothing.
     CLOCK += int(time.tv_sec) * 1000 + int(time.tv_nsec) div 1_000_000
     0
+
 
   proc syncLed(file: cint): cint {.cdecl, exportc: "__wrap_fsync".} =
     ## Note whose bytes or names go to disk, and take that as done.
@@ -240,6 +243,7 @@ when defined(linux):
   .}
     ## Give bytes to C library.
 
+
   proc writeLed(bytes: pointer; size, count: csize_t; file: pointer): csize_t {.
     cdecl, exportc: "__wrap_fwrite"
   .} =
@@ -253,6 +257,7 @@ when defined(linux):
   proc shutWhole(file: cint): cint {.cdecl, importc: "__real_close".}
     ## Close file of system.
 
+
   proc shutLed(file: cint): cint {.cdecl, exportc: "__wrap_close".} =
     ## Close file of system, and then refuse where call is struck, as Linux does.
     let is_struck = isStruck("close")
@@ -263,6 +268,7 @@ when defined(linux):
 
   proc closeWhole(file: pointer): cint {.cdecl, importc: "__real_fclose".}
     ## Close file.
+
 
   proc closeLed(file: pointer): cint {.cdecl, exportc: "__wrap_fclose".} =
     ## Close file, and then refuse where call is struck.
@@ -276,7 +282,7 @@ when defined(linux):
 
   #[ Saves ]#
 
-  let
+  let  #  Hold what is saved.
     NEW = repeat('n', LENGTH_NEW)
     NOISE = Look.Noise.sample(SIDE, SIDE).bytes
 
@@ -300,7 +306,7 @@ when defined(linux):
       film.finish
 
 
-  proc prepare(folder: string; place: Place; length: int) =
+  proc prepare(folder: string, place: Place, length: int) =
     ## Put into empty folder what stands before save, as file `path` or as link of that name.
     removeDir folder
     createDir folder
@@ -333,7 +339,7 @@ when defined(linux):
 
 
   proc strike(
-    blow: Strike; call: int; maker: Maker; path: string; acts: varargs[Deed]
+    blow: Strike, call: int, maker: Maker, path: string, acts: varargs[Deed]
   ): Option[OSErrorCode] =
     ## Save while that call is struck, and other person acts before other ones; name each call.
     (BLOW, CALL_STRUCK, CALLS) = (blow, call, 0)
@@ -359,7 +365,7 @@ when defined(linux):
 
   proc seconds(folder: string): seq[string] =
     ## Read each second file that stands in folder, but one of other person.
-    toSeq(walkDir(folder)).filterIt(it.path.endsWith(".part")).mapIt(it.path.readFile).filterIt(
+    walkDir(folder).toSeq.filterIt(it.path.endsWith(".part")).mapIt(it.path.readFile).filterIt(
       it != THEIRS)
 
 
@@ -382,6 +388,7 @@ when defined(linux):
     result.sort
 
 
+
 suite "Internal: Each call":
   test "a call that the system refuses leaves the old file, or the new one whole":
     when not defined(linux): skip()  # Linker leads calls so on Linux here.
@@ -398,6 +405,7 @@ suite "Internal: Each call":
           check new.isSome and new != old and folder.seconds.len == 0
           let files_before = filesOpen()
 
+          # Refuse each call in turn, alone and with each one after it.
           for blow in [Strike.Refusal, Strike.Nothing, Strike.Outage]:
             if blow == Strike.Nothing and maker != Maker.Bytes: continue  # Copy is same for each.
             for call in 1..CALLS_MOST:
@@ -409,6 +417,7 @@ suite "Internal: Each call":
               if place in {Place.Linked, Place.Dangling}: check path.symlinkExists
               if place == Place.Shared: check other.read == path.read
 
+              # Hold path to old bytes or new ones, by what save says.
               if failure.isNone: check path.read == new
               else:
                 #   Link that system does not read gives other error, since it leads nowhere then.
@@ -419,7 +428,7 @@ suite "Internal: Each call":
                 #   So it does where disk that is gone does not even cut old file back.
                 #   Such disk does not tell either whose file second one is, so it stays then.
                 #   And so it does where nothing stood at path, once system had its last byte.
-                if old.isNone and path.read.isNone and "fsync" in NAMES[0 ..< min(call, CALLS)-1]:
+                if old.isNone and path.read.isNone and "fsync" in NAMES[0..<min(call, CALLS)-1]:
                   check folder.seconds == @[new.get]
                 elif path.read == old:
                   check folder.seconds.len <= int(blow == Strike.Outage)
@@ -484,6 +493,7 @@ suite "Internal: Each call":
           if act == Act.Take:
             for one in result.mitems: one.rights = 0
 
+        # Compare act before each call with both orders of act and whole save.
         withoutRoot folder_whole:  # Root writes file that nobody may write.
           for place in [Place.Free, Place.Plain, Place.Shared]:
             for act in Act:
@@ -491,7 +501,7 @@ suite "Internal: Each call":
               prepare(folder, place, 5)
               act(act, folder)
               let left = act.list
-              let  # Pipe that stands there at start is device, and waits for its reader.
+              let  #  Save after act; pipe is left out, since save into it waits for reader.
                 failure_before =
                   if act == Act.Pipe: some(OSErrorCode(EEXIST)) else: path.saveBytes
                 before = act.list
@@ -504,6 +514,7 @@ suite "Internal: Each call":
               act(act, folder)
               let after = act.list
 
+              # Act before each call in turn, and count what that loses.
               var count_lost = 0
               for call in 1 + int(act == Act.Pipe) .. names.len:
                 prepare(folder, place, 5)
@@ -766,7 +777,7 @@ suite "Internal: Each call":
             removed = toSeq(0..NAMES.high).filterIt(NAMES[it] in ["remove", "unlink"])
             renamed = max(NAMES.find("rename"), NAMES.find("renameat2"))
           checkpoint $(place, length, maker, NAMES)
-          let  # Copy asks disk for room before it, where new file is longer.
+          let  #  Copy asks disk for room before it, where new file is longer.
             has_room = place in PLACES_COPIED and length < getFileSize(folder / "path")
             count_settled = (if place notin PLACES_COPIED: 2 elif has_room: 4 else: 3)
           check settled.len == count_settled and "fwrite" notin NAMES[settled[^1]..^1]

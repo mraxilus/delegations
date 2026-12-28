@@ -15,11 +15,11 @@ when defined(linux):
     O_RDWR, pipe, read, RLimit, RLIMIT_NOFILE, seteuid, setrlimit, SIG_IGN, signal, usleep, waitpid,
     WEXITSTATUS, WIFEXITED, write
 
-  let  #  Name what standard library leaves out.
-    F_GETLEASE {.header: "<fcntl.h>", importc.}: cint
-    F_SETLEASE {.header: "<fcntl.h>", importc.}: cint
-    SIGIO {.header: "<signal.h>", importc.}: cint
 
+  let  #  Name what standard library leaves out.
+    F_GETLEASE {.importc, header: "<fcntl.h>".}: cint
+    F_SETLEASE {.importc, header: "<fcntl.h>".}: cint
+    SIGIO {.importc, header: "<signal.h>".}: cint
 
 const  #  Fix samples.
   SAMPLES = 200  ## Count random saves over random old files.
@@ -41,7 +41,7 @@ proc save(path, bytes: string): Option[OSErrorCode] =
 
 proc names(folder: string): seq[string] =
   ## List what stands in folder, in no order.
-  toSeq(walkDir(folder, relative = true)).mapIt(it.path)
+  walkDir(folder, relative = true).toSeq.mapIt(it.path)
 
 
 proc bytesRandom(): string =
@@ -409,7 +409,7 @@ suite "Internal: Places":
     else:
       withFolder folder:
         writeFile(folder / "0", "old")
-        for number in 1..LINKS_MOST-1: createSymlink($(number - 1), folder / $number)
+        for number in 1 .. LINKS_MOST - 1: createSymlink($(number - 1), folder / $number)
         let id = getFileInfo(folder / "0").id
         check save(folder / $(LINKS_MOST - 1), "new").isNone
         check readFile(folder / "0") == "new"
@@ -465,7 +465,7 @@ suite "Internal: Places":
             var save = initSave(path)
             save.add "new"
             # Do what other person can in folder that they may write: leave nothing at name of
-            #   second file, link to private file, link to second file itself, or other file.
+            #     second file, link to private file, link to second file itself, or other file.
             let second = save.path_second
             moveFile(second, folder / "taken")
             case place
@@ -622,6 +622,7 @@ suite "Internal: Places":
             let failure = save.move.finish
             doAssert setrlimit(RLIMIT_NOFILE, before) == 0
 
+            # Hold that save is refused at its start or not at all, and leaves no file of its own.
             checkpoint $(is_old, is_shared, count_free, is_robbed, failure)
             check is_refused == (count_free < 2)
             check failure == (if is_refused: some(OSErrorCode(EMFILE)) else: none(OSErrorCode))
@@ -783,6 +784,7 @@ suite "Internal: Refusal":
         for path in [folder / "file", "/dev/full", folder / "none" / "file"]:
           for is_left in [false, true]:
             template turn() =
+              ## Leave save or end it, as loop asks.
               if is_left: path.leave else: discard path.save("new")
             turn()
             let

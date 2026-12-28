@@ -39,7 +39,6 @@ when not defined(js):
     FRAMES_UNFINISHED = 1'u32
       ## Name count of frames until film is finished, where authority allows no 0 (11.3.6.1).
 
-
   type Film* = object  ## Define film under way, from `initFilm` to `finish`.
     ##   Film owns its file and its memory, so it moves and is never copied.
     writer: Writer
@@ -48,13 +47,11 @@ when not defined(js):
     count: uint32  ## Count frames so far.
     kept: ptr UncheckedArray[uint8]  ## Hold last frame in bytes, first row at top.
 
-
-  proc calloc(count, size: csize_t): pointer {.header: "<stdlib.h>", importc, sideEffect.}
+  proc calloc(count, size: csize_t): pointer {.importc, sideEffect, header: "<stdlib.h>".}
     ## Take memory that holds zeroes, or give `nil` where system has none.
 
-  proc free(memory: pointer) {.header: "<stdlib.h>", importc, sideEffect.}
+  proc free(memory: pointer) {.importc, sideEffect, header: "<stdlib.h>".}
     ## Give memory back; `nil` is none.
-
 
   proc `=copy`*(target: var Film, source: Film) {.error.}
     ## Refuse second owner of file; pass film as `var`, or give it away with `move`.
@@ -67,7 +64,7 @@ when not defined(js):
     free(film.kept)
 
 
-  proc checkBegun(film: Film) =
+  func checkBegun(film: Film) =
     ## Stop program where film has no file, since nobody began it or it was moved away.
     doAssert film.width > 0, "Film must be under way; begin it with `initFilm`."
 
@@ -98,9 +95,7 @@ when not defined(js):
       apart != 0
 
 
-  proc initFilm*(
-    path: string; width, height: int; row_first = RowFirst.Top
-  ): Film {.raises: [].} =
+  proc initFilm*(path: string; width, height: int; row_first = RowFirst.Top): Film {.raises: [].} =
     ## Begin film as PNG file at path, whose frames all have that size and that order of rows.
     ##   `finish` gives error of system, one met here too.
     ##   File that stood at path stands until `finish`.
@@ -110,14 +105,14 @@ when not defined(js):
       calloc(csize_t(width) * csize_t(BYTES_PIXEL), csize_t(height))
     )
     if result.kept.isNil:
-      result.writer.fail(OSErrorCode(MEMORY_ABSENT))
+      result.writer.fail OSErrorCode(MEMORY_ABSENT)
       return
     result.writer.open(path, width, height)
     result.writer.putControl(FRAMES_UNFINISHED)
 
 
   proc add*[P: uint8 | uint32](
-    film: var Film; pixels: openArray[P]; hold: Duration
+    film: var Film, pixels: openArray[P], hold: Duration
   ) {.raises: [].} =
     ## Write next frame of film, which stands for that time, told to nearest millisecond.
     ##   Pixels are those that `writePng` takes.
@@ -208,7 +203,7 @@ else:
     ## Refuse on page.
 
   proc add*[P: uint8 | uint32](
-    film: var Film; pixels: openArray[P]; hold: Duration
+    film: var Film, pixels: openArray[P], hold: Duration
   ) {.error: REFUSAL.}
     ## Refuse on page.
 

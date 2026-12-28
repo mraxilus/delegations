@@ -121,10 +121,8 @@ privateAccess(Save)  # Writer reads first error of save, and sets one that zlib 
 proc `=destroy`*(writer: Writer) = `=destroy`(writer.save)
   ## Take file back where nobody finished it; film names this one, so it stands in words.
 
-
 func failure*(writer: Writer): Option[OSErrorCode] = writer.save.failure
   ## Read first error of system, which ends writing.
-
 
 proc fail*(writer: var Writer, error: OSErrorCode) = writer.save.failure = some(error)
   ## End writing by error that other part than file met, as want of memory.
@@ -170,16 +168,14 @@ proc open*(writer: var Writer; path: string; width, height: int) =
   writer.save.add SIGNATURE
   writer.putChunk(Chunk.Header, header)
 
-
 proc rewind*(writer: var Writer) = writer.save.goBack(AT_HEADED)
   ## Go back to first chunk after header, whose room next one of its size then takes.
-
 
 proc finish*(writer: var Writer): Option[OSErrorCode] = writer.save.move.finish
   ## Put file at its path, and give error of system where it does not stand there whole.
 
 
-proc checkPlace*(path: string; width, height: int) =
+func checkPlace*(path: string; width, height: int) =
   ## Stop program where no file can hold picture of that size, or path would be cut.
   doAssert width > 0 and height > 0,
     "Picture must have size; got `" & $width & "` by `" & $height & "`."
@@ -210,7 +206,6 @@ proc begin*(packer: var Packer, chunk: Chunk): Option[OSErrorCode] =
   doAssert status == STATUS_GOING, "Zlib must begin picture; got `" & $status & "`."
   packer.chunk = chunk
   packer.clear
-
 
 proc drop*(packer: var Packer) = deflateEnd(addr packer.stream)
   ## Give memory of zlib back; packer that took none is left as it is.
