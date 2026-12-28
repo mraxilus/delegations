@@ -133,6 +133,7 @@ type  #  Define every OpenGL name renderer allocates, and one view over buffer.
     buffer_depth: gl.Uint
     width: gl.Int  ## Hold size that canvas has storage for, zero before first frame.
     height: gl.Int
+    count_frames_awaited*: int  ## Count frames that program waited for, for driven run.
     is_smooth: bool  ## Tell whether frame under way is drawn on that canvas.
 
   AttributeView = tuple[name: cstring, index: gl.Uint, floats: gl.Int, offset: int]
