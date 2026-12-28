@@ -18,8 +18,9 @@ import std/unittest
 
 when defined(linux):
   import std/[algorithm, importutils, options, os, oserrors, sequtils, strutils, times]
-  from std/posix import chmod, EEXIST, EIO, errno, EWOULDBLOCK, exitnow, fork, mkfifo, Mode,
-    O_NONBLOCK, Timespec, waitpid, WEXITSTATUS, WIFEXITED
+  from std/posix import chmod, close, dup2, EEXIST, EIO, errno, EWOULDBLOCK, exitnow, fcntl,
+    F_DUPFD, F_DUPFD_CLOEXEC, fork, mkfifo, Mode, O_CLOEXEC, O_NONBLOCK, Timespec, waitpid,
+    WEXITSTATUS, WIFEXITED
 
   import ../src/glazier
   import ../src/glazier/saves {.all.}
@@ -63,6 +64,8 @@ when defined(linux):
       Bytes, Picture, Film,
       Left  ## Mark bytes whose save nobody finishes.
 
+    Deed = tuple[act: Act, call: int]  ## Define what other person does before that call.
+
     Thing = tuple[name, kind, text: string; rights: int]
       ## Define what stands in folder at some name.
 
@@ -85,8 +88,7 @@ when defined(linux):
     BLOW = Strike.None
     CALL_STRUCK = 0
     CALLS = 0
-    ACT_THEIRS = Act.None
-    CALL_ACTED = 0
+    ACTS: seq[Deed]  # Name what other person does, and call before which they do it.
     CLOCK = 0  # Count ms that save waited, none of which passes.
     CLOCK_LEASED = 0  # Name time until which other program has file on lease.
     NAMES: seq[string]  # Name calls of one save, in order; child that dies needs none.
@@ -104,9 +106,11 @@ when defined(linux):
     case act
     of Act.None: discard
     of Act.Rob, Act.Swap:
-      if fileExists(folder / "glazier_1.part") or act == Act.Swap:
-        removeFile folder / "glazier_1.part"
-        if act == Act.Swap: writeFile(folder / "glazier_1.part", THEIRS)
+      var seconds = toSeq(walkFiles(folder / "glazier_*.part")).filterIt(it.readFile != THEIRS)
+      if seconds.len == 0 and act == Act.Swap: seconds.add folder / "glazier_1.part"
+      for second in seconds:
+        removeFile second
+        if act == Act.Swap: second.writeFile THEIRS
     of Act.Take: removeFile path
     of Act.Give:
       other.writeFile THEIRS
@@ -131,10 +135,11 @@ when defined(linux):
     ## Count one call, and tell whether system refuses it; child dies here instead.
     if BLOW == Strike.None: return false
     inc CALLS
-    if CALLS == CALL_ACTED:
+    for deed in ACTS:
+      if CALLS != deed.call: continue
       let blow = BLOW
       BLOW = Strike.None  # Calls of other person are no calls of save.
-      act(ACT_THEIRS, SECOND.parentDir)
+      act(deed.act, SECOND.parentDir)
       BLOW = blow
     if BLOW != Strike.Death: NAMES.add symbol
     if BLOW == Strike.Refusal and symbol in ["fread", "fwrite"]:
@@ -183,7 +188,6 @@ when defined(linux):
   lead(attributes, "listxattr", -1, int)
   lead(label, "getxattr", -1, int)
   lead(join, "fdopen", nil, pointer)
-  lead(double, "fcntl", -1, cint)
   lead(ask, "fstat", -1, cint)
   lead(flush, "fflush", -1, cint)
 
@@ -198,10 +202,20 @@ when defined(linux):
   .} =
     ## Open file, or say that other program has it on lease, where save asks with no wait.
     if isStruck("open"): return -1
+    if BLOW != Strike.None: doAssert (flags and O_CLOEXEC) != 0, "Program started now gets file."
     if BLOW != Strike.None and CLOCK < CLOCK_LEASED and (flags and O_NONBLOCK) != 0:
       errno = EWOULDBLOCK
       return -1
     createWhole(path, flags, rights)
+
+  proc doubleWhole(file, command, number: cint): cint {.cdecl, importc: "__real_fcntl".}
+    ## Open file once more.
+
+  proc doubleLed(file, command, number: cint): cint {.cdecl, exportc: "__wrap_fcntl".} =
+    ## Open file once more, by command that keeps it from programs that this one starts.
+    if isStruck("fcntl"): return -1
+    if BLOW != Strike.None: doAssert command != F_DUPFD, "Program started now gets file."
+    doubleWhole(file, command, number)
 
   proc sleepLed(time, rest: ptr Timespec): cint {.cdecl, exportc: "__wrap_nanosleep".} =
     ## Move clock of test on, and wait for nothing.
@@ -319,16 +333,18 @@ when defined(linux):
 
 
   proc strike(
-    blow: Strike; call: int; maker: Maker; path: string; act = Act.None; call_acted = 0
+    blow: Strike; call: int; maker: Maker; path: string; acts: varargs[Deed]
   ): Option[OSErrorCode] =
-    ## Save while that call is struck, and other person acts before that other one; name each call.
-    (BLOW, CALL_STRUCK, CALLS, ACT_THEIRS, CALL_ACTED) = (blow, call, 0, act, call_acted)
+    ## Save while that call is struck, and other person acts before other ones; name each call.
+    (BLOW, CALL_STRUCK, CALLS) = (blow, call, 0)
+    ACTS = @acts
     NAMES.setLen 0
     PATHS_SETTLED.setLen 0
     RIGHTS_SECOND.setLen 0
     SECOND = path.parentDir / "glazier_1.part"
     result = make(maker, path)
-    (BLOW, CALL_ACTED) = (Strike.None, 0)
+    BLOW = Strike.None
+    ACTS.setLen 0
 
 
   proc saveBytes(path: string): Option[OSErrorCode] =
@@ -492,7 +508,7 @@ suite "Internal: Each call":
               for call in 1 + int(act == Act.Pipe) .. names.len:
                 prepare(folder, place, 5)
                 let
-                  failure = strike(Strike.Refusal, 0, Maker.Bytes, path, act, call)
+                  failure = strike(Strike.Refusal, 0, Maker.Bytes, path, (act, call))
                   things = act.list
                   others = things.filterIt(not it.name.endsWith(".part") or it.text != NEW)
                   is_kept = things.len > others.len
@@ -518,9 +534,70 @@ suite "Internal: Each call":
             discard strike(Strike.Refusal, 0, Maker.Left, path)
             for call in 1..NAMES.len:
               prepare(folder, place, 5)
-              discard strike(Strike.Refusal, 0, Maker.Left, path, Act.Swap, call)
+              discard strike(Strike.Refusal, 0, Maker.Left, path, (Act.Swap, call))
               checkpoint $(place, call, NAMES[call-1])
               check NAMES[call-1] == "unlink" or read(folder / "glazier_1.part") == some(THEIRS)
+
+
+  test "what they do while the second file is written once more counts too":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let
+          folder = folder_whole / "in"
+          path = folder / "path"
+        for place in [Place.Free, Place.Plain, Place.Shared]:
+          for first in [Act.Rob, Act.Swap]:
+            #   Find ends of both waits for disk, where spare handle closes.
+            prepare(folder, place, 5)
+            check strike(Strike.Refusal, 0, Maker.Bytes, path).isNone
+            let call = NAMES.find("fsync") + 2
+            prepare(folder, place, 5)
+            check strike(Strike.Refusal, 0, Maker.Bytes, path, (first, call)).isNone
+            let
+              ends = toSeq(1..NAMES.high).filterIt(NAMES[it-1] == "fsync" and NAMES[it] == "close")
+              call_again = ends[1] + 1
+            check path.read == some(NEW) and ends[0] + 1 == call
+
+            #   Name goes twice, so save is refused, and file of theirs never counts as new one.
+            for second in [Act.Rob, Act.Swap]:
+              prepare(folder, place, 5)
+              let old = path.read
+              checkpoint $(place, first, second)
+              check strike(Strike.Refusal, 0, Maker.Bytes, path, (first, call),
+                (second, call_again)) == some(OSErrorCode(ENOENT))
+              check path.read == old and folder.seconds.len == 0
+
+            #   Path is taken in second wait, so what stands there stays.
+            for second in [Act.Pipe, Act.Link]:
+              prepare(folder, place, 5)
+              checkpoint $(place, first, second)
+              check strike(Strike.Refusal, 0, Maker.Bytes, path, (first, call),
+                (second, call_again)).isSome
+              if second == Act.Pipe: check path.getFileInfo.isSpecial
+              else: check path.symlinkExists and path.read == some(THEIRS)
+
+            #   Old file goes in second wait, so path is free by then.
+            prepare(folder, place, 5)
+            checkpoint $(place, first)
+            check strike(Strike.Refusal, 0, Maker.Bytes, path, (first, call),
+              (Act.Take, call_again)).isNone
+            check path.read == some(NEW)
+
+
+  test "no program that this one starts gets a file of a save, also where its input is closed":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let
+          folder = folder_whole / "in"
+          kept = fcntl(0, F_DUPFD_CLOEXEC, 0)
+        doAssert kept > 0 and close(0) == 0  # Next file that opens gets that handle first.
+        for place in [Place.Free, Place.Plain, Place.Shared]:
+          prepare(folder, place, 5)
+          check strike(Strike.Refusal, 0, Maker.Bytes, folder / "path").isNone
+          check read(folder / "path") == some(NEW) and "fcntl" in NAMES
+        doAssert dup2(kept, 0) == 0 and close(kept) == 0
 
 
   test "a file that takes the place of a pipe is refused, and never cut":
@@ -530,7 +607,7 @@ suite "Internal: Each call":
         let folder = folder_whole / "in"
         prepare(folder, Place.Free, 0)
         act(Act.Pipe, folder)
-        let failure = strike(Strike.Refusal, 0, Maker.Bytes, folder / "path", Act.Give, 2)
+        let failure = strike(Strike.Refusal, 0, Maker.Bytes, folder / "path", (Act.Give, 2))
         check failure == some(OSErrorCode(EEXIST))
         check read(folder / "path") == some(THEIRS) and folder.seconds.len == 0
 
@@ -577,7 +654,7 @@ suite "Internal: Each call":
                   (act == Act.Swap or place == Place.Shared): continue
               for call in call_acted..CALLS_MOST:
                 prepare(folder, place, length)
-                let failure = strike(Strike.Refusal, call, Maker.Bytes, path, act, call_acted)
+                let failure = strike(Strike.Refusal, call, Maker.Bytes, path, (act, call_acted))
                 checkpoint $(place, length, act, call_acted, call, failure)
                 if failure.isNone:
                   if act != Act.Take: check path.read == some(NEW)
@@ -598,7 +675,7 @@ suite "Internal: Each call":
               let child = fork()
               doAssert child >= 0
               if child == 0:
-                let failure = strike(Strike.Death, call, Maker.Bytes, path, Act.Rob, call_acted)
+                let failure = strike(Strike.Death, call, Maker.Bytes, path, (Act.Rob, call_acted))
                 exitnow(if failure.isNone: 0 else: 1)
               var status: cint
               doAssert waitpid(child, status, 0) == child
