@@ -612,11 +612,13 @@ Every later delegate:
    of `main`. Most often, a package of this repository changed. The finding fails your next pull
    request, and no pull request of another project. In that pull request, take the newest commit of
    each such package that your lock pins (How to add a dependency). Then change what fails.
-5. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
+5. **Where several forms could serve, try at least three on the real case before you build one.**
+   Record why the others lost.
+6. Work in small commits. Update `PROVENANCE.md` in the same delivery as each design change,
    and prune what the change replaced.
-6. Before you merge several states or paths into one, list every behaviour that the old design
+7. Before you merge several states or paths into one, list every behaviour that the old design
    carried for each state (`CONSTITUTION.md`, IV.7). Read the old code to do it.
-7. Raise the version in the nimble file of the project in each pull request that changes its
+8. Raise the version in the nimble file of the project in each pull request that changes its
    code. The version reads `X.Y.Z`, as the Architect numbers each release:
    - `Z` rises for a feature or a patch that keeps compatibility.
    - `Y` rises for a change that breaks compatibility: of a command line, of output that a tool
@@ -624,6 +626,31 @@ Every later delegate:
    - `X` rises only where the Architect tags a new version by hand. `Y` and `Z` then go back to 0.
 
    A change to records, tests or the charter alone keeps the version.
+9. **A feature that projects share is finished once `curator/teacher` shows it**, as the Architect
+   ruled (#1994D1 a). This holds from the first delegate on, for each curator project and for each
+   project of `contributor/common/`.
+
+   The pull request of the feature merges as before, but writes no `Closes` for its issue. Close the
+   issue by hand once the teacher shows the feature. Where the teacher lacks it, say so on an issue
+   with the label `curator/teacher`.
+
+### How far some rules reach
+
+Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
+
+- **What is of one kind looks alike (II.10):** the rule holds inside one project. Where one of them
+  stands in another project, open an issue there, since your branch writes your project alone.
+- **A chosen number has its reason (II.11):** the reason stands in the doc of the number, or in the
+  record. The default of a setting is a chosen number too, so it takes a reason.
+- **A result that can be wrong says so (IV.9):** such a result is a guess. The pick of a model is
+  one, and so is the answer of a search that stops early. A value that the code computes keeps its
+  policy from IV.5.
+- **A routine does what its name says (V.14):** to keep a result for the next call is nothing more,
+  since the caller sees no difference. A download or a build is more, because somebody waits for it.
+- **The slowest time goes first (VII.13):** the rule is about an action that somebody repeats. To
+  compare two builds, take the least median of each, as How to profile code gives.
+- **Try each setting (IX.13):** a test holds each try that can run in one. A run by hand counts
+  elsewhere, and the pull request names it.
 
 ### How to profile code
 
@@ -718,12 +745,28 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
     makes it slower then fails its check. A program outside this repository takes the command Guard
     of tallier instead, which writes a baseline for a test.
     - A baseline of `julia` with `lean` fails once the program takes `called`.
+13. **Where the fault stood on `main`, report it once its repair is ready.** This is for a fault of
+    speed or memory that no check and no review caught before its merge. Post one comment, with one
+    row for each fault, on
+    [what the frame profilers missed (#1698)](https://github.com/mraxilus/delegations/issues/1698),
+    which stays open for these rows. A row gives the fault, what the profiler showed, and what found
+    the cause.
+
+    `curator/teacher` then plants each kind of fault that it lacks, so that others learn to see it.
+    Else it says there why that kind has no place. A fault of a compiler, a bench or a build has
+    none, and nor has one that changes the picture. `curator/tallier` gives the count that names the
+    fault. Where no count can, a skipped test of the teacher shows that gap. No check holds this
+    step, so reading holds it.
+    - In `ricysoho`, one read of a long text took 12 to 15 s. The profiler showed nothing, since the
+      read ran outside the thread of the page. A profile of the script found 85% of the time in
+      copies, and `copied` plants that kind of fault.
 
 ### How to keep a project from getting slower
 
-**`koch check-costs` fails a change that makes something slower that somebody waits for.** That is
-one drawn frame, one key press or click, or one run of a command. For each of them, the project
-writes one short routine that does it once, in `tests/probes.nim`. Such a routine is a probe.
+**`koch check-costs` fails a change that makes something slower that somebody waits for** (Article
+VII.14). That is one drawn frame, one key press or click, or one run of a command. For each of them,
+the project writes one short routine that does it once, in `tests/probes.nim`. Such a routine is a
+probe.
 
 The check counts the machine work of each probe on the branch, and on the commit of `main` that the
 branch started from. It names each probe that costs more, and each one that is gone. Load on the
@@ -743,8 +786,9 @@ machine never moves a count (Article VII.10).
    it explains, and a probe that no trailer names still fails (#1949). A probe that you rename or
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
 
-The check reads compiled programs alone, and no page. `curator/overseer/tests/probes.nim` is an
-example, over the hooks that each delegate waits on.
+The check reads compiled programs alone, and no page. So a drive of the project compares what a page
+costs (Article VII.10). No check names a project that has no probe yet, so its delegate looks for
+one. `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
@@ -947,6 +991,19 @@ invisible unless the message carries them. Say what changed, what it cost, what 
 and how, and what you left undone and why. Do not replay the order you did things in, because
 that is what the log is for.
 
+**Open with the answer, the news or the act, and never with praise or thanks.** A message or a post
+holds no praise, no flattery and no thanks to the Architect. It calls no request, question or idea
+of the Architect good. Such words would stand whatever the facts are, so they tell the reader
+nothing (Article XII.20).
+
+- Before: `Good request, and it touches every project. I first read what the charter holds.`
+- After: `The request touches every project. I first read what the charter holds.`
+
+**Where an idea of the Architect has a cost or a fault, say so, with its evidence.** Where the
+Architect corrects you, say what was wrong and what you now believe. That the Architect is right
+then follows from it, and needs no sentence. The `stop` hook logs a sentence that opens with praise
+or thanks, and reading holds the rest.
+
 **An Architect who asks is not an Architect who instructs.** A question about the tree is
 answered, and that is all: what something does, whether a rule reaches a case, why a check is
 red. Read the answer back and stop. The change that the answer implies waits for the words
@@ -955,10 +1012,12 @@ you do it, as A decision gives.
 
 **Answer a request for status from a fresh read of the open items of your role.** Sort them
 as `COORDINATOR.md`, The queue, sorts them, and give each a link and what it waits for. Order
-the ready pull requests so that each merges clean: an earlier stacked branch goes first.
-Contributor work goes before a change to the charter, since `check-drift` then fails every
-open branch until it merges that change. Then name what you still owe. `/triage all` reads every
-open item of the repository.
+the ready pull requests so that each merges clean. One that another holds takes no merge of its own
+(Related work as one merge). Contributor work goes before a change to the charter, since
+`check-drift` then fails every open branch until it merges that change. Then name what you still
+owe.
+
+`/triage all` reads every open item of the repository.
 
 **Answer a request to read the charter again with a read of each file whole.** The Architect asks
 for it so that what you hold of each rule is current and exact. So read each document of the
@@ -969,6 +1028,50 @@ charter with the Read tool, from its first line to its last. Read `AGENTS.md`, t
 A diff, a search and a summary are no such read, because each one leaves out text. Nor is the text
 that `CLAUDE.md` imports, or a read earlier in the conversation, because it stands far back in your
 context. So read each file again even where it already stands there.
+
+### Related work as one merge
+
+The Architect makes each merge by hand. So the pull requests of one group, from one delegate, reach
+the Architect as one merge. A group is one subject, as the parts under one issue. Two subjects make
+two merges, and so do two delegates.
+
+1. **Keep a pull request for each part**, against `main`, with a review and a run of its own.
+2. **Start a part on the branch of the part before it, where it needs that part.** The later branch
+   then holds each commit of the earlier one. A part that needs no other one starts from `main`, so
+   it can be ready first.
+3. **Join the parts that are ready into the last branch**, and then `main`. Merge each branch that
+   the last one lacks.
+4. **Read what each join changed by hand**, that of `main` too:
+   `git show --remerge-diff <merge>`. Where it prints nothing, git joined both sides alone. Where it
+   prints more than a version or a stamp, a `reviewer` reads that output.
+5. **Run `koch check` on the last branch.** A join with no conflict can still break the build, and
+   only a run of the whole finds it.
+   - A branch held a probe that called a routine of knower, and `main` dropped that routine. Git
+     joined both with no conflict, and the full check failed.
+6. **Name each part in the text of the last pull request.** The next step of each other part says
+   that the last one holds it.
+7. **Give one merge in the sign-off**, of the last pull request alone, as
+   `merge #1971, which holds #1955 and #1958`. Where a message gives two merges, `koch merges` says
+   whether one holds the other. The `stop` hook then refuses the message.
+   - Two unrelated ones can stand on each other too, as two that both raise one version. Merge them
+     in their order, and say of the inner one that it stays apart, as `#1968 stays apart`.
+
+What bounds a group:
+
+- **It holds what is ready at the sign-off.** Work that is not ready goes with a later group, so
+  ready work never waits for it.
+- **A pull request that is ready stays ready.** Where a new part follows, start it on that branch,
+  and never move the ready one back to draft for it. Once the new part is ready too, it takes the
+  place of the other one.
+- **A repair of a serious fault goes alone, and first.**
+- **Where one part fails before the merge, join the others again on a new branch.** A revert in the
+  last branch is not enough. Its history still holds the commits of that part, so GitHub marks that
+  part as merged.
+- **Where one part fails after the merge, revert its commits, newest first, and open its issue
+  again.** To bring it back, revert that revert, since git takes its commits as merged.
+
+GitHub marks each part as merged, closes its issues and deletes its branch, once `main` holds its
+commits.
 
 ### State markers
 
@@ -1303,6 +1406,8 @@ Architect may correct how a coordinator, a curator or a contributor works, in an
   reading alone holds it.
 - Write each rule as widely as its reason holds, also one that you propose. The case that raised it
   is an example, and no part of the rule. A limit in a rule needs a reason of its own.
+- **A correction shows one case of a rule.** So look for each other place that breaks that rule, in
+  your project and in the others. Name each one on an issue of its role.
 
 #### A decision explained
 
@@ -1410,8 +1515,9 @@ It comes back past a message of the Architect too, and so does each of its rows.
 
 The `stop` hook counts the items of each group against the last sign-off that it passed. For the
 table "Outside a pull request.", that sign-off is one since the last message of the Architect.
-The hook reads a merge from the subjects of `origin/main`. So fetch `main` before you drop the
-group of a merged pull request.
+The hook reads a merge from the subjects of `origin/main`. For a part that landed through another
+merge, it asks whether `origin/main` holds its head. So fetch `main` before you drop the group of a
+merged pull request.
 
 **A carried rule stands as a row beside the item that it concerns**, with its tag in the second
 cell, as `carried 5` or `carried 3 and 4`. A rule that concerns one pull request stands in its
