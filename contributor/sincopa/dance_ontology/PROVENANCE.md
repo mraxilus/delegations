@@ -5135,6 +5135,37 @@ No film of the 1,240 got a wrong place, and no film of the other song got a cloc
   bands about that hour alone.
 - Unresolved: a real band. The echo and the rubs are made up, and no film was heard with one yet.
 
+**One take holds all bands and films of a dance, on one clock** (`capture/takes.nim`). The recorder
+sets the clock of each band by the packets that the radio held least. Each band still stands late by
+a wait of its own. The film whose place in the sound is clearest tells how much longer each one
+waited, and `taken` takes that off. Verified by the law "films and bands come on one clock,
+though radio held packets of each band another time".
+
+- **A film then tells how a band lies on its limb, and the band tells the way of that limb**
+  (`told`). It says how far the way bends too, as the window of all sources takes it. Verified by
+  the law "band tells way of limb and how it bends, though film gets fifth of ways wrong".
+- **A film that heard another song has no clock, and changes nothing else.** Verified by the law
+  "film that heard other song has no clock, and changes nothing for bands and other film".
+
+A probe outside the tree rehearsed the first recording three times. Four bands on wrists woke before
+it, read captured dances of 150 seconds, and sent them by a radio that breaks off. Two films began
+seconds before, and saw one way in five wrong. The table gives how far the way of a forearm points
+off. Each figure is the range over 12 bands. Measured 2026-12-28.
+
+| Fit of band to film runs over | Median | 90% within |
+| --- | ---: | ---: |
+| 11 s | 2.2 to 3.6 degrees | 4.6 to 6.7 degrees |
+| 20 s | 1.9 to 3.0 degrees | 3.5 to 5.1 degrees |
+| 60 s | 1.2 to 2.8 degrees | 2.4 to 4.8 degrees |
+| the whole dance | 1.2 to 8.7 degrees | 2.1 to 17.1 degrees |
+
+So the fit runs over 60 seconds. Bands and films came within 3 ms of each other, and stood some 5 ms
+late together. The way of a hand bent 1.7 to 3.2 mm off at the median. One clock takes 0.6 s, and
+what a band tells takes 0.06 s for each film.
+
+- Unresolved: a film gets a way wrong for some moments on end, and here each moment errs alone.
+- Unresolved: a real band, and a strap that slides.
+
 **One of the two phones stands still, so its path is known** (`Message.StepFilm`). It then says
 where the phone that moves truly was. A probe outside the tree took ten captured dances of 150
 seconds. The hand that films and the faults of reading are made up. Each figure is how far the path
