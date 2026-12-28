@@ -192,6 +192,7 @@ file, on Linux.
   end is that of one order, but for the open moments that the next section names.
 - After three of those acts, each later call is refused in turn, and after one the program is killed
   before each.
+- Two acts fall into one save too, the second of them while the second file is written once more.
 - After a refusal, the old file stands and no second one does, or the new one stands whole.
 - After a death, the old file or the new one stands whole at the path, and a free path can still be
   free. Where a copy was under way, the new one stands whole beside it.
@@ -201,7 +202,7 @@ old ones. `test_careless_library.nim` holds saves to a C library that drops a re
 It also holds them to a file system without `fsync` and attributes, and to a replacement of Windows
 that fails half way.
 
-Verified by 119 faults planted one at a time on 2026-12-28, each of which fails a test. They ran
+Verified by 170 faults planted one at a time on 2026-12-28, each of which fails a test. They ran
 where no program can replace a device, since a fault can put a file in its place.
 
 Verified by hand on 2026-12-28, on a disk of 64 KiB with 0 to 40 KB free, on Linux and under Wine
