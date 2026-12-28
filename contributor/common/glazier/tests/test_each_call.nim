@@ -333,9 +333,9 @@ suite "Internal: Each call":
             removed = toSeq(0..NAMES.high).filterIt(NAMES[it] in ["remove", "unlink"])
             renamed = NAMES.find("rename")
           checkpoint $(place, length, maker, NAMES)
-          # Copy asks disk for room before it, where new file is longer.
-          let has_room = place in PLACES_COPIED and length < getFileSize(folder / "path")
-          let count_settled = if place notin PLACES_COPIED: 2 elif has_room: 4 else: 3
+          let  # Copy asks disk for room before it, where new file is longer.
+            has_room = place in PLACES_COPIED and length < getFileSize(folder / "path")
+            count_settled = if place notin PLACES_COPIED: 2 elif has_room: 4 else: 3
           check settled.len == count_settled and "fwrite" notin NAMES[settled[^1]..^1]
           if place notin PLACES_COPIED:
             check settled[0] < renamed and renamed < settled[1]

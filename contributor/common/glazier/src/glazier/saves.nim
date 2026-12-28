@@ -608,7 +608,8 @@ when not defined(js):
           save.path.folder.settleFolder
         elif is_free: save.failure = failure
         else:
-          when defined(windows): save.failure.heed(source.open(save.path_second, fmRead), FILES_MOST)
+          when defined(windows):
+            save.failure.heed(source.open(save.path_second, fmRead), FILES_MOST)
 
     # Copy it over anything else, and over file that system does not let rename replace.
     var is_changed = false
