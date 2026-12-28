@@ -5095,10 +5095,13 @@ thousandth, and all bands are laid on it at once, by the moments at which the so
   rubbed on the bands in one of the two times, and that time looks less alike. Then the second place
   stands clear of the rest. Verified by the law "song that fits at two places sets no clock, though
   cloth rubs on one of them alone".
-- **The clock carries the shortest wait of the radio, and no longer one.** Each band is placed alone
-  too, which tells how much later it stands than the others. All are then laid once more with that
-  taken off. Verified by the law "band whose packets radio held longer is told by how much, and
-  leaves clock alone".
+- **The clock carries the shortest wait of the radio, and no longer one.** Each band takes a place
+  of its own, which tells how much later it stands than the others. Verified by the law "band whose
+  packets radio held longer is told by how much, and leaves clock alone".
+- **One rate serves all bands, and each has its own place while that rate is sought.** Bands may
+  have heard different parts of the film, since one slept early or woke late. With one place for
+  all, the rate then leaned to make up for the waits. Verified by the law "bands that heard other
+  parts of film are told as well, at one rate for all".
 
 A probe outside the tree cut films out of two songs of 190 seconds, 310 for each row. Four made-up
 bands heard them through an echo and with cloth that rubs on each. The radio held the packets of
@@ -5107,29 +5110,34 @@ off. Measured 2026-12-28.
 
 | Rubs a second, on each band | Length of the film | Films | Placed | Off on average | Off at most |
 | ---: | --- | ---: | ---: | ---: | ---: |
-| 0 | 31 to 60 s | 180 | 168 | 1.4 ms | 3.9 ms |
-| 0 | 90 s and more | 130 | 130 | 1.3 ms | 2.4 ms |
-| 3 | 31 to 60 s | 180 | 167 | 1.5 ms | 3.8 ms |
-| 3 | 90 s and more | 130 | 130 | 1.4 ms | 2.6 ms |
+| 0 | 31 to 60 s | 180 | 168 | 1.3 ms | 3.1 ms |
+| 0 | 90 s and more | 130 | 130 | 1.3 ms | 2.2 ms |
+| 3 | 31 to 60 s | 180 | 167 | 1.5 ms | 3.5 ms |
+| 3 | 90 s and more | 130 | 130 | 1.3 ms | 2.4 ms |
 | 6 | 31 to 60 s | 180 | 116 | 2.0 ms | 7.8 ms |
-| 6 | 90 s and more | 130 | 124 | 1.6 ms | 7.2 ms |
-| 10 | 31 to 60 s | 180 | 22 | 4.1 ms | 9.8 ms |
-| 10 | 90 s and more | 130 | 45 | 2.7 ms | 5.1 ms |
+| 6 | 90 s and more | 130 | 124 | 1.6 ms | 7.0 ms |
+| 10 | 31 to 60 s | 180 | 22 | 4.1 ms | 9.3 ms |
+| 10 | 90 s and more | 130 | 45 | 2.6 ms | 5.4 ms |
 
 No film of the 1,240 got a wrong place, and no film of the other song got a clock, in 1,240 more. Of
 240 films of a song that was played twice, one got a clock, and it was the right one.
+
+A band can stand further off than the film does. Of the 902 films that were placed, 12 had a band
+over 5 ms off, and one had a band 19 ms off. In a second probe, two of four bands slept early and
+two woke late, in 40 films of 56 seconds. With one place for all bands, 90% of them stood within
+4.1 ms, and with a place for each within 0.5 ms.
 
 - Rejected: a bound on how alike the best place is, which stood here first. A review laid the bands
   of one song on films of the other. Of 30 films of 15 seconds, 17 got a clock. A song that was
   played twice got a clock 200 s off in 10 runs of 18.
 - Rejected: loudness itself, less its mean, in place of its rises. It came out 3 to 14 ms off on the
   same sound, since the echo of a room fades slowly.
-- Rejected: the falls of loudness beside its rises. They placed 8% more films. But one band alone
-  then stood up to 22 ms off, and without them it stands 9 ms off at most.
+- Rejected: the falls of loudness beside its rises. They placed 8% more films. But a band then stood
+  over 9 ms off in five films of 661, and without them in none of 613.
 - Rejected: each window of a few seconds placed alone, and a line through those places. A window
   that locks onto a wrong beat leaned that line by up to 47 ms.
 - Cost: a film under half a minute gets no clock, and nor does a session of over six hours.
-- Cost: a match takes a quarter of a second for three minutes, and a minute for an hour. Measured
+- Cost: a match takes a third of a second for three minutes, and 70 s for an hour. Measured
   2026-12-28.
 - Cost: sound takes 3 ms for each metre, and no distance is taken off.
 - Unresolved: a song that was played twice, where rubs drowned the time that the film saw. The other
@@ -5137,35 +5145,74 @@ No film of the 1,240 got a wrong place, and no film of the other song got a cloc
   bands about that hour alone.
 - Unresolved: a real band. The echo and the rubs are made up, and no film was heard with one yet.
 
+## One take
+
 **One take holds all bands and films of a dance, on one clock** (`capture/takes.nim`). The recorder
 sets the clock of each band by the packets that the radio held least. Each band still stands late by
 a wait of its own. The film whose place in the sound is clearest tells how much longer each one
 waited, and `taken` takes that off. Verified by the law "films and bands come on one clock,
 though radio held packets of each band another time".
 
+- **Films that know different bands agree through a band that both know.** A film that such a band
+  links comes before a clearer one that nothing links yet. Verified by the law "films that know
+  other bands agree, though one band slept early and one woke anew".
+- **The take says of each band whether the sound told its wait** (`is_tied`). A band that no film
+  could tell stays on the clock of the recorder. Verified by the law "film that heard other song has
+  no clock, and changes nothing for bands and other film".
 - **A film then tells how a band lies on its limb, and the band tells the way of that limb**
   (`told`). It says how far the way bends too, as the window of all sources takes it. Verified by
   the law "band tells way of limb and how it bends, though film gets fifth of ways wrong".
-- **A film that heard another song has no clock, and changes nothing else.** Verified by the law
-  "film that heard other song has no clock, and changes nothing for bands and other film".
+- **The fit runs over a minute, and anew for each ten seconds.** The heading of a band drifts on,
+  and each packet that is lost gives it a new one. Verified by the law "heading that drifts is
+  followed, through packets that are lost and band that woke anew".
+- **A band tells nothing where the film saw too little of its limb.** The ways that agree with the
+  fit within 30 degrees have to cover 3 seconds, and to be a quarter of all. Verified by the law
+  "band tells nothing past what it read, nor off sight that is short, all noise or none".
+- Cost: two films that no band links stand apart by as much as their least waits differ.
 
 A probe outside the tree rehearsed the first recording three times. Four bands on wrists woke before
 it, read captured dances of 150 seconds, and sent them by a radio that breaks off. Two films began
-seconds before, and saw one way in five wrong. The table gives how far the way of a forearm points
-off. Each figure is the range over 12 bands. Measured 2026-12-28.
+seconds before, and saw one way in five wrong, each moment for itself. The table gives how far the
+way of a forearm points off. Each figure is the range over 24 fits, of four bands to two films in
+three dances. Measured 2026-12-28.
 
 | Fit of band to film runs over | Median | 90% within |
 | --- | ---: | ---: |
-| 11 s | 2.2 to 3.6 degrees | 4.6 to 6.7 degrees |
-| 20 s | 1.9 to 3.0 degrees | 3.5 to 5.1 degrees |
-| 60 s | 1.2 to 2.8 degrees | 2.4 to 4.8 degrees |
-| the whole dance | 1.2 to 8.7 degrees | 2.1 to 17.1 degrees |
+| 11 s | 2.1 to 3.4 degrees | 3.8 to 7.3 degrees |
+| 20 s | 1.7 to 2.8 degrees | 3.0 to 4.8 degrees |
+| 60 s | 1.0 to 2.2 degrees | 2.0 to 3.9 degrees |
+| 90 s | 0.9 to 2.2 degrees | 1.7 to 3.8 degrees |
+| the whole dance | 1.1 to 4.1 degrees | 2.0 to 9.0 degrees |
 
-So the fit runs over 60 seconds. Bands and films came within 3 ms of each other, and stood some 5 ms
-late together. The way of a hand bent 1.7 to 3.2 mm off at the median. One clock takes 0.6 s, and
-what a band tells takes 0.06 s for each film.
+So the fit runs over 60 seconds, and 90 seconds gain nothing. All stood 2 to 6 ms late together, and
+bands and films came within 4 ms of each other. The way of a hand bent 1.7 to 3.2 mm off at the
+median. One clock takes 0.6 s, and what a band tells takes 0.06 s for each film.
 
-- Unresolved: a film gets a way wrong for some moments on end, and here each moment errs alone.
+**A reader of film errs for some moments on end, and the fit still holds.** A second probe took the
+poses that the model of one camera gave for 19 stretches of 13 to 30 seconds, off five measured
+dances. Its input was what a real reader saw in the real films. One forearm of each dancer is mostly
+behind a body, which is the hidden one here. The bands were made up, and stood right but for heading
+and lay.
+
+Each figure is how far a way is off, at the median and with 90% within, in degrees. Measured
+2026-12-28.
+
+| Limb that the film saw | Film alone | Off 3 s | Off 12 s | Off 30 s |
+| --- | ---: | ---: | ---: | ---: |
+| hidden forearms, one reader | 28 and 36 | 18 and 46 | 11 and 26 | 7 and 14 |
+| other limbs of the arms, one reader | 12 and 17 | 8 and 19 | 6 and 12 | 5 and 8 |
+| hidden forearms, with the network of bodies | 21 and 26 | 12 and 30 | 7 and 17 | 5 and 10 |
+| other limbs of the arms, with that network | 10 and 13 | 6 and 13 | 4 and 8 | 4 and 6 |
+
+- Off one second, the fit came out worse than the film itself in 25 to 37 cases of 100. Off
+  12 seconds that was one case at most.
+- As few as 0.36 of the ways of a hidden forearm agree with a right fit over 30 seconds. Ways that
+  are noise alone reach 0.23, off 6 seconds or more. So a quarter is asked, and no more.
+- Rejected: to ask that three in five agree. It came out better on made-up ways that stood wrong for
+  20 seconds on end. On these real ones it would leave the hidden forearm out, where a band gains
+  most. That is 26 of 38 cases with one reader, and 6 of 38 with the network.
+- Unresolved: a reader that takes the left arm for the right one all through a fit. The band then
+  tells a way 46 degrees off at the median, and nothing says so.
 - Unresolved: a real band, and a strap that slides.
 
 **One of the two phones stands still, so its path is known** (`Message.StepFilm`). It then says
@@ -5381,9 +5428,14 @@ feel took 60 on average. The places differ by 0.6 mm on average. One in a hundre
   guess has to stand within some half metre of the truth.
 - Cost: the spreads are set by hand, on another couple than the one of the tables. The spread of
   balance is measured, and its weight is set on the couple of the tables.
-- Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
-  of the joints. But it moves the joined hands of captured dances by 17 to 25 cm (Limits of the
-  couple model). So no reading goes through it whole, and what that would cost is unmeasured.
+- Rejected for now: ends of the joints. The guess comes from measured couples, so it seldom breaks
+  one, and the ends can gain some 3% at most. Measured 2026-12-28, over 600 windows off one camera:
+  - Of the hands, 1.2% stood in a trunk, 25 cm or more behind the shoulders, or on an elbow bent past
+    145 degrees. They hold 1.6% of all that hands are off.
+  - Arms that stand further from each measured arm than 999 in 1,000 measured ones hold 3.3%.
+- Cost: an elbow can bend back here. The couple model holds the ends of the joints. But it moves the
+  joined hands of captured dances by 17 to 25 cm (Limits of the couple model), so no reading goes
+  through it whole.
 
 ## A body on its sights
 
