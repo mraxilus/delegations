@@ -720,7 +720,8 @@ async function driveEditorWords(browser: Browser): Promise<void> {
   report('menu stands in lojban', await seat.rows() === 'ciska ·lerfu ·valsi ·pagbu ' +
     '··pagbu linji ··pagbu linji cmene ·jufra canlu ·ciska cmene tarmi' &&
     await page.getAttribute('html', 'lang') === 'jbo', await seat.rows());
-  report('title of page turns too', await page.title() === 'ciska tutci cuxna cipra',
+  report('last name of title turns too',
+    await page.title() === 'Delegations › Common › Tailor › ciska tutci cuxna cipra',
     await page.title());
   await page.fill('#line', 'lerfu tarmi dunli');
   report('name in menu is line that works', await seat.text('#next-typeface') === '→ dunli',
