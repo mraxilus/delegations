@@ -42,6 +42,13 @@ proc main() {.async.} =
       await sendMouse(Press, 40, 240)
       await sendMouse(Release, 40, 240)
     await sendMouse(Move, 300, 100)
+  probePage dragRight:  # Page makes as many nodes for each move as number of button says.
+    await sendMouse(Press, 100, 100, Right)
+    for step in 1..STEPS: await sendMouse(Move, 100 + 50 * float(step), 100)
+    await sendMouse(Release, 600, 100)
+  probePage turnWheel:
+    await sendWheel(100, 100, 120)
+    await sendWheel(100, 100, -120)
   for _ in 1..TURNS:
     probePage tapFinger:
       await sendTouch(Press, [(240.0, 240.0)])
@@ -52,6 +59,10 @@ proc main() {.async.} =
   probePage typeCapital: await sendKey("c", is_shifted = true)
   let typed = $document.querySelector("#first").value
   doAssert typed == "ab1\nC", "Key must type itself; got `" & typed & "`."
+  await sendKey(Press, "w")
+  probePage holdKey: document.querySelector("#tap").click()
+  await sendKey(Release, "w")
+  probePage letKey: document.querySelector("#tap").click()
   probePage moveFocus: await sendKey("Tab")
   probePage moveFocusBack: await sendKey("Tab", is_shifted = true)
 

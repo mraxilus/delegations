@@ -17,4 +17,6 @@ suite "Internal: Probes":
     check not compiles(followProgram(0))
     check not compiles(sendMouse(Press, 1, 1))
     check not compiles(sendTouch(Release, []))
+    check not compiles(sendWheel(1, 1, 100))
     check not compiles(sendKey("Tab"))
+    check not compiles(sendKey(Press, "Tab"))

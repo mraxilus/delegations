@@ -455,7 +455,10 @@ suite "Internal: Guards of Page":
           held.add(pointerId);
         });
         view.addEventListener("pointermove", ({ pointerId, buttons }) => {
-          if (held.has(pointerId) && buttons === 1) mark();
+          if (held.has(pointerId)) for (let made = 0; made < buttons; made += 1) mark();
+        });
+        view.addEventListener("wheel", ({ deltaY, clientX }) => {
+          if (deltaY === 120 && clientX === 100) mark();
         });
         view.addEventListener("pointerup", ({ pointerId }) => { held.delete(pointerId); });
         press.addEventListener("click", () => {
@@ -469,7 +472,13 @@ suite "Internal: Guards of Page":
         tap.addEventListener("click", mark);
         tap.addEventListener("dblclick", () => { throw new Error("Tap joined other one."); });
         const first = document.querySelector("#first");
+        let is_down = false;
+        addEventListener("click", () => { if (is_down) mark(); });
         first.addEventListener("keydown", ({ key, code, keyCode, shiftKey }) => {
+          if (key === "w") {
+            is_down = true;
+            first.addEventListener("keyup", () => { is_down = false; }, { once: true });
+          }
           if (key === "C" && code === "KeyC" && keyCode === 67 && shiftKey) mark();
         });
         document.querySelector("#second").addEventListener("focus", () => {
@@ -479,8 +488,10 @@ suite "Internal: Guards of Page":
       nodes = sent.costs.mapIt((it.name, it.counts[CountPage.Nodes]))
       still = sent.find("moveFocusBack of sent").counts
     check nodes == @[("clickMouse of sent", 2 * (1 + 1 + 1)), ("dragMouse of sent", 2 * 10),
-      ("moveFocus of sent", 3), ("moveFocusBack of sent", 0), ("pinchFingers of sent", 2 * 2 * 3),
-      ("tapFinger of sent", 2), ("typeCapital of sent", 1 + 1)]
+      ("dragRight of sent", 2 * 10), ("holdKey of sent", 1 + 1), ("letKey of sent", 1),
+      ("moveFocus of sent", 3),
+      ("moveFocusBack of sent", 0), ("pinchFingers of sent", 2 * 2 * 3),
+      ("tapFinger of sent", 2), ("turnWheel of sent", 1), ("typeCapital of sent", 1 + 1)]
     check (still[CountPage.CallsInside], still[CountPage.Words]) == (0, 0)
     for (flags, words) in [
       (" -d:is_unnamed", "Key must be letter"), (" -d:is_nowhere", "Browser must take input"),
