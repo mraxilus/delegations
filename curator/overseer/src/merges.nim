@@ -2,6 +2,8 @@
 ##   `koch merges 1800 1792` prints which of them merge, and each conflict of rest.
 ##     Skill `triage` calls it before delegate gives order of merges.
 ##     Hook `stop` asks for run of it beside message giving two merges or more (`hooks.nim`).
+##   Branch can hold each commit of other one, as last branch of group does (row 67 of #1525).
+##     Run names both, since merge of that branch alone then lands both.
 ##   Pair of branches tested on `main` as it stands misses conflict that earlier merge brings.
 ##     Merge can add common ancestor, and GitHub merges from one ancestor alone.
 ##     So each head merges here into result of merges before it, never into `main` as it stands.
@@ -60,6 +62,10 @@ const
     ## Open line that gives each pull request of run, in order, after base and colon.
   LABEL_MERGING = "Order that merges on "
     ## Open line that gives those of them that merge, in same form.
+  LABEL_HELD = "Held on "
+    ## Open line that gives each pull request that other one of run holds, as `#7 by #10`.
+    ##   It stands above both orders, so last line of run stays order that merges.
+  JOINT_HELD = " by "  ## Stand between pull request held and one that holds it.
   BASE_PULL* = "origin/" & MAIN  ## Name base that each pull request merges into.
   NONE_MERGING = "none"  ## Stand for empty order.
 
@@ -76,12 +82,15 @@ type
   Trial* = object  ## Define merge of one head into result of merges before it.
     head*: Head
     is_held*: bool  ## Tell whether that result holds head already.
+    holder*: string
+      ## Name other head of run that holds each commit of it, and no other holds; empty for none.
     count_ancestors*: int  ## Count best common ancestors; 0 where result holds head.
     conflicts*: seq[Conflict]  ## List conflict from each ancestor; empty where head merges.
 
   Order* = object  ## Define what one run printed, as hook reads it.
     tested*: seq[int]  ## List number of each pull request, in order of run.
     merging*: seq[int]  ## List those of them that merge, in same order.
+    held*: seq[tuple[part, whole: int]]  ## Pair each one held with one of run that holds it.
 
 
 func isMerging*(trial: Trial): bool = trial.conflicts.len == 0
@@ -92,6 +101,15 @@ func numberPull(name: string): string =
   ## Read digits of pull request that argument names, as `1800` or `#1800`; empty for commit.
   let digits = name.strip(trailing = false, chars = {'#'})
   if digits.len in 1..LENGTH_NUMBER and digits.allCharsInSet(Digits): digits else: ""
+
+
+proc commitsPulls(root: string; numbers: openArray[string]): seq[tuple[number, commit: string]] =
+  ## Read commit of each pull request that origin holds, as `refs/pull/<number>/head`.
+  if numbers.len == 0: return
+  let refs = numbers.mapIt("refs/pull/" & it & "/head")
+  for line in fieldsGit(root, @["ls-remote", "origin"] & refs).join.splitLines:
+    let cells = line.split('\t')
+    if cells.len == 2: result.add (number: cells[1].split('/')[2], commit: cells[0])
 
 
 proc readHeads*(root: string; names: openArray[string]): seq[Head] =
@@ -108,19 +126,28 @@ proc readHeads*(root: string; names: openArray[string]): seq[Head] =
       @["fetch", "-q", "--no-tags", "--no-write-fetch-head", "--refmap="] &
         (if is_shallow: @["--unshallow"] else: @[]) & @["origin", MAIN] & refs,
     )
-  let listed =
-    if refs.len == 0: @[]
-    else: fieldsGit(root, @["ls-remote", "origin"] & refs).join.splitLines.mapIt(it.split('\t'))
+  let listed = root.commitsPulls(names.mapIt(it.numberPull).filterIt(it.len > 0))
   for name in names:
     let number = name.numberPull
     if number.len == 0:
       let commit = fieldsGit(root, ["rev-parse", "--verify", name & "^{commit}"])[0].strip
       result.add Head(name: name, commit: commit)
       continue
-    let found = listed.filterIt(it.len == 2 and it[1] == "refs/pull/" & number & "/head")
+    let found = listed.filterIt(it.number == number)
     if found.len == 0:
       raise newException(IOError, "origin holds no pull request; got `" & name & "`.")
-    result.add Head(name: "#" & number, commit: found[0][0])
+    result.add Head(name: "#" & number, commit: found[0].commit)
+
+
+proc pullsLanded*(root: string; numbers: openArray[int]): seq[int] =
+  ## List each pull request whose head `main` of origin holds, as clone last read it.
+  ##   So part that landed through merge of other pull request counts, with no request of API.
+  ##   Commit that clone lacks stands in no `main` that it read, and failure of git gives none.
+  try:
+    for (number, commit) in root.commitsPulls(numbers.mapIt($it)):
+      if runGit(root, ["merge-base", "--is-ancestor", commit, BASE_PULL]).code == 0:
+        result.add number.parseInt
+  except IOError: discard
 
 
 proc tryHead(root, current: string; head: Head): tuple[trial: Trial, commit: string] =
@@ -168,6 +195,7 @@ func quoteStore(path: string): string =
 
 proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
   ## Merge each head in order into base and those before it, and read what each merge gives.
+  ##   Name also head that holds each one, as it can stand before it or after it.
   ##   Each new object goes into store of its own, which goes with its folder once run ends.
   ##     Git reads store of clone beside it, and store that caller named, as inside git hook.
   let
@@ -183,9 +211,15 @@ proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
   )
   try:
     var current = fieldsGit(root, ["rev-parse", "--verify", base & "^{commit}"])[0].strip
-    for head in heads:
-      let (trial, commit) = root.tryHead(current, head)
+    for i, head in heads:
+      var (trial, commit) = root.tryHead(current, head)
       current = commit
+      # Find head that lands this one with it; head named twice holds itself, so it counts none.
+      var top = head.commit  # Commit of holder so far, so holder of holder wins.
+      for k, other in heads:
+        if k == i or other.commit == top: continue
+        if runGit(root, ["merge-base", "--is-ancestor", top, other.commit]).code != 0: continue
+        (trial.holder, top) = (other.name, other.commit)
       result.add trial
   finally:
     for (name, value) in before:
@@ -198,7 +232,7 @@ func shorten(commit: string): string = commit[0 ..< min(LENGTH_SHORT, commit.len
 
 
 func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
-  ## Compose lines that run prints: base, each merge, each conflict, then both orders.
+  ## Compose lines that run prints: base, each merge, each conflict, heads held, then both orders.
   ##   Hook reads both orders back (`ordersIn`), and only those of run on `main` of origin.
   let orders = [trials.toSeq, trials.filterIt(it.isMerging)].mapIt(
     if it.len == 0: NONE_MERGING else: it.mapIt(it.head.name).join(", ")
@@ -217,10 +251,17 @@ func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
       else:
         " conflicts from " & $trial.conflicts.len & " of " & $trial.count_ancestors &
           " ancestors, so GitHub can refuse it, and each line below leaves it out."
+    ) & (
+      if trial.holder.len == 0: ""
+      else: " " & trial.holder & " holds it, so merge of " & trial.holder & " alone lands both."
     )
     for conflict in trial.conflicts:
       result.add "  From ancestor " & conflict.ancestor.shorten & ": " &
         conflict.paths.mapIt("`" & it & "`").join(", ") & "."
+  let held = trials.filterIt(it.holder.len > 0)
+  if held.len > 0:
+    result.add LABEL_HELD & base & ": " &
+      held.mapIt(it.head.name & JOINT_HELD & it.holder).join(", ")
   result.add LABEL_TESTED & base & ": " & orders[0]
   result.add LABEL_MERGING & base & ": " & orders[1]
 
@@ -232,19 +273,33 @@ func numbersOrder(text: string): seq[int] =
   names.mapIt(it[1..^1].parseInt)
 
 
+func pairsHeld(text: string): seq[tuple[part, whole: int]] =
+  ## Read pairs that line of heads held gives, as `#7 by #10, #8 by #10`; pair of commit gives none.
+  for pair in text.strip.split(", "):
+    let numbers = pair.split(JOINT_HELD).mapIt(it.numbersOrder)
+    if numbers.len == 2 and numbers.allIt(it.len == 1):
+      result.add (part: numbers[0][0], whole: numbers[1][0])
+
+
 func ordersIn*(text: string): seq[Order] =
   ## Read orders that each run of `koch merges` printed into text, in order.
   ##   Run on other base than `main` of origin gives none, since pull request merges there.
   ##   Line of what merges reads alone too, as `tail` can leave it, and then tested itself alone.
+  ##     Cost: heads held then go unread.
   const
     tested = LABEL_TESTED & BASE_PULL & ": "
     merging = LABEL_MERGING & BASE_PULL & ": "
-  var is_open = false  # Whether line of order tested stands above, with none of that merges yet.
+    held = LABEL_HELD & BASE_PULL & ": "
+  var
+    is_open = false  # Whether line of order tested stands above, with none of that merges yet.
+    pairs: seq[tuple[part, whole: int]]  # Heads held that line above order gives.
   for line in text.splitLines:
-    if line.startsWith(tested):
+    if line.startsWith(held): pairs = line[held.len..^1].pairsHeld
+    elif line.startsWith(tested):
       let numbers = line[tested.len..^1].numbersOrder
       is_open = numbers.len > 0
-      if is_open: result.add Order(tested: numbers)
+      if is_open: result.add Order(tested: numbers, held: pairs)
+      pairs = @[]
     elif line.startsWith(merging):
       let numbers = line[merging.len..^1].numbersOrder
       if is_open: result[^1].merging = numbers
