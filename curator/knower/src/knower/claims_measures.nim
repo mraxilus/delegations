@@ -105,7 +105,7 @@ const  #  Fix resamples, weights of past share, and constants of ranges.
   SHARE_PRIOR = 0.8
     ## Hold share that claims held before any other project logged one.
     ##   Choice: near share of all claims, 82% at `237ad22e1`; it weighs on first days alone.
-    ##     At 0.7 gain of all delegates reads 0.6 points, and at 0.9 it reads −0.2.
+    ##     At 0.7 gain of all delegates reads 0.6 points, and at 0.9 it reads −0.3.
   WEIGHT_PRIOR = 10.0
     ## Weigh `SHARE_PRIOR` as so many claims.
     ##   Choice: first day of any project outweighs it.
@@ -113,7 +113,7 @@ const  #  Fix resamples, weights of past share, and constants of ranges.
   WEIGHT_CLASS = 20.0
     ## Weigh share of all kinds as so many claims of one class.
     ##   Choice: table of start calls cell of 20 claims enough to start from (#1962).
-    ##     Weight from 5 to 80 moves gain of all delegates by 0.24 points at most.
+    ##     Weight from 5 to 80 moves gain of all delegates by 0.27 points at most.
   CONFIDENCE_RANGE = 0.9
     ## Hold confidence of ranges that measures read.
     ##   Rows before 2026-11-26 state 80%, and share of both in one figure answers no question.
