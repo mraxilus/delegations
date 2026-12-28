@@ -20,7 +20,7 @@
 
 import std/[asyncjs, dom, math, options, strutils, times]
 
-import ./[bluetooth, places, strips, words]
+import ./[bluetooth, places, strips, waits, words]
 import ../capture/[bands, packets, recordings]
 
 
@@ -47,10 +47,7 @@ type  #  Define cards, and recording that they fill.
     lost: int  ## Count packets that never came.
     count: int  ## Count readings since figures were last written.
     readings: int  ## Hold how many came each second between last two writings.
-    ms_least: float  ## Hold least that arrival is ahead of clock of board, in milliseconds.
-    ms_behind: float  ## Hold how much later than that last packet came.
-    ms_last: float  ## Hold moment at which it came.
-    ms_fell: float  ## Hold moment at which least last fell, as it does while band sends heap.
+    wait: Wait  ## Hold how long radio held its packets.
     place: Option[int]  ## Hold place among bands of recording; none until it is told of.
 
   Tape = object  ## Define recording as it stands in memory, piece after piece.
@@ -66,8 +63,6 @@ const
   LANGUAGE_PAGE = Language.English  ## Name language of page, which has one so far.
   MS_SECOND = 1000  ## Write figures once each second, and look for lost band as often.
   MS_RETRY = 150  ## Wait so long before band is told its limb again.
-  SECONDS_BEHIND = 0.5  ## Say that band is behind past this: radio waits less while it holds.
-  MS_FALL = 20.0  ## Take least as fallen by so much: live band finds new least by less.
   TURN_MOST = 15.0  ## Draw turn up to so many radians per second: arm in fast spin.
   LEVEL_LEAST = 40.0  ## Draw loudness from level of quiet room.
   LEVEL_MOST = 165.0  ## Draw loudness up to clap by band.
@@ -207,17 +202,9 @@ proc askFrame(place: Place) =
   discard window.requestAnimationFrame(drawDirty)
 
 
-proc behind(place: Place): float =
-  ## Measure age of newest reading of band, in seconds past least that radio takes.
-  (CARDS[place].ms_behind + msNow() - CARDS[place].ms_last) / MS_SECOND
-
-
 proc isCaughtUp(place: Place): bool =
-  ## Say whether band tells what happens now, and no more what it kept.
-  ##   Heap comes faster than time goes, so each packet of it waited less than one before.
-  ##     So least has to stand still for second before anything is called live.
-  CARDS[place].standing == Standing.Linked and place.behind <= SECONDS_BEHIND and
-    msNow() - CARDS[place].ms_fell > MS_SECOND
+  ## Say whether band is linked and tells what happens now, and no more what it kept.
+  CARDS[place].standing == Standing.Linked and CARDS[place].wait.isLive(msNow())
 
 
 proc writeCard(place: Place) =
@@ -237,9 +224,9 @@ proc writeCard(place: Place) =
     place.element("readings").write LANGUAGE_PAGE.readingsShown(card.readings)
     place.element("lost").write LANGUAGE_PAGE.lostShown(card.lost)
     place.element("lost").setAttribute("data-is-wrong", cstring($(card.lost > 0)))
-    let behind = place.behind
+    let behind = card.wait.behind(msNow())
     place.element("behind").write(
-      if behind > SECONDS_BEHIND: LANGUAGE_PAGE.behindShown(behind)
+      if behind > BEHIND_MOST: LANGUAGE_PAGE.behindShown(behind / MS_SECOND)
       elif place.isCaughtUp: Message.UpToDate.say
       else: Message.CatchingUp.say)
   place.element("connect").show(card.standing == Standing.Empty)
@@ -370,14 +357,12 @@ proc arrive(place: Place, data: Data) =
   # Read how long radio held it, against packet that it held least.
   let
     is_anew = held.last.isNone or is_old
-    ms_ahead = ms - float(packet.get.tick + uint64(packet.get.span)) / 1000.0
-  if is_anew or ms_ahead < held.ms_least:
-    if is_anew or held.ms_least - ms_ahead > MS_FALL: held.ms_fell = ms
-    held.ms_least = ms_ahead
-  if not is_anew: held.lost += int(sequence - held.last.get) - 1
+    ms_tick = float(packet.get.tick + uint64(packet.get.span)) / 1000.0
+  if is_anew: held.wait = initWait(ms, ms_tick)
+  else:
+    held.wait.add ms, ms_tick
+    held.lost += int(sequence - held.last.get) - 1
   held.last = some(sequence)
-  held.ms_behind = ms_ahead - held.ms_least
-  held.ms_last = ms
   held.count += packet.get.count
   held.strip.add packet.get
   place.askFrame
