@@ -216,7 +216,7 @@ proc checkTurns() =
       pick("work", $work)
       stepBoth(work)
       let before = STUDIO_SUITE.sheet(work).turn
-      for place in ["0.25", "0.4", "0.35"]: turnTo(place)
+      for place in ["0.25", "1", "0.35"]: turnTo(place)  # end of slider among them
       expectPicture(work, "moves of slider wait for frame of `" & $work & "`")
       stepBoth(work, 0.35 - before)
       expectPicture(work, "colours of `" & $work & "` turn under `" & $form & "`")
@@ -547,6 +547,15 @@ proc checkFigures() =
   expectThat abs(shareShown(0, "Browser") - paint / whole) < 0.001, "bar gives browser its share"
   expectThat abs(shareShown(1, "Canvas") - put_slow / (STEP + put_slow)) < 0.001,
     "bar of slowest frame gives its share"
+  # Hold that row of wait stays empty where mean of browser passes rest of frame, and bar too.
+  pick("fault", $Form.Overrun)
+  pick("fault", $Form.Lean)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP, STEP + paint)
+  expectThat cellsShown(Message.StageBrowser)[0] == LANGUAGE.numberShown(STEP + paint),
+    "row of browser holds time past step"
+  expectThat cellsShown(Message.StageWait)[0].len == 0, "row of wait holds no figure, and no 0"
+  expectThat Message.StageWait.words(LANGUAGE) notin
+    $all(".split")[0].getAttribute("aria-label").to(cstring), "bar says no wait"
   takeTimeToPut(0)
   pick("fault", $Form.Copied)
   for id in ["script", "interval"]:
@@ -796,7 +805,9 @@ proc measure() =
     var line = "    " & alignLeft($picks[at][0], 10) & alignLeft($picks[at][1], 10) & "script " &
         alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
     if picks[at][1] == Form.Bursting:
-      line.add "  handler " & formatFloat(answers.sorted[answers.len div 2], ffDecimal, 1) & " ms"
+      let sorted = answers.sorted
+      line.add "  handler " & formatFloat(sorted[^1], ffDecimal, 1) & " ms at most, " &
+        formatFloat(sorted[sorted.len div 2], ffDecimal, 1) & " ms mostly"
       answers.setLen(0)
     line.add "  " & all(".found span").mapIt(it.text).join(", ")
     report line

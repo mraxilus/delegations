@@ -62,9 +62,13 @@ carries the name of the verb that it runs, so a red job names the command to run
 `./koch` alone prints every verb and option with its effect.
 
 - Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
-  projects whose code changed. One rule serves all of them.
+  projects whose code changed. One rule serves all of them. `check-costs` alone refuses `--recent`,
+  since it compares each project with its base, and a window of a week has no base.
 - A verb refuses an option or an argument that it does not read, with usage and exit 2. So a
-  typo never passes as an input that nothing reads.
+  typo never passes as an input that nothing reads. A line above the usage names what is refused
+  and why (`command.nim`). Verified by `suites/test_command.nim`, which sets each option beside
+  each other one.
+- Rejected: the parser of options inside `koch.nim`, where no suite reaches it.
 - Rejected: a verb and its object as two words, such as `koch check files`. That puts a second
   dispatch inside the first, and makes the project the third argument.
 - Rejected: `lint` for `check-files`, because the glossary avoids that word for Audit.
@@ -1818,7 +1822,7 @@ pin.** The routine `fetchLanding` takes a landing path, an address and a digest.
 bytes did not land, and an empty answer means that they landed. One removal clears the landing
 path for both causes of a failure.
 
-A fetch that fails writes one line, `lineFailure`, to the log that `assetIn` takes, which is
+A fetch that fails writes one line, `lineFailure`, to the log that `serveAsset` takes, which is
 stdout unless its caller names another. The line names the file, its address and the cause. The
 cause is what curl printed, with its lines joined by one space in `causeCurl`, or the digest that
 the bytes carry. Curl 8.5.0 prints error 60 over six lines, so the join keeps the line whole.
@@ -1853,9 +1857,9 @@ fetch that fails.
   The suite also joins the six lines of error 60 into one, and holds that the line names the
   file, the address and the cause.
 - Verified by `suites/test_assets.nim` through a fake `curl` first on `PATH`, which fails with no
-  network. Through it, `fetchLanding` gives the cause that `causeCurl` reads, and `assetIn` writes
-  the line to its log. The flush after the line is not held: the test closes the log, and that
-  flushes it. Where the fake cannot run, as from a mount `noexec`, both tests skip with that
+  network. Through it, `fetchLanding` gives the cause that `causeCurl` reads, and `serveAsset`
+  writes the line to its log. The flush after the line is not held: the test closes the log, and
+  that flushes it. Where the fake cannot run, as from a mount `noexec`, both tests skip with that
   reason, and reach no network.
 - Verified by hand with curl 8.5.0, in a cloud container, 2026-11-17, with the network cut by
   `unshare -n` and no proxy set. `koch fetch-assets NotoSans-Regular.ttf` failed with the line,
@@ -2803,6 +2807,14 @@ where nothing holds it (#1949).
   moved `answerSignoff` from 1,218,442 to 1,218,050 instructions, 2026-12-27. Two routines that
   share a hook of the compiler move so (`guards.nim` of tallier), and three smaller edits moved
   nothing.
+- Cost: the compiler of C can move a count by a tenth with no new work. It then puts `realloc`
+  inside `prepareAdd` of the runtime of Nim, and Guard counts there what it leaves out elsewhere.
+  `answerMessage` rose so from 189,953 to 211,575 instructions, 2026-12-28. Callgrind counted 0.04%
+  more for the whole program, and the C code of the routine was the same. `answerSignoff` rose by
+  1.6% in Guard and by 0.5% with the allocator counted, 2026-12-28. A trailer explains such a rise.
+- Cost: a branch that stands on another one also holds its trailers. So a trailer of that one can
+  explain a rise of this one, until the other one merges. `answerSignoff` rose so, and only a run
+  after the merge named it, 2026-12-28.
 - Cost: Guard builds with the compiler of koch, and not with the pin of the project. All pins are
   one version today.
 - Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
@@ -4394,7 +4406,7 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
   rule inside it.
 - The words of a command split as the shell splits them (`wordsShell`), so quoted text runs no
   git. Git runs by name or by path, as `/usr/bin/git`. The script of `sh -c`, or of another shell
-  of `SHELLS`, reads as shell text of its own. `commandsGit` and `directoryCommand` read so for
+  of `SHELLS`, reads as shell text of its own. `commandsGit` and `commandsJudged` read so for
   each role, since one reader serves each hook that reads git.
 - A shell also runs text that it reads from its input or from other words. So the body of a
   heredoc reads as a script where a shell stands on the line that opens it, as `cat <<EOF | sh`.
@@ -4421,10 +4433,16 @@ the one that its `-C` or a `cd` before it names, else the working directory of t
   The suite also holds the root, a subdirectory, a path not yet written, a worktree and a
   directory in no repository. Fake inputs to the built koch use a detached checkout as the
   primary. They refuse a commit and a write there, and pass both in a scratch repository.
-- The first git command that makes a commit or a push chooses the checkout whose branch judges the
-  line (`directoryCommand`). A read of another checkout before it, as `"$(git -C <other> log)"`,
-  judges nothing. Verified by `suites/test_hooks.nim`.
-- Cost: a second commit in another checkout is held to the branch of the first.
+- **Each commit, push and rebase of a line is judged by the branch of its own checkout**
+  (`commandsJudged`). A read of another checkout, as `"$(git -C <other> log)"`, judges nothing.
+  Verified by `suites/test_hooks.nim`, over two checkouts in both orders.
+- Rejected: the branch of the first commit for the whole line. A second commit, on `main`, then
+  passed. Verified by a line with two checkouts, given to the built koch by hand on 2026-12-27.
+- Cost: a line that commits asks git for two facts of each command that it judges.
+- Each refusal names the checkout that it judged, since a line can hold several.
+- Cost: some ways to name a folder go unread, and the hook then judges the folder that it read
+  last. They are `--git-dir`, `--work-tree`, `GIT_DIR`, `env -C`, `pushd` and `cd -`. So are a `cd`
+  with a flag, a `cd` after `{` or `then`, and a path that opens with `~` or holds a variable.
 
 **`path` and `edit` judge only a file inside the repository.** A directory in no repository reads as
 the primary checkout, so a write there reaches both hooks. `insideRoot` then hands the file on
@@ -6261,7 +6279,7 @@ cannot serve. Measured from one `drive` job on the runner, recorded 2026-09-10.
 same 357 s job, 0.8%, for a root-owned directory and one key.
 
 **`buf` is not cached on the runner.** A cold fetch of its tarball, checked and unpacked, took
-1.4 s, twice, measured 2026-10-25 in a cloud container through `bufbuildIn`. That is small
+1.4 s, twice, measured 2026-10-25 in a cloud container through `serveBufbuild`. That is small
 beside any job that runs it, as the download of apt archives is. Unverified on the runner.
 
 ## The shared allowance
