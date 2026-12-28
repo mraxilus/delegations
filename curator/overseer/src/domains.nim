@@ -1,17 +1,17 @@
 ## Define domain registry and branch grammar, i.e. one table every path rule derives from.
 ##
-##   |-------------|--------------|---------------------------------------------|
-##   | Folder      | Name         | Theme                                       |
-##   |-------------|--------------|---------------------------------------------|
-##   | abstand     | abstand      | Music.                                      |
-##   | bangu       | bangu        | Language.                                   |
-##   | ronri       | ronri        | Computing.                                  |
-##   | sincopa     | síncopa      | Dance and movement.                         |
-##   | comma_games | comma, games | Game development across every other domain. |
-##   |-------------|--------------|---------------------------------------------|
+##   |---------|---------|-----------------------------------------------|
+##   | Folder  | Name    | Theme                                         |
+##   |---------|---------|-----------------------------------------------|
+##   | abstand | abstand | Music.                                        |
+##   | bangu   | bangu   | Language.                                     |
+##   | common  | common  | Modules that projects of every domain import. |
+##   | ronri   | ronri   | Computing.                                    |
+##   | sincopa | síncopa | Dance and movement.                           |
+##   |---------|---------|-----------------------------------------------|
 ##
 ##   Folder is slug, name is display form.
-##     Git refs reject spaces, so `comma, games` needs slug for branch prefix.
+##     Git refs reject spaces, so name that holds one needs slug for branch prefix.
 ##     Keeping name preserves owner's spelling.
 ##   Slug is ASCII by same rule project name is, and `static` assertion below holds every folder
 ##       to it.
@@ -45,8 +45,9 @@
 import std/[options, strutils]
 
 
-type  #  Define life area, owner and parsed name of branch.
-  Domain* = object  ## Define one life area: folder slug, display name, one-line theme.
+type  #  Define domain, owner and parsed name of branch.
+  Domain* = object
+    ## Define one domain: life area of Architect, or `common`, whose projects others import.
     folder*: string  ## Name directory under `contributor/`; also branch segment.
     name*: string  ## Name domain for display; may hold characters git refs reject.
     theme*: string  ## State in one sentence what projects under it are about.
@@ -67,17 +68,14 @@ const  #  List roots and projects that name of branch can hold.
   DOMAINS* = [
     Domain(folder: "abstand", name: "abstand", theme: "Music."),
     Domain(folder: "bangu", name: "bangu", theme: "Language."),
+    Domain(
+      folder: "common", name: "common", theme: "Modules that projects of every domain import."
+    ),
     Domain(folder: "ronri", name: "ronri", theme: "Computing."),
     Domain(folder: "sincopa", name: "síncopa", theme: "Dance and movement."),
-    Domain(
-      folder: "comma_games",
-      name: "comma, games",
-      theme: "Game development across every other domain.",
-    ),
   ]
   PROJECTS_CURATOR* = [
-    "assayer", "bouncer", "crier", "knoller", "knower", "overseer", "tailor", "tallier", "teacher",
-    "wayfarer"
+    "assayer", "bouncer", "crier", "knoller", "knower", "overseer", "tallier", "teacher", "wayfarer"
   ]
     ## List folders of curator projects, so `curator/<project>` reads as rest branch (#1248).
   CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.
