@@ -575,8 +575,12 @@ export async function driveAlike(
       await advance(page, MILLISECONDS_ACT / 2);
       await reach(away.x, away.y);
     } else if (act === 'press' || act === 'lift') {
-      if (act === 'press') button = text === 'right' ? 'right' : 'left';
+      // Hold shift around press alone, as `left shift` asks.
+      const [named, modifier] = text.split(' ');
+      if (act === 'press') button = named === 'right' ? 'right' : 'left';
+      if (modifier === 'shift') await page.keyboard.down('Shift');
       await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
+      if (modifier === 'shift') await page.keyboard.up('Shift');
     } else if (act === 'travel') {
       for (let stop = 0; stop < Math.abs(Number(text)); stop += 1) {
         // Press once more past end of page, where browser stops at controls of its own.

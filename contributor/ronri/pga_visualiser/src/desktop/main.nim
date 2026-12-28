@@ -697,7 +697,7 @@ type  #  Define options of command line, and state of each scripted drive.
     Move = "move"  ## Move pointer to place in window, as `x y`.
     Over = "over"  ## Hold pointer over text, as `Click` finds it, until next act.
     Pace = "pace"  ## Give each act after this so many frames, so state can show slide under way.
-    Press = "press"  ## Hold button down where pointer is, by its name.
+    Press = "press"  ## Hold button down where pointer is, by its name; `shift` after it holds that.
     Raise = "raise"  ## Lift every finger that `Touch` put down.
     Rest = "rest"  ## Let so many frames pass.
     Size = "size"  ## Make window this wide and this tall, as `width height`.
@@ -4256,8 +4256,15 @@ proc driveAlike(
     if phase < 4 * step.text.parseInt and phase mod 2 == 0:
       window.pushButton(is_down = phase mod 4 == 0)
   of ActAlike.Press, ActAlike.Lift:
-    if step.act == ActAlike.Press: drive.is_right = step.text == "right"
-    if phase == 0:
+    # Hold shift around press alone, as `left shift` asks: down frame before it, up frame after.
+    let is_shifted = step.text.endsWith(" shift")
+    if step.act == ActAlike.Press: drive.is_right = step.text.startsWith("right")
+    if is_shifted and phase in [0, 2]:
+      pushKey(
+        window, Scancode.ShiftLeft, KEYCODE_SHIFT,
+        (if phase == 0: MODIFIER_SHIFT_LEFT else: 0'u16), is_down = phase == 0,
+      )
+    if phase == ord(is_shifted):
       window.pushButton(
         is_down = step.act == ActAlike.Press,
         if drive.is_right: MouseButton.Right else: MouseButton.Left,

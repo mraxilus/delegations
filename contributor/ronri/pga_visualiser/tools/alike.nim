@@ -1167,6 +1167,34 @@ move | 500 400
 rest | 10
 state | text-dragged-out
 lift | left
+rest | 60
+move | 80 340
+press | left
+lift | left
+rest | 60
+move | 160 340
+press | left shift
+lift | left
+rest | 30
+state | text-shift-pressed
+move | 60 340
+press | left shift
+lift | left
+rest | 60
+state | text-shift-pressed-back
+key | End
+move | 80 340
+press | left
+type | q
+move | 130 340
+rest | 10
+state | text-typed-held
+lift | left
+rest | 60
+move | 60 340
+press | left
+move | 100 340
+lift | left
 rest | 30
 move | 75 340
 press | right
