@@ -423,7 +423,10 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 - **An event of a script types no letter, captures no pointer, and opens no audio.** So a marked
   routine writes the text itself, and sends the event that your page listens for. A program that
   waits can send input as a person does, as below. A page that waits for its audio answers that
-  input alone, and a wait after `click()` never ends.
+  input alone. A wait after `click()` then never ends, unless `arguments` of `Host` holds
+  `--autoplay-policy=no-user-gesture-required`.
+- **A `PerformanceObserver` hears of marks and measures alone.** Each other entry tells the time of
+  the browser, as a slow task or a first picture, and would move a count by itself.
 - **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
   `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
   `passTime`. `probePage` holds the first three, as below. Paint escapes too, as a blur.
@@ -518,12 +521,15 @@ not:
 probeLoad openPage                              # stands at any place in program, once
 ```
 
-- **It counts the script of the page until its first picture**: its scripts, its promises, and the
-  observers that run with that picture. What the page asks of a timer or a frame comes in
-  `passTime`.
+- **It ends one picture after the files and the messages of the page came.** So it holds the
+  scripts, the promises, and the observers that run with that picture. What the page asks of a timer
+  or a frame comes in `passTime`.
 - **Its cost names `Nodes`, `Styles`, `Layouts` and `ElementsStyled` under `uncounted`.**
-- **A page that opens with the answer of a `Worker` or of a database** can have it before the count
-  ends, or after. Guard then refuses the program, so leave this line out there.
+- **Some loads count otherwise in two browsers.** The answer of a `Worker` or of a database can come
+  before the count ends, or after. And an observer of size in a long page runs with each picture
+  that the browser draws meanwhile. Guard refuses such a program in most runs, and in the others its
+  baseline can move with no change of the page. So leave this line out there.
+- **Guard refuses a load that goes on to another page**, or that reloads itself.
 
 **`sendMouse`, `sendWheel`, `sendTouch` and `sendKey` give the page the input of a person.** A drag
 can capture its pointer so, two fingers go down at once, and `Tab` moves the focus:
@@ -556,10 +562,12 @@ probePage flyView:
 - **Close an act before the block with a wait**, as `focus()`. Else the browser can tell the page of
   it inside the block.
 - **`sendKey` takes a letter, a digit, or a key that moves**, as `Enter`, `Escape` or `ArrowDown`.
-  `is_shifted = true` types a capital, and it refuses a digit.
+  `is_shifted = true` types a capital, and it refuses a digit. No key of Shift goes down with it,
+  and a key that is held never repeats.
 - **A touch bears a time of its own.** So two taps never join, and no page rolls on after a scroll.
 - **`sendMouse(Press, x, y, Right)` holds the right button** until the next release, so moves
-  between both drag with it. No double click is there.
+  between both drag with it. Guard refuses a second button beside it, and a press outside the
+  window. No double click is there.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 

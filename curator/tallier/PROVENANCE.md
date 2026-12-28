@@ -878,22 +878,6 @@ reads it once at the end.
 - Verified by driven check: a rule for each of 100 elements in a box adds 99 to each press, and
   moves no other count.
 
-**`probeLoad` counts what the page does as it opens**, since few acts of a page take longer.
-`rictadni` measured 410 ms at 10,000 things. The engine counts from before the page on. So Guard
-reads the load once the page came to rest, and the program only gives it a name.
-
-- **Only a program that asks for the load gets it.** Rejected: one more cost in each baseline. A
-  page that opens with the answer of a `Worker` can count otherwise in two browsers. Guard would
-  then refuse it, with no way around.
-- **The page comes to rest one picture after its files and messages**, since observers of size run
-  with that picture. Without it, 1 load of 32 ended before its observer had run (2026-12-28). No
-  test holds that picture, since its lack shows so seldom.
-- **Nodes count nowhere there.** The browser tells the nodes that live, and garbage of the load goes
-  at any time. The page of `curator/teacher` gave 476 to 493 of them in 40 browsers. Rejected: a
-  collection first, since the count would then tell nodes kept, and elsewhere tells nodes made.
-- Over 40 browsers, four at once, that page gave the same calls, words and copies for its load of
-  680 million words (2026-12-28).
-
 **These things stand still, so that each fresh browser gives the same counts:**
 
 - **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
@@ -912,10 +896,14 @@ reads the load once the page came to rest, and the program only gives it a name.
   object that nobody holds shows it, since it goes too. Typed arrays start it at 70 MB, and not at
   50. Rejected: to refuse such a call. A picture of `curator/teacher` that is copied many times
   then gave a refusal, and no longer its copies.
-- **Slow tasks and frames, of which the page hears nothing.** The browser tells an observer of each
-  by the time of the machine, and the clock of the page stands still. The watcher of tallier itself
-  asks for them. In the page of `curator/teacher` it ran two to five times as the page loaded, so
-  40 browsers gave five counts of words. They gave one since (2026-12-28).
+- **What the browser tells of its own time.** A `PerformanceObserver` hears of the marks and the
+  measures of the page alone. The watcher of tallier itself asks for slow tasks. In the page of
+  `curator/teacher` it ran two to five times as the page loaded, so 40 browsers gave five counts of
+  words. They gave one since (2026-12-28).
+- Rejected: silence for slow tasks alone. An entry for the first picture came before the end of 7
+  loads of 18 (review, 2026-12-28). Cost: a page that acts on such an entry does nothing here.
+- **A scroll, which goes to its end at once.** The browser moves one by key over many pictures. It
+  stood at 40 pixels as its count ended, and at 700 later. Those events fell into the next count.
 - **Layout**, which the page brings up to date before and after each call. Without that, one call of
   15 read a layout more, since the browser drew while the page was stopped.
 - **The start of random numbers**, the language, the zone of time and the window. The language comes
@@ -1013,6 +1001,29 @@ where its reader dies.
   that walks each sign.
 - Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.
 
+## Load of a page
+
+**`probeLoad` counts what the page does as it opens**, since few acts of a page take longer.
+`rictadni` measured 410 ms at 10,000 things. The engine counts from before the page on. So Guard
+reads the load once the page came to rest, and the program only gives it a name.
+
+- **Only a program that asks for the load gets it.** Rejected: one more cost in each baseline. A
+  page that opens with the answer of a `Worker` can count otherwise in two browsers. Guard would
+  then refuse it, with no way around.
+- **The page comes to rest one picture after its files and messages**, since observers of size run
+  with that picture. Without it, 1 load of 32 ended before its observer had run (2026-12-28). No
+  test holds that picture, since its lack shows so seldom.
+- Cost: the browser draws pictures while it still reads a long page. An observer of size over 60,000
+  rows ran 5, 6 or 7 times in 14 browsers. Guard then wrote a baseline in 3 of 3 tries, and refused
+  the page in 2 of 4 later runs (review, 2026-12-28).
+- **A page that opens as two documents is refused**, since the engine drops the counts of the one
+  that is gone. A page that went on to another one read 4 words of 3 million (review, 2026-12-28).
+- **Nodes count nowhere there.** The browser tells the nodes that live, and garbage of the load goes
+  at any time. The page of `curator/teacher` gave 476 to 493 of them in 40 browsers. Rejected: a
+  collection first, since the count would then tell nodes kept, and elsewhere tells nodes made.
+- Over 40 browsers, four at once, that page gave the same calls, words and copies for its load of
+  680 million words (2026-12-28).
+
 ## Programs that wait for their page
 
 **A program can wait for its page, and each call after the wait counts.** Three importers asked for
@@ -1085,7 +1096,8 @@ probe. The program asks Guard by a binding of the protocol, and Guard sends the 
 once the page took that.
 
 - **The program can ask for input alone.** Any other command of the protocol could reach past the
-  page. The script of the clock keeps the binding, so the page never sees it.
+  page. The script of the clock took the binding first, so a routine of the page with that name
+  changes nothing.
 - **Each wait takes in the next picture**, since the browser derives events of its own from input. A
   panel that opened under the pointer heard of it in the block or after it, and Guard refused 5 of
   14 baselines. Text typed into an area was refused in 5 of 6, and in none of 10 since.
@@ -1102,7 +1114,12 @@ once the page took that.
 - Verified by driven check: a drag of ten moves makes ten nodes, and a move with no button none. Two
   fingers move twice as many, two taps are two clicks, and `Tab` goes on and back. The right button
   drags, the wheel turns, and a key stays down until its release. A key gives its name, its `code`
-  and its number. Guard refuses a place that is none, and a command that is no input.
+  and its number. A page scrolls by key and by finger, and stands still for 20 pictures after both.
+- Guard refuses a place that is none, a press outside the window, and a second button beside one
+  that is down. It refuses each command that is no input too.
+- **A list of choices opens as a page of the browser itself.** The engine names its scripts, and
+  gives no text of them, so they count nowhere. Before that, each press on such a list stopped Guard
+  (review, 2026-12-28).
 
 ## Tests
 
