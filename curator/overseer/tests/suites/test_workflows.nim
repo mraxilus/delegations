@@ -519,11 +519,25 @@ suite "Watch":
   test "a run that is not red reports nothing, and waits for nothing":
     whereDrivable:
       let script = readFile(PATH_WATCH).scriptReport
-      for conclusion in ["success", "cancelled", "skipped"]:
+      for conclusion in ["success", "skipped"]:
         let trace = drive(script, conclusion = conclusion)
         check trace.code == 0
         check trace.reports.len == 0
         check trace.sleeps.len == 0
+
+
+  test "a run that something stopped is red too, as one whose job passed its limit of time":
+    # Case: run 51070587340 concluded `cancelled` once its `drive` passed 30 min on 2026-12-22.
+    whereDrivable:
+      let workflow = readFile(PATH_WATCH)
+      for conclusion in ["failure", "cancelled", "timed_out", "startup_failure"]:
+        let trace = drive(workflow.scriptReport, conclusion = conclusion)
+        check trace.code == 0
+        check trace.reports == @["create"]
+      # Condition of job stands outside step, so its text is held here: it lets those runs in.
+      for quiet in ["success", "skipped"]:
+        check "github.event.workflow_run.conclusion != '" & quiet & "'" in workflow
+      check "workflow_run.conclusion ==" notin workflow
 
 
   test "a report finds the open issue of its own workflow, and never that of another":
