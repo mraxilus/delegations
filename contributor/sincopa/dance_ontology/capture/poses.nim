@@ -136,13 +136,16 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
     ## Count balance of each moment for so much, since dancer leans alike for some moments on end.
     ##   Counted whole, weight stood 2 cm off feet half of time, where measured dancers have 5.
   SHARES_GIVE = 1e-6  ## Let shares of weight miss one by this much.
+  TRUST_LEAST = 1e-6
+    ## Ask guess for this much trust at least: kilometre off.
+    ##   Part that nothing holds in place leaves solver nought to divide by.
 
 const  #  Bound work of settling.
   ROUNDS_MAX = 25  ## Bound rounds, each of which takes line for each bend.
   TURNS_MAX = 60  ## Bound steps that solve one round.
   GAIN_LEAST = 1e-3  ## Stop where round takes off less than this share of cost.
   SHARE_LEAST = 1e-3  ## Stop where no fall is found this near to where round began.
-  LEFT_LEAST = 1e-2  ## Stop solving where so small share of pull is left, in squares.
+  LEFT_LEAST = 1e-2  ## Stop solving where so small share is left, of pull times eased pull.
 
 
 
@@ -223,7 +226,10 @@ func isWay(way: Vector): bool = abs(norm(way) - 1.0) <= SAME_LONG
 func guess*[P](window: var Window[P]; moment: int; row: Row[P, 3]) =
   ## Say where model has each part at moment; part that it leaves out is not settled either.
   for reading in row:
-    if reading.isSome: doAssert reading.get.isRight, &"Guess must be numbers; got `{reading.get}`."
+    if reading.isNone: continue
+    doAssert reading.get.isRight, &"Guess must be numbers; got `{reading.get}`."
+    doAssert float(reading.get.trust) >= TRUST_LEAST,
+      &"Guess must be trusted by `{TRUST_LEAST}` at least; got `{reading.get.trust}`."
   window.said.guesses[window.said.slot(0, 1, moment)] = row
 
 
@@ -244,7 +250,9 @@ func point*[P](window: var Window[P]; sensor, moment: int; way: Option[Vector]) 
 
 func feel*[P](window: var Window[P]; part: P; moment: int; bend: Option[Vector]) =
   ## Say how far way of part bends about moment, as sensor on it felt; none where it fell silent.
-  ##   That is place moment before and place moment after, less twice place then.
+  ##   That is place moment before and place moment after, less twice place then, in room of
+  ##       session. Bend in room of sensor is turned by its heading first (`attitudes.headed`).
+  ##   Bend at first moment or last one, or beside moment that guess leaves out, counts for nothing.
   ##   Moments of window are tenth of second apart, or `SPREAD_FELT` does not hold.
   if bend.isSome: doAssert norm(bend.get) < Inf, &"Bend must be numbers; got `{bend.get}`."
   window.said.felts[window.said.slot(0, 1, moment)][part] = bend
@@ -551,6 +559,7 @@ func dot[P](a, b: Work[P]): float =
 func brace[P](window: var Window[P]) =
   ## Weigh each part alone, along all moments, and take it apart so that `ease` can divide by it.
   ##   What holds between two parts counts for each of them as if other one stood fast.
+  ##   Balance is left out, since it weighs little: solver only takes some turn more for that.
   for row in window.bands.mitems: row = default(array[P, Band])
   template whole(moment: int, part: P): var float = window.bands[moment][part].whole
     ## Get weight of part at moment.
@@ -594,6 +603,8 @@ func brace[P](window: var Window[P]) =
 
 func ease[P](window: var Window[P]) =
   ## Divide pull by what each part weighs along all moments, so that stiff parts lead no other.
+  ##   Hot path: runs once for each turn of `solve`.
+  ##     Linear in parts times moments. Allocates nothing, as its code reads.
   for moment in 0..<window.len:
     for part in P:
       var v = window.pull[moment][part]
@@ -610,8 +621,9 @@ func ease[P](window: var Window[P]) =
       window.eased[moment][part] = v
 
 
-func solve[P](window: var Window[P]) =
+func solve[P](window: var Window[P]): int {.discardable.} =
   ## Find steps that take slope away where each term is straight line (conjugate gradients).
+  ##   Result counts turns that it took, for law that holds them few.
   ##   Pull holds slope, and comes back as what is left of it.
   ##   Slope is eased first by what each part weighs along all moments (`brace`).
   ##     Else stiff part leads all others, as hand whose sensor feels each jolt does.
@@ -626,6 +638,7 @@ func solve[P](window: var Window[P]) =
   let least = left * LEFT_LEAST
   for _ in 0..<TURNS_MAX:
     if left <= least: return
+    inc result
     window.said.gather(window.lead, window.led, as_pull = false)
     let long = left / dot(window.lead, window.led)
     for moment in 0..<window.len:

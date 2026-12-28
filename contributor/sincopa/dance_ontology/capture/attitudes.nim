@@ -364,8 +364,11 @@ func bend*(
   ##   That is its place one step before and one step after, less twice its place then.
   ##   Pull less weight says how speed changes, and it is added up twice, nearer moments for more.
   ##     So nobody has to know place or speed, and nothing drifts on from one moment to next.
-  ##   None where stretch does not hold both steps whole.
+  ##   Moment is told by clock of sensor.
+  ##   None where stretch does not hold both steps whole, and where chip gave no pull for longer
+  ##       than stream spans: limb that jolts past range of chip gives none just then.
   ##   Cost: lean of one degree puts it off by 1.7 mm over steps of tenth of second.
+  ##   Cost: readings that lie further apart round off jolt, by 2 mm at most where they lie 48 ms.
   doAssert step > Span(0), &"Step must take time; got `{step.toSeconds}` s."
   let
     (first, last) = (stretch.first, stretch.first + stretch.attitudes.len - 1)
@@ -386,6 +389,7 @@ func bend*(
     let sample = motion[i]
     if finish <= sample.at: break
     if sample.row[Instrument.Pull].isNone: continue
+    if motion.gap < sample.at - at_before: return none(Vector)
     let
       value = sample.row[Instrument.Pull].get.value
       pull = stretch.attitudes[i-first].way(
@@ -394,6 +398,7 @@ func bend*(
       now = (pull - UP * WEIGHT) * left
     sum = sum + (before + now) * (0.5 * (sample.at - at_before).toSeconds)
     (before, at_before) = (now, sample.at)
+  if at_before == start or motion.gap < finish - at_before: return none(Vector)
   some(sum + before * (0.5 * (finish - at_before).toSeconds))
 
 
