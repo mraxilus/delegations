@@ -13,6 +13,8 @@
 ##     Both have clock of same board, so both get same marks.
 ##   Band that woke anew counts its packets and its ticks from nought.
 ##     So it is source of its own from there on, with clock of its own.
+##   Band sends its last few packets again after link broke (`boards/gathering.rewind`).
+##     Same count and same tick tell them, and first of two counts.
 ##   Clock comes from arrivals that waited least (`clocks.quickest`).
 ##     Cost: each reading stands late by least wait, some milliseconds. Sound of film sets that.
 ##   Count at end of its range says only that limb was faster, so that instrument saw nothing then.
@@ -89,6 +91,13 @@ func add(wearing: var Wearing, packet: Packet) =
 
 #[ Wearings ]#
 
+func isRepeat(packet: Packet, packets: seq[Packet]): bool =
+  ## Say whether packet came before, since band sends its last few again.
+  for i in countdown(packets.high, 0):
+    if packets[i].sequence < packet.sequence: return false
+    if packets[i].sequence == packet.sequence: return packets[i].tick == packet.tick
+
+
 func wearings*(recording: Recording): seq[Wearing] =
   ## Read each band of recording, from when it woke until it slept.
   ##   Packet that does not unpack counts as lost, since next one shows its gap.
@@ -121,7 +130,9 @@ func wearings*(recording: Recording): seq[Wearing] =
       if arrival.band != band: continue
       let packet = arrival.packet.unpack
       if packet.isNone: continue
-      if packets.len > 0 and packet.get.sequence <= packets[^1].sequence: close()
+      if packets.len > 0 and packet.get.sequence <= packets[^1].sequence:
+        if packet.get.isRepeat(packets): continue
+        close()
       # Packet is whole at its last reading, so that is moment which left for recorder.
       arrivals.add Mark(
         device: toTick(float(packet.get.tick + uint64(packet.get.span))),
