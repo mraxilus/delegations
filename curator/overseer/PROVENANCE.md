@@ -6075,12 +6075,15 @@ writes.
   version moves by itself, as that of a package of Ubuntu does.
 - The two verbs of packages stand apart, since the cross compiler weighs 450 MB and no other job of
   the project needs it.
-- Cost: two jobs more for a change of such a project, of 3.6 and 3.1 min. Its drive takes longer, so
-  a delegate waits no longer.
+- Cost: two jobs more for a change of such a project, of about 4 min each. Its drive takes longer,
+  so a delegate waits no longer.
 - Cost: no run sees the driver of a real card, a dialog for a file, or a screen of another scale.
 - Cost: `koch check` runs neither job, so only the runner shows their result.
 - Cost: where the build of one project fails, GitHub skips the runs of each other one.
 - Verified by `suites/test_plan.nim` for the packages and the selection of a project.
+- Verified on the runner by run 52267979433, 2026-12-28. It refused a program that asks for
+  `libstdc++-6.dll`. A run that never ends stopped at its limit of 40 s, and the two runs beside it
+  passed.
 
 **`nim r koch test --all` runs every project, each on its own compiler.** Every verb that takes
 projects reads the one named, else `--recent`, else `--all`, else what a change touches. So one
