@@ -6007,13 +6007,15 @@ breaks the build of the suite, and not the build of the library. So a rename in 
 suite.
 
 The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
-sets the count of places, and the default is 9.
+sets the count of places, from 6 to 13, and the default is 9. A static check refuses any other.
 
-Verified by runs of `test_suites`, `test_engine`, `test_read`, `test_plan` and `test_rigid` on
-2026-12-11. At 9 and at 12 places every law passes. At 15 places, three laws fail, since the
-rounding of their trigonometry passes 1e-15. They are `Equation 3.5.1` and the mirror law of
-`suites/test_shoulder.nim`, and the curl of a free hand in `test_plan.nim`. The reader at a knife
-edge jitters each point by a tenth of the tolerance, so it passes at 15 places too.
+`test_suites` ran at each count from 3 to 16 but 4, on 2026-12-28. Every law passes from 6 to 13.
+At 5, an arm that is folded back on itself reads a twist that it has not. At 14, rounding breaks
+`Equation 3.5.1` of `suites/test_shoulder.nim`. `test_places_6.nim` and `test_places_13.nim` run the
+suites of those two laws at each end.
+
+The suites that drive the engine ran at 9 and at 12 places alone, on 2026-12-11. The reader at a
+knife edge jitters each point by a tenth of the tolerance, so it follows the count.
 
 A bound with a physical margin stays a bound. Examples are 0.05 m, ten degrees, 1 mm of a measured
 girth and a milliradian of a settled chest. It is a law of its own, and not an equality. A value
