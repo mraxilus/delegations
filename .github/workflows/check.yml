@@ -59,7 +59,8 @@
 #   or commit and checked on restore, so stale entry heals rather than ships; their steps say
 #   why.
 #   Rejected: caching apt archives, `nimcache` and `buf`, each small beside job it serves
-#   (curator/overseer/PROVENANCE.md, Runner caches).
+#   (curator/overseer/PROVENANCE.md, Runner caches). System packages come through
+#   `.github/actions/install-packages`, which bounds how long mirror can stall.
 #   Actions are pinned to majors running node24, since runner retires node20. `cache@v5` and
 #   later want runner 2.327.1 or newer. `checkout@v7` breaks only `pull_request_target`
 #   defaults, and this workflow does not trigger on that event.
@@ -163,9 +164,10 @@ jobs:
       - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-      - run: |
-          sudo apt-get update -qq
-          nim r koch list-packages | xargs sudo apt-get install -y --no-install-recommends
+      - uses: ./.github/actions/install-packages
+        timeout-minutes: 10
+        with:
+          of: --costs
       - run: nim r koch check-costs
 
   test:
@@ -206,14 +208,10 @@ jobs:
 
       # Packages come from project's own declaration, as in `drive`; project declaring none
       #   installs none, so curator projects keep their time.
-      - env:
-          PROJECT: ${{ matrix.dir }}
-        run: |
-          PACKAGES="$(nim r koch list-packages "$PROJECT")"
-          if [ -n "$PACKAGES" ]; then
-            sudo apt-get update -qq
-            echo "$PACKAGES" | xargs sudo apt-get install -y --no-install-recommends
-          fi
+      - uses: ./.github/actions/install-packages
+        timeout-minutes: 10
+        with:
+          of: ${{ matrix.dir }}
 
       # Atlas checkouts: `koch test` restores them from lock on every run, and lock names
       #   exact commit each time, so cache keyed on that lock returns same tree it would
@@ -321,14 +319,10 @@ jobs:
         run: echo "$RUNNER_TEMP/nim-commit/bin" >> "$GITHUB_PATH"
 
       # Packages come from project's own declaration; project declaring none installs none.
-      - env:
-          PROJECT: ${{ matrix.dir }}
-        run: |
-          PACKAGES="$(nim r koch list-packages "$PROJECT")"
-          if [ -n "$PACKAGES" ]; then
-            sudo apt-get update -qq
-            echo "$PACKAGES" | xargs sudo apt-get install -y --no-install-recommends
-          fi
+      - uses: ./.github/actions/install-packages
+        timeout-minutes: 10
+        with:
+          of: ${{ matrix.dir }}
 
       - id: locked
         env:

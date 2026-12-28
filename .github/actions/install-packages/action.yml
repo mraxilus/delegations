@@ -1,0 +1,42 @@
+# Install system packages that project declares and runner lacks, and give up on mirror that stalls.
+#   Every job that installs packages calls this action, in every workflow.
+#   Names come from `koch list-packages`, never from here (CONTRIBUTOR.md, System dependencies).
+#   Runner that holds each package reads no mirror.
+#     Else only missing ones are asked for, so held one keeps version of its image.
+#   Mirror of runner can stall in middle of download.
+#     Step of 2026-12-28 stood still 8 times, for 24 to 235 s, and took 1298 s in all.
+#     Job of 2026-12-27 stood for 6 h, until GitHub stopped it.
+#   So `apt` waits 5 s for next byte and not its 30 s, then asks again, from byte it holds.
+#     Twelve packages with 8 stalls took 40 s so, and 242 s with its defaults.
+#       That was stalling mirror on container of Ubuntu 24.04, by hand, 2026-12-28.
+#   Each caller bounds step by `timeout-minutes`, which step of this action cannot.
+#   Rejected: retry of whole step. Second one would start each download again.
+#   Cost: mirror that needs over 5 s for first byte, 11 times in row, fails step.
+
+name: install-packages
+description: Install system packages that project declares and runner lacks.
+
+inputs:
+  of:
+    description: Project directory, or `--costs` for each project whose probes branch counts.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        OF: ${{ inputs.of }}
+      # Assigned before read, so koch that exits 1 fails step (`koch list-packages`, #934).
+      run: |
+        packages="$(nim r koch list-packages "$OF")"
+        missing=""
+        for package in $packages; do
+          status="$(dpkg-query --show --showformat='${db:Status-Status}' "$package" 2>&1 || true)"
+          if [ "$status" != installed ]; then missing="$missing $package"; fi
+        done
+        if [ -z "$missing" ]; then echo "Runner holds each package of $OF."; exit 0; fi
+        echo "Runner lacks:$missing"
+        options=(-o Acquire::http::Timeout=5 -o Acquire::https::Timeout=5 -o Acquire::Retries=10)
+        sudo apt-get "${options[@]}" update -qq
+        echo "$missing" | xargs sudo apt-get "${options[@]}" install -y --no-install-recommends
