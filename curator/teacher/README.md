@@ -142,8 +142,8 @@ nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
 ```
 
 This needs the compiler that the project pins in `teacher.nimble`, and git. `nim r tools/build.nim
-system` lists the other packages. The tests run as a matrix over `-d:teacher.modulus=4` and
-`-d:teacher.modulus=5`. The works need the ring of five steps, and `app/nim.cfg` sets it for the
+system` lists the other packages. The tests run as a matrix over `-d:teacher.modulus=<size>`, for the
+sizes 2, 4, 5 and 16. The works need the ring of five steps, and `app/nim.cfg` sets it for the
 page and the program.
 
 ## Published pages

@@ -107,12 +107,13 @@ to the side, so that each form of a frame runs through every round of the lace. 
 `test_works_page.nim`, takes the sheet and the points of the page.
 
 **Each size of the build is tried at both of its ends** (Article IX.13), 32 to 1,024 cells and 1 to
-100,000 points. `test_works_ends.nim` runs both programs of the terminal at each end, under each
-fault. It also holds that the build refuses the first value past each end.
+100,000 points. `test_works_ends.nim` runs both programs of the terminal at each end, and the works
+under each fault. It also holds that the build refuses the first value past each end.
 
 - **The upper ends come from the stack of 8 MB.** The form `Copied` puts a whole copy there, with 2
   bytes for each cell of the lace and 48 for each point. At a side of 2,048 the program crashed
-  before its first frame of the lace.
+  before its first frame of the lace. The stack is the only limit: with no bound on it, the suite
+  passed at 2,048 cells and 200,000 points. Verified by hand, 2026-12-27.
 - **A `Studio` never stands on the stack.** It takes 6.7 MB at the size of the page, so each program
   and each suite holds it in a global. A routine of the suite did not, and it crashed at 1,024
   cells.
@@ -122,8 +123,8 @@ fault. It also holds that the build refuses the first value past each end.
   came. Verified by hand in Chromium 153, 2026-12-28.
 - **The terminal prints 64 columns, so its lower end is 64.** The stub `test_works_inspected.nim`
   draws at 32.
-- Cost: on a sheet of 64 cells or fewer, the planted copy of the lace shows no sign. So no stub runs
-  the suite there.
+- Cost: on a sheet of 64 cells or fewer, the planted copy of the lace shows no sign. Such a lace
+  takes too few steps, so no stub runs the suite there.
 
 One stub stands apart, `test_works_inspected.nim`. It runs a small program, `programs/frame.nim`,
 under Inspect of tallier (Tallier). That program draws each work once, in the form that its build
@@ -139,7 +140,9 @@ alone.
 its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 
 - It draws one frame of each work that draws, with the census open, and searches the texts for one
-  query of three letters. The run fails where a frame changes no picture, or where no text is found.
+  query of three letters. The frame of the lace brings its next round.
+- The run fails where a frame moves no picture or counts no levels. It also fails where the lace
+  keeps its round, or where no text is found.
 - `tests/probes.nim.cfg` gives a sheet of 64 cells to a side and 500 points. Guard reads about one
   million instructions in a second, and a frame of the page takes far more.
 - Cost: a cost that only the sheet of the page shows stays unseen, since that sheet is 512 to a
