@@ -686,10 +686,23 @@ proc append(parent, child: JsObject) {.importjs: "#.append(#)".}
 proc changedOn(node: JsObject) {.importjs:
   "#.dispatchEvent(new Event('change', { bubbles: true }))".}
   ## rinka pa nu cenba be `node` ta'i le samtci
-proc clipboardWritten(text: cstring) {.importjs: "(function(t) { try { " &
-    "navigator.clipboard.writeText(t).catch(function() {}); } catch (e) {} })(#)".}
-  ## fukpi `text` fi le vreji pe le samtci
-  ##   .i lo samtci poi to'e curmi cu fukpi no da
+proc promised(): JsObject {.importjs: "(function() { var p = {}; " &
+    "p.text = new Promise(function(given) { p.given = given; }); return p; })()".}
+  ## pa nupre be pa selci'a be'o poi `given` cu dunda ke'a
+proc clipboardWritten(text: JsObject, told: proc(is_written: bool)) {.importjs:
+    "(function(t, f) { " &
+    "var clip = navigator.clipboard, kind = 'text/plain'; " &
+    "var made = function(s) { return new Blob([s], { type: kind }); }; " &
+    "try { (window.ClipboardItem && clip.write ? " &
+    "clip.write([new ClipboardItem({ [kind]: t.then(made) })]) : " &
+    "t.then(function(s) { return clip.writeText(s); }))" &
+    ".then(function() { f(true); }, function() { f(false); }); " &
+    "} catch (e) { f(false); } })(#, #)".}
+  ## fukpi le se nupre `text` fi le vreji pe le samtci gi'e cusku lo du'u la'e di'u cu snada
+  ##   .i ti fasnu ca lo nu danre pa batke
+  ##   .i ku'i le selci'a cu ka'e klama ba ri
+  ##   .i ki'u bo so'o samtci cu to'e curmi ro nu fukpi poi na fasnu ca lo nu danre
+  ##       to `navigator.clipboard` toi
 proc scrolledIntoView(node: JsObject) {.importjs: "#.scrollIntoView({ block: 'nearest' })".}
   ## muvdu le dacti fi le se viska
 proc prepend(parent, child: JsObject) {.importjs: "#.prepend(#)".}
@@ -1114,7 +1127,8 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ##   .i ki'u bo pa fonxa cu mipri xadba le se viska ca lo nu pa stuzi be lo nu ciska cu se cuxna
   IS_ONLY_NEW = false  ## le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a cu mipri
   OPENED = initHashSet[string]()  ## ro valsi poi le prenu pu kalri le karda be ke'a
-  IS_NIF_WANTED = false  ## le papri cu fukpi le selci'a be fi `NIF` ca lo nu ri se tcidu
+  NIF_PROMISED: JsObject
+    ## pa nupre be le selci'a be fi `NIF` poi le samtci cu denpa ke'a .a `nil` to `nifCopied` toi
   MOVES = 0  ## le romoi namcu poi pa ju'agri cu ponse ke'a fi `View.moves` to `II.6` toi
   IS_PIECE_PENDING = false  ## le papri cu denpa pa se spuda be `piecesAsked`
   RAF_PIECES = 0  ## le nu pixra poi `piecesAsked` cu denpa ke'a .a li 0
@@ -8182,7 +8196,6 @@ proc shownWithin(host, node: JsObject) {.importjs: "(function(h, n) { " &
   ##   .i le papri cu na muvdu
 
 
-proc copied(text: cstring, caption: Caption)
 
 
 proc nearIn(nodes: seq[JsObject], low, high: float): Slice[int] =
@@ -8480,7 +8493,7 @@ proc piecesAsked() =
   ##   .i le papri cu cpedu no da ze'a lo nu no prenu cu viska le pagbu .e lo nu no da cu
   ##       fukpi
   let
-    is_nif = IS_NIF_WANTED or (IS_STRUCTURE and TAB_SHOWN == "nif")
+    is_nif = not NIF_PROMISED.isNil or (IS_STRUCTURE and TAB_SHOWN == "nif")
     is_tree = IS_STRUCTURE and TAB_SHOWN == "tree"
   if DRAWING.isNil or IS_PIECE_PENDING or IS_DRAW_PENDING: return
   if not (is_nif or is_tree): return
@@ -8506,9 +8519,9 @@ proc piecesAsked() =
     asks = @[PieceAsked(k: 0, is_drawn: true, language: LANGUAGE_SHOWN,
         view: 0..(2 * host.clientWidth.to(int)))]
   if asks.len == 0:
-    if not IS_NIF_WANTED or DRAWING.views.anyIt(not it.isHeldNif): return
-    IS_NIF_WANTED = false
-    copied(nifHeld(), Caption.CopyNif)
+    if NIF_PROMISED.isNil or DRAWING.views.anyIt(not it.isHeldNif): return
+    NIF_PROMISED.given(nifHeld())
+    NIF_PROMISED = nil
     piecesLater()
     return
 
@@ -8530,8 +8543,8 @@ proc piecesAsked() =
 proc piecesLater() =
   ## cpedu lo nu zukte `piecesAsked` ca le bavla'i nu pixra
   ##   .i ki'u bo ca ri le papri cu ka'e tcidu lo stuzi gi'e ganra no da
-  if RAF_PIECES != 0 or not (IS_STRUCTURE or IS_NIF_WANTED) or
-      (TAB_SHOWN == "boxes" and not IS_NIF_WANTED): return
+  if RAF_PIECES != 0 or not (IS_STRUCTURE or not NIF_PROMISED.isNil) or
+      (TAB_SHOWN == "boxes" and NIF_PROMISED.isNil): return
   RAF_PIECES = framed(Work.Drawing, proc() =
     RAF_PIECES = 0
     piecesAsked())
@@ -8579,7 +8592,7 @@ proc piecesTaken(answer: JsObject) =
       let view = DRAWING.views[piece.k]
       (view.nif, view.moves_nif) = (piece.nif, view.moves)
     if IS_STRUCTURE and TAB_SHOWN == "nif": byId("view-nif").linesShown
-    if IS_NIF_WANTED: piecesAsked() else: piecesLater()
+    if NIF_PROMISED.isNil: piecesLater() else: piecesAsked()
     return
   let
     host = byId("view-tree")
@@ -9300,19 +9313,23 @@ proc onlyNewFlipped() =
   if IS_ONLY_NEW and not glosses.checked.to(bool): glosses.flipped
 
 
-proc copied(text: cstring, caption: Caption) =
-  ## fukpi le selci'a fi le vreji pe le samtci gi'e cusku lo nu fukpi
-  ##   .i lo samtci poi to'e curmi le nu fukpi cu cusku no da
-  clipboardWritten(text)
-  noticed(said(Caption.Copied) & cstring(" · ") & said(caption))
+proc copied(promise: JsObject) =
+  ## fukpi le se nupre fi le vreji pe le samtci gi'e cusku le jalge be ri
+  ##   .i pa samtci cu ka'e to'e curmi le nu fukpi
+  ##   .i se ki'u bo le notci cu denpa le danfu be le samtci
+  clipboardWritten(promise.text, proc(is_written: bool) =
+    noticed(said(if is_written: Caption.Copied else: Caption.Uncopied)))
 
 
 proc nifCopied() =
   ## fukpi le selci'a be fi `NIF` pe le se ciska
   ##   .i va'o lo nu le papri na ponse ro linji kei le papri cu cpedu ro linji to `piecesAsked` toi
-  ##   .i le nu fukpi cu fasnu ca lo nu le romoi linji cu klama
+  ##   .i le samtci cu cpacu pa nupre ca lo nu danre gi'e cpacu le selci'a ca lo nu le romoi linji
+  ##       cu klama
+  if not NIF_PROMISED.isNil: return
   drawnPending()
-  IS_NIF_WANTED = true
+  NIF_PROMISED = promised()
+  copied(NIF_PROMISED)
   piecesAsked()
 
 
@@ -9328,7 +9345,9 @@ proc glossCopied() =
       let found = word.spoken.toMeaning
       sentences[^1].add ($word.text, if found.isSome and found.get.gloss.lengthUnits > 0:
           $found.get.gloss else: $word.gloss)
-  copied(cstring(interlinear(sentences)), Caption.CopyGloss)
+  let promise = promised()
+  promise.given(cstring(interlinear(sentences)))
+  copied(promise)
 
 
 proc explained() =
@@ -10297,7 +10316,7 @@ proc isWaiting*(): bool =
   ##   .i pa pagbu cu jgari le pu pixra be vo'a gi'e ponse no stuna'u ze'a lo nu denpa
   ##   .i se ki'u bo pa cipra poi ke'a tcidu lo stuna'u cu denpa ji'a pa nu pixra to `#1546` toi
   isAsking() or RAF_AHEAD != 0 or TIMER_AHEAD != 0 or RAF_PIECES != 0 or IS_PIECE_PENDING or
-      IS_NIF_WANTED or IS_PLACE_PENDING or
+      not NIF_PROMISED.isNil or IS_PLACE_PENDING or
       (not DRAWING.isNil and DRAWING.raf_load != 0)
 
 

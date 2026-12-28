@@ -140,6 +140,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Keeps  ## cusku le batke poi ralte le se ciska
     About  ## le cmene be ro batke .e ro skari .e ro krasi
     Copied  ## le selci'a poi cusku lo nu fukpi
+    Uncopied  ## le selci'a poi cusku lo nu le samtci cu to'e curmi lo nu fukpi
     Kept  ## le selci'a poi cusku lo nu le samtci cu ralte le se ciska
     Given  ## le selci'a poi cusku lo nu le mupli cu stali le liste
     Unkept  ## le selci'a poi cusku lo nu le samtci na ralte le se ciska
@@ -289,6 +290,7 @@ const  # ro cmene .e ro batke
     ["Copied", "se fukpi"],
     ["Kept in this browser", "le samtci cu ralte le se ciska"],
     ["The menu keeps each sample", "le liste cu ralte ro mupli"],
+    ["The browser refused the copy", "le samtci na curmi lo nu fukpi"],
     ["This browser keeps no text", "le samtci na ralte le se ciska"],
     ["Nothing to keep yet", "le se ciska cu kunti"],
     ["addressee", "le se tavla"],
