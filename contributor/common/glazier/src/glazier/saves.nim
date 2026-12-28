@@ -108,6 +108,7 @@ when not defined(js):
     let  #  Name errors as Windows is spelled above.
       FILE_ABSENT = ENOENT
       NAME_TAKEN = EEXIST
+      FOLDER_ALONE {.header: "<fcntl.h>", importc: "O_DIRECTORY".}: cint
       NO_LINK {.header: "<fcntl.h>", importc: "O_NOFOLLOW".}: cint
       TWICE {.header: "<fcntl.h>", importc: "F_DUPFD_CLOEXEC".}: cint
         # Standard library spells `F_DUPFD` so on 32 bits, and each child would hold file then.
@@ -208,9 +209,12 @@ when not defined(js):
     ##   Where system does not tell, file stays, since other person can have that name by then.
     var failure: Option[OSErrorCode]
     let is_own = save.path_second.len > 0 and (save.file.isNil or failure.isNamed(save))
+    template remove() = (if is_own: discard tryRemoveFile(save.path_second))
+      ## Remove second file, right after question about its name.
+    when not defined(windows): remove()
     if save.spare > 0: discard save.spare.closeOfSystem
     if not save.file.isNil: discard fclose(save.file)
-    if is_own: discard tryRemoveFile(save.path_second)
+    when defined(windows): remove()  # System removes no file that stands open.
 
 
   proc drop(save: var Save) =
@@ -257,6 +261,15 @@ when not defined(js):
         if handle >= 0:
           discard result.closeOfSystem
           result = handle
+
+    proc isTaken(file: var File; handle: FileHandle; is_plain: bool): bool =
+      ## Give open handle to C library where it leads to plain file, or to anything but one.
+      ##   Kind is read by handle, since path can lead elsewhere by then.
+      var stat: Stat
+      if fstat(handle, stat) == 0:
+        if S_ISREG(stat.st_mode) == is_plain: result = file.open(handle, fmWrite)
+        else: errno = NAME_TAKEN
+      if not result: discard handle.closeOfSystem
 
 
   proc isDevice(path: string): bool =
@@ -362,12 +375,17 @@ when not defined(js):
       if handle < 0:
         if errno == ENXIO: errno = NAME_TAKEN
         return false
-      var old: Stat
-      if fstat(handle, old) == 0:
-        if S_ISREG(old.st_mode): result = file.open(handle, fmWrite)
-        else: errno = NAME_TAKEN
-      if not result: discard handle.closeOfSystem
+      result = file.isTaken(handle, is_plain = true)
     if result: setvbuf(file, nil, UNBUFFERED, 0)
+
+
+  proc isOpenedDevice(file: var File, path: string): bool =
+    ## Open device or pipe, and tell whether system gave it; pipe waits there for its reader.
+    ##   Plain file that took its place by then is refused, and never cut.
+    when defined(windows): file.open(path, fmWrite)
+    else:
+      let handle = openHandle(path, O_WRONLY)
+      handle >= 0 and file.isTaken(handle, is_plain = false)
 
 
   proc openSecond(save: var Save) =
@@ -414,7 +432,7 @@ when not defined(js):
     checkPath(path)
     result = Save(is_begun: true, path: path)
     if path.isDevice:  # Asked before links are followed, since that of shell leads to no path.
-      result.failure.heed(result.file.open(path, fmWrite), FILES_MOST)
+      result.failure.heed(result.file.isOpenedDevice(path), FILES_MOST)
       return
     result.path = path.pathFollowed
 
@@ -552,7 +570,7 @@ when not defined(js):
     ## Give new name of file to disk itself, so loss of power later leaves file at that name.
     ##   Folder that person may write and not read is taken as it is, since nobody can ask there.
     when not defined(windows):  # Rename waits for disk there by itself, and new name cannot.
-      let handle = openHandle(folder, O_RDONLY)
+      let handle = openHandle(folder, FOLDER_ALONE or O_RDONLY)  # Pipe there would hold program.
       if handle < 0 and errno == EACCES: return
       failure.heed handle >= 0
       if handle < 0: return
@@ -701,9 +719,8 @@ when not defined(js):
       save.failure.settleFolder(save.path_second.folder)  # Disk has its name before old bytes go.
       if save.failure.isNone: is_changed = save.failure.isCopiedOver(save)
 
-    # Leave second file where it is only whole one, or where system does not tell.
-    if save.failure.isSome and is_whole and
-        (is_changed or save.path.isFree(is_free_else = true)):
+    # Leave second file where no plain file stands at path, or where system does not tell.
+    if save.failure.isSome and is_whole and (is_changed or not save.path.fileExists):
       save.path_second = ""
     save.drop
     save.failure
