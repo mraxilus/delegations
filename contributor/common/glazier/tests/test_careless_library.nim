@@ -6,7 +6,9 @@ cmd: "nim c --hints:off -d:testing $options $file"
 ##   Library of Wine 9.0 drops it at `fclose`, so small picture was lost in silence there.
 ##     GNU library names full disk at both `fclose` and `fseek`, and Wine at `fseek` alone.
 ##     Routines below drop it at both, which is worst that writers can meet.
-##   Program answers for both routines itself: linker takes first ones of that name, i.e. below.
+##   Library of Windows can refuse with no error, and last error is then that of some call before.
+##     Under Wine 9.0 it does so where disk takes part of bytes, and where 509 files are open.
+##   Program answers for these routines itself: linker takes ones below in their place.
 
 {.experimental: "strictFuncs".}
 
@@ -15,13 +17,22 @@ when compileOption("profiler"):
 
 import std/unittest
 
-when defined(linux):
+when defined(linux) or defined(windows):
   import std/[options, os, oserrors, times]
-  from std/posix import EDQUOT, errno
 
   import ../src/glazier
   import ./suites/fixtures
 
+
+  proc failureOfFilm(path: string, count: int): Option[OSErrorCode] =
+    ## Write small film, all of which stands in buffer of C library until its end.
+    var film = initFilm(path, 1, 1)
+    for _ in 1..count: film.add([0'u32], initDuration(milliseconds = 80))
+    film.finish
+
+
+when defined(linux):
+  from std/posix import EDQUOT, errno
 
   var IS_CLOSE_REFUSED = false  ## Set whether close is refused; mutable, for routine of C below.
 
@@ -55,11 +66,51 @@ when defined(linux):
     -1
 
 
-  proc failureOfFilm(path: string, count: int): Option[OSErrorCode] =
-    ## Write small film, all of which stands in buffer of C library until its end.
-    var film = initFilm(path, 1, 1)
-    for _ in 1..count: film.add([0'u32], initDuration(milliseconds = 80))
-    film.finish
+when defined(windows):
+  type Call {.pure.} = enum  ## Define calls of C library that can refuse with no error.
+    None, Write, Flush, Seek, Close
+
+  const  #  Spell errors of Windows.
+    ERROR_FILES = OSErrorCode(4)  ## Spell `ERROR_TOO_MANY_OPEN_FILES`.
+    ERROR_FULL = OSErrorCode(112)  ## Spell `ERROR_DISK_FULL`.
+    FILES_TRIED = 3000  ## Count films begun at once, past any bound that library has by itself.
+
+  var CALL_REFUSED = Call.None  ## Name call that refuses; mutable, for routines of C below.
+
+  {.passL: "-Wl,--wrap=fwrite,--wrap=fflush,--wrap=fseek,--wrap=fclose".}
+
+  proc writeWhole(bytes: pointer; size, count: csize_t; file: File): csize_t {.
+    cdecl, importc: "__real_fwrite"
+  .}
+    ## Give bytes to C library.
+
+  proc flushWhole(file: File): cint {.cdecl, importc: "__real_fflush".}
+    ## Give last bytes to system.
+
+  proc seekWhole(file: File; at: clong; origin: cint): cint {.cdecl, importc: "__real_fseek".}
+    ## Go to place in file.
+
+  proc closeWhole(file: File): cint {.cdecl, importc: "__real_fclose".}
+    ## Close file.
+
+  proc writePart(bytes: pointer; size, count: csize_t; file: File): csize_t {.
+    cdecl, exportc: "__wrap_fwrite"
+  .} =
+    ## Take half of bytes, and name no error.
+    if CALL_REFUSED == Call.Write: count div 2 else: writeWhole(bytes, size, count, file)
+
+  proc flushSilent(file: File): cint {.cdecl, exportc: "__wrap_fflush".} =
+    ## Refuse last bytes, and name no error.
+    if CALL_REFUSED == Call.Flush: -1 else: flushWhole(file)
+
+  proc seekSilent(file: File; at: clong; origin: cint): cint {.cdecl, exportc: "__wrap_fseek".} =
+    ## Refuse place, and name no error.
+    if CALL_REFUSED == Call.Seek: -1 else: seekWhole(file, at, origin)
+
+  proc closeSilent(file: File): cint {.cdecl, exportc: "__wrap_fclose".} =
+    ## Close file, then refuse, and name no error.
+    let answer = closeWhole(file)
+    if CALL_REFUSED == Call.Close: -1 else: answer
 
 
 suite "Internal: Careless library":
@@ -91,3 +142,37 @@ suite "Internal: Careless library":
           let expected = if is_refused: some(OSErrorCode(EDQUOT)) else: none(OSErrorCode)
           check writePng(folder / "picture.png", 1, 1, [0'u32]) == expected
           check failureOfFilm(folder / "film.png", 2) == expected
+
+          # First error is cause, so refusal at close never takes its place.
+          check writePng("/dev/full", 1, 1, [0'u32]) == some(OSErrorCode(ENOSPC))
+          check failureOfFilm("/dev/full", 2) == some(OSErrorCode(ENOSPC))
+
+
+  test "a refusal with no error is named as full disk, and never by error of call before":
+    when not defined(windows): skip()  # Only library of Windows refuses so.
+    else:
+      withFolder folder:
+        let path = folder / "film.png"
+        path.writeFile "old file"  # Opening over it leaves 183 behind, i.e. "file exists".
+        for call in Call:
+          let expected = if call == Call.None: none(OSErrorCode) else: some(ERROR_FULL)
+          CALL_REFUSED = call
+          let (picture, film) = (writePng(path, 1, 1, [0'u32]), failureOfFilm(path, 2))
+          CALL_REFUSED = Call.None
+          check picture == (if call == Call.Seek: none(OSErrorCode) else: expected)
+          check film == expected
+
+
+  test "a file past those that the library holds open is named":
+    when not defined(windows): skip()  # Other libraries leave that bound to system, which names it.
+    else:
+      withFolder folder:
+        var
+          films: seq[Film]
+          failure = none(OSErrorCode)
+        for index in 1..FILES_TRIED:
+          films.add initFilm(folder / $index, 1, 1)
+          failure = writePng(folder / "picture.png", 1, 1, [0'u32])
+          if failure.isSome: break
+        films.setLen 0  # Close each file, so folder can go.
+        check failure == some(ERROR_FILES)
