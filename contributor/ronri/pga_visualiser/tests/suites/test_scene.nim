@@ -487,6 +487,19 @@ suite "Scene":
     check storage.toText == exact
 
 
+  test "name keeps no blank that nobody sees, however object is given it":
+    var scene = initScene()
+    for (given, kept) in [
+      ("  one   two ", "one two"), ("   ", ""), ("a ∧ b", "a ∧ b"), ("a\t b", "a b"),
+      ("a\u00A0 b", "a\u00A0 b"),  # Browser draws this blank wherever it stands.
+    ]:
+      let handle = scene.addObject(POINTS[0], given, Ink.Rose)
+      check scene.labelAt(handle).toText == kept
+      scene.setLabelAt(handle, "x" & given & "y")
+      check scene.labelAt(handle).toText == ("x" & given & "y").tidied
+      check kept.tidied == kept
+
+
   # Every magnitude two front-ends show has to read same in both.
   #   Values most likely to break that are exact binary ties.
   #     Such is coefficient of 10.125 or 12345, which user can simply type.
