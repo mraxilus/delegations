@@ -14,7 +14,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/macros
+import std/[macros, strutils]
 
 import ./symbols
 
@@ -51,6 +51,12 @@ proc splitStopped(routine: NimNode): NimNode {.compileTime, used.} =  # By `apar
   ## Move body of routine into one inside it, and stop page before its call and after its work.
   ##   Inner one takes each parameter again, since closure may hold no `var` or open array.
   ##   It stops page itself at its end, so copy of its result into outer one counts nowhere.
+  ##   Routine that waits is refused, since it returns before its work is done.
+  ##     `async` of Nim leaves its own name there, or word that opens routine of script.
+  for pragma in routine.pragma:
+    if pragma.eqIdent("async") or (pragma.kind == nnkExprColonExpr and
+        pragma[1].kind == nnkStrLit and pragma[1].strVal.startsWith("async ")):
+      error("Marked routine must be done as it returns, so it is not `async`.", routine)
   let name = genSym(nskProc, "work")
   var
     inner = copyNimTree(routine)

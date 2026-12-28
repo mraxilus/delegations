@@ -97,22 +97,33 @@ proc find(baseline: BaselinePage, name: string): CostPage =
   doAssert false, "Baseline must hold routine; got none for `" & name & "`."
 
 
-proc serve(handle: SocketHandle) {.thread.} =
-  ## Give page that wants script, and no script, to each browser that asks, until socket closes.
+type Served = tuple[handle: SocketHandle, folder: string]
+  ## Define socket that server listens on, and folder whose files it gives.
+
+
+proc serve(served: Served) {.thread.} =
+  ## Give files of folder to each browser that asks, until socket closes.
+  ##   `/broken.js` fails, and `/events` never ends, so its socket stays open.
   ##   It waits for next one in `accept`, which fails once suite shut its socket.
   while true:
-    let client = posix.accept(handle, nil, nil)
+    let client = posix.accept(served.handle, nil, nil)
     if cint(client) < 0: return
-    var asked: array[4_096, char]
+    var asked = newString(4_096)
+    asked.setLen(max(0, recv(client, addr asked[0], asked.len, 0)))
     let
-      count = recv(client, addr asked[0], asked.len, 0)
-      is_page = count > 6 and asked[4] == '/' and asked[5] == ' '
-      body = if is_page: "<!DOCTYPE html><script src=\"gone.js\"></script>" else: ""
-      answer = "HTTP/1.1 " & (if is_page: "200 OK" else: "404 Not Found") &
-          "\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: " & $body.len &
+      path = if asked.startsWith("GET /"): asked[5..^1].split(' ')[0] else: ""
+      status =
+        if path == "events" or fileExists(served.folder / path): "200 OK"
+        elif path == "broken.js": "500 Internal Server Error"
+        else: "404 Not Found"
+      body = if fileExists(served.folder / path): readFile(served.folder / path) else: ""
+      kind =
+        if path == "events": "text/event-stream"
+        else: "text/html\r\nContent-Length: " & $body.len
+      answer = "HTTP/1.1 " & status & "\r\nConnection: close\r\nContent-Type: " & kind &
           "\r\n\r\n" & body
     discard send(client, addr answer[0], answer.len, 0)
-    discard posix.close(client)
+    if path != "events": discard posix.close(client)
 
 
 proc isTidy(): bool =
@@ -167,7 +178,12 @@ suite "Internal: Guards of Page":
       "fill of clocked#2", "first of clocked", "join of clocked", "leaveCrowd of clocked",
       "leaveNodes of clocked", "passNothing of clocked", "shown of clocked", "turnHot of clocked",
       "walkDrawn of clocked"]
-    check clocked.find("countDown of clocked").counts[CountPage.Calls] == 1
+    # Routine that ran once has its one call in each figure, and guard tells rise of it once.
+    let once = clocked.find("countDown of clocked").counts
+    check once[CountPage.Calls] == 1 and once[CountPage.WordsMost] == once[CountPage.Words]
+    var dearer = clocked
+    for count in CountPage.Words..CountPage.WordsMost: inc dearer.costs[0].counts[count]
+    check compare(clocked, dearer).dearer.mapIt(it.count) == @[CountPage.Words]
     check clocked.find("fill of clocked").counts[CountPage.Calls] == 2
     check guardPage(PATH_CLOCKED, Host(chromium: BROWSER), clocked) == VerdictPage()
 
@@ -191,17 +207,46 @@ suite "Internal: Guards of Page":
       (" -d:is_nested", "got `drawFrame of probed_page` in `drawTwice of probed_page`"),
       (" -d:is_raising", "Probe raised on purpose."),
       (" -d:is_bare", "must mark routine"),
+      (" -d:is_async", "Marked routine must be done as it returns, so it is not `async`."),
+      (" -d:is_waiting", "Marked routine must be done as it returns, so it is not `async`."),
+      (" -d:is_late", "Marked routine must run before its program ends; got `drawFrame of"),
     ]:
       checkpoint flags
       check words in told(PATH_PROBES, host, flags)
     check "must open" in told(PATH_PROBES, Host(chromium: BROWSER, page: FOLDER / "none.html"))
     check "must answer" in told(PATH_PROBES, Host(chromium: FOLDER / "none", page: host.page))
+    check "must take command" in told(PATH_PROBES, Host(chromium: BROWSER, width: 20_000_000))
     var bare: Host
     bare.chromium = BROWSER
     check "Window must have size" in told(PATH_PROBES, bare)
     for argument in ["--js-flags=--no-opt", "-js-flags=--no-opt", "--user-data-dir=/tmp"]:
       check "Options of tallier must stay" in
           told(PATH_PROBES, Host(chromium: BROWSER, arguments: @[argument]))
+
+
+  test "page whose counts move between two fresh browsers gives no baseline, and no finding":
+    let
+      host = hostWith("drawing", "<script>addEventListener('click', () => { let left = " &
+        "crypto.getRandomValues(new Uint16Array(1))[0]; while (left > 0) left -= 1; })</script>")
+      words = "Page must count same in each fresh browser; got `"
+    check words in told(PATH_PROBES, host)
+    try:
+      discard guardPage(PATH_PROBES, host, BEFORE)
+      check false
+    except ValueError as error: check words in error.msg
+
+
+  test "clock of tallier counts nowhere, also in page inside page":
+    # Call makes element of each kind, by same count of words.
+    #   Browser lays page inside page out by itself, so its other counts can move.
+    var words: seq[int]
+    for name in ["div", "iframe"]:
+      let ran = runInPage("const work = () => document.body.append(document.createElement('" &
+        name & "')); function make() { tallierOpen(); work(); tallierClose(); } make();",
+        build("None"))
+      check ran.failures.len == 0 and ran.calls.len == 1
+      words.add ran.calls[0].words
+    check words[0] > 0 and words[0] == words[1]
 
 
   test "guard raises where page fails, though page itself says nothing":
@@ -217,6 +262,7 @@ suite "Internal: Guards of Page":
       ("promise", pressed & "async () => { throw new Error('Promise raised.'); })</script>",
         "Promise raised."),
       ("reload", pressed & "() => location.reload())</script>", "left for"),
+      ("back", pressed & "() => history.back())</script>", "must stand until its program ends"),
       ("endless", pressed & "() => { for (;;); })</script>", "must tell something within `2`"),
     ]:
       checkpoint name
@@ -225,19 +271,31 @@ suite "Internal: Guards of Page":
       check words in told(PATH_PROBES, host)
 
 
-  test "guard raises where server has no script of page":
+  test "page of server needs each script and style, and no other file":
     var
       server = newSocket()
-      thread: Thread[SocketHandle]
+      thread: Thread[Served]
     server.setSockOpt(OptReuseAddr, true)
     server.bindAddr(address = "127.0.0.1")
     server.listen
-    let port = server.getLocalAddr[1]
-    createThread(thread, serve, server.getFd)
-    check "status `404`" in told(
-      PATH_PROBES,
-      Host(chromium: BROWSER, page: "http://127.0.0.1:" & $port & "/")
-    )
+    let address = "http://127.0.0.1:" & $server.getLocalAddr[1] & "/"
+    createThread(thread, serve, (server.getFd, FOLDER))
+    for (name, status) in [("gone.js", "404"), ("broken.js", "500")]:
+      let page = hostWith("without_" & name, "<script src=\"" & name & "\"></script>").page
+      check "status `" & status & "`" in
+          told(PATH_PROBES, Host(chromium: BROWSER, page: address & page.lastPathPart))
+
+    # Stream that never ends holds nobody, as page opens and as its program ends.
+    discard hostWith("served", "<img src=\"gone.png\"><iframe src=\"served_inner.html\">" &
+      "</iframe><script>new EventSource('events'); fetch('gone.json')</script>")
+    writeFile(FOLDER / "served_inner.html", "<!DOCTYPE html><p>Inner</p>")
+    let host = Host(chromium: BROWSER, page: address & "served.html", seconds: 20)
+    check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+    check runInPage("fetch('events')", host).failures.len == 0
+
+    # Page inside page can go elsewhere, since outer one stands.
+    check runInPage("document.querySelector('iframe').contentWindow.location = 'gone.html'", host)
+      .failures.len == 0
     server.close
 
 
@@ -268,10 +326,10 @@ suite "Internal: Guards of Page":
       globalThis.PARTS = 0;
       debugger;
       addEventListener("load", () => {
-        debugger;
         const script = document.createElement("script");
         script.src = "late.js";
         document.body.append(script);
+        debugger;
         const { port1, port2 } = new MessageChannel();
         let left = 100;
         port1.onmessage = () => {
@@ -284,6 +342,45 @@ suite "Internal: Guards of Page":
       });
     </script>""")
     for _ in 0..<6: check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+
+
+  test "error that page catches later stops nobody":
+    writeFile(FOLDER / "caught.js", "failed.catch(() => {});")
+    let host = hostWith("catching", """<script>
+      const failed = Promise.reject(new Error("Caught later.")), script =
+        document.createElement("script");
+      script.src = "caught.js";
+      document.head.append(script);
+    </script>""")
+    check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+
+
+  test "file whose end browser never tells holds nobody, and page that never rests is refused":
+    # Browser tells end of script of worker, and of page inside page, to each of them alone.
+    writeFile(FOLDER / "framed.html", "<!DOCTYPE html><p>Framed</p>")
+    var host = hostWith("working", """<iframe sandbox src="framed.html"></iframe><script>
+      new Worker(URL.createObjectURL(new Blob(["postMessage(1)"]))).onmessage = () => {};
+    </script>""")
+    host.seconds = 20
+    check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+
+    # Each file that came asks for next one here, so browser always has something to tell.
+    host = hostWith("restless", """<script>
+      const ask = () => {
+        const script = document.createElement("script");
+        script.src = "empty.js";
+        script.onload = ask;
+        document.head.append(script);
+      };
+      ask();
+    </script>""")
+    writeFile(FOLDER / "empty.js", "")
+    host.seconds = 3
+    check "must come to rest within `3`" in told(PATH_PROBES, host)
+
+
+  test "page opens by path that holds any sign":
+    check takeBaselinePage(PATH_PROBES, hostWith("odd #1?%20&é", "")).costs.len == 2
 
 
   test "page reads language, zone of time and screen that no machine changes":
@@ -334,10 +431,10 @@ suite "Internal: Guards of Page":
     check BEFORE.tracer.endsWith(" 1280x800")
     var host = build("None")
     host.width = 360
-    host.arguments = @["--force-dark-mode"]
+    host.arguments = @["--force-dark-mode", "--lang=en-US"]
     let verdict = guardPage(PATH_PROBES, host, BEFORE)
     check verdict.builds.mapIt(it.part) == @["tracer"] and verdict.dearer.len == 0
-    check verdict.builds[0].after.endsWith(" 360x800 --force-dark-mode")
+    check verdict.builds[0].after.endsWith(" 360x800 --force-dark-mode --lang=en-US")
 
 
   test "command writes baseline of page, and guard finds nothing by it":
@@ -356,6 +453,8 @@ suite "Internal: Guards of Page":
       checkpoint option  # Page wants browser, and option wants name.
       let (output, code) = execCmdEx(quoteShellCommand([COMMAND, option, PATH_PROBES, path]))
       check code == 2 and output.startsWith("Usage: ")
+    let (output, code) = execCmdEx(quoteShellCommand([COMMAND, path, path]))
+    check code == 2 and output.startsWith("Usage: ")  # Baseline would take place of program.
 
 
   test "guard that is killed or interrupted stops its browser, and leaves no folder":
@@ -403,6 +502,31 @@ work parent
     expect OSError: discard runInPage("", Host(chromium: BROWSER))
     putEnv("PATH", path)
     check isTidy()
+
+
+  test "browser that ends by itself leaves no folder, though its children write on":
+    let failing = FOLDER / "failing"
+    writeFile(failing, """#!/bin/sh
+write() { n=0; while [ $((n += 1)) -lt 300000 ]; do mkdir -p "$TMPDIR/profile/$n"; done; }
+write 3<&- 4>&- &
+sleep 0.1
+exit 1
+""")
+    setFilePermissions(failing, {fpUserRead, fpUserExec})
+    for _ in 0..<3:
+      check "Browser must answer; it ended" in told(PATH_PROBES, Host(chromium: failing))
+      check isTidy()
+
+
+  test "guard starts its browser where path of temporary files is long":
+    # Browser names socket by that path, which holds 107 bytes.
+    let folder = FOLDER_TEMPORARY / "long".repeat(30)
+    createDir(folder)
+    putEnv("TMPDIR", folder)
+    let path = BROWSER.relativePath(getCurrentDir())  # Browser itself starts in other folder.
+    check runInPage("", Host(chromium: path)).failures.len == 0
+    putEnv("TMPDIR", FOLDER_TEMPORARY)
+    removeDir(folder)
 
 
   test "browser stands where it stood, and no folder of guard is left":

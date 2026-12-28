@@ -1,6 +1,7 @@
 ## Run script in page of Chromium, and count what each call of marked routine did there.
 ##   Marked routine stops page before and after its work (`probes.nim`).
-##     Stopped page runs nothing, so counts read there hold that work alone.
+##     Stopped page runs no script, so counts read there hold that work alone.
+##     Cost: browser still takes in page that call opens inside page, and its counts move by that.
 ##     Rejected: counts read between two commands, since frame of page can run between them.
 ##   Browser takes commands by pipe, as JSON that its protocol asks for.
 ##     So no server, no port and no package of Node stands between, and drive of any kind can call.
@@ -9,7 +10,7 @@
 ##     Browser says how many nodes it made, and how often it worked out styles and layout.
 ##   Each count must read same in each fresh browser, so these are held still:
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
-##         Browser holds its own time too, so each other clock stands still, as stamp of event;
+##         Browser holds its own time too, so stamp of event and time by language stand still;
 ##     - animations of styles, which browser would else move by its own clock;
 ##     - number that `Math.random` starts from, language, zone of time, and size of window;
 ##     - tiers of engine that optimise, which put one routine into another (VII.11);
@@ -19,17 +20,20 @@
 ##     Over 153 calls, 59 of them differed between two browsers, by 48 bytes and by 136 kB at most.
 ##   Page has settled before first count: each file that it asked for came, and its messages went.
 ##     So script that page adds as it loads counts in each browser, and not in some.
+##     Cost: nobody waits for work that browser does beside page, as for database or worker.
 ##   Error that leaves less to count stops guard, since fall of counts is no finding.
 ##     Script or style that did not come is one, and so is page that goes elsewhere.
 ##   Cost: promise, message, observer, worker and frame inside page run outside any call.
 ##     So no count holds them.
-##   Cost: number that page draws from `crypto` differs in each browser, and nothing holds it.
+##   Cost: number that page draws from `crypto`, or reads off mark of `performance`, differs in
+##       each browser, and nothing holds it.
 ##   Cost: call that leaves over `MEGABYTES_YOUNG` of garbage can lose nodes to collection.
 ##   Needs Linux, with `setpriv`: Chromium 159 was tried, whole and as headless shell.
 
 {.experimental: "strictFuncs".}
 
-import std/[deques, json, options, os, osproc, posix, strutils, tables, uri]
+import std/[deques, json, monotimes, options, os, osproc, posix, sequtils, strutils, tables, times,
+  uri]
 
 import ./[inspections, routines, words]
 
@@ -45,6 +49,9 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ## Name routines of `SCRIPT_CLOCK` that stop page before work and after it.
   MS_CLOSING = 10_000
     ## Bound wait for answer of browser that ends; eight ends took 0.1 to 0.4 s (2026-12-28).
+  TRIES_REMOVING = 10
+    ## Bound tries to remove folder of browser, 100 ms apart.
+    ##   Killed process can still write there: 1 of 60 kills needed second try (2026-12-28).
   MS_START = 1_700_000_000_000
     ## Fix time that each clock of page tells first, since 1970; any past time serves, as this one.
   NAME_COPY = "nimCopy"  ## Name routine by which script of Nim copies value.
@@ -58,18 +65,21 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   let now = 0, number = 0, depth = 0, nested = 0, frames = new Map(), drawing = new Map();
   const start = """ & $MS_START & """, timers = new Map(), collect = globalThis.gc, Real = Date;
   const settle = scheduler.postTask.bind(scheduler, () => {}, { priority: "background" });
-  const span = (ms) => Math.max(0, Number(ms) || 0);
+  const span = (ms) => Math.max(0, ms | 0);
   const due = (ms, level) => now + (level > 5 ? Math.max(4, ms) : ms);
   const wait = (work, ms, is_repeated, given) => {
     timers.set(++number, { work, ms, is_repeated, given, at: due(ms, nested), level: nested + 1 });
     return number;
   };
-  const forget = (which) => { timers.delete(which); };
+  const forget = (which) => { timers.delete(Number(which)); };
   const Held = function (...given) {
     if (new.target === undefined) return new Real(start + now).toString();
     return Reflect.construct(Real, given.length > 0 ? given : [start + now], new.target);
   };
   Object.setPrototypeOf(Held, Real);
+  for (const name of ["name", "length"]) {
+    Object.defineProperty(Held, name, Object.getOwnPropertyDescriptor(Real, name));
+  }
   Held.prototype = Real.prototype;
   Held.prototype.constructor = Held;
   Held.now = () => start + now;
@@ -123,6 +133,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
 })();
 """
     ## Hold script that runs before any other of page: clock that stands still, and both stops.
+    ##   Browser takes 32 bits of span, so timer with no end runs at once, and so does this one.
     ##   Timer that timer asked for, more than five deep, waits four milliseconds at least.
     ##     Each browser does so, and time would else stand while such timers ask for each other.
     ##   Page is laid out right before each count and right after its work.
@@ -132,19 +143,24 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   SCRIPT_BROWSER = """
 folder=$1
 shift
+cd "$folder" || exit 1
 trap 'kill -s KILL -- "-$!"
-  for _ in 1 2 3 4 5 6 7 8 9 10; do rm -rf "$folder" && break; sleep 0.1; done
+  tries=0
+  until rm -rf "$folder" || [ $((tries += 1)) -ge """ & $TRIES_REMOVING & """ ]; do sleep 0.1; done
   exit 1' TERM INT HUP
-env --default-signal TZ=UTC LANGUAGE=en_US LC_ALL=en_US.UTF-8 TMPDIR="$folder" setsid "$@" \
-  3<"$folder/commands" 4>"$folder/answers" >"$folder/output" 2>&1 </dev/null &
+env --default-signal TZ=UTC LANGUAGE=en_US LC_ALL=en_US.UTF-8 TMPDIR=. setsid "$@" \
+  3<commands 4>answers >output 2>&1 </dev/null &
 wait $!
+kill -s KILL -- "-$!" 2>/dev/null
 """
     ## Hold script of shell that runs browser: its folder comes first, then command in full.
     ##   Shell takes `TERM` as inspection dies, also where it was killed, and then stops browser.
     ##     So does `SCRIPT_TRACE` of `inspections.nim`.
     ##   Folder takes name before `shift`, since first argument is binary of browser after it.
     ##   Browser leads group of its own (`setsid`), so all that it started stops with it.
-    ##     Dying process can still write into folder, so its removal is tried again.
+    ##     That holds where browser ends by itself too, as one that cannot start.
+    ##   Browser runs in its folder, and names its socket by path from there, however long that is.
+    ##     Cost: relative path among arguments of host counts from there too.
 
 type  #  Define browser, what one call did in it, and talk with it.
   Host* = object  ## Define browser that counts, and page that it opens.
@@ -173,6 +189,8 @@ type  #  Define browser, what one call did in it, and talk with it.
 
   Metrics = tuple[nodes, styles, layouts: int]
 
+  Request = tuple[frame, address: string]  ## Define file that page asked for, and who holds it.
+
   Client = object  ## Define talk with one browser.
     process: Process
     folder: string
@@ -184,7 +202,8 @@ type  #  Define browser, what one call did in it, and talk with it.
     page: string  ## Name target that holds page, and with it its outermost frame.
     session: string  ## Name talk with page, empty until it stands.
     events: Deque[JsonNode]  ## Hold events that came while answer was awaited.
-    requests: Table[string, string]  ## Hold address of each file that page waits for.
+    requests: Table[string, Request]  ## Hold each file that page waits for.
+    errors: Table[int, string]  ## Hold each error that nobody caught yet, since page still can.
 
 
 
@@ -253,8 +272,32 @@ proc nextEvent(client: var Client): JsonNode =
     else: return
 
 
+proc nextEvent(client: var Client, ending: MonoTime): JsonNode =
+  ## Take next event of page that comes to rest by then; raise where it goes on.
+  ##   Page can ask for file after file, and then browser is never silent.
+  if getMonoTime() > ending:
+    let addresses = client.requests.values.toSeq.mapIt("`" & it.address & "`")
+    raise newException(OSError, "Page must come to rest within `" & $client.seconds & "` s; it " &
+      (if addresses.len > 0: "waits for " & addresses.join(", ") else: "asks for more") & ".")
+  client.nextEvent
+
+
+proc bound(client: Client): MonoTime = getMonoTime() + initDuration(seconds = client.seconds)
+  ## Give time by which page that starts to rest now must have done so.
+
+
 
 #[ Browser ]#
+
+proc removeFolder(folder: string) =
+  ## Remove folder of browser that ended, though child of it can still write there as it dies.
+  for _ in 1..<TRIES_REMOVING:
+    try:
+      removeDir(folder)
+      return
+    except OSError: sleep(100)
+  removeDir(folder)
+
 
 proc openBrowser(host: Host): Client =
   ## Start browser with profile of its own, and hold both of its pipes.
@@ -268,7 +311,8 @@ proc openBrowser(host: Host): Client =
       "setpriv",
       options = {poUsePath},
       args = @[
-        "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder, host.chromium,
+        "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder,
+        (if DirSep in host.chromium: absolutePath(host.chromium) else: host.chromium),
         "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
         "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
         "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
@@ -293,13 +337,13 @@ proc close(client: var Client) =
       bytes {.noinit.}: array[4_096, char]
     while poll(addr waiting, 1, MS_CLOSING) > 0 and
         read(client.answers, addr bytes[0], bytes.len) > 0: discard
-  except IOError: discard  # It ended before.
+  except IOError: discard  # It ended before; no test reaches this, as pipe holds small command.
   client.process.terminate
   discard client.process.waitForExit
   client.process.close
   client.commands.close
   discard posix.close(client.answers)
-  removeDir(client.folder)
+  removeFolder(client.folder)
 
 
 proc describe(details: JsonNode): string =
@@ -307,15 +351,40 @@ proc describe(details: JsonNode): string =
   details{"exception", "description"}.getStr(details{"text"}.getStr)
 
 
+func title(symbol: string): string =
+  ## Name routine as its source does.
+  let routine = symbol.toRoutine(is_script = true)
+  if routine.isNone: symbol else: routine.get.name & " of " & routine.get.module
+
+
 proc note(client: var Client, event: JsonNode, run: var RunPage) =
   ## Note error that event tells, and each file that page waits for; page that stopped goes on.
+  ##   Page can hold stop of its own. Mark that stops here ran after its program had ended, as one
+  ##       that waits for message does, and nobody counts it.
   let given = event{"params"}
   case event{"method"}.getStr
-  of "Runtime.exceptionThrown": run.failures.add given["exceptionDetails"].describe
-  of "Debugger.paused": discard client.ask("Debugger.resume")  # Page can hold stop of its own.
+  of "Runtime.exceptionThrown":
+    let details = given["exceptionDetails"]
+    client.errors[details["exceptionId"].getInt] = details.describe
+    run.failures.add details.describe
+  of "Runtime.exceptionRevoked":  # Page caught it after all.
+    let at = run.failures.find(client.errors.getOrDefault(given["exceptionId"].getInt))
+    if at >= 0: run.failures.delete(at)
+  of "Debugger.paused":
+    let frames = given["callFrames"]
+    if frames[0]["functionName"].getStr == NAMES_STOP[0]:
+      run.failures.add "Marked routine must run before its program ends; got `" &
+          frames[1]["functionName"].getStr.title & "` after it."
+    discard client.ask("Debugger.resume")
   of "Network.requestWillBeSent":
-    if given{"type"}.getStr notin TYPES_ENDLESS:
-      client.requests[given["requestId"].getStr] = given["request"]["url"].getStr
+    # Script of worker has no loader, and browser tells its end to worker alone.
+    if given{"type"}.getStr notin TYPES_ENDLESS and given{"loaderId"}.getStr.len > 0:
+      client.requests[given["requestId"].getStr] =
+        (given{"frameId"}.getStr, given["request"]["url"].getStr)
+  of "Page.frameDetached":
+    # Page of other site inside this one leaves for process of its own, and tells its end there.
+    let frame = given["frameId"].getStr
+    client.requests = client.requests.pairs.toSeq.filterIt(it[1].frame != frame).toTable
   of "Network.responseReceived":
     let status = given["response"]["status"].getInt
     if status >= 400 and given["type"].getStr in TYPES_NEEDED:
@@ -326,7 +395,7 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
     let id = given["requestId"].getStr
     if given["type"].getStr in TYPES_NEEDED:
       run.failures.add "Page must get each script and style; got `" & given["errorText"].getStr &
-          "` for `" & client.requests.getOrDefault(id) & "`."
+          "` for `" & client.requests.getOrDefault(id).address & "`."
     client.requests.del id
   else: discard
 
@@ -334,6 +403,7 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
 proc settle(client: var Client, run: var RunPage) =
   ## Wait until page did what it asked for by itself: its messages, and files that it opens with.
   ##   File can ask for next one, so each that came gives page one turn more.
+  let ending = client.bound
   while true:
     let number = client.send(
       "Runtime.evaluate",
@@ -345,7 +415,7 @@ proc settle(client: var Client, run: var RunPage) =
       has_loaded = false
     while is_waiting or client.requests.len > 0:
       if not is_waiting: has_loaded = true
-      let event = client.nextEvent
+      let event = client.nextEvent(ending)
       if event{"id"}.getInt == number: is_waiting = false
       else: client.note(event, run)
     if not has_loaded: return
@@ -383,8 +453,9 @@ proc openPage(client: var Client, host: Host): RunPage =
   if "errorText" in opened:
     raise newException(OSError, "Page must open; got `" & opened["errorText"].getStr & "` for `" &
       address & "`.")
+  let ending = client.bound
   while true:
-    let event = client.nextEvent
+    let event = client.nextEvent(ending)
     if event{"method"}.getStr == "Page.loadEventFired": break
     client.note(event, result)
   client.settle(result)
@@ -409,16 +480,17 @@ proc readMetrics(client: var Client): Metrics =
     else: discard
 
 
-proc readCall(client: var Client, places: var Table[string, seq[int]], clock: string): CallPage =
+proc readCall(client: var Client, places: var Table[string, seq[int]]): CallPage =
   ## Read what engine counted since last read, and set its counts back to 0.
-  ##   Script of clock counts nowhere, since page has it from tallier alone.
   ##   Engine gives words no name, so text of each script is read once, for places of its words.
+  ##   Script of clock counts nowhere, since page has it from tallier alone.
+  ##     Each page inside page has one too, so its text tells it apart.
   for script in client.ask("Profiler.takePreciseCoverage")["result"]:
     let id = script["scriptId"].getStr
-    if id == clock: continue
     if id notin places:
-      places[id] = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"]
-        .getStr.placesWords
+      let text = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"].getStr
+      places[id] = if text == SCRIPT_CLOCK: @[] else: text.placesWords
+    if places[id].len == 0: continue
     var stretches: seq[Stretch]
     for function in script["functions"]:
       let calls = function["ranges"][0]["count"].getInt
@@ -427,12 +499,6 @@ proc readCall(client: var Client, places: var Table[string, seq[int]], clock: st
       for stretch in function["ranges"]: stretches.add (
         stretch["startOffset"].getInt, stretch["endOffset"].getInt, stretch["count"].getInt)
     result.words += places[id].countWords(stretches)
-
-
-func title(symbol: string): string =
-  ## Name routine as its source does.
-  let routine = symbol.toRoutine(is_script = true)
-  if routine.isNone: symbol else: routine.get.name & " of " & routine.get.module
 
 
 proc follow(client: var Client, number: int, run: var RunPage) =
@@ -448,6 +514,9 @@ proc follow(client: var Client, number: int, run: var RunPage) =
   while true:
     let event = client.nextEvent
     if event{"id"}.getInt == number:
+      if "error" in event:
+        raise newException(ValueError, "Page must stand until its program ends; got `" &
+          event["error"]["message"].getStr & "`.")
       let details = event{"result", "exceptionDetails"}
       if not details.isNil: run.failures.add details.describe
       else:
@@ -477,7 +546,7 @@ proc follow(client: var Client, number: int, run: var RunPage) =
     else:
       let symbol = entered.pop
       if entered.len == 0:
-        var call = client.readCall(places, frames[0]["location"]["scriptId"].getStr)
+        var call = client.readCall(places)
         let after = client.readMetrics
         call.symbol = symbol
         call.nodes = after.nodes - before.nodes

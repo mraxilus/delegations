@@ -714,6 +714,10 @@ asked for both figures side by side.
 - **The first call stands apart**, since it can do work that no later one repeats. In the dearest
   figure, it would hide each later call that costs less than it does.
 - Each figure is one call that ran. So the lower of two middle calls stands there, and no mean.
+- **A routine that ran once has that call in all three**, since its dearest call is its only one.
+  Guard then tells a rise of it once, as `Instructions`. Rejected: 0, which reads as a call with no
+  work, and as a rise once the routine runs twice. Rejected: `Option`, since `koch check-costs`
+  reads each count as a number, in one loop.
 - They count the instructions of the program alone. A band would hide a small rise, and the work of
   the allocator and of libraries needs one.
 - Rejected: a finding where the dearest call passes the middle one by some factor. Nobody has a
@@ -782,7 +786,7 @@ projects ship a page. The program of probes is one more script in that page, and
 the page itself.
 
 **A marked routine stops the page before and after its work, and Guard reads the counts between
-both.** A page that is stopped runs nothing, so no frame and no timer adds to a count. Rejected:
+both.** A page that is stopped runs no script, so no frame and no timer adds to a count. Rejected:
 counts read between two commands to the browser, as a frame can run between them.
 
 - **The work moves into a routine inside the marked one.** The engine sets its counts back at each
@@ -798,15 +802,15 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
 
 - Cost: the engine counts the body of a loop, and neither its condition nor its step. So each of
   those counts once for each start of the loop, and a loop with no body shows no turn.
-- **`words.nim` reads strings, templates, patterns and comments as a compiler does.** A script that
+- **`words.nim` tells strings, templates, patterns and comments from code.** A script that
   was made small stands on one line. There, a pattern with a quote, or a template with `//`, would
   hide the rest. Rejected: a slash that is always a sign. It hid 40 to 90% of the words of five such
   scripts (review, 2026-12-27).
-- Verified by hand against the parser `acorn`, 2026-12-27: 7,100 of 7,102 scripts from packages of
+- Verified by hand against the parser `acorn`, 2026-12-28: 7,100 of 7,102 scripts from packages of
   Node give the same places, over 16.7 million words. The other two are one file that is not UTF-8,
   which stands there twice.
-- Cost: a slash after `}` opens a pattern, though a value can end there. None of those scripts shows
-  that.
+- Cost: a slash after `}` opens a pattern, though a value can end there. `of` is always a word of
+  the language, though a script can name a variable so. None of those scripts shows either one.
 - Rejected: lines. A bundle that was made small stands on one line.
 - Rejected: the sum of what each stretch ran. The engine joins two stretches that ran alike. So a
   branch that runs less often splits one, and would read as more work.
@@ -815,10 +819,12 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
 **These things stand still, so that each fresh browser gives the same counts:**
 
 - **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
-  The browser holds its own time too, so `Temporal` and the stamp of an event stand still.
-- **What the page does by itself as it opens.** Guard waits until each file came and each message
-  went, before the first call. Without that, a page that asks for a script after it loaded read 19
-  words in 5 of 12 browsers, and 316 in 7.
+  The browser holds its own time too, so `Temporal` and the stamp of an event stand still. A span
+  is read as Chromium reads it, so a timer with no end runs at once.
+- **What the page does by itself as it opens.** Guard waits until each file came, before the first
+  call. Without that, a page that asks for a script after it loaded read 19 words in 5 of 12
+  browsers, and 316 in 7. The browser tells the end of some files to somebody else alone. These are
+  the script of a `Worker` and a page of another origin inside the page, so Guard waits for neither.
 - **The tiers of the engine that optimise** (Article VII.11). They put one routine into another, and
   its count then stops.
 - **Garbage**, which the engine collects before each call, with room for 512 MB more. Without the
@@ -832,23 +838,44 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
 A layout that the work leaves to the browser so counts in that work. The page would else pay for it
 later, and nobody would see it.
 
+**Guard counts a page in two fresh browsers before it writes a baseline, and refuses counts that
+differ.** Where a later count moved, it counts once more, and refuses that too. So a page that moves
+by itself is never read as a dearer one. The review of 2026-12-28 found these pages, and nothing
+here holds them still:
+
+- A call that opens or moves a page inside the page. The browser takes the new page in while the
+  outer one is stopped, and ten runs gave nine results. The clock itself counts nowhere there, since
+  its text tells it apart.
+- A page whose start hangs on work beside it. That is a database, a picture that is decoded, a
+  channel to all pages, or two files of which either can come first. From 1 run in 12 to half of
+  them differed.
+- A number from `crypto`, or a time from a mark of `performance`.
+- Cost: a baseline takes twice as long to write. A count that moves in one browser of six passes
+  both runs seven times in ten.
+- Rejected: two browsers for each guard. It would double the wait of each drive, for a page whose
+  baseline two browsers gave already.
+
 - Rejected: bytes on the heap. Of 153 calls, 59 read otherwise in a second browser, by 48 bytes in
   the middle and by 136 kB at most. Cost: Article VII.10 asks for bytes, and Guard of a page has
   none.
 - Cost: the counted build is not the one that a person runs, since the interpreter runs it alone.
 - Cost: a promise, a message, an observer, a `Worker` and a frame inside the page run outside each
-  call.
+  call. So a page that draws after an `await` draws nothing inside `passTime`.
 - Cost: nobody names the compiler of a script that the page ships. Koch pins it for each project.
-- Cost: a number from `crypto` differs in each browser, so work that hangs on it moves its counts.
 
-**An error stops Guard, since a page that fails does less work, and less work is no finding.** Five
+**An error stops Guard, since a page that fails does less work, and less work is no finding.** Seven
 things count as one:
 
-- an error that nobody catches, in a promise too;
-- a script or a style that does not come;
-- a page that leaves for another one;
+- an error that nobody catches, in a promise too, unless the page catches it later;
+- a script or a style that does not come as the page opens;
+- a page that leaves for another one, or goes back;
 - a page that is gone, as where its memory ran out;
-- a silence of 120 seconds.
+- a silence of 120 seconds, and a page that asks for file after file for as long;
+- a marked routine that runs after the program ended, as in a program that waits for a message;
+- a marked routine that is `async`, since it returns before its work is done.
+
+A program that waits for a timer ends in silence, since nothing moves the clock after its end. Guard
+cannot tell it from one that is done.
 
 Two things that look like one are none:
 
@@ -864,9 +891,12 @@ where its reader dies.
 
 - **The browser leads a process group of its own, and the shell kills that group.** Else a child of
   the browser writes into the folder after the shell removed it. So 18 of 25 kills left a folder
-  behind, and now none of 30 does.
-- The shell tries ten times to remove the folder, since a child that dies can still write. With one
-  try, 1 of 60 kills left a folder. That is too rare for a test, so none holds it.
+  behind, and now none of 30 does. The shell does so too where the browser ends by itself, since 8
+  of 40 starts that Chromium gave up left one.
+- The shell and Guard try ten times to remove the folder, since a child that dies can still write.
+  With one try, 1 of 60 kills left a folder. That is too rare for a test, so none holds it.
+- **The browser runs in its folder, and takes `.` for its temporary files.** It names a socket by
+  that path, which holds 107 bytes, so a longer `TMPDIR` once stopped it.
 - Cost: a guard that is killed while it compiles the probes leaves the folder of that build.
 - Verified by hand, 2026-12-28, on the built page of `curator/teacher`: 13 of its 14 planted faults
   fail the guard, on each of its three pictures. The page with no fault passes. `Blurred` alone
@@ -875,7 +905,7 @@ where its reader dies.
   its frames and turns takes 3.3 to 4.7 s, with the build of the probes.
 - Verified by driven check in Chromium: seven planted faults, each named by the counts that it
   raises. One of them slows one frame of ten. The drive also holds the laws of the clock, each
-  refusal, eight pages that fail, and a guard that is killed or interrupted.
+  refusal, nine pages that fail, and a guard that is killed or interrupted.
 - Verified by `test_words.nim`: the count of words over 400 scripts drawn at random, against a count
   that walks each sign.
 - Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.

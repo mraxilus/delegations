@@ -12,6 +12,7 @@
 ##     Rejected: slash that always divides. Pattern can hold quote or `//`, and hid 40 to 90% of
 ##         words of five scripts that stand on one line (review of #1970, 2026-12-27).
 ##     Cost: slash after `}` opens pattern, though value can end there, as function that is divided.
+##     Cost: `of` is always word of language, though script can name variable so.
 ##   Places count units of UTF-16, as engine counts them.
 
 {.experimental: "strictFuncs".}
@@ -52,10 +53,11 @@ func skipWord(script: string, at: int): int =
 
 func skipQuoted(script: string, at: int): int =
   ## Find end of string that opens there; mark with no partner on its line closes at once.
+  ##   String goes on past line that ends in `\`, and end of line can be two signs.
   var place = at + 1
   while place < script.len and script[place] != '\n':
     if script[place] == script[at]: return place + 1
-    place += (if script[place] == '\\': 2 else: 1)
+    place += (if script[place] != '\\': 1 elif script.continuesWith("\r\n", place + 1): 3 else: 2)
   at + 1
 
 
@@ -106,8 +108,8 @@ func placesWords*(script: string): seq[int] =
     at = 0
     units = 0
     opened: seq[Opened]
-    word = ""  # Holds last word, while no other sign came since; empty after dot.
-    is_member = false  # Says that dot stands before next word, which is no word of language then.
+    word = ""  # Holds last word, while no other sign came since; empty after `.` or `#`.
+    is_member = false  # Says that such sign stands before next word, so it is none of language.
     is_valued = false  # Says that value ended last, so slash divides.
 
   template passTo(finish: int) =
@@ -142,7 +144,9 @@ func placesWords*(script: string): seq[int] =
       continue
 
     # Pass sign, or all that it opens, and see whether value ends there.
-    let is_head = word in WORDS_HEAD
+    let
+      is_head = word in WORDS_HEAD
+      is_number = word.len > 0 and word[0] in Digits  # Dot can end it.
     word = ""
     is_member = false
     case sign
@@ -178,8 +182,8 @@ func placesWords*(script: string): seq[int] =
       passTo(at + (if is_doubled: 2 else: 1))
     else:
       let is_spread = script.continuesWith("...", at)
-      is_member = sign == '.' and not is_spread
-      is_valued = false
+      is_member = sign in {'.', '#'} and not is_spread
+      is_valued = sign == '.' and is_number
       passTo(at + (if is_spread: 3 else: 1))
 
 

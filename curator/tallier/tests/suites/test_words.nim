@@ -61,6 +61,7 @@ suite "Internal: Words":
       ("a / b / c", @[0, 4, 8]),
       ("a \"b\nc", @[0, 3, 5]),  # mark with no partner on its line opens nothing
       ("a \"b\\", @[0, 3]),
+      ("a \"b\\\r\nc\" d", @[0, 10]),  # string goes on past line that ends in two signs
       ("a \"b\nc\" d", @[0, 3, 5, 8]),  # nor does one whose partner stands on next line
     ]:
       checkpoint script
@@ -84,6 +85,8 @@ suite "Internal: Words":
       ("while (a) { } /b/.test(c)", @[0, 7, 18, 23]),
       ("return /b c/", @[0]),
       ("a.return / b / c", @[0, 2, 11, 15]),
+      ("this.#in / b / c", @[0, 6, 11, 15]),
+      ("a = 1. / b / c", @[0, 4, 9, 13]),
       ("[...typeof /b c/]", @[4]),
       ("a++ / b / c", @[0, 6, 10]),
       ("a + /b c/", @[0]),

@@ -332,7 +332,8 @@ One more turn of a loop then fails the test, with a line for each count that ros
   more, with equal input. `InstructionsMost` is then the dearest call, and `InstructionsMiddle` the
   middle one. A change that slows one call in ten raises the first, and leaves the second.
 - **The first call stands apart, as `InstructionsFirst`**, since it can fill a table that later
-  calls read. A routine that ran once reads 0 in these three, as `Instructions` holds its one call.
+  calls read. Where a routine ran once, that call stands in all three. Guard then tells its rise
+  once.
 - **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
   program took before. So a block that got larger shows only by the bytes that your code writes.
 - **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
@@ -361,7 +362,7 @@ proc pressButton() {.apart.} =
   document.querySelector("button").click()
   passTime(16)                                  # page draws one frame in 16 ms
 
-for _ in 0..<11: pressButton()                     # first call stands apart from ten later ones
+for _ in 0..<11: pressButton()                  # first call stands apart from ten later ones
 ```
 
 Name your Chromium and your built page, and write the baseline:
@@ -391,8 +392,10 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 | `Nodes` | elements and texts that the browser made |
 | `Styles`, `Layouts` | times that the browser worked out styles, and laid the page out |
 
-- **Each count is the same in each fresh browser**, so none takes a band. A number that your page
-  draws from `crypto` can still move one.
+- **Each count is the same in each fresh browser**, so none takes a band. Guard counts twice before
+  it writes a baseline, and refuses a page whose counts differ. Such a page draws from `crypto`,
+  reads a mark of `performance`, or opens a frame in a call. It can also hang on the order in which
+  two files come as it opens.
 - **The head of a loop counts once each time that the loop starts.** So a loop with no body shows no
   turn, as `while (list[++index] !== 9);`.
 - **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of
@@ -401,15 +404,19 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 - **The first probe waits until the page has loaded each file that it asks for by itself.** What the
   page does after a timer or a frame waits for your `passTime`.
 - **An error stops Guard.** It can be one that no code of the page catches, or a script or a style
-  that does not come. A page that leaves for another one is an error too.
+  that does not come as the page opens. A page that leaves for another one is an error too.
 - **A script that never ends stops Guard too**, once the browser has told nothing for 120 seconds.
-  `seconds` of `Host` changes that.
+  So does a page that still asks for files after that time. `seconds` of `Host` changes it.
+- **Write the probes with no `await`.** Guard refuses a marked routine that is `async`, or that runs
+  after the program ended. But a program that waits for a timer just ends there, since nothing moves
+  the clock any more.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
 - **An event of a script types no letter.** So a probe of a key writes the text itself, and sends
   the event that your page listens for.
 - **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
-  `Worker`, and a frame inside the page. Paint escapes too, as a blur.
+  `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
+  `passTime`. Paint escapes too, as a blur.
 - **Work inside the browser counts as the word that asks for it.** So a longer list shows no rise
   where one `slice` copies it. Guard of a page counts no bytes.
 - **Mark no routine that runs inside another marked one.** Guard refuses it, since the inner one
