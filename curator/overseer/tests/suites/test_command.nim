@@ -93,6 +93,8 @@ suite "Refusals":
       @["--costs", "--recent"]: @["--recent"],
       @["curator/tallier"]: @[],
       @["curator/tallier", "--costs"]: @["--costs"],
+      @["curator/tallier", "--windows"]: @[],
+      @["--windows"]: @["--windows"],  # No one build for Windows serves whole machine.
     }:
       checkpoint arguments.join(" ")
       let options = (@["list-packages"] & arguments).parseOptions.options

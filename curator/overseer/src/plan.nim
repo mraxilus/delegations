@@ -315,17 +315,28 @@ func directoriesVerb*(tree: Tree, directories: openArray[string], verb: string):
 
 
 proc packagesSystem*(
-  root: string, tree: Tree, directories: openArray[string]
+  root: string, tree: Tree, directories: openArray[string], verb = VERB_SYSTEM
 ): tuple[packages: seq[string], failed: seq[Finding]] =
   ## Read system packages every selected project declares, sorted.
   ##   Also read finding naming each driver that fails.
   ##   Sorted so output is stable between runs: caller pipes it into installer.
   ##     List reordering itself would read as change where nothing changed.
   var targets: seq[Target]
-  for directory in tree.directoriesVerb(directories, VERB_SYSTEM):
+  for directory in tree.directoriesVerb(directories, verb):
     targets.add Target(directory: directory)
-  result = packagesSystem(root, targets)
+  result = packagesSystem(root, targets, verb)
   result.packages.sort
+
+
+proc packagesProject*(
+  root: string; tree: Tree; directory: string; is_windows: bool
+): tuple[packages: seq[string], failed: seq[Finding]] =
+  ## Read packages that one project declares, sorted; for Windows, also those its build there needs.
+  result = packagesSystem(root, tree, [directory])
+  if not is_windows: return
+  let (packages, failed) = packagesSystem(root, tree, [directory], VERB_SYSTEM_WINDOWS)
+  result.packages = (result.packages & packages).sorted.deduplicate(isSorted = true)
+  result.failed.add failed
 
 
 proc systemRepository*(

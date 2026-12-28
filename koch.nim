@@ -170,6 +170,8 @@ Options:
   --drive          list-projects keeps projects carrying `drive` verb
   --head           list-projects keeps projects carrying `head` verb
   --costs          list-projects and list-packages keep projects carrying tests/probes.nim
+  --windows        list-projects keeps projects carrying `system-windows` verb, and
+                   list-packages of project adds what that verb prints
   --node           list-projects keeps projects carrying node manifest beside its lock
   --newer          releases finds each newer series Nim serves, rather than lag of driver
   --write          stamp writes every Rules row rather than printing
@@ -1022,7 +1024,8 @@ proc run(options: Options): int =
       tree = options.root.readTree
       (named, failed) =
         if options.project.len > 0:
-          packagesSystem(options.root, tree, [options.project.strip(chars = {'/'})])
+          let directory = options.project.strip(chars = {'/'})
+          packagesProject(options.root, tree, directory, options.is_windows)
         elif options.is_costs:
           let counted = options.jobsCounted(options.jobsPlanned(tree))
           systemRepository(options.root, tree, counted.mapIt(it.directory))
@@ -1032,12 +1035,15 @@ proc run(options: Options): int =
     for line in failed.rendered(form, is_colored): stderr.write line & "\n"
     return if failed.len > 0: 1 else: 0
   of "list-projects":
-    options.takeOnly({Root, Base, All, Recent, Drive, Head, Costs, Node}, has_project = true)
+    options.takeOnly(
+      {Root, Base, All, Recent, Drive, Head, Costs, Node, Windows}, has_project = true
+    )
     let tree = options.root.readTree
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
     if options.is_head: jobs = tree.carryingOnly(jobs, VERB_HEAD)
     if options.is_costs: jobs = options.jobsCounted(jobs)
+    if options.is_windows: jobs = tree.carryingOnly(jobs, VERB_SYSTEM_WINDOWS)
     if options.is_node: jobs = jobs.filterIt(tree.directoriesNode([it.directory]).len > 0)
     echo render(jobs)
     return 0
