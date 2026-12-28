@@ -4606,6 +4606,11 @@ nearer to its place".
   "limb that guess has in body comes out, and one that stands clear stays". Two lines that cross at
   one place part too, square to both, and so do two joined hands. Verified by the law "limbs that
   cross at one place part, and so do joined hands that guess puts at one".
+- **A dancer stands in balance, and no source needs to say so.** The weight stands over the feet, or
+  between them. A body that speeds up leans into it, so the weight is first moved back by what its
+  speed gains. Verified by the law "dancer whose trunk guess has behind feet comes back over them,
+  as far as trust in it lets". Verified by the law "dancer who speeds up may lean into it, and one
+  who does not may not".
 - **The answer never fits worse than the guess.** Each round takes a line for each bend and solves
   it, and goes there only where the cost falls.
 
@@ -4626,6 +4631,29 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | One camera | 155 mm | 145 mm | 78 mm |
 | One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
 | Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
+
+**Balance makes a pose that a dancer can stand in, and moves no joint nearer to the truth.** The
+Architect asked for it on 2026-12-28, since a body that leans out of balance would fall. The table
+gives how far the weight stands off the line between the ankles. It is moved back by what its speed
+gains. The windows are the 180 above, settled with the solids and no sensor.
+
+| Weight off the feet, half of the time and 95 in 100 | One camera | Two cameras |
+| --- | ---: | ---: |
+| Measured couple | 5 and 14 cm | 5 and 15 cm |
+| Settled without balance | 11 and 42 cm | 10 and 35 cm |
+| Settled with balance | 5 and 13 cm | 5 and 12 cm |
+| Wrists off the truth, without and with | 146 and 145 mm | 95 and 95 mm |
+| Ankles off the truth, without and with | 91 and 91 mm | 56 and 56 mm |
+
+- **The spread is that of real dancers.** On 70 dances of CoMPAS3D, the weight stands 3 cm off the
+  line between the feet for half of the time. It stands under 10 cm off it for 95 in 100. These are
+  633,442 moments, measured 2026-12-28.
+- Rejected: count balance whole at each moment. A dancer leans alike for some moments on end, so
+  that counts one fact many times. The weight then stood 1 and 4 cm off, and the ankles went 2 to
+  4 mm further from the truth.
+- Rejected: ask for balance only past what dancers do. It moved no joint nearer either, and it takes
+  one more bound.
+- Cost: it knows no hand that holds a dancer up, and no foot that is in the air.
 
 **Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
 couple on 2026-12-27, with one camera. The table gives the share of moments with a limb deeper than
