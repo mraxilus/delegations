@@ -1,0 +1,171 @@
+## Do once what person waits on listener, page and judge for, so `koch check-costs` can count it.
+##   Model is left out of each probe, since it runs in library that picks code by processor.
+##     It takes most of time, and `tests/measured/hear_recordings.nim` holds how often it runs.
+##   Page runs same routines, compiled to JavaScript.
+##     Cost: that compiler makes other code of them, and nothing here counts that.
+##   Speech is waves and chances that are made once, so probe does same work in each run.
+
+{.experimental: "strictFuncs".}
+
+import std/[math, sequtils]
+
+import tallier/probes
+
+import ../app/page/[excerpts, shown, words]
+import ../app/teaching/[phrases, repeats, texts]
+import ../src/tsicrepu
+import ../src/tsicrepu/recognisers
+import ./suites/[reader, speaker]
+
+
+const  #  Fix speech that probes hear.
+  RATE_MICROPHONE = 48_000  ## Fix rate of audio of page, as most browsers give it.
+  SAMPLES_MICROPHONE = 4_096
+    ## Fix samples of two pieces of microphone, as page gets them (`app/page/browser.nim`).
+  FRAMES_WINDOW = 24  ## Count frames of each window at pace `Quick`, i.e. 0.48 s.
+  FRAMES_AFTER = 12  ## Count frames that window hears past those.
+  WINDOWS_BEFORE = 1  ## Count windows heard before probe; more only copy longer past of spectrum.
+  PITCH = 220.0  ## Fix pitch of voice, in Hz.
+  HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
+  HEIGHT_NOISE = 0.0001  ## Fix height of quiet under it.
+  TEXT = "lo cicyractu"  ## Hold words that speaker says.
+  WORD_AGAIN = 1  ## Name word that speaker says twice in reading that is judged.
+
+type Audio = object  ## Define speech that listener hears.
+  frames: seq[Shares]  ## Give chances of each frame.
+  wave: Wave  ## Give audio of same frames.
+
+
+func speakAloud(sounds: seq[int]): Audio =
+  ## Make audio and chances that say sounds: voice is tone, and silence is quiet tone.
+  const samples_frame = RATE div 50
+  result.frames = sounds.speak.frames
+  for frame, shares in result.frames:
+    let height = if shares.silent == 1: HEIGHT_NOISE else: HEIGHT
+    for at in frame*samples_frame ..< (frame+1)*samples_frame:
+      result.wave.samples.add float32(height * sin(2 * PI * PITCH * float(at) / RATE))
+
+
+func countFrames(spectrum: Spectrum): int = (spectrum.steps - STEPS_HEARD) div 2 + 1
+  ## Count frames that model gives for spectrum.
+
+
+let  #  Make speech of probes once, so no probe counts its making.
+  SAID = TEXT.toSaid  ## Hold each sound of text, with its word.
+  SOUNDS = SAID.mapIt(it.reading)
+  VOICE = speakAloud(SOUNDS)
+
+
+proc hearOpening(spectrum: Spectrum): seq[Shares] = VOICE.frames[0..<spectrum.countFrames]
+  ## Give chances of recording that opens speech, as model would.
+
+
+let  #  Make what page and judge take.
+  FILE = Wave(samples: VOICE.wave.samples[0..<RATE div 4]).toFile
+    ## Hold recording of 0.25 s, as WAV.
+  PIECES = VOICE.wave.samples[0..<SAMPLES_MICROPHONE]
+    ## Hold pieces of microphone; voice is higher at that rate, which changes no work.
+  AGAIN = speak(
+    SAID.filterIt(it.word <= WORD_AGAIN).mapIt(it.reading) &
+    SAID.filterIt(it.word >= WORD_AGAIN).mapIt(it.reading)
+  ).scores
+    ## Hold reading whose speaker went back once.
+  LEAVES = "lo,ci,cy,rac,t¿u?".toHeards.toLeaves  ## Hold leaves that page shows, last one unclear.
+
+var  #  Hold what live listener keeps between two windows, which each hearing changes.
+  LISTENER = Listener()
+  RESAMPLER = initResampler(RATE_MICROPHONE)
+  COUNT_HEARD = 0  ## Count windows that listener heard.
+  ANSWERED = 0
+    ## Count bytes that probes gave, so compiler drops none; mutable since each of them adds to it.
+
+
+proc hearNext(spectrum: Spectrum): seq[Shares] =
+  ## Give chances of next window, as model would.
+  inc COUNT_HEARD
+  let finish = COUNT_HEARD * FRAMES_WINDOW + FRAMES_AFTER
+  VOICE.frames[finish-spectrum.countFrames..<finish]
+
+
+proc hearPiece(window: int): seq[Leaf] =
+  ## Let listener hear new audio of one window.
+  const count = FRAMES_WINDOW * RATE div 50
+  LISTENER.listen(VOICE.wave.samples[window*count..<(window+1)*count], hearNext)
+
+
+
+#[ Listener ]#
+
+proc hearWindow() {.apart.} =
+  ## Take next 0.48 s of live speech, whose syllables person waits for.
+  ANSWERED += hearPiece(WINDOWS_BEFORE).toText.len + COUNT_HEARD
+
+
+proc endSpeech() {.apart.} =
+  ## Settle what waits as speaker stops.
+  ANSWERED += LISTENER.pause(hearNext).toText.len
+
+
+proc hearRecording() {.apart.} =
+  ## Turn recording into NIF, from its file on.
+  let wave = FILE.toWave
+  ANSWERED += wave.toSpectrum.hearWhole(hearOpening).toHeards(wave).toLeaves.toNif.len
+
+
+
+#[ Page ]#
+
+proc takeMicrophone() {.apart.} =
+  ## Bring two pieces of microphone to rate of listener.
+  ANSWERED += RESAMPLER.resample(PIECES).len
+
+proc showLeaves() {.apart.} = ANSWERED += LEAVES.toMarkup(0, 0).len
+  ## Write markup of whole sentence.
+
+proc openCard() {.apart.} = ANSWERED += LEAVES[^2].toCard(Language.English).len
+  ## Write card of syllable that is not clear, whose card says most.
+
+
+proc playCard() {.apart.} =
+  ## Cut syllable of card out of speech, and make it loud.
+  let
+    cut = excerpt(Moment(300), Moment(540), RATE, VOICE.wave.samples.len)
+    samples = VOICE.wave.samples[cut.around].sounding(cut, RATE)
+  ANSWERED += samples.len
+
+
+
+#[ Judge ]#
+
+proc cutRepeats() {.apart.} = ANSWERED += AGAIN.keepBest(SAID).repeats.len
+  ## Cut worse saying out of sentence whose speaker went back once.
+
+
+proc judgeSentence() {.apart.} =
+  ## Look for each slip of one sentence.
+  ANSWERED += AGAIN.toTake(@[SAID]).sentences[0].slips.len + 1
+
+
+template test(probe: untyped) =
+  ## Run probe once, and leave by failure where it adds nothing, since it did not do its work.
+  let before = ANSWERED
+  probe()
+  if ANSWERED == before: quit "Each probe must do its work; `" & astToStr(probe) & "` did not."
+
+
+proc main() =
+  ## Run each probe once.
+  for window in 0..<WINDOWS_BEFORE:
+    discard hearPiece(window)
+  test hearWindow
+  test endSpeech
+  test hearRecording
+  test takeMicrophone
+  test showLeaves
+  test openCard
+  test playCard
+  test cutRepeats
+  test judgeSentence
+
+
+main()
