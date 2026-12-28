@@ -295,7 +295,7 @@ type
 
 const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   # Bar of views, and title of each tab.
-  Message.ViewHome: [Language.English: "PGA benchmark"],
+  Message.ViewHome: [Language.English: "PGA Benchmark"],
   Message.ViewProgress: [Language.English: "Progress"],
   Message.ViewPerformance: [Language.English: "Performance"],
   Message.ViewProposals: [Language.English: "Proposals"],

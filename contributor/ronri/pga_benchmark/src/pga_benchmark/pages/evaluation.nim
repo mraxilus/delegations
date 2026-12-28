@@ -60,7 +60,11 @@ type  # Define spread of time ratios, and lines of diff page shows.
 const  # Assume spread where few evaluations change nothing, and fix context of diff.
   SPREAD_ASSUMED = Spread(low: 0.92, high: 1.08, count: 0)
     ## Set spread assumed where too few evaluations change nothing; page states it as assumed.
-  CONTEXT = 3  ## Count unchanged lines diff keeps beside each change; longer run folds.
+    ##   About twice as wide each way as 8778 ratios of quiet evaluations gave on 2026-12-28,
+    ##     ×0.96 to ×1.04, since few ratios can miss tails of machine.
+  CONTEXT = 3
+    ## Count unchanged lines diff keeps beside each change; longer run folds.
+    ##   As `git diff` keeps by default, so page reads as reviewer's own diff.
   LUT_MESSAGE_BY_FATE: array[Fate, Message] = [
     Fate.Added: Message.DefinitionAdded,
     Fate.Changed: Message.DefinitionChanged,
