@@ -1,9 +1,11 @@
-## Measure how well real model hears each recording of archive, and hold count of right sounds.
+## Measure how well real model hears each recording of archive, and how late each syllable comes.
 ##   `nim r tools/build.nim drive` fetches model and archive, and runs this in release mode.
 ##   Each recording is heard three times from one wave: whole, then live at each pace.
-##     Listener takes its samples as fast as it can, so no clock decides any count (IX.12).
+##     Live, samples come in pieces, as from microphone, though as fast as listener takes them.
+##       So delay counts audio after end of syllable, and no clock decides any count (IX.12).
+##     Cost: person waits longer, by time of model, which panel of page and `PROVENANCE.md` give.
 ##     Cost: verb `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
-##   Each count of all recordings is held exactly.
+##   Each count of all recordings is held exactly, and so is each delay.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
 ##     No letter moved on processors tried by 2026-12-25 (`PROVENANCE.md`, Tests).
 ##     Cost: nothing pins `ffmpeg`, so its next release can move count with no fault here.
@@ -17,16 +19,27 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os]
+import std/[algorithm, options, os]
 
 import ../../src/tsicrepu
 import ../../tools/recordings
 import ../suites/scorer
 
-type Way = enum  ## Define how recording reaches recogniser.
-  Whole = "whole", Live = "live", Steady = "live, steady"
+type  #  Define what is measured.
+  Way = enum  ## Define how recording reaches recogniser.
+    Whole = "whole", Live = "live", Steady = "live, steady"
+
+  Delay = enum  ## Define which of all syllables delay is of; person notices slowest one first.
+    Slowest = "slowest", NineInTen = "nine in ten", Middle = "middle"
 
 const  #  Fix counts that hearing gives.
+  MILLISECONDS_PIECE = 40  ## Fix audio of each piece, as `ffmpeg` gives it to verb `live`.
+  DELAYS: array[Pace, array[Delay, int]] = [
+    Pace.Quick: [Slowest: 1_370, NineInTen: 1_030, Middle: 810],
+    Pace.Steady: [Slowest: 1_650, NineInTen: 1_430, Middle: 1_060],
+  ]
+    ## Give milliseconds of audio between end of syllable and its leaf, as verb gave them on
+    ##     2026-12-28; each lies up to one piece above least delay that listener allows.
   EXPECTED: array[Way, Score] = [
     Whole: [Right: 644, 49, 9, 15, 3, 6],
     Live: [Right: 593, 102, 10, 12, 0, 18],
@@ -50,6 +63,7 @@ proc main(): int =
     scores: array[Way, array[Origin, Score]]
     counts_guessed: array[Way, int]
     counts_stressed: array[Way, Stresses]
+    delays: array[Pace, seq[int]]
   try:
     let recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
     proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
@@ -58,9 +72,17 @@ proc main(): int =
       var wave = readFile(paramStr(4) / (recording.file & ".wav")).toWave
       if recording.end_text.isSome: wave.samples.setLen(recording.end_text.get * RATE div 1_000)
       proc hearLive(pace: Pace): seq[Leaf] =
-        ## Give leaves of recording that comes as live speech.
+        ## Give leaves of recording that comes as live speech, and note delay of each syllable.
+        ##   Leaf that end of recording settles has no delay, since audio stands still then.
+        const count = MILLISECONDS_PIECE * RATE div 1_000
         var listener = Listener(pace: pace)
-        listener.listen(wave.samples, hear) & listener.finish(hear)
+        for at in countup(0, wave.samples.high, count):
+          let after = min(wave.samples.len, at + count)
+          for leaf in listener.listen(wave.samples.toOpenArray(at, after - 1), hear):
+            result.add leaf
+            if leaf.kind != KindLeaf.Pause:
+              delays[pace].add after div (RATE div 1_000) - int(leaf.time_finish)
+        result.add listener.finish(hear)
       let leaves: array[Way, seq[Leaf]] = [
         Whole: wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves,
         Live: hearLive(Pace.Quick),
@@ -96,6 +118,19 @@ proc main(): int =
       stderr.writeLine "Vowels in capitals should count `", STRESSED[way],
         "` where recordings are heard ", way, "; got `", counts_stressed[way].written, "`."
       result = 1
+
+  # Print delays, slowest first, and hold each one.
+  for pace, all in delays.mpairs:
+    all.sort
+    let got: array[Delay, int] = [
+      Slowest: all[^1], NineInTen: all[all.len*9 div 10], Middle: all[all.len div 2]
+    ]
+    for delay in Delay:
+      echo pace, "\tdelay\t", delay, " of ", all.len, "\t", got[delay], " ms"
+      if got[delay] != DELAYS[pace][delay]:
+        stderr.writeLine "Delay `", delay, "` should be `", DELAYS[pace][delay],
+          "` ms of audio at pace `", pace, "`; got `", got[delay], "`."
+        result = 1
 
 
 when isMainModule:
