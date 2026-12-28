@@ -160,7 +160,9 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   DISCOUNT = 0.75
     # Take as much from each count of pair, for pairs that no text holds, as Kneser and Ney do.
     #   0.5 loses 6 words, and 0.9 brings 8, with chances that fit less.
-  PARTS_MOST = 6  # Bound parts of compound, so row of noise makes no endless one.
+  PARTS_MOST = 3
+    # Bound parts of compound that search builds, so row of short words makes no false long one.
+    #   Of 1,864 compounds of corpora and of two books, 24 hold more, and texts can still give those.
   PATHS_MOST = 1500  # Bound words under way at each mark; twice as many bring back no word more.
   STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
   GRAIN = float(1 shl 20)  # Round weight to one part of so many; 2^10 to 2^30 give same words.

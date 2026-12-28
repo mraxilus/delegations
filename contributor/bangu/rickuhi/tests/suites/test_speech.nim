@@ -26,19 +26,20 @@ const  #  Fix floors under what comes back.
   LETTERS_NOISE = 40  ## Bound length of each.
   LETTERS_NAME = 100  ## Fix length of rows that hold no word of lojban.
   COUNT_WORDS_LEAST = 1500  ## Require as many words spoken; run gave 1,707.
-  SHARE_CLEAR_LEAST = 92  ## Require as many words of clear speech, in percent; run gave 93.1.
+  SHARE_CLEAR_LEAST = 92  ## Require as many words of clear speech, in percent; run gave 93.7.
     ##   Rest are mostly names and compounds that no list and no other corpus holds.
-  SHARE_BACK_LEAST = 73  ## Require as many words of blurred speech; run gave 74.8.
-  SHARE_BACK_GUESSED_LEAST = 82  ## Require as many where listener guesses; run gave 83.0.
-  LETTERS_WORD_MOST = 40  ## Bound length of word that search builds from noise.
+  SHARE_BACK_LEAST = 73  ## Require as many words of blurred speech; run gave 74.9.
+  SHARE_BACK_GUESSED_LEAST = 82  ## Require as many where listener guesses; run gave 83.6.
+  LETTERS_WORD_MOST = 18
+    ## Bound length of word that search builds from noise, i.e. three parts of gismu and hyphen.
   CHANCE_BESIDE_LEAST = 95  ## Require as much for word whose mark can be no vowel; run gave 97.
   POWER_TEXTS_MOST = 6  ## Give word in up to `2^6` texts, until habits beat sound heard.
   ENDS_SHARE = 40  ## Take one gismu of about as many, since each takes habits of its own.
   POINTS_CHANCE_MOST = 5  ## Bound gap of mean chance and share of right words; run gave 1.0.
   LETTERS_LEFT_MOST = 10  ## Bound letters after last word, whose sounds search can take as added.
-  SHARE_RIGHT_LEAST = 92  ## Require as many right ones among sure words; run gave 94.4.
-  SHARE_SURE_LEAST = 62  ## Require as many sure words for words spoken; run gave 63.8.
-  SHARE_REFUSED_MOST = 14  ## Bound sentences that parser refuses, in percent; run gave 11.6.
+  SHARE_RIGHT_LEAST = 92  ## Require as many right ones among sure words; run gave 94.0.
+  SHARE_SURE_LEAST = 62  ## Require as many sure words for words spoken; run gave 64.6.
+  SHARE_REFUSED_MOST = 14  ## Bound sentences that parser refuses, in percent; run gave 12.8.
     ##   Likeliest row alone gave 49.
   COUNT_SENTENCES_LEAST = 150  ## Require as many guessed sentences; run gave 164.
 
