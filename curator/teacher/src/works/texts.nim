@@ -53,7 +53,7 @@ type  #  Define search and its parts.
 
   Search* = object  ## Define what one search holds from its first text to its last.
     query: string  ## Hold folded query.
-    taken: seq[string]  ## Hold whole list by value (`Fault.Copied`); empty else.
+    taken: seq[string]  ## Hold texts of walk by value (`Fault.Copied`); empty else.
     listed: seq[int]  ## Hold places in list that grows from empty (`Fault.Grown`); empty else.
 
 func text*(work: Texts, place: int): lent string = work.slots[place]
@@ -112,8 +112,14 @@ func isInFaulted(query, text: string; faults: Faults): bool =
         break
     if is_here: return true
 
-func slotsTaken(work: Texts): seq[string] = work.slots
-  ## Return whole list of texts by value (`Fault.Copied`).
+func countSlots*(work: Texts, faults: Faults): int =
+  ## Count slots that search walks: live ones, or all (`Fault.Overrun`).
+  if Fault.Overrun in faults: work.slots.len else: work.bound
+
+
+func slotsTaken(work: Texts, faults: Faults): seq[string] =
+  ## Return each text that search walks by value (`Fault.Copied`), so copy grows with walk.
+  work.slots[0..<work.countSlots(faults)]
 
 
 
@@ -139,14 +145,9 @@ func open*(work: var Texts, search: var Search, faults: Faults): int =
   work.found_chosen = 0
   work.rows.setLen(0)
   search.query = work.query.toLowerAscii
-  if Fault.Copied in faults: search.taken = work.slotsTaken
+  if Fault.Copied in faults: search.taken = work.slotsTaken(faults)
   result = 1
   if Fault.Unchanged in faults: result += work.markChosen
-
-
-func countSlots*(work: Texts, faults: Faults): int =
-  ## Count slots that search walks: live ones, or all (`Fault.Overrun`).
-  if Fault.Overrun in faults: work.slots.len else: work.bound
 
 
 func walk(work: var Texts, query: string): int =

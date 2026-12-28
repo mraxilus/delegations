@@ -477,6 +477,38 @@ suite "Texts":
 
 
 suite "Faults":
+
+  proc countDrawn(work: WorkDrawn, turns: openArray[float], faults: Faults): Counts =
+    ## Count what few frames of work do, from its opening on, with same turns before each.
+    var tally: Tally[Stage]
+    prepareAnew(work)
+
+    template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
+      ## Run stage under tally, and count its steps.
+
+    tally.start
+    for _ in 1..FRAMES_COUNTED:
+      tally.run: STUDIO_SUITE.drawStaged(work, SECONDS_FRAME, turns, faults, false, timed)
+    tally.stop
+    tally.takeCounts(Unit.Run)
+
+
+  when not defined(js):  # Program in terminal alone searches texts.
+    proc countSearched(faults: Faults): Counts =
+      ## Count what few rounds of search do, from its opening on.
+      var
+        texts = initTexts(TEXTS_FEW)
+        tally: Tally[Stage]
+
+      template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
+        ## Run stage under tally, and count its steps.
+
+      tally.start
+      for _ in 1..FRAMES_COUNTED: tally.run: texts.drawStaged(["r", "ro", "ros"], faults, timed)
+      tally.stop
+      tally.takeCounts(Unit.Run)
+
+
   test "no planted fault changes picture, and no stack of faults does":
 
     proc checkSame(work: WorkDrawn; frames: int; faults_at: proc (frame: int): Faults) =
@@ -682,6 +714,48 @@ suite "Faults":
           check countSteps(work, {first, last}) - lean >= added[first] + added[last]
 
 
+  test "copy grows with walk that goes too far":
+
+    func bytesCopied(counts: Counts): int =
+      ## Add bytes that each stage copied in one run.
+      for stage in StageShown.low..StageShown.high:
+        result += counts[stage].whole(Measure.BytesCopied)
+
+    for work in [Work.Attractor, Work.Lace]:
+      let
+        copied = countDrawn(work, [], {Fault.Copied}).bytesCopied
+        both = countDrawn(work, [], {Fault.Copied, Fault.Overrun}).bytesCopied
+      checkpoint "Walk of `" & $work & "` copies `" & $copied & "` bytes, then `" & $both & "`."
+      check countDrawn(work, [], {Fault.Overrun}).bytesCopied == 0
+      check both > copied
+
+    # Julia set copies start of each cell, so its walk goes too far over mirrored cells.
+    when defined(js):  # gcc removes that copy.
+      let
+        copied = countDrawn(Work.Julia, [], {Fault.Copied}).bytesCopied
+        both = countDrawn(Work.Julia, [], {Fault.Copied, Fault.Repeated}).bytesCopied
+      check both == 2 * copied
+    else:
+      let
+        copied = countSearched({Fault.Copied}).bytesCopied
+        both = countSearched({Fault.Copied, Fault.Overrun}).bytesCopied
+      check countSearched({Fault.Overrun}).bytesCopied == countSearched({}).bytesCopied
+      check both > 2 * copied
+
+
+  test "walk of attractor that goes too far moves points that nobody draws":
+    prepareAnew(Work.Attractor)
+    let points = STUDIO_SUITE.attractor.points
+    for faults in [Faults({}), {Fault.Overrun}]:
+      STUDIO_SUITE.draw(Work.Attractor, SECONDS_FRAME, [], faults, false)
+      for i in POINTS_LIVE..<POINTS_MAX:
+        let has_moved = STUDIO_SUITE.attractor.points[i].x != points[i].x
+        if has_moved == (Fault.Overrun in faults): continue
+        checkpoint "Point `" & $i & "` past bound, under `" & $faults & "`."
+        fail()
+        break
+
+
   test "search of chosen list for each text alone grows faster than texts":
     when defined(js): skip()  # Program in terminal alone searches texts.
     else:
@@ -799,20 +873,6 @@ suite "Faults":
 
   test "profiler names each planted fault, alone and inside stack of all":
 
-    proc countDrawn(work: WorkDrawn, turns: openArray[float], faults: Faults): Counts =
-      ## Count what few frames of work do, from its opening on, with same turns before each.
-      var tally: Tally[Stage]
-      prepareAnew(work)
-
-      template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
-        ## Run stage under tally, and count its steps.
-
-      tally.start
-      for _ in 1..FRAMES_COUNTED:
-        tally.run: STUDIO_SUITE.drawStaged(work, SECONDS_FRAME, turns, faults, false, timed)
-      tally.stop
-      tally.takeCounts(Unit.Run)
-
     for work in WorkDrawn.low..WorkDrawn.high:
       var alone, inside: array[Fault.low..Fault.Hoarded, set[Sign]]
       # Fault of events shows only where colours turn, and fault of unchanged parts where none does.
@@ -833,20 +893,6 @@ suite "Faults":
   test "profiler names each planted fault of search, alone and inside stack of all":
     when defined(js): skip()  # Program in terminal alone searches texts.
     else:
-
-      proc countSearched(faults: Faults): Counts =
-        ## Count what few rounds of search do, from its opening on.
-        var
-          texts = initTexts(TEXTS_FEW)
-          tally: Tally[Stage]
-
-        template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
-          ## Run stage under tally, and count its steps.
-
-        tally.start
-        for _ in 1..FRAMES_COUNTED: tally.run: texts.drawStaged(["r", "ro", "ros"], faults, timed)
-        tally.stop
-        tally.takeCounts(Unit.Run)
 
       let (lean, whole) = (countSearched({}), countSearched(FAULTS_WORK))
       for fault in FAULTS_WORK:

@@ -65,7 +65,7 @@ const  #  Locate program, and give its sizes.
     ## Name light steps of each work, which stay calls under `Fault.Called` alone.
 
   LUT_DERIVED_BY_WORK: array[Work, seq[string]] = [
-    Work.Attractor: @["initPoint", "fill", "toDrift"],
+    Work.Attractor: @["fill", "toDrift"],
     Work.Julia: @["initComplex", "fill"],
     Work.Lace: @["pixelAgain"],
     Work.Texts: @["toLetters"],

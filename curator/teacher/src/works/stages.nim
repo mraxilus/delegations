@@ -5,7 +5,7 @@
 ##     Cost: template is compiled again for each caller.
 ##   Stage gives count of its steps, and caller counts them beside its time.
 ##     Step is what loops of stage do: one point moved, one turn of map, one cell coloured, one
-##         level compared, one zero written, or one answer derived.
+##         level compared, one zero written, one item listed or passed on, or one answer derived.
 ##     So walk that goes too far, or answer derived again, shows as steps where time alone is vague.
 ##     Steps of lean loops come from its bounds, so count costs nothing there.
 

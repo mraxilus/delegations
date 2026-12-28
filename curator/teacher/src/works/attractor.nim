@@ -38,11 +38,10 @@ const  #  Fix points, drift and glow.
   WIDTH = 16  ## Count numbers of wide point, as value of algebra with 16 bases holds them.
 
 # Validate count of points within range that is safe on every machine.
-#   Implementation allows any count from 1 up to memory of machine, but for one fault.
-#   Upper limit comes from `Fault.Copied`: it puts whole list on stack, 48 bytes for each point.
-#     Stack of 8 MB, as Linux gives it, ends near 170,000 points.
-#   Page takes 20,000, whose frame already takes over half of its budget.
-#   Lift it once that fault keeps its copy on heap, and `test_works_ends.nim` with it.
+#   Implementation allows any count from 1 up to memory of machine.
+#   Upper limit is choice: `test_works_ends.nim` runs largest count in seconds.
+#     Page takes 20,000, whose frame already takes over half of its budget.
+#   Lift it with that suite.
 static:
   doAssert POINTS_LIVE in 1..100_000,
     &"Count of points should be in range 1..100000; got `{POINTS_LIVE}`."
@@ -119,12 +118,10 @@ func cell*(p: Point, side: static int = SIDE): int {.inline.} =
 
 #[ Faults of Move ]#
 
-func taken(points: Points): Points {.noinline.} = points
-  ## Return whole list by value (`Fault.Copied`).
-
-func initPoint(x, y: float): Point {.noinline.} = Point(x: x, y: y)
-  ## Give point by value, as each one moves (`Fault.Copied`).
-  ##   Constructor stays, since page copies what it returns; fields written into `result` are none.
+func taken(points: Points, bound: int): seq[Point] {.noinline.} =
+  ## Return points that walk needs by value (`Fault.Copied`).
+  ##   So copy grows with walk that goes too far.
+  @(points.toOpenArray(0, bound - 1))
 
 func moveCalled(p: var Point, drift: Drift) {.noinline.} = p.move(drift)
   ## Move point through call that compiler may not put inline (`Fault.Called`).
@@ -141,7 +138,6 @@ func fill(wide: var Wide, p: Point) {.noinline.} =
 func moveFaulted(work: var Attractor, faults: Faults): int {.noinline.} =
   ## Move points in one walk that holds each fault of set, and count steps.
   ##   Each point meets each fault, so faults compound.
-  ##   Call stays out of line, so copy of list takes stack of this routine alone.
   let
     is_copied = Fault.Copied in faults
     is_built = Fault.Built in faults
@@ -151,19 +147,19 @@ func moveFaulted(work: var Attractor, faults: Faults): int {.noinline.} =
     is_repeated = Fault.Repeated in faults
     bound = (if Fault.Overrun in faults: POINTS_MAX else: work.bound)  # Rest moves for nobody.
     drift = work.angle.toDrift
-  var listed: seq[Point]
-  if is_copied: work.points = work.points.taken
+  var copied, listed: seq[Point]
+  if is_copied: copied = work.points.taken(bound)
   if is_grown:
-    for i in 0..<bound: listed.add work.points[i]
+    for i in 0..<bound:
+      if is_copied: listed.add copied[i]
+      else: listed.add work.points[i]
   for i in 0..<bound:
 
     template p: untyped = work.points[i]
       ## Alias point, since page copies object that binding holds.
 
     if is_grown: (p.x, p.y) = (listed[i].x, listed[i].y)
-    if is_copied:
-      let q = initPoint(p.x, p.y)
-      (p.x, p.y) = (q.x, q.y)
+    elif is_copied: (p.x, p.y) = (copied[i].x, copied[i].y)
     if is_built:
       let pair = initPair(p.x, p.y)  # New storage for each point.
       (p.x, p.y) = (pair[0], pair[1])

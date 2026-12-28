@@ -112,8 +112,11 @@ func imaginaryNext(x, y, c_imaginary: float): float {.noinline.} = 2 * x * y + c
   ## Give imaginary part of next 𝑧 through such call (`Fault.Called`).
 
 
-func turnsFaulted(x, y: float; c: Complex; is_called, is_overrun: static bool): int =
+func turnsFaulted(
+  steps: var int; x, y: float; c: Complex; is_called, is_overrun: static bool
+): int =
   ## Count turns of one cell with faults that stand inside turn, i.e. same count as `turnsLean`.
+  ##   Adds one step beside each turn that it takes, so steps go where loop goes.
   ##   Compiler makes one routine for each pair of answers, so no turn asks for its faults.
   ##     Reason: on page, questions in each turn took more time than most faults do.
   let (c_real, c_imaginary) = (c.real, c.imaginary)
@@ -128,6 +131,7 @@ func turnsFaulted(x, y: float; c: Complex; is_called, is_overrun: static bool): 
         else: x_squared - y_squared + c_real)
     x_squared = x * x
     y_squared = y * y
+    inc steps
 
   when is_overrun:
     for _ in 0..<TURNS_MAX:  # Goes on to last turn; |𝑧| past 2 never comes back, as |𝑐| is less.
@@ -156,7 +160,9 @@ func countFaulted(work: var Julia, faults: Faults): int =
     is_overrun = Fault.Overrun in faults
     is_repeated = Fault.Repeated in faults
     cells = (if is_repeated: CELLS else: HALF * SIDE)
-  var listed: seq[Complex]
+  var
+    steps = 0
+    listed: seq[Complex]
   if is_grown:
     for cell in 0..<cells:
       let start = Complex(real: place(cell mod SIDE), imaginary: place(cell div SIDE))
@@ -175,14 +181,14 @@ func countFaulted(work: var Julia, faults: Faults): int =
       work.wide.fill(x, y)
       (x, y) = (work.wide[0], work.wide[1])
     let turns =
-      if is_called and is_overrun: turnsFaulted(x, y, c, is_called = true, is_overrun = true)
-      elif is_called: turnsFaulted(x, y, c, is_called = true, is_overrun = false)
-      elif is_overrun: turnsFaulted(x, y, c, is_called = false, is_overrun = true)
+      if is_called and is_overrun: steps.turnsFaulted(x, y, c, is_called = true, is_overrun = true)
+      elif is_called: steps.turnsFaulted(x, y, c, is_called = true, is_overrun = false)
+      elif is_overrun: steps.turnsFaulted(x, y, c, is_called = false, is_overrun = true)
       else: turnsLean(x, y, c)
-    result += (if is_overrun: TURNS_MAX else: turns)
+    if not (is_called or is_overrun): steps += turns
     work.sheet.levels[cell] = uint8(LEVELS_TURN * turns)
     if not is_repeated: work.sheet.levels[CELLS-1-cell] = uint8(LEVELS_TURN * turns)
-  result += cells * (ord(is_grown) + ord(is_filled) * NUMBERS)
+  steps + cells * (ord(is_grown) + ord(is_filled) * NUMBERS)
 
 
 

@@ -215,8 +215,9 @@ func shadeFaulted(
     var pixel = (if is_called: colourCalled(work.sheet.palette, level) else:
       work.sheet.palette[level])
     if is_searched:
-      pixel = pixel and colourSearched(work.sheet.palette, level)
-      result += int(level) + 1  # Walk compares each level up to its own.
+      let place = level.placeSearched
+      pixel = pixel and work.sheet.palette[place]
+      result += place + 1  # Walk compares each level up to its own.
     if is_repeated:
       pixel = pixel and pixelAgain(int(level) div MODULUS, int(level) mod MODULUS, share,
         work.sheet.turn)
@@ -240,7 +241,7 @@ func shadeFaulted(
 
 
 func shadeTaken(work: var Lace; span: Span; share: float; faults: Faults): int {.noinline.} =
-  ## Shade cells of span from grid of levels that came by value (`Fault.Copied`).
+  ## Shade one row of cells from whole grid of levels, which came by value (`Fault.Copied`).
   ##   Call stays out of line, so copy takes stack of this routine alone.
   let levels = work.levelsTaken
   work.shadeFaulted(levels, span, share, faults)
@@ -249,8 +250,13 @@ func shadeTaken(work: var Lace; span: Span; share: float; faults: Faults): int {
 func shade(work: var Lace; span: Span; share: float; faults: Faults): int =
   ## Shade cells of span, and count steps of it.
   ##   Shading of every sheet serves lean frame, search of palette, and span of whole sheet.
+  ##   Each row takes copy of whole grid under `Fault.Copied`, as page copied whole scene for each
+  ##       object that it asked about (#1698).
   if faults * (FAULTS_ITEM - {Fault.Overrun}) == {}: work.sheet.shade(span, faults)
-  elif Fault.Copied in faults: work.shadeTaken(span, share, faults)
+  elif Fault.Copied in faults:
+    var steps = 0
+    for row in span.row_first..span.row_last: steps += work.shadeTaken(span.row(row), share, faults)
+    steps
   else: work.shadeFaulted(work.sheet.levels, span, share, faults)
 
 

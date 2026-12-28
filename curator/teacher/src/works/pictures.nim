@@ -151,10 +151,11 @@ func turnTo*(palette: var Palette, ramp: Ramp, turn: float) =
 
 #[ Shading ]#
 
-func colourSearched*(palette: Palette, level: uint8): uint32 =
-  ## Find colour of level by walk over palette, where index gives it (`Fault.Searched`).
+func placeSearched*(level: uint8): int {.noinline.} =
+  ## Find place of level in palette by walk over it, where level is index itself (`Fault.Searched`).
+  ##   Caller counts steps from place that walk gives, so steps go where walk goes.
   for other in 0..<LEVELS_MAX:
-    if other == int(level): return palette[other]
+    if other == int(level): return other
 
 
 func cells*(span: Span): int =
@@ -182,8 +183,9 @@ func shade*(sheet: var Sheet, span: Span, faults: Faults): int =
   ##   Fault that stands elsewhere leaves this loop lean.
   if Fault.Searched in faults:
     for cell in span.cellsWalked:
-      sheet.pixels[cell] = colourSearched(sheet.palette, sheet.levels[cell])
-      result += int(sheet.levels[cell]) + 1  # Walk compares each level up to its own.
+      let place = sheet.levels[cell].placeSearched
+      sheet.pixels[cell] = sheet.palette[place]
+      result += place + 1  # Walk compares each level up to its own.
   else:
     for cell in span.cellsWalked: sheet.pixels[cell] = sheet.palette[sheet.levels[cell]]
   result += span.cells
