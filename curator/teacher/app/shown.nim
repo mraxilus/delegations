@@ -48,6 +48,7 @@ type  #  Define words of page by message and language.
     LineBlurred, LineReadBack
     # Acts of person.
     NameTurn, NamePause, NamePlay
+    NameUndo, NameRedo
     # Census: heading that opens it, and line that says what its chart counts.
     HeadCensus, LineCensus
 
@@ -179,6 +180,8 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.NameTurn: [Language.English: "Turn the colours"],
     Message.NamePause: [Language.English: "Pause"],
     Message.NamePlay: [Language.English: "Play"],
+    Message.NameUndo: [Language.English: "Undo"],
+    Message.NameRedo: [Language.English: "Redo"],
     Message.HeadCensus: [Language.English: "Brightness of the picture"],
     Message.LineCensus: [
       Language.English: "How many cells have each brightness, from dark to bright, on a log scale."

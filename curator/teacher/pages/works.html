@@ -169,12 +169,14 @@ td { font: 400 13px/20px var(--mono); white-space: nowrap; }
 .faults label:has(:checked) small { display: block; }
 
 /* Acts of person, and census that opens on demand. */
-.acts { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; }
+.acts { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 12px; }
 .acts label { flex: 1 1 200px; display: grid; gap: 6px; }
 input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
-#pause { min-height: 44px; padding: 8px 20px; border: 1px solid var(--line); border-radius: 999px;
-  background: none; cursor: pointer; }
-#pause:hover { border-color: var(--accent); }
+.acts button { min-height: 44px; padding: 8px 20px; border: 1px solid var(--line);
+  border-radius: 999px; background: none; cursor: pointer; }
+.acts button:hover { border-color: var(--accent); }
+.acts button[aria-disabled="true"] { border-color: transparent; color: var(--soft);
+  cursor: default; }
 summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 #chart { display: block; width: 100%; height: 96px; margin-top: 10px; }
 
@@ -262,7 +264,7 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
       <p id="notation" class="notation" data-notation></p>
     </fieldset>
 
-    <div class="acts">
+    <div id="acts" class="acts">
       <label for="turn">@WORD:NameTurn@
         <input id="turn" type="range" min="0" max="1" step="0.005" value="0"></label>
       <button id="pause" type="button">@WORD:NamePause@</button>

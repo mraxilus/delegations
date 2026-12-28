@@ -1,6 +1,8 @@
 ## Run page of three works, compiled to JavaScript: draw picked one in each frame, and time it.
 ##   Person picks picture and fault, turns colours, pauses, and opens census.
 ##     Each act changes state alone, and next frame shows it, so many acts cost one drawing.
+##     Picks stand in `picks.nim`, and one routine shows them, whoever made them.
+##       Figures of panel are keyed on their revision, so each other picture or fault drops them.
 ##     Fault `Form.Bursting` is exception on purpose: its handler draws at once.
 ##   Frame that shows nothing new is never asked for: paused page draws once for each act.
 ##   Faults of `FORMS_BROWSER` stand in this file, since they are faults of page and not of picture.
@@ -21,7 +23,14 @@ import std/[jsffi, math, options]
 import pkg/tallier
 
 import ../src/works
-import ./[browser, costs, panel, shown]
+import ./[
+  browser,
+  costs,
+  panel,
+  picks,
+  shown,
+  undo,
+]
 
 
 const  #  Fix language, budget of frame, and size of chart.
@@ -29,6 +38,7 @@ const  #  Fix language, budget of frame, and size of chart.
   BUDGET = 1000 / 120  ## Give time that frame may take, in milliseconds, at 120 in each second.
   MS_SHOWN = 500.0  ## Give time from one drawing of panel to next, so that person can read it.
   HEIGHT_CHART = 64  ## Count rows of chart of census.
+  TURN_LEAST = 1e-6  ## Give least turn of colours that person can ask for; less is rounding.
   LUT_NOTATION_BY_WORK: array[WorkDrawn, string] = [
     "𝑥′ = sin(𝑎𝑦) + 𝑐 cos(𝑎𝑥)\n𝑦′ = sin(𝑏𝑥) + 𝑑 cos(𝑏𝑦)",
     "𝑧′ = 𝑧² + 𝑐",
@@ -37,9 +47,12 @@ const  #  Fix language, budget of frame, and size of chart.
     ## Hold notation of each picture, which is no word of table (Article XIII).
     ##   Lace adds on ring of `teacher.nim`: cell, then its north, east, south and west.
 
-type View = object  ## Define what person picked, and what page knows of its frames.
-  work: WorkDrawn
-  form: Form
+func radioShown(group, value: string): string = group & "-" & value
+  ## Name radio on page, by its group and its value.
+
+
+type View = object  ## Define what page knows of its frames, beside what person picked.
+  revision_measured: int  ## Hold revision of picks that figures of panel belong to.
   turns: seq[float]  ## Hold turn of colours that no frame has answered yet, one at most.
   is_turn_counted: bool  ## Tell whether tally counted frames in which colours turned, since pick.
   is_paused: bool
@@ -51,7 +64,8 @@ type View = object  ## Define what person picked, and what page knows of its fra
 
 var  #  Hold state of page; browser calls each handler with event alone, so it is global.
   STUDIO_PAGE: Studio
-  PAGE: View
+  PAGE = View(revision_measured: -1)  ## Hold state of frames; no picks have figures yet.
+  PICKED: Picked  ## Hold what person picked.
   ROWS: array[Form, JsObject]  ## Hold row of each fault on page.
   CHART: array[LEVELS_MAX*HEIGHT_CHART, uint32]  ## Hold pixels of chart of census.
   PICTURE: JsObject  ## Hold context of canvas of picture.
@@ -61,12 +75,11 @@ var  #  Hold state of page; browser calls each handler with event alone, so it i
 
 #[ Showing ]#
 
+template sheet: untyped = STUDIO_PAGE.sheet(PICKED.work)
+  ## Alias sheet of picked work, never as copy.
+
 proc drawChart() =
   ## Draw census as one bar for each level, in its own colour and on scale of logarithms.
-
-  template sheet: untyped = STUDIO_PAGE.sheet(PAGE.work)
-    ## Alias sheet of picked work, never as copy.
-
   for level in 0..<LEVELS_MAX:
     let height = int(HEIGHT_CHART * ln(1 + float(sheet.census[level])) / ln(1 + float(CELLS)))
     for row in 0..<HEIGHT_CHART:
@@ -94,23 +107,27 @@ proc measureFrames() =
 
 
 proc dropFigures() =
-  ## Drop figures of fault before, and measure picked one from its first frame.
+  ## Drop figures of picks before, and measure those that hold now from next frame.
+  PAGE.revision_measured = PICKED.revision
   PAGE.time_shown = none(float)
   dropCosts()
   showWaits()
   measureFrames()
 
 
-proc showPick() =
-  ## Show picked work and fault: colours of page, words under picture, and place of slider.
-  let name = LUT_NAME_BY_WORK[PAGE.work].words(LANGUAGE)
-  DOCUMENT.documentElement.setAttribute("data-work", cstring($PAGE.work))
+proc showPicks() =
+  ## Show picks: colours of page, words under picture, both radios, and place of slider.
+  ##   Figures of picks before go, where these ones have another revision.
+  let name = LUT_NAME_BY_WORK[PICKED.work].words(LANGUAGE)
+  DOCUMENT.documentElement.setAttribute("data-work", cstring($PICKED.work))
   byId("picture").setAttribute("aria-label", cstring(name))
-  byId("about").textContent = cstring(LUT_LINE_BY_WORK[PAGE.work].words(LANGUAGE))
-  byId("notation").textContent = cstring(LUT_NOTATION_BY_WORK[PAGE.work])
-  byId("turn").value = STUDIO_PAGE.sheet(PAGE.work).turn
-  byId("veil").className = cstring(if PAGE.form == Form.Blurred: "veil on" else: "veil")
-  dropFigures()
+  byId("about").textContent = cstring(LUT_LINE_BY_WORK[PICKED.work].words(LANGUAGE))
+  byId("notation").textContent = cstring(LUT_NOTATION_BY_WORK[PICKED.work])
+  byId("veil").className = cstring(if PICKED.form == Form.Blurred: "veil on" else: "veil")
+  byId(radioShown("work", $PICKED.work)).checked = true
+  byId(radioShown("fault", $PICKED.form)).checked = true
+  byId("turn").value = PICKED.turn
+  if PAGE.revision_measured != PICKED.revision: dropFigures()  # Turn of colours keeps them.
 
 
 
@@ -146,14 +163,14 @@ proc ask() =
 proc drawStages(seconds: float) =
   ## Draw picked work, put it on canvas, and plant faults of page itself; each stage timed.
   ##   Hot path: one frame of work, then one put of its pixels; nothing here copies them.
-  STUDIO_PAGE.drawStaged(PAGE.work, seconds, PAGE.turns, PAGE.form, PAGE.is_census_open, timed)
+  STUDIO_PAGE.drawStaged(PICKED.work, seconds, PAGE.turns, PICKED.form, PAGE.is_census_open, timed)
   PAGE.turns.setLen(0)
   TALLY_PAGE.stage(Stage.Canvas):
-    PICTURE.putPixels(STUDIO_PAGE.sheet(PAGE.work).pixels, SIDE, SIDE)
+    PICTURE.putPixels(sheet.pixels, SIDE, SIDE)
   if PAGE.is_census_open: TALLY_PAGE.stage(Stage.Elements): drawChart()
-  if PAGE.form == Form.LaidOut: TALLY_PAGE.stage(Stage.Elements): layOutRows()
-  if PAGE.form == Form.Rebuilt: TALLY_PAGE.stage(Stage.Elements): rebuildLines()
-  if PAGE.form == Form.ReadBack:
+  if PICKED.form == Form.LaidOut: TALLY_PAGE.stage(Stage.Elements): layOutRows()
+  if PICKED.form == Form.Rebuilt: TALLY_PAGE.stage(Stage.Elements): rebuildLines()
+  if PICKED.form == Form.ReadBack:
     TALLY_PAGE.stage(Stage.Canvas): FIRST_READ = PICTURE.readFirst(SIDE, SIDE)
 
 
@@ -181,34 +198,42 @@ proc drawFrame(time: float) =
 
 #[ Acts ]#
 
-proc pickWork(work: WorkDrawn) =
-  ## Take work that person picked.
-  PAGE.work = work
-  PAGE.turns.setLen(0)
-  showPick()
-  ask()
-
-
-proc pickForm(form: Form) =
-  ## Take fault that person picked.
-  PAGE.form = form
-  showPick()
-  ask()
-
-
 proc turnColours(place: float) =
   ## Turn colours to place of slider: in next frame, or at once under `Form.Bursting`.
   ##   First turn since pick has tally count again, since no frame before it answered any turn.
   if PAGE.turns.len == 0: PAGE.turns.add 0
-  let by = place - STUDIO_PAGE.sheet(PAGE.work).turn - PAGE.turns[0]
+  let by = place - sheet.turn - PAGE.turns[0]
   if not (PAGE.is_turn_counted or PAGE.is_paused):
     PAGE.is_turn_counted = true
     measureAgain()
-  if PAGE.form == Form.Bursting:
+  if PICKED.form == Form.Bursting:
     PAGE.turns.setLen(0)
-    TALLY_PAGE.stage(Stage.Frame): STUDIO_PAGE.answerStaged(PAGE.work, by, timed)
+    TALLY_PAGE.stage(Stage.Frame): STUDIO_PAGE.answerStaged(PICKED.work, by, timed)
   else: PAGE.turns[0] += by
   ask()
+
+
+proc restore(chosen: Picks) =
+  ## Show picks in place of those before, as act of person, undo and redo all do.
+  ##   Turn that no frame answered goes, since picks hold place of slider and not its way there.
+  PAGE.turns.setLen(0)
+  PICKED.put(chosen)
+  showPicks()
+  if abs(PICKED.turn - sheet.turn) > TURN_LEAST: turnColours(PICKED.turn)
+  ask()
+
+
+proc pick(chosen: Picks) =
+  ## Take picks that person made.
+  ##   Step is kept first, so its copy stands before frames that panel counts.
+  recordUndo(chosen)
+  restore(chosen)
+
+
+proc moveSlider(place: float) =
+  ## Turn colours while person moves slider; its last place is step of its own.
+  PICKED.turnTo(place)
+  turnColours(place)
 
 
 proc pause(is_paused: bool) =
@@ -226,14 +251,14 @@ proc pause(is_paused: bool) =
 
 #[ Entry ]#
 
-proc makeRadio(group, value, words: string; is_picked: bool; take: proc ()): JsObject =
+proc makeRadio(group, value, words: string; take: proc ()): JsObject =
   ## Make label that holds radio of group and its words, and wire pick of it.
   result = make("label")
   let radio = make("input")
+  radio.id = cstring(radioShown(group, value))
   radio["type"] = cstring("radio")
   radio.name = cstring(group)
   radio.value = cstring(value)
-  radio.checked = is_picked
   radio.listen("change", proc (event: JsObject) = take())
   result.append(radio, make("span", text = words))
 
@@ -242,9 +267,14 @@ proc addRows() =
   ## Add one row for each work and for each fault, faults of browser under heading of their own.
   for work in WorkDrawn.low..WorkDrawn.high:
     closureScope:
-      let picked = work
-      byId("works").append makeRadio("work", $picked, LUT_NAME_BY_WORK[picked].words(LANGUAGE),
-          picked == PAGE.work, proc () = pickWork(picked))
+      let work_row = work
+      byId("works").append makeRadio(
+        "work", $work_row, LUT_NAME_BY_WORK[work_row].words(LANGUAGE),
+        proc () =
+          var chosen = PICKED.now
+          chosen.work = work_row
+          pick(chosen)
+      )
   for form in Form:
     closureScope:
       let picked = form
@@ -252,8 +282,13 @@ proc addRows() =
         byId("faults").append make("p", "group", Message.HeadFaultsWork.words(LANGUAGE))
       if picked == Form.LaidOut:
         byId("faults").append make("p", "group", Message.HeadFaultsBrowser.words(LANGUAGE))
-      ROWS[picked] = makeRadio("fault", $picked, LUT_NAME_BY_FORM[picked].words(LANGUAGE),
-          picked == PAGE.form, proc () = pickForm(picked))
+      ROWS[picked] = makeRadio(
+        "fault", $picked, LUT_NAME_BY_FORM[picked].words(LANGUAGE),
+        proc () =
+          var chosen = PICKED.now
+          chosen.form = picked
+          pick(chosen)
+      )
       ROWS[picked].append make("small", text = LUT_LINE_BY_FORM[picked].words(LANGUAGE))
       byId("faults").append(ROWS[picked])
 
@@ -271,13 +306,15 @@ proc main() =
   preparePanel()
   byId("log").listen("click", proc (event: JsObject) = turnScale())
   byId("turn").listen("input", proc (event: JsObject) =
-    turnColours(event.target.valueAsNumber.to(float)))
+    moveSlider(event.target.valueAsNumber.to(float)))
+  byId("turn").listen("change", proc (event: JsObject) = recordUndo(PICKED.now))
   byId("pause").listen("click", proc (event: JsObject) = pause(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
     measureFrames()  # Frame has stage more, or less, from now on.
     ask())
-  showPick()
+  showPicks()
+  prepareUndo(PICKED.now, restore)
   if isMotionReduced(): pause(true)
   else: ask()
 
