@@ -113,6 +113,7 @@ The pin of tallier moves by the steps in `PROVENANCE.md`, Dependencies.
 nim r koch check                                # repository root: every check a pull request runs
 nim r koch test contributor/ronri/pga_benchmark  # this project alone, on the pinned compiler
 nim r koch drive contributor/ronri/pga_benchmark  # drive, then the verdict on font faces
+nim r koch count-costs contributor/ronri/pga_benchmark  # what each step that you wait for costs
 nim r tools/build.nim types         # type-check the render harness, with no browser
 nim r tools/build.nim drive         # project directory: drive at pin, with no verdict on font faces
 nim r tools/build.nim head          # compare pin with library head, as the daily workflow does
