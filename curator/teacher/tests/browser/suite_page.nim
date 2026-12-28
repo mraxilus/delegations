@@ -600,6 +600,15 @@ proc checkFigures() =
   expectThat abs(shareShown(0, "Browser") - paint / whole) < 0.001, "bar gives browser its share"
   expectThat abs(shareShown(1, "Canvas") - put_slow / (STEP + put_slow)) < 0.001,
     "bar of slowest frame gives its share"
+  # Hold that row of wait stays empty where mean of browser passes rest of frame, and bar too.
+  pick("fault", $Form.Overrun)
+  pick("fault", $Form.Lean)
+  for _ in 1..FRAMES_PANEL: stepClock(STEP, STEP + paint)
+  expectThat cellsShown(Message.StageBrowser)[0] == LANGUAGE.numberShown(STEP + paint),
+    "row of browser holds time past step"
+  expectThat cellsShown(Message.StageWait)[0].len == 0, "row of wait holds no figure, and no 0"
+  expectThat Message.StageWait.words(LANGUAGE) notin
+    $all(".split")[0].getAttribute("aria-label").to(cstring), "bar says no wait"
   takeTimeToPut(0)
   pick("fault", $Form.Copied)
   for id in ["script", "interval"]:
