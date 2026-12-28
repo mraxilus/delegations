@@ -509,6 +509,10 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   compiler reads the standard library once and not once for each suite. That stub leaves out
   `-d:nimUnittestAbortOnError:on`, so that every failure shows in one run.
   `curator/overseer/tests/test_suites.nim` is the worked example.
+- koch runs four test files at once, whichever project they belong to. So two files that write to
+  one path can break each other. A project waits for its longest file, and no longer for the sum of
+  all. So a stub that runs for minutes gains where its suites stand in several, and each one more
+  costs a compile.
 
 - Use `std/unittest` suites and `check`, with `randomize(0)`, and a preallocated sample pool
   that `lent` iterators serve:
