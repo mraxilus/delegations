@@ -527,10 +527,16 @@ probePage pinchView:
 probePage moveFocus: await sendKey("Tab")
 ```
 
-- **Each one ends once the page took it**, so its handlers ran. What they ask of a frame comes in
+- **Each one ends one picture after the page took it.** So its handlers ran, and those of what the
+  browser derives from it, as a hover or a new selection. What they ask of a frame comes in
   `passTime`, as after each other act.
+- **Await each one**, since the browser joins moves that wait together.
+- **Close an act before the block with a wait**, as `focus()`. Else the browser can tell the page of
+  it inside the block.
 - **`sendKey` takes a letter, a digit, or a key that moves**, as `Enter`, `Escape` or `ArrowDown`.
-- **The left button alone is there**, and no wheel.
+  `is_shifted = true` types a capital, and it refuses a digit.
+- **A touch bears a time of its own.** So two taps never join, and no page rolls on after a scroll.
+- **The left button alone is there**, with no double click and no wheel.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 

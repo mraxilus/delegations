@@ -872,7 +872,9 @@ reads it once at the end.
   new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
 - Cost: at most 5% more time for a baseline, inside the spread of its runs. That is the middle of
   six runs in turns with and without the trace, on three pictures of `curator/teacher` (2026-12-28).
-- Over about 90 browsers on those pictures, two runs of one page never differed.
+- Over about 90 browsers on those pictures, two runs of one page never differed (2026-12-28).
+- **Guard refuses a page that sets marks of the same name**, since its work would then fall into
+  other calls.
 - Verified by driven check: a rule for each of 100 elements in a box adds 99 to each press, and
   moves no other count.
 
@@ -945,14 +947,16 @@ A program that waits for a timer, and that nobody hands to `followProgram`, ends
 moves the clock after its end, so Guard cannot tell it from one that is done.
 
 **A script of the importer can run before those of the page**, since a page reads its storage or
-starts its `Worker` as it opens. `script` of `Host` names its file. It runs in each page inside the
-page too, as the clock does.
+starts its `Worker` as it opens. `script` of `Host` names its file. It runs in each page of the same
+site inside the page too, as the clock does.
 
 - **Its calls and its words count nowhere**, since it stands for what a machine gives the page. The
-  engine tells it apart by its text. Rejected: to count it. An object in place of `Worker` would
-  then make each press dearer than the page is.
-- The baseline names its file, so counts with another file are compared with nothing. Cost: a change
-  of its text shows nowhere but in the counts that it moves.
+  engine tells it apart by a name that Guard gives it. Rejected: to count it. An object in place of
+  `Worker` would then make each press dearer than the page is. Rejected too: to know it by its text,
+  since a script of the page with that text then counted nowhere. Cost: code that it makes from text
+  counts, as by `new Function`.
+- The baseline names its file, so counts with a file of another name are compared with nothing.
+  Cost: a change of its text shows nowhere but in the counts that it moves.
 - Verified by driven check: an object that answers as a `Worker` does gives each count that the real
   one gave.
 
@@ -1057,18 +1061,28 @@ one of its own.
 
 **A program that waits can send the input of a person**, as `pga_visualiser` and `dance_ontology`
 asked. The browser lets no event of a script capture its pointer, so no drag of a view ran in a
-probe. The page asks Guard by a binding of the protocol, and Guard sends the event and tells the
-page once it was taken.
+probe. The program asks Guard by a binding of the protocol, and Guard sends the event and tells it
+once the page took that.
 
-- **The page can ask for input alone.** Any other command of the protocol could reach past it.
+- **The program can ask for input alone.** Any other command of the protocol could reach past the
+  page. The script of the clock keeps the binding, so the page never sees it.
+- **Each wait takes in the next picture**, since the browser derives events of its own from input. A
+  panel that opened under the pointer heard of it in the block or after it, and Guard refused 5 of
+  14 baselines. Text typed into an area was refused in 5 of 6, and in none of 10 since.
+- **A touch bears a time of its own**, a second before each press and after the last move. By the
+  time of the machine, two taps became a double click. A page also rolled on after a scroll, and
+  Guard refused 3 of 6 baselines, and none of 8 since.
 - **The reply of Guard counts nowhere**, as the script of the program. Before that, each event added
   two words to its count.
 - **Each step of a gesture is a call of its own.** Rejected: one call for a whole drag, since the
   importer then has no hand on its steps. Rejected too: the raw commands of the protocol, since
   each importer would learn the names and the numbers of its keys.
-- In 8 fresh browsers, a drag, a pinch and a `Tab` gave the same counts.
+- In 8 fresh browsers, a drag, a pinch and a `Tab` gave the same counts (2026-12-28), as did the
+  other figures here.
 - Verified by driven check: a drag of ten moves makes ten nodes, and a move with no button none. Two
-  fingers move twice as many, and `Tab` goes on and back.
+  fingers move twice as many, two taps are two clicks, and `Tab` goes on and back. A key gives its
+  name, its `code` and its number. Guard refuses a place that is none, and a command that is no
+  input.
 
 ## Tests
 
