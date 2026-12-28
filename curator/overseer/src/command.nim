@@ -17,7 +17,7 @@ import std/[parseopt, sequtils, strutils]
 const  #  Spell values that option `--form` takes.
   FORM_TERMINAL* = "terminal"  ## Spell value of `--form` that prints finding in terminal form.
   FORM_LINE* = "line"  ## Spell value of `--form` that prints each finding on one line.
-  VERBS_LISTING = ["fetch-assets", "fix", "merges", "roll"]
+  VERBS_LISTING = ["build-home", "fetch-assets", "fix", "merges", "roll"]
     ## List verbs that take more than one argument: files, pull requests, or prefixes of keys.
 
 

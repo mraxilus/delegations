@@ -1,0 +1,84 @@
+<!-- Home page that `src/homes.nim` fills: tokens for language, title, search text, body and one
+     embed for each font face.
+     Look is that of home page of `contributor/ronri/pga_benchmark`, which Architect named as
+     model (#2008). Its `pages/shell.html` holds colours and tile that stand here too.
+     Page runs no script: each card is link, and theme follows viewer. -->
+<!DOCTYPE html>
+<html lang="@LANGUAGE@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>@TITLE@</title>
+<meta name="claude:search" content="@SEARCH@">
+<style>
+@font-face { font-family: "Noto Sans"; font-weight: 400;
+  src: url(@EMBED:NotoSans-Regular.ttf@) format("truetype"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600;
+  src: url(@EMBED:NotoSans-SemiBold.ttf@) format("truetype"); }
+@font-face { font-family: "Noto Serif"; font-weight: 600;
+  src: url(@EMBED:NotoSerif-SemiBold.ttf@) format("truetype"); }
+@font-face { font-family: "Commit Mono"; font-weight: 400;
+  src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --bg: #f5f7f9; --surface: #ffffff; --ink: #16202c; --ink-2: #465262; --muted: #5f6c7c;
+  --rule: #c6ced8; --link: #1d5fa8;
+  --serif: "Noto Serif", Georgia, serif;
+  --sans: "Noto Sans", system-ui, sans-serif;
+  --mono: "Commit Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f141a; --surface: #161c24; --ink: #e6ebf0; --ink-2: #b4bfcb; --muted: #93a0ae;
+    --rule: #34404f; --link: #7db3f0;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f141a; --surface: #161c24; --ink: #e6ebf0; --ink-2: #b4bfcb; --muted: #93a0ae;
+  --rule: #34404f; --link: #7db3f0;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans);
+  overflow-wrap: break-word; }
+nav, header, main, footer { max-width: 1180px; margin-inline: auto; padding-inline: 20px; }
+nav { padding-block: 14px 10px; }
+nav a { color: var(--link); text-underline-offset: 3px; }
+header { padding-block: 32px 12px; }
+nav + header { padding-block-start: 12px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0;
+  text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 2.75rem); }
+h2 { font-size: 1.35rem; }
+h3, ul.pages h2 { font-size: 1.15rem; }
+p { margin: 0; max-width: 70ch; }
+header p { margin-block-start: 10px; color: var(--ink-2); }
+main { padding-block: 12px 40px; }
+section { display: grid; gap: 14px 32px; padding-block: 28px; border-block-start: 1px solid
+  var(--rule); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { section { grid-template-columns: 13rem minmax(0, 1fr); } }
+section > div p { color: var(--ink-2); margin-block-start: 4px; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+li { display: grid; }
+li a { display: grid; gap: 6px; align-content: start; padding: 18px 20px; border-radius: 8px;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+  text-decoration: none; }
+li a:hover { border-color: var(--link); }
+li a:hover h2, li a:hover h3 { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.state { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+.shows { color: var(--ink-2); }
+code, .figure, footer { font-family: var(--mono); font-size: 0.9rem;
+  font-variant-ligatures: common-ligatures contextual; }
+.figure { color: var(--muted); font-variant-numeric: tabular-nums; }
+footer { color: var(--muted); padding-block: 0 40px; }
+</style>
+</head>
+<body>
+@BODY@
+</body>
+</html>
