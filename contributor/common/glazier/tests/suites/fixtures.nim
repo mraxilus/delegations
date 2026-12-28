@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, random, sequtils, tempfiles]
+import std/[os, oserrors, random, sequtils, tempfiles]
 
 
 {.passL: "-lz".}
@@ -146,9 +146,16 @@ template withFolder*(folder, body: untyped) =
 
 #[ System ]#
 
+when defined(windows):
+  const MEMORY_MISSING* = OSErrorCode(8)  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
+else:
+  from std/posix import ENOMEM
+
+  let MEMORY_MISSING* = OSErrorCode(ENOMEM)  ## Name want of memory, as each other system does.
+
 when defined(linux):
   import std/posix
-  export posix.EFBIG, posix.EISDIR, posix.ENOENT, posix.ENOMEM, posix.ENOSPC, posix.ESPIPE
+  export posix.EFBIG, posix.EISDIR, posix.ENOENT, posix.ENOSPC, posix.ESPIPE
 
   type Usage {.header: "<malloc.h>", importc: "struct mallinfo2".} = object
     ## Define what C library says of its memory.

@@ -14,6 +14,7 @@ when compileOption("profiler"):
 import std/[options, os, oserrors, tempfiles, times, unittest]
 
 import ../src/glazier
+import ./suites/fixtures
 
 
 const STATUS_MEMORY = cint(-4)  ## Spell answer of zlib that finds no memory, i.e. `Z_MEM_ERROR`.
@@ -31,7 +32,7 @@ suite "Internal: Memory of zlib":
     let path = folder / "picture.png"
     path.writeFile "old file"
     let failure = writePng(path, 1, 1, [0'u32])
-    check failure.isSome and osErrorMsg(failure.get) == "Cannot allocate memory"
+    check failure == some(MEMORY_MISSING)
     check path.readFile == "old file"
 
 
@@ -44,4 +45,4 @@ suite "Internal: Memory of zlib":
       for _ in 1..2: film.add([0'u32], initDuration(milliseconds = 80))
       film.finish
     let failure = failureOfFilm()
-    check failure.isSome and osErrorMsg(failure.get) == "Cannot allocate memory"
+    check failure == some(MEMORY_MISSING)

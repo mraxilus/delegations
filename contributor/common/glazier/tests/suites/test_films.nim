@@ -344,7 +344,7 @@ suite "Internal: Refusal":
     withFolder folder:
       let path = folder / "film.png"
       path.writeFile "old file"
-      check initFilm(path, SIDE_MOST, SIDE_MOST).finish == some(OSErrorCode(ENOMEM))
+      check initFilm(path, SIDE_MOST, SIDE_MOST).finish == some(MEMORY_MISSING)
       check path.readFile == "old file"
 
 

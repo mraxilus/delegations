@@ -5,7 +5,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, os, oserrors, random, sequtils, unittest]
+import std/[math, options, os, random, sequtils, unittest]
+
+when defined(linux):
+  import std/oserrors
 
 import ../../src/glazier/pictures
 import ./fixtures
