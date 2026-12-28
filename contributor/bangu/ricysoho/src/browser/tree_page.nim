@@ -1309,7 +1309,6 @@ proc spoke(language: Language) =
   STATE.language = language
   DOCUMENT.documentElement.attribute("lang", cstring($language))
   DOCUMENT.querySelector(".page").attribute("lang", cstring($language))
-  DOCUMENT.title = said(Message.Title)
   for node in DOCUMENT.queryAll("[data-caption]"):
     node.textContent = said(parseEnum[Message]($node.dataset.caption.to(cstring)))
   for node in DOCUMENT.queryAll("[data-label]"):
