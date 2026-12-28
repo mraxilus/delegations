@@ -324,12 +324,25 @@ proc describe(details: JsonNode): string =
   details{"exception", "description"}.getStr(details{"text"}.getStr)
 
 
+func title(symbol: string): string =
+  ## Name routine as its source does.
+  let routine = symbol.toRoutine(is_script = true)
+  if routine.isNone: symbol else: routine.get.name & " of " & routine.get.module
+
+
 proc note(client: var Client, event: JsonNode, run: var RunPage) =
   ## Note error that event tells, and each file that page waits for; page that stopped goes on.
+  ##   Page can hold stop of its own. Mark that stops here ran after its program had ended, as one
+  ##       that waits for message does, and nobody counts it.
   let given = event{"params"}
   case event{"method"}.getStr
   of "Runtime.exceptionThrown": run.failures.add given["exceptionDetails"].describe
-  of "Debugger.paused": discard client.ask("Debugger.resume")  # Page can hold stop of its own.
+  of "Debugger.paused":
+    let frames = given["callFrames"]
+    if frames[0]["functionName"].getStr == NAMES_STOP[0]:
+      run.failures.add "Marked routine must run before its program ends; got `" &
+          frames[1]["functionName"].getStr.title & "` after it."
+    discard client.ask("Debugger.resume")
   of "Network.requestWillBeSent":
     # Script of worker has no loader, and browser tells its end to worker alone.
     if given{"type"}.getStr notin TYPES_ENDLESS and given{"loaderId"}.getStr.len > 0:
@@ -452,12 +465,6 @@ proc readCall(client: var Client, places: var Table[string, seq[int]], clock: st
       for stretch in function["ranges"]: stretches.add (
         stretch["startOffset"].getInt, stretch["endOffset"].getInt, stretch["count"].getInt)
     result.words += places[id].countWords(stretches)
-
-
-func title(symbol: string): string =
-  ## Name routine as its source does.
-  let routine = symbol.toRoutine(is_script = true)
-  if routine.isNone: symbol else: routine.get.name & " of " & routine.get.module
 
 
 proc follow(client: var Client, number: int, run: var RunPage) =
