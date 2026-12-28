@@ -476,20 +476,25 @@ with no result gives none. A cell under 3 calls takes `-`.
 **Each judgement names its form, and the log scores each form apart (#1515).** `some` claims that
 at least one X exists, `none` that no X exists or that each X holds, and `other` is each other
 claim. The first two forms err in opposite ways. At `93b3ce496`, the last 150 judgements of `some`
-held 90% at a stated 71%, and those of `none` held 70% at 81%.
+held 89% at a stated 70%, and those of `none` held 69% at 80%.
 
 - The cell under `Form` of a table of a block gives the form (`D2 a`), and the hook refuses any
   other cell. Field 23 of a row stores it. An older row takes its form by a guess from its words
   (`guessForm`). No rewrite gives it one, as `union` keeps both forms of a rewritten row.
-- The type of `guessForm` says that its form is a guess, and how often such a guess is right. Its
-  figures come from 1,336 claims at `aacb392b1` whose delegates wrote the form themselves. A guess
-  of `some` agreed on 741 of 754, one of `none` on 440 of 449, and one of `other` on 98 of 133.
+- The type of `guessForm` says that its form is a guess, and how often such a guess agrees with the
+  delegate. Its figures come from 1,336 claims at `aacb392b1` whose delegates wrote the form
+  themselves. A guess of `some` agreed on 741 of 754, one of `none` on 440 of 449, and one of
+  `other` on 98 of 133.
   - The rule comes from the measurer of #1515. That one agreed on 1,130 of the 1,336, and its
     guess of `other` on 45 of 176. It stopped at a phrase between the subject and the verb, at `asks
     for`, at `names X as a fault` and at a claim about one finding.
   - Cost: the new rule was written with sight of part of those claims, so its shares read too high.
     Forty-four older claims that the old rule read as `other` were marked by hand first. The new
     rule agrees with 39 of these marks, and the old one with 23.
+  - Cost: only an older claim takes the guess, and older claims word themselves otherwise. Of 269
+    older guesses of `other`, 56 say `0 findings` or `no findings`, and of the 133 newer ones, 1
+    does. So the share of `other` is the least sure of the three.
+  - Cost: the map and each score weigh a guess as much as a form that a delegate wrote.
   - Rejected: no guess. Then 1,592 of 2,928 claims would name no form. Each measure of the page of
     #2012 that compares claims of one form would lose them.
 - A new row of a table takes its form from its column. A judgement whose row names no form maps by
@@ -502,13 +507,14 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   follows claim 9. A judgement at 0% or 100% enters neither the fit nor a row of a form, since it
   takes no baseline score. Its log odds would make a gap infinite. Verified by
   `suites/test_claims_log.nim` and `suites/test_claims_scores.nim`.
-- At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
-  `none` and +0.21 for `other`. So a `none` at 90% maps to 83%, and a `some` at 70% to 89%.
-- Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`. A map
-  of each form beat one map by 0.044 bits a claim, band [+0.024, +0.063], in each of three tests.
-  The rate of each form alone trailed it by 0.027, with a band that holds 0. A correction of each
-  delegate gained nothing. The research found that forecasting programs on Metaculus fit such a
-  map after the forecast. Such a map beats a history given in context (arXiv 2509.24988).
+- At `93b3ce496`, the fit gives a slope of 1.07, and intercepts of +1.18 for `some`, −0.70 for
+  `none` and −0.04 for `other`. So a `none` at 90% maps to 84%, and a `some` at 70% to 89%.
+- Evidence: the measurer of #1515 backtested 12 methods on 1,560 judgements at `427589778`, whose
+  forms its own rule guessed. A map of each form beat one map by 0.044 bits a claim, band [+0.024,
+  +0.063], in each of three tests. The rate of each form alone trailed it by 0.027, with a band
+  that holds 0. A correction of each delegate gained nothing. The research found that forecasting
+  programs on Metaculus fit such a map after the forecast. Such a map beats a history given in
+  context (arXiv 2509.24988).
 - Rejected: a decay of 4 days. It added +0.000 once training began at 11-30, so its gain was that
   of a window. Rejected: a product of the chances of the places of a `none` claim, which no source
   tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
