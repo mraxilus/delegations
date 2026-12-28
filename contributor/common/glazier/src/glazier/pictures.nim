@@ -60,6 +60,7 @@ let  #  Name ways to pack, and answers of zlib.
   FINISH {.importc: "Z_FINISH".}: cint
   STATUS_GOING {.importc: "Z_OK".}: cint
   STATUS_ENDED {.importc: "Z_STREAM_END".}: cint
+  STATUS_MEMORY {.importc: "Z_MEM_ERROR".}: cint
 
 proc deflateInit(stream: ptr Stream, level: cint): cint {.importc, sideEffect.}
   ## Take memory of zlib for one stream.
@@ -81,6 +82,14 @@ proc fwrite(bytes: ptr uint8; size, count: csize_t; file: File): csize_t
 proc fclose(file: File): cint {.header: "<stdio.h>", importc, sideEffect.}
   ## Give last bytes to system, with answer 0 where it took them all.
   ##   `close` of standard library drops that answer, so file cut at its end passes for whole.
+
+
+
+# Name error of system for want of memory, since zlib tells it by answer of its own.
+when defined(windows):
+  const MEMORY_ABSENT = 8.cint  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
+else:
+  let MEMORY_ABSENT {.header: "<errno.h>", importc: "ENOMEM".}: cint  ## Name it on others.
 
 
 
@@ -212,6 +221,7 @@ when not defined(js):
   ): Option[OSErrorCode] {.raises: [].} =
     ## Write picture as PNG file at path, and give error of system where file is not whole.
     ##   Height is count of pixels over width.
+    ##   Want of memory is such error too, and file that stood at path then stays.
     ##   Pixel of `uint32` holds red in its lowest byte, then green, blue and alpha.
     ##     Canvas of page holds it so on each machine that browser runs on today.
     ##   File that stood at path is gone from first byte on, also where new one is cut short.
@@ -221,8 +231,17 @@ when not defined(js):
     let height = pixels.len div width
     doAssert max(width, height) <= SIDE_MOST,
       "Sides must be at most `" & $SIDE_MOST & "`; got `" & $width & "` by `" & $height & "`."
+
+    # Take memory of zlib first, so file that stood at path outlives want of it.
+    var packer: Packer
+    let status = deflateInit(addr packer.stream, LEVEL_PACKING)
+    if status == STATUS_MEMORY: return some(OSErrorCode(MEMORY_ABSENT))
+    doAssert status == STATUS_GOING, "Zlib must begin picture; got `" & $status & "`."
     var writer: Writer
-    if not writer.file.open(path, fmWrite): return some(osLastError())
+    if not writer.file.open(path, fmWrite):
+      result = some(osLastError())
+      deflateEnd(addr packer.stream)
+      return
 
     # Say what file is, before its first row.
     var header: array[13, uint8]  # Last three stay 0: packing, filter and interlace (11.2.1).
@@ -234,9 +253,6 @@ when not defined(js):
     writer.putChunk(Chunk.Header, header)
 
     # Pack rows from top to foot, whichever stands first in memory.
-    var packer: Packer
-    let status = deflateInit(addr packer.stream, LEVEL_PACKING)
-    doAssert status == STATUS_GOING, "Zlib must find its memory; got `" & $status & "`."
     packer.clear
     for row in 0..<height:
       if writer.failure.isSome: break
