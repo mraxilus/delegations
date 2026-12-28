@@ -222,8 +222,9 @@ suite "Share":
         #   Loop ends by its samples, and by no span of time: loaded machine gives fewer in each.
         #     Bound on products ends one whose sampler gives none, after 40 s, and check then fails.
         #     Worst loaded run gave one sample for 10 million products (repository issue 2068).
+        #     Cost: nothing holds rate of samples, since load lowers it too.
         const
-          count_wanted = 40  # Share of 78%, least one read, falls to half once in 10,000 runs.
+          count_wanted = 40  # At mean share of 86%, they fall to half once in 10 million runs.
           spins_most = 1_000_000_000
         discard drainSamples()
         check startSampling()
