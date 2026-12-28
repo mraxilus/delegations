@@ -452,6 +452,10 @@ the drawer by a click and flies on at once. Tab still sets out from that control
 the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
 shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
 
+**Tab goes on from where a control stood that is gone**, as a removed row, on both. A browser does
+so by itself. The window keeps the controls of the last frame that held the focus, and sets out from
+the nearest one that still stands. The states `travel-removed` and `travel-back` hold it.
+
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
 face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim draws by them and
 joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser does. Cost:
@@ -535,8 +539,8 @@ button, a switch or a field shows its tooltip and says it. What the panel draws 
 beside its press. On the page the `title` is both the tooltip and the description. The page takes
 that `title` away while the tooltip shows, so it writes the words as `aria-description` meanwhile.
 
-- The window says nothing yet to a screen reader itself: `gui.say` writes to the log alone
-  (repository issue 1897). A frame without a log composes no such words.
+- `speech.say` alone says a control. It writes the log that the walk compares, and it tells the
+  screen reader. So what the comparison holds is what a person hears (repository issue 1897).
 - The value of a number is the text of its field. The browser gives its own log a rounded one, as
   0.0799999982 for 0.08, so the walk reads the field.
 - A group says what its controls share: the arity, the coefficients, the motor and the sizes of the
@@ -545,8 +549,42 @@ that `title` away while the tooltip shows, so it writes the words as `aria-descr
   on a `<label>` moves the focus to its field, and the window has no such press.
 
 *Checked.* Verified by the walk of both front-ends, which compares each control in each state. The
-suite holds the comparison to a role, a name, a state and a description that part. **Unverified**: a
-real screen reader.
+suite holds the comparison to a role, a name, a state and a description that part.
+
+**AccessKit carries the words of the window to the system** (Dependencies and vendoring). Linux asks
+for them over a bus, and Windows by UI Automation. The window gives one tree of nodes, and the
+library answers each system from it. Dear ImGui keeps no tree, so `speech.nim` makes the nodes anew
+as the controls are laid out. A frame that says nothing new drops them again, and a frame that
+nobody hears makes none. Rejected: a node kept from frame to frame, whose owner would have to tell
+when it goes.
+
+- A line of text is a node of its own, as in a browser. Text inside a control that has just spoken
+  is left out, since that control says it. So is text over the scene, which the page hides too.
+- What a person asks waits for the next frame, since it comes on a thread of the library. It is a
+  press, the keyboard, a text or a step of a number. The control answers it where it answers the
+  pointer, so both act alike.
+- The first answer names the window alone, and the next frame tells the rest. Rejected: an empty
+  first answer, which the library allows. Wine 9.0 then fails on a null pointer inside its own part.
+- The window is made hidden and shown once the library stands, as Windows asks.
+
+*Checked.* `--drive-speech` takes the place of a reader, on Linux and under Wine. It reads the tree
+that the library holds, and asks by it. Each control stands there once, by the name of the log. Each
+node stands under one other, and a still window tells nothing. A press, a text, the keyboard and a
+step arrive.
+
+Verified by five breaks on purpose: each fails a check. Verified by Orca 46.1 on Linux, 2026-12-28,
+over the same 29 keys on both. It speaks the same words, but for three:
+
+- it says no `expanded` or `collapsed` of the window, and no `search` of its field. AccessKit 0.24.0
+  passes neither on to Linux;
+- where a removed button held the keyboard, it names the window by its caption, and the page by its
+  own.
+
+Measured the same day on 4 cores, software GL, 5 objects and the drawer open. The stage `ui` had a
+median of 1.87 and 1.83 ms unheard, and of 1.87 and 1.92 ms with a listener on the bus.
+
+**Unverified**: what a reader says on Windows. Wine cannot tell, because its client reads nothing
+from the smallest window of the library either.
 
 ## Scale of the screen
 
@@ -1591,11 +1629,12 @@ window).
 
 ## Desktop front-end
 
-**Two libraries are bound rather than wrapped, and only where they are called.** SDL3 owns the
-window, the input and the OpenGL context, and libGL owns the driver. Both are external concerns that
-this project exists to look past (Article II.8). So `src/desktop/sdl3.nim` and
-`src/desktop/opengl.nim` declare only the symbols called, each through the header of the library
-itself. The library flag sits in the module that needs it, and never in configuration.
+**Three libraries are bound rather than wrapped, and only where they are called.** SDL3 owns the
+window, the input and the OpenGL context, libGL owns the driver, and AccessKit owns what a screen
+reader asks. All are external concerns that this project exists to look past (Article II.8). So
+`sdl3.nim`, `opengl.nim` and `accesskit.nim` of `src/desktop/` declare only the symbols called, each
+through the header of the library itself. The library flag sits in the module that needs it, and
+never in configuration.
 
 **Mirrored constants are checked against the header's own, by a generated assertion.** The event
 kinds, scancodes, modifier masks and window flags of SDL3 are mirrored as Nim constants, so that
@@ -6191,6 +6230,21 @@ build driver holds git and the network, and it compiles no project code. Rejecte
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
 
+**AccessKit arrives as archives that its own project built** (Words said aloud). `accesskit` of
+`tools/build.nim` fetches the release 0.24.0 of `AccessKit/accesskit-c`, of 2026-12-06, and refuses
+each byte that its SHA-256 does not name. It takes the header, one archive for Linux and one for
+Windows, and two licences, into `build/accesskit`. The licence is MIT or Apache 2.0, and a part from
+Chromium has a BSD licence. The zip for Windows holds the text of both.
+
+- The library is Rust, so its source needs a toolchain that nothing else here needs. Rejected: a
+  build from source. Cost: the bytes stand on the word of its project, as a compiler's do.
+- Cost: a cold tree fetches 72 MB. The program for Windows grows from 7.4 to 8.0 MB, and its zip
+  from 4.9 to 5.2 MB.
+- The release serves both systems on x86-64 alone. On another machine `desktop` builds a window that
+  tells a reader nothing, and `--drive-speech` fails there by name.
+- Rejected: an answer to each system by hand, which is two protocols that this project exists to
+  look past.
+
 **The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
 the window (Stages of a frame). `atlas.config` maps its name to its folder, and the requirement
 names one commit of `main`. `nim.cfg` holds the path by hand, as `curator/assayer` does for
@@ -6376,9 +6430,9 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Mesa 25.2.8 reads it,
   and the reference compiler of GLSL accepts all nine shaders (glslang 15.1.0, 2026-12-27).
   Expected, 95%: each vendor driver does too (Shader sources).
-- What does a real screen reader say of the window on Windows? Unknown. A prototype outside the tree
-  spoke on Linux, and Wine showed nothing of it (repository issue 1897, Words said
-  aloud).
+- What does a real screen reader say of the window on Windows? Unknown. Expected, 85%: the words
+  that Orca says on Linux, and `expanded` too, since the library passes that on to Windows. Narrator
+  on one machine settles it (Words said aloud).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 
