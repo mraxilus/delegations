@@ -101,7 +101,10 @@ when defined(gcDestructors):  # Collector frees storage some time later, so nobo
 
 # Mark routine that runs inside wrapper, where frame of trace would cost each call.
 #   Routine takes no pragma against checks, so sums below wrap (`+%`) and need none.
-{.pragma: bare, raises: [], stackTrace: off.}
+#   It looks at no flag of exception (`quirky`), since program can copy while one flies.
+#     Nim leaves that flag set in `finally` that calls nothing that can raise, and in destructor.
+#     Wrapper that looked at it would leave after its count, and never make copy itself.
+{.pragma: bare, quirky, raises: [], stackTrace: off.}
 
 
 proc claimBlock() {.bare.} =
@@ -138,7 +141,7 @@ proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noin
 
 # Mark routine that linker keeps under its real name, and one that it calls in its place.
 {.pragma: real, cdecl, raises: [].}
-{.pragma: wrapper, cdecl, noinit, raises: [], stackTrace: off.}
+{.pragma: wrapper, cdecl, noinit, quirky, raises: [], stackTrace: off.}
 
 type  #  Define shape of each routine wrapped.
   Copier = proc(into, source: pointer, bytes: csize_t): pointer {.real.}
