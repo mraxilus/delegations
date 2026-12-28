@@ -8,8 +8,8 @@
 when compileOption("profiler"): import std/nimprof
 
 import std/[
-  algorithm, compilesettings, importutils, json, macros, math, options, os, sequtils, strutils,
-  tables, unittest,
+  algorithm, compilesettings, importutils, json, macros, math, options, os, random, sequtils,
+  strutils, tables, unittest,
 ]
 from std/unicode import runeLen
 
@@ -34,6 +34,7 @@ from ../src/pga_benchmark/batches {.all.} import
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
+from ../src/pga_benchmark/inspector {.all.} import countsFolded, DEPTH_CALLS_MOST
 from ../src/pga_benchmark/machine import entries
 from ../src/pga_benchmark/measurements {.all.} as twins import nil
 from ../src/pga_benchmark/pages/layers {.all.} import
@@ -931,6 +932,39 @@ suiteInProc "Internal: Inspector":
     check functions[0].key == "∧(Multivector,Multivector)"  # key spells stems
 
 
+  test "fold of callees counts what walk over every call counts, cycle of calls included":
+    # Walk repeats callee for each call, so it took minutes over cache; here it stands as reference.
+    const
+      seed = 1978  # Any seed serves.
+      count_graphs = 50
+    var state = initRand(seed)
+
+    func walked(
+      name: string; own: Table[string, Counts]; sites: Table[string, CountTable[string]]; depth = 0
+    ): Counts =
+      ## Count function with each callee walked once per call, down to `DEPTH_CALLS_MOST` calls.
+      if name notin own or depth > DEPTH_CALLS_MOST: return Counts()
+      result = own[name]
+      for callee, calls in sites[name]:
+        if callee == name: continue
+        for call in 1..calls: result = result + walked(callee, own, sites, depth + 1)
+
+    for graph in 1..count_graphs:
+      # Let `f1` call `f0` once, so walk ends soon, and each later one some before it.
+      #   Every other graph has `f0` call `f1` back, so half hold cycle, and rest end early.
+      var
+        own: Table[string, Counts]
+        sites: Table[string, CountTable[string]]
+      for k in 0..5:
+        let name = "f" & $k
+        own[name] = Counts(multiplies: state.rand(9), intermediates: k, lines: state.rand(1..9))
+        sites[name] = ["strange", name].toCountTable  # Neither absent callee nor own call counts.
+        for callee in 0..<k: sites[name].inc("f" & $callee, if k == 1: 1 else: state.rand(2))
+      if graph mod 2 == 0: sites["f0"].inc "f1"
+      let folded = countsFolded(own, sites)
+      for name in own.keys: check folded[name] == walked(name, own, sites)
+
+
   test "definition marked noinline reads as function":
     let functions = functionsIn(
       [
@@ -1132,8 +1166,8 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
   test "no lower bound outruns what library spends on same operation":
     let metric = Metric(dimensions: DIMENSIONS, is_conformal: IS_CONFORMAL)
-    # Fold only functions law reads. Folding whole cache walks every call graph of
-    #   unittest itself, which costs minutes (Article IX.8).
+    # Count only functions law reads. Counting every body of cache reads all of unittest too,
+    #   which costs minutes (Article IX.8).
     var roots: seq[string]
     for f in INSPECTED:
       for p in CATALOGUE:
