@@ -403,7 +403,10 @@ export async function driveObjectsList(page: Page, objects: number): Promise<voi
   // Keeps guard above from being way to break editing rather than way to make it cheap.
   const opened = await page.evaluate(() => {
     document.querySelector('.section[data-section="objects"]')?.classList.add('open');
-    (document.querySelector('#objects-list .object-edit-toggle') as HTMLElement | null)?.click();
+    // Open row that stands in view, as reader does: list drops one beyond it at any refresh.
+    const top = document.querySelector('.drawer-scroll')?.getBoundingClientRect().top ?? 0;
+    Array.from(document.querySelectorAll<HTMLElement>('#objects-list .object-edit-toggle'))
+      .find((one) => one.getBoundingClientRect().top >= top)?.click();
     const open = document.querySelector('#objects-list .object-edit.open');
     return {
       forms: document.querySelectorAll('#objects-list .object-edit').length,

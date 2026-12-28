@@ -48,6 +48,11 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     MouseButtonDown = 0x401,
     MouseButtonUp = 0x402,
     MouseWheel = 0x403,
+    FingerDown = 0x700,
+      ## Take finger, or pen, on touch screen from here to `FingerUp`; see `main.handleFinger`.
+    FingerUp = 0x701,
+    FingerMotion = 0x702,
+    FingerCanceled = 0x703,  ## Drop gesture: system took finger, which is no release.
 
   Scancode* {.pure.} = enum  ## Define physical keys visualiser reacts to.
     ##   USB HID usage IDs, which is what SDL scancode is.
@@ -104,6 +109,9 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Middle = 2,
     Right = 3,
 
+  Rect* {.bycopy, header: HEADER, importc: "SDL_Rect".} = object  ## Define box on screen.
+    x*, y*, w*, h*: cint
+
   KeyboardEvent* {.bycopy, header: HEADER, importc: "SDL_KeyboardEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Name window with keyboard focus.
       ##   Dear ImGui's SDL3 backend drops key event naming no window of its own.
@@ -116,6 +124,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ##     So synthesised event leaving it zero is one that backend does not recognise.
       ##     `--drive-keys` must fill it to prove anything.
     is_down* {.importc: "down".}: bool  ## Tell whether key is pressed rather than released.
+    is_repeated* {.importc: "repeat".}: bool  ## Tell whether held key sends press again.
     modifiers* {.importc: "mod".}: uint16  ## Flag modifier keys held as this one went down.
 
   MouseMotionEvent* {.bycopy, header: HEADER, importc: "SDL_MouseMotionEvent".} = object
@@ -135,11 +144,28 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     window_id* {.importc: "windowID".}: uint32  ## Name window pointer is over.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     button* {.importc.}: uint8  ## Tell which button changed state.
+    x* {.importc.}: cfloat  ## Place pointer in window, in its pixels.
+    y* {.importc.}: cfloat
 
   MouseWheelEvent* {.bycopy, header: HEADER, importc: "SDL_MouseWheelEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Name window pointer is over.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     y* {.importc.}: cfloat  ## Scroll amount, positive away from user.
+    mouse_x* {.importc.}: cfloat  ## Place pointer in window, in its pixels.
+    mouse_y* {.importc.}: cfloat
+
+  TouchDevice* {.pure.} = enum  ## Define what kind of surface finger lies on.
+    Invalid = -1,  ## Mark device that SDL does not know, as scripted finger's is.
+    Direct = 0,  ## Mark touch screen: finger lies on what it touches.
+    IndirectAbsolute = 1,
+    IndirectRelative = 2,  ## Mark trackpad, whose fingers move mouse as system says.
+
+  FingerEvent* {.bycopy, header: HEADER, importc: "SDL_TouchFingerEvent".} = object
+    touch_id* {.importc: "touchID".}: uint64  ## Name device; see `touchDevice`.
+    finger_id* {.importc: "fingerID".}: uint64  ## Name finger, from landing to lift.
+    x* {.importc.}: cfloat  ## Measure position across window, from 0 at left to 1 at right.
+    y* {.importc.}: cfloat  ## Measure position down window, from 0 at top to 1 at foot.
+    window_id* {.importc: "windowID".}: uint32  ## Name window under finger.
 
   Event* {.bycopy, union, header: HEADER, importc: "SDL_Event".} = object
     kind* {.importc: "type".}: uint32  ## Tag union; compare against `EventKind`.
@@ -148,9 +174,13 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     motion* {.importc.}: MouseMotionEvent
     button* {.importc.}: MouseButtonEvent
     wheel* {.importc.}: MouseWheelEvent
+    finger* {.importc: "tfinger".}: FingerEvent
 
 
 const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
+  HINT_TOUCH_MOUSE* = "SDL_TOUCH_MOUSE_EVENTS"
+    ## Name hint that turns first finger into mouse as well; see `main.main`.
+  HINT_PEN_MOUSE* = "SDL_PEN_MOUSE_EVENTS"  ## Name hint that does so for pen.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Test key event's modifiers for either control key.
   MODIFIER_SHIFT* = 0x0003'u16  ## Test key event's modifiers for either shift key.
   MODIFIER_ALT* = 0x0300'u16  ## Test key event's modifiers for either alt key.
@@ -165,6 +195,10 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   WINDOW_RESIZABLE* = 0x20'u64  ## Ask `createWindow` for window user may resize.
   WINDOW_HIDDEN* = 0x08'u64
     ## Ask `createWindow` for window never mapped, as headless render needs no view.
+  WINDOW_HIGH_PIXEL_DENSITY* = 0x2000'u64
+    ## Ask `createWindow` for each pixel of screen, where system counts window in points.
+  WINDOW_FULLSCREEN* = 0x01'u64  ## Tell from `getWindowFlags` that window covers its screen.
+  WINDOW_MAXIMIZED* = 0x80'u64  ## Tell likewise that window fills room of its screen.
   GL_CONTEXT_MAJOR_VERSION* = 17'u32
   GL_CONTEXT_MINOR_VERSION* = 18'u32
   GL_CONTEXT_PROFILE_MASK* = 20'u32
@@ -204,6 +238,46 @@ proc getWindowSizeInPixels*(window: Window; width, height: ptr cint): bool
   {.importc: "SDL_GetWindowSizeInPixels", header: HEADER, discardable, sideEffect.}
   ## Read window's drawable size in pixels, which may exceed logical size.
 
+proc getWindowDisplayScale*(window: Window): cfloat
+  {.importc: "SDL_GetWindowDisplayScale", header: HEADER, sideEffect.}
+  ## Read scale that system asks content of window to be drawn at; 0 where it cannot tell.
+
+proc getWindowPixelDensity*(window: Window): cfloat
+  {.importc: "SDL_GetWindowPixelDensity", header: HEADER, sideEffect.}
+  ## Read pixels of screen for each unit that window is sized and pointed in; 0 likewise.
+
+proc getDisplayForWindow*(window: Window): uint32
+  {.importc: "SDL_GetDisplayForWindow", header: HEADER, sideEffect.}
+  ## Name display that window stands on; 0 where it stands on none.
+
+proc getDisplayUsableBounds*(display: uint32; bounds: ptr Rect): bool
+  {.importc: "SDL_GetDisplayUsableBounds", header: HEADER, sideEffect.}
+  ## Read box of display that system keeps no bar of its own in.
+
+proc getWindowBordersSize*(window: Window; top, left, bottom, right: ptr cint): bool
+  {.importc: "SDL_GetWindowBordersSize", header: HEADER, discardable, sideEffect.}
+  ## Read reach of frame that system puts around window.
+
+proc getWindowPosition*(window: Window; x, y: ptr cint): bool
+  {.importc: "SDL_GetWindowPosition", header: HEADER, discardable, sideEffect.}
+  ## Read place of window, by its corner inside that frame.
+
+proc setWindowPosition*(window: Window; x, y: cint): bool
+  {.importc: "SDL_SetWindowPosition", header: HEADER, discardable, sideEffect.}
+  ## Ask for window to stand here, by same corner.
+
+proc getWindowSize*(window: Window; width, height: ptr cint): bool
+  {.importc: "SDL_GetWindowSize", header: HEADER, discardable, sideEffect.}
+  ## Read size of window in units that it is pointed in.
+
+proc getWindowFlags*(window: Window): uint64
+  {.importc: "SDL_GetWindowFlags", header: HEADER, sideEffect.}
+  ## Read what window is now, as `WINDOW_MAXIMIZED`.
+
+proc syncWindow*(window: Window): bool
+  {.importc: "SDL_SyncWindow", header: HEADER, discardable, sideEffect.}
+  ## Wait until system gave window size and place last asked for, or short while passed.
+
 proc glSetAttribute*(attribute: uint32, value: cint): bool
   {.importc: "SDL_GL_SetAttribute", header: HEADER, discardable, sideEffect.}
   ## Set OpenGL context attribute, before context is created.
@@ -212,6 +286,10 @@ proc glCreateContext*(window: Window): GlContext
   {.importc: "SDL_GL_CreateContext", header: HEADER, sideEffect.}
   ## Create OpenGL context for window and make it current.
 
+proc glGetProcAddress*(name: cstring): pointer
+  {.importc: "(void*)SDL_GL_GetProcAddress", header: HEADER, sideEffect.}
+  ## Find entry point of OpenGL in driver of machine, for context that is current; nil for none.
+
 proc glDestroyContext*(context: GlContext): bool
   {.importc: "SDL_GL_DestroyContext", header: HEADER, discardable, sideEffect.}
   ## Delete OpenGL context.
@@ -219,6 +297,10 @@ proc glDestroyContext*(context: GlContext): bool
 proc glSetSwapInterval*(interval: cint): bool
   {.importc: "SDL_GL_SetSwapInterval", header: HEADER, discardable, sideEffect.}
   ## Set vertical sync: 1 waits for display, 0 does not.
+
+proc touchDevice*(touch_id: uint64): cint
+  {.importc: "(int)SDL_GetTouchDeviceType", header: HEADER, sideEffect.}
+  ## Report which kind of surface device is, as ordinal of `TouchDevice`.
 
 proc windowId*(window: Window): uint32
   {.importc: "SDL_GetWindowID", header: HEADER, sideEffect.}
@@ -268,6 +350,10 @@ proc showOpenFileDialog*(
 ) {.header: "<SDL3/SDL_dialog.h>", importc: "SDL_ShowOpenFileDialog", sideEffect.}
   ## Ask which file to read, likewise.
 
+proc setWindowSize*(window: Window; width, height: cint): bool
+  {.importc: "SDL_SetWindowSize", header: HEADER, discardable, sideEffect.}
+  ## Ask for window of this size; it comes in some later event.
+
 proc setWindowMinimumSize*(window: Window; width, height: cint): bool
   {.importc: "SDL_SetWindowMinimumSize", header: HEADER, discardable, sideEffect.}
   ## Bound how small person may make window.
@@ -288,6 +374,14 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(EventKind.MouseButtonDown), "SDL_EVENT_MOUSE_BUTTON_DOWN"),
   (int(EventKind.MouseButtonUp), "SDL_EVENT_MOUSE_BUTTON_UP"),
   (int(EventKind.MouseWheel), "SDL_EVENT_MOUSE_WHEEL"),
+  (int(EventKind.FingerDown), "SDL_EVENT_FINGER_DOWN"),
+  (int(EventKind.FingerUp), "SDL_EVENT_FINGER_UP"),
+  (int(EventKind.FingerMotion), "SDL_EVENT_FINGER_MOTION"),
+  (int(EventKind.FingerCanceled), "SDL_EVENT_FINGER_CANCELED"),
+  (int(TouchDevice.Invalid), "SDL_TOUCH_DEVICE_INVALID"),
+  (int(TouchDevice.Direct), "SDL_TOUCH_DEVICE_DIRECT"),
+  (int(TouchDevice.IndirectAbsolute), "SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE"),
+  (int(TouchDevice.IndirectRelative), "SDL_TOUCH_DEVICE_INDIRECT_RELATIVE"),
   (int(Scancode.Escape), "SDL_SCANCODE_ESCAPE"),
   (int(Scancode.A), "SDL_SCANCODE_A"),
   (int(Scancode.D), "SDL_SCANCODE_D"),
@@ -330,6 +424,9 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(WINDOW_OPENGL), "SDL_WINDOW_OPENGL"),
   (int(WINDOW_RESIZABLE), "SDL_WINDOW_RESIZABLE"),
   (int(WINDOW_HIDDEN), "SDL_WINDOW_HIDDEN"),
+  (int(WINDOW_HIGH_PIXEL_DENSITY), "SDL_WINDOW_HIGH_PIXEL_DENSITY"),
+  (int(WINDOW_FULLSCREEN), "SDL_WINDOW_FULLSCREEN"),
+  (int(WINDOW_MAXIMIZED), "SDL_WINDOW_MAXIMIZED"),
   (int(GL_CONTEXT_MAJOR_VERSION), "SDL_GL_CONTEXT_MAJOR_VERSION"),
   (int(GL_CONTEXT_MINOR_VERSION), "SDL_GL_CONTEXT_MINOR_VERSION"),
   (int(GL_CONTEXT_PROFILE_MASK), "SDL_GL_CONTEXT_PROFILE_MASK"),

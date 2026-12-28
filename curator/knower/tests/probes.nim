@@ -48,7 +48,7 @@ proc readLog() {.apart.} = FOUND += LOG.claimsLog.len
 
 proc rateKinds() {.apart.} =
   ## Compute base rate of each kind, as start of each delegate does.
-  FOUND += CLAIMS.talliesRecent(CLAIMS.marksDoubted, []).linesBase.len
+  FOUND += CLAIMS.talliesRecent([]).linesBase.len
 
 
 proc tabulateForms() {.apart.} = FOUND += CLAIMS.judgementsScored.linesForms.len

@@ -128,6 +128,7 @@ proc writePng*(
     let
       source = (height - 1 - row) * stride
       destination = row * (stride + 1) + 1
+    filtered[destination-1] = 0  # Name filter 0: arena holds whatever stood there before.
     for i in 0..<stride:
       filtered[destination+i] = rows_bottom_up[source+i]
 

@@ -162,7 +162,7 @@ type Wording* = enum
   NoteDiagnosticsClockCoarse,
   NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss, NoteSaveDeclined, NoteSaveWaiting,
   NoteImageCapturing, NoteImageFailed, NoteZipDirectory, NoteZipPacked, NoteZipScene,
-  NameFileScene, NameFileImage, NotePickTwo, NoteExportPathEmpty, NoteSavePathEmpty,
+  NameFileScene, NameFileImage, NoteExportPathEmpty, NoteSavePathEmpty,
   NoteLoadPathEmpty, NoteSeedsPlaced, NoteDragSource, NoteDragGone, NoteDragUnchosen,
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
@@ -181,7 +181,8 @@ type Wording* = enum
   HelpCreatePoint, HelpRunCatalogue, HelpEveryObject, HelpWriteRead, HelpFurniture,
   HelpDragEmpty, HelpOrbit, HelpSlideSideways, HelpWheel, HelpMoveToward,
   HelpDragEmptyOrCrowd, HelpPinch, HelpMoveCloser, HelpDragTwoFingers, HelpTwistTwoFingers,
-  HelpEscape, HelpBackOut, HelpUndoRedoKeys, HelpUndoRedo, HelpTab, HelpMoveFocus,
+  HelpEscape, HelpBackOut, HelpUndoRedoKeys, HelpUndoRedo, HelpSaveKeys,
+  HelpSaveImage, HelpTab, HelpMoveFocus,
   HelpTravel, HelpRoll, HelpRaiseLower, HelpSlowerFaster, HelpBackIntoView,
   HelpHighlightPrevNext, HelpSelectHighlighted, HelpCameraHome, HelpSearchKey, HelpSearchObjects,
 
@@ -636,8 +637,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Names of files page saves, before their extension.
   NameFileScene: [Language.English: "scene"],
   NameFileImage: [Language.English: "pga_visualiser"],
-  # Apply button of page, pressed with operand missing.
-  NotePickTwo: [Language.English: "Pick two objects."],
   # Window saves to path that reader types, and page has no such field.
   NoteExportPathEmpty: [Language.English: "Export path is empty; nothing written."],
   NoteSavePathEmpty: [Language.English: "Save path is empty; nothing written."],
@@ -752,6 +751,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   HelpBackOut: [Language.English: "back out of whatever is part-way through, one step at a time"],
   HelpUndoRedoKeys: [Language.English: "ctrl+z, ctrl+shift+z"],
   HelpUndoRedo: [Language.English: "undo, then redo, the last change to the scene"],
+  HelpSaveKeys: [Language.English: "ctrl+s"],
+  HelpSaveImage: [Language.English: "save the current view as a PNG image"],
   HelpTab: [Language.English: "tab"],
   HelpMoveFocus: [Language.English: "move focus between the controls and the 3D view"],
   HelpTravel: [
@@ -1160,6 +1161,16 @@ func imageWrittenMessage*(language: Language, path: string; width, height: int):
   ## Report image written to `path`, by its size in pixels.
   case language
   of Language.English: "Wrote " & $width & "x" & $height & " frame to `" & path & "`."
+
+
+func imageTooLargeMessage*(
+  language: Language; width, height, width_most, height_most: int
+): string =
+  ## Say that image was not written, since window is larger than one image holds.
+  case language
+  of Language.English:
+    "No image written: this window is " & $width & "x" & $height & " pixels, and an image holds " &
+      "no more pixels than " & $width_most & "x" & $height_most & "."
 
 
 func sceneReadyMessage*(language: Language, count: int): string =

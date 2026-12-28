@@ -58,10 +58,10 @@ type  #  Define turning: who turns, what holds it, where couple land, and why no
     Lead, Follow
 
   Level* {.pure.} = enum  ## Define height connection is held at, and so arm is carried at.
-    ##   Every level is height (rule 36 in `design/rules`).
+    ##   Every level is height (rule 36 of `design/README.md`).
     ##   Which arm passes over which is wrap's business, not level's (rule 38).
-    Low,  ## Hold connection below shoulder, about torso.
-    High,  ## Hold connection above shoulder, about neck.
+    Low,  ## Hold joined hands below shoulders.
+    High,  ## Hold them above shoulders, and below top of head.
     Above  ## Hold connection above head, on axis couple turns about.
 
   Way* {.pure.} = enum  ## Define which way dancer turns, seen from above.
@@ -242,7 +242,7 @@ func isHeldAbove*(state: StateFrame): bool =
 func isKeepingTwist*(state: StateFrame): bool =
   ## Tell whether frame state keeps how far couple have turned.
   ##   Single hand held above does not: it turns in grip and stores nothing.
-  ##     So its orientation is all of its state (rule 16; `design/rules.nim`, rule 27).
+  ##     So its orientation is all of its state (rule 16 of `design/README.md`).
   not (state.frame.countHolds == 1 and state.isHeldAbove)
 
 
