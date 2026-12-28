@@ -39,7 +39,7 @@ const
   RANGE_PULL* = 16.0  ## Read accelerometer up to so many times weight, either way.
   COUNTS_HALF = 32768.0  ## Count so far either way over whole range.
   WEIGHT_CHIP = 9.80665  ## Take one weight of chip as so many metres per second squared.
-  STEPS_BEL = 20.0  ## Step loudness by half decibel.
+  STEPS_BEL* = 20.0  ## Step loudness by half decibel.
   BYTES_READINGS* = BYTES_MOST - 50
     ## Leave readings so many bytes: heads and all other fields take up to 50.
     ##   Sequence takes 6 of them, each tick 10, span 4, two lengths 6, and levels 12.
