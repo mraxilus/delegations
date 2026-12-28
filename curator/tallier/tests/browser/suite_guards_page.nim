@@ -191,6 +191,7 @@ suite "Internal: Guards of Page":
       (" -d:is_nested", "got `drawFrame of probed_page` in `drawTwice of probed_page`"),
       (" -d:is_raising", "Probe raised on purpose."),
       (" -d:is_bare", "must mark routine"),
+      (" -d:is_async", "Marked routine must be done as it returns, so it is not `async`."),
       (" -d:is_late", "Marked routine must run before its program ends; got `drawFrame of"),
     ]:
       checkpoint flags
@@ -243,6 +244,7 @@ suite "Internal: Guards of Page":
       ("promise", pressed & "async () => { throw new Error('Promise raised.'); })</script>",
         "Promise raised."),
       ("reload", pressed & "() => location.reload())</script>", "left for"),
+      ("back", pressed & "() => history.back())</script>", "must stand until its program ends"),
       ("endless", pressed & "() => { for (;;); })</script>", "must tell something within `2`"),
     ]:
       checkpoint name
@@ -310,6 +312,17 @@ suite "Internal: Guards of Page":
       });
     </script>""")
     for _ in 0..<6: check takeBaselinePage(PATH_PROBES, host).costs.len == 2
+
+
+  test "error that page catches later stops nobody":
+    writeFile(FOLDER / "caught.js", "failed.catch(() => {});")
+    let host = hostWith("catching", """<script>
+      const failed = Promise.reject(new Error("Caught later.")), script =
+        document.createElement("script");
+      script.src = "caught.js";
+      document.head.append(script);
+    </script>""")
+    check takeBaselinePage(PATH_PROBES, host).costs.len == 2
 
 
   test "file whose end browser never tells holds nobody, and page that never rests is refused":

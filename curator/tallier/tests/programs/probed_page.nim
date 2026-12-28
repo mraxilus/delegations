@@ -2,6 +2,7 @@
 ##   `-d:is_idle` leaves marked routine uncalled, `-d:is_nested` calls one inside other.
 ##   `-d:is_raising` ends in error, and `-d:is_bare` marks nothing.
 ##   `-d:is_late` draws one frame once message came, which is after program ended.
+##   `-d:is_async` marks routine that waits for page.
 ##   `-d:is_endless` never ends, for test that stops it, and `-d:is_greedy` takes memory until its
 ##       page is gone.
 
@@ -25,6 +26,13 @@ when defined(is_idle):
     ## Stand marked, with nobody to call it.
 
 
+when defined(is_async):
+  import std/asyncjs
+
+  proc drawLater() {.apart, async.} = drawFrame()
+    ## Draw frame in routine that can wait.
+
+
 when defined(is_nested):
   proc drawTwice() {.apart.} =
     ## Draw two frames, each by routine that is marked too.
@@ -45,6 +53,7 @@ proc main() =
   when defined(is_idle):
     if document.body == nil: neverRun()
   when defined(is_nested): drawTwice()
+  when defined(is_async): discard drawLater()
   when defined(is_late): awaitMessage(drawFrame)
   when defined(is_endless):
     while true: passTime(16)
