@@ -36,6 +36,7 @@ const  #  Locate tree of base, and spell what run of probes prints and what comm
     ## Name second tree, in git dir of checkout, that holds base while its probes are counted.
   TRAILER_COST* = "Cost: "  ## Open trailer that gives reason of rise.
   MARK_LINE = "cost"  ## Open line of one probe, so output of compiler reads as none.
+  WORD_END = "end"  ## Name line that closes counts, in place of probe.
   SEPARATOR_FIELD = '\t'  ## Separate fields of line; no name of routine holds it.
   LINK_MODULE = " of "  ## Join routine and its module in name that tallier gives.
   BAND_LIBRARY_BESIDE = 2
@@ -57,10 +58,12 @@ type
 
 func toLines*(baseline: Baseline): seq[string] =
   ## Write counts of each probe on one line, for person who reads and for run that reads it back.
+  ##   Last line counts them, so output that full disk cut short reads as cut (`toCounted`).
   for cost in baseline.costs:
     var fields = @[MARK_LINE, cost.name]
     for count in Count: fields.add $count & "=" & $cost.counts[count]
     result.add fields.join($SEPARATOR_FIELD)
+  result.add [MARK_LINE, WORD_END, $baseline.costs.len].join($SEPARATOR_FIELD)
 
 
 func toCosts*(output: string): seq[Cost] =
@@ -72,6 +75,16 @@ func toCosts*(output: string): seq[Cost] =
     for count in Count:
       cost.counts[count] = fields[count.ord + 2].split('=')[^1].parseInt
     result.add cost
+
+
+func toCounted*(output: string): Counted =
+  ## Read counts of run that ended well, and say why where line that closes them is not last.
+  ##   Shell writes output to file, and full disk cuts that file while run still ends with 0.
+  let
+    costs = output.toCosts
+    closing = Baseline(costs: costs).toLines[^1]
+  if output.strip.splitLines[^1] == closing: Counted(baseline: Baseline(costs: costs))
+  else: Counted(failure: "output of counts ends before its last line, as full disk cuts it")
 
 
 func routine(name: string): string =
@@ -137,7 +150,7 @@ proc countSide(side: Side): Counted {.gcsafe.} =
     (output, code) = runCaptured(
       side.root, side.koch, ["count-costs", side.directory, "--root:" & side.root])
     lines = output.strip.splitLines
-  if code == 0: Counted(baseline: Baseline(costs: output.toCosts))
+  if code == 0: output.toCounted
   else: Counted(failure: lines[max(lines.len - LINES_FAILURE, 0)..^1].join("\n"))
 
 
