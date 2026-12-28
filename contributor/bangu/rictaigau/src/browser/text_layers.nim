@@ -820,9 +820,12 @@ proc heightView(): float {.importjs: "(window.innerHeight)".}
   ## le ni clani be le se viska
 proc topVisual(): float {.importjs: "(window.visualViewport ? visualViewport.offsetTop : 0)".}
   ## le gapru be le se viska poi le samtci cu cusku ke'a
-proc frameAt(event: JsObject): float {.importjs: "(function(e) { " &
-  "var t = e.changedTouches[0]; return t.screenY - t.clientY; })(#)".}
-  ## le stuzi be le gapru be le papri ne'i le skami ca lo nu pa degji cu pencu ri
+proc frameAt(event: JsObject): (float, float) {.importjs: "(function(e) { " &
+  "var t = e.changedTouches[0]; return { Field0: t.screenX - t.clientX, " &
+  "Field1: t.screenY - t.clientY }; })(#)".}
+  ## le stuzi be le zunle .e le gapru be le papri ne'i le skami ca lo nu pa degji cu pencu ri
+proc fingers(event: JsObject): int {.importjs: "(#.touches.length)".}
+  ## le klani be lo degji poi ca'o pencu le skami
 proc heightVisual(): float {.importjs: "(window.visualViewport ? " &
   "visualViewport.height : innerHeight)".}
   ## le ni clani be le se viska poi le samtci cu cusku ke'a
@@ -1046,6 +1049,11 @@ proc later(work: Work, handler: proc(), milliseconds: int): int =
 
 
 type Side = tuple[is_card, is_structure, is_behind: bool]  ## le tarmi be le mlana
+type Pose = tuple[width, height: float, frame: Option[(float, float)]]
+  ## le se tcidu pe pa ni ganra be le se viska to `posed` toi
+  ##   .i `height` cu du le traji ni clani be le se viska to `viewHeight` toi
+  ##   .i `frame` cu du le zunle .e le traji dizlo stuzi be le papri ne'i le skami
+  ##       to `frameRead` toi
 type Line = tuple[offset: int, is_early: bool, top: float]
   ## pa linji poi le prenu cu catlu ke'a gi'e zvati `top` ne'i le se viska to `lineWatched` toi
   ##   .i le fanmo be pa valsi .e le krasi be le bavla'i valsi cu ka'e ponse pa stuzi pe le selci'a
@@ -1074,14 +1082,16 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ## le gapru .e le ni clani .e le kunti stuzi pe le dizlo poi `viewFitted` cu ciska ke'a
   TOP_CHOSEN = NaN
     ## le gapru be le valsi poi se cuxna ne'i le se viska to `chosenKept` toi
-  HEIGHT_MOST = (0.0, 0.0)
-    ## le ni ganra be le se viska .e le traji ni clani be le se viska to `viewHeight` toi
-  FRAME_LOW = (0.0, 0.0)
-    ## le ni ganra be le se viska .e le traji dizlo stuzi be le papri ne'i le skami
-    ##     to `frameRead` toi
+  POSES: array[2, Pose]
+    ## le papri cu ralte le se tcidu pe le ca ni ganra .e le se tcidu pe le pu ni ganra
+    ##   .i ki'u bo pa fonxa cu ka'e carna gi'e xruti ca lo nu le jbobatke cu kalri
+    ##   .i ca la'e di'u no nu pencu cu cusku le traji to `posed` toi
   FRAME_SHIFT = 0.0
-    ## le ni pa drata papri pu muvdu le papri fi le gapru ki'u pa jbobatke to `px` toi
+    ## le ni pa drata papri pu muvdu le papri fi le gapru ki'u pa jbobatke to `px` .e `viewTop` toi
   IS_DRAGGED = false  ## le degji poi pencu le papri pu muvdu
+  IS_PINCHED = false
+    ## le ca nu pencu cu pilno re degji gi'a pu pilno ri
+    ##   .i ri fanmo ca lo nu pa cnino nu pencu cu cfari ta'i pa degji
   TEXT_SHIFT = 0.0  ## le ni le se ciska pu muvdu fi le zunle to `asided` .e `px` toi
   IS_PAUSED = false
     ## le prenu cu sisti lo nu cenba le selci'a ze'a `PAUSE_OPEN`
@@ -4365,11 +4375,34 @@ proc isKeyed(): bool = DOCUMENT_PAGE.activeElement == byId("editor") and isThumb
   ## jdice lo du'u pa jbobatke cu ka'e gapru pa papri poi zvati pa drata papri
 
 
-proc viewTop(): float = (if isKeyed(): FRAME_SHIFT else: topVisual())
+proc posed() =
+  ## le pamoi be `POSES` cu srana le ca ni ganra be le se viska
+  let width = widthView()
+  if POSES[0].width == width: return
+  swap(POSES[0], POSES[1])
+  if POSES[0].width != width: POSES[0] = (width: width, height: 0.0, frame: none((float, float)))
+
+
+proc viewHeight(): float =
+  ## le ni clani be le pagbu be le se viska be'o poi le jbobatke pe pa fonxa na gapru ke'a
+  ##   .i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke to `heightFree` toi
+  posed()
+  POSES[0].height = max(POSES[0].height, heightView())
+  heightFree(heightVisual(), POSES[0].height, isKeyed())
+
+
+proc viewTop(): float =
   ## le gapru be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
+  ##   .i pa drata papri cu muvdu le papri lo ni na zmadu le ni pa jbobatke cu gapru ke'a
+  ##   .i se ki'u bo pa srera se tcidu cu catke no mlana fi le bartu be le papri
+  if isKeyed(): max(0.0, min(FRAME_SHIFT, heightView() - viewHeight())) else: topVisual()
 
 
-proc frameRead(event: JsObject) =
+proc viewBottom(): float = viewTop() + viewHeight()
+  ## le dizlo be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
+
+
+proc frameRead(event: JsObject, is_start: bool) =
   ## tcidu le ni pa drata papri pu muvdu le papri ki'u pa jbobatke to `#1920` toi
   ##   .i ki'u bo le papri cu cpacu no notci be la'e di'u
   ##   .i ku'i ro nu pencu cu cusku re stuzi be le degji
@@ -4377,23 +4410,20 @@ proc frameRead(event: JsObject) =
   ##   .i le drata cu srana le papri
   ##   .i va'o lo nu no jbobatke cu kalri kei le frica be le re stuzi cu cusku le stuzi be le papri
   ##   .i va'o lo nu ri kalri kei le traji be ro frica cu go'i
-  let (width, at) = (widthView(), event.frameAt)
-  FRAME_LOW = if not isKeyed() or width != FRAME_LOW[0]: (width, at)
-    else: (width, max(FRAME_LOW[1], at))
-  FRAME_SHIFT = FRAME_LOW[1] - at
-
-
-proc viewHeight(): float =
-  ## le ni clani be le pagbu be le se viska be'o poi le jbobatke pe pa fonxa na gapru ke'a
-  ##   .i pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke to `heightFree` toi
-  let (width, height) = (widthView(), heightView())
-  if width != HEIGHT_MOST[0]: HEIGHT_MOST = (width, 0.0)
-  HEIGHT_MOST[1] = max(HEIGHT_MOST[1], height)
-  heightFree(heightVisual(), HEIGHT_MOST[1], isKeyed())
-
-
-proc viewBottom(): float = min(viewTop() + viewHeight(), heightView())
-  ## le dizlo be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
+  ##   .i pa papri poi se barda pixra cu cusku lo jitfa stuzi
+  ##   .i ki'u bo le frica cu cenba ta'i le stuzi be le degji
+  ##   .i re degji cu rinka lo nu barda pixra to `IS_PINCHED` toi
+  ##   .i ji'a pa jbobatke cu muvdu no papri fi le zunle .a le pritu
+  ##   .i se ki'u bo pa cenba stuzi be le zunle cu cusku lo nu le papri cu se barda pixra
+  if event.fingers > 1: IS_PINCHED = true
+  elif is_start: IS_PINCHED = false
+  if IS_PINCHED: return
+  posed()
+  let ((left, top), low) = (event.frameAt, POSES[0].frame)
+  if not isKeyed() or low.isNone: POSES[0].frame = some((left, top))
+  elif abs(left - low.get[0]) > 1: return
+  else: POSES[0].frame = some((left, max(low.get[1], top)))
+  FRAME_SHIFT = POSES[0].frame.get[1] - top
 
 
 proc viewFitted() =
@@ -6893,9 +6923,9 @@ proc sided(flow: Flow) =
   for page in DOCUMENT_PAGE.queryAll(".page"):
     if side.is_card: page.toggled("met", true)
     for (name, is_on) in [(cstring("carded"), side.is_card),
-        ("structured", side.is_structure), ("behind", side.is_behind),
-        ("sided", side.is_card or side.is_structure)]: page.toggled(name, is_on)
-  if side.cut != CUT_SHOWN: placedLater()
+        ("structured", side.is_structure), ("sided", side.is_card or side.is_structure)]:
+      page.toggled(name, is_on)
+  if side.cut != CUT_SHOWN or side.is_behind: placedLater()
 
 
 proc caretReleased() =
@@ -7889,6 +7919,7 @@ proc redrawn(change: proc() = nil) =
   IS_SIDE_HELD = false
   DRAWING.sided
   if line.isSome: lineHeld(line.get)
+  placedNow()
   DRAWING.chosenKept
 
 
@@ -8581,7 +8612,9 @@ proc wiredStructure() =
     if not IS_STRUCTURE: return
     # pa cmalu mlana cu se muvdu ta'i pa pagbu
     #   .i se ki'u bo da'i pa clani karda cu mipri le tricu poi ca kalri
-    byId("side").scrollTop = byId("structure").offsetTop.to(int) - int(VIEW_FITTED[0]))
+    #   .i le tricu cu romoi le mlana gi'e clani le mulno pagbu poi ca se viska
+    #   .i se ki'u bo ri cfari le gapru be le pagbu ca lo nu le mlana cu fanmo
+    byId("side").scrollTop = byId("structure").offsetTop)
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
     tab.listened("click", Work.Controls, proc(event: JsObject) =
       tabbed(cstring(($event.currentTarget.id.to(cstring))[4 .. ^1])))
@@ -9860,7 +9893,7 @@ proc wiredEditor() =
     capture name:
       DOCUMENT_PAGE.listened(name, Work.Scrolling, is_early = true, handler = proc(
           event: JsObject) =
-        event.frameRead
+        event.frameRead(is_start = name == "touchstart")
         let was_dragged = IS_DRAGGED
         IS_DRAGGED = name == "touchmove"
         if name == "touchend" and was_dragged: fitted())
@@ -9875,6 +9908,7 @@ proc wiredEditor() =
     viewFitted()
     piecesLater()
     if DRAWING.isNil: return
+    DRAWING.asided
     if top < bottom: DRAWING.chosenHeld(top)
     DRAWING.loadAsked)
   # le linji pe le korbi cu stali ca lo nu pa pagbu cu cenba le ni ganra ba pa nu pixra

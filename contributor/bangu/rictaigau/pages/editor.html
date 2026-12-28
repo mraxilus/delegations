@@ -50,7 +50,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i le re namcu cu galfi le se vasru po'o
    .i ki'u bo pa nu srera smadi cu katna no mlana
    .i le linji poi gapru le selci'a cu cpacu lo kunti stuzi le pritu
-   .i ji'a le se ciska cu go'i to `.behind` pu cuxna lo nu na go'i toi
+   .i ji'a le se ciska cu go'i va'o lo nu `.cut` na se cuxna
    .i le re ni ganra cu cenba no roi
    .i ki'u bo ro nu cenba pa namcu poi le papri cu dunda ke'a cu rinka lo nu ro dacti be ri cu se
        jarco za'u re'u */
@@ -64,6 +64,22 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .page.structured .side { width: var(--side-structure); }
 .page.sided .bar { padding-right: calc(var(--side) + 16px); }
 .page.structured .bar { padding-right: calc(var(--side-structure) + 16px); }
+/* pa cmalu linji cu mipri le cmene .e le batke sinxa ze'a lo nu le mlana cu kalri
+   .i ki'u bo da'i le mlana cu gapru le batke poi kalri le liste
+   .i ji'a da'i le klani be lo nabmi cu katna gi'e cenba le ni clani be le linji
+   .i `480 px` cu zmadu le ni ganra be ro fonxa poi le cipra cu pilno ke'a
+   .i lo samtci poi tcidu le papri fi le voksa cu tcidu le cmene ji'a */
+@media (max-width: 480px) {
+  .page.sided .bar { padding-left: 8px; padding-right: calc(var(--side) + 8px); }
+  .page.structured .bar { padding-right: calc(var(--side-structure) + 8px); }
+  .page.sided .brand { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+  .page.sided .tools { gap: 6px; min-width: 0; }
+  .page.sided .notice:empty { position: absolute; }
+  .page.sided .problems, .page.sided .count { min-width: 0; }
+  .page.sided .count > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page.sided .bar kbd { display: none; }
+}
 /* le se ciska cu se katna ba lo nu le mlana cu se pixra to `placedLater` toi */
 .page.cut .work { padding-right: calc(var(--side) + 20px); }
 .page.cut.deep .work { padding-right: calc(var(--side-structure) + 20px); }
