@@ -120,7 +120,8 @@ fault. It also holds that the build refuses the first value past each end.
   Verified by hand on Nim 2.4.4, 2026-12-28.
 - **The page took both ends by hand,** each picture under each fault, and gave each poster. No error
   came. Verified by hand in Chromium 153, 2026-12-28.
-- **The terminal prints 64 columns, so its lower end is 64.** `test_works_inspected.nim` draws at 32.
+- **The terminal prints 64 columns, so its lower end is 64.** The stub `test_works_inspected.nim`
+  draws at 32.
 - Cost: on a sheet of 64 cells or fewer, the planted copy of the lace shows no sign. So no stub runs
   the suite there.
 
