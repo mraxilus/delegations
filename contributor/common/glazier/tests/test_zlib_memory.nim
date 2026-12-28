@@ -2,16 +2,16 @@ discard """
 action: run
 cmd: "nim c --hints:off -d:testing $options $file"
 """
-## Hold writer of pictures where zlib finds no memory for its work.
+## Hold writers of pictures and films where zlib finds no memory for its work.
 ##   Suite answers for zlib itself: linker takes first routine of that name, which is one below.
-##     So program holds this suite alone, since no other one could pack picture.
+##     So program holds this suite alone, since no other one could pack anything.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, oserrors, tempfiles, unittest]
+import std/[options, os, oserrors, tempfiles, times, unittest]
 
 import ../src/glazier
 
@@ -33,3 +33,15 @@ suite "Internal: Memory of zlib":
     let failure = writePng(path, 1, [Rgb()])
     check failure.isSome and osErrorMsg(failure.get) == "Cannot allocate memory"
     check path.readFile == "old file"
+
+
+  test "a film that zlib finds no memory for is refused at its end":
+    let folder = createTempDir("glazier_", "")
+    defer: removeDir folder
+    proc failureOfFilm(): Option[OSErrorCode] =
+      ## Write film of two frames, neither of which can be packed.
+      var film = initFilm(folder / "film.png", 1, 1)
+      for _ in 1..2: film.add([Rgb()], initDuration(milliseconds = 80))
+      film.finish
+    let failure = failureOfFilm()
+    check failure.isSome and osErrorMsg(failure.get) == "Cannot allocate memory"

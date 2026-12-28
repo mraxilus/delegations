@@ -27,10 +27,10 @@ type  #  Define what file is taken apart into.
   Look* {.pure.} = enum  ## Define what sample shows, from best packed to worst.
     Flat, Shaded, Noise
 
-const  #  Fix form of file, and bounds that writer states.
+const  #  Fix form of file, and bounds that writers state.
   SIGNATURE = @[0x89'u8, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
   SIDE_MOST* = 1_431_655_765
-    ## Bound sides that writer takes: row past it holds 2^32 bytes or more.
+    ## Bound sides that writers take: row past it holds 2^32 bytes or more.
   BYTES_CHUNK_MOST* = 32768  ## Bound data of one chunk, as header of writer says.
 
 
@@ -87,7 +87,7 @@ func unfilter*(rows: seq[uint8]; width, height: int): seq[Rgb] =
 
 
 proc readPicture*(path: string): Picture =
-  ## Read picture back by text of authority.
+  ## Read picture back by text of authority, as viewer that knows no films.
   result.parts = cast[seq[uint8]](readFile(path)).takeApart
   let header = result.parts[0].data
   result.width = int(header.number(0))
@@ -138,7 +138,7 @@ template withFolder*(folder, body: untyped) =
 
 when defined(linux):
   import std/posix
-  export posix.EFBIG, posix.EISDIR, posix.ENOENT, posix.ENOSPC
+  export posix.EFBIG, posix.EISDIR, posix.ENOENT, posix.ENOMEM, posix.ENOSPC, posix.ESPIPE
 
   type Usage {.header: "<malloc.h>", importc: "struct mallinfo2".} = object
     ## Define what C library says of its memory.
@@ -174,3 +174,13 @@ when defined(linux):
       doAssert setrlimit(RLIMIT_FSIZE, during) == 0
       body
       doAssert setrlimit(RLIMIT_FSIZE, LIMIT_BEFORE) == 0
+
+  template withPipe*(path: string, body: untyped) =
+    ## Run body while pipe stands at path, whose other end is open and read by nobody.
+    ##   It takes 64 KiB before writer waits, so body writes less.
+    block:
+      doAssert mkfifo(cstring(path), 0o600) == 0
+      let reader = posix.open(cstring(path), O_RDWR)
+      doAssert reader >= 0
+      body
+      doAssert posix.close(reader) == 0

@@ -81,7 +81,7 @@ when not defined(js):
     var
       packer: Packer
       writer: Writer
-    writer.failure = packer.begin
+    writer.failure = packer.begin(Chunk.Data)
     if writer.failure.isSome: return writer.failure
     writer.open(path, width, height)
 

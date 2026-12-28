@@ -1,5 +1,5 @@
 ## Write chunks that PNG file is made of, and pack rows of picture into them.
-##   Internal of glazier: `pictures.nim` writes through it, and no user imports it.
+##   Internal of glazier: `pictures.nim` and `films.nim` write through it, and no user imports it.
 ##     So umbrella leaves it out, and its names can change with any version.
 ##   Authority is Portable Network Graphics Specification, Third Edition (W3C, 24 June 2025).
 ##   |--------------------------|---------------------------|----------------------------|----------|
@@ -9,6 +9,10 @@
 ##   | `Chunk.Header`           | `IHDR`, image header      | size of picture, and form  | 11.2.1   |
 ##   | `Chunk.Data`             | `IDAT`, image data        | `BYTES_PACKED` or less     | 11.2.3   |
 ##   | `Chunk.End`              | `IEND`, image trailer     | nothing                    | 11.2.4   |
+##   | `Chunk.ControlAnimation` | `acTL`, animation control | how many frames and plays  | 11.3.6.1 |
+##   | `Chunk.ControlFrame`     | `fcTL`, frame control     | place of frame, and time   | 11.3.6.2 |
+##   | `Chunk.DataFrame`        | `fdAT`, frame data        | `BYTES_PACKED` or less     | 11.3.6.3 |
+##   | `Writer.sequence`        | sequence number           | count from 0               | 4.9.2    |
 ##   | `DEPTH`                  | bit depth                 | 8 bits for each light      | 11.2.1   |
 ##   | `KIND_COLOUR`            | color type                | 2, i.e. red, green, blue   | 11.2.1   |
 ##   | `FILTER`                 | filter type               | 0, i.e. bytes as they are  | 9.2      |
@@ -61,8 +65,13 @@ proc crc32(crc: culong, bytes: ptr uint8, count: cuint): culong {.importc, sideE
 {.pop.}
 
 {.push header: "<stdio.h>".}
+let SEEK_SET {.importc.}: cint  ## Name start of file, as place that `fseek` counts from.
+
 proc fwrite(bytes: ptr uint8; size, count: csize_t; file: File): csize_t {.importc, sideEffect.}
   ## Give bytes to C library, and count those that it took.
+
+proc fseek(file: File; at: clong; origin: cint): cint {.importc, sideEffect.}
+  ## Give bytes so far to system, and go to place in file; answer is 0 where both held.
 
 proc fclose(file: File): cint {.importc, sideEffect.}
   ## Give last bytes to system, with answer 0 where it took them all.
@@ -71,7 +80,7 @@ proc fclose(file: File): cint {.importc, sideEffect.}
 
 
 
-# Name error of system for want of memory, since zlib tells it by answer of its own.
+# Name error of system for want of memory, since zlib and `calloc` tell it by answer of their own.
 when defined(windows):
   const MEMORY_ABSENT* = cint(8)  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
 else:
@@ -81,12 +90,17 @@ else:
 
 #[ Form of File ]#
 
-type Chunk* {.pure.} = enum  ## Define chunks of file, each by its type.
+type Chunk* {.pure.} = enum  ## Define chunks of file, each by its type; last three are of films.
   Header = "IHDR"
   Data = "IDAT"
   End = "IEND"
+  ControlAnimation = "acTL"
+  ControlFrame = "fcTL"
+  DataFrame = "fdAT"
 
 const  #  Fix form of file, and pieces that picture goes through.
+  CHUNKS_NUMBERED = {Chunk.ControlFrame, Chunk.DataFrame}
+    ## List chunks that open with number of their own, in one sequence (4.9.2).
   SIGNATURE = [0x89'u8, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]  ## Open each file (5.2).
   DEPTH = 8'u8
   KIND_COLOUR = 2'u8
@@ -99,6 +113,8 @@ const  #  Fix form of file, and pieces that picture goes through.
     ##   Level 9 saves up to 16% of file, and takes up to ten times as long.
   BYTES_PACKED = 32768
     ## Bound data of one chunk, as wide as window that deflate looks back through.
+  AT_HEADED = 33
+    ## Name place in file where header ends: signature, then 12 bytes of chunk and its 13 of data.
   BYTES_LIGHT* = 3  ## Count bytes of one pixel, i.e. red, green and blue.
   SIDE_MOST = int(high(uint32) div BYTES_LIGHT)
     ## Bound sides of picture, so zlib can count bytes of one row; PNG allows sides past it (7.1).
@@ -109,13 +125,13 @@ const  #  Fix form of file, and pieces that picture goes through.
 
 type Writer* = object  ## Define file under way.
   file: File
+  sequence: uint32  ## Hold number that next chunk of film takes.
   failure*: Option[OSErrorCode]  ## Hold first error of system, which ends writing.
 
 
-func toBytes(number: uint32): array[4, uint8] =
+func toBytes*[N: uint16 | uint32](number: N): array[sizeof(N), uint8] =
   ## Split number as file holds it, greatest byte first (7.1).
-  [uint8(number shr 24), uint8(number shr 16 and 0xff), uint8(number shr 8 and 0xff),
-    uint8(number and 0xff)]
+  for i in 0..<sizeof(N): result[i] = uint8(number shr (8 * (sizeof(N) - 1 - i)) and 0xff)
 
 
 proc put(writer: var Writer, bytes: openArray[uint8]) =
@@ -132,14 +148,21 @@ proc carry(checksum: var culong, bytes: openArray[uint8]) =
 
 proc putChunk*(writer: var Writer, chunk: Chunk, data: openArray[uint8]) =
   ## Write chunk: length, type, data and checksum of last two (5.3).
-  let kind = $chunk
+  ##   Chunk of frame gets next number of sequence before its data (4.9.2).
+  let
+    kind = $chunk
+    number = writer.sequence.toBytes
+    count_number = if chunk in CHUNKS_NUMBERED: number.len else: 0
   var checksum: culong
   checksum.carry kind.toOpenArrayByte(0, kind.high)
+  checksum.carry number.toOpenArray(0, count_number - 1)
   checksum.carry data
-  writer.put uint32(data.len).toBytes
+  writer.put uint32(count_number + data.len).toBytes
   writer.put kind.toOpenArrayByte(0, kind.high)
+  writer.put number.toOpenArray(0, count_number - 1)
   writer.put data
   writer.put uint32(checksum).toBytes
+  if count_number > 0: inc writer.sequence
 
 
 proc open*(writer: var Writer; path: string; width, height: int) =
@@ -154,6 +177,12 @@ proc open*(writer: var Writer; path: string; width, height: int) =
   header[9] = KIND_COLOUR
   writer.put SIGNATURE
   writer.putChunk(Chunk.Header, header)
+
+
+proc rewind*(writer: var Writer) =
+  ## Go back to first chunk after header, whose room next one of its size then takes.
+  if writer.failure.isNone and fseek(writer.file, AT_HEADED, SEEK_SET) != 0:
+    writer.failure = some(osLastError())
 
 
 proc close*(writer: var Writer) =
@@ -174,6 +203,7 @@ proc checkPlace*(path: string; width, height: int) =
 #[ Rows ]#
 
 type Packer* = object  ## Define picture under way through zlib.
+  chunk: Chunk  ## Hold kind of chunk that rows go into.
   stream: Stream
   packed: array[BYTES_PACKED, uint8]  ## Hold data of chunk until it is full.
 
@@ -184,11 +214,12 @@ proc clear(packer: var Packer) =
   packer.stream.count_out = cuint(packer.packed.len)
 
 
-proc begin*(packer: var Packer): Option[OSErrorCode] =
+proc begin*(packer: var Packer, chunk: Chunk): Option[OSErrorCode] =
   ## Take memory of zlib for one picture; packer stays where it is until `drop`.
   let status = deflateInit(addr packer.stream, LEVEL_PACKING)
   if status == STATUS_MEMORY: return some(OSErrorCode(MEMORY_ABSENT))
   doAssert status == STATUS_GOING, "Zlib must begin picture; got `" & $status & "`."
+  packer.chunk = chunk
   packer.clear
 
 
@@ -199,7 +230,7 @@ proc drop*(packer: var Packer) = deflateEnd(addr packer.stream)
 proc putPacked(writer: var Writer, packer: var Packer) =
   ## Write what zlib packed since last chunk as next one, if anything.
   let count = packer.packed.len - int(packer.stream.count_out)
-  if count > 0: writer.putChunk(Chunk.Data, packer.packed.toOpenArray(0, count - 1))
+  if count > 0: writer.putChunk(packer.chunk, packer.packed.toOpenArray(0, count - 1))
   packer.clear
 
 

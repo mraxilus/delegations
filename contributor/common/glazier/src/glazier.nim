@@ -3,6 +3,7 @@
 ##   |----------------|------------------------------------------------------|---------|
 ##   | Module         | Holds                                                | Links   |
 ##   |----------------|------------------------------------------------------|---------|
+##   | `films.nim`    | film as file, i.e. animated PNG                      | zlib    |
 ##   | `pictures.nim` | picture as file, i.e. PNG                            | zlib    |
 ##   |----------------|------------------------------------------------------|---------|
 ##   Umbrella is for program that opens window, and links what each of its modules links.
@@ -10,6 +11,7 @@
 ##
 ##   Order of types, each built from those before it:
 ##     [Rgb, RowFirst] -> pictures
+##     pictures -> Film -> films
 ##
 ##   TODO: Add letters, window of system, controls and comparison of both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
@@ -19,6 +21,6 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./glazier/pictures
+import ./glazier/[films, pictures]
 
-export pictures
+export films, pictures
