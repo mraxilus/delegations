@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect on repository issue 1702. It replicates
@@ -725,6 +725,8 @@ asked for both figures side by side.
 - Rejected: a finding where the dearest call passes the middle one by some factor. Nobody has a
   factor that holds for each program, and a baseline shows each rise without one.
 - Cost: the calls must take equal input. Else the dearest one tells of its input, and of no fault.
+- Cost: the reader of the trace keeps what each call ran, by 25 instructions for each return of a
+  marked routine.
 - Verified by `test_guards.nim`: one slow call of ten raises the dearest call, and moves no other
   one.
 
@@ -908,6 +910,19 @@ The suite in `tests/browser/` needs Chromium, so the drive runs it, and not `koc
 
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
+
+**`tests/probes.nim` does once what a person waits on tallier for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It draws one frame of three stages, each in 20 turns, while the tally measures and while it is
+  stopped. An importer ships the stopped one, so each person who uses it waits for that one.
+- It reads the figures of a panel over 120 frames, the machine code of a program, and a trace of 200
+  calls. `inspect` and `guard` read both of those, and no run of valgrind stands here.
+- `tests/probes.nim.cfg` gives the clock that the probes move. A real clock gives other times in
+  each run, and a branch on a time then goes another way. Cost: the read of the real clock is not
+  counted.
+- The run fails where a frame, a call or a product is missing, and where the stopped frame did no
+  work. Two runs side by side gave equal counts, 2026-12-28.
 
 **Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.

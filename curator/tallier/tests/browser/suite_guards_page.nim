@@ -102,28 +102,37 @@ type Served = tuple[handle: SocketHandle, folder: string]
 
 
 proc serve(served: Served) {.thread.} =
-  ## Give files of folder to each browser that asks, until socket closes.
+  ## Give files of folder to each browser that asks, until suite shuts its socket.
   ##   `/broken.js` fails, and `/events` never ends, so its socket stays open.
-  ##   It waits for next one in `accept`, which fails once suite shut its socket.
+  ##   Browser opens spare connection at times, and says nothing on it. So server reads only from
+  ##       one that spoke, and no other waits.
+  var sockets = @[TPollfd(fd: cint(served.handle), events: POLLIN)]
   while true:
+    discard poll(addr sockets[0], Tnfds(sockets.len), -1)
+    for index in countdown(sockets.high, 1):
+      if sockets[index].revents == 0: continue
+      let client = SocketHandle(sockets[index].fd)
+      sockets.del index
+      var asked = newString(4_096)
+      asked.setLen(max(0, recv(client, addr asked[0], asked.len, 0)))
+      let
+        path = if asked.startsWith("GET /"): asked[5..^1].split(' ')[0] else: ""
+        status =
+          if path == "events" or fileExists(served.folder / path): "200 OK"
+          elif path == "broken.js": "500 Internal Server Error"
+          else: "404 Not Found"
+        body = if fileExists(served.folder / path): readFile(served.folder / path) else: ""
+        kind =
+          if path == "events": "text/event-stream"
+          else: "text/html\r\nContent-Length: " & $body.len
+        answer = "HTTP/1.1 " & status & "\r\nConnection: close\r\nContent-Type: " & kind &
+            "\r\n\r\n" & body
+      discard send(client, addr answer[0], answer.len, MSG_NOSIGNAL)
+      if path != "events": discard posix.close(client)
+    if sockets[0].revents == 0: continue
     let client = posix.accept(served.handle, nil, nil)
     if cint(client) < 0: return
-    var asked = newString(4_096)
-    asked.setLen(max(0, recv(client, addr asked[0], asked.len, 0)))
-    let
-      path = if asked.startsWith("GET /"): asked[5..^1].split(' ')[0] else: ""
-      status =
-        if path == "events" or fileExists(served.folder / path): "200 OK"
-        elif path == "broken.js": "500 Internal Server Error"
-        else: "404 Not Found"
-      body = if fileExists(served.folder / path): readFile(served.folder / path) else: ""
-      kind =
-        if path == "events": "text/event-stream"
-        else: "text/html\r\nContent-Length: " & $body.len
-      answer = "HTTP/1.1 " & status & "\r\nConnection: close\r\nContent-Type: " & kind &
-          "\r\n\r\n" & body
-    discard send(client, addr answer[0], answer.len, 0)
-    if path != "events": discard posix.close(client)
+    sockets.add TPollfd(fd: cint(client), events: POLLIN)
 
 
 proc isTidy(): bool =
@@ -280,6 +289,8 @@ suite "Internal: Guards of Page":
     server.listen
     let address = "http://127.0.0.1:" & $server.getLocalAddr[1] & "/"
     createThread(thread, serve, (server.getFd, FOLDER))
+    let silent = newSocket()  # As browser holds spare connection.
+    silent.connect("127.0.0.1", server.getLocalAddr[1])
     for (name, status) in [("gone.js", "404"), ("broken.js", "500")]:
       let page = hostWith("without_" & name, "<script src=\"" & name & "\"></script>").page
       check "status `" & status & "`" in
@@ -296,6 +307,9 @@ suite "Internal: Guards of Page":
     # Page inside page can go elsewhere, since outer one stands.
     check runInPage("document.querySelector('iframe').contentWindow.location = 'gone.html'", host)
       .failures.len == 0
+    silent.close
+    discard shutdown(server.getFd, SHUT_RDWR)
+    joinThread(thread)
     server.close
 
 
