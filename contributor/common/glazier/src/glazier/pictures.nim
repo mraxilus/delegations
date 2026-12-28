@@ -228,6 +228,7 @@ when not defined(js):
     ##     Cut file stays, since path can name what is not writer's to remove, as device.
     doAssert width > 0 and pixels.len > 0 and pixels.len mod width == 0,
       "Picture must hold whole rows; got `" & $pixels.len & "` pixels for width `" & $width & "`."
+    doAssert '\0' notin path, "Path must hold no zero byte; got `" & path & "`."
     let height = pixels.len div width
     doAssert max(width, height) <= SIDE_MOST,
       "Sides must be at most `" & $SIDE_MOST & "`; got `" & $width & "` by `" & $height & "`."
