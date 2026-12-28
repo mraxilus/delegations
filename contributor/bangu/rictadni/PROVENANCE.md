@@ -1226,15 +1226,22 @@ script of the page shows them. The status follows the exit code, so a refused ru
 
 The shell keeps the empty box of text and one `</main>`, since the server writes into both.
 
-**The page is the home page of the project, since the project has no other one (#2008).** So its tab
-takes the name of the project, and `README.md` lists it in a table of pages. The last line of the
-fold in the menu links the page of the repository, which lists each home page. Verified by
-`suites/test_words.nim`, which holds the title, and by `suites/test_page.nim`, which holds the link.
+**The page is the home page of the project, since the project has no other one (#2008).** So
+`README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
+as its title. The same path stands over the name in the bar, and links the page of the repository.
+`koch name-pages` prints both, and the page holds them as they are.
 
-- Cost: the address stands here and in the `README.md` at the root, and nothing compares the two.
+- The path is small, so that the bar keeps its height of 44 pixels, and nothing on the page moves.
+- Cost: the path stands here by hand, and only the hook on a call that publishes compares it.
 - Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
-- Rejected without a try: a link in the bar. It would stand over each text for a way out that a
-  person seldom takes.
+- Rejected, each tried on the page at 390 and at 1280 pixels: the path before the name on one line,
+  which takes the place of a notice on a phone, and a row of its own above the bar. That row pushes
+  the page down by 32 pixels, and the open menu then covers part of the bar.
+- The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
+  chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
+
+Verified by `suites/test_words.nim`, which holds the title, by `suites/test_page.nim`, which holds
+the path, and in Chromium by `browser/suite_page.nim`, which holds the height of the bar.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
