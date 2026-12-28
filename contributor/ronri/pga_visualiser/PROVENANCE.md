@@ -261,7 +261,7 @@ both sides:
 | Escape, one press at a time | `driveEscape` | `--drive-escape` |
 | Escape in a field | `driveEscapeField` | None: Dear ImGui answers it |
 | Pick by a name, and drop that pick | `driveNamePicks` | `--drive-picks` |
-| Hide or remove from the list, under the menu of picks | `driveMenuStands` | `--drive-picks` |
+| Hide or delete from the list, under the menu of picks | `driveMenuStands` | `--drive-picks` |
 | Hide a pick | `drivePickHidden` | None: `drawSelectionMarker` skips it |
 | Press a control beside the picks | `drivePicksKept` | None: only the view reads such a press |
 | Open `apply` on picks | `drivePreviewFollows` | `--drive-picks` |
@@ -287,7 +287,7 @@ under the first edit goes back to that scene.
 So a press on the help, the menu or a message keeps the picks.
 
 **An act that picks nothing leaves the menu of the picks as it was**, up or down, and where it
-stands. That holds for a `hide` or a `remove` in the list. The menu then says what its own `hide`
+stands. That holds for a `hide` or a `delete` in the list. The menu then says what its own `hide`
 would do now. It goes with the last pick, and with a build, and its picker goes with an operand.
 
 A pick that is hidden stays a pick, and wears no marker, comet or name, because nothing stands
@@ -1054,7 +1054,7 @@ anchor at 23.5 µs and the loaded pick at 7.4 ms, each over its bound. That is l
 | Check | Bound | Runner | Delegates | Fault |
 |-------|-------|--------|-----------|-------|
 | Still frame, median | 2.1 ms | | 0.7 to 1.4 | |
-| Still frame, slowest tenth | 3.2 ms | | 1.0 to 2.1 | |
+| Still frame, nine in ten | 3.2 ms | | 1.0 to 2.1 | |
 | Moving frame, median | 3 ms | | 1.3 to 2.0 | |
 | Hover pick | 2.6 ms | 0.1 | 0.2 to 1.7 | 7.1 |
 | Anchor lookup | 15 µs | 5.0 | 3.0 to 10.0 | 280 |
@@ -2655,8 +2655,10 @@ geometries, labels, inks, visibility, liveness, birth stamps, creation ordinals,
 anchor overrides and radii. A handle addresses each object, and `addObject` assigns it once, and
 nothing moves it after. Free handles thread onto an intrusive singly-linked free list, so an add and
 a remove are both O(1). The next add takes the handle freed last. `OBJECTS_MAX` is 5040 and
-`LABEL_MAX` is 40, and a build can set both. A constant that no build sets takes no `{.define.}`,
-because each setting is one more build that nobody tests.
+`LABEL_MAX` is 40, and a build can set both.
+
+A constant that no build sets takes no `{.define.}`, because each setting is one more build that
+nobody tests. The decimal places of the suites keep theirs, since Article IV.5 asks for it.
 
 So **a handle number stays valid until its object is removed**. Rejected: a shift-on-delete array,
 where a removal renumbers every cross-frame index that a caller holds.
@@ -2769,7 +2771,7 @@ blocks sit inside the frame arenas, and `BYTES_MEMORY_TOTAL` counts them there.
 **The undo timeline is the largest reservation that the binary makes.** A `Scene` at 5040 handles is
 1.15 MiB as a C struct, which `sizeof` reports as 1,204,616 bytes on the release compiler. A `Step`
 is a `Scene` beside a `Camera` of twelve floats, eight of them the motor, and `CAPACITY_HISTORY` is
-32 of them. They reserve 36.8 MiB, which is 38,549,528 bytes, against 6.2 MiB for both mesh sets.
+32 of them. They reserve 36.8 MiB, which is 38,549,528 bytes, against 3.1 MiB for both mesh sets.
 
 In Chromium 153 the same timeline holds 80.0 MiB of the JS heap, in 1.5 million of its 2.2 million
 objects. The depth stays at 32, because an edit costs nothing for each step (Undo/redo), so what
@@ -2982,7 +2984,7 @@ puts them. Rejected: a grid on `z = 0`, which read as a floor in a scene that ha
 
 **The last 20 picked planes are ruled, and no earlier one.** `framing.LATTICES_MAX` follows from the
 store of ribbons and the lines of one lattice, with the axes after them. Without it, `select all`
-over 25 planes overflows the store from just under 320 units, where a lattice has most lines. That
+over 22 planes overflows the store from just under 320 units, where a lattice has most lines. That
 ends the window, and stops the page. The bound counts planes and not lines, because the lines
 change with the distance, and grids would come and go as the camera moves. The last ones are ruled
 so that a new pick always shows its grid.
@@ -3831,6 +3833,7 @@ of a selected plane would draw depth-tested behind the fill that it highlights.
 exports. So a build that sets it sets each store too. An overflow is a `doAssert` at draw time,
 which is a dead page. A frame emits each object once, a picked one after the others. It also emits
 the staged object and the one that a drag would build, so `OBJECTS_DRAWN_MAX` is `OBJECTS_MAX` + 2.
+An assertion of the window holds that in each frame, and `driveClassifiedOnce` on the page.
 
 | Cap | Value | Binding case |
 |---|---|---|
