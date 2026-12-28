@@ -576,6 +576,9 @@ type  #  Define options of command line, and state of each scripted drive.
     are_lists_open: array[2, bool]  ## Tell whether list stood open after each of two presses.
     names_tabbed: array[2, string]
       ## Name control that Tab reached, at once and after click on what is no control.
+    counts_huge: array[2, int]
+      ## Count fields of number that took one past what scene holds, and those left with camera that
+      ##     stands somewhere.
 
   ActList = enum  ## Define acts that `--drive-list` takes, one for each step of its script.
     DragBar,  ## Drag bar of list to share of its height.
@@ -3789,7 +3792,12 @@ proc saidApart(tree: string): seq[string] =
   for id in tree.strays: result.add &"stray {id}"
 
 
-proc driveSpeech(drive: var SpeechDrive; window: Window; panel: Panel; count_drawn: int) =
+const TEXT_HUGE_DRIVEN = "1e300"
+  ## Write this into each field of number: double holds it, and not its square.
+
+proc driveSpeech(
+  drive: var SpeechDrive; window: Window; panel: Panel; camera: Camera; count_drawn: int
+) =
   ## Take place of screen reader for `--drive-speech`: read tree, and ask by it.
   ##   Library writes each tree out, and answers no system here. So run needs no reader, and holds
   ##       neither its bus nor thread that real one asks on.
@@ -3875,7 +3883,18 @@ proc driveSpeech(drive: var SpeechDrive; window: Window; panel: Panel; count_dra
     for node in nodes:
       if node.id == tree.idFocused and step > 11: drive.names_tabbed[ord(step == 16)] = node.name
     if step < 16: drive.ask(apply, gui.Ask.Focus)
-  else: discard
+    # Edit form stands open, so view section adds its own fields of number to that one's.
+    else: drive.ask(nodes.named($words(NameHeadView)), gui.Ask.Press)
+  of 12, 14, 15: discard
+  else:
+    # Write huge number into each field in turn, and read camera one step later.
+    let fields = nodes.filterIt(it.role == "SpinButton")
+    if step - 18 in 0..<fields.len:
+      let eye = camera.eyeWorld
+      if (eye.x + eye.y + eye.z).classify notin {fcNan, fcInf, fcNegInf}: inc drive.counts_huge[1]
+    if step - 17 in 0..<fields.len:
+      drive.ask(fields[step-17], gui.Ask.Write, TEXT_HUGE_DRIVEN)
+      inc drive.counts_huge[0]
 
 
 const PIXELS_ROUNDED_SCROLL = 0.5
@@ -5033,6 +5052,13 @@ proc verdictDriven(
           drive.names_tabbed[1] == drive.names_tabbed[0],
       &"reached `{drive.names_tabbed[0]}`, then `{drive.names_tabbed[1]}`",
     )
+    report(
+      "each field of number takes huge one, and the camera stands somewhere, as on the page",
+      drive.counts_huge[0] > 2 * (ord(Basis.high) + 1) and
+          drive.counts_huge[1] == drive.counts_huge[0],
+      &"{TEXT_HUGE_DRIVEN} into {drive.counts_huge[0]} fields, camera stands after " &
+        &"{drive.counts_huge[1]}",
+    )
   if options.is_diagnostics_driven:
     # Check stages are measured while section is open, and never else (Article VII.3).
     report(
@@ -5541,7 +5567,7 @@ proc runInteractive(
       driveFields(fields_drive, panel, scene, camera, count_drawn, now)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_turn_driven: driveTurn(turn_drive, window, camera, count_drawn)
-    if options.is_speech_driven: driveSpeech(speech_drive, window, panel, count_drawn)
+    if options.is_speech_driven: driveSpeech(speech_drive, window, panel, camera, count_drawn)
     if options.is_touch_driven:
       driveTouch(touch_drive, window, panel, scene, camera, interaction, count_drawn, now)
     if options.is_diagnostics_driven:
