@@ -380,7 +380,7 @@ suite "Internal: Refusal":
   test "a film that was never begun, or that ended, stops the program and names the call":
     withFolder folder:
       proc refuse() =
-        ## Use film that has no file, before `initFilm` and after `finish`.
+        ## Offer frame to film that has no file, before `initFilm` and after `finish`.
         var film: Film
         for _ in 1..2:
           for count in [0, 1]:

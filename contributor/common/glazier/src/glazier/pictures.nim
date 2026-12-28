@@ -25,9 +25,9 @@ const PIXELS_PIECE = 1024
   ## Bound pixels whose alpha is taken out at once, so piece stays on stack.
 
 
-func countPerPixel(P: typedesc[uint8 | uint32]): int =
+func countPerPixel(element: typedesc[uint8 | uint32]): int =
   ## Count elements that one pixel takes: three bytes, or one number.
-  when P is uint8: BYTES_PIXEL else: 1
+  when element is uint8: BYTES_PIXEL else: 1
 
 
 func toLights(pixel: uint32): array[BYTES_PIXEL, uint8] =
