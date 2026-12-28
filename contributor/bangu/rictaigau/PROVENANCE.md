@@ -702,6 +702,8 @@ ni'o **le linji poi le prenu cu catlu ke'a cu stali ca ro nu cuxna pa se jarco t
   .i ri du le linji pe le korbi va'o lo nu no da cu se cuxna .a lo nu le korbi cu zvati le se cuxna
   .i ri du le pamoi linji poi mulno lo ka se viska va'o lo nu no korbi .e no se cuxna cu se viska
       Verified by `browser/suite_editor.nim`.
+  .i la'e di'u cu mintu ba lo nu le prenu cu samcu'a lo bartu be le se ciska
+      Verified by `browser/suite_editor.nim`.
   .i le papri cu tcidu le stuzi be le linji pu lo nu le se jarco cu galfi le ni clani be ro linji
       to `redrawn` toi
   .i pa linji poi le linji pe le gapru be le papri .a le dizlo korbi cu mipri ke'a na se viska
@@ -828,6 +830,18 @@ ni'o **le papri cu jarco le se ciska .e pa linji be le gapru po'o to `#1561` toi
       Verified by `browser/suite_shell.nim`.
   .i le linji cu kandi ca lo nu le prenu cu ciska
   .i pa nu le pevycpu cu muvdu cu xruti le linji Verified by `browser/suite_shell.nim`.
+  .i le ni clani be le linji cu stali va'o ro ni ganra be le papri .e lo nu le mlana cu kalri
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo da'i ri cenba gi'e muvdu le se ciska
+  .i pa javni cu srana le linji pe pa cmalu papri .e le linji poi jibni le mlana to
+      `@container bar` toi
+  .i ro namcu be lo srera cu mulno Verified by `browser/suite_editor.nim`.
+  .i va'o lo nu ro valsi na banzu kei le namcu po'o cu se jarco
+  .i ku'i lo samtci poi tcidu le papri fi le voksa cu tcidu le mulno jufra
+  .i le notci cu cnita le linji gi'e se ki'u bo vimcu no canlu
+      Verified by `browser/suite_editor.nim`.
+  .i le se jdima cu du lo nu ri gapru pa pagbu be le se ciska ze'a `2.4 s`
+  .i pa fonxa poi ganra `320 px` cu banzu ci lerfu be lo re namcu va'o lo nu le mlana cu kalri po'o
   .i le se jdima cu du lo nu ro mupli cu zvati re nu danre
 
 ni'o **le samtci cu ralte ro se ciska be le prenu ne'i `localStorage` to `#1561` toi**
@@ -1073,6 +1087,8 @@ ni'o **le pamoi pixra ba pa nu cuxna pa se jarco cu jarco ro pagbu poi se viska 
       ciska to `flowed` toi
   .i ki'u bo ro pagbu poi mintu le selci'a be ri cu cenba le ni clani ca pa pixra
   .i pa pagbu poi se viska gi'e ba'o denpa cu se pixra ca le mintu gunka to `viewFilled` toi
+      Verified by `browser/suite_editor.nim`.
+  .i la'e di'u cu srana pa pagbu poi le samtci na pu cusku lo du'u ke'a jibni ji'a
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu le sumji be le temci be ro gunka cu zenba
   .i mu'a le nu mipri le linji cu gunka ze'a `240–272 ms` gi'e pu gunka ze'a `106–108 ms`
