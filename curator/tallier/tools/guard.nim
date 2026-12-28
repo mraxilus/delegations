@@ -3,6 +3,7 @@
 ##   `--flags:"<flags>"` names flags of build, beside those of `FLAGS_GUARD`.
 ##   `--chromium:<path>` counts program in page of that browser instead (`guards_page.nim`).
 ##     `--page:<path>` names built page that it runs in; without it, document is blank.
+##     `--script:<path>` names script that runs before each other of page.
 ##     Flags then stand beside `FLAGS_DEFAULT`, since rest of `FLAGS_GUARD` is for C.
 ##   Exit: 0 written, 1 failed command, 2 usage error.
 ##
@@ -19,12 +20,13 @@ import ../src/tallier/[guards, guards_page, inspections]
 
 
 const  #  Name options of command, and tell how to call it.
-  USAGE = "Usage: nim r tools/guard.nim [--flags:\"<flags>\"] [--chromium:<path> [--page:<path>]]" &
-      " <program.nim> <baseline.nim>\n"
+  USAGE = "Usage: nim r tools/guard.nim [--flags:\"<flags>\"] " &
+      "[--chromium:<path> [--page:<path>] [--script:<path>]] <program.nim> <baseline.nim>\n"
     ## Hold text of usage error.
   OPTION_FLAGS = "--flags:"  ## Open argument that names flags of build.
   OPTION_CHROMIUM = "--chromium:"  ## Open argument that names browser.
   OPTION_PAGE = "--page:"  ## Open argument that names page.
+  OPTION_SCRIPT = "--script:"  ## Open argument that names script that runs before those of page.
 
 
 proc main(): int =
@@ -35,13 +37,14 @@ proc main(): int =
     host = Host()  # Window has size of its default.
     is_bare = false  # Says that option names nothing, as empty variable of shell leaves it.
   for argument in commandLineParams():
-    if argument in [OPTION_CHROMIUM, OPTION_PAGE]: is_bare = true
+    if argument in [OPTION_CHROMIUM, OPTION_PAGE, OPTION_SCRIPT]: is_bare = true
     elif argument.startsWith(OPTION_FLAGS): flags.add " " & argument[OPTION_FLAGS.len..^1]
     elif argument.startsWith(OPTION_CHROMIUM): host.chromium = argument[OPTION_CHROMIUM.len..^1]
     elif argument.startsWith(OPTION_PAGE): host.page = argument[OPTION_PAGE.len..^1]
+    elif argument.startsWith(OPTION_SCRIPT): host.script = argument[OPTION_SCRIPT.len..^1]
     else: paths.add argument
   if is_bare or paths.len != 2 or paths[0].startsWith("-") or paths[0] == paths[1] or
-      (host.page.len > 0 and host.chromium.len == 0):
+      (host.page.len + host.script.len > 0 and host.chromium.len == 0):
     stderr.write USAGE
     return 2
 

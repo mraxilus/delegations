@@ -204,6 +204,10 @@ type  #  Define browser, what one call did in it, and talk with it.
   Host* = object  ## Define browser that counts, and page that it opens.
     chromium*: string  ## Locate binary of browser.
     page*: string  ## Locate built page, or give its address; empty one opens blank document.
+    script*: string
+      ## Locate script that runs before each other of page, as one that fills its storage.
+      ##   It counts no call and no word, since it stands for what machine gives page elsewhere.
+      ##   Baseline names its file, and empty one runs none.
     width* = 1280  ## Give width of small laptop, and page of phone wants baseline of its own.
     height* = 800
     seconds* = 120
@@ -241,6 +245,7 @@ type  #  Define browser, what one call did in it, and talk with it.
     held: string  ## Hold bytes that came past last whole message.
     number: int  ## Hold number of last command.
     page: string  ## Name target that holds page, and with it its outermost frame.
+    scripts: seq[string]  ## Hold text of each script that runs before those of page.
     session: string  ## Name talk with page, empty until it stands.
     events: Deque[JsonNode]  ## Hold events that came while answer was awaited.
     requests: Table[string, Request]  ## Hold each file that page waits for.
@@ -480,6 +485,10 @@ proc openPage(client: var Client, host: Host): RunPage =
   result.engine = "V8 " & version["jsVersion"].getStr & " " & FLAGS_ENGINE
   result.browser = version["product"].getStr & " " & $host.width & "x" & $host.height
   for argument in host.arguments: result.browser.add " " & argument
+  client.scripts = @[SCRIPT_CLOCK]
+  if host.script.len > 0:
+    client.scripts.add readFile(host.script)
+    result.browser.add " " & host.script.extractFilename
   client.session = client.ask(
     "Target.attachToTarget", %*{"targetId": client.page, "flatten": true})["sessionId"].getStr
   for domain in ["Inspector", "Page", "Runtime", "Debugger", "Profiler", "Performance",
@@ -491,7 +500,8 @@ proc openPage(client: var Client, host: Host): RunPage =
     %*{
       "width": host.width, "height": host.height, "deviceScaleFactor": 1, "mobile": false}
   )
-  discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{"source": SCRIPT_CLOCK})
+  for script in client.scripts:
+    discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{"source": script})
   discard client.ask("Profiler.startPreciseCoverage", %*{"callCount": true, "detailed": true})
 
   # Open page, and let it finish all that it does with no time passing.
@@ -529,14 +539,14 @@ proc readMetrics(client: var Client): Metrics =
 proc readCall(client: var Client, is_page_alone: bool): CallPage =
   ## Read what engine counted since last read, and set its counts back to 0.
   ##   Engine gives words no name, so text of each script is read once, for places of its words.
-  ##   Script of clock counts nowhere, since page has it from tallier alone.
+  ##   Script that runs before those of page counts nowhere, since page has it from tallier alone.
   ##     Each page inside page has one too, so its text tells it apart.
   result.is_page_alone = is_page_alone
   for script in client.ask("Profiler.takePreciseCoverage")["result"]:
     let id = script["scriptId"].getStr
     if id notin client.places:
       let text = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"].getStr
-      client.places[id] = if text == SCRIPT_CLOCK: @[] else: text.placesWords
+      client.places[id] = if text in client.scripts: @[] else: text.placesWords
     if client.places[id].len == 0: continue
     if is_page_alone and script["url"].getStr == URL_PROBES: continue
     var stretches: seq[Stretch]
