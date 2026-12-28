@@ -1134,7 +1134,8 @@ on a line of text that leaves its box or the window, and on text that spills ove
 Data carries `translate="no"`, and a report carries `data-report`, so the look skips them. Cost: the
 look sees only what a test reaches, so a text of any other state passes unread.
 
-The suite fails for each of these breaks of the page, made one at a time by hand on 2026-12-25:
+The suite fails for each of these breaks of the page, made one at a time by hand on 2026-12-25 and
+2026-12-28:
 
 - a literal in the shell, in an attribute or in a row of the menu, and a control added to the front;
 - a card that stays stale, that opens or takes the focus at the wrong time, or that is no sheet on a
@@ -1154,6 +1155,11 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a panel that covers the card, a gismu or the name, or that no key leaves;
 - a trial of sizes that writes to storage, that goes on unseen, or that runs twice;
 - a trial that tries one size alone, that reads no index, or that a person can meet;
+- a trial that shows no slowest run, or that does not say which run a time is;
+- a line of a field that stands under another field, that comes late or not to view, or that stays
+  once the field is right;
+- a field that is wrong with no mark, and an empty text that goes to the server;
+- an act that reads the kept index again, or that writes it twice;
 - a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
