@@ -3167,7 +3167,8 @@ func checkSignoffWindow*(
   message, branch: string;
   earlier, subjects: openArray[string];
   before: openArray[seq[string]] = [];
-  terms: openArray[string] = [],
+  terms: openArray[string] = [];
+  landed: openArray[int] = [],
 ): seq[Finding] =
   ## Report sign-off that drops or shrinks group of last sign-off that passed.
   ##   Group of pull request counts whatever Architect wrote since (`D3 a` of #895).
@@ -3181,11 +3182,13 @@ func checkSignoffWindow*(
   ##   Replay of those verdicts over each window finds base, and no field of harness is read.
   ##   Merge shows in first-parent subject of `main` that koch hands in, at no cost to shared
   ##       allowance.
+  ##     Part of group lands through merge of other pull request, whose number that subject holds.
+  ##       So `landed` lists each one whose head `main` holds (`pullsLanded`).
   ##   Close shows on GitHub alone, so its group shows `closed` once, then drops.
   ##   Cost: verdict of block alone is replayed.
   ##     So sign-off found only for bare number or reference serves as base, as its rows stand
   ##         whole.
-  let merged = subjects.numbersMerged
+  let merged = subjects.numbersMerged & @landed
   var
     base = ""
     window_base = -1  # Window base sits in, counted from oldest; this one is `before.len`.
@@ -4760,7 +4763,8 @@ func reasonStop*(
   if untested.len > 0:
     parts.add "Test order of merges that this message gives (/triage), as line below says. Reply " &
       "with one line that gives what run printed, and no diff. That line withdraws each merge " &
-      "that conflicts:\n" & untested.mapIt(it.toLine).join("\n")
+      "that conflicts, and each one that other merge holds:\n" &
+      untested.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -5661,6 +5665,9 @@ func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
   ##   Last run that covers merges decides, as earlier one can stand on older heads.
   ##     Run covers them where they open its order, as what comes later changes none of them.
   ##     Head that it left out counts as no part of its order, unless message gives it.
+  ##   Merge that other merge of message holds is finding, since that other one lands both.
+  ##     So related pull requests reach Architect as one merge (row 67 of #1525).
+  ##     Cost: related ones that no branch joins go unread, since nothing names their subject.
   ##   Merge that conflicts is finding.
   ##     Coordinator gives it only once those before it merged (COORDINATOR.md, Give what waits).
   ##     Sign-off of other role passes where it says so of each one (`isConflictNamed`).
@@ -5677,6 +5684,19 @@ func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
       order = turn.orders[k]
       counted = order.tested.filterIt(it in order.merging or it in merges)
     if counted.len < merges.len or counted[0 ..< merges.len] != merges: continue
+    let held = order.held.filterIt(it.part in merges and it.whole in merges)
+    if held.len > 0:
+      let wholes = held.mapIt("#" & $it.whole).deduplicate.join(" and ")
+      return @[finding(
+        "",
+        0,
+        Check.MergeHeld,
+        "Message gives no merge of pull request that other merge of it holds (GUIDE.md, " &
+          "Related work as one merge); got `" &
+          held.mapIt("#" & $it.part & " by #" & $it.whole).join(", ") & "`.",
+        help = "give " & wholes & " alone, or, where subjects differ, hold " & wholes &
+          " back until other one merged",
+      )]
     var conflicting = merges.filterIt(it notin order.merging)
     if not is_coordinator: conflicting.keepItIf(not message.isConflictNamed(it))
     if conflicting.len == 0: return
@@ -6063,11 +6083,24 @@ func isSignoffEarlier*(turn: Turn): bool =
   turn.signoffs_earlier.len > 0 or turn.signoffs_before.len > 0
 
 
+func pullsDropped*(turn: Turn; subjects: openArray[string]): seq[int] =
+  ## List each pull request whose group earlier sign-off gives and message does not, where no
+  ##     subject of `main` names its merge.
+  ##   Koch asks origin whether `main` holds head of each one (`pullsLanded`).
+  let merged = subjects.numbersMerged & turn.text.groupsSignoff.filterIt(it.number.isSome)
+    .mapIt(it.number.get)
+  for signoff in turn.signoffs_before.concat & turn.signoffs_earlier:
+    for group in signoff.groupsSignoff:
+      if group.number.isNone or group.number.get in merged or group.number.get in result: continue
+      result.add group.number.get
+
+
 func findingsStop(
   turn: Turn;
   branch: string;
   kinds, subjects, terms: openArray[string];
-  bodies, roles: openArray[string],
+  bodies, roles: openArray[string];
+  landed: openArray[int],
 ): tuple[unclosed, owed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
@@ -6102,7 +6135,7 @@ func findingsStop(
   result.logged.add checkWorking(turn.text, turn.subagents, kinds)
   if turn.isSignoffEarlier and turn.text.isSignoff and not is_coordinator:
     result.logged.add checkSignoffWindow(
-      turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
+      turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms, landed
     )
   if is_coordinator:
     result.logged.add checkSignoffCoordinator(turn.text)
@@ -6127,7 +6160,8 @@ proc verdictStop*(
   is_reply: bool;
   unread_whole: openArray[Finding] = [];
   unchecked: openArray[Finding] = [];
-  roles: openArray[string] = [],
+  roles: openArray[string] = [];
+  landed: openArray[int] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -6145,7 +6179,8 @@ proc verdictStop*(
       subjects,
       terms,
       if is_coordinator: turn.calls.bodiesPosted else: @[],
-      roles
+      roles,
+      landed
     )
   if path.len > 0:
     try: logFindings(path, logged, at)
