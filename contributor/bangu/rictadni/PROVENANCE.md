@@ -810,6 +810,26 @@ holds asks once.
 Verified in Chromium by `browser/suite_page.nim`, which reads the focus and these attributes after
 each act. No run with a screen reader checked this.
 
+**Each field says what is wrong with it in one form, under that field.** A line in red stands under
+it, a red line underlines it, and it carries `aria-invalid`. The three fields of the front are the
+name, the tags and the text. The line speaks of what the field holds, so it goes once the person
+changes that. It comes into view, since the act that fails can stand far under the field. The status
+beside the button tells of asks alone.
+
+A field with no text posts nothing, with the runtime and without it. Cost: a person who corrects one
+of several refused words loses the reasons at the first key. The card keeps the first one.
+
+Rejected, each tried on the page in a window of a phone:
+
+- **All reasons in one place, over the fields.** Each then needs the name of its field, and a person
+  reads one place and corrects another.
+- **The reason inside the field, in place of its hint.** It runs into the words that the person
+  typed, so it serves an empty field alone.
+
+The field of the menu stays apart. There, each word says how it reads, right or wrong, in the list
+that `find` reports (II.10). Verified in Chromium by `browser/suite_page.nim`, which reads the form
+of each field alone, and of two that are wrong at once.
+
 **Each field of words takes 500 characters.** The time to read one word grows with the square of
 its length. One word took 119 ms at 500 letters, and 1,188 ms at 2,000. Measured by hand in Chromium
 158, on a Linux machine of four cores, 2026-12-24. Cost: the browser cuts a longer paste, and gives
@@ -992,40 +1012,48 @@ reaches each control. On a small window, the panel stands at the top. Cost: ther
 the panel fill the window, so a person closes one to reach the text.
 
 **`Try sizes` shows how each work grows.** It runs the routines of the acts three times at each
-size, and shows the middle time. The index holds 10, 100, 1,000 and 10,000 things, and the text 1,
-4, 16 and 64 KiB. The trial draws into elements outside the window. It gives the page back between
-two runs, so a person goes on meanwhile, and it stops once the panel is hidden.
+size. A cell shows the slowest run, and the middle one under it (VII.13). The index holds 10, 100,
+1,000 and 10,000 things, and the text 1, 4, 16 and 64 KiB. The trial draws into elements outside the
+window. It gives the page back between two runs, so a person goes on meanwhile, and it stops once
+the panel is hidden. The whole trial takes about 6 s, and 7.1 s at most over 15 loads.
 
-These are the figures of the panel at `1e7ca673`, in ms. Each is the middle of 15 loads, with the
-least and the most beside the largest size. Measured by hand in Chromium 158 on a Linux machine of
-four cores, 2026-12-27:
+Three runs are the fewest whose middle one is neither the slowest nor the fastest. Two other forms
+of the cell were tried on the page. Both times side by side wrap in the panel, which is 320 px wide.
+A row of its own for the middle time makes the table longer, and it parts the two times.
+
+The rows of acts show the last act of each kind alone, since its parts say what took the time. Cost:
+a slow act goes from the panel once another one of its kind follows.
+
+These are the figures of the panel at `f60cc3f3`, in ms, over 15 loads. A cell gives the slowest of
+all 45 runs, then the median of the middle ones. Measured by hand in Chromium 158 on a Linux machine
+of four cores, 2026-12-28:
 
 | Work | 10 things | 100 | 1,000 | 10,000 |
 | --- | ---: | ---: | ---: | ---: |
-| read the index at load | 1.4 | 5.5 | 42 | 495 (413 to 573) |
-| tag a thing | 3.2 | 3.4 | 21 | 258 (202 to 287) |
-| open the menu, which lists each thing | 1.9 | 7.6 | 74 | 806 (645 to 963) |
-| find by one gismu | 1.9 | 2.7 | 13 | 145 (120 to 186) |
+| read the index at load | 4.1, 0.8 | 9.6, 3.7 | 58, 32 | 410, 322 |
+| tag a thing | 3.3, 1.9 | 4.5, 2.8 | 32, 17 | 248, 156 |
+| open the menu, which lists each thing | 2.4, 1.0 | 15, 5.6 | 100, 53 | 688, 572 |
+| find by one gismu | 5.1, 1.3 | 3.2, 2.1 | 20, 8.5 | 187, 103 |
 
 | Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
 | --- | ---: | ---: | ---: | ---: |
-| write the prompt | 1.1 | 0.7 | 1.1 | 4.8 (4.1 to 6.7) |
-| read the answer and draw it | 3.2 | 3.2 | 3.1 | 6.3 (3.7 to 14.6) |
+| write the prompt | 1.4, 0.9 | 1.4, 0.6 | 2.7, 0.9 | 11, 4.0 |
+| read the answer and draw it | 3.4, 2.4 | 3.9, 2.2 | 5.7, 2.3 | 8.7, 3.8 |
 
-So the index sets the cost of the page, and the text sets almost none. Each work stays under 100 ms
-up to 1,000 things. At 10,000 things, the menu takes about 0.8 s and the load about 0.5 s. The page
+So the index sets the cost of the page, and the text sets almost none. Up to 1,000 things, each run
+took 100 ms or less. At 10,000 things, the menu took up to 0.7 s and the load up to 0.4 s. The page
 lists each thing all the same, because a person who tests the tagger holds far fewer. Expected, and
 no count of real use shows it.
 
 The speed of the load comes from the flat list that the parser reads NIF into. The page of
 `730fcb63`, with its pin at `288213ec`, reads a tree of nodes. There, the load of 10,000 things took
-880 ms (810 to 1,089), with the two pages in turn. The pin moves `tallier` too, which takes these
-figures. Without it, under node, the read of 5,000 things took 255 ms and 256 ms with the tree. With
+880 ms (810 to 1,089), against 495 ms (413 to 573) at `1e7ca673`. The two pages took turns,
+2026-12-27. The pin moves `tallier` too, which takes these figures. Without it, under node, the read of 5,000 things took 255 ms and 256 ms with the tree. With
 the flat list, it took 129 ms and 136 ms.
 
 Each other work took as long on both pages, within its spread, but for the prompt of 1 KiB. That one
-takes about 0.4 ms or about 1.2 ms. A page of 2026-12-25 gives either one, and this page gives the
-larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two days
+takes about 0.4 ms or about 1.2 ms. A page of 2026-12-25 gives either one, and that of `1e7ca673`
+gives the larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two days
 later. So compare only pages that took turns.
 
 **The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
@@ -1036,13 +1064,25 @@ same machine, 2026-12-25.
 
 **The storage is read as an index only where its text is new to the page.** The page must not write
 over text that it cannot read, so each write looks at the text there first. A text that the page
-read or wrote last needs no second read. With that read, a tag typed took 60 ms at 1,000 things
-against 14 ms, and 591 ms at 10,000 against 102 ms.
+read or wrote last needs no second read. These are the times of one tag typed, in ms, from its key to
+the frame that shows it. The page of `f60cc3f3` took turns with a build of it that reads the index
+before each write:
 
-Each figure is the median of 15 tags, by hand on the same machine, 2026-12-25, on the builds of
-`f5394b69` and `4d5b46d4`. The machine was faster that day than for the table above. The suite holds
-the law itself, with a text that another page puts there between two acts. No check counts the
-reads.
+| Things | Page | Slowest | Median |
+| ---: | --- | ---: | ---: |
+| 1,000 | as it is | 48 | 21 |
+| 1,000 | reads each time | 98 | 52 |
+| 10,000 | as it is | 229 | 146 |
+| 10,000 | reads each time | 565 | 474 |
+
+Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
+Measured by hand in Chromium 158 on the same machine, 2026-12-28. The first tag of a load is mostly
+the slowest. At 1,000 things, the browser then takes about 16 ms more
+for the first card, and the code of `tagger` about 5 ms more.
+
+`browser/suite_page.nim` counts what each act asks of the kept index. No act reads it but the first
+one after another page wrote it, and no act writes it twice. Verified by hand, 2026-12-28: the build
+that reads each time fails that count. Cost: the count sees no other work of an act.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
@@ -1157,6 +1197,10 @@ script of the page shows them. The status follows the exit code, so a refused ru
 "no gismu".
 
 The shell keeps the empty box of text and one `</main>`, since the server writes into both.
+
+**The page is the home page of the project, since the project has no other one (#2008).** So its tab
+takes the name of the project, and `README.md` lists it in a table of pages. Verified by
+`suites/test_words.nim`, which holds the title.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
@@ -1538,6 +1582,11 @@ each takes the same form in both builds.
 A placeholder test skips for the suite of suggestions, whose worked examples import sockets, so it
 compiles to no JavaScript. The test that gives commands to a shell skips there too, since the native
 run holds it whole. Cost: each of these suites compiles twice.
+
+**The count of samples of a law comes from its rarest case.** A law over random cases takes enough
+samples that each kind of case that it needs comes up. A floor beside that count names the kind,
+and how often it came at the seed. The rarest one came 12 times, against a floor of 8. Unmeasured:
+which fault a smaller count would miss.
 
 **Laws of form and split over the words of the lujvo list stand in the suites of the parser.** They
 read the installed `lujvo.txt`, which holds each word of the committed list, and skip by name where
