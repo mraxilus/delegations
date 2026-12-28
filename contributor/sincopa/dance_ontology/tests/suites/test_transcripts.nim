@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, strutils, unittest]
+import std/[options, random, sequtils, strutils, unittest]
 
 import ../../boards/gathering except Reading
 import ../../capture/transcripts
@@ -83,7 +83,7 @@ suite "Internal: Transcripts":
     let
       (recording, boards) = rng.recorded
       opened = recording.toSession.bytes.readSession
-      nought = float(recording.arrivals[0].at)
+      nought = float(recording.arrivals.mapIt(it.at).min)  # They stand band by band.
     check opened.fault == Fault.None
     check opened.session.len == 4
     for band, board in boards:
