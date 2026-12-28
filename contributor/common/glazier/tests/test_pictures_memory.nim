@@ -16,7 +16,7 @@ import std/[options, os, oserrors, tempfiles, unittest]
 import ../src/glazier
 
 
-const STATUS_MEMORY = -4.cint  ## Spell answer of zlib that finds no memory, i.e. `Z_MEM_ERROR`.
+const STATUS_MEMORY = cint(-4)  ## Spell answer of zlib that finds no memory, i.e. `Z_MEM_ERROR`.
 
 proc deflateInit(
   stream: pointer; level: cint; version: cstring; size: cint

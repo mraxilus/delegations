@@ -1,6 +1,6 @@
 ## Hold writer of pictures to Portable Network Graphics Specification, Third Edition.
 ##   Suites are named after its chapters, and each check cites its section.
-##   Reader below takes file apart by that text, and shares only `uncompress` of zlib with writer.
+##   Reader below takes file apart by that text, and shares only zlib with writer.
 ##     Checksum is worked out bit by bit, as 5.5 states it, where writer asks zlib.
 ##   Not covered: write that disk refuses later than close, as after loss of power.
 
@@ -12,12 +12,12 @@ import ../../src/glazier
 
 
 {.passL: "-lz".}
-proc uncompress(into: ptr uint8; room: ptr culong; packed: ptr uint8; count: culong): cint
-  {.header: "<zlib.h>", importc.}
-  ## Unpack whole stream of zlib, and give 0 where it ends well (10.1).
+proc uncompress2(into: ptr uint8; room: ptr culong; packed: ptr uint8; count: ptr culong): cint
+  {.importc, header: "<zlib.h>".}
+  ## Unpack whole stream of zlib, give 0 where it ends well, and count bytes that it took (10.1).
 
 proc compress(into: ptr uint8; room: ptr culong; bytes: ptr uint8; count: culong): cint
-  {.header: "<zlib.h>", importc.}
+  {.importc, header: "<zlib.h>".}
   ## Pack bytes in one call at level that zlib takes by itself, and give 0 where they fit.
 
 
@@ -35,7 +35,8 @@ type  #  Define what file is taken apart into.
 
 const  #  Fix samples.
   SAMPLES = 300  ## Count random pictures; each is written four ways and read back.
-  SIDE_MOST = 40  ## Bound sides of random pictures.
+  SIDE_DRAWN = 40  ## Bound sides of random pictures.
+  SIDE_MOST = 1_431_655_765  ## Bound sides that writer takes: row past it holds 2^32 bytes or more.
   SIGNATURE = @[0x89'u8, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
   BYTES_CHUNK_MOST = 32768  ## Bound data of one chunk, as header of writer says.
   TURNS_KEPT = 8  ## Count pictures written in row; zlib takes about 268,000 bytes for each.
@@ -87,10 +88,10 @@ proc readPicture(path: string): Picture =
   # Unpack rows, and take filter off each.
   let stride = 3 * result.width + 1
   result.rows = newSeq[uint8](stride * result.height)
-  var room = culong(result.rows.len)
-  doAssert uncompress(
-    addr result.rows[0], addr room, addr result.packed[0], culong(result.packed.len)
-  ) == 0  # 10.1
+  var (room, count) = (culong(result.rows.len), culong(result.packed.len))
+  let status = uncompress2(addr result.rows[0], addr room, addr result.packed[0], addr count)
+  doAssert status == 0  # 10.1
+  doAssert int(count) == result.packed.len  # 11.2.3: no byte trails stream.
   doAssert int(room) == result.rows.len  # 7.2
   for y in 0..<result.height:
     doAssert result.rows[y*stride] == 0  # 9.2, type 0: each byte stands as it is.
@@ -143,7 +144,7 @@ when defined(linux):
     ## Define what C library says of its memory.
     uordblks, hblkhd: csize_t
 
-  proc mallinfo2(): Usage {.header: "<malloc.h>", importc.}
+  proc mallinfo2(): Usage {.importc, header: "<malloc.h>".}
     ## Read what C library has in use, in blocks of its own and in blocks of system.
 
   proc bytesInUse(): int =
@@ -151,9 +152,12 @@ when defined(linux):
     let usage = mallinfo2()
     int(usage.uordblks) + int(usage.hblkhd)
 
+  proc filesOpen(): int = toSeq(walkDir("/proc/self/fd")).len
+    ## Count files that program holds open.
+
   let  #  Name bound on size of file, and signal that system sends past it.
-    RLIMIT_FSIZE {.header: "<sys/resource.h>", importc.}: cint
-    SIGXFSZ {.header: "<signal.h>", importc.}: cint
+    RLIMIT_FSIZE {.importc, header: "<sys/resource.h>".}: cint
+    SIGXFSZ {.importc, header: "<signal.h>".}: cint
 
   var LIMIT_BEFORE: RLimit  ## Hold bound of run; mutable, for handler of signal.
 
@@ -195,7 +199,7 @@ suite "7 Encoding the PNG image as a PNG datastream":
       let path = folder / "picture.png"
       for _ in 1..SAMPLES:
         let
-          (width, height) = (rand(1..SIDE_MOST), rand(1..SIDE_MOST))
+          (width, height) = (rand(1..SIDE_DRAWN), rand(1..SIDE_DRAWN))
           pixels = Look(rand(ord(Look.high))).sample(width, height)
         check writePng(path, width, pixels).isNone
         let
@@ -223,23 +227,6 @@ suite "7 Encoding the PNG image as a PNG datastream":
 
 
 
-suite "10 Compression":
-  test "10.1 rows pack as well in pieces as in one call of zlib":
-    withFolder folder:
-      let path = folder / "picture.png"
-      for look in Look:
-        check writePng(path, 300, look.sample(300, 200)).isNone
-        let picture = path.readPicture
-        var
-          whole = newSeq[uint8](2 * picture.rows.len)
-          room = culong(whole.len)
-        check compress(
-          addr whole[0], addr room, addr picture.rows[0], culong(picture.rows.len)
-        ) == 0
-        check picture.packed.len <= int(room) + int(room) div 100  # 10.1
-
-
-
 suite "11 Chunk specifications":
   test "11.2.1 the header names the size and the form":
     withFolder folder:
@@ -264,6 +251,23 @@ suite "11 Chunk specifications":
 
 
 
+suite "Internal: Packing":
+  test "rows pack as well in pieces as in one call of zlib":
+    withFolder folder:
+      let path = folder / "picture.png"
+      for look in Look:
+        check writePng(path, 300, look.sample(300, 200)).isNone
+        let picture = path.readPicture
+        var
+          whole = newSeq[uint8](2 * picture.rows.len)
+          room = culong(whole.len)
+        check compress(
+          addr whole[0], addr room, addr picture.rows[0], culong(picture.rows.len)
+        ) == 0
+        check picture.packed.len <= int(room) + int(room) div 100
+
+
+
 suite "Internal: Memory":
   test "a writer gives back what it took, from a whole file and from a refused one":
     when not defined(linux): skip()  # Count of bytes in use is that of glibc.
@@ -272,24 +276,31 @@ suite "Internal: Memory":
         let
           path = folder / "picture.png"
           pixels = Look.Noise.sample(150, 100)
-        for path_tried in [path, "/dev/full"]:
+        for path_tried in [path, "/dev/full", folder / "none" / "picture.png"]:
           discard writePng(path_tried, 150, pixels)
-          let bytes_before = bytesInUse()
+          let (bytes_before, files_before) = (bytesInUse(), filesOpen())
           for _ in 1..TURNS_KEPT: discard writePng(path_tried, 150, pixels)
           check bytesInUse() - bytes_before < BYTES_KEPT_MOST
+          check filesOpen() == files_before
 
 
 
 suite "Internal: Refusal":
+  test "a call that drops the outcome does not build":
+    # Statement after call makes it one whose value nobody takes, rather than value of block.
+    check compiles(block: (discard writePng("picture.png", 1, [Rgb()]); echo 1))
+    check not compiles(block: (writePng("picture.png", 1, [Rgb()]); echo 1))
+
+
   test "a disk that is full is named, however small the picture is":
-    # Window's own writer passed each flat picture up to 1,024 pixels to side for whole:
-    #   its file is smaller than buffer of C library, whose last write nobody read.
+    # Writer that `pga_visualiser` had passed flat picture of 700 pixels to side for whole:
+    #   its file fits buffer of C library, whose last write nobody read.
     when not defined(linux): skip()  # Only Linux has device that is always full.
     else:
       for look in Look:
-        for side in [1, 8, 64, 256, 1024]:
+        for side in [1, 8, 64, 256, 700, 1024]:
           let failure = writePng("/dev/full", side, look.sample(side, side))
-          check failure.isSome and osErrorMsg(failure.get) == "No space left on device"
+          check failure == some(OSErrorCode(ENOSPC))
 
 
   test "a file that the system cuts at any byte is no whole file":
@@ -305,7 +316,7 @@ suite "Internal: Refusal":
           for _ in 1..CUTS: cuts.add rand(0 ..< whole)
           for cut in cuts:
             bounded(cut, is_lifted = false):
-              check writePng(path, 150, pixels).isSome
+              check writePng(path, 150, pixels) == some(OSErrorCode(EFBIG))
             check path.getFileSize <= cut
           bounded(whole, is_lifted = false):
             check writePng(path, 150, pixels).isNone
@@ -320,14 +331,16 @@ suite "Internal: Refusal":
           let pixels = look.sample(150, 100)
           for cut in [0, 1, 8, 100]:
             bounded(cut, is_lifted = true):
-              check writePng(path, 150, pixels).isSome
+              check writePng(path, 150, pixels) == some(OSErrorCode(EFBIG))
 
 
   test "a path that cannot be written is named, and nothing is made":
-    withFolder folder:
-      let absent = writePng(folder / "none" / "picture.png", 1, [Rgb()])
-      check absent.isSome and not dirExists(folder / "none")
-      check writePng(folder, 1, [Rgb()]).isSome
+    when not defined(linux): skip()  # Numbers of errors are those of Linux here.
+    else:
+      withFolder folder:
+        check writePng(folder / "none" / "picture.png", 1, [Rgb()]) == some(OSErrorCode(ENOENT))
+        check not dirExists(folder / "none")
+        check writePng(folder, 1, [Rgb()]) == some(OSErrorCode(EISDIR))
 
 
   test "pixels that make no whole rows stop the program":
@@ -336,6 +349,12 @@ suite "Internal: Refusal":
       for width in [-1, 0, 2, 4]:
         expect AssertionDefect: discard writePng(path, width, Look.Flat.sample(3, 1))
       expect AssertionDefect: discard writePng(path, 1, newSeq[Rgb]())
+
+      # Name more pixels than any stand there: writer refuses them before it reads one.
+      var pixel: Rgb
+      let pixels = cast[ptr UncheckedArray[Rgb]](addr pixel)
+      for width in [1, SIDE_MOST + 1]:
+        expect AssertionDefect: discard writePng(path, width, pixels.toOpenArray(0, SIDE_MOST))
       check not fileExists(path)
 
 
