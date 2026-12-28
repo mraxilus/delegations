@@ -34,14 +34,19 @@ type Walk = object  #  Define hand that films, and what it and other sources kno
   spots: seq[array[Part, Sighting]]
 
 
+func toReading(at: Vector): Reading[3] =
+  ## Say place as window of all sources gives it.
+  Reading[3](trust: toTrust(0.05), value: [float32(at.x), float32(at.y), float32(at.z)])
+
+
 func toRow(places: array[Part, Vector]): Row[Part, 3] =
-  ## Say places as window of all sources gives them.
-  for part, at in places:
-    result[part] = some(Reading[3](
-      trust: toTrust(0.05), value: [float32(at.x), float32(at.y), float32(at.z)]))
+  ## Say each place so.
+  for part, at in places: result[part] = some(at.toReading)
 
 
-func walked(rng: var Rand; body, spot, strays: float; is_even = false): Walk =
+func walked(
+  rng: var Rand; body, spot, strays: float; is_even = false; step = STEP; roll = 0.0
+): Walk =
   ## Walk round couple, and miss bodies and spots by so much; share of spots strays anywhere.
   ##   Even walk goes straight past couple, and never turns phone.
   var shape: array[Part, Vector]
@@ -50,7 +55,7 @@ func walked(rng: var Rand; body, spot, strays: float; is_even = false): Walk =
   let (begins, pace, sways) = (rng.rand(TAU), rng.rand(0.2..0.5), rng.rand(1.0..2.5))
   for i in 0..<MOMENTS:
     let
-      t = STEP * float(i)
+      t = step * float(i)
       round = begins + 0.9 * sin(pace * t)
       side = pace * (t - 4.0)
       camera =
@@ -59,7 +64,7 @@ func walked(rng: var Rand; body, spot, strays: float; is_even = false): Walk =
           initCamera(
             (3.2 * cos(round), 3.2 * sin(round), 1.5 + 0.1 * sin(t)),
             (0.3 * sin(0.8 * t), 0.2, 1.0 + 0.05 * sin(sways * t)), OPENING, ASPECT)
-            .rolled(0.05 * sin(sways * t))
+            .rolled(roll + 0.05 * sin(sways * t))
     var
       truth, guess: array[Part, Vector]
       spots: array[Part, Sighting]
@@ -99,7 +104,7 @@ suite "Internal: Paths":
         walk = rng.walked(body = 0.0, spot = 0.0, strays = 0.0, is_even = true)
         path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, STEP)
       require path.isSome and path.get.cameras.len == MOMENTS
-      check path.get.fits > 0.99
+      check path.get.fit > 0.99
       let off = path.get.cameras.off(walk)
       checkpoint $(off.place[^1], off.turn[^1])
       check off.place[^1] < 1e-3 and off.turn[^1] < 0.02
@@ -107,17 +112,35 @@ suite "Internal: Paths":
         check camera.focal == walk.cameras[0].focal and camera.aspect == ASPECT
 
 
-  test "hand that shakes is smoothed by little, where bodies and picture are exact":
+  test "hand that shakes is smoothed by little at each pace of film, where all else is exact":
     var rng = initRand(2506)
-    for _ in 0..<WALKS:
-      let
-        walk = rng.walked(body = 0.0, spot = 0.0, strays = 0.0)
-        path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, STEP)
-      require path.isSome
-      let off = path.get.cameras.off(walk)
-      checkpoint $(off.place[MOMENTS div 2], off.place[^1], off.turn[MOMENTS div 2], off.turn[^1])
-      check off.place[MOMENTS div 2] < 0.002 and off.place[^1] < 0.04
-      check off.turn[MOMENTS div 2] < 0.03 and off.turn[^1] < 0.4
+    # Fast film shows less of walk in as many moments, and slow one bends more between two.
+    for (step, looseness) in [(STEP, 1.0), (1.0 / 30.0, 2.5), (0.2, 3.0)]:
+      for _ in 0..<WALKS:
+        let
+          walk = rng.walked(body = 0.0, spot = 0.0, strays = 0.0, step = step)
+          path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, step)
+        require path.isSome
+        let off = path.get.cameras.off(walk)
+        checkpoint $(step, off.place[MOMENTS div 2], off.place[^1], off.turn[^1])
+        check off.place[MOMENTS div 2] < 0.002 * looseness and off.place[^1] < 0.04 * looseness
+        check off.turn[MOMENTS div 2] < 0.03 * looseness and off.turn[^1] < 0.4 * looseness
+
+
+  test "smoothing takes noise of reader out by as much time, whatever pace film has":
+    var
+      rng = initRand(2512)
+      offs: array[2, seq[float]]
+    for i, step in [STEP, STEP / 4.0]:
+      for _ in 0..<WALKS:
+        let
+          walk = rng.walked(body = 0.0, spot = 4.0 * MISS_SPOT, strays = 0.0, step = step)
+          path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, step)
+        require path.isSome
+        offs[i].add path.get.cameras.off(walk).place[MOMENTS div 2]
+      sort offs[i]
+    checkpoint $offs
+    check offs[1][WALKS div 2] < 0.9 * offs[0][WALKS div 2]  # Four times as many looks help.
 
 
   test "camera that walks and shakes is found, though bodies are guesses and some spots stray":
@@ -131,6 +154,99 @@ suite "Internal: Paths":
       checkpoint $(off.place[MOMENTS div 2], off.place[^1], off.turn[MOMENTS div 2], off.turn[^1])
       check off.place[MOMENTS div 2] < 0.095 and off.place[^1] < 0.24
       check off.turn[MOMENTS div 2] < 1.25 and off.turn[^1] < 3.5
+
+
+  test "phone on its side is found, and wrong zoom still sends sights past their parts":
+    var rng = initRand(2513)
+    for roll in [-0.5 * PI, 0.5 * PI]:
+      for _ in 0..<WALKS:
+        let
+          walk = rng.walked(MISS_BODY, MISS_SPOT, strays = 0.15, roll = roll)
+          focal = walk.cameras[0].focal
+          path = walk.spots.pathed(walk.places, focal, ASPECT, STEP)
+        require path.isSome
+        let off = path.get.cameras.off(walk)
+        checkpoint $(roll, off.place[^1], off.turn[^1])
+        check off.place[^1] < 0.3 and off.turn[^1] < 4.5
+        for zoom in [2.0 / 3.0, 1.5]:
+          let other = walk.spots.pathed(walk.places, focal * zoom, ASPECT, STEP)
+          require other.isSome
+          checkpoint $(zoom, path.get.fit, other.get.fit)
+          check other.get.fit > path.get.fit - 0.05
+
+
+  test "film of ten moments is enough, and part that no source placed is passed over":
+    var rng = initRand(2514)
+    for _ in 0..<WALKS:
+      var walk = rng.walked(MISS_BODY, MISS_SPOT, strays = 0.0)
+      for places in walk.places.mitems:
+        for place in places.mitems:
+          if rng.rand(1.0) < 0.2: place = none(Reading[3])
+      let path = walk.spots[0..<MOMENTS_FIRST]
+        .pathed(walk.places[0..<MOMENTS_FIRST], walk.cameras[0].focal, ASPECT, STEP)
+      require path.isSome
+      for i, camera in path.get.cameras:
+        checkpoint $(i, distance(camera.at, walk.cameras[i].at))
+        check distance(camera.at, walk.cameras[i].at) < 0.35
+
+
+  test "fit falls as more spots stray, and path of film that half fits is still given":
+    for seed in 0..<WALKS:
+      var last = 1.0
+      for strays in [0.0, 0.2, 0.4]:
+        var rng = initRand(2520 + seed)
+        let
+          walk = rng.walked(MISS_BODY, MISS_SPOT, strays)
+          path = walk.spots.pathed(walk.places, walk.cameras[0].focal, ASPECT, STEP)
+        require path.isSome
+        checkpoint $(seed, strays, path.get.fit)
+        check path.get.fit < last - 0.05
+        last = path.get.fit
+      check last in 0.4..0.65
+
+
+  test "reader that takes each dancer for other one is found out, and path is same":
+    var
+      rng = initRand(2515)
+      others: array[Part, Part]
+    for part in Part: others[part] = Part((ord(part) + 12) mod 24)
+
+    # Draw couple whose one dancer stands as other does from far side, but for so many metres.
+    for unlike in [0.0, 0.15, 0.6]:
+      for _ in 0..<WALKS:
+        var
+          walk = rng.walked(body = 0.0, spot = 0.0, strays = 0.0)
+          aside: array[Part, Vector]
+        for at in aside.mitems:
+          at = (rng.rand(-1.0..1.0), rng.rand(-1.0..1.0), rng.rand(-0.5..0.5)) * unlike
+        for i in 0..<MOMENTS:
+          for part in Part.A..Part.L:
+            let at = walk.truths[i][part]
+            for (which, place) in [
+              (part, at), (others[part], (-at.x, -at.y, at.z) + aside[part]),
+            ]:
+              walk.places[i][which] = some(place.toReading)
+              let seen = walk.cameras[i].seen(place)
+              walk.spots[i][which] =
+                if seen.isNone: Sighting()
+                else: Sighting(across: seen.get.across, chance: 0.9, down: seen.get.down)
+        var swapped = walk.spots
+        for i, spots in swapped.mpairs:
+          for part in Part: spots[others[part]] = walk.spots[i][part]
+        let
+          focal = walk.cameras[0].focal
+          path = walk.spots.pathed(walk.places, focal, ASPECT, STEP)
+          fooled = swapped.pathed(walk.places, focal, ASPECT, STEP)
+          named = walk.spots.pathed(walk.places, others, focal, ASPECT, STEP)
+          found = swapped.pathed(walk.places, others, focal, ASPECT, STEP)
+        checkpoint $(unlike, path.isSome, fooled.isSome, named.isSome, found.isSome)
+        check path.isSome
+        # Couple that looks same from both sides tells nobody which naming holds.
+        check fooled.isSome == (unlike < 0.3)
+        check named.isSome == (unlike > 0.0) and found.isSome == (unlike > 0.0)
+        if named.isNone or found.isNone: continue
+        check not named.get.is_swapped and found.get.is_swapped
+        check named.get.cameras == path.get.cameras and found.get.cameras == path.get.cameras
 
 
   test "moments that show nobody, or two parts elsewhere, are bridged by ones beside them":
@@ -151,6 +267,9 @@ suite "Internal: Paths":
           turn = radToDeg(float(angleBetween(path.get.cameras[i].ahead, walk.cameras[i].ahead)))
         checkpoint $(i, place, turn)
         check place < 0.35 and turn < 8.0
+      for i, fit in path.get.fits:
+        checkpoint $(i, fit)
+        check (if i in 40..<48 and i notin 42..<45: fit == 0.0 else: i in 42..<45 or fit > 0.4)
 
 
   test "spots that reader itself doubts count for little, though they agree and are most":
@@ -262,4 +381,10 @@ suite "Internal: Paths":
       Sighting(chance: NaN), Sighting(chance: -0.1),
     ]:
       walk.spots[30][Part.B] = wrong
+      expect AssertionDefect: discard walk.spots.pathed(walk.places, focal, ASPECT, STEP)
+    walk = rng.walked(MISS_BODY, MISS_SPOT, strays = 0.0)
+    for wrong in [NaN, Inf, -Inf]:
+      walk.places[30][Part.B] = some(Reading[3](
+        trust: toTrust(0.05), value: [0'f32, float32(wrong), 1'f32]))
+      walk.spots[30][Part.B] = Sighting(chance: 0.9)
       expect AssertionDefect: discard walk.spots.pathed(walk.places, focal, ASPECT, STEP)
