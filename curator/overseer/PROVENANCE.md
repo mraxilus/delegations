@@ -2871,8 +2871,13 @@ where nothing holds it (#1949).
   that a check holds each project to its speed (#1949). `curator/wayfarer` stands on a list of its
   own, since it is a text and nobody runs its example. Rejected: a finding for each project whose
   waits a check cannot see, since only its delegate knows what somebody waits for.
-- Cost: the finding asks for a file. A file with no probe fails `check-costs`, since Guard refuses a
-  program with no mark. A file that leaves a wait out passes. Verified by `suites/test_layout.nim`.
+- Verified by `suites/test_layout.nim`, which also holds that list to one project.
+- Cost: the finding asks for a file. A file with no mark fails `check-costs`, as `test_guards.nim`
+  of tallier and `suites/test_costs.nim` hold. A file that leaves a wait out passes, and so does one
+  whose probe does no work. Reading holds both.
+- Cost: a count sees the work of the program alone. So a longer wait on another program, on the
+  network or on a disk moves no count. A probe that slept 5 ms and one that slept 1500 ms gave the
+  same counts, 2026-12-28.
 - Rejected: a line on that file in the steps for a new project of `CONTRIBUTOR.md`. It moves the
   stamp of each project, and the finding says as much at the first `koch check`.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
