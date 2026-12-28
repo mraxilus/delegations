@@ -775,6 +775,10 @@ and `toExplanation`. It shows a report of a verb as given, with each span betwee
 code. Where a word that the person gave holds a backtick, the report shows as it is, since the spans
 then mean nothing.
 
+The page has no standard input. So it gives `run` none for a word that a person types, and `-` is
+refused there as each other word that is no tag. Verified by `suites/test_commands.nim`, and in
+Chromium by `browser/suite_page.nim`.
+
 Verified in Chromium by `browser/suite_page.nim`. After each act, it compares the tags and the index
 kept with what `run` gives for the same words. It compares each list of things, and each report, in
 the same way.
@@ -814,7 +818,8 @@ each act. No run with a screen reader checked this.
 it, a red line underlines it, and it carries `aria-invalid`. The three fields of the front are the
 name, the tags and the text. The line speaks of what the field holds, so it goes once the person
 changes that. It comes into view, since the act that fails can stand far under the field. The status
-beside the button tells of asks alone.
+beside the button tells of asks alone. The field names its line by `aria-errormessage`, for a person
+who comes back to it.
 
 A field with no text posts nothing, with the runtime and without it. Cost: a person who corrects one
 of several refused words loses the reasons at the first key. The card keeps the first one.
@@ -1082,12 +1087,16 @@ These are the times of one tag typed, in ms, from its key to the frame that show
 
 Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
 Measured by hand in Chromium 158 on the same machine, 2026-12-28. The first tag of a load is mostly
-the slowest. At 1,000 things, the browser then takes about 16 ms more
-for the first card, and the code of `tagger` about 5 ms more.
+the slowest. At 1,000 things, the browser then takes about 16 ms more for the first card, and the
+code of `tagger` about 5 ms more.
 
-`browser/suite_page.nim` counts what each act asks of the kept index. No act reads it but the first
-one after another page wrote it, and no act writes it twice. Verified by hand, 2026-12-28: the build
-that reads each time fails that count. Cost: the count sees no other work of an act.
+`browser/suite_page.nim` counts what an act asks of the kept index. An act that changes the index
+reads the text there once and writes it once. The first one after another page wrote also parses
+that text, once. An act that changes nothing asks for none of these.
+
+The count covers each act that tags a thing, drops a tag, reads a word, or finds or opens a thing.
+Verified by hand, 2026-12-28: the build that parses it each time fails the count. Cost: the count
+leaves out the load of the page, the event of another page, and all other work of an act.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
@@ -1156,10 +1165,10 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a trial of sizes that writes to storage, that goes on unseen, or that runs twice;
 - a trial that tries one size alone, that reads no index, or that a person can meet;
 - a trial that shows no slowest run, or that does not say which run a time is;
-- a line of a field that stands under another field, that comes late or not to view, or that stays
-  once the field is right;
+- a line of a field that stands under another field, that does not come to view, that says its
+  reason twice, or that stays once the field is right;
 - a field that is wrong with no mark, and an empty text that goes to the server;
-- an act that reads the kept index again, or that writes it twice;
+- an act of those that the suite counts that reads, parses or writes the kept index once more;
 - a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
