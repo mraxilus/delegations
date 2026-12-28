@@ -17,7 +17,11 @@ type Bands = {
   run: (seconds: number) => void;
   choose: (band: number | null) => void;
   part: (band: number, isGone: boolean) => void;
+  hold: (band: number, isHeld: boolean) => void;
+  fail: (band: number | null) => void;
+  locks: () => number;
   limbs: number[];
+  linked: boolean[];
 };
 
 declare global {
@@ -30,8 +34,9 @@ const PAGE = 'build/recorder/recorder.html';
 /** Script that puts stand-ins where page looks for Bluetooth. */
 const STAND_INS = 'build/recorder/stand_ins.js';
 
-/** Place of saved file, and seconds that it holds; copied in `tools/build.nim`. */
+/** Places of saved files, and seconds that each holds; copied in `tools/build.nim`. */
 const [RECORDED, SECONDS] = ['build/recorder/drive.bands', 45];
+const [RECORDED_SHORT, SECONDS_SHORT] = ['build/recorder/drive_short.bands', 20];
 
 /** Band that goes out of reach, and moments of recording at which it goes and comes back. */
 const [GONE, GOES, COMES] = [2, 20, 25];
@@ -70,9 +75,37 @@ async function connect(page: Page, place: number, band: number | null): Promise<
 }
 
 
-/** Read limb that each band was told. */
-async function limbs(page: Page): Promise<string> {
-  return await page.evaluate(() => window.bands.limbs.join());
+/** Wait until bands were told these limbs, since each is told by write that takes time. */
+async function told(page: Page, expected: string): Promise<void> {
+  await page.waitForFunction((expected) => window.bands.limbs.join() === expected, expected,
+    { timeout: 5000 }).catch(async () => {
+    check(false, `bands are told limbs ${expected}`,
+      await page.evaluate(() => window.bands.limbs.join()));
+  });
+}
+
+
+/** Wait until part of card says what law asks. */
+async function says(page: Page, id: string, law: RegExp): Promise<void> {
+  await page.waitForFunction(({ id, law }) =>
+    new RegExp(law).test(document.getElementById(id)?.textContent ?? ''),
+  { id, law: law.source }, { timeout: 5000 }).catch(async () => {
+    check(false, `\`${id}\` says ${law.source}`, await page.textContent(`#${id}`));
+  });
+}
+
+
+/** Say whether page lets browser close it, by event that browser sends before that. */
+async function closes(page: Page): Promise<boolean> {
+  return page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+}
+
+
+/** Do what ends recording, and keep file of it; give its name. */
+async function saved(page: Page, act: () => Promise<void>, path: string): Promise<string> {
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), act()]);
+  await download.saveAs(path);
+  return download.suggestedFilename();
 }
 
 
@@ -105,12 +138,38 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   const twice = await page.innerText('#card-1-state');
   check(none !== twice && none !== '' && twice !== '', 'each refusal has words of its own', twice);
 
-  // Link each band, and tell it limb of its card.
+  // Let band go that breaks off as it is linked, wherever its card is, so it can come again.
+  await page.evaluate(() => { window.bands.hold(1, true); });
+  await connect(page, 1, 1);
+  await stands(page, 1, 'Joining');
+  await page.selectOption('#card-0-move', '1');
+  await page.evaluate(() => { window.bands.fail(1); window.bands.hold(1, false); });
+  await stands(page, 0, 'Empty');
+  await stands(page, 1, 'Linked');
+  const linked = await page.evaluate(() => window.bands.linked.join());
+  check(linked === 'true,false,false,false', 'band that failed is let go, and other stays', linked);
+  await page.selectOption('#card-1-move', '0');
+  await page.evaluate(() => { window.bands.fail(null); });
+
+  // Link each band, and tell it limb of its card. One breaks off just as it is told.
   for (const place of PLACES.slice(1)) {
-    await connect(page, place, place);
+    if (place === GONE) {
+      await connect(page, place, place);
+      await stands(page, place, 'Linked');
+      await page.evaluate((band) => {
+        window.bands.part(band, true);
+        window.bands.part(band, false);
+      }, GONE);
+    } else await connect(page, place, place);
     await stands(page, place, 'Linked');
   }
-  check(await limbs(page) === '1,2,3,4', 'each band is told limb of its card', await limbs(page));
+  await told(page, '1,2,3,4');
+  await run(page, 6);
+  for (const place of PLACES) {
+    await says(page, `card-${place}-readings`, /^(19|20|21)\d readings a second$/);
+    await says(page, `card-${place}-lost`, /^nothing lost$/);
+    await says(page, `card-${place}-behind`, /^up to date$/);
+  }
 
   // Record while one band goes out of reach and comes back.
   await page.click('#start');
@@ -120,22 +179,58 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   await run(page, COMES - GOES);
   await page.evaluate((band) => { window.bands.part(band, false); }, GONE);
   await stands(page, GONE, 'Linked');
-  await run(page, SECONDS - COMES);
+  await run(page, 1);
+  await says(page, `card-${GONE}-behind`, /^\d+\.\d s behind$/);
+  await run(page, SECONDS - COMES - 1);
+  await says(page, `card-${GONE}-behind`, /^up to date$/);
   check(await page.isDisabled('#wearing') && await page.isDisabled('#card-0-move') &&
     await page.isDisabled('#card-0-remove'), 'no band moves while it records', 'enabled');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#start')]);
-  await download.saveAs(RECORDED);
-  const name = download.suggestedFilename();
+  check(await page.evaluate(() => window.bands.locks()) === 1, 'screen stays on', 'none');
+  check(await closes(page) === false, 'browser asks before it closes page that records', 'closes');
+  const name = await saved(page, async () => { await page.click('#start'); }, RECORDED);
   check(/^dance \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.bands$/.test(name), 'file has its moment', name);
-  const [again] = await Promise.all([page.waitForEvent('download'), page.click('#again')]);
-  const copy = readFileSync(await again.path());
-  check(copy.equals(readFileSync(RECORDED)), 'saving again saves same bytes', copy.length);
+  const copy = await saved(page, async () => { await page.click('#again'); }, `${RECORDED}.copy`);
+  check(copy === name && readFileSync(`${RECORDED}.copy`).equals(readFileSync(RECORDED)),
+    'saving again saves same bytes', copy);
+  await page.waitForFunction(() => window.bands.locks() === 0);
+  check(await closes(page), 'page that saved its recording closes', 'asks');
 
-  // Move bands to other limbs.
-  await page.selectOption('#wearing', '1');
-  check(await limbs(page) === '1,2,5,6', 'choice moves each band', await limbs(page));
+  // Record anew, and stop while one band is away: page waits until that has told all.
+  await page.click('#start');
+  await run(page, 4);
+  await page.evaluate((band) => { window.bands.part(band, true); }, GONE);
+  await run(page, 4);
+  await page.click('#start');
+  await page.waitForSelector('html[data-recorder="Waiting"]');
+  await run(page, 1);
+  await saved(page, async () => {
+    await page.evaluate((band) => { window.bands.part(band, false); }, GONE);
+    await stands(page, GONE, 'Linked');
+    await run(page, SECONDS_SHORT - 9);
+  }, RECORDED_SHORT);
+  await page.waitForSelector('html[data-recorder="Idle"]');
+
+  // Save without band that never comes back, where person asks for that.
+  await page.click('#start');
+  await run(page, 1);
+  await page.evaluate((band) => { window.bands.part(band, true); }, GONE);
+  await page.click('#start');
+  await page.waitForSelector('html[data-recorder="Waiting"]');
+  await saved(page, async () => { await page.click('#start'); }, `${RECORDED}.copy`);
+  await page.evaluate((band) => { window.bands.part(band, false); }, GONE);
+  await stands(page, GONE, 'Linked');
+
+  // Move bands to other limbs, faster than each can be told.
+  await page.evaluate(() => {
+    for (const [id, value] of [['wearing', '1'], ['card-2-move', '3']]) {
+      const select = document.getElementById(id!) as HTMLSelectElement;
+      select.value = value!;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  await told(page, '1,2,6,5');
   await page.selectOption('#card-0-move', '3');
-  check(await limbs(page) === '6,2,5,1', 'two bands swap their limbs', await limbs(page));
+  await told(page, '6,2,1,5');
 
   // Draw nothing while nothing comes, and something once it does.
   const drawn = async (seconds: number): Promise<number> => {
@@ -169,6 +264,12 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
     }, LONGER);
     check(over <= 0, `longer words stay on page ${width} wide`, over);
   }
+
+  // Take band off its card, which lets it go.
+  await page.click('#card-0-remove');
+  await stands(page, 0, 'Empty');
+  const kept = await page.evaluate(() => window.bands.linked.filter(Boolean).length);
+  check(kept === PLACES.length - 1, 'band that is taken off is let go', kept);
 
   check(errors.length === 0, 'page raises nothing', errors.join('; '));
   await page.close();

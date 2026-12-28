@@ -200,10 +200,9 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ## Locate what collector read on each page and on control page, for `koch drive` to resolve.
   DIRECTORY_RECORDER = BUILD / "recorder"
     ## Name directory of recorder: page, bands that stand in for drive, and what drive saved.
-  PATH_RECORDED = DIRECTORY_RECORDER / "drive.bands"
-    ## Locate recording that page saved under drive, for `tools/heard.nim` to hold.
-    ##   Copied in `tools/drive/recorder.ts`, with seconds that it lets go by.
-  SECONDS_RECORDED = 45  ## Let drive record so many seconds of stand-ins.
+  RECORDINGS = [("drive.bands", 45), ("drive_short.bands", 20)]
+    ## List recordings that page saved under drive, each with its seconds, for `tools/heard.nim`.
+    ##   Copied in `tools/drive/recorder.ts`. In each of them, one band lost its link once.
   PAGE_UNBUNDLED = BUILD / "app" / "index.html"
     ## Locate Explorer before `bundle` folds its script in. Not driven: it loads `app.js` beside it,
     ##     which hosted copy has not, and `app/artifact.html` is same page as published.
@@ -606,7 +605,8 @@ proc drive() =
     @[ENTRY_HARNESS, PATH_WRITTEN] & paths,
     failure = PATH_HARNESS & ":0: Render of pages failed, as harness printed above",
   )
-  compileRun(["tools/heard.nim", PATH_RECORDED, $SECONDS_RECORDED])
+  for (file, seconds) in RECORDINGS:
+    compileRun(["tools/heard.nim", DIRECTORY_RECORDER / file, $seconds, "1"])
   if found_control:
     echo "Wrote ", PATH_WRITTEN, " from ", paths.len - 1, " pages and control page."
   else:
