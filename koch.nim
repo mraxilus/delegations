@@ -16,8 +16,8 @@
 ##   Verb of one project is that project's own, in its `tools/build.nim`.
 ##     Koch names verb and selects projects carrying it, and holds none of what it does.
 ##     `check-types` runs project's `types`, `drive` its `drive`, `head` its `head`, and
-##         `list-packages` its `system`.
-##     Koch learns which projects carry `drive`, `head` and `system` by reading that driver's own
+##         `list-packages` its `system`, and with `--windows` its `system-windows` too.
+##     Koch learns which projects carry `drive`, `head` and those two by reading that driver's own
 ##         dispatch.
 ##     Koch learns which carry `types` by node manifest beside its lock.
 ##     Koch never learns them from list.
@@ -30,6 +30,7 @@
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
 ##     So `drive` is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
+##     Program for Windows reaches CI so too, through `--windows`, and `check` never runs it.
 ##   `check-package` runs on driver's compiler, whatever project pins (`package.nim`).
 ##   Verb taking projects reads first of these that applies:
 ##     Named one.
