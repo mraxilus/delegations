@@ -39,19 +39,35 @@ suite "Internal: Band":
     check "PIN_POWER {.importcpp: \"P1_8\", nodecl.}: Pin" in readFile("boards" / "xiao.nim")
 
 
-  test "loop goes after radio, before band calls out and before chip is asked":
-    # With equal rank, radio of first real board stayed silent once chip was asked each millisecond.
-    let
-      program = readFile("boards" / "band.nim")
-      start = program.find("proc setup()")
-      steps = ["beginRadio()", "  stepBack()", "  callOut()", "THREAD_CHIP.start"]
-    check "importcpp: \"osThreadSetPriority(osThreadGetId(), osPriorityBelowNormal)\"" in program
-    var last = start
-    for step in steps:
-      let at = program.find(step, last)
-      checkpoint step
-      require at > last
-      last = at
+  test "loop goes before radio and rests after each pass, and gives way where pass lasts":
+    # Thread of radio waits without rest. Behind it, loop of first real board stood still for up to
+    #   187 ms, and band froze. Beside it, with equal rank, loop never let radio in.
+    let program = readFile("boards" / "band.nim")
+    func isInOrder(text: string; steps: openArray[string]): bool =
+      ## Say whether text holds each step, one after other.
+      var last = -1
+      for step in steps:
+        let at = text.find(step, last + 1)
+        if at <= last: return false
+        last = at
+      true
+    func body(program, name: string): string =
+      ## Cut routine out of program.
+      let start = program.find("\nproc " & name)
+      if start < 0: "" else: program[start ..< max(start, program.find("\n\n\n", start + 1))]
+    check program.body("setup()").isInOrder([
+      "beginRadio()", "callOut()", "THREAD_LOOP.rank BEFORE_RADIO", "THREAD_CHIP.start"])
+    check program.isInOrder(["BEFORE_RADIO {.importcpp: \"osPriorityAboveNormal\"",
+      "BEHIND_RADIO {.importcpp: \"osPriorityBelowNormal\""])
+    check program.body("watchLoop()").isInOrder([
+      "lasts > MS_FROZEN", "startAnew()", "lasts > MS_USUAL", "THREAD_LOOP.rank BEHIND_RADIO"])
+    check program.body("fetchReadings()").isInOrder([
+      "while true:", "FLAGS_CHIP.wait", "watchLoop()"])
+    check program[program.find("\nproc loop()")..^1].isInOrder([
+      "MS_PASS = max(millis(), 1)", "serve()", "MS_PASS = 0", "THREAD_LOOP.rank BEFORE_RADIO",
+      "rest MS_REST"])
+    check program.body("give(").isInOrder(["PACKETS_HELD + 1 < PACKETS_MOST", "PACKETS_BAND.write"])
+    check program.count("PACKETS_BAND.write") == 1  # Library waits for ever where radio is full.
 
 
   test "band waits for its phone as long as somebody told it, and new one does not":
