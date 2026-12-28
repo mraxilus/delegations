@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[jsffi, options, strformat, strutils]
+import std/[jsffi, options, sequtils, strformat, strutils]
 
 import ../../src/contrast
 import ./[acts, report]
@@ -27,6 +27,8 @@ const  #  Name what person has to read, beside words, and floors of what page sh
   SELECTOR_SWATCHES = ".keys dt"  ## Select names of curves, each with line in its colour before it.
   SELECTOR_CONTROLS = "#faults input, #turn"
     ## Select radios of faults and slider, whose fill browser draws; label shows radio of picture.
+  SELECTOR_BETWEEN = ".found span + span"  ## Select counts with mark of style sheet before them.
+  FAULT_BETWEEN = "Rebuilt"  ## Name fault under which one stage has two counts in one line.
   WORKS = ["Attractor", "Julia", "Lace"]  ## Hold pictures, each of which has colours of its own.
   TEXTS_LEAST = 60  ## Count texts below which check did not read page.
   CURVES = 2
@@ -132,3 +134,14 @@ proc checkContrast*() =
       checkTexts()
       checkFigures()
       discard byId("log").click()
+
+
+proc checkContrastBetween*() =
+  ## Hold contrast of mark that style sheet puts between two counts of one stage.
+  ##   Page counts only while it plays, so paused page has no such mark.
+  pick("fault", FAULT_BETWEEN)
+  stepPanel()
+  expectThat all(SELECTOR_BETWEEN).anyIt(it.isShown), "stage shows two counts, with mark between"
+  checkTexts()
+  pick("fault", "Lean")
+  stepPanel()

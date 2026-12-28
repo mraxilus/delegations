@@ -851,6 +851,7 @@ proc runSuite(mode: string) =
     checkHearing()
     checkBoxes(is_false = false)
     checkContrast()
+    checkContrastBetween()
     ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
   of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return

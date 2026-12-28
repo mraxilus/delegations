@@ -62,7 +62,8 @@ const  #  Locate terminal program, and write what findings of few arguments say.
     ("-h", "--help"),  # Letters that open name stand for it.
     ("help", "--help"),
     ("texts", "--work:texts"),  # Word with no dash is value first.
-    ("--work:xyze", ""),  # Three letters differ.
+    ("--work:lxe", ""),  # Two letters differ, which is over half of three.
+    ("--work:attrxyzor", ""),  # Three letters differ, which is one too many in any name.
     ("--work:lace,julia", ""),
     ("--colour", ""),
   ]
