@@ -393,19 +393,26 @@ quit(readFile("exit.txt").strip.parseInt)
     let
       nimble = "version = \"0.1.0\"\n"
       clone = "--path:\"dependencies/other/" & DIRECTORY_KNOLLER & "/src\"\n"
+      clone_teacher = clone.replace(DIRECTORY_KNOLLER, DIRECTORY_TEACHER)
       tree = @[
         entry(DIRECTORY_ALPHA & "/alpha.nimble", nimble),
         entry(DIRECTORY_ALPHA & "/nim.cfg", "--path:\"src\"\n" & clone),  # clone of other package
+        entry(DIRECTORY_DRIVER & "/overseer.nimble", nimble),
+        entry(DIRECTORY_DRIVER & "/tools/build.nim.cfg", clone),  # beside main module
         entry(DIRECTORY_IMPORTING & "/tests/probes.nim",
             "import ../../../" & DIRECTORY_KNOLLER & "/src/knoller\n"),
         entry(DIRECTORY_IMPORTING & "/importing.nimble", nimble),
         entry(DIRECTORY_KNOLLER & "/knoller.nimble", nimble),
         entry(DIRECTORY_KNOLLER & "/nim.cfg", clone),  # its own folder, so none
+        entry(DIRECTORY_KNOWER & "/app/nim.cfg", "# " & clone_teacher & clone),  # below its root
+        entry(DIRECTORY_KNOWER & "/knower.nimble", nimble),
         entry(DIRECTORY_TEACHER & "/teacher.nimble", nimble),
-        entry(DIRECTORY_TEACHER & "/nim.cfg", clone.replace("knoller/", "knoller2/")),
+        entry(DIRECTORY_TEACHER & "/nim.cfg",
+            clone.replace("knoller/", "knoller2/") & clone.replace("curator/", "xcurator/")),
       ]
-    check tree.importers(DIRECTORY_KNOLLER) == @[DIRECTORY_ALPHA, DIRECTORY_IMPORTING]
-    check tree.importers(DIRECTORY_TEACHER).len == 0
+    check tree.importers(DIRECTORY_KNOLLER) ==
+      @[DIRECTORY_ALPHA, DIRECTORY_DRIVER, DIRECTORY_KNOWER, DIRECTORY_IMPORTING].sorted
+    check tree.importers(DIRECTORY_TEACHER).len == 0  # comment names it, and nothing else
 
 
   test "suite of overseer or knower selects both, since suites of each import fixtures of other":
