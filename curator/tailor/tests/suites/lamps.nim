@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils]
 
 import ../../src/tailor
 
@@ -59,9 +59,35 @@ func ran*(lamp: Lamp, act: Setting, parts: openArray[Part]): Outcome[Lamp] =
   case act
   of Setting.Light:
     let light = if part.is_step: lamp.light + part.amount else: part.amount
-    if light notin 0..60: result.problem = some("The light goes from 0 to 60.")
+    if light notin 0..60: result.problem = some(amountUnfit(0, 60))
     else: result.state.light = light
   of Setting.Shade:
-    if part.thing notin SHADES: result.problem = some("A shade is " & SHADES.join(", ") & ".")
+    if part.thing notin SHADES: result.problem = some(part.thing.thingUnknown)
     else: result.state.shade = part.thing
   of Setting.Label: result.state.label = part.text
+
+
+func phrases*(lamp: Lamp): seq[Phrase[Setting]] =
+  ## List words that name settings, and values that name their setting too.
+  for (text, act) in [("light", Setting.Light), ("shade", Setting.Shade), ("label", Setting.Label),
+      ("letters", Setting.Light)]:
+    result.add Phrase[Setting](words: @[text], act: some(act))
+  for shade in SHADES:
+    let parts = @[initThing(shade)]
+    result.add Phrase[Setting](words: @[shade], act: some(Setting.Shade), parts: parts)
+  let brighter = @[initAmount(10, is_step = true)]
+  result.add Phrase[Setting](words: @["brighter"], act: some(Setting.Light), parts: brighter)
+
+
+func beside*(
+  lamp: Lamp, name: string, direction: Direction, mover: Option[string]
+): Option[Point] = none(Point)
+  ## Give no place, since lamp has none.
+
+
+func sought*(lamp: Lamp, act: Option[Setting], words: seq[string]): Sought[Setting] =
+  ## Lead word "glow" to light, as tag would, and word "soft" to two settings alike.
+  for word in words:
+    if word == "glow": result.act = some(Setting.Light)
+    elif word == "soft": result.between = @[Setting.Light, Setting.Shade]
+    else: result.missed.add word

@@ -8,13 +8,15 @@
 ##   Thing never leaves desk: place past edge gives nearest one that holds all of it.
 ##   Drawn line is thing too, whose place and size follow from its stroke.
 ##     So person moves, pushes and removes it by same acts.
+##   Each name stands once, in both languages, and works as input as page shows it.
+##     Lojban here is choice of model, and no skilled reader has checked it.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strformat, strutils]
 
 import ../src/tailor
 
@@ -70,6 +72,55 @@ const  #  Bound things, and name what no note takes as name.
     "top", "two", "under", "undo", "with", "write",
   ]
     ## List words that name no note, since line reads them as something else.
+
+
+
+#[ Words ]#
+
+const  #  Name acts and things, and say why act did nothing.
+  LUT_NAME_BY_ACT*: array[Act, Words] = [
+    Act.Move: ["Move", "muvdu"],
+    Act.Push: ["Push", "catke"],
+    Act.Size: ["Size", "barda"],
+    Act.Join: ["Join", "jorne"],
+    Act.Draw: ["Draw", "barna"],
+    Act.Write: ["Write", "ciska"],
+    Act.Remove: ["Remove", "vimcu"],
+  ]
+  LUT_NAME_BY_LOOK*: array[Look, Words] = [
+    Look.Clock: ["clock", "junla"],
+    Look.Picture: ["picture", "pixra"],
+    Look.Cup: ["cup", "kabri"],
+    Look.Note: ["note", "notci"],
+    Look.Line: ["line", "linji"],
+  ]
+  SYNONYMS = [
+    ("bring", Act.Move), ("clear", Act.Remove), ("connect", Act.Join), ("delete", Act.Remove),
+    ("draw a line", Act.Draw), ("draw line", Act.Draw), ("link", Act.Join), ("make", Act.Size),
+    ("place", Act.Move), ("put", Act.Move), ("resize", Act.Size), ("shove", Act.Push),
+    ("slide", Act.Push), ("throw", Act.Push), ("throw away", Act.Remove), ("tie", Act.Join),
+  ]
+    ## List other words by which person names act.
+  STEPS_SAID = [("bigger", 1), ("larger", 1), ("smaller", -1)]
+    ## List words that step size.
+  REFUSED_THREAD: Words = ["A thread needs two things.", "lo cilta cu nitcu re dacti"]
+  REFUSED_LINE: Words = [
+    &"A line holds at most {STROKE_MOST} places.", &"lo linji cu vasru su'e {STROKE_MOST} stuzi"
+  ]
+  REFUSED_NOTE_EMPTY: Words = ["A note needs words.", "lo notci cu nitcu lo valsi"]
+  REFUSED_NOTE_LONG: Words = [
+    &"A note holds at most {LETTERS_MOST} letters.", &"lo notci cu vasru su'e {LETTERS_MOST} lerfu"
+  ]
+
+
+func wayClosed(name: string): Words =
+  ## Say that thing stands at end of its way.
+  [&"The {name} cannot go further that way.", &"la'o gy. {name} .gy. na kakne lo nu muvdu"]
+
+
+func nameTaken(name: string): Words =
+  ## Say that two things would share one name.
+  [&"Two things are called `{name}`.", &"re da se cmene zoi gy. {name} .gy."]
 
 
 
@@ -280,7 +331,7 @@ func ran*(
   doAssert parts.mapIt(it.kind) == act.needs.slots.mapIt(it.kind),
     "Act takes one part for each slot; got `" & act.`$`.toText(parts) & "`."
   result.state = desk
-  template refuse(message: string) =
+  template refuse(message: Words) =
     ## Leave desk as it was, and say why.
     result.problem = some(message)
     return
@@ -290,7 +341,7 @@ func ran*(
   for part in parts:
     if part.kind != Kind.Thing: continue
     let at = desk.index(part.thing)
-    if at.isNone: refuse "No `" & part.thing & "` stands on the desk."
+    if at.isNone: refuse part.thing.thingUnknown
     things.add at.get
     if things.len == 1: result.thing = some(part.thing)
 
@@ -303,7 +354,7 @@ func ran*(
     let
       thing = desk.things[things[0]]
       goal = desk.slid(thing, parts[1].direction)
-    if goal == thing.at: refuse "The " & thing.name & " cannot go further that way."
+    if goal == thing.at: refuse thing.name.wayClosed
     result.state.things[things[0]] = thing.moved(goal)
   of Act.Size:
     let
@@ -311,28 +362,27 @@ func ran*(
       size =
         if parts[1].is_step: max(1, min(SIZE_MOST, thing.size + parts[1].amount))
         else: parts[1].amount
-    if size notin 1..SIZE_MOST:
-      refuse "A size goes from 1 to " & $SIZE_MOST & "; got `" & $size & "`."
+    if size notin 1..SIZE_MOST: refuse amountUnfit(1, SIZE_MOST)
     result.state.things[things[0]] = thing.sized(size)
   of Act.Join:
     let
       (a, b) = (parts[0].thing, parts[1].thing)
       pair = if a < b: (a, b) else: (b, a)
-    if a == b: refuse "A thread needs two things."
+    if a == b: refuse REFUSED_THREAD
     if pair in desk.joins: result.state.joins.keepItIf(it != pair)
     else: result.state.joins.add pair
   of Act.Draw:
     let stroke = parts[0].stroke.deduplicate(isSorted = true)
-    if stroke.len < 2: refuse "A line needs two places."
-    if stroke.len > STROKE_MOST: refuse "A line holds at most " & $STROKE_MOST & " places."
+    if stroke.len < 2: refuse Message.LineNeedsPlaces.words
+    if stroke.len > STROKE_MOST: refuse REFUSED_LINE
     let line = Thing(name: name.get(desk.toName(Look.Line)), look: Look.Line, stroke: stroke)
-    if desk.index(line.name).isSome: refuse "Two things are called `" & line.name & "`."
+    if desk.index(line.name).isSome: refuse line.name.nameTaken
     result.state.things.add line.derived
     result.thing = some(line.name)
   of Act.Write:
     let text = parts[1].text.strip
-    if text.len == 0: refuse "A note needs words."
-    if text.len > LETTERS_MOST: refuse "A note holds at most " & $LETTERS_MOST & " letters."
+    if text.len == 0: refuse REFUSED_NOTE_EMPTY
+    if text.len > LETTERS_MOST: refuse REFUSED_NOTE_LONG
     let note = Thing(
       name: name.get(desk.toName(Look.Note, text)),
       look: Look.Note,
@@ -340,12 +390,74 @@ func ran*(
       text: text,
       at: parts[0].place.kept(SIZE_NEW)
     )
-    if desk.index(note.name).isSome: refuse "Two things are called `" & note.name & "`."
+    if desk.index(note.name).isSome: refuse note.name.nameTaken
     result.state.things.add note
     result.thing = some(note.name)
   of Act.Remove:
     result.state.things.delete things[0]
     result.state.joins.keepItIf(parts[0].thing notin [it[0], it[1]])
+
+
+
+#[ Lines ]#
+
+func shown*(thing: Thing, language: Language): string =
+  ## Name thing: its look in that language with its number, or first word of note as written.
+  if not thing.name.startsWith($thing.look): return thing.name
+  LUT_NAME_BY_LOOK[thing.look][language] & thing.name[($thing.look).len .. ^1]
+
+
+func phrases*(desk: Desk): seq[Phrase[Act]] =
+  ## List words that name acts, and things that stand there now; "line 2" is `line2`.
+  for act in Act:
+    for language in Language:
+      let name = LUT_NAME_BY_ACT[act][language].toLowerAscii
+      result.add Phrase[Act](words: @[name], act: some(act))
+  for (text, act) in SYNONYMS:
+    result.add Phrase[Act](words: text.splitWhitespace, act: some(act))
+  for (word, by) in STEPS_SAID:
+    let part = initAmount(by, is_step = true)
+    result.add Phrase[Act](words: @[word], act: some(Act.Size), parts: @[part])
+
+  # Name each thing in each language, with its number apart or not.
+  for thing in desk.things:
+    for name in [thing.shown(Language.English), thing.shown(Language.Lojban), thing.name]:
+      let
+        bare = name.strip(leading = false, chars = Digits)
+        number = name[bare.len .. ^1]
+        parts = @[initThing(thing.name)]
+      result.add Phrase[Act](words: @[name], parts: parts)
+      if number.len > 0: result.add Phrase[Act](words: @[bare, number], parts: parts)
+
+
+func beside*(
+  desk: Desk, name: string, direction: Direction, mover: Option[string]
+): Option[Point] =
+  ## Give place next to thing, where whole mover fits; new note moves where nobody is named.
+  const gap = 9  #  Hold units between both edges.
+  let
+    thing = desk.thing(name)
+    size = if mover.isSome and desk.thing(mover.get).isSome: desk.thing(mover.get).get.size
+      else: SIZE_NEW
+  if thing.isNone: return
+  let
+    units = (thing.get.size + size) * CELL div 2 + gap
+    (x, y) = (thing.get.at.x, thing.get.at.y)
+    point =
+      case direction
+      of Direction.Left: Point(x: x - units, y: y)
+      of Direction.Right: Point(x: x + units, y: y)
+      of Direction.Up: Point(x: x, y: y - units)
+      of Direction.Down: Point(x: x, y: y + units)
+    kept = point.kept(size)
+    is_across = direction in {Direction.Left, Direction.Right}
+    is_fit = if is_across: kept.x == point.x else: kept.y == point.y
+  if is_fit: some(kept) else: none(Point)
+
+
+func sought*(desk: Desk, act: Option[Act], words: seq[string]): Sought[Act] =
+  ## Give each word back, since desk has no tags to look it up by.
+  Sought[Act](missed: words)
 
 
 
@@ -385,7 +497,7 @@ func toDesk*(text: string): tuple[desk: Desk, problems: seq[Problem]] =
         result.desk.things.add Thing(name: $look, look: look, size: SIZE_NEW, at: middle)
     let outcome = result.desk.ran(told.act, told.parts, told.name)
     if outcome.problem.isNone: result.desk = outcome.state
-    else: result.problems.add Problem(line: told.line, text: outcome.problem.get)
+    else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
 
 
 const TEXT_FIRST* = VERSION & """
