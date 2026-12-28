@@ -107,8 +107,10 @@ macro prove(name: static string, groups: static seq[array[4, int]]): untyped =
 """
     ## Hold library of probe program: tree of source, tree without groups, and comparison.
   ITERATIONS_VM = 1_000_000_000
-    ## Bound loop iterations probe takes in VM of compiler, whose default is 10_000_000.
-    ##   Ten large files take over third of that default (`PROVENANCE.md`, Chosen numbers).
+    ## Bound loop iterations probe takes in VM of compiler for each file.
+    ##   Default is 10_000_000, and largest need here is 4_650_000 (`PROVENANCE.md`, Chosen
+    ##       numbers).
+    ##     So file of about twice that text would cross default, and prove nothing.
 
 
 func probe*(sources: openArray[string]): string =
