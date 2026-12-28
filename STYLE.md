@@ -585,9 +585,9 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
   - On the JS backend, a `case` over a number runs its selector again for each test (#1875).
   - No check finds such a call, and this list holds only what probes found. A template of the
     standard library can repeat its argument too, as `with`, `withValue` and `applyIt` do.
-- **A result that an error leaves unset.** In C and C++, it happens where one `if` or `case` gives
-  the whole result, and its condition raises. The routine then returns a value that nobody set, and
-  the caller frees it (#2035). So bind a condition that starts a program or reads a file first, as
+- **A result that an error leaves unset.** In C with ORC or ARC, it happens where one `if` or `case`
+  gives the whole result, and its condition raises. In C++, that needs `--exceptions:goto` too. The
+  routine then returns a value that nobody set, and the caller frees it (#2035). So bind a condition that starts a program or reads a file first, as
   `let is_built = build()`.
 - **A file that a person keeps.** `close` and `writeFile` drop the last answer of the system. So a
   full disk can lose a file of up to 4,095 bytes, or the end of a larger one. No error says so
@@ -625,9 +625,10 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
     the C backend copy. On 2.4.0 or 2.4.2, bind such a value through a routine that returns it.
   - A by-value parameter copies nothing at the call. A by-value return copies inside the
     callee, a constructor included.
-  - A routine that returns `lent` of an array or an object copies nothing. It still builds a
-    default value at each call, and throws it away (#1998). So in a hot path, read one element
-    through a routine that returns it, or read the whole through a `template`.
+  - A routine that returns `lent` of an array, an object, a tuple, a set, a `seq` or a string copies
+    nothing. It still builds a default value at each call, and throws it away (#1998). So in a hot
+    path, read the whole through a `template`, or one element through a routine that returns it. An
+    element that is an object copies at that return.
   - A copy inside a loop runs once for each pass. So a scan of the emitted file counts the
     places of copies, and not their runs.
   - `index in a..<b` builds a slice object, and `seq.add` and string concatenation allocate.
