@@ -69,7 +69,19 @@ suite "Internal: Spans":
         if span.first < span.last:
           check live.keep(lane, span.last) == Adding.Added
           check live.keep(lane, span.first) == Adding.Late
+          check live.keep(lane, span.last) == Adding.Late  # Says nothing new.
     check live == whole
+
+
+  test "span that goes on takes chance that its source gives it last":
+    var holds = initSpans[Link, int](1)
+    const lane = Link.LeftToRight
+    check holds.add(lane, Lasting[int](first: Tick(1), last: Tick(2), chance: 0.25)) == Adding.Added
+    check holds.keep(lane, Tick(5), some(0.5'f32)) == Adding.Added
+    check holds.keep(lane, Tick(5), some(0.75'f32)) == Adding.Added
+    check holds.keep(lane, Tick(9), some(1.5'f32)) == Adding.Wrong
+    check holds.keep(lane, Tick(4), some(1'f32)) == Adding.Late
+    check holds[lane, 0] == Lasting[int](first: Tick(1), last: Tick(5), chance: 0.75)
 
 
   test "span that starts before last one ended is refused, and so is one past storage":

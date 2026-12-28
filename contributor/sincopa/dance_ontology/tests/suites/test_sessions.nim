@@ -238,6 +238,27 @@ suite "Internal: Sessions":
     check read[Hand.Left, 0].last == Tick(12)
 
 
+  test "hold that is told again takes its last chance, and never another word":
+    # Told as `left` at 0.3 and then as `right` at 0.9, it read as `left` at 0.3 (2026-12-28).
+    var
+      journal: Journal
+      text: string
+    let holds = journal.declare(Origin(name: "holds"), initSpans[Hand, string](1))
+    template told(end_at: int; word: string; sure: float32): bool =
+      journal.tell(holds, Hand.Left, Lasting[string](
+        first: Tick(1), last: Tick(end_at), what: word, chance: sure))
+    check told(2, "left", 0.3)
+    check not told(9, "right", 0.9)
+    text.add journal.take
+    check told(9, "left", 0.6)
+    check told(9, "left", 0.9)
+    text.add journal.take
+    let read = toSpans[Hand](text.bytes.readSession.session, 0).get
+    check read.len(Hand.Left) == 1
+    check read[Hand.Left, 0] == Lasting[string](first: Tick(1), last: Tick(9), what: "left",
+      chance: 0.9)
+
+
   test "source that is hidden takes along all that was made from it, and nothing else":
     var rng = initRand(6)
     for _ in 0..<GRAPHS:
@@ -314,6 +335,7 @@ suite "Internal: Sessions":
           schema.Samples(source: 1, steps: @[20'i64], trusts: @ones)]),  # Speaks of spans.
         schema.Session(samples: @[schema.Samples(source: 2)]),  # Has no source.
         schema.Session(marks: @[schema.Mark(source: 2)]),
+        schema.Session(lasting: @[schema.Lasting(source: 1, first: 3, last: 9, what: "x")]),
         lasted(8, 7), lasted(6, 9), lasted(3, 5), lasted(7, 8, 1.5), lasted(7, 8, float32(NaN)),
         lasted(20, 30, 0, 0), lasted(7, 8, 0, 2), lasted(7, 8, 0, 1, 1),
         schema.Session(sources: @[wrist], samples: @[schema.Samples(source: 9)]),
