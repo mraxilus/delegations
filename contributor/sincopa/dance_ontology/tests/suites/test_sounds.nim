@@ -147,6 +147,24 @@ suite "Internal: Sounds":
       for k, late in found.get.millis: check abs(late - lates[k] * 1000.0) < 1.5
 
 
+  test "bands that heard other parts of film are told as well, at one rate for all":
+    const parts = [0.0..20.0, 0.0..30.0, 24.0..SECONDS]
+    var rng = initRand(2111)
+    for lates in [[0.030, 0.024, 0.0], [0.0, 0.007, 0.030]]:
+      let song = rng.drawn(SECONDS)
+      var bands: seq[Stream[Sound, 1]]
+      for k, part in parts:
+        let whole = song.band(rng, 0.0, 0.0, 0.5, late = lates[k])
+        var own = initStream[Sound, 1](whole.len, GAP)
+        for i in 0..<whole.len:
+          if float(i) * 0.01 in part: discard own.add whole[i]
+        bands.add own
+      let found = song.film(rng).heard(RATE).matched(bands)
+      require found.isSome
+      check found.get.millisOff(0.0, 0.0) < OFF_MOST
+      for k, late in found.get.millis: check abs(late - lates[k] * 1000.0) < 1.5
+
+
   test "band that heard nothing of song tells nothing, and other one sets clock":
     var rng = initRand(2109)
     let
