@@ -94,17 +94,23 @@ to, and a link stays a link.
 - The second file gets the rights of the old one before its first byte. Otherwise others could read
   a private file while it is written.
 - A device or a pipe takes the bytes as they come. A second file would take its place.
+- At the end, a rename goes onto a free path or a plain file alone. So a pipe that took the path
+  meanwhile stays, and the save is refused.
 - Windows does not tell here what a link names. So a save goes through a link there by a copy, and
   refuses a link to nothing.
 
 **A save waits for the disk itself, with `fsync`.** So the new file is on the disk before the old
 one goes. Then the folder is flushed as well.
 
-- A save of 3 MB takes 2.4 to 3.0 ms by a rename and 4.9 to 5.9 ms by a copy, where a write alone
-  takes 0.7 ms. One of 3 KB takes 0.3 to 0.4 ms, and one of 20 MB takes 16 ms and 35 to 38 ms. Each
-  is the median of 25 runs, taken twice, on the disk of the container.
-- A film of 120 frames takes as long as before, within the spread. A picture of 1440 by 900 takes 0.4
-  to 0.9 ms more, of about 17.
+| Size | Bare write, not flushed | Free path | Rename | Copy |
+| --- | ---: | ---: | ---: | ---: |
+| 3 KB | 0.02 ms | 0.3 ms | 0.3 to 0.4 ms | 0.3 to 0.5 ms |
+| 3 MB | 0.7 ms | 2.0 to 2.4 ms | 2.4 to 3.0 ms | 4.9 to 5.9 ms |
+| 20 MB | 5 ms | 12 ms | 16 ms | 35 to 38 ms |
+
+- The table gives the median of 25 saves, run twice, on the disk of the container.
+- A film of 120 frames takes as long as before, within the spread. A picture of 1440 by 900 takes
+  0.4 to 0.9 ms more, of about 17 ms.
 - Its cost on a slow disk is unmeasured.
 - A file system without `fsync` or without attributes is taken as it is, as FAT has no attributes.
 - **Unverified:** a true loss of power. On macOS, `fsync` leaves bytes in the drive itself, recalled
@@ -139,7 +145,7 @@ still be free. Where a copy was under way, the new one stands whole beside it.
 old ones. `test_careless_library.nim` holds saves to a C library that drops a refusal or names none,
 and to a file system without `fsync` and attributes.
 
-Verified by 70 faults planted one at a time on 2026-12-28, each of which fails a test.
+Verified by 71 faults planted one at a time on 2026-12-28, each of which fails a test.
 
 Verified by hand on 2026-12-28, on a disk of 64 KiB with 0 to 40 KB free, on Linux and under Wine
 9.0. Each of 540 saves was whole, or it was refused with the old file whole and the full disk named.
@@ -212,9 +218,9 @@ that limit at the first refusal, so the file has a hole and the later bytes arri
 finds no memory. `test_picture_page_refusal.nim` holds the words that a page reads. The refusals of
 the system are held where Saves says.
 
-Verified by 29 faults planted one at a time on 2026-12-28, each of which fails a test. They cover the
-order of rows and lights, and each chunk. They also cover what the writer gives back, the words of
-each stop, and both refusals of the compiler. One of them shows only in a program of 32 bits.
+Verified by 29 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+the order of rows and lights, and each chunk. They also cover what the writer gives back, the words
+of each stop, and both refusals of the compiler. One shows only in a program of 32 bits.
 
 Verified by hand in Chromium 159.0.8154.112 on 2026-12-28: it reads each of the three posters, of
 4,194,304 pixels, with no light apart from the source.
