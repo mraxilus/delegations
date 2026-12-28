@@ -2,6 +2,8 @@
 
 {.experimental: "strictFuncs".}
 
+import std/[algorithm, sugar]
+
 import ./fixtures
 # Opened with `{.all.}`, so suite checks private helper directly.
 #   `isBeyondDisc` is broad phase whose only property worth pinning is stated against it directly.
@@ -547,7 +549,7 @@ suite "Picking":
   test "in a heap of discs, the winner is exact and the rivals are never too few":
     # Fault: pick kept first eight discs walked, narrow ones too, so wide disc after those hid
     #   nothing, and finger on lone planet counted star behind it as rival.
-    # Reference hides point by every disc, and keeps none out.
+    # Reference hides point by every disc, then by nearest eight alone, which is what pick keeps.
     const COUNT_HEAPS = 400
     let
       camera = cameraFacingOrigin()
@@ -576,13 +578,14 @@ suite "Picking":
           at, depth, hypot(at.x - centre.x, at.y - centre.y),
           radiusPixelsAtDepth(radius, depth, scale.scale),
         ))
-      # Take winner and rivals from each pair of points.
+      # Take winner, and discs that can hide point, nearest first.
       var
         winner = none(int)
-        (count_rivals, count_wide) = (0, 0)
+        discs: seq[tuple[depth: float; at: ScreenPosition; radius: float]]
       for i, one in seen:
         let is_under = one.distance <= one.radius
-        if is_under and one.radius >= RADIUS_PICK_POINT: inc count_wide
+        if is_under and one.radius >= RADIUS_PICK_POINT:
+          discs.add((one.depth, one.at, one.radius))
         if not is_under and one.distance > RADIUS_PICK_POINT: continue
         if winner.isSome:
           let
@@ -592,25 +595,25 @@ suite "Picking":
           if is_under == is_under_best and
               (if is_under: one.depth >= best.depth else: one.distance >= best.distance): continue
         winner = some(i)
-      if winner.isNone: continue
+      discs.sort((a, b) => cmp(a.depth, b.depth))
+      # Count rivals that no disc hides, and those that nearest eight leave.
+      var counts: array[2, int]
       for one in seen:
+        if winner.isNone: break
         if one.distance > max(RADIUS_CROWD_TOUCH, max(RADIUS_PICK_POINT, one.radius)): continue
-        var is_hidden = false
-        for disc in seen:
-          if disc.distance <= disc.radius and disc.radius >= RADIUS_PICK_POINT and
-              disc.depth < one.depth and
-              hypot(one.at.x - disc.at.x, one.at.y - disc.at.y) <= disc.radius:
-            is_hidden = true
-        if not is_hidden: inc count_rivals
+        for which, count_kept in [len(discs), min(len(discs), HIDERS_MAX)]:
+          var is_hidden = false
+          for disc in discs[0..<count_kept]:
+            if disc.depth < one.depth and
+                hypot(one.at.x - disc.at.x, one.at.y - disc.at.y) <= disc.radius:
+              is_hidden = true
+          if not is_hidden: inc counts[which]
       # Hold pick to both.
       let report = pickAt(scene, camera, scale, view_projection, width_pick, height_pick, centre)
       check report.handle == winner
-      if count_wide <= HIDERS_MAX:
-        check report.count_rivals_most == count_rivals
-        inc count_exact
-      else:
-        check report.count_rivals_most >= count_rivals
-        inc count_over
+      check report.count_rivals_most == counts[1]
+      check counts[1] >= counts[0]
+      if len(discs) <= HIDERS_MAX: inc count_exact else: inc count_over
     check count_exact >= COUNT_HEAPS div 4
     if OBJECTS_MAX >= 24: check count_over >= COUNT_HEAPS div 10
 

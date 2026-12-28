@@ -113,7 +113,7 @@
 ##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
 ##   `--drive-load` loads scene file over pick, edit and undo that stand.
 ##   `--drive-acts` edits, undoes, saves, loads and opens list, reading what each took.
-##   `--drive-picks` picks by name, saves, opens `apply` and removes, reading menu of picks.
+##   `--drive-picks` picks by name, saves, opens `apply` and deletes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
 ##   `--drive-turn` turns view once about eye, reading scale of grid in each frame.
@@ -946,9 +946,12 @@ proc assembleMeshes(
   TALLY_FRAME.enter(Stage.Scene)
   defer: TALLY_FRAME.leave(Stage.Scene)
   let is_tallied = TALLY_FRAME.isMeasuring  # Read once, so whole walk agrees.
-  var kind_open = none(Stage)
+  var
+    kind_open = none(Stage)
+    count_emitted = 0
   template countDrawn() =
-    ## Count object just emitted to stage that is open, while panel reads rows of stages.
+    ## Count object just emitted, and to stage that is open while panel reads rows of stages.
+    inc count_emitted
     if kind_open.isSome: inc panel.counts_drawn[kind_open.get]
   MESHES_SCENE.clearMeshes
   # Mark picks once and read mark per handle below; see `selection.markOnto`.
@@ -1038,6 +1041,8 @@ proc assembleMeshes(
     discard MESHES_SCENE.tessellateObject(placements[handle], tint, scale, progress, one.radius)
     countDrawn()
   if is_tallied: kind_open.turnTo(none(Stage))
+  assert count_emitted <= scene.len + ord(staged.isSome) + ord(interaction.preview.isSome),
+    &"Frame must emit each object once, as stores are sized; got `{count_emitted}`."
 
   panel.count_vertices = MESHES_SCENE.countCorners + MESHES_FURNITURE.countCorners
 
@@ -5393,12 +5398,12 @@ proc verdictDriven(
       &"{picks_drive.operations}",
     )
     report(
-      "removing another object by its row leaves the menu of the picks as it was, down or up",
+      "deleting another object by its row leaves the menu of the picks as it was, down or up",
       picks_drive.are_menus_removed == [false, true],
       &"menu {picks_drive.are_menus_removed}",
     )
     report(
-      "and removing an operand shuts the picker that would have applied to it",
+      "and deleting an operand shuts the picker that would have applied to it",
       picks_drive.are_pickers_removed == [true, false],
       &"picker {picks_drive.are_pickers_removed}",
     )

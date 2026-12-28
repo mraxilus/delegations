@@ -1,4 +1,4 @@
-// Check that one frame classifies each live object once, its overlay included; not Nim because
+// Check that one frame classifies and builds each live object once, its overlay included; not Nim as
 //   crossing forfeits check compiler makes over bodies wrapping `nimBuildFrame` and page's own
 //   `updateSelectionMenuPosition`, and naming `nimCountKinds` -- signatures `declare` derives
 //   and `page.d.ts` states.
@@ -36,6 +36,7 @@ interface Counted {
   kinds: number[];
   shaped: number[];
   shaped_least: number;
+  built: number[];
 }
 
 declare global {
@@ -44,6 +45,8 @@ declare global {
     __kinds_frame?: number[];
     /** Markers each counted frame shaped, over same window. */
     __shaped_frame?: number[];
+    /** Objects each counted frame built or left outside view, picks among them, over same window. */
+    __built_frame?: number[];
     /** Page's own frame build, held while counting wrapper stands in front of it. */
     __build_classified?: typeof nimBuildFrame;
     /** Page's own menu placing, held while counting wrapper stands in front of it. */
@@ -56,8 +59,9 @@ async function readCounted(page: Page, state: string, shaped_least: number): Pro
   const read = await page.evaluate(() => ({
     kinds: window.__kinds_frame?.splice(0) ?? [],
     shaped: window.__shaped_frame?.splice(0) ?? [],
+    built: window.__built_frame?.splice(0) ?? [],
   }));
-  return { state, kinds: read.kinds, shaped: read.shaped, shaped_least };
+  return { state, kinds: read.kinds, shaped: read.shaped, shaped_least, built: read.built };
 }
 
 /** Count frames in state page stands in now, from empty lists. */
@@ -65,6 +69,7 @@ async function countFrames(page: Page, state: string, shaped_least: number): Pro
   await page.evaluate(() => {
     window.__kinds_frame = [];
     window.__shaped_frame = [];
+    window.__built_frame = [];
   });
   await advanceFrames(page, FRAMES_CLASSIFIED);
   return readCounted(page, state, shaped_least);
@@ -84,6 +89,8 @@ async function countFrames(page: Page, state: string, shaped_least: number): Pro
  *  what frame loop draws: one frame's build, its overlay, and menu that follows selection.
  *  Markers shaped in same window are counted beside it, so overlay that drew nothing cannot
  *  pass for one that drew once.
+ *  Objects built are counted there too: stores of `mesh` are sized for each object once, so
+ *  picked one that is built again overflows them in full scene, and ends page.
  */
 export async function driveClassifiedOnce(page: Page): Promise<void> {
   await clearTheGlass(page);
@@ -98,10 +105,16 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
     window.__menu_classified = menu;
     window.__kinds_frame = [];
     window.__shaped_frame = [];
+    window.__built_frame = [];
     scope.nimBuildFrame = function (...given: Parameters<typeof nimBuildFrame>): FrameData {
       nimSetCountingKinds(true);
       nimSetCountingShaped(true);
-      return build(...given);
+      const data = build(...given);
+      window.__built_frame?.push(
+        data.count_points + data.count_lines + data.count_planes + data.count_sky +
+          data.count_selected + data.count_points_culled,
+      );
+      return data;
     };
     scope.updateSelectionMenuPosition = function (): void {
       menu();
@@ -203,6 +216,7 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
     await page.evaluate(() => {
       window.__kinds_frame = [];
       window.__shaped_frame = [];
+      window.__built_frame = [];
     });
     await page.mouse.down();
     for (let step = 1; step <= FRAMES_CLASSIFIED; step += 1) {
@@ -245,5 +259,12 @@ export async function driveClassifiedOnce(page: Page): Promise<void> {
         ` shaping [${one.shaped.join(', ')}]`).join('; ') +
       `; hover pick ${kinds_pick}` +
       (missing.length > 0 ? `; no ${missing.join(', no ')}` : ''),
+  );
+  report(
+    'and builds each once for its stores, picked or not',
+    counted.every((one) =>
+      one.built.length >= FRAMES_CLASSIFIED && one.built.every((built) => built === live)),
+    `${live} live; ` +
+      counted.map((one) => `${one.state} [${one.built.join(', ')}]`).join('; '),
   );
 }

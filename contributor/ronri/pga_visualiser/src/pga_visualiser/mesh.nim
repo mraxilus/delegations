@@ -70,9 +70,11 @@ const
     ## Bound objects scene may hold at once.
     ##   Sized so demo holds real solar neighbourhood; see `orrery`.
     ##   Here rather than in `scene`, since stores of mesh follow from it, and `scene` reads both.
-  OBJECTS_DRAWN_MAX* = OBJECTS_MAX + 2
-    ## Bound objects one frame emits: each of scene once, one staged, and one that drag would build.
+  PREVIEWS_MAX* = 2  ## Bound previews one frame emits: object staged, and one drag would build.
+  OBJECTS_DRAWN_MAX* = OBJECTS_MAX + PREVIEWS_MAX
+    ## Bound objects one frame emits, each of scene once among them.
     ##   Picked one is emitted after others, and never twice.
+    ##     Assertion of window holds that in each frame, and `tools/drive/classified.ts` on page.
   EXTENT_PLANE* = 8
     ## Fix how far plane's disc and rim reach from support point, in world units.
     ##   Independent of camera, so plane holds one size as camera dollies or orbits.
