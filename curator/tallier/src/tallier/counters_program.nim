@@ -43,6 +43,8 @@
 {.experimental: "strictFuncs".}
 
 import std/options
+when compileOption("exceptions", "goto"):
+  from system {.all.} import nimErrorFlag  # Tells that exception flies, and is private there.
 
 import ./[measures, routines, stacks_program]
 
@@ -100,7 +102,9 @@ when defined(gcDestructors):  # Collector frees storage some time later, so nobo
 #[ Counts ]#
 
 # Mark routine that runs inside wrapper, where frame of trace would cost each call.
-#   Routine takes no pragma against checks, so sums below wrap (`+%`) and need none.
+#   Pragma can hold none against checks, so sums below wrap (`+%`) and sizes are cast.
+#     Check that failed would raise in program itself, as for block of more than `high(int)`
+#         bytes, which C library refuses with no error.
 #   It looks at no flag of exception (`quirky`), since program can copy while one flies.
 #     Nim leaves that flag set in `finally` that calls nothing that can raise, and in destructor.
 #     Wrapper that looked at it would leave after its count, and never make copy itself.
@@ -129,11 +133,11 @@ proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noin
   let (count, sum) = (addr BLOCK_MINE.counts[measure], addr BLOCK_MINE.counts[measure_bytes])
   if BLOCK_MINE == addr BLOCKS[THREADS_MAX-1]:
     discard atomicFetchAdd(count, 1, ATOMIC_RELAXED)
-    discard atomicFetchAdd(sum, int(bytes), ATOMIC_RELAXED)
+    discard atomicFetchAdd(sum, cast[int](bytes), ATOMIC_RELAXED)
   else:
     atomicStoreN(count, count[] +% 1, ATOMIC_RELAXED)
-    atomicStoreN(sum, sum[] +% int(bytes), ATOMIC_RELAXED)
-  if TRACERS > 0: trace(measure, int(bytes))
+    atomicStoreN(sum, sum[] +% cast[int](bytes), ATOMIC_RELAXED)
+  if TRACERS > 0: trace(measure, cast[int](bytes))
 
 
 
@@ -369,11 +373,29 @@ proc readCounts*(into: var Amounts) =
   into[Measure.Allocations] += float(countNim() - BLOCKS_OWN)
 
 
+proc holdFlag(): bool {.inline.} =
+  ## Put away flag that says whether exception flies, and tell what it said.
+  when compileOption("exceptions", "goto"):
+    result = nimErrorFlag()[]
+    nimErrorFlag()[] = false
+
+
+proc giveFlag(is_flying: bool) {.inline.} =
+  ## Put flag back; error that work itself raised meanwhile stands.
+  when compileOption("exceptions", "goto"):
+    if is_flying: nimErrorFlag()[] = true
+
+
 template quietly*(body: untyped) =
   ## Run work of tallier itself, of which nothing is counted.
+  ##   Program can open or close stage while exception flies, as destructor does.
+  ##     Nim leaves each routine there after its first call, and count would stay off for good.
+  ##     So work runs with flag put away, as `finally` runs that Nim shelters itself.
+  let is_flying = holdFlag()
   openQuiet()
   body
   closeQuiet()
+  giveFlag(is_flying)
 
 
 template storing*(storage: var Storage, blocks: int, body: untyped) =
@@ -391,9 +413,12 @@ template storing*(storage: var Storage, blocks: int, body: untyped) =
 template quiet*(work: untyped): untyped =
   ## Get value of work of tallier itself, of which nothing is counted.
   ##   Value goes straight to where caller wants it, before stretch closes, so no copy counts.
+  let is_flying = holdFlag()
   openQuiet()
   try: work
-  finally: closeQuiet()
+  finally:
+    closeQuiet()
+    giveFlag(is_flying)
 
 
 proc control(into, source: pointer, bytes: int): seq[byte] {.noinline.} =
