@@ -565,7 +565,7 @@ lists them. They read the logs alone, so the page needs no other source.
   hand on 2026-12-28, a logistic fit over ten folds of whole calls scored 34.4 points with that
   share alone. With the figure beside it, it scored 38.9.
 - Choice: the share held before is drawn to the share of every kind, by 20 claims. On 2026-12-28,
-  weights from 5 to 80 moved the gain of all delegates by 0.24 points at most. Its band held 0 at
+  weights from 5 to 80 moved the gain of all delegates by 0.27 points at most. Its band held 0 at
   each weight, so no weight changes the answer.
 - `coverage` gives the share of ranges at 90% that hold their result. Its goal is 90% and not 100%,
   so ranges that are too wide miss it too. It counts each range with a result, of any unit.
