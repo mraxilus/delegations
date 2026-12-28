@@ -585,6 +585,17 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
   - On the JS backend, a `case` over a number runs its selector again for each test (#1875).
   - No check finds such a call, and this list holds only what probes found. A template of the
     standard library can repeat its argument too, as `with`, `withValue` and `applyIt` do.
+- **A result that an error leaves unset.** In C and C++, it happens where one `if` or `case` gives
+  the whole result, and its condition raises. The routine then returns a value that nobody set, and
+  the caller frees it (#2035). So bind a condition that starts a program or reads a file first, as
+  `let is_built = build()`.
+- **A file that a person keeps.** `close` and `writeFile` drop the last answer of the system. So a
+  full disk can lose a file of up to 4,095 bytes, or the end of a larger one. No error says so
+  (#2027). Such a file is whole only once that answer came. Read it in one of two ways:
+  - Build with `-d:nimPreviewCheckedFlush`, and call `flushFile` before `close`.
+  - Call `fclose` of C and read what it returns, in a module that cannot choose the flags of the
+    program around it. `pictures.nim` of `contributor/common/glazier` does so.
+  - Never take `-d:nimPreviewCheckedClose` for it, since it asks the file after it is freed (#2039).
 - **JS backend.** Each copy of an object, a `seq`, a string, an array or a tuple is deep
   (`nimCopy`). Each rule below holds for `nim js -d:release` on Nim 2.4.0, 2.4.2 and 2.4.4, by
   a probe of each shape.
@@ -614,6 +625,9 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
     the C backend copy. On 2.4.0 or 2.4.2, bind such a value through a routine that returns it.
   - A by-value parameter copies nothing at the call. A by-value return copies inside the
     callee, a constructor included.
+  - A routine that returns `lent` of an array or an object copies nothing. It still builds a
+    default value at each call, and throws it away (#1998). So in a hot path, read one element
+    through a routine that returns it, or read the whole through a `template`.
   - A copy inside a loop runs once for each pass. So a scan of the emitted file counts the
     places of copies, and not their runs.
   - `index in a..<b` builds a slice object, and `seq.add` and string concatenation allocate.
