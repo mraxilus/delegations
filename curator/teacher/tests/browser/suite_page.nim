@@ -768,7 +768,8 @@ proc checkBoxes(is_false: bool) =
       expectThat root.scrollWidth.to(int) <= root.clientWidth.to(int), "page never scrolls sideways"
   ended "Words stay in their boxes, and page never scrolls sideways"
 
-  # Read words that person hears and never sees.
+  # Read words that person hears and never sees; last of them come with figures after last pick.
+  stepPanel()
   for element in all(".heard"):
     let words = element.text
     expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
