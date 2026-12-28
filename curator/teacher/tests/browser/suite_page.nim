@@ -807,56 +807,60 @@ proc checkLanguage() =
 
 #[ Measurement ]#
 
+proc placeMeasured(): int =
+  ## Give place of pick that this load of page measures, which hash of address holds.
+  let hash = $WINDOW.location.hash.to(cstring)
+  if hash.len > 1: hash[1..^1].parseInt else: 0
+
+
 proc measure() =
-  ## Report figures of page for each work and planting in turn, on real clock, then end run.
+  ## Report figures of page for one work and planting on real clock, then load page for next pick.
+  ##   Page loads anew for each pick, so each one starts at opening of its picture.
+  ##     Compiler of browser has then seen no other fault, as where person opens page and picks one.
   ##   Slider moves in each frame under `Fault.Bursting`, and its handler is timed too.
   ##   Counts of list stand beside them, since they say why.
   var
     picks: seq[(WorkDrawn, Faults)]
-    at = 0
     frames = 0  # Frames since pick.
     answers: seq[float]
   for work in Work.Attractor..Work.Lace:
     for faults in plantings(): picks.add (WorkDrawn(work), faults)
-
-  proc next()
+  let
+    at = placeMeasured()
+    (work, faults) = picks[at]
 
   proc watch() =
-    ## Wait until page writes its figures over enough frames of this pick, then report them.
+    ## Wait until page writes its figures over enough frames, report them, and go on.
     inc frames
-    if Fault.Bursting in picks[at][1]:
+    if Fault.Bursting in faults:
       let start = nowReal()
       turnTo($(float(answers.len mod 90) / 100))
       answers.add nowReal() - start
     if frames < FRAMES_MEASURED or byId("script").text.len == 0:
       onFrameReal(watch)
       return
+
     # Give slowest frame first, since person feels that one (Article VII.13).
-    var line = "    " & alignLeft($picks[at][0], 10) & alignLeft(picks[at][1].named, 11) &
+    var line = "    " & alignLeft($work, 10) & alignLeft(faults.named, 11) &
         "slowest " & alignLeft(all("#bars dd")[^1].text, 10) &
         "script " & alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
-    if Fault.Bursting in picks[at][1]:
+    if Fault.Bursting in faults:
       let sorted = answers.sorted
       line.add "  handler " & formatFloat(sorted[^1], ffDecimal, 1) & " ms at most, " &
         formatFloat(sorted[sorted.len div 2], ffDecimal, 1) & " ms mostly"
-      answers.setLen(0)
     line.add "  " & all(".found span").mapIt(it.text).join(", ")
     report line
-    inc at
-    next()
 
-  proc next() =
-    ## Pick next work and its faults, or end run.
-    if at == picks.len:
+    # Load page for next pick, or end run.
+    if at == picks.high:
       reportEnd(0)
       return
-    pick("work", $picks[at][0])
-    plant(picks[at][1].mapIt($it))
-    frames = 0
-    answers.setLen(0)
-    onFrameReal(watch)
+    WINDOW.location.hash = cstring($(at + 1))
+    WINDOW.location.reload()
 
-  next()
+  pick("work", $work)
+  plant(faults.mapIt($it))
+  onFrameReal(watch)
 
 
 
@@ -864,7 +868,7 @@ proc measure() =
 
 proc runSuite(mode: string) =
   ## Check page in mode, then post end of run.
-  report "[Suite] Page of works, mode " & mode
+  if mode != "measure" or placeMeasured() == 0: report "[Suite] Page of works, mode " & mode
   case mode
   of "laws":
     checkOpening()
@@ -899,7 +903,7 @@ proc runSuite(mode: string) =
   of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return
   of "measure":
     measure()
-    return  # Run ends once its last figure came.
+    return  # Run ends once last load gave its figures.
   else: expectThat false, "mode `" & mode & "` is known"
   reportEnd(if countFailures() > 0: 1 else: 0)
 
