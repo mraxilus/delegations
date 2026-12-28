@@ -274,6 +274,61 @@ suite "Internal: Poses":
         check abs(gap - REACH_TOUCH) < 0.04
 
 
+  test "sight that part lies far off, or behind, draws nothing and leaves each number whole":
+    # Far one made cost and slope no number at all, and one behind drew as right one (2026-12-28).
+    var rng = initRand(2111)
+    for _ in 0..<ARMS:
+      let arm = rng.drawn
+      for (far, is_behind) in [(30.0, false), (1e3, false), (0.03, true), (0.4, true)]:
+        var window = initWindow(MOMENTS, BONES)
+        for i in 0..<MOMENTS:
+          window.guess(i, arm[i].toRow)
+          var sights: array[Part, Sight]
+          for part in Part:
+            # Lay line that passes part so far off, from camera that has part ahead or behind.
+            let
+              way = rng.way
+              aside = cross(way, rng.way).unit.get
+              back = if is_behind: -4.0 else: 4.0
+            sights[part] = Sight(
+              at: arm[i][part] + aside * far - way * back, chance: 0.95, way: way)
+          window.see(0, i, sights)
+        window.settle
+        for i in 0..<MOMENTS:
+          for part in Part:
+            check window[i].off(part, arm[i][part]) < 1e-3
+            check float32(window[i][part].get.trust) == float32(toTrust(SPREAD_GUESS / sqrt(3.0)))
+
+
+  test "number that is none, chance past one, and way that is not one long are refused":
+    # Each made every place of window no number, and nothing said why (2026-12-28).
+    var
+      rng = initRand(2112)
+      window = initWindow(MOMENTS, BONES, straps = [1], pairs = PAIRS)
+    let arm = rng.drawn
+    let row = arm[0].toRow
+    for wrong in [float32(NaN), float32(Inf)]:
+      var off = row
+      off[Part.Hand].get.value[1] = wrong
+      expect AssertionDefect: window.guess(0, off)
+      off = row
+      off[Part.Hand].get.trust = Trust(wrong)
+      expect AssertionDefect: window.guess(0, off)
+    for chance in [-0.1, 1.1, NaN]:
+      expect AssertionDefect: window.join(0, 0, chance)
+      expect AssertionDefect: window.see(0, 0, arm[0].sighted(CAMERAS[0], chance))
+    for long in [0.0, 0.9, 1.1, NaN]:
+      expect AssertionDefect: window.point(0, 0, some((long, 0.0, 0.0)))
+      expect AssertionDefect:
+        window.see(0, 0, [Part.Shoulder: Sight(chance: 0.5, way: (long, 0.0, 0.0)),
+          Part.Elbow: Sight(), Part.Hand: Sight(), Part.Held: Sight()])
+    for length in [0.0, -0.3, NaN]:
+      expect AssertionDefect:
+        discard initWindow[Part](MOMENTS, [Bone[Part](length: length)])
+    window.point(0, 0, none(Vector))
+    window.see(0, 0, default(array[Part, Sight]))  # Default saw nothing, so it needs no way.
+
+
   test "sight that is likelier right pulls harder, and says more":
     var
       rng = initRand(2108)
