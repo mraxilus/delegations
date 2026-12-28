@@ -79,21 +79,37 @@ func choose(scores: Scores; passes: seq[Pass]; said: openArray[Said]; words: seq
     pass = sources[i][pass]
 
 
+func cut(wave: Wave; frames: Slice[int]; is_first, is_last: bool): seq[float32] =
+  ## Take samples of frames, and fade at each cut so that it gives no click.
+  ##   First ones keep audio before them, and last ones keep all audio after them.
+  ##   `splices.nim` takes frames of two waves by it.
+  let
+    ahead = if is_first: 0 else: STEPS_AHEAD  # First frame judges audio after these steps.
+    first = (ahead + frames.a * STEPS_FRAME) * STEP
+    finish =
+      if is_last: wave.samples.len else: (STEPS_AHEAD + (frames.b + 1) * STEPS_FRAME) * STEP
+  result = wave.samples[first..<finish]
+  for place in 0..<min(SAMPLES_FADE, result.len):
+    let share = float32(place / SAMPLES_FADE)
+    if frames.a > 0: result[place] *= share
+    if not is_last: result[^(place+1)] *= share
+
+
 func join(wave: Wave; kept: seq[Slice[int]]; count: int): Wave =
-  ## Join samples of frames that stay, of so many, and fade at each cut so that it gives no click.
-  for i, frames in kept:
-    let
-      ahead = if i == 0: 0 else: STEPS_AHEAD  # First frame judges audio after these steps.
-      is_last = frames.b == count - 1
-      first = (ahead + frames.a * STEPS_FRAME) * STEP
-      finish =
-        if is_last: wave.samples.len else: (STEPS_AHEAD + (frames.b + 1) * STEPS_FRAME) * STEP
-    var samples = wave.samples[first..<finish]
-    for place in 0..<min(SAMPLES_FADE, samples.len):
-      let share = float32(place / SAMPLES_FADE)
-      if frames.a > 0: samples[place] *= share
-      if not is_last: samples[^(place+1)] *= share
-    result.samples.add samples
+  ## Join samples of frames that stay, of so many.
+  for i, frames in kept: result.samples.add wave.cut(frames, i == 0, frames.b == count - 1)
+
+
+func edge(scores: Scores; sound, step, other: int): int =
+  ## Give last frame that stays, going by `step` from sound that stays to other that falls out.
+  ##   Sound can reach past frames that path gave it, as soft `x` does, until model hears none.
+  ##   Sound said wrong stands off its place in text, so other one can come before its frame.
+  ##   `splices.nim` cuts by it too.
+  var last = sound
+  while last + step != other and not scores.isQuiet(last + step): last += step
+  var next = last + step
+  while next != other and scores.isQuiet(next): next += step
+  last + step * min(FRAMES_EDGE, (abs(next - last) - 1) div 2)
 
 
 func keepBest*(scores: Scores; said: openArray[Said]):
@@ -101,24 +117,13 @@ func keepBest*(scores: Scores; said: openArray[Said]):
   ## Give frames that hold each word once, as speaker said it best, and what falls out.
   let passes = scores.findPasses(said)
   if passes.len < 2: return (@[0..scores.high], @[])
-  var words: seq[Slice[int]]  # Sounds of each word.
-  for i, sound in said:
-    if i == 0 or sound.word != said[i-1].word: words.add i..i else: words[^1].b = i
-  let chosen = scores.choose(passes, said, words)
+  let
+    words = said.spansWord
+    chosen = scores.choose(passes, said, words)
 
   func time(pass, word: int): int =
     ## Give millisecond where word of pass starts.
     passes[pass].places[words[word].a-passes[pass].first].a * MILLISECONDS_FRAME
-
-  func edge(sound, step, other: int): int =
-    ## Give last frame that stays, going by `step` from sound that stays to other that falls out.
-    ##   Sound can reach past frames that path gave it, as soft `x` does, until model hears none.
-    ##   Sound said wrong stands off its place in text, so other one can come before its frame.
-    var last = sound
-    while last + step != other and not scores.isQuiet(last + step): last += step
-    var next = last + step
-    while next != other and scores.isQuiet(next): next += step
-    last + step * min(FRAMES_EDGE, (abs(next - last) - 1) div 2)
 
   func opening(word: int): int =
     ## Give first frame that stays before word whose pass opens here.
@@ -126,7 +131,7 @@ func keepBest*(scores: Scores; said: openArray[Said]):
       p = chosen[word]
       at = words[word].a - passes[p].first
       other = if at > 0: passes[p].places[at-1].b else: passes[p-1].places[^1].b
-    passes[p].places[at].a.edge(-1, other)
+    scores.edge(passes[p].places[at].a, -1, other)
 
   func closing(word: int): int =
     ## Give last frame that stays after word whose pass closes here.
@@ -134,7 +139,7 @@ func keepBest*(scores: Scores; said: openArray[Said]):
       p = chosen[word]
       at = words[word].b - passes[p].first
       other = if at < passes[p].places.high: passes[p].places[at+1].a else: passes[p+1].places[0].a
-    passes[p].places[at].b.edge(1, other)
+    scores.edge(passes[p].places[at].b, 1, other)
 
   var first = if chosen[0] == 0: 0 else: opening(0)
   for i in 1..words.high:
@@ -156,21 +161,30 @@ func keepBest*(scores: Scores; said: openArray[Said]):
         words: run, time: time(p, run.a), time_kept: time(chosen[run.a], run.a))
 
 
+proc take(reading: var Reading; wave: Wave; hear: Hear) =
+  ## Let reading hold this wave, and what model hears in it.
+  let frames = wave.toSpectrum.hearWhole(hear)
+  reading.wave = wave
+  reading.scores = frames.toScores
+  reading.stresses = frames.mapIt(it.stress)
+
+
+proc renew(reading: var Reading; wave: Wave; hear: Hear) =
+  ## Let reading of same text hold other wave whole, whose times are its own from now on.
+  ##   What was cut from wave before has no time there; `splices.nim` calls it.
+  reading.take(wave, hear)
+  reading.kept = @[0..reading.scores.high]
+  reading.repeats = @[]
+
+
 proc hearBest*(wave: Wave; hear: Hear; sentences: seq[seq[Said]]): Reading =
   ## Keep best of each word in reading that holds any run of sentences, as model hears it.
   ##   Model hears joined reading once more, since sounds at each cut have other neighbours there.
-  proc take(reading: var Reading, wave: Wave) =
-    ## Let reading hold this wave, and what model hears in it.
-    let frames = wave.toSpectrum.hearWhole(hear)
-    reading.wave = wave
-    reading.scores = frames.toScores
-    reading.stresses = frames.mapIt(it.stress)
-
-  result.take(wave)
+  result.take(wave, hear)
   result.span = result.scores.findSentences(sentences)
   (result.kept, result.repeats) = result.scores.keepBest(sentences[result.span].joinSaid)
   if result.repeats.len == 0: return
-  result.take(wave.join(result.kept, result.scores.len))
+  result.take(wave.join(result.kept, result.scores.len), hear)
 
 
 func toWhole*(reading: Reading, time: int): int =
