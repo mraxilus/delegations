@@ -45,7 +45,7 @@ button:disabled, select:disabled { opacity: 0.45; cursor: default; }
   border-bottom: 1px solid var(--rule); }
 .start { font-weight: 600; font-size: 1rem; padding: 0.7rem 1.2rem; background: var(--ink);
   color: var(--paper); border-color: var(--ink); min-width: 11rem; }
-[data-is-recording="true"] .start { background: #c02626; border-color: #c02626; color: #fff; }
+[data-recorder="Recording"] .start { background: #c02626; border-color: #c02626; color: #fff; }
 .elapsed { font: 600 1.5rem/1 var(--mono); font-variant-numeric: tabular-nums; }
 .elapsed:empty { display: none; }
 .wearing { margin-left: auto; font-size: 0.88rem; color: var(--dim); max-width: 100%; }

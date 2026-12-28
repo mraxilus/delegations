@@ -7,6 +7,8 @@
 ##     Cost: page that is closed or that dies loses dance. Browser asks before it closes.
 ##     Cost: four bands and four minutes take some 3 MB. Expected, and unmeasured with bands.
 ##   Band that goes out of reach is linked again by itself, and then sends what it kept.
+##     So stop waits for each band that still holds part of dance, or until person saves anyway.
+##     Band also sends its last few packets again, which file keeps and reader drops.
 ##   Hot path: each packet, 14 times each second for each band.
 ##     Constant: one unpacking, one piece on end of file, and columns that it touches.
 ##     Each strip is drawn at most once each frame, and only after packet of its band.
@@ -22,23 +24,33 @@ import ./[bluetooth, places, strips, words]
 import ../capture/[bands, packets, recordings]
 
 
+const TICKS = 16  ## Keep ticks of so many packets: band sends fewer again (`gathering.REWIND`).
+
+
 type  #  Define cards, and recording that they fill.
   Standing {.pure.} = enum  ## Define how band of card stands to page.
     Empty, Joining, Linked, Broken
+
+  Recorder {.pure.} = enum  ## Define what page does with packets.
+    Idle, Recording,
+    Waiting  ## Record on after stop, until each band has told what it held.
 
   Card = object  ## Define card of one limb, and band that is on it.
     standing: Standing
     device: Device  ## Hold band; nil where card is empty.
     limb: Characteristic  ## Hold what band is told its limb by; nil until it is linked.
+    told: Limb  ## Hold limb that band was last told.
     trouble: Option[Message]  ## Say why last band did not come on card.
     strip: Strip
     last: Option[uint32]  ## Hold sequence of last packet.
+    ticks: array[TICKS, uint64]  ## Hold ticks of last packets, by sequence, to tell repeats.
     lost: int  ## Count packets that never came.
     count: int  ## Count readings since figures were last written.
     readings: int  ## Hold how many came each second between last two writings.
     ms_least: float  ## Hold least that arrival is ahead of clock of board, in milliseconds.
     ms_behind: float  ## Hold how much later than that last packet came.
     ms_last: float  ## Hold moment at which it came.
+    ms_fell: float  ## Hold moment at which least last fell, as it does while band sends heap.
     place: Option[int]  ## Hold place among bands of recording; none until it is told of.
 
   Tape = object  ## Define recording as it stands in memory, piece after piece.
@@ -52,8 +64,10 @@ type  #  Define cards, and recording that they fill.
 
 const
   LANGUAGE_PAGE = Language.English  ## Name language of page, which has one so far.
-  MS_SECOND = 1000  ## Write figures once each second.
+  MS_SECOND = 1000  ## Write figures once each second, and look for lost band as often.
+  MS_RETRY = 150  ## Wait so long before band is told its limb again.
   SECONDS_BEHIND = 0.5  ## Say that band is behind past this: radio waits less while it holds.
+  MS_FALL = 20.0  ## Take least as fallen by so much: live band finds new least by less.
   TURN_MOST = 15.0  ## Draw turn up to so many radians per second: arm in fast spin.
   LEVEL_LEAST = 40.0  ## Draw loudness from level of quiet room.
   LEVEL_MOST = 165.0  ## Draw loudness up to clap by band.
@@ -65,7 +79,7 @@ var
   CARDS: array[Place, Card]
   WEARING_CHOSEN = Wearing.WristsOfBoth  ## Hold where person wears bands.
   TAPE_PAGE: Option[Tape]  ## Hold recording that runs, or last one that ran.
-  IS_RECORDING = false
+  RECORDER_NOW = Recorder.Idle
   IS_FRAME_ASKED = false  ## Say that next frame draws strips already.
   DIRTY: set[Place]  ## Hold cards whose strip changed since last frame.
   TIMER: Interval  ## Hold timer of figures; nil while no band is linked.
@@ -79,8 +93,13 @@ proc msNow(): float {.importjs: "performance.now(@)".}
 proc msOrigin(): float {.importjs: "performance.timeOrigin@".}
   ## Read moment at which page opened, in milliseconds since start of 1970.
 
-proc keepAwake() {.importjs: "navigator.wakeLock?.request('screen').catch(() => {})@".}
-  ## Ask screen to stay on, so computer does not sleep while it records.
+proc keepAwake(is_awake: bool) {.importjs: """
+((isAwake) => {
+  window.awake?.then((lock) => lock?.release());
+  window.awake = isAwake ? navigator.wakeLock?.request('screen').catch(() => null) : null;
+})(#)""".}
+  ## Ask screen to stay on while page records, or let it go.
+  ##   Browser drops that as page is hidden, so page asks again once it shows.
 
 proc download(parts: seq[Data], name: cstring) {.importjs: """
 ((parts, name) => {
@@ -188,6 +207,19 @@ proc askFrame(place: Place) =
   discard window.requestAnimationFrame(drawDirty)
 
 
+proc behind(place: Place): float =
+  ## Measure age of newest reading of band, in seconds past least that radio takes.
+  (CARDS[place].ms_behind + msNow() - CARDS[place].ms_last) / MS_SECOND
+
+
+proc isCaughtUp(place: Place): bool =
+  ## Say whether band tells what happens now, and no more what it kept.
+  ##   Heap comes faster than time goes, so each packet of it waited less than one before.
+  ##     So least has to stand still for second before anything is called live.
+  CARDS[place].standing == Standing.Linked and place.behind <= SECONDS_BEHIND and
+    msNow() - CARDS[place].ms_fell > MS_SECOND
+
+
 proc writeCard(place: Place) =
   ## Write how band of card stands.
   template card: untyped = CARDS[place]
@@ -205,51 +237,87 @@ proc writeCard(place: Place) =
     place.element("readings").write LANGUAGE_PAGE.readingsShown(card.readings)
     place.element("lost").write LANGUAGE_PAGE.lostShown(card.lost)
     place.element("lost").setAttribute("data-is-wrong", cstring($(card.lost > 0)))
-    let behind = (card.ms_behind + msNow() - card.ms_last) / MS_SECOND  # Age of newest reading.
+    let behind = place.behind
     place.element("behind").write(
-      if behind > SECONDS_BEHIND: LANGUAGE_PAGE.behindShown(behind) else: Message.UpToDate.say)
+      if behind > SECONDS_BEHIND: LANGUAGE_PAGE.behindShown(behind)
+      elif place.isCaughtUp: Message.UpToDate.say
+      else: Message.CatchingUp.say)
   place.element("connect").show(card.standing == Standing.Empty)
   place.element("remove").show(card.standing in {Standing.Linked, Standing.Broken})
   place.element("where").show(card.standing in {Standing.Linked, Standing.Broken})
-  place.element("remove").disabled = IS_RECORDING
-  place.element("move").disabled = IS_RECORDING
+  place.element("remove").disabled = RECORDER_NOW != Recorder.Idle
+  place.element("move").disabled = RECORDER_NOW != Recorder.Idle
 
 
 proc writeBar() =
   ## Write how recording stands.
   var is_any = false
   for card in CARDS: is_any = is_any or card.standing == Standing.Linked
-  document.getElementById("wearing").disabled = IS_RECORDING
-  let start = document.getElementById("start")
-  start.write(if IS_RECORDING: Message.Stop.say else: Message.Start.say)
-  start.disabled = not (is_any or IS_RECORDING)
-  document.documentElement.setAttribute("data-is-recording", cstring($IS_RECORDING))
+  let
+    start = document.getElementById("start")
+    is_idle = RECORDER_NOW == Recorder.Idle
+  document.getElementById("wearing").disabled = not is_idle
+  start.write(case RECORDER_NOW
+    of Recorder.Idle: Message.Start.say
+    of Recorder.Recording: Message.Stop.say
+    of Recorder.Waiting: Message.SaveNow.say)
+  start.disabled = is_idle and not is_any
+  document.documentElement.setAttribute("data-recorder", cstring($RECORDER_NOW))
   document.getElementById("elapsed").write(
-    if IS_RECORDING: LANGUAGE_PAGE.elapsedShown(TAPE_PAGE.get.seconds) else: "")
-  document.getElementById("saved").write(
-    if IS_RECORDING: Message.KeepOpen.say
-    elif not is_any and SAVED.len == 0: Message.NeedsBand.say
-    else: SAVED)
-  document.getElementById("again").show(not IS_RECORDING and TAPE_PAGE.isSome)
+    if is_idle: "" else: LANGUAGE_PAGE.elapsedShown(TAPE_PAGE.get.seconds))
+  document.getElementById("saved").write(case RECORDER_NOW
+    of Recorder.Recording: Message.KeepOpen.say
+    of Recorder.Waiting: Message.WaitsForBands.say
+    of Recorder.Idle:
+      if not is_any and SAVED.len == 0: Message.NeedsBand.say else: SAVED)
+  document.getElementById("again").show(is_idle and TAPE_PAGE.isSome)
+
+
+proc save() =
+  ## Save recording as file, named by moment at which it started.
+  let
+    started = TAPE_PAGE.get.started
+    name = LANGUAGE_PAGE.fileShown(
+      started.year, ord(started.month), started.monthday, started.hour, started.minute,
+      started.second)
+  download(TAPE_PAGE.get.parts, cstring(name))
+  SAVED = LANGUAGE_PAGE.savedShown(
+    name, TAPE_PAGE.get.seconds, float(TAPE_PAGE.get.bytes) / 1e6)
+
+
+proc finish() =
+  ## End recording and save it.
+  RECORDER_NOW = Recorder.Idle
+  keepAwake(false)
+  save()
+
+
+proc isWaited(): bool =
+  ## Say whether some band of this recording still holds part of it.
+  for place in Place:
+    if CARDS[place].place.isSome and not place.isCaughtUp: return true
 
 
 proc writeFigures() =
   ## Write figures of last second, or of however long timer took.
+  ##   Recording that waits for its bands ends here too, so at most second after last packet.
   let
     ms = msNow()
     seconds = max(ms - MS_WRITTEN, 1.0) / MS_SECOND
   MS_WRITTEN = ms
+  if RECORDER_NOW == Recorder.Waiting and not isWaited(): finish()
   for place in Place:
     CARDS[place].readings = int(round(float(CARDS[place].count) / seconds))
     CARDS[place].count = 0
     place.writeCard
-  if IS_RECORDING: TAPE_PAGE.get.seconds = int((msNow() - TAPE_PAGE.get.ms_started) / MS_SECOND)
+  if RECORDER_NOW == Recorder.Recording:
+    TAPE_PAGE.get.seconds = int((ms - TAPE_PAGE.get.ms_started) / MS_SECOND)
   writeBar()
 
 
 proc writeAll() =
-  ## Write page, and let figures run only while some band is linked.
-  var is_any = IS_RECORDING
+  ## Write page, and let figures run only while some band is linked, or page records.
+  var is_any = RECORDER_NOW != Recorder.Idle
   for place in Place:
     is_any = is_any or CARDS[place].standing == Standing.Linked
     place.writeCard
@@ -277,31 +345,41 @@ proc arrive(place: Place, data: Data) =
   let
     ms = msNow()
     bytes = data.toBytes
-  template card: untyped = CARDS[place]
+  template held: untyped = CARDS[place]
     ## Alias card, since `let` of object copies it.
-  if IS_RECORDING:
-    if card.place.isNone:
+  if RECORDER_NOW != Recorder.Idle:
+    if held.place.isNone:
       # Tell of band before its first packet, so reader knows whose it is.
-      card.place = some(TAPE_PAGE.get.bands)
+      held.place = some(TAPE_PAGE.get.bands)
       inc TAPE_PAGE.get.bands
-      keep Band(name: $card.device.name, limb: place.limb).toPiece
+      keep Band(name: $held.device.name, limb: place.limb).toPiece
     let at = uint64((msOrigin() + ms) * 1000.0)
-    keep Arrival(band: card.place.get, at: at, packet: bytes).toPiece
+    keep Arrival(band: held.place.get, at: at, packet: bytes).toPiece
 
-  # Read what packet tells, and how long radio held it.
+  # Read what packet tells, unless band sent it before.
   let packet = bytes.unpack
   if packet.isNone: return
   let
     sequence = packet.get.sequence
-    is_anew = card.last.isNone or sequence <= card.last.get
+    is_old = held.last.isSome and sequence <= held.last.get
+  template tickKept: untyped = CARDS[place].ticks[int(sequence mod TICKS)]
+    ## Alias tick kept under this sequence, which packet may replace.
+  if is_old and held.last.get - sequence < TICKS and tickKept == packet.get.tick: return
+  tickKept = packet.get.tick
+
+  # Read how long radio held it, against packet that it held least.
+  let
+    is_anew = held.last.isNone or is_old
     ms_ahead = ms - float(packet.get.tick + uint64(packet.get.span)) / 1000.0
-  if is_anew or ms_ahead < card.ms_least: card.ms_least = ms_ahead
-  if not is_anew: card.lost += int(sequence - card.last.get) - 1
-  card.last = some(sequence)
-  card.ms_behind = ms_ahead - card.ms_least
-  card.ms_last = ms
-  card.count += packet.get.count
-  card.strip.add packet.get
+  if is_anew or ms_ahead < held.ms_least:
+    if is_anew or held.ms_least - ms_ahead > MS_FALL: held.ms_fell = ms
+    held.ms_least = ms_ahead
+  if not is_anew: held.lost += int(sequence - held.last.get) - 1
+  held.last = some(sequence)
+  held.ms_behind = ms_ahead - held.ms_least
+  held.ms_last = ms
+  held.count += packet.get.count
+  held.strip.add packet.get
   place.askFrame
 
 
@@ -314,8 +392,29 @@ proc card(device: Device): Option[Place] =
     if not CARDS[place].device.isNil and CARDS[place].device.id == device.id: return some(place)
 
 
+proc rest(ms: int): Future[void] =
+  ## Wait so many milliseconds.
+  newPromise(proc(resolve: proc()) = discard setTimeout(resolve, ms))
+
+
+proc tellLimb(device: Device) {.async.} =
+  ## Tell band limb of its card, and again where person moved it meanwhile.
+  ##   Browser refuses second write while first runs, so each one that is refused tries again.
+  while true:
+    let place = device.card
+    if place.isNone: return
+    template held: untyped = CARDS[place.get]
+      ## Alias card that band is on now.
+    let limb = place.get.limb
+    if held.standing != Standing.Linked or held.told == limb: return
+    try:
+      await held.limb.write(uint8(ord(limb)))
+      if device.card.isSome: CARDS[device.card.get].told = limb
+    except: await rest(MS_RETRY)  # Radio was busy, or link broke, which loop then sees.
+
+
 proc link(device: Device) {.async.} =
-  ## Link to band, tell it its limb, and ask it for packets.
+  ## Link to band, ask it for packets, and tell it its limb.
   let
     server = await device.connect
     service = await server.service(NAME_SERVICE)
@@ -326,21 +425,22 @@ proc link(device: Device) {.async.} =
     if place.isSome: place.get.arrive(data))
   discard await packets.startTelling
   let place = device.card
-  if place.isNone: return  # Person took it off again meanwhile.
+  if place.isNone:
+    device.release  # Person took it off again meanwhile.
+    return
   CARDS[place.get].limb = limb_told
+  CARDS[place.get].told = Limb.None  # Band that woke anew has forgotten its limb.
   CARDS[place.get].standing = Standing.Linked
-  await limb_told.write(uint8(ord(place.get.limb)))
   writeAll()
+  discard device.tellLimb
 
 
 proc linkAgain(device: Device) {.async.} =
   ## Try each second to link band that went out of reach, until it is back or taken off.
+  ##   One of these runs for each band: `lose` starts it as link breaks, and link ends it.
   while device.card.isSome and CARDS[device.card.get].standing == Standing.Broken:
-    try:
-      await device.link
-      return
-    except: discard  # Band is still out of reach.
-    await newPromise(proc(resolve: proc()) = discard setTimeout(resolve, MS_SECOND))
+    try: await device.link
+    except: await rest(MS_SECOND)  # Band is still out of reach.
 
 
 proc lose(device: Device) =
@@ -354,6 +454,7 @@ proc lose(device: Device) =
 
 proc join(place: Place) {.async.} =
   ## Let person choose band for this card, and link it.
+  ##   Person can move band to other card while it links, so end looks for it anew.
   var device: Device
   CARDS[place] = Card()
   try: device = await ask(NAME_SERVICE)
@@ -371,7 +472,9 @@ proc join(place: Place) {.async.} =
     await device.link
     device.onLost(proc() = device.lose)
   except:
-    CARDS[place] = Card(trouble: some(Message.JoinFailed))
+    let at = device.card
+    device.release  # Band that stays linked calls out no more, so nobody could choose it again.
+    if at.isSome: CARDS[at.get] = Card(trouble: some(Message.JoinFailed))
     writeAll()
 
 
@@ -387,8 +490,7 @@ proc remove(place: Place) =
 proc tellLimbs() =
   ## Tell each linked band its limb, so that its light changes with its card.
   for place in Place:
-    if CARDS[place].standing == Standing.Linked:
-      discard CARDS[place].limb.write(uint8(ord(place.limb)))
+    if CARDS[place].standing == Standing.Linked: discard CARDS[place].device.tellLimb
 
 
 proc nameCards() =
@@ -424,37 +526,32 @@ proc wear(wearing: Wearing) =
 
 #[ Recording ]#
 
-proc save() =
-  ## Save recording as file, named by moment at which it started.
-  let
-    started = TAPE_PAGE.get.started
-    name = LANGUAGE_PAGE.fileShown(
-      started.year, ord(started.month), started.monthday, started.hour, started.minute,
-      started.second)
-  download(TAPE_PAGE.get.parts, cstring(name))
-  SAVED = LANGUAGE_PAGE.savedShown(name, TAPE_PAGE.get.seconds, float(TAPE_PAGE.get.bytes) / 1e6)
-
-
 proc toggle() =
-  ## Start recording, or stop it and save it.
-  if IS_RECORDING:
-    TAPE_PAGE.get.seconds = int((msNow() - TAPE_PAGE.get.ms_started) / MS_SECOND)
-    IS_RECORDING = false
-    save()
-  else:
+  ## Start recording, or stop it, or save it without waiting for what bands still hold.
+  case RECORDER_NOW
+  of Recorder.Idle:
     TAPE_PAGE = some(Tape(started: now(), ms_started: msNow()))
     keep LINE_FORMAT
     for card in CARDS.mitems:
       card.place = none(int)
       card.lost = 0
-    IS_RECORDING = true
-    keepAwake()
+    RECORDER_NOW = Recorder.Recording
+    keepAwake(true)
+  of Recorder.Recording:
+    TAPE_PAGE.get.seconds = int((msNow() - TAPE_PAGE.get.ms_started) / MS_SECOND)
+    if isWaited(): RECORDER_NOW = Recorder.Waiting else: finish()
+  of Recorder.Waiting: finish()
   writeAll()
 
 
 proc guard(event: Event) =
   ## Make browser ask before it closes page that still records.
-  if IS_RECORDING: event.preventDefault()
+  if RECORDER_NOW != Recorder.Idle: event.preventDefault()
+
+
+proc shown(event: Event) =
+  ## Ask again for screen that stays on, once page shows again.
+  if RECORDER_NOW != Recorder.Idle and document.visibilityState == "visible": keepAwake(true)
 
 
 proc wire(place: Place) =
@@ -475,6 +572,7 @@ proc main() {.async.} =
   document.getElementById("start").addEventListener("click", proc(event: Event) = toggle())
   document.getElementById("again").addEventListener("click", proc(event: Event) = save())
   window.addEventListener("beforeunload", guard)
+  document.addEventListener("visibilitychange", shown)
   writeAll()
   let trouble = document.getElementById("trouble")
   if not isOffered(): trouble.write Message.NoInterface.say

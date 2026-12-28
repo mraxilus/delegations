@@ -19,9 +19,10 @@ type  #  Define words of page by message and language.
     # What stops page before anything can start.
     NoInterface, NoRadio,
     # Recording as whole.
-    Start, Stop, SaveAgain, NeedsBand, KeepOpen,
+    Start, Stop, SaveNow, SaveAgain, NeedsBand, KeepOpen, WaitsForBands,
     # Card of one limb.
     Connect, Remove, WornOn, NoBand, Joining, WaitsForPackets, Broken, NoneLost, UpToDate,
+    CatchingUp,
     # What went wrong as band was asked for.
     ChoseNone, AlreadyWorn, JoinFailed,
     # Sets of four limbs.
@@ -37,7 +38,7 @@ const
     Message.Recorder: [Language.English: "Recorder"],
     Message.Lede: [Language.English: "Records how each limb moves and how loud the room is, " &
         "from up to four bands. No sound that anyone could listen to is kept."],
-    Message.StepConnect: [Language.English: "Switch a band on, then connect it below. Its light " &
+    Message.StepConnect: [Language.English: "Give a band power, then connect it below. Its light " &
         "takes the colour of its card, so strap it where the card says."],
     Message.StepFilm: [Language.English: "Start both phones filming."],
     Message.StepClap: [Language.English: "Start recording, then clap three times where both " &
@@ -50,9 +51,12 @@ const
         "Switch it on, then load this page again."],
     Message.Start: [Language.English: "Start recording"],
     Message.Stop: [Language.English: "Stop and save"],
+    Message.SaveNow: [Language.English: "Save without waiting"],
     Message.SaveAgain: [Language.English: "Save it again"],
     Message.NeedsBand: [Language.English: "Connect a band first."],
-    Message.KeepOpen: [Language.English: "Keep this page open until you stop."],
+    Message.KeepOpen: [Language.English: "Keep this page open and in front until you stop."],
+    Message.WaitsForBands: [Language.English: "Waiting for what a band still holds. Bring each " &
+        "band near. The file is saved when all of it is here."],
     Message.Connect: [Language.English: "Connect a band"],
     Message.Remove: [Language.English: "Remove"],
     Message.WornOn: [Language.English: "Worn on"],
@@ -63,6 +67,7 @@ const
         "page tries again each second."],
     Message.NoneLost: [Language.English: "nothing lost"],
     Message.UpToDate: [Language.English: "up to date"],
+    Message.CatchingUp: [Language.English: "catching up"],
     Message.ChoseNone: [Language.English: "No band was chosen."],
     Message.AlreadyWorn: [Language.English: "That band is on another card already."],
     Message.JoinFailed: [Language.English: "That band did not answer. Hold it closer, and " &
