@@ -1639,9 +1639,10 @@ one line taller than its words need. A name of letters wider still can stand one
 Rejected: one height in the shell for each band, because words of another length then clip.
 Rejected too: cards in the flow of the page, because the build then cannot place a link.
 
-Verified by the stubs, suite `Internal: Proposal list`: the widths equal the bands of the shell. A
-line more of a name or of a head, and a row more of chips, each adds its exact height. `drive` holds
-each card to what it draws (Render of layers), and each head to the card under it (Shown words).
+Verified by the stubs, suite `Internal: Proposal list`: the widths equal the bands of the shell. The
+suite also holds each size of the shell that a height adds up from. A line more of a name or of a
+head, and a row more of chips, each adds its exact height. `drive` holds each card to what it draws
+(Render of layers), and each head to the card under it (Shown words).
 
 ## Notes
 
