@@ -54,8 +54,12 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   NAMES_OPEN* = [NAME_OPEN, NAME_OPEN_PAGE]
     ## List both that open count; reached by `guards_page.nim`, which finds marked routines by them.
   URL_PROBES = "tallier-probes.js"  ## Name script of program, as engine tells it.
-  NAME_AWAIT = "tallierAwait("
-    ## Spell call by which program waits for page, as its script holds it (`probes.nim`).
+  NAME_INPUT = "tallierInput"  ## Name routine by which page hands guard input to send.
+  COMMANDS_INPUT = [
+    "Input.dispatchKeyEvent", "Input.dispatchMouseEvent", "Input.dispatchTouchEvent"]
+    ## List commands that page may ask for, since any other one could reach past page.
+  NAMES_AWAIT = ["tallierAwait(", "tallierMouse(", "tallierSend("]
+    ## Spell calls by which program waits for page, as its script holds them (`probes.nim`).
   NAME_FOLLOW = "tallierFollow("
     ## Spell call that hands guard promise of program, as script of one that waits holds it.
   MS_CLOSING = 10_000
@@ -96,7 +100,8 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Held.now = () => start + now;
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
   const programs = [], draw = requestAnimationFrame;
-  let garbage = null, waits = 0;
+  let garbage = null, waits = 0, pressed = 0;
+  const sent = new Map();
   const enter = () => {
     if (depth++ === 0) { collect(); layOut(); garbage = new WeakRef({}); }
   };
@@ -119,6 +124,21 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
         await new Promise(draw);
         await settle();
       } finally { waits -= 1; }
+    },
+    tallierSend(method, params) {
+      waits += 1;
+      return new Promise((go) => {
+        sent.set(++number, go);
+        tallierInput(JSON.stringify({ number, method, params }));
+      });
+    },
+    tallierSent(which) { waits -= 1; sent.get(which)(); sent.delete(which); },
+    tallierMouse(type, x, y) {
+      if (type === "mousePressed") pressed = 1;
+      const button = pressed === 1 ? "left" : "none", clickCount = pressed;
+      if (type === "mouseReleased") pressed = 0;
+      return tallierSend(
+        "Input.dispatchMouseEvent", { type, x, y, button, buttons: pressed, clickCount });
     },
     tallierFollow(program) { programs.push(program); },
     async tallierEnd() {
@@ -177,6 +197,8 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##       Rejected: question after each task of least priority. Its garbage filled room of engine
     ##           in 7 s, and count that was open then lost its nodes.
     ##     It ends after one picture more, since observers of page run with that.
+    ##   Page asks guard for input, which sends it as person does, and tells page once it was taken.
+    ##     Rejected: event that script makes, since browser lets none of them capture its pointer.
     ##   `garbage` points at object that nobody holds, so guard sees collection by its loss.
   SCRIPT_BROWSER = """
 folder=$1
@@ -502,6 +524,7 @@ proc openPage(client: var Client, host: Host): RunPage =
   )
   for script in client.scripts:
     discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{"source": script})
+  discard client.ask("Runtime.addBinding", %*{"name": NAME_INPUT})
   discard client.ask("Profiler.startPreciseCoverage", %*{"callCount": true, "detailed": true})
 
   # Open page, and let it finish all that it does with no time passing.
@@ -574,8 +597,23 @@ proc follow(client: var Client; script: string, is_waiting: bool, run: var RunPa
     before: Metrics
     is_page_alone = false  # Program waits inside count, so nothing of its own script counts.
     ending = client.bound
+    inputs: Table[int, int]  # Number that page gave, by number of command.
   while true:
     let event = if is_waiting: client.nextEvent(ending) else: client.nextEvent
+    if event{"method"}.getStr == "Runtime.bindingCalled":
+      let given = event["params"]["payload"].getStr.parseJson
+      if given["method"].getStr notin COMMANDS_INPUT:
+        raise newException(ValueError, "Page must send input alone; got `" & $given & "`.")
+      inputs[client.send(given["method"].getStr, given["params"])] = given["number"].getInt
+      continue
+    if event{"id"}.getInt in inputs:
+      let id = event["id"].getInt
+      if "error" in event:
+        run.failures.add "Browser must take input; got `" & event["error"]["message"].getStr & "`."
+      client.send("Runtime.evaluate", %*{  # It counts nowhere, as script of program does.
+        "expression": "tallierSent(" & $inputs[id] & ");\n//# sourceURL=" & URL_PROBES})
+      inputs.del id
+      continue
     if event{"id"}.getInt == number:
       if "error" in event:
         raise newException(ValueError, "Page must stand until its program ends; got `" &
@@ -642,7 +680,7 @@ proc runInPage*(script: string, host: Host): RunPage =
     if argument.isOwn:  # Counts would move, or browser would open profile of person.
       raise newException(ValueError, "Options of tallier must stay; got `" & argument & "`.")
   let is_waiting = NAME_FOLLOW in script
-  if NAME_AWAIT in script and not is_waiting:  # It would lose each call after its first wait.
+  if NAMES_AWAIT.anyIt(it in script) and not is_waiting:  # It would lose calls after first wait.
     raise newException(ValueError, "Program that waits must be given to `followProgram`.")
   var client = host.openBrowser
   defer: client.close

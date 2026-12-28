@@ -28,8 +28,11 @@ const  #  Spell mark in C, and say whether script has any.
   IS_PAGE_GUARDED* {.booldefine: "tallier.is_page_guarded".} = false
     ## Say that guard of page builds this script, and gives page routines that stop it.
 
+type Stroke* {.pure.} = enum  ## Define what finger or button does at its place.
+  Press, Move, Release
+
 when defined(js) and IS_PAGE_GUARDED:
-  import std/asyncjs
+  import std/[asyncjs, jsffi, tables]
 
   proc stopBefore() {.importjs: "tallierOpen()".}
     ## Stop page before work of marked routine (`browsers.nim`).
@@ -67,6 +70,51 @@ when defined(js) and IS_PAGE_GUARDED:
     ##   Page is asked again and again, so `is_ready` only reads.
     ##   Wait ends after next picture of browser, so observers of page ran too.
 
+  proc sendMouse(name: cstring; x, y: float): Future[void] {.importjs: "tallierMouse(#, #, #)".}
+    ## Pass guard event of mouse, under name that browser gives it.
+
+  proc sendInput(name: cstring, given: JsObject): Future[void] {.importjs: "tallierSend(#, #)".}
+    ## Pass guard any other event, under name of its command.
+
+  proc sendMouse*(stroke: Stroke; x, y: float): Future[void] =
+    ## Press, move or release left button of mouse at that place of window, as person does.
+    ##   Wait ends once page took event, so handlers of page ran.
+    ##   Button stays down from press to release, and moves between both drag.
+    const names: array[Stroke, cstring] = [
+      Press: cstring"mousePressed", Move: "mouseMoved", Release: "mouseReleased"]
+    sendMouse(names[stroke], x, y)
+
+  proc sendTouch*(stroke: Stroke, places: openArray[tuple[x, y: float]]): Future[void] =
+    ## Put fingers down at once at those places of window, move all of them, or lift all.
+    ##   Release takes no place, since each finger leaves where it stood.
+    const names: array[Stroke, cstring] = [
+      Press: cstring"touchStart", Move: "touchMove", Release: "touchEnd"]
+    var points: seq[JsObject]
+    for index, place in places: points.add JsObject{id: index, x: place.x, y: place.y}
+    sendInput("Input.dispatchTouchEvent", JsObject{`type`: names[stroke], touchPoints: points})
+
+  proc sendKey*(key: string, is_shifted = false): Future[void] {.async.} =
+    ## Press key and release it, as person does, under name that `KeyboardEvent.key` gives it.
+    ##   Letter and digit types itself, so letter under shift comes as capital one.
+    const
+      numbers = {  # Browser knows key by number that Windows gives it.
+        "Backspace": 8, "Tab": 9, "Enter": 13, "Escape": 27, " ": 32, "PageUp": 33, "PageDown": 34,
+        "End": 35, "Home": 36, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40,
+        "Delete": 46}.toTable
+      shift = 8  # Bit that browser gives this key among those that are held.
+    let is_plain = key.len == 1 and key[0] in Letters + Digits
+    if not is_plain and key notin numbers:
+      raise newException(ValueError, "Key must be letter, digit or one that has name here; got `" &
+        key & "`.")
+    let given = JsObject{
+      key: cstring(key), modifiers: if is_shifted: shift else: 0,
+      windowsVirtualKeyCode: if is_plain: ord(key[0].toUpperAscii) else: numbers[key]}
+    if is_plain or key in [" ", "Enter"]:
+      given["text"] = cstring(if key == "Enter": "\r" else: key)
+    for name in [cstring"keyDown", "keyUp"]:
+      given["type"] = name
+      await sendInput("Input.dispatchKeyEvent", given)
+
   proc followProgram*(program: Future[void]) {.importjs: "tallierFollow(#)".}
     ## Tell guard to follow program that waits until it ends, so calls after its waits count too.
     ##   Such program may wait for any promise of page too.
@@ -85,6 +133,21 @@ else:
     "Probe waits for page only in script that guard of page builds (`guards_page.nim`)."
   .}
     ## Refuse wait that nobody would follow.
+
+  proc sendMouse*(stroke: Stroke; x, y: float) {.error:
+    "Input is sent only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse mouse that no browser would take.
+
+  proc sendTouch*(stroke: Stroke, places: openArray[tuple[x, y: float]]) {.error:
+    "Input is sent only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse fingers that no browser would take.
+
+  proc sendKey*(key: string, is_shifted = false) {.error:
+    "Input is sent only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse key that no browser would take.
 
   proc followProgram*[T](program: T) {.error:
     "Guard follows program only in script that guard of page builds (`guards_page.nim`)."
