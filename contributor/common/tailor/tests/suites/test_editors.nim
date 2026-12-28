@@ -161,12 +161,23 @@ suite "Internal: File of project":
     check taught.tags[Setting.Weight].toGismu == @["rotsu", "lerfu", "tarmi", "ciska"]
     for (text, count) in [("hello", 1), ("(places 1 (weight \"zzz\"))", 2),
         ("(places 1 (hat \"word\"))", 1), ("(places 1 (topics (ciska zzz) (ciska)))", 2),
-        ("(places 1 (topics (text)) (width \"page width\"))", 1), ("(places 1 (size))", 1)]:
+        ("(places 1 (topics (text)) (width \"page width\"))", 1), ("(places 1 (size))", 1),
+        ("(places 1 (word rotsu))", 1), ("(places 1 (word rots \"chunky\"))", 1)]:
       checkpoint text
       check readCuration[Setting](text).problems.len == count
 
 
 suite "Internal: Search by tags":
+  test "slip in text of project leaves search and lines at work":
+    let places = TEXT_PLACES.replace("(topics", "(word rots \"chunky\" tarmi)\n  (topics")
+    var dialogue = initDialogue[Editor, Setting](initEditor(places))
+    check dialogue.state.curation.problems.len == 1
+    for (line, is_known) in [("dark", true), ("chunky", false)]:
+      dialogue.say(line, Medium.Text)
+      check dialogue.told.isNone == is_known
+    check dialogue.state.settings.values[Setting.Theme] == "dark"
+
+
   test "each setting is found by each of its tags, in lojban and in English":
     var count = 0
     for setting in FIRST.listed:

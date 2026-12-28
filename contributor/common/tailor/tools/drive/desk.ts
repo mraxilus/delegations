@@ -318,6 +318,120 @@ async function driveDeskButton(browser: Browser): Promise<void> {
   report('one button leaves act', await page.isVisible(act('join')), 'act still waits');
 }
 
+async function driveDeskHidden(browser: Browser): Promise<void> {
+  const seat = await Seat.open(browser, PAGE);
+  const { page } = seat;
+
+  // Line and covered thing have nothing to rest on, so each has its own way to eyes.
+  for (const line of ['draw 91 95', 'move cup 34', 'move picture 34']) await seat.line(line);
+  await page.click('#eyes');
+  await seat.restOn(act('remove'));
+  await seat.rest(await seat.spot('93'));
+  report('eyes take line', !(await seat.file()).includes('(draw line'), await seat.file());
+  await seat.restOn(act('remove'));
+  await seat.restOn('#strip .choice');
+  report('eyes take thing that another one covers', !(await seat.file()).includes('cup'),
+    await seat.file());
+
+  // Empty desk asks, offers way out, and stays.
+  for (const thing of ['clock', 'note', 'picture']) await seat.line(`remove ${thing}`);
+  await page.click('#eyes');
+  await seat.keys('Escape', 'm');
+  report('empty desk asks which thing, and offers way out',
+    /which thing/.test(await seat.text('#strip')) && await page.isVisible('.leave'),
+    await seat.text('#strip'));
+  await page.reload();
+  report('empty desk stays after reload', await page.locator('.thing').count() === 0,
+    await seat.file());
+}
+
+async function driveDeskMeeting(browser: Browser): Promise<void> {
+  const seat = await Seat.open(browser, PAGE);
+  const { page } = seat;
+  const count = (selector: string): Promise<number> => page.locator(selector).count();
+  await page.click('#voice');
+
+  // Near miss waits for yes, and strip gives it to finger and to one button.
+  await seat.say('remove the pictura');
+  report('near miss offers yes and no', await seat.text('#strip .choice') === 'Yes' &&
+    await seat.text('#strip .leave') === 'No', await seat.text('#strip'));
+  await page.click('#strip .leave');
+  report('no drops it', await count(card('picture')) === 1 && await page.isVisible(act('join')),
+    await seat.told());
+  await page.click('#single');
+  const wait = async (selector: string): Promise<void> => {
+    for (let i = 0; i < 40 && await count(`${selector}.scanned`) === 0; i += 1)
+      await seat.pass(1100);
+    await seat.keys('Space');
+  };
+  await seat.say('remove the pictura');
+  await wait('#strip .choice');
+  report('one button says yes', await count(card('picture')) === 0, await seat.told());
+
+  // Voice ends act inside group of one button, and frame goes on from start.
+  await wait(act('move'));
+  await wait(card('clock'));
+  await wait('#cell-91');
+  report('group of one button is open', await count('.scanned') === 1, await count('.scanned'));
+  await seat.say('forty five');
+  await seat.pass(1100);
+  report('frame goes on after voice ended act', await seat.holds('move clock 45)') &&
+    await count('.scanned') === 1, await count('.scanned'));
+  await wait(act('push'));
+  await wait(card('clock'));
+  await wait(choice(0));
+  report('one button acts again', /push clock left/.test(await seat.told()), await seat.told());
+  await page.click('#single', { force: true });
+  await seat.keys('Escape');
+
+  // Word that points takes hand of its own line, and none that never ended.
+  await seat.tap(await seat.middle(card('clock')));
+  await page.focus('#line');
+  await page.keyboard.type('remove this');
+  await seat.tap(await seat.middle(card('cup')));
+  await seat.say('remove this');
+  report('voice takes hand as it stands, past line that waits',
+    await count(card('cup')) === 0 && await count(card('clock')) === 1, await seat.told());
+  await page.fill('#line', '');
+  await seat.tap(await seat.middle(card('clock')));
+  await seat.mumble('remove this');
+  for (let i = 0; i < 2; i += 1) await page.click('#voice');
+  await seat.tap(await seat.middle(card('note')));
+  await seat.say('remove this');
+  report('words that never ended leave no hand behind',
+    await count(card('note')) === 0 && await count(card('clock')) === 1, await seat.told());
+}
+
+async function driveDeskFields(browser: Browser): Promise<void> {
+  const seat = await Seat.open(browser, PAGE);
+  const { page } = seat;
+  await seat.line('move clock 55');
+  await page.focus('#line');
+  await page.keyboard.type('put the');
+  await seat.keys('Control+z');
+  report('undo in line leaves desk alone', await seat.holds('move clock 55)'), await seat.file());
+  await page.fill('#line', '');
+
+  // Drag that browser takes away leaves nothing in hand.
+  await page.mouse.move(...await seat.middle(card('cup')));
+  await page.mouse.down();
+  await page.mouse.move(...await seat.spot('88'), { steps: 4 });
+  await page.dispatchEvent('#desk', 'pointercancel');
+  await page.mouse.up();
+  report('cancelled drag lets go', await page.locator('.held').count() === 0 &&
+    await seat.holds('move cup 67)'), await seat.file());
+
+  // Bad line of file loses itself alone, also once other medium acts.
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('(move clock 55)', '(move clock 22)')
+    .replace('(move cup 67)', '(move cup 60)'));
+  await seat.line('push picture up');
+  report('bad line keeps other edits', await seat.holds('move clock 22)'), await seat.file());
+  await page.fill('#file', '');
+  report('text without desk changes nothing', await page.locator('.thing').count() === 4,
+    await seat.text('#file-problems'));
+}
+
 async function driveDeskPhone(browser: Browser): Promise<void> {
   const seat = await Seat.open(browser, PAGE,
     { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -358,6 +472,7 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   report('page names its language on root and outer element', await page.evaluate(() =>
     document.documentElement.lang === 'jbo' && document.querySelector('.page[lang=jbo]') !== null),
   'language stayed');
+  report('title of page turns too', await page.title() === 'jubme cipra', await page.title());
   await seat.line('muvdu junla 45');
   report('lojban line works', await seat.holds('move clock 45)'), await seat.file());
   await page.reload();
@@ -398,4 +513,5 @@ export async function openDesk(browser: Browser): Promise<Page> {
 
 /** Drives of this page, each on page of its own. */
 export const DRIVES_DESK = [driveDeskTouch, driveDeskKeys, driveDeskText, driveDeskVoice,
-  driveDeskEyes, driveDeskSwipes, driveDeskButton, driveDeskPhone, driveDeskWords];
+  driveDeskEyes, driveDeskSwipes, driveDeskButton, driveDeskHidden, driveDeskMeeting,
+  driveDeskFields, driveDeskPhone, driveDeskWords];

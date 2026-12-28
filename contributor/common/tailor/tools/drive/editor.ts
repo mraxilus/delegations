@@ -477,6 +477,100 @@ async function driveEditorButton(browser: Browser): Promise<void> {
   report('one button turns language', (await seat.rows()).startsWith('ciska'), await seat.rows());
 }
 
+async function driveEditorMeeting(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.click('#voice');
+  for (const topic of ['ciska', 'ciska-valsi']) await page.click(branch(topic));
+
+  // Look ends neither question of voice nor words that it waits for.
+  await page.click('#eyes');
+  await seat.say('hide the glasses');
+  await seat.look(await seat.middle(row('colours')));
+  report('look leaves question open', await page.isVisible('#yes'), await seat.told());
+  await seat.say('yes');
+  report('yes still runs it', await seat.value('glosses') === 'off', await seat.told());
+  await seat.say('heading');
+  await seat.look(await seat.middle(row('glosses')));
+  await seat.say('my own words');
+  report('look leaves words open', await seat.value('heading') === 'my own words',
+    await seat.told());
+  await page.evaluate(() => { document.querySelector<HTMLElement>('#eyes')?.click(); });
+
+  // One button answers question of voice, and takes last change back.
+  await page.click('#single');
+  const wait = async (selector: string): Promise<void> => {
+    for (let i = 0; i < 40 && await page.locator(`${selector}.scanned`).count() === 0; i += 1)
+      await seat.pass(1100);
+    await seat.keys('Space');
+  };
+  await seat.say('show the glasses');
+  await wait('#yes');
+  report('one button says yes', await seat.value('glosses') === 'on', await seat.told());
+  await wait('#undo');
+  report('one button undoes', await seat.value('glosses') === 'off', await seat.told());
+  await page.evaluate(() => { document.querySelector<HTMLElement>('#single')?.click(); });
+
+  // Line that says more than one thing changes nothing.
+  const before = await seat.file();
+  for (const line of ['size 20-30', 'cancel dark', 'turn off glosses and bars', 'dark mono']) {
+    await seat.line(line);
+    report(`“${line}” changes nothing, says why, and stays in line`,
+      await seat.file() === before && await seat.told() !== '' &&
+      await page.inputValue('#line') === line, await seat.told());
+  }
+  await page.fill('#line', '');
+  await page.keyboard.down('Alt');
+  for (let i = 0; i < 4; i += 1) await page.keyboard.down('t');
+  report('key that stays down flips once', await seat.value('theme') === 'light',
+    await seat.value('theme'));
+  for (let i = 0; i < 3; i += 1) await page.keyboard.down('ArrowUp');
+  report('key that stays down steps on', await seat.value('size') === '32',
+    await seat.value('size'));
+}
+
+async function driveEditorLost(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  const look = async (): Promise<string | null> => page.getAttribute('html', 'data-look');
+  const say = async (line: string): Promise<void> => {
+    await page.click('#tab-editor');
+    await seat.line(line);
+    await page.click('#tab-text');
+  };
+  await page.click('#tab-text');
+  const first = await seat.file();
+  await page.fill('#file', '');
+  await say('dark');
+  await page.reload();
+  report('change to empty file stays after reload', await look() === 'dark' &&
+    await seat.value('theme') === 'dark', await seat.file());
+  await page.fill('#file', first.replace('(tailor 1', '(tailo 1'));
+  await say('paper');
+  await page.fill('#file', (await seat.file()).replace('(tailo 1', '(tailor 1'));
+  report('change stays once list has its name again', await look() === 'paper',
+    await seat.file());
+
+  // File gives same state whatever stood before.
+  await page.fill('#file', '(tailor 1 (size 30))');
+  report('setting that file lacks has its first value', await look() === 'auto', await look());
+  await page.fill('#file', '(tailor 1 (glosses flip) (size 30))');
+  await page.fill('#file', '(tailor 1 (glosses flip) (size 32))');
+  report('step in file is named, and runs never',
+    await page.getAttribute(row('glosses'), 'aria-checked') === 'true' &&
+    /no steps/.test(await seat.text('#file-problems')), await seat.text('#file-problems'));
+
+  // Slip in text of project is named, and page goes on.
+  await page.click('#tab-project');
+  await page.click('#as-text summary');
+  await page.fill('#places', (await page.inputValue('#places')).replace('(topics',
+    '(word rots "chunky" tarmi)\n  (topics'));
+  report('word without gismu is named', /gismu first/.test(await seat.text('#places-problems')),
+    await seat.text('#places-problems'));
+  await say('dark');
+  report('slip in project stops nothing', await look() === 'dark', await seat.told());
+}
+
 async function driveEditorProject(browser: Browser): Promise<void> {
   const seat = await Desk.start(browser);
   const { page } = seat;
@@ -604,6 +698,8 @@ async function driveEditorWords(browser: Browser): Promise<void> {
   report('menu stands in lojban', await seat.rows() === 'ciska ·lerfu ·valsi ·pagbu ' +
     '··pagbu linji ··pagbu linji cmene ·jufra canlu ·ciska cmene tarmi' &&
     await page.getAttribute('html', 'lang') === 'jbo', await seat.rows());
+  report('title of page turns too', await page.title() === 'ciska tutci cuxna cipra',
+    await page.title());
   await page.fill('#line', 'lerfu tarmi dunli');
   report('name in menu is line that works', await seat.text('#next-typeface') === '→ dunli',
     await seat.text('#next-typeface'));
@@ -647,4 +743,5 @@ export async function openEditor(browser: Browser): Promise<Page> {
 /** Drives of this page, each on page of its own. */
 export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorText,
   driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes, driveEditorButton,
-  driveEditorProject, driveEditorViews, driveEditorPhone, driveEditorWords];
+  driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews, driveEditorPhone,
+  driveEditorWords];

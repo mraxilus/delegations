@@ -115,6 +115,20 @@ suite "Internal: Desk":
       check desk.ran(Act.Write, [place, initText(word)]).thing == some("note2")
 
 
+  test "note counts its letters, of any alphabet":
+    let (desk, place) = (TEXT_FIRST.toDesk.desk, initPlace(Point(x: 100, y: 100)))
+    check desk.ran(Act.Write, [place, initText("ж".repeat(LETTERS_MOST))]).problem.isNone
+    check desk.ran(Act.Write, [place, initText("ж".repeat(LETTERS_MOST + 1))]).problem.isSome
+
+
+  test "thing that another one covers whole shows nowhere":
+    var desk = TEXT_FIRST.toDesk.desk
+    for thing in desk.things: check desk.isShowing(thing.name)
+    for told in readActs[Act]("(desk (move cup 34) (draw 22 28) (move picture 34))", ROOT).acts:
+      desk = desk.ran(told.act, told.parts).state
+    for thing in desk.things: check desk.isShowing(thing.name) == (thing.name != "cup")
+
+
   test "line follows move, size and push as thing does":
     const text = "(desk (draw 22 24 44) (move line 55) (size line +1) (push line left))"
     var desk = TEXT_FIRST.toDesk.desk
