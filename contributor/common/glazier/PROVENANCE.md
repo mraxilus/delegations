@@ -93,9 +93,13 @@ and takes 1.6 to 10.5 times as long.
 
 **A caller has to look at the outcome, since the compiler refuses a call that drops it.** The
 writer gives the error of the system where the file is not whole, as an `Option[OSErrorCode]`. It
-checks the answer of the last write too, which comes at the close. Rejected: `close` of the
-standard library, which drops that answer.
+asks for the last bytes with `fflush` before it closes the file, and reads both answers. Rejected:
+`close` of the standard library, which drops them.
 
+- **`fclose` alone is not enough.** The C library of Wine 9.0 writes the last bytes there and
+  answers 0 on a full disk. A flat picture of 700 by 700 pixels was lost so in silence. The writer
+  flushes before it goes back to the start of a film too. Wine and Linux both name a refusal there,
+  so that is a guard. A true Windows machine is unmeasured.
 - With that `close`, a full disk loses the end of a file in silence. A flat picture of 700 by 700
   pixels is lost whole so, in each of 40 colours. Its file fits the 4,096 bytes of the C library.
 - Rejected: an exception, which a caller can forget until a person meets it.
@@ -118,15 +122,21 @@ and all four files are equal.
 **The refusals are held too.** The suite cuts a file at each of its first and last bytes, and at
 random ones between. It does so with the limit of Linux on the size of a file. A second test lifts
 that limit at the first refusal, so the file has a hole and the later bytes arrive.
-`test_zlib_memory.nim` answers for zlib that it finds no memory. `test_picture_page_refusal.nim`
-holds the words that a page reads.
+`test_careless_library.nim` holds both writers to a C library that drops its last write, as that of
+Wine does. `test_zlib_memory.nim` answers for zlib that it finds no memory.
+`test_picture_page_refusal.nim` holds the words that a page reads.
 
-Verified by 32 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+Verified by 35 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 each answer of the system, the order of rows and lights, and each chunk. They also cover what the
 writer gives back, and both refusals of the compiler.
 
 Verified by hand in Chromium 159.0.8154.112 on 2026-12-28: it reads each of the three posters, of
-4,194,304 pixels, with no light apart from the source. **Unverified:** a run on Windows or macOS.
+4,194,304 pixels, with no light apart from the source.
+
+**Both suites also run as Windows programs, under Wine 9.0**, built by gcc 13 of mingw-w64 on
+2026-12-28: 23 tests pass and 11 skip, since they need devices or limits of Linux. By hand, a disk
+of 64 KiB there names error 112 for each picture and film that does not fit, and a missing folder
+names 3. **Unverified:** a true Windows machine, and macOS.
 
 ## Films
 
@@ -192,15 +202,15 @@ of the specification. It reads 200 random films, each written four ways, and all
 equal. The refusals are held as those of a picture are. `test_film_late_refusal.nim` and
 `test_film_copy_refusal.nim` hold what the compiler says.
 
-Verified by 45 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+Verified by 46 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 which rows a frame brings, its time, its number and its place in the file. They also cover what a
 film gives back, and each refusal. Some show only in a film as large as a window, or in one of more
 than 256 frames, and the suite plays both.
 
 Verified by hand on 2026-12-28, on the 120 frames of the storyboard. Pillow 13.0.0 reads both films,
 and Chromium 159.0.8154.112 the half-size one, with no light apart from the source. A scratch copy
-of `pga_visualiser` wrote its storyboard through these three calls, with each frame equal.
-**Unverified:** a run on Windows or macOS.
+of `pga_visualiser` wrote its storyboard through these three calls, with each frame equal. The run
+under Wine is that of Pictures. **Unverified:** a true Windows machine, and macOS.
 
 ## Dependencies
 

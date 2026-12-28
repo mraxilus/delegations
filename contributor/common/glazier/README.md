@@ -85,5 +85,6 @@ This project publishes no page.
 
 ## Status
 
-Both writers pass their suites in both C builds on Linux, and the page refuses them. **Unverified:**
-a run on Windows or macOS. No project imports it yet. Unreviewed by a human.
+Both writers pass their suites in both C builds on Linux, and as a Windows program under Wine 9.0.
+The page refuses them. **Unverified:** a true Windows machine, and macOS. No project imports it yet.
+Unreviewed by a human.
