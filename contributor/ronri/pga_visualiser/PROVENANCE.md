@@ -360,9 +360,15 @@ side finds them in its own log. So a script holds no place and no name of an ele
 it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
 a simulated clock, at 1440 by 900 pixels.
 
-The fields of the drawer and the travel by Tab have a script of their own (`SCRIPT_FIELDS`), which
-runs beside the longest one. Measured on 4 cores and software GL, 2026-12-28: the comparison took
-330 s, and 410 s with both in one script. One run each. Cost: it opens a page and a window more.
+A second script runs beside the longest one (`SCRIPT_FIELDS`). It holds the fields of the drawer,
+the travel by Tab, the view under a mouse and the words beside the pointer. Measured on 4 cores and
+software GL over 187 states, 2026-12-28: the comparison took 330 s, and 410 s with both in one
+script. One run each, and 14 states came since. Cost: it opens a page and a window more.
+
+A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
+mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
+script turns the view about a picked point, which has no comet. The place of a comet follows the
+count of frames between two events, and the two walks do not share that count.
 
 Each side then writes three things for each state, and all are compared:
 
@@ -475,6 +481,10 @@ rule for each pair of printable letters around it, read off Chromium 161 on 2026
 page takes the `title` of an element, which a screen reader reads too, and puts it back after.
 A press or a key takes the words away until the pointer has left their control. Rejected: the
 tooltip of the browser, whose look the system decides.
+
+Dear ImGui says that nothing is under the pointer while a button is held on a control, and after a
+key moved its focus. The words would come back then, as if the pointer had left. So the window asks
+past both (`HOVERED_ALWAYS`), and the states `tip-held` to `tip-field-escaped` hold each case.
 
 **The window starts with its drawer shut, as the page does.** The drawer slides over the view on
 both, and the chips stay over it. A session of the window asks the system for the path of a file
@@ -652,7 +662,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 187 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 200 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -1304,26 +1314,35 @@ instructions of each probe on the branch and on `main`, and fails where one rise
 | `openDemo` | The demo, from the press of its button | Default demo, 360 objects | 2.30 million |
 | `searchObjects` | The rows of the list after one letter | Default demo | 0.69 million |
 | `drawPicked` | The first frame after a pick of every object | Default demo | 1.92 million |
+| `drawEasing` | A frame on the camera's way to a picked plane | Default demo | 0.58 million |
 
 Counted by `koch count-costs`, one run on gcc 13.3, 2026-12-28.
 
-- **`drawPicked` and `undoJoin` are the slow cases.** The first frame after a pick of all aims the
-  camera, lays each grid and shapes each marker. A step back reads each pick against two scenes.
-- **The last three run over the default demo.** Over the largest one they took 21, 12 and 16 million
-  instructions, and Guard reads about one million in a second. The work for each object is the same.
-  Cost: work that only a larger scene starts stays unseen in them.
-- **The frame of a probe is a copy of the walk that each front-end makes**, in the same order. The
-  walk of the window needs a graphics driver, and the walk of the page needs the page. So a step
-  that one front-end adds stays unseen until the probe makes it too.
+- **`drawPicked`, `drawEasing` and `undoJoin` are the slow cases.** The first frame after a pick of
+  all aims the camera and shapes each marker. The frames after a pick carry the camera on, and lay
+  the grid of a picked plane anew. A step back reads each pick against two scenes.
+- **No grid stands in `drawPicked`.** The demo holds 25 planes that stand somewhere, and a frame
+  rules the last 20 picked. All of those stand too far off to show a line, so `drawEasing` picks the
+  plane of Sol alone.
+- **The last four run over the default demo.** Over the largest one, `openDemo`, `searchObjects` and
+  `drawPicked` took 21, 12 and 16 million instructions, and Guard reads about one million in a
+  second. The work for each object is the same. Cost: work that only a larger scene starts stays
+  unseen in them.
+- **The frame of a probe is a copy of the walk that each front-end makes.** The walk of the window
+  needs a graphics driver, and the walk of the page needs the page. So a step that one front-end
+  adds stays unseen until the probe makes it too. The header of the file names three small steps
+  that it leaves out.
 - **A join copies the scene into the timeline, and only the bytes show it.** The library of C copies
   those 1.25 MB, and Guard counts its instructions nowhere. The check holds the bytes too.
 - **No probe counts a layout, an upload, a text or a file.** The first three need a window or a
   page, and a probe reads no path. `counted.ts` counts the page itself (Counts of the machine).
-- Each probe that leaves no trace of its work ends the run with a failure.
+- Each probe that leaves no trace of its work ends the run with a failure. Verified by breaks on
+  purpose, 2026-12-28: each of the eight probes with its work left out ends so.
 
 *Checked.* Verified by two runs of `koch count-costs`, 2026-12-28, which read each count the same.
 Verified by a break on purpose, on the same day: a frame that places each object twice. `drawWhole`
-rose to 7.25 million instructions and `drawPicked` to 2.15 million, and no other count moved.
+rose to 7.25 million instructions and `drawPicked` to 2.15 million, and `drawEasing` came after it.
+No count of another probe moved.
 
 ## Browser front-end
 
