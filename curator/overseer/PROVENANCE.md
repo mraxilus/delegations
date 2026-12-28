@@ -1337,6 +1337,9 @@ it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
   it. That one reads a rename as a delete and an add.
 - A pull request that conflicts is left out, and the next ones merge without it. So one run also
   gives the order that merges.
+- **The run names each pull request whose commits another one of the run holds**, and that other
+  one. A merge of the holder alone then lands both. Where a holder has a holder, the run names the
+  top one. The line stands above both orders, so the last line stays the order that merges.
 - **A shallow clone fetches the whole history first**, since its cut can hide an ancestor. The clone
   that a cloud container starts with is shallow. Rejected: a refusal that asks for the fetch, which
   each delegate would then make by hand.
@@ -4506,6 +4509,22 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 - A merge that conflicts there is refused as well. The coordinator gives it no more, and a sign-off
   passes where a sentence says so of each one, as `#340 conflicts`. Rejected: the word anywhere in
   the message, since `with no conflict` passed so in the review of #1836.
+- **A message that gives two merges, where one pull request holds the other, is refused too, as row
+  67 of #1525 asks** (`koch.held-merge`). The Architect makes each merge by hand. From 23 to 27
+  December 2026, 222 pull requests took 212 merges. Where each delegate had given all that it had
+  ready as one merge, they would have taken 133. That is the most that the rule can save, since it
+  joins one subject alone. Read from GitHub on 2026-12-28.
+- Rejected: a field that names the group of each pull request. Nothing could check it, and each
+  delegate would fill it for the few that have a group. Cost: related pull requests that no branch
+  joins pass unread, so reading holds the rest of that rule.
+- Cost: two pull requests of different subjects, where one stands on the other, are refused as well.
+  The help says to hold the outer one back until the inner one merged.
+- **A `reviewer` reads a join only where git needed a hand.** Of the 94 joins of two branches on
+  `main` from 20 to 28 December 2026, `git show --remerge-diff` prints nothing for 74. So the full
+  check on the last branch carries the weight, since a clean join can break the build as well.
+- **A joined merge is as easy to undo as separate ones.** For #1958 with #1898, #1955, #1961 and
+  #1971, both ways gave one tree. To take one of these four out then conflicts in 7, 1, 2 and 0
+  files, and those are the same files both ways. Read on 2026-12-28, in a throwaway clone.
 - Choice: the sign-off of the coordinator counts too, since the Architect merges from it. Cost: one
   more run for each sign-off where two merges wait.
 - Cost: these pass unread. An order stands outside a sign-off, or the next step names no number, as
@@ -4843,6 +4862,12 @@ group comes back inside that span alone.
   git, 2026-11-14: each first-parent commit of `main` after 2026-09-05 has two parents.
 - A close shows on GitHub alone. So the group of a closed pull request shows `closed` once on its
   bold line, then may drop. The word `merged` alone lets no group drop, as `main` holds that fact.
+- **A part that landed through the merge of another pull request drops too.** No subject of `main`
+  names it. So koch asks origin for the head of each such group, and git says whether `origin/main`
+  holds it (`pullsLanded`). That costs nothing of the shared allowance.
+  - Rejected: the word `merged` on the bold line, which nothing checks.
+  - Cost: one call over the network in each sign-off that drops such a group or a closed one. Where
+    origin does not answer, the group stays.
 - The hook matches a group by the number of its pull request, and counts its items. An item
   keeps its place when its words change, as the Architect ruled (#844, question 2). So a row
   that moves to another group leaves the group that it left one item short. The work outside a
