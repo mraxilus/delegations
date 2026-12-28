@@ -216,6 +216,9 @@ suite "Internal: Refusal":
         expect AssertionDefect: discard writePng(path, 2, 2, newSeq[uint8](count))
       for count in [0, 1, 3, 5, 12]:
         expect AssertionDefect: discard writePng(path, 2, 2, newSeq[uint32](count))
+
+      # Offer none for picture whose count is 2^32, which number of 32 bits holds as 0.
+      expect AssertionDefect: discard writePng(path, 65536, 65536, newSeq[uint32]())
       check not fileExists(path)
 
 
