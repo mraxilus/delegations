@@ -6062,7 +6062,7 @@ ni'o le temci be lo nu le genturfa'i cu tcidu pa lerfu cu zenba ta'i lo ni le nu
   .i se ki'u bo pa tordu nu sitna cu nitcu lo zmadu temci be le temci poi `5e6f3f62` cu nitcu ke'a
   .i `5e6f3f62` cu nitcu `22 ms` va'o lo nu le nu sitna cu vasru `2602 bytes`
 
-| quotation | one letter, longest | one letter, median | `lu` deleted, longest | `lu` deleted, median |
+| quotation | a letter, longest | a letter, median | no `lu`, longest | no `lu`, median |
 | --- | ---: | ---: | ---: | ---: |
 | 2602 bytes | 16 ms, 16 ms | 14 ms, 14 ms | 30 ms, 35 ms | 28 ms, 29 ms |
 | 4388 bytes | 32 ms, 25 ms | 24 ms, 24 ms | 53 ms, 57 ms | 46 ms, 49 ms |
