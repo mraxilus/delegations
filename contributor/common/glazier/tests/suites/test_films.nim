@@ -7,7 +7,8 @@
 
 import std/[options, os, oserrors, random, sequtils, times, unittest]
 
-import ../../src/glazier
+import ../../src/glazier/films
+from ../../src/glazier/pictures import writePng
 import ./fixtures
 
 
@@ -24,6 +25,8 @@ const  #  Fix samples.
   SAMPLES = 200  ## Count random films; each is written four ways and played back.
   SIDE_DRAWN = 30  ## Bound sides of random films.
   FRAMES_MOST = 6  ## Bound frames of random films.
+  WIDTH_WINDOW = 1100  ## Set size of film as large as window, past bytes and pieces of writer.
+  HEIGHT_WINDOW = 600
   TURNS_KEPT = 8  ## Count films written in row.
   BYTES_KEPT_MOST = 65536  ## Bound what they may leave in use, far below memory of one frame.
   CUTS = 60  ## Count places that disk refuses file at, beside each of its first and last bytes.
@@ -107,12 +110,14 @@ func spanChanged(before, after: seq[Rgb], width: int): (int, int) =
   if rows.len == 0: (0, 1) else: (rows[0], rows[^1] - rows[0] + 1)
 
 
-proc writeFilm[P](
-  path: string; width: int; frames: seq[seq[P]]; row_first = RowFirst.Top; hold = HOLD
+proc writeFilm(
+  path: string; width: int; frames: seq[seq[Rgb]]; row_first = RowFirst.Top; hold = HOLD;
+  is_of_numbers = false
 ): Option[OSErrorCode] =
-  ## Write whole film.
+  ## Write whole film, whose frames stand in memory in that order and that form.
   var film = initFilm(path, width, frames[0].len div width, row_first)
-  for frame in frames: film.add(frame, hold)
+  for frame in frames:
+    if is_of_numbers: film.add(frame.numbers, hold) else: film.add(frame.bytes, hold)
   film.finish
 
 
@@ -144,10 +149,39 @@ suite "4 Concepts":
         let turned = frames.mapIt(it.flipped(width))
         check writeFilm(path, width, turned, RowFirst.Bottom).isNone
         check path.readFile == file
-        check writeFilm(path, width, frames.mapIt(it.packed)).isNone
+        check writeFilm(path, width, frames, is_of_numbers = true).isNone
         check path.readFile == file
-        check writeFilm(path, width, turned.mapIt(it.packed), RowFirst.Bottom).isNone
+        check writeFilm(path, width, turned, RowFirst.Bottom, is_of_numbers = true).isNone
         check path.readFile == file
+
+
+  test "4.9 a film as large as a window keeps each pixel, its last row and column too":
+    withFolder folder:
+      let path = folder / "film.png"
+      var frames = @[Look.Shaded.sample(WIDTH_WINDOW, HEIGHT_WINDOW)]
+      for at in [frames[0].high, WIDTH_WINDOW - 1]:
+        frames.add frames[^1]
+        frames[^1][at] = Rgb(red: not frames[^1][at].red)
+      frames.add frames[^1].changed(WIDTH_WINDOW, Change.All)
+      for is_of_numbers in [false, true]:
+        check writeFilm(path, WIDTH_WINDOW, frames, is_of_numbers = is_of_numbers).isNone
+        let played = path.play
+        check played.mapIt(it.pixels) == frames  # 4.9.3
+        check played.mapIt((it.top, it.height)) == [
+          (0, HEIGHT_WINDOW), (HEIGHT_WINDOW - 1, 1), (0, 1), (0, HEIGHT_WINDOW)
+        ]  # 11.3.6.2
+
+
+  test "4.9 a film shows its first row at the top, unless it is told otherwise":
+    withFolder folder:
+      let path = folder / "film.png"
+      proc failureOfFilm(): Option[OSErrorCode] =
+        ## Write film of two rows, and leave order of rows out.
+        var film = initFilm(path, 1, 2)
+        film.add([1'u32, 2], HOLD)
+        film.finish
+      check failureOfFilm().isNone
+      check path.play[0].pixels == @[Rgb(red: 1), Rgb(red: 2)]  # 4.9.3
 
 
   test "4.9 a viewer that knows no films shows the first frame":
@@ -156,7 +190,7 @@ suite "4 Concepts":
       for look in Look:
         let first = look.sample(200, 150)
         check writeFilm(path, 200, @[first, first.changed(200, Change.All)]).isNone
-        check writePng(path_picture, 200, first).isNone
+        check writePng(path_picture, 200, 150, first.bytes).isNone
         check path.readPicture.parts.filterIt(it.kind notin KINDS_FILM) ==
           path_picture.readPicture.parts  # 4.9
 
@@ -166,13 +200,13 @@ suite "11 Chunk specifications":
   test "11.3.6.1 the film counts its frames, and plays for ever":
     withFolder folder:
       let path = folder / "film.png"
-      for count in [1, 2, 300]:
+      for count in [1, 2, 300, 600]:  # Past one byte of count, and of sequence of chunks.
         check writeFilm(path, 1, repeat(@[Rgb()], count)).isNone
         let parts = path.readPicture.parts
         check parts[1] ==
           ("acTL", @[0'u8, 0, uint8(count div 256), uint8(count mod 256), 0, 0, 0, 0])  # 11.3.6.1
         check parts.countIt(it.kind == "acTL") == 1  # 5.6, table 7
-        check parts.countIt(it.kind == "fcTL") == count  # 11.3.6.1
+        check path.play.len == count  # 4.9.2, 11.3.6.1
 
 
   test "11.3.6.2 a frame names the rows that it brings, and how long it stands":
@@ -226,7 +260,7 @@ suite "Internal: Memory":
         proc leave(path: string) =
           ## Begin film, and never finish it.
           var film = initFilm(path, 150, 100)
-          film.add(frames[0], HOLD)
+          film.add(frames[0].bytes, HOLD)
         for path_tried in [path, "/dev/full", folder / "none" / "film.png"]:
           for is_left in [false, true]:
             template turn() =
@@ -325,12 +359,14 @@ suite "Internal: Refusal":
       proc refuse() =
         ## Offer frames that do not fit, then one that does, which film then holds alone.
         var film = initFilm(path, 2, 2)
-        for count in [0, 2, 3, 5]:
-          expect AssertionDefect: film.add(newSeq[Rgb](count), HOLD)
+        for count in [0, 2, 3, 5, 12]:
+          expect AssertionDefect: film.add(newSeq[uint32](count), HOLD)
+        for count in [0, 4, 11, 13, 16]:
+          expect AssertionDefect: film.add(newSeq[uint8](count), HOLD)
         for microseconds in [-1000, 0, 10_499, 65_535_500]:
           expect AssertionDefect:
-            film.add(newSeq[Rgb](4), initDuration(microseconds = microseconds))
-        film.add(newSeq[Rgb](4), HOLD)
+            film.add(newSeq[uint32](4), initDuration(microseconds = microseconds))
+        film.add(newSeq[uint32](4), HOLD)
         check film.finish.isNone
       refuse()
       check path.play.len == 1
@@ -347,7 +383,7 @@ suite "Internal: Refusal":
       proc leave() =
         ## Begin film, and never finish it.
         var film = initFilm(path, 1, 1)
-        for _ in 1..3: film.add([Rgb()], HOLD)
+        for _ in 1..3: film.add([0'u32], HOLD)
       leave()
       let file = cast[seq[uint8]](path.readFile)
       check file[41..44] == [0'u8, 0, 0, 1]  # 11.3.6.1: count differs from 3, which is error.

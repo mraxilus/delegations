@@ -30,7 +30,7 @@ suite "Internal: Memory of zlib":
     defer: removeDir folder
     let path = folder / "picture.png"
     path.writeFile "old file"
-    let failure = writePng(path, 1, [Rgb()])
+    let failure = writePng(path, 1, 1, [0'u32])
     check failure.isSome and osErrorMsg(failure.get) == "Cannot allocate memory"
     check path.readFile == "old file"
 
@@ -41,7 +41,7 @@ suite "Internal: Memory of zlib":
     proc failureOfFilm(): Option[OSErrorCode] =
       ## Write film of two frames, neither of which can be packed.
       var film = initFilm(folder / "film.png", 1, 1)
-      for _ in 1..2: film.add([Rgb()], initDuration(milliseconds = 80))
+      for _ in 1..2: film.add([0'u32], initDuration(milliseconds = 80))
       film.finish
     let failure = failureOfFilm()
     check failure.isSome and osErrorMsg(failure.get) == "Cannot allocate memory"

@@ -115,8 +115,8 @@ const  #  Fix form of file, and pieces that picture goes through.
     ## Bound data of one chunk, as wide as window that deflate looks back through.
   AT_HEADED = 33
     ## Name place in file where header ends: signature, then 12 bytes of chunk and its 13 of data.
-  BYTES_LIGHT* = 3  ## Count bytes of one pixel, i.e. red, green and blue.
-  SIDE_MOST = int(high(uint32) div BYTES_LIGHT)
+  BYTES_PIXEL* = 3  ## Count bytes of one pixel, i.e. red, green and blue.
+  SIDE_MOST = int(high(uint32) div BYTES_PIXEL)
     ## Bound sides of picture, so zlib can count bytes of one row; PNG allows sides past it (7.1).
 
 
@@ -194,6 +194,8 @@ proc close*(writer: var Writer) =
 
 proc checkPlace*(path: string; width, height: int) =
   ## Stop program where no file can hold picture of that size, or path would be cut.
+  doAssert width > 0 and height > 0,
+    "Picture must have size; got `" & $width & "` by `" & $height & "`."
   doAssert '\0' notin path, "Path must hold no zero byte; got `" & path & "`."
   doAssert max(width, height) <= SIDE_MOST,
     "Sides must be at most `" & $SIDE_MOST & "`; got `" & $width & "` by `" & $height & "`."

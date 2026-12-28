@@ -17,7 +17,7 @@ proc main() =
   ## Add frame after `finish`, which is line that build refuses.
   var film = initFilm("film.png", 1, 1)
   if film.finish.isSome: return
-  film.add([Rgb()], initDuration(milliseconds = 80))
+  film.add([0'u32], initDuration(milliseconds = 80))
 
 
 main()

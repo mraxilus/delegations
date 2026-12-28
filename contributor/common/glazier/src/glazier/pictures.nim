@@ -17,65 +17,64 @@ import std/[options, oserrors]
 import ./chunks
 
 
-type  #  Define what picture is made of.
-  Rgb* = object  ## Define pixel of three bytes, as OpenGL reads window back.
-    red*, green*, blue*: uint8
-
-  RowFirst* {.pure.} = enum  ## Define which row of picture stands first in memory.
-    Top,  ## Mark picture as canvas of page holds it.
-    Bottom,  ## Mark picture as OpenGL reads window back.
-
+type RowFirst* {.pure.} = enum  ## Define which row of picture stands first in memory.
+  Top,  ## Mark picture as canvas of page holds it.
+  Bottom,  ## Mark picture as OpenGL reads window back.
 
 const PIXELS_PIECE = 1024
   ## Bound pixels whose alpha is taken out at once, so piece stays on stack.
 
-static:
-  doAssert sizeof(Rgb) == BYTES_LIGHT, "Pixel must take 3 bytes; got `" & $sizeof(Rgb) & "`."
+
+func countPerPixel(P: typedesc[uint8 | uint32]): int =
+  ## Count elements that one pixel takes: three bytes, or one number.
+  when P is uint8: BYTES_PIXEL else: 1
 
 
-func toRgb(pixel: uint32): Rgb =
+func toLights(pixel: uint32): array[BYTES_PIXEL, uint8] =
   ## Leave alpha out of pixel that holds red in its lowest byte.
-  Rgb(
-    red: uint8(pixel and 0xff), green: uint8(pixel shr 8 and 0xff),
-    blue: uint8(pixel shr 16 and 0xff),
-  )
+  [uint8(pixel and 0xff), uint8(pixel shr 8 and 0xff), uint8(pixel shr 16 and 0xff)]
 
 
-proc packRow[P: Rgb | uint32](writer: var Writer, packer: var Packer, row: openArray[P]) =
+proc checkPixels[P: uint8 | uint32](pixels: openArray[P]; width, height: int) =
+  ## Stop program where pixels do not fill picture, as those with alpha in byte of its own.
+  let count = width * height * P.countPerPixel
+  doAssert pixels.len == count,
+    "Picture of `" & $width & "` by `" & $height & "` must hold `" & $count & "` of `" & $P &
+    "`; got `" & $pixels.len & "`."
+
+
+proc packRow[P: uint8 | uint32](writer: var Writer, packer: var Packer, row: openArray[P]) =
   ## Pack one row: its filter, then red, green and blue of each pixel (7.2).
   writer.pack(packer, FILTER)
-  when P is Rgb:
-    let bytes = cast[ptr UncheckedArray[uint8]](addr row[0])
-    writer.pack(packer, bytes.toOpenArray(0, row.len * sizeof(Rgb) - 1))
+  when P is uint8: writer.pack(packer, row)
   else:
     # Leave alpha out piece by piece, so row of any width needs no memory of its own.
     var
-      piece {.noinit.}: array[PIXELS_PIECE, Rgb]
+      piece {.noinit.}: array[PIXELS_PIECE * BYTES_PIXEL, uint8]
       count = 0
-    let bytes = cast[ptr UncheckedArray[uint8]](addr piece[0])
     for index, pixel in row:
-      piece[count] = pixel.toRgb
-      inc count
+      for light in pixel.toLights:
+        piece[count] = light
+        inc count
       if count < piece.len and index < row.high: continue
-      writer.pack(packer, bytes.toOpenArray(0, count * sizeof(Rgb) - 1))
+      writer.pack(packer, piece.toOpenArray(0, count - 1))
       count = 0
 
 
 when not defined(js):
-  proc writePng*[P: Rgb | uint32](
-    path: string; width: int; pixels: openArray[P]; row_first = RowFirst.Top
+  proc writePng*[P: uint8 | uint32](
+    path: string; width, height: int; pixels: openArray[P]; row_first = RowFirst.Top
   ): Option[OSErrorCode] {.raises: [].} =
     ## Write picture as PNG file at path, and give error of system where file is not whole.
-    ##   Height is count of pixels over width.
-    ##   Want of memory is such error too, and file that stood at path then stays.
-    ##   Pixel of `uint32` holds red in its lowest byte, then green, blue and alpha.
-    ##     Canvas of page holds it so on each machine that browser runs on today.
+    ##   Pixel is three bytes, i.e. red, green and blue, as OpenGL reads window back.
+    ##     Or it is one `uint32`, with red in its lowest byte, then green, blue and alpha.
+    ##       Canvas of page holds it so on each machine that browser runs on today.
+    ##   Program stops where pixels do not fill picture, or where path holds zero byte.
+    ##   Want of memory is error of system too, and file that stood at path then stays.
     ##   File that stood at path is gone from first byte on, also where new one is cut short.
     ##     Cut file stays, since path can name what is not writer's to remove, as device.
-    doAssert width > 0 and pixels.len > 0 and pixels.len mod width == 0,
-      "Picture must hold whole rows; got `" & $pixels.len & "` pixels for width `" & $width & "`."
-    let height = pixels.len div width
     checkPlace(path, width, height)
+    checkPixels(pixels, width, height)
 
     # Take memory of zlib first, so file that stood at path outlives want of it.
     var
@@ -86,10 +85,11 @@ when not defined(js):
     writer.open(path, width, height)
 
     # Pack rows from top to foot, whichever stands first in memory.
+    let stride = width * P.countPerPixel
     for row in 0..<height:
       if writer.failure.isSome: break
-      let first = width * (if row_first == RowFirst.Top: row else: height - 1 - row)
-      writer.packRow(packer, pixels.toOpenArray(first, first + width - 1))
+      let first = stride * (if row_first == RowFirst.Top: row else: height - 1 - row)
+      writer.packRow(packer, pixels.toOpenArray(first, first + stride - 1))
     if writer.failure.isNone: writer.finish(packer)
     packer.drop
     writer.putChunk(Chunk.End, [])
@@ -97,8 +97,8 @@ when not defined(js):
     writer.failure
 
 else:
-  proc writePng*[P: Rgb | uint32](
-    path: string; width: int; pixels: openArray[P]; row_first = RowFirst.Top
+  proc writePng*[P: uint8 | uint32](
+    path: string; width, height: int; pixels: openArray[P]; row_first = RowFirst.Top
   ): Option[OSErrorCode] {.error:
     "Page has no file to write; ask its browser: `canvas.toBlob(take, \"image/png\")`."
   .}

@@ -24,7 +24,7 @@ import ./pictures {.all.}
 when not defined(js):
   import ./chunks
 
-export pictures.Rgb, pictures.RowFirst
+export pictures.RowFirst
 
 
 when not defined(js):
@@ -40,20 +40,20 @@ when not defined(js):
       ## Name count of frames until film is finished, where authority allows no 0 (11.3.6.1).
 
 
+  type Film* = object  ## Define film under way, from `initFilm` to `finish`.
+    ##   Film owns its file and its memory, so it moves and is never copied.
+    writer: Writer
+    width, height: int  ## Hold size, which is 0 where film was never begun or moved away.
+    row_first: RowFirst
+    count: uint32  ## Count frames so far.
+    kept: ptr UncheckedArray[uint8]  ## Hold last frame in bytes, first row at top.
+
+
   proc calloc(count, size: csize_t): pointer {.header: "<stdlib.h>", importc, sideEffect.}
     ## Take memory that holds zeroes, or give `nil` where system has none.
 
   proc free(memory: pointer) {.header: "<stdlib.h>", importc, sideEffect.}
     ## Give memory back; `nil` is none.
-
-
-  type Film* = object  ## Define film under way, from `initFilm` to `finish`.
-    ##   Film owns its file and its memory, so it moves and is never copied.
-    writer: Writer
-    width, height: int
-    row_first: RowFirst
-    count: uint32  ## Count frames so far.
-    kept: ptr UncheckedArray[Rgb]  ## Hold last frame, first row at top.
 
 
   proc `=copy`*(target: var Film, source: Film) {.error.}
@@ -76,21 +76,22 @@ when not defined(js):
     writer.putChunk(Chunk.ControlAnimation, control)
 
 
-  proc keep[P: Rgb | uint32](kept: var openArray[Rgb], row: openArray[P]): bool =
+  proc keep[P: uint8 | uint32](kept: var openArray[uint8], row: openArray[P]): bool =
     ## Take row in place of one kept, and tell whether it differs.
-    when P is Rgb:
-      let count = row.len * sizeof(Rgb)
-      if equalMem(addr kept[0], addr row[0], count): return false
-      copyMem(addr kept[0], addr row[0], count)
+    when P is uint8:
+      if equalMem(addr kept[0], addr row[0], row.len): return false
+      copyMem(addr kept[0], addr row[0], row.len)
       true
     else:
-      var is_changed = false
-      for index, pixel in row:
-        let light = pixel.toRgb
-        if kept[index] == light: continue
-        kept[index] = light
-        is_changed = true
-      is_changed
+      var
+        apart = 0'u8  # Gather each bit that differs, so loop holds no branch.
+        at = 0
+      for pixel in row:
+        for light in pixel.toLights:
+          apart = apart or (kept[at] xor light)
+          kept[at] = light
+          inc at
+      apart != 0
 
 
   proc initFilm*(
@@ -99,12 +100,10 @@ when not defined(js):
     ## Begin film as PNG file at path, whose frames all have that size and that order of rows.
     ##   `finish` gives error of system, one met here too.
     ##   File that stood at path is gone from here on, unless memory for one frame is missing.
-    doAssert width > 0 and height > 0,
-      "Film must have size; got `" & $width & "` by `" & $height & "`."
     checkPlace(path, width, height)
     result = Film(width: width, height: height, row_first: row_first)
-    result.kept = cast[ptr UncheckedArray[Rgb]](
-      calloc(csize_t(width) * csize_t(sizeof(Rgb)), csize_t(height))
+    result.kept = cast[ptr UncheckedArray[uint8]](
+      calloc(csize_t(width) * csize_t(BYTES_PIXEL), csize_t(height))
     )
     if result.kept.isNil:
       result.writer.failure = some(OSErrorCode(MEMORY_ABSENT))
@@ -113,32 +112,31 @@ when not defined(js):
     result.writer.putControl(FRAMES_UNFINISHED)
 
 
-  proc add*[P: Rgb | uint32](
+  proc add*[P: uint8 | uint32](
     film: var Film; pixels: openArray[P]; hold: Duration
   ) {.raises: [].} =
     ## Write next frame of film, which stands for that time, told to nearest millisecond.
     ##   Time is 11 ms at least, since browser shows shorter frame for 100 ms.
-    ##   Pixel of `uint32` holds red in its lowest byte, as `writePng` takes it.
+    ##   Pixels are those that `writePng` takes, and fill frame of size of film.
     ##   Frame equal to one before it costs one row, so caller need not look for such frames.
     ##   Nothing is written once system refused some byte, and `finish` then says so.
     ##   Work grows with size of frame, and packing with rows that changed; only zlib allocates.
-    doAssert pixels.len == film.width * film.height,
-      "Frame must have size of film; got `" & $pixels.len & "` pixels for `" & $film.width &
-      "` by `" & $film.height & "`."
+    checkPixels(pixels, film.width, film.height)
     let units = (hold.inMicroseconds + 500) div 1000
     doAssert units in HOLDS,
       "Frame must stand for `" & $HOLDS & "` ms; got `" & $hold & "`."
     if film.writer.failure.isSome: return
 
     # Keep frame, and find first and last row that differ from frame before.
+    let (stride, stride_kept) = (film.width * P.countPerPixel, film.width * BYTES_PIXEL)
     var (top, foot) = (film.height, -1)
     for row in 0..<film.height:
       let
         source = if film.row_first == RowFirst.Top: row else: film.height - 1 - row
-        (first, first_kept) = (source * film.width, row * film.width)
+        (first, first_kept) = (source * stride, row * stride_kept)
       if not keep(
-        film.kept.toOpenArray(first_kept, first_kept + film.width - 1),
-        pixels.toOpenArray(first, first + film.width - 1),
+        film.kept.toOpenArray(first_kept, first_kept + stride_kept - 1),
+        pixels.toOpenArray(first, first + stride - 1),
       ): continue
       top = min(top, row)
       foot = row
@@ -162,8 +160,8 @@ when not defined(js):
     film.writer.putChunk(Chunk.ControlFrame, control)
     for row in top..foot:
       if film.writer.failure.isSome: break
-      let first = row * film.width
-      film.writer.packRow(packer, film.kept.toOpenArray(first, first + film.width - 1))
+      let first = row * stride_kept
+      film.writer.packRow(packer, film.kept.toOpenArray(first, first + stride_kept - 1))
     if film.writer.failure.isNone: film.writer.finish(packer)
     packer.drop
     inc film.count
@@ -192,7 +190,7 @@ else:
   ): Film {.error: REFUSAL.}
     ## Refuse on page.
 
-  proc add*[P: Rgb | uint32](
+  proc add*[P: uint8 | uint32](
     film: var Film; pixels: openArray[P]; hold: Duration
   ) {.error: REFUSAL.}
     ## Refuse on page.

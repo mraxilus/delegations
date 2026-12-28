@@ -6,8 +6,6 @@
 
 import std/[os, random, sequtils, tempfiles]
 
-import ../../src/glazier
-
 
 {.passL: "-lz".}
 proc uncompress2(into: ptr uint8; room: ptr culong; packed: ptr uint8; count: ptr culong): cint
@@ -15,7 +13,10 @@ proc uncompress2(into: ptr uint8; room: ptr culong; packed: ptr uint8; count: pt
   ## Unpack whole stream of zlib, give 0 where it ends well, and count bytes that it took (10.1).
 
 
-type  #  Define what file is taken apart into.
+type  #  Define pixels of tests, and what file is taken apart into.
+  Rgb* = object  ## Define pixel by its lights; writers take it as bytes or as number.
+    red*, green*, blue*: uint8
+
   Part* = tuple[kind: string, data: seq[uint8]]  ## Define one chunk whose checksum holds.
 
   Picture* = object  ## Define picture as reader finds it, first row at top.
@@ -122,7 +123,12 @@ func flipped*(pixels: seq[Rgb], width: int): seq[Rgb] =
     result.add pixels[row*width ..< (row+1)*width]
 
 
-proc packed*(pixels: seq[Rgb]): seq[uint32] =
+func bytes*(pixels: seq[Rgb]): seq[uint8] =
+  ## Put lights of each pixel in row, as OpenGL reads window back.
+  for pixel in pixels: result.add [pixel.red, pixel.green, pixel.blue]
+
+
+proc numbers*(pixels: seq[Rgb]): seq[uint32] =
   ## Put each pixel in one number, as canvas of page holds it, under any alpha.
   pixels.mapIt(
     uint32(it.red) or uint32(it.green) shl 8 or uint32(it.blue) shl 16 or uint32(rand(255)) shl 24

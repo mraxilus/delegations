@@ -10,7 +10,7 @@
 ##     Cost: program that opens none imports module it needs alone, as `glazier/pictures`.
 ##
 ##   Order of types, each built from those before it:
-##     [Rgb, RowFirst] -> pictures
+##     RowFirst -> pictures
 ##     pictures -> Film -> films
 ##
 ##   TODO: Add letters, window of system, controls and comparison of both front-ends.

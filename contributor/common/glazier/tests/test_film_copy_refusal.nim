@@ -18,7 +18,7 @@ proc main() =
   var
     film = initFilm("film.png", 1, 1)
     other = film
-  film.add([Rgb()], initDuration(milliseconds = 80))
+  film.add([0'u32], initDuration(milliseconds = 80))
   if other.finish.isSome: return
 
 

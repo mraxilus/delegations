@@ -7,7 +7,7 @@
 
 import std/[math, options, os, oserrors, random, sequtils, unittest]
 
-import ../../src/glazier
+import ../../src/glazier/pictures
 import ./fixtures
 
 
@@ -35,7 +35,7 @@ suite "5 Datastream structure":
       let path = folder / "picture.png"
       for look in Look:
         for side in [1, 2, 40, 300]:
-          check writePng(path, side, look.sample(side, side)).isNone
+          check writePng(path, side, side, look.sample(side, side).bytes).isNone
           let kinds = path.readPicture.parts.mapIt(it.kind)
           check kinds[0] == "IHDR"  # 5.6, table 7
           check kinds[^1] == "IEND"  # 5.6, table 7
@@ -50,7 +50,7 @@ suite "7 Encoding the PNG image as a PNG datastream":
         let
           (width, height) = (rand(1..SIDE_DRAWN), rand(1..SIDE_DRAWN))
           pixels = Look(rand(ord(Look.high))).sample(width, height)
-        check writePng(path, width, pixels).isNone
+        check writePng(path, width, height, pixels.bytes).isNone
         let
           file = path.readFile
           picture = path.readPicture
@@ -58,11 +58,13 @@ suite "7 Encoding the PNG image as a PNG datastream":
         check picture.pixels == pixels  # 7.2
 
         # Each other way to hold same picture gives same file.
-        check writePng(path, width, pixels.flipped(width), RowFirst.Bottom).isNone
+        check writePng(path, width, height, pixels.flipped(width).bytes, RowFirst.Bottom).isNone
         check path.readFile == file
-        check writePng(path, width, pixels.packed).isNone
+        check writePng(path, width, height, pixels.numbers).isNone
         check path.readFile == file
-        check writePng(path, width, pixels.flipped(width).packed, RowFirst.Bottom).isNone
+        check writePng(
+          path, width, height, pixels.flipped(width).numbers, RowFirst.Bottom
+        ).isNone
         check path.readFile == file
 
 
@@ -71,7 +73,7 @@ suite "7 Encoding the PNG image as a PNG datastream":
       let path = folder / "picture.png"
       for width in [1023, 1024, 1025, 2048, 5120]:
         let pixels = Look.Noise.sample(width, 3)
-        check writePng(path, width, pixels.packed).isNone
+        check writePng(path, width, 3, pixels.numbers).isNone
         check path.readPicture.pixels == pixels  # 7.2
 
 
@@ -80,7 +82,7 @@ suite "11 Chunk specifications":
   test "11.2.1 the header names the size and the form":
     withFolder folder:
       let path = folder / "picture.png"
-      check writePng(path, 259, Look.Flat.sample(259, 2)).isNone
+      check writePng(path, 259, 2, Look.Flat.sample(259, 2).bytes).isNone
       check path.readPicture.parts[0].data ==
         @[0'u8, 0, 1, 3, 0, 0, 0, 2, 8, 2, 0, 0, 0]  # 11.2.1
 
@@ -90,7 +92,7 @@ suite "11 Chunk specifications":
       let
         path = folder / "picture.png"
         pixels = Look.Noise.sample(257, 211)
-      check writePng(path, 257, pixels).isNone
+      check writePng(path, 257, 211, pixels.bytes).isNone
       let
         picture = path.readPicture
         counts = picture.parts.filterIt(it.kind == "IDAT").mapIt(it.data.len)
@@ -105,7 +107,7 @@ suite "Internal: Packing":
     withFolder folder:
       let path = folder / "picture.png"
       for look in Look:
-        check writePng(path, 300, look.sample(300, 200)).isNone
+        check writePng(path, 300, 200, look.sample(300, 200).bytes).isNone
         let picture = path.readPicture
         var
           whole = newSeq[uint8](2 * picture.rows.len)
@@ -124,11 +126,11 @@ suite "Internal: Memory":
       withFolder folder:
         let
           path = folder / "picture.png"
-          pixels = Look.Noise.sample(150, 100)
+          pixels = Look.Noise.sample(150, 100).bytes
         for path_tried in [path, "/dev/full", folder / "none" / "picture.png"]:
-          discard writePng(path_tried, 150, pixels)
+          discard writePng(path_tried, 150, 100, pixels)
           let (bytes_before, files_before) = (bytesInUse(), filesOpen())
-          for _ in 1..TURNS_KEPT: discard writePng(path_tried, 150, pixels)
+          for _ in 1..TURNS_KEPT: discard writePng(path_tried, 150, 100, pixels)
           check bytesInUse() - bytes_before < BYTES_KEPT_MOST
           check filesOpen() == files_before
 
@@ -137,8 +139,8 @@ suite "Internal: Memory":
 suite "Internal: Refusal":
   test "a call that drops the outcome does not build":
     # Statement after call makes it one whose value nobody takes, rather than value of block.
-    check compiles(block: (discard writePng("picture.png", 1, [Rgb()]); echo 1))
-    check not compiles(block: (writePng("picture.png", 1, [Rgb()]); echo 1))
+    check compiles(block: (discard writePng("picture.png", 1, 1, [0'u32]); echo 1))
+    check not compiles(block: (writePng("picture.png", 1, 1, [0'u32]); echo 1))
 
 
   test "a disk that is full is named, however small the picture is":
@@ -148,7 +150,7 @@ suite "Internal: Refusal":
     else:
       for look in Look:
         for side in [1, 8, 64, 256, 700, 1024]:
-          let failure = writePng("/dev/full", side, look.sample(side, side))
+          let failure = writePng("/dev/full", side, side, look.sample(side, side).bytes)
           check failure == some(OSErrorCode(ENOSPC))
 
 
@@ -158,17 +160,17 @@ suite "Internal: Refusal":
       withFolder folder:
         let path = folder / "picture.png"
         for look in Look:
-          let pixels = look.sample(150, 100)
-          check writePng(path, 150, pixels).isNone
+          let pixels = look.sample(150, 100).bytes
+          check writePng(path, 150, 100, pixels).isNone
           let whole = int(path.getFileSize)
           var cuts = toSeq(0..7) & toSeq(whole-8 ..< whole)
           for _ in 1..CUTS: cuts.add rand(0 ..< whole)
           for cut in cuts:
             bounded(cut, is_lifted = false):
-              check writePng(path, 150, pixels) == some(OSErrorCode(EFBIG))
+              check writePng(path, 150, 100, pixels) == some(OSErrorCode(EFBIG))
             check path.getFileSize <= cut
           bounded(whole, is_lifted = false):
-            check writePng(path, 150, pixels).isNone
+            check writePng(path, 150, 100, pixels).isNone
 
 
   test "a file with a hole is no whole file, though the system took each later byte":
@@ -177,37 +179,44 @@ suite "Internal: Refusal":
       withFolder folder:
         let path = folder / "picture.png"
         for look in Look:
-          let pixels = look.sample(150, 100)
+          let pixels = look.sample(150, 100).bytes
           for cut in [0, 1, 8, 100]:
             bounded(cut, is_lifted = true):
-              check writePng(path, 150, pixels) == some(OSErrorCode(EFBIG))
+              check writePng(path, 150, 100, pixels) == some(OSErrorCode(EFBIG))
 
 
   test "a path that cannot be written is named, and nothing is made":
     when not defined(linux): skip()  # Numbers of errors are those of Linux here.
     else:
       withFolder folder:
-        check writePng(folder / "none" / "picture.png", 1, [Rgb()]) == some(OSErrorCode(ENOENT))
+        check writePng(folder / "none" / "picture.png", 1, 1, [0'u32]) == some(OSErrorCode(ENOENT))
         check not dirExists(folder / "none")
-        check writePng(folder, 1, [Rgb()]) == some(OSErrorCode(EISDIR))
+        check writePng(folder, 1, 1, [0'u32]) == some(OSErrorCode(EISDIR))
 
 
-  test "pixels that make no whole rows stop the program":
+  test "pixels that do not fill the picture stop the program, and nothing is made":
     withFolder folder:
       let path = folder / "picture.png"
-      for width in [-1, 0, 2, 4]:
-        expect AssertionDefect: discard writePng(path, width, Look.Flat.sample(3, 1))
-      expect AssertionDefect: discard writePng(path, 1, newSeq[Rgb]())
+      for (width, height) in [(0, 1), (1, 0), (-1, 1), (-1, -1)]:
+        expect AssertionDefect: discard writePng(path, width, height, [0'u32])
+        expect AssertionDefect: discard writePng(path, width, height, newSeq[uint32]())
 
       # Name more pixels than any stand there: writer refuses them before it reads one.
-      var pixel: Rgb
-      let pixels = cast[ptr UncheckedArray[Rgb]](addr pixel)
-      for width in [1, SIDE_MOST + 1]:
-        expect AssertionDefect: discard writePng(path, width, pixels.toOpenArray(0, SIDE_MOST))
+      var pixel: uint32
+      let pixels = cast[ptr UncheckedArray[uint32]](addr pixel)
+      for (width, height) in [(1, SIDE_MOST + 1), (SIDE_MOST + 1, 1)]:
+        expect AssertionDefect:
+          discard writePng(path, width, height, pixels.toOpenArray(0, SIDE_MOST))
+
+      # Offer wrong counts, and that of picture whose alpha stands in byte of its own.
+      for count in [0, 1, 11, 13, 16, 24]:
+        expect AssertionDefect: discard writePng(path, 2, 2, newSeq[uint8](count))
+      for count in [0, 1, 3, 5, 12]:
+        expect AssertionDefect: discard writePng(path, 2, 2, newSeq[uint32](count))
       check not fileExists(path)
 
 
   test "a path with a zero byte stops the program, where the system would cut it there":
     withFolder folder:
-      expect AssertionDefect: discard writePng(folder / "cut.png\0tail", 1, [Rgb()])
+      expect AssertionDefect: discard writePng(folder / "cut.png\0tail", 1, 1, [0'u32])
       check not fileExists(folder / "cut.png")

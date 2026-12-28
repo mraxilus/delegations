@@ -10,15 +10,15 @@ import ../../src/glazier
 
 suite "Internal: Page":
   test "a page cannot write a file, and the build says so":
-    check compiles((Rgb(), RowFirst.Top))  # Page shares types, so writer alone refuses.
+    check compiles(RowFirst.Top)  # Page shares types, so writer alone refuses.
     check declared(writePng)  # `test_picture_page_refusal.nim` holds words of refusal.
-    check not compiles(writePng("picture.png", 1, [Rgb()]))
-    check not compiles(writePng("picture.png", 1, [0'u32]))
+    check not compiles(writePng("picture.png", 1, 1, [0'u8, 0, 0]))
+    check not compiles(writePng("picture.png", 1, 1, [0'u32]))
 
 
   test "a page cannot begin a film, and the build says so":
     check declared(initFilm)  # `test_film_page_refusal.nim` holds words of refusal.
     check not compiles(initFilm("film.png", 1, 1))
-    check not compiles((var film = Film(); film.add([Rgb()], DurationZero)))
+    check not compiles((var film = Film(); film.add([0'u32], DurationZero)))
     check not compiles((var film = Film(); discard film.finish))
     check compiles((var film = Film(); film))  # So routines alone refuse.
