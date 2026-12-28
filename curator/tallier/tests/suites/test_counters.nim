@@ -28,6 +28,7 @@ var  #  Hold work of suite, global so compiler cannot leave it out.
   PLACE_INTO {.volatile.} = pointer(addr INTO)  ## Hold place that compiler cannot see.
   PLACE_FROM {.volatile.} = pointer(addr FROM)
   BLOCK_GIVEN {.volatile.}: pointer  ## Hold what last routine of C library gave.
+  BLOCK_KEPT {.volatile.}: pointer  ## Hold block that no refusal takes away.
   SIZE_REFUSED {.volatile.}: csize_t  ## Hold size of block that no memory holds.
   TIMES_QUIET = 0  ## Count steps of quiet work that ran.
 
@@ -198,11 +199,20 @@ suite "Internal: Counters":
           if routine in ["realloc", "calloc"]: free(BLOCK_GIVEN)
 
 
-  test "block that C library refuses raises nothing in program, however large":
+  test "block that C library refuses counts nowhere, however large":
+    # Found by reviewers on 2026-12-28: it raised in program, or as next start summed its bytes.
+    BLOCK_KEPT = malloc(16)
     for bytes in [csize_t(high(int)), high(csize_t)]:
       SIZE_REFUSED = bytes
-      let refused = taken: BLOCK_GIVEN = malloc(SIZE_REFUSED)
-      check BLOCK_GIVEN == nil and refused[Measure.Allocations] == 1.0
+      for ask in [
+        proc (): pointer = malloc(SIZE_REFUSED),
+        proc (): pointer = calloc(3, SIZE_REFUSED),
+        proc (): pointer = realloc(BLOCK_KEPT, SIZE_REFUSED)
+      ]:
+        let refused = taken: BLOCK_GIVEN = ask()
+        check BLOCK_GIVEN == nil
+        check refused[Measure.Allocations] == 0.0 and refused[Measure.BytesAllocated] == 0.0
+    free(BLOCK_KEPT)
 
 
   test "work of tallier runs whole while exception flies, and count goes on after it":
