@@ -12,7 +12,7 @@
            dunda ke'a
        .i lo minde po'u `page` pe `tools/build.nim` basti le sinxa
        .i le calku cu vasru no `doctype` .e no `html` .e no `head` .e no `body` -->
-<title data-caption="Title">rictaigau: Lojban editor</title>
+<title>Delegations › Bangu › rictaigau</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 @STYLE@
@@ -29,8 +29,23 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* le linji poi gapru le selci'a: le cmene .e le se tcidu .e le batke poi kalri le liste
    .i ri cu cpana le selci'a gi'e mipri vo'a ca lo nu le prenu cu ciska to `#1561` toi
    .i lo nu mipri cu cenba le ka se viska po'o .i se ki'u bo no da cu muvdu */
-.bar { transition: opacity .2s; }
-.page.quiet .bar { opacity: 0; }
+.bar, .path-page { transition: opacity .2s; }
+.page.quiet :is(.bar, .path-page) { opacity: 0; }
+
+/* le pluta fi le papri pe le sorcu to `#2008` toi
+   .i ri zvati le gapru be le cmene be le papri gi'e muvdu fa'a le gapru ca lo nu le papri cu muvdu
+   .i se ki'u bo le linji poi stali cu cpacu no drata canlu
+   .i pa degji poi pencu le pluta ca lo nu ri se mipri cu jarco le pluta gi'e cliva no papri */
+.path-page { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0
+    max(16px, env(safe-area-inset-left, 0px)); font-size: 13px; line-height: 1.4;
+  color: var(--muted); }
+.path-page a { color: inherit; }
+.page.quiet .path-page { pointer-events: none; }
+@media (min-width: 761px) { .path-page { padding-inline: 32px; } }
+/* le pluta cu fanmo bu'u `139.6 px` ne'i pa fonxa
+   .i va'o `335 px` le mlana cu cfari bu'u `139 px` gi'e gapru le fanmo be le pluta
+   .i se ki'u bo pa cmalu fonxa cu mipri le mulno pluta ze'a lo nu le mlana cu kalri */
+@media (max-width: 340px) { .page.sided .path-page { visibility: hidden; } }
 
 /* le se ciska cu ganra le mulno se viska to `#1431` toi
    .i pa linji cu se katna bu'u le korbi be le papri po'o */
@@ -376,9 +391,12 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 }
 </style>
 <div class="page opening" lang="en">
+  <!-- le minde po'u `koch name-pages` cu ciska le pluta .e le cmene be le papri to `#2008` toi -->
+  <div class="path-page" lang="en"><nav><a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    lang="en">Delegations</a><span aria-hidden="true"> › </span>Bangu</nav></div>
   <header class="bar">
     <h1 class="brand"><span lang="jbo" aria-hidden="true">rictaigau</span> <span
-      class="sub hidden-text" data-caption="Title">rictaigau: Lojban editor</span></h1>
+      class="sub hidden-text" data-caption="Heading">rictaigau: Lojban editor</span></h1>
     <div class="tools">
       <span class="state"><svg class="tick" width="14" height="14" viewBox="0 0 16 16"
         aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor"

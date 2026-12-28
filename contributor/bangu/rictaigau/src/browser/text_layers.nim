@@ -10134,7 +10134,7 @@ proc wiredEditor() =
     IS_TOUCHED = event.isTouch)
   DOCUMENT_PAGE.listened("pointermove", Work.Pointing, proc(event: JsObject) =
     if not event.isTouch: discard event.tracked)
-  for bar in DOCUMENT_PAGE.queryAll(".bar"):
+  for bar in DOCUMENT_PAGE.queryAll(".bar, .path-page"):
     bar.listened("focusin", Work.Controls, proc(event: JsObject) = quieted(false))
   # le samtci cu ralte le se ciska pu lo nu le papri cu cliva
   #   .i pa fonxa cu ka'e sisti le papri gi'e cupra no `pagehide` ba lo nu ri mipri le papri

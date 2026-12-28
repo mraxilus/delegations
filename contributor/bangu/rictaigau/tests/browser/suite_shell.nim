@@ -58,6 +58,10 @@ const  # lo stodi pe le cipra
   FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
+  NAME_REPOSITORY = cstring("Delegations")  ## le cmene be le papri pe le sorcu ne'i le pluta
+  PATH_SHOWN = cstring("Delegations › Bangu")  ## le pluta poi zvati le gapru be le cmene
+  HEIGHT_PATH = 30.0  ## le traji ni clani be le pluta to `px` toi
+  HEIGHT_SCROLLED = cstring("300vh")  ## le ni clani be pa papri poi ka'e muvdu
   PAGE_REPOSITORY = cstring("https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c")
     ## le judri be le papri poi jarco ro papri pe le sorcu to `#2008` toi
   FRAMES_FACES_IDLE = 120
@@ -226,6 +230,9 @@ proc colorAt(selector: cstring): cstring {.importjs:
 proc opacity(selector: cstring): float {.importjs:
   "parseFloat(getComputedStyle(document.querySelector(#)).opacity)".}
   ## le ni pa dacti cu se viska
+proc pointing(selector: cstring): cstring {.importjs:
+  "getComputedStyle(document.querySelector(#)).pointerEvents".}
+  ## le du'u xu kau pa dacti cu cpacu lo nu pencu
 proc controlsShown(): seq[cstring] {.importjs: "(function() { return Array.from(" &
   "document.querySelectorAll('button, input, a, summary, select, textarea')).filter(" &
   "function(n) { var r = n.getBoundingClientRect(); " &
@@ -235,11 +242,11 @@ proc controlsShown(): seq[cstring] {.importjs: "(function() { return Array.from(
 proc wordsShown(): seq[cstring] {.importjs: "(function() { var out = []; " &
   "var w = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT); " &
   "while (w.nextNode()) { var n = w.currentNode, p = n.parentElement; " &
-  "if (!n.data.trim() || p.closest('.editor, .bar')) continue; " &
+  "if (!n.data.trim() || p.closest('.editor, .bar, .path-page')) continue; " &
   "var r = document.createRange(); r.selectNodeContents(n); var b = r.getBoundingClientRect(); " &
   "if (b.width > 1 && b.height > 1 && getComputedStyle(p).visibility !== 'hidden' && " &
   "!p.closest('.hidden-text')) out.push(n.data.trim().replace(/\\s+/g, ' ')); } return out; })()".}
-  ## ro selci'a poi se viska zi'e poi zvati lo bartu be le se ciska .e le gapru linji
+  ## ro selci'a poi se viska zi'e poi zvati lo bartu be le se ciska .e le gapru linji .e le pluta
 proc isShown(selector: cstring): bool {.importjs: "(function(s) { " &
   "var n = document.querySelector(s); if (!n) return false; n = n.closest('label') || n; " &
   "var r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1; })(#)".}
@@ -255,6 +262,12 @@ proc height(selector: cstring): float {.importjs:
 proc width(selector: cstring): float {.importjs:
   "document.querySelector(#).getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
+proc top(selector: cstring): float {.importjs:
+  "document.querySelector(#).getBoundingClientRect().top".}
+  ## le gapru korbi be pa dacti ne'i le se viska
+proc bottom(selector: cstring): float {.importjs:
+  "document.querySelector(#).getBoundingClientRect().bottom".}
+  ## le dizlo korbi be pa dacti ne'i le se viska
 proc hasDefault(key: cstring, node: JsObject): bool {.importjs: "(function(k, n) { " &
   "return !n.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, " &
   "cancelable: true })); })(#, #)".}
@@ -353,7 +366,9 @@ proc runSuite() {.async.} =
       "page shows first sample before its script runs"
   expectThat editor.contentEditable.to(cstring) == "false" and
       editor.getAttribute("aria-readonly").to(cstring) == "true" and
-      controlsShown().len == 0, "box takes no letter that script loses, and no button shows"
+      controlsShown() == @[NAME_REPOSITORY],
+      "box takes no letter that script loses, and no control shows but link of path; got `" &
+      $controlsShown() & "`"
   expectThat editor.leads(stylesNamed("@font-face")), "page holds its text before its font faces"
   forgotten()
   stored(PREFIX_TEXTS & "1", 1, 0, TEXT_SECOND)
@@ -629,8 +644,8 @@ proc runSuite() {.async.} =
   commanded("new text")
   for word in ["mi klama", " ", "le zarci", " "]: editor.inputted("insertText", cstring(word))
   await settled()
-  expectThat controlsShown() == @[cstring("palette-open")],
-      "one control shows beside text; got `" & $controlsShown() & "`"
+  expectThat controlsShown() == @[NAME_REPOSITORY, "palette-open"],
+      "one control shows beside text, and link of path; got `" & $controlsShown() & "`"
   expectThat ".bar".height <= HEIGHT_LINE, "line above text is one line; got `" &
       $".bar".height & "`"
   expectThat wordsShown().len <= 1, "one hint alone stands at foot of view; got `" &
@@ -639,6 +654,19 @@ proc runSuite() {.async.} =
   node("#editor").keyed("Escape")
   expectThat wordsShown().len == 0, "hint goes once writer chose word; got `" & $wordsShown() & "`"
   ended "Page shows text, one line with one control above it, and nothing below"
+
+  expectThat ".path-page".node.textContent.to(cstring) == PATH_SHOWN and
+      ".path-page a".node.getAttribute("href").to(cstring) == PAGE_REPOSITORY,
+      "path leads to page of repository; got `" & $".path-page".node.textContent.to(cstring) & "`"
+  expectThat ".path-page".bottom <= ".bar".top, "path stands above line of name"
+  let height_path = ".path-page".height
+  expectThat height_path in 1.0..HEIGHT_PATH, "path is one line; got `" & $height_path & "`"
+  node(".page").style.minHeight = HEIGHT_SCROLLED
+  scrolledTo(HEIGHT_PATH)
+  expectThat ".path-page".bottom <= 0 and ".bar".top == 0, "path leaves with text, and name stays"
+  node(".page").style.minHeight = cstring""
+  scrolledTo(0)
+  ended "Path to page of repository stands above name, and takes no room once text scrolls"
 
   expectThat hasDefault("/", editor), "/ opens menu from text"
   for selector in ["#show-bars", "#show-english", "#show-gloss", "#show-structure",
@@ -707,6 +735,23 @@ proc runSuite() {.async.} =
   expectThat ".bar".opacity == 1, "menu brings line back"
   node("#palette-input").keyed("Escape")
   ended "Line above text fades while writer types, and comes back with pointer or menu"
+
+  # le karda cu ponse pa drata pluta poi ro batke pe ke'a cu cuxna pa linji
+  discard node("#editor .w").click()
+  expectThat "#lesson .path button".isShown, "card shows button of each bar that holds its word"
+  editor.focused
+  editor.inputted("insertText", "d")
+  await awaited(".path-page", 0)
+  expectThat ".path-page".opacity == 0 and ".path-page a".pointing == "none",
+      "path fades with line of name, and takes no tap that writer cannot see"
+  expectThat "#lesson .path button".isShown and "#lesson .path".opacity == 1,
+      "card keeps its buttons while writer types; got `" & $"#lesson .path".opacity & "`"
+  node(".path-page a").focused
+  await awaited(".path-page", 1)
+  expectThat ".path-page".opacity == 1, "key that reaches path brings it back"
+  editor.focused
+  node("#editor").keyed("Escape")
+  ended "Path fades while writer types, and leaves path of card alone"
 
   # le tricu cu se viska ca lo nu ri kalri to `#1561` toi
   #   .i ki'u bo pa se ciska poi clani cu punji le stuzi be ri le bartu be le se viska

@@ -3230,8 +3230,9 @@ proc runSuite() {.async.} =
   expectThat attributed("#card-said", "aria-live") == "polite" and
       displayed("#card-said") != "none" and displayed(".side") == "none",
       "line that screen reader speaks stands ready before first card opens"
-  expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English] and
-      $DOCUMENT.title.to(cstring) == shown("h1 .sub"), "title is English"
+  let title = $DOCUMENT.title.to(cstring)
+  expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.English] and
+      title.startsWith(shown(".path-page") & " › "), "heading is English, and title opens with path"
   expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
   expectThat attributed("[data-reading=\"meaning\"]", "aria-pressed") == "true" and
@@ -3403,8 +3404,8 @@ proc runSuite() {.async.} =
   expectThat $stored() == "jbo", "page remembers Lojban"
   expectThat languagesAmiss("jbo") == "", "root and each word of shell name Lojban; got `" &
       $languagesAmiss("jbo") & "`"
-  expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.Lojban] and
-      $DOCUMENT.title.to(cstring) == shown("h1 .sub"), "title is Lojban"
+  expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.Lojban] and
+      $DOCUMENT.title.to(cstring) == title, "heading is Lojban, and title stays path"
   expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
       "Lojban button is pressed"
   expectThat shown(cstring("#" & attributed("#editor", "aria-labelledby"))) ==
@@ -7058,7 +7059,7 @@ proc runSuite() {.async.} =
       page = begun.contentDocument
       title = $page.querySelector("h1 .sub").textContent.to(cstring)
     expectThat $page.documentElement.lang.to(cstring) == code and $stored() == kept and
-        title == CAPTIONS[Caption.Title][languageFirst($code, [])], "page that keeps `" & kept &
+        title == CAPTIONS[Caption.Heading][languageFirst($code, [])], "page that keeps `" & kept &
         "` in browser that asks for `" & $asked & "` starts in `" & $code & "`; got `" &
         $page.documentElement.lang.to(cstring) & "`, `" & title & "` and keeps `" & $stored() & "`"
     begun.remove()
