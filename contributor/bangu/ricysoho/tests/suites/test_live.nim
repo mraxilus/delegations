@@ -153,8 +153,8 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##   .i ro ri cu cipra pa javni pe `replace`
     ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
   STARTS_DEEP = ["", "u .i ", "mi klama .i do cadzu .i mi citka .i "]
-    ## lo selci'a poi lidne `TEXT_DEEP` ku'o noi le te kancu be lo valsi pe ke'a na jdice lo stuzi be
-    ##     le srera
+    ## lo selci'a poi lidne `TEXT_DEEP`
+    ##   .i le te kancu be le valsi pe ri na jdice lo stuzi be le srera
   TEXT_DEEP = "to gy o to gy ni'o to to to to to gy zo o .i"
     ## pa selci'a poi lo nu facki lo fanmo be ro nenri selci'a cu dukse fi `TRIES_MOST`
   TEXTS_JUDGED = [
