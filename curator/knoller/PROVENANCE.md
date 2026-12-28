@@ -2397,18 +2397,20 @@ trails a line which opens a bracket holds apart a call that the wraps would join
   fixer never writes a doc there, and doc position moves such a doc (below).
 - Cost: a routine with no body reads as a forward declaration where any overload of its name
   follows.
-- A routine on one line reads as a forward where its body applies one operator at most, and holds
-  no keyword of a statement (`isForwarding`). `m ∧ n` hands on to an operator as `wedge(m, n)` hands
-  on to a routine, and III.2 makes one the alias of the other. A body with two operators, an `if` or
-  a closure derives something of its own, so it takes a doc. An iterator hands on by its walk, as
-  `items` of the PGA library does: `for d in string(b): yield d`.
-  - Verified by `suites/test_declarations.nim`: each shape of body, on both sides of the line.
+- A routine on one line reads as a forward where its body is one expression, with one operator at
+  most (`isForwarding`). `m ∧ n` hands on to an operator as `wedge(m, n)` hands on to a routine, and
+  III.2 makes one the alias of the other. A body with two operators, two statements, an `if` or a
+  closure derives something of its own, so it takes a doc. An iterator hands on by its walk, as
+  `items` of the PGA library does: `(for d in string(b): yield d)`.
+  - Verified by `suites/test_declarations.nim`, over the bodies that it lists on both sides.
   - Rejected: a bound of 40 bytes on the body. It passed `dot` of `vector.nim` of `dance_ontology`,
     which applies five operators in 33 bytes.
   - Rejected: no operator at all. It refused four plain forwards to one operator, in `timing.nim` of
     `pga_benchmark`.
   - Cost: calls nest freely, as `f(g(a), h(b))`, since the tokens do not tell a conversion from a
-    call. So a helper of nested calls under a group comment passes too.
+    call. A constructor, an assignment and an interpolated string pass for the same reason.
+  - Cost: each prefix and each range counts as an operator, so `f($a, $b)` takes a doc. No file of
+    this repository holds such a forward, 2026-12-28.
 
 **Each doc stands in the one position that STYLE.md §5 gives its shape (VI.9).** The Architect
 ruled so on rule 5 of #443. For most shapes that position is where `nim doc` reads the doc. Doc
