@@ -2098,16 +2098,18 @@ which fixers widen, which wraps follow, and what the chain holds where none fits
 
 ## Chosen numbers
 
-**Each number that somebody chose has its reason in the doc of its constant (II.11).** Where the
-reason is a measurement, it stands here. Measured 2026-12-28, by drivers outside the tree, over two
-sets of Nim files. One is the library, the compiler and the tests of Nim 2.4.4. The other is
-`curator/` and `contributor/` of this repository.
+**Each number that bounds work or tells two cases apart has its reason in the doc of its constant.**
+Article II.11 asks it. Where the reason is a measurement, it stands here. Measured 2026-12-28, by
+drivers outside the tree, over two sets of Nim files. One is the library, the compiler and the tests
+of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
 
 | Constant | Value | What it rests on |
 |----------|-------|------------------|
 | `PASSES_MAX` of `wrapping.nim` | 3 | A file takes 2 passes at most |
+| `ROUNDS_MAX` of `chain.nim` | 3 | A file changes in 2 rounds at most |
+| `ATTEMPTS_MAX` of `chain.nim` | 4 | A file takes 3 attempts at most |
 | `RUNES_EXCERPT` of `spacing.nim` | 12 | It shows 96 of 100 tokens whole |
-| `ITERATIONS_VM` of `proofs.nim` | 1,000,000,000 | Ten large files need over 3,000,000 |
+| `ITERATIONS_VM` of `proofs.nim` | 1,000,000,000 | One file needs up to 4,650,000 |
 | `BODY_FORWARD_MAX` of `declarations.nim` | 40 | 92 of 100 forwards are shorter |
 
 - **The passes over calls.** `fixCalls` read each file as given, and again with the lines of each
@@ -2115,15 +2117,19 @@ sets of Nim files. One is the library, the compiler and the tests of Nim 2.4.4. 
   that never settles needs more passes than any bound gives. A low bound leaves such a file as
   written, and the run names it unsettled. A high one lets the rewrite run on to the limit of the
   line.
+- **The rounds and the attempts of the chain.** Each bound stood at 12 for this count, over 1,011
+  files of this repository and 501 of the library and the compiler of Nim. No file needs more than
+  the bound that stands. The parser was asked twice at most, where `ASKS_MAX` allows 12.
 - **The tokens beside a gap.** The share is 96.2% of 1,606,397 tokens in the library and the
   compiler of Nim. It is 95.9% of 1,602,509 tokens in `curator/` and `contributor/ronri`. Comments
   are left out.
-- **The iterations of the probe.** The ten largest files of this repository hold 4.8 MB. Their probe
-  fails at 3,000,000 iterations, and passes at 10,000,000, the default of the compiler. So a set of
-  files about three times as large can cross that default, and the bound stands 100 times over it.
+- **The iterations of the probe.** The compiler counts them for each file apart, since each file is
+  one call of a macro. The largest need is that of `text_layers.nim` of `rictaigau`, of 464 kB, to
+  the nearest 50,000. The default of the compiler is 10,000,000. So a file of about twice that text
+  would cross it, and no group in that file could be proven.
 - **The bodies of forwards.** This repository has 1,144 routines on one line whose body holds names,
   fields, calls and literals alone. 1,054 of those bodies are shorter than 40 bytes. Cost: 339 of
-  474 bodies with an operator are shorter too, so the length tells the two apart badly.
+  474 bodies with an operator are shorter too, so the length tells the two apart badly (#2041).
 
 ## Definition blank lines
 
@@ -2993,8 +2999,12 @@ operand as one side of a binary operator, as `2'u^(DIMENSIONS)` becomes `2'u^DIM
 answers in `Proofs` prove. Where no answer holds for the source that it reads, it writes nothing
 and asks (`Fix.asked`). The caller gives every source asked to one run of the compiler, holds the
 answers by source, and fixes again each file that asked. An answer never changes once held, so a
-file that asked nothing gives the same result again. The command line asks at most eight times.
+file that asked nothing gives the same result again. The caller asks at most `ASKS_MAX` times.
 
+- That bound is `ROUNDS_MAX` times `ATTEMPTS_MAX`, since the chain runs its rounds again at most so
+  often (`## Wraps`). Each round reads one source in this step, and each ask answers one more of
+  them at least. So a file whose asks are all answered asks nothing past the bound. Verified by
+  `suites/test_chain.nim`: one step of the chain asks.
 - `koch fix` does the same for each pin (`curator/overseer`).
 - A fix of every file each round gives the same outcome (D2 of #548). Verified by
   `suites/test_command.nim`, where a reference loop fixes every file again. On several files,
@@ -4811,7 +4821,7 @@ none.
 - A caller that reads another kind passes the identifiers of each line, less those of its
   comments. Only the name of Playwright reads there, exactly, since `sleep` of TypeScript is the
   helper of a drive.
-- Cost: `knoller --check` alone reports no fixed wait. A repository that wants the rule runs
+- Cost: `knoller --dry-run` alone reports no fixed wait. A repository that wants the rule runs
   knoller through a caller that names its drive code, as `koch` does.
 - Verified by `suites/test_waits.nim`. Verified by `suites/test_chain.nim`: the word of the caller
   reads at any path, and no path reads without it. Verified by `suites/test_command.nim`: a fixed

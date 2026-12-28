@@ -35,7 +35,7 @@ knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...
   takes by name and skips is a usage error too, and its line names the rule.
 - An option that lacks its value, a value that an option does not take, and an unknown option are
   usage errors. Each one prints a line that names the option.
-- `--help` prints the usage on stdout and exits 0.
+- `--help`, or `-h`, prints the usage on stdout and exits 0.
 - The classes choose the default of this command line alone. `koch fix` calls knoller as a library
   and takes every rule but an experimental one. The static pass of `curator/overseer` reads the
   checks that it wires, and `koch check` runs that pass.
