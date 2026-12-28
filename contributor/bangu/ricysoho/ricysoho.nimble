@@ -18,4 +18,4 @@ srcDir = "src"
 requires "nim == 2.4.4"
 
 feature "page":
-  requires "https://github.com/mraxilus/delegations#08fc5359bf931b75cf0c30a13abea67e3efd2448"
+  requires "https://github.com/mraxilus/delegations#3e6463683dc2d5872656356da2f13ccecb9b6d1c"
