@@ -136,7 +136,7 @@ transcript of its thread, and never ask a delegate to send it to you.
 
 ## After the brief
 
-After the brief, you send a delegate nothing in chat, with seven exceptions. Each one rests on
+After the brief, you send a delegate nothing in chat, with these exceptions. Each one rests on
 the words of the Architect, and never on your own judgement.
 
 - **The Architect let you stop or redirect that delegate.** Act inside what the Architect said,
@@ -146,15 +146,15 @@ the words of the Architect, and never on your own judgement.
 - **The Architect answered a question of that delegate**, on a card or in chat. Pass the answer
   to the delegate in the same turn, with its time. Send the typed words of the Architect where
   there are some. Otherwise quote the question of the card and the chosen option exactly. Add
-  nothing to them. The answer is a ruling of the Architect and not your instruction, so it needs
-  no other leave.
+  nothing to them. The answer is a ruling of the Architect, and not your instruction.
 - **The Architect asked you to explain a card**, with `/explain` or in other words. Ask the
   delegate of that card for the explanation, and relay its answer unchanged. Do the same for
-  each deeper level (`GUIDE.md`, An explanation asked again). Never explain the card of a
-  delegate yourself. Explain only a card of your own.
+  each deeper level (`GUIDE.md`, An explanation asked again). Explain only a
+  card of your own yourself.
 - **Threads asks you to move an idle contributor delegate.** Ask it in chat to hand over, and
-  point at the comment on its brief issue that asks the same. The Architect ruled the move, so it
-  needs no other leave.
+  point at the comment on its brief issue that asks the same.
+- **In a hold, its merge turned `main` red.** Wake it for that repair alone
+  (`GUIDE.md`, A hold until the usage resets).
 - **A card or a block fails its form.** Post the request on the issue of its brief first. Then ask
   the delegate in chat to run `/refresh` and give the item again (Combine without hiding).
 - **The turn of a delegate comes in work that projects share.** Say so in a comment on the shared
