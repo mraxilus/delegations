@@ -191,6 +191,7 @@ suite "Internal: Guards of Page":
       (" -d:is_nested", "got `drawFrame of probed_page` in `drawTwice of probed_page`"),
       (" -d:is_raising", "Probe raised on purpose."),
       (" -d:is_bare", "must mark routine"),
+      (" -d:is_late", "Marked routine must run before its program ends; got `drawFrame of"),
     ]:
       checkpoint flags
       check words in told(PATH_PROBES, host, flags)

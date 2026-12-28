@@ -1,6 +1,7 @@
 ## Hold probes that guard counts in page of `acted.nim`, with flags that spoil them in one way each.
 ##   `-d:is_idle` leaves marked routine uncalled, `-d:is_nested` calls one inside other.
 ##   `-d:is_raising` ends in error, and `-d:is_bare` marks nothing.
+##   `-d:is_late` draws one frame once message came, which is after program ended.
 ##   `-d:is_endless` never ends, for test that stops it, and `-d:is_greedy` takes memory until its
 ##       page is gone.
 
@@ -30,6 +31,12 @@ when defined(is_nested):
     for _ in 0..<2: drawFrame()
 
 
+proc awaitMessage(work: proc ()) {.importjs:
+    "((work) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = work; " &
+    "port2.postMessage(0); })(#)".}
+  ## Do work once message came, as program does that awaits page.
+
+
 proc main() =
   ## Draw frames that person sees, then press button.
   when not defined(is_bare):
@@ -38,6 +45,7 @@ proc main() =
   when defined(is_idle):
     if document.body == nil: neverRun()
   when defined(is_nested): drawTwice()
+  when defined(is_late): awaitMessage(drawFrame)
   when defined(is_endless):
     while true: passTime(16)
   when defined(is_greedy):
