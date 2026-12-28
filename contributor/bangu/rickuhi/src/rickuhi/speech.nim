@@ -194,11 +194,22 @@ func isNucleus(sound: Sound): bool = sound < COUNT_NUCLEI
   ## Test whether sound makes syllable.
 
 
+const  #  Find sound by its letters, with no copy of them, since texts and lists hold thousands.
+  LUT_SOUND_BY_LETTER = block:
+    var lut: array[char, Option[Sound]]
+    for sound, letters in SOUNDS:
+      if letters.len == 1: lut[letters[0]] = some(Sound(sound))
+    lut
+  DIPHTHONGS = toSeq(SOUNDS.low..SOUNDS.high).filterIt(SOUNDS[it].len == 2)
+
+
 func soundAt(letters: string, at: int): Option[Sound] =
   ## Give sound whose letters start there, diphthong before vowel; none where lojban lacks letter.
-  for length in [2, 1]:
-    let found = SOUNDS.find(letters.substr(at, at + length - 1))
-    if found >= 0: return some(Sound(found))
+  if at < letters.high:
+    for sound in DIPHTHONGS:
+      if SOUNDS[sound][0] == letters[at] and SOUNDS[sound][1] == letters[at+1]:
+        return some(Sound(sound))
+  LUT_SOUND_BY_LETTER[letters[at]]
 
 
 func toSounds(letters: string): seq[Sound] =
