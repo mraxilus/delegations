@@ -123,7 +123,6 @@ func fontFacesAsked(shell: string): seq[string] =
     at = shell.find(TOKEN_EMBED, close + 1)
 
 
-
 func facesParted(style: string): tuple[faces, rest: string] =
   ## fendi `style` ro javni be pa lertai .e ro drata javni
   ##   .i ro javni be pa lertai cu fanmo bu'u le pamoi `}`

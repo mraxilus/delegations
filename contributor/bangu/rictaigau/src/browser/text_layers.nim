@@ -158,7 +158,7 @@ const  # lo stodi pe le papri
   PAUSE_PART = SLICE_READ
     ## lo traji cmalu temci poi le gunka cu denpa ke'a pu lo nu benji pa cnino pagbu be lo se spuda
     ##   .i le temci cu cfari ca lo nu le papri cu pixra le romoi pagbu to `ms` .e `#1430` toi
-    ##   .i ki'u bo le gunka cu catlu lo cumki be lo nu benji pa roi ca ro `SLICE_READ`
+    ##   .i se ki'u bo pa nu benji cu lidne pa nu tcidu poi clani ji'a
   RATIO_READ_PART = 9.0
     ## lo frinu be le temci be lo nu tcidu bei le temci be lo nu zbasu pa pagbu to `#1430` toi
     ##   .i pa pagbu cu vasru lo ju'agri poi le papri na pu te benji ke'a po'o
@@ -8268,9 +8268,6 @@ proc shownWithin(host, node: JsObject) {.importjs: "(function(h, n) { " &
   "if (b.top < a.top || b.bottom > a.bottom) h.scrollTop += b.top - a.top - 8; })(#, #)".}
   ## muvdu le se vasru be `host` lo nu `node` cu se viska
   ##   .i le papri cu na muvdu
-
-
-
 
 
 proc nearIn(nodes: seq[JsObject], low, high: float): Slice[int] =

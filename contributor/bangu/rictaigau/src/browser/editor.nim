@@ -378,9 +378,10 @@ const  # ro cmene .e ro batke
     ##     `RefusalText` toi
   FOUND_MOST* = 5
     ## lo klani be lo stuzi be pa valsi ne'i le se ciska poi le liste cu jarco ke'a
-    ##   .i ro linji cu clani `36 px`
-    ##   .i se ki'u bo ti jo'u `WORDS_FOUND_MOST` cu clani `468 px` gi'e mapti pa canko poi clani
-    ##       `800 px`
+    ##   .i ti na se merli gi'e se smadi
+    ##   .i ti jo'u `WORDS_FOUND_MOST` cu clani `766 px` ca lo nu sisku `klama` bu'u pa barda canko
+    ##   .i ri clani `868 px` bu'u pa fonxa poi ganra `390 px`
+    ##   .i se ki'u bo le liste cu muvdu va'o lo canko poi clani `800 px`
   WORDS_FOUND_MOST* = 8
     ## lo traji klani be lo valsi pe le liste poi le se sisku cu facki ke'a to `FOUND_MOST` toi
   PAUSE_OPEN* = 1500
