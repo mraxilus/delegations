@@ -435,7 +435,9 @@ proc runMicrophone() {.async.} =
 proc runCleared() {.async.} =
   ## Clear page while microphone hears, then stop and go on.
   ##   Faults that it pins: `Clear` also stopped microphone, and `Listen` also dropped syllables.
+  ##   It hears for longest by clock of machine, so it prints which paces that one took.
   watchTracks()
+  watchPaces()
   discard byId("listen").click()
   await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE)
   discard byId("clear").click()
@@ -498,6 +500,7 @@ proc runCleared() {.async.} =
   discard byId("clear").click()
   await hear(SPOKEN)
   expectThat "times-rows".isShown and not "times-delay".isShown, "page forgot delay with speech"
+  report "cleared\t" & text("times-model") & "\t" & pacesSeen().mapIt($it).join(" ")
 
 
 proc runFirst() {.async.} =
