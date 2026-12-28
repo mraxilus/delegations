@@ -396,6 +396,9 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   it writes a baseline, and refuses a page whose counts differ. Such a page draws from `crypto`,
   reads a mark of `performance`, or opens a frame in a call. It can also hang on the order in which
   two files come as it opens.
+- **A call that leaves much garbage counts no `Nodes`**, since the engine takes nodes with it. The
+  baseline then says `uncounted: {Nodes}`. Typed arrays of 70 MB in one call did so, and 50 MB did
+  not. Each other count stands.
 - **The head of a loop counts once each time that the loop starts.** So a loop with no body shows no
   turn, as `while (list[++index] !== 9);`.
 - **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of
@@ -408,8 +411,8 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 - **A script that never ends stops Guard too**, once the browser has told nothing for 120 seconds.
   So does a page that still asks for files after that time. `seconds` of `Host` changes it.
 - **Give a program that waits to `followProgram`**, as below. Guard refuses `awaitPage` in any other
-  program, a marked routine that is `async`, and one that runs after the program ended. A program
-  that waits for a timer waits in vain, since `passTime` alone moves the clock.
+  program, and a marked routine that is `async`. A program that waits for a timer waits in vain,
+  since `passTime` alone moves the clock.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
 - **An event of a script types no letter.** So a probe of a key writes the text itself, and sends
@@ -455,8 +458,10 @@ followProgram main()
 - **`awaitPage` asks at each picture of the browser**, so its question only reads. It ends one
   picture after the yes, so each observer of the page ran. The program may also await a promise of
   the page, which gives no such picture.
-- **Give `followProgram` the promise of the program itself**, and one for each program that you
-  start. `seconds` of `Host` bounds all waits between two marked calls together.
+- **Give `followProgram` the promise of the program itself**, and one for each helper that you do
+  not await. Guard refuses a wait that is open at the end. But a helper that nobody follows, and
+  that awaits a promise of the page alone, can lose its later calls in silence.
+- **`seconds` of `Host` bounds all waits** between two marked calls together.
 - **Start a `ResizeObserver` inside `probePage`, or in a routine with no mark**, where the program
   waits for it. The browser often loses its answer while Guard stops the page for a marked routine,
   and Guard then refuses the program.
@@ -482,7 +487,7 @@ followProgram main()
 - **Ask the document in that wait, and no function of the page.** The wait asks again and again, so
   such a function counts each time, and Guard then refuses the page as it counts in two browsers.
 - **Close the block with a wait** where the page draws in a promise. Such work runs after a block
-  with no wait, and counts nowhere.
+  with no wait, and counts in no block or in the next one.
 - **Pass a frame of the page between two questions** where the page draws in a frame of its own. Its
   clock stands still in a wait, so the sign of such a drawing would never come:
 
@@ -496,8 +501,7 @@ followProgram main()
   Layouts}`. The browser draws by its own time while the program waits, so one pass more falls into
   some runs. A script that forces a layout still shows by its words, since `offsetWidth` is one.
 - **The inside of a `Worker` counts nowhere.**
-- **Mark no routine inside the block**, since Guard refuses one count in another. It also refuses a
-  block in which the engine collected garbage, since nodes go with it. Wait less there.
+- **Mark no routine inside the block**, since Guard refuses one count in another.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 
