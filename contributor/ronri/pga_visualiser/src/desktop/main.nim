@@ -2719,7 +2719,7 @@ proc driveBulk(
 const  #  Fix what `--drive-fields` types.
   RADII_FIELDS_DRIVEN = [0.0, -5.0, 1.0e12]  ## Give sizes past what edit form takes.
   NUMBERS_FIELDS_DRIVEN = [1.0e300, Inf]
-    ## Give coefficients past what scene holds; Dear ImGui reads second from `1e999`.
+    ## Give coefficients past what scene holds; field refuses `1e999`, so second skips field.
 
 proc driveFields(
   drive: var FieldsDrive; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int;

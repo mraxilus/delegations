@@ -1719,7 +1719,7 @@ func motorRigid*(m: Multivector): Option[Motor] =
   ##   None where weight of even part is no more than `TOLERANCE_ABS` of its bulk.
   ##     Weight zero names no motion, and less than that slides eye two billion units.
   ##     Judged against its own bulk, as `isHorizon` judges object, so at any scale.
-  ##   None too where any coefficient of it is not finite, as window reads infinity from `1e999`.
+  ##   None too where any coefficient of it is not finite. No field of either front-end takes such.
   ##   Motion is read off `scaleFree` copy: `log` squares what it takes.
   ##     Copy is zero, and names none, where every coefficient of it is subnormal.
   var even: Multivector
