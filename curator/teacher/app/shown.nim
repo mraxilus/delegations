@@ -384,18 +384,20 @@ func fewShown*(language: Language, frames: int): string =
   ## Say how many frames curve holds, where they are too few to speak of one in hundred.
   case language
   of Language.English:
-    dressed(if frames == 1: "1 frame so far" else: &"{frames} frames so far", IS_FALSE)
+    let counted = language.countShown(frames)
+    dressed(if frames == 1: "1 frame so far" else: &"{counted} frames so far", IS_FALSE)
 
 
 func plantedShown*(language: Language, faults: int): string =
   ## Say how many faults stand in frame, and what lean one does.
   case language
   of Language.English:
+    let counted = language.countShown(faults)
     dressed(
       case faults
       of 0: "None. The frame does each piece of its work once."
       of 1: "1 fault in each frame."
-      else: &"{faults} faults in each frame. Together they can cost more than their sum.",
+      else: &"{counted} faults in each frame. Together they can cost more than their sum.",
       IS_FALSE,
     )
 
@@ -437,7 +439,8 @@ func bytesShown(language: Language, bytes: int): string =
 func runsShown*(language: Language, count: int): string =
   ## Say how often stage ran in one frame.
   case language
-  of Language.English: dressed(if count == 1: "1 run" else: &"{count} runs", IS_FALSE)
+  of Language.English:
+    dressed(if count == 1: "1 run" else: &"{language.countShown(count)} runs", IS_FALSE)
 
 
 func copiesShown*(language: Language; count, bytes: int): string =
@@ -460,10 +463,12 @@ func elementsShown*(language: Language, count: int): string =
   ## Say how many elements of page stage made.
   case language
   of Language.English:
-    dressed(if count == 1: "1 new element" else: &"{count} new elements", IS_FALSE)
+    let counted = language.countShown(count)
+    dressed(if count == 1: "1 new element" else: &"{counted} new elements", IS_FALSE)
 
 
 func sizesShown*(language: Language, count: int): string =
   ## Say how many sizes stage read, each of which can make browser lay page out.
   case language
-  of Language.English: dressed(if count == 1: "1 size read" else: &"{count} sizes read", IS_FALSE)
+  of Language.English:
+    dressed(if count == 1: "1 size read" else: &"{language.countShown(count)} sizes read", IS_FALSE)
