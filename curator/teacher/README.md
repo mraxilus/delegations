@@ -1,7 +1,8 @@
 # teacher
 
 The domain-neutral worked example under the curator root. A teacher shows others how. So a new
-project copies this one, which carries the full project shape. It has two parts.
+project copies this one, which carries the full project shape. It has a small ring, works with a
+page, and a module that implements an authority.
 
 ## The ring
 
@@ -39,6 +40,13 @@ more.
 To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` and `app/panel.nim`,
 in that order.
 
+## The contrast
+
+`src/contrast.nim` tells how far two colours stand apart for the eye. It is the example of a project
+that replicates an authority, here the contrast ratio of
+[WCAG 2.2](https://www.w3.org/TR/WCAG22/). Its header maps each name to the text of the authority,
+and `tests/test_contrast.nim` cites that text at each check.
+
 ## Parts, and how to leave one out
 
 A project copies this one, and then deletes each part that it does not need. Delete the files of the
@@ -58,6 +66,13 @@ compiles, and `tests/test_parts.nim` holds that for each part.
 - **It shows** a finding for each wrong option, with its place and what to write.
 - **Files:** `app/refusals.nim`, `tests/test_refusals.nim`.
 - **Words:** `refusals,`, `refusals.write`, `crier`.
+
+### Contrast
+
+- **It shows** a module that implements an authority, WCAG 2.2, and a suite that cites it at each
+  check. The page is held to it in Chromium.
+- **Files:** `src/contrast.nim`, `tests/browser/contrast_page.nim`, `tests/test_contrast.nim`.
+- **Words:** `contrast`.
 
 ### Inspection
 

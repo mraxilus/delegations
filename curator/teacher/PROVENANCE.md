@@ -10,10 +10,10 @@
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It is domain-neutral, so that
-the worked example of the project shape depends on no real domain. No authority is
-replicated, and the laws tested are the ring's own. There is no vendored source.
+the worked example of the project shape depends on no real domain. The laws of the ring are its
+own, and one module replicates an authority (Contrast). There is no vendored source.
 
-This project exists to be read and copied. It holds two parts, and neither one needs the other
+This project exists to be read and copied. It holds three parts, and none of them needs another
 to be copied:
 
 - **The ring** shows the compile-time mechanisms that the constitution asks for, each one once,
@@ -21,6 +21,9 @@ to be copied:
 - **The works** show how a program with a page keeps a frame cheap, and what a profiler has to
   name where it does not. They stand in files of their own, and a project with no page leaves them
   out (Parts).
+
+- **The contrast** shows how a module and its suite follow an authority. It is `src/contrast.nim`,
+  with its suite.
 
 The name is that of a person who shows others how, as each project under `curator/` takes one
 (`curator/README.md`). A new project copies this one (#1565).
@@ -357,6 +360,33 @@ scales and both curves, the place of each mark, and labels that leave each other
 mean and the longest time of a row, and the pieces of both bars. It holds the curve of the code past
 2,048 frames, and the steps of the first screen. Twenty-two errors were planted one at a time in the
 panel, and each one fails that suite. Verified by hand, 2026-12-25.
+
+## Contrast
+
+**One module replicates an authority, so that a project can see how a suite cites one.** It is the
+contrast ratio of WCAG 2.2, the W3C Recommendation of 12 December 2024. Its glossary defines the
+ratio and the relative luminance under it. The success criteria 1.4.3, 1.4.6 and 1.4.11 say which
+ratio is enough. Each cited sentence was read at <https://www.w3.org/TR/WCAG22/>, 2026-12-28.
+
+- **Why this authority:** a web page of any project needs it, it is free to read, and it takes a
+  page of code. Rejected: a formula of one domain, which a reader would have to learn first.
+- **The suite writes each formula again,** in the words of the authority. It reads each of the 256
+  levels of each light, and 2,000 random pairs of colours.
+- **It holds a claim of the authority too.** Note 2 of the relative luminance says that the bound of
+  0.04045 changed from 0.03928 with no practical effect. No level of eight bits lies between both.
+
+**The page is held to it as Chromium shows it.** The suite of the page reads the computed colour of
+each shown text, and of the ground behind it. It does so for each picture, while the page plays and
+while it stands still. Each text meets 7:1, the level AAA of 1.4.6. Each curve and each piece of a
+bar meets 3:1, as 1.4.11 asks.
+
+- **Two things are not held to 3:1**, since text says what each one is. The piece `Wait` is the rest
+  of its bar, drawn as a ring in the colour of a line. The border of a control has that colour too.
+- **Cost:** a colour that shows only under a pointer is not read.
+
+Verified by `test_contrast.nim`, in C and as a script, and by the suite of the page. Six errors of
+colour were planted one at a time in the page, and each one fails that suite. Verified by hand,
+2026-12-28.
 
 ## Options
 
