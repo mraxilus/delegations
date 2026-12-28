@@ -611,6 +611,18 @@ the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the prog
 folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
 program leaves the folder in the place of temporary files.
 
+- **The reader waits by time, and never on the pipe.** Valgrind writes each line alone, and each
+  write wakes a reader that waits on the pipe. So the reader sleeps 1 ms where a read gave little.
+  An inspection of 22.9 million instructions takes 7.7 s so, and 18.9 to 19.9 s with a reader that
+  waits on the pipe. That is three runs of each in turns, on 4 cores beside other work, 2026-12-28.
+  - Rejected: both ends on one core by `taskset`, and a larger pipe alone. In a trial of the pipe
+    by itself, they took 9.0 to 9.2 s and 8.1 to 8.9 s. A pipe with neither took 9.0 to
+    10.8 s, and one with the rest 4.1 to 5.6 s.
+  - Rejected: a file in place of the pipe, which holds 1 GB for 70 million lines of the trace.
+  - Cost: no test holds the rest, since only its time would show it, and no count.
+- **A line stands where it was read, and nobody copies it.** So the reader of a line takes a stretch
+  of characters, and no text of its own. Cost: a line that is a text already takes 3 instructions
+  more, as each one of the probe `readTrace` is.
 - `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
 - Any exit code gives the counts up to there, since a program can stop where its work is done.
 
@@ -618,8 +630,8 @@ program leaves the folder in the place of temporary files.
   caller.
 - Cost: the trace does not say which thread ran an instruction. So `whole` takes in what another
   thread did meanwhile, and `own` holds. A call on a second stack shows it, and the command warns.
-- Cost: valgrind writes a line for each instruction and each access. The command read 1.3 to 1.9
-  million instructions in a second, in two runs of one loop on 2026-12-25.
+- Cost: valgrind writes a line for each instruction and each access, so an inspection reads about 3
+  million instructions in a second.
 - Cost: a routine of C that `longjmp` leaves holds the work until the next call, as in C++.
 - Cost: `xorpd` on one float reads as an instruction on two, since its name says no more.
 - Cost: only x86-64 is read, since the names of its instructions tell their width.
@@ -725,6 +737,28 @@ Instructions there moved by up to 95%, so nobody holds them.
 - Rejected: a band of 5%, which hid a copy that grew from 95,300 to 100,000 bytes.
 - Cost: another version of the C library is untried.
 
+**Three figures tell a slow call from a slow routine: the first call, the middle one and the
+dearest one.** One key press in ten that does more work leaves the middle call as it was, and a
+person feels it. [The guard for pages (#1951)](https://github.com/mraxilus/delegations/issues/1951)
+asked for both figures side by side.
+
+- **The first call stands apart**, since it can do work that no later one repeats. In the dearest
+  figure, it would hide each later call that costs less than it does.
+- Each figure is one call that ran. So the lower of two middle calls stands there, and no mean.
+- **A routine that ran once has that call in all three**, since its dearest call is its only one.
+  Guard then tells a rise of it once, as `Instructions`. Rejected: 0, which reads as a call with no
+  work, and as a rise once the routine runs twice. Rejected: `Option`, since `koch check-costs`
+  reads each count as a number, in one loop.
+- They count the instructions of the program alone. A band would hide a small rise, and the work of
+  the allocator and of libraries needs one.
+- Rejected: a finding where the dearest call passes the middle one by some factor. Nobody has a
+  factor that holds for each program, and a baseline shows each rise without one.
+- Cost: the calls must take equal input. Else the dearest one tells of its input, and of no fault.
+- Cost: the reader of the trace keeps what each call ran, by 25 instructions for each return of a
+  marked routine.
+- Verified by `test_guards.nim`: one slow call of ten raises the dearest call, and moves no other
+  one.
+
 **The mark `{.apart.}` says what Guard holds.** It puts the routine in a section of its own, which
 the table of symbols names. Rejected: each routine of the program. gcc decides which ones it puts
 inline, and the set-up of the program would stand among them.
@@ -733,13 +767,39 @@ inline, and the set-up of the program would stand among them.
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
 
-**Two flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
-routine can move the count of an old one. It puts a routine with one caller inline, and it splits
-another one in two. One flag stops each. Without them, a routine of `guarded.nim` read 2,143
-instructions alone and 2,171 beside a neighbour, and one of `split.nim` read 188 and 159.
+**Four flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
+routine can move the count of an old one. Each flag stops one way:
 
-- With both flags, no count moved in 21 generated programs, one of them of 23,859 instructions.
-- Rejected: the three flags of pga_benchmark. Beside the two, they changed no count of the 21.
+| What gcc does | Flag that stops it | Alone | Beside | Program |
+| --- | --- | ---: | ---: | --- |
+| puts a routine of one caller inline | `-fkeep-inline-functions` | 2,143 | 2,171 | `guarded.nim` |
+| splits a routine in two | `-fno-partial-inlining` | 188 | 159 | `split.nim` |
+| puts nothing inline past 40% more code | `large-unit-insns` | 700 | 710 | `limited.nim` |
+| copies a routine for fixed operands | `-fno-ipa-cp-clone` | 320 | 303 | `limited.nim` |
+
+The columns give the instructions of one probe on 2026-12-28, alone and beside neighbours, with that
+flag gone. The code is that of one file, and gcc counts it from 10,000 of its own units at least. So
+the third way needs a large file. The flag against it is a `--param` of gcc.
+
+- [A count of `curator/overseer` (#2017)](https://github.com/mraxilus/delegations/issues/2017)
+  showed the third way. `answerMessage` read 189,953 instructions, and 211,575 on a branch that
+  changed none of its code, since gcc had put `realloc` inline there. With the flags, it reads
+  212,429 on both. Its three neighbours whose code is the same on both read alike too.
+- **The fourth way needs only neighbours that call the same routine**, in a file of any size. gcc
+  weighs a copy by all callers together. In 30 generated programs, 8 probes each share plain
+  routines with 1 to 120 neighbours. Without the flag, 59 of the 240 probes moved.
+- Cost: 2 of those 240 probes still move, by 9% and by 39%. gcc puts small routines inline in an
+  order that hangs on all callers. Only a build that puts none of them inline would stop it, and
+  that is too far from the program that ships.
+- Rejected: `ipa-cp-unit-growth`, which lifts the limit on copies and leaves that weighing. The 59
+  probes moved with it.
+- Rejected: `-fno-ipa-cp`. It moved the same 2 probes, and takes more from the build.
+- Rejected: `-fno-inline-functions-called-once`, the third flag of pga_benchmark. It changed no
+  count of those programs, and none of the probes of `curator/overseer`.
+- Cost: the program that ships keeps the limit and the copies. So it can hold calls that Guard does
+  not count, and copies that Guard never runs.
+- One inspection of the probes of `curator/overseer` took 17.6 and 18.3 s with the last two flags.
+  It took 19.6 and 18.5 s without them.
 - Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
   a list. One trial moved 11 of 688 instructions.
 - Cost: clang takes none of these flags, and two of six programs moved a count there.
@@ -759,12 +819,146 @@ new gcc asks for a new baseline.
   routine that is new or gone. It also holds a neighbour that takes memory first, and each refusal.
 - Verified by hand, 2026-12-25: the generated programs, clang and the sets of processor features.
 
+## Guard of a page
+
+**Guard counts the acts of a page in the engine of Chromium, over the page as it ships.** [The
+request (#1951)](https://github.com/mraxilus/delegations/issues/1951) asked for it, since most
+projects ship a page. The program of probes is one more script in that page, and marks nothing of
+the page itself.
+
+**A marked routine stops the page before and after its work, and Guard reads the counts between
+both.** A page that is stopped runs no script, so no frame and no timer adds to a count. Rejected:
+counts read between two commands to the browser, as a frame can run between them.
+
+- **The work moves into a routine inside the marked one.** The engine sets its counts back at each
+  read, and then loses the rest of each routine that is open. The inner one opens after the first
+  read, so it counts whole.
+- Cost: a marked routine inside another one would cut the count of that one, so Guard refuses it.
+- Rejected: `Profiler.getBestEffortCoverage`, which sets nothing back. It gives calls, and no
+  stretch inside a routine.
+
+**The work of a script is counted in words, which are its names and numbers.** The engine tells how
+often each stretch of a script ran, and no instruction. Each word counts as often as the shortest
+stretch around it. A loop with one turn more calls nothing, so calls alone miss it.
+
+- Cost: the engine counts the body of a loop, and neither its condition nor its step. So each of
+  those counts once for each start of the loop, and a loop with no body shows no turn.
+- **`words.nim` tells strings, templates, patterns and comments from code.** A script that
+  was made small stands on one line. There, a pattern with a quote, or a template with `//`, would
+  hide the rest. Rejected: a slash that is always a sign. It hid 40 to 90% of the words of five such
+  scripts (review, 2026-12-27).
+- Verified by hand against the parser `acorn`, 2026-12-28: 7,100 of 7,102 scripts from packages of
+  Node give the same places, over 16.7 million words. The other two are one file that is not UTF-8,
+  which stands there twice.
+- Cost: a slash after `}` opens a pattern, though a value can end there. `of` is always a word of
+  the language, though a script can name a variable so. None of those scripts shows either one.
+- Rejected: lines. A bundle that was made small stands on one line.
+- Rejected: the sum of what each stretch ran. The engine joins two stretches that ran alike. So a
+  branch that runs less often splits one, and would read as more work.
+- Rejected: signs in place of words, since a name that got longer would then cost more.
+
+**These things stand still, so that each fresh browser gives the same counts:**
+
+- **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
+  The browser holds its own time too, so `Temporal` and the stamp of an event stand still. A span
+  is read as Chromium reads it, so a timer with no end runs at once.
+- **What the page does by itself as it opens.** Guard waits until each file came, before the first
+  call. Without that, a page that asks for a script after it loaded read 19 words in 5 of 12
+  browsers, and 316 in 7. The browser tells the end of some files to somebody else alone. These are
+  the script of a `Worker` and a page of another origin inside the page, so Guard waits for neither.
+- **The tiers of the engine that optimise** (Article VII.11). They put one routine into another, and
+  its count then stops.
+- **Garbage**, which the engine collects before each call, with room for 512 MB more. Without the
+  collection, two of 14 calls lost each of the 4,000 nodes that they made, and more. Without the
+  room, a call that made 6,000 nodes read 4,535.
+- **Layout**, which the page brings up to date before and after each call. Without that, one call of
+  15 read a layout more, since the browser drew while the page was stopped.
+- **The start of random numbers**, the language, the zone of time and the window. The language comes
+  by the environment, since the browser puts that over its option `--lang`.
+
+A layout that the work leaves to the browser so counts in that work. The page would else pay for it
+later, and nobody would see it.
+
+**Guard counts a page in two fresh browsers before it writes a baseline, and refuses counts that
+differ.** Where a later count moved, it counts once more, and refuses that too. So a page that moves
+by itself is never read as a dearer one. The review of 2026-12-28 found these pages, and nothing
+here holds them still:
+
+- A call that opens or moves a page inside the page. The browser takes the new page in while the
+  outer one is stopped, and ten runs gave nine results. The clock itself counts nowhere there, since
+  its text tells it apart.
+- A page whose start hangs on work beside it. That is a database, a picture that is decoded, a
+  channel to all pages, or two files of which either can come first. From 1 run in 12 to half of
+  them differed.
+- A number from `crypto`, or a time from a mark of `performance`.
+- Cost: a baseline takes twice as long to write. A count that moves in one browser of six passes
+  both runs seven times in ten.
+- Rejected: two browsers for each guard. It would double the wait of each drive, for a page whose
+  baseline two browsers gave already.
+
+- Rejected: bytes on the heap. Of 153 calls, 59 read otherwise in a second browser, by 48 bytes in
+  the middle and by 136 kB at most. Cost: Article VII.10 asks for bytes, and Guard of a page has
+  none.
+- Cost: the counted build is not the one that a person runs, since the interpreter runs it alone.
+- Cost: a promise, a message, an observer, a `Worker` and a frame inside the page run outside each
+  call. So a page that draws after an `await` draws nothing inside `passTime`.
+- Cost: nobody names the compiler of a script that the page ships. Koch pins it for each project.
+
+**An error stops Guard, since a page that fails does less work, and less work is no finding.** Seven
+things count as one:
+
+- an error that nobody catches, in a promise too, unless the page catches it later;
+- a script or a style that does not come as the page opens;
+- a page that leaves for another one, or goes back;
+- a page that is gone, as where its memory ran out;
+- a silence of 120 seconds, and a page that asks for file after file for as long;
+- a marked routine that runs after the program ended, as in a program that waits for a message;
+- a marked routine that is `async`, since it returns before its work is done.
+
+A program that waits for a timer ends in silence, since nothing moves the clock after its end. Guard
+cannot tell it from one that is done.
+
+Two things that look like one are none:
+
+- An image or data that does not come stops nothing, since a page can ask for one that is not there.
+- A timer that asks for itself with no wait gets four milliseconds from the sixth on, as each
+  browser gives it. Else `passTime` would never end.
+
+**Guard speaks to the browser itself, over a pipe.** So it needs no Node, no Playwright and no port,
+and a project with a drive of any kind can call it. Rejected: a helper in TypeScript for the drives
+that use Playwright. The curator asks for counts of each project from Nim, and two projects drive
+their page with no Playwright. A shell runs the browser, as it runs a compiled program, and stops it
+where its reader dies.
+
+- **The browser leads a process group of its own, and the shell kills that group.** Else a child of
+  the browser writes into the folder after the shell removed it. So 18 of 25 kills left a folder
+  behind, and now none of 30 does. The shell does so too where the browser ends by itself, since 8
+  of 40 starts that Chromium gave up left one.
+- The shell and Guard try ten times to remove the folder, since a child that dies can still write.
+  With one try, 1 of 60 kills left a folder. That is too rare for a test, so none holds it.
+- **The browser runs in its folder, and takes `.` for its temporary files.** It names a socket by
+  that path, which holds 107 bytes, so a longer `TMPDIR` once stopped it.
+- Cost: a guard that is killed while it compiles the probes leaves the folder of that build.
+- Verified by hand, 2026-12-28, on the built page of `curator/teacher`: 13 of its 14 planted faults
+  fail the guard, on each of its three pictures. The page with no fault passes. `Blurred` alone
+  escapes, since the process of the graphics does that work.
+- Verified by hand there: three browsers at once gave the same counts over 153 calls. One count of
+  its frames and turns takes 3.3 to 4.7 s, with the build of the probes.
+- Verified by driven check in Chromium: seven planted faults, each named by the counts that it
+  raises. One of them slows one frame of ten. The drive also holds the laws of the clock, each
+  refusal, nine pages that fail, and a guard that is killed or interrupted.
+- Verified by `test_words.nim`: the count of words over 400 scripts drawn at random, against a count
+  that walks each sign.
+- Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.
+
 ## Tests
 
 **The suites run as a matrix, since counts depend on the build** (Article IX.7). `test_suites.nim`
 runs three allocators, and one build with no optimiser. `test_collector.nim` runs the same suites
 with a collector and no thread. `test_page.nim` runs what a page runs, under Node. `test_clock.nim`
 is the one that reads the real clock, and no limit on time decides its verdict.
+
+The suite in `tests/browser/` needs Chromium, so the drive runs it, and not `koch test`.
 
 `test_example.nim` runs the example of `README.md` as it stands there. `test_valgrind.nim` and
 `test_inspections.nim` run programs under valgrind, so they hold counts to a second tool.
@@ -787,7 +981,12 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 
 **Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.
-The code that fourteen of them touched was needless, and is gone.
+The code that fourteen of them touched was needless, and is gone. On 2026-12-27, 54 more stood in
+both halves of Guard: 52 turn a test red, and two change no figure.
+
+A review then found more than ten that no test caught. Each of those now has a test, or its code is
+gone. On 2026-12-28, 64 stood in the half for pages, and 63 turn a test red. The last one takes the
+repeat from the removal of a folder.
 
 ## Toolchain
 
