@@ -58,7 +58,7 @@ type  #  Define what words give.
     Act, Part, Number, Step, This, Here, Side, On, From, Order
 
   Lead {.pure.} = enum  ## Define what word or mark stands right before number.
-    By, Point, Minus, Plus, Comma
+    By, Point, Pi, Minus, Plus, Dash, Comma
 
   Item[A] = object  ## Define what one phrase or number of line gives.
     sign: Sign
@@ -73,7 +73,7 @@ type  #  Define what words give.
 
   Token = object  ## Define one word of line, with place where line holds it.
     word: string  ## Hold word without case or marks, and number in digits.
-    is_comma: bool  ## Tell whether comma alone parts it from digit before it.
+    is_comma: bool  ## Tell whether comma touches number from left.
     first, stop: int
 
   Scan[A] = object  ## Define all that line gives, before act decides what it means.
@@ -84,11 +84,11 @@ type  #  Define what words give.
 const  #  List marks between words, and words that every program shares.
   MARKS = Whitespace + {',', '(', ')', '"', '!', '?', ';', ':', '%'}
   FILLERS = [
-    "a", "all", "an", "and", "at", "be", "bu'u", "by", "cell", "column", "corner", "cu", "fa'a",
-    "for", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le",
-    "li", "lo", "make", "me", "much", "my", "of", "pixels", "place", "please", "point", "points",
-    "px", "row", "set", "setting", "side", "size", "the", "them", "then", "these", "those", "ti",
-    "to", "together", "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
+    "+", "-", "a", "all", "an", "and", "at", "be", "bu'u", "by", "cell", "column", "corner", "cu",
+    "fa'a", "for", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le", "li",
+    "lo", "make", "me", "much", "my", "of", "pixels", "place", "please", "point", "points", "px",
+    "row", "set", "setting", "side", "size", "the", "them", "then", "these", "those", "ti", "to",
+    "together", "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
   ]
     ## List words that carry no part, where no phrase holds them.
   WORDS_THIS = ["it", "ta", "that", "this"]  ## List words for thing that hand is on.
@@ -96,10 +96,14 @@ const  #  List marks between words, and words that every program shares.
   WORDS_ON = ["on", "onto", "on top of"]  ## List words that put thing on another.
   WORD_FROM = "from"  ## Hold word before place that thing comes from, or that stroke starts at.
   LEADS = [
-    ("by", Lead.By), ("ma'u", Lead.Plus), ("minus", Lead.Minus), ("negative", Lead.Minus),
-    ("ni'u", Lead.Minus), ("pi", Lead.Point), ("plus", Lead.Plus), ("point", Lead.Point),
+    ("+", Lead.Plus), ("-", Lead.Dash), ("by", Lead.By), ("ma'u", Lead.Plus),
+    ("minus", Lead.Minus), ("negative", Lead.Minus), ("ni'u", Lead.Minus), ("pi", Lead.Pi),
+    ("plus", Lead.Plus), ("point", Lead.Point),
   ]
     ## List words that tell how number after them reads, as in "up by 5" and "two point five".
+    ##   Dash that stands alone is minus where amount can be below zero, and parts words elsewhere.
+  LEADS_AMOUNT = {Lead.Pi, Lead.Minus, Lead.Plus}
+    ## List leads that no place takes; "point 45" can name place, so `Lead.Point` stays out.
   ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
   TEENS = [
     "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
@@ -147,6 +151,30 @@ func isNumber(word: string): bool =
   word[(if is_told: 2 else: 0) .. ^1].toAmount.isSome
 
 
+func numberSaid(word: string): string =
+  ## Write number word in digits; empty where word is none.
+  let (one, teen, ten) = (ONES.find(word), TEENS.find(word), TENS.find(word))
+  if one >= 0: $one
+  elif teen >= 0: $(10 + teen)
+  elif ten >= 0: $((ten + 2) * 10)
+  else: ""
+
+
+func signAt(line: string, first: int): Token =
+  ## Read sign that opens word there: one that stands alone, or one that number word follows.
+  ##   Token is empty where sign means nothing, as in `twenty-five` and `-force`.
+  if line[first] notin {'-', '+'} or (first > 0 and line[first-1] notin MARKS): return
+  var stop = first + 1
+  while stop < line.len and line[stop] notin MARKS + {'-', '+'}: inc stop
+  let
+    word = line[first + 1 ..< stop].strip(leading = false, chars = {'.'})
+    is_minus = line[first] == '-'
+  if word.len == 0 and (stop >= line.len or line[stop] in MARKS):
+    result = Token(word: $line[first], first: first, stop: first + 1)
+  elif word.numberSaid.len > 0:
+    result = Token(word: if is_minus: "minus" else: "plus", first: first, stop: first + 1)
+
+
 func numberAt(line: string, first: int): Token =
   ## Read number that opens there, with its sign, as `-2.5`, `.5`, `+= 2` or `1e-13`.
   ##   Token is empty where none does, or where letters go on, as in `3d`.
@@ -159,7 +187,7 @@ func numberAt(line: string, first: int): Token =
     if at < line.len and line[at] == '=':
       word.add '='
       inc at
-    while at < line.len and line[at] == ' ': inc at
+      while at < line.len and line[at] in Whitespace: inc at
   let stop = line.numberStop(at)
   if stop == at or (stop < line.len and line[stop] notin MARKS + {'-', '+', '.'}): return
   if line[at] == '.': word.add '0'
@@ -177,33 +205,30 @@ func toTokens(line: string): seq[Token] =
       continue
 
     # Take number whole, since point and sign are part of it; most words open with letter.
-    var number = if lowered[at] in Digits + {'-', '+', '.'}: lowered.numberAt(at) else: Token()
-    if number.word.len > 0:
-      number.is_comma = at > 1 and lowered[at-1] == ',' and lowered[at-2] in Digits
-      result.add number
-      at = number.stop
-      continue
+    if lowered[at] in Digits + {'-', '+', '.'}:
+      var token = lowered.numberAt(at)
+      if token.word.len == 0: token = lowered.signAt(at)
+      if token.word.len > 0:
+        token.is_comma = at > 0 and lowered[at-1] == ','
+        result.add token
+        at = token.stop
+        continue
 
     # Read up to next mark; hyphen between letters parts two words, and before digit it is sign.
     var stop = at + 1
     while stop < lowered.len and lowered[stop] notin MARKS + {'-', '+'}: inc stop
     let
       bare = lowered[at ..< stop].strip(chars = {'-', '+', '.'})
-      (one, teen, ten) = (ONES.find(bare), TEENS.find(bare), TENS.find(bare))
-      is_joined = one > 0 and result.len > 0 and result[^1].word.len == 2 and
+      said = bare.numberSaid
+      is_joined = said.len == 1 and said != "0" and result.len > 0 and result[^1].word.len == 2 and
           result[^1].word[1] == '0' and result[^1].word[0] in {'2'..'9'}
 
     # Join ten and one that follow each other, and write each number word in digits.
     if is_joined:
-      result[^1].word[1] = char(one + ord('0'))
+      result[^1].word[1] = said[0]
       result[^1].stop = stop
     elif bare.len > 0:
-      let text =
-        if one >= 0: $one
-        elif teen >= 0: $(10 + teen)
-        elif ten >= 0: $((ten + 2) * 10)
-        else: bare
-      result.add Token(word: text, first: at, stop: stop)
+      result.add Token(word: if said.len > 0: said else: bare, first: at, stop: stop)
     at = stop
 
 
@@ -262,11 +287,12 @@ func isLead(tokens: seq[Token], at: int): bool =
   i > at and i < tokens.len and tokens[i].word.isNumber
 
 
-func leads(tokens: seq[Token], at: int): set[Lead] =
-  ## Read words and mark right before number, as in "by minus 2".
+func leads(tokens: seq[Token], first, at: int): set[Lead] =
+  ## Read words and mark right before number, as in "by minus 2", back to first word that is free.
+  ##   Word that phrase holds leads nothing, so setting called "point" takes 12 in "point 12".
   if tokens[at].is_comma: result.incl Lead.Comma
   var i = at - 1
-  while i >= 0:
+  while i >= first:
     let found = LEADS.filterIt(it[0] == tokens[i].word)
     if found.len == 0: return
     result.incl found[0][1]
@@ -286,6 +312,7 @@ func toScan[S, A](
     true
   var
     at = 0
+    first = 0  # First word past last phrase.
     nth = 0
   while at < tokens.len:
     var
@@ -296,7 +323,13 @@ func toScan[S, A](
         (most, items) = (phrase.words.len, phrase.toItems(medium))
     for (words, item) in shared:
       if words.len > most and words.isAt(at): (most, items) = (words.len, @[item])
-    let word = tokens[at].word
+    let
+      word = tokens[at].word
+      named = result.items.filterIt(it.sign == Sign.Act).mapIt(it.act)
+
+    # Let word lead number where line named its act already, as in "point two point five".
+    if most > 0 and tokens.isLead(at) and ((at > 0 and tokens[at-1].word.isNumber) or
+        items.allIt(it.sign == Sign.Act and it.act in named)): most = 0
 
     # Take phrase, or number, or keep word that nobody knows.
     if most > 0:
@@ -305,8 +338,10 @@ func toScan[S, A](
         item.nth = nth
         if item.sign in {Sign.This, Sign.Here}: inc nth
       result.items.add items
+      first = at + most
     elif word.isNumber:
-      result.items.add Item[A](sign: Sign.Number, number: word, leads: tokens.leads(at), by: medium)
+      let leads = tokens.leads(first, at)
+      result.items.add Item[A](sign: Sign.Number, number: word, leads: leads, by: medium)
     elif word notin FILLERS and not tokens.isLead(at): result.unknown.add word
     at += max(1, most)
 
@@ -334,29 +369,44 @@ func isTaking[S, A](state: S, act: A, part: Part): bool =
       else: true
 
 
+func isGrouped[A](numbers: seq[Item[A]], at: int): bool =
+  ## Tell whether comma before number groups thousands, as in `1,000,000`, and marks no fraction.
+  let first = numbers[0].number.strip(chars = {'-', '+', '='})
+  numbers[at].number.split('.')[0].len == 3 and first.len in 1..3 and first[0] != '0' and
+      (at == 1 or Lead.Comma in numbers[at-1].leads)
+
+
 func toAmount[A](slot: Slot, numbers: seq[Item[A]], steps: seq[Part]): Option[Part] =
   ## Read amount out of numbers and of words that step it; "down to 20" is 20, and "up by 5" adds.
   ##   Digits that follow each other are one number, as "two six" and "three point one four".
-  ##   Sign past first digit leaves no number, as in range "14-16".
-  ##   Comma before fewer than three digits is refused, since `2,5` is 2.5 to one person and slip
-  ##       to another.
+  ##   None where two numbers stand side by side, as in `14-16` and `1 .5`, or where comma can mark
+  ##       fraction, since `2,5` is 2.5 to one person and slip to another.
   if numbers.len == 0: return if steps.len > 0: some(steps[^1]) else: none(Part)
   var text = ""
   for i, item in numbers:
-    if Lead.Comma in item.leads and item.number.split('.')[0].len != 3: return
-    if Lead.Minus in item.leads: text.add "-"
-    if Lead.Plus in item.leads: text.add "+"
-    if Lead.Point in item.leads: text.add(if i == 0: "0." else: ".")
+    let is_comma = i > 0 and Lead.Comma in item.leads
+    if is_comma and not numbers.isGrouped(i): return
+    if i > 0 and Lead.Dash in item.leads: return
+    if '.' in item.number or 'e' in item.number:
+      if i < numbers.high or (i > 0 and not is_comma): return
+    if Lead.Minus in item.leads or (Lead.Dash in item.leads and slot.low < 0): text.add '-'
+    if Lead.Plus in item.leads: text.add '+'
+    if card(item.leads * {Lead.Pi, Lead.Point}) > 0: text.add(if i == 0: "0." else: ".")
     text.add item.number
 
   # Read text as file does, and let "by" make step of it.
-  let read = slot.toPart(Span(word: text)).value
-  if read.isNone or read.get.is_step: return read
   let
-    is_by = numbers.anyIt(Lead.By in it.leads)
+    read = slot.toPart(Span(word: text)).value
+    is_signed = text[0] in {'-', '+'}
+    is_by = numbers.anyIt(Lead.By in it.leads) and (steps.len > 0 or is_signed)
+  if read.isNone or not (is_by or read.get.is_step): return read
+
+  # Take way from sign or from word that steps, and refuse line where they part.
+  let
     is_down = steps.len > 0 and steps[^1].amount < 0
-  if not is_by or (steps.len == 0 and text[0] notin {'-', '+'}): return read
-  some(initAmount(if is_down: -read.get.amount else: read.get.amount, is_step = true))
+    by = if is_down and not is_signed: -read.get.amount else: read.get.amount
+  if steps.len > 0 and (by < 0) != is_down: return
+  some(initAmount(by, is_step = true))
 
 
 func isFitting[S, A](state: S, act: A, items: seq[Item[A]]): bool =
@@ -465,6 +515,7 @@ func toGiven[S, A](
   template settle() =
     ## Turn numbers so far into places, before place of other form follows.
     if numbers.len > 0:
+      if numbers.anyIt(card(it.leads * LEADS_AMOUNT) > 0): refuse Message.PlaceNumber.words
       let read = numbers.mapIt(it.number).toPlaces(is_one = not (is_stroke or is_leaving))
       if read.len == 0: refuse Message.PlaceNumber.words
       for point in read: points.add Given(part: initPlace(point), by: by_last)
@@ -666,7 +717,9 @@ func isWritten[S, A](
       inc at
   if act.isNone: return false
 
-  # Part words from place that can follow them: longest tail that reads whole as place.
+  # Pass dash between name of act and its words, and part those from place that can follow them.
+  #   Place is longest tail that reads whole as one.
+  while at < tokens.high and tokens[at].word in ["-", "+"]: inc at
   let has_place = act.get.needs.slots.anyIt(it.kind == Kind.Place)
   var
     stop = tokens.len

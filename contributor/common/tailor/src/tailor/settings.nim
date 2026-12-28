@@ -105,7 +105,8 @@ func toValue(about: Described, now: string, part: Part): Result[string] =
       scale = about.toSlot.scale
       goal = if part.is_step: scale.stepped(now.toAmount.get, part.amount)
         else: scale.fitted(part.amount)
-    if goal.isNone or (part.is_step and goal.get.toText == now): refuse scale.amountUnfit
+    if goal.isNone or (part.is_step and goal.get.toText == now):
+      refuse scale.amountUnfit(part.is_step)
     result.value = some(goal.get.toText)
   else:
     if part.text.runeLen > int(about.high): refuse lettersUnfit(int(about.high))

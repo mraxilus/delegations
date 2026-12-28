@@ -83,10 +83,10 @@ func scale*(slot: Slot): Scale =
   Scale(low: slot.low, high: slot.high, step: slot.step, is_smooth: slot.is_smooth)
 
 
-func amountUnfit*(scale: Scale): Words =
-  ## Say between which amounts act takes one, and how far apart they are.
-  if scale.step == 1 or scale.is_smooth: amountUnfit(scale.low.toText, scale.high.toText)
-  else: amountUnfit(scale.low.toText, scale.high.toText, scale.step.toText)
+func amountUnfit*(scale: Scale, is_step = false): Words =
+  ## Say between which amounts act takes one, and how far apart they are, where that refused it.
+  let has_step = is_step or (scale.step != 1 and not scale.is_smooth)
+  amountUnfit(scale.low.toText, scale.high.toText, if has_step: scale.step.toText else: "")
 
 
 
