@@ -225,11 +225,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le traji klani be ro darno pagbu poi se pixra ba lo nu le prenu cu muvdu le papri le fanmo
     ##   .i no cmalu namcu cu cumki ki'u lo nu le papri cu smadi le ni clani be ro cnino pagbu
   WAIT_PLACED = 6  ## le traji klani be lo nu punji le linji pe le korbi pa stuzi
-  WIDTHS_HEAD = ["320px", "344px", "360px", "375px", WIDTH_PHONE, "500px", WIDTH_WIDE, WIDTH_BESIDE]
+  WIDTHS_HEAD = ["320px", "344px", "360px", "380px", WIDTH_PHONE, "500px", WIDTH_WIDE, WIDTH_BESIDE]
     ## le ni ganra be ro korbi poi le linji poi gapru le se ciska cu mulno ne'i ke'a
-  COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (99, 12, 3), (999, 999, 999), (0, 0, 99), (0, 0, 1712)]
+    ##   .i ne'i `380 px` le linji cu jarco pa jbobatke .e ci namcu poi du `9999`
+  COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (99, 12, 3), (999, 999, 999), (9999, 9999, 9999),
+      (0, 0, 99), (0, 0, 1712)]
     ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
     ##   .i `1712` cu zmadu le klani be lo ju'agri be `Alice` be'o po'u `856`
+  WIDTHS_SCANT = ["320px", "344px", "360px", WIDTH_PHONE]
+    ## le ni ganra be lo fonxa poi le linji ne'i ke'a cu banzu no namcu poi du `9999` va'o lo nu le
+    ##     mlana cu kalri
   LETTERS_NARROWEST = 4
     ## le traji klani be lo lerfu be lo namcu be lo srera .e lo na mulno
     ##   .i ri srana pa fonxa poi ganra `320 px` va'o lo nu le mlana cu kalri
@@ -7271,9 +7276,11 @@ proc runSuite() {.async.} =
       let state = width & (if is_open: " with" else: " without") & " sidebar"
       expectThat (page.querySelector(".side").offsetWidth.to(int) > 0) == is_open, "sidebar of " &
           state & " stands as test asks"
+      expectThat is_open or page.querySelector(".brand").offsetWidth.to(int) > 1, "header of " &
+          state & " shows name of page"
       for (problems, open, waiting) in COUNTS_HEAD:
-        if is_open and width == WIDTHS_HEAD[0] and ($problems).len + ($open).len >
-            LETTERS_NARROWEST: continue
+        if is_open and ((width in WIDTHS_SCANT and problems == 9999) or (width ==
+            WIDTHS_HEAD[0] and ($problems).len + ($open).len > LETTERS_NARROWEST)): continue
         frame.contentWindow.countsShown(problems, open, waiting)
         for caption in [none(Caption), some(Caption.Given)]:
           frame.contentWindow.noticeShown(if caption.isNone: cstring""
