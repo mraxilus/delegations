@@ -384,8 +384,8 @@ command that only reads it with `Watch for merges`, since any other stops compac
 
 **Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
 of your sign-off too. One that conflicts waits until those before it merged and its delegate took
-`main`. Until then, its open act keeps its row as `Wait for`. Where one holds others, give that one
-alone (`GUIDE.md`, Related work as one merge).
+`main`. Until then, its open act keeps its row as `Wait for`. Where one holds its group, give that
+one alone (`GUIDE.md`, Related work as one merge).
 
 Each message holds these parts in order:
 
@@ -603,7 +603,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
 | `stop` | refuses a turn that pushed or posted and has no close |
 | `stop` | refuses a list of delegates, or an answer that posted, with no sign-off and no act |
-| `stop` | refuses two merges or more with no run of `koch merges` in their order |
+| `stop` | refuses merges that no `koch merges` ran in order, or that one of them holds |
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |

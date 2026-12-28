@@ -21,8 +21,8 @@ Read everything fresh each time, because a request or a merge can land while you
    - Run it in the foreground, in the turn that gives the order, and keep its last three lines. A
      merge moves `main`, so an order from an earlier turn needs a new run. The `stop` hook refuses
      two merges or more with no run.
-   - Where a line opens with `Held on`, one pull request holds another. Give the one that holds
-     both alone (`GUIDE.md`, Related work as one merge).
+   - Where a line opens with `Held on`, one pull request holds another. Where both are one group,
+     give the one that holds both alone (`GUIDE.md`, Related work as one merge).
    - Read no order from what GitHub shows of each pull request, since that is one merge on `main`
      as it stands.
 3. List what you still owe: each request that you have not answered, each issue that `/merged`

@@ -976,23 +976,26 @@ The Architect makes each merge by hand. So the pull requests of one group, from 
 the Architect as one merge. A group is one subject, as the parts under one issue. Two subjects make
 two merges, and so do two delegates.
 
-1. **Keep a pull request for each part**, with a review and a run of its own.
-2. **Start each part on the branch of the part before it.** The last branch then holds each commit
-   of the others, and nothing is left to join. Where two parts began apart, merge the one branch
-   into the other.
-3. **Read what a join changed by hand:** `git show --remerge-diff <merge>`. Where it prints nothing,
-   git joined both sides alone. Where it prints more than a version or a stamp, a `reviewer` reads
-   that output, and nothing else of the joined branch.
-4. **Merge `main` into the last branch, then run `koch check` there.** A join with no conflict can
-   still break the build, and only a run of the whole finds it.
+1. **Keep a pull request for each part**, against `main`, with a review and a run of its own.
+2. **Start a part on the branch of the part before it, where it needs that part.** The later branch
+   then holds each commit of the earlier one. A part that needs no other one starts from `main`, so
+   it can be ready first.
+3. **Join the parts that are ready into the last branch**, and then `main`. Merge each branch that
+   the last one lacks.
+4. **Read what each join changed by hand**, that of `main` too:
+   `git show --remerge-diff <merge>`. Where it prints nothing, git joined both sides alone. Where it
+   prints more than a version or a stamp, a `reviewer` reads that output.
+5. **Run `koch check` on the last branch.** A join with no conflict can still break the build, and
+   only a run of the whole finds it.
    - A branch held a probe that called a routine of knower, and `main` dropped that routine. Git
      joined both with no conflict, and the full check failed.
-5. **Name each part in the text of the last pull request.** The next step of each other part says
+6. **Name each part in the text of the last pull request.** The next step of each other part says
    that the last one holds it.
-6. **Give one merge in the sign-off**, of the last pull request alone. Where a message gives two
-   merges, `koch merges` says whether one holds the other. The `stop` hook then refuses the message.
-   - After the first of several merges, the next one can conflict, as the parts merged each other
-     and `main`. One merge has no such order.
+7. **Give one merge in the sign-off**, of the last pull request alone, as
+   `merge #1971, which holds #1955 and #1958`. Where a message gives two merges, `koch merges` says
+   whether one holds the other. The `stop` hook then refuses the message.
+   - Two unrelated ones can stand on each other too, as two that both raise one version. Merge them
+     in their order, and say of the inner one that it stays apart, as `#1968 stays apart`.
 
 What bounds a group:
 
@@ -1002,8 +1005,11 @@ What bounds a group:
   and never move the ready one back to draft for it. Once the new part is ready too, it takes the
   place of the other one.
 - **A repair of a serious fault goes alone, and first.**
-- **Where one part fails, revert its commits in the last branch.** The rest goes on. After the
-  merge, one part comes out the same way, by `git revert` of its commits, newest first.
+- **Where one part fails before the merge, join the others again on a new branch.** A revert in the
+  last branch is not enough. Its history still holds the commits of that part, so GitHub marks that
+  part as merged.
+- **Where one part fails after the merge, revert its commits, newest first, and open its issue
+  again.** To bring it back, revert that revert, since git takes its commits as merged.
 
 GitHub marks each part as merged, closes its issues and deletes its branch, once `main` holds its
 commits.
