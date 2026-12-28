@@ -67,7 +67,8 @@ when defined(js) and IS_PAGE_GUARDED:
     finally: stopAfter()
 
   template probeLoad*(name: untyped) =
-    ## Count all that script of page did until its first picture, as probe of that name.
+    ## Count all that script of page did as it opened, as probe of that name.
+    ##   Count ends one picture after its files and messages came.
     ##   Page opened before program began, so place of this line changes nothing, and one is enough.
     ##   What page asked of timer or frame comes later, in `passTime`.
     ##   Styles, layouts and nodes count nowhere, and cost names them under `uncounted`.

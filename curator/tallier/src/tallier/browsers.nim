@@ -13,6 +13,8 @@
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
 ##         Browser holds its own time too, so time by language stands still where no program waits;
 ##     - animations of styles, which browser would else move by its own clock;
+##     - scroll, which goes to its end at once;
+##     - what browser tells of its own time, so page hears of its own marks alone;
 ##     - number that `Math.random` starts from, language, zone of time, and size of window;
 ##     - tiers of engine that optimise, which put one routine into another (VII.11);
 ##     - garbage of calls before, which would else go while call runs, with nodes among it;
@@ -112,6 +114,12 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   const hand = globalThis.""" & NAME_INPUT & """;
   let garbage = null, waits = 0, held = "none", touched = Real.now() / 1000, is_moved = false;
   const sent = new Map();
+  const requireInside = (places) => {
+    for (const { x, y } of places) {
+      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) continue;
+      throw new Error(`Press must hit window of ${innerWidth}x${innerHeight}; got (${x}, ${y}).`);
+    }
+  };
   const enter = () => {
     if (depth++ === 0) {
       collect();
@@ -151,12 +159,19 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     },
     tallierSent(which) { sent.get(which)(); sent.delete(which); },
     tallierTouch(type, touchPoints) {
+      if (type === "touchStart") requireInside(touchPoints);
       touched += type === "touchStart" || (type === "touchEnd" && is_moved) ? 1 : 0.016;
       is_moved = type === "touchMove";
       return tallierSend("Input.dispatchTouchEvent", { type, touchPoints, timestamp: touched });
     },
     tallierMouse(type, x, y, given) {
-      if (type === "mousePressed") held = given.button;
+      if (type === "mousePressed") {
+        requireInside([{ x, y }]);
+        if (held !== "none") {
+          throw new Error(`One button must be released before next press; got \`${held}\` down.`);
+        }
+        held = given.button;
+      }
       const button = held, clickCount = held === "none" ? 0 : 1;
       if (type === "mouseReleased") held = "none";
       return tallierSend("Input.dispatchMouseEvent", { ...given, type, x, y, button, clickCount });
@@ -199,12 +214,17 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     },
   });
   const { observe } = PerformanceObserver.prototype;
-  const isSlow = (type) => ["event", "long-animation-frame", "longtask"].includes(type);
-  PerformanceObserver.prototype.observe = function (asked) {
-    if (isSlow(asked?.type)) return;
-    const entryTypes = asked?.entryTypes?.filter?.((type) => !isSlow(type));
-    observe.call(this, entryTypes ? { ...asked, entryTypes } : asked);
-  };
+  const isOwn = (type) => type === "mark" || type === "measure";
+  Object.assign(PerformanceObserver.prototype, {
+    observe(asked = undefined) {
+      const { type, entryTypes } = asked ?? {};
+      if (type === undefined && typeof entryTypes === "object") {
+        observe.call(this, { entryTypes: [...entryTypes].filter(isOwn) });
+      } else if (type === undefined || entryTypes !== undefined || isOwn(type)) {
+        observe.call(this, asked);
+      }
+    },
+  });
   Performance.prototype.now = () => now;
   Object.defineProperty(Performance.prototype, "timeOrigin", { get: () => start });
   Object.defineProperty(Event.prototype, "timeStamp", { get: () => now });
@@ -218,8 +238,10 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##     So call pays for each layout that it causes, one that it leaves to browser among them.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
-    ##   No task and no frame is slow, since clock stands still. So page hears of none.
-    ##     Browser would tell of each by time of machine, as watcher of tallier itself asks it.
+    ##   Page hears of its own marks and measures alone, since each other entry of `observe` tells
+    ##       what browser did by time of machine: slow task, picture, file that came.
+    ##     Watcher of tallier itself asks for slow tasks.
+    ##     Cost: page that acts on such entry does nothing here.
     ##   Program that waits has ended once its promise did, whatever it waited for.
     ##     It can hand over more of them meanwhile, and walk over list takes in each one.
     ##     Wait that is open then is of helper that nobody follows, whose later calls would be lost.
@@ -230,7 +252,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##     It ends after one picture more, since observers of page run with that.
     ##   Page asks guard for input, which sends it as person does, and tells page once it was taken.
     ##     Wait then takes in next picture, since browser derives events of its own from input.
-    ##     Page never sees routine that asks, so it can neither call it nor put other in its place.
+    ##     Routine that asks was taken first, so page can put none of its own in that place.
     ##     Touch bears time of its own, since browser joins taps and rolls page on by that.
     ##       Second lies before each press and after last move, and one frame between all others.
     ##     Rejected: event that script makes, since browser lets none of them capture its pointer.
@@ -309,6 +331,7 @@ type  #  Define browser, what one call did in it, and talk with it.
     requests: Table[string, Request]  ## Hold each file that page waits for.
     errors: Table[int, string]  ## Hold each error that nobody caught yet, since page still can.
     load: CallPage  ## Hold what page did as it opened, with no name until program gives one.
+    documents: int  ## Count documents that page opened, each in place of one before.
     places: Table[string, seq[int]]  ## Hold places of words in each script that was read.
 
 
@@ -350,18 +373,22 @@ proc send(client: var Client, name: string, given = newJObject()): int {.discard
   client.number
 
 
-proc ask(client: var Client, name: string, given = newJObject()): JsonNode =
-  ## Send command, and wait for its answer; events that come first are held.
+proc answer(client: var Client, name: string, given = newJObject()): JsonNode =
+  ## Send command, and wait for its answer, refusal among them; events that come first are held.
   let number = client.send(name, given)
   while true:
-    let message = client.receive
-    if message{"id"}.getInt != number:
-      client.events.addLast message
-      continue
-    if "error" in message:
-      raise newException(OSError, "Browser must take command; got `" & $message["error"] &
-        "` for `" & name & "`.")
-    return message["result"]
+    result = client.receive
+    if result{"id"}.getInt == number: return
+    client.events.addLast result
+
+
+proc ask(client: var Client, name: string, given = newJObject()): JsonNode =
+  ## Send command, and give what browser answered; raise where it refuses.
+  let message = client.answer(name, given)
+  if "error" in message:
+    raise newException(OSError, "Browser must take command; got `" & $message["error"] &
+      "` for `" & name & "`.")
+  message["result"]
 
 
 proc nextEvent(client: var Client): JsonNode =
@@ -420,6 +447,7 @@ proc openBrowser(host: Host): Client =
         "--pdeathsig", "TERM", "sh", "-c", SCRIPT_BROWSER, "sh", result.folder,
         (if DirSep in host.chromium: absolutePath(host.chromium) else: host.chromium),
         "--headless", "--no-sandbox", "--no-first-run", "--disable-breakpad", "--disable-gpu",
+        "--disable-smooth-scrolling",  # Scroll by key would run on into next count.
         "--remote-debugging-pipe", "--user-data-dir=" & result.folder / "profile",
         "--js-flags=" & FLAGS_ENGINE] & host.arguments & @["about:blank"]
     )
@@ -487,6 +515,8 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
     if given{"type"}.getStr notin TYPES_ENDLESS and given{"loaderId"}.getStr.len > 0:
       client.requests[given["requestId"].getStr] =
         (given{"frameId"}.getStr, given["request"]["url"].getStr)
+  of "Page.frameNavigated":
+    if "parentId" notin given["frame"]: inc client.documents
   of "Page.frameDetached":
     # Page of other site inside this one leaves for process of its own, and tells its end there.
     let frame = given["frameId"].getStr
@@ -643,12 +673,15 @@ proc readCall(client: var Client, is_page_alone: bool): CallPage =
   ##   Engine gives words no name, so text of each script is read once, for places of its words.
   ##   Script that runs before those of page counts nowhere, since page has it from tallier alone.
   ##     Each page inside page has one too, so its name tells it apart.
+  ##   Browser opens page of its own for list of choices, and gives no text of its scripts.
   result.is_page_alone = is_page_alone
   for script in client.ask("Profiler.takePreciseCoverage")["result"]:
     let id = script["scriptId"].getStr
     if id notin client.places:
-      let text = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"].getStr
-      client.places[id] = if script["url"].getStr in URLS_FIRST: @[] else: text.placesWords
+      let told = client.answer("Debugger.getScriptSource", %*{"scriptId": id})
+      client.places[id] =
+        if "error" in told or script["url"].getStr in URLS_FIRST: @[]
+        else: told["result"]["scriptSource"].getStr.placesWords
     if client.places[id].len == 0: continue
     if is_page_alone and script["url"].getStr == URL_PROBES: continue
     var stretches: seq[Stretch]
@@ -774,6 +807,9 @@ proc runInPage*(script: string, host: Host): RunPage =
   defer: client.close
   result = client.openPage(host)
   if is_load_asked:
+    if client.documents != 1:  # Engine drops counts of document that is gone.
+      raise newException(ValueError, "Load counts only where page opens as one document; got `" &
+        $client.documents & "` of them.")
     client.load = client.readCall(is_page_alone = true)
     client.load.has_collected = true  # Browser tells nodes that live, and garbage of load can go.
 
