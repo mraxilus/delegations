@@ -17,7 +17,7 @@ when compileOption("profiler"):
 import std/[math, options, strformat, unittest]
 
 import ../couple/[ask, field, figure, limits, settle, turn]
-from ../couple/settle {.all.} import GIVE_GAP, SHARE_GAP
+from ../couple/settle {.all.} import GIVE, GIVE_GAP, SHARE_GAP
 import ../simulation/vector
 
 
@@ -38,12 +38,15 @@ const
   STEPS = 60  ## Settle so long.
   TAKEN_SHARE = 0.98  ## Expect solver to keep arm at so many of open places: at each when set.
   BARRED_SHARE = 0.9
-    ## Expect it to draw arm back from so many that are far past end: 587 of 603 when set.
+    ## Expect it to draw arm back from so many that are far past end: 1,166 of 1,210 when set.
     ##   Rest are arm all but straight, whose roll solver does not read (`BEND_SHOWN`).
   FAR_PAST = degToRad(12.0)  ## Take place as far past end from here on.
 
 
 type Stood = tuple[ask: Ask, figure: Figure, pose: Pose]  ## Define couple who stand.
+
+const SIZES: array[2, array[Dancer, float]] = [[1.0, 1.0], [1.06, 0.93]]
+  ## Stand couples of middle size, and couples whose dancers differ as much as those of films do.
 
 
 proc stood(): seq[Stood] =
@@ -54,10 +57,11 @@ proc stood(): seq[Stood] =
       for level in [Level.Low, Level.High]:
         let ask = Ask(
           hold: hold, level: [level, level], turned: [lead, follow], is_raised: true)
-        var figure = initFigure(hold)
-        for settled in desk.stills(figure, ask, 1):
-          figure.place(ask.turned, settled.pose)
-          result.add (ask, figure, settled.pose)
+        for sizes in SIZES:
+          var figure = initFigure(Contact(hold: hold), sizes)
+          for settled in desk.stills(figure, ask, 1):
+            figure.place(ask.turned, settled.pose)
+            result.add (ask, figure, settled.pose)
 
 
 let STANDS = stood()  ## Keep couples that each law looks at.
@@ -87,8 +91,29 @@ func own(figure: Figure, arm: Arm, at: Vector): Vector =
   ## Read place as arm is carried: off its shoulder, out, ahead and up.
   let
     chest = figure.chests[arm.dancer]
-    off = at - figure.spots[SPOTS_ARM * ord(arm)].at
+    size = figure.stature[arm.dancer]
+    off = (at - figure.spots[SPOTS_ARM * ord(arm)].at) * (1.0 / size)
   (dot(off, chest.right) * arm.hand, dot(off, chest.fore), dot(off, chest.up))
+
+
+func isShort(stand: Stood, arm: Arm): bool =
+  ## Say whether forearm and hand, laid straight from elbow, end short of hand that arm holds.
+  let link = stand.figure.hold.link(arm)
+  if link.isNone: return false
+  let straight = (FORE + DEPTH_MOST) * stand.figure.stature[arm.dancer]
+  distance(stand.figure.elbow(arm), stand.pose.point(link.get.grip)) > straight + 2.0 * GIVE
+
+
+func isFar(stand: Stood, arm: Arm): bool =
+  ## Say whether partner's arm, laid straight from its shoulder, ends short of wrist of this one.
+  let link = stand.figure.hold.link(arm)
+  if link.isNone: return false
+  for near in Arm:
+    if near == arm or stand.figure.hold.link(near) != link: continue
+    let straight = (UPPER + FORE + DEPTH_MOST) * stand.figure.stature[near.dancer] +
+      DEPTH_MOST * stand.figure.stature[arm.dancer]
+    return distance(stand.figure.wrist(arm), stand.figure.spots[SPOTS_ARM * ord(near)].at) >
+      straight + 4.0 * GIVE
 
 
 suite "Internal: Fields":
@@ -104,7 +129,7 @@ suite "Internal: Fields":
 
   test "elbow at each place of field stands as far inside its stop as field says":
     check STANDS.len >= STANDS_FLOOR
-    var ends = 0
+    var ends, holds = 0
     for stand in STANDS:
       for arm in Arm:
         let field = stand.figure.fieldElbow(stand.pose, arm)
@@ -112,19 +137,22 @@ suite "Internal: Fields":
           let there = stand.moved(arm, field[i].at,
             field[i].at + stand.figure.wrist(arm) - stand.figure.elbow(arm))
           checkpoint &"`{arm}`, place `{i}`: `{field[i]}`"
-          let shoulder = there.figure.spots[SPOTS_ARM * ord(arm)].at
-          check abs(distance(field[i].at, shoulder) - UPPER) < SAME
+          let
+            shoulder = there.figure.spots[SPOTS_ARM * ord(arm)].at
+            size = there.figure.stature[arm.dancer]
+          check abs(distance(field[i].at, shoulder) - UPPER * size) < SAME
           let room = there.figure.roomJoints(there.pose, arm)[Joint.Reach] - MARGIN
           check abs(room - field[i].room) < SAME
           check (field[i].bar == Bar.End) == (room < 0.0)
+          check (field[i].bar == Bar.Hold) == (room >= 0.0 and there.isShort(arm))
+          if field[i].bar == Bar.Hold: inc holds
           if room < 0.0: inc ends
     check ends > STANDS.len
+    check holds > STANDS.len
 
 
   test "wrist at each place of field stands as far inside its stops, and meets what field says":
-    var
-      ends = 0
-      bodies = 0
+    var ends, bodies, holds = 0
     for stand in STANDS:
       for arm in Arm:
         let field = stand.figure.fieldWrist(arm)
@@ -134,7 +162,8 @@ suite "Internal: Fields":
             rooms = there.figure.roomJoints(there.pose, arm)
             room = min(rooms[Joint.Bend], rooms[Joint.Roll]) - MARGIN
           checkpoint &"`{arm}`, place `{i}`: `{field[i]}`"
-          check abs(distance(field[i].at, there.figure.elbow(arm)) - FORE) < SAME
+          check abs(distance(field[i].at, there.figure.elbow(arm)) -
+            FORE * there.figure.stature[arm.dancer]) < SAME
           check abs(room - field[i].room) < SAME
           check (field[i].bar == Bar.End) == (room < 0.0)
           if room < 0.0:
@@ -142,8 +171,11 @@ suite "Internal: Fields":
             continue
           check (field[i].bar == Bar.Body) == there.figure.isMet(arm)
           if field[i].bar == Bar.Body: inc bodies
+          else: check (field[i].bar == Bar.Hold) == there.isFar(arm)
+          if field[i].bar == Bar.Hold: inc holds
     check ends > STANDS.len
     check bodies > STANDS.len
+    check holds > STANDS.len
 
 
   test "arm of couple who stand lies on place that nothing bars":

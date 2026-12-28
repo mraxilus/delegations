@@ -130,6 +130,13 @@ couple/                            the couple as points: stands, turns and dance
                                    proves that nothing meets, and shows where each joint could
                                    go; states.md says what it finds of each state that they can
                                    hold
+capture/                           each source of a dance as a stream or as spans, live or recorded,
+                                   the clock of each device set against the clock of the session,
+                                   the file that keeps a session, piece after piece,
+                                   what a camera and a motion sensor must read off a pose,
+                                   how a sensor stands in the room, where a body lies on
+                                   its sights, the one pose that all sources together say,
+                                   and which hands stay joined
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
