@@ -2008,7 +2008,7 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
 - **A picture is abstract, and comes from what its page shows,** as the Architect chose (#2008D4).
   The three here draw the chart of knower, the figure of overseer and circles folded by the map of
-  the first work of teacher. Rejected: a drawing with each detail, which is hard to read at that size.
+  the first work of teacher. Rejected: a drawing with each detail, which is hard to read so small.
 - **A picture goes into the page as the data of an image, and never as its markup.** It then runs no
   script, and two pictures never share a name.
 - **A domain is as wide as its cards, up to four.** So domains with one or two cards share a row.
