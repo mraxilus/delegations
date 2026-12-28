@@ -86,7 +86,7 @@ type  #  Define what sources say, and window that holds it.
 
 
 const  #  Set how far off each source may be, in metres where nothing else is said.
-  UP: Vector = (0.0, 0.0, 1.0)  ## Part what stands at one place this way, where no other is given.
+  UP: Vector = (0.0, 0.0, 1.0)  ## Push parts at one place this way, where no other is given.
   SPREAD_SIGHT = 0.05  ## Set it for sight that is right, as reader names joint.
   SPREAD_ASTRAY = 0.45  ## Set it for sight that is wrong.
   WEIGHT_SIGHT = 0.5  ## Count each sight for half, since reader errs alike for some moments on end.
@@ -374,7 +374,8 @@ func weigh[P](said: var Said[P], places: Work[P]) =
 
     # Push along way between lines, or square to both where they cross.
     let across = cross(
-      places[moment][a.tip] - places[moment][a.base], places[moment][b.tip] - places[moment][b.base])
+      places[moment][a.tip] - places[moment][a.base],
+      places[moment][b.tip] - places[moment][b.base])
     said.presses[i].way = unit(
       places[moment].on(a, near.t) - places[moment].on(b, near.u)).get(across.unit.get(UP))
 

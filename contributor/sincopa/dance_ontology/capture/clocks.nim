@@ -41,7 +41,7 @@ const  #  Count time, and bound what marks can say of it.
     ## Take moments within so many nanoseconds of nought, 73 years to either side.
     ##   Time between two of them, and moment that far on, then fit in 64 bits.
   EXCESS_MOST = 1e-3  ## Let crystal run no further off than this: phones stay within 1e-4.
-  MISS_MOST = 0.05  ## Let mark miss start that they share by so many seconds: three frames of film.
+  MISS_MOST = 0.05  ## Let mark miss start that they share by so many seconds: 1.5 frames of film.
 
 
 

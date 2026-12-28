@@ -208,6 +208,7 @@ func isTold(
   true
 
 
+
 #[ Journal ]#
 
 func declareForm(
@@ -258,7 +259,7 @@ func tell*[P, W](
 ): bool =
   ## Put samples of stream into next piece, from one at `since` to its end.
   ##   Live session tells each time what came after `len` that stream had last time.
-  ##   Say no, and put none, where source has another form or told as late a sample already.
+  ##   Say no, and put none, where source has another form, or told sample as late already.
   journal.check(source)
   if since >= stream.len: return true
   var
