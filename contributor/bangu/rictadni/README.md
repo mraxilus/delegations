@@ -227,11 +227,11 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [rictadni](https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr) | home | A tagger with Lojban words: tag a thing, read each tag, and find tagged things |
+| [rictadni](https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr) | home | a tagger in Lojban words |
 
-This project has one page, so it is the home page too. The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
-things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
-by to find a text.
+The project has one page, so this page is its home page too. It tries each function of the project:
+it tags a thing, reads each tag, and finds tagged things by a gismu, a lujvo or an English word. It
+also asks for the gismu that a person might search by to find a text.
 
 It takes the style that every Lojban page here shares, from [`ricyso'o`](../ricysoho/README.md).
 The text stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the

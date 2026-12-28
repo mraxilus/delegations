@@ -1013,9 +1013,11 @@ the panel fill the window, so a person closes one to reach the text.
 
 **`Try sizes` shows how each work grows.** It runs the routines of the acts three times at each
 size. A cell shows the slowest run, and the middle one under it (VII.13). The index holds 10, 100,
-1,000 and 10,000 things, and the text 1, 4, 16 and 64 KiB. The trial draws into elements outside the
-window. It gives the page back between two runs, so a person goes on meanwhile, and it stops once
-the panel is hidden. The whole trial takes about 6 s, and 7.1 s at most over 15 loads.
+1,000 and 10,000 things, and the text 1, 4, 16 and 64 KiB.
+
+The trial draws into elements outside the window. It gives the page back between two runs, so a
+person goes on meanwhile, and it stops once the panel is hidden. The whole trial takes about 6 s,
+and 7.1 s at most over 15 loads.
 
 Three runs are the fewest whose middle one is neither the slowest nor the fastest. Two other forms
 of the cell were tried on the page. Both times side by side wrap in the panel, which is 320 px wide.
@@ -1047,14 +1049,16 @@ no count of real use shows it.
 
 The speed of the load comes from the flat list that the parser reads NIF into. The page of
 `730fcb63`, with its pin at `288213ec`, reads a tree of nodes. There, the load of 10,000 things took
-880 ms (810 to 1,089), against 495 ms (413 to 573) at `1e7ca673`. The two pages took turns,
-2026-12-27. The pin moves `tallier` too, which takes these figures. Without it, under node, the read of 5,000 things took 255 ms and 256 ms with the tree. With
-the flat list, it took 129 ms and 136 ms.
+880 ms (810 to 1,089), against 495 ms (413 to 573) at `1e7ca673`. Each is the median of 15 loads,
+with the two pages in turn, 2026-12-27.
+
+The pin moves `tallier` too, which takes these figures. Without it, under node, the read of 5,000
+things took 255 ms and 256 ms with the tree. With the flat list, it took 129 ms and 136 ms.
 
 Each other work took as long on both pages, within its spread, but for the prompt of 1 KiB. That one
 takes about 0.4 ms or about 1.2 ms. A page of 2026-12-25 gives either one, and that of `1e7ca673`
-gives the larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two days
-later. So compare only pages that took turns.
+gives the larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.6 times as long two
+days later. So compare only pages that took turns.
 
 **The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
 1,075,030 characters there, about a fifth of the room that Chromium gives. A trial that held it
@@ -1064,8 +1068,9 @@ same machine, 2026-12-25.
 
 **The storage is read as an index only where its text is new to the page.** The page must not write
 over text that it cannot read, so each write looks at the text there first. A text that the page
-read or wrote last needs no second read. These are the times of one tag typed, in ms, from its key to
-the frame that shows it. The page of `f60cc3f3` took turns with a build of it that reads the index
+read or wrote last needs no second read.
+
+These are the times of one tag typed, in ms, from its key to the frame that shows it. The page of `f60cc3f3` took turns with a build of it that reads the index
 before each write:
 
 | Things | Page | Slowest | Median |
