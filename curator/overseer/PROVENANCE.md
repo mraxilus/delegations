@@ -1987,6 +1987,38 @@ GCC. `rowConda` reads the address of each package from the name of its file.
 - Cost: a new version of LibTorch can move several rows at once, since its packages name each other
   by version.
 
+## Home pages
+
+**`koch build-home` builds each home page from the table of pages in the `README.md` of its
+project** (`homes.nim`, #2008). The Architect asked for one place that leads to each published
+page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main` could lead there.
+
+- **A row is any row whose first cell links a published page.** So koch knows no heading and no word
+  of the table, and a project writes it in Lojban where its records are.
+- **The first row is the home page.** Its title and its text open that page, and they stand on the
+  page of the repository too.
+- **The page of the repository takes no list of its own.** It walks `DOMAINS`, then the curator
+  projects, and shows each one that has a table. The root `README.md` holds its address, which each
+  home page links.
+- **The look is that of the home page of `contributor/ronri/pga_benchmark`,** which the Architect
+  named as the model. The colours and the card come from its `pages/shell.html`.
+- **A page ships its font faces whole,** as Article X.8 asks, so it weighs 2.7 MB. A character that
+  one of the three Noto faces lacks is refused, with its row. No page here has a script.
+- **`koch check-files` reports a page that a record links and the table lacks.** The branch that
+  owns the project clears it (`CURATOR.md`, duty 3). On its first run it named two pages that
+  `contributor/ronri/pga_benchmark` is about to delete, in two proposals.
+- Verified by `suites/test_homes.nim`. It holds links inline and by reference, both forms of an
+  address, each finding, the order of the cards and the language of each part.
+- Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
+  in light or in dark.
+- Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
+  page. A project with live figures still draws its own, as pga_benchmark does.
+- Rejected: a list of every page in the root `README.md`. Each new page would then need a merge of
+  the root curator.
+- Cost: nothing here can read the list of published pages, since only an account opens it. So a page
+  that no record links goes unseen, and the guide asks each delegate to read that list.
+- Cost: no drive runs these pages, so a fault of their look shows by hand alone.
+
 ## Data formats
 
 **Data takes its form from who writes it and who reads it, as the Architect ruled on #755.**
