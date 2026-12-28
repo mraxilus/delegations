@@ -4185,7 +4185,8 @@ the law "pull leaves arms alone that do not come along".
 - **A step is held six times more firmly than elsewhere.** Without that, the joined arms hold a
   follow back, and they go only six tenths of the way. With it they go 0.97 of a short step, and
   0.96 of one of 20 cm, at the median. Verified by the law "pull brings head, chest, dancer and step
-  where it asks, and never other way".
+  where it asks, and never other way". Cost: the solver reads one more number for it, which is
+  49 of the 21 million instructions of a settled pose.
 - **The shoulder rides with the elbow**, so both are solved at once, as the field of a joint has
   them. Rejected: a shoulder that stands still. The elbow then lands up to 4 cm off its place.
 - **A free arm goes where its field is open.** Of 1,362 open places of a wrist, a pull reaches all
