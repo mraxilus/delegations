@@ -5033,6 +5033,12 @@ never delays a reading.
 - Its light has the colour of its limb. The recorder and the board read it from one table
   (`capture/bands.nim`). It flickers red where a part of the board does not start.
 
+**Each packet names the board and the program that made it** (`Model`, `PROGRAM`). So a reader of an
+old recording knows what it reads. A board keeps its program for as long as nobody loads another
+one, and that is a burden on whoever wears it. Programs up to 3 name nothing, and up to 2 gave the
+axes of the older chip as they are. Cost: four bytes of each packet. Verified by the law "each
+packet says which board and which program made it".
+
 **One packet is one message of the radio, of 239 bytes at most** (`capture/packets.nim`). It holds
 15 readings, and eight levels of loudness. Each reading goes as its change from the one before, so
 most counts take a byte or two. A limb that whips changes more, and its packet closes with fewer
