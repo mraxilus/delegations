@@ -689,9 +689,11 @@ suite "Forms":
 
     proc countDrawn(work: WorkDrawn, form: Form): Counts =
       ## Count what few frames of work do, from its opening on.
+      ##   Studio is global, since one of large sheet takes more than whole stack.
       var
-        studio: Studio
+        studio {.global.}: Studio
         tally: Tally[Stage]
+      studio.reset
       studio.prepare
 
       template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
