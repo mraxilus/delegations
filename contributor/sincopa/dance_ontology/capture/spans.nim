@@ -53,6 +53,15 @@ func `[]`*[L, V](spans: Spans[L, V]; lane: L; i: int): Lasting[V] =
   spans.lanes[lane].spans[i]
 
 
+func isChance(value: float32): bool = value >= 0 and value <= 1
+  ## Say whether value is chance; what is no number is none.
+
+
+func isRight(lasting: Lasting): bool =
+  ## Say whether span holds chance, and moments that can be reckoned with.
+  lasting.chance.isChance and lasting.first.isWithin and lasting.last.isWithin
+
+
 func add*[L, V](spans: var Spans[L, V]; lane: L; lasting: Lasting[V]): Adding =
   ## Put span on end of lane, where it starts after last one ended and there is room.
   doAssert lasting.first <= lasting.last, "Span must not end before it starts."
@@ -60,6 +69,7 @@ func add*[L, V](spans: var Spans[L, V]; lane: L; lasting: Lasting[V]): Adding =
     ## Alias lane, since `let` of object copies it.
   if held.bound == held.spans.len: return Adding.Full
   if held.bound > 0 and lasting.first <= held.spans[held.bound-1].last: return Adding.Late
+  if not lasting.isRight: return Adding.Wrong
   held.spans[held.bound] = lasting
   inc held.bound
   Adding.Added

@@ -18,6 +18,8 @@
 ##       Measured 2026-12-26 on one dance of CoMPAS3D, against every second frame, left out.
 ##     Cost: four samples are found for each part, and not two.
 ##   Prediction is stream of same parts and width as source it stands in for.
+##   Stream refuses sample that holds what is no number, at its door.
+##     So whoever reads it, or keeps it in file, meets none.
 ##   Each stream takes its storage once, as it is opened, and never grows (Article IV.6).
 ##     Cost: recording has longest time set beforehand, and `add` says when it is full.
 ##   Numbers are 32-bit, which hold each count of 16-bit sensor exactly.
@@ -50,7 +52,8 @@ type  #  Define reading, sample, and stream that holds them.
   Adding* {.pure.} = enum  ## Define what became of sample that was handed in.
     Added,
     Late,  ## Say that it is no later than last one, as packet that came out of order.
-    Full
+    Full,
+    Wrong  ## Say that it holds what is no number, trust, chance or moment.
 
   Between* {.pure.} = enum  ## Define what stands between two samples.
     Curve,  ## Let place go on smoothly, as limb does.
@@ -87,10 +90,15 @@ func `<`*(a, b: Trust): bool {.borrow.}
 func `<=`*(a, b: Trust): bool {.borrow.}
 func `$`*(trust: Trust): string {.borrow.}
 
+func isNumber(value: float32): bool = abs(value) < Inf
+  ## Say whether value is number that can be reckoned with.
+
 func toTrust*(spread: float32): Trust =
   ## Get trust of number that may be so far off; spread is above nought, as nothing is exact.
-  doAssert spread > 0, &"Spread must be above nought; got `{spread}`."
-  Trust(1 / (spread * spread))
+  let trust = 1 / (spread * spread)
+  doAssert spread > 0 and trust.isNumber,
+    &"Spread must be above nought, and far enough; got `{spread}`."
+  Trust(trust)
 
 func spread*(trust: Trust): float32 = 1 / sqrt(float32(trust))
   ## Get how far off number of such trust may be.
@@ -139,11 +147,24 @@ func `[]`*[P, W](stream: Stream[P, W], i: int): Sample[P, W] =
   for part in P: result.row[part] = stream.reading(i, part)
 
 
+func isRight(sample: Sample): bool =
+  ## Say whether sample holds moment and numbers that can be reckoned with.
+  if not sample.at.isWithin: return false
+  for reading in sample.row:
+    if reading.isNone: continue
+    let trust = float32(reading.get.trust)
+    if not (trust.isNumber and trust >= 0): return false
+    for value in reading.get.value:
+      if not value.isNumber: return false
+  true
+
+
 func add*[P, W](stream: var Stream[P, W], sample: Sample[P, W]): Adding =
   ## Put sample on end of stream, where it comes after last one and there is room.
   ##   Hot path: runs once for each sample of each source, and allocates nothing.
   if stream.bound == stream.ticks.len: return Adding.Full
   if stream.bound > 0 and sample.at <= stream.ticks[stream.bound-1]: return Adding.Late
+  if not sample.isRight: return Adding.Wrong
   stream.ticks[stream.bound] = sample.at
   for part in P:
     if sample.row[part].isNone: continue  # Storage is empty, so trust of part stays nought.
