@@ -447,8 +447,11 @@ proc main() {.async.} =
 followProgram main()
 ```
 
-- **Wait for a sign that the answer itself sets**, as a count. What the page draws later comes only
-  in `passTime`, so a wait for that never ends.
+- **Wait for a sign that the page sets with its answer.** That is a button that is on again, an
+  `aria-busy` that turns back, or a count. What the page draws in a later frame comes only in
+  `passTime`, so a wait for that never ends.
+- **A page that draws its answer in the same turn** has drawn it before the wait ends. No probe
+  counts that drawing, and each act after it counts.
 - **`awaitPage` asks again and again**, so its question only reads. It ends after the next picture
   of the browser, so each observer of the page ran. The program may also await a promise of the
   page, which gives no such picture.
