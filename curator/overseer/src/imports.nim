@@ -258,7 +258,7 @@ func isReached(importer, source, path: string): bool =
     if module == reach or (reach.endsWith("/") and module.startsWith(reach)): return true
 
 
-func searches(config: string): seq[Import] =
+func searches*(config: string): seq[Import] =
   ## Read each search path of text of `nim.cfg`, with its line, quotes dropped.
   ##   Line is option: dashes or none, name in any case and with any `_`, `:` or `=`, then path.
   ##     Spaces stand around either mark, and `r` before quote.
