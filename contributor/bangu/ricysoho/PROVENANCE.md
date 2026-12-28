@@ -4829,18 +4829,41 @@ ni'o **ro linji poi cnita ro valsi pe pa jufra cu du pa pixra be fi `SVG`** to `
   .i ki'u bo la'e di'u na jdika le temci
   .i jdima fa lo nu le papri cu pixra ro linji za'u re'u ca ro nu pa valsi cu muvdu
       Verified by `browser/suite_tree.nim`.
-  .i jdima ji'a fa lo nu lo samtci poi tcidu bacru cu cusku no cmene be lo linji
-  .i ki'u bo le pixra cu ponse `aria-hidden`
+  .i jdima fa lo nu lo samtci poi tcidu bacru cu cusku no cmene be lo linji
+  .i ki'u bo le pixra cu ponse `aria-hidden` Verified by `browser/suite_tree.nim`.
   .i ku'i le tarmi po'u `Form.Boxes` cu jarco ro ri ta'i lo selci'a
+  .i jdima fa lo nu lo linji poi vasru lo kunti cu se pixra re roi
+  .i ki'u bo le farna pe le prenu na penmi lo kunti Verified by `browser/suite_tree.nim`.
+  .i le samtci cu ka'e sisku ro cmene be lo linji ne'i le papri
+  .i le pu tarmi na curmi la'e di'u
 
-ni'o **ca lo nu prina kei le tricu cu ralte le ni vo'a cu ganra ne'i le canko** to `fitted` toi
+ni'o **le papri cu zgana le ni lo mupli selci'a cu ganra** to `resized` toi
     Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo ro linji cu se pixra za'u re'u ca lo nu le tricu .a pa lerfu cu cenba le ni ganra
+  .i mupli fa lo nu le canko cu cenba .e lo nu pa lertai cu klama
+  .i mupli ji'a fa lo nu le prenu cu cpedu lo kunti poi jbini re lerfu
+  .i se to'e cuxna fa lo nu zgana le canko po'o
+  .i ki'u bo la'e di'u na cusku lo du'u pa lerfu cu cenba
+  .i no nu pixra cu fasnu va'o lo nu le tricu cu cenba le ni sraji po'o
+  .i jdima fa lo nu `zoom` pe `CSS` cu muvdu ro linji
+  .i ku'i lo nu le prenu cu barda gasnu le papri na rinka la'e di'u
+
+ni'o **ca lo nu prina kei pa jufra cu ralte le ni vo'a cu ganra je sraji ne'i le canko** to
+    `fitted` toi Verified by `browser/suite_tree.nim`.
   .i ki'u bo pa pelji cu ganra lo drata klani gi'e rinka lo nu ro linji be le selci'a cu porpi lo
       drata stuzi
   .i ca lo nu prina kei le papri ka'e pixra no da za'u re'u
+  .i no jufra cu porpi bu'u le fanmo be pa pelji
+  .i ki'u bo ca la'e di'u ro valsi poi se lidne le fanmo cu muvdu
+  .i ku'i le pixra be ro linji na muvdu
+  .i jdima fa lo nu pa jufra poi sraji zmadu pa pelji cu se katna bu'u le fanmo be le pelji
+  .i se to'e cuxna fa lo nu curmi lo nu ri po'o cu porpi
+  .i ki'u bo ca la'e di'u ro linji pe le bavla'i pelji cu gapru lo na'e mapti valsi
   .i `Chromium` cu cmalu gasnu pa papri poi ganra zmadu le pelji
-  .i la'e di'u cu se catlu ne'i ci pelji de'i `2026-12-28`
   .i jdima fa lo nu lo selci'a pe pa ganra canko cu cmalu ne'i le pelji
+  .i lo re datnyvei poi se prina cu se catlu de'i `2026-12-28`
+  .i le pamoi cu vasru ci jufra poi ponse 60 valsi
+  .i le remoi cu vasru pa jufra poi ponse 574 valsi
 
 ni'o **pa cmalu cenba cu rinka lo nu pa pagbu be le se tcidu cu se pixra pa roi po'o** to
     `isEditedBy` toi Verified by `browser/suite_tree.nim`.
@@ -6074,8 +6097,8 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
   .i le papri cu se merli ne'i le mintu `Chromium`
   .i le re papri cu se merli ta'i lo nu basti
   .i ki'u bo le skami cu masno ca so'o mentu
-  .i `5e6f3f62` cu tcidu ro valsi be le nu sitna ca ro lerfu gi'e pixra ri ta'i 24555 dacti
-  .i le ca tarmi cu tcidu le cnino valsi po'o gi'e pixra ri ta'i 4029 dacti
+  .i `5e6f3f62` cu tcidu ro valsi be le nu sitna ca ro lerfu gi'e pixra ri ta'i 24558 dacti
+  .i le ca tarmi cu tcidu le cnino valsi po'o gi'e pixra ri ta'i 4032 dacti
   .i le traji temci pe le genturfa'i cu zvati lo jbini be `36 ms` bei `57 ms` va'o `5e6f3f62`
   .i ri zvati lo jbini be `17 ms` bei `20 ms` va'o le ca tarmi
   .i pa lerfu poi jmina pa valsi bu'u le krasi cu nitcu lo zmadu temci
@@ -6103,7 +6126,7 @@ ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni
 
 ni'o lo nu ro linji cu du pa pixra cu jdika le temci be le lerfu poi traji to `#2074` toi
   .i `5d31c5cd` cu pixra ro pagbu be ro linji ta'i lo sevzi dacti
-  .i le clani nu sitna cu ponse 12606 dacti va'o la'e di'u gi'e ponse 4029 dacti va'o le ca tarmi
+  .i le clani nu sitna cu ponse 12606 dacti va'o la'e di'u gi'e ponse 4032 dacti va'o le ca tarmi
   .i pa lerfu poi rinka lo nu le mulno nu sitna cu porpi lo drata stuzi cu traji va'o `5d31c5cd`
   .i ri nitcu `93 ms` va'o la'e di'u gi'e nitcu `74 ms` va'o le ca tarmi
   .i le midju temci na cenba
