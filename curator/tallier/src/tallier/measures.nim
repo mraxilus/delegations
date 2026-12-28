@@ -25,7 +25,7 @@ type  #  Define measures, their coverage, and figures.
     BytesCopied,
     Fills,  ## Count stretches of memory filled with one byte, as default value is.
     BytesFilled,
-    Allocations,  ## Count blocks asked of allocator; on page, typed arrays alone.
+    Allocations,  ## Count blocks that allocator gave; on page, typed arrays alone.
     BytesAllocated,
     BytesHeld,  ## Give growth of memory that thread holds; below 0 where it gave more back.
     Elements,  ## Count elements of page made, attached or not.

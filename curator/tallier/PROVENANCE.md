@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 5cdb5d966444c9ff |
+| Rules   | df2d8926b3952c6e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect on repository issue 1702. It replicates
@@ -225,36 +225,53 @@ more:
 
 - Cost: C sets the pointers as the program loads, so the module declares nine prototypes in C.
 
-**A program that counts does what it does without tallier, also while an exception flies.** Nim
-holds an exception in a flag, and leaves after each call that finds the flag set. A `finally` that
-calls nothing that can raise runs with the flag still set, and so can a destructor. A wrapper that
-looks at the flag counts there, leaves, and never makes the copy, the fill or the block. The
-routines that keep a stack would leave with their lock held, so the next thread would wait for good.
+**A wrapper does what the program asked for, also while an exception flies.** Nim holds an exception
+in a flag, and leaves after each call that finds the flag set. A `finally` that calls nothing that
+can raise runs with the flag still set, and so can a destructor. A wrapper that looks at the flag
+counts there, leaves, and never makes the copy, the fill or the block. The routines that keep a
+stack would leave with their lock held, so the next thread would wait for good.
 
 - **Each routine that runs under a wrapper is `quirky`**, which is the pragma of Nim that takes the
   check out. Either side of a call is enough, so a routine that lost its pragma alone breaks
   nothing.
-- **A stage puts the flag away while it opens or closes**, and gives it back. Each routine below it
-  then runs whole. Rejected: `quirky` on each of those too, since a new one without it would stop
-  the counts of its thread for good.
-- **Sizes are cast, and their sums wrap.** A check that fails in such a routine raises in the
-  program itself. A program that asks for more than `high(int)` bytes gets no block and no error,
-  and one that counted got a `RangeDefect`.
+- **Sizes are cast, and their sums wrap.** A check would cost each call, and one that failed would
+  raise in the program itself.
+- **A block counts once the C library gave it.** A program that asks for `high(csize_t)` bytes gets
+  no block and no error. Two such sizes in one sum made the next stage raise an `OverflowDefect`.
 - **A trace gives back the last error of the system.** The kernel can refuse it pages, and a program
   can copy between its own call and its read of `errno`.
 - **A child of `fork` opens the lock of the stacks.** Another thread can have closed it at that
-  moment, and does not live in the child. Before, 12 of 600 children waited for good.
-- Verified by `test_counters.nim`, under four builds: each of the nine routines counts and does its
-  work in a `finally` while an exception flies. So does the quiet work of tallier.
+  moment, and does not live in the child. Before, 12 of 600 children waited for good. The module
+  gives its handler as it loads, since a handler of the program can copy, and runs in its turn.
+  Cost: each program that imports tallier runs that handler in each child.
+- Verified by `test_counters.nim`, under four builds: each of the nine routines counts and works in
+  a `finally` while an exception flies. The exception then arrives.
 - Verified by `test_targets.nim`: three threads make 12,288 copies so, from 4,096 stacks, and the
   trace names each one. The table of stacks grows while an exception flies. The program also asks
-  for refused blocks, and calls as deep as Nim lets it.
+  for refused blocks, and calls as deep as Nim lets it. Each of 600 children copies twice and ends.
 - Only `--exceptions:goto` has such a flag. It is the default of Nim in C with ARC, ORC and
   atomicArc. `-d:danger` read right even without the pragma.
 - Cost: a trace needs a stack of 8,192 bytes, so a handler of a signal on one of 4,096 dies. Counts
   alone run there.
 - Cost: with `--tlsEmulation:on`, a thread that C made dies as it counts. Read by a review,
   2026-12-28.
+
+**A destructor can open and close a stage, also while an exception flies.**
+
+- **A stage puts the flag away while it opens or closes**, and gives it back. Each routine below it
+  then runs whole. Rejected: `quirky` on each of those too, since a new one without it would stop
+  the counts of its thread for good.
+- **Each routine that opens or closes holds `enforceNoRaises`**, so Nim looks at no flag after it.
+  Else it left the destructor once the stage was open. The work of the stage was lost, and the stage
+  took 50 ms of later work.
+- **A sum leaves the flag as it is.** It gives its value out of a `try`, and Nim writes a copy of
+  the flag back after such a `finally`. Rejected: the flag put away there too. That copy said that
+  nothing flies, so the program went on past its own `raise`.
+- Cost: Nim leaves a destructor after each `try` too, and a stage holds one. So what a destructor
+  does after a stage or a sum is lost, as after any call that can raise.
+- Verified by `test_flights.nim`: 12 uses of a tally in the destructor of an item in a list, with
+  the tally on and off. Of the faults planted one at a time in the lines above, 21 turn a test red
+  and none stays (2026-12-28).
 
 **Allocations need a flag of the build.** Nim takes its memory from the system by itself, where no
 wrapper stands. Without a flag, both measures are absent.
@@ -349,11 +366,14 @@ as `innerWidth`, `setSelectionRange` and `animate`. So a write of `scrollTop` co
 
 - **The call that moves the focus runs handlers of the page inside.** So tallier reads a size right
   before it, and times that read alone. Rejected: the time of the whole call. A handler that held
-  the page for 20 ms then read as layout. A selection moves the focus too, where it lands in a part
-  that a person can edit. The drive holds eight such calls.
+  the page for 20 ms then read as layout. The drive holds eight such calls.
+- **A selection moves the focus only where it lands in a part that a person can edit**, and that has
+  no focus yet. Any other call of it runs no handler, so tallier times that call whole. Rejected: a
+  read of a size before each of them. It forced a layout for calls that need none, as an editor that
+  puts its selection back. The drive holds six calls that move nothing.
 - **An element that has the focus already forces nothing**, so tallier reads no size there. Else the
   page would lay itself out for tallier alone. Cost: it does so where an element takes no focus, as
-  a disabled button. That call then holds the layout of the next read.
+  a disabled button or one that no style shows. That call then holds the layout of the next read.
 - Cost: the time of a computed style escapes. The page reads `width` from the object that
   `getComputedStyle` gave, and that object holds each value as its own. Rejected: a stand-in for the
   object, since routines of the browser refuse one.
@@ -438,9 +458,10 @@ beforehand.
 
 - Where the kernel gives no more pages, a stack that has its place keeps its name, and a new one has
   none. Verified by `test_targets.nim`, whose program takes its own memory away.
-- One read of the callers finds each one through a table. Rejected: a walk over all of them for each
-  stack. It took 24.6 s for 100,000 stacks with 31,263 callers, and the table takes 0.9 s
-  (2026-12-28, on a machine at work).
+- One read of the callers sorts the stacks, so those of one caller stand together. Rejected: a walk
+  over all callers for each stack. One read of 100,000 stacks with 31,263 callers took 23 s so, and
+  takes 0.23 s now (2026-12-28). Rejected: a table of callers, whose modules made a page that asks
+  for them 27 kB larger.
 
 **The trace serves a pool of threads, and no tally belongs to several.** curator/knoller missed
 stages inside its pool (#1698). The trace names the routine on each thread, and a pool of one thread
