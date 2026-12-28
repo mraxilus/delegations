@@ -12,8 +12,8 @@
 ##   Panel draws seldom, writes text and styles of elements that stand already, and reads no size.
 ##     So its own row, `Stage.Report`, stays small, and it never waits for layout inside its code.
 ##   Person who hears page takes bar by name that lists its pieces, and count by its stage.
-##     Sentence of both figures comes once after each pick, since new one twice in second would
-##         never end.
+##     Two sentences, of slowest frame and of both figures, come once after each pick.
+##       Reason: new ones twice in second would never end.
 
 {.experimental: "strictFuncs".}
 

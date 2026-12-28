@@ -41,6 +41,7 @@ const  #  Fix points, drift and glow.
 #   Implementation allows any count from 1 up to memory of machine, but for one form.
 #   Upper limit comes from `Form.Copied`: it puts whole list on stack, i.e. 48 bytes for each point.
 #     Stack of 8 MB, as Linux gives it, ends near 170,000 points.
+#   Page takes 20,000, whose frame already takes over half of its budget.
 #   Lift it once that form keeps its copy on heap, and `test_works_ends.nim` with it.
 static:
   doAssert POINTS_LIVE in 1..100_000,
