@@ -1,0 +1,33 @@
+// Schema of file of recording: each packet of each band, just as it came, and when.
+//   Two programs write and read it, page and reader, so it is Protocol Buffers.
+//     Rule of data asks for it (CONTRIBUTOR.md, Data).
+//   File opens with format line `dance_ontology recording 1` and line break, then holds pieces
+//     (`pieces.nim`), and each of them is one `Recording`.
+//     All of them together are one `Recording` too, since repeated fields join.
+//   Band is named by its place among bands, from nought, in order of their pieces.
+//   Field numbers carry versions of format: field joins under new number, and leaves only with
+//     its number and name reserved (CONTRIBUTOR.md, Data).
+//   No field is `optional`: each means what its nought says.
+
+syntax = "proto3";
+
+package dance_ontology;
+
+// Define recording, or piece of one: what bands there are, and what came from each.
+message Recording {
+  repeated Band bands = 1;
+  repeated Arrival arrivals = 2;
+}
+
+// Define one band.
+message Band {
+  string name = 1;  // What band calls itself over radio, as `Dance band 3F2A`.
+  uint32 limb = 2;  // Limb it is strapped to: from one, wrists of lead and of follow, left first.
+}
+
+// Define one packet as page had it.
+message Arrival {
+  uint32 band = 1;
+  uint64 at = 2;  // Microseconds on clock of recorder, from start of 1970.
+  bytes packet = 3;  // One `Packet`, as `packets.proto` has it.
+}
