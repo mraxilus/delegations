@@ -553,6 +553,30 @@ suite "Internal: Poses":
       check window.said.cost(window.places) < window.said.cost(guessed)
 
 
+  test "eased pull is step that takes pull away, where parts hang on nothing but themselves":
+    privateAccess(Window[Part])
+    privateAccess(Said[Part])
+    var rng = initRand(2116)
+    for _ in 0..<ARMS:
+      var window = initWindow[Part](MOMENTS, [])
+      for i in 0..<MOMENTS:
+        var row = rng.drawn[i].toRow(spread = rng.rand(0.01..0.5))
+        if rng.rand(5) == 0: row[Part.Elbow] = none(Reading[3])
+        window.guess(i, row)
+        if rng.rand(2) > 0: window.feel(Part.Hand, i, some(rng.way * 0.1))
+      window.brace
+      var sum: Work[Part]
+      for i in 0..<MOMENTS:
+        sum.add default(array[Part, Vector])
+        for part in Part: window.pull[i][part] = rng.way * 100.0
+      window.ease
+      window.said.gather(window.eased, sum, as_pull = false)
+      for i in 0..<MOMENTS:
+        for part in Part:
+          if window.said.guesses[i][part].isNone: continue
+          check distance(sum[i][part], window.pull[i][part]) < 1e-6
+
+
   test "part that model leaves out is not settled, and takes nothing from others":
     var rng = initRand(2106)
     let arm = rng.drawn

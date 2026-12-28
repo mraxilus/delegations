@@ -96,10 +96,15 @@ type  #  Define what sources say, and window that holds it.
     sights: seq[array[P, Sight]]  ## Hold them camera by camera, moment by moment.
     weights_sight: seq[array[P, float]]
 
+  Band = object  ## Define what part at moment weighs, and how it hangs on two moments before.
+    whole: float  ## Hold it alone; then what is left of it, once both moments before are taken off.
+    near, far: float  ## Hold pull on moment before, and on one before that; then share of each.
+
   Window*[P: enum] = object  ## Define some moments of couple, all that was said, and answer.
     said: Said[P]
     places: Work[P]  ## Hold answer.
-    tried, steps, pull, lead, led: Work[P]  ## Hold what one round works on.
+    tried, steps, pull, eased, lead, led: Work[P]  ## Hold what one round works on.
+    bands: seq[array[P, Band]]  ## Hold what each part weighs in this round, moment by moment.
 
 
 const  #  Set how far off each source may be, in metres where nothing else is said.
@@ -165,6 +170,8 @@ func initWindow*[P: enum](
       &"Shares of weight must make one; got `{sum(footing.shares)}`."
   let work = newSeq[array[P, Vector]](moments)
   Window[P](
+    bands: newSeq[array[P, Band]](moments),
+    eased: work,
     lead: work,
     led: work,
     places: work,
@@ -541,14 +548,81 @@ func dot[P](a, b: Work[P]): float =
     for part in P: result += dot(a[moment][part], b[moment][part])
 
 
+func brace[P](window: var Window[P]) =
+  ## Weigh each part alone, along all moments, and take it apart so that `ease` can divide by it.
+  ##   What holds between two parts counts for each of them as if other one stood fast.
+  for row in window.bands.mitems: row = default(array[P, Band])
+  template whole(moment: int, part: P): var float = window.bands[moment][part].whole
+    ## Get weight of part at moment.
+  for moment, part, at, trust in window.said.guessed: whole(moment, part) += trust
+  for moment, part, bend, weight in window.said.bent:
+    whole(moment - 1, part) += weight
+    whole(moment, part) += 4.0 * weight
+    whole(moment + 1, part) += weight
+    window.bands[moment][part].near -= 2.0 * weight
+    window.bands[moment+1][part].near -= 2.0 * weight
+    window.bands[moment+1][part].far += weight
+  for i, moment, part, sight in window.said.seen:
+    whole(moment, part) += window.said.weights_sight[i][part] * 2.0 / 3.0
+  for i, moment, bone in window.said.boned:
+    for part in [bone.base, bone.tip]: whole(moment, part) += 1.0 / (3.0 * SPREAD_BONE^2)
+  for moment, bone, way in window.said.pointed:
+    for part in [bone.base, bone.tip]: whole(moment, part) += 1.0 / (SPREAD_WAY * bone.length)^2
+  for i, moment, a, b, chance in window.said.joined:
+    for part in [a, b]: whole(moment, part) += window.said.weights_touch[i] / 3.0
+  for i, moment, a, b in window.said.faced:
+    let press = window.said.presses[i]
+    if press.way == (0.0, 0.0, 0.0): continue  # Exact: solids that stand clear got nought.
+    for (part, share) in [(a.base, 1.0 - press.along_a), (a.tip, press.along_a),
+        (b.base, 1.0 - press.along_b), (b.tip, press.along_b)]:
+      whole(moment, part) += share^2 / (3.0 * SPREAD_PRESS^2)
+
+  # Take apart: each moment loses what two before it already say.
+  for moment in 0..<window.len:
+    for part in P:
+      template band(back: int): var Band = window.bands[moment-back][part]
+        ## Get band so many moments back.
+      if band(0).whole == 0.0: band(0).whole = 1.0  # Exact: nothing speaks of part.
+      if moment >= 2:
+        band(0).far = band(0).far / band(2).whole
+        band(0).near -= band(0).far * band(2).whole * band(1).near
+        band(0).whole -= band(0).far^2 * band(2).whole
+      if moment >= 1:
+        band(0).near = band(0).near / band(1).whole
+        band(0).whole -= band(0).near^2 * band(1).whole
+
+
+func ease[P](window: var Window[P]) =
+  ## Divide pull by what each part weighs along all moments, so that stiff parts lead no other.
+  for moment in 0..<window.len:
+    for part in P:
+      var v = window.pull[moment][part]
+      if moment >= 1: v = v - window.eased[moment-1][part] * window.bands[moment][part].near
+      if moment >= 2: v = v - window.eased[moment-2][part] * window.bands[moment][part].far
+      window.eased[moment][part] = v
+  for moment in countdown(window.len - 1, 0):
+    for part in P:
+      var v = window.eased[moment][part] * (1.0 / window.bands[moment][part].whole)
+      if moment + 1 < window.len:
+        v = v - window.eased[moment+1][part] * window.bands[moment+1][part].near
+      if moment + 2 < window.len:
+        v = v - window.eased[moment+2][part] * window.bands[moment+2][part].far
+      window.eased[moment][part] = v
+
+
 func solve[P](window: var Window[P]) =
   ## Find steps that take slope away where each term is straight line (conjugate gradients).
   ##   Pull holds slope, and comes back as what is left of it.
+  ##   Slope is eased first by what each part weighs along all moments (`brace`).
+  ##     Else stiff part leads all others, as hand whose sensor feels each jolt does.
+  ##       Window with four such hands then took 60 ms, and takes 22. Measured 2026-12-28.
+  window.brace
+  window.ease
   for moment in 0..<window.len:
     for part in P:
       window.steps[moment][part] = (0.0, 0.0, 0.0)
-      window.lead[moment][part] = -window.pull[moment][part]
-  var left = dot(window.pull, window.pull)
+      window.lead[moment][part] = -window.eased[moment][part]
+  var left = dot(window.pull, window.eased)
   let least = left * LEFT_LEAST
   for _ in 0..<TURNS_MAX:
     if left <= least: return
@@ -558,13 +632,14 @@ func solve[P](window: var Window[P]) =
       for part in P:
         window.steps[moment][part] = window.steps[moment][part] + window.lead[moment][part] * long
         window.pull[moment][part] = window.pull[moment][part] + window.led[moment][part] * long
+    window.ease
     let
-      now = dot(window.pull, window.pull)
+      now = dot(window.pull, window.eased)
       share = now / left
     left = now
     for moment in 0..<window.len:
       for part in P:
-        window.lead[moment][part] = window.lead[moment][part] * share - window.pull[moment][part]
+        window.lead[moment][part] = window.lead[moment][part] * share - window.eased[moment][part]
 
 
 func settle*[P](window: var Window[P]) =
@@ -572,7 +647,7 @@ func settle*[P](window: var Window[P]) =
   ##   Hot path: runs once for each moment of live dance, over window of last ones.
   ##     Allocates nothing, as its code reads; no law counts that.
   ##     Linear in terms of all sources, for each turn of each round.
-  ##     Took 26 ms for 21 moments of 32 parts, two cameras, 128 pairs of solids and two dancers.
+  ##     Took 19 ms for 21 moments of 32 parts, two cameras, 128 pairs of solids and two dancers.
   ##       Measured 2026-12-28 over 1,080 windows on processor of delegate, release build.
   for moment in 0..<window.len: window.places[moment] = default(array[P, Vector])
   for moment, part, at, trust in window.said.guessed: window.places[moment][part] = at
