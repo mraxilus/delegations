@@ -43,6 +43,7 @@ type  #  Define words of page by message and language.
 
     # Say what page does now.
     StateOpening  ## Say that model has come and now opens.
+    StateReading  ## Say that browser reads file of recording.
     StateReady  ## Say that page can hear.
     StateListening  ## Say that microphone is heard.
     StateDone  ## Say that recording is heard to its end.
@@ -101,6 +102,7 @@ const  #  Fix words of each message.
     Message.SpeechCopied: ["Copied."],
     Message.SpeechNotCopied: ["The browser did not allow the copy."],
     Message.StateOpening: ["Opening the model."],
+    Message.StateReading: ["Reading the recording."],
     Message.StateReady: ["Ready."],
     Message.StateListening: ["Listening."],
     Message.StateDone: ["Heard to the end."],
@@ -216,8 +218,9 @@ func speed*(language: Language, factor: float): string =
     else: given(&"It falls behind: it hears at {factor.decimal} times the speed of speech.")
 
 
-func delay*(language: Language, seconds: float): string =
-  ## Say how long after its end syllable came, as middle one of last speech.
+func delay*(language: Language; most, middle: float): string =
+  ## Say how long after its end syllable of live speech came: slowest one first, then middle one.
   case language
   of Language.English:
-    given(&"Half of the syllables came within {seconds.decimal} s of their end.")
+    given(&"The slowest syllable came {most.decimal} s after its end, and half of them within " &
+        &"{middle.decimal} s.")

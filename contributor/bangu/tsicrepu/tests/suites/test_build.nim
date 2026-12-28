@@ -15,7 +15,8 @@ import std/[
 import ../../src/tsicrepu
 from ../../tools/build import
   ARCHIVE_LIBRARY, MODELS, Model, NAME_LIBRARY, SYMBOLS, VERSION_LIBRARY, chooseModels,
-  commandAudio, commandLive, findArchive, findFiles, findNetwork, findRecogniser, findWave
+  commandAudio, commandLive, findArchive, findFiles, findNetwork, findRecogniser, findWave,
+  removeCopies
 from ../../tools/recordings import NAME_RECORDINGS, removeLeft
 from ../../tools/speech import PACKAGES_LIBRARY
 
@@ -85,6 +86,20 @@ suite "Internal: Driver":
       removeLeft(directory, opening, ending)
       check not left.dirExists
     check plain.fileExists
+
+
+  test "Copy of recording that stopped run left goes, also one of version before folders":
+    let
+      copies = directory / "copies"
+      own = copies / $getCurrentProcessId() / "0.wav"
+      left = copies / $int32.high  # No process gets so high number.
+    for path in [own, left / "1.wav", left & ".wav"]:
+      createDir(path.parentDir)
+      writeFile(path, "")
+    removeCopies(copies)
+    check own.fileExists
+    check not left.dirExists
+    check not fileExists(left & ".wav")
 
 
   test "WAV of plain samples is heard as it stands":

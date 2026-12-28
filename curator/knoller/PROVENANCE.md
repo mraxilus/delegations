@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c512a684e4c1f0cf8563ea77574d08de288872eb |
+| Pruned  | 22a8d51ea4cdeba3b10255f084c1cca6f0ecd49d |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`,
 and the compiler that serves each pin. Most fixers read the text of one file alone. The fixers of
@@ -230,14 +230,14 @@ Unsettled files print after the rows.
   there (Outlines).
 
 **The line form keeps one row for each finding, and ends with the sentence of the terminal
-form.** Each rewrite keeps its row `path:line: <rule-id> fixed`, or `to fix` under `--check`. Each
+form.** Each rewrite keeps its row `path:line: <rule-id> fixed`, or `to fix` under `--dry-run`. Each
 other finding takes one line, a note with its mark `note`. The last line is the sentence that
 closes the terminal form, with no table (`renderSentence`), as ruling D2 a of #1139 asks. So a tool
 that reads the last line reads each group, the `manual` findings among them, and each unsettled
 file. `koch fix` prints in the same form (`curator/overseer/PROVENANCE.md`, Fixes).
 
 - Verified by `suites/test_command.nim`, for the line form of one run beside its terminal form,
-  under a fix and under `--check`. The suite holds the sentence of each run that it drives.
+  under a fix and under `--dry-run`. The suite holds the sentence of each run that it drives.
 
 ## Chain
 
@@ -346,16 +346,21 @@ Each check of knoller that the static pass of `curator/overseer` reads counts to
 
 ## Command line
 
-**`knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
+**`knoller [--dry-run] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
 [--skip:id,...] path...` fixes each Nim file that the paths name.** A directory stands for the Nim
-files that `git ls-files` lists under it. A run writes only the files that change, and `--check`
+files that `git ls-files` lists under it. A run writes only the files that change, and `--dry-run`
 writes none. At a terminal, the rows of `auto` come first, then a block for each other finding,
 then the table and the sentence (`## Renderer`). In the line form, each finding names a path, a
 line and a rule id, and the same sentence comes last.
 
 - A clean run exits 0, and a usage error exits 2. A run exits 1 where a finding is left, where a
-  file is unsettled, or where a change is due under `--check`.
-
+  file is unsettled, or where a change is due under `--dry-run`.
+- `--dry-run` is the name that `koch fix` gives the same act, with the same exit code (II.10). Its
+  usage error for `--check` names it. Rejected: `--check`, the name that formatters such as
+  `ruff format` give such a run, since `koch check` is another act here. Cost: a script of another
+  repository that passes `--check` exits 2 until it takes the new name.
+- `--help` and `-h` print the usage on stdout and exit 0, as assayer does. Each usage error prints
+  that text on stderr. Verified by `suites/test_command.nim`, with the built program too.
 - No option sets a style. The rules are constants, and a fence is the only way to keep a layout.
 - `--nim` names the compiler whose parser proves each group of needless parentheses
   (`## Content fixes`). Without it, each file takes the compiler of the pin above it, else `nim`
@@ -434,12 +439,6 @@ line and a rule id, and the same sentence comes last.
   the fix traces each later report back through it (`originApplied`).
 - Verified by `suites/test_command.nim`. One file named from two directories prints the same
   lines, and a finding left prints at its line as given.
-- Verified by hand, 2026-10-04, with the built binary. `--check` of a directory outside a git
-  work tree, and of one where git lists no Nim file, exited 2 with its reason. On the PGA
-  library, `--check suites.nim` from inside `tests/` and `--check tests/suites.nim` from its
-  parent each gave 73 changes, with the same lines.
-- Verified by hand, 2026-10-04: the built binary fixed a scratch file, and a second run wrote
-  nothing. A run without a path, and a run with an unknown option, exited 2.
 
 **A run takes the fast rules alone, unless an option names the rules that it takes (#1017).** Each
 rule takes one class in `LUT_CLASS_BY_RULE` of `rules.nim`: fast, expensive or experimental. The
@@ -780,8 +779,10 @@ recipe.
 - Resolution lives in knoller, because the command needs it, and the overseer imports knoller and
   never the reverse (D3 of #548). One copy serves koch, the semantic pass of overseer and the
   command.
-- `Toolchains` holds the compiler of each pin asked so far, and resolves each pin once. It holds
+- `Toolchains` holds the compiler of each pin asked so far, and fetches each pin once. It holds
   a failure too, so a pin that nothing serves costs one try.
+- `fetchBin` says that its caller can wait minutes for a download or a build (V.14). `binFor`
+  forwards to it, since overseer calls that name. It goes with the last such call (#1983).
 - The cache is `~/.cache/knoller/nim/<pin>`, and `$KNOLLER_NIM_DIR` moves it (D4 of #548). Koch,
   knoller and `.claude/hooks.sh` all use it, so a machine holds one toolchain for each pin. It
   sits outside the checkout, because the audit reads untracked files.
@@ -934,7 +935,7 @@ keeps its own.
   asks, and its check waits (`## Conversion prefix`).
 - Cost: a file whose only candidate is the conversion of a global asks the pass too. That cost is
   unmeasured.
-- `knoller --check` runs the pass on each file that holds a candidate, and reports each
+- `knoller --dry-run` runs the pass on each file that holds a candidate, and reports each
   conversion as due (D1 a of #558). A file that holds none asks nothing, so a run on a clean tree
   compiles nothing more. At `da2edae` no file of the four projects held one.
 - A file the pass cannot resolve keeps each conversion, and prints one note with the reason.
@@ -1312,6 +1313,9 @@ wait (the profile on #1001).
 - `planRenames` gives the pool each run that every rename asks, once text refuses none of them
   (`## Calls of one run`). Each rename then reads the answers of its own queries, and the plans
   keep the order of the loop.
+- `resolve` gives the pool each entry that a type conversion asks. Rejected: a loop of its own that
+  runs four entries at once, on any machine, and waits for the slowest of each four. On 4 cores
+  both take the same time, in five pairs over each of three projects (2026-12-28).
 - Rejected: the three steps of each project in turn, each of which waits for its slowest call. On
   the PGA library at `7ef9f4db`, that reached three calls at once, and the fourth core waited.
 - Cost: a confirmation waits for every call of every project, while the calls of its own project
@@ -2092,6 +2096,41 @@ gives `T`, and `none(T)` gives `Option[T]`.
 **A rewrite that widens its line past `LINE_MAX` stays only where a wrap fits.** `## Wraps` gives
 which fixers widen, which wraps follow, and what the chain holds where none fits.
 
+## Chosen numbers
+
+**Each number that bounds work or tells two cases apart has its reason in the doc of its constant.**
+Article II.11 asks it. Where the reason is a measurement, it stands here. Measured 2026-12-28, by
+drivers outside the tree, over two sets of Nim files. One is the library, the compiler and the tests
+of Nim 2.4.4. The other is `curator/` and `contributor/` of this repository.
+
+| Constant | Value | What it rests on |
+|----------|-------|------------------|
+| `PASSES_MAX` of `wrapping.nim` | 3 | A file takes 2 passes at most |
+| `ROUNDS_MAX` of `chain.nim` | 3 | A file changes in 2 rounds at most |
+| `ATTEMPTS_MAX` of `chain.nim` | 4 | A file takes 3 attempts at most |
+| `RUNES_EXCERPT` of `spacing.nim` | 12 | It shows 96 of 100 tokens whole |
+| `ITERATIONS_VM` of `proofs.nim` | 1,000,000,000 | One file needs up to 4,650,000 |
+| `BODY_FORWARD_MAX` of `declarations.nim` | 40 | 92 of 100 forwards are shorter |
+
+- **The passes over calls.** `fixCalls` read each file as given, and again with the lines of each
+  call joined. That is 4,264 files of Nim and 1,011 of this repository, none past 400 kB. A rewrite
+  that never settles needs more passes than any bound gives. A low bound leaves such a file as
+  written, and the run names it unsettled. A high one lets the rewrite run on to the limit of the
+  line.
+- **The rounds and the attempts of the chain.** Each bound stood at 12 for this count, over 1,011
+  files of this repository and 501 of the library and the compiler of Nim. No file needs more than
+  the bound that stands. The parser was asked twice at most, where `ASKS_MAX` allows 12.
+- **The tokens beside a gap.** The share is 96.2% of 1,606,397 tokens in the library and the
+  compiler of Nim. It is 95.9% of 1,602,509 tokens in `curator/` and `contributor/ronri`. Comments
+  are left out.
+- **The iterations of the probe.** The compiler counts them for each file apart, since each file is
+  one call of a macro. The largest need is that of `text_layers.nim` of `rictaigau`, of 464 kB, to
+  the nearest 50,000. The default of the compiler is 10,000,000. So a file of about twice that text
+  would cross it, and no group in that file could be proven.
+- **The bodies of forwards.** This repository has 1,144 routines on one line whose body holds names,
+  fields, calls and literals alone. 1,054 of those bodies are shorter than 40 bytes. Cost: 339 of
+  474 bodies with an operator are shorter too, so the length tells the two apart badly (#2041).
+
 ## Definition blank lines
 
 **The run of blank lines before a definition takes the count that X.2 gives it (#443, rule
@@ -2364,8 +2403,8 @@ trails a line which opens a bracket holds apart a call that the wraps would join
   follows.
 - Cost: a routine on one line reads as a forward where its body after `= ` is shorter than
   `BODY_FORWARD_MAX`, 40 bytes. A forward calls one routine with the arguments it takes, as
-  `entry(PICK)` does, and a longer body holds logic of its own. The bound is chosen and not
-  measured, so a short helper under a group comment passes too.
+  `entry(PICK)` does, and a longer body holds logic of its own (`## Chosen numbers`). So a short
+  helper under a group comment passes too.
 
 **Each doc stands in the one position that STYLE.md §5 gives its shape (VI.9).** The Architect
 ruled so on rule 5 of #443. For most shapes that position is where `nim doc` reads the doc. Doc
@@ -2901,6 +2940,8 @@ holds the expression after its head.
   for messages.
 - `not` over a binary expression has a check and no fixer. Nim reads `not a == b` as
   `(not a) == b`, so the right parentheses depend on intent.
+- A finding echoes its condition whole up to `LINE_MAX` runes, and cuts it there. Over the library
+  and the compiler of Nim 2.4.4, 56 of 76 such conditions are no longer than that.
 - Verified by `suites/test_precedence.nim`. The tree holds no finding of either rule.
 
 **A group of parentheses goes only where the parser of the code's own compiler reads the same
@@ -2958,8 +2999,12 @@ operand as one side of a binary operator, as `2'u^(DIMENSIONS)` becomes `2'u^DIM
 answers in `Proofs` prove. Where no answer holds for the source that it reads, it writes nothing
 and asks (`Fix.asked`). The caller gives every source asked to one run of the compiler, holds the
 answers by source, and fixes again each file that asked. An answer never changes once held, so a
-file that asked nothing gives the same result again. The command line asks at most eight times.
+file that asked nothing gives the same result again. The caller asks at most `ASKS_MAX` times.
 
+- That bound is `ROUNDS_MAX` times `ATTEMPTS_MAX`, since the chain runs its rounds again at most so
+  often (`## Wraps`). Each round reads one source in this step, and each ask answers one more of
+  them at least. So a file whose asks are all answered asks nothing past the bound. Verified by
+  `suites/test_chain.nim`: one step of the chain asks.
 - `koch fix` does the same for each pin (`curator/overseer`).
 - A fix of every file each round gives the same outcome (D2 of #548). Verified by
   `suites/test_command.nim`, where a reference loop fixes every file again. On several files,
@@ -3210,7 +3255,7 @@ keeps the width guard on them.
 leaves wide takes the first of these that fits:
 
 1. the layout of its signature, or a split of the outermost call that crosses `LINE_MAX`;
-2. the line breaks that the hand gave, kept;
+2. the line breaks that the hand gave, kept, where each line moves as the indent of the first moves;
 3. a break after an operator;
 4. a doc moved to its own line, one level in;
 5. the shape of a message that ends on its value (`## Content fixes`);
@@ -4663,9 +4708,9 @@ the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`
 `GradeAnti(1)` becomes `GradeAnti.vectorAnti`.
 
 - The body takes its branch of `when` on the type, as `when G is GradeAnti`, and reads another
-  alias through, as `I.low`. It reads through 8 aliases at most (`DEPTH_MAX`), so a cycle of
-  aliases ends. The bound is a choice, and the depth that the library needs is unmeasured.
-  Verified by `suites/test_landmarks.nim`, through two aliases that name each other.
+  alias through, as `I.low`. A walk longer than the count of aliases reads one of them twice, so
+  that count ends a cycle. Verified by `suites/test_landmarks.nim`, through two aliases that name
+  each other, and through 20 aliases in turn.
 - An index is a constant: a literal, a name, or arithmetic of them (`CHARS_INDEX`). So `sample`
   of `pga_benchmark`, whose body converts `rand(-1.0..1.0)`, names no index.
 - An alias that branches on the configuration names no index, as `origin` does. An alias under
@@ -4711,12 +4756,12 @@ a call, `type(…)` included.
   becomes `^toMultivector(|𝐦)` in one run.
 - It is the reverse of `to<Target>` subject first, which leaves a compound argument as a prefix
   call. So neither fixer undoes the other.
-- The fixer takes 8 passes at most (`PASSES_MAX`). Each pass writes the calls whose spans hold no
-  other call, so the inner call goes first. So one call of the fixer leaves the outer call of a
-  nest of 9. The bound is a choice, and the depth of the nests in the library is unmeasured.
-- The chain calls the fixer again in each of its rounds (`ROUNDS_MAX`), so one run of knoller
-  settles a nest of 16. A deeper nest leaves its file as written, and the run names it `unsettled`,
-  since it still changes. Verified by hand on the chain, 2026-11-20, with nests of 8, 9, 16 and 17.
+- `fixNested` writes the calls that nest, for this fixer, for `to<Target>` subject first and for the
+  calls of generation (`nests.nim`). Each pass writes the calls whose spans hold no other call, so
+  the inner call goes first, and its text carries outward.
+- The count of calls bounds the passes, since each pass writes one call at least, and no rewrite
+  makes a new one. So one run settles a nest of any depth. Verified by `suites/test_nests.nim`, with
+  each of the three fixers, at each depth up to 20.
 - A generic call, a command call and a call over lines report, and stay for hand. A move of the
   parentheses would take the argument of a command call from it: `(a + b).toX c`.
 - An `@` before the group moves into the call with it, as `@(a & b).toY` becomes `toY(@(a & b))`.
@@ -4776,7 +4821,7 @@ none.
 - A caller that reads another kind passes the identifiers of each line, less those of its
   comments. Only the name of Playwright reads there, exactly, since `sleep` of TypeScript is the
   helper of a drive.
-- Cost: `knoller --check` alone reports no fixed wait. A repository that wants the rule runs
+- Cost: `knoller --dry-run` alone reports no fixed wait. A repository that wants the rule runs
   knoller through a caller that names its drive code, as `koch` does.
 - Verified by `suites/test_waits.nim`. Verified by `suites/test_chain.nim`: the word of the caller
   reads at any path, and no path reads without it. Verified by `suites/test_command.nim`: a fixed

@@ -17,6 +17,11 @@
 ##   Counts slow what they count, and pages most: 100,000 small copies took 6.2 ms, and 20.8 ms
 ##       counted, in Chromium. So reader that wants times as they are asks for times alone.
 ##   All storage is made at start, for importer that never starts tally to pay none.
+##   Program can open or close what stands here in destructor, while exception flies.
+##     So each such routine holds `enforceNoRaises`, else Nim leaves destructor after it.
+##       Nim works that out by itself for routine with no check, as `leaveFrameOut`.
+##     Cost: Nim leaves after each `try` there too, and `stage` holds one.
+##       So what destructor does after stage is lost, as after any call that can raise.
 
 {.experimental: "strictFuncs".}
 
@@ -34,7 +39,10 @@ const  #  Bound what tally holds.
     ##   That is 17 s of frames at that rate.
   LUT_ROWS_BY_UNIT: array[Unit, int] = [READINGS, 64, 64, 64]
     ## Give readings kept with their rows by default, since frames come far more often.
-  DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
+  DEPTH_MAX = 64
+    ## Bound stages open at once; deeper one counts, and its time stays outside.
+    ##   Recursion passes any bound, so this one is what start can spare: 8 bytes for name of each
+    ##       here, and `LEVEL` cells of 8 bytes for its figures.
   PLACE_FRAME = 0  ## Locate frame among units open, which no other unit takes.
   SPANS_MAX = 9  ## Bound units open at once: one frame, and eight runs, batches and acts.
   BLOCKS_TALLY = 3 + (ord(Unit.high) + 1) * BLOCKS_RING
@@ -46,6 +54,10 @@ const  #  Bound what tally holds.
   PAIRS_CALIBRATED = 1024  ## Count stages opened between two reads, as cost of one is taken.
   ROUNDS_WARM = 4  ## Count rounds before first read, since engine of page runs new code slowly.
   ROUNDS_CALIBRATED = 16  ## Bound rounds read, since stopped clock never shows cost.
+  STEPS_ENOUGH = 8.0
+    ## Count steps of clock that calibration lasts, where `ROUNDS_CALIBRATED` leaves it that long.
+    ##   Read errs by one step at most, so cost of stage then errs by eighth of itself at most.
+    ##   Those rounds can end sooner where step is 1 ms, as in Firefox, and it errs by more there.
   MS_TIE = 0.001  ## Bound two reads of clock that are one, under step of each engine.
   MS_PART_LEAST = 5.0  ## Tell part of long task from this time on, as engine tells scripts.
 
@@ -189,13 +201,13 @@ proc left[S](tally: var Tally[S], stage: S) =
   tally.ms_left = tally.now[Measure.Time]
 
 
-proc enter*[S](tally: var Tally[S], stage: S) =
+proc enter*[S](tally: var Tally[S], stage: S) {.enforceNoRaises.} =
   ## Open stage by hand, where its end stands in other routine; else take `stage`.
   ##   Stages must nest, as those of `stage` do.
   if tally.is_measuring: quietly: tally.entered(stage)
 
 
-proc leave*[S](tally: var Tally[S], stage: S) =
+proc leave*[S](tally: var Tally[S], stage: S) {.enforceNoRaises.} =
   ## Close stage that `enter` opened, and each one left open inside it.
   if tally.is_measuring: quietly: tally.left(stage)
 
@@ -213,7 +225,7 @@ template stage*[S](tally: var Tally[S], name: S, body: untyped): untyped =
   finally: tally.leave(held)
 
 
-func count*[S](tally: var Tally[S], stage: S, calls = 1) =
+func count*[S](tally: var Tally[S], stage: S, calls = 1) {.enforceNoRaises.} =
   ## Add to calls of stage with no read of clock, as for objects walked or picks made.
   ##   It writes its parameter alone, so pure routine that takes tally can call it.
   if tally.is_measuring: tally.totals[ord(stage)*COLUMNS+COLUMN_CALLS] += float(calls)
@@ -351,7 +363,7 @@ when defined(js):
       {.cast(tags: []).}: tally.hearer()
 
 
-proc frame*[S](tally: var Tally[S]) =
+proc frame*[S](tally: var Tally[S]) {.enforceNoRaises.} =
   ## Close last frame and open next one, as first act of each frame.
   if not tally.is_measuring: return
   quietly:
@@ -373,7 +385,9 @@ proc skipFrame*[S](tally: var Tally[S]) =
   tally.frame
 
 
-proc begin*[S](tally: var Tally[S], act: S, ms_from = Inf): Opening {.discardable.} =
+proc begin*[S](
+  tally: var Tally[S], act: S, ms_from = Inf
+): Opening {.discardable, enforceNoRaises.} =
   ## Open act whose result stands later, as load that ends some frames on; else take `act`.
   ##   With `ms_from`, act began at that earlier time, as press of key does before its handler.
   ##   Gives number by which `finish` closes this act, where others of its name overlap it.
@@ -382,19 +396,22 @@ proc begin*[S](tally: var Tally[S], act: S, ms_from = Inf): Opening {.discardabl
   if tally.is_measuring: quietly: result = tally.beginUnit(act.toKey, ms_from)
 
 
-proc finish*[S](tally: var Tally[S], opening: Opening, calls = 1) =
+proc finishUnit[S](tally: var Tally[S], opening: Opening, calls: int) =
+  ## Close unit of that number and keep its reading, where it is open.
+  for index in tally.places(opening):
+    tally.read(is_opening = false)
+    tally.split
+    tally.keep(index, calls)
+
+
+proc finish*[S](tally: var Tally[S], opening: Opening, calls = 1) {.enforceNoRaises.} =
   ## Close unit of that number, once its result stands; one closed already stays so.
-  if not tally.is_measuring: return
-  quietly:
-    for index in tally.places(opening):
-      tally.read(is_opening = false)
-      tally.split
-      tally.keep(index, calls)
+  if tally.is_measuring: quietly: tally.finishUnit(opening, calls)
 
 
-proc finish*[S](tally: var Tally[S], act: S) =
+proc finish*[S](tally: var Tally[S], act: S) {.enforceNoRaises.} =
   ## Close act of that name that `begin` opened last, once its result stands.
-  tally.finish(tally.newest(act.toKey))
+  if tally.is_measuring: quietly: tally.finishUnit(tally.newest(act.toKey), calls = 1)
 
 
 template act*[S](tally: var Tally[S], name: S, body: untyped): untyped =
@@ -409,7 +426,7 @@ template act*[S](tally: var Tally[S], name: S, body: untyped): untyped =
     tally.finish(opening)
 
 
-proc beginNameless*[S](tally: var Tally[S], unit: Unit): Opening =
+proc beginNameless*[S](tally: var Tally[S], unit: Unit): Opening {.enforceNoRaises.} =
   ## Open run or batch, for templates below.
   if tally.is_measuring: quietly: result = tally.beginUnit(unit.toKey)
 
@@ -693,7 +710,7 @@ proc calibrate[S](tally: var Tally[S]): Option[float] =
   for _ in 1..ROUNDS_WARM: tally.runRound
   let
     ms_start = nowMilliseconds()
-    ms_enough = 8.0 * tally.instrument.ms_step.get(0.0)
+    ms_enough = STEPS_ENOUGH * tally.instrument.ms_step.get(0.0)
   var pairs = 0
   for _ in 1..ROUNDS_CALIBRATED:
     tally.runRound
@@ -713,7 +730,7 @@ proc clear[S](tally: var Tally[S]) =
   for cell in 0..<tally.totals.len: tally.totals[cell] = 0.0
 
 
-proc stop*[S](tally: var Tally[S]) =
+proc stop*[S](tally: var Tally[S]) {.enforceNoRaises.} =
   ## Stop to measure, once nobody reads; readings stand until next start.
   if not tally.is_measuring: return
   tally.is_measuring = false
@@ -729,6 +746,8 @@ proc keep*[S](tally: var Tally[S]; unit: Unit; rows: Positive; times: Positive =
   ##     Each one takes 0.2 kB, and 0.2 kB more for each stage.
   ##   `times` counts whole times alone, of 8 bytes each, which `times` and `shares` take.
   ##     They reach as far back as rows at least, since each row has its time.
+  ##   Each call sets both, so one without `times` takes default again.
+  ##   Start takes memory of each window at once, so one that memory cannot hold ends program there.
   ##   Unit that importer never names here keeps `TIMES` times, and rows of 480 frames or of 64
   ##       acts, runs or batches.
   tally.rows[unit] = rows
@@ -738,7 +757,7 @@ proc keep*[S](tally: var Tally[S]; unit: Unit; rows: Positive; times: Positive =
 proc start*[S](
   tally: var Tally[S], ms_limit = Inf, is_counting = true, should_trace = false,
   should_time_processor = false
-) =
+) {.enforceNoRaises.} =
   ## Start to measure, since somebody reads now, and forget each earlier reading.
   ##   Tally that measures already goes on, with its readings and with what it takes.
   ##   Call past `ms_limit` counts as over, and none does by default.

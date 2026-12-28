@@ -13,7 +13,7 @@
 
 import std/[math, strformat, strutils]
 
-import ./forms
+import ./faults
 
 
 const  #  Fix size of sheet, and count of levels.
@@ -22,13 +22,15 @@ const  #  Fix size of sheet, and count of levels.
   LEVELS_MAX* = 256  ## Count levels that cell can take, i.e. every value of `uint8`.
   HALF* = SIDE div 2  ## Count cells from middle of sheet to its edge.
 
-# Validate side of sheet within project scope.
+# Validate side of sheet within range that is safe on every machine.
 #   Implementation allows each even side from 32 up; lace has no room for its start below that.
 #     Its walk is centred, so odd side would leave one row out.
-#   Upper limit is choice of scope: frame costs grow with square of side, and budget is 8.3 ms.
-#   Lift upper limit here alone; `lace.nim` derives its steps from side.
+#   Upper limit comes from `Fault.Copied` of lace: it puts whole grid on stack twice, i.e. 2 bytes
+#       for each cell.
+#     Stack of 8 MB, as Linux gives it, ends at side of 2,048.
+#   Lift it once that fault keeps its copy on heap, and `test_works_ends.nim` with it.
 static:
-  doAssert SIDE in 32..2048, &"Side of sheet should be in range 32..2048; got `{SIDE}`."
+  doAssert SIDE in 32..1024, &"Side of sheet should be in range 32..1024; got `{SIDE}`."
   doAssert SIDE mod 2 == 0, &"Side of sheet should be even; got `{SIDE}`."
 
 
@@ -47,8 +49,8 @@ type  #  Define sheet and its parts.
     place*: float
     code*: string
 
-  Span* = object  ## Define rows that work reached, which are its columns too.
-    first*, last*: int
+  Span* = object  ## Define block of cells by its first and last row and column.
+    row_first*, row_last*, column_first*, column_last*: int
 
   Sheet* = object  ## Define what work draws on, and what page shows.
     levels*: Levels
@@ -57,7 +59,7 @@ type  #  Define sheet and its parts.
     census*: Census
     turn*: float  ## Hold turn of colours so far, in whole turns.
 
-const SPAN_WHOLE* = Span(first: 0, last: SIDE - 1)  ## Span whole sheet.
+const SPAN_WHOLE* = Span(row_last: SIDE - 1, column_last: SIDE - 1)  ## Span whole sheet.
 
 
 
@@ -149,32 +151,43 @@ func turnTo*(palette: var Palette, ramp: Ramp, turn: float) =
 
 #[ Shading ]#
 
-func colourSearched(palette: Palette, level: uint8): uint32 =
-  ## Find colour of level by walk over palette, where index gives it (`Form.Searched`).
+func placeSearched*(level: uint8): int {.noinline.} =
+  ## Find place of level in palette by walk over it, where level is index itself (`Fault.Searched`).
+  ##   Caller counts steps from place that walk gives, so steps go where walk goes.
   for other in 0..<LEVELS_MAX:
-    if other == int(level): return palette[other]
+    if other == int(level): return other
 
 
-func cells*(span: Span): int = (span.last - span.first + 1)^2
-  ## Count cells of span, whose rows are its columns too.
+func cells*(span: Span): int =
+  ## Count cells of span.
+  (span.row_last - span.row_first + 1) * (span.column_last - span.column_first + 1)
 
 
-func shade*(sheet: var Sheet, span: Span, form: Form): int =
+func row*(span: Span, row: int): Span =
+  ## Give one row of span, for stage that reads clock beside each row (`Fault.Clocked`).
+  result.row_first = row
+  result.row_last = row
+  result.column_first = span.column_first
+  result.column_last = span.column_last
+
+
+iterator cellsWalked*(span: Span): int =
+  ## Yield each cell of span, row by row.
+  for row in span.row_first..span.row_last:
+    for cell in row * SIDE + span.column_first .. row * SIDE + span.column_last: yield cell
+
+
+func shade*(sheet: var Sheet, span: Span, faults: Faults): int =
   ## Give each cell of span colour of its level, and count steps: cells, and levels compared.
-  ##   Hot path: runs once for each frame, linear in cells of span, allocates nothing when lean.
-  ##   Forms that plant their fault elsewhere shade as lean form does.
-  case form
-  of Form.Searched:
-    for row in span.first..span.last:
-      for cell in row * SIDE + span.first .. row * SIDE + span.last:
-        sheet.pixels[cell] = colourSearched(sheet.palette, sheet.levels[cell])
-        result += int(sheet.levels[cell]) + 1  # Walk compares each level up to its own.
-  of Form.Lean, Form.Copied, Form.Built, Form.Filled, Form.Called, Form.Overrun, Form.Repeated,
-      Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut, Form.Rebuilt, Form.Blurred,
-      Form.ReadBack:
-    for row in span.first..span.last:
-      for cell in row * SIDE + span.first .. row * SIDE + span.last:
-        sheet.pixels[cell] = sheet.palette[sheet.levels[cell]]
+  ##   Hot path: runs once for each frame, linear in cells of span, allocates nothing.
+  ##   Fault that stands elsewhere leaves this loop lean.
+  if Fault.Searched in faults:
+    for cell in span.cellsWalked:
+      let place = sheet.levels[cell].placeSearched
+      sheet.pixels[cell] = sheet.palette[place]
+      result += place + 1  # Walk compares each level up to its own.
+  else:
+    for cell in span.cellsWalked: sheet.pixels[cell] = sheet.palette[sheet.levels[cell]]
   result += span.cells
 
 

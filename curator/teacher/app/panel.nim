@@ -12,12 +12,12 @@
 ##   Panel draws seldom, writes text and styles of elements that stand already, and reads no size.
 ##     So its own row, `Stage.Report`, stays small, and it never waits for layout inside its code.
 ##   Person who hears page takes bar by name that lists its pieces, and count by its stage.
-##     Sentence of both figures comes once after each pick, since new one twice in second would
-##         never end.
+##     Two sentences, of slowest frame and of both figures, come once after each pick.
+##       Reason: new ones twice in second would never end.
 
 {.experimental: "strictFuncs".}
 
-import std/[jsffi, options]
+import std/[jsffi, options, sequtils]
 
 import pkg/tallier
 
@@ -141,12 +141,11 @@ proc showCurve() =
     LEVELS[i].write(LANGUAGE.percentShown(share))
 
 
-func wait(split: Split): float =
+func wait(split: Split): Option[float] =
   ## Give time of frame that no stage took, and browser neither.
-  ##   Mean of browser comes from some frames alone, so parts can pass their frame; wait is 0 then.
-  result = split.whole - split.browser.get(0)
-  for ms in split.stages: result -= ms
-  result = max(result, 0)
+  ##   None where parts pass their frame, as mean of browser comes from some frames alone.
+  let rest = split.whole - split.browser.get(0) - split.stages.foldl(a + b, 0.0)
+  if rest >= 0: some(rest) else: none(float)
 
 
 proc showBar(bar: Bar, split: Split) =
@@ -168,7 +167,8 @@ proc showBar(bar: Bar, split: Split) =
       parts.add (LUT_NAME_BY_STAGE[stage].words(LANGUAGE), split.stages[stage])
   if split.browser.get(0) > 0:
     parts.add (Message.StageBrowser.words(LANGUAGE), split.browser.get)
-  parts.add (Message.StageWait.words(LANGUAGE), split.wait)
+  let wait = split.wait
+  if wait.isSome: parts.add (Message.StageWait.words(LANGUAGE), wait.get)
   bar.line.setAttribute("aria-label", cstring(LANGUAGE.splitShown(parts, split.whole)))
 
 
@@ -182,7 +182,8 @@ proc showCosts*(costs: Costs) =
   ## Show figures of times: curve, bars and rows.
   let is_first = COSTS_SHOWN.frames == 0
   COSTS_SHOWN = costs
-  if is_first: byId("status").write(LANGUAGE.figuresShown(costs.code, costs.interval))
+  if is_first:
+    byId("status").write(LANGUAGE.figuresShown(costs.slowest.whole, costs.code, costs.interval))
   byId("script").write(LANGUAGE.millisecondsShown(costs.code))
   byId("interval").write(LANGUAGE.millisecondsShown(costs.interval))
   byId("axis").write(LANGUAGE.axisShown(costs.axis))
@@ -197,9 +198,10 @@ proc showCosts*(costs: Costs) =
     ROWS_STAGE[stage].showTimes(costs.mean.stages[stage], costs.longest[stage])
     if costs.longest[stage] > 0: ROWS_STAGE[stage].row.hidden = false
   ROW_BROWSER.row.hidden = costs.mean.browser.isNone
+  let wait = costs.mean.wait
   ROW_WAIT.row.hidden = false
   if costs.mean.browser.isSome: ROW_BROWSER.mean.write(LANGUAGE.numberShown(costs.mean.browser.get))
-  ROW_WAIT.mean.write(LANGUAGE.numberShown(costs.mean.wait))
+  ROW_WAIT.mean.write(if wait.isSome: LANGUAGE.numberShown(wait.get) else: "")
 
 
 proc showCounts*(counts: Counts) =

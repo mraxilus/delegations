@@ -691,8 +691,8 @@ suite "Branch on what build fixes":
         ),
       ]
       nimbles = {"/p/src/a.nim": "/p/p.nimble", "/p/src/b.nim": "/p/p.nimble"}.toTable
-      outcome = outcome(files, [], is_check = false, nimbles = nimbles)
+      outcome = outcome(files, [], is_dry_run = false, nimbles = nimbles)
     check outcome.lines.anyIt(it.startsWith("/p/src/b.nim:" & $(LINES_HEAD + 6) & ": when-static"))
     check outcome.written.anyIt(it[0] == "/p/src/b.nim" and "  when X > 0:" in it[1])
-    let apart = outcome(files[1 .. 1], [], is_check = false, nimbles = nimbles)
+    let apart = outcome(files[1 .. 1], [], is_dry_run = false, nimbles = nimbles)
     check apart.lines.allIt("when-static" notin it)  # constant of module not run stays unread

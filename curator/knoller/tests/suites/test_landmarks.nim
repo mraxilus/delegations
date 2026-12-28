@@ -134,13 +134,24 @@ suite "Article V.8":
 
 
   test "aliases that name each other name no index, and walk through them ends":
-    # Case of review of record: `DEPTH_MAX` held no case, so walk through cycle could run on.
+    # Case of review of record: no test held walk through cycle, which could run on.
     #   `p` and `q` name each other, and `r` alone names index.
     const source = "template p*(t: typedesc[Grade]): Grade = t.q\n  ## P.\n\n" &
       "template q*(t: typedesc[Grade]): Grade = t.p\n  ## Q.\n\n" &
       "template r*(t: typedesc[Grade]): Grade = Grade(2)\n  ## R.\n"
     check landmarksDeclared([source]).mapIt((it.name, it.index, it.aliases)) ==
       @[("Grade", "2", @["r"])]
+
+
+  test "alias reads through every other alias, however many stand between":
+    # Case as found (#1980): walk ended at 8 aliases, so tenth named no index, with no word of it.
+    const depth = 20  #  Set aliases that name one another in turn, past those 8.
+    var source = "template a0*(t: typedesc[Grade]): Grade = Grade(2)\n  ## A.\n"
+    for k in 1..<depth:
+      source.add "\ntemplate a" & $k & "*(t: typedesc[Grade]): Grade = t.a" & $(k - 1) &
+          "\n  ## A.\n"
+    check landmarksDeclared([source]).mapIt((it.index, it.aliases)) ==
+        @[("2", (0..<depth).mapIt("a" & $it))]
 
 
   test "index is constant expression, so body sampling value names no landmark":

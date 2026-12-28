@@ -59,7 +59,7 @@ when compileOption("profiler"):
 import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
-from ../../src/ricysoho/grammar {.all.} import PartsKept, assembleText
+from ../../src/ricysoho/grammar {.all.} import Chart, PartsKept, assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -145,10 +145,18 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     @["si .i mi sa si mi do .i klama .i do .i klama",
         "zo si .i mi sa si mi do .i klama .i do .i klama"],
       # zo zo cu rinka lo nu zo sa cu facki lo sinxa poi clani lidne ri
+    @["la'oui (ui .i mi klama .i ui mi", "la'oui (ui .i mi klama .i unui mi"],
+      # le koivla poi se cenba cu pu jdice lo du'u le sinxa cu zvati lo se sitna
+    @["la'oui ui la'oui", "su la'oui"],  # le krasi be lo nu tcidu cu muvdu secau lo nu jdice
   ]
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
     ##   .i lo cunso nu galfi cu fliba lo nu cipra ri ca so'e roi
+  STARTS_DEEP = ["", "u .i ", "mi klama .i do cadzu .i mi citka .i "]
+    ## lo selci'a poi lidne `TEXT_DEEP`
+    ##   .i le te kancu be le valsi pe ri na jdice lo stuzi be le srera
+  TEXT_DEEP = "to gy o to gy ni'o to to to to to gy zo o .i"
+    ## pa selci'a poi lo nu facki lo fanmo be ro nenri selci'a cu dukse fi `TRIES_MOST`
   TEXTS_JUDGED = [
     ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
     "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
@@ -193,6 +201,8 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   LETTERS_TYPED = "do klama .i mi sutra cadzu .i ti mo "
     ## lo lerfu poi se ciska
     ##   .i zo sutra cu cfari lo lerfu pe zo su
+  LETTERS_BROKEN = "mi cu cu klama .i do le cu mi "
+    ## lo lerfu poi se ciska zi'e poi rinka lo nu le gerna cu to'e curmi pa jufra
   WAITS_TYPED = ["", "lo'u ", "zo lo'u si ", "zoi ", "zo zoi si ", "lu ", "to ", "si ", "sa "]
     ## lo selci'a poi krasi zi'e poi se denpa ja se to'e curmi
   TIMES_READ_MOST = 12
@@ -209,6 +219,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## lo jimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
     ##   .i pa cnino jufra cu jalge pa lerfu
     ##   .i zo si .a lo na'e mulno valsi cu ka'e fendi le jufra
+  WORDS_TYPED_MOST = 20
+    ## lo jimte be lo te kancu be lo genvla poi le gerna cu tcidu ke'a ca lo nu pa lerfu cu se ciska
+    ##   .i ca lo nu le flalu cu se jmina kei le namcu cu mleca li 14
   PARTS_TYPED_LEAST = 5
     ## lo dzijimte be lo te kancu be lo jufra poi le gerna cu tcidu ke'a ca lo nu `LETTERS_TYPED` cu
     ##     se ciska to `Article IX.3` toi
@@ -758,17 +771,25 @@ func isSame(a, b: ReaderLive): bool =
   ##   .i ki'u bo lo stuzi poi lo nu tcidu cu ka'e rapcfa bu'u ke'a cu jalge ji'a lo ni ro spisa cu
   ##       clani
   ##   .i se ki'u bo pa srera stuzi cu se cipra ta'i lo bavla'i nu galfi to `EDITS_PINNED` toi
+  ##   .i `judged` pe lo jgena poi no valsi poi clani se lidne ke'a cu jdice ke'a cu du le stuzi poi
+  ##       ke'a krasi bu'u ke'a
+  ##   .i se ki'u bo le nu karbi cu cipra lo stuzi pe lo valsi poi clani po'o
+  ##   .i ji'a le nu karbi cu cipra lo du'u `judged_most` du le traji be ro `judged` poi na se lidne
   privateAccess(ReaderLive)
   privateAccess(ItemLive)
   if (a.text, a.nif, a.tail, a.start, a.ending) != (b.text, b.nif, b.tail, b.start, b.ending) or
       (a.is_ended, a.stop, a.openers.len) != (b.is_ended, b.stop, b.openers.len) or
       a.items.len != b.items.len:
     return false
+  var most: array[2, int]  # le traji be ro `judged` poi pu se tcidu
   for k in 0 ..< a.items.len:
-    var (one, two) = (a.items[k], b.items[k])
-    (one.start, one.start_reading) = (0, 0)
-    (two.start, two.start_reading) = (0, 0)
-    if one != two: return false
+    var pair = [a.items[k], b.items[k]]
+    for n, item in pair.mpairs:
+      most[n] = max(most[n], item.judged)
+      if item.judged_most != most[n]: return false
+      if item.judged <= item.start: item.judged = 0  # no valsi poi clani cu jdice le jgena
+      (item.start, item.start_reading, item.judged_most) = (0, 0, 0)
+    if pair[0] != pair[1]: return false
   true
 
 
@@ -1011,6 +1032,16 @@ suite "Internal: Live text":
       check live.toNif == fresh.toNif  # `rewind` pe `live.nim`
 
 
+  test "Text too deep to read is refused at the same place, live and whole, whatever stands before":
+    for start in STARTS_DEEP:
+      let
+        text = start & TEXT_DEEP
+        nif = text.nifEnded
+      checkpoint text
+      check " text (nitcu) " in nif  # `Depth`
+      check text.readEnded.toNif == nif  # `initSettling`
+
+
   test "Edit that reaches past its sentence reads as far as its text asks, and leaves same reader":
     for texts in EDITS_PINNED:
       var live = texts[0].readEnded
@@ -1130,21 +1161,24 @@ suite "Internal: Live text":
       check live.countRead <= TIMES_READ_MOST * text.len  # `settled` pe `live.nim`
 
 
-  test "Letter typed in quotation has grammar read its own sentence alone":
+  test "Letter typed in quotation has grammar read its own sentence alone, one that breaks it too":
     privateAccess(ReaderLive)
     privateAccess(ChartsKept)
+    privateAccess(Chart)
     privateAccess(PartsKept)
-    for (start, ending) in QUOTES_TYPED:
-      checkpoint "`" & start & "` `" & ending & "`"
+    for n, (start, ending) in QUOTES_TYPED.cycle(2):
+      let letters = (if n < QUOTES_TYPED.len: LETTERS_TYPED else: LETTERS_BROKEN)
+      checkpoint "`" & start & "` `" & letters & "` `" & ending & "`"
       var
         # no kravla poi le romoi jufra cu vasru ke'a cu ca'o kalri ca lo nu le valsi cu denpa
         text = start & textTyped(COUNTS_TYPED[0]) & " .i mi klama" & ending
         at = text.find(" .i ", text.len div 2) + 4
         live = text.readEnded
       let count = live.charts.parts.parts.len
-      for letter in LETTERS_TYPED:
+      for letter in letters:
         let
           count_before = live.charts.parts.parts.len
+          words_before = live.charts.parts.count_terminals
           change = live.replace(at, at, $letter)
         text.insert($letter, at)
         inc at
@@ -1152,8 +1186,61 @@ suite "Internal: Live text":
           discard live.push(text[change.finish .. ^1])
           discard live.finish
         check live.charts.parts.parts.len - count_before in 0 .. PARTS_TYPED_MOST  # `readKept`
+        check live.charts.parts.count_terminals - words_before in 0 .. WORDS_TYPED_MOST
+          # `buildText` le gerna na raptcidu le drata jufra
+        check live.charts.whole.terminals.len <= WORDS_TYPED_MOST  # `markPart`
       check live.isSame(text.readEnded)  # `replace` pe `live.nim`
       check live.charts.parts.parts.len - count >= PARTS_TYPED_LEAST  # `forgetSets`
+
+
+  test "Letter typed in the last sentence has the reader read that sentence once":
+    # le jufra cu fanmo le selci'a
+    #   .i se ki'u bo lo nu tcidu za'u re'u cu gunka secau lo prali
+    #   .i lo selci'a pe zo tu'e poi ca'o kalri cu du so'i jgena
+    for (start, ending) in QUOTES_TYPED[0 .. 2]:
+      checkpoint "`" & start & "` `" & ending & "`"
+      var
+        text = "mi citka .i " & start & textTyped(COUNTS_TYPED[0]) & ending
+        at = text.find(" .i ", text.len div 2) + 4
+        live = text.readEnded
+      for letter in "do klama ":
+        let
+          count_read = live.countRead
+          change = live.replace(at, at, $letter)
+        text.insert($letter, at)
+        inc at
+        check change.finish == text.len  # `replace` pe `live.nim`
+        check live.countRead - count_read <= text.len  # `replace` pe `live.nim`
+      check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Letter typed right before the last sentence keeps the long quotation that it holds":
+    # ro stuzi cu zvati lo jbini be le romoi valsi bei le bavla'i me zo .i
+    let sentence = "mi citka"
+    for at in sentence.len .. sentence.len + 2:
+      var
+        text = sentence & " .i mi cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
+        live = text.readEnded
+      for letter in " do":
+        let count_read = live.countRead
+        checkpoint "`" & text[0 ..< at] & "` ce'o `" & letter & "`"
+        check live.replace(at, at, $letter).finish == text.len + 1  # `replace` pe `live.nim`
+        text.insert($letter, at)
+        check live.countRead - count_read <= READ_TYPED_MOST  # `#1917`
+      check live.isSame(text.readEnded)  # `replace` pe `live.nim`
+
+
+  test "Edit that joins the last sentence to the one before it reads both once":
+    let
+      ending = "cusku lu " & textTyped(COUNTS_TYPED[0]) & " li'u"
+      joined = "mi citka " & ending
+    var live = readEnded("mi citka .i " & ending)
+    let
+      count_read = live.countRead
+      change = live.replace("mi citka ".len, "mi citka .i ".len, "")
+    check change.finish == joined.len  # `replace` pe `live.nim`
+    check live.countRead - count_read <= joined.len  # `replace` pe `live.nim`
+    check live.isSame(joined.readEnded)  # `replace` pe `live.nim`
 
 
   test "Letter typed after quotation keeps the trees of its sentences":
@@ -1199,7 +1286,7 @@ suite "Internal: Live text":
     check live.countRead - count_read <= READ_TYPED_MOST  # `#1917`
 
 
-  test "Edit that opens a parenthesis stops on its way, and pieces of rest end text":
+  test "Edit that opens a parenthesis stops on its way, and one that takes it back reads all once":
     var live = initReaderLive()
     let text = textTyped(COUNTS_TYPED[^1])
     discard live.push(text)
@@ -1213,11 +1300,12 @@ suite "Internal: Live text":
     discard live.finish
     check live.toNif == ("to " & text).nifEnded  # `replace` pe `live.nim`
     # pa mulno pagbu cu vasru ro le selci'a
-    #   .i se ki'u bo no jufra cu ka'e stali
-    let change_back = live.replace(0, 3, "")
-    check change_back.finish < text.len  # `replace` pe `live.nim`
-    discard live.push(text[change_back.finish .. ^1])
-    discard live.finish
+    #   .i se ki'u bo no jufra cu ka'e stali gi'a jorne
+    let
+      count_read = live.countRead
+      change_back = live.replace(0, 3, "")
+    check change_back.finish == text.len  # `replace` pe `live.nim`
+    check live.countRead - count_read <= text.len  # `replace` pe `live.nim`
     check live.toNif == text.nifEnded  # `replace` pe `live.nim`
 
 

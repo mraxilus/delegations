@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -531,6 +531,12 @@ marks the frame that they go to as soon as they leave. So a node pressed there w
 
 The first half of a compound move, chosen by name, is no change of mind. `undo` takes back the move
 in flight alone. A new size of the window lets that move go on.
+
+`undo` and `reset` are idle while nothing was danced, and live from the moment that the first move
+leaves. An idle one looks dim and does nothing. It carries `aria-disabled` and not `disabled`, by
+which a browser would drop the focus of the reader who just pressed it. Verified by
+`tools/drive/focus.ts`, which presses each one by a real key before a move and after it. A script
+starts the move, and draws the page again while the move leaves.
 
 Verified by `tools/drive/choices.ts`, which `drive` runs over each move from each frame, and each
 control in its middle. Its timers run at once, in their own order. Cost: 19 s of `drive`.
@@ -4888,9 +4894,68 @@ the hand.
   where it parts from the fit before. The law above holds that with one way in five wrong. A film
   that errs one way more often than that could still lead the first round astray, and no law tries
   it.
+- **The pull says how far the way of the sensor bends,** once its lean and its heading are known. A
+  jolt past the range of the chip gives no pull, and then no bend either.
+  Three laws verify it:
+  - "sensor feels how far way of its limb bends, and nobody tells it place or speed";
+  - "bend that sensor felt comes out alike, though third of readings were lost";
+  - "bend is none where chip gave no pull for long, and each stretch reads what is its own".
 - **A limb that hangs upright all the time leaves the heading open.** The fit then gives none.
   Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
   saw nothing".
+
+**A dance that is over is read both ways, and then says more** (`stretches`). Three things change
+against the live form:
+
+- **The pull is smoothed forth and back,** so its mean is not late, and leans the sensor behind no
+  limb. The smoothing goes by the time that passed, so a lost reading shifts nothing.
+- **The drift of the chip comes off.** Weight stays where it is, so what turns it is drift. Least
+  squares find one drift for the stretch, and hold it near nought by what the maker of the chip
+  states.
+- **A limb that rests for three seconds tells its drift whole,** about the upright too, which weight
+  never tells. So a recording starts with a moment of rest. The best rest of a recording serves each
+  stretch of it, since the chip stays the same through a break.
+
+These laws verify it:
+
+- "dance that is over tells drift of chip, and how sensor stood far better than live";
+- "break starts stretch anew, and reading that chip had no number for breaks nothing";
+- "turn that chip had no number for breaks stretch, once that lasts longer than stream spans";
+- "limb that rested once tells drift of each stretch, before break and after it";
+- "limb that turns evenly is no limb at rest, and weight tells so where chip cannot".
+
+In the first law, a sensor that rested first leans 0.6 degrees off on average. The live form leans
+4.5 there.
+
+The forearms of the probe below judged this form too, in halves: one half set its numbers, and the
+other one gave these figures. Each says how many degrees the limb points off. Measured 2026-12-28.
+
+| Way | Drift, degrees a second | Median | 90% within | 99% within |
+| --- | --- | --- | --- | --- |
+| live form | 0.5 | 3.50 | 10.74 | 46.1 |
+| VQF, both ways | 0.5 | 3.07 | 8.52 | 30.4 |
+| `stretches` | 0.5 | 3.21 | 8.63 | 28.9 |
+| live form | 3 | 5.48 | 14.70 | 47.5 |
+| VQF, both ways | 3 | 3.20 | 8.85 | 31.0 |
+| `stretches` | 3 | 3.41 | 9.15 | 29.1 |
+| live form, after a rest | 3 | 5.81 | 16.08 | 49.4 |
+| VQF, both ways, after a rest | 3 | 3.45 | 12.63 | 36.6 |
+| `stretches`, after a rest | 3 | 3.54 | 12.39 | 36.3 |
+
+The last three rows put five seconds of rest before the same dances. They also judge the moments of
+that rest, so they compare with each other alone.
+
+- Rejected: VQF, the best published way (`https://arxiv.org/abs/2203.17024`). It follows a drift
+  that changes, by a Kalman filter each way, and points 0.1 to 0.2 degrees nearer at the median. One
+  drift and one solve do nearly as well here, and err less at their worst.
+- Cost: one drift serves the whole stretch, though a chip that warms drifts on. A drift that changed
+  by some 2 degrees a second over two minutes cost 0.1 degree at the median.
+- Cost: 1.3 µs for each reading, on the processor of a delegate, measured 2026-12-28.
+- Cost: an even turn about the upright reads as rest, where it lasts three seconds at under 9
+  degrees a second. Nothing in the sensor tells one from the other. A limb that truly rests varies
+  less, so it wins where a recording holds both. Half that bound would refuse the rest of every
+  second chip that drifts as its maker says.
+- Unresolved: without a rest, the drift about the upright stays open, so the heading drifts on.
 
 A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
 have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film got each
@@ -4906,6 +4971,359 @@ off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
   in a hundred was more than 38 degrees off.
 - Unresolved: a real sensor. No board has been read, and the noise is that of a data sheet, recalled
   and not verified.
+
+## A band on a limb
+
+**A band is a board on a limb that reads its motion and the loudness of the room** (`boards/`). The
+Architect has four boards of the kind Arduino Nano 33 BLE Sense Rev2 (#2061). The first recording
+takes one on each wrist of the couple, and two phones that film.
+
+**The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
+board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
+`boards` of `tools/build.nim` writes a sketch for each board, which the Arduino IDE opens.
+
+**One program serves two boards** (`band.board` in `boards/band.nim`). Each board has a module with
+its motion chip and its lights, and everything else is one. The Nano serves the first recording. The
+small board makes the band that the Architect wants, of the size of a fitness tracker (#2061).
+
+| Board | Module | Core | Storage | Memory |
+| --- | --- | --- | ---: | ---: |
+| Arduino Nano 33 BLE Sense Rev2 | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
+| Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
+
+Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its chip. Both
+were built on 2026-12-28. No board has run either yet.
+Everything that this section says of time, radio and power on a board is expected, and unmeasured.
+
+- **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
+  Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
+  the board. It raises no pin as a reading is ready.
+- **The pin of a reading stays high until the reading is fetched.** The handler of a pin looks at it
+  only when it runs, so a short pulse can be gone by then. An edge that was missed would stop
+  everything, so the thread waits 20 ms at most. It then throws the late reading away, whose tick
+  nobody knows. The Nano waits so too.
+- **Its chip counts turn in larger steps,** so the board turns its counts into those of a packet.
+  Verified by the law "each count of chip comes out as turn that it means, or as end of range".
+- **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
+  first reading and its span, so the reader needs no rate.
+- **It sleeps after five minutes in which nobody listened,** and two taps wake it. So does a band
+  whose part does not start, since its cell would run flat otherwise. It stays awake while it draws
+  from USB, since a computer could not reach it otherwise. Rejected: a switch, which is one more
+  part and one more hole in the housing.
+- **A trap in the files of its maker:** they number the lights one too high. So the pin that they
+  call blue light feeds the motion chip. The program names each pin as the processor does. Verified
+  by the law "each light stands for its own pin, and none for pin that feeds motion chip".
+- **It charges its cell at 100 mA,** which suits the cell of 350 mAh that the band takes.
+
+**Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
+reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
+never delays a reading.
+
+- It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
+  second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
+  dancers.
+- It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
+  listen to leaves the board. The sound of a film then sets the clock of the band.
+- It keeps 400 packets, which is half a minute. A body between the band and its recorder stops the
+  radio for seconds at a time. Verified by the law "store gives packets in order, and leaves out
+  oldest ones alone where it is full".
+- It sends its last eight packets again once somebody listens anew. A radio whose link breaks loses
+  up to four packets that it took, and never says which. The reader drops what came before. Two laws
+  verify this:
+  - "store sends its last packets again, as many as nothing overwrote, and then goes on";
+  - "packets that band sends again after its link broke count once".
+- It sets the count of packets in the radio back to zero as a link breaks. `ArduinoBLE` 2.1.1 never
+  does, and it waits for ever once that count reaches four. So the program reaches a field that the
+  library keeps to itself. A later library without that field stops the build.
+- It counts loudness as 10 ms older than its interrupt. The driver of the microphone gives the
+  buffer before the last one, by its source.
+- Its light has the colour of its limb. The recorder and the board read it from one table
+  (`capture/bands.nim`). It flickers red where a part of the board does not start.
+
+**One packet is one message of the radio, of 239 bytes at most** (`capture/packets.nim`). It holds
+15 readings, and eight levels of loudness. Each reading goes as its change from the one before, so
+most counts take a byte or two. A limb that whips changes more, and its packet closes with fewer
+readings. Two laws verify this:
+
+- "packet comes back as it was packed, whatever limb does";
+- "each reading comes out once, whole, in order, and within tenth of its millisecond".
+
+**The board and the page put their Protocol Buffers together from one small module**
+(`capture/wires.nim`). The library that sessions use allocates and raises, and does not compile to
+JavaScript. Each form stands twice, in code and in a schema, and a law holds each pair together both
+ways.
+
+- Rejected: a program in the C++ of Arduino. The form of a packet would then stand in two languages.
+- Rejected: MicroPython. Nobody measured whether it keeps 200 readings a second beside a radio.
+- Rejected: raw sound over the radio. It takes 32 kB a second for each band, and holds speech.
+- Cost: `koch check` makes the C++ and never builds it (`tests/suites/test_band.nim`). No runner has
+  the tools of Arduino, or a board.
+
+## A recording of bands
+
+**The recorder keeps each packet as it came, with the moment at which it came**
+(`capture/recordings.nim`). It works nothing out. So a later reader can learn a better way, and read
+an old dance again. The file stands in pieces as the file of a session does, and one module holds
+that form for both (`capture/pieces.nim`).
+
+- Each packet is a piece of its own, so a recorder that dies loses the last one alone. Verified by
+  the law "file that is cut gives every piece that stands whole".
+- Cost: some 20 bytes beside each packet of 200. Four bands and four minutes take about 3 MB.
+  Expected, and unmeasured with bands.
+
+**One page records up to four bands** (`recorder/`). A person connects each band on the card of its
+limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
+dancers, or on the wrists and ankles of the lead (`recorder/places.nim`). The Architect asked for
+wrists and ankles alone (#2061).
+
+- **It is a file that a person opens from disk.** Only Chromium lets a page reach Bluetooth, and a
+  page that claude.ai serves may not. So this page stands in no table of published pages.
+- **A band that goes out of reach is linked again by itself,** and then sends what it kept. Verified
+  by `tools/drive/recorder.ts`, which takes one band of four out of reach for 5 seconds. Its saved
+  file then holds each reading, by `tools/heard.nim`.
+- **Stop waits for each band that still holds a part of the dance,** and the person can save without
+  it. Verified by the same drive.
+- **A band is up to date only once its least wait stands still for a second.** A band that comes
+  back sends what it kept faster than time goes, so each packet waits less than the one before.
+- **Bands that stand in for real ones drive the page** (`recorder/stand_ins.nim`). They gather and
+  keep packets by the code of the board. Only the radio and the chips are made up. No real band has
+  been on the page yet.
+- The page draws a strip only after a packet of its band. Verified by the same drive.
+- Rejected: a program for the desktop. It would need a Bluetooth library for each system.
+- It asks the device to stay awake while it records, and asks again each time a person comes back to
+  the page. The browser takes that right away as soon as the page is hidden.
+- Cost: a recording stays in memory until it is saved. A page that dies loses the dance.
+
+**A reader turns the recording into a session** (`capture/transcripts.nim`). Each band gives two
+sources, its motion and the loudness at it, on the clock of the recorder. A band that woke anew
+counts from zero, so it is a source of its own from there on. Verified by the law "band that woke
+anew is source of its own, and packets that never came are counted".
+
+**The packets that waited least set the clock of a band** (`quickest` in `capture/clocks.nim`). The
+radio only ever adds time, so no arrival comes before the line that the clock follows. Such lines
+are edges of the hull below the arrivals. The longest edge that a crystal can follow gives the
+clock. Two laws verify this:
+
+- "device that was away sends its heap at once, and clock still comes from what waited least";
+- "session gives each reading of board, at its moment, however radio waited".
+
+The heap of the first law is 30 seconds long, before 20 seconds live. The radio of the second waits
+up to 31 ms, and at times 3 seconds. Its clock is within 1.5 ms over one minute, apart from the
+least wait itself.
+
+What this costs, and what it leaves:
+
+- Cost: that least wait stays in the clock, and nothing in the packets tells it. The sound that a
+  film heard too tells how much longer it is for one band than for another (`capture/sounds.nim`).
+- A count at the end of its range is no reading, since the limb was faster than the chip can say.
+- The trust of a reading is what the makers say of offset and noise at rest. `stretches` takes the
+  offset of the turn off, and nothing takes off that of the pull yet.
+
+**A film takes its clock from the sound that the bands heard too** (`capture/sounds.nim`). A phone
+filmed since a moment that nobody knows, by a crystal of its own. Each band keeps how loud each
+hundredth of a second was, and the film holds the whole sound. So the film is measured at each
+thousandth, and all bands are laid on it at once, by the moments at which the sound rises.
+
+- **It finds the start and the rate of the film together.** The crystals of the law part by 7 to
+  10 ms over the song. Verified by the law "four bands set clock of film at both ends, though cloth
+  rubs on each".
+- **One place has to stand clear of the others, or there is no clock.** Loudness names six places
+  where the bands may lie, and the rises say how alike each one is. For another song, the best place
+  is hardly better than the next one. Verified by the law "film that heard other song sets no clock,
+  and nor does silence or nothing".
+- **A song that was played twice fits at two places, so it sets no clock.** That holds where cloth
+  rubbed on the bands in one of the two times, and that time looks less alike. Then the second place
+  stands clear of the rest. Verified by the law "song that fits at two places sets no clock, though
+  cloth rubs on one of them alone".
+- **The clock carries the shortest wait of the radio, and no longer one.** Each band takes a place
+  of its own, which tells how much later it stands than the others. Verified by the law "band whose
+  packets radio held longer is told by how much, and leaves clock alone".
+- **One rate serves all bands, and each has its own place while that rate is sought.** Bands may
+  have heard different parts of the film, since one slept early or woke late. With one place for
+  all, the rate then leaned to make up for the waits. Verified by the law "bands that heard other
+  parts of film are told as well, at one rate for all".
+
+A probe outside the tree cut films out of two songs of 190 seconds, 310 for each row. Four made-up
+bands heard them through an echo and with cloth that rubs on each. The radio held the packets of
+each by up to 8 ms more or less. A film counts as off by its worse end, with the shortest wait taken
+off. Measured 2026-12-28.
+
+| Rubs a second, on each band | Length of the film | Films | Placed | Off on average | Off at most |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | 31 to 60 s | 180 | 168 | 1.3 ms | 3.1 ms |
+| 0 | 90 s and more | 130 | 130 | 1.3 ms | 2.2 ms |
+| 3 | 31 to 60 s | 180 | 167 | 1.5 ms | 3.5 ms |
+| 3 | 90 s and more | 130 | 130 | 1.3 ms | 2.4 ms |
+| 6 | 31 to 60 s | 180 | 116 | 2.0 ms | 7.8 ms |
+| 6 | 90 s and more | 130 | 124 | 1.6 ms | 7.0 ms |
+| 10 | 31 to 60 s | 180 | 22 | 4.1 ms | 9.3 ms |
+| 10 | 90 s and more | 130 | 45 | 2.6 ms | 5.4 ms |
+
+No film of the 1,240 got a wrong place, and no film of the other song got a clock, in 1,240 more. Of
+240 films of a song that was played twice, one got a clock, and it was the right one.
+
+A band can stand further off than the film does. Of the 902 films that were placed, 12 had a band
+over 5 ms off, and one had a band 19 ms off. In a second probe, two of four bands slept early and
+two woke late, in 40 films of 56 seconds. With one place for all bands, 90% of them stood within
+4.1 ms, and with a place for each within 0.5 ms.
+
+- Rejected: a bound on how alike the best place is, which stood here first. A review laid the bands
+  of one song on films of the other. Of 30 films of 15 seconds, 17 got a clock. A song that was
+  played twice got a clock 200 s off in 10 runs of 18.
+- Rejected: loudness itself, less its mean, in place of its rises. It came out 3 to 14 ms off on the
+  same sound, since the echo of a room fades slowly.
+- Rejected: the falls of loudness beside its rises. They placed 8% more films. But a band then stood
+  over 9 ms off in five films of 661, and without them in none of 613.
+- Rejected: each window of a few seconds placed alone, and a line through those places. A window
+  that locks onto a wrong beat leaned that line by up to 47 ms.
+- Cost: a film under half a minute gets no clock, and nor does a session of over six hours.
+- Cost: a match takes a third of a second for three minutes, and 70 s for an hour. Measured
+  2026-12-28.
+- Cost: sound takes 3 ms for each metre, and no distance is taken off.
+- Unresolved: a song that was played twice, where rubs drowned the time that the film saw. The other
+  time then fits alone, and the clock is wrong. A caller that knows when the film began can give the
+  bands about that hour alone.
+- Unresolved: a real band. The echo and the rubs are made up, and no film was heard with one yet.
+
+## One take
+
+**One take holds all bands and films of a dance, on one clock** (`capture/takes.nim`). The recorder
+sets the clock of each band by the packets that the radio held least. Each band still stands late by
+a wait of its own. The film whose place in the sound is clearest tells how much longer each one
+waited, and `taken` takes that off. Verified by the law "films and bands come on one clock,
+though radio held packets of each band another time".
+
+- **Films that know different bands agree through a band that both know.** A film that such a band
+  links comes before a clearer one that nothing links yet. Verified by the law "films that know
+  other bands agree, though one band slept early and one woke anew".
+- **The take says of each band whether the sound told its wait** (`is_tied`). A band that no film
+  could tell stays on the clock of the recorder. Verified by the law "film that heard other song has
+  no clock, and changes nothing for bands and other film".
+- **A film then tells how a band lies on its limb, and the band tells the way of that limb**
+  (`told`). It says how far the way bends too, as the window of all sources takes it. Verified by
+  the law "band tells way of limb and how it bends, though film gets fifth of ways wrong".
+- **The fit runs over a minute, and anew for each ten seconds.** The heading of a band drifts on,
+  and each packet that is lost gives it a new one. Verified by the law "heading that drifts is
+  followed, through packets that are lost and band that woke anew".
+- **A band tells nothing where the film saw too little of its limb.** The ways that agree with the
+  fit within 30 degrees have to cover 3 seconds, and to be a quarter of all. Verified by the law
+  "band tells nothing past what it read, nor off sight that is short, all noise or none".
+- Cost: two films that no band links stand apart by as much as their least waits differ.
+
+A probe outside the tree rehearsed the first recording three times. Four bands on wrists woke before
+it, read captured dances of 150 seconds, and sent them by a radio that breaks off. Two films began
+seconds before, and saw one way in five wrong, each moment for itself. The table gives how far the
+way of a forearm points off. Each figure is the range over 24 fits, of four bands to two films in
+three dances. Measured 2026-12-28.
+
+| Fit of band to film runs over | Median | 90% within |
+| --- | ---: | ---: |
+| 11 s | 2.1 to 3.4 degrees | 3.8 to 7.3 degrees |
+| 20 s | 1.7 to 2.8 degrees | 3.0 to 4.8 degrees |
+| 60 s | 1.0 to 2.2 degrees | 2.0 to 3.9 degrees |
+| 90 s | 0.9 to 2.2 degrees | 1.7 to 3.8 degrees |
+| the whole dance | 1.1 to 4.1 degrees | 2.0 to 9.0 degrees |
+
+So the fit runs over 60 seconds, and 90 seconds gain nothing. All stood 2 to 6 ms late together, and
+bands and films came within 4 ms of each other. The way of a hand bent 1.7 to 3.2 mm off at the
+median. One clock takes 0.6 s, and what a band tells takes 0.06 s for each film.
+
+**A reader of film errs for some moments on end, and the fit still holds.** A second probe took the
+poses that the model of one camera gave for 19 stretches of 13 to 30 seconds, off five measured
+dances. Its input was what a real reader saw in the real films. One forearm of each dancer is mostly
+behind a body, which is the hidden one here. The bands were made up, and stood right but for heading
+and lay.
+
+Each figure is how far a way is off, at the median and with 90% within, in degrees. Measured
+2026-12-28.
+
+| Limb that the film saw | Film alone | Off 3 s | Off 12 s | Off 30 s |
+| --- | ---: | ---: | ---: | ---: |
+| hidden forearms, one reader | 28 and 36 | 18 and 46 | 11 and 26 | 7 and 14 |
+| other limbs of the arms, one reader | 12 and 17 | 8 and 19 | 6 and 12 | 5 and 8 |
+| hidden forearms, with the network of bodies | 21 and 26 | 12 and 30 | 7 and 17 | 5 and 10 |
+| other limbs of the arms, with that network | 10 and 13 | 6 and 13 | 4 and 8 | 4 and 6 |
+
+- Off one second, the fit came out worse than the film itself in 25 to 37 cases of 100. Off
+  12 seconds that was one case at most.
+- As few as 0.36 of the ways of a hidden forearm agree with a right fit over 30 seconds. Ways that
+  are noise alone reach 0.23, off 6 seconds or more. So a quarter is asked, and no more.
+- Rejected: to ask that three in five agree. It came out better on made-up ways that stood wrong for
+  20 seconds on end. On these real ones it would leave the hidden forearm out, where a band gains
+  most. That is 26 of 38 cases with one reader, and 6 of 38 with the network.
+- Unresolved: a reader that takes the left arm for the right one all through a fit. The band then
+  tells a way 46 degrees off at the median, and nothing says so.
+- Unresolved: a real band, and a strap that slides.
+
+**One of the two phones stands still, so its path is known** (`Message.StepFilm`). It then says
+where the phone that moves truly was. A probe outside the tree took ten captured dances of 150
+seconds. The hand that films and the faults of reading are made up. Each figure is how far the path
+of the couple over the floor is off. Measured 2026-12-28.
+
+| How the path is found | Median | 90% within |
+| --- | ---: | ---: |
+| standing feet, and the turn off the room in the picture | 10.7 cm | 20.1 cm |
+| standing feet, and the turn off a motion chip on the phone | 10.4 cm | 20.1 cm |
+| the same, and the pull that this chip feels | 8.5 cm | 15.4 cm |
+| standing feet alone, where the picture shows no room | 16.8 cm | 32.9 cm |
+| a phone that stands still | 2.2 cm | 4.6 cm |
+
+- Rejected for now: a band on the phone that moves, or a page that films and reads the chip of the
+  phone. The turn gains nothing where the picture shows the room, and 6 cm where it does not. The
+  pull gains 2 cm, and with faults of reading twice as large it lost 3 cm.
+- Cost: the still phone of the probe knows its own place and turn exactly. A real one has to find
+  them first, and no figure here holds that fault.
+- Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
+  can tell.
+
+## A camera on a stand
+
+**A phone on a stand finds its own tilt off the dancers that it films** (`capture/tilts.nim`). A
+dancer stands upright on average, and the height of both is known. So the feet say where a dancer
+stands, and hips, shoulders and ears have to rise straight over them. Verified by the law "camera on
+stand finds its tilt off dancers, and its height where nobody measured it".
+
+- **A mark that lies far off counts for little.** A reader puts some marks on the other dancer.
+  Verified by the law "marks that reader put on other dancer count for little".
+- **A miss is measured in metres at the body, at a distance that stays fixed while two tilts are
+  compared.** Else a steeper tilt brings the dancers nearer, makes each miss smaller, and wins.
+  Verified by the law "camera that stands high and far, rolled far, or over dancers finds its tilt".
+- **A picture that cannot tell the tilt gives none.** Each half of the dance has to show enough
+  bodies with their feet. Most of its marks also have to fit the tilt that this half gives alone.
+  Verified by the law "picture that cannot tell tilt gives none: feet alone, few bodies, and one on
+  its head".
+- **`apart` says whether the two halves agree, and not how near the tilt is.** A stand that somebody
+  knocked once shows. An error that both halves share does not. Verified by the law "camera that was
+  knocked during dance says that its halves part".
+
+A probe outside the tree tried 20 standing cameras of five measured dances, whose tilt and place are
+known. A real reader read the marks, off 129 to 301 moments. Each row gives the worse sign of an
+error. Measured 2026-12-28.
+
+| What is known | Tilt off, median | At most | Height off, median | At most |
+| --- | ---: | ---: | ---: | ---: |
+| both heights, and the height of the lens | 0.4 degrees | 0.9 | – | – |
+| the same, with each dancer 2 cm wrong | 0.5 degrees | 1.0 | – | – |
+| the same as the first, with the zoom 10% wrong | 0.6 degrees | 1.0 | – | – |
+| both heights alone | 0.8 degrees | 2.0 | 5 cm | 16 cm |
+
+A second probe drew 1,080 dances before cameras of nine kinds. They stood 0.2 to 5 m high and 3 to
+14 m off. They looked from 20 degrees up to 60 down, and rolled by up to 45. No tilt was over 3.4
+degrees off. With the height of the lens told, it was 0.03 to 0.5 at the median of each kind. One
+fit in nine gave none, and we expect that the picture cut the dancers off there.
+
+- Rejected: the zoom as a further unknown. It came out 8 to 12% wrong off a guess that was 10%
+  wrong, since a longer zoom looks like dancers who stand nearer. A sheet of known size gives it.
+- Rejected: more starts than two. Eight of them, from 10 degrees up to 60 down, found nothing more.
+- Rejected: a miss sized by the tilt itself. A camera 3 m high and 8 m off then came out 50 degrees
+  wrong. One that looks 50 degrees down came out 5 degrees too steep.
+- Cost: the height of the lens came out low on each of the 20 cameras, by 5 cm at the median. A body
+  whose hips and shoulders stand a little higher than ours takes most of that away.
+- Cost: the shares of the body come off the one couple of those five dances, and so do the heights
+  that the probe tells. So the figures flatter them.
+- Cost: a body that leans one way all through leans the tilt with it.
+- Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. Every other stand is
+  drawn.
 
 ## The one pose of all sources
 
@@ -4927,6 +5345,11 @@ nearer to its place".
 - **A sensor puts the tip of its limb off the base, by the length of that limb.** That turns a
   forearm round that the guess has backward. Verified by the law "sensor turns round forearm that
   guess has backward along sight".
+- **A sensor says how its limb jolts, and the guess has no say in that.** The pull that a sensor
+  feels, less weight, is how speed changes. Added up twice over a tenth of a second, it says how far
+  the way of the hand bends (`bend` in `capture/attitudes.nim`). So a moment that the camera saw
+  well holds the moments beside it, where the hand was hidden or misread. Verified by the law "hand
+  keeps to way that sensor on it felt, where guess wanders and no camera sees".
 - **Joined hands stand a palm apart, and never at one place.** The marks of two joined hands stand
   12 cm apart. On two measured couples, the middle half of the holds had them 8 to 14 cm apart. In
   CoMPAS3D it was 14 to 19 cm. Verified by the law "hands that are joined come to palm apart, off
@@ -4947,6 +5370,10 @@ nearer to its place".
   "limb that guess has in body comes out, and one that stands clear stays". Two lines that cross at
   one place part too, square to both, and so do two joined hands. Verified by the law "limbs that
   cross at one place part, and so do joined hands that guess puts at one".
+- **A dancer stands in balance, and no source needs to say so.** The weight stands over the feet, or
+  between them. Each moment asks that alone, so the last moment of a live dance is held as well as
+  each other one. Verified by the law "dancer whose trunk guess has behind feet comes back at each
+  moment, as far as trust lets".
 - **The answer never fits worse than the guess.** Each round takes a line for each bend and solves
   it, and goes there only where the cost falls.
 
@@ -4967,6 +5394,62 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | One camera | 155 mm | 145 mm | 78 mm |
 | One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
 | Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
+
+**The pull that a band feels brings its hand a tenth to a fifth nearer.** A probe outside the
+tree took 600 windows of measured couples, with one moving camera and the network of whole bodies.
+The bands are made up. They lean 1.5 degrees off about each level axis, and 5 about the upright.
+Each figure is how far a hand is off in the middle of a window. Measured 2026-12-28.
+
+| Bands, and what they say | Lead, joined | Lead, free | Follow, joined | Follow, free |
+| --- | ---: | ---: | ---: | ---: |
+| None | 70 mm | 125 mm | 70 mm | 146 mm |
+| Wrists of the lead: ways alone | 56 mm | 86 mm | 68 mm | 147 mm |
+| Wrists of the lead: ways and pull | 48 mm | 71 mm | 67 mm | 146 mm |
+| Wrists of both: ways alone | 56 mm | 87 mm | 55 mm | 99 mm |
+| Wrists of both: ways and pull | 48 mm | 71 mm | 47 mm | 80 mm |
+| Wrists and upper arms of both: ways alone | 48 mm | 67 mm | 47 mm | 74 mm |
+| Wrists and upper arms of both: ways and pull | 42 mm | 56 mm | 42 mm | 60 mm |
+
+- **It holds for a worse pull too.** Where the pull alone leans 5 degrees off, and 20 about the
+  upright, wrists of both still come 6 to 12 mm nearer. A band that is held to 2 mm of its word
+  brings them further off then.
+- **The bend itself comes out 2.8 mm off at the median,** and under 7.5 mm nine times in ten. It is
+  58 mm long at the median. A probe took 48 forearms through dances of CoMPAS3D, with noise, drift,
+  and a scale that is off by a hundredth.
+- Unresolved: a real band. One that slides on its strap jolts where the arm does not.
+
+**Balance keeps a pose that a dancer can stand in, and moves no joint nearer to the truth.** The
+Architect asked for it on 2026-12-28, since a body that leans out of balance would fall. The table
+gives how far the weight stands off the line between the ankles. The windows are the 180 above,
+settled with the solids and no sensor, and each of their moments counts.
+
+| Weight off the feet, half of the time and 95 in 100 | One camera | Two cameras |
+| --- | ---: | ---: |
+| Measured couple | 4.9 and 12.8 cm | 4.7 and 12.4 cm |
+| Settled without balance | 6.3 and 13.4 cm | 5.1 and 12.8 cm |
+| Settled with balance | 4.6 and 10.6 cm | 4.3 and 11.0 cm |
+| Joints off the truth mid-window, without and with | 84.0 and 83.8 mm | 50.5 and 50.5 mm |
+| The same at the last moment | 108.4 and 108.4 mm | 59.5 and 59.6 mm |
+
+Measured 2026-12-28 by a probe outside the tree. The weight of the term is set on these windows, so
+its likeness to the measured couple is a fit, and no finding. The guess of that couple was near
+balance before. So the term matters where a guess leans far, and no table here measures that case.
+
+- **The spread is that of real dancers.** On 70 dances of CoMPAS3D, the weight stands 3.7 cm off the
+  line between the feet for half of the time. It stands under 10.9 cm off it for 95 in 100. A probe
+  outside the tree measured these 633,442 moments on 2026-12-28.
+- Rejected: move the weight back by what its speed gains, as a push of the floor asks. It suits
+  those 70 dances a little better, at 3.2 and 10.1 cm. But a body that falls speeds up just as its
+  lean asks, so it meets that balance at no cost. A dancer whose guess stood 25 cm behind their feet
+  then ended 28 to 33 cm behind them at both ends of a window. Of the 180 windows, the last moment
+  was 0.3 to 0.4 mm worse than with no balance.
+- Rejected: count balance whole at each moment. A dancer leans alike for some moments on end, so
+  that counts one fact many times. The weight then stood 2 and 6 cm off, and the ankles went
+  5 to 6 mm further from the truth.
+- Cost: it knows no hand that holds a dancer up, and no foot that is in the air. It draws a dancer
+  who speeds up a little too upright.
+- Cost: it asks nothing of a dancer at a moment where a foot, or a part that carries weight, has no
+  guess.
 
 **Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
 couple on 2026-12-27, with one camera. The table gives the share of moments with a limb deeper than
@@ -4998,9 +5481,18 @@ was measured 2026-12-27 over both films, and that pose is a guide too.
 
 So a page draws a hand that nothing backs as a guess, and never as something that was seen.
 
-One window of 21 moments takes 18 to 23 ms on the machine of a delegate, in a release build. It
-holds two cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last
-two seconds again for each moment, at ten moments a second.
+One window of 21 moments takes 74 ms at most, and 19 ms on average. That is a release build on the
+machine of a delegate, measured 2026-12-28 over 1,080 windows. Each window holds two cameras, four
+pairs of hands and 128 pairs of limbs. So a live dance can settle its last two seconds again for
+each moment, at ten moments a second.
+
+**Each step of the solver is first divided by what each part weighs along all moments** (`brace`).
+Without that, the same windows took 96 ms at most and 26 on average, and one with four bands that
+feel took 60 on average. The places differ by 0.6 mm on average. One in a hundred differs by over
+1 cm. We expect that a guess with two rests near it explains those. Two laws verify the solver:
+
+- "eased pull is step that takes pull away, where parts hang on nothing but themselves";
+- "solver takes few turns, since all that speaks of part weighs in what eases it".
 
 - Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
   within 1 mm over 540 windows, at up to four times the time.
@@ -5023,10 +5515,16 @@ two seconds again for each moment, at ten moments a second.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: a sight that lies a metre or more off its part draws nothing, even where it is right. So a
   guess has to stand within some half metre of the truth.
-- Cost: the spreads are set by hand, on another couple than the one of the table.
-- Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
-  of the joints. But it moves the joined hands of captured dances by 17 to 25 cm (Limits of the
-  couple model). So no reading goes through it whole, and what that would cost is unmeasured.
+- Cost: the spreads are set by hand, on another couple than the one of the tables. The spread of
+  balance is measured, and its weight is set on the couple of the tables.
+- Rejected for now: ends of the joints. The guess comes from measured couples, so it seldom breaks
+  one, and the ends can gain some 3% at most. Measured 2026-12-28, over 600 windows off one camera:
+  - Of the hands, 1.2% stood in a trunk, 25 cm or more behind the shoulders, or on an elbow that
+    bent past 145 degrees. They hold 1.6% of all that hands are off.
+  - Arms that stand further from each measured arm than 999 in 1,000 measured ones hold 3.3%.
+- Cost: an elbow can bend back here. The couple model holds the ends of the joints. But it moves the
+  joined hands of captured dances by 17 to 25 cm (Limits of the couple model). So no reading goes
+  through it whole.
 
 ## A body on its sights
 
@@ -5835,6 +6333,12 @@ slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `tes
 `test_passages.nim`, `test_field.nim` and `test_pull.nim` add it too. They link nothing of the
 engine.
 
+**`suites/test_callers.nim` builds the window of all sources as an outside program does.** The
+suite `test_poses` imports what that module keeps private, so it cannot see a name that no caller
+has. A message inside a generic routine looks its names up where the caller stands. So it names
+locals alone. Verified by the law "caller who sees exported names alone tells window every source,
+and settles it".
+
 **`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
 two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
 
@@ -5885,13 +6389,19 @@ breaks the build of the suite, and not the build of the library. So a rename in 
 suite.
 
 The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
-sets the count of places, and the default is 9.
+sets the count of places, from 6 to 13, and the default is 9. A static check refuses any other.
 
-Verified by runs of `test_suites`, `test_engine`, `test_read`, `test_plan` and `test_rigid` on
-2026-12-11. At 9 and at 12 places every law passes. At 15 places, three laws fail, since the
-rounding of their trigonometry passes 1e-15. They are `Equation 3.5.1` and the mirror law of
-`suites/test_shoulder.nim`, and the curl of a free hand in `test_plan.nim`. The reader at a knife
-edge jitters each point by a tenth of the tolerance, so it passes at 15 places too.
+`test_suites` ran at each count from 3 to 16 but 4, on 2026-12-28, in a copy of the project. Every
+law that computes passes from 6 to 13. The law of the font faces failed at each count, since it
+reads a folder that the copy lacked.
+
+At 5, an arm that is folded back on itself reads a twist that it has not. At 14, rounding breaks
+`Equation 3.5.1` of `suites/test_shoulder.nim`. `test_places_6.nim` and `test_places_13.nim` run the
+suites of those two laws at each end. `test_places_few.nim` and `test_places_many.nim` hold that the
+build refuses 5 and 14.
+
+The suites that drive the engine ran at 9 and at 12 places alone, on 2026-12-11. The reader at a
+knife edge jitters each point by a tenth of the tolerance, so it follows the count.
 
 A bound with a physical margin stays a bound. Examples are 0.05 m, ten degrees, 1 mm of a measured
 girth and a milliradian of a settled chest. It is a law of its own, and not an equality. A value
@@ -6001,6 +6511,29 @@ recording, and the law of hands above stands the kept answer.
 Both figures come from four cores of a Linux amd64 container with Nim 2.4.0, on 2026-12-12. Each is
 the run of that law alone by name, less the time that its binary takes with no law named. That time
 is 0.2 s for `test_suites.nim` and 0.004 s for `test_rigid.nim`.
+
+## Probes
+
+**`tests/probes.nim` does once what somebody waits for, and `koch check-costs` counts it.** A
+change that makes one of them dearer than `main` fails, unless its commit says what the cost buys.
+The count takes 36 s. Counted 2026-12-28, at gcc 13 and `-d:release`:
+
+| What somebody waits for | Instructions |
+| --- | ---: |
+| the whole map of the Explorer, once a move has landed | 0.4 million |
+| the close drawing, once a move is clicked | 0.1 million |
+| one pose of a couple who hold both hands above | 21 million |
+| two seconds of one arm, off every source | 4 million |
+| five seconds of a band, read forth and back | 9 million |
+| one packet of a band, on the page that records | 8 thousand |
+
+- Cost: the match of a film to its song stays out, since it needs half a minute of sound. So a
+  change that makes it slower is seen by hand alone.
+- Cost: whole plays and maps of the couple stay out as well, since each one takes minutes.
+- Cost: the check counts C, and both pages run in JavaScript. So what is dear in a page alone, as a
+  deep copy, stays unseen.
+- Cost: the window of the probe has four parts, and a couple has 32. The count of a whole one would
+  take over a minute.
 
 ## Figures
 
@@ -6772,7 +7305,10 @@ is inline in each caller and writes each element once. It was read by hand on 20
 (Costs of the Explorer), and no other code here imports it. `atlas.config` maps its name to its
 folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds the path by hand. It
 is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
-2026-12-25. Cost: every build of this project restores a clone of the repository first.
+2026-12-28. Cost: every build of this project restores a clone of the repository first.
+
+- `atlas pin` also moves three packages of `protobuf_serialization` to newer releases. So a later
+  commit of tallier goes into `atlas.lock` by hand, and `atlas rep` restores from it.
 
 **`protobuf_serialization` reads and writes the file of a session.** The rule of data asks for it
 (CONTRIBUTOR.md, Data), and `capture/sessions_schema.nim` alone imports it. Its commit and its six

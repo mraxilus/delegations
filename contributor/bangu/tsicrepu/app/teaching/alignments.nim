@@ -17,20 +17,25 @@ when compileOption("profiler"):
 import std/[algorithm, math, sequtils]
 
 import ../../src/tsicrepu
-from ../../src/tsicrepu/hearing import CHANCE_CLEAR
+from ../../src/tsicrepu/hearing import CHANCE_CLEAR, CHANCE_SAID
 import ./[readings, texts]
 
 
 const  #  Fix bounds of path.
-  CHANCE_LEAST = 1e-4  ## Fix least chance of reading, so no single frame decides alone.
+  CHANCE_LEAST = 1e-4
+    ## Fix least chance of reading, so no single frame decides alone.
+    ##   Its logarithm is -9.2, so one frame costs path that much at most.
   SCORE_CLEAR = float32(ln(CHANCE_CLEAR))  ## Fix least score of sound that listener would write.
-  SCORE_SAID = float32(ln(0.5))  ## Fix least score at which sound was said, whatever stands beside.
+  SCORE_SAID* = float32(ln(CHANCE_SAID))
+    ## Fix least score at which sound was said, whatever stands beside.
   COST_REPEAT = 2.0
     ## Fix weight that going back to word has to overcome (`PROVENANCE.md`, Repeats).
     ##   More loses short words, and at 1 some right reading looked said twice.
   COST_BROKEN = 1.0
     ## Fix further weight where speaker breaks word off, so whole word wins where both fit alike.
-  REACH = 25  ## Bound frames beside sound that its rivals may stand in, i.e. 0.5 s.
+  REACH = 25
+    ## Bound frames beside first and last sound that rivals may stand in, i.e. 0.5 s.
+    ##   No clip that teaches takes more audio there.
   RESTART = uint8.high  ## Name step that comes from later state, where speaker went back.
   SILENCE* = 0  ## Name reading that no sound has.
   MILLISECONDS_FRAME* = 20  ## Fix time of one frame.
@@ -262,6 +267,11 @@ func isQuiet*(scores: Scores, frame: int): bool = scores[frame][SILENCE] >= SCOR
   ## Say whether frame holds silence, whatever sound path puts there.
 
 
+func isSaid*(scores: Scores; place: Slice[int]; reading: int): bool =
+  ## Say whether some frame of place holds this reading, whatever stands beside.
+  place.anyIt(scores[it][reading] >= SCORE_SAID)
+
+
 func score(scores: Scores; span: Slice[int]; reading: int): float =
   ## Give best score of one reading in span, with silence on both sides, or of silence alone.
   var before, during, after = -Inf
@@ -284,7 +294,7 @@ func rival*(scores: Scores; places: openArray[Slice[int]]; sounds: openArray[int
   )..min(
     places[at].b + REACH, if at < places.high: places[at+1].a - 1 else: scores.high)
   result = Rival(reading: SILENCE, weight: 0)
-  if span.anyIt(scores[it][sounds[at]] >= SCORE_SAID): return
+  if scores.isSaid(span, sounds[at]): return
   let own = scores.score(span, sounds[at])
   result.weight = scores.score(span, SILENCE) - own
   for sound in Sound:

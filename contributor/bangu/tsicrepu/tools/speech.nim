@@ -139,7 +139,9 @@ const  #  Fix origins of speech and voices with digest of each file, and package
     ("zm_yunxi", "7243892fb4e560d47014090ddf010f8b8b790f3c6b029ff82b2ac06aa4e27c8b"),
   ]
     ## List voices that course never learns from.
-  ROUNDS = 20  ## Fix files of voices, each with seed of its own.
+  ROUNDS = 20
+    ## Fix files of voices, each with seed of its own.
+    ##   Guess: these are 5,200 sentences, and course of 1,200 steps draws 4,800 clips of them.
   SENTENCES = 260  ## Fix sentences of each file.
   SEED_HELD = 800  ## Fix seed of held sentences.
   SENTENCES_HELD = 240  ## Fix held sentences.

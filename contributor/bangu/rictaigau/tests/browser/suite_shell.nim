@@ -50,6 +50,7 @@ const  # lo stodi pe le cipra
   SENTENCE_LONG = "mi klama le zarci poi barda gi'e melbi"  ## pa jufra poi clani re linji
   LETTERS_GONE = 100  ## le klani be lo lerfu poi pa nu vimcu ne'i pa ju'agri cu vimcu ke'a
   WIDTH_PHONE = cstring("340px")  ## le ni ganra be le se ciska bu'u pa fonxa
+  WIDTH_MENU = cstring("260px")  ## le ni ganra be le liste ne'i pa fonxa poi cmalu traji
   HEIGHT_OPENED = 600.0  ## le ni clani be le pagbu be le se ciska be'o poi le cipra cu tcidu ke'a
   WORDS_OPENED_LEAST = 150
     ## le traji cmalu klani be lo valsi poi le cipra cu tcidu to `IX.3` toi
@@ -57,6 +58,8 @@ const  # lo stodi pe le cipra
   FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
+  PAGE_REPOSITORY = cstring("https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c")
+    ## le judri be le papri poi jarco ro papri pe le sorcu to `#2008` toi
   FRAMES_FACES_IDLE = 120
     ## le traji klani be lo pixra poi le cipra cu denpa lo nu ro tadji be lo lerfu cu klama ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -281,6 +284,14 @@ proc awaited(selector: cstring, value: float) {.async.} =
   for k in 0..<WAIT_MOST:
     if selector.opacity == value: return
     await nextFrame()
+
+
+proc chipsCut(): seq[cstring] {.importjs: "Array.from(" &
+    "document.querySelectorAll('[id=texts] .chip')).filter(function(n) { " &
+    "return n.scrollWidth > n.clientWidth; }).map(function(n) { " &
+    "var s = getComputedStyle(n); return s.display + ' ' + s.textOverflow + ' ' + " &
+    "n.getBoundingClientRect().height.toFixed(1); })".}
+  ## le tarmi .e le ni clani be ro batke poi na banzu le cmene be pa se ciska
 
 
 proc keptAt(at: int, text: cstring): Future[bool] {.async.} =
@@ -600,6 +611,21 @@ proc runSuite() {.async.} =
       $scrolledAt() & "`"
   ended "Text that is picked starts at its top, and scroll bar moves no word"
 
+  # pa clani cmene cu fanmo `…` gi'e na katna pa lerfu
+  #   .i le samtci cu punji `…` ne'i pa `block` po'o
+  #   .i no batke poi du `flex` cu go'i
+  #   .i le cipra na ka'e tcidu `…`
+  #   .i se ki'u bo ri cu tcidu le tarmi poi rinka
+  node("#menu").style.width = WIDTH_MENU
+  discard node("#palette-open").click()
+  let names_cut = chipsCut()
+  expectThat names_cut.len > 0 and
+      names_cut.allIt($it == "block ellipsis " & $"[data-sample]".height),
+      "long name of kept text ends in mark, on one line; got `" & $names_cut & "`"
+  node("#palette-input").keyed("Escape")
+  node("#menu").style.width = cstring""
+  ended "Name of kept text that its button cannot hold ends in mark of a cut"
+
   commanded("new text")
   for word in ["mi klama", " ", "le zarci", " "]: editor.inputted("insertText", cstring(word))
   await settled()
@@ -644,8 +670,14 @@ proc runSuite() {.async.} =
     discard about.querySelector("summary").click()
     expectThat about.querySelectorAll("kbd[data-shortcut]").length.to(int) > 0 and
         about.querySelectorAll(".legend").length.to(int) == 2 and
-        about.querySelectorAll(".credit").length.to(int) == 2 and "#credit-article".isShown,
+        about.querySelectorAll(".credit").length.to(int) == 3 and "#credit-article".isShown,
         "fold shows keys, colours and notices of sources"
+    # le samtci poi cusku le papri cu cusku le cmene pa roi po'o
+    expectThat node(".brand [lang=jbo]").getAttribute("aria-hidden").to(cstring) == "true",
+        "reader of screen hears name of page once"
+    expectThat "#repository a".isShown and
+        "#repository a".node.getAttribute("href").to(cstring) == PAGE_REPOSITORY,
+        "fold links page of repository"
   node("#palette-input").searched("glosses")
   expectThat "#palette-list [role=option] kbd".node.textContent.to(cstring) == "Alt+G",
       "row of command teaches its key"
@@ -690,9 +722,9 @@ proc runSuite() {.async.} =
       await settled()
       let (panel, caret) = (node("#structure").getBoundingClientRect(), caretBottom())
       expectThat panel.left.to(float) >= node("#editor").getBoundingClientRect().right.to(float) and
-          panel.top.to(float) > 0 and panel.bottom.to(float) <= heightShown() + 1, "structure of " &
-          name & " text opens beside text; got `" & $panel.top.to(float) & "` to `" &
-          $panel.bottom.to(float) & "` of `" & $heightShown() & "`"
+          abs(panel.top.to(float)) <= 1.0 and panel.bottom.to(float) <= heightShown() + 1,
+          "structure of " & name & " text opens beside text; got `" & $panel.top.to(float) &
+          "` to `" & $panel.bottom.to(float) & "` of `" & $heightShown() & "`"
       expectThat abs(caret - line_rest) < 1, "line of caret of " & name & " text keeps its place"
       editor.keyedControl("End")
       await settled()

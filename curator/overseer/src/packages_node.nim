@@ -135,7 +135,10 @@ const  #  List packages script may take, marks scanner reads, and what ask of np
     ## List spaces of script outside ASCII in UTF-8, as JavaScript reads `WhiteSpace`.
     ##   They are U+00A0, U+1680, U+2000 to U+200A, U+202F, U+205F, U+3000 and U+FEFF.
   SPACES_LINE = {' ', '\t', '\f', '\v'}  ## List spaces of script in ASCII that end no line.
-  SECONDS_ASK = 60  ## Bound seconds npm waits on registry for one fetch.
+  SECONDS_ASK = 60
+    ## Bound seconds npm waits on registry for one fetch.
+    ##   Audit of largest lock here takes 0.4 to 0.6 s (five runs, 2026-12-27).
+    ##     So this marks registry that does not answer, which npm itself gives 300 s.
   COMMAND_AUDIT* = "npm audit --package-lock-only --include=dev --json --fetch-retries=1 " &
     "--fetch-timeout=" & $(SECONDS_ASK * 1000)
     ## Name command `askAudit` runs in directory of lock, which reads lock alone.

@@ -21,9 +21,8 @@ vectors other than 𝐞ₙ₋₁ and 𝐞ₙ. So a product of two bases has two 
 conformal metric, and one under the rigid metric.
 
 The port of the library to Nimony already holds each cell as an array with a count. Rows S8 and H1
-of the [Nimony Port of pga](https://claude.ai/artifact/KEr1i8zyWLksRFrmfaBnSM) give it. Under
-Nimony, a constant `seq` reaches a plugin in the layout of the compiler. So a plugin reads it only
-through an internal of the compiler.
+of `proposals/99-nimony-port/deviations.md` give it. Under Nimony, a constant `seq` reaches a plugin
+in the layout of the compiler. So a plugin reads it only through an internal of the compiler.
 
 ## Idea
 

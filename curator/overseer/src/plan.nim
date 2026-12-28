@@ -197,6 +197,26 @@ func importersByPath*(
       if path.len > 0: result.addImporter path, importer
 
 
+func importers*(tree: Tree, directory: string): seq[string] =
+  ## Name each other project that imports from folder of project, in order of tree.
+  ##   Importer does so by either way:
+  ##     Relative path of its Nim source (`importersByPath`).
+  ##     Search path of its `nim.cfg` or `<module>.nim.cfg`, which holds that folder below clone.
+  ##   Lock alone would miss importer that reaches package through clone of other package.
+  ##   Cost: project that only plans to import it stays unnamed, since nothing in tree says so.
+  ##   Cost: forms of search path that `searches` misreads or leaves are same here (`imports.nim`).
+  ##     Path behind `@if` counts though build never takes it, so project can stand in list falsely.
+  let directories = tree.directoriesProject
+  var found: seq[string]
+  for folder, names in tree.importersByPath(directories):
+    if directory.isInside(folder): found.add names
+  for e in tree:
+    if not e.path.isConfiguration: continue
+    if e.content.searches.anyIt(("/" & directory & "/") in "/" & it.target & "/"):
+      found.add e.path.split('/').directoryProject
+  directories.filterIt(it != directory and it in found)
+
+
 func isReadBy(directory, path: string): bool =
   ## Decide whether changed path outside each project is code that suites of directory read.
   if directory == DIRECTORY_DRIVER and path in FILES_CHECKER: return true
@@ -500,7 +520,7 @@ proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding
   result.add runDriven(root, tree, targets)
 
 
-proc jobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
+proc runJobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and run `head` of each planned project carrying it, on its own pin.
   ##   Pin is resolved as `runJobsDriven` resolves it, since verb compiles project code.
   ##   Restore failing short-circuits for reason it does there.

@@ -68,6 +68,7 @@ nim r tools/build.nim floors                       # how far a plan carries each
 nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
 nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
+nim r tools/build.nim boards                       # program of the band, as a sketch for Arduino
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -76,6 +77,12 @@ git, and the compiler that this project pins in `dance_ontology.nimble`. The Exp
 profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
 contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
 tools of `package-lock.json` installed by `npm ci`.
+
+The sketch of `boards` opens in the Arduino IDE, which needs the board package "Arduino Mbed OS Nano
+Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. A second sketch is for the
+Seeed XIAO nRF52840 Sense Plus. It needs the package "Seeed nRF52 mbed-enabled Boards" and
+`ArduinoBLE`. `pages` also writes `build/recorder/recorder.html`, which records the bands. Open that
+file in Chrome or Edge, on a computer with Bluetooth.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -88,17 +95,29 @@ URL it already has, listed below.
 The project stands behind each page that it publishes. Each published title is the name of the
 work, then the name of the page. A gallery then sorts the pages of the work together.
 
-The published titles are these:
+The home page links each other page. At the repository root,
+`nim r koch build-home contributor/sincopa/dance_ontology` builds it from this table (`GUIDE.md`,
+How to build home pages).
 
-- the Explorer, `Dance Ontology Explorer`
-- the Reference, `Dance Ontology Reference`
-- the rig viewer, `Dance Ontology Simulation`.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Dance Ontology][home] | home | each way a couple can hold hands, and what a body allows of it |
+| [Dance Ontology Explorer][explorer] | tool | every move from any hold, played by two figures |
+| [Dance Ontology Reference][reference] | reference | each drawing, beside the rule that it keeps |
+| [Dance Ontology Simulation][simulation] | tool | how far each hold turns before an arm stops it |
+| [Turns of the map][turns] | report | each turn and change of height that joins two states |
 
-| built file, under `build/` | published at |
-| --- | --- |
-| app/artifact.html | https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt |
-| design/reference.html | https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe |
-| design/rig.html | https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa |
+Each page but the last is built under `build/`, as `home.html`, `app/artifact.html`,
+`design/reference.html` and `design/rig.html`, in the order of the table. A probe outside the tree
+builds the last one.
+
+A page made from film stands in no file here, and neither does its title or its link.
+
+[home]: https://claude.ai/artifact/6QLu6tK2HhRhLqBkz3s8hm
+[explorer]: https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt
+[reference]: https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe
+[simulation]: https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa
+[turns]: https://claude.ai/artifact/PuXLkS2YRyCDwiLWXwf4Ra
 
 An old link can refuse a publish until the whole of its live page is read back, and a page then
 takes a new link. The change that publishes a page to a new link puts that link in this list.
@@ -136,7 +155,10 @@ capture/                           each source of a dance as a stream or as span
                                    what a camera and a motion sensor must read off a pose,
                                    how a sensor stands in the room, where a body lies on
                                    its sights, the one pose that all sources together say,
-                                   and which hands stay joined
+                                   which hands stay joined, the packets that a band sends,
+                                   and the recording that keeps them
+boards/                            the program of the band that a dancer wears on a limb
+recorder/                          the page that records up to four bands, opened from disk
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
@@ -161,7 +183,8 @@ tests/                             the laws of the couple as points (test_couple
                                    couple as points for what the rulings refuse; test_suites,
                                    which runs every other suite as one binary from suites/:
                                    the laws over every pair of frames, the tape's (test_limb)
-                                   and the workbench's gates (test_marks)
+                                   and the workbench's gates (test_marks);
+                                   probes, which do once what somebody waits for, to be counted
 build/                             every page and script; ignored by git
 ```
 
