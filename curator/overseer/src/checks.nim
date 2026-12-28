@@ -83,6 +83,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   ImportProject = "project import"
     ## Ask that import of other project goes through package lock pins.
   ImportDriver = "driver import"  ## Ask that driver imports no package.
+  TablePages = "pages table"
+    ## Ask that table of project names each published page that its records link (#2008).
+  RowPage = "page row"  ## Ask that row of page gives its title, its state and what it shows.
   JustificationLanguage = "language justification"
     ## Ask that gated language carries justification.
   IndexEntry = "entry index"  ## Ask that index folder holds README and its member folders alone.

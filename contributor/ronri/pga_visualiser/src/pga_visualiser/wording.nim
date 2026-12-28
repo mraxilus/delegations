@@ -1211,6 +1211,13 @@ func fileUnreadMessage*(language: Language, path: string): string =
   of Language.English: "Could not read `" & path & "`."
 
 
+func fileUnwrittenMessage*(language: Language, path: string): string =
+  ## Say that file could not be written whole, and what to look at.
+  ##   Path comes last, since window cuts end of message past `message.MESSAGE_MAX`.
+  case language
+  of Language.English: "Not saved: the disk is full, or it refuses `" & path & "`."
+
+
 func fileForeignMessage*(language: Language, path: string): string =
   ## Refuse file that is no scene file.
   case language

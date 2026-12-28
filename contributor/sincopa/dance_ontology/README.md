@@ -66,6 +66,8 @@ nim r tools/build.nim drive                        # every page read, for koch d
 nim r tools/build.nim verdicts                     # rewrite simulation/verdicts.md
 nim r tools/build.nim floors                       # how far a plan carries each rig sweep above
 nim r tools/build.nim states                       # rewrite couple/states.md
+nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
+nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -86,17 +88,29 @@ URL it already has, listed below.
 The project stands behind each page that it publishes. Each published title is the name of the
 work, then the name of the page. A gallery then sorts the pages of the work together.
 
-The published titles are these:
+The home page links each other page. At the repository root,
+`nim r koch build-home contributor/sincopa/dance_ontology` builds it from this table (`GUIDE.md`,
+How to build home pages).
 
-- the Explorer, `Dance Ontology Explorer`
-- the Reference, `Dance Ontology Reference`
-- the rig viewer, `Dance Ontology Simulation`.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Dance Ontology][home] | home | each way a couple can hold hands, and what a body allows of it |
+| [Dance Ontology Explorer][explorer] | tool | every move from any hold, played by two figures |
+| [Dance Ontology Reference][reference] | reference | each drawing, beside the rule that it keeps |
+| [Dance Ontology Simulation][simulation] | tool | how far each hold turns before an arm stops it |
+| [Turns of the map][turns] | report | each turn and change of height that joins two states |
 
-| built file, under `build/` | published at |
-| --- | --- |
-| app/artifact.html | https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt |
-| design/reference.html | https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe |
-| design/rig.html | https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa |
+Each page but the last is built under `build/`, as `home.html`, `app/artifact.html`,
+`design/reference.html` and `design/rig.html`, in the order of the table. A probe outside the tree
+builds the last one.
+
+A page made from film stands in no file here, and neither does its title or its link.
+
+[home]: https://claude.ai/artifact/6QLu6tK2HhRhLqBkz3s8hm
+[explorer]: https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt
+[reference]: https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe
+[simulation]: https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa
+[turns]: https://claude.ai/artifact/PuXLkS2YRyCDwiLWXwf4Ra
 
 An old link can refuse a publish until the whole of its live page is read back, and a page then
 takes a new link. The change that publishes a page to a new link puts that link in this list.
@@ -125,8 +139,9 @@ app/costs.nim, app/words.nim       what each act on the Explorer costs, and the 
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
-                                   proves that nothing meets; states.md says what it finds of
-                                   each state that they can hold
+                                   proves that nothing meets, and shows where each joint could
+                                   go; states.md says what it finds of each state that they can
+                                   hold
 capture/                           each source of a dance as a stream or as spans, live or recorded,
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
@@ -140,20 +155,24 @@ pages/                             hand-written pages this project stands behind
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
 tools/build.nim                    this project's verbs: pages, assets, types, drive,
                                    fixtures, confirmed, watched, modelled, rig, record,
-                                   verdicts, answers, floors, states, engine, shot, system,
-                                   clean
+                                   verdicts, answers, floors, states, rises, passages,
+                                   engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript;
                                    holds the costs and the focus of the Explorer to real input
 tools/states.nim                   writes couple/states.md
-tests/                             the laws of the couple as points (test_couple), and of the
-                                   map of its states (test_states);
+tools/rises.nim                    writes couple/rises.json and couple/rises.md
+tools/passages.nim                 writes couple/passages.json
+tests/                             the laws of the couple as points (test_couple), of the map of
+                                   its states (test_states), of its changes of height
+                                   (test_rises), of the passages between them (test_passages)
+                                   and of its fields (test_field);
                                    the simulation's (test_rigid, test_read), the engine's
-                                   (test_engine) and the planner's (test_plan); test_said, in
-                                   JavaScript; test_refused, which asks the couple as points
-                                   for what the rulings refuse; test_suites, which runs
-                                   every other suite as one binary from suites/: the laws
-                                   over every pair of frames, the tape's (test_limb) and the
-                                   workbench's gates (test_marks)
+                                   (test_engine) and the planner's (test_plan); test_said and
+                                   test_browser, in JavaScript; test_refused, which asks the
+                                   couple as points for what the rulings refuse; test_suites,
+                                   which runs every other suite as one binary from suites/:
+                                   the laws over every pair of frames, the tape's (test_limb)
+                                   and the workbench's gates (test_marks)
 build/                             every page and script; ignored by git
 ```
 

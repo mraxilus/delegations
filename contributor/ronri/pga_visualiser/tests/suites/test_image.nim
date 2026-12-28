@@ -19,7 +19,7 @@ when not defined(js):
 
       var test_arena = initArena(buffer_arena)
       let path = getTempDir() / "visualiser_suite.png"
-      writePng(test_arena, path, width, height, pixels)
+      check writePng(test_arena, path, width, height, pixels)
       defer: removeFile(path)
       let document = readFile(path)
 
@@ -40,7 +40,7 @@ when not defined(js):
         pixels = newSeq[uint8](width * height * 3)
         test_arena = initArena(buffer_arena)
       let path = getTempDir() / "visualiser_suite_chunks.png"
-      writePng(test_arena, path, width, height, pixels)
+      check writePng(test_arena, path, width, height, pixels)
       defer: removeFile(path)
       let document = readFile(path)
 
@@ -68,10 +68,10 @@ when not defined(js):
       for round, filler in [0'u8, 0xFF'u8]:
         for cell in buffer_arena.mitems: cell = byte(filler)
         var test_arena = initArena(buffer_arena)
-        writePng(test_arena, path, width, height, pixels)
+        check writePng(test_arena, path, width, height, pixels)
         written[round][0] = readFile(path)
         test_arena.reset()
-        writeGif(test_arena, path, width, height, pixels, 2, 8)
+        check writeGif(test_arena, path, width, height, pixels, 2, 8)
         written[round][1] = readFile(path)
       check written[0][0] == written[1][0]
       check written[0][1] == written[1][1]
@@ -88,7 +88,7 @@ when not defined(js):
         frames = newSeq[uint8](3 * width * height * 3)
         test_arena = initArena(buffer_arena)
       let path = getTempDir() / "visualiser_suite.gif"
-      writeGif(test_arena, path, width, height, frames, 3, 8)
+      check writeGif(test_arena, path, width, height, frames, 3, 8)
       defer: removeFile(path)
       let document = readFile(path)
 
@@ -197,7 +197,7 @@ when not defined(js):
 
       var test_arena = initArena(buffer_arena)
       let path = getTempDir() / "visualiser_suite_growth.gif"
-      writeGif(test_arena, path, width, height, frame, 1, 8)
+      check writeGif(test_arena, path, width, height, frame, 1, 8)
       defer: removeFile(path)
       let document = readFile(path)
 
