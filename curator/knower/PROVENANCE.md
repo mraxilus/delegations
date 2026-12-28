@@ -535,6 +535,54 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
   step whose cost grows with the square of the rows shows less here than at a start. A log of 450
   rows took 1 min 54 s to count, and this one 31 s, on 4 busy cores, 2026-12-27.
 
+## Measures of forecasts
+
+**`claims_measures.nim` measures how well delegates forecast, for the page of knower (#2012).** Each
+measure answers one question that the research on superforecasters asks. The header of the module
+lists them. They read the logs alone, so the page needs no other source.
+
+- `gapHeld` is the share held less the mean figure. Superforecasters are off by 1 point, and other
+  forecasters by 4 (Mellers and others, 2015, Table 1).
+- `orderPairs` takes one claim that held and one that missed, of one kind and form. It gives how
+  often the first one carries the higher figure. `orderTrue` gives what the same figures would give
+  if each one were true. Atanasov and Himmelstein (2023) find that this trait marks the best
+  forecasters most, and other papers name less noise.
+- `gainPast` sets the figure against the share that claims of its kind and form held before, in
+  other projects. `lossRounded` rounds figures to fewer levels, as Friedman and others do (draft of
+  2017).
+- Choice: the share held before is drawn to the share of every kind, by 20 claims. On 2026-12-28,
+  weights from 5 to 80 moved the gain of all delegates by 0.24 points at most. Its band held 0 at
+  each weight, so no weight changes the answer.
+- `coverage` and `ratioWidth` read the ranges. A delegate can hold each result with ranges that are
+  too wide, so the page never shows the first without the second.
+- `curveHeld` draws the curve of Dimitriadis, Gneiting and Jordan (2021), which needs no bins.
+- Choice: ranges at 90% alone. Rows before 2026-11-26 state 80%, and at `237ad22e1` 167 such ranges
+  stand beside 2,340 at 90%. One share over both would answer no question.
+- Choice: a pick of the Architect stays out, since it gives a chance to each option.
+- Rejected: a rank of delegates by score. The score of one half of the claims of a delegate hardly
+  tells that of the other half. Their correlation is 0.22, over ten delegates and 150 splits.
+- Rejected: a comparison of `orderPairs` with the figure of superforecasters. Their figures run from
+  0% to 100%, and those here start at 50%.
+
+**The band of each measure resamples whole calls.** The claims of one call share its report, so they
+hold or miss together.
+
+- On 2026-12-28, a simulation drew 400 logs of known truth at each size, three claims to a call. It
+  ran with ties inside a call and without them. At 30 claims, a 90% band held the truth in 82% to
+  84% of the logs. At 100 and at 300, it did so in 85% to 93%. So a band under 100 claims is a
+  little too narrow.
+- Cost: over the logs of `237ad22e1`, all measures of all delegates and weeks take 0.5 s in a
+  release build.
+
+**The delegate marks its own claims, so its share held can read too high.** `marksChecked` counts
+the only check that the log holds (section Blocks of subagents). Of 201 judgements that a delegate
+marked as hits, the resolver refused 7, on two days of November. No later claim has a second mark.
+
+- Verified by `suites/test_claims_measures.nim`, against second methods written apart. By hand on
+  2026-12-28, the suite fails on each of 48 faults put on purpose into the module. A script in
+  Python gives the same five measures for each delegate of 30 claims or more, at `237ad22e1`. They
+  are the gap, the order, the gain, the coverage and the width. Its bands were not compared.
+
 ## Blocks of subagents
 
 **`stop` holds steps for each subagent of a kind at the end of each model turn.** `GUIDE.md`,
