@@ -416,11 +416,51 @@ and Chromium 159.0.8154.112 the half-size one, with no light apart from the sour
 of `pga_visualiser` wrote its storyboard through these three calls, with each frame equal. The run
 under Wine is that of Pictures. **Unverified:** a true Windows machine, and macOS.
 
+## Probes
+
+**`tests/probes.nim` does once what a person waits on glazier for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a picture from each
+form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
+
+- **Each slow case has a probe of its own.** One frame changed in each row, one in a few rows and
+  one not at all. One save takes the place of the old file by a rename, and one by a copy.
+- **The upper rows of the picture pack well, and the lower ones badly.** With bad rows alone, zlib
+  did the same work at levels 6 and 9, so no probe named a slower level. With good rows alone, the
+  picture would fill no chunk of the file.
+- **The program works in a folder of `/tmp`, and names `/tmp` as the folder of temporary files.** A
+  save reads both paths. Before that, the length of `TMPDIR` moved a save by up to 47
+  instructions of 105,793. Since then, two such lengths give the same counts of the program itself.
+  Bytes read inside zlib and the C library moved by 114 over 328 calls, which is inside the band of
+  the check.
+- **Verified by hand, by planted faults, and each one failed the check.** Each probe names one or
+  more of these:
+  - level 7 of zlib in place of 6, and a row that goes to zlib byte by byte;
+  - a row compared byte by byte, an equal frame written whole, and the count of frames written
+    twice;
+  - a flush after each piece of a save, and a copy that goes over the old file in small pieces.
+- Cost: a wait for the disk stays unseen, since a probe counts the work of the program alone.
+- Cost: the picture is 160 by 112. A cost that only a window of full size shows stays unseen.
+- Cost: one count of the file takes 42 s on this container.
+
 ## Dependencies
 
 **Zlib of the system packs and checks each picture and frame** (`-lz`, zlib licence). It is a codec
 that no part here exists to understand, and it stands wherever OpenGL does (Article II.8).
 `tools/build.nim` names its package, `zlib1g-dev`. Its version is whatever the machine has.
+
+**A feature of the nimble file requires tallier, by the address of this repository**, as
+`curator/knoller` does. `tests/probes.nim` alone imports it, for the mark of a probe. So a project
+that requires glazier clones nothing more, and names no second package.
+
+- Origin: `https://github.com/mraxilus/delegations`, in the folder `curator/tallier`, at commit
+  `4ae5eea20d05e59f7a115f4dacf06c230a6d930d`. The licence is the Prosperity Public License 3.0.0,
+  as `tallier.nimble` gives it.
+- Rejected: the name `tallier` with an override in `atlas.config`, as `GUIDE.md` gives it. Atlas
+  reads the requirement of a feature that nobody asked for too, so each importer would need that
+  override (`curator/knoller/PROVENANCE.md`, Stages of one run).
+- Cost: Atlas needs `--feature:probes` at `install` and at `pin`. Without it, `atlas pin` writes a
+  lock that names no commit, which `koch check-files` refuses.
+- Cost: a restore clones this repository, which took 8 s and holds 109 MB.
 
 ## Open questions
 
@@ -439,9 +479,6 @@ that no part here exists to understand, and it stands wherever OpenGL does (Arti
   11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
   each would not. The first program that records its window while a person works in it decides
   this.
-- **What does a frame of a film cost, held by a check?** Today the figures above are measured by
-  hand, so a slower level of zlib passes each suite. A check needs the counts of `tallier`, which is
-  to move to `common` (repository issue 2025).
 - **Can one panel, written once, be drawn on the page and in the window?** Today the style of a
   page and the look of a window are written twice, and a comparison holds them equal. One
   description would remove most of that comparison. It would also replace the page of

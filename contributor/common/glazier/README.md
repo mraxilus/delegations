@@ -109,9 +109,10 @@ Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that 
 ## Build and test
 
 ```sh
-nim r koch check                            # from repository root: every check a pull request runs
-nim r koch test contributor/common/glazier  # this project alone, in C and as a script
-nim r tools/build.nim system                # in this folder: the packages that it needs
+nim r koch check                                   # from repository root: every check
+nim r koch test contributor/common/glazier         # this project alone, in C and as a script
+nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
+nim r tools/build.nim system                       # in this folder: the packages that it needs
 ```
 
 This project publishes no page.
