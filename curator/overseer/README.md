@@ -27,7 +27,7 @@ each font face, and fetches each font face that the store lacks. So a cold store
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Overseer: claims and evidence][claims] ![][home.svg] | reference | koch, and the rules it holds |
+| [Overseer][claims] ![][home.svg] | reference | the rules of this repository and what checks them |
 
 [claims]: https://claude.ai/artifact/FW9fgYJKjdRBFeuSYfRS9T
 [home.svg]: pages/pictures/overseer.svg
