@@ -70,7 +70,10 @@ export terms.Language
 
 type  # lo klesi pe lo cmene .e lo batke
   Caption* {.pure.} = enum  ## pa cmene pe le papri
-    Title  ## le cmene be le papri
+    Title
+      ## le cmene be le papri
+      ##   .i ri cfari le cmene be le selgu'a
+      ##   .i ki'u bo le papri pe le sorcu cu jarco le cmene be ro selgu'a to `#2008` toi
     Menu  ## le batke poi kalri le liste be lo se zukte
     Text  ## le cmene be le stuzi be lo nu ciska
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a
@@ -139,6 +142,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Paragraphs  ## cusku le batke poi muvdu le korbi pa ju'agri
     Keeps  ## cusku le batke poi ralte le se ciska
     About  ## le cmene be ro batke .e ro skari .e ro krasi
+    Repository  ## le selci'a be le linji poi klama le papri pe le sorcu to `#2008` toi
     Copied  ## le selci'a poi cusku lo nu fukpi
     Uncopied  ## le selci'a poi cusku lo nu le samtci cu to'e curmi lo nu fukpi
     Kept  ## le selci'a poi cusku lo nu le samtci cu ralte le se ciska
@@ -213,7 +217,7 @@ const  # ro cmene .e ro batke
     ## le traji barda nu frica fi lo gapru be re dacti pe pa linji to `px` toi
     ##   .i ri mleca le xadba be le ni re linji be lo batke cu darno po'u `38 px`
   CAPTIONS*: array[Caption, array[Language, string]] = [
-    ["Lojban editor", "ciska bau la .lojban."],
+    ["rictaigau: Lojban editor", "rictaigau ciska bau la .lojban."],
     ["Menu", "cuxna"],
     ["Text", "le se ciska"],
     ["Lojban text", "lo jboselci'a"],
@@ -289,6 +293,8 @@ const  # ro cmene .e ro batke
     ["paragraph before or after", "le prula'i .a le bavla'i ju'agri"],
     ["keep this text", "ralte le se ciska"],
     ["Keys, colours and sources", "lo batke .e lo skari .e lo krasi"],
+    ["Delegations, the page of the repository, which its owner alone can open",
+        "la .delegations. noi papri le sorcu gi'e kalri fi le ponse po'o"],
     ["Copied", "se fukpi"],
     ["The browser refused the copy", "le samtci na curmi lo nu fukpi"],
     ["Kept in this browser", "le samtci cu ralte le se ciska"],

@@ -52,7 +52,7 @@ func toScript[I: Category | Group](names: array[I, string]): array[I, cstring] =
 
 
 const  # lo stodi pe le papri
-  NAME_WORKER = "ricyso'o layers"  ## le cmene be le gunka
+  NAME_WORKER = "rictaigau layers"  ## le cmene be le gunka
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
   KEY_LINES = cstring("ricysoho-lines")
     ## le vreji poi le samtci cu ralte ke'a le du'u le se ciska cu cnita le mlana to `lined` toi
