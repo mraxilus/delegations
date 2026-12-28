@@ -5759,8 +5759,8 @@ suite "Hooks":
     check checkAgent(asked & lineSaid(PREDICTION) & wake, "toolu_next", input, KINDS).len == 0
     check checkAgent(asked & read & wake, "toolu_next", input, KINDS).messages ==
       @[refusalCall("builder", "Build it") & "; help: start short background timer, end turn " &
-        "that starts no subagent with block as its last message, then call again when timer wakes " &
-        "next turn"]
+        "that starts no subagent with block as its last message, then call again when timer " &
+        "wakes next turn"]
 
     # Block at end of turn that started other subagent serves no call, and next turn gives way out.
     #   Help named that very turn once, and delegate who followed it was refused again (#2010).
