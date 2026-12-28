@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[hashes, math, options]
 
 import ../pga_visualiser/[interaction, look, mesh, picking, wording]
 import ./[gui, speech]
@@ -34,6 +34,10 @@ type
 
   Edge* {.pure.} = enum  ## Define sides of box that wear border.
     Top, Right, Bottom, Left,
+
+  Told = object  ## Define control under pointer that has words, by its box and those words.
+    x, y, width, height: float
+    words: Hash
 
   Slide* = object  ## Define passage of control between shut and open, over span of every one.
     ##   Page's transitions run over same span and curve.
@@ -327,6 +331,8 @@ var
   # Mutable, since control asks for its words while it is laid out, and they stand over all others.
   TIP_SOUGHT, TIP_SHOWN: array[BYTES_TIP_MOST, char]
     ## Hold words that this frame asks for beside pointer, and those that last one showed.
+  TIP_OVER, TIP_OVER_LAST: Option[Told]  ## Hold what pointer is over, in this frame and last one.
+  IS_TIP_HUSHED = false  ## Tell whether press or key took words away, until pointer leaves.
 
 proc press*(
   id: cstring; x, y, width, height: float; radius = 0.0; is_hand = true; is_stop = true;
@@ -348,10 +354,20 @@ proc press*(
   )
 
 
+func isSame(a, b: Told): bool =
+  ## Tell whether these are one control, whose box can move with its word, as `hide` does.
+  a.words == b.words and a.x < b.x + b.width and b.x < a.x + a.width and
+    a.y < b.y + b.height and b.y < a.y + a.height
+
+
 proc tip*(x, y, width, height: float; text: cstring) =
   ## Ask for words beside pointer where it rests over box; `drawTip` shows last ones asked for.
+  ##   None show after press or key until pointer has left control, as on page (`tooltip.ts`).
   if text[0] == '\0' or
-      not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
+      not gui.isOver(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
+  TIP_OVER = some(Told(x: x, y: y, width: width, height: height, words: hash(text)))
+  if IS_TIP_HUSHED and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get): return
+  if not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
   # Copy words, since caller composes some in storage that ends with its own frame.
   var count = 0
   while count < TIP_SOUGHT.high and text[count] != '\0':
@@ -364,8 +380,17 @@ proc tipShown*(): cstring = cast[cstring](addr TIP_SHOWN[0])
   ## Report words that last frame showed, empty where it showed none, for scripted run.
 
 
+proc hushTip*() = IS_TIP_HUSHED = true
+  ## Take words away from pointer, as press and key do, until it leaves their control.
+
+
 proc drawTip*() =
   ## Show words that this frame asked for, over all else; call once every control is laid out.
+  let is_over_same =
+    TIP_OVER.isSome and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get)
+  if not is_over_same: IS_TIP_HUSHED = false
+  TIP_OVER_LAST = TIP_OVER
+  TIP_OVER = none(Told)
   TIP_SHOWN = TIP_SOUGHT
   TIP_SOUGHT[0] = '\0'
   if TIP_SHOWN[0] == '\0': return

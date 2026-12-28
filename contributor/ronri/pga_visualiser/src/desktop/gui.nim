@@ -386,6 +386,9 @@ proc scrollBy*(moved: cfloat): bool {.importc: "guiScrollBy", sideEffect.}
 proc pressView*() {.importc: "guiPressView", sideEffect.}
   ## Take keyboard from whatever control held it, as mouse's press on 3D view does.
 
+proc isOver*(x, y, width, height: cfloat): bool {.importc: "guiOver", sideEffect.}
+  ## Tell whether pointer is over box, with nothing between them.
+
 proc isRested*(x, y, width, height: cfloat): bool {.importc: "guiRested", sideEffect.}
   ## Tell whether pointer has rested over box for `restSeconds`.
 

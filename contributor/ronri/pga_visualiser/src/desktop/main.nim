@@ -5715,6 +5715,7 @@ proc runInteractive(
           gui.mouseAt(event.button.x, event.button.y)
         of uint32(EventKind.MouseWheel): gui.mouseAt(event.wheel.mouse_x, event.wheel.mouse_y)
         else: discard
+      if event.kind in [uint32(EventKind.KeyDown), uint32(EventKind.MouseButtonDown)]: hushTip()
       if not event.isKeyOfView(gui.isTyping(), gui.isFocused()): gui.processEvent(addr event)
       handleEvent(
         event,

@@ -1684,6 +1684,14 @@ bool guiIsFocusWithin(float top, float bottom) {
 // Hand keyboard to next field drawn, as `/` does to search of objects.
 void guiFocusNext() { ImGui::SetKeyboardFocusHere(0); }
 
+// Tell whether pointer is over box, with nothing between them.
+bool guiOver(float x, float y, float width, float height) {
+  if (guiIsTouched()) return false;
+  const ImRect box(ImVec2(x, y), ImVec2(x + width, y + height));
+  return ImGui::IsMouseHoveringRect(box.Min, box.Max) && ImGui::ItemAdd(box, 0) &&
+    ImGui::IsItemHovered();
+}
+
 // Tell whether pointer has rested over box for as long as words beside it wait.
 //   Finger leaves no pointer to rest, so no words follow its tap, as on page.
 bool guiRested(float x, float y, float width, float height) {
