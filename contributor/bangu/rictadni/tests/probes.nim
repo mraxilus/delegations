@@ -19,7 +19,9 @@ import ../src/rictadni/lists/gismu
 
 const  #  Fix sizes and words that probes read.
   COUNT_THINGS = 200  ## Count things of index; few million instructions read them.
-  COUNT_TAGS_THING = 8  ## Bound tags of thing made here; things take 1 to 8 in turn.
+  COUNT_TAGS_THING = 8
+    ## Bound tags of thing made here, as trial of tag page does (`app/trial.nim`), so both read
+    ##   things of one shape; things take 1 to 8 in turn.
   STRIDE_TAGS = 7  ## Hold step through list of gismu from tag to tag, so things differ.
   THING = "thing/100"  ## Hold thing in middle of index, which verbs of one thing name.
   GISMU = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
@@ -31,7 +33,8 @@ const  #  Fix sizes and words that probes read.
   ENGLISH_BROAD = "than"  ## Hold English word that leads to most meanings of lists, i.e. 107.
   SENTENCE = "Alice was beginning to get very tired of sitting by her sister on the bank. "
     ## Hold sentence that passage and page repeat.
-  COUNT_SENTENCES = 50  ## Count sentences of passage and of page, i.e. about 4 kB.
+  COUNT_SENTENCES = 50
+    ## Count sentences of passage and of page, i.e. about 4 kB; few million instructions read them.
 
 
 func initTextIndex(count: int): string =
