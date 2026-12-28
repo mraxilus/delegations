@@ -239,6 +239,25 @@ suite "Internal: Lines":
         check DESK_FIRST.said("move cup 55", "push cup", name).last.get.act == Act.Push
 
 
+  test "place takes no sign, and note keeps words that hold one":
+    for line in ["move clock minus 45", "move clock negative 45", "move clock plus 45",
+        "move clock pi 45", "move clock -45", "move clock -four five", "draw 12 minus 34",
+        "move clock from 27 minus 45", "minus 45"]:
+      let dialogue = DESK_FIRST.said(line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.PlaceNumber.words)
+    for text in ["set fridge at minus 18", "meet at 3 plus 2", "profit in plus 12"]:
+      let dialogue = DESK_FIRST.said("write " & text)
+      checkpoint text
+      check dialogue.isWanting({Kind.Place}) and dialogue.given.anyIt(it.part.text == text)
+
+    # Dash between words is no sign, and so is "point" before place.
+    check DESK_FIRST.said("move clock - 45").at("clock") == "45"
+    check DESK_FIRST.said("move clock to point 45").at("clock") == "45"
+    check DESK_FIRST.said("draw 12 - 34").state == DESK_FIRST.said("draw 12 34").state
+    check DESK_FIRST.said("write - milk + tea at 33").at("milk") == "33"
+
+
 suite "Internal: Lines of settings":
   test "value names its setting, and wins over name that cannot take it":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
@@ -283,7 +302,29 @@ suite "Internal: Lines of settings":
       ("reach 1,250.5", Setting.Reach, "1250.5"), ("reach -2", Setting.Reach, "1E-13"),
       ("light minus 5", Setting.Light, "15"), ("light plus ten", Setting.Light, "30"),
       ("light +=5", Setting.Light, "25"), ("light two five", Setting.Light, "25"),
-      ("light by 5", Setting.Light, "5"),
+      ("light by 5", Setting.Light, "5"), ("light,25", Setting.Light, "25"),
+
+      # Sign goes with number word as with digits, and spaced dash is sign below zero alone.
+      ("tilt -one", Setting.Tilt, "-1"), ("tilt - one", Setting.Tilt, "-1"),
+      ("tilt -\t2", Setting.Tilt, "-2"), ("tilt to -one point five", Setting.Tilt, "-1.5"),
+      ("tilt +one", Setting.Tilt, "1"), ("tilt −two", Setting.Tilt, "-2"),
+      ("light -five", Setting.Light, "15"), ("light - 25", Setting.Light, "25"),
+      ("light - five", Setting.Light, "5"), ("light + 5", Setting.Light, "25"),
+      ("light twenty-five", Setting.Light, "25"),
+
+      # Step word and sign agree, or line is refused.
+      ("light down by minus 5", Setting.Light, "15"), ("tilt down by minus 1", Setting.Tilt, "-1"),
+      ("tilt down by one point five", Setting.Tilt, "-1.5"), ("tilt up to -1", Setting.Tilt, "-1"),
+      ("tilt up by -1", Setting.Tilt, ""), ("light up by minus 5", Setting.Light, ""),
+      ("light down by plus 5", Setting.Light, ""),
+
+      # Number with point of its own joins no other one, and comma groups thousands alone.
+      ("reach 1 .5", Setting.Reach, ""), ("reach five .5", Setting.Reach, ""),
+      ("reach 5 2.5", Setting.Reach, ""), ("reach 1.5 2", Setting.Reach, ""),
+      ("reach 14 - 16", Setting.Reach, ""), ("reach 0,500", Setting.Reach, ""),
+      ("reach 1.234,567", Setting.Reach, ""), ("reach 1234,567", Setting.Reach, ""),
+      ("reach 12 1,000", Setting.Reach, ""), ("reach 1,000,000", Setting.Reach, "1000000"),
+      ("reach 1,00", Setting.Reach, ""),
       ("light 2,5", Setting.Light, ""), ("tilt 2,5", Setting.Tilt, ""),
       ("tilt minus plus 2", Setting.Tilt, ""), ("tilt 1.2.3", Setting.Tilt, ""),
       ("tilt 1 point 2 point 3", Setting.Tilt, ""), ("tilt 2 minus 1", Setting.Tilt, ""),
@@ -298,6 +339,28 @@ suite "Internal: Lines of settings":
       else: check dialogue.state == initSettings[Setting]() and dialogue.told.isSome
 
 
+  test "name of setting leads no number, though it is word that can":
+    for (line, dial, value) in [("point 12", Dial.Point, "12"), ("point two", Dial.Point, "2"),
+        ("point point 5", Dial.Point, "0.5"), ("point two point five", Dial.Point, "2.5"),
+        ("tone 2 point 0", Dial.Tone, "2"), ("plus 5", Dial.Plus, "5"),
+        ("tone minus two", Dial.Tone, "-2")]:
+      var dialogue = initDialogue[Settings[Dial], Dial](initSettings[Dial]())
+      dialogue.say(line, Medium.Voice)
+      checkpoint line
+      check dialogue.state.values[dial] == value and dialogue.told.isNone
+
+
+  test "step that is no whole count says how far steps go, also where amount is smooth":
+    for (line, scale) in [("reach up by 0.2", Setting.Reach.needs.slots[0].scale),
+        ("reach +=0.7", Setting.Reach.needs.slots[0].scale),
+        ("light up by 3", Setting.Light.needs.slots[0].scale)]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say(line, Medium.Text)
+      checkpoint line
+      check dialogue.state == initSettings[Setting]()
+      check ("steps of " & scale.step.toText & ".") in dialogue.told.get[Language.English]
+
+
   test "word that opens with number is named whole":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("tilt 3d", Medium.Text)
@@ -305,7 +368,8 @@ suite "Internal: Lines of settings":
 
 
   test "number tells which setting takes it, also below zero":
-    for (line, setting) in [("soft 25", some(Setting.Light)), ("soft 2.5", none(Setting))]:
+    for (line, setting) in [("soft 25", some(Setting.Light)), ("soft 2.5", none(Setting)),
+        ("soft more", some(Setting.Light))]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
       dialogue.say(line, Medium.Text)
       checkpoint line

@@ -21,6 +21,13 @@ type  #  Define lamp by its settings.
 
   Lamp* = Settings[Setting]  ## Define state of lamp.
 
+  Dial* {.pure.} = enum  ## Define dials whose name leads number, or whose digits run alone.
+    Point = "point"
+    Plus = "plus"
+    Share = "share"
+    Tone = "tone"
+    Depth = "depth"
+
 
 const LUT_DESCRIBED_BY_SETTING: array[Setting, Described] = [
   Setting.Light: Described(
@@ -63,7 +70,20 @@ func described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
   ## Read row of table.
 
 
+func described*(dial: Dial): Described =
+  ## Give row of dial: two go up to 60, one goes by tenths, one goes below zero, and one is smooth.
+  let (low, high, step) =
+    case dial
+    of Dial.Point, Dial.Plus: (0.0, 60.0, 1.0)
+    of Dial.Share: (0.0, 1.0, 0.1)
+    of Dial.Tone: (-3.0, 3.0, 1.0)
+    of Dial.Depth: (0.0, 5.0, 1.0)
+  Described(shown: [$dial, $dial], helps: [$dial, $dial], kind: Kind.Amount, low: low, high: high,
+      step: step, is_smooth: dial in {Dial.Point, Dial.Depth}, first: "0")
+
+
 static:
+  for dial in Dial: doAssert dial.described.faults.len == 0, "Row of `" & $dial & "` is whole."
   for setting in Setting:
     doAssert setting.described.faults.len == 0,
       "Row of `" & $setting & "` should be whole; got `" & setting.described.faults.join("; ") &

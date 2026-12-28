@@ -96,3 +96,11 @@ suite "Internal: Parts":
       let read = Slot(kind: Kind.Amount, low: low, high: 9).toPart(Span(word: word))
       checkpoint word & " " & $low
       check read.value.get.amount == amount and read.value.get.is_step == is_step
+
+
+  test "amount has text of its own in lojban":
+    for (amount, text) in [
+      ("26", "26"), ("-2.5", "ni'u 2 pi 5"), ("3E18", "18 gei 3"),
+      ("-2.5E-13", "ni'u 13 gei ni'u 2 pi 5")
+    ]:
+      check amount.inLojban == text  # Power stands first (CLL 18.104).

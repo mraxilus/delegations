@@ -377,6 +377,13 @@ suite "Internal: Program without places":
       check not dialogue.isTaken('2', Medium.Keys) and dialogue.state == before
 
 
+    # Digit opens fraction there, or gives half of what goes below zero, so it never runs.
+    var dials = initDialogue[Settings[Dial], Dial](initSettings[Dial]())
+    for dial in Dial:
+      dials.begin(dial, Medium.Keys)
+      check not dials.isTaken('1', Medium.Keys) and dials.state == initSettings[Dial]()
+
+
   test "one button steps long amount, and takes each value of short list":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.begin(Setting.Light, Medium.Button)
