@@ -332,7 +332,8 @@ One more turn of a loop then fails the test, with a line for each count that ros
   more, with equal input. `InstructionsMost` is then the dearest call, and `InstructionsMiddle` the
   middle one. A change that slows one call in ten raises the first, and leaves the second.
 - **The first call stands apart, as `InstructionsFirst`**, since it can fill a table that later
-  calls read. A routine that ran once reads 0 in these three, as `Instructions` holds its one call.
+  calls read. Where a routine ran once, that call stands in all three. Guard then tells its rise
+  once.
 - **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
   program took before. So a block that got larger shows only by the bytes that your code writes.
 - **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its

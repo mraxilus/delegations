@@ -714,6 +714,10 @@ asked for both figures side by side.
 - **The first call stands apart**, since it can do work that no later one repeats. In the dearest
   figure, it would hide each later call that costs less than it does.
 - Each figure is one call that ran. So the lower of two middle calls stands there, and no mean.
+- **A routine that ran once has that call in all three**, since its dearest call is its only one.
+  Guard then tells a rise of it once, as `Instructions`. Rejected: 0, which reads as a call with no
+  work, and as a rise once the routine runs twice. Rejected: `Option`, since `koch check-costs`
+  reads each count as a number, in one loop.
 - They count the instructions of the program alone. A band would hide a small rise, and the work of
   the allocator and of libraries needs one.
 - Rejected: a finding where the dearest call passes the middle one by some factor. Nobody has a
