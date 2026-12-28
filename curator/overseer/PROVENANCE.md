@@ -2000,8 +2000,15 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **The page of the repository takes no list of its own.** It walks `DOMAINS`, then the curator
   projects, and shows each one that has a table. The root `README.md` holds its address, which each
   home page links.
-- **The look is that of the home page of `contributor/ronri/pga_benchmark`,** which the Architect
-  named as the model. The colours and the card come from its `pages/shell.html`.
+- **Each card holds a picture, a name and a reason,** as the Architect asked on 2026-12-28 (#2008).
+  The page of the repository shows the name of the project, since each one is a delegate. A project
+  with no page stands on a line below the cards, with a link to its folder.
+- **A picture keeps its own ground, one colour for each domain.** So one file serves light and dark,
+  and a domain reads by its colour. Rejected: a cut of the whole page, which does not read at that
+  size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
+- **A picture goes into the page as the data of an image, and never as its markup.** It then runs no
+  script, and two pictures never share a name.
+- **A domain is as wide as its cards, up to four.** So domains with one or two cards share a row.
 - **A page ships its font faces whole,** as Article X.8 asks, so it weighs 2.7 MB. A character that
   one of the three Noto faces lacks is refused, with its row. No page here has a script.
 - **`koch check-files` reports a page that a record links and no table names.** The branch that
