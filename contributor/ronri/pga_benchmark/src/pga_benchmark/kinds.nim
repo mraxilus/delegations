@@ -53,8 +53,14 @@ func basesEvenAnti(): Bases {.compileTime.} =
 const  # Size pools and rounds, and name bases and stems of multivector and motor.
   OBJECTS* {.define: "pga_benchmark.objects".} = (when defined(testing): 64 else: 1024)
     ## Count objects per sample pool; small under `-d:testing` so suites stay quick.
+    ##   Two pools and results of 1024 take 384 KiB at rga4d: past first cache of host that timed
+    ##     baselines, and inside second (48 KiB and 2 MiB, by `lscpu`).
+    ##   Suites need 64, whose fewest objects of one sign are 5 (`FLOOR_OBJECTS_IMAGINARY`).
+    ##   Machine build takes 2, least that pool allows.
   ROUNDS* {.define: "pga_benchmark.rounds".} = (when defined(testing): 3 else: 40)
     ## Count timed rounds per measurand; median and minimum over rounds are measurements reported.
+    ##   40 is chosen by hand, and no count was measured against others.
+    ##   Suites need shape of document alone, so 3 serve.
   SIZE_MULTIVECTOR* = sizeof(Multivector)
     ## Count bytes one dense multivector occupies, i.e. 8 × 2^DIMENSIONS.
   BASES_MOTOR* = basesEvenAnti()

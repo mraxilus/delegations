@@ -529,8 +529,9 @@ func hideSelectionMenu*(panel: var Panel) =
 
 func geometry*(session: EditSession): Multivector =
   ## Read what session is staging, as multivector saving it would commit.
-  ##   Copy, never conversion: both hold doubles.
+  ##   Held in range, as scene holds it; see `objects.coefficientsHeld`.
   for b in Basis: result[b] = session.coefficients[b]
+  result = result.coefficientsHeld
 
 
 func stage*(session: var EditSession, geometry: Multivector) =
@@ -1416,6 +1417,19 @@ func commitDistance*(panel: var Panel, camera: var Camera, distance: float) =
   panel.tween_camera.halt()
 
 
+func commitMotor*(panel: var Panel; camera: var Camera; b: Basis; coefficient: float) =
+  ## Take one coefficient view section's grid settled on, and halt standing tween, as page's does.
+  ##   Changed one alone is written into live motor; fields hold doubles, as motor does.
+  ##     Motor about world origin, as every reading is; see `camera.stanceWorld`.
+  ##   Number that names no motion leaves camera where it stood; see `camera.motorRigid`.
+  var typed = camera.stanceWorld.motor.toMultivector
+  typed[b] = coefficient
+  let settled = motorRigid(typed)
+  if settled.isNone: return
+  camera = camera.placedAtMotor(settled.get)
+  panel.tween_camera.halt()
+
+
 func commitFieldOfView*(camera: var Camera, degrees: float) =
   ## Take field of view view section's field settled on, held inside its bounds.
   ##   Through `camera.fieldOfViewHeld`, as page's field is (repository issue 632).
@@ -1437,21 +1451,16 @@ proc layoutView(
   ##     `speed` is in units per second.
   ##   Typed placement halts standing tween, as page's own fields do; see `halt`.
   ##   World furniture toggles live in `layoutChips`, flipped constantly while orbiting.
-  # Changed coefficient alone is written into live motor; fields hold doubles, as motor does.
-  #   Motor about world origin, as every reading is; see `camera.stanceWorld`.
-  let y_grid = writeName(NameViewMotor, column.x, top)
+  # Lay motor out, and take coefficient that reader changed.
+  let
+    motor = camera.stanceWorld.motor.toMultivector
+    y_grid = writeName(NameViewMotor, column.x, top)
   tip(column.x, top, column.width, y_grid - top, words(TipViewMotor))
-  var
-    typed = camera.stanceWorld.motor.toMultivector
-    staged: array[Basis, float]
-  for b in Basis: staged[b] = typed[b]
+  var staged: array[Basis, float]
+  for b in Basis: staged[b] = motor[b]
   let grid = layoutCoefficientGrid(Grid.View, column.x, y_grid, column.width, staged)
   if grid.basis.isSome and (grid.edited.is_dragged or grid.edited.is_settled):
-    typed[grid.basis.get] = staged[grid.basis.get]
-    let settled = motorRigid(typed)
-    if settled.isSome:
-      camera = camera.placedAtMotor(settled.get)
-      panel.tween_camera.halt()
+    panel.commitMotor(camera, grid.basis.get, staged[grid.basis.get])
 
   # Lay readings and fields out in two lines of two.
   let

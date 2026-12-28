@@ -30,11 +30,18 @@ import ./report
 
 
 const  # Fix passes, seed, sizes, rounds and alignment of pools timed.
-  PASSES = 7  ## Count alternating passes per pair; median of passes is figure.
+  PASSES = 7
+    ## Count alternating passes per pair; median of passes is figure.
+    ##   Odd, so median is one pass that ran. With three slowed, it is still one that was not.
+    ##   Takes in `baseline/unitized.json` ran so, and other count needs both again.
   SEED = 0  ## Fix seed of pools, so every run times same operands.
   SIZES = [1024, 1_048_576]  ## Count objects per pool: cache-resident, then streamed from memory.
   ROUNDS_FEWEST = 5
     ## Count rounds of largest pool; smaller pools take more, to time similar spans.
+    ##   Chosen by hand: each round of million objects takes long enough to time by itself.
+  SHARE_SMALL = 128
+    ## Divide rounds of smaller pool by this, as it would else take as many objects as larger one.
+    ##   Smaller pool sits in cache, so 40 rounds of it settle median. Chosen by hand.
   ALIGNMENT = 64  ## Count bytes of cache line each pool starts on.
 
 
@@ -348,7 +355,7 @@ proc main(): int =
     sink = 0.0
     sizes = newJObject()
   for count in SIZES:
-    let rounds = max(ROUNDS_FEWEST, ROUNDS_FEWEST * SIZES[^1] div (count * 128))
+    let rounds = max(ROUNDS_FEWEST, ROUNDS_FEWEST * SIZES[^1] div (count * SHARE_SMALL))
     sizes[$count] = take(count, rounds, PASSES, sink)
   echo &"sink {sink:.6f}"
   var taken = takenNow()

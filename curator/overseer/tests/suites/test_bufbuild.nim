@@ -31,12 +31,12 @@ suite "Bufbuild":
     defer: removeDir(store)
     createDir(pathBufbuild(store).parentDir)
     writeFile(pathBufbuild(store), "")
-    check bufbuildIn(store) == some(pathBufbuild(store))
+    check serveBufbuild(store) == some(pathBufbuild(store))
     check getFileSize(pathBufbuild(store)) == 0  # empty file stands, so no fetch ran
 
 
   test "pinned binary reports its version":
-    let path = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD)))
+    let path = serveBufbuild(rootBufbuild(getEnv(KEY_BUFBUILD)))
     check path.isSome
     let (output, code) = execCmdEx(quoteShellCommand([path.get, "--version"]))
     check code == 0 and output.strip == VERSION_BUFBUILD

@@ -51,7 +51,6 @@ const  #  Spell what query of lag takes, and how its line shows commit.
     ## Locate this repository, as lock names package that one of its folders holds.
   KEY_FOLDER = "subdir="  ## Spell key of query naming folder of repository that package stands in.
   MAGIC_EXCLUDE = ":(exclude)"  ## Spell magic of git pathspec leaving path out of what others name.
-  WIDTH_COMMIT = 9  ## Count characters of commit that line shows, as records of this repository do.
 
 
 type  #  Define item of lock, and how far base moved past it.
@@ -155,8 +154,7 @@ func noticesLag*(lags: openArray[Lag], base: string): seq[string] =
   for lag in lags:
     let
       item = lag.locked
-      head = "  " & item.lock & ": `" & item.name & "` at `" &
-        item.commit[0 ..< min(WIDTH_COMMIT, item.commit.len)] & "`"
+      head = "  " & item.lock & ": `" & item.name & "` at `" & item.commit.shorten & "`"
     if not lag.is_held:
       let at =
         if lag.gone.isSome: " at `" & lag.gone.get & "`" else: ", at commit git cannot name"
