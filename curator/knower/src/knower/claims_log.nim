@@ -1289,11 +1289,14 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
   if text.len > 0: writeLines(root / result.path, text)
 
 
-func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
-  ## Read each judgement that delegate marked as hit or miss, once, as map of forms reads it.
-  ##   Form is its cell, else its words, for row written before column of form (`formWords`).
-  ##   First mark of each claim counts, as backtest on #1515 read it.
-  ##     Identity reads UUID of delegate, so row of bare UUID and row of TypeID name one delegate.
+func identity*(claim: Claim): string =
+  ## Name claim by UUID of its delegate, its call and its place in block, whoever marked it.
+  ##   So row of bare UUID and row of TypeID name one delegate.
+  [$claim.delegate.uuid, claim.call, $claim.position].join($MARK_KEY)
+
+
+iterator judged*(claims: openArray[Claim]): lent Claim =
+  ## Walk over first mark of each judgement that delegate marked as hit or miss (`identity`).
   ##   Number, pick, mark of resolver, `NaN` and figure at or outside 0 and 1 give none.
   ##     Bound takes no baseline score either (`scoreBaseline`), and its log odds are infinite.
   var seen: HashSet[string]
@@ -1302,19 +1305,28 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
         claim.state notin {State.Hit, State.Miss} or
         not (claim.confidence > 0 and claim.confidence < 1):  # `NaN` fails both.
       continue
-    let identity = [$claim.delegate.uuid, claim.call, $claim.position].join($MARK_KEY)
-    if identity in seen: continue
-    seen.incl identity
-    result.add JudgementScored(
-      date: claim.date,
-      order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
-      position: claim.position,
-      kind: claim.kind,
-      form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
-      confidence: claim.confidence,
-      is_hit: claim.state == State.Hit,
-      confidence_mapped: claim.confidence_mapped,
-    )
+    if not seen.containsOrIncl(claim.identity): yield claim
+
+
+func toJudgementScored*(claim: Claim): JudgementScored =
+  ## Read judgement of claim, as map of forms reads it.
+  ##   Form is its cell, else its words, for row written before column of form (`formWords`).
+  JudgementScored(
+    date: claim.date,
+    order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
+    position: claim.position,
+    kind: claim.kind,
+    form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
+    confidence: claim.confidence,
+    is_hit: claim.state == State.Hit,
+    confidence_mapped: claim.confidence_mapped,
+  )
+
+
+func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
+  ## Read each judgement that delegate marked as hit or miss, once (`judged`).
+  ##   First mark of each claim counts, as backtest on #1515 read it.
+  for claim in claims.judged: result.add claim.toJudgementScored
 
 
 func isJudgement(claim: Claim): bool =
