@@ -2999,6 +2999,13 @@ several lines, behind a `when` guard, or with a quoted path counts. A comment, a
 such a statement, and a line inside a long string import nothing. So a project that adds an import
 is selected from then on, with no list to keep.
 
+- **`koch list-importers` names each project that imports one, by that map and by the search paths
+  of each `nim.cfg`** (#2000). Each of them has a say in a change that it can see (`GUIDE.md`, How
+  to change a project that others import). By the locks alone, `curator/tallier` had 4 importers on
+  2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
+  the curator projects import it by path. Verified by `suites/test_plan.nim`.
+- Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
+  says so. The shared issue names it.
 - Measured on 2026-11-16 by `importersByPath` over the tree at `17f439c14`: `curator/audit`
   imports `src` of knoller, and no other project imports another one by its path. The check of
   paths of section Imports holds that, since only the checker may.

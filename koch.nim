@@ -156,6 +156,7 @@ Verbs:
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
   build-home     home page of project from table of its README, or page of repository; print path
+  list-importers projects that import project, one per line; exit 1 where tree holds no such one
   list-packages  OS packages koch and projects need, one per line
   list-projects  projects to compile, as JSON for CI matrix
   stamp          print rules stamp; --write sets every Rules row to it
@@ -991,6 +992,16 @@ proc run(options: Options): int =
     if found.len == 0:
       echo built.path
       return 0
+  of "list-importers":
+    # Name whom change of project asks, so that nobody keeps list by hand (#2000).
+    options.takeOnly({Root}, has_project = true)
+    let
+      tree = options.root.readTree
+      directory = options.project.strip(chars = {'/'})
+    if directory notin tree.directoriesProject:
+      return options.command.refused("verb takes one project of tree; got `" & directory & "`")
+    for importer in tree.importers(directory): echo importer
+    return 0
   of "list-packages":
     # Named project answers for that project, which is what runner asks per matrix job.
     #   Named none answers for machine: koch's own packages and every project's, unscoped.

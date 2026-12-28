@@ -197,6 +197,24 @@ func importersByPath*(
       if path.len > 0: result.addImporter path, importer
 
 
+func importers*(tree: Tree, directory: string): seq[string] =
+  ## Name each other project that imports from folder of project, in order of tree.
+  ##   Importer does so by either way:
+  ##     Relative path of its Nim source (`importersByPath`).
+  ##     Search path of its `nim.cfg`, which ends in that folder inside clone of Atlas.
+  ##   Lock alone would miss importer that reaches package through clone of other package.
+  ##   Cost: project that only plans to import it stays unnamed, since nothing in tree says so.
+  let directories = tree.directoriesProject
+  var found: seq[string]
+  for folder, names in tree.importersByPath(directories):
+    if directory.isInside(folder): found.add names
+  for e in tree:
+    if not e.path.endsWith("/nim.cfg"): continue
+    if e.content.searches.anyIt(("/" & directory & "/") in "/" & it.target & "/"):
+      found.add e.path.split('/').directoryProject
+  directories.filterIt(it != directory and it in found)
+
+
 func isReadBy(directory, path: string): bool =
   ## Decide whether changed path outside each project is code that suites of directory read.
   if directory == DIRECTORY_DRIVER and path in FILES_CHECKER: return true

@@ -486,11 +486,10 @@ merged with `main`, as the runner does.
 
 ## Checks reference
 
-`koch.nim` at the root is the entry point of every check. Run it as `nim r koch <verb>`, or
-build `./koch` with `nim c koch`. `./koch` alone lists each verb and option. Every check is a module
-under `curator/overseer/src/`, tested under `curator/overseer/tests/`. Koch holds the dispatch
-alone. No check exempts an article of the constitution, so each edit of an article re-stamps
-every record (duty 1).
+`koch.nim` at the root is the entry point of every check, and holds the dispatch alone. Run it as
+`nim r koch <verb>`. With no verb, it lists each verb and option. Every check is a module under
+`curator/overseer/src/`, tested under `curator/overseer/tests/`. No check exempts an article of the
+constitution, so each edit of an article re-stamps every record (duty 1).
 
 | Verb | Reads | Does |
 |------|-------|------|
@@ -518,7 +517,8 @@ every record (duty 1).
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
 | `fetch-deps` | changed projects' `atlas.lock` | checkouts made and matching the lock |
 | `fetch-assets` | files named, against the store | fetches and checks each, prints its path |
-| `build-home` | table of pages of one project, or of all | writes the home page |
+| `build-home` | tables of pages | writes one home page |
+| `list-importers` | imports and search paths | names each project that imports one |
 | `list-packages` | koch, and projects with a `system` verb | prints OS packages to install |
 | `list-projects` | changed paths, pins | projects whose code changed, as JSON for the matrix |
 | `stamp` | charter, except its process | prints the stamp; `--write` sets every `Rules` row to it |
