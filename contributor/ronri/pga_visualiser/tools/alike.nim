@@ -514,7 +514,20 @@ click | edit | 0
 rest | 30
 travel | 3
 state | edit-choice
-click | ✕ | 0
+move | 100 625
+press | left
+lift | left
+key | Escape
+key | Escape
+rest | 30
+travel | 1
+state | tab-after-escape
+over | edit | 0
+press | left
+move | 1200 120
+lift | left
+travel | 1
+state | tab-after-slide
 click | ground | 0
 rest | 60
 click | ground | 0
@@ -665,6 +678,8 @@ move | 250 520
 state | cell-returned
 move | 500 520
 lift | left
+travel | 1
+state | tab-after-drag
 key | Escape
 move | 250 520
 press | left
