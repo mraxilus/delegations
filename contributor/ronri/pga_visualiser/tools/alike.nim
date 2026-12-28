@@ -330,13 +330,17 @@ alone | display wait + browser
 alone | events + held keys
 alone | hi-dpi
 alone | js heap
+alone | page
 alone | page ·
 alone | page · browser
+alone | program
 alone | program ·
 alone | program · wait
 alone | style + layout + paint
 alone | vsync
 alone | wait
+alone | · browser
+alone | · wait
 alone | full pixel ratio
 rest | 240
 state | open
