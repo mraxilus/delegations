@@ -36,7 +36,7 @@ func textsShown(): seq[Words] =
   let settings = Setting.mapIt(editors.described(it).shown)[0..1]
   result.add [
     settings.listed, settings.fittingShown, topicOpened(settings[0], 5), topicsCounted(7, 13),
-    leftCounted(18), pathsCounted("16,576", 9), settings.besideShown, settings[0].sameShown,
+    leftCounted(18), pathsCounted(16_576, 9), settings.besideShown, settings[0].sameShown,
     countedShown(5, @[]), countedShown(5, settings), settingPlaced(settings[0], ""),
     settingPlaced(settings[0], "ciska › lerfu"), "ciska › lerfu".topicLeft,
     "ciska › lerfu".topicKept, wordListed("key", "ckiku: x1 is a key"), linesCounted(0),

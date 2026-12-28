@@ -9,7 +9,8 @@ import rictadni except Kind, find
 import ricysoho except Reading, readLine
 import ricysoho/nif_read
 
-import ../../programs/[curations, editors, findings, wordings], ../../src/tailor
+import ../../programs/[curations, editors, editors_shown, findings, frames_shown, wordings]
+import ../../src/tailor
 
 
 const SAMPLES = 100  #  Count random descriptions that new setting takes.
@@ -167,7 +168,6 @@ suite "Internal: File of project":
       check readCuration[Setting](text).problems.len == count
 
 
-suite "Internal: Search by tags":
   test "slip in text of project leaves search and lines at work":
     let places = TEXT_PLACES.replace("(topics", "(word rots \"chunky\" tarmi)\n  (topics")
     var dialogue = initDialogue[Editor, Setting](initEditor(places))
@@ -178,6 +178,7 @@ suite "Internal: Search by tags":
     check dialogue.state.settings.values[Setting.Theme] == "dark"
 
 
+suite "Internal: Search by tags":
   test "each setting is found by each of its tags, in lojban and in English":
     var count = 0
     for setting in FIRST.listed:
@@ -314,3 +315,25 @@ suite "Internal: State of editor":
     check dialogue.state.curation == FIRST.curation and dialogue.value(Setting.Theme) == "dark"
     dialogue.turnBack
     check dialogue.state == FIRST
+
+
+suite "Internal: Words of counts":
+  test "each count takes its plural, at none, one and two":
+    func english(words: Words): string = words[Language.English]
+      ## Read English alone.
+    check [0, 1, 2].mapIt(topicsCounted(it, it).english) ==
+        @["Kept: 0 topics, 0 places", "Kept: 1 topic, 1 place", "Kept: 2 topics, 2 places"]
+    check [0, 1, 2].mapIt(leftCounted(it).english) ==
+        @["0 left out", "1 left out, for a reason", "2 left out, each for a reason"]
+    check [0, 1, 16_576, 1_234_567].mapIt(pathsCounted(it, 1).english) == @[
+      "Tags allow 0 paths for 1 setting.", "Tags allow 1 path for 1 setting.",
+      "Tags allow 16,576 paths for 1 setting.", "Tags allow 1,234,567 paths for 1 setting."
+    ]
+    check [0, 1, 2].mapIt(topicOpened(["Text", "ciska"], it).english) ==
+        @["0 settings stand in Text.", "1 setting stands in Text.", "2 settings stand in Text."]
+    check [1, 2].mapIt(countedShown(it, @[]).english) ==
+        @["1 setting, in another topic too.", "2 settings, each in another topic too."]
+    check [0, 1, 2].mapIt(marksCounted(it, 63).english) == @["0 of 63 are full so far.",
+        "1 of 63 is full so far.", "2 of 63 are full so far."]
+    check [0, 1, 2].mapIt(linesCounted(it).english) == @["Every line reads.",
+        "One line needs you. The rest counts.", "2 lines need you. The rest counts."]
