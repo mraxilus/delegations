@@ -406,7 +406,8 @@ suite "Ring":
     check not compiles(Step(0) + Step(1))  # plain sum poisoned
 ```
 
-`tests/test_modulus_4.nim`, and its twin `tests/test_modulus_5.nim`:
+`tests/test_modulus_4.nim`, and its twins for rings of 2, 5 and 16 steps, since tests try each
+end of a range:
 
 ```nim
 discard """
