@@ -8,7 +8,9 @@ import ../../src/[findings, projects]
 import ./fixtures
 
 
-const  #  Fix header of fixture tests, and count of runs beside each other.
+const  #  Locate tree, fix header of fixture tests, and count runs beside each other.
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
+    ## Locate root of repository.
   HEADER = "discard \"\"\"\naction: run\ncmd: \"nim c --hints:off $options $file\"\n\"\"\"\n"
     ## Hold testament header of fixture tests.
   COUNT_RUNS = 200  ## Count short runs, since fault of threads shows in some alone.
@@ -139,8 +141,9 @@ suite "Article IX":
 
 
   test "IX.6 test files of one project run at once, after one that builds what they link":
-    # Each file leaves mark and looks for mark of other one.
-    #   Files at once leave their marks, so each meets other however slow machine is.
+    # Each file leaves mark and looks for mark of other one, for 60 s at most.
+    #   Files at once leave their marks, so each meets other where both start within that time.
+    #     Two files start within one compile of small file, which takes about 2 s.
     #   File in turn takes its mark away as it ends, so neither meets other.
     let root = createTempDir("delegations_", "_beside")
     defer: removeDir(root)
@@ -175,6 +178,39 @@ for _ in 1..POLLS:
       building & "/" & first, HEADER & "import std/os\nsleep(5000)\nwriteFile(\"built\", \"\")\n"
     )
     check runTests(root, [Target(directory: building)]).len == 0
+
+    # File of row that fails is named itself, and never one that ran after it.
+    root.writeInto(building & "/" & first, HEADER & "doAssert false\n")
+    check runTests(root, [Target(directory: building)]).mapIt(it.path) == [building & "/" & first]
+
+
+  test "each row of files that run first names test file of tree":
+    for directory, file in LUT_FIRST_BY_PROJECT:
+      checkpoint directory
+      check fileExists(ROOT / directory / file)
+
+
+  test "IX.6 test files at once each write temporary files to folder of their own":
+    # Both files write one name, and read it once each saw mark of other one.
+    #   In one folder, name holds text of last writer, so one file at least reads wrong text.
+    let root = createTempDir("delegations_", "_temporary")
+    defer: removeDir(root)
+    const directory = "contributor/ronri/names"
+    for (name, other) in [("one", "two"), ("two", "one")]:
+      root.writeInto(directory & "/tests/test_" & name & ".nim", HEADER & """
+import std/os
+writeFile(getTempDir() / "fixed.txt", "NAME")
+writeFile("NAME.folder", getTempDir())
+for _ in 1..POLLS:
+  if fileExists("OTHER.folder"): break
+  sleep(50)
+doAssert fileExists("OTHER.folder")
+doAssert readFile(getTempDir() / "fixed.txt") == "NAME"
+""".multiReplace(("NAME", name), ("OTHER", other), ("POLLS", $COUNT_POLLS)))
+    check runTests(root, [Target(directory: directory)]).len == 0
+    let folders = ["one", "two"].mapIt(readFile(root / directory / it & ".folder"))
+    check folders[0] != folders[1]
+    check folders.allIt(not dirExists(it))  # folder of file that passed goes
 
 
   test "IX.6 project's own verb runs through its driver, and its exit becomes finding":
