@@ -57,6 +57,8 @@ const  # lo stodi pe le cipra
   FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
+  PAGE_REPOSITORY = cstring("https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c")
+    ## le judri be le papri poi jarco ro papri pe le sorcu to `#2008` toi
   FRAMES_FACES_IDLE = 120
     ## le traji klani be lo pixra poi le cipra cu denpa lo nu ro tadji be lo lerfu cu klama ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -644,8 +646,11 @@ proc runSuite() {.async.} =
     discard about.querySelector("summary").click()
     expectThat about.querySelectorAll("kbd[data-shortcut]").length.to(int) > 0 and
         about.querySelectorAll(".legend").length.to(int) == 2 and
-        about.querySelectorAll(".credit").length.to(int) == 2 and "#credit-article".isShown,
+        about.querySelectorAll(".credit").length.to(int) == 3 and "#credit-article".isShown,
         "fold shows keys, colours and notices of sources"
+    expectThat "#repository a".isShown and
+        "#repository a".node.getAttribute("href").to(cstring) == PAGE_REPOSITORY,
+        "fold links page of repository"
   node("#palette-input").searched("glosses")
   expectThat "#palette-list [role=option] kbd".node.textContent.to(cstring) == "Alt+G",
       "row of command teaches its key"
