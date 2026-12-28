@@ -4,7 +4,8 @@
 ##   Pace of live speech follows machine (`paces.nim`), as time of each window tells it.
 ##     Clock is read twice for each window, also while nobody asks for times (VII.4).
 ##   Recording is heard at steady pace, and so is live speech that waited, as for model that loads.
-##     Model then runs half as often, so machine that keeps up with quick pace ends in half of time.
+##     Model then runs half as often, so machine that keeps up with quick pace needs it for 55% of
+##         its time.
 
 {.experimental: "strictFuncs".}
 
@@ -24,9 +25,6 @@ const  #  Fix how worker measures its machine.
   STEPS_FULL = 495
     ## Fix steps of whole window at quick pace; those that open speech hold fewer, and tell less.
   TRIALS = 3  ## Count windows of trial; first ones warm library, and last one is timed.
-  ASKS_BEHIND = 12
-    ## Fix how many asks may wait while live speech takes quick pace, i.e. 0.5 s of microphone at
-    ##   48,000 samples each second. That is one window, which waits while model hears one before.
 
 type Hearer = object  ## Define state of worker.
   recogniser: Recogniser
@@ -46,12 +44,20 @@ proc say(answer: Answer) = SELF.post answer.toJs
   ## Send answer to page.
 
 
+func secondsWaiting(hearer: Hearer): float =
+  ## Count seconds of speech that worker hears which wait for it, up to first that is late.
+  ##   So queue of long wait is not walked for each of its asks.
+  for ask in hearer.queue:
+    if ask.kind != AskKind.Samples or result > SECONDS_BEHIND: return
+    result += ask.samples.count / hearer.rate
+
+
 func pace(hearer: Hearer): Pace =
-  ## Give pace of speech that worker hears: that of machine, where next syllable can come at once.
-  if hearer.is_live and hearer.queue.len <= ASKS_BEHIND: hearer.pacer.pace else: Pace.Steady
+  ## Give pace of speech that worker hears.
+  if hearer.is_live: hearer.pacer.pace(hearer.secondsWaiting) else: Pace.Steady
 
 
-proc hear(spectrum: Spectrum): seq[Shares] =
+proc hearWeighed(spectrum: Spectrum): seq[Shares] =
   ## Give chances of one window through model, and weigh time of whole one.
   ##   Window at steady pace holds more steps, so its time counts as that of quick one.
   let start = now()
@@ -111,11 +117,11 @@ proc serve(ask: Ask) =
   of AskKind.Samples:
     STATE.listener.pace = STATE.pace
     let leaves = STATE.tally.act(Work.Hearing):
-      STATE.listener.listen(STATE.resampler.resample(ask.samples.toSamples), hear)
+      STATE.listener.listen(STATE.resampler.resample(ask.samples.toSamples), hearWeighed)
     answerLeaves(leaves, ask.samples.count / STATE.rate)
   of AskKind.Finish:
     let leaves = STATE.tally.act(Work.Hearing):
-      STATE.listener.listen(STATE.resampler.finish, hear) & STATE.listener.pause(hear)
+      STATE.listener.listen(STATE.resampler.finish, hearWeighed) & STATE.listener.pause(hearWeighed)
     answerLeaves(leaves, 0)
     say Answer(turn: STATE.turn, kind: AnswerKind.Finished, next: STATE.listener.time)
 

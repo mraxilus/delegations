@@ -66,6 +66,7 @@ type  #  Define what page holds.
     microphone: JsObject  ## Hold microphone while it is heard.
     speeches: seq[Speech]  ## Hold each speech since page was empty.
     is_given: bool  ## Tell whether last speech still takes audio.
+    pace: Option[Pace]  ## Hold pace at which worker heard last, which suite of page reads.
     starts: seq[int]
       ## Give time in milliseconds where each speech starts, up to one that worker hears next.
     seconds, seconds_heard: float  ## Give length of all audio, and how much of it worker heard.
@@ -248,7 +249,9 @@ proc playChosen() =
 proc draw(answer: Answer) =
   ## Write next leaves, and count their time and their delay.
   let heard = byId("heard")
-  discard heard.setAttribute(cstring("data-pace"), cstring($answer.pace))
+  if STATE.pace != some(answer.pace):
+    STATE.pace = some(answer.pace)
+    discard heard.setAttribute(cstring("data-pace"), cstring($answer.pace))
   STATE.seconds_heard += answer.seconds
   if STATE.is_behind:
     STATE.seconds_waited = STATE.seconds
