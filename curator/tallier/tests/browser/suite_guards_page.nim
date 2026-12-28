@@ -24,12 +24,12 @@ const  #  Locate programs, and list what each fault raises.
   PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
-  DRAWING = {CountPage.Styles, CountPage.Layouts}
+  DRAWING = {CountPage.Styles, CountPage.Layouts, CountPage.ElementsStyled}
   LUT_COUNTS_BY_FAULT = {
     "Copied": WORDS_ALL + {CountPage.CallsInside, CountPage.Copies},
     "Called": WORDS_ALL + {CountPage.CallsInside},
     "Walked": WORDS_ALL,
-    "LaidOut": WORDS_ALL + DRAWING,
+    "LaidOut": WORDS_ALL + {CountPage.Styles, CountPage.Layouts},
     "Styled": WORDS_ALL + {CountPage.Styles},
     "Rebuilt": WORDS_ALL + {CountPage.CallsInside, CountPage.Nodes},
     "Unsteady": {CountPage.CallsInside, CountPage.Words, CountPage.WordsMost},
@@ -177,6 +177,21 @@ suite "Internal: Guards of Page":
       var raised: set[CountPage]
       for change in verdict.dearer: raised.incl change.count
       check raised == counts
+
+
+  test "rule of style that touches more elements is told by them alone":
+    # Both pages run one script, and press turns outline of box, or of each element in it.
+    proc hostRuled(name, rule: string): Host =
+      ## Give host of page with that rule of style.
+      hostWith(name, "<style>" & rule & " { outline: 1px solid; }</style><div>" &
+        "<b>b</b>".repeat(100) & """</div><script>addEventListener("click", () => {
+          document.querySelector("div").classList.toggle("on");
+        });</script>""")
+    let
+      narrow = takeBaselinePage(PATH_PROBES, hostRuled("narrow", ".on"))
+      dearer = guardPage(PATH_PROBES, hostRuled("wide", ".on b"), narrow).dearer
+    check dearer.mapIt((it.name, it.count, it.after - it.before)) ==
+      @[("pressButton of probed_page", CountPage.ElementsStyled, 3 * 99)]
 
 
   test "clock moves by hand alone, and mark takes routine of each shape":
