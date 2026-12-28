@@ -24,8 +24,8 @@ import ./naming
 
 const
   RISES_COUNT = 186  ## Count changes of height out of states, one connection at time.
-  FOUND_COUNT = 143  ## Count those that route was found for.
-  UNASKED_COUNT = 0  ## Count those whose two states stand at no facing alike.
+  FOUND_COUNT = 142  ## Count those that route was found for.
+  UNASKED_COUNT = 1  ## Count those whose two states stand at no facing alike, or have no pose.
   LOCKS_COUNT = 38  ## Count those of connection with arm in lock.
   WRAPS_COUNT = 22  ## Count those over heads of connection with one arm in wrap.
   LAYS_LEAST = 60  ## Expect so many ways of standing tried where no route was found.
