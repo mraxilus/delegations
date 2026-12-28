@@ -328,6 +328,19 @@ suite "Internal: Places":
         check save.move.finish == some(OSErrorCode(ENOENT))
 
 
+  test "a pipe that takes the path during a save stays, and the save is refused":
+    when not defined(linux): skip()  # Pipe that stands as file is that of Linux here.
+    else:
+      withFolder folder:
+        let path = folder / "file"
+        var save = initSave(path)
+        save.add "new"
+        withPipe path:
+          check save.move.finish.isSome
+          check path.getFileInfo.isSpecial
+        check folder.names == @["file"]
+
+
   test "a device takes the bytes itself, and its refusal is named":
     when not defined(linux): skip()  # Devices are those of Linux here.
     else:
