@@ -439,26 +439,11 @@ Rejected: `-webkit-font-smoothing`, which does nothing outside macOS.
 The walk of the page asks for coloured edges on every machine (`FONTS_COLOURED`). A machine that
 asks for plain ones hid this fault, and the runner showed it.
 
-**The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
-view first, then the name of the application, the chips and the help. The top menu, the menu of the
-picks and the drawer follow. `gui.Sheet` gives that order, which the document of the page has. A
-name in the list is no stop, and nor is a grey button. A stop out of view comes to the middle of
-what scrolls, as in a browser.
-
-**Dear ImGui does not move the focus.** Its own navigation walks one window alone, and its arrows
-jump between controls, which no browser does. So `gui_shim.cpp` keeps a list of the controls of each
-frame, and `gui.tab` walks it. An arrow, a page key, Home or End scrolls the part that holds the
-focus. On a shut list, those keys and the letters move its choice. Dear ImGui answers Space and
-Enter on the control in focus, and each key while a reader types or a list stands open.
-
-**A control that the pointer pressed leaves the keys to the 3D view, on both.** So a reader opens
-the drawer by a click and flies on at once. Tab still sets out from that control. A browser leaves
-the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
-shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
-
-**Tab goes on from where a control stood that is gone**, as a removed row, on both. A browser does
-so by itself. The window keeps the controls of the last frame that held the focus, and sets out from
-the nearest one that still stands. The states `travel-removed` and `travel-back` hold it.
+**A hidden object dims its whole row on both**, with its open editor and the ring of the keyboard.
+The page sets the opacity of the row, and the window that of each part (`dimBegin`). An open list
+stands over the row, so the window leaves it whole. Cost: where two parts of a dimmed row overlap,
+the window lets the lower one through, by 6 of 255 under the ring. The states `hidden-edit…` hold
+it.
 
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
 face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim draws by them and
@@ -527,6 +512,42 @@ stood before these:
 - the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
 
 The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
+
+
+## Travel of the keyboard
+
+**The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
+view first, then the name of the application, the chips and the help. The top menu, the menu of the
+picks and the drawer follow. `gui.Sheet` gives that order, which the document of the page has. A
+name in the list is no stop, and nor is a grey button. A stop out of view comes to the middle of
+what scrolls, as in a browser.
+
+**Dear ImGui does not move the focus.** Its own navigation walks one window alone, and its arrows
+jump between controls, which no browser does. So `gui_shim.cpp` keeps a list of the controls of each
+frame, and `gui.tab` walks it. An arrow, a page key, Home or End scrolls the part that holds the
+focus. On a shut list, those keys and the letters move its choice. Dear ImGui answers Space and
+Enter on the control in focus, and each key while a reader types or a list stands open.
+
+**A control that the pointer pressed leaves the keys to the 3D view, on both.** So a reader opens
+the drawer by a click and flies on at once. Tab still sets out from that control. A browser leaves
+the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
+shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
+
+**Tab goes on from the control that was pressed last, or from where it stood, on both.** Tab sets
+out from the nearest control before it that still stands, and Shift+Tab from the nearest one after
+it. The window keeps the controls of the last frame that held the focus (`placeLeft`). The page
+keeps them as each press finds them (`resumeLeft`). A browser alone sets out from inside a pressed
+button, so Shift+Tab lands on it again. It also sets out from the start of a row that the press
+built anew, as `edit` does.
+
+Three rules go with it:
+
+- a button whose word turns, as `edit` to `save`, is one button (`LUT_ID_BY_WORDING`);
+- the name of an object stands between its box and its buttons, though Tab does not stop there;
+- a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
+
+The states `tab-after-…`, `back-after-…` and `…-entered` hold them, and `travel-removed` and
+`travel-back` hold a removed row. `driveListTabbed` holds a pressed row that scrolled out of view.
 
 
 ## Number fields
@@ -624,7 +645,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 159 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 180 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -1503,7 +1524,7 @@ whose pointer events are off, so the host finds no canvas under the layer. The A
 layer, and that it stands on the host alone, in D2 a of repository issue 1562, 2026-12-22.
 
 **A press on the view leaves the keyboard to nobody, on the canvas and on the layer alike.** The
-view answers its keys then, so a held key stays held (One look of both front-ends). The handler
+view answers its keys then, so a held key stays held (Travel of the keyboard). The handler
 cancels the `mousedown`, focuses the canvas and lets go of it. So Tab sets out from the view, and no
 ring shows. Rejected: a canvas that keeps the focus, which a browser rings at the first key after a
 press.
@@ -6302,8 +6323,8 @@ of the view on both, because `s` flies. The page keeps that key from the browser
 the browser would save the page itself. In a field it saves nothing, on both, and a held key saves
 once.
 
-**Tab reaches every control on both, and brings the keys of the view to a stop there** (One look of
-both front-ends). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
+**Tab reaches every control on both, and brings the keys of the view to a stop there** (Travel of
+the keyboard). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
 a reader types or a list stands open, Dear ImGui gets every key but Tab, so Escape closes the list
 alone. Undo, redo, `/` and Escape work from a control in focus too, as on the page.
 
