@@ -234,9 +234,8 @@ proc roomsLeft(): seq[float] {.importjs: """(function() {
   document.querySelectorAll('.line').forEach(function(line) {
     var prev = null;
     Array.from(line.children).forEach(function(host) {
-      var last = prev, words = host.querySelectorAll('.col');
-      prev = !words.length ? null : {left: words[0].getBoundingClientRect().left,
-        right: words[words.length - 1].getBoundingClientRect().right};
+      var last = prev;
+      prev = host.matches('.tk') ? host.getBoundingClientRect() : null;
       if (prev && last && prev.left < last.right - 1) {
         found.push(edge - last.right - (prev.right - prev.left));
       }
@@ -417,6 +416,42 @@ proc hidePage(is_hidden: bool) {.importjs: """(function(isHidden) {
   ##   .i lo korbi be `JS`
 proc pausesHeld(): seq[int] {.importjs: "(window.timeHeld.pauses.splice(0))".}
   ## ro temci poi le papri pu cpedu lo nu denpa ke'a
+  ##   .i lo korbi be `JS`
+proc labelsLong(): seq[cstring] {.importjs: """(function() {
+  return Array.from(document.querySelectorAll('.tree .cell b')).map(function(label) {
+    const own = label.getBoundingClientRect(), word = label.closest('.tk').getBoundingClientRect();
+    if (own.right - 2 <= word.right) return null;
+    label.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(own.right - 2, (own.top + own.bottom) / 2);
+    label.style.pointerEvents = '';
+    if (top === null) return null;
+    return label.contains(top) ? '' : label.firstElementChild.dataset.c;
+  }).filter(name => name !== null);
+})()""".}
+  ## ro se viska cmene be lo linji poi clani zmadu le valsi be vo'a
+  ##   .i kunti va'o lo nu no da gapru le fanmo be le cmene
+  ##   .i lo korbi be `JS`
+proc barsLong(): seq[cstring] {.importjs: """(function() {
+  const found = [], words = Array.from(document.querySelectorAll('.tree .part .tk'));
+  const bars = word => Array.from(word.querySelectorAll('.cell i')).map(bar => [bar,
+    bar.getBoundingClientRect()]);
+  words.forEach(function(word, k) {
+    const next = words[k + 1];
+    if (!next || next.offsetTop !== word.offsetTop) return;
+    const after = bars(next), own = bars(word);
+    for (const [bar, at] of own) {
+      if (bar.matches('.word .e') || !bar.closest('.word')) continue;
+      const right = Math.max(...own.filter(([, room]) => Math.abs(room.top - at.top) < 1)
+        .map(([, room]) => room.right));
+      const met = after.find(([, room]) => Math.abs(room.top - at.top) < 1);
+      if (met && Math.abs(met[1].left - right) < 0.1) found.push('');
+      else found.push(word.textContent + bar.title);
+    }
+  });
+  return found;
+})()""".}
+  ## ro pagbu be lo linji be'o poi ranji fi le bavla'i valsi pe le mintu linji be le selci'a
+  ##   .i kunti va'o lo nu le pagbu cu pencu le bavla'i pagbu
   ##   .i lo korbi be `JS`
 proc labelsCrossed(): seq[cstring] {.importjs: """(function() {
   var found = [];
@@ -1652,6 +1687,21 @@ proc runSuite() {.async.} =
   expectThat "klama." notin $queryAll(".part")[0].textContent.to(cstring),
       "lo sinxa poi se lidne le romoi valsi pe pa jufra cu mintu ne'i le selci'a .e le pixra"
   ended "Tree rests once read, and counts and draws what its text holds"
+
+  # pa linji cu mulno le ni ro valsi pe vo'a cu ganra
+  #   .i no linji cu gapru pa cmene
+  #   .i ro kunti poi se lidne pa valsi cu ganra ta'i le mintu
+  for text in TEXTS_BARS:
+    await given(text)
+    discard await partsNear()
+    let (labels, bars) = (labelsLong(), barsLong())
+    expectThat labels.len > 0 and labels.allIt($it == ""),
+        "no linji cu gapru pa cmene ne'i le pixra be `" & text & "` .i ku'i su'o linji cu gapru `" &
+        labels.mapIt($it).join(" ") & "`"
+    expectThat bars.len > 0 and bars.allIt($it == ""),
+        "ro linji poi ranji fi le bavla'i valsi cu pencu le bavla'i pagbu ne'i le pixra be `" &
+        text & "` .i ku'i `" & bars.mapIt($it).join(" ") & "` na pencu"
+  ended "Bar reaches the next word without a gap, and covers no label"
 
   # pa clani selci'a
   let book = all[^1]

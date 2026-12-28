@@ -455,25 +455,37 @@ func toStyle(bar: Bar): string = "--k:" & HUE_CATEGORY[bar.category]
   ## le skari be pa linji ta'i `CSS`
 
 
+func toHeights(rows: Slice[int]): string =
+  ## le ni ro linji pe `rows` cu sraji ta'i pa sumji pe `CSS`
+  for row in rows: result.add (if row > rows.a: " + " else: "") & "var(--h" & $row & ",7px)"
+
+
 func toHtmlCells(
     part: Part, w: int, rows: openArray[int], language: Language, is_gap: bool
 ): string =
   ## ro linji poi cnita pa valsi .a le kunti poi se lidne le valsi
   ##   .i `rows` cu krasi `rowsFor`
   ##   .i le papri cu punji le cmene be pa linji ba lo nu ri merli to `labels` toi
+  ##
+  ## ni'o pa ni gapru poi no linji cu zvati ke'a cu ponse no dacti
+  ##   .i le bavla'i linji cu cpacu le ni ri sraji ta'i `margin-top`
+  ##   .i ki'u bo le samtci pe lo papri cu skari ji'a ro kunti dacti
+  ##   .i se ki'u bo `data-row` cu cusku le ni pa linji cu gapru
+  var first = 0  # le pamoi be le kunti poi lidne le bavla'i linji
   for row in 0 ..< rows.len:
-    result.add "<span class=\"cell\" style=\"--h:var(--h" & $row & ",7px)\">"
     let k = rows[row]
-    if k >= 0 and (not is_gap or w < part.layers.bars[k].last):
-      template bar: untyped = part.layers.bars[k]
-      var class = CLASS_MARK[bar.category]
-      if not is_gap and bar.first == w: class.add " s"
-      if not is_gap and bar.last == w: class.add " e"
-      result.add "<i class=\"" & class.strip & "\" style=\"" & bar.toStyle & "\" lang=\"" &
-          $language & "\" title=\"" &
-          NAMES_CATEGORY[bar.category][language].escaped & " · " & bar.rule & "\">"
-      result.add "</i>"
-    result.add "</span>"
+    if k < 0 or (is_gap and w >= part.layers.bars[k].last): continue
+    template bar: untyped = part.layers.bars[k]
+    var class = CLASS_MARK[bar.category]
+    if not is_gap and bar.first == w: class.add " s"
+    if not is_gap and bar.last == w: class.add " e"
+    result.add "<span class=\"cell\"" & (if is_gap: "" else: " data-row=\"" & $row & "\"") &
+        " style=\"" &
+        (if first < row: "margin-top:calc(" & toHeights(first ..< row) & ");" else: "") &
+        "--h:" & toHeights(row .. row) & "\"><i class=\"" & class.strip & "\" style=\"" &
+        bar.toStyle & "\" lang=\"" & $language & "\" title=\"" &
+        NAMES_CATEGORY[bar.category][language].escaped & " · " & bar.rule & "\"></i></span>"
+    first = row + 1
 
 
 type Column* = tuple[left, right, top: float]  ## le stuzi be pa valsi ne'i le papri
@@ -497,9 +509,7 @@ func labels*(part: Part, columns: openArray[Column], widths: array[Category, flo
 
 func toPadding(rows: int): string =
   ## lo ni pa valsi cu nitcu lo kunti vi'a le linji
-  result = "calc(var(--gl)"
-  for row in 0 ..< rows: result.add " + var(--h" & $row & ",7px)"
-  result.add ")"
+  "calc(var(--gl)" & (if rows > 0: " + " & toHeights(0 ..< rows) else: "") & ")"
 
 
 func toHtmlColumn(shown, gloss, cells, padding: string, is_word: bool): string =
@@ -538,6 +548,10 @@ func toHtmlWords*(
 ): string =
   ## ro valsi pe `words` .e ro linji poi cnita ri
   ##   .i ro nu cfari pa linji ne'i `text` cu cfari pa linji ne'i le papri
+  ##
+  ## ni'o pa valsi poi se lidne pa kunti po'o cu ponse pa rajypau po'o to `joined` toi
+  ##   .i ki'u bo pa rajypau pe pa kunti cu jmina so'i dacti poi le samtci cu skari ke'a
+  ##   .i lo drata selci'a poi se lidne pa valsi cu ponse le sevzi rajypau
   let rows = part.rowsFor(words)
   for w in words:
     template own: untyped = rows[w-words.a]
@@ -547,11 +561,16 @@ func toHtmlWords*(
       is_wide = spelled.runeLen > LETTERS_WIDE
       padding = if is_wide: "0px" else: own.len.toPadding
       lines = after.splitLines
-    result.add "<span class=\"tk" & (if is_wide: " wide" else: "") & "\">" &
+      is_joined = after == " " and not is_wide
+      class = if is_wide: " wide" elif is_joined: " joined" else: ""
+    result.add "<span class=\"tk" & class & "\">" &
         toHtmlColumn(part.toHtmlWord(w, spelled), gloss,
-            part.toHtmlCells(w, own, language, is_gap = false), padding, is_word = true) &
-        toHtmlColumn(lines[0].escaped, " ", part.toHtmlCells(w, own, language, is_gap = true),
-            padding, is_word = false) & "</span>"
+            part.toHtmlCells(w, own, language, is_gap = false), padding, is_word = true)
+    if is_joined: result.add after
+    else:
+      result.add toHtmlColumn(lines[0].escaped, " ",
+          part.toHtmlCells(w, own, language, is_gap = true), padding, is_word = false)
+    result.add "</span>"
     for k in 1 ..< lines.len:
       result.add "<br>"
       if lines[k].len > 0: result.add lines[k].toHtmlPlain

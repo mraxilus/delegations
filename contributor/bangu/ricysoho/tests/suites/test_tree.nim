@@ -44,6 +44,9 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_DESCRIBED_LEAST = 46_000
     ## lo klani be lo valsi poi le cipra cu karbi le velski be ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 47937
+  COUNT_COLUMNS_LEAST = 5000
+    ## lo klani be lo valsi be'o poi ponse pa rajypau .a re rajypau .a pa kunti ni gapru
+    ##   .i ca lo nu le cipra cu se jmina kei le traji cmalu klani cu du li 5071
   EDITS_SPLICED = 4  ## lo ni ro selci'a cu se galfi bu'u lo nu basti lo valsi
   PIECES_SPLICED = [" do", " ", "\n", " lu ", " klama", "a", "\n\n", " li'u ", " cu "]
     ## lo spisa poi se jmina pa selci'a bu'u lo nu basti lo valsi
@@ -211,6 +214,34 @@ suite "Internal: Tree drawn from NIF":
             check htmls.mgetOrPut($line.words[w], html) == html  # `toMark`
             inc words
     check words >= COUNT_DESCRIBED_LEAST and htmls.len < words
+
+
+  test "Word draws no element without a bar, and one column before one space, over corpora":
+    var count_joined, count_apart, count_empty = 0
+    for (name, text) in textsCorpora():
+      let
+        parts = text.nifWhole.toParts
+        bounds = parts.bounds(text)
+      checkpoint name & ": " & text
+      for k in 0 ..< parts.len:
+        template words: untyped = parts[k].words
+          ## sinxa ro valsi pe le jufra
+        for w in 0 ..< words.len:
+          let
+            html = parts[k].toHtmlWords(text, bounds[k], w .. w, Language.English)
+            is_followed = w < words.high and words[w].finish < words[w+1].start and
+              text[words[w].finish ..< words[w+1].start] == " "
+            is_joined = is_followed and "tk wide" notin html
+            # ro linji poi cnita le valsi .e ro linji poi cnita le kunti ji'a
+            bars = parts[k].layers.bars.filterIt(w in it.first .. it.last)
+            count_gaps = bars.countIt(w < it.last)
+          check html.count("class=\"cell\"") == html.count("<i ")  # `toHtmlCells`
+          check html.count("<i ") == bars.len + (if is_joined: 0 else: count_gaps)  # `toHtmlWords`
+          if is_joined: check html.count("class=\"col") == 1  # `toHtmlWords`
+          if is_joined: inc count_joined else: inc count_apart
+          if bars.anyIt(it.height >= bars.len): inc count_empty  # pa ni gapru cu kunti
+    checkpoint $(count_joined, count_apart, count_empty)
+    check min([count_joined, count_apart, count_empty]) >= COUNT_COLUMNS_LEAST  # `Article IX.3`
 
 
   test "Splice of one drawing gives next drawing, over random edits of corpora":

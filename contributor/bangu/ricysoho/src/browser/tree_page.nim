@@ -262,9 +262,8 @@ proc styled(host: JsObject, name, value: cstring) {.importjs: "#.style.setProper
   ## punji pa ckaji pe `CSS`
   ##   .i lo korbi be `JS`
 proc pieceAt(word: JsObject, row: int): JsObject
-  {.importjs: "#.lastElementChild.children[# + 1].firstElementChild".}
-  ## le linji poi cnita pa valsi bu'u pa ni gapru
-  ##   .i le pamoi dacti be `.ann` cu cmene le selma'o
+  {.importjs: "#.querySelector('[data-row=\"' + # + '\"]').firstElementChild".}
+  ## le linji poi cnita pa valsi bu'u pa ni gapru to `toHtmlCells` toi
   ##   .i lo korbi be `JS`
 proc spliced(line: JsObject, at, count: int, html: cstring) {.importjs: "(function(line, at, " &
     "count, html) { const range = document.createRange(); range.setStart(line, at); " &
