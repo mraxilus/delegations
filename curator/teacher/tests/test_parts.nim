@@ -76,7 +76,7 @@ proc copyProject(folder: string) =
 func isMarked(line: string, words: openArray[string]): bool =
   ## Tell whether line holds one of words, with case ignored.
   let line_small = line.toLowerAscii
-  words.anyIt(it in line_small)
+  words.anyIt(it.toLowerAscii in line_small)
 
 
 proc leaveOut(folder: string, part: Part) =
