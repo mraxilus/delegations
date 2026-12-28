@@ -852,17 +852,26 @@ ni'o **le papri cu jarco le se ciska .e pa linji be le gapru po'o to `#1561` toi
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu ri gapru pa pagbu be le se ciska ze'a `2.4 s`
   .i pa fonxa poi ganra `320 px` cu banzu vo lerfu be lo re namcu va'o lo nu le mlana cu kalri po'o
+  .i ro drata lerfu cu nitcu ji'i `9 px` lo ni ganra ji'a
+  .i pa skami poi jarco pa kamju be lo nu muvdu cu nitcu `15 px` ji'a
   .i le se jdima cu du lo nu ro mupli cu zvati re nu danre
 
 ni'o **pa nu fukpi cu cusku le danfu be le samtci to `clipboardWritten` .e `V.14` toi**
     Verified by `browser/suite_editor.nim`.
   .i pa samtci cu ka'e to'e curmi le nu fukpi
   .i ji'a so'o samtci cu curmi pa nu fukpi po'o poi fasnu ca lo nu danre
-  .i ku'i le selci'a be fi `NIF` cu klama fi le gunka ba lo nu danre
+  .i ku'i le selci'a be fi `NIF` .e le glico valsi cu klama fi le gunka ba lo nu danre
   .i se ki'u bo le papri cu dunda pa nupre le samtci ca lo nu danre
       Verified by `browser/suite_editor.nim`.
   .i pa samtci poi na djuno lo nupre cu cpacu le selci'a ca lo nu ri klama
       Verified by `browser/suite_editor.nim`.
+  .i le romoi nu fukpi cu basti ro nu fukpi poi denpa Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo pa nu denpa cu cirko no se fukpi poi le prenu cu cpedu ke'a ba ri
+  .i pa nu fukpi cu dunda le selci'a poi se ciska ca lo nu ri mulno
+  .i se ki'u bo pa nu ciska poi fasnu ca lo nu denpa cu jmina lo valsi le se fukpi
+  .i le valsi poi ca'o se ciska cu mulno ba lo nu denpa `PAUSE_KEPT`
+      Verified by `browser/suite_editor.nim`.
+  .i da'i le prenu cu tirna no danfu
   .i no da pu cipra ti ne'i la'o gy. Safari .gy.
 
 ni'o **le nu jarco le glico valsi be lo cnino valsi po'o cu xruti ro glico valsi le pu tcini be vo'a
