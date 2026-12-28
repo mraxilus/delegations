@@ -20,10 +20,11 @@ const fields_camera = {
   fov: elementById<HTMLInputElement>('cam-fov'),
 };
 // Readings are read off state, and never typed.
+//   Plain text, since `<output>` has screen reader tell each change while camera turns.
 const readings_camera = {
-  azimuth: elementById<HTMLOutputElement>('cam-azimuth'),
-  elevation: elementById<HTMLOutputElement>('cam-elevation'),
-  speed: elementById<HTMLOutputElement>('cam-speed'),
+  azimuth: elementById('cam-azimuth'),
+  elevation: elementById('cam-elevation'),
+  speed: elementById('cam-speed'),
 };
 // Distance shows only with selection, speed only without; see `panel.layoutView`.
 const field_distance = elementById('cam-distance-field');
@@ -93,7 +94,7 @@ function writeMotorFields() {
 function writeReading(name: keyof typeof readings_written, text: string) {
   if (readings_written[name] === text) return;
   readings_written[name] = text;
-  readings_camera[name].value = text;
+  readings_camera[name].textContent = text;
 }
 
 // Report whether figures of camera are on screen: drawer open, and section open inside it.

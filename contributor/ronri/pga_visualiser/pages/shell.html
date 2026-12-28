@@ -964,8 +964,7 @@
   input[type="number"] { font-variant-numeric: tabular-nums; appearance: textfield; }
   input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
   /* Reading: value read off state where field would stand, and never typed. */
-  output.reading {
-    display: block;
+  .reading {
     font-family: var(--mono);
     font-size: 12.5px;
     font-variant-numeric: tabular-nums;
@@ -1888,11 +1887,11 @@
         <div class="field-row">
           <div class="field">
             <label>@WORD:NameViewAzimuth@</label>
-            <output class="reading" id="cam-azimuth"></output>
+            <div class="reading" id="cam-azimuth"></div>
           </div>
           <div class="field">
             <label>@WORD:NameViewElevation@</label>
-            <output class="reading" id="cam-elevation"></output>
+            <div class="reading" id="cam-elevation"></div>
           </div>
         </div>
         <div class="field-row">
@@ -1902,7 +1901,7 @@
           </div>
           <div class="field" id="cam-speed-field">
             <label>@WORD:NameViewSpeed@</label>
-            <output class="reading" id="cam-speed"></output>
+            <div class="reading" id="cam-speed"></div>
           </div>
           <div class="field">
             <label>@WORD:NameViewLens@</label>
