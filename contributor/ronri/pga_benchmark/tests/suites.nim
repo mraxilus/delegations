@@ -4270,6 +4270,12 @@ suiteInProc "Internal: Pages":
     check "<span class=\"here\">Proposals</span>" in proposal  # its view marked, not page
     check docket.find("Progress") < docket.find("Performance") and
         docket.find("Performance") < docket.find("Proposals")  # views in order
+    let link = "<a href=\"" & URL_REPOSITORY & "\">Delegations</a></nav>"
+    check link in htmlViews(urls, "home")  # home leads back to page of repository, last in bar
+    for (name, _) in VIEWS:
+      if name == "home": continue
+      check "Delegations" notin htmlViews(urls, name)  # and no view does
+    check "Delegations" notin proposal  # nor page of one proposal
 
 
   test "home shows one card per view, its figure, and link where view is published":
@@ -6486,10 +6492,15 @@ suiteInProc "Internal: Render":
   test "page whose strings lack ASCII of its bar is finding, as #784 found the collector":
     let
       bar = VIEWS.mapIt(words(it[1])).join  # titles bar of every page draws, all ASCII
+      bar_home = bar & words(Message.ViewRepository)  # home alone draws link of repository
       whole = %*{"home": {"runs": [
+        {"codepoints": bar_home.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
+      unlinked = %*{"home": {"runs": [
         {"codepoints": bar.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
       past = %*{"home": {"runs": [{"codepoints": [0x2227]}, {"codepoints": [0x2228]}]}}
     check checkWritten(whole, ["home"], "h", "f/written.json").len == 0  # every string written
+    let missed = checkWritten(unlinked, ["home"], "h", "f/written.json")
+    check missed.len == 1 and "got `Dti` of bar" in missed[0].message  # last link unwritten
     let found = checkWritten(past, ["home"], "h", "f/written.json").mapIt(it.render)
     check found.len == 2  # ASCII string unwritten, and mixed string written past ASCII alone
     check found[0].startsWith("h/home.html:0: Collector writes every string page draws")
