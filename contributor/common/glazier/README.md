@@ -75,7 +75,8 @@ proc saveScene(path: string, scene: Scene) =
     writer, or attributes, where the system is Linux.
   - So is each file on macOS, one behind a link on Windows, and one whose folder takes no new file.
     In that last case, `glazier_1.part` stands among the temporary files.
-- **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way.
+- **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way. Nor
+  can a save remove it from a folder that takes no more changes by then.
 - **A save outlives the loss of `glazier_1.part`.** Where something removes it during the save, the
   end writes it once more, if the disk has room for that.
 - **A refused save leaves the new file where nothing else is whole.** It then stands as
