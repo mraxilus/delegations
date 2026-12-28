@@ -3,7 +3,7 @@
 ##     Each act changes state alone, and next frame shows it, so many acts cost one drawing.
 ##     Picks stand in `picks.nim`, and one routine shows them, whoever made them.
 ##       Figures of panel are keyed on their revision, so each other picture or fault drops them.
-##     Fault `Form.Bursting` is exception on purpose: its handler draws at once.
+##     `Fault.Bursting` is exception on purpose: its handler draws at once.
 ##   Frame that shows nothing new is never asked for: paused page draws once for each act.
 ##   Faults of `FORMS_BROWSER` stand in this file, since they are faults of page and not of picture.
 ##
@@ -51,8 +51,8 @@ const  #  Fix language, budget of frame, and size of chart.
     ## Hold notation of each picture, which is no word of table (Article XIII).
     ##   Lace adds on ring of `teacher.nim`: cell, then its north, east, south and west.
 
-func radioShown(group, value: string): string = group & "-" & value
-  ## Name radio on page, by its group and its value.
+func choiceShown(group, value: string): string = group & "-" & value
+  ## Name radio or check box on page, by its group and its value.
 
 
 type View = object  ## Define what page knows of its frames, beside what person picked.
@@ -64,16 +64,16 @@ type View = object  ## Define what page knows of its frames, beside what person 
   is_asked: bool  ## Tell whether page asked browser for frame that has not come.
   time_last: float  ## Hold time of last frame, in milliseconds.
   time_shown: Option[float]  ## Hold time when panel drew last, none since pick.
-  is_even: bool  ## Tell every other frame, whose margins `Form.LaidOut` writes.
+  is_even: bool  ## Tell every other frame, whose margins `Fault.LaidOut` writes.
 
 var  #  Hold state of page; browser calls each handler with event alone, so it is global.
   STUDIO_PAGE: Studio
   PAGE = View(revision_measured: -1)  ## Hold state of frames; no picks have figures yet.
   PICKED: Picked  ## Hold what person picked.
-  ROWS: array[Form, JsObject]  ## Hold row of each fault on page.
+  ROWS: array[Fault, JsObject]  ## Hold row of each fault on page.
   CHART: array[LEVELS_MAX*HEIGHT_CHART, uint32]  ## Hold pixels of chart of census.
   PICTURE: JsObject  ## Hold context of canvas of picture.
-  FIRST_READ: int  ## Keep byte that fault `Form.ReadBack` reads, so browser cannot skip read.
+  FIRST_READ: int  ## Keep byte that `Fault.ReadBack` reads, so browser cannot skip read.
 
 
 
@@ -120,16 +120,18 @@ proc dropFigures() =
 
 
 proc showPicks() =
-  ## Show picks: colours of page, words under picture, both radios, and place of slider.
+  ## Show picks: colours of page, words under picture, radio, check boxes, and place of slider.
   ##   Figures of picks before go, where these ones have another revision.
   let name = LUT_NAME_BY_WORK[PICKED.work].words(LANGUAGE)
   DOCUMENT.documentElement.setAttribute("data-work", cstring($PICKED.work))
   byId("picture").setAttribute("aria-label", cstring(name))
   byId("about").textContent = cstring(LUT_LINE_BY_WORK[PICKED.work].words(LANGUAGE))
   byId("notation").textContent = cstring(LUT_NOTATION_BY_WORK[PICKED.work])
-  byId("veil").className = cstring(if PICKED.form == Form.Blurred: "veil on" else: "veil")
-  byId(radioShown("work", $PICKED.work)).checked = true
-  byId(radioShown("fault", $PICKED.form)).checked = true
+  byId("veil").className = cstring(if Fault.Blurred in PICKED.faults: "veil on" else: "veil")
+  byId(choiceShown("work", $PICKED.work)).checked = true
+  for fault in Fault: byId(choiceShown("fault", $fault)).checked = fault in PICKED.faults
+  byId("planted").textContent = cstring(LANGUAGE.plantedShown(PICKED.faults.len))
+  byId("clear").setAttribute("aria-disabled", cstring($(PICKED.faults == {})))
   byId("turn").value = PICKED.turn
   if PAGE.revision_measured != PICKED.revision: dropFigures()  # Turn of colours keeps them.
 
@@ -137,21 +139,21 @@ proc showPicks() =
 
 #[ Frame ]#
 
-proc layOutRows() =
-  ## Write margin of each row and read its width at once (`Form.LaidOut`).
+proc walkRows(faults: Faults) =
+  ## Build line of each row again, with same words (`Fault.Rebuilt`), and write margin of each row
+  ##     and read its width at once (`Fault.LaidOut`).
+  ##   One walk holds both, so each new line is laid out by itself.
   ##   Two margins differ by hundredth of pixel, so nobody sees them move.
+  let (is_rebuilt, is_laid_out) = (Fault.Rebuilt in faults, Fault.LaidOut in faults)
   var width = 0
   PAGE.is_even = not PAGE.is_even
-  for form in Form:
-    ROWS[form].style.marginRight = cstring(if PAGE.is_even: "0.01px" else: "0")
-    width += ROWS[form].offsetWidth.to(int)
-
-
-proc rebuildLines() =
-  ## Build line under each fault again, with same words (`Form.Rebuilt`).
-  for form in Form:
-    ROWS[form].lastElementChild.replaceWith(
-      make("small", text = LUT_LINE_BY_FORM[form].words(LANGUAGE)))
+  for fault in Fault:
+    if is_rebuilt:
+      ROWS[fault].lastElementChild.replaceWith(
+        make("small", text = LUT_LINE_BY_FAULT[fault].words(LANGUAGE)))
+    if is_laid_out:
+      ROWS[fault].style.marginRight = cstring(if PAGE.is_even: "0.01px" else: "0")
+      width += ROWS[fault].offsetWidth.to(int)
 
 
 proc drawFrame(time: float)
@@ -164,17 +166,17 @@ proc ask() =
   onFrame(drawFrame)
 
 
-proc drawStages(seconds: float) =
+proc drawStages(seconds: float, faults: Faults) =
   ## Draw picked work, put it on canvas, and plant faults of page itself; each stage timed.
   ##   Hot path: one frame of work, then one put of its pixels; nothing here copies them.
-  STUDIO_PAGE.drawStaged(PICKED.work, seconds, PAGE.turns, PICKED.form, PAGE.is_census_open, timed)
+  STUDIO_PAGE.drawStaged(PICKED.work, seconds, PAGE.turns, faults, PAGE.is_census_open, timed)
   PAGE.turns.setLen(0)
   TALLY_PAGE.stage(Stage.Canvas):
     PICTURE.putPixels(sheet.pixels, SIDE, SIDE)
   if PAGE.is_census_open: TALLY_PAGE.stage(Stage.Elements): drawChart()
-  if PICKED.form == Form.LaidOut: TALLY_PAGE.stage(Stage.Elements): layOutRows()
-  if PICKED.form == Form.Rebuilt: TALLY_PAGE.stage(Stage.Elements): rebuildLines()
-  if PICKED.form == Form.ReadBack:
+  if faults * {Fault.LaidOut, Fault.Rebuilt} != {}:
+    TALLY_PAGE.stage(Stage.Elements): walkRows(faults)
+  if Fault.ReadBack in faults:
     TALLY_PAGE.stage(Stage.Canvas): FIRST_READ = PICTURE.readFirst(SIDE, SIDE)
 
 
@@ -193,7 +195,7 @@ proc drawFrame(time: float) =
   PAGE.time_last = time
   let seconds = (if PAGE.is_paused: 0.0 else: clamp(interval / 1000, 0, 0.1))
   keepFrame()
-  TALLY_PAGE.stage(Stage.Frame): drawStages(seconds)
+  TALLY_PAGE.stage(Stage.Frame): drawStages(seconds, PICKED.faults)
   if PAGE.is_paused: return
   showPanel(time)
   ask()
@@ -203,16 +205,16 @@ proc drawFrame(time: float) =
 #[ Acts ]#
 
 proc turnColours(place: float) =
-  ## Turn colours to place of slider: in next frame, or at once under `Form.Bursting`.
+  ## Turn colours to place of slider: in next frame, or at once under `Fault.Bursting`.
   ##   First turn since pick has tally count again, since no frame before it answered any turn.
   if PAGE.turns.len == 0: PAGE.turns.add 0
   let by = place - sheet.turn - PAGE.turns[0]
   if not (PAGE.is_turn_counted or PAGE.is_paused):
     PAGE.is_turn_counted = true
     measureAgain()
-  if PICKED.form == Form.Bursting:
+  if Fault.Bursting in PICKED.faults:
     PAGE.turns.setLen(0)
-    TALLY_PAGE.stage(Stage.Frame): STUDIO_PAGE.answerStaged(PICKED.work, by, timed)
+    TALLY_PAGE.stage(Stage.Frame): STUDIO_PAGE.answerStaged(PICKED.work, by, PICKED.faults, timed)
   else: PAGE.turns[0] += by
   ask()
 
@@ -257,16 +259,16 @@ proc switchMotion(is_paused: bool) =
 
 #[ Entry ]#
 
-proc makeRadio(group, value, words: string; take: proc ()): JsObject =
-  ## Make label that holds radio of group and its words, and wire pick of it.
+proc makeChoice(kind, group, value, words: string; take: proc ()): JsObject =
+  ## Make label that holds radio or check box of group and its words, and wire pick of it.
   result = make("label")
-  let radio = make("input")
-  radio.id = cstring(radioShown(group, value))
-  radio["type"] = cstring("radio")
-  radio.name = cstring(group)
-  radio.value = cstring(value)
-  radio.listen("change", proc (event: JsObject) = take())
-  result.append(radio, make("span", text = words))
+  let choice = make("input")
+  choice.id = cstring(choiceShown(group, value))
+  choice["type"] = cstring(kind)
+  choice.name = cstring(group)
+  choice.value = cstring(value)
+  choice.listen("change", proc (event: JsObject) = take())
+  result.append(choice, make("span", text = words))
 
 
 proc addRows() =
@@ -274,29 +276,38 @@ proc addRows() =
   for work in WorkDrawn.low..WorkDrawn.high:
     closureScope:
       let work_row = work
-      byId("works").append makeRadio(
-        "work", $work_row, LUT_NAME_BY_WORK[work_row].words(LANGUAGE),
+      byId("works").append makeChoice(
+        "radio", "work", $work_row, LUT_NAME_BY_WORK[work_row].words(LANGUAGE),
         proc () =
           var chosen = PICKED.now
           chosen.work = work_row
           pick(chosen)
       )
-  for form in Form:
+  for fault in Fault:
     closureScope:
-      let picked = form
-      if picked == Form.Copied:
+      let fault_row = fault
+      if fault_row == Fault.low:
         byId("faults").append make("p", "group", Message.HeadFaultsWork.words(LANGUAGE))
-      if picked == Form.LaidOut:
+      if fault_row == Fault.LaidOut:
         byId("faults").append make("p", "group", Message.HeadFaultsBrowser.words(LANGUAGE))
-      ROWS[picked] = makeRadio(
-        "fault", $picked, LUT_NAME_BY_FORM[picked].words(LANGUAGE),
+      ROWS[fault_row] = makeChoice(
+        "checkbox", "fault", $fault_row, LUT_NAME_BY_FAULT[fault_row].words(LANGUAGE),
         proc () =
           var chosen = PICKED.now
-          chosen.form = picked
+          if fault_row in chosen.faults: chosen.faults.excl fault_row
+          else: chosen.faults.incl fault_row
           pick(chosen)
       )
-      ROWS[picked].append make("small", text = LUT_LINE_BY_FORM[picked].words(LANGUAGE))
-      byId("faults").append(ROWS[picked])
+      ROWS[fault_row].append make("small", text = LUT_LINE_BY_FAULT[fault_row].words(LANGUAGE))
+      byId("faults").append(ROWS[fault_row])
+
+
+proc clear() =
+  ## Take every fault out of frame, where person planted one.
+  if PICKED.faults == {}: return
+  var chosen = PICKED.now
+  chosen.faults = {}
+  pick(chosen)
 
 
 proc main() =
@@ -314,6 +325,7 @@ proc main() =
   byId("log").listen("click", proc (event: JsObject) = turnScale())
   byId("turn").listen("input", proc (event: JsObject) =
     moveSlider(event.target.valueAsNumber.to(float)))
+  byId("clear").listen("click", proc (event: JsObject) = clear())
   byId("pause").listen("click", proc (event: JsObject) = switchMotion(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)

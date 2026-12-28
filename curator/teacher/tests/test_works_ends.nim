@@ -35,6 +35,7 @@ const  #  Locate programs, and give settings at both ends, and first ones past t
   ]
     ## Hold first value past each end; upper ones follow ends that programs run at.
   RUNS = [
+    "app/terminal.nim --fault:each --rounds:1",
     "app/terminal.nim --fault:all --rounds:1",
     "app/poster_terminal.nim attractor /dev/null",
     "app/poster_terminal.nim julia /dev/null",

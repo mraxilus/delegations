@@ -2,6 +2,7 @@
 ##   One table names each option, so usage, reading and refusal never disagree (Article II.1).
 ##   Reading goes on past wrong argument, so person mends all of them at once.
 ##   Later option of one name wins, so script can add option of its own to command line.
+##     Faults add up instead, since frame takes as many as person plants.
 ##   This module prints nothing, so project that wants no findings keeps it.
 ##     Finding of each refusal comes from crier (`refusals.nim`).
 ##   Each argument is read alone, by `std/parseopt`.
@@ -18,10 +19,9 @@ import ../src/works
 const  #  Fix rounds that person can ask for.
   ROUNDS_DEFAULT = 60  ## Count rounds of each work where person names none.
   ROUNDS_MAX = 100_000  ## Bound rounds, so mistyped count ends.
-  FAULT_ALL = "all"  ## Name every fault at once, lean form among them.
+  FAULT_ALL = "all"  ## Name every fault in one frame.
+  FAULT_EACH = "each"  ## Name one run for each fault, after run of what person named beside it.
   WIDTH_USAGE = 78  ## Bound runes of line of usage, which narrow terminal shows whole.
-  FORMS_TERMINAL* = {Form.low..Form.high} - FORMS_BROWSER
-    ## Hold forms that terminal can take, since faults of browser have no place in it.
 
 type  #  Define options, and what reading them gives.
   Setting* {.pure.} = enum  ## Define what person sets by option, in order that usage lists.
@@ -39,7 +39,8 @@ type  #  Define options, and what reading them gives.
 
   Ask* = object  ## Define what person asked for.
     works*: set[Work]
-    forms*: set[Form]
+    faults*: Faults  ## Hold faults that each run plants.
+    is_each*: bool  ## Tell whether person asked for run of each other fault, planted on those.
     rounds*: int
     texts*: CountTexts
     has_picture*: bool
@@ -60,7 +61,7 @@ type  #  Define options, and what reading them gives.
 
 const OPTIONS*: array[Setting, tuple[name, value, effect, absent: string]] = [
   Setting.Works: ("work", "<name>", "run this work alone", "run every work"),
-  Setting.Fault: ("fault", "<name>", "plant this fault", "plant none"),
+  Setting.Fault: ("fault", "<name>", "plant this fault too", "plant none"),
   Setting.Rounds: (
     "rounds", "<count>", "run this many rounds of each work", &"run {ROUNDS_DEFAULT} rounds"
   ),
@@ -85,8 +86,8 @@ func names*(setting: Setting): seq[string] =
   of Setting.Works:
     for work in Work: result.add toLowerAscii($work)
   of Setting.Fault:
-    for form in FORMS_TERMINAL: result.add toLowerAscii($form)
-    result.add FAULT_ALL
+    for fault in FAULTS_WORK: result.add toLowerAscii($fault)
+    result.add [FAULT_ALL, FAULT_EACH]
   of Setting.Report:
     for layout in Layout: result.add toLowerAscii($layout)
   of Setting.Rounds, Setting.Texts, Setting.Picture, Setting.Help: discard
@@ -132,11 +133,14 @@ func take(ask: var Ask, setting: Setting, value: string): bool =
     if work.isSome: ask.works = {work.get}
     work.isSome
   of Setting.Fault:
-    let form = parsed(value, FORMS_TERMINAL)
-    if form.isSome: ask.forms = {form.get}
-    let is_all = cmpIgnoreCase(value, FAULT_ALL) == 0
-    if is_all: ask.forms = FORMS_TERMINAL
-    form.isSome or is_all
+    let
+      fault = parsed(value, FAULTS_WORK)
+      is_all = cmpIgnoreCase(value, FAULT_ALL) == 0
+      is_each = cmpIgnoreCase(value, FAULT_EACH) == 0
+    if fault.isSome: ask.faults.incl fault.get
+    if is_all: ask.faults = FAULTS_WORK
+    if is_each: ask.is_each = true
+    fault.isSome or is_all or is_each
   of Setting.Rounds:
     let rounds = parsed(value, setting.counts.get)
     if rounds.isSome: ask.rounds = rounds.get
@@ -161,13 +165,21 @@ func initAsk(): Ask =
   ## Give what program does where person names no option.
   Ask(
     works: {Work.low..Work.high},
-    forms: {Form.Lean},
+    faults: {},
+    is_each: false,
     rounds: ROUNDS_DEFAULT,
     texts: TEXTS_LIVE,
     has_picture: false,
     layout: none(Layout),
     has_help: false,
   )
+
+
+func stacks*(ask: Ask): seq[Faults] =
+  ## Give faults of each run, in order: those that person named, then each other one on top.
+  result.add ask.faults
+  if not ask.is_each: return
+  for fault in FAULTS_WORK - ask.faults: result.add ask.faults + {fault}
 
 
 func isTaken*(setting: Setting, value: string): bool =

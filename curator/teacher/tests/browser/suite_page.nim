@@ -147,14 +147,22 @@ var  #  Hold reference, and failures of tests reported so far.
 proc stepBoth(work: WorkDrawn, turns: varargs[float]) =
   ## Move page and reference by one frame.
   stepClock(STEP)
-  STUDIO_SUITE.draw(work, STEP / 1000, turns, Form.Lean, false)
+  STUDIO_SUITE.draw(work, STEP / 1000, turns, {}, false)
 
 
 
 proc stepLace(milliseconds: float) =
   ## Move page and reference by one frame of that length, while page shows lace.
   stepClock(milliseconds)
-  STUDIO_SUITE.draw(Work.Lace, min(milliseconds / 1000, 0.1), [], Form.Lean, false)
+  STUDIO_SUITE.draw(Work.Lace, min(milliseconds / 1000, 0.1), [], {}, false)
+
+
+iterator plantings(): Faults =
+  ## Yield no fault, then each one alone, then all at once, and plant each set before.
+  for faults in @[Faults({})] & toSeq(Fault).mapIt({it}) & @[{Fault.low..Fault.high}]:
+    plant(faults.mapIt($it))
+    yield faults
+  plant()
 
 
 proc expectPicture(work: WorkDrawn, claim: string) =
@@ -181,37 +189,35 @@ proc checkPictures() =
 
 
 proc checkFaults() =
-  ## Hold that no fault changes picture, on page itself.
-  for form in Form:
-    pick("fault", $form)
+  ## Hold that no fault changes picture, on page itself, and that all at once do not either.
+  for faults in plantings():
     for work in Work.Attractor..Work.Lace:
       pick("work", $work)
       for _ in 1..FRAMES_FAULT: stepBoth(work)
-      expectPicture(work, "`" & $form & "` leaves `" & $work & "` as it is")
+      expectPicture(work, "`" & $faults & "` leaves `" & $work & "` as it is")
     let is_blurred = $byId("veil").styleOf.display.to(cstring) != "none"
-    expectThat is_blurred == (form == Form.Blurred), "veil stands under `Blurred` alone"
-    ended "Fault `" & $form & "` changes no picture"
-  pick("fault", $Form.Lean)
+    expectThat is_blurred == (Fault.Blurred in faults), "veil stands under `Blurred` alone"
+    expectThat byId("planted").text == LANGUAGE.plantedShown(faults.card), "page counts faults"
+    ended "Faults `" & $faults & "` change no picture"
 
 
 proc checkReadings() =
   ## Hold that page reads sizes under one fault alone, and makes elements under one alone.
   countReadings()
-  for form in Form:
-    pick("fault", $form)
+  for faults in plantings():
     let (sizes, elements) = (sizesRead(), elementsMade())
     stepBoth(Work.Lace)
-    expectThat (sizesRead() > sizes) == (form == Form.LaidOut), "sizes read under `" & $form & "`"
-    expectThat (elementsMade() > elements) == (form == Form.Rebuilt), "elements made under `" &
-        $form & "`"
-  pick("fault", $Form.Lean)
+    expectThat (sizesRead() > sizes) == (Fault.LaidOut in faults), "sizes read under `" &
+        $faults & "`"
+    expectThat (elementsMade() > elements) == (Fault.Rebuilt in faults), "elements made under `" &
+        $faults & "`"
   ended "Page reads sizes and makes elements under fault of each alone"
 
 
 proc checkTurns() =
   ## Hold that slider turns colours, in next frame or at once.
-  for form in [Form.Lean, Form.Bursting]:
-    pick("fault", $form)
+  for faults in [Faults({}), {Fault.Bursting}, {Fault.low..Fault.high}]:
+    plant(faults.mapIt($it))
     for work in Work.Attractor..Work.Lace:
       pick("work", $work)
       stepBoth(work)
@@ -219,11 +225,11 @@ proc checkTurns() =
       for place in ["0.25", "1", "0.35"]: turnTo(place)  # end of slider among them
       expectPicture(work, "moves of slider wait for frame of `" & $work & "`")
       stepBoth(work, 0.35 - before)
-      expectPicture(work, "colours of `" & $work & "` turn under `" & $form & "`")
+      expectPicture(work, "colours of `" & $work & "` turn under `" & $faults & "`")
       turnTo("0")
       stepBoth(work, 0 - STUDIO_SUITE.sheet(work).turn)
-      expectPicture(work, "colours of `" & $work & "` turn back under `" & $form & "`")
-  pick("fault", $Form.Lean)
+      expectPicture(work, "colours of `" & $work & "` turn back under `" & $faults & "`")
+  plant()
   ended "Slider turns colours, and picture takes many moves of it in one frame"
 
 
@@ -250,7 +256,7 @@ proc checkOpening() =
 
   for _ in 1..FRAMES_PANEL:
     stepClock(STEP)
-    STUDIO_SUITE.drawStaged(Work.Attractor, STEP / 1000, [], Form.Lean, false, counted)
+    STUDIO_SUITE.drawStaged(Work.Attractor, STEP / 1000, [], {}, false, counted)
   for stage in [Stage.Compute, Stage.Light, Stage.Colour]:
     let shown = cellsShown(LUT_NAME_BY_STAGE[stage])
     expectThat shown.len == 3 and shown[2] == LANGUAGE.countShown(steps[stage]),
@@ -283,8 +289,8 @@ proc checkPoints(id: string, values: openArray[float], ms_axis: float, is_logari
 
 proc checkCurve() =
   ## Hold that curve gives share of frames under each time, against count of frames themselves.
-  pick("fault", $Form.Overrun)
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)
+  plant()
   for _ in 1..FRAMES_COUNTED: stepLace(STEP)
   var spans: seq[float]
   for i in 0..<40: spans.add [10.0, 12.0, 50.0, 90.0, 200.0][i * i mod 5]
@@ -331,18 +337,18 @@ proc checkNames() =
     lut_words_by_sign: array[Copied..Again, seq[string]] = [
       @["copy", "copies"], @["array"], @["element"], @["size"], @["runs"]
     ]  # Words by which list says each sign.
-    lut_signs_by_form: array[Form, set[Sign]] = [
-      Form.Lean: {}, Form.Copied: {Copied}, Form.Built: {Built}, Form.Filled: {Further},
-      Form.Called: {}, Form.Overrun: {Further}, Form.Repeated: {Further},
-      Form.Searched: {Further}, Form.Unread: {Added}, Form.Bursting: {Again},
-      Form.Hoarded: {Copied, Added}, Form.LaidOut: {Read, Added}, Form.Rebuilt: {Made, Added},
-      Form.Blurred: {}, Form.ReadBack: {Again}
+    lut_signs_by_fault: array[Fault, set[Sign]] = [
+      Fault.Copied: {Copied}, Fault.Built: {Built}, Fault.Grown: {Copied, Further},
+      Fault.Filled: {Further}, Fault.Called: {}, Fault.Overrun: {Further},
+      Fault.Repeated: {Further}, Fault.Unchanged: {Further}, Fault.Searched: {Further},
+      Fault.Unread: {Added}, Fault.Clocked: {Again}, Fault.Bursting: {Again},
+      Fault.Hoarded: {Copied, Added}, Fault.LaidOut: {Read, Added},
+      Fault.Rebuilt: {Made, Added}, Fault.Blurred: {}, Fault.ReadBack: {Again}
     ]
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
     var names_lean: seq[string]
-    for form in Form:
-      pick("fault", $form)
+    for faults in plantings():
 
       # Run page and reference, and keep most steps that reference takes in one frame.
       #   Stage that took none in some frame gives none, as round of lace that comes seldom.
@@ -354,10 +360,10 @@ proc checkNames() =
         template counted(stage: Stage, steps_stage: untyped) = steps_frame[stage] += steps_stage
           ## Add steps of stage to those of frame.
 
-        if form == Form.Bursting:  # Two moves, of which second one takes colours back.
+        if Fault.Bursting in faults:  # Two moves, of which second one takes colours back.
           for place in ["0.5", "0"]: turnTo(place)
         stepClock(STEP)
-        STUDIO_SUITE.drawStaged(WorkDrawn(work), STEP / 1000, [], Form.Lean, false, counted)
+        STUDIO_SUITE.drawStaged(WorkDrawn(work), STEP / 1000, [], {}, false, counted)
         if frame <= FRAMES_COUNTED - 2:
           for stage in Stage:
             steps[stage] = max(steps[stage], steps_frame[stage])
@@ -375,15 +381,16 @@ proc checkNames() =
         for stage in [Stage.Compute, Stage.Light, Stage.Colour]:
           if name != LUT_NAME_BY_STAGE[stage].words(LANGUAGE): continue
           let count = (if shown.len == 0: 0 else: shown.replace(",", "").parseInt)
-          expectThat count >= steps[stage], "`" & $form & "` counts steps of `" & $work & "`"
+          expectThat count >= steps[stage], "`" & $faults & "` count steps of `" & $work & "`"
           if count > steps[stage]: signs.incl Further
-      if form == Form.Lean: names_lean = rows.mapIt(it.name)
+      if faults == {}: names_lean = rows.mapIt(it.name)
       elif rows.anyIt(it.name notin names_lean): signs.incl Added
-      expectThat lut_signs_by_form[form] <= signs, "list names `" & $form & "` in `" & $work &
-          "`; got `" & $signs & "`"
-      if lut_signs_by_form[form] == {}:
-        expectThat signs == {}, "list names nothing under `" & $form & "`; got `" & $signs & "`"
-  pick("fault", $Form.Lean)
+      var expected: set[Sign]
+      for fault in faults: expected.incl lut_signs_by_fault[fault]
+      expectThat expected <= signs, "list names `" & $faults & "` in `" & $work & "`; got `" &
+          $signs & "`"
+      if expected == {}:
+        expectThat signs == {}, "list names nothing under `" & $faults & "`; got `" & $signs & "`"
   ended "List names each fault that tallier can count"
   report "  [SKIPPED] list names `Called`: no engine tells page how often it calls routine"
   report "  [SKIPPED] list names `Blurred`: graphics process paints, and no page can count there"
@@ -393,27 +400,27 @@ proc checkSeldom() =
   ## Hold that stage which works in some frames alone gives no steps, whichever frames count.
   var rounds = 0
   for i in 1..12:  # Each pick starts at another place of round, which takes 1.6 s.
-    pick("fault", $(if i mod 2 == 1: Form.Overrun else: Form.Lean))
+    if i mod 2 == 1: plant($Fault.Overrun) else: plant()
     let round_before = STUDIO_SUITE.lace.round
     for _ in 1..4: stepLace(100)  # Tally counts for 0.4 s, where frames are so long.
     if STUDIO_SUITE.lace.round != round_before: inc rounds
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
     expectThat cellsShown(Message.StageCompute)[2] == "", "round of lace gives no steps"
   expectThat rounds > 0, "round came while tally counted"
-  pick("fault", $Form.Lean)
+  plant()
   ended "Stage that rests in some frames gives no steps"
 
 
 proc checkMove() =
   ## Hold that one move of slider is counted, also once panel shows its figures.
-  for form in [Form.Lean, Form.Bursting]:
-    pick("fault", $form)
+  for faults in [Faults({}), {Fault.Bursting}]:
+    plant(faults.mapIt($it))
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
     expectThat rowsShown().allIt("runs" notin it.found), "no stage ran again before any move"
     for place in ["0.5", "0"]: turnTo(place)
     for _ in 1..FRAMES_PANEL: stepLace(STEP)
     let found = rowsShown().filterIt(it.name == Message.StageColour.words(LANGUAGE))[0].found
-    expectThat found == (if form == Form.Lean: "" else: LANGUAGE.runsShown(3)),
+    expectThat found == (if faults == {}: "" else: LANGUAGE.runsShown(3)),
       "two moves and one frame are three runs under `Bursting` alone; got `" & found & "`"
 
   # Hold same after each act that has tally begin again.
@@ -436,7 +443,7 @@ proc checkMove() =
     byId("census").open = is_open
     discard byId("census").dispatchEvent(initEvent("toggle"))
     checkAgain("census")
-  pick("fault", $Form.Lean)
+  plant()
   ended "List counts each move of slider"
 
 
@@ -457,13 +464,12 @@ proc checkPause() =
   stepClock(STEP)
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
-    for form in Form:
-      pick("fault", $form)
+    for faults in plantings():
       stepClock(STEP)
-      expectPicture(work, "`" & $work & "` stands still while paused, under `" & $form & "`")
-      expectThat byId("script").text.len == 0, "no figure stays from fault before `" & $form & "`"
+      expectPicture(work, "`" & $work & "` stands still while paused, under `" & $faults & "`")
+      expectThat byId("script").text.len == 0, "no figure stays from fault before `" & $faults & "`"
       expectThat byId("waits").isShown, "page says when cost comes"
-  pick("fault", $Form.Lean)
+  plant()
   stepClock(STEP)
   discard byId("pause").click()
   expectThat byId("pause").text == Message.NamePause.words(LANGUAGE), "button offers to pause"
@@ -516,8 +522,8 @@ proc checkFigures() =
     put = 2.0  # Time that code takes in each frame, in milliseconds.
     put_slow = 20.0  # Time that it takes in one frame.
     paint = 3.0  # Time that browser takes after each frame.
-  pick("fault", $Form.Overrun)  # Each pick measures from its first frame.
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)  # Each pick measures from its first frame.
+  plant()
   takeTimeToPut(put)
   for frame in 1..200:
     takeTimeToPut(if frame == 60: put_slow else: put)
@@ -551,8 +557,8 @@ proc checkFigures() =
     "bar of slowest frame gives its share"
 
   # Hold sentence that person hears once, where each of its three times differs.
-  pick("fault", $Form.Overrun)
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)
+  plant()
   for frame in 1..FRAMES_PANEL:
     takeTimeToPut(if frame mod 3 == 0: put_slow else: put)
     stepClock(STEP, paint)
@@ -561,8 +567,8 @@ proc checkFigures() =
   takeTimeToPut(put)
 
   # Hold that row of wait stays empty where mean of browser passes rest of frame, and bar too.
-  pick("fault", $Form.Overrun)
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)
+  plant()
   for _ in 1..FRAMES_PANEL: stepClock(STEP, STEP + paint)
   expectThat cellsShown(Message.StageBrowser)[0] == LANGUAGE.numberShown(STEP + paint),
     "row of browser holds time past step"
@@ -570,12 +576,12 @@ proc checkFigures() =
   expectThat Message.StageWait.words(LANGUAGE) notin
     $all(".split")[0].getAttribute("aria-label").to(cstring), "bar says no wait"
   takeTimeToPut(0)
-  pick("fault", $Form.Copied)
+  plant($Fault.Copied)
   for id in ["script", "interval"]:
     expectThat byId(id).text.len == 0, "`" & id & "` keeps no figure of fault before"
   for cell in all("#stages td, #bars dd"):
     expectThat cell.text.len == 0, "list keeps no figure of fault before"
-  pick("fault", $Form.Lean)
+  plant()
   ended "Figures come from clock of page, and go with each pick"
 
 
@@ -584,8 +590,8 @@ proc checkLong() =
   const
     frames = FRAMES_COUNTED + TIMES + 200  # So first frames leave curve, which keeps `TIMES`.
     (paint, paint_late) = (2.0, 6.0)  # Time of browser in first half of frames of rows, and after.
-  pick("fault", $Form.Overrun)
-  pick("fault", $Form.Lean)
+  plant($Fault.Overrun)
+  plant()
   var puts: seq[float]
   for frame in 1..frames:
     puts.add (if frame < 100: 300.0 elif frame < 400: 90.0 elif frame mod 8 == 0: 30.0 else: 2.0)
@@ -611,7 +617,7 @@ proc checkLong() =
 proc checkCode() =
   ## Hold that time of code takes in answers to events, which run between frames.
   pick("work", $Work.Julia)
-  pick("fault", $Form.Bursting)
+  plant($Fault.Bursting)
   stepPanel()
   takeTimeToTurn(1)
   for _ in 1..60:
@@ -624,7 +630,7 @@ proc checkCode() =
   expectThat byId("script").text == LANGUAGE.millisecondsShown(7), "code holds answers; got `" &
       byId("script").text & "`"
   takeTimeToTurn(0)
-  pick("fault", $Form.Lean)
+  plant()
   ended "Time of code holds answers to events"
 
 
@@ -646,7 +652,7 @@ proc checkStill() =
   ## Hold that page opens paused where person asked for less motion.
   expectThat byId("pause").text == Message.NamePlay.words(LANGUAGE), "page opens paused"
   stepClock(STEP)
-  STUDIO_SUITE.draw(Work.Attractor, 0, [], Form.Lean, false)
+  STUDIO_SUITE.draw(Work.Attractor, 0, [], {}, false)
   expectPicture(Work.Attractor, "page shows picture that library opens with")
   expectThat byId("waits").isShown, "page says when cost comes"
   expectThat rowsShown().len == 0, "list has no row before its first figures"
@@ -716,7 +722,7 @@ proc checkHearing() =
     expectThat name.count(',') == 2, "comma stands between two parts alone; got `" & name & "`"
   takeTimeToPut(0)
   pick("work", $Work.Lace)
-  pick("fault", $Form.LaidOut)
+  plant($Fault.LaidOut)
   stepPanel()
   let found = all("#stages .found td").filterIt(it.text.len > 0)
   expectThat found.len > 0, "list says what stage read"
@@ -731,7 +737,7 @@ proc checkHearing() =
   let status = byId("status").text
   for _ in 1..60: stepClock(STEP)
   expectThat byId("status").text == status, "page says it once alone"
-  pick("fault", $Form.Lean)
+  plant()
   expectThat byId("status").text.len == 0, "words go with figures"
   ended "Person who hears page hears bars, rows and curve"
 
@@ -743,11 +749,10 @@ proc checkBoxes(is_false: bool) =
   var seen: seq[string]  # Words that failed once, so one fault prints one line.
   for work in Work.Attractor..Work.Lace:
     pick("work", $work)
-    for form in Form:
-      pick("fault", $form)
+    for faults in plantings():
       if work == Work.Lace:  # Cheapest picture, so panel shows its figures for each fault there.
         for _ in 1..FRAMES_PANEL:
-          if form == Form.Bursting: turnTo("0.5")
+          if Fault.Bursting in faults: turnTo("0.5")
           stepClock(STEP)
       for element in all(SELECTOR_WORDS):
         let words = $element.ownText
@@ -792,32 +797,32 @@ proc checkLanguage() =
 #[ Measurement ]#
 
 proc measure() =
-  ## Report figures of page for each work and fault in turn, on real clock, then end run.
-  ##   Slider moves in each frame under `Form.Bursting`, and its handler is timed too.
+  ## Report figures of page for each work and planting in turn, on real clock, then end run.
+  ##   Slider moves in each frame under `Fault.Bursting`, and its handler is timed too.
   ##   Counts of list stand beside them, since they say why.
   var
-    picks: seq[(WorkDrawn, Form)]
+    picks: seq[(WorkDrawn, Faults)]
     at = 0
     frames = 0  # Frames since pick.
     answers: seq[float]
   for work in Work.Attractor..Work.Lace:
-    for form in Form: picks.add (WorkDrawn(work), form)
+    for faults in plantings(): picks.add (WorkDrawn(work), faults)
 
   proc next()
 
   proc watch() =
     ## Wait until page writes its figures over enough frames of this pick, then report them.
     inc frames
-    if picks[at][1] == Form.Bursting:
+    if Fault.Bursting in picks[at][1]:
       let start = nowReal()
       turnTo($(float(answers.len mod 90) / 100))
       answers.add nowReal() - start
     if frames < FRAMES_MEASURED or byId("script").text.len == 0:
       onFrameReal(watch)
       return
-    var line = "    " & alignLeft($picks[at][0], 10) & alignLeft($picks[at][1], 10) & "script " &
-        alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
-    if picks[at][1] == Form.Bursting:
+    var line = "    " & alignLeft($picks[at][0], 10) & alignLeft(picks[at][1].named, 11) &
+        "script " & alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
+    if Fault.Bursting in picks[at][1]:
       let sorted = answers.sorted
       line.add "  handler " & formatFloat(sorted[^1], ffDecimal, 1) & " ms at most, " &
         formatFloat(sorted[sorted.len div 2], ffDecimal, 1) & " ms mostly"
@@ -828,12 +833,12 @@ proc measure() =
     next()
 
   proc next() =
-    ## Pick next work and fault, or end run.
+    ## Pick next work and its faults, or end run.
     if at == picks.len:
       reportEnd(0)
       return
     pick("work", $picks[at][0])
-    pick("fault", $picks[at][1])
+    plant(picks[at][1].mapIt($it))
     frames = 0
     answers.setLen(0)
     onFrameReal(watch)

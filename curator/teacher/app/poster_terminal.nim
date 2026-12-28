@@ -50,7 +50,7 @@ proc main(): int =
     for work in WorkDrawn.low..WorkDrawn.high:
       if cmpIgnoreCase($work, names[0]) != 0: continue
       STUDIO_POSTER.prepare
-      STUDIO_POSTER.draw(work, 0, [], Form.Lean, false)
+      STUDIO_POSTER.draw(work, 0, [], {}, false)
       try: names[1].writePicture(STUDIO_POSTER.toScene(work).drawn)
       except IOError as e:
         stderr.writeLine e.msg

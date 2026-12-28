@@ -2,7 +2,7 @@
 ##   Style that browser computed gives each colour, so check reads page and not its source.
 ##     Ground of text is nearest element around it that has colour of its own.
 ##   Text is held to level AAA (1.4.6), and each figure and control that person needs to 1.4.11:
-##       curves, pieces of bars, dots and swatches that name them, and fill of radio and slider.
+##       curves, pieces of bars, dots and swatches that name them, and fill of check box and slider.
 ##     Piece `Wait` and its dot are rings in colour of lines, and are not held.
 ##       Reason: it is rest of bar, and its words and figure stand in text beside it.
 ##     Border of control is not held either, since words in it name control.
@@ -26,14 +26,15 @@ const  #  Name what person has to read, beside words, and floors of what page sh
     ## Select pieces of bars, and dot of each row that names one.
   SELECTOR_SWATCHES = ".keys dt"  ## Select names of curves, each with line in its colour before it.
   SELECTOR_CONTROLS = "#faults input, #turn"
-    ## Select radios of faults and slider, whose fill browser draws; label shows radio of picture.
+    ## Select check boxes of faults, and slider, whose fill browser draws.
+    ##   Label shows radio of picture.
   SELECTOR_BETWEEN = ".found span + span"  ## Select counts with mark of style sheet before them.
   FAULT_BETWEEN = "Rebuilt"  ## Name fault under which one stage has two counts in one line.
   WORKS = ["Attractor", "Julia", "Lace"]  ## Hold pictures, each of which has colours of its own.
   TEXTS_LEAST = 60  ## Count texts below which check did not read page.
   CURVES = 2
   PIECES_LEAST = 6  ## Count pieces and dots below which page showed no bar yet.
-  CONTROLS_LEAST = 15  ## Count radio of each fault that page has at least, and slider.
+  CONTROLS_LEAST = 18  ## Count check box of each fault, and slider.
 
 proc styleBefore(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
   ## Read computed style of what style sheet puts before element.
@@ -139,9 +140,9 @@ proc checkContrast*() =
 proc checkContrastBetween*() =
   ## Hold contrast of mark that style sheet puts between two counts of one stage.
   ##   Page counts only while it plays, so paused page has no such mark.
-  pick("fault", FAULT_BETWEEN)
+  plant(FAULT_BETWEEN)
   stepPanel()
   expectThat all(SELECTOR_BETWEEN).anyIt(it.isShown), "stage shows two counts, with mark between"
   checkTexts()
-  pick("fault", "Lean")
+  plant()
   stepPanel()

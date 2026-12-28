@@ -18,7 +18,7 @@
 ##     Rejected: `-d:nimAllocStats`, which shows both, since it slows each block that times cover.
 ##
 ##   Round takes six acts of person, as six turns of wheel come in one frame of page (#1698).
-##     Lean form answers them once, so fault `Form.Bursting` has acts to answer.
+##     Lean frame answers them once, so `Fault.Bursting` has acts to answer.
 ##   Tallier is package (Article II.8): it times stages and counts what each one copies and takes.
 
 {.experimental: "strictFuncs".}
@@ -76,26 +76,26 @@ template timed(name: Stage, steps: untyped) = TALLY_TERMINAL.stageCounted(name, 
   ## Run stage of work under clock of tally, and count its steps beside it.
 
 
-proc runRound(work: Work, form: Form, round: int) =
+proc runRound(work: Work, faults: Faults, round: int) =
   ## Run one round of work, with acts of person before it.
   if work in WORKS_DRAWN:
     var turns: array[ACTS, float]
     for turn in turns.mitems: turn = TURN_ACT
     TALLY_TERMINAL.run:
-      STUDIO_TERMINAL.drawStaged(work, SECONDS_ROUND_WORKS, turns, form, false, timed)
+      STUDIO_TERMINAL.drawStaged(work, SECONDS_ROUND_WORKS, turns, faults, false, timed)
     return
   var queries: seq[string]
   let word = WORDS_TYPED[round mod WORDS_TYPED.len]
   for last in 0..<min(word.len, ACTS): queries.add word[0..last]
-  TALLY_TERMINAL.run: TEXTS_TERMINAL.drawStaged(queries, form, timed)
+  TALLY_TERMINAL.run: TEXTS_TERMINAL.drawStaged(queries, faults, timed)
 
 
-proc measureRounds(work: Work, form: Form, rounds: int) =
-  ## Run so many rounds of work and fault under tally, after few that nobody times.
+proc measureRounds(work: Work, faults: Faults, rounds: int) =
+  ## Run so many rounds of work with those faults under tally, after few that nobody times.
   TALLY_TERMINAL.stop
-  for round in 0..<ROUNDS_WARM: runRound(work, form, round)
+  for round in 0..<ROUNDS_WARM: runRound(work, faults, round)
   TALLY_TERMINAL.start
-  for round in 0..<rounds: runRound(work, form, round)
+  for round in 0..<rounds: runRound(work, faults, round)
 
 
 
@@ -144,11 +144,12 @@ func shown(count: Count, measure: Measure): string =
   if count.amounts[measure].isNone: "-" else: insertSep($count.whole(measure), ',')
 
 
-proc printReport(work: Work, form: Form) =
+proc printReport(work: Work, faults: Faults) =
   ## Print line of whole round, and line of each stage that ran.
-  ##   Stage takes its place by order of frame, so two faults compare line by line.
+  ##   Stage takes its place by order of frame, so two runs compare line by line.
   let counts = TALLY_TERMINAL.takeCounts(Unit.Run)
-  echo alignLeft($work, 11), alignLeft($form, 11), alignLeft("round", 9),
+  if faults.len > 1: echo faults.mapIt($it).join(", "), ":"
+  echo alignLeft($work, 11), alignLeft(faults.named, 11), alignLeft("round", 9),
       align(TALLY_TERMINAL.median(Unit.Run, Measure.Time).shown, 9),
       align(TALLY_TERMINAL.most(Unit.Run, Measure.Time).shown, 12)
   for stage in StageShown.low..StageShown.high:
@@ -158,7 +159,7 @@ proc printReport(work: Work, form: Form) =
         align(TALLY_TERMINAL.median(Unit.Run, stage, Measure.Time, as_own = true).shown, 9),
         align(TALLY_TERMINAL.most(Unit.Run, stage, Measure.Time, as_own = true).shown, 12),
         align($count.runs, 6), align(count.steps.shown, 12),
-        align(count.shown(Measure.Copies), 11), align(count.shown(Measure.BytesCopied), 13),
+        align(count.shown(Measure.Copies), 11), align(count.shown(Measure.BytesCopied), 16),
         align(count.shown(Measure.Allocations), 9), align(count.shown(Measure.BytesHeld), 12)
 
 
@@ -170,7 +171,7 @@ func lineRefused(refused: openArray[Refusal]): string =
 
 
 proc main(): int =
-  ## Run each work that person asked for, in each form, and print one row for each pair.
+  ## Run each work that person asked for, with each set of faults, and print rows of each pair.
   let
     arguments = commandLineParams()
     (ask, refused) = arguments.readAsk
@@ -184,11 +185,11 @@ proc main(): int =
   STUDIO_TERMINAL.prepare
   TEXTS_TERMINAL = initTexts(ask.texts)
   echo "work       fault      stage    median ms  slowest ms  runs       steps     copies  " &
-      " bytes copied   blocks  bytes held"
+      "    bytes copied   blocks  bytes held"
   for work in ask.works:
-    for form in ask.forms:
-      measureRounds(work, form, ask.rounds)
-      printReport(work, form)
+    for faults in ask.stacks:
+      measureRounds(work, faults, ask.rounds)
+      printReport(work, faults)
     if work == Work.Texts:
       echo &"  {TEXTS_TERMINAL.found} texts hold `{TEXTS_TERMINAL.query}`; first of them:"
       for place in TEXTS_TERMINAL.rows: echo "  ", TEXTS_TERMINAL.text(place)

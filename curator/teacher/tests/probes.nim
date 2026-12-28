@@ -1,5 +1,5 @@
 ## Do once what person waits on teacher for, so `koch check-costs` can count it.
-##   That is one frame of each work in its lean form, since each planted fault is slow on purpose.
+##   That is one lean frame of each work, since each planted fault is slow on purpose.
 ##   Each probe takes same seconds and same turns, so it does same work in each run.
 ##   `probes.nim.cfg` gives sheet of 64 cells to side, so count of whole file ends in seconds.
 ##     Cost: cost that only sheet of page shows, 512 to side, stays unseen here.
@@ -27,7 +27,7 @@ var  #  Hold state of works in globals, since their size would cross stack; prob
 
 proc draw(work: WorkDrawn) =
   ## Draw next frame of work, with census open, as page does while its reader is open.
-  STUDIO.draw(work, SECONDS, TURNS, Form.Lean, is_census_open = true)
+  STUDIO.draw(work, SECONDS, TURNS, {}, is_census_open = true)
 
 
 proc drawAttractor() {.apart.} = draw(Work.Attractor)
@@ -42,7 +42,7 @@ proc drawLace() {.apart.} = draw(Work.Lace)
   ## Grow next round of lace and let it fade, as page does in each frame.
 
 
-proc searchTexts() {.apart.} = TEXTS.draw(QUERIES, Form.Lean)
+proc searchTexts() {.apart.} = TEXTS.draw(QUERIES, {})
   ## Search each text for last query, as terminal does after letters that person typed.
 
 
@@ -53,7 +53,7 @@ proc main() =
   for (probe, work) in {
     drawAttractor: Work.Attractor, drawJulia: Work.Julia, drawLace: Work.Lace
   }:
-    for _ in 1..FRAMES_BEFORE: STUDIO.draw(work, SECONDS, [], Form.Lean, is_census_open = false)
+    for _ in 1..FRAMES_BEFORE: STUDIO.draw(work, SECONDS, [], {}, is_census_open = false)
     let (levels, round) = (STUDIO.sheet(work).levels, STUDIO.lace.round)
     probe()
     if STUDIO.sheet(work).levels == levels: quit "Frame must move picture of `" & $work & "`."

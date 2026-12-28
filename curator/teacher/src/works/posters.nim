@@ -23,7 +23,7 @@
 
 import std/strformat
 
-import ./[attractor, forms, julia, pictures, studios]
+import ./[attractor, faults, julia, pictures, studios]
 
 
 const  #  Fix size of poster, and points of attractor in it.

@@ -19,7 +19,7 @@
 
 import std/[math, strformat]
 
-import ./[forms, hoards, pairs, pictures, stages]
+import ./[faults, hoards, pairs, pictures, stages]
 
 
 const  #  Fix points, drift and glow.
@@ -38,17 +38,19 @@ const  #  Fix points, drift and glow.
   WIDTH = 16  ## Count numbers of wide point, as value of algebra with 16 bases holds them.
 
 # Validate count of points within range that is safe on every machine.
-#   Implementation allows any count from 1 up to memory of machine, but for one form.
-#   Upper limit comes from `Form.Copied`: it puts whole list on stack, i.e. 48 bytes for each point.
+#   Implementation allows any count from 1 up to memory of machine, but for one fault.
+#   Upper limit comes from `Fault.Copied`: it puts whole list on stack, 48 bytes for each point.
 #     Stack of 8 MB, as Linux gives it, ends near 170,000 points.
 #   Page takes 20,000, whose frame already takes over half of its budget.
-#   Lift it once that form keeps its copy on heap, and `test_works_ends.nim` with it.
+#   Lift it once that fault keeps its copy on heap, and `test_works_ends.nim` with it.
 static:
   doAssert POINTS_LIVE in 1..100_000,
     &"Count of points should be in range 1..100000; got `{POINTS_LIVE}`."
 
 
 type  #  Define attractor and its parts.
+  Wide = array[WIDTH, float]  ## Define point inside wide value, whose other numbers are zero.
+
   Point* = object  ## Define place of one point on plane.
     x*, y*: float
 
@@ -64,8 +66,7 @@ type  #  Define attractor and its parts.
     glow*: array[CELLS, int32]
     angle*: float  ## Hold place on path of drift, in whole turns.
     hoard*: Hoard[Points]  ## Keep past states; `studios.nim` alone drops them.
-
-  Wide = array[WIDTH, float]  ## Define point inside wide value, whose other numbers are zero.
+    wide: Wide  ## Hold one storage for all points, which `Fault.Filled` alone fills.
 
 func bent(share: float): float = ln(1 + 127 * share) / ln(128.0)
   ## Bend place of level on ramp, so faint cells show beside bright ones.
@@ -90,7 +91,7 @@ const RAMP = constructRamp(
 
 func toDrift*(angle: float): Drift {.noinline.} =
   ## Give four numbers of map at place on path of drift.
-  ##   Call stays out of line for `Form.Repeated`, since compiler that sees same question twice
+  ##   Call stays out of line for `Fault.Repeated`, since compiler that sees same question twice
   ##       answers it once.
   let (c, s) = (cos(TAU * angle), sin(TAU * angle))
   result.a = -1.7 + 0.12 * c
@@ -116,64 +117,83 @@ func cell*(p: Point, side: static int = SIDE): int {.inline.} =
 
 
 
-#[ Forms of Move ]#
+#[ Faults of Move ]#
 
-func movedAll(points: Points, bound: int, drift: Drift): Points =
-  ## Move live points of list, and return whole list by value (`Form.Copied`).
-  result = points
-  for i in 0..<bound: result[i].move(drift)
+func taken(points: Points): Points {.noinline.} = points
+  ## Return whole list by value (`Fault.Copied`).
+
+func initPoint(x, y: float): Point {.noinline.} = Point(x: x, y: y)
+  ## Give point by value, as each one moves (`Fault.Copied`).
+  ##   Constructor stays, since page copies what it returns; fields written into `result` are none.
 
 func moveCalled(p: var Point, drift: Drift) {.noinline.} = p.move(drift)
-  ## Move point through call that compiler may not put inline (`Form.Called`).
+  ## Move point through call that compiler may not put inline (`Fault.Called`).
 
 
 func fill(wide: var Wide, p: Point) {.noinline.} =
-  ## Fill wide value with zeros, then write point in it (`Form.Filled`).
+  ## Fill wide value with zeros, then write point in it (`Fault.Filled`).
   ##   Call stays out of line, since compiler drops zeros that it sees nobody read.
   for number in wide.mitems: number = 0
   wide[0] = p.x
   wide[1] = p.y
 
 
-func moveAll(work: var Attractor, form: Form): int =
-  ## Move each live point by map, and count steps: each point moved, and each answer derived.
-  ##   Hot path: linear in live points; lean form copies nothing and allocates nothing.
+func moveFaulted(work: var Attractor, faults: Faults): int {.noinline.} =
+  ## Move points in one walk that holds each fault of set, and count steps.
+  ##   Each point meets each fault, so faults compound.
+  ##   Call stays out of line, so copy of list takes stack of this routine alone.
+  let
+    is_copied = Fault.Copied in faults
+    is_built = Fault.Built in faults
+    is_grown = Fault.Grown in faults
+    is_filled = Fault.Filled in faults
+    is_called = Fault.Called in faults
+    is_repeated = Fault.Repeated in faults
+    bound = (if Fault.Overrun in faults: POINTS_MAX else: work.bound)  # Rest moves for nobody.
+    drift = work.angle.toDrift
+  var listed: seq[Point]
+  if is_copied: work.points = work.points.taken
+  if is_grown:
+    for i in 0..<bound: listed.add work.points[i]
+  for i in 0..<bound:
+
+    template p: untyped = work.points[i]
+      ## Alias point, since page copies object that binding holds.
+
+    if is_grown: (p.x, p.y) = (listed[i].x, listed[i].y)
+    if is_copied:
+      let q = initPoint(p.x, p.y)
+      (p.x, p.y) = (q.x, q.y)
+    if is_built:
+      let pair = initPair(p.x, p.y)  # New storage for each point.
+      (p.x, p.y) = (pair[0], pair[1])
+    if is_filled:
+      work.wide.fill(p)
+      (p.x, p.y) = (work.wide[0], work.wide[1])
+
+    # Hand drift on in place, since page copies one that binding holds.
+    if is_called and is_repeated: p.moveCalled(work.angle.toDrift)
+    elif is_called: p.moveCalled(drift)
+    elif is_repeated: p.move(work.angle.toDrift)
+    else: p.move(drift)
+  1 + bound * (1 + ord(is_filled) * WIDTH + ord(is_grown) + ord(is_repeated))
+
+
+func moveAll(work: var Attractor): int =
+  ## Move each live point by map, and count steps: each point moved, and one answer derived.
+  ##   Hot path: linear in live points, copies nothing and allocates nothing.
   let drift = work.angle.toDrift
-  result = 1 + work.bound
-  case form
-  of Form.Copied: work.points = movedAll(work.points, work.bound, drift)
-  of Form.Built:
-    for i in 0..<work.bound:
-      let pair = initPair(work.points[i].x, work.points[i].y)  # New storage for each point.
-      (work.points[i].x, work.points[i].y) = (pair[0], pair[1])
-      work.points[i].move(drift)
-  of Form.Filled:
-    var wide: Wide  # One storage for all points, filled again for each.
-    for i in 0..<work.bound:
-      wide.fill(work.points[i])
-      (work.points[i].x, work.points[i].y) = (wide[0], wide[1])
-      work.points[i].move(drift)
-    result += work.bound * WIDTH
-  of Form.Called:
-    for i in 0..<work.bound: work.points[i].moveCalled(drift)
-  of Form.Overrun:
-    for i in 0..<POINTS_MAX: work.points[i].move(drift)  # Slots past bound move for nobody.
-    result = 1 + POINTS_MAX
-  of Form.Repeated:
-    for i in 0..<work.bound: work.points[i].move(work.angle.toDrift)
-    result += work.bound
-  of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
-      Form.Rebuilt, Form.Blurred, Form.ReadBack:
-    for i in 0..<work.bound: work.points[i].move(drift)
+  for i in 0..<work.bound: work.points[i].move(drift)
+  1 + work.bound
 
 
 
 #[ Frame ]#
 
-func compute*(work: var Attractor, seconds: float, form: Form): int =
+func compute*(work: var Attractor, seconds: float, faults: Faults): int =
   ## Move points after seconds, and count steps of it.
   work.angle += seconds * TURNS_SECOND
-  work.moveAll(form)
+  if faults * FAULTS_ITEM == {}: work.moveAll else: work.moveFaulted(faults)
 
 
 func light*(work: var Attractor): int =
@@ -188,43 +208,56 @@ func light*(work: var Attractor): int =
 
 
 func keep*(work: var Attractor): int = work.hoard.keep(work.points)
-  ## Keep points of this frame (`Form.Hoarded`); copy is no step.
+  ## Keep points of this frame (`Fault.Hoarded`); copy is no step.
 
 
-func colour*(work: var Attractor, is_turned: bool, form: Form): int =
-  ## Turn palette where person turned colours, and shade sheet; count steps.
-  if is_turned:
-    work.sheet.palette.turnTo(RAMP, work.sheet.turn)
-    result = LEVELS_MAX
-  result += work.sheet.shade(SPAN_WHOLE, form)
+func turnPalette(work: var Attractor): int =
+  ## Give palette colours of ramp at turn of sheet, and count steps.
+  work.sheet.palette.turnTo(RAMP, work.sheet.turn)
+  LEVELS_MAX
 
 
-template answerStaged*(work: var Attractor, by: float, timed: untyped) =
-  ## Turn colours, and shade sheet at once (`Form.Bursting`).
+func colour*(work: var Attractor, is_turned: bool, faults: Faults): int =
+  ## Turn palette where person turned colours, or each time (`Fault.Unchanged`); shade sheet, and
+  ##     count steps.
+  if is_turned or Fault.Unchanged in faults: result = work.turnPalette
+  result += work.sheet.shade(SPAN_WHOLE, faults)
+
+
+template colourStaged(work: var Attractor; is_turned: bool; faults: Faults; timed: untyped) =
+  ## Colour sheet in one stage, or in stage for each row (`Fault.Clocked`).
+  if Fault.Clocked in faults:
+    if is_turned or Fault.Unchanged in faults: timed(Stage.Colour, work.turnPalette)
+    for row in 0..<SIDE: timed(Stage.Colour, work.sheet.shade(SPAN_WHOLE.row(row), faults))
+  else: timed(Stage.Colour, work.colour(is_turned, faults))
+
+
+template answerStaged*(work: var Attractor, by: float, faults: Faults, timed: untyped) =
+  ## Turn colours, and shade sheet at once (`Fault.Bursting`).
   work.sheet.turn += by
-  timed(Stage.Colour, work.colour(true, Form.Bursting))
+  work.colourStaged(true, faults, timed)
 
 
 template drawStaged*(
-  work: var Attractor; seconds: float; turns: openArray[float]; form: Form; timed: untyped
+  work: var Attractor; seconds: float; turns: openArray[float]; faults: Faults; timed: untyped
 ) =
   ## Draw next frame, after seconds, with each turn of colours that person asked for since.
   ##   Frame of no time moves nothing, so paused picture stands still while person turns colours.
   if seconds > 0:
-    timed(Stage.Compute, work.compute(seconds, form))
+    timed(Stage.Compute, work.compute(seconds, faults))
     timed(Stage.Light, work.light)
-  if form == Form.Hoarded: timed(Stage.Keep, work.keep)
+  if Fault.Hoarded in faults: timed(Stage.Keep, work.keep)
 
   # Answer turns of colours: once for all of them, or each at once.
   for by in turns:
-    if form == Form.Bursting: work.answerStaged(by, timed)
+    if Fault.Bursting in faults: work.answerStaged(by, faults, timed)
     else: work.sheet.turn += by
-  timed(Stage.Colour, work.colour(turns.len > 0, form))
+  work.colourStaged(turns.len > 0, faults, timed)
 
 
-func draw*(work: var Attractor, seconds: float, turns: openArray[float], form: Form) =
+func draw*(work: var Attractor, seconds: float, turns: openArray[float], faults: Faults) =
   ## Draw next frame as `drawStaged` does, with no stage timed.
-  work.drawStaged(seconds, turns, form, untimed)
+  work.drawStaged(seconds, turns, faults, untimed)
 
 
 func initPoint*(i: int): Point =
@@ -240,5 +273,5 @@ func prepare*(work: var Attractor) =
   work.bound = POINTS_LIVE
   for i in 0..<POINTS_MAX: work.points[i] = initPoint(i)
   for _ in 1..ROUNDS_WARM:
-    discard work.moveAll(Form.Lean)
+    discard work.moveAll
     discard work.light

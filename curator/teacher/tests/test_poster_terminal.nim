@@ -48,7 +48,7 @@ suite "Posters of terminal":
     for work in WorkDrawn.low..WorkDrawn.high:
       let path = folder / &"{work}.ppm"
       check execCmdEx(&"{program} {($work).toLowerAscii} {path}") == ("", 0)
-      STUDIO_SUITE.draw(work, 0, [], Form.Lean, false)
+      STUDIO_SUITE.draw(work, 0, [], {}, false)
       let
         bytes = readFile(path)
         pixels = STUDIO_SUITE.toScene(work).draw

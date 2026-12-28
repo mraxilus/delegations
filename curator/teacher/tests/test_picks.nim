@@ -20,9 +20,10 @@ const CHANGES = 2_000  ## Count random changes and restores.
 
 
 proc picksRandom(): Picks =
-  ## Give random picks.
+  ## Give random picks, with two faults at most, so that some come twice.
   result.work = rand(WorkDrawn.low..WorkDrawn.high)
-  result.form = rand(Form.low..Form.high)
+  for _ in 1..2:
+    if rand(1) == 0: result.faults.incl rand(Fault.low..Fault.high)
   for turn in result.turns.mitems: turn = rand(1.0)
 
 
@@ -44,7 +45,7 @@ suite "Picks":
       kept.add before
       picked.put(chosen)
       check picked.now == chosen
-      if chosen.work == before.work and chosen.form == before.form:
+      if chosen.work == before.work and chosen.faults == before.faults:
         check picked.revision == revision_before  # Figures of panel stay.
       else:
         inc count

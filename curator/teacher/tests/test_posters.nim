@@ -37,8 +37,8 @@ iterator scenes(): Scene =
   ## Give each picture at few moments, with colours turned.
   for work in WorkDrawn.low..WorkDrawn.high:
     for _ in 1..MOMENTS:
-      for _ in 1..FRAMES: STUDIO_SUITE.draw(work, SECONDS_FRAME, [], Form.Lean, false)
-      STUDIO_SUITE.draw(work, 0, [TURN], Form.Lean, false)
+      for _ in 1..FRAMES: STUDIO_SUITE.draw(work, SECONDS_FRAME, [], {}, false)
+      STUDIO_SUITE.draw(work, 0, [TURN], {}, false)
       yield STUDIO_SUITE.toScene(work)
 
 func counted(scene: Scene): Counts = scene.toParts(1)[0].countCells
@@ -92,11 +92,11 @@ suite "Posters":
 
 
   test "point of attractor leaves as much light on poster as in frame that stands still":
-    STUDIO_SUITE.draw(Work.Attractor, 0, [], Form.Lean, false)
+    STUDIO_SUITE.draw(Work.Attractor, 0, [], {}, false)
     let scene = STUDIO_SUITE.toScene(Work.Attractor)
     var frames = 0
     for _ in 1..FRAMES_STILL:
-      STUDIO_SUITE.draw(Work.Attractor, 0, [], Form.Lean, false)
+      STUDIO_SUITE.draw(Work.Attractor, 0, [], {}, false)
       for level in STUDIO_SUITE.attractor.sheet.levels: frames += int(level)
     let
       mean = frames / (FRAMES_STILL * CELLS)

@@ -1,5 +1,5 @@
 ## Hold that person can undo and redo each pick on page, by button and by key.
-##   State of page is what person sees there: picture, radios, slider and words.
+##   State of page is what person sees there: picture, faults, slider and words.
 
 {.experimental: "strictFuncs".}
 
@@ -13,7 +13,7 @@ const  #  Fix walk of person over page.
   ACTS = 40  ## Count random picks, fewer than page keeps.
   KEYS_HELD = 70  ## Count turns of slider by one held key, more than page keeps steps.
   WORKS = ["Attractor", "Julia", "Lace"]
-  FORMS = ["Lean", "Copied", "Filled", "Bursting"]
+  FAULTS = ["Copied", "Filled", "Bursting"]
 
 proc pixels(canvas: JsObject): cstring {.importjs: "#.toDataURL()".}
   ## Read what canvas shows, as one text.
@@ -39,8 +39,13 @@ proc isOff(name: string): bool = $button(name).getAttribute("aria-disabled").to(
 proc state(): string =
   ## Read what page shows of picks.
   let checked = all("input:checked").mapIt($it.id.to(cstring))
-  [$DOCUMENT.documentElement.dataset.work.to(cstring), checked.join(" "),
+  [$DOCUMENT.documentElement.dataset.work.to(cstring), checked.join(" "), byId("planted").text,
     $byId("turn").value.to(cstring), byId("about").text].join("; ")
+
+
+proc change(fault: string) =
+  ## Click check box of fault, so that it joins those planted or leaves them.
+  discard byId("fault-" & fault).click()
 
 
 proc slide(place: string) =
@@ -56,9 +61,10 @@ proc checkSteps() =
     random = initRand(0)
     states = @[state()]
   for _ in 1..ACTS:
-    case random.rand(2)
+    case random.rand(4)
     of 0: pick("work", random.sample(WORKS))
-    of 1: pick("fault", random.sample(FORMS))
+    of 1, 2: change(random.sample(FAULTS))
+    of 3: discard byId("clear").click()
     else: slide($(random.rand(20) / 20))
     if state() != states[^1]: states.add state()
   for expected in states[0..^2].reversed:
@@ -72,9 +78,28 @@ proc checkSteps() =
   ended "Undo and redo show each pick again, in order"
 
 
+proc checkClear() =
+  ## Hold that one press takes each fault out, and that one undo plants them again.
+  plant(FAULTS)
+  let planted = state()
+  expectThat all("#faults input:checked").len == FAULTS.len, "page plants many faults at once"
+  expectThat $byId("clear").getAttribute("aria-disabled").to(cstring) == "false", "button can act"
+  discard byId("clear").click()
+  let cleared = state()
+  expectThat all("#faults input:checked").len == 0, "button takes each fault out"
+  expectThat $byId("clear").getAttribute("aria-disabled").to(cstring) == "true",
+    "button says that it has nothing to do"
+  discard byId("clear").click()  # Leaves no step, since nothing changed.
+  discard button("Undo").click()
+  expectThat state() == planted, "one undo plants each fault again; got `" & state() & "`"
+  discard button("Redo").click()
+  expectThat state() == cleared, "redo clears them again"
+  ended "One press clears each fault, and one undo brings all back"
+
+
 proc checkDrag() =
   ## Hold undo while person still drags slider, and key that they hold at it.
-  pick("fault", "Copied")
+  plant("Copied")
   pick("work", "Julia")
   pick("work", "Lace")
   slide("0.1")
@@ -113,7 +138,7 @@ proc checkDrag() =
 
 proc checkColours() =
   ## Hold that picture takes its colours back, and that each picture keeps its own turn.
-  pick("fault", "Lean")
+  plant()
   pick("work", "Lace")
   discard byId("pause").click()  # Frame of no time moves nothing, so colours alone differ.
   stepClock(STEP)
@@ -147,8 +172,8 @@ proc checkColours() =
 
 proc checkFigures() =
   ## Hold that figures belong to picks that page shows: undo drops those of other fault.
-  pick("fault", "Copied")
-  pick("fault", "Lean")
+  plant("Copied")
+  plant()
   stepPanel()
   slide("0.7")
   stepPanel()
@@ -197,6 +222,7 @@ proc checkKeys() =
 proc checkUndo*() =
   ## Hold undo and redo on page, in its picks, its colours, its figures and its keys.
   checkSteps()
+  checkClear()
   checkDrag()
   checkColours()
   checkFigures()

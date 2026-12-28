@@ -89,6 +89,12 @@ proc pick*(group, value: string) =
   discard all("input[name=" & group & "][value=" & value & "]")[0].click()
 
 
+proc plant*(faults: varargs[string]) =
+  ## Click check boxes until these faults stand and no other, as person does.
+  for box in all("#faults input"):
+    if box.checked.to(bool) != ($box.value.to(cstring) in faults): discard box.click()
+
+
 proc turnTo*(place: string) =
   ## Move slider of colours to place, as person does.
   byId("turn").value = cstring(place)

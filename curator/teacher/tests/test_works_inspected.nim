@@ -3,13 +3,12 @@ action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 matrix: "-d:release -d:teacher.modulus=5 -d:works.side=32 -d:works.points=100"
 """
-## Hold that inspection of tallier names each planted fault that its import misses, and one lacks.
+## Hold that inspection of tallier names each planted fault that its import misses.
 ##   Import counts while program runs.
 ##     It sees no call, no write that C makes inline, and no block that allocator of Nim gives.
 ##     Inspection runs built program once more under valgrind, or script in Node, and sees each.
-##   Fault that lacks is copied value of Julia set: gcc removes it, so nothing is there to name.
-##   Program is `programs/frame.nim`, built once for each form at sizes of this stub.
-##     Cost: inspection of one form takes about 7 s, so works are as small as their checks allow.
+##   Program is `programs/frame.nim`, built once for each set of faults at sizes of this stub.
+##     Cost: inspection of one set takes about 7 s, so works are as small as their checks allow.
 ##   Each check expects count that fault takes over all its items, so fault at few items fails it.
 ##     Counts are exact, and no check reads time (IX.12).
 ##   Needs Linux with packages that `SYSTEM` of `tools/build.nim` lists.
@@ -19,7 +18,7 @@ matrix: "-d:release -d:teacher.modulus=5 -d:works.side=32 -d:works.points=100"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, os, strformat, strutils, unittest]
+import std/[math, os, sequtils, strformat, strutils, unittest]
 
 import tallier/[inspections, routines, scripts]
 
@@ -37,7 +36,7 @@ const  #  Locate program, and give its sizes.
   ROWS_LACE = 2 * ROUND_FIRST + 1  ## Count rows and columns that lace reaches in its first frame.
 
   LUT_LOOP_BY_WORK: array[Work, string] = [
-    Work.Attractor: "moveAll", Work.Julia: "countTurns", Work.Lace: "colour", Work.Texts: "search"
+    Work.Attractor: "compute", Work.Julia: "compute", Work.Lace: "colour", Work.Texts: "search"
   ]
     ## Name routine of each work that runs its faults, whose whole cost holds what it calls.
 
@@ -47,7 +46,7 @@ const  #  Locate program, and give its sizes.
     Work.Lace: ROWS_LACE,
     Work.Texts: TEXTS_FRAME,
   ]
-    ## Hold count of blocks that `Form.Built` takes, one for each item, or for each row of lace.
+    ## Hold count of blocks that `Fault.Built` takes, one for each item, or for each row of lace.
 
   LUT_ZEROS_BY_WORK: array[Work, int] = [
     Work.Attractor: POINTS_LIVE * 16 * sizeof(float),
@@ -55,7 +54,7 @@ const  #  Locate program, and give its sizes.
     Work.Lace: ROWS_LACE^2 * sizeof(uint32),
     Work.Texts: TEXTS_FRAME * 64,
   ]
-    ## Hold count of bytes that `Form.Filled` sets to zero, before it writes them again.
+    ## Hold count of bytes that `Fault.Filled` sets to zero, before it writes them again.
 
   LUT_CALLED_BY_WORK: array[Work, seq[string]] = [
     Work.Attractor: @["moveCalled"],
@@ -63,18 +62,35 @@ const  #  Locate program, and give its sizes.
     Work.Lace: @["colourCalled"],
     Work.Texts: @["folded"],
   ]
-    ## Name light steps of each work, which stay calls in `Form.Called` alone.
+    ## Name light steps of each work, which stay calls under `Fault.Called` alone.
+
+  LUT_DERIVED_BY_WORK: array[Work, seq[string]] = [
+    Work.Attractor: @["initPoint", "fill", "toDrift"],
+    Work.Julia: @["initComplex", "fill"],
+    Work.Lace: @["pixelAgain"],
+    Work.Texts: @["toLetters"],
+  ]
+    ## Name routines that `FAULTS_DERIVED` run for each item of work.
+
+  FAULTS_DERIVED = {Fault.Copied, Fault.Filled, Fault.Repeated}
+    ## Hold faults that work counts from its bounds, or that no import sees.
+    ##   So calls of their routines alone say that their code runs.
 
 
-proc inspected(form: Form): Inspection =
-  ## Inspect program that draws each work once in form.
-  result = inspect(PATH_FRAME, flags = &"{FLAGS_FRAME} -d:works.form={form}")
+proc flagged(faults: Faults): string =
+  ## Give flags that build program with those faults.
+  &"{FLAGS_FRAME} -d:works.faults=" & faults.mapIt($it).join("+")
+
+
+proc inspected(faults: Faults): Inspection =
+  ## Inspect program that draws each work once with those faults.
+  result = inspect(PATH_FRAME, flags = faults.flagged)
   doAssert result.code_exit == 0, &"Program should end well; got `{result.code_exit}`."
 
 
-proc inspectedScript(form: Form): InspectionScript =
-  ## Inspect same program as script, which draws each picture once in form.
-  result = inspectScript(PATH_FRAME, flags = &"{FLAGS_FRAME} -d:works.form={form}")
+proc inspectedScript(faults: Faults): InspectionScript =
+  ## Inspect same program as script, which draws each picture once with those faults.
+  result = inspectScript(PATH_FRAME, flags = faults.flagged)
   doAssert result.code_exit == 0, &"Script should end well; got `{result.output}`."
 
 
@@ -90,10 +106,10 @@ proc loop(inspection: Inspection, work: Work): Inspected =
   doAssert false, &"Inspection should hold routine; got none for `{LUT_LOOP_BY_WORK[work]}`."
 
 
-func countCalls(inspection: Inspection, name: string): int =
-  ## Count calls of routine of that name, 0 where none ran.
+func countCalls(inspection: Inspection; work: Work; name: string): int =
+  ## Count calls of routine of that name in module of work, 0 where none ran.
   for part in inspection.routines:
-    if part.routine.name == name: result += part.share.calls
+    if part.routine.isFrom(work) and part.routine.name == name: result += part.share.calls
 
 
 func countCalls(inspection: InspectionScript, name: string): int =
@@ -115,7 +131,7 @@ proc countTurns(): int =
 
   studio.reset
   studio.prepare
-  studio.drawStaged(Work.Julia, SECONDS_FRAME, [], Form.Lean, false, counted)
+  studio.drawStaged(Work.Julia, SECONDS_FRAME, [], {}, false, counted)
   turns
 
 
@@ -140,13 +156,17 @@ proc countSteps(work: Work): int =
   of Work.Lace: ROWS_LACE^2
   of Work.Texts: countLetters()
 
-let LEAN = inspected(Form.Lean)  ## Hold counts of lean form, which each test compares with.
+func countItems(work: Work): int =
+  ## Count items that faults of work walk over in one frame.
+  if work == Work.Lace: ROWS_LACE^2 else: LUT_BLOCKS_BY_WORK[work]
+
+let LEAN = inspected({})  ## Hold counts of lean frame, which each test compares with.
 
 
 
 suite "Inspection":
   test "each new block shows as two calls into allocator of Nim, which gives it and takes it back":
-    let built = inspected(Form.Built)
+    let built = inspected({Fault.Built})
     for work in Work:
       let (before, after) = (LEAN.loop(work).share, built.loop(work).share)
       checkpoint &"Loop of `{work}` calls allocator `{after.calls_allocator}` times."
@@ -154,7 +174,7 @@ suite "Inspection":
 
 
   test "zeros that nobody reads show as bytes written":
-    let filled = inspected(Form.Filled)
+    let filled = inspected({Fault.Filled})
     for work in Work:
       let (before, after) = (LEAN.loop(work).share.whole, filled.loop(work).share.whole)
       checkpoint &"Loop of `{work}` writes `{after.bytes_written}` bytes."
@@ -162,18 +182,18 @@ suite "Inspection":
 
 
   test "light step that stays call shows by its name, with call for each step":
-    let called = inspected(Form.Called)
+    let called = inspected({Fault.Called})
     for work in Work:
       let steps = countSteps(work)
       check steps > 0
       for name in LUT_CALLED_BY_WORK[work]:
         checkpoint &"Routine `{name}` of `{work}` should run `{steps}` times."
-        check called.countCalls(name) == steps
-        check LEAN.countCalls(name) == 0
+        check called.countCalls(work, name) == steps
+        check LEAN.countCalls(work, name) == 0
 
 
   test "same step shows by its name in script":
-    let (lean, called) = (inspectedScript(Form.Lean), inspectedScript(Form.Called))
+    let (lean, called) = (inspectedScript({}), inspectedScript({Fault.Called}))
     for work in WorkDrawn.low..WorkDrawn.high:
       for name in LUT_CALLED_BY_WORK[work]:
         checkpoint &"Routine `{name}` of `{work}` should run `{countSteps(work)}` times."
@@ -181,11 +201,20 @@ suite "Inspection":
         check lean.countCalls(name) == 0
 
 
-  test "gcc removes copied value of Julia set, so fault calls and writes nothing more in C":
-    let
-      copied = inspected(Form.Copied)
-      (before, after) = (LEAN.loop(Work.Julia).share, copied.loop(Work.Julia).share)
-    check after.whole.bytes_written == before.whole.bytes_written
-    check after.calls_allocator == before.calls_allocator
-    check copied.loop(Work.Attractor).share.whole.bytes_written >
-        LEAN.loop(Work.Attractor).share.whole.bytes_written  # Fault stands in build.
+  test "fault runs its routine for each item, where no other count proves it":
+    # gcc hands start of cell of Julia set over in registers, so no copy is left to count.
+    let derived = inspected(FAULTS_DERIVED)
+    for work in Work:
+      for name in LUT_DERIVED_BY_WORK[work]:
+        let runs = derived.countCalls(work, name) - LEAN.countCalls(work, name)
+        checkpoint &"Routine `{name}` of `{work}` ran `{runs}` times more than in lean frame."
+        check runs >= countItems(work)
+
+
+  test "stack of every fault runs each of these routines more often than its fault alone":
+    let whole = inspected(FAULTS_WORK)
+    for work in Work:
+      for name in LUT_CALLED_BY_WORK[work] & LUT_DERIVED_BY_WORK[work]:
+        let runs = whole.countCalls(work, name) - LEAN.countCalls(work, name)
+        checkpoint &"Routine `{name}` of `{work}` ran `{runs}` times more than in lean frame."
+        check runs > countItems(work)

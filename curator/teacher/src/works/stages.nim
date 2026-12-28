@@ -17,7 +17,7 @@ import std/strformat
 type Stage* {.pure.} = enum  ## Define stages of frame, and what caller counts beside them.
   Compute  ## Derive what frame shows: places of points, turns of map, rounds or texts found.
   Light  ## Add glow to cell of each point, and fade it.
-  Keep  ## Keep past state (`Form.Hoarded`).
+  Keep  ## Keep past state (`Fault.Hoarded`).
   Colour  ## Turn palette, and give each cell its colour.
   Census  ## Count cells at each level, or letters of texts.
   Canvas  ## Put picture on canvas of browser, or read it back; page alone.

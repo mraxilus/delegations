@@ -11,7 +11,7 @@
 
 import std/[math, strformat, strutils]
 
-import ../src/works/[forms, stages]
+import ../src/works/[faults, stages]
 
 
 const  #  Fix false language, and space before unit.
@@ -38,14 +38,14 @@ type  #  Define words of page by message and language.
     StageCompute, StageLight, StageKeep, StageColour, StageCensus, StageCanvas
     StageElements, StageReport, StageBrowser, StageWait
     LineUnseen
-    # Faults: name on button, and line that says what fault does.
-    HeadFaults, HeadFaultsWork, HeadFaultsBrowser
-    NameLean, NameCopied, NameBuilt, NameFilled, NameCalled, NameOverrun, NameRepeated
-    NameSearched, NameUnread, NameBursting, NameHoarded, NameLaidOut, NameRebuilt
-    NameBlurred, NameReadBack
-    LineLean, LineCopied, LineBuilt, LineFilled, LineCalled, LineOverrun, LineRepeated
-    LineSearched, LineUnread, LineBursting, LineHoarded, LineLaidOut, LineRebuilt
-    LineBlurred, LineReadBack
+    # Faults: name beside check box, line that says what fault does, and act that clears them.
+    HeadFaults, HeadFaultsWork, HeadFaultsBrowser, NameClear
+    NameCopied, NameBuilt, NameGrown, NameFilled, NameCalled, NameOverrun, NameRepeated
+    NameUnchanged, NameSearched, NameUnread, NameClocked, NameBursting, NameHoarded, NameLaidOut
+    NameRebuilt, NameBlurred, NameReadBack
+    LineCopied, LineBuilt, LineGrown, LineFilled, LineCalled, LineOverrun, LineRepeated
+    LineUnchanged, LineSearched, LineUnread, LineClocked, LineBursting, LineHoarded, LineLaidOut
+    LineRebuilt, LineBlurred, LineReadBack
     # Acts of person.
     NameTurn, NamePause, NamePlay
     NameUndo, NameRedo
@@ -112,30 +112,35 @@ const  #  Hold language of page, words of each message, and message of each pict
       Language.English: "Browser is layout and paint. Counts may miss some. The graphics chip " &
           "and memory collection have no row."
     ],
-    Message.HeadFaults: [Language.English: "Fault"],
+    Message.HeadFaults: [Language.English: "Faults"],
     Message.HeadFaultsWork: [Language.English: "In the code of the picture"],
     Message.HeadFaultsBrowser: [Language.English: "In the work of the browser"],
-    Message.NameLean: [Language.English: "None"],
+    Message.NameClear: [Language.English: "Clear"],
     Message.NameCopied: [Language.English: "Copied value"],
     Message.NameBuilt: [Language.English: "Storage for each item"],
+    Message.NameGrown: [Language.English: "List grown from empty"],
     Message.NameFilled: [Language.English: "Zeros first"],
     Message.NameCalled: [Language.English: "Call in a tight loop"],
     Message.NameOverrun: [Language.English: "Walk past the end"],
     Message.NameRepeated: [Language.English: "Same answer again"],
+    Message.NameUnchanged: [Language.English: "Unchanged parts again"],
     Message.NameSearched: [Language.English: "Search in place of index"],
     Message.NameUnread: [Language.English: "Work for nobody"],
+    Message.NameClocked: [Language.English: "Clock for each row"],
     Message.NameBursting: [Language.English: "Answer to every event"],
     Message.NameHoarded: [Language.English: "Past states kept"],
     Message.NameLaidOut: [Language.English: "Layout after each write"],
     Message.NameRebuilt: [Language.English: "Same rows built again"],
     Message.NameBlurred: [Language.English: "Blur that nobody sees"],
     Message.NameReadBack: [Language.English: "Picture read back"],
-    Message.LineLean: [Language.English: "The frame does each piece of its work once."],
     Message.LineCopied: [
       Language.English: "The code copies a whole value, where it could read the value in place."
     ],
     Message.LineBuilt: [
       Language.English: "Each item gets new storage, where one piece of storage could serve all."
+    ],
+    Message.LineGrown: [
+      Language.English: "The code gathers the items in a new list, which moves each time it fills."
     ],
     Message.LineFilled: [
       Language.English: "The code fills storage with zeros, and then writes it again."
@@ -149,6 +154,10 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.LineRepeated: [
       Language.English: "The code works out one answer again for each item."
     ],
+    Message.LineUnchanged: [
+      Language.English: "The code derives a part again, though nothing changed it since the last " &
+          "frame."
+    ],
     Message.LineSearched: [
       Language.English: "Each cell searches the whole list of colours, where an index names its " &
           "own."
@@ -156,6 +165,10 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.LineUnread: [
       Language.English: "The code counts the cells of each brightness in every frame, also while " &
           "that chart is closed."
+    ],
+    Message.LineClocked: [
+      Language.English: "The code reads the clock beside each row, where one reading times " &
+          "them all."
     ],
     Message.LineBursting: [
       Language.English: "Each move of the slider draws at once, where one drawing in each frame " &
@@ -196,43 +209,47 @@ const  #  Hold language of page, words of each message, and message of each pict
   ]
     ## List words of each message that holds no value.
 
-  LUT_NAME_BY_FORM*: array[Form, Message] = [
-    Form.Lean: Message.NameLean,
-    Form.Copied: Message.NameCopied,
-    Form.Built: Message.NameBuilt,
-    Form.Filled: Message.NameFilled,
-    Form.Called: Message.NameCalled,
-    Form.Overrun: Message.NameOverrun,
-    Form.Repeated: Message.NameRepeated,
-    Form.Searched: Message.NameSearched,
-    Form.Unread: Message.NameUnread,
-    Form.Bursting: Message.NameBursting,
-    Form.Hoarded: Message.NameHoarded,
-    Form.LaidOut: Message.NameLaidOut,
-    Form.Rebuilt: Message.NameRebuilt,
-    Form.Blurred: Message.NameBlurred,
-    Form.ReadBack: Message.NameReadBack,
+  LUT_NAME_BY_FAULT*: array[Fault, Message] = [
+    Fault.Copied: Message.NameCopied,
+    Fault.Built: Message.NameBuilt,
+    Fault.Grown: Message.NameGrown,
+    Fault.Filled: Message.NameFilled,
+    Fault.Called: Message.NameCalled,
+    Fault.Overrun: Message.NameOverrun,
+    Fault.Repeated: Message.NameRepeated,
+    Fault.Unchanged: Message.NameUnchanged,
+    Fault.Searched: Message.NameSearched,
+    Fault.Unread: Message.NameUnread,
+    Fault.Clocked: Message.NameClocked,
+    Fault.Bursting: Message.NameBursting,
+    Fault.Hoarded: Message.NameHoarded,
+    Fault.LaidOut: Message.NameLaidOut,
+    Fault.Rebuilt: Message.NameRebuilt,
+    Fault.Blurred: Message.NameBlurred,
+    Fault.ReadBack: Message.NameReadBack,
   ]
-    ## Hold message that names each form.
+    ## Hold message that names each fault.
 
-  LUT_LINE_BY_FORM*: array[Form, Message] = [
-    Form.Lean: Message.LineLean,
-    Form.Copied: Message.LineCopied,
-    Form.Built: Message.LineBuilt,
-    Form.Filled: Message.LineFilled,
-    Form.Called: Message.LineCalled,
-    Form.Overrun: Message.LineOverrun,
-    Form.Repeated: Message.LineRepeated,
-    Form.Searched: Message.LineSearched,
-    Form.Unread: Message.LineUnread,
-    Form.Bursting: Message.LineBursting,
-    Form.Hoarded: Message.LineHoarded,
-    Form.LaidOut: Message.LineLaidOut,
-    Form.Rebuilt: Message.LineRebuilt,
-    Form.Blurred: Message.LineBlurred,
-    Form.ReadBack: Message.LineReadBack,
+  LUT_LINE_BY_FAULT*: array[Fault, Message] = [
+    Fault.Copied: Message.LineCopied,
+    Fault.Built: Message.LineBuilt,
+    Fault.Grown: Message.LineGrown,
+    Fault.Filled: Message.LineFilled,
+    Fault.Called: Message.LineCalled,
+    Fault.Overrun: Message.LineOverrun,
+    Fault.Repeated: Message.LineRepeated,
+    Fault.Unchanged: Message.LineUnchanged,
+    Fault.Searched: Message.LineSearched,
+    Fault.Unread: Message.LineUnread,
+    Fault.Clocked: Message.LineClocked,
+    Fault.Bursting: Message.LineBursting,
+    Fault.Hoarded: Message.LineHoarded,
+    Fault.LaidOut: Message.LineLaidOut,
+    Fault.Rebuilt: Message.LineRebuilt,
+    Fault.Blurred: Message.LineBlurred,
+    Fault.ReadBack: Message.LineReadBack,
   ]
-    ## Hold message that says what each form does.
+    ## Hold message that says what each fault does.
 
   LUT_NAME_BY_WORK*: array[Work.Attractor..Work.Lace, Message] = [
     Work.Attractor: Message.NameAttractor,
@@ -368,6 +385,19 @@ func fewShown*(language: Language, frames: int): string =
   case language
   of Language.English:
     dressed(if frames == 1: "1 frame so far" else: &"{frames} frames so far", IS_FALSE)
+
+
+func plantedShown*(language: Language, faults: int): string =
+  ## Say how many faults stand in frame, and what lean one does.
+  case language
+  of Language.English:
+    dressed(
+      case faults
+      of 0: "None. The frame does each piece of its work once."
+      of 1: "1 fault in each frame."
+      else: &"{faults} faults in each frame. Together they can cost more than their sum.",
+      IS_FALSE,
+    )
 
 
 func figuresShown*(language: Language; slowest, code, interval: float): string =

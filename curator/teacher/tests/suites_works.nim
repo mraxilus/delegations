@@ -1,12 +1,11 @@
 ## Verify laws of four works, and that no planted fault changes what work draws.
 ##   Reference of each law is written apart from code under test, as chain of `⊕` for lace.
-##   Most stubs take sheet of 128 cells to side, so each form runs through every round of lace.
+##   Most stubs take sheet of 128 cells to side, so each fault runs through every round of lace.
 ##     Stub `test_works_page.nim` takes sheet and points of page, in C alone.
 ##   Last tests hold that tallier names each fault, by count and never by time.
 ##     Reason: count is same on each machine, and time is not (IX.12).
 ##     Import counts while program runs, and `isGap` lists each fault that it misses.
-##       `test_works_inspected.nim` holds that inspection names each of those, but one.
-##         Nothing is there to name in copied value of Julia set, which gcc removes.
+##       `test_works_inspected.nim` holds that inspection names each of those.
 
 {.experimental: "strictFuncs".}
 
@@ -47,15 +46,20 @@ else:
 const  #  Fix samples, and frames of each comparison.
   SAMPLES = 2_000  ## Count random points and colours of each law.
   SECONDS_FRAME = 0.1  ## Give time of each frame, longest that lace takes at once.
-  FRAMES = 30  ## Count frames that each form of attractor and Julia set draws.
+  FRAMES = 30  ## Count frames of attractor, of Julia set and of each fault alone.
   FRAMES_LACE = int((ROUND_LAST - ROUND_FIRST + 4) * SECONDS_ROUND / SECONDS_FRAME)
     ## Count frames that take lace past its last round, and three rounds on.
   GLOW_MAX = 100_000  ## Bound glow that test puts in cell, past brightest level.
   FRAMES_FADED = 120
     ## Count frames that take such glow to ground, since each one takes eighth of it.
+  FRAMES_STACKED = 8
+    ## Count frames of each stack of faults, since one of them takes up to half second at page.
   FRAMES_COUNTED = 4  ## Count frames whose copies and arrays suite counts.
-  TEXTS_FEW = 1_000  ## Count texts of smaller search, whose steps suite compares with double.
-  FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
+  TEXTS_FEW = 2_000
+    ## Count texts of each search that suite repeats, fewest that give each query chosen one.
+  STACKS_RANDOM = 8  ## Count random sets of faults that suite plants beside all at once.
+  FAULTS_COPYING = {Fault.Copied, Fault.Grown, Fault.Hoarded}
+    ## Hold faults that copy; copy under any other one is fault that nobody planted.
   IS_HELD_KNOWN = not (defined(js) or defined(useMalloc))
     ## Say whether memory comes from allocator of Nim, which alone says what program holds.
     ##   Same allocator hides its blocks from tallier, so each build has one count that other lacks.
@@ -68,28 +72,31 @@ type Sign {.pure.} = enum  ## Define what names fault: count of tallier that pas
   Run  ## Say that stage ran more often.
   Added  ## Say that stage ran, and never runs in lean frame.
 
-const LUT_SIGN_BY_FORM: array[Form.Copied..Form.Hoarded, Sign] = [
-  Form.Copied: Sign.Copy,
-  Form.Built: Sign.Block,
-  Form.Filled: Sign.Step,
-  Form.Called: Sign.Step,  # Import counts no calls, so each work is gap here.
-  Form.Overrun: Sign.Step,
-  Form.Repeated: Sign.Step,
-  Form.Searched: Sign.Step,
-  Form.Unread: Sign.Added,
-  Form.Bursting: Sign.Run,
-  Form.Hoarded: when IS_HELD_KNOWN: Sign.Held else: Sign.Copy,
+const LUT_SIGN_BY_FAULT: array[Fault.low..Fault.Hoarded, Sign] = [
+  Fault.Copied: Sign.Copy,
+  Fault.Built: Sign.Block,
+  Fault.Grown: when defined(useMalloc): Sign.Block else: Sign.Copy,  # C library moves unseen.
+  Fault.Filled: Sign.Step,
+  Fault.Called: Sign.Step,  # Import counts no calls, so each work is gap here.
+  Fault.Overrun: Sign.Step,
+  Fault.Repeated: Sign.Step,
+  Fault.Unchanged: Sign.Step,
+  Fault.Searched: Sign.Step,
+  Fault.Unread: Sign.Added,
+  Fault.Clocked: Sign.Run,
+  Fault.Bursting: Sign.Run,
+  Fault.Hoarded: when IS_HELD_KNOWN: Sign.Held else: Sign.Copy,
 ]
   ## Hold sign that names each fault.
 
 
-func isGap(work: Work, form: Form): bool =
+func isGap(work: Work, fault: Fault): bool =
   ## Tell whether no count of import names fault in work.
-  case form
-  of Form.Built: IS_HELD_KNOWN  # Nim takes that memory where no import sees it.
-  of Form.Called: true  # Import counts no call that compiler leaves.
-  of Form.Copied: work == Work.Julia and not defined(js)  # gcc removes that copy.
-  of Form.Filled: work == Work.Texts  # C writes zeros inline, with no call and no loop.
+  case fault
+  of Fault.Built: IS_HELD_KNOWN  # Nim takes that memory where no import sees it.
+  of Fault.Called: true  # Import counts no call that compiler leaves.
+  of Fault.Copied: work == Work.Julia and not defined(js)  # gcc removes that copy.
+  of Fault.Filled: work == Work.Texts  # C writes zeros inline, with no call and no loop.
   else: false
 
 
@@ -120,7 +127,41 @@ iterator coloursRandom(): Colour =
   for _ in 0..<SAMPLES: yield Colour(red: rand(1.0), green: rand(1.0), blue: rand(1.0))
 
 
+var STUDIO_SUITE: Studio  ## Hold works in global, since their size would cross stack.
+
 randomize(0)
+
+
+proc prepareAnew(work: WorkDrawn) =
+  ## Bring one work back to its opening, and leave rest of studio as it stands.
+  case work
+  of Work.Attractor:
+    STUDIO_SUITE.attractor.reset
+    STUDIO_SUITE.attractor.prepare
+  of Work.Julia:
+    STUDIO_SUITE.julia.reset
+    STUDIO_SUITE.julia.prepare
+  of Work.Lace:
+    STUDIO_SUITE.lace.reset
+    STUDIO_SUITE.lace.prepare
+
+
+iterator stacks(): Faults =
+  ## Yield all faults of work at once, then random sets of them.
+  yield FAULTS_WORK
+  for _ in 0..<STACKS_RANDOM:
+    var faults: Faults
+    for fault in FAULTS_WORK:
+      if rand(1) == 0: faults.incl fault
+    yield faults
+
+iterator stacksAndPairs(): Faults =
+  ## Yield no fault, each one alone, each two, then stacks.
+  yield {}
+  for first in FAULTS_WORK:
+    for last in FAULTS_WORK:
+      if last >= first: yield {first, last}
+  for faults in stacks(): yield faults
 
 
 
@@ -156,12 +197,12 @@ suite "Sheet":
 
 
   test "ground never turns":
-    var studio: Studio
-    studio.prepare
+    STUDIO_SUITE.reset
+    STUDIO_SUITE.prepare
     for work in Work.Attractor..Work.Lace:
-      let ground = studio.sheet(work).palette[0]
-      studio.draw(work, SECONDS_FRAME, [0.37], Form.Lean, false)
-      check studio.sheet(work).palette[0] == ground
+      let ground = STUDIO_SUITE.sheet(work).palette[0]
+      STUDIO_SUITE.draw(work, SECONDS_FRAME, [0.37], {}, false)
+      check STUDIO_SUITE.sheet(work).palette[0] == ground
 
 
   test "ramp leads evenly from stop to stop":
@@ -182,40 +223,41 @@ suite "Sheet":
 
 
   test "frame of no time moves nothing, and still turns colours":
-    var studio: Studio
-    studio.prepare
+    STUDIO_SUITE.reset
+    STUDIO_SUITE.prepare
     for work in Work.Attractor..Work.Lace:
-      for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Lean, false)
-      let (levels, pixels) = (studio.sheet(work).levels, studio.sheet(work).pixels)
-      for form in FORMS_WORK: studio.draw(work, 0, [], form, false)
-      check studio.sheet(work).pixels == pixels
-      studio.draw(work, 0, [0.3], Form.Lean, false)
-      check studio.sheet(work).levels == levels
-      check studio.sheet(work).pixels != pixels
+      for _ in 0..<FRAMES: STUDIO_SUITE.draw(work, SECONDS_FRAME, [], {}, false)
+      let (levels, pixels) = (STUDIO_SUITE.sheet(work).levels, STUDIO_SUITE.sheet(work).pixels)
+      for faults in stacks(): STUDIO_SUITE.draw(work, 0, [], faults, false)
+      check STUDIO_SUITE.sheet(work).pixels == pixels
+      STUDIO_SUITE.draw(work, 0, [0.3], {}, false)
+      check STUDIO_SUITE.sheet(work).levels == levels
+      check STUDIO_SUITE.sheet(work).pixels != pixels
 
 
   test "each work opens on picture that has formed":
 
-    proc countLit(studio: var Studio, work: WorkDrawn): int =
+    proc countLit(work: WorkDrawn): int =
       ## Count cells of work above ground.
-      studio.sheet(work).levels.countIt(it > 0)
+      STUDIO_SUITE.sheet(work).levels.countIt(it > 0)
 
-    var studio: Studio
-    studio.prepare
+    STUDIO_SUITE.reset
+    STUDIO_SUITE.prepare
     for work in Work.Attractor..Work.Lace:
-      studio.draw(work, 0, [], Form.Lean, false)
-      let lit = float(studio.countLit(work))
-      for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Lean, false)
-      check lit > 0.5 * float(studio.countLit(work))
+      STUDIO_SUITE.draw(work, 0, [], {}, false)
+      let lit = float(countLit(work))
+      for _ in 0..<FRAMES: STUDIO_SUITE.draw(work, SECONDS_FRAME, [], {}, false)
+      check lit > 0.5 * float(countLit(work))
 
 
   test "census counts cells at each level":
-    var studio: Studio
-    studio.prepare
+    STUDIO_SUITE.reset
+    STUDIO_SUITE.prepare
     for work in Work.Attractor..Work.Lace:
-      for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Lean, true)
+      for _ in 0..<FRAMES: STUDIO_SUITE.draw(work, SECONDS_FRAME, [], {}, true)
       for level in 0..<LEVELS_MAX:
-        check studio.sheet(work).census[level] == studio.sheet(work).levels.count(uint8(level))
+        let counted = STUDIO_SUITE.sheet(work).census[level]
+        check counted == STUDIO_SUITE.sheet(work).levels.count(uint8(level))
 
 
 
@@ -257,13 +299,13 @@ suite "Attractor":
   test "glow loses eighth in each frame, and fades to ground once its points left":
     var work: Attractor
     work.prepare
-    for _ in 0..<FRAMES: work.draw(SECONDS_FRAME, [], Form.Lean)
+    for _ in 0..<FRAMES: work.draw(SECONDS_FRAME, [], {})
     check max(work.sheet.levels) > 0
     work.bound = 0
     for glow in work.glow.mitems: glow = int32(rand(GLOW_MAX))
     for _ in 0..<FRAMES_FADED:
       let glow_before = work.glow
-      work.draw(SECONDS_FRAME, [], Form.Lean)
+      work.draw(SECONDS_FRAME, [], {})
       for cell in 0..<CELLS:
         check work.glow[cell] == glow_before[cell] - glow_before[cell] div 8
         check int(work.sheet.levels[cell]) == min(int(glow_before[cell]) div 32, LEVELS_MAX - 1)
@@ -294,7 +336,7 @@ suite "Julia":
 
     var work: Julia
     work.prepare
-    work.draw(SECONDS_FRAME, [], Form.Lean)
+    work.draw(SECONDS_FRAME, [], {})
     let c = work.angle.toConstant
     for row in 0..<SIDE:
       for column in 0..<SIDE:
@@ -343,7 +385,7 @@ suite "Lace":
     var reference = work.gridNow
     for _ in 0..<FRAMES_LACE:
       let round_before = work.round
-      work.draw(SECONDS_FRAME, [], Form.Lean)
+      work.draw(SECONDS_FRAME, [], {})
       if work.round == round_before: continue
       inc rounds
       if work.round == ROUND_FIRST: reference.open(spare)
@@ -357,7 +399,7 @@ suite "Lace":
     work.prepare
     for _ in 0..<FRAMES_LACE:
       let (round_before, grid_before) = (work.round, work.gridNow)
-      work.draw(SECONDS_FRAME, [], Form.Lean)
+      work.draw(SECONDS_FRAME, [], {})
       if work.round == round_before: continue
       for cell in 0..<CELLS:
         let (before, now) = (int(grid_before[cell]), int(work.gridNow[cell]))
@@ -374,7 +416,7 @@ suite "Lace":
       seconds = 0.0  # Time since round came, as suite counts it.
     work.prepare
     for _ in 0..<40:
-      work.draw(SECONDS_FRAME, [], Form.Lean)
+      work.draw(SECONDS_FRAME, [], {})
       seconds += SECONDS_FRAME
       if seconds >= SECONDS_ROUND: seconds -= SECONDS_ROUND
       let share = 3 * (seconds / SECONDS_ROUND)^2 - 2 * (seconds / SECONDS_ROUND)^3
@@ -398,7 +440,7 @@ suite "Lace":
       work.prepare
       for _ in 0..<int(20 / min(seconds, SECONDS_FRAME_MAX)):
         let round_before = work.round
-        work.draw(seconds, [], Form.Lean)
+        work.draw(seconds, [], {})
         seconds_since += seconds
         if work.round == round_before: continue
         check seconds_since >= 1  # WCAG 2.2, criterion 2.3.1
@@ -414,7 +456,7 @@ suite "Texts":
     test "search finds each text that holds query, with case ignored":
       var work = initTexts()
       for query in ["rose", "ROSE", "t", "007", "madder sp", "", "no such text"]:
-        work.draw([query], Form.Lean)
+        work.draw([query], {})
         var
           found = 0
           rows: seq[int]
@@ -427,80 +469,100 @@ suite "Texts":
 
 
 
-suite "Forms":
-  test "no planted fault changes picture":
+suite "Faults":
+  test "no planted fault changes picture, and no stack of faults does":
+
+    proc checkSame(work: WorkDrawn; frames: int; faults_at: proc (frame: int): Faults) =
+      ## Hold that faults of each frame leave picture as lean frame draws it.
+      var lean {.global.}, other {.global.}: Studio
+      lean.reset
+      other.reset
+      lean.prepare
+      other.prepare
+      for frame in 0..<frames:
+        let
+          faults = faults_at(frame)
+          turns = (if frame mod 5 == 0: @[0.01, 0.02, -0.005] else: @[])
+        lean.draw(work, SECONDS_FRAME, turns, {}, false)
+        other.draw(work, SECONDS_FRAME, turns, faults, false)
+        if lean.sheet(work).pixels == other.sheet(work).pixels: continue
+        checkpoint "Faults `" & $faults & "` of `" & $work & "` change frame `" & $frame & "`."
+        fail()
+        break
+
+    let alone = toSeq(FAULTS_WORK).mapIt({it})
     for work in Work.Attractor..Work.Lace:
-      let frames = (if work == Work.Lace: FRAMES_LACE else: FRAMES)
-      for form in FORMS_WORK:
-        var lean, other: Studio
-        lean.prepare
-        other.prepare
-        for frame in 0..<frames:
-          let turns = (if frame mod 5 == 0: @[0.01, 0.02, -0.005] else: @[])
-          lean.draw(work, SECONDS_FRAME, turns, Form.Lean, false)
-          other.draw(work, SECONDS_FRAME, turns, form, false)
-          if lean.sheet(work).pixels == other.sheet(work).pixels: continue
-          checkpoint "Form `" & $form & "` of `" & $work & "` changes frame `" & $frame & "`."
-          fail()
-          break
+      for faults in alone: checkSame(work, FRAMES, proc (frame: int): Faults = faults)
+      for faults in stacks(): checkSame(work, FRAMES_STACKED, proc (frame: int): Faults = faults)
+
+      # Take another fault in each frame, as person who picks them does, through each round of lace.
+      checkSame(
+        work,
+        (if work == Work.Lace: FRAMES_LACE else: FRAMES),
+        proc (frame: int): Faults = alone[frame mod alone.len]
+      )
 
 
-  test "each stage counts steps that its loops take":
-    # Each form has count of its own, worked out here from what work shows and from its bounds.
+  test "each stage counts steps that its loops take, under each pair of faults and each stack":
+    # Count is worked out here from what work shows, from its bounds and from its faults.
     for work in WorkDrawn.low..WorkDrawn.high:
-      for form in FORMS_WORK:
-        var studio: Studio
-        studio.prepare
-        for _ in 1..FRAMES_COUNTED:
+      for faults in stacksAndPairs():
+        prepareAnew(work)
+
+        template times(fault: Fault): int = ord(fault in faults)
+          ## Give 1 where fault is planted, and 0 else.
+
+        for frame in 1..FRAMES_COUNTED:
+          let turns = newSeq[float](frame mod 2)  # Person turns colours in every other frame.
           var steps: array[Stage, int]
 
           template counted(stage: Stage, steps_stage: untyped) = steps[stage] += steps_stage
             ## Add steps of stage to those of frame.
 
-          studio.drawStaged(work, SECONDS_FRAME, [0.0], form, false, counted)
-
-          proc compared(first, last: int): int =
-            ## Count levels that search of palette compares, over rows and columns of span.
-            for row in first..last:
-              for cell in row * SIDE + first .. row * SIDE + last:
-                result += int(studio.sheet(work).levels[cell]) + 1
-
+          STUDIO_SUITE.drawStaged(work, SECONDS_FRAME, turns, faults, false, counted)
           var expected: array[Stage, int]
-          let answers = (if form == Form.Bursting: 2 else: 1)  # One turn, and frame itself.
+          let
+            answers = 1 + Fault.Bursting.times * turns.len  # Each turn, and frame itself.
+            zeros = 16 * Fault.Filled.times  # Numbers of wide value.
+
+          # Expect walk of attractor and Julia set, whose faults stand there.
           case work
           of Work.Attractor:
+            let points = (1 + 2 * Fault.Overrun.times) * POINTS_LIVE  # Third of list is live.
             expected[Stage.Light] = POINTS_LIVE + CELLS
             expected[Stage.Compute] =
-              case form
-              of Form.Filled: 1 + 17 * POINTS_LIVE  # Sixteen zeros, then move.
-              of Form.Overrun: 1 + 3 * POINTS_LIVE  # Slots of list, of which third is live.
-              of Form.Repeated: 1 + 2 * POINTS_LIVE  # Answer derived, then move.
-              else: 1 + POINTS_LIVE
+              1 + points * (1 + zeros + Fault.Repeated.times + Fault.Grown.times)
           of Work.Julia:
+            let halves = 1 + Fault.Repeated.times  # Lower half takes same turns.
             var turns = 0
             for cell in 0 ..< CELLS div 2:
-              turns += int(studio.julia.sheet.levels[cell]) div LEVELS_TURN
+              turns += int(STUDIO_SUITE.julia.sheet.levels[cell]) div LEVELS_TURN
+            if Fault.Overrun in faults: turns = TURNS_MAX * (CELLS div 2)
             expected[Stage.Compute] =
-              case form
-              of Form.Filled: turns + 16 * (CELLS div 2)
-              of Form.Overrun: TURNS_MAX * (CELLS div 2)
-              of Form.Repeated: 2 * turns  # Mirror half takes same turns.
-              else: answers * turns
-          of Work.Lace: discard
+              answers * halves * (turns + (zeros + Fault.Grown.times) * (CELLS div 2))
+          of Work.Lace:  # No round comes so soon, so only fault pairs both grids.
+            expected[Stage.Compute] = Fault.Unchanged.times * (2 * STUDIO_SUITE.lace.reach + 1)^2
+
+          # Expect shading, where faults of lace stand, and search of palette of each work.
+          let
+            is_part = work == Work.Lace and Fault.Overrun notin faults
+            first = (if is_part: HALF - STUDIO_SUITE.lace.reach else: 0)
+            last = (if is_part: HALF + STUDIO_SUITE.lace.reach else: SIDE - 1)
+          var shaded = (last - first + 1)^2
           if work == Work.Lace:
-            let cells = (2 * studio.lace.reach + 1)^2
-            expected[Stage.Colour] = answers * MODULUS^2 + (
-              case form
-              of Form.Built, Form.Filled, Form.Repeated: 2 * cells
-              of Form.Overrun: CELLS
-              of Form.Searched:
-                cells + compared(HALF - studio.lace.reach, HALF + studio.lace.reach)
-              else: answers * cells)
-          else:
-            expected[Stage.Colour] = answers * (LEVELS_MAX + CELLS)
-            if form == Form.Searched: expected[Stage.Colour] += compared(0, SIDE - 1)
-          if form == Form.Unread: expected[Stage.Census] = LEVELS_MAX + CELLS
-          checkpoint "Form `" & $form & "` of `" & $work & "` counts `" & $steps & "`."
+            shaded *= 1 + Fault.Built.times + Fault.Filled.times + Fault.Repeated.times +
+              Fault.Grown.times
+          if Fault.Searched in faults:
+            for row in first..last:  # Search compares each level up to that of cell.
+              for cell in row * SIDE + first .. row * SIDE + last:
+                shaded += int(STUDIO_SUITE.sheet(work).levels[cell]) + 1
+          let colours =
+            if work == Work.Lace: answers * MODULUS^2  # Colours fade in each frame.
+            elif turns.len > 0 or Fault.Unchanged in faults: answers * LEVELS_MAX
+            else: 0
+          expected[Stage.Colour] = colours + answers * shaded
+          if Fault.Unread in faults: expected[Stage.Census] = LEVELS_MAX + CELLS
+          checkpoint "Faults `" & $faults & "` of `" & $work & "` count `" & $steps & "`."
           check steps == expected
 
 
@@ -519,7 +581,7 @@ suite "Forms":
         if stage == Stage.Compute: steps = steps_counted
 
       let round_before = work.round
-      work.drawStaged(SECONDS_FRAME, [], Form.Lean, counted)
+      work.drawStaged(SECONDS_FRAME, [], {}, counted)
       if work.round == round_before:
         check steps == 0
         continue
@@ -548,36 +610,76 @@ suite "Forms":
   test "search counts texts that it tests, and places that it compares":
     when defined(js): skip()  # Program in terminal alone searches texts.
     else:
-      for form in FORMS_WORK:
+      for faults in stacksAndPairs():
         var
-          work = initTexts()
+          work = initTexts(TEXTS_FEW)
           steps: array[Stage, int]
+
+        template times(fault: Fault): int = ord(fault in faults)
+          ## Give 1 where fault is planted, and 0 else.
 
         template counted(stage: Stage, steps_stage: untyped) = steps[stage] += steps_stage
           ## Add steps of stage to those of round.
 
-        work.drawStaged(["r", "ro", "ros"], form, counted)
-        let (texts, chosen) = (work.bound, work.bound div TEXTS_CHOSEN)
+        work.drawStaged(["r", "ro", "ros"], faults, counted)
+        let
+          chosen = work.bound div TEXTS_CHOSEN
+          texts = (1 + 2 * Fault.Overrun.times) * work.bound  # Third of list is live.
+          # Chosen text is found at its own place, and each other one compares every place.
+          compared = chosen * (texts - chosen) + chosen * (chosen + 1) div 2
+          searches = 1 + 2 * Fault.Bursting.times  # Three letters, or last one alone.
         var expected: array[Stage, int]
-        expected[Stage.Compute] =
-          case form
-          of Form.Overrun: 1 + 3 * texts
-          of Form.Repeated: 1 + 2 * texts
-          of Form.Searched:  # Chosen text is found at its own place; others compare each.
-            1 + texts + chosen * (texts - chosen) + chosen * (chosen + 1) div 2
-          of Form.Bursting: 3 * (1 + texts)
-          else: 1 + texts
-        if form == Form.Unread:
-          for place in 0..<texts: expected[Stage.Census] += work.text(place).len
-        checkpoint "Form `" & $form & "` of texts counts `" & $steps & "`."
+        expected[Stage.Compute] = searches * (
+          1 + texts * (1 + Fault.Repeated.times + Fault.Grown.times) +
+          compared * Fault.Searched.times + (work.bound + chosen) * Fault.Unchanged.times
+        )
+        if Fault.Unread in faults:
+          for place in 0..<work.bound: expected[Stage.Census] += work.text(place).len
+        checkpoint "Faults `" & $faults & "` of texts count `" & $steps & "`."
         check steps == expected
+
+
+  test "faults compound: walk that goes too far takes each other fault of its items along":
+
+    proc countSteps(work: Work, faults: Faults): int =
+      ## Count steps of one frame after turn of colours and one after none, or of one search.
+      var steps = 0
+
+      template counted(stage: Stage, steps_stage: untyped) = steps += steps_stage
+        ## Add steps of each stage.
+
+      if work in WORKS_DRAWN:
+        prepareAnew(work)
+        for turns in [@[0.0], @[]]:
+          STUDIO_SUITE.drawStaged(work, SECONDS_FRAME, turns, faults, false, counted)
+      else:
+        when not defined(js):  # Program in terminal alone searches texts.
+          var texts = initTexts(TEXTS_FEW)
+          texts.drawStaged(["r", "ro"], faults, counted)
+      steps
+
+    for work in Work:
+      when defined(js):
+        if work notin WORKS_DRAWN: continue
+      let lean = countSteps(work, {})
+      var added: array[Fault, int]  # Steps that each fault adds where it stands alone.
+      for fault in FAULTS_WORK: added[fault] = countSteps(work, {fault}) - lean
+      checkpoint "Faults of `" & $work & "` add `" & $added & "` steps one by one."
+      check countSteps(work, FAULTS_WORK) - lean > added.sum
+
+      # Each two faults add up at least, so neither one hides other.
+      for first in FAULTS_WORK:
+        for last in FAULTS_WORK:
+          if last <= first: continue
+          checkpoint "Faults `" & $first & "` and `" & $last & "` of `" & $work & "`."
+          check countSteps(work, {first, last}) - lean >= added[first] + added[last]
 
 
   test "search of chosen list for each text alone grows faster than texts":
     when defined(js): skip()  # Program in terminal alone searches texts.
     else:
 
-      proc countSteps(form: Form, live: int): int =
+      proc countSteps(faults: Faults, live: int): int =
         ## Count steps of one frame over so many texts.
         var
           work = initTexts(live)
@@ -586,84 +688,87 @@ suite "Forms":
         template counted(stage: Stage, steps_stage: untyped) = steps += steps_stage
           ## Add steps of each stage.
 
-        work.drawStaged(["rose"], form, counted)
+        work.drawStaged(["rose"], faults, counted)
         steps
 
-      for form in FORMS_WORK:
-        let growth = countSteps(form, 2 * TEXTS_FEW) / countSteps(form, TEXTS_FEW)
-        checkpoint "Form `" & $form & "` grows by `" & $growth & "` where texts double."
-        check (growth > 3) == (form == Form.Searched)
+      for faults in stacksAndPairs():
+        let growth = countSteps(faults, 2 * TEXTS_FEW) / countSteps(faults, TEXTS_FEW)
+        checkpoint "Faults `" & $faults & "` grow by `" & $growth & "` where texts double."
+        check (growth > 3) == (Fault.Searched in faults)
 
 
-  test "copied value alone copies on page, and lean frame copies nothing":
+  test "two faults alone copy on page, and lean frame copies nothing":
     when not defined(js): skip()  # Tallier counts copies of C, in last tests of this suite.
     else:
-      var studio: Studio
-      studio.prepare
+      STUDIO_SUITE.reset
+      STUDIO_SUITE.prepare
 
-      proc countCopies(work: WorkDrawn, form: Form): int =
+      proc countCopies(work: WorkDrawn, faults: Faults): int =
         ## Count copies that `FRAMES_COUNTED` frames of work take.
         COPIES = 0
-        for _ in 0..<FRAMES_COUNTED: studio.draw(work, SECONDS_FRAME, [], form, false)
+        for _ in 0..<FRAMES_COUNTED: STUDIO_SUITE.draw(work, SECONDS_FRAME, [], faults, false)
         COPIES
 
       for work in Work.Attractor..Work.Lace:
-        check countCopies(work, Form.Copied) >= FRAMES_COUNTED
+        for fault in [Fault.Copied, Fault.Grown]:
+          check countCopies(work, {fault}) >= FRAMES_COUNTED
 
-        # Hold every other form but hoarded one, whose kept state is copy too.
-        for form in FORMS_WORK - {Form.Copied, Form.Hoarded}:
-          let copies = countCopies(work, form)
-          checkpoint "Form `" & $form & "` of `" & $work & "` takes `" & $copies & "` copies."
+        # Hold all others at once, but for hoarded one, whose kept state is copy too.
+        for faults in [{}, FAULTS_WORK - FAULTS_COPYING]:
+          let copies = countCopies(work, faults)
+          checkpoint "Faults `" & $faults & "` of `" & $work & "` take `" & $copies & "` copies."
           check copies == 0
 
 
   test "storage for each item alone builds arrays on page, and lean frame builds none":
     when not defined(js): skip()  # Tallier counts blocks of C, in last tests of this suite.
     else:
-      var studio: Studio
-      studio.prepare
+      STUDIO_SUITE.reset
+      STUDIO_SUITE.prepare
 
-      proc countArrays(work: WorkDrawn, form: Form): int =
+      proc countArrays(work: WorkDrawn, faults: Faults): int =
         ## Count typed arrays that `FRAMES_COUNTED` frames of work build.
         let turns: seq[float] = @[]  # Kept here, since `[]` in call is array too.
         ARRAYS = 0
-        for _ in 0..<FRAMES_COUNTED: studio.draw(work, SECONDS_FRAME, turns, form, false)
+        for _ in 0..<FRAMES_COUNTED: STUDIO_SUITE.draw(work, SECONDS_FRAME, turns, faults, false)
         ARRAYS
 
       for work in Work.Attractor..Work.Lace:
-        check countArrays(work, Form.Lean) == 0
-        check countArrays(work, Form.Built) > SIDE
-        for form in FORMS_WORK - {Form.Built, Form.Copied, Form.Hoarded}:  # Copy builds too.
-          let arrays = countArrays(work, form)
-          checkpoint "Form `" & $form & "` of `" & $work & "` builds `" & $arrays & "` arrays."
-          check arrays <= FRAMES_COUNTED  # Storage that `Filled` keeps for whole frame.
+        check countArrays(work, {Fault.Built}) > SIDE
+        for faults in [{}, FAULTS_WORK - {Fault.Built, Fault.Copied, Fault.Hoarded}]:
+          # Copy builds too.
+          let arrays = countArrays(work, faults)
+          checkpoint "Faults `" & $faults & "` of `" & $work & "` build `" & $arrays & "` arrays."
+          check arrays == 0
 
 
   test "hoarded states go once their fault does":
     when not IS_HELD_KNOWN: skip()  # Neither node nor C library says what program holds.
     else:
-      var studio: Studio
-      studio.prepare
+      STUDIO_SUITE.reset
+      STUDIO_SUITE.prepare
       for work in Work.Attractor..Work.Lace:
-        studio.draw(work, SECONDS_FRAME, [], Form.Lean, false)
+        STUDIO_SUITE.draw(work, SECONDS_FRAME, [], {}, false)
         let occupied = getOccupiedMem()
-        for _ in 0..<FRAMES: studio.draw(work, SECONDS_FRAME, [], Form.Hoarded, false)
+        for _ in 0..<FRAMES:
+          STUDIO_SUITE.draw(work, SECONDS_FRAME, [], {Fault.Hoarded}, false)
         check getOccupiedMem() > occupied + CELLS
       let hoarded = getOccupiedMem()
-      studio.draw(Work.Attractor, SECONDS_FRAME, [], Form.Lean, false)
+      STUDIO_SUITE.draw(Work.Attractor, SECONDS_FRAME, [], {}, false)
       check getOccupiedMem() < hoarded - (Work.Lace.ord + 1) * CELLS
 
 
-  test "no planted fault changes result of search":
+  test "no planted fault changes result of search, and no stack of faults does":
     when defined(js): skip()  # Program in terminal alone searches texts.
     else:
-      for form in FORMS_WORK:
+      for faults in stacksAndPairs():
         var
-          lean = initTexts()
-          other = initTexts()
+          lean = initTexts(TEXTS_FEW)
+          other = initTexts(TEXTS_FEW)
         for queries in [@["r", "ro", "ros", "rose"], @["Teal"], @["9", "99"], @[]]:
-          lean.draw(queries, Form.Lean)
-          other.draw(queries, form)
+          lean.draw(queries, {})
+          other.draw(queries, faults)
+          checkpoint "Faults `" & $faults & "` of texts change result."
           check other.found == lean.found
           check other.found_chosen == lean.found_chosen
           check other.rows == lean.rows
@@ -685,55 +790,64 @@ suite "Forms":
     check counts[Stage.Light].runs == 1
 
 
-  test "profiler names each planted fault":
+  test "profiler names each planted fault, alone and inside stack of all":
 
-    proc countDrawn(work: WorkDrawn, form: Form): Counts =
-      ## Count what few frames of work do, from its opening on.
-      ##   Studio is global, since one of large sheet takes more than whole stack.
-      var
-        studio {.global.}: Studio
-        tally: Tally[Stage]
-      studio.reset
-      studio.prepare
+    proc countDrawn(work: WorkDrawn, turns: openArray[float], faults: Faults): Counts =
+      ## Count what few frames of work do, from its opening on, with same turns before each.
+      var tally: Tally[Stage]
+      prepareAnew(work)
 
       template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
         ## Run stage under tally, and count its steps.
 
       tally.start
       for _ in 1..FRAMES_COUNTED:
-        tally.run: studio.drawStaged(work, SECONDS_FRAME, [0.1, -0.1], form, false, timed)
+        tally.run: STUDIO_SUITE.drawStaged(work, SECONDS_FRAME, turns, faults, false, timed)
       tally.stop
       tally.takeCounts(Unit.Run)
 
     for work in WorkDrawn.low..WorkDrawn.high:
-      let lean = countDrawn(work, Form.Lean)
-      for form in Form.Copied..Form.Hoarded:
-        let named = signs(lean, countDrawn(work, form))
-        checkpoint "Fault `" & $form & "` of `" & $work & "` gives signs `" & $named & "`."
-        check (LUT_SIGN_BY_FORM[form] in named) != isGap(work, form)
-      check signs(lean, countDrawn(work, Form.Lean)) == {}  # Counts move for fault alone.
+      var alone, inside: array[Fault.low..Fault.Hoarded, set[Sign]]
+      # Fault of events shows only where colours turn, and fault of unchanged parts where none does.
+      for turns in [@[0.1, -0.1], @[]]:
+        let (lean, whole) = (countDrawn(work, turns, {}), countDrawn(work, turns, FAULTS_WORK))
+        for fault in FAULTS_WORK:
+          alone[fault].incl signs(lean, countDrawn(work, turns, {fault}))
+          inside[fault].incl signs(countDrawn(work, turns, FAULTS_WORK - {fault}), whole)
+        check signs(lean, countDrawn(work, turns, {})) == {}  # Counts move for fault alone.
+      for fault in FAULTS_WORK:
+        checkpoint "Fault `" & $fault & "` of `" & $work & "` gives signs `" & $alone[fault] &
+          "`, and inside stack `" & $inside[fault] & "`."
+        check (LUT_SIGN_BY_FAULT[fault] in alone[fault]) != isGap(work, fault)
+        check (LUT_SIGN_BY_FAULT[fault] in inside[fault]) != isGap(work, fault)
+        if fault notin FAULTS_COPYING: check Sign.Copy notin alone[fault]
 
 
-  test "profiler names each planted fault of search":
+  test "profiler names each planted fault of search, alone and inside stack of all":
     when defined(js): skip()  # Program in terminal alone searches texts.
     else:
 
-      proc countSearched(form: Form): Counts =
+      proc countSearched(faults: Faults): Counts =
         ## Count what few rounds of search do, from its opening on.
         var
-          texts = initTexts()
+          texts = initTexts(TEXTS_FEW)
           tally: Tally[Stage]
 
         template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
           ## Run stage under tally, and count its steps.
 
         tally.start
-        for _ in 1..FRAMES_COUNTED: tally.run: texts.drawStaged(["r", "ro", "ros"], form, timed)
+        for _ in 1..FRAMES_COUNTED: tally.run: texts.drawStaged(["r", "ro", "ros"], faults, timed)
         tally.stop
         tally.takeCounts(Unit.Run)
 
-      let lean = countSearched(Form.Lean)
-      for form in Form.Copied..Form.Hoarded:
-        let named = signs(lean, countSearched(form))
-        checkpoint "Fault `" & $form & "` of texts gives signs `" & $named & "`."
-        check (LUT_SIGN_BY_FORM[form] in named) != isGap(Work.Texts, form)
+      let (lean, whole) = (countSearched({}), countSearched(FAULTS_WORK))
+      for fault in FAULTS_WORK:
+        let
+          alone = signs(lean, countSearched({fault}))
+          inside = signs(countSearched(FAULTS_WORK - {fault}), whole)
+        checkpoint "Fault `" & $fault & "` of texts gives signs `" & $alone &
+          "`, and inside stack `" & $inside & "`."
+        check (LUT_SIGN_BY_FAULT[fault] in alone) != isGap(Work.Texts, fault)
+        check (LUT_SIGN_BY_FAULT[fault] in inside) != isGap(Work.Texts, fault)
+        if fault notin FAULTS_COPYING: check Sign.Copy notin alone

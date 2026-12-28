@@ -16,6 +16,7 @@ const  #  Fix samples, and arguments that no option takes.
     "--work:", "--work:lac", "--work:lace ", "--fault:laidout", "--rounds:0", "--rounds:100001",
     "--rounds:9x", "--rounds:99999999999999999999", "--texts:99", "--texts:33334", "--picture:yes",
     "--help:me", "--form:both", "𝟎", "--work:κέντημα", "--κέντημα:lace", "--fault:\t",
+    "--fault:lean", "--fault:copied,built",
   ]
     ## Hold arguments that program refuses: each kind of mistake, and letters of more bytes.
 

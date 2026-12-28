@@ -34,8 +34,9 @@ suite "Options":
       of Setting.Works:
         for work in Work: check (work in ask.works) == isGiven($work)
       of Setting.Fault:
-        for form in FORMS_TERMINAL:
-          check (form in ask.forms) == (isGiven($form) or isGiven("all"))
+        for fault in FAULTS_WORK:
+          check (fault in ask.faults) == (isGiven($fault) or isGiven("all"))
+        check ask.is_each == isGiven("each")
       of Setting.Report: check ask.layout.isSome and isGiven($ask.layout.get)
       of Setting.Rounds: check isGiven($ask.rounds)
       of Setting.Texts: check isGiven($ask.texts)
@@ -52,7 +53,8 @@ suite "Options":
     let (ask, refused) = readAsk([])
     check refused.len == 0
     check ask.works == {Work.low..Work.high}
-    check ask.forms == {Form.Lean}
+    check ask.faults == {}
+    check ask.stacks == @[Faults({})]
     check ask.texts == TEXTS_LIVE
     check ask.rounds == 60
     check not ask.has_picture
@@ -65,6 +67,18 @@ suite "Options":
     check refused.len == 0
     check ask.works == {Work.Texts}
     check ask.rounds == 9
+
+
+  test "faults add up, and `each` runs each other fault on top of them":
+    let (ask, refused) = readAsk(["--fault:copied", "--fault:overrun", "--fault:copied"])
+    check refused.len == 0
+    check ask.faults == {Fault.Copied, Fault.Overrun}
+    check ask.stacks == @[ask.faults]
+    let runs = readAsk(["--fault:copied", "--fault:each", "--fault:overrun"]).ask.stacks
+    check runs[0] == ask.faults
+    check runs.len == 1 + (FAULTS_WORK - ask.faults).card
+    for i, fault in toSeq(FAULTS_WORK - ask.faults): check runs[i+1] == ask.faults + {fault}
+    check readAsk(["--fault:all", "--fault:each"]).ask.stacks == @[FAULTS_WORK]
 
 
   test "each wrong argument is refused once, in order, and right ones beside it are taken":
