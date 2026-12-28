@@ -145,6 +145,8 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     @["si .i mi sa si mi do .i klama .i do .i klama",
         "zo si .i mi sa si mi do .i klama .i do .i klama"],
       # zo zo cu rinka lo nu zo sa cu facki lo sinxa poi clani lidne ri
+    @["la'oui (ui .i mi klama .i ui mi", "la'oui (ui .i mi klama .i unui mi"],
+      # le koivla poi se cenba cu pu jdice lo du'u le sinxa cu zvati lo se sitna
   ]
     ## pa selci'a ce'o ro jalge be lo nu galfi ri
     ##   .i ro ri cu cipra pa javni pe `replace`
