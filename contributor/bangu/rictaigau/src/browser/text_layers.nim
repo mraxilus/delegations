@@ -4839,6 +4839,9 @@ proc farSet(chunk: JsObject, is_far: bool) =
   chunk.heightSummed
 
 
+proc lineHeld(line: Line)
+
+
 proc placeSeen(flow: Flow): (float, float, float) =
   ## le stuzi pe le se viska .e le ni clani be le se ciska .e le ni clani be le se viska
   ##   .i pa pagbu cu ka'e klama le se viska va'o lo nu pa ri cu cenba po'o
@@ -4944,7 +4947,9 @@ proc unitsLoaded(flow: Flow) =
   flow.ahead = none(tuple[view: View, u: int, element: JsObject, revision: int])
   if found.isNone:
     flow.place_drawn = some(place)
-    heightFreed()
+    if IS_HEIGHT_HELD:
+      heightFreed()
+      if is_held and not IS_REVEALING: lineHeld(LINE_HELD)
     return
 
   # le papri cu zbasu le dacti be pa pagbu ca pa pixra gi'e jarco ri ca le bavla'i pixra
@@ -6714,8 +6719,11 @@ func offsetFirst(key: Key): int = key.view.s + key.view.model.words[key.wordFirs
 proc topNow(offset: int, is_early: bool): float =
   ## le gapru be le linji pe le stuzi `offset` ne'i le se viska to `Line` toi
   ##   .i le korbi cu ka'e zvati le fanmo be pa linji .a le krasi be le bavla'i linji
-  ##   .i se ki'u bo le samtci cu jdice le linji be ri
-  if not is_early and caretOffset() == offset: return caretTop(EDITOR)
+  ##   .i se ki'u bo le samtci cu jdice le linji be ri va'o lo nu le korbi cu zvati pa valsi
+  ##   .i ba lo nu pa cnino selci'a cu klama kei le korbi cu zvati le tanxe be le selci'a
+  ##   .i ku'i le gapru be le tanxe na du le gapru be le pamoi valsi
+  if not is_early and caretOffset() == offset and selection().focusNode.nodeType.to(int) == 3:
+    return caretTop(EDITOR)
   let (node, at) = toPoint(offset, is_early)
   node.rectAt(at).top.to(float)
 
@@ -6789,6 +6797,9 @@ proc lineWatched(flow: Flow): Option[Line] =
   ##   .i ri vasru le korbi va'o lo nu ri zvati le se cuxna .a lo nu no da cu se cuxna
   ##   .i va'o lo nu na go'i kei ri vasru le se cuxna .a le korbi .a le pamoi valsi poi se viska
   ##   .i le korbi cu stali `CARET_KEPT` ze'a lo nu le liste be lo se zukte cu ponse le cuxna
+  ##   .i pa linji poi le linji pe le gapru be le papri .a pa jbobatke cu gapru ke'a na se viska
+  let (head, foot) = (DOCUMENT_PAGE.querySelector(".bar").rect.bottom.to(float),
+      viewBottom() - REVEAL_GAP_FOOT)
   let caret = if caretOffset() >= 0: caretOffset() else: min(CARET_KEPT, TEXT_CURRENT.lengthUnits)
   var places: seq[(int, bool)]
   if flow.clicked.isSome:
@@ -6799,7 +6810,7 @@ proc lineWatched(flow: Flow): Option[Line] =
   if caret >= 0: places.add (caret, false)
   for (offset, is_early) in places:
     let top = topNow(offset, is_early)
-    if top < 0 or top >= heightView(): continue
+    if top < head or top >= foot: continue
     # pa linji poi ca'o se jgari cu ralte le pamoi stuzi be vo'a
     #   .i ki'u bo da'i ro cmalu nu srera cu sumji ze'a so'i nu cuxna
     let is_held = LINE_HELD.offset == offset and LINE_HELD.is_early == is_early and
@@ -6934,11 +6945,14 @@ proc caretReleased() =
   ##   .i pa nu muvdu le se viska po'o cu muvdu le linji pe le korbi ta'i le mintu klani
   ##   .i ku'i pa nu cenba le ni clani be pa pagbu cu muvdu le linji ta'i pa drata klani
   ##   .i se ki'u bo le papri cu xruti le linji ba pa nu cenba po'o
+  ##   .i ji'a le samtci cu ka'e muvdu le se viska `1 px` ki'u pa pagbu be `1 px` poi cenba le ni
+  ##       clani be ro linji poi gapru
+  ##   .i se ki'u bo pa cmalu nu muvdu cu sisti no nu jgari
   if now() >= TIME_HELD_END or IS_REVEALING: return
   let
     moved = scrolledAt() - SCROLL_HELD
     top = topNow(LINE_HELD.offset, LINE_HELD.is_early)
-  if abs(moved) >= 1 and abs(top - LINE_HELD.top + moved) < 1: TIME_HELD_END = 0.0
+  if abs(moved) >= 2 and abs(top - LINE_HELD.top + moved) < 1: TIME_HELD_END = 0.0
 
 
 proc movedBy(model: Model, shift: int, text: cstring): Model =
