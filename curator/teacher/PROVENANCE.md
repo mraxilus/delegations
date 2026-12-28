@@ -253,8 +253,8 @@ Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHE
 
 `tools/page.nim`, `tools/drive.nim`, `tools/drive/collector.nim` and `tests/browser/report.nim`
 are copies of files of `contributor/bangu/rictadni`, and each header names its original. A curator
-project imports no contributor project, and each project drives its own pages. The originals do not
-name these copies.
+project imports no contributor project outside the domain `common` (`GUIDE.md`, How to add a
+dependency), and each project drives its own pages. The originals do not name these copies.
 
 **The page shows its picture by this command:** `nim r tools/build.nim page` in this folder, and
 then a browser that opens `build/page/works.html`.
