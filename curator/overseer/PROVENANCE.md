@@ -3160,15 +3160,17 @@ passing and a failing fixture, driven through real testament.
 
 **System packages are installed from the declaration of each project, and never from names in
 a workflow.** `koch list-packages` runs the `system` verb of each selected project, and prints the
-union, sorted and deduplicated. The job pipes it into `apt-get`. Koch prints and never
+union, sorted and deduplicated. The action below reads it and installs. Koch prints and never
 installs, because which package manager serves a name is the business of the machine, while
 the list is the project's.
 
 - Rejected: `koch list-packages` for each verb. The install took 32% of the `drive` job on the
   runner, 2026-09-08, which bounds what it could save.
 - **`koch list-packages --costs` prints what `check-costs` needs:** the packages of koch, and of
-  each project whose probes it counts. On 2026-12-28 those are 9 names, where every project
-  together declares 29.
+  each project whose probes it counts. On 2026-12-28 those are 9 names for a branch that touches
+  overseer, knower and teacher, and 15 for every project with probes. All projects declare 29.
+- Cost: it reads the `system` verb of the branch alone, and never that of the base. Where a branch
+  drops a package that the probes of the base need, the base gives no counts to compare.
 
 **One action installs packages in every workflow, and no stall of a mirror holds a job.** The mirror
 of the runner can stop in the middle of a download, and `apt` waits 30 s for each stop.
@@ -3206,13 +3208,13 @@ directory. Two compiles at once mix their objects there, and one of them can fai
 
 **A driver that fails is a finding that names it, and `koch list-packages` exits 1.** A driver that
 fails gives no package. The finding carries the exit code and the last line of the stderr of the
-driver, where the compiler says why. It goes to stderr, since the runner pipes stdout into
-`apt-get`.
+driver, where the compiler says why. It goes to stderr, since the action that installs
+reads stdout as the list.
 
 - Rejected: a failed driver that gives no finding. The verb then prints nothing and exits 0, so the
   runner installs nothing, and a suite stops at the tool it lacks (`protoc: not found`, #934).
-- The exit is 1, so the install step of the runner goes red. The step names no `shell`, so GitHub
-  Actions runs it as `bash -e {0}`. Under `-e`, the assignment of the packages fails the step where
+- The exit is 1, so the install step of the runner goes red. The action names `shell: bash`, so
+  GitHub runs it under `-e -o pipefail`. There, the assignment of the packages fails the step where
   koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step, `echo`
   in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and `tools/lists.nim`
   of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any install.
@@ -5875,8 +5877,14 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 
 **A red `main` opens its own issue, because a duty to remember to look fails in silence.**
 `watch.yml` reads each finished run of `check`, `head`, `ledger`, `nim` and `npm` on `main`. It
-opens an issue labelled `curator` when the run concludes failure. That issue lands in the queue that
-CURATOR.md asks every delegate to read first, so no new rule exists.
+opens an issue labelled `curator` when the run fails or is stopped. That issue lands in the queue
+that CURATOR.md asks every delegate to read first, so no new rule exists.
+
+- A run is red unless it concluded `success` or `skipped`. GitHub cancels a job that passes its
+  limit of time, and its run can read `cancelled` too. Run 51070587340 did so on 2026-12-22, once
+  its `drive` passed 30 min, although its gate read `failure`.
+- Cost: a run that somebody cancels opens an issue too. No such run of the five workflows stood on
+  `main` on 2026-12-28.
 
 It is a separate workflow, because a run cannot watch its own outcome. `workflow_run` fires only
 from the copy on the default branch, so `workflow_dispatch` drives it from a branch, at a named run.
@@ -5992,15 +6000,6 @@ Nobody sees that mistake afterwards, so `checkGate` reports each way that a fail
 It holds the lines of the gate as they are written, so a gate worded otherwise asks for a change of
 the check. `suites/test_workflows.nim` holds each case.
 
-**Each job of each workflow names its limit of time, and `checkLimits` reports one that names
-none.** GitHub stops a job without a limit after 6 hours, and the pull request waits so long.
-
-- The mirror of system packages held one job so on 2026-12-27 (System packages).
-- The jobs that end within one minute take 10 min each, over 60 runs of `check` before 2026-12-28.
-  A longer job names its slowest run beside its limit.
-- Cost: a job that grows past its limit stops, and its pull request waits until somebody raises it.
-  The drive of `contributor/ronri/pga_visualiser` took 1594 s once, and its limit is 45 min.
-
 - Cost: a rename of a required check makes the Architect reconfigure branch protection in the
   same step. The names follow the verbs anyway, because a job named after its verb tells a
   newcomer what to run. Rejected: a computation of the matrix in shell, which is untested glue
@@ -6018,6 +6017,20 @@ none.** GitHub stops a job without a limit after 6 hours, and the pull request w
 - Verified on the runner, recorded 2026-09-08: a record-only change emits `[]`, `test` is
   skipped, and the gate passes on a skipped dependency. The gate passes on `skipped`, and fails
   on `failure` or `cancelled`.
+
+**Each job of each workflow names its limit of time, and `checkLimits` reports one that names
+none.** GitHub stops a job without a limit after 6 hours, and the pull request waits so long.
+
+- The mirror of system packages held one job so on 2026-12-27 (System packages).
+- A job whose middle run ends within one minute takes 10 min. The slowest run of such a job took
+  314 s, on 2026-12-28, and `actions/checkout` stood still for most of it. A longer job names its
+  slowest run beside its limit.
+- A job that passes its limit reads `cancelled`, so the gate fails, and `watch.yml` reports it on
+  `main` (Watching main).
+- Cost: a job that grows past its limit stops, and its pull request waits until somebody raises it.
+  The drive of `contributor/ronri/pga_visualiser` comes nearest. It took 1594 s once, of 45 min.
+- Cost: `checkout` has no limit of its own, so a stall there can take the whole 10 min.
+- Verified by `suites/test_workflows.nim`. A workflow whose jobs the check cannot read is a finding.
 
 **`check-schemas` holds each folder of schemas that the change touched.** It runs on pull requests
 and on pushes to `main`, each against its own base. The weekly run skips it, because that run names
