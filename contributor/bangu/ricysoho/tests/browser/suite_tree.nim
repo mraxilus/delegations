@@ -2036,8 +2036,8 @@ proc runSuite() {.async.} =
   expectThat ($link.href.to(cstring)).startsWith("https://claude.ai/artifact/"),
       "le judri linji cu judri le papri poi jarco ro selgu'a"
   link.focus()
-  expectThat link.roomRing >= 0, "le korbi be le se jundi cu zvati le canko .i ku'i le jbini cu du `" &
-      $link.roomRing & "`"
+  expectThat link.roomRing >= 0,
+      "le korbi be le se jundi cu zvati le canko .i ku'i le jbini cu du `" & $link.roomRing & "`"
   link.blur()
   ended "Page gives its place among all pages, above its heading and as its title"
 
