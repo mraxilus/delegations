@@ -192,7 +192,7 @@ suite "Internal: Careless library":
     else:
       withFolder folder:
         let path = folder / "film.png"
-        path.writeFile "old file"  # Opening over it leaves 183 behind, i.e. "file exists".
+        path.writeFile "old file"
         for call in Call:
           let expected = if call == Call.None: none(OSErrorCode) else: some(ERROR_FULL)
           CALL_REFUSED = call

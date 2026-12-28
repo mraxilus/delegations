@@ -76,15 +76,12 @@ when not defined(js):
     .}
       ## Put second file in place of old one, with rights and attributes of old one.
 
-    const  #  Spell errors, two of which library of Windows leaves unnamed.
+    const  #  Spell errors, last two of which library of Windows leaves unnamed.
       FILE_ABSENT = 2  ## Spell `ERROR_FILE_NOT_FOUND`; path in no folder has other one.
       NAME_TAKEN = 80  ## Spell `ERROR_FILE_EXISTS`.
       FILES_MOST = 4  ## Spell `ERROR_TOO_MANY_OPEN_FILES`.
       DISK_FULL = 112  ## Spell `ERROR_DISK_FULL`.
       TO_DISK = 8  ## Spell `MOVEFILE_WRITE_THROUGH`, which waits until disk itself has new name.
-      ERRORS_NONE = [0'i32, 183]
-        ## List errors that name no refusal: none, and `ERROR_ALREADY_EXISTS`.
-        ##   System sets second one where it opens file over old one, and does so with success.
   else:
     let  #  Name errors as Windows is spelled above.
       FILE_ABSENT = ENOENT
@@ -139,7 +136,7 @@ when not defined(js):
     if not is_done and failure.isNone:
       var error = osLastError()
       when defined(windows):
-        if int32(error) in ERRORS_NONE: error = OSErrorCode(unnamed)
+        if int32(error) == 0: error = OSErrorCode(unnamed)
       failure = some(error)
 
 

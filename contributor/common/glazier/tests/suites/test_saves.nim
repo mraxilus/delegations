@@ -164,6 +164,18 @@ suite "Saves":
 
 
 suite "Internal: Places":
+  test "a plain file is replaced in one step, and one with a second name is written over":
+    withFolder folder:
+      let (path, other) = (folder / "file", folder / "other")
+      for is_shared in [false, true]:
+        path.writeFile "old"
+        if is_shared: createHardlink(path, other)
+        let id = path.getFileInfo.id
+        check path.save("new").isNone
+        check path.readFile == "new"
+        check (path.getFileInfo.id == id) == is_shared  # Other file stands there after rename.
+
+
   test "a link stays a link, and the file that it names takes the bytes":
     withFolder folder:
       let (path, link, link_far) = (folder / "file", folder / "link", folder / "far")
@@ -176,7 +188,7 @@ suite "Internal: Places":
           let id = path.getFileInfo.id
           check link_far.save(text).isNone
           check path.readFile == text
-          when defined(linux): check path.getFileInfo.id != id  # Rename replaced it, and no copy.
+          check path.getFileInfo.id != id or defined(windows)  # Copy goes through link there.
         check link.symlinkExists and link_far.symlinkExists
         check folder.names.len == 3
 
