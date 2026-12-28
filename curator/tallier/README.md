@@ -449,8 +449,11 @@ followProgram main()
 
 - **Wait for a sign that the answer itself sets**, as a count. What the page draws later comes only
   in `passTime`, so a wait for that never ends.
-- **`awaitPage` asks again and again**, so its question only reads. The program may also await a
-  promise of the page.
+- **`awaitPage` asks again and again**, so its question only reads. It ends after the next picture
+  of the browser, so each observer of the page ran. The program may also await a promise of the
+  page, which gives no such picture.
+- **Give `followProgram` the promise of the program itself**, and one for each program that you
+  start. `seconds` of `Host` bounds all waits between two marked calls together.
 - **Start a `ResizeObserver` in a routine with no mark**, where the program waits for it. The
   browser can lose its answer while Guard stops the page, and Guard then refuses the program.
 

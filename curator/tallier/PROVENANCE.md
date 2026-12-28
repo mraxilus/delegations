@@ -858,8 +858,8 @@ things count as one:
 - a marked routine that runs after the program ended, as in one that waits and never says so;
 - a marked routine that is `async`, since it returns before its work is done.
 
-A program that waits for a timer ends in silence, since nothing moves the clock after its end. Guard
-cannot tell it from one that is done.
+A program that waits for a timer, and that nobody hands to `followProgram`, ends in silence. Nothing
+moves the clock after its end, so Guard cannot tell it from one that is done.
 
 **A program can wait for its page, and each call after the wait counts.** Three importers asked for
 it on [their issue (#2051)](https://github.com/mraxilus/delegations/issues/2051). Their pages draw
@@ -867,11 +867,14 @@ the answer of a `Worker` or of a promise. `awaitPage` asks the page again after 
 priority, and `followProgram` hands Guard the promise of the program. So Guard knows the end, by
 whatever the program waits.
 
-- **Guard refuses `awaitPage` in a program that it does not follow.** That program would end at its
-  first wait, and lose each later call in silence. Cost: one that waits for another promise alone,
-  and that nobody hands over, still ends so.
+- **Guard refuses `awaitPage` in a program that it does not follow**, before it opens a browser.
+  That program would end at its first wait, and lose each later call in silence. Cost: one that
+  waits for another promise alone, and that nobody hands over, still ends so.
 - Rejected: to follow each open wait, with no promise. A program that awaited another promise lost
   two calls of three in silence, and a baseline held the third one (review, 2026-12-28).
+- **A wait ends after the next picture of the browser**, since observers of the page run with it.
+  Else such an observer runs before the next call or after it, by chance. A page that draws one row
+  for each callback then gave two counts over 20 programs (review, 2026-12-28).
 - **The time of the browser never stands still in such a program**, so `Temporal` goes on there. A
   paused page answers nothing. Rejected: a pause that ends at the first wait. The browser then
   counts its own time, which moves only while the page is idle, and draws no picture meanwhile. An
@@ -879,12 +882,15 @@ whatever the program waits.
 - Cost: the browser drops the callback of a `ResizeObserver` that comes due while Guard stops the
   page. So a wait for one that a marked routine started was refused in 6 of 25 programs. Started by
   no marked routine, all 25 passed. A `Worker`, a promise, a picture, a scroll and an
-  `IntersectionObserver` passed 25 times both ways.
+  `IntersectionObserver` passed 25 times both ways. Where a marked routine resizes the element of an
+  observer, 1 browser of 30 counted otherwise.
+- Cost: `seconds` bounds all waits between two marked calls together, since a page can ask for file
+  after file for ever.
 - Cost: a wait asks the page again and again, so one processor works meanwhile.
 - Cost: work that the message itself does counts nowhere, since no marked routine holds it.
-- Verified by driven check: a `Worker` answers three times, two waits are open at once, and one
-  wait is a promise of the page. A wait that never ends is refused, also in a page that asks for
-  file after file. Two fresh browsers gave the same counts.
+- Verified by driven check: a `Worker` answers three times, and two waits are open at once. One wait
+  is a promise of the page, and one program starts as another ends. A page that leaves in a wait,
+  that raises there, or that is never ready is refused.
 
 Two things that look like one are none:
 
