@@ -2,15 +2,15 @@
 ##   Suite holds each measure against second method over seeded random claims:
 ##     Pairs in order, against walk over each pair of two claims.
 ##     Share of past, against filter of each earlier claim of other projects.
-##     Curve that never falls, against its min-max formula, over every small case.
+##     Band of dot, against chance of every outcome of its claims, for up to ten of them.
 ##   Suite also holds these laws:
-##     Side of claim, bands over whole calls, width of ranges, and marks.
+##     Side of claim, bands over whole calls, steps of dots, and marks.
 ##   Not covered: share of bands that hold true measure, as only simulation of many logs shows it.
 ##     Record gives that simulation (`PROVENANCE.md`, Measures of forecasts).
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, options, random, sequtils, unittest]
+import std/[algorithm, bitops, math, options, random, sequtils, unittest]
 import ../../src/knower/[blocks, claims_log, claims_map, claims_measures]
 import ./fixtures_claims
 
@@ -26,16 +26,10 @@ const  #  Fix samples and bounds of laws.
   PROJECTS = ["curator", "contributor/ronri/pga", "contributor/bangu/ricysoho"]
     ## List projects that log them.
   DAYS = ["2026-12-01", "2026-12-02", "2026-12-04", "2026-12-07"]  ## List days of claims.
-  SAMPLES_RANGE = 20_000
-    ## Count random ranges that law of width reads.
-    ##   Mean miss of so many has error of about 0.5% (from formula), under `TOLERANCE_WIDTH`.
-  TOLERANCE_WIDTH = 0.02
-    ## Bound distance of ratio of width of true ranges from 1, at four errors of `SAMPLES_RANGE`.
   TOLERANCE_BAND = 0.15
     ## Bound distance of end of band from that of normal, in half widths.
     ##   Seed moves end by 4%, and one claim of `SAMPLES` moves share by 7% (from formula).
-  STEPS_CURVE = 5  ## Count figures of each case of curve, so every case of two claims each runs.
-
+  CLAIMS_BAND = 10  ## Count claims at most of dot whose every outcome suite walks, 1,024 of them.
 
 func isNear(value, expected: float): bool = abs(value - expected) <= TOLERANCE
   ## Decide whether value lies within `TOLERANCE` of expected one.
@@ -165,8 +159,8 @@ suite "Internal: Measures of judgements":
 
   test "measure of no claim is none, and so is order with no pair":
     let empty: seq[JudgementMeasured] = @[]
-    check empty.gapHeld.isNone and empty.orderPairs.isNone and empty.orderTrue.isNone
-    check empty.curveHeld.len == 0
+    check empty.gapHeld.isNone and empty.orderPairs.isNone
+    check empty.dotsHeld.len == 0
     let hits = [judgement(0.6, true), judgement(0.9, true)].measured
     check hits.orderPairs.isNone
     # Hit and miss of two kinds make no pair.
@@ -178,21 +172,17 @@ suite "Internal: Measures of judgements":
     let
       drawn = judgementsDrawn().measured
       judgements = drawn.mapIt(it.judgement)
-    var ordered, all, ordered_true, all_true = 0.0
+    var ordered, all = 0.0
     for i, a in judgements:
       for k, b in judgements:
         if i == k or a.kind != b.kind or a.form != b.form: continue
         let
           steps = int(round(a.confidence * 100)) - int(round(b.confidence * 100))
           rank = (if steps > 0: 1.0 elif steps == 0: 0.5 else: 0.0)
-          chance = a.confidence * (1 - b.confidence)
-        ordered_true += chance * rank
-        all_true += chance
         if a.is_hit and not b.is_hit:
           ordered += rank
           all += 1
     check isNear(drawn.orderPairs.get.value, ordered / all)
-    check isNear(drawn.orderTrue.get, ordered_true / all_true)
 
 
   test "gain is mean score of figure less that of share of past, in points":
@@ -246,45 +236,63 @@ suite "Internal: Measures of judgements":
 
 
 suite "Internal: Curve of shares held":
-  test "curve is isotonic fit, over every case of two claims at each figure":
-    # Min-max formula gives fit: least mean of steps `a..b` over `b ≥ i`, highest over `a ≤ i`.
-    var count = 0
-    for code in 0..<3^STEPS_CURVE:
-      let hits = toSeq(0..<STEPS_CURVE).mapIt(code div 3^it mod 3)  # Hits of two claims.
-      var judgements: seq[Claim]
-      for i, hit in hits:
-        for k in 0..1: judgements.add judgement(0.55 + float(i) / 10, k < hit)
-      # Order of claims decides nothing, so every other case runs from highest figure.
-      if code mod 2 == 1: judgements.reverse
-      let curve = judgements.measured.curveHeld
-      check curve.len == STEPS_CURVE
-      for i, point in curve:
-        var share = 0.0
-        for a in 0..i:
-          var least = 1.0
-          for b in i..<STEPS_CURVE: least = min(least, hits[a..b].sum / (2 * (b - a + 1)))
-          share = max(share, least)
-        check isNear(point.share, share)
-        check (point.count, point.hits) == (2, hits[i])
-        check isNear(point.figure, 0.55 + float(i) / 10)
-      inc count
-    check count == 243
+  test "dot joins steps of 5% until it holds 20 claims, edge in lower step":
+
+    func dots(counts: openArray[(int, int)]): seq[(int, int)] =
+      ## Give count of each dot and its mean figure in thousandths, for claims at whole percents.
+      var claims: seq[Claim]
+      for (percent, count) in counts:
+        for i in 0..<count: claims.add judgement(float(percent) / 100, i mod 4 > 0)
+      claims.reverse  # Order of claims decides nothing.
+      claims.measured.dotsHeld.mapIt((it.count, int(round(it.figure * 1000))))
+
+    # Both ends of step stand in one dot, and next percent opens other.
+    check dots([(51, 10), (55, 10), (56, 20)]) == @[(20, 530), (20, 560)]
+    for k in 1..9: check dots([(5*k + 50, 20), (5*k + 51, 20)]).len == 2
+    # Dot under 20 takes next step whole, and end under 20 joins dot before it.
+    check dots([(52, 19), (60, 1), (70, 20)]) == @[(20, 524), (20, 700)]
+    check dots([(52, 19), (60, 30), (70, 20)]) == @[(49, 569), (20, 700)]
+    check dots([(60, 20), (70, 19)]) == @[(39, 649)]
+    check dots([(60, 3)]) == @[(3, 600)]
+    check dots([(50, 20), (99, 20)]) == @[(20, 500), (20, 990)]
 
 
-  test "band of curve holds figure of each point, where claims are many":
-    let judgements = toSeq(0..<SAMPLES).mapIt(judgement(0.6 + float(it mod 3) / 10, it mod 5 > 0))
-    for point in judgements.measured.curveHeld:
-      check point.low < point.figure and point.figure < point.high
-
-
-  test "band of curve never falls, though one figure holds one claim":
-    # Share of one claim alone is 0 or 1, so band of shares with no fit would fall after it.
+  test "dots keep each claim, and share of each is share of its own claims":
     let
-      many = toSeq(0..<SAMPLES).mapIt(judgement((if it mod 2 == 0: 0.6 else: 0.8), it mod 4 > 0))
-      curve = (many & judgement(0.7, true)).measured.curveHeld
-    check curve.mapIt(it.count) == @[SAMPLES div 2, 1, SAMPLES div 2]
-    for i in 1..curve.high:
-      check curve[i-1].low <= curve[i].low and curve[i-1].high <= curve[i].high
+      drawn = judgementsDrawn().measured
+      dots = drawn.dotsHeld
+    check dots.len == 9
+    check dots.mapIt(it.count).sum == SAMPLES
+    check isNear(dots.mapIt(it.share * float(it.count)).sum,
+      float(drawn.countIt(it.judgement.is_hit)))
+    for k in 1..dots.high: check dots[k-1].figure < dots[k].figure
+
+
+  test "band of dot is that of every outcome of its claims, by chance of each":
+    for count in 1..CLAIMS_BAND:
+      let
+        figures = toSeq(0..<count).mapIt([0.55, 0.62, 0.93, 0.71, 0.99][it mod 5])
+        dot = figures.mapIt(judgement(it, true)).measured.dotsHeld[0]
+      var chances = newSeq[float](count + 1)
+      for outcome in 0..<(1 shl count):
+        var chance = 1.0
+        for i, figure in figures:
+          chance *= (if (outcome shr i) mod 2 == 1: figure else: 1 - figure)
+        chances[countSetBits(outcome)] += chance
+      # Percentile is least count that chance of it and of lower ones carries past fraction.
+      var (low, high) = (0, 0)
+      while chances[0..low].sum < 0.05: inc low
+      while chances[0..high].sum < 0.95: inc high
+      check isNear(dot.low, low / count) and isNear(dot.high, high / count)
+
+
+  test "band of dot narrows with its claims, and holds their figure":
+    for (few, many) in [(20, 80), (80, 320)]:
+      let
+        dot = toSeq(1..few).mapIt(judgement(0.8, true)).measured.dotsHeld[0]
+        narrow = toSeq(1..many).mapIt(judgement(0.8, true)).measured.dotsHeld[0]
+      check narrow.high - narrow.low < 0.6 * (dot.high - dot.low)
+      check narrow.low < 0.8 and 0.8 < narrow.high
 
 
 
@@ -294,19 +302,6 @@ suite "Internal: Measures of ranges":
       number(1e5, 2e5, 4e5, 5e5, call = "c"), number(1e5, 2e5, 4e5, 9e4, call = "e")]
       .numbersMeasured
     check isNear(numbers.coverage.get.value, 0.5)
-
-
-  test "width reads 1 where ranges name true percentiles, and twice that where twice as wide":
-    var random = initRand(SEED_MEASURES)
-    let numbers = toSeq(1..SAMPLES_RANGE).mapIt(NumberMeasured(call: $(it div 100),
-      low: -1.6448536269514722, high: 1.6448536269514722, outcome: random.gauss()))
-    let once = numbers.ratioWidth.get
-    check abs(once.value - 1) < TOLERANCE_WIDTH
-    let twice = numbers.mapIt((block:
-      var wide = it
-      (wide.low, wide.high) = (2 * it.low, 2 * it.high)
-      wide)).ratioWidth.get
-    check isNear(twice.value, 2 * once.value)
 
 
 

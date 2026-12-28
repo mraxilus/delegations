@@ -8,8 +8,7 @@
 ##   | `orderPairs`   | Does claim that held carry higher figure than claim that missed?         |
 ##   | `gainPast`     | Does figure say more than share that such claims held before?            |
 ##   | `coverage`     | Do ranges hold result as often as they say?                              |
-##   | `ratioWidth`   | Are ranges as wide as results ask?                                       |
-##   | `curveHeld`    | How often do claims hold at each figure?                                 |
+##   | `dotsHeld`     | How often do claims hold at each figure, and how far can luck move that? |
 ##   | `marksChecked` | How often does second reader mark claim as delegate marked it?           |
 ##   |----------------|--------------------------------------------------------------------------|
 ##
@@ -51,7 +50,6 @@ type  #  Define claims as measures read them, and measures with their bands.
     kind*: string  ## Name kind of call that number takes.
     call*: string  ## Name call by delegate and id (`keyCall`), so its numbers resample together.
     low*: float  ## Bound range below, at 5th percentile.
-    median*: float  ## Hold 50th percentile.
     high*: float  ## Bound range above, at 95th percentile.
     outcome*: float  ## Hold value that result gives.
 
@@ -61,13 +59,12 @@ type  #  Define claims as measures read them, and measures with their bands.
     low*: float  ## Hold 5th percentile of resamples.
     high*: float  ## Hold 95th percentile of resamples.
 
-  PointCurve* = object  ## Define point of curve of shares held, at one figure stated.
-    figure*: float  ## Hold figure stated, from 0.5 to 1.
-    count*: int  ## Count judgements that state it.
-    hits*: int  ## Count judgements of `count` that held.
-    share*: float  ## Hold share held there, as curve that never falls fits it.
-    low*: float  ## Hold 5th percentile of share, were each figure true.
-    high*: float  ## Hold 95th percentile of share, were each figure true.
+  Dot* = object  ## Define dot of curve: judgements whose figures lie close, taken together.
+    count*: int  ## Count judgements of dot.
+    figure*: float  ## Hold their mean figure, from 0.5 to 1.
+    share*: float  ## Hold share of them that held.
+    low*: float  ## Hold 5th percentile of that share, were each figure true.
+    high*: float  ## Hold 95th percentile of that share, were each figure true.
 
   MarksChecked* = object  ## Define count of judgements that delegate and resolver both marked.
     count*: int  ## Count judgements marked by both.
@@ -89,7 +86,7 @@ const  #  Fix resamples, weights of past share, and constants of ranges.
   RESAMPLES* = 1000
     ## Count resamples of each band.
     ##   Choice: each end of band then moves by about 4% of half its width between seeds.
-    ##     Formula gives it, for normal measure: `sqrt(0.05 × 0.95 / 1000) / φ(z) / z` at `SCORE_Z`.
+    ##     Formula gives it, for normal measure: `sqrt(0.05 × 0.95 / 1000) / φ(z) / z`, `z` 1.645.
   SEED_RESAMPLES = 2012  ## Fix seed of resamples, so same logs give same page.
   FRACTIONS_BAND = (low: 0.05, high: 0.95)  ## Pick ends of 90% band.
   SHARE_PRIOR = 0.8
@@ -108,7 +105,15 @@ const  #  Fix resamples, weights of past share, and constants of ranges.
     ## Hold confidence of ranges that measures read.
     ##   Rows before 2026-11-26 state 80%, and share of both in one figure answers no question.
   FIGURES_WHOLE = 1000.0  ## Count steps of figure from 0 to 1, so equal figures share step.
-  SCORE_Z = 1.6448536269514722  ## Hold 95th percentile of normal of mean 0 and spread 1.
+  WIDTH_DOT = 0.05
+    ## Hold width of figures that one dot of curve joins at least.
+    ##   Choice: ten dots over 50% to 100% stay apart on small curve, and twenty overlap.
+  CLAIMS_DOT_MIN* = 20
+    ## Count judgements that one dot holds at least, so it joins further steps until it does.
+    ##   Choice: table of start calls cell of 20 claims enough to start from (#1962).
+    ##     At 1, dots of one or two claims fill curve of small delegate, and luck explains each.
+    ##     At 30, delegate of 100 claims keeps two dots, and shape of its curve goes.
+  EPSILON_STEP = 1e-9  ## Hold figure on edge in its lower step, past rounding of floats.
   FORMAT_DATE = "yyyy-MM-dd"  ## Read day of row.
 
 
@@ -181,11 +186,11 @@ func numbersMeasured*(claims: openArray[Claim]): seq[NumberMeasured] =
     let (number, unit) = (claim.number.get, claim.unitClaim)
     if unit.isNone or number.outcome.isNone: continue
     if abs(claim.confidence - CONFIDENCE_RANGE) > 0.5 / FIGURES_WHOLE: continue
-    let values = [number.low, number.median, number.high, number.outcome.get]
+    let values = [number.low, number.high, number.outcome.get]
     if values.anyIt(it <= unit.get.zero) or seen.containsOrIncl(claim.identity): continue
     let logs = values.mapIt(ln(it - unit.get.zero))
     result.add NumberMeasured(date: claim.date, project: claim.project, kind: claim.kind,
-      call: claim.keyCall, low: logs[0], median: logs[1], high: logs[2], outcome: logs[3])
+      call: claim.keyCall, low: logs[0], high: logs[1], outcome: logs[2])
 
 
 proc dayMonday*(date: string): string =
@@ -308,67 +313,66 @@ proc orderPairs*(judgements: openArray[JudgementMeasured]): Option[Measure] =
   ordered.measured(judgements.calls)
 
 
-func orderTrue*(judgements: openArray[JudgementMeasured]): Option[float] =
-  ## Compute share of pairs in order that same figures would give, were each figure true.
-  ##   So delegate whose figures hardly differ reads low here, however true they are.
-  ##   It is ratio of expected counts, as each claim holds by chance of its own figure.
-  let
-    held = judgements.mapIt(it.judgement.confidence)
-    missed = held.mapIt(1 - it)
-    pairs = judgements.classes.pairsOrdered(held, missed)
-    own = toSeq(0..held.high).mapIt(held[it] * missed[it]).sum  # Claim makes no pair with itself.
-  if pairs.all - own > 0: some((pairs.ordered - own / 2) / (pairs.all - own)) else: none(float)
-
-
 
 #[ Curve of Shares Held ]#
 
-func sharesRising(hits, counts: openArray[float]): seq[float] =
-  ## Fit shares that never fall to hits of counts, by pooling neighbours that fall.
-  ##   It is isotonic regression, as Dimitriadis, Gneiting and Jordan (2021) draw curve.
-  ##     So curve takes no bins, whose choice moves each point.
-  var pools: seq[tuple[hits, count: float, steps: int]]
-  for i, hit in hits:
-    pools.add (hit, counts[i], 1)
-    while pools.len > 1 and
-        pools[^2].hits * pools[^1].count >= pools[^1].hits * pools[^2].count:
-      let last = pools.pop
-      pools[^1] = (pools[^1].hits + last.hits, pools[^1].count + last.count,
-        pools[^1].steps + last.steps)
-  for pool in pools: result.add newSeqWith(pool.steps, pool.hits / pool.count)
+func bandTrue(figures: openArray[float]): tuple[low, high: float] =
+  ## Compute 5th and 95th percentiles of share that holds, were each figure chance of its claim.
+  ##   It walks chance of each count of hits, one claim after another, so it needs no resample.
+  ##     Percentile is least count whose chance, with that of each lower one, reaches it.
+  ##   Cost: it takes claims of one call as independent.
+  ##     Ties inside calls widen band of gap of all delegates by 6% alone (`PROVENANCE.md`,
+  ##         Measures of forecasts).
+
+  # Walk chance of each count of hits, from no claim to all.
+  var chances = @[1.0]
+  for figure in figures:
+    chances.add 0
+    for hits in countdown(chances.high, 1):
+      chances[hits] = chances[hits] * (1 - figure) + chances[hits-1] * figure
+    chances[0] *= 1 - figure
+
+  # Read each end as share; sum that rounding leaves under fraction counts as reaching it.
+  let below = chances.cumsummed
+  (
+    low: below.countIt(it < FRACTIONS_BAND.low - EPSILON_STEP) / figures.len,
+    high: below.countIt(it < FRACTIONS_BAND.high - EPSILON_STEP) / figures.len,
+  )
 
 
-proc curveHeld*(judgements: openArray[JudgementMeasured]): seq[PointCurve] =
-  ## Fit share held at each figure stated, and band that share keeps to were each figure true.
-  ##   Band draws each claim by chance of its own figure, `RESAMPLES` times, and fits again.
-  ##     Curve outside it shows figures that mislead, and one inside it shows none.
-  ##     Cost: it draws claims of one call apart, so it is narrower than their ties allow.
-  var by_step: OrderedTable[int, seq[JudgementScored]]
-  for measured in judgements:
-    by_step.mgetOrPut(int(round(measured.judgement.confidence * FIGURES_WHOLE)))
-      .add measured.judgement
-  by_step.sort(proc (a, b: (int, seq[JudgementScored])): int = cmp(a[0], b[0]))
-  let
-    steps = by_step.values.toSeq
-    counts = steps.mapIt(float(it.len))
-    shares = steps.mapIt(float(it.countIt(it.is_hit))).sharesRising(counts)
-  var
-    random = initRand(SEED_RESAMPLES)
-    drawn = newSeq[seq[float]](steps.len)
-  for _ in 1..RESAMPLES:
-    var hits = newSeq[float](steps.len)
-    for i, step in steps:
-      for judgement in step: hits[i] += float(ord(random.rand(1.0) < judgement.confidence))
-    for i, share in hits.sharesRising(counts): drawn[i].add share
-  for i, step in steps:
-    drawn[i].sort
-    result.add PointCurve(
-      figure: step[0].confidence,
-      count: step.len,
-      hits: step.countIt(it.is_hit),
-      share: shares[i],
-      low: drawn[i].percentile(FRACTIONS_BAND.low),
-      high: drawn[i].percentile(FRACTIONS_BAND.high)
+func dotsHeld*(judgements: openArray[JudgementMeasured]): seq[Dot] =
+  ## Join judgements whose figures lie close into dots, from lowest figure, each with its band.
+  ##   Dot takes whole steps of `WIDTH_DOT`, upper end inside, until it holds `CLAIMS_DOT_MIN`.
+  ##     Steps that stay under it at end join last dot, so each claim stands in one dot.
+  ##   Dot outside its band shows figures that luck does not explain, as one in ten does by luck.
+  ##   Rejected: curve that never falls, as Dimitriadis, Gneiting and Jordan (2021) draw it.
+  ##     It takes no steps, whose choice moves each dot, but its band judges line and no dot.
+  ##     So reader takes dot of two claims outside it as proven.
+  let sorted = judgements.sortedByIt(it.judgement.confidence)
+
+  func step(judgement: JudgementMeasured): int =
+    ## Count steps below figure; 50% stands in first one.
+    max(0, int(ceil((judgement.judgement.confidence - 0.5) / WIDTH_DOT - EPSILON_STEP)) - 1)
+
+  # Cut sorted judgements where step ends and dot holds enough.
+  var starts = @[0]
+  for i in 1..sorted.high:
+    if sorted[i].step != sorted[i-1].step and i - starts[^1] >= CLAIMS_DOT_MIN: starts.add i
+  if starts.len > 1 and sorted.len - starts[^1] < CLAIMS_DOT_MIN: starts.setLen starts.len - 1
+
+  # Measure each dot over its own judgements.
+  if sorted.len == 0: return
+  for k, start in starts:
+    let
+      own = sorted[start ..< (if k < starts.high: starts[k+1] else: sorted.len)]
+      figures = own.mapIt(it.judgement.confidence)
+      band = figures.bandTrue
+    result.add Dot(
+      count: own.len,
+      figure: figures.sum / float(own.len),
+      share: own.countIt(it.judgement.is_hit) / own.len,
+      low: band.low,
+      high: band.high,
     )
 
 
@@ -383,17 +387,6 @@ proc coverage*(numbers: openArray[NumberMeasured]): Option[Measure] =
   ## Measure share of ranges of 90% that hold their result, each end inside.
   numbers.mapIt(float(ord(it.low <= it.outcome and it.outcome <= it.high)))
     .meanMeasured(numbers.calls)
-
-
-proc ratioWidth*(numbers: openArray[NumberMeasured]): Option[Measure] =
-  ## Measure mean miss that ranges say over mean miss of their middle figures, on logarithm.
-  ##   At 1, ranges are as wide as results ask; above it, they are too wide.
-  ##   So ranges that hold each result by width alone read well above 1.
-  ##   Range says miss of normal whose 5th and 95th percentiles it names.
-  let
-    misses = numbers.mapIt(abs(it.outcome - it.median))
-    misses_said = numbers.mapIt((it.high - it.low) / (2 * SCORE_Z) * sqrt(2 / PI))
-  ratioWeighted(misses_said, misses).measured(numbers.calls)
 
 
 

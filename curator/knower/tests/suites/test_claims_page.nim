@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, sequtils, unittest]
+import std/[options, sequtils, unittest]
 import ../../src/knower/[blocks, claims_log, claims_measures, claims_page]
 import ./fixtures_claims
 
@@ -48,9 +48,8 @@ suite "Internal: Figures of page":
     check second.name == "second" and second.count == 48 and second.count_ranges == 5
     check second.held == 0.75 and abs(second.stated - 0.75) < 1e-9
     check second.gap == own.gapHeld and second.order == own.orderPairs
-    check second.gain == own.gainPast and second.order_true == own.orderTrue
-    check second.coverage == numbers.coverage and second.width == numbers.ratioWidth
-    check second.curve == own.curveHeld
+    check second.gain == own.gainPast and second.coverage == numbers.coverage
+    check second.dots == own.dotsHeld and second.dots.len == 2
     # Share of past reads `first`, so gain of `second` alone would differ.
     check second.gain != all.filterIt(it.project == "second").judgementsMeasured.gainPast
 
@@ -62,22 +61,6 @@ suite "Internal: Figures of page":
     check page.weeks.mapIt(it.monday) == @["2026-11-30", "2026-12-07"]
     check page.weeks.mapIt(it.count) == @[32, 32]
     check page.weeks[0].coverage.isNone and page.weeks[1].coverage.get.value == 0.8
-
-
-  test "dot joins figures of one step of 5%, edge in lower one, and dots keep each claim":
-    # Figures 50% to 55% share first dot, and 56% opens second one.
-    func point(percent, count, hits: int): PointCurve =
-      ## Write point of curve at whole percent.
-      PointCurve(figure: float(percent) / 100, count: count, hits: hits)
-    let dots = [point(50, 1, 1), point(52, 2, 0), point(55, 1, 1), point(56, 4, 3),
-      point(60, 4, 4), point(100, 2, 2)].dots
-    check dots.mapIt(it.count) == @[4, 8, 2]
-    check dots.mapIt(int(round(it.share * 1000))) == @[500, 875, 1000]
-    check dots.mapIt(int(round(it.figure * 10_000))) == @[5225, 5800, 10_000]
-    # Each whole percent on edge stays in its lower step.
-    for k in 1..10: check [point(5*k + 49, 1, 1), point(5*k + 50, 1, 1)].dots.len == 1
-    let group = claims("a", "2026-12-01", 40).figuresPage.get.all
-    check group.dots.mapIt(it.count).foldl(a + b) == group.count
 
 
   test "page holds check of marks over all claims":
