@@ -48,19 +48,22 @@
 ##     One row of `reviewer` mixed forms: at 71% to 80%, `none` held 118 of 177, `some` 195 of 210.
 ##     Row of form reads its last `JUDGEMENTS_SPLIT_WINDOW` judgements.
 ##     Number takes no form, so numbers of such kind take row of their own.
+##       That row reads same numbers as one row of kind does (`talliesRecent`).
+##     First mark of each claim counts there (`judgementsScored`), as row of kind counts each mark.
 ##     Start from this table lost 0.415 over 1,924 claims, and start before it 0.456, at `596b045e1`
 ##         (comment 8133978770 of #1962).
 ##     Rejected: one row for each form over all kinds, which lost 0.422.
 ##       `reviewer` gives 80% of claims, so its rates would start claims on every kind.
 ##     Cost: tally of prior keeps no form, so roll that leaves form too few rows joins them again.
-##   Table of base rates reads last `JUDGEMENTS_WINDOW` judgements of each kind (#1533).
+##   Cell of under `JUDGEMENTS_CELL_MIN` judgements starts no claim: delegate keeps own figure.
+##   One row of kind reads its last `JUDGEMENTS_WINDOW` judgements (#1533).
 ##     `#1051D1 a` rules window in place of decay of prior.
 ##     Gap fell from +0.66 to +0.19 log odds after 2026-11-29 (#1191), so old claims mislead.
 ##     Window of 150 starts after that day for builder and reviewer, at `59b1974a4`.
 ##       Window of 300 still reaches builder claims of 2026-11-21.
 ##     Cost: each level holds fewer claims, so its band is wider and its arrow rarer.
 ##     Prior of kind counts only where it and rows hold no more judgements than window.
-##       So table never reads past window, and kind of no more in all reads same after roll.
+##       So one row of kind never reads past window, and kind of no more reads same after roll.
 ##       Cost: kind of more can change at roll, as rows that roll keeps or drops move its cut.
 ##     Verb `figures` reads each claim and prior still.
 ##   Group holds claims whose named fields agree, sorted by key; each figure names its count.
@@ -184,12 +187,17 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
     ##   Three rows share five levels each, so window of one row leaves their cells thin.
     ##   Start from 150 lost 0.419 over 1,924 claims, one from 300 0.415, and one from 600 0.414.
     ##     `starts.py` of comment 8133978770 gives each, with that count in place of 300.
+  JUDGEMENTS_CELL_MIN = 20
+    ## Count judgements of cell from which claim starts there (#1962).
+    ##   Cell of any count lost 0.488 over 391 claims on other kinds than `reviewer`.
+    ##     Cells from 20 on, and own figure under it, lost 0.434, as `50% of 2` says little.
   LINE_LEGEND = "Share of claims held at each level stated, of how many, over last " &
     $JUDGEMENTS_WINDOW & " judgements of each kind (#1533). Kind of " & $JUDGEMENTS_SPLIT_MIN &
     " judgements of each form or more takes row for each form, over last " &
     $JUDGEMENTS_SPLIT_WINDOW & " of form (#1962): `some` for at least one X, `none` for no X or " &
-    "each X. Start each claim from its cell, claim that you doubt too, then adjust it and write " &
-    "your own figure. ↑: state higher there, as its 90% band lies above it. ↓: state lower."
+    "each X. Start each claim from its cell, claim that you doubt too, then adjust it. Where " &
+    "cell holds fewer than " & $JUDGEMENTS_CELL_MIN & ", start from your own figure. ↑: state " &
+    "higher there, as its 90% band lies above it. ↓: state lower."
     ## Open table of base rates with line that reads its rows and marks (#1119, #1962).
   HEADS_BASE = ["held", "claim score", "numbers", "number score"]
     ## Name columns of table of base rates after its levels.
@@ -572,9 +580,9 @@ func toTally*(claim: Claim): Tally =
 
 
 func toTally(judgement: JudgementScored): Tally =
-  ## Tally judgement as claim of its kind, figure and state, as row of its form sums it (#1962).
+  ## Tally judgement as claim of its figure and state, as row of its form sums it (#1962).
   let state = (if judgement.is_hit: State.Hit else: State.Miss)
-  Claim(kind: judgement.kind, confidence: judgement.confidence, state: state).toTally
+  Claim(confidence: judgement.confidence, state: state).toTally
 
 
 func add*(tally: var Tally, other: Tally) =
@@ -846,7 +854,7 @@ func rowsForms(
   name: string; judgements: openArray[JudgementScored]; figures: Figures
 ): seq[seq[string]] =
   ## Format rows of kind that `isSplit` names: one for each form, then one for its numbers (#1962).
-  ##   Row of form reads its last `JUDGEMENTS_SPLIT_WINDOW` judgements.
+  ##   Row of form reads its last `JUDGEMENTS_SPLIT_WINDOW` judgements, first mark of each claim.
   ##   Row of numbers reads figures of kind, as number takes no form.
   ##     Kind of no number gives no such row.
   let window = judgements.windowForms(JUDGEMENTS_SPLIT_WINDOW)

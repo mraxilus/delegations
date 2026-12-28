@@ -38,8 +38,9 @@ const  #  Bound error of scores, and quote texts of claims and legends.
   LEGEND_BASE = "Share of claims held at each level stated, of how many, over last 150 " &
     "judgements of each kind (#1533). Kind of 150 judgements of each form or more takes row for " &
     "each form, over last 300 of form (#1962): `some` for at least one X, `none` for no X or " &
-    "each X. Start each claim from its cell, claim that you doubt too, then adjust it and write " &
-    "your own figure. ↑: state higher there, as its 90% band lies above it. ↓: state lower."
+    "each X. Start each claim from its cell, claim that you doubt too, then adjust it. Where " &
+    "cell holds fewer than 20, start from your own figure. ↑: state higher there, as its 90% " &
+    "band lies above it. ↓: state lower."
     ## Quote first line of table of base rates, as start prints it (#1119, #1962).
   LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, and of findings they gave, " &
     "from rows of logs of claims: 5th, 50th and 95th percentiles. Start each range from it, " &
