@@ -21,6 +21,7 @@ const
   PATH_PROGRAM = FOLDER_PROGRAMS / "stopped.nim"
     ## Locate program that imports tallier and can start it.
   SYSTEMS = ["windows", "macosx", "linux"]  ## List systems, last of which holds test itself.
+  SECONDS_FLOWN = 60  ## Bound program that hangs under fault, and ends in under 1 s without it.
 
 
 suite "Internal: Targets":
@@ -58,6 +59,51 @@ suite "Internal: Targets":
       checkpoint flags & ": " & output
       check code == 0
       check output.strip == expected
+      removeDir(folder)
+
+
+  test "copy in `finally` is made, counted and named while exception flies, on each thread":
+    # Trace that looks at flag of exception holds its lock for good, so time bounds program.
+    let folder = getTempDir() / "tallier_flown_" & $getCurrentProcessId()
+    for flags in ["-d:release", "--stackTrace:on"]:
+      let (output, code) = execCmdEx(
+        "nim c --hints:off --warnings:off " & flags & " --nimcache:" & quoteShell(folder) &
+          " -o:" & quoteShell(folder / "flown") & " " &
+          quoteShell(FOLDER_PROGRAMS / "flown.nim") & " && timeout " & $SECONDS_FLOWN & " " &
+          quoteShell(folder / "flown")
+      )
+      checkpoint flags & ": " & output
+      check code == 0
+      check output.strip == "12288 made, 12288 named, 4096.0 after"
+      removeDir(folder)
+
+
+  test "child of program ends, though thread of its parent traced copy as it forked":
+    let
+      folder = getTempDir() / "tallier_forked_" & $getCurrentProcessId()
+      (output, code) = execCmdEx(
+        "nim c -r --hints:off --warnings:off -d:release --nimcache:" & quoteShell(folder) &
+          " -o:" & quoteShell(folder / "forked") & " " &
+          quoteShell(FOLDER_PROGRAMS / "forked.nim")
+      )
+    checkpoint output
+    check code == 0
+    check output.strip == "600 of 600 children ended"
+    removeDir(folder)
+
+
+  test "stack that trace knows keeps its name where kernel gives no more memory":
+    let folder = getTempDir() / "tallier_starved_" & $getCurrentProcessId()
+    for flags in ["-d:release", "--stackTrace:on"]:
+      let (output, code) = execCmdEx(
+        "nim c -r --hints:off --warnings:off " & flags & " --nimcache:" & quoteShell(folder) &
+          " -o:" & quoteShell(folder / "starved") & " " &
+          quoteShell(FOLDER_PROGRAMS / "starved.nim")
+      )
+      checkpoint flags & ": " & output
+      check code == 0
+      check output.strip == "9000 known, 200 new, named in part: true\n" &
+        "bytes whole: true, error kept: true, growth whole: true"
       removeDir(folder)
 
 

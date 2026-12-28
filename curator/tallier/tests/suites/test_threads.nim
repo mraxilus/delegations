@@ -11,7 +11,8 @@ import ../../src/tallier/counters
 const  #  Bound work of suite.
   TIMES = 1000  ## Count copies of each thread.
   THREADS = 70  ## Count threads, more than have block of their own.
-  BLOCKS_MADE = 200_000  ## Count blocks that thread makes while other one runs quiet work.
+  BLOCKS_HELD = 1000  ## Count blocks that thread makes while other one holds quiet stretch open.
+  STRETCHES = 100_000  ## Count quiet stretches of other thread, some ms, as thread makes blocks.
 
 
 when compileOption("threads"):
@@ -27,7 +28,9 @@ when compileOption("threads"):
     CHANGED: Cond  ## Tell each thread of change of it.
     THREADS_READY = 0  ## Count times that thread came to gate.
     GATE = 0  ## Hold number of gate that stands open.
+    BLOCKS_MADE = 0  ## Count blocks that thread made, read once it stands at gate.
     IS_MAKING {.volatile.} = false  ## Say that thread makes blocks still.
+    STRETCHES_RUN {.volatile.} = 0  ## Count quiet stretches that other thread ran meanwhile.
 
   proc standAt(gate: int) =
     ## Tell that thread stands at gate, and wait until it opens.
@@ -61,11 +64,17 @@ when compileOption("threads"):
     standAt(2)
 
   proc makeThread(blocks: int) {.thread.} =
-    ## Make and drop so many blocks in thread of its own, between two gates.
+    ## Make and drop so many blocks in thread of its own, then more beside stretches of other one.
+    ##   Second loop ends by those stretches, since bound of its own came first on loaded machine.
     standAt(1)
     for _ in 0..<blocks: dealloc(alloc(BYTES_LATE))
-    IS_MAKING = false
     standAt(2)
+    BLOCKS_MADE = blocks
+    while STRETCHES_RUN < STRETCHES:
+      dealloc(alloc(BYTES_LATE))
+      inc BLOCKS_MADE
+    IS_MAKING = false
+    standAt(3)
 
   proc holdThread(unread: int) {.thread.} =
     ## Hold one block in thread of its own, between two gates.
@@ -152,20 +161,22 @@ suite "Internal: Threads":
       #   Stage of tally opens and closes such quiet stretch four times.
       if coverage[Measure.Allocations] == Coverage.Absent: skip()  # Nobody counts blocks here.
       else:
-        var
-          thread: Thread[int]
-          stretches = 0
+        var thread: Thread[int]
         BYTES_LATE = 48
+        (BLOCKS_MADE, STRETCHES_RUN, IS_MAKING) = (0, 0, true)
         shutGates()
-        createThread(thread, makeThread, BLOCKS_MADE)
+        createThread(thread, makeThread, BLOCKS_HELD)
         awaitThreads(1)
-        IS_MAKING = true
         let made = taken:
-          open(1)
+          # Hold one stretch open while thread works, which needs no luck of scheduler.
+          quietly:
+            open(1)
+            awaitThreads(2)
+          # Open and close many beside its work, so that both write at once.
+          open(2)
           while IS_MAKING:
-            quietly: inc stretches
-          awaitThreads(2)
-        open(2)
+            quietly: inc STRETCHES_RUN
+          awaitThreads(3)
+        open(3)
         joinThread(thread)
-        check stretches > 0
         check made[Measure.Allocations] == float(BLOCKS_MADE)

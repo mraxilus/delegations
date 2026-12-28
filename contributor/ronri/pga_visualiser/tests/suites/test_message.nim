@@ -102,7 +102,8 @@ suite "Message":
       seen.incl text
     check seen.len == ord(FilePart.high) + 1
     for text in [
-      fileUnreadMessage(language, path), fileForeignMessage(language, path),
+      fileUnreadMessage(language, path), fileUnwrittenMessage(language, path),
+      fileForeignMessage(language, path),
       fileVersionMessage(language, path), fileBasisMessage(language, path, 16),
       fileInkMessage(language, path, 3), fileSavedMessage(language, path),
       fileSharedMessage(language, path), fileHandedMessage(language, path),
@@ -121,5 +122,6 @@ suite "Message":
       deletedMessage(LANGUAGE_DEFAULT, OBJECTS_MAX),
       visibilityMessage(LANGUAGE_DEFAULT, OBJECTS_MAX, is_shown = true),
       said(NoteSceneFull), said(NoteSceneEmpty), said(NoteUndoEnd),
+      fileUnwrittenMessage(LANGUAGE_DEFAULT, "~/Documents/figures/ellipses.pgascene"),
     ]:
       check len(text) < MESSAGE_MAX

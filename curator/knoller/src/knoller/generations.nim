@@ -21,22 +21,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, sets, strutils]
-import ./[conversions {.all.}, reports, rules, spacing, tokens]
+import std/[options, sequtils, sets, strutils]
+import ./[conversions {.all.}, nests, reports, rules, spacing, tokens]
 
 
-type Generation = object  ## Define one dotted call of `define…` or `emit…` routine.
-  line: int  ## Locate `.` by zero-based line.
-  first: int  ## Locate rewrite by byte offset: receiver, or `.` where none stands on line.
-  after: int  ## Bound rewrite by byte offset: after `(` of call, or after name alone.
-  shaped: string  ## Hold text rewrite writes over span; empty where no fixer reaches call.
-  got: string  ## Quote call as written, receiver to name.
-
-
-const  #  List verbs and tokens that show call of generation, and bound passes of fixer.
-  VERBS_PREFIX = ["define", "emit"]
-    ## List verbs of generation whose call is prefix call (STYLE.md §5); `construct` is free.
-  PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose receivers hold none.
+const VERBS_PREFIX = ["define", "emit"]
+  ## List verbs of generation whose call is prefix call (STYLE.md §5); `construct` is free.
 
 
 func isNameGeneration(text: string): bool =
@@ -44,8 +34,10 @@ func isNameGeneration(text: string): bool =
   VERBS_PREFIX.anyIt(text.len > it.len and text.startsWith(it) and text[it.len] in {'A' .. 'Z'})
 
 
-func generations(source: string): seq[Generation] =
+func generations(source: string): seq[Call] =
   ## Find each dotted call of `define…` or `emit…` routine, with rewrite where fixer reaches it.
+  ##   Span opens at receiver, or at `.` where none stands on line.
+  ##   Span ends after `(` of call, or after name alone.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -66,7 +58,7 @@ func generations(source: string): seq[Generation] =
     if found == some(k - 1) and tokens[k - 1].kind == KindToken.Word and
         tokens[k - 1].spelling(source) in modules:
       continue
-    var generation = Generation(
+    var generation = Call(
       line: t.line,
       first: (if found.isSome: tokens[found.get].first else: t.first),
       after: name.after,
@@ -117,22 +109,5 @@ func checkGenerations*(path, source: string): seq[Report] =
 
 
 func fixGenerations*(path, source: string): Fix =
-  ## Write each call check reports as prefix call, where fixer reaches it.
-  ##   Call whose span holds another waits for next pass.
-  ##     So inner one is written first, and its text carries outward.
-  result.source = source
-  for pass in 1 .. PASSES_MAX:
-    let found = result.source.generations.filterIt(it.shaped.len > 0)
-    if found.len == 0: break
-    var
-      shaped = result.source
-      step: Fix
-    for generation in found.sortedByIt(-it.first):
-      if found.anyIt(it.first >= generation.first and it.after <= generation.after and
-          it.after - it.first < generation.after - generation.first):
-        continue
-      shaped = shaped[0 ..< generation.first] & generation.shaped & shaped[generation.after .. ^1]
-      step.fixed.add initReport(path, generation.line + 1, Rule.CallGeneration)
-    step.source = shaped
-    step.fixed.reverse
-    result = result.chain(step)
+  ## Write each call check reports as prefix call, where fixer reaches it, inner one first.
+  fixNested(path, source, Rule.CallGeneration, generations)

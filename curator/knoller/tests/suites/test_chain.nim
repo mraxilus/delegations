@@ -592,6 +592,11 @@ suite "Internal: Widening Repair":
     )  # answer for source as given counts its groups
 
 
+  test "chain asks parser in one step alone, so `ASKS_MAX` counts rounds of each attempt":
+    for dialect in Dialect:
+      check dialect.steps.countIt(it.kind == KindStep.Proving) == 1
+
+
   test "value after `=` that is no chain keeps one level under its statement":
     check (HEAD & TWIST).fixed == HEAD & TWIST
     check checkFormatting("a.nim", HEAD & TWIST, Dialect.Module).len == 0

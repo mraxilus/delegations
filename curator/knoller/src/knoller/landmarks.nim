@@ -81,7 +81,6 @@ const  #  List words and characters that show alias, and aliases that fix prefer
   KEYWORDS_ALIAS = ["func", "proc", "template"]  ## List keywords declaring alias.
   ALIASES_PREFERRED = ["low", "high"]
     ## Alias fix writes where several name one index, as library writes grade (#443).
-  DEPTH_MAX = 8  ## Bound aliases read through one another.
   CHARS_INDEX = {'A' .. 'Z', 'a' .. 'z', '0' .. '9', '_', '+', '-', '*'}
     ## List characters constant index is written in: literal, name and arithmetic.
     ##   Constant index is never call, field, float, range or string.
@@ -157,7 +156,8 @@ func aliasesDeclared(source: string): seq[Alias] =
 
 func indexNamed(aliases: openArray[Alias]; name, kind: string; depth = 0): string =
   ## Read index alias `name` names for type `kind`, through other aliases; empty where none.
-  if depth > DEPTH_MAX: return
+  ##   Chain longer than aliases reads one of them twice, so it is cycle and names none.
+  if depth == aliases.len: return
   for alias in aliases:
     if alias.name != name or kind notin alias.types: continue
     let selves = [alias.placeholder, alias.parameter, kind].filterIt(it.len > 0)

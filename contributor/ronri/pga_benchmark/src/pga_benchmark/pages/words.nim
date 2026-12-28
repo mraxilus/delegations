@@ -44,6 +44,7 @@ type
     ViewProgress
     ViewPerformance
     ViewProposals
+    ViewRepository  # Page of repository, last in bar of home.
     ViewsNamed  # Name of bar, for screen reader.
     TabHome  # Title of browser tab, as next three.
     TabProgress
@@ -295,10 +296,11 @@ type
 
 const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   # Bar of views, and title of each tab.
-  Message.ViewHome: [Language.English: "PGA benchmark"],
+  Message.ViewHome: [Language.English: "PGA Benchmark"],
   Message.ViewProgress: [Language.English: "Progress"],
   Message.ViewPerformance: [Language.English: "Performance"],
   Message.ViewProposals: [Language.English: "Proposals"],
+  Message.ViewRepository: [Language.English: "Delegations"],
   Message.ViewsNamed: [Language.English: "Views"],
   Message.TabHome: [Language.English: "PGA Benchmark"],
   Message.TabProgress: [Language.English: "PGA Progress"],

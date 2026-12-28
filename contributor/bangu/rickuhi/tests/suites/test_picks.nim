@@ -15,11 +15,16 @@ import ricysoho
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/ricysoho/lists/cmavo
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ./digests
 
 
 const  #  Bound texts, and give one word of each class.
+  CHANCE = 97  ## Give each answer as much chance, where test asks for no other.
   LENGTH_MOST = 40  ## Bound bytes of text, since search grows with them.
-  COUNT_PICKS_LEAST = 2500  ## Require as many repairs of corpora that model can name.
+  COUNT_PICKS_LEAST = 2500
+    ## Require as many repairs of corpora that model can name; run gave 3,111.
+  DIGEST_TASK = 10301591462217787059'u64
+    ## Hold words of question that figures of `PROVENANCE.md` stand for; new words need new run.
   LUT_WORDS_BY_CLASS = block:
     var lut = {"BRIVLA": "klama", "CMENE": ".djan."}.toTable
     for entry in LIST_CMAVO: lut[$entry.selmaho] = entry.word
@@ -30,8 +35,9 @@ func faultsText(text: string): seq[Fault] = text.faults(text.readTextMarked.toNi
   ## Find faults of lojban text, read through parser.
 
 
-func answered(number: int, word = ""): string = $(%*{"repair": number, "word": word})
+func answered(number: int, word = "", chance = CHANCE): string =
   ## Write answer as model does.
+  $(%*{"repair": number, "word": word, "chance": chance})
 
 
 func lines(question: string): seq[string] =
@@ -57,7 +63,8 @@ proc picksLost(text: string): tuple[count: int, lost: seq[string]] =
           if is_classed: $repair.terminal.get
           elif repair.terminal.isSome: "`" & repair.word & "`"
           else: "Take"
-      if picked != some(Pick(repair: repair, word: word)) or named notin lines[at].split:
+        wanted = Pick(repair: repair, word: word, chance: CHANCE)
+      if picked != some(wanted) or named notin lines[at].split:
         result.lost.add lines[at]
       inc result.count
 
@@ -101,7 +108,18 @@ suite "Internal: Question":
     let
       text = "mi nelci le do"
       question = text.question(text.faultsText[0])
-    for (name, _) in SCHEMA.parseJson["properties"].pairs: check "`" & name & "`" in question
+    for (name, _) in SCHEMA_PICK.parseJson["properties"].pairs:
+      check "- `" & name & "`:" in question
+
+
+  test "Question and form of answer are those that figures stand for":
+    let
+      question = "mi klma".question("mi klma".faultsText[0])
+      types = SCHEMA_PICK.parseJson["properties"].pairs.toSeq.mapIt((it.key, it.val["type"].getStr))
+    checkpoint $question[0 ..< question.rfind("\nBroken: ")].digest
+    check question[0 ..< question.rfind("\nBroken: ")].digest == DIGEST_TASK
+    check types == [("repair", "integer"), ("word", "string"), ("chance", "integer")]
+    check SCHEMA_PICK.parseJson["required"].to(seq[string]) == types.mapIt(it[0])
 
 
   test "Question leaves out sentence that text lacks on either side":
@@ -164,6 +182,24 @@ suite "Internal: Pick":
     ]:
       checkpoint answer
       check text.pick(fault, answer).isNone
+
+
+  test "Pick holds chance that model gives, whatever it is":
+    let
+      text = "mi nelci le do"
+      fault = text.faultsText[0]
+    for chance in [1, 50, 99, 100]:
+      check text.pick(fault, answered(2, chance = chance)).get.chance == chance
+
+
+  test "Answer that gives no chance picks nothing":
+    let
+      text = "mi nelci le do"
+      fault = text.faultsText[0]
+    check text.pick(fault, """{"repair": 2, "word": ""}""").isNone
+    for chance in [%0, %101, %"97", %97.5, newJNull()]:
+      checkpoint $chance
+      check text.pick(fault, $(%*{"repair": 2, "word": "", "chance": chance})).isNone
 
 
   test "Answer picks nothing where its word has no class of repair, or is no word alone":

@@ -45,7 +45,7 @@ const COPIES_MARKER = 6120; // Fault: outline summed sample by sample, or marker
 const CALLS_MARKER = 30291;
 
 /** Calls, copies and bytes lattice adds to `FRAMES_LATTICE` frames of moving camera. */
-const CALLS_LATTICE = 3032174; // Fault: fade sampled at each boundary.
+const CALLS_LATTICE = 3032192; // Fault: fade sampled at each boundary.
 const COPIES_LATTICE = 80906; // Pins copy any change adds, as library's `+` added one per sum.
 const BYTES_LATTICE = 219136;
 

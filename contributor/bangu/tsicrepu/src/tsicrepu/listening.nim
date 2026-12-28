@@ -51,10 +51,12 @@ type  #  Define what hears, and what it listens with.
     ## Define what gives chances of each reading in each frame of spectrum.
 
   Listener* = object  ## Define listener to one speech, open until `finish` closes it.
-    pace*: Pace  ## Give how often recogniser hears; caller sets it before first samples.
+    pace*: Pace  ## Give how often recogniser hears; caller can change it between two calls.
     samples: seq[float32]  ## Keep samples from step before next one, or from start of speech.
     spectrum: Spectrum  ## Keep steps that next window holds.
     first, steps: int  ## Give first step of `spectrum`, and count steps taken from audio.
+    count: int  ## Count samples of speech, taken or not.
+    count_before: int  ## Count samples of speeches before this one, which `pause` closed.
     frames: int  ## Count frames judged.
     loudness: Loudness
     judge: Judge
@@ -97,6 +99,18 @@ func take(listener: var Listener, count: int) =
     min(listener.samples.len, max(0, before+taken-1)*STEP)..^1]
 
 
+func time*(listener: Listener): Moment {.inline.} =
+  ## Give time where speech starts that listener hears now, after those that `pause` closed.
+  Moment(listener.count_before div (RATE div 1_000))
+
+
+func later(heard: Heard, time: Moment): Heard =
+  ## Give sound that comes so much later.
+  result = heard
+  result.time_start = Moment(int(heard.time_start) + int(time))
+  result.time_finish = Moment(int(heard.time_finish) + int(time))
+
+
 proc judge(listener: var Listener, hear: Hear, count = int.high): seq[Leaf] =
   ## Judge next `count` frames of window, or each one left.
   ##   Steps that next window does not hold are dropped then.
@@ -105,7 +119,7 @@ proc judge(listener: var Listener, hear: Hear, count = int.high): seq[Leaf] =
     skipped = listener.frames - listener.first div STEPS_FRAME
   for i in skipped..<min(shares.len, skipped + min(count, shares.len)):
     for heard in listener.judge.gather(shares[i], listener.loudness):
-      result.add listener.collector.gather(heard)
+      result.add listener.collector.gather(heard.later(listener.time))
     inc listener.frames
   let first = max(0, listener.frames * STEPS_FRAME - STEPS_BEFORE)
   listener.spectrum.values = listener.spectrum.values[(first-listener.first)*BANDS..^1]
@@ -117,6 +131,7 @@ proc listen*(listener: var Listener, samples: openArray[float32], hear: Hear): s
   ##   Few samples settle none, and wait for more; `hear` runs once for each window of its pace.
   let each = LUT_STEPS_EACH_BY_PACE[listener.pace]
   listener.samples.add samples
+  listener.count += samples.len
   while true:
     let
       finish = listener.frames * STEPS_FRAME + each + STEPS_AFTER + STEPS_MARGIN
@@ -126,11 +141,23 @@ proc listen*(listener: var Listener, samples: openArray[float32], hear: Hear): s
     result.add listener.judge(hear, each div STEPS_FRAME)
 
 
-proc finish*(listener: var Listener, hear: Hear): seq[Leaf] =
-  ## Give each leaf that still waits, as speech ends here; listener is then as new, at its pace.
+proc pause*(listener: var Listener, hear: Hear): seq[Leaf] =
+  ## Give each leaf that still waits, as speech ends here, and other speech may follow.
+  ##   Next speech stands behind this one, in text and in time.
+  ##     It is heard anew else, since it can come from other room, or other microphone.
   listener.take(listener.samples.len)
   if listener.spectrum.steps >= STEPS_HEARD: result = listener.judge(hear)
   for heard in listener.judge.finish(listener.loudness):
-    result.add listener.collector.gather(heard)
-  result.add listener.collector.finish
+    result.add listener.collector.gather(heard.later(listener.time))
+  result.add listener.collector.pause
+  listener = Listener(
+    pace: listener.pace, count_before: listener.count_before + listener.count,
+    collector: listener.collector
+  )
+
+
+proc finish*(listener: var Listener, hear: Hear): seq[Leaf] =
+  ## Give each leaf that still waits, as last speech ends here, i.e. `pause`.
+  ##   Listener is then as new, at its pace.
+  result = listener.pause(hear)
   listener = Listener(pace: listener.pace)

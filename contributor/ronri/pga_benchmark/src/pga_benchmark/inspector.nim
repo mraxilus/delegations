@@ -277,13 +277,16 @@ func countIntermediates(body: string): int =
       inc result
 
 
-const  # Spell text that opens loop and its bound in emitted C.
+const  # Spell text that opens loop and its bound in emitted C, and bound depth of calls.
   OPENING_LOOP = "while (1) {"
     ## Spell opening of every loop compiler emits; bound is tested inside.
   OPENING_BOUND = "if ((!(("
     ## Spell opening of loop's bound test, e.g. `if ((!((i_1 < ((NI) 16))))) {`.
   PREFIX_BOUND = "((NI) "
     ## Mark text before literal bound; bound naming variable instead is unknown.
+  DEPTH_CALLS_MOST = 32
+    ## Set most calls deep that count of function follows, so cycle of calls ends.
+    ##   Chosen by hand, far past chains of kernels, which call few levels deep (expected).
 
 
 func startCounter(context, counter: string): int =
@@ -394,8 +397,8 @@ func weighted(body, context: string): Counts =
   result = result + plain(outside)
 
 
-func sitesWeighted(body, context: string): seq[string] =
-  ## Read call sites with every loop's body repeated by its trips.
+func sitesWeighted(body, context: string): CountTable[string] =
+  ## Count calls of each callee, with each site in loop counted once per trip.
   ##   Callees then fold once per trip; sites outside loops count once.
   var
     position = 0
@@ -416,14 +419,14 @@ func sitesWeighted(body, context: string): seq[string] =
     let
       inner = body[at+OPENING_LOOP.len..<max(at+OPENING_LOOP.len, i-1)]
       before = context & body[0..<at]
-      sites = sitesWeighted(inner, before)
-    for _ in 1..trips(inner, before): result.add sites
+      times = trips(inner, before)
+    for callee, calls in sitesWeighted(inner, before): result.inc(callee, calls * times)
     position = i
-  result.add sitesPlain(outside)
+  for callee in sitesPlain(outside): result.inc callee
 
 
-func sitesCall*(body: string): seq[string] =
-  ## Read mangled name at every call site of Nim function in body, once per loop trip.
+func sitesCall(body: string): CountTable[string] =
+  ## Count calls of each Nim function in body, by mangled name, once per loop trip.
   ##   Accessor reads are excluded.
   sitesWeighted(body, "")
 
@@ -484,19 +487,31 @@ func keyed*(functions: seq[FunctionC], heads: openArray[string]): seq[(string, F
       result.add (numbered, f)
 
 
-func total(
-  name: string, own: Table[string, Counts], sites: Table[string, seq[string]], depth: int
-): Counts =
-  ## Count one function with its callees folded in, per call site, recursion bounded.
-  ##   Callee absent from reading (runtime, accessors) adds nothing.
-  if name notin own or depth > 32: return Counts()
-  result = own[name]
-  for callee in sites[name]:
-    if callee != name: result = result + total(callee, own, sites, depth + 1)
+func countsFolded(
+  own: Table[string, Counts], sites: Table[string, CountTable[string]]
+): Table[string, Counts] =
+  ## Count each function with its callees folded in, per call.
+  ##   Pass `k` holds each function with calls down to `k` levels, read from pass before.
+  ##     So each pass reads each pair of caller and callee once, however many calls join them.
+  ##   Chain past `DEPTH_CALLS_MOST` calls counts as nothing from there on, so cycle ends.
+  ##   Callee absent from reading (runtime, accessors) adds nothing, and nor does call of itself.
+  ##   Cost: cycle that calls many times each way outgrows `int`, and raises `OverflowDefect`.
+  result = own
+  var deeper = own
+  for level in 1..DEPTH_CALLS_MOST:
+    for caller, counts in deeper.mpairs:
+      counts = own[caller]
+      for callee, calls in sites[caller]:
+        if callee == caller or callee notin result: continue
+        for count, count_callee in fields(counts, result[callee]): count += calls * count_callee
+    if deeper == result: return
+    swap(result, deeper)
 
 
-func folded(functions: seq[FunctionC]): (Table[string, Counts], Table[string, seq[string]]) =
-  ## Read own counts and call sites of each function once, keyed by mangled name.
+func folded(
+  functions: seq[FunctionC]
+): (Table[string, Counts], Table[string, CountTable[string]]) =
+  ## Read own counts and calls of each function once, keyed by mangled name.
   for f in functions:
     if f.name in result[0]: continue
     result[0][f.name] = count(f.body)
@@ -506,21 +521,18 @@ func folded(functions: seq[FunctionC]): (Table[string, Counts], Table[string, se
 func totals*(functions: seq[FunctionC]): Table[string, Counts] =
   ## Count each function with its callees folded in, keyed by mangled name.
   let (own, sites) = folded(functions)
-  for name in own.keys:
-    result[name] = total(name, own, sites, 0)
+  countsFolded(own, sites)
 
 
 func totals*(functions: seq[FunctionC], roots: openArray[string]): Table[string, Counts] =
   ## Count named functions only, with their callees folded in; same fold as whole-cache one.
-  ##   Folding one root walks its whole call graph. So cost of folding every function of
-  ##   cache grows past what suite can spend (Article IX.8). Reader wanting few functions
-  ##   asks for those, and gets same counts whole-cache fold would give.
+  ##   Reader wanting few functions asks for those, and gets same counts whole-cache fold gives.
   ##   Only functions roots reach are counted. Test build's own bodies are megabytes of C that
-  ##   no root calls, and counting them cost minutes.
+  ##   no root calls, and counting them cost minutes (Article IX.8).
   var
     positions: Table[string, int]
     own: Table[string, Counts]
-    sites: Table[string, seq[string]]
+    sites: Table[string, CountTable[string]]
     pending: seq[string]
   for position, f in functions:
     if f.name notin positions: positions[f.name] = position
@@ -532,10 +544,11 @@ func totals*(functions: seq[FunctionC], roots: openArray[string]): Table[string,
     let body = functions[positions[name]].body
     own[name] = count(body)
     sites[name] = sitesCall(body)
-    for callee in sites[name]:
+    for callee in sites[name].keys:
       if callee in positions and callee notin own: pending.add callee
+  let counts = countsFolded(own, sites)
   for name in roots:
-    if name in own: result[name] = total(name, own, sites, 0)
+    if name in counts: result[name] = counts[name]
 
 
 

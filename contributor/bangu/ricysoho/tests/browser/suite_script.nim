@@ -54,7 +54,8 @@ import std/[jsffi, options, strutils, unittest]
 
 import ../../src/ricysoho/samples/citri_lo_glibau
 import ../../src/javascript/bridge
-import ../../src/ricysoho/[layers, nif, places, prose]
+import ../../src/browser/tree
+import ../../src/ricysoho/[layers, live, nif, places, prose]
 import ../sample_tatoeba/sentences
 import ../suites/reader_nif
 import ./report
@@ -70,11 +71,23 @@ const  # lo stodi pe le cipra pe le samtci
     ##   .i le pagbu cu vasru 4002 genvla gi'e zmadu li 2542
   COUNT_SECTIONS = 4
     ## le klani be lo pagbu be le clani mupli be'o poi le cipra be lo nu fukpi cu tcidu ke'a
-  COPIES_WORD_MOST = 732
+  COPIES_WORD_MOST = 496
     ## le klani be lo nu fukpi pe `nimCopy` poi pa nu tcidu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
-    ##   .i va'o lo nu `walkChildren` cu cmene ro panzi ta'i `for` kei le klani cu du li 1157
-    ##   .i va'o lo nu `readTextMarked` cu fukpi le tricu pa roi kei le klani cu du li 835
+    ##   .i va'o lo nu `walkChildren` cu cmene ro panzi ta'i `for` kei le klani cu du li 905
+    ##   .i va'o lo nu `readTextMarked` cu fukpi le tricu pa roi kei le klani cu du li 584
+    ##   .i va'o lo nu `join` cu fukpi le jufra pe lo ju'agri kei le klani cu du li 560
+  COPIES_WORD_MOST_LETTER = 190
+    ## le klani va'o lo nu pa lerfu cu se ciska ne'i pa clani selsku
+    ##   .i le genturfa'i cu gunka
+    ##   .i va'o lo nu `WordsKept` cu ralte no valsi kei le klani cu du li 510
+  COPIES_WORD_MOST_RENEWED = 85
+    ## le klani va'o lo nu pa lerfu cu se ciska ne'i pa clani selsku
+    ##   .i le papri cu gunka
+    ##   .i va'o lo nu `WordsRead` cu ralte no valsi kei le klani cu du li 385
+  COPIES_WORD_MOST_BROKEN = 343
+    ## le klani va'o lo nu le gerna cu to'e curmi pa jufra ne'i pa clani selsku
+    ##   .i va'o lo nu `join` cu fukpi le jufra pe lo ju'agri kei le klani cu du li 406
 
 
 proc workWatched() {.importjs: "(function() { var copy = nimCopy, big = BigInt; " &
@@ -89,6 +102,10 @@ proc workCounted(): tuple[copies, bigs: int] {.importjs: "(function() { " &
   "nimCopy = self.workHeld[0]; BigInt = self.workHeld[1]; " &
   "return {Field0: self.workDone[0], Field1: self.workDone[1]}; })()".}
   ## sisti lo nu kancu gi'e dunda le re klani
+
+
+func sections(): string = TEXT_ARTICLE.split("\nni'o")[0..<COUNT_SECTIONS].join("\nni'o")
+  ## dunda le pagbu be le clani mupli be'o poi le cipra be lo nu fukpi cu tcidu ke'a
 
 
 proc verdict(reading: JsObject): string =
@@ -210,7 +227,7 @@ suite "Internal: JavaScript build":
     #   .i se ki'u bo pa nu fukpi ca ro nu pagre pa jgena cu fukpi pa jgena ta'i le ni ri cu condi
     #   .i `BigInt` cu masno
     #   .i se ki'u bo no ckiku be lo mulcmi cu pilno ri
-    let text = TEXT_ARTICLE.split("\nni'o")[0..<COUNT_SECTIONS].join("\nni'o")
+    let text = sections()
     workWatched()
     let
       reading = text.readTextMarked
@@ -230,6 +247,59 @@ suite "Internal: JavaScript build":
         " fukpi ca lo nu tcidu pa valsi .i zbasu " & $work.bigs & " me `BigInt`"
     check work.copies <= COPIES_WORD_MOST * words
     check work.bigs == 0
+
+
+  test "Read of quotation with one broken sentence copies no more values than its baseline":
+    # le tricu pe ro drata jufra ne'i le selsku na bilga lo nu se fukpi
+    let text = "mi cusku lu " & sections() & " .i mi klama le .i mi klama li'u"
+    workWatched()
+    let
+      reading = text.readTextMarked
+      work = workCounted()
+      words = reading.occurrences.len
+    check words >= 450  # `IX.3` to lo bandu toi
+    check reading.tree.stop.isNone  # le srejge cu nenri le selsku
+    checkpoint "le samtci cu zbasu " & $(work.copies div words) &
+        " fukpi ca lo nu tcidu pa valsi"
+    check work.copies > 0  # le kancu cu viska lo nu fukpi
+    check work.copies <= COPIES_WORD_MOST_BROKEN * words
+
+
+  test "Letter typed in a quotation copies no more values than its baseline, and nor does its page":
+    # lo srera poi le lerfu cu rinka ke'a cu selsnuji fi le selci'a
+    func linesParts(nif: string): seq[string] =
+      ## ro linji pe lo jufra
+      for line in nif.splitLines:
+        if line.len > 0 and not line.startsWith("(."): result.add line
+
+    let
+      text = "mi cusku lu " & sections()
+      at = text.find(" .i ", text.len div 2) + " .i ".len
+      words = text.splitWhitespace.len
+    var
+      reader = initReaderLive()
+      parts: seq[Part]
+      words_read: WordsRead
+    discard reader.push(text)
+    discard reader.finish
+    let before = parts.renew(words_read, 0, reader.toNif.linesParts)
+    workWatched()
+    let
+      change = reader.replace(at, at, "k")
+      read = workCounted()
+      lines = reader.toNif.linesParts
+    workWatched()
+    let
+      renewal = parts.renew(words_read, 0, lines)
+      renewed = workCounted()
+    check change.finish == text.len + 1 and words >= 420  # `IX.3` to lo bandu toi
+    check before.fresh == 1 and renewal.fresh == 1  # le selsku cu vasru ro valsi
+    checkpoint "le genturfa'i cu zbasu " & $(read.copies div words) &
+        " fukpi ca lo nu tcidu pa valsi .i le papri cu zbasu " & $(renewed.copies div words) &
+        " fukpi ca lo nu pixra pa valsi"
+    check min(read.copies, renewed.copies) > 0  # le kancu cu viska lo nu fukpi
+    check read.copies <= COPIES_WORD_MOST_LETTER * words
+    check renewed.copies <= COPIES_WORD_MOST_RENEWED * words
 
 
 # lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku

@@ -1,0 +1,162 @@
+## Turn recording of bands into session: each band as two sources, on clock of recorder.
+##
+##   |-------------|------------------------------------------------------------------------|
+##   | Code        | Meaning                                                                |
+##   |-------------|------------------------------------------------------------------------|
+##   | Wearing     | one band from when it woke until it slept, with what it read           |
+##   | wearings    | each wearing of recording, with packets that never came                |
+##   | tie         | clock of both streams of wearing, set by marks                         |
+##   | toSession   | file of session that holds each of them                                |
+##   |-------------|------------------------------------------------------------------------|
+##
+##   Motion is one source and loudness other, since they speak at moments of their own.
+##     Both have clock of same board, so both get same marks.
+##   Band that woke anew counts its packets and its ticks from nought.
+##     So it is source of its own from there on, with clock of its own.
+##   Band sends its last few packets again after link broke (`boards/gathering.rewind`).
+##     Same count and same tick tell them, and first of two counts.
+##   Clock comes from arrivals that waited least (`clocks.quickest`).
+##     Cost: each reading stands late by least wait, some milliseconds. Sound of film sets that.
+##   Count at end of its range says only that limb was faster, so that instrument saw nothing then.
+##   Trust is what both chips say of offset and noise, so sensor that was set to rest is better.
+##     Limb that rests before dance gives that offset. Nothing here takes it off yet.
+
+{.experimental: "strictFuncs".}
+
+import std/[options, strformat]
+
+import ./motions except Limb
+import ./packets except Reading
+import ./[recordings, sessions, sounds]
+import ../simulation/vector
+
+
+export recordings, sessions, sounds
+
+
+type
+  Wearing* = object  ## Define one band, from when it woke until it slept or recording ended.
+    band*: int  ## Hold its place among bands of recording.
+    lost*: int  ## Count packets that never came, by gaps in their sequence.
+    motion*: Stream[Instrument, 3]
+    sound*: Stream[Sound, 1]
+    marks*: seq[Mark]  ## Hold moments that set clock of its board.
+
+
+const
+  NANOS_MICRO = 1_000  ## Count nanoseconds in microsecond.
+  GAP_MOTION = 0.05  ## Read motion across so many seconds at most: ten readings.
+  GAP_SOUND = 0.05  ## Read loudness across so many seconds at most: five levels.
+  STEP_LEVEL = 10_000  ## Take so many microseconds from one level to next.
+  SPREAD_TURN = 0.05  ## Take turn as off by so many radians per second: 3 degrees, at rest.
+  SPREAD_PULL = 0.4  ## Take pull as off by so much: 40 thousandths of weight, at rest.
+  SPREAD_LEVEL = 1.0  ## Take level as off by one step.
+
+
+
+#[ Readings ]#
+
+func toTick(micros: float): Tick = Tick(int64(micros * NANOS_MICRO))
+  ## Get tick of so many microseconds.
+
+
+func toReading(value: Vector; counts: Counts; spread: float32): Option[Reading[3]] =
+  ## Get reading of one instrument, or none where any count stands at end of its range.
+  for count in counts:
+    if count in [int16.low, int16.high]: return none(Reading[3])
+  some(Reading[3](
+    value: [float32(value.x), float32(value.y), float32(value.z)], trust: spread.toTrust))
+
+
+func add(wearing: var Wearing, packet: Packet) =
+  ## Put readings and levels of packet on end of what band read.
+  let step = if packet.count > 1: float(packet.span) / float(packet.count - 1) else: 0.0
+  for i in 0..<packet.count:
+    let reading = packet.readings[i]
+    var sample = Sample[Instrument, 3](at: toTick(float(packet.tick) + step * float(i)))
+    sample.row[Instrument.Turn] = reading.turn.toTurn.toReading(reading.turn, SPREAD_TURN)
+    sample.row[Instrument.Pull] = reading.pull.toPull.toReading(reading.pull, SPREAD_PULL)
+    discard wearing.motion.add(sample)  # Late one says nothing that last one did not.
+  for i in 0..<packet.count_levels:
+    var sample = Sample[Sound, 1](
+      at: toTick(float(packet.tick_levels + uint64(i * STEP_LEVEL))))
+    sample.row[Sound.Loudness] =
+      some(Reading[1](value: [float32(packet.levels[i])], trust: SPREAD_LEVEL.toTrust))
+    discard wearing.sound.add(sample)
+
+
+
+#[ Wearings ]#
+
+func isRepeat(packet: Packet, packets: seq[Packet]): bool =
+  ## Say whether packet came before, since band sends its last few again.
+  for i in countdown(packets.high, 0):
+    if packets[i].sequence < packet.sequence: return false
+    if packets[i].sequence == packet.sequence: return packets[i].tick == packet.tick
+
+
+func tie*(wearing: var Wearing, marks: seq[Mark]) =
+  ## Set clock of what band read by moments that recorder knows too.
+  let clock = marks.initClock
+  doAssert clock.isSome, "Marks of band must tell one clock."
+  wearing.marks = marks
+  wearing.motion.clock = clock.get
+  wearing.sound.clock = clock.get
+
+
+func wearings*(recording: Recording): seq[Wearing] =
+  ## Read each band of recording, from when it woke until it slept.
+  ##   Packet that does not unpack counts as lost, since next one shows its gap.
+  let start = if recording.arrivals.len > 0: recording.arrivals[0].at else: 0
+  for band in 0..<recording.bands.len:
+    var
+      packets: seq[Packet]
+      arrivals: seq[Mark]
+    template close() =
+      ## Put wearing that ends here on list, with storage for just what it read.
+      if packets.len > 0:
+        var (readings, levels) = (0, 0)
+        for packet in packets:
+          readings += packet.count
+          levels += packet.count_levels
+        var wearing = Wearing(
+          band: band,
+          motion: initStream[Instrument, 3](readings, GAP_MOTION.toSpan),
+          sound: initStream[Sound, 1](levels, GAP_SOUND.toSpan),
+        )
+        wearing.tie arrivals.quickest
+        for i, packet in packets:
+          wearing.add packet
+          if i > 0: wearing.lost += int(packet.sequence - packets[i-1].sequence) - 1
+        result.add wearing
+      packets.setLen 0
+      arrivals.setLen 0
+    for arrival in recording.arrivals:
+      if arrival.band != band: continue
+      let packet = arrival.packet.unpack
+      if packet.isNone: continue
+      if packets.len > 0 and packet.get.sequence <= packets[^1].sequence:
+        if packet.get.isRepeat(packets): continue
+        close()
+      # Packet is whole at its last reading, so that is moment which left for recorder.
+      arrivals.add Mark(
+        device: toTick(float(packet.get.tick + uint64(packet.get.span))),
+        session: Instant((int64(arrival.at) - int64(start)) * NANOS_MICRO))
+      packets.add packet.get
+    close()
+
+
+func toSession*(recording: Recording): string =
+  ## Write session that holds motion and loudness of each wearing, on clock of recorder.
+  var journal: Journal
+  for wearing in recording.wearings:
+    let
+      band = recording.bands[wearing.band]
+      motion = journal.declare(Origin(name: &"motion of {band.limb}, {band.name}"), wearing.motion)
+      sound = journal.declare(Origin(name: &"loudness at {band.limb}, {band.name}"), wearing.sound)
+    for mark in wearing.marks:
+      for source in [motion, sound]:
+        doAssert journal.tell(source, mark), "Clock of recorder must be one that sessions hold."
+    doAssert journal.tell(motion, wearing.motion), "Motion must be told in order."
+    doAssert journal.tell(sound, wearing.sound), "Loudness must be told in order."
+  journal.take

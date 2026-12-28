@@ -81,8 +81,13 @@
 
 import type { Locator, Page } from '@playwright/test';
 
-/** Least gap, in CSS pixels, between two blocks of card that stack. */
+/** Least gap, in CSS pixels, between two blocks of card that stack; intended, not measured:
+ *  nearer, two blocks read as one. */
 export const GAP_MIN = 4;
+
+/** Most characters of its words that finding quotes from box, as `LENGTH_CONTEXT` of
+ *  `src/pga_benchmark/pages/worded.nim`: some eight words, enough to find box by. */
+export const LENGTH_HELD = 48;
 
 /** Most CSS pixels child may pass inner edge of box before box reads as clipping it; rounding. */
 export const SLACK_CLIP = 0.5;
@@ -234,7 +239,9 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
   const clipped: Clipped[] = [];
   for (const width of widths) {
     await page.setViewportSize({ width, height: HEIGHT_READ });
-    clipped.push(...await page.evaluate(async ([width_read, slack]: [number, number]) => {
+    clipped.push(...await page.evaluate(async (
+      [width_read, slack, length_held]: [number, number, number],
+    ) => {
       await document.fonts.ready;
       const found = new Map<string, Clipped>();
 
@@ -264,7 +271,7 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
           for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
             words.push(node.textContent ?? '');
           }
-          const holds = words.join(' ').replace(/\s+/g, ' ').trim().slice(0, 48);
+          const holds = words.join(' ').replace(/\s+/g, ' ').trim().slice(0, length_held);
           const key = `${named(box)}\n${holds}`;
           const prior = found.get(key);
           if (prior !== undefined && prior.overflow >= overflow) continue;
@@ -282,7 +289,7 @@ export async function readClipped(page: Page, widths: number[]): Promise<Clipped
       }
       if (checked !== null) checked.checked = true;
       return [...found.values()];
-    }, [width, SLACK_CLIP] as [number, number]));
+    }, [width, SLACK_CLIP, LENGTH_HELD] as [number, number, number]));
   }
   if (viewport !== null) await page.setViewportSize(viewport);
   return clipped;
@@ -295,7 +302,9 @@ export async function readSpilled(page: Page, widths: number[]): Promise<Spilled
   const spilled: Spilled[] = [];
   for (const width of widths) {
     await page.setViewportSize({ width, height: HEIGHT_READ });
-    spilled.push(...await page.evaluate(async ([width_read, slack]: [number, number]) => {
+    spilled.push(...await page.evaluate(async (
+      [width_read, slack, length_held]: [number, number, number],
+    ) => {
       await document.fonts.ready;
       const found = new Map<string, Spilled>();
 
@@ -353,7 +362,7 @@ export async function readSpilled(page: Page, widths: number[]): Promise<Spilled
           const prior = found.get(key);
           if (prior !== undefined && prior.overflow >= overflow) continue;
           found.set(key, {
-            element: named(parent), words: words.replace(/\s+/g, ' ').trim().slice(0, 48),
+            element: named(parent), words: words.replace(/\s+/g, ' ').trim().slice(0, length_held),
             width: width_read, overflow: Math.ceil(overflow),
           });
         }
@@ -378,7 +387,7 @@ export async function readSpilled(page: Page, widths: number[]): Promise<Spilled
           const prior = found.get(key);
           if (prior !== undefined && prior.overflow >= overflow) continue;
           found.set(key, {
-            element: named(head), words: words.slice(0, 48), width: width_read,
+            element: named(head), words: words.slice(0, length_held), width: width_read,
             overflow: Math.ceil(overflow),
           });
         }
@@ -396,7 +405,7 @@ export async function readSpilled(page: Page, widths: number[]): Promise<Spilled
         }
       }
       return [...found.values()];
-    }, [width, SLACK_CLIP] as [number, number]));
+    }, [width, SLACK_CLIP, LENGTH_HELD] as [number, number, number]));
   }
   if (viewport !== null) await page.setViewportSize(viewport);
   return spilled;
@@ -471,7 +480,8 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
         // Click as reader does, then read scroll and each piece of link drawn now.
         await page.mouse.click(...point);
         const read = await card.evaluate((
-          element, [y_before, width_read, slack_line, gap_line, min_jog, slack_joint],
+          element,
+          [y_before, width_read, slack_line, gap_line, min_jog, slack_joint, length_held],
         ): Picked => {
           const name = (element.getAttribute('for') ?? '').replace(/^pick-/, '');
           type Line = { links: [string, string][]; is_horizontal: boolean; axis: number;
@@ -638,7 +648,7 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
           return {
             element: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}` +
               classes,
-            holds: words.join(' ').replace(/\s+/g, ' ').trim().slice(0, 48),
+            holds: words.join(' ').replace(/\s+/g, ' ').trim().slice(0, length_held),
             width: width_read,
             scrolled,
             foreign,
@@ -654,8 +664,8 @@ export async function readPicked(page: Page, widths: number[]): Promise<Picked[]
             others: 0,
             stuck: 0,
           };
-        }, [before, width, SLACK_LINE, GAP_LINE, MIN_JOG, SLACK_JOINT] as
-          [number, number, number, number, number, number]);
+        }, [before, width, SLACK_LINE, GAP_LINE, MIN_JOG, SLACK_JOINT, LENGTH_HELD] as
+          [number, number, number, number, number, number, number]);
 
         // Click again where card stands, as reader does, then tell whether it stays selected.
         await page.evaluate((y_before) => window.scrollTo(0, y_before), before);

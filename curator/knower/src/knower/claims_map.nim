@@ -19,9 +19,10 @@
 ##     Cost: map of few claims stays near identity.
 ##   Form of fewer than `JUDGEMENTS_FIT_MIN` judgements in window takes no map.
 ##     So its claims log no mapped figure, and no map of few claims reads as measured.
-##   Judgement of row written before column of form takes form from its words (`formWords`).
-##     `D2 a` of #1515 rules so; rule ports `features.py` of measurer on #1515.
-##     That rule took wrong form for 2 of 30 claims of sample, 90% band 1.2% to 19.5%.
+##   Judgement of row written before column of form takes form from its words (`guessForm`).
+##     `D2 a` of #1515 rules so; rule comes from `features.py` of measurer on #1515.
+##     It agrees with form that delegate wrote on 1,279 of 1,336 claims, at `aacb392b1`.
+##       Rule of `features.py` agreed on 1,130, and read `other` for 105 of 778 that are `some`.
 ##     Row is never rewritten, since `union` then keeps both forms of it (`claims_log.nim`).
 ##     Window of each form holds 150 judgements, so rule fades once that many of form are written.
 ##
@@ -38,14 +39,19 @@ const FORMS_FIT = [FormClaim.Some, FormClaim.None, FormClaim.Other]
   ## List forms that take intercept, in order of parameters, before types that count them.
 
 
-type  #  Define judgement that map reads, and map that fit gives.
+type  #  Define judgement that map reads, form that its words name, and map that fit gives.
+  FormGuessed* = object
+    ## Define form that words of judgement name: guess, as words can mislead its rule.
+    form*: FormClaim  ## Name form guessed.
+    certainty*: float  ## Hold share of guesses of that form that agree with form delegate wrote.
+
   JudgementScored* = object
     ## Define judgement that log scored, as map and rates of each form read it.
     date*: string  ## Name day of reflection, as `2026-11-20`.
     order*: string  ## Order judgements of one day: delegate, then call, joined.
     position*: int  ## Order judgements of one call by place of claim in its block, from 1.
     kind*: string  ## Name kind of call that judgement takes.
-    form*: FormClaim  ## Name form of judgement, from its cell or else from its words.
+    form*: FormClaim  ## Name form of judgement, from its cell or else by guess from its words.
     confidence*: float  ## Hold figure delegate stated, as fraction.
     is_hit*: bool  ## Tell whether judgement held.
     confidence_mapped*: Option[float]
@@ -74,12 +80,28 @@ const  #  Fix window, fit and words of map of forms.
   STEP_LAST = 1e-12  ## Stop Newton's method once no parameter moves more.
   WORDS_OPENING = ["the", "its", "this", "that"]
     ## List words that open subject of judgement, before its noun.
+  NOUN_FINDING = "finding"
+    ## Name noun of subject that is one finding, as `The first finding is about form`.
+    ##   Its claim says what that finding is, so it is `Other`, whatever quantifier follows.
   NOUNS_SUBJECT = ["report", "reviewer", "review", "critic", "survey", "surveyor", "builder",
     "investigator", "measurer", "researcher", "driver", "resolver", "list", "answer", "run",
-    "subagent", "reply", "summary", "table", "output", "design round"]
-    ## List nouns that close subject of judgement, as `features.py` of #1515 lists them.
+    "subagent", "reply", "summary", "table", "output", "design round", NOUN_FINDING]
+    ## List nouns that close subject of judgement: those of `features.py` of #1515, and `finding`.
   PRONOUNS_SUBJECT = ["it", "they"]  ## List words that are whole subject of judgement.
-  FILLERS_SUBJECT_MAX = 3  ## Count words at most between opening and noun of subject.
+  FILLERS_SUBJECT_MAX = 3
+    ## Count words at most between opening and noun of subject, as `features.py` of #1515 does.
+    ##   Guess agrees with delegates on 1,230 of 1,336 claims at 0, on 1,276 at 1, and on 1,279
+    ##       from 2 on, so 3 leaves room for one word more than any claim needs.
+  PREPOSITIONS_SUBJECT = ["on", "of", "about", "for", "from", "in", "to"]
+    ## List words that open phrase between noun of subject and its verb.
+  VERBS_REPORT = ["asks", "calls", "do", "does", "finds", "flags", "gives", "has", "holds",
+    "keeps", "lists", "marks", "names", "puts", "questions", "ranks", "reports", "says", "shows",
+    "states"]
+    ## List verbs of report, at which such phrase ends.
+  VERBS_NAMING = ["flags", "names", "questions"]
+    ## List verbs whose object with no quantifier is one thing that report names, so form is `Some`.
+    ##   Verb `marks` gives verdict on rows named before, as `marks row 36 as done`, so it is none.
+  WORD_REQUEST = "for"  ## Stand between verb and its object, as in `asks for no change`.
   NEGATIONS = ["does not", "do not", "did not", "doesn't", "don't", "will not", "cannot", "can't",
     "is not", "are not", "never", "not"]
     ## List words after subject that make judgement universal.
@@ -91,6 +113,17 @@ const  #  Fix window, fit and words of map of forms.
   WORD_CLAUSE = "that"  ## Open clause after verb, inside which quantifier still counts.
   MARK_CODE = '`'  ## Open and close span of code, whose words decide no form.
   MARK_QUOTE = '"'  ## Open and close quotation, whose words decide no form.
+  LUT_CERTAINTY_BY_FORM: array[FormClaim, float] = [
+    FormClaim.Unspecified: 0.0, FormClaim.Some: 0.98, FormClaim.None: 0.98, FormClaim.Other: 0.74
+  ]
+    ## Hold share of guesses of each form that agree with form that delegate wrote.
+    ##   Measured at `aacb392b1`, over 1,336 claims whose rows name form:
+    ##     `some` agreed on 741 of 754, `none` on 440 of 449, and `other` on 98 of 133.
+    ##   Cost: rule was written with sight of part of those claims, so its share reads too high.
+    ##     On 44 older claims that hand marked before it, all once read as `other`, it agreed on 39.
+    ##   Cost: older claims, which take guess, word themselves otherwise than these.
+    ##     Of 269 older guesses of `other`, 56 say `0 findings` or `no findings`; here, 1 of 133.
+    ##   No guess gives unspecified form, so its share is 0.
 
 
 func logit(p: float): float =
@@ -162,18 +195,25 @@ func subjectEnd(words: openArray[string]): Option[int] =
   for fillers in 0..FILLERS_SUBJECT_MAX:
     let at = 1 + fillers
     for noun in NOUNS_SUBJECT:
+      # Finding after preposition heads no subject, as in `The fix of finding 3`.
+      if noun == NOUN_FINDING and words.len > at and words[at-1] in PREPOSITIONS_SUBJECT: continue
       let parts = noun.split(' ')
       if at + parts.len <= words.len and words[at..<at+parts.len] == parts:
         return some(at + parts.len)
 
 
-func formWords*(text: string): FormClaim =
-  ## Read form of judgement from its words, for row written before column of form (#1515).
-  ##   Rule of `features.py` of measurer on #1515:
+func formWords(text: string): FormClaim =
+  ## Read form of judgement from its words, as `guessForm` gives it.
+  ##   Rule is that of `features.py` of measurer on #1515, with four phrases that it missed:
   ##     Spans of code and quotations count no word.
   ##     After subject, negation makes it `None`; else first word after verb, or after `that` that
   ##         follows verb, names it.
+  ##       Phrase between subject and verb counts no word, as in `The report on diff finds no X`.
+  ##       Word `for` after verb counts none either, as in `asks for no change`.
+  ##       Verb of `VERBS_NAMING` with no quantifier after it gives `Some`.
+  ##     Subject that is one finding gives `Other`, as `The first finding is about form`.
   ##     Without subject, first quantifier names it, and none gives `Other`.
+  ##   Cost: verb of report used as noun ends phrase too early, as in `The report on marks finds X`.
   ##   Cost: words split as `\w` of regex splits them, so `doesn't` reads `doesn` and `t`.
   ##     Negation of two words is matched on whole text after subject, as regex matches it.
   let
@@ -182,17 +222,33 @@ func formWords*(text: string): FormClaim =
 
   # Read form after subject, where judgement opens with one.
   if ending.isSome:
-    let rest = words[ending.get .. ^1]
+    var rest = words[ending.get .. ^1]
+    if words[ending.get - 1] == NOUN_FINDING: return FormClaim.Other
+    if rest.len > 0 and rest[0] in PREPOSITIONS_SUBJECT:  # Pass phrase before verb.
+      for at, word in rest:
+        if word in VERBS_REPORT:
+          rest = rest[at .. ^1]
+          break
     for negation in NEGATIONS:
       if (rest.join(" ") & " ").startsWith(negation.tokens.join(" ") & " "): return FormClaim.None
     if rest.len < 2: return FormClaim.Other
-    let after = rest.quantifierAt(1)
+
+    # Read object of verb.
+    let
+      object_at = (if rest[1] == WORD_REQUEST: 2 else: 1)
+      after = rest.quantifierAt(object_at)
     if after != FormClaim.Unspecified: return after
     if rest[1] == WORD_CLAUSE: return rest.quantifierFirst(2)
-    return FormClaim.Other
+    return (if rest[0] in VERBS_NAMING: FormClaim.Some else: FormClaim.Other)
 
   # Read first quantifier of whole text, past `the` that opens it.
   words.quantifierFirst(if words.len > 0 and words[0] == "the": 1 else: 0)
+
+
+func guessForm*(text: string): FormGuessed =
+  ## Guess form of judgement from its words, for row written before column of form (#1515).
+  let form = text.formWords
+  FormGuessed(form: form, certainty: LUT_CERTAINTY_BY_FORM[form])
 
 
 
