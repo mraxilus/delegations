@@ -84,6 +84,7 @@ type  #  Define words of page by message and language.
     NoteStorage  ## Say in fold where tags stay.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
     NoteHistory  ## Name there link to authors of sample that is article.
+    NoteHome  ## Say there, before its link, what page of repository holds.
 
     # Show times of acts, in panel of profile.
     ProfileTitle  ## Name panel, over rows of acts and to screen reader.
@@ -198,6 +199,7 @@ const  #  Fix words of each message without value, language page shows, and mark
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
     Message.NoteHistory: [Language.English: "authors"],
+    Message.NoteHome: [Language.English: "The home page of each project:"],
 
     Message.ProfileTitle: [Language.English: "Times in ms"],
     Message.ProfileTry: [Language.English: "Try sizes"],
