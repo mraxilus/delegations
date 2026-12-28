@@ -46,6 +46,10 @@ static:
     $SAMPLES_MULTISAMPLE & "`."
 
 
+const NANOSECONDS_FRAME_MOST = 1_000_000_000'u64
+  ## Wait no longer than this for one frame, so driver that never ends one stops no program.
+
+
 #  Open each shader's source in desktop's dialect, once, at compile time (Article II.2).
 #    Sources are `shaders`', one for both front-ends; prelude of `Dialect.Core` opens each.
 const LUT_SOURCE_CORE_BY_SHADER = block:
@@ -133,6 +137,7 @@ type  #  Define every OpenGL name renderer allocates, and one view over buffer.
     buffer_depth: gl.Uint
     width: gl.Int  ## Hold size that canvas has storage for, zero before first frame.
     height: gl.Int
+    mark_frame_last: gl.Sync  ## Hold mark behind last frame, nil before first one.
     count_frames_awaited*: int  ## Count frames that program waited for, for driven run.
     is_smooth: bool  ## Tell whether frame under way is drawn on that canvas.
 
@@ -515,6 +520,23 @@ proc endFrame*(renderer: Renderer) =
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, 0)
   gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
   gl.bindFramebuffer(gl.FRAMEBUFFER, 0)
+
+
+proc awaitFrame*(renderer: var Renderer) =
+  ## Wait until GPU is done with frame before this one; call once buffers are swapped.
+  ##   Driver may take several frames ahead of display, and swap then returns at once.
+  ##     Without this, it waits inside whichever later call fills its queue, and row of that call
+  ##         wears time of display (repository issue 1984).
+  ##   One frame stays under way, so program and GPU still work side by side.
+  ##     Rejected: wait for this very frame, which lets each work only while other rests.
+  let mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  if renderer.mark_frame_last != nil:
+    discard gl.clientWaitSync(
+      renderer.mark_frame_last, gl.SYNC_FLUSH_COMMANDS_BIT, NANOSECONDS_FRAME_MOST
+    )
+    inc renderer.count_frames_awaited
+    gl.deleteSync(renderer.mark_frame_last)
+  renderer.mark_frame_last = mark
 
 
 proc uploadPoints(renderer: Renderer, meshes: Meshes) =

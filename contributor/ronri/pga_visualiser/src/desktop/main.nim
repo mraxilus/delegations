@@ -5411,6 +5411,7 @@ proc runInteractive(
 
     TALLY_FRAME.stage(Stage.Swap):
       sdl3.glSwapWindow(window)
+      renderer.awaitFrame()
     for act in Act: finishAct(act)  # Result of each that began in this frame now stands on screen.
     if is_final: is_running = false
 
