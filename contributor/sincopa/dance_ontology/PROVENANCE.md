@@ -4974,9 +4974,8 @@ expected, and unmeasured, where it gives no date.
   program turns `y` of both instruments over. Without that, each turn counts the other way round
   against the pull. Verified by the law "turn of older chip carries its pull along, as body that
   turns under its weight does".
-  - The first recording found this, and no test before it. Somebody shook the band through 3,000
-    degrees in 11 seconds. The way up that the turns gave then stood 144 degrees off the pull. With
-    the axes turned over it stood 3.8 degrees off. Measured 2026-12-28.
+  - A real band was shaken through 3,000 degrees in 11 seconds. The way up that its turns gave then
+    stood 3.8 degrees off the pull, and 144 with the axes as the chip has them. Measured 2026-12-28.
 - **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
   Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
   the board. It raises no pin as a reading is ready.
@@ -5017,9 +5016,10 @@ never delays a reading.
   between.
 - It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
   listen to leaves the board. The sound of a film then sets the clock of the band.
-- It keeps 400 packets, which is half a minute. A body between the band and its recorder stops the
-  radio for seconds at a time. Verified by the law "store gives packets in order, and leaves out
-  oldest ones alone where it is full".
+- It keeps the packets of half a minute, by the rate of its chip. A limb that whips fills a packet
+  with fewer readings, so the band then keeps less. A body between the band and its recorder stops
+  the radio for seconds at a time. Verified by the law "store gives packets in order, and leaves
+  out oldest ones alone where it is full".
 - It sends its last eight packets again once somebody listens anew. A radio whose link breaks loses
   up to four packets that it took, and never says which. The reader drops what came before. Two laws
   verify this:
