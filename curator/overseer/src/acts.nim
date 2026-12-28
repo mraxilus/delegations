@@ -1,5 +1,7 @@
 ## Derive number of each act that coordinator gives Architect, from messages it gave before.
 ##   Act is merge, decision or other step that waits on Architect (COORDINATOR.md, Give what waits).
+##     Charter and each message say step, since Architect asked what act is (#1967).
+##     Code keeps act, since step is next step of sign-off there (`LABELS_STEP` of `hooks.nim`).
 ##   New act takes lowest free number above each number given that day, in UTC (#1525D30).
 ##     Number is free where no open act holds it, so open act keeps its number over midnight.
 ##     So numbers of one day only rise, and highest one shows how much came that day.
@@ -173,20 +175,21 @@ func take*(open: var ActsOpen; given: Given): seq[Finding] =
     before = act.number
     if holder >= 0 and (is_twice or not open.acts[holder].isAgreeing(act)):
       result.add faultAct(
-        "One number names one act",
+        "One number names one step",
         "`" & act.number.spell & "` for `" & open.acts[holder].called & "` and `" & act.called &
           "`",
       )
     elif is_low or (act.isOff and holder < 0 and not is_kept and act.number != next and is_judged):
       result.add faultAct(
-        "Act put off takes lowest number from `" & NUMBER_OFF.spell & "` up that no open act holds",
+        "Step put off takes lowest number from `" & NUMBER_OFF.spell & "` up that no open step " &
+          "holds",
         act.against(next),
       )
     elif holder < 0 and is_kept:
-      result.add faultAct("Open act keeps its number", act.against(open.acts[moved].number))
+      result.add faultAct("Open step keeps its number", act.against(open.acts[moved].number))
     elif holder < 0 and act.number != next and is_judged:
       result.add faultAct(
-        "New act takes lowest free number above each number given that day",
+        "New step takes lowest free number above each number given that day",
         act.against(next),
       )
 
@@ -224,8 +227,8 @@ func lineActs*(open: ActsOpen; day: string): string =
       .mapIt("`" & it.spell & "`").join(", ")
     highest = if today.highest == 0: "none" else: "`" & today.highest.spell & "`"
     acts = open.acts.sortedByIt(it.number).mapIt("`" & it.number.spell & "` " & it.called)
-  "Next new acts of " & day & " (UTC) take " & next & "; acts put off take " & next_off &
-    "; highest given that day: " & highest & "; open acts: " &
+  "Next new steps of " & day & " (UTC) take " & next & "; steps put off take " & next_off &
+    "; highest given that day: " & highest & "; open steps: " &
     (if acts.len == 0: "none" else: acts.join(", ")) & " (COORDINATOR.md, Give what waits)." &
     (if day != open.day_first: "" else: " This conversation began that day, so take higher " &
       "numbers where handover gives them (COORDINATOR.md, How many coordinators).")
