@@ -486,6 +486,8 @@ proc checkCensus() =
   expectThat chart.countColours == 1, "closed census draws nothing"
   open(true)
   expectThat chart.countColours > 4, "open census draws its chart"
+  expectThat chart.clientHeight.to(float) / chart.height.to(float) < 2,
+    "row of chart takes less than two pixels"
   expectThat byId("census-line").text.len > 0 and byId("census-line").offsetHeight.to(float) > 0,
     "open census says in words what its bars count"
   expectThat $chart.getAttribute("aria-labelledby").to(cstring) == "census-line",
@@ -547,6 +549,17 @@ proc checkFigures() =
   expectThat abs(shareShown(0, "Browser") - paint / whole) < 0.001, "bar gives browser its share"
   expectThat abs(shareShown(1, "Canvas") - put_slow / (STEP + put_slow)) < 0.001,
     "bar of slowest frame gives its share"
+
+  # Hold sentence that person hears once, where each of its three times differs.
+  pick("fault", $Form.Overrun)
+  pick("fault", $Form.Lean)
+  for frame in 1..FRAMES_PANEL:
+    takeTimeToPut(if frame mod 3 == 0: put_slow else: put)
+    stepClock(STEP, paint)
+  expectThat byId("status").text == LANGUAGE.figuresShown(STEP + put_slow, put, STEP + put),
+    "page says slowest frame, code and whole frame; got `" & byId("status").text & "`"
+  takeTimeToPut(put)
+
   # Hold that row of wait stays empty where mean of browser passes rest of frame, and bar too.
   pick("fault", $Form.Overrun)
   pick("fault", $Form.Lean)
