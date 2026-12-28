@@ -22,11 +22,26 @@ const  #  Give files that run reads, and columns of its report.
   STAGES = ["read", "conversions", "pins", "renames", "fixers", "write"]
     ## Name each stage that run of fast rules takes, in order of run.
   COLUMN_COPIES = 2  ## Locate copies among figures of row, after time and cores.
+  COLUMN_BLOCKS = 4  ## Locate blocks among them, after bytes copied.
   THREADS_STARTED = 3
     ## Count threads that run over `FILES` starts: one reads git, and two fix files.
     ##   Thread that starts after another ended takes over heap of that one, by one copy more
     ##       (`acquireMemRegion` of Nim).
     ##     So run can count so many copies more than another, as its threads fall.
+  BLOCKS_KEPT = 4
+    ## Count blocks that thread asks for on its first file alone: one for each reading it keeps
+    ##     (`kept.nim`), since key of next file mostly fits block of last one.
+    ##   So run can count so many blocks more for each thread, as files fall on its threads.
+    ##   Cost: fault that asks for fewer blocks more, and on such thread alone, passes.
+    ##     Fault that caller of pool shows too fails `FILES_ALONE`.
+  FILES_ALONE = [
+    ("alone.nimble", "version = \"0.1.0\"\n"),
+    ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nlet A = 1+2  ## Add.\n"),
+  ]
+    ## Lay out folder of one file, which caller of pool fixes itself, so no thread moves count.
+    ##   Nimble file ends search for package there.
+    ##     Without it tool lists each folder up to `/`, temporary one of system among them.
+    ##     So each file that other program writes there moves counts.
 
 
 proc ran(binary, directory: string; arguments: openArray[string]): tuple[
@@ -48,9 +63,9 @@ func figures(report: string): seq[(string, seq[string])] =
     result.add (cells[0], cells[1..^1])
 
 
-func copies(rows: openArray[(string, seq[string])]): seq[int] =
-  ## Read copies of each row.
-  rows.mapIt(it[1][COLUMN_COPIES].replace(",", "").parseInt)
+func column(rows: openArray[(string, seq[string])]; k: int): seq[int] =
+  ## Read figure of each row in one column.
+  rows.mapIt(it[1][k].replace(",", "").parseInt)
 
 
 
@@ -83,16 +98,32 @@ suite "Internal: Tally of One Run":
       # Read each row: stages that ran, then rest and whole run, which holds sum of copies.
       let
         rows = report.figures
-        copies = rows.copies
+        (copies, blocks) = (rows.column(COLUMN_COPIES), rows.column(COLUMN_BLOCKS))
       check rows.mapIt(it[0]) == @STAGES & @["rest", "run"]
       check rows.allIt("·" notin it[1][COLUMN_COPIES..^1])  # build counts each measure
       check copies[^1] == copies[0..^2].foldl(a + b, 0)
       check copies[STAGES.find("fixers")] > 0  # counter rose, so its zero is believed
 
-      # Counts of one run repeat: blocks whole, and copies but for heaps that threads take over.
-      let again = binary.ran(root, ["--check", "--nim:" & NIM, "p"]).report.figures
-      check again.mapIt((it[0], it[1][^1])) == rows.mapIt((it[0], it[1][^1]))
-      check abs(again.copies[^1] - copies[^1]) <= THREADS_STARTED
+      # Counts of one run repeat, but for what its threads take over and keep.
+      let
+        again = binary.ran(root, ["--check", "--nim:" & NIM, "p"]).report.figures
+        blocks_again = again.column(COLUMN_BLOCKS)
+      check again.mapIt(it[0]) == rows.mapIt(it[0])
+      check abs(again.column(COLUMN_COPIES)[^1] - copies[^1]) <= THREADS_STARTED
+      for k, (name, _) in rows:
+        let band = if name in ["fixers", "run"]: BLOCKS_KEPT * THREADS_STARTED else: 0
+        check abs(blocks_again[k] - blocks[k]) <= band
+
+      # Counts repeat whole where run starts no thread that fixes.
+      let other = createTempDir("knoller_", "_alone")
+      defer: removeDir(other)
+      other.writeTree(FILES_ALONE)
+      other.trackTree
+      let alone = (1..2).mapIt(
+        binary.ran(other, ["--check", "--nim:" & NIM, "p"]).report.figures)
+      check alone[0].len == rows.len
+      for column in [COLUMN_COPIES, COLUMN_BLOCKS]:
+        check alone[0].column(column) == alone[1].column(column)
 
       # Row bears name of its own work, so rule that run skips takes its row away.
       let skipped = binary.ran(
