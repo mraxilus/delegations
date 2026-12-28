@@ -391,7 +391,7 @@ function labelSelectionMenu() {
 }
 
 function relabelSelectionMenu() {
-  // Follow act that picked nothing, as `hide` or `remove` of row: menu never opens or moves for
+  // Follow act that picked nothing, as `hide` or `delete` of row: menu never opens or moves for
   //   it, and goes only where nothing is picked any more. Window lays its own out every frame.
   if (!isSelectionMenuShown()) return;
   if (handles_selection.length === 0) hideSelectionMenu(); else labelSelectionMenu();

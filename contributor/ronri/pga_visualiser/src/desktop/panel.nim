@@ -15,7 +15,7 @@
 ##   | Diagnostics | Live frame time, vsync, stages of frame, PGA share, memory use of       |
 ##   |             | program arena, frame arenas and object pool, and all else this binary   |
 ##   |             | reserves for itself, added up.                                          |
-##   | Objects     | Select, show, hide, remove; edit any object's label, colour and         |
+##   | Objects     | Select, show, hide, delete; edit any object's label, colour and         |
 ##   |             | coefficients through one staged session, shared with composing new one. |
 ##   | View        | Motor, orbit, pivot, lens.                                              |
 ##   |-------------|-------------------------------------------------------------------------|
@@ -824,7 +824,7 @@ proc layoutRowButtons(
     ):
       panel.session = none(EditSession)
     return
-  # Offer hide and remove only where no session is open.
+  # Offer hide and delete only where no session is open.
   #   They act on object as scene holds it, which open session is staging replacement for.
   #   Offering them mid-edit invites acting on one version while looking at another.
   #   Absent for composing row, whose object does not exist yet.
@@ -846,7 +846,7 @@ proc layoutRow(
 ): tuple[bottom: float, is_removal_wanted: bool] =
   ## Lay out one item's controls; report where it ends, and whether user asked for it to go.
   ##   None `handle` lays out composing row: same shape, values from session.
-  ##     It has no buttons acting on object that exists (hide, remove).
+  ##     It has no buttons acting on object that exists (hide, delete).
   ##   Hidden item's row dims rather than disappearing, and stays live.
   ##     So it stays readable and its show button clickable.
   ##   `height` is that of closed row, which its ground is drawn at before its text.

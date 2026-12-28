@@ -5,7 +5,7 @@
 //   Concatenated into page in order `tools/build.nim` names; see its `SCRIPTS`.
 
 /* ---------------------------------------------------------------------- */
-/* Objects panel: list, show/hide, remove, rename, recolour, edit         */
+/* Objects panel: list, show/hide, delete, rename, recolour, edit         */
 /* coefficients -- mirrors panel.layoutObjects / layoutObject exactly.      */
 /* ---------------------------------------------------------------------- */
 
@@ -282,7 +282,7 @@ function refreshObjectsUI() {
   if (is_opening) nimBeginAct(Act.List, performance.now());
 
   // **Keys rebuilt only when scene or session moved.** Revision moves on every edit, count on.
-  //   every add and remove, and composing row is only other row there is; refresh on selection
+  //   every add and delete, and composing row is only other row there is; refresh on selection
   //   alone, which is most of them, keeps five thousand keys and their heights as they stand.
   // **Ordered by bridge, not by comparator that calls it.** `nimSceneHandlesCreated` walks by.
   //   creation ordinal, and replayed load stamps `born` in creation order, so reversing it is
@@ -561,7 +561,7 @@ function refreshAddButton() {
 function buildObjectRow(handle: number | null) {
   // `handle === null` builds composing row: same layout, but nothing backs it in.
   //   scene, so everything it displays comes from `session_edit` and buttons that act
-  //   on real object (hide, remove) are left out entirely.
+  //   on real object (hide, delete) are left out entirely.
   const is_pending = handle === null;
   const is_open = is_pending || isEditing(handle);
 

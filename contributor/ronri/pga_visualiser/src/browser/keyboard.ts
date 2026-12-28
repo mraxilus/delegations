@@ -163,7 +163,7 @@ function refreshUndoRedoButtons() {
   // Dimmed/disabled (via shared .button:disabled rule) whenever there's nothing on.
   //   that side of timeline to move to -- checked after every history-touching
   //   action below, plus once per low-cadence UI tick to catch every other path
-  //   (add, apply, remove, load demo, scene load/clear) without hooking each one.
+  //   (add, apply, delete, load demo, scene load/clear) without hooking each one.
   writeDisabled(button_undo, !nimCanUndo());
   writeDisabled(button_redo, !nimCanRedo());
 }
