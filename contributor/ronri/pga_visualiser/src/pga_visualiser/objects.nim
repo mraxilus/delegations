@@ -88,8 +88,8 @@ const TOLERANCE_ROUNDING* = 2.0.pow(float(2 * DIMENSIONS - 52))
 const  #  Bound largest coefficient of object that scene and preview hold; see `coefficientsHeld`.
   COEFFICIENT_MOST* = 1.0e60
     ## Hold largest coefficient at or under this.
-    ##   Anchor of plane reads four of them multiplied, and frame reads its square.
-    ##     Double ends at 1.8e308, so 1e77 is where that product leaves it.
+    ##   Anchor of plane is product of two, and its norm squares that: four of them multiplied.
+    ##     Double ends at 1.8e308, so 1e77 is where that leaves it.
     ##     Plane past it was drawn through origin, and 1e160 ended program.
   COEFFICIENT_LEAST* = 1.0 / COEFFICIENT_MOST
     ## Hold largest coefficient at or over this: same product then vanishes at other end.
@@ -233,7 +233,8 @@ func coefficientsHeld*(m: Multivector): Multivector =
   ##   NaN alone, as scalar, where any coefficient is not finite.
   ##     Value stands nowhere, though `classify` can name kind for it, and camera cannot face it.
   ##     File can hold one, and refusing whole scene for it would cost reader every other object.
-  ##   Scene and preview take each multivector through here, so frame never asks.
+  ##   Scene and preview take each multivector through here, so frame asks of no object in scene.
+  ##     Edit form that stands open asks for what it stages, each time that is read.
   if not m.isFinite: return initElement(Basis.scalar, NaN)
   let largest = m.coefficientLargest
   if largest in COEFFICIENT_LEAST..COEFFICIENT_MOST or m.classify.isNone: m else: m.scaleFree

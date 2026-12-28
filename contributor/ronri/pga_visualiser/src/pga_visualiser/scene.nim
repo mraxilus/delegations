@@ -508,11 +508,9 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
     let back = motorSliding(subtract(origin.get.toMultivector, 1.0.e4))
     result = slid(result, back)
 
-  # Ask again with both operands scaled alike, where answer left range of doubles.
-  #   Scene holds each object in range, so only value that names none comes here.
-  if not result.isFinite and m.isFinite and n.isFinite:
-    let scale = 1.0 / max(m.coefficientLargest, n.coefficientLargest)
-    return applyOperation(operation, scale * m, scale * n)
+  # Hold object in range, and mark value that left range of doubles as not finite.
+  #   Scene holds each object in range, so answer of two objects never leaves range of doubles.
+  #     Value that names none keeps its size there, as scalar of 1e300, and its product can leave.
   result = result.coefficientsHeld
 
 
@@ -1549,6 +1547,9 @@ func objectUpgraded*(saved: ObjectSaved, version: uint8): Option[ObjectSaved] =
   # Refuse radius no build could have written, as palette index is refused above.
   #   Zero or negative would draw nothing and trip `addObject`; NaN compares false to both.
   if not (carried.radius > 0.0): return none(ObjectSaved)
+  # Hold radius to most that either editor gives, since builds before that bound wrote any.
+  #   Infinite one left horizon and depth of whole frame without number.
+  carried.radius = min(carried.radius, RADIUS_OBJECT_MOST)
   some(carried)
 
 
