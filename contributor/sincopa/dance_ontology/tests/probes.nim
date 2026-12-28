@@ -14,6 +14,7 @@
 ##
 ##   Each probe takes slow case of its kind, and same input in each run.
 ##     Formulas give that input, since probe reads no path, time or random number.
+##   Cost: page runs in JavaScript, and count is of C. So what is dear in page alone stays unseen.
 ##   Cost: match of film to song stays out, since half minute of sound would take count minutes.
 ##     Whole plays and maps of couple stay out as well: they take minutes themselves.
 
@@ -45,7 +46,15 @@ const  #  Fix what probes read.
   BONES = [
     Bone[Part](base: Part.Shoulder, tip: Part.Elbow, length: 0.29),
     Bone[Part](base: Part.Elbow, tip: Part.Hand, length: 0.31)]
+  SOLIDS = [
+    Solid[Part](base: Part.Elbow, tip: Part.Hand, thick: 0.04),
+    Solid[Part](base: Part.Shoulder, tip: Part.Held, thick: 0.10)]
+  FOOTINGS = [Footing[Part](
+    feet: [Part.Shoulder, Part.Held],
+    shares: [Part.Shoulder: 0.0, Part.Elbow: 0.7, Part.Hand: 0.3, Part.Held: 0.0])]
+    ## Balance arm as if it were dancer, so that balance pulls as well.
   CAMERAS: array[2, Vector] = [(0.0, -4.0, 1.4), (4.0, 0.0, 1.4)]
+  TURNED = 1.25 * PI  ## Turn follow so far: of half, five eighths and whole turn, it took longest.
   CHAIN: Hold = [some(Side.Right), some(Side.Left)]  ## Join both hands, each to one across.
 
 
@@ -69,7 +78,9 @@ func placed(moment: int): array[Part, Vector] =
 
 proc window(): Window[Part] =
   ## Open window in which model guesses arm decimetre off, and every source speaks of it.
-  result = initWindow(MOMENTS, BONES, cameras = 2, straps = [1], pairs = [[Part.Hand, Part.Held]])
+  result = initWindow(
+    MOMENTS, BONES, cameras = 2, straps = [1], pairs = [[Part.Hand, Part.Held]], solids = SOLIDS,
+    aparts = [[0, 1]], footings = FOOTINGS)
   for i in 0..<MOMENTS:
     let places = placed(i)
     var row: Row[Part, 3]
@@ -129,7 +140,7 @@ var  #  Hold what solvers write; mutable since they work in place.
   WINDOW = window()
   DESK: Desk
   FIGURE = initFigure(CHAIN)
-  ASK = Ask(hold: CHAIN, level: [Level.Above, Level.Above]).turnedBy(Dancer.Follow, PI)
+  ASK = Ask(hold: CHAIN, level: [Level.Above, Level.Above]).turnedBy(Dancer.Follow, TURNED)
 let POSE = laid(ASK, layout(ASK, 0))
 
 
@@ -143,7 +154,7 @@ proc drawSpokes() {.apart.} =
 
 
 proc settlePose() {.apart.} = FOUND += DESK.settle(FIGURE, ASK.guide, POSE, POSE).cost
-  ## Settle couple who hold both hands above, half turn round, from way that they are laid out.
+  ## Settle couple who hold both hands above, over half turn round, from way they are laid out.
 
 
 proc settleWindow() {.apart.} = WINDOW.settle
