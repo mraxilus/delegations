@@ -587,8 +587,8 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
     standard library can repeat its argument too, as `with`, `withValue` and `applyIt` do.
 - **A result that an error leaves unset.** In C with ORC or ARC, it happens where one `if` or `case`
   gives the whole result, and its condition raises. In C++, that needs `--exceptions:goto` too. The
-  routine then returns a value that nobody set, and the caller frees it (#2035). So bind a condition that starts a program or reads a file first, as
-  `let is_built = build()`.
+  routine then returns a value that nobody set, and the caller frees it (#2035). So bind a condition
+  that starts a program or reads a file first, as `let is_built = build()`.
 - **A file that a person keeps.** `close` and `writeFile` drop the last answer of the system. So a
   full disk can lose a file of up to 4,095 bytes, or the end of a larger one. No error says so
   (#2027). Such a file is whole only once that answer came. Read it in one of two ways:

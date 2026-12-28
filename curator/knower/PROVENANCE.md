@@ -358,10 +358,10 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
 
-- One read of the logs serves the tables of `start` (`tablesTree`), and one serves all that `figures`
-  prints (#2030). A read takes most of the time of a table. With one read for each table, the
-  slowest of 81 starts took 318 ms and the middle one 277 ms. With one read for all, they took 129
-  and 113 ms. That was a build of koch on four cores, 2026-12-28.
+- One read of the logs serves the tables of `start` (`tablesTree`), and one serves all that
+  `figures` prints (#2030). A read takes most of the time of a table. With one read for each table,
+  the slowest of 81 starts took 318 ms and the middle one 277 ms. With one read for all, they took
+  129 and 113 ms. That was a build of koch on four cores, 2026-12-28.
 - Each level counts each judgement of its row, the lowest of its call too. A delegate starts each
   judgement from its cell there, the one that it doubts too, as #1962D2 a rules. The legend of the
   table says so.
