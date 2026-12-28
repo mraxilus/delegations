@@ -4928,6 +4928,23 @@ that form for both (`capture/pieces.nim`).
 - Cost: some 20 bytes beside each packet of 200. Four bands and four minutes take about 3 MB.
   Expected, and unmeasured with bands.
 
+**One page records up to four bands** (`recorder/`). A person connects each band on the card of its
+limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
+dancers, or on the wrists and ankles of the lead (`recorder/places.nim`). The Architect asked for
+wrists and ankles alone (#2061).
+
+- **It is a file that a person opens from disk.** Only Chromium lets a page reach Bluetooth, and a
+  page that claude.ai serves may not. So this page stands in no table of published pages.
+- **A band that goes out of reach is linked again by itself,** and then sends what it kept. Verified
+  by `tools/drive/recorder.ts`, which takes one band of four out of reach for 5 seconds. Its saved
+  file then holds each reading, by `tools/heard.nim`.
+- **Bands that stand in for real ones drive the page** (`recorder/stand_ins.nim`). They gather and
+  keep packets by the code of the board. Only the radio and the chips are made up. No real band has
+  been on the page yet.
+- The page draws a strip only after a packet of its band. Verified by the same drive.
+- Rejected: a program for the desktop. It would need a Bluetooth library for each system.
+- Cost: a recording stays in memory until it is saved. A page that dies loses the dance.
+
 **A reader turns the recording into a session** (`capture/transcripts.nim`). Each band gives two
 sources, its motion and the loudness at it, on the clock of the recorder. A band that woke anew
 counts from zero, so it is a source of its own from there on. Verified by the law "band that woke

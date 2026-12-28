@@ -76,9 +76,12 @@ The first three run from the repository root, and the rest from this directory. 
 git, and the compiler that this project pins in `dance_ontology.nimble`. The Explorer imports the
 profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
 contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
-tools of `package-lock.json` installed by `npm ci`. The sketch of `boards` opens in the Arduino IDE,
-which needs the board package "Arduino Mbed OS Nano Boards" and two libraries, `ArduinoBLE` and
-`Arduino_BMI270_BMM150`.
+tools of `package-lock.json` installed by `npm ci`.
+
+The sketch of `boards` opens in the Arduino IDE, which needs the board package "Arduino Mbed OS Nano
+Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. `pages` also writes
+`build/recorder/recorder.html`, which records the bands. Open that file in Chrome or Edge, on a
+computer with Bluetooth.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -154,6 +157,7 @@ capture/                           each source of a dance as a stream or as span
                                    which hands stay joined, the packets that a band sends,
                                    and the recording that keeps them
 boards/                            the program of the band that a dancer wears on a limb
+recorder/                          the page that records up to four bands, opened from disk
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
