@@ -729,8 +729,8 @@ table of pages in the `README.md` of the project is the one source, and koch bui
 2. **Draw one picture for each page,** as `pages/pictures/<page>.svg`. All share one look, so that
    the cards read as one set:
    - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
-     the domain below. koch builds no page whose picture has another ground. It stays the same in
-     light and in dark.
+     the domain below, as its first `rect`. `koch build-home` refuses a drawing with another ground.
+     It stays the same in light and in dark.
    - It takes the five colours of its domain, and few others.
    - It draws one idea in a few large, simple shapes, and is abstract. Leave out each shape that the
      idea does not need.
@@ -741,12 +741,12 @@ table of pages in the `README.md` of the project is the one source, and koch bui
 
    | Domain | Ground | Deep | Middle | Light | Accent |
    | --- | --- | --- | --- | --- | --- |
-   | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#ffa464` |
+   | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#f7b953` |
    | bangu | `#1e4733` | `#123424` | `#61a882` | `#f5f4dd` | `#f7b953` |
-   | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#ffa272` |
-   | ronri | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
-   | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#fbc65b` |
-   | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#64d4a7` |
+   | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#f7b953` |
+   | ronri | `#a25607` | `#7a3e00` | `#de9c65` | `#fff0de` | `#f7b953` |
+   | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#f7b953` |
+   | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#f7b953` |
 
    One rule gives these colours, so they match as one set: `curator/overseer/src/colours.nim`. The
    hue of a domain is the choice of the Architect, and the rule gives the rest. So a new domain
@@ -762,8 +762,9 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    where it belongs.
    - `nim r koch name-pages contributor/<domain>/<project>` prints the title of each page of the
      table, and one line of HTML with the same path as links. Nobody types a path.
-   - Give the title as `title` in each call that publishes. The hook on such a call refuses any
-     other title, and a page of the table that does not link its path.
+   - Give the title as `title` in each call that publishes, also where it stays the same. The hook
+     on such a call refuses another title for a page of the table, and a page that does not link
+     its path. Any other page, as one made from film, takes a title of the same form.
    - Put the line of HTML above the heading of the page. The heading itself stays short.
    - Give each page an icon of its own, where the tool takes one. A narrow tab cuts the end of a
      title, which is the part that differs.
