@@ -63,11 +63,13 @@ that for each part, by steps 1 and 2 of this list.
 
 ### Works
 
-- **It shows** a page, a terminal program, and a profiler that finds a planted fault.
+- **It shows** a page, a terminal program, a profiler that finds a planted fault, and probes that
+  hold the cost of a frame.
 - **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
-  `tests/programs/`, `tests/command_lines.nim`, `tests/suites_works.nim`, `tests/test_options.nim`,
-  `tests/test_picks.nim`, `tests/test_poster*.nim`, `tests/test_refusals.nim`,
-  `tests/test_timeline.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
+  `tests/programs/`, `tests/command_lines.nim`, `tests/probes.nim*`, `tests/suites_works.nim`,
+  `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
+  `tests/test_refusals.nim`, `tests/test_timeline.nim`, `tests/test_works*.nim`, `nim.cfg`,
+  `atlas.config`, `atlas.lock`.
 - **Words:** `tallier`.
 
 ### Refusals
@@ -112,6 +114,7 @@ that for each part, by steps 1 and 2 of this list.
 nim r koch check                 # from repository root: every check a pull request runs
 nim r koch test curator/teacher  # this project alone, each stub
 nim r koch drive curator/teacher # page in Chromium, and its font faces
+nim r koch check-costs           # work of each probe, against commit that branch started from
 ```
 
 These run in this folder:
