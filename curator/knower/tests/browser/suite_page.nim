@@ -7,7 +7,7 @@
 ##   | `words`  | words stay inside their boxes, no two of them stand over each other, and page |
 ##   |          | never scrolls sideways                                                        |
 ##   | `marks`  | each mark, bar, band and line stands where its values say, on axis that page  |
-##   |          | draws, and looks as key says of its verdict                                   |
+##   |          | draws, looks as key says of its verdict, and lies over all else               |
 ##   | `themes` | both themes that viewer can name give text and marks that eye reads           |
 ##   | `false`  | same as `words`, over page in false voice: each shown word comes from table   |
 ##   |----------|-------------------------------------------------------------------------------|
@@ -16,12 +16,14 @@
 ##     So fault of drawing or of style fails it, and no routine of page is called.
 ##   Suite of drawing holds which verdict each mark takes, and which value stands beside which
 ##       words (`tests/suites/test_drawing.nim`).
+##   Rows of logs change what page draws, so no check needs verdict or part that rows of one day
+##       give.
 ##   Not covered: theme that system names where viewer names none, as Chromium of drive takes no
 ##       setting of it.
 
 {.experimental: "strictFuncs".}
 
-import std/[jsffi, math, sequtils, strutils]
+import std/[algorithm, jsffi, math, sequtils, strutils]
 
 import ../../app/shown
 import ./report
@@ -67,6 +69,13 @@ proc boxesOfText(node: JsObject): JsObject {.importjs:
     "((n) => { const r = document.createRange(); r.selectNodeContents(n); " &
         "return Array.from(r.getClientRects()); })(#)".}
   ## Give box of each line of text of node.
+
+proc isAtop(mark: JsObject): bool {.importjs:
+    "((m) => { m.scrollIntoView({block: 'center'}); const b = m.getBoundingClientRect(); " &
+        "const e = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); " &
+        "return e !== null && e.matches('.dot'); })(#)".}
+  ## Decide whether mark, or mark beside it, lies over all else at its centre.
+  ##   Two marks can meet, and each stays seen, so either one passes.
 
 proc groundUnder(element: JsObject): cstring {.importjs:
     "((e) => { while (e) { const c = getComputedStyle(e).backgroundColor; " &
@@ -169,7 +178,32 @@ proc checkMessages() =
   for message in Message:
     if message in elsewhere or (has_cards and message == Message.ColumnRole): continue
     expectThat PLAIN.words(message) in shown, "page shows `" & PLAIN.words(message) & "`"
-  ended "Page shows each message of table"
+  for name in all("tbody th"):
+    expectThat name.text in shown, "table shows role `" & name.text & "`"
+  ended "Page shows each message of table, and name of each role"
+
+
+proc checkHeard() =
+  ## Hold that text for who hears page alone is spoken, takes no place, and stands in no sight.
+  let own = all(".heard")
+  expectThat own.len > 0, "page holds text for who hears it"
+  for element in own:
+    let (style, box) = (element.styleOf, element.box)
+    expectThat $style.display.to(cstring) != "none" and
+      $style.visibility.to(cstring) == "visible", "`" & element.text & "` is spoken"
+    expectThat box.right - box.left <= 1 and box.bottom - box.top <= 1 and
+      $style.clipPath.to(cstring) != "none", "`" & element.text & "` stands in no sight"
+  ended "Text for who hears page is spoken and not seen"
+
+
+proc checkLanguage() =
+  ## Hold that each part of page names its language itself, since host writes root of page.
+  let parts = all("body > :not(script)")
+  expectThat parts.len == 3, "page has its three parts"
+  for part in parts:
+    expectThat part.getAttribute("lang") == DOCUMENT.documentElement.getAttribute("lang") and
+      part.attribute("lang") == $LANGUAGE_PAGE, "part of page names its language"
+  ended "Each part of page names its language"
 
 
 proc checkVoice() =
@@ -263,6 +297,28 @@ proc checkLine(plot: JsObject, name: string) =
     abs(line.top - plot.heightAt(100)) <= SLACK, "line of `" & name & "` runs from 50% to 100%"
 
 
+proc checkTicks(plot: JsObject, name: string) =
+  ## Hold that each figure along foot of curve stands at its place, from 50% to 100%.
+  ##   Last one ends at its place, so that it stays inside curve.
+  let (own, ticks) = (plot.box, plot.all(".tick"))
+  expectThat ticks.len >= 3, "foot of `" & name & "` names its figures"
+  for i, tick in ticks:
+    let
+      place = own.left + (tick.text.numbers[0] - 50) / 50 * (own.right - own.left)
+      at = (if i == ticks.high: tick.box.right else: tick.box.middle.x)
+    expectThat abs(at - place) <= SLACK, "`" & tick.text & "` of `" & name & "` stands at its place"
+
+
+proc checkSizes(dots: openArray[JsObject], name: string) =
+  ## Hold that mark of more claims is larger, and none smaller; marks of alike counts can tie.
+  let sizes = dots.mapIt((count: it.attribute("title").numbers[2],
+    width: ($it.styleOf.width.to(cstring)).numbers[0])).sorted
+  for i in 1..sizes.high:
+    expectThat sizes[i].width >= sizes[i-1].width, "mark of `" & name & "` grows with its claims"
+  expectThat sizes[^1].count < 1.5 * sizes[0].count or sizes[^1].width > sizes[0].width + 0.5,
+    "largest mark of `" & name & "` stands out"
+
+
 proc checkCurves() =
   ## Hold that each mark and bar of each curve stands at values that mark says.
   ##   Page says whole percents, so mark may stand half percent off.
@@ -273,7 +329,9 @@ proc checkCurves() =
       (dots, bars) = (plot.all(".dot"), plot.all(".luck"))
       (point_x, point_y) = ((own.right - own.left) / 50, abs(plot.heightAt(1) - plot.heightAt(0)))
     plot.checkLine(plot.attribute("aria-label"))
+    plot.checkTicks(plot.attribute("aria-label"))
     expectThat dots.len > 0 and dots.len == bars.len, "each mark has its bar"
+    dots.checkSizes(plot.attribute("aria-label"))
     for i, dot in dots:
       let
         said = dot.attribute("title")
@@ -294,6 +352,14 @@ proc checkCurves() =
       inc count
   expectThat count > all(".curve .plot").len, "curves hold their marks; got `" & $count & "`"
   ended "Each mark, bar and line of each curve stands at its values"
+
+
+proc checkAtop() =
+  ## Hold that nothing covers any mark: no ground, bar, band or line.
+  for selector in [".curve .dot", ".strip .dot", ".week .dot"]:
+    for i, dot in all(selector):
+      expectThat dot.isAtop, "mark " & $i & " of `" & selector & "` lies over all else"
+  ended "Nothing covers any mark"
 
 
 proc checkAxes() =
@@ -445,6 +511,17 @@ proc checkThemes() =
         expectThat $element.styleOf.opacity.to(cstring) == "1" and
           $element.styleOf.visibility.to(cstring) == "visible", "`" & selector & "` is drawn"
 
+    # Any verdict can stand on ground of first curve, so hold each one there.
+    let
+      mark = all(".large .dot")[0]
+      class_kept = mark.className
+    for name in ["good", "short", "unclear"]:
+      mark.className = cstring("dot " & name)
+      let found = contrast(mark.colourOutline, $mark.parentElement.groundUnder)
+      expectThat found >= CONTRAST_MARK_MIN, "mark `" & name & "` shows on first curve in `" &
+        theme & "`; got contrast `" & found.formatFloat(ffDecimal, 2) & "`"
+    mark.className = class_kept
+
     # Text names blue, orange and grey, so key must have them.
     let hues = ["good", "short", "unclear"].mapIt(all(".keys .dot." & it)[0].colourOutline.numbers)
     expectThat hues[0][2] > 1.5 * hues[0][0] and hues[1][0] > 1.5 * hues[1][2] and
@@ -463,6 +540,8 @@ proc runSuite(mode: string) =
   of "words":
     checkBoxes()
     checkMessages()
+    checkHeard()
+    checkLanguage()
   of "marks":
     checkKey()
     checkCurves()
@@ -470,6 +549,7 @@ proc runSuite(mode: string) =
     checkTable()
     checkWeeks()
     checkCounts()
+    checkAtop()
   of "themes": checkThemes()
   of "false":
     checkBoxes()

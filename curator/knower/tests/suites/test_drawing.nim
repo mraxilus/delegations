@@ -179,16 +179,47 @@ suite "Internal: Parts of page":
     check Part.Few.draw(page, PLAIN, "abc").len == 0
 
 
-  test "limits name check of marks and claims that roll took, each where it is so":
+  test "counts name claims, ranges and roles of whole page, and its first and last day":
+    let page = (claims("curator", "2026-12-01", 60) & ranges("curator", "2026-12-01", 40, 4) &
+      claims("curator/two", "2026-12-08", 40) & ranges("curator/two", "2026-12-08", 7, 4) &
+      claims("curator/tiny", "2026-12-09", 4)).figuresPage.get
+    check Part.Counts.draw(page, PLAIN, "abc") ==
+      "104 claims and 47 ranges in 3 roles, 1 December 2026 to 9 December 2026."
+
+
+  test "warning that delegates mark own claims always stands, with check of marks beside it":
     var page = claims("curator", "2026-12-01", 40).figuresPage.get
     let heads = [Message.LimitMarksHead, Message.LimitRolledHead].mapIt(PLAIN.words(it))
-    check heads.allIt(it notin Part.Limits.draw(page, PLAIN, "abc"))
+    block:
+      let drawn = Part.Limits.draw(page, PLAIN, "abc")
+      check heads[0] in drawn and "marks its own claims. No second reader checked" in drawn
+      check heads[1] notin drawn
     page.marks = MarksChecked(count: 60, agreed: 57, hits: 50, hits_refused: 2)
-    page.count_rolled = 601
+    (page.count_rolled, page.last_rolled) = (601, "2026-11-30")
     let drawn = Part.Limits.draw(page, PLAIN, "abc")
     check heads.allIt(it in drawn)
     check "checked 50 that" in drawn and "refused 2." in drawn and "about 3 points" in drawn
-    check "601 older claims" in drawn and "starts on 1 December 2026" in drawn
+    check "601 older claims" in drawn and "the last of them of 30 November 2026" in drawn
+
+
+  test "limits give least counts that measures take":
+    let page = claims("curator", "2026-12-01", 40).figuresPage.get
+    check PLAIN.bandsShown(CLAIMS_DOT_MIN, CLAIMS_MEASURE_MIN, PARTS_MEASURE_MIN) in
+      Part.Limits.draw(page, PLAIN, "abc")
+
+
+  test "link of each paper leads to paper of its year":
+    for (name, address) in SOURCES:
+      let year = name.between(", ", ":")[0]
+      check year.len == 4 and year in address
+
+
+  test "luck takes marks of curves of roles alone, and none of first curve":
+    var page = claims("curator", "2026-12-01", 40).figuresPage.get
+    page.roles[0].dots = @[Dot(count: 20, figure: 0.8, share: 0.8, low: 0.7, high: 0.9, beyond: 2)]
+    page.all.dots = @[Dot(count: 20, figure: 0.8, share: 0.8, low: 0.7, high: 0.9, beyond: 5)]
+    check "Of the 1 mark here, 0 have left" in Part.Outside.draw(page, PLAIN, "abc")
+    check "luck would take about 2." in Part.Outside.draw(page, PLAIN, "abc")
 
 
   test "each mark takes class of its own verdict, in table, in curves and in weeks":
@@ -223,8 +254,15 @@ suite "Internal: Parts of page":
   test "weeks say where ranges start, and page of no whole week draws none":
     let page = (claims("curator", "2026-12-01", 40) & claims("curator", "2026-12-08", 35) &
       ranges("curator", "2026-12-08", 40, missed = 10)).figuresPage.get
-    check Part.WeeksRead.draw(page, PLAIN, "abc") == PLAIN.weeksShown("2026-12-07", 35)
-    check "30 Nov " & MINUS & "5, 7 Dec " & MINUS & "3" in Part.Weeks.draw(page, PLAIN, "abc")
+    check Part.WeeksRead.draw(page, PLAIN, "abc") == PLAIN.weeksShown("2026-12-07", "", 35)
+    let drawn = Part.Weeks.draw(page, PLAIN, "abc")
+    check drawn.between("<h3>", "</h3>") == @["Points off", "Right order", "Results in range"]
+    check "30 Nov " & MINUS & "5, no clear answer yet; 7 Dec " & MINUS & "3, no clear answer yet" in
+      drawn
+    # Week that runs and has too few claims takes no mark, so last mark is of whole week.
+    let running = (claims("curator", "2026-12-01", 40) & claims("curator", "2026-12-08", 29))
+      .figuresPage.get
+    check Part.WeeksRead.draw(running, PLAIN, "abc") == PLAIN.weeksShown("", "2026-12-07", 40)
     let young = (claims("curator", "2026-12-01", 20) & claims("curator", "2026-12-08", 20))
       .figuresPage.get
     check Part.WeeksRead.draw(young, PLAIN, "abc").len == 0

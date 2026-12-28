@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, osproc, sequtils, strutils, unittest]
+import std/[options, os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/knower/[blocks, claims_log, claims_measures, claims_page]
 import ./fixtures_claims
 
@@ -63,6 +63,21 @@ suite "Internal: Figures of page":
     check page.weeks[0].coverage.isNone and page.weeks[1].coverage.get.value == 0.8
 
 
+  test "each figure of week is measure of claims of that week alone":
+    var later = claims("a", "2026-12-07", 40)
+    for i, claim in later.mpairs: claim.state = (if i mod 4 == 0: State.Miss else: State.Hit)
+    let
+      all = claims("a", "2026-12-01", 40) & later & ranges("a", "2026-12-01", 40) &
+        ranges("a", "2026-12-07", 14)
+      page = all.figuresPage.get
+    for week in page.weeks:
+      let own = all.judgementsMeasured.filterIt(it.judgement.date.dayMonday == week.monday)
+      check own.len == 40 and week.gap == own.gapHeld and week.order == own.orderPairs
+      check week.coverage == all.numbersMeasured.filterIt(it.date.dayMonday == week.monday).coverage
+    check page.weeks.len == 2 and page.weeks[0].order != page.weeks[1].order
+    check page.weeks[0].coverage != page.weeks[1].coverage
+
+
   test "page holds check of marks over all claims":
     var second = claims("a", "2026-12-01", 32)[3]  # Missed by its delegate.
     (second.marker, second.state) = (Marker.Resolver, State.Hit)
@@ -72,14 +87,13 @@ suite "Internal: Figures of page":
 
   test "page of tree reads rows of each log, and counts judgements that roll took":
     # Prior of second log holds tallies of delegate, of resolver and of pick; page counts first.
-    let root = getTempDir() / "knower_test_claims_page"
-    removeDir(root)
+    let root = createTempDir("knower_", "")
     for (folder, claims) in {"curator/one": claims("one", "2026-12-01", 30),
         "curator/two": claims("two", "2026-12-02", 31)}:
       createDir(root / folder)
       writeFile(root / folder / FILE_LOG, claims.mapIt(it.lineClaim & "\n").join)
     check execCmdEx("git init -q", workingDir = root).exitCode == 0  # Tree lists files by git.
-    check root.figuresTree.get.count_rolled == 0
+    check root.figuresTree.get.count_rolled == 0 and root.figuresTree.get.last_rolled.len == 0
 
     func tally(marker: Marker, kind: string, count: int): Tally =
       ## Write tally of prior.
@@ -92,7 +106,7 @@ suite "Internal: Figures of page":
     writeFile(path, prior.linePrior & "\n" & readFile(path))
     let page = root.figuresTree.get
     check (page.all.count, page.count_rolled) == (61, 12)
-    check page.first == "2026-12-01"
+    check (page.first, page.last_rolled) == ("2026-12-01", "2026-10-31")
     removeDir(root)
 
 
