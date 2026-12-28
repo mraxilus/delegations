@@ -4225,7 +4225,8 @@ suiteInProc "Internal: Pages":
       urls = {"home": "https://x/h", "docket": "https://x/d"}.toTable
       docket = htmlViews(urls, "docket")
       proposal = htmlViews(urls, "proposals", is_view = false)
-    check "<a href=\"https://x/h\">PGA benchmark</a>" in docket  # home linked first
+    check "<a href=\"https://x/h\">PGA Benchmark</a>" in docket  # home linked first
+    check words(Message.ViewHome) == words(Message.TabHome)  # home has one title (II.10)
     check "<a class=\"here\" aria-current=\"page\" href=\"https://x/d\">Performance</a>" in
         docket  # view page is marked as current page
     check "<span>Progress</span>" in docket  # unpublished view named, unlinked
