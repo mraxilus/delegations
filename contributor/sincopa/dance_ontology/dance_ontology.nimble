@@ -4,7 +4,7 @@
 #   Tallier measures what pages and programs cost, and is folder of this repository.
 #     Requirement pins commit of `main`, and `nim.cfg` names path Atlas restores it to.
 
-version = "0.2.4"
+version = "0.2.6"
 author = "Emmanuel M. Smith"
 description = "Executable ontology of partner dance frames, with drawings, the Explorer and body " &
     "simulation."
