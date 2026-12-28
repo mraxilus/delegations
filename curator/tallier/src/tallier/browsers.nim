@@ -10,7 +10,7 @@
 ##     Browser says how many nodes it made, and how often it worked out styles and layout.
 ##   Each count must read same in each fresh browser, so these are held still:
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
-##         Browser holds its own time too, so stamp of event and time by language stand still;
+##         Browser holds its own time too, so time by language stands still where no program waits;
 ##     - animations of styles, which browser would else move by its own clock;
 ##     - number that `Math.random` starts from, language, zone of time, and size of window;
 ##     - tiers of engine that optimise, which put one routine into another (VII.11);
@@ -47,8 +47,10 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ## Name flags of engine: interpreter alone, one start of random numbers, and collection by call.
   NAMES_STOP = ["tallierOpen", "tallierClose"]
     ## Name routines of `SCRIPT_CLOCK` that stop page before work and after it.
-  NAME_FOLLOW = "tallierFollow"
-    ## Name routine that takes promise of program, as script of one that waits calls it.
+  NAME_AWAIT = "tallierAwait("
+    ## Spell call by which program waits for page, as its script holds it (`probes.nim`).
+  NAME_FOLLOW = "tallierFollow("
+    ## Spell call that hands guard promise of program, as script of one that waits holds it.
   MS_CLOSING = 10_000
     ## Bound wait for answer of browser that ends; eight ends took 0.1 to 0.4 s (2026-12-28).
   TRIES_REMOVING = 10
@@ -86,8 +88,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Held.prototype.constructor = Held;
   Held.now = () => start + now;
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
-  const programs = [];
-  let hasWaited = false;
+  const programs = [], draw = requestAnimationFrame;
   Object.assign(globalThis, {
     setTimeout: (work, ms, ...given) => wait(work, span(ms), false, given),
     setInterval: (work, ms, ...given) => wait(work, span(ms), true, given),
@@ -101,15 +102,13 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     Date: Held,
     tallierSettle: settle,
     async tallierAwait(isReady) {
-      hasWaited = true;
       while (!isReady()) await settle();
+      await new Promise(draw);
+      await settle();
     },
     tallierFollow(program) { programs.push(program); },
     async tallierEnd() {
-      if (hasWaited && programs.length === 0) {
-        throw new Error("Program that waits must be given to `followProgram`.");
-      }
-      await Promise.all(programs);
+      for (const program of programs) await program;
       return true;
     },
     tallierOpen() {
@@ -157,7 +156,9 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
     ##   Program that waits has ended once its promise did, whatever it waited for.
+    ##     It can hand over more of them meanwhile, and walk over list takes in each one.
     ##     Wait asks page again after each task of least priority, so one processor works then.
+    ##       It ends after next picture of browser, since observers of page run with that.
   SCRIPT_BROWSER = """
 folder=$1
 shift
@@ -524,20 +525,22 @@ proc readCall(client: var Client): CallPage =
     result.words += client.places[id].countWords(stretches)
 
 
-proc follow(client: var Client, script: string, run: var RunPage) =
+proc follow(client: var Client; script: string, is_waiting: bool, run: var RunPage) =
   ## Run script that ends in `true`, follow its stops, and count each outermost call.
   ##   Engine runs what its promises ask for before it answers, so calls after `await` count too.
   ##   Read of counts sets them back, and engine then loses rest of routine that is open.
   ##     So marked routine inside other one would cut what that one did, and is refused.
   ##     Routine inside itself takes no read, so it counts within its outermost call.
   ##   Page that goes elsewhere is refused, since engine stops at no mark from then on.
+  ##   Page goes on while program waits, and can then ask for file after file. So all that comes
+  ##       between two stops of such program is bound together.
   let number = client.send("Runtime.evaluate", %*{"expression": script, "awaitPromise": true})
   var
     entered: seq[string]
     before: Metrics
     ending = client.bound
   while true:
-    let event = client.nextEvent(ending)
+    let event = if is_waiting: client.nextEvent(ending) else: client.nextEvent
     if event{"id"}.getInt == number:
       if "error" in event:
         raise newException(ValueError, "Page must stand until its program ends; got `" &
@@ -596,16 +599,24 @@ proc runInPage*(script: string, host: Host): RunPage =
   for argument in host.arguments:
     if argument.isOwn:  # Counts would move, or browser would open profile of person.
       raise newException(ValueError, "Options of tallier must stay; got `" & argument & "`.")
+  let is_waiting = NAME_FOLLOW in script
+  if NAME_AWAIT in script and not is_waiting:  # It would lose each call after its first wait.
+    raise newException(ValueError, "Program that waits must be given to `followProgram`.")
   var client = host.openBrowser
   defer: client.close
   result = client.openPage(host)
 
   # Hold time of browser itself, but not where program waits, since page goes on by that time.
-  let is_waiting = NAME_FOLLOW in script
   if not is_waiting: client.setTime("pause")
-  client.follow(
-    "(function () {\n" & script & "\n})();\ntrue;\n//# sourceURL=tallier-probes.js", result)
-  client.follow("tallierEnd()", result)
+  try:
+    client.follow(
+      "(function () {\n" & script & "\n})();\ntrue;\n//# sourceURL=tallier-probes.js",
+      is_waiting, result)
+    if is_waiting: client.follow("tallierEnd()", is_waiting, result)
+  except OSError as error:  # Page that raised can be why its answer never came.
+    if result.failures.len > 0:
+      error.msg.add " Page raised `" & result.failures.join("`, then `") & "` before."
+    raise
 
   # Let page go on until each error of its last work came, as that of promise; files are no matter.
   client.requests.clear

@@ -47,6 +47,7 @@ when defined(js) and IS_PAGE_GUARDED:
     ## Wait until page says that it is ready, as once its worker answered.
     ##   Page goes on meanwhile, though its clock stands still, and `passTime` alone moves that.
     ##   Page is asked again and again, so `is_ready` only reads.
+    ##   Wait ends after next picture of browser, so observers of page ran too.
 
   proc followProgram*(program: Future[void]) {.importjs: "tallierFollow(#)".}
     ## Tell guard to follow program that waits until it ends, so calls after its waits count too.
