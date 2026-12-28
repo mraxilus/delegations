@@ -245,6 +245,7 @@ suite "Internal: Each call":
           let files_before = filesOpen()
 
           for blow in [Strike.Refusal, Strike.Nothing, Strike.Outage]:
+            if blow == Strike.Nothing and maker != Maker.Bytes: continue  # Copy is same for each.
             for call in 1..CALLS_MOST:
               prepare(folder, place, length)
               let failure = strike(blow, call, maker, path)
@@ -268,6 +269,7 @@ suite "Internal: Each call":
                 else:
                   check place == Place.Shared and folder.seconds == @[new.get]
                   check old.get.len == 0 or blow == Strike.Outage or path.read.get[0] == new.get[0]
+                  check path.read == new or path.read.get.len >= old.get.len  # Rest stays too.
 
               # Refusal of bytes is told each time, and so is that of file that keeps them.
               if call <= NAMES.len and blow == Strike.Refusal:
@@ -311,7 +313,9 @@ suite "Internal: Each call":
             removed = toSeq(0..NAMES.high).filterIt(NAMES[it] in ["remove", "unlink"])
             renamed = NAMES.find("rename")
           checkpoint $(place, length, maker, NAMES)
-          check settled.len in 2..3 and "fwrite" notin NAMES[settled[^1]..^1]
+          # Copy asks disk for room before it, where new file is longer.
+          let has_room = place == Place.Shared and length < getFileSize(folder / "path")
+          check settled.len == (if has_room: 3 else: 2) and "fwrite" notin NAMES[settled[^1]..^1]
           if place != Place.Shared:
             check settled[0] < renamed and renamed < settled[1]
             check PATHS_SETTLED[1] == folder

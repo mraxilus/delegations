@@ -33,13 +33,15 @@ when defined(linux) or defined(windows):
 
 
 when defined(linux):
+  import std/[sequtils, strutils]
   from std/posix import EDQUOT, EINVAL, ENODATA, ENOTSUP, errno
 
   var  #  Set what routines of C below do; mutable, since they alone read it.
     IS_CLOSE_REFUSED = false  ## Set whether close is refused.
     ERROR_POOR = cint(0)
       ## Set error of `fsync` where file system has neither that nor attributes, or 0 where it has.
-    LABELS: seq[string]  ## Set labels that system gives file after file, or none.
+    LABELS: seq[string]  ## Set labels that system gives file after file, or none; `?` is refused.
+    LIST = "security.selinux\0"  ## Set list of attributes that each file with label has.
 
   proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
     ## Give last bytes to system, and answer 0 where it took them all.
@@ -80,13 +82,12 @@ when defined(linux):
     cdecl, exportc: "listxattr"
   .} =
     ## Say that file system has no attributes, as FAT, or that file has label alone.
-    const label = "security.selinux\0"
     if ERROR_POOR != 0:
       errno = ENOTSUP
       return -1
     if LABELS.len == 0: return 0
-    copyMem(names, cstring(label), label.len)
-    label.len
+    copyMem(names, cstring(LIST), LIST.len)
+    LIST.len
 
   proc readPoor(path, name: cstring; value: ptr char; room: csize_t): int {.
     cdecl, exportc: "getxattr"
@@ -95,9 +96,13 @@ when defined(linux):
     if LABELS.len == 0:
       errno = ENODATA
       return -1
-    result = LABELS[0].len
-    copyMem(value, cstring(LABELS[0]), result)
+    let label = LABELS[0]
     LABELS.delete 0
+    if label == "?":
+      errno = ENODATA
+      return -1
+    copyMem(value, cstring(label), label.len)
+    label.len
 
 
 when defined(windows):
@@ -230,12 +235,16 @@ suite "Internal: Careless library":
     else:
       withFolder folder:
         let path = folder / "picture.png"
-        for labels in [@["common", "common"], @["common", "mine"], @["mine", "common"]]:
+        for (labels, list, is_renamed) in {
+          @["common", "common"]: "security.selinux\0", @["common", "mine"]: "security.selinux\0",
+          @["?", "?"]: "security.selinux\0",  # System that does not tell can hide difference.
+          @["common", "common"]: "security.selinux\0system.posix_acl_access\0",
+        }.mapIt((it[0], it[1], it[0] == @["common", "common"] and it[1].count('\0') == 1)):
           path.writeFile "old file"
           let id = path.getFileInfo.id
-          LABELS = labels
+          (LABELS, LIST) = (labels, list)
           check writePng(path, 1, 1, [0'u32]).isNone
-          check (path.getFileInfo.id != id) == (labels[0] == labels[1])
+          check (path.getFileInfo.id != id) == is_renamed
           LABELS.setLen 0
 
 

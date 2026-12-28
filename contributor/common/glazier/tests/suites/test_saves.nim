@@ -10,7 +10,7 @@ import ../../src/glazier/saves {.all.}
 import ./fixtures
 
 when defined(linux):
-  from std/posix import chmod, close, Mode, pipe, read, seteuid
+  from std/posix import alarm, chmod, close, mkfifo, Mode, pipe, read, seteuid
 
 
 const  #  Fix samples.
@@ -18,6 +18,7 @@ const  #  Fix samples.
   BYTES_MOST = 200_000  ## Bound length of random files, past several pieces of copy.
   PARTS_MOST = 5  ## Bound parts that bytes are added in.
   TURNS_KEPT = 8  ## Count saves in row.
+  SECONDS_WAITED = 20  ## Bound wait for pipe, past which system ends program that hangs.
   BYTES_KEPT_MOST = 4096  ## Bound what they may leave in use, far below one piece.
 
 
@@ -280,23 +281,24 @@ suite "Internal: Places":
     else:
       withFolder folder:
         let path = folder / "file"
-        for rights in [0o600, 0o644, 0o666, 0o700, 0o1644, 0o6755]:
-          path.writeFile "old"
-          doAssert chmod(cstring(path), Mode(rights)) == 0
-          let id = path.getFileInfo.id
-          var save = initSave(path)
-          check save.path_second.rightsWhole == 0o600
-          save.add "new"
-          check save.move.finish.isNone
-          check path.rightsWhole == rights
-          check path.readFile == "new"
-          check path.getFileInfo.id != id  # Rename replaced it, since second one has rights now.
-          removeFile path
+        withoutRoot folder:  # Write by other than root takes last bits away, unless rights follow it.
+          for rights in [0o600, 0o644, 0o666, 0o700, 0o1644, 0o6755]:
+            path.writeFile "old"
+            doAssert chmod(cstring(path), Mode(rights)) == 0
+            let id = path.getFileInfo.id
+            var save = initSave(path)
+            check save.path_second.rightsWhole == 0o600
+            save.add "new"
+            check save.move.finish.isNone
+            check path.rightsWhole == rights
+            check path.readFile == "new"
+            check path.getFileInfo.id != id  # Rename replaced it, since second one has rights now.
+            removeFile path
 
-        # New file has rights that system gives each new one.
-        writeFile(folder / "plain", "")
-        check path.save("new").isNone
-        check path.rightsWhole == rightsWhole(folder / "plain")
+          # New file has rights that system gives each new one.
+          writeFile(folder / "plain", "")
+          check path.save("new").isNone
+          check path.rightsWhole == rightsWhole(folder / "plain")
 
 
   test "a file that its writer may not read is saved, and so is one whose owner may not write":
@@ -468,9 +470,11 @@ suite "Internal: Places":
         let path = folder / "file"
         var save = initSave(path)
         save.add "new"
-        withPipe path:
-          check save.move.finish.isSome
-          check path.getFileInfo.isSpecial
+        doAssert mkfifo(cstring(path), 0o600) == 0
+        discard alarm(SECONDS_WAITED)  # Pipe that nobody reads holds its writer for ever.
+        check save.move.finish.isSome
+        discard alarm(0)
+        check path.getFileInfo.isSpecial
         check folder.names == @["file"]
 
 
