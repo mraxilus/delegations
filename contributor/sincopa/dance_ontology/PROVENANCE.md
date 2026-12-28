@@ -5248,6 +5248,67 @@ of the couple over the floor is off. Measured 2026-12-28.
 - Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
   can tell.
 
+## The name of a song
+
+**A phone names the song that plays, and the place in it, by its notes** (`capture/notes.nim`). A
+note is a tone that is louder than all round about it, in time and in pitch. Two notes and the time
+between them make a pair. One pair may stand in many songs. Many pairs that all give one start stand
+in one song alone.
+
+The way is that of Shazam, as Wang wrote in 2003. That paper is recalled here, and was not read
+again.
+
+- **Notes stand where loudness fails.** A phone in a pocket hears cloth that rubs, louder than the
+  music. A rub is wide in pitch, and a note is narrow. In the first recording of a real pocket,
+  loudness showed the rubs alone, and the tones of the music still stood out.
+- **A song is named only where it is clear.** Twelve pairs have to agree within ten seconds, and
+  twice as many as at the next best place. A song that is not known, noise and a loop name nothing.
+  Two laws verify this:
+  - "sound that holds no known song names none";
+  - "song that repeats itself, or that stands on shelf twice, names nothing".
+- **The song is a device with a clock of its own.** Each naming gives two marks, and `initClock`
+  makes the clock of the song from them. Verified by the law "marks set clock of song by clock of
+  phone that heard it".
+- **One recording can hold many songs.** Each one is named in turn, and a song that nobody hears for
+  a while goes on as one. Three laws verify this:
+  - "songs that follow each other are named in order, each at own place";
+  - "song that starts again, and other one that goes on at its place, are named apart";
+  - "song that nobody hears for while goes on as one".
+- **A song tells its rate too,** since a DJ may play it a little faster than its file. Verified by
+  the law "song that is played little faster or slower tells its rate".
+- **The moment of a note is the one at which its own tone is loudest.** Less the mean of all tones,
+  that moment came some 30 ms late on drawn songs. The mean falls as other tones fade. Verified by
+  the law "song is named at its place at both ends, though rubs are louder than it".
+
+A probe outside the tree cut clips out of two real songs of 190 seconds, 24 for each cell. It took
+their high tones off, and laid the rubs of the real pocket over them. The place counts as off by
+each end. Measured 2026-12-28.
+
+| Tones up to | Music under the rubs | Clip | Right | Off on average | Off at most |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 3,000 Hz | 0 dB | 10 s | 24 of 24 | 0.6 ms | 1.8 ms |
+| 3,000 Hz | 20 dB | 10 s | 24 of 24 | 1.3 ms | 5.7 ms |
+| 800 Hz | 20 dB | 10 s | 24 of 24 | 1.6 ms | 9.1 ms |
+| 400 Hz | 10 dB | 10 s | 24 of 24 | 1.2 ms | 5.4 ms |
+| 400 Hz | 20 dB | 10 s | 22 of 24 | 2.7 ms | 6.4 ms |
+| 400 Hz | 20 dB | 20 s | 24 of 24 | 2.5 ms | 12.2 ms |
+
+No clip got a wrong song or a wrong place in any cell. Of a song that is not known, at most nine
+pairs agreed by chance, in 750 windows of ten seconds. To find the notes of six minutes of music
+took 0.6 s.
+
+- **A song that is played faster or slower is named up to 1% off its speed**, in each of 120 clips.
+  At 2% off, 10 clips of 24 got no name, and one stood at a wrong place.
+- Rejected: loudness, as the bands use it. It stays for the bands, whose radio cannot carry notes.
+- Rejected: a service on the network that names songs. It would send what a room says to a stranger.
+- Cost: 12 bytes for each pair, some 1 MB for a song of four minutes. A shelf of a thousand songs
+  would take a gigabyte, and nobody has tried one.
+- Cost: the song has to be there as a file before it can be named.
+- Unresolved: music that a DJ plays more than 1% off its speed. The same notes at some other
+  speeds could join the shelf, at the cost of that much more room.
+- Unresolved: a whole dance in a pocket. The clips are made of real parts, and no real recording of
+  a known song was named yet.
+
 ## A camera on a stand
 
 **A phone on a stand finds its own tilt off the dancers that it films** (`capture/tilts.nim`). A
