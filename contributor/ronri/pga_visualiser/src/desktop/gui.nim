@@ -73,9 +73,23 @@ type
     Scene,  ## Mark layer over 3D scene and under every sheet, for marks on objects.
     Above,  ## Mark layer over every sheet, for wheel of drag.
 
+  Ask* {.pure, size: sizeof(cint).} = enum  ## Define what screen reader can ask of control.
+    ##   Ordinal is what `guiAsk` reads.
+    Nothing,
+    Press,
+    Focus,  ## Give keyboard to it.
+    Write,  ## Put text into field, or number.
+    Raise,  ## Move number up by one step.
+    Lower,
+
   Sheet* {.pure, size: sizeof(cint).} = enum  ## Define parts that hold controls over 3D view.
     ##   Order is order that Tab walks them in, which page's document has too (`shell.html`).
     Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
+
+
+const BYTES_ASK* = 256
+  ## Bound text that reader writes into field: `asked` of shim holds as much, and longest field
+  ##     of window holds less.
 
 
 func channels*(colour: Rgba): Channels =
@@ -191,6 +205,9 @@ proc viewportHeight*(): cfloat {.importc: "guiViewportHeight", sideEffect.}
 proc drawOn*(layer: Layer) {.importc: "guiLayer", sideEffect.}
   ## Draw on layer from here on; each caller that leaves sheet puts it back.
 
+proc layerDrawn*(): Layer {.importc: "guiLayerDrawn", sideEffect.}
+  ## Tell which layer drawing lands on now.
+
 proc lineWidth*(
   face: Face; size, spacing: cfloat; is_upper: bool; text: cstring; count: cint
 ): cfloat {.importc: "guiLineWidth", sideEffect.}
@@ -281,13 +298,13 @@ proc lookPause*(is_paused: bool) {.importc: "guiLookPause", sideEffect.}
 proc lookKept*(): cstring {.importc: "guiLookKept", sideEffect.}
   ## Report those lines: kind, place, size and colours, parted by tabs.
 
-proc isHeard*(): bool {.importc: "guiIsHeard", sideEffect.}
-  ## Tell whether anything hears what controls say, so frame that nobody hears composes nothing.
+proc isKept*(): bool {.importc: "guiIsLookKept", sideEffect.}
+  ## Tell whether lines are kept now.
 
 proc say*(
   x, y, width, height: cfloat; role, name, value, states, told: cstring
 ) {.importc: "guiSay", sideEffect.}
-  ## Say what control in box is; `controls.say` composes its parts.
+  ## Keep line of what control in box says; `speech.say` composes its parts.
 
 proc pointerShape*(): cstring {.importc: "guiPointerShape", sideEffect.}
   ## Name shape that pointer takes over what it stands on, as style sheets name it.
@@ -307,6 +324,21 @@ proc clipEnd*() {.importc: "guiClipEnd", sideEffect.}
 
 
 #[ Input ]#
+
+proc ask*(id: uint32, ask: Ask, text: cstring) {.importc: "guiAsk", sideEffect.}
+  ## Ask one control for what screen reader wants, in frame laid out next; 0 names 3D view.
+
+proc idLaid*(): uint32 {.importc: "guiIdLaid", sideEffect.}
+  ## Name control laid out last.
+
+proc idFocused*(): uint32 {.importc: "guiIdFocused", sideEffect.}
+  ## Name control that takes keys, or 0 where none does.
+
+proc isViewHeld*(): bool {.importc: "guiIsViewHeld", sideEffect.}
+  ## Tell whether 3D view takes keys because person went there, as canvas of page does.
+
+proc sheetLaid*(): Sheet {.importc: "guiSheetLaid", sideEffect.}
+  ## Tell which sheet is being laid out, or was last.
 
 proc idPush*(id: cint) {.importc: "guiIdPush", sideEffect.}
   ## Push `id`, so repeated names in loop stay distinct controls.
@@ -386,6 +418,13 @@ proc fieldNumber*(
 ): cint {.importc: "guiFieldNumber", sideEffect.}
   ## Edit number in place, by drag or by typing; `controls.editNumber` reads bits of answer.
   ##   Nim's `float` is C's `double` on every target this binds.
+
+proc caretLaid*(origin, until: var cint) {.importc: "guiCaretLaid", sideEffect.}
+  ## Tell which bytes of field laid out last are marked; -1 where nobody types into it.
+
+proc choiceLaid*(index: cint, box: var array[4, cfloat]): uint32
+  {.importc: "guiChoiceLaid", sideEffect.}
+  ## Name one entry of list that stands open, and tell its box; 0 past last one.
 
 proc isListOpen*(id: cstring): bool {.importc: "guiIsListOpen", sideEffect.}
   ## Tell whether list that field opens stands open.

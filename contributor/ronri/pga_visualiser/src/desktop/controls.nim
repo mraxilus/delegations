@@ -13,10 +13,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, strutils]
+import std/[math, options]
 
 import ../pga_visualiser/[interaction, look, mesh, picking, wording]
-import ./gui
+import ./[gui, speech]
 
 
 
@@ -34,31 +34,6 @@ type
 
   Edge* {.pure.} = enum  ## Define sides of box that wear border.
     Top, Right, Bottom, Left,
-
-  Spoken* {.pure.} = enum  ## Define what control is to screen reader, by word that browser logs.
-    Button = "button"
-    CheckBox = "checkbox"
-    ComboBox = "combobox"
-    Dialog = "dialog"
-    FieldNumber = "spinbutton"
-    FieldSearch = "searchbox"
-    FieldText = "textbox"
-    Group = "group"
-    Image = "image"
-    Status = "status"
-    Tab = "tab"
-    TabList = "tablist"
-    Tooltip = "tooltip"
-    View = "Canvas"
-
-  State* {.pure.} = enum  ## Define what control can be or not be, by word that browser logs.
-    Checked = "checked"
-    Disabled = "disabled"
-    Expanded = "expanded"
-    Pressed = "pressed"
-    Selected = "selected"
-
-  Turned* = tuple[state: State, is_on: bool]  ## Define which way control is turned.
 
   Slide* = object  ## Define passage of control between shut and open, over span of every one.
     ##   Page's transitions run over same span and curve.
@@ -145,6 +120,8 @@ proc writeAt*(control: Control; x, top: float; text: cstring; ink: Rgba; alpha =
     text,
     cint(count),
   )
+  if isHeard():
+    sayText(x, top, control.widthLine(text, count), look.height, text, count)
 
 
 proc writeAt*(control: Control; x, top: float; text: cstring; alpha = 1.0; count = -1) =
@@ -244,17 +221,20 @@ proc writeLines*(
   ##   `slid` moves whole text down by what browser slides its box by. Each line goes to whole
   ##       pixels inside that box first, and so to other ones than where it would stand by itself.
   let look = LUT_LOOK_BY_CONTROL[control]
-  for first, count in control.lines(text, width, tail):
-    let y = top + float(result) * look.heightLine + look.leading
-    control.writeAt(
-      x,
-      if slid > 0.0: slid + roundScreen(y + look.ascent) - look.ascent else: y,
-      cast[cstring](addr text[first]),
-      ink,
-      alpha,
-      count,
-    )
-    inc result
+  var count_lines = 0
+  sayLines(x, top, width, look.heightLine, text):
+    for first, count in control.lines(text, width, tail):
+      let y = top + float(count_lines) * look.heightLine + look.leading
+      control.writeAt(
+        x,
+        if slid > 0.0: slid + roundScreen(y + look.ascent) - look.ascent else: y,
+        cast[cstring](addr text[first]),
+        ink,
+        alpha,
+        count,
+      )
+      inc count_lines
+  count_lines
 
 
 proc writeLines*(
@@ -332,27 +312,6 @@ proc drawMark*(
     look.face, cfloat(look.size), cfloat(x + right), cfloat(baseline + under),
     cfloat(left + right + 0.5 * WIDTH_MARK), cfloat(top + under + down), cfloat(turn),
     ink.channels, 1.0,
-  )
-
-
-
-#[ Names Said Aloud ]#
-
-proc say*(
-  spoken: Spoken; x, y, width, height: float; name: cstring; told = cstring""; value = cstring"";
-  turned = none(Turned); is_enabled = true;
-) =
-  ## Say what control in box is, to log that is held to what browser says of page's own.
-  if not gui.isHeard(): return
-  var states: seq[string]
-  for state in State:
-    if state == State.Disabled:
-      if not is_enabled: states.add $state & "=true"
-    elif turned.isSome and turned.get.state == state: states.add $state & "=" & $turned.get.is_on
-  let (said_role, said_states) = ($spoken, states.join(","))
-  gui.say(
-    cfloat(x), cfloat(y), cfloat(width), cfloat(height), cstring(said_role), name, value,
-    cstring(said_states), told,
   )
 
 
@@ -535,14 +494,14 @@ proc editText*(
   let look = LUT_LOOK_BY_CONTROL[control]
   control.drawBox(x, y, width, look.heightBox)
   tip(x, y, width, look.heightBox, told)
-  let spoken = if hint[0] == '\0': Spoken.FieldText else: Spoken.FieldSearch
-  spoken.say(x, y, width, look.heightBox, said, told, cast[cstring](addr buffer[0]))
-  gui.fieldText(
+  result = gui.fieldText(
     id, cfloat(x), cfloat(y), cfloat(width), cfloat(look.heightBox), look.face,
     cfloat(look.size), cfloat(look.pad_x), cfloat(look.pad_y), cfloat(look.radius),
     LUT_RGBA_BY_TONE[look.ink].channels, hint, cast[cstring](addr buffer[0]), cint(buffer.len),
     cfloat(room),
   )
+  let spoken = if hint[0] == '\0': Spoken.FieldText else: Spoken.FieldSearch
+  spoken.say(x, y, width, look.heightBox, said, told, cast[cstring](addr buffer[0]))
 
 
 proc editNumber*(
@@ -560,7 +519,9 @@ proc editNumber*(
     PIXELS_DRAG_LEAST,
   )
   tip(x, y, width, look.heightBox, told)
-  Spoken.FieldNumber.say(x, y, width, look.heightBox, said, told, gui.numberShown())
+  Spoken.FieldNumber.say(
+    x, y, width, look.heightBox, said, told, gui.numberShown(), number = some((value, step))
+  )
   Edited(
     is_typed: (bits and 1) != 0,
     is_dragged: (bits and 2) != 0,
@@ -570,10 +531,10 @@ proc editNumber*(
 
 proc choose*(
   control: Control; id: cstring; x, y, width: float; index: var cint; entries: openArray[cstring];
-  said: cstring; is_forced = false; told = cstring""; value = cstring"";
+  said: cstring; is_forced = false; told = cstring""; names: openArray[cstring] = [];
 ): bool {.discardable.} =
   ## Draw field that shows one of `entries` and opens list of them; report whether it changed.
-  ##   `value` is what is said of entry that field shows, where its symbols say nothing aloud.
+  ##   `names` are what is said of entries, where their symbols say nothing aloud.
   let
     look = LUT_LOOK_BY_CONTROL[control]
     state = press(
@@ -582,7 +543,6 @@ proc choose*(
   control.drawBox(x, y, width, look.heightBox)
   if entries.len == 0: return
   index = clamp(index, 0, cint(entries.len - 1))
-  control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[index])
   tip(x, y, width, look.heightBox, told)
   let taken = gui.choose(
     id, cfloat(x), cfloat(y + look.heightBox + 2.0), cfloat(width),
@@ -590,10 +550,27 @@ proc choose*(
     LUT_RGBA_BY_TONE[look.ink].channels, LUT_RGBA_BY_TONE[Tone.AccentWash].channels, index,
     addr entries[0], cint(entries.len),
   )
+  let is_open = gui.isListOpen(id)
+  template nameSaid(at: int): cstring = (if names.len > 0: names[at] else: entries[at])
+    ## Name entry as ear hears it.
   Spoken.ComboBox.say(
-    x, y, width, look.heightBox, said, told, if value[0] == '\0': entries[index] else: value,
-    some((State.Expanded, gui.isListOpen(id))),
+    x, y, width, look.heightBox, said, told, nameSaid(index), some((State.Expanded, is_open))
   )
+  control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[index])
+  if not is_open:
+    # Say entry that shows, since reader takes value of shut list from it.
+    Spoken.Entry.say(
+      x, y, width, look.heightBox, nameSaid(index), turned = some((State.Selected, true))
+    )
+  elif isHeard():
+    for at in 0..<entries.len:
+      var box: array[4, cfloat]
+      let id_entry = gui.choiceLaid(cint(at), box)
+      if id_entry == 0: break
+      Spoken.Entry.say(
+        float(box[0]), float(box[1]), float(box[2]), float(box[3]), nameSaid(at),
+        turned = some((State.Selected, at == int(index))), id_entry = id_entry,
+      )
   if taken < 0 or taken == index: return
   index = taken
   true

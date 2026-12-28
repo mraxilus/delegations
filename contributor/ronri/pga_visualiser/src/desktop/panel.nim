@@ -44,7 +44,7 @@ import std/[math, options, sequtils, strformat]
 
 import pga
 import tallier
-import ./[controls, dialog, gui, sampler]
+import ./[controls, dialog, gui, sampler, speech]
 import ../pga_visualiser/[
   boundary, camera, exceedance, format, framing, help, history, interaction, look, mesh, message,
   orrery, picking, ramp, scene, selection, share, tessellate, timings, wording,
@@ -805,7 +805,7 @@ proc layoutRowButtons(
   result.x = x_first - GAP_ROW
   proc act(key, told: Wording; x: float; said: Wording; drop = 0.0): bool =
     ## Draw one button from `x`, and say what it does to which object.
-    let name = if gui.isHeard(): actSaid(LANGUAGE_WINDOW, said, $label) else: ""
+    let name = if isHeard(): actSaid(LANGUAGE_WINDOW, said, $label) else: ""
     Control.ActRow.act(
       key, x, top - 0.5 * drop, drop = drop, alpha = alpha, told = words(told),
       said = cstring(name),
@@ -1109,6 +1109,10 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     clear =
       if panel.search[0] == '\0': Press()
       else: press("##clear", x_clear, top, width_clear, height_field, is_stop = false)
+  if panel.search[0] != '\0':
+    Spoken.Button.say(
+      x_clear, top, width_clear, height_field, words(SayListClear), words(SayListClear)
+    )
   if clear.is_pressed:
     panel.search[0] = '\0'
     panel.is_search_focus_wanted = true  # Reader types next search at once.
@@ -1123,9 +1127,6 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
       words(NameListClear), LUT_RGBA_BY_TONE[if clear.is_over: Tone.Body else: look_clear.ink],
     )
     tip(x_clear, top, width_clear, height_field, words(SayListClear))
-    Spoken.Button.say(
-      x_clear, top, width_clear, height_field, words(SayListClear), words(SayListClear)
-    )
   panel.refreshShown(scene)
   if is_searching:
     Control.Shown.writeAt(
@@ -1251,6 +1252,13 @@ func offerOperationsOfArity*(
     result[0][result[2]] = cstring(notationSymbolic(operation))
     result[1][result[2]] = operation
     inc result[2]
+
+
+func namesSaid(
+  operations: array[COUNT_OPERATION, Operation], count: int
+): array[COUNT_OPERATION, cstring] =
+  ## Name operations offered as ear hears them, since symbols alone say nothing aloud.
+  for position in 0..<count: result[position] = words(operations[position].toWording)
 
 
 func positionLast(panel: Panel, arity: Arity): cint =
@@ -1384,15 +1392,14 @@ proc layoutApply(
   tip(x, y, width, heightTrack(), words(TipApplyArity))
   Spoken.Group.say(x, y, width, heightTrack(), words(NameApplyArity), words(TipApplyArity))
 
-  let (notations, operations, count_offered) = offerOperationsOfArity(panel.arity)
+  let
+    (notations, operations, count_offered) = offerOperationsOfArity(panel.arity)
+    names_said = operations.namesSaid(count_offered)
   y = writeName(NameApplyOperation, x, y + heightTrack() + GAP_FIELD)
   Control.Field.choose(
     NameApplyOperation.toId, x, y, width, panel.index_operation,
     notations.toOpenArray(0, count_offered - 1), words(NameApplyOperation),
-    told = words(TipApplyOperation),
-    value = words(
-      operations[clamp(int(panel.index_operation), 0, count_offered-1)].toWording
-    ),
+    told = words(TipApplyOperation), names = names_said.toOpenArray(0, count_offered - 1),
   )
   let
     operation = operations[clamp(int(panel.index_operation), 0, count_offered-1)]
@@ -2240,7 +2247,7 @@ proc layoutStages(panel: var Panel; flow: var Flow; now: float) =
     if stage.isHolding:
       let ink = panel.stages[stage].tints(milliseconds_frame).label
       var line: array[WIDTH_FIGURE, char]
-      let figure = if gui.isHeard(): panel.stages[stage].toFigure(line) else: ""
+      let figure = if isHeard(): panel.stages[stage].toFigure(line) else: ""
       discard flow.layoutFold(name, figure, panel.folds[stage], indent, now, ink)
     panel.boxes_name[stage] = toBox(
       flow.x + indent, flow.start - 2.0,
@@ -2385,7 +2392,7 @@ proc layoutPool(flow: var Flow, scene: Scene) =
     cint(OBJECTS_MAX),
   )
   tip(flow.x, top, flow.width, height, words(TipDiagnosticsPool))
-  let said = if gui.isHeard(): handlesSaid(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX) else: ""
+  let said = if isHeard(): handlesSaid(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX) else: ""
   Spoken.Image.say(flow.x, top, flow.width, height, cstring(said), words(TipDiagnosticsPool))
   flow.close(top + height)
 
@@ -2531,6 +2538,7 @@ proc layoutSelectionMenu*(
     is_editing = count == 1 and not is_picking
     key_hide = visibilityLabel(not panel.selection.isAllHidden(scene), NamePickHide, NamePickShow)
     (notations, operations, count_offered) = offerOperationsOfArity(panel.selection.impliedArity)
+    names_said = operations.namesSaid(count_offered)
   proc widthAct(key: Wording): float = Control.ActPick.widthAct(words(key))
     ## Measure one button.
   var width_picker = 0.0
@@ -2608,10 +2616,7 @@ proc layoutSelectionMenu*(
     Control.Field.choose(
       "##operation_menu", x, y_field, width_picker, panel.index_operation_menu,
       notations.toOpenArray(0, count_offered - 1), words(SayPickOperation),
-      told = words(TipPickOperation),
-      value = words(
-        operations[clamp(int(panel.index_operation_menu), 0, count_offered - 1)].toWording
-      ),
+      told = words(TipPickOperation), names = names_said.toOpenArray(0, count_offered - 1),
     )
     let x_reveal = x
     x += width_picker + GAP_PICK
@@ -2669,6 +2674,9 @@ proc layoutHelpTabs(
       look = LUT_LOOK_BY_CONTROL[kind]
       state = press(cstring(LUT_TITLE_BY_PATH[path]), x_tab, y_tab, width, height, look.radius)
       is_lit = (state.is_over or state.is_focused) and not is_open
+    Spoken.Tab.say(
+      x_tab, y_tab, width, height, name, turned = some((State.Selected, is_open))
+    )
     drawBox(
       x_tab, y_tab, width, height, look.radius, Tone.None,
       if is_lit: Tone.Border else: look.border,
@@ -2676,9 +2684,6 @@ proc layoutHelpTabs(
     kind.writeAt(
       x_tab + border() + look.pad_x, y_tab + border() + look.pad_y, name,
       LUT_RGBA_BY_TONE[if is_lit: Tone.Body else: look.ink],
-    )
-    Spoken.Tab.say(
-      x_tab, y_tab, width, height, name, turned = some((State.Selected, is_open))
     )
     if state.is_pressed: panel.path_help = path
   y_tab + height - y
@@ -2757,6 +2762,10 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       look = LUT_LOOK_BY_CONTROL[Control.HelpOpen]
       state = press("##help", x_open, y_open, SIDE_HELP, SIDE_HELP, look.radius)
       label = words(NameChipHelp)
+    Spoken.Button.say(
+      x_open, y_open, SIDE_HELP, SIDE_HELP, words(SayChipHelp),
+      turned = some((State.Expanded, panel.help.is_open)),
+    )
     panel.light_help.turn(state.is_over or state.is_focused, now)
     let
       share_light = panel.light_help.share(now)
@@ -2768,10 +2777,6 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     Control.HelpOpen.writeAt(
       x_open + 0.5 * (SIDE_HELP - Control.HelpOpen.widthLine(label)),
       y_open + look.insetLine(SIDE_HELP), label, ink,
-    )
-    Spoken.Button.say(
-      x_open, y_open, SIDE_HELP, SIDE_HELP, words(SayChipHelp),
-      turned = some((State.Expanded, panel.help.is_open)),
     )
     if state.is_pressed: panel.help.turn(not panel.help.is_open, now)
   gui.sheetEnd()
@@ -2815,6 +2820,9 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       height_close = look.heightLine + 2.0 * look.pad_y
       (x_close, y_close) = (x + width - border() - 8.0 - width_close, y + border() + 6.0)
       state = press("##help_close", x_close, y_close, width_close, height_close, look.radius)
+    Spoken.Button.say(
+      x_close, y_close, width_close, height_close, words(SayHelpClose), words(SayHelpClose)
+    )
     if state.is_over:
       drawBox(
         x_close, y_close, width_close, height_close, look.radius, Tone.SurfaceRaised, Tone.None
@@ -2824,9 +2832,6 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       LUT_RGBA_BY_TONE[if state.is_over: Tone.Body else: look.ink],
     )
     tip(x_close, y_close, width_close, height_close, words(SayHelpClose))
-    Spoken.Button.say(
-      x_close, y_close, width_close, height_close, words(SayHelpClose), words(SayHelpClose)
-    )
     if state.is_pressed: panel.help.turn(is_open = false, now)
 
   let y_tabs = y + border() + look.pad_y

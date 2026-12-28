@@ -195,6 +195,7 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   WINDOW_RESIZABLE* = 0x20'u64  ## Ask `createWindow` for window user may resize.
   WINDOW_HIDDEN* = 0x08'u64
     ## Ask `createWindow` for window never mapped, as headless render needs no view.
+  WINDOW_INPUT_FOCUS* = 0x200'u64  ## Tell from `getWindowFlags` that window holds keyboard.
   WINDOW_HIGH_PIXEL_DENSITY* = 0x2000'u64
     ## Ask `createWindow` for each pixel of screen, where system counts window in points.
   WINDOW_FULLSCREEN* = 0x01'u64  ## Tell from `getWindowFlags` that window covers its screen.
@@ -301,6 +302,24 @@ proc glSetSwapInterval*(interval: cint): bool
 proc touchDevice*(touch_id: uint64): cint
   {.importc: "(int)SDL_GetTouchDeviceType", header: HEADER, sideEffect.}
   ## Report which kind of surface device is, as ordinal of `TouchDevice`.
+
+proc showWindow*(window: Window): bool
+  {.discardable, header: HEADER, importc: "SDL_ShowWindow", sideEffect.}
+  ## Show window that was made hidden.
+
+when defined(windows):
+  proc getWindowProperties(window: Window): uint32
+    {.header: HEADER, importc: "SDL_GetWindowProperties", sideEffect.}
+    ## Name table of what SDL holds of window.
+
+  proc getPointerProperty(properties: uint32, name: cstring, missing: pointer): pointer
+    {.header: HEADER, importc: "SDL_GetPointerProperty", sideEffect.}
+    ## Read one reference of that table.
+
+  proc handleWindows*(window: Window): pointer =
+    ## Find window as Windows itself knows it.
+    getPointerProperty(getWindowProperties(window), "SDL.window.win32.hwnd", nil)
+
 
 proc windowId*(window: Window): uint32
   {.importc: "SDL_GetWindowID", header: HEADER, sideEffect.}
@@ -424,6 +443,7 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(WINDOW_OPENGL), "SDL_WINDOW_OPENGL"),
   (int(WINDOW_RESIZABLE), "SDL_WINDOW_RESIZABLE"),
   (int(WINDOW_HIDDEN), "SDL_WINDOW_HIDDEN"),
+  (int(WINDOW_INPUT_FOCUS), "SDL_WINDOW_INPUT_FOCUS"),
   (int(WINDOW_HIGH_PIXEL_DENSITY), "SDL_WINDOW_HIGH_PIXEL_DENSITY"),
   (int(WINDOW_FULLSCREEN), "SDL_WINDOW_FULLSCREEN"),
   (int(WINDOW_MAXIMIZED), "SDL_WINDOW_MAXIMIZED"),

@@ -572,6 +572,7 @@ float guiViewportHeight() { return ImGui::GetIO().DisplaySize.y; }
 //     for should not slide under chrome.
 static int layer_drawn = 0;
 void guiLayer(int layer) { layer_drawn = layer; }
+int guiLayerDrawn() { return layer_drawn; }
 
 static ImDrawList* listDrawn() {
   if (layer_drawn == 1) return ImGui::GetBackgroundDrawList();
@@ -621,8 +622,7 @@ static bool keepBox(const char* kind, float x, float y, float width, float heigh
   return true;
 }
 
-// Tell whether anything hears what controls say of themselves, which is this log alone.
-bool guiIsHeard() { return is_look_kept; }
+bool guiIsLookKept() { return is_look_kept; }
 
 // Keep what screen reader is told of control in this box, as browser tells it of page's.
 void guiSay(float x, float y, float width, float height, const char* role, const char* name,
@@ -1328,6 +1328,36 @@ static void addStop(ImGuiID id, float x, float y, float width, float height, boo
   if (!is_stop && g.NavId == id) g.NavCursorVisible = false;
 }
 
+// Name control laid out last, as tree for screen reader names it.
+ImGuiID guiIdLaid() { return stops.empty() ? 0 : stops.back().id; }
+
+int guiSheetLaid() { return sheet_laid; }
+
+// Name control that takes keys, or 0 where none does.
+ImGuiID guiIdFocused() {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  if (g.IO.WantTextInput && g.ActiveId != 0) return g.ActiveId;
+  return g.NavCursorVisible ? g.NavId : 0;
+}
+
+// Tell whether 3D view takes keys because person went there, and not because nothing else does.
+bool guiIsViewHeld() { return is_view_held; }
+
+// ---- Asks of screen reader ----
+
+// Hold what screen reader asks of one control, for as long as one frame.
+//   Order of kinds is that of `gui.Ask`.
+enum AskKind { ASK_NOTHING, ASK_PRESS, ASK_FOCUS, ASK_WRITE, ASK_RAISE, ASK_LOWER };
+static struct { ImGuiID id; int kind; char text[256]; } asked = {};
+
+void guiAsk(ImGuiID id, int kind, const char* text) {
+  asked.id = id;
+  asked.kind = kind;
+  std::snprintf(asked.text, sizeof(asked.text), "%s", text);
+}
+
+static bool isAsked(ImGuiID id, int kind) { return asked.kind == kind && asked.id == id; }
+
 // Scroll part that holds box, so all of box shows.
 //   Box out of view goes to middle, and one that edge cuts goes to that edge, as browsers do it.
 static void revealBox(ImGuiWindow* window, const ImRect& box) {
@@ -1339,6 +1369,25 @@ static void revealBox(ImGuiWindow* window, const ImRect& box) {
     : box.Max.y > shown.Max.y ? box.Max.y - shown.Max.y : 0.0f;
   if (moved != 0.0f)
     ImGui::SetScrollY(window, ImClamp(window->Scroll.y + moved, 0.0f, window->ScrollMax.y));
+}
+
+// Hand keyboard to control, and show it.
+static void landOn(const Stop& stop) {
+  ImGuiContext& g = *ImGui::GetCurrentContext();
+  ImGui::FocusWindow(stop.window);
+  ImGui::SetNavID(stop.id, ImGuiNavLayer_Main, 0,
+                  ImGui::WindowRectAbsToRel(stop.window, stop.box));
+  g.NavCursorVisible = true;
+  if (stop.is_typed) ImGui::ActivateItemByID(stop.id);
+  revealBox(stop.window, stop.box);
+}
+
+// Hand keyboard to 3D view, and ring it where keyboard itself brought it there.
+static void landOnView(bool is_ringed) {
+  ImGui::ClearActiveID();
+  is_view_held = true;
+  is_view_ringed = is_ringed;
+  ImGui::FocusWindow(nullptr);
 }
 
 // Move keyboard to next stop, or to one before, past 3D view, which stands before every sheet.
@@ -1355,19 +1404,13 @@ static void stepFocus(int way) {
     if (!stops[at].is_stop || (way > 0 ? place <= from : place >= from)) continue;
     if (found < 0 || (way > 0 ? place < placeOf(found) : place > placeOf(found))) found = at;
   }
-  ImGui::ClearActiveID();
-  is_view_held = is_view_ringed = found < 0;
   if (found < 0) {
-    ImGui::FocusWindow(nullptr);
+    landOnView(true);
     return;
   }
-  const Stop& stop = stops[found];
-  ImGui::FocusWindow(stop.window);
-  ImGui::SetNavID(stop.id, ImGuiNavLayer_Main, 0,
-                  ImGui::WindowRectAbsToRel(stop.window, stop.box));
-  g.NavCursorVisible = true;
-  if (stop.is_typed) ImGui::ActivateItemByID(stop.id);
-  revealBox(stop.window, stop.box);
+  ImGui::ClearActiveID();
+  is_view_held = is_view_ringed = false;
+  landOn(stops[found]);
 }
 
 // Scroll part that focused control stands in, by as much as browsers do for each key.
@@ -1426,6 +1469,16 @@ bool guiIsTouched() { return ImGui::GetIO().MouseSource == ImGuiMouseSource_Touc
 void guiFrameEnd() {
   if (key_sought != 0) scrollFocused(key_sought);
   key_sought = 0;
+  if (asked.kind == ASK_FOCUS) {
+    if (asked.id == 0) landOnView(true);
+    for (const Stop& stop : stops)
+      if (stop.id == asked.id && stop.is_stop) {
+        ImGui::ClearActiveID();
+        is_view_held = is_view_ringed = false;
+        landOn(stop);
+      }
+  }
+  asked.kind = ASK_NOTHING;
   for (; steps_sought != 0; steps_sought -= steps_sought > 0 ? 1 : -1)
     stepFocus(steps_sought > 0 ? 1 : -1);
   // Finger that tapped control is no pointer over it, and mouse still lies where it was.
@@ -1540,7 +1593,8 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
   addStop(ImGui::GetID(id), x, y, width, height, false, is_stop);
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   const bool is_pressed = ImGui::InvisibleButton(
-    id, ImVec2(ImMax(width, 1.0f), ImMax(height, 1.0f)), ImGuiButtonFlags_EnableNav);
+    id, ImVec2(ImMax(width, 1.0f), ImMax(height, 1.0f)), ImGuiButtonFlags_EnableNav) ||
+    isAsked(ImGui::GetItemID(), ASK_PRESS);
   const bool is_focused = ImGui::IsItemFocused() && g.NavCursorVisible;
   // Finger that tapped control leaves nothing over it, as on page (`hover: hover`).
   const bool is_over = ImGui::IsItemHovered() && (is_focused || !guiIsTouched());
@@ -1724,8 +1778,16 @@ bool guiFieldText(const char* id, float x, float y, float width, float height, i
   const ImVec4 faint = ImGui::GetStyle().Colors[ImGuiCol_TextDisabled];
   pushField(face, size, pad_x, pad_y);
   ImGui::SetCursorScreenPos(ImVec2(x, y));
-  const bool was_entered = noteCaret(ImGui::GetCurrentWindow()->GetID(id));
-  const bool is_changed = ImGui::InputTextEx(
+  const ImGuiID id_field = ImGui::GetCurrentWindow()->GetID(id);
+  const bool was_entered = noteCaret(id_field);
+  const bool is_written = isAsked(id_field, ASK_WRITE);
+  if (is_written) {
+    // Let go of field that holds text of its own, so it takes up what is written now.
+    if (ImGui::GetActiveID() == id_field) ImGui::ClearActiveID();
+    std::snprintf(buffer, capacity, "%s", asked.text);
+  }
+  // `|` lays field out where it was written too, which `||` would skip.
+  const bool is_changed = is_written | ImGui::InputTextEx(
     id, is_search ? hint : nullptr, buffer, capacity, ImVec2(width - room, height),
     is_search ? ImGuiInputTextFlags_EscapeClearsAll : 0);
   keepCaret(ImGui::GetItemID(), was_entered);
@@ -1784,6 +1846,18 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
                 number_typed == id ? number_text : shown);
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   addStop(id, x, y, width, height, true, true);
+  if (asked.id == id && asked.kind >= ASK_WRITE) {
+    // Take number that is written or stepped to as done, and shut field that was open.
+    char* end = nullptr;
+    const double written = std::strtod(asked.text, &end);
+    if (asked.kind == ASK_WRITE && end == asked.text) return 0;
+    *value = asked.kind == ASK_WRITE ? written : *value + (asked.kind == ASK_RAISE ? step : -step);
+    if (number_typed == id) {
+      number_typed = 0;
+      ImGui::ClearActiveID();
+    }
+    return 4;
+  }
   if (number_typed == id) {
     if (is_number_fresh) ImGui::SetKeyboardFocusHere();
     pushField(face, size, pad_x, pad_y);
@@ -1862,6 +1936,18 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
 
 const char* guiNumberShown() { return number_shown; }
 
+// Tell where marked text of field begins and ends, by byte; caret is at `until`.
+//   Field that nobody types into has its caret at end.
+void guiCaretLaid(int* from, int* until) {
+  const ImGuiID id = guiIdLaid();
+  const ImGuiInputTextState* state = ImGui::GetInputTextState(id);
+  *from = *until = -1;
+  if (state == nullptr || ImGui::GetActiveID() != id) return;
+  *until = state->GetCursorPos();
+  *from = !state->HasSelection() ? *until
+    : state->GetSelectionStart() == *until ? state->GetSelectionEnd() : state->GetSelectionStart();
+}
+
 // Move choice of shut list by key, as browsers do; report which it moves to.
 //   Letters pick next entry that begins with them, and those typed within one second join.
 static int stepChoice(int key, int index, const char* const items[], int count) {
@@ -1889,12 +1975,23 @@ static int stepChoice(int key, int index, const char* const items[], int count) 
 
 bool guiIsListOpen(const char* id) { return ImGui::IsPopupOpen(id); }
 
+// Hold entries of open list as it was laid out last, for what is said of each.
+struct Choice { ImGuiID id; ImRect box; };
+static ImVector<Choice> choices;
+ImGuiID guiChoiceLaid(int index, float* box) {
+  if (index >= choices.Size) return 0;
+  const ImRect& at = choices[index].box;
+  box[0] = at.Min.x, box[1] = at.Min.y, box[2] = at.GetWidth(), box[3] = at.GetHeight();
+  return choices[index].id;
+}
+
 // Open list of choices under box that caller drew; report which was taken, -1 for none.
 //   `is_wanted` opens it, as press of that box asks.
 int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int face_wanted,
               float size, const float* ink, const float* wash, int index,
               const char* const items[], int count) {
   const Face& face = faceOf(face_wanted);
+  choices.resize(0);
   if (is_wanted) ImGui::OpenPopup(id);
   if (!ImGui::IsPopupOpen(id)) {
     const ImGuiContext& g = *ImGui::GetCurrentContext();
@@ -1920,7 +2017,10 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
       const ImVec2 at = ImGui::GetCursorScreenPos();
       ImGui::PushID(item);
       const bool is_pressed = ImGui::InvisibleButton(
-        "##item", ImVec2(across, height_row), ImGuiButtonFlags_EnableNav);
+        "##item", ImVec2(across, height_row), ImGuiButtonFlags_EnableNav) ||
+        isAsked(ImGui::GetItemID(), ASK_PRESS);
+      choices.push_back(Choice{ImGui::GetItemID(),
+                               ImRect(at, ImVec2(at.x + across, at.y + height_row))});
       if (item == index && ImGui::IsWindowAppearing()) {
         ImGui::SetScrollHereY();
         ImGui::SetItemDefaultFocus();
