@@ -9,6 +9,7 @@
 ##     Browser says how many nodes it made, and how often it worked out styles and layout.
 ##   Each count must read same in each fresh browser, so these are held still:
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
+##         Browser holds its own time too, so each other clock stands still, as stamp of event;
 ##     - animations of styles, which browser would else move by its own clock;
 ##     - number that `Math.random` starts from, language, zone of time, and size of window;
 ##     - tiers of engine that optimise, which put one routine into another (VII.11);
@@ -41,20 +42,22 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   NAMES_STOP = ["tallierOpen", "tallierClose"]
     ## Name routines of `SCRIPT_CLOCK` that stop page before work and after it.
   MS_CLOSING = 10_000  ## Bound wait for answer of browser that ends.
+  MS_START = 1_700_000_000_000  ## Fix time that each clock of page tells first, since 1970.
   NAME_COPY = "nimCopy"  ## Name routine by which script of Nim copies value.
   TYPES_NEEDED = ["Script", "Stylesheet"]
     ## List types of file without which page is not one that ships; image or data can fail there too.
   TYPES_ENDLESS = ["EventSource", "Media", "Ping"]  ## List types of file whose end nobody awaits.
   SCRIPT_CLOCK = """
 (() => {
-  let now = 0, number = 0, depth = 0, frames = new Map();
-  const start = 1.7e12, timers = new Map(), collect = globalThis.gc, Real = Date;
+  let now = 0, number = 0, depth = 0, nested = 0, frames = new Map(), drawing = new Map();
+  const start = """ & $MS_START & """, timers = new Map(), collect = globalThis.gc, Real = Date;
   const settle = scheduler.postTask.bind(scheduler, () => {}, { priority: "background" });
-  const wait = (work, ms, every, given) => {
-    timers.set(++number, { work, at: now + ms, every, given });
+  const span = (ms) => Math.max(0, Number(ms) || 0);
+  const due = (ms, level) => now + (level > 5 ? Math.max(4, ms) : ms);
+  const wait = (work, ms, is_repeated, given) => {
+    timers.set(++number, { work, ms, is_repeated, given, at: due(ms, nested), level: nested + 1 });
     return number;
   };
-  const span = (ms) => Math.max(0, Number(ms) || 0);
   const forget = (which) => { timers.delete(which); };
   const Held = function (...given) {
     if (new.target === undefined) return new Real(start + now).toString();
@@ -62,18 +65,19 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   };
   Object.setPrototypeOf(Held, Real);
   Held.prototype = Real.prototype;
+  Held.prototype.constructor = Held;
   Held.now = () => start + now;
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
   Object.assign(globalThis, {
-    setTimeout: (work, ms, ...given) => wait(work, span(ms), 0, given),
-    setInterval: (work, ms, ...given) => wait(work, span(ms), Math.max(1, span(ms)), given),
+    setTimeout: (work, ms, ...given) => wait(work, span(ms), false, given),
+    setInterval: (work, ms, ...given) => wait(work, span(ms), true, given),
     clearTimeout: forget,
     clearInterval: forget,
     requestIdleCallback: (work) =>
-      wait(work, 0, 0, [{ didTimeout: false, timeRemaining: () => 50 }]),
+      wait(work, 0, false, [{ didTimeout: false, timeRemaining: () => 50 }]),
     cancelIdleCallback: forget,
     requestAnimationFrame: (work) => { frames.set(++number, work); return number; },
-    cancelAnimationFrame: (which) => { frames.delete(which); },
+    cancelAnimationFrame: (which) => { frames.delete(which); drawing.delete(which); },
     Date: Held,
     tallierSettle: settle,
     tallierOpen() {
@@ -94,19 +98,27 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
         if (next === null) break;
         const [which, timer] = next;
         now = Math.max(now, timer.at);
-        if (timer.every > 0) timer.at = now + timer.every; else timers.delete(which);
-        timer.work(...timer.given);
+        nested = timer.level;
+        if (!timer.is_repeated) timers.delete(which);
+        else { timer.at = due(timer.ms, nested); timer.level += 1; }
+        try {
+          if (typeof timer.work === "function") timer.work.apply(globalThis, timer.given);
+          else (0, eval)(timer.work);
+        } finally { nested = 0; }
       }
       now = end;
-      const asked = frames;
-      frames = new Map();
-      for (const work of asked.values()) work(now);
+      [drawing, frames] = [frames, new Map()];
+      for (const work of drawing.values()) work(now);
     },
   });
   Performance.prototype.now = () => now;
+  Object.defineProperty(Performance.prototype, "timeOrigin", { get: () => start });
+  Object.defineProperty(Event.prototype, "timeStamp", { get: () => now });
 })();
 """
     ## Hold script that runs before any other of page: clock that stands still, and both stops.
+    ##   Timer that timer asked for, more than five deep, waits four milliseconds at least.
+    ##     Each browser does so, and time would else stand while such timers ask for each other.
     ##   Page is laid out right before each count and right after its work.
     ##     So call pays for each layout that it causes, one that it leaves to browser among them.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
@@ -363,6 +375,11 @@ proc openPage(client: var Client, host: Host): RunPage =
     if event{"method"}.getStr == "Page.loadEventFired": break
     client.note(event, result)
   client.settle(result)
+  discard client.ask(
+    "Emulation.setVirtualTimePolicy",
+    %*{
+      "policy": "pause", "initialVirtualTime": MS_START div 1_000}
+  )
 
 
 
@@ -481,4 +498,5 @@ proc runInPage*(script: string, host: Host): RunPage =
 
   # Let page go on until each error of its last work came, as that of promise; files are no matter.
   client.requests.clear
+  discard client.ask("Emulation.setVirtualTimePolicy", %*{"policy": "advance"})
   client.settle(result)
