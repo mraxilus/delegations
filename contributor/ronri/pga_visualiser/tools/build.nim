@@ -402,8 +402,11 @@ proc accesskit() =
   ## Lay out what window links of AccessKit, from zip of its release, unless it stands already.
   ##   Zip goes once it is unpacked, since it holds each system that library serves.
   ##   Mark is written last, so unpacking that stopped halfway leaves none, and is redone.
-  let path_mark = BUILD_ACCESSKIT / "digest.txt"
-  if fileExists(path_mark) and readFile(path_mark) == DIGEST_ACCESSKIT:
+  ##     It names each file taken too, so list that grows is taken anew.
+  let
+    path_mark = BUILD_ACCESSKIT / "taken.txt"
+    mark = DIGEST_ACCESSKIT & "\n" & FILES_ACCESSKIT.mapIt(it[0]).join("\n") & "\n"
+  if fileExists(path_mark) and readFile(path_mark) == mark:
     echo "Kept AccessKit ", VERSION_ACCESSKIT, ", already unpacked"
     return
   let
@@ -421,7 +424,7 @@ proc accesskit() =
     )
   removeDir BUILD_ACCESSKIT / name
   removeFile path_zip
-  writeFile(path_mark, DIGEST_ACCESSKIT)
+  writeFile(path_mark, mark)
   echo "Unpacked AccessKit ", VERSION_ACCESSKIT, " into ", BUILD_ACCESSKIT
 
 
