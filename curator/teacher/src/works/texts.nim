@@ -21,7 +21,8 @@ const  #  Fix texts, their words, and what list shows.
   SLOTS_TEXT = 3  ## Count slots of list for each live text, live ones first.
   ROWS_MAX* = 8  ## Bound texts found that program shows.
   TEXTS_CHOSEN* = 100  ## Count texts for each one that person chose, which list marks.
-  STEP_CHOSEN = 97  ## Count texts from one chosen text to next, so each word has some.
+  STEP_CHOSEN = 97
+    ## Count texts from one chosen text to next, so each first word has some from 2,000 texts on.
   LETTERS_MAX = 64  ## Bound letters of one text.
   COLOURS = ["Amber", "Ash", "Brass", "Cobalt", "Coral", "Flax", "Indigo", "Jade", "Linen",
       "Madder", "Ochre", "Plum", "Rose", "Rust", "Sable", "Teal", "Umber", "Violet", "Water",
@@ -32,6 +33,10 @@ const  #  Fix texts, their words, and what list shows.
     ## Hold second word of text.
 
 type  #  Define search and its parts.
+  CountTexts* = range[TEXTS_CHOSEN .. 99_999 div SLOTS_TEXT]
+    ## Define counts of live texts, from first that leaves one text to choose.
+    ##   Last one keeps number of last slot at five digits, as each text shows it.
+
   Texts* = object  ## Define state of search.
     slots: seq[string]
     bound*: int  ## Mark live extent of texts, where every lean walk stops.
@@ -198,10 +203,9 @@ func draw*(work: var Texts, queries: openArray[string], form: Form) =
   work.drawStaged(queries, form, untimed)
 
 
-func initTexts*(live: range[TEXTS_CHOSEN..33_333] = TEXTS_LIVE): Texts =
+func initTexts*(live: CountTexts = TEXTS_LIVE): Texts =
   ## Make so many live texts, some of them chosen, before first frame.
   ##   Chosen ones grow with texts, so walk over them for each text grows as square of count.
-  ##   Bound of 33,333 keeps number of last slot at five digits, as each text shows it.
   let slots = SLOTS_TEXT * live
   result.bound = live
   result.are_chosen = newSeq[bool](slots)

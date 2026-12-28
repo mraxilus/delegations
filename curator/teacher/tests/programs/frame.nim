@@ -1,6 +1,8 @@
 ## Draw one frame of each work, in form that build names, for inspection to count.
 ##   Inspection runs program once and to its end, so form is define, and each form is one build.
 ##   Each routine names its module, so one program holds every work, and reader tells them apart.
+##   `../test_works_inspected.nim` works out steps of same frame, so its time and query stand there
+##       too.
 
 {.experimental: "strictFuncs".}
 
