@@ -239,8 +239,8 @@ func isGone[S, A](dialogue: var Dialogue[S, A], medium: Medium): bool =
   dialogue.last = some(Ran[A](act: act, given: given, by_act: by_act, by_go: medium))
   if outcome.thing.isSome: dialogue.aimAt(outcome.thing.get, none(Medium))
 
-  # Leave lasting act open, so that person steps value on.
-  if act.needs.is_lasting:
+  # Leave lasting act open, so that person steps value on; words are whole, so they end it.
+  if act.needs.is_lasting and act.needs.slots[^1].kind != Kind.Text:
     dialogue.act = some(act)
     dialogue.by_act = by_act
     dialogue.restarted
@@ -466,14 +466,23 @@ func stepChoice[S, A](dialogue: var Dialogue[S, A], direction: Direction) =
 
 func stepThing[S, A](dialogue: var Dialogue[S, A], direction: Direction, medium: Medium) =
   ## Go to next thing in order of reading, also to one that lies under another.
+  ##   Lasting act goes on from value that stands now, and takes next one at once.
+  mixin current, needs
   let names = dialogue.offered
   if names.len == 0:
     dialogue.answer(Message.NothingHere)
     return
   let
-    at = if dialogue.near.isSome: names.find(dialogue.near.get) else: -1
+    is_lasting = dialogue.act.isSome and dialogue.act.get.needs.is_lasting
+    now =
+      if is_lasting: dialogue.state.current(dialogue.act.get, @[]).get.thing
+      else: dialogue.near.get("")
+    at = names.find(now)
     by = if direction in {Direction.Right, Direction.Down}: 1 else: -1
     goal = if at < 0: 0 else: (at + by + names.len) mod names.len
+  if is_lasting:
+    dialogue.give(initThing(names[goal]), medium)
+    return
   dialogue.aimAt(names[goal], some(medium))
   if dialogue.act.isNone: dialogue.given = @[]
 

@@ -37,7 +37,8 @@ type  #  Define parts, and what act needs.
   Needs* = object  ## Define all that act needs, and how it ends.
     slots*: seq[Slot]  ## Hold each part, in order of text.
     is_making*: bool = false  ## Tell whether act makes thing, which file names before its parts.
-    is_lasting*: bool = false  ## Tell whether act waits for its next value once it ran.
+    is_lasting*: bool = false
+      ## Tell whether act waits for its next value once it ran; act that ends in words never does.
 
   Outcome*[S] = object  ## Define state after act, or why act did nothing.
     state*: S

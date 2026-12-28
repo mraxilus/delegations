@@ -191,6 +191,16 @@ suite "Internal: Lines of settings":
     check dialogue.state.values[Setting.Label] == "Mi tavla do"
 
 
+  test "words end their setting, and line of other setting is no words":
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.say("label", Medium.Voice)
+    dialogue.say("light 35", Medium.Voice)
+    check dialogue.state.values[Setting.Light] == "35"
+    check dialogue.state.values[Setting.Label] == "desk"
+    for line in ["label", "light and dark"]: dialogue.say(line, Medium.Voice)
+    check dialogue.state.values[Setting.Label] == "light and dark" and dialogue.act.isNone
+
+
   test "value that several settings take waits for one of them, and runs there":
     for (line, value) in [("off", "off"), ("hide", "off"), ("jarco", "on")]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())

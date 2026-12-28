@@ -572,7 +572,7 @@ func isWritten[S, A](
 
 func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
   ## Take line that person typed or spoke.
-  mixin phrases, sought
+  mixin needs, phrases, sought
   let text = line.strip
   if text.len == 0: return
   dialogue.told = none(Words)
@@ -602,7 +602,11 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
   if is_order:
     dialogue.ordered(scan.items[0].order, medium)
     return
-  if dialogue.isWanting({Kind.Text}):
+  let
+    others = scan.items.filterIt(it.sign != Sign.Order)
+    is_other = dialogue.act.isSome and dialogue.act.get.needs.is_lasting and
+        scan.unknown.len == 0 and dialogue.state.toAct(others).isSome
+  if dialogue.isWanting({Kind.Text}) and not is_other:
     dialogue.give(initText(text.strip(chars = {'"'} + Whitespace)), medium)
     return
   if dialogue.isWritten(text, tokens, known, medium): return

@@ -46,7 +46,7 @@ func changed(text: string, lamp: Lamp): string =
 
 
 suite "Internal: Settings":
-  test "steps and takes alone reach every value of every setting from every other":
+  test "steps alone reach every value of every setting from every other":
     for setting in Setting:
       if setting == Setting.Label: continue  # Board of letters is tested with notes of desk.
       let values = setting.valuesAll
@@ -55,12 +55,10 @@ suite "Internal: Settings":
           var dialogue = initDialogue[Lamp, Setting](initLamp((setting, start)))
           dialogue.begin(setting, Medium.Keys)
           let by = if values.find(goal) > values.find(start): Direction.Right else: Direction.Left
-          for _ in 0..values.len:
-            if setting.described.kind == Kind.Amount:
-              if dialogue.state.values[setting] != goal: dialogue.step(by, Medium.Keys)
-            elif dialogue.near != some(goal): dialogue.step(Direction.Right, Medium.Keys)
-          if setting.described.kind == Kind.Thing: dialogue.take(Medium.Keys)
+          for _ in 1..abs(values.find(goal) - values.find(start)):
+            dialogue.step(by, Medium.Keys)
           check dialogue.state.values[setting] == goal
+          check dialogue.told.isNone and dialogue.act == some(setting)
 
 
   test "value outside its limits is refused, and says which it takes":
