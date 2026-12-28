@@ -4,7 +4,7 @@ targets: "c js"
 cmd: "nim $target --hints:off -d:testing $options $file"
 matrix: "-d:release -d:teacher.modulus=5 -d:works.side=64 -d:works.points=400"
 """
-## Verify that poster is same picture as frame, finer, and same however many parts draw it.
+## Verify that poster is picture of moment that frame shows, finer, however many parts draw it.
 ##   Page draws it as script and terminal as compiled program, so suite runs as both.
 ##   Reference of each law walks cells in order that no part uses, and writes map apart.
 
@@ -67,7 +67,7 @@ suite "Posters":
       if scene.work != Work.Attractor: continue
       let
         whole = scene.counted
-        drift = scene.angle.toDrift
+        drift = STUDIO_SUITE.attractor.angle.toDrift  # Moment that frame shows.
       var expected = newSeq[int32](CELLS_POSTER)
       for i in countdown(POINTS_LIVE - 1, 0):
         var (x, y) = (initPoint(i).x, initPoint(i).y)
@@ -78,6 +78,7 @@ suite "Posters":
           )
           if round > ROUNDS_SETTLE: inc expected[Point(x: x, y: y).cell(SIDE_POSTER)]
       check whole == expected
+      check STUDIO_SUITE.attractor.sheet.palette == scene.palette
       check whole.foldl(a + int(b), 0) == POINTS_LIVE * ROUNDS_LIT
 
 
@@ -103,12 +104,13 @@ suite "Posters":
     check abs(light - mean) < SHARE_LEVEL * mean
 
 
-  test "poster of Julia set counts turns of each cell, and stays same under half turn":
+  test "poster of Julia set colours each cell by its turns, and stays same under half turn":
     for scene in scenes():
       if scene.work != Work.Julia: continue
       let
         whole = scene.counted
-        drift = scene.angle.toConstant
+        pixels = scene.draw
+        drift = STUDIO_SUITE.julia.angle.toConstant  # Moment that frame shows.
         c = complex(drift.real, drift.imaginary)
       for cell in countdown(CELLS_POSTER - 1, 0):
         var
@@ -120,6 +122,7 @@ suite "Posters":
           z = z * z + c
           inc turns
         check whole[cell] == turns
+        check pixels[cell] == STUDIO_SUITE.julia.sheet.palette[LEVELS_TURN*turns]
         check whole[cell] == whole[^(cell+1)]
 
 

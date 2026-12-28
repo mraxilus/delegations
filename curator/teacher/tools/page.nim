@@ -84,6 +84,7 @@ const  #  Fix paths, tokens and names of page build and drive.
     (mode: "poster", is_false: false, width: 1280, height: 900),
     (mode: "poster_host", is_false: false, width: 1280, height: 900),
     (mode: "poster_none", is_false: false, width: 1280, height: 900),
+    (mode: "poster_refused", is_false: false, width: 1280, height: 900),
     (mode: "words", is_false: false, width: 360, height: 780),
     (mode: "words", is_false: false, width: 780, height: 360),
     (mode: "words", is_false: false, width: 1180, height: 820),

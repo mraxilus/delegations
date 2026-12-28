@@ -853,7 +853,7 @@ proc runSuite(mode: string) =
     checkContrast()
     ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
-  of "poster", "poster_host", "poster_none": discard checkPoster(mode); return
+  of "poster", "poster_host", "poster_none", "poster_refused": discard checkPoster(mode); return
   of "measure":
     measure()
     return  # Run ends once its last figure came.
