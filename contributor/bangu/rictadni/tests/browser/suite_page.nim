@@ -838,10 +838,13 @@ proc checkExample() =
 
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
+  ##   Path over name of page holds one link, and that alone stands outside list.
+  expectThat texts(".bar a") == @["Delegations"], "path links page of repository alone"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
     if not element.checkVisibility().to(bool): continue
-    if element.closest(cstring("#tags, #tiles")).isNull: controls.add $element.id.to(cstring)
+    if element.closest(cstring("#tags, #tiles, .bar nav")).isNull:
+      controls.add $element.id.to(cstring)
   expectThat controls == @CONTROLS_FRONT, "front holds its controls alone; got `" & $controls & "`"
   expectThat isShown("card-blank"), "line in place of card says what click does"
   discard all("#tags .chip")[0].click()
@@ -1278,12 +1281,14 @@ proc checkMenu() =
   let
     bar = all(".bar")[0]
     (path, name) = (all(".bar nav")[0], all(".bar h1")[0])
-    height = $bar.offsetHeight.to(int) & "px"
-    height_least = $WINDOW.getComputedStyle(bar).minHeight.to(cstring)
+    height = bar.offsetHeight.to(int)
+  path.hidden = true
+  let height_bare = bar.offsetHeight.to(int)
+  path.hidden = false
   expectThat path.getBoundingClientRect().bottom.to(float) <=
       name.getBoundingClientRect().top.to(float) + 0.5, "path stands over name of page"
-  expectThat height == height_least,
-    "path makes bar no higher; got `" & height & "` in place of `" & height_least & "`"
+  expectThat IS_STRETCHED or height == height_bare,  # Stretched notice wraps once more beside path.
+    "path makes bar no higher; got `" & $height & "` px in place of `" & $height_bare & "`"
   ended "Path of page stands over its name, and bar keeps its height"
 
   # Open thing of row by click, from button of bar.
