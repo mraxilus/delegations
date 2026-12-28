@@ -241,8 +241,8 @@ stack would leave with their lock held, so the next thread would wait for good.
   moment, and does not live in the child. Before, 12 of 600 children waited for good. The module
   gives its handler as it loads, since a handler of the program can copy, and runs in its turn.
   Cost: each program that imports tallier runs that handler in each child.
-- Verified by `test_counters.nim`, under four builds: each of the nine routines counts and works in a
-  `finally` while an exception flies. The exception then arrives.
+- Verified by `test_counters.nim`, under four builds: each of the nine routines counts and works in
+  a `finally` while an exception flies. The exception then arrives.
 - Verified by `test_targets.nim`: three threads make 12,288 copies so, from 4,096 stacks, and the
   trace names each one. The table of stacks grows while an exception flies. The program also asks
   for refused blocks, and calls as deep as Nim lets it. Each of 600 children copies twice and ends.
