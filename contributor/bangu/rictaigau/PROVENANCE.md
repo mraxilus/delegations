@@ -865,8 +865,8 @@ ni'o **pa nu fukpi cu cusku le danfu be le samtci to `clipboardWritten` .e `V.14
       Verified by `browser/suite_editor.nim`.
   .i no da pu cipra ti ne'i la'o gy. Safari .gy.
 
-ni'o **le nu jarco le glico valsi be lo cnino valsi po'o cu xruti ro glico valsi le pu tcini be vo'a to
-    `onlyNewFlipped` .e `V.14` toi** Verified by `browser/suite_editor.nim`.
+ni'o **le nu jarco le glico valsi be lo cnino valsi po'o cu xruti ro glico valsi le pu tcini be vo'a
+    to `onlyNewFlipped` .e `V.14` toi** Verified by `browser/suite_editor.nim`.
   .i le prenu poi cenba le nu jarco ze'a la'e di'u cu jitro le jalge
       Verified by `browser/suite_editor.nim`.
 
