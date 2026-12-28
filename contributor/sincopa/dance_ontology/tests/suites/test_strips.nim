@@ -37,7 +37,12 @@ suite "Internal: Strips":
         strip.add packet
         told += packet.count
       let newest = column(MICROS_AWAKE + (told - 1) * MICROS_READING)
-      var turns: array[COLUMNS, float32]
+      var
+        turns: array[COLUMNS, float32]
+        levels: array[COLUMNS, uint8]
+      for number in 0 ..< told div (RATE div RATE_LEVEL) - 10:  # Last ones wait in band still.
+        let back = newest - column(MICROS_AWAKE + number * 1_000_000 div RATE_LEVEL)
+        if back < COLUMNS: levels[back] = max(levels[back], level(band, number))
       for number in 0..<told:
         let back = newest - column(MICROS_AWAKE + number * MICROS_READING)
         if back < COLUMNS:
@@ -45,6 +50,7 @@ suite "Internal: Strips":
       var seen = 0
       for back in 0..<COLUMNS:
         check strip[back].turn == turns[back]
+        if back > 10: check strip[back].level == levels[back]
         if strip[back].level > 0: inc seen
       check seen > COLUMNS - 10
 

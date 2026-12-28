@@ -98,6 +98,9 @@ suite "Internal: Packets":
     check @[0x22'u8, 0x03, 0x02, 0x02, 0x02].unpack.isNone  # Gyroscope alone.
     check @[0x0D'u8, 1, 2].unpack.isNone  # Number of four bytes that ends early.
     check @[0x38'u8, 1].unpack.isNone  # Levels as number.
+    check @[0x22'u8, 6, 2, 2, 2, 2, 2, 2, 0x2A, 3, 2, 2, 2].unpack.isNone  # Two turns to one pull.
+    check (@[0x3A'u8, 99] & newSeq[byte](99)).unpack.isNone  # More levels than packet holds.
+    for wire in [1'u8, 5]: check @[0x78'u8 or wire, 1, 2, 3].unpack.isNone  # Later field, cut.
 
 
   test "field that later board adds is stepped over":

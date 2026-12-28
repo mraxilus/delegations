@@ -6,7 +6,7 @@ import std/[random, unittest]
 
 import protobuf_serialization except Recording
 
-import ../../capture/recordings
+import ../../capture/[pieces, recordings]
 from ../../capture/recordings_schema as schema import nil
 
 
@@ -104,6 +104,12 @@ suite "Internal: Recordings":
       for i, arrival in got.arrivals: check arrival == recording.arrivals[i]
 
 
-  test "packet of band that nobody told of is refused":
-    let file = LINE_FORMAT & Band().toPiece & Arrival(band: 1, at: NOW).toPiece
-    check file.bytes.readRecording.fault == Fault.Wrong
+  test "what no page writes is refused":
+    for piece in [
+      Arrival(band: 1, at: NOW).toPiece,  # Band that nobody told of.
+      Band(name: "\xFF\xFE").toPiece,  # Name that is no text.
+      @[0x0A'u8, 3, 0x10, 0xFA, 0x01].toPiece,  # Limb 250.
+      @[0x0A'u8, 9, 0x10].toPiece,  # Band that ends early.
+    ]:
+      let (got, fault) = (LINE_FORMAT & Band().toPiece & piece).bytes.readRecording
+      check fault == Fault.Wrong and got.bands.len == 1
