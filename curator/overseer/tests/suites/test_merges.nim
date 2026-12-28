@@ -442,7 +442,7 @@ suite "Lines of merges":
     let lines = linesTrials(
       "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#8"), trial("#9")]
     )
-    check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in lines
+    check "#7 at 012345678 merges. #9 holds it, so merge of #9 alone lands both." in lines
     check lines[^3 .. ^1] == @[
       "Held on origin/main: #7 by #9",
       "Order tested on origin/main: #7, #8, #9",
@@ -464,13 +464,13 @@ suite "Lines of merges":
     )
     check chain.join("\n").ordersIn[0].held ==
       @[(part: 7, whole: 8), (part: 7, whole: 9), (part: 8, whole: 9)]
-    check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in chain
+    check "#7 at 012345678 merges. #9 holds it, so merge of #9 alone lands both." in chain
 
     # Holder that conflicts lands nothing, so no line names it as one that does.
     let conflicting = linesTrials(
       "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#9", @[@["a.txt"]])]
     )
-    check "#7 at 01234567 merges." in conflicting
+    check "#7 at 012345678 merges." in conflicting
     check conflicting.join("\n").ordersIn[0].held.len == 0
 
 
