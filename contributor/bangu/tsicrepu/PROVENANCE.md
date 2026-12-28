@@ -288,9 +288,10 @@ from the end of a syllable, in the time of the audio alone:
   for no sound.
 - **What live speech loses, it marks.** The letters that it writes are as right as before, within
   one percent. So it holds to the rule of recording only what is clear.
-- **A syllable comes 0.9 s after it ends, as the middle one.** That is 0.81 s of audio, and 0.08 s
-  that the model takes for a window on 2 threads of the machine of this delegate. In the time of
-  the audio alone, nine in ten come within 1.03 s, and the latest one after 1.51 s.
+- **The slowest syllable comes 1.37 s after it ends, and the middle one 0.81 s**, in the time of the
+  audio alone. Nine in ten come within 1.03 s. The model adds 0.08 s for a window, on 2 threads of
+  the machine of this delegate. The verb `drive` holds these three delays exactly, at each pace
+  (Page), so a change that delays a syllable fails there.
 - **The stress no longer waits for the next vowel** (Stress). With loudness, a syllable came one
   vowel later, 1.01 s after its end as the middle one.
 - The pauses suffer little. Of the written periods, 22 of 33 gave a pause, and so did 1 of 497
@@ -306,6 +307,11 @@ Rejected, each on the same recordings, with ZIPA:
   One window gave 73.8%, with 0.48 s after it.
 - **Each phrase whole, once its pause comes.** It gave 78.5% at best, and nothing appears before the
   speaker pauses.
+
+**Speech can stop and go on, and what follows stands behind it.** `pause` ends a speech, and the
+next one keeps its place in the text and in time. Else it is heard as new, since it can come from
+another room or another microphone. `finish` ends the last one, and the listener is then as new.
+`suites/test_listening.nim` holds that each speech gives the leaves that it gives alone, only later.
 
 **The levels of quiet and voice come from the last 10 s.** A recording takes them from all of it.
 The same share of sounds came out right either way. After a change of room or microphone, the
@@ -716,18 +722,47 @@ package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
 
 **The page asks the model at one of two paces.** It times a window of silence first. A machine that
 takes more than 0.3 s for it gets a window each 0.96 s, in place of 0.48 s. The table counts the 717
-sounds of Figures, and the delays are of 2026-12-26:
+sounds of Figures, and the delays are of 2026-12-28:
 
-| Pace | Right | Marked | Wrong | Middle delay | Nine in ten within |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 0.81 s | 1.03 s |
-| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.05 s | 1.43 s |
+| Pace | Right | Marked | Wrong | Slowest delay | Nine in ten within | Middle delay |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 1.37 s | 1.03 s | 0.81 s |
+| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.65 s | 1.43 s | 1.06 s |
 
-- So the slower pace costs 0.24 s of delay, and no sound. The delay is in the time of the audio
-  alone, as in Live speech. The verb `drive` holds the counts of both paces.
-- The browser also adds the time of the model. There, half of the syllables of one phrase came
-  within 1.4 s and 1.6 s of their end, in two runs at the pace `Steady`.
+- So the slower pace costs 0.25 s of delay for the middle syllable, and no sound. The delay is in
+  the time of the audio alone, as in Live speech. The verb `drive` holds the counts and the delays
+  of both paces.
+- The browser also adds the time of the model. One phrase ran there at the pace `Steady`, on
+  2026-12-28. Its slowest syllable came 1.8 s after its end, and half of them within 1.5 s.
+- The suite has a budget of 4 s for that slowest one. Time on a clock moves with the load of the
+  machine, so the budget shows only a page that falls behind.
+- **The window of silence can read too slow.** On the runner of 2026-12-28, the page chose `Steady`,
+  and each later window took about 0.16 s. The likely cause is that Chromium compiles the library
+  better only while it runs. Nobody tested that.
 - A machine that cannot keep up falls behind, and the panel of times says so.
+- **The panel tells the slowest syllable first**, since a person notices that one. It counts only
+  speech that the page could hear at once. What came while the model opened, or while the page heard
+  a recording, waited by no fault of the listener.
+
+**Each button does what its name says, and nothing more** (#1973). `Clear` empties the page, and
+the microphone goes on if it was on. `Listen` and `Open a recording` drop nothing, so what follows
+stands behind the text of the page, on a line of its own. The browser suite holds each of these.
+
+- The cost is that speech after a long recording waits until the page heard that recording. `Clear`
+  drops the recording, so the person need not wait.
+- Recordings stand in the order that the person opened them, also where the browser decodes a later
+  one sooner. The microphone waits for them too.
+- One listener hears one thing at a time, so opening a recording ends live speech. The recording
+  would else wait for a speech with no end.
+- The audio of each speech stays in memory until `Clear`, at 11 MB for each minute of a microphone.
+- Rejected: `Clear` also stops the microphone, and the other two empty the page first. Each button
+  then does an act that it does not name, and a text goes with no way back.
+- Rejected: a way back for each text that `Listen` drops. The person then has to know that a text is
+  gone, and the page holds two states of it.
+- Rejected: the name `Listen anew`. It says what happens, and still leaves no way to go on after a
+  stop.
+- `Escape` closes the card first and then the panel of times, or the panel first where the key is in
+  it. The page of `rictadni` does the same.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
 model fails, and where the browser breaks the tap or ends the device. It gives no sound to the
@@ -736,6 +771,11 @@ worker before the worker stands, so the first words wait for the model and are n
 **A screen reader hears what the page does, and not each syllable.** The status changes only where
 its words do. The syllables are in no live region, since the voice of the reader would come back
 through the microphone. The cost is that such a person reads the syllables once the speech ends.
+
+**Whole numbers on the page have 32 bits, and those of a compiled program have 64.** So a product of
+milliseconds and samples a second is too large there after 45 s at 48,000, and raises an error. The
+suites of the page run in both forms. The suite of the excerpt draws syllables up to 10,000 s into
+speech.
 
 **The card plays a syllable with a quarter of a second of sound on each side, where the audio holds
 it.** The bare syllable sounds cut, as a person who used the page on 2026-12-25 found. The time that
@@ -781,7 +821,10 @@ to 16 of 18 came right.
 - The suite plays each syllable of one phrase at half its level. It holds the sound against the same
   part of the recording, with its length, its loudness and its ends.
 - Nobody listened to the sound of the card since then.
-- Each run of it so far chose the pace `Steady`, so no run in a browser holds `Quick`.
+- The suite sets the clock of the worker, so the phrases run at each pace, whatever the machine is.
+  At `Quick`, 77 of the 87 sounds came right, and none wrong. The microphone runs at the pace that
+  the page chose itself.
+- One mode clears the page while the microphone hears, then stops and goes on.
 
 ## Tests
 
@@ -794,6 +837,16 @@ share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against
 `drive` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
 recording whole and live, and counts what became of each sound that was said. It refuses an archive
 of other bytes, since the counts speak of these alone.
+
+**`tests/probes.nim` does once what a person waits for, and `koch check-costs` counts its work.**
+Three of the nine probes are of the listener, four of the page, and two of the judge. The largest
+one is a window of live speech. A count takes about 1 min on the machine of this delegate.
+
+- **The model is in none of them**, though it takes most of the time. Its library picks its code by
+  the processor, so a count of it moves with the machine. What the project itself decides is how
+  often the model runs and how late a syllable comes. The verb `drive` holds the delays exactly.
+- The page runs the same routines, compiled to JavaScript, and nothing counts those. `tallier` gets
+  a guard of pages (#1698), which cannot follow live speech yet.
 
 **`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
 way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of
@@ -1065,7 +1118,8 @@ cut them out before anything else reads the recording.
   last word of a file goes wrong, going back costs less than that word does. So a path that could
   end anywhere went back, said nothing more, and left an empty run.
 - **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
-  clearest frame, and how much each extra sound inside it weighs.
+  clearest frame, and how much each extra sound inside it weighs. Each repeat holds how much better
+  the words are that stay. So `judge` says where the words that it cut were as good.
 - **A later saying wins, unless an earlier one is better by 2 for each later one.** The speaker had
   a reason to go back. The 2 is a guess. This choice weighs no stress, so a saying with the wrong
   stress can win, and the judge then names it (Slips).

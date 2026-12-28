@@ -241,8 +241,12 @@ read its time, its stress and the likely reasons. `Play it` gives its sound, wit
 second on each side where the audio holds it. `Copy text` and `Copy NIF` give the syllables to the
 other projects.
 
+`Stop` ends your speech, and `Listen` goes on behind it, on a line of its own. So does each
+recording that you open. `Clear` alone removes text, and the microphone stays on if it was on.
+
 `Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
-also shows how late the syllables come.
+also shows how late the slowest syllable and the middle one came. `Escape` closes the open card, and
+then this panel.
 
 The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
 and then needs no network. Build it, then serve its folder:
