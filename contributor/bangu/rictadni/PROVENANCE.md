@@ -1070,8 +1070,8 @@ same machine, 2026-12-25.
 over text that it cannot read, so each write looks at the text there first. A text that the page
 read or wrote last needs no second read.
 
-These are the times of one tag typed, in ms, from its key to the frame that shows it. The page of `f60cc3f3` took turns with a build of it that reads the index
-before each write:
+These are the times of one tag typed, in ms, from its key to the frame that shows it. The page of
+`f60cc3f3` took turns with a build of it that reads the index before each write:
 
 | Things | Page | Slowest | Median |
 | ---: | --- | ---: | ---: |
