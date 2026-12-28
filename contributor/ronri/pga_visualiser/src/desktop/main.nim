@@ -504,9 +504,12 @@ type  #  Define options of command line, and state of each scripted drive.
   FieldsDrive = object  ## Define what `--drive-fields` reads, for its verdict.
     is_run: bool  ## Tell whether it handed fields their values.
     degrees_wide, degrees_narrow: float  ## Measure field of view after 200, and after 1.
-    distance_zero, distance_below: float  ## Measure distance after 0, and after -5.
+    distance_zero, distance_below, distance_past: float
+      ## Measure distance after 0, after -5, and after one past far limit.
     radii: array[3, float]  ## Measure staged size after each of `RADII_FIELDS_DRIVEN`.
     radius_saved: Option[float]  ## Measure size that save left on object, after 0 was typed.
+    count_motor_held: int  ## Count huge numbers in motor's grid that left camera standing.
+    count_object_held: int  ## Count huge numbers in object's grid that save left in range.
 
   HoverDrive = object  ## Define what `--drive-hover` reads between frames, for its verdict.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
@@ -2665,8 +2668,10 @@ proc driveBulk(
   else: discard
 
 
-const RADII_FIELDS_DRIVEN = [0.0, -5.0, 1.0e12]
-  ## Fix sizes that `--drive-fields` types into edit form, all past what form takes.
+const  #  Fix what `--drive-fields` types.
+  RADII_FIELDS_DRIVEN = [0.0, -5.0, 1.0e12]  ## Give sizes past what edit form takes.
+  NUMBERS_FIELDS_DRIVEN = [1.0e300, Inf]
+    ## Give coefficients past what scene holds; Dear ImGui reads second from `1e999`.
 
 proc driveFields(
   drive: var FieldsDrive; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int;
@@ -2674,7 +2679,9 @@ proc driveFields(
 ) =
   ## Feed view section's field of view and distance values past their bounds, then size field
   ##   of edit form, for `--drive-fields`.
-  ##   Through panel's own `commitFieldOfView` and `commitDistance`, as fields call them.
+  ##   Then each of `NUMBERS_FIELDS_DRIVEN` into each coefficient of motor and of object.
+  ##   Through panel's own `commitFieldOfView`, `commitDistance` and `commitMotor`, as fields
+  ##   call them.
   ##     Headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
   ##   Entry left empty never reaches either, since Dear ImGui keeps value field held.
   ##   Size is written into session, as Dear ImGui writes typed one, and read frame later.
@@ -2708,6 +2715,24 @@ proc driveFields(
   drive.distance_zero = camera.distance
   panel.commitDistance(camera, -5.0)
   drive.distance_below = camera.distance
+  panel.commitDistance(camera, 1.0e12)
+  drive.distance_past = camera.distance
+  for number in NUMBERS_FIELDS_DRIVEN:
+    for b in Basis:
+      camera = camera_before
+      panel.commitMotor(camera, b, number)
+      discard camera.moveOriginView
+      let turned = max(abs(norm(camera.frame.forward) - 1.0), abs(norm(camera.frame.axis_up) - 1.0))
+      if turned < 1.0e-9: inc drive.count_motor_held
+      let (handle, session) = (panel.session.get.handle.get, panel.session)
+      panel.session.get.coefficients[b] = number
+      panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
+      let geometry = scene.geometryAt(handle)
+      if geometry.classify.isNone or
+          geometry.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST:
+        inc drive.count_object_held
+      discard panel.stepHistory(scene, camera, HISTORY_DESKTOP, is_undo = true)
+      panel.session = session
   camera = camera_before
   drive.is_run = true
 
@@ -4633,10 +4658,24 @@ proc verdictDriven(
       &"0 reads {zero:.6e}, -5 reads {below:.6e}, near limit {DISTANCE_LIMIT_NEAR:.6e}",
     )
     report(
+      "and a typed distance past the far limit lands there, as on the page",
+      fields_drive.is_run and
+          abs(fields_drive.distance_past / DISTANCE_LIMIT_FAR - 1.0) <= 1.0e-9,
+      &"1e12 reads {fields_drive.distance_past:.6e}, far limit {DISTANCE_LIMIT_FAR:.6e}",
+    )
+    report(
       "a typed size is held inside what an object takes, and saves, as on the page",
       fields_drive.radii == [RADIUS_OBJECT_LEAST, RADIUS_OBJECT_LEAST, RADIUS_OBJECT_MOST] and
           fields_drive.radius_saved == some(RADIUS_OBJECT_LEAST),
       &"{RADII_FIELDS_DRIVEN} read {fields_drive.radii}, and 0 saves {fields_drive.radius_saved}",
+    )
+    const count_numbers_driven = len(NUMBERS_FIELDS_DRIVEN) * (ord(Basis.high) + 1)
+    report(
+      "a huge number in any coefficient leaves the camera standing and the object in range",
+      fields_drive.count_motor_held == count_numbers_driven and
+          fields_drive.count_object_held == count_numbers_driven,
+      &"camera at {fields_drive.count_motor_held} and object at " &
+        &"{fields_drive.count_object_held} of {count_numbers_driven} numbers typed",
     )
   if options.is_hover_driven:
     # Check hover follows ease under still pointer, and drops for whole of held key's move.
