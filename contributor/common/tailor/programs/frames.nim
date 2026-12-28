@@ -34,7 +34,9 @@ type  #  Define grid, and what page does with voice.
     invite*: Words  ## Say what person can say, as page starts to listen.
 
 
-const  #  Fix kept names and pauses.
+const  #  Fix kept names, pauses and travel.
+  #   Each pause and travel below was chosen by hand on this page, and no person was measured.
+  #   `PIXELS_STEP` is 44, smallest target that finger hits well by guide of Apple (recalled).
   KEY_LANGUAGE = cstring("tailor-language")
   PAUSE_REST* = 1000  ## Bound time that eyes rest on choice before it acts, in milliseconds.
   PAUSE_SCAN* = 1100  ## Bound time that one button waits on each choice, in milliseconds.

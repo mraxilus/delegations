@@ -113,7 +113,9 @@ const  #  List words that every program shares.
     ("stop", Order.Leave), ("take", Order.Take), ("take it", Order.Take), ("undo", Order.Undo),
     ("xruti", Order.Undo), ("yes", Order.Take),
   ]
-  LETTERS_NEAR = 5  ## Bound shortest word that near miss can stand for.
+  LETTERS_NEAR = 5
+    ## Bound shortest word that near miss can stand for; shorter ones differ by one letter from
+    ##     many others, as "size" and "side".
 
 
 

@@ -32,6 +32,7 @@ type  #  Define views of page, and motions of pointer.
 
 
 const  #  Fix keys, pauses and drawings.
+  #   Each pause and travel below was chosen by hand on this page, and no person was measured.
   KEY_FILE = cstring("tailor-desk-file")
   FILE_SAVED = cstring("desk.nif.txt")
     ## Name file that page saves; host refuses `.nif`.

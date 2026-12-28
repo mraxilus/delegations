@@ -21,7 +21,7 @@ const  #  Name pages, tokens and paths.
   SUFFIX_FALSE = "_false"  ## Close name of page whose words are dressed, which drive alone reads.
   DIRECTORY_SHELLS = "pages"
   DIRECTORY_BUILT = "build" / "page"
-  PATH_KOCH = ".." / ".." / "koch.nim"  ## Locate koch, which serves store.
+  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Locate koch, which serves store.
   TOKEN_STYLE = "@STYLE@"
   TOKEN_SCRIPT = "@SCRIPT@"
   TOKEN_EMBED = "@EMBED:"  ## Open token of font face, i.e. `@EMBED:<file>@`.

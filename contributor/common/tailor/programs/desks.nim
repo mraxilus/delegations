@@ -55,6 +55,8 @@ type  #  Define desk, and acts on it.
 
 
 const  #  Bound things, and name what no note takes as name.
+  #   Bounds were chosen by hand: largest thing leaves room for others, and stroke of 400 places
+  #       keeps line of file under 3,000 letters.
   ROOT* = "desk"  ## Open list of file.
   SIZE_MOST* = 5  ## Bound size of thing.
   SIZE_NEW* = 2  ## Hold size of new thing.

@@ -100,10 +100,12 @@ type  #  Define media, signals and dialogue.
 const  #  Hold board of letters, and bounds.
   LETTERS* = "abcdefghijklmnopqrstuvwxyz,. '"
     ## List letters of board; `'` is letter of lojban, and fills its last row with two choices.
-  COLUMNS* = 8  ## Count letters in row of board.
+  COLUMNS* = 8  ## Count letters in row of board, so that four rows hold all 32 choices.
   LISTED_MOST* = 9  ## Bound amounts that stand as choices, each by its number.
-  UNDO_MOST* = 200  ## Bound acts that person can take back.
-  LETTERS_MOST* = 60  ## Bound words of one part.
+  UNDO_MOST* = 200
+    ## Bound acts that person can take back; each holds whole state, so bound keeps memory small.
+    ##   Chosen by hand, and nobody measured how far back people go.
+  LETTERS_MOST* = 60  ## Bound words of one part, so that they fit card and row (chosen by hand).
 
 
 func initDialogue*[S, A](state: S): Dialogue[S, A] =

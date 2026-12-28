@@ -33,7 +33,7 @@ type  #  Define act as text gives it.
 
 const  #  Name nodes that are no act of program.
   NODE_KEY = "key"  ## Open node that binds key.
-  EDITION = 1  ## Hold number of form that this module writes.
+  EDITION = 1  ## Hold number of form that this module writes; it rises once older reader fails.
 
 
 func toText*[A](key: Key[A]): string =
