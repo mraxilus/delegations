@@ -215,13 +215,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (12, 1, 3), (0, 0, 99)]
     ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
   HEIGHT_HEAD = 44.0  ## le ni clani be le linji poi gapru le se ciska
-  PLACES_LINE = [("caret at end of page", WIDTH_BESIDE, 1.0, NaN),
-      ("caret at end of page on phone", WIDTH_PHONE, 1.0, NaN),
-      ("first word under caret that header hides", WIDTH_BESIDE, 0.5, GAP_EDGE),
-      ("first word over caret that foot cuts", WIDTH_BESIDE, 0.5, HEIGHT_FRAME - 2.0 * GAP_EDGE)]
+  PLACES_LINE = [("caret at end of page", WIDTH_BESIDE, 1.0, NaN, true),
+      ("caret at end of page on phone", WIDTH_PHONE, 1.0, NaN, true),
+      ("first word at end of page without caret", WIDTH_BESIDE, 1.0, NaN, false),
+      ("first word under caret that header hides", WIDTH_BESIDE, 0.5, GAP_EDGE, true),
+      ("first word over caret that foot cuts", WIDTH_BESIDE, 0.5, HEIGHT_FRAME - 2.0 * GAP_EDGE,
+      true)]
     ## le linji poi bilga lo nu stali .e le ni ganra be le korbi .e le stuzi pe le papri .e le gapru
-    ##     be le linji pe le korbi
-    ##   .i va'o lo nu le romoi cu du `NaN` kei le linji pe le korbi cu se viska
+    ##     be le linji pe le korbi .e lo du'u le korbi cu zvati le se ciska
+    ##   .i va'o lo nu le vomoi cu du `NaN` kei le linji pe le korbi cu se viska
   OPTIONS_LINE = [(Action.Bars, ""), (Action.Glosses, ""), (Action.Classes, ""),
       (Action.Meaning, ""), (Action.Labels, ""), (Action.Structure, ""), (Action.Lines, ""),
       (Action.Bars, "#show-bars"), (Action.Glosses, "#show-english"),
@@ -1693,6 +1695,10 @@ proc headAmissFramed(frame: JsObject): cstring {.importjs: "(function(f) { " &
   ## le srera be le linji poi gapru le se ciska
   ##   .i ro sinxa .e ro namcu cu mulno gi'e gapru no drata
   ##   .i le notci cu dizlo le linji
+proc caretFreedFramed(frame: JsObject) {.importjs: "(function(f) { " &
+    "f.contentWindow.getSelection().removeAllRanges(); " &
+    "f.contentDocument.activeElement.blur(); })(#)".}
+  ## vimcu le korbi le se ciska ta'i lo nu samcu'a lo bartu be ri
 proc wordClearFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
     "var d = f.contentDocument, x = d.querySelector('.side').offsetLeft; " &
     "return Array.from(d.querySelectorAll('.editor .w')).find(function(n) { " &
@@ -7435,7 +7441,7 @@ proc runSuite() {.async.} =
   # le linji cu stali ji'a va'o lo nu ri zvati le fanmo be le papri
   #   .i pa linji poi le gapru be le papri .a le dizlo be ri cu mipri ke'a na se jgari
   #   .i ca le gunka be le nu cuxna le papri cu pixra ro pagbu poi se viska .e no pagbu poi darno
-  for (name, width, along, top) in PLACES_LINE:
+  for (name, width, along, top, is_careted) in PLACES_LINE:
     frame.style.width = cstring(width)
     page.getElementById("editor").keyed("Escape", "Escape", false, false)
     # ro ju'agri poi simxu lo ka frica cu ponse lo namcu poi na mulno
@@ -7449,8 +7455,12 @@ proc runSuite() {.async.} =
       await frame.settledFramed
       frame.scrolledFramed(int(along * page.scrollingElement.scrollHeight.to(float)))
     await frame.stilled
-    frame.wordShownFramed.caretedFramed
-    let top_caret = frame.caretLineFramed
+    if is_careted: frame.wordShownFramed.caretedFramed else: frame.caretFreedFramed
+    let
+      is_caret = is_careted and top.isNaN
+      top_caret = frame.caretLineFramed
+      high_first = frame.wordHighFramed
+      top_first = frame.wordHighTop(high_first)
     for action in [Action.Bars, Action.Meaning, Action.Structure]:
       for is_on in [true, false]:
         # pa nu cuxna cu ka'e jarco le korbi za'u re'u
@@ -7467,8 +7477,8 @@ proc runSuite() {.async.} =
           expectThat abs(frame.caretLineFramed - top) <= 1.0, "caret stands where test puts it; " &
               "got `" & $frame.caretLineFramed & "` for `" & $top & "`"
         let
-          high = frame.wordHighFramed
-          top_was = if top.isNaN: top_caret else: frame.wordHighTop(high)
+          high = if is_careted: frame.wordHighFramed else: high_first
+          top_was = if is_caret: top_caret elif is_careted: frame.wordHighTop(high) else: top_first
         page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
         let parts = frame.partsAmissFramed
         expectThat action == Action.Structure or parts == @[0, 0], $action & " draws each part " &
@@ -7480,9 +7490,22 @@ proc runSuite() {.async.} =
         await frame.stilled
         await frame.settledFramed
         await frame.stilled
-        let top_now = if top.isNaN: frame.caretLineFramed else: frame.wordHighTop(high)
+        let top_now = if is_caret: frame.caretLineFramed else: frame.wordHighTop(high)
         expectThat abs(top_now - top_was) <= 1.0, $action & " keeps line of " & name & "; got `" &
             $top_now & "` for `" & $top_was & "`"
+
+  # le prenu cu muvdu le papri le fanmo ca lo nu cuxna
+  #   .i le samtci na pu cusku lo du'u le romoi girzu cu jibni
+  for action in [Action.Bars, Action.Meaning]:
+    for is_on in [true, false]:
+      frame.scrolledFramed(0)
+      await frame.stilled
+      await frame.settledFramed
+      frame.scrolledFramed(page.scrollingElement.scrollHeight.to(int))
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      let parts = frame.partsAmissFramed
+      expectThat parts[0] == 0, $action & " draws each part in view in task of jump to end; got `" &
+          $parts & "`"
 
   page.documentElement.style.overflowAnchor = cstring"none"
 
