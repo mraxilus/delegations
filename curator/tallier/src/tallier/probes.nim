@@ -56,8 +56,10 @@ proc splitStopped(routine: NimNode): NimNode {.compileTime, used.} =  # By `apar
     inner = copyNimTree(routine)
     call = newCall(name)
   for definition in routine.params[1..^1]:
-    for index in 0 ..< definition.len - 2: call.add ident(definition[index].basename.strVal)
-  inner.name = name
+    for index in 0 ..< definition.len - 2:
+      let given = definition[index]  # Holds name, name in backticks, or either one with pragma.
+      call.add(if given.kind == nnkPragmaExpr: copyNimTree(given[0]) else: copyNimTree(given))
+  inner[0] = name  # In place of name with its export marker, which no inner routine may have.
   inner[2] = newEmptyNode()  # Outer routine holds each parameter of type for both.
   inner.pragma = newEmptyNode()
   let work = inner.body
