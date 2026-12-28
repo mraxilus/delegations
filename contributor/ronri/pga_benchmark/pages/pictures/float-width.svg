@@ -1,0 +1,12 @@
+<!-- Four numbers of 64 bits, over same four of 32 bits. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<rect x="32" y="46" width="58" height="44" rx="10" fill="#fff0dd"/>
+<rect x="98" y="46" width="58" height="44" rx="10" fill="#fff0dd"/>
+<rect x="164" y="46" width="58" height="44" rx="10" fill="#fff0dd"/>
+<rect x="230" y="46" width="58" height="44" rx="10" fill="#fff0dd"/>
+<rect x="32" y="110" width="25" height="44" rx="8" fill="#632300"/>
+<rect x="65" y="110" width="25" height="44" rx="8" fill="#632300"/>
+<rect x="98" y="110" width="25" height="44" rx="8" fill="#632300"/>
+<rect x="131" y="110" width="25" height="44" rx="8" fill="#632300"/>
+</svg>
