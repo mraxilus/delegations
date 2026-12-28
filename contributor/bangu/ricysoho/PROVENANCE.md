@@ -4790,7 +4790,7 @@ ni'o **ne'i le jufra poi cenba le valsi poi cenba po'o cu se pixra** to `#1931` 
   .i ki'u bo `HTML` pe pa valsi cu zmadu le velski be ri lo ka clani
   .i no valsi cu ponse le stuna'u be vo'a ne'i `HTML`
   .i ki'u bo pa cnino valsi cu galfi le stuna'u be ro bavla'i valsi
-  .i lo cmene be pa linji .e lo ni pa linji cu sraji cu se ciska va'o po'o lo nu ri cenba
+  .i lo ni pa linji cu sraji cu se ciska va'o po'o lo nu ri cenba
   .i jdima fa lo nu le papri cu ralte le velski be ro jufra poi se pixra
   .i jdima ji'a fa lo nu pa cenba poi lidne le pamoi valsi be pa jufra cu rinka lo nu ro valsi be ri
       cu se pixra za'u re'u
@@ -4806,16 +4806,41 @@ ni'o **le papri cu ralte le klesi be ro valsi poi pu se pixra** to `WordsRead` t
 
 ni'o **pa valsi poi se lidne pa kunti po'o cu ponse pa rajypau po'o** to `toHtmlWords` toi
     Verified by `suites/test_tree.nim`.
-  .i ro linji poi ranji fi le bavla'i valsi cu ganra le kunti ji'a
-      Verified by `browser/suite_tree.nim`.
-  .i pa ni gapru poi no linji cu zvati ke'a cu ponse no dacti Verified by `suites/test_tree.nim`.
   .i ki'u bo pa cnino valsi cu muvdu ro bavla'i valsi pe pa clani nu sitna
-  .i ca la'e di'u le samtci pe lo papri cu skari ji'a ro kunti dacti za'u re'u
+  .i ca la'e di'u le samtci pe lo papri cu skari ro dacti za'u re'u
   .i se to'e cuxna fa lo nu pa kunti cu ponse le sevzi rajypau
-  .i se to'e cuxna ji'a fa `isolation` pe ro valsi
-  .i ki'u bo ca la'e di'u pa linji pe le bavla'i valsi cu gapru le cmene be le pu linji
-      Verified by `browser/suite_tree.nim`.
   .i jdima fa lo nu pa valsi poi se lidne lo drata selci'a cu ponse lo drata tarmi
+
+ni'o **ro linji poi cnita ro valsi pe pa jufra cu du pa pixra be fi `SVG`** to `toHtmlLayer` toi
+    Verified by `suites/test_tree.nim`.
+  .i le papri cu merli ro valsi gi'e ba bo pixra ro linji Verified by `browser/suite_tree.nim`.
+  .i ro linji poi mintu le klesi .e le javni cu du pa dacti gi'e ponse pa cmene
+      Verified by `suites/test_tree.nim`.
+  .i se ki'u bo le samtci cu jarco le cmene ca lo nu le prenu cu farna pa linji
+  .i pa linji cu cfari ba le cmene be vo'a
+  .i se ki'u bo no linji cu gapru pa cmene Verified by `browser/suite_tree.nim`.
+  .i se to'e cuxna fa lo nu ro valsi cu ponse pa dacti pe ro linji poi cnita ke'a
+  .i ki'u bo ca ro lerfu le samtci pe lo papri cu stuzi gi'e skari ro bavla'i dacti
+  .i se to'e cuxna fa lo nu ro linji cu ponse le sevzi dacti
+  .i ki'u bo so'i linji cu mintu le klesi .e le javni
+  .i se ki'u bo le mintu cmene cu banzu ro ri
+  .i ro la'e di'u cu zmadu le ca tarmi lo ka nitcu lo temci to `#2074` toi
+  .i se to'e cuxna fa lo nu pa valsi cu du ci dacti po'o
+  .i ki'u bo la'e di'u na jdika le temci
+  .i jdima fa lo nu le papri cu pixra ro linji za'u re'u ca ro nu pa valsi cu muvdu
+      Verified by `browser/suite_tree.nim`.
+  .i jdima ji'a fa lo nu lo samtci poi tcidu bacru cu cusku no cmene be lo linji
+  .i ki'u bo le pixra cu ponse `aria-hidden`
+  .i ku'i le tarmi po'u `Form.Boxes` cu jarco ro ri ta'i lo selci'a
+
+ni'o **ca lo nu prina kei le tricu cu ralte le ni vo'a cu ganra ne'i le canko** to `fitted` toi
+    Verified by `browser/suite_tree.nim`.
+  .i ki'u bo pa pelji cu ganra lo drata klani gi'e rinka lo nu ro linji be le selci'a cu porpi lo
+      drata stuzi
+  .i ca lo nu prina kei le papri ka'e pixra no da za'u re'u
+  .i `Chromium` cu cmalu gasnu pa papri poi ganra zmadu le pelji
+  .i la'e di'u cu se catlu ne'i ci pelji de'i `2026-12-28`
+  .i jdima fa lo nu lo selci'a pe pa ganra canko cu cmalu ne'i le pelji
 
 ni'o **pa cmalu cenba cu rinka lo nu pa pagbu be le se tcidu cu se pixra pa roi po'o** to
     `isEditedBy` toi Verified by `browser/suite_tree.nim`.
