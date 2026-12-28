@@ -4854,6 +4854,10 @@ the hand.
   where it parts from the fit before. The law above holds that with one way in five wrong. A film
   that errs one way more often than that could still lead the first round astray, and no law tries
   it.
+- **The pull says how far the way of the sensor bends,** once its lean and its heading are known.
+  Two laws verify it:
+  - "sensor feels how far way of its limb bends, and nobody tells it place or speed";
+  - "bend that sensor felt comes out alike, though third of readings were lost".
 - **A limb that hangs upright all the time leaves the heading open.** The fit then gives none.
   Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
   saw nothing".
@@ -5170,6 +5174,11 @@ nearer to its place".
 - **A sensor puts the tip of its limb off the base, by the length of that limb.** That turns a
   forearm round that the guess has backward. Verified by the law "sensor turns round forearm that
   guess has backward along sight".
+- **A sensor says how its limb jolts, and the guess has no say in that.** The pull that a sensor
+  feels, less weight, is how speed changes. Added up twice over a tenth of a second, it says how far
+  the way of the hand bends (`bend` in `capture/attitudes.nim`). So a moment that the camera saw
+  well holds the moments beside it, where the hand was hidden or misread. Verified by the law "hand
+  keeps to way that sensor on it felt, where guess wanders and no camera sees".
 - **Joined hands stand a palm apart, and never at one place.** The marks of two joined hands stand
   12 cm apart. On two measured couples, the middle half of the holds had them 8 to 14 cm apart. In
   CoMPAS3D it was 14 to 19 cm. Verified by the law "hands that are joined come to palm apart, off
@@ -5214,6 +5223,28 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | One camera | 155 mm | 145 mm | 78 mm |
 | One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
 | Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
+
+**The pull that a band feels brings its hand an eighth to a fifth nearer.** A probe outside the
+tree took 600 windows of measured couples, with one moving camera and the network of whole bodies.
+The bands are made up. They lean 1.5 degrees off about each level axis, and 5 about the upright.
+Each figure is how far a hand is off in the middle of a window. Measured 2026-12-28.
+
+| Bands, and what they say | Lead, joined | Lead, free | Follow, joined | Follow, free |
+| --- | ---: | ---: | ---: | ---: |
+| None | 70 mm | 125 mm | 70 mm | 146 mm |
+| Wrists of the lead: ways alone | 56 mm | 86 mm | 68 mm | 147 mm |
+| Wrists of the lead: ways and pull | 48 mm | 71 mm | 67 mm | 146 mm |
+| Wrists of both: ways alone | 56 mm | 87 mm | 55 mm | 99 mm |
+| Wrists of both: ways and pull | 48 mm | 71 mm | 47 mm | 80 mm |
+| Wrists and upper arms of both: ways alone | 48 mm | 67 mm | 47 mm | 74 mm |
+| Wrists and upper arms of both: ways and pull | 42 mm | 56 mm | 42 mm | 60 mm |
+
+- **It holds for worse bands too.** With 5 degrees of lean and 20 about the upright, wrists of both
+  still come 1 cm nearer. A band that is held to 2 mm of its word brings them further off then.
+- **The bend itself comes out 2.8 mm off at the median,** and under 7.5 mm nine times in ten. It is
+  58 mm long at the median. A probe took 48 forearms through dances of CoMPAS3D, with noise, drift,
+  and a scale that is off by a hundredth.
+- Unresolved: a real band. One that slides on its strap jolts where the arm does not.
 
 **Balance keeps a pose that a dancer can stand in, and moves no joint nearer to the truth.** The
 Architect asked for it on 2026-12-28, since a body that leans out of balance would fall. The table
@@ -5278,10 +5309,16 @@ was measured 2026-12-27 over both films, and that pose is a guide too.
 
 So a page draws a hand that nothing backs as a guess, and never as something that was seen.
 
-One window of 21 moments takes 25 to 26 ms on the machine of a delegate, in a release build. It
-holds two cameras, four pairs of hands and 128 pairs of limbs. The balance of two dancers takes 1 ms
-of that (measured 2026-12-28 over 1,080 windows). So a live dance can settle its last two seconds
-again for each moment, at ten moments a second.
+One window of 21 moments takes 74 ms at most, and 19 ms on average. That is a release build on the
+machine of a delegate, measured 2026-12-28 over 1,080 windows. Each window holds two cameras, four
+pairs of hands and 128 pairs of limbs. So a live dance can settle its last two seconds again for
+each moment, at ten moments a second.
+
+**Each step of the solver is first divided by what each part weighs along all moments** (`brace`).
+Without that, the same windows took 96 ms at most and 26 on average, and one with four bands that
+feel took 60 on average. The places differ by 0.6 mm on average. One in a hundred differs by over
+1 cm, since a guess can have two rests near it. Verified by the law "eased pull is step that takes
+pull away, where parts hang on nothing but themselves".
 
 - Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
   within 1 mm over 540 windows, at up to four times the time.
