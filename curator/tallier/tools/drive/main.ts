@@ -355,13 +355,16 @@ async function driveMarkup(page: Page): Promise<void> {
 async function driveCallers(page: Page): Promise<void> {
   const [elements, sizes, layouts, total, untold] = await page.evaluate(() => {
     stopTally();
+    const box = document.body.appendChild(document.createElement('input'));
     startTraced();
     function makeByScript(): void { document.createElement('i'); }
-    const act = actWith(() => { buildNamed(); makeByScript(); });
+    function focusByScript(): void { box.focus(); }
+    const act = actWith(() => { buildNamed(); makeByScript(); focusByScript(); });
     stopTally();
     const found = [callersOf('Elements') ?? [], callersOf('SizesRead') ?? [],
       callersOf('TimeLayoutForced') ?? []] as const;
     const untold = callersOf('Time');
+    box.remove();
     startTally();
     return [...found, act.whole.Elements, untold] as const;
   });
@@ -373,7 +376,8 @@ async function driveCallers(page: Page): Promise<void> {
       total === 3 && elements[0]?.routines[1]?.name === 'buildNamed',
     `${nearest(elements)}, of ${total}`);
   report('read of size names its routine, and time names nobody',
-    nearest(sizes) === '1 buildInner of page' && untold === null, nearest(sizes));
+    nearest(sizes) === '1 buildInner of page, 1 focusByScript of script' && untold === null,
+    nearest(sizes));
   report('layout forced names routines that read sizes', nearest(layouts) === nearest(sizes),
     nearest(layouts));
   report('callers of elements and of sizes tell no bytes',
@@ -463,34 +467,60 @@ async function driveSizes(page: Page): Promise<void> {
     found.every(({ changed }) => changed.TimeLayoutForced! <= changed.Time!), 'each call');
 }
 
-/** Focus element whose handler holds thread, and one that has focus already. */
+/** Move focus by each call that can, where handler holds thread, and to element that has it. */
 async function driveFocus(page: Page): Promise<void> {
-  const [moved, again, after, ms_held] = await page.evaluate((rows) => {
+  const [moves, again, after] = await page.evaluate((rows) => {
     const [host, stage] = [document.createElement('div'), document.createElement('div')];
-    host.innerHTML = '<button>a</button>';
+    host.innerHTML = '<button>a</button><input value="abc"><textarea>abc</textarea>' +
+      '<svg width="9" height="9"><rect width="5" height="5" tabindex="0"></rect></svg>' +
+      '<p contenteditable>some text</p><div></div>';
     document.body.append(host, stage);
-    const button = host.firstElementChild as HTMLButtonElement;
+    const find = <E extends Element>(name: string): E => host.querySelector<E>(name)!;
+    const [selection, range] = [getSelection()!, document.createRange()];
+    const [text, shadow] = [find('p').firstChild!, find('div').attachShadow({ mode: 'open' })];
+    shadow.innerHTML = '<button>b</button>';
+    range.selectNodeContents(find('p'));
     let ms_held = 0;
-    button.addEventListener('focus', () => {
+    host.addEventListener('focusin', () => {
       const from = performance.now();
       while (performance.now() - from < 20);
       ms_held = performance.now() - from;
-      void button.offsetWidth;  // Handler of page reads size of its own, which counts too.
+      void host.offsetWidth;  // Handler of page reads size of its own, which counts too.
     });
     const change = (): void => { stage.innerHTML = '<table><tr><td>a</table>'.repeat(rows); };
+    const calls: Array<[string, () => void]> = [
+      ['focus', () => { find<HTMLElement>('button').focus(); }],
+      ['select of input', () => { find<HTMLInputElement>('input').select(); }],
+      ['select of text area', () => { find<HTMLTextAreaElement>('textarea').select(); }],
+      ['focus of shape', () => { find<SVGElement>('rect').focus(); }],
+      ['collapse', () => { selection.collapse(text, 1); }],
+      ['setBaseAndExtent', () => { selection.setBaseAndExtent(text, 0, text, 3); }],
+      ['selectAllChildren', () => { selection.selectAllChildren(find('p')); }],
+      ['addRange', () => { selection.addRange(range); }],
+    ];
+    const moves = calls.map(([name, call]) => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      selection.removeAllRanges();
+      ms_held = 0;
+      change();
+      return { name, figures: actWith(call).whole, ms_held };
+    });
+    // Root of element knows whether it has focus, and document names host of shadow alone.
+    const inner = shadow.querySelector('button')!;
+    inner.focus();
     change();
-    const moved = actWith(() => { button.focus(); }).whole;
-    change();
-    const again = actWith(() => { button.focus(); }).whole;
+    const again = actWith(() => { inner.focus(); }).whole;
     const after = actWith(() => { void stage.offsetHeight; }).whole;
     host.remove();
     stage.remove();
-    return [moved, again, after, ms_held] as const;
+    return [moves, again, after] as const;
   }, ROWS_LAYOUT);
-  report('focus tells layout that it forced, and no work of handler that ran inside',
-    moved.SizesRead === 2 && moved.TimeLayoutForced! > 0 && ms_held >= 20 &&
-      moved.TimeLayoutForced! <= moved.Time! - ms_held + 0.2,
-    `${moved.TimeLayoutForced} of ${moved.Time} ms, of which handler held ${ms_held} ms`);
+  const wrong = moves.filter(({ figures, ms_held }) =>
+    !(figures.SizesRead === 2 && figures.TimeLayoutForced! > 0 && ms_held >= 20 &&
+      figures.TimeLayoutForced! <= figures.Time! - ms_held + 0.2));
+  report('call that moves focus tells layout that it forced, and no work of handler inside',
+    wrong.length === 0, moves.map(({ name, figures, ms_held }) =>
+      `${name} ${figures.TimeLayoutForced} of ${figures.Time} ms, ${ms_held} held`).join('; '));
   report('focus of element that has it leaves layout to next read, and tallier forces none',
     again.SizesRead === 1 && again.TimeLayoutForced === 0 && after.TimeLayoutForced! > 0,
     `${again.TimeLayoutForced} ms, then ${after.TimeLayoutForced} ms`);
