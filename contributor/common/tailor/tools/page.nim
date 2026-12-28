@@ -15,7 +15,7 @@ import std/[base64, os, osproc, sequtils, strutils]
 import ../programs/[frames_shown, styles]
 
 
-type
+type  #  Define what table of pages gives each page.
   Path = object  ## Define place of page among all published ones.
     title: string  ## Hold whole path as text, i.e. `Delegations › Common › Tailor › Desk proof`.
     links: string  ## Hold path as markup, up to page itself, which its heading names.
@@ -63,7 +63,7 @@ proc embedded(text: string): string =
 
 
 proc readPaths(): seq[Path] =
-  ## Read path of each page from koch, which builds it from table of `README.md`.
+  ## Read path of each page but home page from koch, which builds it from table of `README.md`.
   ##   So address stands in that table alone, and nobody types path.
   ##   Path holds names alone, which stay in each language, so it is data and no shown word (XIII).
   let
@@ -74,10 +74,10 @@ proc readPaths(): seq[Path] =
   if code != 0:
     raise newException(OSError, "Koch should name each page; got `" & output & "`.")
 
-  # Take each three lines: title, address, and path as links.
+  # Take each three lines: title, address, and path as links; home page links repository alone.
   for i, line in lines:
     if i + 2 > lines.high or line.startsWith(' '): continue
-    if not lines[i + 2].startsWith("  <nav>"): continue
+    if not lines[i + 2].startsWith("  <nav>") or lines[i + 2].count("<a ") != 2: continue
     result.add Path(
       title: line,
       links: lines[i + 2].strip.replace("<nav>", "<nav lang=\"en\" data-is=\"data\">"),
@@ -114,6 +114,10 @@ proc build(name, source, style: string, paths: openArray[Path], is_false: bool) 
   if found.len != 1:
     raise newException(ValueError, "Table of pages should name page once; got `" & title & "`, " &
         $found.len & " times.")
+  for token in [TOKEN_PATH, TOKEN_SCRIPT, TOKEN_STYLE]:
+    if token notin bare:
+      raise newException(ValueError, "Shell should hold each token; got no `" & token & "` in `" &
+          name & "`.")
   writeFile(path_page,
     bare.replace(TITLE_OPEN & title, TITLE_OPEN & found[0].title).replace(TOKEN_STYLE, style)
       .replace(TOKEN_PATH, found[0].links).replace(TOKEN_SCRIPT, "(() => {\n" & script & "\n})();"))
