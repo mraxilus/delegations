@@ -724,6 +724,12 @@ tap | apply | 0
 key | /
 travel | 40
 state | travel-list
+key | Enter
+rest | 60
+travel | 3
+state | travel-removed
+travel | -5
+state | travel-back
 key | /
 type | att
 state | demo-search
