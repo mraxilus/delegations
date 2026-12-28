@@ -189,7 +189,7 @@ These hold for each type of project:
   the time moves there. Do so only for a value that needs a layout, as a size. Before a colour, that
   read can add a layout of its own.
 - **On a page, some calls that force layout escape whole**, as `showModal`, `execCommand`, and a
-  read of the size of the window.
+  read of `visualViewport`. So does a read of `innerWidth` in a frame inside a page.
 - **One case counts too many elements.** An element of its own kind can take older ones in as it
   joins the page. Markup that makes it counts those too.
 - **A typed array names its real constructor while tallier counts.** So a comparison of its

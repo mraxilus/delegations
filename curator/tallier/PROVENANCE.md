@@ -55,8 +55,9 @@ The figure is that of the whole process, so it holds each thread, as the copies 
 this one starts has a clock of its own.
 
 - A start asks for it, with counts or without. The kernel sums the threads at each read, which takes
-  0.16 µs, against 0.02 µs for the clock. So one stage takes 0.35 µs more. Rejected: to take it with
-  each count. A stage with counts would then cost 3.7 times as much, and one importer asked for it.
+  0.16 µs, against 0.02 µs for the clock (2026-12-25). So one stage takes 0.35 µs more. Rejected: to
+  take it with each count. A stage with counts would then cost 3.7 times as much, and one importer
+  asked for it.
 - Rejected: `cpuTime` of the standard library. It reads the thread that asks alone, so a stage whose
   work runs in a pool reads as idle.
 - Cost: beside a thread that works, a stage that waits reads as work. Read by hand on 2026-12-26, in
@@ -333,7 +334,7 @@ of them in a frame with that fault, against 0 without it.
 **The time of those reads is the layout that they forced.** dance_ontology missed that figure
 (#1698). Its slowest stage put the focus back, and each count there was 0. In Chromium, 58 calls on
 a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms.
-So the time tells what the count alone cannot.
+So the time tells what the count alone cannot. Both figures are from 2026-12-25.
 
 - Rejected: `forcedStyleAndLayoutDuration` of a long animation frame. It names a script and no
   stage, and stands only for a frame past 50 ms.
@@ -346,16 +347,19 @@ as `innerWidth`, `setSelectionRange` and `animate`. So a write of `scrollTop` co
 
 - **The call that moves the focus runs handlers of the page inside.** So tallier reads a size right
   before it, and times that read alone. Rejected: the time of the whole call. A handler that held
-  the page for 20 ms then read as layout.
+  the page for 20 ms then read as layout. A selection moves the focus too, where it lands in a part
+  that a person can edit. The drive holds eight such calls.
 - **An element that has the focus already forces nothing**, so tallier reads no size there. Else the
-  page would lay itself out for tallier alone.
+  page would lay itself out for tallier alone. Cost: it does so where an element takes no focus, as
+  a disabled button. That call then holds the layout of the next read.
 - Cost: the time of a computed style escapes. The page reads `width` from the object that
   `getComputedStyle` gave, and that object holds each value as its own. Rejected: a stand-in for the
   object, since routines of the browser refuse one.
 - Cost: a read of a size before a computed style adds a layout, where the style needs none. Read by
   hand on 2026-12-26, in Chromium 159, on 20,000 rows of new widths. A colour took 24 ms, and 86 ms
   after such a read.
-- Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`.
+- Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`. A read
+  of `innerWidth` in a frame forces layout of the page around it, and escapes too.
 - Assumed: Firefox and Safari force layout at the same calls. Nobody tried them.
 
 **Memory held is absent on a page.** The figure of Chromium stood still in a trial, unless a flag of
@@ -426,8 +430,15 @@ page locks it, nobody is named, since the text could then hold anything.
 
 **The table of stacks grows, so each count keeps its name.** One run of knoller over its own source
 made 41 million copies. With a table of 4,096 stacks, 53% of them stood with no name, and with this
-one none does. One traced copy takes 0.88 µs either way. The kernel gives the pages, so no count of
-the program holds them. Rejected: a bound that the importer sets, since nobody knows it beforehand.
+one none does. One traced copy takes 0.88 µs either way (2026-12-25). The kernel gives the pages, so
+no count of the program holds them. Rejected: a bound that the importer sets, since nobody knows it
+beforehand.
+
+- Where the kernel gives no more pages, a stack that has its place keeps its name, and a new one has
+  none. Verified by `test_targets.nim`, whose program takes its own memory away.
+- One read of the callers finds each one through a table. Rejected: a walk over all of them for each
+  stack. It took 24.6 s for 100,000 stacks with 31,263 callers, and the table takes 0.9 s
+  (2026-12-28, on a machine at work).
 
 **The trace serves a pool of threads, and no tally belongs to several.** curator/knoller missed
 stages inside its pool (#1698). The trace names the routine on each thread, and a pool of one thread
@@ -454,7 +465,9 @@ tallier, and each hook of a type. The routine that called such a one stands ther
 - Cost: a library names its own routines alone, and passes by those of the program.
 - Cost: the compiler spells a few names alike, as a setter `bar=` and the operator `|=`. The header
   of `routines.nim` lists them, with the name that each one reads as.
-- Cost: each stack takes 224 bytes until the next trace begins, so trace one act, and no whole day.
+- Cost: each stack takes 300 to 600 bytes until the next trace begins, so trace one act, and no
+  whole day. Its place takes 224, and a quarter of the table or more stays free. The memory of a
+  program grew by 310 bytes for each of 3,008 stacks, and by 586 for each of 100,008 (2026-12-27).
 - Cost: a script grows by 10 kB before any tool shortens it, from 115 to 125 kB in one trial.
 - Verified by `test_callers.nim`, on both targets: a routine, an operator, an instance of a generic
   and a closure each stand behind their copies.
