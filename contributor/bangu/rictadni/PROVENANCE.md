@@ -816,10 +816,12 @@ each act. No run with a screen reader checked this.
 
 **Each field says what is wrong with it in one form, under that field.** A line in red stands under
 it, a red line underlines it, and it carries `aria-invalid`. The three fields of the front are the
-name, the tags and the text. The line speaks of what the field holds, so it goes once the person
-changes that. It comes into view, since the act that fails can stand far under the field. The status
-beside the button tells of asks alone. The field names its line by `aria-errormessage`, for a person
-who comes back to it.
+name, the tags and the text. The field names its line by `aria-errormessage`, for a person who comes
+back to it.
+
+The line speaks of what the field holds, so it goes once the person changes that. It comes into
+view, since the act that fails can stand far under the field. The status beside the button tells of
+asks alone.
 
 A field with no text posts nothing, with the runtime and without it. Cost: a person who corrects one
 of several refused words loses the reasons at the first key. The card keeps the first one.
@@ -1165,8 +1167,8 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a trial of sizes that writes to storage, that goes on unseen, or that runs twice;
 - a trial that tries one size alone, that reads no index, or that a person can meet;
 - a trial that shows no slowest run, or that does not say which run a time is;
-- a line of a field that stands under another field, that does not come to view, that says its
-  reason twice, or that stays once the field is right;
+- a line of a field that stands under another field, or that does not come to view;
+- a line that says its reason twice, or that stays once the field is right;
 - a field that is wrong with no mark, and an empty text that goes to the server;
 - an act of those that the suite counts that reads, parses or writes the kept index once more;
 - a page that writes over a text of the storage that it cannot read.
