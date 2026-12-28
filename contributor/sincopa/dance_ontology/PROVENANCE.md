@@ -4607,10 +4607,9 @@ nearer to its place".
   one place part too, square to both, and so do two joined hands. Verified by the law "limbs that
   cross at one place part, and so do joined hands that guess puts at one".
 - **A dancer stands in balance, and no source needs to say so.** The weight stands over the feet, or
-  between them. A body that speeds up leans into it, so the weight is first moved back by what its
-  speed gains. Verified by the law "dancer whose trunk guess has behind feet comes back over them,
-  as far as trust in it lets". Verified by the law "dancer who speeds up may lean into it, and one
-  who does not may not".
+  between them. Each moment asks that alone, so the last moment of a live dance is held as well as
+  each other one. Verified by the law "dancer whose trunk guess has behind feet comes back at each
+  moment, as far as trust lets".
 - **The answer never fits worse than the guess.** Each round takes a line for each bend and solves
   it, and goes there only where the cost falls.
 
@@ -4632,28 +4631,38 @@ computed off the measured motion. The figure is the mean miss of a wrist, measur
 | One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
 | Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
 
-**Balance makes a pose that a dancer can stand in, and moves no joint nearer to the truth.** The
+**Balance keeps a pose that a dancer can stand in, and moves no joint nearer to the truth.** The
 Architect asked for it on 2026-12-28, since a body that leans out of balance would fall. The table
-gives how far the weight stands off the line between the ankles. It is moved back by what its speed
-gains. The windows are the 180 above, settled with the solids and no sensor.
+gives how far the weight stands off the line between the ankles. The windows are the 180 above,
+settled with the solids and no sensor, and each of their moments counts.
 
 | Weight off the feet, half of the time and 95 in 100 | One camera | Two cameras |
 | --- | ---: | ---: |
-| Measured couple | 5 and 14 cm | 5 and 15 cm |
-| Settled without balance | 11 and 42 cm | 10 and 35 cm |
-| Settled with balance | 5 and 13 cm | 5 and 12 cm |
-| Wrists off the truth, without and with | 146 and 145 mm | 95 and 95 mm |
-| Ankles off the truth, without and with | 91 and 91 mm | 56 and 56 mm |
+| Measured couple | 4.9 and 12.8 cm | 4.7 and 12.4 cm |
+| Settled without balance | 6.3 and 13.4 cm | 5.1 and 12.8 cm |
+| Settled with balance | 4.6 and 10.6 cm | 4.3 and 11.0 cm |
+| Joints off the truth mid-window, without and with | 84.0 and 83.8 mm | 50.5 and 50.5 mm |
+| The same at the last moment | 108.4 and 108.4 mm | 59.5 and 59.6 mm |
 
-- **The spread is that of real dancers.** On 70 dances of CoMPAS3D, the weight stands 3 cm off the
-  line between the feet for half of the time. It stands under 10 cm off it for 95 in 100. These are
-  633,442 moments, measured 2026-12-28.
+Measured 2026-12-28 by a probe outside the tree. The weight of the term is set on these windows, so
+its likeness to the measured couple is a fit, and no finding. The guess of that couple was near
+balance before. So the term matters where a guess leans far, and no table here measures that case.
+
+- **The spread is that of real dancers.** On 70 dances of CoMPAS3D, the weight stands 3.7 cm off the
+  line between the feet for half of the time. It stands under 10.9 cm off it for 95 in 100. A probe
+  outside the tree measured these 633,442 moments on 2026-12-28.
+- Rejected: move the weight back by what its speed gains, as a push of the floor asks. It suits
+  those 70 dances a little better, at 3.2 and 10.1 cm. But a body that falls speeds up just as its
+  lean asks, so it meets that balance at no cost. A dancer whose guess stood 25 cm behind their feet
+  then ended 28 to 33 cm behind them at both ends of a window. Of the 180 windows, the last moment
+  was 0.3 to 0.4 mm worse than with no balance.
 - Rejected: count balance whole at each moment. A dancer leans alike for some moments on end, so
-  that counts one fact many times. The weight then stood 1 and 4 cm off, and the ankles went 2 to
-  4 mm further from the truth.
-- Rejected: ask for balance only past what dancers do. It moved no joint nearer either, and it takes
-  one more bound.
-- Cost: it knows no hand that holds a dancer up, and no foot that is in the air.
+  that counts one fact many times. The weight then stood 2 and 6 cm off, and the ankles went
+  5 to 6 mm further from the truth.
+- Cost: it knows no hand that holds a dancer up, and no foot that is in the air. It draws a dancer
+  who speeds up a little too upright.
+- Cost: it asks nothing of a dancer at a moment where a foot, or a part that carries weight, has no
+  guess.
 
 **Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
 couple on 2026-12-27, with one camera. The table gives the share of moments with a limb deeper than
@@ -4685,9 +4694,10 @@ was measured 2026-12-27 over both films, and that pose is a guide too.
 
 So a page draws a hand that nothing backs as a guess, and never as something that was seen.
 
-One window of 21 moments takes 18 to 23 ms on the machine of a delegate, in a release build. It
-holds two cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last
-two seconds again for each moment, at ten moments a second.
+One window of 21 moments takes 25 to 26 ms on the machine of a delegate, in a release build. It
+holds two cameras, four pairs of hands and 128 pairs of limbs. The balance of two dancers takes 1 ms
+of that (measured 2026-12-28 over 1,080 windows). So a live dance can settle its last two seconds
+again for each moment, at ten moments a second.
 
 - Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
   within 1 mm over 540 windows, at up to four times the time.
@@ -4710,7 +4720,8 @@ two seconds again for each moment, at ten moments a second.
 - Cost: a part that the guess leaves out is not settled.
 - Cost: a sight that lies a metre or more off its part draws nothing, even where it is right. So a
   guess has to stand within some half metre of the truth.
-- Cost: the spreads are set by hand, on another couple than the one of the table.
+- Cost: the spreads are set by hand, on another couple than the one of the tables. The spread of
+  balance is measured, and its weight is set on the couple of the tables.
 - Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
   of the joints. But it moves the joined hands of captured dances by 17 to 25 cm (Limits of the
   couple model). So no reading goes through it whole, and what that would cost is unmeasured.
@@ -6454,8 +6465,8 @@ folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds 
 is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
 2026-12-28. Cost: every build of this project restores a clone of the repository first.
 
-- `atlas pin` also moves the packages of `protobuf_serialization` to their newest commits. So a
-  later commit of tallier goes into `atlas.lock` by hand, and `atlas rep` restores from it.
+- `atlas pin` also moves three packages of `protobuf_serialization` to newer releases. So a later
+  commit of tallier goes into `atlas.lock` by hand, and `atlas rep` restores from it.
 
 **`protobuf_serialization` reads and writes the file of a session.** The rule of data asks for it
 (CONTRIBUTOR.md, Data), and `capture/sessions_schema.nim` alone imports it. Its commit and its six
