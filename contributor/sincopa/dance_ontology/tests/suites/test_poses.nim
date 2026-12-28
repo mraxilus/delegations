@@ -77,10 +77,14 @@ func sighted(places: array[Part, Vector]; camera: Vector; chance = 0.95): array[
     result[part] = Sight(at: camera, way: (at - camera).unit.get, chance: chance)
 
 
-func off(row: Row[Part, 3]; part: Part; at: Vector): float =
-  ## Measure how far settled part stands off its place.
+func place(row: Row[Part, 3], part: Part): Vector =
+  ## Read place of settled part.
   let value = row[part].get.value
-  distance((float(value[0]), float(value[1]), float(value[2])), at)
+  (float(value[0]), float(value[1]), float(value[2]))
+
+
+func off(row: Row[Part, 3]; part: Part; at: Vector): float = distance(row.place(part), at)
+  ## Measure how far settled part stands off its place.
 
 
 const CAMERAS: array[2, Vector] = [(0.0, -4.0, 1.4), (4.0, 0.0, 1.4)]
@@ -240,6 +244,34 @@ suite "Internal: Poses":
         gap = 0.5 * (elbow[0] + hand[0]) - 0.5 * (shoulder[0] + held[0])
       if is_clear: check window[MIDDLE].off(Part.Hand, arm[Part.Hand]) < 1e-4
       else: check gap > 0.105 and gap < 0.14
+
+
+  test "limbs that cross at one place part, and so do joined hands that guess puts at one":
+    # They stayed there, since no way led from one to other (2026-12-28).
+    for off in [0.0, 1e-13, 1e-9]:
+      let arm: array[Part, Vector] = [
+        Part.Shoulder: (0.0, 0.0, 1.4), Part.Elbow: (off, 0.15, 1.15),
+        Part.Hand: (off, -0.15, 1.15), Part.Held: (0.0, 0.0, 0.9)]
+      var window = initWindow[Part](MOMENTS, [], solids = SOLIDS, aparts = [[0, 1]])
+      for i in 0..<MOMENTS: window.guess(i, arm.toRow)
+      window.settle
+      for i in 0..<MOMENTS:
+        let row = window[i]
+        check closest(
+          row.place(Part.Elbow), row.place(Part.Hand), row.place(Part.Shoulder),
+          row.place(Part.Held)).gap > 0.105
+    var rng = initRand(2110)
+    for _ in 0..<ARMS:
+      var arm = rng.drawn
+      for i in 0..<MOMENTS: arm[i][Part.Held] = arm[i][Part.Hand]
+      var window = initWindow(MOMENTS, BONES, pairs = PAIRS)
+      for i in 0..<MOMENTS:
+        window.guess(i, arm[i].toRow)
+        window.join(0, i, 0.999)
+      window.settle
+      for i in 0..<MOMENTS:
+        let gap = distance(window[i].place(Part.Hand), window[i].place(Part.Held))
+        check abs(gap - REACH_TOUCH) < 0.04
 
 
   test "sight that is likelier right pulls harder, and says more":
