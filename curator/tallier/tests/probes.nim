@@ -109,7 +109,9 @@ proc main() =
   TALLY.start
   for _ in 1..<FRAMES_PANEL: TALLY.drawFrame
   drawMeasured()
+  let ms_measured = MS_SIMULATED
   drawStopped()
+  let ms_stopped = MS_SIMULATED - ms_measured
   readPanel()
   readCode()
   readTrace()
@@ -117,6 +119,7 @@ proc main() =
   TALLY.stop
   if drawn != FRAMES_PANEL: quit "Tally must hold each frame; got `" & $drawn & "`."
   if TALLY_STOPPED.len(Unit.Run) != 0: quit "Stopped tally must hold no frame."
+  if ms_stopped <= 0: quit "Frame of stopped tally must do its work."
   if MS_SHOWN <= 0: quit "Panel must show some time."
   if SHARE_READ.calls != CALLS_TRACED:
     quit "Trace must give each call; got `" & $SHARE_READ.calls & "`."
