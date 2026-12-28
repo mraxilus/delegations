@@ -16,9 +16,9 @@ Overarching theme: methods of communication.
 |--------|------|-------|
 | abstand | abstand | Music. |
 | bangu | bangu | Language. |
+| common | common | Modules that projects of every domain import. |
 | ronri | ronri | Computing. |
 | sincopa | síncopa | Dance and movement. |
-| comma_games | comma, games | Game development across every other domain. |
 
 ## Layout
 

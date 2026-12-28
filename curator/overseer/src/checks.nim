@@ -105,6 +105,10 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   Acronym = "acronym"  ## Ask that acronym stands only where glossary lists it.
   PackageBuild = "package build"
     ## Ask that project builds beside rest of tree, as importer of repository builds it.
+  CostAbsent = "cost absent"  ## Ask that probe of base stands, or that commit says why it is gone.
+  CostCount = "cost count"  ## Ask that probes of project build and run, so they can be counted.
+  CostRise = "cost rise"
+    ## Ask that probe costs no more than at base, or that commit says what rise buys (#1949).
   VerbProject = "project verb"  ## Ask that verb of project runs green.
   PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
   PackageListed = "listed package"
@@ -190,6 +194,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   NumberBare = "bare number"  ## Ask that first mention of number is link with description.
   QuestionBare = "bare question"
     ## Ask that question closing message has card, or names its decision.
+  Praise = "praise"  ## Ask that message holds no praise of Architect and no thanks.
   LinkReference = "reference link"  ## Ask that link stands inline, never by reference.
   ReferenceBare = "bare reference"  ## Ask that first citation of article gives its description.
   EndTurn = "turn end"  ## Ask that turn that pushed or posted ends with sign-off or working line.
@@ -214,6 +219,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that turn leaves no checkout it wrote with work `koch check` did not pass.
   OrderMerges = "merge order"
     ## Ask that message giving two merges or more follows run of `koch merges` over them in order.
+  MergeHeld = "held merge"
+    ## Ask that message gives no merge of pull request that other merge of it holds.
   ActCoordinator = "coordinator act"
     ## Ask that coordinator does no act that COORDINATOR.md, What you may do, refuses it.
   SendCoordinator = "coordinator send"

@@ -342,6 +342,7 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ## lo mulcmi pe le romoi pagbu poi se tcidu
       ##   .i ro lo spisa cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o .e lo
       ##       selcmi poi se lidne le genvla to `fillSets` toi
+    words_kept: WordsKept  ## le valsi pe ro selci'avla poi pu se tcidu
 
   Anchor = object
     ## lo pagbu be le selci'a be'o poi pu selbe'i zi'e poi `replace` cu ka'e ralte ke'a
@@ -612,7 +613,9 @@ func readFrom(region: var ReadingParts, reader: var ReaderLive, start: int, is_f
     last = (if reader.stop.isSome and not is_final: min(ending, reader.stop.get) else: ending)
     is_lohu = reader.openers.anyIt(it.selmaho == Selmaho.Lohu and not it.is_ruled and it.at < start)
   region = ReadingParts()
-  region.readParts(reader.charts, reader.text[start ..< last], is_live = not is_final, is_lohu)
+  region.readParts(
+    reader.charts, reader.words_kept, reader.text[start ..< last], is_live = not is_final, is_lohu
+  )
   reader.count_read += last - start
   for occurrence in region.reading.occurrences.mitems:
     (occurrence.start, occurrence.finish) = (occurrence.start + start, occurrence.finish + start)
@@ -1138,13 +1141,14 @@ func readChange(reader: var ReaderLive, at: int, is_final: bool): ChangeNif =
   (result.at, result.start) = (reader.cut(start), start)
   let spans = region.toSpans(leaves, start)
   reader.addItems(region, leaves, spans, start, is_final or region.faho.isSome, result)
-  if is_final: return
-  reader.addOpeners(region, leaves, spans, start)
+  if is_final: reader.stop = none(int)  # le mulno selci'a po'o cu jdice lo du'u zo fa'o fanmo ri
+  else: reader.addOpeners(region, leaves, spans, start)
   if region.faho.isNone: return
   let faho = region.reading.byteAt(region.faho.get)
   var stop = faho
   while stop < reader.text.len and not reader.text.isBoundary(stop): inc stop
   reader.stop = some(stop)
+  if is_final: return
   # lo panzi poi vasru zo fa'o
   #   .i lo fanmo be le selci'a cu raptcidu bu'u lo selku'e be le panzi
   var k = 0
@@ -1398,6 +1402,8 @@ func replace*(reader: var ReaderLive, first, last: int, piece: string): ChangeNi
     start_ended = reader.start_ended + shift
     stop = reader.stop
     anchors = reader.anchors(last, shift, limit)
+    is_last = anchors.len == 0 and reader.items.len > 0 and
+      reader.items[reader.items.high].start <= first
   var
     items: seq[ItemLive]  # lo jgena poi ka'e stali
     nif: string  # le linji pe `items`
@@ -1432,8 +1438,15 @@ func replace*(reader: var ReaderLive, first, last: int, piece: string): ChangeNi
     reader.charts.forgetSets
     break
 
+  # le cenba cu nenri le romoi jgena
+  #   .i no pagbu ka'e jorne
+  #   .i se ki'u bo le jgena cu se tcidu pa roi po'o
+  if is_last:
+    reader.text = whole
+    take reader.readEnd
+
   # no pagbu cu jorne
-  if not is_joined:
+  elif not is_joined:
     var finish = max(reader.text.len, min(limit, whole.len))
     while finish < whole.len and not whole.isBoundary(finish): inc finish
     reader.text = whole[0 ..< finish]

@@ -173,9 +173,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils, tables]
 
-import ./[clusters, forms, selmaho, tanru]
+import ./[clusters, forms, keys, selmaho, tanru]
 
 
 type  # lo klesi pe le porsi be lo valsi
@@ -262,6 +262,14 @@ type  # lo klesi pe le porsi be lo valsi
     delimited: PlaceStream  ## lo stuzi poi lidne le pamoi koivla pe le selci'a poi ca'o se sitna
     occurrences*: seq[Occurrence]  ## ro valsi poi pu se tcidu
 
+  WordsKept* = object
+    ## lo valsi pe ro selci'avla poi pu se tcidu
+    ##   .i lo selci'avla cu jdice le valsi be vo'a
+    ##   .i se ki'u bo no selci'avla cu se tcidu re roi
+    ##   .i ro stuzi pe le valsi cu se kancu le krasi be le selci'avla
+    places: Table[KeyText, int]  ## le stuna'u ne'i `words`
+    words: seq[seq[Occurrence]]
+
   Spelling = object  ## lo selci'avla poi lo sinxa pe ke'a selvi'u
     letters: string  ## lo lerfu ta'i lo raltai
     places: seq[int]  ## lo stuzi be ro lerfu ne'i le porsi
@@ -317,6 +325,8 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     ##   .i ro le lerfu cu sinxa pa cmavo pe `PA` to `CLL 18.2` toi
     ##   .i `CLL 3.1` na liste le lerfu
     ##   .i ku'i `Architect` cpedu lo nu le genturfa'i cu tcidu le lerfu
+  LETTERS_KEPT = {'a'..'z', '\''}
+    ## lo lerfu pe lo selci'avla poi `WordsKept` cu ralte ke'a
   LUT_CMAVO_BY_DIGIT = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## lo cmavo pe `PA` poi ro lerfu pe `DIGITS_STREAM` cu sinxa ke'a to `CLL 18.2` toi
   WORD_DECIMAL = "pi"
@@ -1357,7 +1367,39 @@ func initProgressStream(is_lohu: bool): ProgressStream {.used.} =  # selpli ne'i
   ProgressStream(place: PlaceStream(is_open: true, is_lohu: is_lohu))
 
 
-func advance(progress: var ProgressStream, text, whole: string): Option[ReadingStream] =
+func addWordsKept(
+    occurrences: var seq[Occurrence], kept: var WordsKept, refused: var ReadingStream,
+    text: string, start, finish: int
+): bool =
+  ## jmina le valsi pe lo selci'avla `occurrences` ta'i lo nu `addWordsWritten` jmina
+  ##   .i le selci'avla poi vasru lo lerfu pe `LETTERS_KEPT` po'o cu se tcidu pa roi
+  for i in start ..< finish:
+    if text[i] notin LETTERS_KEPT:
+      return occurrences.addWordsWritten(refused, text, start, finish)
+  let
+    written = KeyText(text[start ..< finish])
+    place = kept.places.getOrDefault(written, -1)
+    first = occurrences.len
+  if place >= 0:
+    for k in 0 ..< kept.words[place].len: occurrences.add kept.words[place][k]
+  else:
+    if not occurrences.addWordsWritten(refused, text, start, finish): return false
+    if kept.words.len >= WORDS_KEPT_MOST: kept = WordsKept()
+    kept.places[written] = kept.words.len
+    kept.words.add occurrences[first .. ^1]
+    for word in kept.words[kept.words.high].mitems:
+      word.start -= start
+      word.finish -= start
+    return true
+  for k in first ..< occurrences.len:
+    occurrences[k].start += start
+    occurrences[k].finish += start
+  true
+
+
+func advance(
+    progress: var ProgressStream, kept: var WordsKept, text, whole: string
+): Option[ReadingStream] =
   ## tcidu lo valsi pe le selci'a gi'e cfari bu'u le stuzi pe `progress`
   ##   .i dunda no da va'o lo nu le selci'a cu selfa'o
   ##   .i va'o lo drata cu dunda lo nu to'e curmi gi'e xruti `progress` lo stuzi poi lidne le pagbu
@@ -1405,7 +1447,7 @@ func advance(progress: var ProgressStream, text, whole: string): Option[ReadingS
     template back: untyped = (if place.closing.isSome: progress.delimited else: before)
       ## sinxa le stuzi poi le nu tcidu cu xruti ke'a
     if mark.isSome: occurrences.addWordMarked(mark.get, start, place.is_open)
-    elif not occurrences.addWordsWritten(written, text, start, place.at):
+    elif not occurrences.addWordsKept(kept, written, text, start, place.at):
       refused(back, written.refusal, written.start, written.detail)
     let first = place.count  # le stuna'u be le pamoi valsi pe le pagbu
     place.is_open = mark.isSome and occurrences[first].reading.selmaho.get in SELMAHO_OPENING
@@ -1512,8 +1554,10 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
   ##
   ## ni'o le porsi cu sisti ba zo fa'o poi no nu sitna cu vasru ke'a
   ##   .i zo fa'o fanmo lo selci'a poi ka'e se tcidu to `CLL 21.1` toi
-  var progress = initProgressStream(is_lohu)
-  let refused = progress.advance(text, text)
+  var
+    progress = initProgressStream(is_lohu)
+    kept: WordsKept
+  let refused = progress.advance(kept, text, text)
   if refused.isSome: return refused.get
   result = ReadingStream(is_read: true)
   swap(result.occurrences, progress.occurrences)  # `move` cu fukpi ro valsi ne'i `JavaScript`

@@ -8,7 +8,8 @@
 
 import std/[options, sets, strutils, unittest]
 
-import ../../src/ricysoho/[forms, grammar, layers, prose, selmaho, stream, tanru]
+import ../../src/ricysoho/[forms, grammar, layers {.all.}, prose, selmaho, stream, tanru]
+from ../../src/ricysoho/grammar {.all.} import LUT_RULE_BY_NUMBER
 import ./corpora
 
 
@@ -138,6 +139,18 @@ suite "Internal: Bars of text":
         of Category.Tag: check family == "tag"
         of Category.Number: check family in ["quantifier", "number", "mex"]
         of Category.Free: check family == "free"
+
+
+  test "Two rules share a family number where their names share a family, over all rules":
+    var count = 0
+    for a, rule_a in LUT_RULE_BY_NUMBER:
+      check LUT_CATEGORY_BY_NUMBER[a] == rule_a.toCategory  # `constructCategories`
+      for b, rule_b in LUT_RULE_BY_NUMBER:
+        let is_same = rule_a.toFamily == rule_b.toFamily
+        check (LUT_FAMILY_BY_NUMBER[a] == LUT_FAMILY_BY_NUMBER[b]) == is_same
+          # `constructFamilies`
+        if is_same and a != b: inc count
+    check count > 0  # `Article IX.3`
 
 
   test "Kind of rule follows its family alone, and each bar outside selbri and term takes it":

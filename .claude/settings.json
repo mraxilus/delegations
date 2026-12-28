@@ -25,7 +25,11 @@
     "UserPromptSubmit": [
       {
         "hooks": [
-          {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" prompt"}
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" prompt",
+            "timeout": 600
+          }
         ]
       }
     ],
@@ -66,6 +70,12 @@
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" edit"}
+        ]
+      },
+      {
+        "matcher": "mcp__.*__(list_events|get_event)",
+        "hooks": [
+          {"type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks.sh\" relay"}
         ]
       }
     ],

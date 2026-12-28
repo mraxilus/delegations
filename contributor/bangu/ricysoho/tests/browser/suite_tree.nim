@@ -78,9 +78,21 @@ const  # lo stodi pe le cipra
     ## lo spisa poi se jmina pa jufra pe le nu sitna gi'e rinka no srera
     ##   .i ro spisa cu muvdu ro bavla'i valsi
     ##   .i se ki'u bo lo drata valsi cu krasi pa linji be le papri gi'e cpacu lo cmene
+  ANSWERS_QUOTED = [(" do", "", 1), (" do", " li'u .i do cadzu", 1), (" lu", "", 1),
+      (" lu", " li'u" & " .i do cadzu".repeat(COUNT_QUOTED_EDITED), 3)]
+    ## lo spisa poi se jmina pa clani nu sitna ku'o .e lo selci'a poi se lidne le nu sitna ku'o .e
+    ##     lo ni le genturfa'i cu spuda
+    ##   .i pa danfu cu banzu va'o lo nu `replace` cu tcidu ro da poi cenba
+    ##   .i le romoi be le spisa cu jorne ro bavla'i jufra le nu sitna
+    ##   .i ca la'e di'u ci danfu cu danfu `replace` .e `push` .e `finish`
   REPLACED_WORDS_MOST = 2
     ## lo ni lo pu valsi cu se pixra za'u re'u ca lo nu pa spisa cu se jmina
     ##   .i pa linji poi zenba cu cnita le valsi poi lidne le spisa
+  TEXTS_BARS = [
+    "to mi klama toi do sipna", "mi cusku lu mi klama, le barda. zarci  .i do sipna li'u",
+  ]
+    ## lo selci'a poi lo pixra be ke'a cu vasru lo clani linji .e lo clani cmene
+    ##   .i le remoi cu vasru lo kunti .e lo drata sinxa bu'u le fanmo be so'o valsi
   TEXT_BEFORE = "coi"
     ## pa ju'agri poi lidne le se galfi
     ##   .i pa nu galfi ri cu rinka lo nu le genturfa'i na ralte le bavla'i ju'agri
@@ -222,9 +234,8 @@ proc roomsLeft(): seq[float] {.importjs: """(function() {
   document.querySelectorAll('.line').forEach(function(line) {
     var prev = null;
     Array.from(line.children).forEach(function(host) {
-      var last = prev, words = host.querySelectorAll('.col');
-      prev = !words.length ? null : {left: words[0].getBoundingClientRect().left,
-        right: words[words.length - 1].getBoundingClientRect().right};
+      var last = prev;
+      prev = host.matches('.tk') ? host.getBoundingClientRect() : null;
       if (prev && last && prev.left < last.right - 1) {
         found.push(edge - last.right - (prev.right - prev.left));
       }
@@ -405,6 +416,42 @@ proc hidePage(is_hidden: bool) {.importjs: """(function(isHidden) {
   ##   .i lo korbi be `JS`
 proc pausesHeld(): seq[int] {.importjs: "(window.timeHeld.pauses.splice(0))".}
   ## ro temci poi le papri pu cpedu lo nu denpa ke'a
+  ##   .i lo korbi be `JS`
+proc labelsLong(): seq[cstring] {.importjs: """(function() {
+  return Array.from(document.querySelectorAll('.tree .cell b')).map(function(label) {
+    const own = label.getBoundingClientRect(), word = label.closest('.tk').getBoundingClientRect();
+    if (own.right - 2 <= word.right) return null;
+    label.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(own.right - 2, (own.top + own.bottom) / 2);
+    label.style.pointerEvents = '';
+    if (top === null) return null;
+    return label.contains(top) ? '' : label.firstElementChild.dataset.c;
+  }).filter(name => name !== null);
+})()""".}
+  ## ro se viska cmene be lo linji poi clani zmadu le valsi be vo'a
+  ##   .i kunti va'o lo nu no da gapru le fanmo be le cmene
+  ##   .i lo korbi be `JS`
+proc barsLong(): seq[cstring] {.importjs: """(function() {
+  const found = [], words = Array.from(document.querySelectorAll('.tree .part .tk'));
+  const bars = word => Array.from(word.querySelectorAll('.cell i')).map(bar => [bar,
+    bar.getBoundingClientRect()]);
+  words.forEach(function(word, k) {
+    const next = words[k + 1];
+    if (!next || next.offsetTop !== word.offsetTop) return;
+    const after = bars(next), own = bars(word);
+    for (const [bar, at] of own) {
+      if (bar.matches('.word .e') || !bar.closest('.word')) continue;
+      const right = Math.max(...own.filter(([, room]) => Math.abs(room.top - at.top) < 1)
+        .map(([, room]) => room.right));
+      const met = after.find(([, room]) => Math.abs(room.top - at.top) < 1);
+      if (met && Math.abs(met[1].left - right) < 0.1) found.push('');
+      else found.push(word.textContent + bar.title);
+    }
+  });
+  return found;
+})()""".}
+  ## ro pagbu be lo linji be'o poi ranji fi le bavla'i valsi pe le mintu linji be le selci'a
+  ##   .i kunti va'o lo nu le pagbu cu pencu le bavla'i pagbu
   ##   .i lo korbi be `JS`
 proc labelsCrossed(): seq[cstring] {.importjs: """(function() {
   var found = [];
@@ -1265,6 +1312,21 @@ proc checkEdits() {.async.} =
         "lo valsi poi na cenba cu stali ca lo nu `" & piece & "` cu se jmina .i ku'i " &
         $count_least & " lo " & $words.len & " valsi cu stali"
 
+  # le genturfa'i cu spuda pa nu cenba so'u roi
+  #   .i le papri cu benji ro bavla'i jufra ta'i pa spisa
+  for (piece, after, answers_most) in ANSWERS_QUOTED:
+    let quoted = "mi cusku lu " & repeat("mi klama le zarci .i ", COUNT_QUOTED_EDITED) &
+        "do sipna" & after
+    await given(quoted)
+    var count_answers = 0  # li 0 va'o lo nu no gunka cu zasti
+    onAnswer(proc() = inc count_answers)
+    edited(at_quoted, at_quoted, piece)
+    await settled()
+    onAnswer(nil)
+    expectThat count_answers <= answers_most,
+        "le genturfa'i cu spuda su'e " & $answers_most & " roi ca lo nu `" & piece & "` cu se " &
+        "jmina pa clani nu sitna .i ku'i spuda " & $count_answers & " roi"
+
   # le jufra poi se galfi cu se pixra pu lo nu ro bavla'i jufra cu se tcidu
   #   .i ca la'e di'u le selci'a poi na pu se tcidu cu se viska
   await given(TEXT_BEFORE & "\n\n" & block_long)
@@ -1625,6 +1687,21 @@ proc runSuite() {.async.} =
   expectThat "klama." notin $queryAll(".part")[0].textContent.to(cstring),
       "lo sinxa poi se lidne le romoi valsi pe pa jufra cu mintu ne'i le selci'a .e le pixra"
   ended "Tree rests once read, and counts and draws what its text holds"
+
+  # pa linji cu mulno le ni ro valsi pe vo'a cu ganra
+  #   .i no linji cu gapru pa cmene
+  #   .i ro kunti poi se lidne pa valsi cu ganra ta'i le mintu
+  for text in TEXTS_BARS:
+    await given(text)
+    discard await partsNear()
+    let (labels, bars) = (labelsLong(), barsLong())
+    expectThat labels.len > 0 and labels.allIt($it == ""),
+        "no linji cu gapru pa cmene ne'i le pixra be `" & text & "` .i ku'i su'o linji cu gapru `" &
+        labels.mapIt($it).join(" ") & "`"
+    expectThat bars.len > 0 and bars.allIt($it == ""),
+        "ro linji poi ranji fi le bavla'i valsi cu pencu le bavla'i pagbu ne'i le pixra be `" &
+        text & "` .i ku'i `" & bars.mapIt($it).join(" ") & "` na pencu"
+  ended "Bar reaches the next word without a gap, and covers no label"
 
   # pa clani selci'a
   let book = all[^1]
