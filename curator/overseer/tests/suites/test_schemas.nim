@@ -41,7 +41,7 @@ message Object {
 
 proc held(changed: string, shipped = SHIPPED): seq[Finding] =
   ## Hold `changed` to `shipped` through `buf`, as one schema of `FOLDER`.
-  let binary = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD)))
+  let binary = serveBufbuild(rootBufbuild(getEnv(KEY_BUFBUILD)))
   doAssert binary.isSome, "buf could not be fetched"
   breakingFindings(binary.get, FOLDER, [(NAME, shipped)], [(NAME, changed)])
 
@@ -168,7 +168,7 @@ suite "Schemas":
 
 
   test "schema renamed under new package is held, so moved file hides no break":
-    let binary = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD)))
+    let binary = serveBufbuild(rootBufbuild(getEnv(KEY_BUFBUILD)))
     doAssert binary.isSome, "buf could not be fetched"
     let
       moved = SHIPPED.replace("package pga_visualiser.scene;", "package pga_visualiser.scenes;")
@@ -213,7 +213,7 @@ suite "Schemas":
 
   test "folder whose packages split or merge, so no one package of base maps to one, is refused":
     let
-      binary = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD))).get
+      binary = serveBufbuild(rootBufbuild(getEnv(KEY_BUFBUILD))).get
       tour = "syntax = \"proto3\";\n\npackage two;\n\nmessage Tour {}\n"
       one = SHIPPED.replace("package pga_visualiser.scene;", "package one;")
       split = breakingFindings(binary, FOLDER, [(NAME, SHIPPED)],
@@ -229,7 +229,7 @@ suite "Schemas":
   test "package in each form that `buf` reads moves, so renamed schema holds each field":
     # Cases review found (#996): read of text missed each form, and `buf` pairs by full name.
     let
-      binary = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD))).get
+      binary = serveBufbuild(rootBufbuild(getEnv(KEY_BUFBUILD))).get
       statement = "package pga_visualiser.scene;"
       moved = SHIPPED.replace(statement, "package scenes;")
       root = SHIPPED.replace(statement & "\n", "")
@@ -251,7 +251,7 @@ suite "Schemas":
   test "package nested under moved one, or one that ends alike, keeps its name and each field":
     # Case review found (#996): read of text moved `a.b` with `a`, so renamed `a.b` hid break.
     let
-      binary = bufbuildIn(rootBufbuild(getEnv(KEY_BUFBUILD))).get
+      binary = serveBufbuild(rootBufbuild(getEnv(KEY_BUFBUILD))).get
       tour = "syntax = \"proto3\";\n\npackage pga_visualiser.scene.tour;\n\nmessage Tour {\n" &
         "  string s = 1;\n}\n"
       far = "syntax = \"proto3\";\n\npackage far.pga_visualiser.scene;\n\nmessage Ink {\n" &
