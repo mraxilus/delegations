@@ -27,9 +27,10 @@ each font face, and fetches each font face that the store lacks. So a cold store
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Overseer: claims and evidence][claims] | reference | the source of each rule of Article XII |
+| [Overseer: claims and evidence][claims] ![][home.svg] | reference | koch, and the rules it holds |
 
 [claims]: https://claude.ai/artifact/FW9fgYJKjdRBFeuSYfRS9T
+[home.svg]: pages/pictures/overseer.svg
 
 The page of the repository links the home page of each project, and the root `README.md` links it.
 `nim r koch build-home` builds it (`CURATOR.md`, duty 14).

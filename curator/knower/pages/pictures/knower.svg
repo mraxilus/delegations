@@ -1,0 +1,14 @@
+<!-- Share of claims that held at each level stated, against line of perfect forecast. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#4d3d68"/>
+<path d="M40 178L280 22V178z" fill="#382b4e"/>
+<path d="M40 178L280 22" stroke="#a08cc0" stroke-width="3" stroke-dasharray="2 9"
+stroke-linecap="round"/>
+<path d="M66.4 128.1L114.4 93.8L162.4 81.3L210.4 43.8L253.6 34.5" fill="none" stroke="#f3eef9"
+stroke-width="5" stroke-linejoin="round"/>
+<circle cx="66.4" cy="128.1" r="9" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
+<circle cx="114.4" cy="93.8" r="11" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
+<circle cx="162.4" cy="81.3" r="11" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
+<circle cx="210.4" cy="43.8" r="12" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
+<circle cx="253.6" cy="34.5" r="8" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
+</svg>

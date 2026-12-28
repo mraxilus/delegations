@@ -29,9 +29,10 @@ Set `KNOWER_CHROMIUM` to use another one.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Knower: forecasts of delegates][home] | home | how sure delegates are, and how often right |
+| [Knower: forecasts of delegates][home] ![][home.svg] | home | how far to trust each forecast |
 
 [home]: https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN
+[home.svg]: pages/pictures/knower.svg
 
 ## Status
 
