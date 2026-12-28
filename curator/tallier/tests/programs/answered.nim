@@ -3,6 +3,7 @@
 ##   `-d:is_nested` presses by marked routine, inside count that is open.
 ##   `-d:is_twice` opens one count twice, before first one ended.
 ##   `-d:is_open` ends program while count is open, and `-d:is_late` opens one after its end.
+##   `-d:is_alone` starts helper that waits, and that nobody follows.
 
 {.experimental: "strictFuncs".}
 
@@ -49,9 +50,13 @@ proc leaveEarly() =
     except ValueError: discard
 
 
+proc passNever(): Future[void] {.importjs: "new Promise(() => {}@)".}
+  ## Give promise that nothing settles.
+
 proc holdCount() {.async.} =
-  ## Hold count open over one picture of browser.
-  probePage askPage: await awaitPage(proc (): bool = true)
+  ## Hold count open over one picture of browser, or for good.
+  probePage askPage:
+    when defined(is_open): await passNever() else: await awaitPage(proc (): bool = true)
 
 
 proc main() {.async.} =
@@ -66,7 +71,7 @@ proc main() {.async.} =
   when defined(is_twice):
     followProgram holdCount()
     followProgram holdCount()
-  when defined(is_open): discard holdCount()
+  when defined(is_open) or defined(is_alone): discard holdCount()
 
 
 proc drawLate() {.async.} =

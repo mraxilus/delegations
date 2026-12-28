@@ -129,6 +129,12 @@ suite "Internal: Guards":
     check verdict == Verdict(recounted: @["∧ of algebra#2"])
     check verdict.findings ==
       @["`∧ of algebra#2` takes other counts than its baseline, so write that again."]
+    # Count that both took is told still, and one that either lacks is not.
+    after.costs[1].counts[Count.Calls] += 1
+    after.costs[1].counts[Count.CallsLibrary] += 1
+    for (old, new) in [(BUILD_BEFORE, after), (after, BUILD_BEFORE)]:
+      let (dearer, cheaper) = (compare(old, new).dearer, compare(old, new).cheaper)
+      check (dearer & cheaper).mapIt(it.count) == @[Count.Calls]
     check compare(after, after) == Verdict()
 
 

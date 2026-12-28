@@ -294,6 +294,15 @@ suite "Internal: Guards of Page":
     failing.seconds = 3
     check "Page raised `Error: Answer broke." in told(PATH_AWAITED, failing)
 
+    # Garbage takes nodes along, so nobody counts those where engine collected some.
+    let
+      collecting = hostWith("collecting_press", answering & """<script>
+        addEventListener("click", () => gc());
+      </script>""")
+      collected = takeBaselinePage(PATH_AWAITED, collecting)
+    check collected.find("pressButton of awaited").uncounted == {CountPage.Nodes}
+    check collected.find("drawAnswer of awaited").uncounted == {}
+
     # Wait that never ends is refused, also in page that asks for file after file meanwhile.
     host.seconds = 3
     check "or page that is never ready" in told(PATH_AWAITED, host, " -d:is_never")
@@ -355,11 +364,22 @@ suite "Internal: Guards of Page":
       (" -d:is_nested", "got `pressMarked of answered` in `drawAnswer of answered`"),
       (" -d:is_twice", "got `askPage of answered` in `askPage of answered`"),
       (" -d:is_open", "got `askPage of answered` open"),
+      (" -d:is_alone", "Each wait must end before its program"),
       (" -d:is_late", "got `drawAnswer of answered` after it"),
     ]:
       check words in told(PATH_ANSWERED, host, flags)
-    check "collected some in `drawAnswer of answered`" in
-      told(PATH_ANSWERED, hostAnswering("collecting", "{ " & drawing & " gc(); }"))
+    let collected = takeBaselinePage(
+      PATH_ANSWERED, hostAnswering("collecting", "{ " & drawing & " gc(); }"))
+      .find("drawAnswer of answered")
+    check collected.uncounted == DRAWING + {CountPage.Nodes}
+    check collected.counts[CountPage.Nodes] == 0 and collected.counts[CountPage.Copies] > 0
+
+    # Refusal tells error of page too, since that one came first.
+    let failing = hostWith("raising_press", """<script>
+      addEventListener("click", () => { throw new Error("Press broke."); });
+    </script>""")
+    let both = told(PATH_ANSWERED, failing, " -d:is_twice")
+    check "must hold no other one" in both and "Page raised `Error: Press broke." in both
 
 
   test "clock of tallier counts nowhere, also in page inside page":
