@@ -77,7 +77,9 @@ proc saveScene(path: string, scene: Scene) =
     In that last case, `glazier_1.part` stands among the temporary files.
 - **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way.
 - **A save outlives the loss of `glazier_1.part`.** Where something removes it during the save, the
-  end writes it once more.
+  end writes it once more, if the disk has room for that.
+- **A refused save leaves the new file where nothing else is whole.** It then stands as
+  `glazier_1.part`, and an old file at the path means that the new one is gone.
 - **A link stays a link**, and a file keeps its rights and its owner. A file that you may not write
   is refused.
 - **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one

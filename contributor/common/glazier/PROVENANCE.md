@@ -65,9 +65,9 @@ second file before the end of the save.
 | --- | ---: | ---: | ---: |
 | Write over the old file, as `saving.nim` of `pga_visualiser` | 42 | 0 | 4 |
 | Rename a second file over it | 74 | 0 | 0 |
-| Copy a second file over it | 102 | 32 | 0 |
-| Rename, with the second file removed | 157 | 0 | 0 |
-| Copy, with the second file removed | 181 | 32 | 0 |
+| Copy a second file over it | 106 | 32 | 0 |
+| Rename, with the second file removed | 167 | 0 | 0 |
+| Copy, with the second file removed | 195 | 32 | 0 |
 
 - Rejected: the first way. A film would also hold the old file in memory, and be open to a crash for
   as long as it runs.
@@ -86,7 +86,7 @@ where the folder takes no second file, which then stands among the temporary fil
   cut back as well. Where it took some, the new file stays beside the old one, whole, and the caller
   reads an error.
 - The second file is never removed while it is the only whole one. So it stays where the disk
-  refuses to cut the old file back, and where somebody removed the old file meanwhile.
+  refuses to cut the old file back, and where nothing stands at the path once a save is refused.
 - The copy reads the second file by the handle that made it, and never by its name. In a folder that
   others may write, somebody could put a link in its place, and have a private file copied. Windows
   gives nobody that name while the file is open.
@@ -105,14 +105,27 @@ where the folder takes no second file, which then stands among the temporary fil
 can remove `glazier_1.part` during a long film, as a tool that tidies a folder does. The bytes then
 stand under no name, so a kill during a copy from them would lose both files.
 
-- The name is asked for once the disk has the bytes, since that wait can be long. It must lead to
-  the very file that the save holds open.
-- A file of somebody else at that name stays, and so does one of another save.
+- The name must lead to the very file that the save holds open. A file of somebody else at that name
+  stays, and so does one of another save. Where the system does not tell, whatever stands there
+  stays.
 - Where the second name goes too, the save is refused, and the old file stands.
 - Rejected: a new name for the same bytes. Linux gives none to a file that has lost its last one
   (`linkat`, tried).
-- Cost: room for the bytes twice over, since the removed file goes only with its last handle.
-- **Open:** the name can still go between that question and the rename, which follows it at once.
+- Cost: room for the bytes twice over, since the removed file goes only with its last handle. A disk
+  without that room refuses the save, and the new bytes are lost.
+
+**What somebody else does during a save counts as done before it, or after it.** The wait for a disk
+can take seconds, and so can the wait for a file on lease. So a save waits first. Then it asks about
+the path and the name of the second file, and acts at once.
+
+- A rename onto a free path takes it only while nothing stands there. Linux and Windows can ask for
+  that in the rename itself, and some file systems cannot.
+- **Open:** a rename over a plain file has 8 calls to the system between the last question about the
+  path and itself. What somebody does at the path there is lost, as a change of its rights.
+- **Open:** the name of the second file can go between its question and the rename. The save is then
+  refused, or takes a file that somebody put at that name. A removal has one such call too.
+- **Open:** during a copy, the second file is the only whole one. Both files are lost where somebody
+  removes it then, and the program is killed before the copy ends.
 
 **A save holds its second file open twice.** The end opens other files in the room of the spare
 handle. So a program at the bound of its open files is refused at the start, and not once a film is
@@ -122,6 +135,8 @@ made.
   answer of the spare handle is read while the other one still holds the bytes.
 - On Windows, a save opens the file once, and closes it before the rename. That system renames no
   open file.
+- Neither handle is one of the first three. A program whose output is closed gives those to the next
+  files that it opens, and its lines then go into them.
 - Cost: one more open file for each save under way.
 
 **The path is settled at the start.** It is taken from the folder that the program runs in then, and
@@ -134,10 +149,10 @@ to, and a link stays a link.
   Nobody asks to read it, since a person can be let write a file that they may not read.
 - A device or a pipe takes the bytes as they come, since a rename would put a file in its place. It
   is looked for before links are followed, because `/dev/stdout` leads to a pipe by no path.
-- At the end, the path is asked once more. So a file that was made read-only during a film stays,
-  and so does a pipe or a link that took the path. The save is then refused.
-- That question never waits for a pipe. It waits for a file that another program holds on lease, as
-  a server of files does, until that program gives it back.
+- Once the disk has the bytes, the path is asked once more. So a file that was made read-only during
+  a film stays, and so does a pipe or a link that took the path. The save is then refused.
+- That question never waits for a pipe. Another program can hold the file on lease, as a server of
+  files does. The save then asks again every 10 ms, for up to a minute.
 - Windows does not tell here what a link names. So a save goes through a link there by a copy, and
   refuses a link to nothing.
 - Cost: a person who may not pass some folder above their own is refused, though a path from their
@@ -146,13 +161,15 @@ to, and a link stays a link.
   an owner to each run, as any write by others than root does.
 
 **The second file belongs to its writer alone, until a rename follows at once.** It then gets the
-rights of the old one, where owner, group and attributes are equal. Rejected: those rights from the
-start. Another group could then read a private file, and so could everybody among the temporary
-files, and a killed program would leave it so.
+rights that the old one has by then, where owner, group and attributes are equal. Rejected: those
+rights from the start. Another group could then read a private file, and so could everybody among
+the temporary files, and a killed program would leave it so.
 
 - It is made only where its name is free, and opened by that one step. So nobody can put a link in
   its place, and have a save write elsewhere.
 - Its name is never that of the path itself, which would be removed at the end.
+- Cost: those rights come after the wait for the disk, so a loss of power can leave the new file
+  private. The flush of the folder takes them along on ext4, recalled and not tried.
 - Among the temporary files it never gets other rights, since everybody can look there. A rename can
   still follow, where the old file is gone by then, and the new one is then private.
 
@@ -165,9 +182,9 @@ one goes. Then the folder is flushed as well.
 
 | Size | Bare write, not flushed | Free path | Rename | Copy |
 | --- | ---: | ---: | ---: | ---: |
-| 3 KB | 0.02 ms | 0.4 ms | 0.3 to 0.4 ms | 0.4 to 0.7 ms |
-| 3 MB | 0.7 ms | 2.4 to 2.6 ms | 2.7 to 2.9 ms | 5.8 to 6.2 ms |
-| 20 MB | 5 to 6 ms | 12 to 14 ms | 16 to 17 ms | 38 to 40 ms |
+| 3 KB | 0.02 ms | 0.3 ms | 0.3 ms | 0.4 ms |
+| 3 MB | 0.6 ms | 2.4 to 2.5 ms | 2.4 to 2.8 ms | 5.3 to 5.9 ms |
+| 20 MB | 5 ms | 11 to 12 ms | 15 ms | 36 ms |
 
 - The table gives the median of 25 saves, run twice, on the disk of the container.
 - Copy is of a file with a second name, over one of equal length.
@@ -199,11 +216,16 @@ download, and answers for it.
 
 *Checked.* **Verified by `test_each_call.nim`, which refuses each call to the system in turn, and
 kills the program before each.** It does so for bytes, a picture and a film, over each kind of old
-file, on Linux. It does so too where somebody removes the second file during the save.
+file, on Linux.
 
 - A refused write takes half of its bytes, or none.
 - A third run refuses each call after the first too, as a disk that somebody pulls out. A fourth
   refuses two kinds of call each time.
+- Somebody else acts before each call. They remove the second file or the old one, or put a file, a
+  pipe or a link in its place. They also take rights away, or give the old file a second name. The
+  end is that of one order, but for the open moments above.
+- After three of those acts, each later call is refused in turn, and after one the program is killed
+  before each.
 - After a refusal, the old file stands and no second one does, or the new one stands whole.
 - After a death, the old file or the new one stands whole at the path, and a free path can still be
   free. Where a copy was under way, the new one stands whole beside it.
