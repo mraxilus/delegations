@@ -5245,34 +5245,45 @@ stand finds its tilt off dancers, and its height where nobody measured it".
 
 - **A mark that lies far off counts for little.** A reader puts some marks on the other dancer.
   Verified by the law "marks that reader put on other dancer count for little".
-- **The tilt says how sure it is.** Each half of the dance is asked alone too, and `apart` is the
-  angle between their answers. So a stand that somebody knocked shows. Verified by the law "camera
-  that was knocked during dance says that its halves part".
-- **Too few feet give no tilt.** Verified by the law "dance that shows too few feet tells no tilt,
-  and lens or dancer of no size is refused".
+- **A miss is measured in metres at the body, at a distance that stays fixed while two tilts are
+  compared.** Else a steeper tilt brings the dancers nearer, makes each miss smaller, and wins.
+  Verified by the law "camera that stands high and far, rolled far, or over dancers finds its tilt".
+- **A picture that cannot tell the tilt gives none.** Each half of the dance has to show enough
+  bodies with their feet. Most of its marks also have to fit the tilt that this half gives alone.
+  Verified by the law "picture that cannot tell tilt gives none: feet alone, few bodies, and one on
+  its head".
+- **`apart` says whether the two halves agree, and not how near the tilt is.** A stand that somebody
+  knocked once shows. An error that both halves share does not. Verified by the law "camera that was
+  knocked during dance says that its halves part".
 
 A probe outside the tree tried 20 standing cameras of five measured dances, whose tilt and place are
-known. A real reader read the marks, off 129 to 301 moments. Measured 2026-12-28.
+known. A real reader read the marks, off 129 to 301 moments. Each row gives the worse sign of an
+error. Measured 2026-12-28.
 
 | What is known | Tilt off, median | At most | Height off, median | At most |
 | --- | ---: | ---: | ---: | ---: |
 | both heights, and the height of the lens | 0.4 degrees | 0.9 | – | – |
-| the same, with each dancer 2 cm wrong | 0.2 degrees | 0.7 | – | – |
-| the same as the first, with the zoom 10% wrong | 0.6 degrees | 0.9 | – | – |
-| both heights alone | 0.8 degrees | 2.0 | 5 cm | 17 cm |
+| the same, with each dancer 2 cm wrong | 0.5 degrees | 1.0 | – | – |
+| the same as the first, with the zoom 10% wrong | 0.6 degrees | 1.0 | – | – |
+| both heights alone | 0.8 degrees | 2.0 | 5 cm | 16 cm |
 
-- **Other bodies change little.** Hips 4% higher or lower and shoulders 1% moved the median by 0.02
-  degrees with the lens measured, and by 0.15 without. Real bodies vary about that much. Over the 18
-  dancers of CoMPAS3D, the hips spread by 3.5% and the shoulders by 1.3%, as shares of the height of
-  the head.
+A second probe drew 1,080 dances before cameras of nine kinds. They stood 0.2 to 5 m high and 3 to
+14 m off. They looked from 20 degrees up to 60 down, and rolled by up to 45. No tilt was over 3.4
+degrees off. With the height of the lens told, it was 0.03 to 0.5 at the median of each kind. One
+fit in nine gave none, and we expect that the picture cut the dancers off there.
+
 - Rejected: the zoom as a further unknown. It came out 8 to 12% wrong off a guess that was 10%
   wrong, since a longer zoom looks like dancers who stand nearer. A sheet of known size gives it.
-- Rejected: starts at other rolls and heights. Each of the 20 cameras led to the same tilt from
-  one.
-- Cost: the shares of the body come off the one couple of those five dances, so the figures flatter
-  them.
-- Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. One on a high shelf
-  is drawn by the laws alone.
+- Rejected: more starts than two. Eight of them, from 10 degrees up to 60 down, found nothing more.
+- Rejected: a miss sized by the tilt itself. A camera 3 m high and 8 m off then came out 50 degrees
+  wrong. One that looks 50 degrees down came out 5 degrees too steep.
+- Cost: the height of the lens came out low on each of the 20 cameras, by 5 cm at the median. A body
+  whose hips and shoulders stand a little higher than ours takes most of that away.
+- Cost: the shares of the body come off the one couple of those five dances, and so do the heights
+  that the probe tells. So the figures flatter them.
+- Cost: a body that leans one way all through leans the tilt with it.
+- Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. Every other stand is
+  drawn.
 
 ## The one pose of all sources
 
@@ -6470,7 +6481,7 @@ The count takes 36 s. Counted 2026-12-28, at gcc 13 and `-d:release`:
 | --- | ---: |
 | the whole map of the Explorer, once a move has landed | 0.4 million |
 | the close drawing, once a move is clicked | 0.1 million |
-| one pose of a couple who hold both hands above | 11 million |
+| one pose of a couple who hold both hands above | 21 million |
 | two seconds of one arm, off every source | 4 million |
 | five seconds of a band, read forth and back | 9 million |
 | one packet of a band, on the page that records | 8 thousand |
@@ -6478,6 +6489,10 @@ The count takes 36 s. Counted 2026-12-28, at gcc 13 and `-d:release`:
 - Cost: the match of a film to its song stays out, since it needs half a minute of sound. So a
   change that makes it slower is seen by hand alone.
 - Cost: whole plays and maps of the couple stay out as well, since each one takes minutes.
+- Cost: the check counts C, and both pages run in JavaScript. So what is dear in a page alone, as a
+  deep copy, stays unseen.
+- Cost: the window of the probe has four parts, and a couple has 32. The count of a whole one would
+  take over a minute.
 
 ## Figures
 
