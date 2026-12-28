@@ -24,8 +24,8 @@ keys, text, voice, eyes, swipes, or one button for a person who can press nothin
 
 - **The module holds no page and no colour.** A page turns each event into a signal of the dialogue,
   and draws what the dialogue holds. So a terminal or a window can stand in its place.
-- **Not tried: a real microphone, a real eye tracker.** The suites call the signals, and the pages
-  feed words and a pointer in their place.
+- **Not tried: a real microphone, a real eye tracker.** The suites call the signals, and the drive
+  feeds words and a pointer in their place.
 - **An act where the course matters, and not its end, has no good form here.** To play an
   instrument is such an act. If much of a later program is like that, the text form is wrong as the
   base.
@@ -160,6 +160,47 @@ settings use three of the six kinds alone, as the Architect ruled that places co
 
 `tests/suites/lamps.nim` is a lamp with three settings and no places. It holds that a program
 without places needs no more than two routines that give nothing.
+
+## Page of the desk
+
+**The page turns events into signals, and draws what the dialogue holds.** No rule of any act stands
+in `programs/desks_page.nim`. The drive holds that real events reach the acts, and the suites hold
+the rules. Verified by `nim r tools/build.nim drive`: each of seven media alone did each of seven
+acts, on 2026-12-28 in Chromium 159.0.8154.112.
+
+- **One motion of a pointer is a whole act.** A drag that starts on a thing moves it, and one that
+  starts on the bare desk draws. A drag under 220 ms is a flick, which pushes. So to draw over a
+  thing, a person names the act first.
+- **Eyes alone rest twice for a place.** A bare place is no button, since eyes rest everywhere. So
+  the first rest puts a mark, and a button beside the mark takes it. Cost: one second more.
+- **The numbers of places show only while an act wants a place**, and the cards fade meanwhile.
+  Rejected: numbers that always stand, since they cover the desk.
+- **A swipe shows each step as the finger goes**, one for each 44 pixels. So a person sees the count
+  and stops there. Nobody measured how well a person does so.
+- **The pointer stands in for the eyes**, and the drive feeds words in place of a microphone. No
+  tracker and no microphone was tried.
+
+**Each word of the page comes from its table**, in English or in Lojban
+(`programs/desks_shown.nim`). The shell holds none, and each element names its message.
+
+- A second build dresses each word in brackets and makes it longer, up to three times. The drive
+  reads both builds in three views, three widths and two languages. It fails on a word without
+  brackets, and on one that leaves its box. Both faults were put in by hand once, on 2026-12-28, and
+  it found both.
+- Names of things on small cards can end in an ellipsis. Cost: a name of the table is cut there.
+
+**The style is a copy of a few shades and rules** of `contributor/bangu/ricysoho`, so that pages
+look alike. Repository issue 1058 asks each project for as few imports as it can. Cost: a shade that
+changes there stays old here.
+
+**The page ships its font faces whole**, from the store of the repository. They are Noto Serif, Noto
+Sans and Commit Mono, each under the SIL Open Font License 1.1. `koch drive` judges that they hold
+each character that the page draws.
+
+**The drive is TypeScript on Playwright**, since a trusted press, touch or key has no Nim import.
+`package-lock.json` pins `@playwright/test` 1.63.0 (Apache-2.0), `typescript` 7.0.2 (Apache-2.0) and
+`@types/node` 22.20.2 (MIT). The page ships none of them. `tools/drive/fonts.ts` is a copy of the
+reading in `curator/teacher/tools/drive/collector.nim`, and names it.
 
 ## Open questions
 

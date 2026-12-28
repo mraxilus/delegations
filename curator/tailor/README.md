@@ -45,14 +45,18 @@ echo dialogue.state.toFile                         # each act that leads to this
 ## Build and test
 
 From the root of the repository, `nim r koch test curator/tailor` runs each suite, once as a
-compiled program and once as JavaScript.
+compiled program and once as JavaScript. `nim r koch drive curator/tailor` builds each page, and
+drives it in Chromium by real events. `TAILOR_CHROMIUM` can name a Chromium of your own.
+
+From this folder, `nim r tools/build.nim page` builds the pages into `build/page/`.
 
 ## Status
 
-The core and the reader of typed and spoken lines are here. The settings with their topics, and both
-pages, follow in the next pull requests. The test pages are up already, from their first source:
+The core, the reader of typed and spoken lines, and the page of the desk are here. The settings with
+their topics, and their page, follow in the next pull requests. Two pages are up:
 
 - [Desk proof](https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1)
-- [Editor settings proof](https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9)
+- [Editor settings proof](https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9), still from its first
+  source
 
 No project imports this one yet.
