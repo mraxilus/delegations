@@ -4044,10 +4044,12 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
   TOP_AWAY_ALIKE = 90.0'f32  ## Hold it this far down narrower window, in middle of its width.
   FRAMES_TAB_ALIKE = 4  ## Give each press of Tab this many, for scroll and ring to land.
   KEYS_ALIKE = [
-    ("Escape", Scancode.Escape, 27'u32), ("/", Scancode.Slash, uint32(ord('/'))),
+    ("Backspace", Scancode.Backspace, 8'u32), ("Escape", Scancode.Escape, 27'u32),
+    ("/", Scancode.Slash, uint32(ord('/'))),
     ("Tab", Scancode.Tab, 9'u32), ("Enter", Scancode.Return, 13'u32),
     ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
     ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
+    ("ArrowDown", Scancode.Down, 1073741905'u32), ("ArrowUp", Scancode.Up, KEYCODE_UP),
   ]
     ## List keys that script names, as page's walk spells them, with code of each.
   SHIFT_ALIKE = "Shift+"  ## Open name of key that is pressed while shift is held.

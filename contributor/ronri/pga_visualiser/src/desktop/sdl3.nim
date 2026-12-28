@@ -68,6 +68,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Z = 29,
     Return = 40,
     Escape = 41,
+    Backspace = 42,  ## Let `--drive-alike` empty field, as page's walk does.
     Tab = 43,
       ## Move keyboard between 3D view and controls, and nothing else (`gui.tab`).
       ##   Binding it inside view would risk keyboard trap WCAG 2.1.2 rules out.

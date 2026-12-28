@@ -479,6 +479,106 @@ state | drawer-sliding | sliding
 pace | 60
 rest | 60
 state | drawer
+click | view | 0
+rest | 60
+travel | 17
+type | 200
+key | Enter
+state | lens-most
+key | Shift+Home
+type | 70.123456
+travel | -1
+rest | 30
+state | lens-left
+travel | 1
+type | 60
+key | Escape
+rest | 30
+state | lens-escaped
+travel | 1
+travel | -1
+key | Backspace
+state | lens-empty
+key | Enter
+state | lens-kept
+key | Shift+Home
+type | 6-1*2/3.4.5e2e
+key | Enter
+state | lens-odd
+move | 290 861
+press | left
+move | 333 861
+state | lens-dragged
+move | 4333 861
+move | 4323 861
+lift | left
+state | lens-dropped
+move | 290 861
+press | left
+lift | left
+type | 45
+key | Enter
+key | Escape
+move | 1200 120
+click | view | 0
+click | add | 0
+click | 0 | 3
+type | 1000
+key | ArrowUp
+type | 25
+state | cell-stepped
+travel | 1
+type | -
+travel | 1
+rest | 30
+state | cell-minus
+type | -.5
+key | ArrowUp
+key | Escape
+rest | 30
+state | cell-escaped
+move | 250 520
+press | left
+move | 337 520
+state | cell-dragged
+move | 250 520
+lift | left
+state | cell-dropped
+move | 1200 120
+click | 0.08 | 0
+type | 1000
+key | ArrowUp
+key | ArrowUp
+state | size-stepped
+key | Shift+Home
+type | 0
+key | Enter
+state | size-least
+click | ✕ | 0
+click | ground | 0
+click | view | 0
+rest | 60
+travel | 6
+key | ArrowUp
+state | motor-stepped | sliding
+key | ArrowDown
+travel | 11
+type | 1000
+key | ArrowUp
+key | ArrowUp
+state | distance-stepped | sliding
+key | Escape
+click | view | 0
+rest | 60
+click | view | 0
+rest | 60
+state | view-again | sliding
+click | view | 0
+click | ✕ | 0
+key | Home
+click | PGA Visualiser | 0
+click | PGA Visualiser | 0
+rest | 60
 over | search | 0
 rest | 60
 state | tip-lines
