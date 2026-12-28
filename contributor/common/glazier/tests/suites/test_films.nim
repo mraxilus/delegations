@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, oserrors, random, sequtils, times, unittest]
+import std/[options, os, oserrors, random, sequtils, strutils, times, unittest]
 
 import ../../src/glazier/films
 from ../../src/glazier/pictures import writePng
@@ -375,6 +375,27 @@ suite "Internal: Refusal":
   test "a film without frames stops the program":
     withFolder folder:
       expect AssertionDefect: discard initFilm(folder / "film.png", 1, 1).finish
+
+
+  test "a film that was never begun, or that ended, stops the program and names the call":
+    withFolder folder:
+      proc refuse() =
+        ## Use film that has no file, before `initFilm` and after `finish`.
+        var film: Film
+        for _ in 1..2:
+          for count in [0, 1]:
+            try:
+              film.add(newSeq[uint32](count), HOLD)
+              check false
+            except AssertionDefect as defect: check "initFilm" in defect.msg
+          try:
+            discard film.move.finish
+            check false
+          except AssertionDefect as defect: check "initFilm" in defect.msg
+          film = initFilm(folder / "film.png", 1, 1)
+          film.add([0'u32], HOLD)
+          check film.move.finish.isNone
+      refuse()
 
 
   test "a film that nobody finished says so to its reader":
