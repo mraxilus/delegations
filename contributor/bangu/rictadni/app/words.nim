@@ -401,6 +401,13 @@ func noteRevision*(language: Language, revision: int): string =
   of Language.English: given("revision " & $revision)
 
 
+func noteRounds*(language: Language, count: int): string =
+  ## Say over table of sizes which runs its two figures are, of so many.
+  case language
+  of Language.English: given("The slowest of " & $count & (if count == 1: " run" else: " runs") &
+      ", then the middle one.")
+
+
 func noteWork*(language: Language; name, source: string): string =
   ## Say in fold of menu whose translation sample is, and what page leaves out of it.
   ##   Reader of `ricysoho` drops each mark that CLL does not describe (`tools/translations.nim`).

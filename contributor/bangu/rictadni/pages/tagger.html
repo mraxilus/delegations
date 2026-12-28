@@ -187,6 +187,10 @@ code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
 .frames p { margin: 4px 0; }
 .frames-split { margin-top: 0; }
 .frames-tasks tbody th + th { padding-left: 8px; }
+/* Slowest time over usual one, which stands back: side by side, two of them wrap on phone. */
+.frames-tasks caption { padding: 4px 0; text-align: left; }
+.frames-tasks td span { display: block; line-height: 1.15; }
+.frames-tasks td span + span { color: var(--muted); }
 [data-part="Code"] { --work: var(--work-reading); }
 [data-part="Storage"] { --work: var(--work-loading); }
 [data-part="Elements"] { --work: var(--work-drawing); }

@@ -112,8 +112,9 @@ proc cell(work: Work, at: int): JsObject =
 
 proc drawSizes*() =
   ## Draw table of sizes, with each cell empty until trial fills it.
-  let table = byId("profile-sizes")
-  discard table.replaceChildren()
+  let (table, note) = (byId("profile-sizes"), make("caption"))
+  note.write(LANGUAGE_PAGE.noteRounds(ROUNDS_SIZES))
+  discard table.replaceChildren(note)
   for (message, sizes, works) in [
     (Message.SizesThings, @THINGS_SIZES, @WORKS_THINGS), (Message.SizesText, @KIBIBYTES_SIZES,
     @WORKS_TEXT),
@@ -136,7 +137,8 @@ proc drawSizes*() =
 
 
 proc trySizes*(text, answer: string) {.async.} =
-  ## Run each work at each size, smallest first, and write middle time into its cell.
+  ## Run each work at each size, smallest first, and write its slowest time and its middle one.
+  ##   Slowest stands first, since person who repeats act notices that one (VII.13).
   ##   Text is worked example's, repeated up to each size.
   ##   Tagging part holds thing of trial only while one run goes on, and gives page back after it.
   ##   Button says that it is off while trial runs, and keeps focus, so keyboard keeps its place.
@@ -179,9 +181,11 @@ proc trySizes*(text, answer: string) {.async.} =
             swap(idle, TALLY_PAGE)
             swap(held, TAGGING_PAGE)
             times[round] = TALLY_TRIAL.reading(Unit.Run).get.whole[Measure.Time].get(0)
-          times.sort
-          cell(work, at).textContent =
-            cstring(LANGUAGE_PAGE.milliseconds(times[ROUNDS_SIZES div 2]))
+          times.sort(SortOrder.Descending)
+          discard cell(work, at).replaceChildren(
+            make("span", "", LANGUAGE_PAGE.milliseconds(times[0])),
+            make("span", "", LANGUAGE_PAGE.milliseconds(times[ROUNDS_SIZES div 2])),
+          )
   TALLY_TRIAL.stop
   discard frame.remove()
   discard button.removeAttribute(cstring("aria-disabled"))

@@ -18,7 +18,7 @@
 ##     Act that waits for other work, as for next act or trial, shows that wait as time of browser.
 ##   Sizes run same routines as acts do, over index made here and with elements off screen.
 ##     So trial reads and writes no tag of person (`trial.nim`).
-##     Each work runs `ROUNDS_SIZES` times, and panel shows middle one.
+##     Each work runs `ROUNDS_SIZES` times, and panel shows slowest run, then middle one.
 ##     Page takes frame between two runs, so it answers person while trial goes on.
 ##     Cost: trial holds page for time of longest run, about 0.6 s at 10,000 things.
 ##   Panel takes its look from `ricysoho/style`, as panel of editor of `rictaigau` does.
