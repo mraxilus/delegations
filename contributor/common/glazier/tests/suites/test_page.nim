@@ -1,5 +1,5 @@
 ## Hold that page is told to ask its browser for file, since it can write none itself.
-##   Suite runs as script alone; `test_pictures.nim` and `test_films.nim` hold writers themselves.
+##   Suite runs as script alone; other suites hold parts themselves.
 
 {.experimental: "strictFuncs".}
 
@@ -22,3 +22,11 @@ suite "Internal: Page":
     check not compiles((var film = Film(); film.add([0'u32], DurationZero)))
     check not compiles((var film = Film(); discard film.finish))
     check compiles((var film = Film(); film))  # So routines alone refuse.
+
+
+  test "a page cannot save a file, and the build says so":
+    check declared(initSave)  # `test_save_page_refusal.nim` holds words of refusal.
+    check not compiles(initSave("file"))
+    check not compiles((var save = Save(); save.add "new"))
+    check not compiles((var save = Save(); discard save.finish))
+    check compiles((var save = Save(); save))  # So routines alone refuse.
