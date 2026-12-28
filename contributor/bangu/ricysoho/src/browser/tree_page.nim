@@ -1315,7 +1315,8 @@ proc jumped() =
   ##   .i lo jufra poi traji lo ka jibni cu lidne lo drata ki'u lo nu lo nu ri se pixra cu galfi lo
   ##       du'u ma kau jibni
   ##   .i no nu jarco cu se denpa
-  ##   .i se ki'u bo lo masno skami cu na galfi le jalge gi'e le prenu ka'e muvdu le papri ba zi
+  ##   .i se ki'u bo lo masno skami cu na galfi le jalge
+  ##   .i ji'a le prenu ka'e muvdu le papri ba zi lo nu danre
   var
     all: seq[(int, int)]  # ro jufra
     wrong: seq[int]  # lo stuna'u be ro jufra poi srera
