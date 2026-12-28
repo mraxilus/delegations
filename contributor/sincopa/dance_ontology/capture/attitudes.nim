@@ -298,7 +298,8 @@ func stretched(run: Run; spread: float; rest: Stillness): Stretch =
 
 func runs(motion: Stream[Instrument, 3]): seq[Run] =
   ## Split readings of stream where it breaks, or where chip gave no turn for as long as that.
-  ##   Turn that is missing for less keeps its last reading, and so does pull.
+  ##   Turn that is missing for less keeps its last reading.
+  ##   Cost: pull that is missing keeps its last one however long, and sensor leans on it meanwhile.
   var
     run: Run
     felt: array[Instrument, Option[Vector]]
