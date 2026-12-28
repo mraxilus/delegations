@@ -117,9 +117,15 @@ and each short recording:
 nim r tools/build.nim judge old.wav joined.wav words_1.wav words_2.wav
 ```
 
-It finds which words each short recording holds, and puts them in the place of the old ones. It
-says which words it took, and keeps an old one that is clearly better. The times that it then names
-are those of the joined file.
+It finds which words each short recording holds, puts them in the place of the old ones, and says
+where they stand. It keeps an old word that is clearly better. A new word that went wrong too stays
+out, and `judge` says what it heard there. All times are then those of the joined file:
+
+```text
+Recording 1 of few words: `sidbo` now stands in sentence 27, at 0:02.
+Recording 2 of few words: went wrong too, so nothing of it is used.
+  `spuda`: `i` was heard in place of `u`
+```
 
 This is what it prints for a whole reading:
 
