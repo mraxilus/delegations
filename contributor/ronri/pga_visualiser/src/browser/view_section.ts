@@ -77,7 +77,7 @@ function writeMotorFields() {
 function writeReading(name: keyof typeof readings_written, text: string) {
   if (readings_written[name] === text) return;
   readings_written[name] = text;
-  readings_camera[name].textContent = text;
+  rewriteText(readings_camera[name], text);
 }
 
 // Report whether figures of camera are on screen: drawer open, and section open inside it.

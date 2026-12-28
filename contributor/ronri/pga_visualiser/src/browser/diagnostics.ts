@@ -588,7 +588,7 @@ function refreshRuler() {
   if (!(span > 0) || !(pixels > 0)) { ruler.hidden = true; return; }
   ruler.hidden = false;
   ruler_bar.style.width = pixels.toFixed(1) + 'px';
-  if (is_span_moved) ruler_label.textContent = nimRulerReading(span);
+  if (is_span_moved) rewriteText(ruler_label, nimRulerReading(span));
 }
 
 // **Write only where value moved.** Every one of these is text node or inline.
@@ -605,7 +605,7 @@ function writeText(element: HTMLElement | Element | null, value: string) {
   if (element === null || element === undefined) return;
   if (text_written.get(element) === value) return;
   text_written.set(element, value);
-  element.textContent = value;
+  rewriteText(element, value);
 }
 
 function writeColour(element: HTMLElement | Element | null, value: string) {

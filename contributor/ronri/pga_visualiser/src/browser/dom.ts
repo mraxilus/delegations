@@ -32,10 +32,10 @@ function elementIfPresent<T extends Element = HTMLElement>(id: string): T | null
  *    Chromium ends run once any node of page is added or dropped, so undo would then take back one
  *      letter each time. Letters of node that stands can change.
  */
-function rewriteText(element: HTMLElement, text: string): void {
+function rewriteText(element: Element, text: string): void {
   const held = element.firstChild;
-  if (held instanceof Text) held.data = text;
-  else element.textContent = text;
+  if (!(held instanceof Text)) element.textContent = text;
+  else if (held.data !== text) held.data = text;  // Same text would be laid out anew.
 }
 
 

@@ -20,8 +20,14 @@ function boundName(field: HTMLInputElement): void {
     const fitting = nimLetterFitting(field.value.slice(0, from) + field.value.slice(until), given);
     if (event.isComposing || fitting === given) return;
     event.preventDefault();
+    if (fitting === '') return;
     // Give rest to browser as typing, since value that script writes would drop its undo.
-    if (fitting !== '') document.execCommand('insertText', false, fitting);
+    //   Move caret and back first: paste is step of its own, and typing would join run before it.
+    if (event.inputType !== 'insertText') {
+      field.setSelectionRange(0, 0);
+      field.setSelectionRange(from, until);
+    }
+    document.execCommand('insertText', false, fitting);
   });
 }
 
