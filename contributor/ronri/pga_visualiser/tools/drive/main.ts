@@ -99,6 +99,7 @@ import { driveHostSave, driveHostStyled } from './host';
 import { driveKeysKept, driveSampled, standInHost, standInSampler } from './sampler';
 import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
+import { driveLoadTimed, driveOpened, markOpening } from './waited';
 import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
 import { driveMeasure } from './measure';
@@ -466,12 +467,14 @@ async function driveMeasured(browser: Browser): Promise<void> {
   const errors_page: string[] = [];
   page.on('pageerror', (error) => errors_page.push(error.message));
 
+  await markOpening(page);
   await page.goto(`file://${PATH_PAGE}`);
   await waitScene(page, errors_page);
   await focusCanvas(page);
   // Multisampled as reader's page is, so every bound below times what reader runs.
   await driveAntialias(page, true);
 
+  await driveOpened(page);
   await driveFrameWork(page);
   await driveShareRefused(page);
   await driveCrossingsCounted(page);
@@ -496,6 +499,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveActs(page);
 
   const objects_largest = await objectsLargest(page);
+  await driveLoadTimed(page, objects_largest);
   await loadDemo(page, objects_largest);
   await driveTimelineCost(page, objects_largest);
   await drivePlacingCost(page, objects_largest);
