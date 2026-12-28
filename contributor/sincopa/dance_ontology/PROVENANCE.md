@@ -5236,6 +5236,44 @@ of the couple over the floor is off. Measured 2026-12-28.
 - Unresolved: whether this holds on a real film. The first recording has both kinds of phone, so it
   can tell.
 
+## A camera on a stand
+
+**A phone on a stand finds its own tilt off the dancers that it films** (`capture/tilts.nim`). A
+dancer stands upright on average, and the height of both is known. So the feet say where a dancer
+stands, and hips, shoulders and ears have to rise straight over them. Verified by the law "camera on
+stand finds its tilt off dancers, and its height where nobody measured it".
+
+- **A mark that lies far off counts for little.** A reader puts some marks on the other dancer.
+  Verified by the law "marks that reader put on other dancer count for little".
+- **The tilt says how sure it is.** Each half of the dance is asked alone too, and `apart` is the
+  angle between their answers. So a stand that somebody knocked shows. Verified by the law "camera
+  that was knocked during dance says that its halves part".
+- **Too few feet give no tilt.** Verified by the law "dance that shows too few feet tells no tilt,
+  and lens or dancer of no size is refused".
+
+A probe outside the tree tried 20 standing cameras of five measured dances, whose tilt and place are
+known. A real reader read the marks, off 129 to 301 moments. Measured 2026-12-28.
+
+| What is known | Tilt off, median | At most | Height off, median | At most |
+| --- | ---: | ---: | ---: | ---: |
+| both heights, and the height of the lens | 0.4 degrees | 0.9 | – | – |
+| the same, with each dancer 2 cm wrong | 0.2 degrees | 0.7 | – | – |
+| the same as the first, with the zoom 10% wrong | 0.6 degrees | 0.9 | – | – |
+| both heights alone | 0.8 degrees | 2.0 | 5 cm | 17 cm |
+
+- **Other bodies change little.** Hips 4% higher or lower and shoulders 1% moved the median by 0.02
+  degrees with the lens measured, and by 0.15 without. Real bodies vary about that much. Over the 18
+  dancers of CoMPAS3D, the hips spread by 3.5% and the shoulders by 1.3%, as shares of the height of
+  the head.
+- Rejected: the zoom as a further unknown. It came out 8 to 12% wrong off a guess that was 10%
+  wrong, since a longer zoom looks like dancers who stand nearer. A sheet of known size gives it.
+- Rejected: starts at other rolls and heights. Each of the 20 cameras led to the same tilt from
+  one.
+- Cost: the shares of the body come off the one couple of those five dances, so the figures flatter
+  them.
+- Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. One on a high shelf
+  is drawn by the laws alone.
+
 ## The one pose of all sources
 
 **Everything that was said of some moments gives one pose of the couple** (`capture/poses.nim`). A
