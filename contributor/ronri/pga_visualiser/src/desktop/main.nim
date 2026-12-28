@@ -154,8 +154,8 @@ const  #  Fix window's title and size, font faces and their variables, and expor
     ##     That drift happened: window spelled its own name one way where page spelled it another.
     ##   Composition lives there rather than here so suite can hold it.
     ##     Nothing importing this file links without SDL and GL.
-  PIXELS_WIDTH* {.define: "visualiser.pixels_width".} = 1440
-  PIXELS_HEIGHT* {.define: "visualiser.pixels_height".} = 900
+  PIXELS_WIDTH* = 1440
+  PIXELS_HEIGHT* = 900
   WIDTH_WINDOW_LEAST = 320
     ## Bound how narrow person may make window: smallest phone that page is walked at.
   HEIGHT_WINDOW_LEAST = 480
@@ -165,24 +165,24 @@ const  #  Fix window's title and size, font faces and their variables, and expor
     ##   `binaries/` sits beside `build/`.
     ##     So binary and font faces move together and neither is found by absolute path.
     ##     See Article X.8 and CONTRIBUTOR.md, "System dependencies".
-  FONT_FACE* {.define: "visualiser.font_face".} = "NotoSans-Regular.ttf"
+  FONT_FACE* = "NotoSans-Regular.ttf"
     ## Carry UI's text: Latin, punctuation, subscripts and combining marks.
     ##   `PGA_FONT` names another outright, for reason `fontFaceAt` gives. Three below follow
     ##   same pattern.
-  FONT_FACE_MATH* {.define: "visualiser.font_face_math".} = "NotoSansMath-Regular.ttf"
+  FONT_FACE_MATH* = "NotoSansMath-Regular.ttf"
     ## Carry operators notation is written with, and Lengyel's bold operands.
     ##   Neither is in Noto Sans; merged into same atlas font; see `gui_shim.cpp`.
-  FONT_FACE_SYMBOL* {.define: "visualiser.font_face_symbol".} = "NotoSansSymbols2-Regular.ttf"
+  FONT_FACE_SYMBOL* = "NotoSansSymbols2-Regular.ttf"
     ## Carry bulk and weight dual stars and abandon button's cross. Merged same way.
-  FONT_FACE_STRONG* {.define: "visualiser.font_face_strong".} = "NotoSans-SemiBold.ttf"
+  FONT_FACE_STRONG* = "NotoSans-SemiBold.ttf"
     ## Set names of objects and words of buttons, at weight that page sets both at.
-  FONT_FACE_TITLE* {.define: "visualiser.font_face_title".} = "NotoSerif-SemiBold.ttf"
+  FONT_FACE_TITLE* = "NotoSerif-SemiBold.ttf"
     ## Set every heading, which is title role page's stylesheet names as well.
     ##   Serif against interface's sans.
     ##     So heading is told from row beneath it by shape rather than by weight alone.
     ##   Semibold rather than regular, matching 600 page sets its own titles at.
     ##     Same role is drawn at same weight through both mechanisms.
-  FONT_FACE_MONO* {.define: "visualiser.font_face_mono".} = "commit-mono-latin-400-normal.otf"
+  FONT_FACE_MONO* = "commit-mono-latin-400-normal.otf"
     ## Set notation, figures and message line: text whose columns carry meaning.
     ##   Page's own file, which `tools/build.nim` unpacks from `woff2`.
     ##     `stb_truetype` reads its CFF outlines, driven rather than assumed.
@@ -207,25 +207,25 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   STRIDE_GIF = 2
     ## Keep every this-many-th pixel in both directions.
     ##   Storyboard's GIF then stays short preview.
-  WIDTH_EXPORT_MAX* {.define: "visualiser.width_export_max".} = 5120
+  WIDTH_EXPORT_MAX* = 5120
     ## Bound largest window, in pixels of screen, that image is saved of; larger one is refused.
     ##   Window counts by all its pixels, so one of another shape can be wider or taller.
     ##   Covers screen of 5K, or window of 2048 by 1152 at scale 2.5.
     ##   Cost: memory for its pixels, which system hands out only once image that large is saved.
-  HEIGHT_EXPORT_MAX* {.define: "visualiser.height_export_max".} = 2880
+  HEIGHT_EXPORT_MAX* = 2880
   BYTES_EXPORT_MAX = WIDTH_EXPORT_MAX * HEIGHT_EXPORT_MAX * 3  ## Hold red, green and blue of each.
-  CAPACITY_SCRATCH_EXPORT* {.define: "visualiser.capacity_scratch_export".} =
+  CAPACITY_SCRATCH_EXPORT* =
       2 * BYTES_EXPORT_MAX + 8 * 1024 * 1024
     ## Set export's scratch, carved once from program arena and overwritten by each export.
     ##   PNG's filtered scanlines and room for them packed, or GIF's indices and LZW output.
-  CAPACITY_ARENA_PROGRAM* {.define: "visualiser.capacity_arena_program".} =
+  CAPACITY_ARENA_PROGRAM* =
       136 * 1024 * 1024 + BYTES_EXPORT_MAX + CAPACITY_SCRATCH_EXPORT
     ## Set program arena's size, one arena for program's whole life.
     ##   Pixel readback buffer, every storyboard GIF frame and export's scratch live here.
     ##   Sized for `STRIDE_GIF`'s downsample plus `WIDTH_EXPORT_MAX`x`HEIGHT_EXPORT_MAX` readback.
     ##     Size adds headroom, and room for `CAPACITY_SCRATCH_EXPORT`.
     ##   GIF storage scales with `STEPS`.
-  CAPACITY_ARENA_FRAME* {.define: "visualiser.capacity_arena_frame".} =
+  CAPACITY_ARENA_FRAME* =
       OBJECTS_MAX * sizeof(Placement) + 256 * 1024
     ## Set each frame arena's size.
     ##   Two of them: last frame's bytes are still there to read; see `arena.ArenasFrame`.
@@ -234,7 +234,7 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##   Draw scratch carves after them, in 256 KiB of its own.
     ##     Largest is lattice's, bounded by `mesh.LINES_GRID_MAX` chords, well under that.
     ##     Figures are in `PROVENANCE.md`.
-  FRAMES_DRIVEN* {.define: "visualiser.frames_driven".} = 480
+  FRAMES_DRIVEN* = 480
     ## Draw this many frames for scripted run given no `--frames` of its own.
     ##   Bound for every drive rather than for longest: keys is longest script.
     ##     Each drive returns on step it does not recognise.
@@ -248,7 +248,7 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##     So what scripted frame shows is same on every machine, and verdict with it.
     ##     Slow machine takes longer to draw same frames.
     ##   Speed is measured by `--timings`, which keeps real clock.
-  FRAMES_TIMING_MAX* {.define: "visualiser.frames_timing_max".} = 20_000
+  FRAMES_TIMING_MAX* = 20_000
     ## Bound how many per-frame timings `--timings` can record.
     ##   Independent of arenas, since benchmark run is not interactive draw loop.
   BYTES_MEMORY_TOTAL* =
@@ -271,14 +271,14 @@ static:
       &"`{PIXELS_WIDTH}x{PIXELS_HEIGHT}`."
   doAssert PIXELS_WIDTH <= WIDTH_EXPORT_MAX and PIXELS_HEIGHT <= HEIGHT_EXPORT_MAX,
     &"Window must fit within the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound; " &
-    &"raise `--define:visualiser.width_export_max` or `...height_export_max`."
+    &"raise `WIDTH_EXPORT_MAX` or `HEIGHT_EXPORT_MAX`."
   # Carved memory is uninitialised bytes, and never traced.
   #   Placement holding GC'd field would then hold garbage reference.
   doAssert supportsCopyMem(Placement),
     &"Placements carve from frame arenas, so they must hold plain values; got `{$Placement}`."
   doAssert CAPACITY_ARENA_FRAME >= OBJECTS_MAX * sizeof(Placement) + sizeof(DrawScratch),
     &"Each frame arena must hold placement for each handle and draw scratch; got " &
-    &"`{CAPACITY_ARENA_FRAME}` for `visualiser.capacity_arena_frame`."
+    &"`{CAPACITY_ARENA_FRAME}` for `CAPACITY_ARENA_FRAME`."
 
 var  #  Hold state at module scope that outlives each frame: meshes, marks, pulse, history.
   MESHES_SCENE: Meshes  ## Hold every scene object, excluding world furniture below.
@@ -5577,7 +5577,7 @@ proc runInteractive(
       if options.is_timed:
         doAssert count_drawn - 1 < FRAMES_TIMING_MAX,
           &"Timing run must stay within its {FRAMES_TIMING_MAX}-frame bound, raise " &
-          &"`--define:visualiser.frames_timing_max` or shorten `--frames`; got `{count_drawn}`."
+          &"`FRAMES_TIMING_MAX` or shorten `--frames`; got `{count_drawn}`."
         TIMINGS_FRAME_MILLISECONDS[count_drawn-1] = delta_milliseconds
       # Held key moves by scripted clock's step, as everything else in scripted run does.
       if options.isDriven: seconds_frame = SECONDS_FRAME_DRIVEN

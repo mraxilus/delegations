@@ -37,7 +37,7 @@ import ./opengl as gl
 const LOG_MAX = 1024  ## Bound how much of driver's compile log is reported.
 
 
-const SAMPLES_MULTISAMPLE* {.define: "visualiser.samples_multisample".} = 4
+const SAMPLES_MULTISAMPLE* = 4
   ## Give each pixel of canvas this many samples.
   ##   Every line is thin quad: at four, thin ribbon reads as line, and with none as dotted.
 static:

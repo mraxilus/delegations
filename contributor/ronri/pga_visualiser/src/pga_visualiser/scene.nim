@@ -37,40 +37,11 @@ import ./[boundary, format, motors, tessellate, wording]
 
 #[ Scene Configuration ]#
 
-#  Allow caller to resize scene without editing source.
-#    E.g. `--define:visualiser.objects_max=128 --define:visualiser.label_max=48`.
-const
-  OBJECTS_MAX* {.define: "visualiser.objects_max".} = 5040
-    ## Bound objects scene may hold at once.
-    ##   Sized so demo holds real solar neighbourhood; see `orrery`.
-    ##   Four capacities in `mesh` are sized against this and checked below.
-    ##     `mesh` cannot see it from where it sits in import order.
-  LABEL_MAX* {.define: "visualiser.label_max".} = 40  ## Bound characters label may hold.
-static:
-  doAssert OBJECTS_MAX > 0, &"Scene capacity must be positive; got `{OBJECTS_MAX}`."
-  doAssert LABEL_MAX >= 8, &"Label must hold 8 characters; got `{LABEL_MAX}`."
+export mesh.OBJECTS_MAX
 
-  # Tie mesh's capacities to this one where both are visible.
-  #   Overflowing any is `doAssert` at draw time, dead page, so raising `OBJECTS_MAX` fails
-  #   to compile instead.
-  doAssert VERTICES_MAX >= 2 * OBJECTS_MAX,
-    &"`mesh.VERTICES_MAX` must hold every point drawn twice, `{2*OBJECTS_MAX}` at this " &
-    &"capacity; got `{VERTICES_MAX}`."
-  doAssert DISCS_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.DISCS_MAX` must hold every plane drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{DISCS_MAX}`."
-  doAssert DOMES_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.DOMES_MAX` must hold every horizon plane drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{DOMES_MAX}`."
-  doAssert RINGS_MAX >= 2 * OBJECTS_MAX + 1,
-    &"`mesh.RINGS_MAX` must hold every plane's rim drawn twice plus a preview, " &
-    &"`{2*OBJECTS_MAX + 1}` at this capacity; got `{RINGS_MAX}`."
-  # Bind on scene of lines.
-  #   Rim is one ring record, so what fills ribbons is two segments `tessellate.addLine`
-  #   steps out per anchor, drawn twice.
-  doAssert RIBBONS_MAX >= 4 * OBJECTS_MAX + 1,
-    &"`mesh.RIBBONS_MAX` must hold a scene of lines, each two segments drawn twice, " &
-    &"plus a preview, `{4*OBJECTS_MAX + 1}` at this capacity; got `{RIBBONS_MAX}`."
+const LABEL_MAX* {.define: "visualiser.label_max".} = 40
+  ## Bound characters label may hold; caller resizes it by `--define:visualiser.label_max=48`.
+static: doAssert LABEL_MAX >= 8, &"Label must hold 8 characters; got `{LABEL_MAX}`."
 
 
 
@@ -258,7 +229,7 @@ const LUT_OFFERED_BY_OPERATION = [
   ##     Combining marks need shaper Dear ImGui lacks, landing beside operand instead of over it.
   ##     Spacing modifier carries own advance, so both renderers place it same way.
   ##   Not second plain-ASCII table: atlas merges font faces carrying astral-plane glyphs (see
-  ##   `visualiser.font_face_math`).
+  ##   `FONT_FACE_MATH` of `src/desktop/main.nim`).
   ##   `const`, so `help.nim` can build catalogue tab from it at compile time.
 
 

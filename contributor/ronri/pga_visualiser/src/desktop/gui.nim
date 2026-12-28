@@ -26,15 +26,10 @@ import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
 
 #[ Dependency Configuration ]#
 
-#  Allow caller to point at Dear ImGui checkout elsewhere.
-#    E.g. `--define:visualiser.path_imgui=/usr/src/imgui`.
 const
-  PATH_IMGUI* {.define: "visualiser.path_imgui".} = "../../dependencies/imgui"
+  PATH_IMGUI* = "../../dependencies/imgui"  # Where `tools/build.nim` clones it.
 
-  PATH_IMGUI_ROOTED = (
-    if isAbsolute(PATH_IMGUI): PATH_IMGUI
-    else: currentSourcePath().parentDir / PATH_IMGUI
-  ).replace('\\', '/')
+  PATH_IMGUI_ROOTED = (currentSourcePath().parentDir / PATH_IMGUI).replace('\\', '/')
     ## Resolve dependency against this file, as C compiler runs from elsewhere.
     ##   `os` joins by separator of target, and compiler on Linux reads no `\` of Windows.
 

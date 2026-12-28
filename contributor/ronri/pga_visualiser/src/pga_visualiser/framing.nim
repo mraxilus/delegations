@@ -821,7 +821,7 @@ func offerAimAt*(
 const LATTICES_MAX* = (RIBBONS_MAX - 3) div (2 * LINES_GRID_MAX)
   ## Bound how many picked planes are ruled, so that their lines fit what one frame holds.
   ##   Lattice lays two families of lines, and one line for each axis of world comes after them.
-  ##     Without bound, about 50 planes picked together overflow it from just under 320 units, where
+  ##     Without bound, about 25 planes picked together overflow it from just under 320 units, where
   ##         lattice has most lines (repository issue 2042).
   ##   By planes, never by lines laid: lines change with distance, so grids would come and go.
   ##   Cost: plane picked before these shows no grid.

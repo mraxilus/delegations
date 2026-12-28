@@ -39,7 +39,7 @@ import ../pga_visualiser/saving
 
 const  #  Fix channels, palette and codes of encoder, and capacity of its dictionary.
   CHANNELS = 3  ## Fix channel count; frames arrive as same tightly packed RGB triples PNG takes.
-  LEVELS_PER_CHANNEL {.define: "visualiser.gif_levels_per_channel".} = 6
+  LEVELS_PER_CHANNEL = 6
     ## Set how many evenly spaced samples each channel is quantized to.
   BITS_CODE = 8
     ## Fix LZW's root code size at 8 bits.
