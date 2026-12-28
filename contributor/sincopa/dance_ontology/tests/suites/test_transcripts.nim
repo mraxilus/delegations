@@ -70,8 +70,8 @@ proc recorded(rng: var Rand): tuple[recording: Recording, boards: seq[Board]] =
   result.boards = @[
     Board(woke: NOW - 5e6, excess: 60e-6), Board(woke: NOW - 2_700e6, excess: -45e-6)]
   result.recording.bands = @[
-    Band(name: "Dance band 00A1", limb: Limb.LeadLeft),
-    Band(name: "Dance band 00B2", limb: Limb.FollowRight)]
+    Band(name: "Dance band 00A1", limb: Limb.LeadWristLeft),
+    Band(name: "Dance band 00B2", limb: Limb.FollowWristRight)]
   for band, board in result.boards:
     let start = NOW - board.woke
     rng.record(result.recording, band, board, start, start + float(SECONDS) * 1e6)
@@ -118,14 +118,14 @@ suite "Internal: Transcripts":
   test "session names each source by limb and by band":
     var rng = initRand(SEED + 1)
     let session = rng.recorded.recording.toSession.bytes.readSession.session
-    check "LeadLeft" in session[0].name and "00A1" in session[0].name
-    check "FollowRight" in session[3].name and "00B2" in session[3].name
+    check "LeadWristLeft" in session[0].name and "00A1" in session[0].name
+    check "FollowWristRight" in session[3].name and "00B2" in session[3].name
 
 
   test "band that woke anew is source of its own, and packets that never came are counted":
     var
       rng = initRand(SEED + 2)
-      recording = Recording(bands: @[Band(name: "Dance band 00C3", limb: Limb.LeadRight)])
+      recording = Recording(bands: @[Band(name: "Dance band 00C3", limb: Limb.LeadWristRight)])
     rng.record(recording, 0, Board(woke: NOW), 1e6, 11e6)
     let whole = recording.arrivals.len
     for _ in 0..<5: recording.arrivals.delete 20  # Store of board ran over.

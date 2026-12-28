@@ -12,6 +12,7 @@
 ##
 ##   Board and page both compile this module, so band lights up as its card on page says.
 ##   Lead is cold and follow is warm, as in each picture of this project, left before right.
+##     Cost: eight colours are near all that eye tells apart on one light.
 
 {.experimental: "strictFuncs".}
 
@@ -19,7 +20,11 @@
 type
   Limb* {.pure.} = enum
     ## Define limb that band is strapped to; band knows none as it wakes.
-    None, LeadLeft, LeadRight, FollowLeft, FollowRight
+    ##   Recorder writes its number to band and to file, so new limb joins at end alone.
+    ##   Architect asked for wrists and ankles alone (issue 2061).
+    None,
+    LeadWristLeft, LeadWristRight, FollowWristLeft, FollowWristRight,
+    LeadAnkleLeft, LeadAnkleRight, FollowAnkleLeft, FollowAnkleRight
 
   Light* = tuple[red, green, blue: uint8]  ## Define how bright each part of light is.
 
@@ -27,10 +32,14 @@ type
 const
   LUT_LIGHT_BY_LIMB*: array[Limb, Light] = [
     Limb.None: (40'u8, 40'u8, 40'u8),  # Dim white.
-    Limb.LeadLeft: (0'u8, 0'u8, 255'u8),
-    Limb.LeadRight: (0'u8, 160'u8, 255'u8),
-    Limb.FollowLeft: (255'u8, 0'u8, 0'u8),
-    Limb.FollowRight: (255'u8, 110'u8, 0'u8),
+    Limb.LeadWristLeft: (0'u8, 0'u8, 255'u8),  # Blue.
+    Limb.LeadWristRight: (0'u8, 160'u8, 255'u8),  # Sky.
+    Limb.FollowWristLeft: (255'u8, 0'u8, 0'u8),  # Red.
+    Limb.FollowWristRight: (255'u8, 110'u8, 0'u8),  # Orange.
+    Limb.LeadAnkleLeft: (110'u8, 0'u8, 255'u8),  # Violet.
+    Limb.LeadAnkleRight: (0'u8, 255'u8, 90'u8),  # Green.
+    Limb.FollowAnkleLeft: (255'u8, 0'u8, 90'u8),  # Pink.
+    Limb.FollowAnkleRight: (255'u8, 220'u8, 0'u8),  # Yellow.
   ]
     ## Set light of band by its limb.
   NAME_SERVICE* = "7a1c0001-5d2e-4b0f-9a57-0d64616e6365"  ## Name service of band, at random.

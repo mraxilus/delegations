@@ -23,7 +23,7 @@ func bytes(text: string): seq[byte] = @(text.toOpenArrayByte(0, text.high))
 
 func drawn(rng: var Rand): Recording =
   ## Draw four bands and what came from them, each band told before its first packet.
-  for limb in [Limb.FollowRight, Limb.LeadLeft, Limb.None, Limb.FollowLeft]:
+  for limb in [Limb.FollowWristRight, Limb.LeadWristLeft, Limb.None, Limb.FollowWristLeft]:
     result.bands.add Band(name: "Dance band Ä" & $ord(limb), limb: limb)
   var at = NOW
   for _ in 0..<ARRIVALS:

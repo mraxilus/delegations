@@ -22,7 +22,7 @@ message Recording {
 // Define one band.
 message Band {
   string name = 1;  // What band calls itself over radio, as `Dance band 3F2A`.
-  uint32 limb = 2;  // Limb it is strapped to: from one, wrists of lead and of follow, left first.
+  uint32 limb = 2;  // Limb it is strapped to: its number in `bands.nim`, nought where unknown.
 }
 
 // Define one packet as page had it.
