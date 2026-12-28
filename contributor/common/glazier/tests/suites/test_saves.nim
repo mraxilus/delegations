@@ -448,20 +448,22 @@ suite "Internal: Places":
       withFolder folder:
         let (path, other, secret) = (folder / "file", folder / "other", folder / "secret")
         secret.writeFile "secret"
-        for is_shared in [false, true]:
-          path.writeFile "old"
-          if is_shared: createHardlink(path, other)
-          var save = initSave(path)
-          save.add "new"
-          # Do what other person can in folder that they may write.
-          let second = save.path_second
-          moveFile(second, folder / "taken")
-          createSymlink(secret, second)
-          let failure = save.move.finish
-          check failure.isNone or path.readFile == "old"
-          check failure.isSome or path.readFile == "new"
-          check secret.readFile == "secret"
-          for name in ["taken", "glazier_1.part", "file", "other"]: removeFile folder / name
+        for (is_old, is_shared) in [(false, false), (true, false), (true, true)]:
+          for is_link in [false, true]:
+            if is_old: path.writeFile "old"
+            if is_shared: createHardlink(path, other)
+            var save = initSave(path)
+            save.add "new"
+            # Do what other person can in folder that they may write.
+            let second = save.path_second
+            moveFile(second, folder / "taken")
+            if is_link: createSymlink(secret, second)
+            # Old file takes bytes from handle, and free path has no file to take them.
+            check save.move.finish.isNone == is_old
+            check path.fileExists == is_old
+            if is_old: check path.readFile == "new"
+            check secret.readFile == "secret"
+            for name in ["taken", "glazier_1.part", "file", "other"]: removeFile folder / name
 
         # Link that takes path itself is no way to file that it names.
         path.writeFile "old"
@@ -599,6 +601,20 @@ suite "Internal: Refusal":
             check path.readFile == "old"
             if is_shared: removeFile other
             check folder.names == @["file"]
+
+
+  test "a cut second file goes, though the old file went during the save":
+    when not defined(linux): skip()  # Limit on size of file is that of Linux here.
+    else:
+      withFolder folder:
+        let path = folder / "file"
+        path.writeFile "old"
+        bounded(1, is_lifted = false):
+          var save = initSave(path)
+          save.add "new"
+          removeFile path
+          check save.move.finish == some(OSErrorCode(EFBIG))
+        check folder.names.len == 0
 
 
   test "a save gives back what it took, whether it ends whole, refused or unfinished":

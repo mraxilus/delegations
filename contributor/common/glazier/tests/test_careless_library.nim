@@ -271,6 +271,21 @@ suite "Internal: Careless library":
         check count == 1
 
 
+  test "a second file among the temporary files stays private":
+    when not defined(linux): skip()  # Routines above stand on Linux alone.
+    else:
+      withFolder folder:
+        let path = folder / "picture.png"
+        withoutRoot folder:
+          path.writeFile "old file"  # Its group is that of its writer, as that of second file.
+          folder.setFilePermissions {fpUserRead, fpUserExec}  # Folder takes no new file so.
+          COUNT_GIVEN = 0
+          check writePng(path, 1, 1, [0'u32]).isNone
+          check COUNT_GIVEN == 0
+          folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
+        check path.readFile != "old file"
+
+
   test "a refusal with no error is named as full disk, and never by error of call before":
     when not defined(windows): skip()  # Only library of Windows refuses so.
     else:
@@ -309,5 +324,8 @@ suite "Internal: Careless library":
           films.add initFilm(folder / $index, 1, 1)
           failure = writePng(folder / "picture.png", 1, 1, [0'u32])
           if failure.isSome: break
-        films.setLen 0  # Close each file, so folder can go.
         check failure == some(ERROR_FILES)
+        for number in 1..2:  # Next picture lacks room for its second file, and then for question.
+          films.add initFilm(folder / $(FILES_TRIED + number), 1, 1)
+          check writePng(folder / "picture.png", 1, 1, [0'u32]) == some(ERROR_FILES)
+        films.setLen 0  # Close each file, so folder can go.
