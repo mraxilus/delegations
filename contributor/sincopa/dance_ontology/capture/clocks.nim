@@ -8,7 +8,11 @@
 ##   Mark is moment that both saw: clap in film and in sensor, or song heard by two microphones.
 ##     Song is such device too, with its own time, so place in song is clock like any other.
 ##   Two marks give start and rate, and more of them share out what each mark missed.
-##     Cost: one clap alone leaves rate unknown, so `initClock` gives none.
+##     One clap gives start alone, and rate is then taken as that of session.
+##       Cost: device drifts as its crystal has it, 24 ms in song of four minutes.
+##     Claps close together pin no rate, since frame of film is large beside time between them.
+##       So rate that no crystal has is taken as miss of marks, and start stands alone.
+##       Marks that miss by more than `MISS_MOST` then contradict each other, and give no clock.
 ##   Rate is kept as its excess over one, since it is millionths.
 ##     Whole rate would lose digits of moment in 64-bit float after some hours.
 
@@ -31,7 +35,13 @@ type  #  Define moments on two clocks, time between them, and line that takes on
     excess: float  ## Hold how much faster session runs than device, as share of time.
 
 
-const NANOS_SECOND = 1_000_000_000  ## Count nanoseconds in second.
+const  #  Count time, and bound what marks can say of it.
+  NANOS_SECOND = 1_000_000_000  ## Count nanoseconds in second.
+  REACH_MOST* = 1'i64 shl 61
+    ## Take moments within so many nanoseconds of nought, 73 years to either side.
+    ##   Time between two of them, and moment that far on, then fit in 64 bits.
+  EXCESS_MOST = 1e-3  ## Let crystal run no further off than this: phones stay within 1e-4.
+  MISS_MOST = 0.05  ## Let mark miss start that they share by so many seconds: three frames of film.
 
 
 
@@ -49,6 +59,9 @@ func `==`*(a, b: Span): bool {.borrow.}
 func `<`*(a, b: Span): bool {.borrow.}
 func `<=`*(a, b: Span): bool {.borrow.}
 
+func isWithin*[M: Instant | Tick](at: M): bool = int64(at) in -REACH_MOST..REACH_MOST
+  ## Say whether moment is one that clocks can count with.
+
 func `-`*[M: Instant | Tick](a, b: M): Span = Span(int64(a) - int64(b))
   ## Read time from second moment to first, both on one clock.
 
@@ -65,10 +78,11 @@ func toSeconds*(span: Span): float = float(int64(span)) / float(NANOS_SECOND)
 
 #[ Clock ]#
 
-func initClock*(marks: openArray[Mark]): Option[Clock] =
+func initClock*(marks: openArray[Mark]; excess_most = EXCESS_MOST): Option[Clock] =
   ## Lay line through marks that misses them least, in squares.
-  ##   None where marks leave rate open: fewer than two, or all at one moment of device.
-  if marks.len < 2: return none(Clock)
+  ##   None where there is no mark, and where marks contradict each other.
+  ##   With `excess_most`, caller lets rate stand further off, as song that is played faster has it.
+  if marks.len == 0: return none(Clock)
   var clock = Clock(origin: marks[0])
 
   # Find middle of marks, off first one, so that sums stay small.
@@ -79,17 +93,19 @@ func initClock*(marks: openArray[Mark]): Option[Clock] =
   clock.origin.device = marks[0].device + middle_device.toSpan
   clock.origin.session = marks[0].session + middle_session.toSpan
 
-  # Fit what session gains on device, against device.
-  var together, alone = 0.0
+  # Fit what session gains on device, against device, and find what start alone would miss.
+  var together, alone, worst = 0.0
   for mark in marks:
     let
       device = (mark.device - marks[0].device).toSeconds - middle_device
       session = (mark.session - marks[0].session).toSeconds - middle_session
     together += device * (session - device)
     alone += device * device
-  if alone == 0.0: return none(Clock)
-  clock.excess = together / alone
-  some(clock)
+    worst = max(worst, abs(session - device))
+  if abs(together) <= excess_most * alone and alone > 0.0:
+    clock.excess = together / alone
+    return some(clock)
+  if worst <= MISS_MOST: some(clock) else: none(Clock)
 
 
 func drift*(clock: Clock): float = clock.excess
