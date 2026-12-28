@@ -101,9 +101,10 @@ asks for the last bytes with `fflush` before it closes the file, and reads both 
   flushes before it goes back to the start of a film too. Wine and Linux both name a refusal there,
   so that is a guard. A true Windows machine is unmeasured.
 - **The error of a refusal can be stale on Windows.** Under Wine 9.0, no error is set where a disk
-  takes part of the bytes, or where 509 files are open. The last error then stays that of an earlier
-  call, as "file already exists", or it is empty. So the writers clear it before each call. They
-  name a refusal without one as a full disk, 112, or as too many open files, 4.
+  takes part of the bytes, or where the C library holds no more files open. The last error then
+  stays that of an earlier call, as "file already exists", or it is empty. So the writers clear it
+  before each call. They name a refusal without one as a full disk, 112, or as too many open files,
+  4.
 - Rejected for that: `errno` of the C library. Under Wine it was as stale as the last error. Cost of
   the meaning that the writers give: another cause without an error would take the same name.
 - The first error is the one that a caller reads, since it is the cause of those after it.
