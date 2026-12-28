@@ -4674,6 +4674,14 @@ ni'o **ro jufra poi darno le se viska cu selci'a po'o** Verified by `browser/sui
   .i se ki'u bo le romoi tcini po'o cu jdice
   .i jdima fa lo nu pa jufra poi na pu jibni cu cenba le ni sraji ca lo nu se pixra
 
+ni'o **lo nu danre le te kancu be lo srera cu pixra ro jibni jufra pu lo nu le prenu cu viska**
+    Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo no jufra cu galfi le stuzi be le srera ba lo nu le papri cu muvdu
+  .i no nu jarco cu se denpa
+  .i ki'u bo pa masno skami cu pixra lo jufra ba ro stodi klani be lo nu jarco
+  .i lo papri poi denpa ci nu jarco cu srera ci lo 10 nu danre va'o lo nu le skami cu masno fi li 4
+  .i jdima fa lo nu pa nu danre cu nitcu su'e `69 ms` de'i `2026-12-28`
+
 ni'o **pa stuzi poi le gerna cu sisti bu'u ke'a cu srera va'o lo nu pa valsi cu zvati le stuzi**
   .i va'o lo nu no valsi cu zvati le stuzi kei le jufra na mulno
   .i ki'u bo lo bavla'i valsi cu ka'e mulgau le jufra
@@ -5164,6 +5172,14 @@ ni'o **pa cmalu samtci cu jitro ro cipra ta'i pa samtci**
   .i ro cipra cu ka'e fasnu ta'i lo nu sepli
   .i `tests/test_timed.nim` cu jitro `suites/test_timings.nim` po'o ta'i `ricysoho.timed`
   .i ki'u bo ro selzba cu ponse pa datnyvei to `IX.7` toi
+
+ni'o **`tests/probes.nim` cu kancu le nu gunka poi pa prenu cu denpa ke'a**
+  .i lo nu ciska pa lerfu .e lo nu vimcu zo lu .e lo nu benji pa valsi cu mupli
+  .i le jbezba po'o cu se kancu
+  .i se ki'u bo le nu le samtci pe lo papri cu skari le vidni na se kancu
+  .i ki'u bo le jbezba cu zukte le mintu ca ro nu rapli
+  .i le datnyvei cu fliba va'o lo nu pa lerfu cu rinka lo na'e se skicu
+      Verified by `probes.nim`.
 
 ni'o lo cipra poi `CLL` casnu ke'a selcme lo cmene be pa ckupau
   .i lo cmene be ro datycipra cu selkra `Internal:`
@@ -6092,7 +6108,9 @@ ni'o pa prenu ka'e ciska ca lo nu le genturfa'i cu tcidu pa clani ju'agri
 
 ni'o le genturfa'i cu tcidu pa clani selci'a ta'i lo spisa poi vasru `400 bytes` to
     `BYTES_PIECE` toi
-  .i le selci'a cu vasru `8 KB` gi'e se merli ci roi de'i `2026-12-28`
+  .i le selci'a cu vasru `8 KB` gi'e se merli re roi ne'i `node 22.24.0` de'i `2026-12-28`
+  .i ro nu merli cu cusku le midju be mu nu tcidu
+  .i le temci be lo nu pixra na cmima
   .i pa cnino lerfu cu ka'e denpa pa spisa
   .i se ki'u bo le clani denpa cu vajni zmadu le mulno temci
   .i lo spisa poi vasru `800 bytes` cu jmina le denpa
