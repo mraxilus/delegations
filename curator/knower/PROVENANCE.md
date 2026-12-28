@@ -358,6 +358,10 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
 
+- One read of the logs serves the three tables of `start`, and those of `figures` (`tablesTree`,
+  #2030). A read takes most of the time of a table. With one read for each table, the slowest of 81
+  starts took 318 ms and the middle one 277 ms. With one read for all, they took 129 and 113 ms.
+  That was a build of koch on four cores, 2026-12-28.
 - Each level counts each judgement of its row, the lowest of its call too. A delegate starts each
   judgement from its cell there, the one that it doubts too, as #1962D2 a rules. The legend of the
   table says so.
@@ -410,9 +414,9 @@ one row.
   `596b045e1`, three claims hold two marks, all on `builder`.
 - Cost: a cell can stay thin, as `none` at 51% to 60% with 26 judgements. A tally of a prior keeps
   no form, so a roll that leaves a form under 150 rows gives the kind one row again.
-- Cost: `ratesTree` and `formsTree` together take 5 to 12 ms longer at each start. The slowest of
-  their 27 reads took 237 ms, and 252 ms before. Three alternated pairs of nine reads gave this over
-  the logs of `596b045e1`. It was a release build of Nim 2.4.4, on four cores, on 2026-12-28.
+- Cost: the tables of rates and of forms together take 5 to 12 ms longer at each start. The slowest
+  of their 27 reads took 237 ms, and 252 ms before. Three alternated pairs of nine reads gave this
+  over the logs of `596b045e1`. It was a release build of Nim 2.4.4, on four cores, on 2026-12-28.
 - Verified by `suites/test_claims_scores.nim`, against cells and scores that the test keeps by hand.
   Each of 14 faults put into the code on purpose fails it. They change the limit, the window, the
   form, the kind, the state, the name, the row of numbers, or what `start` passes.
