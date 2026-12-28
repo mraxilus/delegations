@@ -60,12 +60,17 @@ const  #  Fix samples, and frames of each comparison.
   STACKS_RANDOM = 8  ## Count random sets of faults that suite plants beside all at once.
   FAULTS_COPYING = {Fault.Copied, Fault.Grown, Fault.Hoarded}
     ## Hold faults that copy; copy under any other one is fault that nobody planted.
+  MOVES_LEAST = 5
+    ## Count moves of list that grows from empty to items of any work, by factor at each move.
+  MEASURE_MOVES = when defined(useMalloc): Measure.Allocations else: Measure.Copies
+    ## Name what counts such move, since C library moves its blocks unseen.
   IS_HELD_KNOWN = not (defined(js) or defined(useMalloc))
     ## Say whether memory comes from allocator of Nim, which alone says what program holds.
     ##   Same allocator hides its blocks from tallier, so each build has one count that other lacks.
 
 type Sign {.pure.} = enum  ## Define what names fault: count of tallier that passes its lean one.
   Copy  ## Say that stage copied more.
+  Move  ## Say that stage copied `MOVES_LEAST` times more, as list does that grows step by step.
   Block  ## Say that stage took more blocks of memory, or arrays on page.
   Held  ## Say that stage left more memory held.
   Step  ## Say that stage took more steps.
@@ -75,7 +80,7 @@ type Sign {.pure.} = enum  ## Define what names fault: count of tallier that pas
 const LUT_SIGN_BY_FAULT: array[Fault.low..Fault.Hoarded, Sign] = [
   Fault.Copied: Sign.Copy,
   Fault.Built: Sign.Block,
-  Fault.Grown: when defined(useMalloc): Sign.Block else: Sign.Copy,  # C library moves unseen.
+  Fault.Grown: Sign.Move,
   Fault.Filled: Sign.Step,
   Fault.Called: Sign.Step,  # Import counts no calls, so each work is gap here.
   Fault.Overrun: Sign.Step,
@@ -108,6 +113,8 @@ func signs(lean, other: Counts): set[Sign] =
     elif after.runs > before.runs: result.incl Sign.Run
     if after.steps.get(0) > before.steps.get(0): result.incl Sign.Step
     if after.whole(Measure.Copies) > before.whole(Measure.Copies): result.incl Sign.Copy
+    if after.whole(MEASURE_MOVES) >= before.whole(MEASURE_MOVES) + MOVES_LEAST:
+      result.incl Sign.Move
     if after.whole(Measure.Allocations) > before.whole(Measure.Allocations): result.incl Sign.Block
     if after.whole(Measure.BytesHeld) > before.whole(Measure.BytesHeld): result.incl Sign.Held
 
