@@ -2514,10 +2514,11 @@ Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, clos
 sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
-desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's. Over 250 runs on 2026-12-28, PGA held 86% of 40 samples
-on average, and 65% at least. Beside 8 busy loops, on 4 cores, the average of 120 runs was the same,
-and the test passed 20 runs of 20. The loop of 0.4 s lost half its samples there.
+desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s.
+
+On Linux, the sampler counts a loop of products as PGA's. Over 250 runs on 2026-12-28, PGA held 86%
+of 40 samples on average, and 65% at least. Beside 8 busy loops, on 4 cores, the average of 120 runs
+was the same, and the test passed 20 runs of 20. The loop of 0.4 s lost half its samples there.
 
 Verified by driven check: the page from a file says why once, and the served page agrees with the
 engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
