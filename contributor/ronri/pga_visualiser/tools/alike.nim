@@ -511,7 +511,7 @@ type | point
 state | edit-searched
 click | select all | 0
 state | edit-picked
-click | ✕ | 0
+click | ✕ | 1
 click | point | 0
 key | Escape
 key | Escape
@@ -547,7 +547,7 @@ state | search-clear
 move | 1200 120
 click | select all | 0
 state | search-picked
-click | ✕ | 0
+click | ✕ | 1
 click | point | 0
 key | Escape
 type | zzz
