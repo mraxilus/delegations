@@ -161,8 +161,10 @@ const  #  List keywords that fix where line may break, and steps of indent.
     ## List keywords opening block head whose `:` ending line opens body on next line.
   OPERATORS_IGNORED = [".", ":", "::", "="]
     ## List operator tokens ending line that continue no expression: field, type, assignment.
-  PASSES_MAX = 16
+  PASSES_MAX = 3
     ## Bound passes call fixer takes; one rewrite can let call sharing its line be read.
+    ##   Files settle in two (`PROVENANCE.md`, Chosen numbers), so third finds nothing left.
+    ##   Higher bound hides rewrite that never settles: chain names file unsettled past its rounds.
 
 
 func scan(source: string): Scan =
