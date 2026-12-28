@@ -9,7 +9,8 @@ when compileOption("profiler"):
 
 import std/[math, random, sequtils, unittest]
 
-import ../../app/teaching/[alignments, readings, repeats, sentences, slips, splices, texts]
+import ../../app/teaching/[alignments, readings, sentences, slips, splices, texts]
+import ../../app/teaching/repeats {.all.}  # Law of weight reads `WEIGHT_LATER`.
 import ../../src/tsicrepu
 import ./[reader, recorder]
 
@@ -134,6 +135,7 @@ suite "Internal: Splices":
         again = utterance.again(state)
         (splice, scores) = again.splice(again.sounds, again.sounds[again.span])
       check splice.taken.len == again.words.len
+      check splice.weight > WEIGHT_LATER * float(again.words.len - 1)  # Both say each word alike.
       count_kept += ord(scores.findSlips(again.sounds).len > 0)
     check float(count_kept) <= SHARE_KEPT * SPEECHES
 
@@ -150,6 +152,7 @@ suite "Internal: Splices":
       if again.words.len == 1:
         inc count
         check splice.taken.len == 0
+        check splice.weight == 0
       check again.said[at].word notin splice.taken
       count_kept += ord(scores.findSlips(again.sounds).len > 0)
     check count > SPEECHES_LEAST div 4

@@ -26,6 +26,10 @@ type Splice* = object
   ## Define what became of one recording of few words.
   words*: Slice[int]  ## Give words of text that it holds.
   taken*: Slice[int]  ## Give those that stand in reading now; empty where none is better.
+  weight*: float
+    ## Say how much better those are than old ones, as natural logarithm, with `WEIGHT_LATER` for
+    ##   each word; 0 where none is taken.
+    ##   Model weighs both, and it can take wrong word for right one (`PROVENANCE.md`).
   before*, own*, after*: Slice[int]
     ## Give frames that stay: of reading before words, of recording, and of reading after words.
 
@@ -43,16 +47,16 @@ func findPlace(scores: Scores; pass: Pass; said: openArray[Said]; span: Slice[in
     if weight > worst: (worst, result) = (weight, place)
 
 
-func findRun(gains: openArray[float]): Slice[int] =
-  ## Give run whose sum is greatest, or empty one where no gain is above 0.
-  result = NONE
+func findRun(gains: openArray[float]): tuple[run: Slice[int], weight: float] =
+  ## Give run whose sum is greatest, or empty one of weight 0 where no gain is above 0.
+  result.run = NONE
   var
-    best, sum = 0.0
+    sum = 0.0
     first = 0
   for i, gain in gains:
     if sum <= 0: (sum, first) = (0.0, i)
     sum += gain
-    if sum > best: (best, result) = (sum, first..i)
+    if sum > result.weight: result = (first..i, sum)
 
 
 func findSplice*(scores, scores_few: Scores; said: openArray[Said]; span: Slice[int]): Splice =
@@ -71,8 +75,8 @@ func findSplice*(scores, scores_few: Scores; said: openArray[Said]; span: Slice[
       first: sounds.a, places: scores_few.align(readings[sounds]).places)
     gains = place.toSeq.mapIt(
       scores.weigh(whole, said, words[it]) - scores_few.weigh(few, said, words[it]) + WEIGHT_LATER)
-    run = gains.findRun
-  result.words = place
+    (run, weight) = gains.findRun
+  (result.words, result.weight) = (place, weight)
   if run.len == 0: return
   result.taken = place.a+run.a..place.a+run.b
 
