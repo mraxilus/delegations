@@ -42,12 +42,31 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* pa valsi cu ganra le selma'o .e le glico valsi poi se jarco ke'a to `#1489` toi
    .i ro valsi cu ponse le re klani ta'i lo lerfu
    .i se ki'u bo pa nu cenba le se jarco cu galfi no valsi
-   .i pa kunti stuzi cu ponse no klani gi'e ganra pa lerfu */
-.editor { --on-class: 1; --on-english: 1; }
+   .i pa kunti stuzi poi bavla'i pa valsi cu ganra pa lerfu
+   .i pa stuzi poi vasru no valsi cu ganra le selci'a be vo'a po'o */
 .no-gloss { --on-class: 0; }
 .no-english { --on-english: 0; }
-.editor .col { min-width: calc(max(var(--n-class, 1) * var(--on-class),
-    var(--n-english, 1) * var(--on-english)) * var(--gl-ch, 6.5px)); }
+.flow .col { min-width: calc(max(var(--n-class, 0) * var(--on-class, 1),
+    var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px)); }
+.flow .col + .col { --n-class: 1; --n-english: 1; }
+
+/* ro linji cu cliva sepi'o lo javni poi cmene lo tanxe be lo valsi po'o to `#1489` toi
+   .i ki'u bo pa namcu poi ro dacti cu cpacu ke'a cu rinka lo nu le skami cu jdice le ka se viska be
+       ro dacti
+   .i se ki'u bo `--bars` pe `ricysoho/style` cu na cenba */
+.editor.no-bars { --bars: initial; }
+.no-bars .col { padding-bottom: var(--gl, 17px); }
+
+/* pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `#1489` toi
+   .i le dacti cu zvati le pamoi valsi gi'e clani ro valsi poi le linji cu vasru ke'a
+   .i `text_layers.nim` cu ciska `margin-right` ta'i lo nu merli gi'e ciska `top` ta'i le ni gapru
+   .i se ki'u bo pa linji poi cliva cu muvdu no drata
+   .i `z-index` cu rinka lo nu le pevycpu cu pencu le linji bu'u ro valsi poi cnita ke'a
+   .i le linji poi se carmi cu gapru ki'u lo nu le cmene be ri ka'e clani zmadu ri */
+.flow .ann { bottom: 0; }
+.flow .cell i { position: absolute; left: 0; right: 0; z-index: 1; }
+.flow .cell i.hl { z-index: 2; }
+.flow .cell i .more.e { right: 0; }
 
 /* le skami na ganra pa pagbu poi surla to `rested` pe `text_layers.nim` toi
    .i pa samtci poi na jimpe le remoi javni cu ganra ri gi'e jarco ri ji'a */
