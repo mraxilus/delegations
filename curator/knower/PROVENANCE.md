@@ -549,6 +549,142 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
   step whose cost grows with the square of the rows shows less here than at a start. A log of 450
   rows took 1 min 54 s to count, and this one 31 s, on 4 busy cores, 2026-12-27.
 
+## Measures of forecasts
+
+**`claims_measures.nim` measures how well delegates forecast, for the page of knower (#2012).** Each
+measure answers one question that the research on superforecasters asks. The header of the module
+lists them. They read the logs alone, so the page needs no other source.
+
+- `gapHeld` is the share held less the mean figure. Superforecasters are off by 1 point, and other
+  forecasters by 4 (Mellers and others, 2015, Table 1).
+- `orderPairs` takes one claim that held and one that missed, of one kind and form. It gives how
+  often the first one carries the higher figure. Atanasov and Himmelstein (2023) find that this
+  trait marks the best forecasters most, and other papers name less noise.
+- `gainPast` sets the figure against the share that claims of its kind and form held before, in
+  other projects. A gain of 0 says that both score alike, and not that the figure says nothing. By
+  hand on 2026-12-28, a logistic fit over ten folds of whole calls scored 34.4 points with that
+  share alone. With the figure beside it, it scored 38.9.
+- Choice: the share held before is drawn to the share of every kind, by 20 claims. On 2026-12-28,
+  weights from 5 to 80 moved the gain of all delegates by 0.27 points at most. Its band held 0 at
+  each weight, so no weight changes the answer.
+- `coverage` gives the share of ranges at 90% that hold their result. Its goal is 90% and not 100%,
+  so ranges that are too wide miss it too. It counts each range with a result, of any unit.
+- A measure is thin (`is_thin`) under 30 claims or 10 calls, and the order under 10 hits or 10
+  misses. Claims that all agree give a band of no width, however few they are. By luck, 12% of true
+  forecasters hold 20 ranges of 20. With under 10 calls, one of them carries over a tenth of the
+  measure.
+- `dotsHeld` draws the curve of shares held. A dot joins neighbouring figures until it holds 20
+  claims. Its band is the exact chance of its own claims, were each figure true.
+  - A share moves by whole claims, so the band holds over 90% of the chance. `beyond` holds the
+    rest. On the logs at `62d5f2951`, 19 of the 57 dots of roles stand outside their band. The sum
+    of `beyond` gives 3.6, were each figure true.
+  - The band takes the claims of one call as independent. Over whole calls, the band of the gap of
+    all delegates is 6% wider than over single claims. For one delegate, it is 21% narrower to 16%
+    wider.
+  - Rejected: the curve that never falls, of Dimitriadis, Gneiting and Jordan (2021). It takes no
+    steps, whose choice moves each dot. But its band judges the line and no dot, so a dot of two
+    claims outside that band reads as proven.
+  - Rejected: dots of one claim or more. A delegate of 38 claims then has eight dots, and luck
+    explains each one.
+- Choice: ranges at 90% alone. Rows before 2026-11-26 state 80%, and at `237ad22e1` 167 such ranges
+  stand beside 2,340 at 90%. One share over both would answer no question.
+- Choice: a pick of the Architect stays out, since it gives a chance to each option.
+- Rejected: a rank of roles by score. The score of one half of the claims of a role hardly
+  tells that of the other half. Their correlation is 0.22, over ten delegates and 150 splits.
+- Rejected: the score that figures lose once rounded to fewer levels, as Friedman and others
+  measure it (draft of 2017). #2012D1 joins two designs that do not show it. At `237ad22e1`, five
+  levels between 50% and 100% lost nothing, and three lost 0.7 points.
+- Rejected: a comparison of `orderPairs` with the figure of superforecasters. Their figures run from
+  0% to 100%, and those here start at 50%.
+
+**The band of each measure resamples whole calls.** The claims of one call share its report, so they
+hold or miss together.
+
+- On 2026-12-28, a simulation drew 400 logs of known truth at each size, three claims to a call. It
+  ran with ties inside a call and without them. At 30 claims, a 90% band held the truth in 82% to
+  84% of the logs. At 100 and at 300, it did so in 85% to 93%. So a band under 100 claims is a
+  little too narrow.
+- Cost: on 2026-12-28, all measures of all roles and weeks took 0.5 s in a release build.
+
+**The delegate marks its own claims, so its share held can read too high.** `marksChecked` counts
+the only check that the log holds (section Blocks of subagents). Of 201 judgements that a delegate
+marked as hits, the resolver refused 7, on two days of November. No later claim has a second mark.
+
+- Verified by `suites/test_claims_measures.nim`, against second methods written apart. By hand on
+  2026-12-28, the suite fails on each of 61 faults put on purpose into the module.
+- By hand at `237ad22e1`, a script in Python gives the same gap, order, gain and coverage. It read
+  each delegate of 30 claims or more, and no band.
+
+## Page of forecasts
+
+**`tools/page.nim` builds one page from the logs of the tree, and the page runs no script (#2012).**
+`claims_page.nim` gathers each figure, `app/drawing.nim` draws each part as text of HTML, and
+`pages/forecasts.html` holds the frame and the style. `app/shown.nim` holds each word.
+
+- #2012D1 joins the cards of delegates with one table. So the page opens with the curve of all
+  delegates and four figures. Then come one table, a small curve for each role, and the weeks.
+- A row joins every delegate of one role, as each delegate is one run of a model. The logs at
+  `62d5f2951` hold 29 delegates of 20 roles.
+- Choice: the table and the curves stand apart. Twelve rows then take about 530 px, so one look down
+  a column compares them. Cost: each name stands twice.
+  - Rejected: a curve inside each row, where the same look takes about 1,550 px.
+  - Rejected: wide cards with a curve and four marks, which have no columns.
+- Choice: below 700 px, each row stands as a card. At 620 px, names of projects break and marks hide
+  their bands. A pane beside a chat is about 720 px wide, so it keeps the rows.
+- **Cost: a roll takes claims from the page.** The prior keeps no day, call or figure of a claim, so
+  no band and no curve can read it (Roll of the log). Each log rolls on its own, so weeks up to the
+  last day rolled can hold the claims of some roles alone. The page says so, and how many claims the
+  rolls took.
+  - In a trial on the logs at `62d5f2951`, every row before 2026-12-01 was rolled, and 2,364 of
+    2,965 claims stayed. The gap read +6.5 in place of +7.3. The score over the past share read
+    −1.1 in place of −0.2.
+  - The warning that delegates mark their own claims stands on every page. That roll took each mark
+    that a second reader checked, and the warning weighs more then.
+- A mark says its verdict by its shape, its hue and hidden words. A full round is good, a diamond
+  falls short, and a ring gives no clear answer yet. The two hues have a contrast of 1.08, so shape
+  alone tells them apart for who sees no hue.
+- Choice: a trait that should stand at its goal is good where its whole band is within 5 points of
+  it. Other forecasters are off by 4 points, and superforecasters by 1. So a good measure is off by
+  1 point more than other forecasters at most. No paper gives such a bound for ranges or for one
+  mark of a curve, so both take the same one.
+  - Rejected: a band of at most 10 points that holds the goal. It called one row of 86% good and
+    another one short, and the good one had the lower band.
+- A thin measure gives no clear answer (section Measures of forecasts).
+- Marks stand at percents of their box, so text and marks keep their size at each width. Rejected: a
+  picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
+- Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
+  a role as text. The weeks give the first and the last one, and their label gives each one to a
+  listener, with its verdict. The label leaves out each band, since seven of them are long to hear.
+- Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
+- The page is the home page of the project (#2008), so it links the page of the repository.
+
+**`drive` reads the page that Chromium drew, and never a routine of the page.** It compares the
+place of each mark and line with the values that the page says, on the axis that the page draws. It
+holds the look of each mark against the key. `suites/test_drawing.nim` holds which value and which
+words stand together.
+
+- `suites/test_shown.nim` holds each word that gives a direction, a value or a side, letter for
+  letter. Every other suite reads its words from the table, so a wrong word there agrees with
+  itself. Cost: a change of such a word changes the suite too.
+- New rows of a log change what the page draws. So no check of `drive` needs a verdict or a part
+  that the rows of one day give. `drive` also passes on the two trials of a roll, of one log and of
+  every log.
+- Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
+  `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
+  into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time.
+- Not covered: the theme that a system names where the viewer names none.
+
+**The store of the repository holds each font face, with its address and its digest**
+(`curator/overseer/src/assets.nim`). The built page carries each one whole, so it takes 2.8 MB.
+
+- **Noto Sans** 2.013, in the weights 400 and 600, from `notofonts/notofonts.github.io`.
+- **Noto Serif** 2.013, in the weight 600, from the same source.
+- **Commit Mono** 5.3.0 of Fontsource, in the weight 400.
+- Each one is under the SIL Open Font License 1.1, as `curator/teacher/PROVENANCE.md`, Font faces,
+  verified by hand on 2026-12-24.
+- Choice: `blocks.nim` writes the markers of claims as codepoints. The check of coverage reads each
+  character of a project that ships font faces, and no page draws these four.
+
 ## Blocks of subagents
 
 **`stop` holds steps for each subagent of a kind at the end of each model turn.** `GUIDE.md`,
