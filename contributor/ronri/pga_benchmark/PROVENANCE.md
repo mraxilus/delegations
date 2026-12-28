@@ -1778,9 +1778,10 @@ judges only the strings that the collector writes. On the pages of 2026-11-03 th
 a weight of 600 or more, and the verdict finds no bold that the browser synthesises.
 
 `drive` holds the collector to this, on what it writes for each page it ships. Each page must write
-every character of the bar it draws, whose titles are ASCII. Some string must also mix ASCII with
-characters past it. A collector that keeps the characters past ASCII alone fails both, on every
-page. Verified by `test_rga4d.nim`, suites `Internal: Render` and `Internal: Driver`.
+every character of the bar it draws, whose titles are ASCII. The bar of the home page also holds the
+title of the page of the repository. Some string must also mix ASCII with characters past it. A
+collector that keeps the characters past ASCII alone fails both, on every page. Verified by
+`test_rga4d.nim`, suites `Internal: Render` and `Internal: Driver`.
 
 `test_rga4d.nim` still holds each family of the shell to a font face of weight 600 or more,
 whatever text the family draws. Verified on 2026-10-28 in Chromium, where bold code keeps its width
@@ -2264,7 +2265,9 @@ what it could spend, in the gap docket. Proposals shows what to change next.
 
 The home page gives each view a card with one figure, read from the files that the view reads. A bar
 on top of each page links the home page and the views, and it marks the view that the page belongs
-to.
+to. On the home page, the bar ends with a link to the page of the repository. That page is to link
+the home page of each project (#2008). This project builds its own home page, because the page shows
+live figures, which the table of pages does not hold.
 
 The card of the docket counts the operations at the multivector lower bound on multiplies, at the
 first algebra of the docket. One figure fits a card, and the docket opens on that algebra.

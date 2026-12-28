@@ -14,7 +14,8 @@ hand-rolled typed reference spends, derived from Lengyel's own forms.
 
 A home page and three views answer the question: Progress, Performance and Proposals. Each page is
 built from committed files alone. `drive` holds each file to the library at pin, and `head` holds
-the pin to library head. A bar on top of each page links the home page and the three views.
+the pin to library head. A bar on top of each page links the home page and the three views. On the
+home page, it also links the page of the repository.
 
 `drive` also renders each page, and writes every string each page draws for `koch drive` to judge.
 Then `koch drive` fails where a font face of the system draws a character beyond ASCII, or where
@@ -22,9 +23,9 @@ the browser synthesises a bold. Its own control
 page proves that the render reads text in each of the five kinds of place that it holds. `drive`
 itself fails where two blocks of a card touch, and a control page of the project proves that read.
 
-| Page | Kind | What it shows |
-|------|------|---------------|
-| [Home][home] | home | the three views, each with its headline figure |
+| Page | State | What it shows |
+|------|-------|---------------|
+| [PGA Benchmark][home] | home | what a library of geometric algebra costs, and how to cut it |
 | [Progress][progress] | view | library map: every Cayley table, as the library holds it at pin |
 | [Performance][docket] | view | gap docket: every measurand at pin against both lower bounds |
 | [Proposals][proposals] | view | every proposal in a graph and table, and marginalia |
