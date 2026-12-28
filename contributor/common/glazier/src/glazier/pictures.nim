@@ -37,7 +37,7 @@ func toLights(pixel: uint32): array[BYTES_PIXEL, uint8] =
 
 proc checkPixels[P: uint8 | uint32](pixels: openArray[P]; width, height: int) =
   ## Stop program where pixels do not fill picture, as those with alpha in byte of its own.
-  let count = width * height * P.countPerPixel
+  let count = int64(width) * height * P.countPerPixel  # Program of 32 bits counts whole too.
   doAssert pixels.len == count,
     "Picture of `" & $width & "` by `" & $height & "` must hold `" & $count & "` of `" & $P &
     "`; got `" & $pixels.len & "`."
