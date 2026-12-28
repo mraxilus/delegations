@@ -814,34 +814,6 @@ holds asks once.
 Verified in Chromium by `browser/suite_page.nim`, which reads the focus and these attributes after
 each act. No run with a screen reader checked this.
 
-**Each field says what is wrong with it in one form, under that field.** A line in red stands under
-it, a red line underlines it, and it carries `aria-invalid`. The three fields of the front are the
-name, the tags and the text. The field names its line by `aria-errormessage`, for a person who comes
-back to it.
-
-The line speaks of what the field holds, so it goes once the person changes that. It comes into
-view, since the act that fails can stand far under the field. The status beside the button tells of
-asks alone.
-
-A field with no text posts nothing, with the runtime and without it. Cost: a person who corrects one
-of several refused words loses the reasons at the first key. The card keeps the first one.
-
-Rejected, each tried on the page in a window of a phone:
-
-- **All reasons in one place, over the fields.** Each then needs the name of its field, and a person
-  reads one place and corrects another.
-- **The reason inside the field, in place of its hint.** It runs into the words that the person
-  typed, so it serves an empty field alone.
-
-The field of the menu stays apart. There, each word says how it reads, right or wrong, in the list
-that `find` reports (II.10). Verified in Chromium by `browser/suite_page.nim`, which reads the form
-of each field alone, and of two that are wrong at once.
-
-**Each field of words takes 500 characters.** The time to read one word grows with the square of
-its length. One word took 119 ms at 500 letters, and 1,188 ms at 2,000. Measured by hand in Chromium
-158, on a Linux machine of four cores, 2026-12-24. Cost: the browser cuts a longer paste, and gives
-no notice.
-
 **Each word that the page shows stands in one table, as Article XIII asks (#1690).** `app/words.nim`
 holds it by message and language, with English alone. A message that holds a value is a routine,
 with a `case` over the language. The compiler refuses a missing cell, and the module refuses an
@@ -858,10 +830,6 @@ person then sees a page with no words.
 
 The script names the language on the root element, since the host of the page writes that element.
 Verified in Chromium by `browser/suite_page.nim`.
-
-An empty field shows its hint as text over it, and its placeholder is one space. An attribute has
-the language of its element, and a placeholder never wraps. Cost: the style reads that space to show
-the hint, so without it the hint never shows. Verified in Chromium by `browser/suite_page.nim`.
 
 The line that names the last act holds one of four short messages and fades, as in the editor.
 So no name of a thing makes it long. The tags and the card show what the act changed. Verified in
@@ -939,6 +907,40 @@ Verified in Chromium by `browser/suite_page.nim`, with the same kinds of element
 example that the build put in the page, and each name of model and effort against its constant.
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
+
+## Fields of the tag page
+
+**Each field says what is wrong with it in one form, under that field.** A line in red stands under
+it, a red line underlines it, and it carries `aria-invalid`. The three fields of the front are the
+name, the tags and the text. The field names its line by `aria-errormessage`, for a person who comes
+back to it.
+
+The line speaks of what the field holds, so it goes once the person changes that. It comes into
+view, since the act that fails can stand far under the field. The status beside the button tells of
+asks alone.
+
+A field with no text posts nothing, with the runtime and without it. Cost: a person who corrects one
+of several refused words loses the reasons at the first key. The card keeps the first one.
+
+Rejected, each tried on the page in a window of a phone:
+
+- **All reasons in one place, over the fields.** Each then needs the name of its field, and a person
+  reads one place and corrects another.
+- **The reason inside the field, in place of its hint.** It runs into the words that the person
+  typed, so it serves an empty field alone.
+
+The field of the menu stays apart. There, each word says how it reads, right or wrong, in the list
+that `find` reports (II.10). Verified in Chromium by `browser/suite_page.nim`, which reads the form
+of each field alone, and of all three at once.
+
+**Each field of words takes 500 characters.** The time to read one word grows with the square of
+its length. One word took 119 ms at 500 letters, and 1,188 ms at 2,000. Measured by hand in Chromium
+158, on a Linux machine of four cores, 2026-12-24. Cost: the browser cuts a longer paste, and gives
+no notice.
+
+**An empty field shows its hint as text over it, and its placeholder is one space.** An attribute
+has the language of its element, and a placeholder never wraps. Cost: the style reads that space to
+show the hint, so without it the hint never shows. Verified in Chromium by `browser/suite_page.nim`.
 
 ## Style of the tag page
 
