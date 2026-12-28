@@ -369,7 +369,7 @@ func next(stretch: Stretch, motion: Stream[Instrument, 3], at: Tick): int =
 
 func stood*(stretch: Stretch, motion: Stream[Instrument, 3], at: Tick): Option[Attitude] =
   ## Read how sensor stood at moment, by reading nearest to it; none outside of stretch.
-  ##   Cost: limb that turns 700 degrees per second is some 2 degrees further by next reading.
+  ##   Cost: limb that turns 700 degrees per second is up to 2 degrees off its nearest reading.
   let (first, next) = (stretch.first, stretch.next(motion, at))
   if next == first: return none(Attitude)
   if next == first + stretch.attitudes.len:

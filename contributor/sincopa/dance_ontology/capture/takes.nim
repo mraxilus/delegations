@@ -22,6 +22,7 @@
 ##     So film tells how band lies on limb and which way it faces (`attitudes.fitted`).
 ##     Fit runs over minute, and anew for each ten seconds of it, since heading of band drifts on.
 ##       Over whole dance it came out worse, and over 20 s as well (`PROVENANCE.md`).
+##     Film that saw limb for moment alone, or whose ways are noise, tells nothing of band.
 
 {.experimental: "strictFuncs".}
 
@@ -48,6 +49,13 @@ const
   FIT = 60.0  ## Fit band to film over so many seconds.
   FIT_ANEW = 10.0  ## Fit it anew for each so many seconds.
   BEAT = 0.1  ## Bend way over steps of so many seconds, as moments of window stand apart.
+  NEAR_LEAST = cos(degToRad(30.0))  ## Count way of film as agreeing within so much of fit.
+  SEEN_LEAST = 3.0
+    ## Ask that ways which agree with fit cover at least so many seconds.
+    ##   Off sight of one second, fit came out worse than film itself in three cases of ten.
+  AGREE_LEAST = 0.25
+    ## Ask that at least such share of ways agrees with fit.
+    ##   Ways of noise alone reach 0.23, and real ones of arm that camera hides fall to 0.36.
 
 
 
@@ -109,28 +117,52 @@ func taken*(recording: Recording, films: openArray[Hearing]): Take =
 
 #[ Band and Film ]#
 
+func laid(
+  attitudes: openArray[Attitude]; ways: openArray[Option[Vector]]; moments: openArray[Instant]
+): Option[Mount] =
+  ## Fit band to ways of its limb, or give none where they are too few or do not agree.
+  result = attitudes.fitted(ways)
+  if result.isNone: return
+  var
+    near, whole = 0
+    seconds = 0.0
+  for i, way in ways:
+    if way.isNone: continue
+    inc whole
+    if dot(attitudes[i].limb(result.get), way.get) < NEAR_LEAST: continue
+    inc near
+    if i > 0: seconds += min((moments[i] - moments[i-1]).toSeconds, BEAT)
+  if seconds < SEEN_LEAST or float(near) < AGREE_LEAST * float(whole):
+    return none(Mount)
+
+
 func told*(
   wearing: Wearing; moments: openArray[Instant]; ways: openArray[Option[Vector]]
 ): seq[Option[Telling]] =
   ## Say what band tells of its limb at each moment, off ways of that limb that film gave there.
   ##   Moments come in order, on clock of session. Way is none where film did not see limb.
-  ##   None where band read nothing, and where film leaves heading of band open.
+  ##   None where band read nothing, and where film tells too little of how band lies on limb.
+  ##   Linear in readings and in moments.
   doAssert moments.len == ways.len, "Each moment must have way, or none."
+  for i in 1..<moments.len: doAssert moments[i-1] <= moments[i], "Moments must come in order."
   result = newSeq[Option[Telling]](moments.len)
+  var next = 0
   for stretch in wearing.motion.stretches:
     # Find how band stood at each moment that stretch holds.
+    let last = wearing.motion[stretch.first+stretch.attitudes.len-1].at
     var
       places: seq[int]
       ticks: seq[Tick]
       attitudes: seq[Attitude]
-    for i, moment in moments:
-      let
-        tick = wearing.motion.clock.toDevice(moment)
-        attitude = stretch.stood(wearing.motion, tick)
-      if attitude.isNone: continue
-      places.add i
-      ticks.add tick
-      attitudes.add attitude.get
+    while next < moments.len:
+      let tick = wearing.motion.clock.toDevice(moments[next])
+      if last < tick: break
+      let attitude = stretch.stood(wearing.motion, tick)
+      if attitude.isSome:
+        places.add next
+        ticks.add tick
+        attitudes.add attitude.get
+      inc next
 
     # Fit it to ways about each ten seconds, and read limb off that fit.
     let seen = places.mapIt(ways[it])
@@ -143,7 +175,9 @@ func told*(
         ## Read seconds from start of these ten to moment that stretch holds.
       while after(low) < -about: inc low
       while high < places.len and after(high) < FIT_ANEW + about: inc high
-      let mount = attitudes[low..<high].fitted(seen[low..<high])
+      let
+        times = places[low..<high].mapIt(moments[it])
+        mount = attitudes[low..<high].laid(seen[low..<high], times)
       while first < places.len and after(first) < FIT_ANEW:
         if mount.isSome:
           let bend = stretch.bend(wearing.motion, ticks[first], BEAT.toSpan)
