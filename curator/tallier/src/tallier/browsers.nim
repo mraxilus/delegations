@@ -102,7 +102,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     Date: Held,
     tallierSettle: settle,
     async tallierAwait(isReady) {
-      while (!isReady()) await settle();
+      while (!isReady()) await new Promise(draw);
       await new Promise(draw);
       await settle();
     },
@@ -157,8 +157,10 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##   Page has settled once task of least priority runs, after all that page had asked for.
     ##   Program that waits has ended once its promise did, whatever it waited for.
     ##     It can hand over more of them meanwhile, and walk over list takes in each one.
-    ##     Wait asks page again after each task of least priority, so one processor works then.
-    ##       It ends after next picture of browser, since observers of page run with that.
+    ##     Wait asks page again at each picture of browser, and so leaves little garbage.
+    ##       Rejected: question after each task of least priority. Its garbage filled room of engine
+    ##           in 7 s, and count that was open then lost its nodes.
+    ##     It ends after one picture more, since observers of page run with that.
   SCRIPT_BROWSER = """
 folder=$1
 shift
