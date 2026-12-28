@@ -383,7 +383,7 @@ func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static b
   ## Add up what each part feels, off weights of this round.
   ##   With `as_pull`, work holds places, and sum is slope of cost there.
   ##   Else work holds steps, and sum is how that slope changes along them.
-  ##   Hot path: runs once for each turn of `solve`, and allocates nothing.
+  ##   Hot path: runs once for each turn of `solve`.
   ##     Linear: each term of each source once.
   template pulled(off, target: Vector): Vector =
     ## Take target off where places are asked, for step has none.
@@ -475,7 +475,8 @@ func solve[P](window: var Window[P]) =
 func settle*[P](window: var Window[P]) =
   ## Move each part to where all that was said agrees best, from guess on.
   ##   Hot path: runs once for each moment of live dance, over window of last ones.
-  ##     Allocates nothing. Linear in terms of all sources, for each turn of each round.
+  ##     Allocates nothing, as its code reads; no law counts that.
+  ##     Linear in terms of all sources, for each turn of each round.
   ##     Took 23 ms for 21 moments of 32 parts, two cameras and 128 pairs of solids.
   ##       Measured 2026-12-27 over 1,080 windows on processor of delegate, release build.
   for moment in 0..<window.len: window.places[moment] = default(array[P, Vector])
@@ -507,6 +508,7 @@ func settle*[P](window: var Window[P]) =
 
 func `[]`*[P](window: Window[P], moment: int): Row[P, 3] =
   ## Read where each part is at moment, once window is settled.
+  ##   Before window is settled, nothing is read: each part then stands at nought.
   ##   Trust adds what guess and sights say of part itself.
   ##     Cost: what its bones, sensor and other moments add is left out, so part is worth more.
   for part in P:

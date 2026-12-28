@@ -73,7 +73,8 @@ func turnedBy(attitude: Attitude, turn: Vector): Attitude =
 
 func followed*(attitude: Attitude; read: array[Instrument, Vector]; step: float): Attitude =
   ## Follow sensor through so many seconds, off what it read in them.
-  ##   Hot path: runs once for each sample of each sensor, and allocates nothing.
+  ##   Hot path: runs once for each sample of each sensor.
+  ##     Allocates nothing, as its code reads; no law counts that.
   ##     Took 0.3 µs on processor of delegate, release build, measured 2026-12-27.
   ##   Sensor that fell silent for longer leans all way back, and never past upright.
   doAssert step > 0.0, &"Step must take time; got `{step}` s."

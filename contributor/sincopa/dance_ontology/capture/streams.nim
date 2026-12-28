@@ -167,7 +167,8 @@ func isRight(sample: Sample): bool =
 
 func add*[P, W](stream: var Stream[P, W], sample: Sample[P, W]): Adding =
   ## Put sample on end of stream, where it comes after last one and there is room.
-  ##   Hot path: runs once for each sample of each source, and allocates nothing.
+  ##   Hot path: runs once for each sample of each source.
+  ##     Allocates nothing, as its code reads; no law counts that.
   if stream.bound == stream.ticks.len: return Adding.Full
   if stream.bound > 0 and sample.at <= stream.ticks[stream.bound-1]: return Adding.Late
   if not sample.isRight: return Adding.Wrong

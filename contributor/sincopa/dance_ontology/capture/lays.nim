@@ -10,8 +10,8 @@
 ##     Model that knows how high feet stand then lifts body off its sights.
 ##     So body goes whole to where its sights have it (`sunk`), and what it moves up tells error.
 ##       Caller takes middle of that over film, takes it off height of camera, and asks model again.
-##       On two films, camera went up by 5 and 7 cm, and neck of read pose from 5 and 7 cm
-##         off reading to 2 cm or less. Measured 2026-12-27.
+##       On two films, camera goes up by 5 and 7 cm. Neck of read pose lies 5 to 7 cm off
+##         reading without that, and under 2.5 cm with it. Measured 2026-12-27.
 ##   Rejected: letting model's place of whole dancer go in `poses` in place of this.
 ##     Body then left floor on couples that were measured, and their wrists got 5 to 6 mm worse.
 
