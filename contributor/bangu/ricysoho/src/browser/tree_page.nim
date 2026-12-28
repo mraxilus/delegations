@@ -8,7 +8,7 @@
 ##   | `typed`       | le papri cu tcidu pa cnino selci'a gi'e ralte lo ju'agri poi na cenba       |
 ##   | `readAll`     | le genturfa'i cu tcidu ro ju'agri poi na pu se tcidu                        |
 ##   | `drawn`       | pixra pa jufra                                                              |
-##   | `relabeled`   | punji ro cmene poi pa linji cu ganra ke'a                                   |
+##   | `barred`      | pixra ro linji .e ro cmene poi pa linji cu ganra ke'a                       |
 ##   | `streamed`    | punji pa valsi le selci'a ca ro nu denpa                                    |
 ##   | `paced`       | cuxna le ni le papri cu sutra benji                                         |
 ##   | `formed`      | cuxna le tarmi be le tricu                                                  |
@@ -170,6 +170,8 @@ type
     words_read: WordsRead  ## le klesi be ro valsi poi le papri pu tcidu
     at_error: int  ## le stuna'u be le srera poi le batke cu muvdu fi ke'a ca le romoi
     clocked: Clocked
+    width_tree: float  ## le ni le tricu cu ganra ca le romoi nu pixra ro linji
+    width_letters: float  ## le ni le mupli be lo lerfu cu ganra ca le romoi nu merli ro cmene
 
 
 const  # lo stodi pe le papri
@@ -227,8 +229,11 @@ proc byId(id: cstring): JsObject {.importjs: "document.getElementById(#)".}
 proc width(host: JsObject): float {.importjs: "#.getBoundingClientRect().width".}
   ## le ni pa dacti cu ganra
   ##   .i lo korbi be `JS`
-proc fontsReady(then: proc()) {.importjs: "document.fonts.ready.then(#)".}
-  ## gasnu ba lo nu ro lertai cu bredi
+proc onResized(hosts: seq[JsObject], then: proc()) {.importjs: "(function(hosts, then) { " &
+    "const watch = new ResizeObserver(function() { then(); }); " &
+    "hosts.forEach(function(host) { watch.observe(host); }); })(#, #)".}
+  ## gasnu ba ro nu su'o dacti cu cenba le ni vo'a barda
+  ##   .i pa roi fasnu ji'a ca lo nu cfari
   ##   .i lo korbi be `JS`
 proc queryAll(host: JsObject, selector: cstring): seq[JsObject]
   {.importjs: "Array.from(#.querySelectorAll(#))".}
@@ -543,20 +548,23 @@ proc finishedText() =
 proc measured() =
   ## merli ro cmene be lo linji ta'i le bangu poi se cuxna
   ##   .i se ki'u bo no nu pixra cu merli ri
-  let probe = created("div")
-  probe.className = cstring("probe")
+  ##   .i le remei poi lidne le pixra cu ponse le re lertai be le tricu
+  ##   .i se ki'u bo le ni le mupli cu ganra cu cenba ca lo nu pa lertai cu klama
+  let
+    probe = byId("probe-letters")
+    first = NAMES_CATEGORY[Category.low][STATE.language].escaped
   var names = ""
   for category in Category:
     names.add "<text>" & NAMES_CATEGORY[category][STATE.language].escaped & "</text>"
-  probe.innerHTML = cstring("<svg class=\"bars\">" & names & "</svg>")
-  discard byId("tree").parentElement.appendChild(probe)
+  probe.innerHTML = cstring("<span>" & first & "</span><b>" & first &
+      "</b><svg class=\"bars\">" & names & "</svg>")
   let texts = probe.queryAll("text")
   for category in Category: WIDTHS_LABEL[category] = texts[category.ord].width
-  probe.detached
+  STATE.width_letters = probe.width
 
 
-proc place(columns: var seq[Column], host: JsObject) =
-  ## tcidu le stuzi be ro valsi pe pa jufra
+proc readColumns(columns: var seq[Column], host: JsObject): float =
+  ## tcidu le stuzi be ro valsi pe pa jufra gi'e dunda le ni le jufra cu sraji
   ##   .i ro linji cu cnita le cmene be le selma'o
   ##   .i lo nu pa fancu cu dunda pa liste cu fukpi ro stuzi ne'i `JavaScript`
   columns.setLen(0)
@@ -565,6 +573,7 @@ proc place(columns: var seq[Column], host: JsObject) =
     let at = gloss.rect
     columns.add ((at.left - origin.left).to(float), (at.right - origin.left).to(float),
         (at.bottom - origin.top).to(float))
+  origin.height.to(float)
 
 
 proc raised(host: JsObject, heights: openArray[int]): bool =
@@ -586,7 +595,7 @@ proc raised(host: JsObject, heights: openArray[int]): bool =
     inc row
 
 
-proc relabeled(shown: openArray[(int, int)]) =
+proc barred(shown: openArray[(int, int)]) =
   ## pixra ro linji .e ro cmene be ri pe ro jufra pe `shown`
   ##   .i le papri cu tcidu ro stuzi pu lo nu ciska pa da
   ##   .i ki'u bo pa nu tcidu ba pa nu ciska cu rinka lo nu le samtci cu punji ro dacti za'u re'u
@@ -595,21 +604,23 @@ proc relabeled(shown: openArray[(int, int)]) =
   if STATE.form != Form.Bars: return
   var
     columns = newSeq[seq[Column]](shown.len)
+    heights = newSeq[float](shown.len)  # le ni ro jufra cu sraji
     labels = newSeq[seq[int]](shown.len)
     moved: seq[int]
   template host(n: int): untyped = paragraph(shown[n][0]).hosts[shown[n][1]]
     ## sinxa le dacti be pa jufra
   template part(n: int): untyped = paragraph(shown[n][0]).parts[shown[n][1]]
     ## sinxa pa jufra
-  for n in 0 ..< shown.len: columns[n].place(n.host)
+  for n in 0 ..< shown.len: heights[n] = columns[n].readColumns(n.host)
   for n in 0 ..< shown.len:
     labels[n] = n.part.labels(columns[n], WIDTHS_LABEL)
     if n.host.raised(n.part.heights(labels[n])): moved.add n
-  for n in moved: columns[n].place(n.host)
+  for n in moved: heights[n] = columns[n].readColumns(n.host)
   for n in 0 ..< shown.len:
     if columns[n].len == 0: continue
     n.host.layer.innerHTML = cstring(
       n.part.toHtmlLayer(columns[n], labels[n], WIDTHS_LABEL, STATE.language))
+    n.host.styled("contain-intrinsic-height", cstring($heights[n] & "px"))  # `@media print`
 
 
 proc isEndShown(): bool =
@@ -627,7 +638,7 @@ proc isHidden(id, k: int): bool =
 
 proc drawn(id, k: int) =
   ## pixra le jufra poi se namcu `k` ne'i le ju'agri poi se namcu `id`
-  ##   .i ba bo `relabeled` cu punji ro cmene
+  ##   .i ba bo `barred` cu pixra ro linji
   template own: untyped = paragraph(id)
     ## sinxa le ju'agri ki'u lo nu `let` cu fukpi ri
   template part: untyped = own.parts[k]
@@ -828,7 +839,7 @@ proc arranged(id: int, is_whole: bool) =
       drawn_now.add (id, k)
     else: plain(id, k, 0)
   for k in fresh: OBSERVER.observe(own.hosts[k])
-  relabeled(drawn_now)
+  barred(drawn_now)
   if is_followed: byId("tree").scrollToEnd()
 
 
@@ -863,7 +874,7 @@ proc seen(entries: seq[JsObject]) =
   #   .i le romoi po'o cu ca jetnu
   #   .i ki'u bo pa jufra poi le pixra be ke'a ba'o se vimcu cu ponse no stuzi be lo cmene
   fresh.keepItIf(paragraph(it[0]).is_drawn[it[1]])
-  relabeled(fresh)
+  barred(fresh)
 
 
 proc allDrawn(): seq[(int, int)] =
@@ -874,13 +885,23 @@ proc allDrawn(): seq[(int, int)] =
 
 
 proc fitted() =
-  ## pixra ro linji pe ro jufra ta'i le cnino ni le papri cu ganra kei .a le cnino lertai
+  ## pixra ro linji pe ro jufra ta'i le ca ni le tricu cu ganra
   ##   .i `--width-tree` cu ralte le ni le tricu cu ganra tezu'e lo nu prina
   ##   .i ki'u bo pa pelji cu ganra lo drata klani
   ##   .i se ki'u bo da'i pa linji be le selci'a cu porpi pa drata stuzi
   let tree = byId("tree")
-  tree.styled("--width-tree", cstring($tree.width & "px"))
-  relabeled(allDrawn())
+  STATE.width_tree = tree.width
+  tree.styled("--width-tree", cstring($STATE.width_tree & "px"))
+  barred(allDrawn())
+
+
+proc resized() =
+  ## pixra ro linji za'u re'u va'o lo nu le tricu .a lo lerfu cu cenba le ni vo'a ganra
+  ##   .i mupli fa lo nu le canko cu cenba .e lo nu pa lertai cu klama .e lo nu le prenu cu cpedu
+  ##       lo kunti poi jbini re lerfu
+  let is_new = byId("probe-letters").width != STATE.width_letters
+  if is_new: measured()
+  if is_new or byId("tree").width != STATE.width_tree: fitted()
 
 
 proc redrawn() =
@@ -894,7 +915,7 @@ proc redrawn() =
     for (id, k) in shown:
       paragraph(id).lines[k] = LineDrawn()  # ro pagbu be le pixra cu cenba
       drawn(id, k)
-    relabeled(shown)
+    barred(shown)
 
 
 
@@ -1363,7 +1384,7 @@ proc jumped() =
           break
     if fresh.len == 0: break
     for (id, k) in fresh: drawn(id, k)
-    relabeled(fresh)
+    barred(fresh)
 
 
 proc offered(name, text: cstring) =
@@ -1469,10 +1490,7 @@ proc wired*() =
     byId("credits").append(work.source)
   # le ni ro valsi .e ro cmene cu ganra cu cenba ca lo nu lo lertai cu bredi
   #   .i ro linji be le selci'a cu cenba ca lo nu le canko cu cenba
-  WINDOW.addEventListener(cstring("resize"), proc(event: JsObject) = fitted())
-  fontsReady(proc() =
-    measured()
-    fitted())
+  onResized(@[byId("probe"), byId("probe-letters")], resized)
   spoke(languageFirst())
   readyHot(proc(kept: JsObject) =
     keptAcross()
