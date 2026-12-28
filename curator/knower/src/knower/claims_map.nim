@@ -20,8 +20,9 @@
 ##   Form of fewer than `JUDGEMENTS_FIT_MIN` judgements in window takes no map.
 ##     So its claims log no mapped figure, and no map of few claims reads as measured.
 ##   Judgement of row written before column of form takes form from its words (`formWords`).
-##     `D2 a` of #1515 rules so; rule ports `features.py` of measurer on #1515.
-##     That rule took wrong form for 2 of 30 claims of sample, 90% band 1.2% to 19.5%.
+##     `D2 a` of #1515 rules so; rule comes from `features.py` of measurer on #1515.
+##     It agrees with form that delegate wrote on 1,279 of 1,336 claims, at `aacb392b1`.
+##       Rule of `features.py` agreed on 1,130, and read `other` for 105 of 778 that are `some`.
 ##     Row is never rewritten, since `union` then keeps both forms of it (`claims_log.nim`).
 ##     Window of each form holds 150 judgements, so rule fades once that many of form are written.
 ##
@@ -74,12 +75,25 @@ const  #  Fix window, fit and words of map of forms.
   STEP_LAST = 1e-12  ## Stop Newton's method once no parameter moves more.
   WORDS_OPENING = ["the", "its", "this", "that"]
     ## List words that open subject of judgement, before its noun.
+  NOUN_FINDING = "finding"
+    ## Name noun of subject that is one finding, as `The first finding is about form`.
+    ##   Its claim says what that finding is, so it is `Other`, whatever quantifier follows.
   NOUNS_SUBJECT = ["report", "reviewer", "review", "critic", "survey", "surveyor", "builder",
     "investigator", "measurer", "researcher", "driver", "resolver", "list", "answer", "run",
-    "subagent", "reply", "summary", "table", "output", "design round"]
+    "subagent", "reply", "summary", "table", "output", "design round", NOUN_FINDING]
     ## List nouns that close subject of judgement, as `features.py` of #1515 lists them.
   PRONOUNS_SUBJECT = ["it", "they"]  ## List words that are whole subject of judgement.
-  FILLERS_SUBJECT_MAX = 3  ## Count words at most between opening and noun of subject.
+  FILLERS_SUBJECT_MAX = 3
+    ## Count words at most between opening and noun of subject, as `features.py` of #1515 does.
+  PREPOSITIONS_SUBJECT = ["on", "of", "about", "for", "from", "in", "to"]
+    ## List words that open phrase between noun of subject and its verb.
+  VERBS_REPORT = ["asks", "calls", "do", "does", "doubts", "finds", "flags", "gives", "has",
+    "holds", "keeps", "lists", "marks", "names", "puts", "questions", "ranks", "reports", "says",
+    "shows", "states"]
+    ## List verbs of report, at which such phrase ends.
+  VERBS_NAMING = ["doubts", "flags", "marks", "names", "questions"]
+    ## List verbs whose object with no quantifier is one thing that report names, so form is `Some`.
+  WORD_REQUEST = "for"  ## Stand between verb and its object, as in `asks for no change`.
   NEGATIONS = ["does not", "do not", "did not", "doesn't", "don't", "will not", "cannot", "can't",
     "is not", "are not", "never", "not"]
     ## List words after subject that make judgement universal.
@@ -169,10 +183,14 @@ func subjectEnd(words: openArray[string]): Option[int] =
 
 func formWords*(text: string): FormClaim =
   ## Read form of judgement from its words, for row written before column of form (#1515).
-  ##   Rule of `features.py` of measurer on #1515:
+  ##   Rule is that of `features.py` of measurer on #1515, with four phrases that it missed:
   ##     Spans of code and quotations count no word.
   ##     After subject, negation makes it `None`; else first word after verb, or after `that` that
   ##         follows verb, names it.
+  ##       Phrase between subject and verb counts no word, as in `The report on diff finds no X`.
+  ##       Word `for` after verb counts none either, as in `asks for no change`.
+  ##       Verb of `VERBS_NAMING` with no quantifier after it gives `Some`.
+  ##     Subject that is one finding gives `Other`, as `The first finding is about form`.
   ##     Without subject, first quantifier names it, and none gives `Other`.
   ##   Cost: words split as `\w` of regex splits them, so `doesn't` reads `doesn` and `t`.
   ##     Negation of two words is matched on whole text after subject, as regex matches it.
@@ -182,14 +200,24 @@ func formWords*(text: string): FormClaim =
 
   # Read form after subject, where judgement opens with one.
   if ending.isSome:
-    let rest = words[ending.get .. ^1]
+    var rest = words[ending.get .. ^1]
+    if words[ending.get - 1] == NOUN_FINDING: return FormClaim.Other
+    if rest.len > 0 and rest[0] in PREPOSITIONS_SUBJECT:  # Pass phrase before verb.
+      for at, word in rest:
+        if word in VERBS_REPORT:
+          rest = rest[at .. ^1]
+          break
     for negation in NEGATIONS:
       if (rest.join(" ") & " ").startsWith(negation.tokens.join(" ") & " "): return FormClaim.None
     if rest.len < 2: return FormClaim.Other
-    let after = rest.quantifierAt(1)
+
+    # Read object of verb.
+    let
+      object_at = (if rest[1] == WORD_REQUEST: 2 else: 1)
+      after = rest.quantifierAt(object_at)
     if after != FormClaim.Unspecified: return after
     if rest[1] == WORD_CLAUSE: return rest.quantifierFirst(2)
-    return FormClaim.Other
+    return (if rest[0] in VERBS_NAMING: FormClaim.Some else: FormClaim.Other)
 
   # Read first quantifier of whole text, past `the` that opens it.
   words.quantifierFirst(if words.len > 0 and words[0] == "the": 1 else: 0)
