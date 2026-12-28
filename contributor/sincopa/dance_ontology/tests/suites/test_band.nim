@@ -23,8 +23,15 @@ suite "Internal: Band":
       check not fileExists(path / "@m" & other & ".nim.cpp")
 
 
-  test "no light of small board stands for pin that feeds its motion chip":
-    # Files of its maker give blue light number of that pin, so program names pins of processor.
-    let program = readFile("boards" / "xiao.nim")
-    check "LEDB" notin program and "LEDR" notin program and "LEDG" notin program
-    for pin in ["P0_26", "P0_30", "P0_6"]: check program.count("\"" & pin & "\"") == 1
+  test "each light stands for its own pin, and none for pin that feeds motion chip":
+    # Files of maker of small board give its blue light number of that pin.
+    #   So program names pins of processor, as `variant.cpp` of each board lists them.
+    for (board, lights) in [
+      ("nano", ["P0_24", "P0_16", "P0_6"]), ("xiao", ["P0_26", "P0_30", "P0_6"]),
+    ]:
+      let program = readFile("boards" / board & ".nim")
+      for i, name in ["LIGHT_RED", "LIGHT_GREEN", "LIGHT_BLUE"]:
+        checkpoint board & ", " & name
+        check name & "* {.importcpp: \"" & lights[i] & "\", nodecl.}: Pin" in program
+      for name in ["LEDR", "LEDG", "LEDB"]: check name notin program
+    check "PIN_POWER {.importcpp: \"P1_8\", nodecl.}: Pin" in readFile("boards" / "xiao.nim")
