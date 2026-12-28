@@ -281,7 +281,7 @@ suite "Internal: Places":
     else:
       withFolder folder:
         let path = folder / "file"
-        withoutRoot folder:  # Write by other than root takes last bits away, unless rights follow it.
+        withoutRoot folder:  # Write by others than root takes bits of owner away.
           for rights in [0o600, 0o644, 0o666, 0o700, 0o1644, 0o6755]:
             path.writeFile "old"
             doAssert chmod(cstring(path), Mode(rights)) == 0

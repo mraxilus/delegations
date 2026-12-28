@@ -5,7 +5,7 @@
 ##   |----------------|------------------------------------------------------|---------|
 ##   | `films.nim`    | film as file, i.e. animated PNG                      | zlib    |
 ##   | `pictures.nim` | picture as file, i.e. PNG                            | zlib    |
-##   | `saves.nim`    | any file, whole at its path or not at all            | nothing |
+##   | `saves.nim`    | any file, and old one until that is whole            | nothing |
 ##   |----------------|------------------------------------------------------|---------|
 ##   Umbrella is for program that opens window, and links what each of its modules links.
 ##     Cost: program that opens none imports module it needs alone, as `glazier/pictures`.
