@@ -479,7 +479,10 @@ suite "Internal: Guards of Page":
             is_down = true;
             first.addEventListener("keyup", () => { is_down = false; }, { once: true });
           }
-          if (key === "C" && code === "KeyC" && keyCode === 67 && shiftKey) mark();
+          if (key === "C" && code === "KeyC" && keyCode === 67 && shiftKey) {
+            mark();
+            first.addEventListener("keyup", mark, { once: true });
+          }
         });
         document.querySelector("#second").addEventListener("focus", () => {
           for (let made = 0; made < 3; made += 1) mark();
@@ -491,7 +494,7 @@ suite "Internal: Guards of Page":
       ("dragRight of sent", 2 * 10), ("holdKey of sent", 1 + 1), ("letKey of sent", 1),
       ("moveFocus of sent", 3),
       ("moveFocusBack of sent", 0), ("pinchFingers of sent", 2 * 2 * 3),
-      ("tapFinger of sent", 2), ("turnWheel of sent", 1), ("typeCapital of sent", 1 + 1)]
+      ("tapFinger of sent", 2), ("turnWheel of sent", 1), ("typeCapital of sent", 1 + 1 + 1)]
     check (still[CountPage.CallsInside], still[CountPage.Words]) == (0, 0)
     for (flags, words) in [
       (" -d:is_unnamed", "Key must be letter"), (" -d:is_nowhere", "Browser must take input"),
