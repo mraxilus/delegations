@@ -1,5 +1,6 @@
 ## Trace copies from more stacks than fit, while kernel gives program no more memory.
 ##   Prints copies of known stacks that keep their name, and those of new ones, named in part.
+##     Then says whether program still reads error that it had before each copy.
 ##   Limit stands on addresses of program, so table that program keeps by mistake fills it too.
 
 {.experimental: "strictFuncs".}
@@ -27,6 +28,7 @@ var  #  Hold work of program, global so compiler cannot leave it out.
   FROM, INTO: array[4096, byte]
   SIZE {.volatile.} = 1_600  ## Hold size that compiler cannot see.
   STEPS = 0  ## Count calls, as work that stands last in each routine.
+  IS_ERROR_KEPT = true  ## Say that each copy left error of last call of system as it was.
 
 
 proc copyKnown() {.noinline.} =
@@ -35,8 +37,10 @@ proc copyKnown() {.noinline.} =
   inc STEPS
 
 proc copyNew() {.noinline.} =
-  ## Copy them for path that nobody took before.
+  ## Copy them for path that nobody took before, as program does before it reads its last error.
+  errno = EINTR
   copyMem(addr INTO[0], addr FROM[0], SIZE)
+  if errno != EINTR: IS_ERROR_KEPT = false
   inc STEPS
 
 
@@ -82,6 +86,7 @@ proc main() =
     elif caller.routines[0].name == "copyKnown": known += caller.count
     elif caller.routines[0].name == "copyNew": found += caller.count
   echo known, " known, ", found + unnamed, " new, named in part: ", found > 0 and unnamed > 0
+  echo "error kept: ", IS_ERROR_KEPT
 
 
 when isMainModule:
