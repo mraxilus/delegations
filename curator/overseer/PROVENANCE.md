@@ -6064,6 +6064,18 @@ a hand-written copy drifts from it. So `overseer.nim` names no module order.
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
 
+**What a delegate waits for, with the slowest time first (Article VII.13).** The built koch ran by
+hand on 2026-12-28, at `77bcb8e30`, on a container of four cores at 2.30 GHz with no other work.
+
+| Run | Slowest | Middle | Runs |
+| --- | ---: | ---: | ---: |
+| `koch hook path`, before a write inside the repository | 13.2 ms | 10.2 ms | 400 |
+| `koch hook path`, before a write outside it | 8.1 ms | 5.7 ms | 400 |
+| `koch check-files`, whole tree | 4.59 s | 4.02 s | 15 |
+
+Each other figure of these two commands compares two builds, so it gives middle times alone
+(`GUIDE.md`, How far some rules reach).
+
 **The static pass takes 10 to 13 s on four cores, about a third of what it took on one.** The
 checks that read one file at a time took 28 of its 31 s. So `checkFile` runs them for each file as
 one job of `mapParallel` of knoller, and the checks that join files stay on one core (#1953).
