@@ -15,3 +15,6 @@ suite "Internal: Probes":
     check not compiles(passTime(16))
     check not compiles(awaitPage(proc (): bool = true))
     check not compiles(followProgram(0))
+    check not compiles(sendMouse(Press, 1, 1))
+    check not compiles(sendTouch(Release, []))
+    check not compiles(sendKey("Tab"))

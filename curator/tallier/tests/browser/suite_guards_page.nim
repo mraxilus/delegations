@@ -21,6 +21,7 @@ const  #  Locate programs, and list what each fault raises.
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
+  PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
   DRAWING = {CountPage.Styles, CountPage.Layouts}
@@ -397,6 +398,36 @@ suite "Internal: Guards of Page":
     </script>""")
     let both = told(PATH_ANSWERED, failing, " -d:is_twice")
     check "must hold no other one" in both and "Page raised `Error: Press broke." in both
+
+
+  test "input reaches page as that of person, and its drag captures pointer":
+    # Page makes one node for each move of each finger that it holds, and three at focus.
+    let
+      sent = takeBaselinePage(PATH_SENT, hostWith("sent", """<div id="view"></div>
+        <input id="first"><input id="second"><style>
+          #view { width: 600px; height: 400px; touch-action: none; }
+        </style><script>
+        const view = document.querySelector("#view"), held = new Set();
+        const mark = () => { view.append(document.createElement("i")); };
+        view.addEventListener("pointerdown", ({ pointerId }) => {
+          view.setPointerCapture(pointerId);
+          held.add(pointerId);
+        });
+        view.addEventListener("pointermove", ({ pointerId }) => {
+          if (held.has(pointerId)) mark();
+        });
+        view.addEventListener("pointerup", ({ pointerId }) => { held.delete(pointerId); });
+        document.querySelector("#second").addEventListener("focus", () => {
+          for (let made = 0; made < 3; made += 1) mark();
+        });
+      </script>"""))
+      nodes = sent.costs.mapIt((it.name, it.counts[CountPage.Nodes]))
+      still = sent.find("moveFocusBack of sent").counts
+    check nodes == @[("dragMouse of sent", 2 * 10), ("moveFocus of sent", 3),
+      ("moveFocusBack of sent", 0), ("pinchFingers of sent", 2 * 2 * 3)]
+    check (still[CountPage.CallsInside], still[CountPage.Words]) == (0, 0)
+    check "Key must be letter" in told(PATH_SENT, build("None"), " -d:is_unnamed")
+    check "must be given to `followProgram`" in told(PATH_SENT, build("None"), " -d:is_alone")
 
 
   test "clock of tallier counts nowhere, also in page inside page":
