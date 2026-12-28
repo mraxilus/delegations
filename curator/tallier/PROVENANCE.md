@@ -857,6 +857,17 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
   branch that runs less often splits one, and would read as more work.
 - Rejected: signs in place of words, since a name that got longer would then cost more.
 
+**`ElementsStyled` tells how much a pass of styles touched**, since a wide rule costs one pass as a
+narrow one does. `pga_benchmark` asked for it. The trace of the browser gives the figure, and Guard
+reads it once at the end.
+
+- **The script of the clock marks the trace** as a count opens and as it closes. Rejected: the time
+  of each count, since it stands still where no program waits, and each event then fell outside.
+- Rejected: `dirtyObjects` as the size of a layout. It tells what asked for one, and read 4 where a
+  new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
+- Verified by driven check: a rule for each of 100 elements in a box adds 99 to each press, and
+  moves no other count.
+
 **These things stand still, so that each fresh browser gives the same counts:**
 
 - **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
@@ -1016,7 +1027,7 @@ one of its own.
 - **It leaves out the calls and the words of the program.** A wait asks the page as often as the
   browser draws, so they would count otherwise in each run. Cost: a node that the program makes
   counts, since the browser does not say who asked for it.
-- **It leaves out styles and layouts, and its cost names both under `uncounted`.** The browser draws
+- **It leaves out styles and layouts, and its cost names them under `uncounted`.** The browser draws
   by its own time while the program waits. One page gave 12 passes of styles in one browser, and 11
   in the other. A bare 0 would read as a count that somebody took. Rejected: an `Option` for each
   count, since each baseline that stands would then need a new form.

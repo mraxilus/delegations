@@ -391,6 +391,7 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 | `Copies` | values that Nim copied |
 | `Nodes` | elements and texts that the browser made |
 | `Styles`, `Layouts` | times that the browser worked out styles, and laid the page out |
+| `ElementsStyled` | elements whose styles it worked out then, as a wide rule asks for more |
 
 - **Each count is the same in each fresh browser**, so none takes a band. Guard counts twice before
   it writes a baseline, and refuses a page whose counts differ. Such a page draws from `crypto`,
@@ -501,9 +502,10 @@ followProgram main()
     await awaitPage(proc (): bool = true)      # turn in which its answer can come
   ```
 
-- **Nobody counts `Styles` and `Layouts` there**, and the baseline says so by `uncounted: {Styles,
-  Layouts}`. The browser draws by its own time while the program waits, so one pass more falls into
-  some runs. A script that forces a layout still shows by its words, since `offsetWidth` is one.
+- **Nobody counts styles and layouts there**, and the baseline says so by `uncounted: {Styles,
+  Layouts, ElementsStyled}`. The browser draws by its own time while the program waits, so one pass
+  more falls into some runs. A script that forces a layout still shows by its words, since
+  `offsetWidth` is one.
 - **The inside of a `Worker` counts nowhere.**
 - **Mark no routine inside the block**, since Guard refuses one count in another.
 
