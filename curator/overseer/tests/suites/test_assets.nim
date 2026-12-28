@@ -363,14 +363,14 @@ suite "Assets":
   test "fetch that does not land writes its line to log, so log of run names cause":
     # Case as found (#953): log of run named no cause.
     #   Fake `curl` fails as curl does with network cut.
-    #   What `assetIn` writes to its log is what log of run shows.
+    #   What `serveAsset` writes to its log is what log of run shows.
     const font_face = "NotoSans-Regular.ttf"
     let directory = createTempDir("test_assets_", "_log")
     defer: removeDir(directory)
     let written = directory / "log"
     withCurl(directory / "bin", "echo " & CAUSE_RESOLVE.quoteShell & " >&2; exit 6"):
       var log = open(written, fmWrite)
-      let path = assetIn(directory / "store", font_face, log)
+      let path = serveAsset(directory / "store", font_face, log)
       log.close
       check path.len == 0  # not landed, so no path
       check readFile(written) ==
@@ -383,7 +383,7 @@ suite "Assets":
     #   Store keeps it under its digest, and later run reads it in place.
     let root = rootStore(getEnv(KEY_ASSETS))
     for (file, _, _, ranges) in ASSETS:
-      let path = assetIn(root, file)
+      let path = serveAsset(root, file)
       check path.len > 0  # fetched, and digest held
       if path.len == 0: continue
       let read = readFile(path).cmap.codepoints.toSlices.toText

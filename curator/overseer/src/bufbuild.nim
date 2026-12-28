@@ -85,8 +85,8 @@ proc fetchBufbuild(path: string): bool =
     true
 
 
-proc bufbuildIn*(root: string): Option[string] =
-  ## Read path to `buf` in store, fetching it where store lacks it.
+proc serveBufbuild*(root: string): Option[string] =
+  ## Serve path to `buf` from store, fetching it where store lacks it.
   ##   Binary already present is trusted: its folder is pin.
   ##     Binary moves in only whole, and only once its tarball carried declared digest.
   let path = pathBufbuild(root)
