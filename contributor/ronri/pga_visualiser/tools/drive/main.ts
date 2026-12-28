@@ -554,9 +554,9 @@ async function driveCoarse(browser: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
-  const [verb, scale = '1'] = process.argv.slice(2);
+  const [verb, name = '', scale = '1'] = process.argv.slice(2);
   const is_alike = verb === 'alike';
-  const directory = join(DIRECTORY_ALIKE, scale);
+  const directory = join(DIRECTORY_ALIKE, name);
   const path_fonts = join(directory, 'fonts.conf');
   if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
   const options = {

@@ -1249,18 +1249,18 @@ proc driven() =
   driveAll(Host.Linux)
 
 
-func directoryAlike(scale: string): string = DIRECTORY_ALIKE / scale
-  ## Name directory that both sides log one walk at this scale of screen into.
+func directoryAlike(name: string): string = DIRECTORY_ALIKE / name
+  ## Name directory that both sides log this walk into.
 
 
-proc compareAlike(scale, script: string) =
+proc compareAlike(name, scale, script: string) =
   ## Compare what both front ends drew in each state; raise where reader would see difference.
   ##   Page and window are one product, so difference is fault of one of them (issue 1760).
   var count = 0
   for (state, is_moving) in script.states:
     let findings = compareState(
-      readFile(directoryAlike(scale) / "page" / state & ".txt"),
-      readFile(directoryAlike(scale) / "window" / state & ".txt"), is_moving, script.wordsAlone,
+      readFile(directoryAlike(name) / "page" / state & ".txt"),
+      readFile(directoryAlike(name) / "window" / state & ".txt"), is_moving, script.wordsAlone,
     )
     echo (if findings.len == 0: "  ok   " else: " FAIL  "),
       "the window draws `", state, "` at scale ", scale, " as the page does -- ", findings.len,
@@ -1269,13 +1269,13 @@ proc compareAlike(scale, script: string) =
     count += findings.len
   # Hold pictures too, since log names no ring, curve, mark or letter, and no part of scene.
   let is_drawn_alike = execCmd(
-    quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", scale])
+    quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures", name, scale])
   ) == 0
   if count > 0 or not is_drawn_alike:
     raise newException(OSError,
       "Page and window must look as one; got `" & $count & "` differences in what they log, and " &
       "pictures alike `" & $is_drawn_alike & "`. Pictures of each state stand under `" &
-      directoryAlike(scale) & "`.")
+      directoryAlike(name) & "`.")
 
 
 proc walkAlike(host: Host) =
@@ -1285,20 +1285,22 @@ proc walkAlike(host: Host) =
   ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
   removeDir DIRECTORY_ALIKE
   var names, commands: seq[string]
-  for (scale, script) in WALKS_ALIKE:
-    createDir directoryAlike(scale) / "window"
-    writeFile(directoryAlike(scale) / "script.txt", script)
-    names.add "page walked at scale " & scale
-    commands.add under("node", [BUILD / "drive" / "main.js", "alike", scale]).quoteShellCommand
-    names.add "--drive-alike at scale " & scale
+  for (name, scale, script) in WALKS_ALIKE:
+    createDir directoryAlike(name) / "window"
+    writeFile(directoryAlike(name) / "script.txt", script)
+    names.add "page in walk `" & name & "`"
+    commands.add(
+      under("node", [BUILD / "drive" / "main.js", "alike", name, scale]).quoteShellCommand
+    )
+    names.add "--drive-alike in walk `" & name & "`"
     commands.add commandWindow(host, scale, [
       "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
-      "--drive-alike:" & directoryAlike(scale),
+      "--drive-alike:" & directoryAlike(name),
     ])
   let failed = runAtOnce(names, commands)
   if failed.len > 0:
     raise newException(OSError, "Walks of the script failed; got `" & failed.join("`, `") & "`.")
-  for (scale, script) in WALKS_ALIKE: compareAlike(scale, script)
+  for (name, scale, script) in WALKS_ALIKE: compareAlike(name, scale, script)
 
 
 proc alikeAlone() =
@@ -1483,7 +1485,7 @@ proc wine() =
   windows()
   web()
   browser()
-  for (scale, _) in WALKS_ALIKE: prepareWine(scale)
+  for (_, scale, _) in WALKS_ALIKE: prepareWine(scale)
   driveAll(Host.Windows)
   walkAlike(Host.Windows)
 

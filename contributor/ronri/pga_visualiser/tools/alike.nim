@@ -479,263 +479,6 @@ state | drawer-sliding | sliding
 pace | 60
 rest | 60
 state | drawer
-click | edit | 0
-rest | 30
-travel | 1
-state | tab-after-edit
-click | ✕ | 0
-rest | 30
-travel | 1
-state | tab-after-close
-click | edit | 0
-rest | 30
-travel | -1
-state | back-after-edit
-click | ✕ | 0
-rest | 30
-travel | -1
-state | back-after-close
-click | hide | 0
-rest | 60
-travel | 1
-state | tab-after-hide
-click | edit | 0
-rest | 30
-state | hidden-edit
-click | save | 0
-rest | 60
-click | show | 0
-rest | 60
-state | tip-hushed
-click | edit | 0
-rest | 30
-travel | 3
-state | edit-choice
-move | 100 625
-press | left
-lift | left
-key | Escape
-key | Escape
-rest | 30
-travel | 1
-state | tab-after-escape
-over | edit | 0
-press | left
-move | 1200 120
-lift | left
-travel | 1
-state | tab-after-slide
-click | ground | 0
-rest | 60
-click | ground | 0
-rest | 60
-travel | 1
-state | tab-after-name
-click | ground | 0
-rest | 60
-click | ground | 0
-rest | 60
-travel | -1
-state | back-after-name
-click | ground | 0
-rest | 60
-click | ✕ | 0
-rest | 60
-travel | 1
-state | tab-after-picks
-click | ground | 0
-rest | 60
-click | ✕ | 0
-rest | 60
-travel | -1
-rest | 60
-state | back-after-picks
-click | add | 0
-click | save | 0
-rest | 30
-travel | 1
-state | tab-after-save
-click | undo | 0
-rest | 30
-travel | 1
-state | tab-after-undo
-click | redo | 0
-rest | 30
-travel | -1
-state | back-after-redo
-click | undo | 0
-click | ? | 0
-rest | 60
-click | ✕ | 0
-rest | 60
-travel | -1
-rest | 60
-state | back-after-help
-click | search | 0
-travel | 2
-key | Enter
-rest | 30
-state | edit-entered
-travel | 1
-key | Enter
-rest | 30
-state | close-entered
-travel | 1
-state | close-entered-tab
-click | view | 0
-rest | 60
-travel | 1
-state | tab-after-view
-click | view | 0
-rest | 60
-click | view | 0
-rest | 60
-travel | 17
-type | 200
-key | Enter
-state | lens-most
-key | Shift+Home
-type | 70.123456
-travel | -1
-rest | 30
-state | lens-left
-travel | 1
-type | 60
-key | Escape
-rest | 30
-state | lens-escaped
-travel | 1
-travel | -1
-key | Backspace
-state | lens-empty
-key | Enter
-state | lens-kept
-key | Shift+Home
-type | 6-1*2/3.4.5e2e
-key | Enter
-state | lens-odd
-key | Escape
-move | 290 861
-press | left
-move | 333 861
-state | lens-dragged
-move | 4333 861
-move | 4323 861
-lift | left
-state | lens-dropped
-move | 290 861
-press | left
-lift | left
-type | 50
-move | 330 861
-press | left
-lift | left
-key | Enter
-state | lens-clicked
-key | Shift+Home
-type | 45
-key | Enter
-key | Escape
-move | 1200 120
-click | view | 0
-click | add | 0
-click | 0 | 3
-type | 1000
-key | ArrowUp
-type | 25
-state | cell-stepped
-travel | 1
-type | -
-travel | 1
-rest | 30
-state | cell-minus
-type | -.5
-key | ArrowUp
-key | Escape
-rest | 30
-state | cell-escaped
-move | 250 520
-press | left
-lift | left
-type | 1e
-key | ArrowUp
-state | cell-worded
-key | Shift+Home
-type | 0.123456
-key | Enter
-type | 7
-key | Backspace
-travel | 1
-state | cell-mended
-key | Escape
-press | left
-move | 337 520
-state | cell-dragged
-move | 250 520
-state | cell-returned
-move | 500 520
-lift | left
-travel | 1
-state | tab-after-drag
-key | Escape
-move | 250 520
-press | left
-lift | left
-type | 2
-key | Enter
-key | Escape
-press | left
-lift | left
-key | ArrowUp
-key | Shift+Home
-type | 2
-key | Escape
-state | cell-kept
-press | left
-lift | left
-type | 1234.56
-key | Enter
-key | Escape
-click | PGA Visualiser | 0
-rest | 60
-click | PGA Visualiser | 0
-rest | 60
-state | cell-forgotten
-move | 1200 120
-click | 0.08 | 0
-type | 1000
-key | ArrowUp
-key | ArrowUp
-state | size-stepped
-key | Shift+Home
-type | 0
-key | Enter
-state | size-least
-click | ✕ | 0
-click | ground | 0
-click | view | 0
-rest | 60
-travel | 6
-key | ArrowUp
-state | motor-stepped | sliding
-key | ArrowDown
-travel | 11
-type | 1000
-key | ArrowUp
-key | ArrowUp
-state | distance-stepped | sliding
-key | Escape
-click | view | 0
-rest | 60
-click | view | 0
-rest | 60
-state | view-again | sliding
-click | view | 0
-click | ✕ | 0
-key | Home
-click | PGA Visualiser | 0
-click | PGA Visualiser | 0
-rest | 60
 over | search | 0
 rest | 60
 state | tip-lines
@@ -1020,6 +763,264 @@ state | demo-wide
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
     ##   Lines of `alone` stand first, and speak to comparison alone.
+  SCRIPT_FIELDS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+click | edit | 0
+rest | 30
+travel | 1
+state | tab-after-edit
+click | ✕ | 0
+rest | 30
+travel | 1
+state | tab-after-close
+click | edit | 0
+rest | 30
+travel | -1
+state | back-after-edit
+click | ✕ | 0
+rest | 30
+travel | -1
+state | back-after-close
+click | hide | 0
+rest | 60
+travel | 1
+state | tab-after-hide
+click | edit | 0
+rest | 30
+state | hidden-edit
+click | save | 0
+rest | 60
+click | show | 0
+rest | 60
+state | tip-hushed
+click | edit | 0
+rest | 30
+travel | 3
+state | edit-choice
+move | 100 625
+press | left
+lift | left
+key | Escape
+key | Escape
+rest | 30
+travel | 1
+state | tab-after-escape
+over | edit | 0
+press | left
+move | 1200 120
+lift | left
+travel | 1
+state | tab-after-slide
+click | ground | 0
+rest | 60
+click | ground | 0
+rest | 60
+travel | 1
+state | tab-after-name
+click | ground | 0
+rest | 60
+click | ground | 0
+rest | 60
+travel | -1
+state | back-after-name
+click | ground | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | 1
+state | tab-after-picks
+click | ground | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | -1
+rest | 60
+state | back-after-picks
+click | add | 0
+click | save | 0
+rest | 30
+travel | 1
+state | tab-after-save
+click | undo | 0
+rest | 30
+travel | 1
+state | tab-after-undo
+click | redo | 0
+rest | 30
+travel | -1
+state | back-after-redo
+click | undo | 0
+click | ? | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | -1
+rest | 60
+state | back-after-help
+click | search | 0
+travel | 2
+key | Enter
+rest | 30
+state | edit-entered
+travel | 1
+key | Enter
+rest | 30
+state | close-entered
+travel | 1
+state | close-entered-tab
+click | view | 0
+rest | 60
+travel | 1
+state | tab-after-view
+click | view | 0
+rest | 60
+click | view | 0
+rest | 60
+travel | 17
+type | 200
+key | Enter
+state | lens-most
+key | Shift+Home
+type | 70.123456
+travel | -1
+rest | 30
+state | lens-left
+travel | 1
+type | 60
+key | Escape
+rest | 30
+state | lens-escaped
+travel | 1
+travel | -1
+key | Backspace
+state | lens-empty
+key | Enter
+state | lens-kept
+key | Shift+Home
+type | 6-1*2/3.4.5e2e
+key | Enter
+state | lens-odd
+key | Escape
+move | 290 861
+press | left
+move | 333 861
+state | lens-dragged
+move | 4333 861
+move | 4323 861
+lift | left
+state | lens-dropped
+move | 290 861
+press | left
+lift | left
+type | 50
+move | 330 861
+press | left
+lift | left
+key | Enter
+state | lens-clicked
+key | Shift+Home
+type | 45
+key | Enter
+key | Escape
+move | 1200 120
+click | view | 0
+click | add | 0
+click | 0 | 3
+type | 1000
+key | ArrowUp
+type | 25
+state | cell-stepped
+travel | 1
+type | -
+travel | 1
+rest | 30
+state | cell-minus
+type | -.5
+key | ArrowUp
+key | Escape
+rest | 30
+state | cell-escaped
+move | 250 520
+press | left
+lift | left
+type | 1e
+key | ArrowUp
+state | cell-worded
+key | Shift+Home
+type | 0.123456
+key | Enter
+type | 7
+key | Backspace
+travel | 1
+state | cell-mended
+key | Escape
+press | left
+move | 337 520
+state | cell-dragged
+move | 250 520
+state | cell-returned
+move | 500 520
+lift | left
+travel | 1
+state | tab-after-drag
+key | Escape
+move | 250 520
+press | left
+lift | left
+type | 2
+key | Enter
+key | Escape
+press | left
+lift | left
+key | ArrowUp
+key | Shift+Home
+type | 2
+key | Escape
+state | cell-kept
+press | left
+lift | left
+type | 1234.56
+key | Enter
+key | Escape
+click | PGA Visualiser | 0
+rest | 60
+click | PGA Visualiser | 0
+rest | 60
+state | cell-forgotten
+move | 1200 120
+click | 0.08 | 0
+type | 1000
+key | ArrowUp
+key | ArrowUp
+state | size-stepped
+key | Shift+Home
+type | 0
+key | Enter
+state | size-least
+click | ✕ | 0
+click | ground | 0
+click | view | 0
+rest | 60
+travel | 6
+key | ArrowUp
+state | motor-stepped | sliding
+key | ArrowDown
+travel | 11
+type | 1000
+key | ArrowUp
+key | ArrowUp
+state | distance-stepped | sliding
+key | Escape
+click | view | 0
+rest | 60
+click | view | 0
+rest | 60
+state | view-again | sliding
+""".replace(" | ", "\t")
+    ## Hold script of drawer's fields, and of what Tab goes on from after press.
+    ##   Stands apart, so walk of it runs beside longest one.
   SCRIPT_SCALED* = """
 rest | 240
 travel | 2
@@ -1080,8 +1081,11 @@ state | demo
 """.replace(" | ", "\t")
     ## Hold script for other scales of screen: each kind of box, field and mark once, since both
     ##     sides walk it again at each.
-  WALKS_ALIKE* = [("1", SCRIPT_ALIKE), ("1.25", SCRIPT_SCALED), ("1.5", SCRIPT_SCALED)]
-    ## Name script that both sides walk at each scale of screen, as person sets it in system.
+  WALKS_ALIKE*: array[4, tuple[name, scale, script: string]] = [
+    ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
+    ("scale_1.25", "1.25", SCRIPT_SCALED), ("scale_1.5", "1.5", SCRIPT_SCALED),
+  ]
+    ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
     ##   Last two leave fractions of pixel, so length that one side rounds otherwise shows there.
     ##     Scale 2 leaves half ones alone, and those stand at 1.5 too.
 
