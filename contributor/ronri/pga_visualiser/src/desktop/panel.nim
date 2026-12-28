@@ -333,6 +333,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ## Locate what scrolls in drawer, and thumb that says where it stands, last frame.
     box_bar_help: array[4, cfloat]  ## Locate thumb of help's rows, likewise.
     box_brand*: array[4, cfloat]  ## Locate chip that opens drawer, last frame.
+    box_path*: array[4, cfloat]  ## Locate link to page of repository, last frame.
     boxes_heading*: array[Section, array[4, cfloat]]  ## Locate heading of each section, likewise.
     is_objects_open*: bool  ## Tell whether list of objects was laid out, last frame.
     box_add*: array[4, cfloat]  ## Locate chip row's `add`, last frame.
@@ -408,6 +409,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Set by key handler and consumed right after layout.
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
+    is_repository_asked*: bool
+      ## Tell whether page of repository is asked for, until frame loop opens it.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
     is_overlay_shown*: bool  ## Tell whether marks and names are drawn over scene, as experiment.
     count_vertices*: int  ## Count vertices that GPU shaded, last frame.
@@ -3058,6 +3061,36 @@ proc writeMark(key: Wording; x, y: float; is_on: bool) =
   )
 
 
+proc layoutPath(panel: var Panel) =
+  ## Lay out path above name of application, whose first name opens page of repository.
+  ##   It fills margin over row of chips, so no chip moves for it.
+  ##   Call it after chip of name, since ring of its link stands over that chip.
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.Path]
+    height = look.heightLine
+    y = MARGIN - height
+    width_blank = Control.Path.widthLine(" ")
+    width_link = Control.Path.widthLine(NAME_REPOSITORY)
+    x_mark = MARGIN + width_link + width_blank
+    x_domain = x_mark + Control.Path.widthLine(MARK_PATH) + width_blank
+    width = x_domain + Control.Path.widthLine(NAME_DOMAIN) - MARGIN
+  panel.box_path = toBox(MARGIN, y, width_link, height)
+  gui.sheetBegin(Sheet.Path, MARGIN, cfloat(y), cfloat(width), cfloat(height))
+  let
+    state = press("##path", MARGIN, y, width_link, height, offset = 0.0)
+    is_lit = state.is_over or state.is_focused
+  if state.is_pressed: panel.is_repository_asked = true
+  proc write(x: float; text: cstring; tone: Tone) =
+    ## Write one part over shadow, since it stands over scene as words of scale bar do.
+    Control.Path.writeShadowed(
+      x, y + look.leading, text, Ink.Backdrop.colour, LUT_RGBA_BY_TONE[tone]
+    )
+  write(MARGIN, NAME_REPOSITORY, if is_lit: Tone.Body else: look.ink)
+  write(x_mark, MARK_PATH, look.ink)
+  write(x_domain, NAME_DOMAIN, look.ink)
+  gui.sheetEnd()
+
+
 proc layoutBrand(panel: var Panel, now: float) =
   ## Lay out chip that wears name of application, and opens drawer.
   ##   Narrow window has room for its mark alone, on same square chip as mark of menu.
@@ -3089,6 +3122,7 @@ proc layoutChips*(
   ##   Undo and redo step scene-content edits only; see `history.nim`.
   ##     Each greys out where its side of timeline is empty.
   panel.layoutBrand(now)
+  panel.layoutPath()
   let
     x_end = float(gui.viewportWidth()) - MARGIN
     widths_act = [

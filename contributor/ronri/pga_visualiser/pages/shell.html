@@ -258,6 +258,28 @@
     pointer-events: none;
   }
 
+  /* Path to page that links home page of every project, above name of this one, as heading of
+     each published page has it (`GUIDE.md`, How to build home pages).
+     It fills margin over row, so no chip moves for it. Letters are as small as titles of menu,
+     and height of their line is that margin.
+     Shadow is that of scale bar, whose words stand over same scene. */
+  .path {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    pointer-events: auto;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    text-shadow: 0 1px 2px var(--bg);
+  }
+  /* Box of its own takes height of line, as window's does; inline one takes that of its letters. */
+  .path a { display: inline-block; color: inherit; text-decoration: none; }
+  /* Ring stands at once around letters, over chip below; top edge of window cuts its upper side. */
+  .path a:focus-visible { color: var(--ink); outline-offset: 0; }
+  @media (hover: hover) { .path a:hover { color: var(--ink); } }
+
   /* Chips wrap onto second line where words of another language outgrow one, so menu button
      never leaves window. English fits one line at every width, once toggles sit in menu.
      `--height-chips` is row's measured height, written by `drawer.ts`: menu, toast and drawer
@@ -1389,6 +1411,11 @@
 
 <div class="chip-layer">
   <div class="chip-row">
+    <!-- Names of folders, which no language translates; `koch name-pages` prints this line, and
+         `wording.nim` holds its parts for window. -->
+    <nav class="path" translate="no"><a
+      href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c" lang="en">Delegations</a><span
+      aria-hidden="true"> › </span>Ronri</nav>
     <!-- Named outright, not by its own text: below breakpoint name is hidden and mark
          beside it is decoration, which left button with no accessible name at all. -->
     <button class="brand drawer-toggle" id="button-drawer" type="button"

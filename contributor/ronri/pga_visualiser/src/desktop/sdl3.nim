@@ -310,6 +310,10 @@ proc glSwapWindow*(window: Window): bool
   {.importc: "SDL_GL_SwapWindow", header: HEADER, discardable, sideEffect.}
   ## Present back buffer.
 
+proc openAddress*(address: cstring): bool
+  {.importc: "SDL_OpenURL", header: HEADER, sideEffect.}
+  ## Open address in browser of system; report whether it took it.
+
 proc getModState*(): uint16 {.sideEffect, header: HEADER, importc: "SDL_GetModState".}
   ## Read which modifier keys are held right now, testable against `MODIFIER_` masks.
   ##   Mouse-button event carries no modifiers, so shift-clicking has to ask.

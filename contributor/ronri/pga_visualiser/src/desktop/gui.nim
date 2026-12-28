@@ -75,7 +75,7 @@ type
 
   Sheet* {.pure, size: sizeof(cint).} = enum  ## Define parts that hold controls over 3D view.
     ##   Order is order that Tab walks them in, which page's document has too (`shell.html`).
-    Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
+    Path, Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
 
 
 func channels*(colour: Rgba): Channels =

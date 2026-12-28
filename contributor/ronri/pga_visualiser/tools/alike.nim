@@ -294,7 +294,13 @@ alone | · browser
 alone | · wait
 rest | 240
 state | open
+over | Delegations | 0
+rest | 60
+state | path-over
+move | 1200 120
 travel | 2
+state | travel-path
+travel | 1
 state | travel-view
 travel | 6
 travel | -3
@@ -416,7 +422,7 @@ click | CAMERA | 0
 state | help-camera
 click | KEYS | 0
 state | help-keys
-travel | 12
+travel | 13
 state | travel-help
 click | OPERATIONS | 0
 state | help-operations
@@ -446,7 +452,7 @@ tick |  | 1
 tick |  | 2
 state | picked-two
 key | /
-travel | -15
+travel | -16
 state | travel-picks
 click | apply | 1
 state | picker
@@ -545,7 +551,7 @@ key | Escape
 click | view | 0
 rest | 60
 state | view
-travel | 22
+travel | 23
 state | travel-view-section
 tap | 45 | 0
 state | finger-number
@@ -714,6 +720,8 @@ state | demo-wide
   SCRIPT_SCALED* = """
 rest | 240
 travel | 2
+state | travel-path
+travel | 1
 state | travel-view
 travel | 4
 state | travel-chips
