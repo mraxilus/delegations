@@ -121,6 +121,16 @@ suite "Internal: Guards":
     check verdict.findings.len == 2 and verdict.dearer.len == 0
 
 
+  test "count that nobody took is told apart from count of nothing":
+    var after = BUILD_BEFORE
+    after.costs[1].uncounted = {Count.CallsLibrary}
+    let verdict = compare(BUILD_BEFORE, after)
+    check verdict == Verdict(recounted: @["∧ of algebra#2"])
+    check verdict.findings ==
+      @["`∧ of algebra#2` takes other counts than its baseline, so write that again."]
+    check compare(after, after) == Verdict()
+
+
   test "baseline of other build is told as such, and nothing is compared":
     for part in ["nim", "compiler", "flags", "tracer"]:
       var after = BUILD_BEFORE
@@ -140,6 +150,7 @@ suite "Internal: Guards":
     baseline.flags = "-d:release " & "--passC:-fsome-long-flag=1 ".repeat(12) & "-d:last"
     baseline.costs.add Cost(name: "`==` of a/b", counts: [1, 1_234_567, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     for count in Count: baseline.costs[0].counts[count] = 1_234_567_890
+    baseline.costs[1].uncounted = {Count.BytesRead, Count.CallsLibrary}
     let text = baseline.toModule("folder/some.nim")
     for line in text.splitLines: check line.runeLen <= 100
     check "Instructions: 1_234_567" in text and "`some.nim`" in text

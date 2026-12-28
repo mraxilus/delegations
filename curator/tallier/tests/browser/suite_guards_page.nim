@@ -20,6 +20,7 @@ const  #  Locate programs, and list what each fault raises.
   PATH_PROBES = FOLDER_PROGRAMS / "probed_page.nim"
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
+  PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
   DRAWING = {CountPage.Styles, CountPage.Layouts}
@@ -302,6 +303,63 @@ suite "Internal: Guards of Page":
     </script>""")
     host.seconds = 3
     check "must come to rest within `3` s" in told(PATH_AWAITED, host, " -d:is_never")
+
+
+  test "count between two moments holds what page does with its answer, and nothing of program":
+    proc hostAnswering(name, drawing: string): Host =
+      ## Give host of page that asks its worker, and draws by so much script as answer comes.
+      hostWith(name, """<ul id="answers"></ul><script>
+        const worker = new Worker(URL.createObjectURL(
+          new Blob(["onmessage = () => postMessage(0)"])));
+        const answers = document.querySelector("#answers");
+        const copy = function nimCopy(row) { return row; };  // As page of Nim copies value.
+        let asked = 0;
+        addEventListener("click", async ({ target }) => {
+          asked += 1;
+          target.setAttribute("aria-busy", "true");
+          await new Promise((resolve) => { worker.onmessage = resolve; worker.postMessage(0); });
+          for (let row = 0; row < asked; row += 1) """ & drawing & """
+          target.setAttribute("aria-busy", "false");
+        });
+      </script>""")
+    const drawing = "answers.append(copy(document.createElement('li')));"
+    let
+      before = takeBaselinePage(PATH_ANSWERED, hostAnswering("drawing", drawing))
+      counts = before.find("drawAnswer of answered").counts
+      more = before.find("drawMore of answered").counts
+    # Button copies one value more at each press, by script that each page here ends in.
+    check (counts[CountPage.Calls], counts[CountPage.Copies]) == (4, 1 + 2 + 3 + 4 + 4)
+    check counts[CountPage.CallsInside] > counts[CountPage.Copies]
+    check more[CountPage.Words] > 0 and more[CountPage.Nodes] == 1 and more[CountPage.Layouts] == 1
+    check counts[CountPage.WordsFirst] < counts[CountPage.WordsMiddle]
+    check counts[CountPage.WordsMiddle] < counts[CountPage.WordsMost]
+    check counts[CountPage.Nodes] > 0
+    check before.costs.mapIt((it.name, it.uncounted)) == @[
+      ("drawAnswer of answered", DRAWING), ("drawMore of answered", {}),
+      ("drawOwn of answered", DRAWING), ("leaveBlock of answered", DRAWING)]
+
+    # Program counts no word there, but node that it makes; block that is left early counts too.
+    let own = before.find("drawOwn of answered").counts
+    check (own[CountPage.Words], own[CountPage.Nodes]) == (0, 1)
+    check before.find("leaveBlock of answered").counts[CountPage.Calls] == 3
+
+    # Work that page adds in turn of its answer is told by its name.
+    let dearer = guardPage(PATH_ANSWERED, hostAnswering("drawing_twice", "{ " & drawing & " " &
+      drawing & " }"), before).dearer
+    check dearer.allIt(it.name == "drawAnswer of answered")
+    for count in [CountPage.Words, CountPage.Nodes]: check dearer.anyIt(it.count == count)
+
+    # Count that would hold less than its reader thinks is refused.
+    let host = hostAnswering("drawing", drawing)
+    for (flags, words) in [
+      (" -d:is_nested", "got `pressMarked of answered` in `drawAnswer of answered`"),
+      (" -d:is_twice", "got `askPage of answered` in `askPage of answered`"),
+      (" -d:is_open", "got `askPage of answered` open"),
+      (" -d:is_late", "got `drawAnswer of answered` after it"),
+    ]:
+      check words in told(PATH_ANSWERED, host, flags)
+    check "collected some in `drawAnswer of answered`" in
+      told(PATH_ANSWERED, hostAnswering("collecting", "{ " & drawing & " gc(); }"))
 
 
   test "clock of tallier counts nowhere, also in page inside page":
