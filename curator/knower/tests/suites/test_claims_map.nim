@@ -87,6 +87,8 @@ suite "Internal: Map of forms":
       ("The first finding is about a test or a text, and not about the page itself.",
         FormClaim.Other),
       ("The strongest finding is about words, and never about code.", FormClaim.Other),
+      ("The first finding names a fault of the code, and not of a test.", FormClaim.Other),
+      ("The reviewer judges no claim that the record states as false.", FormClaim.None),
       ("no finding names a fault that changes what the code does", FormClaim.None),
       ("Each `at_most` of a build claim in `claims.json` holds by the figures.", FormClaim.None),
       ("`koch check` exits 0 on the head of the builder.", FormClaim.Other),
@@ -99,7 +101,14 @@ suite "Internal: Map of forms":
       ("", FormClaim.Other),
     ]
     for (text, form) in cases:
-      check text.formWords == form
+      check text.guessForm.form == form
+
+
+  test "guess of form carries its measured certainty, and `other` is least sure":
+    for text in ["The report finds a fault.", "The report finds no fault.", "It lands."]:
+      let guess = text.guessForm
+      check guess.certainty > 0.5 and guess.certainty < 1
+    check "It lands.".guessForm.certainty < "The report finds no fault.".guessForm.certainty
 
 
   test "fit finds map that drew outcomes, within about 2 standard errors of each parameter":
