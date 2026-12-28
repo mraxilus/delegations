@@ -174,6 +174,8 @@ proc loadRecording*(address: cstring): Future[void] {.importjs: """(async addres
     channels.reduce((sum, channel) => sum + channel[i], 0) / channels.length);
 })(#)""".}
   ## Decode recording of server for `comparePlayed`, at rate at which page decodes it.
+proc countRecording*(): int {.importjs: "window.recording.length@".}
+  ## Count samples that `loadRecording` decoded.
 proc comparePlayed*(first, after: int): JsObject {.importjs: """((first, after) => {
   const {samples, rate} = window.sounds_played.at(-1), around = rate / 4;
   const start = Math.max(0, first - around);
@@ -205,6 +207,39 @@ proc quieten*(share: float) {.importjs: """(share => {
   };
 })(#)""".}
   ## Let each recording from now on come at share of its level, as from microphone without gain.
+
+proc holdDecode*() {.importjs: """(() => {
+  const own = OfflineAudioContext.prototype, decode = own.decodeAudioData;
+  const released = new Promise(done => { window.release_decode = done; });
+  let count = 0;
+  window.count_decoded = 0;
+  own.decodeAudioData = async function (...rest) {
+    const is_held = count++ === 0, audio = await decode.apply(this, rest);
+    if (is_held) await released;
+    window.count_decoded++;
+    return audio;
+  };
+})()""".}
+  ## Let browser hold next recording back once it is decoded, until `releaseDecode`.
+proc releaseDecode*() {.importjs: "window.release_decode()@".}
+  ## Give page recording that `holdDecode` held back.
+proc countDecoded*(): int {.importjs: "window.count_decoded@".}
+  ## Count recordings that page got since `holdDecode`.
+
+
+
+#[ Worker ]#
+
+proc forcePace*(is_quick: bool) {.importjs: """(is_quick => {
+  const Own = Blob, step = is_quick ? 0 : 1000;
+  window.Blob = function (parts, options) {
+    const clock = 'let ticks = 0; performance.now = () => (ticks += ' + step + ');';
+    return new Own([clock, ...parts], options);
+  };
+})(#)""".}
+  ## Let clock of worker stand still, or run 1 s at each look, so machine looks quick or slow.
+  ##   Script of worker is made from `Blob`, so nothing else on page meets this.
+  ##   Cost: worker then times nothing, so panel of times shows no true time.
 
 
 
@@ -242,3 +277,14 @@ proc delayResume*() {.importjs: """(() => {
   };
 })()""".}
   ## Let audio run for 0.3 s before browser says that it does.
+proc watchResumed*() {.importjs: """(() => {
+  const resume = AudioContext.prototype.resume;
+  window.count_resumed = 0;
+  AudioContext.prototype.resume = async function () {
+    await resume.call(this);
+    window.count_resumed++;
+  };
+})()""".}
+  ## Count each microphone that browser made ready from now on.
+proc countResumed*(): int {.importjs: "window.count_resumed@".}
+  ## Give count of `watchResumed`.
