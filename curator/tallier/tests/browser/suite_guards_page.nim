@@ -21,6 +21,7 @@ const  #  Locate programs, and list what each fault raises.
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
+  PATH_LOADED = FOLDER_PROGRAMS / "loaded.nim"
   PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
   PATH_STYLED = FOLDER_PROGRAMS / "styled.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
@@ -357,7 +358,7 @@ suite "Internal: Guards of Page":
 
     # Wait that never ends is refused, also in page that asks for file after file meanwhile.
     host.seconds = 3
-    check "or page that is never ready" in told(PATH_AWAITED, host, " -d:is_never")
+    check "or program waits for what never comes" in told(PATH_AWAITED, host, " -d:is_never")
     host = hostWith("asking", answering & """<script>
       const ask = () => fetch("data:,a").then(ask);
       addEventListener("click", ask, { once: true });
@@ -433,6 +434,57 @@ suite "Internal: Guards of Page":
     </script>""")
     let both = told(PATH_ANSWERED, failing, " -d:is_twice")
     check "must hold no other one" in both and "Page raised `Error: Press broke." in both
+
+
+  test "load of page counts where program asks for it, with its first picture and no slow task":
+    # Page copies value for each row, and once more in promise, for own mark, and at first picture.
+    #   Its long loop makes task that browser tells as slow.
+    proc hostLoading(name: string, rows: int): Host =
+      ## Give host of page that draws so many rows as it opens, and has no script where it has none.
+      let path = FOLDER / name & ".html"
+      result = Host(chromium: BROWSER, page: path)
+      writeFile(path, "<!DOCTYPE html><button>Add</button><ul id=\"rows\"></ul>")
+      if rows > 0: writeFile(path, readFile(path) & """<script>
+        const copy = (0, eval)("(function nimCopy(row) { return row; })");
+        const hear = (list) => {
+          for (const { entryType } of list.getEntries()) {
+            if (entryType !== "mark") throw new Error("Page heard of `" + entryType + "`.");
+            copy(0);
+          }
+        };
+        new PerformanceObserver(hear).observe({ type: "longtask", buffered: true });
+        new PerformanceObserver(hear).observe({ entryTypes: ["longtask", "mark"] });
+        performance.mark("opened");
+        for (let at = 0; at < 5e6; at += 1) at;
+        const rows = document.querySelector("#rows");
+        for (let row = 0; row < """ & $rows & """; row += 1) rows.append(copy("row"));
+        Promise.resolve(0).then(copy);
+        new ResizeObserver(() => { copy(0); }).observe(rows);
+      </script>""")
+    let
+      host = hostLoading("loading", 10)
+      loaded = takeBaselinePage(PATH_LOADED, host)
+      load = loaded.find("openPage of loaded")
+      silent = takeBaselinePage(PATH_LOADED, hostLoading("silent", 0)).find("openPage of loaded")
+    check (load.counts[CountPage.Calls], load.counts[CountPage.Copies]) == (1, 10 + 1 + 1 + 1)
+    check (silent.counts[CountPage.CallsInside], silent.counts[CountPage.Words]) == (0, 0)
+    check load.counts[CountPage.WordsMost] == load.counts[CountPage.Words]
+    check load.uncounted == DRAWING + {CountPage.Nodes}
+
+    # Count of load moves no other one, and more work in it is told by its name.
+    check takeBaselinePage(PATH_LOADED, host, FLAGS_DEFAULT & " -d:is_pressing").costs ==
+      loaded.costs.filterIt(it.name == "pressButton of loaded")
+    let dearer = guardPage(PATH_LOADED, hostLoading("loading_more", 20), loaded).dearer
+    check dearer.allIt(it.name == "openPage of loaded")
+    for count in [CountPage.Words, CountPage.Copies]: check dearer.anyIt(it.count == count)
+
+    # Page has one load, and library has none.
+    for (flags, words) in [
+      (" -d:is_twice", "got `openAgain of loaded` after `openPage of loaded`"),
+      (" -d:is_nested", "got `openPage of loaded` in `askPage of loaded`"),
+    ]:
+      check words in told(PATH_LOADED, host, flags)
+    check "`page` of host must open one" in told(PATH_LOADED, Host(chromium: BROWSER))
 
 
   test "input reaches page as that of person, and its drag captures pointer":

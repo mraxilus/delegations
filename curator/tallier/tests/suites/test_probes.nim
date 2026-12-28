@@ -12,6 +12,7 @@ suite "Internal: Probes":
   test "routine that page alone can run is refused, with probe of any program beside it":
     check compiles(block: probe addOne: discard 1 + 1)
     check not compiles(block: probePage addOne: discard 1 + 1)
+    check not compiles(block: probeLoad openPage)
     check not compiles(passTime(16))
     check not compiles(awaitPage(proc (): bool = true))
     check not compiles(followProgram(0))
