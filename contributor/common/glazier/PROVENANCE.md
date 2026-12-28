@@ -122,9 +122,10 @@ and all four files are equal.
 **The refusals are held too.** The suite cuts a file at each of its first and last bytes, and at
 random ones between. It does so with the limit of Linux on the size of a file. A second test lifts
 that limit at the first refusal, so the file has a hole and the later bytes arrive.
-`test_careless_library.nim` holds both writers to a C library that drops its last write, as that of
-Wine does. `test_zlib_memory.nim` answers for zlib that it finds no memory.
-`test_picture_page_refusal.nim` holds the words that a page reads.
+
+**Three programs hold what the suite cannot reach.** `test_careless_library.nim` holds both writers
+to a C library that drops its last write, as that of Wine does. `test_zlib_memory.nim` answers for
+zlib that it finds no memory. `test_picture_page_refusal.nim` holds the words that a page reads.
 
 Verified by 35 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 each answer of the system, the order of rows and lights, and each chunk. They also cover what the
@@ -133,10 +134,13 @@ writer gives back, and both refusals of the compiler.
 Verified by hand in Chromium 159.0.8154.112 on 2026-12-28: it reads each of the three posters, of
 4,194,304 pixels, with no light apart from the source.
 
-**Both suites also run as Windows programs, under Wine 9.0**, built by gcc 13 of mingw-w64 on
-2026-12-28: 23 tests pass and 11 skip, since they need devices or limits of Linux. By hand, a disk
-of 64 KiB there names error 112 for each picture and film that does not fit, and a missing folder
-names 3. **Unverified:** a true Windows machine, and macOS.
+**The suites also pass as a Windows program, under Wine 9.0**, verified on 2026-12-28. Tests that
+need a device or a limit of Linux skip there. The compiler was gcc 13 of mingw-w64, with these
+flags: `-d:mingw --cpu:amd64 -d:release --passL:-static`.
+
+- By hand, a disk of 64 KiB there names error 112 for each picture and film that does not fit. A
+  missing folder names error 3.
+- **Unverified:** a true Windows machine, and macOS.
 
 ## Films
 
