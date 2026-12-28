@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-26 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 08054a41f1e8957d |
+| Rules   | 9d3a540883d7ac9e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect` to
