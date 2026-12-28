@@ -5,7 +5,7 @@
 ##       Figures of panel are keyed on their revision, so each other picture or fault drops them.
 ##     `Fault.Bursting` is exception on purpose: its handler draws at once.
 ##   Frame that shows nothing new is never asked for: paused page draws once for each act.
-##   Faults of `FAULTS_BROWSER` stand in this file, since they are faults of page and not of picture.
+##   Faults of `FAULTS_BROWSER` stand in this file, since they are faults of page, not of picture.
 ##
 ##   Panel shows what frame costs (`panel.nim`), from figures that tallier takes (`costs.nim`).
 ##     Each stage of frame runs under clock of tally, fault of page among them.
