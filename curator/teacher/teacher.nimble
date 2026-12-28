@@ -2,9 +2,10 @@
 #   Tallier measures each stage of works, for page, terminal and suites (`app/`, `tests/`).
 #     So it is package here, at commit that `atlas.lock` holds.
 #     Requirement reads no folder, so `atlas.config` names repository and folder it lives in.
+#     Clone of it holds crier too, which prints findings of terminal, so `nim.cfg` names both.
 #   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.
 
-version = "0.3.1"
+version = "0.3.2"
 author = "Emmanuel M. Smith"
 description = "Domain-neutral worked example of every mechanism audit enforces."
 license = "Prosperity-3.0.0"
