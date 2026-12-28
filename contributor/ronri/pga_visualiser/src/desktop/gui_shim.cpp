@@ -1493,6 +1493,8 @@ void guiTab(bool is_back) { steps_sought += is_back ? -1 : 1; }
 // Hand key that Dear ImGui is not told of to focused control, by its SDL keycode.
 void guiKey(int keycode) { key_sought = keycode; }
 
+static bool is_list_open = false;  // Whether list stood open as frame began; it stands over sheets.
+
 void guiFrameBegin(float scale) {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
@@ -1514,6 +1516,7 @@ void guiFrameBegin(float scale) {
   const bool is_shut = g.NavWindow != nullptr && !g.NavWindow->Active;
   ImGui::NewFrame();
   if (is_shut) g.NavId = 0;
+  is_list_open = guiIsPopupOpen();
   stops.resize(0);
   if (ImGui::IsMouseClicked(0) || ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2)) {
     is_view_ringed = false;
@@ -1652,6 +1655,10 @@ static void ringFocus(float x, float y, float width, float height, float radius,
   keepRing(from.x, from.y, until.x - from.x, until.y - from.y);
   drawPlate(list, from, until, round, 0.0f, thick, tint(accent, 1.0f));
   if (is_free) list->PopClipRect();
+}
+
+void guiRingField(float x, float y, float width, float height, float radius, float offset) {
+  ringFocus(x, y, width, height, radius, offset);
 }
 
 // Take input over box, and draw nothing but ring where keyboard stands on it.
@@ -2540,13 +2547,20 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
   const bool is_shutting = asked.kind == ASK_PRESS && ImGui::IsPopupOpen(id);
   bool is_entry_asked = false;
   if (is_wanted && !is_shutting) ImGui::OpenPopup(id);
+  static ImGuiID id_open = 0;
   if (!ImGui::IsPopupOpen(id)) {
-    const ImGuiContext& g = *ImGui::GetCurrentContext();
+    ImGuiContext& g = *ImGui::GetCurrentContext();
+    // Escape leaves keyboard on field that list hung from, and ring on it, as in browser.
+    if (id_open == ImGui::GetID(id)) {
+      id_open = 0;
+      if (ImGui::IsKeyPressed(ImGuiKey_Escape)) g.NavCursorVisible = true;
+    }
     if (key_sought == 0 || !g.NavCursorVisible || g.NavId != ImGui::GetID(id)) return -1;
     const int moved = stepChoice(key_sought, index, items, count);
     key_sought = 0;
     return moved;
   }
+  id_open = ImGui::GetID(id);
   const float height_row = IM_ROUND(size * 1.9f);
   const float height = ImMin(height_row * (float)count + 8.0f, 0.5f * ImGui::GetIO().DisplaySize.y);
   const float room_below = ImGui::GetIO().DisplaySize.y - y;
@@ -2557,6 +2571,8 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
   ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 5.0f);
   int taken = -1;
   if (ImGui::BeginPopup(id, ImGuiWindowFlags_NoMove)) {
+    // Sheets that are laid out after this one rose over list as it opened.
+    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
     const float across = ImGui::GetContentRegionAvail().x;
     const float ascent = ascentOf(face_wanted, size);
     const float tall = heightOf(face_wanted, size);
@@ -2619,8 +2635,7 @@ bool guiSheetBegin(int sheet, float x, float y, float width, float height, float
       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse |
       ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus |
       (is_passing ? ImGuiWindowFlags_NoInputs : 0));
-  if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
-    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+  if (!is_list_open) ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
   return is_shown;
 }
 

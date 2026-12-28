@@ -175,6 +175,11 @@ proc isFocused*(): bool {.importc: "guiIsFocused", sideEffect.}
   ## Report whether Tab brought keyboard to control, which then answers Space and Enter.
   ##   Control that pointer pressed leaves keys to 3D view, as page's does.
 
+proc ringField*(x, y, width, height, radius, offset: cfloat) {.
+  importc: "guiRingField", sideEffect
+.}
+  ## Draw ring of keyboard around field; `controls.press` does so by itself.
+
 proc isPopupOpen*(): bool {.importc: "guiIsPopupOpen", sideEffect.}
   ## Report whether list of choices stands open.
 

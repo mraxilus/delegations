@@ -388,8 +388,10 @@ proc drawTip*() =
   ## Show words that this frame asked for, over all else; call once every control is laid out.
   let is_over_same =
     TIP_OVER.isSome and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get)
-  if not is_over_same: IS_TIP_HUSHED = false
-  TIP_OVER_LAST = TIP_OVER
+  # Open list covers its field, and pointer has not left that.
+  if not gui.isPopupOpen():
+    if not is_over_same: IS_TIP_HUSHED = false
+    TIP_OVER_LAST = TIP_OVER
   TIP_OVER = none(Told)
   TIP_SHOWN = TIP_SOUGHT
   TIP_SOUGHT[0] = '\0'
@@ -671,6 +673,11 @@ proc choose*(
     addr entries[0], cint(entries.len),
   )
   let is_open = gui.isListOpen(id)
+  if is_open:  # Field keeps its ring under list, as in browser.
+    gui.ringField(
+      cfloat(x), cfloat(y), cfloat(width), cfloat(look.heightBox), cfloat(look.radius),
+      cfloat(OFFSET_RING_FIELD),
+    )
   template nameSaid(at: int): cstring = (if names.len > 0: names[at] else: entries[at])
     ## Name entry as ear hears it.
   Spoken.ComboBox.say(
