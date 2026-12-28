@@ -6097,6 +6097,7 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
   .i le papri cu se merli ne'i le mintu `Chromium`
   .i le re papri cu se merli ta'i lo nu basti
   .i ki'u bo le skami cu masno ca so'o mentu
+  .i mupli fa lo nu `5e6f3f62` cu nitcu `137 ms` ca pa cacra gi'e nitcu `156 ms` ca lo drata
   .i `5e6f3f62` cu tcidu ro valsi be le nu sitna ca ro lerfu gi'e pixra ri ta'i 24558 dacti
   .i le ca tarmi cu tcidu le cnino valsi po'o gi'e pixra ri ta'i 4032 dacti
   .i le traji temci pe le genturfa'i cu zvati lo jbini be `36 ms` bei `57 ms` va'o `5e6f3f62`
@@ -6106,12 +6107,12 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
 
 | quotation | letter | longest, `5e6f3f62` | longest | median, `5e6f3f62` | median |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `lu …` | at its start | 133 ms | 77 ms | 106 ms | 53 ms |
-| `lu …` | at its end | 103 ms | 72 ms | 80 ms | 50 ms |
-| `to … toi` | at its start | 137 ms | 68 ms | 108 ms | 52 ms |
-| `to … toi` | at its end | 108 ms | 66 ms | 93 ms | 52 ms |
-| none | at the start | 29 ms | 28 ms | 22 ms | 20 ms |
-| none | at the end | 21 ms | 23 ms | 20 ms | 19 ms |
+| `lu …` | at its start | 148 ms | 82 ms | 119 ms | 56 ms |
+| `lu …` | at its end | 100 ms | 73 ms | 88 ms | 56 ms |
+| `to … toi` | at its start | 156 ms | 71 ms | 123 ms | 58 ms |
+| `to … toi` | at its end | 114 ms | 71 ms | 91 ms | 56 ms |
+| none | at the start | 31 ms | 26 ms | 22 ms | 20 ms |
+| none | at the end | 24 ms | 20 ms | 21 ms | 19 ms |
 
 ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni le drata
   .i le lerfu cu ciska lo'u .i do le cu mi le'u
@@ -6119,19 +6120,19 @@ ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni
 
 | quotation | letter | longest, `5e6f3f62` | longest | median, `5e6f3f62` | median |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `lu …` | at its start | 147 ms | 70 ms | 116 ms | 53 ms |
-| `lu …` | at its end | 115 ms | 73 ms | 86 ms | 56 ms |
-| `to … toi` | at its start | 166 ms | 79 ms | 124 ms | 54 ms |
-| `to … toi` | at its end | 119 ms | 68 ms | 94 ms | 53 ms |
+| `lu …` | at its start | 149 ms | 80 ms | 106 ms | 52 ms |
+| `lu …` | at its end | 104 ms | 66 ms | 82 ms | 54 ms |
+| `to … toi` | at its start | 154 ms | 75 ms | 109 ms | 53 ms |
+| `to … toi` | at its end | 112 ms | 66 ms | 85 ms | 52 ms |
 
 ni'o lo nu ro linji cu du pa pixra cu jdika le temci be le lerfu poi traji to `#2074` toi
   .i `5d31c5cd` cu pixra ro pagbu be ro linji ta'i lo sevzi dacti
   .i le clani nu sitna cu ponse 12606 dacti va'o la'e di'u gi'e ponse 4032 dacti va'o le ca tarmi
   .i pa lerfu poi rinka lo nu le mulno nu sitna cu porpi lo drata stuzi cu traji va'o `5d31c5cd`
-  .i ri nitcu `93 ms` va'o la'e di'u gi'e nitcu `74 ms` va'o le ca tarmi
+  .i ri nitcu `93 ms` va'o la'e di'u gi'e nitcu `75 ms` va'o le ca tarmi
   .i le midju temci na cenba
-  .i ca lo nu le skami cu masno fi li 4 kei le traji cu nitcu `256 ms` va'o `5d31c5cd`
-  .i ri nitcu `153 ms` va'o le ca tarmi
+  .i ca lo nu le skami cu masno fi li 4 kei le papri cu gunka ze'a `293 ms` va'o `5d31c5cd`
+  .i le papri cu gunka ze'a `170 ms` va'o le ca tarmi
 
 ni'o le temci be lo nu le genturfa'i cu tcidu pa lerfu cu zenba ta'i lo ni le nu sitna cu clani
   .i ro namcu cu se merli re roi fi so lerfu ne'i `node 22.24.0` de'i `2026-12-28`
@@ -6184,10 +6185,10 @@ ni'o le genturfa'i cu tcidu pa clani selci'a ta'i lo spisa poi vasru `400 bytes`
 | 800 bytes | 14 ms to 16 ms | 122 ms to 125 ms |
 | 1600 bytes | 41 ms to 42 ms | 144 ms to 160 ms |
 
-ni'o ca lo nu benji la .gendlin. kei le valsi poi traji lo ka masno cu nitcu `24 ms` bi'o `30 ms`
+ni'o ca lo nu benji la .gendlin. kei le valsi poi traji lo ka masno cu nitcu `22 ms` bi'o `27 ms`
   .i le midju valsi cu nitcu `8 ms` bi'o `9 ms`
-  .i le papri cu merli re le namcu so roi de'i `2026-12-28`
-  .i ca le mintu cacra le traji valsi cu nitcu `33 ms` bi'o `116 ms` va'o `5d31c5cd`
+  .i le papri cu merli re le namcu xa roi de'i `2026-12-28`
+  .i ca le mintu cacra le traji valsi cu nitcu `29 ms` bi'o `48 ms` va'o `5d31c5cd`
   .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le papri cu pixra le valsi
   .i zo li'u .a lo valsi poi jersi ri cu traji
   .i ki'u bo le mulno sitna cu cmima pa jufra poi na stodi gi'e se pixra ca ro le vi valsi
