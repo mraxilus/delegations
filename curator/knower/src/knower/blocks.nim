@@ -458,6 +458,10 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
   ##     Reply names it, and reflection counts it as miss, with its cause (6979936148).
   ##   Block no call took, of turns call looks back over, adds what nearest one names.
   ##     It names other kind, or none, since block serves only call of kind it names (7017187857).
+  ##   Latest earlier block of its kind that no call took adds that subagent started in its turn or
+  ##       after it, and which turn block takes (#2002).
+  ##     Such block stands before turns call looks back over, else call would take it.
+  ##     Once call took latest one, older one adds none, since later block replaced it.
   ##   Block in turn of call adds that block stands in earlier turn (`D3 a` of 6982373798).
   ##   Thinking with no text before call adds that block in thinking reaches neither chat nor hook.
   ##     `D3 a` of 6982373798 rules so.
@@ -469,6 +473,7 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
     back = subagents.turnsBack(current)
     left = subagents.nearestFirst(toSeq(0 ..< subagents.predictions.len)
       .filterIt(subagents.predictions[it].place.turn in back and some(it) notin taken))
+    named = subagents.predictions.mapIt(it.text.kindNamed(kinds))
   for k, call in subagents.calls:
     if call.place.turn != current or call.kind notin kinds or call.kind in KINDS_EXEMPT or
         taken[k].isSome or (id.len > 0 and call.id != id):
@@ -477,15 +482,21 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
       ## Decide whether place stands in turn of call, before it.
       other.turn == current and other.at < call.place.at
     let
+      earlier = toSeq(0 ..< subagents.predictions.len)
+        .filterIt(subagents.predictions[it].place.turn < current and named[it] == call.kind)
+      is_cut = earlier.len > 0 and some(earlier[^1]) notin taken
       is_written = subagents.predictions.anyIt(it.place.isBefore)
       is_thought = subagents.thinking.anyIt(it.isBefore) and not subagents.texts.anyIt(it.isBefore)
     var hint = ""
     if left.len > 0:
-      let named = subagents.predictions[left[0]].text.kindNamed(kinds)
+      let kind = named[left[0]]
       hint = ", and block of such turn names " &
-        (if named.len > 0: "`" & named & "`" else: "no kind") &
+        (if kind.len > 0: "`" & kind & "`" else: "no kind") &
         ": block serves only call of kind that first word of its `" & LABEL_SUBAGENT &
         "` line names"
+    if is_cut:
+      hint.add ", and subagent started in turn of latest `" & call.kind & "` block or after it, " &
+        "so that block is no evidence: block takes turn of its own, after last start"
     if is_written:
       hint.add ", and block in turn of call, which is no evidence: block stands in earlier turn"
     elif is_thought:
