@@ -201,15 +201,15 @@ func phrases*[A: enum](settings: Settings[A]): seq[Phrase[A]] =
   for act in A:
     let about = act.described
     for text in (@[$act] & about.shown.toSeq & about.said).mapIt(it.toLowerAscii).deduplicate:
-      result.add Phrase[A](words: text.splitWhitespace, act: some(act))
+      result.add Phrase[A](words: text.toWords, act: some(act))
     for value in about.values:
       for text in value.spoken:
         let owner = if counts.countIt(it.text == text) == 1: some(act) else: none(A)
-        result.add Phrase[A](words: text.splitWhitespace, act: owner,
+        result.add Phrase[A](words: text.toWords, act: owner,
           parts: @[initThing(value.name)])
     for (word, by) in about.steps:
       let parts = @[initAmount(by, is_step = true)]
-      result.add Phrase[A](words: word.splitWhitespace, act: some(act), parts: parts)
+      result.add Phrase[A](words: word.toWords, act: some(act), parts: parts)
   for word in WORDS_FLIP: result.add Phrase[A](words: @[word], parts: @[initThing(FLIP)])
 
 
@@ -222,20 +222,21 @@ func sought*[A: enum](settings: Settings[A], act: Option[A], words: seq[string])
 #[ File ]#
 
 func toFile*[A: enum](
-  settings: Settings[A], root: string, keys: openArray[Key[A]] = []
+  settings: Settings[A], root: string, listed: openArray[A], keys: openArray[Key[A]] = []
 ): string =
-  ## Write whole file of person who has none: each setting, and then each key.
+  ## Write whole file of person who has none: each setting that menu lists, and then each key.
   var lines: seq[string]
-  for act in A: lines.add toText($act, [settings.part(act)])
+  for act in listed: lines.add toText($act, [settings.part(act)])
   for key in keys: lines.add key.toText
   root.toFile(lines)
 
 
 func readSettings*[A: enum](
-  text, root: string
+  text, root: string, before: Settings[A]
 ): tuple[settings: Settings[A], keys: seq[Key[A]], problems: seq[Problem]] =
-  ## Read each value and key of file; setting that file lacks has value of new person.
-  result.settings = initSettings[A]()
+  ## Read each value and key of file; setting that file lacks or breaks keeps value from before.
+  ##   So value that person types letter by letter never falls back between two letters.
+  result.settings = before
   let read = readActs[A](text, root)
   result.keys = read.keys
   result.problems = read.problems
@@ -245,10 +246,10 @@ func readSettings*[A: enum](
     else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
 
 
-func withSettings*[A: enum](text, root: string, settings: Settings[A]): string =
-  ## Write each value that file lacks or holds otherwise, and keep every other byte.
+func withSettings*[A: enum](text, root: string, before, after: Settings[A]): string =
+  ## Write each value that changed since page read file, and keep every other byte.
+  ##   So node that person left broken stays as it is, until its own setting changes.
   result = text
-  let read = readSettings[A](text, root).settings
   for act in A:
-    if read.values[act] == settings.values[act]: continue
-    result = result.withAct(root, $act, [settings.part(act)])
+    if before.values[act] != after.values[act]:
+      result = result.withAct(root, $act, [after.part(act)])

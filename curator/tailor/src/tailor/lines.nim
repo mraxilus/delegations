@@ -42,7 +42,8 @@ type  #  Define what words give.
     act*: Option[A]
     parts*: seq[Part]
     between*: seq[A]  ## Hold acts that words fit alike, where nothing tells them apart.
-    missed*: seq[string]  ## Hold words that lead nowhere.
+    missed*: seq[string]  ## Hold words that lead nowhere, and that can be near miss.
+    strange*: seq[string]  ## Hold words that program knows, though they lead nowhere here.
     is_unsure*: bool
 
   Order {.pure.} = enum  ## Define what line can ask of dialogue itself.
@@ -75,9 +76,9 @@ const  #  List words that every program shares.
   FILLERS = [
     "a", "all", "an", "and", "at", "be", "bu'u", "by", "cell", "column", "corner", "cu", "fa'a",
     "for", "from", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le", "lo",
-    "me", "much", "my", "of", "pixels", "place", "please", "point", "points", "px", "row", "set",
-    "setting", "side", "size", "the", "them", "then", "these", "those", "ti", "to", "together",
-    "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
+    "make", "me", "much", "my", "of", "pixels", "place", "please", "point", "points", "px", "row",
+    "set", "setting", "side", "size", "the", "them", "then", "these", "those", "ti", "to",
+    "together", "turn", "use", "value", "vau", "very", "want", "way", "with", "word", "words",
   ]
     ## List words that carry no part, where no phrase holds them.
   WORDS_THIS = ["it", "ta", "that", "this"]  ## List words for thing that hand is on.
@@ -151,6 +152,10 @@ func toTokens(line: string): seq[Token] =
         else: bare
       result.add Token(word: text, first: at, stop: stop)
     at = stop
+
+
+func toWords*(line: string): seq[string] = line.toTokens.mapIt(it.word)
+  ## Split phrase as reader splits line, so that words of phrase meet words of line.
 
 
 func isNear(a, b: string): bool =
@@ -257,6 +262,26 @@ func isTaking[S, A](state: S, act: A, part: Part): bool =
       of Kind.Thing: part.thing in state.offers(some(act), @[])
       of Kind.Amount: part.is_step or part.amount in slot.low..slot.high
       else: true
+
+
+func isFitting[S, A](state: S, act: A, items: seq[Item[A]]): bool =
+  ## Tell whether act takes each value of line, so that "off" and `6` tell settings apart.
+  mixin needs
+  let slots = act.needs.slots
+  if slots.len == 0 or slots[0].kind notin {Kind.Amount, Kind.Thing}: return true
+  for item in items:
+    case item.sign
+    of Sign.Part:
+      if item.part.get.kind in {Kind.Thing, Kind.Amount} and
+          not state.isTaking(act, item.part.get): return false
+    of Sign.Number:
+      let slot = slots[0]
+      if slot.kind != Kind.Amount: return false
+      let number = initAmount(if item.number.len > 6: slot.high + 1 else: item.number.parseInt,
+        is_step = item.number[0] in {'-', '+'})
+      if not state.isTaking(act, number): return false
+    else: discard
+  true
 
 
 func actsTaking[S, A](state: S, items: seq[Item[A]]): seq[A] =
@@ -439,7 +464,11 @@ func gave[S, A](
   dialogue: var Dialogue[S, A], act: Option[A], given: seq[Given], medium: Medium, is_go: bool
 ) =
   ## Give act its parts, and run it where it is whole; act that fails leaves older one waiting.
-  let before = dialogue
+  ##   Copy leaves out states for undo, since each one can hold whole desk or file.
+  let before = (
+    act: dialogue.act, by_act: dialogue.by_act, given: dialogue.given, traced: dialogue.traced,
+    typed: dialogue.typed
+  )
   if act.isSome:
     if given.anyIt(it.part.kind == Kind.Thing): dialogue.given = @[]  # Named thing goes first.
     dialogue.begin(act.get, medium)
@@ -467,9 +496,7 @@ func gave[S, A](
   if given.len == 0 and act.isNone: dialogue.answer(Message.SayPart)
   if is_go: dialogue.go(medium)
   if dialogue.told.isSome and dialogue.act.isNone and before.act.isSome:
-    let told = dialogue.told
-    dialogue = before
-    dialogue.told = told
+    (dialogue.act, dialogue.by_act, dialogue.given, dialogue.traced, dialogue.typed) = before
 
 
 func toPlace[S, A](
@@ -587,6 +614,9 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
     act = dialogue.state.toAct(items)
   if scan.unknown.len > 0:
     let found = dialogue.state.sought(if act.isSome: act else: dialogue.act, scan.unknown)
+    if found.strange.len > 0:
+      dialogue.told = some(found.strange[0].wordUnknown)
+      return
     for word in found.missed:
       let near = known.nearest(word)
       if near.len == 0:
@@ -601,13 +631,19 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
       items.add Item[A](sign: Sign.Act, act: found.act)
     act = dialogue.state.toAct(items)
     if found.between.len > 0 and act.isNone:
-      dialogue.between = found.between
-      dialogue.answer(Message.SayWhich)
-      return
+      let fitting = found.between.filterIt(dialogue.state.isFitting(it, items))
+      if fitting.len == 1: act = some(fitting[0])
+      else:
+        dialogue.between = if fitting.len > 0: fitting else: found.between
+        dialogue.answer(Message.SayWhich)
+        return
 
-  # Hold value that several acts take, and ask which one is meant.
-  let fitting = if act.isNone and dialogue.act.isNone: dialogue.state.actsTaking(items) else: @[]
+  # Hold value that several acts take, and ask which one is meant, unless act in making takes it.
+  let
+    is_held = dialogue.act.isSome and dialogue.state.isFitting(dialogue.act.get, items)
+    fitting = if act.isNone and not is_held: dialogue.state.actsTaking(items) else: @[]
   if fitting.len > 0:
+    dialogue.leave
     dialogue.give(items.filterIt(it.sign == Sign.Part)[0].part.get, medium)
     dialogue.between = fitting
     dialogue.answer(Message.SayWhich)

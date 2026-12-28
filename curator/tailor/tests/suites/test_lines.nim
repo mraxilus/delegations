@@ -213,6 +213,26 @@ suite "Internal: Lines of settings":
     dialogue.say("soft", Medium.Text)
     check dialogue.between == @[Setting.Light, Setting.Shade] and dialogue.told.isSome
 
+    # Value tells apart settings that word alone does not.
+    for (line, light, shade) in [("soft 35", "35", "paper"), ("glass soft", "20", "glass"),
+        ("soft 7", "20", "paper"), ("soft off", "20", "paper")]:
+      dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say(line, Medium.Text)
+      checkpoint line
+      check dialogue.state.values[Setting.Light] == light
+      check dialogue.state.values[Setting.Shade] == shade
+
+
+  test "value that open setting cannot take asks for one that can":
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.begin(Setting.Light, Medium.Keys)
+    dialogue.say("off", Medium.Voice)
+    check dialogue.between == @[Setting.Timer, Setting.Glow] and dialogue.act.isNone
+    dialogue.begin(Setting.Glow, Medium.Keys)
+    check dialogue.state.values[Setting.Glow] == "off"
+    dialogue.say("on", Medium.Voice)
+    check dialogue.state.values[Setting.Glow] == "on"
+
 
 suite "Internal: Words":
   test "two languages share no message, save ones that stand in list":

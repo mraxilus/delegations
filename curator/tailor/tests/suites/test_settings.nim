@@ -36,8 +36,13 @@ proc lampAny(generator: var Rand): Lamp =
   for setting in Setting: result.values[setting] = generator.sample(setting.valuesAll)
 
 
-func read(text: string): auto = readSettings[Setting](text, "lamp")
-  ## Read file of lamp.
+func read(text: string): auto = readSettings(text, "lamp", initLamp())
+  ## Read file of lamp of new person.
+
+
+func changed(text: string, lamp: Lamp): string =
+  ## Write values that text lacks or holds otherwise.
+  text.withSettings("lamp", text.read.settings, lamp)
 
 
 suite "Internal: Settings":
@@ -131,16 +136,16 @@ suite "Internal: File of settings":
     for _ in 1..SAMPLES:
       let
         lamp = generator.lampAny
-        back = lamp.toFile("lamp", keys).read
+        back = lamp.toFile("lamp", Setting.toSeq, keys).read
       check back.problems.len == 0 and back.settings == lamp and back.keys == keys
 
 
   test "change rewrites its value alone":
-    let after = TEXT_KEPT.withSettings("lamp", initLamp((Setting.Light, "35")))
+    let after = TEXT_KEPT.changed(initLamp((Setting.Light, "35")))
     check after == TEXT_KEPT.replace("20", "35")
-    let added = after.withSettings("lamp", initLamp((Setting.Light, "35"), (Setting.Timer, "on")))
+    let added = after.changed(initLamp((Setting.Light, "35"), (Setting.Timer, "on")))
     check added == after.replace("(fan 3)", "(fan 3)\n  (timer on)")
-    check TEXT_KEPT.withSettings("lamp", initLamp()) == TEXT_KEPT
+    check TEXT_KEPT.changed(initLamp()) == TEXT_KEPT
 
 
   test "change lands in file that holds random broken bytes, and no change moves no byte":
@@ -148,7 +153,7 @@ suite "Internal: File of settings":
       generator = initRand(1)
       count = 0
     for _ in 1..SAMPLES:
-      var text = generator.lampAny.toFile("lamp")
+      var text = generator.lampAny.toFile("lamp", Setting.toSeq)
       for _ in 0 .. generator.rand(3):
         let at = generator.rand(text.high)
         if generator.rand(1) == 0: text.delete(at..at)
@@ -158,10 +163,10 @@ suite "Internal: File of settings":
       inc count
       let
         lamp = generator.lampAny
-        after = text.withSettings("lamp", lamp)
+        after = text.changed(lamp)
       checkpoint text & "\n->\n" & after
       check after.read.settings == lamp
-      check text.withSettings("lamp", text.read.settings) == text
+      check text.changed(text.read.settings) == text
     check count >= SAMPLES div 2  # Fewer would mean that most samples lost list of lamp.
 
 
@@ -172,6 +177,17 @@ suite "Internal: File of settings":
     check read.problems.mapIt(it.line).deduplicate.len == 4
     let open = "(lamp 1\n (light 35\n (glow off)\n (timer on)\n)".read
     check open.settings == initLamp((Setting.Glow, "off"), (Setting.Timer, "on"))
+
+
+  test "value that person has not finished keeps last one, and its broken node stays":
+    let
+      before = initLamp((Setting.Light, "35"))
+      typed = "(lamp 1 (light 3) (glow on))"
+      read = typed.readSettings("lamp", before)
+    check read.settings == before and read.problems.len == 1
+    let after = typed.withSettings("lamp", before, initLamp((Setting.Light, "35"), (Setting.Glow,
+        "off")))
+    check after == "(lamp 1 (light 3) (glow off))"
 
 
   test "newer edition, two acts on one key and other files are named":
@@ -185,4 +201,4 @@ suite "Internal: File of settings":
     ]:
       checkpoint text
       check text.read.problems.mapIt(it.words) == @[words]
-    check "hello".withSettings("lamp", initLamp((Setting.Glow, "off"))) == "hello"
+    check "hello".changed(initLamp((Setting.Glow, "off"))) == "hello"
