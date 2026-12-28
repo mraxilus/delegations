@@ -130,7 +130,7 @@ suite "Internal: Guards of Page":
       check cost.counts[CountPage.Copies] == 0 and cost.counts[CountPage.Words] > 0
     check names == @["countDown of clocked", "countUp of clocked", "fill of clocked",
       "fill of clocked#2", "first of clocked", "join of clocked", "leaveNodes of clocked",
-      "passNothing of clocked", "walkDrawn of clocked"]
+      "passNothing of clocked", "shown of clocked", "walkDrawn of clocked"]
     check clocked.find("countDown of clocked").counts[CountPage.Calls] == 1
     check clocked.find("fill of clocked").counts[CountPage.Calls] == 2
     check guardPage(PATH_CLOCKED, Host(chromium: BROWSER), clocked) == VerdictPage()

@@ -109,6 +109,10 @@ proc fill(items: openArray[string]) {.apart.} =
   for item in items: LIST.add item.len
 
 
+proc shown*(given: int, `type` = 1): int {.apart.} = given + `type`
+  ## Add numbers, in routine that module exports; second one has name that Nim keeps for itself.
+
+
 func join(a, b: Many): Many {.apart.} =
   ## Give value, whose copy into caller belongs to nobody's count.
   for index in 0..<4: result.numbers[index] = a.numbers[index] + b.numbers[index]
@@ -152,7 +156,7 @@ proc main() =
   doAssert LIST == @[0, 1, 2, 3, 0, 1, 1, 2]
   JOINED = join(Many(numbers: [1.0, 2, 3, 4]), JOINED)
   doAssert JOINED.numbers[3] == 4.0 and first(@["one", "two"]) == "one"
-  doAssert countDown(4) == 4
+  doAssert countDown(4) == 4 and shown(1) == 2
   dirtyPage()  # Outside any call, so no count holds its layout.
   passNothing()
   walkDrawn()
