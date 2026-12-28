@@ -86,10 +86,11 @@ type
 func splitCalls*(each: seq[int]): tuple[first, middle, most: int] =
   ## Give work of first call, then of middle and of dearest one of all later calls.
   ##   Reached by `guards_page.nim`, whose calls count words.
-  ##   Routine that ran once gives zeros, since its whole count says as much already.
+  ##   Routine that ran once gives its one call for each, since that is dearest one too.
+  ##     Rejected: 0, which reads as call with no work, and as rise once routine runs twice.
   ##   Of even number of calls, lower of two middle ones counts, so figure is that of call that ran.
-  if each.len < 2: return
-  let later = each[1..^1].sorted
+  if each.len == 0: return
+  let later = if each.len == 1: each else: each[1..^1].sorted
   (each[0], later[(later.len-1) div 2], later[^1])
 
 
@@ -155,11 +156,17 @@ proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
 
 #[ Comparison ]#
 
+func isOfCall*(count: Count): bool = count in InstructionsFirst..InstructionsMost
+  ## Tell whether count is that of one call: first, middle or dearest one.
+
+
 func compare*[C: enum](
   before, after: BaselineOf[C], band_library = BAND_LIBRARY
 ): VerdictOf[C] =
   ## Tell what moved between two counts of one program.
   ##   Bytes in library are told only past their band, up or down; each other count takes none.
+  ##   Routine that ran once in both is told by its whole count, and not by its one call again.
+  mixin isOfCall  # Page has routine of its own, for counts of its own.
   for (part, old, new) in [
     ("nim", before.nim, after.nim), ("compiler", before.compiler, after.compiler),
     ("flags", before.flags, after.flags), ("tracer", before.tracer, after.tracer),
@@ -180,6 +187,7 @@ func compare*[C: enum](
               if count <= CallsLibrary: 0
               else: band_library * max(old.counts[CallsLibrary], new.counts[CallsLibrary])
             else: 0
+        if count.isOfCall and old.counts[C.Calls] == 1 and new.counts[C.Calls] == 1: continue
         if change.after > change.before + band: result.dearer.add change
         elif change.after < change.before - band: result.cheaper.add change
     if not is_known: result.unknown.add new.name

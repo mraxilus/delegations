@@ -144,6 +144,10 @@ proc takeBaselinePage*(program: string, host: Host, flags = FLAGS_DEFAULT): Base
 
 #[ Comparison ]#
 
+func isOfCall*(count: CountPage): bool = count in CountPage.WordsFirst..CountPage.WordsMost
+  ## Tell whether count is that of one call: first, middle or dearest one.
+
+
 proc guardPage*(program: string, host: Host, baseline: BaselinePage): VerdictPage =
   ## Count program again in page, with flags of baseline, and tell what moved.
   ##   Counts twice only where something moved, and raises where both differ, since page then moves
