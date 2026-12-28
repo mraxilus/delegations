@@ -6,13 +6,19 @@
 ##     `tools/build.nim boards` turns it into C++, and Arduino's own tools build that.
 ##   Three things run at once, and each waits for nothing that another does.
 ##     Chip raises its pin as it has new reading, and interrupt notes tick there and then.
-##       Chip of older Nano has no such wire, so thread asks it each millisecond.
+##       Chip of older Nano has no such wire, so thread asks it, from shortly before it is due.
 ##     Thread of its own fetches that reading, gathers packets and keeps them (`gathering`).
-##     Loop hands packets to radio, and stands still for as long as radio takes none.
+##     Loop hands packets to radio, and keeps them for as long as radio takes none.
 ##       Cost: packets kept take 118 KB at most of 256 KB that board has.
-##   Radio has thread of its own, inside its library, and loop goes last of all three.
-##     Loop never rests, so with equal rank system lets radio in only once loop used its turn up.
-##       Beside thread that wakes each millisecond, that never came, and radio stayed silent.
+##   Radio has thread of its own, inside its library, and that thread waits without rest.
+##     So loop goes before it, and rests millisecond after each pass, which leaves radio its time.
+##       Behind radio, loop ran by luck, and stood still for up to 187 ms at times.
+##         Reports of radio ran over their 256 bytes, and library waited for ever for lost ones.
+##       Beside radio, with equal rank, loop never let it in at all.
+##     Library waits for radio within pass too, and radio cannot answer while loop goes first.
+##       So thread of chip puts loop behind radio for as long as pass takes longer than usual.
+##   Band that stands still for all that, or breaks, starts anew by itself (`startAnew`).
+##     Cost: it then loses what it kept, half minute at most.
 ##   Microphone hands over hundredth of second at time, and interrupt keeps its loudness alone.
 ##     So no sound that anybody could listen to ever leaves board.
 ##   Light has colour of limb that recorder told, or white before that.
@@ -46,14 +52,21 @@ type
   Flags {.importcpp: "rtos::EventFlags".} = object
   Interrupt {.importcpp: "mbed::InterruptIn".} = object
 
-let FIRST {.importcpp: "osPriorityHigh".}: cint
+let
+  FIRST {.importcpp: "osPriorityHigh".}: cint
+  BEFORE_RADIO {.importcpp: "osPriorityAboveNormal".}: cint
+  BEHIND_RADIO {.importcpp: "osPriorityBelowNormal".}: cint
 
 proc initThread(priority: cint; bytes: uint32): Thread {.
   constructor, importcpp: "rtos::Thread((osPriority)#, #)"
 .}
 proc start(thread: var Thread, run: proc() {.cdecl.}) {.importcpp: "#.start(#)".}
-proc stepBack() {.importcpp: "osThreadSetPriority(osThreadGetId(), osPriorityBelowNormal)".}
-  # Let every other thread go before this one.
+proc own(): pointer {.importcpp: "osThreadGetId()".}
+proc rank(thread: pointer; priority: cint) {.
+  importcpp: "osThreadSetPriority(#, (osPriority_t)#)"
+.}
+proc rest(ms: uint32) {.importcpp: "osDelay(#)".}
+proc startAnew() {.importcpp: "NVIC_SystemReset()".}
 proc set(flags: var Flags, bits: uint32) {.importcpp: "#.set(#)".}
 proc wait(flags: var Flags; bits, ms: uint32): uint32 {.importcpp: "#.wait_any(@)".}
 proc initInterrupt(pin: Pin): Interrupt {.constructor, importcpp: "mbed::InterruptIn(@)".}
@@ -109,6 +122,7 @@ proc hold(service: var Service) {.importcpp: "BLE.addService(#)".}
 proc hurry(least, most: uint16) {.importcpp: "BLE.setConnectionInterval(@)".}
 proc callOut() {.importcpp: "BLE.advertise()".}
 proc isLinked(): bool {.importcpp: "BLE.connected()".}
+proc unlink() {.importcpp: "BLE.disconnect()".}
 proc poll() {.importcpp: "BLE.poll()".}
 type Listener {.importcpp: "BLEDevice".} = object
 proc onLost(run: proc(listener: Listener) {.cdecl.}) {.
@@ -123,19 +137,28 @@ proc onLost(run: proc(listener: Listener) {.cdecl.}) {.
 #     Cost: name of library's own field stands here, and later library may have another one.
 #       C++ then refuses to build, so nobody meets band that fails in silence.
 {.emit: """/*INCLUDESECTION*/
+#include <mbed.h>
 #include <Arduino.h>
 #include <ArduinoBLE.h>
 #define private public
 #include <utility/HCI.h>
 #undef private
+
+// Start anew where board breaks, since system would stand still for ever there.
+extern "C" void mbed_error_hook(const mbed_error_ctx*) {
+  NVIC_SystemReset();
+}
 """.}
-var PACKETS_HELD {.importcpp: "HCI._pendingPkt", nodecl.}: uint8
+var
+  PACKETS_HELD {.importcpp: "HCI._pendingPkt", nodecl.}: uint8
+  PACKETS_MOST {.importcpp: "HCI._maxPkt", nodecl.}: uint8
 
 
 const
-  PROGRAM = 4'u32
+  PROGRAM = 5'u32
     ## Tell this program from others; raise it with each change to what band tells, or how.
     ##   Programs up to 3 told no number, and up to 2 left older chip its left-handed axes.
+    ##   Programs up to 4 could freeze, and lose packets before they did.
   KEPT = 30 * HERTZ_CHIP div READINGS_MOST  ## Keep so many packets: 30 seconds.
     ##   Limb that whips fills packet with fewer readings, so store then holds less.
   HERTZ_SOUND = 16_000  ## Take so many samples of sound each second.
@@ -145,7 +168,12 @@ const
   SLEEPY = 2'u32  ## Mark that nobody has listened for long.
   NOTHING = 0x8000_0000'u32  ## Tell by this bit that wait ended with no mark.
   MS_LATE = 20'u32  ## Wait so long for reading, four times as long as one takes.
-  MS_ASK = 1'u32  ## Ask chip that cannot tell so often: it has new reading each four.
+  MS_ASK = 1'u32  ## Ask chip that cannot tell so often, once its reading is nearly due.
+  MS_DUE = 3'u32  ## Leave it alone for so long after each reading: next one comes after four.
+  MS_REST = 1'u32  ## Let loop rest so long after each pass.
+  MS_USUAL = 5'u32  ## Put loop behind radio once pass takes longer: usual one takes under one.
+  MS_FROZEN = 10_000'u32  ## Start anew once pass takes so long: library waits second at most.
+  MS_STUCK = 5_000'u32  ## Break link on which radio brought no packet through for so long.
   MS_MINUTE = 60_000'u32  ## Count milliseconds in minute.
   MICROS_SOUND = 10_000'u32
     ## Take loudness as so many microseconds older than its interrupt.
@@ -166,6 +194,9 @@ var
   PACKETS_BAND = initCharacteristic(NAME_PACKETS, NOTIFY, BYTES_MOST)
   LIMB_BAND = initCharacteristic(NAME_LIMB, READ_WRITE, 1)
   REST_BAND = initCharacteristic(NAME_REST, READ_WRITE, 2)
+  THREAD_LOOP: pointer  ## Hold thread of loop, for thread of chip to put in its place.
+  MS_PASS: uint32  ## Hold when pass of loop began; nought while loop rests.
+  IS_BEHIND: bool  ## Say that loop was put behind radio.
 
 
 
@@ -185,6 +216,18 @@ proc noteSound() {.cdecl.} =
   inc LEVELS_HEARD
 
 
+proc watchLoop() =
+  ## Put loop behind radio while its pass lasts, and start anew where it never ends.
+  ##   Library waits for radio within pass, and radio cannot answer while loop goes first.
+  let began = MS_PASS
+  if began == 0: return
+  let lasts = millis() - began
+  if lasts > MS_FROZEN: startAnew()
+  if lasts > MS_USUAL and not IS_BEHIND:
+    IS_BEHIND = true
+    THREAD_LOOP.rank BEHIND_RADIO
+
+
 proc fetchReadings() {.cdecl.} =
   ## Fetch each reading as it is ready, gather packets, and keep them for radio.
   ##   Hot path: runs some 200 times each second, and allocates nothing.
@@ -192,12 +235,17 @@ proc fetchReadings() {.cdecl.} =
   ##   Chip holds its pin high until reading is fetched, so edge that was missed would stop it.
   ##     So reading that comes too late is fetched and thrown away, since nobody knows its tick.
   ##   Band goes to sleep here, since this thread alone talks to chip.
+  ##   It goes first of all, so it also sees to it that loop gives way to radio.
   var
     gathering = Gathering(model: model(), program: PROGRAM)
     heard = 0'u32
+    is_due = true
   while true:
     var reading: Reading
-    let marks = FLAGS_CHIP.wait(READY or SLEEPY, if isTelling(): MS_LATE else: MS_ASK)
+    let marks = FLAGS_CHIP.wait(
+      READY or SLEEPY, if isTelling(): MS_LATE elif is_due: MS_ASK else: MS_DUE)
+    watchLoop()
+    is_due = true
     if (marks and NOTHING) != 0:
       if isTelling():
         discard reading.fetch
@@ -213,6 +261,7 @@ proc fetchReadings() {.cdecl.} =
       gathering.add(level.level, level.tick)
       heard = heard_now
     if not reading.fetch: continue
+    is_due = false
     let packet = gathering.add(reading, tick, HERTZ_CHIP)
     if packet.len == 0: continue
     stopOthers()
@@ -243,6 +292,24 @@ proc nameBand() =
 proc noteLost(listener: Listener) {.cdecl.} =
   ## Count packets of link that broke off, so that library waits for none of them.
   PACKETS_HELD = 0
+
+
+proc give(packet: var Bytes) =
+  ## Give packet to radio, and leave it empty once radio took it.
+  ##   Radio holds four at once, and library waits where it is full.
+  ##     So one place stays free for answers that library gives by itself.
+  ##   Link that brings none through for long is broken off, and phone links anew.
+  ##     Count of packets that radio holds is then wrong, or phone is out of reach.
+  var ms_given {.global.} = 0'u32  # Hold when radio last took packet, or held none.
+  if PACKETS_HELD == 0: ms_given = millis()
+  if packet.len == 0: return
+  if PACKETS_HELD + 1 < PACKETS_MOST:
+    if PACKETS_BAND.write(addr packet.data[0], cint(packet.len)) == 0: return
+    packet.len = 0
+    ms_given = millis()
+  elif millis() - ms_given > MS_STUCK:
+    ms_given = millis()
+    unlink()
 
 
 proc NimMain() {.importc.}
@@ -277,13 +344,14 @@ proc setup() {.exportc.} =
   hold(SERVICE_BAND)
   hurry(12, 24)  # Ask for 15 to 30 ms between two talks, in steps of 1.25 ms.
   onLost noteLost
-  stepBack()  # Loop never rests, and thread of radio would wait on it for ever.
   callOut()
+  THREAD_LOOP = own()
+  THREAD_LOOP.rank BEFORE_RADIO  # Radio thread waits without rest, so nothing behind it runs.
   THREAD_CHIP.start fetchReadings
   if isTelling(): PIN_CHIP.rise noteReady
 
 
-proc loop() {.exportc.} =
+proc serve() =
   ## Send packets while somebody listens, and show how band stands.
   var
     limb {.global.} = Limb.None
@@ -323,5 +391,15 @@ proc loop() {.exportc.} =
     stopOthers()
     waiting = STORE_BAND.take
     letOthers()
-  if waiting.len > 0 and PACKETS_BAND.write(addr waiting.data[0], cint(waiting.len)) != 0:
-    waiting.len = 0
+  give waiting
+
+
+proc loop() {.exportc.} =
+  ## Run one pass, then rest, so that radio gets its time.
+  MS_PASS = max(millis(), 1)
+  serve()
+  MS_PASS = 0
+  if IS_BEHIND:
+    IS_BEHIND = false
+    THREAD_LOOP.rank BEFORE_RADIO
+  rest MS_REST
