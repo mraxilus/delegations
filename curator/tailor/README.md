@@ -58,11 +58,14 @@ From this folder, `nim r tools/build.nim page` builds the pages into `build/page
 
 ## Status
 
-The module, the page of the desk, and the editor with its settings and tags are here. The page of
-the editor follows in the next pull request. Two pages are up:
+The module and its two test pages are here. Two pages are up, each built from this folder:
 
-- [Desk proof](https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1)
-- [Editor settings proof](https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9), still from its first
-  source
+| Page | What it is for |
+| --- | --- |
+| [Desk proof][desk] | Move things on a desk, so that places are tried. |
+| [Editor settings proof][editor] | Set an editor, and sort its settings by topics. |
+
+[desk]: https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1
+[editor]: https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9
 
 No project imports this one yet.

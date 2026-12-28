@@ -76,8 +76,8 @@ takes, and no code joins those two. Verified by `test_dialogues.nim`.
 - **The same place taken twice ends a stroke**, so one signal both adds to a line and ends it.
 - **Steps go from thing to thing in the order of reading**, and not from cell to cell. So a step
   also reaches a thing that another one covers. Verified by `test_dialogues.nim`.
-- **An act can last**, as each setting does. It then stays open once it ran, and each step runs it
-  again. Cost: each such step is one act to undo.
+- **An act can last**, as each setting does. It then stays open once it ran, and each step takes the
+  next value at once. Words are whole, so they end their act. Cost: each step is one act to undo.
 
 **What each medium alone costs, in signals, over 537 acts on the desk.** The suite walks each thing
 with each cell, direction and size, and takes samples of strokes and words. One signal is a key, a
@@ -256,7 +256,13 @@ Its state holds the values and the text of the project, and forwards six routine
 `tests/suites/lamps.nim` is a lamp with five settings and no places. It holds that a program of
 settings needs a table, and no routine of its own.
 
-## Page of the desk
+## Pages
+
+**Both pages share what they do alike** (`programs/frames.nim`, `programs/frames_shown.nim`). That
+is the language, the answers, the voice, the grid of media, the files, the swipes and the rest of
+the eyes. A page adds how it draws, and what its events mean. So a third page starts from there.
+
+### Page of the desk
 
 **The page turns events into signals, and draws what the dialogue holds.** No rule of any act stands
 in `programs/desks_page.nim`. The drive holds that real events reach the acts, and the suites hold
@@ -275,14 +281,35 @@ acts, on 2026-12-28 in Chromium 159.0.8154.112.
 - **The pointer stands in for the eyes**, and the drive feeds words in place of a microphone. No
   tracker and no microphone was tried.
 
-**Each word of the page comes from its table**, in English or in Lojban
-(`programs/desks_shown.nim`). The shell holds none, and each element names its message.
+### Page of the editor
+
+**Three media share one routine that takes a node** (`isTaken` in `programs/editors_page.nim`). A
+press, a rest of the eyes and the one button each name the node, and none has code of its own for a
+setting. Verified by the drive: each of seven media alone changed each of nine settings, on
+2026-12-28 in Chromium 159.0.8154.112.
+
+- **The search says the line to a dialogue of its own.** The row then shows what would come of it,
+  as `auto → dark`, before anybody gives the go. So no second reader of lines stands in the page.
+- **A setting that eyes or keys point at opens nothing.** The rows below would move under the eyes.
+- **A key of the file works in each view**, and a change of the file binds it anew at once.
+- **The text of the person is written after each signal**, one value for each setting that changed.
+- **One tab changes the text of the project.** The Architect asked for it, so that a person sees
+  what a topic is worth. It names each topic with what it sorts, and each topic left out with its
+  reason.
+- **Words take the board of letters by eyes, swipes and one button.** The board holds small letters
+  and three signs. So a capital or a digit in the heading needs keys, voice or the file.
+- Cost: the page holds 7.2 MB, of which the lists of `rictadni` are about 2.7 MB.
+
+### Words, style and drive
+
+**Each word of a page comes from a table**, in English or in Lojban. A shell holds none, and each
+element names its message.
 
 - A second build dresses each word in brackets and makes it longer, up to three times. The drive
-  reads both builds in three views, three widths and two languages. It fails on a word without
+  reads both builds in each view, three widths and two languages. It fails on a word without
   brackets, and on one that leaves its box. Both faults were put in by hand once, on 2026-12-28, and
   it found both.
-- Names of things on small cards can end in an ellipsis. Cost: a name of the table is cut there.
+- Names of things on small cards, and words of a person in a row, can end in an ellipsis.
 
 **The style is a copy of a few shades and rules** of `contributor/bangu/ricysoho`, so that pages
 look alike. Repository issue 1058 asks each project for as few imports as it can. Cost: a shade that
@@ -300,7 +327,7 @@ reading in `curator/teacher/tools/drive/collector.nim`, and names it.
 ## Open questions
 
 - **Which words does the glossary take?** Act, part, medium, hand and go carry the module, and only
-  topic is ruled. They wait as proposals until both pages run on the module.
+  topic is ruled. They wait as proposals.
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
   description of each setting by `rictadni`. That stays in a program here, until a second project
   wants it.
