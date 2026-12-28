@@ -108,6 +108,10 @@ word. The notation stands outside the catalogue, because every language spells i
 basis names, and the names of the file formats. Each unit stands inside, in the routine that writes
 its figure.
 
+**One act has one word, and one mark puts things away.** A row and the menu of picks both say
+`delete`. The mark `✕` stands on each control that closes, clears or discards, and each says to the
+ear which one it does. `test_wording` holds both.
+
 **The page fills its markup at build time, and not at load.** Its labels live in markup, not
 TypeScript, so a script sets none of them. A script that set them would blank the page until scripts
 ran, and would need an id for each. A script sets each tooltip.
@@ -2651,7 +2655,8 @@ geometries, labels, inks, visibility, liveness, birth stamps, creation ordinals,
 anchor overrides and radii. A handle addresses each object, and `addObject` assigns it once, and
 nothing moves it after. Free handles thread onto an intrusive singly-linked free list, so an add and
 a remove are both O(1). The next add takes the handle freed last. `OBJECTS_MAX` is 5040 and
-`LABEL_MAX` is 40, and `{.define.}` overrides both.
+`LABEL_MAX` is 40, and a build can set both. A constant that no build sets takes no `{.define.}`,
+because each setting is one more build that nobody tests.
 
 So **a handle number stays valid until its object is removed**. Rejected: a shift-on-delete array,
 where a removal renumbers every cross-frame index that a caller holds.
@@ -2939,10 +2944,12 @@ cull and framing all follow the drawn disc.
   centres alone, which lets a background star win through the disc of a planet.
 
   A point covered by a nearer disc that is narrower than a fingertip is still a rival to the crowd
-  rule of touch. One covered by a body as wide as a fingertip is not (`cover`). The walk gathers
-  the discs under the cursor into a fixed array of eight (`Hiders`) as it goes. Depth in the point
-  branch is read off the homogeneous weight of the projection (`depthAlongSight`), so the branch
-  builds nothing for each point.
+  rule of touch. One covered by a body as wide as a fingertip is not (`isHidden`). The walk keeps
+  the nearest eight discs of that width under the cursor (`Hiders`) as it goes. Past eight, the
+  count of rivals can be too high and never too low, so a drag can refuse. The winner stays exact.
+
+  Depth in the point branch is read off the homogeneous weight of the projection
+  (`depthAlongSight`), so the branch builds nothing for each point.
 
   **Cost, under SwiftShader.** Every CPU phase is unchanged within noise against sprites. With the
   cull off, the p50 of the whole frame at the largest demo rose. It went from a range of 53 to 55 ms
@@ -2973,9 +2980,9 @@ turns those lattices on and off. `tessellate.addLattice` lays lines in the plane
 plane whose normal is a world axis is ruled along the other two, and its lines stay where the world
 puts them. Rejected: a grid on `z = 0`, which read as a floor in a scene that has none.
 
-**The last 41 picked planes are ruled, and no earlier one.** `framing.LATTICES_MAX` follows from the
+**The last 20 picked planes are ruled, and no earlier one.** `framing.LATTICES_MAX` follows from the
 store of ribbons and the lines of one lattice, with the axes after them. Without it, `select all`
-over 50 planes overflows the store from just under 320 units, where a lattice has most lines. That
+over 25 planes overflows the store from just under 320 units, where a lattice has most lines. That
 ends the window, and stops the page. The bound counts planes and not lines, because the lines
 change with the distance, and grids would come and go as the camera moves. The last ones are ruled
 so that a new pick always shows its grid.
@@ -3820,15 +3827,16 @@ every append extends or opens a `VeilRun`, and both render paths walk the runs i
 `markOverlay` seals the current run. `RingMesh` carries its own `index_overlay`, or the second rim
 of a selected plane would draw depth-tested behind the fill that it highlights.
 
-**Capacities are asserted in `scene.nim`**, the one module that can see both sides. To raise
-`OBJECTS_MAX` then fails to *compile*, rather than to `doAssert` at draw time, which is a dead page.
+**Each store follows from `OBJECTS_MAX`**, which `mesh.nim` holds for that reason, and `scene.nim`
+exports. So a build that sets it sets each store too. An overflow is a `doAssert` at draw time,
+which is a dead page. A frame emits each object once, a picked one after the others. It also emits
+the staged object and the one that a drag would build, so `OBJECTS_DRAWN_MAX` is `OBJECTS_MAX` + 2.
 
 | Cap | Value | Binding case |
 |---|---|---|
-| `VERTICES_MAX` | 10080 = 2 × `OBJECTS_MAX` | every handle a point, every one selected |
-| `DISCS_MAX`, `DOMES_MAX`, `RINGS_MAX` | 10081 = 2 × `OBJECTS_MAX` + 1 | every handle a plane, |
-|  |  | every one selected, plus a preview |
-| `RIBBONS_MAX` | 20161 = 4 × `OBJECTS_MAX` + 1 | every handle a line, two segments, drawn twice |
+| `VERTICES_MAX` | 5042 = `OBJECTS_DRAWN_MAX` | every object a point |
+| `DISCS_MAX`, `DOMES_MAX`, `RINGS_MAX` | 5042 = `OBJECTS_DRAWN_MAX` | every object a plane |
+| `RIBBONS_MAX` | 10084 = 2 × `OBJECTS_DRAWN_MAX` | every object a line, in two segments |
 
 **The desktop draws the scene on a canvas of its own, at `SAMPLES_MULTISAMPLE` 4**, and averages it
 into the window. Rejected: a window that has the samples itself. Not each display offers one, and
