@@ -109,7 +109,19 @@ It misses about three in ten of the short words that went wrong and that you say
 then names a slip there. A word that you say again only after the last sentence stays a slip too,
 since it stands out of its place.
 
-This is what it prints:
+Where some words of a sentence went wrong, you need not read all of it again. Read those words
+alone, or a phrase that holds them. Then give `judge` the old recording, a new name for the result,
+and each short recording:
+
+```sh
+nim r tools/build.nim judge old.wav joined.wav words_1.wav words_2.wav
+```
+
+It finds which words each short recording holds, and puts them in the place of the old ones. It
+says which words it took, and keeps an old one that is clearly better. The times that it then names
+are those of the joined file.
+
+This is what it prints for a whole reading:
 
 ```text
 $ nim r tools/build.nim judge reading.ogg

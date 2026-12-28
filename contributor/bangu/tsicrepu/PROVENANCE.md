@@ -1112,6 +1112,54 @@ counts the repeats found, of those said, by how many sounds the word has:
   delegate, on 2026-12-26.
 - Rejected: a cut by hand. It took one soft sound with it, in the first reading of the Architect.
 
+## Words read again
+
+**A speaker reads again only the words that went wrong, and `judge` puts them into the old
+reading.** The Architect asked for this on 2026-12-28 (#919), since a whole sentence costs more time
+and brings new slips. `app/teaching/splices.nim` does it.
+
+- **A short recording says itself which words it holds.** `findSentences` takes each word of the
+  text as a sentence of its own, and gives the run of words that fits best. So the speaker names
+  nothing, and can also say a word twice there.
+- **Where the text holds the same words twice, those that the reading says worst are meant.**
+- **Each word is weighed in both recordings**, as Repeats weighs a word that was said again. The new
+  one gains 2, since the speaker had a reason to read it again.
+- **The run of words that gains most is taken.** So each short recording brings two cuts at most,
+  and a wrong word at its edge stays out. The cost is that an old word that was better falls out
+  where both words beside it gain more.
+- **The old reading is cut by the path of the text without each word that the speaker left out.**
+  The path of the whole text puts the sounds of such a word into the words beside it.
+- **The cuts follow the rules of Repeats**, with quiet kept and with fades.
+- **The words come at the level of the old reading**, by the height of the voice in its sounds. The
+  speaker can sit nearer to the microphone the second time.
+- **The model hears the joined reading again**, and `judge` names its slips by its own times.
+
+`suites/test_splices.nim` holds these laws over random sentences whose chances are made.
+
+**The joined words come out as well as words that were right at once.** Five voices of Kokoro that
+taught nothing said 72 random sentences on 2026-12-28. One word of each was wrong or missing. The
+same voice then said the word again, alone or with the words beside it, at 0.3 of the level. Each
+cell counts the sentences with no slip in that word or beside it:
+
+| What the voice did first | Before | Word read again alone | With the words beside it |
+| --- | ---: | ---: | ---: |
+| said the word with a wrong vowel | 11 of 72 | 62 of 72 | 66 of 72 |
+| left the word out | 1 of 72 | 64 of 72 | 67 of 72 |
+| read all of it right | 63 of 72 | - | - |
+
+- **The word went to its place** in 285 of these 288 joins.
+- **A worse word mostly stays out.** Where the reading was right and the new word had a wrong vowel,
+  the new one was taken in 9 of 72. After that, 62 had no slip there, against 63 before.
+- **A join leaves a short pause.** 36 of these sentences gave 213 cuts. The quiet at the cut had a
+  median of 0.11 s, and was 0.21 s or less in nine of ten. In 45 cuts the voice went on through it.
+- **Nobody judged by ear how a join sounds.** The model hears no slip there, which says nothing of
+  the melody of the sentence.
+- Rejected: one path for all words of the text, also for those that the speaker left out. Then 50 of
+  the 72 words that were read again alone had no slip, in place of 64.
+- Rejected: the share of clear sounds that Slips asks of a whole reading. A word of two sounds has
+  none, half or all of them clear, so this refused 6 of 18 right words.
+- Not tried: a real speaker who reads words again on another day, or in another room.
+
 ## Recordings
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
