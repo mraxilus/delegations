@@ -416,7 +416,7 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   the event that your page listens for.
 - **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
   `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
-  `passTime`. Paint escapes too, as a blur.
+  `passTime`. `probePage` holds the first three, as below. Paint escapes too, as a blur.
 - **Work inside the browser counts as the word that asks for it.** So a longer list shows no rise
   where one `slice` copies it. Guard of a page counts no bytes.
 - **Mark no routine that runs inside another marked one.** Guard refuses it, since the inner one
@@ -450,15 +450,45 @@ followProgram main()
 - **Wait for a sign that the page sets with its answer.** That is a button that is on again, an
   `aria-busy` that turns back, or a count. What the page draws in a later frame comes only in
   `passTime`, so a wait for that never ends.
-- **A page that draws its answer in the same turn** has drawn it before the wait ends. No probe
-  counts that drawing, and each act after it counts.
-- **`awaitPage` asks again and again**, so its question only reads. It ends after the next picture
-  of the browser, so each observer of the page ran. The program may also await a promise of the
-  page, which gives no such picture.
+- **A page that draws its answer in the same turn** has drawn it before the wait ends. So no marked
+  routine holds that drawing, and `probePage` does, as below.
+- **`awaitPage` asks at each picture of the browser**, so its question only reads. It ends one
+  picture after the yes, so each observer of the page ran. The program may also await a promise of
+  the page, which gives no such picture.
 - **Give `followProgram` the promise of the program itself**, and one for each program that you
   start. `seconds` of `Host` bounds all waits between two marked calls together.
-- **Start a `ResizeObserver` in a routine with no mark**, where the program waits for it. The
-  browser can lose its answer while Guard stops the page, and Guard then refuses the program.
+- **Start a `ResizeObserver` inside `probePage`, or in a routine with no mark**, where the program
+  waits for it. The browser often loses its answer while Guard stops the page for a marked routine,
+  and Guard then refuses the program.
+
+**`probePage` counts all that the script of the page does between two moments**, with the drawing of
+an answer among it. Put the act and its wait into the block:
+
+```nim
+proc isBusy(): bool = document.querySelector("button").getAttribute("aria-busy") == "true"
+
+proc main() {.async.} =
+  for _ in 1..11:
+    probePage drawAnswer:
+      document.querySelector("button").click()
+      await awaitPage(proc (): bool = not isBusy())
+
+followProgram main()
+```
+
+- **No call and no word of the program counts there**, since a wait asks the page again and again.
+  So it holds no work of a library that the program itself imports. A node that the program makes
+  counts, as each other one.
+- **Ask the document in that wait, and no function of the page.** The wait asks again and again, so
+  such a function counts each time, and Guard then refuses the page as it counts in two browsers.
+- **Close the block with a wait** where the page draws in a promise. Such work runs after a block
+  with no wait, and counts nowhere.
+- **Nobody counts `Styles` and `Layouts` there**, and the baseline says so by `uncounted: {Styles,
+  Layouts}`. The browser draws by its own time while the program waits, so one pass more falls into
+  some runs. A script that forces a layout still shows by its words.
+- **The inside of a `Worker` counts nowhere.**
+- **Mark no routine inside the block**, since Guard refuses one count in another. It also refuses a
+  block in which the engine collected garbage, since nodes go with it. Wait less there.
 
 It needs Linux with `setpriv`, and Chromium 159 was tried.
 

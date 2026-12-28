@@ -844,10 +844,11 @@ here holds them still:
   none.
 - Cost: the counted build is not the one that a person runs, since the interpreter runs it alone.
 - Cost: a promise, a message, an observer, a `Worker` and a frame inside the page run outside each
-  call. So a page that draws after an `await` draws nothing inside `passTime`.
+  call. So a page that draws after an `await` draws nothing inside `passTime`. `probePage` holds the
+  first three.
 - Cost: nobody names the compiler of a script that the page ships. Koch pins it for each project.
 
-**An error stops Guard, since a page that fails does less work, and less work is no finding.** Seven
+**An error stops Guard, since a page that fails does less work, and less work is no finding.** Nine
 things count as one:
 
 - an error that nobody catches, in a promise too, unless the page catches it later;
@@ -856,15 +857,17 @@ things count as one:
 - a page that is gone, as where its memory ran out;
 - a silence of 120 seconds, and a page that asks for file after file for as long;
 - a marked routine that runs after the program ended, as in one that waits and never says so;
-- a marked routine that is `async`, since it returns before its work is done.
+- a marked routine that is `async`, since it returns before its work is done;
+- a count of `probePage` that is open as the program ends, or while another one opens;
+- garbage that the engine collects inside such a count, since nodes go with it.
 
 A program that waits for a timer, and that nobody hands to `followProgram`, ends in silence. Nothing
 moves the clock after its end, so Guard cannot tell it from one that is done.
 
 **A program can wait for its page, and each call after the wait counts.** Three importers asked for
 it on [their issue (#2051)](https://github.com/mraxilus/delegations/issues/2051). Their pages draw
-the answer of a `Worker` or of a promise. `awaitPage` asks the page again after each task of least
-priority, and `followProgram` hands Guard the promise of the program. So Guard knows the end, by
+the answer of a `Worker` or of a promise. `awaitPage` asks the page again at each picture of the
+browser, and `followProgram` hands Guard the promise of the program. So Guard knows the end, by
 whatever the program waits.
 
 - **Guard refuses `awaitPage` in a program that it does not follow**, before it opens a browser.
@@ -880,17 +883,48 @@ whatever the program waits.
   counts its own time, which moves only while the page is idle, and draws no picture meanwhile. An
   observer of size told nothing in 20 of 20 programs so, and in none of 25 without a pause.
 - Cost: the browser drops the callback of a `ResizeObserver` that comes due while Guard stops the
-  page. So a wait for one that a marked routine started was refused in 6 of 25 programs. Started by
-  no marked routine, all 25 passed. A `Worker`, a promise, a picture, a scroll and an
+  page. Where a marked routine started it, Guard refused 2 to 25 of 25 programs, and more on a
+  loaded machine (2026-12-28). Started by no marked routine, or inside `probePage`, all 25 passed,
+  loaded or not. A `Worker`, a promise, a picture, a scroll and an
   `IntersectionObserver` passed 25 times both ways. Where a marked routine resizes the element of an
-  observer, 1 browser of 30 counted otherwise.
+  observer, 1 browser of 90 counted otherwise.
 - Cost: `seconds` bounds all waits between two marked calls together, since a page can ask for file
   after file for ever.
-- Cost: a wait asks the page again and again, so one processor works meanwhile.
-- Cost: work that the message itself does counts nowhere, since no marked routine holds it.
+- Rejected: a question after each task of least priority. It kept one processor at work, and its
+  garbage filled the room of the engine in 7 s.
+- Cost: work that the message itself does counts in no marked routine, and in `probePage` alone.
 - Verified by driven check: a `Worker` answers three times, and two waits are open at once. One wait
   is a promise of the page, and one program starts as another ends. A page that leaves in a wait,
   that raises there, or that is never ready is refused.
+
+**`probePage` counts the script of the page between two moments**, since a page can draw its answer
+in the turn in which the answer comes. Two importers measured that order on their own pages, and no
+marked routine holds such a drawing. The count opens and closes by the stops of a marked routine.
+
+- **It leaves out the calls and the words of the program.** A wait asks the page as often as the
+  browser draws, so they would count otherwise in each run. Cost: a node that the program makes
+  counts, since the browser does not say who asked for it.
+- **It leaves out styles and layouts, and its cost names both under `uncounted`.** The browser draws
+  by its own time while the program waits. One page gave 12 passes of styles in one browser, and 11
+  in the other. A bare 0 would read as a count that somebody took. Rejected: an `Option` for each
+  count, since each baseline that stands would then need a new form.
+- **It refuses a count in which the engine collected garbage.** Nodes that nobody holds go with it,
+  and both browsers then agree on too few. A page made 8,000 of them, and a wait of 8 s gave 0 while
+  each task of least priority asked (review, 2026-12-28). At one question for each picture, waits of
+  8, 25 and 60 s gave 8,000. An object that nobody holds shows the collection. Cost: the engine
+  keeps that object until the turn ends in which the count opened, so nobody sees one in that turn.
+- **It closes however the block ends**, as by `continue`, `return` or an error. Else one early end
+  lost its own call and each later one in silence (review, 2026-12-28).
+- **Two of one name that wait at once are refused**, where a marked routine may call itself. Both
+  would else read as one call.
+- In 24 fresh browsers, one page gave the same calls, words and nodes for four answers.
+- Rejected: a time of the browser that stands still. A paused page gets no answer of its `Worker`.
+- Cost: an observer that runs with a picture can fall into one run and not into the next. Guard then
+  refuses the page, since it counts in two browsers.
+- Verified by driven check: an answer that draws twice as much raises words and nodes under the name
+  of the count. A block that ends early counts in each of its three ways. Guard refuses a marked
+  routine inside, a second count at once, and one that is open at the end or opens after it. It also
+  refuses a page that collects garbage in the block.
 
 Two things that look like one are none:
 
