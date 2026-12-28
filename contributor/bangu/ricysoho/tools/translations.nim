@@ -115,7 +115,9 @@ const  # lo stodi pe lo xe fanva
     ##   .i ro le sinxa cu kansa lo selci'a poi le sinxa cu sinxa ke'a
   OPENINGS_VERSE = ["<div class=\"stanza\"", "<div class=\"wide-stanza\""]
     ## lo krasi be lo jgena poi vasru pa pagbu be lo pemci
-  TAGS_LINE = ["br", "br/", "/p"]  ## lo tcita poi fanmo pa linji pe lo pemci
+  TAGS_LINE = ["br", "/p"]
+    ## lo tcita poi fanmo pa linji pe lo pemci
+    ##   .i ro sinxa po'u zoi gy. / .gy. poi fanmo le tcita cu selvi'u to `untagged` toi
 
 
 
@@ -171,7 +173,8 @@ func untagged(part: string, is_verse = false): string =
       tag.setLen(0)
     elif letter == '>':
       depth = max(0, depth - 1)
-      result.add (if is_verse and tag.strip in TAGS_LINE: '\n' else: ' ')
+      let name = tag.strip(chars = Whitespace + {'/'}, leading = false)
+      result.add (if is_verse and name in TAGS_LINE: '\n' else: ' ')
     elif depth > 0: tag.add letter.toLowerAscii
     else: result.add (if is_verse and letter in Newlines: ' ' else: letter)
 
