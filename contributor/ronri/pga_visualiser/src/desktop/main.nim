@@ -556,7 +556,7 @@ type  #  Define options of command line, and state of each scripted drive.
     ratio_most: float  ## Measure most that one frame moved scale, either way.
     bars_lost: int  ## Count frames that drew no scale bar.
 
-  NodeRead = tuple[id: uint64; role, name, rest: string]
+  NodeRead = tuple[id: uint64; role, name, value, told, rest: string]
     ## Define one node of tree that screen reader is told, as library writes it.
 
   SpeechDrive = object  ## Define what `--drive-speech` reads, for its verdict.
@@ -568,8 +568,13 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Tell whether axes are drawn, and said to be, before reader presses their switch and after.
     is_focus_said: bool  ## Tell whether search was said to hold keyboard, once reader asked so.
     counts_shown: array[2, int]  ## Count rows before reader writes in search, and after.
-    is_text_said: bool  ## Tell whether search was then said to hold what reader wrote.
-    values: array[2, string]  ## Keep what field of number said, before reader raised it and after.
+    text_said: string  ## Keep what search said after that, where person had typed there before.
+    values: array[4, string]
+      ## Keep what field of number said at first, once reader raised it, and after each text that is
+      ##     no number of size.
+    are_lists_open: array[2, bool]  ## Tell whether list stood open after each of two presses.
+    names_tabbed: array[2, string]
+      ## Name control that Tab reached, at once and after click on what is no control.
 
   ActList = enum  ## Define acts that `--drive-list` takes, one for each step of its script.
     DragBar,  ## Drag bar of list to share of its height.
@@ -701,6 +706,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_met: bool  ## Tell whether step found what it names.
     is_right: bool  ## Tell whether held button is right one.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
+    apart: seq[string]  ## Name what screen reader is told otherwise than log, by state.
     stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
     fingers: seq[ScreenPosition]  ## Keep places of fingers that are down.
 
@@ -2442,6 +2448,15 @@ const TEXT_SEARCH_DRIVEN = "ground"
   ## Spell label `--drive-search` types, which opening scene holds once and no kind word holds.
 
 
+proc typeText(window: Window, text: cstring) =
+  ## Post text onto SDL's queue, as reader's keyboard types it into field.
+  ##   Stamped with this window, since Dear ImGui's backend drops event naming none of its own.
+  var event = Event(kind: uint32(EventKind.TextInput))
+  event.text.window_id = sdl3.windowId(window)
+  event.text.text = text
+  postEvent(event)
+
+
 proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: int) =
   ## Pick object search will not match, press `/`, then type label, one step per frame,
   ##   for `--drive-search`.
@@ -2449,7 +2464,6 @@ proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: in
   ##     `--drive-select` holds clicks.
   ##   Keys posted to queue rather than handed to `handleEvent`, for reason `driveDrag` gives.
   ##   Typed as text event, which is what Dear ImGui reads into focused field.
-  ##     Stamped with this window, since its backend drops event naming none of its own.
   ##   Frame between `/` and text lets field take keyboard `/` handed it.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   if count_drawn == frame_first - 1:
@@ -2458,17 +2472,11 @@ proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: in
       if TEXT_SEARCH_DRIVEN notin scene[handles[position]].label.toText.toLowerAscii:
         panel.selection.selectOnly(handles[position])
         return
-  var event: Event
   case count_drawn - frame_first
   of 0, 1:
     pushKey(window, Scancode.Slash, uint32(ord('/')), 0, is_down = count_drawn == frame_first)
-    return
-  of 3:
-    event.kind = uint32(EventKind.TextInput)
-    event.text.window_id = sdl3.windowId(window)
-    event.text.text = cstring(TEXT_SEARCH_DRIVEN)
-  else: return
-  postEvent(event)
+  of 3: window.typeText(TEXT_SEARCH_DRIVEN)
+  else: discard
 
 
 const  #  Fix place, radius and label of object `--drive-edit` edits.
@@ -3674,22 +3682,27 @@ proc driveActs(
   else: discard
 
 
+func textOf(node, key: string): string =
+  ## Read text that node holds under key, as library quotes it; empty where it holds none.
+  let at = node.find(key & ": \"")
+  if at < 0: return
+  var index = at + key.len + 3
+  while index < node.len and node[index] != '"':
+    if node[index] == '\\': inc index
+    result.add node[index]
+    inc index
+
+
 func toNodes(tree: string): seq[NodeRead] =
   ## Read each node of tree that library wrote, e.g. `(#2, Node { role: Button, label: "grid" })`.
-  const
-    opening = ", Node { role: "
-    naming = "label: \""
+  const opening = ", Node { role: "
   for piece in tree.split("(#")[1..^1]:
     let at = piece.find(opening)
     if at < 0: continue
-    let
-      rest = piece[at+opening.len..^1]
-      at_name = rest.find(naming)
-      from_name = at_name + naming.len
+    let rest = piece[at+opening.len..^1]
     result.add (
-      id: piece[0..<at].parseBiggestUInt,
-      role: rest[0..<rest.find({',', ' '})],
-      name: if at_name < 0: "" else: rest[from_name..<rest.find('"', from_name)],
+      id: piece[0..<at].parseBiggestUInt, role: rest[0..<rest.find({',', ' '})],
+      name: rest.textOf("label"), value: rest.textOf(" value"), told: rest.textOf("description"),
       rest: rest,
     )
 
@@ -3724,86 +3737,138 @@ func strays(tree: string): seq[uint64] =
 
 
 func roleTold(role: string): string =
-  ## Name role as library does, from word that browser logs; empty for what window tells otherwise.
+  ## Name role as library does, from word that browser logs.
   case role
   of "button": "Button"
+  of "Canvas": "Canvas"
   of "checkbox": "CheckBox"
   of "combobox": "ComboBox"
+  of "dialog": "Dialog"
+  of "group": "Group"
+  of "image": "Image"
   of "searchbox": "SearchInput"
   of "spinbutton": "SpinButton"
+  of "status": "Status"
+  of "tab": "Tab"
+  of "tablist": "TabList"
   of "textbox": "TextInput"
-  else: ""
+  of "tooltip": "Tooltip"
+  else: role
 
 
-proc saidApart(nodes: seq[NodeRead]): seq[string] =
-  ## Name each control that log of frame says, and tree of it does not.
+func isSaid(node: NodeRead, cells: seq[string]): bool =
+  ## Tell whether node says what line of log does: role, name, value, states and description.
+  let (role, name, value, states, told) = (cells[5], cells[6], cells[7], cells[8], cells[9])
+  # Notice is its own words, which library takes for its name.
+  if role == "status": return node.role == role.roleTold and node.name == value
+  if node.role != role.roleTold or (node.name, node.value, node.told) != (name, value, told):
+    return
+  for state in states.split(','):
+    let is_on = state.endsWith("=true")
+    let said = case state.split('=')[0]
+      of "": continue
+      of "checked", "pressed": (if is_on: "toggled: True" else: "toggled: False")
+      of "disabled": "is_disabled: true"
+      else: &"is_{state.split('=')[0]}: {is_on}"
+    if said notin node.rest: return
+  true
+
+
+proc saidApart(tree: string): seq[string] =
+  ## Name each control that log of frame says and tree of it does not, and each stray of tree.
+  let nodes = tree.toNodes
   for line in ($gui.lookKept()).splitLines:
     let cells = line.split('\t')
-    if cells[0] != "said" or cells[5].roleTold.len == 0: continue
-    if nodes.countIt(it.role == cells[5].roleTold and it.name == cells[6]) != 1:
-      result.add cells[5] & " " & cells[6]
+    if cells[0] == "said" and not nodes.anyIt(it.isSaid(cells)): result.add cells[5..^1].join(" ")
+  for id in tree.strays: result.add &"stray {id}"
 
 
-proc driveSpeech(drive: var SpeechDrive; panel: Panel; count_drawn: int) =
+proc driveSpeech(drive: var SpeechDrive; window: Window; panel: Panel; count_drawn: int) =
   ## Take place of screen reader for `--drive-speech`: read tree, and ask by it.
-  ##   Bus and library's thread stay out of it, so run needs neither reader nor its services.
+  ##   Library writes each tree out, and answers no system here. So run needs no reader, and holds
+  ##       neither its bus nor thread that real one asks on.
   const
     frame_first = 3  # Past startup, so first frame's layout has settled.
     frame_slid = frame_first + 2 + FRAMES_SLIDE_DRAWER
     frames_still = 20  # Longer than any reading that panel takes again by itself.
     frame_asked = frame_slid + 2 + frames_still
-    frames_step = 4  # Asked in one, answered in it, and told by its end.
+    frames_step = 5  # Asked in one, answered in it, and told by its end; click takes three.
+    texts_refused = ["info", "1e999"]
   if count_drawn < frame_first: return
   if count_drawn == frame_first:
     speech.rehearse()
     return
   let
-    nodes = speech.treeRehearsed().toNodes
-    name_axes = $words(NameChipAxes)
-    name_search = $words(SayListSearch)
-  proc ask(drive: var SpeechDrive; name: string; ask: gui.Ask; text = "") =
-    ## Ask control of this name, which `apart` names where tree lacks it.
-    let at = nodes.findIt(it.name == name)
-    if at < 0: drive.apart.add "asked " & name
-    else: speech.askRehearsed(nodes[at].id, ask, cstring(text))
-  func isSaid(nodes: seq[NodeRead]; name, state: string): bool =
-    ## Tell whether node of this name says this of itself.
-    nodes.anyIt(it.name == name and state in it.rest)
-  func value(nodes: seq[NodeRead]; name: string): string =
-    ## Read what node of this name holds.
+    tree = speech.treeRehearsed()
+    nodes = tree.toNodes
+  func named(nodes: seq[NodeRead], name: string): NodeRead =
+    ## Find first node of this name; its id is 0 where tree has none.
     for node in nodes:
-      if node.name == name: return node.rest[node.rest.find("value: ")..^1].split('"')[1]
+      if node.name == name: return node
+  func numbered(nodes: seq[NodeRead]): NodeRead =
+    ## Find first field of number.
+    for node in nodes:
+      if node.role == "SpinButton": return node
+  proc ask(drive: var SpeechDrive; node: NodeRead; ask: gui.Ask; text = "") =
+    ## Ask control for this, which `apart` names where tree lacks it.
+    if node.id == 0: drive.apart.add &"asked {ask} at {count_drawn}"
+    else: speech.askRehearsed(node.id, ask, cstring(text))
+
+  # Open drawer, then hold tree of whole frame to its log, and count trees of still ones.
   case count_drawn
-  of frame_first + 1: drive.ask($words(NameTitle), gui.Ask.Press)
+  of frame_first + 1: drive.ask(nodes.named($words(NameTitle)), gui.Ask.Press)
   of frame_slid: gui.lookKeep(true)
   of frame_slid + 1:
-    (drive.count_nodes, drive.apart) = (nodes.len, drive.apart & nodes.saidApart)
-    drive.strays = speech.treeRehearsed().strays
+    (drive.count_nodes, drive.apart) = (nodes.len, drive.apart & tree.saidApart)
     drive.trees_still = speech.countRehearsed()
-  of frame_asked:
-    drive.trees_still = speech.countRehearsed() - drive.trees_still
-    drive.are_axes_shown[0] = panel.is_axes_shown
-    drive.are_axes_said[0] = nodes.isSaid(name_axes, "toggled: True")
-    drive.ask(name_axes, gui.Ask.Press)
-  of frame_asked + frames_step:
-    drive.are_axes_shown[1] = panel.is_axes_shown
-    drive.are_axes_said[1] = nodes.isSaid(name_axes, "toggled: True")
+  of frame_asked - 1: drive.trees_still = speech.countRehearsed() - drive.trees_still
+  else: discard
+  if count_drawn < frame_asked: return
+
+  # Ask one thing in each step, and read at next one what it did.
+  let
+    count = count_drawn - frame_asked
+    (step, phase) = (count div frames_step, count mod frames_step)
+    axes = nodes.named($words(NameChipAxes))
+    search = nodes.named($words(SayListSearch))
+    colour = nodes.named($words(NameRowInk))
+    apply = nodes.named($words(NameHeadApply))
+  if step == 14: window.clickIn(panel.box_bar, phase)
+  if step in [12, 15] and phase in 0..1:
+    window.pushKey(Scancode.Tab, 9'u32, 0, is_down = phase == 0)
+  if phase != 0: return
+  case step
+  of 0, 1:
+    drive.are_axes_shown[step] = panel.is_axes_shown
+    drive.are_axes_said[step] = "toggled: True" in axes.rest
+    if step == 0: drive.ask(axes, gui.Ask.Press) else: drive.ask(search, gui.Ask.Focus)
+  of 2:
+    # Type as person does, so what reader writes lands over text that field holds already.
+    drive.is_focus_said = tree.idFocused == search.id
     drive.counts_shown[0] = panel.count_shown
-    drive.ask(name_search, gui.Ask.Focus)
-  of frame_asked + 2*frames_step:
-    let id = speech.treeRehearsed().idFocused
-    drive.is_focus_said = nodes.anyIt(it.id == id and it.name == name_search)
-    drive.ask(name_search, gui.Ask.Write, TEXT_SEARCH_DRIVEN)
-  of frame_asked + 3*frames_step:
-    drive.counts_shown[1] = panel.count_shown
-    drive.is_text_said = nodes.value(name_search) == TEXT_SEARCH_DRIVEN
-    drive.ask(actSaid(LANGUAGE_WINDOW, NameRowEdit, TEXT_SEARCH_DRIVEN), gui.Ask.Press)
-  of frame_asked + 4*frames_step, frame_asked + 5*frames_step:
-    let
-      is_raised = count_drawn > frame_asked + 4*frames_step
-      at = nodes.findIt(it.role == "SpinButton")
-    if at >= 0: drive.values[ord(is_raised)] = nodes.value(nodes[at].name)
-    if at >= 0 and not is_raised: drive.ask(nodes[at].name, gui.Ask.Raise)
+    window.typeText("zz")
+  of 3: drive.ask(search, gui.Ask.Write, TEXT_SEARCH_DRIVEN)
+  of 4:
+    (drive.counts_shown[1], drive.text_said) = (panel.count_shown, search.value)
+    drive.ask(
+      nodes.named(actSaid(LANGUAGE_WINDOW, NameRowEdit, TEXT_SEARCH_DRIVEN)), gui.Ask.Press
+    )
+  of 5..8:
+    drive.values[step - 5] = nodes.numbered.value
+    case step
+    of 5: drive.ask(nodes.numbered, gui.Ask.Raise)
+    of 6, 7: drive.ask(nodes.numbered, gui.Ask.Write, texts_refused[step - 6])
+    else: drive.ask(colour, gui.Ask.Press)
+  of 9, 10:
+    drive.are_lists_open[step - 9] = "is_expanded: true" in colour.rest
+    # Open longest section last, so drawer scrolls and wears thumb.
+    drive.ask(
+      if step == 9: colour else: nodes.named($words(NameHeadDiagnostics)), gui.Ask.Press
+    )
+  of 11, 13, 16:
+    for node in nodes:
+      if node.id == tree.idFocused and step > 11: drive.names_tabbed[ord(step == 16)] = node.name
+    if step < 16: drive.ask(apply, gui.Ask.Focus)
   else: discard
 
 
@@ -3958,6 +4023,7 @@ proc driveAlike(
     drive.frames_act = FRAMES_ACT_ALIKE
     gui.restSeconds(0.0)
     gui.caretBlinks(false)
+    when speech.IS_SPEAKING: speech.rehearse()
   if count_drawn <= frame_first: drive.frame = frame_first + 1
   if drive.index > drive.steps.high: return
   let phase = count_drawn - drive.frame
@@ -4014,11 +4080,7 @@ proc driveAlike(
       let (_, scancode, keycode) = KEYS_ALIKE[rank]
       pushKey(window, scancode, keycode, modifiers, is_down = phase == 0)
   of ActAlike.Type:
-    if phase == 0:
-      var event = Event(kind: uint32(EventKind.TextInput))
-      event.text.window_id = sdl3.windowId(window)
-      event.text.text = cstring(drive.steps[drive.index].text)
-      postEvent(event)
+    if phase == 0: window.typeText(cstring(drive.steps[drive.index].text))
   of ActAlike.Move:
     let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
     if phase == 0: window.pushPointer(place[0], place[1])
@@ -4067,6 +4129,8 @@ proc keepAlike(
       directory / "window" / step.text & ".txt",
       $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
     )
+    when speech.IS_SPEAKING:
+      for said in speech.treeRehearsed().saidApart: drive.apart.add &"{step.text}: {said}"
     drive.stops.setLen(0)
     discard exportFrame(directory / "window" / step.text & ".png")
   # Wait for camera to arrive, but where script asks to see it under way.
@@ -4917,14 +4981,9 @@ proc verdictDriven(
     # Check what screen reader reads, and that its asks reach controls through library's own names.
     let drive = speech_drive
     report(
-      "a screen reader is told each control once, by the name that the log holds to the page",
+      "a screen reader is told each control as the log holds it to the page, under one other",
       drive.count_nodes > 0 and drive.apart.len == 0,
       &"{drive.count_nodes} nodes, apart {drive.apart}",
-    )
-    report(
-      "each node stands under one other, and the one that holds the keyboard is there",
-      drive.count_nodes > 0 and drive.strays.len == 0,
-      &"strays {drive.strays}",
     )
     report(
       "a still window tells it nothing again",
@@ -4938,17 +4997,29 @@ proc verdictDriven(
       &"axes drawn {drive.are_axes_shown}, said {drive.are_axes_said}",
     )
     report(
-      "the search takes the keyboard and the text that it asks for",
-      drive.is_focus_said and drive.is_text_said and
+      "the search takes the keyboard that it asks for, and its text over what was typed there",
+      drive.is_focus_said and drive.text_said == TEXT_SEARCH_DRIVEN and
           drive.counts_shown[1] in 1..<drive.counts_shown[0],
-      &"focus said {drive.is_focus_said}, text said {drive.is_text_said}, " &
+      &"focus said {drive.is_focus_said}, text said `{drive.text_said}`, " &
         &"rows {drive.counts_shown[0]} -> {drive.counts_shown[1]}",
     )
     report(
-      "a number that it raises moves by a step",
+      "a number that it raises moves to the next step, and text that is none leaves it",
       drive.values[0].isFigure and drive.values[1].isFigure and
-          drive.values[1].parseFloat > drive.values[0].parseFloat,
-      &"`{drive.values[0]}` -> `{drive.values[1]}`",
+          drive.values[1].parseFloat > drive.values[0].parseFloat and
+          drive.values[2] == drive.values[1] and drive.values[3] == drive.values[1],
+      drive.values.join(" -> "),
+    )
+    report(
+      "a list that it presses opens, and shuts at the next press",
+      drive.are_lists_open == [true, false],
+      &"open {drive.are_lists_open}",
+    )
+    report(
+      "Tab goes on from the control that a person left, past a click on the bar beside it",
+      drive.names_tabbed[0].len > 0 and drive.names_tabbed[0] != $words(NameHeadApply) and
+          drive.names_tabbed[1] == drive.names_tabbed[0],
+      &"reached `{drive.names_tabbed[0]}`, then `{drive.names_tabbed[1]}`",
     )
   if options.is_diagnostics_driven:
     # Check stages are measured while section is open, and never else (Article VII.3).
@@ -5247,6 +5318,11 @@ proc verdictDriven(
       alike_drive.missed.len == 0 and alike_drive.index > alike_drive.steps.high,
       &"missed {alike_drive.missed}, ended step {alike_drive.index} of {alike_drive.steps.len}",
     )
+    report(
+      "a screen reader is told in each state of it what the log holds to the page",
+      alike_drive.apart.len == 0,
+      &"apart {alike_drive.apart}",
+    )
   if options.path_help_driven.isSome:
     report(
       "the help tab asked for opened, with rows in it",
@@ -5448,7 +5524,7 @@ proc runInteractive(
       driveFields(fields_drive, panel, scene, camera, count_drawn, now)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_turn_driven: driveTurn(turn_drive, window, camera, count_drawn)
-    if options.is_speech_driven: driveSpeech(speech_drive, panel, count_drawn)
+    if options.is_speech_driven: driveSpeech(speech_drive, window, panel, count_drawn)
     if options.is_touch_driven:
       driveTouch(touch_drive, window, panel, scene, camera, interaction, count_drawn, now)
     if options.is_diagnostics_driven:
