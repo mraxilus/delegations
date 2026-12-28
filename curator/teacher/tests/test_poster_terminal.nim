@@ -13,7 +13,7 @@ matrix: "-d:release -d:teacher.modulus=5 -d:works.side=128 -d:works.points=2000"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, sequtils, strformat, strutils, tempfiles, unittest]
+import std/[os, oserrors, osproc, sequtils, strformat, strutils, tempfiles, unittest]
 
 import ../src/[teacher, works]
 import ../src/works/posters
@@ -95,7 +95,7 @@ suite "Posters of terminal":
       let (printed, code) = execCmdEx(&"cd {folder} && {program} {arguments}")
       check code == 2
       check printed.startsWith("Usage: ")
-    let (printed, code_none) = execCmdEx(&"{program} lace {folder}/none/a.png")
-    check code_none == 1
-    check &"`{folder}/none/a.png`" in printed
+    const error_absent = OSErrorCode(2)  # Number of Linux for path that does not exist.
+    check execCmdEx(&"{program} lace {folder}/none/a.png") == (&"Poster should be written to " &
+      &"`{folder}/none/a.png`; got `{osErrorMsg(error_absent)}`.\n", 1)
     check folder.walkDir.toSeq.countIt(it.path.endsWith(".png")) == 3
