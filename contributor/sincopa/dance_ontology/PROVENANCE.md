@@ -3466,17 +3466,31 @@ Verified by the law "pair passed over for its room is one that measuring would n
 
 ## Comfort and pain
 
-**The limits of the joints are held to two dancers who dance salsa.** The evidence is motion capture
-of subjects 60 and 61 of the Carnegie Mellon database, eight trials, 65,228 arm-moments. The edge
-that `simulation/` reads refuses 30.3% of them. Most of those arms hang a little behind the body,
-where the trunks of the ten men were strapped. With the sixteen adults of Haering 2015 below
-horizontal too, 0.02% lie outside.
+**The limits of the joints are held to dancers whose salsa was measured.** The evidence is CoMPAS3D,
+18 dancers through 69 dances, which hold 1.25 million arm-moments. Eight dances of two more come
+from the Carnegie Mellon database, as subjects 60 and 61.
 
-**The furthest of 26 people is no measure of comfort, so an arm also stays within reach of the two
-who dance.** It goes at most 60 degrees behind its own chest while it hangs, and 45 while it is
-level (`limits.behindMost`). The two dancers reach 60 and 23. The 45 is a choice between them and
-the study, so it is expected and not measured. Cost: a dancer as supple as the best of the study
-reaches 13 degrees further, and is refused.
+**The upper arm keeps the wider edge, since real dancers use it.** The edge that `simulation/` reads
+refuses an arm that hangs within some 10 degrees of the side of the body. The trunks of its ten men
+were strapped, and 16 of the 18 dancers let an arm hang there. So the sixteen adults of Haering 2015
+decide too, below horizontal. The Architect left this choice to the delegate, on #611.
+
+| Measure on the 18 dancers | Edge of `simulation/` | Edge here |
+| --- | ---: | ---: |
+| Arm-moments that it refuses | 0.35% | 0.04% |
+| Directions inside it that somebody went into | unmeasured | 97% |
+
+The shoulder was found in two ways that share no mark: off the marks on its skin, and off the turns
+of the fitted bodies. The two agree on the middle hanging arm to 1 degree. Measured 2026-12-26 by a
+probe outside the tree. The skeleton of the older database gives 30.3% for the edge of
+`simulation/`. Its shoulder most likely lies further out, and nobody tested that. So this record
+rests no choice on it.
+
+**The furthest of 26 people is no measure of comfort, so an arm also stays within reach of those who
+dance.** It goes at most 60 degrees behind its own chest while it hangs, and 45 while it is level
+(`limits.behindMost`). Half way up, the furthest of the 18 dancers goes 64. With a level arm, the
+middle one goes 26 and the furthest 55, each at 999 moments in 1,000. Cost: a dancer as supple as
+the furthest is refused some 10 degrees of a level arm.
 
 **The end of a turn outward leans with the arm** (`limits.rollUpper`). An arm out to the side turns
 125 degrees out, and one that hangs or goes back turns some 80. Rejected: one end for each
