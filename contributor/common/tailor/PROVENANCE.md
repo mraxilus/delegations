@@ -222,16 +222,22 @@ with one setting of each kind. `faults` checks a table as the program compiles.
   | --- | --- |
   | A whole number of the smallest unit | the distance needs 22 digits, and 64 bits hold 18 |
   | A double, whose step adds | ten steps of 0.1 leave a long tail in 99% of the values |
-  | A double, whose step counts whole units | no tail, and no step that moves nothing |
+  | A double, whose step counts whole units | no tail, up to 1e14 steps from zero |
 
 - **An amount stands on a step, unless its row says `is_smooth`.** A smooth one takes any value
   between its bounds, as a drag gives. A step then goes to its next multiple, as the arrows of
   `contributor/ronri/pga_visualiser` do. Cost: eyes, swipes and one button reach the multiples
   alone.
-- **`faults` refuses a bound that lies more than 1e9 steps from zero.** The error of a quotient of
-  doubles grows with the amount over its step, and past there a step can go nowhere. Verified by
-  `test_amounts.nim`, over 20,000 random scales. Cost: a count of days near 2,451,545 by 0.001 is
-  refused too, though its steps would hold.
+- **A step compares amounts, and not their quotients.** The quotient of an amount over its step
+  misses by more, the wider the amount is. A step that took its whole part stood still in 30% of
+  the tries by 0.1 between 1e9 and 1e10. Verified by `test_amounts.nim`, whose decimals say what
+  is right.
+- **`faults` refuses a scale of more than 1e14 steps, unless its row says `is_smooth`.** Past there
+  the quotient cannot name the nearest step. A smooth row passes where its amount next to zero
+  has steps, so the coefficient of `contributor/ronri/pga_visualiser` goes to 1e60.
+  - Cost: past 1e14 steps, a smooth amount goes to the double nearest to the sum. By 0.1, that
+    leaves a tail, and from about 1e15 on a step can move nothing. The page then says between
+    which amounts it goes, and not that a double ends there.
 - **A word that several settings take waits**, as `off`. The page asks which one, and the name of
   one setting then runs it.
 - Rejected: a file that the program writes whole, as the desk does. The table below says why.
