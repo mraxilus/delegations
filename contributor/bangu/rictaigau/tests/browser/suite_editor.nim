@@ -184,6 +184,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji klani be lo nu pa nu tcidu cu fukpi le selci'a
     ##   .i ro nu fukpi cu se kancu va'o lo nu ke'a klani su'o lo mijyfi'u be le selci'a
   COUNT_BESIDE = 12  ## le klani be lo fukpi be `TEXT_RELATIVE` poi le korbi na vasru ro ke'a
+  PLACES_REVEALED = [0.2, 0.34, 0.48, 0.62]
+    ## le pagbu be le selci'a be'o poi pa valsi cu zvati ke'a gi'e klama lo se viska
+  WORDS_ROWED = ["ui", "viska", "ui", "zdani"]
+    ## ro valsi poi pa nu cuxna ke'a cu kalri ja ganlo pa ni gapru be pa pagbu be `TEXT_RELATIVE`
   COUNT_ABOVE = 60
     ## le klani be lo ju'agri poi so'i ri darno le se viska gi'e se ki'u bo ponse no pixra
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
@@ -1600,6 +1604,17 @@ proc wordShownFramed(frame: JsObject, text = cstring("")): JsObject {.importjs:
     ".sort(function(a, b) { return far(a) - far(b); })[0] || null; })(#, #)".}
   ## le valsi poi traji lo ka jibni le midju be le se viska ne'i le korbi
   ##   .i ri du `text` va'o lo nu `text` na kunti
+proc wordsDrawn(frame: JsObject): seq[JsObject] {.importjs: "Array.from(" &
+    "#.contentDocument.querySelectorAll('.editor .w'))".}
+  ## ro valsi poi se pixra ne'i le korbi
+proc piecesDrawn(frame: JsObject): seq[int] {.importjs: "(function(d) { " &
+    "return ['.editor .cell i', '.editor .cell i .fill'].map(function(s) { " &
+    "return d.querySelectorAll(s).length; }); })(#.contentDocument)".}
+  ## le klani be ro pagbu be lo linji be'o .e le klani be ro tanxe be ri
+proc heightsFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "return Array.from(f.contentDocument.querySelectorAll('.editor .unit')).map(function(n) { " &
+    "return Math.round(n.getBoundingClientRect().height); }); })(#)".}
+  ## le ni clani be ro pagbu be le se ciska pe le korbi
 proc caretedFramed(word: JsObject) {.importjs: "(function(n) { " &
     "var d = n.ownerDocument; d.defaultView.getSelection().collapse(" &
     "d.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode(), 0); })(#)".}
@@ -7335,11 +7350,18 @@ proc runSuite() {.async.} =
           $word.getBoundingClientRect().top.to(float) & "` for `" & $top_opened & "`"
       # pa drata valsi cu go'i va'o lo nu le mlana pu kalri
       if is_foot:
+        # le samtci cu muvdu le papri re roi
+        #   .i ki'u bo ro pagbu poi gapru le se viska cu ka'e banro ba le pamoi nu muvdu
+        #   .i le samtci poi na jgari le se viska cu curmi lo nu ri catke le valsi
         let other = frame.wordShownFramed
-        frame.scrolledFramed(int(frame.scrollFramed + GAP_EDGE - HEIGHT_FRAME +
-            other.getBoundingClientRect().bottom.to(float)))
-        await frame.stilled
+        for _ in 0..<2:
+          frame.scrolledFramed(int(frame.scrollFramed + GAP_EDGE - HEIGHT_FRAME +
+              other.getBoundingClientRect().bottom.to(float)))
+          await frame.stilled
+          await frame.settledFramed
         let top_other = other.getBoundingClientRect().top.to(float)
+        expectThat top_other in 0.0 .. HEIGHT_FRAME, "other word stands at foot of view at " &
+            width & "; got `" & $top_other & "`"
         discard other.click()
         await frame.stilled
         expectThat other != word and abs(other.getBoundingClientRect().top.to(float) -
@@ -7472,6 +7494,72 @@ proc runSuite() {.async.} =
       "got `" & $blanks & "` blank parts"
   ended "Sidebar opens with chosen word alone, stays in view as page scrolls, and moves no " &
       "chosen word"
+
+  # pa cmene pe pa linji cu kalri ja ganlo pa ni gapru be pa pagbu
+  #   .i se ki'u bo pa nu cuxna cu cenba le ni clani be le pagbu be le pu se cuxna .e le ca se cuxna
+  let width_was = frame.style.width.to(cstring)
+  frame.style.width = cstring(WIDTH_WIDE)
+  frame.drawnFramed(cstring(TEXT_RELATIVE & (" .i " & TEXT_RELATIVE).repeat(COUNT_BESIDE)))
+  await frame.settledFramed
+  for _ in 0..<2:
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+    await frame.settledFramed
+  discard frame.wordShownFramed("viska").click()
+  await frame.stilled
+  await frame.settledFramed
+  var count_rowed = 0  # ro nu cuxna poi pa ni clani cu cenba ca ke'a
+  for text in WORDS_ROWED:
+    let word = frame.wordShownFramed(cstring(text))
+    word.caretedFramed
+    let (top, heights) = (word.getBoundingClientRect().top.to(float), frame.heightsFramed)
+    discard word.click()
+    if frame.heightsFramed != heights: inc count_rowed
+    let top_clicked = word.getBoundingClientRect().top.to(float)
+    await nextFrame()
+    expectThat abs(top_clicked - top) <= 1.0 and
+        abs(word.getBoundingClientRect().top.to(float) - top) <= 1.0, "word `" &
+        text & "` keeps its line once chosen beside open sidebar; got `" &
+        $top_clicked & "`, then `" & $word.getBoundingClientRect().top.to(float) & "` for `" &
+        $top & "`"
+  expectThat count_rowed == WORDS_ROWED.len, "row of name opens or closes as person chooses " &
+      "each word; got `" & $count_rowed & "` changes at `" & $WORDS_ROWED.len & "` words"
+  page.getElementById("editor").keyed("Escape", "Escape", false, false)
+  await frame.stilled
+  frame.style.width = width_was
+  ended "Each word keeps its line once person chooses it beside open sidebar"
+
+  # pa valsi poi le linji pe le gapru be le papri cu mipri ke'a cu klama lo se viska gi'e stali
+  #   .i ro pagbu poi se pixra ba le nu muvdu cu galfi le ni clani be le papri
+  #   .i se ki'u bo ro ju'agri cu simxu lo ka frica
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.drawnFramed(cstring(TEXT_UNEVEN))
+  await frame.settledFramed
+  for along in PLACES_REVEALED:
+    for _ in 0..<2:
+      frame.scrolledFramed(int(along * page.scrollingElement.scrollHeight.to(float)))
+      await frame.stilled
+      await frame.settledFramed
+    let word = frame.wordShownFramed
+    for _ in 0..<2:
+      frame.scrolledFramed(int(frame.scrollFramed - GAP_EDGE +
+          word.getBoundingClientRect().top.to(float)))
+      await frame.stilled
+      await frame.settledFramed
+    var tops = @[word.getBoundingClientRect().top.to(float)]
+    for _ in 0..<2:
+      discard word.click()
+      await frame.stilled
+      await frame.settledFramed
+      await frame.stilled
+      tops.add word.getBoundingClientRect().top.to(float)
+    let head = page.querySelector(".bar").getBoundingClientRect().bottom.to(float)
+    expectThat tops[0] < head and tops[1] in head .. REVEAL_TOP + 1.0 and
+        abs(tops[2] - tops[1]) <= 1.0, "word that head of phone covers comes to `" & $REVEAL_TOP &
+        "` px once chosen, and stays as sidebar closes, at `" & $along & "` of text; got `" &
+        $tops & "` under `" & $head & "`"
+  frame.style.width = width_was
+  ended "Word that head of phone covers comes into view once chosen, and stays there"
 
   # pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra
   #   .i pa valsi poi le prenu cu cliva ke'a cu xruti no le se viska
@@ -7716,6 +7804,25 @@ proc runSuite() {.async.} =
   page.getElementById("editor").keyed("Escape", "Escape", false, false)
   ended "Each option keeps line of caret in its place on screen, or first line where caret is " &
       "out of view"
+
+  # pa nu cuxna pa se jarco cu zbasu no valsi gi'e basti no valsi to `switched` toi
+  frame.drawnFramed(cstring(TEXT_RELATIVE))
+  await frame.settledFramed
+  let (words_kept, pieces_kept) = (frame.wordsDrawn, frame.piecesDrawn)
+  expectThat words_kept.len > 0 and pieces_kept[0] > 0 and pieces_kept[0] == pieces_kept[1],
+      "each line of bar is one element; got `" & $pieces_kept[0] & "` elements for `" &
+      $pieces_kept[1] & "` lines"
+  for action in [Action.Bars, Action.Glosses, Action.Classes]:
+    for is_first in [true, false]:
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      let words_now = frame.wordsDrawn
+      expectThat words_now == words_kept, $action & " keeps element of each word; got `" &
+          $words_now.countIt(it notin words_kept) & "` new of `" & $words_kept.len & "`"
+      await frame.stilled
+      await frame.settledFramed
+  expectThat frame.piecesDrawn == pieces_kept, "option that is set back leaves each bar as it " &
+      "was; got `" & $frame.piecesDrawn & "` for `" & $pieces_kept & "`"
+  ended "Option keeps element of each word, and each line of bar is one element"
 
   # le prenu cu cuxna lo nu le se ciska cu cnita le mlana to `#1920` toi
   frame.drawnFramed(cstring(TEXT_WIDE))

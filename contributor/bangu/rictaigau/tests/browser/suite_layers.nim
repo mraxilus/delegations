@@ -50,6 +50,8 @@ const  # lo stodi pe le cipra pe lo linji
   SENTENCES_PARTED_MOST = 4  ## le traji klani be lo jufra be pa cunso ju'agri
   DIRECTORY_CASES = "/drive/layers/"  ## lo vasru be lo se cipra poi le sabji samtci cu sabji ke'a
   COUNT_CASES_LEAST = 8  ## lo du'u le sabji samtci cu sabji su'o xo kau se cipra
+  COUNT_BESIDE_LEAST = 1000
+    ## lo traji cmalu klani be lo nu pa valsi poi lamji pa linji cu se cipra to `IX.3` toi
   COUNT_SIGNS_LEAST = 3
     ## lo du'u le se cipra cu vasru su'o xo kau sinxa poi zvati no valsi to `D3 a` pe `#1101` toi
   COUNT_GLOSSES_LEAST = 400
@@ -218,6 +220,42 @@ proc shownAt(offset: int) {.async.} =
   await drawnUnit(held)
 
 
+proc wordNth(i: int): JsObject = nodeWhole(cstring(".w:not(.sign)[data-w=\"" & $i & "\"]"))
+  ## le dacti be le valsi poi `i` cu stuna'u ke'a ne'i le mulno selci'a .a `null`
+  ##     va'o lo nu ri na se pixra
+  ##   .i pa sinxa poi zvati no valsi cu ponse le stuna'u be pa valsi ji'a gi'e na cnita da
+
+
+proc spanAmissOwn(word: JsObject, bar: int): cstring {.importjs: "(function(w, b) { " &
+    "var c = w.closest('.col'), r = c.getBoundingClientRect(), foot = r.top + " &
+    "1.3 * parseFloat(getComputedStyle(c).fontSize) + parseFloat(getComputedStyle(c)" &
+    ".paddingBottom), pieces = Array.from(w.closest('.unit')" &
+    ".querySelectorAll('.cell i[data-b=\"' + b + '\"]')).map(function(i) { " &
+    "return i.getBoundingClientRect(); }); " &
+    "if (pieces.some(function(p) { return p.top > r.top && p.bottom < foot + 1 && " &
+    "p.left <= r.left + 1.5 && p.right >= r.right - 1.5; })) return ''; " &
+    "return [r].concat(pieces).map(function(p) { return [p.left, p.right, p.top, p.bottom]" &
+    ".map(Math.round).join(' '); }).join(', '); })(#, #)".}
+  ## kunti va'o lo nu pa dacti be le linji `bar` cu clani le mulno valsi bu'u le linji be ri
+  ##   .i va'o lo drata cusku le stuzi be le valsi .e ro dacti be le linji
+  ##   .i `bar` cu kancu ro linji ne'i le ju'agri po'o
+  ##   .i pa valsi poi ponse no lerfu cu tordu lo drata gi'e ponse le mintu ni gapru
+  ##   .i se ki'u bo `foot` cu se kanji
+
+
+proc spanAmiss(word: JsObject, bar: int): string =
+  ## le srera be lo nu le linji poi `bar` cu stuna'u ke'a ne'i le mulno selci'a cu cnita le
+  ##     mulno valsi
+  if word.isNull: return "no word"
+  $word.spanAmissOwn(bar - word.numbersBefore("bars"))
+
+
+proc isWide(word: JsObject): bool {.importjs:
+    "(#.closest('.col').getBoundingClientRect().width > 0)".}
+  ## jdice lo du'u le valsi cu ganra
+  ##   .i pa valsi poi pa sinxa po'o cu sinxa ke'a cu ka'e ganra li 0
+
+
 proc namesDrawn(): Future[Table[int, string]] {.async.} =
   ## le cmene poi ro linji cu ponse ke'a ne'i le se ciska to `nameDrawn` toi
   ##   .i le cipra cu punji ro pagbu le se viska ja'i le porsi
@@ -360,6 +398,7 @@ proc runSuite() {.async.} =
     nifs.add readServed(DIRECTORY_CASES & $k & ".nif")
     trees.add readServed(DIRECTORY_CASES & $k & ".tree")
   expectThat count >= COUNT_CASES_LEAST, "backend serves " & $COUNT_CASES_LEAST & " cases"
+  var count_beside = 0  # ro valsi poi lamji pa linji gi'e se cipra
   for k, text in texts:
     let model = cstring(text).toModel
     expectThat model.described == expectations[k], "page folds as native build: " & text
@@ -377,11 +416,18 @@ proc runSuite() {.async.} =
     for b, bar in model.bars:
       for i in bar.first .. bar.last:
         await shownAt(model.words[i].s)
-        let piece = nodeWhole(cstring(".tk:has([data-w=\"" & $i &
-            "\"]) [data-b=\"" & $b & "\"]"))
-        expectThat not piece.isNull, "bar " & $b & " reaches word " & $i & ": " & text
+        let amiss = wordNth(i).spanAmiss(b)
+        expectThat amiss.len == 0, "bar " & $b & " reaches word " & $i & "; got `" & amiss &
+            "`: " & text
+      for i in [bar.first - 1, bar.last + 1]:
+        if i notin 0 .. model.words.high: continue
+        let node = wordNth(i)
+        if node.isNull or not node.isWide: continue
+        inc count_beside
+        expectThat node.spanAmiss(b).len > 0, "bar " & $b & " ends before word " & $i & ": " & text
   scrolledTop()
-  ended "Page folds each case as native build does, and draws each bar under each word of it"
+  expectThat count_beside >= COUNT_BESIDE_LEAST, "words beside bars meet floor: " & $count_beside
+  ended "Page folds each case as native build does, and draws each bar under each word of it alone"
 
   for k, text in texts:
     let nif = text.nifRead
