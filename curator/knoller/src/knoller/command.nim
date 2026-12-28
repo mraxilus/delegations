@@ -70,7 +70,7 @@
 ##     Note changes no exit code, and no other compiler stands in silently (`GUIDE.md`, Toolchain).
 ##   Run fixes every file, and asks prover of each batch what its files asked.
 ##     Run fixes again each file that asked, at most `ASKS_MAX` times.
-##   Pin resolves where first file of it asks, so pin no file asks about is never fetched.
+##   Compiler of pin is fetched where first file of it asks, so pin no file asks about costs none.
 ##   Fixers read each path whole, absolute and with `.` and `..` resolved (`toAbsolute`).
 ##     So test file, stub and umbrella read alike however command line names them.
 ##     Output prints path as named.
@@ -1170,10 +1170,10 @@ proc project(directory: string): string =
     at = parent
 
 
-proc bin(
+proc fetchBin(
   absolute, nim: string; seen: var Table[string, Pinning]; toolchains: var Toolchains
 ): tuple[bin, reason: string] =
-  ## Read toolchain semantic pass of file at absolute path takes.
+  ## Fetch toolchain semantic pass of file at absolute path takes.
   ##   Toolchain is one `--nim` names.
   ##   Else it is that of pin of nearest nimble file, as parser's is (`groupByCompiler`).
   ##   Else it is `nim` on `PATH`, named by empty `bin`.
@@ -1183,7 +1183,7 @@ proc bin(
   if pinning.refusal.len > 0:
     return ("", "directory holds several nimble files, so no pin is trusted: " & pinning.refusal)
   if pinning.pin.isNone: return ("", "")
-  let served = toolchains.binFor(pinning.pin.get)
+  let served = toolchains.fetchBin(pinning.pin.get)
   if served.isNone: return ("", "no compiler serves pin " & pinning.pin.get)
   (served.get, "")
 
@@ -1206,8 +1206,8 @@ proc resolveConversions*(
   ## Resolve, through semantic pass, each file of Nim dialect holding type conversion candidate.
   ##   Candidates are those `queryConversion` reads, and each file is keyed by path as named.
   ##   File holding none is asked nothing.
-  ##   Pass runs in project of file, nearest directory holding nimble file, with toolchain `bin`
-  ##       gives.
+  ##   Pass runs in project of file, nearest directory holding nimble file, with toolchain
+  ##       `fetchBin` gives.
   ##   It reads includer among Nim files git lists there, as run lists them (`Listings`).
   ##   Toolchain none serves answers file unresolved, with reason.
   var
@@ -1222,7 +1222,7 @@ proc resolveConversions*(
       project = absolute.parentDir.project
       query = queryConversion(absolute.relativePath(project, '/'), source)
     if query.sites.len == 0: continue
-    let (bin, reason) = bin(absolute, nim, seen, toolchains)
+    let (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     if reason.len > 0:
       result[path] = Answer(path: query.path, reason: reason)
       continue
@@ -1318,7 +1318,7 @@ proc resolveMarkers*(
   ##   Pass reads every Nim file git lists in project of file, as run lists them (`Listings`).
   ##     Project of file is nearest directory holding nimble file.
   ##   It asks each module some file there opens with `{.all.}`, in entry of that file.
-  ##     It asks with toolchain `bin` gives, as project alone compiles it.
+  ##     It asks with toolchain `fetchBin` gives, as project alone compiles it.
   ##     It does so since command line names no define (`symbols.nim`).
   ##   Each module opened checks with hints.
   ##     So symbol compiler hints none of is used by module, as Q2 reads it.
@@ -1360,7 +1360,7 @@ proc resolveMarkers*(
     let
       scope = project.scopeProject(files, directory, listings)
       opened = scope.modulesOpened
-      (bin, reason) = bin(absolute, nim, seen, toolchains)
+      (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     if opened.len == 0 or reason.len > 0:
       var uses = initTable[string, Uses]()
       for (importer, module) in opened:
@@ -1447,7 +1447,8 @@ proc resolvePures*(
   ##   Candidates read across every Nim file git lists in project of file, as run lists them
   ##       (`Listings`).
   ##     Project of file is nearest directory holding nimble file.
-  ##   Each proves in its own directory, with toolchain `bin` gives, as project alone compiles it.
+  ##   Each proves in its own directory, with toolchain `fetchBin` gives.
+  ##     So it compiles as project alone compiles it.
   ##     It does so since command line names no define (`symbols.nim`).
   ##   Included file proves inside text of file including it.
   ##   `koch fix` proves through it too (`fixes.nim` of `curator/overseer`), so both prove alike.
@@ -1473,7 +1474,7 @@ proc resolvePures*(
       relative = absolute.relativePath(project, '/')
       sites = candidates.getOrDefault(relative)
     if sites.len == 0 and not source.isPointingAsked: continue
-    let (bin, reason) = bin(absolute, nim, seen, toolchains)
+    let (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     if reason.len > 0:
       placed.add (path, Pures(reason: reason), -1)
       continue
@@ -1570,7 +1571,7 @@ proc planRenames*(
     if renames.len == 0: continue
 
     # Read scope, and what semantic pass is asked of every site of it, before any call.
-    let (bin, reason) = bin(absolute, nim, seen, toolchains)
+    let (bin, reason) = fetchBin(absolute, nim, seen, toolchains)
     var scope = if relative in project.filesListed(listings).mapIt(it[0]): @[]
                 else: @[(relative, source)]
     for (file, text) in project.filesListed(listings):
