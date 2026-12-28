@@ -5,6 +5,14 @@
 ##     Mean runs over half second, since arm that swings there and back cancels within it.
 ##     Cost: arm that is flung round for longer leans sensor over, until it swings back.
 ##     Rejected: leaning less while mean pull is far from weight, which left sensor further off.
+##   Dance that is over can be read both ways, and then says more than live one (`Stretch`).
+##     Pull is smoothed forth and back, so it is not late, and never leans sensor behind limb.
+##     Drift of chip is one for whole stretch: that under which weight wanders least.
+##       Nothing else would turn weight in room of sensor, since weight stays as it is.
+##       Drift that is less likely costs more, so stretch that says little gives little.
+##       Limb that rests for three seconds tells drift whole, about upright too.
+##     Cost: drift that changes as chip warms is taken at its mean.
+##     Rejected: VQF, best published way, which follows drift by Kalman filter (`PROVENANCE.md`).
 ##   Nothing in sensor tells which way it faces about upright, for it has no compass.
 ##     Nor does it know which way it lies on limb, since strap sits as hand put it.
 ##     Both stay as they are for some time, so film that sees limb at many moments tells them.
@@ -19,7 +27,7 @@
 
 import std/[math, options, strformat]
 
-import ./motions
+import ./[motions, streams]
 import ../simulation/vector
 from ../src/dance_ontology/measure import cos, Radians, sin
 
@@ -34,6 +42,12 @@ type  #  Define how sensor stands, and what film tells of it.
     heading*: Radians  ## Hold turn about upright that takes room of sensor to room of session.
 
 
+  Stretch* = object  ## Define how sensor stood through readings that nothing broke.
+    first*: int  ## Hold place of its first sample in stream.
+    attitudes*: seq[Attitude]  ## Hold how it stood at each sample, in room that turns by nothing.
+    drift*: Vector  ## Hold what its chip adds to turn, in radians per second.
+
+
 const  #  Set how fast sensor leans on its pull, and how film is matched.
   UP: Vector = (0.0, 0.0, 1.0)
   LEAN = 0.5  ## Set share of tilt that is taken out in each second.
@@ -43,6 +57,20 @@ const  #  Set how fast sensor leans on its pull, and how film is matched.
   MISS_LEAST = 0.05  ## Count way that is nearer than this as good as any, in lengths of limb.
   HEADING_LEAST = 0.02
     ## Ask fit to gain so much by heading, as share of all ways, or leave heading open.
+
+const  #  Set how dance that is over is read.
+  LAG = 0.7  ## Let mean of pull lag by so many seconds, twice forth and twice back.
+  DRIFT* = 0.052
+    ## Take drift as off by so much, in radians per second: 3 degrees, which is most that maker of
+    ##     `LSM6DS3TR-C` states.
+  WANDER = 0.13
+    ## Let mean of pull wander off weight so far, though no drift is there.
+    ##   It is square of angle, times seconds for which angle stays.
+    ##   Set on 28 forearms of CoMPAS3D, and held on 28 others (`PROVENANCE.md`).
+  WINDOW = 20.0  ## Ask weight to stay where it is for so many seconds, and no longer.
+  ROUNDS_DRIFT = 2  ## Find drift so many times: third one changed nothing.
+  REST_LEAST = 3.0  ## Ask limb to rest for so many seconds, before its chip tells drift by that.
+  SWAY = 0.005  ## Let limb at rest turn by so much still, in radians per second.
 
 
 
@@ -85,6 +113,205 @@ func followed*(attitude: Attitude; read: array[Instrument, Vector]; step: float)
   result.pull = attitude.pull + (pull - attitude.pull) * min(1.0, step / REST)
   let up = result.pull.unit
   if up.isSome: result = result.turnedBy(cross(up.get, UP) * min(1.0, LEAN * step))
+
+
+
+#[ Sensor through Whole Dance ]#
+
+func smooth(pulls: var seq[Vector]; steps: openArray[float]) =
+  ## Take mean of pull about each moment, by lag that runs forth and then back.
+  ##   Lag goes by time that passed, so reading that was lost shifts nothing.
+  ##   Each run begins at mean of first lag, since one jolt there would last as long as lag does.
+  for is_back in [false, true]:
+    for _ in 0..1:
+      # Take mean of first lag of this run.
+      var
+        mean: Vector
+        lasted = 0.0
+        count = 0
+      while count < pulls.len and lasted <= LAG:
+        let at = if is_back: pulls.high - count else: count
+        mean = mean + pulls[at]
+        lasted += steps[at]
+        inc count
+      mean = mean * (1.0 / float(count))
+
+      # Let mean follow pull, late by lag.
+      for i in 0..pulls.high:
+        let
+          at = if is_back: pulls.high - i else: i
+          step = if is_back and at < pulls.high: steps[at+1] else: steps[at]
+        mean = mean + (pulls[at] - mean) * (1.0 - exp(-step / LAG))
+        pulls[at] = mean
+
+
+func solved(rows: array[3, Vector], right: Vector): Vector =
+  ## Solve three equations, whose rows caller keeps from lying in one plane.
+  let whole = dot(rows[0], cross(rows[1], rows[2]))
+  (cross(rows[1], rows[2]) * right.x + cross(rows[2], rows[0]) * right.y +
+    cross(rows[0], rows[1]) * right.z) * (1.0 / whole)
+
+
+func rested(
+  reads: openArray[array[Instrument, Vector]]; steps: openArray[float]; spread: float
+): tuple[drift: Vector, spread: float] =
+  ## Read drift where limb rested most, and how far that may be off, which is `Inf` for none.
+  ##   Chip of limb that rests says its drift alone, about upright too, which weight never tells.
+  ##   What varies in turn meanwhile is what limb did, so mean of turn may be off by as much.
+  ##     Limb that turns evenly varies little too, so its mean has to be likely as drift.
+  result.spread = Inf
+  var
+    first = 0
+    lasted, square: float
+    sum: Vector
+  for i, read in reads:
+    let turn = read[Instrument.Turn]
+    sum = sum + turn * steps[i]
+    square += dot(turn, turn) * steps[i]
+    lasted += steps[i]
+    while lasted - steps[first] >= REST_LEAST:
+      let turn_first = reads[first][Instrument.Turn]
+      sum = sum - turn_first * steps[first]
+      square -= dot(turn_first, turn_first) * steps[first]
+      lasted -= steps[first]
+      inc first
+    if lasted < REST_LEAST: continue
+    let
+      mean = sum * (1.0 / lasted)
+      varied = max(sqrt(max(square / lasted - dot(mean, mean), 0.0)), SWAY)
+    if varied < result.spread and norm(mean) < 3.0 * spread: result = (mean, varied)
+
+
+func strayed(
+  attitudes: openArray[Attitude]; steps: openArray[float]; drift: Vector; spread: float;
+  rest: tuple[drift: Vector, spread: float]
+): Vector =
+  ## Find what drift still lacks: turn of chip that would hold weight where it is.
+  ##   Weight that chip turns away goes by turn across it, added up over time.
+  ##     So its place less that sum stays, and least squares over each window tell turn.
+  ##   Drift is near nought beforehand, by `spread`, and near what limb at rest said.
+  let
+    (hold_nought, hold_rest) = (WANDER / (spread * spread), WANDER / (rest.spread * rest.spread))
+    hold = hold_nought + hold_rest
+  var
+    rows: array[3, Vector] = [(hold, 0.0, 0.0), (0.0, hold, 0.0), (0.0, 0.0, hold)]
+    right = rest.drift * hold_rest - drift * hold
+    first = 0
+    up_last = UP
+  while first <= attitudes.high:
+    # Add up what each axis of chip would have done to weight, up to end of window.
+    var
+      sums: seq[array[3, Vector]]
+      sum: array[3, Vector]
+      ups: seq[Vector]
+      lasted = 0.0
+    for i in first..attitudes.high:
+      up_last = attitudes[i].pull.unit.get(up_last)  # Limb that falls feels no weight.
+      for k in 0..2: sum[k] = sum[k] + cross(attitudes[i].axes[k], up_last) * steps[i]
+      sums.add sum
+      ups.add up_last
+      lasted += steps[i]
+      if lasted >= WINDOW: break
+
+    # Part each from its mean, and weigh it by time that it stands for.
+    if lasted == 0.0: break  # One sample alone says nothing of drift.
+    var
+      sum_mean: array[3, Vector]
+      up_mean: Vector
+    for i in 0..ups.high:
+      let share = steps[first+i] / lasted
+      up_mean = up_mean + ups[i] * share
+      for k in 0..2: sum_mean[k] = sum_mean[k] + sums[i][k] * share
+    for i in 0..ups.high:
+      let
+        up = ups[i] - up_mean
+        (a, b, c) = (sums[i][0] - sum_mean[0], sums[i][1] - sum_mean[1], sums[i][2] - sum_mean[2])
+        step = steps[first+i]
+      for (k, own) in [(0, a), (1, b), (2, c)]:
+        rows[k] = rows[k] + (dot(own, a), dot(own, b), dot(own, c)) * step
+      right = right + (dot(a, up), dot(b, up), dot(c, up)) * step
+    first += ups.len
+  solved(rows, right)
+
+
+func stretched(
+  reads: openArray[array[Instrument, Vector]]; steps: openArray[float]; spread: float
+): Stretch =
+  ## Follow sensor through readings that nothing broke, and stand it upright at each.
+  const own: array[3, Vector] = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]
+  var
+    attitudes = newSeq[Attitude](reads.len)
+    pulls = newSeq[Vector](reads.len)
+  let rest = reads.rested(steps, spread)
+  for round in 0..ROUNDS_DRIFT:
+    # Follow turn alone, less drift found so far, and take mean of pull in room that gives.
+    var attitude = Attitude(axes: own)
+    for i, read in reads:
+      if i > 0:
+        let turn = attitude.way(read[Instrument.Turn] - result.drift)
+        attitude = attitude.turnedBy(turn * steps[i])
+      attitudes[i] = attitude
+      pulls[i] = attitude.way(read[Instrument.Pull])
+    pulls.smooth steps
+    for i, pull in pulls: attitudes[i].pull = pull
+    if round < ROUNDS_DRIFT:
+      result.drift = result.drift + attitudes.strayed(steps, result.drift, spread, rest)
+
+  # Stand room of turn upright at each moment, by least turn, so that heading takes none.
+  var lean = own
+  for attitude in attitudes.mitems:
+    template leant(v: Vector): Vector = lean[0] * v.x + lean[1] * v.y + lean[2] * v.z
+      ## Turn way in room of turn to one that stands upright.
+    let up = leant(attitude.pull).unit
+    if up.isSome:  # Limb that falls feels no weight, so sensor stays as it leant before.
+      for k in 0..2: lean[k] = lean[k].carried(up.get, UP)
+    for k in 0..2: attitude.axes[k] = leant(attitude.axes[k])
+    attitude.pull = leant(attitude.pull)
+  result.attitudes = attitudes
+
+
+func stretches*(motion: Stream[Instrument, 3]; spread = DRIFT): seq[Stretch] =
+  ## Follow sensor through whole dance, once dance is over.
+  ##   Break longer than stream is read across starts new stretch: nobody knows how sensor turned.
+  ##     Each stretch has heading of its own, as each sensor has.
+  ##   Instrument that saw nothing keeps its last reading, as where limb was faster than chip says.
+  ##   Stretch that never felt pull is left out, since nothing tells its upright.
+  ##   With `spread`, caller says how far drift of chip may be off, in radians per second.
+  doAssert spread > 0.0, &"Drift must have spread; got `{spread}`."
+  var
+    first = 0
+    reads: seq[array[Instrument, Vector]]
+    steps: seq[float]
+    felt: array[Instrument, Option[Vector]]
+  template close() =
+    ## Follow readings that end here, and begin anew after them.
+    if felt[Instrument.Pull].isSome:
+      # Readings before first pull take it, as each later one takes last.
+      result.add stretched(reads, steps, spread)
+      result[^1].first = first
+    reads.setLen 0
+    steps.setLen 0
+    reset felt
+
+  for i in 0..<motion.len:
+    let sample = motion[i]
+    if i > 0 and motion.gap < sample.at - motion[i-1].at:
+      close()
+      first = i
+    let felt_before = felt[Instrument.Pull]
+    for instrument in Instrument:
+      if sample.row[instrument].isNone: continue
+      let value = sample.row[instrument].get.value
+      felt[instrument] = some((float(value[0]), float(value[1]), float(value[2])))
+    let pull = felt[Instrument.Pull]
+    if felt_before.isNone and pull.isSome:
+      for read in reads.mitems: read[Instrument.Pull] = pull.get
+    reads.add [
+      Instrument.Pull: pull.get((0.0, 0.0, 0.0)),
+      Instrument.Turn: felt[Instrument.Turn].get((0.0, 0.0, 0.0)),
+    ]
+    steps.add if steps.len == 0: 0.0 else: (sample.at - motion[i-1].at).toSeconds
+  close()
 
 
 
