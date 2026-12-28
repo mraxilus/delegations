@@ -1911,12 +1911,16 @@ ni'o le tricu cu mintu le tricu poi pa nu tcidu be le mulselci'a cu dunda ke'a
   .i ki'u bo pa famvla poi se ciska cu fanmo pa kravla po'o
   .i lo mecraijva poi mulno cu se facki bu'u ro genvla ta'i lo nu sepli
   .i se ki'u bo no valsi poi nenri cu galfi le tricu pe le sruri
-  .i de'i `2026-12-27` pa cunso nu sisku cu karbi le re nu tcidu bu'u `381,002` selci'a poi le
-      gerna cu zbasu
+  .i de'i `2026-12-28` pa nu sisku cu liste ro cmalu selci'a poi selzba fi vo cmalu selcmi be lo
+      valsi
+  .i lo `879,364` selci'a cu nenri le liste
+  .i no selci'a poi ro kravla pe ke'a cu ponse lo famvla cu frica lo ka se curmi ma kau .a lo ka se
+      to'e curmi bu'u ma kau .a lo ka ponse le tricu
+  .i ji'a pa cunso nu sisku cu karbi le re nu tcidu bu'u `321,902` selci'a poi le gerna cu zbasu
   .i le genturfa'i cu curmi no selci'a poi le gerna cu to'e curmi ke'a
-  .i de'i `2026-12-27` pa drata nu sisku cu karbi le mivyselci'a le mulselci'a gi'e facki no nu
-      frica bu'u `837,948` nu galfi
-  .i `825,180` le selci'a cu vasru lo srera
+  .i ji'a pa nu sisku cu karbi le mivyselci'a le mulselci'a gi'e facki no nu frica bu'u `752,400` nu
+      galfi
+  .i `741,211` le selci'a cu vasru lo srera
 
 ni'o **ro nenri selci'a poi no famvla cu fanmo ke'a cu fanmo bu'u le romoi stuzi poi mapti** to
     `settle` toi Verified by `suites/test_grammar.nim`.
@@ -1951,7 +1955,7 @@ ni'o **le srejge pe pa jufra poi nenri pa kravla cu vasru le jufra po'o**
 ni'o **le genturfa'i cu curmi ro selci'a poi `CLL 21.1` curmi ke'a zi'e poi ro kravla pe ke'a cu
     ponse lo famvla** Verified by `suites/test_grammar.nim`.
   .i ku'i lo selci'a poi dukse pa jimte cu se to'e curmi
-  .i lo cunso selci'a poi le gerna cu zbasu ke'a cu cipra la'e di'u
+  .i lo liste be ro cmalu selci'a be'o .e lo cunso selci'a poi le gerna cu zbasu cu cipra la'e di'u
   .i se to'e cuxna fa lo nu lo cunso selci'a cu selzba fi po'o lo jufra pe pa liste
   .i ki'u bo ca la'e di'u so'o basyjva cu cirko
 
@@ -1963,25 +1967,29 @@ ni'o **le genturfa'i cu to'e curmi so'u selci'a poi `CLL 21.1` curmi ke'a zi'e p
       nenri be zo lu cu fanmo pu lo jufra poi se to'e curmi
   .i mupli ji'a fa lo'u coi lu pa coi le'u noi le remoi me zo coi cu ka'e jorne lo famvla poi no da
       ciska ke'a
-  .i 51 lo `381,002` cunso selci'a poi le gerna cu zbasu cu go'i
+  .i mupli ji'a fa lo'u coi lo prenu to broda ku .i ni'o mi klama le'u noi zo to cu fanmo pu lo
+      pagbu poi na ka'e jorne ta'i lo nu sepli
+  .i 43 lo `321,902` cunso selci'a poi le gerna cu zbasu cu go'i
   .i no selci'a pe le selci'agri cu go'i
-  .i ji'a le genturfa'i cu cusku lo drata stuzi ne'i lo'u coi la djan. .i ni'o le'u
-  .i `readGrammar` cu sisti bu'u zo ni'o
-  .i ku'i pa nu tcidu be le mulselci'a cu sisti bu'u le fanmo
-  .i ji'a le genturfa'i cu cusku lo drata javni ne'i lo'u ni'o coi .i mi klama le'u
+  .i ji'a le genturfa'i cu cusku lo drata javni ne'i lo'u ga'o bi'i ga'o .i coi broda .i nai le'u
   .i ki'u bo lo cmalu genvla po'o cu sinxa le selci'a poi lidne to `toContext` toi
+  .i ku'i le stuzi cu mintu
   .i se to'e cuxna fa lo nu troci ro stuzi be ro famvla
   .i ki'u bo lo te kancu be lo nu troci cu zenba ta'i lo tenfa
 
-ni'o **pa pagbu poi lo jufra cu bilga lo nu nenri ke'a cu se tcidu re roi**
+ni'o **pa pagbu poi na ka'e jorne ta'i lo nu sepli cu se tcidu za'u re'u**
     Verified by `suites/test_grammar.nim`.
-  .i mupli fa lo'u ni'o coi do .i mi klama le'u
-  .i le pagbu po'u lo'u ni'o coi do le'u cu vasru no jufra ca lo nu ri se tcidu ta'i lo nu sepli
-  .i ku'i no cmavo be `I` ka'e jersi la'e di'u to le javni pe li 2 toi
-  .i se ki'u bo zo do cu jufra ne'i le mulselci'a
-  .i `readJoined` cu tcidu ji'a le pagbu .e `FOLLOWERS` noi ba se vimcu le tricu
-  .i ki'u bo le gerna cu curmi zo ni'o ba po'o lo jufra .a lo kunti
-  .i se to'e cuxna fa lo nu tcidu le pagbu .e le bavla'i pagbu ta'i pa pagbu
+  .i ki'u bo lo cmavo be `COI` cu cpacu lo valsi poi ka'e jufra
+  .i va'o lo nu no jufra cu lidne le pagbu kei ro pagbu poi lidne ku'o .e le pagbu cu se tcidu ta'i
+      pa pagbu to `isClash` toi
+  .i mupli fa lo'u coi do .i ni'o mi klama le'u noi zo do cu jufra ne'i ke'a
+  .i ba la'e di'u le selci'a cu vasru lo jufra
+  .i se ki'u bo la'e di'u cu fasnu su'e pa roi pa selci'a
+  .i va'o lo nu lo jufra cu lidne le pagbu kei le gerna cu tcidu le pagbu ba pa jufra poi no da
+      ciska ke'a to `readAfter` toi
+  .i ba bo le jufra cu se vimcu le tricu to `cutBefore` toi
+  .i mupli fa lo'u mi klama ni'o coi broda le'u noi zo broda cu jufra ne'i ke'a
+  .i se to'e cuxna fa lo nu ro pagbu cu se tcidu fi'o kansa le bavla'i pagbu
   .i ki'u bo ca la'e di'u lo nu rapli lo rinsa cu rinka lo nu ro pagbu cu clani zmadu le purci
 
 ni'o **`TRIES_MOST` cu jimte lo nu troci lo fanmo be lo nenri selci'a**
@@ -1992,6 +2000,10 @@ ni'o **`TRIES_MOST` cu jimte lo nu troci lo fanmo be lo nenri selci'a**
   .i pa genvla cu nitcu su'e 5 nu troci ne'i le vi selci'a
   .i ji'a pa genvla cu nitcu su'e pa nu troci ne'i le selci'agri
   .i ku'i pa selci'a poi vasru 40 valsi cu nitcu 159957 nu troci va'o lo nu no jimte cu zasti
+  .i jdima fa lo nu lo selci'a poi so'i kravla pe ke'a cu denpa lo famvla cu nitcu lo zmadu temci
+  .i mupli fa pa selci'a poi vasru 99 valsi .e 23 zo lu
+  .i le genturfa'i cu nitcu su'e `188 ms` lo nu tcidu ri de'i `2026-12-28`
+  .i pa nu tcidu poi na sisku lo fanmo cu nitcu su'e `4.3 ms`
 
 ni'o **le genturfa'i cu ralte lo tricu pe ro jufra poi nenri pa kravla**
     Verified by `suites/test_live.nim`.
@@ -5933,17 +5945,17 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
 
 | quotation | letter | parser, `5f356eba` | parser |
 | --- | --- | ---: | ---: |
-| `lu …` | at its start | 154 ms, 159 ms | 52 ms, 51 ms |
-| `lu …` | at its end | 130 ms, 155 ms | 37 ms, 38 ms |
-| `to … toi` | at its start | 237 ms, 283 ms | 49 ms, 50 ms |
-| `to … toi` | at its end | 213 ms, 250 ms | 36 ms, 37 ms |
+| `lu …` | at its start | 154 ms, 159 ms | 48 ms, 47 ms |
+| `lu …` | at its end | 130 ms, 155 ms | 33 ms, 31 ms |
+| `to … toi` | at its start | 237 ms, 283 ms | 47 ms, 46 ms |
+| `to … toi` | at its end | 213 ms, 250 ms | 32 ms, 32 ms |
 
 | quotation | letter | page, `5f356eba` | page, `667ff544` | page |
 | --- | --- | ---: | ---: | ---: |
-| `lu …` | at its start | 809 ms, 770 ms | 574 ms, 558 ms | 106 ms, 98 ms |
-| `lu …` | at its end | 494 ms, 490 ms | 305 ms, 306 ms | 63 ms, 66 ms |
-| `to … toi` | at its start | 821 ms, 794 ms | 572 ms, 596 ms | 117 ms, 120 ms |
-| `to … toi` | at its end | 614 ms, 578 ms | 353 ms, 345 ms | 100 ms, 76 ms |
+| `lu …` | at its start | 809 ms, 770 ms | 574 ms, 558 ms | 98 ms, 93 ms |
+| `lu …` | at its end | 494 ms, 490 ms | 305 ms, 306 ms | 59 ms, 60 ms |
+| `to … toi` | at its start | 821 ms, 794 ms | 572 ms, 596 ms | 97 ms, 95 ms |
+| `to … toi` | at its end | 614 ms, 578 ms | 353 ms, 345 ms | 74 ms, 71 ms |
 
 ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni le drata
   .i ro namcu cu se merli re roi de'i `2026-12-28` ne'i le mintu `Chromium` gi'e du le midju .a le
@@ -5955,10 +5967,10 @@ ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni
 
 | quotation | letter | median, `1220f31a` | median | longest, `1220f31a` | longest |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `lu …` | at its start | 263 ms, 264 ms | 96 ms, 104 ms | 474 ms, 483 ms | 139 ms, 136 ms |
-| `lu …` | at its end | 329 ms, 314 ms | 71 ms, 65 ms | 468 ms, 470 ms | 127 ms, 123 ms |
-| `to … toi` | at its start | 256 ms, 251 ms | 105 ms, 111 ms | 471 ms, 484 ms | 187 ms, 193 ms |
-| `to … toi` | at its end | 322 ms, 320 ms | 94 ms, 89 ms | 457 ms, 471 ms | 116 ms, 111 ms |
+| `lu …` | at its start | 240 ms, 234 ms | 92 ms, 94 ms | 451 ms, 463 ms | 131 ms, 131 ms |
+| `lu …` | at its end | 309 ms, 304 ms | 67 ms, 59 ms | 447 ms, 453 ms | 104 ms, 98 ms |
+| `to … toi` | at its start | 236 ms, 246 ms | 96 ms, 92 ms | 451 ms, 458 ms | 136 ms, 135 ms |
+| `to … toi` | at its end | 324 ms, 320 ms | 70 ms, 75 ms | 462 ms, 449 ms | 86 ms, 83 ms |
 
 ni'o pa prenu ka'e ciska ca lo nu le genturfa'i cu tcidu pa clani ju'agri
   .i ro namcu cu se merli re roi de'i `2026-12-27`
