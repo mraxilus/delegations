@@ -63,9 +63,13 @@ func readAct*[A](text: string, spans: seq[Span], node: int): Result[Told[A]] =
   let needs = told.act.needs
 
   # Take name of thing that act makes, which stands before its parts.
+  #   Name in marks is told from first part by kind, or by count where that part takes marks too.
   var rest = given[1..^1]
-  let is_named = needs.is_making and rest.len > 0 and not rest[0].is_literal and
-      rest[0].word.len > 0 and rest[0].word[0] in Letters
+  let
+    is_marked = needs.slots.len > 0 and needs.slots[0].kind in {Kind.Text, Kind.Thing}
+    is_named = needs.is_making and rest.len > 0 and (
+      if rest[0].is_literal: not is_marked or rest.len > needs.slots.len
+      else: rest[0].word.len > 0 and rest[0].word[0] in Letters)
   if is_named:
     told.name = some(rest[0].word)
     rest.delete 0

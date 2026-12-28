@@ -10,7 +10,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import ./words
 
@@ -45,6 +45,13 @@ func toLiteral*(text: string): string =
     if letter in ESCAPED: result.add "\\" & toHex(ord(letter), 2)
     else: result.add letter
   result.add "\""
+
+
+func toWord*(name: string): string =
+  ## Write name as word of NIF where it is plain one, else as literal, so that any name reads back.
+  ##   So `clock` and `notes/plan.md` stay as person typed them, and "la .alis." takes its marks.
+  let is_plain = name.len > 0 and not name.anyIt(it in ESCAPED + {' ', '#'})
+  if is_plain: name else: name.toLiteral
 
 
 func line*(text: string, at: int): int = text[0 ..< min(at, text.len)].count('\n') + 1

@@ -80,7 +80,7 @@ func toText*(direction: Direction): string = LUT_NAME_BY_DIRECTION[direction][La
 func toText*(part: Part): string =
   ## Write part as line and file hold it.
   case part.kind
-  of Kind.Thing: part.thing
+  of Kind.Thing: part.thing.toWord
   of Kind.Place: part.place.toDigits
   of Kind.Direction: part.direction.toText
   of Kind.Stroke: part.stroke.mapIt(it.toDigits).join(" ")
@@ -94,7 +94,11 @@ func `==`*(a, b: Part): bool = a.kind == b.kind and a.toText == b.toText
 
 func toText*(act: string, parts: openArray[Part], name = none(string)): string =
   ## Write act with its parts, as `(move clock 45)`; name goes to thing that act makes.
-  let words = (if name.isSome: @[name.get] else: @[]) & parts.mapIt(it.toText)
+  ##   Name that opens with no letter takes marks, since reader would take it for first part.
+  var words = parts.mapIt(it.toText)
+  if name.isSome:
+    let is_opened = name.get.len > 0 and name.get[0] in Letters
+    words.insert(if is_opened: name.get.toWord else: name.get.toLiteral)
   "(" & (act & words).join(" ") & ")"
 
 
