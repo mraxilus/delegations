@@ -141,7 +141,7 @@ suite "Internal: Settings":
       of 4: row.values[0].name = FLIP
       of 5: row.helps[Language.Lojban] = ""
       of 6: row.low = -61
-      of 7: row.high = 1e10
+      of 7: row.high = 1e15
       of 8: row.first = "20.0"
       of 9: row.steps[0].by = 7
       of 10: row.is_smooth = true

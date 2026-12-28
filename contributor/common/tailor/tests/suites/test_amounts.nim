@@ -25,7 +25,9 @@ const
   ]
     #  Hold scales whose steps end in fraction, start off zero, and go below it.
   DISTANCE = Scale(low: 1e-13, high: 5e8, step: 0.5, is_smooth: true)
-    #  Hold widest field of `contributor/ronri/pga_visualiser`.
+    #  Hold field of distance of `contributor/ronri/pga_visualiser`.
+  COEFFICIENT = Scale(low: -1e60, high: 1e60, step: 0.1, is_smooth: true)
+    #  Hold its widest field, whose doubles lie further apart than one step past 1E15.
 
 
 proc amountAny(generator: var Rand): float =
@@ -108,6 +110,58 @@ suite "Internal: Amounts":
     for by in [0.0, 0.3, 0.7, NaN, Inf]: check DISTANCE.stepped(1, by).isNone
 
 
+  test "step counts by digits of decimal, whether amount is small or wide":
+    var generator = initRand(3)
+    let days = Scale(low: 0, high: 1e12, step: 0.1)  # Same steps, on scale that they part.
+    for i in 1..SAMPLES:
+
+      # Write amount and its next one as text, so that no quotient decides what is right.
+      var whole = $generator.rand(1..9)
+      for _ in 1..i mod 13: whole.add $generator.rand(9)
+      let
+        last = generator.rand(8)
+        now = (whole & "." & $last).toAmount.get
+        next = (whole & "." & $(last + 1)).toAmount.get
+      checkpoint whole & "." & $last
+      for scale in [COEFFICIENT, days]:
+        if next > scale.high: continue
+        check scale.stepped(now, 0.1) == some(next) and scale.stepped(next, -0.1) == some(now)
+        check scale.fitted(now) == some(now)
+
+        # Sum misses its decimal by last bits, and stands on that step all the same.
+        for part in [1 - 2.3e-16, 1 + 2.3e-16]:
+          check scale.stepped(now * part, 0.1) == some(next)
+          check scale.stepped(next * part, -0.1) == some(now)
+        if not scale.is_smooth: check scale.fitted(now * (1 + 2.3e-16)) == some(now)
+      check COEFFICIENT.stepped(-now, -0.1) == some(-next)
+      if whole.len < 12:
+        let between = (whole & "." & $last & "37").toAmount.get
+        check COEFFICIENT.stepped(between, 0.1) == some(next)
+        check COEFFICIENT.stepped(between, -0.1) == some(now)
+        check days.fitted(between).isNone
+    for by in [0.1, -0.1]:
+      check COEFFICIENT.stepped(0.1 + 0.2 - 0.3, by) == some(by)  # Sum misses zero by 5.6E-17.
+    for (now, next) in [(-0.1, 0.0), (9.9, 10.0), (999_999_999.9, 1e9), (99_999_999_999.9, 1e11)]:
+      check COEFFICIENT.stepped(now, 0.1) == some(next)
+      check COEFFICIENT.stepped(next, -0.1) == some(now)
+
+
+  test "step goes to nearest double where doubles lie wide, and never other way":
+    var generator = initRand(4)
+    for _ in 1..SAMPLES:
+      let
+        size = generator.rand(10.0..60.0)
+        now = pow(10.0, size) * generator.sample([-1.0, 1.0])
+        by = pow(10.0, floor(generator.rand(0.0..size)))
+      checkpoint now.toText & " " & by.toText
+      for (goal, sign) in [
+        (COEFFICIENT.stepped(now, by).get, 1.0), (COEFFICIENT.stepped(now, -by).get, -1.0)
+      ]:
+        check goal * sign >= now * sign and abs(goal) <= COEFFICIENT.high
+        check abs(goal - now) <= by + abs(now) * 4.5e-16
+        check abs(goal - now) >= by - 0.1 - abs(now) * 4.5e-16 or abs(goal) == COEFFICIENT.high
+
+
   test "each scale without fault steps up and back from any of its amounts":
     var
       generator = initRand(2)
@@ -127,10 +181,10 @@ suite "Internal: Amounts":
       let
         steps = floor((scale.high - scale.low) / step)
         now = if is_smooth: generator.rand(low .. scale.high - step)
-          else: scale.nth(float(generator.rand(int(steps) - 1)))
+          else: scale.nth(floor(generator.rand(0.0 .. steps - 1)))  # `int` of JavaScript is short.
         next = scale.stepped(now, step).get
       checkpoint $scale & " " & now.toText
-      check next > now and next - now <= step * 1.00001
+      check next > now and next - now <= step * 1.00001 + abs(next) * 4.5e-16
       check (if is_smooth: scale.stepped(next, -step).get < next
         else: scale.stepped(next, -step) == some(now))
     check count >= SAMPLES div 10  # Fewer would mean that hardly any random scale was whole.
@@ -143,15 +197,22 @@ suite "Internal: Amounts":
 
 
   test "scale that double cannot count is named":
-    check DISTANCE.faults.len == 0
+    for scale in [
+      DISTANCE, COEFFICIENT, Scale(low: 0, high: 5e8, step: 0.01),
+      Scale(low: 1000, high: 1001, step: 1e-8), Scale(low: 1000, high: 1e60, is_smooth: true),
+      Scale(low: 2_451_545, high: 2_488_070, step: 0.0001),
+      Scale(low: 2_451_545, high: 2_488_070, step: 0.0001, is_smooth: true)
+    ]:
+      checkpoint $scale
+      check scale.faults.len == 0
     for scale in [
       Scale(low: 0, high: 0), Scale(low: 1, high: 0), Scale(low: 0, high: 1, step: 0),
       Scale(low: 0, high: 1, step: -1), Scale(low: 0, high: 1, step: 0.3),
-      Scale(low: 0, high: 5e8, step: 0.01), Scale(low: 0, high: 1e18, step: 1e10),
-      Scale(low: 0, high: 1e18, step: 1e8), Scale(low: 1000, high: 1001, step: 1e-8),
-      Scale(low: 2_451_545, high: 2_488_070, step: 0.0001),
-      Scale(low: 2_451_545, high: 2_488_070, step: 0.0001, is_smooth: true),
-      Scale(low: 0, high: NaN)
+      Scale(low: 0, high: 1e18, step: 1e10), Scale(low: 0, high: 1e18, step: 1e3),
+      Scale(low: 0, high: 5e8, step: 1e-6), Scale(low: 1000, high: 1001, step: 1e-12),
+      Scale(low: -1e60, high: 1e60, step: 0.1), Scale(low: -9e13, high: 9e13),
+      Scale(low: 1e20, high: 1e60, is_smooth: true),
+      Scale(low: -1e60, high: -1e20, is_smooth: true), Scale(low: 0, high: NaN)
     ]:
       checkpoint $scale
       check scale.faults.len == 1
