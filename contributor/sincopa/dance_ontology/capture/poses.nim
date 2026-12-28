@@ -169,8 +169,8 @@ func initWindow*[P: enum](
       doAssert solid in 0..<solids.len, &"Solid must be told; got `{solid}` of `{solids.len}`."
   for footing in footings:
     for share in footing.shares: doAssert share >= 0.0, &"Part carries weight; got `{share}`."
-    doAssert abs(sum(footing.shares) - 1.0) <= SHARES_GIVE,
-      &"Shares of weight must make one; got `{sum(footing.shares)}`."
+    let whole = sum(footing.shares)  # Message finds locals alone, wherever caller stands.
+    doAssert abs(whole - 1.0) <= SHARES_GIVE, &"Shares of weight must make one; got `{whole}`."
   let work = newSeq[array[P, Vector]](moments)
   Window[P](
     bands: newSeq[array[P, Band]](moments),
@@ -225,11 +225,12 @@ func isWay(way: Vector): bool = abs(norm(way) - 1.0) <= SAME_LONG
 
 func guess*[P](window: var Window[P]; moment: int; row: Row[P, 3]) =
   ## Say where model has each part at moment; part that it leaves out is not settled either.
+  const least = TRUST_LEAST  # Message finds locals alone, wherever caller stands.
   for reading in row:
     if reading.isNone: continue
     doAssert reading.get.isRight, &"Guess must be numbers; got `{reading.get}`."
-    doAssert float(reading.get.trust) >= TRUST_LEAST,
-      &"Guess must be trusted by `{TRUST_LEAST}` at least; got `{reading.get.trust}`."
+    doAssert float(reading.get.trust) >= least,
+      &"Guess must be trusted by `{least}` at least; got `{reading.get.trust}`."
   window.said.guesses[window.said.slot(0, 1, moment)] = row
 
 
