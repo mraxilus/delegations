@@ -46,7 +46,8 @@ func draw(typing: var Typing): string =
 
 
 func initTyping(before: string, after = ""): Typing =
-  ## tcidu gi'e pixra le selci'a pu lo nu pa prenu cu ciska pa lerfu le jbini be `before` bei `after`
+  ## tcidu gi'e pixra le selci'a pu lo nu pa prenu cu ciska pa lerfu
+  ##   .i le prenu cu ciska bu'u lo jbini be `before` bei `after`
   result.text = before & after
   result.at = before.len
   discard result.reader.push(result.text)
