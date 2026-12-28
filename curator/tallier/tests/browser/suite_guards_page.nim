@@ -277,9 +277,21 @@ suite "Internal: Guards of Page":
       drawn = awaited.find("drawAnswer of awaited").counts
     check awaited.find("pressButton of awaited").counts[CountPage.Calls] == 3
     check (drawn[CountPage.Calls], drawn[CountPage.Nodes]) == (3, 1 + 2 + 3)
+    check awaited.find("drawLate of awaited").counts[CountPage.Calls] == 1
     check "Probe raised after its wait." in told(PATH_AWAITED, host, " -d:is_raising")
     check "Question raised." in told(PATH_AWAITED, host, " -d:is_doubting")
     check "must be given to `followProgram`" in told(PATH_AWAITED, host, " -d:is_alone")
+
+    # Page that leaves in wait, or raises, says so.
+    var failing = hostWith("leaving_late", answering & """<script>
+      worker.addEventListener("message", () => location.reload());
+    </script>""")
+    check "left for" in told(PATH_AWAITED, failing)
+    failing = hostWith("raising_late", answering & """<script>
+      worker.onmessage = () => { throw new Error("Answer broke."); };
+    </script>""")
+    failing.seconds = 3
+    check "Page raised `Error: Answer broke." in told(PATH_AWAITED, failing)
 
     # Wait that never ends is refused, also in page that asks for file after file meanwhile.
     host.seconds = 3
