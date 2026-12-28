@@ -1719,6 +1719,7 @@ static bool isEntered(ImGuiID id) {
 //   Ground and caret are as tall as letters. Ground goes to nearest whole pixels.
 //   Caret is one pixel of layout wide, and its middle stands where next letter starts. Its width
 //     and its left edge go to nearest whole pixels each, and it shows for half of each second.
+//     That edge is counted from start of field, which goes to nearest whole pixel by itself.
 //   Text longer than field moves by no more than caret needs to show.
 static void drawField(ImGuiID id, int face_wanted, float size, float x, float y, float width,
                       float pad_x, float pad_y, const float* ink, const float* ink_caret,
@@ -1755,7 +1756,7 @@ static void drawField(ImGuiID id, int face_wanted, float size, float x, float y,
     } else if (!ImGui::GetIO().ConfigInputTextCursorBlink ||
                std::fmod(ImMax(state->CursorAnim + 0.3f, 0.0f), 1.0f) < 0.5f) {
       // Clock of Dear ImGui goes back to -0.3 at each key.
-      caret_shown = ImMax(onPixel(along + caret - 0.5f), onPixel(left));
+      caret_shown = onPixel(left) + ImMax(onPixel(caret - state->Scroll.x - 0.5f), 0.0f);
     }
   }
   drawLine(list, face_wanted, size, 0.0f, false, true, along, top + ascent, ink, 1.0f, text, end);
@@ -1768,6 +1769,7 @@ static void drawField(ImGuiID id, int face_wanted, float size, float x, float y,
 // Log text drawn in field, as `guiLineWrite` logs its own.
 static void keepField(int face_wanted, float size, float x, float y, float pad_x, float pad_y,
                       const float* ink, const char* text) {
+  if (*text == '\0') return;
   const Face& face = faceOf(face_wanted);
   const float width = walkLetters(face, size, 0.0f, false, true, text, endOf(text, -1),
                                   [](const ImFontGlyph*, float, float, ImFontBaked*) {});
@@ -1858,32 +1860,98 @@ static bool readNumber(const char* text, double* number) {
   return end != text && *end == '\0' && std::isfinite(*number);
 }
 
-// Write number one step up or down from another, as number field of page moves it.
-//   Number that stands between two steps goes to next one.
-static void writeStepped(char* text, size_t capacity, double from, double step, bool is_up) {
-  const double steps = from / step;
-  const double slack = 1e-6;  // Hold step that tenth of double misses by its last bit.
-  std::snprintf(text, capacity, "%.4g", step * (is_up
-    ? std::floor(steps + slack) + 1.0 : std::ceil(steps - slack) - 1.0));
+// Rules that both front-ends step number by and keep its text by; see `interaction`.
+extern "C" double numberStepped(double number, double step, int is_up);
+extern "C" int isTextStanding(double said, double number);
+extern "C" int isLetterTaken(const char* text, int length, int from, int until, int letter);
+
+// Hold number typed into field that another number field took keyboard from, until field it was
+//   typed into is laid out next: that one may stand under other one, and read nothing itself.
+static struct { ImGuiID id; int frame; double number; } number_left = {0, 0, 0.0};
+
+// Write number one step up or down from another, and tell whether step moved it.
+//   Fifteen figures hold each multiple of step, and drop last bits that product adds to it.
+static bool writeStepped(char* text, size_t capacity, double from, double step, bool is_up) {
+  const double next = numberStepped(from, step, is_up);
+  if (next == from) return false;
+  std::snprintf(text, capacity, "%.15g", next);
+  return true;
 }
 
-// Move number by one step on key up and down.
-static int stepNumber(ImGuiInputTextCallbackData* data) {
+// Refuse letter that field of page refuses, and move number by one step on key up and down.
+//   Cost: letters pasted at once are each held to text before them all, so `1.2.3` can land whole.
+static bool is_number_stepped = false;
+static int answerNumber(ImGuiInputTextCallbackData* data) {
+  if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter) {
+    ImGuiContext& g = *data->Ctx;
+    const ImGuiInputTextState& state = g.InputTextState;
+    int from = state.GetCursorPos(), until = from;
+    if (state.HasSelection()) {
+      from = ImMin(state.GetSelectionStart(), state.GetSelectionEnd());
+      until = ImMax(state.GetSelectionStart(), state.GetSelectionEnd());
+    }
+    return data->EventChar > 127 ||
+      !isLetterTaken(state.TextA.Data, state.TextLen, from, until, (int)data->EventChar);
+  }
   char text[64];
-  writeStepped(text, sizeof(text), std::strtod(data->Buf, nullptr),
-               *(const double*)data->UserData, data->EventKey == ImGuiKey_UpArrow);
+  if (!writeStepped(text, sizeof(text), std::strtod(data->Buf, nullptr),
+                    *(const double*)data->UserData, data->EventKey == ImGuiKey_UpArrow)) return 0;
   data->DeleteChars(0, data->BufTextLen);
-  data->InsertChars(0, text);
-  data->SelectAll();
+  data->InsertChars(0, text);  // Leaves caret at end with nothing marked, as browser does.
+  data->ClearSelection();
+  is_number_stepped = true;
   return 0;
+}
+
+// Hold text that person gave each number field, since field of page keeps it while its number
+//   stands. Field that one frame leaves out loses it, as form of page that is built anew does.
+struct NumberGiven {
+  ImGuiID id;
+  int frame;
+  double number;
+  char text[64];
+};
+static NumberGiven numbers_given[64];  // Panel lays out 35 number fields at most.
+
+// Find text given to field, or place for it: its own, or one that no field used longest.
+static NumberGiven& numberGiven(ImGuiID id) {
+  NumberGiven* oldest = &numbers_given[0];
+  for (NumberGiven& given : numbers_given) {
+    if (given.id == id) return given;
+    if (given.frame < oldest->frame) oldest = &given;
+  }
+  return *oldest;
+}
+
+// Keep text of field with number that it says.
+static void keepGiven(ImGuiID id, double number, const char* text) {
+  NumberGiven& given = numberGiven(id);
+  given.id = id;
+  given.frame = ImGui::GetFrameCount();
+  given.number = number;
+  std::snprintf(given.text, sizeof(given.text), "%s", text);
+}
+
+// Write what field shows: text that person gave it while its number stands, else four figures.
+static void writeShown(char* text, size_t capacity, ImGuiID id, double number) {
+  NumberGiven& given = numberGiven(id);
+  const bool is_laid = given.id == id && given.frame >= ImGui::GetFrameCount() - 1;
+  if (!is_laid || !isTextStanding(given.number, number)) {
+    std::snprintf(text, capacity, "%.4g", number);
+    return;
+  }
+  given.frame = ImGui::GetFrameCount();
+  std::snprintf(text, capacity, "%s", given.text);
 }
 
 // Edit number in place, its box drawn by caller.
 //   Drag along box moves number by `speed` for each pixel, once pointer has moved `pull` of them.
 //     Click opens it for typing, where arrow keys move it by `step`. Page does both alike.
 //   Bits of answer are typed 1, dragged 2, and left after change 4.
-//   Shown to four figures. Number that reader leaves as it opened keeps each bit it held, since
-//     what it shows is rounded.
+//   Shown to four figures, but for text that person gave (`writeShown`). Number that reader leaves
+//     as it opened keeps each bit it held, since what it shows is rounded.
+//   Each step of arrow key counts as left, as browser tells its page.
+//   Drag starts from number shown, and gives owner each number that it shows.
 int guiFieldNumber(const char* label, float x, float y, float width, float height,
                    int face_wanted, float size, float pad_x, float pad_y, float radius,
                    const float* ink, double* value, double step, double speed, float pull) {
@@ -1893,13 +1961,26 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   addStop(id, x, y, width, height, true, true);
   int answer = 0;
+  if (number_left.id == id) {
+    if (number_left.frame >= ImGui::GetFrameCount() - 1) {
+      *value = number_left.number;
+      answer = 4;
+    }
+    number_left.id = 0;
+  }
+  char shown[64];
+  writeShown(shown, sizeof(shown), id, *value);
   if (asked.id == id && asked.kind >= ASK_WRITE) {
     // Take number that is written or stepped to as done, and shut field that was open.
-    if (asked.kind != ASK_WRITE)
-      writeStepped(asked.text, sizeof(asked.text), *value, step, asked.kind == ASK_RAISE);
+    if (asked.kind != ASK_WRITE &&
+        !writeStepped(asked.text, sizeof(asked.text), std::strtod(shown, nullptr), step,
+                      asked.kind == ASK_RAISE))
+      std::snprintf(asked.text, sizeof(asked.text), "%s", shown);
     double written = 0.0;
     if (readNumber(asked.text, &written)) {
       *value = written;
+      keepGiven(id, written, asked.text);
+      std::snprintf(shown, sizeof(shown), "%s", asked.text);
       answer = 4;
       if (number_typed == id) {
         number_typed = 0;
@@ -1907,20 +1988,37 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
       }
     }
   }
-  char shown[64];
-  std::snprintf(shown, sizeof(shown), "%.4g", *value);
+  static bool is_number_settled = false;
+  if (number_typed == id && is_number_settled) {
+    // Show number that owner made of one that was left, where it made another.
+    is_number_settled = false;
+    number_held = *value;
+    std::snprintf(number_entered, sizeof(number_entered), "%s", shown);
+    if (std::strcmp(shown, number_text) != 0) {
+      std::snprintf(number_text, sizeof(number_text), "%s", shown);
+      caret_from = caret_until = (int)std::strlen(number_text);
+      if (ImGuiInputTextState* state = ImGui::GetInputTextState(id))
+        state->ReloadUserBufAndMoveToEnd();
+    }
+  }
   std::snprintf(number_shown, sizeof(number_shown), "%s",
                 number_typed == id ? number_text : shown);
   if (number_typed == id) {
     if (is_number_fresh) ImGui::SetKeyboardFocusHere();
     pushField(face, size, pad_x, pad_y);
     const bool was_entered = noteCaret(id);
+    is_number_stepped = false;
     const bool is_edited = ImGui::InputTextEx(
       label, nullptr, number_text, sizeof(number_text), ImVec2(width, height),
-      ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_AutoSelectAll |
-        ImGuiInputTextFlags_CallbackHistory, stepNumber, &step);
+      ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_AutoSelectAll |
+        ImGuiInputTextFlags_CallbackHistory, answerNumber, &step);
     keepCaret(id, was_entered);
     leaveQuietly();
+    // Escape gives back text that was entered last, where Dear ImGui gives one field opened with.
+    if (ImGui::IsItemDeactivated() && ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+      std::snprintf(number_text, sizeof(number_text), "%s", number_entered);
+      keepGiven(id, number_held, number_entered);
+    }
     const bool is_active = ImGui::IsItemActive() || isEntered(id);
     if (is_active || is_number_fresh) ringFocus(x, y, width, height, radius, -1.0f);
     popField(face);
@@ -1928,17 +2026,25 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     keepField(face_wanted, size, x, y, pad_x, pad_y, ink, number_text);
     // Read text back only where it says another number than field opened with.
     double typed = 0.0;
-    const bool is_other =
-      readNumber(number_text, &typed) && std::strcmp(number_text, number_entered) != 0;
+    const bool is_number = readNumber(number_text, &typed);
+    const bool is_other = is_number && std::strcmp(number_text, number_entered) != 0;
     if (is_edited) {
       *value = is_other ? typed : number_held;
       answer |= 1;
     }
+    if (is_other) keepGiven(id, typed, number_text);
     if (is_active) is_number_fresh = false;
-    if (isEntered(id) && !was_entered && is_other) {
+    const bool is_taken = isEntered(id) && !was_entered;
+    if (!is_number && (is_taken || !is_active)) {
+      // Show number that still stands, since text says none.
+      numberGiven(id).id = 0;
+      is_number_settled = is_taken;
+    }
+    if ((is_taken || is_number_stepped) && is_other) {
       // Take number as done, and leave field open on it.
       *value = number_held = typed;
       std::memcpy(number_entered, number_text, sizeof(number_entered));
+      is_number_settled = true;
       answer |= 4;
     }
     if (!is_active && !is_number_fresh) {
@@ -1961,19 +2067,41 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     ImGui::SetMouseCursor(ImGuiMouseCursor_TextInput);
   if (g.NavId == id && g.IO.NavVisible) ringFocus(x, y, width, height, radius, -1.0f);
   static bool is_dragged = false;
-  if (is_held && g.ActiveIdIsJustActivated) is_dragged = false;
+  static double number_dragged = 0.0;  // Hold figures that field does not show.
+  static double number_told = 0.0;
+  static double number_before = 0.0;  // Hold number and text that drag began on.
+  static char text_before[64];
+  if (is_held && g.ActiveIdIsJustActivated) {
+    is_dragged = false;
+    number_before = *value;
+    std::snprintf(text_before, sizeof(text_before), "%s", shown);
+    number_dragged = number_told = std::strtod(shown, nullptr);
+  }
   if (is_held && ImGui::IsMouseDragPastThreshold(0, pull)) {
     ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    // Go on from number that owner held to its bounds, where it did.
+    if (is_dragged && std::strtod(shown, nullptr) != number_told)
+      number_dragged = std::strtod(shown, nullptr);
     is_dragged = true;
     if (g.IO.MouseDelta.x != 0.0f) {
-      *value += (double)g.IO.MouseDelta.x * speed;
-      std::snprintf(shown, sizeof(shown), "%.4g", *value);
+      number_dragged += (double)g.IO.MouseDelta.x * speed;
+      std::snprintf(shown, sizeof(shown), "%.4g", number_dragged);
+      number_told = std::strtod(shown, nullptr);
+      *value = std::strcmp(shown, text_before) == 0 ? number_before : number_told;
       answer |= 2;
+    } else {
+      number_told = std::strtod(shown, nullptr);
     }
   }
   if ((is_let_go && !is_dragged) || is_reached) {
+    double typed = 0.0;
+    if (number_typed != 0 && readNumber(number_text, &typed) &&
+        std::strcmp(number_text, number_entered) != 0)
+      number_left = {number_typed, ImGui::GetFrameCount(), typed};
     number_typed = id;
     is_number_fresh = true;
+    // Have text marked whole, which Dear ImGui skips for field that it typed into last.
+    if (ImGuiInputTextState* state = ImGui::GetInputTextState(id)) state->ID = 0;
     number_held = *value;
     std::snprintf(number_entered, sizeof(number_entered), "%s", shown);
     std::snprintf(number_text, sizeof(number_text), "%s", shown);

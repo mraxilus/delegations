@@ -2074,6 +2074,9 @@ proc nimTipBeside(x, y, width, height, width_tip, height_tip: cfloat): FlatBuffe
   FLAT_MENU_HUNG.fill2(float32(corner.x), float32(corner.y))
 
 
+proc nimIsTextStanding(said, number: float): bool {.exportc.} = said.isStanding(number)
+  ## Tell whether text of field still says number that its owner holds.
+
 proc nimStepCoefficient(): cfloat {.exportc.} = cfloat(STEP_COEFFICIENT)
   ## Report how far arrow key moves coefficient, or size of point.
 

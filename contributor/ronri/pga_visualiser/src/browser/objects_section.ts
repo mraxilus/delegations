@@ -796,20 +796,16 @@ function buildObjectRow(handle: number | null) {
     const input_radius = document.createElement('input');
     input_radius.type = 'number';
     input_radius.ariaLabel = nimWording(Wording.NameRowSize);
-    input_radius.min = String(nimRadiusHeld(0));
+    // Browser counts steps from `min`, so least size, 1e-9, would part each step from tenths.
+    input_radius.min = '0';
     input_radius.step = String(nimStepCoefficient());
     input_radius.value = nimFormatNumber(openSession().radius);
     input_radius.title = nimWording(Wording.TipRowRadius);
-    input_radius.addEventListener('input', () => {
-      const typed = parseFloat(input_radius.value);
-      if (Number.isNaN(typed)) return;
+    followNumber(input_radius, () => openSession().radius, (typed) => {
       openSession().radius = nimRadiusHeld(typed);
       // Preview shows staged size too, not just staged place.
       nimSetPreviewStaged(openSession().coefficients, openSession().radius);
-    });
-    input_radius.addEventListener('change', () => {
-      input_radius.value = nimFormatNumber(openSession().radius);
-    });
+    }, true);
     field_radius.appendChild(input_radius);
     box_edit.appendChild(field_radius);
 
@@ -843,13 +839,12 @@ function buildObjectRow(handle: number | null) {
           : nimObjectCoefficients(handle)[b] ?? 0),
     );
     inputs_coefficient.forEach((input, b) => {
-      // `input`, not `change`: preview tracks keystroke rather than waiting for.
-      //   field to blur, which is what makes preview feel live.
-      input.addEventListener('input', () => {
-        openSession().coefficients[b] = parseFloat(input.value) || 0;
+      // Live, so preview tracks each key rather than waits for field to be left.
+      followNumber(input, () => openSession().coefficients[b] ?? 0, (typed) => {
+        openSession().coefficients[b] = typed;
         nimSetPreviewStaged(openSession().coefficients, openSession().radius);
         line_coefficient.textContent = describeStaged();
-      });
+      }, true);
     });
     box_edit.appendChild(grid);
 

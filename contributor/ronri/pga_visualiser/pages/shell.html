@@ -158,6 +158,8 @@
     font-feature-settings: "ss01" 1, "ss02" 1;
     color: var(--ink);
   }
+  /* Number under drag keeps its pointer wherever hand goes, over any control (`number.ts`). */
+  body.dragging, body.dragging * { cursor: ew-resize !important; }
 
   canvas#gl {
     position: fixed;

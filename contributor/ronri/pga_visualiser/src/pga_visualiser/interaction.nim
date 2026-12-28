@@ -28,7 +28,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[math, options, strutils]
 
 import pga
 import ./[boundary, camera, format, picking, scene, tessellate, wording]
@@ -226,6 +226,12 @@ const  #  Bound solve of two fingers' grip, and place selection menu.
   STEP_COEFFICIENT* = 0.1  ## Move coefficient, or size of point, by this much for each arrow key.
   STEP_DISTANCE* = 0.5  ## Move distance of camera by this much, likewise, in units of scene.
   STEP_LENS* = 1.0  ## Move field of view by this much, likewise, in degrees.
+  STEPS_NUMBER_MOST = 1.0e15
+    ## Let arrow key move number under this many steps, which fifteen figures of text tell apart.
+  SHARE_TEXT_APART = 1.0e-7
+    ## Take number of field for one that its text says where they part by this share at most.
+    ##   Owner can hold it in single precision, or derive it again, as camera does its distance.
+    ##     Single precision parts them by up to 6e-8, and four figures show no such difference.
   PIXELS_STEP_DRAG* = 10.0  ## Move number by one step for each this many pixels it is dragged.
   PIXELS_DRAG_LEAST* = 6.0  ## Take press on number for drag once pointer has moved this far.
 
@@ -679,6 +685,55 @@ func pointTipBeside*(
     if below + height_tip <= height - margin: below
     else: max(margin, pointer.y - PIXELS_TIP_ABOVE - height_tip)
   )
+
+
+func stepped*(number, step: float, is_up: bool): float =
+  ## Find next multiple of `step` over `number`, or under it, as number field of browser does.
+  ##   Number that misses multiple by last bits alone goes to neighbour of that one.
+  ##     No double holds tenth, so 1000.1 off text and off product part there.
+  ##   Past `STEPS_NUMBER_MOST` steps, number stays as it is.
+  if not (abs(number) < STEPS_NUMBER_MOST * step): return number
+  let
+    steps = number / step
+    nearest = round(steps)
+    slack = abs(number) / STEPS_NUMBER_MOST
+  step * (
+    if abs(nearest * step - number) <= slack: nearest + (if is_up: 1.0 else: -1.0)
+    elif is_up: ceil(steps)
+    else: floor(steps)
+  )
+
+
+func isLetterTaken*(left, right: string, letter: char): bool =
+  ## Tell whether number field takes `letter` where these parts of its text stand beside caret.
+  ##   Rule of field of Chromium, whose page needs none (`FilterBeforeTextInserted` in
+  ##       `number_input_type.cc`, read on 2026-12-28).
+  const (powers, signs) = ({'e', 'E'}, {'+', '-'})
+  let
+    has_point = '.' in left or '.' in right
+    has_power = left.contains(powers) or right.contains(powers)
+    is_after_power = left.len > 0 and left[^1] in powers
+    is_before_sign = right.len > 0 and right[0] in signs
+  case letter
+  of '0'..'9': not (is_before_sign and (left.len == 0 or is_after_power))
+  of 'e', 'E': not has_power and '.' notin right
+  of '.':
+    var has_sign_right = false
+    for i, one in right:
+      if one in signs and (i == 0 or right[i-1] notin powers): has_sign_right = true
+    not (has_point or has_sign_right or left.contains(powers))
+  of '+', '-':
+    var count_signs = 0
+    for one in left & right:
+      if one in signs: inc count_signs
+    count_signs < 2 and not is_before_sign and
+      (not has_power or is_after_power or (left.len == 0 and letter == '-'))
+  else: false
+
+
+func isStanding*(said, number: float): bool = abs(said - number) <= SHARE_TEXT_APART * abs(said)
+  ## Tell whether text of field that says one number still stands for number that owner holds.
+  ##   Text of no number is not-a-number, and stands for none.
 
 
 func toDrag*(choice: DragChoice): Option[DragOperation] =

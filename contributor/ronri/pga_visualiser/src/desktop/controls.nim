@@ -504,6 +504,25 @@ proc editText*(
   spoken.say(x, y, width, look.heightBox, said, told, cast[cstring](addr buffer[0]))
 
 
+proc numberStepped(number, step: cdouble, is_up: cint): cdouble {.
+  cdecl, exportc: "numberStepped"
+.} = cdouble(number.stepped(step, is_up != 0))
+  ## Give shim rule that arrow key moves number by.
+
+proc isTextStanding(said, number: cdouble): cint {.cdecl, exportc: "isTextStanding".} =
+  ## Give shim rule that field keeps typed text by.
+  cint(said.isStanding(number))
+
+proc isLetterTaken(text: cstring; length, start, finish, letter: cint): cint {.
+  cdecl, exportc: "isLetterTaken"
+.} =
+  ## Give shim rule that number field takes letter by, between ends of what is marked in `text`.
+  var (left, right) = ("", "")
+  for i in 0..<start: left.add text[i]
+  for i in finish..<length: right.add text[i]
+  cint(isLetterTaken(left, right, char(letter)))
+
+
 proc editNumber*(
   control: Control; id: cstring; x, y, width: float; value: var float; step: float;
   said: cstring; told = cstring"";

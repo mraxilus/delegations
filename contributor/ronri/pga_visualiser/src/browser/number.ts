@@ -5,6 +5,39 @@
 //   Finger that taps field opens it alike, since browser follows tap by mouse events of its own.
 //     Finger that moves along field scrolls page, and no mouse event follows that.
 
+/** Write number that field's owner holds, and keep text that says it already.
+ *
+ *  So text that person typed stands whole, and arrow key moves 1000 to 1000.1 and on.
+ *  `nimFormatNumber`, not `toFixed`: 1.05 reads `1.05` rather than `1.050`, as in window.
+ */
+function writeNumber(field: HTMLInputElement, number: number): void {
+  if (!nimIsTextStanding(parseFloat(field.value), number)) field.value = nimFormatNumber(number);
+}
+
+/** Follow number typed into field, for owner that holds it.
+ *
+ *  `take` hears it at each key where `is_live`, and else once it is left, entered or stepped.
+ *  Text that says no number changes nothing: owner keeps number it held as field was entered.
+ *    So does text that field had then, which can show fewer figures than its number has.
+ */
+function followNumber(
+  field: HTMLInputElement, held: () => number, take: (number: number) => void, is_live: boolean,
+): void {
+  let entered = NaN, text = '';
+  const enter = () => { entered = held(); text = field.value; };
+  const says = () => field.value !== text && !Number.isNaN(parseFloat(field.value));
+  const read = () => says() ? parseFloat(field.value) : entered;
+  field.addEventListener('focus', enter);
+  field.addEventListener('mousedown', enter); // Drag gives numbers to field that never has focus.
+  if (is_live) field.addEventListener('input', () => take(read()));
+  field.addEventListener('change', () => {
+    if (is_live || says()) take(read());
+    writeNumber(field, held());
+    enter();
+  });
+  field.addEventListener('blur', () => writeNumber(field, held()));
+}
+
 /** Hold field that mouse is down on, number it carries, and how far mouse has moved. */
 let held_number: {
   field: HTMLInputElement; value: number; x_from: number; x_last: number; is_dragged: boolean;
@@ -15,6 +48,8 @@ document.addEventListener('mousedown', (event) => {
   if (event.button !== 0 || !(field instanceof HTMLInputElement)) return;
   if (field.type !== 'number' || field.disabled || field === document.activeElement) return;
   event.preventDefault(); // Field takes keyboard once button goes up where it went down.
+  // Have control that held keyboard let go of it, as in window: `preventDefault` leaves it there.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   held_number = {
     field, value: parseFloat(field.value) || 0, x_from: event.clientX, x_last: event.clientX,
     is_dragged: false,
@@ -28,7 +63,7 @@ window.addEventListener('mousemove', (event) => {
   if (!held_number.is_dragged) {
     if (Math.abs(event.clientX - x_from) < nimPixelsDragLeast()) return;
     held_number.is_dragged = true;
-    field.style.cursor = 'ew-resize';
+    document.body.classList.add('dragging'); // Pointer keeps its shape past end of field too.
   }
   held_number.value += (event.clientX - x_last) * (Number(field.step) / nimPixelsStepDrag());
   const shown = nimFormatNumber(held_number.value);
@@ -43,7 +78,7 @@ window.addEventListener('mouseup', () => {
   if (held_number === null) return;
   const { field, is_dragged } = held_number;
   held_number = null;
-  field.style.cursor = '';
+  document.body.classList.remove('dragging');
   if (is_dragged) return;
   field.focus();
   field.select();
