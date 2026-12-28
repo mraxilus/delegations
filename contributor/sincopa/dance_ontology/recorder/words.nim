@@ -40,7 +40,8 @@ const
         "from up to four bands. No sound that anyone could listen to is kept."],
     Message.StepConnect: [Language.English: "Give a band power, then connect it below. Its light " &
         "takes the colour of its card, so strap it where the card says."],
-    Message.StepFilm: [Language.English: "Start both phones filming."],
+    Message.StepFilm: [Language.English: "Put one phone on a stand where it sees you both " &
+        "whole, and leave it there. The other one may move. Start both filming."],
     Message.StepClap: [Language.English: "Start recording, and stand still for 5 seconds. Then " &
         "clap three times where both phones see your hands."],
     Message.StepDance: [Language.English: "Dance."],
