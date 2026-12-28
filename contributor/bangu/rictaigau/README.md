@@ -53,9 +53,9 @@ ni'o lo minde po'u `system` cu cusku ro bakfu poi lo minde .a lo cipra cu nitcu 
 
 ## ni'o ni'o ni'o lo papri
 
-| built file, under `build/` | published at |
-| --- | --- |
-| editor.html | https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn |
+| papri | tcini | le se jarco |
+| --- | --- | --- |
+| [rictaigau](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) | home | lo tricu be ro jufra |
 
 ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari ro valsi ja'i le
     girzu be le selma'o be le valsi gi'e pixra lo linji pe le tricu ne'i le selci'a
