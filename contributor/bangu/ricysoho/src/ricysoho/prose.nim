@@ -1151,8 +1151,7 @@ func readUnits(
       occurrences.add text.occurrenceEnded(first, at)
   func compareFirst(a, b: Unit): int = cmp(a.words[0], b.words[0])
     ## karbi re pagbu lo ka ma kau stuna'u le pamoi valsi pe ke'a
-  if not units.isSorted(compareFirst):
-    units.sort(compareFirst)
+  if not units.isSorted(compareFirst): units.sort(compareFirst)
   if ending < occurrences.len:
     var u = units.high
     while units[u].words[0] != ending: dec u
