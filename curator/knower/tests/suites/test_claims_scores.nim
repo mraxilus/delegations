@@ -780,11 +780,13 @@ suite "row of each form of kind (#1962)":
     # Case as found: on 2026-12-28 one row of `reviewer` started each claim at 71% to 80% from 84%.
     #   Such claims of `none` held 118 of 177 since 2026-12-08, and those of `some` 195 of 210.
     # Domain: three forms at one level, second level of one form, number, and kind of too few.
+    #   Claim at 40% that missed counts in level 51% to 60% as hit, and in `held` as miss.
     var
       judgements = judgementsForm("reviewer", FormClaim.Some, 140, 10) &
         judgementsForm("reviewer", FormClaim.None, 60, 60) &
         judgementsForm("reviewer", FormClaim.None, 0, 30, confidence = 0.55, day = 11) &
         judgementsForm("reviewer", FormClaim.Other, 120, 30) &
+        judgementsForm("reviewer", FormClaim.Other, 0, 1, confidence = 0.4, day = 11) &
         judgementsForm("builder", FormClaim.Some, 149, 1) &
         judgementsForm("builder", FormClaim.None, 150, 0) &
         judgementsForm("builder", FormClaim.Other, 100, 49)  # one short of 150
@@ -805,35 +807,38 @@ suite "row of each form of kind (#1962)":
         "47.9        | -       | -            |",
       "| reviewer none    | 0% of 30 ↓ | -      | 50% of 120 ↓ | -      | -      | 60 of 150  | " &
         "-19.6       | -       | -            |",
-      "| reviewer other   | -          | -      | 80% of 150   | -      | -      | 120 of 150 | " &
+      "| reviewer other   | 100% of 1  | -      | 80% of 150   | -      | -      | 120 of 151 | " &
         "26.8        | -       | -            |",
       "| reviewer numbers | -          | -      | -            | -      | -      | -          | " &
         "-           | 1       | 77.7         |",
     ]
     # Each score by hand: hit and miss at 75% give 100 × (1 + log₂ p), and miss at 55% likewise.
-    let (hit, miss, miss_low) = (100 * (1 + log2(0.75)), 100 * (1 + log2(0.25)),
-      100 * (1 + log2(0.45)))
+    #   Miss at 40% gives what hit at 60% gives.
+    let (hit, miss, miss_low, miss_turned) = (100 * (1 + log2(0.75)), 100 * (1 + log2(0.25)),
+      100 * (1 + log2(0.45)), 100 * (1 + log2(0.6)))
     for (score, expected) in {
       40.8: (399 * hit + 50 * miss) / 449,
       47.9: (140 * hit + 10 * miss) / 150,
       -19.6: (60 * hit + 60 * miss + 30 * miss_low) / 150,
-      26.8: (120 * hit + 30 * miss) / 150,
+      26.8: (120 * hit + 30 * miss + miss_turned) / 151,
     }: check abs(score - expected) < 0.05
 
 
   test "kind one judgement short of 150 in any one form keeps its one row":
-    for short in FormClaim.Some..FormClaim.Other:
-      var judgements: seq[JudgementScored]
-      for form in FormClaim.Some..FormClaim.Other:
-        judgements.add judgementsForm("reviewer", form, 100, (if form == short: 49 else: 50))
-      let tallies = judgements.mapIt(it.toClaim.toTally)
-      check tallies.linesBase(judgements) == tallies.linesBase
-      check tallies.linesBase(judgements).len == 4  # legend, heads, rule and one row
-      # One more judgement of short form splits it, and kind of no number takes no row of numbers.
-      judgements.add judgementsForm("reviewer", short, 0, 1, day = 11)
-      let names = judgements.mapIt(it.toClaim.toTally).linesBase(judgements)[3 .. ^1]
-        .mapIt(it.split('|')[1].strip)
-      check names == @["reviewer some", "reviewer none", "reviewer other"]
+    # Domain: each form short in turn, of kind of name and of kind of none.
+    for (kind, name) in {"reviewer": "reviewer", "": "(no kind)"}:
+      for short in FormClaim.Some..FormClaim.Other:
+        var judgements: seq[JudgementScored]
+        for form in FormClaim.Some..FormClaim.Other:
+          judgements.add judgementsForm(kind, form, 100, (if form == short: 49 else: 50))
+        let tallies = judgements.mapIt(it.toClaim.toTally)
+        check tallies.linesBase(judgements) == tallies.linesBase
+        check tallies.linesBase(judgements).len == 4  # legend, heads, rule and one row
+        # One more judgement of short form splits it, and kind of no number takes no row of numbers.
+        judgements.add judgementsForm(kind, short, 0, 1, day = 11)
+        let names = judgements.mapIt(it.toClaim.toTally).linesBase(judgements)[3 .. ^1]
+          .mapIt(it.split('|')[1].strip)
+        check names == @["some", "none", "other"].mapIt(name & " " & it)
 
 
   test "row of form reads last 300 judgements of its kind and form alone":
@@ -1130,16 +1135,25 @@ suite "figures of tree":
       log = root / DIRECTORY_CURATOR / FILE_LOG
       judgements = judgementsForm("reviewer", FormClaim.Some, 140, 10) &
         judgementsForm("reviewer", FormClaim.None, 100, 50) &
-        judgementsForm("reviewer", FormClaim.Other, 120, 30)
+        judgementsForm("reviewer", FormClaim.Other, 120, 30, day = 12)
+    var numbers = [initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 6e6),
+      initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)]
+    for k, date in ["2026-12-09", "2026-12-12"]:
+      numbers[k].kind = "reviewer"
+      (numbers[k].delegate, numbers[k].call, numbers[k].date) = ("d".idNamed, "z" & $k, date)
     check formsTree(root).len == 0  # no repository
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
     check formsTree(root).len == 0  # no judgement
     createDir(log.parentDir)
-    writeFile(log, HEADER_LOG & judgements.reversed.mapIt(it.toClaim.lineClaim & "\n").join)
+    let rows = @numbers & judgements.reversed.mapIt(it.toClaim)
+    writeFile(log, HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join)
     check formsTree(root) == judgements.linesGaps
-    check ratesTree(root) == judgements.mapIt(it.toClaim.toTally).linesBase(judgements)
-    check ratesTree(root)[3 .. ^1].mapIt(it.split('|')[4].strip) ==
-      @["93% of 150 ↑", "67% of 150 ↓", "80% of 150"]
+    let cells = ratesTree(root)[3 .. ^1].mapIt(it.split('|').mapIt(it.strip))
+    check cells.mapIt(it[1]) ==
+      @["some", "none", "other", "numbers"].mapIt("reviewer " & it)
+    check cells.mapIt(it[4]) == @["93% of 150 ↑", "67% of 150 ↓", "80% of 150", "-"]
+    # Last 150 judgements of kind are those of `other`, so number of day before them counts nowhere.
+    check cells[3][9 .. 10] == @["1", "77.7"]
     removeDir(root)
 
 
