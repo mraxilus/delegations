@@ -9,7 +9,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, strformat, strutils]
+import std/[options, sequtils, strformat, strutils]
 
 import ../src/tailor
 
@@ -96,7 +96,7 @@ const  #  Hold words of page.
     Shown.AddToMenu: ["Add it to the settings", "jmina"],
     Shown.ShowInMenu: ["Show it there", "ko jarco"],
     Shown.SameAsText: ["The same, as text", "lo mintu lerpoi"],
-    Shown.PlacesLabel: ["Topics and descriptions", "klesi .e lo velski"],
+    Shown.PlacesLabel: ["Topics and descriptions", "lo klesi .e lo velski"],
     Shown.ReadsWhole: ["Every line reads.", "ro linji cu drani"],
     Shown.AloneThere: ["alone there", "sepli"],
     Shown.NoTopicHolds: ["No kept topic holds these tags.", "no klesi cu vasru lo tcita"],
@@ -163,9 +163,10 @@ func toCommand*(line: string): Option[Command] =
     if text == bare: return some(command)
 
 
-func listing(words: openArray[Words], language: Language): string =
-  ## Write names one after another, apart by commas.
-  for i, each in words: result.add (if i > 0: ", " else: "") & each[language]
+func listing(words: openArray[Words], language: Language, joint = ".e"): string =
+  ## Write names one after another: apart by commas, and in lojban by its word for "and" or "or".
+  let names = words.mapIt((if language == Language.Lojban: "lo " else: "") & it[language])
+  names.join(if language == Language.Lojban: " " & joint & " " else: ", ")
 
 
 func listed*(names: openArray[Words]): Words =
@@ -176,7 +177,7 @@ func listed*(names: openArray[Words]): Words =
 func fittingShown*(names: openArray[Words]): Words =
   ## Name each setting that line fits alike.
   ["Which one: " & names.listing(Language.English) & "?",
-      "ko cuxna .i " & names.listing(Language.Lojban)]
+      "ko cuxna " & names.listing(Language.Lojban, joint = ".a")]
 
 
 func takesShown*(helps: Words, about: Described): Words =
@@ -215,7 +216,7 @@ func pathsCounted*(paths: string, settings: int): Words =
 
 func besideShown*(names: openArray[Words]): Words =
   ## Name settings that new one stands beside.
-  [&"beside {names.listing(Language.English)}", &"lamji .i {names.listing(Language.Lojban)}"]
+  [&"beside {names.listing(Language.English)}", &"lamji {names.listing(Language.Lojban)}"]
 
 
 func sameShown*(topic: Words): Words =
@@ -230,7 +231,7 @@ func countedShown*(count: int, only: openArray[Words]): Words =
   if only.len == 0: [&"{settings}, each in another topic too.", &"{count} cuxna"]
   else:
     [&"{settings}. Nowhere else: {only.listing(Language.English)}.",
-        &"{count} cuxna .i sepli .i {only.listing(Language.Lojban)}"]
+        &"{count} cuxna .i {only.listing(Language.Lojban)} cu sepli"]
 
 
 func settingPlaced*(name: Words, places: string): Words =
@@ -242,11 +243,14 @@ func settingPlaced*(name: Words, places: string): Words =
         &"{name[Language.Lojban]} .i zvati la'o gy. {places} .gy."]
 
 
-func topicLeft*(topic: string): Words = [&"Left out {topic}.", &"{topic} cu se vimcu"]
+func topicLeft*(topic: string): Words =
   ## Say that topic is left out.
+  [&"Left out {topic}.", &"la'o gy. {topic} .gy. cu se vimcu"]
 
-func topicKept*(topic: string): Words = [&"Kept {topic}.", &"{topic} cu se ralte"]
+
+func topicKept*(topic: string): Words =
   ## Say that topic is kept.
+  [&"Kept {topic}.", &"la'o gy. {topic} .gy. cu se ralte"]
 
 
 func wordListed*(word, meaning: string): Words =
