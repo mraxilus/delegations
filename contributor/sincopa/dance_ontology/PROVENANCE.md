@@ -5063,17 +5063,29 @@ ways.
 - Cost: `koch check` makes the C++ and never builds it (`tests/suites/test_band.nim`). No runner has
   the tools of Arduino, or a board.
 
-## A recording of bands
+## A recording
 
-**The recorder keeps each packet as it came, with the moment at which it came**
+**The recorder keeps all that came to it, just as it came, with the moment at which it came**
 (`capture/recordings.nim`). It works nothing out. So a later reader can learn a better way, and read
 an old dance again. The file stands in pieces as the file of a session does, and one module holds
 that form for both (`capture/pieces.nim`).
 
-- Each packet is a piece of its own, so a recorder that dies loses the last one alone. Verified by
+- **One file holds each source of a phone beside its bands.** They are the motion of the phone, its
+  sound, its films with each picture, its place, and what it says in words. Sound and film are files
+  of their own, and the recording says when they were taken.
+- **Every moment stands on the one clock of the recorder,** which never jumps. A phone tells its
+  motion, its pictures and its samples of sound on one such clock. So a film needs no clap there.
+- Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
-- Cost: some 20 bytes beside each packet of 200. Four bands and four minutes take about 3 MB.
-  Expected, and unmeasured with bands.
+- **The type of each thing is its form in the file too.** A field takes its number from its place in
+  its type, so one writer and one reader serve all ten kinds. Verified by the law "schema reads what
+  recorder writes, and reader takes what schema writes".
+- Cost: a new field joins at the end of its type, and none may leave.
+- Cost: 20 bytes beside each packet. One band took 2.4 kB a second, and the motion of the phone 6.0.
+  That is 34 MB and 87 MB for a night of four hours. Measured 2026-12-28 on one minute of a real
+  band and phone. A dance all night fills more bytes, and nobody has measured that.
+- Cost: the place where people danced is private. So a recording is as private as its film.
+- Unresolved: no recorder writes the sources of the phone in this form yet.
 
 **One page records up to four bands** (`recorder/`). A person connects each band on the card of its
 limb, and the light of the band takes the colour of that card. Four bands go on the wrists of both
@@ -5087,8 +5099,15 @@ wrists and ankles alone (#2061).
   file then holds each reading, by `tools/heard.nim`.
 - **Stop waits for each band that still holds a part of the dance,** and the person can save without
   it. Verified by the same drive.
-- **A band is up to date only once its least wait stands still for a second.** A band that comes
-  back sends what it kept faster than time goes, so each packet waits less than the one before.
+- **A band is up to date only once its least wait stands still for a second**
+  (`recorder/waits.nim`). A band that comes back sends what it kept faster than time goes, so each
+  packet waits less than the one before. Verified by the law "band that was away is behind until its
+  heap is through, and live second later".
+- **That least wait grows by itself, by twice what two crystals part.** Else a band that runs 100
+  millionths off reads as half a second behind after 83 minutes. A recording that is stopped then
+  waits for it for ever. Verified by the law "band is live through whole night, however its crystal
+  parts from that of page". Cost: a band that was away for ten minutes shows 120 ms less than it is
+  behind.
 - **Bands that stand in for real ones drive the page** (`recorder/stand_ins.nim`). They gather and
   keep packets by the code of the board. Only the radio and the chips are made up. No real band has
   been on the page yet.
@@ -5101,7 +5120,9 @@ wrists and ankles alone (#2061).
 **A reader turns the recording into a session** (`capture/transcripts.nim`). Each band gives two
 sources, its motion and the loudness at it, on the clock of the recorder. A band that woke anew
 counts from zero, so it is a source of its own from there on. Verified by the law "band that woke
-anew is source of its own, and packets that never came are counted".
+anew is source of its own, and packets that never came are counted". The phone gives its own motion
+in the form that a band has, so one code follows both. Verified by the law "session holds what phone
+felt, each reading once and at its moment".
 
 **The packets that waited least set the clock of a band** (`quickest` in `capture/clocks.nim`). The
 radio only ever adds time, so no arrival comes before the line that the clock follows. Such lines
@@ -5328,6 +5349,27 @@ fit in nine gave none, and we expect that the picture cut the dancers off there.
 - Cost: a body that leans one way all through leans the tilt with it.
 - Unresolved: those cameras stood 1.3 m high and looked down by 1 to 9 degrees. Every other stand is
   drawn.
+
+## A camera in a hand
+
+**A phone that films feels which way it looks** (`capture/phones.nim`). Its chip tells turn and
+pull, as the chip of a band does, and the same code follows both (`capture/attitudes.nim`). So up is
+known at each picture, though a hand moves the phone. Verified by the law "camera is known to look
+where hand holds it, up to one heading".
+
+- The hand of that law swings by some two radians a second, and the chip adds 0.3 degrees a second.
+  The picture then leaned by under one degree on average, in each of the four ways to hold a phone.
+- The moment of a picture is the middle of what its middle row saw. A phone reads its rows one after
+  another, some 10 to 20 ms from first to last. Verified by the law "moment of picture is middle of
+  what its rows saw, and shots that film dropped count not".
+- Cost: the heading stays open, and drifts as the chip does. The dancers or the room have to tell
+  it.
+- Cost: the place of the camera stays open too. Pull that is added up twice is metres off within
+  seconds.
+- Cost: chip and camera stand some tenths of a degree off the edges of the phone, and nothing takes
+  that off. Expected, and unmeasured.
+- Unresolved: no real film has been held against it yet. A phone on a stand has a second answer to
+  hold it against (A camera on a stand).
 
 ## The one pose of all sources
 
