@@ -265,7 +265,7 @@ suite "Internal: Guards":
       flag_keep = " --passC:-fkeep-inline-functions"
       flag_whole = " --passC:-fno-partial-inlining"
       flag_inline = " --passC:--param=large-unit-insns=1000000000"
-      flag_copies = " --passC:--param=ipa-cp-unit-growth=1000000"
+      flag_copies = " --passC:-fno-ipa-cp-clone"
     check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole & flag_inline & flag_copies
     for (path, flag_gone, names_moved) in [
       (PATH_PROGRAM, "", newSeq[string]()),
