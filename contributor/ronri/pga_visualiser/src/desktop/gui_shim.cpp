@@ -1313,6 +1313,8 @@ struct Stop {
   bool is_stop;   // False for control that pointer alone reaches; Tab sets out from it.
 };
 static ImVector<Stop> stops;
+static ImVector<Stop> stops_kept;  // Stops of last frame that laid out one that held keyboard.
+static ImGuiID id_kept = 0;        // Name of that one.
 static int sheet_laid = 0;     // Rank of sheet being laid out.
 static int steps_sought = 0;   // Presses of Tab since last frame, less those with shift.
 static int key_sought = 0;     // Key that focused control or part that scrolls it answers.
@@ -1390,19 +1392,51 @@ static void landOnView(bool is_ringed) {
   ImGui::FocusWindow(nullptr);
 }
 
+// Rank stop among those of every sheet, in order that Tab walks them.
+static int placeOf(const ImVector<Stop>& among, int at) { return among[at].sheet * 0x10000 + at; }
+
+// Find place of stop by its name, or -1 where it is not among them.
+static int placeOfId(const ImVector<Stop>& among, ImGuiID id) {
+  for (int at = 0; at < among.Size; ++at)
+    if (id != 0 && among[at].id == id) return placeOf(among, at);
+  return -1;
+}
+
+// Keep stops while one of them holds keyboard, for Tab to go on from its place once it is gone.
+static void keepStops() {
+  const ImGuiID id = ImGui::GetCurrentContext()->NavId;
+  if (placeOfId(stops, id) < 0) return;
+  id_kept = id;
+  stops_kept.resize(stops.Size);
+  std::memcpy(stops_kept.Data, stops.Data, (size_t)stops.size_in_bytes());
+}
+
+// Find place that Tab sets out from once focused control is gone, as row that was removed.
+//   Browser goes on from where it stood, so nearest one behind it that still stands serves.
+static int placeLeft(int way) {
+  const int gone = placeOfId(stops_kept, id_kept);
+  int nearest = -1, from = -1;
+  for (int at = 0; at < stops_kept.Size && gone >= 0; ++at) {
+    const int place = placeOf(stops_kept, at), stands = placeOfId(stops, stops_kept[at].id);
+    if (stands < 0 || (way > 0 ? place >= gone : place <= gone)) continue;
+    if (nearest < 0 || (way > 0 ? place > nearest : place < nearest))
+      nearest = place, from = stands;
+  }
+  return from;
+}
+
 // Move keyboard to next stop, or to one before, past 3D view, which stands before every sheet.
 static void stepFocus(int way) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
-  const auto placeOf = [](int at) { return stops[at].sheet * 0x10000 + at; };
-  int from = -1, found = -1;
-  for (int at = 0; at < stops.Size; ++at)
-    if (g.NavId != 0 && stops[at].id == g.NavId) from = placeOf(at);
+  int from = placeOfId(stops, g.NavId), found = -1;
+  if (from < 0 && !is_view_held) from = placeLeft(way);
   const bool is_view_next = from < 0 && way > 0 && !is_view_held;
   if (from < 0 && way < 0) from = INT_MAX;
   for (int at = 0; at < stops.Size && !is_view_next; ++at) {
-    const int place = placeOf(at);
+    const int place = placeOf(stops, at);
     if (!stops[at].is_stop || (way > 0 ? place <= from : place >= from)) continue;
-    if (found < 0 || (way > 0 ? place < placeOf(found) : place > placeOf(found))) found = at;
+    const int best = found < 0 ? 0 : placeOf(stops, found);
+    if (found < 0 || (way > 0 ? place < best : place > best)) found = at;
   }
   if (found < 0) {
     landOnView(true);
@@ -1481,6 +1515,7 @@ void guiFrameEnd() {
   asked.kind = ASK_NOTHING;
   for (; steps_sought != 0; steps_sought -= steps_sought > 0 ? 1 : -1)
     stepFocus(steps_sought > 0 ? 1 : -1);
+  keepStops();
   // Finger that tapped control is no pointer over it, and mouse still lies where it was.
   if (guiIsTouched()) ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
   ImGui::Render();
