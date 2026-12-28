@@ -992,6 +992,9 @@ func readUnits(
   ##   .i zo su fanmo le selci'a poi lidne ri to lo seljdi pe `#859` toi
   ##   .i va'o lo nu `is_lohu` jetnu kei le selci'a cu cfari ne'i lo valsi poi zo lo'u sitna ke'a to
   ##       `readStream` toi
+  func compareStart(word: Occurrence, at: int): int = cmp(word.start, at)
+    ## karbi le krasi be pa valsi pa stuzi
+
   template occurrences: untyped = read.reading.occurrences
     ## lo datcme be lo valsi pe le se tcidu
   template units: untyped = read.reading.units
@@ -1119,6 +1122,10 @@ func readUnits(
       run.add w
       inc w
     units.add Unit(words: run, is_read: false, refusal: RefusalText.Erasure)
+  for (at, by) in progress.judged:
+    # zo zoi ponse le koivla poi le porsi be lo valsi cu pu ckini ke'a
+    #   .i lo koivla poi na se tcidu valsi cu se basti lo bavla'i valsi .a le fanmo be le selci'a
+    reach.judge(occurrences.lowerBound(at, compareStart), occurrences.lowerBound(by, compareStart))
   for k in 0 ..< units.len:
     template words: untyped = units[k].words
       ## lo datcme be lo valsi pe le pagbu
