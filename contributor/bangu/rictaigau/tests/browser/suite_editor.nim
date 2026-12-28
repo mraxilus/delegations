@@ -225,7 +225,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le traji klani be ro darno pagbu poi se pixra ba lo nu le prenu cu muvdu le papri le fanmo
     ##   .i no cmalu namcu cu cumki ki'u lo nu le papri cu smadi le ni clani be ro cnino pagbu
   WAIT_PLACED = 6  ## le traji klani be lo nu punji le linji pe le korbi pa stuzi
-  WIDTHS_HEAD = ["320px", "344px", "360px", "390px", WIDTH_PHONE, "500px", WIDTH_WIDE, WIDTH_BESIDE]
+  WIDTHS_HEAD = ["320px", "344px", "360px", "375px", WIDTH_PHONE, "500px", WIDTH_WIDE, WIDTH_BESIDE]
     ## le ni ganra be ro korbi poi le linji poi gapru le se ciska cu mulno ne'i ke'a
   COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (99, 12, 3), (999, 999, 999), (0, 0, 99), (0, 0, 1712)]
     ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
