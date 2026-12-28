@@ -65,9 +65,10 @@ func toConstant*(angle: float): Complex =
   result.imaginary = 0.17 + 0.02 * sin(TAU * angle)
 
 
-func place*(cell: int): float {.inline.} =
-  ## Give place on plane of row or column of sheet; middle stands between two cells.
-  (float(cell) - (SIDE - 1) / 2) * (WIDTH_VIEW / SIDE)
+func place*(cell: int, side: static int = SIDE): float {.inline.} =
+  ## Give place on plane of row or column, on sheet with so many cells to side.
+  ##   Middle stands between two cells.
+  (float(cell) - (side - 1) / 2) * (WIDTH_VIEW / side)
 
 
 func turnsLean*(x, y: float; c: Complex): int {.inline.} =

@@ -104,12 +104,13 @@ func move*(p: var Point, drift: Drift) {.inline.} =
   p.y = sin(drift.b * x) + drift.d * cos(drift.b * y)
 
 
-func cell*(p: Point): int {.inline.} =
-  ## Give cell of sheet that point lands in.
+func cell*(p: Point, side: static int = SIDE): int {.inline.} =
+  ## Give cell that point lands in, on sheet with so many cells to side.
+  ##   Side is known as code compiles, so compiler works out both quotients (Article II.2).
   let
-    row = int((p.y + REACH_Y) * (SIDE / (2 * REACH_Y)))
-    column = int((p.x + REACH_X) * (SIDE / (2 * REACH_X)))
-  row * SIDE + column
+    row = int((p.y + REACH_Y) * (side / (2 * REACH_Y)))
+    column = int((p.x + REACH_X) * (side / (2 * REACH_X)))
+  row * side + column
 
 
 
@@ -224,14 +225,18 @@ func draw*(work: var Attractor, seconds: float, turns: openArray[float], form: F
   work.drawStaged(seconds, turns, form, untimed)
 
 
+func initPoint*(i: int): Point =
+  ## Give point of that number its first place; map leads each one to figure.
+  result.x = sin(float(i))
+  result.y = cos(1.7 * float(i))
+
+
 func prepare*(work: var Attractor) =
   ## Scatter points of attractor and light them, so that it opens on picture that has formed.
   work.sheet.palette.turnTo(RAMP, 0)
   work.sheet.prepare
   work.bound = POINTS_LIVE
-  for i in 0..<POINTS_MAX:
-    work.points[i].x = sin(float(i))
-    work.points[i].y = cos(1.7 * float(i))
+  for i in 0..<POINTS_MAX: work.points[i] = initPoint(i)
   for _ in 1..ROUNDS_WARM:
     discard work.moveAll(Form.Lean)
     discard work.light
