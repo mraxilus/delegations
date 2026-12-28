@@ -4987,10 +4987,15 @@ expected, and unmeasured, where it gives no date.
   Verified by the law "each count of chip comes out as turn that it means, or as end of range".
 - **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
   first reading and its span, so the reader needs no rate.
-- **It sleeps after five minutes in which nobody listened,** and two taps wake it. So does a band
-  whose part does not start, since its cell would run flat otherwise. It stays awake while it draws
-  from USB, since a computer could not reach it otherwise. Rejected: a switch, which is one more
-  part and one more hole in the housing.
+- **It sleeps two hours after somebody last listened,** and two taps alone wake it. A person can
+  set another time, which the recorder tells the band (`NAME_REST`). So a dancer can leave the
+  phone for a break, and the band links again by itself. Two hours take some 24 mAh, expected.
+  Verified by the law "band waits for its phone as long as somebody told it, and new one does
+  not".
+- **A band to which nobody listened yet sleeps after five minutes.** So does one whose part does
+  not start, since its cell would run flat otherwise. A band stays awake while it draws from USB,
+  since a computer could not reach it otherwise. Rejected: a switch, which is one more part and
+  one more hole in the housing.
 - **A trap in the files of its maker:** they number the lights one too high. So the pin that they
   call blue light feeds the motion chip. The program names each pin as the processor does. Verified
   by the law "each light stands for its own pin, and none for pin that feeds motion chip".
