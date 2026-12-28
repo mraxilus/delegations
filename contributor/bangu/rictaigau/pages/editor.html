@@ -90,32 +90,36 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 @media (prefers-reduced-motion: reduce) {
   .notice.shown { animation: notice 2.4s step-end forwards; opacity: 0; }
 }
-/* `660 px` cu banzu le cmene .e ci klani poi vasru `999` .e le batke to `648 px` cu se merli toi
+/* `656 px` cu banzu le cmene .e ci klani poi vasru `9999` .e le batke to `655.4 px` cu se merli toi
    .i va'o lo cmalu linji le namcu cu basti le valsi va'o lo nu re klani .a ci klani cu zvati
    .i lo samtci poi tcidu le papri fi le voksa cu tcidu le valsi ji'a */
-@container bar (max-width: 660px) {
+@container bar (max-width: 655px) {
   .tools, .problems { gap: 6px; }
   .problems:has(.count:not([hidden]) ~ .count:not([hidden])) .number { display: inline; }
   .problems:has(.count:not([hidden]) ~ .count:not([hidden])) .number + span { position: absolute;
     width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-/* `366 px` cu banzu le cmene .e ci namcu poi du `999` ku'o .e le batke .e le jbobatke be ri
+/* `348 px` cu banzu le cmene .e ci namcu poi du `9999` ku'o .e le batke .e le jbobatke be le srera
+       to `347 px` cu se merli toi
    .i pa klani be lo ju'agri poi denpa cu ponse le valsi poi clani traji
    .i se ki'u bo le namcu cu basti le valsi ti
    .i lo degji cu pilno no jbobatke
    .i se ki'u bo pa fonxa cu cirko no da */
-@container bar (max-width: 365px) {
+@container bar (max-width: 347px) {
   .bar kbd { display: none; }
   .count.waiting .number { display: inline; }
   .count.waiting .number + span { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); }
 }
-/* `289 px` cu banzu le cmene .e ci namcu .e le batke to `288.3 px` cu se merli toi
+/* `275 px` cu banzu le cmene .e ci namcu poi du `999` ku'o .e le batke
+       to `274.3 px` cu se merli toi
+   .i va'o `9999` le batke cu klama le kunti stuzi pe le korbi po'o
+   .i se ki'u bo pa fonxa poi ganra `320 px` cu jarco le cmene
    .i lo linji poi mleca cu mipri le cmene .e ro valsi be lo klani
    .i ri ji'a cu mipri le klani be lo ju'agri poi denpa va'o lo nu lo drata klani cu zvati
    .i ki'u bo ri zvati ze'a lo cmalu temci
    .i ji'a pa fonxa poi ganra `320 px` cu banzu re klani po'o */
-@container bar (max-width: 288px) {
+@container bar (max-width: 274px) {
   .brand { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
   .count .number { display: inline; }
