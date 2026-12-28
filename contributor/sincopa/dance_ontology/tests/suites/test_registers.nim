@@ -3,10 +3,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, tables, unittest]
+import std/[math, options, random, tables, unittest]
 
 import ../../boards/[registers, registers_nano]
 import ../../capture/packets
+import ../../simulation/vector
 
 
 const
@@ -113,5 +114,32 @@ suite "Internal: Registers of older Nano":
       read = toReading(
         [both[0], both[1], both[2], both[3], both[4], both[5]],
         [both[6], both[7], both[8], both[9], both[10], both[11]])
-    check read.turn == [115'i16, -229, 344]
-    check read.pull == [1499'i16, -2998, 4497]
+    check read.turn == [115'i16, 229, 344]  # Second one is turned over.
+    check read.pull == [1499'i16, 2998, 4497]
+
+
+  test "turn of older chip carries its pull along, as body that turns under its weight does":
+    # Seen from above, `y` of chip lies clockwise of its `x`, and `z` points up (Figure 1).
+    const
+      axes: array[3, Vector] = [(1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0)]
+      seconds = 0.01
+    var rng = initRand(2061)
+    for _ in 0..<200:
+      let
+        turn: Vector = (rng.rand(-6.0..6.0), rng.rand(-6.0..6.0), rng.rand(-6.0..6.0))
+        up = (rng.gauss(), rng.gauss(), rng.gauss()).unit.get * 9.80665
+        later = up - cross(turn, up) * seconds  # Way that stands still turns back in body.
+      func read(turn, pull: Vector): Reading =
+        ## Take turn and pull through chip whose axes lie so.
+        var counts: array[2, array[3, int16]]
+        for k, axis in axes:
+          counts[0][k] = int16(round(dot(turn, axis) / STEP_CHIP))
+          counts[1][k] = int16(round(dot(pull, axis) / 9.80665 * 1000.0 / 0.732))
+        let both = bytes(counts[0], counts[1])
+        var halves: array[2, array[BYTES_AXES, uint8]]
+        for at, value in both: halves[at div BYTES_AXES][at mod BYTES_AXES] = value
+        toReading(halves[0], halves[1])
+      let
+        (first, second) = (read(turn, up), read(turn, later))
+        told = first.pull.toPull - cross(first.turn.toTurn, first.pull.toPull) * seconds
+      check norm(told - second.pull.toPull) < 0.03
