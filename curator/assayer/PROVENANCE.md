@@ -34,9 +34,13 @@ into this repository. So assayer builds wherever Atlas can fetch that commit, fr
 this repository that Atlas makes. From knoller 0.7.0, that clone holds crier beside knoller too.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `curator/knoller`. The commit is `c09d1a75291270950b574745934f73cded9dfaf4`, the merge of #1620.
-  It is the newest commit of `main` that changes knoller outside its records, on 2026-12-24. The
-  licence is the Prosperity Public License 3.0.0, as `knoller.nimble` gives it.
+  `curator/knoller`. The commit is `343f41d49f2beb12c74aee9f6b5036d096fe050c`, the merge of #1899 on
+  2026-12-27. It holds the newest code of knoller, and the mark of probes of tallier. The licence is
+  the Prosperity Public License 3.0.0, as `knoller.nimble` gives it.
+- **The same clone holds `curator/tallier`**, whose mark `tests/probes.nim` takes through a second
+  path of `nim.cfg`. Nothing under `src/` imports it. Rejected: a requirement for tallier. Atlas
+  0.16.3 knows a package by its repository, so it read that one as a second commit of knoller and
+  refused both.
 - Rejected: a copy of the toolchain code. Two copies of one fetch drift apart.
 - Rejected: an import by a relative path, as `curator/overseer` imports knoller. Assayer then builds
   from a checkout of this repository alone.
@@ -351,6 +355,13 @@ Each module has one suite under `tests/suites/`. The suites start real processes
 `/bin/sh`, so they run on POSIX alone. The suite of the command line compiles small test files
 with the compiler that built it (`getCurrentCompilerExe`), so it fetches no compiler. `koch test`
 restores knoller from the lock before the suites compile (`## Package`).
+
+**`tests/probes.nim` does once what a person waits on assayer for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). It plans the runs of `COUNT_FILES`
+files, and writes the line of each run. It also writes the block of a run that failed after long
+output. Two counts gave equal figures on 2026-12-28, up to 2.6 million instructions for a probe.
+
+- Cost: the compiler takes nearly all of a real run, and no probe counts it.
 
 ## Figures
 
