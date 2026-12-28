@@ -251,10 +251,14 @@ pull request, and in the message that says the work is ready.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [PGA Visualiser](https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf) | home | geometry as algebra |
+| [PGA Visualiser][home] ![][home.svg] | home | points, lines and planes in 3D, built by algebra |
+
+[home]: https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf
+[home.svg]: pages/pictures/pga_visualiser.svg
 
 The URL lives here, so that a reader of this repository finds where the page is published. The first
-row is the home page of the project, and this is its one page.
+row is the home page of the project, and this is its one page. `koch build-home` shows its picture
+and its text on the card of this project, on the page of the repository.
 
 The desktop front-end has no entry. It is a binary, and Article XI.3 keeps binaries out of the tree,
 so it is shown as a screenshot instead.
