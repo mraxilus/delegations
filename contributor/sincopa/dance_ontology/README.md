@@ -105,7 +105,7 @@ How to build home pages).
 | [Dance Ontology Explorer][explorer] | tool | every move from any hold, played by two figures |
 | [Dance Ontology Reference][reference] | reference | each drawing, beside the rule that it keeps |
 | [Dance Ontology Simulation][simulation] | tool | how far each hold turns before an arm stops it |
-| [Turns of the map][turns] | report | each turn and change of height that joins two states |
+| [Dance Ontology Turns][turns] | report | each turn and change of height that joins two states |
 
 Each page but the last is built under `build/`, as `home.html`, `app/artifact.html`,
 `design/reference.html` and `design/rig.html`, in the order of the table. A probe outside the tree
