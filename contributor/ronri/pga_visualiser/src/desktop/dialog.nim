@@ -18,7 +18,9 @@ import ./sdl3
 
 #[ Question and Answer ]#
 
-const PATH_MAX* = 256  ## Bound length of path that file is written to or read from.
+const PATH_MAX* = 4096
+  ## Bound length of path that file is written to or read from, in bytes: that of Linux.
+  ##   Windows bounds path at 260 characters, which take 780 bytes at most.
 
 type
   Asked* {.pure.} = enum  ## Define what file is asked for.

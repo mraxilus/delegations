@@ -740,9 +740,8 @@ func addOrrery*(scene: var Scene, scale: ScaleOrrery = SCALE_ORRERY_DEFAULT, now
     let (along, across) = span(system)
 
     # Planet with no axis on record is left out; see `countPlanetsPlaced`.
-    #   Guarded by block rather than `continue`.
-    #     Compiled to JS, `continue` here placed every axis-less planet regardless.
-    #     C skipped them; block reads same on both.
+    #   Guarded by block rather than `continue`, which on JS skips no discardable call that ends
+    #       body of `for`, as `addObject` does here (STYLE.md §7). C skips it.
     var which_placed = 0
     for which in 0..<star.planets:
       let planet = PLANETS[star.first+which]

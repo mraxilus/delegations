@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 5cdb5d966444c9ff |
+| Rules   | df2d8926b3952c6e |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -15,7 +15,8 @@ Origin: built from three sources.
 - The workbook of the Architect, `ontology.partnerwork`, as a PDF that the Architect gave on
   2026-12-26. `src/dance_ontology/workbook.nim` holds it as data. The PDF names none of its tables,
   so this record calls them the vocabulary, the states, the transitions and the rotations.
-- The drawing rules of the Architect as given, held as data in `design/rules.nim`.
+- The 41 rules that the Architect gave the drawing, in the words of the project, in
+  `design/README.md`.
 - For the body simulation, the ANSUR II medians with the AAOS and NASA-STD-3000 joint ranges, in
   `simulation/rig.nim`.
 
@@ -644,10 +645,9 @@ the prose to its bounds. The older words of the page stand in no table yet (#168
 
 ## Design workbench
 
-**Rules are data, and the Reference is held to them.** The rules as given live in
-`design/rules.nim`, in the words they arrived in, and `design/README.md` quotes each one.
-`checks.nim` asserts what the rules ask of the drawing, of the single-hand turns and of the
-hand-to-hand chain.
+**The Reference is held to the rules of the drawing.** `design/README.md` says each rule once, by
+its number. `checks.nim` asserts what the rules ask of the drawing, of the single-hand turns and of
+the hand-to-hand chain.
 `checkRulings` asserts what the Reference claims. Both run between the build of its parts and
 the write, and the build refuses to write the page where a claim fails.
 
@@ -713,7 +713,7 @@ warm. So the gain is inside the spread of the whole run. Measured on 2026-12-11,
 2.1 GHz Xeon at a load of about 1.9.
 
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
-through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
+through the workbench. The pages, the checks and the rules say "manner". "Way" names clockwise
 against anticlockwise, as `wayTurn` and `nameWay` return it. Rejected: one word for both senses.
 Rejected: a rename of `Way` as well, which leaves the direction of the turn unnamed.
 
@@ -853,11 +853,9 @@ project. So that check reads neither `simulation/README.md` nor `design/README.m
 the two numbers the pages keep. `WRITTEN` names the files held, and a README joins it when it is
 written again.
 
-**The rules that `design/README.md` quotes are held to the ledger, and not to the two numbers.**
-They are the words of the Architect, so a quotation is never rewritten. A `>` quotation carries no
-prose, so neither check counts it. `test_readme.nim` holds each one to its entry in `RULES` instead,
-word for word, once each and in order. Verified by `suites/test_readme.nim`, which fails on a
-changed word, a missing rule and a missing quotation.
+**The rules of the drawing are prose of the project too, so the two numbers hold them.** A
+quotation carries no prose, so neither check counts it. `suites/test_readme.nim` refuses a line of
+the README that is marked as quoted, and asks for each rule once and in order.
 
 **The reader of Markdown is copied from the check, and not imported.** A suite compiled against the
 check of the curator would break whenever the curator changed that check. Duty 3 forbids the
@@ -899,18 +897,27 @@ the record is held by reading alone.
 ## Rules of the drawing
 
 **The checks of the workbench hold a drawing to a rule as written.**
-`design/rules.nim` holds every rule the drawing was given, in the words it arrived in, and
-`design/README.md` quotes each one. `design/checks.nim` checks each standing rule on every build and
-prints one line for it. A check verifies that a drawing follows a rule as it is written. It never
-verifies that a couple can dance what the drawing shows. The Architect trusts only a cell of the
-Reference that is kept, modelled and confirmed, and `CONFIRMED` in `design/reference_page.nim`
-names each one.
+`design/README.md` says every rule the drawing was given. `design/checks.nim` checks each standing
+rule on every build and prints one line for it. A check verifies that a drawing follows a rule as it
+is written. It never verifies that a couple can dance what the drawing shows. The Architect trusts
+only a cell of the Reference that is kept, modelled and confirmed, and `CONFIRMED` in
+`design/reference_page.nim` names each one.
 
 **A rule that is implemented and not checked stops being true, so each rule drawn has a check.** A
 check names its rules in a comment in `checks.nim` that opens `Check rule`. Nothing in the workbench
-checks rules 36 to 40, and the simulation reports in their words. `tests/suites/test_readme.nim`
-holds every quotation in the README to `RULES` word for word, so the two copies cannot drift. The
-checks do not quote `RULES`, because their printed lines say what was measured.
+checks rules 36 to 40, and the simulation reports in their words. The README names the checks of
+each rule, and `tests/suites/test_readme.nim` holds that list to the comments of `checks.nim`, both
+ways. The law fails where one of the two drops a rule that the other names.
+
+**The README states each rule, in the words of the project, and this record says how the drawing
+follows it.** The README quotes nobody (#1549). The words as they arrived stand in git, in
+`design/rules.nim` at commit `89a550f77`. Rejected: a constant that holds the rules, since no
+program reads them. Cost: a paraphrase can lose a condition that the words had, and only a reader
+who opens that commit sees it.
+
+Two comments of `simulation/rigid.nim` still quote the Architect, on arms that pass through bodies
+and on hands that rest. A change of that file moves the stamp of the physics, which each recording
+carries. So they go with the next change of the physics.
 
 **A moving picture is checked where it is drawn, and not only at its frames (rule 1).** A browser
 blends two frames point by point. So two frames that disagree about which side of a body a line
@@ -966,17 +973,21 @@ for a high lock, against the back way of rule 6, which the Architect retired.
 **Above takes no lock and no wrap, and its line passes over the body (rule 8).** Above is over the
 head, so from overhead nothing is under it, and `reachStraight` draws its line straight. Verified by
 `checkRules` for that half. No figure moves out of above, so nothing holds where above may go
-next. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
-words of the rule.
+next. Assumed: the upper wrap of rule 8 is the high wrap. That is a reading, and not the words of
+the rule.
 
 **A connection is drawn in the colours of its two hands, which meet at its middle (rule 9).** So the
-line says which named hands are joined, where two marks at node size could not. The half of the
-lead is in the deep shade, so the line says which end is the lead's when both hands share a hue.
-Verified by `checkRules`.
+line says which named hands are joined, where two marks at node size could not. The half of the lead
+is in the deep shade, so the line says which end is the lead's when both hands share a hue.
+`checkRules` finds both colours in a figure. Nothing reads off a figure that they meet at its
+middle.
 
-**Every level is a height (rule 36).** Low is below the shoulder, high is above it, and above is
-over the head. Which arm lies over which is part of what a wrap is (rule 38), and not part of the
-level. Assumed, and read by the simulation rather than by the workbench.
+**Every level is a height (rule 36).** Low is below the shoulders. High is above them and below the
+top of the head, and above is over that. Which arm lies over which is part of what a wrap is (rule
+38), and not part of the level. Assumed, and read by the simulation rather than by the workbench.
+
+The older simulation offers its high at 1.40 to 1.50 m, with the top of its head at 1.69 m
+(`simulation/rig.nim`). So it covers the lower third of high alone.
 
 **Rules 10 to 14 name a rotation page that the workbench does not draw.** Where a later rule
 replaces one of them, the README says which. Rule 11 stands on the single-hand turns of the
@@ -2292,6 +2303,23 @@ carries a way that turns negative (`TURNS_PLANNED`). The laws of `tests/test_rig
 ways of the single holds held above, walked alone (`simulation/answers.json`). The report prints
 how far the walk carries each way, and no law reads its numbers.
 
+**On the Claude host, a layer over the view takes the drag and the wheel** (`rig_view.surfaceDrag`).
+The host reads back each canvas that it finds under a press, which can hold a frame
+(`CONTRIBUTOR.md`, Pages and assets). It finds none that takes no pointer event. Off the host, the
+canvas takes them itself, since nothing reads it there.
+
+The layer lets no text be selected from it, as a canvas starts no selection. Without that, a drag
+that leaves the view selects the text beside it. The browser then takes the next drag for a drag of
+that text, and the view never lets go.
+
+Verified by `tools/drive/drags.ts`, which `drive` runs with a real mouse and a finger, with a
+stand-in `window.claude` and without. What the layer saves here is unmeasured. At rest, the page
+looks the same as without it, on both, at 390 and 1280 px. That is by a probe outside the tree in
+Chromium 159, 2026-12-26.
+
+The canvases of the cards keep their pointer events, since none of them takes a drag. Cost: on the
+host, a right click on the view offers no image to save. That is inferred.
+
 ## Against the floor
 
 **Against the floor, which is the Architect's.** The floor says that everything gets a whole turn
@@ -3022,9 +3050,10 @@ showed it.
 **A wrap and a lock are turns below the head, and nothing in the code names them.** A connection
 held low or high winds round the body as its dancer turns. The turn ends where the arm runs out.
 
-One pair turns 338 to 529 degrees low, and 330 to 510 high. The cross-name chain turns 386 low, and
-326 to 338 high. The same-name chain turns 158 to 173 low, and 184 to 330 high. Each figure is the
-range over both dancers and both ways, on 2026-12-25.
+One pair turns 334 to 525 degrees low. High it turns 390 degrees or more, and under one of its eight
+turns it went all 1,080 that were asked. The cross-name chain turns 386 low, and 338 to 341 high.
+The same-name chain turns 176 to 214 low, and 146 to 514 high. Each figure is the range over both
+dancers and both ways, on 2026-12-26.
 
 Such a turn is searched from six stills, and the furthest route is kept (`turn.isBetter`). A
 turn that ends short can have set off on the side where the arm runs out sooner. From one still, one
@@ -3064,6 +3093,8 @@ pain). Each item below gives a refusal, its reason and its ruling. The laws that
 - **The elbows of one dancer past each other, or an arm on the own other upper arm.** Own arms cross
   at the hands or the forearms (#375, 2026-10-04). The arms of two partners are free of this. Held
   by "own arms cross below elbow alone, and elbows keep their order".
+- **A hand that climbs the own back** (2026-12-26). The Architect called four pictures of it
+  painful. Comfort and pain gives the end that refuses it, and the laws that hold it.
 - **An arm in a face**, of either dancer. An arm that rests on a face is clear of it (#375,
   2026-10-08). Held by "no arm goes into any face", which holds the size and the place of the face
   first.
@@ -3138,8 +3169,8 @@ one moment short of it, as Limits of the couple model says.
 **What the model does not refuse yet:**
 
 - **Left to left held low, past half a turn into the wrap or a whole turn into the lock.** Further
-  is uncomfortable, though no joint ends there (#440, 2026-10-04). The model goes on to 0.94 and
-  1.47 of a turn. It has no stop by comfort (#601), so the test of it is skipped, and prints both
+  is uncomfortable, though no joint ends there (#440, 2026-10-04). The model goes on to 0.93 and
+  1.46 of a turn. It has no stop by comfort (#601), so the test of it is skipped, and prints both
   figures. A law of `tests/test_couple.nim` still asks more than 0.85 of that wrap, and changes with
   #601. It is "connection held low or high winds round body, past wrap and as far as lock".
 - **The arms low behind the back that the ruled edge refuses.** On #611 the adults decide in the
@@ -3150,8 +3181,15 @@ one moment short of it, as Limits of the couple model says.
 - **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
   past the wrist, and the fingertips are at 0.175 m.
 - **The way into a lock, and the shape of a high one** (#375, item 6). Two rulings disagree on the
-  shape, and #796 holds the decision. Four turns held high end with the wrist of a held arm behind
-  the own neck. It lies 0.10 m behind in three, and 0.37 m where the lead turns the same-name chain.
+  shape, and #796 holds the decision.
+- **A hand that comes behind the own neck from above, over the own shoulder.** No state asks for it,
+  and no end refuses it. The Architect decides whether such an arm hurts (#796).
+  - Four turns of one pair held high end so, with the joined hands 14 to 15 cm behind the middle of
+    the head.
+  - In 15 states, the pose that the map judges by holds a joined hand there. In seven of them, no
+    other pose that the map keeps is at ease. High reaches up to the top of the head, so an open arm
+    can go over the own shoulder to a partner behind. Both are measured 2026-12-26 by probes outside
+    the tree.
 - **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
   back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
 - **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
@@ -3477,6 +3515,32 @@ lay up to 5.5 degrees past the clinic, and random poses had not shown it. The la
 further than clinic lets it, whichever way it points" reads the end in every direction, one degree
 apart.
 
+**A hand behind the own back goes no higher than 19 cm under the shoulder** (`limits.climb`). The
+shoulder is turned in and drawn back at once there, so it hurts inside the end of each. The two
+dances carry a wrist up to 24 cm under the shoulder. The Architect called four pictures painful on
+2026-12-26, and the lowest wrist behind a back in them is 14 cm under. The end stands midway, so it
+is a choice between the two and not measured.
+
+It counts as an end of the roll. The solver keeps its margin from it too, so it stands a hand no
+higher than about 22 cm under. Cost: the highest hand of the dances has only 1 to 2 cm to spare.
+
+The end gives way as the wrist comes ahead or outside the shoulder, or as the elbow leaves its place
+low and behind. So a hand on the own shoulder, across the own front or over the head never meets it.
+Verified by the law "hand climbs own back as high as dances take it, and never as high as it hurts".
+The law "hand that climbs own back is refused by its joint, and by solver, on either arm" holds the
+solver to it.
+
+- Rejected: a bound on the rise of the forearm. The solver then drew the elbow 50 degrees back, kept
+  the forearm level and bent the wrist up. So the hand still came between the shoulder blades.
+- Rejected: a tighter end of the roll alone. The six arms of the pictures keep 22 to 39 degrees of
+  roll there. The locks in the poses that the map keeps have 31 to 62, and half of them under 36.
+  Read by `limits.rollInside` over 216 locked arms, 2026-12-26.
+- Cost: both dances settle into other poses, though no arm in them comes near this end. A try of the
+  solver meets the end on its way, so the next moments start elsewhere. In Duck, no value of a pose
+  differs by more than 0.001. In Stroll, 380 of the 1,801 moments differ by more than 0.01, and
+  none by more than 0.072. Read by a probe that plays both dances with and without the end,
+  2026-12-26.
+
 **The elbow folds to 150 degrees** (`limits.BEND_UPPER`). AAOS gives 150. The middle of the 5th and
 the 95th percentile of men in NASA-STD-3000, Figure 3.3.2.3.1-1, is 150 too. A hand on its own
 shoulder needs 148, and the film shows one there.
@@ -3571,6 +3635,206 @@ use in research and commercial projects worldwide". The site of the database did
 
 The database asks for these thanks: "The data used in this project was obtained from
 mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+
+## Map of states
+
+**The couple model tries each state that a couple can hold, so that nobody has to check each one by
+hand** (`couple/map.nim`, #1405). `couple/states.md` gives what it says of each. A state is a hold,
+the height of each connection, the facing at a half turn, and how each held arm lies. There are 152
+of them, with a mirror twin and an exchange of the two dancers counted once. Which connection lies
+over the other is no part of a state, though rules 13 and 38 speak of it.
+
+**Each state carries a name in the form that the sheet of the Architect uses** (`states.name`), as
+`L-Lock-Low–to–l`. A capital names an arm of the lead. The list of states on that sheet has no
+column for the facing, or for the height of a connection whose arms have no modifier. So the map
+puts both behind the name. The list leaves out 24 of the 152 states, as `L–to–r and
+R-Lock-Low–to–l-lock-low`, and the same form names them.
+Verified by the law "state is named as sheet of Architect names it, with facing behind".
+
+**The level of a connection is read off the joints of the couple** (`ask.level`). The Architect
+gives the two bounds, the shoulders and the top of the head (2026-12-26). In the couple of the map
+these are at 1.40 and 1.69 m. So a state that is named above keeps its hands over the heads at each
+facing, Face-to-face too. Verified by the law "joined hands are as high as name of state says, by
+joints, at each facing".
+
+A turn of the Reference that is led over the heads still brings the hands down Face-to-face, as the
+Architect ruled of A09. Couples do both. In each social dance, some joined hands are over the heads
+while the couple are Face-to-face, up to 1.80 m high.
+
+- Rejected: let a state above rest its hands between the couple there. They are low then, so the
+  name of the state is false.
+- Where the two dancers differ in size, the shorter one sets both bounds, since hands that go over a
+  head go over that one first. Cost: in the two social dances, 117 connections near a half turn are
+  above by the shorter dancer, and high by the taller one. The Architect can still overturn it
+  (#1405D9).
+- Rejected: hold high to 1.38 to 1.52 m. The top of the head bounds it, and not the neck. In the
+  narrow band, the same-name pair held high Back-to-back was refused, and it stands at ease.
+
+**How far an arm goes round its own body says how it lies, and no picture is judged by eye**
+(`states.round`). The partner stands straight ahead or straight behind at a half turn. An open arm
+goes there by the short way, a quarter of the way round. A wound arm goes the other way, which is
+three quarters. With the partner behind, that is a wrap. With the partner ahead, it is a lock where
+it is held low.
+
+**An arm behind the own neck is no state** (`states.isBehindNeck`). A connection held high would lie
+there where the sheet has its high lock, whose hand lies on the own shoulder instead (rule 37). The
+Architect called such an arm painful where the hand climbs the own back to get there (2026-12-26).
+From above, with the elbow up, the couple model finds a pose for it. But nobody lets an arm wrap
+behind the own head (#130). That ruling speaks of a wrap, so to read it for each arm held high is an
+inference.
+
+Verified by the law "no state asks for arm behind own neck, and half turn that would ask for one
+leads nowhere". The law reads what a state asks for, and not where an arm of a pose lies.
+
+So a half turn changes each arm of the dancer who turns by a half. The state that it leads to
+follows from that count alone. Rule 40 gives a wrap by half a turn to one side, and a lock by a
+whole turn to the other. The count gives both. Verified by the law "left to left held low wraps by
+half turn one way, and locks by whole turn other way". Each law of this section stands in
+`tests/test_states.nim`.
+
+Rule 40 speaks of left to left held low alone. That the count holds for each other hold and height
+is expected, since the bodies are the same.
+
+**The map asks for no state past the ends that the rulings give.** No chain goes past its swan (rule
+30), and no dancer has two modifiers (rule 39). No arm goes past its wrap or its lock. The ruling on
+that speaks of the follow under left to left at the waist (#440), and the map takes it for every
+arm. So the map cannot say whether such a state would stand.
+
+**The way that a dancer turns decides between a wrap and a lock, and not the size of the turn.** By
+half a turn to the other side, the held arm goes straight back to the partner, and is open.
+`rotation.modifier` reads the size alone, so it calls that arm a wrap. Both readings give the two
+turns of rule 40. The Architect rules which one the drawings follow (#796).
+
+**A state stands where the solver finds a pose that keeps every limit.** Its search lays both arms
+round the bodies as the state asks, in 40 ways. Below the head, the state that is hardest to find
+comes out of 30 of 200 ways. So 40 ways miss it in 2 searches of 1,000. Where none of the 40 gave a
+pose, 1,000 more gave none either. Measured 2026-12-26 by a probe outside the tree.
+
+An open arm that is held high goes to a partner behind in one of two ways. It goes straight out to
+the side, or the hand comes over the own shoulder with the elbow up. Half of the 40 ways start so.
+Rejected: start each arm round the body with its elbow low. The hand then climbs the own back, and
+one state came out of 3 of 200 ways.
+
+**The map asks the solver for room, and not only for a pose** (`Guide.wider`, `states.WIDER`). The
+solver keeps each joint 6 degrees inside its end, and is content there. So a pose that presses a
+joint shows nothing of the room that its state allows. Where each pose of a state is pressed, the
+map asks again with a margin of 10 degrees. The solver may give 2 of them, so 8 are left.
+
+Rejected: call a state near an end where the plain search leaves less than 8. It says so of states
+that have a pose with room. Verified by the law "state is called near end only
+where solver, asked for more room, finds no pose with it". No dance asks for the wider margin, so
+each one settles as before.
+
+**The pose with the most room decides what the map says, and it is always kept** (`states.stands`).
+The map keeps six poses of each state, for the walks. Rejected: the six easiest ones. The easiest
+pose of a state can press a joint while another one clears it. So a state then reads as pressed at
+the half turn, though a pose with room was found. Verified by the law "map keeps
+pose with most room that its search finds, and not easiest ones alone".
+
+**Each dancer may stand up to 30 degrees off the half turn** (`states.standOff`). The hips stand
+just where the solver is told. So at an exact half turn, the waist takes what a dancer would do with
+the feet. At exact half turns, 14 states are refused. With the feet free none is, and one is near an
+end. The next facing is nearer from 45 degrees on.
+
+| Verdict | One connection wound round both dancers | Every other state |
+| --- | --- | --- |
+| At ease at the exact half turn | 20 | 118 |
+| At ease 15 or 30 degrees off it | 11 | 2 |
+| Near an end | 1 | 0 |
+| Refused | 0 | 0 |
+
+**The one state near an end stands Face-to-face**: `L-Lock-Low–to–l-lock-low and R–to–r above`. Its
+best pose leaves 6 degrees. The 16 ways at each facing miss it, so 84 more are tried before a state
+is refused. Verified by the law "couple stand at ease in each state, but in one with two low locks".
+
+**A half turn that stops short of a state can still show a pose of it** (`map.seek`). No way of
+laying the arms out from nothing finds the same-name swan Back-to-back. The half turn toward it
+stops 4 degrees short, and its last poses give one at ease, with a dancer 30 degrees off. So a state
+is refused only once those poses were tried too.
+
+The room of the states runs on past the mark of 8 degrees with no gap (`states.NEAR`). So the room
+says more than the word.
+
+**A half turn is walked from the poses of its state, and must arrive in the state that the count
+gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
+poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
+150 half turns, 129 are danced whole. Of the other 21, 19 lead to or from a state with no pose at
+the exact half turn.
+
+Verified by the law "half turn that is danced whole goes from state to state that count gives, clear
+all way". It reads both ends and each moment, lifts too.
+
+**A chain comes into a swan only where the hands come down on the way, and are then lifted again**
+(`lift.dipped`). With the hands over the heads throughout, none of 18 starts gave a route from a
+diamond into a swan. The Architect ruled so of A09: the swan may be reached only as the arms come
+down. So such a turn rests the hands lower while the couple are Face-to-face, and raises them there
+with both dancers still. The cross-name swan is reached so.
+
+In the same-name swan, that lift winds the connection which the ruling keeps straight (#375). Ten
+straight ways to two poses that stand there were tried, and each broke. So the map does not call
+that swan reached, and nothing proves that no way leads there.
+
+**A state is in reach where a chain of half turns leads to it, each one joined to the next**
+(`map.reach`). In 59 states, the two connections lie over each other in more ways than one. A turn
+that arrives one way is never joined to a turn that leaves from another. Where no turn leads to a
+state, the search walks on from the very pose that the last turn ended in. Rejected: join the turns
+by state alone. That names states as reached that no joined chain has shown.
+
+The half turns reach 137 of the 138 states that stand at the exact half turn. They start where a
+couple can take hands: each arm is open, and a chain is wound half a turn at most. The one that is
+left is the same-name swan, Face-to-face. Verified by the law "half turns reach each state that
+stands, from those where every arm is open".
+
+The other 14 states stand off the half turn alone, and a half turn ends at an exact one. So no half
+turn was asked to end there.
+
+**Two other measures agree with the map, and each says less than it seems to.**
+
+- **Two real dances.** Each moment within 30 degrees of a half turn is read again, from its pose
+  alone. The 572 moments name 29 states. Each one is at ease in the map, and within reach. In 7
+  moments the hands are on their way over a head, and name no state.
+
+  The holds and their order come from film. The poses come from the same solver, under the same
+  limits. Only 6 of the 29 have an arm wound, and none has a connection wound round both dancers.
+  The dances say nothing of the other 123 states. Verified by the law "each state that two social
+  dances pass through is at ease, and within reach".
+- **The still cards of the Reference.** Each card is held above. At a half turn, its state stands,
+  and at a quarter turn, both states beside it do. The same solver stands them. So this holds the
+  list of states to the cards, and says nothing of a hold low or high. Verified by the law "each
+  still card of Reference, held above, is state that stands, or lies between two".
+
+**A free hand keeps no state from standing.** In each of the 38 states of one connection, each free
+hand comes to the waist and the torso of either dancer. Where it misses a place higher up, the
+report names it. Verified by the law "each free hand comes to
+waist and torso of either dancer, in each state of one connection".
+
+**The laws judge the map by measures of their own.** Off the points of a pose, they read the height
+of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
+law holds the report to the map, to the last word.
+
+Fourteen breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one.
+One counted a turn the other way. One let the hands of a state above come down Face-to-face, and one
+kept them up on each turn into a swan. One kept the easiest poses alone. One let the lift refuse
+nothing, and one let it jump. The others looked at no height, no arm, no arrival, no stance, no
+stop, no room, no pose off the half turn and no crossing.
+
+**What the map does not say:**
+
+- **Whether a high lock stands.** A high lock folds the arm at the elbow, with the hand on top of
+  the own shoulder (rule 41). It goes round nothing, so no count finds it, and the map tries none.
+- **That a half turn is easy on its way.** Of the 129 danced whole, 80 press some joint to within
+  8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
+  easiest one. Measured 2026-12-26 by a probe outside the tree.
+- **How a couple changes height.** Each state is reached at its own heights. A probe outside the
+  tree raised one hand on 2026-12-25, while one dancer had the partner behind. No lock came up over
+  the heads, and some wraps did. That agrees with rules 8 and 37, and no law holds it yet.
+- **How a free hand comes to its place**, or that a turn leaves it there.
+- **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
+
+Rejected: threads for the map. It takes about a minute on one core, and the engine of `simulation/`
+has a routine for every core at once. That module brings the whole engine with it, and a copy in
+`couple/` would have to be named in it. A change to any file of `simulation/` asks for all its kept
+answers again, 24 min of work. Cost: `tests/test_states.nim` adds about 80 s to each check.
 
 ## Limits of the couple model
 
@@ -3984,6 +4248,10 @@ The section Reading a dance off video gives the order of work that these rules s
 
 ### Rules that reading alone holds
 
+- **Look at each picture of a film yourself, before the Architect sees the page.** Lay the read
+  couple beside the bare picture, one moment each quarter second, and list each mismatch. Then find
+  the cause of each kind, cure it, and look at each picture again. Never ask the Architect to check
+  pictures. A figure over a whole film hides a body that stands 7 cm too high all the time.
 - **Where a played dance blocks at a contact, read those frames again before you change the
   engine.** In the stretch of `social`, three of four such places were misread. One was a fault of
   the engine, which `score.drawn` avoids.
@@ -4080,6 +4348,443 @@ judgement of how hard that is, and nobody has measured it.
 The page "Salsa side by side" holds the same list for a program, as `learn/automation_gaps.json`.
 Its file `learn/issues.json` holds each fault of the first video. Each record gives the cause, the
 cure, the tool that finds the fault, and whether code, a gate or a reader stops it.
+
+## Streams of a recording
+
+**Each source of a dance takes one of two forms, live or recorded** (`capture/`). A source that
+speaks at moments is a stream: a camera, a sensor, or a pose that a model gave. A source that lasts
+is a set of spans: joined hands, a foot on the floor, the name of a move. The Architect asked for
+one clear and fast structure (#1904). A model must give back any source from any others, down to one
+camera that moves.
+
+**A stream holds samples in order of time** (`capture/streams.nim`). A sample is a moment, and a
+value with its trust for each part. A part is what the source can speak of alone, as one wrist in
+one picture.
+
+- **Trust belongs to a part, and not to a sample.** A camera loses one wrist and still sees the
+  other. Trust is one over the square of the spread, so a part that nobody saw has none. It then
+  adds nothing where readings are weighed together. Verified by the law "part that nobody saw is
+  lost alone, and short loss of it is read across".
+- **A live source is a recording whose end still moves.** New samples go on the end alone, and
+  nothing before them changes. So a reader asks both alike. Verified by the law "live source reads
+  as its recording does, at each moment that both have settled".
+- **A gap is no sample.** A reader gets nothing across a gap that is longer than the stream allows,
+  so nobody takes a filler for a reading. Verified by the law "gap gives no reading, and neither
+  does moment outside samples".
+- **A hidden part reads as if no source ever saw it, and no sample changes.** So a model learns to
+  give a part back, and the source itself judges it. Verified by the law "hidden part reads as if it
+  was never seen, and no sample changes".
+- **A prediction is a stream of the same parts as its source.** `compared` gives its miss by part,
+  and the excess over the spread of the source. An excess of zero says that the prediction is as
+  good as the source can tell. Verified by the law "prediction is judged by part, and perfect one of
+  noisy source has no excess".
+- **A part that the prediction never read has no miss at all.** A miss of zero there would look like
+  a perfect one. Verified by the law "prediction that read nothing has no miss, rather than one of
+  nought".
+- **A number that is no number stops at the door** (`Adding.Wrong`). So does a trust below zero, a
+  chance outside zero to one, and a moment further than 73 years from the start of its clock. The
+  stream or the spans stay as they were, and the next good sample goes on. Verified by the law
+  "sample that holds no number is refused whole, and next good one goes on".
+
+**A curve through four samples reads between them.** The marks of one dance of CoMPAS3D gave the
+test, with every second frame left out. A straight line missed the frames left out by 6.1 mm, and
+the curve by 3.0 mm. Measured 2026-12-26 by a probe outside the tree. A frame of film does not
+blend, so a stream can also let each sample stand until the next one.
+
+**A span keeps the moment when it was last seen** (`capture/spans.nim`). So a reader tells a hold
+that goes on from a source that fell silent. Over 69 dances of CoMPAS3D, the couples changed their
+hold 31 times a minute, and a hold lasted 2.1 s at the median. A stream at 30 frames a second would
+say the same thing some 60 times. Each thing that can last has a lane of its own. Verified by the
+suite `Internal: Spans`.
+
+**Two marks set the clock of a device** (`capture/clocks.nim`). Each device counts time by its own
+crystal, which runs a little fast or slow. A mark is a moment that the device and the session both
+saw, as a clap. Two of them give the start and the rate, and more of them share out what each one
+missed. One mark gives the start alone, and the rate is then that of the session.
+
+**Marks can contradict each other, and then they give no clock.** A crystal stays within a
+thousandth of the right rate. So a rate past that is taken as the miss of the marks. A start alone
+may then miss a mark by 50 ms, which is one and a half frames of a film. Past that, the source has
+no clock and does not open. Two claps close together pin no rate either, and they give the start
+alone.
+
+The rate that a file names is no clock. The files of CoMPAS3D say 30 frames a second, and their
+sound shows 29.97. That is 151 ms after one dance of 2.5 minutes, measured 2026-12-26.
+
+A sample keeps the time of its device, and the stream holds the clock. So a better clock after the
+dance costs one field, and rewrites no sample. The two times are two types, and the compiler refuses
+one for the other. Verified by the law "finer clock moves every sample at once, and rewrites none"
+and the suite `Internal: Clocks`.
+
+A stream takes its storage once, when it opens (Article IV.6). For a sensor, one sample is added in
+7 ns and read in 360 ns. For a couple of 52 points, that is 150 ns and 4.7 µs. Measured 2026-12-26
+on the machine of a delegate, beside other work, by a probe outside the tree.
+
+- Rejected: one trust for a whole sample. A camera that loses one wrist would then lose both
+  dancers.
+- Rejected: joined hands as a stream. It says the same thing at each frame, and has no end.
+- Rejected: a stream in the time of the session. Each better clock would then rewrite every sample.
+- Cost: the longest recording is set beforehand, and a full stream refuses the rest.
+- Cost: a reading after the last sample but one can move by its bend, once the next sample comes.
+- Cost: a sample that comes out of order is dropped. The caller learns so, and can count it.
+- Cost: a crystal that changes its rate within one song is taken as even. Nobody has measured that.
+- Cost: a device with one mark drifts as its crystal has it, up to 24 ms in a song of four minutes.
+
+**What this does not hold yet:** a stream from a real device. No page reads a stream.
+
+## The file of a session
+
+**One file holds what every source told, live or recorded** (`capture/sessions.nim`). Two programs
+write and read it, and later a phone too. So it is Protocol Buffers, by the schema
+`capture/sessions.proto`. The film and the song stay in the files that the devices wrote.
+
+**The file is pieces, and each piece has its own length and checksum.** A piece is one `Session`,
+and all pieces together are one `Session` as well. So a live session is written as a recorded one
+is, on the end alone. A phone that dies loses its last piece, and no more.
+
+- The reader stops at the first piece that is cut, changed or wrong, and says which. It keeps every
+  piece before that. Two laws verify this, over each length of a file and each bit of one:
+  - "file that is cut gives every piece that stands whole, and says that it was cut";
+  - "no bit that changed passes as what was told".
+- A piece that says what no source can tell is refused whole. Verified by the law "piece that no
+  source can tell is refused whole, and leaves session as it was", over 33 such pieces.
+- **The writer holds each thing that it is told to the rules of the reader** (`Journal.tell`). It
+  says no at once, and puts nothing down. So one wrong number of one sensor never costs the pieces
+  after it. Verified by the law "what reader would refuse is refused as it is told, and all after it
+  still reads".
+- **A file that was cut can go on** (`toJournal`). The caller cuts it to the bytes that the reader
+  kept, and the journal then knows the sources and the end of each lane. Verified by the law "writer
+  goes on with file that was cut, and it reads as if nothing had happened".
+- A hold that goes on is told again with its later end, and takes the last chance that it was told.
+  Its word never changes. Verified by the law "hold that is told again takes its last chance, and
+  never another word".
+- The size of a piece changes nothing that is read. Verified by the law "session reads back as it
+  was told, however its pieces fall".
+
+**A source is hidden with all that was made from it.** A model learns to give back a source that is
+hidden from it (#1904). A pose that was worked out with a sensor on the wrist tells what that sensor
+read. So each source names the sources that it was made from, and `hiddenWith` finds them all.
+Verified by the law "source that is hidden takes along all that was made from it, and nothing else",
+over 200 random sessions.
+
+Neither of them opens while it is hidden, since `toStream` and `toSpans` take the hidden sources
+too. A source that a model made has to name one source at least, or the program stops. Verified by
+two laws:
+
+- "source that is hidden opens no more, and neither does what was made from it";
+- "source that model made says what it was made from".
+
+**A part goes by its name, and never by its number.** So a part that joins the enum later moves no
+other part. A part that the file lacks reads as unseen. A part that the reader does not know refuses
+the source. Verified by the law "source is given in form that it has, and in no other".
+
+Four minutes of a couple of 52 points, 30 times a second, take 6.0 MB. They were written in 65 ms,
+and read back as a stream in 48 ms with every check. One second of them, as a live session tells it,
+took 0.2 ms. Measured 2026-12-27 on the machine of a delegate, beside other work, by a probe outside
+the tree.
+
+- Rejected: one length and one checksum for the whole file. A live session would then write its
+  whole file again each second, or lose everything when it stops short.
+- Rejected: one message for each sample. The names of its fields would then take more room than its
+  numbers, and each sample would be a decode of its own.
+- Rejected: the numbers of the enum in place of its names. An enum that grows in its middle would
+  then read each older file wrongly, in silence.
+- Cost: `hiddenWith` hides a whole source, though one part of it alone may have come from the hidden
+  one. Nothing here follows a single part.
+- Cost: a source names what it was made from once, as it is declared. A model that takes in a sensor
+  later has to declare a source anew.
+- Cost: a mark does not say which other source heard its clap. So the clock of a camera that was set
+  by a sensor still tells of that sensor, once the sensor is hidden.
+- Cost: the reader holds the whole file in memory, and then the streams beside it.
+- Cost: a word that lasted, as the name of a move, stays the text of the file. Its reader has to say
+  what the words may be.
+- Cost: a checksum finds a fault, and proves no origin. Anybody can write a file that passes.
+
+## What a source must read
+
+**A pose says what each camera and each sensor must read, before anything is learned.** The aim is a
+model that gives back a source which is hidden from it (#1904). These readings are the first such
+model, and a learned one has to do better.
+
+**A camera is an object in the room** (`capture/cameras.nim`). It stands somewhere, looks some way,
+may move and may be rolled. It says where a place falls in its picture. It also names the part of
+the couple that hides a place from it. Verified by the law "place that camera sees is found again
+from picture and how far off it is". Verified by the law "part hides place just where sight line,
+walked in steps, passes through it".
+
+**A motion sensor reads pull and turn in its own axes** (`capture/motions.nim`). Pull holds the
+weight too, so a limb at rest reads it upward, and a limb that falls reads none. Three moments of
+the limb give both. Verified by the suite `Internal: Motions`, each law of it on a motion whose
+reading is known by hand.
+
+- Rejected: a sensor that reads the change of speed alone. No real one can part it from weight.
+- Cost: the lens is a pinhole, and a phone bends lines a little near the edges of its picture.
+- Cost: no drift and no noise. A real sensor has both, and no board has been measured.
+- Cost: a jolt that is shorter than the time between two moments is smoothed away.
+- Unresolved: the roll of a sensor about its limb. The couple model holds no roll of the forearm. A
+  wrist could take one from the plane of its elbow, and nothing here does that yet.
+
+## What a sensor and a film tell each other
+
+**A sensor on a limb says which way that limb points, once a film has seen it move**
+(`capture/attitudes.nim`). One camera sees where a hand falls in its picture, and not whether the
+forearm points toward it or away. A sensor on the forearm knows just that, also while a body hides
+the hand.
+
+- **The sensor follows its own turn, and leans on its pull.** The turn drifts as it adds up. The
+  mean pull of the last half second is weight, so it tells which way is up. An arm that swings there
+  and back cancels within that time. Verified by the law "sensor on swinging arm keeps up, through
+  drift and noise, for minute".
+- **A sensor that fell silent leans back the whole way**, and never past upright. Verified by the
+  law "sensor that fell silent comes back toward up, however long it was, and never past it".
+- **The film gives what the sensor cannot know.** That is which way it faces, since it has no
+  compass, and which way the strap lies on the limb. Both stay the same for some time, so many
+  moments of one film give them. Verified by the law "film tells how sensor lies on limb and which
+  way it faces, though it gets fifth wrong".
+- **The fit tries one angle, and derives the rest.** For each heading, one lay of the strap serves
+  all moments best, and a sum gives it. So a scan over the headings finds the best of all for the
+  weights of its round. The first round weighs each way alike, and each later one weighs a way less
+  where it parts from the fit before. The law above holds that with one way in five wrong. A film
+  that errs one way more often than that could still lead the first round astray, and no law tries
+  it.
+- **A limb that hangs upright all the time leaves the heading open.** The fit then gives none.
+  Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
+  saw nothing".
+
+A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
+have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film got each
+fifth way wrong, and the others 22 degrees off on average. The way of the limb came out 3.3 degrees
+off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
+
+- Rejected: a network that reads the raw pull and turn. Four sensors then brought 3 to 6 mm at the
+  wrist, where they bring some 40 mm through their ways (#1904).
+- Rejected: a sensor that leans less while its mean pull is far from weight. On the same forearms,
+  nine in ten then came out under 9.8 degrees, and one in a hundred passed 46 degrees.
+- Cost: the heading drifts by some 9 degrees a minute, so the fit runs again as the dance goes on.
+- Cost: an arm that is flung round for longer than half a second leans the sensor over. One moment
+  in a hundred was more than 38 degrees off.
+- Unresolved: a real sensor. No board has been read, and the noise is that of a data sheet, recalled
+  and not verified.
+
+## The one pose of all sources
+
+**Everything that was said of some moments gives one pose of the couple** (`capture/poses.nim`). A
+learned model gives a guess. Then cameras, sensors, the lengths of the limbs and the joined hands
+each add their terms. A source that is not there adds nothing, so one camera goes through the same
+code as two cameras and eight sensors. Verified by the law "each source that joins brings hand
+nearer to its place".
+
+- **A reading of a camera is right or wrong, and never a little of both.** A right one lies near its
+  line of sight. A wrong one is the hand of the other dancer, or a hand behind a body. So a place
+  near the line feels all of its pull, and a place far off it feels none. That holds also for a
+  reading that its reader calls certain. Verified by the law "sight that is wrong is let go, and one
+  that nobody trusts adds nothing".
+- **A sight that fits nowhere draws nothing.** That is a line that passes metres off the part, and a
+  part that lies behind the camera. Verified by the law "sight that part lies far off, or behind,
+  draws nothing and leaves each number whole". The window refuses a number that is none, a chance
+  outside zero to one, and a way that is not one long.
+- **A sensor puts the tip of its limb off the base, by the length of that limb.** That turns a
+  forearm round that the guess has backward. Verified by the law "sensor turns round forearm that
+  guess has backward along sight".
+- **Joined hands stand a palm apart, and never at one place.** The marks of two joined hands stand
+  12 cm apart. On two measured couples, the middle half of the holds had them 8 to 14 cm apart. In
+  CoMPAS3D it was 14 to 19 cm. Verified by the law "hands that are joined come to palm apart, off
+  either side, and others stay".
+- **The correction of the guess goes smoothly over time**, and the hand itself may jolt. Verified by
+  the law "what is seen at one moment moves moments beside it too, and each further one less".
+- **All windows of a dance keep one beat**, and a curve runs between the beats. A window reads ten
+  moments a second. Pictures asked at another rate each get a window that reads other frames than
+  its neighbour, and then the hands shake. The table below gives the share of hands that jolt by
+  over 15 cm from one picture to the next and back. The wrists miss by the same either way.
+- **A last window over all pictures clears what the curve cuts through.** The curve between two
+  beats knows no body. Alone, it leads a limb over 5 cm into the other body in one picture of six.
+  So a second window takes that curve as its guess, 3 cm loose, with the limbs, the solids and the
+  holds. No picture is so deep after it. It takes 0.25 s for a film of 28 s (measured
+  2026-12-27).
+- **No limb stays inside the other body.** Each limb and trunk is a line with a thickness, and two
+  that may not meet push each other out. Flesh gives 2 cm before that counts. Verified by the law
+  "limb that guess has in body comes out, and one that stands clear stays". Two lines that cross at
+  one place part too, square to both, and so do two joined hands. Verified by the law "limbs that
+  cross at one place part, and so do joined hands that guess puts at one".
+- **The answer never fits worse than the guess.** Each round takes a line for each bend and solves
+  it, and goes there only where the cost falls.
+
+| Hands that jolt, by share | Clear film | Blurred film |
+| --- | ---: | ---: |
+| Each picture with a window of its own | 4.1% | 18% |
+| All windows on one beat | 0.5% | 4.5% |
+| The pose that was set by hand | | 12% |
+
+Measured 2026-12-27 on two films of 28 s, by a probe outside the tree.
+
+A probe outside the tree gave it 180 windows of a measured couple of Harmony4D, for each row below.
+The model had never seen that couple. The pictures and their readings are real, and the sensors are
+computed off the measured motion. The figure is the mean miss of a wrist, measured 2026-12-27.
+
+| What the window holds | Model alone | Settled | Settled, with eight sensors on the arms |
+| --- | ---: | ---: | ---: |
+| One camera | 155 mm | 145 mm | 78 mm |
+| One camera, and a second reader made up | 107 mm | 100 mm | 57 mm |
+| Two cameras, 60 to 130 degrees apart | 113 mm | 94 mm | 55 mm |
+
+**Limbs that stay out of the other body cost no accuracy.** Another probe took 120 windows of each
+couple on 2026-12-27, with one camera. The table gives the share of moments with a limb deeper than
+5 cm in the other body. The wrists stay within 2 mm of each other in the first two rows. A measured
+body is no row of round limbs, so the marks themselves put one so deep at times.
+
+| Limbs deeper than 5 cm, by share | Couple that dances closer | Other couple |
+| --- | ---: | ---: |
+| Limbs that may pass | 21% | 7% |
+| Limbs that push each other out | 1% | 2% |
+| The measured bodies | 3 to 8% | 3 to 8% |
+
+**Bodies are firm.** Past the flesh, 1 cm of depth weighs as much as a limb that is 2 cm too long.
+No limb is deeper than 5 cm on any beat of the two films. At a third of that firmness, the clear
+film has one so deep in 9% of its moments, and the blurred one in 4%. No other figure differs. The
+pose that was set by hand has one so deep in 32 and 13% of the moments (measured 2026-12-27).
+
+**The pose can say which of its hands to believe.** A reading backs a hand where it is trusted and
+the settled hand lies on it. The table takes the trust, and lets it fall with the distance between
+the two. Beside it stands how often the hand was over 15 cm off the pose that was set by hand. It
+was measured 2026-12-27 over both films, and that pose is a guide too.
+
+| How far a reading backs the hand | Clear film: share of hands, and wrong | Blurred film |
+| --- | ---: | ---: |
+| 0.8 or more | 31%, 0% | 27%, 0% |
+| 0.5 to 0.8 | 26%, 2% | 22%, 2% |
+| 0.2 to 0.5 | 19%, 12% | 17%, 20% |
+| Less | 24%, 35% | 34%, 53% |
+
+So a page draws a hand that nothing backs as a guess, and never as something that was seen.
+
+One window of 21 moments takes 18 to 23 ms on the machine of a delegate, in a release build. It
+holds two cameras, four pairs of hands and 128 pairs of limbs. So a live dance can settle its last
+two seconds again for each moment, at ten moments a second.
+
+- Rejected: a step that starts with blurred sights and sharpens them. It gave the same figures
+  within 1 mm over 540 windows, at up to four times the time.
+- Rejected: solving each round to the last digit. The figures were the same within 1 mm, at four
+  times the time.
+- Cost: it finds the nearest rest from the guess on. A forearm that the guess has backward stays so,
+  where no sensor speaks against it.
+- Rejected: a pull of joined hands toward one place. The hands then stand in each other, 5 to 6 cm
+  apart. On the clear film, the readings that are trusted most then lie 37 mm off the hands. With
+  the palm between, they lie 31 mm off.
+- Rejected: a pull that reaches as far as the hands stand apart. It makes no figure better. Hands
+  that stay apart do so where the hold counts as doubtful (Holds that last).
+- Rejected: less trust for a reading whose hand the pose itself has hidden. A reading that is
+  trusted at 93% or more is right in 75 to 87% of the cases behind a body. In sight, it is right in
+  96 to 99%. But the lower trust moved the wrists by less than 1 mm.
+- Rejected: a mean over all windows that hold a moment. Windows of one beat agree within that
+  already, and no figure moved.
+- Rejected: a second start, where the reader and the network name one place and the model stands far
+  off it. Of 22 hands that were wrong so in both films, 21 stayed wrong.
+- Cost: a part that the guess leaves out is not settled.
+- Cost: a sight that lies a metre or more off its part draws nothing, even where it is right. So a
+  guess has to stand within some half metre of the truth.
+- Cost: the spreads are set by hand, on another couple than the one of the table.
+- Unresolved: no joint has an end here, so an elbow can bend back. The couple model holds the ends
+  of the joints. But it moves the joined hands of captured dances by 17 to 25 cm (Limits of the
+  couple model). So no reading goes through it whole, and what that would cost is unmeasured.
+
+## A body on its sights
+
+**A body that a network reads off a picture first has to go where the camera saw it**
+(`capture/lays.nim`). Three errors can take a body off the picture. No figure of the settled pose
+shows them, and the pictures do, one by one.
+
+- **The network takes a lens of its own.** On the blurred film it takes one of 490 px, and the
+  camera has 544. Laid into the room as it stands, its body falls a median 19 px off the place that
+  the network itself names. Its head and feet stand 7 to 10 cm too far out. So the body goes farther
+  off, by how the two lenses differ, and then falls 2 px off. Verified by the law "body read through
+  other lens covers its own place in picture again, once relaid".
+- **The camera can stand too low**, since its height is guessed off the floor and the dancers. The
+  model knows how high feet stand, so it lifts both bodies off their sights. The guess is 5 cm too
+  low on the clear film, and 7 cm on the blurred one. With that height, the neck of the read pose
+  lies 5 to 7 cm off its reading, and with the right one under 2.5 cm. On the measured couples, the
+  height is right within 3 cm. The law "body that was moved whole goes back onto its sights,
+  whatever wrong ones say" holds the step that finds it.
+- **The network doubts itself, and that has to be heard.** For 0.2 s of the blurred film it takes a
+  bystander for the follow, and its own trust says so. Moments of low trust, or where a body jumps,
+  take the line between their neighbours. They are 4% of the blurred film, and 2% of the clear one.
+
+- Rejected: letting the settling move a dancer whole, along the sight. The bodies of the measured
+  couples then left their places. Their wrists got 5 to 6 mm worse.
+- Rejected: the place that most readers name, trusted by how many do. Where all seven agree, a hand
+  is wrong in 2 to 3% of the cases, and where four or fewer agree, in 64 to 80%. But the readers are
+  of one family and err together on the same hard hands. The wrists got 2 and 7 mm worse.
+- Unresolved: the limbs of the follow are still told some 4% too long for the blurred film.
+
+## Holds that last
+
+**The hands that stay joined come from the whole dance, and never from one moment**
+(`capture/holds.nim`). The model says at each moment how likely each pair of hands is joined. A hold
+lasts some two seconds, and the chance of one moment does not know that. So the likeliest run of
+holds is taken, and a change has to pay for itself. Verified by the law "run is best of all runs,
+each of them weighed", against each of the 16,807 runs of five moments.
+
+- **What is common is taken out of the chance.** The model gives its chance off what it saw and off
+  how often it met the pair when it learned. Where a body hides both hands, it says only that the
+  pair is rare. Taken as it stands, that counts against the pair at each hidden moment. Without it,
+  a hidden pair says nothing, and the hold goes on. Verified by the law "hands that nobody sees stay
+  as they were seen last".
+- **The caller says how common each pair was where its model learned.** Verified by the law "chance
+  that model gives before it looks tells nothing, whatever dances it learned from".
+- **The settled pose can refute a hold.** Hands that stay over 0.3 m apart, though the pose was told
+  that they are joined, lower the chance of that pair. Then the run is found again. On two measured
+  couples, all 425 holds that the model read right settle under 0.2 m. On the clear film this takes
+  away a false hold of 1.2 s. Verified by the law "hold whose hands settled pose leaves apart
+  is let go, and any other stays".
+- **A hold that was decided counts as decided.** At a chance of 0.97, 6.6% of the joined hands of
+  the clear film stayed over 0.2 m apart. At 0.999, it was 0.7%.
+- **No hand holds two**, so seven holds are all there are.
+- **A hold stays by a chance that falls off with time**, so moments may lie however far apart.
+  Verified by the law "moments however far apart are read, and those far apart each speak for
+  themselves".
+- **One moment that errs changes no hold.** Verified by the law of that name.
+
+The table says how often the whole hold was right, all four pairs of hands with it. It was measured
+2026-12-27, at ten moments a second.
+
+| Judged on | Moment by moment | Run of holds |
+| --- | ---: | ---: |
+| Second couple of Harmony4D, one camera | 87% | 96% |
+| First couple, which the model learned from | 94% | 93% |
+| Clear film, 28 s | 65% | 84% |
+| Blurred film, 28 s | 63% | 77% |
+
+These shares were taken with a chance of staying that falls in a straight line with time. On 6,000
+made-up runs at this step, that line and the law of time differ in 0.15% of the moments. The share
+that is right differs by 0.1 points at most. So no whole figure of the table hangs on it, and the
+table was not taken again (measured 2026-12-28 by a probe outside the tree).
+
+Both films are judged by the holds that people saw. For the last seven seconds of the clear one, the
+left arm of the lead runs behind the shoulders of the follow. Its hand comes out on her far side and
+is seen there. The reader puts that wrist where the arm goes in, and the hold brings it out again.
+
+The chance on the films is the mean of two. The model gives one off its own guess of where the hands
+are. The other takes how far apart the settled pose has them. With the first alone, the blurred film
+reads 62%.
+
+- Rejected: weighing a pair down where the pose itself has a hand hidden. It gained nothing on the
+  clear film, and lost 5 points on the blurred one.
+- Rejected: the price of a hold, which is how much worse the rest of the pose fits once that pair is
+  brought together. It tells a joined pair from another in 95 and 85 of 100 cases on the two films.
+  The model tells it in 97 and 89, and the price adds nothing beside it. Hands that lie together
+  across the picture add nothing either.
+- Rejected: taking out how common the whole hold is, and not the pair. The clear film then fell
+  to 50%.
+- Cost: the films are short, with twelve changes of hold in each. One stretch of the blurred film
+  turns on a hair.
+- Unresolved: what stands wrong on the clear film. The left hands are read as joined from 5.4 to 7.6
+  s, and people saw no hold for most of that time. The right hands over the heads are not read from
+  1.9 to 3.4 s, nor from 6.6 to 7.1 s.
+- Unresolved: what stands wrong on the blurred film. No hold is read from 9.8 to 12.2 s, nor from
+  29.2 to 31.8 s, where people saw one or two. In each such stretch of both films, the reader loses
+  a hand behind a body. The next gain has to come from the pictures of the hands themselves.
+- Cost: the shares are those of 46 dances of CoMPAS3D, by six couples. Another style of dance has
+  other shares, and changes its hold more or less often.
+- Cost: a later moment can change an earlier hold, so a live dance names some of them late.
 
 ## Pages and build
 
@@ -4777,8 +5482,10 @@ runner walks every kept sweep and both drawn walks to the numbers this container
 engine. `test_said.nim` compiles to JavaScript. `test_suites.nim` imports every other suite from
 `tests/suites/`, and each of them runs at import under its own suite name. `test_suites.nim` links
 the C archive of the engine too, through `simulation/rigid.nim`, and calls nothing in it.
+
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
-slow part and `doAssert` survives it.
+slow part and `doAssert` survives it. `test_couple.nim` and `test_states.nim` add it too, and link
+nothing of the engine.
 
 **`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
 two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
@@ -5719,6 +6426,15 @@ folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds 
 is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
 2026-12-25. Cost: every build of this project restores a clone of the repository first.
 
+**`protobuf_serialization` reads and writes the file of a session.** The rule of data asks for it
+(CONTRIBUTOR.md, Data), and `capture/sessions_schema.nim` alone imports it. Its commit and its six
+packages are those of `contributor/bangu/rictadni`, whose record gives the origin and the licence of
+each. Verified 2026-12-27 by a comparison of both locks. Cost: each cold build clones seven
+repositories more.
+
+- The package writes and reads an enum only where `protobuf_serialization/std/enums` is in scope of
+  the caller. So the schema module exports it.
+
 **The compiler is pinned exactly, at 2.4.4.** `requires "nim == 2.4.4"` in `dance_ontology.nimble`.
 It is the pin of `curator/overseer`, and the newest release of the 2.4 series on 2026-12-19. The
 project moves its pin to each patch release of that series, as `GUIDE.md`, Toolchain, asks.
@@ -5870,8 +6586,8 @@ the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.grip
 **Open in the workbench, and on the side of the Architect.** Each one waits on a ruling, and the
 workbench draws the current reading meanwhile.
 
-- **Whether the "upper wrap" of rule 8 is the high wrap.** It is the one reading in the ledger that
-  is not the words of a rule.
+- **Whether the upper wrap of rule 8 is the high wrap.** The drawing reads it so, and nothing
+  confirms that reading.
 - **How far round the rim `OFFSET_SLOT` sets front and back from a side.** It is a drawn convention,
   and not something the dance says.
 - **Whether an arm carried past some limit is marked at all.** Nothing on the rim counts, and the

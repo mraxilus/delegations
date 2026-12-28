@@ -445,6 +445,12 @@ async function driveSidesShown(page: Page): Promise<void> {
  */
 export async function driveActs(page: Page): Promise<void> {
   const was = await openDiagnostics(page);
+  // Open panel afresh where earlier check left it open: it forgets each act only as it shuts, and
+  //   list that came into view while page still measured has time already.
+  if (was.drawer && was.section) {
+    await closeDiagnostics(page, { drawer: false, section: true });
+    await openDiagnostics(page);
+  }
   const read = () => page.evaluate(() => [
     'load', 'edit', 'undo', 'save', 'list',
   ].map((name) => document.getElementById('diagnostic-act-' + name)?.textContent ?? ''));

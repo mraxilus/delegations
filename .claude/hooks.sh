@@ -16,20 +16,23 @@
 #   `binaries/` is ignored by git, so built koch never reaches overseer or repository.
 #   Binary keeps key beside it: object ids of koch, its flags, nimble file and source of overseer,
 #   of knoller, which overseer imports by path, of crier, which both import by path, of bouncer,
-#   which knower imports by path, and of knower, which overseer imports by path, at HEAD.
+#   which knower imports by path, and of knower and tallier, which overseer imports by path, at
+#   HEAD.
 #   Commit, merge or switch of branch that moves one builds again before hook runs, so no hook
 #   runs checker older than checkout holds.
 #   Key reads HEAD and never working tree, so edit in progress builds nothing until committed.
 #     Koch of merge in second tree is keyed on same paths (`merge.nim`), so path added to one
 #     key is added to other (Article II.9).
 #   Trap: `rev-parse` prints first path HEAD lacks back as given, then stops. Knoller comes
-#     after overseer, then crier, then bouncer, then knower, then `koch.nims`, newest last, each
-#     source before its nimble file, so older branch keeps stable key and no path that exists is
-#     dropped from it.
+#     after overseer, then crier, then bouncer, then knower, then tallier, then `koch.nims`,
+#     newest last, each source before its nimble file, so older branch keeps stable key and no
+#     path that exists is dropped from it.
 #   Build writes beside binary, then renames, so no hook runs half-written file. Directory lock
 #   lets one build run while concurrent hook runs binary it finds; lock older than ten minutes
 #   is one that killed build left.
-#   Cost: one `git rev-parse` per hook, and about five seconds of build where key moved.
+#   Cost: one `git rev-parse` per hook, and 7 to 12 seconds of build where key moved.
+#     Build with no cache takes 26 seconds, near 30 that Claude Code gives hook of prompt.
+#     So settings give that hook 600, as they give `start`, and as each other one has by default.
 #   Cost: binary built from tree with uncommitted edits keeps them under key of HEAD.
 #   Cost: checker bug committed in this checkout reaches next hook; checker work in worktree
 #     leaves hooks of main checkout as they were.
@@ -45,7 +48,8 @@ KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
   HEAD:curator/knoller/src HEAD:curator/knoller/knoller.nimble \
   HEAD:curator/crier/src HEAD:curator/crier/crier.nimble \
   HEAD:curator/bouncer/src HEAD:curator/bouncer/bouncer.nimble \
-  HEAD:curator/knower/src HEAD:curator/knower/knower.nimble HEAD:koch.nims 2>/dev/null |
+  HEAD:curator/knower/src HEAD:curator/knower/knower.nimble \
+  HEAD:curator/tallier/src HEAD:curator/tallier/tallier.nimble HEAD:koch.nims 2>/dev/null |
   tr '\n' ' ')"
 
 if [ "$1" = start ]; then

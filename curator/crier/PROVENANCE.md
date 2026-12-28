@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 5cdb5d966444c9ff |
+| Rules   | df2d8926b3952c6e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect and the rulings on #1016. It holds the
@@ -46,6 +46,15 @@ that runs alone.
 - Cost: a build of `koch`, of knoller and of the suites of `curator/overseer` reads no configuration
   here. So an unused import in crier fails the suite of crier alone, which `koch check` runs
   whenever crier changes.
+
+**`tests/probes.nim` does once what somebody waits on crier for, so `koch check-costs` holds its
+cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It renders 20 findings in each form, the end of a run, and the rows of a run that fixes them.
+  Each finding names a file of its own, as a run over a whole tree gives them. A finding with a mark
+  on two spans, or with a list of expected items, has no probe yet.
+- Cost: that file marks its routines with a module of tallier, by a relative path. So it builds
+  beside tallier alone, and `src/` still builds from its own folder.
 
 ## Renderer
 
