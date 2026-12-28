@@ -312,6 +312,7 @@ func findingsUnnamed(frame: seq[Drawn], side: string): seq[string] =
 #[ Script of States ]#
 
 const
+  MARK_ABOVE = "above "  ## Open mark of state that is compared down to height it gives.
   MARK_ALONE = "alone"  ## Open line of script that names words of one front-end alone.
   SCRIPT_ALIKE* = """
 alone | pga
@@ -1102,6 +1103,22 @@ state | tip-field-escaped
 rest | 240
 click | PGA Visualiser | 0
 rest | 60
+click | apply | 0
+rest | 60
+move | 140 202
+press | left
+lift | left
+rest | 60
+state | list-open | above 224
+key | Escape
+rest | 60
+state | list-escaped
+key | End
+rest | 60
+state | list-last
+move | 1200 120
+click | apply | 0
+rest | 60
 click | edit | 0
 rest | 60
 click | ground | 1
@@ -1422,18 +1439,26 @@ func wordsAlone*(script: string): seq[string] =
     if cells[0] == MARK_ALONE: result.add cells[1]
 
 
-func states*(script: string): seq[tuple[name: string, is_moving: bool]] =
-  ## Read each state that script names, and whether its figures move from run to run.
+func states*(script: string): seq[tuple[name: string, is_moving: bool, foot: float]] =
+  ## Read each state that script names, whether its figures move from run to run, and how far down
+  ##     it is compared: browser draws open list itself, so state `above` that stops there.
   for line in script.splitLines:
-    let cells = line.split('\t')
-    if cells[0] == "state": result.add (cells[1], cells.len > 2 and cells[2] == "moving")
+    let
+      cells = line.split('\t')
+      mark = if cells.len > 2: cells[2] else: ""
+    if cells[0] != "state": continue
+    let foot = if mark.startsWith(MARK_ABOVE): mark[MARK_ABOVE.len..^1].parseFloat else: Inf
+    result.add (cells[1], mark == "moving", foot)
 
 
 func compareState*(
-  page, window: string; is_moving: bool; alone: seq[string]
+  page, window: string; is_moving: bool; alone: seq[string]; foot = Inf
 ): seq[string] =
   ## Compare logs of one state, by place where frame is still, and row by row where figures move.
-  let (page_drawn, window_drawn) = (page.toDrawn, window.toDrawn)
+  ##   What stands under `foot` is left out.
+  let
+    page_drawn = page.toDrawn.filterIt(it.y < foot)
+    window_drawn = window.toDrawn.filterIt(it.y < foot)
   result =
     if is_moving:
       compareRows(page_drawn, window_drawn, alone) & compareSaid(page_drawn, window_drawn, alone)

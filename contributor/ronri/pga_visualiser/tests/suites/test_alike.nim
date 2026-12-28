@@ -141,7 +141,8 @@ suite "Alike":
 
   test "the script names its states, and the words that one front end alone has":
     const script = "alone\tvsync\nstate\topen\nclick\tundo\t0\nstate\tdiagnostics\tmoving\n"
-    check script.states == @[(name: "open", is_moving: false), ("diagnostics", true)]
+    check script.states ==
+      @[(name: "open", is_moving: false, foot: Inf), ("diagnostics", true, Inf)]
     check script.wordsAlone == @["vsync"]
 
 
