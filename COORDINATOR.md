@@ -384,8 +384,8 @@ command that only reads it with `Watch for merges`, since any other stops compac
 
 **Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
 of your sign-off too. One that conflicts waits until those before it merged and its delegate took
-`main`. Until then, its open act keeps its row as `Wait for`. One that stands on another waits until
-that one merged and GitHub shows it clean.
+`main`. Until then, its open act keeps its row as `Wait for`. Where one holds others, give that one
+alone (`GUIDE.md`, Related work as one merge).
 
 Each message holds these parts in order:
 

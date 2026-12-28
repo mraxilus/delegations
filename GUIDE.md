@@ -953,10 +953,12 @@ you do it, as A decision gives.
 
 **Answer a request for status from a fresh read of the open items of your role.** Sort them
 as `COORDINATOR.md`, The queue, sorts them, and give each a link and what it waits for. Order
-the ready pull requests so that each merges clean: an earlier stacked branch goes first.
-Contributor work goes before a change to the charter, since `check-drift` then fails every
-open branch until it merges that change. Then name what you still owe. `/triage all` reads every
-open item of the repository.
+the ready pull requests so that each merges clean. One that another holds takes no merge of its own
+(Related work as one merge). Contributor work goes before a change to the charter, since
+`check-drift` then fails every open branch until it merges that change. Then name what you still
+owe.
+
+`/triage all` reads every open item of the repository.
 
 **Answer a request to read the charter again with a read of each file whole.** The Architect asks
 for it so that what you hold of each rule is current and exact. So read each document of the
@@ -967,6 +969,44 @@ charter with the Read tool, from its first line to its last. Read `AGENTS.md`, t
 A diff, a search and a summary are no such read, because each one leaves out text. Nor is the text
 that `CLAUDE.md` imports, or a read earlier in the conversation, because it stands far back in your
 context. So read each file again even where it already stands there.
+
+### Related work as one merge
+
+The Architect makes each merge by hand. So the pull requests of one group, from one delegate, reach
+the Architect as one merge. A group is one subject, as the parts under one issue. Two subjects make
+two merges, and so do two delegates.
+
+1. **Keep a pull request for each part**, with a review and a run of its own.
+2. **Start each part on the branch of the part before it.** The last branch then holds each commit
+   of the others, and nothing is left to join. Where two parts began apart, merge the one branch
+   into the other.
+3. **Read what a join changed by hand:** `git show --remerge-diff <merge>`. Where it prints nothing,
+   git joined both sides alone. Where it prints more than a version or a stamp, a `reviewer` reads
+   that output, and nothing else of the joined branch.
+4. **Merge `main` into the last branch, then run `koch check` there.** A join with no conflict can
+   still break the build, and only a run of the whole finds it.
+   - A branch held a probe that called a routine of knower, and `main` dropped that routine. Git
+     joined both with no conflict, and the full check failed.
+5. **Name each part in the text of the last pull request.** The next step of each other part says
+   that the last one holds it.
+6. **Give one merge in the sign-off**, of the last pull request alone. Where a message gives two
+   merges, `koch merges` says whether one holds the other. The `stop` hook then refuses the message.
+   - After the first of several merges, the next one can conflict, as the parts merged each other
+     and `main`. One merge has no such order.
+
+What bounds a group:
+
+- **It holds what is ready at the sign-off.** Work that is not ready goes with a later group, so
+  ready work never waits for it.
+- **A pull request that is ready stays ready.** Where a new part follows, start it on that branch,
+  and never move the ready one back to draft for it. Once the new part is ready too, it takes the
+  place of the other one.
+- **A repair of a serious fault goes alone, and first.**
+- **Where one part fails, revert its commits in the last branch.** The rest goes on. After the
+  merge, one part comes out the same way, by `git revert` of its commits, newest first.
+
+GitHub marks each part as merged, closes its issues and deletes its branch, once `main` holds its
+commits.
 
 ### State markers
 
@@ -1408,8 +1448,9 @@ It comes back past a message of the Architect too, and so does each of its rows.
 
 The `stop` hook counts the items of each group against the last sign-off that it passed. For the
 table "Outside a pull request.", that sign-off is one since the last message of the Architect.
-The hook reads a merge from the subjects of `origin/main`. So fetch `main` before you drop the
-group of a merged pull request.
+The hook reads a merge from the subjects of `origin/main`. For a part that landed through another
+merge, it asks whether `origin/main` holds its head. So fetch `main` before you drop the group of a
+merged pull request.
 
 **A carried rule stands as a row beside the item that it concerns**, with its tag in the second
 cell, as `carried 5` or `carried 3 and 4`. A rule that concerns one pull request stands in its
