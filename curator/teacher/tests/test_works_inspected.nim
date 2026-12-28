@@ -105,7 +105,7 @@ func countCalls(inspection: InspectionScript, name: string): int =
 proc countTurns(): int =
   ## Count turns of map that Julia set takes in frame of program, as its own steps say.
   var
-    studio: Studio
+    studio {.global.}: Studio  # Its size would cross stack.
     turns = 0
 
   template counted(stage: Stage, steps_stage: untyped) =
@@ -113,6 +113,7 @@ proc countTurns(): int =
     let steps = steps_stage
     if stage == Stage.Compute: turns = steps
 
+  studio.reset
   studio.prepare
   studio.drawStaged(Work.Julia, SECONDS_FRAME, [], Form.Lean, false, counted)
   turns

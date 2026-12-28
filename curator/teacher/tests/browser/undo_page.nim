@@ -126,6 +126,12 @@ proc checkColours() =
   stepClock(STEP)
   let turned = $byId("picture").pixels
   expectThat turned != plain, "slider turns colours"
+  slide("0.405")  # One step of slider, least that person can turn.
+  stepClock(STEP)
+  expectThat $byId("picture").pixels != turned, "least step turns colours"
+  discard button("Undo").click()
+  stepClock(STEP)
+  expectThat $byId("picture").pixels == turned, "undo takes least step back"
   slide("0.9")
   pick("work", "Lace")  # No frame answered that turn, and it is none of lace.
   stepClock(STEP)

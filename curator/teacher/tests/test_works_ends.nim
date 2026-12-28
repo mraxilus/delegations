@@ -3,7 +3,7 @@ action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 """
 ## Run terminal programs at both ends of each setting that project takes at build (Article IX.13).
-##   Every other suite runs at sizes near lowest ones, where copy of whole sheet fits any stack.
+##   Every other suite runs at 512 cells to side or fewer, where copy of whole sheet fits stack.
 ##     So this one alone fails where range allows size that program cannot hold.
 ##   Side starts at 64 here, since terminal prints sheet in 64 columns.
 ##   Lowest side is 32, and `test_works_inspected.nim` draws each picture at it.
@@ -23,14 +23,17 @@ type End {.pure.} = enum  ## Define ends of range that each setting has.
 
 const  #  Locate programs, and give settings at both ends, and first ones past them.
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
+  SIDE_MOST = 1024
+  POINTS_MOST = 100_000
   LUT_OPTIONS_BY_END: array[End, string] = [
     "-d:teacher.modulus=2 -d:works.side=64 -d:works.points=1",
-    "-d:teacher.modulus=5 -d:works.side=1024 -d:works.points=100000",
+    &"-d:teacher.modulus=5 -d:works.side={SIDE_MOST} -d:works.points={POINTS_MOST}",
   ]
   OPTIONS_PAST = [
-    "-d:works.side=30", "-d:works.side=1026", "-d:works.points=0", "-d:works.points=100001",
-    "-d:teacher.modulus=1", "-d:teacher.modulus=7",
+    "-d:works.side=30", &"-d:works.side={SIDE_MOST + 2}", "-d:works.points=0",
+    &"-d:works.points={POINTS_MOST + 1}", "-d:teacher.modulus=1", "-d:teacher.modulus=7",
   ]
+    ## Hold first value past each end; upper ones follow ends that programs run at.
   RUNS = [
     "app/terminal.nim --fault:all --rounds:1",
     "app/poster_terminal.nim attractor /dev/null",
@@ -38,6 +41,7 @@ const  #  Locate programs, and give settings at both ends, and first ones past t
     "app/poster_terminal.nim lace /dev/null",
   ]
     ## Name program and its arguments; every fault stands in first one.
+  FAULTS = ["Copied", "Hoarded"]  ## Name first and last fault that terminal takes.
 
 
 proc codes(commands: openArray[string], folder: string): seq[int] =
@@ -66,8 +70,11 @@ suite "Ends of settings":
         commands.add &"nim r --hints:off -d:release {options} --nimcache:{folder}/{commands.len} " &
           &"{FOLDER_PROJECT}/{run}"
     for at, code in commands.codes(folder):
-      checkpoint &"`{commands[at]}` printed:\n" & readFile(folder / &"{at}.txt")
+      let printed = readFile(folder / &"{at}.txt")
+      checkpoint &"`{commands[at]}` printed:\n" & printed
       check code == 0
+      if "poster" in commands[at]: continue
+      for fault in FAULTS: check fault in printed
 
 
   test "build refuses each setting past either end":

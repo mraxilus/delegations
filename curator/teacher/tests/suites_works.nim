@@ -1,7 +1,7 @@
 ## Verify laws of four works, and that no planted fault changes what work draws.
 ##   Reference of each law is written apart from code under test, as chain of `⊕` for lace.
-##   Sheet has 128 cells to side here, so each form runs through every round of lace.
-##     Cost: sheet of page, 512 to side, runs in drive of page alone.
+##   Most stubs take sheet of 128 cells to side, so each form runs through every round of lace.
+##     Stub `test_works_page.nim` takes sheet and points of page, in C alone.
 ##   Last tests hold that tallier names each fault, by count and never by time.
 ##     Reason: count is same on each machine, and time is not (IX.12).
 ##     Import counts while program runs, and `isGap` lists each fault that it misses.
