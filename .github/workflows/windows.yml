@@ -1,8 +1,5 @@
-# Try window that project builds for Windows on real Windows (#1969).
-#   Trial, driven by push to its own branch: it says whether runner gives program desktop to open
-#     window on, and whether software driver of Mesa loads from folder of program.
-#   Runner has no graphics card, and Windows alone gives calls of OpenGL 1.1.
-#   Mesa comes from MSYS2, which runner holds and whose packages are signed.
+# Try jobs `build-windows` and `drive-windows` of `check.yml` before project carries their verbs.
+#   Trial, driven by push to its own branch; it writes `runs.txt` that project will write.
 
 name: windows
 
@@ -30,63 +27,48 @@ jobs:
       - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-      - run: |
-          sudo apt-get update -qq
-          { nim r koch list-packages "$PROJECT"
-            echo g++-mingw-w64-x86-64-posix
-            echo libz-mingw-w64-dev
-          } | xargs sudo apt-get install -y --no-install-recommends
-      - run: nim r koch fetch-deps "$PROJECT"
-      - run: cd "$PROJECT" && nim r tools/build.nim windows
-      - uses: actions/upload-artifact@v5
+      - uses: ./.github/actions/install-packages
+        timeout-minutes: 10
         with:
-          name: windows
-          path: ${{ env.PROJECT }}/build/windows/pga_visualiser
+          of: ${{ env.PROJECT }} --windows
+      - run: |
+          sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix \
+            libz-mingw-w64-dev
+      - run: nim r koch fetch-deps "$PROJECT"
+      - run: |
+          cd "$PROJECT"
+          nim r tools/build.nim windows
+          for run in undo keys sky select drag search menu font-faces edit wheel escape chords \
+            bulk fields hover diagnostics load picks acts turn; do
+            echo "--hidden --drive-$run"
+          done > build/windows/runs.txt
+          {
+            echo "--hidden --drive-touch --frames:1100"
+            echo "--hidden --fill --drive-keys"
+            echo "--hidden --fill --drive-list --frames:690"
+            echo "--hidden --fill --drive-reveal --frames:700"
+            echo "--hidden --fill --drive-reveal:diagnostics --frames:700"
+            echo "PGA_FONT=/absent.ttf --hidden --drive-keys"
+          } >> build/windows/runs.txt
+          echo "NAME=$(basename "$PROJECT")" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-0
+          if-no-files-found: error
+          path: |
+            ${{ env.PROJECT }}/build/windows/runs.txt
+            ${{ env.PROJECT }}/build/windows/${{ env.NAME }}
 
   drive-windows:
     needs: build-windows
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          name: windows
-          path: window
-      - name: Say what machine holds
-        shell: pwsh
-        run: |
-          Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version
-          Get-CimInstance Win32_VideoController | Format-List Name, VideoModeDescription
-          Get-ChildItem window
-      - name: Run with driver of machine
-        shell: bash
-        run: |
-          cd window
-          code=0
-          timeout 120 ./pga_visualiser.exe --hidden --drive-undo > ../bare.txt 2>&1 || code=$?
-          echo "Exit $code."
-          head -c 3000 ../bare.txt
-      - name: Install Mesa
-        shell: bash
-        run: |
-          /c/msys64/usr/bin/pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
-          ls -la /c/msys64/ucrt64/bin/opengl32.dll /c/msys64/ucrt64/bin/libgallium_wgl.dll
-      - name: Run with Mesa beside program
-        shell: bash
-        run: |
-          export PATH="/c/msys64/ucrt64/bin:$PATH" GALLIUM_DRIVER=llvmpipe
-          cp /c/msys64/ucrt64/bin/opengl32.dll window/
-          cd window
-          failed=0
-          for run in undo keys sky select drag search menu font-faces edit wheel escape chords \
-            bulk fields hover diagnostics load picks acts turn; do
-            code=0
-            start=$SECONDS
-            timeout 180 ./pga_visualiser.exe --hidden "--drive-$run" > "../$run.txt" 2>&1 ||
-              code=$?
-            echo "== --drive-$run: exit $code, $((SECONDS - start)) s"
-            if [ "$code" -ne 0 ]; then failed=$((failed + 1)); tail -c 1500 "../$run.txt"; fi
-          done
-          head -c 1500 ../undo.txt
-          echo "$failed runs failed."
-          exit "$failed"
+          name: windows-0
+          path: handed
+      - uses: ./.github/actions/drive-windows
+        with:
+          folder: handed
