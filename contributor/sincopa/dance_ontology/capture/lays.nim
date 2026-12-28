@@ -17,7 +17,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[math, options, strformat]
 
 import ./[cameras, poses]
 import ../simulation/vector
@@ -36,6 +36,7 @@ func relaid*[P: enum](
   ##   Middle then falls just where it did, and each other part near there.
   ##     Cost: near body looks other through other lens, and moving it whole does not follow that.
   ##   With `focal`, caller says it in heights of picture, as `Camera.focal` is.
+  doAssert focal > 0.0, &"Lens must have length; got `{focal}`."
   let
     far = dot(row[middle] - camera.at, camera.ahead)
     off = camera.ahead * (far * (camera.focal / focal - 1.0))

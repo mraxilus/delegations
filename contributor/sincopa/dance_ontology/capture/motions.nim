@@ -12,7 +12,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[math, options, strformat]
 
 import ../simulation/vector
 
@@ -57,6 +57,7 @@ func along(v: Vector, limb: Limb): Vector =
 
 func read*(before, now, after: Limb; step: float): array[Instrument, Vector] =
   ## Say what sensor reads now along its own axes, off limb so many seconds before and after.
+  doAssert step > 0.0, &"Moments must lie apart; got `{step}` s."
   let
     pull = (before.at + after.at - now.at * 2.0) * (1.0 / (step * step)) + (0.0, 0.0, WEIGHT)
     turn = turned(before, after) * (0.5 / step)

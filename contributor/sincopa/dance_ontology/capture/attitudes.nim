@@ -17,7 +17,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[math, options, strformat]
 
 import ./motions
 import ../simulation/vector
@@ -75,13 +75,15 @@ func followed*(attitude: Attitude; read: array[Instrument, Vector]; step: float)
   ## Follow sensor through so many seconds, off what it read in them.
   ##   Hot path: runs once for each sample of each sensor, and allocates nothing.
   ##     Took 0.3 µs on processor of delegate, release build, measured 2026-12-27.
+  ##   Sensor that fell silent for longer leans all way back, and never past upright.
+  doAssert step > 0.0, &"Step must take time; got `{step}` s."
   result = attitude.turnedBy(attitude.way(read[Instrument.Turn]) * step)
 
   # Lean on mean pull of last moments, which is weight where arm swings there and back.
   let pull = result.way(read[Instrument.Pull])
   result.pull = attitude.pull + (pull - attitude.pull) * min(1.0, step / REST)
   let up = result.pull.unit
-  if up.isSome: result = result.turnedBy(cross(up.get, UP) * (LEAN * step))
+  if up.isSome: result = result.turnedBy(cross(up.get, UP) * min(1.0, LEAN * step))
 
 
 

@@ -80,8 +80,10 @@ func lasting*(
   ## Find likeliest run of holds, off chance of each pair at moments so many seconds apart.
   ##   With `common`, caller says how often its model met each pair when it learned.
   ##   Linear in moments, 49 ways for each (Viterbi).
+  ##   Hold stays by chance that falls off with time, so moments may lie however far apart.
   if chances.len == 0: return
-  let (stay, change) = (ln(1.0 - CHANGES * step), CHANGES * step)
+  doAssert step > 0.0, &"Moments must lie apart; got `{step}` s."
+  let (stay, change) = (-CHANGES * step, 1.0 - exp(-CHANGES * step))
   var
     scores: array[COMMON_HOLDS.len, float]
     came = newSeq[array[COMMON_HOLDS.len, int]](chances.len)
