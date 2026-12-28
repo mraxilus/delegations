@@ -2867,8 +2867,14 @@ where nothing holds it (#1949).
   each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
-- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
-  since a finding there would block each branch of the root curator.
+- **A project with no `tests/probes.nim` is a finding** (`checkProject`), since the Architect asked
+  that a check holds each project to its speed (#1949). `curator/wayfarer` stands on a list of its
+  own, since it is a text and nobody runs its example. Rejected: a finding for each project whose
+  waits a check cannot see, since only its delegate knows what somebody waits for.
+- Cost: the finding asks for a file. A file with no probe fails `check-costs`, since Guard refuses a
+  program with no mark. A file that leaves a wait out passes. Verified by `suites/test_layout.nim`.
+- Rejected: a line on that file in the steps for a new project of `CONTRIBUTOR.md`. It moves the
+  stamp of each project, and the finding says as much at the first `koch check`.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
   more output than a pipe holds. Another one counts many projects side by side, four times over, and
