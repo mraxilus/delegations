@@ -5673,6 +5673,29 @@ proc runSuite() {.async.} =
           query & "`; got `" & shown("#notice") & "` with `" & $($clipboardHeld()).len &
           "` characters held"
   clipboardFaked()
+
+  # le nu jarco ro glico valsi cu xruti le pu tcini be vo'a to `V.14` toi
+  #   .i le prenu poi cenba le nu jarco cu jitro le jalge
+  let glosses = DOCUMENT.getElementById("show-english")
+  proc onlyNewPressed() =
+    ## cuxna le nu jarco le glico valsi be lo cnino valsi po'o
+    expectThat pressed("#palette-open"), "button opens palette for glosses of new words"
+    input.searched("not opened")
+    input.keyed("Enter", "Enter", false, false)
+  template isGlossed(): bool = glosses.checked.to(bool)
+  let was_glossed_first = isGlossed()
+  for was_glossed in [true, false]:
+    if isGlossed() != was_glossed: discard glosses.click()
+    onlyNewPressed()
+    expectThat isGlossed(), "option for new words shows glosses"
+    onlyNewPressed()
+    expectThat isGlossed() == was_glossed, "option for new words gives glosses back as they " &
+        "were; got `" & $isGlossed() & "` for `" & $was_glossed & "`"
+  onlyNewPressed()
+  for _ in 0..<2: discard glosses.click()
+  onlyNewPressed()
+  expectThat isGlossed(), "option for new words leaves glosses that person turned on"
+  if isGlossed() != was_glossed_first: discard glosses.click()
   expectThat pressed("#palette-open"), "button opens palette to close"
   input.keyed("Escape", "Escape", false, false)
   expectThat back.hidden.to(bool) and focusedAction() == "#editor", "Escape closes palette"
@@ -7830,6 +7853,9 @@ proc runSuite() {.async.} =
   expectThat works.contains(cstring("Profiling")), "panel counts its own work as profiling"
   expectThat (1..<longest.len).allIt(longest[it-1] >= longest[it]),
       "rows run by longest task; got `" & $longest & "`"
+  # le traji masno cu lidne le cnano to `VII.13` toi
+  expectThat queryAll(".frames-split .frames-row").mapIt($it.id.to(cstring)) ==
+      @["frames-slowest", "frames-over", "frames-every"], "panel shows slowest frame first"
   for row in ["every", "slowest"]:
     expectThat partsGrown(cstring("#frames-" & row)) > 0.0,
         "bar of " & row & " splits its time by work"
