@@ -237,8 +237,12 @@ var  #  Keep what page asked of stub, for checks after it answers.
   FRAMES_ALLOWED = 0  ## Count frames stub waits before it gives `sample`, as person allows ask.
   TEXT_COPIED = ""  ## Hold text page gave clipboard.
 
+type Costs = tuple[reads, parses, writes: int]
+  ## Define how often act reads text of index in storage, parses it as index, and writes it.
+
 var  #  Keep state one test leaves next, in mode `server`.
   INDEX_EXPECTED: Index  ## Hold index `run` gives after same acts as page ran.
+  TALLIES_INDEX: array[3, JsObject]  ## Hold tally of each field of `Costs`, once suite counts.
   COUNT_REPORTED = 0  ## Count failures of tests reported so far, so each test names its own.
 
 proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
@@ -357,7 +361,9 @@ proc checkProblems(problems: openArray[(string, string)]) =
       let next = byId(FIELDS_FRONT[k + 1]).getBoundingClientRect()
       expectThat box_line.bottom.to(float) <= next.top.to(float),
         "line of `" & id & "` stands over field after it"
-    expectThat line.attribute("role") == "alert", "screen reader speaks line of `" & id & "`"
+    expectThat line.attribute("role") == "alert" and
+        field.attribute("aria-errormessage") == $line.id.to(cstring),
+      "screen reader speaks line of `" & id & "`, now and as person comes back to field"
     expectThat line.ink == byId("entry-problem").ink and
         $style.borderBottomColor.to(cstring) == line.ink,
       "line of `" & id & "` and line that underlines it have colour of each problem"
@@ -890,6 +896,8 @@ proc checkTagging() =
   let refused = run(@["tag", NAME_TAGGED] & @WORDS_REFUSED, INDEX_EXPECTED)
   expectThat refused.code == 1 and not refused.is_changed, "`tag` refuses words whole"
   checkProblems([("entry", refused.report.unmarked)])  # report of `tag`
+  byId("entry").press("Enter")
+  checkProblems([("entry", refused.report.unmarked)])  # said once, however often person tries
   expectThat WORDS_REFUSED[1] in texts("#entry-problem code"), "word refused shows as code"
   checkNotice(none(Message))
   expectThat $byId("entry").value.to(cstring) == WORDS_REFUSED.join(" "), "field keeps words"
@@ -908,6 +916,14 @@ proc checkTagging() =
   checkProblems([])
   checkTags(NAME_TAGGED)
   ended "Words where one is no tag tag nothing, and page says why as `tag` does, till they change"
+
+  # Type `-`, which stands for input on command line alone: here it is word that is no tag.
+  tagTyped("-")
+  checkProblems([("entry", run(["tag", NAME_TAGGED, "-"], INDEX_EXPECTED).report.unmarked)])
+  expectThat byId("card").querySelector(cstring(".meaning")).text ==
+      byId("entry-problem").text.strip, "line and card give one reason"
+  checkTags(NAME_TAGGED)
+  ended "Word `-` is refused as each other word, since page has no input to read"
 
   # Paste word far past length of any tag, as browser pastes it: each field takes its start alone.
   for id in ["entry", "query"]:
@@ -949,24 +965,39 @@ proc checkTagging() =
   checkProblems([])
   ended "Thing of no name takes no tag, and page asks for its name till it has one"
 
-  # Fail in each field at once, last one by act far under its field: each line stands under its own.
-  tagTyped(WORDS_REFUSED[1])
-  let problem_entry = ("entry",
-    run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)
-  typeInto("name", "")
+  # Fail in each field while page is scrolled past it: line stands under its own field, in view.
+  #   Text comes last here, though its field is lowest, since worked example fills it.
+  let
+    problem_entry = ("entry",
+      run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)
+    text = $byId("text").value.to(cstring)
+  typeInto("entry", WORDS_REFUSED[1])
   DOCUMENT.body.style.minHeight = cstring("300vh")
-  discard WINDOW.scrollTo(0, byId("tiles").offsetTop)
-  discard tile(TAG_STORED).click()
-  closeCardSuite()  # sheet of small window stands over front
-  checkProblems([problem_name, problem_entry])
-  let line = byId("name-problem").getBoundingClientRect()
-  expectThat byId("name-problem").contains(DOCUMENT.elementFromPoint(line.left.to(float) + 1,
-      line.top.to(float) + 1)).to(bool), "line comes into view, since act stands far under it"
-  look("with two fields wrong")
+  for (id, problems) in [("entry", @[problem_entry]), ("name", @[problem_name, problem_entry]),
+      ("text", @[problem_name, problem_entry,
+      ("text", Message.ProblemText.words(LANGUAGE_PAGE))])]:
+    if id == "name": typeInto("name", "")
+    if id == "text": typeInto("text", "")
+    discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
+    expectThat byId(id).getBoundingClientRect().bottom.to(float) < 0, "law covers `" & id &
+        "` out of view"
+    case id
+    of "entry": byId("entry").press("Enter")
+    of "name": discard tile(TAG_STORED).click()
+    else: DOCUMENT.body.press("Enter", Held.Control)
+    if isShown("card"): closeCardSuite()  # sheet of small window stands over front
+    checkProblems(problems)
+    let
+      line = byId(id & "-problem")
+      box = line.getBoundingClientRect()
+    expectThat line.contains(DOCUMENT.elementFromPoint(box.left.to(float) + 1,
+        box.top.to(float) + 1)).to(bool), "line of `" & id & "` comes into view"
+  look("with three fields wrong")
   DOCUMENT.body.style.minHeight = cstring("")
   discard WINDOW.scrollTo(0, 0)
   typeInto("name", NAME_TAGGED)
   typeInto("entry", "")
+  typeInto("text", text)
   checkProblems([])
   ended "Each field says what is wrong with it under itself, and act that fails brings it to view"
 
@@ -1431,40 +1462,68 @@ proc checkOtherPage() {.async.} =
   ended "Text page cannot read stays, though it came to storage between two acts"
 
 
-proc checkCosts() =
-  ## Count what each act asks of index that storage keeps, since its size sets cost of page.
-  ##   Read before each write takes most of time of one tag (`PROVENANCE.md`, Profile of tag page).
-  ##   Counts are same on each machine, so each has no band (VII.12).
+proc costsIndex(): Costs =
+  ## Read how often page read text of index in storage, parsed text as index, and wrote it.
+  ##   First call starts tallies, so page counts nothing before this suite asks.
+  if TALLIES_INDEX[0].isNil:
+    TALLIES_INDEX = [tallyCalls(WINDOW.Storage.prototype, "getItem"),
+        tallyCalls(WINDOW, "readIndex"), tallyCalls(WINDOW.Storage.prototype, "setItem")]
+    for tally in TALLIES_INDEX: expectThat tally.found.to(int) == 1, "law covers each routine"
+  (TALLIES_INDEX[0].calls.to(int), TALLIES_INDEX[1].calls.to(int), TALLIES_INDEX[2].calls.to(int))
+
+
+template costs(act: string; expected: Costs; body: untyped) =
+  ## Check act reads text of index, parses it and writes it so many times.
+  let before = costsIndex()
+  body
   let
-    reads = tallyCalls(WINDOW, "readIndex")
-    writes = tallyCalls(WINDOW.Storage.prototype, "setItem")
-  expectThat reads.found.to(int) == 1 and writes.found.to(int) == 1, "law covers both routines"
+    after = costsIndex()
+    found: Costs = (after.reads - before.reads, after.parses - before.parses,
+        after.writes - before.writes)
+  expectThat found == expected, act & " costs `" & $expected & "`; got `" & $found & "`"
 
-  template costs(act: string; count_reads, count_writes: int; body: untyped) =
-    ## Check act reads and writes index so many times.
-    let (reads_before, writes_before) = (reads.calls.to(int), writes.calls.to(int))
-    body
-    let found = (reads.calls.to(int) - reads_before, writes.calls.to(int) - writes_before)
-    expectThat found == (count_reads, count_writes), act & " reads index `" & $count_reads &
-        "` times and writes it `" & $count_writes & "` times; got `" & $found & "`"
 
-  costs("tag typed", 0, 1): tagTyped(TAG_NEW)
-  costs("tag that thing holds", 0, 0): tagTyped(TAG_NEW)
-  costs("tag refused", 0, 0): tagTyped(WORDS_REFUSED[1])
+proc checkCostsTagging() =
+  ## Count what each act that tags thing asks of index that storage keeps, whose size sets its cost.
+  ##   Parse before each write takes most of time of one tag (`PROVENANCE.md`, Profile of tag page).
+  ##   Counts are same on each machine, so each has no band (VII.12).
+  ##   Test runs before first one that opens thing, since worked example goes with that.
+  const
+    quiet: Costs = (0, 0, 0)  # act that changes no index
+    kept: Costs = (1, 0, 1)  # act that does, which first looks at text there
+    heard: Costs = (1, 1, 1)  # first act after other page wrote
+  costs("tag typed", kept): tagTyped(TAG_NEW)
+  costs("tag that thing holds", quiet): tagTyped(TAG_NEW)
+  costs("tag refused", quiet): tagTyped(WORDS_REFUSED[1])
   typeInto("entry", "")
-  costs("gismu read", 0, 0): discard all("#tags .chip")[0].click()
-  costs("tag removed", 0, 1): discard all("#tags .remove")[^1].click()
-  costs("menu opened", 0, 0): DOCUMENT.body.press("/")
-  costs("query typed", 0, 0): typeInto("query", TAG_STORED)
-  costs("thing opened", 0, 0): byId("query").press("Enter")
-  typeInto("name", NAME_TAGGED)
+  costs("tag read", quiet): discard all("#tags .chip")[0].click()
+  costs("tag removed", kept): discard all("#tags .remove")[^1].click()
+  costs("suggestion kept", kept): discard tile(TAG_STORED).click()
+  costs("tag dropped by card", kept): discard all("#card .actions button")[0].click()
+  costs("tag kept by card", kept): discard all("#card .actions button")[0].click()
+  costs("each other suggestion kept", kept): discard byId("keep").click()
+  for suggestion in tiles():
+    costs("suggestion dropped", kept): discard tile(suggestion[0]).click()
 
-  # Put index of other page into storage with no event of it: next act alone reads it, once.
-  writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
-  costs("tag after other page wrote", 1, 1): tagTyped(TAG_NEW)
-  costs("tag after that", 0, 1): discard all("#tags .remove")[^1].click()
+  # Put index of other page into storage with no event of it: next act alone parses it, once.
+  writeStorage(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif & "\n"))
+  costs("tag after other page wrote", heard): tagTyped(TAG_NEW)
+  costs("tag after that", kept): discard all("#tags .remove")[^1].click()
   checkTags(NAME_TAGGED)
-  ended "Act reads index of storage only where other page wrote it, and writes it once at most"
+  ended "Act that tags parses index of storage only where other page wrote it, and writes it once"
+
+
+proc checkCostsFinding() =
+  ## Count what each act that finds or opens thing asks of index that storage keeps: nothing.
+  const quiet: Costs = (0, 0, 0)
+  costs("menu opened", quiet): DOCUMENT.body.press("/")
+  costs("query typed", quiet): typeInto("query", TAG_STORED)
+  costs("thing opened", quiet): byId("query").press("Enter")
+  costs("sample opened", quiet): discard all("#samples .chip")[0].click()
+  costs("thing named", quiet): typeInto("name", NAME_TAGGED)
+  costs("times shown", quiet): choose("Profile")
+  costs("times hidden", quiet): choose("Profile")
+  ended "Act that finds or opens thing asks nothing of index of storage"
 
 
 proc checkCommand() {.async.} =
@@ -1701,13 +1760,14 @@ proc runSuite(mode: string) {.async.} =
     checkTagging()
     checkCard()
     checkFocus()
+    checkCostsTagging()
     checkOpening()
     checkMenu()
     checkSamples()
+    checkCostsFinding()
     checkRemoval()
     checkRefusedWrite()
     await checkOtherPage()
-    checkCosts()
     await checkCommand()
     await checkProfile()
     checkPost()

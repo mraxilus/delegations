@@ -108,7 +108,7 @@ var ANSWERED = 0
 
 #[ Verbs of Tagger ]#
 
-proc answer(arguments: openArray[string], input = "", is_writing = false) =
+proc answer(arguments: openArray[string], input = none(string), is_writing = false) =
   ## Run verb as `tagger` does: read index file, answer, write file where verb changed index.
   ##   Verb that exits with failure adds nothing, so its probe fails.
   ##     So does verb that writes where its probe says that it writes not, or other way round.
@@ -129,7 +129,7 @@ proc tagThing() {.apart.} = answer(["tag", THING, GISMU], is_writing = true)
 
 proc tagSuggested() {.apart.} =
   ## Tag thing with each suggestion of `suggester`, and write index file.
-  answer(["tag", THING, "-"], TEXT_SUGGESTIONS, is_writing = true)
+  answer(["tag", THING, "-"], some(TEXT_SUGGESTIONS), is_writing = true)
 
 proc untagThing() {.apart.} = answer(["untag", THING, LUJVO], is_writing = true)
   ## Remove one tag, and write index file.
