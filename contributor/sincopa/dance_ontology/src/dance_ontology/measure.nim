@@ -77,7 +77,7 @@ const  #  Set tolerance of each compare of computed floats, from count of places
 # Validate that tolerance is within what every suite holds at.
 #   Below 6, arm folded back on itself reads twist that it has not (`test_limb`).
 #   Above 13, rounding of float alone breaks law of shoulder (`test_shoulder`, Equation 3.5.1).
-#   `test_suites` ran at each count from 5 to 16, on 2026-12-28.
+#   `test_suites` ran at each count from 3 to 16 but 4, on 2026-12-28.
 #     To go further, scale those two laws to sizes that they compare.
 static:
   doAssert TOLERANCE_PLACES in 6..13,
