@@ -98,7 +98,7 @@ suite "Internal: Settings":
   test "row of table that breaks rule is named":
     let whole = Setting.Light.described
     check whole.faults.len == 0
-    for change in 0..6:
+    for change in 0..8:
       var row = if change in 3..4: Setting.Shade.described else: whole
       case change
       of 0: row.kind = Kind.Place
@@ -107,6 +107,8 @@ suite "Internal: Settings":
       of 3: row.values.add row.values[0]
       of 4: row.values[0].name = FLIP
       of 5: row.helps[Language.Lojban] = ""
+      of 6: row.low = -60
+      of 7: row.high = 1_000_000
       else: row.first = "x"
       checkpoint $change
       check row.faults.len == 1
@@ -146,6 +148,44 @@ suite "Internal: File of settings":
     check TEXT_KEPT.changed(initLamp()) == TEXT_KEPT
 
 
+  test "change goes to last of two like nodes, since that one counts":
+    let after = "(lamp 1 (light 20) (light 30))".changed(initLamp((Setting.Light, "35")))
+    check after == "(lamp 1 (light 20) (light 35))"
+
+
+  test "value that touches its name comes apart from it":
+    let after = "(lamp 1 (timer\"off\"))".changed(initLamp((Setting.Timer, "on")))
+    check after == "(lamp 1 (timer on))"
+
+
+  test "added node stands past comment of last one, on its line":
+    for (text, expected) in [
+      ("(lamp 1\n  (light 30) #big, for my eyes#\n)",
+        "(lamp 1\n  (light 30) #big, for my eyes#\n  (glow off)\n)"),
+      ("(lamp 1\n  (light 30) #a# #b#\n  #keys#\n)",
+        "(lamp 1\n  (light 30) #a# #b#\n  (glow off)\n  #keys#\n)"),
+      ("(lamp 1 #mine#)", "(lamp 1 #mine#\n  (glow off))"),
+      ("(lamp 1 (light 30) #open", "(lamp 1 (light 30)\n  (glow off) #open"),
+    ]:
+      let after = text.changed(initLamp((Setting.Light, text.read.settings.values[Setting.Light]),
+        (Setting.Glow, "off")))
+      check after == expected
+      check after.read.settings.values[Setting.Glow] == "off"
+
+
+  test "file that lost its list gets new one, and old one counts less once it is whole again":
+    let lamp = initLamp((Setting.Glow, "off"))
+    check "".changed(lamp) == "(.nif27)\n(lamp 1\n  (glow off)\n)\n"
+    check "hello".changed(lamp) == "hello\n(lamp 1\n  (glow off)\n)\n"
+    for text in ["(lam 1\n (glow on)\n (light 30)\n)\n", "(lam 1\n (glow on)\n (light 30)\n",
+        "(lam 1\n (glow on)\n (light 30)\n)\n#open"]:
+      let after = text.changed(lamp)
+      checkpoint after
+      check after.read.settings == lamp
+      let mended = after.replace("(lam 1", "(lamp 1").read.settings
+      check mended == initLamp((Setting.Glow, "off"), (Setting.Light, "30"))
+
+
   test "change lands in file that holds random broken bytes, and no change moves no byte":
     var
       generator = initRand(1)
@@ -157,15 +197,14 @@ suite "Internal: File of settings":
         if generator.rand(1) == 0: text.delete(at..at)
         else: text.insert($generator.sample("()#\" \nx1"), at)
       var problems: seq[Problem]
-      if text.readSpans(problems).findLists("lamp").len == 0: continue
-      inc count
+      count += ord(text.readSpans(problems).findLists("lamp").len == 0)
       let
         lamp = generator.lampAny
         after = text.changed(lamp)
       checkpoint text & "\n->\n" & after
       check after.read.settings == lamp
       check text.changed(text.read.settings) == text
-    check count >= SAMPLES div 2  # Fewer would mean that most samples lost list of lamp.
+    check count >= SAMPLES div 10  # Fewer would mean that hardly any sample lost list of lamp.
 
 
   test "broken node loses itself alone":
@@ -175,6 +214,31 @@ suite "Internal: File of settings":
     check read.problems.mapIt(it.line).deduplicate.len == 4
     let open = "(lamp 1\n (light 35\n (glow off)\n (timer on)\n)".read
     check open.settings == initLamp((Setting.Glow, "off"), (Setting.Timer, "on"))
+
+    # Key that nobody closed gives back what it swallowed, and mark that is missing too.
+    for broken in ["(key \"Alt+T\" (glow flip)", "(key \"Alt+T\" (glow flip",
+        "(key \"Alt+T (glow flip))", "(key", "(label \"my (own) lamp)"]:
+      let read = ("(lamp 1\n " & broken & "\n (glow off)\n (timer on)\n)").read
+      checkpoint broken
+      check read.settings == initLamp((Setting.Glow, "off"), (Setting.Timer, "on"))
+      check read.problems.len > 0 and read.keys.len == 0
+
+
+  test "step in file is refused, so that file gives same state at each read":
+    for (node, setting) in [("(light +5)", Setting.Light), ("(light -5)", Setting.Light),
+        ("(glow flip)", Setting.Glow)]:
+      let read = ("(lamp 1 " & node & ")").read
+      checkpoint node
+      check read.settings == initLamp()
+      check read.problems.mapIt(it.words) == @[Message.StepInFile.words]
+
+
+  test "setting that file lacks has its first value, whatever stood before":
+    let
+      before = initLamp((Setting.Light, "35"), (Setting.Glow, "off"), (Setting.Shade, "cloth"))
+      read = "(lamp 1 (light 3) (glow))".readSettings("lamp", before)
+    check read.settings == initLamp((Setting.Light, "35"), (Setting.Glow, "off"))
+    check "".readSettings("lamp", before).settings == before
 
 
   test "value that person has not finished keeps last one, and its broken node stays":
@@ -199,4 +263,3 @@ suite "Internal: File of settings":
     ]:
       checkpoint text
       check text.read.problems.mapIt(it.words) == @[words]
-    check "hello".changed(initLamp((Setting.Glow, "off"))) == "hello"
