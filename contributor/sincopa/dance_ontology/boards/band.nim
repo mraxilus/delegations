@@ -1,11 +1,12 @@
 ## Read motion of limb and loudness of room, and send both over Bluetooth.
 ##
 ##   Program runs on either of two boards, strapped to limb, which `band.board` names at build.
-##     `nano` is Arduino Nano 33 BLE Sense Rev2, and `xiao` is Seeed XIAO nRF52840 Sense Plus.
+##     `nano` is Arduino Nano 33 BLE Sense, and `xiao` is Seeed XIAO nRF52840 Sense Plus.
 ##       Each has module of its name with its motion chip and its lights, and rest is one here.
 ##     `tools/build.nim boards` turns it into C++, and Arduino's own tools build that.
 ##   Three things run at once, and each waits for nothing that another does.
 ##     Chip raises its pin as it has new reading, and interrupt notes tick there and then.
+##       Chip of older Nano has no such wire, so thread asks it each millisecond.
 ##     Thread of its own fetches that reading, gathers packets and keeps them (`gathering`).
 ##     Loop hands packets to radio, and stands still for as long as radio takes none.
 ##       Cost: packets kept take 97 KB of 256 KB that board has.
@@ -133,6 +134,7 @@ const
   SLEEPY = 2'u32  ## Mark that nobody has listened for long.
   NOTHING = 0x8000_0000'u32  ## Tell by this bit that wait ended with no mark.
   MS_LATE = 20'u32  ## Wait so long for reading, four times as long as one takes.
+  MS_ASK = 1'u32  ## Ask chip that cannot tell so often: it has new reading each four.
   MS_AWAKE = 300_000'u32  ## Stay awake so long while nobody listens: five minutes.
   MICROS_SOUND = 10_000'u32
     ## Take loudness as so many microseconds older than its interrupt.
@@ -183,10 +185,13 @@ proc fetchReadings() {.cdecl.} =
     heard = 0'u32
   while true:
     var reading: Reading
-    let marks = FLAGS_CHIP.wait(READY or SLEEPY, MS_LATE)
+    let marks = FLAGS_CHIP.wait(READY or SLEEPY, if isTelling(): MS_LATE else: MS_ASK)
     if (marks and NOTHING) != 0:
-      discard reading.fetch
-      continue
+      if isTelling():
+        discard reading.fetch
+        continue
+      if not isReady(): continue
+      TICK_READY = micros()
     if (marks and SLEEPY) != 0:
       when BOARD_BAND == Board.Xiao: sleep()
     stopOthers()
@@ -261,7 +266,7 @@ proc setup() {.exportc.} =
   onLost noteLost
   callOut()
   THREAD_CHIP.start fetchReadings
-  PIN_CHIP.rise noteReady
+  if isTelling(): PIN_CHIP.rise noteReady
 
 
 proc loop() {.exportc.} =

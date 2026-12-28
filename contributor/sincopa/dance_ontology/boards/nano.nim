@@ -1,13 +1,18 @@
-## Reach motion chip and lights of Arduino Nano 33 BLE Sense Rev2.
+## Reach motion chip and lights of Arduino Nano 33 BLE Sense, of either version.
 ##
-##   Chip is `BMI270`, whose driver Arduino gives (`Arduino_BMI270_BMM150`).
+##   One program serves both, and asks as it starts which chip answers.
+##     Print on board tells them apart too: newer one says `REV2`.
+##   Newer chip is `BMI270`, whose driver Arduino gives (`Arduino_BMI270_BMM150`).
 ##     Driver sets chip to less than it can do, so `configure` stands in for its own.
+##   Older chip is `LSM9DS1`, and program talks to it by its registers (`registers_nano`).
+##     No wire tells that its reading is ready, so thread asks each millisecond.
+##       Cost: tick of reading comes up to 1.2 ms late, where pin of newer one tells it at once.
 ##   Board has no way to charge cell, and draws its power from USB or from power bank.
 ##     So nothing here lets it sleep.
 
 {.experimental: "strictFuncs".}
 
-import ./[gathering, pins]
+import ./[gathering, pins, registers, registers_nano]
 
 
 # Take driver of motion chip from Arduino.
@@ -59,12 +64,18 @@ func enable(kinds: ptr uint8; count: uint8; link: ptr Link): int8 {.
 proc sense(sensed: ptr Sensed, link: ptr Link): int8 {.importcpp: "bmi2_get_sensor_data(@)".}
 {.pop.}
 
+{.push header: "<Arduino.h>".}
+proc delay(ms: uint32) {.importcpp: "delay(#)".}
+{.pop.}
+
 let
   PIN_READY* {.importcpp: "P0_11", nodecl.}: Pin  ## Name pin that chip raises as reading is ready.
   LIGHT_RED* {.importcpp: "P0_24", nodecl.}: Pin  ## Name pin of red light, lit while pin is low.
   LIGHT_GREEN* {.importcpp: "P0_16", nodecl.}: Pin  ## Name pin of green light.
   LIGHT_BLUE* {.importcpp: "P0_6", nodecl.}: Pin  ## Name pin of blue light.
 
+
+type Version {.pure.} = enum First, Second  ## Define versions of board, by their motion chip.
 
 type Chip = object of Driver  ## Define motion chip of board, set to its full ranges.
 
@@ -76,6 +87,7 @@ proc begin(chip: var Chip): cint {.importcpp: "#.begin(BOSCH_ACCELEROMETER_ONLY)
 var
   LINK_CHIP: ptr Link  ## Hold way to chip, which its driver tells as it sets chip.
   CHIP_BOARD = initChip(WIRE_INSIDE)
+  VERSION_BOARD = Version.Second  ## Hold version that chip gave away as it started.
 
 
 proc configure(chip: ptr Chip, link: ptr Link): int8 {.virtual: "configure_sensor".} =
@@ -100,15 +112,49 @@ proc configure(chip: ptr Chip, link: ptr Link): int8 {.virtual: "configure_senso
     if failure != 0: return failure
 
 
+proc beginFirst(): bool =
+  ## Start chip of older board, and say whether it is one and took what it was told.
+  var identity: array[1, uint8]
+  if not ADDRESS_NANO.read(IDENTITY_NANO.register, identity): return false
+  if identity[0] != IDENTITY_NANO.value or not ADDRESS_NANO.set([FORGETS_NANO]): return false
+  delay 10
+  ADDRESS_NANO.set(READS_NANO)
+
+
 proc beginChip*(): bool =
-  ## Start chip, and say whether it answered.
+  ## Start chip of whichever version board is, and say whether one answered.
+  WIRE_INSIDE.begin
+  WIRE_INSIDE.setClock CLOCK_WIRE
+  if beginFirst():
+    VERSION_BOARD = Version.First
+    return true
   result = CHIP_BOARD.begin() != 0
   WIRE_INSIDE.setClock CLOCK_WIRE
 
 
+proc isTelling*(): bool = VERSION_BOARD == Version.Second
+  ## Say whether chip raises its pin as reading is ready, or has to be asked.
+
+
+proc isReady*(): bool =
+  ## Ask older chip whether it has new reading.
+  var state: array[1, uint8]
+  ADDRESS_NANO.read(STATE_NANO, state) and (state[0] and IS_NEW_NANO) != 0
+
+
+proc fetchFirst(reading: var Reading): bool =
+  ## Fetch reading of older chip, and say whether chip gave it.
+  var turn, pull: array[BYTES_AXES, uint8]
+  if not ADDRESS_NANO.read(FIRST_TURN_NANO, turn): return false
+  if not ADDRESS_NANO.read(FIRST_PULL_NANO, pull): return false
+  reading = toReading(turn, pull)
+  true
+
+
 proc fetch*(reading: var Reading): bool =
   ## Fetch reading that is ready, and say whether chip gave it.
-  ##   Hot path: runs 200 times each second, and allocates nothing.
+  ##   Hot path: runs some 200 times each second, and allocates nothing.
+  if VERSION_BOARD == Version.First: return reading.fetchFirst
   var sensed: Sensed
   if sense(addr sensed, LINK_CHIP) != 0: return false
   reading = Reading(

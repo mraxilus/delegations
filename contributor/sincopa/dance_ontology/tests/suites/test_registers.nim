@@ -1,10 +1,11 @@
 ## Hold registers and counts of small board to data sheet of its chip, `DocID030071` Rev 3.
+##   Those of older Nano are held to data sheet of its own, `DocID025715` Rev 3.
 
 {.experimental: "strictFuncs".}
 
 import std/[math, tables, unittest]
 
-import ../../boards/registers
+import ../../boards/[registers, registers_nano]
 import ../../capture/packets
 
 
@@ -71,3 +72,46 @@ suite "Internal: Registers":
     let read = bytes([100'i16, -200, 300], [1'i16, -2, 32767]).toReading
     check read.pull == [1'i16, -2, 32767]
     check read.turn == [115'i16, -229, 344]
+
+
+
+suite "Internal: Registers of older Nano":
+  test "chip reads both instruments 238 times each second over full ranges":
+    check READS_NANO.toTable == {
+      0x22'u8: 0b0_1_0_0_0_1_0_0'u8,  # Table 72-73: whole counts, next register.
+      0x20'u8: 0b100_01_0_00'u8,  # Table 66-68: 238 Hz, 16 weights.
+      0x10'u8: 0b100_11_0_11'u8,  # Table 44-47: 238 Hz, 2,000 degrees per second, widest band.
+    }.toTable
+    check READS_NANO[^1].register == 0x10  # Section 3.1: writing turn last starts both.
+    check FORGETS_NANO == (0x22'u8, 0b0000_0101'u8)  # Table 73
+    check IDENTITY_NANO == (0x0F'u8, 0b0110_1000'u8)  # Section 7.11
+    check STATE_NANO == 0x17 and IS_NEW_NANO == 0b10  # Section 7.18: new turn.
+    check FIRST_TURN_NANO == 0x18 and FIRST_PULL_NANO == 0x28  # Section 7.19, 7.32.
+
+
+  test "each count of older chip comes out as turn and pull that it means, or as end of range":
+    const none_read = default(array[BYTES_AXES, uint8])
+    for count in int16.low..int16.high:
+      let
+        both = bytes([count, 0, 0], [0'i16, 0, 0])
+        axes = [both[0], both[1], 0'u8, 0, 0, 0]
+        turn = toReading(axes, none_read)
+        pull = toReading(none_read, axes)
+        (meant, weights) = (float(count) * STEP_CHIP, float(count) * 0.732 / 1000.0)  # Table 3.
+      if abs(meant) < degToRad(1999.9):
+        check abs(turn.turn.toTurn.x - meant) <= 0.501 * LEAST_PACKET
+      if abs(weights) < 15.999:
+        check abs(float(pull.pull[0]) * 16.0 / 32768.0 - weights) <= 0.501 * 16.0 / 32768.0
+      elif abs(weights) > 16.001: check pull.pull[0] in [int16.low, int16.high]
+      check turn.pull == [0'i16, 0, 0] and pull.turn == [0'i16, 0, 0]
+      check pull.pull[1] == 0 and pull.pull[2] == 0
+
+
+  test "no axis of older chip takes that of other":
+    let
+      both = bytes([100'i16, -200, 300], [1000'i16, -2000, 3000])
+      read = toReading(
+        [both[0], both[1], both[2], both[3], both[4], both[5]],
+        [both[6], both[7], both[8], both[9], both[10], both[11]])
+    check read.turn == [115'i16, -229, 344]
+    check read.pull == [1499'i16, -2998, 4497]
