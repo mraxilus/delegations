@@ -11,7 +11,8 @@
 
 Origin: a curator project, from the brief of the Architect on repository issue 1935. It replicates
 no authority, so its suites are named by behaviour. There is no vendored source, and the module
-takes the standard library alone.
+takes the standard library alone. The page of settings also takes two projects of this repository
+(Tags out of plain descriptions).
 
 The name is that of a person who fits one coat to one person, as each project under `curator/`
 takes the name of a trade.
@@ -198,9 +199,33 @@ under style, and nobody writes its paths.
   the tree that the page keeps. Verified by `test_topics.nim`, and over 300 random programs.
 - **A new setting moves no old one**, since a place depends on the tags of its own setting alone.
 - **A topic whose settings all stand elsewhere is left out** (#1935D12).
-- **A tag is a word of the program**, and the module knows no gismu. So it takes the standard
-  library alone, and a program that reads its tags out of Lojban brings `rictadni` itself.
+- **A tag is a word of the program**, and the module knows no gismu. So a project can sort by plain
+  English words, and needs no list.
 - Topics are two tags deep at most. That suits tens of settings, and nobody tried hundreds.
+
+### Tags out of plain descriptions
+
+**The page of settings describes each setting in plain words, and its tags follow**
+(`programs/wordings.nim`). Each tag is one gismu, as the Architect asked. So "colour of the words"
+is about `valsi` and `skari`, and through them about text, language and style.
+
+- **The words and the topics stand in one text of the project** (`programs/curations.nim`), apart
+  from the file of the person. The page can change it, and an undo gives it back.
+- **A table leads 66 common words to their gismu.** Another word goes by the gismu list and then the
+  lujvo list of `rictadni`. A word that neither knows is named, and never guessed.
+- **A line finds a setting by its tags where no name fits** (`programs/findings.nim`). A value then
+  tells settings apart that a word fits alike. So "skari off" is the colours of words, since the
+  theme takes no "off".
+- **`rictadni` and `ricysoho` come as one clone of this repository**, in the feature `programs` of
+  the nimble file. So a project that imports the module takes neither. Origin:
+  `https://github.com/mraxilus/delegations`, in `contributor/bangu/`, at commit
+  `9dd01d0728a5e207d08368eacb3ed116663c007d`. Each stands under the Prosperity Public License 3.0.0.
+- Rejected: a copy of the gismu list, since the page is to show how real tags sort settings.
+  Cost: a restore clones this repository, and holds 108 MB.
+- To pin the lock again, run `atlas pin --feature:programs`. Without the feature, Atlas writes a
+  lock with no commit.
+
+### Outline
 
 **The menu is one outline with one branch open** (#1935D15, `outlines.nim`). So no setting shows
 twice, and the closed menu is as long as its widest topics. The search narrows the same outline.
@@ -215,8 +240,7 @@ holds its own beside its acts. A refusal comes in both languages at once, so the
   a language that it leaves out. Rejected: a `case` in each routine, which says the same with more
   lines.
 - **The Lojban is the choice of a model, and no skilled reader has checked it.** The grammar of
-  `ricysoho` read each whole text by hand on 2026-12-28. That shows form, and not sense. A test does
-  so once this project imports `ricysoho`, with the settings.
+  `ricysoho` reads each whole text, which shows form, and not sense. Verified by `test_lojban.nim`.
 - **Each name that a page shows also works as input**, in both languages. Verified by
   `test_lines.nim`.
 
@@ -225,6 +249,9 @@ holds its own beside its acts. A refusal comes in both languages at once, so the
 `programs/` holds the programs that test the module, each beside the page that follows.
 `programs/desks.nim` is a desk with a clock, a picture, a cup, notes and lines. It exists because
 settings use three of the six kinds alone, as the Architect ruled that places come first (#1935D5).
+
+`programs/editors.nim` is an editor with 13 settings, of which four wait for somebody to place them.
+Its state holds the values and the text of the project, and forwards six routines to the settings.
 
 `tests/suites/lamps.nim` is a lamp with five settings and no places. It holds that a program of
 settings needs a table, and no routine of its own.

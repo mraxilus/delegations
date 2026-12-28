@@ -58,8 +58,8 @@ From this folder, `nim r tools/build.nim page` builds the pages into `build/page
 
 ## Status
 
-The core, the reader of typed and spoken lines, the settings with their topics, and the page of the
-desk are here. The page of the settings follows in the next pull request. Two pages are up:
+The module, the page of the desk, and the editor with its settings and tags are here. The page of
+the editor follows in the next pull request. Two pages are up:
 
 - [Desk proof](https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1)
 - [Editor settings proof](https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9), still from its first
