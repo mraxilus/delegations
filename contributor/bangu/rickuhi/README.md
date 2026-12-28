@@ -316,7 +316,10 @@ for fault in text.faults(text.readTextMarked.toNif):
 - The caller names each model, since the names change with each release of the service. The first
   one answers. Each other one takes over where the one before it refuses, as `PROVENANCE.md`
   explains.
-- The build option `-d:rickuhi.effort=low` gives faster answers, and fewer of them are right.
+- The build option `-d:rickuhi.effort=low` gives faster answers, and fewer of them are right. The
+  build takes `low`, `medium`, `high` and `xhigh`. It refuses `max`, where one question of six got
+  no answer.
+- A request waits 450 s at most. A machine without a network says so after 10 s.
 
 ## Slips that still read
 
