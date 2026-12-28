@@ -694,6 +694,8 @@ These differences stay:
 - a browser parts Chinese, Japanese and Thai by a dictionary, and parts letters of two scripts. The
   window takes a run of any letters for one word;
 - a browser keeps the steps of a field while its section is shut, and the window forgets them;
+- text longer than its field can stand one pixel to the side at its end. That is 10 of 70 lengths,
+  at five scales of the screen. Rejected: a limit of 0.49 pixel, which failed 12 of them;
 - a press with shift held in a second field marks in the first one on the page, up to its end. In
   the window it goes to the start of the second field;
 - a press inside marked text leaves the marks on the page until the button lifts. A drag from there
