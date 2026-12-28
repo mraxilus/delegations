@@ -112,7 +112,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
   const programs = [], draw = requestAnimationFrame, stamp = console.timeStamp.bind(console);
   const hand = globalThis.""" & NAME_INPUT & """;
-  let garbage = null, waits = 0, held = "none", touched = Real.now() / 1000, is_moved = false;
+  let garbage = null, waits = 0, held = "none", touched = Real.now() / 1000;
   const sent = new Map();
   const requireInside = (places) => {
     for (const { x, y } of places) {
@@ -160,8 +160,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     tallierSent(which) { sent.get(which)(); sent.delete(which); },
     tallierTouch(type, touchPoints) {
       if (type === "touchStart") requireInside(touchPoints);
-      touched += type === "touchStart" || (type === "touchEnd" && is_moved) ? 1 : 0.016;
-      is_moved = type === "touchMove";
+      touched += 1;
       return tallierSend("Input.dispatchTouchEvent", { type, touchPoints, timestamp: touched });
     },
     tallierMouse(type, x, y, given) {
@@ -253,8 +252,8 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##   Page asks guard for input, which sends it as person does, and tells page once it was taken.
     ##     Wait then takes in next picture, since browser derives events of its own from input.
     ##     Routine that asks was taken first, so page can put none of its own in that place.
-    ##     Touch bears time of its own, since browser joins taps and rolls page on by that.
-    ##       Second lies before each press and after last move, and one frame between all others.
+    ##     Each event of touch bears time that is one second past that of last one.
+    ##       So browser joins no two taps, rolls no page on, and guesses no place between two moves.
     ##     Rejected: event that script makes, since browser lets none of them capture its pointer.
     ##   `garbage` points at object that nobody holds, so guard sees collection by its loss.
   SCRIPT_BROWSER = """
