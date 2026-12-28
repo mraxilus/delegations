@@ -170,7 +170,7 @@ suite "Internal: Build of tag page":
     check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
 
 
-  test "path of page stands above its heading, as `koch name-pages` prints it":
+  test "path of page stands above its heading, as `koch name-pages` prints it, marked as names":
     let
       shell = readFile(PATH_SHELL).splitWhitespace.join(" ")  # Shell breaks long line.
       path = "<nav translate=\"no\">" &  # Names stand in no table of words.
