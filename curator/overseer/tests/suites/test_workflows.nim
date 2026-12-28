@@ -444,8 +444,11 @@ jobs:
   second:
     timeout-minutes: 45  # Slowest run took 15 min.
     runs-on: x
+
+env:
+  other: x
 """
-    ## Hold workflow of two jobs, each with limit of its own.
+    ## Hold workflow of two jobs, each with limit of its own, and one key after them.
 
 
   func unlimited(workflow: string): seq[tuple[line: int, echoed: string]] =
@@ -475,6 +478,18 @@ jobs:
     for bad in ["0", "360", "1000", "99999999999999999999", "-5", "1.5", "${{ inputs.limit }}", ""]:
       check unlimited(text_jobs.replace(" 10\n", " " & bad & "\n")) ==
         @[(5, "`" & bad & "` for `first`.")]
+    let twice = text_jobs.replace(" 10\n", " 10\n    timeout-minutes: 20\n")
+    check unlimited(twice) == @[(5, "`10, 20` for `first`.")]  # GitHub refuses key named twice.
+
+
+  test "workflow whose jobs this reader cannot read is finding, and never silence":
+    # Domain: each form of key `jobs` that YAML takes beside one that tree uses.
+    for text in ["\"jobs\":\n  a:\n    runs-on: x\n", "jobs :\n  a:\n    runs-on: x\n",
+      "jobs: {a: {runs-on: x}}\n", "  jobs:\n    a:\n      runs-on: x\n"]:
+      let found = checkLimits("x.yml", text)
+      check found.mapIt((it.rule, it.line)) == @[("koch.job-limit", 0)]
+      for f in found: check "reads no job" in f.brief
+    check checkLimits("x.yml", "name: x  # Holds no jobs.\n").len == 0  # Comment names no job.
 
 
   test "job that calls workflow takes no limit, and step that uses action is no such job":
