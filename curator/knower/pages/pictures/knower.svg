@@ -1,14 +1,17 @@
-<!-- Share of claims that held at each level stated, against line of perfect forecast. -->
+<!-- Chart of page: how often claims came true, above range that luck alone allows. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
 <rect width="320" height="200" fill="#4d3d68"/>
-<path d="M40 178L280 22V178z" fill="#382b4e"/>
-<path d="M40 178L280 22" stroke="#a08cc0" stroke-width="3" stroke-dasharray="2 9"
-stroke-linecap="round"/>
-<path d="M66.4 128.1L114.4 93.8L162.4 81.3L210.4 43.8L253.6 34.5" fill="none" stroke="#f3eef9"
-stroke-width="5" stroke-linejoin="round"/>
-<circle cx="66.4" cy="128.1" r="9" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
-<circle cx="114.4" cy="93.8" r="11" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
-<circle cx="162.4" cy="81.3" r="11" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
-<circle cx="210.4" cy="43.8" r="12" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
-<circle cx="253.6" cy="34.5" r="8" fill="#84d6c6" stroke="#4d3d68" stroke-width="3"/>
+<path d="M34 143.8V170M61.7 139.6V149.5M91.2 124V133.9M125.1 107.1V116.4M156.4 92.6V99.5
+M192.2 75.8V80.9M224.3 60.7V62.8M253.8 47.5V47.6M286 31.2V32.1" stroke="#a08cc0"
+stroke-opacity=".55" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"
+fill="none"/>
+<circle cx="34.9" cy="122.6" r="7.5" fill="#84d6c6"/>
+<circle cx="61.7" cy="139.6" r="7.5" fill="#f3eef9"/>
+<circle cx="91.2" cy="81.6" r="7.5" fill="#84d6c6"/>
+<circle cx="125.1" cy="79.8" r="7.5" fill="#84d6c6"/>
+<circle cx="156.4" cy="72.6" r="7.5" fill="#84d6c6"/>
+<circle cx="192.2" cy="61.2" r="7.5" fill="#84d6c6"/>
+<circle cx="224.3" cy="35.9" r="7.5" fill="#84d6c6"/>
+<circle cx="253.8" cy="31.6" r="7.5" fill="#84d6c6"/>
+<circle cx="286" cy="30" r="7.5" fill="#f3eef9"/>
 </svg>
