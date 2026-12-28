@@ -10,7 +10,7 @@
 ##     Browser says how many nodes it made, and how often it worked out styles and layout.
 ##   Each count must read same in each fresh browser, so these are held still:
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
-##         Browser holds its own time too, so each other clock stands still, as stamp of event;
+##         Browser holds its own time too, so stamp of event and time by language stand still;
 ##     - animations of styles, which browser would else move by its own clock;
 ##     - number that `Math.random` starts from, language, zone of time, and size of window;
 ##     - tiers of engine that optimise, which put one routine into another (VII.11);
@@ -25,7 +25,8 @@
 ##     Script or style that did not come is one, and so is page that goes elsewhere.
 ##   Cost: promise, message, observer, worker and frame inside page run outside any call.
 ##     So no count holds them.
-##   Cost: number that page draws from `crypto` differs in each browser, and nothing holds it.
+##   Cost: number that page draws from `crypto`, or reads off mark of `performance`, differs in
+##       each browser, and nothing holds it.
 ##   Cost: call that leaves over `MEGABYTES_YOUNG` of garbage can lose nodes to collection.
 ##   Needs Linux, with `setpriv`: Chromium 159 was tried, whole and as headless shell.
 
@@ -64,18 +65,21 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   let now = 0, number = 0, depth = 0, nested = 0, frames = new Map(), drawing = new Map();
   const start = """ & $MS_START & """, timers = new Map(), collect = globalThis.gc, Real = Date;
   const settle = scheduler.postTask.bind(scheduler, () => {}, { priority: "background" });
-  const span = (ms) => Math.max(0, Number(ms) || 0);
+  const span = (ms) => Math.max(0, ms | 0);
   const due = (ms, level) => now + (level > 5 ? Math.max(4, ms) : ms);
   const wait = (work, ms, is_repeated, given) => {
     timers.set(++number, { work, ms, is_repeated, given, at: due(ms, nested), level: nested + 1 });
     return number;
   };
-  const forget = (which) => { timers.delete(which); };
+  const forget = (which) => { timers.delete(Number(which)); };
   const Held = function (...given) {
     if (new.target === undefined) return new Real(start + now).toString();
     return Reflect.construct(Real, given.length > 0 ? given : [start + now], new.target);
   };
   Object.setPrototypeOf(Held, Real);
+  for (const name of ["name", "length"]) {
+    Object.defineProperty(Held, name, Object.getOwnPropertyDescriptor(Real, name));
+  }
   Held.prototype = Real.prototype;
   Held.prototype.constructor = Held;
   Held.now = () => start + now;
@@ -129,6 +133,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
 })();
 """
     ## Hold script that runs before any other of page: clock that stands still, and both stops.
+    ##   Browser takes 32 bits of span, so timer with no end runs at once, and so does this one.
     ##   Timer that timer asked for, more than five deep, waits four milliseconds at least.
     ##     Each browser does so, and time would else stand while such timers ask for each other.
     ##   Page is laid out right before each count and right after its work.
