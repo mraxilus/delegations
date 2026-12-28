@@ -5,7 +5,8 @@
 ##   |----------|--------------------------------------------------------------------------|
 ##   | Sighting | where part of couple falls in picture, and how sure that is              |
 ##   | pathed   | camera at each moment, or none where picture shows too little of couple  |
-##   | fits     | share of what picture shows that agrees with that                        |
+##   | fit      | how near sights pass their parts, on mean: 10 cm off counts for half     |
+##   | fits     | same of each moment alone, and nought where it shows nobody              |
 ##   | sight    | line on which camera read part, as window of all sources takes it        |
 ##   |----------|--------------------------------------------------------------------------|
 ##
@@ -18,6 +19,11 @@
 ##   Sight that lies far off counts for little, as part that reader put on other dancer.
 ##   Zoom that is third off moves that place by metres, and hands hardly, so rough one will do.
 ##   Cost: both films have to share one clock (`takes`), and first one has to place bodies.
+##   Cost: reader that takes each dancer for other one puts camera across couple, and picture still
+##       fits half. Caller who says which part is whose gets both tried, and better one back.
+##     Swap in midst of film shows as moments that fit little, and nothing here mends it.
+##   Cost: picture that is mirrored, as of phone filming its owner, fits nearly as well as true one.
+##   Cost: each place counts alike, however little source that gave it trusts it.
 
 {.experimental: "strictFuncs".}
 
@@ -36,7 +42,11 @@ type  #  Define what camera saw, and what is worked out of it.
 
   Path* = object  ## Define where camera stood all along film, and how well picture fits that.
     cameras*: seq[Camera]  ## Hold camera at each moment.
-    fits*: float  ## Hold share of what picture shows that passes near its part, from nought to one.
+    fits*: seq[float]
+      ## Hold how well picture of each moment fits its camera, from nought to one.
+      ##   Nought shows nobody there. Camera is carried on then, and drifts by metres in seconds.
+    fit*: float  ## Hold same of whole film, each look by its chance.
+    is_swapped*: bool  ## Say whether reader took each dancer for other one.
 
   Look = object  ## Define spot whose part stands at known place.
     place: Vector
@@ -52,29 +62,35 @@ const  #  Set how looks are weighed, and how hand that films moves.
   SPREAD = 0.10  ## Count look that passes part by so many metres for half: bodies are guesses too.
   PUSH = 2.0
     ## Let hand push phone by so much from moment to moment, in metres per second squared.
+    ##   Person who starts to walk is at two metres per second after one second.
   SWING = degToRad(1000.0)
     ## Let it swing phone so, in radians per second squared.
     ##   Hand that shakes by five degrees twice each second swings it by 800 degrees.
-  AHEAD_LEAST = 0.2  ## Take part as ahead of camera from so many metres on.
+  AHEAD_LEAST = 0.2  ## Take part as ahead of camera from so many metres on: nobody films nearer.
   LOST = ln(1.0 + 100.0)  ## Weigh part that falls behind camera as one passed by at metre.
 
 const  #  Set how path is sought.
   SURE_LEAST* = 8.0
-    ## Ask one moment for so many looks that are sure: fewer leave place open.
+    ## Ask moments for so many looks that are sure, on mean: fewer leave place open.
     ##   Two that reader half believes count as one, since readers name parts of nobody too.
   MOMENTS_FIRST* = 10  ## Find first place off so many moments, as if phone stood still.
-  BEARINGS = 6  ## Try so many bearings round couple for it.
-  FAR_FIRST = 3.5  ## Try to stand so many metres off.
-  HIGH_FIRST = 1.5  ## Try to hold phone so high, in metres.
-  ROUNDS_ALONE = 20  ## Bound rounds that settle one place.
-  ROUNDS_ALL = 30  ## Bound rounds that settle whole path.
-  DAMPINGS_MOST = 8  ## Damp one round so often, before it counts as last one.
-  GAIN_LEAST = 1e-5  ## Stop where round gains less than this for each moment.
-  FITS_LEAST = 0.4
-    ## Refuse path that less of picture fits.
-    ##   Of measured couples, 0.56 fitted at least.
+  BEARINGS = 6
+    ## Try so many bearings round couple for it.
+    ##   With four, worst of 60 measured windows fitted 0.58, and with six 0.69.
+  FAR_FIRST = 3.5  ## Try to stand so many metres off, as phone that shows two people whole.
+  HIGH_FIRST = 1.5  ## Try to hold phone so high, in metres, as hand of person who stands.
+  ROUNDS_ALONE = 20  ## Bound rounds that settle one place, so that none runs on.
+  ROUNDS_ALL = 30  ## Bound rounds that settle whole path, so that none runs on.
+  DAMPINGS_MOST = 8  ## Damp one round so often, up to 10^6 times, before it is last one.
+  GAIN_LEAST = 1e-5  ## Stop where round gains less than this for each moment: nobody sees that.
+  FIT_LEAST = 0.4
+    ## Refuse path that picture fits less well.
+    ##   Worst of 120 measured windows fitted 0.56.
     ##   Of 71 wrong paths of phone held upside down, it refuses 64.
-  HALF = 17  ## Reach so many numbers back from each: camera hangs on two moments before it.
+  MARGIN_SWAP = 0.08
+    ## Tell dancers apart where picture fits one naming so much better than other.
+    ##   True naming of 60 measured windows fitted better by 0.16 at least.
+  HALF = 12  ## Reach so many numbers back from each: it hangs on same one two moments before.
 
 
 
@@ -283,13 +299,18 @@ func followed(looks: seq[seq[Look]]; first: Camera, begin: int): seq[Camera] =
   for i in countdown(begin - 1, 0): follow(i, result[i+1])
 
 
-func fits(path: openArray[Camera], looks: seq[seq[Look]]): float =
-  ## Read what share of what picture shows fits path, from nought to one.
+func toPath(cameras: seq[Camera], looks: seq[seq[Look]]): Path =
+  ## Measure how well picture fits cameras, at each moment and over all.
   var sure = 0.0
-  for i, camera in path:
-    sure += looks[i].sure
-    for look in looks[i]: result += camera.missed(look).weight
-  result / sure
+  for i, camera in cameras:
+    var fit = 0.0
+    for look in looks[i]: fit += camera.missed(look).weight
+    let here = looks[i].sure
+    result.fits.add (if here > 0.0: fit / here else: 0.0)
+    result.fit += fit
+    sure += here
+  result.fit /= sure
+  result.cameras = cameras
 
 
 func pathed*[P](
@@ -297,7 +318,7 @@ func pathed*[P](
 ): Option[Path] =
   ## Find camera at each moment, off spots of parts that stand at known places.
   ##   Moments of both are same ones, so many seconds apart. Focal is in heights of picture.
-  ##   None where no moments in row show enough parts, since nothing tells then where to begin.
+  ##   None where no ten moments in row show enough parts, on mean: nothing tells where to begin.
   ##   None as well where picture hardly fits path that was found, as one held upside down.
   doAssert spots.len == places.len, &"Each moment must have both; got `{spots.len}` spots."
   doAssert focal > 0.0 and focal < Inf, &"Focal must be some length; got `{focal}`."
@@ -312,6 +333,8 @@ func pathed*[P](
       doAssert abs(spot.across) < Inf and abs(spot.down) < Inf,
         &"Sighting must be numbers; got `{spot}`."
       let value = places[i][part].get.value
+      for number in value:
+        doAssert abs(number) < Inf, &"Place must be numbers; got `{value}`."
       looks[i].add Look(
         place: (float(value[0]), float(value[1]), float(value[2])), spot: spot)
 
@@ -323,9 +346,28 @@ func pathed*[P](
     push = 1.0 / (PUSH * step^2)^2
     swing = 1.0 / (SWING * step^2)^2
     firm: Motion = [push, push, push, swing, swing, swing]
-    cameras = looks.followed(first, begin.get).settled(looks, firm, ROUNDS_ALL)
-    fits = cameras.fits(looks)
-  if fits >= FITS_LEAST: some(Path(cameras: cameras, fits: fits)) else: none(Path)
+    path = looks.followed(first, begin.get).settled(looks, firm, ROUNDS_ALL).toPath(looks)
+  if path.fit >= FIT_LEAST: some(path) else: none(Path)
+
+
+func pathed*[P](
+  spots: openArray[array[P, Sighting]]; places: openArray[Row[P, 3]]; others: array[P, P];
+  focal, aspect, step: float
+): Option[Path] =
+  ## Find camera as above, also where reader took each dancer for other one all through film.
+  ##   `others` gives same part of other dancer. Both namings are tried, and better one stays.
+  ##   None where picture fits both alike, since camera then stands on either side of couple.
+  ##   Cost: twice time of path whose names are sure.
+  var swapped = newSeq[array[P, Sighting]](spots.len)
+  for i in 0..<spots.len:
+    for part in P: swapped[i][others[part]] = spots[i][part]
+  let named = spots.pathed(places, focal, aspect, step)
+  result = swapped.pathed(places, focal, aspect, step)
+  if result.isNone: return named
+  result.get.is_swapped = true
+  if named.isNone: return
+  let gain = result.get.fit - named.get.fit
+  if gain < MARGIN_SWAP: result = if gain < -MARGIN_SWAP: named else: none(Path)
 
 
 func sight*(camera: Camera, spot: Sighting): Sight =
