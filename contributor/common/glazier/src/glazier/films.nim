@@ -183,11 +183,13 @@ when not defined(js):
     ##       Program then stops at `add` that follows.
     film.checkBegun
     var film = film
-    doAssert film.count > 0 or film.writer.failure.isSome, "Film must hold one frame or more."
     film.writer.putChunk(Chunk.End, [])
     film.writer.rewind
     film.writer.putControl(film.count)
     film.writer.close
+
+    # Stop only once file is closed, since stop of program runs no `=destroy` here.
+    doAssert film.count > 0 or film.writer.failure.isSome, "Film must hold one frame or more."
     film.writer.failure
 
 else:
