@@ -313,7 +313,9 @@ suite "Internal: Poses":
       let
         (way_a, way_b, shake) = (rng.way * 0.1, rng.way * 0.1, rng.way * 0.05)
         (start_a, start_b) = (rng.rand(TAU), rng.rand(TAU))
-      var arm = rng.drawn
+      var
+        arm = rng.drawn
+        elbows: array[MOMENTS, Vector]
       for i in 0..<MOMENTS:  # Hand shakes there and back in three moments.
         arm[i][Part.Hand] = arm[i][Part.Hand] + shake * sin(TAU * float(i) / 3.0 + start_a)
       for is_worn in [false, true]:
@@ -325,16 +327,22 @@ suite "Internal: Poses":
           window.guess(i, guess.toRow)
           if i notin hidden:
             for camera in 0..1: window.see(camera, i, arm[i].sighted(CAMERAS[camera]))
-          if is_worn and i in 1..<MOMENTS-1:
+          if not is_worn:  # Sensor that takes back what it said leaves nothing.
+            window.feel(Part.Hand, i, some(rng.way))
+            window.feel(Part.Hand, i, none(Vector))
+          elif i in 1..<MOMENTS-1:
             window.feel(Part.Hand, i, some(
               arm[i-1][Part.Hand] + arm[i+1][Part.Hand] - arm[i][Part.Hand] * 2.0 +
               rng.way * 0.003))
         window.settle
+        for i in 0..<MOMENTS:  # Nothing holds these to hand, so they stay where all else has them.
+          if is_worn: check distance(window[i].place(Part.Elbow), elbows[i]) < 1e-6
+          else: elbows[i] = window[i].place(Part.Elbow)
         for i in hidden:
           let miss = window[i].off(Part.Hand, arm[i][Part.Hand]) / float(ARMS * hidden.len)
           if is_worn: with_sensor += miss else: without += miss
     checkpoint $(without, with_sensor)
-    check without > 0.05
+    check without in 0.05..0.20
     check with_sensor < 0.1 * without
 
 
@@ -445,6 +453,10 @@ suite "Internal: Poses":
       expect AssertionDefect: window.guess(0, off)
       off = row
       off[Part.Hand].get.trust = Trust(wrong)
+      expect AssertionDefect: window.guess(0, off)
+    for faint in [0.0, 1e-7]:  # Nothing held such part, and whole window stayed at its guess.
+      var off = row
+      off[Part.Hand].get.trust = Trust(faint)
       expect AssertionDefect: window.guess(0, off)
     for chance in [-0.1, 1.1, NaN]:
       expect AssertionDefect: window.join(0, 0, chance)
@@ -575,6 +587,39 @@ suite "Internal: Poses":
         for part in Part:
           if window.said.guesses[i][part].isNone: continue
           check distance(sum[i][part], window.pull[i][part]) < 1e-6
+
+
+  test "solver takes few turns, since all that speaks of part weighs in what eases it":
+    # Let source speak at half of moments, of guess that says little, so parts weigh unlike.
+    #   Turns over all arms, and turns where source is left out of `brace`, in that order:
+    #     sight 60 and 205, bone 240 and 1010, way 239 and 257, touch 152 and 435,
+    #     solid 294 and 675.
+    privateAccess(Window[Part])
+    type Source {.pure.} = enum Sight, Bone, Way, Touch, Solid
+    const most: array[Source, int] = [70, 260, 248, 170, 320]
+    var turns: array[Source, int]
+    for source in Source:
+      var rng = initRand(2117)
+      for _ in 0..<ARMS:
+        let arm = rng.drawn
+        var window = initWindow(
+          MOMENTS, (if source in {Source.Bone, Source.Way}: @BONES else: @[]),
+          straps = (if source == Source.Way: @[1] else: @[]), pairs = PAIRS, solids = SOLIDS,
+          aparts = (if source == Source.Solid: @[[0, 1]] else: @[]))
+        for i in 0..<MOMENTS:
+          window.guess(i, rng.missed(arm)[i].toRow(spread = 0.5))
+          window.places[i] = rng.missed(arm)[i]
+          if rng.rand(1) == 0: continue
+          case source
+          of Source.Sight: window.see(0, i, arm[i].sighted(CAMERAS[0]))
+          of Source.Way: window.point(0, i, unit(arm[i][Part.Hand] - arm[i][Part.Elbow]))
+          of Source.Touch: window.join(0, i, 0.99)
+          else: discard
+        window.said.weigh(window.places)
+        window.said.gather(window.places, window.pull, as_pull = true)
+        turns[source] += window.solve
+    checkpoint $turns
+    for source in Source: check turns[source] <= most[source]
 
 
   test "part that model leaves out is not settled, and takes nothing from others":
