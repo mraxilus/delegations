@@ -37,6 +37,24 @@ when defined(js) and IS_PAGE_GUARDED:
   proc stopAfter() {.importjs: "tallierClose()".}
     ## Stop page after it.
 
+  proc stopBeforePage() {.importjs: "tallierOpenPage()".}
+    ## Stop page before work that page does while program waits.
+
+  template probePage*(name, body: untyped) =
+    ## Count all that script of page does until body ends, as probe of that name.
+    ##   Body can wait for page, so what page does with answer counts too.
+    ##     Without wait, promise of page runs after body, and counts nowhere.
+    ##   Script of program counts no call and no word here, since wait asks page again and again.
+    ##     Node that it makes counts, as each other one.
+    ##     So question of wait reads document alone: function of page that it calls would count.
+    ##   Styles and layouts count nowhere either, and cost names them under `uncounted`.
+    block:  # Body can call routine of that name, so it never sees this one.
+      proc name() = stopBeforePage()
+        ## Open count under that name.
+      name()
+    try: body
+    finally: stopAfter()
+
   proc passTime*(ms: float) {.importjs: "tallierPass(#)".}
     ## Move clock of page by so many milliseconds, and run what page asked for until then.
     ##   Timers run in order of their time, each once it is due, then each callback that waits for
@@ -57,6 +75,11 @@ else:
     "Clock of page moves by hand only in script that guard of page builds (`guards_page.nim`)."
   .}
     ## Refuse clock that no page here holds still.
+
+  template probePage*(name, body: untyped) {.error:
+    "Page is counted only in script that guard of page builds (`guards_page.nim`)."
+  .} = discard
+    ## Refuse count that nobody reads.
 
   proc awaitPage*(is_ready: proc (): bool) {.error:
     "Probe waits for page only in script that guard of page builds (`guards_page.nim`)."

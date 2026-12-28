@@ -51,12 +51,14 @@ const FLAG_PAGE = "-d:tallier.is_page_guarded=true"
 func symbolsMarked(script: string): seq[string] =
   ## List each routine of script that is marked, by call that opens it, also where it never ran.
   ##   Nim writes no routine that nothing names, so no list can hold that one.
-  const (call, opening) = ("tallierOpen()", "function ")
-  var at = script.find(call)
-  while at >= 0:
-    let start = script.rfind(opening, last = at) + opening.len
-    result.add script[start..<script.find('(', start)]
-    at = script.find(call, at + 1)
+  const opening = "function "
+  for name in NAMES_OPEN:
+    let call = name & "()"
+    var at = script.find(call)
+    while at >= 0:
+      let start = script.rfind(opening, last = at) + opening.len
+      result.add script[start..<script.find('(', start)]
+      at = script.find(call, at + 1)
 
 
 func toCounts(calls: seq[CallPage]): array[CountPage, int] =
@@ -114,7 +116,8 @@ proc count(script, program, flags: string, host: Host): BaselinePage =
       if call.symbol == symbol: calls.add call
     if calls.len == 0:
       raise newException(ValueError, "Marked routine must run; got none for `" & title & "`.")
-    result.costs.add CostPage(name: title, counts: calls.toCounts)
+    result.costs.add CostPage(name: title, counts: calls.toCounts,
+      uncounted: if calls[0].is_page_alone: {CountPage.Styles, CountPage.Layouts} else: {})
   if result.costs.len == 0:
     raise newException(ValueError, "Program must mark routine with `{.apart.}`; got none in `" &
       program & "`.")

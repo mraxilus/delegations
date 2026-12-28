@@ -57,6 +57,7 @@ type
     name*: string
       ## Name routine and its module, as `join of shapes`; second one of same name ends with `#2`.
     counts*: array[C, int]
+    uncounted*: set[C]  ## Name counts that nobody took here; each reads 0, and says nothing.
 
   BaselineOf*[C: enum] = object  ## Define counts of one program, with build that gave them.
     nim*, compiler*, flags*, tracer*: string
@@ -73,6 +74,8 @@ type
     dearer*, cheaper*: seq[ChangeOf[C]]
     absent*: seq[string]  ## List routines of baseline that ran no more.
     unknown*: seq[string]  ## List routines that baseline does not hold.
+    recounted*: seq[string]
+      ## List routines whose `uncounted` differs, so nothing else of them was compared.
 
   Cost* = CostOf[Count]  ## Define what one compiled routine costs.
   Baseline* = BaselineOf[Count]  ## Define counts of one compiled program.
@@ -178,6 +181,9 @@ func compare*[C: enum](
     for old in before.costs:
       if old.name != new.name: continue
       is_known = true
+      if old.uncounted != new.uncounted:
+        result.recounted.add new.name
+        continue
       for count in C:
         let
           change = ChangeOf[C](
@@ -206,6 +212,8 @@ func findings*[C: enum](verdict: VerdictOf[C]): seq[string] =
       $change.before & "`.")
   for name in verdict.absent: result.add "`" & name & "` ran no more; baseline holds it."
   for name in verdict.unknown: result.add "`" & name & "` is new; baseline holds no count of it."
+  for name in verdict.recounted:
+    result.add "`" & name & "` takes other counts than its baseline, so write that again."
 
 
 proc guard*(program: string, baseline: Baseline, band_library = BAND_LIBRARY): Verdict =
@@ -266,7 +274,8 @@ const COSTS* = Baseline""" & ending & """(  ## Hold build, then each routine.
         result.add "      " & line.strip & "\n"
         line = ""
       line.add part & " "
-    result.add "      " & line.strip & "\n    ]),\n"
+    result.add "      " & line.strip & "\n    ]" &
+      (if cost.uncounted == {}: "" else: ", uncounted: " & $cost.uncounted) & "),\n"
   result.add "  ],\n)\n"
 
 
