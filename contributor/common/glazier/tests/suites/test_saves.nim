@@ -424,6 +424,87 @@ suite "Internal: Places":
       path.setFilePermissions {fpUserRead, fpUserWrite}
 
 
+  test "a file that is made read-only during a save stays, and the save is refused":
+    when not defined(posix): skip()  # Wine that root runs passes over rights.
+    else:
+      withFolder folder:
+        let path = folder / "file"
+        withoutRoot folder:
+          for is_old in [false, true]:
+            if is_old: path.writeFile "old"
+            var save = initSave(path)
+            save.add "new"
+            path.writeFile "old"
+            path.setFilePermissions {fpUserRead}
+            check save.move.finish.isSome
+            check path.readFile == "old"
+            check folder.names == @["file"]
+            path.setFilePermissions {fpUserRead, fpUserWrite}
+
+
+  test "nobody can put other bytes in the place of the second file, or of the old one":
+    when not defined(linux): skip()  # Folder without that right is one of Linux here.
+    else:
+      withFolder folder:
+        let (path, other, secret) = (folder / "file", folder / "other", folder / "secret")
+        secret.writeFile "secret"
+        for is_shared in [false, true]:
+          path.writeFile "old"
+          if is_shared: createHardlink(path, other)
+          var save = initSave(path)
+          save.add "new"
+          # Do what other person can in folder that they may write.
+          let second = save.path_second
+          moveFile(second, folder / "taken")
+          createSymlink(secret, second)
+          let failure = save.move.finish
+          check failure.isNone or path.readFile == "old"
+          check failure.isSome or path.readFile == "new"
+          check secret.readFile == "secret"
+          for name in ["taken", "glazier_1.part", "file", "other"]: removeFile folder / name
+
+        # Link that takes path itself is no way to file that it names.
+        path.writeFile "old"
+        createHardlink(path, other)
+        var save = initSave(path)
+        save.add "new"
+        removeFile path
+        createSymlink(secret, path)
+        check save.move.finish.isSome
+        check secret.readFile == "secret" and other.readFile == "old"
+
+
+  test "a file that goes during a save leaves the new one whole somewhere":
+    when not defined(posix): skip()  # Folder of Windows has no such right.
+    else:
+      withFolder folder:
+        let path = folder / "file"
+        path.writeFile "old"
+        withoutRoot folder:
+          folder.setFilePermissions {fpUserRead, fpUserExec}
+          var save = initSave(path)
+          save.add "new"
+          let second = save.path_second
+          folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
+          removeFile path
+          folder.setFilePermissions {fpUserRead, fpUserExec}
+          check save.move.finish.isSome
+          check second.fileExists and second.readFile == "new"
+          removeFile second
+          folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
+
+
+  test "a save to an open file that was removed is refused":
+    when not defined(linux): skip()  # Names of open files are those of Linux here.
+    else:
+      withFolder folder:
+        let file = open(folder / "file", fmWrite)
+        removeFile folder / "file"
+        check initSave("/proc/self/fd/" & $file.getFileHandle).failure.isSome
+        file.close
+        check folder.names.len == 0
+
+
   test "a file is saved in a folder that takes no new one":
     when defined(windows): skip()  # Folder there has no such right.
     else:

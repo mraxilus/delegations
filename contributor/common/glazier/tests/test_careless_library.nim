@@ -34,7 +34,7 @@ when defined(linux) or defined(windows):
 
 when defined(linux):
   import std/[sequtils, strutils]
-  from std/posix import EDQUOT, EINVAL, ENODATA, ENOTSUP, errno
+  from std/posix import chmod, EDQUOT, EINVAL, ENODATA, ENOTSUP, errno, Mode
 
   var  #  Set what routines of C below do; mutable, since they alone read it.
     IS_CLOSE_REFUSED = false  ## Set whether close is refused.
@@ -42,6 +42,7 @@ when defined(linux):
       ## Set error of `fsync` where file system has neither that nor attributes, or 0 where it has.
     LABELS: seq[string]  ## Set labels that system gives file after file, or none; `?` is refused.
     LIST = "security.selinux\0"  ## Set list of attributes that each file with label has.
+    COUNT_GIVEN = 0  ## Count files that were given rights.
 
   proc fflush(file: File): cint {.header: "<stdio.h>", importc.}
     ## Give last bytes to system, and answer 0 where it took them all.
@@ -77,6 +78,11 @@ when defined(linux):
     if ERROR_POOR == 0: return 0
     errno = ERROR_POOR
     -1
+
+  proc giveCounted(file: cint, rights: Mode): cint {.cdecl, exportc: "fchmod".} =
+    ## Give file rights, and count that.
+    inc COUNT_GIVEN
+    chmod(cstring("/proc/self/fd/" & $file), rights)
 
   proc listPoor(path: cstring; names: ptr char; room: csize_t): int {.
     cdecl, exportc: "listxattr"
@@ -242,9 +248,10 @@ suite "Internal: Careless library":
         }.mapIt((it[0], it[1], it[0] == @["common", "common"] and it[1].count('\0') == 1)):
           path.writeFile "old file"
           let id = path.getFileInfo.id
-          (LABELS, LIST) = (labels, list)
+          (LABELS, LIST, COUNT_GIVEN) = (labels, list, 0)
           check writePng(path, 1, 1, [0'u32]).isNone
           check (path.getFileInfo.id != id) == is_renamed
+          check COUNT_GIVEN == int(is_renamed)  # Second file stays private where lists differ.
           LABELS.setLen 0
 
 
