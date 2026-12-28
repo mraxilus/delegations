@@ -41,8 +41,8 @@ const
     Message.StepConnect: [Language.English: "Give a band power, then connect it below. Its light " &
         "takes the colour of its card, so strap it where the card says."],
     Message.StepFilm: [Language.English: "Start both phones filming."],
-    Message.StepClap: [Language.English: "Start recording, then clap three times where both " &
-        "phones see your hands."],
+    Message.StepClap: [Language.English: "Start recording, and stand still for 5 seconds. Then " &
+        "clap three times where both phones see your hands."],
     Message.StepDance: [Language.English: "Dance."],
     Message.StepSend: [Language.English: "Stop and save. Send the file with both films."],
     Message.NoInterface: [Language.English: "This browser cannot reach Bluetooth from a page. " &

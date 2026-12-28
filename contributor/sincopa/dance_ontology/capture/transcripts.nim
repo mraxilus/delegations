@@ -3,7 +3,6 @@
 ##   |-------------|------------------------------------------------------------------------|
 ##   | Code        | Meaning                                                                |
 ##   |-------------|------------------------------------------------------------------------|
-##   | Sound       | what microphone of band speaks of: loudness alone                      |
 ##   | Wearing     | one band from when it woke until it slept, with what it read           |
 ##   | wearings    | each wearing of recording, with packets that never came                |
 ##   | toSession   | file of session that holds each of them                                |
@@ -27,17 +26,14 @@ import std/[options, strformat]
 
 import ./motions except Limb
 import ./packets except Reading
-import ./[recordings, sessions]
+import ./[recordings, sessions, sounds]
 import ../simulation/vector
 
 
-export recordings, sessions
+export recordings, sessions, sounds
 
 
 type
-  Sound* {.pure.} = enum  ## Define what microphone of band speaks of.
-    Loudness  ## Read in half decibels over nought.
-
   Wearing* = object  ## Define one band, from when it woke until it slept or recording ended.
     band*: int  ## Hold its place among bands of recording.
     lost*: int  ## Count packets that never came, by gaps in their sequence.

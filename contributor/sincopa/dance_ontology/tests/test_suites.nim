@@ -30,6 +30,6 @@ import
             test_diagram, test_drawn, test_font_faces, test_frame, test_gathering, test_glossary,
             test_holds, test_lays, test_limb, test_map, test_marks, test_motions, test_packets,
             test_plain, test_poses, test_readme, test_record, test_recorder_words, test_recordings,
-            test_render, test_rotation, test_route, test_sessions, test_shoulder, test_spans,
-            test_spokes, test_streams, test_strips, test_transcripts, test_transition, test_words,
-            test_workbook]
+            test_registers, test_render, test_rotation, test_route, test_sessions, test_shoulder,
+            test_sounds, test_spans, test_spokes, test_streams, test_strips, test_transcripts,
+            test_transition, test_words, test_workbook]

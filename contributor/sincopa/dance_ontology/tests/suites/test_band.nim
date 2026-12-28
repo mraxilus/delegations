@@ -1,19 +1,37 @@
-## Hold that program of band still becomes C++ for its board (`boards/band.nim.cfg`).
+## Hold that program of band still becomes C++ for each of its boards (`boards/band.nim.cfg`).
 ##   Tools of Arduino then build that, and no runner has them, nor board.
 ##     So this holds Nim side alone, and record says when board side was last built.
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, unittest]
+import std/[os, osproc, strutils, unittest]
 
 
 const PATH_CACHE = "nimcache" / "band"  ## Keep what compiler makes away from other builds.
 
 
 suite "Internal: Band":
-  test "program of band becomes C++ for its board":
-    let (written, code) = execCmdEx(
-      "nim cpp --hints:off --nimcache:" & PATH_CACHE & " boards/band.nim")
-    checkpoint written
-    check code == 0
-    check fileExists(PATH_CACHE / "@mband.nim.cpp")
+  test "program of band becomes C++ for each board, with chip of that board alone":
+    for (board, chip, other) in [("Nano", "nano", "xiao"), ("Xiao", "xiao", "nano")]:
+      let
+        path = PATH_CACHE / chip
+        (written, code) = execCmdEx(
+          "nim cpp --hints:off -d:band.board=" & board & " --nimcache:" & path & " boards/band.nim")
+      checkpoint written
+      check code == 0
+      check fileExists(path / "@mband.nim.cpp") and fileExists(path / "@m" & chip & ".nim.cpp")
+      check not fileExists(path / "@m" & other & ".nim.cpp")
+
+
+  test "each light stands for its own pin, and none for pin that feeds motion chip":
+    # Files of maker of small board give its blue light number of that pin.
+    #   So program names pins of processor, as `variant.cpp` of each board lists them.
+    for (board, lights) in [
+      ("nano", ["P0_24", "P0_16", "P0_6"]), ("xiao", ["P0_26", "P0_30", "P0_6"]),
+    ]:
+      let program = readFile("boards" / board & ".nim")
+      for i, name in ["LIGHT_RED", "LIGHT_GREEN", "LIGHT_BLUE"]:
+        checkpoint board & ", " & name
+        check name & "* {.importcpp: \"" & lights[i] & "\", nodecl.}: Pin" in program
+      for name in ["LEDR", "LEDG", "LEDB"]: check name notin program
+    check "PIN_POWER {.importcpp: \"P1_8\", nodecl.}: Pin" in readFile("boards" / "xiao.nim")

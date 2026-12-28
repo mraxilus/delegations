@@ -4858,6 +4858,59 @@ the hand.
   Verified by the law "limb that hangs upright all time leaves heading open, and so does film that
   saw nothing".
 
+**A dance that is over is read both ways, and then says more** (`stretches`). Three things change
+against the live form:
+
+- **The pull is smoothed forth and back,** so its mean is not late, and leans the sensor behind no
+  limb. The smoothing goes by the time that passed, so a lost reading shifts nothing.
+- **The drift of the chip comes off.** Weight stays where it is, so what turns it is drift. Least
+  squares find one drift for the stretch, and hold it near nought by what the maker of the chip
+  states.
+- **A limb that rests for three seconds tells its drift whole,** about the upright too, which weight
+  never tells. So a recording starts with a moment of rest. The best rest of a recording serves each
+  stretch of it, since the chip stays the same through a break.
+
+These laws verify it:
+
+- "dance that is over tells drift of chip, and how sensor stood far better than live";
+- "break starts stretch anew, and reading that chip had no number for breaks nothing";
+- "turn that chip had no number for breaks stretch, once that lasts longer than stream spans";
+- "limb that rested once tells drift of each stretch, before break and after it";
+- "limb that turns evenly is no limb at rest, and weight tells so where chip cannot".
+
+In the first law, a sensor that rested first leans 0.6 degrees off on average. The live form leans
+4.5 there.
+
+The forearms of the probe below judged this form too, in halves: one half set its numbers, and the
+other one gave these figures. Each says how many degrees the limb points off. Measured 2026-12-28.
+
+| Way | Drift, degrees a second | Median | 90% within | 99% within |
+| --- | --- | --- | --- | --- |
+| live form | 0.5 | 3.50 | 10.74 | 46.1 |
+| VQF, both ways | 0.5 | 3.07 | 8.52 | 30.4 |
+| `stretches` | 0.5 | 3.21 | 8.63 | 28.9 |
+| live form | 3 | 5.48 | 14.70 | 47.5 |
+| VQF, both ways | 3 | 3.20 | 8.85 | 31.0 |
+| `stretches` | 3 | 3.41 | 9.15 | 29.1 |
+| live form, after a rest | 3 | 5.81 | 16.08 | 49.4 |
+| VQF, both ways, after a rest | 3 | 3.45 | 12.63 | 36.6 |
+| `stretches`, after a rest | 3 | 3.54 | 12.39 | 36.3 |
+
+The last three rows put five seconds of rest before the same dances. They also judge the moments of
+that rest, so they compare with each other alone.
+
+- Rejected: VQF, the best published way (`https://arxiv.org/abs/2203.17024`). It follows a drift
+  that changes, by a Kalman filter each way, and points 0.1 to 0.2 degrees nearer at the median. One
+  drift and one solve do nearly as well here, and err less at their worst.
+- Cost: one drift serves the whole stretch, though a chip that warms drifts on. A drift that changed
+  by some 2 degrees a second over two minutes cost 0.1 degree at the median.
+- Cost: 1.3 µs for each reading, on the processor of a delegate, measured 2026-12-28.
+- Cost: an even turn about the upright reads as rest, where it lasts three seconds at under 9
+  degrees a second. Nothing in the sensor tells one from the other. A limb that truly rests varies
+  less, so it wins where a recording holds both. Half that bound would refuse the rest of every
+  second chip that drifts as its maker says.
+- Unresolved: without a rest, the drift about the upright stays open, so the heading drifts on.
+
 A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
 have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film got each
 fifth way wrong, and the others 22 degrees off on average. The way of the limb came out 3.3 degrees
@@ -4881,18 +4934,46 @@ takes one on each wrist of the couple, and two phones that film.
 
 **The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
 board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
-`boards` of `tools/build.nim` writes the sketch that the Arduino IDE opens. The board needs the core
-`arduino:mbed_nano` and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`.
+`boards` of `tools/build.nim` writes a sketch for each board, which the Arduino IDE opens.
 
-The sketch was built on 2026-12-28 with core 4.6.0 and the libraries 2.1.1 and 1.2.4. It took 37% of
-the storage and 65% of the memory. No board has run it yet. Everything that this section says of
-time and radio on a board is expected, and unmeasured.
+**One program serves two boards** (`band.board` in `boards/band.nim`). Each board has a module with
+its motion chip and its lights, and everything else is one. The Nano serves the first recording. The
+small board makes the band that the Architect wants, of the size of a fitness tracker (#2061).
+
+| Board | Module | Core | Storage | Memory |
+| --- | --- | --- | ---: | ---: |
+| Arduino Nano 33 BLE Sense Rev2 | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
+| Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
+
+Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its chip. Both
+were built on 2026-12-28. No board has run either yet.
+Everything that this section says of time, radio and power on a board is expected, and unmeasured.
+
+- **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
+  Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
+  the board. It raises no pin as a reading is ready.
+- **The pin of a reading stays high until the reading is fetched.** The handler of a pin looks at it
+  only when it runs, so a short pulse can be gone by then. An edge that was missed would stop
+  everything, so the thread waits 20 ms at most. It then throws the late reading away, whose tick
+  nobody knows. The Nano waits so too.
+- **Its chip counts turn in larger steps,** so the board turns its counts into those of a packet.
+  Verified by the law "each count of chip comes out as turn that it means, or as end of range".
+- **It reads 208 times a second,** where the Nano reads 200 times. A packet holds the tick of its
+  first reading and its span, so the reader needs no rate.
+- **It sleeps after five minutes in which nobody listened,** and two taps wake it. So does a band
+  whose part does not start, since its cell would run flat otherwise. It stays awake while it draws
+  from USB, since a computer could not reach it otherwise. Rejected: a switch, which is one more
+  part and one more hole in the housing.
+- **A trap in the files of its maker:** they number the lights one too high. So the pin that they
+  call blue light feeds the motion chip. The program names each pin as the processor does. Verified
+  by the law "each light stands for its own pin, and none for pin that feeds motion chip".
+- **It charges its cell at 100 mA,** which suits the cell of 350 mAh that the band takes.
 
 **Three things run at once on the board** (`boards/band.nim`). An interrupt notes the tick of each
 reading, a thread fetches the reading, and the loop hands packets to the radio. So a slow radio
 never delays a reading.
 
-- It reads turn and pull 200 times a second, over the full ranges of the chip: 2,000 degrees a
+- It reads turn and pull some 200 times a second, over the full ranges of the chip: 2,000 degrees a
   second, and 16 weights. An arm in a fast spin stays inside both. Expected, and unmeasured on
   dancers.
 - It keeps the loudness of each hundredth of a second, in one byte. No sound that anybody could
@@ -4987,10 +5068,68 @@ least wait itself.
 What this costs, and what it leaves:
 
 - Cost: that least wait stays in the clock, and nothing in the packets tells it. The sound that a
-  band and a film both heard sets it.
+  film heard too tells how much longer it is for one band than for another (`capture/sounds.nim`).
 - A count at the end of its range is no reading, since the limb was faster than the chip can say.
-- The trust of a reading is what the makers say of offset and noise at rest. Nothing takes the
-  offset off yet.
+- The trust of a reading is what the makers say of offset and noise at rest. `stretches` takes the
+  offset of the turn off, and nothing takes off that of the pull yet.
+
+**A film takes its clock from the sound that the bands heard too** (`capture/sounds.nim`). A phone
+filmed since a moment that nobody knows, by a crystal of its own. Each band keeps how loud each
+hundredth of a second was, and the film holds the whole sound. So the film is measured at each
+thousandth, and all bands are laid on it at once, by the moments at which the sound rises.
+
+- **It finds the start and the rate of the film together.** The crystals of the law part by 7 to
+  10 ms over the song. Verified by the law "four bands set clock of film at both ends, though cloth
+  rubs on each".
+- **One place has to stand clear of the others, or there is no clock.** Loudness names six places
+  where the bands may lie, and the rises say how alike each one is. For another song, the best place
+  is hardly better than the next one. Verified by the law "film that heard other song sets no clock,
+  and nor does silence or nothing".
+- **A song that was played twice fits at two places, so it sets no clock.** That holds where cloth
+  rubbed on the bands in one of the two times, and that time looks less alike. Then the second place
+  stands clear of the rest. Verified by the law "song that fits at two places sets no clock, though
+  cloth rubs on one of them alone".
+- **The clock carries the shortest wait of the radio, and no longer one.** Each band is placed alone
+  too, which tells how much later it stands than the others. All are then laid once more with that
+  taken off. Verified by the law "band whose packets radio held longer is told by how much, and
+  leaves clock alone".
+
+A probe outside the tree cut films out of two songs of 190 seconds, 310 for each row. Four made-up
+bands heard them through an echo and with cloth that rubs on each. The radio held the packets of
+each by up to 8 ms more or less. A film counts as off by its worse end, with the shortest wait taken
+off. Measured 2026-12-28.
+
+| Rubs a second, on each band | Length of the film | Films | Placed | Off on average | Off at most |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | 31 to 60 s | 180 | 168 | 1.4 ms | 3.9 ms |
+| 0 | 90 s and more | 130 | 130 | 1.3 ms | 2.4 ms |
+| 3 | 31 to 60 s | 180 | 167 | 1.5 ms | 3.8 ms |
+| 3 | 90 s and more | 130 | 130 | 1.4 ms | 2.6 ms |
+| 6 | 31 to 60 s | 180 | 116 | 2.0 ms | 7.8 ms |
+| 6 | 90 s and more | 130 | 124 | 1.6 ms | 7.2 ms |
+| 10 | 31 to 60 s | 180 | 22 | 4.1 ms | 9.8 ms |
+| 10 | 90 s and more | 130 | 45 | 2.7 ms | 5.1 ms |
+
+No film of the 1,240 got a wrong place, and no film of the other song got a clock, in 1,240 more. Of
+240 films of a song that was played twice, one got a clock, and it was the right one.
+
+- Rejected: a bound on how alike the best place is, which stood here first. A review laid the bands
+  of one song on films of the other. Of 30 films of 15 seconds, 17 got a clock. A song that was
+  played twice got a clock 200 s off in 10 runs of 18.
+- Rejected: loudness itself, less its mean, in place of its rises. It came out 3 to 14 ms off on the
+  same sound, since the echo of a room fades slowly.
+- Rejected: the falls of loudness beside its rises. They placed 8% more films. But one band alone
+  then stood up to 22 ms off, and without them it stands 9 ms off at most.
+- Rejected: each window of a few seconds placed alone, and a line through those places. A window
+  that locks onto a wrong beat leaned that line by up to 47 ms.
+- Cost: a film under half a minute gets no clock, and nor does a session of over six hours.
+- Cost: a match takes a quarter of a second for three minutes, and a minute for an hour. Measured
+  2026-12-28.
+- Cost: sound takes 3 ms for each metre, and no distance is taken off.
+- Unresolved: a song that was played twice, where rubs drowned the time that the film saw. The other
+  time then fits alone, and the clock is wrong. A caller that knows when the film began can give the
+  bands about that hour alone.
+- Unresolved: a real band. The echo and the rubs are made up, and no film was heard with one yet.
 
 ## The one pose of all sources
 

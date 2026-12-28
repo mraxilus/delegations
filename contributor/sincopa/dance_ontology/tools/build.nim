@@ -40,7 +40,7 @@
 ##   | passages | instrument run, not build: half turns and changes of height, joined   |
 ##   |          | at one pose of each state for page to play                            |
 ##   | boards   | program of band as sketch that Arduino IDE opens and loads on board,   |
-##   |          | into build/boards/band                                                |
+##   |          | one for each board, into build/boards                                 |
 ##   | engine   | clone engine at its pinned commit, archive it into one library        |
 ##   | shot     | screenshot helper, for node and Playwright                            |
 ##   | system   | print every system package runner installs, one to line               |
@@ -179,8 +179,12 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
   PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Locate harness source, where its finding points.
   ENTRY_HARNESS = BUILD / "drive" / "main.js"  ## Name harness as `types` emits it, which node runs.
-  INCLUDES_BAND = ["Arduino_BMI270_BMM150.h", "ArduinoBLE.h", "PDM.h"]
-    ## List headers by which Arduino finds libraries that program needs.
+  BANDS = [
+    ("Nano", "arduino:mbed_nano", @["Arduino_BMI270_BMM150.h", "ArduinoBLE.h", "PDM.h"]),
+    ("Xiao", "Seeeduino:mbed", @["ArduinoBLE.h", "PDM.h", "Wire.h"]),
+  ]
+    ## List boards that band can be made of: name in `boards/band.nim`, core that Arduino builds it
+    ##     with, and headers by which Arduino finds libraries that program needs.
   DIRECTORIES_PAGES = ["app", "design", "recorder"]
     ## List directories under `build/` that `pages` writes pages into, and dresses
     ##     and `drive` reads.
@@ -488,29 +492,32 @@ proc passages() =
 
 
 proc boards() =
-  ## Write program of band as sketch: C++ that Nim makes, beside file that Arduino looks for.
-  ##   Arduino's own tools build it and load it on board, with drivers that `INCLUDES_BAND` names.
+  ## Write program of band as sketch for each board: C++ that Nim makes, beside file that Arduino
+  ##     looks for.
+  ##   Arduino's own tools build it and load it on board, with drivers that `BANDS` names.
   ##     Rejected: carrying those tools here. They take 2 GB, and no runner has board to try.
   ##       Cost: `koch check` holds what Nim makes, and never that C++ builds for board.
   ##   Names of files lose marks by which Nim tells folders, since not every system takes `@`.
-  let
-    sketch = BUILD / "boards" / "band"
-    src = sketch / "src"
-  removeDir(sketch)
-  createDir(src)
-  nim(["cpp", "--hints:off", "--nimcache:" & src, "boards/band.nim"])
-  removeFile(src / "band.json")
-  for path in walkFiles(src / "@*"):
-    let name = path.extractFilename.multiReplace(("@m", ""), ("@p", ""), ("@d", "up"), ("@s", "_"))
-    moveFile(path, src / name)
   let (dumped, code) = execCmdEx("nim --hints:off dump --dump.format:json dump_paths")
   if code != 0: raise newException(OSError, "Compiler names no library; got exit `" & $code & "`.")
-  copyFile(parseJson(dumped)["libpath"].getStr / "nimbase.h", src / "nimbase.h")
-  var includes = ""
-  for header in INCLUDES_BAND: includes.add "#include <" & header & ">\n"
-  writeFile(sketch / "band.ino", includes)
-  echo "Sketch in ", sketch, ", which needs core `arduino:mbed_nano` and `ArduinoBLE` and ",
-      "`Arduino_BMI270_BMM150`."
+  for (board, core, headers) in BANDS:
+    let
+      name = "band_" & board.toLowerAscii
+      sketch = BUILD / "boards" / name
+      src = sketch / "src"
+    removeDir(sketch)
+    createDir(src)
+    nim(["cpp", "--hints:off", "-d:band.board=" & board, "--nimcache:" & src, "boards/band.nim"])
+    removeFile(src / "band.json")
+    for path in walkFiles(src / "@*"):
+      let bare =
+        path.extractFilename.multiReplace(("@m", ""), ("@p", ""), ("@d", "up"), ("@s", "_"))
+      moveFile(path, src / bare)
+    copyFile(parseJson(dumped)["libpath"].getStr / "nimbase.h", src / "nimbase.h")
+    var includes = ""
+    for header in headers: includes.add "#include <" & header & ">\n"
+    writeFile(sketch / name & ".ino", includes)
+    echo "Sketch in ", sketch, ", which needs core `", core, "` and ", headers.join(", "), "."
 
 
 proc answers() =
