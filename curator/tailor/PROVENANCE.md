@@ -22,11 +22,8 @@ takes the name of a trade.
 the first half (#1935D4). A medium is a way in which a person gives a command. Here it is touch,
 keys, text, voice, eyes, swipes, or one button for a person who can press nothing else.
 
-- **The module holds no page, no colour and no shown word.** A page turns each event into a signal
-  of the dialogue, and draws what the dialogue holds. So a terminal or a window can stand in its
-  place.
-- **Sentences that the dialogue says are in English**, as `Nothing to undo.` They wait for the table
-  of shown words, which comes with the reader of lines.
+- **The module holds no page and no colour.** A page turns each event into a signal of the dialogue,
+  and draws what the dialogue holds. So a terminal or a window can stand in its place.
 - **Not tried: a real microphone, a real eye tracker.** The suites call the signals, and the pages
   feed words and a pointer in their place.
 - **An act where the course matters, and not its end, has no good form here.** To play an
@@ -44,10 +41,10 @@ a direction, a stroke, an amount and a text. They follow the six acts of Foley, 
   in `programs/desks.nim`. A setting takes a thing, an amount or a text.
 - **A value out of a short list is a thing**, as `dark` for a theme. So the same steps choose a
   theme and a cup. Rejected: a seventh kind for a choice, which each medium would have to learn.
-- **A program is a state and an enum of acts, with six routines.** `dialogues.nim` lists them, and
-  Nim finds them by their types. A missing row stops the build, since `needs` is a `case` over the
-  enum. Rejected: an object of routine pointers, which the compiler checks later. Cost: the error
-  for a missing routine appears inside the dialogue, and not in the program.
+- **A program is a state and an enum of acts, with nine routines.** `dialogues.nim` lists six, and
+  `lines.nim` three. Nim finds them by their types. A missing row stops the build, since `needs` is
+  a `case` over the enum. Rejected: an object of routine pointers, which the compiler checks later.
+  Cost: the error for a missing routine appears inside the dialogue, and not in the program.
 
 ## Places
 
@@ -117,6 +114,44 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   the size stands before the place. Verified by `test_desks.nim`, which reads back each desk of a
   random walk.
 
+## Lines, typed or spoken
+
+**One reader serves each program, and the program adds only its own words.** `lines.nim` holds what
+all share: numbers, directions, sides, named places, and words that point. A program gives phrases
+for its acts, its things and its values. Verified by `test_lines.nim`, with the desk and the lamp.
+
+- **The order of words is free**, and a part that the line lacks stays open. So "move the clock"
+  waits, and "forty five" or a finger gives the place.
+- **The act decides how a number reads.** `45` is a place for a move, and an amount for a light.
+- **A value can name its act**, as `glass` names the shade. It wins over a named act that cannot
+  take it. So "letters mono" is a typeface, though "letters" alone is a size.
+- **A word that points takes the hand as it stood at that word.** A page notes the hand as each such
+  word comes, since the eyes go on. A tap after "here" is too late. To wait for it would break
+  "this", then a tap, then "here".
+- **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
+  known word, the act is ready and waits for a yes. Rejected: to run it at once, since a microphone
+  mishears.
+- **Trap: a local that takes the name of a routine of the program crashes Nim 2.4.4** as it
+  compiles. `let phrases = dialogue.state.phrases` did. No test can hold it, so a comment stands
+  there.
+- Cost: grammar beyond parts is not read, as "all but the clock".
+- **Expected, and not tested: a microphone hears "to 45" as `245`.** The answer then says that a
+  place takes digits from 1 to 9.
+
+## Shown words
+
+**One table holds each word of the module in English and in Lojban** (`words.nim`), and each program
+holds its own beside its acts. A refusal comes in both languages at once, so the page picks one.
+
+- **A message with a value is a routine that fills an array of languages.** So the compiler refuses
+  a language that it leaves out. Rejected: a `case` in each routine, which says the same with more
+  lines.
+- **The Lojban is the choice of a model, and no skilled reader has checked it.** The grammar of
+  `ricysoho` read each whole text by hand on 2026-12-28. That shows form, and not sense. A test does
+  so once this project imports `ricysoho`, with the settings.
+- **Each name that a page shows also works as input**, in both languages. Verified by
+  `test_lines.nim`.
+
 ## Programs
 
 `programs/` holds the programs that test the module, each beside the page that follows.
@@ -129,7 +164,7 @@ without places needs no more than two routines that give nothing.
 ## Open questions
 
 - **Which words does the glossary take?** Act, part, medium, hand and go carry the module, and only
-  topic is ruled. They wait as proposals until the reader of lines shows whether they hold.
+  topic is ruled. They wait as proposals until both pages run on the module.
 - **How do five other editors keep their settings, and which faults do people report?** The
   brief asks for it before the file form is final. It belongs to the pull request of the settings.
 - **Where does this folder belong?** The Architect asked whether a project that others import stands

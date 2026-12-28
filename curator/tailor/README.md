@@ -14,9 +14,10 @@ what two test pages showed.
 
 ## How to use it
 
-Write an enum of acts, a type for the state, and the six routines that `src/tailor/dialogues.nim`
-lists. `tests/suites/lamps.nim` is the smallest program, and `programs/desks.nim` is one that uses
-every kind of part. Then hold one dialogue, and turn each event into a signal:
+Write an enum of acts, a type for the state, and the routines that `src/tailor/dialogues.nim` and
+`src/tailor/lines.nim` list. `tests/suites/lamps.nim` is the smallest program, and
+`programs/desks.nim` is one that uses every kind of part. Then hold one dialogue, and turn each
+event into a signal:
 
 ```nim
 import tailor
@@ -29,6 +30,7 @@ dialogue.aim("27".toPoint.get, Medium.Eyes)        # look at clock: nothing runs
 dialogue.take(Medium.Keys)                         # press Enter: clock is thing
 dialogue.aim("45".toPoint.get, Medium.Eyes)        # look at row 4, column 5
 dialogue.take(Medium.Keys)                         # press Enter: act runs
+dialogue.say("put the cup right of the note", Medium.Voice)
 echo dialogue.state.toFile                         # each act that leads to this desk
 ```
 
@@ -47,9 +49,8 @@ compiled program and once as JavaScript.
 
 ## Status
 
-The core is here: places, parts, text and the dialogue. The reader of typed and spoken lines, the
-settings with their topics, and both pages follow in the next pull requests. The test pages are up
-already, from their first source:
+The core and the reader of typed and spoken lines are here. The settings with their topics, and both
+pages, follow in the next pull requests. The test pages are up already, from their first source:
 
 - [Desk proof](https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1)
 - [Editor settings proof](https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9)
