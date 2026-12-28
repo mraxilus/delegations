@@ -439,11 +439,10 @@ Rejected: `-webkit-font-smoothing`, which does nothing outside macOS.
 The walk of the page asks for coloured edges on every machine (`FONTS_COLOURED`). A machine that
 asks for plain ones hid this fault, and the runner showed it.
 
-**A hidden object dims its whole row on both**, with its open editor and the ring of the keyboard.
-The page sets the opacity of the row, and the window that of each part (`dimBegin`). An open list
-stands over the row, so the window leaves it whole. Cost: where two parts of a dimmed row overlap,
-the window lets the lower one through, by 6 of 255 under the ring. The states `hidden-edit…` hold
-it.
+**A hidden object dims the head of its row on both**: its box, its name, its buttons, their ring and
+the line under them (`dimBegin`). The form that opens under the head keeps its colours, since a
+person types there. At 0.45, a label of it stood at a contrast of 1.6 to 1. The ground of a picked
+row stays too, since it says something else. The states `tab-after-hide` and `hidden-edit` hold it.
 
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
 face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim draws by them and
@@ -470,7 +469,8 @@ rule for each pair of printable letters around it, read off Chromium 161 on 2026
 
 **Both draw their tooltips themselves**, at `pointTipBeside`, after `MILLISECONDS_TIP` of rest. The
 page takes the `title` of an element, which a screen reader reads too, and puts it back after.
-Rejected: the tooltip of the browser, whose look the system decides.
+A press or a key takes the words away until the pointer has left their control. Rejected: the
+tooltip of the browser, whose look the system decides.
 
 **The window starts with its drawer shut, as the page does.** The drawer slides over the view on
 both, and the chips stay over it. A session of the window asks the system for the path of a file
@@ -569,8 +569,9 @@ number that changes by less keeps its old text.
 
 **Each step of an arrow is a number that is done**, so the camera moves at once. `stepped` finds the
 multiple by the text of the number, because no double holds a tenth. A number of 10¹⁵ steps or more
-stays, since the fifteen figures of its text no longer tell two steps apart. The size takes no least
-value from `min`, from which a browser counts its steps.
+stays, since the fifteen figures of its text no longer tell two steps apart. A browser would go on
+there, so the page takes the key away. The size takes no least value from `min`, from which a
+browser counts its steps.
 
 **Text that says no number changes nothing**, as an empty field or `1e`. The field shows the number
 that still stands, at Enter and once it is left. Rejected: zero for a coefficient left empty, which
@@ -586,8 +587,9 @@ upper field first, and one buffer serves both. So `number_left` holds the number
 is laid out again, which is one frame at most.
 
 **A drag begins at the number that is shown, and gives the owner each number that it shows.** Back
-where it began, the number has all of its figures again. The pointer keeps its shape over any
-control. The field that held the keyboard lets go of it at the press.
+where it began, the number has all of its figures again, and its field the text that it had. The
+pointer keeps its shape over any control. The field that held the keyboard lets go of it at the
+press.
 
 **A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
 again one frame later, and marks all of its text. The shim puts the caret back (`keepCaret`). Where
@@ -595,7 +597,7 @@ the owner made another number of the typed one, the caret goes to the end of its
 
 *Checked.* Verified by the suite of `interaction`, over 10,800 numbers of up to 10¹⁴ steps and
 over each letter. Each of twelve faults put in on purpose fails it. Verified by the walk of both
-front-ends on 2026-12-28, in 18 states that hold each rule here, in their logs and their pictures.
+front-ends on 2026-12-28, in 23 states that hold each rule here, in their logs and their pictures.
 
 
 ## Words said aloud
@@ -646,7 +648,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 180 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 187 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
