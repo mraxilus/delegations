@@ -269,6 +269,7 @@ both sides:
 | Pause a finger, to open the wheel | `drivePausedDrag` | `--drive-touch` |
 | Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
 | Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
+| Press the path above the name | None: it is a plain link | `--drive-touch` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -1312,6 +1313,24 @@ second format to read.
 Verified by driven check against a stand-in host: a scene saves as a zip and loads back, and a PNG
 saves as itself. A declined save offers no link. Verified by `unzip -t`: the zip is sound.
 **Untested**: the real host. **Unverified**: no human has driven this page.
+
+**A path above the name leads to the page of the repository.** It reads `Delegations › Ronri`, and
+its first name is a link. Each published page has such a path above its heading (`GUIDE.md`, How to
+build home pages). The heading of this one is the chip that opens the drawer. The path fills the
+margin of 14 pixels over the row of chips, so no control moves for it.
+
+- The window has it too, and asks the system for its browser (`SDL_OpenURL`). Where none opens, a
+  message says so.
+- `koch name-pages` prints the line. `shell.html` spells it out, the window takes its parts from
+  `wording.nim`, and the suite holds both equal.
+- Rejected: a row of its own, which moves each control of both front-ends down.
+- Rejected: a path on the page alone, since the two front-ends are one product.
+- Cost: the link is 14 pixels tall. A press just under it opens the drawer instead.
+
+*Checked.* Verified by `--drive-touch`, which taps the link and reads that the page is asked for. A
+run that nobody attends opens no browser. Verified on 2026-12-28 by a click of `xdotool` in a
+window on Linux, where a stand-in for `xdg-open` got the address. **Untested**: the browser of
+Windows, and the link inside the viewer of claude.ai.
 
 **The page takes no style from a host, and states what it wants instead.** The host puts a page that
 it publishes into the body of a document of its own. That document opens with a style sheet, whose
