@@ -2007,10 +2007,13 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   - Cost: the hook reads the table of the checkout that Claude Code runs in. So a new title in a
     worktree counts once that checkout holds it.
   - Cost: the form of the tool `Artifact` of the harness is assumed, since no call of it was seen.
+  - Cost: the hook refuses a call without a title, also where the page keeps the right one. It
+    cannot read a page that is published.
+  - Cost: links count wherever they stand in the markup, so a page that hides them passes.
 - **A row is any row whose first cell links a published page.** So koch knows no heading and no word
   of the table, and a project writes it in Lojban where its records are.
-- **The first row is the home page.** Its title and its text open that page, and they stand on the
-  page of the repository too.
+- **The first row is the home page.** Its title and its text open that page, and its text stands on
+  the page of the repository too.
 - **The page of the repository takes no list of its own.** It walks the curator projects, then
   `common`, then each other domain by name, as the Architect ordered them (#2008). The root
   `README.md` holds its address, which each home page links.
@@ -2026,29 +2029,33 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **One rule gives every colour, so the cards match as one set** (`colours.nim`, #2008D5). The
   Architect asked for slightly warmer colours that match, and named the hue of each domain on
   2026-12-28. The teal of `common` is a default of the coordinator.
-  - A domain gives its ground, and the hue and the lightness of its accent. The other colours take
-    one strength for each part, alike in each domain. One warm light then falls on all of them, and
-    on the page itself.
+  - A domain gives its ground alone. Deep is a shade of that ground. Middles share one strength, and
+    so do lights. One warm light then falls on all of them, and on the page itself.
+  - Every picture has one gold accent, as the Architect chose. It ties the cards together. On bright
+    ochre it had a contrast of 2.2 to 1, so the ground of `ronri` is now burnt orange, at 3.1.
   - The table in `GUIDE.md` is a copy for each delegate that draws, and a test compares it with the
-    rule. `koch build-home` builds no page with a picture on another ground.
-  - The set moved by 0.021 in Oklab on average, and one step that an eye sees is 0.02. By the model
-    of warmth of Ou and Luo, 28 of the 30 colours of the pictures are as warm as before or warmer.
-    Two middle tones, of `common` and of `ronri`, fell by at most 0.04.
+    rule. `koch build-home` refuses a drawing whose first rectangle has another colour.
+  - The change is small. The comparison takes each colour but the accents against the first colour
+    of the same hue. The mean move is 0.026 in Oklab, and one step that an eye sees is 0.02. The
+    largest is the ground of `ronri`, 0.081.
+  - By the model of warmth of Ou and Luo, 21 of those 24 colours are warmer than before. The middle
+    tones of `common`, `ronri` and `sincopa` fell by at most 0.041.
   - The closest two grounds for a person without one kind of cone stood 0.015 apart, and now stand
-    0.045 apart. The green and the red of the first set looked alike without red cones.
-  - The model of harmony of Ou and Luo hardly moved. Two colours of one card score 0.17, from 0.21.
-    Two grounds score -0.58, from -0.59. So one light and one strength make the set, and no score
-    proves it.
+    0.042 apart. The green and the red of the first set looked alike without red cones.
+  - The model of harmony of Ou and Luo hardly moved. Two colours of one card score 0.19, from 0.21.
+    Two grounds score -0.63, from -0.59. So one light and one gold make the set, and no score proves
+    it.
   - Rejected: colours that a search over that model gives. It turned red to orange, and purple to
     grey. Rejected: each hue turned toward warm, whose score fell to 0.10.
   - Rejected: codes of the Natural Colour System. The atlas belongs to a company, so the rule takes
     its idea of one nuance across hues, and no colour of it.
   - Chromium 158 gives each colour before the light within 1 of 255 for each channel, 2026-12-28.
+    Where a colour lies outside sRGB, koch cuts its strength, and Chromium clips its channels.
 - **A picture goes into the page as the data of an image, and never as its markup.** It then runs no
   script, and two pictures never share a name.
 - **A domain is as wide as its cards, up to four.** So domains with one or two cards share a row.
-- **A page ships its font faces whole,** as Article X.8 asks, so it weighs 2.7 MB. A character that
-  one of the three Noto faces lacks is refused, with its row. No page here has a script.
+- **A page ships its font faces whole,** as Article X.8 asks, so it weighs 1.9 MB. A character that
+  one of the two Noto faces lacks is refused, with its row. No page here has a script.
 - **`koch check-files` reports a page that a record links and no table names.** The branch that
   owns the project clears it (`CURATOR.md`, duty 3). A link to a page of another project passes,
   where the table of that project names it. A row for it here would be a second one.
@@ -2059,11 +2066,11 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - Verified by `suites/test_homes.nim`. It holds how a row links its page, both forms of an address
   and each finding. It also holds the order of the cards, their language and each file written.
   It holds the title and the links of a call that publishes, and `suites/test_hooks.nim` sends
-  such a call through the hook file. The suite failed for each of 36 faults planted in `homes.nim`,
-  one at a time, 2026-12-28.
+  such a call through the hook file. The suite failed for each of 50 faults planted in `homes.nim`
+  and in `home.html`, one at a time, 2026-12-28.
 - Verified by `suites/test_colours.nim`, which replicates the sources that the rule names. It holds
   that the light warms each colour, that grounds look apart, and that text has the contrast that
-  WCAG asks. It failed for each of 22 faults planted in `colours.nim`, 2026-12-28.
+  WCAG asks. It failed for each of 27 faults planted in `colours.nim`, 2026-12-28.
 - Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
   in light or in dark.
 - Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
