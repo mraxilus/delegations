@@ -24,8 +24,8 @@ type  #  Define words of page by message and language.
     English = "en"
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by place that shows it.
-    # Head of page, and text that search of claude.ai reads.
-    Title, Lead, Search
+    # Name of page in browser, its head, and text that search of claude.ai reads.
+    Title, HeadPage, Lead, Search
     # Pictures: name on button, and line under picture.
     HeadPicture
     NameAttractor, NameJulia, NameLace
@@ -58,7 +58,8 @@ type  #  Define words of page by message and language.
 const  #  Hold language of page, words of each message, and message of each picture and fault.
   LANGUAGE_PAGE* = Language.English  ## Hold language that page shows; table holds no other.
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-    Message.Title: [Language.English: "Planted faults"],
+    Message.Title: [Language.English: "Teacher"],
+    Message.HeadPage: [Language.English: "Planted faults"],
     Message.Lead: [
       Language.English: "Each picture is computed anew in every frame. Plant a fault in it, and " &
           "see what the frame costs."
