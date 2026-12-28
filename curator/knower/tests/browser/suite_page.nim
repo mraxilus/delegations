@@ -5,7 +5,7 @@
 ##   | Mode     | What it holds                                                                 |
 ##   |----------|-------------------------------------------------------------------------------|
 ##   | `words`  | words stay inside their boxes, no two of them stand over each other, and page |
-##   |          | never scrolls sideways                                                        |
+##   |          | never scrolls sideways; path of page stands above its heading                 |
 ##   | `marks`  | each mark, bar, band and line stands where its values say, on axis that page  |
 ##   |          | draws, looks as key says of its verdict, and lies over all else               |
 ##   | `themes` | both themes that viewer can name give text and marks that eye reads           |
@@ -37,6 +37,8 @@ const  #  Fix bounds of checks, and elements that hold values.
   GOALS = [0.0, 50, 90, 0]  ## List goal of each column of table, as its value reads.
   COLUMNS_AT = [0, 2]  ## List columns whose values should stand at goal; other ones pass it.
   PLAIN = Voice(language: LANGUAGE_PAGE)  ## Hold voice of page in words of table.
+  ADDRESS_REPOSITORY = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
+    ## Hold address of page of repository, which root `README.md` names.
   SELECTOR_VALUES = "td b, .line b, .tick, .value, .figure > b"
     ## Select elements that hold value alone, which stands in no table of words.
   SELECTOR_NAMES = "tbody th, .curve h3, .limits a"
@@ -205,6 +207,17 @@ proc checkLanguage() =
     expectThat part.getAttribute("lang") == DOCUMENT.documentElement.getAttribute("lang") and
       part.attribute("lang") == $LANGUAGE_PAGE, "part of page names its language"
   ended "Each part of page names its language"
+
+
+proc checkPath() =
+  ## Hold that path stands above heading, links page of repository, and reads as title of page.
+  let path = all(".path")[0]
+  expectThat path.box.bottom <= all("h1")[0].box.top, "path stands above heading"
+  expectThat path.all("a").mapIt(it.attribute("href")) == @[ADDRESS_REPOSITORY],
+    "path links page of repository"
+  expectThat path.all("a, span").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
+    "path reads as title"
+  ended "Path of page stands above its heading"
 
 
 proc checkVoice() =
@@ -554,6 +567,7 @@ proc runSuite(mode: string) =
     checkMessages()
     checkHeard()
     checkLanguage()
+    checkPath()
   of "marks":
     checkKey()
     checkCurves()

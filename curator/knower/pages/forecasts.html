@@ -55,9 +55,11 @@ i { font-style: normal; }
 .rule { border-top: 1px solid var(--line); }
 .soft { color: var(--soft); max-width: 70ch; }
 
-/* Head: finding, then curve of all delegates, and its four figures. */
-.project { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; }
-.project span { font-family: var(--serif); font-weight: 600; }
+/* Head: path, then finding, curve of all delegates, and its four figures.
+   Heading is finding and names no project, so path ends with its name. Who hears page skips mark
+   between names. */
+.path { display: flex; flex-wrap: wrap; color: var(--soft); font-size: 15px; }
+.path span::before { content: "›" / ""; margin-inline: 8px; }
 .top h1 { margin-top: 10px; }
 .top .counts { margin-top: 12px; color: var(--soft); }
 .story { display: grid; grid-template: "curve read" auto "curve figures" 1fr
@@ -197,8 +199,11 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 </head>
 <body>
 <header class="band-page top" lang="@LANGUAGE@">
-<nav class="project"><span>@WORD:NameProject@</span>
-<a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c">@WORD:NameRepository@</a></nav>
+<nav class="path">
+<a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c">@WORD:NameRepository@</a>
+<span>@WORD:NameDomain@</span>
+<span>@WORD:NameProject@</span>
+</nav>
 <h1>@PART:Headline@</h1>
 <p class="counts">@PART:Counts@</p>
 <div class="story">
