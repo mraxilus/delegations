@@ -4403,7 +4403,7 @@ proc viewTop(): float =
   ## le gapru be le se viska poi le jbobatke pe pa fonxa na gapru ke'a
   ##   .i pa drata papri cu muvdu le papri lo ni na zmadu le ni pa jbobatke cu gapru ke'a
   ##   .i se ki'u bo pa srera se tcidu cu catke no mlana fi le bartu be le papri
-  if isKeyed(): max(0.0, min(FRAME_SHIFT, heightView() - viewHeight())) else: topVisual()
+  if isKeyed(): min(FRAME_SHIFT, heightView() - viewHeight()) else: topVisual()
 
 
 proc viewBottom(): float = viewTop() + viewHeight()
@@ -5603,17 +5603,17 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
   # le papri cu pixra ro pagbu poi zvati le se viska .e le jibni be ri to `SCREENS_LOADED` toi
   #   .i ro drata pagbu cu se basti pa dacti poi vasru le selci'a be ri po'o
   #   .i ro pagbu poi jibni cu se ciska pu lo nu pixra ki'u lo nu le cmene cu galfi le ni gapru
-  template topFirst(height: untyped): float =
-    ## le gapru be le pamoi pagbu va'o lo nu `height` cu cusku le ni clani be le pagbu `k`
+  template topFirst(): float =
+    ## le gapru be le pamoi pagbu
     var top = if seen.isSome: seen.get[1] else: host.rect.top.to(float)
     if seen.isSome:
-      for k {.inject.}, (view, u) in slots:
+      for (view, u) in slots:
         if view.s + view.units[u].s >= seen.get[0]: break
-        top -= height
+        top -= view.heights[u]
     top
   let height_view = heightView()
   var
-    top = topFirst(slots[k].view.heights[slots[k].u])
+    top = topFirst()
     is_near = newSeq[bool](slots.len)
   for k, (view, u) in slots:
     is_near[k] = top + view.heights[u] > -height_view * SCREENS_FIRST and
@@ -5650,13 +5650,12 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
 
   # pa girzu poi darno le se viska pe `SCREENS_KEPT` cu fendi le nu ganra .e le nu pixra
   #   .i le ni clani be ri cu du le ni clani be ro pagbu be ri to `farSet` toi
-  template heightNow(k: int): float =
-    if is_near[k]: slots[k].element.rect.height.to(float) else: slots[k].view.heights[slots[k].u]
-  var top_chunk = topFirst(heightNow(k))
+  var top_chunk = topFirst()
   for c in 0..<flow.chunks.len:
     var height = 0.0
     for k in starts[c] ..< (if c < starts.high: starts[c + 1] else: slots.len):
-      height += heightNow(k)
+      height += (if is_near[k]: slots[k].element.rect.height.to(float)
+        else: slots[k].view.heights[slots[k].u])
     flow.is_chunk_near[c] = top_chunk + height > -height_view * float(SCREENS_KEPT) and
         top_chunk < height_view * float(1 + SCREENS_KEPT)
     if not flow.is_chunk_near[c]:
