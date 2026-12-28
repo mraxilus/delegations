@@ -10,4 +10,4 @@ targets: "js"
 when compileOption("profiler"):
   import std/nimprof
 
-import ./suites/test_pictures_page
+import ./suites/test_page

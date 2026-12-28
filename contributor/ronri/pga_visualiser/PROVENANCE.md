@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -2354,7 +2354,7 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `scene`, `selection`, `picking`, `marker`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
-|  |  | `motors`, `shaders`, `share`, `shown` |
+|  |  | `motors`, `saving` on native alone, `shaders`, `share`, `shown` |
 | `src/desktop` | `main.nim` alone | `main`, `panel`, `controls`, `gui`, `gui_shim.cpp`, |
 |  |  | `ink`, `ink_letters`, `ink_shapes`, `kerning`, `alternates`, |
 |  |  | `font_tables`, `renderer`, `sampler`, `opengl`, `sdl3`, |
@@ -3077,9 +3077,9 @@ the eye off an orthonormal frame.
 
 Any number can be typed. `motorRigid` reads a copy divided by its largest coefficient, because `log`
 squares what it takes. Some numbers name no motion, and the camera then stands where it stood. Those
-are a weight no more than a billionth of the bulk, and the infinity that the window reads from
-`1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the page. `--drive-fields` types
-it and infinity into each coefficient of the motor and of an object.
+are a weight no more than a billionth of the bulk, subnormal coefficients alone, and the infinity
+that the window reads from `1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the
+page. `--drive-fields` types it and infinity into each coefficient of the motor and of an object.
 
 Only the changed coefficient is written into the live motor. On the desktop, each field holds a
 double, and never rounds to the four digits that it shows.
@@ -5323,7 +5323,28 @@ cycle that `inkCycled` walks. `ORDINAL_INK_HIGH_V1` 14 bounds it, refusing a byt
 never wrote.
 
 **A wrong hue is recoverable, and a refused scene is not.** `loadScene` parses into a staging scene,
-and replaces the caller's only on complete success. It is native-only.
+and replaces the caller's only on complete success. It is native-only. A file that cannot be opened
+or read says so, and the scene stands.
+
+**The window says that a file is saved only once the system has each byte of it.**
+`saving.saveWhole` writes each scene, picture and film that the window saves. It reads the answer of
+`fflush` and then of `fclose`, since the last 4 KiB of a file reach the system only there. The
+`close` of the standard library drops that answer. The `fclose` of Wine 9.0 answers zero on a full
+disk, and nobody tried the one of Windows. So with either alone, a small scene is lost on a full
+disk while the window says that it is saved.
+
+The file is written over the old one, whose bytes are held in memory until then. It is cut to its
+new length last. So a save that fails puts the old bytes back where they stood, and no other program
+can take their room. Where nothing stood, it leaves nothing.
+
+The cost is memory for the old file, so one over 1 GiB is refused. A program killed during a save
+leaves the two mixed. A disk that copies on write or compresses can refuse the old bytes too. A file
+that cannot be read is refused, since nothing could be put back.
+
+Rejected: a file beside the path that is renamed over it. It replaced a file that is read-only, a
+link that names nothing yet, and a file of a person that had that other name. It also refused a
+name past 250 bytes. Not done: `fsync`, so a loss of power right after a save can still cost it. The
+page needs none of this: the browser saves a download, and answers for it.
 
 **A load raises the revision of the scene, and a refused file does not.** The load goes through
 `restoreFrom`, as each replacement does. An assignment would give the scene the revision of the
@@ -5337,6 +5358,15 @@ reloaded and compared in creation order: label, ink, visibility and 16 coefficie
 comparisons. The desktop saves the browser-written file again byte-identical, all 2245 bytes. Both
 parsers read hand-built files of versions 1 and 2 alike, and refuse a file one version ahead and
 ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
+
+Each of twelve faults put into a save or a load on purpose fails `test_saving`. The suite lowers the
+limit on the size of a file, which fails a write at the same calls as a full disk. One case wraps
+`fclose` at link time, so that it answers zero as that of Wine does. One needs an ordinary user, and
+skips for root. `--drive-load` saves a scene and a picture into a folder that does not stand.
+
+Verified by runs on 2026-12-28, on a disk of 8 KiB. A file that does not fit leaves what stood
+there, or nothing where nothing stood, on Linux and under Wine. On Linux, it does so while another
+file takes room.
 
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene

@@ -4225,7 +4225,8 @@ suiteInProc "Internal: Pages":
       urls = {"home": "https://x/h", "docket": "https://x/d"}.toTable
       docket = htmlViews(urls, "docket")
       proposal = htmlViews(urls, "proposals", is_view = false)
-    check "<a href=\"https://x/h\">PGA benchmark</a>" in docket  # home linked first
+    check "<a href=\"https://x/h\">PGA Benchmark</a>" in docket  # home linked first
+    check words(Message.ViewHome) == words(Message.TabHome)  # home has one title (II.10)
     check "<a class=\"here\" aria-current=\"page\" href=\"https://x/d\">Performance</a>" in
         docket  # view page is marked as current page
     check "<span>Progress</span>" in docket  # unpublished view named, unlinked
@@ -5103,6 +5104,22 @@ suiteInProc "Internal: Proposal list":
         "--card-band-narrow"]:
       check "var(" & name & ")" in shell_html  # shell reads height that figure gives
     check "--gap-x: 56px" in shell_html and "--gap-x: 32px" in shell_html  # gaps widths leave out
+    for (rule, sizes) in {
+      "body {": @["padding-inline: 16px"],
+      ".chip {": @["font-size: 0.72rem", "margin: 2px 4px 2px 0", "padding: 1px 7px"],
+      ".glance {": @["border-left: 3px", "border: 1px", "padding: 16px 18px"],
+      ".layers {": @["line-height: 18px"],
+      ".layers-bands {": @["--gap-y: 12px"],
+      ".layers-bands > .layer-head, .layers-bands > .node {": @["left: 40px", "right: 40px"],
+      ".layers .node {": @["border: 1px", "gap: 6px", "padding: 8px 12px"],
+      ".layers .node .chips {": @["gap: 4px 6px"],
+    }:
+      let first = shell_html.find("\n" & rule)
+      check first >= 0
+      let body = shell_html[first..<shell_html.find('}', first)]
+      for size in sizes:
+        checkpoint rule & " " & size
+        check size in body  # sizes that `layers.nim` adds heights up from
     let urls_none = initTable[string, string]()
     check heights(htmlLayers(proposals, urls_none)) == @[40, 64, 64, 64, 64, 64]
       # one line, one row of chips

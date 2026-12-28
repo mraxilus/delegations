@@ -46,7 +46,9 @@ import ./[plans, runs]
 const  #  Spell each word, width and color of report.
   STATUS_PASS = "PASS"  ## Spell status of run that passed.
   STATUS_FAIL = "FAIL"  ## Spell status of run that failed.
-  LINES_EXCERPT_MAX* = 20  ## Bound lines excerpt keeps, counted from end of output.
+  LINES_EXCERPT_MAX* = 20
+    ## Bound lines excerpt keeps, counted from end of output.
+    ##   Terminal of 24 rows then holds block whole: header, line of cut, command and log beside it.
   WIDTH_DURATION = 5  ## Count columns duration takes, right-aligned, as `99.9s`.
   GAP = "  "  ## Separate two columns of run line.
   INDENT_EXCERPT = "    "  ## Inset each line of excerpt, under header of failure.

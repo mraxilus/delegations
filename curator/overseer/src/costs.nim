@@ -44,7 +44,9 @@ const  #  Locate tree of base, and spell what run of probes prints and what comm
     ##   Both sides run on one machine, so library picks one code for both, and only place of each
     ##       block on heap moves it.
     ##     Changes to file of probes alone moved 2,226 bytes over 2,674 calls (2026-12-27).
-  LINES_FAILURE = 40  ## Bound lines of failed run that finding quotes, from its end.
+  LINES_FAILURE = 40
+    ## Bound lines of failed run that finding quotes, from its end.
+    ##   Compiler gives its error last, and program that dies its trace, so one screen holds either.
 
 
 type
