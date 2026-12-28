@@ -3077,9 +3077,9 @@ the eye off an orthonormal frame.
 
 Any number can be typed. `motorRigid` reads a copy divided by its largest coefficient, because `log`
 squares what it takes. Some numbers name no motion, and the camera then stands where it stood. Those
-are a weight no more than a billionth of the bulk, and the infinity that the window reads from
-`1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the page. `--drive-fields` types
-it and infinity into each coefficient of the motor and of an object.
+are a weight no more than a billionth of the bulk, coefficients under 1e-307 alone, and the infinity
+that the window reads from `1e999`. `driveFieldsHeld` types `1e300` into each of 35 fields of the
+page. `--drive-fields` types it and infinity into each coefficient of the motor and of an object.
 
 Only the changed coefficient is written into the live motor. On the desktop, each field holds a
 double, and never rounds to the four digits that it shows.
