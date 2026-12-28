@@ -128,7 +128,7 @@ suite "Internal: Amounts":
         check scale.stepped(now, 0.1) == some(next) and scale.stepped(next, -0.1) == some(now)
         check scale.fitted(now) == some(now)
 
-        # Sum misses its decimal by last bits, and stands on that step all the same.
+        # Sum misses its decimal by last bits, and still stands on that step.
         for part in [1 - 2.3e-16, 1 + 2.3e-16]:
           check scale.stepped(now * part, 0.1) == some(next)
           check scale.stepped(next * part, -0.1) == some(now)
