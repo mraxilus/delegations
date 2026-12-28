@@ -1,0 +1,84 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
+"""
+## Run terminal programs at both ends of each setting that project takes at build (Article IX.13).
+##   Every other suite runs at sizes near lowest ones, where copy of whole sheet fits any stack.
+##     So this one alone fails where range allows size that program cannot hold.
+##   Side starts at 64 here, since terminal prints sheet in 64 columns; `test_works_inspected.nim`
+##       holds 32, which is lowest.
+##   Page takes both ends by hand, since browser would run minutes for them.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[os, osproc, strformat, strutils, tempfiles, unittest]
+
+
+type End {.pure.} = enum  ## Define ends of range that each setting has.
+  Lowest
+  Highest
+
+const  #  Locate programs, and give settings at both ends, and first ones past them.
+  FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
+  LUT_OPTIONS_BY_END: array[End, string] = [
+    "-d:teacher.modulus=2 -d:works.side=64 -d:works.points=1",
+    "-d:teacher.modulus=5 -d:works.side=1024 -d:works.points=100000",
+  ]
+  OPTIONS_PAST = [
+    "-d:works.side=30", "-d:works.side=1026", "-d:works.points=0", "-d:works.points=100001",
+    "-d:teacher.modulus=1", "-d:teacher.modulus=7",
+  ]
+  RUNS = [
+    "app/terminal.nim --fault:all --rounds:1",
+    "app/poster_terminal.nim attractor /dev/null",
+    "app/poster_terminal.nim julia /dev/null",
+    "app/poster_terminal.nim lace /dev/null",
+  ]
+    ## Name program and its arguments; every fault stands in first one.
+
+
+proc codes(commands: openArray[string], folder: string): seq[int] =
+  ## Run commands, as many at once as machine has cores, and give exit code of each.
+  ##   Output of each goes to file of its place in folder.
+  var
+    lines: seq[string]
+    codes = newSeq[int](commands.len)
+  for at, command in commands: lines.add &"{command} > {folder}/{at}.txt 2>&1"
+  discard execProcesses(
+    lines,
+    options = {poEvalCommand},
+    afterRunEvent = proc (at: int, process: Process) = codes[at] = process.peekExitCode,
+  )
+  codes
+
+
+
+suite "Ends of settings":
+  test "programs draw each picture under each fault, at both ends of each setting":
+    let folder = createTempDir("teacher_ends_", "")
+    defer: removeDir(folder)
+    var commands: seq[string]
+    for options in LUT_OPTIONS_BY_END:
+      for run in RUNS:
+        commands.add &"nim r --hints:off -d:release {options} --nimcache:{folder}/{commands.len} " &
+          &"{FOLDER_PROJECT}/{run}"
+    for at, code in commands.codes(folder):
+      checkpoint &"`{commands[at]}` printed:\n" & readFile(folder / &"{at}.txt")
+      check code == 0
+
+
+  test "build refuses each setting past either end":
+    let folder = createTempDir("teacher_past_", "")
+    defer: removeDir(folder)
+    var commands: seq[string]
+    for options in OPTIONS_PAST:
+      commands.add &"nim check --hints:off -d:teacher.modulus=5 {options} " &
+        &"{FOLDER_PROJECT}/src/works.nim"
+    for at, code in commands.codes(folder):
+      let printed = readFile(folder / &"{at}.txt")
+      checkpoint &"`{commands[at]}` printed:\n" & printed
+      check code != 0
+      check " should be " in printed  # Refusal names what is right, so no other error passes.
