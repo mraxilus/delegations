@@ -1519,5 +1519,6 @@ func compareState*(
       compareRows(page_drawn, window_drawn, alone) & compareSaid(page_drawn, window_drawn, alone)
     else: compare(page_drawn, window_drawn)
   # Height that leaves nothing would hold state to nothing.
-  if page_drawn.len == 0 or window_drawn.len == 0: result.add "no line stands on both to compare"
+  if foot < Inf and (page_drawn.len == 0 or window_drawn.len == 0):
+    result.add "no line of both stands above height"
   result.add findingsUnnamed(page_drawn, "page") & findingsUnnamed(window_drawn, "window")

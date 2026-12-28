@@ -152,7 +152,7 @@ suite "Alike":
       page = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "two")
       under = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "other")
       above = textAt(14.0, 100.0, "other") & textAt(14.0, 300.0, "two")
-    func found(window: string, foot: float): int =
+    proc found(window: string, foot: float): int =
       ## Count what comparison finds between page and window down to `foot`.
       compareState(page, window, is_moving = false, alone = @[], foot).len
     check found(under, 224.0) == 0
