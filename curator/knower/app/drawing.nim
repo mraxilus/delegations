@@ -5,9 +5,11 @@
 ##   Marks stand at percents of their box, and text and dots keep their size.
 ##     So one drawing serves phone and wide window.
 ##     Rejected: SVG scaled whole, whose text on phone falls under size that eye reads.
-##   Colour says verdict, and place of mark beside its goal says it again, for who sees no hue.
+##   Mark says its verdict by shape and by hue, so reader who sees no hue reads it too.
+##     Text beside mark that eye skips says verdict and band again, for who hears page (`heard`).
 ##   Hover on mark gives its values as `title`.
 ##     Cost: touch gives none, so table gives each value as text, and curve names its axes.
+##     Weeks give first and last value as text alone, and label of each plot says every one.
 
 {.experimental: "strictFuncs".}
 
@@ -21,12 +23,13 @@ import ./shown
 
 type  #  Define parts of page, traits that it measures, and verdicts on them.
   Part* {.pure.} = enum  ## Define parts that build fills, in order of page.
-    Headline, Counts, CurveAll, FiguresAll, Delegates, Few, Curves, Weeks, Marks, Sources, Built
+    Headline, Counts, CurveAll, FiguresAll, Roles, Few, Outside, Curves, WeeksRead, Weeks, Limits,
+    Built
 
   Trait {.pure.} = enum  ## Define traits of forecaster, in order of figures and columns.
     Gap, Order, Range, Gain
 
-  Verdict {.pure.} = enum  ## Define what band says of measure, each by class of its colour.
+  Verdict {.pure.} = enum  ## Define what band says of measure, each by class of its mark.
     Good = "good", Short = "short", Unclear = "unclear"
 
   Scale = tuple[low, high: float]
@@ -50,9 +53,13 @@ const  #  Fix goals, words and steps of traits, bounds of verdicts, and sources.
   LUT_MARK_BY_TRAIT: array[Trait, Message] = [
     Message.MarkGap, Message.MarkOrder, Message.MarkRange, Message.MarkGain
   ]  ## Hold line that says what figure of each trait reads against.
-  WIDTH_CLEAR = 0.1
-    ## Bound width of band that calls measure good at its goal.
-    ##   Choice: such band at goal rules out miss of 10 points, as 80% said where 90% held.
+  LUT_WORDS_BY_VERDICT: array[Verdict, Message] = [
+    Message.KeyGood, Message.KeyShort, Message.KeyUnclear
+  ]  ## Hold words of each verdict, which key of table shows beside its mark.
+  MISS_GOOD = 0.05
+    ## Bound how far from goal band of good measure may reach.
+    ##   Choice: other forecasters are off by 4 points, and superforecasters by 1 (`gapHeld`).
+    ##     So good measure is no worse than theirs, wherever in its band true value lies.
   SCALE_SAID: Scale = (low: 0.5, high: 1.0)
     ## Hold axis of figures: page turns each claim to this side.
   HEIGHT_AXIS = 0.2  ## Hold step between lines of curve.
@@ -105,16 +112,25 @@ func unit(trait: Trait, value: float): Message =
   of Trait.Gain: Message.UnitGain
 
 
+func isNear(goal, low, high: float): bool =
+  ## Decide whether band holds goal and reaches `MISS_GOOD` from it at most.
+  low <= goal and goal <= high and goal - low <= MISS_GOOD + EPSILON_STEP and
+    high - goal <= MISS_GOOD + EPSILON_STEP
+
+
 func verdict(measure: Measure, trait: Trait): Verdict =
-  ## Judge measure by its band against goal of trait.
-  ##   Band on one side of goal answers; band across it answers only where trait should stand at
-  ##       goal and band is at most `WIDTH_CLEAR` wide.
+  ## Judge measure by its band against goal of trait; thin measure gives no clear answer.
+  ##   Trait that should stand at goal is good where whole band stands near it.
+  ##   Trait that should pass goal is good where whole band does.
   let goal = LUT_GOAL_BY_TRAIT[trait]
-  if measure.low <= goal and goal <= measure.high:
-    if trait in TRAITS_AT and measure.high - measure.low <= WIDTH_CLEAR: Verdict.Good
+  if measure.is_thin: Verdict.Unclear
+  elif trait in TRAITS_AT:
+    if measure.high < goal or goal < measure.low: Verdict.Short
+    elif goal.isNear(measure.low, measure.high): Verdict.Good
     else: Verdict.Unclear
-  elif trait notin TRAITS_AT and measure.low > goal: Verdict.Good
-  else: Verdict.Short
+  elif goal < measure.low: Verdict.Good
+  elif measure.high < goal: Verdict.Short
+  else: Verdict.Unclear
 
 
 func isOutside(dot: Dot): bool = dot.share < dot.low or dot.high < dot.share
@@ -124,7 +140,7 @@ func isOutside(dot: Dot): bool = dot.share < dot.low or dot.high < dot.share
 func verdict(dot: Dot): Verdict =
   ## Judge dot by its bar of luck, as measure by its band.
   if dot.isOutside: Verdict.Short
-  elif dot.high - dot.low <= WIDTH_CLEAR: Verdict.Good
+  elif dot.figure.isNear(dot.low, dot.high): Verdict.Good
   else: Verdict.Unclear
 
 
@@ -152,7 +168,7 @@ func percent(scale: Scale; low, high: float): string =
 
 
 func name(voice: Voice, role: string): string =
-  ## Name delegate by last part of its role string, which its project takes.
+  ## Name role by last part of its string, which its project takes.
   if role == NAME_ROOT: voice.words(Message.NameRoot) else: role.rsplit('/', 1)[^1]
 
 
@@ -162,44 +178,54 @@ func between(voice: Voice; trait: Trait; measure: Measure): string =
 
 
 
-#[ Table of Delegates ]#
+#[ Table of Roles ]#
 
 func strip(voice: Voice; measure: Measure; trait: Trait; scale: Scale): string =
-  ## Draw measure on its axis: line at goal, band, and dot.
-  let goal = scale.percent(LUT_GOAL_BY_TRAIT[trait])
-  &"""<span class="strip {measure.verdict(trait)}" """ &
-    &"""title="{voice.between(trait, measure).escape}">""" &
-    &"""<i class="goal" style="left:{goal}"></i>""" &
-    &"""<i class="band" style="left:{scale.percent(measure.low)};""" &
+  ## Draw measure on its axis: line at goal, band, and mark; then say verdict and band as text.
+  let
+    verdict = measure.verdict(trait)
+    between = voice.between(trait, measure).escape
+  &"""<span class="strip" title="{between}">""" &
+    &"""<i class="goal" style="left:{scale.percent(LUT_GOAL_BY_TRAIT[trait])}"></i>""" &
+    &"""<i class="band {verdict}" style="left:{scale.percent(measure.low)};""" &
     &"""width:{scale.percent(measure.low, measure.high)}"></i>""" &
-    &"""<i class="dot" style="left:{scale.percent(measure.value)}"></i></span>"""
+    &"""<i class="dot {verdict}" style="left:{scale.percent(measure.value)}"></i></span>""" &
+    &"""<span class="heard">{voice.words(LUT_WORDS_BY_VERDICT[verdict]).escape}</span> """ &
+    &"""<span class="heard">{between}</span>"""
 
 
-func tableDelegates(voice: Voice, page: FiguresPage): string =
-  ## Draw table: row for each delegate, and column for each trait on axis that all rows share.
+func label(voice: Voice; head: Message, note = none(Message)): string =
+  ## Name column inside cell, where phone stacks cells and hides head of table.
+  result = &"""<span class="label">{voice.words(head).escape}"""
+  if note.isSome: result.add &"""<small>{voice.words(note.get).escape}</small>"""
+  result.add "</span>"
+
+
+func tableRoles(voice: Voice, page: FiguresPage): string =
+  ## Draw table: row for each role, and column for each trait on axis that all rows share.
   let scales = block:
     var by_trait: array[Trait, Scale]
     for trait in Trait:
-      by_trait[trait] = page.delegates.filterIt(it.measure(trait).isSome)
+      by_trait[trait] = page.roles.filterIt(it.measure(trait).isSome)
         .mapIt(it.measure(trait).get).scale(trait)
     by_trait
 
   # Name each column, with line that says how to read it.
-  result = &"""<table><thead><tr><th scope="col">{voice.words(Message.ColumnDelegate).escape}""" &
+  result = &"""<table><thead><tr><th scope="col">{voice.words(Message.ColumnRole).escape}""" &
     &"""</th><th scope="col">{voice.words(Message.ColumnClaims).escape}</th>"""
   for trait in Trait:
     result.add &"""<th scope="col">{voice.words(LUT_HEAD_BY_TRAIT[trait]).escape}""" &
       &"""<small>{voice.words(LUT_NOTE_BY_TRAIT[trait]).escape}</small></th>"""
   result.add "</tr></thead>\n<tbody>\n"
 
-  # Draw row of each delegate; label of cell names its column where phone stacks them.
-  for group in page.delegates:
+  # Draw row of each role.
+  for group in page.roles:
     result.add &"""<tr><th scope="row" title="{group.name.escape}">""" &
       &"""{voice.name(group.name).escape}</th>""" &
-      &"""<td class="count" data-label="{voice.words(Message.ColumnClaims).escape}">""" &
-      &"""{voice.countShown(group.count)}</td>"""
+      &"""<td class="count">{voice.label(Message.ColumnClaims)}""" &
+      &"""<b>{voice.countShown(group.count)}</b></td>"""
     for trait in Trait:
-      result.add &"""<td data-label="{voice.words(LUT_HEAD_BY_TRAIT[trait]).escape}">"""
+      result.add "<td>" & voice.label(LUT_HEAD_BY_TRAIT[trait], some(LUT_NOTE_BY_TRAIT[trait]))
       let measure = group.measure(trait)
       if measure.isSome:
         result.add &"""<b>{voice.shown(trait, measure.get.value)}</b>""" &
@@ -214,7 +240,7 @@ func tableDelegates(voice: Voice, page: FiguresPage): string =
 
 func scaleHeld(page: FiguresPage): Scale =
   ## Give axis of shares held that holds each dot and bar of every curve, so curves compare.
-  let low = (page.delegates & page.all).mapIt(it.dots.mapIt(min(it.low, it.share)).foldl(
+  let low = (page.roles & page.all).mapIt(it.dots.mapIt(min(it.low, it.share)).foldl(
     min(a, b), SCALE_SAID.low)).foldl(min(a, b), SCALE_SAID.low)
   (low: floor(low / HEIGHT_AXIS + EPSILON_STEP) * HEIGHT_AXIS, high: 1.0)
 
@@ -258,12 +284,19 @@ func curveAll(voice: Voice, page: FiguresPage): string =
 
 
 func curves(voice: Voice, page: FiguresPage): string =
-  ## Draw curve of each delegate, in order of table.
+  ## Draw curve of each role, in order of table.
   let held = page.scaleHeld
-  for group in page.delegates:
+  for group in page.roles:
     let name = voice.name(group.name)
     result.add &"""<div class="curve"><h3 title="{group.name.escape}">{name.escape}</h3>""" &
       voice.curve(group, name, held, 0.25) & "</div>\n"
+
+
+
+func outside(voice: Voice, page: FiguresPage): string =
+  ## Say how many dots of curves of roles left their bars, beside how many luck takes.
+  let dots = page.roles.mapIt(it.dots).concat
+  voice.outsideShown(dots.countIt(it.isOutside), dots.len, dots.mapIt(it.beyond).sum)
 
 
 
@@ -281,48 +314,64 @@ func figuresAll(voice: Voice, page: FiguresPage): string =
       &"""<p>{voice.words(LUT_MARK_BY_TRAIT[trait]).escape}</p></div></div>""" & "\n"
 
 
-proc weeksAll(voice: Voice, page: FiguresPage): string =
-  ## Draw each trait week by week: line at its goal, band and dot of each week, and line between.
-  for trait in TRAITS_WEEK:
+proc weeksRead(voice: Voice, page: FiguresPage): string =
+  ## Say how to read weeks, and where ranges start after first week.
+  let ranged = page.weeks.filterIt(it.coverage.isSome).mapIt(it.monday)
+  voice.weeksShown(
+    ranges_first = (if ranged.len == 0 or ranged[0] == page.weeks[0].monday: "" else: ranged[0]),
+    claims_last = page.weeks[^1].count,
+  )
+
+
+proc week(voice: Voice; page: FiguresPage; trait: Trait): string =
+  ## Draw trait week by week: line at its goal, band and mark of each week, and line between.
+  ##   Text gives first and last value, and label of plot gives each one.
+  let
+    points = toSeq(0..page.weeks.high).filterIt(page.weeks[it].measure(trait).isSome)
+    measures = points.mapIt(page.weeks[it].measure(trait).get)
+    scale = measures.scale(trait)
+    weeks: Scale = (low: -0.5, high: float(page.weeks.len) - 0.5)
+    head = voice.words(LUT_HEAD_BY_TRAIT[trait])
+    values = measures.mapIt(voice.shown(trait, it.value))
+    series = voice.seriesShown(head, toSeq(0..points.high)
+      .mapIt((monday: page.weeks[points[it]].monday, value: values[it])))
+  result = &"""<div class="week"><h3>{head.escape}</h3>""" &
+    &"""<div class="plot" role="img" aria-label="{series.escape}">"""
+
+  # Draw axes: line at each step, goal, and day of every other week.
+  let step = LUT_STEP_BY_TRAIT[trait]
+  for k in int(round(scale.low / step))..int(round(scale.high / step)):
+    let value = float(k) * step
+    result.add &"""<i class="line" style="bottom:{scale.percent(value)}">""" &
+      &"""<b>{voice.shown(trait, value)}</b></i>"""
+  result.add &"""<i class="goal" style="bottom:{scale.percent(LUT_GOAL_BY_TRAIT[trait])}"></i>"""
+  for i in countup(0, page.weeks.high, 2):
+    result.add &"""<b class="tick" style="left:{weeks.percent(float(i))}">""" &
+      &"""{voice.dayShown(page.weeks[i].monday, has_year = false)}</b>"""
+
+  # Draw line between marks, then band and mark of each week.
+  var path = ""
+  for i, measure in measures:
     let
-      points = toSeq(0..page.weeks.high).filterIt(page.weeks[it].measure(trait).isSome)
-      measures = points.mapIt(page.weeks[it].measure(trait).get)
-      scale = measures.scale(trait)
-      weeks: Scale = (low: -0.5, high: float(page.weeks.len) - 0.5)
-      head = voice.words(LUT_HEAD_BY_TRAIT[trait]).escape
-    result.add &"""<div class="week"><h3>{head}</h3><div class="plot" role="img" """ &
-      &"""aria-label="{head}">"""
-
-    # Draw axes: goal, line at each step, and day of every other week.
-    let step = LUT_STEP_BY_TRAIT[trait]
-    for k in countup(int(round(scale.low / step)), int(round(scale.high / step))):
-      let value = float(k) * step
-      result.add &"""<i class="line" style="bottom:{scale.percent(value)}">""" &
-        &"""<b>{voice.shown(trait, value)}</b></i>"""
-    result.add &"""<i class="goal" style="bottom:{scale.percent(LUT_GOAL_BY_TRAIT[trait])}"></i>"""
-    for i in countup(0, page.weeks.high, 2):
-      result.add &"""<b class="tick" style="left:{weeks.percent(float(i))}">""" &
-        &"""{voice.dayShown(page.weeks[i].monday, has_year = false)}</b>"""
-
-    # Draw line between dots, then band and dot of each week.
-    var path = ""
-    for i, measure in measures:
-      let
-        across = 100 * (float(points[i]) - weeks.low) / (weeks.high - weeks.low)
-        down = 100 - 100 * (measure.value - scale.low) / (scale.high - scale.low)
-      path.add (if i == 0: "M" else: "L") & &"{across:.2f} {down:.2f}"
-    result.add """<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">""" &
-      &"""<path d="{path}"/></svg>"""
-    for i, measure in measures:
-      let left = weeks.percent(float(points[i]))
-      result.add &"""<i class="band {measure.verdict(trait)}" style="left:{left};""" &
-        &"""bottom:{scale.percent(measure.low)};""" &
-        &"""height:{scale.percent(measure.low, measure.high)}"></i>""" &
-        &"""<i class="dot {measure.verdict(trait)}" style="left:{left};""" &
-        &"""bottom:{scale.percent(measure.value)}" """ &
-        &"""title="{voice.shown(trait, measure.value)}, """ &
-        &"""{voice.between(trait, measure).escape}"></i>"""
-    result.add "</div></div>\n"
+      across = 100 * (float(points[i]) - weeks.low) / (weeks.high - weeks.low)
+      down = 100 - 100 * (measure.value - scale.low) / (scale.high - scale.low)
+    path.add (if i == 0: "M" else: "L") & &"{across:.2f} {down:.2f}"
+  result.add """<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">""" &
+    &"""<path d="{path}"/></svg>"""
+  for i, measure in measures:
+    let
+      left = weeks.percent(float(points[i]))
+      said = voice.weekShown(page.weeks[points[i]].monday, values[i],
+        voice.shown(trait, measure.low, 1), voice.shown(trait, measure.high, 1))
+    result.add &"""<i class="band {measure.verdict(trait)}" style="left:{left};""" &
+      &"""bottom:{scale.percent(measure.low)};""" &
+      &"""height:{scale.percent(measure.low, measure.high)}"></i>""" &
+      &"""<i class="dot {measure.verdict(trait)}" style="left:{left};""" &
+      &"""bottom:{scale.percent(measure.value)}" title="{said.escape}"></i>"""
+    if i in [0, measures.high]:
+      result.add &"""<b class="value" style="left:{left};bottom:{scale.percent(measure.high)}">""" &
+        &"""{values[i]}</b>"""
+  result.add "</div></div>\n"
 
 
 
@@ -334,23 +383,46 @@ func pointsDoubted(page: FiguresPage): float =
   else: 100 * page.all.held * float(page.marks.hits_refused) / float(page.marks.hits)
 
 
+proc limits(voice: Voice, page: FiguresPage): string =
+  ## List what figures cannot show, and papers that measures come from.
+  ##   Check of marks stands there while rows of logs hold it, and claims that roll took once one
+  ##       did.
+  var items = @[
+    (Message.LimitBestHead, voice.words(Message.LimitBest)),
+    (Message.LimitBandHead, voice.words(Message.LimitBand)),
+    (Message.LimitChangeHead, voice.words(Message.LimitChange)),
+    (Message.LimitPeopleHead, voice.words(Message.LimitPeople)),
+  ]
+  if page.marks.hits > 0:
+    items.insert((Message.LimitMarksHead, voice.marksShown(page.marks.hits_refused,
+      page.marks.hits, page.pointsDoubted)), 1)
+  if page.count_rolled > 0:
+    items.insert((Message.LimitRolledHead,
+      voice.rolledShown(page.count_rolled, voice.dayShown(page.first))), 1)
+  for (head, text) in items:
+    result.add &"""<li><b>{voice.words(head).escape}</b> <span>{text.escape}</span></li>""" & "\n"
+  result.add &"""<li><b>{voice.words(Message.HeadSources).escape}</b>"""
+  for (name, address) in SOURCES:
+    result.add &"""<a href="{address}" lang="en">{name.escape}</a>"""
+  result.add "</li>"
+
+
 proc draw*(part: Part; page: FiguresPage; voice: Voice; commit: string): string =
   ## Draw part of page from its figures, in words of voice; commit names logs that figures read.
   case part
   of Part.Headline: voice.headline(page.all.stated, page.all.held).escape
   of Part.Counts:
-    voice.countsShown(page.all.count, page.all.count_ranges, page.delegates.len + page.count_small,
+    voice.countsShown(page.all.count, page.all.count_ranges, page.roles.len + page.count_small,
       page.first, page.last).escape
   of Part.CurveAll: voice.curveAll(page)
   of Part.FiguresAll: voice.figuresAll(page)
-  of Part.Delegates: voice.tableDelegates(page)
+  of Part.Roles: voice.tableRoles(page)
   of Part.Few:
     if page.count_small == 0: ""
-    else: voice.fewShown(page.count_small, page.count_claims_small, CLAIMS_SHOWN_MIN).escape
+    else: voice.fewShown(page.count_small, page.count_claims_small, CLAIMS_MEASURE_MIN).escape
+  of Part.Outside: voice.outside(page).escape
   of Part.Curves: voice.curves(page)
-  of Part.Weeks: voice.weeksAll(page)
-  of Part.Marks:
-    voice.marksShown(page.marks.hits_refused, page.marks.hits, page.pointsDoubted).escape
-  of Part.Sources:
-    SOURCES.mapIt(&"""<a href="{it[1]}" lang="en">{it[0].escape}</a>""").join("\n")
+  of Part.WeeksRead: (if page.weeks.len == 0: "" else: voice.weeksRead(page).escape)
+  of Part.Weeks: TRAITS_WEEK.mapIt(voice.week(page, it)).join
+  of Part.Limits: voice.limits(page)
   of Part.Built: voice.builtShown(commit).escape

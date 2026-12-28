@@ -18,21 +18,44 @@ func measure(low, value, high: float): Measure =
   Measure(count: 40, value: value, low: low, high: high)
 
 
-func claims(project, date: string, count: int): seq[Claim] =
-  ## Write judgements of project on day, one to call, each fourth missed, all at 80%.
+func claims(project, date: string; count: int; missed = 4; confidence = 0.8): seq[Claim] =
+  ## Write judgements of project on day, one to call, one of so many missed, all at one figure.
   let delegate = project[max(0, project.len - 6) .. ^1].idNamed  # Fixture takes 6 characters.
   for i in 0..<count:
     result.add Claim(date: date, delegate: delegate, call: date & $i, position: 1,
-      project: project, kind: "reviewer", form: FormClaim.Some, confidence: 0.8,
-      state: (if i mod 4 == 3: State.Miss else: State.Hit))
+      project: project, kind: "reviewer", form: FormClaim.Some, confidence: confidence,
+      state: (if i mod missed == missed - 1: State.Miss else: State.Hit))
+
+
+func ranges(project, date: string; count, missed: int): seq[Claim] =
+  ## Write ranges of tokens of project on day, one to call, one of so many past its end.
+  let delegate = project[max(0, project.len - 6) .. ^1].idNamed
+  for i in 0..<count:
+    result.add Claim(date: date, delegate: delegate, call: date & "n" & $i, position: 1,
+      project: project, kind: "reviewer", confidence: 0.9, state: State.Hit,
+      number: some(Number(low: 1e5, median: 2e5, high: 4e5, unit: UnitNumber.Tokens,
+        outcome: some(if i mod missed == missed - 1: 9e5 else: 3e5))))
+
+
+func between(text, opening, closing: string): seq[string] =
+  ## Read each piece of text that stands from one mark to other, in order.
+  var at = 0
+  while true:
+    let
+      start = text.find(opening, at)
+      stop = (if start < 0: -1 else: text.find(closing, start + opening.len))
+    if stop < 0: return
+    result.add text[start+opening.len..<stop]
+    at = stop + closing.len
 
 
 
 suite "Internal: Verdicts":
-  test "trait that stands at goal is good within narrow band, and short on either side":
+  test "trait that stands at goal is good where its whole band is within 5 points of it":
     for (trait, goal) in [(Trait.Gap, 0.0), (Trait.Range, 0.9)]:
-      check measure(goal - 0.04, goal, goal + 0.05).verdict(trait) == Verdict.Good
-      check measure(goal - 0.06, goal, goal + 0.06).verdict(trait) == Verdict.Unclear
+      check measure(goal - 0.05, goal, goal + 0.05).verdict(trait) == Verdict.Good
+      check measure(goal - 0.06, goal, goal + 0.01).verdict(trait) == Verdict.Unclear
+      check measure(goal - 0.01, goal, goal + 0.06).verdict(trait) == Verdict.Unclear
       check measure(goal + 0.01, goal + 0.02, goal + 0.03).verdict(trait) == Verdict.Short
       check measure(goal - 0.03, goal - 0.02, goal - 0.01).verdict(trait) == Verdict.Short
 
@@ -44,11 +67,25 @@ suite "Internal: Verdicts":
       check measure(mark - 0.01, mark, mark + 0.01).verdict(trait) == Verdict.Unclear
 
 
-  test "dot is short outside its bar, and good inside one of 10 points at most":
-    func dot(share, low, high: float): Dot = Dot(count: 20, share: share, low: low, high: high)
-      ## Write dot of bar.
+  test "thin measure gives no clear answer, on whichever side of goal its band lies":
+    for trait in Trait:
+      for shift in [-0.2, 0.0, 0.2]:
+        let goal = LUT_GOAL_BY_TRAIT[trait] + shift
+        var thin = measure(goal - 0.01, goal, goal + 0.01)
+        check (thin.verdict(trait) == Verdict.Unclear) == (shift == 0 and trait notin TRAITS_AT)
+        thin.is_thin = true
+        check thin.verdict(trait) == Verdict.Unclear
+
+
+  test "dot is short outside its bar, and good where whole bar is within 5 points of its figure":
+
+    func dot(share, low, high: float): Dot =
+      ## Write dot of figure 80% with its bar.
+      Dot(count: 20, figure: 0.8, share: share, low: low, high: high)
+
     check dot(0.8, 0.75, 0.85).verdict == Verdict.Good
-    check dot(0.8, 0.7, 0.85).verdict == Verdict.Unclear
+    check dot(0.8, 0.74, 0.8).verdict == Verdict.Unclear
+    check dot(0.8, 0.8, 0.86).verdict == Verdict.Unclear
     check dot(0.86, 0.75, 0.85).verdict == Verdict.Short
     check dot(0.74, 0.75, 0.85).verdict == Verdict.Short
     # Dot at end of its bar is inside.
@@ -80,33 +117,115 @@ suite "Internal: Axes":
 
 
 suite "Internal: Parts of page":
-  test "each part of page draws words, and names each delegate in table and in curves":
+  test "each part of page draws words, and names each role in table and in curves":
     let
       page = (claims("curator", "2026-12-01", 60) & claims("contributor/ronri/pga", "2026-12-02",
         40) & claims("curator/tiny", "2026-12-02", 4)).figuresPage.get
       drawn = toSeq(Part.items).mapIt(it.draw(page, PLAIN, "abc"))
     for part in Part: check drawn[ord(part)].len > 0
-    for part in [Part.Delegates, Part.Curves]:
+    for part in [Part.Roles, Part.Curves]:
       check ">root curator<" in drawn[ord(part)] and ">pga<" in drawn[ord(part)]
       check "tiny" notin drawn[ord(part)]
-    check drawn[ord(Part.Few)].startsWith("1 more delegate has under 30 claims, 4 in all.")
+    check drawn[ord(Part.Few)].startsWith("1 more role has under 30 claims, 4 in all.")
+    check "commit abc." in drawn[ord(Part.Built)]
 
 
-  test "delegate with no range leaves its cell empty, and page with none leaves out its figure":
+  test "headline and four figures are those of all delegates, each beside its own words":
+    # Two roles differ in each trait, so figure of one role alone would show.
+    let
+      page = (claims("curator", "2026-12-01", 60, missed = 3) &
+        claims("curator/two", "2026-12-02", 60, missed = 6, confidence = 0.9) &
+        ranges("curator", "2026-12-01", 40, missed = 4) &
+        ranges("curator/two", "2026-12-02", 40, missed = 10)).figuresPage.get
+      drawn = Part.FiguresAll.draw(page, PLAIN, "abc")
+    check Part.Headline.draw(page, PLAIN, "abc") ==
+      "Delegates say 85% on average, and 75% comes true"  # Means of 80% and 90%, 67% and 83%.
+    check drawn.between("<b>", "</b>") == @[MINUS & "10.0", PLAIN.pairsShown(
+      page.all.order.get.value), "83%", PLAIN.pointsShown(page.all.gain.get.value, 1)]
+    check page.all.order != page.roles[0].order and page.all.gain != page.roles[0].gain
+    check drawn.between("<strong>", "</strong>") == [Message.UnitSure, Message.UnitOrder,
+      Message.UnitRange, Message.UnitGain].mapIt(PLAIN.words(it))
+    check drawn.between("<p>", "</p>") == [Message.MarkGap, Message.MarkOrder,
+      Message.MarkRange, Message.MarkGain].mapIt(PLAIN.words(it))
+    let careful = claims("curator", "2026-12-01", 60, missed = 10).figuresPage.get
+    check PLAIN.words(Message.UnitCareful) in Part.FiguresAll.draw(careful, PLAIN, "abc")
+
+
+  test "each column of table holds its own trait, under its own name and note":
+    let
+      page = (claims("curator", "2026-12-01", 60, missed = 3) & claims("curator/two",
+        "2026-12-02", 40, missed = 10) & ranges("curator", "2026-12-01", 40, missed = 4))
+        .figuresPage.get
+      table = Part.Roles.draw(page, PLAIN, "abc")
+      heads = [Message.ColumnGap, Message.ColumnOrder, Message.ColumnRange, Message.ColumnGain]
+      notes = [Message.NoteGap, Message.NoteOrder, Message.NoteRange, Message.NoteGain]
+      row = table.between("<tbody>", "</tr>")[0]
+    check table.between("<thead>", "</thead>")[0].between("<th scope=\"col\">", "<small>")[^1] ==
+      PLAIN.words(Message.ColumnGain)
+    for part in [table.between("<thead>", "</thead>")[0], row]:
+      check part.between("<small>", "</small>") == notes.mapIt(PLAIN.words(it))
+      var at = 0
+      for head in heads:
+        at = part.find(PLAIN.words(head), at + 1)
+        check at > 0
+    check row.between("<b>", "</b>") == @["60", MINUS & "13", PLAIN.pairsShown(
+      page.roles[0].order.get.value), "75%", PLAIN.pointsShown(page.roles[0].gain.get.value)]
+
+
+  test "role with no range leaves its cell without mark, and page with none drops its figure":
     let page = claims("curator", "2026-12-01", 60).figuresPage.get
-    check Part.Delegates.draw(page, PLAIN, "abc").count("class=\"strip") == 3
+    check Part.Roles.draw(page, PLAIN, "abc").count("class=\"strip") == 3
     check Part.FiguresAll.draw(page, PLAIN, "abc").count("class=\"figure") == 3
     check Part.Few.draw(page, PLAIN, "abc").len == 0
 
 
-  test "name of delegate never writes markup":
+  test "limits name check of marks and claims that roll took, each where it is so":
+    var page = claims("curator", "2026-12-01", 40).figuresPage.get
+    let heads = [Message.LimitMarksHead, Message.LimitRolledHead].mapIt(PLAIN.words(it))
+    check heads.allIt(it notin Part.Limits.draw(page, PLAIN, "abc"))
+    page.marks = MarksChecked(count: 60, agreed: 57, hits: 50, hits_refused: 2)
+    page.count_rolled = 601
+    let drawn = Part.Limits.draw(page, PLAIN, "abc")
+    check heads.allIt(it in drawn)
+    check "checked 50 that" in drawn and "refused 2." in drawn and "about 3 points" in drawn
+    check "601 older claims" in drawn and "starts on 1 December 2026" in drawn
+
+
+  test "each mark takes class of its own verdict, in table, in curves and in weeks":
+    let
+      page = (claims("curator", "2026-12-01", 200, missed = 5) & claims("curator/two",
+        "2026-12-08", 200, missed = 50, confidence = 0.7) & claims("curator/three",
+        "2026-12-15", 30, missed = 3)).figuresPage.get
+      classes = proc (part: Part): seq[string] =
+        ## Read class of each mark of part, in order.
+        part.draw(page, PLAIN, "abc").between("class=\"dot ", "\"")
+    var table, weeks: seq[string]
+    for role in page.roles:
+      for trait in Trait:
+        if role.measure(trait).isSome: table.add $role.measure(trait).get.verdict(trait)
+    for trait in TRAITS_WEEK:
+      for week in page.weeks:
+        if week.measure(trait).isSome: weeks.add $week.measure(trait).get.verdict(trait)
+    let curves = page.roles.mapIt(it.dots.mapIt($it.verdict)).concat
+    check classes(Part.Roles) == table and classes(Part.Weeks) == weeks
+    check classes(Part.Curves) == curves
+    check classes(Part.CurveAll) == page.all.dots.mapIt($it.verdict)
+    # Each verdict stands among them, so mark that always takes one class fails.
+    for verdict in Verdict: check $verdict in table & weeks & curves
+
+
+  test "weeks say where ranges start, and page of no whole week draws none":
+    let page = (claims("curator", "2026-12-01", 40) & claims("curator", "2026-12-08", 35) &
+      ranges("curator", "2026-12-08", 40, missed = 10)).figuresPage.get
+    check Part.WeeksRead.draw(page, PLAIN, "abc") == PLAIN.weeksShown("2026-12-07", 35)
+    check "30 Nov " & MINUS & "5, 7 Dec " & MINUS & "3" in Part.Weeks.draw(page, PLAIN, "abc")
+    let young = (claims("curator", "2026-12-01", 20) & claims("curator", "2026-12-08", 20))
+      .figuresPage.get
+    check Part.WeeksRead.draw(young, PLAIN, "abc").len == 0
+    check "class=\"dot" notin Part.Weeks.draw(young, PLAIN, "abc")
+
+
+  test "name of role never writes markup":
     let page = claims("contributor/ronri/<b>&", "2026-12-01", 40).figuresPage.get
     for part in Part: check "<b>&" notin part.draw(page, PLAIN, "abc")
-    check "&lt;b&gt;&amp;" in Part.Delegates.draw(page, PLAIN, "abc")
-
-
-  test "points that marks leave unsure are share held times share that second reader refused":
-    var page = claims("curator", "2026-12-01", 40).figuresPage.get
-    check page.pointsDoubted == 0
-    page.marks = MarksChecked(count: 60, agreed: 57, hits: 50, hits_refused: 2)
-    check abs(page.pointsDoubted - 100 * 0.75 * 0.04) < 1e-9
+    check "&lt;b&gt;&amp;" in Part.Roles.draw(page, PLAIN, "abc")

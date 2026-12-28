@@ -32,7 +32,7 @@ import std/[base64, json, options, os, osproc, tables]
 import std/strutils except escape
 
 import ../app/[drawing, shown]
-import ../src/knower/[claims_log, claims_page]
+import ../src/knower/claims_page
 import ./drive
 
 
@@ -174,7 +174,7 @@ func path(is_false: bool): string = (if is_false: PATH_PAGE_FALSE else: PATH_PAG
 
 proc writePages(kinds: openArray[bool]) =
   ## Build page of each kind, write it, and print its path and digest.
-  let page = ROOT_TREE.claimsTree.figuresPage
+  let page = ROOT_TREE.figuresTree
   if page.isNone: raise newException(ValueError, "Logs of tree should hold one judgement.")
   let
     shell = readFile(PATH_SHELL)

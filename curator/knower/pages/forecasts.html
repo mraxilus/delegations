@@ -21,8 +21,8 @@
 @font-face { font-family: "Commit Mono"; font-weight: 400;
   src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
 
-/* Blue says good, orange falls short, grey no clear answer; both hues pass validator of dataviz
-   skill on ground of each theme, 2026-12-28. */
+/* Blue says good, orange falls short, and grey gives no clear answer; each has shape of its own.
+   Both hues pass validator of dataviz skill on ground of each theme, 2026-12-28. */
 :root {
   color-scheme: light dark;
   font-variant-ligatures: common-ligatures contextual;
@@ -31,7 +31,8 @@
   --rule-strong: light-dark(#bccad9, #3a4756);
   --goal: light-dark(#15202c, #dbe3ec); --wash: light-dark(#ebf2fa, #18212c);
   --good: light-dark(#257de0, #338ced); --short: light-dark(#e0561a, #e76624);
-  --unclear: light-dark(#8593a2, #8593a2); --luck: light-dark(#d3dae2, #37424f);
+  --unclear: light-dark(#8593a2, #8593a2); --luck: light-dark(#d8dfe7, #333e4a);
+  --edge: light-dark(#74828f, #8593a2);
   --serif: "Noto Serif", serif; --sans: "Noto Sans", sans-serif;
   --mono: "Commit Mono", monospace;
 }
@@ -72,20 +73,28 @@ i { font-style: normal; }
 .figure small { display: block; color: var(--soft); font: 400 13px/1.5 var(--mono); }
 .figure p { color: var(--soft); font-size: 15px; line-height: 1.45; }
 
-/* Marks: each stands at percent of its box, and takes colour of its verdict. */
+/* Marks: each stands at percent of its box, and takes hue and shape of its verdict: good is full
+   round, short is diamond, and unclear is ring. */
 .good { --of: var(--good); }
 .short { --of: var(--short); }
 .unclear { --of: var(--unclear); }
-.dot { position: absolute; width: var(--size, 12px); height: var(--size, 12px); border-radius: 50%;
+.dot { position: absolute; width: var(--size, 13px); height: var(--size, 13px); border-radius: 50%;
   background: var(--of); box-shadow: 0 0 0 2px var(--under, var(--ground)); }
-.band { position: absolute; background: var(--of); opacity: 0.32; border-radius: 4px; }
+.dot.short { border-radius: 2px; rotate: 45deg; scale: 0.86; }
+.dot.unclear { background: var(--under, var(--ground)); border: 3px solid var(--of); }
+.band { position: absolute; background: var(--of); border-radius: 2px; }
+
+/* Text for who hears page: it takes no place, and no eye sees it. */
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
 
 /* Table: axis of each column runs through its rows, so its goal is one line. */
 .keys { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 12px; padding: 0;
   list-style: none; color: var(--soft); font-size: 15px; }
 .keys li { display: flex; align-items: center; gap: 8px; }
 .keys i { position: static; flex: none; }
-.keys .band { width: 28px; height: 7px; }
+.keys .band { width: 28px; height: 3px; background: var(--edge); }
+.keys .goal { width: 1.5px; height: 18px; background: var(--goal); }
 table { width: 100%; margin-top: 18px; border-collapse: collapse; table-layout: fixed; }
 thead th { padding: 0 20px 10px 0; text-align: left; vertical-align: bottom; font-weight: 600;
   font-size: 15px; line-height: 1.3; }
@@ -95,14 +104,15 @@ thead th:nth-child(n + 3) { padding-left: 14px; }
 thead small { display: block; color: var(--soft); font: 400 13px/1.4 var(--sans); }
 tbody tr { border-top: 1px solid var(--line); }
 tbody th { padding: 0 8px 0 0; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
-td { padding: 0; }
-.count { font: 400 14px/1 var(--mono); }
+td { position: relative; padding: 0; }
+.label { display: none; }
 td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: right; }
+.count b { float: none; }
 .strip { position: relative; display: block; margin: 0 28px 0 54px; height: 38px; }
 .strip .goal { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px;
   background: var(--goal); }
-.strip .band { top: 16px; height: 6px; }
-.strip .dot { top: 13px; margin-left: -6px; }
+.strip .band { top: 17.5px; height: 3px; }
+.strip .dot { top: 12.5px; margin-left: -6.5px; }
 .few { margin-top: 14px; }
 
 /* Curves: figure said runs across, and share that came true runs up. */
@@ -115,13 +125,13 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 .tick { position: absolute; top: calc(100% + 9px); transform: translateX(-50%); }
 .curve .tick:last-of-type { transform: translateX(-100%); }
 .line b, .tick { color: var(--soft); font: 400 12px/1.3 var(--mono); white-space: nowrap; }
-.luck { position: absolute; width: 8px; margin-left: -4px; border-radius: 4px;
-  background: var(--luck); }
-.plot .dot { --size: calc(7px + var(--root) * 0.3px); transform: translate(-50%, 50%); }
+.luck { position: absolute; width: 9px; margin-left: -4.5px; border: 1px solid var(--edge);
+  border-radius: 3px; background: var(--luck); }
+.plot .dot { --size: calc(8px + var(--root) * 0.3px); translate: -50% 50%; }
 .large { --under: var(--wash); }
 .large .plot { margin: 12px 0 34px 48px; aspect-ratio: 1.12; }
-.large .luck { width: 16px; margin-left: -8px; background: var(--luck); }
-.large .dot { --size: calc(9px + var(--root) * 0.8px); }
+.large .luck { width: 16px; margin-left: -8px; }
+.large .dot { --size: calc(10px + var(--root) * 0.35px); }
 .held, .said { display: block; color: var(--soft); font-size: 14px; }
 .said { text-align: right; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 32px;
@@ -133,8 +143,10 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 .week .plot { margin-left: 40px; aspect-ratio: 2; }
 .week path { stroke: var(--unclear); stroke-dasharray: none; }
 .week .goal { position: absolute; left: 0; right: 0; border-top: 1.5px solid var(--goal); }
-.week .band { width: 6px; margin-left: -3px; }
-.week .dot { --size: 11px; }
+.week .band { width: 3px; margin-left: -1.5px; }
+.week .dot { --size: 12px; }
+.value { position: absolute; translate: -50% -3px; color: var(--ink);
+  font: 400 12px/1.3 var(--mono); }
 
 /* Limits, and papers that measures come from. */
 .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 56px;
@@ -156,7 +168,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
   tbody th { font-size: 15px; }
   td b { width: 32px; }
   .strip { margin: 0 10px 0 42px; }
-  .strip .dot { --size: 10px; top: 14px; margin-left: -5px; }
+  .strip .dot { --size: 11px; top: 13.5px; margin-left: -5.5px; }
 }
 @media (max-width: 699px) {
   /* Row of table stands as card: name and count, then four traits, two to line. */
@@ -165,14 +177,14 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
   tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px;
     padding: 14px 0; }
   tbody th { font-size: 16px; font-weight: 600; }
-  td::before { content: attr(data-label); display: block; color: var(--soft);
-    font: 400 13px/1.4 var(--sans); }
+  .label { display: block; font: 600 13px/1.35 var(--sans); }
+  .label small { display: block; color: var(--soft); font: 400 13px/1.35 var(--sans); }
   .count { text-align: right; }
-  .count::before { display: inline; margin-right: 8px; }
+  .count .label { display: inline; margin-right: 8px; color: var(--soft); font-weight: 400; }
   td b { width: 34px; line-height: 30px; text-align: left; }
   .strip { height: 30px; margin: 0 4px 0 46px; }
-  .strip .band { top: 12px; }
-  .strip .dot { top: 10px; }
+  .strip .band { top: 13.5px; }
+  .strip .dot { top: 9.5px; }
 }
 @media (max-width: 480px) {
   .figure { grid-template-columns: 90px minmax(0, 1fr); column-gap: 14px; }
@@ -200,26 +212,28 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 </header>
 <main>
 <section class="band-page">
-<h2>@WORD:HeadDelegates@</h2>
+<h2>@WORD:HeadRoles@</h2>
+<p class="soft">@WORD:LineRoles@</p>
 <ul class="keys">
 <li><i class="dot good"></i><span>@WORD:KeyGood@</span></li>
 <li><i class="dot short"></i><span>@WORD:KeyShort@</span></li>
 <li><i class="dot unclear"></i><span>@WORD:KeyUnclear@</span></li>
-<li><i class="band good"></i><span>@WORD:KeyBand@</span></li>
+<li><i class="band"></i><span>@WORD:KeyBand@</span></li>
+<li><i class="goal"></i><span>@WORD:KeyGoal@</span></li>
 </ul>
-@PART:Delegates@
+@PART:Roles@
 <p class="few soft">@PART:Few@</p>
 </section>
 <section class="band-page rule">
 <h2>@WORD:HeadCurves@</h2>
-<p class="soft">@WORD:LineCurves@</p>
+<p class="soft">@PART:Outside@</p>
 <div class="grid">
 @PART:Curves@
 </div>
 </section>
 <section class="band-page rule">
 <h2>@WORD:HeadWeeks@</h2>
-<p class="soft">@WORD:LineWeeks@</p>
+<p class="soft">@PART:WeeksRead@</p>
 <div class="weeks">
 @PART:Weeks@
 </div>
@@ -228,13 +242,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 <footer class="band-page top">
 <h2>@WORD:HeadLimits@</h2>
 <ul class="limits">
-<li><b>@WORD:LimitBestHead@</b> <span>@WORD:LimitBest@</span></li>
-<li><b>@WORD:LimitMarksHead@</b> <span>@PART:Marks@</span></li>
-<li><b>@WORD:LimitBandHead@</b> <span>@WORD:LimitBand@</span></li>
-<li><b>@WORD:LimitChangeHead@</b> <span>@WORD:LimitChange@</span></li>
-<li><b>@WORD:LimitPastHead@</b> <span>@WORD:LimitPast@</span></li>
-<li><b>@WORD:HeadSources@</b>
-@PART:Sources@</li>
+@PART:Limits@
 </ul>
 <p class="built soft">@PART:Built@</p>
 </footer>

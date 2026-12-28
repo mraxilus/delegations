@@ -6,14 +6,16 @@
 ##   |----------|-------------------------------------------------------------------------------|
 ##   | `words`  | words stay inside their boxes, no two of them stand over each other, and page |
 ##   |          | never scrolls sideways                                                        |
-##   | `marks`  | each dot, bar and band stands where its values say, on axis that page draws,  |
-##   |          | and its colour says its verdict                                               |
-##   | `themes` | both themes that viewer can name give text that eye reads on its ground      |
+##   | `marks`  | each mark, bar, band and line stands where its values say, on axis that page  |
+##   |          | draws, and looks as key says of its verdict                                   |
+##   | `themes` | both themes that viewer can name give text and marks that eye reads           |
 ##   | `false`  | same as `words`, over page in false voice: each shown word comes from table   |
 ##   |----------|-------------------------------------------------------------------------------|
 ##
 ##   Suite reads geometry that browser drew, and values that page says as text (IX.5).
 ##     So fault of drawing or of style fails it, and no routine of page is called.
+##   Suite of drawing holds which verdict each mark takes, and which value stands beside which
+##       words (`tests/suites/test_drawing.nim`).
 ##   Not covered: theme that system names where viewer names none, as Chromium of drive takes no
 ##       setting of it.
 
@@ -21,19 +23,27 @@
 
 import std/[jsffi, math, sequtils, strutils]
 
+import ../../app/shown
 import ./report
 
 
 const  #  Fix bounds of checks, and elements that hold values.
   SLACK = 1.5  ## Bound distance of mark from its place, in pixels, past rounding of its value.
   CONTRAST_MIN = 4.5  ## Bound contrast of text below, as WCAG 2.2 asks at 1.4.3 of small text.
-  SELECTOR_VALUES = "td b, .count, .line b, .tick, .figure > b"
+  CONTRAST_MARK_MIN = 3.0
+    ## Bound contrast of mark below, as WCAG 2.2 asks at 1.4.11 of part that reader needs.
+  GOALS = [0.0, 50, 90, 0]  ## List goal of each column of table, as its value reads.
+  COLUMNS_AT = [0, 2]  ## List columns whose values should stand at goal; other ones pass it.
+  PLAIN = Voice(language: LANGUAGE_PAGE)  ## Hold voice of page in words of table.
+  SELECTOR_VALUES = "td b, .line b, .tick, .value, .figure > b"
     ## Select elements that hold value alone, which stands in no table of words.
   SELECTOR_NAMES = "tbody th, .curve h3, .limits a"
-    ## Select elements that hold name of delegate or of paper, which is no word either.
+    ## Select elements that hold name of role or of paper, which is no word either.
 
 type
   Box = tuple[left, right, top, bottom: float]  ## Define box of element, in pixels of window.
+  Look = tuple[hue, border, corner, turn: string]
+    ## Define how mark looks past its size: its hue, width of its border, its corners and turn.
 
 let  #  Name globals of browser suite reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
@@ -48,9 +58,10 @@ proc styleOf(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
 proc runsOfText(): JsObject {.importjs:
     "(() => { const runs = []; const walker = document.createTreeWalker(document.body, 4); " &
         "while (walker.nextNode()) { const n = walker.currentNode; const p = n.parentElement; " &
-        "if (n.data.trim() && !p.closest('script, style') && p.getClientRects().length) " &
+        "if (n.data.trim() && !p.closest('script, style, .heard') && " &
+        "p.getClientRects().length) " &
         "runs.push(n); } return runs; })()".}
-  ## List nodes of text that page draws.
+  ## List nodes of text that page draws; text for who hears page alone stays out.
 
 proc boxesOfText(node: JsObject): JsObject {.importjs:
     "((n) => { const r = document.createRange(); r.selectNodeContents(n); " &
@@ -152,11 +163,13 @@ proc checkVoice() =
       element = node.parentElement
     if values.anyIt(it == element) or names.anyIt(it == element): continue
     expectThat text.startsWith("[") and text.endsWith("]"), "`" & text & "` comes from table"
-  for name in ["title", "aria-label", "data-label"]:
+  for name in ["title", "aria-label"]:
     for element in all("[" & name & "]"):
-      if names.anyIt(it == element): continue  # Role string of delegate, as its branch writes it.
+      if names.anyIt(it == element): continue  # String of role, as its branch writes it.
       expectThat '[' in element.attribute(name), "`" & element.attribute(name) & "` of `" & name &
         "` comes from table"
+  for element in all(".heard"):
+    expectThat element.text.startsWith("["), "`" & element.text & "` comes from table"
   expectThat DOCUMENT.title.to(cstring).`$`.startsWith("["), "title comes from table"
   ended "Each shown word comes from table"
 
@@ -164,14 +177,52 @@ proc checkVoice() =
 
 #[ Marks ]#
 
-proc colourFilled(element: JsObject): string = $element.styleOf.backgroundColor.to(cstring)
-  ## Read colour that element is filled with.
+proc colourOutline(element: JsObject): string =
+  ## Read colour that sets mark apart from its ground: its border where it has one, else its fill.
+  let style = element.styleOf
+  if ($style.borderTopWidth.to(cstring)).numbers[0] > 0: $style.borderTopColor.to(cstring)
+  else: $style.backgroundColor.to(cstring)
+
+
+proc look(element: JsObject): Look =
+  ## Read how mark looks past its size.
+  let style = element.styleOf
+  (hue: element.colourOutline, border: $style.borderTopWidth.to(cstring),
+    corner: $style.borderTopLeftRadius.to(cstring), turn: $style.rotate.to(cstring))
 
 
 proc verdictShown(element: JsObject): string =
-  ## Name verdict that colour of dot says, by dot of key that has same colour.
+  ## Name verdict that look of mark says, by mark of key that looks alike; empty where none does.
   for name in ["good", "short", "unclear"]:
-    if all(".keys .dot." & name)[0].colourFilled == element.colourFilled: return name
+    if all(".keys .dot." & name)[0].look == element.look: return name
+
+
+proc checkVerdict(element: JsObject; low, high, goal: float; is_at: bool; said: string) =
+  ## Hold look of mark against its band and goal, as page says them in whole units or tenths.
+  ##   Band that ends within unit of bound of verdict leaves it open, as page rounds each end.
+  ##   Mark of few claims gives no clear answer wherever it stands, so that look always passes.
+  let shown = element.verdictShown
+  expectThat shown.len > 0, "mark looks as one of key: `" & said & "`"
+  if shown == "unclear" or min(abs(low - goal), abs(high - goal)) < 1: return
+  let expected =
+    if low < goal and goal < high: (if is_at: "good" else: "unclear")
+    elif is_at or high < goal: "short"
+    else: "good"
+  expectThat shown == expected, "look says `" & expected & "`: `" & said & "`"
+  if expected == "good" and is_at:
+    expectThat max(goal - low, high - goal) <= 6, "good stands near its goal: `" & said & "`"
+
+
+proc checkKey() =
+  ## Hold that key shows each verdict by look of its own, beside words of that verdict.
+  let marks = ["good", "short", "unclear"].mapIt(all(".keys .dot." & it)[0])
+  expectThat marks.mapIt(it.look).deduplicate.len == 3, "each verdict looks its own way"
+  expectThat marks.mapIt((it.look.border, it.look.corner, it.look.turn)).deduplicate.len == 3,
+    "each verdict has shape of its own, past its hue"
+  expectThat marks.mapIt(it.parentElement.text) ==
+    [Message.KeyGood, Message.KeyShort, Message.KeyUnclear].mapIt(PLAIN.words(it)),
+    "words of key stand beside their verdict"
+  ended "Key shows each verdict by shape, hue and words"
 
 
 proc heightAt(plot: JsObject, value: float): float =
@@ -183,8 +234,19 @@ proc heightAt(plot: JsObject, value: float): float =
   first.box.top + (last.box.top - first.box.top) * (value - low) / (high - low)
 
 
+proc checkLine(plot: JsObject, name: string) =
+  ## Hold that dashed line runs where figures are true, from 50% to 100%.
+  let
+    own = plot.box
+    line = plot.all("path")[0].box
+  expectThat abs(line.left - own.left) <= SLACK and abs(line.right - own.right) <= SLACK,
+    "line of `" & name & "` runs from first figure to last"
+  expectThat abs(line.bottom - plot.heightAt(50)) <= SLACK and
+    abs(line.top - plot.heightAt(100)) <= SLACK, "line of `" & name & "` runs from 50% to 100%"
+
+
 proc checkCurves() =
-  ## Hold that each dot and bar of each curve stands at values that dot says.
+  ## Hold that each mark and bar of each curve stands at values that mark says.
   ##   Page says whole percents, so mark may stand half percent off.
   var count = 0
   for plot in all(".curve .plot"):
@@ -192,27 +254,40 @@ proc checkCurves() =
       own = plot.box
       (dots, bars) = (plot.all(".dot"), plot.all(".luck"))
       (point_x, point_y) = ((own.right - own.left) / 50, abs(plot.heightAt(1) - plot.heightAt(0)))
-    expectThat dots.len > 0 and dots.len == bars.len, "each dot has its bar"
+    plot.checkLine(plot.attribute("aria-label"))
+    expectThat dots.len > 0 and dots.len == bars.len, "each mark has its bar"
     for i, dot in dots:
       let
         said = dot.attribute("title")
         values = said.numbers  # Figure, share, count of claims, then low and high of bar.
         (centre, bar) = (dot.box.middle, bars[i].box)
       expectThat abs(centre.x - own.left - (values[0] - 50) * point_x) <= point_x / 2 + SLACK,
-        "dot stands at its figure: `" & said & "`"
+        "mark stands at its figure: `" & said & "`"
       expectThat abs(centre.y - plot.heightAt(values[1])) <= point_y / 2 + SLACK,
-        "dot stands at its share: `" & said & "`"
-      expectThat abs(bar.middle.x - centre.x) <= SLACK, "bar stands under its dot: `" & said & "`"
+        "mark stands at its share: `" & said & "`"
+      expectThat abs(bar.middle.x - centre.x) <= SLACK, "bar stands under its mark: `" & said & "`"
       expectThat abs(bar.bottom - plot.heightAt(values[3])) <= point_y / 2 + SLACK and
         abs(bar.top - plot.heightAt(values[4])) <= point_y / 2 + SLACK,
         "bar reaches from its low to its high: `" & said & "`"
-      # Percents that round alike leave verdict open, so dot at end of its bar says nothing here.
+      # Percents that round alike leave verdict open, so mark at end of its bar says nothing here.
       if values[1] notin [values[3], values[4]]:
         let is_outside = values[1] < values[3] or values[1] > values[4]
-        expectThat (dot.verdictShown == "short") == is_outside, "colour says: `" & said & "`"
+        expectThat (dot.verdictShown == "short") == is_outside, "look says: `" & said & "`"
       inc count
-  expectThat count > all(".curve .plot").len, "curves hold their dots; got `" & $count & "`"
-  ended "Each dot and bar of each curve stands at its values"
+  expectThat count > all(".curve .plot").len, "curves hold their marks; got `" & $count & "`"
+  ended "Each mark, bar and line of each curve stands at its values"
+
+
+proc checkAxes() =
+  ## Hold that first curve names figure said along its foot, and share that came true at its top.
+  let
+    plot = all(".large .plot")[0].box
+    (said, held) = (all(".said")[0], all(".held")[0])
+  expectThat said.text == PLAIN.words(Message.AxisSaid) and said.box.top > plot.bottom,
+    "figure said is named under curve"
+  expectThat held.text == PLAIN.words(Message.AxisHeld) and held.box.bottom <= plot.top + SLACK,
+    "share that came true is named above curve"
+  ended "First curve names its axes"
 
 
 proc checkTable() =
@@ -220,68 +295,93 @@ proc checkTable() =
   let rows = all("tbody tr")
   for column in 0..3:
     let
-      cells = rows.mapIt(it.all("td:not(.count)")[column])
+      cells = rows.mapIt(it.all("td:not(.count)")[column]).filterIt(it.all(".dot").len > 0)
       values = cells.mapIt(it.all("b")[0].text.numbers[0])
       centres = cells.mapIt(it.all(".dot")[0].box.middle.x - it.box.left)
-      goals = cells.mapIt(it.all(".goal")[0].box.middle.x - it.box.left)
-      goal = [0.0, 50, 90, 0][column]
+      goal = GOALS[column]
       (least, most) = (values.minIndex, values.maxIndex)
       point = (centres[most] - centres[least]) / (values[most] - values[least])
+
+    proc place(value: float): float = centres[least] + (value - values[least]) * point
+      ## Give place of value on axis of column, from left side of cell.
+
     expectThat point > 0, "axis of column `" & $column & "` rises to right"
     for i, value in values:
-      let place = centres[least] + (value - values[least]) * point
-      expectThat abs(centres[i] - place) <= point + SLACK,
-        "dot of `" & $value & "` stands on axis of column `" & $column & "`"
-      expectThat abs(goals[i] - centres[least] - (goal - values[least]) * point) <= point + SLACK,
-        "goal of column `" & $column & "` stands at `" & $goal & "`"
-
-      # Band says its ends in tenths at most, holds its dot, and its colour says its verdict.
       let
-        strip = cells[i].all(".strip")[0]
-        ends = strip.attribute("title").numbers[1..2]  # First number is confidence of band.
-        (dot, band) = (cells[i].all(".dot")[0], cells[i].all(".band")[0].box)
-        is_across = ends[0] <= goal and goal <= ends[1]
-      expectThat abs((band.right - band.left) - (ends[1] - ends[0]) * point) <= point + SLACK,
-        "band is as wide as it says: `" & strip.attribute("title") & "`"
-      expectThat band.left <= dot.box.middle.x + 1 and dot.box.middle.x <= band.right + 1,
-        "band holds its dot"
-      if goal in ends: continue  # End that rounds to goal leaves verdict open.
-      if not is_across:
-        let is_short = column in [0, 2] or ends[1] < goal
-        expectThat (dot.verdictShown == "short") == is_short, "colour of `" & $value & "` in `" &
-          $column & "` says verdict"
-      else: expectThat dot.verdictShown != "short", "band across goal never falls short"
+        said = cells[i].all(".strip")[0].attribute("title")
+        ends = said.numbers[1..2]  # First number is confidence of band.
+        dot = cells[i].all(".dot")[0]
+        (line, band) = (cells[i].all(".goal")[0].box, cells[i].all(".band")[0].box)
+        left = cells[i].box.left
+      expectThat abs(centres[i] - value.place) <= point + SLACK,
+        "mark of `" & $value & "` stands on axis of column `" & $column & "`"
+      expectThat abs(line.middle.x - left - goal.place) <= point + SLACK,
+        "line of column `" & $column & "` stands at `" & $goal & "`"
+      expectThat abs(band.left - left - ends[0].place) <= point + SLACK and
+        abs(band.right - left - ends[1].place) <= point + SLACK,
+        "band of column `" & $column & "` reaches between its ends: `" & said & "`"
+
+      # Look of mark follows its band, and words for who hears page say verdict of that look.
+      dot.checkVerdict(ends[0], ends[1], goal, column in COLUMNS_AT, said)
+      let words = [Message.KeyGood, Message.KeyShort, Message.KeyUnclear].mapIt(PLAIN.words(it))
+      expectThat ["good", "short", "unclear"].find(dot.verdictShown) ==
+        words.find(cells[i].all(".heard")[0].text), "words say verdict of mark: `" & said & "`"
+      expectThat cells[i].all(".heard")[1].text == said, "words say band of mark: `" & said & "`"
   ended "Each column of table is one axis"
 
 
 proc checkWeeks() =
-  ## Hold that each week stands at its values on axis that its curve draws.
-  for plot in all(".week .plot"):
-    let point = abs(plot.heightAt(1) - plot.heightAt(0))
-    for i, dot in plot.all(".dot"):
+  ## Hold that each week stands at its day and values, and lines at goal and between weeks.
+  for k, plot in all(".week .plot"):
+    let
+      point = abs(plot.heightAt(1) - plot.heightAt(0))
+      (dots, bands, ticks) = (plot.all(".dot"), plot.all(".band"), plot.all(".tick"))
+      own = plot.box
+      path = ($plot.all("path")[0].getAttribute("d").to(cstring)).multiReplace(("M", " "),
+        ("L", " ")).numbers
+      values_shown = plot.all(".value")
+    expectThat abs(plot.all(".goal")[0].box.middle.y - plot.heightAt(GOALS[k])) <= SLACK,
+      "line stands at goal of `" & $k & "`"
+    expectThat path.len == 2 * dots.len, "line runs through each week"
+    for i, dot in dots:
       let
         said = dot.attribute("title")
-        values = said.numbers  # Value, confidence of band, then its ends.
-        band = plot.all(".band")[i].box
-      expectThat abs(dot.box.middle.y - plot.heightAt(values[0])) <= point / 2 + SLACK,
+        values = said.numbers[^4..^1]  # Value, confidence of band, then its ends.
+        (centre, band) = (dot.box.middle, bands[i].box)
+      expectThat abs(centre.y - plot.heightAt(values[0])) <= point / 2 + SLACK,
         "week stands at its value: `" & said & "`"
       expectThat abs(band.bottom - plot.heightAt(values[2])) <= point / 2 + SLACK and
-        abs(band.top - plot.heightAt(values[3])) <= point / 2 + SLACK,
+        abs(band.top - plot.heightAt(values[3])) <= point / 2 + SLACK and
+        abs(band.middle.x - centre.x) <= SLACK,
         "band of week reaches between its ends: `" & said & "`"
-  ended "Each week stands at its values"
+      expectThat abs(own.left + path[2*i] / 100 * (own.right - own.left) - centre.x) <= SLACK and
+        abs(own.top + path[2*i+1] / 100 * (own.bottom - own.top) - centre.y) <= SLACK,
+        "line meets mark of week: `" & said & "`"
+      dot.checkVerdict(values[2], values[3], GOALS[k], k in COLUMNS_AT, said)
+      for tick in ticks:
+        if tick.text notin said: continue
+        expectThat abs(tick.box.middle.x - centre.x) <= SLACK, "week stands over its day: `" &
+          said & "`"
+      if i in [0, dots.high]:
+        let value = values_shown[ord(i > 0)]
+        expectThat value.text in said and abs(value.box.middle.x - centre.x) <= SLACK and
+          value.box.bottom <= band.top + 1, "value stands over its week: `" & said & "`"
+    expectThat ticks.countIt(it.text in dots.mapIt(it.attribute("title")).join(" ")) >=
+      ticks.len - 1, "days of axis are those of weeks"
+  ended "Each week stands at its day and values"
 
 
 proc checkCounts() =
-  ## Hold that page loses no claim and no delegate between its parts.
+  ## Hold that page loses no claim and no role between its parts.
   let
-    counts = all(".counts")[0].text.numbers  # Claims, ranges, delegates, then days.
-    few = all(".few")[0].text.numbers  # Delegates, least count, claims.
-    rows = all("tbody .count").mapIt(it.text.numbers[0])
+    counts = all(".counts")[0].text.numbers  # Claims, ranges, roles, then days.
+    few = all(".few")[0].text.numbers  # Roles, least count, claims.
+    rows = all("tbody .count b").mapIt(it.text.numbers[0])
     names = all("tbody th").mapIt(it.text)
   expectThat rows.sum + few[2] == counts[0], "claims of rows and of others are all claims"
-  expectThat float(rows.len) + few[0] == counts[2], "rows and others are all delegates"
+  expectThat float(rows.len) + few[0] == counts[2], "rows and others are all roles"
   expectThat all(".grid h3").mapIt(it.text) == names, "each row has its curve, in same order"
-  ended "No claim and no delegate is lost"
+  ended "No claim and no role is lost"
 
 
 
@@ -295,8 +395,13 @@ func light(colour: string): float =
   0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
 
 
+func contrast(a, b: string): float =
+  ## Compute contrast of two colours, as WCAG 2.2 defines it.
+  (max(a.light, b.light) + 0.05) / (min(a.light, b.light) + 0.05)
+
+
 proc checkThemes() =
-  ## Hold that each theme gives ground of its own, and each text enough contrast on it.
+  ## Hold that each theme gives ground of its own, and each text and mark enough contrast on it.
   var grounds: seq[float]
   for theme in ["light", "dark"]:
     DOCUMENT.documentElement.setAttribute(cstring("data-theme"), cstring(theme))
@@ -304,13 +409,31 @@ proc checkThemes() =
     for node in runsOfText().to(seq[JsObject]):
       let
         element = node.parentElement
-        (ink, ground) = (($element.styleOf.color.to(cstring)).light, ($element.groundUnder).light)
-        contrast = (max(ink, ground) + 0.05) / (min(ink, ground) + 0.05)
-      expectThat contrast >= CONTRAST_MIN, "`" & ($node.data.to(cstring)).strip & "` reads in `" &
-        theme & "`; got contrast `" & contrast.formatFloat(ffDecimal, 2) & "`"
+        found = contrast($element.styleOf.color.to(cstring), $element.groundUnder)
+      expectThat found >= CONTRAST_MIN, "`" & ($node.data.to(cstring)).strip & "` reads in `" &
+        theme & "`; got contrast `" & found.formatFloat(ffDecimal, 2) & "`"
+
+    # Hold marks too: each shape, bar and band, and each line that has goal or truth on it.
+    for selector in [".dot", ".luck", ".band", ".goal", ".plot path"]:
+      for element in all(selector):
+        let
+          ground = $element.parentElement.groundUnder
+          outline =
+            if selector == ".plot path": $element.styleOf.stroke.to(cstring)
+            else: element.colourOutline
+          found = contrast(outline, ground)
+        expectThat found >= CONTRAST_MARK_MIN, "`" & selector & "` shows in `" & theme &
+          "`; got contrast `" & found.formatFloat(ffDecimal, 2) & "`"
+        expectThat $element.styleOf.opacity.to(cstring) == "1" and
+          $element.styleOf.visibility.to(cstring) == "visible", "`" & selector & "` is drawn"
+
+    # Text names blue, orange and grey, so key must have them.
+    let hues = ["good", "short", "unclear"].mapIt(all(".keys .dot." & it)[0].colourOutline.numbers)
+    expectThat hues[0][2] > 1.5 * hues[0][0] and hues[1][0] > 1.5 * hues[1][2] and
+      max(hues[2]) < 1.3 * min(hues[2]), "good is blue, short is orange, and unclear is grey"
   expectThat grounds[0] > 0.8 and grounds[1] < 0.05, "light theme is light, and dark one dark"
   expectThat all("script").len == 1, "page runs no script of its own"
-  ended "Text of each theme reads on its ground"
+  ended "Text and marks of each theme read on their ground"
 
 
 
@@ -321,7 +444,9 @@ proc runSuite(mode: string) =
   case mode
   of "words": checkBoxes()
   of "marks":
+    checkKey()
     checkCurves()
+    checkAxes()
     checkTable()
     checkWeeks()
     checkCounts()
