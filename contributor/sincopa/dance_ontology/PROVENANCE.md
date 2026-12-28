@@ -3954,9 +3954,9 @@ keeps its way round its own body from low to high, and over the heads it goes ro
 | high | above | both in a wrap | 8 | 8 | 0 | 0 |
 
 A rise is not asked where its two states stand at no facing alike, up to 30 degrees off the half
-turn, or where one of them is refused. One is so, out of the refused state (States of the map).
-Where a state stands off the half turn alone, the rise is asked there. Where two connections of a
-state are twins, one of them is asked for both.
+turn. Nor is it asked where one of them is refused. One is so, out of the refused state (States of
+the map). Where a state stands off the half turn alone, the rise is asked there. Where two
+connections of a state are twins, one of them is asked for both.
 
 **Each end of a route is in its state, by the height of the joined hands alone.** A law reads both
 heights off the joints, against the shoulders and the heads of both dancers (States of the map).
