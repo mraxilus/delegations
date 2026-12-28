@@ -1,11 +1,11 @@
 # glazier
 
-A glazier cuts glass and fits it into windows. This project gives the parts with which one core
-serves a browser page and a desktop window, so that nobody can tell the two apart.
+A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
+and a desktop window. Nobody can then tell the two apart. **One part is here today, the writer of
+PNG files.** The others stand in `contributor/ronri/pga_visualiser`.
 
+- **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
-- **It says which place or control an input reached.** What that act means stays with you.
-- **You import only what you link.** A program in the terminal takes one module, and no window.
 
 The Architect asked for it on [one core for a page and a window
 (#1986)](https://github.com/mraxilus/delegations/issues/1986). That issue also gives the order in
@@ -16,7 +16,7 @@ which the other parts arrive.
 | Import | Gives | Links |
 | --- | --- | --- |
 | `glazier/pictures` | a picture as a PNG file | zlib |
-| `glazier` | all that a window needs, which is `glazier/pictures` today | the same |
+| `glazier` | each part of a window that is here, so `glazier/pictures` today | the same |
 
 ## How to use it
 
@@ -39,8 +39,8 @@ let failure_window = writePng(
 ```
 
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
-- **The file has to stand on the disk to count as whole.** A full disk is named, however small the
-  picture is.
+- **`none` says that the system took each byte.** A full disk is named, however small the picture
+  is. A loss of power right after the call can still lose the file.
 - **Read back with a pack alignment of 1** (`GL_PACK_ALIGNMENT`), so that no gap stands between
   rows.
 - **On a page, `writePng` fails the build**, because the browser writes the file there:
@@ -63,5 +63,5 @@ This project publishes no page.
 
 ## Status
 
-One part is here, the PNG writer. It passes its suite in both C builds, and the page refuses it. No
-project imports it yet. Unreviewed by a human.
+The PNG writer passes its suite in both C builds on Linux, and the page refuses it. **Unverified:**
+a run on Windows or macOS. No project imports it yet. Unreviewed by a human.

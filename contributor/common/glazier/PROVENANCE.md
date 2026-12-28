@@ -21,17 +21,18 @@ Each figure below comes from one container, with 4 cores, on 2026-12-28. The bui
 
 ## Purpose and limits
 
-**Glazier gives the parts that let one core serve a browser page and a desktop window.** Nobody can
-then tell the two apart. A browser gives a page its letters, its controls, its files and its words
-for a screen reader. A window has none of these, so glazier gives them to it.
+**Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
+Nobody can then tell the two apart. Intended, and the writer of pictures alone is here. A browser
+gives a page its letters, its controls, its files and its words for a screen reader. A window has
+none of these, so its program has to bring them.
 
 - **A user brings its own looks, colours and words**, and glazier holds none of them. Presentation
   stays with each user, as repository issue 1986 asks. A default look was rejected, because two
   products would then share a style that nobody chose.
-- **Glazier says which place or control an input reached, and never what the act means.** That
+- **Glazier is to say which place or control an input reached, and never what the act means.** That
   belongs to the module for ways of input, on repository issue 1935.
-- **A difference between the page and the window is recorded here with its reason.** So nobody
-  finds one by surprise.
+- **A difference between the page and the window is recorded here with its reason.** So nobody finds
+  one by surprise.
 
 ## Surface
 
@@ -65,9 +66,10 @@ the same pictures, each as the median of 5 to 9 runs:
 | Poster of the Julia set, 2048 by 2048 | 103.2 ms, 36.0 MiB | 88.2 ms, 32 KiB |
 | Poster of the lace, 2048 by 2048 | 59.4 ms, 36.0 MiB | 44.8 ms, 32 KiB |
 
-- The posters are those of `curator/teacher`. The two pictures of a window are made up: a flat
-  panel beside a shaded disc. The memory of zlib itself is not in the table, and both forms take
-  it.
+- The posters are those of `curator/teacher`, whose pixels are numbers of four bytes. `image.nim`
+  takes bytes alone, so its column holds the copy into them: 12 MiB of the 36, and about 7 ms.
+- The two pictures of a window are made up: a flat panel beside a shaded disc. The memory of zlib
+  itself is not in the table, and both forms take it.
 - The third form asked the caller for each row, by a routine. It was as fast, and rejected because
   each caller then writes that routine.
 - Cost: a file grows by 12 bytes for each chunk after the first.
@@ -82,12 +84,14 @@ writer gives the error of the system where the file is not whole, as an `Option[
 checks the answer of the last write too, which comes at the close. Rejected: `close` of the
 standard library, which drops that answer.
 
-- With that `close`, a full disk loses the end of a file in silence. A flat picture of 1,024 by
-  1,024 pixels is lost whole so, since its file is smaller than the buffer of the C library.
+- With that `close`, a full disk loses the end of a file in silence. A flat picture of 700 by 700
+  pixels is lost whole so, in each of 40 colours. Its file fits the 4,096 bytes of the C library.
 - Rejected: an exception, which a caller can forget until a person meets it.
 - A cut file stays at its path. Rejected: to delete it, because a path can name a device.
 - The file that stood at the path is gone once the write begins. Rejected: a second file that takes
   its place at the end. It needs a free name beside the first, and it replaces a link or a device.
+- The memory of zlib is taken before the file is opened. So where it is missing, the old file stays,
+  and the caller reads that error too.
 - **Unverified:** a write that the system refuses after the close, as after a loss of power.
 
 **On a page, `writePng` fails the build, and names `canvas.toBlob`.** The browser has an encoder of
@@ -95,16 +99,19 @@ its own there. Both files hold the same pixels. The file of Chromium also holds 
 each pixel, and its chunks are shorter. Neither one names a colour space.
 
 *Checked.* Verified by `suites/test_pictures.nim`. A reader there takes each file apart by the text
-of the specification. It shares only `uncompress` of zlib with the writer, and works out the
-checksum bit by bit. Each random picture is written four ways, from both forms of a pixel and both
-orders of the rows, and all four files are equal.
+of the specification. It shares only zlib with the writer, and works out the checksum bit by bit.
+Each random picture is written four ways, from both forms of a pixel and both orders of the rows,
+and all four files are equal.
 
-The suite cuts a file at each of its first and last bytes, and at random ones between. It does so
-with the limit of Linux on the size of a file. A second test lifts that limit at the first refusal,
-so the file has a hole and the later bytes arrive.
+**The refusals are held too.** The suite cuts a file at each of its first and last bytes, and at
+random ones between. It does so with the limit of Linux on the size of a file. A second test lifts
+that limit at the first refusal, so the file has a hole and the later bytes arrive.
+`test_pictures_memory.nim` answers for zlib that it finds no memory. `test_page_refusal.nim` holds
+the words that a page reads.
 
-Verified by 18 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
-the three answers of the system, the order of rows and lights, each chunk, and the memory of zlib.
+Verified by 30 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+each answer of the system, the order of rows and lights, and each chunk. They also cover what the
+writer gives back, and both refusals of the compiler.
 
 Verified by hand in Chromium 159.0.8154.112 on 2026-12-28: it reads each of the three posters, of
 4,194,304 pixels, with no light apart from the source. **Unverified:** a run on Windows or macOS.
