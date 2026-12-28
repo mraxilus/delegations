@@ -751,7 +751,7 @@ ni'o le genturfa'i cu tcidu 16498 lo 17495 jufra pe `Tatoeba`
 
 ni'o le genturfa'i cu tcidu 75 lo 86 pagbu be le ci prosa
   .i lo traji be lo ka clani cu vasru 458 valsi
-  .i le genturfa'i cu tcidu 782 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
+  .i le genturfa'i cu tcidu 743 lo 811 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
   .i ro le nu to'e curmi cu drani ja'i `CLL`
 
 ni'o le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'i cu tcidu ke'a

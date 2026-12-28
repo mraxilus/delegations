@@ -10,6 +10,7 @@ import std/[options, os, sequtils, sets, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, prose, samples, selmaho]
 import ../../src/ricysoho/samples/citri_lo_glibau
+import ../../tools/lines
 
 
 const  # lo stodi pe le cipra pe lo mupli
@@ -52,6 +53,49 @@ suite "Internal: Samples":
       checkpoint name
       check reading.tree.stop.isNone  # `#1382`
       check reading.occurrences.allIt(it.reading.is_word)  # `#1382`
+
+
+  test "Each sentence of each sample starts a line, and empty line stands before each paragraph":
+    for (name, text) in SAMPLES:
+      checkpoint name
+      check text.toLines == text  # `#1432`
+
+
+  test "Layout starts line at each sentence, with its opening words, and keeps each word":
+    # zo .i poi zo zo .a zo lo'u sitna ke'a cu krasi no jufra
+    for (text, laid) in [
+      ("mi klama .i do citka", "mi klama\n  .i do citka"),
+      ("mi klama.i do citka", "mi klama\n  .i do citka"),
+      (".i mi klama .i je do citka", ".i mi klama\n  .i je do citka"),
+      ("ni'o ni'o mi klama ni'o do citka", "ni'o ni'o mi klama\n\nni'o do citka"),
+      ("mi cusku lu .i do citka li'u", "mi cusku\n  lu .i do citka li'u"),
+      ("mi klama tu'e .i do citka tu'u", "mi klama\n  tu'e .i do citka tu'u"),
+      ("mi klama to lu .i do li'u toi", "mi klama\n  to lu .i do li'u toi"),
+      ("mi cusku lu ue .i do citka li'u", "mi cusku lu ue\n  .i do citka li'u"),
+      ("mi klama .i .i do citka", "mi klama\n  .i .i do citka"),
+      ("mi klama .i tu'e .i do citka tu'u", "mi klama\n  .i tu'e .i do citka tu'u"),
+      ("mi klama ni'o .i do citka", "mi klama\n\nni'o .i do citka"),
+      ("mi klama ni'o lu .i do citka li'u", "mi klama\n\nni'o lu .i do citka li'u"),
+      ("mi klama .i ue .i do citka", "mi klama\n  .i ue\n  .i do citka"),
+      ("mi klama .i si .i do citka", "mi klama .i si\n  .i do citka"),
+      ("la .djan..i do citka", "la .djan.\n  .i do citka"),
+      ("mi klama ku ku .i do citka", "mi klama ku ku\n  .i do citka"),
+      ("mi klama to ni'o do citka toi", "mi klama\n\nto ni'o do citka toi"),
+      ("mi cusku zo .i .i do citka", "mi cusku zo .i\n  .i do citka"),
+      ("mi cusku lo'u .i ni'o le'u", "mi cusku lo'u .i ni'o le'u"),
+      ("mi klama\nle zarci\n\n.i do citka", "mi klama\n  le zarci\n  .i do citka"),
+      ("", ""),
+    ]:
+      checkpoint text
+      check text.toLines == laid  # `#1432`
+      check laid.toLines == laid  # pa nu rapli cu galfi no da
+
+
+  test "Text of paragraphs lays out prose by sentence, and keeps each line of a verse":
+    # lo pemci cu vasru zo .i poi na krasi pa linji
+    check ["mi klama .i do citka", ".i mi klama\n  le zarci .i do\n  citka", "ko klama"].toText ==
+      "mi klama\n  .i do citka\n\n.i mi klama\n  le zarci .i do\n  citka\n\nko klama"  # `#1432`
+    check newSeq[string]().toText == ""
 
 
   test "Short samples hold the two translations that #1382D2 a chose, by count of words":
