@@ -34,7 +34,9 @@ func valuesAll(setting: Setting): seq[string] =
   ## List every value of setting; text gives some.
   let about = setting.described
   case about.kind
-  of Kind.Amount: toSeq(countup(about.low, about.high, about.step)).mapIt($it)
+  of Kind.Amount:
+    if about.is_smooth: @["1E-13", "0.37", "1", "2.0000000000000004", "250.5", "500000000"]
+    else: setting.needs.slots[0].scale.listed(100).mapIt(it.toText)
   of Kind.Text: @["", "a", "ko'a", "Mi tavla do.", "a\"b\\c (d) #e#"]
   else: about.names
 
@@ -66,7 +68,8 @@ func changed(text: string, lamp: Lamp): string =
 suite "Internal: Settings":
   test "steps alone reach every value of every setting from every other":
     for setting in Setting:
-      if setting == Setting.Label: continue  # Board of letters is tested with notes of desk.
+      # Board of letters is tested with notes of desk, and steps of smooth amount in its suite.
+      if setting in {Setting.Label, Setting.Reach}: continue
       let values = setting.valuesAll
       for start in values:
         for goal in values:
@@ -84,6 +87,9 @@ suite "Internal: Settings":
     for (setting, part) in [
       (Setting.Light, initAmount(61)), (Setting.Light, initAmount(-1)),
       (Setting.Light, initAmount(12)), (Setting.Light, initAmount(3, is_step = true)),
+      (Setting.Tilt, initAmount(-3.5)), (Setting.Tilt, initAmount(0.25)),
+      (Setting.Tilt, initAmount(0.2, is_step = true)), (Setting.Reach, initAmount(0)),
+      (Setting.Reach, initAmount(NaN)), (Setting.Reach, initAmount(0.2, is_step = true)),
       (Setting.Shade, initThing("wood")), (Setting.Timer, initThing("paper")),
       (Setting.Label, initText('a'.repeat(21)))
     ]:
@@ -98,7 +104,16 @@ suite "Internal: Settings":
       step = initAmount(50, is_step = true)
       last = initLamp().ran(Setting.Light, [step]).state
     check last.values[Setting.Light] == "60"
-    check last.ran(Setting.Light, [step]).problem == some(amountUnfit(0, 60, 5))
+    check last.ran(Setting.Light, [step]).problem ==
+        some(Scale(low: 0, high: 60, step: 5).amountUnfit)
+
+
+  test "value that drag gives stays between two steps, and step goes on to next one":
+    let dragged = initLamp().ran(Setting.Reach, [initAmount(0.37)]).state
+    check dragged.values[Setting.Reach] == "0.37"
+    for (by, goal) in [(0.5, "0.5"), (-0.5, "1E-13"), (1.0, "1")]:
+      let stepped = dragged.ran(Setting.Reach, [initAmount(by, is_step = true)])
+      check stepped.state.values[Setting.Reach] == goal and stepped.problem.isNone
 
 
   test "flip walks each value of list and comes back":
@@ -116,7 +131,7 @@ suite "Internal: Settings":
   test "row of table that breaks rule is named":
     let whole = Setting.Light.described
     check whole.faults.len == 0
-    for change in 0..8:
+    for change in 0..11:
       var row = if change in 3..4: Setting.Shade.described else: whole
       case change
       of 0: row.kind = Kind.Place
@@ -125,9 +140,16 @@ suite "Internal: Settings":
       of 3: row.values.add row.values[0]
       of 4: row.values[0].name = FLIP
       of 5: row.helps[Language.Lojban] = ""
-      of 6: row.low = -60
-      of 7: row.high = 1_000_000
+      of 6: row.low = -61
+      of 7: row.high = 1e10
+      of 8: row.first = "20.0"
+      of 9: row.steps[0].by = 7
+      of 10: row.is_smooth = true
       else: row.first = "x"
+      if change == 10:
+        row.first = "0.123"  # Smooth amount can open between two steps, and other one cannot.
+        check row.faults.len == 0
+        row.is_smooth = false
       checkpoint $change
       check row.faults.len == 1
 

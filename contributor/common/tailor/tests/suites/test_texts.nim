@@ -53,6 +53,7 @@ suite "Internal: Parts":
     let parts = [
       initThing("clock"), initPlace(Point(x: 3, y: 700)), initDirection(Direction.Up),
       initAmount(0), initAmount(12), initAmount(-3, is_step = true), initAmount(0, is_step = true),
+      initAmount(2.5), initAmount(1e-13), initAmount(0.5, is_step = true),
       initText("a \"b\" (c)")
     ]
     for part in parts:
@@ -79,6 +80,19 @@ suite "Internal: Parts":
 
   test "word that is no part says what slot takes":
     for (kind, word) in [(Kind.Place, "40"), (Kind.Place, "x"), (Kind.Direction, "north"),
-        (Kind.Amount, "+"), (Kind.Amount, "1.5"), (Kind.Amount, "--2"), (Kind.Amount, "")]:
+        (Kind.Amount, "+"), (Kind.Amount, "1.5.2"), (Kind.Amount, "--2"), (Kind.Amount, ""),
+        (Kind.Amount, "+="), (Kind.Amount, "+=-2"), (Kind.Amount, "=2")]:
       let read = Slot(kind: kind).toPart(Span(word: word))
       check read.value.isNone and read.problem[Language.English].len > 0
+
+
+  test "sign alone steps amount that never goes below zero, and is part of any other one":
+    for (word, low, amount, is_step) in [
+      ("2.5", 0.0, 2.5, false), ("2.5", -1.0, 2.5, false), ("-2", 0.0, -2.0, true),
+      ("-2", -1.0, -2.0, false), ("+2", 0.0, 2.0, true), ("+2", -1.0, 2.0, false),
+      ("+=0.1", 0.0, 0.1, true), ("+=0.1", -1.0, 0.1, true), ("-=2", 0.0, -2.0, true),
+      ("-=2", -1.0, -2.0, true)
+    ]:
+      let read = Slot(kind: Kind.Amount, low: low, high: 9).toPart(Span(word: word))
+      checkpoint word & " " & $low
+      check read.value.get.amount == amount and read.value.get.is_step == is_step

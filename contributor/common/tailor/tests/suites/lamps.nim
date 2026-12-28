@@ -1,5 +1,6 @@
 ## Define lamp: smallest program of settings, whose table holds each kind of value.
 ##   Two settings are on or off, so that line which says "off" alone fits both of them.
+##   Tilt goes below zero by halves, and reach is as wide as distance of `pga_visualiser`.
 
 {.experimental: "strictFuncs".}
 
@@ -15,6 +16,8 @@ type  #  Define lamp by its settings.
     Label = "label"
     Timer = "timer"
     Glow = "glow"
+    Tilt = "tilt"
+    Reach = "reach"
 
   Lamp* = Settings[Setting]  ## Define state of lamp.
 
@@ -43,6 +46,14 @@ const LUT_DESCRIBED_BY_SETTING: array[Setting, Described] = [
   Setting.Glow: Described(
     shown: ["Glow", "carmi"], helps: ["Whether it glows", "lo nu carmi"],
     kind: Kind.Thing, values: VALUES_SWITCH, first: "on"
+  ),
+  Setting.Tilt: Described(
+    shown: ["Tilt", "salpo"], helps: ["How far it leans", "lo ni salpo"],
+    kind: Kind.Amount, low: -3, high: 3, step: 0.5, steps: @[("steeper", 1.5)], first: "0"
+  ),
+  Setting.Reach: Described(
+    shown: ["Reach", "darno"], helps: ["How far it shines", "lo ni darno"],
+    kind: Kind.Amount, low: 1e-13, high: 5e8, step: 0.5, is_smooth: true, first: "1"
   ),
 ]
   ## Describe each setting of lamp.

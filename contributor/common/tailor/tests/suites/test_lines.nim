@@ -88,6 +88,7 @@ suite "Internal: Lines":
     for (line, text, cell) in [
       ("write \"left at 9\" at 33", "left at 9", "33"),
       ("write tea at home at 33", "tea at home", "33"),
+      ("write tea − milk – 2 at 33", "tea − milk – 2", "33"),
       ("Write Milk, bread at 82.", "Milk, bread", "82"),
       ("write look here below the clock", "look here", "47"),
     ]:
@@ -262,13 +263,62 @@ suite "Internal: Lines of settings":
       check dialogue.state.values[Setting.Shade] == shade
 
 
+  test "amount can hold fraction, stand below zero and take power of ten":
+    for (line, setting, value) in [
+      ("tilt 2.5", Setting.Tilt, "2.5"), ("tilt -2.5", Setting.Tilt, "-2.5"),
+      ("tilt - 2.5", Setting.Tilt, "-2.5"), ("tilt −2.5", Setting.Tilt, "-2.5"),
+      ("tilt +2", Setting.Tilt, "2"), ("tilt .5", Setting.Tilt, "0.5"),
+      ("tilt -.5", Setting.Tilt, "-0.5"), ("tilt to 1.5.", Setting.Tilt, "1.5"),
+      ("tilt two point five", Setting.Tilt, "2.5"), ("tilt point five", Setting.Tilt, "0.5"),
+      ("tilt minus two point five", Setting.Tilt, "-2.5"), ("tilt negative 2", Setting.Tilt, "-2"),
+      ("tilt plus one", Setting.Tilt, "1"), ("salpo li ni'u 2 pi 5", Setting.Tilt, "-2.5"),
+      ("(tilt -2.5)", Setting.Tilt, "-2.5"), ("(tilt +=0.5)", Setting.Tilt, "0.5"),
+      ("tilt +=1.5", Setting.Tilt, "1.5"), ("tilt -= 1", Setting.Tilt, "-1"),
+      ("tilt+=1", Setting.Tilt, "1"), ("tilt up by one point five", Setting.Tilt, "1.5"),
+      ("tilt down by 1.5", Setting.Tilt, "-1.5"), ("tilt by minus two", Setting.Tilt, "-2"),
+      ("tilt down", Setting.Tilt, "-0.5"), ("tilt more", Setting.Tilt, "0.5"),
+      ("steeper", Setting.Tilt, "1.5"), ("brighter tilt", Setting.Tilt, "0.5"),
+      ("reach 1e-13", Setting.Reach, "1E-13"), ("reach 2.5E+3", Setting.Reach, "2500"),
+      ("reach three point one four", Setting.Reach, "3.14"), ("reach 1,000", Setting.Reach, "1000"),
+      ("reach 1,250.5", Setting.Reach, "1250.5"), ("reach -2", Setting.Reach, "1E-13"),
+      ("light minus 5", Setting.Light, "15"), ("light plus ten", Setting.Light, "30"),
+      ("light +=5", Setting.Light, "25"), ("light two five", Setting.Light, "25"),
+      ("light by 5", Setting.Light, "5"),
+      ("light 2,5", Setting.Light, ""), ("tilt 2,5", Setting.Tilt, ""),
+      ("tilt minus plus 2", Setting.Tilt, ""), ("tilt 1.2.3", Setting.Tilt, ""),
+      ("tilt 1 point 2 point 3", Setting.Tilt, ""), ("tilt 2 minus 1", Setting.Tilt, ""),
+      ("tilt 2.25", Setting.Tilt, ""), ("tilt 3d", Setting.Tilt, ""),
+      ("tilt minus", Setting.Tilt, "")
+    ]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      checkpoint line
+      dialogue.say(line, Medium.Voice)
+      if value.len > 0:
+        check dialogue.state.values[setting] == value and dialogue.told.isNone
+      else: check dialogue.state == initSettings[Setting]() and dialogue.told.isSome
+
+
+  test "word that opens with number is named whole":
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.say("tilt 3d", Medium.Text)
+    check dialogue.told == some("3d".wordUnknown)
+
+
+  test "number tells which setting takes it, also below zero":
+    for (line, setting) in [("soft 25", some(Setting.Light)), ("soft 2.5", none(Setting))]:
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      dialogue.say(line, Medium.Text)
+      checkpoint line
+      check dialogue.act == setting
+
+
   test "numbers that make no one amount are refused, and change nothing":
     for line in ["light 5 -3", "light 14-16", "light 5+5", "light 10 20", "light -5 -5"]:
       var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
       dialogue.say(line, Medium.Text)
       checkpoint line
       check dialogue.state == initSettings[Setting]()
-      check dialogue.told == some(amountUnfit(0, 60, 5))
+      check dialogue.told == some(Scale(low: 0, high: 60, step: 5).amountUnfit)
 
 
   test "line that names two settings, or value that its setting has no room for, runs none":
@@ -378,7 +428,8 @@ suite "Internal: Words":
   test "two languages share no message, save ones that stand in list":
     for message in Message:
       check message.words[Language.English] != message.words[Language.Lojban]
-    for words in [amountUnfit(1, 5), amountUnfit(0, 60, 5), lettersUnfit(9), "x".keyTwice,
+    for words in [Scale(low: 1, high: 5).amountUnfit,
+        Scale(low: -2.5, high: 5e18, step: 0.5).amountUnfit, lettersUnfit(9), "x".keyTwice,
         valueUnfit([["off", "mipri"], ["on", "jarco"]]), "x".wordUnknown, "x".actUnknown,
         "x".thingUnknown, "x".roomMissing, partsUnfit(1, 2), "x".rootMissing]:
       check words[Language.English] != words[Language.Lojban] and words.allIt(it.len > 0)

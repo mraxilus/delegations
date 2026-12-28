@@ -27,7 +27,8 @@ func textsShown(): seq[Words] =
     let about = editors.described(setting)
     result.add @[about.shown, about.helps] & about.values.mapIt(it.shown)
   result.add [
-    amountUnfit(1, 5), amountUnfit(0, 60, 5), lettersUnfit(9), "Alt+T".keyTwice,
+    Scale(low: 1, high: 5).amountUnfit, Scale(low: -2.5, high: 60, step: 0.5).amountUnfit,
+    Scale(low: 2.5e-13, high: 3e18, is_smooth: true).amountUnfit, lettersUnfit(9), "Alt+T".keyTwice,
     valueUnfit(VALUES_SWITCH.mapIt(it.shown)), "cat".wordUnknown, "fly".actUnknown,
     "cat".thingUnknown, "clock".roomMissing, partsUnfit(2, 1), "desk".rootMissing,
     "chunky".wordLost, "cat".heardWords, problemShown(3, Message.ListOpen.words),

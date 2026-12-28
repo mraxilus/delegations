@@ -223,8 +223,8 @@ suite "Internal: Lines of editor":
       ("Turn off the glosses", Setting.Glosses, "off"), ("hide glosses", Setting.Glosses, "off"),
       ("show bars", Setting.Bars, "on"), ("dark", Setting.Theme, "dark"),
       ("night theme please", Setting.Theme, "dark"), ("sans serif", Setting.Typeface, "sans"),
-      ("line spacing seven", Setting.Spacing, "7"), ("bar labels role", Setting.Labels, "role"),
-      ("turn on word colors", Setting.Colours, "on"),
+      ("line spacing one point five", Setting.Spacing, "1.5"),
+      ("bar labels role", Setting.Labels, "role"), ("turn on word colors", Setting.Colours, "on"),
       ("heading My Own Words", Setting.Heading, "My Own Words"),
       ("set the title to mi tavla do", Setting.Heading, "mi tavla do")
     ]:
@@ -239,7 +239,7 @@ suite "Internal: Lines of editor":
     for (line, setting, value) in [
       ("Make the letters bigger", Setting.Size, "30"), ("letters mono", Setting.Typeface, "mono"),
       ("smaller letters", Setting.Size, "22"), ("bigger typeface", Setting.Size, "30"),
-      ("bars dark", Setting.Theme, "dark"), ("smaller line spacing", Setting.Spacing, "3")
+      ("bars dark", Setting.Theme, "dark"), ("smaller line spacing", Setting.Spacing, "0.75")
     ]:
       checkpoint line
       let dialogue = line.said
@@ -256,9 +256,9 @@ suite "Internal: Lines of editor":
       ("mipri fanva", Setting.Glosses, "off"), ("hide fanva", Setting.Glosses, "off"),
       ("skari mipri", Setting.Colours, "off"), ("skari off", Setting.Colours, "off"),
       ("text colour", Setting.Colours, ""), ("page colour paper", Setting.Theme, "paper"),
-      ("canlu 6", Setting.Spacing, "6"), ("style 6", Setting.Spacing, "6"),
+      ("canlu 2.5", Setting.Spacing, "2.5"), ("style 2", Setting.Spacing, "2"),
       ("smuni", Setting.Labels, "meaning"), ("bridi", Setting.Labels, "role"),
-      ("stedu", Setting.Heading, ""), ("darno", Setting.Spacing, "6"),
+      ("stedu", Setting.Heading, ""), ("darno", Setting.Spacing, "1.5"),
       ("size of the letters 30", Setting.Size, "30")
     ]:
       checkpoint line

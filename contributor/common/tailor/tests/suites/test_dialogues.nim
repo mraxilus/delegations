@@ -364,6 +364,19 @@ suite "Internal: Program without places":
     check dialogue.act.isNone
 
 
+  test "amount that goes below zero or holds fraction steps by its own steps":
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    dialogue.begin(Setting.Tilt, Medium.Keys)
+    for _ in 1..3: dialogue.step(Direction.Left, Medium.Keys)
+    check dialogue.state.values[Setting.Tilt] == "-1.5" and dialogue.amount == -1.5
+
+    # Key of digit gives no whole amount there, since `2` can open `2.5`; line takes it instead.
+    for setting in [Setting.Tilt, Setting.Reach]:
+      dialogue.begin(setting, Medium.Keys)
+      let before = dialogue.state
+      check not dialogue.isTaken('2', Medium.Keys) and dialogue.state == before
+
+
   test "one button steps long amount, and takes each value of short list":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.begin(Setting.Light, Medium.Button)
