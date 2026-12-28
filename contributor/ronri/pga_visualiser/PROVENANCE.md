@@ -2278,10 +2278,11 @@ page less the engine over seven runs.
 | Page, 7 runs | 22.3 to 31.4% | 0.8 to 2.0% | 4.8 to 8.9% | 1.5 to 3.4% | 355 to 404 |
 | Page less engine | -2.5 to +4.3 | -0.9 to +0.4 | -2.7 to +1.6 | -1.3 to +0.5 | |
 
-**The loop that the suite samples reads the clock once for 256 products, and takes no sum.** A read
-of the CPU clock of the process is a system call. Measured on 2026-10-22, on the build of that day,
-it cost about as much as one product. With a read for each product, the share then read 44 to 59%
-in 12 runs.
+**The loop that the suite samples ends once it has 40 samples, and takes no sum.** The kernel drops
+samples beside other loops that are busy. So a loop of 0.4 s gave as few as 1 of 100 (repository
+issue 2068). It takes the samples once for 256 products, since each act beside a product is time
+that is not PGA's. A bound of a billion products ends a loop whose sampler gives none. Cost: no test
+holds the rate of the samples, since a loaded machine lowers it too.
 
 The loop around each product is not PGA's either. With an exterior product alone, PGA held 78 to
 95% of the samples in 35 runs on 2026-12-22, against a bound of 50%. Those runs used the desktop
@@ -2291,9 +2292,11 @@ Rejected: a sum after each product, which held PGA at 50 to 77% in 35 runs, clos
 sum alone held 33 to 53% in 5 runs. Expected, 70%: the sum is cheap beside the loop around it.
 
 *Checked.* Verified by `suites.nim`: the rule names the owner of names from the built page and of
-desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s. On Linux, the
-sampler counts a loop of products as PGA's, at 78 to 95% of about 100 samples. The test passed 100
-runs of 100 on 2026-12-22.
+desktop paths. It names a stack by its innermost owned frame, and the ring pools 20 s.
+
+On Linux, the sampler counts a loop of products as PGA's. Over 250 runs on 2026-12-28, PGA held 86%
+of 40 samples on average, and 65% at least. Beside 8 busy loops, on 4 cores, the average of 120 runs
+was the same, and the test passed 20 runs of 20. The loop of 0.4 s lost half its samples there.
 
 Verified by driven check: the page from a file says why once, and the served page agrees with the
 engine on each side. Verified on 2026-10-06, at `295bafc`, by `xvfb-run -a binaries/pga_visualiser
