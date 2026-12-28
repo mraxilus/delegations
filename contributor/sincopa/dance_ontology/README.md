@@ -148,12 +148,12 @@ tests/                             the laws of the couple as points (test_couple
                                    (test_rises), of the passages between them (test_passages)
                                    and of its fields (test_field);
                                    the simulation's (test_rigid, test_read), the engine's
-                                   (test_engine) and the planner's (test_plan); test_said, in
-                                   JavaScript; test_refused, which asks the couple as points
-                                   for what the rulings refuse; test_suites, which runs
-                                   every other suite as one binary from suites/: the laws
-                                   over every pair of frames, the tape's (test_limb) and the
-                                   workbench's gates (test_marks)
+                                   (test_engine) and the planner's (test_plan); test_said and
+                                   test_browser, in JavaScript; test_refused, which asks the
+                                   couple as points for what the rulings refuse; test_suites,
+                                   which runs every other suite as one binary from suites/:
+                                   the laws over every pair of frames, the tape's (test_limb)
+                                   and the workbench's gates (test_marks)
 build/                             every page and script; ignored by git
 ```
 

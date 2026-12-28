@@ -3700,6 +3700,25 @@ inference.
 Verified by the law "no state asks for arm behind own neck, and half turn that would ask for one
 leads nowhere". The law reads what a state asks for, and not where an arm of a pose lies.
 
+**A joined hand held high lies beside the own head, and never behind it** (`states.isBehindHead`).
+That holds where the partner is behind. An open arm holds the hand on its own side, and an arm in a
+wrap comes round the front to the other side. The hand is further out than the head is broad.
+
+Real dancers do so. The evidence is 18 dancers of CoMPAS3D, with the partner behind and a joined
+hand held high. Of 1,083 such hands behind the line of the head, 97 in 100 lie so. 3 in 100 lie
+behind the head, and 3 in 1,000 past it. Measured 2026-12-27 by a probe outside the tree.
+
+- **The solver pushes the hand out to that side** (`settle.weighBeside`), as a wish and no limit.
+  The state then judges the pose. A dance takes no such wish, so each dance settles as it did.
+- **Rejected: judge the pose alone.** A half turn then arrives with the hand behind the head, and
+  nothing moves it aside. Two states lost their way in.
+- **Rejected: push to the nearer side.** The hand of an open arm then goes past the head, with the
+  forearm behind it.
+- **Cost:** `L–to–l and R–to–r high, Back-to-back` is refused. Each of its connections goes to the
+  left of one dancer, which is the right of the other.
+- Verified by the law "joined hand held high lies beside own head, and never behind it". It reads
+  the hand off the capsule of the head, in each kept pose of each state and of each high lock.
+
 So a half turn changes each arm of the dancer who turns by a half. The state that it leads to
 follows from that count alone. Rule 40 gives a wrap by half a turn to one side, and a lock by a
 whole turn to the other. The count gives both. Verified by the law "left to left held low wraps by
@@ -3747,19 +3766,20 @@ pose with most room that its search finds, and not easiest ones alone".
 
 **Each dancer may stand up to 30 degrees off the half turn** (`states.standOff`). The hips stand
 just where the solver is told. So at an exact half turn, the waist takes what a dancer would do with
-the feet. At exact half turns, 14 states are refused. With the feet free none is, and one is near an
+the feet. At exact half turns, 15 states are refused. With the feet free one is, and one is near an
 end. The next facing is nearer from 45 degrees on.
 
 | Verdict | One connection wound round both dancers | Every other state |
 | --- | --- | --- |
-| At ease at the exact half turn | 20 | 118 |
+| At ease at the exact half turn | 20 | 117 |
 | At ease 15 or 30 degrees off it | 11 | 2 |
 | Near an end | 1 | 0 |
-| Refused | 0 | 0 |
+| Refused | 0 | 1 |
 
 **The one state near an end stands Face-to-face**: `L-Lock-Low–to–l-lock-low and R–to–r above`. Its
 best pose leaves 6 degrees. The 16 ways at each facing miss it, so 84 more are tried before a state
-is refused. Verified by the law "couple stand at ease in each state, but in one with two low locks".
+is refused. Verified by the law "couple stand at ease in each state, but in one with two low locks,
+and one refused".
 
 **A half turn that stops short of a state can still show a pose of it** (`map.seek`). No way of
 laying the arms out from nothing finds the same-name swan Back-to-back. The half turn toward it
@@ -3774,7 +3794,7 @@ says more than the word.
 **A half turn is walked from the poses of its state, and must arrive in the state that the count
 gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
 poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
-150 half turns, 129 are danced whole. Of the other 21, 19 lead to or from a state with no pose at
+150 half turns, 130 are danced whole. Of the other 20, 19 lead to or from a state with no pose at
 the exact half turn.
 
 Verified by the law "half turn that is danced whole goes from state to state that count gives, clear
@@ -3796,7 +3816,12 @@ that arrives one way is never joined to a turn that leaves from another. Where n
 state, the search walks on from the very pose that the last turn ended in. Rejected: join the turns
 by state alone. That names states as reached that no joined chain has shown.
 
-The half turns reach 137 of the 138 states that stand at the exact half turn. They start where a
+A state that is still left is laid out in 200 more ways, and each half turn is walked back from
+there (`map.WAYS_BACK`). Which connection lies over the other decides whether such a turn joins.
+Rejected: keep more poses of each state. With 10 poses in place of 6, or twice the ways to lay a
+state out, other states were left each time. Measured 2026-12-27 by a probe outside the tree.
+
+The half turns reach 136 of the 137 states that stand at the exact half turn. They start where a
 couple can take hands: each arm is open, and a chain is wound half a turn at most. The one that is
 left is the same-name swan, Face-to-face. Verified by the law "half turns reach each state that
 stands, from those where every arm is open".
@@ -3844,9 +3869,9 @@ stop, no room, no pose off the half turn and no crossing.
 
 - **How a high lock is reached, or turned.** Each one is tried at the facing of a state. How the
   hand comes to the shoulder is not asked, and no half turn is walked with it there.
-- **That a half turn is easy on its way.** Of the 129 danced whole, 80 press some joint to within
+- **That a half turn is easy on its way.** Of the 130 danced whole, 82 press some joint to within
   8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
-  easiest one. Measured 2026-12-26 by a probe outside the tree.
+  easiest one. Measured 2026-12-28 by a probe outside the tree.
 - **How a free hand comes to its place**, or that a turn leaves it there.
 - **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
 
@@ -3870,8 +3895,8 @@ once (`states.twins`).
 
 | Locked | At ease | At ease 15 or 30 degrees off | Near an end | Refused |
 | --- | --- | --- | --- | --- |
-| One arm | 42 | 14 | 3 | 1 |
-| One arm of each dancer | 4 | 0 | 0 | 2 |
+| One arm | 41 | 14 | 4 | 1 |
+| One arm of each dancer | 3 | 1 | 0 | 2 |
 
 **No connection is locked high at both of its ends**, as in `L-Lock-High–to–l-lock-high`, so the map
 does not ask it. The joined hands are in one place, and it would have to be on two shoulders at
@@ -3880,12 +3905,12 @@ off each. Verified by the law "two shoulders never come so near that one joined 
 It goes over how upright dancers stand about a half turn. Shoulders that touch side by side lie
 outside it.
 
-**The three near an end are one kind.** The couple stand Back-to-back, and the locked connection
+**The four near an end are one kind.** The couple stand Back-to-back, and the locked connection
 joins a left hand to a right one. The partner is in a high wrap on it. Verified by the law "high
 lock presses joint only Back-to-back, across two names, with partner in high wrap".
 
-**Two of the three refused ones stand on one state**, `L–to–l and R–to–r high, Back-to-back`. It
-stands at ease with each arm open. The third is `L-Lock-High–to–r and R–to–l-lock-high,
+**Two of the three refused ones are tried on a state that is refused itself**, `L–to–l and R–to–r
+high, Back-to-back`. The third is `L-Lock-High–to–r and R–to–l-lock-high,
 Face-to-back`. No search found a pose of any of them, and nothing shows that none exists. For the
 first two, 80 more ways at each facing gave none either (2026-12-26).
 
@@ -3924,13 +3949,14 @@ keeps its way round its own body from low to high, and over the heads it goes ro
 | low | above | one or both in a lock | 38 | 0 | 38 | 0 |
 | low | high | one in a wrap | 22 | 22 | 0 | 0 |
 | low | high | both in a wrap | 8 | 8 | 0 | 0 |
-| high | above | both open | 44 | 44 | 0 | 0 |
+| high | above | both open | 44 | 43 | 0 | 1 |
 | high | above | one in a wrap | 22 | 22 | 0 | 0 |
 | high | above | both in a wrap | 8 | 8 | 0 | 0 |
 
 A rise is not asked where its two states stand at no facing alike, up to 30 degrees off the half
-turn. None is so. Where a state stands off the half turn alone, the rise is asked there. Where two
-connections of a state are twins, one of them is asked for both.
+turn, or where one of them is refused. One is so, out of the refused state (States of the map).
+Where a state stands off the half turn alone, the rise is asked there. Where two connections of a
+state are twins, one of them is asked for both.
 
 **Each end of a route is in its state, by the height of the joined hands alone.** A law reads both
 heights off the joints, against the shoulders and the heads of both dancers (States of the map).
@@ -3965,10 +3991,10 @@ ways of standing gave a route that ends in the swan. Measured 2026-12-26 by a pr
 tree.
 
 **Which way a rise is found depends much on where it starts, so two searches look for it.** A pose
-that is carried up goes round the side where it starts, and a body may be in the way there. It found
-133 routes, the last of them at the 44th way of standing. Two trees of poses then grow from both
-states, and go round sides that nobody named (`couple/grow.nim`). They found 10 more, nine of
-them Back-to-back.
+that is carried up goes round the side where it starts, and a body may be in the way there. It gives
+131 routes, the last of them at the 57th way of standing. Two trees of poses then grow from both
+states, and go round sides that nobody named (`couple/grow.nim`). They give 11 more, ten of them
+Back-to-back.
 
 The search runs as an instrument, and each run goes on from where the last one stopped.
 `couple/rises.json` keeps the start of each route, or the few poses that it runs through. Verified
@@ -3992,8 +4018,9 @@ with both ends at stations. The map finds each half turn from whatever pose is e
 of its turns rarely meet, and a couple who danced both would jump.
 
 A state whose two connections lie over each other in more ways than one has a station for each. So
-the 137 states that stand at the exact half turn have 285 stations. Nothing here says whether a
-couple can go from one such way to the other. A state that is its own twin has the pose of its
+136 of the 137 states that stand at the exact half turn have 283 stations. The one without is the
+same-name swan, Face-to-face, since nothing leads there. Nothing here says whether a couple can go
+from one such way to the other. A state that is its own twin has the pose of its
 station and the twins of that pose. So a station and a twin together name a pose (`Place`), and a
 state alone does not.
 
@@ -4004,11 +4031,11 @@ not hold so, the arms shift before it or after it, while neither dancer turns.
 
 | Between | Found | Joined |
 | --- | ---: | ---: |
-| states a half turn apart | 129 | 124 |
-| states one height apart, at the exact half turn | 134 | 119 |
+| states a half turn apart | 130 | 125 |
+| states one height apart, at the exact half turn | 133 | 119 |
 
 Two states count as joined where some station of one leads to some station of the other. The file
-keeps 340 half turns and 197 changes of height, one for each way that the connections cross. The
+keeps 345 half turns and 195 changes of height, one for each way that the connections cross. The
 rest is left out, and that is no proof that a couple cannot dance it.
 
 **One file serves all four twins of a state, and both ways.** The map asks a state once for itself,
@@ -4026,8 +4053,13 @@ so a couple can walk on through state after state.
   through any change". It reads each height off the shoulders and the heads.
 
 The first three laws failed on each of 22 faults put in on purpose, 2026-12-26. Between two moments,
-a probe looked at three more places, 45,180 in all. Two parts overlapped by 0.46 mm at most, and no
-joint stood past its end.
+a probe looked at three more places, 35,451 in all, 2026-12-28. Two parts overlapped by 0.06 mm at
+most, and no joint stood past its end.
+
+**The file leaves a moment out only where no point then moves far in one step, seen from either
+dancer.** The room stands on one dancer, so a step of the other moves each point there. A step that
+is short seen one way can so be a long one seen the other. Verified by the law "couple never jump,
+from station to station and at each moment between, as any twin".
 
 **How two connections cross is read off the pose that the file keeps.** Two ends of them can lie one
 over the other. There, half a millimetre of rounding takes a crossing in or out. Two stations read
@@ -4040,14 +4072,15 @@ The laws take about 6 s. The search takes some 9 min on one core, so it runs as 
 - Rejected: find each turn in the browser. In Node 22, one half turn took 6 to 14 s, on 2026-12-26.
   The C build took 0.04 to 0.27 s for the same ones.
 - Rejected: one passage for each twin. The file would be up to four times as large.
-- Rejected: the arrival of the first passage as the station, just as it is. Then 50 states have a
-  joint pressed in each of their stations, and no more states are joined.
-- Cost: a station has less room than the best pose of the map. The median over the states is 21.0
-  degrees against 22.0, and 8 states have a joint pressed in each station, against none. Verified by
+- Rejected: the arrival of the first passage as the station, just as it is. On the map of
+  2026-12-26, 50 states then had a joint pressed in each of their stations, and no more states were
+  joined.
+- Cost: a station has less room than the best pose of the map. The median over the states is 19.9
+  degrees against 21.8, and 7 states have a joint pressed in each station, against none. Verified by
   the law "most states have station with room at each joint".
 - Cost: the follow steps nearer or further off on a passage. The distance changes by 17 cm in the
-  median half turn, and by 58 cm at most. No page shows feet.
-- Cost: the walks fall into 18 groups that no passage joins. The two largest hold 928 of the 1140
+  median half turn, and by 59 cm at most. No page shows feet.
+- Cost: the walks fall into 14 groups that no passage joins. The two largest hold 928 of the 1132
   places, and a place is a station seen as one twin.
 - Cost: a state that stands off the half turn alone has no station, and no passage.
 
@@ -5292,9 +5325,15 @@ runner walks every kept sweep and both drawn walks to the numbers this container
 
 **Testament over `tests/t*.nim` from the project directory, with one binary for each.**
 `test_engine.nim`, `test_plan.nim`, `test_read.nim` and `test_rigid.nim` link the C archive of the
-engine. `test_said.nim` compiles to JavaScript. `test_suites.nim` imports every other suite from
-`tests/suites/`, and each of them runs at import under its own suite name. `test_suites.nim` links
-the C archive of the engine too, through `simulation/rigid.nim`, and calls nothing in it.
+engine. `test_said.nim` and `test_browser.nim` compile to JavaScript. `test_suites.nim` imports
+every other suite from `tests/suites/`, and each of them runs at import under its own suite name.
+`test_suites.nim` links the C archive of the engine too, through `simulation/rigid.nim`, and calls
+nothing in it.
+
+**`test_browser.nim` reads the states and the file of passages in JavaScript, with its checks on.**
+A whole number has 32 bits there, against 64 in the C build. So a number that the C build holds can
+overflow in a page, and no law of the C build sees that. The order of the four twins of a state is
+one such number (`states.rank`).
 
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
 slow part and `doAssert` survives it. `test_couple.nim` and `test_states.nim` add it too, and link
