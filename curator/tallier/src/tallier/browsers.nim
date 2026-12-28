@@ -29,7 +29,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[deques, json, options, os, osproc, posix, strutils, tables, uri]
+import std/[deques, json, monotimes, options, os, osproc, posix, sequtils, strutils, tables, times,
+  uri]
 
 import ./[inspections, routines, words]
 
@@ -173,6 +174,8 @@ type  #  Define browser, what one call did in it, and talk with it.
 
   Metrics = tuple[nodes, styles, layouts: int]
 
+  Request = tuple[frame, address: string]  ## Define file that page asked for, and who holds it.
+
   Client = object  ## Define talk with one browser.
     process: Process
     folder: string
@@ -184,7 +187,7 @@ type  #  Define browser, what one call did in it, and talk with it.
     page: string  ## Name target that holds page, and with it its outermost frame.
     session: string  ## Name talk with page, empty until it stands.
     events: Deque[JsonNode]  ## Hold events that came while answer was awaited.
-    requests: Table[string, string]  ## Hold address of each file that page waits for.
+    requests: Table[string, Request]  ## Hold each file that page waits for.
 
 
 
@@ -253,6 +256,20 @@ proc nextEvent(client: var Client): JsonNode =
     else: return
 
 
+proc nextEvent(client: var Client, ending: MonoTime): JsonNode =
+  ## Take next event of page that comes to rest by then; raise where it goes on.
+  ##   Page can ask for file after file, and then browser is never silent.
+  if getMonoTime() > ending:
+    let addresses = client.requests.values.toSeq.mapIt("`" & it.address & "`")
+    raise newException(OSError, "Page must come to rest within `" & $client.seconds & "` s; it " &
+      (if addresses.len > 0: "waits for " & addresses.join(", ") else: "asks for more") & ".")
+  client.nextEvent
+
+
+proc bound(client: Client): MonoTime = getMonoTime() + initDuration(seconds = client.seconds)
+  ## Give time by which page that starts to rest now must have done so.
+
+
 
 #[ Browser ]#
 
@@ -314,8 +331,14 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
   of "Runtime.exceptionThrown": run.failures.add given["exceptionDetails"].describe
   of "Debugger.paused": discard client.ask("Debugger.resume")  # Page can hold stop of its own.
   of "Network.requestWillBeSent":
-    if given{"type"}.getStr notin TYPES_ENDLESS:
-      client.requests[given["requestId"].getStr] = given["request"]["url"].getStr
+    # Script of worker has no loader, and browser tells its end to worker alone.
+    if given{"type"}.getStr notin TYPES_ENDLESS and given{"loaderId"}.getStr.len > 0:
+      client.requests[given["requestId"].getStr] =
+        (given{"frameId"}.getStr, given["request"]["url"].getStr)
+  of "Page.frameDetached":
+    # Page of other site inside this one leaves for process of its own, and tells its end there.
+    let frame = given["frameId"].getStr
+    client.requests = client.requests.pairs.toSeq.filterIt(it[1].frame != frame).toTable
   of "Network.responseReceived":
     let status = given["response"]["status"].getInt
     if status >= 400 and given["type"].getStr in TYPES_NEEDED:
@@ -326,7 +349,7 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
     let id = given["requestId"].getStr
     if given["type"].getStr in TYPES_NEEDED:
       run.failures.add "Page must get each script and style; got `" & given["errorText"].getStr &
-          "` for `" & client.requests.getOrDefault(id) & "`."
+          "` for `" & client.requests.getOrDefault(id).address & "`."
     client.requests.del id
   else: discard
 
@@ -334,6 +357,7 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
 proc settle(client: var Client, run: var RunPage) =
   ## Wait until page did what it asked for by itself: its messages, and files that it opens with.
   ##   File can ask for next one, so each that came gives page one turn more.
+  let ending = client.bound
   while true:
     let number = client.send(
       "Runtime.evaluate",
@@ -345,7 +369,7 @@ proc settle(client: var Client, run: var RunPage) =
       has_loaded = false
     while is_waiting or client.requests.len > 0:
       if not is_waiting: has_loaded = true
-      let event = client.nextEvent
+      let event = client.nextEvent(ending)
       if event{"id"}.getInt == number: is_waiting = false
       else: client.note(event, run)
     if not has_loaded: return
@@ -383,8 +407,9 @@ proc openPage(client: var Client, host: Host): RunPage =
   if "errorText" in opened:
     raise newException(OSError, "Page must open; got `" & opened["errorText"].getStr & "` for `" &
       address & "`.")
+  let ending = client.bound
   while true:
-    let event = client.nextEvent
+    let event = client.nextEvent(ending)
     if event{"method"}.getStr == "Page.loadEventFired": break
     client.note(event, result)
   client.settle(result)
