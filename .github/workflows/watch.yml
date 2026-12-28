@@ -64,6 +64,7 @@ jobs:
       group: watch-${{ github.event.workflow_run.name || inputs.run_id }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Read run, then open or add to issue standing for red main
         env:
