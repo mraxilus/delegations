@@ -54,7 +54,7 @@ proc timeAlone[O: static Operation]() {.apart.} = timeInto(O)
 
 proc timeTogether() {.apart.} =
   ## Measure each operation twice in one routine.
-  ##   gcc judges loop cold from eighth batch on, by checks that Nim writes before it.
+  ##   Compiler judges loop cold from eighth batch on, by checks that Nim writes before it.
   timeEach()
   timeEach()
 
