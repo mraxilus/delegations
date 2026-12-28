@@ -30,6 +30,8 @@ more.
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
   says what its stage copied, built or read. So a fault shows by name.
 - The terminal program prints the same figures as a table.
+- Inspect counts what each routine calls and writes, where those figures stand still. The test
+  `tests/test_works_inspected.nim` runs it on `tests/programs/frame.nim`.
 - A test fails where tallier names no fault. `PROVENANCE.md`, Planted faults, maps each fault to the
   count that names it, and gives the reason of each gap.
 
@@ -37,9 +39,9 @@ To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` an
 in that order.
 
 To copy the ring alone, leave out `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`,
-`tests/browser/`, `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. Leave out
-`nim.cfg`, `atlas.config` and `atlas.lock` too, and the requirement of tallier in
-`teacher.nimble`.
+`tests/browser/`, `tests/programs/`, `tests/suites_works.nim` and the stubs
+`tests/test_works*.nim`. Leave out `nim.cfg`, `atlas.config` and `atlas.lock` too, and the
+requirement of tallier in `teacher.nimble`.
 
 ## Build and test
 
@@ -61,13 +63,28 @@ binaries/works --work:texts --fault:all           # each stage: time, steps, cop
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
 ```
 
-This needs the compiler that the project pins in `teacher.nimble`, and git. The tests run as
-a matrix over `-d:teacher.modulus=4` and `-d:teacher.modulus=5`. The works need the ring of five
-steps, and `app/nim.cfg` sets it for the page and the program.
+Inspect prints each routine of one frame, with its calls, instructions and bytes. Name the fault in
+`works.form`, and give `Lean` for the frame without one:
+
+```sh
+nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
+  --flags:"-d:release -d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 \
+  -d:works.texts=100 -d:works.form=Called" tests/programs/frame.nim
+```
+
+This needs the compiler that the project pins in `teacher.nimble`, and git. `nim r tools/build.nim
+system` lists the other packages. The tests run as a matrix over `-d:teacher.modulus=4` and
+`-d:teacher.modulus=5`. The works need the ring of five steps, and `app/nim.cfg` sets it for the
+page and the program.
+
+## Published pages
+
+| Built file, under `build/` | Page |
+| --- | --- |
+| `page/works.html` | https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn |
 
 ## Status
 
 Every ring law is verified by exhaustive enumeration, in both ring sizes. The laws of the works
-hold in C and in JavaScript. Tallier names 12 of the 14 faults, and two of those miss one work each
-in C. One needs the build that counts blocks there. Nothing counts the other two. Unreviewed by a
-human.
+hold in C and in JavaScript. Tallier names 13 of the 14 faults, and one of them by Inspect alone.
+Nothing counts the last one, a blur that nobody sees. Unreviewed by a human.

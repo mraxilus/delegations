@@ -21,8 +21,9 @@ to be copied:
 - **The works** show how a program with a page keeps a frame cheap, and what a profiler has to
   name where it does not. They stand in files of their own. A project with no page leaves out
   `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
-  `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. It leaves out `nim.cfg`,
-  `atlas.config` and `atlas.lock` too, and the requirement of tallier in the nimble file.
+  `tests/programs/`, `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. It leaves out
+  `nim.cfg`, `atlas.config` and `atlas.lock` too, and the requirement of tallier in the nimble
+  file.
 
 The name is that of a person who shows others how, as each project under `curator/` takes one
 (`curator/README.md`). A new project copies this one (#1565).
@@ -77,6 +78,10 @@ for each source of memory (Tallier), and one runs it as JavaScript. Each takes a
 to the side, so that each form of a frame runs through every round of the lace. The laws also held
 at 512, the size of the page. Verified by hand with the C stub on Nim 2.4.4, 2026-12-24, for each
 suite.
+
+One stub stands apart, `test_works_inspected.nim`. It runs a small program, `programs/frame.nim`,
+under Inspect of tallier (Tallier). That program draws each work once, in the form that its build
+names. The sheet has 32 cells to the side there, since valgrind runs the program slowly.
 
 The suite of the page is `browser/suite_page.nim`, which `tools/build.nim drive` runs. It holds
 that the canvas shows what the library draws, for each picture and each fault. It also holds the
@@ -143,14 +148,15 @@ Below, a letter and a number name a row of a list:
 - B, [the list of pga_benchmark][list-b];
 - R, [the list of ricysoho][list-r].
 
-**What each fault stands for.** The last column gives the count of tallier that names it.
+**What each fault stands for.** The last column gives the count of tallier that names it. Inspect is
+its command that runs a program once more, and each other count comes from its import.
 
 | Form | Fault | Rows | Named by |
 | --- | --- | --- | --- |
 | `Copied` | A value copied whole | V1, 5, 6, 17, 22, 23, 25 to 27, B9, R1, 3, 9, 12, 14 | Copies |
-| `Built` | Storage built for each item | V13, 21, 24, B10 | Allocations, where counted |
-| `Filled` | Storage filled, then written | B2, 3, 5, 6 | Steps |
-| `Called` | A light step that is not put inline | B7 | Nothing: no count holds calls |
+| `Built` | Storage built for each item | V13, 21, 24, B10 | Allocations, or Inspect |
+| `Filled` | Storage filled, then written | B2, 3, 5, 6 | Steps, or Inspect in the texts |
+| `Called` | A light step that is not put inline | B7 | Inspect, by calls |
 | `Overrun` | A walk past the live items | V3 | Steps |
 | `Repeated` | One answer derived again | V2, 4, 15, 18 to 20, 28, B12, R4 | Steps |
 | `Searched` | A whole list searched for each item | V14, R2, 13 | Steps |
@@ -181,18 +187,28 @@ time is not.
 - The suite of the page holds it for each fault, in the words that a person reads there. The faults
   of a browser stand in that suite alone.
 
-**Four gaps stand as skipped tests, so a run shows them:**
+**The import of tallier misses four faults, and Inspect reads each one:**
 
-- `Built`, in the terminal program that ships: Nim takes that memory where no import can see it. The
-  build that counts blocks names it (Tallier).
-- `Called`, in each work: no engine and no import counts the calls of a routine. A count of the
-  instructions of one routine would show it, and tallier has none yet.
-- `Copied` in the Julia set, in C: gcc removes that copy, so the fault costs nothing there. The page
-  counts it.
-- `Filled` in the texts: C writes those zeros inline, with no call and no loop to count.
+- `Built`, in the terminal program that ships: Nim takes that memory where no import can see it.
+  Inspect counts the calls into the allocator of Nim. The build that counts blocks names the fault
+  too (Tallier).
+- `Called`, in each work: Inspect counts the calls of each routine, in C and in the script.
+- `Filled` in the texts: C writes those zeros inline, with no call and no loop to count. Inspect
+  counts the bytes that each routine writes.
+- `Copied` in the Julia set, in C: gcc removes that copy. Inspect counts no more calls and no more
+  bytes written than in the lean form. The page counts the copy.
 
-`Blurred` is the fifth, and it stands on the page alone. The graphics process does that work, and
+Verified by `test_works_inspected.nim`, on the lean form and one with the fault. The cost is that
+neither the panel nor the terminal report shows `Called`, so a person runs Inspect by hand
+(`README.md`).
+
+**No count names `Blurred`.** It stands on the page alone. The graphics process does that work, and
 no page can count there. The panel shows it as frames that get later while the code stays as fast.
+
+**The cost of `Searched` in the texts grows faster than the texts.** One text in 100 is chosen, and
+the fault walks the chosen ones for each text. So twice the texts take nearly four times the steps,
+and twice the steps in each other form. A pair of sizes then shows a fault that one size can hide.
+Verified by `test_works.nim`, at 1,000 and 2,000 texts.
 
 **A compiler can remove a fault in silence,** so these shapes stay:
 
@@ -348,6 +364,19 @@ suite runs in both, and each program says under its report which count it lacks.
   `Built` of the Julia set. A lean round showed no difference. Each figure is the lowest of 24 runs
   in random order, on the machine of Figures. Verified by hand, 2026-12-25.
 
+**Inspect counts what the import cannot see, and it is no part of the program.** The import stands
+in the program that a person runs. Inspect builds a small program, runs it once under valgrind, and
+counts the calls, the instructions and the bytes of each routine. For the page, it runs the script
+in Node, and counts calls alone.
+
+- **The test compares two forms from one compiler,** so nobody commits a count that a new gcc moves.
+- **Each routine names its module,** so one program holds all works, and the test sums the counts of
+  one work.
+- **Cost:** one form takes 6 to 8 s in C, and 0.5 s as a script, on the machine of Figures. So the
+  stub inspects five forms in 34 s. One work alone took 34 to 55 s at the sizes of `test_works.nim`,
+  so the program draws small works. Verified by hand, 2026-12-28.
+- **Cost:** it needs Linux on x86-64, with valgrind, binutils and `setpriv`.
+
 The counts of both builds are verified by `test_works.nim` and `test_works_blocks.nim`. No test runs
 the terminal program itself. Its line under the report, and its refusal of the flag, are verified by
 hand, 2026-12-25.
@@ -453,8 +482,8 @@ same verdict on the same code. What each audit found is in the log rather than r
 
 ## Open questions
 
-- **Which count would name `Called`?** The calls of a routine stay hidden on both targets. A count
-  of the instructions of one routine would show them in C. `curator/tallier` plans such a command.
+- **Which count would name `Called` in the panel and in the report?** Inspect names it in a run of
+  its own. No import counts the calls of a routine while a person watches.
 - **Which figure would name `Blurred`?** The graphics process paints, and no page can count there.
   The panel shows only that frames come later while the code stays as fast.
 - **Can the share of the browser cover each frame?** It stands in a whole reading alone, which takes
