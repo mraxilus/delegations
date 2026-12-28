@@ -167,9 +167,43 @@ else:
 
   let MEMORY_MISSING* = OSErrorCode(ENOMEM)  ## Name want of memory, as each other system does.
 
-when defined(linux):
+when defined(posix):
   import std/posix
-  export posix.EFBIG, posix.EISDIR, posix.ENOENT, posix.ENOSPC, posix.ESPIPE
+
+  const OWNER_OTHER* = Uid(65534)  ## Name owner who may do least, i.e. nobody.
+
+  template withoutRoot*(folder: string, body: untyped) =
+    ## Run body as owner whom rights bind, since root writes whatever they say.
+    ##   Folder and what it holds go to that owner, and come back.
+    block:
+      let is_root = geteuid() == 0
+      if is_root:
+        for path in toSeq(walkDirRec(folder)) & folder:
+          doAssert chown(cstring(path), OWNER_OTHER, Gid(OWNER_OTHER)) == 0
+        doAssert seteuid(OWNER_OTHER) == 0
+      try: body
+      finally:
+        if is_root:
+          doAssert seteuid(0) == 0
+          for path in toSeq(walkDirRec(folder)) & folder:
+            doAssert chown(cstring(path), 0, 0) == 0
+else:
+  template withoutRoot*(folder: string, body: untyped) = body
+    ## Run body, since read-only file binds each owner there.
+
+when defined(linux):
+  export posix.chown, posix.EFBIG, posix.EISDIR, posix.ENAMETOOLONG, posix.ENOENT, posix.ENOSPC,
+    posix.ESPIPE, posix.geteuid, posix.Gid, posix.stat, posix.Stat
+
+  proc setxattr*(path, name, value: cstring; count: csize_t; flags: cint): cint {.
+    header: "<sys/xattr.h>", importc
+  .}
+    ## Give file attribute, with answer 0 where file system holds such.
+
+  proc getxattr*(path, name: cstring; value: ptr char; room: csize_t): int {.
+    header: "<sys/xattr.h>", importc
+  .}
+    ## Read attribute of file, and count its bytes.
 
   type Usage {.header: "<malloc.h>", importc: "struct mallinfo2".} = object
     ## Define what C library says of its memory.

@@ -1,0 +1,229 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing $options $file"
+"""
+## Hold saves where system refuses any one call, and where program dies before any one.
+##   Linker leads each call through routine below, which counts it.
+##     So each test runs same save again and again, and strikes one call later each time.
+##       It ends once save makes fewer calls than that, so no call is left out.
+##   Not covered: loss of power, where disk forgets bytes that system had taken.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/unittest
+
+when defined(linux):
+  import std/[options, os, oserrors, sequtils, strutils]
+  from std/posix import EIO, errno, fork, waitpid, exitnow, WEXITSTATUS, WIFEXITED
+
+  import ../src/glazier/saves
+  import ./suites/fixtures
+
+
+  type
+    Strike {.pure.} = enum  ## Define what happens at call that is struck.
+      None, Refusal, Death
+
+    Place {.pure.} = enum  ## Define what stands at path before save.
+      Free,  ## Mark path that is free.
+      Plain,  ## Mark file that rename replaces.
+      Shared,  ## Mark file with second name, which copy goes over.
+      Linked,  ## Mark link to file, which copy goes over too.
+      Dangling  ## Mark link that names nothing.
+
+  const  #  Fix samples.
+    LENGTHS = [0, 5, 70_000, 200_000]
+      ## Set lengths of old file: none, less than each new one, and more than one or each.
+    LENGTH_NEW = 100_000  ## Set length of bytes saved, past one piece of copy.
+    CALLS_MOST = 1000  ## Bound calls of one save, so test ends where save never does.
+    CALLS_LEAST = 8  ## Set floor for calls of one save, so test that counts none fails.
+    DIED = 77  ## Name status of child that died at its call.
+
+  var  #  Hold what routines of C below count and do; mutable, since C calls them.
+    BLOW = Strike.None
+    CALL_STRUCK = 0
+    CALLS = 0
+
+
+  proc isStruck(): bool =
+    ## Count one call, and tell whether system refuses it; child dies here instead.
+    if BLOW == Strike.None: return false
+    inc CALLS
+    if CALLS != CALL_STRUCK: return false
+    if BLOW == Strike.Death: exitnow(DIED)
+    errno = EIO
+    true
+
+
+  # Lead each call through its counter, whose name linker takes in place of true one.
+  {.passL: "-Wl,--wrap=fopen,--wrap=fwrite,--wrap=fread,--wrap=fflush,--wrap=fclose".}
+  {.passL: "-Wl,--wrap=fseeko,--wrap=ftello,--wrap=fsync,--wrap=ftruncate,--wrap=rename".}
+  {.passL: "-Wl,--wrap=unlink,--wrap=remove,--wrap=chmod,--wrap=stat,--wrap=lstat".}
+  {.passL: "-Wl,--wrap=listxattr".}
+
+  template lead(name: untyped; symbol: string; refused: untyped; R: typedesc) {.dirty.} =
+    ## Count call of that name, which takes up to four words, and give refusal where it is struck.
+    proc `name Whole`(a, b, c, d: uint): R {.cdecl, importc: "__real_" & symbol.}
+    proc `name Led`(a, b, c, d: uint): R {.cdecl, exportc: "__wrap_" & symbol.} =
+      if isStruck(): refused else: `name Whole`(a, b, c, d)
+
+  lead(open, "fopen", nil, pointer)
+  lead(read, "fread", 0, csize_t)
+  lead(seek, "fseeko", -1, cint)
+  lead(tell, "ftello", -1, int)
+  lead(sync, "fsync", -1, cint)
+  lead(cut, "ftruncate", -1, cint)
+  lead(rename, "rename", -1, cint)
+  lead(unlink, "unlink", -1, cint)
+  lead(remove, "remove", -1, cint)
+  lead(chmod, "chmod", -1, cint)
+  lead(stat, "stat", -1, cint)
+  lead(lstat, "lstat", -1, cint)
+  lead(attributes, "listxattr", -1, int)
+  lead(flush, "fflush", -1, cint)
+
+
+  proc writeWhole(bytes: pointer; size, count: csize_t; file: pointer): csize_t {.
+    cdecl, importc: "__real_fwrite"
+  .}
+    ## Give bytes to C library.
+
+  proc writeLed(bytes: pointer; size, count: csize_t; file: pointer): csize_t {.
+    cdecl, exportc: "__wrap_fwrite"
+  .} =
+    ## Take half of bytes where call is struck, as disk does that has room for some.
+    if not isStruck(): return writeWhole(bytes, size, count, file)
+    discard writeWhole(bytes, size, count div 2, file)
+    errno = EIO
+    count div 2
+
+  proc closeWhole(file: pointer): cint {.cdecl, importc: "__real_fclose".}
+    ## Close file.
+
+  proc closeLed(file: pointer): cint {.cdecl, exportc: "__wrap_fclose".} =
+    ## Close file, and then refuse where call is struck.
+    let is_struck = isStruck()
+    result = closeWhole(file)
+    if is_struck:
+      errno = EIO
+      result = -1
+
+
+
+  #[ Saves ]#
+
+  let NEW = repeat('n', LENGTH_NEW)
+
+
+  proc make(path: string): Option[OSErrorCode] =
+    ## Save one file at path, in two parts.
+    var save = initSave(path)
+    save.add NEW.toOpenArray(0, 9)
+    save.add NEW.toOpenArray(10, NEW.high)
+    save.finish
+
+
+  proc prepare(folder: string; place: Place; length: int) =
+    ## Put into empty folder what stands before save, as file `path` or as link of that name.
+    removeDir folder
+    createDir folder
+    let old = repeat('o', length)
+    case place
+    of Place.Free: discard
+    of Place.Plain: writeFile(folder / "path", old)
+    of Place.Shared:
+      writeFile(folder / "path", old)
+      createHardlink(folder / "path", folder / "other")
+    of Place.Linked:
+      writeFile(folder / "other", old)
+      createSymlink(folder / "other", folder / "path")
+    of Place.Dangling: createSymlink(folder / "other", folder / "path")
+
+
+  iterator samples(): tuple[place: Place, length: int] =
+    ## Walk each place with each length of old file.
+    for place in Place:
+      for length in LENGTHS:
+        if place in {Place.Free, Place.Dangling} and length > 0: continue
+        yield (place, length)
+
+
+  proc read(path: string): Option[string] =
+    ## Read file, or nothing where none stands.
+    if path.fileExists: some(path.readFile) else: none(string)
+
+
+  proc seconds(folder: string): seq[string] =
+    ## Read each second file that stands in folder.
+    toSeq(walkDir(folder)).filterIt(it.path.endsWith(".part")).mapIt(it.path.readFile)
+
+
+suite "Internal: Each call":
+  test "a call that the system refuses leaves the old file, or the new one whole":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let
+          folder = folder_whole / "in"
+          path = folder / "path"
+        for (place, length) in samples():
+          prepare(folder, place, length)
+          let old = path.read
+          check make(path).isNone
+          let new = path.read
+          check new.isSome and new != old and folder.seconds.len == 0
+          let files_before = filesOpen()
+
+          for call in 1..CALLS_MOST:
+            prepare(folder, place, length)
+            (BLOW, CALL_STRUCK, CALLS) = (Strike.Refusal, call, 0)
+            let failure = make(path)
+            BLOW = Strike.None
+            checkpoint $(place, length, call, failure)
+            check filesOpen() == files_before
+            if failure.isNone: check path.read == new
+            else:
+              # Mixed file stands only where disk refused bytes that it holds, and new one with it.
+              check failure == some(OSErrorCode(EIO))
+              check path.read == old or (old.isSome and folder.seconds == @[new.get])
+            if path.read notin [old, new]: check place in {Place.Shared, Place.Linked}
+            if place in {Place.Linked, Place.Dangling}: check path.symlinkExists
+            if CALLS < call:
+              check failure.isNone and call > CALLS_LEAST
+              break
+            check call < CALLS_MOST
+
+
+  test "a program that dies before any call leaves the old file whole, or the new one":
+    when not defined(linux): skip()  # Child of this program is that of Linux here.
+    else:
+      withFolder folder_whole:
+        let
+          folder = folder_whole / "in"
+          path = folder / "path"
+        for (place, length) in samples():
+          prepare(folder, place, length)
+          let old = path.read
+          check make(path).isNone
+          let new = path.read
+
+          for call in 1..CALLS_MOST:
+            prepare(folder, place, length)
+            let child = fork()
+            doAssert child >= 0
+            if child == 0:
+              (BLOW, CALL_STRUCK, CALLS) = (Strike.Death, call, 0)
+              exitnow(if make(path).isNone: 0 else: 1)
+            var status: cint
+            doAssert waitpid(child, status, 0) == child
+            checkpoint $(place, length, call)
+            check WIFEXITED(status) and WEXITSTATUS(status) in [0, DIED]
+            if place in {Place.Free, Place.Plain}: check path.read in [old, new]
+            else: check path.read in [old, new] or folder.seconds == @[new.get]
+            if WEXITSTATUS(status) == 0:
+              check path.read == new and folder.seconds.len == 0 and call > CALLS_LEAST
+              break
+            check call < CALLS_MOST
