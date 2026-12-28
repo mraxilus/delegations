@@ -75,12 +75,17 @@ func add*[L, V](spans: var Spans[L, V]; lane: L; lasting: Lasting[V]): Adding =
   Adding.Added
 
 
-func keep*[L, V](spans: var Spans[L, V]; lane: L; at: Tick): Adding =
+func keep*[L, V](
+  spans: var Spans[L, V]; lane: L; at: Tick; chance = none(float32)
+): Adding =
   ## Let last span of lane go on to moment, as thing that is seen still to be so.
+  ##   With `chance`, source says anew how likely it is, for all of span.
   doAssert spans.len(lane) > 0, "Lane must hold span that can go on."
   template last: untyped = spans.lanes[lane].spans[spans.lanes[lane].bound-1]
     ## Alias last span, since `let` of object copies it.
-  if at <= last.last: return Adding.Late
+  if at < last.last or (at == last.last and chance.isNone): return Adding.Late
+  if not (at.isWithin and chance.get(last.chance).isChance): return Adding.Wrong
+  last.chance = chance.get(last.chance)
   last.last = at
   Adding.Added
 

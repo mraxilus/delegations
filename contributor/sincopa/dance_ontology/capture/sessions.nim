@@ -62,8 +62,12 @@ type  #  Define session as it is written, and as it is read.
     whole: sessions_schema.Session
     ends: Ends
 
-  Ends = seq[seq[Option[Slice[Tick]]]]
-    ## Define first and last moment of what each lane of each source told last, by their places.
+  End = object  ## Define what lane told last: its first and last moment, and its word.
+    at: Slice[Tick]
+    what: string
+
+  Ends = seq[seq[Option[End]]]
+    ## Define what each lane of each source told last, by their places.
     ##   Source that speaks at moments has one lane, and moment that is first and last.
 
   Fault* {.pure.} = enum  ## Define what stopped reader before end of file.
@@ -138,9 +142,9 @@ func isDeclared(source: sessions_schema.Source; count: int): bool =
   true
 
 
-func initEnds(source: sessions_schema.Source): seq[Option[Slice[Tick]]] =
+func initEnds(source: sessions_schema.Source): seq[Option[End]] =
   ## Open lanes of source that told nothing yet: one lane where it speaks at moments.
-  newSeq[Option[Slice[Tick]]](if source.width == 0: source.parts.len else: 1)
+  newSeq[Option[End]](if source.width == 0: source.parts.len else: 1)
 
 
 func isTold(mark: sessions_schema.Mark): bool =
@@ -163,8 +167,8 @@ func isTold(
     if step notin -2 * REACH_MOST .. 2 * REACH_MOST or (i > 0 and step <= 0): return false
     at += step
     if not Tick(at).isWithin: return false
-    if last.isSome and Tick(at) <= last.get.b: return false
-    last = some(Tick(at)..Tick(at))
+    if last.isSome and Tick(at) <= last.get.at.b: return false
+    last = some(End(at: Tick(at)..Tick(at)))
 
   # Count numbers against parts that were seen.
   var seen = 0
@@ -180,6 +184,7 @@ func isTold(
   lasting: sessions_schema.Lasting; source: sessions_schema.Source; ends: var Ends
 ): bool =
   ## Say whether what lasted fits form of its source, and follows its lane or goes on in it.
+  ##   What goes on keeps its first moment and its word, and may change its chance.
   if source.width != 0 or lasting.lane >= uint32(source.parts.len): return false
   if lasting.first > lasting.last or not (lasting.chance in 0'f32..1'f32): return false
   if not (Tick(lasting.first).isWithin and Tick(lasting.last).isWithin): return false
@@ -187,9 +192,10 @@ func isTold(
   let
     now = Tick(lasting.first)..Tick(lasting.last)
     last = ends[lasting.source][lasting.lane]
-  if last.isSome and now.a <= last.get.b and not (now.a == last.get.a and last.get.b <= now.b):
-    return false
-  ends[lasting.source][lasting.lane] = some(now)
+  if last.isSome and now.a <= last.get.at.b:
+    if now.a != last.get.at.a or now.b < last.get.at.b or lasting.what != last.get.what:
+      return false
+  ends[lasting.source][lasting.lane] = some(End(at: now, what: lasting.what))
   true
 
 
@@ -446,7 +452,8 @@ func toSpans*[L: enum](session: Session; source: int; room = 0): Option[Spans[L,
         first: Tick(lasting.first), last: Tick(lasting.last), what: lasting.what,
         chance: lasting.chance)
     if spans.len(lane) > 0 and spans[lane, spans.len(lane)-1].first == now.first:
-      discard spans.keep(lane, now.last)
+      doAssert spans.keep(lane, now.last, some(now.chance)) == Adding.Added,
+        "Reader let through span that goes back."
     else: doAssert spans.add(lane, now) == Adding.Added, "Reader let through span that overlaps."
   some(spans)
 
