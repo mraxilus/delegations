@@ -47,7 +47,7 @@ proc initThread(priority: cint; bytes: uint32): Thread {.
 .}
 proc start(thread: var Thread, run: proc() {.cdecl.}) {.importcpp: "#.start(#)".}
 proc set(flags: var Flags, bits: uint32) {.importcpp: "#.set(#)".}
-proc wait(flags: var Flags, bits: uint32): uint32 {.importcpp: "#.wait_any(#)".}
+proc wait(flags: var Flags; bits, ms: uint32): uint32 {.importcpp: "#.wait_any(@)".}
 proc initInterrupt(pin: Pin): Interrupt {.constructor, importcpp: "mbed::InterruptIn(@)".}
 proc rise(interrupt: var Interrupt, run: proc() {.cdecl.}) {.importcpp: "#.rise(#)".}
 proc stopOthers() {.importcpp: "core_util_critical_section_enter()".}
@@ -66,6 +66,7 @@ proc hearWith(run: proc() {.cdecl.}) {.importcpp: "PDM.onReceive(#)".}
 proc setHearing(bytes: cint) {.importcpp: "PDM.setBufferSize(#)".}
 proc hear(channels, rate: cint): cint {.importcpp: "PDM.begin(@)".}
 proc hearInto(sound: pointer, bytes: csize_t): cint {.importcpp: "PDM.read(@)".}
+proc stopHearing() {.importcpp: "PDM.end()".}
 {.pop.}
 
 {.push header: "<ArduinoBLE.h>".}
@@ -130,6 +131,8 @@ const
   STACK = 4096  ## Give thread of chip so many bytes.
   READY = 1'u32  ## Mark new reading of chip.
   SLEEPY = 2'u32  ## Mark that nobody has listened for long.
+  NOTHING = 0x8000_0000'u32  ## Tell by this bit that wait ended with no mark.
+  MS_LATE = 20'u32  ## Wait so long for reading, four times as long as one takes.
   MS_AWAKE = 300_000'u32  ## Stay awake so long while nobody listens: five minutes.
   MICROS_SOUND = 10_000'u32
     ## Take loudness as so many microseconds older than its interrupt.
@@ -172,12 +175,19 @@ proc fetchReadings() {.cdecl.} =
   ## Fetch each reading as it is ready, gather packets, and keep them for radio.
   ##   Hot path: runs some 200 times each second, and allocates nothing.
   ##     Constant: one reading, and one packet in fifteen.
+  ##   Chip holds its pin high until reading is fetched, so edge that was missed would stop it.
+  ##     So reading that comes too late is fetched and thrown away, since nobody knows its tick.
   ##   Band goes to sleep here, since this thread alone talks to chip.
   var
     gathering: Gathering
     heard = 0'u32
   while true:
-    if (FLAGS_CHIP.wait(READY or SLEEPY) and SLEEPY) != 0:
+    var reading: Reading
+    let marks = FLAGS_CHIP.wait(READY or SLEEPY, MS_LATE)
+    if (marks and NOTHING) != 0:
+      discard reading.fetch
+      continue
+    if (marks and SLEEPY) != 0:
       when BOARD_BAND == Board.Xiao: sleep()
     stopOthers()
     let (tick, level, heard_now) = (TICK_READY, LEVEL, LEVELS_HEARD)
@@ -185,7 +195,6 @@ proc fetchReadings() {.cdecl.} =
     if heard_now != heard:
       gathering.add(level.level, level.tick)
       heard = heard_now
-    var reading: Reading
     if not reading.fetch: continue
     let packet = gathering.add(reading, tick)
     if packet.len == 0: continue
@@ -234,10 +243,15 @@ proc setup() {.exportc.} =
     is_sound = hear(1, HERTZ_SOUND) != 0
     is_radio = beginRadio() != 0
   if not (is_chip and is_sound and is_radio):
-    # Flicker red and stop, since band with part missing would record half dance.
+    # Flicker red and do nothing else, since band with part missing would record half dance.
     LIGHT_GREEN.shine 255
     LIGHT_BLUE.shine 255
-    while true: LIGHT_RED.shine(if (millis() div 100) mod 2 == 0: 0 else: 255)
+    while true:
+      LIGHT_RED.shine(if (millis() div 100) mod 2 == 0: 0 else: 255)
+      when BOARD_BAND == Board.Xiao:  # Cell would run flat, since band has no switch.
+        if millis() > MS_AWAKE and not isPlugged():
+          stopHearing()
+          sleep()
   nameBand()
   SERVICE_BAND.add PACKETS_BAND
   SERVICE_BAND.add LIMB_BAND
@@ -257,7 +271,7 @@ proc loop() {.exportc.} =
     shown {.global.} = (Limb.None, true)
     waiting {.global.}: Bytes  # Hold packet that radio did not take yet.
     is_heard_before {.global.} = false
-    ms_linked {.global.} = 0'u32  # Hold when somebody was last linked, or board woke.
+    ms_heard {.global.} = 0'u32  # Hold when somebody last listened, or board woke.
   poll()
   if LIMB_BAND.isWritten:
     let told = LIMB_BAND.value[]
@@ -266,11 +280,13 @@ proc loop() {.exportc.} =
   if light != shown:
     shown = light
     shine(light[0], is_on = light[1])
-  when BOARD_BAND == Board.Xiao:
-    if isLinked() or isPlugged(): ms_linked = millis()
-    elif millis() - ms_linked > MS_AWAKE: FLAGS_CHIP.set SLEEPY
-  if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
   let is_heard = PACKETS_BAND.isHeard
+  when BOARD_BAND == Board.Xiao:
+    if is_heard or isPlugged(): ms_heard = millis()
+    elif millis() - ms_heard > MS_AWAKE:
+      stopHearing()
+      FLAGS_CHIP.set SLEEPY
+  if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
   if is_heard and not is_heard_before:
     waiting.len = 0
     stopOthers()

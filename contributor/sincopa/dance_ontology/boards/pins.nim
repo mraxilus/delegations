@@ -1,4 +1,4 @@
-## Reach pins of either board by name that its processor gives them, on system that both run.
+## Reach pins of either board by name that its processor gives them, and wire of its motion chip.
 ##
 ##   Name of processor means same pin whatever files of board say.
 ##     Files of small board number its lights one too high, so its blue light by number is pin that
@@ -35,3 +35,15 @@ proc wakeOn*(pin: Pin) {.importcpp: """nrf_gpio_cfg_sense_input((uint32_t)#,
   NRF_GPIO_PIN_PULLDOWN, NRF_GPIO_PIN_SENSE_HIGH)""".}
   ## Let pin wake processor that is off, once it is high.
 {.pop.}
+
+{.push header: "<Wire.h>".}
+type Wire* {.importcpp: "TwoWire".} = object  ## Define wire that chips hang on.
+
+var WIRE_INSIDE* {.importcpp: "Wire1".}: Wire  ## Reach second wire, where motion chip hangs.
+
+proc setClock*(wire: var Wire, hertz: uint32) {.importcpp: "#.setClock(#)".}
+  ## Set how fast wire runs.
+{.pop.}
+
+
+const CLOCK_WIRE* = 400_000  ## Run wire to chip so fast: reading then takes some 0.4 ms of 5.

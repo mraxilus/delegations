@@ -10,7 +10,7 @@
 import ./[gathering, pins]
 
 
-# Take driver of motion chip from Arduino, and wire that chip hangs on.
+# Take driver of motion chip from Arduino.
 #   Each is external concern (Article II.8), and tools of Arduino fetch it as they build.
 {.push header: "<BoschSensorClass.h>".}
 type
@@ -58,15 +58,6 @@ func enable(kinds: ptr uint8; count: uint8; link: ptr Link): int8 {.
 .}
 proc sense(sensed: ptr Sensed, link: ptr Link): int8 {.importcpp: "bmi2_get_sensor_data(@)".}
 {.pop.}
-
-{.push header: "<Wire.h>".}
-type Wire {.importcpp: "TwoWire".} = object
-var WIRE_INSIDE {.importcpp: "Wire1".}: Wire  # Chips on board hang on second wire.
-proc setClock(wire: var Wire, hertz: uint32) {.importcpp: "#.setClock(#)".}
-{.pop.}
-
-
-const CLOCK_WIRE = 400_000  ## Run wire to chip so fast: reading then takes some 0.4 ms of 5.
 
 let
   PIN_READY* {.importcpp: "P0_11", nodecl.}: Pin  ## Name pin that chip raises as reading is ready.
