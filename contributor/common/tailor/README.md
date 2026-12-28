@@ -17,8 +17,8 @@ what two test pages showed.
 **For settings, write one table.** Each row names a setting in both languages, and says what it
 takes. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its acts,
 its words and its file. A program in one language leaves the cells of the other one empty, and names
-its own to `faults`. `src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives
-the rows of a menu.
+its own to `faults`. An amount can hold a fraction and stand below zero, as its bounds say.
+`src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives the rows of a menu.
 
 The file of settings is a text, so a page can keep it in the storage of the browser. Where the
 browser gives a first value, as a language, put it in after each read:

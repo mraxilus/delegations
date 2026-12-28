@@ -125,6 +125,10 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
 - **A name of a thing can hold any words**, as a title that somebody typed. It stands bare where it
   is a plain word, as `clock` or `notes/plan.md`, and in marks elsewhere. Verified by
   `test_texts.nim` and `test_desks.nim`, with names of random bytes.
+- **An amount is a decimal, and a step opens with `+=` or `-=`**, as `(size +=2)` in a key. A sign
+  alone is part of the amount where that amount can be below zero, and a step elsewhere. So
+  `(tilt -2)` is a value, and `(size -2)` steps. Rejected: a sign that always steps, since a person
+  types `-2.5` as a value. An exponent takes `E`, as NIF writes it, and a reader takes `e` too.
 - **The order of acts can count.** The edge of the desk moves a large thing and not a small one, so
   the size stands before the place. Verified by `test_desks.nim`, which reads back each desk of a
   random walk.
@@ -138,6 +142,13 @@ for its acts, its things and its values. Verified by `test_lines.nim`, with the 
 - **The order of words is free**, and a part that the line lacks stays open. So "move the clock"
   waits, and "forty five" or a finger gives the place.
 - **The act decides how a number reads.** `45` is a place for a move, and an amount for a light.
+- **An amount can be typed or spoken with its fraction and its sign**, as `-2.5`, `.5`, `1e-13`,
+  "two point five" and "minus two". The words `ni'u`, `ma'u` and `pi` do the same in Lojban.
+  - A comma counts before three digits alone, as `1,000`. The reader refuses `2,5`, since it is 2.5
+    to one person and a slip to another. It read 25 there before.
+  - Cost: the names of digits in Lojban are not read, as `re pi mu`. `no` is 0 there, and an order
+    in English.
+  - Verified by `test_lines.nim`, over 45 lines.
 - **A value can name its act**, as `glass` names the shade. It wins over a named act that cannot
   take it. So "letters mono" is a typeface, though "letters" alone is a size.
 - **A word that points takes the hand as it stood at that word.** A page notes the hand as each such
@@ -194,8 +205,22 @@ with one setting of each kind. `faults` checks a table as the program compiles.
   and leaves a comment that the person wrote since then.
 - **`flip` gives the next value of a list**, so that one key turns a setting on and off.
 - **A step stops at the last amount.** One that goes nowhere says between which amounts it goes.
-- **An amount goes from 0 to 999,999**, since a sign before a number makes a step of it, and a line
-  reads six digits. `faults` refuses a table that passes those bounds.
+- **An amount is a double, and its text gives each of its bits back** (`amounts.nim`). So an edit
+  that nobody made changes nothing, and C and JavaScript write one text. Verified by
+  `test_amounts.nim`, over 20,000 random amounts. Three forms were tried on the fields of
+  `contributor/ronri/pga_visualiser`, on 2026-12-28:
+
+  | Form | What it does to a coefficient, and to a distance from 1e-13 to 5e8 |
+  | --- | --- |
+  | A whole number of the smallest unit | the distance needs 22 digits, and 64 bits hold 18 |
+  | A double, whose step adds | ten steps of 0.1 leave a long tail in 99% of the values |
+  | A double, whose step counts whole units | no tail, and no step that moves nothing |
+
+- **An amount stands on a step, unless its row says `is_smooth`.** A smooth one takes any value
+  between its bounds, as a drag gives. A step then goes to the next multiple, as in the number field
+  of a browser. Cost: eyes, swipes and one button reach the multiples alone.
+- **A step stops counting at 1e9 steps between the bounds.** `faults` refuses more, since a quotient
+  of doubles then errs by as much as the slack that finds the step.
 - **A word that several settings take waits**, as `off`. The page asks which one, and the name of
   one setting then runs it.
 - Rejected: a file that the program writes whole, as the desk does. The table below says why.
@@ -293,7 +318,7 @@ settings use three of the six kinds alone, as the Architect ruled that places co
 `programs/editors.nim` is an editor with 13 settings, of which four wait for somebody to place them.
 Its state holds the values and the text of the project, and forwards six routines to the settings.
 
-`tests/suites/lamps.nim` is a lamp with five settings and no places. It holds that a program of
+`tests/suites/lamps.nim` is a lamp with seven settings and no places. It holds that a program of
 settings needs a table, and no routine of its own.
 
 ## Pages
@@ -351,6 +376,8 @@ setting. Verified by the drive: each of seven media alone changed each of nine s
   reason.
 - **Words take the board of letters by eyes, swipes and one button.** The board holds small letters
   and three signs. So a capital or a digit in the heading needs keys, voice or the file.
+- **Two settings show amounts that are not whole.** The spacing goes by quarters of a letter, and
+  the slant goes below zero.
 - Cost: the page holds 7.2 MB, of which the lists of `rictadni` are about 2.7 MB.
 
 ### Words, style and drive
@@ -387,16 +414,17 @@ in five takes of each row:
 
 | What the person does | Runs in a take | Slowest | Median, by take |
 | --- | --- | --- | --- |
-| types a letter in the search of the editor | 96 | 16.4 ms | 2.5 to 2.9 ms |
-| steps the size of the letters | 13 | 11.2 ms | 3.3 to 3.5 ms |
-| opens a topic | 20 | 4.2 ms | 1.4 to 2.1 ms |
-| presses a key on the desk | 40 | 7.8 ms | 2.0 to 2.3 ms |
+| types a letter in the search of the editor | 96 | 12.3 ms | 2.4 to 3.2 ms |
+| steps the size of the letters | 13 | 10.7 ms | 3.3 to 3.8 ms |
+| opens a topic | 20 | 4.5 ms | 1.4 to 1.6 ms |
+| presses a key on the desk | 40 | 5.2 ms | 2.2 to 2.3 ms |
 | types a letter in the line of the desk | 48 | 1.0 ms | 0.1 ms |
 
-- **The first letter of a search is the slowest.** It took 10.6 to 16.4 ms in those takes, and each
-  later letter took 10.7 ms at most. The browser compiles code at its first run, so the page
-  searches once by itself as it opens. Without that search, the first letter took 15.9 to 17.2 ms
-  in three takes.
+- **The first letter of a search is the slowest.** It took 11.7 to 12.3 ms in those takes. In
+  eleven takes of the builds just before, it took 10.6 to 16.5 ms. So the spread is that of the
+  machine, and the edge of a frame stays in it.
+- **The page searches once by itself as it opens**, since the browser compiles code at its first
+  run. Without that search, the first letter took 15.9 to 17.2 ms in three takes.
 - **A phone was not timed**, and there a letter can pass the frame.
 - **`tests/probes.nim` holds one probe for each kind of act**, and `koch check-costs` compares them
   at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
@@ -412,11 +440,6 @@ in five takes of each row:
   in one act, which then refuses all of them where one is wrong. A list of things would be a
   seventh kind, or a slot that repeats. Cost: each medium then needs a signal that ends the list, as
   a stroke has. Until a second project asks, one act for each tag does it.
-- **How does an amount hold a fraction, or a value below zero?** `contributor/ronri/pga_visualiser`
-  has coefficients of either sign, and distances from 1e-13 to 5e8. An amount is a whole number
-  today, and a sign before it makes a step. A decimal as text with its step beside it is the first
-  candidate. A step then needs a form of its own in a line and in the node of a key. Settle it
-  before that project takes the module, since it changes the type of an amount.
 - **Is a place fine enough for a view in pixels?** A place splits the surface into 729 units each
   way, so one unit is 2.6 pixels on a view 1,920 wide. A fourth pair of digits would give 6,561
   units. Nobody tried either on such a view.
