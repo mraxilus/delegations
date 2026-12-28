@@ -732,6 +732,13 @@ func toChars*(text: string, storage: var openArray[char]) =
   finishChars(storage, cursor)
 
 
+func tidied*(name: string): string = strutils.splitWhitespace(name).join(" ")
+  ## Drop blanks that nobody sees: those at either end of name, and each after another.
+  ##   Browser draws none of them, so window and page would show one name two ways.
+  ##   Search would miss name that looks like what was typed.
+  ##   Cost: allocates, so per-frame code calls it for row that is typed into alone.
+
+
 when not defined(js):
   template toCstring*(storage: untyped): cstring = cast[cstring](unsafeAddr storage[0])
     ## Refer to fixed char storage, for handing to GUI as pointer C expects.
@@ -924,6 +931,12 @@ func setGeometryAt*(scene: var Scene, handle: int, geometry: Multivector) =
   scene.geometries[handle] = geometry.coefficientsHeld
   scene.markEdited()
   scene.revisions_placing[handle] = scene.count_edits
+
+
+func setLabelAt*(scene: var Scene, handle: int, label: string) =
+  ## Name object, without blanks that nobody sees; see `tidied`.
+  doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
+  toChars(label.tidied, scene.labels[handle])
 
 
 func labelAt*(scene: var Scene, handle: int): var Label =
@@ -1236,7 +1249,7 @@ func addObject*(
   result = scene.handle_free_first.get
   scene.handle_free_first = scene.next_free[result]
   scene.geometries[result] = geometry.coefficientsHeld
-  toChars(label, scene.labels[result])
+  toChars(label.tidied, scene.labels[result])
   scene.inks[result] = ink
   doAssert radius > 0.0, &"Object radius must be positive; got `{radius}`."
   scene.radii[result] = radius

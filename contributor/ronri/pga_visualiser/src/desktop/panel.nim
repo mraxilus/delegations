@@ -704,13 +704,13 @@ proc saveSession*(
     )
     panel.selection.selectOnly(handle_added)
     panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
-    panel.say(addedMessage(LANGUAGE_WINDOW, session.label.toText), now)
+    panel.say(addedMessage(LANGUAGE_WINDOW, session.label.toText.tidied), now)
   else:
     scene.setGeometryAt(session.handle.get, geometry)
-    scene.labelAt(session.handle.get) = session.label
+    scene.setLabelAt(session.handle.get, session.label.toText)
     scene.setInk(session.handle.get, Ink(session.index_ink))
     scene.setRadius(session.handle.get, session.radius)
-    panel.say(savedMessage(LANGUAGE_WINDOW, session.label.toText), now)
+    panel.say(savedMessage(LANGUAGE_WINDOW, session.label.toText.tidied), now)
   history.recordEdit(scene, camera)
   panel.session = none(EditSession)
 
@@ -866,7 +866,9 @@ proc layoutRow(
   defer: gui.idPop()
 
   let
-    is_open = is_pending or (panel.session.isSome and panel.session.get.handle == handle)
+  let is_open = is_pending or (panel.session.isSome and panel.session.get.handle == handle)
+  var label_staged: Label  # Name as it is typed, shown as it will be saved.
+  if is_open: toChars(panel.session.get.label.toText.tidied, label_staged)
     # Bind ink first: `colour` lends, and C++ backend cannot lend from converted temporary.
     ink = if is_open: Ink(panel.session.get.index_ink) else: scene.inkAt(handle.get)
     row = ObjectRow(
@@ -876,7 +878,7 @@ proc layoutRow(
       tint: ink.colour,
     )
     is_picked = not is_pending and handle.get in panel.selection
-    label = if is_open: panel.session.get.label.toCstring else: scene.labelAt(handle.get).toCstring
+    label = if is_open: label_staged.toCstring else: scene.labelAt(handle.get).toCstring
     x = if is_pending: column.x + LEFT_PENDING else: column.x
     x_end = column.x + column.width
     y_top = top + (if is_first: 0.0 else: border()) + PAD_ROW
@@ -932,11 +934,8 @@ proc layoutRow(
   if is_pending and not is_staged:
     gui.dimEnd()
     return (y_top + height_top + PAD_ROW, false)
-  Control.ObjectName.writeCut(
-    x + LEFT_NAME, y_name, width_name,
-    (if is_staged: panel.session.get.label.toCstring else: scene.labelAt(handle.get).toCstring),
-    row.tint,
-  )
+  let name = if is_staged: label_staged.toCstring else: scene.labelAt(handle.get).toCstring
+  Control.ObjectName.writeCut(x + LEFT_NAME, y_name, width_name, name, row.tint)
   var line: LineObject
   if is_staged: describe(panel.session.get.geometry, line)
   else: describe(scene.geometryAt(handle.get), line)

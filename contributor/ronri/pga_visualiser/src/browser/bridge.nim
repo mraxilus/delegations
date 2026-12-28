@@ -761,7 +761,7 @@ proc nimCommitObject(
   var geometry = SCENE_PAGE.geometryAt(index)
   for b in Basis: geometry[b] = coefficients[ord(b)]
   SCENE_PAGE.setGeometryAt(index, geometry)
-  toChars($label, SCENE_PAGE.labelAt(index))
+  SCENE_PAGE.setLabelAt(index, $label)
   SCENE_PAGE.setInk(index, Ink(ink_ordinal))
   SCENE_PAGE.setRadius(index, float(radius))
   recordEdit()
@@ -841,7 +841,7 @@ proc nimSetVisible(handle: cint, is_visible: bool) {.exportc.} =
 
 proc nimSetLabel(handle: cint, text: cstring) {.exportc.} =
   ## Rewrite object's display label, by handle.
-  toChars($text, SCENE_PAGE.labelAt(int(handle)))
+  SCENE_PAGE.setLabelAt(int(handle), $text)
 
 
 proc nimSetInk(handle: cint, ink_ordinal: cint) {.exportc.} =
@@ -1067,12 +1067,12 @@ proc nimVisibilityMessage(count: cint, is_shown: bool): cstring {.exportc.} =
 
 proc nimAddedMessage(label: cstring): cstring {.exportc.} =
   ## Report object joining scene under `label`.
-  toShown(addedMessage(LANGUAGE_PAGE, $label))
+  toShown(addedMessage(LANGUAGE_PAGE, ($label).tidied))
 
 
 proc nimSavedMessage(label: cstring): cstring {.exportc.} =
   ## Report edit to object already in scene being committed.
-  toShown(savedMessage(LANGUAGE_PAGE, $label))
+  toShown(savedMessage(LANGUAGE_PAGE, ($label).tidied))
 
 
 proc nimDeletedMessageLabel(label: cstring): cstring {.exportc.} =
