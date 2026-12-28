@@ -3000,12 +3000,17 @@ such a statement, and a line inside a long string import nothing. So a project t
 is selected from then on, with no list to keep.
 
 - **`koch list-importers` names each project that imports one, by that map and by the search paths
-  of each `nim.cfg`** (#2000). Each of them has a say in a change that it can see (`GUIDE.md`, How
-  to change a project that others import). By the locks alone, `curator/tallier` had 4 importers on
-  2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
+  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project, and those
+  of `curator/tallier`, have a say in each change that they can see. `GUIDE.md`, How to change a
+  project that others import, gives that rule. By the locks alone, `curator/tallier` had 4 importers
+  on 2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
   the curator projects import it by path. Verified by `suites/test_plan.nim`.
 - Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
   says so. The shared issue names it.
+- Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
+  `@if` or inside a block comment counts, so a project can stand in the list falsely. A path of a
+  `config.nims`, or one that opens with `$` or `/`, counts for nothing. No file of the tree held one
+  of these forms on 2026-12-28.
 - Measured on 2026-11-16 by `importersByPath` over the tree at `17f439c14`: `curator/audit`
   imports `src` of knoller, and no other project imports another one by its path. The check of
   paths of section Imports holds that, since only the checker may.
