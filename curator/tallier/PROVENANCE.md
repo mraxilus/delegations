@@ -290,10 +290,11 @@ wrapper stands. Without a flag, both measures are absent.
 
   | 5,000,000 short texts for each thread | Neither flag | `-d:nimAllocStats` | `-d:useMalloc` |
   | --- | ---: | ---: | ---: |
-  | 1 thread | 148 ms | 243 ms | 160 ms |
-  | 4 threads | 324 ms | 3,612 ms | 387 ms |
+  | 1 thread | 70 and 60 ms | 139 and 106 ms | 80 and 77 ms |
+  | 4 threads | 161 and 132 ms | 1,389 and 1,130 ms | 175 and 169 ms |
 
-  Each value is the median of five runs in turns, on 4 cores, 2026-12-24. Tallier was absent.
+  Each cell gives the slowest of five runs, then the middle one. They ran in turns on 4 cores beside
+  other work, 2026-12-28. Tallier was absent.
 - Nim counts each new block, and no block that grows. Its collectors, as that of `--mm:refc`, take
   memory past that count, so allocations are absent there.
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the
