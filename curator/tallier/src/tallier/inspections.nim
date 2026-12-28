@@ -14,12 +14,15 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, osproc, strutils, tables]
+import std/[options, os, osproc, posix, strutils, tables]
 
 import ./[assemblies, routines, symbols, traces]
 
 
 const
+  BYTES_PIPE = 1 shl 20
+    ## Bound pipe that carries trace, by most that Linux gives program of any person.
+    ##   At its first 65,536 bytes, valgrind filled it within one rest of reader, and waited.
   COMPILER = getCurrentCompilerExe()
     ## Locate compiler that builds this, which builds program too.
   FLAGS_DEFAULT* = "-d:release"  ## Name flags of build where reader gives none.
@@ -27,6 +30,7 @@ const
     ## Name pipe that carries trace, in folder of inspection.
     ##   Reached by `test_inspections.nim`, as are two below, to run script with no program.
   MARK_END* = "E "  ## Open last line of trace, which gives exit code of program.
+  MS_REST = 1  ## Bound rest of reader by shortest one; last line waits so long at most.
   SCRIPT_TRACE* = """
 exec 3>"$1/trace"
 env --default-signal LD_BIND_NOW=1 valgrind --tool=lackey --trace-mem=yes --basic-counts=no \
@@ -48,6 +52,9 @@ echo "E $code" >&3
     ##   Valgrind runs second half of `a and b` before it knows first one, and would list both.
     ##     `--vex-guest-chase=no` keeps it from that, as callgrind does by itself.
     ##   Child that program makes runs in its trace until it becomes other program, but silent.
+
+
+let F_SETPIPE_SZ {.header: "<fcntl.h>", importc.}: cint
 
 
 type
@@ -130,6 +137,29 @@ proc nameCompiler(folder: string): string =
   names.join(", ")
 
 
+iterator linesRested*(path: string, room: var string): Slice[int] =
+  ## Read pipe with name into room, and give place of each line there; rest between reads.
+  ##   Reached by `test_inspections.nim`, which gives it small room.
+  ##   Valgrind writes each line alone, and each write wakes reader that waits on pipe.
+  ##     So reader waits by time instead, where pipe held less than half of its room.
+  let pipe = posix.open(cstring(path), O_RDONLY)
+  defer: discard posix.close(pipe)
+  discard fcntl(pipe, F_SETPIPE_SZ, cint(BYTES_PIPE))  # Trace comes without this too, but later.
+  var held = 0  # Bytes of last line, whose end comes with next read.
+  while true:
+    let count = posix.read(pipe, addr room[held], room.len - held)
+    if count <= 0: break
+    var start = 0
+    while true:
+      let finish = room.find('\n', start, held + count - 1)
+      if finish < 0: break
+      yield start..<finish
+      start = finish + 1
+    held = held + count - start
+    if held > 0: moveMem(addr room[0], addr room[start], held)
+    if count < room.len div 2: sleep(MS_REST)
+
+
 proc trace(
   folder: string; symbols: seq[Symbol], code: seq[Instruction]
 ): tuple[trace: Trace, code_exit: int] =
@@ -144,13 +174,17 @@ proc trace(
     process.terminate  # Shell that still runs stops program then.
     discard process.waitForExit
     process.close
-  let lines = open(folder / NAME_TRACE)
-  defer: lines.close
-  var line = ""
-  while lines.readLine(line) and not line.startsWith(MARK_END): result.trace.read(line)
-  if not line.startsWith(MARK_END):
+  var
+    room = newString(BYTES_PIPE)
+    has_ended = false
+  for line in linesRested(folder / NAME_TRACE, room):
+    has_ended = room.continuesWith(MARK_END, line.a)
+    if has_ended:
+      result.code_exit = parseInt(room[line.a+MARK_END.len..line.b])
+      break
+    result.trace.read(room.toOpenArray(line.a, line.b))
+  if not has_ended:
     raise newException(OSError, "Trace must hold exit code of program; shell that runs it died.")
-  result.code_exit = parseInt(line[MARK_END.len..^1])
   if not result.trace.isStarted:
     raise newException(OSError, "Program did not start; got exit `" & $result.code_exit &
       "` with:\n" & readFile(folder / "output"))
