@@ -1175,7 +1175,7 @@ void guiWedge(float x, float y, float width, float height, float radius, const f
 // Draw box that is ticked or not, as Chromium draws page's own.
 //   Kept as picture in its colours, since row of hidden object fades all of it at once: layers
 //     that each fade alone would show through each other.
-void guiTick(float x, float y, float side, bool is_on, bool is_enabled, float alpha) {
+void guiTick(float x, float y, float side, bool is_on, bool is_enabled) {
   ImDrawList* list = listDrawn();
   const float density = ImGui::GetCurrentContext()->CurrentPixelDensity;
   const float end = side * density;  // Last pixel is half bare where scale leaves half of one.
@@ -1233,7 +1233,7 @@ void guiTick(float x, float y, float side, bool is_on, bool is_enabled, float al
     const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     list->PrimReserve(6, 4);
     list->PrimRectUV(from, ImVec2(from.x + reach, from.y + reach), rect.uv0, rect.uv1,
-                     tint(white, alpha));
+                     tint(white, 1.0f));
   }
   if (keepBox("tick", x, y, side, side)) look_kept.appendf("%d\n", is_on ? 1 : 0);
 }
@@ -1265,6 +1265,19 @@ void guiClipBegin(float x, float y, float width, float height) {
 void guiClipEnd() {
   ImGui::PopClipRect();
   --clips_open;
+}
+
+static float share_dim = 1.0f;  // Share of opacity that `guiDimBegin` left.
+
+// Draw everything at this share of its opacity until `guiDimEnd`, as style sheet dims whole row.
+void guiDimBegin(float share) {
+  share_dim = share;
+  ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * share);
+}
+
+void guiDimEnd() {
+  share_dim = 1.0f;
+  ImGui::PopStyleVar();
 }
 
 // ---- Lines ----
@@ -2196,6 +2209,8 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f, 4.0f));
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
   ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 5.0f);
+  // Open list stands over its row, so it is dimmed by none.
+  ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha / share_dim);
   int taken = -1;
   if (ImGui::BeginPopup(id, ImGuiWindowFlags_NoMove)) {
     const float across = ImGui::GetContentRegionAvail().x;
@@ -2231,7 +2246,7 @@ int guiChoose(const char* id, float x, float y, float width, bool is_wanted, int
     if (is_shutting && !is_entry_asked) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
   }
-  ImGui::PopStyleVar(3);
+  ImGui::PopStyleVar(4);
   return taken;
 }
 

@@ -739,7 +739,7 @@ proc heightLines(line: var LineObject, width: float): float =
     result += heightLine(line.isBasisHeld(first, count))
 
 
-proc writeLines(line: var LineObject; x, top, width, alpha: float): float =
+proc writeLines(line: var LineObject; x, top, width: float): float =
   ## Write text under name of object; report where it ends.
   let look = LUT_LOOK_BY_CONTROL[Control.ObjectLine]
   result = top
@@ -747,7 +747,7 @@ proc writeLines(line: var LineObject; x, top, width, alpha: float): float =
     let has_basis = line.isBasisHeld(first, count)
     Control.ObjectLine.writeAt(
       x, result + (if has_basis: look.ascentBasis - look.ascent else: 0.0),
-      cast[cstring](addr line[first]), alpha, count,
+      cast[cstring](addr line[first]), count = count,
     )
     result += heightLine(has_basis)
 
@@ -808,7 +808,7 @@ proc layoutRowButtons(
   row: ObjectRow;
   placed: PlacedRowButtons;
   label: cstring;
-  top, alpha, now: float;
+  top, now: float;
 ): bool =
   ## Lay out row's actions; report whether object goes.
   ##   Laid out from their start, since Tab walks controls in that order.
@@ -817,8 +817,7 @@ proc layoutRowButtons(
     ## Draw one button from `x`, and say what it does to which object.
     let name = if isHeard(): actSaid(LANGUAGE_WINDOW, said, $label) else: ""
     Control.ActRow.act(
-      key, x, top - 0.5 * drop, drop = drop, alpha = alpha, told = words(told),
-      said = cstring(name),
+      key, x, top - 0.5 * drop, drop = drop, told = words(told), said = cstring(name)
     )
 
   let told_first = if row.is_open: TipRowCommit else: TipRowEdit
@@ -875,7 +874,6 @@ proc layoutRow(
       is_visible: is_pending or scene.isVisible(handle.get),
       tint: ink.colour,
     )
-    alpha = if row.is_visible: 1.0 else: ALPHA_HIDDEN
     is_picked = not is_pending and handle.get in panel.selection
     label = if is_open: panel.session.get.label.toCstring else: scene.labelAt(handle.get).toCstring
     x = if is_pending: column.x + LEFT_PENDING else: column.x
@@ -884,26 +882,30 @@ proc layoutRow(
     height_top =
       heightRowTop() + (if is_open: LUT_LOOK_BY_CONTROL[Control.ActRow].dropCross else: 0.0)
 
+  gui.dimBegin(if row.is_visible: 1.0 else: ALPHA_HIDDEN)
+  defer: gui.dimEnd()
+
   # Draw what row stands on: rule over it, or ground of row that is picked.
   let rule = if is_first: {} else: {Edge.Top}
   if is_picked:
     drawBox(
       column.x - PAD_SECTION, top, column.width + 2.0 * PAD_SECTION, height, 8.0,
-      Tone.AccentRow, Tone.Border, rule, alpha,
+      Tone.AccentRow, Tone.Border, rule,
     )
-  elif not is_first: drawRule(column.x, top, column.width, alpha)
+  elif not is_first: drawRule(column.x, top, column.width)
 
   # Lay out what picks row: box joins it to picks, and name picks it alone.
   #   Second and third object join in pick order, which names operands m and n.
   let y_tick = y_top + 0.5 * (height_top - SIDE_TICK)
   if tick(
-    "##pick", x + LEFT_TICK, y_tick, is_picked, not is_pending, alpha, words(TipRowSelect), label
+    "##pick", x + LEFT_TICK, y_tick, is_picked, not is_pending, told = words(TipRowSelect),
+    said = label,
   ):
     panel.selection.toggle(handle.get)
     panel.showSelectionMenu()  # Picking from list is picking.
   drawFill(
     x + LEFT_SWATCH, y_top + 0.5 * (height_top - SIDE_SWATCH), SIDE_SWATCH, SIDE_SWATCH,
-    row.tint, 0.5 * SIDE_SWATCH, alpha,
+    row.tint, 0.5 * SIDE_SWATCH,
   )
   let
     placed = row.placeRowButtons(x_end)
@@ -920,7 +922,7 @@ proc layoutRow(
       panel.showSelectionMenu()
   result.is_removal_wanted = layoutRowButtons(
     panel, scene, camera, history, row, placed, label,
-    y_top + 0.5 * (height_top - heightRowTop()), alpha, now,
+    y_top + 0.5 * (height_top - heightRowTop()), now,
   )
 
   # Write name and what it stands for, off session where it is open, so edit previews itself.
@@ -930,13 +932,13 @@ proc layoutRow(
   Control.ObjectName.writeCut(
     x + LEFT_NAME, y_name, width_name,
     (if is_staged: panel.session.get.label.toCstring else: scene.labelAt(handle.get).toCstring),
-    row.tint, alpha,
+    row.tint,
   )
   var line: LineObject
   if is_staged: describe(panel.session.get.geometry, line)
   else: describe(scene.geometryAt(handle.get), line)
   result.bottom = line.writeLines(
-    x + LEFT_ROW_LINE, y_top + height_top + GAP_ROW_LINE, x_end - (x + LEFT_ROW_LINE), alpha
+    x + LEFT_ROW_LINE, y_top + height_top + GAP_ROW_LINE, x_end - (x + LEFT_ROW_LINE)
   )
   if is_staged:
     result.bottom = panel.layoutSessionForm(

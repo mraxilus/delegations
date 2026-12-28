@@ -139,11 +139,11 @@ proc writeEndingAt*(control: Control; x_end, top: float; text: cstring; ink: Rgb
   control.writeAt(x_end - control.widthLine(text), top, text, ink)
 
 
-proc writeCut*(control: Control; x, top, width: float; text: cstring; ink: Rgba; alpha = 1.0) =
+proc writeCut*(control: Control; x, top, width: float; text: cstring; ink: Rgba) =
   ## Write one line, cut short where it is wider than this, with mark that says so.
   let look = LUT_LOOK_BY_CONTROL[control]
   if control.widthLine(text) <= width:
-    control.writeAt(x, top, text, ink, alpha)
+    control.writeAt(x, top, text, ink)
     return
   # Drop letter after letter until rest and mark fit; name holds forty at most.
   let width_kept = width - control.widthLine("…")
@@ -153,8 +153,8 @@ proc writeCut*(control: Control; x, top, width: float; text: cstring; ink: Rgba;
     while (uint8(text[after]) and 0xc0'u8) == 0x80'u8: inc after
     if control.widthLine(text, after) > width_kept: break
     count = after
-  control.writeAt(x, top, text, ink, alpha, count)
-  control.writeAt(x + control.widthLine(text, count) - look.spaced, top, "…", ink, alpha)
+  control.writeAt(x, top, text, ink, count = count)
+  control.writeAt(x + control.widthLine(text, count) - look.spaced, top, "…", ink)
 
 
 proc writeAround(
@@ -284,14 +284,14 @@ proc drawBox*(control: Control; x, y, width, height: float; sides = SIDES_ALL; a
   drawBox(x, y, width, height, look.radius, look.fill, look.border, sides, alpha)
 
 
-proc drawRule*(x, y, width: float; alpha = 1.0) =
+proc drawRule*(x, y, width: float) =
   ## Draw rule of one pixel that parts what stands above from what stands below.
-  drawBox(x, y, width, border(), 0.0, Tone.None, Tone.Border, {Edge.Top}, alpha)
+  drawBox(x, y, width, border(), 0.0, Tone.None, Tone.Border, {Edge.Top})
 
 
-proc drawFill*(x, y, width, height: float; colour: Rgba; radius = 0.0; alpha = 1.0) =
+proc drawFill*(x, y, width, height: float; colour: Rgba; radius = 0.0) =
   ## Fill box in colour that no tone names, as circle of object's own.
-  drawBox(x, y, width, height, radius, colour, LUT_RGBA_BY_TONE[Tone.None], {}, alpha)
+  drawBox(x, y, width, height, radius, colour, LUT_RGBA_BY_TONE[Tone.None], {})
 
 
 proc drawMenu*(control: Control; x, y, width, height: float) =
@@ -408,7 +408,7 @@ proc widthAct*(control: Control; label: cstring): float =
 
 proc act*(
   control: Control; id: cstring; x, y: float; label: cstring; width = 0.0; drop = 0.0;
-  is_enabled = true; alpha = 1.0; is_centred = false; told = cstring""; said = cstring"";
+  is_enabled = true; is_centred = false; told = cstring""; said = cstring"";
   turned = none(Turned);
 ): bool =
   ## Draw button with these words in its middle; report whether it was pressed.
@@ -421,7 +421,7 @@ proc act*(
     look = LUT_LOOK_BY_CONTROL[control]
     across = if width > 0.0: width else: control.widthAct(label)
     tall = look.heightBox + drop
-    weight = alpha * (if is_enabled: 1.0 else: ALPHA_DISABLED)
+    weight = if is_enabled: 1.0 else: ALPHA_DISABLED
     state = press(
       id, x, y, across, tall, look.radius, is_enabled and control in controls_held, is_enabled
     )
@@ -451,11 +451,11 @@ proc act*(
 
 proc act*(
   control: Control; key: Wording; x, y: float; width = 0.0; drop = 0.0; is_enabled = true;
-  alpha = 1.0; is_centred = false; told = cstring""; said = cstring""; turned = none(Turned);
+  is_centred = false; told = cstring""; said = cstring""; turned = none(Turned);
 ): bool =
   ## Draw button with words that catalogue holds for it.
   control.act(
-    key.toId, x, y, words(key), width, drop, is_enabled, alpha, is_centred, told, said, turned
+    key.toId, x, y, words(key), width, drop, is_enabled, is_centred, told, said, turned
   )
 
 
@@ -473,12 +473,12 @@ proc switch*(
 
 
 proc tick*(
-  id: cstring; x, y: float; is_on: bool; is_enabled = true; alpha = 1.0; told = cstring"";
+  id: cstring; x, y: float; is_on: bool; is_enabled = true; told = cstring"";
   said = cstring"";
 ): bool =
   ## Draw box that is ticked or not; report whether it was pressed.
   let state = press(id, x, y, SIDE_TICK, SIDE_TICK, is_hand = false, is_stop = is_enabled)
-  gui.tick(cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled, cfloat(alpha))
+  gui.tick(cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled)
   tip(x, y, SIDE_TICK, SIDE_TICK, told)
   Spoken.CheckBox.say(
     x, y, SIDE_TICK, SIDE_TICK, said, told, turned = some((State.Checked, is_on)),
@@ -559,12 +559,11 @@ proc choose*(
 ): bool {.discardable.} =
   ## Draw field that shows one of `entries` and opens list of them; report whether it changed.
   ##   `names` are what is said of entries, where their symbols say nothing aloud.
-  let
-    look = LUT_LOOK_BY_CONTROL[control]
-    state = press(
-      id, x, y, width, look.heightBox, look.radius, is_hand = false, offset = OFFSET_RING_FIELD
-    )
+  let look = LUT_LOOK_BY_CONTROL[control]
   control.drawBox(x, y, width, look.heightBox)
+  let state = press(  # Ring covers border of its field, so it is drawn after it.
+    id, x, y, width, look.heightBox, look.radius, is_hand = false, offset = OFFSET_RING_FIELD
+  )
   if entries.len == 0: return
   index = clamp(index, 0, cint(entries.len - 1))
   tip(x, y, width, look.heightBox, told)

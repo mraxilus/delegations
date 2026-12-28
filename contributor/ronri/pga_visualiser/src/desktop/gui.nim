@@ -254,9 +254,7 @@ proc shade*(
 ) {.importc: "guiShade", sideEffect.}
   ## Draw shadow around box that stands over scene.
 
-proc tick*(
-  x, y, side: cfloat; is_on, is_enabled: bool; alpha: cfloat
-) {.importc: "guiTick", sideEffect.}
+proc tick*(x, y, side: cfloat; is_on, is_enabled: bool) {.importc: "guiTick", sideEffect.}
   ## Draw box that is ticked or not.
 
 proc stroke*(
@@ -315,6 +313,12 @@ proc clipBegin*(x, y, width, height: cfloat) {.importc: "guiClipBegin", sideEffe
 
 proc clipEnd*() {.importc: "guiClipEnd", sideEffect.}
   ## End box that `clipBegin` opened.
+
+proc dimBegin*(share: cfloat) {.importc: "guiDimBegin", sideEffect.}
+  ## Draw everything at this share of its opacity, ring of keyboard too, until `dimEnd`.
+
+proc dimEnd*() {.importc: "guiDimEnd", sideEffect.}
+  ## End what `dimBegin` began.
 
 
 
