@@ -8,7 +8,9 @@ when compileOption("profiler"):
 
 import std/[math, options, random, sequtils, strformat, strutils, unittest]
 
-import ../../app/teaching/[alignments, passage, phrases, repeats, reports, splices, texts]
+import ../../app/teaching/[
+  alignments, passage, phrases, readings, repeats, reports, slips, splices, texts,
+]
 import ../../src/tsicrepu
 import ./[reader, recorder]
 
@@ -135,12 +137,35 @@ suite "Internal: Reports":
     check "in 0 of 13 long words" in report
 
 
-  test "Recording of few words names those that stand in reading now, or says that none does":
-    let words = PASSAGE[SPAN].text.words
-    check Splice(words: 3..5, taken: 4..5).toReport(2, SPAN) ==
-      &"Recording 2 of few words: `{words[4]} {words[5]}` now stands in reading."
-    check Splice(words: 0..0, taken: 0 .. -1).toReport(1, SPAN) ==
-      &"Recording 1 of few words: `{words[0]}` is better in reading, so nothing of it is used."
+  test "Each recording of few words says where its words stand now, or why none does":
+    let
+      words = PASSAGE[SPAN].text.words
+      said = PASSAGE[SPAN].mapIt(it.text.toSaid).joinSaid
+      count = PASSAGE[SPAN.a].text.words.len
+      sidbo = words.find("sidbo")
+      vowel = said.mapIt(it.word).find(sidbo) + 1
+      slip = Slip(
+        fault: Fault.Swapped, at: vowel,
+        reading: Phone(role: Role.Plain, sound: Sound.U).reading)
+      none = Splice(words: NONE, taken: NONE)
+      opening = "Recording "
+    var splices = newSeqWith(6, none)
+    splices[1] = Splice(words: 3..5, taken: 4..5, weight: 3, time: 62_900)
+    splices[2] = Splice(words: count..count, taken: count..count, weight: -0.5)
+    splices[3] = Splice(words: sidbo..sidbo, taken: NONE, slips: @[slip])
+    splices[4] = Splice(words: 0..1, taken: NONE)
+    splices[5] = Splice(words: words.high..words.high, taken: words.high..words.high, weight: 1)
+    check splices.toReport(SPAN).splitLines == [
+      &"{opening}1 of few words: holds no word of reading.",
+      &"{opening}2 of few words: `{words[4]} {words[5]}` now stands in sentence 26, at 1:02.",
+      &"{opening}3 of few words: `{words[count]}` now stands in sentence 27, at 0:00, though old " &
+        "one was as good.",
+      &"{opening}4 of few words: went wrong too, so nothing of it is used.",
+      "  `sidbo`: `u` was heard in place of `i`",
+      &"{opening}5 of few words: `{words[0]} {words[1]}` is better in reading.",
+      &"{opening}6 of few words: `{words[^1]}` now stands in sentence 28, at 0:00.",
+      "",
+    ]
 
 
   test "Take with few clear sounds gives its reason alone":

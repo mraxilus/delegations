@@ -25,17 +25,8 @@ const  #  Fix samples.
     ## Bound share of slips that stay: short wrong sound beside cut can look like silence there.
   SHARE_SOFT = 0.6'f32  ## Fix chance of soft sound, beside silence alone.
   FRAMES_EARLY = 2  ## Bound frames by which joined sound can stand off its place in whole reading.
-
   FRAMES_KEPT = 10  ## Fix frames of long pause that stay beside cut, i.e. 0.2 s.
-  FRAMES_LONG = 40  ## Fix frames of long pause.
   SAMPLES_SOFT = RATE div 100  ## Fix samples over which sound rises beside cut, i.e. 10 ms.
-
-type Again = object
-  ## Define text, and words of it that speaker says twice.
-  said: seq[Said]
-  sounds: seq[int]
-  words: Slice[int]
-  span: Slice[int]  ## Give sounds of these words.
 
 
 func toShares(letter: char): Shares =
@@ -43,13 +34,6 @@ func toShares(letter: char): Shares =
   result = Phone(role: Role.Plain, sound: parseEnum[Sound]($letter)).reading.toShares
   for chance in result.plain.mitems: chance *= SHARE_SOFT
   result.silent = 1 - SHARE_SOFT
-
-
-func other(sounds: openArray[int]; state: var Rand): int =
-  ## Draw plain letter that differs from each of these sounds.
-  while true:
-    result = Phone(role: Role.Plain, sound: state.rand(Sound.B..Sound.Z)).reading
-    if result notin sounds: return
 
 
 func again(utterance: Utterance, state: var Rand): Again =
@@ -61,17 +45,6 @@ func again(utterance: Utterance, state: var Rand): Again =
   let places = toSeq(result.said.low..result.said.high).filterIt(
     result.said[it].word in result.words)
   result.span = places[0]..places[^1]
-
-
-func speakClosely(parts: varargs[seq[int]]): Speech =
-  ## Make speech whose sounds follow each other at once, with long pause after each part.
-  for part in parts:
-    for i, sound in part:
-      if i > 0 and part[i-1] == sound: result.frames.add SILENCE.toShares  # Else both are one.
-      result.places.add result.frames.len..result.frames.len+2
-      result.frames.add newSeqWith(3, sound.toShares)
-    result.frames.add newSeqWith(FRAMES_LONG, SILENCE.toShares)
-  result.scores = result.frames.toScores
 
 
 func keep(scores: Scores, said: seq[Said]): tuple[scores: Scores, repeats: seq[Repeat]] =
