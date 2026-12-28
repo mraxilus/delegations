@@ -435,7 +435,8 @@ opens the page and picks one fault can read another cost. Verified by hand on fr
 2026-12-24: the Julia set took 4.6 ms with no fault, 8 ms with `Repeated` and 10 ms with `Built`.
 
 `Called`, `Rebuilt`, `Blurred`, `Hoarded` and `Bursting` move that time by less than the spread, or
-by at most 0.2 ms in the lace. The cost of three of them stands elsewhere:
+by at most 0.2 ms in the lace. The Julia set with `Bursting` is the exception, at 6.3 to 6.5 ms
+against 3.5 to 4.5. The cost of three of them stands elsewhere:
 
 - `Blurred` takes the graphics process from 2.8 to 16.3 ms in a frame, on a software GPU. Verified
   by hand with a trace of Chromium, once, 2026-12-24.
