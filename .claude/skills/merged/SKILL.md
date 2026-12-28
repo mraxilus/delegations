@@ -27,6 +27,8 @@ Use this after a pull request of yours merges, before you take your next item.
    `curator/`, it keeps `main` detached (`CURATOR.md`, Branch and commits). It works in
    worktrees, so its next item leaves `curator` by a detach and a delete:
    `git switch --detach origin/main && git branch -d curator`.
+   Where the merge changed a table of pages, it also builds the page of the repository again
+   (`CURATOR.md`, duty 14).
 4. A curator also reads each branch on GitHub for one that is merged and not deleted, as
    `CURATOR.md`, duty 12, says.
 5. If the merge changed the charter or the code of the stamp, run `/sync` on each of your open

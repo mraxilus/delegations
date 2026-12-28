@@ -25,7 +25,14 @@ each font face, and fetches each font face that the store lacks. So a cold store
 
 ## Published pages
 
-None. The checker publishes no page.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Claims and evidence][claims] | reference | the source of each rule of Article XII |
+
+[claims]: https://claude.ai/artifact/FW9fgYJKjdRBFeuSYfRS9T
+
+The page of the repository links the home page of each project, and the root `README.md` links it.
+`nim r koch build-home` builds it (`CURATOR.md`, duty 14).
 
 ## Where to start
 

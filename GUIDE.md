@@ -652,6 +652,52 @@ Some rules of the constitution read wider or narrower than they mean. Each line 
 - **Try each setting (IX.13):** a test holds each try that can run in one. A run by hand counts
   elsewhere, and the pull request names it.
 
+### How to build home pages
+
+**Each project that publishes pages has one home page, which links its other pages.** One page of
+the repository then links each home page, so the Architect searches for none (row 69 of #1525). The
+table of pages in the `README.md` of the project is the one source, and koch builds both from it.
+
+1. **Write the table: one row for each active page, and the home page first.**
+
+   ```md
+   | Page | State | What it shows |
+   | --- | --- | --- |
+   | [Dance Ontology](https://claude.ai/artifact/abc) | home | couple dances as states and moves |
+   | [Explorer](https://claude.ai/artifact/def) | tool | every move, from any hold |
+   ```
+
+   - The first cell links the page by its title. The second gives its state or one figure, and the
+     third says in one line what it shows. Each further column is yours, as the file that is built.
+   - The title of the first row is the name of the project. Its third cell says what the project is.
+     Both stand on the page of the repository, so write them for a reader who does not know it.
+   - A project of one page has one row, and that page is its home.
+   - koch reads no word of the table, so write it in the language of your records.
+2. **Build the home page, and publish it.** At the repository root,
+   `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
+   the project. Publish that file, and each later time to the same address. The first time, any
+   address of that form serves in the first row. Publish, then write the address that you get.
+3. **Open each other page with a link to the home page,** whose text is the title of the home page.
+   One line serves: `<nav><a href="<address>">Dance Ontology</a></nav>`. The home page itself links
+   the page of the repository.
+4. **Give a page that the repository must not name in a file outside it.** A page made from film is
+   one. The file holds rows of the same form, and `nim r koch build-home <project> <file>` adds
+   them. Then no title and no link of such a page stands on GitHub.
+5. **Build a home page of your own where it shows live figures,** as
+   `contributor/ronri/pga_benchmark` does. The table then still names each page.
+6. **Publish the home page again when its table changes.** Its last line names the commit that built
+   it.
+7. **Delete a page that nobody needs,** once a record on `main` or an issue holds what is useful of
+   it. Nothing brings a deleted page back. So ask first about a page that the Architect pinned, and
+   about one that waits on an answer. Never delete a page that another project may own. In the same
+   change, take out its row and each link to it.
+8. **Read the list of all published pages each time you publish.** The tool that lists artifacts
+   gives it. Each page of your project stands in the table, or goes.
+
+`koch check-files` reports a page that a record of the project links and the table lacks. It also
+reports a row without one of its three cells. Nothing checks step 3, or finds a page that no record
+links.
+
 ### How to profile code
 
 Article VII says which figures count. The steps below find the cause of a cost. `curator/tallier`
