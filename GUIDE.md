@@ -729,7 +729,8 @@ table of pages in the `README.md` of the project is the one source, and koch bui
 2. **Draw one picture for each page,** as `pages/pictures/<page>.svg`. All share one look, so that
    the cards read as one set:
    - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
-     the domain below. It stays the same in light and in dark.
+     the domain below. koch builds no page whose picture has another ground. It stays the same in
+     light and in dark.
    - It takes the five colours of its domain, and few others.
    - It draws one idea in a few large, simple shapes, and is abstract. Leave out each shape that the
      idea does not need.
@@ -740,12 +741,17 @@ table of pages in the `README.md` of the project is the one source, and koch bui
 
    | Domain | Ground | Deep | Middle | Light | Accent |
    | --- | --- | --- | --- | --- | --- |
-   | abstand | `#1d5660` | `#123d45` | `#5fa3ab` | `#e8f4f3` | `#f08a6c` |
-   | bangu | `#1f5243` | `#163c31` | `#5c9a7d` | `#edf3e1` | `#f2b84f` |
-   | common | `#b27424` | `#8a5615` | `#dcab5c` | `#fdf4de` | `#5a2a1c` |
-   | ronri | `#22427c` | `#17305d` | `#7b9fd9` | `#eaf0fb` | `#ffa566` |
-   | sincopa | `#a23b43` | `#7b2832` | `#dc8a80` | `#fdf0e8` | `#f7c96b` |
-   | curator | `#4d3d68` | `#382b4e` | `#a08cc0` | `#f3eef9` | `#84d6c6` |
+   | abstand | `#264679` | `#18325b` | `#829cc4` | `#f8f1e7` | `#ffa464` |
+   | bangu | `#1e4733` | `#123424` | `#61a882` | `#f5f4dd` | `#f7b953` |
+   | common | `#2a5d60` | `#1a4448` | `#61afb4` | `#f3f3e3` | `#ffa272` |
+   | ronri | `#b57324` | `#895412` | `#e4a969` | `#fff0dd` | `#632300` |
+   | sincopa | `#a43e41` | `#7c2a2e` | `#e28f86` | `#ffefe3` | `#fbc65b` |
+   | curator | `#4d3b60` | `#382a48` | `#a78dbc` | `#feefe6` | `#64d4a7` |
+
+   One rule gives these colours, so they match as one set: `curator/overseer/src/colours.nim`. The
+   hue of a domain is the choice of the Architect, and the rule gives the rest. So a new domain
+   gets its row from a curator. A warm dark grey stays free for `comma_games`, if that domain comes
+   back.
 3. **Commit the table, then build the home page, and publish it.** At the repository root,
    `nim r koch build-home contributor/<domain>/<project>` writes `build/home.html` in the folder of
    the project. Copy that file into your scratch folder as `index.html`, since the tool that
