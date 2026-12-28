@@ -141,7 +141,7 @@ Verbs:
   check-drift    each charter section and checker path base changed since branch forked
   check-schemas  each folder of protobuf schemas branch changed, against version base shipped
   check-role     pull request's role line, label, title and form of body, from ROLE_* env
-  claims         move rows of log of claims that wait outside tree into log of branch
+  claims         commit rows of log of claims that wait outside tree to log of branch
   figures        figures of each log of claims, by marker, then by fields named as `kind,effort`
   roll           roll rows of log of project that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
@@ -464,7 +464,9 @@ proc runHook(root, event, input: string): int =
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
     #   Gap of each form follows them, then spread of each kind (#1179, #1515).
-    let rates = root.ratesTree & root.formsTree & root.spreadTree
+    let
+      tables = root.tablesTree
+      rates = tables.rates & tables.forms & tables.spread
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
@@ -764,11 +766,11 @@ proc run(options: Options): int =
   of "claims":
     # Rows of checkout outside grammar wait outside tree, as root curator's and rest branch's do.
     #   They wait there since hook never writes in checkout that commits nothing.
-    #   Work branch of their project takes them into its log, in commit of its own (`claimsMoved`,
+    #   Work branch of their project takes them into its log, in commit of its own (`commitWaiting`,
     #       #1491).
-    #   Other checkout exits 1 only where rows wait (`claimsMoved`, #1117).
+    #   Other checkout exits 1 only where rows wait (`commitWaiting`, #1117).
     options.takeOnly({Root})
-    let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
+    let (code, line) = commitWaiting(options.root, options.root.branch, pathWaiting())
     if code == 0: echo line else: stderr.writeLine line
     return code
   of "figures":
@@ -777,8 +779,8 @@ proc run(options: Options): int =
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
     try:
-      lines = linesTree(options.root, options.project) & options.root.formsTree &
-        options.root.spreadTree
+      let tables = options.root.tablesTree
+      lines = linesTree(options.root, options.project) & tables.forms & tables.spread
     except CatchableError as error:
       stderr.writeLine error.msg
       return 1
