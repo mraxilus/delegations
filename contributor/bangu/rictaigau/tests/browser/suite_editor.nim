@@ -8,7 +8,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
+import std/[algorithm, asyncjs, jsffi, math, options, random, sequtils, strutils, tables]
 
 from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
@@ -200,6 +200,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa ju'agri poi pa linji be ke'a cu se katna bu'u le mlana po'o ne'i le korbi pe le fonxa
   MARGINS_MOST = 80.0  ## le traji ni ganra be le re kunti mlana be le se ciska be'o .e le grana
   HEIGHT_VIEW_LEAST = 200.0  ## le traji cmalu ni clani be le tanxe pe le tricu ne'a pa karda
+  COUNT_WIDER = 3
+    ## le klani be lo nu cuxna lo barda pagbu lo nu le se cuxna cu cfari le gapru be le korbi
   COUNT_STEPS_SIDE = 6  ## le klani be lo nu muvdu le papri ca lo nu le mlana cu kalri
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_HALF = "960px"  ## le ni ganra be le xadba be pa skami poi ganra li 1920
@@ -1526,15 +1528,17 @@ proc stateFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
     "r.width].map(function(x) { return x.toFixed(1); }).join(' ') + ' ' + n.textContent; })" &
     ".filter(Boolean).sort(); })(#)".}
   ## le stuzi .e le ni ganra .e le selci'a be ro tanxe .e ro cmene poi se viska ne'i le korbi
-proc wordShownFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
+proc wordShownFramed(frame: JsObject, text = cstring("")): JsObject {.importjs:
+    "(function(f, t) { " &
     "var h = f.contentWindow.innerHeight; " &
     "var far = function(n) { var r = n.getBoundingClientRect(); " &
     "return Math.abs(r.top - h / 2); }; " &
     "return Array.from(f.contentDocument.querySelectorAll('.editor .w')).filter(function(n) { " &
-    "var r = n.getBoundingClientRect(); return r.top > 60 && r.bottom < h && r.left < 150 && " &
-    "n.textContent.length > 1; }).sort(function(a, b) { return far(a) - far(b); })[0] || null; " &
-    "})(#)".}
+    "var r = n.getBoundingClientRect(); return r.top > 60 && r.bottom < h && (t ? " &
+    "n.textContent === t : r.left < 150 && n.textContent.length > 1); })" &
+    ".sort(function(a, b) { return far(a) - far(b); })[0] || null; })(#, #)".}
   ## le valsi poi traji lo ka jibni le midju be le se viska ne'i le korbi
+  ##   .i ri du `text` va'o lo nu `text` na kunti
 proc caretedFramed(word: JsObject) {.importjs: "(function(n) { " &
     "var d = n.ownerDocument; d.defaultView.getSelection().collapse(" &
     "d.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode(), 0); })(#)".}
@@ -7360,6 +7364,92 @@ proc runSuite() {.async.} =
             (if way.len == 0: "key" else: "menu") & " keeps line of " &
             (if is_caret: "caret" else: "first word in view") & "; got `" & $top_now & "` for `" &
             $top_was & "`"
+  # le linji cu stali ji'a va'o lo nu ri zvati le fanmo be le papri
+  #   .i pa linji poi le gapru be le papri .a le dizlo be ri cu mipri ke'a na se jgari
+  #   .i ca le gunka be le nu cuxna le papri cu pixra ro pagbu poi se viska .e no pagbu poi darno
+  for (name, width, along, top) in PLACES_LINE:
+    frame.style.width = cstring(width)
+    page.getElementById("editor").keyed("Escape", "Escape", false, false)
+    # ro ju'agri poi simxu lo ka frica cu ponse lo namcu poi na mulno
+    #   .i ca la'e di'u le samtci cu muvdu le se viska ta'i vo'a to `caretReleased` toi
+    let anchor = if width == WIDTH_PHONE: "auto" else: "none"
+    page.documentElement.style.overflowAnchor = cstring(anchor)
+    frame.drawnFramed(if width == WIDTH_PHONE: cstring(TEXT_APART)
+      else: cstring((TEXT_WRAPPED & "\n\n").repeat(COUNT_ABOVE)))
+    for _ in 0..<3:
+      await frame.stilled
+      await frame.settledFramed
+      frame.scrolledFramed(int(along * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+    frame.wordShownFramed.caretedFramed
+    let top_caret = frame.caretLineFramed
+    for action in [Action.Bars, Action.Meaning, Action.Structure]:
+      for is_on in [true, false]:
+        # pa nu cuxna cu ka'e jarco le korbi za'u re'u
+        #   .i se ki'u bo ro nu cuxna cu cfari lo nu le korbi cu zvati le stuzi be vo'a
+        page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
+        if not top.isNaN:
+          # ro pagbu poi se pixra ba lo nu muvdu cu ka'e muvdu le linji
+          for _ in 0..<WAIT_PLACED:
+            if abs(frame.caretLineFramed - top) <= 1.0: break
+            frame.scrolledFramed(int(frame.scrollFramed + frame.caretLineFramed - top))
+            await frame.stilled
+            await frame.settledFramed
+            await frame.stilled
+          expectThat abs(frame.caretLineFramed - top) <= 1.0, "caret stands where test puts it; " &
+              "got `" & $frame.caretLineFramed & "` for `" & $top & "`"
+        let
+          high = frame.wordHighFramed
+          top_was = if top.isNaN: top_caret else: frame.wordHighTop(high)
+        page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+        let parts = frame.partsAmissFramed
+        expectThat action == Action.Structure or parts == @[0, 0], $action & " draws each part " &
+            "in view and none far from it in its own task, with " & name & "; got `" & $parts & "`"
+        # le samtci cu muvdu le se viska `1 px` ze'a lo nu lo pagbu ca'o pixra
+        if width == WIDTH_PHONE:
+          await nextFrame()
+          frame.scrolledFramed(int(frame.scrollFramed) - 1)
+        await frame.stilled
+        await frame.settledFramed
+        await frame.stilled
+        let top_now = if top.isNaN: frame.caretLineFramed else: frame.wordHighTop(high)
+        expectThat abs(top_now - top_was) <= 1.0, $action & " keeps line of " & name & "; got `" &
+            $top_now & "` for `" & $top_was & "`"
+
+  page.documentElement.style.overflowAnchor = cstring"none"
+
+  # le korbi poi zvati le se cuxna cu lidne le pamoi valsi be ri
+  frame.style.width = cstring(WIDTH_PHONE)
+  page.getElementById("editor").keyed("Escape", "Escape", false, false)
+  frame.drawnFramed(cstring((TEXT_RELATIVE & "\n\n").repeat(COUNT_ABOVE)))
+  await frame.settledFramed
+  for _ in 0..<2:
+    frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+    await frame.settledFramed
+  let word_inner = frame.wordShownFramed("viska")
+  word_inner.caretedFramed
+  discard word_inner.click()
+  await frame.stilled
+  for _ in 0..<COUNT_WIDER:
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Wider].code), "", true, false)
+    await frame.stilled
+  let
+    top_part = topChosen()
+    top_inner = frame.caretLineFramed
+  expectThat top_part + GAP_EDGE < top_inner and top_inner < HEIGHT_FRAME, "part that person " &
+      "chose starts over line of caret; got `" & $top_part & "` for `" & $top_inner & "`"
+  for action in [Action.Bars, Action.Meaning]:
+    for is_on in [true, false]:
+      page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
+      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      await frame.stilled
+      await frame.settledFramed
+      await frame.stilled
+      expectThat abs(frame.caretLineFramed - top_inner) <= 1.0, $action & " keeps line of caret " &
+          "in part that person chose; got `" & $frame.caretLineFramed & "` for `" & $top_inner & "`"
+  frame.style.width = cstring(WIDTH_BESIDE)
+  page.getElementById("editor").keyed("Escape", "Escape", false, false)
   ended "Each option keeps line of caret in its place on screen, or first line where caret is " &
       "out of view"
 
