@@ -16,6 +16,20 @@ const
     #  Hold file with comments, uneven spaces, and node that lamp lacks.
 
 
+type Plain {.pure.} = enum  ## Define lamp of program that shows English alone.
+  Light = "light"
+  Shade = "shade"
+  Label = "label"
+
+
+func described(plain: Plain): Described =
+  ## Read row of lamp, with each cell of lojban empty.
+  result = Setting(ord(plain)).described
+  result.shown[Language.Lojban] = ""
+  result.helps[Language.Lojban] = ""
+  for value in result.values.mitems: value.shown[Language.Lojban] = ""
+
+
 func valuesAll(setting: Setting): seq[string] =
   ## List every value of setting; text gives some.
   let about = setting.described
@@ -112,6 +126,20 @@ suite "Internal: Settings":
       else: row.first = "x"
       checkpoint $change
       check row.faults.len == 1
+
+
+  test "program in one language leaves cells of other one empty, and its lines still read":
+    for each in Plain:
+      checkpoint $each
+      check each.described.faults.len == 1
+      check each.described.faults({Language.English}).len == 0
+      check each.described.faults({Language.Lojban}).len == 1
+    for (line, act, value) in [("light 35", Plain.Light, "35"), ("glass", Plain.Shade, "glass"),
+        ("shade cloth", Plain.Shade, "cloth"), ("label my own lamp", Plain.Label, "my own lamp")]:
+      var dialogue = initDialogue[Settings[Plain], Plain](initSettings[Plain]())
+      dialogue.say(line, Medium.Voice)
+      checkpoint line
+      check dialogue.told.isNone and dialogue.state.values[act] == value
 
 
   test "each name that page shows gives its setting and value, in both languages":
