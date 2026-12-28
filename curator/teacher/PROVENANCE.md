@@ -670,10 +670,10 @@ are written in Simplified Technical English. The project carries Nim, HTML, Mark
 file. It holds no TypeScript and no node manifest, so the rules that govern those bind nothing
 here.
 
-The suites of the ring enumerate both rings exhaustively. The suites of the works sample from one
-fixed seed. No check reads the real clock, and `measure` gives no verdict. So each check gives the
-same verdict on the same code. What each audit found is in the log rather than restated here
-(Article XI.2).
+The suites of the ring enumerate each of its four sizes exhaustively. The suites of the works sample
+from one fixed seed. No check reads the real clock, and `measure` gives no verdict. So each check
+gives the same verdict on the same code. What each audit found is in the log rather than restated
+here (Article XI.2).
 
 ## Open questions
 

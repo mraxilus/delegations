@@ -13,7 +13,7 @@ compile-time mechanisms that the constitution asks for:
 - a distinct type over a range;
 - a symbolic operator with a named alias, and a poisoned operator;
 - a Unicode identifier, and a section banner;
-- a test matrix over two ring sizes;
+- a test matrix over four ring sizes, with the lowest and the highest that the build takes;
 - a nimble file, provenance and glossary.
 
 It replicates no authority. The static pass reads it on every run, and `koch list-projects` names
@@ -149,12 +149,15 @@ A page on claude.ai starts no download of its own. So declare the capability `do
 page, and then publish it. Without that, and for a visitor from outside, the page shows no button to
 save the large picture.
 
-| Built file, under `build/` | Page |
-| --- | --- |
-| `page/works.html` | https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn |
+The page is the file `build/page/works.html`. It is the only one of this project, so it is the home
+page too.
+
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Teacher](https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn) | home | what projects share |
 
 ## Status
 
-Every ring law is verified by exhaustive enumeration, in both ring sizes. The laws of the works
+Every ring law is verified by exhaustive enumeration, in four ring sizes. The laws of the works
 hold in C and in JavaScript. Tallier names 13 of the 14 faults, and one of them by Inspect alone.
 Nothing counts the last one, a blur that nobody sees. Unreviewed by a human.
