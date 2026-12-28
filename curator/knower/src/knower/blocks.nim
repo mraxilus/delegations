@@ -458,6 +458,9 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
   ##     Reply names it, and reflection counts it as miss, with its cause (6979936148).
   ##   Block no call took, of turns call looks back over, adds what nearest one names.
   ##     It names other kind, or none, since block serves only call of kind it names (7017187857).
+  ##   Block of its kind in latest earlier turn that starts subagent adds that such block is no
+  ##       evidence, and where block stands (#2002).
+  ##     Block in still earlier such turn adds none, since later turn can have given it again.
   ##   Block in turn of call adds that block stands in earlier turn (`D3 a` of 6982373798).
   ##   Thinking with no text before call adds that block in thinking reaches neither chat nor hook.
   ##     `D3 a` of 6982373798 rules so.
@@ -469,6 +472,8 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
     back = subagents.turnsBack(current)
     left = subagents.nearestFirst(toSeq(0 ..< subagents.predictions.len)
       .filterIt(subagents.predictions[it].place.turn in back and some(it) notin taken))
+    named_started = subagents.predictions.filterIt(it.place.turn == back.a - 1)
+      .mapIt(it.text.kindNamed(kinds))  # Kinds blocks name in turn that ends look back.
   for k, call in subagents.calls:
     if call.place.turn != current or call.kind notin kinds or call.kind in KINDS_EXEMPT or
         taken[k].isSome or (id.len > 0 and call.id != id):
@@ -486,6 +491,9 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
         (if named.len > 0: "`" & named & "`" else: "no kind") &
         ": block serves only call of kind that first word of its `" & LABEL_SUBAGENT &
         "` line names"
+    if call.kind in named_started:
+      hint.add ", and block in turn that started subagent, which is no evidence: block stands " &
+        "in later turn that starts none"
     if is_written:
       hint.add ", and block in turn of call, which is no evidence: block stands in earlier turn"
     elif is_thought:
