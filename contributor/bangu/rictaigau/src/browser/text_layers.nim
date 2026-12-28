@@ -1212,6 +1212,7 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
   ## tcidu pa ju'agri ta'i `readTextMarked` gi'e gunma le tricu ta'i lo linji
   ##   .i ro stuzi cu cfari bu'u le krasi be le ju'agri
   ##   .i va'o lo nu `is_placed` jetnu kei tcidu ji'a le stuzi poi ro sumti cu zvati ke'a
+  ##   .i `readParagraph` pe `tests/probes.nim` cu fukpi le porsi be ro nu gunka pe ti
   result = Paragraph(is_read: true)
   template model: untyped = result.model
     ## datcme le se tcidu pe le ju'agri
@@ -1583,6 +1584,7 @@ proc paragraphParted(job: var Job, text: string, ending: float): (bool, Paragrap
   ##   .i va'o lo nu ro jufra na ka'e se gunma kei le ju'agri cu se tcidu ta'i lo mulno
   ##   .i ji'a ca la'e di'u le ju'agri cu ralte ro jufra
   ##   .i se ki'u bo pa nu cenba cu tcidu pa jufra .e le mulno po'o
+  ##   .i `readParted` pe `tests/probes.nim` cu fukpi le porsi be ro nu gunka pe ti
   let sentences = text.toSentences
   var held: seq[SentenceHeld]
   template heldAdded(span: Slice[int]) =
@@ -1745,6 +1747,7 @@ proc initJob(id: int, text: cstring, wanted: seq[int], view: Slice[int]): Job =
   ##   .i `wanted` cu vasru le krasi .e le fanmo be ro porsi be lo ju'agri poi le papri cu cpedu
   ##       ke'a to `UTF-16` .e `wantedIn` toi
   ##   .i pa ju'agri cu se cpedu va'o lo nu ri cfari ne'i pa ri
+  ##   .i `findParagraphs` pe `tests/probes.nim` cu fukpi le porsi be ro nu gunka pe ti
   result = Job(id: id)
   result.source = $text
   result.units = result.source.unitsByByte
