@@ -154,6 +154,24 @@ proc checkBoxes() =
   ended "Words stay inside their boxes and clear of each other"
 
 
+proc checkMessages() =
+  ## Hold that page shows each message of table, so no part of it is lost or hidden.
+  ##   Head of page holds two for search and tab, and label of curve one for who hears page.
+  ##   Page shows one word of gap, for side it is on, and names claims that roll took once one did.
+  ##   Card of phone has name of role as its head, so no column names it there.
+  const elsewhere = {Message.Title, Message.Search, Message.NameAll, Message.UnitSure,
+    Message.UnitCareful, Message.LimitRolledHead}
+  let
+    shown = runsOfText().to(seq[JsObject]).mapIt(($it.data.to(cstring)).strip)
+    has_cards = all("thead")[0].getClientRects().length.to(int) == 0
+  expectThat [Message.UnitSure, Message.UnitCareful].countIt(PLAIN.words(it) in shown) == 1,
+    "page says one side of gap"
+  for message in Message:
+    if message in elsewhere or (has_cards and message == Message.ColumnRole): continue
+    expectThat PLAIN.words(message) in shown, "page shows `" & PLAIN.words(message) & "`"
+  ended "Page shows each message of table"
+
+
 proc checkVoice() =
   ## Hold that each shown word of page in false voice stands in brackets, so table holds it.
   let (values, names) = (SELECTOR_VALUES.all, SELECTOR_NAMES.all)
@@ -442,7 +460,9 @@ proc checkThemes() =
 proc runSuite(mode: string) =
   ## Run checks of mode, then report end.
   case mode
-  of "words": checkBoxes()
+  of "words":
+    checkBoxes()
+    checkMessages()
   of "marks":
     checkKey()
     checkCurves()

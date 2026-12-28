@@ -293,10 +293,14 @@ func curves(voice: Voice, page: FiguresPage): string =
 
 
 
+func outsideLucky(dots: openArray[Dot]): float = dots.mapIt(it.beyond).sum
+  ## Give count of dots that luck alone would put outside their bars, on average.
+
+
 func outside(voice: Voice, page: FiguresPage): string =
   ## Say how many dots of curves of roles left their bars, beside how many luck takes.
   let dots = page.roles.mapIt(it.dots).concat
-  voice.outsideShown(dots.countIt(it.isOutside), dots.len, dots.mapIt(it.beyond).sum)
+  voice.outsideShown(dots.countIt(it.isOutside), dots.len, dots.outsideLucky)
 
 
 

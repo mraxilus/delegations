@@ -213,7 +213,8 @@ suite "Internal: Parts of page":
     # Each verdict stands among them, so mark that always takes one class fails.
     for verdict in Verdict: check $verdict in table & weeks & curves
     # Sentence over curves counts same marks, and sums chance that luck puts each one outside.
-    let lucky = page.roles.mapIt(it.dots.mapIt(it.beyond).sum).sum
+    let lucky = page.roles.mapIt(it.dots).concat.outsideLucky
+    check abs([Dot(beyond: 0.02), Dot(beyond: 0.09)].outsideLucky - 0.11) < 1e-9
     check curves.count("short") > 0
     check Part.Outside.draw(page, PLAIN, "abc") ==
       PLAIN.outsideShown(curves.count("short"), curves.len, lucky)
