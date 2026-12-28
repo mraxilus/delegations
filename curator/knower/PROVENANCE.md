@@ -544,17 +544,27 @@ lists them. They read the logs alone, so the page needs no other source.
 - `gapHeld` is the share held less the mean figure. Superforecasters are off by 1 point, and other
   forecasters by 4 (Mellers and others, 2015, Table 1).
 - `orderPairs` takes one claim that held and one that missed, of one kind and form. It gives how
-  often the first one carries the higher figure. `orderTrue` gives what the same figures would give
-  if each one were true. Atanasov and Himmelstein (2023) find that this trait marks the best
-  forecasters most, and other papers name less noise.
+  often the first one carries the higher figure. Atanasov and Himmelstein (2023) find that this
+  trait marks the best forecasters most, and other papers name less noise.
 - `gainPast` sets the figure against the share that claims of its kind and form held before, in
   other projects.
 - Choice: the share held before is drawn to the share of every kind, by 20 claims. On 2026-12-28,
   weights from 5 to 80 moved the gain of all delegates by 0.24 points at most. Its band held 0 at
   each weight, so no weight changes the answer.
-- `coverage` and `ratioWidth` read the ranges. A delegate can hold each result with ranges that are
-  too wide, so the page never shows the first without the second.
-- `curveHeld` draws the curve of Dimitriadis, Gneiting and Jordan (2021), which needs no bins.
+- `coverage` gives the share of ranges at 90% that hold their result. Its goal is 90% and not 100%,
+  so ranges that are too wide miss it too.
+- `dotsHeld` draws the curve of shares held. A dot joins neighbouring figures until it holds 20
+  claims. Its band is the exact chance of its own claims, were each figure true.
+  - On the logs of 2026-12-28, 18 of the 56 dots of delegates stand outside their band. Were each
+    figure true, about 6 would.
+  - The band takes the claims of one call as independent. Over whole calls, the band of the gap of
+    all delegates is 6% wider than over single claims. For one delegate, it is 21% narrower to 16%
+    wider.
+  - Rejected: the curve that never falls, of Dimitriadis, Gneiting and Jordan (2021). It takes no
+    steps, whose choice moves each dot. But its band judges the line and no dot, so a dot of two
+    claims outside that band reads as proven.
+  - Rejected: dots of one claim or more. A delegate of 38 claims then has eight dots, and luck
+    explains each one.
 - Choice: ranges at 90% alone. Rows before 2026-11-26 state 80%, and at `237ad22e1` 167 such ranges
   stand beside 2,340 at 90%. One share over both would answer no question.
 - Choice: a pick of the Architect stays out, since it gives a chance to each option.
@@ -573,17 +583,16 @@ hold or miss together.
   ran with ties inside a call and without them. At 30 claims, a 90% band held the truth in 82% to
   84% of the logs. At 100 and at 300, it did so in 85% to 93%. So a band under 100 claims is a
   little too narrow.
-- Cost: over the logs of `237ad22e1`, all measures of all delegates and weeks take 0.5 s in a
-  release build.
+- Cost: on 2026-12-28, all measures of all delegates and weeks took 0.5 s in a release build.
 
 **The delegate marks its own claims, so its share held can read too high.** `marksChecked` counts
 the only check that the log holds (section Blocks of subagents). Of 201 judgements that a delegate
 marked as hits, the resolver refused 7, on two days of November. No later claim has a second mark.
 
 - Verified by `suites/test_claims_measures.nim`, against second methods written apart. By hand on
-  2026-12-28, the suite fails on each of 48 faults put on purpose into the module. A script in
-  Python gives the same five measures for each delegate of 30 claims or more, at `237ad22e1`. They
-  are the gap, the order, the gain, the coverage and the width. Its bands were not compared.
+  2026-12-28, the suite fails on each of 55 faults put on purpose into the module.
+- By hand at `237ad22e1`, a script in Python gives the same gap, order, gain and coverage. It read
+  each delegate of 30 claims or more, and no band.
 
 ## Blocks of subagents
 
