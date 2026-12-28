@@ -1247,10 +1247,10 @@ table of words.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
-Verified by `suites/test_words.nim`, which holds the title, by `suites/test_page.nim`, which holds
-the path. Verified in Chromium by `browser/suite_page.nim`, at 1280 pixels, and with long words at
-390. It holds the height of the bar and the one line of the path. It also holds that a finger
-reaches the link from the edge of the page, and that the ring of its focus stays in the window.
+Verified by `suites/test_words.nim`, which holds the title, and by `suites/test_page.nim`, which
+holds the path. Verified in Chromium by `browser/suite_page.nim`, at 1280 pixels, and with long
+words at 390. It holds the height of the bar and the one line of the path. A finger reaches the link
+from the edge of the page, and the ring of its focus stays in the window.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
