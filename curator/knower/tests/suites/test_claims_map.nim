@@ -88,6 +88,13 @@ suite "Internal: Map of forms":
         FormClaim.Other),
       ("The strongest finding is about words, and never about code.", FormClaim.Other),
       ("The first finding names a fault of the code, and not of a test.", FormClaim.Other),
+      ("The fix of finding 3 changes no code.", FormClaim.None),
+      ("The report marks simulation rows 32 and 35 as done.", FormClaim.Other),
+      ("The reviewer of the source pull request names no test that the diff weakens.",
+        FormClaim.None),
+      ("The report questions the raised budget `WEIGHED_SWAN`.", FormClaim.Some),
+      ("The report on the kept readings shows a planted fault that the new suite lets pass.",
+        FormClaim.Some),
       ("The reviewer judges no claim that the record states as false.", FormClaim.None),
       ("no finding names a fault that changes what the code does", FormClaim.None),
       ("Each `at_most` of a build claim in `claims.json` holds by the figures.", FormClaim.None),
@@ -104,11 +111,10 @@ suite "Internal: Map of forms":
       check text.guessForm.form == form
 
 
-  test "guess of form carries its measured certainty, and `other` is least sure":
-    for text in ["The report finds a fault.", "The report finds no fault.", "It lands."]:
-      let guess = text.guessForm
-      check guess.certainty > 0.5 and guess.certainty < 1
-    check "It lands.".guessForm.certainty < "The report finds no fault.".guessForm.certainty
+  test "guess of form carries share of guesses that agreed with delegates, as record counts them":
+    for (text, agreed, count) in [("The report finds a fault.", 741, 754),
+        ("The report finds no fault.", 440, 449), ("It lands.", 98, 133)]:
+      check abs(text.guessForm.certainty - agreed / count) < 0.005  # Shares hold two places.
 
 
   test "fit finds map that drew outcomes, within about 2 standard errors of each parameter":
