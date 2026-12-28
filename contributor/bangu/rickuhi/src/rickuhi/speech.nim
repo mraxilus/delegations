@@ -133,7 +133,7 @@ type  #  Define search: words under way, and places where one ended.
 
 const  #  Fix chance of each thing that listener and speaker do.
   #   Half and twice of each one, or nearest that rate can take, move at most 13 of 5,616 words that
-  #       come back (`PROVENANCE.md`, Words of speech).
+  #       come back (`PROVENANCE.md`, Numbers of speech).
   CHANCE_SURE* = 80
     ## Take word of as much chance as said; `PROVENANCE.md` gives share of right ones.
   RATE_UNCLEAR = 0.116  # First four fit listener before it was taught; newer ones gain nothing.
@@ -162,7 +162,7 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
     #   0.5 loses 6 words, and 0.9 brings 8, with chances that fit less.
   PARTS_MOST = 3
     # Bound parts of compound that search builds, so row of short words makes no false long one.
-    #   Of 1,864 compounds of corpora and of two books, 24 hold more, and texts can still give those.
+    #   Of 1,864 compounds of corpora and of two books, 24 hold more, which texts can still give.
   PATHS_MOST = 1500  # Bound words under way at each mark; twice as many bring back no word more.
   STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
   GRAIN = float(1 shl 20)  # Round weight to one part of so many; 2^10 to 2^30 give same words.
