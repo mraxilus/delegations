@@ -422,16 +422,18 @@ under Wine is that of Pictures. **Unverified:** a true Windows machine, and macO
 cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a picture from each
 form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
 
-- **Each slow case has a probe of its own.** One frame changed in each row, one in a few rows and
-  one not at all. One save takes the place of the old file by a rename, and one by a copy.
-- **The upper rows of the picture pack well, and the lower ones badly.** With bad rows alone, zlib
-  did the same work at levels 6 and 9, so no probe named a slower level. With good rows alone, the
+- **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
+  in a few rows and one not at all. One save takes the place of the old file by a rename, and one
+  by a copy.
+- **The first rows of the picture pack well, and the others badly.** With bad rows alone, zlib did
+  the same work at levels 6 and 9, so no probe named a slower level. With good rows alone, the
   picture would fill no chunk of the file.
+- **A row is as wide as that of a window, and the text is longer than one piece of a copy.** So a
+  row and a copy both take a second piece, as they do in real use. The picture has 16 rows.
 - **The program works in a folder of `/tmp`, and names `/tmp` as the folder of temporary files.** A
   save reads both paths. Before that, the length of `TMPDIR` moved a save by up to 47
-  instructions of 105,793. Since then, two such lengths give the same counts of the program itself.
-  Bytes read inside zlib and the C library moved by 114 over 328 calls, which is inside the band of
-  the check.
+  instructions of 105,793. Since then, two such lengths give the same counts of the program itself,
+  and so did the runner of GitHub, 2026-12-28.
 - **Verified by hand, by planted faults, and each one failed the check.** Each probe names one or
   more of these:
   - level 7 of zlib in place of 6, and a row that goes to zlib byte by byte;
@@ -439,8 +441,15 @@ form of pixel, begin a film, add a frame to it and end it. They also save a text
     twice;
   - a flush after each piece of a save, and a copy that goes over the old file in small pieces.
 - Cost: a wait for the disk stays unseen, since a probe counts the work of the program alone.
-- Cost: the picture is 160 by 112. A cost that only a window of full size shows stays unseen.
-- Cost: one count of the file takes 42 s on this container.
+- Cost: no probe holds the slowest content. A picture of four random levels took 2 to 2.5 times
+  as long as this one, at the same size. Zlib then searches longer, and the check holds none of its
+  instructions.
+- Cost: two rare cases have no probe. One is a save that writes its second file once more, since
+  somebody removed it. The other is one whose folder takes no second file.
+- Cost: each variable of the environment adds to the bytes that the C library reads for a save. 300
+  more of them added about 600, which is past the band for `writePicture`. `check-costs` counts both
+  sides under one environment. So compare two outputs of `count-costs` only from one shell.
+- Cost: one count of the file takes 41 s on this container.
 
 ## Dependencies
 
@@ -458,6 +467,8 @@ that requires glazier clones nothing more, and names no second package.
 - Rejected: the name `tallier` with an override in `atlas.config`, as `GUIDE.md` gives it. Atlas
   reads the requirement of a feature that nobody asked for too, so each importer would need that
   override (`curator/knoller/PROVENANCE.md`, Stages of one run).
+- Verified by hand with Atlas 0.16.3, 2026-12-28, from a scratch project that requires glazier. It
+  needed no override for tallier, cloned glazier alone, and saved a file through it.
 - Cost: Atlas needs `--feature:probes` at `install` and at `pin`. Without it, `atlas pin` writes a
   lock that names no commit, which `koch check-files` refuses.
 - Cost: a restore clones this repository, which took 8 s and holds 109 MB.
