@@ -134,9 +134,10 @@ Options:
                  experimental rule runs only where named so
   --skip:id,...  take no rule id names; id naming no rule, and rule both named and
                  skipped, are usage errors
-  --help         print this text
+  -h, --help     print this text
 """
     ## Hold text `--help` prints, and text usage error prints after its reason.
+  KEYS_HELP = ["h", "help"]  ## Spell options that ask for usage alone.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
   MARK_BYTES = "\xEF\xBB\xBF"
@@ -292,7 +293,7 @@ func refusal(kind: CmdLineKind; key, value: string): string =
     name = (if kind == cmdLongOption: "--" else: "-") & key
     given = "; got `" & value & "` for `" & name & "`."
   case key
-  of "dry-run", "full", "h", "help": (if value.len == 0: "" else: "Option takes no value" & given)
+  of "dry-run", "full", KEYS_HELP: (if value.len == 0: "" else: "Option takes no value" & given)
   of "check": "Run that writes nothing takes `--dry-run`; got `" & name & "`."
   of "nim": (if value.len > 0: "" else: "Option takes path of compiler after `:`" & given)
   of "form":
@@ -323,7 +324,7 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
       if refusal(kind, key, value).len > 0: return none(Options)
       case key
       of "dry-run": options.is_dry_run = true
-      of "h", "help": return some(Options(is_help: true))
+      of KEYS_HELP: return some(Options(is_help: true))
       of "nim": options.nim = value
       of "form":
         options.form = some(if value == FORM_LINE: Form.Line else: Form.Terminal)
@@ -341,13 +342,15 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
 proc refusals*(arguments: openArray[string]): seq[string] =
   ## Explain each option no run takes, in order given, then command line that names no path.
   ##   So usage error says what to change.
+  ##   `--help` needs no path, so command line that asks it lacks none.
   var
     parser = initOptParser(@arguments)
-    has_path = false
+    is_lacking = true  # No path yet, and nothing that needs none.
   for kind, key, value in parser.getopt():
-    if kind == cmdArgument: has_path = true
-    elif refusal(kind, key, value).len > 0: result.add refusal(kind, key, value)
-  if not has_path: result.add "Run names no path of file or directory."
+    if kind == cmdArgument or key in KEYS_HELP: is_lacking = false
+    if kind != cmdArgument and refusal(kind, key, value).len > 0:
+      result.add refusal(kind, key, value)
+  if is_lacking: result.add "Run names no path of file or directory."
 
 
 proc idsUnknown*(arguments: openArray[string]): seq[string] =
