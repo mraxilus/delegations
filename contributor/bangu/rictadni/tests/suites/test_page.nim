@@ -170,6 +170,12 @@ suite "Internal: Build of tag page":
     check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
 
 
+  test "shell links page of repository, as home page of project":
+    let link = "<a\n            href=\"https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c\" " &
+        "translate=\"no\">Delegations</a>"  # Address of `README.md` at root of repository.
+    check readFile(PATH_SHELL).count(link) == 1
+
+
   test "shell holds each mark that server fills once, so server writes text and run once":
     let shell = readFile(PATH_SHELL)
     for mark in MARKS_SERVER: check shell.count(mark) == 1  # comment naming mark is match too
