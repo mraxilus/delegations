@@ -56,6 +56,15 @@ Graphics Specification, Third Edition (W3C Recommendation, 24 June 2025). The ta
 of `src/glazier/chunks.nim` maps each name to its section. The writer makes one form alone: 8
 bits for each of red, green and blue, with no alpha and no interlace.
 
+**Pixels come as bytes or as numbers, with the width and the height beside them.** OpenGL gives a
+window as three bytes for each pixel, and a canvas and the pictures of the teacher are numbers of
+four. The program stops where the pixels do not fill the picture.
+
+- Rejected: a type of glazier for a pixel. A window then needs a cast, whose length the caller
+  writes by hand, so a buffer that is too short passes. Its name also clashes with types of users.
+- Rejected: a height that the writer works out from the count. Bytes with an alpha then pass as a
+  picture of another height.
+
 **No copy of the picture is made.** The rows go through zlib one by one, and each 32 KiB of packed
 data goes to the file as a chunk. The original, `src/desktop/image.nim` of `pga_visualiser`,
 filters the whole picture into one buffer and packs it into a second one. Three forms were tried on
@@ -112,7 +121,7 @@ that limit at the first refusal, so the file has a hole and the later bytes arri
 `test_zlib_memory.nim` answers for zlib that it finds no memory. `test_picture_page_refusal.nim`
 holds the words that a page reads.
 
-Verified by 30 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+Verified by 32 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 each answer of the system, the order of rows and lights, and each chunk. They also cover what the
 writer gives back, and both refusals of the compiler.
 
@@ -136,13 +145,16 @@ each frame until its end, and then writes a GIF. Four forms were run twice on it
 | Animated PNG, box around change | 254 ms, 1.14 MB | 873 ms, 3.04 MB | 1.0 MB |
 
 - **Each frame after the first holds the rows from the first to the last that changed.** The box is
-  2% smaller, and no faster. An equal frame costs one row, and 44 of the 120 are equal.
-- One frame of the whole size takes 3.3 ms in the median, and 16.8 ms at most.
+  2% smaller, and no faster. An equal frame adds one row, and 44 of the 120 are equal.
+- One frame of the whole size takes 3.3 ms in the median, and 17 ms at most. Frames of numbers take
+  6.0 ms and 20 ms, since each number is taken apart.
+- The memory of zlib itself, about 268 KB, is not in the table. Each frame takes it, and gives it
+  back.
 - The film owns the memory of one frame, which it takes once and never grows. Rejected: memory of
   the caller at each frame, because a wrong buffer would spoil the film in silence.
 
 **A GIF was rejected, though a better one than that of the storyboard exists.** Its frame holds 256
-colours at most, and a half-size frame here has 465 to 1,745.
+colours at most, and a half-size frame here has 451 to 1,732.
 
 - The 216 fixed colours of the storyboard give no pixel of the 120 frames its own colour. The ground
   of the window goes from `#10131a` to `#000033`, which is navy blue.
@@ -153,8 +165,9 @@ colours at most, and a half-size frame here has 465 to 1,745.
   again.
 
 **The count of frames stands at the start of the file, so `finish` goes back there.** The caller
-need not know the count first. Until then the file says 1 frame, so a film that nobody finished
-differs from its own count. Cost: a pipe refuses that step, and `finish` then gives its error.
+need not know the count first. Until then the file says 1 frame. A film that nobody finished has no
+end chunk, and its count is wrong where it holds more than one frame. Cost: a pipe refuses that
+step, and `finish` then gives its error.
 
 **A frame stands for 11 ms at least, though the authority allows 0.** Chromium shows a frame of 10
 ms or less for 100 ms, so such a film would play far too slowly. Measured by screenshots of films of
@@ -162,8 +175,14 @@ ms or less for 100 ms, so such a film would play far too slowly. Measured by scr
 millisecond, so 60 frames a second play 2% slower.
 
 **The compiler refuses three mistakes.** They are a dropped outcome, a second owner of the film, and
-a frame after its end. It sees the last two because a film moves and is never copied. A film that
-nobody finishes gives its memory and its file back. No compiler sees that mistake.
+a frame after its end. It sees the last two because a film moves and is never copied.
+
+- It sees a frame after the end only in the routine that owns the film. A global, a `var` parameter
+  and a closure need `film.move.finish`, and a frame after that stops the program.
+- A film that nobody finishes gives its memory and its file back. No compiler sees that mistake.
+- Other mistakes stop the program: a frame of another size, a time out of range, and a film with no
+  frame. Rejected for now: an outcome for each, since the one caller has a window of a fixed size
+  and a fixed time. A film of a live window would ask for more (Open questions).
 
 **On a page, all three fail the build, and name `MediaRecorder`.** That gives a video, whose pixels
 are near to those of the canvas and not equal. Recalled, and not measured here.
@@ -173,9 +192,10 @@ of the specification. It reads 200 random films, each written four ways, and all
 equal. The refusals are held as those of a picture are. `test_film_late_refusal.nim` and
 `test_film_copy_refusal.nim` hold what the compiler says.
 
-Verified by 36 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+Verified by 45 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 which rows a frame brings, its time, its number and its place in the file. They also cover what a
-film gives back, and each refusal.
+film gives back, and each refusal. Some show only in a film as large as a window, or in one of more
+than 256 frames, and the suite plays both.
 
 Verified by hand on 2026-12-28, on the 120 frames of the storyboard. Pillow 13.0.0 reads both films,
 and Chromium 159.0.8154.112 the half-size one, with no light apart from the source. A scratch copy
@@ -190,6 +210,17 @@ that no part here exists to understand, and it stands wherever OpenGL does (Arti
 
 ## Open questions
 
+- **Should a save that fails leave the file that stood at the path?** `pga_visualiser` asks for it, on
+  repository issue 1986, for a scene, a picture and a film. Its own repair writes over the old bytes
+  and puts them back where the write fails. A second file that takes the place of the first at its
+  end keeps the old one through a crash too. It needs room for both, and it replaces a link. That
+  choice waits for the code of the repair.
+- **Should a film follow a live window?** Its size can change, and a frame can stand for less than 11
+  ms or more than a minute. Each of these stops the program today, and an outcome or a rule for each
+  would not. The first program that records its window while a person works in it decides this.
+- **What does a frame of a film cost, held by a check?** Today the figures above are measured by
+  hand, so a slower level of zlib passes each suite. A check needs the counts of `tallier`, which is
+  to move to `common` (repository issue 2025).
 - **Can one panel, written once, be drawn on the page and in the window?** Today the style of a
   page and the look of a window are written twice, and a comparison holds them equal. One
   description would remove most of that comparison. It would also replace the page of

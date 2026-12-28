@@ -29,14 +29,11 @@ import std/[options, oserrors]
 import glazier/pictures
 
 # Picture that program drew: red in lowest byte, first row at top.
-let failure = writePng("lace.png", 2048, pixels)
+let failure = writePng("lace.png", 2048, 2048, pixels)
 if failure.isSome: echo "Picture is not saved: ", osErrorMsg(failure.get)
 
-# Window that OpenGL read back as `GL_RGB`, whose first row is lowest one.
-let pixels_window = cast[ptr UncheckedArray[Rgb]](addr READBACK[0])
-let failure_window = writePng(
-  "window.png", width, pixels_window.toOpenArray(0, width * height - 1), RowFirst.Bottom
-)
+# Window that OpenGL read back as `GL_RGB`, i.e. bytes whose first row is lowest one.
+let failure_window = writePng("window.png", width, height, READBACK, RowFirst.Bottom)
 ```
 
 ```nim
@@ -48,16 +45,22 @@ proc record(steps: openArray[Step]) =
   var film = initFilm("board.png", width, height, RowFirst.Bottom)
   for step in steps:
     step.draw
-    film.add(pixels_window.toOpenArray(0, width * height - 1), initDuration(milliseconds = 80))
+    film.add(READBACK, initDuration(milliseconds = 80))
   let failure = film.finish
   if failure.isSome: echo "Film is not saved: ", osErrorMsg(failure.get)
 ```
 
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
-- **A film keeps one frame in memory, however long it is.** An equal frame costs one row of it.
-- **A frame stands for 11 ms or more**, since a browser shows a shorter one for 100 ms.
-- **A film ends once.** The compiler refuses a frame after `finish`. Where the film is a global,
-  write `film.move.finish`.
+- **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one
+  `uint32` does, with red in its lowest byte and an alpha that nobody reads.
+- **The program stops where the pixels do not fill the picture.** So a buffer that is too short, or
+  one with a byte of alpha, never makes a wrong file.
+- **A film keeps one frame in memory, however long it is.** An equal frame adds one row to the file.
+- **A frame stands for 11 to 65,535 ms**, and any other time stops the program. A browser shows a
+  shorter frame for 100 ms.
+- **A film ends once, and holds one frame or more.** The compiler refuses a frame after `finish` in
+  the routine that owns the film. Where the film is a global, a `var` parameter or part of a
+  closure, write `film.move.finish`. A frame after that stops the program.
 - **`none` says that the system took each byte.** A full disk is named, however small the picture
   is. A loss of power right after the call can still lose the file.
 - **Read back with a pack alignment of 1** (`GL_PACK_ALIGNMENT`), so that no gap stands between
