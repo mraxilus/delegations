@@ -19,6 +19,7 @@ function writeNumber(field: HTMLInputElement, number: number): void {
  *  `take` hears it at each key where `is_live`, and else once it is left, entered or stepped.
  *  Text that says no number changes nothing: owner keeps number it held as field was entered.
  *    So does text that field had then, which can show fewer figures than its number has.
+ *    Drag counts as one entry, so number that comes back to where it began is that one whole.
  */
 function followNumber(
   field: HTMLInputElement, held: () => number, take: (number: number) => void, is_live: boolean,
@@ -27,20 +28,26 @@ function followNumber(
   const enter = () => { entered = held(); text = field.value; };
   const says = () => field.value !== text && !Number.isNaN(parseFloat(field.value));
   const read = () => says() ? parseFloat(field.value) : entered;
+  const isDragged = () => held_number !== null && held_number.field === field;
+  // Asked once field comes into view again: field of window keeps its text only while laid out.
+  field.addEventListener('afresh', () => { field.value = nimFormatNumber(held()); });
   field.addEventListener('focus', enter);
-  field.addEventListener('mousedown', enter); // Drag gives numbers to field that never has focus.
+  field.addEventListener('mousedown', () => {
+    if (document.activeElement !== field) enter(); // Drag never gives focus to its field.
+  });
   if (is_live) field.addEventListener('input', () => take(read()));
   field.addEventListener('change', () => {
-    if (is_live || says()) take(read());
+    if (is_live || isDragged() || says()) take(read());
     writeNumber(field, held());
-    enter();
+    if (!isDragged()) enter();
   });
   field.addEventListener('blur', () => writeNumber(field, held()));
 }
 
-/** Hold field that mouse is down on, number it carries, and how far mouse has moved. */
+/** Hold field that mouse is down on, its text, number it carries, and how far mouse has moved. */
 let held_number: {
-  field: HTMLInputElement; value: number; x_from: number; x_last: number; is_dragged: boolean;
+  field: HTMLInputElement; text: string; value: number; x_from: number; x_last: number;
+  is_dragged: boolean;
 } | null = null;
 
 document.addEventListener('mousedown', (event) => {
@@ -51,14 +58,14 @@ document.addEventListener('mousedown', (event) => {
   // Have control that held keyboard let go of it, as in window: `preventDefault` leaves it there.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   held_number = {
-    field, value: parseFloat(field.value) || 0, x_from: event.clientX, x_last: event.clientX,
-    is_dragged: false,
+    field, text: field.value, value: parseFloat(field.value) || 0, x_from: event.clientX,
+    x_last: event.clientX, is_dragged: false,
   };
 });
 
 window.addEventListener('mousemove', (event) => {
   if (held_number === null) return;
-  const { field, x_from, x_last } = held_number;
+  const { field, text, x_from, x_last } = held_number;
   held_number.x_last = event.clientX;
   if (!held_number.is_dragged) {
     if (Math.abs(event.clientX - x_from) < nimPixelsDragLeast()) return;
@@ -66,12 +73,24 @@ window.addEventListener('mousemove', (event) => {
     document.body.classList.add('dragging'); // Pointer keeps its shape past end of field too.
   }
   held_number.value += (event.clientX - x_last) * (Number(field.step) / nimPixelsStepDrag());
-  const shown = nimFormatNumber(held_number.value);
+  // Give text back whole where number is back at start, since text can hold more figures.
+  const figures = nimFormatNumber(held_number.value);
+  const shown = figures === nimFormatNumber(parseFloat(text) || 0) ? text : figures;
   field.value = shown;
   field.dispatchEvent(new Event('input', { bubbles: true }));
   field.dispatchEvent(new Event('change', { bubbles: true }));
   // Take number that its owner held to bounds, and else keep digits that field does not show.
   if (field.value !== shown) held_number.value = parseFloat(field.value) || 0;
+});
+
+// Leave number still where one step is lost among its figures, as window does.
+document.addEventListener('keydown', (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.type !== 'number') return;
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  const number = parseFloat(field.value) || 0;
+  if (nimStepped(number, Number(field.step), event.key === 'ArrowUp') === number)
+    event.preventDefault();
 });
 
 window.addEventListener('mouseup', () => {

@@ -2077,6 +2077,9 @@ proc nimTipBeside(x, y, width, height, width_tip, height_tip: cfloat): FlatBuffe
 proc nimIsTextStanding(said, number: float): bool {.exportc.} = said.isStanding(number)
   ## Tell whether text of field still says number that its owner holds.
 
+proc nimStepped(number, step: float, is_up: bool): float {.exportc.} = number.stepped(step, is_up)
+  ## Find number one step up or down from another.
+
 proc nimStepCoefficient(): cfloat {.exportc.} = cfloat(STEP_COEFFICIENT)
   ## Report how far arrow key moves coefficient, or size of point.
 

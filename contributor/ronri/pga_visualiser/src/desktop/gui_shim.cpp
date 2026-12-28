@@ -1873,6 +1873,7 @@ static char number_entered[64], number_text[64];
 static char number_shown[64] = "";  // Text of field laid out last, for what is said of it.
 
 // Read text of field as number, where all of it is one and finite, as page's field does.
+//   Chromium 159 and 161 take `+5` and `5.` for 5 too, as C library does (run on 2026-12-28).
 static bool readNumber(const char* text, double* number) {
   char* end = nullptr;
   *number = std::strtod(text, &end);
@@ -1913,8 +1914,10 @@ static int answerNumber(ImGuiInputTextCallbackData* data) {
       !isLetterTaken(state.TextA.Data, state.TextLen, from, until, (int)data->EventChar);
   }
   char text[64];
-  if (!writeStepped(text, sizeof(text), std::strtod(data->Buf, nullptr),
-                    *(const double*)data->UserData, data->EventKey == ImGuiKey_UpArrow)) return 0;
+  double from = 0.0;
+  if (!readNumber(data->Buf, &from)) from = 0.0;  // Browser steps from there where text says none.
+  if (!writeStepped(text, sizeof(text), from, *(const double*)data->UserData,
+                    data->EventKey == ImGuiKey_UpArrow)) return 0;
   data->DeleteChars(0, data->BufTextLen);
   data->InsertChars(0, text);  // Leaves caret at end with nothing marked, as browser does.
   data->ClearSelection();
@@ -1951,12 +1954,17 @@ static void keepGiven(ImGuiID id, double number, const char* text) {
   std::snprintf(given.text, sizeof(given.text), "%s", text);
 }
 
+// Write number in four figures, and zero with no sign, as page does.
+static void writeFigures(char* text, size_t capacity, double number) {
+  std::snprintf(text, capacity, "%.4g", number + 0.0);
+}
+
 // Write what field shows: text that person gave it while its number stands, else four figures.
 static void writeShown(char* text, size_t capacity, ImGuiID id, double number) {
   NumberGiven& given = numberGiven(id);
   const bool is_laid = given.id == id && given.frame >= ImGui::GetFrameCount() - 1;
   if (!is_laid || !isTextStanding(given.number, number)) {
-    std::snprintf(text, capacity, "%.4g", number);
+    writeFigures(text, capacity, number);
     return;
   }
   given.frame = ImGui::GetFrameCount();
@@ -2037,6 +2045,8 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     if (ImGui::IsItemDeactivated() && ImGui::IsKeyPressed(ImGuiKey_Escape)) {
       std::snprintf(number_text, sizeof(number_text), "%s", number_entered);
       keepGiven(id, number_held, number_entered);
+      *value = number_held;
+      answer |= 1;
     }
     const bool is_active = ImGui::IsItemActive() || isEntered(id);
     if (is_active || is_number_fresh) ringFocus(x, y, width, height, radius, -1.0f);
@@ -2052,6 +2062,7 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
       answer |= 1;
     }
     if (is_other) keepGiven(id, typed, number_text);
+    else if (is_edited && is_number) keepGiven(id, number_held, number_entered);
     if (is_active) is_number_fresh = false;
     const bool is_taken = isEntered(id) && !was_entered;
     if (!is_number && (is_taken || !is_active)) {
@@ -2104,9 +2115,17 @@ int guiFieldNumber(const char* label, float x, float y, float width, float heigh
     is_dragged = true;
     if (g.IO.MouseDelta.x != 0.0f) {
       number_dragged += (double)g.IO.MouseDelta.x * speed;
-      std::snprintf(shown, sizeof(shown), "%.4g", number_dragged);
+      writeFigures(shown, sizeof(shown), number_dragged);
+      *value = std::strtod(shown, nullptr);
+      // Give text and number back whole where drag is back at start, since both can hold more.
+      char figures_before[64];
+      writeFigures(figures_before, sizeof(figures_before), std::strtod(text_before, nullptr));
+      if (std::strcmp(shown, figures_before) == 0) {
+        std::snprintf(shown, sizeof(shown), "%s", text_before);
+        *value = number_before;
+        keepGiven(id, number_before, text_before);
+      }
       number_told = std::strtod(shown, nullptr);
-      *value = std::strcmp(shown, text_before) == 0 ? number_before : number_told;
       answer |= 2;
     } else {
       number_told = std::strtod(shown, nullptr);

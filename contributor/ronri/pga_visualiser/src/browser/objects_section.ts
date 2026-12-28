@@ -328,7 +328,9 @@ function refreshObjectsUI() {
     writeDisabled(button_select_search, handles_shown.length === 0);
   }
   renderObjectWindow();
-  if (is_opening) nimFinishAct(Act.List);
+  if (!is_opening) return;
+  list_objects.querySelectorAll('input').forEach((one) => one.dispatchEvent(new Event('afresh')));
+  nimFinishAct(Act.List);
 }
 
 function revealListTop() {
