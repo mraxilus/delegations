@@ -119,11 +119,19 @@ ni'o le re selgu'a cu jitro pa datpapri ta'i pa mintu samtci
   .i ku'i le samtci cu zvati `tools/` gi'e na pagbu le bakfu to `D1 a` pe `#1058` toi
   .i se ki'u bo ro le re selgu'a cu ralte pa fukpi be le samtci
 
-ni'o **le papri cu ralte le cmene po'u `ricyso'o` .e lo ckiku poi se krasi `ricysoho-`**
+ni'o **ro ckiku poi le papri cu ralte da ta'i ke'a cu cfari `ricysoho-`**
   .i `PREFIX_KEPT` .e `KEY_LANGUAGE` cu du le ckiku
   .i ki'u bo le samtci poi jarco le papri cu ralte ro se ciska be le prenu ta'i le ckiku
   .i se ki'u bo pa cnino ckiku cu cirko ro le se ciska
-  .i le cmene cu stali ki'u lo nu le papri na cenba ca lo nu fukpi to `#1643` toi
+  .i ku'i le cmene poi le papri cu jarco ke'a cu du `rictaigau` to `#2008` toi
+  .i le mulno cmene cu cfari le cmene be le selgu'a gi'e se jarco fi le samtci po'o
+      Verified by `test_editor.nim`.
+  .i ki'u bo le linji poi gapru le se ciska na banzu ro valsi be ri bu'u pa fonxa
+
+ni'o le romoi linji be le sarji pe le papri cu klama le papri pe le sorcu to `#2008` toi
+    Verified by `browser/suite_shell.nim`.
+  .i le ponse po'o cu ka'e kalri le se klama
+  .i se ki'u bo le linji cu cusku la'e di'u
 
 ## ni'o ni'o ni'o lo pixra be lo tricu
 
@@ -838,6 +846,7 @@ ni'o **le papri cu jarco le se ciska .e pa linji be le gapru po'o to `#1561` toi
       `@container bar` toi
   .i ro namcu be lo srera cu mulno Verified by `browser/suite_editor.nim`.
   .i va'o lo nu ro valsi na banzu kei le namcu po'o cu se jarco
+  .i le jbobatke be ro batke cu cliva le linji pu lo nu pa namcu .a pa sinxa cu cliva
   .i ku'i lo samtci poi tcidu le papri fi le voksa cu tcidu le mulno jufra
   .i le notci cu cnita le linji gi'e se ki'u bo vimcu no canlu
       Verified by `browser/suite_editor.nim`.
