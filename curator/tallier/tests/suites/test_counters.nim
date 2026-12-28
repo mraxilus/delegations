@@ -28,6 +28,8 @@ var  #  Hold work of suite, global so compiler cannot leave it out.
   PLACE_INTO {.volatile.} = pointer(addr INTO)  ## Hold place that compiler cannot see.
   PLACE_FROM {.volatile.} = pointer(addr FROM)
   BLOCK_GIVEN {.volatile.}: pointer  ## Hold what last routine of C library gave.
+  SIZE_REFUSED {.volatile.}: csize_t  ## Hold size of block that no memory holds.
+  TIMES_QUIET = 0  ## Count steps of quiet work that ran.
 
 
 # Reach each routine that tallier wraps by its C name, so no form of it goes untested.
@@ -82,6 +84,19 @@ proc callFlying(routine: string) {.noinline.} =
     try: raise newException(ValueError, "Suite has exception fly.")
     finally: callOnce(routine)
   except ValueError: discard
+
+
+proc stepQuiet() {.noinline.} =
+  ## Do one step of quiet work, after which Nim looks for error.
+  inc TIMES_QUIET
+
+
+proc doQuietly() {.enforceNoRaises, noinline.} =
+  ## Do quiet work of two steps.
+  ##   Pragma has caller leave flag of exception as it stands, and `quirky` would drop checks here.
+  quietly:
+    stepQuiet()
+    stepQuiet()
 
 
 proc copyLate(times: int) {.noinline.} =
@@ -158,12 +173,15 @@ suite "Internal: Counters":
       ("realloc", Measure.Allocations, 1),  # grows block that `malloc` gave
       ("calloc", Measure.Allocations, 3),  # asks for three times size
     ]
-    for call in [callOnce, callFlying]:  # Work counts and is done while exception flies too.
-      let own = taken: call("")  # exception takes blocks of its own
+    for (form, call) in [("plain", callOnce), ("flying", callFlying)]:
+      # Exception takes blocks of its own, and work counts and is done while it flies too.
+      let own = taken: call("")
+      for measure in Measure.Copies..Measure.BytesAllocated:
+        check form == "flying" or own[measure] == 0.0
       for bytes in [48, 700]:
         BYTES_LATE = bytes
         for (routine, measure, parts) in routines:
-          checkpoint routine
+          checkpoint form & " " & routine
           INTO[bytes-1] = 1  # neither what copy brings nor what fill writes
           let counted = taken: call(routine)
           for other in [Measure.Copies, Measure.Fills, Measure.Allocations]:
@@ -177,6 +195,27 @@ suite "Internal: Counters":
           of Measure.Fills: check BLOCK_GIVEN == PLACE_INTO and INTO[bytes-1] == 7
           else: check BLOCK_GIVEN != nil and BLOCK_GIVEN != PLACE_INTO
           if routine in ["realloc", "calloc"]: free(BLOCK_GIVEN)
+
+
+  test "block that C library refuses raises nothing in program, however large":
+    for bytes in [csize_t(high(int)), high(csize_t)]:
+      SIZE_REFUSED = bytes
+      let refused = taken: BLOCK_GIVEN = malloc(SIZE_REFUSED)
+      check BLOCK_GIVEN == nil and refused[Measure.Allocations] == 1.0
+
+
+  test "work of tallier runs whole while exception flies, and count goes on after it":
+    proc countFlying() =
+      ## Do quiet work in `finally`, where call would leave with flag of exception set.
+      try:
+        try: raise newException(ValueError, "Suite has exception fly.")
+        finally: doQuietly()
+      except ValueError: discard
+    TIMES_QUIET = 0
+    countFlying()
+    check TIMES_QUIET == 2
+    let copied = taken: copyOnce()
+    check copied[Measure.Copies] == 1.0
 
 
   test "copy whose size is known only at runtime counts, as gcc of Ubuntu checks its room":
