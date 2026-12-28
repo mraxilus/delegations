@@ -182,7 +182,8 @@ tests/                             the laws of the couple as points (test_couple
                                    couple as points for what the rulings refuse; test_suites,
                                    which runs every other suite as one binary from suites/:
                                    the laws over every pair of frames, the tape's (test_limb)
-                                   and the workbench's gates (test_marks)
+                                   and the workbench's gates (test_marks);
+                                   probes, which do once what somebody waits for, to be counted
 build/                             every page and script; ignored by git
 ```
 
