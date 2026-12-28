@@ -58,7 +58,8 @@ type  # lo klesi pe lo mupli pe `CLL`
     Leaves,  ## le tricu na vasru ro genvla pa roi
     Tree,  ## le tricu na mintu le tricu poi vasru ro famvla
     Place,  ## le genvla poi se to'e curmi na pamoi
-    Rule  ## le javni poi se cusku na mintu
+    Rule,  ## le javni poi se cusku na mintu
+    Marks  ## `readGrammarMarked` cu frica `readGrammar`
 
 
 const  # lo stodi pe le cipra pe le gerna
@@ -267,12 +268,24 @@ const  # lo stodi pe le cipra pe le gerna
   TEXTS_CHAINED = [
     ("lu " & "ni'o mi klama ".repeat(800) & "li'u", true),
     ("lu " & "ni'o mi klama ".repeat(900) & "li'u", false),
+    (("lu " & "ni'o mi klama ".repeat(350)).repeat(2), true),
+    (("lu " & "ni'o mi klama ".repeat(450)).repeat(2), false),
     (("lo " & "nu ".repeat(20) & "klama lu ").repeat(2) & "klama", true),
     (("lo " & "nu ".repeat(20) & "klama lu ").repeat(3) & "klama", false),
     ("lo " & "nu ".repeat(30) & "klama lu mi klama li'u", false),
   ]
     ## lo selci'a poi le tricu be ke'a cu condi ki'u lo te kancu be lo ju'agri .a lo te kancu be zo
     ##     tu'e ku'o .e lo du'u xu kau le selci'a cu se tcidu
+  COUNT_GREETINGS = 200  ## lo te kancu be lo ju'agri poi vasru lu coi do li'u po'o
+  COUNT_DERIVED = 3000  ## lo te kancu be lo cunso selci'a poi le gerna cu zbasu ke'a
+  COUNT_DERIVED_LEAST = 150
+    ## lo dzijimte be lo te kancu be lo selci'a poi le gerna cu zbasu ku'o poi curmi ke'a zi'e poi
+    ##     ro kravla pe ke'a cu ponse lo famvla to `Article IX.3` toi
+  HEADS_WIDE = [
+    "text", "text-1", "paragraphs", "paragraph", "statement", "statement-1", "statement-2",
+    "statement-3", "free", "fragment",
+  ].mapIt(GRAMMAR_EBNF.headNamed(it))
+    ## le jvasni poi `addDerived` cu cuxna ro basyjva pe ke'a ta'i lo dunli cunso
   SEED_NESTED = 1931  ## lo tsiju be lo cunso selci'a poi vasru lo nenri selci'a
   COUNT_NESTED = 1000  ## lo te kancu be lo cunso selci'a poi vasru lo nenri selci'a
   TEXTS_AFTER = [
@@ -284,13 +297,25 @@ const  # lo stodi pe le cipra pe le gerna
     ##       lidne
   TEXTS_WITH = [
     "mi klama ni'o coi broda", "lu mi klama ni'o coi broda li'u", "tu'e mi klama ni'o coi broda",
-    "tu'e .i ni'o mi klama", "lu .i ni'o mi klama",
+    "tu'e .i ni'o mi klama", "lu .i ni'o mi klama", "ni'o coi do .i mi klama",
+    "ni'o doi la djan. .i ko klama", "lu ni'o coi rodo .i mi klama li'u",
+    "ni'o coi do ni'o mi klama", ".i coi do ni'o coi do .i mi klama", "na ni'o coi do to broda",
+    "tu'e do .i je tu'e mi klama", "tu'e mi klama .i do .i bo tu'e mi klama",
+    "mi klama .i tu'e mi klama .i do .i je tu'e mi klama", "tu'e tu'u .i ki bi'i ki bo",
+    "la'e lu ni'o coi do .i mi klama cu melbi", "mi klama to ni'o coi do .i je mi citka",
+    "lu ni'o coi do .i mi klama li'u .i lu ni'o coi do .a li'u",
   ]
-    ## lo selci'a poi pa pagbu be ke'a cu se to'e curmi ta'i lo nu sepli
-    ##   .i zo broda cu jufra va'o po'o lo nu le jufra poi lidne cu pagbu
-    ##   .i le romoi zo'u zo tu'e cu fanmo pu zo ni'o
-  TEXTS_AGAINST = [".i ni'o mi klama", "ni'o .i mi klama", "ni'o coi ni'o mi klama"]
-    ## lo selci'a poi ro pagbu be ke'a cu se curmi ta'i lo nu sepli gi'e na ka'e jorne
+    ## lo selci'a poi pa pagbu be ke'a cu se to'e curmi ta'i lo nu sepli gi'a na ka'e jorne ta'i le
+    ##     tricu poi le pagbu po'o cu dunda ke'a
+    ##   .i zo do poi se lidne zo coi cu jufra va'o po'o lo nu lo jufra .a lo cmavo be `NIhO` cu
+    ##       jersi
+    ##   .i zo tu'e cu ka'e fanmo pu zo ni'o .a zo .i
+  TEXTS_AGAINST = [
+    ".i ni'o mi klama", "ni'o .i mi klama", "ni'o coi ni'o mi klama",
+    "ni'o .i mi klama ni'o .i mi klama", "tu'e do .i bo tu'u", "tu'e ni'o .i bo tu'u",
+    "coi do .i bo ni'o mi klama",
+  ]
+    ## lo selci'a poi pa pagbu be ke'a na ka'e jorne le selci'a poi lidne
   TEXTS_MISSED = ["to le to broda toi", "to nu lu broda .i .i bo", "coi lu pa coi"]
     ## lo selci'a poi `CLL 21.1` curmi ke'a zi'e poi le genturfa'i cu to'e curmi ke'a
   TEXT_TRIED = "lu lu lu cu klama klama li'u ni'o " & "lu ".repeat(10) & "ni'o lu lu lu pa pa " &
@@ -555,7 +580,7 @@ func remains(
 func marked(charts: var ChartsKept, terminals: openArray[Terminal], part: Slice[int]): Node =
   ## dunda le tricu .a le srejge pe pa pagbu ta'i lo nu `markPart` zbasu
   result = Node(is_terminal: false, number: 0)
-  discard charts.markPart(terminals, Joint.Empty, part, is_kept = false, result)
+  discard charts.markPart(terminals, Joint.Empty, part, is_kept = false, is_joining = false, result)
 
 
 func countKept(terminals: openArray[Terminal], reading: ReadingGrammar): int =
@@ -657,12 +682,24 @@ func refusedFirst(terminals: openArray[Terminal]): int =
     if is_closer: texts[^1].add i
 
 
+func stopFirst(node: Node): int =
+  ## dunda le stuna'u pe le pamoi genvla poi pa srejge ne'i le tricu cu sisti bu'u ke'a
+  result = int.high
+  if node.is_terminal: return
+  if node.stop.isSome: result = node.stop.get.at
+  for child in node.children: result = min(result, child.stopFirst)
+
+
 func fault(terminals: openArray[Terminal]): Fault =
   ## karbi `readGrammar` lo nu tcidu le mulselci'a pa roi
   ##   .i lo mulselci'a poi dukse fi `DEPTH_MOST` cu cusku no da
   let
     (reading, whole) = (terminals.readGrammar, terminals.readWhole)
     is_deep = not whole.is_read and whole.is_deep
+    marked = terminals.readGrammarMarked
+  if marked.leaves != toSeq(0 .. terminals.high): return Fault.Leaves
+  if reading.is_read and marked.shape != reading.tree.shape: return Fault.Marks
+  if not reading.is_read and marked.stopFirst != reading.at: return Fault.Marks
   if reading.is_read:
     if not whole.is_read and not is_deep: return Fault.Accepted
     if reading.tree.leaves != toSeq(0 .. terminals.high): return Fault.Leaves
@@ -697,6 +734,45 @@ proc addNested(terminals: var seq[Terminal], rng: var Rand, pool: seq[seq[Termin
         terminals.addNested(rng, pool, depth - 1)
         if rng.rand(3) > 0: terminals.add CLOSERS[kind].toTerminal
       if i < part.len: terminals.add part[i]
+
+
+proc addDerived(terminals: var seq[Terminal], rng: var Rand, head, depth, most, narrow: int) =
+  ## jmina pa porsi poi le jvasni pe `head` cu binxo ke'a ta'i lo nu cuxna pa cunso basyjva
+  ##   .i `narrow` cu te kancu lo nu cuxna le basyjva poi zbasu le tordu porsi kei ne'i lo 100 nu
+  ##       cuxna
+  ##   .i le basyjva cu selcu'a ji'a va'o lo nu le te kancu be le genvla cu zmadu `most` kei .a lo
+  ##       nu so'i jvasni cu selvau
+  ##   .i ku'i ro basyjva pe `HEADS_WIDE` cu dunli lo ka cumki
+  privateAccess(Grammar)
+  privateAccess(Production)
+  privateAccess(Symbol)
+  template production(k: int): untyped = GRAMMAR_EBNF.productions[k]
+    ## datcme le basyjva po'u `k`
+  let productions = GRAMMAR_EBNF.heads[head]
+  var chosen = productions[rng.rand(productions.high)]
+  let is_wide = head in HEADS_WIDE or GRAMMAR_EBNF.numbers[head].isNone
+  if terminals.len > most or depth > 90 or (not is_wide and rng.rand(99) < narrow):
+    for k in productions:
+      if production(k).rests[0] < production(chosen).rests[0]: chosen = k
+  for symbol in production(chosen).body:
+    if symbol.is_terminal: terminals.add Terminal(symbol.code)
+    else: terminals.addDerived(rng, symbol.code, depth + 1, most, narrow)
+
+
+proc terminalsBalanced(terminals: openArray[Terminal], rng: var Rand): seq[Terminal] =
+  ## jmina lo famvla pe ro kravla poi claxu ri bu'u lo cunso stuzi
+  var opened: seq[int]
+  for terminal in terminals:
+    let k = CLOSERS.mapIt(it.toTerminal).find(terminal)
+    if k >= 0:
+      if k notin opened: continue
+      while opened[^1] != k: result.add CLOSERS[opened.pop].toTerminal
+      discard opened.pop
+    result.add terminal
+    if terminal in OPENERS.mapIt(it.toTerminal):
+      opened.add OPENERS.mapIt(it.toTerminal).find(terminal)
+    elif opened.len > 0 and rng.rand(9) == 0: result.add CLOSERS[opened.pop].toTerminal
+  while opened.len > 0: result.add CLOSERS[opened.pop].toTerminal
 
 
 proc terminalsChained(rng: var Rand): seq[Terminal] =
@@ -1600,8 +1676,22 @@ suite "Internal: Grammar":
     for text in TEXTS_WITH:
       checkpoint text
       let terminals = text.terminalsStream.get
-      check terminals.readGrammar.is_read  # `isClash` .e `mark`
-      check terminals.fault == Fault.None  # `isClash` .e `mark`
+      check terminals.readGrammar.is_read  # `readJoined` .e `mark`
+      check terminals.fault == Fault.None  # `readJoined` .e `mark`
+
+
+  test "Greeting that sentence must follow is read alone, however many greetings stand before it":
+    # da'i pa pagbu poi vasru ro rinsa poi lidne cu rinka lo nu tcidu ro ri za'u re'u
+    privateAccess(ChartsKept)
+    privateAccess(Marked)
+    privateAccess(PartsKept)
+    var charts: ChartsKept
+    let
+      text = "ni'o coi do ".repeat(COUNT_GREETINGS) & ".i mi klama"
+      terminals = text.terminalsStream.get
+      marked = charts.mark(terminals, is_joining = true)
+    check marked.nodes.len == COUNT_GREETINGS + 1 and marked.refused.isNone  # `readJoined`
+    check charts.parts.count_terminals < 20  # `VII.10` to no pagbu cu clani toi
 
 
   test "Part that cannot follow the text before it is refused at place and by rule of one pass":
@@ -1643,7 +1733,7 @@ suite "Internal: Grammar":
       if terminals.len notin 1 .. WORDS_NESTED_MOST: continue
       checkpoint $terminals.mapIt($it)
       let fault = terminals.fault
-      if fault == Fault.Refused: inc count_missed
+      if fault == Fault.Refused and not terminals.isBalanced: inc count_missed
       else: check fault == Fault.None  # `settle`
       let reading = terminals.readGrammar
       if reading.is_read:
@@ -1660,6 +1750,30 @@ suite "Internal: Grammar":
     checkpoint $count_early & " " & $count_refused & " " & $count_missed
     check count_early >= COUNT_EARLY_LEAST and count_refused >= COUNT_REFUSED_LEAST
       # `Article IX.3`
+    check count_missed <= COUNT_MISSED_MOST  # `settle`
+
+
+  test "Text that rules of grammar derive reads where each closer stands, and both readers agree":
+    # lo selci'a poi selzba fi lo jufra cu ka'e claxu so'o basyjva
+    var
+      rng = initRand(SEED_NESTED)
+      count_balanced, count_missed = 0
+    for _ in 0 ..< COUNT_DERIVED:
+      var terminals: seq[Terminal]
+      let narrow = [20, 50, 70, 85, 95][rng.rand(4)]
+      terminals.addDerived(rng, HEADS_WIDE[0], 0, 3 + rng.rand(20), narrow)
+      if rng.rand(1) == 0: terminals = terminals.terminalsBalanced(rng)
+      if rng.rand(3) == 0 and terminals.len > 1:
+        swap(terminals[rng.rand(terminals.high)], terminals[rng.rand(terminals.high)])
+      if terminals.len notin 1 .. WORDS_NESTED_MOST: continue
+      checkpoint $terminals.mapIt($it)
+      let fault = terminals.fault
+      if fault == Fault.Refused and not terminals.isBalanced: inc count_missed
+      else: check fault == Fault.None  # `CLL 21.1`
+      let is_nested = terminals.anyIt(it in OPENERS.mapIt(it.toTerminal))
+      if is_nested and terminals.isBalanced and terminals.readGrammar.is_read: inc count_balanced
+    checkpoint $count_balanced & " " & $count_missed
+    check count_balanced >= COUNT_DERIVED_LEAST  # `Article IX.3`
     check count_missed <= COUNT_MISSED_MOST  # `settle`
 
 
