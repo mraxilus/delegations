@@ -3,6 +3,8 @@
 #   Names come from `koch list-packages`, never from here (CONTRIBUTOR.md, System dependencies).
 #   Runner that holds each package reads no mirror.
 #     Else only missing ones are asked for, so held one keeps version of its image.
+#     Cost: name that other package provides reads as missing on each run, as `libssl3` does for
+#         `libssl3t64` of Ubuntu 24.04, so such job reads mirror each time.
 #   Mirror of runner can stall in middle of download.
 #     Step of 2026-12-28 stood still 8 times, for 24 to 235 s, and took 1298 s in all.
 #     Job of 2026-12-27 stood for 6 h, until GitHub stopped it.
@@ -11,7 +13,7 @@
 #       That was stalling mirror on container of Ubuntu 24.04, by hand, 2026-12-28.
 #   Each caller bounds step by `timeout-minutes`, which step of this action cannot.
 #   Rejected: retry of whole step. Second one would start each download again.
-#   Cost: mirror that needs over 5 s for first byte, 11 times in row, fails step.
+#   Cost: mirror that needs over 5 s for first byte, 11 times in row, fails install.
 
 name: install-packages
 description: Install system packages that project declares and runner lacks.

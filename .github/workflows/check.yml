@@ -62,7 +62,8 @@
 #   (curator/overseer/PROVENANCE.md, Runner caches). System packages come through
 #   `.github/actions/install-packages`, which bounds how long mirror can stall.
 #   Each job names its limit of time, since job with none holds runner for 6 h once it hangs.
-#     Limit of 10 min is for jobs that end within 1 min; longer job says why beside its own.
+#     Limit of 10 min is for jobs whose middle run ends within 1 min; longer job says why
+#       beside its own. Slowest such run took 314 s, once its checkout stalled.
 #   Actions are pinned to majors running node24, since runner retires node20. `cache@v5` and
 #   later want runner 2.327.1 or newer. `checkout@v7` breaks only `pull_request_target`
 #   defaults, and this workflow does not trigger on that event.
@@ -182,7 +183,7 @@ jobs:
     if: needs.list-projects.outputs.projects != '[]'
     # Release whose toolchain machine baselines name; header says why.
     runs-on: ubuntu-24.04
-    # Slowest project took 1136 s, 2026-12-28.
+    # Slowest of 112 took 851 s, 2026-12-28.
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -297,7 +298,8 @@ jobs:
     # Release whose toolchain machine baselines name; header says why.
     runs-on: ubuntu-24.04
     # Whole suite drives real browser over thousands of objects under software rendering, so
-    #   it is minutes rather than seconds. Slowest of 47 took 1594 s, 2026-12-28.
+    #   it is minutes rather than seconds. Slowest of 47 took 1594 s, 2026-12-28, and 335 s of
+    #   that was one install that stalled.
     timeout-minutes: 45
     strategy:
       fail-fast: false
