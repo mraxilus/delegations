@@ -35,6 +35,9 @@ async function holdWaysBack(browser: Browser, path: string): Promise<void> {
       }
     };
     await stands('at start', true, 0);
+    const shows = (): Promise<number> =>
+      control.evaluate((shown) => Number(getComputedStyle(shown).opacity));
+    if (await shows() > 0.6) throw new Error(`Idle \`${action}\` looks dim.`);
     await control.press('Enter');
     await page.evaluate(() => window.timing.settled());
     await stands('pressed for nothing', true, 0);
@@ -45,6 +48,11 @@ async function holdWaysBack(browser: Browser, path: string): Promise<void> {
       document.querySelector<HTMLElement>('[data-action="move"]')!.click();
     });
     await stands('as first move leaves', false, 0);
+    if (await shows() < 1) throw new Error(`Live \`${action}\` looks whole.`);
+    await page.locator('[data-action="drawing"]:not(.on)').evaluate((shown: HTMLElement) => {
+      shown.click();
+    });
+    await stands('drawn again as first move leaves', false, 0);
     await page.evaluate(() => {
       window.timing.release();
       return window.timing.settled();
