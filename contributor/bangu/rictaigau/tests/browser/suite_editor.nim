@@ -1503,6 +1503,9 @@ proc barsHidden(): int {.importjs: "Array.from(document.querySelectorAll(" &
 proc displayed(selector: cstring): cstring {.importjs:
     "getComputedStyle(document.querySelector(#)).display".}
   ## le selci'a pe `display` pe le dacti poi mapti `selector`
+proc colored(selector: cstring): cstring {.importjs:
+    "getComputedStyle(document.querySelector(#)).color".}
+  ## le skari be le selci'a pe le dacti poi mapti `selector`
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
@@ -5743,6 +5746,8 @@ proc runSuite() {.async.} =
           ($clipboardHeld()).len == 0 == is_refused, "page says what browser did with copy of `" &
           query & "`; got `" & shown("#notice") & "` with `" & $($clipboardHeld()).len &
           "` characters held, in browser that is `" & kind & "`"
+  expectThat colored("#notice") == colored("#editor"), "notice takes colour of text, and not of " &
+      "success, since one notice says that copy failed; got `" & $colored("#notice") & "`"
   clipboardFaked()
 
   # le nu jarco ro glico valsi cu xruti le pu tcini be vo'a to `V.14` toi
