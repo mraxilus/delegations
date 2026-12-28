@@ -75,8 +75,11 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
   there and not here.
 - `tools/lists.nim` imports `tools/lists` of the parser, which stands outside its `srcDir`, so
   no search path reaches it by the name of the package. It imports that module from the clone, by
-  a relative path that stays inside this project. `tools/page.nim` imports `tools/page` and
-  `tools/translations` the same way, which read the text of Alice (Tag page).
+  a relative path that stays inside this project. `tools/page.nim` imports `tools/translations`
+  the same way, which reads the text of Alice (Tag page).
+- `tools/page.nim` holds its own list of works for the menu, and the routine that reads them. An
+  import may take what parses, and no code that builds a page, as D1 on #1058 ruled (#2033). Cost:
+  each copy names its original, and takes its fixes by hand.
 - The tag page also imports `ricysoho/style` and `ricysoho/samples`, which the parser keeps off its
   umbrella for the pages of other projects.
 - Rejected: an import by relative path into the folder of the parser. A move of either folder
@@ -89,9 +92,9 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
   Verified by hand with `nim r koch list-projects` at `3b692a0c`, 2026-11-19. A probe commit that
   changes a source of the parser plans `ricysoho` alone. One that changes `atlas.lock` plans this
   project.
-- Cost: `atlas.config`, `nim.cfg`, `tools/lists.nim`, `tools/page.nim`, `suites/test_names.nim` and
-  `suites/test_page.nim` name the folder of the parser as the clone holds it. So a move of the lock
-  past a move of the parser changes all six.
+- Cost: `atlas.config`, `nim.cfg`, `tools/lists.nim`, `tools/page.nim` and `suites/test_names.nim`
+  name the folder of the parser as the clone holds it. So a move of the lock past a move of the
+  parser changes all five.
 - Cost: the clone holds the whole repository, 55 MiB by `du -sh dependencies/ricysoho` on
   2026-11-19, against no clone for an import by path.
 - Cost: `atlas changed` warns that the remote of the clone differs from the address in the lock,
