@@ -2174,6 +2174,66 @@ suite "Mesh":
     check count_picked == MESHES_SCENE.ribbons.count
 
 
+  test "however many planes are picked, their lattices and the axes fit one frame":
+    # Fault: 102 planes picked, seen from 150 units, laid more lines than frame holds, and ended
+    #   program (repository issue 2042). `select all` over search picks as many.
+    # Reference lays each lattice alone, and sums last `LATTICES_MAX` of them.
+    # Reduced-capacity build holds too few planes to overflow, and skips whole.
+    if OBJECTS_MAX <= LATTICES_MAX:
+      skip()
+    else:
+      var
+        scene = initScene()
+        picked: Selection
+        planes: seq[Multivector]
+      for i in 0..<3 * LATTICES_MAX:
+        let angle = 0.7 * float(i)
+        planes.add(
+          Position(x: 6.0 * cos(angle), y: 6.0 * sin(angle), z: 0.01 * float(i)).toMultivector ∧
+            Position(x: 6.0 * cos(angle + 0.4), y: 1.0, z: 2.0).toMultivector ∧
+            Position(x: 1.0, y: 6.0 * sin(angle + 0.9), z: -1.0).toMultivector
+        )
+        picked.toggle scene.addObject(planes[^1], "p", Ink.Rose)
+      for distance in [19.0, 120.0, 149.0, 151.0, 300.0, 315.0, 1.0e5]:
+        checkpoint &"distance {distance}"
+        let
+          side = distance / sqrt(3.0)
+          scale_at = scaleFurnitureAt(
+            Position(x: side, y: side, z: side), FACTOR_CLIP_FAR * distance
+          )
+        MESHES_SCENE.clearMeshes
+        MESHES_SCENE.addLatticesPicked(SCRATCH, scale_at, scene, picked)
+        let count_lines = MESHES_SCENE.ribbons.count
+        MESHES_SCENE.addAxes(SCRATCH, scale_at.extentFurniture, scale_at)
+        check MESHES_SCENE.ribbons.count <= RIBBONS_MAX
+        var count_alone = 0
+        for plane in planes[^LATTICES_MAX..^1]:
+          MESHES_SCENE.clearMeshes
+          MESHES_SCENE.addLattice(SCRATCH, scale_at.extentFurniture, scale_at, plane)
+          count_alone += MESHES_SCENE.ribbons.count
+        check count_lines == count_alone
+        check count_lines > 0
+
+
+  test "a plane is ruled alike however far along it the eye stands":
+    # Fault: page numbers lines in 32 bits, so eye 3e10 units along picked plane stopped it.
+    # View origin moves whole number of cells and eye stays by it, so same lines are in reach.
+    #   Two of them lie on world's axes at first, and are left to those.
+    let scale_near = scaleFurnitureAt(Position(x: 3, y: 4, z: 6), FACTOR_CLIP_FAR * 19.0)
+    check sizeCellGridFor(radiusFogGoneFor(scale_near.extentFurniture)) == SIZE_CELL_GRID
+    MESHES_SCENE.clearMeshes
+    MESHES_SCENE.addLattice(SCRATCH, scale_near.extentFurniture, scale_near, groundPlane())
+    let count_near = MESHES_SCENE.ribbons.count
+    check count_near > 0
+    for cells in [1.0e3, 1.0e6, 1.0e9, 1.0e12]:
+      checkpoint &"cells {cells}"
+      var scale_far = scale_near
+      scale_far.scale.origin = Position(x: cells * SIZE_CELL_GRID, y: -cells * SIZE_CELL_GRID)
+      MESHES_SCENE.clearMeshes
+      MESHES_SCENE.addLattice(SCRATCH, scale_far.extentFurniture, scale_far, groundPlane())
+      check MESHES_SCENE.ribbons.count == count_near + 2
+
+
   test "the axes fog too: the one the camera stands by is drawn, the far ones are not":
     # Fog applies to axes as well.
     #   So all furniture ends at one horizon rather than grid stopping while axes run on.
