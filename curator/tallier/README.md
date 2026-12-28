@@ -400,8 +400,8 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   waits for its first frame needs a `passTime` before the first probe.
 - **The first probe waits until the page has loaded each file that it asks for by itself.** What the
   page does after a timer or a frame waits for your `passTime`.
-- **An error stops Guard.** It can be an error that no code of the page catches, a script or a style
-  that does not come, or a page that leaves for another one.
+- **An error stops Guard.** It can be one that no code of the page catches, or a script or a style
+  that does not come. A page that leaves for another one is an error too.
 - **A script that never ends stops Guard too**, once the browser has told nothing for 120 seconds.
   `seconds` of `Host` changes that.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the

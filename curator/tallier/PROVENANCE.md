@@ -782,8 +782,8 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
   those counts once for each start of the loop, and a loop with no body shows no turn.
 - **`words.nim` reads strings, templates, patterns and comments as a compiler does.** A script that
   was made small stands on one line. There, a pattern with a quote, or a template with `//`, would
-  hide the rest. The first version of this module took a slash as a sign, and hid 40 to 90% of the
-  words of five such scripts (review, 2026-12-27).
+  hide the rest. Rejected: a slash that is always a sign. It hid 40 to 90% of the words of five such
+  scripts (review, 2026-12-27).
 - Verified by hand against the parser `acorn`, 2026-12-27: 7,100 of 7,102 scripts from packages of
   Node give the same places, over 16.7 million words. The other two are one file that is not UTF-8,
   which stands there twice.
@@ -823,9 +823,16 @@ later, and nobody would see it.
 - Cost: nobody names the compiler of a script that the page ships. Koch pins it for each project.
 - Cost: a number from `crypto` differs in each browser, so work that hangs on it moves its counts.
 
-**An error stops Guard, since a page that fails does less work, and less work is no finding.** These
-are an error that nobody catches, one in a promise, a script or a style that does not come, a page
-that leaves, a page that is gone, and a silence of 120 seconds.
+**An error stops Guard, since a page that fails does less work, and less work is no finding.** Five
+things count as one:
+
+- an error that nobody catches, in a promise too;
+- a script or a style that does not come;
+- a page that leaves for another one;
+- a page that is gone, as where its memory ran out;
+- a silence of 120 seconds.
+
+Two things that look like one are none:
 
 - An image or data that does not come stops nothing, since a page can ask for one that is not there.
 - A timer that asks for itself with no wait gets four milliseconds from the sixth on, as each
@@ -873,10 +880,11 @@ The suite in `tests/browser/` needs Chromium, so the drive runs it, and not `koc
 **Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.
 The code that fourteen of them touched was needless, and is gone. On 2026-12-27, 54 more stood in
-both halves of Guard: 52 turn a test red, and two change no figure. A review then found more
-than ten that no test caught, so each of those now has a test, or its code is gone. On 2026-12-28,
-64 stood in the half for pages, and 63 turn a test red. The last one takes the repeat from the
-removal of a folder.
+both halves of Guard: 52 turn a test red, and two change no figure.
+
+A review then found more than ten that no test caught. Each of those now has a test, or its code is
+gone. On 2026-12-28, 64 stood in the half for pages, and 63 turn a test red. The last one takes the
+repeat from the removal of a folder.
 
 ## Toolchain
 
