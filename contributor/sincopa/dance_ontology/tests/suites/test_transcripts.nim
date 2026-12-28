@@ -176,3 +176,37 @@ suite "Internal: Transcripts":
   test "recording of nothing gives session of nothing":
     check Recording().toSession.bytes.readSession.session.len == 0
     check Recording(bands: @[Band()]).toSession.bytes.readSession.session.len == 0
+
+
+  test "session holds what phone felt, each reading once and at its moment":
+    # Turn stands at each moment, and pull at every third one of those and half way past it.
+    var recording = Recording(facts: @[Fact(at: uint64(NOW), name: "phone")])
+    func value(at: uint64, k: int): float32 = float32(int64(at - uint64(NOW)) mod 977 + k)
+    for batch in 0..<30:
+      var turn, pull: Motions
+      for i in 0..<20:
+        let at = uint64(NOW) + uint64(1_000 + (20 * batch + i) * 5_005)
+        if i == 0: turn = Motions(gauge: Gauge.Turn, at: at)
+        else: turn.steps.add 5_005
+        for k in 0..2: turn.values.add value(at, k)
+        if i mod 3 == 0:
+          for (late, step) in [(0'u64, 12_513'u32), (2_502'u64, 2_502'u32)]:
+            if pull.values.len == 0: pull = Motions(gauge: Gauge.Pull, at: at)
+            else: pull.steps.add step
+            for k in 0..2: pull.values.add value(at + late, k)
+      let pressure = Motions(gauge: Gauge.Pressure, at: turn.at, values: @[1'f32])
+      recording.motions.add [pull, turn, pressure]
+    let
+      opened = recording.toSession.bytes.readSession
+      motion = toStream[Instrument, 3](opened.session, 0).get
+    check opened.fault == Fault.None and opened.session[0].name == "motion of phone"
+    var counts: array[Instrument, int]
+    for i in 0..<motion.len:
+      let
+        sample = motion[i]
+        at = uint64(NOW) + uint64(int64(motion.clock.toSession(sample.at)) div 1_000)
+      for instrument in Instrument:
+        if sample.row[instrument].isNone: continue
+        inc counts[instrument]
+        check sample.row[instrument].get.value == [value(at, 0), value(at, 1), value(at, 2)]
+    check counts == [Instrument.Pull: 30 * 14, Instrument.Turn: 30 * 20]
