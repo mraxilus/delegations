@@ -750,7 +750,8 @@ func placements(source: string): seq[Placement] =
   func isStacked(i: int): bool =
     ## Decide whether routine on line `i` is one-line delegation in run of such under group comment.
     ##   Group comment stands at its indent, `#` and never doc (VI.1).
-    if not isDelegation(i): return false
+    ##   Blank line above ends stack, so most routines are read no further.
+    if i == 0 or lines[i-1].strip.len == 0 or not isDelegation(i): return false
     let indent = lines[i].indentWidth
     var k = i - 1
     while k >= 0 and lines[k].indentWidth == indent and isDelegation(k): dec k
