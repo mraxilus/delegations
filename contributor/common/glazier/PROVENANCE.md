@@ -22,7 +22,7 @@ Each figure below comes from one container, with 4 cores, on 2026-12-28. The bui
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and only the writers of pictures and films are here.
+Nobody can then tell the two apart. Intended, and only the parts that write files are here.
 A browser gives a page its letters, its controls, its files and its words for a screen reader. A
 window has none of these, so its program has to bring them.
 
@@ -46,8 +46,107 @@ imports `glazier/pictures`, and links zlib and nothing else.
 - Cost: a user has to know which module it needs. The table in the header of `src/glazier.nim` says
   it.
 
-**`chunks.nim` is for its two siblings alone.** It binds zlib, writes one chunk of a file and packs
-rows. The umbrella leaves it out, so its names can change with any version.
+**`chunks.nim` is for `pictures.nim` and `films.nim` alone.** It binds zlib, writes one chunk of a
+file and packs rows. The umbrella leaves it out, so its names can change with any version.
+
+## Saves
+
+**`initSave`, `add` and `finish` save a file whole, or leave what stood at its path.** The ruling
+#2053D1 gives the design, and repository issue 1986 the answers of its users. The bytes go into a
+second file beside the path, which is flushed and then renamed over the old one. The writers of
+pictures and films save through it, so a film under way leaves the old file alone.
+
+**A rename keeps a whole file at the path at each moment, and no other way does.** Three ways were
+built, and each was killed before each of its system calls. The table counts those calls by what
+then stood on the disk.
+
+| Way | A whole file at the path | A mixed one, and the new one whole beside it | Both lost |
+| --- | ---: | ---: | ---: |
+| Write over the old file, whose bytes the program holds | 21 | 0 | 3 |
+| Rename a second file over it | 20 | 0 | 0 |
+| Copy a second file over it | 28 | 25 | 0 |
+
+- Rejected: the first way, which `saving.nim` of `pga_visualiser` takes. A film would also hold the
+  old file in memory, and be open to a crash for as long as it runs.
+- Cost: room for both files. A disk that has room for one alone refuses the save, and names itself
+  full.
+- Cost: a second file stays where the program is killed. Its name says no more than
+  `glazier_1.part`, because the name of a file can fill all 255 bytes.
+
+**The second file is copied over the old one where a rename would lose something.** That is a second
+name, another owner, or an attribute, as a list of more people who may read. It is so too where the
+folder takes no second file, which then stands among the temporary files.
+
+- The bytes past the end of the old file go first. A full disk refuses those alone, so the old file
+  is then cut back to what it was.
+- A disk that copies on write can refuse the others too. The new file then stays beside the old one,
+  whole, and the caller reads an error.
+- A system other than Linux, macOS and Windows takes this way each time, since what a rename loses
+  there is unknown here.
+
+**The path is settled at the start.** It is taken from the folder that the program runs in then, and
+followed through each link. So a program that changes its folder during a film saves where it meant
+to, and a link stays a link.
+
+- Its parts are joined as text. The library takes `..` away with the name before it, and that is
+  wrong where the name is a link.
+- A file that nobody may write is refused at once, since a rename passes over that right.
+- The second file gets the rights of the old one before its first byte. Otherwise others could read
+  a private file while it is written.
+- A device or a pipe takes the bytes as they come. A second file would take its place.
+- Windows does not tell here what a link names. So a save goes through a link there by a copy, and
+  refuses a link to nothing.
+
+**A save waits for the disk itself, with `fsync`.** So the new file is on the disk before the old
+one goes. Then the folder is flushed as well.
+
+- A save of 3 MB takes 2.4 to 3.0 ms by a rename and 4.9 to 5.9 ms by a copy, where a write alone
+  takes 0.7 ms. One of 3 KB takes 0.3 to 0.4 ms, and one of 20 MB takes 16 ms and 35 to 38 ms. Each
+  is the median of 25 runs, taken twice, on the disk of the container.
+- A film of 120 frames takes as long as before, within the spread. A picture of 1440 by 900 takes 0.4
+  to 0.9 ms more, of about 17.
+- Its cost on a slow disk is unmeasured.
+- A file system without `fsync` or without attributes is taken as it is, as FAT has no attributes.
+- **Unverified:** a true loss of power. On macOS, `fsync` leaves bytes in the drive itself, recalled
+  from its manual. No test cuts the power.
+
+**Each answer of the C library is read, since a full disk shows itself in some of them alone.**
+`close` of the standard library drops its answer. A flat picture of 700 by 700 pixels was lost whole
+so, in each of 40 colours. Its file fits the 4,096 bytes that the C library holds back.
+
+- **`fclose` alone is not enough.** The C library of Wine 9.0 writes the last bytes there and
+  answers 0 on a full disk. So a save flushes first. It flushes before it goes back to the start of
+  a film too. Wine and Linux both name a refusal there, so that is a guard.
+- **The error of a refusal can be stale on Windows.** Under Wine 9.0, no error is set where a disk
+  takes part of the bytes, or where the C library holds no more files open. The last error then
+  stays that of an earlier call, as "file already exists", or it is empty. So a save clears it
+  before each call. It names a refusal without one as a full disk, 112, or as too many open files,
+  4.
+- Rejected for that: `errno` of the C library. Under Wine it was as stale as the last error. Cost of
+  the meaning that a save gives: another cause without an error would take the same name.
+- The first error is the one that a caller reads, since it is the cause of those after it.
+
+**On a page, all three fail the build, and name a `Blob`.** The browser hands that to a person as a
+download, and answers for it.
+
+*Checked.* **Verified by `test_each_call.nim`, which refuses each call to the system in turn, and
+kills the program before each.** It does so for bytes, a picture and a film, over each kind of old
+file, on Linux. After a refusal, the old file stands and no second one does, or the new one stands
+whole. After a death, the old file or the new one stands whole at the path, and a free path can
+still be free. Where a copy was under way, the new one stands whole beside it.
+
+`suites/test_saves.nim` holds the places, the rights and the bytes, with random files over random
+old ones. `test_careless_library.nim` holds saves to a C library that drops a refusal or names none,
+and to a file system without `fsync` and attributes.
+
+Verified by 70 faults planted one at a time on 2026-12-28, each of which fails a test.
+
+Verified by hand on 2026-12-28, on a disk of 64 KiB with 0 to 40 KB free, on Linux and under Wine
+9.0. Each of 540 saves was whole, or it was refused with the old file whole and the full disk named.
+
+- **Under Wine**, links and read-only files are not held. Wine 9.0 makes no link, though it says so.
+  It also lets root write a read-only file.
+- **Unverified:** a true Windows machine, macOS, and a folder on a network.
 
 ## Pictures
 
@@ -93,30 +192,8 @@ and takes 1.6 to 10.5 times as long.
 
 **A caller has to look at the outcome, since the compiler refuses a call that drops it.** The
 writer gives the error of the system where the file is not whole, as an `Option[OSErrorCode]`. It
-asks for the last bytes with `fflush` before it closes the file, and reads both answers. Rejected:
-`close` of the standard library, which drops them.
-
-- **`fclose` alone is not enough.** The C library of Wine 9.0 writes the last bytes there and
-  answers 0 on a full disk. A flat picture of 700 by 700 pixels was lost so in silence. The writer
-  flushes before it goes back to the start of a film too. Wine and Linux both name a refusal there,
-  so that is a guard. A true Windows machine is unmeasured.
-- **The error of a refusal can be stale on Windows.** Under Wine 9.0, no error is set where a disk
-  takes part of the bytes, or where the C library holds no more files open. The last error then
-  stays that of an earlier call, as "file already exists", or it is empty. So the writers clear it
-  before each call. They name a refusal without one as a full disk, 112, or as too many open files,
-  4.
-- Rejected for that: `errno` of the C library. Under Wine it was as stale as the last error. Cost of
-  the meaning that the writers give: another cause without an error would take the same name.
-- The first error is the one that a caller reads, since it is the cause of those after it.
-- With that `close`, a full disk loses the end of a file in silence. A flat picture of 700 by 700
-  pixels is lost whole so, in each of 40 colours. Its file fits the 4,096 bytes of the C library.
-- Rejected: an exception, which a caller can forget until a person meets it.
-- A cut file stays at its path. Rejected: to delete it, because a path can name a device.
-- The file that stood at the path is gone once the write begins. Rejected: a second file that takes
-  its place at the end. It needs a free name beside the first, and it replaces a link or a device.
-- The memory of zlib is taken before the file is opened. So where it is missing, the old file stays,
-  and the caller reads that error too.
-- **Unverified:** a write that the system refuses after the close, as after a loss of power.
+saves through `saves.nim`, so the path then keeps what stood there. Rejected: an exception, which a
+caller can forget until a person meets it.
 
 **On a page, `writePng` fails the build, and names `canvas.toBlob`.** The browser has an encoder of
 its own there. Both files hold the same pixels. The file of Chromium also holds an alpha of 255 for
@@ -127,19 +204,17 @@ of the specification. It shares only zlib with the writer, and works out the che
 Each random picture is written four ways, from both forms of a pixel and both orders of the rows,
 and all four files are equal.
 
-**The refusals are held too.** The suite cuts a file at each of its first and last bytes, and at
+**The refusals are held too.** The suite refuses a file at each of its first and last bytes, and at
 random ones between. It does so with the limit of Linux on the size of a file. A second test lifts
 that limit at the first refusal, so the file has a hole and the later bytes arrive.
 
-**Three programs hold what the suite cannot reach.** `test_careless_library.nim` holds both writers
-to a C library that drops its last write, or that refuses and names no error. `test_zlib_memory.nim`
-answers for zlib that it finds no memory. `test_picture_page_refusal.nim` holds the words that a
-page reads.
+**Two programs hold what the suite cannot reach.** `test_zlib_memory.nim` answers for zlib that it
+finds no memory. `test_picture_page_refusal.nim` holds the words that a page reads. The refusals of
+the system are held where Saves says.
 
-Verified by 45 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
-each answer of the system, the order of rows and lights, and each chunk. They also cover what the
-writer gives back, the words of each stop, and both refusals of the compiler. Four of them show only
-in a program for Windows, and one only in a program of 32 bits.
+Verified by 29 faults planted one at a time on 2026-12-28, each of which fails a test. They cover the
+order of rows and lights, and each chunk. They also cover what the writer gives back, the words of
+each stop, and both refusals of the compiler. One of them shows only in a program of 32 bits.
 
 Verified by hand in Chromium 159.0.8154.112 on 2026-12-28: it reads each of the three posters, of
 4,194,304 pixels, with no light apart from the source.
@@ -192,9 +267,9 @@ colours at most, and a half-size frame here has 451 to 1,732.
   again.
 
 **The count of frames stands at the start of the file, so `finish` goes back there.** The caller
-need not know the count first. Until then the file says 1 frame. A film that nobody finished has no
-end chunk, and its count is wrong where it holds more than one frame. Cost: a pipe refuses that
-step, and `finish` then gives its error.
+need not know the count first. Until then the second file of the save says 1 frame, and nobody
+sees it unless the program is killed. Cost: a pipe refuses that step, and `finish` then gives its
+error.
 
 **A frame stands for 11 ms at least, though the authority allows 0.** Chromium shows a frame of 10
 ms or less for 100 ms, so such a film would play far too slowly. Measured by screenshots of films of
@@ -206,7 +281,8 @@ a frame after its end. It sees the last two because a film moves and is never co
 
 - It sees a frame after the end only in the routine that owns the film. A global, a `var` parameter
   and a closure need `film.move.finish`, and a frame after that stops the program.
-- A film that nobody finishes gives its memory and its file back. No compiler sees that mistake.
+- A film that nobody finishes gives its memory back, and its path keeps what stood there. No
+  compiler sees that mistake.
 - Other mistakes stop the program: a frame of another size, a time out of range, and a film with no
   frame. Rejected for now: an outcome for each, since the one caller has a window of a fixed size
   and a fixed time. A film of a live window would ask for more (Open questions).
@@ -219,7 +295,7 @@ of the specification. It reads 200 random films, each written four ways, and all
 equal. The refusals are held as those of a picture are. `test_film_late_refusal.nim` and
 `test_film_copy_refusal.nim` hold what the compiler says.
 
-Verified by 51 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
+Verified by 48 faults planted one at a time on 2026-12-28, each of which fails a test. They cover
 which rows a frame brings, its time, its number and its place in the file. They also cover what a
 film gives back, and each refusal. Some show only in a film as large as a window, or in one of more
 than 256 frames, and the suite plays both.
@@ -237,17 +313,10 @@ that no part here exists to understand, and it stands wherever OpenGL does (Arti
 
 ## Open questions
 
-- **Should a save that fails leave the file that stood at the path?** `pga_visualiser` asks for it,
-  on repository issue 1986, for a scene, a picture and a film. Each way keeps the old file on a
-  full disk. That choice waits for the code of its repair, which takes the first way.
-  - Write over the old bytes, and put them back where the write fails. A link stays, and so do the
-    rights and the owner of the file. A crash in the middle can lose both files.
-  - Write a second file, which takes the place of the first at its end. The old one then outlives a
-    crash. It needs room for both, replaces a link, and drops rights and owner. It also replaces a
-    file that nobody may write.
-  - Write a second file whole, write over the first, then delete the second. Nobody has tried it.
-    It would keep what both others keep. It costs each byte written twice, and a rule for the copy
-    that a crash leaves.
+- **Should somebody remove what a killed program leaves?** A second file then stays as
+  `glazier_1.part`, whole or cut, and nothing here deletes it. It can be the only whole copy, so to
+  delete it unasked is wrong. A window could offer it at its next start. The first person who finds
+  one would decide this.
 - **Should a film follow a live window?** Its size can change, and a frame can stand for less than
   11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
   each would not. The first program that records its window while a person works in it decides
