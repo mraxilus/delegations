@@ -838,8 +838,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   TAG_NAME_RULE = "<command-name>/rule</command-name>"  ## Spell tag of name of `/rule`.
   TAG_ARGUMENTS_OPEN = "<command-args>"  ## Open words typed after command, in tags.
   TAG_ARGUMENTS_CLOSE = "</command-args>"  ## Close words typed after command, in tags.
-  HELP_AGENT* = "start short background timer, end this turn with block as its last message, " &
-    "then call again when timer wakes next turn"
+  HELP_AGENT* = "start short background timer, end turn that starts no subagent with block as " &
+    "its last message, then call again when timer wakes next turn"
     ## Tell delegate whose call `agent` refuses how block comes to serve that call (#1501).
     ##   Timer starts next turn, since turn that ends with block wakes on nothing else.
   LINE_BLOCKS* = "Hold prediction, critic and reflection (GUIDE.md, Prediction, critic and " &
