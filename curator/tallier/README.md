@@ -413,6 +413,9 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 - **Give a program that waits to `followProgram`**, as below. Guard refuses `awaitPage` in any other
   program, and a marked routine that is `async`. A program that waits for a timer waits in vain,
   since `passTime` alone moves the clock.
+- **Give `script` of `Host`, or `--script:<path>`, what must stand before the page opens.** That
+  is a storage that is full, or an object of your own in place of `Worker`. This script counts no
+  call and no word, and the baseline names its file.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
 - **An event of a script types no letter.** So a probe of a key writes the text itself, and sends

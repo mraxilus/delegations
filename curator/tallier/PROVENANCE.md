@@ -925,6 +925,18 @@ things count as one:
 A program that waits for a timer, and that nobody hands to `followProgram`, ends in silence. Nothing
 moves the clock after its end, so Guard cannot tell it from one that is done.
 
+**A script of the importer can run before those of the page**, since a page reads its storage or
+starts its `Worker` as it opens. `script` of `Host` names its file. It runs in each page inside the
+page too, as the clock does.
+
+- **Its calls and its words count nowhere**, since it stands for what a machine gives the page. The
+  engine tells it apart by its text. Rejected: to count it. An object in place of `Worker` would
+  then make each press dearer than the page is.
+- The baseline names its file, so counts with another file are compared with nothing. Cost: a change
+  of its text shows nowhere but in the counts that it moves.
+- Verified by driven check: an object that answers as a `Worker` does gives each count that the real
+  one gave.
+
 Two things that look like one are none:
 
 - An image or data that does not come stops nothing, since a page can ask for one that is not there.
