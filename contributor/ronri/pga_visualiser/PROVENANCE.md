@@ -547,7 +547,8 @@ Three rules go with it:
 - a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
 
 The states `tab-after-…`, `back-after-…` and `…-entered` hold them, and `travel-removed` and
-`travel-back` hold a removed row. `driveListTabbed` holds a pressed row that scrolled out of view.
+`travel-back` hold a removed row. `driveListTabbed` and `--drive-list` hold a pressed row that
+scrolled out of view.
 
 
 ## Number fields
@@ -6228,8 +6229,11 @@ bar and by its wheel. Off screen, it edits a row, opens one and closes it. After
 compares the list with a frame that lays out every row. The pixels and the length are equal, and 15
 of 5,040 rows at most are laid out.
 
-Then it presses 17 keys twice, once with rows left out and once with none. The keyboard reaches the
+Then it presses 18 keys twice, once with rows left out and once with none. The keyboard reaches the
 same rows and the list scrolls as far, from the search to its first rows, and from its foot back.
+So it does from a row that the pointer pressed and the wheel scrolled away. Each turn of the wheel
+has to move the list.
+
 Three faults put in on purpose, 2026-12-25, each fail it. One lays out no row beside the one in
 focus, and one neither end of the list. One keeps no height for a row while it stands open. No check
 drives the scroll that moves with a taller row above the view.
