@@ -226,11 +226,11 @@ export async function driveMenuStands(page: Page): Promise<void> {
 
   // Remove object that is not picked, with menu down, then with menu up.
   await page.evaluate(() => hideSelectionMenu());
-  await page.click(`${rowOf(other)} .object-remove`);
+  await page.click(`${rowOf(other)} .object-delete`);
   const down = await readMenu(page);
   await undo();
   await page.evaluate(() => refreshSelectionMenu(null));
-  await page.click(`${rowOf(other)} .object-remove`);
+  await page.click(`${rowOf(other)} .object-delete`);
   const up = await readMenu(page);
   await undo();
   report(

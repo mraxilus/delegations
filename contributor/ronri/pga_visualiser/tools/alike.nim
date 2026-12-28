@@ -469,7 +469,7 @@ state | help-operations
 click | DRAG | 0
 over | KEYS | 0
 state | tab-over
-over | × | 0
+over | ✕ | 0
 rest | 60
 state | cross-over
 click | ? | 0

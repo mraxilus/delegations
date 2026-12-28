@@ -798,7 +798,7 @@ proc layoutRowButtons(
   let
     key_first = if row.is_open: NameRowCommit else: NameRowEdit
     key_hide = visibilityLabel(row.is_visible, NameRowHide, NameRowShow)
-    key_last = if row.is_open: NameRowDiscard else: NameRowRemove
+    key_last = if row.is_open: NameRowDiscard else: NameRowDelete
     x_last = x_end - Control.ActRow.widthAct(words(key_last))
     x_hide = x_last - GAP_ROW - Control.ActRow.widthAct(words(key_hide))
     x_first =
@@ -831,7 +831,7 @@ proc layoutRowButtons(
   if act(key_hide, TipRowVisible, x_hide, key_hide):
     scene.setVisible(row.handle.get, not row.is_visible)
     history.recordEdit(scene, camera)
-  result.is_removal_wanted = act(key_last, TipRowRemove, x_last, key_last)
+  result.is_removal_wanted = act(key_last, TipRowDelete, x_last, key_last)
 
 
 proc layoutRow(
@@ -1165,7 +1165,7 @@ proc removeRow*(
   # Read label out before removal takes it, so sentence can still name what went.
   let label = scene.labelAt(handle).toText
   scene.removeObject(handle)
-  panel.say(removedMessage(LANGUAGE_WINDOW, label), now)
+  panel.say(deletedMessage(LANGUAGE_WINDOW, label), now)
   # Shut menu's picker where one of its operands goes; menu itself stands as it stood.
   if handle in panel.selection: panel.is_menu_selection_picking = false
   panel.selection.pruneDead(scene)

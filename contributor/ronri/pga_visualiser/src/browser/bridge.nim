@@ -1075,9 +1075,9 @@ proc nimSavedMessage(label: cstring): cstring {.exportc.} =
   toShown(savedMessage(LANGUAGE_PAGE, $label))
 
 
-proc nimRemovedMessage(label: cstring): cstring {.exportc.} =
+proc nimDeletedMessageLabel(label: cstring): cstring {.exportc.} =
   ## Report one object leaving scene.
-  toShown(removedMessage(LANGUAGE_PAGE, $label))
+  toShown(deletedMessage(LANGUAGE_PAGE, $label))
 
 
 proc nimOrreryMessage(count, capacity: cint): cstring {.exportc.} =

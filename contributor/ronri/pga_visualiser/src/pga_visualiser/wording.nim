@@ -102,7 +102,7 @@ type Wording* = enum
   ##     `NameRowHide` and `NamePickHide` both read "hide" today and are not one key.
   ##   Adding value here without row below does not compile, which is whole point of enum key.
   TipRowSelect, TipRowCommit, TipRowEdit, TipRowDiscardNew, TipRowDiscardEdit,
-  TipRowVisible, TipRowRemove, TipRowRadius,
+  TipRowVisible, TipRowDelete, TipRowRadius,
   TipListSearch, TipListSelect,
   TipApplyArity, TipApplyOperation, TipApplyFirst, TipApplySecond,
   TipViewMotor, TipViewAzimuth, TipViewElevation, TipViewDistance, TipViewSpeed, TipViewLens,
@@ -117,7 +117,7 @@ type Wording* = enum
   TipChipAdd, TipChipUndo, TipChipRedo, TipChipAxes, TipChipGrid
 
   NameHeadObjects, NameHeadApply, NameHeadView, NameHeadDiagnostics,
-  NameRowCommit, NameRowEdit, NameRowDiscard, NameRowHide, NameRowShow, NameRowRemove,
+  NameRowCommit, NameRowEdit, NameRowDiscard, NameRowHide, NameRowShow, NameRowDelete,
   NameRowLabel, NameRowInk, NameRowSize, NameRowCoefficients,
   NameListSearch, NameListClear, NameListSelect,
   NameApplyArity, NameApplyUnary, NameApplyBinary, NameApplyOperation, NameApplyFirst,
@@ -178,7 +178,7 @@ type Wording* = enum
   HelpClickObject, HelpSameAndMenu, HelpSelectJustOne, HelpHoldShiftClick, HelpAddOrDrop,
   HelpClickSelected, HelpMenuBack, HelpClickEmpty, HelpClearOrSky, HelpPressHold,
   HelpSelectFills, HelpTapAnother, HelpAddToSelection,
-  HelpRunOperation, HelpChangeObject, HelpKeepStopDrawing, HelpRemoveSelection,
+  HelpRunOperation, HelpChangeObject, HelpKeepStopDrawing, HelpDeleteSelection,
   HelpClearClose,
   HelpCreatePoint, HelpRunCatalogue, HelpEveryObject, HelpWriteRead, HelpFurniture,
   HelpDragEmpty, HelpOrbit, HelpSlideSideways, HelpWheel, HelpMoveToward,
@@ -220,8 +220,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   ],
   TipRowDiscardNew: [Language.English: "Discard this new object."],
   TipRowDiscardEdit: [Language.English: "Discard these changes."],
-  TipRowVisible: [Language.English: "Show or hide this object without removing it."],
-  TipRowRemove: [
+  TipRowVisible: [Language.English: "Show or hide this object without deleting it."],
+  TipRowDelete: [
     Language.English: "Delete this object; its handle is reused by the next one you add.",
   ],
   # Page read better than window here, so page's sentence is one both now say.
@@ -372,7 +372,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
     Language.English: "Rename, recolour or reshape it; nothing changes until you save.",
   ],
   TipPickVisible: [
-    Language.English: "Show or hide the whole selection, without removing any of it.",
+    Language.English: "Show or hide the whole selection, without deleting any of it.",
   ],
   TipPickDelete: [
     Language.English: "Delete the whole selection; each handle is reused by the next add.",
@@ -410,7 +410,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameRowDiscard: [Language.English: "✕"],
   NameRowHide: [Language.English: "hide"],
   NameRowShow: [Language.English: "show"],
-  NameRowRemove: [Language.English: "remove"],
+  NameRowDelete: [Language.English: "delete"],
   NameRowLabel: [Language.English: "label"],
   NameRowInk: [Language.English: "colour"],
   NameRowSize: [Language.English: "size"],
@@ -419,7 +419,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Objects list around its rows.
   # Stands in empty field, which cannot wrap it, so it is one word; tooltip says by what.
   NameListSearch: [Language.English: "search"],
-  NameListClear: [Language.English: "×"],
+  NameListClear: [Language.English: "✕"],
   NameListSelect: [Language.English: "select all"],
 
   # Apply section.
@@ -560,7 +560,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameTitle: [Language.English: "PGA Visualiser"],
 
   # Names screen reader says, where control wears mark, or word too short to stand alone.
-  NameHelpClose: [Language.English: "×"],
+  NameHelpClose: [Language.English: "✕"],
   SayScene: [Language.English: "3D view of the scene"],
   SayChipAdd: [Language.English: "add object"],
   SayChipMenu: [Language.English: "menu"],
@@ -576,7 +576,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   SayPickOperation: [Language.English: "operation"],
   # `back` of menu over selection, which leaves operation unapplied.
   SayPickBack: [Language.English: "cancel operation"],
-  SayPickClose: [Language.English: "cancel"],
+  SayPickClose: [Language.English: "clear selection"],
   SayDiagnosticsCurve: [Language.English: "share of frames that took less than each time"],
   SayDiagnosticsTimes: [Language.English: "time that each recent frame took"],
   SayDiagnosticsLog: [Language.English: "log probability axis"],
@@ -741,7 +741,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   HelpRunOperation: [Language.English: "run any operation on what you selected"],
   HelpChangeObject: [Language.English: "change the selected object's name, colour or coordinates"],
   HelpKeepStopDrawing: [Language.English: "keep the selection but stop drawing it"],
-  HelpRemoveSelection: [Language.English: "remove the selection from the scene"],
+  HelpDeleteSelection: [Language.English: "delete the selection from the scene"],
   HelpClearClose: [Language.English: "clear the selection and close this menu"],
   HelpCreatePoint: [Language.English: "create a point by typing its coordinates"],
   HelpRunCatalogue: [Language.English: "run any operation in the catalogue on what you selected"],
@@ -1107,10 +1107,10 @@ func savedMessage*(language: Language, label: string): string =
   of Language.English: "Saved `" & label & "`."
 
 
-func removedMessage*(language: Language, label: string): string =
+func deletedMessage*(language: Language, label: string): string =
   ## Report one object leaving scene.
   case language
-  of Language.English: "Removed `" & label & "`."
+  of Language.English: "Deleted `" & label & "`."
 
 
 func derivedMessage*(language: Language; label, kind: string): string =

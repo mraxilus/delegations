@@ -672,7 +672,7 @@ function buildObjectRow(handle: number | null) {
   }
 
   if (!is_open) {
-    // Hide/show and remove act on object as scene holds it, which is exactly what.
+    // Hide/show and delete act on object as scene holds it, which is exactly what.
     //   open session is staging replacement for -- offering them mid-edit invites
     //   acting on one version while looking at another. Composing row has no object at
     //   all yet, so both are left out rather than shown disabled either way.
@@ -696,24 +696,24 @@ function buildObjectRow(handle: number | null) {
     });
     top.appendChild(visibility);
 
-    const remove = document.createElement('button');
-    remove.className = 'button object-remove';
-    remove.type = 'button';
-    remove.textContent = nimWording(Wording.NameRowRemove);
-    remove.title = nimWording(Wording.TipRowRemove);
-    remove.addEventListener('click', () => {
+    const act_delete = document.createElement('button');
+    act_delete.className = 'button object-delete';
+    act_delete.type = 'button';
+    act_delete.textContent = nimWording(Wording.NameRowDelete);
+    act_delete.title = nimWording(Wording.TipRowDelete);
+    act_delete.addEventListener('click', () => {
       nimRemoveObject(handle); // Drops handle from selection itself, so stale pick
         // cannot linger and read as "selected" once future add reuses freed handle.
       if (isEditing(handle)) endEditSession(); // Its session has nothing left to commit to.
       // Shut menu's picker where one of its operands went, as window does.
       if (handles_selection.includes(handle)) closeSelectionMenuOperation();
-      toast(nimRemovedMessage(label.textContent ?? ''));
+      toast(nimDeletedMessageLabel(label.textContent ?? ''));
       refreshSelectionSnapshot();
       relabelSelectionMenu();
       refreshObjectsUI();
     });
-    top.appendChild(remove);
-    remove.ariaLabel = nimActSaid(Wording.NameRowRemove, labelOf());
+    top.appendChild(act_delete);
+    act_delete.ariaLabel = nimActSaid(Wording.NameRowDelete, labelOf());
   }
   const nameRow = (): void => namers.forEach((name) => name());
   nameRow();
