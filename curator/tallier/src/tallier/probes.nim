@@ -11,6 +11,7 @@
 ##       Its work moves into routine inside it, which opens after first stop, so it counts whole.
 ##         Cost: mark itself adds few words to each call, alike in each.
 ##     In each other build of script, routine stands there as it was, and engine alone decides.
+##   Program that waits for its page has routines here to count, to wait and to send input.
 
 {.experimental: "strictFuncs".}
 
@@ -73,44 +74,62 @@ when defined(js) and IS_PAGE_GUARDED:
   proc sendMouse(name: cstring; x, y: float): Future[void] {.importjs: "tallierMouse(#, #, #)".}
     ## Pass guard event of mouse, under name that browser gives it.
 
+  proc sendTouch(name: cstring, points: seq[JsObject]): Future[void] {.
+    importjs: "tallierTouch(#, #)"
+  .}
+    ## Pass guard event of fingers, under name that browser gives it.
+
   proc sendInput(name: cstring, given: JsObject): Future[void] {.importjs: "tallierSend(#, #)".}
-    ## Pass guard any other event, under name of its command.
+    ## Pass guard event of key, under name of its command.
 
   proc sendMouse*(stroke: Stroke; x, y: float): Future[void] =
     ## Press, move or release left button of mouse at that place of window, as person does.
-    ##   Wait ends once page took event, so handlers of page ran.
+    ##   Wait ends one picture after page took event, so what browser derives from it came too.
+    ##     Await each one, since browser joins moves that wait together.
     ##   Button stays down from press to release, and moves between both drag.
-    const names: array[Stroke, cstring] = [
+    ##   Each press is click of its own, so two of them make no double click.
+    const lut_name_by_stroke: array[Stroke, cstring] = [
       Press: cstring"mousePressed", Move: "mouseMoved", Release: "mouseReleased"]
-    sendMouse(names[stroke], x, y)
+    sendMouse(lut_name_by_stroke[stroke], x, y)
 
   proc sendTouch*(stroke: Stroke, places: openArray[tuple[x, y: float]]): Future[void] =
     ## Put fingers down at once at those places of window, move all of them, or lift all.
     ##   Release takes no place, since each finger leaves where it stood.
-    const names: array[Stroke, cstring] = [
+    const lut_name_by_stroke: array[Stroke, cstring] = [
       Press: cstring"touchStart", Move: "touchMove", Release: "touchEnd"]
     var points: seq[JsObject]
     for index, place in places: points.add JsObject{id: index, x: place.x, y: place.y}
-    sendInput("Input.dispatchTouchEvent", JsObject{`type`: names[stroke], touchPoints: points})
+    sendTouch(lut_name_by_stroke[stroke], points)
 
   proc sendKey*(key: string, is_shifted = false): Future[void] {.async.} =
     ## Press key and release it, as person does, under name that `KeyboardEvent.key` gives it.
-    ##   Letter and digit types itself, so letter under shift comes as capital one.
+    ##   Letter and digit types itself, and letter under shift its capital.
+    ##   Digit under shift is refused, since each keyboard types other sign there.
     const
-      numbers = {  # Browser knows key by number that Windows gives it.
+      lut_number_by_key = {  # Browser knows key by number that Windows gives it.
         "Backspace": 8, "Tab": 9, "Enter": 13, "Escape": 27, " ": 32, "PageUp": 33, "PageDown": 34,
         "End": 35, "Home": 36, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40,
         "Delete": 46}.toTable
       shift = 8  # Bit that browser gives this key among those that are held.
-    let is_plain = key.len == 1 and key[0] in Letters + Digits
-    if not is_plain and key notin numbers:
-      raise newException(ValueError, "Key must be letter, digit or one that has name here; got `" &
-        key & "`.")
-    let given = JsObject{
-      key: cstring(key), modifiers: if is_shifted: shift else: 0,
-      windowsVirtualKeyCode: if is_plain: ord(key[0].toUpperAscii) else: numbers[key]}
-    if is_plain or key in [" ", "Enter"]:
-      given["text"] = cstring(if key == "Enter": "\r" else: key)
+    let
+      is_letter = key.len == 1 and key[0] in Letters
+      is_digit = key.len == 1 and key[0] in Digits
+    if not (is_letter or key in lut_number_by_key or (is_digit and not is_shifted)):
+      raise newException(ValueError, "Key must be letter, digit with no shift, or one that has " &
+        "name here; got `" & key & "`.")
+    let
+      typed = if is_shifted and is_letter: key.toUpperAscii else: key
+      code =
+        if is_letter: "Key" & key.toUpperAscii
+        elif is_digit: "Digit" & key
+        elif key == " ": "Space"
+        else: key
+      number = if is_letter or is_digit: ord(key[0].toUpperAscii) else: lut_number_by_key[key]
+      given = JsObject{
+        key: cstring(typed), code: cstring(code), windowsVirtualKeyCode: number,
+        modifiers: if is_shifted: shift else: 0}
+    if is_letter or is_digit or key in [" ", "Enter"]:
+      given["text"] = cstring(if key == "Enter": "\r" else: typed)
     for name in [cstring"keyDown", "keyUp"]:
       given["type"] = name
       await sendInput("Input.dispatchKeyEvent", given)

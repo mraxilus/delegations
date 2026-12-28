@@ -35,6 +35,7 @@
 
 import std/[algorithm, deques, json, monotimes, options, os, osproc, posix, sequtils, strutils,
   tables, times, uri]
+from std/unicode import validateUtf8  # Rest of it would clash with `strutils`.
 
 import ./[inspections, routines, words]
 
@@ -55,11 +56,13 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   NAMES_OPEN* = [NAME_OPEN, NAME_OPEN_PAGE]
     ## List both that open count; reached by `guards_page.nim`, which finds marked routines by them.
   URL_PROBES = "tallier-probes.js"  ## Name script of program, as engine tells it.
+  URLS_FIRST = ["tallier-clock.js", "tallier-script.js"]
+    ## Name script of clock and that of importer, which run before those of page in this order.
   NAME_INPUT = "tallierInput"  ## Name routine by which page hands guard input to send.
   COMMANDS_INPUT = [
     "Input.dispatchKeyEvent", "Input.dispatchMouseEvent", "Input.dispatchTouchEvent"]
     ## List commands that page may ask for, since any other one could reach past page.
-  NAMES_AWAIT = ["tallierAwait(", "tallierMouse(", "tallierSend("]
+  NAMES_AWAIT = ["tallierAwait(", "tallierMouse(", "tallierSend(", "tallierTouch("]
     ## Spell calls by which program waits for page, as its script holds them (`probes.nim`).
   NAME_FOLLOW = "tallierFollow("
     ## Spell call that hands guard promise of program, as script of one that waits holds it.
@@ -101,7 +104,9 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Held.now = () => start + now;
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
   const programs = [], draw = requestAnimationFrame, stamp = console.timeStamp.bind(console);
-  let garbage = null, waits = 0, pressed = 0;
+  const hand = globalThis.""" & NAME_INPUT & """;
+  delete globalThis.""" & NAME_INPUT & """;
+  let garbage = null, waits = 0, pressed = 0, touched = Real.now() / 1000, is_moved = false;
   const sent = new Map();
   const enter = () => {
     if (depth++ === 0) {
@@ -131,14 +136,21 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
         await settle();
       } finally { waits -= 1; }
     },
-    tallierSend(method, params) {
+    async tallierSend(method, params) {
       waits += 1;
-      return new Promise((go) => {
+      await new Promise((go) => {
         sent.set(++number, go);
-        tallierInput(JSON.stringify({ number, method, params }));
+        hand(JSON.stringify({ number, method, params }));
       });
+      waits -= 1;
+      await tallierAwait(() => true);
     },
-    tallierSent(which) { waits -= 1; sent.get(which)(); sent.delete(which); },
+    tallierSent(which) { sent.get(which)(); sent.delete(which); },
+    tallierTouch(type, touchPoints) {
+      touched += type === "touchStart" || (type === "touchEnd" && is_moved) ? 1 : 0.016;
+      is_moved = type === "touchMove";
+      return tallierSend("Input.dispatchTouchEvent", { type, touchPoints, timestamp: touched });
+    },
     tallierMouse(type, x, y) {
       if (type === "mousePressed") pressed = 1;
       const button = pressed === 1 ? "left" : "none", clickCount = pressed;
@@ -204,6 +216,10 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##           in 7 s, and count that was open then lost its nodes.
     ##     It ends after one picture more, since observers of page run with that.
     ##   Page asks guard for input, which sends it as person does, and tells page once it was taken.
+    ##     Wait then takes in next picture, since browser derives events of its own from input.
+    ##     Page never sees routine that asks, so it can neither call it nor put other in its place.
+    ##     Touch bears time of its own, since browser joins taps and rolls page on by that.
+    ##       Second lies before each press and after last move, and one frame between all others.
     ##     Rejected: event that script makes, since browser lets none of them capture its pointer.
     ##   `garbage` points at object that nobody holds, so guard sees collection by its loss.
   SCRIPT_BROWSER = """
@@ -274,7 +290,6 @@ type  #  Define browser, what one call did in it, and talk with it.
     held: string  ## Hold bytes that came past last whole message.
     number: int  ## Hold number of last command.
     page: string  ## Name target that holds page, and with it its outermost frame.
-    scripts: seq[string]  ## Hold text of each script that runs before those of page.
     session: string  ## Name talk with page, empty until it stands.
     events: Deque[JsonNode]  ## Hold events that came while answer was awaited.
     requests: Table[string, Request]  ## Hold each file that page waits for.
@@ -514,9 +529,12 @@ proc openPage(client: var Client, host: Host): RunPage =
   result.engine = "V8 " & version["jsVersion"].getStr & " " & FLAGS_ENGINE
   result.browser = version["product"].getStr & " " & $host.width & "x" & $host.height
   for argument in host.arguments: result.browser.add " " & argument
-  client.scripts = @[SCRIPT_CLOCK]
+  var scripts = @[SCRIPT_CLOCK]
   if host.script.len > 0:
-    client.scripts.add readFile(host.script)
+    scripts.add readFile(host.script)
+    if scripts[^1].validateUtf8 >= 0:  # Browser would take none of it, and say nothing.
+      raise newException(ValueError, "Script must be UTF-8; got other bytes in `" & host.script &
+        "`.")
     result.browser.add " " & host.script.extractFilename
   client.session = client.ask(
     "Target.attachToTarget", %*{"targetId": client.page, "flatten": true})["sessionId"].getStr
@@ -529,9 +547,10 @@ proc openPage(client: var Client, host: Host): RunPage =
     %*{
       "width": host.width, "height": host.height, "deviceScaleFactor": 1, "mobile": false}
   )
-  for script in client.scripts:
-    discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{"source": script})
   discard client.ask("Runtime.addBinding", %*{"name": NAME_INPUT})
+  for index, script in scripts:
+    discard client.ask("Page.addScriptToEvaluateOnNewDocument", %*{
+      "source": script & "\n//# sourceURL=" & URLS_FIRST[index]})
   discard client.ask("Profiler.startPreciseCoverage", %*{"callCount": true, "detailed": true})
 
   # Open page, and let it finish all that it does with no time passing.
@@ -590,25 +609,30 @@ proc readTrace(client: var Client, run: var RunPage) =
       break
     else: client.note(event, run)
   var
-    index = -1
+    (opened, closed) = (0, 0)
     process = -1  # Of page, where count is open; browser traces each process that it has.
   for (_, teller, mark, elements) in told.sortedByIt(it.time):
-    if mark == NAME_OPEN: (index, process) = (index + 1, teller)
-    elif mark == NAME_CLOSE: process = -1
-    elif teller == process and index < run.calls.len: run.calls[index].elements_styled += elements
+    if mark == NAME_OPEN: (opened, process) = (opened + 1, teller)
+    elif mark == NAME_CLOSE: (closed, process) = (closed + 1, -1)
+    elif teller == process and opened <= run.calls.len:
+      run.calls[opened-1].elements_styled += elements
+  if run.failures.len == 0 and (opened, closed) != (run.calls.len, run.calls.len):
+    raise newException(ValueError, "Page must leave marks `" & NAME_OPEN & "` and `" & NAME_CLOSE &
+      "` of trace alone; got `" & $opened & "` and `" & $closed & "` for `" & $run.calls.len &
+      "` counts.")
 
 
 proc readCall(client: var Client, is_page_alone: bool): CallPage =
   ## Read what engine counted since last read, and set its counts back to 0.
   ##   Engine gives words no name, so text of each script is read once, for places of its words.
   ##   Script that runs before those of page counts nowhere, since page has it from tallier alone.
-  ##     Each page inside page has one too, so its text tells it apart.
+  ##     Each page inside page has one too, so its name tells it apart.
   result.is_page_alone = is_page_alone
   for script in client.ask("Profiler.takePreciseCoverage")["result"]:
     let id = script["scriptId"].getStr
     if id notin client.places:
       let text = client.ask("Debugger.getScriptSource", %*{"scriptId": id})["scriptSource"].getStr
-      client.places[id] = if text in client.scripts: @[] else: text.placesWords
+      client.places[id] = if script["url"].getStr in URLS_FIRST: @[] else: text.placesWords
     if client.places[id].len == 0: continue
     if is_page_alone and script["url"].getStr == URL_PROBES: continue
     var stretches: seq[Stretch]
@@ -640,7 +664,7 @@ proc follow(client: var Client; script: string, is_waiting: bool, run: var RunPa
   while true:
     let event = if is_waiting: client.nextEvent(ending) else: client.nextEvent
     if event{"method"}.getStr == "Runtime.bindingCalled":
-      let given = event["params"]["payload"].getStr.parseJson
+      let given = event["params"]["payload"].getStr.parseJson  # `tallierSend` wrote it.
       if given["method"].getStr notin COMMANDS_INPUT:
         raise newException(ValueError, "Page must send input alone; got `" & $given & "`.")
       inputs[client.send(given["method"].getStr, given["params"])] = given["number"].getInt
