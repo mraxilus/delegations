@@ -283,7 +283,8 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     if (!(node instanceof HTMLElement) || tags_mute.includes(node.tagName)) continue;
     const own = node.getBoundingClientRect();
     if (!isShown(node) || own.width === 0 || own.height === 0 || isCut(node, own)) continue;
-    if (node.matches('button, input, select, canvas[tabindex], [role]')) {
+    // Take live region without role of its own too, since browser tells each change of it.
+    if (node.matches('button, input, select, output, canvas[tabindex], [role], [aria-live]')) {
       // Browser rounds number of field for this log alone, and gives words of notice no name.
       const own_words = node.role === 'status' ? node.textContent
         : node instanceof HTMLInputElement && node.type === 'number' ? node.value : '';
