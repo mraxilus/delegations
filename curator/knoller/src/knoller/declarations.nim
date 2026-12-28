@@ -752,18 +752,7 @@ func placements(source: string): seq[Placement] =
       if tokens[after].kind != KindToken.Comment and tokens[after].lineLast(source) > j:
         return false
       inc after
-    after > first and isForwarding(tokens[first..<after], source)
-
-  func isStacked(i: int): bool =
-    ## Decide whether routine on line `i` is one-line delegation in run of such under group comment.
-    ##   Group comment stands at its indent, `#` and never doc (VI.1).
-    ##   Blank line above ends stack, so most routines are read no further.
-    if i == 0 or lines[i-1].strip.len == 0 or not isDelegation(i): return false
-    let indent = lines[i].indentWidth
-    var k = i - 1
-    while k >= 0 and lines[k].indentWidth == indent and isDelegation(k): dec k
-    k >= 0 and lines[k].indentWidth == indent and lines[k].strip.startsWith("#") and
-        not lines[k].strip.startsWith("##")
+    after > first and isForwarding(tokens.toOpenArray(first, after - 1), source)
 
   func docPlaced(i, e: int; kind: KindName; is_unread: bool): Option[tuple[line, offset: int]] =
     ## Read line and byte offset of doc standing in place for declaration of `kind` on line `i`.
@@ -815,6 +804,17 @@ func placements(source: string): seq[Placement] =
     continues[last] = t.kind == KindToken.Comma or
         (t.kind == KindToken.Operator and (text.endsWith("=") or text.endsWith("&")))
 
+  # Mark each borrow or forward in stack: run of such on one line each, at one indent (VI.1).
+  #   Group comment heads run at that indent, `#` and never doc.
+  #   Walk down reads each routine once, and none where no such comment stands above.
+  var stacked = newSeq[bool](lines.len)
+  for i in 1 ..< lines.len:
+    if keywords[i] < 0 or lines[i-1].indentWidth != lines[i].indentWidth: continue
+    if not stacked[i-1]:
+      let above = lines[i-1].strip
+      if not above.startsWith("#") or above.startsWith("##"): continue
+    stacked[i] = isDelegation(i)
+
   # First line holding code or opening doc: doc whose run opens there is doc of module.
   var heading = lines.len
   for k in 0 ..< lines.len:
@@ -860,7 +860,7 @@ func placements(source: string): seq[Placement] =
       doc: doc,
       is_trailing: doc.isSome and code[doc.get.line].strip.len > 0,
       is_outlined: doc.isSome and doc.get.line + 1 < lines.len and opening[doc.get.line + 1],
-      is_stacked: d.kind == KindName.Routine and isStacked(i),
+      is_stacked: d.kind == KindName.Routine and stacked[i],
       is_unread: is_unread,
       is_optional: d.kind != KindName.Routine and code[i].wordFirst notin KEYWORDS_SECTION,
       is_above: d.kind != KindName.Routine and i > 0 and opening[i-1] and
