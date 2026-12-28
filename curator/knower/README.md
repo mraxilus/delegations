@@ -29,7 +29,9 @@ Set `KNOWER_CHROMIUM` to use another one.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Knower: forecasts of delegates](https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN) | home | how sure delegates are of their work, and how often they are right |
+| [Knower: forecasts of delegates][home] | home | how sure delegates are, and how often right |
+
+[home]: https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN
 
 ## Status
 
