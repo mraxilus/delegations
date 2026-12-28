@@ -547,16 +547,23 @@ lists them. They read the logs alone, so the page needs no other source.
   often the first one carries the higher figure. Atanasov and Himmelstein (2023) find that this
   trait marks the best forecasters most, and other papers name less noise.
 - `gainPast` sets the figure against the share that claims of its kind and form held before, in
-  other projects.
+  other projects. A gain of 0 says that both score alike, and not that the figure says nothing. By
+  hand on 2026-12-28, a logistic fit over ten folds of whole calls scored 34.4 points with that
+  share alone. With the figure beside it, it scored 38.9.
 - Choice: the share held before is drawn to the share of every kind, by 20 claims. On 2026-12-28,
   weights from 5 to 80 moved the gain of all delegates by 0.24 points at most. Its band held 0 at
   each weight, so no weight changes the answer.
 - `coverage` gives the share of ranges at 90% that hold their result. Its goal is 90% and not 100%,
-  so ranges that are too wide miss it too.
+  so ranges that are too wide miss it too. It counts each range with a result, of any unit.
+- A measure is thin (`is_thin`) under 30 claims or 10 calls, and the order under 10 hits or 10
+  misses. Claims that all agree give a band of no width, however few they are. By luck, 12% of true
+  forecasters hold 20 ranges of 20. With under 10 calls, one of them carries over a tenth of the
+  measure.
 - `dotsHeld` draws the curve of shares held. A dot joins neighbouring figures until it holds 20
   claims. Its band is the exact chance of its own claims, were each figure true.
-  - On the logs of 2026-12-28, 18 of the 56 dots of delegates stand outside their band. Were each
-    figure true, about 6 would.
+  - A share moves by whole claims, so the band holds over 90% of the chance. `beyond` holds the
+    rest. On the logs of 2026-12-28, 18 of the 56 dots of roles stand outside their band. The sum of
+    `beyond` gives 3.5, were each figure true.
   - The band takes the claims of one call as independent. Over whole calls, the band of the gap of
     all delegates is 6% wider than over single claims. For one delegate, it is 21% narrower to 16%
     wider.
@@ -568,7 +575,7 @@ lists them. They read the logs alone, so the page needs no other source.
 - Choice: ranges at 90% alone. Rows before 2026-11-26 state 80%, and at `237ad22e1` 167 such ranges
   stand beside 2,340 at 90%. One share over both would answer no question.
 - Choice: a pick of the Architect stays out, since it gives a chance to each option.
-- Rejected: a rank of delegates by score. The score of one half of the claims of a delegate hardly
+- Rejected: a rank of roles by score. The score of one half of the claims of a role hardly
   tells that of the other half. Their correlation is 0.22, over ten delegates and 150 splits.
 - Rejected: the score that figures lose once rounded to fewer levels, as Friedman and others
   measure it (draft of 2017). #2012D1 joins two designs that do not show it. At `237ad22e1`, five
@@ -583,14 +590,14 @@ hold or miss together.
   ran with ties inside a call and without them. At 30 claims, a 90% band held the truth in 82% to
   84% of the logs. At 100 and at 300, it did so in 85% to 93%. So a band under 100 claims is a
   little too narrow.
-- Cost: on 2026-12-28, all measures of all delegates and weeks took 0.5 s in a release build.
+- Cost: on 2026-12-28, all measures of all roles and weeks took 0.5 s in a release build.
 
 **The delegate marks its own claims, so its share held can read too high.** `marksChecked` counts
 the only check that the log holds (section Blocks of subagents). Of 201 judgements that a delegate
 marked as hits, the resolver refused 7, on two days of November. No later claim has a second mark.
 
 - Verified by `suites/test_claims_measures.nim`, against second methods written apart. By hand on
-  2026-12-28, the suite fails on each of 55 faults put on purpose into the module.
+  2026-12-28, the suite fails on each of 61 faults put on purpose into the module.
 - By hand at `237ad22e1`, a script in Python gives the same gap, order, gain and coverage. It read
   each delegate of 30 claims or more, and no band.
 
@@ -601,29 +608,43 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
 `pages/forecasts.html` holds the frame and the style. `app/shown.nim` holds each word.
 
 - #2012D1 joins the cards of delegates with one table. So the page opens with the curve of all
-  delegates and four figures. Then come one table, a small curve for each delegate, and the weeks.
-- Choice: the table and the curves stand apart. Twelve delegates then stand in about 530 px, so one
-  look down a column compares them. Cost: each name stands twice.
+  delegates and four figures. Then come one table, a small curve for each role, and the weeks.
+- A row joins every delegate of one role, as each delegate is one run of a model. The logs of
+  2026-12-28 hold 28 delegates of 19 roles.
+- Choice: the table and the curves stand apart. Twelve rows then take about 530 px, so one look down
+  a column compares them. Cost: each name stands twice.
   - Rejected: a curve inside each row, where the same look takes about 1,550 px.
   - Rejected: wide cards with a curve and four marks, which have no columns.
-- Choice: below 700 px, each row stands as a card. At 620 px, names of projects break and dots hide
+- Choice: below 700 px, each row stands as a card. At 620 px, names of projects break and marks hide
   their bands. A pane beside a chat is about 720 px wide, so it keeps the rows.
-- Choice: a mark takes a colour for its verdict. Blue is good, orange falls short, and grey gives no
-  clear answer yet. The place of the mark beside its goal says the same, for who sees no hue.
-- A band across a goal is good where it is at most 10 points wide. A wider one says nothing yet.
-- Marks stand at percents of their box, so text and dots keep their size at each width. Rejected: a
+- **Cost: a roll takes claims from the page.** The prior keeps no day, call or figure of a claim, so
+  no band and no curve can read it (Roll of the log). The page then starts on a later day, and says
+  how many claims the roll took. In a trial with every row before 2026-12-01 rolled, 2,327 of 2,928
+  claims stayed, and the gap read +6.4 in place of +7.2.
+- A mark says its verdict by its shape, its hue and hidden words. A full round is good, a diamond
+  falls short, and a ring gives no clear answer yet. The two hues have a contrast of 1.08, so shape
+  alone tells them apart for who sees no hue.
+- Choice: a trait that should stand at its goal is good where its whole band is within 5 points of
+  it. Other forecasters are off by 4 points, and superforecasters by 1.
+  - Rejected: a band of at most 10 points that holds the goal. It called one row of 86% good and
+    another one short, and the good one had the lower band.
+- A thin measure gives no clear answer (section Measures of forecasts).
+- Marks stand at percents of their box, so text and marks keep their size at each width. Rejected: a
   picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
 - Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
-  a delegate as text.
+  a role as text. The weeks give the first and the last one, and their label gives each one to a
+  listener.
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
 - The page is the home page of the project (#2008), so it links the page of the repository.
 
 **`drive` reads the page that Chromium drew, and never a routine of the page.** It compares the
-place of each mark with the values that the mark says, on the axis that the page draws.
+place of each mark and line with the values that the page says, on the axis that the page draws. It
+holds the look of each mark against the key. `suites/test_drawing.nim` holds which value and which
+words stand together.
 
 - Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
-  `suites/test_shown.nim`. By hand on 2026-12-28, `drive` failed on each of 28 faults put on purpose
-  into the page.
+  `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 65 faults put on purpose
+  into the page. Nineteen of those came from the review of #2023, and 17 passed the first suites.
 - Not covered: the theme that a system names where the viewer names none.
 
 **The store of the repository holds each font face, with its address and its digest**
