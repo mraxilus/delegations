@@ -55,6 +55,7 @@ echo "E $code" >&3
 
 
 let F_SETPIPE_SZ {.header: "<fcntl.h>", importc.}: cint
+  ## Name command of system that sizes pipe, which library of Nim lacks.
 
 
 type
@@ -147,6 +148,7 @@ iterator linesRested*(path: string, room: var string): Slice[int] =
   discard fcntl(pipe, F_SETPIPE_SZ, cint(BYTES_PIPE))  # Trace comes without this too, but later.
   var held = 0  # Bytes of last line, whose end comes with next read.
   while true:
+    doAssert held < room.len, "Room must hold longest line; got `" & $room.len & "` bytes."
     let count = posix.read(pipe, addr room[held], room.len - held)
     if count <= 0: break
     var start = 0
