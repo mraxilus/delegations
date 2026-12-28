@@ -483,9 +483,18 @@ followProgram main()
   such a function counts each time, and Guard then refuses the page as it counts in two browsers.
 - **Close the block with a wait** where the page draws in a promise. Such work runs after a block
   with no wait, and counts nowhere.
+- **Pass a frame of the page between two questions** where the page draws in a frame of its own. Its
+  clock stands still in a wait, so the sign of such a drawing would never come:
+
+  ```nim
+  while not isDrawn():
+    passTime(16)                               # frame that page asked for
+    await awaitPage(proc (): bool = true)      # turn in which its answer can come
+  ```
+
 - **Nobody counts `Styles` and `Layouts` there**, and the baseline says so by `uncounted: {Styles,
   Layouts}`. The browser draws by its own time while the program waits, so one pass more falls into
-  some runs. A script that forces a layout still shows by its words.
+  some runs. A script that forces a layout still shows by its words, since `offsetWidth` is one.
 - **The inside of a `Worker` counts nowhere.**
 - **Mark no routine inside the block**, since Guard refuses one count in another. It also refuses a
   block in which the engine collected garbage, since nodes go with it. Wait less there.
