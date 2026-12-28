@@ -1029,8 +1029,8 @@ and the move is visible in review, so the cost is disorder rather than damage.
   is a lock whose one edit is that line. A lock moved with a second edit is not.
 
 **Domain folders are ASCII slugs, and the accent lives in the display name.** The folder is
-`sincopa` and the name is `síncopa`, the split that `comma_games` and `comma, games` use too. Git
-quotes a non-ASCII path by default, so `git ls-files` piped into any shell tool fails on it. An
+`sincopa` and the name is `síncopa`, and a name that holds a space takes a slug too. Git quotes a
+non-ASCII path by default, so `git ls-files` piped into any shell tool fails on it. An
 ASCII folder needs no `core.quotepath off` instruction for any delegate. macOS stores such a name as
 NFD, so the same folder has different bytes there. A `static` assertion in `domains.nim` holds every
 folder to `isNameProject`, and fails the build rather than the suite (Article IV.4).
