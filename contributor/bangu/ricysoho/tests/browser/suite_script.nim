@@ -73,12 +73,12 @@ const  # lo stodi pe le cipra pe le samtci
   COPIES_WORD_MOST = 725
     ## le klani be lo nu fukpi pe `nimCopy` poi pa nu tcidu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
-    ##   .i va'o lo nu `walkChildren` cu cmene ro panzi ta'i `for` kei le klani cu du li 1135
+    ##   .i va'o lo nu `walkChildren` cu cmene ro panzi ta'i `for` kei le klani cu du li 1134
     ##   .i va'o lo nu `readTextMarked` cu fukpi le tricu pa roi kei le klani cu du li 813
-    ##   .i va'o lo nu `join` cu fukpi le jufra pe lo ju'agri kei le klani cu du li 745
-  COPIES_WORD_MOST_BROKEN = 443
+    ##   .i va'o lo nu `join` cu fukpi le jufra pe lo ju'agri kei le klani cu du li 744
+  COPIES_WORD_MOST_BROKEN = 441
     ## le klani va'o lo nu le gerna cu to'e curmi pa jufra ne'i pa clani selsku
-    ##   .i va'o lo nu `join` cu fukpi le jufra pe lo ju'agri kei le klani cu du li 462
+    ##   .i va'o lo nu `join` cu fukpi le jufra pe lo ju'agri kei le klani cu du li 460
 
 
 proc workWatched() {.importjs: "(function() { var copy = nimCopy, big = BigInt; " &

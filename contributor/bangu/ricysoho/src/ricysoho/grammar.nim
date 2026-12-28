@@ -948,6 +948,20 @@ func constructStarting(grammar: Grammar, head: int): seq[Terminal] {.compileTime
       result.add Terminal(code)
 
 
+func constructReached(grammar: Grammar, head: int): set[Selmaho] {.compileTime.} =
+  ## liste ro selma'o poi lo porsi poi le jvasni pe `head` cu binxo ke'a cu ka'e vasru
+  var
+    heads = @[head]
+    at = 0
+  while at < heads.len:
+    for production in grammar.heads[heads[at]]:
+      for symbol in grammar.productions[production].body:
+        if not symbol.is_terminal:
+          if symbol.code notin heads: heads.add symbol.code
+        elif symbol.code <= ord(Selmaho.high): result.incl Selmaho(symbol.code)
+    inc at
+
+
 func constructRanks(grammar: Grammar): seq[int] {.compileTime.} =
   ## dunda le stuna'u pe ro basyjva ne'i le liste pe le jvasni be le basyjva to `Grammar.heads` toi
   result = newSeq[int](grammar.productions.len)
@@ -2211,14 +2225,14 @@ const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
     ##     `BO`
     ##   .i le selma'o cu ka'e se lidne lo cmavo be `NA` be'o .e lo cmavo be `SE` to le javni pe li
     ##       12 .e li 13 toi
-  TAGS = {
-    Selmaho.Nahe, Selmaho.Se, Selmaho.Bai, Selmaho.Nai, Selmaho.Ki, Selmaho.Cuhe, Selmaho.Zi,
-    Selmaho.Pu, Selmaho.Zeha, Selmaho.Va, Selmaho.Faha, Selmaho.Mohi, Selmaho.Veha, Selmaho.Viha,
-    Selmaho.Fehe, Selmaho.Tahe, Selmaho.Roi, Selmaho.Zaho, Selmaho.Caha, Selmaho.Pa, Selmaho.Na,
-    Selmaho.Ja, Selmaho.Joi,
-  }
+  TAGS = GRAMMAR_EBNF.constructReached(GRAMMAR_EBNF.headNamed("stag"))
     ## lo selma'o pe lo tcita poi lidne `BO` ne'i `statement-2` to le javni pe li 13 .e `stag` toi
     ##   .i lo porsi be le selma'o be'o poi selfa'o `BO` jorne lo jufra
+  NIHO = Selmaho.Niho.toTerminal  ## lo genvla be lo cmavo be `NIhO`
+  FOLLOWERS = [NIHO, TERMINAL_BRIVLA]
+    ## lo genvla poi `readKept` cu tcidu ke'a ba lo pagbu poi bilga lo nu vasru lo ju'agri
+    ##   .i le gerna cu curmi lo cmavo be `NIhO` ba po'o lo ju'agri .a lo kunti
+  MARK_FOLLOWED = char.high  ## le romoi lerfu pe `KeyPart` pe lo pagbu poi `FOLLOWERS` se lidne
   RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
     ## lo namcu pe le javni poi vasru lo se ciska ju'agri
   RULE_TEXT_1 = LUT_NUMBER_BY_RULE["text-1"]
@@ -2243,7 +2257,7 @@ const  # lo jimte pe lo nu tcidu lo nenri selci'a
 
 
 static:
-  doAssert int(TERMINAL_CMENE) <= int(char.high),
+  doAssert int(TERMINAL_CMENE) < int(MARK_FOLLOWED),
     "lo lerfu cu bilga lo ka sinxa ro genvla to `KeyPart` toi .i ku'i `" & $int(TERMINAL_CMENE) &
     "` cu zmadu"
 
@@ -2487,6 +2501,15 @@ type Joint {.pure.} = enum
   Breaks,
   Fragment,
   Statement
+
+
+type Following {.pure.} = enum
+  ## lo klesi be lo genvla poi jersi pa pagbu
+  ##   .i `Other` klesi ji'a le fanmo be le selci'a
+  ##   .i se to'e cuxna fa `Option[Terminal]` noi fukpi re da ca ro nu cusku ne'i `JavaScript`
+  Other,
+  Sentence,
+  Break
 
 
 func isInnerTuhe(tree: Node): bool =
@@ -2972,21 +2995,65 @@ func sweep(kept: var PartsKept, most: int) =
   kept.count_stayed = kept.count_terminals
 
 
-func readKept(charts: var ChartsKept, terminals: openArray[Terminal]): int =
+func cutLeaf(node: var Node, at: int): bool =
+  ## vimcu le genvla po'u `at` noi romoi le genvla pe le jgena
+  ##   .i lo jgena poi vasru no genvla cu ka'e se lidne le genvla
+  for k in countdown(node.children.high, 0):
+    if not node.children[k].is_terminal: result = node.children[k].cutLeaf(at)
+    elif node.children[k].at == at:
+      node.children.delete(k)
+      return true
+    else: return false
+    if result: return
+
+
+func cutFollower(tree: var Node, at, count: int): bool =
+  ## vimcu le genvla poi `readKept` cu jmina ke'a le genvla pe pa pagbu
+  ##   .i `at` cu stuna'u le genvla pe `FOLLOWERS`
+  ##   .i `count` cu te kancu le genvla pe le pagbu
+  ##   .i le jalge na jetnu va'o lo nu no ju'agri cu lidne le genvla pe `FOLLOWERS`
+  template text1: untyped = tree.children.itemLast
+    ## datcme le romoi panzi
+  if not tree.isParagraphed or text1.children.itemLast.children.len != 3: return false
+  doAssert text1.children.itemLast.children[1].leafFirst == at, "pa pagbu cu vasru pa ju'agri po'o"
+  text1.children.itemLast.children.setLen(1)
+  at == count or tree.cutLeaf(count)
+
+
+func readFollowed(
+    chart: var Chart, terminals: openArray[Terminal], trees: var seq[Node]
+): ReadingGrammar =
+  ## tcidu lo genvla .e `FOLLOWERS` gi'e ba bo vimcu `FOLLOWERS` le tricu
+  # le romoi kravla cu ka'e claxu lo famvla
+  var followed = @terminals
+  let k = OPENERS.mapIt(it.toTerminal).find(terminals[terminals.high])
+  if k >= 0: followed.add CLOSERS[k].toTerminal
+  let count = followed.len
+  followed.add FOLLOWERS
+
+  # vimcu ro genvla poi se jmina
+  result = chart.readWhole(followed, trees)
+  if result.is_read and not trees[0].cutFollower(count, terminals.len):
+    result = ReadingGrammar(is_read: false, at: terminals.len)
+
+
+func readKept(
+    charts: var ChartsKept, terminals: openArray[Terminal], is_followed = false
+): int =
   ## tcidu lo genvla poi no nenri selci'a cu zvati ke'a gi'e dunda le stuna'u pe le jalge ne'i
   ##     `charts.parts.parts`
   ##   .i va'o lo nu le mintu genvla pu se tcidu kei le gerna cu tcidu no da
+  ##   .i va'o lo nu `is_followed` jetnu kei le tricu cu vasru lo ju'agri
+  ##   .i ki'u bo le gerna cu tcidu ji'a `FOLLOWERS` noi ba se vimcu le tricu
   template kept: untyped = charts.parts
     ## sinxa le jalge ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
-  var key = KeyPart(newString(terminals.len))
+  var key = KeyPart(newString(terminals.len + ord(is_followed)))
   for i in 0 ..< terminals.len: string(key)[i] = char(int(terminals[i]))
+  if is_followed: string(key)[terminals.len] = MARK_FOLLOWED
   result = kept.places.getOrDefault(key, -1)
   if result >= 0:
     kept.parts[result].turn = kept.turn
     return
-  var
-    trees: seq[Node]
-    reading = charts.nested.readWhole(terminals, trees)
   result = kept.parts.len
   kept.places[key] = result
   kept.count_terminals += terminals.len
@@ -2995,12 +3062,55 @@ func readKept(charts: var ChartsKept, terminals: openArray[Terminal]): int =
     ## sinxa le cnino jalge
   part.turn = kept.turn
   swap(part.key, key)
-  swap(part.reading, reading)
+
+  # le nu tcidu cu punji le jalge le stuzi pe ri
+  #   .i ki'u bo `swap` cu fukpi ci da ne'i `JavaScript`
+  var trees: seq[Node]
+  if is_followed: part.reading = charts.nested.readFollowed(terminals, trees)
+  else: part.reading = charts.nested.readWhole(terminals, trees)
   if part.reading.is_read: part.tree.take(trees[0])
 
 
 template isRead(charts: ChartsKept, place: int): bool = charts.parts.parts[place].reading.is_read
   ## jdice lo du'u xu kau le gerna cu curmi le genvla pe le jalge po'u `place`
+
+
+func following(terminals: openArray[Terminal], at, bound: int): Following =
+  ## klesi le genvla pe `at` va'o lo nu ke'a lidne `bound`
+  if at >= bound: Following.Other
+  elif terminals[at] == NIHO: Following.Break
+  elif terminals[at] == Selmaho.I.toTerminal: Following.Sentence
+  else: Following.Other
+
+
+func isClosed(joint: Joint, next: Following): bool =
+  ## jdice lo du'u xu kau no pagbu poi `next` cu klesi le krasi be ke'a cu ka'e jorne le selci'a
+  ##   .i le javni pe li 2 cu na curmi lo cmavo be `I` .a lo cmavo be `NIhO` ba lo cmavo be `NIhO`
+  ##       be'o .e lo zifre galfi po'o
+  (joint == Joint.Breaks and next != Following.Other) or
+    (joint == Joint.Sentences and next == Following.Break)
+
+
+func readJoined(
+    charts: var ChartsKept, before: Joint, run: openArray[Terminal], next = Following.Other
+): int =
+  ## tcidu lo genvla pe pa pagbu gi'e dunda le stuna'u pe le jalge ne'i `charts.parts.parts`
+  ##   .i `before` cu klesi le selci'a poi lidne le pagbu
+  ##   .i `next` cu klesi le krasi be le bavla'i pagbu
+  ##
+  ## ni'o lo cmavo be `COI` cu ka'e cpacu le valsi poi se lidne ke'a gi'a ka'e lidne pa jufra
+  ##   .i le gerna cu cuxna le pamoi va'o lo nu tcidu le pagbu po'o
+  ##   .i va'o lo nu le selci'a poi sruri cu nitcu lo jufra kei le pagbu cu raptcidu
+  ##   .i mupli fa lu ni'o coi do .i mi klama li'u noi zo do cu jufra ne'i ke'a
+  result = charts.readKept(run)
+  if run.len == 0 or not charts.isRead(result): return
+  template tree(place: int): untyped = charts.parts.parts[place].tree
+    ## datcme le tricu pe le jalge po'u `place`
+  if result.tree.isParagraphed: return
+  let joint = before.joined(run[0], result.tree)
+  if joint.isSome and not joint.get.isClosed(next): return
+  let followed = charts.readKept(run, is_followed = true)
+  if charts.isRead(followed) and before.joined(run[0], followed.tree).isSome: result = followed
 
 
 
@@ -3014,12 +3124,6 @@ const
     ##       ke'a cu dukse
     ##   .i lo traji pe lo 200000 selci'a poi selzba cu nitcu 5 nu troci pe pa genvla to
     ##       `PROVENANCE.md` toi
-  NIHO = Selmaho.Niho.toTerminal  ## lo genvla be lo cmavo be `NIhO`
-  VOCATIVES = {Selmaho.Coi, Selmaho.Doi, Selmaho.Sei, Selmaho.Soi}
-    ## lo selma'o poi krasi lo zifre galfi
-    ##   .i le pamoi valsi na jdice le fanmo be le zifre galfi
-    ##   .i mupli fa lo'u ni'o coi broda le'u noi zo broda cu ka'e pagbu le zifre galfi gi'a ka'e
-    ##       jufra ne'i ke'a
 
 type
   Run = tuple[terminals: seq[Terminal], places: seq[int]]
@@ -3157,7 +3261,7 @@ func isHeld(
 ): bool =
   ## jdice lo du'u xu kau le gerna cu curmi le genvla gi'e curmi lo nu le genvla cu jorne le selci'a
   ##     poi lidne
-  let place = charts.readKept(run)
+  let place = charts.readJoined(before, run)
   if not charts.isRead(place): return false
   template tree: untyped = charts.parts.parts[place].tree
     ## datcme le tricu pe le genvla
@@ -3282,22 +3386,13 @@ func settle(
     if settled.is_read or settled.deep.isSome: return settled
 
 
-func through(parts: openArray[Slice[int]], last: int): Slice[int] =
-  ## jorne ro pagbu poi krasi pu le genvla po'u `last`
-  ##   .i le romoi cu vasru `last`
-  for part in parts:
-    if part.b >= last: return parts[0].a .. part.b
-  parts[0].a .. parts[^1].b
-
-
 func settle(
     charts: var ChartsKept, settling: var Settling, terminals: openArray[Terminal],
-    before: Joint, part: Slice[int], depth: int, last = 0
+    before: Joint, part: Slice[int], depth: int
 ): Settled =
   ## facki le fanmo be le pagbu be'o .e le fanmo be ro nenri selci'a pe le pagbu
   ##   .i le pagbu cu ka'e fanmo pu `part.b` ki'u lo nu pa nenri selci'a cu fanmo pu lo krasi be lo
   ##       jufra
-  ##   .i lo fanmo poi lidne `last` cu se to'e curmi
   ##
   ## ni'o va'o lo nu le gerna cu to'e curmi pa nenri selci'a kei .e lo nu lo sruri pe le nenri
   ##     selci'a cu claxu lo famvla kei le famvla cu fanmo le sruri
@@ -3305,13 +3400,12 @@ func settle(
   ##   .i le fancu cu troci la'e di'u pa roi
   result = charts.settle(settling, terminals, @[], before, part, depth)
   result.skipped = settling.skipped
-  if result.finish < last: result.is_read = false
   if not result.is_read: result.ends.setLen(0)
   if result.is_read and result.ends.len > 0:
     let split = terminals.toParts(
       part.a, result.finish + 1, ends = result.ends, skipped = settling.skipped, is_nested = true
     )
-    result.finish = split.parts.through(last).b
+    result.finish = split.parts[0].b
   if result.broken.isNone or not terminals.isLacking(part, result.broken.get, settling.skipped):
     return
 
@@ -3322,34 +3416,14 @@ func settle(
     split = terminals.toParts(
       part.a, part.b + 1, skipped = settling.skipped, is_nested = true
     )
-    settled = charts.settle(settling, terminals, before, split.parts.through(last), depth)
+    settled = charts.settle(settling, terminals, before, split.parts[0], depth)
   settling.skipped = skipped
-  if (settled.is_read and settled.finish >= last) or settled.deep.isSome: result = settled
+  if settled.is_read or settled.deep.isSome: result = settled
 
 
 func toJoint(opener: Terminal): Joint =
   ## dunda le klesi be le krasi be le nenri selci'a pe le kravla
   if opener == Selmaho.Tuhe.toTerminal: Joint.Inner else: Joint.Empty
-
-
-func isClash(
-    charts: var ChartsKept, terminals: openArray[Terminal], before: Joint, part: Slice[int],
-    skipped: openArray[int]
-): bool =
-  ## jdice lo du'u xu kau lo pagbu poi krasi lo cmavo be `NIhO` cu ka'e pagbu le jufra poi lidne
-  ##     ke'a
-  ##   .i jetnu va'o lo nu lo cmavo be `I` po'o cu lidne
-  ##   .i ji'a jetnu va'o lo nu lo cmavo be `VOCATIVES` cu se lidne lo cmavo be `NIhO` be'o kei .e
-  ##       lo nu le pagbu na ka'e jorne le jufra
-  ##   .i ba bo le jufra .e le pagbu cu se tcidu ta'i pa pagbu
-  if part.len == 0 or terminals[part.a] != NIHO: return false
-  if before == Joint.Sentences: return true
-  if before notin {Joint.Fragment, Joint.Statement}: return false
-  var i = part.a
-  while i <= part.b and terminals[i] == NIHO: inc i
-  if i > part.b or not terminals[i].isAmong(VOCATIVES): return false
-  let place = charts.readKept(terminals.toOuter(part, skipped = skipped).terminals)
-  charts.isRead(place) and before.joined(NIHO, charts.parts.parts[place].tree).isNone
 
 
 func settleText(
@@ -3368,32 +3442,24 @@ func settleText(
     text = TextSettled(finish: nest.finish, skipped: settling.skipped)
     at = nest.opener + 1
     joint = terminals[nest.opener].toJoint
-    stated = 0
   while at < nest.finish and text.refused.isNone and text.deep.isNone:
     let split = terminals.toParts(at, nest.finish, skipped = settling.skipped, is_nested = true)
     at = nest.finish
     for part in split.parts:
-      var
-        first = part.a
-        settled: Settled
-      if charts.isClash(terminals, joint, part, settling.skipped):
-        let (start, before) = text.pieces[stated]
-        settled = charts.settle(settling, terminals, before, start.a .. part.b, depth, part.a)
-        if settled.is_read:
-          (first, joint) = (start.a, before)
-          text.pieces.setLen(stated)
-      if not settled.is_read: settled = charts.settle(settling, terminals, joint, part, depth)
+      let settled = charts.settle(settling, terminals, joint, part, depth)
       text.deep = settled.deep
       if text.deep.isSome: break
       if not settled.is_read:
         (text.refused, text.broken) = (some((part, joint)), settled.broken)
         break
       let
-        span = first .. settled.finish
-        place = charts.readKept(terminals.toOuter(span, settled.ends, settled.skipped).terminals)
-      if charts.parts.parts[place].tree.isParagraphed: stated = text.pieces.len
+        span = part.a .. settled.finish
+        place = charts.readJoined(
+          joint, terminals.toOuter(span, settled.ends, settled.skipped).terminals,
+          terminals.following(span.b + 1, nest.finish)
+        )
       text.pieces.add (span, joint)
-      joint = joint.joined(terminals[first], charts.parts.parts[place].tree).get(Joint.Statement)
+      joint = joint.joined(terminals[part.a], charts.parts.parts[place].tree).get(Joint.Statement)
       if span.b < part.b:
         at = span.b + 1
         break
@@ -3491,18 +3557,20 @@ func buildText(
 
 func buildPart(
     charts: var ChartsKept, settling: var Settling, terminals: openArray[Terminal],
-    before: Joint, part: Slice[int], depth: int, nodes: var seq[Node], last = 0
+    before: Joint, part: Slice[int], bound, depth: int, nodes: var seq[Node]
 ): Marks =
   ## zbasu le tricu pe pa pagbu gi'e jmina le tricu `nodes`
   ##   .i `settle` cu facki le fanmo be le pagbu
   ##   .i le gerna cu tcidu le pagbu secau ro nenri selci'a
   ##   .i va'o lo nu le gerna cu to'e curmi kei le tricu cu srejge gi'e vasru ro ricpau
-  ##   .i `last` cu krasi le romoi pagbu va'o lo nu so'o pagbu cu se tcidu ta'i pa pagbu
-  let settled = charts.settle(settling, terminals, before, part, depth, last)
+  ##   .i le pagbu cu nenri le selci'a poi fanmo pu le genvla po'u `bound`
+  let settled = charts.settle(settling, terminals, before, part, depth)
   (result.finish, result.deep) = (settled.finish, settled.deep)
   if result.deep.isSome: return
   var outer = terminals.toOuter(part.a .. result.finish, settled.ends, settled.skipped)
-  let place = charts.readKept(outer.terminals)
+  let place = charts.readJoined(
+    before, outer.terminals, terminals.following(result.finish + 1, bound)
+  )
   template kept: untyped = charts.parts.parts[place]
     ## datcme le jalge pe le genvla
   if not charts.isRead(place) and kept.islands.len == 0:
@@ -3571,20 +3639,13 @@ func joinedAfter(node: Node, before: Joint, head: Terminal): Option[Joint] =
 func refuse(node: var Node, refusal: ReadingGrammar) =
   ## basti le tricu lo srejge poi vasru le tricu
   ##   .i lo srejge cu dunda ro panzi be vo'a le basti
+  ##   .i lo srejge poi sisti pu `refusal.at` cu stali
+  if node.stop.isSome and node.stop.get.at < refusal.at: return
   var children: seq[Node]
   if node.stop.isSome: swap(children, node.children)
   else: children.add move(node)
   node = Node(is_terminal: false, number: 0)
   node.fillError(refusal, children)
-
-
-func stated(trees: openArray[Node], first: int): int =
-  ## dunda le stuna'u pe le romoi tricu poi vasru lo ju'agri
-  ##   .i va'o lo nu no da mapti kei dunda le krasi be le romoi porsi poi vasru no srejge
-  result = trees.len
-  while result > first and trees[result - 1].stop.isNone:
-    dec result
-    if trees[result].isParagraphed: return
 
 
 func buildText(
@@ -3596,7 +3657,6 @@ func buildText(
     joint = terminals[nest.opener].toJoint
     joint_trees = Joint.Empty
     trees: seq[Node]
-    starts: seq[tuple[first: int, before, joint: Joint, passed: int]]  # pa cmima cu ckini pa tricu
     passed = 0
   template flush() =
     ## jorne ro tricu poi denpa gi'e jmina le jalge `nodes`
@@ -3605,24 +3665,14 @@ func buildText(
       let is_joined = terminals.join(trees, nodes)
       doAssert is_joined, "ro pagbu cu bilga lo nu jorne"
       trees.setLen(0)
-      starts.setLen(0)
   while at < nest.finish:
     let split = terminals.toParts(at, nest.finish, skipped = settling.skipped, is_nested = true)
     at = nest.finish
-    for span in split.parts:
-      # lo pagbu cu ka'e se tcidu ta'i pa pagbu joi le jufra poi lidne po'o
-      var
-        part = span
-        built: seq[Node]
-      let n = trees.stated(0)
-      if n < trees.len and charts.isClash(terminals, joint, part, settling.skipped):
-        let whole = starts[n].first .. part.b
-        if charts.settle(settling, terminals, starts[n].before, whole, depth, part.a).is_read:
-          part = whole
-          (joint, joint_trees, passed) = (starts[n].before, starts[n].joint, starts[n].passed)
-          trees.setLen(n)
-          starts.setLen(n)
-      let marks = charts.buildPart(settling, terminals, joint, part, depth, built, span.a)
+    for part in split.parts:
+      var built: seq[Node]
+      let marks = charts.buildPart(
+        settling, terminals, joint, part, nest.finish, depth, built
+      )
       result.deep = marks.deep
       if trees.len > 0: passed += marks.run.count(Selmaho.Niho.toTerminal)
       if result.deep.isNone and passed + marks.levels > LEVELS_MOST: result.deep = some(part.a)
@@ -3639,7 +3689,6 @@ func buildText(
           built[0].refuse(refusal.get)
           inc result.levels
           result.refused.note(refusal.get)
-      let before = joint
       joint = next.get(Joint.Statement)
 
       if built[0].stop.isSome:
@@ -3651,7 +3700,6 @@ func buildText(
         if next.isNone:
           flush()
           next = Joint.Empty.joined(terminals[part.a], built[0])
-        starts.add (part.a, before, joint_trees, passed)
         joint_trees = next.get
         trees.add move(built[0])
       if marks.finish < part.b:
@@ -3676,7 +3724,7 @@ type Marked = object
 
 func markPart(
     charts: var ChartsKept, terminals: openArray[Terminal], before: Joint, part: Slice[int],
-    is_kept: bool, node: var Node, last = 0
+    is_kept, is_joining: bool, node: var Node
 ): Marks =
   ## zbasu le tricu pe pa pagbu be le mulselci'a
   ##   .i va'o lo nu no nenri selci'a cu zvati .e lo nu `is_kept` na jetnu kei `charts` cu ralte le
@@ -3688,6 +3736,11 @@ func markPart(
   if part.len == 0 or (not is_kept and terminals.nests(part).allIt(it.isEmpty)):
     refusal = charts.whole.readWhole(terminals.toOpenArray(part.a, part.b), nodes)
     result.finish = part.b
+    if refusal.is_read and is_joining and not nodes[0].isParagraphed and part.len > 0:
+      # le bavla'i pagbu cu ka'e nitcu lo ju'agri ne'i le pagbu to `readJoined` toi
+      let joint = before.joined(terminals[part.a], nodes[0])
+      if joint.isNone or joint.get.isClosed(terminals.following(part.b + 1, terminals.len)):
+        return charts.markPart(terminals, before, part, is_kept = true, is_joining, node)
     if refusal.is_read:
       node.take(nodes[0])
       node.shift(part.a)
@@ -3697,7 +3750,8 @@ func markPart(
     nodes.addRemains(charts.everywhere, refusal, terminals, part)
   else:
     var settling = initSettling(terminals.len)
-    result = charts.buildPart(settling, terminals, before, part, 0, nodes, last)
+    let bound = (if is_joining: terminals.len else: part.b + 1)
+    result = charts.buildPart(settling, terminals, before, part, bound, 0, nodes)
     if result.deep.isNone:
       node.take(nodes[0])
       return
@@ -3725,7 +3779,6 @@ func mark(
     at = 0
     joint = Joint.Empty
     opened: seq[tuple[n: int, before: Joint]]  # lo me zo tu'e poi ca'o kalri
-    befores: seq[Joint]  # pa cmima cu ckini pa jgena
   while true:
     let split = terminals.toParts(at, terminals.len, ignored)
     at = split.inner
@@ -3735,22 +3788,10 @@ func mark(
         (first, before) = (part.a, if is_joining: joint else: Joint.Empty)
         node = Node(is_terminal: false, number: 0)
 
-      # lo pagbu cu ka'e se tcidu ta'i pa pagbu joi le jufra poi lidne po'o
-      let n = result.nodes.stated(if opened.len > 0: opened[^1].n + 1 else: 0)
-      if is_joining and n < result.nodes.len and
-          charts.isClash(terminals, before, part, []):
-        let start = result.spans[n].a
-        var settling = initSettling(terminals.len)
-        if charts.settle(settling, terminals, befores[n], start .. part.b, 0, first).is_read:
-          (first, before) = (start, befores[n])
-          result.nodes.setLen(n)
-          result.spans.setLen(n)
-          befores.setLen(n)
       var
-        marks = charts.markPart(
-          terminals, before, first .. part.b, is_kept or first < part.a, node, part.a
-        )
+        marks = charts.markPart(terminals, before, part, is_kept, is_joining, node)
         next = some(joint)
+        last = part.b
       if part.len > 0: next = node.joinedAfter(before, terminals[first])
 
       # lo selci'a pe zo tu'e poi ca'o kalri cu ka'e fanmo pu le valsi poi se to'e curmi
@@ -3762,11 +3803,11 @@ func mark(
           (first, before) = (start, opened[^1].before)
           result.nodes.setLen(opened[^1].n)
           result.spans.setLen(opened[^1].n)
-          befores.setLen(opened[^1].n)
           discard opened.pop
           node = Node(is_terminal: false, number: 0)
-          marks = charts.markPart(terminals, before, whole, is_kept = true, node)
+          marks = charts.markPart(terminals, before, whole, is_kept = true, is_joining, node)
           next = node.joinedAfter(before, terminals[first])
+          last = whole.b
 
       # sinxa le nu to'e curmi
       if next.isNone and before != Joint.Empty:
@@ -3785,12 +3826,12 @@ func mark(
       if marks.refused.isSome: result.refused.note(marks.refused.get)
       result.nodes.add move(node)
       result.spans.add first .. marks.finish
-      befores.add before
       if is_strict and (result.refused.isSome or result.clash.isSome): return
       joint = next.get(Joint.Statement)
-      if marks.finish < part.b:
+      if marks.finish < last:
         at = marks.finish + 1
         break
+      if last == terminals.high: return
       if k == split.parts.high and split.inner < terminals.len:
         opened.add (result.nodes.high, before)
         joint = Joint.Inner
