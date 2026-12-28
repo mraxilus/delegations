@@ -18,4 +18,4 @@ srcDir = "src"
 #   See PROVENANCE.md, Dependencies and vendoring.
 requires "nim == 2.4.4"
 requires "https://gitlab.com/mraxilus/replications#681633c"
-requires "tallier#b8120bf0d1b7f5da4bb48ee5b93bd8e9a091a21b"
+requires "tallier#d4dcaa89ee0332675a9e368fb5102632f1dca326"
