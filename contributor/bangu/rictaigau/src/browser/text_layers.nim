@@ -96,6 +96,14 @@ const  # lo stodi pe le papri
   SCREENS_LOADED* = 2
     ## le klani be lo se viska poi le papri cu pixra ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ro nu muvdu le papri cu klama pa pagbu poi pu se pixra
+  SCREENS_FIRST = 0.5
+    ## le klani be lo se viska poi le pamoi pixra cu jarco ro pagbu pe ke'a
+    ##   .i ri kancu le gapru .e le cnita be le se viska
+    ##   .i `unitsLoaded` cu pixra ro drata be `SCREENS_LOADED` ca lo bavla'i pixra
+    ##   .i ki'u bo le prenu cu denpa le pamoi pixra po'o
+    ##   .i le pamoi pixra cu temci `92–98 ms` ta'i li 0.5 .e `163–166 ms` ta'i li 2
+    ##       ca lo nu 60 ju'agri cu cenba le smuni
+    ##       to se merli ne'i `headless Chromium` de'i `2026-12-28` toi
   SCREENS_WIDENED = 1.5
     ## le ni le se viska cu banro ca lo nu le mlana cu ganlo to `sided` toi
   SCREENS_KEPT* = 4
@@ -5541,12 +5549,13 @@ proc refitted(flow: Flow) =
   flow.namedAnew
 
 
-proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
+proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
   ## pixra ro ju'agri pe `views` ne'i `host` gi'e jitro lo nu le prenu cu cuxna
   ##   .i le papri cu pixra ro pagbu poi jibni le se viska po'o to `#1277` toi
   ##   .i pa pagbu poi darno cu se basti pa dacti poi vasru le selci'a be ri po'o
   ##   .i pa pagbu cu ponse le ni clani be pa pagbu pe `kept` poi ponse le mintu selci'a
   ##   .i se ki'u bo pa nu cenba pa valsi cu muvdu no drata pagbu
+  ##   .i va'o lo nu `is_same` cu jetnu kei `kept` cu pixra le mintu selci'a
   let flow = Flow(box: spanned("div", "flow named anim"), views: views)
   IS_LOOKED_UP = false
   # le ni ganra be le se ciska cu cenba pu lo nu le papri cu tcidu lo stuzi
@@ -5566,13 +5575,24 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
   #   .i `initHeights` cu ckiku ta'i `JavaScript` to `#1457D1` toi
   #   .i se ki'u bo no selci'a cu se fukpi fi `Nim`
   #   .i no lerfu cu se ckiku ta'i `Nim`
-  var is_guessed = newSeq[bool](slots.len)
+  #   .i ji'a le pamoi pagbu poi se viska cu ralte le stuzi be vo'a
+  #   .i ki'u bo ro pagbu poi mintu le selci'a be ri cu cenba le ni clani ca pa pixra
+  #   .i se ki'u bo da'i ro stuzi poi se kancu le krasi be le selci'a cu srera
+  var
+    is_guessed = newSeq[bool](slots.len)
+    seen = none((int, float))  # le krasi be le pamoi pagbu poi se viska ku'o .e le gapru be ri
   let heights = initHeights()
   if not kept.isNil:
     for view in kept.views:
       for u in 0..<view.units.len:
-        heights.heightSet(view.model.text.slice(view.units[u].s, view.units[u].e),
-            if view.is_loaded[u]: view.elements[u].rect.height.to(float) else: view.heights[u])
+        let text = view.model.text.slice(view.units[u].s, view.units[u].e)
+        if not view.is_loaded[u]:
+          heights.heightSet(text, view.heights[u])
+          continue
+        let place = view.elements[u].rect
+        heights.heightSet(text, place.height.to(float))
+        if is_same and seen.isNone and place.bottom.to(float) > 0:
+          seen = some((view.s + view.units[u].s, place.top.to(float)))
   for k, slot in slots:
     let
       (view, u) = slot
@@ -5583,13 +5603,21 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
   # le papri cu pixra ro pagbu poi zvati le se viska .e le jibni be ri to `SCREENS_LOADED` toi
   #   .i ro drata pagbu cu se basti pa dacti poi vasru le selci'a be ri po'o
   #   .i ro pagbu poi jibni cu se ciska pu lo nu pixra ki'u lo nu le cmene cu galfi le ni gapru
+  template topFirst(height: untyped): float =
+    ## le gapru be le pamoi pagbu va'o lo nu `height` cu cusku le ni clani be le pagbu `k`
+    var top = if seen.isSome: seen.get[1] else: host.rect.top.to(float)
+    if seen.isSome:
+      for k {.inject.}, (view, u) in slots:
+        if view.s + view.units[u].s >= seen.get[0]: break
+        top -= height
+    top
   let height_view = heightView()
   var
-    top = host.rect.top.to(float)
+    top = topFirst(slots[k].view.heights[slots[k].u])
     is_near = newSeq[bool](slots.len)
   for k, (view, u) in slots:
-    is_near[k] = top + view.heights[u] > -height_view * float(SCREENS_LOADED) and
-        top < height_view * float(1 + SCREENS_LOADED)
+    is_near[k] = top + view.heights[u] > -height_view * SCREENS_FIRST and
+        top < height_view * (1 + SCREENS_FIRST)
     if is_near[k]: view.labeled(u)
     top += view.heights[u]
   var (starts, words_chunk) = (newSeq[int](), 0)  # le pamoi pagbu .e le klani be lo valsi
@@ -5622,12 +5650,13 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
 
   # pa girzu poi darno le se viska pe `SCREENS_KEPT` cu fendi le nu ganra .e le nu pixra
   #   .i le ni clani be ri cu du le ni clani be ro pagbu be ri to `farSet` toi
-  var top_chunk = host.rect.top.to(float)
+  template heightNow(k: int): float =
+    if is_near[k]: slots[k].element.rect.height.to(float) else: slots[k].view.heights[slots[k].u]
+  var top_chunk = topFirst(heightNow(k))
   for c in 0..<flow.chunks.len:
     var height = 0.0
     for k in starts[c] ..< (if c < starts.high: starts[c + 1] else: slots.len):
-      height += (if is_near[k]: slots[k].element.rect.height.to(float)
-        else: slots[k].view.heights[slots[k].u])
+      height += heightNow(k)
     flow.is_chunk_near[c] = top_chunk + height > -height_view * float(SCREENS_KEPT) and
         top_chunk < height_view * float(1 + SCREENS_KEPT)
     if not flow.is_chunk_near[c]:
@@ -6489,7 +6518,7 @@ proc drawnAround(keep: Option[(int, int, bool)]) =
 proc jobShown(added: seq[JsObject], waiting: int, top_held = NaN)
 
 
-proc drawnWhole(views: seq[View]) =
+proc drawnWhole(views: seq[View], is_same: bool) =
   ## pixra ro ju'agri pe `views`
   ##   .i ro nu pixra poi denpa cu se vimcu
   ##   .i ji'a pa valsi poi ca'o se ciska cu mulno ki'u lo nu le papri cu pixra ro da
@@ -6502,7 +6531,7 @@ proc drawnWhole(views: seq[View]) =
     unframed(old.raf_load)
     old.observer.unobserved
     old.watcher.unobserved
-  DRAWING = EDITOR.flowed(views, old)
+  DRAWING = EDITOR.flowed(views, old, is_same)
   if old.isNil: return
   (DRAWING.is_moved, DRAWING.waiting) = (old.is_moved, old.waiting)
   views.structuresGiven(old.views)
@@ -6511,7 +6540,8 @@ proc drawnWhole(views: seq[View]) =
 proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   ## pixra le se tcidu `model` gi'e punji le cuxna fi le stuzi `keep`
   ##   .i le cipra po'o cu pilno ti ki'u lo nu ri zbasu le se tcidu
-  if model.text == TEXT_CURRENT: heightKept()
+  let is_same = model.text == TEXT_CURRENT
+  if is_same: heightKept()
   # pa cnino selci'a cu ponse no linji poi se jgari
   (LINE_HELD.offset, TIME_HELD_END) = (-1, 0.0)
   TEXT_CURRENT = model.text
@@ -6522,7 +6552,7 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
     parts = model.cut(starts)
   var views: seq[View]
   for k in 0..<parts.len: views.add initView(parts[k], starts[k])
-  views.drawnWhole
+  views.drawnWhole(is_same)
   (DRAWING.is_moved, DRAWING.waiting) = (model.is_moved, model.waiting)
   drawnAround(keep)
 
@@ -6792,6 +6822,28 @@ proc wordSeen(flow: Flow): Option[Key] =
           return some(Key(view: view, is_word: true, index: word))
 
 
+proc viewFilled(flow: Flow, line: Option[Line]) =
+  ## pixra ro pagbu poi se viska gi'e na se pixra
+  ##   .i ki'u bo pa nu cenba pa cuxna cu ka'e jarco pa pagbu poi pu zvati le bartu be le se viska
+  ##   .i va'o lo nu no pagbu cu go'i kei ti tcidu lo stuzi po'o
+  ##   .i pa pagbu poi pa cnino pixra cu galfi le ni clani be ke'a cu ka'e muvdu pa drata fi le se
+  ##       viska
+  ##   .i se ki'u bo ti rapli gi'e fanmo va'o lo nu ro pagbu poi se viska cu se pixra
+  let height = heightView()
+  while true:
+    var slots: seq[Slot]
+    for c, chunk in flow.chunks:
+      if not flow.is_chunk_near[c]: continue
+      for (view, u) in chunk.slotsChunk:
+        if view.is_loaded[u] or not view.isPlain(u): continue
+        let r = view.elements[u].rect
+        if r.bottom.to(float) > 0 and r.top.to(float) < height: slots.add (view, u)
+    if slots.len == 0: return
+    for (view, u) in slots: view.loaded(u)
+    flow.shownUnits(slots)
+    if line.isSome: lineHeld(line.get)
+
+
 proc lineWatched(flow: Flow): Option[Line] =
   ## le linji poi le prenu cu catlu ke'a to `#1948` toi
   ##   .i ri vasru le korbi va'o lo nu ri zvati le se cuxna .a lo nu no da cu se cuxna
@@ -6896,6 +6948,7 @@ proc cutNow(flow: Flow) =
   flow.namedLate  # va'o lo nu no da se cuxna kei `refitted` cu vimcu no pu cmene
   # ro pagbu poi se pixra ba di'u cu ka'e muvdu le linji to `lineHeld` toi
   if line.isSome: lineHeld(line.get)
+  flow.viewFilled(line)
   flow.loadAsked
 
 
@@ -7091,7 +7144,7 @@ proc drawnAnew(keep: Option[(int, int, bool)], is_moved: bool) =
       for view in DRAWING.views[at..<splice.a]: views.add initView(view.model, view.s)
       views.add splice.views
       at = splice.b
-  views.drawnWhole
+  views.drawnWhole(is_same = not is_moved)
   if is_moved: DRAWING.is_moved = true
   drawnAround(keep)
 
@@ -7921,7 +7974,9 @@ proc redrawn(change: proc() = nil) =
     return
   placedNow()
   let (key, line) = (DRAWING.clicked, DRAWING.lineWatched)
-  if not change.isNil: change()
+  if not change.isNil:
+    change()
+    if line.isSome: line.get.lineReturned
   IS_SIDE_HELD = true
   drawnAnew(selectionOffsets(), is_moved = false)
   if key.isSome and key.get.view.at < DRAWING.views.len:
@@ -7933,6 +7988,7 @@ proc redrawn(change: proc() = nil) =
   IS_SIDE_HELD = false
   DRAWING.sided
   if line.isSome: lineHeld(line.get)
+  DRAWING.viewFilled(line)
   placedNow()
   DRAWING.chosenKept
 
