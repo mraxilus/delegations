@@ -9,12 +9,13 @@
 ##     So koch reads no word of table, and project writes it in its own language.
 ##   Page of repository takes first row of each project, in order of `DOMAINS`, curator last.
 ##     Its own address is first one that root README.md links.
-##   Check holds each address that record of project links to that table (`checkHomes`).
+##   Check holds each address that record of project links to tables of all projects (`checkHomes`).
 ##     So page that no table names is finding, where some record links it.
+##     Both forms of address name one page, so they compare by identifier (`identity`).
 ##     Cost: page that no record links goes unseen, since account alone lists it.
 ##       Delegate reads that list by hand (GUIDE.md, How to build home pages).
 ##   Second file of same shape gives rows that repository never holds, as pages made from film.
-##   Page ships font faces of Article X.8 whole, so each one weighs about 2.8 MB.
+##   Page ships font faces of Article X.8 whole, so each one weighs about 2.7 MB.
 ##     Text that one of its Noto faces lacks is refused, since font face of system would draw it.
 ##   Cost: footer names commit that is checked out, so tree with edits builds page that names
 ##       commit without them.
@@ -28,6 +29,7 @@ import ./[domains, findings, font_files, kinds, layout, markdown, prose_own]
 type  #  Define published pages, and words that builder itself shows.
   Page* = object  ## Define one published page, as its row gives it.
     title*, address*, state*, shows*: string
+    path*: string  ## Name file of its row.
     line*: int  ## Locate row by one-based line of its file.
 
   Group* = object  ## Define pages of one domain, as page of repository heads them.
@@ -49,13 +51,17 @@ const  #  Name address, files and words that pages take.
   ADDRESSES = ["https://claude.ai/artifact/", "https://claude.ai/code/artifact/"]
     ## Open address of each published page, in either form that claude.ai gives.
   CHARS_IDENTIFIER = Letters + Digits + {'-'}  ## List characters that name page in its address.
+  DIGITS_SHORT = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    ## List digits of base 58 in order, in which short address spells its identifier.
+    ##   Read off three pages whose two forms are known, 2026-12-28.
   README = "/README.md"  ## Close path of file whose table names pages of project.
   FACES = ["NotoSans-Regular.ttf", "NotoSans-SemiBold.ttf", "NotoSerif-SemiBold.ttf"]
     ## List font faces that draw text of table, so each one must hold it.
   FACE_FIGURE = "commit-mono-latin-400-normal.woff2"
     ## Name font face that draws count and commit, whose characters are ASCII alone.
   PATH_HOME = "build/home.html"  ## Name built page under its project, which git ignores.
-  DIRECTORY_REPOSITORY = "curator/overseer"  ## Name project that owns page of repository.
+  PATH_REPOSITORY = "curator/overseer/build/repository.html"
+    ## Name built page of repository, apart from home page of overseer, which stands beside it.
   TEMPLATE = staticRead("../pages/home.html")  ## Hold page with tokens in place of its parts.
   WORDS: array[Message, string] = [
     Message.TitleRepository: "Delegations",
@@ -83,16 +89,36 @@ func addresses*(line: string): seq[string] =
     at = stop
 
 
+func identity(address: string): string =
+  ## Read identifier of page, which both forms of its address share, as digits of base 16.
+  ##   Long form spells it as text of RFC 9562, and short form in base 58.
+  ##   Address that holds no identifier of 128 bits gives itself, so it equals itself alone.
+  let name = address[address.rfind('/')+1 .. ^1]
+  if '-' in name: return name.replace("-", "").toLowerAscii
+  var bytes: array[16, int]
+  for c in name:
+    var carry = DIGITS_SHORT.find(c)
+    if carry < 0: return address
+    for i in countdown(bytes.high, 0):
+      carry += bytes[i] * DIGITS_SHORT.len
+      bytes[i] = carry and 0xff
+      carry = carry shr 8
+    if carry > 0: return address
+  for b in bytes: result.add b.toHex(2).toLowerAscii
+
+
 func definitions(markdown: string): Table[string, string] =
   ## Read each reference definition, `[label]: address`, by its label in lowercase.
+  ##   First of two definitions of one label holds, as in CommonMark.
   for line in markdown.splitLines:
     let shut = line.find("]:")
     if line.startsWith("[") and shut > 0:
-      result[line[1 ..< shut].toLowerAscii] = line[shut + 2 .. ^1].strip
+      discard result.hasKeyOrPut(line[1 ..< shut].toLowerAscii, line[shut + 2 .. ^1].strip)
 
 
 func link(cell: string, definitions: Table[string, string]): Option[(string, string)] =
   ## Read text and address of link that opens cell, inline or by reference.
+  ##   Cost: link in bold, with title of its own or with bracket in its text reads as none.
   let shut = cell.find(']')
   if not cell.startsWith("[") or shut < 0: return
   let
@@ -105,8 +131,9 @@ func link(cell: string, definitions: Table[string, string]): Option[(string, str
   if address.len > 0: some((text, address)) else: none((string, string))
 
 
-func pages*(markdown: string): seq[Page] =
-  ## Read each row that names published page, in order; cell that row lacks reads empty.
+func pages*(markdown, path: string): seq[Page] =
+  ## Read each row of file that names published page, in order; cell that row lacks reads empty.
+  ##   Cost: row reads so in HTML comment too, and heading row whose first cell links page.
   let
     shown = markdown.fencedOut
     definitions = shown.definitions
@@ -120,6 +147,7 @@ func pages*(markdown: string): seq[Page] =
       address: found.get[1],
       state: (if cells.len > 1: cells[1] else: ""),
       shows: (if cells.len > 2: cells[2] else: ""),
+      path: path,
       line: i + 1,
     )
 
@@ -132,7 +160,7 @@ func groups*(tree: Tree): seq[Group] =
       if not directory.startsWith(prefix): continue
       for e in tree:
         if e.path != directory & README: continue
-        let pages = e.content.pages
+        let pages = e.content.pages(e.path)
         if pages.len > 0:
           result.add Home(directory: directory, page: pages[0], count: pages.len)
 
@@ -155,39 +183,54 @@ func addressRepository*(tree: Tree): string =
 
 #[ Checking ]#
 
+func checkRows(pages: openArray[Page]): seq[Finding] =
+  ## Report each row that lacks part, or names page of row before it.
+  var named: seq[string]
+  for page in pages:
+    if page.address.identity in named:
+      result.add finding(
+        page.path, page.line, Check.RowPage,
+        "Table of pages names each page once; got `" & page.address & "` again.",
+      )
+    named.add page.address.identity
+    if page.title.len == 0 or page.state.len == 0 or page.shows.len == 0:
+      result.add finding(
+        page.path, page.line, Check.RowPage,
+        "Row of page gives its title, its state and what it shows; got `" & page.address &
+          "` without one.",
+        help = "fill first three cells of row",
+      )
+
+
 func checkHomes*(tree: Tree): seq[Finding] =
-  ## Report each published page that record of project links and its table lacks, once, and each
-  ##   row that lacks part or repeats address.
-  for directory in tree.directoriesProject:
-    var named: seq[string]
-    for e in tree:
-      if e.path != directory & README: continue
-      for page in e.content.pages:
-        if page.address in named:
-          result.add finding(
-            e.path, page.line, Check.RowPage,
-            "Table of pages names each page once; got `" & page.address & "` again.",
-          )
-        named.add page.address
-        if page.title.len == 0 or page.state.len == 0 or page.shows.len == 0:
-          result.add finding(
-            e.path, page.line, Check.RowPage,
-            "Row of page gives its title, its state and what it shows; got `" & page.address &
-              "` without one.",
-            help = "fill first three cells of row",
-          )
+  ## Report each published page that record of project links and no table names, once for each
+  ##   project, and each row that lacks part or repeats page.
+  ##   Page of other project passes where its own table names it, and so does page of repository.
+  ##   Address in fenced code is example, so it passes too.
+  let
+    directories = tree.directoriesProject
+    readmes = directories.mapIt(it & README)
+    tables = tree.filterIt(it.path in readmes).mapIt(it.content.pages(it.path))
+  var known = tables.concat.mapIt(it.address.identity)
+  known.add tree.addressRepository.identity
+  for pages in tables: result.add pages.checkRows
+
+  for directory in directories:
+    var said: seq[string]
     for e in tree:
       if e.kind != some(Kind.Markdown) or not e.path.startsWith(directory & "/"): continue
-      for i, line in e.content.splitLines.toSeq:
+      for i, line in e.content.fencedOut.splitLines.toSeq:
         for address in line.addresses:
-          if address in named: continue
-          named.add address
+          let page = address.identity
+          if page in known or page in said: continue
+          said.add page
           result.add finding(
             e.path, i + 1, Check.TablePages,
             "Table of pages in `README.md` names each published page that project links; got `" &
               address & "`.",
-            help = "add row `| [Title](address) | state | what it shows |`, or delete link of " &
-              "page that is gone (GUIDE.md, How to build home pages)",
+            help = "add row `| [Title](address) | state | what it shows |`, whose first cell " &
+              "opens with plain link, or delete link of page that is gone (GUIDE.md, How to " &
+              "build home pages)",
           )
 
 
@@ -195,12 +238,15 @@ func checkHomes*(tree: Tree): seq[Finding] =
 #[ Rendering ]#
 
 func escaped(text: string): string =
-  ## Escape characters that open markup or close attribute.
-  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
+  ## Escape characters that open markup, close attribute or open token of template.
+  text.multiReplace(
+    ("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"), ("@", "&#64;")
+  )
 
 
 func plain*(cell: string): string =
   ## Read text of cell as person reads it: link gives its text, and marks of code and bold go.
+  ##   Cost: emphasis, link by reference and entity show as typed.
   var i = 0
   while i < cell.len:
     if cell[i] == '[':
@@ -297,7 +343,7 @@ func pageRepository*(groups: openArray[Group]; commit, day: string): string =
   )
 
 
-func checkCovered*(path: string, pages: openArray[Page], held: IntSet): seq[Finding] =
+func checkCovered*(pages: openArray[Page], held: IntSet): seq[Finding] =
   ## Report each character of rows that font faces of page lack, once.
   var said: seq[Rune]
   for page in pages:
@@ -306,7 +352,7 @@ func checkCovered*(path: string, pages: openArray[Page], held: IntSet): seq[Find
         if int(rune) in held or rune in said: continue
         said.add rune
         result.add finding(
-          path, page.line, Check.CoverageFont,
+          page.path, page.line, Check.CoverageFont,
           "Font face of home page draws each character of its table; got `" & $rune & "`, " &
             int(rune).toNotation & ".",
           help = "write it another way in table of pages",
@@ -333,23 +379,31 @@ proc embedded*(page: string, serve: proc(file: string): string): string =
 
 
 proc buildHome*(
-  tree: Tree; root, directory, extra, commit, day: string; serve: proc(file: string): string
+  tree: Tree; root, directory: string; extra: openArray[Page]; commit, day: string;
+  serve: proc(file: string): string
 ): tuple[path: string, found: seq[Finding]] =
   ## Write home page of project, or that of repository where directory is empty.
-  ##   `extra` holds rows of second file, as text; empty where caller names none.
+  ##   `extra` gives rows of second file, after those of table.
   ##   Path is empty where finding stands, since page then lacks part.
   let
     groups = if directory.len == 0: tree.groups else: @[]
-    readme = tree.filterIt(it.path == directory & README)
-    own = if readme.len == 1: readme[0].content.pages else: @[]
-    shown =
-      if directory.len == 0: groups.mapIt(it.homes.mapIt(it.page)).concat
-      else: own & extra.pages
-  if own.len == 0 and groups.len == 0:
+    own = tree.filterIt(it.path == directory & README).mapIt(it.content.pages(it.path)).concat
+    shown = if directory.len == 0: groups.mapIt(it.homes.mapIt(it.page)).concat else: own & @extra
+
+  # Refuse page that would hold no card.
+  if shown.len == 0:
     return ("", @[finding(
       directory & README, 0, Check.TablePages, "Home page takes its cards from table of pages.",
       help = "write row of home page first, then one row for each other page",
     )])
+  if directory.len > 0 and shown.len == 1:
+    return ("", @[finding(
+      directory & README, shown[0].line, Check.TablePages,
+      "Home page links each other page of project; got one row, whose page is its home.",
+      help = "build none, until project publishes second page",
+    )])
+
+  # Refuse row that page would show with hole or with letter of other font face.
   var faces: seq[string]
   for file in FACES:
     let path = serve(file)
@@ -358,12 +412,14 @@ proc buildHome*(
       "Font face of home page could not be fetched; got `" & file & "`.",
     )])
     faces.add path
-  result.found = checkCovered(directory & README, shown, faces.held)
+  result.found = shown.checkCovered(faces.held)
+  if directory.len > 0: result.found.add shown.checkRows
   if result.found.len > 0: return
+
+  # Write page only now, so refused one leaves last page as it was.
   let page =
     if directory.len == 0: groups.pageRepository(commit, day)
     else: directory.pageProject(shown, tree.addressRepository, commit, day)
-  let owner = if directory.len == 0: DIRECTORY_REPOSITORY else: directory
-  result.path = root / owner / PATH_HOME
+  result.path = root / (if directory.len == 0: PATH_REPOSITORY else: directory / PATH_HOME)
   createDir(result.path.parentDir)
   writeFile(result.path, page.embedded(serve))

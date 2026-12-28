@@ -2,7 +2,8 @@
      embed for each font face.
      Look is that of home page of `contributor/ronri/pga_benchmark`, which Architect named as
      model (#2008). Its `pages/shell.html` holds colours and tile that stand here too.
-     Page runs no script: each card is link, and theme follows viewer. -->
+     Page runs no script: each card is link, and theme follows viewer.
+     `lang` stands on `div` too, since host of published page writes root of its own. -->
 <!DOCTYPE html>
 <html lang="@LANGUAGE@">
 <head>
@@ -79,6 +80,8 @@ footer { color: var(--muted); padding-block: 0 40px; }
 </style>
 </head>
 <body>
+<div lang="@LANGUAGE@">
 @BODY@
+</div>
 </body>
 </html>

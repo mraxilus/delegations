@@ -970,6 +970,11 @@ proc run(options: Options): int =
       return options.command.refused(
         "verb takes project and one file; got `" & options.rest[1] & "`"
       )
+    let extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
+    if options.rest.len == 1 and extra[0].len == 0:
+      return options.command.refused(
+        "file holds rows of published pages; got `" & options.rest[0] & "` with none"
+      )
     let
       store = rootStore(getEnv(KEY_ASSETS))
       stamped = fieldsGit(options.root, ["log", "-1", "--format=%h%x00%cs"])
@@ -977,7 +982,7 @@ proc run(options: Options): int =
         options.root.readTree,
         options.root,
         options.project.strip(chars = {'/'}),
-        (if options.rest.len == 1: readFile(options.rest[0]) else: ""),
+        extra.concat,
         stamped[0],
         stamped[1].strip,
         proc(file: string): string = serveAsset(store, file, stderr),
