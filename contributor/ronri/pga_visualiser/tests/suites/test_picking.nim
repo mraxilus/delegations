@@ -550,7 +550,7 @@ suite "Picking":
     # Fault: pick kept first eight discs walked, narrow ones too, so wide disc after those hid
     #   nothing, and finger on lone planet counted star behind it as rival.
     # Reference hides point by every disc, then by nearest eight alone, which is what pick keeps.
-    const COUNT_HEAPS = 400
+    const count_heaps = 400
     let
       camera = cameraFacingOrigin()
       view_projection = camera.initMatrixViewProjection(width_pick / height_pick)
@@ -559,7 +559,7 @@ suite "Picking":
     var
       generator = initRand(1974)
       (count_exact, count_over) = (0, 0)
-    for _ in 0..<COUNT_HEAPS:
+    for _ in 0..<count_heaps:
       # Lay points about cursor, deep and shallow, drawn narrow and wide.
       var
         scene = initScene()
@@ -614,8 +614,8 @@ suite "Picking":
       check report.count_rivals_most == counts[1]
       check counts[1] >= counts[0]
       if len(discs) <= HIDERS_MAX: inc count_exact else: inc count_over
-    check count_exact >= COUNT_HEAPS div 4
-    if OBJECTS_MAX >= 24: check count_over >= COUNT_HEAPS div 10
+    check count_exact >= count_heaps div 4
+    if OBJECTS_MAX >= 24: check count_over >= count_heaps div 10
 
 
   test "point at pivot is picked at screen centre":

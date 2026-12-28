@@ -1,4 +1,4 @@
-// Check that one frame classifies and builds each live object once, its overlay included; not Nim as
+// Check that one frame classifies and builds each object once, overlay included; not Nim because
 //   crossing forfeits check compiler makes over bodies wrapping `nimBuildFrame` and page's own
 //   `updateSelectionMenuPosition`, and naming `nimCountKinds` -- signatures `declare` derives
 //   and `page.d.ts` states.
@@ -45,7 +45,7 @@ declare global {
     __kinds_frame?: number[];
     /** Markers each counted frame shaped, over same window. */
     __shaped_frame?: number[];
-    /** Objects each counted frame built or left outside view, picks among them, over same window. */
+    /** Objects each counted frame built or left outside view, picks among them. */
     __built_frame?: number[];
     /** Page's own frame build, held while counting wrapper stands in front of it. */
     __build_classified?: typeof nimBuildFrame;

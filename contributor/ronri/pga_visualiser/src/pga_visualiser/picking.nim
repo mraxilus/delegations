@@ -613,7 +613,7 @@ func isHidden(hiders: Hiders, depth: float, at: ScreenPosition): bool =
 
 
 func add(hiders: var Hiders, hider: Hider) =
-  ## Keep one more disc under cursor where fingertip is no wider, nearest ones where storage is full.
+  ## Keep one more disc under cursor that fingertip is no wider than, and nearest ones once full.
   if hider.radius < RADIUS_PICK_POINT: return
   if hiders.count < HIDERS_MAX:
     hiders.discs[hiders.count] = hider

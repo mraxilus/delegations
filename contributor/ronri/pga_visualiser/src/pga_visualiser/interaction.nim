@@ -371,8 +371,8 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
       ##     Press on empty space becomes orbit because `beginDrag` fails when nothing is hovered.
       ##     Sky is hovered everywhere.
     count_hover_rivals*: int  ## Bound how many objects of hovered object's rank were in reach.
-      ##   `picking.PickReport.count_rivals_most`; one where hover is unambiguous, zero where nothing
-      ##     is hovered.
+      ##   `picking.PickReport.count_rivals_most`; one where hover is unambiguous, and zero where
+      ##     nothing is hovered.
       ##   Touch reads it through `isConstructibleByTouch`.
     index_focus*: Option[int]  ## Name object keyboard stands on.
       ##   Drawn with hover's marker, so reader without pointer sees where they are.
