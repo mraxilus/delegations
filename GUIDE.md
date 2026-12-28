@@ -625,6 +625,24 @@ Every later delegate:
 
    A change to records, tests or the charter alone keeps the version.
 
+### How far some rules reach
+
+Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
+
+- **What is of one kind looks alike (II.10):** the rule holds inside one project. Where one of them
+  stands in another project, open an issue there, since your branch writes your project alone.
+- **A chosen number has its reason (II.11):** the reason stands in the doc of the number, or in the
+  record. The default of a setting is a chosen number too, so it takes a reason.
+- **A result that can be wrong says so (IV.9):** such a result is a guess. The pick of a model is
+  one, and so is the answer of a search that stops early. A value that the code computes keeps its
+  policy from IV.5.
+- **A routine does what its name says (V.14):** to keep a result for the next call is nothing more,
+  since the caller sees no difference. A download or a build is more, because somebody waits for it.
+- **The slowest time goes first (VII.13):** the rule is about an action that somebody repeats. To
+  compare two builds, take the least median of each, as How to profile code gives.
+- **Try each setting (IX.13):** a test holds each try that can run in one. A run by hand counts
+  elsewhere, and the pull request names it.
+
 ### How to profile code
 
 Article VII says which figures count. The steps below find the cause of a cost. `curator/tallier`
@@ -744,8 +762,9 @@ machine never moves a count (Article VII.10).
    it explains, and a probe that no trailer names still fails (#1949). A probe that you rename or
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
 
-The check reads compiled programs alone, and no page. `curator/overseer/tests/probes.nim` is an
-example, over the hooks that each delegate waits on.
+The check reads compiled programs alone, and no page. So a drive of the project compares what a page
+costs (Article VII.10). No check names a project that has no probe yet, so its delegate looks for
+one. `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
