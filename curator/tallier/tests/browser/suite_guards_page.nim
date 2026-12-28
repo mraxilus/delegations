@@ -225,6 +225,10 @@ suite "Internal: Guards of Page":
       " --nimcache:" & quoteShell(FOLDER / "cache_reader") & " " &
       quoteShell(FOLDER / "reader.nim")) == readFile(path)
     check readFile(path) == BEFORE.toModule(PATH_PROBES)
+    for option in ["--chromium:", "--page:", "--page:" & build("None").page]:
+      checkpoint option  # Page wants browser, and option wants name.
+      let (output, code) = execCmdEx(quoteShellCommand([COMMAND, option, PATH_PROBES, path]))
+      check code == 2 and output.startsWith("Usage: ")
 
 
   test "guard that is killed stops its browser, and leaves no folder":
