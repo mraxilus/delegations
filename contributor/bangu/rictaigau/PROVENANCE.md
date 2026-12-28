@@ -124,9 +124,22 @@ ni'o **ro ckiku poi le papri cu ralte da ta'i ke'a cu cfari `ricysoho-`**
   .i ki'u bo le samtci poi jarco le papri cu ralte ro se ciska be le prenu ta'i le ckiku
   .i se ki'u bo pa cnino ckiku cu cirko ro le se ciska
   .i ku'i le cmene poi le papri cu jarco ke'a cu du `rictaigau` to `#2008` toi
-  .i le mulno cmene cu cfari le cmene be le selgu'a gi'e se jarco fi le samtci po'o
-      Verified by `test_editor.nim`.
+  .i lo samtci poi tcidu le papri fi le voksa cu cusku pa clani cmene
+  .i le clani cmene cu cfari le cmene be le selgu'a Verified by `test_editor.nim`.
   .i ki'u bo le linji poi gapru le se ciska na banzu ro valsi be ri bu'u pa fonxa
+
+ni'o **le samtci poi kalri le papri cu jarco le mulno pluta to `#2008` toi**
+    Verified by `suites/test_editor.nim`.
+  .i `koch name-pages` cu ciska le mulno pluta .e le linji poi zvati le gapru be le cmene
+      Verified by `browser/suite_shell.nim`.
+  .i ki'u bo le liste be ro papri cu jarco le mulno pluta po'o
+  .i le pluta cu glico ne'i ro bangu
+  .i ki'u bo ro cmene pe le pluta cu cmene pa datnyveiste .a pa papri
+  .i le linji poi vasru le pluta cu muvdu fa'a le gapru ca lo nu le papri cu muvdu
+      Verified by `browser/suite_shell.nim`.
+  .i se ki'u bo le linji poi stali cu cpacu no drata canlu
+  .i le se jdima cu du lo nu le pamoi linji be le se ciska cu muvdu le dizlo to `26.2 px` toi ca lo
+      nu le papri cu cfari
 
 ni'o le romoi linji be le sarji pe le papri cu klama le papri pe le sorcu to `#2008` toi
     Verified by `browser/suite_shell.nim`.
