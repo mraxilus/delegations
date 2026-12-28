@@ -84,6 +84,8 @@ const  #  List files and folders that layout allows or demands.
   DIRECTORIES_UNTRACKED = ["build", "dependencies", "node_modules"]
     ## List directories holding build output or vendored source, never tracked (Article XI.3).
   DIRECTORY_TESTS* = "tests"  ## Name directory every project must populate.
+  PATH_PROBES* = DIRECTORY_TESTS & "/probes.nim"
+    ## Name program of probes, in folder of its project, whose cost `costs.nim` counts.
   DIRECTORIES_PAGE* = ["pages", "mockups"]
     ## List directories committed pages live in: kept pages, then one-off mock-ups.
   DIRECTORIES_SHELL = [".claude", DIRECTORY_HOOKS]

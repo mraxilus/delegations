@@ -105,6 +105,10 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   Acronym = "acronym"  ## Ask that acronym stands only where glossary lists it.
   PackageBuild = "package build"
     ## Ask that project builds beside rest of tree, as importer of repository builds it.
+  CostAbsent = "cost absent"  ## Ask that probe of base stands, or that commit says why it is gone.
+  CostCount = "cost count"  ## Ask that probes of project build and run, so they can be counted.
+  CostRise = "cost rise"
+    ## Ask that probe costs no more than at base, or that commit says what rise buys (#1949).
   VerbProject = "project verb"  ## Ask that verb of project runs green.
   PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
   PackageListed = "listed package"
