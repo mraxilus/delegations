@@ -13,7 +13,7 @@
 import std/[jsffi, strformat, strutils]
 
 import ../../src/contrast
-import ./report
+import ./[acts, report]
 
 
 const  #  Name what person has to read, beside words.
@@ -22,20 +22,6 @@ const  #  Name what person has to read, beside words.
   SELECTOR_PIECES = ".split i:not([data-stage=Wait])"  ## Select pieces of bars.
   WORKS = ["Attractor", "Julia", "Lace"]  ## Hold pictures, each of which has colours of its own.
   PIECES_LEAST = 3  ## Count pieces below which page showed no bar yet.
-
-
-proc select(selector: cstring): JsObject {.importjs: "Array.from(document.querySelectorAll(#))".}
-  ## Select elements of page.
-
-proc styleOf(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
-  ## Read computed style of element.
-
-proc isShown(element: JsObject): bool {.importjs: "(#.getClientRects().length > 0)".}
-  ## Tell whether page lays element out.
-
-proc ownText(element: JsObject): cstring {.importjs:
-    "Array.from(#.childNodes).filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim()".}
-  ## Read text that element itself holds, without text of its children.
 
 
 proc parsed(colour: string): tuple[coded: Coded, share: float] =
@@ -56,12 +42,12 @@ proc groundBehind(element: JsObject): Coded =
   expectThat false, "each text has ground of known colour"  # Contrast ratio, Note 4.
 
 
-proc checkContrast*(show_work: proc (work: string)) =
+proc checkContrast*() =
   ## Hold that each text and each part of figure stands out from its ground, over each picture.
-  ##   Caller shows picture, with figures of its panel.
   for work in WORKS:
-    show_work(work)
-    for element in select(SELECTOR_TEXTS):
+    pick("work", work)
+    stepPanel()
+    for element in all(SELECTOR_TEXTS):
       let words = $element.ownText
       if words.len == 0 or not element.isShown: continue
       let
@@ -77,10 +63,10 @@ proc checkContrast*(show_work: proc (work: string)) =
 
     # Hold what has no words: curves, and pieces of both bars.
     var pieces = 0
-    for element in select(SELECTOR_CURVES):
+    for element in all(SELECTOR_CURVES):
       let ratio = contrast(($element.styleOf.stroke.to(cstring)).parsed.coded, element.groundBehind)
       expectThat ratio >= ratioLeast(Criterion.Part), &"curve stands out; got ratio `{ratio:.2f}`"
-    for element in select(SELECTOR_PIECES):
+    for element in all(SELECTOR_PIECES):
       inc pieces
       let ratio = contrast(element.groundBehind, element.parentElement.groundBehind)
       expectThat ratio >= ratioLeast(Criterion.Part), &"piece stands out; got ratio `{ratio:.2f}`"

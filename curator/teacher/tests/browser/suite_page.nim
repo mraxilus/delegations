@@ -28,19 +28,16 @@ import pkg/tallier
 import ../../app/shown
 import ../../src/works
 import ./[
+  acts,
   contrast_page,
   report,
 ]
 
 
 const  #  Fix steps of clock, and acts of suite.
-  STEP = 16.0  ## Move clock by this for each frame, in milliseconds.
   FRAMES_PICTURE = 6  ## Count frames that suite compares for each work.
   FRAMES_MEASURED = 48
     ## Count frames of each pick of mode `measure`; its figures are medians of last 30 or so.
-  FRAMES_COUNTED = 10
-    ## Count steps from pick to frame whose time tally keeps first; first eight are counted.
-  FRAMES_PANEL = FRAMES_COUNTED + 5  ## Count steps from pick to first figures of times.
   FRAMES_FAULT = 3  ## Count frames that suite compares for each fault.
   HEIGHT_LOW = 560  ## Give height of window up to which panel scrolls away, since it takes 200.
   WIDTH_WIDE = 1180  ## Give width of window from which panel stands under picture as whole.
@@ -48,31 +45,8 @@ const  #  Fix steps of clock, and acts of suite.
   SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation]):not(.heard)"
     ## Select elements whose text comes from table; notation of picture is no word.
 
-let  #  Name globals of browser suite reaches.
-  WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
 
-proc holdClock() {.importjs:
-    "(() => { window.HELD = {now: 0, asked: [], messages: [], put: 0, turn: 0}; " &
-        "performance.now = () => HELD.now; " &
-        "window.requestAnimationFrame = (f) => HELD.asked.push(f); " &
-        "window.MessageChannel = function () { " &
-        "const one = {close() { one.onmessage = null; }}; this.port1 = one; " &
-        "this.port2 = {postMessage(data) { " &
-        "HELD.messages.push(() => one.onmessage && one.onmessage({data})); }}; }; " &
-        "const plain = CanvasRenderingContext2D.prototype; const put = plain.putImageData; " &
-        "plain.putImageData = function (...given) { HELD.now += HELD.put; " &
-        "return put.apply(this, given); }; " &
-        "const cos = Math.cos; Math.cos = (x) => { HELD.now += HELD.turn; return cos(x); }; })()".}
-  ## Hold clock, frames and messages of page, so that suite alone moves them.
-  ##   Put of pixels and cosine move clock by what suite says, as code that takes time does.
 
-proc stepClock(milliseconds: float, paint = 0.0) {.importjs:
-    "((by, paint) => { HELD.now += by - paint; const asked = HELD.asked; HELD.asked = []; " &
-        "for (const f of asked) f(HELD.now); HELD.now += paint; " &
-        "const messages = HELD.messages; HELD.messages = []; " &
-        "for (const f of messages) f(); })(#, #)".}
-  ## Move clock, run each frame that page asked for, then paint for so long and hand messages on.
 
 proc takeTimeToPut(milliseconds: float) {.importjs: "(HELD.put = #)".}
   ## Move held clock by so much whenever page puts pixels.
@@ -114,15 +88,8 @@ proc countColours(canvas: JsObject): int {.importjs:
         ".getImageData(0, 0, c.width, c.height).data.buffer)).size)(#)".}
   ## Count colours that canvas shows.
 
-proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
-  ## Copy iterable of browser into array.
 
-proc styleOf(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
-  ## Read computed style of element.
 
-proc ownText(element: JsObject): cstring {.importjs:
-    "Array.from(#.childNodes).filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim()".}
-  ## Read text that element itself holds, without text of its children.
 
 proc textLeaves(element: JsObject): bool {.importjs:
     "((e) => { const box = e.getBoundingClientRect(); " &
@@ -156,8 +123,6 @@ proc touches(a, b: JsObject): bool {.importjs:
         "m.top < n.bottom && n.top < m.bottom; })(#, #)".}
   ## Tell whether words of two elements stand over each other.
 
-proc initEvent(kind: cstring): JsObject {.importjs: "new Event(#, {bubbles: true})".}
-  ## Make event as browser makes it.
 
 proc onFrameReal(handler: proc ()) {.importjs: "requestAnimationFrame(#)".}
   ## Run handler at next frame of real clock.
@@ -168,38 +133,12 @@ proc nowReal(): float {.importjs: "performance.now()".}
 
 var  #  Hold reference, and failures of tests reported so far.
   STUDIO_SUITE: Studio
-  FAILURES = 0
-
-proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
-  ## Find element of page by id.
 
 
-proc all(selector: string): seq[JsObject] =
-  ## Find each element that selector names.
-  DOCUMENT.querySelectorAll(cstring(selector)).toArray.to(seq[JsObject])
-
-proc text(element: JsObject): string = $element.textContent.to(cstring)
-  ## Read text of element.
-
-proc isShown(element: JsObject): bool = element.getClientRects().length.to(int) > 0
-  ## Tell whether element takes place on page.
 
 
-proc ended(name: string) =
-  ## Report test as failed where any check failed since last test.
-  report (if countFailures() > FAILURES: "  [FAILED] " else: "  [OK] ") & name
-  FAILURES = countFailures()
 
 
-proc pick(group, value: string) =
-  ## Click radio of group, as person does.
-  discard all("input[name=" & group & "][value=" & value & "]")[0].click()
-
-
-proc turnTo(place: string) =
-  ## Move slider of colours to place, as person does.
-  byId("turn").value = cstring(place)
-  discard byId("turn").dispatchEvent(initEvent("input"))
 
 
 proc stepBoth(work: WorkDrawn, turns: varargs[float]) =
@@ -207,10 +146,6 @@ proc stepBoth(work: WorkDrawn, turns: varargs[float]) =
   stepClock(STEP)
   STUDIO_SUITE.draw(work, STEP / 1000, turns, Form.Lean, false)
 
-
-proc stepPanel() =
-  ## Move page on until its panel shows figures of what person picked.
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
 
 
 proc stepLace(milliseconds: float) =
@@ -905,13 +840,13 @@ proc runSuite(mode: string) =
     checkLanguage()
   of "still":
     checkStill()
-    checkContrast(proc (work: string) = (pick("work", work); stepPanel()))
+    checkContrast()
     ended "Contrast of paused page is what WCAG 2.2 asks"
   of "words":
     checkCost()
     checkHearing()
     checkBoxes(is_false = false)
-    checkContrast(proc (work: string) = (pick("work", work); stepPanel()))
+    checkContrast()
     ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
   of "measure":
