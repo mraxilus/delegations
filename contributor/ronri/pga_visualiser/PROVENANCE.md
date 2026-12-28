@@ -487,10 +487,6 @@ rule for each pair of printable letters around it, read off Chromium 161 on 2026
 page takes the `title` of an element, which a screen reader reads too, and puts it back after.
 Rejected: the tooltip of the browser, whose look the system decides.
 
-**A number field works alike on both.** A drag along it moves the number, a click opens it for
-typing, and the arrows step it to the next multiple of its step. `interaction` holds each step.
-`number.ts` gives the page the drag, and `guiFieldNumber` gives the window all three.
-
 **The window starts with its drawer shut, as the page does.** The drawer slides over the view on
 both, and the chips stay over it. A session of the window asks the system for the path of a file
 (`dialog.nim`), as the browser does for the page. A hidden run takes the default path.
@@ -500,9 +496,6 @@ These differences stay, because the system or the browser owns the thing:
 - the dialog of a file, and the open list of a choice, which a browser draws itself;
 - text of the page outside a field, which a reader can select;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
-
-**A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
-again one frame later, and marks all of its text. The shim puts the caret back (`keepCaret`).
 
 **A search brings the first row under its field, where the reader was scrolled past it.** The page
 keeps the scroll while it writes its rows again, since a browser cuts the scroll of an empty list.
@@ -534,6 +527,53 @@ stood before these:
 - the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
 
 The whole verb, with the two other scales of the screen, took 6 and a half minutes on four cores.
+
+
+## Number fields
+
+**A number field works alike on both front-ends.** A drag along it moves the number, a click opens
+it for typing, and the arrows step it to the next multiple of its step. `interaction` holds each
+step and each rule below. `number.ts` gives the page what a browser lacks, and `guiFieldNumber`
+gives the window all of it.
+
+**Text that a person typed stays, while it still says the number that the owner holds.** So
+`1234.56` reads so after Enter, and an arrow moves 1000 to 1000.1. Any other number reads in four
+figures, so 1000.1 would read as 1000 and the arrow would stand still there. The text goes once its
+field leaves the view.
+
+`isStanding` takes the text for the number where the two part by one part in ten million at most.
+The camera holds its field of view in single precision, and derives its distance again. The cost: a
+number that changes by less keeps its old text.
+
+**Each step of an arrow is a number that is done**, so the camera moves at once. `stepped` finds the
+multiple by the text of the number, because no double holds a tenth. A number of 10¹⁵ steps or more
+stays, since the fifteen figures of its text no longer tell two steps apart. The size takes no least
+value from `min`, from which a browser counts its steps.
+
+**Text that says no number changes nothing**, as an empty field or `1e`. The field shows the number
+that still stands, at Enter and once it is left. Rejected: zero for a coefficient left empty, which
+loses the number of a person who only looked.
+
+**A field takes only the letters that a number can go on with.** A browser does so by itself, and
+`isLetterTaken` gives the window the rule of Chromium (`number_input_type.cc`, read on 2026-12-28).
+The cost: letters that are pasted at once are each held to the text before them all. So `1.2.3` can
+land whole in the window, where it says no number.
+
+**A typed number is kept when another number field takes the keyboard.** The window lays out the
+upper field first, and one buffer serves both. So `number_left` holds the number until its own field
+is laid out again, which is one frame at most.
+
+**A drag begins at the number that is shown, and gives the owner each number that it shows.** Back
+where it began, the number has all of its figures again. The pointer keeps its shape over any
+control. The field that held the keyboard lets go of it at the press.
+
+**A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
+again one frame later, and marks all of its text. The shim puts the caret back (`keepCaret`). Where
+the owner made another number of the typed one, the caret goes to the end of its text.
+
+*Checked.* Verified by the suite of `interaction`, over 10,800 numbers of up to 10¹⁴ steps and
+over each letter. Each of twelve faults put in on purpose fails it. Verified by the walk of both
+front-ends on 2026-12-28, in 18 states that hold each rule here, in their logs and their pictures.
 
 
 ## Words said aloud
@@ -584,7 +624,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 141 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 159 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -3363,8 +3403,7 @@ floor on flight at the fill of the point ahead, which stops it at each point of 
 at 10⁻¹³ is geometry: at zero the eye coincides with its pivot, and every direction that
 `camera.frame` derives collapses. `distanceHeld` is the one statement of both. Both distance fields
 write through it, so a typed zero or less lands on the near limit. A field left empty changes
-nothing on either. Dear ImGui keeps the value of a typed entry left empty, and the page does the
-same, so the two front-ends stay in sync.
+nothing on either (Number fields).
 
 The floor is tiny rather than small: 1.5 cm, so an object a metre wide fills the frame. The stance,
 the records and the transform are held about the view origin, near the eye. So doubles and float32
