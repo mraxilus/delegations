@@ -170,13 +170,13 @@ The turn of shared work needs only its comment on the shared issue.
 ## Work that projects share
 
 Some projects need interfaces from each other, and no delegate messages another. So you coordinate
-groups of projects. The Architect names some. Each common project has one from the start, by its
-name (`GUIDE.md`, How to change a project that others import).
+groups of projects. The Architect names some. Each common project that somebody works on has one
+from the start (`GUIDE.md`, How to change a project that others import).
 
 - **One issue holds what the group shares**: each interface, who needs what, and the order. It
   carries the role label of each project of the group, and you keep it true.
 - **Each project keeps its own work on its own issues.** The shared issue links them, and copies
-  none of them.
+  none.
 - **You propose the order, and each delegate can answer it there.** Where two delegates disagree
   on it, the Architect decides, with a card on that issue.
 - **A group can hold projects of several domains, and a project can stand in two groups.** An act
