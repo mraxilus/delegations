@@ -75,6 +75,8 @@ let
   LIGHT_BLUE* {.importcpp: "P0_6", nodecl.}: Pin  ## Name pin of blue light.
 
 
+const HERTZ_CHIP* = 238  ## Read motion so many times each second at most: newer chip reads 200.
+
 type Version {.pure.} = enum First, Second  ## Define versions of board, by their motion chip.
 
 type Chip = object of Driver  ## Define motion chip of board, set to its full ranges.

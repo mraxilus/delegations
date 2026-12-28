@@ -9,7 +9,7 @@
 ##       Chip of older Nano has no such wire, so thread asks it each millisecond.
 ##     Thread of its own fetches that reading, gathers packets and keeps them (`gathering`).
 ##     Loop hands packets to radio, and stands still for as long as radio takes none.
-##       Cost: packets kept take 97 KB of 256 KB that board has.
+##       Cost: packets kept take 118 KB at most of 256 KB that board has.
 ##   Radio has thread of its own, inside its library, and loop goes last of all three.
 ##     Loop never rests, so with equal rank system lets radio in only once loop used its turn up.
 ##       Beside thread that wakes each millisecond, that never came, and radio stayed silent.
@@ -131,7 +131,8 @@ var PACKETS_HELD {.importcpp: "HCI._pendingPkt", nodecl.}: uint8
 
 
 const
-  KEPT = 400  ## Keep so many packets: 30 seconds.
+  KEPT = 30 * HERTZ_CHIP div READINGS_MOST  ## Keep so many packets: 30 seconds.
+    ##   Limb that whips fills packet with fewer readings, so store then holds less.
   HERTZ_SOUND = 16_000  ## Take so many samples of sound each second.
   SAMPLES = HERTZ_SOUND div 100  ## Take hundredth of second at once.
   STACK = 4096  ## Give thread of chip so many bytes.
@@ -206,7 +207,7 @@ proc fetchReadings() {.cdecl.} =
       gathering.add(level.level, level.tick)
       heard = heard_now
     if not reading.fetch: continue
-    let packet = gathering.add(reading, tick)
+    let packet = gathering.add(reading, tick, HERTZ_CHIP)
     if packet.len == 0: continue
     stopOthers()
     STORE_BAND.keep packet

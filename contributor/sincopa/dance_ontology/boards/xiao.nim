@@ -24,6 +24,8 @@ var
 {.pop.}
 
 
+const HERTZ_CHIP* = 208  ## Read motion so many times each second.
+
 let
   PIN_READY* {.importcpp: "P0_11", nodecl.}: Pin  ## Name pin that chip raises as reading is ready.
   LIGHT_RED* {.importcpp: "P0_26", nodecl.}: Pin  ## Name pin of red light, lit while pin is low.

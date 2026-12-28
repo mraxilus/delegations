@@ -37,8 +37,10 @@ const  #  Read counts.
 
 
 func turnedOver(count: int16): int16 =
-  ## Read count along axis that points other way; end of range stays end of range.
-  if count == int16.low: int16.high else: -count
+  ## Read count along axis that points other way; each end of range becomes other end.
+  if count == int16.low: int16.high
+  elif count == int16.high: int16.low
+  else: -count
 
 
 func toReading*(turn, pull: array[BYTES_AXES, uint8]): Reading =

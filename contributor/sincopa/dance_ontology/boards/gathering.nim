@@ -19,6 +19,7 @@
 ##   Packet tells first and last tick alone, and readings stand evenly between.
 ##     Chip reads by clock of its own, which holds even within one packet.
 ##     Reading that comes late, since one before was missed, opens packet anew.
+##       How late that is goes by rate of chip.
 ##     Cost: reading may stand off its place by as much as its interrupt waits for other ones.
 ##       That of microphone works out loudness, so it may take some tenth of millisecond.
 ##       Expected, and unmeasured on board.
@@ -33,11 +34,14 @@ export packets
 
 const
   RATE* = 200  ## Read motion so many times each second.
-  STEP = 1_000_000 div RATE  ## Take so many microseconds from one reading to next.
-  LATE = STEP * 3 div 2  ## Take reading as late past so many: one before it was missed.
   REWIND* = 8
     ## Send so many packets again once somebody listens anew.
     ##   Radio of board holds four at most, and program holds one more; rest is margin.
+
+
+func toLate(rate: int): uint64 = uint64(1_000_000 * 3 div (2 * rate))
+  ## Tell off rate of readings how long after last one says that one between was missed.
+  ##   That is midway between one step and two, so tick can come late by half step.
 
 
 type
@@ -74,9 +78,10 @@ func close(gathering: var Gathering): Bytes =
   gathering.long = 0
 
 
-func add*(gathering: var Gathering; reading: Reading; micros: uint32): Bytes =
+func add*(gathering: var Gathering; reading: Reading; micros: uint32; rate = RATE): Bytes =
   ## Take reading with tick at which chip had it, and give packet where one is full.
   ##   Packet of no bytes says that there is none yet.
+  ##   With `rate`, chip reads so many times each second.
   ##   Limb that whips changes by large counts, so packet can be full with fewer readings.
   let tick = gathering.toTick(micros)
   template packet: untyped = gathering.packet
@@ -84,7 +89,7 @@ func add*(gathering: var Gathering; reading: Reading; micros: uint32): Bytes =
   if packet.count > 0:
     let
       long = gathering.long + reading.size(packet.readings[packet.count-1])
-      is_late = tick - gathering.tick_last > LATE
+      is_late = tick - gathering.tick_last > rate.toLate
     if is_late or packet.count == READINGS_MOST or long > BYTES_READINGS: result = gathering.close
     else: gathering.long = long
   if packet.count == 0:
