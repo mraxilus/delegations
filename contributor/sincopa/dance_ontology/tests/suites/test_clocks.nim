@@ -65,11 +65,44 @@ suite "Internal: Clocks":
     check worst < 0.6 * frame
 
 
-  test "one clap leaves rate open, so it gives no clock":
-    let mark = Mark(device: tick(1.0), session: moment(2.0))
-    check initClock([mark]).isNone
-    check initClock([mark, mark]).isNone
+  test "one clap sets start of device, and takes its rate as that of session":
+    # Session read device with one clap on clock that nobody set, 998 s off (2026-12-28).
+    let
+      mark = Mark(device: tick(1_000.0), session: moment(2.0))
+      clock = initClock([mark]).get
+    check clock.toSession(tick(1_000.0)) == moment(2.0)
+    check clock.toDevice(moment(SONG)) == tick(998.0 + SONG)
+    check clock.drift == 0.0
+    check initClock([mark, mark]).get == clock
     check initClock(newSeq[Mark]()).isNone
+
+
+  test "claps too close to pin rate set start alone, and marks that contradict set nothing":
+    # Two claps second apart, frame of film off, left clock 4.08 s off at 240 s (2026-12-28).
+    for late in [-1.0, 0.0, 1.0]:
+      let clock = initClock([
+        Mark(device: tick(10.0), session: moment(5.0)),
+        Mark(device: tick(11.0), session: moment(6.0 + late / 60.0))]).get
+      check abs((clock.toSession(tick(10.0 + SONG)) - moment(5.0 + SONG)).toSeconds) < 1.0 / 60.0
+    for (device, session) in [(11.0, 5.0), (11.0, 7.0), (250.0, 243.0), (10.0, 6.0)]:
+      check initClock([
+        Mark(device: tick(10.0), session: moment(5.0)),
+        Mark(device: tick(device), session: moment(session))]).isNone
+
+
+  test "song that is played faster takes rate that its caller lets it have":
+    let marks = [0.0, 60.0, 120.0].mapIt(Mark(device: tick(it * 1.06), session: moment(it)))
+    check marks.initClock.isNone
+    check abs(marks.initClock(excess_most = 0.1).get.drift + 0.06 / 1.06) < 1e-9
+
+
+  test "times between moments that lie within reach never run past what 64 bits count":
+    for at in [REACH_MOST, -REACH_MOST]:
+      check Tick(at).isWithin and Instant(at).isWithin
+      check (not Tick(at + int64(sgn(at))).isWithin)
+      let clock = initClock([Mark(device: Tick(at), session: Instant(-at))]).get
+      check clock.toSession(Tick(at)) == Instant(-at)
+    check not Tick(int64.low).isWithin
 
 
   test "device that is not set drifts further in one song than frame of film lasts":
