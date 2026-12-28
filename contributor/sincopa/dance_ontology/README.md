@@ -88,17 +88,29 @@ URL it already has, listed below.
 The project stands behind each page that it publishes. Each published title is the name of the
 work, then the name of the page. A gallery then sorts the pages of the work together.
 
-The published titles are these:
+The home page links each other page. At the repository root,
+`nim r koch build-home contributor/sincopa/dance_ontology` builds it from this table (`GUIDE.md`,
+How to build home pages).
 
-- the Explorer, `Dance Ontology Explorer`
-- the Reference, `Dance Ontology Reference`
-- the rig viewer, `Dance Ontology Simulation`.
+| Page | State | What it shows |
+| --- | --- | --- |
+| [Dance Ontology][home] | home | each way a couple can hold hands, and what a body allows of it |
+| [Dance Ontology Explorer][explorer] | tool | every move from any hold, played by two figures |
+| [Dance Ontology Reference][reference] | reference | each drawing, beside the rule that it keeps |
+| [Dance Ontology Simulation][simulation] | tool | how far each hold turns before an arm stops it |
+| [Turns of the map][turns] | report | each turn and change of height that joins two states |
 
-| built file, under `build/` | published at |
-| --- | --- |
-| app/artifact.html | https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt |
-| design/reference.html | https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe |
-| design/rig.html | https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa |
+Each page but the last is built under `build/`, as `home.html`, `app/artifact.html`,
+`design/reference.html` and `design/rig.html`, in the order of the table. A probe outside the tree
+builds the last one.
+
+A page made from film stands in no file here, and neither does its title or its link.
+
+[home]: https://claude.ai/artifact/6QLu6tK2HhRhLqBkz3s8hm
+[explorer]: https://claude.ai/artifact/3skKNwADdEG256v9ucpnvt
+[reference]: https://claude.ai/artifact/8dpKVyaBu9qJnXg3hsUyRe
+[simulation]: https://claude.ai/artifact/MARvX6rpxW4NQvvvi2xHJa
+[turns]: https://claude.ai/artifact/PuXLkS2YRyCDwiLWXwf4Ra
 
 An old link can refuse a publish until the whole of its live page is read back, and a page then
 takes a new link. The change that publishes a page to a new link puts that link in this list.
