@@ -11,7 +11,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, strutils, tables, unittest]
+import std/[os, osproc, sequtils, strutils, tables, unittest]
 
 import ../src/tallier/[inspections, routines, traces]
 
@@ -173,6 +173,7 @@ suite "Internal: Inspections":
     defer: removeFile(path)
     const lines = ["I  0400,3", " S 1ffe,8", "", "E 0"]
     writeFile(path, lines.join("\n") & "\n")
+    let count_open = walkDir("/proc/self/fd").toSeq.len
     for bytes in 10..40:
       checkpoint $bytes
       var
@@ -180,6 +181,7 @@ suite "Internal: Inspections":
         seen: seq[string]
       for line in linesRested(path, room): seen.add room[line]
       check seen == lines
+    check walkDir("/proc/self/fd").toSeq.len == count_open  # Each pipe was closed.
 
 
   test "trace that lost its end gives no counts":
