@@ -29,8 +29,12 @@ const  #  Spell mark in C, and say whether script has any.
   IS_PAGE_GUARDED* {.booldefine: "tallier.is_page_guarded".} = false
     ## Say that guard of page builds this script, and gives page routines that stop it.
 
-type Stroke* {.pure.} = enum  ## Define what finger or button does at its place.
-  Press, Move, Release
+type  #  Define input of person.
+  Stroke* {.pure.} = enum  ## Define what finger, button or key does.
+    Press, Move, Release
+
+  Button* {.pure.} = enum  ## Define button of mouse.
+    Left, Right
 
 when defined(js) and IS_PAGE_GUARDED:
   import std/[asyncjs, jsffi, tables]
@@ -71,8 +75,10 @@ when defined(js) and IS_PAGE_GUARDED:
     ##   Page is asked again and again, so `is_ready` only reads.
     ##   Wait ends after next picture of browser, so observers of page ran too.
 
-  proc sendMouse(name: cstring; x, y: float): Future[void] {.importjs: "tallierMouse(#, #, #)".}
-    ## Pass guard event of mouse, under name that browser gives it.
+  proc sendMouse(name: cstring; x, y: float; given: JsObject): Future[void] {.
+    importjs: "tallierMouse(#, #, #, #)"
+  .}
+    ## Pass guard event of mouse, under name that browser gives it, with what it bears beside.
 
   proc sendTouch(name: cstring, points: seq[JsObject]): Future[void] {.
     importjs: "tallierTouch(#, #)"
@@ -82,15 +88,22 @@ when defined(js) and IS_PAGE_GUARDED:
   proc sendInput(name: cstring, given: JsObject): Future[void] {.importjs: "tallierSend(#, #)".}
     ## Pass guard event of key, under name of its command.
 
-  proc sendMouse*(stroke: Stroke; x, y: float): Future[void] =
-    ## Press, move or release left button of mouse at that place of window, as person does.
+  proc sendMouse*(stroke: Stroke; x, y: float; button = Button.Left): Future[void] =
+    ## Press, move or release button of mouse at that place of window, as person does.
     ##   Wait ends one picture after page took event, so what browser derives from it came too.
     ##     Await each one, since browser joins moves that wait together.
-    ##   Button stays down from press to release, and moves between both drag.
+    ##   Button stays down from its press to next release, and moves between both drag with it.
     ##   Each press is click of its own, so two of them make no double click.
-    const lut_name_by_stroke: array[Stroke, cstring] = [
-      Press: cstring"mousePressed", Move: "mouseMoved", Release: "mouseReleased"]
-    sendMouse(lut_name_by_stroke[stroke], x, y)
+    const
+      lut_name_by_stroke: array[Stroke, cstring] = [
+        Press: cstring"mousePressed", Move: "mouseMoved", Release: "mouseReleased"]
+      lut_name_by_button: array[Button, cstring] = [Left: cstring"left", Right: "right"]
+    sendMouse(lut_name_by_stroke[stroke], x, y, JsObject{button: lut_name_by_button[button]})
+
+  proc sendWheel*(x, y, down: float): Future[void] =
+    ## Turn wheel of mouse at that place of window, by so many pixels down, or up where below 0.
+    ##   One notch of usual mouse is 100 pixels or 120.
+    sendMouse("mouseWheel", x, y, JsObject{deltaX: 0, deltaY: down})
 
   proc sendTouch*(stroke: Stroke, places: openArray[tuple[x, y: float]]): Future[void] =
     ## Put fingers down at once at those places of window, move all of them, or lift all.
@@ -101,8 +114,9 @@ when defined(js) and IS_PAGE_GUARDED:
     for index, place in places: points.add JsObject{id: index, x: place.x, y: place.y}
     sendTouch(lut_name_by_stroke[stroke], points)
 
-  proc sendKey*(key: string, is_shifted = false): Future[void] {.async.} =
-    ## Press key and release it, as person does, under name that `KeyboardEvent.key` gives it.
+  proc sendKey*(stroke: Stroke, key: string, is_shifted = false): Future[void] =
+    ## Press key or release it, as person does, under name that `KeyboardEvent.key` gives it.
+    ##   Key stays down from press to release, and types once.
     ##   Letter and digit types itself, and letter under shift its capital.
     ##   Digit under shift is refused, since each keyboard types other sign there.
     const
@@ -114,6 +128,8 @@ when defined(js) and IS_PAGE_GUARDED:
     let
       is_letter = key.len == 1 and key[0] in Letters
       is_digit = key.len == 1 and key[0] in Digits
+    if stroke == Move:
+      raise newException(ValueError, "Key must be pressed or released; got `Move`.")
     if not (is_letter or key in lut_number_by_key or (is_digit and not is_shifted)):
       raise newException(ValueError, "Key must be letter, digit with no shift, or one that has " &
         "name here; got `" & key & "`.")
@@ -126,13 +142,17 @@ when defined(js) and IS_PAGE_GUARDED:
         else: key
       number = if is_letter or is_digit: ord(key[0].toUpperAscii) else: lut_number_by_key[key]
       given = JsObject{
+        `type`: if stroke == Press: cstring"keyDown" else: cstring"keyUp",
         key: cstring(typed), code: cstring(code), windowsVirtualKeyCode: number,
         modifiers: if is_shifted: shift else: 0}
     if is_letter or is_digit or key in [" ", "Enter"]:
       given["text"] = cstring(if key == "Enter": "\r" else: typed)
-    for name in [cstring"keyDown", "keyUp"]:
-      given["type"] = name
-      await sendInput("Input.dispatchKeyEvent", given)
+    sendInput("Input.dispatchKeyEvent", given)
+
+  proc sendKey*(key: string, is_shifted = false): Future[void] {.async.} =
+    ## Press key and release it at once.
+    await sendKey(Press, key, is_shifted)
+    await sendKey(Release, key, is_shifted)
 
   proc followProgram*(program: Future[void]) {.importjs: "tallierFollow(#)".}
     ## Tell guard to follow program that waits until it ends, so calls after its waits count too.
@@ -153,7 +173,7 @@ else:
   .}
     ## Refuse wait that nobody would follow.
 
-  proc sendMouse*(stroke: Stroke; x, y: float) {.error:
+  proc sendMouse*(stroke: Stroke; x, y: float; button = Button.Left) {.error:
     "Input is sent only in script that guard of page builds (`guards_page.nim`)."
   .}
     ## Refuse mouse that no browser would take.
@@ -163,10 +183,20 @@ else:
   .}
     ## Refuse fingers that no browser would take.
 
-  proc sendKey*(key: string, is_shifted = false) {.error:
+  proc sendWheel*(x, y, down: float) {.error:
+    "Input is sent only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse wheel that no browser would take.
+
+  proc sendKey*(stroke: Stroke, key: string, is_shifted = false) {.error:
     "Input is sent only in script that guard of page builds (`guards_page.nim`)."
   .}
     ## Refuse key that no browser would take.
+
+  proc sendKey*(key: string, is_shifted = false) {.error:
+    "Input is sent only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse same key, pressed and released at once.
 
   proc followProgram*[T](program: T) {.error:
     "Guard follows program only in script that guard of page builds (`guards_page.nim`)."

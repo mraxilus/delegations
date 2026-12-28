@@ -106,7 +106,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   const programs = [], draw = requestAnimationFrame, stamp = console.timeStamp.bind(console);
   const hand = globalThis.""" & NAME_INPUT & """;
   delete globalThis.""" & NAME_INPUT & """;
-  let garbage = null, waits = 0, pressed = 0, touched = Real.now() / 1000, is_moved = false;
+  let garbage = null, waits = 0, held = "none", touched = Real.now() / 1000, is_moved = false;
   const sent = new Map();
   const enter = () => {
     if (depth++ === 0) {
@@ -151,12 +151,11 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
       is_moved = type === "touchMove";
       return tallierSend("Input.dispatchTouchEvent", { type, touchPoints, timestamp: touched });
     },
-    tallierMouse(type, x, y) {
-      if (type === "mousePressed") pressed = 1;
-      const button = pressed === 1 ? "left" : "none", clickCount = pressed;
-      if (type === "mouseReleased") pressed = 0;
-      return tallierSend(
-        "Input.dispatchMouseEvent", { type, x, y, button, buttons: pressed, clickCount });
+    tallierMouse(type, x, y, given) {
+      if (type === "mousePressed") held = given.button;
+      const button = held, clickCount = held === "none" ? 0 : 1;
+      if (type === "mouseReleased") held = "none";
+      return tallierSend("Input.dispatchMouseEvent", { ...given, type, x, y, button, clickCount });
     },
     tallierFollow(program) { programs.push(program); },
     async tallierEnd() {
