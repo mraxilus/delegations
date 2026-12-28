@@ -11,16 +11,21 @@ import ./[acts, report]
 
 const  #  Fix walk of person over page.
   ACTS = 40  ## Count random picks, fewer than page keeps.
+  KEYS_HELD = 70  ## Count turns of slider by one held key, more than page keeps steps.
   WORKS = ["Attractor", "Julia", "Lace"]
   FORMS = ["Lean", "Copied", "Filled", "Bursting"]
 
 proc pixels(canvas: JsObject): cstring {.importjs: "#.toDataURL()".}
   ## Read what canvas shows, as one text.
 
-proc pressKey(key: cstring; is_ctrl, is_meta, is_shift: bool): bool {.importjs:
+proc pressKey(key: cstring; is_ctrl, is_meta, is_shift: bool; is_alt = false): bool {.importjs:
     "(!document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: #, ctrlKey: #, " &
-        "metaKey: #, shiftKey: #, bubbles: true, cancelable: true})))".}
+        "metaKey: #, shiftKey: #, altKey: #, bubbles: true, cancelable: true})))".}
   ## Press key where focus stands, and tell whether page took it for itself.
+
+proc initKey(kind, key: cstring; is_repeat: bool): JsObject {.importjs:
+    "new KeyboardEvent(#, {key: #, repeat: #, bubbles: true})".}
+  ## Make event of key as browser makes it.
 
 
 proc button(name: string): JsObject =
@@ -65,6 +70,45 @@ proc checkSteps() =
     expectThat state() == expected, "redo gives `" & expected & "`; got `" & state() & "`"
   expectThat isOff("Redo") and not isOff("Undo"), "newest step has none after it"
   ended "Undo and redo show each pick again, in order"
+
+
+proc checkDrag() =
+  ## Hold undo while person still drags slider, and key that they hold at it.
+  pick("fault", "Copied")
+  pick("work", "Julia")
+  pick("work", "Lace")
+  slide("0.1")
+  let before = state()
+  turnTo("0.5")  # Person has not let go.
+  let dragged = state()
+  expectThat pressKey("z", true, false, false), "page takes key in middle of drag"
+  expectThat state() == before, "undo takes drag back alone; got `" & state() & "`"
+  discard button("Redo").click()
+  expectThat state() == dragged, "redo gives drag again; got `" & state() & "`"
+  discard button("Undo").click()
+  slide("0.6")  # Person drags on, and lets go.
+  discard button("Undo").click()
+  expectThat state() == before, "drag that goes on after undo is one step"
+
+  # Hold key that moves slider again and again, as browser tells it, and then let it go.
+  let slider = byId("turn")
+  discard slider.focus()
+  for step in 1..KEYS_HELD:
+    discard slider.dispatchEvent(initKey("keydown", "ArrowRight", step > 1))
+    slide($(0.1 + 0.005 * float(step)))
+  discard slider.dispatchEvent(initKey("keyup", "ArrowRight", false))
+  discard button("Undo").click()
+  expectThat state() == before, "key that person holds is one step; got `" & state() & "`"
+
+  # Leave slider while key is down, so that it ends elsewhere.
+  discard slider.focus()
+  discard slider.dispatchEvent(initKey("keydown", "ArrowRight", false))
+  slide("0.7")
+  discard slider.blur()
+  slide("0.8")
+  discard button("Undo").click()
+  expectThat $slider.value.to(cstring) == "0.7", "act ends as focus leaves slider"
+  ended "Undo in middle of drag and after held key takes one act back"
 
 
 proc checkColours() =
@@ -128,6 +172,7 @@ proc checkKeys() =
   discard pressKey("y", true, false, false)
   expectThat state() == newest, "second key redoes pick too"
   expectThat not pressKey("z", false, false, false), "page leaves letter alone"
+  expectThat not pressKey("z", true, false, false, is_alt = true), "page leaves AltGr alone"
   expectThat state() == newest, "letter alone does nothing"
 
   # Pick more than page keeps, then go back to oldest step by button that has focus.
@@ -146,6 +191,7 @@ proc checkKeys() =
 proc checkUndo*() =
   ## Hold undo and redo on page, in its picks, its colours, its figures and its keys.
   checkSteps()
+  checkDrag()
   checkColours()
   checkFigures()
   checkKeys()
