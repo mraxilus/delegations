@@ -2842,8 +2842,11 @@ where nothing holds it (#1949).
 - Cost: the compiler of C can move a count by a tenth with no new work. It then puts `realloc`
   inside `prepareAdd` of the runtime of Nim, and Guard counts there what it leaves out elsewhere.
   `answerMessage` rose so from 189,953 to 211,575 instructions, 2026-12-28. Callgrind counted 0.04%
-  more for the whole program, and the C code of the routine was the same. A trailer explains such a
-  rise.
+  more for the whole program, and the C code of the routine was the same. `answerSignoff` rose by
+  1.6% in Guard and by 0.5% with the allocator counted, 2026-12-28. A trailer explains such a rise.
+- Cost: a branch that stands on another one also holds its trailers. So a trailer of that one can
+  explain a rise of this one, until the other one merges. `answerSignoff` rose so, and only a run
+  after the merge named it, 2026-12-28.
 - Cost: Guard builds with the compiler of koch, and not with the pin of the project. All pins are
   one version today.
 - Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
