@@ -506,6 +506,7 @@ click | save | 0
 rest | 60
 click | show | 0
 rest | 60
+state | tip-hushed
 click | edit | 0
 rest | 30
 travel | 3
