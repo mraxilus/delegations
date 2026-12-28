@@ -785,6 +785,10 @@ where the Architect declines it.
 - Work on a branch, and never commit to `main`. Where the repository has a remote with pull
   requests, open a draft pull request once `check` passes. Mark it ready only when nothing
   remains that you intend to change. The Architect merges it.
+- Give the pull requests of one subject as one merge. Start each part on the branch of the part
+  before it, so the last branch holds each commit of the others. Merge `main` into it and run the
+  gate there, since a join with no conflict can still break the build. A repair of a serious fault
+  goes alone, and first.
 - Raise the version in the manifest in each delivery that changes code. `Z` of `X.Y.Z` rises
   for a feature or a patch that keeps compatibility. `Y` rises for a change that breaks a command
   line, output that a tool reads, or a public API, and `Z` returns to 0. Only the Architect
