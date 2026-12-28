@@ -26,8 +26,8 @@ type  #  Define languages and messages.
   Message* {.pure.} = enum  ## Define each message that holds no value.
     # What dialogue answers.
     NothingToUndo, NothingToRedo, Undone, Redone, NothingHere, NothingToTake, LineNeedsPlaces,
-    LineGoesOn, GiveDirection, SayPart, SayWhich, SayYes, OneAct, PartUnfit, NumberUnfit,
-    PlaceNumber,
+    LineGoesOn, GiveDirection, SayPart, SayWhich, SayYes, SayAgain, OneAct, PartUnfit,
+    NumberUnfit, PlaceNumber,
     # What file lacks.
     CommentOpen, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested, DirectionUnfit,
     AmountUnfit, StepInFile, KeyUnfit, EditionNewer,
@@ -51,6 +51,7 @@ const  #  Hold words of each message, in order of `Message`.
     Message.SayPart: ["Say what the act still wants.", "ko cusku lo se nitcu"],
     Message.SayWhich: ["Several fit. Choose one.", "so'o da mapti .i ko cuxna"],
     Message.SayYes: ["Is this what you mean? Say yes or no.", "xu go'i .i ko spuda"],
+    Message.SayAgain: ["Say that again.", "ko za'u re'u cusku"],
     Message.OneAct: ["Say one act at a time.", "ko cusku pa minde"],
     Message.PartUnfit: ["This act takes no such part.", "lo pagbu na mapti"],
     Message.NumberUnfit: ["This act takes no number.", "lo namcu na mapti"],

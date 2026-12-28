@@ -10,6 +10,8 @@
 ##   Line without act answers what act in making asks for.
 ##   Word that nobody knows stops line, and answer names it.
 ##     Word that is one letter off known one only leaves act ready, and waits for yes.
+##     So does line that program heard with doubt; order in doubt is asked for again, since yes and
+##         order itself cost person one word each.
 ##
 ##   |---------------------------------|---------------------------------------------------------|
 ##   | Routine that program adds       | Gives                                                   |
@@ -515,7 +517,7 @@ func gave[S, A](
   )
   if act.isSome:
     if given.anyIt(it.part.kind == Kind.Thing): dialogue.given = @[]  # Named thing goes first.
-    dialogue.begin(act.get, medium)
+    dialogue.begin(act.get, medium, is_go)
 
   # Without act, name takes thing in hand, place puts hand there, and direction steps.
   if dialogue.act.isNone:
@@ -565,7 +567,7 @@ func toPlace[S, A](
 
 func isWritten[S, A](
   dialogue: var Dialogue[S, A], line: string, tokens: seq[Token], phrases: seq[Phrase[A]],
-  medium: Medium
+  medium: Medium, is_go: bool
 ): bool =
   ## Take line whose act wants words, since they can hold anything; tell whether it was such line.
   mixin needs
@@ -611,13 +613,18 @@ func isWritten[S, A](
   if stop > at:
     let text = line[tokens[at].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
     dialogue.give(initText(text.strip(chars = Whitespace + {'"'})), medium, is_go = false)
-  dialogue.go(medium)
+  if is_go: dialogue.go(medium)
   true
 
 
-func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
-  ## Take line that person typed or spoke.
+func say*[S, A](
+  dialogue: var Dialogue[S, A], line: string, medium: Medium, is_unsure = false
+) =
+  ## Take line that person typed or spoke; one that program heard with doubt waits for yes.
   mixin needs, phrases, sought
+  template ask() =
+    ## Ask for yes, where doubt alone keeps whole act from running.
+    if dialogue.isReady and dialogue.told.isNone: dialogue.answer(Message.SayYes)
   let text = line.strip
   if text.len == 0: return
   dialogue.told = none(Words)
@@ -632,8 +639,11 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
     if problems.len > 0: dialogue.told = some(problems[0].words)
     elif read.value.isNone: dialogue.told = some(read.problem)
     else:
-      let told = read.value.get
-      dialogue.gave(some(told.act), told.parts.mapIt(Given(part: it, by: medium)), medium, true)
+      let
+        told = read.value.get
+        given = told.parts.mapIt(Given(part: it, by: medium))
+      dialogue.gave(some(told.act), given, medium, is_go = not is_unsure)
+      ask()
     return
 
   # Take whole line as words, where act waits for them; one word can still order dialogue.
@@ -646,21 +656,25 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
         scan.items.allIt(it.sign == Sign.Order)
   if tokens.len == 0: return
   if is_order:
-    dialogue.ordered(scan.items[0].order, medium)
+    if is_unsure: dialogue.answer(Message.SayAgain)
+    else: dialogue.ordered(scan.items[0].order, medium)
     return
   let
     others = scan.items.filterIt(it.sign != Sign.Order)
     is_other = dialogue.act.isSome and dialogue.act.get.needs.is_lasting and
         scan.unknown.len == 0 and dialogue.state.toAct(others).isSome
   if dialogue.isWanting({Kind.Text}) and not is_other:
-    dialogue.give(initText(text.strip(chars = {'"'} + Whitespace)), medium)
+    dialogue.give(initText(text.strip(chars = {'"'} + Whitespace)), medium, is_go = not is_unsure)
+    ask()
     return
-  if dialogue.isWritten(text, tokens, known, medium): return
+  if dialogue.isWritten(text, tokens, known, medium, is_go = not is_unsure):
+    ask()
+    return
 
   # Ask program for words that no phrase holds, and then for ones that are near miss.
   var
     items = scan.items.filterIt(it.sign != Sign.Order)
-    is_unsure = false
+    is_guessed = is_unsure
     act = dialogue.state.toAct(items)
   if scan.unknown.len > 0:
     let found = dialogue.state.sought(if act.isSome: act else: dialogue.act, scan.unknown)
@@ -673,8 +687,8 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
         dialogue.told = some(word.wordUnknown)
         return
       items.add near
-      is_unsure = true
-    is_unsure = is_unsure or found.is_unsure
+      is_guessed = true
+    is_guessed = is_guessed or found.is_unsure
     for part in found.parts:
       items.add Item[A](sign: Sign.Part, act: found.act, part: some(part), by: medium)
     if found.act.isSome and found.parts.len == 0:
@@ -712,6 +726,6 @@ func say*[S, A](dialogue: var Dialogue[S, A], line: string, medium: Medium) =
     dialogue.told = some(given.problem)
     dialogue.is_refused = act.isSome
     return
-  dialogue.gave(act, given.value.get, medium, is_go = not is_unsure)
+  dialogue.gave(act, given.value.get, medium, is_go = not is_guessed)
   dialogue.is_refused = act.isSome and dialogue.told.isSome
-  if is_unsure and dialogue.isReady: dialogue.answer(Message.SayYes)
+  ask()

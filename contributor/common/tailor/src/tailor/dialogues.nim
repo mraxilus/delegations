@@ -6,7 +6,7 @@
 ##   |---------|---------------------------------------------------|---------------------|
 ##   | Signal  | Says                                              | Runs act            |
 ##   |---------|---------------------------------------------------|---------------------|
-##   | `begin` | which act                                         | never               |
+##   | `begin` | which act, for thing in hand where there is one   | where thing is last |
 ##   | `give`  | one part, whole                                   | where part was last |
 ##   | `aim`   | where hand stands                                 | never               |
 ##   | `step`  | next thing, act, amount, letter or cell           | as direction alone  |
@@ -274,7 +274,7 @@ func give*[S, A](dialogue: var Dialogue[S, A], part: Part, medium: Medium, is_go
   if is_go: dialogue.go(medium)
 
 
-func begin*[S, A](dialogue: var Dialogue[S, A], act: A, medium: Medium) =
+func begin*[S, A](dialogue: var Dialogue[S, A], act: A, medium: Medium, is_go = true) =
   ## Name act; thing that person holds goes into it, and older act is dropped.
   mixin needs
   let held =
@@ -286,7 +286,7 @@ func begin*[S, A](dialogue: var Dialogue[S, A], act: A, medium: Medium) =
   dialogue.by_act = medium
   dialogue.by_hand = none(Medium)
   let is_taking = act.needs.slots.anyIt(it.kind == Kind.Thing)
-  if held.len > 0 and is_taking: dialogue.give(held[0].part, held[0].by)
+  if held.len > 0 and is_taking: dialogue.give(held[0].part, held[0].by, is_go)
   else: dialogue.restarted
 
 
