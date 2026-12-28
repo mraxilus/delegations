@@ -268,14 +268,11 @@ Each claim follows these rules for forecasting:
   as `73%`. A step of five drops part of what you know (#1119).
 - **Start each confidence from the rate at which claims like it held, then adjust it for this
   case.** The start hook gives that rate in a row for your kind, at each level stated (#1119).
-  `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
+  Where a kind has a row for each form, take the row of the form of your claim (#1962). `↑` marks a
+  level whose claims held more often than stated, so state higher, and `↓` the reverse.
 - **Make judgements across your doubt, where a block holds two or more.** State a judgement that
   you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
   holds shows little of what you know.
-- **Start the judgement that you doubt from the cell of your kind and form**, in the table of forms
-  of the start hook. Where that cell holds fewer than 30 claims, read the cell of that form in the
-  row `all`. Then adjust it for this case, and as a rule downwards. Such claims held 6 to 13 points
-  less often than all claims of their form (#1191).
 - **Before you state a judgement of form `none`, list how it can fail.** Search for each X that
   would make it false, as a fault would, then state its chance from that list. Do not multiply
   the chances of its parts, since parts of one piece of work are seldom independent. A search
@@ -309,11 +306,10 @@ Each claim follows these rules for forecasting:
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
   each level stated (#1119).
-- **A table of each kind and form follows, then the gap of each form (#1515).** Each cell reads
-  the last 150 judgements of its kind and form. The gap is the log odds of the share held, with one
-  hit and one miss added, less the log odds of the mean figure. It has a 90% band, and stands for
-  your figure and for the figure of the map.
-  A gap above 0 says that claims of that form held more often than stated.
+- **The gap of each form follows (#1515).** It reads the last 150 judgements of that form. The gap
+  is the log odds of the share held, with one hit and one miss added, less the log odds of the mean
+  figure. It has a 90% band, and stands for your figure and for the figure of the map. A gap above 0
+  says that claims of that form held more often than stated.
 - **After each reflection that logs rows, the next prompt gives the gap of each form once.** It
   reads the judgements of all delegates, and never your gap alone, since a gap of few claims
   misleads (#1515).
