@@ -576,8 +576,8 @@ lists them. They read the logs alone, so the page needs no other source.
 - `dotsHeld` draws the curve of shares held. A dot joins neighbouring figures until it holds 20
   claims. Its band is the exact chance of its own claims, were each figure true.
   - A share moves by whole claims, so the band holds over 90% of the chance. `beyond` holds the
-    rest. On the logs of 2026-12-28, 18 of the 56 dots of roles stand outside their band. The sum of
-    `beyond` gives 3.5, were each figure true.
+    rest. On the logs at `62d5f2951`, 19 of the 57 dots of roles stand outside their band. The sum
+    of `beyond` gives 3.6, were each figure true.
   - The band takes the claims of one call as independent. Over whole calls, the band of the gap of
     all delegates is 6% wider than over single claims. For one delegate, it is 21% narrower to 16%
     wider.
@@ -623,8 +623,8 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
 
 - #2012D1 joins the cards of delegates with one table. So the page opens with the curve of all
   delegates and four figures. Then come one table, a small curve for each role, and the weeks.
-- A row joins every delegate of one role, as each delegate is one run of a model. The logs of
-  2026-12-28 hold 28 delegates of 19 roles.
+- A row joins every delegate of one role, as each delegate is one run of a model. The logs at
+  `62d5f2951` hold 29 delegates of 20 roles.
 - Choice: the table and the curves stand apart. Twelve rows then take about 530 px, so one look down
   a column compares them. Cost: each name stands twice.
   - Rejected: a curve inside each row, where the same look takes about 1,550 px.
@@ -632,14 +632,21 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
 - Choice: below 700 px, each row stands as a card. At 620 px, names of projects break and marks hide
   their bands. A pane beside a chat is about 720 px wide, so it keeps the rows.
 - **Cost: a roll takes claims from the page.** The prior keeps no day, call or figure of a claim, so
-  no band and no curve can read it (Roll of the log). The page then starts on a later day, and says
-  how many claims the roll took. In a trial with every row before 2026-12-01 rolled, 2,327 of 2,928
-  claims stayed, and the gap read +6.4 in place of +7.2.
+  no band and no curve can read it (Roll of the log). Each log rolls on its own, so weeks up to the
+  last day rolled can hold the claims of some roles alone. The page says so, and how many claims the
+  rolls took.
+  - In a trial on the logs at `62d5f2951`, every row before 2026-12-01 was rolled, and 2,364 of
+    2,965 claims stayed. The gap read +6.5 in place of +7.3. The score over the past share read
+    −1.1 in place of −0.2.
+  - The warning that delegates mark their own claims stands on every page. That roll took each mark
+    that a second reader checked, and the warning weighs more then.
 - A mark says its verdict by its shape, its hue and hidden words. A full round is good, a diamond
   falls short, and a ring gives no clear answer yet. The two hues have a contrast of 1.08, so shape
   alone tells them apart for who sees no hue.
 - Choice: a trait that should stand at its goal is good where its whole band is within 5 points of
-  it. Other forecasters are off by 4 points, and superforecasters by 1.
+  it. Other forecasters are off by 4 points, and superforecasters by 1. So a good measure is off by
+  1 point more than other forecasters at most. No paper gives such a bound for ranges or for one
+  mark of a curve, so both take the same one.
   - Rejected: a band of at most 10 points that holds the goal. It called one row of 86% good and
     another one short, and the good one had the lower band.
 - A thin measure gives no clear answer (section Measures of forecasts).
@@ -647,7 +654,7 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
   picture in SVG that scales whole, whose text on a phone falls below a size that an eye reads.
 - Cost: a pointer over a mark shows its values, and touch shows none. The table gives each value of
   a role as text. The weeks give the first and the last one, and their label gives each one to a
-  listener.
+  listener, with its verdict. The label leaves out each band, since seven of them are long to hear.
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
 - The page is the home page of the project (#2008), so it links the page of the repository.
 
@@ -656,9 +663,15 @@ place of each mark and line with the values that the page says, on the axis that
 holds the look of each mark against the key. `suites/test_drawing.nim` holds which value and which
 words stand together.
 
+- `suites/test_shown.nim` holds each word that gives a direction, a value or a side, letter for
+  letter. Every other suite reads its words from the table, so a wrong word there agrees with
+  itself. Cost: a change of such a word changes the suite too.
+- New rows of a log change what the page draws. So no check of `drive` needs a verdict or a part
+  that the rows of one day give. `drive` also passes on the two trials of a roll, of one log and of
+  every log.
 - Verified by `browser/suite_page.nim` at five widths, `suites/test_drawing.nim` and
-  `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 65 faults put on purpose
-  into the page. Nineteen of those came from the review of #2023, and 17 passed the first suites.
+  `suites/test_shown.nim`. By hand on 2026-12-28, they failed on each of 103 faults put on purpose
+  into the page. The two reviews of #2023 gave 37 of those that passed the suites of their time.
 - Not covered: the theme that a system names where the viewer names none.
 
 **The store of the repository holds each font face, with its address and its digest**
