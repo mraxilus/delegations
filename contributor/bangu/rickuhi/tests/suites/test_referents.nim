@@ -81,7 +81,7 @@ func answered(meant: string, chance = 95): string = $(%*{"meant": meant, "chance
   ## Write answer as model does.
 
 
-proc referentText(text, answer: string, chance_least = CHANCE_OTHER_LEAST): Option[Referent] =
+proc referentText(text, answer: string, chance_least = CHANCE_REFERENT_LEAST): Option[Referent] =
   ## Read answer to question on first `ri` of text.
   text.referent(text.usesText[0], answer, chance_least)
 
@@ -179,7 +179,7 @@ suite "Internal: Question of Referent":
       "properties": {"meant": {"type": "string"}, "chance": {"type": "integer"}},
       "required": ["meant", "chance"], "additionalProperties": false,
     }
-    check CHANCE_OTHER_LEAST == 50
+    check CHANCE_REFERENT_LEAST == 50
 
 
   test "Question on letter words gives what their rule finds, and tells of them alone":
@@ -335,8 +335,8 @@ suite "Internal: Answer on Referent":
 
 
   test "Answer counts from least chance, which caller can set":
-    check TEXT.referentText("dy".answered(CHANCE_OTHER_LEAST)).isSome
-    check TEXT.referentText("dy".answered(CHANCE_OTHER_LEAST - 1)).isNone
+    check TEXT.referentText("dy".answered(CHANCE_REFERENT_LEAST)).isSome
+    check TEXT.referentText("dy".answered(CHANCE_REFERENT_LEAST - 1)).isNone
     check TEXT.referentText("dy".answered(85), chance_least = 90).isNone
     check TEXT.referentText("dy".answered(10), chance_least = 10).isSome
 
@@ -433,7 +433,7 @@ suite "Internal: Answer on Referent":
       check TEXT_UTTERANCE.referent(uses[k], meant.answered).isNone
     check TEXT_UTTERANCE.referent(uses[1], "la'e 4".answered).get.is_fact
     check not TEXT_UTTERANCE.referent(uses[2], "7".answered).get.is_fact
-    check TEXT_UTTERANCE.referent(uses[0], "2".answered(CHANCE_OTHER_LEAST - 1)).isNone
+    check TEXT_UTTERANCE.referent(uses[0], "2".answered(CHANCE_REFERENT_LEAST - 1)).isNone
 
 
   test "Answer on di'u that names no sentence of passage gives no place":

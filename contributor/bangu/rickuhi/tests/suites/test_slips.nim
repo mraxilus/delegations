@@ -57,7 +57,7 @@ func answered(flags: varargs[JsonNode]): string = $(%*{"slips": flags})
   ## Write answer as model does.
 
 
-proc slipsText(text, answer: string, chance_least = CHANCE_LEAST): seq[Slip] =
+proc slipsText(text, answer: string, chance_least = CHANCE_SLIP_LEAST): seq[Slip] =
   ## Read answer to first question on text.
   text.slips(text.passages[0], answer, chance_least)
 
@@ -173,7 +173,7 @@ suite "Internal: Passages":
       ("sentence", "integer"), ("written", "string"), ("meant", "string"), ("chance", "integer"),
     ]
     check flag["required"].to(seq[string]) == types.mapIt(it[0])
-    check CHANCE_LEAST == 80
+    check CHANCE_SLIP_LEAST == 80
 
 
 
@@ -373,8 +373,8 @@ suite "Internal: Slips":
   test "Flag counts from least chance, which caller can set":
     let text = "mi viska lo troci"
     for (chance, chance_least, count) in [
-      (CHANCE_LEAST, CHANCE_LEAST, 1), (CHANCE_LEAST - 1, CHANCE_LEAST, 0), (100, CHANCE_LEAST, 1),
-      (101, CHANCE_LEAST, 0), (50, 50, 1), (49, 50, 0),
+      (CHANCE_SLIP_LEAST, CHANCE_SLIP_LEAST, 1), (CHANCE_SLIP_LEAST - 1, CHANCE_SLIP_LEAST, 0),
+      (100, CHANCE_SLIP_LEAST, 1), (101, CHANCE_SLIP_LEAST, 0), (50, 50, 1), (49, 50, 0),
     ]:
       checkpoint $chance
       let answer = answered(flagged(1, "lo troci", "lo tricu", chance))

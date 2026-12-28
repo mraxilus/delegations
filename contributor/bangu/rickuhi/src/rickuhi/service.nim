@@ -62,7 +62,7 @@ const  #  Fix shape of request.
     ##   Cost: service that hangs holds caller for 450 s.
   SECONDS_CONNECT_MOST = 10
     ## Bound wait for connection, so machine without network says so soon.
-    ##   Library of service waits 5 s, and `curl` counts name, proxy and handshake too, so twice that.
+    ##   Library of service waits 5 s, and `curl` counts name, proxy and handshake too.
 
 static:
   doAssert EFFORT in EFFORTS,
