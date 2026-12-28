@@ -25,6 +25,10 @@ const
     Solid[Part](base: Part.Elbow, tip: Part.Hand, thick: 0.04),
     Solid[Part](base: Part.Shoulder, tip: Part.Held, thick: 0.10)]
   SPREAD_GUESS = 0.12  ## Let guess of model be so far off, in metres.
+  WILD = 400  ## Settle so many windows whose sources part by metre: 2 in 100 would cost more.
+  STANCE: array[Part, Vector] = [
+    Part.Shoulder: (0.0, 0.0, 1.4), Part.Elbow: (0.2, 0.1, 1.2), Part.Hand: (0.4, -0.1, 1.3),
+    Part.Held: (0.45, -0.05, 1.35)]  ## Stand arm there, before sources part.
   PALM: Vector = (0.0, 0.0, REACH_TOUCH)  ## Hold held hand so far above hand that holds it.
 
 
@@ -451,3 +455,24 @@ suite "Internal: Poses":
     for i in 0..<MOMENTS:
       check window[i][Part.Hand].isNone
       check window[i].off(Part.Elbow, arm[i][Part.Elbow]) < 1e-3
+
+
+  test "no answer costs more than guess, however far sources part":
+    # Lines that rounds take lie far off cost here, so that whole step goes over it at times.
+    privateAccess(Window[Part])
+    var rng = initRand(1)
+    for _ in 0..<WILD:
+      var window = initWindow(
+        MOMENTS, BONES, cameras = 2, pairs = PAIRS, solids = SOLIDS, aparts = [[0, 1]])
+      for i in 0..<MOMENTS:
+        var wild: array[3, array[Part, Vector]]
+        for places in wild.mitems:
+          for part, at in STANCE: places[part] = at + rng.way * rng.rand(1.0)
+        window.guess(i, wild[0].toRow)
+        for camera in 0..1:
+          window.see(camera, i, wild[1+camera].sighted(CAMERAS[camera], rng.rand(1.0)))
+        window.join(0, i, rng.rand(1.0))
+      for moment, part, at, trust in window.said.guessed: window.places[moment][part] = at
+      let before = window.said.cost(window.places)
+      window.settle
+      check window.said.cost(window.places) <= before
