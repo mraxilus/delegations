@@ -548,8 +548,7 @@ lists them. They read the logs alone, so the page needs no other source.
   if each one were true. Atanasov and Himmelstein (2023) find that this trait marks the best
   forecasters most, and other papers name less noise.
 - `gainPast` sets the figure against the share that claims of its kind and form held before, in
-  other projects. `lossRounded` rounds figures to fewer levels, as Friedman and others do (draft of
-  2017).
+  other projects.
 - Choice: the share held before is drawn to the share of every kind, by 20 claims. On 2026-12-28,
   weights from 5 to 80 moved the gain of all delegates by 0.24 points at most. Its band held 0 at
   each weight, so no weight changes the answer.
@@ -561,6 +560,9 @@ lists them. They read the logs alone, so the page needs no other source.
 - Choice: a pick of the Architect stays out, since it gives a chance to each option.
 - Rejected: a rank of delegates by score. The score of one half of the claims of a delegate hardly
   tells that of the other half. Their correlation is 0.22, over ten delegates and 150 splits.
+- Rejected: the score that figures lose once rounded to fewer levels, as Friedman and others
+  measure it (draft of 2017). #2012D1 joins two designs that do not show it. At `237ad22e1`, five
+  levels between 50% and 100% lost nothing, and three lost 0.7 points.
 - Rejected: a comparison of `orderPairs` with the figure of superforecasters. Their figures run from
   0% to 100%, and those here start at 50%.
 
