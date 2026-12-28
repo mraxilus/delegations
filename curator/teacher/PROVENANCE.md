@@ -299,10 +299,11 @@ time is not.
 
 Verified by `test_works_inspected.nim`, which works out what each fault takes over all its items. A
 block shows as two calls into the allocator, and a light step as one call. The zeros show as at
-least their own bytes. It also counts the calls of `Repeated`, and those of `Searched` in a picture.
-Their steps would stay where their work went, since no loop of their own counts them. The cost is
-that neither the panel nor the terminal report shows `Called`. So a person runs Inspect by hand
-(`README.md`).
+least their own bytes.
+
+It also counts the calls of `Repeated`, and those of `Searched` in a picture. Their steps would stay
+where their work went, since no loop of their own counts them. The cost is that neither the panel
+nor the terminal report shows `Called`. So a person runs Inspect by hand (`README.md`).
 
 **No count names `Blurred`.** It stands on the page alone. The graphics process does that work, and
 no page can count there. The panel shows it as frames that get later while the code stays as fast.
@@ -673,44 +674,53 @@ it for this project alone, in its own job.
 
 The ring is unmeasured. Each of its operations is one addition and one modulo.
 
-**A frame without a fault stays under 8.3 ms**, which is a frame at 120 Hz. The figures come from
-one machine: 4 processors of a cloud container, with Node 22.23 and Nim 2.4.4, 2026-12-28. Each
-cell gives the lowest and the highest median of three runs, as the panel and the report show them.
+**The code of a frame without a fault stays under 8.3 ms**, which is a frame at 120 Hz. The figures
+come from one machine: 4 processors of a cloud container, with Node 22.23 and Nim 2.4.4, 2026-12-28.
+Each table takes three runs. A cell gives the slowest frame or round of them first, and then the
+lowest and the highest of their three medians.
 
-**Code of one frame in Chromium 153, in milliseconds.** `tools/build.nim measure` takes it, over
-about 30 frames of a window of 1280 by 900.
+**Frame in Chromium 153, in milliseconds.** `tools/build.nim measure` takes it, over about 30 frames
+of a window of 1280 by 900. The first number of a cell runs from the start of a frame to the start
+of the next one. The screen starts one each 16.7 ms. The other numbers are the time of the code.
 
 | Fault | Attractor | Julia set | Lace |
 | --- | ---: | ---: | ---: |
-| None | 4.1 to 4.2 | 4.0 to 4.1 | 0.4 |
-| `Copied` | 22.9 to 23.4 | 13.6 to 14.6 | 0.6 to 0.7 |
-| `Built` | 5.1 | 8.9 to 9.1 | 1.3 to 1.4 |
-| `Grown` | 5.9 to 6.2 | 17.1 to 17.9 | 12.1 to 12.5 |
-| `Filled` | 4.5 | 4.7 to 4.9 | 0.5 to 0.6 |
-| `Called` | 4.1 to 4.3 | 5.1 | 0.5 to 0.6 |
-| `Overrun` | 7.1 to 10.5 | 33.8 to 34.0 | 0.5 to 0.6 |
-| `Repeated` | 4.8 to 8.9 | 6.6 | 15.4 to 15.8 |
-| `Unchanged` | 4.0 to 7.5 | 2.9 to 3.0 | 0.6 to 0.7 |
-| `Searched` | 5.7 to 9.5 | 5.1 to 5.2 | 0.8 to 0.9 |
-| `Unread` | 4.5 to 6.4 | 3.4 to 3.6 | 1.0 |
-| `Clocked` | 4.2 to 4.5 | 3.3 to 3.4 | 0.6 to 0.8 |
-| `LaidOut` | 6.2 to 6.3 | 5.6 to 5.9 | 2.4 to 2.5 |
-| `ReadBack` | 4.4 to 4.6 | 4.1 to 4.3 | 0.9 to 1.1 |
-| All 17 | 53.2 to 55.1 | 324.7 to 328.7 | 243.4 to 258.5 |
+| None | 17.7, 4.0 to 4.2 | 17.8, 4.0 to 4.3 | 16.9, 0.3 to 0.4 |
+| `Copied` | 17.0, 8.8 to 9.1 | 24.5, 14.2 to 15.2 | 60.4, 46.9 to 48.1 |
+| `Built` | 19.8, 4.6 to 5.0 | 37.9, 9.3 to 9.9 | 17.0, 1.1 to 1.3 |
+| `Grown` | 17.1, 5.9 to 6.4 | 32.0, 16.3 to 17.9 | 21.3, 12.1 to 12.3 |
+| `Filled` | 17.0, 4.1 to 4.4 | 17.6, 4.7 to 5.7 | 16.9, 0.5 |
+| `Called` | 17.1, 4.0 to 4.1 | 17.0, 4.7 to 5.0 | 17.3, 0.4 |
+| `Overrun` | 17.0, 6.5 to 7.2 | 49.3, 29.4 to 33.8 | 16.9, 0.4 to 0.5 |
+| `Repeated` | 17.2, 4.9 to 5.2 | 17.0, 8.3 to 9.2 | 23.7, 14.7 to 16.0 |
+| `Unchanged` | 16.9, 4.0 to 4.2 | 20.4, 4.1 to 4.3 | 18.0, 0.5 to 0.6 |
+| `Searched` | 17.0, 7.0 to 7.2 | 18.4, 6.8 to 6.9 | 17.1, 0.7 to 1.0 |
+| `Unread` | 22.3, 4.3 to 4.6 | 17.2, 4.5 to 4.8 | 16.9, 0.9 to 1.0 |
+| `Clocked` | 17.0, 4.2 to 4.5 | 18.1, 4.2 to 4.4 | 17.2, 0.6 to 0.7 |
+| `Bursting` | 17.7, 4.3 to 4.7 | 18.2, 7.7 to 8.1 | 16.9, 0.5 to 0.6 |
+| `Hoarded` | 30.6, 4.1 to 4.5 | 19.7, 4.0 to 4.1 | 17.0, 0.4 |
+| `LaidOut` | 18.6, 6.0 to 6.3 | 20.4, 5.9 to 7.0 | 18.7, 2.0 to 2.2 |
+| `Rebuilt` | 17.8, 4.1 to 4.3 | 17.2, 4.1 to 4.3 | 16.9, 0.5 |
+| `Blurred` | 19.0, 4.0 to 4.5 | 21.0, 4.1 to 4.4 | 16.9, 0.3 to 0.4 |
+| `ReadBack` | 20.6, 4.5 to 4.8 | 21.8, 4.5 to 4.7 | 17.5, 0.9 |
+| All 17 | 94.1, 54.3 to 56.7 | 429.6, 329.7 to 341.2 | 271.3, 233.4 to 241.9 |
 
-One run visits every fault on one page, so the compiler has seen other faults before. A person who
-opens the page and picks one fault can read another cost. Verified by hand on fresh pages,
-2026-12-24: the Julia set took 4.6 ms with no fault, 8 ms with `Repeated` and 10 ms with `Built`.
+**Each row starts from the same picture, on a page that loads anew.** The Julia set takes from 0.8
+to 1.2 million turns as its number drifts. So rows that follow each other on one page compare two
+pictures, and a fault then read as faster than no fault. The cost is four and a half minutes for one
+run. The terminal starts each row at the opening of its picture too. Verified for the terminal by
+`test_works_ends.nim`.
 
-`Rebuilt`, `Blurred` and `Hoarded` move that time by less than the spread, or by at most 0.2 ms in
-the lace. The cost of three faults stands elsewhere:
+`Unchanged`, `Rebuilt`, `Blurred` and `Hoarded` move the time of the code by less than the spread,
+or by at most 0.2 ms in the lace. The cost of three faults stands elsewhere:
 
 - `Blurred` takes the graphics process from 2.8 to 16.3 ms in a frame, on a software GPU. Verified
   by hand with a trace of Chromium, once, 2026-12-24.
 - `Hoarded` takes the live memory of the attractor from 31.3 to 118.8 MB in 242 frames, where the
   lean page stays at 11.2 MB. Verified by hand with `performance.memory`, once, 2026-12-24.
-- `Bursting` takes its time in each event. That is 0.4 ms in the attractor, 3.1 ms in the Julia
-  set, and 0.3 ms in the lace. With every fault, an event takes 2.4, 168 and 122 ms at most.
+- `Bursting` takes its time in each event. The slowest event takes 16.1 ms in the attractor, 19.5 ms
+  in the Julia set and 15.4 ms in the lace. The middle one takes 0.4, 3.9 and 0.3 ms. With every
+  fault, the slowest one takes 27, 505 and 180 ms.
 
 **The panel takes 1.7 ms each time that it draws**, twice in a second. It reads its figures from
 tallier in 0.9 ms, and shows them in 0.8 ms. Each is the middle of three runs, and each run gives
@@ -719,38 +729,45 @@ the median of 16 drawings, at the attractor. Verified by hand with a clock aroun
 
 **Round of the terminal program, in milliseconds.** `binaries/works --fault:each --rounds:64` takes
 it, with `--fault:all` for the last row. Each round takes six acts. Tallier times and counts in each
-round. The count costs most in `Copied` of the texts: 1.44 ms against 1.29 without it, as the lowest
-of 24 runs, 2026-12-25.
+round.
+
+Counting adds little, even to `Copied` of the texts, which takes 20,000 copies. That round
+takes 1.09 ms, and 1.02 without the count, as the lowest of 24 runs. Verified by hand, 2026-12-28.
 
 | Fault | Attractor | Julia set | Lace | Texts |
 | --- | ---: | ---: | ---: | ---: |
-| None | 1.25 to 1.42 | 2.67 to 3.41 | 0.04 to 0.05 | 0.47 to 0.60 |
-| `Copied` | 1.71 to 1.93 | 2.90 to 3.58 | 0.09 to 0.11 | 1.54 to 1.91 |
-| `Built` | 1.53 to 1.73 | 3.68 to 4.70 | 0.23 to 0.29 | 1.31 to 1.64 |
-| `Grown` | 1.34 to 1.54 | 2.71 to 3.37 | 0.64 to 0.74 | 0.88 to 1.11 |
-| `Filled` | 1.65 to 1.99 | 3.52 to 4.46 | 0.12 to 0.15 | 1.17 to 1.49 |
-| `Overrun` | 2.98 to 3.76 | 24.47 to 31.17 | 0.07 to 0.09 | 2.57 to 3.16 |
-| `Repeated` | 1.45 to 1.76 | 3.90 to 4.97 | 3.56 to 4.14 | 1.18 to 1.48 |
-| `Unchanged` | 1.05 to 1.29 | 1.82 to 2.31 | 0.09 to 0.12 | 0.49 to 0.59 |
-| `Searched` | 1.65 to 2.00 | 2.93 to 3.74 | 0.19 to 0.24 | 2.53 to 3.17 |
-| `Unread` | 1.50 to 1.84 | 2.34 to 2.97 | 0.46 to 0.57 | 1.01 to 1.29 |
-| `Clocked` | 1.10 to 1.38 | 2.33 to 2.95 | 0.09 to 0.11 | 3.33 to 4.13 |
-| `Bursting` | 1.55 to 1.89 | 18.24 to 23.19 | 0.34 to 0.40 | 2.60 to 2.92 |
-| All 13 | 21.19 to 22.85 | 421.70 to 531.62 | 92.92 to 105.86 | 103.63 to 125.75 |
+| None | 1.65, 1.22 to 1.41 | 3.59, 3.02 to 3.40 | 0.12, 0.04 to 0.05 | 0.75, 0.56 to 0.62 |
+| `Copied` | 1.59, 1.30 to 1.49 | 3.98, 3.40 to 3.83 | 5.82, 4.77 to 4.81 | 1.73, 1.28 to 1.40 |
+| `Built` | 2.39, 1.54 to 1.75 | 5.64, 4.63 to 5.23 | 0.34, 0.26 to 0.29 | 1.90, 1.59 to 1.70 |
+| `Grown` | 1.62, 1.32 to 1.52 | 4.32, 3.75 to 3.95 | 0.92, 0.68 to 0.80 | 1.28, 1.05 to 1.13 |
+| `Filled` | 2.00, 1.66 to 1.92 | 5.96, 5.11 to 5.41 | 0.19, 0.12 to 0.14 | 1.68, 1.45 to 1.54 |
+| `Called` | 1.68, 1.27 to 1.45 | 4.38, 4.16 to 4.28 | 0.17, 0.09 to 0.11 | 0.93, 0.70 to 0.76 |
+| `Overrun` | 3.51, 3.07 to 3.43 | 35.3, 32.5 to 34.3 | 0.16, 0.08 to 0.09 | 4.13, 3.01 to 3.42 |
+| `Repeated` | 2.00, 1.66 to 1.86 | 8.08, 6.84 to 7.74 | 4.11, 3.38 to 3.73 | 1.68, 1.36 to 1.50 |
+| `Unchanged` | 1.67, 1.24 to 1.42 | 4.17, 3.04 to 3.40 | 0.21, 0.10 to 0.11 | 0.88, 0.56 to 0.63 |
+| `Searched` | 3.83, 3.25 to 3.71 | 9.58, 4.84 to 5.77 | 0.31, 0.24 to 0.26 | 3.82, 2.50 to 2.97 |
+| `Unread` | 2.02, 1.52 to 1.74 | 4.88, 3.15 to 4.51 | 0.68, 0.57 to 0.62 | 1.46, 1.02 to 1.22 |
+| `Clocked` | 1.65, 1.32 to 1.53 | 3.84, 2.90 to 3.42 | 0.15, 0.10 | 4.61, 3.17 to 3.81 |
+| `Bursting` | 3.63, 1.73 to 2.01 | 24.9, 21.6 to 23.9 | 0.69, 0.32 to 0.34 | 4.03, 2.32 to 2.64 |
+| `Hoarded` | 12.6, 1.27 to 1.42 | 4.20, 3.09 to 3.43 | 0.75, 0.05 | 3.04, 0.52 to 0.58 |
+| All 13 | 34.6, 22.8 to 24.2 | 571, 443 to 520 | 108, 83.9 to 97.8 | 175, 95.5 to 113 |
 
-One row moves by up to twice between runs of the same code. So a pair of single runs shows only a
-fault that costs more than that.
+A median moves by up to 1.4 times between runs of the same code, and a slowest round by more. So a
+pair of single runs shows only a fault that costs more than that.
 
-**Stacks made no lean frame slower.** The build before them and this one ran in turn, three times
-each, 2026-12-28. The probes count 0.5% more instructions at most. Each cell gives the lowest and
-the highest of the three medians, in milliseconds:
+**Stacks made no lean frame slower.** The build before them and this one ran in turn, 2026-12-28:
+ten times each in the terminal, and three times each on the page. The probes count 0.5% more
+instructions at most, and in the attractor 7% more bytes written. A cell gives its times in
+milliseconds as those above, over these runs. The rows of the page give its code alone:
 
 | Lean frame | Attractor | Julia set | Lace | Texts |
 | --- | ---: | ---: | ---: | ---: |
-| Page, before | 4.1 to 4.3 | 4.1 | 0.4 | |
-| Page, after | 4.1 to 4.2 | 4.0 to 4.1 | 0.4 | |
-| Terminal, before | 1.41 to 1.47 | 3.06 to 3.46 | 0.041 to 0.046 | 0.47 to 0.54 |
-| Terminal, after | 1.25 to 1.42 | 2.67 to 3.41 | 0.042 to 0.052 | 0.47 to 0.60 |
+| Round, before | 2.90, 1.31 to 1.59 | 6.29, 3.19 to 3.54 | 0.16, 0.05 | 0.84, 0.55 to 0.62 |
+| Round, after | 2.13, 1.19 to 1.42 | 4.85, 3.00 to 3.41 | 0.48, 0.04 to 0.05 | 0.85, 0.54 to 0.61 |
+| Page, before | 3.9 to 4.1 | 3.8 to 4.1 | 0.3 to 0.4 | |
+| Page, after | 3.8 to 4.0 | 3.9 to 4.1 | 0.3 to 0.4 | |
+
+The slowest round of the lace took 0.48 ms once, and 0.17 ms or less in the other nine runs.
 
 ## Rules audits
 
