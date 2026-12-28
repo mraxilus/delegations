@@ -405,7 +405,7 @@ when not defined(js):
       var old, second: Stat
       if lstat(cstring(save.path), old) != 0 or lstat(cstring(save.path_second), second) != 0:
         return false
-      if not S_ISREG(old.st_mode) or old.st_nlink != 1: return false
+      if old.st_nlink != 1: return false
       if old.st_uid != second.st_uid or old.st_gid != second.st_gid: return false
       let names = save.path.attributes
       if names != save.path_second.attributes: return false
@@ -414,7 +414,7 @@ when not defined(js):
         return false
       let handle = save.file.getFileHandle
       fchmod(handle, Mode(int(old.st_mode) and 0o7777)) == 0 and fstat(handle, second) == 0 and
-        old.st_mode == second.st_mode
+        old.st_mode == second.st_mode  # Mode holds kind too, so folder and pipe differ here.
     else: false  # What rename loses on other systems is unknown here, as lists of rights on macOS.
 
 
@@ -480,7 +480,11 @@ when not defined(js):
     # Replace bytes of old file, or give room back while each of them is there.
     let count = failure.copyPiece(source, target, 0, min(length_old, length_new))
     if failure.isSome and count == 0:
-      return is_longer and setLength(target.getFileHandle, length_old) != 0
+      if not is_longer: return false
+      # Ask for length, since cut of Wine 9.0 is refused where nothing is left to cut.
+      discard setLength(target.getFileHandle, length_old)
+      var failure_asked: Option[OSErrorCode]
+      return failure_asked.length(target) != length_old or failure_asked.isSome
     if failure.isNone and length_new < length_old:
       failure.heed setLength(target.getFileHandle, length_new) == 0
     failure.settle(target)
