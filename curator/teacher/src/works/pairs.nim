@@ -1,4 +1,4 @@
-## Build storage for two numbers of one item, new at each call, which is fault `Form.Built` alone.
+## Build storage for two numbers of one item, new at each call, which is fault `Fault.Built` alone.
 ##   Page builds typed array, as routine that returns multivector does, and program builds on heap.
 ##     Compiler of browser drops small list of numbers that nobody keeps, and keeps typed array.
 ##     Cost: one type has two forms, one for each target.
