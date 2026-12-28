@@ -48,6 +48,9 @@ when defined(js) and IS_PAGE_GUARDED:
   proc stopBeforePage() {.importjs: "tallierOpenPage()".}
     ## Stop page before work that page does while program waits.
 
+  proc stopAtLoad() {.importjs: "tallierOpenLoad()".}
+    ## Stop page where program asks for its load.
+
   template probePage*(name, body: untyped) =
     ## Count all that script of page does until body ends, as probe of that name.
     ##   Body can wait for page, so what page does with answer counts too.
@@ -62,6 +65,16 @@ when defined(js) and IS_PAGE_GUARDED:
       name()
     try: body
     finally: stopAfter()
+
+  template probeLoad*(name: untyped) =
+    ## Count all that script of page did until its first picture, as probe of that name.
+    ##   Page opened before program began, so place of this line changes nothing, and one is enough.
+    ##   What page asked of timer or frame comes later, in `passTime`.
+    ##   Styles, layouts and nodes count nowhere, and cost names them under `uncounted`.
+    block:  # Program can have routine of that name.
+      proc name() = stopAtLoad()
+        ## Ask for load under that name.
+      name()
 
   proc passTime*(ms: float) {.importjs: "tallierPass(#)".}
     ## Move clock of page by so many milliseconds, and run what page asked for until then.
@@ -167,6 +180,11 @@ else:
     "Page is counted only in script that guard of page builds (`guards_page.nim`)."
   .} = discard
     ## Refuse count that nobody reads.
+
+  template probeLoad*(name: untyped) {.error:
+    "Load of page is counted only in script that guard of page builds (`guards_page.nim`)."
+  .} = discard
+    ## Refuse load that nobody reads.
 
   proc awaitPage*(is_ready: proc (): bool) {.error:
     "Probe waits for page only in script that guard of page builds (`guards_page.nim`)."
