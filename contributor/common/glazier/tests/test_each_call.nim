@@ -50,12 +50,14 @@ when defined(linux):
     BLOW = Strike.None
     CALL_STRUCK = 0
     CALLS = 0
+    NAMES: seq[string]  # Name calls of one save, in order; child that dies needs none.
 
 
-  proc isStruck(): bool =
+  proc isStruck(symbol: string): bool =
     ## Count one call, and tell whether system refuses it; child dies here instead.
     if BLOW == Strike.None: return false
     inc CALLS
+    if BLOW != Strike.Death: NAMES.add symbol
     if CALLS != CALL_STRUCK: return false
     if BLOW == Strike.Death: exitnow(DIED)
     errno = EIO
@@ -72,7 +74,7 @@ when defined(linux):
     ## Count call of that name, which takes up to four words, and give refusal where it is struck.
     proc `name Whole`(a, b, c, d: uint): R {.cdecl, importc: "__real_" & symbol.}
     proc `name Led`(a, b, c, d: uint): R {.cdecl, exportc: "__wrap_" & symbol.} =
-      if isStruck(): refused else: `name Whole`(a, b, c, d)
+      if isStruck(symbol): refused else: `name Whole`(a, b, c, d)
 
   lead(open, "fopen", nil, pointer)
   lead(create, "open", -1, cint)
@@ -101,7 +103,7 @@ when defined(linux):
     cdecl, exportc: "__wrap_fwrite"
   .} =
     ## Take half of bytes where call is struck, as disk does that has room for some.
-    if not isStruck(): return writeWhole(bytes, size, count, file)
+    if not isStruck("fwrite"): return writeWhole(bytes, size, count, file)
     discard writeWhole(bytes, size, count div 2, file)
     errno = EIO
     count div 2
@@ -111,7 +113,7 @@ when defined(linux):
 
   proc shutLed(file: cint): cint {.cdecl, exportc: "__wrap_close".} =
     ## Close file of system, and then refuse where call is struck, as Linux does.
-    let is_struck = isStruck()
+    let is_struck = isStruck("close")
     result = shutWhole(file)
     if is_struck:
       errno = EIO
@@ -122,7 +124,7 @@ when defined(linux):
 
   proc closeLed(file: pointer): cint {.cdecl, exportc: "__wrap_fclose".} =
     ## Close file, and then refuse where call is struck.
-    let is_struck = isStruck()
+    let is_struck = isStruck("fclose")
     result = closeWhole(file)
     if is_struck:
       errno = EIO
@@ -178,6 +180,14 @@ when defined(linux):
           yield (place, length, maker)
 
 
+  proc strike(blow: Strike; call: int; maker: Maker; path: string): Option[OSErrorCode] =
+    ## Save while that call is struck, and name each call.
+    (BLOW, CALL_STRUCK, CALLS) = (blow, call, 0)
+    NAMES.setLen 0
+    result = make(maker, path)
+    BLOW = Strike.None
+
+
   proc read(path: string): Option[string] =
     ## Read file, or nothing where none stands.
     if path.fileExists: some(path.readFile) else: none(string)
@@ -206,12 +216,15 @@ suite "Internal: Each call":
 
           for call in 1..CALLS_MOST:
             prepare(folder, place, length)
-            (BLOW, CALL_STRUCK, CALLS) = (Strike.Refusal, call, 0)
-            let failure = make(maker, path)
-            BLOW = Strike.None
+            let failure = strike(Strike.Refusal, call, maker, path)
             checkpoint $(place, length, maker, call, failure)
             check filesOpen() == files_before
-            if failure.isNone: check path.read == new
+            if failure.isNone:
+              check path.read == new
+              # Refusal of bytes is told each time; first `fsync` is that of second file.
+              if call <= NAMES.len:
+                check NAMES[call-1] notin ["fwrite", "fread", "fflush", "ftruncate"]
+                check NAMES.find("fsync") != call - 1
             else:
               # Mixed file stands only where disk refused bytes that it holds, and new one with it.
               #   Link to nothing that system does not read gives other error: no file stands there.
@@ -225,6 +238,27 @@ suite "Internal: Each call":
               check failure.isNone and call > CALLS_LEAST
               break
             check call < CALLS_MOST
+
+
+  test "the disk has the new bytes before the old ones go, and the new name after":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let folder = folder_whole / "in"
+        for (place, length, maker) in samples():
+          prepare(folder, place, length)
+          check strike(Strike.Refusal, 0, maker, folder / "path").isNone
+          let
+            settled = toSeq(0..NAMES.high).filterIt(NAMES[it] == "fsync")
+            removed = toSeq(0..NAMES.high).filterIt(NAMES[it] in ["remove", "unlink"])
+            renamed = NAMES.find("rename")
+          checkpoint $(place, length, maker, NAMES)
+          check settled.len == 2 and "fwrite" notin NAMES[settled[1]..^1]
+          if place != Place.Shared:
+            check settled[0] < renamed and renamed < settled[1]
+          else:  # Second file goes once disk has each byte of old one, and it is there till then.
+            check renamed < 0 and removed.len > 0 and settled[1] < removed[0]
+            check "fwrite" in NAMES[settled[0]..settled[1]]
 
 
   test "a program that dies before any call leaves the old file whole, or the new one":
@@ -245,8 +279,7 @@ suite "Internal: Each call":
             let child = fork()
             doAssert child >= 0
             if child == 0:
-              (BLOW, CALL_STRUCK, CALLS) = (Strike.Death, call, 0)
-              exitnow(if make(maker, path).isNone: 0 else: 1)
+              exitnow(if strike(Strike.Death, call, maker, path).isNone: 0 else: 1)
             var status: cint
             doAssert waitpid(child, status, 0) == child
             checkpoint $(place, length, maker, call)

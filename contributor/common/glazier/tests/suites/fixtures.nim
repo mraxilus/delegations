@@ -192,8 +192,8 @@ else:
     ## Run body, since read-only file binds each owner there.
 
 when defined(linux):
-  export posix.chown, posix.EFBIG, posix.EISDIR, posix.ELOOP, posix.ENAMETOOLONG, posix.ENOENT, posix.ENOSPC,
-    posix.ESPIPE, posix.geteuid, posix.Gid, posix.stat, posix.Stat
+  export posix.chown, posix.EFBIG, posix.EISDIR, posix.ELOOP, posix.ENAMETOOLONG, posix.ENOENT,
+    posix.ENOSPC, posix.ESPIPE, posix.geteuid, posix.Gid, posix.stat, posix.Stat
 
   proc setxattr*(path, name, value: cstring; count: csize_t; flags: cint): cint {.
     header: "<sys/xattr.h>", importc

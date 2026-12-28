@@ -415,10 +415,12 @@ suite "Internal: Refusal":
     withFolder folder:
       let path = folder / "film.png"
       proc leave() =
-        ## Begin film, and never finish it.
-        var film = initFilm(path, 1, 1)
-        for _ in 1..3: film.add([0'u32], HOLD)
+        ## Begin film that fills buffer of C library, and never finish it.
+        var film = initFilm(path, 64, 64)
+        for _ in 1..3: film.add(Look.Noise.sample(64, 64).numbers, HOLD)
         check path.readFile == "old file"
+        let second = readFile(folder / "glazier_1.part")
+        check second[41..44] == "\0\0\0\1"  # 11.3.6.1: 0 is no count, and end is yet to come.
       path.writeFile "old file"
       leave()
       check path.readFile == "old file"

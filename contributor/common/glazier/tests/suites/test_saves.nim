@@ -4,9 +4,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, oserrors, random, sequtils, strutils, unittest]
+import std/[importutils, options, os, oserrors, random, sequtils, strutils, unittest]
 
-import ../../src/glazier/saves
+import ../../src/glazier/saves {.all.}
 import ./fixtures
 
 
@@ -36,6 +36,7 @@ proc bytesRandom(): string =
   for one in result.mitems: one = char(rand(255))
 
 
+privateAccess(Save)  # Suite asks save under way whether it was refused.
 randomize(0)
 
 
@@ -165,16 +166,19 @@ suite "Saves":
 suite "Internal: Places":
   test "a link stays a link, and the file that it names takes the bytes":
     withFolder folder:
-      let (path, link) = (folder / "file", folder / "link")
+      let (path, link, link_far) = (folder / "file", folder / "link", folder / "far")
       path.writeFile "old"
       createSymlink(path, link)
       if not link.symlinkExists: skip()  # Wine 9.0 says that it made link, and makes none.
       else:
+        createSymlink(link, link_far)
         for text in ["longer than old", "new"]:
-          check link.save(text).isNone
+          let id = path.getFileInfo.id
+          check link_far.save(text).isNone
           check path.readFile == text
-        check link.symlinkExists
-        check folder.names.len == 2
+          when defined(linux): check path.getFileInfo.id != id  # Rename replaced it, and no copy.
+        check link.symlinkExists and link_far.symlinkExists
+        check folder.names.len == 3
 
 
   test "a link to nothing stays a link, and the file that it names is made":
@@ -198,7 +202,10 @@ suite "Internal: Places":
         createSymlink(folder / "deep" / "one", folder / "short")
         createSymlink("../file", folder / "deep" / "one" / "link")
         for path in [folder & "/short/link", folder & "/short/../other"]:
-          check path.save("new").isNone
+          var save = initSave(path)
+          save.add "new"
+          check fileExists(folder / "deep" / "glazier_1.part")  # File goes there, so it does too.
+          check save.move.finish.isNone
           check path.readFile == "new"
         check names(folder / "deep").len == 3 and fileExists(folder / "deep" / "file")
         check names(folder / "deep" / "one") == @["link"]
@@ -220,8 +227,12 @@ suite "Internal: Places":
     else:
       withFolder folder:
         let path = folder / "file"
-        for rights in [{fpUserRead, fpUserWrite}, {fpUserRead, fpUserWrite, fpGroupRead, fpOthersRead},
-            {fpUserRead, fpUserWrite, fpUserExec}]:
+        const mine = {fpUserRead, fpUserWrite}
+        for rights in [
+          mine, mine + {fpUserExec}, mine + {fpGroupRead, fpOthersRead},
+          mine + {fpGroupRead, fpGroupWrite, fpOthersRead, fpOthersWrite},
+            # System takes last ones from each new file, unless they are given again.
+        ]:
           path.writeFile "old"
           path.setFilePermissions rights
           var save = initSave(path)
@@ -282,7 +293,7 @@ suite "Internal: Places":
           for text in ["longer than old", "new"]:
             check path.save(text).isNone
             check path.readFile == text
-          check save(folder / "free", "new").isSome
+          check initSave(folder / "free").failure.isSome  # It is refused before its first byte.
           folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
         check folder.names == @["file"]
 
@@ -295,8 +306,14 @@ suite "Internal: Places":
           folder / "none" / "file": ENOENT, folder / "none/": ENOENT, "": ENOENT,
           folder: EISDIR, folder / repeat('a', 256): ENAMETOOLONG
         }:
+          check initSave(path).failure == some(OSErrorCode(error))  # Told before first byte.
           check path.save("new") == some(OSErrorCode(error))
         check folder.names.len == 0
+
+        # Film goes back at its end, also where its file could not be opened.
+        var save = initSave(folder / "none" / "file")
+        save.goBack 0
+        check save.move.finish == some(OSErrorCode(ENOENT))
 
 
   test "a device takes the bytes itself, and its refusal is named":
@@ -344,7 +361,10 @@ suite "Internal: Refusal":
             template turn() =
               if is_left: path.leave else: discard path.save("new")
             turn()
-            let (bytes_before, files_before) = (bytesInUse(), filesOpen())
+            let
+              (bytes_before, files_before) = (bytesInUse(), filesOpen())
+              texts_before = getOccupiedMem()  # Paths stand in memory of Nim itself.
             for _ in 1..TURNS_KEPT: turn()
+            check getOccupiedMem() == texts_before
             check bytesInUse() - bytes_before < BYTES_KEPT_MOST
             check filesOpen() == files_before

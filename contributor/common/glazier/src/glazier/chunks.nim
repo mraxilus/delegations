@@ -175,10 +175,6 @@ proc rewind*(writer: var Writer) = writer.save.goBack(AT_HEADED)
   ## Go back to first chunk after header, whose room next one of its size then takes.
 
 
-proc drop*(writer: var Writer) = writer.save.drop
-  ## Take file back, so path keeps what stands there.
-
-
 proc finish*(writer: var Writer): Option[OSErrorCode] = writer.save.move.finish
   ## Put file at its path, and give error of system where it does not stand there whole.
 

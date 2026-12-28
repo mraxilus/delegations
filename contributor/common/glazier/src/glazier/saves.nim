@@ -22,8 +22,8 @@ when not defined(js):
 
   when defined(windows):
     import std/widestrs
-    from std/winlean import closeHandle, CREATE_NEW, createFileW, ERROR_FILE_EXISTS,
-      GENERIC_WRITE, INVALID_HANDLE_VALUE, moveFileExW, setLastError, WINBOOL
+    from std/winlean import closeHandle, CREATE_NEW, createFileW, GENERIC_WRITE,
+      INVALID_HANDLE_VALUE, moveFileExW, setLastError, WINBOOL
   else:
     import std/posix
 
@@ -77,6 +77,8 @@ when not defined(js):
       ## Put second file in place of old one, with rights and attributes of old one.
 
     const  #  Spell errors, two of which library of Windows leaves unnamed.
+      FILE_ABSENT = 2  ## Spell `ERROR_FILE_NOT_FOUND`; path in no folder has other one.
+      NAME_TAKEN = 80  ## Spell `ERROR_FILE_EXISTS`.
       FILES_MOST = 4  ## Spell `ERROR_TOO_MANY_OPEN_FILES`.
       DISK_FULL = 112  ## Spell `ERROR_DISK_FULL`.
       TO_DISK = 8  ## Spell `MOVEFILE_WRITE_THROUGH`, which waits until disk itself has new name.
@@ -84,6 +86,10 @@ when not defined(js):
         ## List errors that name no refusal: none, and `ERROR_ALREADY_EXISTS`.
         ##   System sets second one where it opens file over old one, and does so with success.
   else:
+    let  #  Name errors as Windows is spelled above.
+      FILE_ABSENT = ENOENT
+      NAME_TAKEN = EEXIST
+
     proc rename(path, path_new: cstring): cint {.header: "<stdio.h>", importc, sideEffect.}
       ## Give file other name in one step, whatever had that name, with answer 0 where system did.
 
@@ -158,8 +164,9 @@ when not defined(js):
     ## Take back save that nobody finished, so path keeps what stood there.
     if not save.file.isNil: discard fclose(save.file)
     if save.path_second.len > 0: discard tryRemoveFile(save.path_second)
-    `=destroy`(save.path)
-    `=destroy`(save.path_second)
+    when defined(gcDestructors):  # Older collector takes strings back by itself.
+      `=destroy`(save.path)
+      `=destroy`(save.path_second)
 
 
   proc checkPath(path: string) =
@@ -175,22 +182,15 @@ when not defined(js):
 
   #[ Beginning ]#
 
-  type Standing {.pure.} = enum  ## Define what can stand at path.
-    Nothing,  ## Mark path that is free, and link that names nothing.
-    Old,  ## Mark file, whose bytes stay until new ones are whole, and folder.
-    Device  ## Mark device or pipe, which holds no bytes of its own.
-
-
-  proc standing(path: string): Standing =
-    ## Read what stands at path, past any link.
-    try:
-      if path.getFileInfo.isSpecial: Standing.Device else: Standing.Old
-    except OSError: Standing.Nothing
+  proc isDevice(path: string): bool =
+    ## Tell whether device or pipe stands at path, which holds no bytes of its own.
+    try: path.getFileInfo.isSpecial
+    except OSError: false
 
 
   func folder(path: string): string =
     ## Name folder that file stands in; path holds one.
-    ##   Text is cut and joined here as it stands, since library takes `..` away with name before it.
+    ##   Text is cut and joined as it stands, since library takes `..` away with name before it.
     ##     System follows that name first, and link can lead elsewhere.
     path.splitPath.head
 
@@ -223,16 +223,15 @@ when not defined(js):
       if result: discard posix.close(file)  # File is empty, so its answer tells nothing.
 
 
-  proc openSecond(save: var Save, standing: Standing) =
+  proc openSecond(save: var Save, is_old: bool) =
     ## Make second file in folder of path, or among temporary files where that folder takes none.
     ##   Latter is for old file that person can write, in folder that they cannot.
     ##   Second file has rights of old one before it holds byte that others could read.
     ##     Where system refuses to give them, old file counts as not plain, and keeps its own.
-    let name_taken = OSErrorCode(when defined(windows): ERROR_FILE_EXISTS else: EEXIST)
     var rights = 0o666
     when not defined(windows):  # `ReplaceFileW` keeps rights of old file by itself.
       var old: Stat
-      if standing == Standing.Old and stat(cstring(save.path), old) == 0:
+      if is_old and stat(cstring(save.path), old) == 0:
         rights = int(old.st_mode) and 0o7777
     for place in [save.path.folder, getTempDir()]:
       # Take first number that is free.
@@ -243,16 +242,16 @@ when not defined(js):
         path_second = place & DirSep & "glazier_" & $number & ".part"
         failure = none(OSErrorCode)
         failure.heed(path_second.isMade(rights), FILES_MOST)
-        if failure != some(name_taken): break
+        if failure != some(OSErrorCode(NAME_TAKEN)): break
       if failure.isNone:
         save.path_second = path_second
         save.failure = none(OSErrorCode)
         when not defined(windows):
-          if standing == Standing.Old: discard chmod(cstring(path_second), Mode(rights))
+          if is_old: discard chmod(cstring(path_second), Mode(rights))
         save.failure.heed(save.file.open(path_second, fmReadWriteExisting), FILES_MOST)
         return
       if save.failure.isNone: save.failure = failure
-      if standing == Standing.Nothing: return
+      if not is_old: return
 
 
   proc initSave*(path: string): Save {.raises: [].} =
@@ -262,19 +261,22 @@ when not defined(js):
     ##   Program stops where path holds zero byte.
     checkPath(path)
     result = Save(is_begun: true, path: path.pathFollowed)
-    let standing = result.path.standing
-    if standing == Standing.Device:
+    if result.path.isDevice:
       result.failure.heed(result.file.open(result.path, fmWrite), FILES_MOST)
       return
 
-    # Ask system whether old file can be written, since rename would pass over that.
-    #   Path without name, and link that leads nowhere, get their error so too.
-    if standing == Standing.Old or path.extractFilename.len == 0 or result.path.symlinkExists:
-      var old: File
-      result.failure.heed(old.open(result.path, fmReadWriteExisting), FILES_MOST)
-      if result.failure.isSome: return
-      discard fclose(old)
-    result.openSecond(standing)
+    # Ask system for old file as one to write, since rename would pass over right to do so.
+    #   Free path is one that has name, and where system finds nothing, not even link.
+    var
+      old: File
+      failure: Option[OSErrorCode]
+    failure.heed(old.open(result.path, fmReadWriteExisting), FILES_MOST)
+    if failure.isNone: discard fclose(old)
+    elif failure != some(OSErrorCode(FILE_ABSENT)) or path.extractFilename.len == 0 or
+        result.path.symlinkExists:
+      result.failure = failure
+      return
+    result.openSecond(is_old = failure.isNone)
 
 
 
@@ -332,12 +334,12 @@ when not defined(js):
     elif defined(linux) or defined(macosx):
       proc hasAttributes(path: string): bool =
         ## Tell whether file has attribute, but for label that system gives each file by itself.
-        const LABEL = when defined(linux): "security.selinux\0" else: "com.apple.provenance\0"
-        var names: array[LABEL.len + 1, char]  # Longer list does not fit, and is refused so.
+        const label = when defined(linux): "security.selinux\0" else: "com.apple.provenance\0"
+        var names: array[label.len + 1, char]  # Longer list does not fit, and is refused so.
         let count = when defined(linux): listxattr(cstring(path), addr names[0], csize_t(names.len))
           else: listxattr(cstring(path), addr names[0], csize_t(names.len), 0)
         if count < 0: errno != ENOTSUP  # File system without attributes says so.
-        else: count > 0 and names.toOpenArray(0, count - 1) != LABEL.toOpenArray(0, LABEL.high)
+        else: count > 0 and names.toOpenArray(0, count - 1) != label.toOpenArray(0, label.high)
 
       var old, second: Stat
       lstat(cstring(path), old) == 0 and lstat(cstring(path_second), second) == 0 and
@@ -442,7 +444,7 @@ when not defined(js):
 
     # Rename second file, or copy it over old one that is not plain, or that system keeps there.
     if save.failure.isNone:
-      let is_old = save.path.standing == Standing.Old
+      let is_old = save.path.fileExists
       var is_renamed = false
       if not is_old or isPlain(save.path, save.path_second):
         var failure: Option[OSErrorCode]

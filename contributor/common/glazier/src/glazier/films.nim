@@ -189,7 +189,6 @@ when not defined(js):
     film.checkBegun
     var film = film
     if film.writer.failure.isSome: return film.writer.failure
-    if film.count == 0: film.writer.drop  # Stop of program runs no `=destroy` here.
     doAssert film.count > 0, "Film must hold one frame or more."
     film.writer.putChunk(Chunk.End, [])
     film.writer.rewind
