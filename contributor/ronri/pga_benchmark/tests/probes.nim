@@ -23,7 +23,7 @@ const  # Fix sizes of fixtures, so each probe runs ten million instructions at m
   COUNT_BYTES = 3000  ## Count bytes of font face, so its encoding shows beside work on body.
   COUNT_FUNCTIONS = 9
     ## Count functions of emitted C.
-    ##   Each calls one before at two sites, so one more folds nearly twice as many.
+    ##   Each calls one before at two sites, so walk of each call doubles with each one more.
   COUNT_ROWS = 581  ## Count rows of docket, as its page holds on 2026-12-28.
   COUNT_WRAPPERS = 8  ## Count wrappers that trace runs; so many take about 600,000 instructions.
   COUNT_STEPS = 45  ## Count instructions of wrapper in trace, middle of those of `rga4d` then.
@@ -108,7 +108,7 @@ if (NIM_UNLIKELY((*nimErr_))) {
 """
     ## Hold one function as compiler emits it, with spaces for tabs, which source may not hold.
     ##   Its number, that of its callee and type of multivector stand open.
-    ##   It calls at two sites, so fold of its callees doubles with each function past it.
+    ##   It calls at two sites, so fold that walks each call doubles with each function past it.
   EMITTED_CYCLE = """
 N_LIB_PRIVATE N_NIMCALL(void, XE2X88XA7__u$1__OOZpgaZoperators)($3* m_p0, $3* Result) {
 XE2X88XA7__u$2__OOZpgaZoperators(m_p0, Result);
@@ -196,7 +196,7 @@ let  #  Build fixtures once, outside probes, so each probe counts its own step a
     listed(1, []), listed(2, [1]), listed(3, []), listed(4, [1, 3]), listed(5, [2, 4])
   ]
     ## Hold links that cross in bands where cards stand in number order; turn over one layer clears.
-    ##   Sixth proposal on P02 and P03 takes 85 million instructions, for 6 (2026-12-28, Nim 2.4.4).
+    ##   Sixth proposal on P02 and P03 takes 34 million instructions, for 4 (2026-12-28, Nim 2.4.4).
   PROPOSALS_COLUMNS = @[
     listed(1, []), listed(2, []), listed(3, [1]), listed(4, [2]), listed(5, [4]), listed(6, [1, 5])
   ]
@@ -252,7 +252,7 @@ func isUncrossed(html: string): bool =
 
 proc drawLayersBands() {.apart.} = FOUND = int(htmlLayers(PROPOSALS_BANDS, URLS).isUncrossed)
   ## Draw proposals in layers, as `pages` does, where search must order cards of bands.
-  ##   That search takes most of verb, and it starts only where links cross.
+  ##   That search is largest part of verb, and it starts only where links cross.
 
 
 proc drawLayersColumns() {.apart.} = FOUND = int(htmlLayers(PROPOSALS_COLUMNS, URLS).isUncrossed)
@@ -278,7 +278,7 @@ proc assemblePage() {.apart.} =
 
 proc readEmitted() {.apart.} =
   ## Split emitted C into functions, and count each with what it calls, as `inspect` does.
-  ##   Fold of callees takes most of that verb.
+  ##   Fold of callees that walks each call again takes minutes of that verb.
   FOUND = functionsIn(EMITTED_ALL).totals.len
 
 
