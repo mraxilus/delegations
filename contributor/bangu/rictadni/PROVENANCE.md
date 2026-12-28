@@ -1234,9 +1234,10 @@ as its title. The same path stands over the name in the bar, and links the page 
 - The path is small, so that the bar keeps its height of 44 pixels, and nothing on the page moves.
 - Cost: the path stands here by hand, and only the hook on a call that publishes compares it.
 - Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
-- Rejected, each tried on the page at 390 and at 1280 pixels: the path before the name on one line,
-  which takes the place of a notice on a phone, and a row of its own above the bar. That row pushes
-  the page down by 32 pixels, and the open menu then covers part of the bar.
+- Two other forms lost, each tried on the page at 390 and at 1280 pixels:
+  - The path before the name on one line takes the place of a notice on a phone.
+  - A row of its own above the bar pushes the page down by 32 pixels. The open menu then covers part
+    of the bar.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
