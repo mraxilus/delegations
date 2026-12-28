@@ -366,6 +366,8 @@ suite "Internal: Refusal":
         for microseconds in [-1000, 0, 10_499, 65_535_500]:
           expect AssertionDefect:
             film.add(newSeq[uint32](4), initDuration(microseconds = microseconds))
+        for days in [-300_000_000, 300_000_000]:  # Its microseconds fit no number.
+          expect AssertionDefect: film.add(newSeq[uint32](4), initDuration(days = days))
         film.add(newSeq[uint32](4), HOLD)
         check film.finish.isNone
       refuse()
