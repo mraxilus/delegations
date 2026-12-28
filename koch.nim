@@ -778,9 +778,7 @@ proc run(options: Options): int =
     options.takeOnly({Root}, has_project = true)
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
-    try:
-      let tables = options.root.tablesTree
-      lines = linesTree(options.root, options.project) & tables.forms & tables.spread
+    try: lines = linesTree(options.root, options.project, has_tables = true)
     except CatchableError as error:
       stderr.writeLine error.msg
       return 1

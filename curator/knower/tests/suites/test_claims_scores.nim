@@ -1119,6 +1119,8 @@ suite "figures of tree":
       "| kind     | calls | tokens           | cost                | timed | time |",
       "| -------- | ----- | ---------------- | ------------------- | ----- | ---- |",
       "| surveyor | 3     | 400k, 400k, 400k | $0.25, $0.25, $0.25 | 0     | -    |"])
+    check linesTree(root, "", has_tables = true) ==
+      linesTree(root, "") & root.tablesTree.forms & root.tablesTree.spread
     writeFile(log, HEADER_LOG & [delegate, resolver].mapIt(it.lineClaim & "\n").join)
     expect ValueError: discard linesTree(root, "colour")
     writeFile(log, HEADER_LOG & "claims { text: \"open }\n")
