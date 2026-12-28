@@ -147,8 +147,8 @@ design/                            the design workbench: rules first, pages afte
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
                                    proves that nothing meets, and shows where each joint could
-                                   go; states.md says what it finds of each state that they can
-                                   hold
+                                   go, and takes it there by hand; states.md says what it finds
+                                   of each state that they can hold
 capture/                           each source of a dance as a stream or as spans, live or recorded,
                                    the clock of each device set against the clock of the session,
                                    the file that keeps a session, piece after piece,
@@ -174,8 +174,9 @@ tools/rises.nim                    writes couple/rises.json and couple/rises.md
 tools/passages.nim                 writes couple/passages.json
 tests/                             the laws of the couple as points (test_couple), of the map of
                                    its states (test_states), of its changes of height
-                                   (test_rises), of the passages between them (test_passages)
-                                   and of its fields (test_field);
+                                   (test_rises), of the passages between them (test_passages),
+                                   of its fields (test_field) and of its pulls by hand
+                                   (test_pull);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said and
                                    test_browser, in JavaScript; test_refused, which asks the
