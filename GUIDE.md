@@ -103,11 +103,14 @@ and the name of a tool does not say which one a call takes. The measurement is i
 Architect asks for a hold where little of the usage of the week is left. The skill `hold` points
 here. No hook holds this rule, so reading does.
 
-1. **Start no new work, and stop at the first safe point.** Finish only the step in hand. Wait for a
-   subagent that is nearly done, and stop each other one.
-2. **Save everything that stands nowhere else.** Commit, run `koch check`, then push. Where the
-   check fails, post the diff as a patch on your issue, then discard the edit. Post each script,
-   figure, ruling and report that has no other home.
+1. **Finish small work that you began, and start nothing new** (row 71 of #1525).
+   - Small work is a repair that you began. Its tests, its check, its push and its step to ready
+     belong to it.
+   - A new item, a new subagent and a run that takes hours are not small. Stop such a run, and
+     record how to start it again. Wait only for a subagent that is nearly done.
+2. **Save everything that stands nowhere else, and record where you stand.** Commit, run
+   `koch check`, then push. Where the check fails, post the diff as a patch on your issue, then
+   discard the edit. Post each script, figure, ruling and report that has no other home.
 3. **Read the time of the reset, and never assume it.** The tool `get_session` gives it as
    `rate_limit_info.resetsAt`, in seconds since 1970. The field `rateLimitType` must read
    `seven_day`, since another limit resets at another time. Where it reads another type, read
@@ -115,7 +118,16 @@ here. No hook holds this rule, so reading does.
 4. **Arm one wake for 15 min after that time.** Its prompt says where the work stands and what comes
    next.
 5. **Move or delete each earlier wake**, since a wake before the reset spends what is left.
-6. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
+6. **End the watch on each of your pull requests**, since each event wakes you too. The wake reads
+   what happened, and starts the watch again.
+7. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
+
+Two waits stop until the wake:
+
+- **A merge starts no work.** The coordinator reads `main` after each merge of the Architect. It
+  wakes a delegate only where the merge of that delegate turned `main` red.
+- **No silence of an importer counts as yes.** Its 4 hours start again at the wake (How to change a
+  project that others import).
 
 ## Work for subagents
 
@@ -1000,7 +1012,7 @@ Rules of the file:
   supplies the list. The Architect selects a standard once, and a delegate then adds a symbol
   that it defines with no new ruling.
 
-Six moves throughout the work, and not at its end:
+Seven moves throughout the work, and not at its end:
 
 1. **Challenge against the glossary.** Where the Architect or the code uses a term that
    conflicts with an entry, say so at once and ask which meaning holds.
@@ -1014,7 +1026,11 @@ Six moves throughout the work, and not at its end:
    glossary before you propose a word. A word that a selected standard defines is taken, and
    not coined. A term of a glossary wins over the word of a standard, and the `_Avoid_` line
    of the term names that word.
-6. **Propose the term. Never write it on sight.** Set out the concept, offer candidate names
+6. **Search the words of the field before you coin one** (row 72 of #1525). Read its papers, its
+   standards and its toolkits, as the documentation of a library. The common word of the field is
+   the first option. A word of our own needs a reason. The card gives that reason, and each word
+   with its source (A decision).
+7. **Propose the term. Never write it on sight.** Set out the concept, offer candidate names
    with what each one would displace, and stop. Only the name that the Architect selects is
    written, and only then. The audit checks the shape of a glossary, and never whether its
    words were chosen. This rule holds by the reading of the Architect, and by nothing else.
@@ -1414,11 +1430,11 @@ alone (#1433). Its options stand in the order of the chance that the Architect p
 ```md
 **⚠️ #310D1. Keep the names `rga4d` and `cga5d` in the tests?** It blocks this delegate, and
 its ruling goes on [names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310).
-The authority names its algebras so, and the root glossary lacks both names.
+The authority names its algebras so, and nothing in this repository explains both names.
 
 - **a. Keep** (75%): the tests stay as they are, and each suite reads as the book does. The
-  root glossary gains two names.
-- **b. Rename** (25%): twelve suites change, and a reader new to the book needs no glossary.
+  record gains a line on each name.
+- **b. Rename** (25%): twelve suites change, and a reader new to the book needs no such line.
   The gap list waits one turn.
 
 **I predict you choose a**, because you kept the names of the authority before.
@@ -1460,6 +1476,11 @@ The authority names its algebras so, and the root glossary lacks both names.
   chance is how likely you think it is that the option is right. It can name another option than
   the prediction does.
 - **Delay costs** says what waits while nobody decides.
+- **Words of the field** stands after the options, only where the decision proposes a term of a
+  glossary. It gives each word that the field uses, with a link to its source. Where no source holds
+  a word, it says so, and links where you looked. The `stop` hook reports a card that lacks such a
+  link. It knows the card by its question, as `Which word …` or `… as the term …`, or by an option
+  that says `the glossary gains`. #913D1 below shows the line.
 
 **A fact records a choice that you made alone.** Its marker is ℹ️, and its heading states the
 choice. Its first sentence names its home, as `A fact on #331, which you can still overturn`. Two
@@ -1682,6 +1703,10 @@ blocks this delegate, and its ruling goes on
   `unlisted`. A reader tells the two kinds apart in the output.
 - **b. Lujvo alone** (30%): the term `lujvo` covers both kinds. The output marks no difference,
   and the glossary stays as it is.
+
+**Words of the field:** [the reference grammar](https://lojban.github.io/cll/4/5/) says `lujvo` for
+both kinds. Linguists say [nonce word](https://en.wikipedia.org/wiki/Nonce_word) for one that is
+made for a single use. Neither word says that a list lacks it, so a goes past both.
 
 **I predict you choose a**, because the README already names the lujvo list.
 
