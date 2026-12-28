@@ -34,6 +34,8 @@ import ./suites/[
   test_camera_aim,
   test_declarations,
   test_exceedance,
+  test_extent,
+  test_fingers,
   test_font_faces,
   test_front_ends,
   test_head,
@@ -43,6 +45,7 @@ import ./suites/[
   test_ink,
   test_interaction,
   test_literals,
+  test_look,
   test_marker,
   test_mesh,
   test_message,
@@ -58,5 +61,6 @@ import ./suites/[
   test_share,
   test_stretch,
   test_timings,
+  test_windows,
   test_wording,
 ]

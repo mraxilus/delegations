@@ -183,8 +183,9 @@ func paragraphs(body: string): seq[seq[string]] =
   if result[^1].len == 0: result.setLen(result.len - 1)
 
 
-func linesTrailer(body: string): seq[string] =
+func linesTrailer*(body: string): seq[string] =
   ## Read trailer block of body, i.e. last paragraph where each line is trailer; empty where none.
+  ##   `costs.nim` reaches it too.
   let read = body.paragraphs
   if read.len > 0 and read[^1].allIt(it.isTrailer): read[^1] else: @[]
 

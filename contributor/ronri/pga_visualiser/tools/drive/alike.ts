@@ -9,15 +9,18 @@ import type { Browser, Page } from '@playwright/test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  advance, hastenTransitions, simulateClock, slowTransitions, waitUntil,
+  advance, advanceFrames, hastenTransitions, MILLISECONDS_FRAME, simulateClock, slowTransitions,
+  waitUntil,
 } from './clock';
 import { report } from './report';
-import { openTouch } from './touch';
+import { openTouch, touchAt } from './touch';
 
 /** Size of window, which page is walked at. */
 const SIZE_WINDOW = { width: 1440, height: 900 };
 /** Place pointer waits at between acts, over sky that holds no object, as window's does. */
 const PLACE_AWAY = { x: 1200, y: 120 };
+/** Height it waits at in narrower window, in middle of its width. */
+const TOP_AWAY = 90;
 /** Simulated span that each act is given: past every slide, and what window's act is given. */
 const MILLISECONDS_ACT = 500;
 /** Simulated span of one frame of window's script, which `rest` counts in. */
@@ -28,6 +31,8 @@ const FRAMES_BEFORE_PRESS = 2;
 const FRAMES_BEFORE_EVENT = -1;
 /** Real frames that hastened transitions are given to end in, before walk fails. */
 const FRAMES_SETTLE_MOST = 100;
+/** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
+const ATTRIBUTE_FRAME = 'frameAligned';
 /** Simulated span that each press of Tab is given, as window's is. */
 const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
 
@@ -108,12 +113,17 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
   };
 
   const pen = document.createElement('canvas').getContext('2d');
+  if (pen !== null) pen.textRendering = 'geometricPrecision'; // As page's style asks.
 
   // Find where browser cuts line that is wider than its block, and how wide its mark is.
   const cutOf = (element: Element): { right: number; width: number } | null => {
     const style = getComputedStyle(element);
     if (style.textOverflow !== 'ellipsis' || pen === null) return null;
-    if (element.scrollWidth <= element.clientWidth) return null;
+    // Widths are read in parts of pixel, since browser cuts line that is wider by any.
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { width: whole } = range.getBoundingClientRect();
+    if (whole <= element.getBoundingClientRect().width) return null;
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const { width } = pen.measureText('…');
     return { right: element.getBoundingClientRect().right - width, width };
@@ -195,15 +205,14 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     if (isClear(fill) && borders.length === 1 && only !== undefined) {
       // One border over nothing is line that reader sees.
       const is_level = only.side === 'top' || only.side === 'bottom';
-      put(
-        'box',
-        [
-          only.side === 'right' ? own.right - only.thick : own.left,
-          only.side === 'bottom' ? own.bottom - only.thick : own.top,
-          is_level ? width : only.thick, is_level ? only.thick : height,
-        ],
-        '0.0', '0', written(only.ink, opacity), none,
-      );
+      const [left, top] = [
+        only.side === 'right' ? own.right - only.thick : own.left,
+        only.side === 'bottom' ? own.bottom - only.thick : own.top,
+      ];
+      const [across, down] = [is_level ? width : only.thick, is_level ? only.thick : height];
+      // Line can stand out of view where its element does not.
+      if (isCut(element, { left, top, right: left + across, bottom: top + down })) return;
+      put('box', [left, top, across, down], '0.0', '0', written(only.ink, opacity), none);
       return;
     }
     const round = style.borderTopLeftRadius;
@@ -238,8 +247,9 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
       ? (field.selectedOptions[0]?.textContent ?? '') : field.value || field.placeholder;
     if (text.trim() === '' || pen === null) return;
     const [up = 0, down = 0] = reach_by_face[faceOf(style)] ?? [];
-    const size = parseFloat(style.fontSize);
-    const height = Math.round(up * size) + Math.round(down * size);
+    const scale = window.devicePixelRatio;
+    const size = parseFloat(style.fontSize) * scale;
+    const height = (Math.round(up * size) + Math.round(down * size)) / scale;
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     putText(
       field,
@@ -364,6 +374,28 @@ async function advanceHeld(page: Page, milliseconds: number): Promise<void> {
   await advance(page, MILLISECONDS_FRAME_WINDOW);
 }
 
+/** Pass time until frame of page falls on end of paced act that is one event and comes next.
+ *
+ *  Page loads at another moment between two frames on each run. So ring that finger fills was drawn
+ *    up to one frame short, by another span each time.
+ */
+async function alignFrame(page: Page, milliseconds_paced: number): Promise<void> {
+  await page.evaluate((attribute) => {
+    requestAnimationFrame((moment) => {
+      document.documentElement.dataset[attribute] = String(moment);
+    });
+  }, ATTRIBUTE_FRAME);
+  await advanceFrames(page, 1);
+  const since = await page.evaluate(
+    (attribute) => performance.now() - Number(document.documentElement.dataset[attribute]),
+    ATTRIBUTE_FRAME,
+  );
+  // Clock moves by whole milliseconds and rounds each span up; `advanceHeld` passes these two.
+  const span = Math.ceil(milliseconds_paced) + Math.ceil(MILLISECONDS_FRAME_WINDOW);
+  const wait = (MILLISECONDS_FRAME - (since + span) % MILLISECONDS_FRAME) % MILLISECONDS_FRAME;
+  if (wait > 0) await advance(page, wait);
+}
+
 /** Walk script that stands in `directory`, and write log and picture of each state under it. */
 export async function driveAlike(
   browser: Browser, url: string, directory: string,
@@ -371,7 +403,15 @@ export async function driveAlike(
   const directory_page = join(directory, 'page');
   rmSync(directory_page, { recursive: true, force: true });
   mkdirSync(directory_page, { recursive: true });
-  const page = await browser.newPage({ viewport: SIZE_WINDOW });
+  // Size view here rather than through Playwright, whose own way emulates scale of screen too.
+  //   Browser lays out in whole pixels of screen only at scale that it was started with.
+  const page = await browser.newPage({ viewport: null });
+  const metrics = await page.context().newCDPSession(page);
+  const sizeView = async (width: number, height: number): Promise<void> => {
+    await metrics.send(
+      'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: false });
+  };
+  await sizeView(SIZE_WINDOW.width, SIZE_WINDOW.height);
   await simulateClock(page);
   await page.goto(url);
   await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
@@ -379,7 +419,8 @@ export async function driveAlike(
   await hastenTransitions(devtools);
   // Hold caret in view, as window holds its own: blink runs on clock that no script moves.
   await page.addStyleTag({ content: '* { caret-animation: manual !important; }' });
-  await page.mouse.move(PLACE_AWAY.x, PLACE_AWAY.y);
+  let away = PLACE_AWAY;
+  await page.mouse.move(away.x, away.y);
   await advance(page, MILLISECONDS_ACT);
   const driver = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -397,7 +438,7 @@ export async function driveAlike(
   let count_states = 0;
   const stops: string[] = [];
   let button: 'left' | 'right' = 'left';
-  let pointer: readonly [number, number] = [PLACE_AWAY.x, PLACE_AWAY.y];
+  let pointer: readonly [number, number] = [away.x, away.y];
   const reach = async (x: number, y: number): Promise<void> => {
     pointer = [x, y];
     await page.mouse.move(x, y);
@@ -420,6 +461,7 @@ export async function driveAlike(
         for (const one of document.getAnimations()) one.finish();
       });
       await (milliseconds_paced === undefined ? hastenTransitions : slowTransitions)(devtools);
+      if (milliseconds_paced !== undefined) await alignFrame(page, milliseconds_paced);
       continue;
     }
     if (['click', 'over', 'tick'].includes(act)) {
@@ -434,8 +476,24 @@ export async function driveAlike(
         await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
         await page.mouse.down();
         await page.mouse.up();
-        await reach(PLACE_AWAY.x, PLACE_AWAY.y);
+        await reach(away.x, away.y);
       }
+    } else if (act === 'tap') {
+      const place = await placeOf(page, act, text, Number(index));
+      if (place === undefined) {
+        missed.push(line);
+        continue;
+      }
+      await touchAt(devtools, 'touchStart', [place]);
+      await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
+      await touchAt(devtools, 'touchEnd', []);
+    } else if (act === 'touch' || act === 'slide') {
+      const places = text.split(' ').map(Number);
+      const fingers = places.flatMap(
+        (x, at) => (at % 2 === 0 ? [{ x, y: places[at + 1] ?? 0 }] : []));
+      await touchAt(devtools, act === 'touch' ? 'touchStart' : 'touchMove', fingers);
+    } else if (act === 'raise') {
+      await touchAt(devtools, 'touchEnd', []);
     } else if (act === 'type') {
       await page.keyboard.type(text);
     } else if (act === 'key') {
@@ -443,6 +501,13 @@ export async function driveAlike(
     } else if (act === 'move') {
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
+    } else if (act === 'size') {
+      const [width = 0, height = 0] = text.split(' ').map(Number);
+      await sizeView(width, height);
+      away = width > PLACE_AWAY.x ? PLACE_AWAY : { x: width / 2, y: TOP_AWAY };
+      // Let page take its new size first: browser tells of pointer that left smaller window.
+      await advance(page, MILLISECONDS_ACT / 2);
+      await reach(away.x, away.y);
     } else if (act === 'press' || act === 'lift') {
       if (act === 'press') button = text === 'right' ? 'right' : 'left';
       await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
