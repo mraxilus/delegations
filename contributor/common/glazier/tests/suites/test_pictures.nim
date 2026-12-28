@@ -337,3 +337,9 @@ suite "Internal: Refusal":
         expect AssertionDefect: discard writePng(path, width, Look.Flat.sample(3, 1))
       expect AssertionDefect: discard writePng(path, 1, newSeq[Rgb]())
       check not fileExists(path)
+
+
+  test "a path with a zero byte stops the program, where the system would cut it there":
+    withFolder folder:
+      expect AssertionDefect: discard writePng(folder / "cut.png\0tail", 1, [Rgb()])
+      check not fileExists(folder / "cut.png")
