@@ -2807,6 +2807,11 @@ where nothing holds it (#1949).
   moved `answerSignoff` from 1,218,442 to 1,218,050 instructions, 2026-12-27. Two routines that
   share a hook of the compiler move so (`guards.nim` of tallier), and three smaller edits moved
   nothing.
+- Cost: the compiler of C can move a count by a tenth with no new work. It then puts `realloc`
+  inside `prepareAdd` of the runtime of Nim, and Guard counts there what it leaves out elsewhere.
+  `answerMessage` rose so from 189,953 to 211,575 instructions, 2026-12-28. Callgrind counted 0.04%
+  more for the whole program, and the C code of the routine was the same. A trailer explains such a
+  rise.
 - Cost: Guard builds with the compiler of koch, and not with the pin of the project. All pins are
   one version today.
 - Cost: two runs in one checkout share the second tree. The second one can stop with an error, or
