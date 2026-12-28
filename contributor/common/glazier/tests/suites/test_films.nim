@@ -372,9 +372,13 @@ suite "Internal: Refusal":
       check path.play.len == 1
 
 
-  test "a film without frames stops the program":
-    withFolder folder:
-      expect AssertionDefect: discard initFilm(folder / "film.png", 1, 1).finish
+  test "a film without frames stops the program, and leaves no file open":
+    withFolder folder:  # Windows removes no folder whose file is open, so it holds this too.
+      let path = folder / "film.png"
+      when defined(linux):
+        let files_before = filesOpen()
+      expect AssertionDefect: discard initFilm(path, 1, 1).finish
+      when defined(linux): check filesOpen() == files_before
 
 
   test "a film that was never begun, or that ended, stops the program and names the call":
