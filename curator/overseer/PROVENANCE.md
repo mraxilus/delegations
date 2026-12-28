@@ -6174,10 +6174,11 @@ The steps come from the lists and the reports on
 - Cost: no check ties the names in the steps to the teacher. A fault that takes a new name there
   leaves a stale step.
 
-**Each step was followed by hand on 2026-12-28, at `4ba94736`, and each one found its case.** The
-container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and Chromium on a software
-GPU. A time of the terminal program is the least median of ten runs, in turns with a run of no
-fault. Nobody repeated these readings.
+**Each of the first twelve steps was followed by hand on 2026-12-28, at `4ba94736`, and each one
+found its case.** The container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and
+Chromium on a software GPU. A time of the terminal program is the least median of ten runs, in turns
+with a run of no fault. A subagent repeated steps 1 to 10, with the same counts. The rows of steps
+11 and 12 answer its findings, and nobody repeated them.
 
 | Step | Case | Reading, beside the reading with no fault |
 | ---: | --- | --- |
@@ -6191,24 +6192,31 @@ fault. Nobody repeated these readings.
 | 4 | `attractor`, `overrun` and `repeated` | 60,001 and 40,001 steps, beside 20,001 |
 | 4 | `attractor`, `filled` | 340,001 steps, beside 20,001 |
 | 4 | `texts`, `searched` | 4,000,101 steps, beside 20,001; 1,005,051 with half the texts |
+| 4 | the same, and `clocked` | 0.954 and 1.716 ms at 10,000 texts, 6.028 and 5.569 at 33,333 |
 | 5 | `attractor`, `hoarded` | `keep`: median 0.000 ms, slowest 7.6 ms, 15,466,496 bytes held |
 | 6 | `attractor`, `built` | `-` under blocks |
 | 7 | `lace`, `called` | 0.087 ms, beside 0.040; Inspect gives one call of `colourCalled` a cell |
-| 7 | `texts`, `filled` | 1.280 ms, beside 0.507; `toLetters` writes 5,023,000 bytes in Inspect |
-| 7 | `julia`, `copied`, as a script | the line that takes the start of a cell ran 131,072 times |
+| 7 | `texts`, 20,000, `filled` | 1.280 ms, beside 0.507; `toLetters` writes 5,023,000 bytes |
+| 7 | `julia`, `copied`, as a script | the `nimCopy` of `initComplex` ran 131,072 times, beside 0 |
 | 8 | page, three check boxes | 17 sizes read; 17 elements made; 2 runs of the canvas, beside 1 |
 | 9 | page, blur | 10.5 to 11.3 ms of the graphics process for each frame, beside 1.6 to 2.2 |
-| 10 | `julia` on the page, two picks | 1,225,804 and 1,225,094 steps in the mean frame |
+| 10 | `julia` on one page, `called` | 2.7 ms over 864,444 steps, beside 2.6 over 1,225,804 |
+| 10 | the same, on a page loaded anew | 3.0 ms over 1,225,094 steps, beside 2.6 over 1,225,804 |
 | 10 | `julia`, `called` | 3.520 ms, beside 2.770, over the same 1,223,182 steps |
-| 11 | `lace`, no fault, ten runs | least 0.040 ms, most 0.041 ms; 0.075 ms under load |
-| 12 | `julia`, `called`, 32 cells to a side | 196,681 instructions, beside 100,121 |
+| 11 | `attractor`, 30 runs beside tests | 9 slowest rounds of 5.2 to 9.1 ms, 1 median of 1.543 |
+| 11 | `lace`, 60 runs beside tests | 3 medians of 0.067 to 0.071 ms, beside 0.041 |
+| 12 | `drawJulia` of the probes, `called` | 820,732 instructions, beside 446,173 |
 
-- On 2026-12-25, nine pairs of a work and a form ran ten times each. In four of them, one run read
-  1.5 to 1.8 times the least. The least of five misleads only where all five ran under load.
+- Eight busy loops beside the runs move no median by more than 5%, and only the slowest round. So
+  step 11 asks for the tests of a project. Assumed: they move a median since they use the memory
+  too. On a quiet machine, ten medians of a work stay within 8%. The least of five misleads only
+  where all five ran under load.
 - Against step 11: load that lasts longer than all runs still misleads. So it ends at Article VII.9,
   which takes each pair twice.
 - Against step 4: the number that the work needs is a judgement. A round of the Julia set takes
-  about five steps for each cell with no fault.
+  about five steps for each cell with no fault. The need can also grow faster than a size, as the
+  cells of a sheet with twice the side. So the step compares a count with the need, and orders the
+  repairs by time.
 - Against step 9: with a real GPU, another process or the GPU itself can hold the blur. Nobody
   tried it there.
 
