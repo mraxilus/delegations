@@ -58,7 +58,7 @@ proc drive(takes: seq[Taken]; heards: seq[Heard]): seq[Packet] =
 
 
 suite "Internal: Gathering":
-  test "each reading comes out once, whole, in order, and within a tenth of its millisecond":
+  test "each reading comes out once, whole, in order, and within tenth of its millisecond":
     var
       rng = initRand(SEED)
       worst = 0.0

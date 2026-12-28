@@ -37,6 +37,8 @@
 ##   |          | where last run stopped, some 30 min                                   |
 ##   | passages | instrument run, not build: half turns and changes of height, joined   |
 ##   |          | at one pose of each state for page to play                            |
+##   | boards   | program of band as sketch that Arduino IDE opens and loads on board,   |
+##   |          | into build/boards/band                                                |
 ##   | engine   | clone engine at its pinned commit, archive it into one library        |
 ##   | shot     | screenshot helper, for node and Playwright                            |
 ##   | system   | print every system package runner installs, one to line               |
@@ -98,7 +100,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
       "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|states|rises|passages|engine|shot|system|clean>\n"
+      "answers|floors|states|rises|passages|boards|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -175,6 +177,8 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
   PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Locate harness source, where its finding points.
   ENTRY_HARNESS = BUILD / "drive" / "main.js"  ## Name harness as `types` emits it, which node runs.
+  INCLUDES_BAND = ["Arduino_BMI270_BMM150.h", "ArduinoBLE.h", "PDM.h"]
+    ## List headers by which Arduino finds libraries that program needs.
   DIRECTORIES_PAGES = ["app", "design"]
     ## List directories under `build/` that `pages` writes pages into, and dresses
     ##     and `drive` reads.
@@ -474,6 +478,32 @@ proc passages() =
   compileRunDanger(["tools/passages.nim"])
 
 
+proc boards() =
+  ## Write program of band as sketch: C++ that Nim makes, beside file that Arduino looks for.
+  ##   Arduino's own tools build it and load it on board, with drivers that `INCLUDES_BAND` names.
+  ##     Rejected: carrying those tools here. They take 2 GB, and no runner has board to try.
+  ##       Cost: `koch check` holds what Nim makes, and never that C++ builds for board.
+  ##   Names of files lose marks by which Nim tells folders, since not every system takes `@`.
+  let
+    sketch = BUILD / "boards" / "band"
+    src = sketch / "src"
+  removeDir(sketch)
+  createDir(src)
+  nim(["cpp", "--hints:off", "--nimcache:" & src, "boards/band.nim"])
+  removeFile(src / "band.json")
+  for path in walkFiles(src / "@*"):
+    let name = path.extractFilename.multiReplace(("@m", ""), ("@p", ""), ("@d", "up"), ("@s", "_"))
+    moveFile(path, src / name)
+  let (dumped, code) = execCmdEx("nim --hints:off dump --dump.format:json dump_paths")
+  if code != 0: raise newException(OSError, "Compiler names no library; got exit `" & $code & "`.")
+  copyFile(parseJson(dumped)["libpath"].getStr / "nimbase.h", src / "nimbase.h")
+  var includes = ""
+  for header in INCLUDES_BAND: includes.add "#include <" & header & ">\n"
+  writeFile(sketch / "band.ino", includes)
+  echo "Sketch in ", sketch, ", which needs core `arduino:mbed_nano` and `ArduinoBLE` and ",
+      "`Arduino_BMI270_BMM150`."
+
+
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
   ##     answered them.
@@ -620,6 +650,7 @@ proc main(): int =
     of "states": states()
     of "rises": rises()
     of "passages": passages()
+    of "boards": boards()
     of "engine": engine()
     of "shot": shot()
     of "system": system()

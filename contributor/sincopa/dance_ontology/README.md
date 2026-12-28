@@ -68,6 +68,7 @@ nim r tools/build.nim floors                       # how far a plan carries each
 nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
 nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
+nim r tools/build.nim boards                       # program of the band, as a sketch for Arduino
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
@@ -75,7 +76,9 @@ The first three run from the repository root, and the rest from this directory. 
 git, and the compiler that this project pins in `dance_ontology.nimble`. The Explorer imports the
 profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
 contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
-tools of `package-lock.json` installed by `npm ci`.
+tools of `package-lock.json` installed by `npm ci`. The sketch of `boards` opens in the Arduino IDE,
+which needs the board package "Arduino Mbed OS Nano Boards" and two libraries, `ArduinoBLE` and
+`Arduino_BMI270_BMM150`.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -148,7 +151,9 @@ capture/                           each source of a dance as a stream or as span
                                    what a camera and a motion sensor must read off a pose,
                                    how a sensor stands in the room, where a body lies on
                                    its sights, the one pose that all sources together say,
-                                   and which hands stay joined
+                                   which hands stay joined, the packets that a band sends,
+                                   and the recording that keeps them
+boards/                            the program of the band that a dancer wears on a limb
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
