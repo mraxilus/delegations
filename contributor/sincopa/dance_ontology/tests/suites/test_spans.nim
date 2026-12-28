@@ -80,5 +80,12 @@ suite "Internal: Spans":
     check holds.add(lane, Lasting[int](first: Tick(21), last: Tick(30))) == Adding.Added
     check holds.add(lane, Lasting[int](first: Tick(40), last: Tick(50))) == Adding.Full
     check holds.len(Link.RightToLeft) == 0  # Other lane goes on by itself.
+    for chance in [float32(-0.1), 1.0000001, NaN]:  # No chance is such one (2026-12-28).
+      check holds.add(
+        Link.RightToLeft, Lasting[int](first: Tick(1), last: Tick(2), chance: chance)) ==
+        Adding.Wrong
+    check holds.add(
+      Link.RightToLeft, Lasting[int](first: Tick(1), last: Tick(int64.high))) == Adding.Wrong
+    check holds.len(Link.RightToLeft) == 0
     expect AssertionDefect:
       discard holds.add(Link.RightToLeft, Lasting[int](first: Tick(2), last: Tick(1)))

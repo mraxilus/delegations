@@ -177,6 +177,31 @@ suite "Internal: Streams":
     expect AssertionDefect: discard short[3]
 
 
+  test "sample that holds no number is refused whole, and next good one goes on":
+    # One such number made all of session file after it unreadable (2026-12-28).
+    var stream = recorded(3)
+    let good = stream[2]
+    stream = recorded(3, missing = 2..2)
+    let before = stream
+    for part in Instrument:
+      for wrong in [float32(NaN), float32(Inf), float32(-Inf)]:
+        var told = good
+        told.row[part].get.value[WIDTH-1] = wrong
+        check stream.add(told) == Adding.Wrong
+        told = good
+        told.row[part].get.trust = Trust(wrong)
+        check stream.add(told) == Adding.Wrong
+      var told = good
+      told.row[part].get.trust = Trust(-1)
+      check stream.add(told) == Adding.Wrong
+    var far = good
+    far.at = Tick(int64.high)
+    check stream.add(far) == Adding.Wrong
+    check stream == before
+    check stream.add(good) == Adding.Added
+    expect AssertionDefect: discard toTrust(1e-20)
+
+
   test "each count of 16-bit sensor comes back exactly":
     const scale = 0.000488'f32  # Pull of one count, in g, where sensor reads up to 16 g.
     for count in int16.low..int16.high:
