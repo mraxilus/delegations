@@ -23,16 +23,17 @@
   align-items: start; width: 100%; max-width: 1280px; margin: 0 auto; padding: 32px 32px 48px; }
 .work:has(#view-text:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); }
 .stage { position: sticky; top: 76px; display: grid; gap: 20px; }
-#sample { --size: 26px; --gap: 24px; --weight: 0em; --slant: 0deg; --width: 100%;
-  max-width: var(--width); min-height: 320px; max-height: calc(100vh - 240px);
-  padding-bottom: 12px; overflow: auto;
+#sample { --size: 26px; --gap: var(--size); --weight: 0em; --slant: 0deg; --width: 100%;
+  max-width: calc(var(--width) + 20px); min-height: 320px; max-height: calc(100vh - 240px);
+  margin-left: -20px; padding: 0 0 12px 20px; overflow: auto;  /* Room for letters that lean. */
   mask-image: linear-gradient(to top, transparent, #000 20px); }
 #sample[data-typeface=serif] { font-family: var(--serif); }
 #sample[data-typeface=sans] { font-family: var(--sans); }
 #sample[data-typeface=mono] { font-family: var(--mono); }
 #sample.swiped { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
   border-radius: 8px; outline: 2px dashed var(--accent); outline-offset: 10px; }
-#sample.edged { padding: 20px; outline: 1px solid var(--rule); outline-offset: -1px;
+#sample.edged { margin-left: 0; max-width: var(--width); padding: 20px;
+  outline: 1px solid var(--rule); outline-offset: -1px;
   border-radius: 8px; }
 #sample-heading { min-height: 26px; margin-bottom: var(--gap); font-size: 17px;
   color: var(--muted); overflow-wrap: anywhere; }
@@ -42,7 +43,8 @@
 .word { display: inline-block; font-size: var(--size); line-height: 1.3;
   -webkit-text-stroke: var(--weight) currentColor; transform: skewX(calc(-1 * var(--slant))); }
 .word small { display: none; font: 13px/1.35 var(--sans); color: var(--muted);
-  -webkit-text-stroke: 0; transform: skewX(var(--slant)); }
+  -webkit-text-stroke: 0; transform: skewX(var(--slant));
+  transform-origin: 0 calc(50% - var(--size) * .65); }  /* Middle of word, so nothing moves. */
 .glossed .word small { display: block; }
 .mark { display: none; flex-basis: 100%; margin-top: 5px; padding-top: 3px;
   border-top: 3px solid var(--rule); font: 13px/1.35 var(--sans); color: var(--muted); }
