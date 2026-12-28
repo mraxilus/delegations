@@ -28,7 +28,7 @@ const
     tracer: "valgrind-3.22.0",
     costs: @[
       Cost(name: "∧ of algebra", counts: [2, 100, 60, 40, 40, 200, 300, 5, 3, 2_000, 3_000]),
-      Cost(name: "∧ of algebra#2", counts: [1, 50, 0, 0, 0, 60, 70, 0, 0, 0, 0]),
+      Cost(name: "∧ of algebra#2", counts: [1, 50, 50, 50, 50, 60, 70, 0, 0, 0, 0]),
     ],
   )
     ## Hold baseline that each small comparison starts from.
@@ -72,17 +72,28 @@ suite "Internal: Guards":
     for count in Count.Calls..Count.CallsLibrary:
       for (change, is_dearer) in [(1, true), (-1, false)]:
         var after = BUILD_BEFORE
-        after.costs[1].counts[count] += change
+        after.costs[0].counts[count] += change
         let
-          before = BUILD_BEFORE.costs[1].counts[count]
+          before = BUILD_BEFORE.costs[0].counts[count]
           moved = Change(
-            name: "∧ of algebra#2", count: count, before: before, after: before + change)
+            name: "∧ of algebra", count: count, before: before, after: before + change)
           verdict = compare(BUILD_BEFORE, after)
         check verdict.dearer == (if is_dearer: @[moved] else: @[])
         check verdict.cheaper == (if is_dearer: @[] else: @[moved])
         check verdict.findings.len == ord(is_dearer)
-        if is_dearer: check verdict.findings[0] == "`∧ of algebra#2` got dearer in " & $count &
+        if is_dearer: check verdict.findings[0] == "`∧ of algebra` got dearer in " & $count &
           "; got `" & $(before + 1) & "` for `" & $before & "`."
+
+
+  test "routine that ran once in both is told by its whole count alone, and by no call apart":
+    var after = BUILD_BEFORE
+    for count in Count.Instructions..Count.InstructionsMost: after.costs[1].counts[count] += 5
+    check compare(BUILD_BEFORE, after).dearer.mapIt(it.count) == @[Count.Instructions]
+    # Second call that costs what first one did is more work, and no dearer call.
+    after = BUILD_BEFORE
+    after.costs[1].counts[Count.Calls] = 2
+    after.costs[1].counts[Count.Instructions] = 100
+    check compare(BUILD_BEFORE, after).dearer.mapIt(it.count) == @[Count.Calls, Count.Instructions]
 
 
   test "bytes of library are told past band for each call alone, both ways":
@@ -217,10 +228,11 @@ suite "Internal: Guards":
       walked[Count.InstructionsMost] - walked[Count.InstructionsMiddle]
 
 
-  test "routine that ran once tells no call apart, since its whole count says as much":
+  test "routine that ran once has its one call for first, middle and dearest one":
     let once = BEFORE.find("countUp of guarded").counts
     check once[Count.Calls] == 1 and once[Count.Instructions] > 0
-    for count in Count.InstructionsFirst..Count.InstructionsMost: check once[count] == 0
+    for count in Count.InstructionsFirst..Count.InstructionsMost:
+      check once[count] == once[Count.Instructions]
 
 
   test "routines of one name stand by order of source, also past tenth":
