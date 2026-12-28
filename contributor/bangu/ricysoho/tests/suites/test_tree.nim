@@ -250,6 +250,7 @@ suite "Internal: Tree drawn from NIF":
     var
       random = initRand(SEED)
       count = 0
+      words_read: WordsRead  # ro selci'a cu pilno pa liste
     let texts = textsCorpora()
     for n in countup(0, texts.high, STRIDE_RENEWED):
       let text = texts[n][1] & " .i " & texts[(n + 1) mod texts.len][1]
@@ -285,8 +286,8 @@ suite "Internal: Tree drawn from NIF":
           changed reader.finish
           is_ended = true
         if at < text.len and random.rand(1) == 0: continue
-        discard parts.renew(ahead, (nif[(if ahead > 0: ends[ahead-1] else: HEADER.len) .. ^1] &
-            tail).linesNif)
+        let start = (if ahead > 0: ends[ahead-1] else: HEADER.len)
+        discard parts.renew(words_read, ahead, (nif[start .. ^1] & tail).linesNif)
         ahead = ends.len
         check parts == (nif & tail).toParts
         inc count
@@ -300,6 +301,7 @@ suite "Internal: Tree drawn from NIF":
     var
       random = initRand(SEED)
       count_stayed, count_unfinished = 0
+      words_read: WordsRead  # ro selci'a cu pilno pa liste
     let texts = textsCorpora()
     for _ in 0 ..< COUNT_REPLACED:
       let start = random.rand(texts.high - TEXTS_REPLACED)
@@ -324,7 +326,7 @@ suite "Internal: Tree drawn from NIF":
 
       changed reader.push(text)
       changed reader.finish
-      discard parts.renew(ahead, linesRead())
+      discard parts.renew(words_read, ahead, linesRead())
       for _ in 0 ..< ROUNDS_REPLACED:
         ahead = ends.len
         let
@@ -340,7 +342,7 @@ suite "Internal: Tree drawn from NIF":
         checkpoint "`" & text.escape & "` " & $first & " " & $last & " `" & piece & "`"
         changed change
         let
-          renewal = parts.renew(ahead, linesRead(), behind, after.len - text.len)
+          renewal = parts.renew(words_read, ahead, linesRead(), behind, after.len - text.len)
           origins = renewal.origins(before.len, parts.len)
         for k, origin in origins:
           if origin < 0: continue
@@ -362,7 +364,7 @@ suite "Internal: Tree drawn from NIF":
           ahead = ends.len
           changed reader.push(text[change.finish .. ^1])
           changed reader.finish
-          discard parts.renew(ahead, linesRead())
+          discard parts.renew(words_read, ahead, linesRead())
         check parts == nif.toParts  # `#1917`
     checkpoint $count_stayed & " " & $count_unfinished
     check count_stayed >= COUNT_STAYED_LEAST  # `IX.3`
@@ -387,12 +389,14 @@ suite "Internal: Tree drawn from NIF":
   test "Statement whose NIF stays is judged again once a word follows it":
     # `NIF` cu jarco le stuzi poi le gerna cu sisti bu'u ke'a
     #   .i ri cu du le fanmo be le selci'a .a le krasi be le bavla'i valsi
-    var parts = "mi klama le ".nifWhole.toParts
+    var
+      parts = "mi klama le ".nifWhole.toParts
+      words_read: WordsRead
     let
       line = parts[0].nif
       nif = "mi klama le i ko".nifWhole
     check parts[0].faults.mapIt(it.level) == @[GroupNotice.Incomplete]  # `CLL 21.1`
-    let renewal = parts.renew(0, nif.replace(HEADER, "").linesNif)
+    let renewal = parts.renew(words_read, 0, nif.replace(HEADER, "").linesNif)
     check renewal == Renewal(stay: 1, fresh: 1, judged: @[0])  # `#1764`
     check parts[0].nif == line and parts[0].faults.mapIt(it.level) == @[GroupNotice.Manual]
     check parts == nif.toParts  # `#1764`

@@ -78,9 +78,21 @@ const  # lo stodi pe le cipra
     ## lo spisa poi se jmina pa jufra pe le nu sitna gi'e rinka no srera
     ##   .i ro spisa cu muvdu ro bavla'i valsi
     ##   .i se ki'u bo lo drata valsi cu krasi pa linji be le papri gi'e cpacu lo cmene
+  ANSWERS_QUOTED = [(" do", "", 1), (" do", " li'u .i do cadzu", 1), (" lu", "", 1),
+      (" lu", " li'u" & " .i do cadzu".repeat(COUNT_QUOTED_EDITED), 3)]
+    ## lo spisa poi se jmina pa clani nu sitna ku'o .e lo selci'a poi se lidne le nu sitna ku'o .e
+    ##     lo ni le genturfa'i cu spuda
+    ##   .i pa danfu cu banzu va'o lo nu `replace` cu tcidu ro da poi cenba
+    ##   .i le romoi be le spisa cu jorne ro bavla'i jufra le nu sitna
+    ##   .i ca la'e di'u ci danfu cu danfu `replace` .e `push` .e `finish`
   REPLACED_WORDS_MOST = 2
     ## lo ni lo pu valsi cu se pixra za'u re'u ca lo nu pa spisa cu se jmina
     ##   .i pa linji poi zenba cu cnita le valsi poi lidne le spisa
+  TEXTS_BARS = [
+    "to mi klama toi do sipna", "mi cusku lu mi klama, le barda. zarci  .i do sipna li'u",
+  ]
+    ## lo selci'a poi lo pixra be ke'a cu vasru lo clani linji .e lo clani cmene
+    ##   .i le remoi cu vasru lo kunti .e lo drata sinxa bu'u le fanmo be so'o valsi
   TEXT_BEFORE = "coi"
     ## pa ju'agri poi lidne le se galfi
     ##   .i pa nu galfi ri cu rinka lo nu le genturfa'i na ralte le bavla'i ju'agri
@@ -1264,6 +1276,21 @@ proc checkEdits() {.async.} =
     expectThat count_least >= words.len - REPLACED_WORDS_MOST,
         "lo valsi poi na cenba cu stali ca lo nu `" & piece & "` cu se jmina .i ku'i " &
         $count_least & " lo " & $words.len & " valsi cu stali"
+
+  # le genturfa'i cu spuda pa nu cenba so'u roi
+  #   .i le papri cu benji ro bavla'i jufra ta'i pa spisa
+  for (piece, after, answers_most) in ANSWERS_QUOTED:
+    let quoted = "mi cusku lu " & repeat("mi klama le zarci .i ", COUNT_QUOTED_EDITED) &
+        "do sipna" & after
+    await given(quoted)
+    var count_answers = 0  # li 0 va'o lo nu no gunka cu zasti
+    onAnswer(proc() = inc count_answers)
+    edited(at_quoted, at_quoted, piece)
+    await settled()
+    onAnswer(nil)
+    expectThat count_answers <= answers_most,
+        "le genturfa'i cu spuda su'e " & $answers_most & " roi ca lo nu `" & piece & "` cu se " &
+        "jmina pa clani nu sitna .i ku'i spuda " & $count_answers & " roi"
 
   # le jufra poi se galfi cu se pixra pu lo nu ro bavla'i jufra cu se tcidu
   #   .i ca la'e di'u le selci'a poi na pu se tcidu cu se viska

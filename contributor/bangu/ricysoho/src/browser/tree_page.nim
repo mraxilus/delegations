@@ -167,6 +167,7 @@ type
       ## le tcika be lo nu le bavla'i valsi cu bilga lo ka klama
       ##   .i no da va'o lo nu le nu benji cu cfari za'u re'u
     text_streamed: cstring  ## le mulno selci'a be lo nu benji
+    words_read: WordsRead  ## le klesi be ro valsi poi le papri pu tcidu
     at_error: int  ## le stuna'u be le srera poi le batke cu muvdu fi ke'a ca le romoi
     clocked: Clocked
 
@@ -775,7 +776,7 @@ proc arranged(id: int, is_whole: bool) =
       if is_whole: 0
       else: own.parts.countBehind(own.bounds, own.shown, text, STATE.held.text.len)
     count_before = own.parts.len
-    renewal = own.parts.renew(ahead, lines, behind, shift)
+    renewal = own.parts.renew(STATE.words_read, ahead, lines, behind, shift)
     is_followed = STATE.is_streaming and isEndShown()
   STATE.held.ahead = STATE.held.ends.len
   var
@@ -995,7 +996,10 @@ proc readOne(id: int) {.async.} =
     count_pieces = 0
     is_shown = false  # pa pagbu be le se tcidu pu se pixra
   while STATE.held.text.len < text.len:
-    let piece = text.pieceFrom(STATE.held.text.len)
+    # pa nu cenba pa nenri jufra cu se pixra ba lo nu ro le selci'a cu se tcidu
+    let piece =
+      if is_nested: text[STATE.held.text.len .. ^1]
+      else: text.pieceFrom(STATE.held.text.len)
     applied(await STATE.reader.pushLive(cstring(piece)))
     STATE.held.text.add piece
     inc count_pieces
