@@ -9,6 +9,7 @@
 ##   | bone    | how far two parts of one body are apart    | length, all time                     |
 ##   | touch   | chance that two hands are joined           | palm apart, as far as chance goes    |
 ##   | solid   | how thick limb or trunk is about its line  | out of those that it may not meet    |
+##   | balance | share of weight that each part carries     | weight over feet, as it moves        |
 ##   |---------|--------------------------------------------|--------------------------------------|
 ##
 ##   Each source that is there adds its terms, and one that is not adds nothing.
@@ -28,6 +29,11 @@
 ##     Curve knows no body, so last window takes it as guess over all pictures, and clears them.
 ##   Solids that stand in each other push apart, and arms of joined hands are left to caller.
 ##     Cost: body is no row of round limbs, so measured dancers stand in each other at times too.
+##   Dancer stands in balance, also while they move and spin, and no source needs to say so.
+##     Each moment asks it alone: weight stands over line between feet (`aside`).
+##     One camera sees least how far off dancer is, and that is what balance says.
+##     Cost: it knows no hand that holds dancer, nor foot that is in air, and pulls both over feet.
+##     Cost: dancer who speeds up leans into it, and is drawn little too upright.
 ##   Each round takes line for each bend, solves it, and goes there only if cost falls.
 ##     So answer never fits worse than guess did.
 ##     Cost: it finds nearest rest from guess on, and forearm that guess has backward may stay so.
@@ -52,6 +58,10 @@ type  #  Define what sources say, and window that holds it.
     base*, tip*: P
     thick*: float  ## Hold how far its skin stands off that line, in metres.
 
+  Footing*[P: enum] = object  ## Define dancer who stands on two feet, on floor that z rises from.
+    feet*: array[2, P]  ## Name part of each foot that stands under its middle.
+    shares*: array[P, float]  ## Hold share of weight that each part carries; all of them make one.
+
   Sight* = object  ## Define line on which camera read part; default one saw nothing.
     at*: Vector  ## Hold place of camera.
     way*: Vector  ## Hold way from camera, one long.
@@ -75,6 +85,10 @@ type  #  Define what sources say, and window that holds it.
     aparts: seq[array[2, int]]  ## Hold solids that may not meet, two and two.
     leads: seq[Vector]  ## Hold way from second hand to first, pair by pair, moment by moment.
     presses: seq[Press]  ## Hold them pair by pair of solids, moment by moment.
+    footings: seq[Footing[P]]
+    alongs: seq[float]
+      ## Hold place between feet that is nearest weight, as share from first foot.
+      ##   Footing by footing, moment by moment.
     guesses: seq[Row[P, 3]]
     sights: seq[array[P, Sight]]  ## Hold them camera by camera, moment by moment.
     weights_sight: seq[array[P, float]]
@@ -105,6 +119,11 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
   SPREAD_BEND = 0.04  ## Set how far correction may bend from moment to moment.
   SPREAD_PRESS = 0.01  ## Set how far solid may stand in other one, past what flesh gives.
   GIVE = 0.02  ## Let flesh of two solids give so much before it counts.
+  SPREAD_BALANCE = 0.035  ## Set how far weight stands off line between feet, each way over floor.
+  WEIGHT_BALANCE = 0.15
+    ## Count balance of each moment for so much, since dancer leans alike for some moments on end.
+    ##   Counted whole, weight stood 2 cm off feet half of time, where measured dancers have 5.
+  SHARES_GIVE = 1e-6  ## Let shares of weight miss one by this much.
 
 const  #  Bound work of settling.
   ROUNDS_MAX = 25  ## Bound rounds, each of which takes line for each bend.
@@ -120,10 +139,11 @@ const  #  Bound work of settling.
 func initWindow*[P: enum](
   moments: int; bones: openArray[Bone[P]]; cameras = 1; straps: openArray[int] = [];
   pairs: openArray[array[2, P]] = []; solids: openArray[Solid[P]] = [];
-  aparts: openArray[array[2, int]] = []
+  aparts: openArray[array[2, int]] = []; footings: openArray[Footing[P]] = []
 ): Window[P] =
   ## Open window for so many moments, cameras, sensors on bones, and pairs that may be joined.
   ##   Solids that `aparts` names two and two stay out of each other.
+  ##   Dancers of `footings` stand in balance.
   for bone in bones:
     doAssert bone.length > 0.0 and bone.length < Inf,
       &"Bone must be of some length; got `{bone.length}`."
@@ -132,6 +152,10 @@ func initWindow*[P: enum](
   for apart in aparts:
     for solid in apart:
       doAssert solid in 0..<solids.len, &"Solid must be told; got `{solid}` of `{solids.len}`."
+  for footing in footings:
+    for share in footing.shares: doAssert share >= 0.0, &"Part carries weight; got `{share}`."
+    doAssert abs(sum(footing.shares) - 1.0) <= SHARES_GIVE,
+      &"Shares of weight must make one; got `{sum(footing.shares)}`."
   let work = newSeq[array[P, Vector]](moments)
   Window[P](
     lead: work,
@@ -139,6 +163,7 @@ func initWindow*[P: enum](
     places: work,
     pull: work,
     said: Said[P](
+      alongs: newSeq[float](moments * footings.len),
       aparts: @aparts,
       bones: @bones,
       chances: newSeq[float](moments * pairs.len),
@@ -150,6 +175,7 @@ func initWindow*[P: enum](
       runs: newSeq[Vector](moments * bones.len),
       sights: newSeq[array[P, Sight]](moments * cameras),
       solids: @solids,
+      footings: @footings,
       straps: @straps,
       ways: newSeq[Option[Vector]](moments * straps.len),
       weights_sight: newSeq[array[P, float]](moments * cameras),
@@ -283,6 +309,16 @@ iterator faced[P](said: Said[P]): tuple[i, moment: int, a, b: Solid[P]] =
     if said.isHeld(moment, {a.base, a.tip, b.base, b.tip}): yield (i, moment, a, b)
 
 
+iterator stood[P](said: Said[P]): tuple[i, moment: int, footing: Footing[P]] =
+  ## Walk dancers at each moment where both feet, and all that carries weight, are settled.
+  for i in 0..<said.alongs.len:
+    let (moment, footing) = (i mod said.moments, said.footings[i div said.moments])
+    var parts = {footing.feet[0], footing.feet[1]}
+    for part in P:
+      if footing.shares[part] != 0.0: parts.incl part
+    if said.isHeld(moment, parts): yield (i, moment, footing)
+
+
 
 #[ Terms ]#
 
@@ -326,6 +362,30 @@ func depth(a, b: Solid, gap: float): float = a.thick + b.thick - GIVE - gap
   ## Measure how far two solids stand in each other, past what flesh gives.
 
 
+func level(way: Vector): Vector = (way.x, way.y, 0.0)
+  ## Take from way what goes up, since balance is asked over floor.
+
+
+func weight[P](row: array[P, Vector], footing: Footing[P]): Vector =
+  ## Find middle of weight of dancer.
+  for part in P:
+    if footing.shares[part] != 0.0: result = result + row[part] * footing.shares[part]
+
+
+func aside[P](row: array[P, Vector]; footing: Footing[P]; along: float): Vector =
+  ## Find way from place between feet to weight, over floor.
+  level(
+    row.weight(footing) - row[footing.feet[0]] * (1.0 - along) - row[footing.feet[1]] * along)
+
+
+func along[P](row: array[P, Vector], footing: Footing[P]): float =
+  ## Find place between feet that is nearest weight, as share from first foot.
+  let
+    line = level(row[footing.feet[1]] - row[footing.feet[0]])
+    long = dot(line, line)
+  if long > 0.0: clamp(dot(row.aside(footing, 0.0), line) / long, 0.0, 1.0) else: 0.0
+
+
 func cost[P](said: Said[P], places: Work[P]): float =
   ## Count how badly places fit all that was said.
   for moment, part, at, trust in said.guessed:
@@ -350,6 +410,9 @@ func cost[P](said: Said[P], places: Work[P]): float =
     let near = closest(
       places[moment][a.base], places[moment][a.tip], places[moment][b.base], places[moment][b.tip])
     result += 0.5 * (max(0.0, depth(a, b, near.gap)) / SPREAD_PRESS)^2
+  for i, moment, footing in said.stood:
+    let off = places[moment].aside(footing, places[moment].along(footing))
+    result += 0.5 * WEIGHT_BALANCE * dot(off, off) / SPREAD_BALANCE^2
 
 
 func weigh[P](said: var Said[P], places: Work[P]) =
@@ -378,6 +441,7 @@ func weigh[P](said: var Said[P], places: Work[P]) =
       places[moment][b.tip] - places[moment][b.base])
     said.presses[i].way = unit(
       places[moment].on(a, near.t) - places[moment].on(b, near.u)).get(across.unit.get(UP))
+  for i, moment, footing in said.stood: said.alongs[i] = places[moment].along(footing)
 
 
 func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static bool) =
@@ -436,6 +500,15 @@ func gather[P](said: Said[P]; work: Work[P]; sum: var Work[P]; as_pull: static b
       (a.base, 1.0 - press.along_a), (a.tip, press.along_a),
       (b.base, press.along_b - 1.0), (b.tip, -press.along_b)]:
       sum[moment][part] = sum[moment][part] + force * share
+  for i, moment, footing in said.stood:
+    let
+      along = said.alongs[i]
+      force = work[moment].aside(footing, along) * (WEIGHT_BALANCE / SPREAD_BALANCE^2)
+    for part in P:
+      if footing.shares[part] != 0.0:
+        sum[moment][part] = sum[moment][part] + force * footing.shares[part]
+    for (foot, share) in [(footing.feet[0], 1.0 - along), (footing.feet[1], along)]:
+      sum[moment][foot] = sum[moment][foot] - force * share
 
 
 
@@ -478,8 +551,8 @@ func settle*[P](window: var Window[P]) =
   ##   Hot path: runs once for each moment of live dance, over window of last ones.
   ##     Allocates nothing, as its code reads; no law counts that.
   ##     Linear in terms of all sources, for each turn of each round.
-  ##     Took 23 ms for 21 moments of 32 parts, two cameras and 128 pairs of solids.
-  ##       Measured 2026-12-27 over 1,080 windows on processor of delegate, release build.
+  ##     Took 26 ms for 21 moments of 32 parts, two cameras, 128 pairs of solids and two dancers.
+  ##       Measured 2026-12-28 over 1,080 windows on processor of delegate, release build.
   for moment in 0..<window.len: window.places[moment] = default(array[P, Vector])
   for moment, part, at, trust in window.said.guessed: window.places[moment][part] = at
   var cost = window.said.cost(window.places)

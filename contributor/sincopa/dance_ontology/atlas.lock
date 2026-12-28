@@ -45,7 +45,7 @@
     "tallier": {
       "dir": "$deps/tallier",
       "url": "https://github.com/mraxilus/delegations?subdir=curator%2Ftallier",
-      "commit": "8492b38ea83e1af8410c1d86cfe7e0f7b895a0a9",
+      "commit": "d4dcaa89ee0332675a9e368fb5102632f1dca326",
       "version": ""
     }
   },
@@ -85,7 +85,7 @@
       "#   Tallier measures what pages and programs cost, and is folder of this repository.",
       "#     Requirement pins commit of `main`, and `nim.cfg` names path Atlas restores it to.",
       "",
-      "version = \"0.2.6\"",
+      "version = \"0.2.7\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Executable ontology of partner dance frames, with drawings, the Explorer and body \" &",
       "    \"simulation.\"",
@@ -94,7 +94,7 @@
       "",
       "requires \"nim == 2.4.4\"",
       "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
-      "requires \"tallier#8492b38ea83e1af8410c1d86cfe7e0f7b895a0a9\"",
+      "requires \"tallier#d4dcaa89ee0332675a9e368fb5102632f1dca326\"",
       ""
     ]
   },
