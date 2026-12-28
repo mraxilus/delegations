@@ -671,6 +671,14 @@ proc search(query: string) =
   AT = ROWS.find(best)
 
 
+proc warmSearch() =
+  ## Search once before person does, since browser compiles code of search at its first run.
+  ##   First letter took 16 to 17 ms without it, which passes one frame (`PROVENANCE.md`, Cost).
+  let kept = (QUERY, AT, ROWS, NAMED)
+  for query in ["ska", "hide fanva"]: search(query)
+  (QUERY, AT, ROWS, NAMED) = kept
+
+
 proc lineChanged() =
   ## Narrow outline to what line finds, as person types.
   HELD = none(Setting)
@@ -1514,6 +1522,7 @@ proc main() =
   openView(View.Editor)
   for each in View:
     if $each == view: openView(each)
+  discard later(warmSearch, 0)
 
 
 when isMainModule:
