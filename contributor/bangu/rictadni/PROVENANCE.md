@@ -1545,6 +1545,24 @@ it is absent (IX.9). CI installs `lojban-common`, so CI runs them. Cost: without
 holds the committed lujvo list to no rule of form. It holds each word only to the reader, in
 `suites/test_english.nim`.
 
+**`tests/probes.nim` does once what a person waits on, so `koch check-costs` holds its cost**
+(`curator/overseer/PROVENANCE.md`, Costs of probes). Each verb of `tagger` has a probe, from the
+read of its index file to the write. So has each step of `suggester` that sends nothing: the
+request for a text, the request for a page, and the read of an answer.
+
+- **The longest inputs have a probe of their own.** They are the longest word of Figures, the
+  English word with the most meanings, and the whole index in `show`. No verb keeps anything from
+  its last call, so a first call costs what a later one does.
+- **The index of the probes holds 200 things.** One probe then runs 0.7 to 6.1 million
+  instructions, 2026-12-28. The read of that index takes about 3.7 million of them. Cost: a small
+  rise in one verb is a small part of its count.
+- Cost: the tag page runs the same verbs as JavaScript, and no probe counts that. It waits for a
+  guard that reads a page (#1951).
+- Cost: files, the network and the start of the program are left out.
+- Verified by hand, 2026-12-28: two runs in two folders gave the same counts. Then the writer of a
+  literal that the parser exports took the place of the one here. The four probes that write NIF
+  cost 0.3% to 1.0% more instructions with it, and the other eight stood still.
+
 ## Toolchain
 
 **The compiler is pinned exactly**: `requires "nim == 2.4.4"` in `rictadni.nimble`, as every
