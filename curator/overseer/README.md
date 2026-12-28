@@ -27,7 +27,7 @@ each font face, and fetches each font face that the store lacks. So a cold store
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Overseer][claims] ![][home.svg] | reference | the rules of this repository and what checks them |
+| [Overseer][claims] ![][home.svg] | reference | the program that checks each change by the rules |
 
 [claims]: https://claude.ai/artifact/FW9fgYJKjdRBFeuSYfRS9T
 [home.svg]: pages/pictures/overseer.svg
