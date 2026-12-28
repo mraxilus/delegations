@@ -105,6 +105,8 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
+  ROUNDS_TRIAL = 3
+    ## Count runs behind each cell of trial; sibling of `ROUNDS_SIZES` of `app/trial.nim`.
   PARTS_ACT = ["Code", "Storage", "Elements", "Browser"]  ## Hold parts of act, as bar orders them.
   MS_AHEAD = 1_000.0  ## Hold time between event of act and its handler, by clock of suite.
   CONTROLS_FRONT = ["menu-open", "name", "entry", "text", "suggest", "keep"]
@@ -1570,7 +1572,13 @@ proc checkProfile() {.async.} =
     if menus.countIt(it != CELL_EMPTY) > listed.len: listed.add all(".trial .row").len
     expectThat cells().count(CELL_EMPTY) < count, "each step fills cell"
   expectThat listed == things, "menu of trial lists each thing of its size; got `" & $listed & "`"
-  for cell in cells(): discard cell.replace(",", "").parseFloat  # raises where cell is no number
+  let times = all("#profile-sizes td[data-at]").mapIt(it.querySelectorAll(cstring("span")).toArray
+      .to(seq[JsObject]).mapIt(it.text.replace(",", "").parseFloat))  # raises where it is no number
+  expectThat times.allIt(it.len == 2 and it[0] >= it[1]),
+    "each cell holds slowest run, then middle one; got `" & $times & "`"
+  expectThat times.anyIt(it[0] > it[1]), "law covers cell whose runs differ"
+  expectThat texts("#profile-sizes caption") == @[LANGUAGE_PAGE.noteRounds(ROUNDS_TRIAL)],
+    "table says which run each figure is"
   checkTags(NAME_TAGGED)
   expectThat byId("profile-try").attribute("aria-disabled") == "", "person can try again"
   expectThat byId("profile-try").isFocused, "button keeps focus through trial"
