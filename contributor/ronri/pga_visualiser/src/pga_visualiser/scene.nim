@@ -446,6 +446,7 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
   ##     Judged on operands as slid, against scale of point they were slid from.
   ##       Each carries rounding of where it stood, so far out rounding still reads as zero.
   ##   Sum is judged against its larger operand, as it rounds to that.
+  ##   Result is held in range, as `objects.coefficientsHeld` holds each object.
   ##   Every other operation is homogeneous in each operand.
   ##     So it runs again on `scaleFree` copies, giving positive multiple of result.
   ##     Rounding is at `TOLERANCE_ROUNDING` of one, whatever degree operation has in each operand.
@@ -506,6 +507,13 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
   if origin.isSome:
     let back = motorSliding(subtract(origin.get.toMultivector, 1.0.e4))
     result = slid(result, back)
+
+  # Ask again with both operands scaled alike, where answer left range of doubles.
+  #   Scene holds each object in range, so only value that names none comes here.
+  if not result.isFinite and m.isFinite and n.isFinite:
+    let scale = 1.0 / max(m.coefficientLargest, n.coefficientLargest)
+    return applyOperation(operation, scale * m, scale * n)
+  result = result.coefficientsHeld
 
 
 func creationAnchor*(operation: Operation; m, n, derived: Multivector): Option[Position] =
@@ -635,13 +643,6 @@ const SCALE_SUBNORMAL = powerOfTwo(600)
   ##   Takes largest coefficient under `2^-1022` to under `2^-422`, and least `2^-1074` to `2^-474`.
   ##     `scaleFree` then reads it, and nothing overflows.
   ##   Power of two, so lifted copy carries every bit value carried.
-
-
-func isFinite(m: Multivector): bool =
-  ## Report whether every coefficient of `m` is finite, neither NaN nor infinite.
-  for b in Basis:
-    if m[b].classify in {fcNan, fcInf, fcNegInf}: return false
-  true
 
 
 func wordingKind(kind: Kind, m: Multivector): Wording =
@@ -935,7 +936,7 @@ func setGeometryAt*(scene: var Scene, handle: int, geometry: Multivector) =
   ##     Every write passes one door; see `revision`.
   ##       Only so can front-end holding last frame's meshes know scene changed.
   doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
-  scene.geometries[handle] = geometry
+  scene.geometries[handle] = geometry.coefficientsHeld
   scene.markEdited()
   scene.revisions_placing[handle] = scene.count_edits
 
@@ -1179,7 +1180,12 @@ func previewStaging*(geometry: Multivector, radius: float): Preview =
   ##   Radius is staged one.
   ##     Otherwise preview of moon under edit was drawn at default.
   ##     It then read as grey disc three times its size.
-  Preview(geometry: geometry, anchor: none(Position), operands: none((int, int)), radius: radius)
+  Preview(
+    geometry: geometry.coefficientsHeld,
+    anchor: none(Position),
+    operands: none((int, int)),
+    radius: radius,
+  )
 
 
 func setInk*(scene: var Scene, handle: int, ink: Ink) =
@@ -1244,7 +1250,7 @@ func addObject*(
     &"`{scene.len}`."
   result = scene.handle_free_first.get
   scene.handle_free_first = scene.next_free[result]
-  scene.geometries[result] = geometry
+  scene.geometries[result] = geometry.coefficientsHeld
   toChars(label, scene.labels[result])
   scene.inks[result] = ink
   doAssert radius > 0.0, &"Object radius must be positive; got `{radius}`."

@@ -1715,11 +1715,14 @@ func motorRigid*(m: Multivector): Option[Motor] =
   ##     `unitize` alone leaves slide that turn does not allow.
   ##       That slide carries eye off orthonormal frame rather than moving it.
   ##   Library's own `unitize`, which `log` takes; nothing here normalises.
-  ##   None where even part carries no weight, i.e. names no motion at all.
+  ##   None where weight of even part is no more than `TOLERANCE_ABS` of its bulk.
+  ##     Weight zero names no motion, and less than that slides eye billion units.
+  ##     Judged against its own bulk, as `isHorizon` judges object, so at any scale.
+  ##   Motion is read off `scaleFree` copy: `log` squares what it takes.
   var even: Multivector
   for b in MultivectorEven.bases: even[b] = m[b]
-  if normWeight(even)[Basis.scalarAnti] <= TOLERANCE_ABS: return
-  some(exp(log(even)).toMotor)
+  if even.isHorizon: return
+  some(exp(log(even.scaleFree)).toMotor)
 
 
 func placedAtMotor*(camera: Camera, motor: Motor): Camera =

@@ -63,6 +63,13 @@ func isWithin*(m: Multivector, bases: Bases): bool =
   true
 
 
+func isFinite*(m: Multivector): bool =
+  ## Report whether every coefficient of `m` is finite, neither NaN nor infinite.
+  for b in Basis:
+    if m[b].classify in {fcNan, fcInf, fcNegInf}: return false
+  true
+
+
 
 #[ Scale ]#
 
@@ -76,6 +83,16 @@ const TOLERANCE_ROUNDING* = 2.0.pow(float(2 * DIMENSIONS - 52))
   ##     Point met on line joins with it to 2e-16 of factors.
   ##     Points metre apart join, about either one, to 6.7e-12 of theirs.
   ##     Measured; see `PROVENANCE.md`, Classification at any scale.
+
+
+const  #  Bound largest coefficient of object that scene and preview hold; see `coefficientsHeld`.
+  COEFFICIENT_MOST* = 1.0e60
+    ## Hold largest coefficient at or under this.
+    ##   Anchor of plane reads four of them multiplied, and frame reads its square.
+    ##     Double ends at 1.8e308, so 1e77 is where that product leaves it.
+    ##     Plane past it was drawn through origin, and 1e160 ended program.
+  COEFFICIENT_LEAST* = 1.0 / COEFFICIENT_MOST
+    ## Hold largest coefficient at or over this: same product then vanishes at other end.
 
 
 func coefficientLargest*(m: Multivector): float =
@@ -204,6 +221,22 @@ func classify*(m: Multivector): Option[Kind] =
   ## Name geometry multivector stands for; none where `kindInto` names none.
   var kind = Kind.Point
   if m.kindInto(kind): some(kind) else: none(Kind)
+
+
+func coefficientsHeld*(m: Multivector): Multivector =
+  ## Hold largest coefficient of object inside `COEFFICIENT_LEAST` to `COEFFICIENT_MOST`.
+  ##   Outside them it is `scaleFree` copy, which names same object.
+  ##     Reader who types 1e300 thus keeps object, and never ends program.
+  ##   `m` itself, bit for bit, inside them and where it names no object.
+  ##     Scalar is value rather than object, so its size is what it says.
+  ##     Subnormal value names none either, and draws nothing.
+  ##   NaN alone, as scalar, where any coefficient is not finite.
+  ##     Value stands nowhere, though `classify` can name kind for it, and camera cannot face it.
+  ##     File can hold one, and refusing whole scene for it would cost reader every other object.
+  ##   Scene and preview take each multivector through here, so frame never asks.
+  if not m.isFinite: return initElement(Basis.scalar, NaN)
+  let largest = m.coefficientLargest
+  if largest in COEFFICIENT_LEAST..COEFFICIENT_MOST or m.classify.isNone: m else: m.scaleFree
 
 
 func powerOfTwo*(exponent: int): float =
