@@ -1291,7 +1291,7 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
 
 func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
   ## Read each judgement that delegate marked as hit or miss, once, as map of forms reads it.
-  ##   Form is its cell, else its words, for row written before column of form (`formWords`).
+  ##   Form is its cell, else guess from its words, for row before column of form (`guessForm`).
   ##   First mark of each claim counts, as backtest on #1515 read it.
   ##     Identity reads UUID of delegate, so row of bare UUID and row of TypeID name one delegate.
   ##   Number, pick, mark of resolver, `NaN` and figure at or outside 0 and 1 give none.
@@ -1310,7 +1310,7 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
       order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
       position: claim.position,
       kind: claim.kind,
-      form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
+      form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.guessForm.form),
       confidence: claim.confidence,
       is_hit: claim.state == State.Hit,
       confidence_mapped: claim.confidence_mapped,
@@ -1331,7 +1331,7 @@ func mapClaims*(claims: var seq[Claim]; earlier: openArray[Claim]) =
   let map = earlier.judgementsScored.windowForms.fitMap
   for claim in claims.mitems:
     if not claim.isJudgement: continue
-    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords)
+    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.guessForm.form)
     claim.confidence_mapped = map.mapped(form, claim.confidence)
 
 
