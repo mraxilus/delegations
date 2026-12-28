@@ -167,6 +167,10 @@ async function driveEditorTouch(browser: Browser): Promise<void> {
     for (; steps < 40 && await page.isEnabled('#undo'); steps += 1) await press('#undo');
     return steps;
   };
+  await press('#control-size [data-change="+1"]');
+  await page.hover(row('size'));
+  const mark = await page.$eval(row('size'), (node) => getComputedStyle(node).boxShadow);
+  report('setting in hand keeps its mark under pointer', mark.includes('inset'), mark);
   await count();
   report('undo leads back to first values', await seat.value('theme') === 'auto' &&
     await seat.value('heading') === 'three sentences', await seat.file());

@@ -31,7 +31,7 @@ func textsShown(): seq[Words] =
     valueUnfit(VALUES_SWITCH.mapIt(it.shown)), "cat".wordUnknown, "fly".actUnknown,
     "cat".thingUnknown, "clock".roomMissing, partsUnfit(2, 1), "desk".rootMissing,
     "chunky".wordLost, "cat".heardWords, problemShown(3, Message.ListOpen.words),
-    "a.nif".openedFile, 3.placesCounted
+    "a.nif".openedFile, 3.placesCounted, marksCounted(2, 63)
   ]
   let settings = Setting.mapIt(editors.described(it).shown)[0..1]
   result.add [
