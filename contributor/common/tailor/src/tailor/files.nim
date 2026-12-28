@@ -7,6 +7,9 @@
 ##   Key is node that holds act, as `(key "Alt+T" (theme flip))`, so person binds any act there.
 ##   One act changes in place, and each other byte stays, comments of person among them.
 ##   Broken node loses itself alone: list that nobody closed gives up nodes that it swallowed.
+##     Cost: key that nobody closed and that lacks its act takes next node for it.
+##   Text that lost list of program gets new one at its end, so no change is ever lost.
+##     Reader takes each such list, and later node counts, also once person mends first one.
 
 {.experimental: "strictFuncs".}
 
@@ -96,12 +99,34 @@ func isKey(spans: seq[Span], node: int): bool =
   given.len > 0 and not given[0].is_literal and given[0].word == NODE_KEY
 
 
-func nodes(spans: seq[Span], list: int): seq[int] =
-  ## List nodes of file, and those that broken node swallowed, in order of text.
-  for node in spans[list].children:
+func nodes(spans: seq[Span], list: int, first = 0): seq[int] =
+  ## List nodes of list from one on, and those that broken node swallowed, in order of text.
+  let children = spans[list].children
+  for node in children[min(first, children.len) .. ^1]:
     if not spans[node].is_list: continue
     result.add node
-    if not spans.isFlat(node) and not spans.isKey(node): result.add spans.nodes(node)
+    if spans.isFlat(node): continue
+    if not spans.isKey(node):
+      result.add spans.nodes(node)
+      continue
+
+    # Act of key is no node of file, but what it or its key swallowed is.
+    let given = spans[node].children
+    if spans[given[1]].is_list: result.add spans.nodes(node, first = 1)
+    else:
+      if spans[given[2]].is_list: result.add spans.nodes(given[2])
+      result.add spans.nodes(node, first = 3)
+
+
+func roots(spans: seq[Span], root: string): seq[int] =
+  ## Find each list of program, save one that stands inside other one.
+  for list in spans.findLists(root):
+    if result.len == 0 or spans[list].first >= spans[result[^1]].stop: result.add list
+
+
+func nodes(spans: seq[Span], root: string): seq[int] =
+  ## List nodes of each list of program.
+  for list in spans.roots(root): result.add spans.nodes(list)
 
 
 func readKey[A](text: string, spans: seq[Span], node: int): Result[Key[A]] =
@@ -117,13 +142,14 @@ func readKey[A](text: string, spans: seq[Span], node: int): Result[Key[A]] =
     result.value = some(Key[A](chord: spans[given[1]].word, act: told.act, parts: told.parts))
 
 
-func readActs*[A](
-  text, root: string
-): tuple[acts: seq[Told[A]], keys: seq[Key[A]], problems: seq[Problem]] =
+func readActs*[A](text, root: string): tuple[
+  acts: seq[Told[A]], keys: seq[Key[A]], broken: seq[A], problems: seq[Problem]
+] =
   ## Read each act and key of file whose list opens with root; broken node loses itself alone.
+  ##   Node that names act and gives it no whole parts is listed as broken, for program that waits.
   let
     spans = text.readSpans(result.problems)
-    roots = spans.findLists(root)
+    roots = spans.roots(root)
   template report(node: int, said: Words) =
     ## Name problem at line of its node.
     result.problems.add Problem(line: text.line(spans[node].first), words: said)
@@ -132,12 +158,13 @@ func readActs*[A](
     return
 
   # Say where newer program wrote file, since it can hold acts that this one lacks.
-  let given = spans.words(roots[0])
-  if given.len > 1 and given[1].word.len in 1..6 and given[1].word.allCharsInSet(Digits) and
-      given[1].word.parseInt > EDITION: report(roots[0], Message.EditionNewer.words)
+  for list in roots:
+    let given = spans.words(list)
+    if given.len > 1 and given[1].word.len in 1..6 and given[1].word.allCharsInSet(Digits) and
+        given[1].word.parseInt > EDITION: report(list, Message.EditionNewer.words)
 
   # Read each list there; first act of key counts.
-  for node in spans.nodes(roots[0]):
+  for node in spans.nodes(root):
     if spans.isKey(node):
       let read = readKey[A](text, spans, node)
       if read.value.isNone: report(node, read.problem)
@@ -146,35 +173,61 @@ func readActs*[A](
       else: result.keys.add read.value.get
       continue
     let read = readAct[A](text, spans, node)
-    if read.value.isSome: result.acts.add read.value.get else: report(node, read.problem)
-
-
-func withAct*(text, root, act: string, parts: openArray[Part]): string =
-  ## Write parts of act where file holds it last, or add act where file lacks it.
-  ##   Every other byte stays; text without list of program stays whole.
-  var problems: seq[Problem]
-  let
-    spans = text.readSpans(problems)
-    roots = spans.findLists(root)
-    written = parts.mapIt(it.toText).join(" ")
-  if roots.len == 0: return text
-
-  # Rewrite last one that reads as act, since later node counts over earlier one.
-  let held = spans.nodes(roots[0]).filterIt(
-    spans.isFlat(it) and spans[it].children.len > 0 and
-        spans[spans[it].children[0]].word == act)
-  if held.len > 0:
-    let given = spans.words(held[^1])
-    if given.len == 1: return text[0 ..< given[0].stop] & " " & written & text[given[0].stop .. ^1]
-    return text[0 ..< given[1].first] & written & text[given[^1].stop .. ^1]
-
-  # Add it past last node that is whole, since nobody knows where broken one ends.
-  var at = spans[roots[0]].first + 1
-  for node in spans.words(roots[0]):
-    if not node.is_open: at = node.stop
-  text[0 ..< at] & "\n  (" & act & " " & written & ")" & text[at .. ^1]
+    if read.value.isSome:
+      result.acts.add read.value.get
+      continue
+    report(node, read.problem)
+    for act in A:
+      if spans[node].children.len > 0 and spans.words(node)[0].word == $act: result.broken.add act
 
 
 func toFile*(root: string, lines: openArray[string]): string =
   ## Write file of program out of its acts, each on its line.
   VERSION & "\n(" & root & " " & $EDITION & "\n" & lines.mapIt("  " & it & "\n").join & ")\n"
+
+
+func pastComments(text: string, first: int): int =
+  ## Give place past each comment that follows on same line, since it speaks of what it follows.
+  result = first
+  while true:
+    var at = result
+    while at < text.len and text[at] in {' ', '\t'}: inc at
+    let stop = if at < text.len and text[at] == '#': text.find('#', at + 1) else: -1
+    if stop < 0: return
+    result = stop + 1
+
+
+func withAct*(text, root, act: string, parts: openArray[Part]): string =
+  ## Write parts of act where file holds it last, or add act where file lacks it.
+  ##   Every other byte stays; text without list of program gets one at its end.
+  var problems: seq[Problem]
+  let
+    spans = text.readSpans(problems)
+    roots = spans.roots(root)
+    written = parts.mapIt(it.toText).join(" ")
+
+  # Add list, before comment that nobody closed, since reader stops there.
+  if roots.len == 0:
+    if text.strip.len == 0: return root.toFile([toText(act, parts)])
+    let
+      is_open = problems.anyIt(it.words == Message.CommentOpen.words)
+      stop = if is_open: text.rfind('#') else: text.len
+      gap = if stop == 0 or text[stop-1] == '\n': "" else: "\n"
+    return text[0 ..< stop] & gap & root.toFile([toText(act, parts)]).split('\n', 1)[1] &
+        text[stop .. ^1]
+
+  # Rewrite last one that reads as act, since later node counts over earlier one.
+  let held = spans.nodes(root).filterIt(
+    spans.isFlat(it) and spans[it].children.len > 0 and
+        spans[spans[it].children[0]].word == act)
+  if held.len > 0:
+    let given = spans.words(held[^1])
+    if given.len == 1: return text[0 ..< given[0].stop] & " " & written & text[given[0].stop .. ^1]
+    let gap = if given[1].first == given[0].stop: " " else: ""  # Name and value can touch.
+    return text[0 ..< given[1].first] & gap & written & text[given[^1].stop .. ^1]
+
+  # Add it past last node that is whole, since nobody knows where broken one ends.
+  var at = spans[roots[^1]].first + 1
+  for node in spans.words(roots[^1]):
+    if not node.is_open: at = text.pastComments(node.stop)
+  text[0 ..< at] & "\n  (" & act & " " & written & ")" & text[at .. ^1]

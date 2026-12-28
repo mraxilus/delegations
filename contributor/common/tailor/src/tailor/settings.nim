@@ -11,6 +11,7 @@
 ##
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
 ##     Order means nothing between two settings, and only values stand there, never steps.
+##     Setting that file lacks has its first value, so file gives same state at each read.
 ##     Change by any medium rewrites one value where it stands, so comments of person stay.
 ##   `flip` gives next value of short list, so that one key can turn it on and off.
 ##   Step stops at last amount, and step that changes nothing says between which amounts it goes.
@@ -23,6 +24,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[options, sequtils, strutils]
+from std/unicode import runeLen
 
 import ./[files, lines, parts, places, texts, words]
 
@@ -50,8 +52,9 @@ type  #  Define what table says of setting, and state of all of them.
     values*: array[A, string]
 
 
-const  #  Name values that many settings share.
+const  #  Name values that many settings share, and bound amounts.
   FLIP* = "flip"  ## Name next value of short list.
+  AMOUNT_MOST = 999_999  ## Bound amount by six digits that line and file read (`parts.nim`).
   WORDS_FLIP = ["flip", "other", "switch", "toggle"]
   VALUES_SWITCH* = @[
     Value(name: "off", shown: ["off", "mipri"], said: @["disable", "hide", "remove", "without"]),
@@ -97,7 +100,7 @@ func toValue(about: Described, now: string, part: Part): Result[string] =
       refuse amountUnfit(about.low, about.high, about.step)
     result.value = some($goal)
   else:
-    if part.text.len > about.high: refuse lettersUnfit(about.high)
+    if part.text.runeLen > about.high: refuse lettersUnfit(about.high)
     result.value = some(part.text)
 
 
@@ -115,6 +118,10 @@ func faults*(about: Described): seq[string] =
   let is_stepped = about.step > 0 and about.low < about.high and
       (about.high - about.low) mod about.step == 0
   expect(about.kind != Kind.Amount or is_stepped, "steps miss one of two bounds")
+
+  # Sign before number makes step of it, so amount below zero never reads back.
+  expect(about.kind != Kind.Amount or (about.low >= 0 and about.high <= AMOUNT_MOST),
+    "amount leaves numbers that file reads")
   if result.len > 0: return
   let is_number = about.first.len in 1..6 and about.first.allCharsInSet(Digits)
   expect(about.kind != Kind.Amount or is_number, "first value is no number")
@@ -234,13 +241,28 @@ func toFile*[A: enum](
 func readSettings*[A: enum](
   text, root: string, before: Settings[A]
 ): tuple[settings: Settings[A], keys: seq[Key[A]], problems: seq[Problem]] =
-  ## Read each value and key of file; setting that file lacks or breaks keeps value from before.
-  ##   So value that person types letter by letter never falls back between two letters.
+  ## Read each value and key of file, and give setting that file lacks its first value.
+  ##   Setting whose node is broken keeps value from before, as each one does where list is lost.
+  ##     So value that person types letter by letter never falls back between two letters.
+  mixin described
   result.settings = before
   let read = readActs[A](text, root)
   result.keys = read.keys
   result.problems = read.problems
+  if read.problems.anyIt(it.words == root.rootMissing): return
+  for act in A:
+    if act notin read.broken and not read.acts.anyIt(it.act == act):
+      result.settings.values[act] = act.described.first
+
+  # Take each value; step would give other state at each read.
   for told in read.acts:
+    let
+      part = told.parts[0]
+      is_step = (part.kind == Kind.Amount and part.is_step) or
+          (part.kind == Kind.Thing and part.thing == FLIP)
+    if is_step:
+      result.problems.add Problem(line: told.line, words: Message.StepInFile.words)
+      continue
     let outcome = result.settings.ran(told.act, told.parts)
     if outcome.problem.isNone: result.settings = outcome.state
     else: result.problems.add Problem(line: told.line, words: outcome.problem.get)

@@ -67,9 +67,14 @@ func readLiteral(text: string, first: int): tuple[word: string, stop: int, is_cl
   result.stop = if result.is_closed: at + 1 else: at
 
   # Give closing brackets back that literal without end swallowed, so its list ends there.
+  #   Bracket that opens inside literal keeps one that closes it.
   if not result.is_closed:
-    while result.stop > first + 1 and text[result.stop-1] in {')', ' ', '\t', '\r'}:
+    let own = text[first ..< at]
+    var count = own.count(')') - own.count('(')
+    while result.stop > first + 1 and (text[result.stop-1] in {' ', '\t', '\r'} or
+        (text[result.stop-1] == ')' and count > 0)):
       dec result.stop
+      count -= ord(text[result.stop] == ')')
 
 
 func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =

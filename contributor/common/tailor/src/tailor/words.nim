@@ -26,10 +26,11 @@ type  #  Define languages and messages.
   Message* {.pure.} = enum  ## Define each message that holds no value.
     # What dialogue answers.
     NothingToUndo, NothingToRedo, Undone, Redone, NothingHere, NothingToTake, LineNeedsPlaces,
-    LineGoesOn, GiveDirection, SayPart, SayWhich, SayYes, NumberUnfit, PlaceNumber,
+    LineGoesOn, GiveDirection, SayPart, SayWhich, SayYes, OneAct, PartUnfit, NumberUnfit,
+    PlaceNumber,
     # What file lacks.
     CommentOpen, ListClosed, ListOpen, LiteralOpen, NodeEmpty, NodeNested, DirectionUnfit,
-    AmountUnfit, KeyUnfit, EditionNewer,
+    AmountUnfit, StepInFile, KeyUnfit, EditionNewer,
     # What page asks next.
     WhichThing, Where, WhichWay, HowMuch, WhatWords, FromWhere, ThenWhere, Ready,
     # What buttons do.
@@ -50,6 +51,8 @@ const  #  Hold words of each message, in order of `Message`.
     Message.SayPart: ["Say what the act still wants.", "ko cusku lo se nitcu"],
     Message.SayWhich: ["Several fit. Choose one.", "so'o da mapti .i ko cuxna"],
     Message.SayYes: ["Is this what you mean? Say yes or no.", "xu go'i .i ko spuda"],
+    Message.OneAct: ["Say one act at a time.", "ko cusku pa minde"],
+    Message.PartUnfit: ["This act takes no such part.", "lo pagbu na mapti"],
     Message.NumberUnfit: ["This act takes no number.", "lo namcu na mapti"],
     Message.PlaceNumber:
       ["A place takes digits from 1 to 9, as 45.", "ko cusku lo judri mu'u li 45"],
@@ -61,6 +64,7 @@ const  #  Hold words of each message, in order of `Message`.
     Message.NodeNested: ["An act takes no list.", "lo liste na mapti"],
     Message.DirectionUnfit: ["A direction is left, right, up or down.", "ko cusku lo farna"],
     Message.AmountUnfit: ["An amount is a whole number.", "ko cusku lo mulna'u"],
+    Message.StepInFile: ["A file holds values, and no steps.", "ko ciska lo vamji"],
     Message.KeyUnfit:
       ["A key takes its name in marks, and one act.", "lo batke cu nitcu lo cmene .e lo minde"],
     Message.EditionNewer: [
