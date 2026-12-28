@@ -488,17 +488,21 @@ suite leaves a citation that points at nothing.
   every citation on each run.
 
 **A project that keeps a page under `pages/` names an enum `Language` in its code**
-(`checkLanguages`). That enum indexes the table of shown words (Article XIII.1), so a page with no
-such enum has no table. The name can stand in any Nim file outside `tests/`, since a project can
-take the enum of another one.
+(`checkLanguages`). The table of shown words takes that enum as an index (Article XIII.1), so a
+page with no such enum lacks that index. The name can stand in any Nim file outside `tests/`, since
+a project can take the enum of another one. It counts in code alone, as `codeOnly` of knoller gives
+it. Strings of the `bangu` projects name the Logical Language Group, and would else pass them.
 
 - Each project with such a page names it, over the tree of 2026-12-28.
 - Rejected: a check of each literal that code gives to a page. A trial script found 41 of them. 27
-  were shown words of dance_ontology, whose own issue names them (#1689), and 14 were none.
-  So the check would find nothing new, and ask for 14 exemptions.
-- Cost: a word that stands beside the table passes. The drive or the suite of each other project
-  finds that one. It reads the page in a second language, or in a false one (XIII.9).
-- Cost: a page that a program writes whole, with no file under `pages/`, passes too.
+  were shown words of dance_ontology, whose own issue names them (#1689), and 14 were none. So the
+  check would find nothing new, and ask for 14 exemptions.
+- Cost: an enum that indexes no table passes, and so does a word that stands beside the table. Seven
+  projects find such a word by their drive or their suite. Each reads its page in a second language,
+  or in a false one (XIII.9). Dance_ontology has none of these. Nor has overseer, whose page of the
+  repository holds four texts of its own.
+- Cost: a window passes, and so does a page that a program writes whole, with no file under
+  `pages/`. A page that shows no word would need the enum too, and none stands today.
 - Verified by `suites/test_layout.nim`.
 
 ## Provenance stamp
