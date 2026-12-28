@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, random, unittest]
+import std/[math, options, random, sequtils, unittest]
 
 import ../../capture/streams
 
@@ -18,6 +18,7 @@ const
   GAP = 0.1.toSpan  ## Read across no longer gap.
   LOOKS = 2000  ## Look at so many moments of each recording.
   WIDTH = 3  ## Take so many numbers for each part.
+  CLOCKS = 50  ## Try so many clocks that drift.
   SPREAD = 0.5'f32  ## Let each number be so far off.
 
 
@@ -225,10 +226,33 @@ suite "Internal: Streams":
     let (good, poor) = (truth.compared(noisy), off.compared(noisy))
     for part in Instrument:
       check good.share[part] == 1.0 and poor.share[part] == 0.5
-      check abs(good.error[part] - SPREAD) < 0.02
-      check good.excess[part] < 0.08
-      check abs(good.surprise[part] - 0.5) < 0.02  # Prediction owns to spread that it lacks.
-    check poor.excess[Instrument.Pull] < 0.1
-    check abs(poor.excess[Instrument.Turn] - 2.0) < 0.05
-    check poor.surprise[Instrument.Turn] > 5.0
-    check initStream[Instrument, WIDTH](1, GAP).compared(noisy).share[Instrument.Pull] == 0.0
+      let miss = good.miss[part].get
+      check abs(miss.error - SPREAD) < 0.02
+      check miss.excess < 0.08
+      check abs(miss.surprise - 0.5) < 0.02  # Prediction owns to spread that it lacks.
+    check poor.miss[Instrument.Pull].get.excess < 0.1
+    check abs(poor.miss[Instrument.Turn].get.excess - 2.0) < 0.05
+    check poor.miss[Instrument.Turn].get.surprise > 5.0
+
+
+  test "prediction that read nothing has no miss, rather than one of nought":
+    # It had error, excess and surprise of nought, as perfect one has (2026-12-28).
+    let nothing = initStream[Instrument, WIDTH](1, GAP).compared(recorded())
+    for part in Instrument:
+      check nothing.miss[part].isNone
+      check nothing.share[part] == 0.0
+
+
+  test "stream equals itself at each sample, however its clock drifts":
+    # Way to session and back came out nanosecond early, and read sample before (2026-12-28).
+    var rng = initRand(1912)
+    for _ in 0..<CLOCKS:
+      var stream = initStream[Instrument, WIDTH](RATE, FOREVER, Between.Step)
+      for i in 0..<RATE:
+        check stream.add(Told(at: tick(i / RATE), row: swing(i / RATE))) == Adding.Added
+      stream.clock = initClock([0.0, SECONDS].mapIt(Mark(
+        device: tick(it), session: moment(it * (1.0 + rng.rand(-1e-4..1e-4)))))).get
+      let same = stream.compared(stream)
+      for part in Instrument:
+        check same.share[part] == 1.0
+        check same.miss[part].get.error == 0.0
