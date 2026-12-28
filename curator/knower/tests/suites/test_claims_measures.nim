@@ -112,17 +112,17 @@ suite "Internal: Claims measured":
     check judgements[0].judgement.is_hit and judgements[0].project == PROJECTS[1]
 
 
-  test "range reads on logarithm above zero point of its unit, and only at 90%":
-    let
-      kept = number(1e5, 2e5, 4e5, 3e5, call = "a")
-      count = Claim(delegate: "d".idNamed, call: "b", state: State.Miss, confidence: 0.9,
-        number: some(Number(low: 0, median: 1, high: 3, outcome: some(7.0),
-          unit: UnitNumber.Count)))
-      numbers = [kept, count, number(1e5, 2e5, 4e5, 3e5, call = "e", confidence = 0.8)]
-        .numbersMeasured
-    check numbers.len == 2
-    check isNear(numbers[0].low, ln(1e5)) and isNear(numbers[0].outcome, ln(3e5))
-    check isNear(numbers[1].low, 0) and isNear(numbers[1].outcome, ln(8.0))  # Count plus one.
+  test "range counts at 90% alone, of any unit or none, and its result can be 0":
+    func ranged(call: string, outcome: Option[float], unit = UnitNumber.Unspecified): Claim =
+      ## Write range from 0 to 3, whose result can wait.
+      Claim(delegate: "d".idNamed, call: call, state: State.Miss, confidence: 0.9,
+        number: some(Number(low: 0, median: 1, high: 3, outcome: outcome, unit: unit)))
+    let numbers = [number(1e5, 2e5, 4e5, 3e5, call = "a"), ranged("b", some(0.0)),
+      ranged("c", some(7.0), UnitNumber.Count), ranged("e", none(float)),
+      number(1e5, 2e5, 4e5, 3e5, call = "f", confidence = 0.8)].numbersMeasured
+    check numbers.mapIt((it.low, it.high, it.outcome)) ==
+      @[(1e5, 4e5, 3e5), (0.0, 3.0, 0.0), (0.0, 3.0, 7.0)]
+    check isNear(numbers.coverage.get.value, 2 / 3)
 
 
   test "range counts once, by first mark of delegate, and none where annulled or with no result":
@@ -135,9 +135,7 @@ suite "Internal: Claims measured":
     annulled.state = State.Annulled
     let numbers = [marked, open, annulled, number(1e5, 2e5, 4e5, 3e5), number(1e5, 2e5, 4e5, 9e5)]
       .numbersMeasured
-    check numbers.len == 1
-    check isNear(numbers[0].outcome, ln(3e5))
-    check numbersMeasured([number(0, 2e5, 4e5, 3e5)]).len == 0  # No logarithm of zero.
+    check numbers.mapIt(it.outcome) == @[3e5]
 
 
   test "week of each day opens on its Monday, over end of month and year":
