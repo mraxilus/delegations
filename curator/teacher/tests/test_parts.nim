@@ -210,7 +210,9 @@ proc faultsLeft(folder: string): seq[string] =
 
   # Read list of system packages, where project still has it.
   if not fileExists(folder / "tools" / "build.nim"): return
-  let (listed, code) = execCmdEx(&"cd {folder} && nim r --hints:off tools/build.nim system")
+  let (listed, code) = execCmdEx(
+    &"cd {folder} && nim r --hints:off --nimcache:{folder}/nimcache tools/build.nim system"
+  )  # Cache of its own, since another copy may build same file at same time.
   if code != 0: result.add &"list of packages fails with:\n{listed}"
   for package in PACKAGES_ALWAYS:
     if package notin listed.splitLines: result.add &"list of packages lacks `{package}`"
