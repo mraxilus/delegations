@@ -1,5 +1,8 @@
 ## Send input of person to page that `suite_guards_page.nim` writes: mouse, two fingers and keys.
 ##   `-d:is_unnamed` sends key that has no name here, and `-d:is_nowhere` moves mouse to no place.
+##   `-d:is_outside` presses beside window by mouse, and `-d:is_beside` by finger.
+##   `-d:is_held` presses again with no release.
+##   `-d:is_telling` ends by error that gives title of page, which keeps what page heard.
 ##   `-d:is_reaching` asks browser for what is no input.
 ##   `-d:is_alone` keeps its promise from guard.
 
@@ -24,6 +27,11 @@ proc main() {.async.} =
   ## Drag, pinch, press, tap, type and move focus.
   when defined(is_unnamed): await sendKey("Fn")
   when defined(is_nowhere): await sendMouse(Move, NaN, 0)
+  when defined(is_outside): await sendMouse(Press, 50, 5_000)
+  when defined(is_beside): await sendTouch(Press, [(100.0, 100.0), (-1.0, 100.0)])
+  when defined(is_held):
+    await sendMouse(Press, 100, 100)
+    await sendMouse(Press, 100, 100, Right)
   when defined(is_reaching): await askVersion()
   await sendMouse(Move, 300, 100)  # With no button down, so page makes nothing.
   for _ in 1..TURNS:
@@ -65,6 +73,7 @@ proc main() {.async.} =
   probePage letKey: document.querySelector("#tap").click()
   probePage moveFocus: await sendKey("Tab")
   probePage moveFocusBack: await sendKey("Tab", is_shifted = true)
+  when defined(is_telling): raise newException(ValueError, $document.title)
 
 
 when isMainModule:

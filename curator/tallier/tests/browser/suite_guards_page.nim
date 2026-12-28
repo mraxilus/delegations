@@ -22,6 +22,7 @@ const  #  Locate programs, and list what each fault raises.
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
   PATH_LOADED = FOLDER_PROGRAMS / "loaded.nim"
+  PATH_SCROLLED = FOLDER_PROGRAMS / "scrolled.nim"
   PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
   PATH_STYLED = FOLDER_PROGRAMS / "styled.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
@@ -436,9 +437,9 @@ suite "Internal: Guards of Page":
     check "must hold no other one" in both and "Page raised `Error: Press broke." in both
 
 
-  test "load of page counts where program asks for it, with its first picture and no slow task":
-    # Page copies value for each row, and once more in promise, for own mark, and at first picture.
-    #   Its long loop makes task that browser tells as slow.
+  test "load of page counts where program asks for it, with its last picture and own marks alone":
+    # Page copies value for each row, and once more in promise, for own marks, and at picture.
+    #   Its long loop makes task that browser tells as slow. List of kinds can be `Set` too.
     proc hostLoading(name: string, rows: int): Host =
       ## Give host of page that draws so many rows as it opens, and has no script where it has none.
       let path = FOLDER / name & ".html"
@@ -452,9 +453,17 @@ suite "Internal: Guards of Page":
             copy(0);
           }
         };
-        new PerformanceObserver(hear).observe({ type: "longtask", buffered: true });
-        new PerformanceObserver(hear).observe({ entryTypes: ["longtask", "mark"] });
+        const kinds = PerformanceObserver.supportedEntryTypes.filter((kind) => kind !== "mark");
+        for (const type of kinds) new PerformanceObserver(hear).observe({ type, buffered: true });
+        new PerformanceObserver(hear).observe({ entryTypes: new Set(kinds) });
+        performance.mark("before");
+        new PerformanceObserver(hear).observe({ type: "mark", buffered: true });
+        new PerformanceObserver(hear).observe({ entryTypes: [...kinds, "mark"] });
         performance.mark("opened");
+        try {
+          new PerformanceObserver(hear).observe({ entryTypes: "mark" });
+          throw new Error("Page must read list.");
+        } catch (error) { if (!(error instanceof TypeError)) throw error; }
         for (let at = 0; at < 5e6; at += 1) at;
         const rows = document.querySelector("#rows");
         for (let row = 0; row < """ & $rows & """; row += 1) rows.append(copy("row"));
@@ -466,10 +475,16 @@ suite "Internal: Guards of Page":
       loaded = takeBaselinePage(PATH_LOADED, host)
       load = loaded.find("openPage of loaded")
       silent = takeBaselinePage(PATH_LOADED, hostLoading("silent", 0)).find("openPage of loaded")
-    check (load.counts[CountPage.Calls], load.counts[CountPage.Copies]) == (1, 10 + 1 + 1 + 1)
+    check (load.counts[CountPage.Calls], load.counts[CountPage.Copies]) == (1, 10 + 1 + 3 + 1)
     check (silent.counts[CountPage.CallsInside], silent.counts[CountPage.Words]) == (0, 0)
     check load.counts[CountPage.WordsMost] == load.counts[CountPage.Words]
     check load.uncounted == DRAWING + {CountPage.Nodes}
+
+    # Program that waits gets same load, and page of several documents has none that is whole.
+    check takeBaselinePage(PATH_LOADED, host, FLAGS_DEFAULT & " -d:is_waiting")
+      .find("openPage of loaded") == load
+    let leaving = hostWith("leaving", "<script>location.replace(\"loading.html\");</script>")
+    check "got `2` of them" in told(PATH_LOADED, leaving)
 
     # Count of load moves no other one, and more work in it is told by its name.
     check takeBaselinePage(PATH_LOADED, host, FLAGS_DEFAULT & " -d:is_pressing").costs ==
@@ -550,10 +565,46 @@ suite "Internal: Guards of Page":
     check (still[CountPage.CallsInside], still[CountPage.Words]) == (0, 0)
     for (flags, words) in [
       (" -d:is_unnamed", "Key must be letter"), (" -d:is_nowhere", "Browser must take input"),
+      (" -d:is_outside", "Press must hit window"), (" -d:is_beside", "Press must hit window"),
+      (" -d:is_held", "One button must be released"),
       (" -d:is_reaching", "Page must send input alone"),
       (" -d:is_alone", "must be given to `followProgram`"),
     ]:
       check words in told(PATH_SENT, build("None"), flags)
+
+    # Page hears same fields as from person: button and those that are held, code, shift, and way.
+    let heard = told(PATH_SENT, hostWith("telling", """<style>
+        body { margin: 0; } #first { position: absolute; top: 330px; }
+      </style><div id="tap"></div><textarea id="first"></textarea><input><script>
+        const tell = (type, name) => addEventListener(type, (event) => {
+          document.title += [type, ...name(event)].join(" ") + ",";
+        });
+        for (const type of ["pointerdown", "pointerup", "pointermove"]) {
+          tell(type, ({ button, buttons }) => [button, buttons]);
+        }
+        for (const type of ["keydown", "keyup"]) {
+          tell(type, ({ code, shiftKey }) => [code, shiftKey]);
+        }
+        tell("wheel", ({ deltaX, deltaY }) => [deltaX, deltaY]);
+      </script>"""), " -d:is_telling")
+    for words in [
+      "pointerdown 0 1,", "pointerup 0 0,pointermove -1 0,", "pointerdown 2 2,", "pointerup 2 0,",
+      "wheel 0 120,wheel 0 -120,", "keydown Space false,", "keyup Digit1 false,",
+      "keydown KeyC true,keyup KeyC true,", "keydown Tab true,keyup Tab true,",
+    ]:
+      check words in heard
+
+
+  test "scroll by key or finger ends with its input, and page of list that opens counts nowhere":
+    let
+      scrolled = takeBaselinePage(PATH_SCROLLED, hostWith("scrolling", """<style>
+          body { margin: 0; height: 9000px; } select { position: fixed; top: 0; left: 0; }
+        </style><select><option>first</option><option>second</option></select><script>
+          addEventListener("scroll", () => { document.body.append(document.createElement("i")); });
+        </script>"""))
+      nodes = scrolled.costs.mapIt((it.name, it.counts[CountPage.Nodes]))
+    check nodes[2] == ("turnPage of scrolled", 1)
+    check nodes[1][0] == "dragPage of scrolled" and nodes[1][1] in 1..10
 
 
   test "clock of tallier counts nowhere, also in page inside page":
