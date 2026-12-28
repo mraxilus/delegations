@@ -257,14 +257,21 @@ func isHeading(line: string): bool =
   level in 1..6 and (level == line.len or line[level] in {' ', '\t'})
 
 
+func isAddress(line: string): bool =
+  ## jdice lo du'u xu kau le linji cu dunda po'o le judri be pa cmene
+  ##   .i mupli fa `[tricu]: https://claude.ai`
+  let close = line.find("]: ")
+  line.startsWith("[") and close > 0 and ' ' notin line[close + 3 .. ^1].strip
+
+
 func isCarrying(line: string): bool =
   ## jdice lo du'u xu kau le linji cu bevri lo prosa
   ##   .i ro linji poi na kunti gi'e na sepli'i gi'e na pagbu lo cartu gi'e na sedli'i gi'e na
-  ##       sitli'i cu bevri lo prosa
+  ##       sitli'i gi'e na dunda pa judri cu bevri lo prosa
   ##   .i fukpi `isCarrying` pe `english.nim`
   let s = line.strip
   s.len > 0 and not s.startsWith("|") and not s.isHeading and
-    not s.startsWith("---") and not s.startsWith(">")
+    not s.startsWith("---") and not s.startsWith(">") and not s.isAddress
 
 
 func markerLen(line: string): int =
