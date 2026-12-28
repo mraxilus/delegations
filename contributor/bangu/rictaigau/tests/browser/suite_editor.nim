@@ -41,6 +41,22 @@ type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
     First, Middle, Last
 
 
+func textApart(count: int, sentences: openArray[int]): string =
+  ## zbasu lo ju'agri poi simxu lo ka frica
+  ##   .i `count` cu klani lo ju'agri
+  ##   .i `sentences` cu klani lo jufra pe ro ju'agri ta'i le porsi
+  const (consonants, vowels) = ("bcdfgjklmnprstvxz", "aeiou")
+  var k = 0
+  for p in 0..<count:
+    var lines: seq[string]
+    for _ in 0..<sentences[p mod sentences.len]:
+      lines.add "la ." & consonants[k mod 17] & vowels[k mod 5] & consonants[(k * 7 + 3) mod 17] &
+          vowels[(k * 3 + 1) mod 5] & consonants[(k * 5 + 1) mod 17] &
+          ". cu nelci lo nu lo cmalu mlatu cu kelci lo bolci ne'i lo barda purdi"
+      inc k
+    result.add lines.join(" .i ") & "\n\n"
+
+
 const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
@@ -185,15 +201,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_STOPPED = "lo mlatu cu cu klama"  ## pa jufra poi le gerna cu sisti bu'u le remoi zo cu
   TEXT_WRAPPED = "mi klama " & "le zarci .e ".repeat(20) & "le zdani"
     ## pa jufra poi le klani be lo linji be ke'a cu srana le ni ganra be le korbi
-  TEXT_APART = block:
-    ## lo ju'agri poi simxu lo ka frica
-    const (consonants, vowels) = ("bcdfgjklmnprstvxz", "aeiou")
-    var text = ""
-    for k in 0..<COUNT_ABOVE:
-      text.add "la ." & consonants[k mod 17] & vowels[k mod 5] & consonants[(k * 7 + 3) mod 17] &
-          vowels[(k * 3 + 1) mod 5] & consonants[(k * 5 + 1) mod 17] &
-          ". cu nelci lo nu lo cmalu mlatu cu kelci lo bolci ne'i lo barda purdi\n\n"
-    text
+  TEXT_APART = textApart(COUNT_ABOVE, [1])  ## lo ju'agri poi simxu lo ka frica
+  TEXT_UNEVEN = textApart(COUNT_ABOVE, [1, 9, 1, 1, 22, 2, 1, 5])
+    ## lo ju'agri poi simxu lo ka frica .e lo ka na mintu le ni clani
+    ##   .i ki'u la'e di'u le papri cu na'e drani smadi le ni clani be ro ju'agri poi na pu se
+    ##       pixra
   TEXT_LINE = "mi klama " & "le zarci .e ".repeat(6) & "le zdani"
     ## pa jufra poi klama le cnita be le mlana gi'e na se katna ne'i `WIDTH_HALF`
   TEXT_NAMED = "mi cusku lo se du'u do citka .i mi cuxna lo cukta gi'e cusku do"
@@ -209,11 +221,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_HALF = "960px"  ## le ni ganra be le xadba be pa skami poi ganra li 1920
   WIDTH_BESIDE = "1200px"  ## le ni ganra be pa barda korbi
+  PARTS_FAR_MOST = 2
+    ## le traji klani be ro darno pagbu poi se pixra ba lo nu le prenu cu muvdu le papri le fanmo
+    ##   .i no cmalu namcu cu cumki ki'u lo nu le papri cu smadi le ni clani be ro cnino pagbu
   WAIT_PLACED = 6  ## le traji klani be lo nu punji le linji pe le korbi pa stuzi
-  WIDTHS_HEAD = ["320px", "360px", WIDTH_PHONE, "500px", WIDTH_WIDE, WIDTH_BESIDE]
+  WIDTHS_HEAD = ["320px", "344px", "360px", WIDTH_PHONE, "500px", WIDTH_WIDE, WIDTH_BESIDE]
     ## le ni ganra be ro korbi poi le linji poi gapru le se ciska cu mulno ne'i ke'a
-  COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (12, 1, 3), (0, 0, 99)]
+  COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (99, 12, 3), (0, 0, 99), (0, 0, 1712)]
     ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
+    ##   .i `1712` cu simsa le klani be lo ju'agri be pa selfi'i
   HEIGHT_HEAD = 44.0  ## le ni clani be le linji poi gapru le se ciska
   PLACES_LINE = [("caret at end of page", WIDTH_BESIDE, 1.0, NaN, true),
       ("caret at end of page on phone", WIDTH_PHONE, 1.0, NaN, true),
@@ -1644,13 +1660,16 @@ proc wordBesideFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
     "return right(n) < x; }).sort(function(a, b) { return right(b) - right(a); })[0]; })(#)".}
   ## le valsi poi traji lo ka jibni le mlana gi'e se viska
 proc partsAmissFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
-    "var h = f.contentWindow.innerHeight, out = [0, 0]; " &
+    "var h = f.contentWindow.innerHeight, out = [0, 0, 0]; " &
     "f.contentDocument.querySelectorAll('.editor .unit').forEach(function(n) { " &
     "var r = n.getBoundingClientRect(), off = n.classList.contains('off'); " &
     "if (off && r.bottom > 0 && r.top < h) out[0]++; " &
-    "if (!off && (r.bottom < -1.5 * h || r.top > 2.5 * h)) out[1]++; }); return out; })(#)".}
+    "if (!off && (r.bottom < -1.5 * h || r.top > 2.5 * h)) out[1]++; }); " &
+    "f.contentDocument.querySelectorAll('.editor .chunk.far').forEach(function(n) { " &
+    "var r = n.getBoundingClientRect(); if (r.bottom > -h && r.top < 2 * h) out[2]++; }); " &
+    "return out; })(#)".}
   ## le klani be ro pagbu poi se viska gi'e na se pixra ku'o .e le klani be ro pagbu poi darno gi'e
-  ##     se pixra
+  ##     se pixra ku'o .e le klani be ro girzu poi jibni gi'e se mipri
   ##   .i le ni darno cu zmadu `SCREENS_FIRST` gi'e cmalu `SCREENS_LOADED`
   ##   .i ki'u bo pa pagbu ka'e banro ca le cnino pixra
 proc blanksWatched(frame: JsObject) {.importjs: "(function(f) { " &
@@ -1699,6 +1718,10 @@ proc caretFreedFramed(frame: JsObject) {.importjs: "(function(f) { " &
     "f.contentWindow.getSelection().removeAllRanges(); " &
     "f.contentDocument.activeElement.blur(); })(#)".}
   ## vimcu le korbi le se ciska ta'i lo nu samcu'a lo bartu be ri
+proc caretLastFramed(frame: JsObject) {.importjs: "(function(f) { " &
+    "var s = f.contentWindow.getSelection(); " &
+    "s.selectAllChildren(f.contentDocument.querySelector('.editor')); s.collapseToEnd(); })(#)".}
+  ## punji le korbi le fanmo be le selci'a mu'a lo nu fukpi ri le papri
 proc wordClearFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
     "var d = f.contentDocument, x = d.querySelector('.side').offsetLeft; " &
     "return Array.from(d.querySelectorAll('.editor .w')).find(function(n) { " &
@@ -7481,8 +7504,9 @@ proc runSuite() {.async.} =
           top_was = if is_caret: top_caret elif is_careted: frame.wordHighTop(high) else: top_first
         page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
         let parts = frame.partsAmissFramed
-        expectThat action == Action.Structure or parts == @[0, 0], $action & " draws each part " &
-            "in view and none far from it in its own task, with " & name & "; got `" & $parts & "`"
+        expectThat action == Action.Structure or parts == @[0, 0, 0], $action & " draws each " &
+            "part in view and none far from it in its own task, with " & name & "; got `" &
+            $parts & "`"
         # le samtci cu muvdu le se viska `1 px` ze'a lo nu lo pagbu ca'o pixra
         if width == WIDTH_PHONE:
           await nextFrame()
@@ -7496,16 +7520,19 @@ proc runSuite() {.async.} =
 
   # le prenu cu muvdu le papri le fanmo ca lo nu cuxna
   #   .i le samtci na pu cusku lo du'u le romoi girzu cu jibni
+  frame.style.width = cstring(WIDTH_BESIDE)
   for action in [Action.Bars, Action.Meaning]:
     for is_on in [true, false]:
+      frame.drawnFramed(cstring(TEXT_UNEVEN))
       frame.scrolledFramed(0)
       await frame.stilled
       await frame.settledFramed
+      frame.caretLastFramed
       frame.scrolledFramed(page.scrollingElement.scrollHeight.to(int))
       page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
       let parts = frame.partsAmissFramed
-      expectThat parts[0] == 0, $action & " draws each part in view in task of jump to end; got `" &
-          $parts & "`"
+      expectThat parts[0] == 0 and parts[1] <= PARTS_FAR_MOST and parts[2] == 0, $action &
+          " draws parts near view alone in task of jump to end; got `" & $parts & "`"
 
   page.documentElement.style.overflowAnchor = cstring"none"
 
