@@ -3,6 +3,8 @@
 ##   Or `nim r koch <verb>`, which rebuilds when sources changed, then runs (Article IX.6).
 ##     Warm run costs ~0.1 s.
 ##   `USAGE` names every verb and option with its effect, and `./koch` alone prints it.
+##     Command line that koch refuses prints usage, then reason (`command.nim`), which stays on
+##         screen so.
 ##     `checker.nim` holds usage, dispatch and CURATOR.md table to one verb set, so no fourth
 ##     copy lives here.
 ##
@@ -40,7 +42,8 @@
 ##   Each verb that reports prints each finding and note through renderer of crier (STYLE.md §3).
 ##     Terminal form, with text of its line from disk, where stdout is terminal, else one line each.
 ##     `--form` forces either, and koch of merge takes it too.
-##     Color shows at terminal alone, and `NO_COLOR` set to any text drops it (`output`).
+##     Color shows at terminal alone (`output`).
+##       `NO_COLOR` set to any text drops it, and so does `TERM` of `dumb` (`isColored` of crier).
 ##     Rewrite of `fix` prints as row (STYLE.md §3).
 ##       One line each in pipe, grouped by file and rule at terminal.
 ##   `check-role` reads pull request rather than tree.
@@ -90,16 +93,18 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, options, os, parseopt, sequtils, sets, strutils, tables, terminal, times]
+import std/[json, options, os, sequtils, sets, strutils, tables, terminal, times]
 import ./curator/overseer/src/[
   assets,
   base,
+  command,
   commits,
   costs,
   domains,
   findings,
   findings_log,
   fixes,
+  homes,
   hooks,
   lags,
   merge,
@@ -140,7 +145,7 @@ Verbs:
   figures        figures of each log of claims, by marker, then by fields named as `kind,effort`
   roll           roll rows of log of project that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
-  test           fetch deps, then testament over tests/t*.nim, on project's own pin
+  test           fetch deps, suites of project on its own pin, then needless conversions
   drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
   head           fetch deps, then project's own `head` verb, on project's own pin
   merges         merge pull requests named, each into result of those before; exit 1 on conflict
@@ -150,6 +155,7 @@ Verbs:
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
   fetch-assets   fetch named files into store, print each path; none named prints table
+  build-home     home page of project from table of its README, or page of repository; print path
   list-packages  OS packages koch and projects need, one per line
   list-projects  projects to compile, as JSON for CI matrix
   stamp          print rules stamp; --write sets every Rules row to it
@@ -172,99 +178,21 @@ Options:
   ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
 
 
-const  #  Spell values that option `--form` takes.
-  FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
-  FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
-
-
-type  #  Define options that verbs of koch read.
-  Flag = enum  ## Define option verb may read.
-    Root, Branch, Base, All, Recent, Drive, Head, Costs, Node, Newer, Write, DryRun, FormFinding
-
-  Options = object  ## Define parsed command line.
-    command: string
-    project: string
-    rest: seq[string]
-    root: string = "."
-    branch: string
-    base: string
-    is_all: bool
-    is_recent: bool
-    is_drive: bool
-    is_head: bool
-    is_costs: bool
-    is_node: bool
-    is_newer: bool
-    is_write: bool
-    is_dry_run: bool
-    form: string  ## Hold form `--form` names, as given; empty where none.
-
-
-proc parseOptions(): Option[Options] =
-  ## Parse command line; `none` on unknown option or missing command.
-  var options = Options()
-  for kind, key, value in getopt():
-    case kind
-    of cmdArgument:
-      # Third argument onward is refused for every verb but those of list below.
-      #   `fetch-assets` and `fix` name files rather than one project.
-      #   `merges` names pull requests, and `roll` prefixes of keys.
-      #   Refusing third argument everywhere would make those verbs impossible.
-      #   Accepting it everywhere would let typo pass as argument nothing reads.
-      if options.command.len == 0: options.command = key
-      elif options.project.len == 0: options.project = key
-      elif options.command in ["fetch-assets", "fix", "merges", "roll"]: options.rest.add key
-      else: return none(Options)
-    of cmdLongOption, cmdShortOption:
-      case key
-      of "root": options.root = value
-      of "branch": options.branch = value
-      of "base": options.base = value
-      of "all": options.is_all = true
-      of "recent": options.is_recent = true
-      of "drive": options.is_drive = true
-      of "head": options.is_head = true
-      of "costs": options.is_costs = true
-      of "node": options.is_node = true
-      of "newer": options.is_newer = true
-      of "write": options.is_write = true
-      of "dry-run": options.is_dry_run = true
-      of "form": options.form = value
-      else: return none(Options)
-    of cmdEnd: discard
-  if options.command.len == 0 or options.form notin ["", FORM_TERMINAL, FORM_LINE]:
-    return none(Options)
-  some(options)
-
-
-func given(options: Options): set[Flag] =
-  ## Read options command line set; `--root:.` is default and reads as unset.
-  if options.root != ".": result.incl Root
-  if options.branch.len > 0: result.incl Branch
-  if options.base.len > 0: result.incl Base
-  if options.is_all: result.incl All
-  if options.is_recent: result.incl Recent
-  if options.is_drive: result.incl Drive
-  if options.is_head: result.incl Head
-  if options.is_costs: result.incl Costs
-  if options.is_node: result.incl Node
-  if options.is_newer: result.incl Newer
-  if options.is_write: result.incl Write
-  if options.is_dry_run: result.incl DryRun
-  if options.form.len > 0: result.incl FormFinding
-
-
-func isReadAll(options: Options, flags: set[Flag], has_project = false): bool =
-  ## Decide whether command line sets only what verb reads.
-  ##   Verb reads those options, and project argument only where verb takes one.
-  options.given <= flags and (has_project or options.project.len == 0)
-
-
-proc refused(options: Options): int =
-  ## Print usage for command given something it does not read; exit code 2.
-  stderr.write "koch " & options.command & ": option or argument this verb does not read.\n"
+proc refused(command, reason: string): int =
+  ## Print usage, then why command line is refused; exit code 2.
+  ##   Usage is longer than screen, so reason stands last.
+  let named = if command.len == 0: "koch" else: "koch " & command
   stderr.write USAGE
+  stderr.writeLine "\n" & named & ": " & reason & "."
   2
+
+
+template takeOnly(options: Options, flags: set[Flag], has_project = false) =
+  ## Return exit code 2 from verb whose command line gives it what it does not read.
+  ##   Template, since it returns from its caller.
+  let unread = options.unread(flags, has_project)
+  if unread.len > 0:
+    return options.command.refused("verb reads no " & unread.mapIt("`" & it & "`").join(", "))
 
 
 proc branchOrDefault(options: Options): string =
@@ -367,15 +295,12 @@ proc runHook(root, event, input: string): int =
     of "bash":
       let
         command = data{"tool_input", "command"}.getStr
-        checkout = checkoutAt(root, directoryCommand(command, directory))
         terms = termsBranch(root, branch_root)
       var found: seq[Finding]
       # Coordinator runs no git that writes, so its refusal stands in place of those of branch.
       #   It needs no checkout, so git outside every checkout is refused too.
       if is_coordinator: found = checkBashCoordinator(command)
-      elif checkout.isSome:
-        let is_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
-        found = checkBash(checkout.get.branch, command, is_pushed)
+      else: found = checkBashCheckouts(root, directory, command)
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
       #   Coordinator posts as itself, and opens, merges, closes and relabels nothing it may not.
       #   Its posts of `gh issue` and `gh pr` take rules of post too.
@@ -609,7 +534,8 @@ proc runHook(root, event, input: string): int =
 proc output(options: Options, file = stdout): tuple[form: Form, is_colored: bool] =
   ## Read form each finding prints in on file, and whether it takes color.
   ##   Form is one `--form` names, else terminal form where file is terminal (STYLE.md §3).
-  ##   Color shows at terminal alone, and `NO_COLOR` set to any text drops it.
+  ##   Color shows at terminal alone.
+  ##     `NO_COLOR` set to any text drops it, and so does `TERM` of `dumb` (`isColored` of crier).
   let
     is_terminal = file.isatty
     forced =
@@ -617,7 +543,7 @@ proc output(options: Options, file = stdout): tuple[form: Form, is_colored: bool
       elif options.form == FORM_LINE: some(Form.Line)
       else: none(Form)
     form = formOutput(is_terminal, forced)
-  (form, form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR")))
+  (form, form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"), getEnv("TERM")))
 
 
 proc sourcesRead(root: string, found: openArray[Finding]): Table[string, string] =
@@ -752,7 +678,7 @@ proc run(options: Options): int =
     #   Cost: fetch here, and proc giving `checkInPlace` branch and base, hold by hand
     #       (`curator/overseer/PROVENANCE.md`, Merge with base).
     #     They hold so since no suite runs this arm.
-    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    options.takeOnly({Root, Branch, Base, FormFinding})
     let (branch, base) = (options.branchOrDefault, options.baseOrDefault)
     # Base runner compares with is fetched fresh; koch of merge is handed commit, fetching none.
     if base == "origin/" & MAIN: options.root.fetchMain
@@ -769,7 +695,7 @@ proc run(options: Options): int =
       is_colored,
     )
   of "check-files":
-    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    options.takeOnly({Root, Branch, Base, FormFinding})
     let tree = options.root.readTree
     var rows_unread: seq[RowUnread]
     found = tree.auditTree
@@ -777,17 +703,15 @@ proc run(options: Options): int =
     rows_unread.reportUnread
     found = options.ownAfterHeld(tree, found)
   of "check-package":
-    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    options.takeOnly({Root, Branch, Base, FormFinding})
     let tree = options.root.readTree
     found = options.ownAfterHeld(tree, checkPackage(options.root, tree.directoriesProject))
   of "check-types":
-    if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
-      return options.refused
+    options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
     let tree = options.root.readTree
     found = runJobsType(options.root, tree, options.directoriesScoped(tree))
   of "check-costs":
-    if not options.isReadAll({Root, Base, All, FormFinding}, has_project = true):
-      return options.refused
+    options.takeOnly({Root, Base, All, FormFinding}, has_project = true)
     let
       base = options.baseOrDefault
       jobs = options.jobsPlanned(options.root.readTree)
@@ -795,7 +719,7 @@ proc run(options: Options): int =
       getAppFilename(), options.root, base, jobs, commitsBranch(options.root, base))
   of "count-costs":
     # Fails with reason alone on stderr, since `check-costs` runs it for each side and reads both.
-    if not options.isReadAll({Root}, has_project = true): return options.refused
+    options.takeOnly({Root}, has_project = true)
     let counted = countCosts(options.root, options.project.strip(chars = {'/'}))
     if counted.failure.len > 0:
       stderr.writeLine counted.failure
@@ -803,7 +727,7 @@ proc run(options: Options): int =
     for line in counted.baseline.toLines: echo line
     return 0
   of "check-scope":
-    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    options.takeOnly({Root, Branch, Base, FormFinding})
     let base = options.baseOrDefault
     found = checkScope(
       options.branchOrDefault,
@@ -811,21 +735,21 @@ proc run(options: Options): int =
       pathsMoved(options.root, base),
     )
   of "check-commits":
-    if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
+    options.takeOnly({Root, Branch, Base, FormFinding})
     let commits = commitsBranch(options.root, options.baseOrDefault)
     found = checkHistory(options.branchOrDefault, commits)
     found.add checkMerges(readMerges(options.root, options.baseOrDefault))
   of "check-drift":
-    if not options.isReadAll({Root, Base, FormFinding}): return options.refused
+    options.takeOnly({Root, Base, FormFinding})
     found = checkBase(readDrift(options.root, options.baseOrDefault))
   of "check-schemas":
-    if not options.isReadAll({Root, Base, FormFinding}): return options.refused
+    options.takeOnly({Root, Base, FormFinding})
     found = checkSchemas(options.root, options.baseOrDefault)
   of "check-role":
     # Pull request's own facts, which runner alone holds:
     #   They come through environment, never interpolated into script, as branch and event kind
     #       already do.
-    if not options.isReadAll({Root, Branch, FormFinding}): return options.refused
+    options.takeOnly({Root, Branch, FormFinding})
     let
       named = getEnv("ROLE_LABELS").strip
       labels =
@@ -842,13 +766,13 @@ proc run(options: Options): int =
     #   Work branch of their project takes them into its log, in commit of its own (`claimsMoved`,
     #       #1491).
     #   Other checkout exits 1 only where rows wait (`claimsMoved`, #1117).
-    if not options.isReadAll({Root}): return options.refused
+    options.takeOnly({Root})
     let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
     if code == 0: echo line else: stderr.writeLine line
     return code
   of "figures":
     # Logs of each project join, as #964 asks; argument names fields of groups, as `kind,effort`.
-    if not options.isReadAll({Root}, has_project = true): return options.refused
+    options.takeOnly({Root}, has_project = true)
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
     try:
@@ -862,7 +786,7 @@ proc run(options: Options): int =
   of "roll":
     # Role rolls log of project of its branch alone (`D2 a` of #1049).
     #   Each argument is prefix of key whose rows stay, as delegate of study that still reads them.
-    if not options.isReadAll({Root}, has_project = true): return options.refused
+    options.takeOnly({Root}, has_project = true)
     let prefixes = (if options.project.len > 0: @[options.project] else: @[]) & options.rest
     try:
       let (rolled, path) = rollLog(options.root, options.root.branch, prefixes)
@@ -877,11 +801,10 @@ proc run(options: Options): int =
     #     Exit 2 with stderr refuses tool before it runs.
     #     JSON on stdout feeds context or blocks stop.
     #     Exit 1 refuses git hook.
-    if not options.isReadAll({Root}, has_project = true): return options.refused
+    options.takeOnly({Root}, has_project = true)
     return runHook(options.root, options.project, stdin.readAll)
   of "test":
-    if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
-      return options.refused
+    options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
     let
       tree = options.root.readTree
       jobs = options.jobsPlanned(tree)
@@ -890,21 +813,20 @@ proc run(options: Options): int =
     found.add converted
     unread.warn(options)
   of "drive":
-    if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
-      return options.refused
+    options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
     let tree = options.root.readTree
     found = runJobsDriven(options.root, tree, options.jobsPlanned(tree))
   of "head":
-    if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
-      return options.refused
+    options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
     let tree = options.root.readTree
-    found = jobsHead(options.root, tree, options.jobsPlanned(tree))
+    found = runJobsHead(options.root, tree, options.jobsPlanned(tree))
   of "merges":
     # Heads come from origin, so answer moves with no commit here, and `check` never runs verb.
     #   Merges and lines are `merges.nim`'s, over real git in suite.
     #   Failure exits 2, so exit 1 is conflict alone.
-    if not options.isReadAll({Root, Base}, has_project = true) or options.project.len == 0:
-      return options.refused
+    options.takeOnly({Root, Base}, has_project = true)
+    if options.project.len == 0:
+      return options.command.refused("verb takes number of each pull request to merge; got none")
     let base = options.baseOrDefault
     try:
       if base == "origin/" & MAIN: options.root.fetchMain
@@ -923,7 +845,7 @@ proc run(options: Options): int =
     #   Search and lines are `releases.nim`'s, offline in suite.
     #   Failure of search exits 2, as usage error does, so `nim.yml` reads exit 1 as finding alone.
     #   `--newer` finds each newer series rather than lag, for second issue of `nim.yml`.
-    if not options.isReadAll({Root, Newer}): return options.refused
+    options.takeOnly({Root, Newer, FormFinding})
     let (lines, named, failure) =
       checkReleases(readPins(options.root), askRelease, as_newer = options.is_newer)
     for line in lines: echo line
@@ -936,8 +858,7 @@ proc run(options: Options): int =
     #   So `npm.yml` runs verb weekly and `check` never does.
     #   Search and lines are `packages_node.nim`'s, offline in suite.
     #   Failure of search exits 2, so `npm.yml` reads exit 1 as advisory alone.
-    if not options.isReadAll({Root, Base, All, Recent}, has_project = true):
-      return options.refused
+    options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
     let
       tree = options.root.readTree
       directories = tree.directoriesNode(options.directoriesScoped(tree))
@@ -984,10 +905,7 @@ proc run(options: Options): int =
     #   Semantic pass then runs on files holding candidate text cannot settle (`symbols.nim`).
     #   Parser of each project's pin proves each needless group (`fixes.fixProven`).
     #     Run that proved nothing prints one note saying why.
-    if not options.isReadAll(
-      {Root, Branch, Base, All, Recent, DryRun, FormFinding}, has_project = true
-    ):
-      return options.refused
+    options.takeOnly({Root, Branch, Base, All, Recent, DryRun, FormFinding}, has_project = true)
     let
       tree = options.root.readTree
       named = (if options.project.len > 0: @[options.project] else: @[]) & options.rest
@@ -1022,8 +940,7 @@ proc run(options: Options): int =
       for e in written: writeFile(options.root / e.path, e.content)
     return codeFix(fixed, warned, refused, not options.is_dry_run)
   of "fetch-deps":
-    if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
-      return options.refused
+    options.takeOnly({Root, Base, All, Recent, FormFinding}, has_project = true)
     let tree = options.root.readTree
     found = restoreJobs(options.root, options.jobsPlanned(tree))
   of "fetch-assets":
@@ -1031,7 +948,7 @@ proc run(options: Options): int =
     #   Two targets pinning one file would hold two copies of one digest.
     #   Store holds digest; caller names which files it wants.
     #     So what is shared is bytes rather than choice.
-    if not options.isReadAll({FormFinding}, has_project = true): return options.refused
+    options.takeOnly({FormFinding}, has_project = true)
     let root = rootStore(getEnv(KEY_ASSETS))
     var wanted = options.rest
     if options.project.len > 0: wanted.insert(options.project, 0)
@@ -1041,11 +958,39 @@ proc run(options: Options): int =
       stdout.write declaration()
       return 0
     for file in wanted:
-      let path = assetIn(root, file)
+      let path = serveAsset(root, file)
       if path.len == 0:
         found.add(if file.digestDeclared.len == 0: unknown(file) else: unfetched(file))
       else: echo path
     if found.len == 0: return 0
+  of "build-home":
+    # Second argument names file of rows that repository never holds, outside tree.
+    options.takeOnly({Root, FormFinding}, has_project = true)
+    if options.rest.len > 1:
+      return options.command.refused(
+        "verb takes project and one file; got `" & options.rest[1] & "`"
+      )
+    let extra = options.rest.mapIt(if it.fileExists: readFile(it).pages(it) else: @[])
+    if options.rest.len == 1 and extra[0].len == 0:
+      return options.command.refused(
+        "file holds rows of published pages; got `" & options.rest[0] & "` with none"
+      )
+    let
+      store = rootStore(getEnv(KEY_ASSETS))
+      stamped = fieldsGit(options.root, ["log", "-1", "--format=%h%x00%cs"])
+      built = buildHome(
+        options.root.readTree,
+        options.root,
+        options.project.strip(chars = {'/'}),
+        extra.concat,
+        stamped[0],
+        stamped[1].strip,
+        proc(file: string): string = serveAsset(store, file, stderr),
+      )
+    found = built.found
+    if found.len == 0:
+      echo built.path
+      return 0
   of "list-packages":
     # Named project answers for that project, which is what runner asks per matrix job.
     #   Named none answers for machine: koch's own packages and every project's, unscoped.
@@ -1053,7 +998,7 @@ proc run(options: Options): int =
     #   Driver that fails is named on stderr, and exit is 1 (#934).
     #     It is named on stderr since runner pipes stdout into installer.
     #     Exit is 1 so step that installs goes red rather than suite that needs package.
-    if not options.isReadAll({Root, FormFinding}, has_project = true): return options.refused
+    options.takeOnly({Root, FormFinding}, has_project = true)
     let
       tree = options.root.readTree
       (named, failed) =
@@ -1065,9 +1010,7 @@ proc run(options: Options): int =
     for line in failed.rendered(form, is_colored): stderr.write line & "\n"
     return if failed.len > 0: 1 else: 0
   of "list-projects":
-    if not options.isReadAll(
-      {Root, Base, All, Recent, Drive, Head, Costs, Node}, has_project = true
-    ): return options.refused
+    options.takeOnly({Root, Base, All, Recent, Drive, Head, Costs, Node}, has_project = true)
     let tree = options.root.readTree
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
@@ -1082,7 +1025,7 @@ proc run(options: Options): int =
   of "stamp":
     # Printing serves record written by hand; writing serves duty 1, where every record
     #   moves at once.
-    if not options.isReadAll({Root, Write}): return options.refused
+    options.takeOnly({Root, Write})
     let tree = options.root.readTree
     if options.is_write:
       for path in writeRowsRules(options.root, tree): echo path
@@ -1097,13 +1040,14 @@ proc run(options: Options): int =
 
 proc main(): int =
   ## Parse options, point git at hooks of checkout, and run.
-  ##   `./koch` alone prints usage, and usage error exits 2.
-  let options = parseOptions()
-  if options.isNone:
+  ##   `./koch` alone prints usage, and usage error exits 2 with its reason below usage.
+  let (options, failure) = commandLineParams().parseOptions
+  if failure.len > 0: return options.command.refused(failure)
+  if options.command.len == 0:
     stderr.write USAGE
     return 2
-  options.get.root.setPathHooks
-  options.get.run
+  options.root.setPathHooks
+  options.run
 
 
 when isMainModule:
