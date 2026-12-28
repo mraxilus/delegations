@@ -54,6 +54,9 @@ suite "Options":
     check ask.works == {Work.low..Work.high}
     check ask.forms == {Form.Lean}
     check ask.texts == TEXTS_LIVE
+    check ask.rounds == 60
+    check not ask.has_picture
+    check ask.layout.isNone
     check not ask.has_help
 
 

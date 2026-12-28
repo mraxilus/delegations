@@ -24,8 +24,49 @@ import ../app/[
 ]
 import ./command_lines
 
-const PATH_TERMINAL = currentSourcePath().parentDir.parentDir / "app" / "terminal.nim"
-  ## Locate terminal program.
+
+const  #  Locate terminal program, and write what findings of few arguments say.
+  PATH_TERMINAL = currentSourcePath().parentDir.parentDir / "app" / "terminal.nim"
+  FINDINGS = [
+    (
+      "lac",
+      "<command line>:1:1: works.argument: actual=\"lac\" " &
+      "message=\"program takes options alone\" help=\"write `--work:lace`\"",
+    ),
+    (
+      "--colour",
+      "<command line>:1:1: works.option-name: actual=\"--colour\" " &
+      "expect=\"--work, --fault, --rounds, --texts, --picture, --form, --help\" " &
+      "message=\"no option has this name\" help=\"leave it out\"",
+    ),
+    (
+      "--rounds:0",
+      "<command line>:1:10: works.option-value: actual=\"0\" expect=\"1 to 100000\" " &
+      "message=\"option takes other values\" " &
+      "help=\"leave `--rounds` out to run 60 rounds\"",
+    ),
+    (
+      "--picture:yes",
+      "<command line>:1:11: works.option-value: actual=\"yes\" " &
+      "message=\"option takes no value\" help=\"write `--picture`\"",
+    ),
+  ]
+    ## Hold line of finding for each reason, whole, so that no part of it can go unseen.
+  PROPOSALS = [
+    ("-work:lace", "--work:lace"),  # Dash, value and letters that person meant stay.
+    ("work=lace", "--work:lace"),
+    ("--Work:lace", "--work:lace"),
+    ("--wrok:lace", "--work:lace"),  # Two letters changed places.
+    ("--work:lcae", "--work:lace"),
+    ("--wrko:nothing", "--work:<name>"),  # Option takes no such value.
+    ("-h", "--help"),  # Letters that open name stand for it.
+    ("help", "--help"),
+    ("texts", "--work:texts"),  # Word with no dash is value first.
+    ("--work:xyze", ""),  # Three letters differ.
+    ("--work:lace,julia", ""),
+    ("--colour", ""),
+  ]
+    ## Hold argument that each wrong one leads to, empty where finding names none.
 
 
 func proposed(notice: Notice): string =
@@ -65,6 +106,27 @@ suite "Refusals":
       checkpoint "Finding of `" & argument & "` says to write `" & proposed & "`."
       check readAsk([proposed]).refused.len == 0
     check count > 5
+
+
+  test "finding says what is wrong, what is right, and what to write":
+    for (argument, expected) in FINDINGS:
+      let refused = readAsk([argument]).refused
+      check refused.len == 1
+      check refused[0].toNotice([argument]).render(crier.Form.Line) == expected
+
+
+  test "finding proposes what person most likely meant":
+    for (argument, expected) in PROPOSALS:
+      let refused = readAsk([argument]).refused
+      checkpoint "Argument `" & argument & "`."
+      check refused.len == 1
+      check refused[0].toNotice([argument]).proposed == expected
+
+
+  test "person forces either form of finding, and stream decides where they do not":
+    check none(Layout).toForm.isNone
+    check some(Layout.Line).toForm == some(crier.Form.Line)
+    check some(Layout.Terminal).toForm == some(crier.Form.Terminal)
 
 
   test "name that lacks one letter leads to option that person meant":
