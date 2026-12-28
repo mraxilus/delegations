@@ -114,6 +114,8 @@ const  # lo stodi pe lo pixra
   LETTERS_WIDE = 40
     ## lo ni pa valsi cu se sitna gi'e clani
     ##   .i pa linji cu na ka'e vasru le valsi
+    ##   .i 40 lerfu cu ganra `337px`
+    ##   .i le tricu cu ganra `358px` ne'i lo canko poi ganra `390px`
     ##   .i se ki'u bo le papri cu fendi ri
   TERMINALS_JOINED = [Selmaho.Zei.toTerminal, Selmaho.Bu.toTerminal]
     ## lo genvla poi ro ke'a cu vasru pa valsi poi so'i valsi cu zbasu ke'a to `REWRITES` pe

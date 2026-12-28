@@ -189,13 +189,28 @@ const  # lo stodi pe le papri
     ##   .i va'o lo nu pa ju'agri cu clani zmadu kei ro stodi jufra cu se pixra ca lo nu ro drata cu
     ##       se tcidu
     ##   .i se ki'u bo le pu tricu be pa tordu ju'agri cu stali ca ro nu ciska
-  PARTS_AT_ONCE = 2  ## lo ni lo cnino jufra cu se pixra secau lo nu denpa le nu jibni
+  PARTS_AT_ONCE = 2
+    ## lo ni lo cnino jufra cu se pixra secau lo nu denpa le nu jibni
+    ##   .i pa lerfu cu ka'e fendi pa jufra fi re jufra
+    ##   .i lo drata cnino jufra cu se pixra ca lo nu `IntersectionObserver` cu cusku ke'a
   SLACK_FOLLOWED = 80.0
     ## lo ni le fanmo be le tricu cu ka'e cnita le canko gi'e se jinvi lo du'u se viska
+    ##   .i pa tordu jufra cu sraji `77px`
+    ##   .i se ki'u bo le papri cu jersi le fanmo ba ji'a lo nu pa tordu jufra cu se jmina
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le cmene be le se ralte be lo nu cuxna le bangu
-  ROW_LABELED = cstring("14px")  ## le ni pa linji poi se cmene cu sraji
-  ROW_BARE = cstring("7px")  ## le ni pa linji poi na se cmene cu sraji
-  GAP_LABEL = 6.0  ## le kunti poi jbini pa cmene .e le fanmo be le linji
+  ROW_LABELED = cstring("14px")
+    ## le ni pa linji poi se cmene cu sraji
+    ##   .i pa cmene cu sraji `13px` to `.cell i b` toi
+    ##   .i `1px` cu sepli re cmene
+  ROW_BARE = cstring("7px")
+    ## le ni pa linji poi na se cmene cu sraji
+    ##   .i le namcu cu xadba le namcu pe `ROW_LABELED`
+    ##   .i pa linji cu ganra `3px`
+    ##   .i se ki'u bo re linji cu sepli `4px`
+  GAP_LABEL = 6.0
+    ## le kunti poi jbini pa cmene .e le fanmo be le linji
+    ##   .i ro fanmo be pa linji cu cukla fi `3px`
+    ##   .i se ki'u bo le cukla fanmo cu se viska ji'a va'o lo nu le cmene cu gapru le krasi
   ACTS_AT_ONCE = 8  ## lo ni lo valsi cu ka'e denpa ne'i `tallier` to `SPANS_MAX` toi
 
 
