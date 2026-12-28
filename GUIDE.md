@@ -770,9 +770,11 @@ The faults of a real program stand together, so stack some once you can read eac
      three, `repeated` two and `filled` 17.
    - In `texts`, `searched` takes 200 steps for each of 20,000 texts, which need one.
 
-   Then run the work at twice its size. Repair first the count that grows faster than the work.
-   - In `texts`, `searched` takes four times the steps with `--texts:20000` as with
-     `--texts:10000`, and no other fault there takes more than twice.
+   Then run the work at the largest size that a person gives it. A count that grows faster than the
+   need passes the others there. At each size, repair first what takes the most time.
+   - In `texts`, `searched` takes less time than `clocked` with `--texts:10000`, and more with
+     `--texts:33333`. With twice the texts, `searched` takes four times the steps, and `clocked`
+     two times.
 5. **Read the slowest round beside the median, and the bytes that stay held.** Work that comes
    seldom leaves the median as it was.
    - In `attractor`, `hoarded` has a median of 0.000 ms in `keep`, and a slowest round of
@@ -794,11 +796,13 @@ The faults of a real program stand together, so stack some once you can read eac
    `--script` prints how often each line of the script ran. It runs in Node, which has no
    `document`, so take the work out of the page first.
    - In `lace`, `called` takes about twice the time with the same counts. Inspect then names the
-     routine that each cell calls. The `README.md` of the teacher gives that command.
+     routine that each cell calls, `colourCalled`, where a run with no fault lists none. The
+     `README.md` of the teacher gives that command.
    - In `texts`, `filled` takes two to three times as long with the same counts. Inspect then names
      the routine that writes the zeros.
-   - In `julia`, `copied` runs the line that copies a value 131,072 times on a page, as `--script`
-     shows.
+   - In `julia`, `copied` runs the line that copies a value 131,072 times on a page. To see it, take
+     that command without its three size flags. Put `--script` before them, `Copied` for the fault,
+     and `initComplex` after the program.
 8. **On a page, count what the code asks of the browser.** Count the sizes that it reads and the
    elements that it makes. Give each read of the canvas a stage of its own, and count its runs,
    since tallier counts no such read.
@@ -819,21 +823,28 @@ The faults of a real program stand together, so stack some once you can read eac
    `--type=gpu-process`, whose time stands in `/proc/<pid>/stat`. Nobody tried this step on a real
    GPU.
    - `Blur that nobody sees` can leave each figure of the panel as it was. That process then takes
-     five to six times as long for each frame.
+     five to seven times as long for each frame.
 10. **Compare two times only where both ran the same work.** So read a count of that work beside
     each time. Where the code keeps something from its last call, measure a first call and a later
     one apart. In a compiled program with two calls, Inspect prints the least and the most.
     With `--script`, and at each line, it adds up all calls. There, take a program with one call
     away from one with two.
-    - On the page, the Julia set moves on between two picks, so read its steps beside each time.
-      With `--fault:each`, the terminal starts each row at the same picture, so its times compare.
+    - On the page, the Julia set moves on between two picks. So `Call in a tight loop` can read as
+      if it cost nothing, over fewer steps. Load the page anew for each pick, and read both at the
+      same age. The panel counts the first eight frames alone, and times the later ones.
+    - With `--fault:each`, the terminal starts each row at the same picture, so each row does the
+      same work. Step 11 still binds their times.
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of
     each.** Load on the machine only adds time. Article VII.9 then says when the difference counts.
-    - Run `lace` with no fault ten times. One run can read half as much again as the least.
+    - Run `attractor` with no fault ten times while the tests of a project run. The slowest round
+      then takes 5 ms in some runs, beside 1.2 ms. Now and then, a median reads nearly half as much
+      again as the least.
 12. **After a repair, give that routine a probe, as the next part says.** Each later change that
     makes it slower then fails its check. A program outside this repository takes the command Guard
     of tallier instead, which writes a baseline for a test.
-    - A baseline of `julia` with no fault fails once the program takes `called`.
+    - `nim r koch count-costs curator/teacher` counts one frame of each work. Write `Fault.Called`
+      into the set of faults that `draw` takes in its `tests/probes.nim`. `drawJulia` then takes
+      nearly twice the instructions.
 13. **Where the fault stood on `main`, report it once its repair is ready.** This is for a fault of
     speed or memory that no check and no review caught before its merge. Post one comment, with one
     row for each fault, on
