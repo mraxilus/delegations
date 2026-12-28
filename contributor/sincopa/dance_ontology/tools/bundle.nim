@@ -3,9 +3,8 @@
 ##       `<dir>/artifact.html`.
 ##   Bundle drops document wrapper too: it is written for embedding in page that supplies its own.
 ##     That is what publishing it expects.
-##   Published page is titled for body of work as well as for itself.
-##     So gallery holding several sorts them together.
-##     Page served locally keeps its own plain name.
+##   Published page is titled by its whole path, and same path stands above its heading.
+##     Page served locally keeps its own plain name, and stands alone.
 ##   Cost: runs once per build, so no hot path exists (unmeasured).
 
 {.experimental: "strictFuncs".}
@@ -16,11 +15,6 @@ when compileOption("profiler"):
 import std/[os, strutils]
 
 import ./title
-
-const PREFIX_TITLE = WORK & " "
-  ## Hold prefix published page's title carries, so gallery sorts body of work together.
-  ##   Same form `page.document` gives: name of work, space, then page's own name.
-
 
 proc bundle(directory, name: string) =
   ## Write `<dir>/artifact.html` from markup and script beside it.
@@ -39,11 +33,11 @@ proc bundle(directory, name: string) =
     body_first = markup.find("<body>") + "<body>".len
     body_end = markup.find("</body>")
   var head = markup[head_first..<head_end]
-  head = head.replace("<title>", "<title>" & PREFIX_TITLE)
+  head = head.replace("<title>", "<title>" & toTitle(""))
   var body = markup[body_first..<body_end]
   doAssert body.contains(tag),
     "Markup should load its script as bundle expects; got `" & path_markup & "`."
-  body = body.replace(tag, "<script>\n" & script & "\n</script>")
+  body = "\n" & PATH_PAGE & body.replace(tag, "<script>\n" & script & "\n</script>")
   writeFile(directory / "artifact.html", head & body)
   echo "wrote ", directory / "artifact.html"
 

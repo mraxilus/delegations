@@ -139,7 +139,7 @@ func document(script: string): string =
 <body>
 {STYLE}{SHEET}
 <main>
-<h1>{name.toTitle.escapeMarkup}</h1>
+<h1>{name.escapeMarkup}</h1>
 <p class="lede">{Message.Lede.say}</p>
 <p class="trouble" id="trouble" role="alert" hidden></p>
 <ol class="steps">{steps}</ol>

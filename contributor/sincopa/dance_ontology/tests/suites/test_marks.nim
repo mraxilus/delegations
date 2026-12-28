@@ -56,14 +56,14 @@ func isTitleCased(title: string): bool =
 
 
 func titlePage(page: string): string =
-  ## Read page's own name, after work's name and space that follows it.
+  ## Read page's own name, at end of path that is its title.
   let opens = page.find("<title>")
   doAssert opens >= 0, "Page carries no title."
   let
     shuts = page.find("</title>", opens)
     named = page[opens+"<title>".len..<shuts]
-  doAssert named.startsWith(WORK & " "), "Title opens with no name of work; got `" & named & "`."
-  named[(WORK&" ").len .. ^1]
+  doAssert named.startsWith(toTitle("")), "Title opens with no path of work; got `" & named & "`."
+  named[toTitle("").len..^1]
 
 
 func pageIndex(name: string): int =
@@ -93,13 +93,14 @@ template holdPage(name: string) =
   ##   Template, not routine, so each `check` fails law that holds it.
   let written = writtenPage(name)
   check written.len > 0  # written and read back (IX.5)
-  # Every page workbench writes is one project stands behind.
-  #   So title is work's name, space, then page's own name (Architect, 2026-10-21).
-  #     No dash, and no mock-up form.
-  #   Asserted against constant, so title cannot drift while test still passes.
-  check "<title>" & WORK & " " in written
-  check "<title>" & WORK & " — " notin written
-  check "<title>" & WORK & " Mockup" notin written
+  # Title is whole path of page, and same path stands above its short heading (GUIDE.md, How to
+  #   build home pages). Its steps are links, but domain, which has no page.
+  check "<title>Delegations › Síncopa › Dance Ontology › " in written
+  let (path, heading) = (written.find("<nav>"), written.find("<h1>" & titlePage(written) & "</h1>"))
+  check path >= 0 and path < heading
+  let steps = written[path..<written.find("</nav>")]
+  check steps.count("<a href=\"https://claude.ai/artifact/") == 2
+  check "Delegations</a>" in steps and ">Dance Ontology</a>" in steps and "Síncopa" in steps
   # Every published title reads in title case, so published set is one consistent form.
   #   Rig viewer shipped with sentence for title while every page beside it was cased.
   check isTitleCased(titlePage(written))
