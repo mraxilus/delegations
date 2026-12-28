@@ -4832,7 +4832,7 @@ ni'o **le pu pixra cu stali va'o lo nu le cenba cu nenri pa clani jufra** to `is
   .i ki'u bo no pixra cu cenba pu lo nu ri mulno se tcidu
   .i jdima fa lo nu pa cnino lerfu cu denpa le mulno nu tcidu
   .i ki'u bo le genturfa'i cu tcidu pa spisa secau lo nu sisti
-  .i ri nitcu su'o `102 ms` va'o lo nu zo lu cu se vimcu pa selci'a poi vasru `8.8 KB`
+  .i ri nitcu su'e `110 ms` va'o lo nu zo lu cu se vimcu pa selci'a poi vasru `8.8 KB`
   .i jdima fa lo nu le pamoi pixra ba lo nu pa drata ju'agri cu cenba cu denpa le mulno nu tcidu
   .i ri nitcu `0.75 s` va'o lo nu le nu sitna cu vasru `12 KB`
 
@@ -6004,23 +6004,23 @@ ni'o le namcu cu se merli ne'i `Chromium 159.0.8154.112` de'i `2026-12-25`
 
 ni'o le temci be lo nu ciska pa lerfu cu cfari ca lo nu ciska gi'e fanmo ca lo nu le papri cu pixra
     le cnino tricu
-  .i ro namcu cu se merli ne'i le mintu `Chromium` de'i `2026-12-27` gi'e du le midju be 21 lerfu
+  .i ro namcu cu se merli re roi ne'i le mintu `Chromium` de'i `2026-12-28`
+  .i ro nu merli cu cusku le temci be 21 lerfu
   .i le skami cu ponse vo pagbu be `Intel Xeon` be'o noi slilu `2.10 GHz`
-  .i `0318f022` cu tcidu gi'e pixra ro jufra poi se lidne le lerfu
-  .i `38941cc9` cu tcidu gi'e pixra le jufra poi cenba po'o
-  .i la .alis. cu se merli pa roi
-  .i ro drata cu se merli re roi
+  .i le traji temci cu lidne le midju temci
+  .i ki'u bo pa prenu cu sanji le traji
 
-| text | letter | `0318f022` | `38941cc9` |
-| --- | --- | --- | --- |
-| paragraph of 574 words | at its start | 239 ms, 236 ms | 48 ms, 46 ms |
-| paragraph of 574 words | at its end | 37 ms, 30 ms | 27 ms, 27 ms |
-| paragraph of 2870 words | at its start | 1188 ms, 1106 ms | 64 ms, 61 ms |
-| paragraph of 2870 words | at its end | 34 ms, 33 ms | 28 ms, 27 ms |
-| `Alice` | in its middle | 49 ms | 33 ms |
+| text | letter | longest | median |
+| --- | --- | ---: | ---: |
+| paragraph of 580 words | at its start | 25 ms, 29 ms | 20 ms, 20 ms |
+| paragraph of 580 words | at its end | 27 ms, 24 ms | 19 ms, 14 ms |
+| paragraph of 2876 words | at its start | 56 ms, 43 ms | 30 ms, 31 ms |
+| paragraph of 2876 words | at its end | 23 ms, 28 ms | 19 ms, 19 ms |
+| `Alice`, 33112 words | in its middle | 27 ms, 44 ms | 25 ms, 24 ms |
 
-ni'o le temci cu zenba ji'a ta'i lo ni le ju'agri cu clani
-  .i le temci pe 2870 valsi cu zmadu le temci pe 574 valsi fo `15 ms` ca lo nu ciska bu'u le krasi
+ni'o le papri cu tcidu gi'e pixra le jufra poi cenba po'o to `#1917` toi
+  .i se ki'u bo le ni le mulno selci'a cu clani cu jmina no temci
+  .i ku'i le ni pa ju'agri cu clani cu jmina pa cmalu temci ca lo nu ciska bu'u le krasi be ri
   .i ki'u bo le genturfa'i cu benji `NIF` pe ro jufra poi se lidne le lerfu
 
 ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmadu temci
@@ -6056,16 +6056,17 @@ ni'o pa lerfu poi rinka lo nu le gerna cu to'e curmi cu nitcu lo temci poi jibni
 | `to … toi` | at its end | 94 ms, 101 ms | 52 ms, 57 ms | 78 ms, 73 ms | 43 ms, 44 ms |
 
 ni'o le temci be lo nu le genturfa'i cu tcidu pa lerfu cu zenba ta'i lo ni le nu sitna cu clani
-  .i ro namcu cu du le midju be so lerfu
+  .i ro namcu cu se merli re roi fi so lerfu ne'i `node 22.24.0` de'i `2026-12-28`
   .i lo nu vimcu zo lu cu rinka lo nu ro jufra cu cnino
-  .i ca la'e di'u le ca tarmi ka'e nitcu lo zmadu temci va'o lo nu le nu sitna cu tordu
-  .i ki'u bo ro jufra cu se tcidu ca pa mokca
+  .i ca la'e di'u ro jufra cu se tcidu ca pa mokca
+  .i se ki'u bo pa tordu nu sitna cu nitcu lo zmadu temci be le temci poi `5e6f3f62` cu nitcu ke'a
+  .i `5e6f3f62` cu nitcu `22 ms` va'o lo nu le nu sitna cu vasru `2602 bytes`
 
-| quotation | one letter, `5e6f3f62` | one letter | `lu` deleted, `5e6f3f62` | `lu` deleted |
+| quotation | one letter, longest | one letter, median | `lu` deleted, longest | `lu` deleted, median |
 | --- | ---: | ---: | ---: | ---: |
-| 2602 bytes | 38 ms, 35 ms | 14 ms, 14 ms | 22 ms, 22 ms | 30 ms, 29 ms |
-| 4388 bytes | 84 ms, 87 ms | 25 ms, 26 ms | 63 ms, 64 ms | 48 ms, 49 ms |
-| 8813 bytes | 186 ms, 179 ms | 57 ms, 61 ms | 137 ms, 127 ms | 102 ms, 112 ms |
+| 2602 bytes | 16 ms, 16 ms | 14 ms, 14 ms | 30 ms, 35 ms | 28 ms, 29 ms |
+| 4388 bytes | 32 ms, 25 ms | 24 ms, 24 ms | 53 ms, 57 ms | 46 ms, 49 ms |
+| 8813 bytes | 60 ms, 65 ms | 54 ms, 53 ms | 110 ms, 106 ms | 106 ms, 101 ms |
 
 ni'o pa prenu ka'e ciska ca lo nu le genturfa'i cu tcidu pa clani ju'agri
   .i ro namcu cu se merli re roi de'i `2026-12-27`
@@ -6103,10 +6104,11 @@ ni'o le genturfa'i cu tcidu pa clani selci'a ta'i lo spisa poi vasru `400 bytes`
 | 800 bytes | 14 ms to 16 ms | 122 ms to 125 ms |
 | 1600 bytes | 41 ms to 42 ms | 144 ms to 160 ms |
 
-ni'o ca lo nu benji la .gendlin. kei le midju valsi cu nitcu `16 ms`
+ni'o ca lo nu benji la .gendlin. kei le valsi poi traji lo ka masno cu nitcu `31 ms` bi'o `36 ms`
+  .i le midju valsi cu nitcu `7 ms`
+  .i le papri cu merli re le namcu ci roi de'i `2026-12-28`
   .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le papri cu pixra le valsi
-  .i lo valsi poi lidne zo li'u cu nitcu su'e `42 ms`
-  .i zo li'u .e le vo valsi poi jersi ri cu nitcu `137 ms` bi'o `236 ms`
+  .i zo li'u .a lo valsi poi jersi ri cu traji
   .i ki'u bo le mulno sitna cu cmima pa jufra poi na stodi gi'e se pixra ca ro le vi valsi
 
 ni'o le papri cu vasru `6.1 MB`
