@@ -398,6 +398,9 @@ and the shared allowance. This section adds only what differs for a curator.
     A project that locks the moved one keeps building at its pin, and moves its lock once the
     moved project renames its inside.
 
+14. **Page of the repository.** Where any merge changed a table of pages, build and publish it
+    again (`GUIDE.md`, How to build home pages).
+
 ## How to review a project
 
 To read a contributor project deeply is curator work. The only thing you may do with what
@@ -515,6 +518,7 @@ every record (duty 1).
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
 | `fetch-deps` | changed projects' `atlas.lock` | checkouts made and matching the lock |
 | `fetch-assets` | files named, against the store | fetches and checks each, prints its path |
+| `build-home` | table of pages of one project, or of all | writes the home page |
 | `list-packages` | koch, and projects with a `system` verb | prints OS packages to install |
 | `list-projects` | changed paths, pins | projects whose code changed, as JSON for the matrix |
 | `stamp` | charter, except its process | prints the stamp; `--write` sets every `Rules` row to it |
@@ -522,21 +526,17 @@ every record (duty 1).
 Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
 projects whose code changed. A verb refuses an option or an argument that it does not read.
 
-`fix` writes Nim files only. Fix any other finding by hand.
-
 `check` leaves out `check-role`, because `check-role` reads a pull request rather than the
 tree. Only the runner can supply its body, as `ROLE_BODY` from the event payload, and its labels, as
 `ROLE_LABELS` from the API.
 
-`check` runs the static checks first, because they are cheap next to the jobs that compile and
-test. A finding among them stops the run, except one that duty 3 holds apart.
+`check` runs the cheap static checks first. A finding there stops the run, except one that duty 3
+holds apart.
 
 `check` judges a clean branch that lacks `origin/main` as merged with it, with the koch of that
 merge. The merge stands in a second tree under the git directory. Drift, the name of the branch
 and the mark of the `pre-push` hook read the checkout itself. `curator/overseer/PROVENANCE.md`,
 Merge with base, gives the design.
-
-`check` costs minutes where a changed project carries a `drive` verb, which drives a browser.
 
 A change to `koch.nim` or one of its two configs selects `curator/overseer` alone. A change to a
 root file that a suite reads, as `GUIDE.md`, selects the project of that suite and its importers.
