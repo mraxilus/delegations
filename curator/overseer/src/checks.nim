@@ -98,6 +98,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   RegistryDomain = "domain registry"  ## Ask that domain folder stands in registry.
   RegistryCurator = "curator registry"  ## Ask that curator project stands in registry (#1248).
   FilesProject = "project files"  ## Ask that project holds its file, tests and nimble file.
+  ProbesProject = "project probes"
+    ## Ask that project holds file of probes (Article VII.14); `check-costs` counts them.
   LockMissing = "missing lock"  ## Ask that project requiring packages holds lock.
   ViewsRoot = "root views"  ## Ask that root holds its glossary and README of each root folder.
   FileEntry = "entry file"  ## Ask that entry file stands, and `CLAUDE.md` imports it.
@@ -173,6 +175,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   PinImported = "imported pin"  ## Ask that project driver imports by path pins driver version.
   ScopesWorkflow = "workflow scopes"  ## Ask that permissions of workflow grant scope its steps use.
   GateWorkflow = "workflow gate"  ## Ask that gate of merge reads verdict of each job beside it.
+  LimitJob = "job limit"  ## Ask that each job of workflow names its limit of time.
   CommitAction = "action commit"  ## Ask that action of third party names exact commit.
   WindowRecent = "recent window"  ## Ask that schedule and `DAYS_RECENT` name one window.
   DayWeekly = "weekly day"  ## Ask that each weekly workflow runs on one weekday.

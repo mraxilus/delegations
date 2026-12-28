@@ -639,6 +639,30 @@ Every later delegate:
    issue by hand once the teacher shows the feature. Where the teacher lacks it, say so on an issue
    with the label `curator/teacher`.
 
+### How to change a project that others import
+
+**Each project of `contributor/common/` that somebody works on has a group from the start** (row 70
+of #1525). The group is that project, each project that imports it or plans to, and
+`curator/teacher`, which shows each shared feature. `nim r koch list-importers <project>` names
+those that import it. The group has the name of the project until the Architect gives another, and
+one shared issue (`COORDINATOR.md`, Work that projects share). `curator/tallier` counts as such a
+project.
+
+The importers have a say in each change that they can see, as the Architect ruled (#2000D3 a):
+
+1. **Post the change on the shared issue,** before you build it or while you do. Give the surface
+   before and after, what each importer would change, and what you ask of whom.
+2. **Build on.** Only the step to ready waits.
+3. **As an importer, answer there in a few lines.** Agree, or say what you need and why. The
+   coordinator wakes each importer that is idle.
+4. **Go ready once each answer is taken in.** Four hours after the post, an importer that said
+   nothing has agreed. Delegates here read their waits about every 4 hours.
+5. **Where you and an importer disagree, the Architect decides,** with a card on the shared issue.
+
+A repair that no importer can see asks nobody. A repair of a serious fault goes alone and first. The
+lock protects each importer that pins one, since a change reaches it only once it moves its pin. An
+importer by path, as a curator project is, takes the change at once.
+
 ### How far some rules reach
 
 Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
@@ -841,8 +865,9 @@ machine never moves a count (Article VII.10).
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
 
 The check reads compiled programs alone, and no page. So a drive of the project compares what a page
-costs (Article VII.10). No check names a project that has no probe yet, so its delegate looks for
-one. `curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
+costs (Article VII.10). `koch check-files` names a project with no file of probes. It cannot see a
+wait that such a file leaves out, so the delegate looks for each one.
+`curator/overseer/tests/probes.nim` is an example, over the hooks that each delegate waits on.
 
 ## How to drive a page on a simulated clock
 
@@ -1092,7 +1117,8 @@ two merges, and so do two delegates.
 1. **Keep a pull request for each part**, against `main`, with a review and a run of its own.
 2. **Start a part on the branch of the part before it, where it needs that part.** The later branch
    then holds each commit of the earlier one. A part that needs no other one starts from `main`, so
-   it can be ready first.
+   it can be ready first. Where the earlier part merges by itself, the later branch takes `main`
+   only through it. Else each branch joins `main` alone, and the second merge conflicts.
 3. **Join the parts that are ready into the last branch**, and then `main`. Merge each branch that
    the last one lacks.
 4. **Read what each join changed by hand**, that of `main` too:
@@ -1177,7 +1203,7 @@ follows a text longer than a sentence or two, the app can show one line of summa
 a sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call
 after it. `COORDINATOR.md`, Give what waits, gives the one exception, a long text above a picture.
 
-The coordinator sends no sign-off after a message that gives an act, and closes each other answer
+The coordinator sends no sign-off after a message that gives a step, and closes each other answer
 to the Architect with one (`COORDINATOR.md`, Your sign-off).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest

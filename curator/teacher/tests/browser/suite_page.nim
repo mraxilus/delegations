@@ -855,8 +855,10 @@ proc measure() =
     if frames < FRAMES_MEASURED or byId("script").text.len == 0:
       onFrameReal(watch)
       return
-    var line = "    " & alignLeft($picks[at][0], 10) & alignLeft($picks[at][1], 10) & "script " &
-        alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
+    # Give slowest frame first, since person feels that one (Article VII.13).
+    var line = "    " & alignLeft($picks[at][0], 10) & alignLeft($picks[at][1], 10) &
+        "slowest " & alignLeft(all("#bars dd")[^1].text, 10) &
+        "script " & alignLeft(byId("script").text, 10) & "interval " & byId("interval").text
     if picks[at][1] == Form.Bursting:
       let sorted = answers.sorted
       line.add "  handler " & formatFloat(sorted[^1], ffDecimal, 1) & " ms at most, " &

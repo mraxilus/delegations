@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 656b240b303d893c |
+| Rules   | 08054a41f1e8957d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -2867,8 +2867,19 @@ where nothing holds it (#1949).
   each file of probes checks the answer of each one, also where the right answer is no finding.
 - Cost: a sum over many calls hides one slow call. So each slow case takes a probe of its own,
   until Guard tells the most that one call cost (#1951).
-- Unresolved: no check finds a project with no probes. It comes once each curator project has some,
-  since a finding there would block each branch of the root curator.
+- **A project with no `tests/probes.nim` is a finding** (`checkProject`), since the Architect asked
+  that a check holds each project to its speed (#1949). `curator/wayfarer` stands on a list of its
+  own, since it is a text and nobody runs its example. Rejected: a finding for each project whose
+  waits a check cannot see, since only its delegate knows what somebody waits for.
+- Verified by `suites/test_layout.nim`, which also holds that list to one project.
+- Cost: the finding asks for a file. A file with no mark fails `check-costs`, as `test_guards.nim`
+  of tallier and `suites/test_costs.nim` hold. A file that leaves a wait out passes, and so does one
+  whose probe does no work. Reading holds both.
+- Cost: a count sees the work of the program alone. So a longer wait on another program, on the
+  network or on a disk moves no count. A probe that slept 5 ms and one that slept 1500 ms gave the
+  same counts, 2026-12-28.
+- Rejected: a line on that file in the steps for a new project of `CONTRIBUTOR.md`. It moves the
+  stamp of each project, and the finding says as much at the first `koch check`.
 - Verified by `suites/test_costs.nim`, over a script that stands for koch. It holds the tree and
   the commit that each side reads, each verdict, the band and the trailer. One run there fails with
   more output than a pipe holds. Another one counts many projects side by side, four times over, and
@@ -2999,6 +3010,18 @@ several lines, behind a `when` guard, or with a quoted path counts. A comment, a
 such a statement, and a line inside a long string import nothing. So a project that adds an import
 is selected from then on, with no list to keep.
 
+- **`koch list-importers` names each project that imports one, by that map and by the search paths
+  of each `nim.cfg` and `<module>.nim.cfg`** (#2000). The importers of a common project, and those
+  of `curator/tallier`, have a say in each change that they can see. `GUIDE.md`, How to change a
+  project that others import, gives that rule. By the locks alone, `curator/tallier` had 4 importers
+  on 2026-12-28, and by this verb it had 13. Some reach it through the clone of another package, and
+  the curator projects import it by path. Verified by `suites/test_plan.nim`.
+- Cost: a project that only plans to import another one stays unnamed, since nothing in the tree
+  says so. The shared issue names it.
+- Cost: the verb misreads the forms of a search path that section Imports misreads. A path behind
+  `@if` or inside a block comment counts, so a project can stand in the list falsely. A path of a
+  `config.nims`, or one that opens with `$` or `/`, counts for nothing. No file of the tree held one
+  of these forms on 2026-12-28.
 - Measured on 2026-11-16 by `importersByPath` over the tree at `17f439c14`: `curator/audit`
   imports `src` of knoller, and no other project imports another one by its path. The check of
   paths of section Imports holds that, since only the checker may.
@@ -3085,46 +3108,95 @@ to compile a project that nothing touched is runner time for no information.
 
 ## Project runner
 
-**`testament --nim:<absolute> pattern "tests/t*.nim"` in each project directory, for three projects
-at once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
+**`testament --nim:<absolute> pattern <file>` for each test file of each project, four files at
+once.** Koch holds the verb once, and no build file for each project exists. The compiler path is
 absolute, because testament resolves `--nim` against its working directory. A failure is a finding
-at the `tests` directory of the project, and it echoes the exit code.
+at the file, and it echoes the exit code.
 
-- One project alone streams what it prints. Of several, each one prints a line as it starts, and all
-  of its output as it ends (`runCaptured`, Costs of probes). So the order of output varies from run
-  to run, and the findings keep the order of the projects.
-- Rejected: the output of every project once all ended. A run that a time limit stops then shows
+- Each file prints a line as it starts, and all of its output as it ends (`runCaptured`, Costs of
+  probes). So the order of output varies from run to run. The findings keep the order of the
+  projects, then of the files.
+- Rejected: the output of every file once all ended. A run that a time limit stops then shows
   nothing.
+- Cost: a run that is stopped shows no output of the files that ran. The log of a `test` job on the
+  runner shows none of a file until it ends.
 - Cost: a signal that stops koch stops no testament. So each one that runs goes on to its end, and
-  a second run can meet it in the same `testresults/` and `nimcache/`.
-- The project with the most bytes of tests starts first, so a long one seldom runs alone at the end.
-  Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament never runs.
-- The suites of six projects took 252 s in turn, 147 s two at once and 127 s three at once. Those
-  are single runs, warm, on 4 cores, 2026-12-27. The longest project, knoller, took 120 s of the
-  last one, so a fourth at once gains little.
-- Cost: each project takes longer than alone, knower most, with 50 s in place of 35 s.
+  a second run can meet it in the same `nimcache/`.
+- **Each file writes its temporary files to a folder of its own**, which koch makes and names in
+  `TMPDIR` (`testFiles`). Two files of `pga_visualiser` run one suite, and that suite writes fixed
+  names there. In one folder, 3 of 42 pairs of the two programs broke each other, started 0 to 4 s
+  apart. With a folder each, none of 42 did, by hand on 2026-12-28.
+- The folder goes once its file passed, or holds nothing. Else koch prints where it stays.
+- Rejected: files in turn for each project whose files share a name there. One green run shows no
+  such name, since the fault depends on the moment. So a list of them is never known to be whole.
+- The runs of one project also share `testresults/pattern.json`, and nobody reads it.
+- The files of the project with the most bytes of tests start first, so a long one seldom runs alone
+  at the end. Cost: bytes rank time only roughly. They count `tests/browser/` too, which testament
+  never runs.
+- **One file can build what the other files of its project link, and then it runs before them**
+  (`LUT_FIRST_BY_PROJECT`). Each file of `dance_ontology` that links its engine builds it where it
+  is absent. Four at once on a fresh checkout cloned it into one folder, and two of them failed,
+  2026-12-28. Cost: the files of other projects wait for that file too.
+- Where the project lacks the file that its row names, its files run in turn. So a rename there
+  breaks nothing, and costs time until the row follows. A test names each row that is out of date.
+  Cost: a project that moves leaves its row behind, and duty 13 of `CURATOR.md` alone holds that.
+- Cost: two files that write to one path of their project break each other, and nothing checks for
+  it. The tests of each project with two files or more were read on 2026-12-28, and only the engine
+  of `dance_ontology` is such a path.
+
+Each row is one run of the tests of one project, warm, on a container of four cores, 2026-12-28.
+
+| Project | Files | In turn | Four at once | Its longest file |
+| --- | ---: | ---: | ---: | ---: |
+| `dance_ontology` | 9 | 428 s | 300 s | 268 s |
+| `curator/tallier` | 9 | 268 s | 115 s | 115 s |
+| `pga_benchmark` | 4 | 170 s | 59 s | 59 s |
+| `curator/teacher` | 8 | 55 s | 30 s | 28 s |
+
+- The 300 s of `dance_ontology` hold the build of its engine, which took 23 s before all other files
+  start. The run in turn found that engine built.
+- Four files of `pga_benchmark` took 2.6 GB at once, the most of any project. The runner of GitHub
+  holds 16 GB.
+- `ricysoho`, `pga_visualiser`, `rickuhi`, `rictadni` and `tsicrepu` gain little, since one file of
+  each takes most of its time. `curator/wayfarer` and `glazier` take seconds either way.
 
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
 passing and a failing fixture, driven through real testament.
 
-- Cost: the stubs of one project run one by one. A project in another language needs its own runner
-  arm.
-- Rejected: one testament for each stub, four at a time. It took `dance_ontology` without
-  `trigid` from 52 s to 17 s, measured 2026-09-24 on the Figures machine. But concurrent runs
-  share `testresults/` and interleave their output, and the slowest stub bounds each project.
+- Cost: a project in another language needs its own runner arm.
 
 ## System packages
 
 **System packages are installed from the declaration of each project, and never from names in
 a workflow.** `koch list-packages` runs the `system` verb of each selected project, and prints the
-union, sorted and deduplicated. The job pipes it into `apt-get`. Koch prints and never
+union, sorted and deduplicated. The action below reads it and installs. Koch prints and never
 installs, because which package manager serves a name is the business of the machine, while
 the list is the project's.
 
 - Rejected: `koch list-packages` for each verb. The install took 32% of the `drive` job on the
   runner, 2026-09-08, which bounds what it could save.
+- **`koch list-packages --costs` prints what `check-costs` needs:** the packages of koch, and of
+  each project whose probes it counts. On 2026-12-28 those are 9 names for a branch that touches
+  overseer, knower and teacher, and 15 for every project with probes. All projects declare 29.
+- Cost: it reads the `system` verb of the branch alone, and never that of the base. Where a branch
+  drops a package that the probes of the base need, the base gives no counts to compare.
+
+**One action installs packages in every workflow, and no stall of a mirror holds a job.** The mirror
+of the runner can stop in the middle of a download, and `apt` waits 30 s for each stop.
+`.github/actions/install-packages` holds the design in its header.
+
+- Of 683 such steps from 2026-12-27 22:00 to 2026-12-28 07:00 UTC, the middle one took 33 s. Three
+  took over 20 min, and one of them 6 h.
+- `apt` waits 5 s here, and asks up to 10 times more. Verified by hand on 2026-12-28, against a
+  mirror on the container that stalled 8 times over 12 packages. It took 40 s, and 242 s with
+  the defaults of `apt`.
+- A runner that holds each package of a project reads no mirror. The three jobs of a project that
+  declares `coreutils`, `libbrotli1` and `unzip` alone are such ones.
+- Each caller bounds the step at 10 min, and `test` and `check-costs` bound their job too.
+- Cost: a package that the image holds keeps its version, where `apt-get install` raised it before.
+  The baselines of the machine name gcc and valgrind, and valgrind is not in the image.
 
 Only bare names survive the read. The contract is one name to a line. The one other thing
 that reaches that stream is the compiler complaining, which always spells a position first. So
@@ -3147,13 +3219,13 @@ directory. Two compiles at once mix their objects there, and one of them can fai
 
 **A driver that fails is a finding that names it, and `koch list-packages` exits 1.** A driver that
 fails gives no package. The finding carries the exit code and the last line of the stderr of the
-driver, where the compiler says why. It goes to stderr, since the runner pipes stdout into
-`apt-get`.
+driver, where the compiler says why. It goes to stderr, since the action that installs
+reads stdout as the list.
 
 - Rejected: a failed driver that gives no finding. The verb then prints nothing and exits 0, so the
   runner installs nothing, and a suite stops at the tool it lacks (`protoc: not found`, #934).
-- The exit is 1, so the install step of the runner goes red. The step names no `shell`, so GitHub
-  Actions runs it as `bash -e {0}`. Under `-e`, the assignment of the packages fails the step where
+- The exit is 1, so the install step of the runner goes red. The action names `shell: bash`, so
+  GitHub runs it under `-e -o pipefail`. There, the assignment of the packages fails the step where
   koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step, `echo`
   in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and `tools/lists.nim`
   of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any install.
@@ -3242,8 +3314,7 @@ The stub leaves out `-d:nimUnittestAbortOnError:on`, so every failure shows in o
   a compile and run of the joined program takes about 78 s, against about 231 s for each suite in
   turn (Figures).
 - Rejected: one testament for each suite, four at a time. Warm on four cores, it takes about 63 s,
-  so it saves about 15 s (Figures). But concurrent runs share `testresults/` and interleave their
-  output, as one testament for each stub does (Project runner).
+  so it saves about 15 s (Figures). That is one compile of the standard library for each suite.
 - Rejected: the `joinable` megatest of testament. `pattern` never reads that key, and
   `testament all` reports "output different" for passing `std/unittest` suites.
 - Rejected: `-d:nimBetterRun`, which skips a compile whose inputs did not change. The import
@@ -5385,6 +5456,12 @@ day, in UTC. An open act keeps its number, also over midnight.
 So the coordinator copies a number and counts none. `stop` logs a new act with another number, an
 open act that moved, and one number over two acts (`checkActsNumbered`).
 
+- `COORDINATOR.md` and each message on this table say step, since the Architect asked what an act is
+  (#1967). The code and this record keep act, because step is the next step of a sign-off there.
+  Cost: two words for one thing, and the header of `acts.nim` says so too. A message to each role,
+  as `LINE_OWED`, keeps act too.
+- `stop` reports a table whose column still reads `Act`. `prompt` reads that column in a message
+  before the change, so its numbers count.
 - The number tells the act, since the coordinator copies it. A row with the number of an open act is
   that act, whatever its words, unless their links and names tell two acts apart. An act that moved
   is told by its verb and its links, or by its text where it holds neither. So two acts on one
@@ -5811,8 +5888,14 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 
 **A red `main` opens its own issue, because a duty to remember to look fails in silence.**
 `watch.yml` reads each finished run of `check`, `head`, `ledger`, `nim` and `npm` on `main`. It
-opens an issue labelled `curator` when the run concludes failure. That issue lands in the queue that
-CURATOR.md asks every delegate to read first, so no new rule exists.
+opens an issue labelled `curator` when the run fails or is stopped. That issue lands in the queue
+that CURATOR.md asks every delegate to read first, so no new rule exists.
+
+- A run is red unless it concluded `success` or `skipped`. GitHub cancels a job that passes its
+  limit of time, and its run can read `cancelled` too. Run 51070587340 did so on 2026-12-22, once
+  its `drive` passed 30 min, although its gate read `failure`.
+- Cost: a run that somebody cancels opens an issue too. No such run of the five workflows stood on
+  `main` on 2026-12-28.
 
 It is a separate workflow, because a run cannot watch its own outcome. `workflow_run` fires only
 from the copy on the default branch, so `workflow_dispatch` drives it from a branch, at a named run.
@@ -5946,6 +6029,20 @@ the check. `suites/test_workflows.nim` holds each case.
   skipped, and the gate passes on a skipped dependency. The gate passes on `skipped`, and fails
   on `failure` or `cancelled`.
 
+**Each job of each workflow names its limit of time, and `checkLimits` reports one that names
+none.** GitHub stops a job without a limit after 6 hours, and the pull request waits so long.
+
+- The mirror of system packages held one job so on 2026-12-27 (System packages).
+- A job whose middle run ends within one minute takes 10 min. The slowest run of such a job took
+  314 s, on 2026-12-28, and `actions/checkout` stood still for most of it. A longer job names its
+  slowest run beside its limit.
+- A job that passes its limit reads `cancelled`, so the gate fails, and `watch.yml` reports it on
+  `main` (Watching main).
+- Cost: a job that grows past its limit stops, and its pull request waits until somebody raises it.
+  The drive of `contributor/ronri/pga_visualiser` comes nearest. It took 1594 s once, of 45 min.
+- Cost: `checkout` has no limit of its own, so a stall there can take the whole 10 min.
+- Verified by `suites/test_workflows.nim`. A workflow whose jobs the check cannot read is a finding.
+
 **`check-schemas` holds each folder of schemas that the change touched.** It runs on pull requests
 and on pushes to `main`, each against its own base. The weekly run skips it, because that run names
 no base. `koch` fetches `buf` only where a folder needs it. The gate reads its verdict.
@@ -6063,6 +6160,18 @@ a hand-written copy drifts from it. So `overseer.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled. For a compile, warm means that its
 nimcache held an earlier build.
+
+**What a delegate waits for, with the slowest time first (Article VII.13).** The built koch ran by
+hand on 2026-12-28, at `77bcb8e30`, on a container of four cores at 2.30 GHz with no other work.
+
+| Run | Slowest | Middle | Runs |
+| --- | ---: | ---: | ---: |
+| `koch hook path`, before a write inside the repository | 13.2 ms | 10.2 ms | 400 |
+| `koch hook path`, before a write outside it | 8.1 ms | 5.7 ms | 400 |
+| `koch check-files`, whole tree | 4.59 s | 4.02 s | 15 |
+
+Each other figure of these two commands compares two builds, so it gives no slowest time
+(`GUIDE.md`, How far some rules reach). It is a mean of runs, or the time of each run.
 
 **The static pass takes 10 to 13 s on four cores, about a third of what it took on one.** The
 checks that read one file at a time took 28 of its 31 s. So `checkFile` runs them for each file as

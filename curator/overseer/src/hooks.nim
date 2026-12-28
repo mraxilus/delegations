@@ -540,7 +540,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
-  MARK_GROUP = MARK_ACTS & " Act |"  ## Open header of that table in message of what waits alone.
+  MARK_GROUP = MARK_ACTS & " You do | What follows |"
+    ## Spell header of that table in message of what waits alone, since sign-off has `You do` too.
+    ##   Cost: message with no heading of place, whose last column differs, reads as no group.
   LENGTH_DAY = 10  ## Count characters of day that opens time of entry, as `2026-12-24`.
   LEGEND_LIST = [
     "⛔ waits on a merge", "⚠ waits on an answer", "⏳ under way", "⏸ set aside", "🚫 overdue",
@@ -577,9 +579,12 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List openings of title of thread of delegate, whose role string opens it.
   STATUS_ARCHIVED = "SESSION_STATUS_ARCHIVED"
     ## Spell state of thread that ended, which stands in no list.
-  HEADER_ACTS = @["#", "Delegate", "Act", "What follows"]
+  HEADER_ACTS = @["#", "Delegate", "You do", "What follows"]
     ## Spell header of table of acts, in message of what waits.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
+    ##   Third column names no act, since Architect asked what one is (#1967).
+  HEADER_ACTS_PAST = @["#", "Delegate", "Act", "What follows"]
+    ## Spell that header as conversation before that change holds it, so its numbers still count.
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   COMMAND_TIMER = "sleep"
     ## Spell command that wakes coordinator from background, so next turn goes on with its message
@@ -587,14 +592,14 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   HELP_REPLACED = "where you wrote it, Architect most likely never saw it, since app gives text " &
     "before call as summary of one line; give block and picture again, in two turns"
     ## Give remedy of part that message of coordinator lacks (row 55 of #1525).
-  SUFFIX_PUT_OFF = "(put off)"  ## Close cell `Act` of act put off, in message of what waits.
+  SUFFIX_PUT_OFF = "(put off)"  ## Close cell `You do` of act put off, in message of what waits.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
   LABELS_STEP = ["Next step:", "Architect:"]  ## Open line on next step of sign-off, bold taken out.
   LABEL_REPLY = "**Reply like:**"  ## Open line that gives example of answer.
-  OPENING_DECISION = "Decide"  ## Open cell `Act` of act whose card stands below.
+  OPENING_DECISION = "Decide"  ## Open cell `You do` of act whose card stands below.
   OPENINGS_ACT = ["Merge", OPENING_DECISION]
-    ## Open cell `Act` of act whose block or card stands below.
-  VERB_MERGE = "merge"  ## Open cell of act that merges pull request, as `Act` reads its verb.
+    ## Open cell `You do` of act whose block or card stands below.
+  VERB_MERGE = "merge"  ## Open cell of act that merges pull request, whose verb `Act` holds.
   ACTOR_MERGE = "architect"  ## Open Next step that Architect takes, who alone merges, lowercase.
   ACTOR_OWN = "this delegate"  ## Open part of Next step that its delegate takes itself.
   MARKS_WORD = {'*', '`', ':', '.', ','}  ## List marks that stand around word of cell or step.
@@ -838,8 +843,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   TAG_NAME_RULE = "<command-name>/rule</command-name>"  ## Spell tag of name of `/rule`.
   TAG_ARGUMENTS_OPEN = "<command-args>"  ## Open words typed after command, in tags.
   TAG_ARGUMENTS_CLOSE = "</command-args>"  ## Close words typed after command, in tags.
-  HELP_AGENT* = "start short background timer, end this turn with block as its last message, " &
-    "then call again when timer wakes next turn"
+  HELP_AGENT* = "start short background timer, end turn that starts no subagent with block as " &
+    "its last message, then call again when timer wakes next turn"
     ## Tell delegate whose call `agent` refuses how block comes to serve that call (#1501).
     ##   Timer starts next turn, since turn that ends with block wakes on nothing else.
   LINE_BLOCKS* = "Hold prediction, critic and reflection (GUIDE.md, Prediction, critic and " &
@@ -3396,10 +3401,10 @@ func givensIn(text, day: string): seq[Given] =
   for (header, rows) in lines.tablesIn:
     let is_whole = header == HEADER_WAITING
     has_table = has_table or header[0] == HEADER_WAITING[0]
-    if not is_whole and header != HEADER_ACTS: continue
+    if not is_whole and header notin [HEADER_ACTS, HEADER_ACTS_PAST]: continue
     let
       at_number = header.find("#")
-      at_act = header.find(if is_whole: "You do" else: "Act")
+      at_act = header.find(if header == HEADER_ACTS_PAST: "Act" else: "You do")
     result.add Given(day: day, is_whole: is_whole)
     for cells in rows:
       if cells.len != header.len: continue
@@ -3429,10 +3434,10 @@ func faultAct(cell: string): string =
   if words.len == 0: return
   let verb = words[0].strip(chars = {',', '.', ':'})
   if VERBS_ANSWER.anyIt(cmpIgnoreCase(it, verb) == 0):
-    "Act that asks for answer opens with `" & OPENING_DECISION & "` and has card, for yes or no " &
+    "Step that asks for answer opens with `" & OPENING_DECISION & "` and has card, for yes or no " &
       "too (GUIDE.md, A decision); got `" & cell.shortened & "`"
   elif cmpIgnoreCase(verb, OPENING_DECISION) == 0 and cell.namesDecision.len == 0:
-    "Act that opens with `" & OPENING_DECISION & "` names its decision, as `#310D1`; got `" &
+    "Step that opens with `" & OPENING_DECISION & "` names its decision, as `#310D1`; got `" &
       cell.shortened & "`"
   else: ""
 
@@ -3494,8 +3499,8 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
       is_waiting = true
       let number = cells[0].actIn
       has_act = has_act or number > 0
-      if number == 0: report "Cell `#` holds number of act, as `C58`; got `" & cells[0] & "`"
-      elif number <= highest: report "Acts stand by number; got `" & cells[0] & "`"
+      if number == 0: report "Cell `#` holds number of step, as `C58`; got `" & cells[0] & "`"
+      elif number <= highest: report "Steps stand by number; got `" & cells[0] & "`"
       highest = max(highest, number)
       if ("](" & OPENING_SESSION) notin cells[1]:
         report "Cell `Delegate` links live thread, as `" & OPENING_SESSION & "…`; got `" &
@@ -3510,7 +3515,7 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
     report "Sign-off where something waits gives line `" & LABEL_REPLY & "`"
   for reply in replies:
     if has_act and not reply.isNamingActs:
-      report "Line `" & LABEL_REPLY & "` names each act by its number, as `C58`; got `" & reply &
+      report "Line `" & LABEL_REPLY & "` names each step by its number, as `C58`; got `" & reply &
         "`"
 
 
@@ -3778,7 +3783,7 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
       0,
       Check.UpdateLive,
       "Coordinator sends each picture right after its live update, or after end of its block or " &
-        "card, under number of its act (COORDINATOR.md, Give what waits); got `" &
+        "card, under number of its step (COORDINATOR.md, Give what waits); got `" &
         call.files.join(", ") & "`.",
       help = HELP_REPLACED,
     )
@@ -3848,8 +3853,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       "waits); got none."
   for reply in replies:
     if not reply.isNamingActs:
-      report "Line `" & LABEL_REPLY & "` names each act by its number, as `C58` (COORDINATOR.md, " &
-        "Give what waits); got `" & reply.shortened & "`."
+      report "Line `" & LABEL_REPLY & "` names each step by its number, as `C58` " &
+        "(COORDINATOR.md, Give what waits); got `" & reply.shortened & "`."
 
   # Read number over each block and card; one line of view may stand between them.
   var
@@ -3868,8 +3873,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       are_cards.add unit.headingIn.stop > 0
     elif unit.isFact and units[0 ..< k].anyIt(it.isRelayed and not it.isFact): discard
     else:
-      report "Each block and card stands under heading that gives number of its act, as `### C58 " &
-        "· [curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
+      report "Each block and card stands under heading that gives number of its step, as `### " &
+        "C58 · [curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
 
   # Hold table of acts to its columns, and to numbers and threads below it.
   #   Table with same columns in other order is read too, so it gives one finding and not each act.
@@ -3877,11 +3882,11 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   for (header, rows) in above.tablesIn:
     if header.sorted != HEADER_ACTS.sorted: continue
     if header != HEADER_ACTS:
-      report "Table of acts has columns `" & HEADER_ACTS.join(" | ") & "`, in this order " &
+      report "Table of steps has columns `" & HEADER_ACTS.join(" | ") & "`, in this order " &
         "(COORDINATOR.md, Give what waits); got `" & header.join(" | ") & "`."
     let
       at_number = header.find("#")
-      at_act = header.find("Act")
+      at_act = header.find("You do")
       at_delegate = header.find("Delegate")
     for cells in rows:
       if cells.len != header.len: continue
@@ -3890,7 +3895,7 @@ func checkGroupsWhole*(message: string): seq[Finding] =
         name = LETTER_ACT & $number
         opening = OPENINGS_ACT.filterIt(cells[at_act].startsWith(it)).join
       if number == 0:
-        report "Cell `#` of table of acts holds number of act, as `C58` (COORDINATOR.md, Give " &
+        report "Cell `#` of table of steps holds number of step, as `C58` (COORDINATOR.md, Give " &
           "what waits); got `" & cells[at_number].shortened & "`."
         continue
       acts.add number
@@ -3898,8 +3903,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       if fault.len > 0: report fault & "."
       if opening.len > 0 and number notin numbers:
         report(
-          "Block or card of each merge and decision stands under number of its act; got none for " &
-            "`" & name & "`.",
+          "Block or card of each merge and decision stands under number of its step; got none " &
+            "for `" & name & "`.",
           remedy = HELP_REPLACED,
         )
       for i, heading in headings:
@@ -3908,17 +3913,17 @@ func checkGroupsWhole*(message: string): seq[Finding] =
         if threads.len == 0 or threads != cells[at_delegate].threadsIn or
             not heading.startsWith("### " & name & " · "):
           report "Heading over block or card gives number, ` · `, then link of its delegate, as " &
-            "cell `Delegate` of its act does; got `" & heading.shortened & "`."
+            "cell `Delegate` of its step does; got `" & heading.shortened & "`."
         if opening.len > 0 and (opening == OPENING_DECISION) != are_cards[i]:
-          report "Card stands under act that opens with `Decide`, and block under act that opens " &
-            "with `Merge`; got `" & cells[at_act].shortened & "` for `" & name & "`."
+          report "Card stands under step that opens with `Decide`, and block under step that " &
+            "opens with `Merge`; got `" & cells[at_act].shortened & "` for `" & name & "`."
   if acts.len == 0:
-    report "Message of what waits numbers its acts in table with columns `" &
+    report "Message of what waits numbers its steps in table with columns `" &
       HEADER_ACTS.join(" | ") & "` (COORDINATOR.md, Give what waits); got none."
   else:
     for number in numbers:
       if number notin acts:
-        report "Table of acts names each act whose block or card stands below; got none for `" &
+        report "Table of steps names each step whose block or card stands below; got none for `" &
           LETTER_ACT & $number & "`."
   for decision in above.decisionsIn: result.add decision.findingsDecision
   for group in above.groupsIn:
@@ -4557,7 +4562,7 @@ func checkPraise*(texts: openArray[string]): seq[Finding] =
           Check.Praise,
           "Message holds no praise of Architect and no thanks (GUIDE.md, Output contract); got `" &
             sentence.shortened & "`.",
-          help = "take praise out, and open with answer, news or act",
+          help = "take praise out, and open with answer, news or step",
         )
 
 
@@ -5802,7 +5807,7 @@ func checkSignoffOwed(turn: Turn, message: string): seq[Finding] =
     "",
     0,
     Check.EndTurn,
-    owed & " sign-off below it, where message gives no act (COORDINATOR.md, Your sign-off)."
+    owed & " sign-off below it, where message gives no step (COORDINATOR.md, Your sign-off)."
   )
 
 

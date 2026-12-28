@@ -8,6 +8,10 @@
 #   Separate workflow because run cannot watch its own outcome, and `workflow_run` fires only
 #   from copy of this file on default branch -- which is why `workflow_dispatch` takes run to
 #   read: that is how it is driven against real red run rather than against manufactured one.
+#   Run is red unless it concluded success or was skipped. Job that passes its limit of time is
+#     cancelled, and its run can read `cancelled` too, though its gate failed (run 51070587340).
+#     Cost: run that somebody cancels opens issue too, and so does run that waited in its
+#     `concurrency` group until later one took its place. None stood on `main` by 2026-12-28.
 #   `branches: [main]` matches head branch of run, and fork's pull request from its own `main`
 #   carries that name too; so run that `pull_request` triggered is skipped by event, never by
 #   branch.
@@ -53,10 +57,11 @@ permissions:
 jobs:
   red:
     # Dispatch names run deliberately, so it reports whatever that run concluded; `workflow_run`
-    #   fires on every completion, and only failure of run on `main` itself is worth reporting.
+    #   fires on every completion, and only red run on `main` itself is worth reporting.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'failure' &&
+      (github.event.workflow_run.conclusion != 'success' &&
+       github.event.workflow_run.conclusion != 'skipped' &&
        github.event.workflow_run.event != 'pull_request')
     # On job rather than workflow, so only red runs queue here: green completion arriving
     #   later can never replace pending red one.
@@ -64,6 +69,7 @@ jobs:
       group: watch-${{ github.event.workflow_run.name || inputs.run_id }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Read run, then open or add to issue standing for red main
         env:
@@ -78,7 +84,7 @@ jobs:
           report() {
             run="$(gh api "repos/$REPO/actions/runs/$RUN_ID")"
             conclusion="$(jq -r .conclusion <<<"$run")"
-            if [ "$conclusion" != "failure" ]; then
+            if [ "$conclusion" = success ] || [ "$conclusion" = skipped ]; then
               echo "Run $RUN_ID concluded \`$conclusion\`; nothing to report."
               exit 0
             fi
@@ -92,7 +98,8 @@ jobs:
             workflow="$(jq -r .name <<<"$run")"
             marker="<!-- watch:red:$workflow -->"
             failed="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --paginate \
-              --jq '.jobs[] | select(.conclusion == "failure") | "- `" + .name + "`"')"
+              --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+                | "- `" + .name + "`: " + .conclusion')"
 
             # Paragraphs appended rather than written as heredoc: issue body renders each newline
             #   as line break, so paragraph wrapped to width here would break mid-sentence there.
@@ -103,7 +110,7 @@ jobs:
             next="Close this once \`$workflow\` is green again, naming what fixed it. A later"
             next="$next red run of that workflow comments here rather than opening second issue."
             body="$(printf '%s\n\n**Role:** curator\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
-              "$marker" "$said" "$at" "Jobs that concluded failure:" "$failed" "$next")"
+              "$marker" "$said" "$at" "Jobs that failed or were stopped:" "$failed" "$next")"
 
             # Read open issues rather than search: search indexing lags, and watcher that opens
             #   duplicate because index was cold is exactly noise this avoids.

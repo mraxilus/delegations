@@ -1094,10 +1094,17 @@ proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
     if log.prior.isSome: result.tallies.add log.prior.get.tallies
 
 
-proc linesTree*(root, names: string): seq[string] =
+func linesForms(judgements: openArray[JudgementScored]): seq[string] =
+  ## Format table of gap of each form (`linesGaps`); no judgement gives no line.
+  if judgements.len > 0: result = judgements.linesGaps
+
+
+proc linesTree*(root, names: string; has_tables = false): seq[string] =
   ## Format lines of verb `figures` over each log of tree at root, prior of each included.
   ##   Marks of delegate and of resolver stand apart.
   ##   Then come groups of fields that names give, as `kind,effort`, with marks apart too.
+  ##   `has_tables` adds gap of each form and spread of each kind, as `start` prints both.
+  ##     Same read of logs serves them (#2030).
   ##   One line stands where no log holds row or tally.
   ##   `ValueError` for row or name that reads no way, and `IOError` where root holds no repository.
   let
@@ -1107,29 +1114,28 @@ proc linesTree*(root, names: string): seq[string] =
   # Marks of delegate and of resolver stay apart, so that figures compare them (#964).
   result = claims.groups({Field.Marker}, tallies).linesFigures
   if fields.card > 0: result.add claims.groups(fields + {Field.Marker}, tallies).linesFigures
+  if has_tables: result.add claims.judgementsScored.linesForms & claims.linesSpread
 
 
-proc ratesTree*(root: string): seq[string] =
-  ## Compute base rate of each kind over logs of tree at root, prior of each included.
-  ##   Rate is as `start` prints it (`linesBase`).
-  ##   Result is one line that names fault where tree or its log reads no way.
-  ##   Table reads last `JUDGEMENTS_WINDOW` judgements of each kind (`talliesRecent`, #1533).
-  ##     Kind of rows of forms reads judgements of claims instead, as prior keeps no form (#1962).
+proc tablesTree*(root: string): tuple[rates, forms, spread: seq[string]] =
+  ## Compute each table that `start` prints over logs of tree at root, by one read of them (#2030).
+  ##   `rates` holds base rate of each kind, prior of each log included (`linesBase`).
+  ##     It reads last `JUDGEMENTS_WINDOW` judgements of each kind (`talliesRecent`, #1533).
+  ##       Kind of rows of forms reads judgements of claims instead, as prior keeps no form (#1962).
+  ##   `forms` holds gap of each form over its last rows (`linesGaps`), and none with no judgement.
+  ##     Prior keeps no form, so its tallies count none.
+  ##   `spread` holds spread of each kind (`linesSpread`).
+  ##   Tree or log that reads no way gives one line in `rates` that names fault, and no other table.
   try:
-    let (claims, tallies_prior) = root.readLogs
-    claims.talliesRecent(tallies_prior).linesBase(claims.judgementsScored)
-  except CatchableError as error: @[LINE_NO_RATE & error.msg]
-
-
-proc formsTree*(root: string): seq[string] =
-  ## Compute table of gap of each form over rows of logs of tree at root (`linesGaps`).
-  ##   Result is none where tree or its log reads no way, as `ratesTree` names that fault.
-  ##     It is none too where logs hold no judgement.
-  ##   Prior keeps no form, so its tallies count none; each form reads its last rows alone.
-  try:
-    let judgements = root.claimsTree.judgementsScored
-    if judgements.len == 0: @[] else: judgements.linesGaps
-  except CatchableError: @[]
+    let
+      (claims, tallies_prior) = root.readLogs
+      judgements = claims.judgementsScored
+    (
+      claims.talliesRecent(tallies_prior).linesBase(judgements),
+      judgements.linesForms,
+      claims.linesSpread,
+    )
+  except CatchableError as error: (@[LINE_NO_RATE & error.msg], @[], @[])
 
 
 proc noticeStop*(
@@ -1139,14 +1145,10 @@ proc noticeStop*(
   ##   Next prompt gives it once (`takeNotice`), as `D6 a` of #1515 rules.
   ##   Rows of ruling alone write none, as notice follows reflection.
   ##   Log that could not be written gives none too, as `logStop` then counts none.
-  ##   Table reads all delegates (`formsTree`), and never gap of one delegate.
-  if logged.get(0) > 0 and subagents.isReflected(is_reply = is_reply):
-    writeNotice(session, root.formsTree)
-
-
-proc spreadTree*(root: string): seq[string] =
-  ## Compute spread of each kind over rows of logs of tree at root.
-  ##   Spread is as `start` and verb `figures` print it (`linesSpread`).
-  ##   Result is none where tree or its log reads no way, as `ratesTree` names that fault.
-  try: root.readLogs.claims.linesSpread
-  except CatchableError: @[]
+  ##   Tree or log that reads no way gives none, and next start names that fault (`tablesTree`).
+  ##   Table reads all delegates, and never gap of one delegate.
+  if logged.get(0) == 0 or not subagents.isReflected(is_reply = is_reply): return
+  let judgements =
+    try: root.readLogs.claims.judgementsScored
+    except CatchableError: @[]
+  writeNotice(session, judgements.linesForms)
