@@ -18,8 +18,10 @@
 ##   Light has colour of limb that recorder told, or white before that.
 ##     So dancer straps band where its colour says.
 ##     It blinks while nobody listens, and flickers red where part of board does not start.
-##   Band on its own cell sleeps once nobody has listened for five minutes, and two taps wake it.
-##     Cost: dancer who comes back later has to tap it.
+##   Band on its own cell sleeps once nobody has listened for long, and two taps alone wake it.
+##     It waits two hours where somebody listened before, or as long as recorder told it.
+##       So dancer can leave phone and come back, and band links again by itself.
+##     Cost: dancer who comes back later than that has to tap it.
 ##   Axes are those of chip, and nothing here says how band sits on its limb.
 ##     Recorder learns that from film.
 
@@ -144,7 +146,7 @@ const
   NOTHING = 0x8000_0000'u32  ## Tell by this bit that wait ended with no mark.
   MS_LATE = 20'u32  ## Wait so long for reading, four times as long as one takes.
   MS_ASK = 1'u32  ## Ask chip that cannot tell so often: it has new reading each four.
-  MS_AWAKE = 300_000'u32  ## Stay awake so long while nobody listens: five minutes.
+  MS_MINUTE = 60_000'u32  ## Count milliseconds in minute.
   MICROS_SOUND = 10_000'u32
     ## Take loudness as so many microseconds older than its interrupt.
     ##   Driver gives buffer before last one: it hands over one that microphone fills just then.
@@ -163,6 +165,7 @@ var
   SERVICE_BAND = initService(NAME_SERVICE)
   PACKETS_BAND = initCharacteristic(NAME_PACKETS, NOTIFY, BYTES_MOST)
   LIMB_BAND = initCharacteristic(NAME_LIMB, READ_WRITE, 1)
+  REST_BAND = initCharacteristic(NAME_REST, READ_WRITE, 2)
 
 
 
@@ -263,12 +266,13 @@ proc setup() {.exportc.} =
     while true:
       LIGHT_RED.shine(if (millis() div 100) mod 2 == 0: 0 else: 255)
       when BOARD_BAND == Board.Xiao:  # Cell would run flat, since band has no switch.
-        if millis() > MS_AWAKE and not isPlugged():
+        if millis() > MINUTES_NEW * MS_MINUTE and not isPlugged():
           stopHearing()
           sleep()
   nameBand()
   SERVICE_BAND.add PACKETS_BAND
   SERVICE_BAND.add LIMB_BAND
+  SERVICE_BAND.add REST_BAND
   offer(SERVICE_BAND)
   hold(SERVICE_BAND)
   hurry(12, 24)  # Ask for 15 to 30 ms between two talks, in steps of 1.25 ms.
@@ -287,18 +291,24 @@ proc loop() {.exportc.} =
     waiting {.global.}: Bytes  # Hold packet that radio did not take yet.
     is_heard_before {.global.} = false
     ms_heard {.global.} = 0'u32  # Hold when somebody last listened, or board woke.
+    is_proven {.global.} = false  # Say that somebody has listened since board woke.
+    minutes_told {.global.} = 0'u16  # Hold what recorder said of sleep.
   poll()
   if LIMB_BAND.isWritten:
     let told = LIMB_BAND.value[]
     limb = if told <= uint8(ord(Limb.high)): Limb(told) else: Limb.None
+  if REST_BAND.isWritten:
+    let bytes = cast[ptr array[2, uint8]](REST_BAND.value)
+    minutes_told = uint16(bytes[0]) or (uint16(bytes[1]) shl 8)
   let light = (limb, isLinked() or (millis() div 500) mod 2 == 0)
   if light != shown:
     shown = light
     shine(light[0], is_on = light[1])
   let is_heard = PACKETS_BAND.isHeard
   when BOARD_BAND == Board.Xiao:
+    is_proven = is_proven or is_heard
     if is_heard or isPlugged(): ms_heard = millis()
-    elif millis() - ms_heard > MS_AWAKE:
+    elif millis() - ms_heard > uint32(minutesAwake(is_proven, minutes_told)) * MS_MINUTE:
       stopHearing()
       FLAGS_CHIP.set SLEEPY
   if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.

@@ -8,6 +8,8 @@
 ##   | NAME_SERVICE      | name by which recorder finds bands, and no other device         |
 ##   | NAME_PACKETS      | name of what tells each packet                                  |
 ##   | NAME_LIMB         | name of what limb is written to, and read from                  |
+##   | NAME_REST         | name of what minutes are written to that band stays awake       |
+##   | minutesAwake      | minutes after which band that nobody listens to may sleep       |
 ##   |-------------------|-----------------------------------------------------------------|
 ##
 ##   Board and page both compile this module, so band lights up as its card on page says.
@@ -45,3 +47,18 @@ const
   NAME_SERVICE* = "7a1c0001-5d2e-4b0f-9a57-0d64616e6365"  ## Name service of band, at random.
   NAME_PACKETS* = "7a1c0002-5d2e-4b0f-9a57-0d64616e6365"  ## Name what tells packets.
   NAME_LIMB* = "7a1c0003-5d2e-4b0f-9a57-0d64616e6365"  ## Name what limb is written to.
+  NAME_REST* = "7a1c0004-5d2e-4b0f-9a57-0d64616e6365"
+    ## Name what minutes are written to, as 16 bits, lowest byte first.
+  MINUTES_NEW* = 5  ## Let band sleep so soon where nobody listened since it woke.
+  MINUTES_AWAKE* = 120
+    ## Let band sleep so long after somebody listened last, where recorder told no other time.
+    ##   Dancer who comes back from break finds band awake, since only two taps wake it.
+    ##   Architect set these two hours, and that person can change them (issue 2061).
+
+
+func minutesAwake*(is_proven: bool; told: uint16): int =
+  ## Say after how many minutes band may sleep; it is proven once somebody listened to it.
+  ##   Nought is told where recorder said nothing.
+  if not is_proven: MINUTES_NEW
+  elif told == 0: MINUTES_AWAKE
+  else: int(told)

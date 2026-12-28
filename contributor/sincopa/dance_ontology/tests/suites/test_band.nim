@@ -6,6 +6,8 @@
 
 import std/[os, osproc, strutils, unittest]
 
+import ../../capture/bands
+
 
 const PATH_CACHE = "nimcache" / "band"  ## Keep what compiler makes away from other builds.
 
@@ -50,3 +52,13 @@ suite "Internal: Band":
       checkpoint step
       require at > last
       last = at
+
+
+  test "band waits for its phone as long as somebody told it, and new one does not":
+    for told in [0'u16, 1, 15, 480, uint16.high]:
+      check minutesAwake(is_proven = false, told) == MINUTES_NEW
+    check minutesAwake(is_proven = true, 0) == 120
+    for told in [1'u16, 15, 480, uint16.high]:
+      check minutesAwake(is_proven = true, told) == int(told)
+      # Milliseconds of wait stay inside what board counts with.
+      check float(told) * 60_000.0 < float(uint32.high)
