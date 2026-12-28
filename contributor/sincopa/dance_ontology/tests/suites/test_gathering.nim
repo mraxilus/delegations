@@ -100,11 +100,51 @@ suite "Internal: Gathering":
     check j > heards.len - 10
 
 
+  test "level can come with tick just before that of reading, and packet holds all that fit":
+    # Two interrupts note ticks, so one that was noted first can be told last.
+    var gathering: Gathering
+    check gathering.add(Reading(), 100_000).len == 0
+    for i in 0'u32..<uint32(LEVELS_MOST + 3): gathering.add(byte(i), 99_990 + 10_000 * i)
+    let packet = gathering.add(Reading(), 200_000).bytes.unpack.get
+    check packet.tick == 100_000 and packet.tick_levels == 99_990
+    check packet.count_levels == LEVELS_MOST
+    for i in 0..<LEVELS_MOST: check packet.levels[i] == byte(i)
+
+
   test "reading that comes late opens packet anew":
     var gathering: Gathering
     for i in 0'u32..4: check gathering.add(Reading(), i * 5_000).len == 0
     let packet = gathering.add(Reading(), 30_000).bytes.unpack.get
     check packet.count == 5 and packet.tick == 0 and packet.span == 20_000
+
+
+  test "store sends its last packets again, as many as nothing overwrote, and then goes on":
+    # Radio that broke off lost what it had taken, so reader asks for that again.
+    var rng = initRand(SEED + 3)
+    for _ in 0..<300:
+      var
+        store: Store[12]
+        next = 1'u32  # Number packets from one, so none has no bytes.
+        first = 1'u32  # Hold oldest number that no newer packet overwrote.
+        waits = 1'u32  # Hold number of packet that goes out next.
+      for _ in 0..<60:
+        case rng.rand(0..4)
+        of 0, 1:
+          store.keep Packet(sequence: next).pack
+          inc next
+          if next - first > 12: first = next - 12
+          waits = max(waits, first)
+        of 2, 3:
+          let packed = store.take
+          if waits == next: check packed.len == 0
+          else:
+            check packed.bytes.unpack.get.sequence == waits
+            inc waits
+        else:
+          let count = rng.rand(0..6)
+          store.rewind count
+          waits = max(first, waits - min(uint32(count), waits))
+        check store.len == int(next - waits)
 
 
   test "store gives packets in order, and leaves out oldest ones alone where it is full":
