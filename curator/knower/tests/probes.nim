@@ -18,6 +18,8 @@ const  #  Fix rows of log that probes read.
     ## Hold row of judgement; call, tenths of confidence, state and form stand open.
   FORMS = ["FORM_SOME", "FORM_NONE", "FORM_OTHER"]  ## List forms that rows take in turn.
   COUNT_ROWS = 3 * JUDGEMENTS_FIT_MIN  ## Count rows of log, so map of each form is fitted.
+  COPIES_SPLIT = JUDGEMENTS_WINDOW div JUDGEMENTS_FIT_MIN
+    ## Count copies of log, so each form fills row of its own (#1962).
 
 
 func log(): string =
@@ -28,9 +30,18 @@ func log(): string =
     ]
 
 
+func copies(claims: seq[Claim]): seq[Claim] =
+  ## Copy rows, each copy in calls of its own.
+  for copy in 1..COPIES_SPLIT:
+    for claim in claims:
+      result.add claim
+      result[^1].call.add "_" & $copy
+
+
 let
   LOG = log()  ## Hold log as file does; written once, before any probe.
   CLAIMS = LOG.claimsLog  ## Hold rows read, so probe over claims counts no read of them.
+  CLAIMS_SPLIT = CLAIMS.copies  ## Hold rows of kind that takes row for each form.
 var FOUND = 0  ## Hold sum of what probes found, so compiler drops none; they write it.
 
 
@@ -48,11 +59,12 @@ proc readLog() {.apart.} = FOUND += LOG.claimsLog.len
 
 proc rateKinds() {.apart.} =
   ## Compute base rate of each kind, as start of each delegate does.
-  FOUND += CLAIMS.talliesRecent([]).linesBase.len
+  FOUND += CLAIMS.talliesRecent([]).linesBase(CLAIMS.judgementsScored).len
 
 
-proc tabulateForms() {.apart.} = FOUND += CLAIMS.judgementsScored.linesForms.len
-  ## Write tables of each kind and form, as start of each delegate does.
+proc rateForms() {.apart.} =
+  ## Compute base rate of each form of kind that takes row for each, as start does.
+  FOUND += CLAIMS_SPLIT.talliesRecent([]).linesBase(CLAIMS_SPLIT.judgementsScored).len
 
 
 proc measureGaps() {.apart.} = FOUND += CLAIMS.judgementsScored.linesGaps.len
@@ -68,8 +80,10 @@ proc fitForms() {.apart.} =
 proc main() =
   ## Run each probe once, and leave by failure where one finds nothing, since it does no work then.
   if CLAIMS.len != COUNT_ROWS: quit "Log must hold each row; got `" & $CLAIMS.len & "`."
+  if "reviewer some" notin CLAIMS_SPLIT.talliesRecent([])
+      .linesBase(CLAIMS_SPLIT.judgementsScored).join: quit "Kind must take row for each form."
   for probe in [
-    judgePrediction, readForecasts, readLog, rateKinds, tabulateForms, measureGaps, fitForms
+    judgePrediction, readForecasts, readLog, rateKinds, rateForms, measureGaps, fitForms
   ]:
     let before = FOUND
     probe()

@@ -36,14 +36,12 @@ const  #  Bound error of scores, and quote texts of claims and legends.
     ## Quote text of number of time, as sample of `GUIDE.md` gives it.
   COUNT_STEPS = 200  ## Count steps of curve, one for each inner bucket of Metaculus.
   LEGEND_BASE = "Share of claims held at each level stated, of how many, over last 150 " &
-    "judgements of each kind (#1533). ↑: state higher there, as its 90% band lies above it. " &
-    "↓: state lower."
-    ## Quote first line of table of base rates, as start prints it (#1119).
-  LEGEND_FORMS = "Share held at mean figure stated, of how many, over last 150 judgements of " &
-    "each kind and form (#1515): `some` for at least one X, `none` for no X or each X. Start " &
-    "claim that you doubt from its cell, or from row `all` where cell holds fewer than 30, then " &
-    "adjust it (#1191). Write your own figure; hook logs figure of map of its form beside it."
-    ## Quote first line of table of forms, as start prints it (#1191, #1515).
+    "judgements of each kind (#1533). Kind of 150 judgements of each form or more takes row for " &
+    "each form, over last 300 of form (#1962): `some` for at least one X, `none` for no X or " &
+    "each X. Start each claim from its cell, claim that you doubt too, then adjust it. Where " &
+    "cell holds fewer than 20, start from your own figure. ↑: state higher there, as its 90% " &
+    "band lies above it. ↓: state lower."
+    ## Quote first line of table of base rates, as start prints it (#1119, #1962).
   LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, and of findings they gave, " &
     "from rows of logs of claims: 5th, 50th and 95th percentiles. Start each range from it, " &
     "then adjust it for your case. -: fewer than 3 calls give it."
@@ -85,6 +83,25 @@ func numbered(claims: seq[Claim]): seq[Claim] =
       counts[each.keyCall] = counts.getOrDefault(each.keyCall) + 1
       each.position = counts[each.keyCall]
     result.add each
+
+
+func judgementsForm(
+  kind: string; form: FormClaim; hits, misses: int; confidence = 0.75; day = 10
+): seq[JudgementScored] =
+  ## Build judgements of kind and form at confidence, hits first, each in call of its own, one day.
+  for n in 1 .. hits + misses:
+    result.add JudgementScored(date: "2026-12-" & align($day, 2, '0'),
+      order: $form & align($n, 4, '0'), position: 1, kind: kind, form: form,
+      confidence: confidence, is_hit: n <= hits)
+
+
+func toClaim(judgement: JudgementScored): Claim =
+  ## Convert judgement to row that delegate marked, in call that its order names.
+  let state = (if judgement.is_hit: State.Hit else: State.Miss)
+  result = initClaim(judgement.confidence, state, judgement.kind)
+  (result.delegate, result.call) = ("d".idNamed, judgement.order)
+  (result.date, result.position) = (judgement.date, judgement.position)
+  result.form = judgement.form
 
 
 func linesBase(claims: openArray[Claim]): seq[string] =
@@ -759,6 +776,89 @@ suite "lines of figures":
 
 
 
+suite "row of each form of kind (#1962)":
+  test "kind of 150 judgements of each form takes row for each form, and one for its numbers":
+    # Case as found: on 2026-12-28 one row of `reviewer` started each claim at 71% to 80% from 84%.
+    #   Such claims of `none` held 118 of 177 since 2026-12-08, and those of `some` 195 of 210.
+    # Domain: three forms at one level, second level of one form, number, and kind of too few.
+    #   Claim at 40% that missed counts in level 51% to 60% as hit, and in `held` as miss.
+    var
+      judgements = judgementsForm("reviewer", FormClaim.Some, 140, 10) &
+        judgementsForm("reviewer", FormClaim.None, 60, 60) &
+        judgementsForm("reviewer", FormClaim.None, 0, 30, confidence = 0.55, day = 11) &
+        judgementsForm("reviewer", FormClaim.Other, 120, 30) &
+        judgementsForm("reviewer", FormClaim.Other, 0, 1, confidence = 0.4, day = 11) &
+        judgementsForm("builder", FormClaim.Some, 149, 1) &
+        judgementsForm("builder", FormClaim.None, 150, 0) &
+        judgementsForm("builder", FormClaim.Other, 100, 49)  # one short of 150
+      number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)
+      waiting = initClaim(0.75, State.Waiting)
+    number.kind = "reviewer"
+    let tallies = (judgements.mapIt(it.toClaim) & number & waiting).mapIt(it.toTally)
+    check tallies.linesBase(judgements) == @[
+      LEGEND_BASE,
+      "| kind             | 51-60%     | 61-70% | 71-80%       | 81-90% | 91-98% | held       | " &
+        "claim score | numbers | number score |",
+      "| ---------------- | ---------- | ------ | ------------ | ------ | ------ | ---------- | " &
+        "----------- | ------- | ------------ |",
+      # 399 of 449 is 89%, and its band lies above 75% stated.
+      "| builder          | -          | -      | 89% of 449 ↑ | -      | -      | 399 of 449 | " &
+        "40.8        | -       | -            |",
+      "| reviewer some    | -          | -      | 93% of 150 ↑ | -      | -      | 140 of 150 | " &
+        "47.9        | -       | -            |",
+      "| reviewer none    | 0% of 30 ↓ | -      | 50% of 120 ↓ | -      | -      | 60 of 150  | " &
+        "-19.6       | -       | -            |",
+      "| reviewer other   | 100% of 1  | -      | 80% of 150   | -      | -      | 120 of 151 | " &
+        "26.8        | -       | -            |",
+      "| reviewer numbers | -          | -      | -            | -      | -      | -          | " &
+        "-           | 1       | 77.7         |",
+    ]
+    # Each score by hand: hit and miss at 75% give 100 × (1 + log₂ p), and miss at 55% likewise.
+    #   Miss at 40% gives what hit at 60% gives.
+    let (hit, miss, miss_low, miss_turned) = (100 * (1 + log2(0.75)), 100 * (1 + log2(0.25)),
+      100 * (1 + log2(0.45)), 100 * (1 + log2(0.6)))
+    for (score, expected) in {
+      40.8: (399 * hit + 50 * miss) / 449,
+      47.9: (140 * hit + 10 * miss) / 150,
+      -19.6: (60 * hit + 60 * miss + 30 * miss_low) / 150,
+      26.8: (120 * hit + 30 * miss + miss_turned) / 151,
+    }: check abs(score - expected) < 0.05
+
+
+  test "kind one judgement short of 150 in any one form keeps its one row":
+    # Domain: each form short in turn, of kind of name and of kind of none.
+    for (kind, name) in {"reviewer": "reviewer", "": "(no kind)"}:
+      for short in FormClaim.Some..FormClaim.Other:
+        var judgements: seq[JudgementScored]
+        for form in FormClaim.Some..FormClaim.Other:
+          judgements.add judgementsForm(kind, form, 100, (if form == short: 49 else: 50))
+        let tallies = judgements.mapIt(it.toClaim.toTally)
+        check tallies.linesBase(judgements) == tallies.linesBase
+        check tallies.linesBase(judgements).len == 4  # legend, heads, rule and one row
+        # One more judgement of short form splits it, and kind of no number takes no row of numbers.
+        judgements.add judgementsForm(kind, short, 0, 1, day = 11)
+        let names = judgements.mapIt(it.toClaim.toTally).linesBase(judgements)[3 .. ^1]
+          .mapIt(it.split('|')[1].strip)
+        check names == @["some", "none", "other"].mapIt(name & " " & it)
+
+
+  test "row of form reads last 300 judgements of its kind and form alone":
+    # Domain: more than 300 of one form, fewer of others, and later claims of other kind.
+    #   Each judgement outside window misses at 95%, so it would fill level that no other fills.
+    let
+      kept = judgementsForm("reviewer", FormClaim.None, 200, 100) &
+        judgementsForm("reviewer", FormClaim.Some, 150, 0) &
+        judgementsForm("reviewer", FormClaim.Other, 150, 0)
+      older = judgementsForm("reviewer", FormClaim.None, 0, 40, confidence = 0.95, day = 9)
+      others = judgementsForm("critic", FormClaim.None, 0, 40, confidence = 0.95, day = 12)
+      tallies = kept.mapIt(it.toClaim.toTally)
+    for judgements in [older & kept & others, others & kept.reversed & older]:
+      check tallies.linesBase(judgements) == tallies.linesBase(kept)
+    check tallies.linesBase(older & kept)[4].split('|')[1 .. 5].mapIt(it.strip) ==
+      @["reviewer none", "-", "-", "67% of 300 ↓", "-"]
+
+
+
 suite "spread of each kind":
   test "spread gives 5th, 50th and 95th percentiles straight between ranks, from 3 values (#1179)":
     # Ranks from 0 are 0.05, 0.5 and 0.95 of count less one.
@@ -1025,6 +1125,36 @@ suite "figures of tree":
     expect ValueError: discard linesTree(root, "")
     check ratesTree(root)[0].startsWith("Logs of claims give no base rate; Quoted text")
     check spreadTree(root).len == 0  # row that reads no way, which `ratesTree` names
+    check formsTree(root).len == 0
+    removeDir(root)
+
+
+  test "start reads rows of forms and their gaps from logs of tree (#1962)":
+    # Logs hold rows in no order of day, and form from column of table of block.
+    let
+      root = createTempDir("figures_", "_tree")
+      log = root / DIRECTORY_CURATOR / FILE_LOG
+      judgements = judgementsForm("reviewer", FormClaim.Some, 140, 10) &
+        judgementsForm("reviewer", FormClaim.None, 100, 50) &
+        judgementsForm("reviewer", FormClaim.Other, 120, 30, day = 12)
+    var numbers = [initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 6e6),
+      initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)]
+    for k, date in ["2026-12-09", "2026-12-12"]:
+      numbers[k].kind = "reviewer"
+      (numbers[k].delegate, numbers[k].call, numbers[k].date) = ("d".idNamed, "z" & $k, date)
+    check formsTree(root).len == 0  # no repository
+    check execCmdEx("git init -q", workingDir = root).exitCode == 0
+    check formsTree(root).len == 0  # no judgement
+    createDir(log.parentDir)
+    let rows = @numbers & judgements.reversed.mapIt(it.toClaim)
+    writeFile(log, HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join)
+    check formsTree(root) == judgements.linesGaps
+    let cells = ratesTree(root)[3 .. ^1].mapIt(it.split('|').mapIt(it.strip))
+    check cells.mapIt(it[1]) ==
+      @["some", "none", "other", "numbers"].mapIt("reviewer " & it)
+    check cells.mapIt(it[4]) == @["93% of 150 ↑", "67% of 150 ↓", "80% of 150", "-"]
+    # Last 150 judgements of kind are those of `other`, so number of day before them counts nowhere.
+    check cells[3][9 .. 10] == @["1", "77.7"]
     removeDir(root)
 
 
@@ -1044,7 +1174,7 @@ suite "figures of tree":
     ])
 
 
-  test "table of forms gives share held of each kind and form, then gap of each form (#1515)":
+  test "table of gaps gives gap of each form, of figures stated and mapped (#1515)":
     # Domain: two kinds, two forms of judgements, form of none, and judgements with and without map.
     #   Gap of `some`: 9 of 10 held at 70%, so posterior mean 10 / 12, less log odds of 70%.
     #   Gap of map: 4 of 4 held at 90%, so posterior mean 5 / 6, less log odds of 90%.
@@ -1057,17 +1187,9 @@ suite "figures of tree":
         confidence_mapped: (if n <= 4: some(0.9) else: none(float)))
     check (ln((10 / 12) / (2 / 12)) - ln(0.7 / 0.3)).isNear(0.7621400520468966)  # cell: +0.76
     check (ln((5 / 6) / (1 / 6)) - ln(0.9 / 0.1)).isNear(-0.5877866649021193)  # cell: -0.59
-    let lines = judgements.linesForms
-    check lines[0] == LEGEND_FORMS
-    check lines[1 .. 5] == @[
-      "| kind     | some             | none             | other |",
-      "| -------- | ---------------- | ---------------- | ----- |",
-      "| builder  | 90% at 70% of 10 | -                | -     |",
-      "| reviewer | -                | 60% at 80% of 10 | -     |",
-      "| all      | 90% at 70% of 10 | 60% at 80% of 10 | -     |",
-    ]
-    check lines[6].startsWith("Gap of each form, over last 150 judgements of each form ")
-    check lines[7 .. ^1] == @[
+    let lines = judgements.linesGaps
+    check lines[0].startsWith("Gap of each form, over last 150 judgements of each form ")
+    check lines[1 .. ^1] == @[
       "| form  | judgements | held | stated | gap                  | mapped   | " &
         "gap of map           |",
       "| ----- | ---------- | ---- | ------ | -------------------- | -------- | " &
@@ -1079,11 +1201,9 @@ suite "figures of tree":
       "| other | 0          | -    | -      | -                    | -        | " &
         "-                    |",
     ]
-    check judgements.linesGaps == lines[6 .. ^1]  # table that notice gives after reflection
-    check newSeq[JudgementScored]().linesForms.len == 0
 
 
-  test "judgement at 0% or 100% enters no table of forms, as it takes no baseline score":
+  test "judgement at 0% or 100% enters no row and no gap of form, as it takes no baseline score":
     # Case as found by review of 2026-12-24: three hits of `some` at 100% gave gap `-inf`.
     # Domain: each figure at and past each bound, and none at all, beside one figure inside them.
     for confidence in [0.0, 1.0, -0.1, 1.1, NaN]:
@@ -1127,7 +1247,7 @@ suite "figures of tree":
     noticeStop(root, session, refused, logged = some(2))  # reflection of earlier turn
     check takeNotice(session) == ""
     noticeStop(root, session, refused, logged = some(2), is_reply = true)  # reply reads refusal
-    check takeNotice(session) == root.gapsTree.join("\n")
+    check takeNotice(session) == root.formsTree.join("\n")
     noticeStop(root, session, current, logged = some(2))
     check takeNotice(session).startsWith("Gap of each form, over last 150 judgements")
     check takeNotice(session) == ""  # given once
