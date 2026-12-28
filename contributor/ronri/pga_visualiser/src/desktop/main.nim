@@ -3682,7 +3682,7 @@ proc driveActs(
   else: discard
 
 
-func textOf(node, key: string): string =
+func quoted(node, key: string): string =
   ## Read text that node holds under key, as library quotes it; empty where it holds none.
   let at = node.find(key & ": \"")
   if at < 0: return
@@ -3702,7 +3702,7 @@ func toNodes(tree: string): seq[NodeRead] =
     let rest = piece[at+opening.len..^1]
     result.add (
       id: piece[0..<at].parseBiggestUInt, role: rest[0..<rest.find({',', ' '})],
-      name: rest.textOf("label"), value: rest.textOf(" value"), told: rest.textOf("description"),
+      name: rest.quoted("label"), value: rest.quoted(" value"), told: rest.quoted("description"),
       rest: rest,
     )
 
@@ -3764,12 +3764,14 @@ func isSaid(node: NodeRead, cells: seq[string]): bool =
   if node.role != role.roleTold or (node.name, node.value, node.told) != (name, value, told):
     return
   for state in states.split(','):
-    let is_on = state.endsWith("=true")
-    let said = case state.split('=')[0]
-      of "": continue
-      of "checked", "pressed": (if is_on: "toggled: True" else: "toggled: False")
-      of "disabled": "is_disabled: true"
-      else: &"is_{state.split('=')[0]}: {is_on}"
+    if state.len == 0: continue
+    let
+      (kind, is_on) = (state.split('=')[0], state.endsWith("=true"))
+      said =
+        case kind
+        of "checked", "pressed": "toggled: " & (if is_on: "True" else: "False")
+        of "disabled": "is_disabled: true"
+        else: &"is_{kind}: {is_on}"
     if said notin node.rest: return
   true
 

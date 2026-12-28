@@ -1851,7 +1851,7 @@ static double number_held = 0.0;
 static char number_entered[64], number_text[64];
 static char number_shown[64] = "";  // Text of field laid out last, for what is said of it.
 
-// Read text of field as number, where all of it is one and that one is finite, as page's field does.
+// Read text of field as number, where all of it is one and finite, as page's field does.
 static bool readNumber(const char* text, double* number) {
   char* end = nullptr;
   *number = std::strtod(text, &end);

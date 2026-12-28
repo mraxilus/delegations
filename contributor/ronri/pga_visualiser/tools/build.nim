@@ -233,7 +233,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   ]
     ## List licences of parts that others wrote and that window for Windows holds, by part.
     ##   Nim's stands beside its compiler, and each font face holds its own.
-    ##   AccessKit's covers Rust that its archive holds too, which offers same licence.
+    ##   AccessKit's covers Rust that program takes from its archive, which offers same licence.
     ##     One part is under zlib's instead, which asks nothing of binary.
   PACKAGES_SYSTEM_WINDOWS = [
     ("g++-mingw-w64-x86-64-posix", "x86_64-w64-mingw32-g++", "compile the window for Windows"),

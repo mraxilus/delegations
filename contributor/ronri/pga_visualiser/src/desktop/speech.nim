@@ -103,13 +103,13 @@ when IS_SPEAKING:
     NODES_LAID: array[NODES_MOST, Laid]
     COUNT_LAID = 0
     IS_IN_LINES* = false  ## Tell whether lines under way are part of text that is said already.
-    ID_BEFORE = ID_WINDOW  ## Name control said last, by which nodes that no control names are named.
+    ID_BEFORE = ID_WINDOW  ## Name control said last, by which `idBeside` names other nodes.
     COUNT_SINCE = 0  ## Count those said since.
     HASH_LAID, HASH_TOLD: Hash  ## Hold what this frame says, and what reader was told last.
     ADAPTER: ptr Adapter  ## Hold what answers system; nil where window asks for none.
     IS_LISTENED: Atomic[bool]  ## Tell whether reader listens; thread of library writes it.
     IS_FRESH: Atomic[bool]  ## Tell whether one has come that no tree was told yet.
-    IS_FRAME_HEARD = false  ## Tell whether it listened as this frame began, so frame is one kind.
+    IS_FRAME_HEARD = false  ## Tell whether it listened as this frame began.
     IS_WINDOW_FOCUSED = false  ## Tell whether window held keyboard when library was told last.
     BOUNDS_TOLD: Bounds  ## Hold place of window that library was told last.
     LOCK_WISHES: Lock
