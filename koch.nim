@@ -169,7 +169,7 @@ Options:
   --recent         projects whose code merged within last week
   --drive          list-projects keeps projects carrying `drive` verb
   --head           list-projects keeps projects carrying `head` verb
-  --costs          list-projects keeps projects carrying tests/probes.nim, here or at base
+  --costs          list-projects and list-packages keep projects carrying tests/probes.nim
   --node           list-projects keeps projects carrying node manifest beside its lock
   --newer          releases finds each newer series Nim serves, rather than lag of driver
   --write          stamp writes every Rules row rather than printing
@@ -583,6 +583,13 @@ proc reportHeld(held: seq[Finding], options: Options) =
   echo "Held for their projects (CURATOR.md, duty 3, and the skill /enact); each clears them " &
     "in its next pull request:"
   held.report(options)
+
+
+proc jobsCounted(options: Options, jobs: openArray[Job]): seq[Job] =
+  ## Keep jobs of projects that carry probes, here or at base, as `check-costs` counts them.
+  ##   Project whose branch drops its probes stays, since each one it drops is finding.
+  let (now, before) = jobsProbes(options.root, options.baseOrDefault, jobs)
+  jobs.filterIt(it in now or it in before)
 
 
 proc ownAfterHeld(options: Options, tree: Tree, found: openArray[Finding]): seq[Finding] =
@@ -1006,15 +1013,19 @@ proc run(options: Options): int =
     # Named project answers for that project, which is what runner asks per matrix job.
     #   Named none answers for machine: koch's own packages and every project's, unscoped.
     #     It does so since question is what must be installed rather than what one change touched.
+    #   `--costs` answers for `check-costs`: koch's own, and those of each project that it counts.
     #   Driver that fails is named on stderr, and exit is 1 (#934).
     #     It is named on stderr since runner pipes stdout into installer.
     #     Exit is 1 so step that installs goes red rather than suite that needs package.
-    options.takeOnly({Root, FormFinding}, has_project = true)
+    options.takeOnly({Root, Base, All, Costs, FormFinding}, has_project = true)
     let
       tree = options.root.readTree
       (named, failed) =
         if options.project.len > 0:
           packagesSystem(options.root, tree, [options.project.strip(chars = {'/'})])
+        elif options.is_costs:
+          let counted = options.jobsCounted(options.jobsPlanned(tree))
+          systemRepository(options.root, tree, counted.mapIt(it.directory))
         else: systemRepository(options.root, tree, tree.directoriesProject)
     let (form, is_colored) = options.output(stderr)
     for package in named: echo package
@@ -1026,10 +1037,7 @@ proc run(options: Options): int =
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
     if options.is_head: jobs = tree.carryingOnly(jobs, VERB_HEAD)
-    if options.is_costs:
-      # Project whose branch drops its probes stays, since each one it drops is finding.
-      let (now, before) = jobsProbes(options.root, options.baseOrDefault, jobs)
-      jobs = jobs.filterIt(it in now or it in before)
+    if options.is_costs: jobs = options.jobsCounted(jobs)
     if options.is_node: jobs = jobs.filterIt(tree.directoriesNode([it.directory]).len > 0)
     echo render(jobs)
     return 0
