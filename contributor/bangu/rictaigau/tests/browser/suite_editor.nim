@@ -5730,8 +5730,9 @@ proc runSuite() {.async.} =
 
   # le notci cu cusku le danfu be le samtci to `V.14` toi
   for kind in ["refuses", "refuses plain", "refuses old", "plain", "old", "old throws"]:
-    let is_refused = "refuses" in kind
-    let caption = if is_refused: Caption.Uncopied else: Caption.Copied
+    let
+      is_refused = "refuses" in kind
+      caption = if is_refused: Caption.Uncopied else: Caption.Copied
     for query in ["interlinear", "NIF"]:
       clipboardFaked(cstring(kind))
       expectThat pressed("#palette-open"), "button opens palette for copy that browser judges"
