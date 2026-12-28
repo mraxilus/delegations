@@ -83,6 +83,17 @@ proc drawNumber(): float {.importjs: "Math.random()".}
   ## Draw number; each browser starts with same one.
 
 
+proc waitRare(note: proc (name: cstring)) {.importjs: "((note) => { " &
+    "setTimeout(note, 10, 'ten'); setTimeout(note, Infinity, 'endless'); " &
+    "setTimeout(note, 2 ** 31, 'large'); setTimeout(note, undefined, 'none'); " &
+    "setTimeout(note, 2 ** 32 + 7, 'wrapped'); setTimeout(note, '5', 'text'); " &
+    "clearTimeout(String(setTimeout(note, 1, 'gone'))); })(#)".}
+  ## Ask for work after spans that few pages give.
+
+proc isDateNamed(): bool {.importjs: "(Date.name === 'Date' && Date.length === 7)".}
+  ## Tell whether date names itself as in browser, since page can choose by that name.
+
+
 proc note(name: string): proc () =
   ## Give work that writes its name and time.
   result = proc () = SEEN.add name & " " & $int(now())
@@ -131,6 +142,17 @@ proc checkClock() =
   doAssert isOwnerPage() and isClockOne()
   doAssert yearOther() == "2023", "Clock of browser must stand still; got `" & $yearOther() & "`."
   doAssert not askPerson(), "Dialog must be turned down."
+
+
+proc checkSpans() =
+  ## Hold spans to what browser makes of them, as Chromium 159 ran them on 2026-12-28.
+  ##   It takes 32 bits of number, so span with no end waits for nothing.
+  var names: seq[string]
+  waitRare(proc (name: cstring) = names.add $name)
+  passTime(10)
+  doAssert names == ["endless", "large", "none", "text", "wrapped", "ten"],
+    "Span must wait as in browser; got `" & $names & "`."
+  doAssert isDateNamed(), "Date must name itself as in browser."
 
 
 proc checkEndless() =
@@ -237,6 +259,7 @@ proc walkDrawn() {.apart.} =
 proc main() =
   ## Hold clock, then call each routine.
   checkClock()
+  checkSpans()
   checkEndless()
   LIST.fill
   LIST.fill(2)
