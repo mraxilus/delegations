@@ -136,6 +136,17 @@ suite "Internal: Reports":
       &"as good as at {speech.spellTime(first + 7)}."
 
 
+  test "Report says of each word that is cut whether it was worse, as good, or little better":
+    let word = PASSAGE[SPAN].text.words[0]
+    for (weight, reason) in {
+      0.1: "since it is better", 0.0: "though it was as good as",
+      -0.1: "though it was a little better than",
+    }:
+      let repeat = Repeat(words: 0..0, time: 1_000, time_kept: 2_000, weight: weight)
+      check Reading(span: SPAN, repeats: @[repeat]).spellRepeats ==
+        &"  0:01  `{word}` is cut, {reason} at 0:02.\n"
+
+
   test "Word that lacks vowel names no stress, since its frames are of other sound":
     var spoken = speakPassage()
     spoken.moveStress("prosa", 2, 3)  # Silence after `s` then looks stressed, where `a` is missing.

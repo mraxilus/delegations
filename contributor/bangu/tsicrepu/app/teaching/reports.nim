@@ -61,10 +61,12 @@ func isWhole(said: seq[Said]; word: int; slips: seq[Slip]): bool =
 
 func spellRepeats*(reading: Reading): string =
   ## Name words that were cut out of reading, since speaker said them at other time of it too.
+  ##   Later saying also wins over one that is better by little, and reader learns that.
   let words = PASSAGE[reading.span].text.words
   for repeat in reading.repeats:
     let reason =
       if repeat.weight > 0: "since it is better at " & repeat.time_kept.spellTime
+      elif repeat.weight < 0: "though it was a little better than at " & repeat.time_kept.spellTime
       else: "though it was as good as at " & repeat.time_kept.spellTime
     result.add &"  {repeat.time.spellTime}  `{words[repeat.words].join(\" \")}` is cut, {reason}.\n"
 
