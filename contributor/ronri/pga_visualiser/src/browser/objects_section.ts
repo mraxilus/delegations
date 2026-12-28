@@ -491,7 +491,7 @@ function toDropped(control: HTMLElement): Dropped {
   return { control, key: row?.dataset.key, at };
 }
 
-function rebuiltOf({ control, key, at }: Dropped): HTMLElement | undefined {
+function rebuilt({ control, key, at }: Dropped): HTMLElement | undefined {
   // Find control that took its place as row was built anew: button by its class, and field, which
   //   has none, by its place alone. Name follows label of object, so it finds neither.
   const row = key === undefined ? null
@@ -503,7 +503,7 @@ function rebuiltOf({ control, key, at }: Dropped): HTMLElement | undefined {
 
 function restoreFocus() {
   if (focus_dropped === null || document.activeElement !== document.body) return;
-  rebuiltOf(focus_dropped)?.focus({ preventScroll: true });
+  rebuilt(focus_dropped)?.focus({ preventScroll: true });
 }
 
 document.addEventListener('focusin', () => { focus_dropped = null; });

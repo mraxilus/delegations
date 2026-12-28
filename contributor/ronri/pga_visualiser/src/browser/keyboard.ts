@@ -27,19 +27,20 @@ function leaveField(field: HTMLInputElement) {
     field.dispatchEvent(new Event('input', { bubbles: true }));
   }
   field.blur();
+  keepLeft(field);
 }
 
 // Hand keys back to view once pointer has pressed control, as window does.
 //   Browser leaves focus on pressed button, which would hold every key of view from there on.
 //     Tab still sets out from that button (`resumeLeft`).
-//   Click that key makes counts none (`detail` 0), so control that Tab reached keeps focus.
+//   Done as button of mouse goes up, wherever it does, so control that Tab reached keeps focus.
 //   Field keeps focus too, to be typed into, and list until choice in it is made.
 let is_pointed = false; // Whether pointer, not key, touched page last.
 window.addEventListener('pointerdown', () => { is_pointed = true; }, { capture: true });
 window.addEventListener('keydown', () => { is_pointed = false; }, { capture: true });
-window.addEventListener('click', (e) => {
+window.addEventListener('mouseup', () => {
   const pressed = document.activeElement;
-  if (e.detail === 0 || !(pressed instanceof HTMLElement)) return;
+  if (!(pressed instanceof HTMLElement)) return;
   if (!pressed.matches('input:not([type="checkbox"]), select')) pressed.blur();
 }, { capture: true });
 document.addEventListener('change', (e) => {
@@ -50,8 +51,17 @@ document.addEventListener('change', (e) => {
 //   it, so Tab with shift would land on it again, and from start of row that its press built anew.
 //   Window goes on from nearest control before it that still stands, and back from nearest one
 //   after it (`placeLeft` of its shim). So page gives that one focus, and browser moves on from it.
+//   Kept as pointer goes down, since drag and choice off list end in no click.
 let controls_left: Dropped[] = []; // Every control as press found it, in order that Tab walks.
 let index_left = 0; // Which of them was pressed.
+
+function keepLeft(target: EventTarget | null) {
+  const pressed = target instanceof Element
+    ? target.closest<HTMLElement>(SELECTOR_PRESSED) : null;
+  const controls = pressed === null ? [] : controlsOf(document.body);
+  index_left = pressed === null ? 0 : controls.indexOf(pressed);
+  controls_left = controls.map(toDropped);
+}
 
 function resumeLeft(is_back: boolean) {
   // Bring row of that control back first, since list drops rows out of view.
@@ -62,22 +72,22 @@ function resumeLeft(is_back: boolean) {
   const among = is_back
     ? controls_left.slice(index_left) : controls_left.slice(0, index_left + 1).reverse();
   for (const left of among) {
-    const control = left.control.isConnected ? left.control : rebuiltOf(left);
+    const control = left.control.isConnected ? left.control : rebuilt(left);
     control?.focus({ preventScroll: true });
-    if (control !== undefined && document.activeElement === control) return;
+    if (control === undefined || document.activeElement !== control) continue;
+    controls_left = []; // Used up: from here browser knows where it is.
+    return;
   }
 }
 
-window.addEventListener('pointerdown', () => { controls_left = []; }, { capture: true });
-document.addEventListener('focusin', () => { controls_left = []; });
+window.addEventListener('pointerdown', (e) => { keepLeft(e.target); }, { capture: true });
 window.addEventListener('click', (e) => {
-  const pressed = e.target instanceof Element
-    ? e.target.closest<HTMLElement>(SELECTOR_PRESSED) : null;
-  if (pressed === null) return;
-  const controls = controlsOf(document.body);
-  index_left = controls.indexOf(pressed);
-  controls_left = controls.map(toDropped);
+  // Click that key makes counts none, and script's own is no press: `load scene` makes one.
+  if (e.detail === 0 && e.isTrusted) keepLeft(e.target);
 }, { capture: true });
+document.addEventListener('focusin', (e) => {
+  if (e.target !== controls_left[index_left]?.control) controls_left = [];
+});
 
 // Tell whether view answers its keys: Tab brought focus there, or no control holds any.
 function isViewKeyed(): boolean {
