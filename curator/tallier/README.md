@@ -420,9 +420,10 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
   call and no word, and the baseline names its file.
 - **Leave out `--page` for a library.** The program then runs in a blank document, and calls the
   routines that it imports.
-- **An event of a script types no letter, and captures no pointer.** So a marked routine writes the
-  text itself, and sends the event that your page listens for. A program that waits can send input
-  as a person does, as below.
+- **An event of a script types no letter, captures no pointer, and opens no audio.** So a marked
+  routine writes the text itself, and sends the event that your page listens for. A program that
+  waits can send input as a person does, as below. A page that waits for its audio answers that
+  input alone, and a wait after `click()` never ends.
 - **What escapes is work that runs outside the routine**: a promise, a message, an observer, a
   `Worker`, and a frame inside the page. So a page that draws after an `await` draws nothing inside
   `passTime`. `probePage` holds the first three, as below. Paint escapes too, as a blur.
@@ -509,6 +510,20 @@ followProgram main()
   `offsetWidth` is one.
 - **The inside of a `Worker` counts nowhere.**
 - **Mark no routine inside the block**, since Guard refuses one count in another.
+
+**`probeLoad` counts what the page does as it opens**, in a program that waits or in one that does
+not:
+
+```nim
+probeLoad openPage                              # stands at any place in program, once
+```
+
+- **It counts the script of the page until its first picture**: its scripts, its promises, and the
+  observers that run with that picture. What the page asks of a timer or a frame comes in
+  `passTime`.
+- **Its cost names `Nodes`, `Styles`, `Layouts` and `ElementsStyled` under `uncounted`.**
+- **A page that opens with the answer of a `Worker` or of a database** can have it before the count
+  ends, or after. Guard then refuses the program, so leave this line out there.
 
 **`sendMouse`, `sendWheel`, `sendTouch` and `sendKey` give the page the input of a person.** A drag
 can capture its pointer so, two fingers go down at once, and `Tab` moves the focus:
