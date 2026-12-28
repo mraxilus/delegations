@@ -325,7 +325,7 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
   if suggestions.len == 0: return
   let outcome = TALLY_PAGE.stage(Work.Verb):
-    run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, suggestions.toNif)
+    run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
   outcome.tagged(suggestions.mapIt($it.gismu))
 
 

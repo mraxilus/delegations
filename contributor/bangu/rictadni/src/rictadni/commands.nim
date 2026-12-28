@@ -182,7 +182,7 @@ func isReadingInput*(arguments: openArray[string]): bool =
   words.len == 3 and words[0] == "tag" and words[1].isNameValid and words[2] == WORD_INPUT
 
 
-func answer(arguments: openArray[string]; index: Index; input: string): Outcome =
+func answer(arguments: openArray[string]; index: Index; input: Option[string]): Outcome =
   ## Answer verb named by first argument, its entities in `printed` alone.
   result = Outcome(index: index)
   if arguments.len == 0:
@@ -192,8 +192,8 @@ func answer(arguments: openArray[string]; index: Index; input: string): Outcome 
   of "tag", "untag":
     if rest.len < 2 or not rest[0].isNameValid:
       return Outcome(code: 2, report: USAGE, index: index)
-    if arguments.isReadingInput:
-      let (kept, report) = input.readInput
+    if input.isSome and arguments.isReadingInput:
+      let (kept, report) = input.get.readInput
       if report.len > 0: return Outcome(code: 1, report: report, index: index)
       result.index.addTagsKept(rest[0], kept)
     else:
@@ -233,9 +233,10 @@ func answer(arguments: openArray[string]; index: Index; input: string): Outcome 
     return Outcome(code: 2, report: USAGE, index: index)
 
 
-func run*(arguments: openArray[string]; index: Index; input = ""): Outcome =
+func run*(arguments: openArray[string]; index: Index; input = none(string)): Outcome =
   ## Answer verb named by first argument after flag, against index read before it.
   ##   `input` holds text of standard input, which `tag <name> -` alone reads (`isReadingInput`).
+  ##     Caller that has none, as page has none for word typed, gives none: `-` is then no tag.
   let as_nif = arguments.len > 0 and arguments[0] == FLAG_NIF
   if as_nif and arguments.len > 1 and arguments[1] == "read":
     return Outcome(code: 2, report: USAGE, index: index)

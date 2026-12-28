@@ -130,11 +130,13 @@ proc write*(element: JsObject, text: string) =
 
 proc refuse*(field: Field, reasons: varargs[JsObject]) =
   ## Mark field as wrong, and say why in line under it, in place of what line says.
+  ##   Field names line as its reason, so screen reader gives it to person who comes back.
   ##   Line comes into view, since act that finds field wrong can stand far under it.
   discard field.problem.replaceChildren()
   for reason in reasons: discard field.problem.append(reason)
   field.problem.hidden = false
   discard field.input.setAttribute(cstring("aria-invalid"), cstring("true"))
+  discard field.input.setAttribute(cstring("aria-errormessage"), field.problem.id)
   let options = newJsObject()
   options.`block` = cstring("nearest")  # page moves only where line is out of sight
   discard field.problem.scrollIntoView(options)
@@ -152,7 +154,8 @@ proc accept*(field: Field) =
   if field.problem.hidden.to(bool): return
   discard field.problem.replaceChildren()
   field.problem.hidden = true
-  discard field.input.removeAttribute(cstring("aria-invalid"))
+  for name in ["aria-invalid", "aria-errormessage"]:
+    discard field.input.removeAttribute(cstring(name))
 
 
 proc isControlled*(event: JsObject): bool = event.ctrlKey.to(bool) or event.metaKey.to(bool)

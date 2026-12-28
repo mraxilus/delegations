@@ -274,9 +274,9 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
     ##   Ten minutes is default of client library of Anthropic, and docs ask streaming past it:
     ##     `https://platform.claude.com/docs/en/api/errors`, Long requests, read 2026-12-28.
   BYTES_FORM_MAX = BYTES_PAGE_MAX + 4_096
-    ## Bound bytes of form page posts: as much text as standard input takes, and 4 KiB for rest.
-    ##   Browser writes each byte outside ASCII as three, so text of such bytes alone ends at
-    ##       1.4 MiB; model reads first `BYTES_PASSAGE_MAX` of either.
+    ## Bound bytes of form page posts: as many as standard input takes, and 4 KiB for rest.
+    ##   Browser writes most bytes that are no letter, digit or space as three.
+    ##     So text of such bytes alone ends at 1.33 MiB; model reads first `BYTES_PASSAGE_MAX`.
   BYTES_FIELDS_MAX = 65_536
     ## Bound bytes exchange file holds past its request and cap of its body, i.e. 64 KiB.
     ##   Those bytes are frame, label, headers and keys of fields.

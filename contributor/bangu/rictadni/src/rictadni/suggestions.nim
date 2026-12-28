@@ -292,6 +292,7 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ## Bound bytes of text model reads, i.e. 64 KiB; cut is reported.
     ##   Text sets cost of ask, and text at this cap cost about $0.08 with default model on
     ##       2026-11-26 (PROVENANCE.md, Live replies).
+    ##   Unmeasured: how many gismu shorter start of long text loses, so no figure picks 64 over 32.
   BYTES_PAGE_MAX* = 64 * BYTES_PASSAGE_MAX
     ## Bound bytes of page read, i.e. 4 MiB; rest unread, and reported.
     ##   Page is mostly markup, so page fills passage where one byte in 64 is text.
@@ -334,7 +335,7 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ##   So one text never pushes rest of report out of sight.
   RUNES_ANSWER_SHOWN* = 80
     ## Bound characters of malformed answer, or of faulty line of exchange file, report shows.
-    ##   That is one line of terminal, since each of `COUNT_TAGS_MAX` elements can take one.
+    ##   That is about one line of terminal, since each of `COUNT_TAGS_MAX` elements can take one.
   ELEMENTS_RAW = ["iframe", "noscript", "script", "style"]
     ## Hold elements whose content is raw text, and no text of page.
     ##   HTML tokenizer reads no markup inside them until own closing element.
