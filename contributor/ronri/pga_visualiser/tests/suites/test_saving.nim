@@ -152,6 +152,8 @@ when not defined(js):
           # Fault: Wine answered zero at close on full disk, so window for Windows lost small scene
           #   and said that it was saved.
           let path = getTempDir() / "visualiser_suite_saving_dropped"
+          removeFile(path)  # Clear what run that failed here before left.
+          defer: removeFile(path)
           for count in [1, 5]:
             let scene = initSceneHolding(count)
             var message = ""
