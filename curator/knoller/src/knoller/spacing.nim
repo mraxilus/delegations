@@ -165,7 +165,9 @@ const  #  List operators and keywords by gap that each one takes.
     ## List keywords whose head declares generic list after its name: declaration, never selector.
   BRACKETS_PLAIN = ["(", "[", "{"]
     ## List brackets that glue to dot or colon after them into one token, or before them from dot.
-  RUNES_EXCERPT = 12  ## Bound runes of each neighbour echoed beside breach.
+  RUNES_EXCERPT = 12
+    ## Bound runes of each neighbour echoed beside breach.
+    ##   It shows 96 of 100 tokens whole (`PROVENANCE.md`, Chosen numbers).
 
 
 func tokensPath*(tokens: openArray[Token], partners: openArray[int], source: string): HashSet[int] =

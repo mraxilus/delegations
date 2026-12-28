@@ -1524,6 +1524,40 @@ suite "Internal: Couple in motion":
     check count_slopes > 0
 
 
+  test "slope of push beside head is what it changes by":
+    # Put grip whole way behind line of head, where push is as firm as it gets.
+    var count_slopes = 0
+    for arm in Arm:
+      let
+        link = arm.side
+        ask = Ask(hold: [some(Side.Left), some(Side.Right)], turned: [0.3, -0.2])
+      for way in [-1.0, 1.0]:
+        var
+          figure = initFigure(ask.hold)
+          pose = laid(ask, layout(ask, 0))
+        figure.place(ask.turned, pose)
+        pose.setPoint(link.grip,
+          figure.chests[arm.dancer].toRoom((0.02, -2.0 * BEHIND_HEAD, HEIGHT_BEND + 0.4)))
+
+        proc pushed(pose: Pose): Equations =
+          ## Weigh push alone.
+          figure.place(ask.turned, pose)
+          result.weighBeside(figure, pose, arm, link.grip, way)
+
+        let equations = pose.pushed
+        check equations.cost > 0.0
+        for q in 0..<SIZE:
+          var (less, more) = (pose, pose)
+          less[q] -= STEP_DIFFERENCE
+          more[q] += STEP_DIFFERENCE
+          # Cost is twice what slope is taken of.
+          let slope = (more.pushed.cost - less.pushed.cost) / (4.0 * STEP_DIFFERENCE)
+          checkpoint &"`{arm}`, way `{way}`, freedom `{q}`: `{slope}`, `{equations.slope[q]}`"
+          check abs(slope - equations.slope[q]) < SLOPE_GIVE * (1.0 + abs(slope))
+          if abs(slope) > SLOPE_GIVE: inc count_slopes
+    check count_slopes > 0
+
+
   test "chain asked to stop between two half turns goes there, through states it passes":
     for (name, hold) in HOLDS:
       if not hold.isTwo: continue

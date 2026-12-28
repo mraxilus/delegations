@@ -26,9 +26,13 @@ const
     Solid[Part](base: Part.Shoulder, tip: Part.Held, thick: 0.10)]
   SPREAD_GUESS = 0.12  ## Let guess of model be so far off, in metres.
   WILD = 400  ## Settle so many windows whose sources part by metre: 2 in 100 would cost more.
-  STANCE: array[Part, Vector] = [
+  ARM_RESTING: array[Part, Vector] = [
     Part.Shoulder: (0.0, 0.0, 1.4), Part.Elbow: (0.2, 0.1, 1.2), Part.Hand: (0.4, -0.1, 1.3),
     Part.Held: (0.45, -0.05, 1.35)]  ## Stand arm there, before sources part.
+  FOOTING_ARM = Footing[Part](
+    feet: [Part.Shoulder, Part.Held],
+    shares: [Part.Shoulder: 0.0, Part.Elbow: 0.7, Part.Hand: 0.3, Part.Held: 0.0])
+    ## Balance arm as if it were dancer, so that every source can pull at once.
   PALM: Vector = (0.0, 0.0, REACH_TOUCH)  ## Hold held hand so far above hand that holds it.
 
 
@@ -89,6 +93,68 @@ func place(row: Row[Part, 3], part: Part): Vector =
 
 func off(row: Row[Part, 3]; part: Part; at: Vector): float = distance(row.place(part), at)
   ## Measure how far settled part stands off its place.
+
+
+type Joint {.pure.} = enum  #  Define two dancers in small: trunk and two feet of each.
+  Chest, Hips, FootLeft, FootRight, ChestNear, HipsNear, FootLeftNear, FootRightNear
+
+const
+  TRUNK = {Joint.Chest, Joint.Hips}  ## Name parts of first dancer that lean.
+  TRUNK_NEAR = {Joint.ChestNear, Joint.HipsNear}  ## Name those of dancer beside them.
+  FOOTINGS = block:
+    var shares: array[2, array[Joint, float]]
+    (shares[0][Joint.Chest], shares[0][Joint.Hips]) = (0.6, 0.4)
+    (shares[1][Joint.ChestNear], shares[1][Joint.HipsNear]) = (0.6, 0.4)
+    [Footing[Joint](feet: [Joint.FootLeft, Joint.FootRight], shares: shares[0]),
+      Footing[Joint](feet: [Joint.FootLeftNear, Joint.FootRightNear], shares: shares[1])]
+  UPRIGHT: array[Joint, Vector] = [
+    Joint.Chest: (3.0, 2.0, 1.2), Joint.Hips: (3.0, 2.0, 0.95),
+    Joint.FootLeft: (2.88, 2.0, 0.05), Joint.FootRight: (3.12, 2.0, 0.05),
+    Joint.ChestNear: (3.1, 2.8, 1.2), Joint.HipsNear: (3.1, 2.8, 0.95),
+    Joint.FootLeftNear: (3.22, 2.8, 0.05), Joint.FootRightNear: (2.98, 2.8, 0.05)]
+    ## Stand them off middle of room, where part that nobody read would seem to be.
+  EVEN = 0.20  ## Set trust in each guess of dancer to so many metres, where law says no other.
+
+
+type Pair = array[MOMENTS, array[Joint, Vector]]  #  Define places of both dancers over time.
+
+
+func leaning(first, near: Vector): Pair =
+  ## Stand both dancers still, with trunk of each so far off its place over their feet.
+  for places in result.mitems:
+    places = UPRIGHT
+    for joint in TRUNK: places[joint] = places[joint] + first
+    for joint in TRUNK_NEAR: places[joint] = places[joint] + near
+
+
+proc settledOn(
+  guess: Pair; footings: openArray[Footing[Joint]]; even = EVEN;
+  is_lost: proc(moment: int, joint: Joint): bool {.noSideEffect.} =
+    func(moment: int, joint: Joint): bool = false
+): Pair =
+  ## Settle dancers whom guess has so, with balance asked or not; part that is lost stays as it was.
+  result = guess
+  var window = initWindow[Joint](MOMENTS, [], footings = footings)
+  for i in 0..<MOMENTS:
+    var row: Row[Joint, 3]
+    for joint, at in guess[i]:
+      if is_lost(i, joint): continue
+      row[joint] = some(Reading[3](
+        trust: toTrust(even / sqrt(3.0)), value: [float32(at.x), float32(at.y), float32(at.z)]))
+    window.guess(i, row)
+  window.settle
+  for i in 0..<MOMENTS:
+    let row = window[i]
+    for joint in Joint:
+      if row[joint].isNone: continue
+      let value = row[joint].get.value
+      result[i][joint] = (float(value[0]), float(value[1]), float(value[2]))
+
+
+func behind(at: array[Joint, Vector]): float =
+  ## Measure how far weight of first dancer stands behind middle between their feet.
+  0.6 * at[Joint.Chest].y + 0.4 * at[Joint.Hips].y -
+    0.5 * (at[Joint.FootLeft].y + at[Joint.FootRight].y)
 
 
 const CAMERAS: array[2, Vector] = [(0.0, -4.0, 1.4), (4.0, 0.0, 1.4)]
@@ -238,6 +304,48 @@ suite "Internal: Poses":
     check with_sensor < 0.5 * without
 
 
+  test "hand keeps to way that sensor on it felt, where guess wanders and no camera sees":
+    const hidden = 6..14
+    var
+      rng = initRand(2115)
+      with_sensor, without = 0.0
+    for _ in 0..<ARMS:
+      let
+        (way_a, way_b, shake) = (rng.way * 0.1, rng.way * 0.1, rng.way * 0.05)
+        (start_a, start_b) = (rng.rand(TAU), rng.rand(TAU))
+      var
+        arm = rng.drawn
+        elbows: array[MOMENTS, Vector]
+      for i in 0..<MOMENTS:  # Hand shakes there and back in three moments.
+        arm[i][Part.Hand] = arm[i][Part.Hand] + shake * sin(TAU * float(i) / 3.0 + start_a)
+      for is_worn in [false, true]:
+        var window = initWindow[Part](MOMENTS, [], cameras = 2)
+        for i in 0..<MOMENTS:
+          var guess = arm[i]
+          guess[Part.Hand] = guess[Part.Hand] +
+            way_a * sin(0.8 * float(i) + start_a) + way_b * sin(1.1 * float(i) + start_b)
+          window.guess(i, guess.toRow)
+          if i notin hidden:
+            for camera in 0..1: window.see(camera, i, arm[i].sighted(CAMERAS[camera]))
+          if not is_worn:  # Sensor that takes back what it said leaves nothing.
+            window.feel(Part.Hand, i, some(rng.way))
+            window.feel(Part.Hand, i, none(Vector))
+          elif i in 1..<MOMENTS-1:
+            window.feel(Part.Hand, i, some(
+              arm[i-1][Part.Hand] + arm[i+1][Part.Hand] - arm[i][Part.Hand] * 2.0 +
+              rng.way * 0.003))
+        window.settle
+        for i in 0..<MOMENTS:  # Nothing holds these to hand, so they stay where all else has them.
+          if is_worn: check distance(window[i].place(Part.Elbow), elbows[i]) < 1e-6
+          else: elbows[i] = window[i].place(Part.Elbow)
+        for i in hidden:
+          let miss = window[i].off(Part.Hand, arm[i][Part.Hand]) / float(ARMS * hidden.len)
+          if is_worn: with_sensor += miss else: without += miss
+    checkpoint $(without, with_sensor)
+    check without in 0.05..0.20
+    check with_sensor < 0.1 * without
+
+
   test "hands that are joined come to palm apart, off either side, and others stay":
     var rng = initRand(2107)
     for round in 0..<ARMS:
@@ -346,6 +454,10 @@ suite "Internal: Poses":
       off = row
       off[Part.Hand].get.trust = Trust(wrong)
       expect AssertionDefect: window.guess(0, off)
+    for faint in [0.0, 1e-7]:  # Nothing held such part, and whole window stayed at its guess.
+      var off = row
+      off[Part.Hand].get.trust = Trust(faint)
+      expect AssertionDefect: window.guess(0, off)
     for chance in [-0.1, 1.1, NaN]:
       expect AssertionDefect: window.join(0, 0, chance)
       expect AssertionDefect: window.see(0, 0, arm[0].sighted(CAMERAS[0], chance))
@@ -357,6 +469,9 @@ suite "Internal: Poses":
     for length in [0.0, -0.3, NaN]:
       expect AssertionDefect:
         discard initWindow[Part](MOMENTS, [Bone[Part](length: length)])
+    for wrong in [NaN, Inf]:
+      expect AssertionDefect: window.feel(Part.Hand, 0, some((0.0, wrong, 0.0)))
+    window.feel(Part.Hand, 0, none(Vector))
     window.point(0, 0, none(Vector))
     window.see(0, 0, default(array[Part, Sight]))  # Default saw nothing, so it needs no way.
 
@@ -408,18 +523,23 @@ suite "Internal: Poses":
     privateAccess(Window[Part])
     const step = 1e-5
     var rng = initRand(2109)
-    for _ in 0..<ARMS:
+    for round in 0..<3*ARMS:
+      # Ask for balance in one third, and for pull that sensor felt in another.
+      #   Each weighs much, and would hide small fault of other terms.
       let
+        has_balance = round div ARMS == 1
+        has_felt = round div ARMS == 2
         arm = rng.drawn
         guess = rng.missed(arm)
       var window = initWindow(
         MOMENTS, BONES, cameras = 2, straps = [0, 1], pairs = PAIRS, solids = SOLIDS,
-        aparts = [[0, 1]])
+        aparts = [[0, 1]], footings = (if has_balance: @[FOOTING_ARM] else: @[]))
       for i in 0..<MOMENTS:
         window.guess(i, guess[i].toRow)
         for camera in 0..1: window.see(camera, i, rng.missed(arm)[i].sighted(CAMERAS[camera], 0.7))
         for sensor in 0..1: window.point(sensor, i, some(rng.way))
         window.join(0, i, rng.rand(1.0))
+        if has_felt: window.feel(Part.Hand, i, some(rng.way * 0.1))
       var places, slope: Work[Part]
       for i in 0..<MOMENTS:
         places.add rng.missed(arm)[i]
@@ -427,7 +547,9 @@ suite "Internal: Poses":
       window.said.weigh(places)
       window.said.gather(places, slope, as_pull = true)
       let
-        (moment, part, way) = (rng.rand(MOMENTS - 1), rng.sample([Part.Elbow, Part.Hand]), rng.way)
+        moment = rng.rand(MOMENTS - 1)
+        part = rng.sample(if has_balance: {Part.low..Part.high} else: {Part.Elbow, Part.Hand})
+        way = rng.way
         at = places[moment][part]
       places[moment][part] = at + way * step
       let above = window.said.cost(places)
@@ -441,6 +563,63 @@ suite "Internal: Poses":
       var guessed: Work[Part]
       for i in 0..<MOMENTS: guessed.add guess[i]
       check window.said.cost(window.places) < window.said.cost(guessed)
+
+
+  test "eased pull is step that takes pull away, where parts hang on nothing but themselves":
+    privateAccess(Window[Part])
+    privateAccess(Said[Part])
+    var rng = initRand(2116)
+    for _ in 0..<ARMS:
+      var window = initWindow[Part](MOMENTS, [])
+      for i in 0..<MOMENTS:
+        var row = rng.drawn[i].toRow(spread = rng.rand(0.01..0.5))
+        if rng.rand(5) == 0: row[Part.Elbow] = none(Reading[3])
+        window.guess(i, row)
+        if rng.rand(2) > 0: window.feel(Part.Hand, i, some(rng.way * 0.1))
+      window.brace
+      var sum: Work[Part]
+      for i in 0..<MOMENTS:
+        sum.add default(array[Part, Vector])
+        for part in Part: window.pull[i][part] = rng.way * 100.0
+      window.ease
+      window.said.gather(window.eased, sum, as_pull = false)
+      for i in 0..<MOMENTS:
+        for part in Part:
+          if window.said.guesses[i][part].isNone: continue
+          check distance(sum[i][part], window.pull[i][part]) < 1e-6
+
+
+  test "solver takes few turns, since all that speaks of part weighs in what eases it":
+    # Let source speak at half of moments, of guess that says little, so parts weigh unlike.
+    #   Turns over all arms, and turns where source is left out of `brace`, in that order:
+    #     sight 60 and 205, bone 240 and 1010, way 239 and 257, touch 152 and 435,
+    #     solid 294 and 675.
+    privateAccess(Window[Part])
+    type Source {.pure.} = enum Sight, Bone, Way, Touch, Solid
+    const most: array[Source, int] = [70, 260, 248, 170, 320]
+    var turns: array[Source, int]
+    for source in Source:
+      var rng = initRand(2117)
+      for _ in 0..<ARMS:
+        let arm = rng.drawn
+        var window = initWindow(
+          MOMENTS, (if source in {Source.Bone, Source.Way}: @BONES else: @[]),
+          straps = (if source == Source.Way: @[1] else: @[]), pairs = PAIRS, solids = SOLIDS,
+          aparts = (if source == Source.Solid: @[[0, 1]] else: @[]))
+        for i in 0..<MOMENTS:
+          window.guess(i, rng.missed(arm)[i].toRow(spread = 0.5))
+          window.places[i] = rng.missed(arm)[i]
+          if rng.rand(1) == 0: continue
+          case source
+          of Source.Sight: window.see(0, i, arm[i].sighted(CAMERAS[0]))
+          of Source.Way: window.point(0, i, unit(arm[i][Part.Hand] - arm[i][Part.Elbow]))
+          of Source.Touch: window.join(0, i, 0.99)
+          else: discard
+        window.said.weigh(window.places)
+        window.said.gather(window.places, window.pull, as_pull = true)
+        turns[source] += window.solve
+    checkpoint $turns
+    for source in Source: check turns[source] <= most[source]
 
 
   test "part that model leaves out is not settled, and takes nothing from others":
@@ -464,11 +643,12 @@ suite "Internal: Poses":
     var rng = initRand(1)
     for _ in 0..<WILD:
       var window = initWindow(
-        MOMENTS, BONES, cameras = 2, pairs = PAIRS, solids = SOLIDS, aparts = [[0, 1]])
+        MOMENTS, BONES, cameras = 2, pairs = PAIRS, solids = SOLIDS, aparts = [[0, 1]],
+        footings = [FOOTING_ARM])
       for i in 0..<MOMENTS:
         var wild: array[3, array[Part, Vector]]
         for places in wild.mitems:
-          for part, at in STANCE: places[part] = at + rng.way * rng.rand(1.0)
+          for part, at in ARM_RESTING: places[part] = at + rng.way * rng.rand(1.0)
         window.guess(i, wild[0].toRow)
         for camera in 0..1:
           window.see(camera, i, wild[1+camera].sighted(CAMERAS[camera], rng.rand(1.0)))
@@ -477,3 +657,82 @@ suite "Internal: Poses":
       let before = window.said.cost(window.places)
       window.settle
       check window.said.cost(window.places) <= before
+
+
+  test "dancer whose trunk guess has behind feet comes back at each moment, as far as trust lets":
+    # Two readings of one gap share it by their squares: guess of trunk and feet, and balance.
+    #   Weight takes 0.6 and 0.4 of its two parts, and middle between feet takes half of each.
+    #   First and last moment have one neighbour, and last one is what live dance shows.
+    const off = 0.25
+    for even in [0.05, 0.10, EVEN]:
+      let
+        guess = leaning((0.0, off, 0.0), (0.0, 0.0, 0.0))
+        (kept, stood) = (settledOn(guess, [], even), settledOn(guess, FOOTINGS, even))
+        square = even * even / 3.0 * (0.6 * 0.6 + 0.4 * 0.4 + 0.5 * 0.5 + 0.5 * 0.5)
+        balance = SPREAD_BALANCE * SPREAD_BALANCE / WEIGHT_BALANCE
+        left = off * balance / (balance + square)
+      for i in 0..<MOMENTS:
+        check abs(kept[i].behind - off) < 1e-4  # Float32 of row.
+        check abs(stood[i].behind - left) < 0.01 * left
+        check stood[i][Joint.Hips].y < guess[i][Joint.Hips].y  # Trunk and feet each give.
+        check stood[i][Joint.FootLeft].y > guess[i][Joint.FootLeft].y
+        for joint in Joint: check abs(stood[i][joint].z - guess[i][joint].z) < 1e-4
+
+
+  test "dancer who stands between feet, or on one of them, stays as guess has them":
+    for share in [0.0, 0.3, 0.5, 1.0]:
+      let
+        (left, right) = (UPRIGHT[Joint.FootLeft], UPRIGHT[Joint.FootRight])
+        place = left * (1.0 - share) + right * share
+        guess = leaning((place.x - UPRIGHT[Joint.Hips].x, 0.0, 0.0), (0.0, 0.0, 0.0))
+        stood = settledOn(guess, FOOTINGS)
+      for i in 0..<MOMENTS:
+        for joint in Joint: check distance(stood[i][joint], guess[i][joint]) < 1e-4
+
+
+  test "each of two dancers comes back to their own feet, and to nearest foot where past both":
+    # Lean first one past each foot in turn along line between feet, and other one across it.
+    for (side, near, far) in [
+      (-1.0, Joint.FootLeft, Joint.FootRight), (1.0, Joint.FootRight, Joint.FootLeft)]:
+      let
+        guess = leaning((0.40 * side, 0.0, 0.0), (0.0, 0.30, 0.0))
+        stood = settledOn(guess, FOOTINGS)
+      for i in 0..<MOMENTS:
+        check (guess[i][Joint.Hips].x - stood[i][Joint.Hips].x) * side > 0.05
+        check (stood[i][near].x - guess[i][near].x) * side > 0.05
+        check distance(stood[i][far], guess[i][far]) < 1e-4
+        check guess[i][Joint.HipsNear].y - stood[i][Joint.HipsNear].y > 0.05
+        for foot in [Joint.FootLeftNear, Joint.FootRightNear]:
+          check stood[i][foot].y - guess[i][foot].y > 0.02
+
+
+  test "dancer whose feet stand on one spot is balanced over it":
+    var guess = leaning((0.0, 0.25, 0.0), (0.0, 0.0, 0.0))
+    for places in guess.mitems: places[Joint.FootRight] = places[Joint.FootLeft]
+    let stood = settledOn(guess, FOOTINGS)
+    # One foot and trunk share gap here, and hips take 47 mm of it.
+    for i in 0..<MOMENTS: check guess[i][Joint.Hips].y - stood[i][Joint.Hips].y > 0.04
+
+
+  test "dancer who lacks foot or trunk at one moment is asked for no balance there, and only there":
+    let
+      guess = leaning((0.0, 0.25, 0.0), (0.0, 0.25, 0.0))
+      whole = settledOn(guess, FOOTINGS)
+    for lost in [Joint.Chest, Joint.FootLeft, Joint.FootRight]:
+      let stood = settledOn(
+        guess, FOOTINGS, is_lost = func(i: int, joint: Joint): bool = i == MIDDLE and joint == lost)
+      check stood[MIDDLE][Joint.Hips].y > whole[MIDDLE][Joint.Hips].y + 0.005
+      for i in 0..<MOMENTS:
+        for joint in Joint:
+          if i == MIDDLE and joint == lost: continue
+          # Correction bends slowly, so gap reaches moments beside it, and never other dancer.
+          let bound = if joint >= Joint.ChestNear: 1e-4 else: 0.05
+          check distance(stood[i][joint], whole[i][joint]) < bound
+
+
+  test "balance whose shares do not make one, or fall under nought, is refused":
+    for (chest, hips) in [(0.7, 0.4), (1.5, -0.5)]:
+      var footing = FOOTINGS[0]
+      (footing.shares[Joint.Chest], footing.shares[Joint.Hips]) = (chest, hips)
+      expect AssertionDefect:
+        discard initWindow[Joint](MOMENTS, [], footings = [footing])

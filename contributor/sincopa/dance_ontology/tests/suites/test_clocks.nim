@@ -11,6 +11,7 @@ const
   DRIFTS = [-1e-4, -5e-5, 0.0, 2e-5, 5e-5, 1e-4]  ## Run devices so much slow or fast.
   CLOCKS = 50  ## Try so many devices at each drift.
   SONG = 240.0  ## Let song last so long, in seconds.
+  WAIT_LEAST = 0.006  ## Let radio take so many seconds at least.
 
 
 func moment(seconds: float): Instant = Instant(0) + seconds.toSpan
@@ -117,3 +118,54 @@ suite "Internal: Clocks":
     for at in [Instant(0), Instant(-5), moment(SONG)]:
       check Clock().toDevice(at) == Tick(int64(at))
       check Clock().toSession(Tick(int64(at))) == at
+
+
+  test "clock of device that sends by radio comes from arrivals that waited least":
+    # Radio waits some milliseconds at best, tens of them mostly, and seconds at times.
+    var rng = initRand(77)
+    for drift in DRIFTS:
+      for _ in 0..<CLOCKS div 5:
+        var
+          arrivals: seq[Mark]
+          free = 0.0
+        for i in 0..<int(SONG / 0.075):
+          let at = float(i) * 0.075
+          free = max(free, at + WAIT_LEAST + rng.rand(0.0..0.03))
+          if rng.rand(1.0) < 0.002: free += rng.rand(0.0..4.0)
+          arrivals.add Mark(device: tick(at * (1.0 + drift)), session: moment(free))
+        let
+          marks = arrivals.quickest
+          clock = marks.initClock.get
+        check marks.len == 2
+        for mark in arrivals: check mark.session >= clock.toSession(mark.device) + Span(-10)
+        for at in [0.0, SONG / 2.0, SONG]:
+          let late = (clock.toSession(tick(at * (1.0 + drift))) - moment(at)).toSeconds
+          check late > WAIT_LEAST - 1e-3 and late < WAIT_LEAST + 3e-3
+
+
+  test "one arrival is its own answer, and none gives none":
+    let mark = Mark(device: tick(3.0), session: moment(4.0))
+    check newSeq[Mark]().quickest.len == 0
+    check [mark].quickest == @[mark]
+    check [mark, mark].quickest == @[mark]
+
+
+  test "device that was away sends its heap at once, and clock still comes from what waited least":
+    # Case that review of recorder found: heap of 30 s, then 20 s live, and shorter ones like it.
+    var rng = initRand(78)
+    for (heap, live) in [(30.0, 20.0), (10.0, 8.0), (2.0, 1.5), (30.0, 200.0), (30.0, 0.0)]:
+      for drift in DRIFTS:
+        var arrivals: seq[Mark]
+        for i in 0..<int((heap + live) / 0.075):
+          let
+            at = float(i) * 0.075
+            free = max(at, heap + 0.02 * at / heap) + WAIT_LEAST + rng.rand(0.0..0.03)
+            last = if arrivals.len > 0: arrivals[^1].session else: Instant(int64.low)
+          arrivals.add Mark(device: tick(at * (1.0 + drift)), session: max(last, moment(free)))
+        let
+          clock = arrivals.quickest.initClock
+          at_end = heap + live
+          late = (clock.get.toSession(tick(at_end * (1.0 + drift))) - moment(at_end)).toSeconds
+          late_most = if live > 0.0: 10e-3 else: 0.15  # Heap alone tells no better than its end.
+        checkpoint $heap & " s of heap and " & $live & " s live, " & $drift & ": late by " & $late
+        check late > 0.0 and late < WAIT_LEAST + late_most

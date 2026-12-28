@@ -154,14 +154,16 @@ suite "Internal: The Explorer says what each act costs":
       (2, "The last 2 frames of moves"),
       (480, "The last 480 frames of moves"),
     ]:
-      check words in Language.English.framesShown(count, 16.7, 24.3, 1.3)
+      let shown = Language.English.framesShown(count, 16.7, 24.3, 1.3)
+      check words in shown
+      check shown.find("24.3") < shown.find("16.7")  # Slowest is what reader notices.
 
 
   test "table holds one row for each act, in order, with its figures to a tenth":
     let table = renderRows(Message.Act, @costs)
     check table.count("<tr") == costs.len + 1  # Head row stands above them.
     check table.find("data-cost=\"ActLand\"") < table.find("data-cost=\"ActUndo\"")
-    for cell in ["<td>3</td><td>11.3</td><td>12.0</td>", "<td>1</td><td>0.0</td><td>0.0</td>"]:
+    for cell in ["<td>3</td><td>12.0</td><td>11.3</td>", "<td>1</td><td>0.0</td><td>0.0</td>"]:
       check cell in table
 
 
@@ -184,7 +186,7 @@ suite "Internal: The Explorer says what each act costs":
     let table = renderRows(
       Message.Stage, @[Cost(name: Message.StageText, ms_median: 0.6, ms_slowest: 0.7)])
     check LUT_WORDS_BY_MESSAGE[Message.Runs][LANGUAGE_PAGE] notin table
-    check "<td>0.6</td><td>0.7</td>" in table
+    check "<td>0.7</td><td>0.6</td>" in table
     check renderRows(Message.Act, @[]) == ""
 
 

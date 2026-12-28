@@ -34,7 +34,7 @@ suite "Internal: Package Names":
       files = [("p/src/algebra.nim", ALGEBRA), ("p/src/uses.nim", USES), ("q/src/uses.nim", USES)]
       nimbles = {"p/src/algebra.nim": "p/p.nimble", "p/src/uses.nim": "p/p.nimble",
                  "q/src/uses.nim": "q/q.nimble"}.toTable
-      outcome = outcome(files, [], is_check = false, nimbles = nimbles)
+      outcome = outcome(files, [], is_dry_run = false, nimbles = nimbles)
       written = outcome.written.toTable
     check "Grade.vector" in written["p/src/uses.nim"]  # alias of package
     check "q/src/uses.nim" notin written  # other package declares no alias
@@ -64,7 +64,7 @@ suite "Internal: Package Names":
         "#!fix off\nlet f = Grade(1)\n#!fix on\n"
       files = [("p/src/algebra.nim", ALGEBRA), ("p/src/kept.nim", kept)]
       nimbles = {"p/src/algebra.nim": "p/p.nimble", "p/src/kept.nim": "p/p.nimble"}.toTable
-      lines = outcome(files, [], is_check = true, nimbles = nimbles).lines
+      lines = outcome(files, [], is_dry_run = true, nimbles = nimbles).lines
     check "p/src/kept.nim:3: landmark-alias: actual=\"Grade(1)\" expect=\"Grade.vector\" " &
       "message=\"landmark index stands as its alias, `Grade.vector`\" help=\"write the landmark " &
       "index by the alias of its type\"" in lines  # fix joins `let`, so line keeps no column

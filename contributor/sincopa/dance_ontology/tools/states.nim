@@ -15,7 +15,7 @@ const PATH = currentSourcePath.parentDir / ".." / "couple" / "states.md"  ## Loc
 proc main() =
   ## Make map, and write it.
   let map = surveyed(states.states())
-  writeFile(PATH, map.report(map.layings))
+  writeFile(PATH, map.report(map.layings, map.foldings))
 
 
 when isMainModule: main()

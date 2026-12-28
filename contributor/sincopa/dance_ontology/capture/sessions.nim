@@ -15,9 +15,8 @@
 ##   | hiddenWith   | sources that must go too, once some are hidden                       |
 ##   |--------------|----------------------------------------------------------------------|
 ##
-##   File is pieces, and each of them has length and checksum of its own (`sessions.proto`).
+##   File is pieces, and each of them has length and checksum of its own (`pieces`).
 ##     So live session is written as recorded one is, and phone that dies loses last piece alone.
-##     Cost: eight bytes for each piece.
 ##   Reader stops at first piece that is cut, changed or wrong, and keeps all before it.
 ##     It says which, so nobody takes half dance for whole one.
 ##     Piece that passes holds what `Stream` and `Spans` ask, so nothing after it checks again.
@@ -46,10 +45,10 @@ import std/[options, strformat, unicode]
 
 from ./sessions_schema import nil
 import ./sessions_schema except Between, Lasting, Mark, Samples, Session, Source
-import ./spans
+import ./[pieces, spans]
 
 
-export spans
+export pieces.Fault, spans
 
 
 type  #  Define session as it is written, and as it is read.
@@ -76,13 +75,6 @@ type  #  Define session as it is written, and as it is read.
     ## Define what each lane of each source told last, by their places.
     ##   Source that speaks at moments has one lane, and moment that is first and last.
 
-  Fault* {.pure.} = enum  ## Define what stopped reader before end of file.
-    None,
-    Foreign,  ## Say that file opens with no format line that reader knows.
-    Cut,  ## Say that last piece is not all there.
-    Changed,  ## Say that checksum of piece is not one it was written with.
-    Wrong  ## Say that piece holds what no source can tell, as sample before one it follows.
-
   Opened* = object  ## Define what reader got of file.
     session*: Session  ## Hold every piece before fault.
     fault*: Fault
@@ -91,41 +83,7 @@ type  #  Define session as it is written, and as it is read.
 
 const
   LINE_FORMAT = "dance_ontology session 1\n"  ## Hold name of format, and its version.
-  FRAME = 8  ## Count bytes of length and checksum before message.
   SOURCES_MAX* = 256  ## Hold so many sources at most, as set of them asks.
-  POLYNOMIAL = 0x82F6_3B78'u32  ## Hold Castagnoli polynomial, lowest bit first (RFC 3720, 12.1).
-
-
-func constructRemainders(): array[byte, uint32] {.compileTime.} =
-  ## Compute remainder of each byte, eight steps of one bit each.
-  for value in byte.low..byte.high:
-    var register = uint32(value)
-    for _ in 0..<8: register = (register shr 1) xor (POLYNOMIAL * (register and 1))
-    result[value] = register
-
-
-const LUT_REMAINDER_BY_BYTE = constructRemainders()  ## Hold remainder of each byte.
-
-
-
-#[ Frames ]#
-
-func checksum(message: openArray[byte]): uint32 =
-  ## Compute CRC-32C of message.
-  result = not 0'u32
-  for value in message:
-    result = LUT_REMAINDER_BY_BYTE[byte(result and 0xFF) xor value] xor (result shr 8)
-  result = not result
-
-
-func toFixed(number: uint32): string =
-  ## Lay number out as four bytes, lowest first.
-  for i in 0..<4: result.add char((number shr (8 * i)) and 0xFF)
-
-
-func readFixed(bytes: openArray[byte], at: int): uint32 =
-  ## Read four bytes, lowest first.
-  for i in countdown(3, 0): result = (result shl 8) or uint32(bytes[at+i])
 
 
 
@@ -311,10 +269,8 @@ func take*(journal: var Journal): string =
   ## Render what was told since last time as bytes that go on end of file.
   ##   Format line goes before first piece.
   ##   Reader takes each piece, since each thing in it was held to rules of reader.
-  let message = Protobuf.encode(journal.piece)
   if not journal.is_open: result = LINE_FORMAT
-  result.add uint32(message.len).toFixed & message.checksum.toFixed
-  for value in message: result.add char(value)
+  result.add Protobuf.encode(journal.piece).toPiece
   journal.piece = sessions_schema.Session()
   journal.is_open = true
 
@@ -358,22 +314,18 @@ func stopped(opened: sink Opened; fault: Fault): Opened =
 
 func readSession*(bytes: openArray[byte]): Opened =
   ## Read session of file, up to first piece that is cut, changed or wrong.
-  for i, letter in LINE_FORMAT:
-    if i >= bytes.len or bytes[i] != byte(letter): return Opened(fault: Fault.Foreign)
+  if not bytes.isFormat(LINE_FORMAT): return Opened(fault: Fault.Foreign)
   result.kept = LINE_FORMAT.len
   while result.kept < bytes.len:
-    let start = result.kept + FRAME
-    if start > bytes.len: return result.stopped(Fault.Cut)
-    let length = int(bytes.readFixed(result.kept))
-    if length > bytes.len - start: return result.stopped(Fault.Cut)
-    template message: untyped = bytes.toOpenArray(start, start + length - 1)
+    let piece = bytes.piece(result.kept)
+    if piece.fault != Fault.None: return result.stopped(piece.fault)
+    template message: untyped = bytes.toOpenArray(piece.message.a, piece.message.b)
       ## Alias message of piece, since open array cannot be bound.
-    if message.checksum != bytes.readFixed(result.kept + 4): return result.stopped(Fault.Changed)
     try:
       if not result.session.add(Protobuf.decode(message, sessions_schema.Session)):
         return result.stopped(Fault.Wrong)
     except SerializationError: return result.stopped(Fault.Wrong)
-    result.kept = start + length
+    result.kept = piece.message.b + 1
 
 
 func len*(session: Session): int = session.whole.sources.len

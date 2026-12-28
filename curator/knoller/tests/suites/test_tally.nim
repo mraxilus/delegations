@@ -89,7 +89,7 @@ suite "Internal: Tally of One Run":
       check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0
 
       # Hold output and code to those of command line, whose lines `test_command.nim` holds.
-      let (output, report, code) = binary.ran(root, ["--check", "--nim:" & NIM, "p"])
+      let (output, report, code) = binary.ran(root, ["--dry-run", "--nim:" & NIM, "p"])
       check output.splitLines == [
         "p/a.nim:3: expression-spacing to fix", "1 finding in 1 file: 1 auto.", "",
       ]
@@ -106,7 +106,7 @@ suite "Internal: Tally of One Run":
 
       # Counts of one run repeat, but for what its threads take over and keep.
       let
-        again = binary.ran(root, ["--check", "--nim:" & NIM, "p"]).report.figures
+        again = binary.ran(root, ["--dry-run", "--nim:" & NIM, "p"]).report.figures
         blocks_again = again.column(COLUMN_BLOCKS)
       check again.mapIt(it[0]) == rows.mapIt(it[0])
       check abs(again.column(COLUMN_COPIES)[^1] - copies[^1]) <= THREADS_STARTED
@@ -120,14 +120,14 @@ suite "Internal: Tally of One Run":
       other.writeTree(FILES_ALONE)
       other.trackTree
       let alone = (1..2).mapIt(
-        binary.ran(other, ["--check", "--nim:" & NIM, "p"]).report.figures)
+        binary.ran(other, ["--dry-run", "--nim:" & NIM, "p"]).report.figures)
       check alone[0].len == rows.len
       for column in [COLUMN_COPIES, COLUMN_BLOCKS]:
         check alone[0].column(column) == alone[1].column(column)
 
       # Row bears name of its own work, so rule that run skips takes its row away.
       let skipped = binary.ran(
-        root, ["--check", "--nim:" & NIM, "--skip:type-conversion", "p"]
+        root, ["--dry-run", "--nim:" & NIM, "--skip:type-conversion", "p"]
       ).report.figures
       check skipped.mapIt(it[0]) == rows.mapIt(it[0]).filterIt(it != "conversions")
 

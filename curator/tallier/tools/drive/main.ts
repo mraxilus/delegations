@@ -355,13 +355,16 @@ async function driveMarkup(page: Page): Promise<void> {
 async function driveCallers(page: Page): Promise<void> {
   const [elements, sizes, layouts, total, untold] = await page.evaluate(() => {
     stopTally();
+    const box = document.body.appendChild(document.createElement('input'));
     startTraced();
     function makeByScript(): void { document.createElement('i'); }
-    const act = actWith(() => { buildNamed(); makeByScript(); });
+    function focusByScript(): void { box.focus(); }
+    const act = actWith(() => { buildNamed(); makeByScript(); focusByScript(); });
     stopTally();
     const found = [callersOf('Elements') ?? [], callersOf('SizesRead') ?? [],
       callersOf('TimeLayoutForced') ?? []] as const;
     const untold = callersOf('Time');
+    box.remove();
     startTally();
     return [...found, act.whole.Elements, untold] as const;
   });
@@ -373,7 +376,8 @@ async function driveCallers(page: Page): Promise<void> {
       total === 3 && elements[0]?.routines[1]?.name === 'buildNamed',
     `${nearest(elements)}, of ${total}`);
   report('read of size names its routine, and time names nobody',
-    nearest(sizes) === '1 buildInner of page' && untold === null, nearest(sizes));
+    nearest(sizes) === '1 buildInner of page, 1 focusByScript of script' && untold === null,
+    nearest(sizes));
   report('layout forced names routines that read sizes', nearest(layouts) === nearest(sizes),
     nearest(layouts));
   report('callers of elements and of sizes tell no bytes',
@@ -463,37 +467,85 @@ async function driveSizes(page: Page): Promise<void> {
     found.every(({ changed }) => changed.TimeLayoutForced! <= changed.Time!), 'each call');
 }
 
-/** Focus element whose handler holds thread, and one that has focus already. */
+/** Move focus by each call that can, where handler holds thread, and by calls that move nothing. */
 async function driveFocus(page: Page): Promise<void> {
-  const [moved, again, after, ms_held] = await page.evaluate((rows) => {
+  const [moves, stands] = await page.evaluate((rows) => {
     const [host, stage] = [document.createElement('div'), document.createElement('div')];
-    host.innerHTML = '<button>a</button>';
+    host.innerHTML = '<button>a</button><input value="abc"><textarea>abc</textarea>' +
+      '<svg width="9" height="9"><rect width="5" height="5" tabindex="0"></rect></svg>' +
+      '<p contenteditable>some text</p><div></div><b>plain text</b>';
     document.body.append(host, stage);
-    const button = host.firstElementChild as HTMLButtonElement;
+    const find = <E extends Element>(name: string): E => host.querySelector<E>(name)!;
+    const [selection, range] = [getSelection()!, document.createRange()];
+    const [plain, loose] = [find('b').firstChild!, document.createElement('p')];
+    const [text, shadow] = [find('p').firstChild!, find('div').attachShadow({ mode: 'open' })];
+    shadow.innerHTML = '<button>b</button>';
+    range.selectNodeContents(find('p'));
     let ms_held = 0;
-    button.addEventListener('focus', () => {
+    host.addEventListener('focusin', () => {
       const from = performance.now();
       while (performance.now() - from < 20);
       ms_held = performance.now() - from;
-      void button.offsetWidth;  // Handler of page reads size of its own, which counts too.
+      void host.offsetWidth;  // Handler of page reads size of its own, which counts too.
     });
     const change = (): void => { stage.innerHTML = '<table><tr><td>a</table>'.repeat(rows); };
-    change();
-    const moved = actWith(() => { button.focus(); }).whole;
-    change();
-    const again = actWith(() => { button.focus(); }).whole;
-    const after = actWith(() => { void stage.offsetHeight; }).whole;
+    const calls: Array<[string, () => void]> = [
+      ['focus', () => { host.querySelector('button')!.focus(); }],
+      ['select of input', () => { host.querySelector('input')!.select(); }],
+      ['select of text area', () => { host.querySelector('textarea')!.select(); }],
+      ['focus of shape', () => { host.querySelector('rect')!.focus(); }],
+      ['collapse', () => { selection.collapse(text, 1); }],
+      ['setBaseAndExtent', () => { selection.setBaseAndExtent(text, 0, text, 3); }],
+      ['selectAllChildren', () => { selection.selectAllChildren(find('p')); }],
+      ['addRange', () => { selection.addRange(range); }],
+    ];
+    const moves = calls.map(([name, call]) => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      selection.removeAllRanges();
+      ms_held = 0;
+      change();
+      return { name, figures: actWith(call).whole, ms_held };
+    });
+    // Root of element knows whether it has focus, and document names host of shadow alone.
+    const inner = shadow.querySelector('button')!;
+    const calls_idle: Array<[string, () => void, () => void]> = [
+      ['focus where it is', () => { inner.focus(); }, () => { inner.focus(); }],
+      ['collapse where it is', () => { selection.collapse(plain, 1); },
+        () => { selection.collapse(plain, 1); }],
+      ['collapse to nothing', () => { selection.collapse(plain, 1); },
+        () => { selection.collapse(null); }],
+      ['collapse outside page', () => {}, () => { selection.collapse(loose, 0); }],
+      ['collapse past end', () => {}, () => {
+        try { selection.collapse(plain, 99); } catch { /* browser refuses such place */ }
+      }],
+      ['second range', () => { selection.collapse(plain, 1); },
+        () => { selection.addRange(range); }],
+    ];
+    const stands = calls_idle.map(([name, prepare, call]) => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      selection.removeAllRanges();
+      prepare();
+      void stage.offsetHeight;
+      change();
+      const during = actWith(call).whole;
+      return { name, during, after: actWith(() => { void stage.offsetHeight; }).whole };
+    });
     host.remove();
     stage.remove();
-    return [moved, again, after, ms_held] as const;
+    return [moves, stands] as const;
   }, ROWS_LAYOUT);
-  report('focus tells layout that it forced, and no work of handler that ran inside',
-    moved.SizesRead === 2 && moved.TimeLayoutForced! > 0 && ms_held >= 20 &&
-      moved.TimeLayoutForced! <= moved.Time! - ms_held + 0.2,
-    `${moved.TimeLayoutForced} of ${moved.Time} ms, of which handler held ${ms_held} ms`);
-  report('focus of element that has it leaves layout to next read, and tallier forces none',
-    again.SizesRead === 1 && again.TimeLayoutForced === 0 && after.TimeLayoutForced! > 0,
-    `${again.TimeLayoutForced} ms, then ${after.TimeLayoutForced} ms`);
+  const wrong = moves.filter(({ figures, ms_held }) =>
+    !(figures.SizesRead === 2 && figures.TimeLayoutForced! > 0 && ms_held >= 20 &&
+      figures.TimeLayoutForced! <= figures.Time! - ms_held + 0.2));
+  report('call that moves focus tells layout that it forced, and no work of handler inside',
+    wrong.length === 0, moves.map(({ name, figures, ms_held }) =>
+      `${name} ${figures.TimeLayoutForced} of ${figures.Time} ms, ${ms_held} held`).join('; '));
+  // Found by reviewer on 2026-12-28: tallier forced layout for five calls that need none.
+  const forced = stands.filter(({ during, after }) =>
+    !(during.SizesRead === 1 && (during.TimeLayoutForced ?? 0) < after.TimeLayoutForced!));
+  report('call that moves nothing leaves layout to next read, and tallier forces none',
+    forced.length === 0, stands.map(({ name, during, after }) =>
+      `${name} ${during.TimeLayoutForced} ms, then ${after.TimeLayoutForced} ms`).join('; '));
 }
 
 /** Make element by markup whose callback moves its neighbours, or itself, away from its place. */

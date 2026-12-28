@@ -618,6 +618,8 @@ suite "Internal: Tallies":
     TALLY_SUITE.stop
     TALLY_SUITE.start
     check TALLY_SUITE.instrument.coverage[Measure.Copies] == Coverage.Least  # asked again
+    check TALLY_SUITE.instrument.gaps[Measure.TimeProcessor] ==
+      (if HAS_PROCESSOR: {Gap.Choice} else: {Gap.Target})  # which needs word of its own
 
 
   test "time of processor stands beside time of clock alone, with no count, where start asks so":
@@ -894,6 +896,11 @@ suite "Internal: Tallies":
     tally.start(is_counting = false)
     fill(5)
     check tally.len(Unit.Act) == 2 and tally.times(Unit.Act, written) == 2
+    tally.stop
+    tally.keep(Unit.Act, rows = 3)  # and none said, so times take default again
+    tally.start(is_counting = false)
+    fill(2100)
+    check tally.len(Unit.Act) == 3 and tally.times(Unit.Act, written) == TIMES
     tally.stop
     let none_kept = 0  # Literal fails as it compiles, and computed one as it runs.
     expect RangeDefect: tally.keep(Unit.Act, rows = none_kept)

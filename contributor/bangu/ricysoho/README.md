@@ -235,6 +235,8 @@ ni'o lo valsi poi lo pagbu be le genturfa'i cu to'e curmi ke'a selvau pa genvla 
       sisti vi ku'o gi'e vasru lo klesi be ro genvla poi le gerna ka'e tcidu ke'a vi
   .i ji'a le srejge cu vasru lo stuzi poi le javni poi ca'o kalri cu krasi bu'u ke'a ku'o .e ro
       javni poi se denpa
+  .i va'o lo nu lo jufra poi se to'e curmi cu nenri zo lu .a zo to .a zo tu'e kei le srejge cu
+      vasru le jufra po'o gi'e nenri le tricu pe le sruri to `#1931` toi
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[strutils, wordwrap], ricysoho
@@ -560,12 +562,16 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
 
 ## ni'o ni'o ni'o lo papri
 
-| built file, under `build/` | published at |
-| --- | --- |
-| tree.html | https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4 |
+| papri | tcini | le se jarco | le datnyvei ne'i `build/` |
+| --- | --- | --- | --- |
+| [ricyso'o: Lojban trees][tricu] | home | le tricu be ro lojbo jufra poi se ciska | tree.html |
 
-ni'o [`Lojban parse tree`](https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4) pixra le tricu be ro
-    jufra poi lo prenu cu ciska ke'a
+[tricu]: https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4
+
+ni'o le vi selgu'a cu ponse pa papri po'o
+  .i se ki'u bo ri cfari papri to `GUIDE.md` toi
+
+ni'o le papri cu pixra le tricu be ro jufra poi lo prenu cu ciska ke'a
   .i le papri cu pixra le nu tcidu po'o gi'e cusku no smuni be lo valsi
   .i lo prenu cu ciska gi'a punji lo selci'a
   .i no jimte cu fanta lo nu punji pa mulno cukta
@@ -745,7 +751,7 @@ ni'o le genturfa'i cu tcidu 16498 lo 17495 jufra pe `Tatoeba`
 
 ni'o le genturfa'i cu tcidu 75 lo 86 pagbu be le ci prosa
   .i lo traji be lo ka clani cu vasru 458 valsi
-  .i le genturfa'i cu tcidu 782 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
+  .i le genturfa'i cu tcidu 743 lo 811 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
   .i ro le nu to'e curmi cu drani ja'i `CLL`
 
 ni'o le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'i cu tcidu ke'a

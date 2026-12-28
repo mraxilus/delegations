@@ -1,0 +1,3 @@
+# Log of claims of this project: one row of reflection to line, as `stop` writes it (#964).
+#   Text format of message `Log` of `curator/knower/src/knower/claims.proto`.
+claims { date: "2026-12-27" delegate: "delegate_7md7jesbwpa0pvb7wsbq6m9txh" project: "curator/tailor" kind: "pick" call: "#1935D5" text: "Test places next, or give the module to the Lojban editor first?" confidence: 0.55 state: STATE_HIT marker: MARKER_DELEGATE result: "a. Test places" choice { options: [{chance: 0.55 label: "Test places"}, {chance: 0.45 label: "Module first"}] chosen: "a" } entry: "entry_42cbb9z0ahhk8rjbxmx65n9xkw" row: 1 position: 1 }

@@ -95,7 +95,7 @@
 import std/[options, sequtils, strutils, tables]
 
 import ./[dictionary, grammar, nif, nif_read, prose, selmaho, speech, tanru]
-from ./grammar {.all.} import LUT_RULE_BY_NUMBER, assembleText, take
+from ./grammar {.all.} import LUT_RULE_BY_NUMBER, assembleText, isBroken, take
 from ./nif_read {.all.} import isEscaped, letters, toSumti
 from ./speech {.all.} import isLeaf, toLeaf
 
@@ -137,8 +137,14 @@ const  # lo selma'o .e lo minde pe lo nu jmina
     ##   .i zo le'u poi pa le re klesi cu vasru ke'a fanmo no zo lo'u to `CLL 19.9` .e `CLL 19.10`
     ##       toi
   NUMBER_RULE_MOST = LUT_RULE_BY_NUMBER.high  ## le namcu poi traji be lo javni
-  SLOTS_RULE = 512  ## lo ni le cartu be lo cmene cu ponse lo stuzi
-  SLOTS_ENDS = 2048  ## lo ni le cartu be lo porsi cu ponse lo stuzi
+  SLOTS_RULE = 512
+    ## lo ni le cartu be lo cmene cu ponse lo stuzi
+    ##   .i 88 javni cu ponse pa cmene
+    ##   .i se ki'u bo pa nu sisku cu catlu su'e 5 stuzi de'i `2026-12-28`
+  SLOTS_ENDS = 2048
+    ## lo ni le cartu be lo porsi cu ponse lo stuzi
+    ##   .i 591 porsi cu zasti
+    ##   .i se ki'u bo pa nu sisku cu catlu su'e 7 stuzi de'i `2026-12-28`
 
 
 
@@ -759,7 +765,7 @@ func mergeParts*(nif: string): MergeNif =
       trees.add run.mergedRun(span, terminals, ending)
       run.setLen(0)
     if k < rebuilt.len: trees.add move(rebuilt[k].tree)
-  # lo srejge pe lo porsi cu zvati lo genja
-  var is_whole = trees.len == 1 and not trees[0].is_terminal and trees[0].stop.isNone
+  # lo srejge cu zvati lo genja gi'a nenri lo tricu poi vasru lo nenri selci'a
+  var is_whole = trees.len == 1 and not trees[0].is_terminal and not trees[0].isBroken
   for m in 0 ..< terminals.len: is_whole = is_whole and not terminals[m].isRefused
   MergeNif(is_merged: true, nif: trees.toNif(LeavesNif(terminals: terminals)), is_whole: is_whole)
