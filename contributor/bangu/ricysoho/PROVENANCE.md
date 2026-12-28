@@ -4982,7 +4982,7 @@ ni'o **le kruvi cu simsa le kruvi pe `pga_visualiser` to `#1764D1` toi**
   .i `speed.nim` cu kancu le klani fi ro temci poi le papri cu ralte ke'a
       Verified by `suites/test_speed.nim`.
   .i ki'u bo le temci be pa jufra cu ka'e sumji za'u temci poi `tallier` cu merli ke'a
-  .i ji'a `tallier` cu kancu le romoi 64 temci po'o bu'u `08fc5359`
+  .i ji'a `tallier` cu ralte le romoi 2048 temci po'o bu'u `3e646368`
 
 ni'o `tallier` cu ralte su'e bi valsi poi denpa ca pa temci
   .i pa valsi poi na ka'e se ralte cu cfari ca lo nu pa purci cu fanmo
@@ -5004,7 +5004,7 @@ ni'o **pa `feature` pe `ricysoho.nimble` cu nitcu `crier` .e `tallier`**
   .i `src/browser/tree_page.nim` .e `src/javascript/live_text.nim` po'o cu pilno `tallier`
   .i se ki'u bo pa selgu'a poi nitcu le genturfa'i po'o cu cpacu no bakfu
   .i le krasi be le re bakfu cu du `https://github.com/mraxilus/delegations` ne'i `curator/crier` .e
-      `curator/tallier` bu'u `08fc5359bf931b75cf0c30a13abea67e3efd2448`
+      `curator/tallier` bu'u `3e6463683dc2d5872656356da2f13ccecb9b6d1c`
   .i le javni be le re bakfu cu du `Prosperity Public License 3.0.0`
   .i le tarmi be le nitcu cu fukpi le tarmi pe `curator/knoller`
   .i se to'e cuxna fa pa cmene secau le judri
@@ -6060,6 +6060,22 @@ ni'o pa prenu ka'e ciska ca lo nu le genturfa'i cu tcidu pa clani ju'agri
 | --- | ---: | ---: |
 | `42 KB`, no quotation | 4434 ms, 4311 ms | 507 ms, 584 ms |
 | `12 KB` in `lu …` | 1898 ms, 1860 ms | 30 ms, 30 ms |
+
+ni'o le genturfa'i cu tcidu pa clani selci'a ta'i lo spisa poi vasru `400 bytes` to
+    `BYTES_PIECE` toi
+  .i le selci'a cu vasru `8 KB` gi'e se merli ci roi de'i `2026-12-28`
+  .i pa cnino lerfu cu ka'e denpa pa spisa
+  .i se ki'u bo le clani denpa cu vajni zmadu le mulno temci
+  .i lo spisa poi vasru `800 bytes` cu jmina le denpa
+  .i lo spisa poi vasru `200 bytes` cu jmina le mulno temci gi'e na jdika le denpa
+
+| piece | longest answer | whole text |
+| ---: | ---: | ---: |
+| 100 bytes | 11 ms | 285 ms to 295 ms |
+| 200 bytes | 11 ms to 13 ms | 225 ms to 234 ms |
+| 400 bytes | 11 ms to 12 ms | 168 ms |
+| 800 bytes | 14 ms to 16 ms | 122 ms to 125 ms |
+| 1600 bytes | 41 ms to 42 ms | 144 ms to 160 ms |
 
 ni'o ca lo nu benji la .gendlin. kei le midju valsi cu nitcu `16 ms`
   .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le papri cu pixra le valsi
