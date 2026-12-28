@@ -1,0 +1,70 @@
+## Test reader of text: literal reads back, node knows its place, and broken one loses itself alone.
+
+{.experimental: "strictFuncs".}
+
+import std/[options, random, sequtils, strutils, unittest]
+
+import ../../src/tailor/[parts, places, texts]
+
+
+const SAMPLES = 400  #  Count random literals.
+
+
+suite "Internal: Texts":
+  test "literal of each byte reads back":
+    var problems: seq[Problem]
+    for letter in char.low .. char.high:
+      let spans = toLiteral("a" & letter & "b").readSpans(problems)
+      check spans.len == 1 and spans[0].is_literal and spans[0].word == "a" & letter & "b"
+    check problems.len == 0
+
+
+  test "random literal reads back":
+    var generator = initRand(0)
+    for _ in 1..SAMPLES:
+      let text = newSeqWith(generator.rand(40), char(generator.rand(255))).join
+      var problems: seq[Problem]
+      check text.toLiteral.readSpans(problems).mapIt(it.word) == @[text]
+      check problems.len == 0
+
+
+  test "node knows its bytes, past comment and nested list":
+    const text_nested = "(a #b (c# (d 12) \"e f\")\n(g)"
+    var problems: seq[Problem]
+    let spans = text_nested.readSpans(problems)
+    check problems.len == 0
+    check spans.mapIt(text_nested[it.first ..< it.stop]) ==
+        @["(a #b (c# (d 12) \"e f\")", "a", "(d 12)", "d", "12", "\"e f\"", "(g)", "g"]
+    check spans.words(0).mapIt(it.word) == @["a", "", "e f"]
+    check spans.findLists("d") == @[2] and spans.findLists("12").len == 0
+
+
+  test "broken byte is named at its line, and nodes past it still count":
+    for (text, line, count) in [("(a)\n) (b)", 2, 4), ("(a \"b\n c)", 1, 3), ("(a\n#b c", 2, 2),
+        ("(a (b)", 1, 4)]:
+      var problems: seq[Problem]
+      let spans = text.readSpans(problems)
+      check problems.len >= 1 and problems[0].line == line
+      check spans.len == count
+
+
+suite "Internal: Parts":
+  test "each part reads back from its text":
+    let parts = [
+      initThing("clock"), initPlace(Point(x: 3, y: 700)), initDirection(Direction.Up),
+      initAmount(0), initAmount(12), initAmount(-3, is_step = true), initAmount(0, is_step = true),
+      initText("a \"b\" (c)")
+    ]
+    for part in parts:
+      var problems: seq[Problem]
+      let spans = part.toText.readSpans(problems)
+      check spans.len == 1
+      let read = Slot(kind: part.kind).toPart(spans[0])
+      check read.value.isSome and read.value.get == part
+
+
+  test "word that is no part says what slot takes":
+    for (kind, word) in [(Kind.Place, "40"), (Kind.Place, "x"), (Kind.Direction, "north"),
+        (Kind.Amount, "+"), (Kind.Amount, "1.5"), (Kind.Amount, "--2"), (Kind.Amount, "")]:
+      let read = Slot(kind: kind).toPart(Span(word: word))
+      check read.value.isNone and "`" & word & "`" in read.problem
