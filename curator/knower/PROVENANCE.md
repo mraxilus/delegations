@@ -65,7 +65,7 @@ reader joins. A row names as project the role of its branch, and its delegate by
   of a prior names its row. By `cmp` on 2026-12-18, each of the 1,821 rows of the three curator logs
   derives its stored key and address.
 - A judgement stores its form in field 23, and the figure of the map of its form in field 24
-  (#1515). Section Scores of claims gives both.
+  (#1515). Section Forms of judgements gives both.
 - Each earlier row stays as written, since `D3 a` of #1491 asks for a new version of the schema and
   no rewrite. The reader reads its bare delegate beside its stored key and address, and refuses one
   that differs, or a bare delegate with no key. A `sessionId` or `uuid` of no UUID gives no row.
@@ -261,7 +261,7 @@ model, effort, project, kind, marker and band. Each sum of a tally is exact, so 
 those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as D4 a rules.
 
 - No decay weighs a rolled claim, as #1051D1 a rules. The table of levels reads a window instead
-  (Scores of claims).
+  (Past figures at start).
 - The roll joins the file of each branch into `claims.txtpb`, and removes it, whether its rows roll
   or stay (#1676). A roll that makes `claims.txtpb` leaves the file of its own branch with its head
   alone. Else git reads the folder that goes as renamed, and a new file of another branch conflicts.
@@ -348,6 +348,8 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
 - Rejected: the log score on the logarithm with no range, whose level no other site shares.
 - Cost: a number of another unit takes no score until code fixes its range.
 
+## Past figures at start
+
 **`koch figures` prints the figures of the logs of the tree, and `start` a table of the base rate of
 each kind.** The verb keeps the marks of delegate and resolver apart, grouped by the fields that it
 names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a row, with
@@ -356,26 +358,70 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
 
-- Each level counts each judgement of its kind, the lowest of its call too. A delegate starts the
-  judgement that it doubts from the cell of its kind and form, as #1191D3 a rules. The legend of the
-  table of forms says so. It sends the reader of a cell under 30 claims to the row `all` (choice,
-  the limit of the map).
-- Reason: a rate is a forecast, and the script of comment 8131106723 of #1191 scores it on later
-  claims. Over 472 lowest claims from 2026-12-08 to `e8615d5e1`, the rate of the kind and form lost
-  0.574 nats a claim. A column for those claims alone lost 0.603, a difference of 0.029 (90% band
-  0.001 to 0.058). Over the 1,371 other claims, levels that count each claim lost 0.418, and levels
-  that leave the lowest claim out lost 0.424.
+- Each level counts each judgement of its row, the lowest of its call too. A delegate starts each
+  judgement from its cell there, the one that it doubts too, as #1962D2 a rules. The legend of the
+  table says so.
 - The lowest claim of a call holds less often than the others of its form. The two held 84% and 93%
-  for `some`, 59% and 76% for `none`, and 65% and 76% for `other`. So the guide still asks for a
-  claim that the delegate doubts, and its rate is only a start.
-- Rejected: a column for the lowest claim of each call, which no level counts. Its one rate mixed
-  the forms, and forms err in opposite ways.
+  for `some`, 59% and 76% for `none`, and 65% and 76% for `other` (comment 8131106723 of #1191). So
+  the guide still asks for a claim that the delegate doubts, and its rate is only a start.
 
-**The table of levels of `start` reads the last 150 judgements of each kind (#1533).** #1051D1 a
-rules a window in place of a decay of the prior. `talliesRecent` walks back from the latest row of
-each kind, by day, delegate, call, and position as an integer. It stops at the 150th judgement that
-the delegate marked, and keeps each row after it. The window is `JUDGEMENTS_WINDOW`, the window of
-the table of forms, so one constant names one span of recent claims.
+**A kind takes a row for each form in that table, once each of its forms has 150 judgements
+(#1962).** #1962D2 a rules it. Only `reviewer` has them at `596b045e1`. Each other kind keeps its
+one row.
+
+- Reason: one row mixes forms that hold at very different rates. From 2026-12-08, claims on a
+  `reviewer` at 71% to 80% held 118 of 177 for `none`, and 195 of 210 for `some`. One cell
+  started both, at 84% as of `596b045e1`.
+- Evidence: a rate is a forecast, and `starts.py` of comment 8133978770 scores each start on 1,924
+  claims, each from earlier days alone. This table loses 0.415 nats a claim, and the start before
+  it 0.456. The difference is −0.041, with a 90% band of −0.052 to −0.030.
+- Evidence against it: about 25 starts were compared, so the best one looks better than it is. The
+  figure that a delegate writes after it adjusts the start is not tested yet (Open questions).
+- Evidence against it: the whole gain comes from `reviewer`. On the 391 claims on other kinds, this
+  table loses 0.435 and the start before it 0.433, with a 90% band of −0.016 to +0.019. So the
+  second table goes there for one rule in place of two, and no kind but `reviewer` shows a share
+  by form.
+- Rejected: one row for each form over all kinds (#1962D1). It loses 0.422, and `reviewer` gives 80%
+  of its claims. On the 118 claims of `driver` it loses 0.086 more than the start before it, with a
+  90% band of 0.012 to 0.155.
+- Rejected: a second table of each kind and form, as the start of a claim that a delegate doubts
+  (#1191D3). On the 498 lowest claims, this table loses 0.532, and that one 0.576.
+- Rejected: a column for the lowest claim of each call. Its one rate mixed the forms, and forms err
+  in opposite ways.
+- Choice: 150 is the window of one row, so each form could fill that row alone. Expected: `builder`
+  splits next, with 76, 92 and 122 judgements at `596b045e1`. The same script loses 0.413 with a
+  limit of 100, 0.425 with 200, and 0.444 with 250. Only `reviewer` tests the limit, so the gain of
+  a lower one is no evidence for another kind.
+- Choice: a row of a form reads its last 300 judgements. Three rows share the five levels, so 150
+  leave their cells thin. The same script loses 0.419 with 150, and 0.414 with 600.
+- Cost: the row `other` of `reviewer` still reads 102 claims from before 2026-11-30, of which 89
+  held on the side of their level. Without them its cell at 51% to 60% takes no `↑`. The window
+  drops them once 108 more such claims are marked. Rejected: 150 for that form alone. On its 154
+  later claims, that lost 0.655 against 0.664, too little for a rule of its own.
+- Choice: a claim whose cell holds fewer than 20 judgements starts from the figure of its delegate
+  (#1962D3), and the legend says so. A start at the share of each cell as printed loses 0.427 over
+  the 1,924 claims, and 0.488 over the 391 on other kinds. The limit of 20 gives 0.416 and 0.434.
+  - `cells.py` of the comment with #1962D3 scores each limit. A limit of 15 gives 0.416 and 0.436,
+    one of 10 gives 0.419 and 0.451, and one of 30 gives 0.424 and 0.442.
+  - `starts.py` adds one hit and one miss to each cell, so its 0.415 needs no such limit.
+- A number takes no form, so the numbers of a kind of three rows take a row of their own. It reads
+  the numbers that the one row of the kind would read, since its 150th last judgement.
+- A row of a form counts the first mark of a claim, and the one row of a kind counts each mark. At
+  `596b045e1`, three claims hold two marks, all on `builder`.
+- Cost: a cell can stay thin, as `none` at 51% to 60% with 26 judgements. A tally of a prior keeps
+  no form, so a roll that leaves a form under 150 rows gives the kind one row again.
+- Cost: `ratesTree` and `formsTree` together take 5 to 12 ms longer at each start. The slowest of
+  their 27 reads took 237 ms, and 252 ms before. Three alternated pairs of nine reads gave this over
+  the logs of `596b045e1`. It was a release build of Nim 2.4.4, on four cores, on 2026-12-28.
+- Verified by `suites/test_claims_scores.nim`, against cells and scores that the test keeps by hand.
+  Each of 14 faults put into the code on purpose fails it. They change the limit, the window, the
+  form, the kind, the state, the name, the row of numbers, or what `start` passes.
+
+**A kind of one row in the table of levels of `start` reads its last 150 judgements (#1533).**
+#1051D1 a rules a window in place of a decay of the prior. `talliesRecent` walks back from the
+latest row of each kind, by day, delegate, call, and position as an integer. It stops at the 150th
+judgement that the delegate marked, and keeps each row after it. The window is `JUDGEMENTS_WINDOW`,
+the window of the map of forms, so one constant names one span of recent claims.
 
 - Reason: on #1191, the gap of held over stated was +0.66 log odds up to 2026-11-29, and +0.19
   after it. So the claims before that day pull the arrows toward a bias that delegates no longer
@@ -385,7 +431,7 @@ the table of forms, so one constant names one span of recent claims.
 - A number or a mark of the resolver after the cut stays, and one before it goes. A kind of no more
   than 150 judgements in its rows keeps each row, a number before its first included.
 - The prior of a kind counts only where its judgements and those of the rows hold no more than 150.
-  A prior keeps no day, so the window cannot cut it, and the table never reads past the window.
+  A prior keeps no day, so the window cannot cut it, and such a row never reads past the window.
 - So a kind of no more than 150 judgements in all reads the same after a roll. Cost: a kind of more
   can change at a roll, since the rows that a roll keeps or drops move its cut. A kind whose rows
   hold fewer than 150 and whose prior passes the window reads its rows alone.
@@ -427,6 +473,8 @@ with no result gives none. A cell under 3 calls takes `-`.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
+## Forms of judgements
+
 **Each judgement names its form, and the log scores each form apart (#1515).** `some` claims that
 at least one X exists, `none` that no X exists or that each X holds, and `other` is each other
 claim. The first two forms err in opposite ways. At `93b3ce496`, the last 150 judgements of `some`
@@ -444,7 +492,7 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
   near `a = 0, b = 1`. A form of fewer than 30 judgements takes no map. Field 24 stores the figure
   of the map, and the delegate writes its own figure, so the map always fits on stated figures.
 - The window orders the judgements by day, delegate, call, and position as an integer, so claim 10
-  follows claim 9. A judgement at 0% or 100% enters neither the fit nor a table of forms, since it
+  follows claim 9. A judgement at 0% or 100% enters neither the fit nor a row of a form, since it
   takes no baseline score. Its log odds would make a gap infinite. Verified by
   `suites/test_claims_log.nim` and `suites/test_claims_scores.nim`.
 - At `93b3ce496`, the fit gives a slope of 1.00, and intercepts of +1.26 for `some`, −0.60 for
@@ -457,10 +505,10 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
 - Rejected: a decay of 4 days. It added +0.000 once training began at 11-30, so its gain was that
   of a window. Rejected: a product of the chances of the places of a `none` claim, which no source
   tests. The guide asks for a search for faults in its place (`D5 a`, arXiv 2602.06948).
-- `start` and `koch figures` print the share held of each kind and form, then the gap of each
-  form. The gap is `logit((h + 1) / (n + 2)) − logit(mean figure)`, with the 5th and 95th
-  percentiles of `Beta(h + 1, n − h + 1)` in log odds. It stands for the stated figure and for
-  the figure of the map, over rows that hold one.
+- `start` and `koch figures` print the gap of each form over all kinds. The gap is
+  `logit((h + 1) / (n + 2)) − logit(mean figure)`, with the 5th and 95th percentiles of
+  `Beta(h + 1, n − h + 1)` in log odds. It stands for the stated figure and for the figure of the
+  map, over rows that hold one.
 - After a reflection that logs rows, `stop` writes the table of gaps to a notice beside the log of
   findings (`noticeStop`). The next `prompt` gives it once (`D6 a`). It reads each delegate, as the
   gap of one delegate rests on few claims. A notice that cannot be written gives none, so it never
@@ -685,10 +733,13 @@ each reflection of the turn, below the sign-off too.
 
 ## Open questions
 
-- Whether delegates state a doubted claim better from the rate of its kind and form (#1191). From
-  2026-12-08 to `e8615d5e1`, their own figures lost 0.592 nats a claim over 472 lowest claims, and
-  that rate 0.574. The difference of 0.018 has a 90% band of −0.018 to 0.052.
-  - From 2027-01-08, a check runs the script of comment 8131106723 again. It sets the first day of
-    the script to the day after the merge of this change, and waits for 400 lowest claims.
-  - Where that band then lies above 0, the start helps too little, and the map of the form becomes
-    the next candidate. Else this entry goes.
+- Whether delegates state a claim better once they start it from the row of its form (#1962). From
+  2026-12-08 to 2026-12-27, the figures that they wrote lost 0.456 nats a claim over 1,924 claims.
+  That is what the start of that time lost too. The table of now would have lost 0.415.
+  - From 2027-01-08, a check runs `starts.py` of comment 8133978770 again. It sets the first day of
+    the script to the day after the merge of this change. It waits for 400 claims on a `reviewer`.
+  - The start of now must lose less than the start of that time, with a 90% band of the difference
+    that leaves out 0. Else #1962D2 was wrong, and a new decision asks for the old table.
+  - The check adds the pair `stated` and `split` to the script. Where the figures written lose more
+    than the start, with a band that leaves out 0, the start helps too little. Then the map of the
+    form becomes the next candidate. Else this entry goes.
