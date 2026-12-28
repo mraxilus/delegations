@@ -108,6 +108,34 @@ suite "Internal: Amounts":
     for by in [0.0, 0.3, 0.7, NaN, Inf]: check DISTANCE.stepped(1, by).isNone
 
 
+  test "each scale without fault steps up and back from any of its amounts":
+    var
+      generator = initRand(2)
+      count = 0
+    for _ in 1..SAMPLES:
+      let
+        step = float(generator.sample([1, 2, 5, 25])) / generator.sample([1.0, 10.0, 1e3, 1e6])
+        low = float(generator.rand(-3_000_000..3_000_000)) / generator.sample([1.0, 1e3, 1e6])
+        is_smooth = generator.rand(1) == 0
+        most = float(generator.rand(1..1000)) * generator.sample([1.0, 1e3, 1e6])
+        whole = Scale(low: low, high: low + most, step: step, is_smooth: true)
+      if whole.faults.len > 0: continue
+      let scale = Scale(low: low, high: whole.nth(floor(whole.high / step)), step: step,
+          is_smooth: is_smooth)
+      if scale.faults.len > 0 or scale.high - scale.low < 2 * step: continue
+      inc count
+      let
+        steps = floor((scale.high - scale.low) / step)
+        now = if is_smooth: generator.rand(low .. scale.high - step)
+          else: scale.nth(float(generator.rand(int(steps) - 1)))
+        next = scale.stepped(now, step).get
+      checkpoint $scale & " " & now.toText
+      check next > now and next - now <= step * 1.00001
+      check (if is_smooth: scale.stepped(next, -step).get < next
+        else: scale.stepped(next, -step) == some(now))
+    check count >= SAMPLES div 10  # Fewer would mean that hardly any random scale was whole.
+
+
   test "short list holds each amount, and long or smooth one holds none":
     check Scale(low: -1, high: 1, step: 0.5).listed(9) == @[-1.0, -0.5, 0.0, 0.5, 1.0]
     check Scale(low: 1, high: 9).listed(9).len == 9 and Scale(low: 0, high: 9).listed(9).len == 0
@@ -120,6 +148,9 @@ suite "Internal: Amounts":
       Scale(low: 0, high: 0), Scale(low: 1, high: 0), Scale(low: 0, high: 1, step: 0),
       Scale(low: 0, high: 1, step: -1), Scale(low: 0, high: 1, step: 0.3),
       Scale(low: 0, high: 5e8, step: 0.01), Scale(low: 0, high: 1e18, step: 1e10),
+      Scale(low: 0, high: 1e18, step: 1e8), Scale(low: 1000, high: 1001, step: 1e-8),
+      Scale(low: 2_451_545, high: 2_488_070, step: 0.0001),
+      Scale(low: 2_451_545, high: 2_488_070, step: 0.0001, is_smooth: true),
       Scale(low: 0, high: NaN)
     ]:
       checkpoint $scale
