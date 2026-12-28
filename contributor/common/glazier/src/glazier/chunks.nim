@@ -27,7 +27,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, oserrors]
+import std/[importutils, options, oserrors]
+
+import ./saves {.all.}
 
 
 
@@ -64,36 +66,11 @@ proc crc32(crc: culong, bytes: ptr uint8, count: cuint): culong {.importc, sideE
   ## Carry checksum on over bytes; start is 0 (5.5).
 {.pop.}
 
-{.push header: "<stdio.h>".}
-let SEEK_SET {.importc.}: cint  ## Name start of file, as place that `fseek` counts from.
-
-proc fwrite(bytes: ptr uint8; size, count: csize_t; file: File): csize_t {.importc, sideEffect.}
-  ## Give bytes to C library, and count those that it took.
-
-proc fflush(file: File): cint {.importc, sideEffect.}
-  ## Give bytes so far to system, with answer 0 where it took them all.
-
-proc fseek(file: File; at: clong; origin: cint): cint {.importc, sideEffect.}
-  ## Go to place in file, with answer 0 where file has such place.
-
-proc fclose(file: File): cint {.importc, sideEffect.}
-  ## Close file, with answer 0 where system had no complaint.
-  ##   `close` of standard library drops that answer.
-{.pop.}
-
 
 
 # Name error of system for want of memory, since zlib and `calloc` tell it by answer of their own.
 when defined(windows):
-  from std/winlean import setLastError
-
-  const  #  Spell errors, two of which library of Windows leaves unnamed.
-    MEMORY_ABSENT* = cint(8)  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
-    ERRORS_NONE = [0'i32, 183]
-      ## List errors that name no refusal: none, and `ERROR_ALREADY_EXISTS`.
-      ##   System sets second one where it opens file over old one, and does so with success.
-    FILES_MOST = 4  ## Spell `ERROR_TOO_MANY_OPEN_FILES`.
-    DISK_FULL = 112  ## Spell `ERROR_DISK_FULL`.
+  const MEMORY_ABSENT* = cint(8)  ## Spell `ERROR_NOT_ENOUGH_MEMORY`.
 else:
   let MEMORY_ABSENT* {.header: "<errno.h>", importc: "ENOMEM".}: cint  ## Name it on others.
 
@@ -135,34 +112,25 @@ const  #  Fix form of file, and pieces that picture goes through.
 #[ File ]#
 
 type Writer* = object  ## Define file under way.
-  file: File
+  save: Save
   sequence: uint32  ## Hold number that next chunk of film takes.
-  failure*: Option[OSErrorCode]  ## Hold first error of system, which ends writing.
+
+privateAccess(Save)  # Writer reads first error of save, and sets one that zlib met.
+
+
+proc `=destroy`*(writer: Writer) = `=destroy`(writer.save)
+  ## Take file back where nobody finished it; film names this one, so it stands in words.
+
+func failure*(writer: Writer): Option[OSErrorCode] = writer.save.failure
+  ## Read first error of system, which ends writing.
+
+proc fail*(writer: var Writer, error: OSErrorCode) = writer.save.failure = some(error)
+  ## End writing by error that other part than file met, as want of memory.
 
 
 func toBytes*[N: uint16 | uint32](number: N): array[sizeof(N), uint8] =
   ## Split number as file holds it, greatest byte first (7.1).
   for i in 0..<sizeof(N): result[i] = uint8(number shr (8 * (sizeof(N) - 1 - i)) and 0xff)
-
-
-template heed(writer: var Writer; is_done: untyped; unnamed: untyped = DISK_FULL) =
-  ## Make call of C library, and keep first error of system where it is refused.
-  ##   Library of Windows can refuse with no error: under Wine 9.0 where disk takes part of bytes,
-  ##       and where 509 files are open; `unnamed` says there what refusal means.
-  ##     So last error goes first, since it is that of some call before.
-  when defined(windows): setLastError(0)
-  if not is_done and writer.failure.isNone:
-    var error = osLastError()
-    when defined(windows):
-      if int32(error) in ERRORS_NONE: error = OSErrorCode(unnamed)
-    writer.failure = some(error)
-
-
-proc put(writer: var Writer, bytes: openArray[uint8]) =
-  ## Write bytes, unless system refused some before them.
-  if writer.failure.isSome or bytes.len == 0: return
-  let count = csize_t(bytes.len)
-  writer.heed fwrite(addr bytes[0], 1, count, writer.file) == count
 
 
 proc carry(checksum: var culong, bytes: openArray[uint8]) =
@@ -181,48 +149,37 @@ proc putChunk*(writer: var Writer, chunk: Chunk, data: openArray[uint8]) =
   checksum.carry kind.toOpenArrayByte(0, kind.high)
   checksum.carry number.toOpenArray(0, count_number - 1)
   checksum.carry data
-  writer.put uint32(count_number + data.len).toBytes
-  writer.put kind.toOpenArrayByte(0, kind.high)
-  writer.put number.toOpenArray(0, count_number - 1)
-  writer.put data
-  writer.put uint32(checksum).toBytes
+  writer.save.add uint32(count_number + data.len).toBytes
+  writer.save.add kind.toOpenArrayByte(0, kind.high)
+  writer.save.add number.toOpenArray(0, count_number - 1)
+  writer.save.add data
+  writer.save.add uint32(checksum).toBytes
   if count_number > 0: inc writer.sequence
 
 
 proc open*(writer: var Writer; path: string; width, height: int) =
-  ## Make file at path, and say what it is before its first row.
-  writer.heed(writer.file.open(path, fmWrite), unnamed = FILES_MOST)
-  if writer.failure.isSome: return
+  ## Begin file for path, and say what it is before its first row.
+  writer.save = initSave(path)
   var header: array[13, uint8]  # Last three stay 0: packing, filter and interlace (11.2.1).
   header[0..3] = uint32(width).toBytes
   header[4..7] = uint32(height).toBytes
   header[8] = DEPTH
   header[9] = KIND_COLOUR
-  writer.put SIGNATURE
+  writer.save.add SIGNATURE
   writer.putChunk(Chunk.Header, header)
 
-
-proc rewind*(writer: var Writer) =
+proc rewind*(writer: var Writer) = writer.save.goBack(AT_HEADED)
   ## Go back to first chunk after header, whose room next one of its size then takes.
-  if writer.failure.isSome: return
-  writer.heed fflush(writer.file) == 0  # `fseek` of some library can drop refusal of last bytes.
-  writer.heed fseek(writer.file, AT_HEADED, SEEK_SET) == 0
+
+proc finish*(writer: var Writer): Option[OSErrorCode] = writer.save.move.finish
+  ## Put file at its path, and give error of system where it does not stand there whole.
 
 
-proc close*(writer: var Writer) =
-  ## Close file, and ask system for last bytes too, which it can still refuse.
-  ##   `fclose` of Wine 9.0 drops that refusal, and answers 0 on full disk, so `fflush` goes first.
-  if writer.file.isNil: return
-  writer.heed fflush(writer.file) == 0
-  writer.heed fclose(writer.file) == 0
-  writer.file = nil
-
-
-proc checkPlace*(path: string; width, height: int) =
+func checkPlace*(path: string; width, height: int) =
   ## Stop program where no file can hold picture of that size, or path would be cut.
   doAssert width > 0 and height > 0,
     "Picture must have size; got `" & $width & "` by `" & $height & "`."
-  doAssert '\0' notin path, "Path must hold no zero byte; got `" & path & "`."
+  checkPath(path)
   doAssert max(width, height) <= SIDE_MOST,
     "Sides must be at most `" & $SIDE_MOST & "`; got `" & $width & "` by `" & $height & "`."
 
@@ -249,7 +206,6 @@ proc begin*(packer: var Packer, chunk: Chunk): Option[OSErrorCode] =
   doAssert status == STATUS_GOING, "Zlib must begin picture; got `" & $status & "`."
   packer.chunk = chunk
   packer.clear
-
 
 proc drop*(packer: var Packer) = deflateEnd(addr packer.stream)
   ## Give memory of zlib back; packer that took none is left as it is.

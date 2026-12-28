@@ -362,13 +362,15 @@ proc runDrive(): int =
     page_stretched = builtPage(readFile("build" / "page_stretched.js"), as_stretched = true)
     suite_stretched = readFile("build" / "suite_stretched.js")
     microphone = "--use-file-for-fake-audio-capture=" &
-        (DIRECTORY_DRIVE / FILE_SPOKEN & ".wav").absolutePath & "%noloop"
-    flags = @FLAGS_MICROPHONE & @[microphone]
+        (DIRECTORY_DRIVE / FILE_SPOKEN & ".wav").absolutePath
   var is_passed = true
   for mode in ["recordings", "refused"]:
     if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, [FLAG_SOUND]): is_passed = false
-  for mode in ["microphone", "first", "lost", "missing"]:
-    let root = if mode == "missing": DIRECTORY_MISSING else: DIRECTORY_PAGE
+  for mode in ["microphone", "first", "cleared", "paced", "lost", "missing", "asked"]:
+    let
+      root = if mode in ["missing", "asked"]: DIRECTORY_MISSING else: DIRECTORY_PAGE
+      ending = if mode == "cleared": "" else: "%noloop"  # Microphone goes on while suite clears.
+      flags = @FLAGS_MICROPHONE & @[microphone & ending]
     if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, flags, root): is_passed = false
   for width in WIDTHS_STRETCHED:
     is_passed = chromium.passesSuite(page_stretched, suite_stretched, "stretched", width) and

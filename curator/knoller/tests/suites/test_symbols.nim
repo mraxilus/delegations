@@ -213,6 +213,24 @@ suite "Internal: Symbols":
     check answers.anyIt(it.path == "src/c.nim" and it.reason.len == 0)
 
 
+  test "answers stand in order of requests, one that C backend refuses among them":
+    # Case held (#1980): pass asked entries four at once, and gave file C refuses after others.
+    # Domain: entries C refuses and JavaScript takes, each before one that C takes.
+    let
+      root = createTempDir("knoller_", "_symbols")
+      paths = ["src/a.nim", "src/b.nim", "src/c.nim", "src/d.nim"]
+    defer: removeDir(root)
+    writeInto(root, "fixture.nimble", "version = \"0.1.0\"\n")
+    for k, path in paths:
+      let opened = if k mod 2 == 0: "when not defined(js): refused()\n" else: "\n"
+      writeInto(root, path, opened & "let x = 3.float\n")
+    let answers = resolve(paths.mapIt(Request(
+      query: Query(path: it, sites: @[(2, 10)]), root: root, directory: root, includer: it
+    )))
+    check answers.mapIt(it.path) == paths
+    check answers.allIt(it.reason.len == 0 and it.symbols[(2, 10)].name == "system.float")
+
+
   test "runs of one entry are alike in one folder, or where no configuration file stands":
     # Case of critic of #1128:
     #   Compiler reads configuration from folder of entry and each above it (`nimconf.nim` of

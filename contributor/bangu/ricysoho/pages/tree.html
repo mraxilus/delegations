@@ -19,7 +19,7 @@
 /* le papri: le selci'a .e le batke .e le tricu ta'i pa rajypau
    .i ro linji .e ro pixra cu pilno le mulno ni le vidni cu ganra to `#1920` toi
    .i ku'i le prosa cu na ganra zmadu `1116px` ki'u lo nu pa clani linji cu nandu fi lo nu tcidu */
-.work { width: 100%; display: grid; gap: 12px;
+.work { position: relative; width: 100%; display: grid; gap: 12px;
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) 64px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
@@ -35,13 +35,47 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
   color: var(--accent-ink); font-weight: 600; }
 
 /* ro ju'agri cu ponse pa pagbu .i ro jufra pe ri cu cfari pa linji */
-.tree { font-size: 17px; }
+.tree { --size-word: 17px; font-size: var(--size-word); }
 .para + .para { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .para .raw, .part.plain { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
 .part { min-height: 1.3em; contain: layout style; }
-.probe { position: absolute; visibility: hidden; }
+/* pa valsi poi se lidne pa kunti po'o cu ponse pa rajypau po'o to `toHtmlWords` toi
+   .i pa linji poi ranji fi le bavla'i valsi cu ganra le kunti ji'a
+   .i le kunti cu lerfu gi'e se ki'u bo se fukpi ca lo nu le prenu cu fukpi le selci'a
+   .i ku'i `font-size: 0` cu rinka lo nu le ni ri ganra na ckini lo ci'artai */
+.tk.joined { white-space: pre; font-size: 0; }
+.tk.joined .col { margin-right: var(--gl-ch, 6.5px); font-size: var(--size-word); }
+/* ro linji pe pa jufra cu du pa pixra poi gapru ro valsi to `toHtmlLayer` toi
+   .i le tarmi be ro klesi be lo linji cu fukpi `.cell i` pe `style.nim`
+   .i `translateY` cu punji pa linji poi ganra `3px` le mulno `px`
+   .i se ki'u bo le korbi be ri na ruble se skari */
+.bars { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none; cursor: default; -webkit-user-select: none; user-select: none;
+  font: 600 10px/13px var(--label); letter-spacing: .02em; font-kerning: none;
+  dominant-baseline: central; }
+.bars g { pointer-events: auto; }
+.bars text { fill: var(--k); }
+.bars path { fill: none; stroke: var(--k); stroke-width: 3; stroke-linecap: round;
+  transform: translateY(.5px); }
+.bars .thin path, .bars .dot path { stroke-width: 2; transform: none; }
+.bars .half path { stroke: color-mix(in oklab, var(--k) 55%, var(--bg)); }
+.bars .dash path { stroke-linecap: butt; stroke-dasharray: 5 3; }
+.bars .dot path { stroke-linecap: butt; stroke-dasharray: 2 3; }
+.bars g .whole { stroke: transparent; stroke-dasharray: none; }
+/* ca lo nu prina pa jufra cu ralte le ni vo'a cu ganra je sraji ne'i le canko
+   .i `size` cu fanta lo nu pa jufra cu porpi bu'u le fanmo be pa pelji
+   .i ki'u bo ca la'e di'u ro valsi cu muvdu .i ku'i le pixra be ro linji na muvdu
+   .i se ki'u bo ro linji cu cnita le mapti valsi
+   .i pa jufra poi sraji zmadu pa pelji cu se katna
+   .i le samtci cu cmalu gasnu pa papri poi ganra zmadu le pelji */
+@media print {
+  .part:has(> .bars) { width: var(--width-tree); contain: size layout style; break-inside: avoid; }
+}
+/* le papri cu zgana le ni le mupli cu ganra to `resized` toi */
+.probe { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
+.probe > span { position: absolute; white-space: nowrap; }
 .part + .part { margin-top: 4px; }
-.cell i, .boxes .n, .boxes .lf { cursor: default; }
+.boxes .n, .boxes .lf { cursor: default; }
 .tk.wide, .tk.wide .col, .tk.wide .tx { white-space: pre-wrap; max-width: 100%; }
 .tk.wide .ann { position: static; }
 .w.stop { color: var(--fail); text-decoration: wavy underline; }
@@ -145,10 +179,10 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 <body>
 <main class="page" lang="en">
   <header class="bar">
-    <h1 class="brand" data-caption="Title">Lojban parse tree</h1>
+    <h1 class="brand" data-caption="Title">ricyso'o: Lojban trees</h1>
     <div class="chips" role="group" data-label="Languages" aria-label="Language of the page">
       <button class="chip" type="button" lang="en" data-language="en">English</button>
-      <button class="chip" type="button" lang="jbo" data-language="jbo">la .lojban.</button>
+      <button class="chip" type="button" lang="jbo" data-language="jbo">la lojban.</button>
     </div>
   </header>
   <div class="work">
@@ -181,6 +215,8 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
     </div>
     <div class="tree flow editor no-english" id="tree" role="tabpanel" lang="jbo" data-unlisted
         aria-labelledby="form-bars"></div>
+    <div class="probe" id="probe" data-unlisted aria-hidden="true"><span
+        id="probe-letters"></span></div>
     <details class="about speed" id="speed">
       <summary data-caption="Speed">Speed</summary>
       <div class="times" id="times" data-unlisted></div>

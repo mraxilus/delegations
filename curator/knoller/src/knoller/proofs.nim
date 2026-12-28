@@ -11,8 +11,8 @@
 ##   Compiler is caller's: `koch fix` passes pin of each project.
 ##     Command line takes `--nim`, else pin of nearest nimble file above each file, else `nim` on
 ##         PATH (`command.nim`).
-##     Prover of each pin (`proversPin`) resolves compiler serving it through one `Toolchains`.
-##       Prover resolves that compiler where first source asks.
+##     Prover of each pin (`proversPin`) fetches compiler serving it through one `Toolchains`.
+##       Prover fetches that compiler where first source asks.
 ##         So pin no source asks about is never fetched.
 ##   One run of compiler answers every source asked at once, in private temporary directory.
 ##     That directory is removed after.
@@ -106,7 +106,11 @@ macro prove(name: static string, groups: static seq[array[4, int]]): untyped =
   echo line
 """
     ## Hold library of probe program: tree of source, tree without groups, and comparison.
-  ITERATIONS_VM = 1_000_000_000  ## Loop iterations probe may take in compiler's VM.
+  ITERATIONS_VM = 1_000_000_000
+    ## Bound loop iterations probe takes in VM of compiler for each file.
+    ##   Default is 10_000_000, and largest need here is 4_650_000 (`PROVENANCE.md`, Chosen
+    ##       numbers).
+    ##     So file of about twice that text would cross default, and prove nothing.
 
 
 func probe*(sources: openArray[string]): string =
@@ -168,12 +172,12 @@ func proverFailure*(failure: string): Prover =
 
 proc proversPin*(toolchains: Toolchains): ProversPin =
   ## Build prover of each pin: parser of compiler `toolchains` serve it.
-  ##   Prover resolves its compiler where first source asks, once for each pin.
+  ##   Prover fetches its compiler where first source asks, once for each pin.
   ##   Pin nothing serves proves nothing, with reason naming it.
   var held = toolchains
   result = proc (pin: string): Prover =
     result = proc (sources: seq[string]): Proving =
-      let bin = held.binFor(pin)
+      let bin = held.fetchBin(pin)
       if bin.isNone:
         let failure = "Parser proved no removal, since no compiler serves pin; got `" & pin & "`."
         return proverFailure(failure)(sources)

@@ -80,13 +80,23 @@ const  # lo stodi pe le pixra
   SLOTS_MOST* = 120
     ## le ni lo linji cu ka'e zvati pa pixra
     ##   .i pa linji cu ganra su'o `2px` ne'i lo cmalu canko
-  STEPS_CURVE = 200  ## le ni lo stuzi pe le kruvi cu se kancu
-  TICKS_MOST = 4  ## le ni pa pixra cu ponse lo stodi linji poi gapru li 0
-  ROWS_SLOWEST = 5  ## le ni lo valsi .a lo jufra poi traji lo ka masno cu zvati le cartu
-  WORDS_TITLE = 6  ## le ni lo valsi cu cmene pa jufra
-  ROOM_LIMIT = 0.86
-    ## le stuzi be `PAUSE_LONGEST` be'o ca lo nu ro da mleca ri
-    ##   .i le vi stuzi cu rinka lo nu le cmene be pa linji cu ponse lo canlu
+  STEPS_CURVE = 200
+    ## le ni lo stuzi pe le kruvi cu se kancu
+    ##   .i le kruvi cu ganra `1123px` ne'i lo canko poi ganra `1280px`
+    ##   .i se ki'u bo re stuzi cu sepli su'e `6px`
+  TICKS_MOST = 4
+    ## le ni pa pixra cu ponse lo stodi linji poi gapru li 0
+    ##   .i pa pixra cu sraji `190px`
+    ##   .i se ki'u bo re linji cu sepli su'o `47px`
+    ##   .i ro namcu poi cmene pa linji cu ka'e se tcidu
+  ROWS_SLOWEST = 5
+    ## le ni lo valsi .a lo jufra poi traji lo ka masno cu zvati le cartu
+    ##   .i mu linji cu se viska ca pa nu catlu
+    ##   .i no da pu merli lo du'u le prenu cu nitcu ma kau
+  WORDS_TITLE = 6
+    ## le ni lo valsi cu cmene pa jufra
+    ##   .i xa valsi cu banzu lo nu sisku pa jufra ne'i le selci'a
+    ##   .i no da pu merli la'e di'u
   PAUSE_LONGEST* = float(max(Pace.toSeq.mapIt(it.pause)))
     ## le temci be le prenu poi traji lo ka masno
   SHARES_RULED = [25, 50, 75, 100]  ## ro klani poi pa stodi linji cu cusku ke'a ta'i lo cenpi'u
@@ -187,7 +197,7 @@ func ticks*(most: float): seq[float] =
 func extentCurve*(slowest: float, pace: Option[Pace]): float =
   ## le temci bu'u le pritu korbi be le kruvi
   ##   .i le kruvi be lo valsi cu vasru le linji be ro prenu
-  let room = if pace.isSome: PAUSE_LONGEST / ROOM_LIMIT else: 0.0
+  let room = if pace.isSome: PAUSE_LONGEST else: 0.0
   max(slowest, room).ticks[^1]
 
 

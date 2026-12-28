@@ -96,7 +96,8 @@ const
     ##   Binding case is scene filled to `scene.OBJECTS_MAX` with *lines*.
     ##     Each takes two segments `tessellate.addLine` steps out.
     ##     Every one is selected and drawn twice, plus preview.
-    ##   Furniture set, sharing this cap, wants `2*LINES_GRID_MAX` lattice lines and axes.
+    ##   Furniture set, sharing this cap, wants `2*LINES_GRID_MAX` lattice lines for each picked
+    ##     plane that is ruled, and axes; `framing.LATTICES_MAX` bounds those planes by it.
     ##   `scene.nim` carries `static` check tying this to `OBJECTS_MAX`, which this module
     ##   cannot see. Overflow is `doAssert`, dead page rather than dropped triangle.
   VERTICES_MAX* {.define: "visualiser.vertices_max".} = 10080

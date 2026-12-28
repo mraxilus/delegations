@@ -39,7 +39,6 @@ when not defined(js):
     FRAMES_UNFINISHED = 1'u32
       ## Name count of frames until film is finished, where authority allows no 0 (11.3.6.1).
 
-
   type Film* = object  ## Define film under way, from `initFilm` to `finish`.
     ##   Film owns its file and its memory, so it moves and is never copied.
     writer: Writer
@@ -48,13 +47,11 @@ when not defined(js):
     count: uint32  ## Count frames so far.
     kept: ptr UncheckedArray[uint8]  ## Hold last frame in bytes, first row at top.
 
-
-  proc calloc(count, size: csize_t): pointer {.header: "<stdlib.h>", importc, sideEffect.}
+  proc calloc(count, size: csize_t): pointer {.importc, sideEffect, header: "<stdlib.h>".}
     ## Take memory that holds zeroes, or give `nil` where system has none.
 
-  proc free(memory: pointer) {.header: "<stdlib.h>", importc, sideEffect.}
+  proc free(memory: pointer) {.importc, sideEffect, header: "<stdlib.h>".}
     ## Give memory back; `nil` is none.
-
 
   proc `=copy`*(target: var Film, source: Film) {.error.}
     ## Refuse second owner of file; pass film as `var`, or give it away with `move`.
@@ -62,13 +59,12 @@ when not defined(js):
 
 
   proc `=destroy`*(film: Film) =
-    ## Give back what film took, where nobody finished it too; its file then stays cut.
-    var writer = film.writer
-    writer.close
+    ## Give back what film took, where nobody finished it too; path then keeps what stood there.
+    `=destroy`(film.writer)
     free(film.kept)
 
 
-  proc checkBegun(film: Film) =
+  func checkBegun(film: Film) =
     ## Stop program where film has no file, since nobody began it or it was moved away.
     doAssert film.width > 0, "Film must be under way; begin it with `initFilm`."
 
@@ -99,26 +95,24 @@ when not defined(js):
       apart != 0
 
 
-  proc initFilm*(
-    path: string; width, height: int; row_first = RowFirst.Top
-  ): Film {.raises: [].} =
+  proc initFilm*(path: string; width, height: int; row_first = RowFirst.Top): Film {.raises: [].} =
     ## Begin film as PNG file at path, whose frames all have that size and that order of rows.
     ##   `finish` gives error of system, one met here too.
-    ##   File that stood at path is gone from here on, unless memory for one frame is missing.
+    ##   File that stood at path stands until `finish`.
     checkPlace(path, width, height)
     result = Film(width: width, height: height, row_first: row_first)
     result.kept = cast[ptr UncheckedArray[uint8]](
       calloc(csize_t(width) * csize_t(BYTES_PIXEL), csize_t(height))
     )
     if result.kept.isNil:
-      result.writer.failure = some(OSErrorCode(MEMORY_ABSENT))
+      result.writer.fail OSErrorCode(MEMORY_ABSENT)
       return
     result.writer.open(path, width, height)
     result.writer.putControl(FRAMES_UNFINISHED)
 
 
   proc add*[P: uint8 | uint32](
-    film: var Film; pixels: openArray[P]; hold: Duration
+    film: var Film, pixels: openArray[P], hold: Duration
   ) {.raises: [].} =
     ## Write next frame of film, which stands for that time, told to nearest millisecond.
     ##   Pixels are those that `writePng` takes.
@@ -166,7 +160,10 @@ when not defined(js):
 
     # Pack rows, first frame as picture that viewer of pictures shows.
     var packer: Packer
-    film.writer.failure = packer.begin(if film.count == 0: Chunk.Data else: Chunk.DataFrame)
+    let failure = packer.begin(if film.count == 0: Chunk.Data else: Chunk.DataFrame)
+    if failure.isSome:
+      film.writer.fail(failure.get)
+      return
     film.writer.putChunk(Chunk.ControlFrame, control)
     for row in top..foot:
       if film.writer.failure.isSome: break
@@ -178,21 +175,20 @@ when not defined(js):
 
 
   proc finish*(film: sink Film): Option[OSErrorCode] {.raises: [].} =
-    ## End film, and give error of system where file is not whole.
+    ## Put film at its path, and give error of system where it does not stand there whole.
+    ##   Path then keeps file that stood there, as `finish` of `saves.nim` says.
     ##   Program stops where film holds no frame.
     ##   Film is gone afterwards, so build refuses `add` that follows in routine that owns film.
     ##     Film that is global, `var` parameter or part of closure needs `film.move.finish`.
     ##       Program then stops at `add` that follows.
     film.checkBegun
     var film = film
+    if film.writer.failure.isSome: return film.writer.failure
+    doAssert film.count > 0, "Film must hold one frame or more."
     film.writer.putChunk(Chunk.End, [])
     film.writer.rewind
     film.writer.putControl(film.count)
-    film.writer.close
-
-    # Stop only once file is closed, since stop of program runs no `=destroy` here.
-    doAssert film.count > 0 or film.writer.failure.isSome, "Film must hold one frame or more."
-    film.writer.failure
+    film.writer.finish
 
 else:
   const REFUSAL =
@@ -207,7 +203,7 @@ else:
     ## Refuse on page.
 
   proc add*[P: uint8 | uint32](
-    film: var Film; pixels: openArray[P]; hold: Duration
+    film: var Film, pixels: openArray[P], hold: Duration
   ) {.error: REFUSAL.}
     ## Refuse on page.
 

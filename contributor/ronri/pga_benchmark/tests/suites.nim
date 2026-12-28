@@ -8,8 +8,8 @@
 when compileOption("profiler"): import std/nimprof
 
 import std/[
-  algorithm, compilesettings, importutils, json, macros, math, options, os, sequtils, strutils,
-  tables, unittest,
+  algorithm, compilesettings, importutils, json, macros, math, options, os, random, sequtils,
+  strutils, tables, unittest,
 ]
 from std/unicode import runeLen
 
@@ -34,11 +34,15 @@ from ../src/pga_benchmark/batches {.all.} import
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
+from ../src/pga_benchmark/inspector {.all.} import countsFolded, DEPTH_CALLS_MOST
 from ../src/pga_benchmark/machine import entries
 from ../src/pga_benchmark/measurements {.all.} as twins import nil
 from ../src/pga_benchmark/pages/layers {.all.} import
-  GUTTER, heightCard, heightHeadBand, heightHeadColumn, Held, INSET_CARD, INSET_CHIP, INSET_PAGE,
-  linesWrapped, WIDTH_LETTER_CHIP, WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
+  COUNT_LANES, crossingsShown, entriesColumns, GUTTER, heightCard, heightHeadBand,
+  heightHeadColumn, Held, initLayers, INSET_CARD, INSET_CHIP, INSET_PAGE, LaidBands, laidBands,
+  LaidColumns, laidColumns, linesWrapped, ordersColumns, overlaps, picks, Piece, piecesBands,
+  piecesColumns, ranksEntry, Side, stackDefault, stacksFitting, straights, WIDTH_LETTER_CHIP,
+  WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
 from ../src/pga_benchmark/unitized import nil
 
 
@@ -931,6 +935,39 @@ suiteInProc "Internal: Inspector":
     check functions[0].key == "∧(Multivector,Multivector)"  # key spells stems
 
 
+  test "fold of callees counts what walk over every call counts, cycle of calls included":
+    # Walk repeats callee for each call, so it took minutes over cache; here it stands as reference.
+    const
+      seed = 1978  # Any seed serves.
+      count_graphs = 50
+    var state = initRand(seed)
+
+    func walked(
+      name: string; own: Table[string, Counts]; sites: Table[string, CountTable[string]]; depth = 0
+    ): Counts =
+      ## Count function with each callee walked once per call, down to `DEPTH_CALLS_MOST` calls.
+      if name notin own or depth > DEPTH_CALLS_MOST: return Counts()
+      result = own[name]
+      for callee, calls in sites[name]:
+        if callee == name: continue
+        for call in 1..calls: result = result + walked(callee, own, sites, depth + 1)
+
+    for graph in 1..count_graphs:
+      # Let `f1` call `f0` once, so walk ends soon, and each later one some before it.
+      #   Every other graph has `f0` call `f1` back, so half hold cycle, and rest end early.
+      var
+        own: Table[string, Counts]
+        sites: Table[string, CountTable[string]]
+      for k in 0..5:
+        let name = "f" & $k
+        own[name] = Counts(multiplies: state.rand(9), intermediates: k, lines: state.rand(1..9))
+        sites[name] = ["strange", name].toCountTable  # Neither absent callee nor own call counts.
+        for callee in 0..<k: sites[name].inc("f" & $callee, if k == 1: 1 else: state.rand(2))
+      if graph mod 2 == 0: sites["f0"].inc "f1"
+      let folded = countsFolded(own, sites)
+      for name in own.keys: check folded[name] == walked(name, own, sites)
+
+
   test "definition marked noinline reads as function":
     let functions = functionsIn(
       [
@@ -1132,8 +1169,8 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
   test "no lower bound outruns what library spends on same operation":
     let metric = Metric(dimensions: DIMENSIONS, is_conformal: IS_CONFORMAL)
-    # Fold only functions law reads. Folding whole cache walks every call graph of
-    #   unittest itself, which costs minutes (Article IX.8).
+    # Count only functions law reads. Counting every body of cache reads all of unittest too,
+    #   which costs minutes (Article IX.8).
     var roots: seq[string]
     for f in INSPECTED:
       for p in CATALOGUE:
@@ -4233,6 +4270,12 @@ suiteInProc "Internal: Pages":
     check "<span class=\"here\">Proposals</span>" in proposal  # its view marked, not page
     check docket.find("Progress") < docket.find("Performance") and
         docket.find("Performance") < docket.find("Proposals")  # views in order
+    let link = "<a href=\"" & URL_REPOSITORY & "\">Delegations</a></nav>"
+    check link in htmlViews(urls, "home")  # home leads back to page of repository, last in bar
+    for (name, _) in VIEWS:
+      if name == "home": continue
+      check "Delegations" notin htmlViews(urls, name)  # and no view does
+    check "Delegations" notin proposal  # nor page of one proposal
 
 
   test "home shows one card per view, its figure, and link where view is published":
@@ -4894,6 +4937,98 @@ suiteInProc "Internal: Proposal list":
     check ["p9", "p11", "p13"].mapIt(styleCard(overview, it, bands)) ==
         @["top: calc(132px + 7 * var(--step-y))", "top: calc(132px + 9 * var(--step-y))",
           "top: calc(132px + 10 * var(--step-y))"]  # same in bands, apart from columns
+
+
+  test "no other order of one gap, or lanes of one side, costs less over whole layout":
+    # Each try of search costs only pieces that it moves, so law costs whole layout instead.
+    #   Sample is sparse, so gaps hold few lines, and sides few enough for lane each.
+    #   Side of more lines than lanes is left out, since search may then share outer lane.
+    privateAccess(LaidBands)
+    privateAccess(LaidColumns)
+    privateAccess(layers.Route)
+    const
+      seed = 1978  # Any seed serves.
+      count_graphs = 150
+      floor_tried_columns = 5000  # Floor of other orders that law must read.
+      floor_tried_bands = 400  # Floor of other lanes that law must read.
+    var
+      state = initRand(seed)
+      (count_columns, count_bands) = (0, 0)
+
+    func cost(
+      pieces: seq[Piece]; links: seq[(int, int)]; layers: seq[int]; showing: seq[seq[int]]
+    ): (int, int) =
+      ## Count overlaps of whole layout, then crossings selections show, as search does of part.
+      (overlaps(pieces, links, layers, showing), crossingsShown(pieces, showing))
+
+    for graph in 1..count_graphs:
+      var undecided: seq[Proposal]
+      for number in 1..9:
+        undecided.add listed(number, bases = toSeq(1..<number).filterIt(state.rand(6) == 0))
+      let layers = initLayers(undecided)
+
+      # Order lines of each gap, and entries of cards after it, every way that search may.
+      #   Each other gap keeps what search gave. Tie goes to fewest cards that leave default order.
+      let
+        columns = laidColumns(layers)
+        links = columns.routes.mapIt(layers.links[it.link])
+        is_trunk = columns.routes.mapIt(it.is_trunk)
+        ranks = columns.routes.mapIt(ranksEntry(layers.layers, layers.links)[it.link])
+        showing = columns.routes.mapIt(it.showing)
+        (orders, stacks) = ordersColumns(columns.places, links, is_trunk, ranks, showing)
+        is_straight = straights(columns.places, links)
+        least = cost(columns.pieces, links, layers.layers, showing)
+      for gap, lines in orders:
+        var
+          order = toSeq(0..<lines.len)
+          cards: seq[int]
+          choices: seq[seq[seq[int]]]  # Card, to orders of its entries it may take, default first.
+        for card, layer in layers.layers:
+          let stack = stackDefault(links, ranks, card)
+          if layer != gap + 1 or stack.len < 2: continue
+          cards.add card
+          choices.add stacksFitting(stack, is_straight[card])
+        let moved = toSeq(0..<cards.len).countIt(stacks[cards[it]] != choices[it][0])
+        while true:
+          for pick in picks(choices.mapIt(it.len)):
+            var (orders_other, stacks_other) = (orders, stacks)
+            orders_other[gap] = order.mapIt(lines[it])
+            for at, card in cards: stacks_other[card] = choices[at][pick[at]]
+            let
+              entries = entriesColumns(columns.places, links, ranks, stacks_other)
+              pieces = piecesColumns(
+                columns.places, links, is_trunk, ranks, entries, orders_other
+              )
+            check (least, moved) <=
+                (cost(pieces, links, layers.layers, showing), pick.countIt(it != 0))
+            inc count_columns
+          if not order.nextPermutation: break
+
+      # Give each line down one side lane of its own, every way, where side has lanes for that.
+      let bands = laidBands(layers)
+      for (side, routes, laid) in [
+        (Side.Left, bands.routes_left, bands.pieces_left),
+        (Side.Right, bands.routes_right, bands.pieces_right),
+      ]:
+        let
+          links = routes.mapIt(layers.links[it.link])
+          showing = routes.mapIt(it.showing)
+          drawn = links.deduplicate
+          ranks = links.mapIt(ranksEntry(layers.layers, drawn)[drawn.find(it)])
+          lines = routes.mapIt((it.is_trunk, layers.links[it.link])).mapIt(
+            if it[0]: (1, it[1][1], layers.layers[it[1][0]]) else: (0, it[1][0], 0))
+          lines_apart = lines.deduplicate
+        if lines_apart.len > COUNT_LANES: continue
+        var lanes = toSeq(0..<COUNT_LANES)
+        while true:
+          let pieces = piecesBands(
+            bands.tops, links, side, lines.mapIt(lanes[lines_apart.find(it)]), ranks
+          )
+          check cost(laid, links, layers.layers, showing) <=
+              cost(pieces, links, layers.layers, showing)
+          inc count_bands
+          if not lanes.nextPermutation: break
+    check count_columns >= floor_tried_columns and count_bands >= floor_tried_bands
 
 
   test "bands draw lineage of selection on sides by hops: own and odd at left, even at right":
@@ -6357,10 +6492,15 @@ suiteInProc "Internal: Render":
   test "page whose strings lack ASCII of its bar is finding, as #784 found the collector":
     let
       bar = VIEWS.mapIt(words(it[1])).join  # titles bar of every page draws, all ASCII
+      bar_home = bar & words(Message.ViewRepository)  # home alone draws link of repository
       whole = %*{"home": {"runs": [
+        {"codepoints": bar_home.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
+      unlinked = %*{"home": {"runs": [
         {"codepoints": bar.mapIt(ord(it))}, {"codepoints": [ord('a'), 0x2227]}]}}
       past = %*{"home": {"runs": [{"codepoints": [0x2227]}, {"codepoints": [0x2228]}]}}
     check checkWritten(whole, ["home"], "h", "f/written.json").len == 0  # every string written
+    let missed = checkWritten(unlinked, ["home"], "h", "f/written.json")
+    check missed.len == 1 and "got `Dti` of bar" in missed[0].message  # last link unwritten
     let found = checkWritten(past, ["home"], "h", "f/written.json").mapIt(it.render)
     check found.len == 2  # ASCII string unwritten, and mixed string written past ASCII alone
     check found[0].startsWith("h/home.html:0: Collector writes every string page draws")
@@ -6563,14 +6703,15 @@ suiteInProc "Internal: Driver":
       start = verbs.find("proc drive() =")
       body = verbs[start..<verbs.find("\n\n\n", start)]
 
-    func flags(source: string): string =
-      ## Read flags of build in false language, as source spells them.
-      let first = source.find("FLAGS_WORDED = [")
+    func flags(source, name: string): string =
+      ## Read flags of build under name, as source spells them.
+      let first = source.find(name & " = [")
       source[first..<source.find('\n', first)]
 
     check body.find("startWorded()") < body.find("inspect()")  # it runs beside rest
     check "findings.add wordedChecked(process_worded)" in body  # its findings are findings
-    check flags(driver) == flags(verbs) and "words_long" in flags(driver)  # twins agree
+    for (name, flag) in {"FLAGS_WORDED": "words_long", "FLAGS_VERBS": "stackTrace:off"}:
+      check flags(driver, name) == flags(verbs, name) and flag in flags(driver, name)  # twins agree
 
 
   test "header table names files verbs write":

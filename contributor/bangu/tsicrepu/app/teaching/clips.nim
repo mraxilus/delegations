@@ -15,6 +15,9 @@ import ../../src/tsicrepu/spectra {.all.}
 
 
 const  #  Bound each way of spoiling, as trial of 2026-12-24 did.
+  # Each bound is guess at rooms, microphones and voices that person may have.
+  #   One course took them all, so nothing tells what single one gives (`PROVENANCE.md`, Teaching).
+  #   Narrower one teaches less of real rooms, and wider one hides sounds that nobody could hear.
   CHANCE_ROOM = 0.5  ## Fix share of clips that room echoes in.
   TAPS_ROOM = 2_000  ## Fix echoes each second, enough that ear hears no single one.
   LENGTH_ROOM = RATE div 4  ## Fix samples that echo lasts.
@@ -25,9 +28,9 @@ const  #  Bound each way of spoiling, as trial of 2026-12-24 did.
   DECIBELS_LEVEL = -26.0..6.0  ## Bound change of height.
   SCALE_TRACT = 0.9..1.12  ## Bound how voice tract stretches pitch bands.
   SPREAD_COLOUR = 1.0  ## Fix spread of colour of microphone, as natural logarithm of power.
-  KNOTS_COLOUR = 5  ## Fix points between which colour goes straight.
+  KNOTS_COLOUR = 5  ## Fix points between which colour goes straight, i.e. each 20 bands.
   CHANCE_CUT = 0.25  ## Fix share of clips that lose high bands, as telephone cuts them.
-  BANDS_CUT = 50..79  ## Bound first band that cut takes.
+  BANDS_CUT = 50..BANDS-1  ## Bound first band that cut takes; telephone ends at 57, i.e. 3,400 Hz.
   CHANCE_HOLE = 0.3  ## Fix share of clips that lose some neighbour bands.
   WIDTH_HOLE = 2..8  ## Bound bands of hole.
 

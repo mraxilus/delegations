@@ -18,9 +18,10 @@ import ../../src/tsicrepu/runtimes
 const  #  Fix what model takes.
   RATE_VOICE = 24_000  ## Fix samples each second that model gives.
   WIDTH_STYLE = 256  ## Fix numbers of one row of style.
-  CHANCE_BLEND = 0.5  ## Fix how often two voices blend.
-  SHARE_BLEND = 0.3..0.7  ## Bound share of first voice in blend.
-  SPEED = 0.75..1.3  ## Bound speed, whose usual one is 1.
+  CHANCE_BLEND = 0.5  ## Fix how often two voices blend; guess, so real voices come as often.
+  SHARE_BLEND = 0.3..0.7  ## Bound share of first voice in blend, so blend is no copy of either.
+  SPEED = 0.75..1.3
+    ## Bound speed, whose usual one is 1; guess at slow learner and quick speaker.
   NUMBERS = {
     ",": 3, ".": 4, " ": 16, "a": 43, "b": 44, "d": 46, "e": 47, "f": 48, "h": 50, "i": 51,
     "j": 52, "k": 53, "l": 54, "m": 55, "n": 56, "o": 57, "p": 58, "r": 60, "s": 61, "t": 62,
