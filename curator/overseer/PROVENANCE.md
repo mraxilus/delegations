@@ -5397,6 +5397,11 @@ day, in UTC. An open act keeps its number, also over midnight.
 So the coordinator copies a number and counts none. `stop` logs a new act with another number, an
 open act that moved, and one number over two acts (`checkActsNumbered`).
 
+- `COORDINATOR.md` and each message of a hook say step, since the Architect asked what an act is
+  (#1967). The code and this record keep act, because step is the next step of a sign-off there.
+  Cost: two words for one thing, and the header of `acts.nim` says so too.
+- `stop` reports a table whose column still reads `Act`. `prompt` reads that column in a message
+  before the change, so its numbers count.
 - The number tells the act, since the coordinator copies it. A row with the number of an open act is
   that act, whatever its words, unless their links and names tell two acts apart. An act that moved
   is told by its verb and its links, or by its text where it holds neither. So two acts on one
