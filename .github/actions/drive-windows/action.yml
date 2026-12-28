@@ -1,0 +1,76 @@
+# Run program that project built for Windows through each of its scripted runs, on Windows.
+#   Folder holds `runs.txt` beside folder of program, as project's `windows` verb wrote both.
+#     Each line is one run: settings as `NAME=value`, then flags of program, with blank between two.
+#     Program ends with exit 0 where its run passed (GUIDE.md, How to run programs on Windows).
+#   Runner has no graphics card, and Windows alone gives calls of OpenGL 1.1.
+#     So Mesa draws in software: Windows loads its `opengl32.dll` from folder of program first.
+#     Trial of 2026-12-28: without it, 4D window stopped at `glCreateShader`; with it, each of 20
+#       runs passed, in 8 s each.
+#   Mesa comes from MSYS2, whose `pacman` stands on runner and checks signature of each package.
+#     Rejected: archive of Mesa for Windows that one person builds, which nobody signs.
+#     Cost: version moves by itself, so new Mesa can turn run red with no change here.
+#   As many runs go at once as machine has cores, and log of each prints whole, in order.
+#   Each run ends within 10 min, since box that Windows shows waits for person.
+#   Cost: screen of runner has 1024 by 768 pixels at scale 1, so window past that is cut.
+
+name: drive-windows
+description: Run program that project built for Windows through each of its scripted runs.
+
+inputs:
+  folder:
+    description: Folder that holds `runs.txt`, beside folder of one program.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: /c/msys64/usr/bin/pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
+    - shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+        GALLIUM_DRIVER: llvmpipe
+        MSYS_NO_PATHCONV: '1'  # Git Bash else writes flag that opens with `/` as path.
+      run: |
+        cd "$FOLDER"
+        shopt -s nullglob
+        programs=(*/*.exe)
+        if [ "${#programs[@]}" -ne 1 ]; then
+          echo "Folder must hold one program; got ${#programs[@]}."
+          exit 1
+        fi
+        mapfile -t runs < <(tr -d '\r' < runs.txt | sed '/^ *$/d')
+        if [ "${#runs[@]}" -eq 0 ]; then echo "File runs.txt must name runs; got none."; exit 1; fi
+
+        logs="$PWD/logs"
+        mkdir "$logs"
+        cd "$(dirname "${programs[0]}")"
+        program="./$(basename "${programs[0]}")"
+        mesa=/c/msys64/ucrt64/bin
+        cp "$mesa/opengl32.dll" .
+        export PATH="$mesa:$PATH"
+        drive() {
+          local words settings=() code=0 start=$SECONDS
+          read -ra words <<< "${runs[$1]}"
+          while [[ "${words[0]:-}" =~ ^[A-Z_][A-Z0-9_]*= ]]; do
+            settings+=("${words[0]}")
+            words=("${words[@]:1}")
+          done
+          env "${settings[@]}" timeout 600 "$program" "${words[@]}" > "$logs/$1.txt" 2>&1 || code=$?
+          echo "$code $((SECONDS - start))" > "$logs/$1.end"
+        }
+        for i in "${!runs[@]}"; do
+          while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do sleep 0.2; done
+          drive "$i" &
+        done
+        wait
+
+        failed=0
+        for i in "${!runs[@]}"; do
+          read -r code seconds < "$logs/$i.end"
+          echo "== ${runs[$i]}: exit $code, $seconds s"
+          cat "$logs/$i.txt"
+          if [ "$code" -ne 0 ]; then failed=$((failed + 1)); fi
+        done
+        echo "$failed of ${#runs[@]} runs failed."
+        if [ "$failed" -gt 0 ]; then exit 1; fi
