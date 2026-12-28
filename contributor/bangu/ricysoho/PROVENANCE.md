@@ -4633,6 +4633,19 @@ ni'o **pa papri cu pixra le tricu be ro jufra gi'e cpacu `NIF` po'o fi `parseLoj
   .i se ki'u bo le papri cu cipra lo du'u `NIF` cu banzu pa pixra
   .i jdima fa lo nu le papri cu tcidu `NIF` za'u re'u
 
+ni'o **le cmene be le papri cu du le mulno stuzi be ri ne'i ro papri pe `delegations`** to `#2008`
+    toi Verified by `browser/suite_tree.nim`.
+  .i le liste be lo papri cu jarco le cmene
+  .i pa judri linji cu gapru le stedu gi'e judri le papri poi jarco ro selgu'a
+  .i `koch name-pages` cu cusku le cmene .e le linji ja'i le liste pe `README.md`
+  .i se ki'u bo pa cnino cmene cu nitcu pa nu ciska po'o
+  .i jdima fa lo nu pa drata minde cu gunka ca ro nu zbasu
+  .i le cmene cu stali ca lo nu le bangu be le papri cu cenba
+  .i ki'u bo ro pagbu be ri cu cmene pa papri .a pa selgu'a
+
+ni'o se to'e cuxna fa lo nu pa prenu cu ciska le linji ne'i le calku
+  .i ki'u bo ca la'e di'u le calku .e le liste cu ka'e frica
+
 ni'o **ro ju'agri cu se tcidu sepli**
   .i pa kunti linji cu fendi re ju'agri
   .i ji'a pa linji poi cfari zo ni'o cu cfari pa ju'agri to `CLL 19.3` toi
@@ -5115,6 +5128,7 @@ ni'o **`src/ricysoho/style.nim` cu ralte le skari .e le lertai .e le batke be ro
   .i le pamoi tarmi cu fukpi le tarmi pe le papri pe la rictaigau de'i `2026-12-25`
   .i le vi selgu'a cu ralte le tarmi ki'u lo nu ro lojbo selgu'a cu cpacu `ricysoho`
   .i jdima fa lo nu pa cnino skari cu denpa lo nu ro selgu'a cu muvdu fi pa cnino stodi
+  .i `.path` cu tarmi le judri linji poi gapru le stedu be ro lojbo papri
 
 ni'o lo javni poi le papri pe la rictaigau po'o cu pilno ke'a na zvati le tarmi
   .i mupli fa le kunti poi cnita le selci'a .e le nu le batke cu canci ca lo nu ciska
