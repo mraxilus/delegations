@@ -116,7 +116,9 @@ After some batches, a loop counts as cold there, and gcc divides where it shifte
   routine for each batch, and nobody read the estimate itself.
 - `{.apart.}` on the routine holds with `-d:lto` too, which else puts it back into its one caller.
 - Verified by `test_inspections.nim`: the loops of six batches hold no division in six marked
-  routines, and hold some in one.
+  routines, and those of twelve batches hold some in one.
+- That starts at the eighth batch of one routine, with gcc 13.3.0. It started at the fifth while Nim
+  looked at its flag after each stage that opened or closed (2026-12-28).
 
 **Each unit closes by a number of its own, so units of one name can overlap.** Two keys can come
 before one paint, and a run can hold another run. Rejected: a unit that closes by its name, where
