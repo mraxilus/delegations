@@ -99,7 +99,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   RegistryCurator = "curator registry"  ## Ask that curator project stands in registry (#1248).
   FilesProject = "project files"  ## Ask that project holds its file, tests and nimble file.
   ProbesProject = "project probes"
-    ## Ask that project holds probe of what somebody waits for (Article VII.14).
+    ## Ask that project holds file of probes (Article VII.14); `check-costs` counts them.
   LockMissing = "missing lock"  ## Ask that project requiring packages holds lock.
   ViewsRoot = "root views"  ## Ask that root holds its glossary and README of each root folder.
   FileEntry = "entry file"  ## Ask that entry file stands, and `CLAUDE.md` imports it.

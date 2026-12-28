@@ -88,7 +88,7 @@ const  #  List files and folders that layout allows or demands.
   DIRECTORY_TESTS* = "tests"  ## Name directory every project must populate.
   PATH_PROBES* = DIRECTORY_TESTS & "/probes.nim"
     ## Name program of probes, in folder of its project, whose cost `costs.nim` counts.
-  DIRECTORIES_UNPROBED = ["curator/wayfarer"]
+  DIRECTORIES_UNPROBED* = ["curator/wayfarer"]
     ## List projects that nobody runs, so nobody waits for them.
     ##   Wayfarer is text of charter, and its code is example inside that text.
   DIRECTORIES_PAGE* = ["pages", "mockups"]

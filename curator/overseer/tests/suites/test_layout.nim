@@ -120,7 +120,9 @@ suite "Layout":
     # Case: `curator/wayfarer` is text of charter, and its code is example inside that text.
     let unrun = treeGood() & entriesProject("curator/wayfarer", "x")
     check unrun.without("curator/wayfarer/tests/probes.nim").paths.len == 0
-    # Domain: other curator project, and contributor one, keep their finding.
+    # List stays this short, since project never joins it to clear its finding (duty 3).
+    check DIRECTORIES_UNPROBED == ["curator/wayfarer"]
+    # Domain: each other project keeps its finding, as example project does, and `alpha` above.
     let run = treeGood() & entriesProject("curator/teacher", "x")
     check run.without("curator/teacher/tests/probes.nim").paths ==
       @["curator/teacher/tests/probes.nim"]
