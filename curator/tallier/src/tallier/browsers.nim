@@ -8,6 +8,7 @@
 ##   Counts come from engine and browser themselves, so script of page stands as it ships.
 ##     Engine says how often each stretch of script ran, and `words.nim` makes words of that.
 ##     Browser says how many nodes it made, and how often it worked out styles and layout.
+##       Its trace says how many elements each pass of styles touched, and is read once at end.
 ##   Each count must read same in each fresh browser, so these are held still:
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
 ##         Browser holds its own time too, so time by language stands still where no program waits;
@@ -32,8 +33,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[deques, json, monotimes, options, os, osproc, posix, sequtils, strutils, tables, times,
-  uri]
+import std/[algorithm, deques, json, monotimes, options, os, osproc, posix, sequtils, strutils,
+  tables, times, uri]
 
 import ./[inspections, routines, words]
 
@@ -99,11 +100,16 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Held.prototype.constructor = Held;
   Held.now = () => start + now;
   const layOut = () => { document.documentElement?.getBoundingClientRect(); };
-  const programs = [], draw = requestAnimationFrame;
+  const programs = [], draw = requestAnimationFrame, stamp = console.timeStamp.bind(console);
   let garbage = null, waits = 0, pressed = 0;
   const sent = new Map();
   const enter = () => {
-    if (depth++ === 0) { collect(); layOut(); garbage = new WeakRef({}); }
+    if (depth++ === 0) {
+      collect();
+      layOut();
+      garbage = new WeakRef({});
+      stamp("tallierOpen");
+    }
   };
   Object.assign(globalThis, {
     setTimeout: (work, ms, ...given) => wait(work, span(ms), false, given),
@@ -150,7 +156,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     tallierOpen() { enter(); debugger; },
     tallierOpenPage() { enter(); debugger; },
     tallierClose() {
-      if (--depth === 0) layOut();
+      if (--depth === 0) { layOut(); stamp("tallierClose"); }
       debugger;
     },
     tallierPass(ms) {
@@ -244,6 +250,7 @@ type  #  Define browser, what one call did in it, and talk with it.
     copies*: int  ## Count calls of copy of Nim.
     nodes*: int  ## Count nodes that browser made, elements and texts.
     styles*, layouts*: int  ## Count times that browser worked out styles, and layout.
+    elements_styled*: int  ## Count elements whose styles browser worked out, in all those times.
     is_page_alone*: bool
       ## Say that program could wait meanwhile, so no word of it counts, and no drawing of browser.
     has_collected*: bool  ## Say that engine collected garbage meanwhile, so `nodes` can be too few.
@@ -559,6 +566,38 @@ proc readMetrics(client: var Client): Metrics =
     else: discard
 
 
+proc readTrace(client: var Client, run: var RunPage) =
+  ## Read trace of browser, and give each call elements whose styles were worked out inside it.
+  ##   Script of clock marks trace as count opens and as it closes, in order of calls.
+  ##   Rejected: time of each count, since it stands still where no program waits.
+  ##   Rejected: `dirtyObjects` of layout, as size of its pass. It tells what asked for layout: 4,
+  ##       where new width moved 500 paragraphs (2026-12-28).
+  client.send("Tracing.end")
+  var told: seq[tuple[time: float, process: int, mark: string, elements: int]]
+  while true:
+    let event = client.nextEvent
+    case event{"method"}.getStr
+    of "Tracing.dataCollected":
+      for given in event["params"]["value"]:
+        let mark = given{"args", "data", "message"}.getStr
+        if given{"name"}.getStr == "UpdateLayoutTree" or mark in [NAME_OPEN, NAME_CLOSE]:
+          told.add (given["ts"].getFloat, given["pid"].getInt, mark,
+            given{"args", "elementCount"}.getInt)
+    of "Tracing.tracingComplete":
+      if event{"params", "dataLossOccurred"}.getBool:
+        raise newException(OSError, "Browser must keep its whole trace; it lost some, so count " &
+          "less in one program.")
+      break
+    else: client.note(event, run)
+  var
+    index = -1
+    process = -1  # Of page, where count is open; browser traces each process that it has.
+  for (_, teller, mark, elements) in told.sortedByIt(it.time):
+    if mark == NAME_OPEN: (index, process) = (index + 1, teller)
+    elif mark == NAME_CLOSE: process = -1
+    elif teller == process and index < run.calls.len: run.calls[index].elements_styled += elements
+
+
 proc readCall(client: var Client, is_page_alone: bool): CallPage =
   ## Read what engine counted since last read, and set its counts back to 0.
   ##   Engine gives words no name, so text of each script is read once, for places of its words.
@@ -688,6 +727,9 @@ proc runInPage*(script: string, host: Host): RunPage =
 
   # Hold time of browser itself, but not where program waits, since page goes on by that time.
   if not is_waiting: client.setTime("pause")
+  discard client.ask("Tracing.start", %*{
+    "traceConfig": {"includedCategories": ["devtools.timeline"], "excludedCategories": ["*"]},
+    "transferMode": "ReportEvents"})
   try:
     client.follow(
       "(function () {\n" & script & "\n})();\n" & (if is_waiting: "tallierEnd()" else: "true") &
@@ -697,6 +739,8 @@ proc runInPage*(script: string, host: Host): RunPage =
     if result.failures.len > 0:
       error.msg.add " Page raised `" & result.failures.join("`, then `") & "` before."
     raise
+
+  client.readTrace(result)
 
   # Let page go on until each error of its last work came, as that of promise; files are no matter.
   client.requests.clear
