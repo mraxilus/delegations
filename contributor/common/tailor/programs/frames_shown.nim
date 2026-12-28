@@ -126,4 +126,4 @@ func openedFile*(name: string): Words =
 
 func marksCounted*(count, total: int): Words =
   ## Count cells of grid that one medium alone filled.
-  [&"{count} of {total} are full so far.", &"{count} pi'e {total}"]
+  [&"{count} of {total} are full so far.", &".i {count} pi'e {total}"]
