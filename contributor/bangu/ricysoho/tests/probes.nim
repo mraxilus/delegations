@@ -61,6 +61,16 @@ func typed(typing: var Typing, letter: char): int =
   typing.text.insert($letter, typing.at)
 
 
+func initStream(text: string): ReaderLive =
+  ## tcidu lo valsi poi pu selbe'i ca lo nu ro bavla'i valsi cu denpa
+  discard result.push(text)
+
+
+func countWrong(typing: Typing): int =
+  ## kancu ro jufra poi le gerna cu to'e curmi ke'a
+  for part in typing.parts: result += ord(part.faults.len > 0)
+
+
 const  # lo selci'a poi ro cipra cu tcidu ke'a
   TALE_WHOLE = TEXT_TALE.splitWhitespace.join(" ")
   TALE = TALE_WHOLE[0 ..< TALE_WHOLE.rfind(" .i ", last = 1000)]
@@ -69,15 +79,22 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
     ##   .i lo nu kancu le pagbu cu nitcu `2 min`
   FIRST = TALE[0 ..< TALE.find(" .i ")]  ## le pamoi jufra
   REST = TALE[FIRST.len .. ^1]
-  OPENED = "mi cusku lu "
-  CLOSED = " li'u"
+  NAMED = FIRST & " fi la djan"
+    ## le pamoi jufra poi pa lerfu cu ka'e se jmina ke'a secau lo nu le gerna cu to'e curmi
+  SAID = "mi cusku "
+  OPENER = "lu "
+  OPENED = SAID & OPENER
+  CLOSER = "li'u"
+  CLOSED = " " & CLOSER
 
 
 var  # ro da cu cenba ki'u lo nu pa cipra cu ciska pa lerfu
-  TYPING_PLAIN = initTyping(FIRST, REST)
-  TYPING_QUOTED = initTyping(OPENED & FIRST, REST & CLOSED)
-  TYPING_BREAKING = initTyping(OPENED & FIRST & " .i do le c", REST & CLOSED)
-    ## le jufra cu to'e curmi ba lo nu pa lerfu cu se jmina
+  TYPING_PLAIN = initTyping(NAMED, REST)
+  TYPING_QUOTED = initTyping(OPENED & NAMED, REST & CLOSED)
+  TYPING_BREAKING = initTyping(OPENED & FIRST, REST & CLOSED)
+    ## le jufra cu to'e curmi ba po'o lo nu pa lerfu cu se jmina
+  TYPING_DELETED = initTyping(OPENED & FIRST, REST & CLOSED)
+  READER_STREAM = initStream(OPENED & TALE & " ")
   WRITTEN = 0
     ## lo ni ro jalge cu clani
     ##   .i ri fanta lo nu le samtci cu vimcu pa cipra
@@ -85,17 +102,17 @@ var  # ro da cu cenba ki'u lo nu pa cipra cu ciska pa lerfu
 
 proc typeLetter() {.apart.} =
   ## tcidu pa lerfu poi se ciska bu'u le krasi be pa clani ju'agri
-  WRITTEN += TYPING_PLAIN.typed('k')
+  WRITTEN += TYPING_PLAIN.typed('s')
 
 
 proc typeLetterQuoted() {.apart.} =
   ## tcidu pa lerfu poi se ciska bu'u le krasi be pa clani nu sitna
-  WRITTEN += TYPING_QUOTED.typed('k')
+  WRITTEN += TYPING_QUOTED.typed('s')
 
 
 proc typeLetterBreaking() {.apart.} =
   ## tcidu pa lerfu poi rinka lo nu pa jufra pe pa clani nu sitna cu se to'e curmi
-  WRITTEN += TYPING_BREAKING.typed('u')
+  WRITTEN += TYPING_BREAKING.typed('k')
 
 
 proc drawLetterQuoted() {.apart.} =
@@ -103,17 +120,43 @@ proc drawLetterQuoted() {.apart.} =
   WRITTEN += TYPING_QUOTED.draw.len
 
 
+proc deleteQuotation() {.apart.} =
+  ## tcidu ba lo nu zo lu cu se vimcu
+  ##   .i se ki'u bo ro jufra pe le nu sitna cu cnino
+  WRITTEN += TYPING_DELETED.reader.replace(SAID.len, OPENED.len, "").text.len
+
+
+proc streamWord() {.apart.} =
+  ## tcidu zo li'u poi fanmo pa clani nu sitna gi'e se benji ba ro drata valsi
+  ##   .i zo li'u traji lo ka masno kei fo ro valsi to `PROVENANCE.md` toi
+  ##   .i le papri cu benji ro valsi .e le kutle'u poi jersi ri
+  WRITTEN += READER_STREAM.push(CLOSER & " ").tail.len  # le pagbu ca'o kalri
+
+
 proc readSentence() {.apart.} =
   ## tcidu gi'e pixra le pamoi jufra poi pa prenu cu ciska ke'a
+  ##   .i le cartu poi se zbasu pa roi cu na se kancu ki'u lo nu lo drata selci'a pu se tcidu
   WRITTEN += initTyping(FIRST).drawn.words.len
 
 
 proc main() =
   ## gunka ro cipra pa roi gi'e fliba va'o lo nu pa cipra cu zbasu no jalge
-  for probe in [typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, readSentence]:
+  ##   .i ji'a fliba va'o lo nu pa lerfu cu rinka lo na'e se skicu
+  if TYPING_PLAIN.countWrong + TYPING_QUOTED.countWrong + TYPING_BREAKING.countWrong > 0:
+    quit "ro selci'a pu lo nu ciska pa lerfu cu bilga lo ka le gerna cu curmi ce'u"
+  for probe in [
+    typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, deleteQuotation, streamWord,
+    readSentence,
+  ]:
     let before = WRITTEN
     probe()
     if WRITTEN == before: quit "ro cipra cu bilga lo ka ce'u zbasu su'o jalge"
+  discard TYPING_PLAIN.draw
+  discard TYPING_BREAKING.draw
+  if TYPING_PLAIN.countWrong + TYPING_QUOTED.countWrong > 0:
+    quit "le lerfu poi galfi le cmene cu bilga lo ka rinka no srera"
+  if TYPING_BREAKING.countWrong == 0:
+    quit "le lerfu poi galfi zo bajyjvi cu bilga lo ka rinka pa srera"
 
 
 main()
