@@ -235,8 +235,8 @@ probe negate:                                   # same, for work that is no rout
 ```
 
 Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. Where no `nim.cfg` of yours
-gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/src"` before the
-program. This is a part of its answer, with shorter names:
+gives the path of tallier, add `--flags:"--path:<folder of tallier>/src"` before the program. This is
+a part of its answer, with shorter names:
 
 ```text
 add of join              instructions   bytes read      written  one float  two, more
@@ -261,7 +261,7 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
   A routine that the compiler put inline has no machine code of its own, and the command says so.
 - **A count opens at the first instruction of the routine, and holds its return.** The call itself
   counts in the caller. Where a routine ends by a jump to its last call, it holds that call too.
-- **`--flags:"-d:danger --cc:clang"`** builds with those flags in place of `-d:release`. The flags
+- **`--flags:"-d:danger --cc:clang"`** builds with those flags beside `-d:release`. The flags
   decide the answer, so use those of the build that you ship. valgrind knows no AVX-512, so a build
   with `-march=native` can stop there.
 - **The program gets no input and no arguments**, and runs in the folder where you are. Where it
@@ -288,7 +288,7 @@ drawAll of drawn, calls: 1
 ```
 
 - **A copy that the source does not show stands there with its count.** The counts are those of the
-  engine itself. The build is `--flags:-d:danger` here, and `-d:release` where you name none.
+  engine itself. The build takes `--flags:-d:danger` here, beside its own `-d:release`.
 - **A line whose parts ran unlike is cut into them**, each at its column. So a branch that Nim
   writes beside its condition has a count of its own.
 - **Node has no `document`**, so take the work out of the page first. The build holds `-d:nodejs`,
