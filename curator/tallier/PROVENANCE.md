@@ -723,6 +723,8 @@ asked for both figures side by side.
 - Rejected: a finding where the dearest call passes the middle one by some factor. Nobody has a
   factor that holds for each program, and a baseline shows each rise without one.
 - Cost: the calls must take equal input. Else the dearest one tells of its input, and of no fault.
+- Cost: the reader of the trace keeps what each call ran, by 25 instructions for each return of a
+  marked routine.
 - Verified by `test_guards.nim`: one slow call of ten raises the dearest call, and moves no other
   one.
 
