@@ -1,7 +1,8 @@
 ## Read motion of limb and loudness of room, and send both over Bluetooth.
 ##
-##   Program runs on Arduino Nano 33 BLE Sense Rev2, strapped to limb.
-##     Module `nano` holds its motion chip and its lights.
+##   Program runs on either of two boards, strapped to limb, which `band.board` names at build.
+##     `nano` is Arduino Nano 33 BLE Sense Rev2, and `xiao` is Seeed XIAO nRF52840 Sense Plus.
+##       Each has module of its name with its motion chip and its lights, and rest is one here.
 ##     `tools/build.nim boards` turns it into C++, and Arduino's own tools build that.
 ##   Three things run at once, and each waits for nothing that another does.
 ##     Chip raises its pin as it has new reading, and interrupt notes tick there and then.
@@ -13,13 +14,22 @@
 ##   Light has colour of limb that recorder told, or white before that.
 ##     So dancer straps band where its colour says.
 ##     It blinks while nobody listens, and flickers red where part of board does not start.
+##   Band on its own cell sleeps once nobody has listened for five minutes, and two taps wake it.
+##     Cost: dancer who comes back later has to tap it.
 ##   Axes are those of chip, and nothing here says how band sits on its limb.
 ##     Recorder learns that from film.
 
 {.experimental: "strictFuncs".}
 
-import ./[gathering, nano, pins]
+import ./[gathering, pins]
 import ../capture/bands
+
+
+type Board {.pure.} = enum Nano, Xiao  ## Define boards that band can be made of.
+
+const BOARD_BAND {.define: "band.board".} = Board.Nano  ## Name board that this build is for.
+
+when BOARD_BAND == Board.Nano: import ./nano else: import ./xiao
 
 
 # Take microphone, radio and system of board from Arduino.
@@ -37,7 +47,7 @@ proc initThread(priority: cint; bytes: uint32): Thread {.
 .}
 proc start(thread: var Thread, run: proc() {.cdecl.}) {.importcpp: "#.start(#)".}
 proc set(flags: var Flags, bits: uint32) {.importcpp: "#.set(#)".}
-proc wait(flags: var Flags, bits: uint32) {.importcpp: "#.wait_any(#)".}
+proc wait(flags: var Flags, bits: uint32): uint32 {.importcpp: "#.wait_any(#)".}
 proc initInterrupt(pin: Pin): Interrupt {.constructor, importcpp: "mbed::InterruptIn(@)".}
 proc rise(interrupt: var Interrupt, run: proc() {.cdecl.}) {.importcpp: "#.rise(#)".}
 proc stopOthers() {.importcpp: "core_util_critical_section_enter()".}
@@ -119,6 +129,8 @@ const
   SAMPLES = HERTZ_SOUND div 100  ## Take hundredth of second at once.
   STACK = 4096  ## Give thread of chip so many bytes.
   READY = 1'u32  ## Mark new reading of chip.
+  SLEEPY = 2'u32  ## Mark that nobody has listened for long.
+  MS_AWAKE = 300_000'u32  ## Stay awake so long while nobody listens: five minutes.
   MICROS_SOUND = 10_000'u32
     ## Take loudness as so many microseconds older than its interrupt.
     ##   Driver gives buffer before last one: it hands over one that microphone fills just then.
@@ -160,11 +172,13 @@ proc fetchReadings() {.cdecl.} =
   ## Fetch each reading as it is ready, gather packets, and keep them for radio.
   ##   Hot path: runs some 200 times each second, and allocates nothing.
   ##     Constant: one reading, and one packet in fifteen.
+  ##   Band goes to sleep here, since this thread alone talks to chip.
   var
     gathering: Gathering
     heard = 0'u32
   while true:
-    FLAGS_CHIP.wait READY
+    if (FLAGS_CHIP.wait(READY or SLEEPY) and SLEEPY) != 0:
+      when BOARD_BAND == Board.Xiao: sleep()
     stopOthers()
     let (tick, level, heard_now) = (TICK_READY, LEVEL, LEVELS_HEARD)
     letOthers()
@@ -243,6 +257,7 @@ proc loop() {.exportc.} =
     shown {.global.} = (Limb.None, true)
     waiting {.global.}: Bytes  # Hold packet that radio did not take yet.
     is_heard_before {.global.} = false
+    ms_linked {.global.} = 0'u32  # Hold when somebody was last linked, or board woke.
   poll()
   if LIMB_BAND.isWritten:
     let told = LIMB_BAND.value[]
@@ -251,6 +266,9 @@ proc loop() {.exportc.} =
   if light != shown:
     shown = light
     shine(light[0], is_on = light[1])
+  when BOARD_BAND == Board.Xiao:
+    if isLinked() or isPlugged(): ms_linked = millis()
+    elif millis() - ms_linked > MS_AWAKE: FLAGS_CHIP.set SLEEPY
   if not isLinked(): PACKETS_HELD = 0  # Last packet may have gone to link that was broken already.
   let is_heard = PACKETS_BAND.isHeard
   if is_heard and not is_heard_before:
