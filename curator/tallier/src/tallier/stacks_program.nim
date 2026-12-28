@@ -210,4 +210,4 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
       if routines.len == ROUTINES_MAX: break
     works.add Caller(routines: routines, count: site.count, bytes: some(site.bytes))
   if lost.count > 0: works.add Caller(count: lost.count, bytes: some(lost.bytes))
-  some(works.joined)
+  some(works.joinCallers)

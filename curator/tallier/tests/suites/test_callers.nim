@@ -308,7 +308,7 @@ suite "Internal: Routines":
     var works: seq[Caller]
     for (name, count) in [("later", 2), ("first", 1), ("often", 1), ("first", 1), ("often", 2)]:
       works.add Caller(routines: @[Routine(name: name)], count: count, bytes: some(8 * count))
-    let callers = works.joined
+    let callers = works.joinCallers
     var names: seq[string]
     for caller in callers: names.add caller.routines[0].name & " " & $caller.count
     check names == @["often 3", "first 2", "later 2"]

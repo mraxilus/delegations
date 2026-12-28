@@ -115,4 +115,4 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
       if routines.len == ROUTINES_MAX: break
     let bytes = if has_bytes: some(int(site.bytes.to(float))) else: none(int)
     works.add Caller(routines: routines, count: int(site.count.to(float)), bytes: bytes)
-  some(works.joined)
+  some(works.joinCallers)

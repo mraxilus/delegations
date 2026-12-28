@@ -23,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, compilesettings, hashes, options, os, strutils, tables]
+import std/[algorithm, compilesettings, options, os, strutils]
 
 
 type
@@ -283,23 +283,31 @@ func isShown*(routine: Routine): bool =
 
 #[ Callers ]#
 
-func hash*(routine: Routine): Hash = hash((routine.name, routine.module))
-  ## Give hash by which table finds routine.
+func compare(a, b: seq[Routine]): int =
+  ## Order chains of routines by names, nearest routine first, and shorter chain before longer one.
+  for index in 0..<min(a.len, b.len):
+    result = cmp(a[index].name, b[index].name)
+    if result == 0: result = cmp(a[index].module, b[index].module)
+    if result != 0: return
+  result = cmp(a.len, b.len)
 
 
-func joined*(works: seq[Caller]): seq[Caller] =
+func joinCallers*(works: seq[Caller]): seq[Caller] =
   ## Add up work of each caller, and put one that asked most often first.
   ##   Several stacks give one caller, as where routine copies on two lines.
-  ##   Table finds caller, since trace can hold 100,000 stacks, and walk over all took 13 s then.
+  ##     Trace can hold 100,000 stacks, so sort brings those of one caller together.
+  ##     Rejected: walk over callers for each stack. One read of 100,000 stacks took 23 s so, and
+  ##         takes 0.2 s now (2026-12-28).
+  ##     Rejected: table, whose two modules made page that asks for callers 27 kB larger.
   ##   Those that asked as often stand by name.
-  var places: Table[seq[Routine], int]
-  for work in works:
-    let place = places.mgetOrPut(work.routines, result.len)
-    if place == result.len:
+  var sorted = works
+  sorted.sort(proc(a, b: Caller): int = compare(a.routines, b.routines))
+  for work in sorted:
+    if result.len == 0 or result[^1].routines != work.routines:
       result.add work
       continue
-    result[place].count += work.count
-    if work.bytes.isSome: result[place].bytes = some(result[place].bytes.get(0) + work.bytes.get)
+    result[^1].count += work.count
+    if work.bytes.isSome: result[^1].bytes = some(result[^1].bytes.get(0) + work.bytes.get)
   result.sort(proc(a, b: Caller): int =
     result = cmp(b.count, a.count)
-    if result == 0: result = cmp($a.routines, $b.routines))
+    if result == 0: result = compare(a.routines, b.routines))
