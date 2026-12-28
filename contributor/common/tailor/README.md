@@ -16,7 +16,8 @@ what two test pages showed.
 
 **For settings, write one table.** Each row names a setting in both languages, and says what it
 takes. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its acts,
-its words and its file. `src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives
+its words and its file. A program in one language leaves the cells of the other one empty, and names
+its own to `faults`. `src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives
 the rows of a menu.
 
 **For any other program, write an enum of acts, a type for the state, and a few routines.** The

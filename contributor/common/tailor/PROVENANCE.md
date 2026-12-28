@@ -162,6 +162,10 @@ name of a setting in both languages, what it takes, its bounds and its first val
 act, the choices, the words of the reader, and the file. `tests/suites/lamps.nim` is such a table,
 with one setting of each kind. `faults` checks a table as the program compiles.
 
+- **A program names the languages that it shows**, and leaves the cell of each other one empty.
+  `faults` takes that set, and an empty cell gives no word to a line. Rejected: an enum of languages
+  that each program gives, since each routine would carry one type more. Verified by
+  `test_settings.nim`, with a lamp in English alone.
 - **A change rewrites one value where it stands, and each other byte stays**, comments of the person
   among them. Verified by `test_settings.nim`, over 1,500 files with random broken bytes, of which
   one in ten at least lost its list. In each, the change reads back, and a write of the same values
