@@ -3,7 +3,7 @@
     "knoller": {
       "dir": "$deps/knoller",
       "url": "https://github.com/mraxilus/delegations?subdir=curator%2Fknoller",
-      "commit": "c09d1a75291270950b574745934f73cded9dfaf4",
+      "commit": "343f41d49f2beb12c74aee9f6b5036d096fe050c",
       "version": ""
     }
   },
@@ -12,10 +12,14 @@
     "#   `dependencies/` from `atlas.lock`, and git never keeps (Article XI.3).",
     "#   Knoller is folder `curator/knoller` of repository Atlas clones whole, and Atlas 0.14.7 joins",
     "#     `srcDir` to root of clone, so path below names that folder.",
+    "#   Same clone holds `curator/tallier`, whose mark of probes `tests/probes.nim` takes.",
+    "#     Atlas clones repository once, so no requirement names tallier.",
+    "#     Pin then names commit that changed either one, whichever is newer.",
     "#   Cost: Atlas writes path lacking that folder into its section, at each install and restore,",
     "#     and that path reaches nothing.",
     "",
     "--path:\"dependencies/knoller/curator/knoller/src\"",
+    "--path:\"dependencies/knoller/curator/tallier/src\"",
     "",
     "############# begin Atlas config section ##########",
     "--noNimblePath",
@@ -39,7 +43,7 @@
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"knoller#c09d1a75291270950b574745934f73cded9dfaf4\"",
+      "requires \"knoller#343f41d49f2beb12c74aee9f6b5036d096fe050c\"",
       ""
     ]
   },
