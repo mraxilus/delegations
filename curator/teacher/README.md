@@ -23,8 +23,8 @@ it when its own code changes.
 
 `src/works.nim` is the part for a project with a page or a long-running program. It draws three
 pictures, an attractor, a Julia set and a lace, and it searches a list of 20,000 short texts.
-**Each work can plant a fault in its frame.** The picture then stays the same, and the frame costs
-more.
+**Each work can plant faults in its frame, one or many at once.** The picture then stays the same,
+and the frame costs more. The faults stack, so many together can cost more than their sum.
 
 **`curator/tallier` measures each stage of a frame,** and the works show how a project takes it:
 
@@ -126,19 +126,21 @@ nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
 binaries/works --help
 binaries/works --work:lace --picture
-binaries/works --work:texts --fault:all           # each stage: time, steps, copies, memory held
+binaries/works --work:texts --fault:each          # one run with no fault, then one for each fault
+binaries/works --work:lace --fault:copied --fault:overrun  # both faults in each frame
+binaries/works --work:julia --fault:all           # every fault in each frame
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
 nim r -d:release app/poster_terminal.nim julia julia.ppm  # large picture, drawn on each core
 ```
 
 Inspect prints each routine that a small program ran, with its calls, instructions and bytes. The
-program prepares each work and then draws one frame, so compare a fault with `Lean`. Name either one
-in `works.form`:
+program prepares each work and then draws one frame, so compare a run with faults and a run with
+none. Name the faults in `works.faults`, with a `+` between two:
 
 ```sh
 nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
   --flags:"-d:release -d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 \
-  -d:works.texts=100 -d:works.form=Called" tests/programs/frame.nim
+  -d:works.texts=100 -d:works.faults=Called" tests/programs/frame.nim
 ```
 
 This needs the compiler that the project pins in `teacher.nimble`, and git. `nim r tools/build.nim
@@ -162,5 +164,5 @@ page too.
 ## Status
 
 Every ring law is verified by exhaustive enumeration, in four ring sizes. The laws of the works
-hold in C and in JavaScript. Tallier names 13 of the 14 faults, and one of them by Inspect alone.
+hold in C and in JavaScript. Tallier names 16 of the 17 faults, and one of them by Inspect alone.
 Nothing counts the last one, a blur that nobody sees. Unreviewed by a human.
