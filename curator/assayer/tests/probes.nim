@@ -19,14 +19,17 @@ const  #  Fix what person hands over, and what runs give back.
     "import std/unittest\n"
     ## Hold test file whose header asks for three configurations over two backends.
   LINE_NOISE = "/work/src/a.nim(3, 6) Hint: 'x' is declared but not used [XDeclaredButNotUsed]"
-    ## Hold line of output that explains nothing.
+    ## Hold line of output that explains nothing, so excerpt drops it.
+  LINE_KEPT = "/work/src/a.nim(7, 3) template/generic instantiation of `x` from here"
+    ## Hold line of output that excerpt keeps.
   LINE_ERROR = "/work/tests/test_1.nim(5, 14) Error: type mismatch"
     ## Hold line of output that names failure.
 
 
 func step(output: string; code: int): Step =
   ## Construct step of one command that took quarter of second.
-  Step(output: output, code: code, duration: initDuration(milliseconds = 250))
+  ##   It names command, since block of failed run stops after its header without one.
+  Step(command: COMPILER, output: output, code: code, duration: initDuration(milliseconds = 250))
 
 
 let
@@ -35,8 +38,9 @@ let
     ## Hold plan of each file, so probe of report counts no plan.
   WIDTHS = RUNS.widths(ROOT)  ## Hold columns of report.
   PASSED = Outcome(compile: step("", 0), execution: some(step("", 0)))  ## Hold run that passes.
-  FAILED = Outcome(compile: step(repeat(LINE_NOISE & "\n", COUNT_LINES) & LINE_ERROR & "\n", 1))
-    ## Hold run whose compile fails after long output.
+  FAILED = Outcome(compile: step(
+    repeat(LINE_NOISE & "\n" & LINE_KEPT & "\n", COUNT_LINES div 2) & LINE_ERROR & "\n", 1
+  ))  ## Hold run whose compile fails after long output.
 var FOUND = 0  ## Hold sum of what probes made, so compiler drops none; they write it.
 
 
@@ -59,10 +63,12 @@ proc main() =
   ## Run each probe once, and leave by failure where one makes nothing, since it does no work then.
   if RUNS.len != 6 * COUNT_FILES: quit "Each file must plan six runs; got `" & $RUNS.len & "`."
   if FAILED.compile.output.errorLast.isNone: quit "Failed run must hold line of error."
-  for probe in [planFiles, writeRuns, writeFailure]:
+  for (probe, least) in {
+    planFiles: RUNS.len, writeRuns: RUNS.len, writeFailure: LINES_EXCERPT_MAX + 1
+  }:  # Plan of each run, line of each run, and whole excerpt under its header.
     let before = FOUND
     probe()
-    if FOUND == before: quit "Each probe must make its part."
+    if FOUND - before < least: quit "Probe must make `" & $least & "` parts at least."
 
 
 main()

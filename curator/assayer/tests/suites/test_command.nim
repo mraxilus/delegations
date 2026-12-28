@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, strutils, tempfiles, unittest]
+import std/[cpuinfo, options, os, sequtils, strutils, tempfiles, unittest]
 import knoller/compilers
 import ../../src/assayer/[command, headers, plans]
 
@@ -155,7 +155,8 @@ suite "Command line":
     defer: removeDir(directory)
     let file = directory / "test_k.nim"
     writeFile(file, SOURCE_MATRIX.replace("-d:k=1; -d:k=2; -d:k=3", "-d:k=1; -d:k=3"))
-    for (jobs, at_once) in [(1, 1), (8, 2)]:  # fewer jobs than runs, and more
+    let at_once_default = min(2, countProcessors())
+    for (jobs, at_once) in [(0, at_once_default), (1, 1), (8, 2)]:  # default, fewer jobs, and more
       let
         options = Options(jobs: jobs, nim: getCurrentCompilerExe(), paths: @[file])
         (lines, code) = options.assayed(directory)
