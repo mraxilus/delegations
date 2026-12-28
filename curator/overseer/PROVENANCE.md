@@ -2029,21 +2029,24 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
 - **One rule gives every colour, so the cards match as one set** (`colours.nim`, #2008D5). The
   Architect asked for slightly warmer colours that match, and named the hue of each domain on
   2026-12-28. The teal of `common` is a default of the coordinator.
-  - A domain gives its ground alone. Deep is a shade of that ground. Middles share one strength, and
-    so do lights. One warm light then falls on all of them, and on the page itself.
-  - Every picture has one gold accent, as the Architect chose. It ties the cards together. On bright
-    ochre it had a contrast of 2.2 to 1, so the ground of `ronri` is now burnt orange, at 3.1.
+  - A domain gives its ground and its accent. Deep is a shade of that ground. Middles share one
+    strength, and so do lights. One warm light then falls on all of them, and on the page itself.
+  - One gold is the accent of five domains, as the Architect chose. It ties the cards together. On
+    the ochre of `ronri` it has a contrast of 2.2 to 1, so that domain takes a brown, at 3.1.
+  - Rejected by the Architect: a ground of `ronri` that lets gold stand out. Those were burnt
+    orange, dark ochre and umber. Gold as the ground itself went too. Cost: the cards of `ronri`
+    share no accent with the others.
   - The table in `GUIDE.md` is a copy for each delegate that draws, and a test compares it with the
     rule. `koch build-home` refuses a drawing whose first rectangle has another colour.
   - The change is small. The comparison takes each colour but the accents against the first colour
-    of the same hue. The mean move is 0.026 in Oklab, and one step that an eye sees is 0.02. The
-    largest is the ground of `ronri`, 0.081.
+    of the same hue. The mean move is 0.020 in Oklab, and one step that an eye sees is 0.02. The
+    largest is the middle tone of `bangu`, 0.041.
   - By the model of warmth of Ou and Luo, 21 of those 24 colours are warmer than before. The middle
     tones of `common`, `ronri` and `sincopa` fell by at most 0.041.
   - The closest two grounds for a person without one kind of cone stood 0.015 apart, and now stand
-    0.042 apart. The green and the red of the first set looked alike without red cones.
-  - The model of harmony of Ou and Luo hardly moved. Two colours of one card score 0.19, from 0.21.
-    Two grounds score -0.63, from -0.59. So one light and one gold make the set, and no score proves
+    0.045 apart. The green and the red of the first set looked alike without red cones.
+  - The model of harmony of Ou and Luo hardly moved. Two colours of one card score 0.18, from 0.21.
+    Two grounds score -0.58, from -0.59. So one light and one gold make the set, and no score proves
     it.
   - Rejected: colours that a search over that model gives. It turned red to orange, and purple to
     grey. Rejected: each hue turned toward warm, whose score fell to 0.10.
@@ -2070,7 +2073,7 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   and in `home.html`, one at a time, 2026-12-28.
 - Verified by `suites/test_colours.nim`, which replicates the sources that the rule names. It holds
   that the light warms each colour, that grounds look apart, and that text has the contrast that
-  WCAG asks. It failed for each of 27 faults planted in `colours.nim`, 2026-12-28.
+  WCAG asks. It failed for each of 32 faults planted in `colours.nim`, 2026-12-28.
 - Verified by hand in Chromium, 2026-12-28, at 390, 720 and 1280 pixels. No page scrolls sideways,
   in light or in dark.
 - Rejected: a home page that each project draws. Ten projects would then hold ten copies of one
