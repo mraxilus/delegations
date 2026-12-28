@@ -83,7 +83,8 @@ proc callFlying(routine: string) {.noinline.} =
   try:
     try: raise newException(ValueError, "Suite has exception fly.")
     finally: callOnce(routine)
-  except ValueError: discard
+  except ValueError: return
+  doAssert false, "Exception must arrive; got none after `" & routine & "`."
 
 
 proc stepQuiet() {.noinline.} =
@@ -205,15 +206,14 @@ suite "Internal: Counters":
 
 
   test "work of tallier runs whole while exception flies, and count goes on after it":
-    proc countFlying() =
+    proc isArriving(): bool =
       ## Do quiet work in `finally`, where call would leave with flag of exception set.
       try:
         try: raise newException(ValueError, "Suite has exception fly.")
         finally: doQuietly()
-      except ValueError: discard
+      except ValueError: result = true
     TIMES_QUIET = 0
-    countFlying()
-    check TIMES_QUIET == 2
+    check isArriving() and TIMES_QUIET == 2
     let copied = taken: copyOnce()
     check copied[Measure.Copies] == 1.0
 
