@@ -29,6 +29,8 @@ const  #  Spell mark in C, and say whether script has any.
     ## Say that guard of page builds this script, and gives page routines that stop it.
 
 when defined(js) and IS_PAGE_GUARDED:
+  import std/asyncjs
+
   proc stopBefore() {.importjs: "tallierOpen()".}
     ## Stop page before work of marked routine (`browsers.nim`).
 
@@ -40,11 +42,30 @@ when defined(js) and IS_PAGE_GUARDED:
     ##   Timers run in order of their time, each once it is due, then each callback that waits for
     ##       animation frame runs once. So 16 milliseconds make one frame.
     ##   Clock of guarded page stands still else, so no work runs that no probe asked for.
+
+  proc awaitPage*(is_ready: proc (): bool): Future[void] {.importjs: "tallierAwait(#)".}
+    ## Wait until page says that it is ready, as once its worker answered.
+    ##   Page goes on meanwhile, though its clock stands still, and `passTime` alone moves that.
+    ##   Page is asked again and again, so `is_ready` only reads.
+
+  proc followProgram*(program: Future[void]) {.importjs: "tallierFollow(#)".}
+    ## Tell guard to follow program that waits until it ends, so calls after its waits count too.
+    ##   Such program may wait for any promise of page too.
 else:
   proc passTime*(ms: float) {.error:
     "Clock of page moves by hand only in script that guard of page builds (`guards_page.nim`)."
   .}
     ## Refuse clock that no page here holds still.
+
+  proc awaitPage*(is_ready: proc (): bool) {.error:
+    "Probe waits for page only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse wait that nobody would follow.
+
+  proc followProgram*[T](program: T) {.error:
+    "Guard follows program only in script that guard of page builds (`guards_page.nim`)."
+  .}
+    ## Refuse program that nobody would follow.
 
 
 proc splitStopped(routine: NimNode): NimNode {.compileTime, used.} =  # By `apart` of page.
