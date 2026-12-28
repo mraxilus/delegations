@@ -2,7 +2,7 @@
 
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
 and a desktop window. Nobody can then tell the two apart. **Three parts are here today, which write
-a picture and a film, and save any file whole.** The others stand in
+a picture and a film, and save any file.** The others stand in
 `contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
@@ -18,7 +18,7 @@ which the other parts arrive.
 | --- | --- | --- |
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
-| `glazier/saves` | any file, whole at its path or not at all | nothing |
+| `glazier/saves` | any file, and the old one until the new one is whole | nothing |
 | `glazier` | each part of a window that is here, so all of these today | the same |
 
 ## How to use it
@@ -66,10 +66,13 @@ proc saveScene(path: string, scene: Scene) =
 ```
 
 - **The compiler refuses a call that drops the outcome.** It is `none` where the file is whole.
-- **The old file stands until the new one is whole.** So it outlives a full disk, a film that nobody
-  finishes, and a program that is killed. The new bytes stand beside it until then, as
-  `glazier_1.part`. A killed program leaves that file, and nothing removes it.
-- **A link stays a link**, and a file keeps its rights and its owner. A file that nobody may write
+- **The old file stands until the new one is whole.** So it outlives a full disk, and a film that
+  nobody finishes. The new bytes stand beside it until then, as `glazier_1.part`.
+- **A program that is killed leaves one whole file.** At the path stands the old one or the new one,
+  where the old one belongs to you, and has one name and no attributes. Any other old file is
+  written over, so the path can hold a mix of both. The new one is then whole as `glazier_1.part`.
+- **Nothing removes `glazier_1.part` after a kill**, or after a `quit` with a save under way.
+- **A link stays a link**, and a file keeps its rights and its owner. A file that you may not write
   is refused.
 - **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one
   `uint32` does, with red in its lowest byte and an alpha that nobody reads.

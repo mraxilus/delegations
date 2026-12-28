@@ -74,15 +74,23 @@ then stood on the disk.
   `glazier_1.part`, because the name of a file can fill all 255 bytes.
 
 **The second file is copied over the old one where a rename would lose something.** That is a second
-name, another owner, or an attribute, as a list of more people who may read. It is so too where the
-folder takes no second file, which then stands among the temporary files.
+name, another owner or group, or an attribute, as a list of more people who may read. It is so too
+where the folder takes no second file, which then stands among the temporary files.
 
-- The bytes past the end of the old file go first. A full disk refuses those alone, so the old file
-  is then cut back to what it was.
-- A disk that copies on write can refuse the others too. The new file then stays beside the old one,
-  whole, and the caller reads an error.
-- A system other than Linux, macOS and Windows takes this way each time, since what a rename loses
-  there is unknown here.
+- The bytes past the end of the old file go first, until the disk itself has them. A full disk
+  refuses those alone, and the old file is then cut back to what it was.
+- A disk that copies on write can refuse the others too. Where it took none of them, the old file is
+  cut back as well. Where it took some, the new file stays beside the old one, whole, and the caller
+  reads an error.
+- The second file is never removed while it is the only whole one. So it stays where the disk
+  refuses to cut the old file back, and where the old file is gone.
+- Cost: a kill during the copy leaves a mix at the path, and the new file whole beside it. That
+  holds for a file that a browser marked as a download, and for each file on NFS that shows its
+  lists.
+- A system other than Linux and Windows takes this way each time. A rename on macOS would drop a
+  list of rights that its attributes do not name, recalled and not tried.
+- Two programs that copy over one file at once can mix their bytes, and both read no error. Rejected
+  for now: a lock, since a bare write has the same fault, and no user saves so.
 
 **The path is settled at the start.** It is taken from the folder that the program runs in then, and
 followed through each link. So a program that changes its folder during a film saves where it meant
@@ -90,25 +98,41 @@ to, and a link stays a link.
 
 - Its parts are joined as text. The library takes `..` away with the name before it, and that is
   wrong where the name is a link.
-- A file that nobody may write is refused at once, since a rename passes over that right.
-- The second file gets the rights of the old one before its first byte. Otherwise others could read
-  a private file while it is written.
-- A device or a pipe takes the bytes as they come. A second file would take its place.
+- A file that its writer may not write is refused at once, since a rename passes over that right.
+  Nobody asks to read it, since a person can be let write a file that they may not read.
+- A device or a pipe takes the bytes as they come, since a rename would put a file in its place. It
+  is looked for before links are followed, because `/dev/stdout` leads to a pipe by no path.
 - At the end, a rename goes onto a free path or a plain file alone. So a pipe that took the path
   meanwhile stays, and the save is refused.
 - Windows does not tell here what a link names. So a save goes through a link there by a copy, and
   refuses a link to nothing.
+- Cost: a person who may not pass some folder above their own is refused, though a path from their
+  own folder would do.
+
+**The second file belongs to its writer alone, until a rename follows at once.** It then gets the
+rights of the old one, where owner, group and attributes are equal. Rejected: those rights from the
+start. Another group could then read a private file, and so could everybody among the temporary
+files, and a killed program would leave it so.
+
+- It is made only where its name is free, and opened by that one step. So nobody can put a link in
+  its place, and have a save write elsewhere.
+- Its name is never that of the path itself, which would be removed at the end.
+
+**A replacement of Windows can fail half way.** `ReplaceFileW` can remove the old file, and leave
+the new one under its own name (its error 1176). So a save then moves the new one onto the free
+path.
 
 **A save waits for the disk itself, with `fsync`.** So the new file is on the disk before the old
 one goes. Then the folder is flushed as well.
 
 | Size | Bare write, not flushed | Free path | Rename | Copy |
 | --- | ---: | ---: | ---: | ---: |
-| 3 KB | 0.02 ms | 0.3 ms | 0.3 to 0.4 ms | 0.3 to 0.5 ms |
-| 3 MB | 0.7 ms | 2.0 to 2.4 ms | 2.4 to 3.0 ms | 4.9 to 5.9 ms |
-| 20 MB | 5 ms | 12 ms | 16 ms | 35 to 38 ms |
+| 3 KB | 0.02 ms | 0.4 ms | 0.3 to 0.4 ms | 0.4 to 0.7 ms |
+| 3 MB | 0.7 ms | 2.4 to 2.6 ms | 2.7 to 2.9 ms | 5.8 to 6.2 ms |
+| 20 MB | 5 to 6 ms | 12 to 14 ms | 16 to 17 ms | 38 to 40 ms |
 
 - The table gives the median of 25 saves, run twice, on the disk of the container.
+- Copy is of a file with a second name, over one of equal length.
 - A film of 120 frames takes as long as before, within the spread. A picture of 1440 by 900 takes
   0.4 to 0.9 ms more, of about 17 ms.
 - Its cost on a slow disk is unmeasured.
@@ -137,15 +161,20 @@ download, and answers for it.
 
 *Checked.* **Verified by `test_each_call.nim`, which refuses each call to the system in turn, and
 kills the program before each.** It does so for bytes, a picture and a film, over each kind of old
-file, on Linux. After a refusal, the old file stands and no second one does, or the new one stands
-whole. After a death, the old file or the new one stands whole at the path, and a free path can
-still be free. Where a copy was under way, the new one stands whole beside it.
+file, on Linux. A refused write takes half of its bytes, or none. A third run refuses each call
+after the first too, as a disk that somebody pulls out.
+
+- After a refusal, the old file stands and no second one does, or the new one stands whole.
+- After a death, the old file or the new one stands whole at the path, and a free path can still be
+  free. Where a copy was under way, the new one stands whole beside it.
 
 `suites/test_saves.nim` holds the places, the rights and the bytes, with random files over random
-old ones. `test_careless_library.nim` holds saves to a C library that drops a refusal or names none,
-and to a file system without `fsync` and attributes.
+old ones. `test_careless_library.nim` holds saves to a C library that drops a refusal or names none.
+It also holds them to a file system without `fsync` and attributes, and to a replacement of Windows
+that fails half way.
 
-Verified by 71 faults planted one at a time on 2026-12-28, each of which fails a test.
+Verified by 104 faults planted one at a time on 2026-12-28, each of which fails a test. They ran
+where no program can replace a device, since a fault can put a file in its place.
 
 Verified by hand on 2026-12-28, on a disk of 64 KiB with 0 to 40 KB free, on Linux and under Wine
 9.0. Each of 540 saves was whole, or it was refused with the old file whole and the full disk named.
@@ -323,6 +352,10 @@ that no part here exists to understand, and it stands wherever OpenGL does (Arti
   `glazier_1.part`, whole or cut, and nothing here deletes it. It can be the only whole copy, so to
   delete it unasked is wrong. A window could offer it at its next start. The first person who finds
   one would decide this.
+- **Should a rename carry the attributes of the old file along?** A file with any attribute is
+  written over today, so a kill can leave a mix at its path. To copy each attribute to the second
+  file first would let a rename take its place. It costs a rule for each attribute that the system
+  refuses to copy. The first person whose files carry lists or marks would decide this.
 - **Should a film follow a live window?** Its size can change, and a frame can stand for less than
   11 ms or more than a minute. Each of these stops the program today, and an outcome or a rule for
   each would not. The first program that records its window while a person works in it decides
