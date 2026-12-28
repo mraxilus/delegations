@@ -1605,7 +1605,11 @@ proc runSuite() {.async.} =
   byId("stream").click()
   expectThat field.readOnly.to(bool), "le ciska tanxe cu cpacu no lerfu ca lo nu benji"
   expectThat $byId("stream").textContent.to(cstring) == messaged(Message.Rest),
-      "le batke cu sinxa lo nu sisti"
+      "le batke cu cusku lo du'u lo nu danre cu rinka lo nu ro bavla'i valsi cu se viska"
+  for language in [Language.Lojban, Language.English]:
+    DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
+    expectThat $byId("stream").textContent.to(cstring) == MESSAGES[Message.Rest][language],
+        "le batke cu cenba lo ka bangu ma kau ca lo nu benji .i ku'i cusku bau `" & $language & "`"
   var lengths: seq[int]
   while field.readOnly.to(bool):
     let length = ($field.value.to(cstring)).len

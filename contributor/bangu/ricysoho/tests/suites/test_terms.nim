@@ -102,6 +102,9 @@ suite "Internal: Shown words":
       check Language.English.wordsTimed(count, 0.5, 9, "klama", count) == words &
         " The slowest word took <b>9 ms</b>: klama, word " & $count &
         ". The middle one took <b>0.5 ms</b>."  # `XIII.4`
+      check Language.Lojban.wordsTimed(count, 0.5, 9, "klama", 3) == "valsi: <b>" & $count &
+        "</b> · zmaraitemci: <b>9 ms</b> · masno valsi: klama · namcu: 3 · midju temci: " &
+        "<b>0.5 ms</b>"  # `XIII.3`
     check Language.English.textTimed(1, 1, 2, some(500.0), 1, 2, "coi", 1) == "<b>1 word</b> in " &
       "<b>1 statement</b> took <b>2 ms</b>, so 500 words a second. The slowest statement took " &
       "<b>2 ms</b>: coi, statement 1. The middle one took <b>1 ms</b>."  # `XIII.4`
