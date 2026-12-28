@@ -336,6 +336,8 @@ proc weeksRead(voice: Voice, page: FiguresPage): string =
 proc week(voice: Voice; page: FiguresPage; trait: Trait): string =
   ## Draw trait week by week: line at its goal, band and mark of each week, and line between.
   ##   Text gives first and last value, and label of plot gives each one.
+  ##   Trait that no week holds draws nothing, as figure of none does.
+  if page.weeks.allIt(it.measure(trait).isNone): return
   let
     points = toSeq(0..page.weeks.high).filterIt(page.weeks[it].measure(trait).isSome)
     measures = points.mapIt(page.weeks[it].measure(trait).get)
