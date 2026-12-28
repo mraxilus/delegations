@@ -394,6 +394,7 @@ function drawAxisExceedance(
   if (axis_exceedance.height !== h) axis_exceedance.height = h;
   context.clearRect(0, 0, w, h);
   context.font = FONT_EXCEEDANCE;
+  context.textRendering = 'geometricPrecision'; // As style sheet asks of every other text.
   context.textBaseline = 'top';
   // Recessive rules at heights axis actually resolves, each named except floor.
   //   Linear takes quarter at time up to 100%, which is what curve's own arrival is
