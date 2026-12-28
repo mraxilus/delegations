@@ -369,7 +369,7 @@ proc runDrive(): int =
   for mode in ["microphone", "first", "cleared", "paced", "lost", "missing", "asked"]:
     let
       root = if mode in ["missing", "asked"]: DIRECTORY_MISSING else: DIRECTORY_PAGE
-      ending = if mode in ["cleared", "paced"]: "" else: "%noloop"  # Those two hear for long.
+      ending = if mode == "cleared": "" else: "%noloop"  # Microphone goes on while suite clears.
       flags = @FLAGS_MICROPHONE & @[microphone & ending]
     if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, flags, root): is_passed = false
   for width in WIDTHS_STRETCHED:

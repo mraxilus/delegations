@@ -288,6 +288,38 @@ proc breakTap*(is_broken: bool) {.importjs: """(is_broken => {
   else delete own.createScriptProcessor;
 })(#)""".}
   ## Let browser refuse tap of microphone, or mend it.
+proc feedMicrophone*(kind_samples, kind_finish, kind_heard: int) {.importjs: """((...kinds) => {
+  const post = Worker.prototype.postMessage, watched = new WeakSet();
+  window.count_waiting = 0;
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (!watched.has(this)) this.addEventListener('message', ({data}) => {
+      if (data.kind === kinds[2]) window.count_waiting--;
+    });
+    watched.add(this);
+    if (kinds.slice(0, 2).includes(message.kind)) window.count_waiting++;
+    return post.call(this, message, ...rest);
+  };
+  AudioContext.prototype.createScriptProcessor = function () {
+    return window.tap = this.createGain();
+  };
+})(#, #, #)""".}
+  ## Let microphone hear nothing but what `sayLive` says, and count asks that worker did not answer.
+  ##   Worker answers each ask of first two kinds with one of last kind.
+proc sayLive*(address: cstring): Future[void] {.importjs: """(async address => {
+  const context = new OfflineAudioContext(1, 1, window.tap.context.sampleRate);
+  const audio = await context.decodeAudioData(await (await fetch(address)).arrayBuffer());
+  const channels = Array.from({length: audio.numberOfChannels}, (_, i) => audio.getChannelData(i));
+  const samples = channels[0].map((_, i) =>
+    channels.reduce((sum, channel) => sum + channel[i], 0) / channels.length);
+  for (let first = 0; first < samples.length; first += 2048) {
+    const piece = samples.slice(first, first + 2048);
+    window.tap.onaudioprocess({inputBuffer: {getChannelData: () => piece}});
+    while (window.count_waiting > 4) await new Promise(done => setTimeout(done, 1));
+  }
+})(#)""".}
+  ## Say recording of server into microphone of `feedMicrophone`, in pieces as browser gives them.
+  ##   At most four pieces wait, i.e. 0.2 s, so page falls behind on no machine.
+
 proc delayResume*() {.importjs: """(() => {
   const resume = AudioContext.prototype.resume;
   AudioContext.prototype.resume = async function () {

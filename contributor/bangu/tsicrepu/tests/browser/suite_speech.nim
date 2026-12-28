@@ -5,8 +5,8 @@
 ##   | Mode         | Page as run                                                               |
 ##   |--------------|---------------------------------------------------------------------------|
 ##   | `recordings` | suite opens each phrase of archive as person opens file, then acts on it  |
-##   | `paced`      | machine looks slow, then quick, then slow again, while microphone says    |
-##   |              | same phrase again and again                                               |
+##   | `paced`      | machine looks quick, then slow, then quick again, while suite says each   |
+##   |              | phrase into microphone, as fast as page hears it                          |
 ##   | `microphone` | Chromium plays one phrase as microphone, at pace that page chose          |
 ##   | `cleared`    | microphone says same phrase again and again, while suite clears page and  |
 ##   |              | stops and starts, also behind recordings that page still hears            |
@@ -44,8 +44,9 @@ const  #  Fix what each mode reads, and what it expects.
   ADDRESS_RECORDINGS = "/drive/"  ## Fix address of what archive of recordings holds.
   PREFIX_PHRASES = "Jbo-"  ## Fix how name of each recording of phrase starts.
   SPOKEN = "Jbo-xu_do_se_glibau,jbobau.ogg"  ## Name recording that false microphone plays.
+  SHORT = "Jbo-coi.ogg"  ## Name recording that is shorter than whole window of model.
   RIGHT_LEAST = 70
-    ## Fix least right sounds of 87 in phrases; 74 came.
+    ## Fix least right sounds of 87 in phrases; 74 came at pace `Steady`, and 77 at `Quick`.
   WRONG_MOST = 2  ## Fix most wrong sounds there; none came.
   RIGHT_LEAST_LIVE = 11
     ## Fix least right sounds of `SPOKEN` from microphone; 13 to 16 of 18 came, as pieces of audio
@@ -246,7 +247,16 @@ proc checkEscape() =
 
 #[ Modes ]#
 
-proc countPhrases(): Future[string] {.async.} =
+proc hearLive(files: varargs[string]) {.async.} =
+  ## Say recordings into microphone, one after other, and wait until page heard them to their end.
+  discard byId("listen").click()
+  await waitFor(proc (): bool = text("listen") == Message.SpeechStop.words)
+  for file in files: await sayLive(cstring(ADDRESS_RECORDINGS & file))
+  discard byId("listen").click()
+  await waitFor(proc (): bool = Message.StateDone.isSaid)
+
+
+proc countPhrases(hear: proc (file: string): Future[void]): Future[string] {.async.} =
   ## Give page each phrase alone, hold count of sounds, and give text of last one.
   var all: Score
   for phrase in await readTexts():
@@ -262,20 +272,35 @@ proc countPhrases(): Future[string] {.async.} =
   expectThat all[Wrong] <= WRONG_MOST, "page writes few wrong sounds; got " & all.toLine
 
 
+proc expectPaces(paces: varargs[Pace]) =
+  ## Hold which paces page took since `watchPaces`, in order.
+  let seen = pacesSeen().mapIt($it)
+  expectThat seen == paces.mapIt($it), "page takes paces `" & paces.mapIt($it).join("`, `") &
+      "`; got `" & seen.join("`, `") & "`"
+
+
 proc runPaced() {.async.} =
-  ## Hold that page takes quick pace once machine keeps up with it, and leaves it once it does not.
-  setClock(MILLISECONDS_SLOW)
+  ## Hold which pace page takes, as its machine looks quick, then slow, then quick again.
+  ##   Recording comes first, too short for whole window, so pace of machine is that of trial.
+  setClock(MILLISECONDS_QUICK)
   watchPaces()
-  discard byId("listen").click()
-  await waitFor(proc (): bool = count(".leaf") > 0)
-  for (milliseconds, pace) in {MILLISECONDS_QUICK: Pace.Quick, MILLISECONDS_SLOW: Pace.Steady}:
-    setClock(milliseconds)
-    await waitFor(proc (): bool = pacesSeen()[^1] == cstring($pace))
-  discard byId("listen").click()
-  await waitFor(proc (): bool = Message.StateDone.isSaid)
-  let score = score(text("heard"), (await readTexts()).filterIt(it.file == SPOKEN)[0].text)
-  report "paced\t" & text("heard") & "\t" & score.toLine
-  expectThat score[Right] >= RIGHT_LEAST_LIVE, "no pace loses sounds; got " & score.toLine
+  feedMicrophone(ord(AskKind.Samples), ord(AskKind.Finish), ord(AnswerKind.Heard))
+  await hear(SHORT)
+  expectPaces Pace.Steady
+  await hearLive(SHORT)
+  expectPaces Pace.Steady, Pace.Quick
+  discard await countPhrases(proc (file: string): Future[void] = hearLive(file))
+  expectPaces Pace.Steady, Pace.Quick
+
+  # Let machine get slow, then quick again, and open recording there.
+  setClock(MILLISECONDS_SLOW)
+  await hearLive(SPOKEN, SPOKEN)
+  expectPaces Pace.Steady, Pace.Quick, Pace.Steady
+  setClock(MILLISECONDS_QUICK)
+  await hearLive(SPOKEN, SPOKEN)
+  expectPaces Pace.Steady, Pace.Quick, Pace.Steady, Pace.Quick
+  await hear(SHORT)
+  expectPaces Pace.Steady, Pace.Quick, Pace.Steady, Pace.Quick, Pace.Steady
 
 
 proc runRecordings() {.async.} =
@@ -289,8 +314,8 @@ proc runRecordings() {.async.} =
   expectThat "times-blank".isShown, "times say that none came yet"
 
   watchPaces()
-  let text_last = await countPhrases()
-  expectThat pacesSeen() == @[cstring($Pace.Steady)], "recording needs no quick pace"
+  let text_last = await countPhrases(hear)
+  expectPaces Pace.Steady
 
   # Read times, then card of syllable, and close both.
   expectThat not "times-blank".isShown and "times-rows".isShown, "times appear"
