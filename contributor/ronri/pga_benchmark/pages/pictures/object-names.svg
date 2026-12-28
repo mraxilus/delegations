@@ -1,0 +1,10 @@
+<!-- Point, line and plane. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<path d="M44 142L112 84H284L216 142Z" fill="#895412"/>
+<path d="M44 142L112 84H284L216 142Z" stroke="#e4a969" stroke-width="4" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<path d="M92 176L236 32" stroke="#fff0dd" stroke-width="7" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<circle cx="164" cy="104" r="17" fill="#632300"/>
+</svg>
