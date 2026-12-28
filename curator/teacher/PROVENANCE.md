@@ -110,10 +110,12 @@ to the side, so that the faults run through every round of the lace. A fourth st
 100,000 points. `test_works_ends.nim` runs both programs of the terminal at each end, and the works
 under each fault. It also holds that the build refuses the first value past each end.
 
-- **The upper ends come from the stack of 8 MB.** The fault `Copied` puts a whole copy there, with 2
-  bytes for each cell of the lace and 48 for each point. At a side of 2,048 the program crashed
-  before its first frame of the lace. The stack is the only limit: with no bound on it, the suite
-  passed at 2,048 cells and 200,000 points. Verified by hand, 2026-12-27.
+- **The upper end of the sheet comes from the stack of 8 MB.** The fault `Copied` puts the whole
+  grid of the lace there, with 2 bytes for each cell. At a side of 2,048 the program crashes before
+  its first frame of the lace. The stack is the only limit: with no bound on it, that program runs
+  at 2,048 cells. Verified by hand, 2026-12-28.
+- **The upper end of the points is a choice.** No point stands on the stack, and the suite passed at
+  200,000 points. At 100,000 the suite of both ends still runs in seconds.
 - **A `Studio` never stands on the stack.** It takes 6.7 MB at the size of the page, so each program
   and each suite holds it in a global. A routine of the suite did not, and it crashed at 1,024
   cells.
@@ -123,8 +125,9 @@ under each fault. It also holds that the build refuses the first value past each
   came. Verified by hand in Chromium 153, 2026-12-28.
 - **The terminal prints 64 columns, so its lower end is 64.** The stub `test_works_inspected.nim`
   draws at 32.
-- Cost: on a sheet of 64 cells or fewer, the planted copy of the lace shows no sign. Such a lace
-  takes too few steps, so no stub runs the suite there.
+- Cost: on a sheet of 90 cells or fewer, the planted copy of the lace shows no sign. gcc then puts
+  the copy of the grid in place, with no call that tallier could count. So no stub runs the suite
+  there. Verified by hand, 2026-12-28: a side of 90 shows no copy, and one of 92 shows each.
 
 One stub stands apart, `test_works_inspected.nim`. It runs a small program, `programs/frame.nim`,
 under Inspect of tallier (Tallier). That program draws each work once, with the faults that its
@@ -189,9 +192,9 @@ Rejected: a tally as a parameter, since each project that takes the works would 
 The cost is that each caller compiles the template again.
 
 **Each stage gives the count of its steps.** A step is one thing that its loops do. It is a point
-moved, a turn of the map, a cell coloured, a level compared, a zero written or an answer derived. A
-lean loop knows that count from its bounds, so it costs nothing there. The Julia set adds one number
-for each cell.
+moved, a turn of the map, a cell coloured, a level compared or a zero written. It is also an item
+listed or passed on, or an answer derived. A lean loop knows that count from its bounds, so it costs
+nothing there. The Julia set adds one number for each cell.
 
 Verified by `test_works.nim` and `test_works_javascript.nim`. They work out the exact count
 themselves, for each fault, each two, all at once, and each round of the lace.
@@ -219,7 +222,7 @@ its command that runs a program once more, and each other count comes from its i
 | `Filled` | Storage filled, then written | B2, 3, 5, 6, C | Steps, or Inspect in the texts |
 | `Called` | A light step that is not put inline | B7, C | Inspect, by calls |
 | `Overrun` | A walk past what anybody needs | V3, W1 | Steps |
-| `Repeated` | One answer derived again for each item | V2, 4, 15, 18 to 20, 28, B12, R4 | Steps |
+| `Repeated` | An answer derived again for each item | V2, 4, 15, 18 to 20, 28, B12, R4, D | Steps |
 | `Unchanged` | Unchanged parts derived again | S1 to 3 | Steps |
 | `Searched` | A whole list searched for each item | V14, R2, 13 | Steps |
 | `Unread` | A result that nobody reads | V9, W3, D | A stage that no lean frame runs |
@@ -242,9 +245,19 @@ its command that runs a program once more, and each other count comes from its i
 - K also names a stage that only waits, and no stage of a frame here waits.
 - A copy that crosses the stack ends the program ([its report][list-t]), so there is no picture.
 
+The report D says that tallier missed a size which the focus of an element reads. Tallier counts
+that size since then ([#1854](https://github.com/mraxilus/delegations/pull/1854)), and `LaidOut`
+stands for the kind.
+
 **The faults of one frame compound, as those of a real program do.** The Architect asked for that
 ([#1985D2](https://github.com/mraxilus/delegations/issues/1985#issuecomment-8135424031)). One walk
 asks for each fault at each item. So a walk that goes too far takes each other fault along.
+
+- **A copy shows it best.** Under `Copied`, the attractor copies each point that it walks, so
+  `Overrun` adds the slots past its end. The lace copies its grid again for each row, and `Overrun`
+  adds rows. The texts copy each text that the walk reads. In the Julia set, `Repeated` walks the
+  mirrored cells too, so the copies double. Verified by `test_works.nim`, in bytes, and by
+  `test_works_javascript.nim`, in copies.
 
 - **Each loop has two versions**, the lean one and the one that asks for faults. So a frame with no
   fault runs no question. Rejected: one version for each set, which makes 128 of each loop.
@@ -254,8 +267,8 @@ asks for each fault at each item. So a walk that goes too far takes each other f
   each answer there, and no turn asks. Verified by hand, 2026-12-28.
 - **Two faults never hide each other.** The steps of each two reach their sum at least, and the
   steps of all pass the sum of each one. Verified by `test_works.nim`, in counts and never in times.
-- **`Clocked` splits a stage into one for each row of a picture, or for each text.** So a fault that
-  copies a whole value then copies it for each of them.
+- **`Clocked` splits a stage into one for each row of a picture, or for each text.** It adds reads
+  of the clock alone, and no copy of its own.
 
 **A fault changes what a frame costs, and never what it draws.** So a reader compares two costs of
 one picture. Verified by `test_works.nim` and `test_works_javascript.nim`, for each fault of a work
@@ -270,7 +283,8 @@ time is not.
   left out, its count falls. `test_works_inspected.nim` holds it for the others.
 - The suite of the page holds it for each fault, in the words that a person reads there. The faults
   of a browser stand in that suite alone.
-- No fault copies but `Copied`, `Grown` and `Hoarded`. So a copy that nobody planted fails.
+- No fault copies but `Copied`, `Grown` and `Hoarded`, in the terminal and on the page. So a copy
+  that nobody planted fails.
 
 **The import of tallier misses four faults, and Inspect names each of them:**
 

@@ -68,7 +68,8 @@ that for each part, by steps 1 and 2 of this list.
 - **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
   `tests/programs/`, `tests/command_lines.nim`, `tests/probes.nim*`, `tests/suites_works.nim`,
   `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
-  `tests/test_refusals.nim`, `tests/test_timeline.nim`, `tests/test_works*.nim`, `nim.cfg`,
+  `tests/test_refusals.nim`, `tests/test_shown.nim`, `tests/test_timeline.nim`,
+  `tests/test_works*.nim`, `nim.cfg`,
   `atlas.config`, `atlas.lock`.
 - **Words:** `tallier`.
 
