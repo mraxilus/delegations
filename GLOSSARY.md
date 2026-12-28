@@ -70,7 +70,8 @@ _Avoid_: session, agent, assistant, bot
 
 **Domain**:
 One area of interest of the Architect. It is a folder under `contributor/` that holds the
-projects which share a subject.
+projects which share a subject. The domain `common` is the one exception. Its projects share no
+subject, and projects of the other domains import them.
 _Avoid_: area, category
 
 **Project**:

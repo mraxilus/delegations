@@ -30,9 +30,15 @@ import ./[commits, domains, english, kinds, layout, scope]
 export layout.Entry, layout.Tree
 
 
-const IDENTITY_KOCH* = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
-  ## Name author of commit that koch makes for its own reading, as arguments of git before its
-  ##     subcommand; no branch holds such commit.
+const
+  IDENTITY_KOCH* = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
+    ## Name author of commit that koch makes for its own reading, as arguments of git before its
+    ##     subcommand; no branch holds such commit.
+  LENGTH_COMMIT = 9  ## Count digits of commit that line shows, as `%h` of git gives them here.
+
+
+func shorten*(commit: string): string = commit[0 ..< min(LENGTH_COMMIT, commit.len)]
+  ## Read first digits of commit, as each line of koch shows it.
 
 
 proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
@@ -71,6 +77,7 @@ proc fetchMain*(root: string) =
   ##   Worktrees of one clone share `refs/remotes/origin/main`, so two runs of koch meet there.
   ##     Git refuses fetch whose ref moved since it read it, and next try reads it as it stands.
   ##   Any other failure raises at once, as network that is gone.
+  ##   Tries are three, so run loses to two others at once, as many as one machine runs beside it.
   ##   Cost: lock that git left behind, as one killed did, takes each try before it raises.
   ##   Cost: words of git are read, so git that words refusal otherwise gets one try.
   const
@@ -113,7 +120,7 @@ proc treeWorking*(root: string): string =
 
 
 proc commitWorking*(root, tree: string): string =
-  ## Name commit that holds tree of working files: HEAD where it does, else one made on top of it.
+  ## Commit tree of working files on top of HEAD, and name that commit; HEAD where it holds tree.
   ##   So diff against base reads edit not committed, as diff of its commit would.
   ##   No branch names commit made here, so git drops it in time.
   if fieldsGit(root, ["rev-parse", "HEAD^{tree}"])[0].strip == tree: return "HEAD"
