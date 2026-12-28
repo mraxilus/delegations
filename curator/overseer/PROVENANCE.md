@@ -4647,6 +4647,8 @@ every project.`
   recommendation, as `The right choice is b` and `A good plan is b`. So does a verdict with a limit.
 - Measured on 2026-12-27 over 1,408 texts of one curator since 2026-12-19, and 73 texts of other
   delegates: 5 findings and 2. A read by hand found praise or thanks in each one.
+- Cost: a sign-off takes 665 instructions more, 0.05% of that probe (`koch check-costs`,
+  2026-12-28).
 - Costs, where praise passes: other words, as `I like that` or `Well spotted`, and another order, as
   `The request is good`. A post on GitHub and the caption of a file go unread.
 - Cost: a word of praise for a result reports, as `Good: all tests pass`.
