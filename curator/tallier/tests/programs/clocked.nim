@@ -185,7 +185,7 @@ func addOne(sum: float): float = sum + 1
 
 
 proc turnHot() {.apart.} =
-  ## Call small routine so often that optimiser of engine would take over.
+  ## Run small routine so often that optimiser of engine would take over.
   var sum = 0.0  # Float takes no routine of Nim that would count beside small one.
   while sum < TURNS_HOT: sum = addOne(sum)
   HOT = sum
