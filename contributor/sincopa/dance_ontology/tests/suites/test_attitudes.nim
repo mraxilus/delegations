@@ -331,15 +331,23 @@ suite "Internal: Attitudes":
 
   test "sensor stands at each moment as at nearest reading, and nowhere past its stretch":
     var rng = initRand(2013)
-    let
-      dance = rng.swung.danced(rng, 1.0, drift = 0.0, noise = 0.0)
-      stretch = dance.motion.stretches[0]
-    for i, attitude in stretch.attitudes:
-      for by in [-0.45, 0.0, 0.45]:
-        let stood = stretch.stood(dance.motion, Tick(0) + toSpan((float(i) + by) * STEP))
-        if (i == 0 and by < 0.0) or (i == stretch.attitudes.high and by > 0.0):
-          check stood.isNone
-        else: check stood.isSome and stood.get.axes == attitude.axes
+    let dance = rng.swung.danced(rng, 1.0, drift = 0.0, noise = 0.0)
+    var motion = initStream[Instrument, 3](dance.motion.len, GAP)
+    for i in 0..<dance.motion.len:
+      if i notin 80..<120: discard motion.add dance.motion[i]  # Radio was away for fifth of second.
+    let stretches = motion.stretches
+    require stretches.len == 2
+    for stretch in stretches:
+      for i, attitude in stretch.attitudes:
+        for by in [-0.45, 0.0, 0.45]:
+          let
+            at = motion[stretch.first + i].at + toSpan(by * STEP)
+            stood = stretch.stood(motion, at)
+          if (i == 0 and by < 0.0) or (i == stretch.attitudes.high and by > 0.0):
+            check stood.isNone
+          else: check stood.isSome and stood.get.axes == attitude.axes
+    for at in [-1.0, 0.5, 2.0]:  # Before all, within break, and past all.
+      for stretch in stretches: check stretch.stood(motion, Tick(0) + toSpan(at)).isNone
 
 
   test "sensor feels how far way of its limb bends, and nobody tells it place or speed":

@@ -29,6 +29,8 @@ type
     woke, slept: float  ## Hold seconds into song at which it woke, and at which it slept.
     drift: float  ## Hold how much its clock gains.
     wait: float  ## Hold seconds that radio takes at least.
+    strays: Vector  ## Hold how far its chip reads each turn wrong, in radians per second.
+    losses: seq[Slice[float]]  ## Hold seconds of song whose packets never come.
     swing: Swing
 
   Dance = object  ## Define what was danced, and what was kept of it.
@@ -80,12 +82,12 @@ proc danced(rng: var Rand; boards: seq[Board]; seconds = SECONDS): Dance =
         read = read(limbs[0], limbs[1], limbs[2], STEP)
         reading = packed.Reading(
           pull: read[Instrument.Pull].toCounts(packed.RANGE_PULL * 9.80665),
-          turn: read[Instrument.Turn].toCounts(degToRad(packed.RANGE_TURN)))
+          turn: (read[Instrument.Turn] + board.strays).toCounts(degToRad(packed.RANGE_TURN)))
       if float(heard + 1) * 0.01 <= tick:
         inc heard
         gathering.add(levels[heard-1], uint32(heard * 10_000))
       let packet = gathering.add(reading, uint32(round(tick * 1e6)))
-      if packet.len == 0: continue
+      if packet.len == 0 or board.losses.anyIt(board.toSong(tick) in it): continue
       free = max(free, board.toSong(tick - STEP) + board.wait + rng.rand(0.0..0.02))
       result.recording.arrivals.add Arrival(
         band: board.band, at: uint64((NOW + free) * 1e6),
@@ -227,7 +229,39 @@ suite "Internal: Takes":
     check bend < 0.06 * whole  # Bend that nobody turned to room is 0.15 off here.
 
 
-  test "band tells nothing past what it read, nor where film never saw its limb":
+  test "heading that drifts is followed, through packets that are lost and band that woke anew":
+    const seconds = 150.0
+    let moments = every(20..1480)
+    var
+      rng = initRand(2206)
+      boards = @[
+        rng.board(0, 0.004, slept = seconds),
+        rng.board(1, 0.004, slept = 60.0), rng.board(1, 0.004, woke = 70.0, slept = seconds)]
+    for board in boards.mitems:
+      board.strays = (degToRad(0.5), 0.0, 0.0)  # Chip turns half degree each second by itself.
+      let woke = board.woke
+      board.losses = @[woke + 25.0 .. woke + 25.1, woke + 40.0 .. woke + 42.0]
+    let dance = rng.danced(boards, seconds)
+    var instants: seq[Instant]
+    for t in moments: instants.add Instant(0) + toSpan(dance.toSession(t) + 0.004)
+    for i, wearing in dance.recording.wearings:
+      let tellings = wearing.told(instants, boards[i].ways(rng, moments))
+      var
+        kept: seq[Option[Telling]]
+        awake: seq[float]
+      for k, t in moments:
+        if t < boards[i].woke or t > boards[i].slept: check tellings[k].isNone
+        if t notin boards[i].woke + 0.1 .. boards[i].slept - 1.1: continue
+        if boards[i].losses.anyIt(t in it.a - 0.1 .. it.b + 0.1): continue
+        require tellings[k].isSome
+        kept.add tellings[k]
+        awake.add t
+      let miss = kept.miss(boards[i], awake)
+      checkpoint $(i, miss)
+      check miss < (if i == 0: 2.0 else: 3.0)  # One fit off whole dance is 3.9 off for first band.
+
+
+  test "band tells nothing past what it read, nor off sight that is short, all noise or none":
     var rng = initRand(2204)
     let
       boards = @[rng.board(0, 0.004)]
@@ -235,9 +269,16 @@ suite "Internal: Takes":
       take = dance.recording.taken([dance.song.film(rng).heard(RATE)])
       moments = every(-50..500)
       instants = take.films[0].get.instants(moments)
-      tellings = take.wearings[0].told(instants, boards[0].ways(rng, moments))
-      unseen = take.wearings[0].told(instants, newSeq[Option[Vector]](moments.len))
+      ways = boards[0].ways(rng, moments)
+      wearing = take.wearings[0]
+      tellings = wearing.told(instants, ways)
+    var short, noise = newSeq[Option[Vector]](moments.len)
     for i, t in moments:
-      check unseen[i].isNone
+      if t in 20.0..22.5: short[i] = ways[i]
+      noise[i] = some(rng.way)
       if t < boards[0].woke - 0.01 or t > SECONDS - 0.9: check tellings[i].isNone
       elif t in 3.0..42.0: check tellings[i].isSome
+    for sight in [short, noise, newSeq[Option[Vector]](moments.len)]:
+      for telling in wearing.told(instants, sight): check telling.isNone
+    expect AssertionDefect: discard wearing.told([instants[1], instants[0]], ways[0..1])
+    expect AssertionDefect: discard wearing.told(instants, ways[0..1])
