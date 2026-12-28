@@ -1997,15 +1997,18 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   of the table, and a project writes it in Lojban where its records are.
 - **The first row is the home page.** Its title and its text open that page, and they stand on the
   page of the repository too.
-- **The page of the repository takes no list of its own.** It walks `DOMAINS`, then the curator
-  projects, and shows each one that has a table. The root `README.md` holds its address, which each
-  home page links.
+- **The page of the repository takes no list of its own.** It walks the curator projects, then
+  `common`, then each other domain by name, as the Architect ordered them (#2008). The root
+  `README.md` holds its address, which each home page links.
 - **Each card holds a picture, a name and a reason,** as the Architect asked on 2026-12-28 (#2008).
   The page of the repository shows the name of the project, since each one is a delegate. A project
   with no page stands on a line below the cards, with a link to its folder.
 - **A picture keeps its own ground, one colour for each domain.** So one file serves light and dark,
   and a domain reads by its colour. Rejected: a cut of the whole page, which does not read at that
   size. Rejected: colours of the page inside the picture, since GitHub shows the file by itself.
+- **A picture is abstract, and comes from what its page shows,** as the Architect chose (#2008D4).
+  The three here draw the chart of knower, the figure of overseer and circles folded by the map of
+  the first work of teacher. Rejected: a drawing with each detail, which is hard to read at that size.
 - **A picture goes into the page as the data of an image, and never as its markup.** It then runs no
   script, and two pictures never share a name.
 - **A domain is as wide as its cards, up to four.** So domains with one or two cards share a row.
