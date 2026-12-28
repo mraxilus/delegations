@@ -1179,6 +1179,9 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
         sign_e: if sign.isSome: units[min(sign.get.b + 1, text.len)] else: -1,
         refusal: if word.is_word: -1 else: ord(word.refusal),
         detail: if word.is_word: cstring("") else: cstring(word.detail))
+  IS_GLOSS_LENT = false
+    ## `onlyNewFlipped` pu jarco le glico valsi gi'e ba mipri
+    ##   .i le prenu poi cenba le nu jarco ta'i vo'a cu sisti la'e di'u
   for bar in layers.bars:
     model.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
         parent: bar.parent, height: bar.height, depth: bar.depth, rule: cstring(bar.rule))
@@ -9306,11 +9309,15 @@ proc cardLookedUp(spoken: cstring, found: Found, reading: Reading) =
 
 proc onlyNewFlipped() =
   ## jarco ja mipri le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a
-  ##   .i va'o lo nu le glico valsi cu mipri kei le nu jarco cu jarco ji'a ri
+  ##   .i va'o lo nu ro glico valsi cu mipri kei le nu cfari cu jarco ji'a lo cnino po'o be ri
+  ##   .i ca la'e di'u le nu sisti cu mipri ro glico valsi za'u re'u
   IS_ONLY_NEW = not IS_ONLY_NEW
   EDITOR.toggled("only-new", IS_ONLY_NEW)
-  let glosses = byId("show-english")
-  if IS_ONLY_NEW and not glosses.checked.to(bool): glosses.flipped
+  let
+    glosses = byId("show-english")
+    is_lending = IS_ONLY_NEW and not glosses.checked.to(bool)
+  if is_lending or (not IS_ONLY_NEW and IS_GLOSS_LENT): glosses.flipped
+  IS_GLOSS_LENT = is_lending
 
 
 proc copied(promise: JsObject) =
@@ -10222,6 +10229,7 @@ proc chunksWords*(): seq[(int, int)] =
 
 proc answersTaken*(): int = ANSWERS
   ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
+        if class_name == cstring("no-english"): IS_GLOSS_LENT = false
 
 
 proc readsAsked*(): int = ASKED
