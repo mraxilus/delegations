@@ -109,5 +109,5 @@ suite "Branch grammar":
   test "domain lookup is exact":
     check "sincopa".findDomain.isSome  # slug is ASCII; accent lives in display name
     check "síncopa".findDomain.isNone  # folder that git would quote is gone
-    check "comma_games".findDomain.get.name == "comma, games"  # slug maps to display name
+    check "sincopa".findDomain.get.name == "síncopa"  # slug maps to display name
     check "Abstand".findDomain.isNone  # case-sensitive

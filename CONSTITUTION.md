@@ -121,6 +121,10 @@ holds, the mechanism is mandatory. Where it does not hold, to use the mechanism 
    the crossing would forfeit what the target gives free. That gift is a check its own compiler
    makes over a whole file, or a cost the glue adds to a hot path. Say which one in the opening
    comment of the file, and keep every derived value behind an export.
+10. Routines, files, controls and pages of one kind look alike and behave alike. A change of one
+    reaches each other one in the same change, or the record says why one differs.
+11. A number that somebody chose has its reason beside it, follows from another number, or is a
+    setting.
 
 ```nim
 type  #  Define one representation of basis for each job.
@@ -221,6 +225,7 @@ func wedge*(m, n: Multivector): Multivector {.inline.} = m ∧ n
    routine that takes only the whole instance, as `Multivector` is, keeps it. Where a value has
    no result, the routine follows IV.4: its return type says so, or it fails at the earliest
    boundary.
+9. A result that can be wrong says so in its type, and how sure it is where that can be measured.
 
 ```nim
 func `==`*(m, n: Multivector): bool {.error:
@@ -331,6 +336,9 @@ static:
     that bare name, the generic type closes with `Of` (`Multivector = MultivectorOf[...]`). No
     other type closes with `Of`. The suffix costs the reader a second name, which a language
     forces where it refuses one name for both.
+14. A routine, a command, a control and a page each do what their name says, and nothing more.
+    `sort` changes the order and drops nothing, and a button *Save* saves and closes nothing. Where
+    one must do more, its name says so.
 
 ```nim
 BasisDigits  # type
@@ -478,6 +486,12 @@ func multiplyExterior(a, b: BasisSigned): ... =
     the compiler limits its work over a whole file. Where it does, the build lifts those limits,
     or the band covers that cause. A time bound pins a fault only where the fault reads beyond
     the spread of unchanged code, and is a budget otherwise.
+13. A steady time goes before a short one. Somebody who repeats an action, as a key press, notices
+    the slowest time and not the usual one. So compare the slowest time first, and the usual time
+    after it.
+14. Each project measures what somebody waits for: one drawn frame, one key press, or one run of a
+    command. A check compares each one at every change. A change that makes one slower fails, unless
+    a commit says what the extra cost buys.
 
 ```nim
 func elements*(m: Multivector): lent array[Basis, float] = m.elements
@@ -572,6 +586,8 @@ func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =  # Every
     a simulated clock. Its test samples a count of frames or calls, and no limit on time decides
     its verdict. Every other test moves time itself where time matters, and never waits a span of
     real time. A slow machine then takes longer to reach the same verdict, and never another one.
+13. Try what you built in each setting that it allows, before you hand it over. Where the settings
+    are too many, try each end of each one, and the one that people meet most.
 
 ```nim
 suite "Chapter 2":
