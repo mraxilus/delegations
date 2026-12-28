@@ -76,6 +76,20 @@ func draw*(
   studio.drawStaged(work, seconds, turns, faults, is_census_open, untimed)
 
 
+func restart*(studio: var Studio, work: WorkDrawn) =
+  ## Bring one work back to its opening, and leave rest of studio as it stands.
+  case work
+  of Work.Attractor:
+    studio.attractor.reset
+    studio.attractor.prepare
+  of Work.Julia:
+    studio.julia.reset
+    studio.julia.prepare
+  of Work.Lace:
+    studio.lace.reset
+    studio.lace.prepare
+
+
 func prepare*(studio: var Studio) =
   ## Prepare each work, before its first frame.
   studio.attractor.prepare

@@ -92,7 +92,10 @@ proc runRound(work: Work, faults: Faults, round: int) =
 
 proc measureRounds(work: Work, faults: Faults, rounds: int) =
   ## Run so many rounds of work with those faults under tally, after few that nobody times.
+  ##   Work starts at its opening each time, so rows of report compare rounds of one picture.
+  ##     Reason: Julia set takes from 0.8 to 1.2 million turns, as its number drifts.
   TALLY_TERMINAL.stop
+  if work in WORKS_DRAWN: STUDIO_TERMINAL.restart(work)
   for round in 0..<ROUNDS_WARM: runRound(work, faults, round)
   TALLY_TERMINAL.start
   for round in 0..<rounds: runRound(work, faults, round)
@@ -182,7 +185,6 @@ proc main(): int =
   if ask.has_help:
     stdout.write usage()
     return 0
-  STUDIO_TERMINAL.prepare
   TEXTS_TERMINAL = initTexts(ask.texts)
   echo "work       fault      stage    median ms  slowest ms  runs       steps     copies  " &
       "    bytes copied   blocks  bytes held"

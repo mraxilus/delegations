@@ -139,20 +139,6 @@ var STUDIO_SUITE: Studio  ## Hold works in global, since their size would cross 
 randomize(0)
 
 
-proc prepareAnew(work: WorkDrawn) =
-  ## Bring one work back to its opening, and leave rest of studio as it stands.
-  case work
-  of Work.Attractor:
-    STUDIO_SUITE.attractor.reset
-    STUDIO_SUITE.attractor.prepare
-  of Work.Julia:
-    STUDIO_SUITE.julia.reset
-    STUDIO_SUITE.julia.prepare
-  of Work.Lace:
-    STUDIO_SUITE.lace.reset
-    STUDIO_SUITE.lace.prepare
-
-
 iterator stacks(): Faults =
   ## Yield all faults of work at once, then random sets of them.
   yield FAULTS_WORK
@@ -481,7 +467,7 @@ suite "Faults":
   proc countDrawn(work: WorkDrawn, turns: openArray[float], faults: Faults): Counts =
     ## Count what few frames of work do, from its opening on, with same turns before each.
     var tally: Tally[Stage]
-    prepareAnew(work)
+    STUDIO_SUITE.restart(work)
 
     template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
       ## Run stage under tally, and count its steps.
@@ -546,7 +532,7 @@ suite "Faults":
     # Count is worked out here from what work shows, from its bounds and from its faults.
     for work in WorkDrawn.low..WorkDrawn.high:
       for faults in stacksAndPairs():
-        prepareAnew(work)
+        STUDIO_SUITE.restart(work)
 
         template times(fault: Fault): int = ord(fault in faults)
           ## Give 1 where fault is planted, and 0 else.
@@ -688,7 +674,7 @@ suite "Faults":
         ## Add steps of each stage.
 
       if work in WORKS_DRAWN:
-        prepareAnew(work)
+        STUDIO_SUITE.restart(work)
         for turns in [@[0.0], @[]]:
           STUDIO_SUITE.drawStaged(work, SECONDS_FRAME, turns, faults, false, counted)
       else:
@@ -744,7 +730,7 @@ suite "Faults":
 
 
   test "walk of attractor that goes too far moves points that nobody draws":
-    prepareAnew(Work.Attractor)
+    STUDIO_SUITE.restart(Work.Attractor)
     let points = STUDIO_SUITE.attractor.points
     for faults in [Faults({}), {Fault.Overrun}]:
       STUDIO_SUITE.draw(Work.Attractor, SECONDS_FRAME, [], faults, false)
