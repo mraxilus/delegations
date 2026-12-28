@@ -282,8 +282,8 @@ suite "Internal: Attitudes":
     for i in 0..<dance.motion.len:
       if i in 2000..<2100: continue  # Radio was away for half second.
       var sample = dance.motion[i]
-      if i mod 500 in 0..2: sample.row[Instrument.Turn] = none(Reading[3])
-      if i mod 700 in 0..2: sample.row[Instrument.Pull] = none(Reading[3])
+      if i mod 500 in 7..9: sample.row[Instrument.Turn] = none(Reading[3])
+      if i mod 700 in 7..9: sample.row[Instrument.Pull] = none(Reading[3])
       discard motion.add sample
       kept.add i
     let found = motion.stretches
@@ -298,14 +298,50 @@ suite "Internal: Attitudes":
       check up < 3.0
 
 
-  test "limb that turns evenly is no limb at rest, so its turn is not taken for drift":
-    var motion = initStream[Instrument, 3](4000, GAP)
-    for i in 0..<4000:
-      var sample = Sample[Instrument, 3](at: Tick(0) + toSpan(float(i) * STEP))
-      sample.row[Instrument.Pull] = toReading(UP * WEIGHT)
-      sample.row[Instrument.Turn] = toReading(UP * 0.5)
-      discard motion.add sample
-    check norm(motion.stretches[0].drift) < 1e-3
+  test "limb that turns evenly is no limb at rest, and weight tells so where chip cannot":
+    # Turn about upright shows in chip alone, and one about level axis moves weight too.
+    #   Turn about upright below bound of rest is open, as `rested` says.
+    for (about, degrees, drift_most) in [
+      (UP, 30.0, 0.1), (UP, 10.0, 0.1), (EAST, 30.0, 0.1), (EAST, 10.0, 0.1), (EAST, 8.0, 1.0),
+      (EAST, 5.0, 1.0), (EAST, 3.0, 1.0), (EAST, 2.0, 1.0),
+    ]:
+      let rate = degToRad(degrees)
+      var motion = initStream[Instrument, 3](4000, GAP)
+      for i in 0..<4000:
+        let t = float(i) * STEP
+        var sample = Sample[Instrument, 3](at: Tick(0) + toSpan(t))
+        sample.row[Instrument.Pull] = (UP * WEIGHT).spun(about, Radians(-rate * t)).toReading
+        sample.row[Instrument.Turn] = toReading(about * rate)
+        discard motion.add sample
+      checkpoint $about & " at " & $degrees
+      check radToDeg(norm(motion.stretches[0].drift)) < drift_most
+
+
+  test "turn that chip had no number for breaks stretch, once that lasts longer than stream spans":
+    var rng = initRand(2011)
+    for (missing, count) in [(10, 1), (11, 2), (800, 2)]:  # Stream spans 10 readings.
+      let dance = rng.swung.danced(rng, 40.0, drift = 0.0, noise = 0.2, rests = 5.0)
+      var motion = initStream[Instrument, 3](dance.motion.len, GAP)
+      for i in 0..<dance.motion.len:
+        var sample = dance.motion[i]
+        if i in 3000 ..< 3000 + missing: sample.row[Instrument.Turn] = none(Reading[3])
+        discard motion.add sample
+      let found = motion.stretches
+      check found.len == count
+      check found[^1].first == (if count == 1: 0 else: 3000 + missing)
+      for stretch in found: check radToDeg(norm(stretch.drift)) < 0.5
+
+
+  test "limb that rested once tells drift of each stretch, before break and after it":
+    var rng = initRand(2012)
+    for _ in 0 ..< LIMBS div 4:
+      let dance = rng.swung.danced(rng, 40.0, drift = 3.0, noise = 0.2, rests = 5.0)
+      var motion = initStream[Instrument, 3](dance.motion.len, GAP)
+      for i in 0..<dance.motion.len:
+        if i notin 4000..<4100: discard motion.add dance.motion[i]
+      let found = motion.stretches
+      require found.len == 2
+      for stretch in found: check radToDeg(distance(stretch.drift, dance.drift)) < 0.5
 
 
   test "mean of pull lags by time that passed, and never by count of readings that came":
@@ -344,4 +380,5 @@ suite "Internal: Attitudes":
     require found.len == 1 and found[0].attitudes.len == 1
     check found[0].first == 1 and norm(found[0].drift) < 1e-9
     check distance(found[0].attitudes[0].way((0.0, 1.0, 0.0)), UP) < 1e-6
-    for spread in [0.0, -1.0, NaN]: expect AssertionDefect: discard motion.stretches(spread)
+    for spread in [0.0, -1.0, NaN, Inf, 1e-170]:
+      expect AssertionDefect: discard motion.stretches(spread)
