@@ -1,0 +1,153 @@
+## Hold that person can undo and redo each pick on page, by button and by key.
+##   State of page is what person sees there: picture, radios, slider and words.
+
+{.experimental: "strictFuncs".}
+
+import std/[algorithm, jsffi, random, sequtils, strutils]
+
+import ../../app/timeline
+import ./[acts, report]
+
+
+const  #  Fix walk of person over page.
+  ACTS = 40  ## Count random picks, fewer than page keeps.
+  WORKS = ["Attractor", "Julia", "Lace"]
+  FORMS = ["Lean", "Copied", "Filled", "Bursting"]
+
+
+proc pixels(canvas: JsObject): cstring {.importjs: "#.toDataURL()".}
+  ## Read what canvas shows, as one text.
+
+proc pressKey(key: cstring; is_ctrl, is_meta, is_shift: bool): bool {.importjs:
+    "(!document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: #, ctrlKey: #, " &
+        "metaKey: #, shiftKey: #, bubbles: true, cancelable: true})))".}
+  ## Press key where focus stands, and tell whether page took it for itself.
+
+
+proc button(name: string): JsObject =
+  ## Find button by its words.
+  all("#acts button").filterIt(it.text == name)[0]
+
+
+proc isOff(name: string): bool = $button(name).getAttribute("aria-disabled").to(cstring) == "true"
+  ## Tell whether button says that it has nothing to do.
+
+
+proc state(): string =
+  ## Read what page shows of picks.
+  let checked = all("input:checked").mapIt($it.id.to(cstring))
+  [$DOCUMENT.documentElement.dataset.work.to(cstring), checked.join(" "),
+    $byId("turn").value.to(cstring), byId("about").text].join("; ")
+
+
+proc slide(place: string) =
+  ## Move slider to place and let go, as person does.
+  turnTo(place)
+  discard byId("turn").dispatchEvent(initEvent("change"))
+
+
+proc checkSteps() =
+  ## Hold that undo and redo give each state again, over random picks.
+  while not isOff("Undo"): discard button("Undo").click()  # Checks before this one left steps.
+  var
+    random = initRand(0)
+    states = @[state()]
+  for _ in 1..ACTS:
+    case random.rand(2)
+    of 0: pick("work", random.sample(WORKS))
+    of 1: pick("fault", random.sample(FORMS))
+    else: slide($(random.rand(20) / 20))
+    if state() != states[^1]: states.add state()
+  for expected in states[0..^2].reversed:
+    discard button("Undo").click()
+    expectThat state() == expected, "undo gives `" & expected & "`; got `" & state() & "`"
+  expectThat isOff("Undo") and not isOff("Redo"), "oldest step has none before it"
+  for expected in states[1..^1]:
+    discard button("Redo").click()
+    expectThat state() == expected, "redo gives `" & expected & "`; got `" & state() & "`"
+  expectThat isOff("Redo") and not isOff("Undo"), "newest step has none after it"
+  ended "Undo and redo show each pick again, in order"
+
+
+proc checkColours() =
+  ## Hold that picture takes its colours back, and that each picture keeps its own turn.
+  pick("fault", "Lean")
+  pick("work", "Lace")
+  discard byId("pause").click()  # Frame of no time moves nothing, so colours alone differ.
+  stepClock(STEP)
+  let lace = $byId("picture").pixels
+  pick("work", "Julia")
+  slide("0")
+  stepClock(STEP)
+  let plain = $byId("picture").pixels
+  slide("0.4")
+  stepClock(STEP)
+  let turned = $byId("picture").pixels
+  expectThat turned != plain, "slider turns colours"
+  slide("0.9")
+  pick("work", "Lace")  # No frame answered that turn, and it is none of lace.
+  stepClock(STEP)
+  expectThat $byId("picture").pixels == lace, "turn of one picture leaves other one as it was"
+  discard button("Undo").click()
+  for expected in [turned, plain]:
+    discard button("Undo").click()
+    stepClock(STEP)
+    expectThat $byId("picture").pixels == expected, "undo gives colours of step before"
+  discard byId("pause").click()
+  ended "Undo turns colours back on picture itself"
+
+
+proc checkFigures() =
+  ## Hold that figures belong to picks that page shows: undo drops those of other fault.
+  pick("fault", "Copied")
+  pick("fault", "Lean")
+  stepPanel()
+  slide("0.7")
+  stepPanel()
+  expectThat byId("script").text.len > 0, "panel shows figures after pick"
+  discard button("Undo").click()
+  expectThat byId("script").text.len > 0, "undo of colours keeps figures"
+  discard button("Undo").click()
+  expectThat byId("script").text.len == 0, "undo of fault drops figures of fault before"
+  stepPanel()
+  let found = all("#stages .found").mapIt(it.text).join
+  expectThat "copies" in found, "figures after undo are those of `Copied`; got `" & found & "`"
+  ended "Figures follow undo as they follow pick"
+
+
+proc checkKeys() =
+  ## Hold keys of both acts, and focus on button that has nothing more to do.
+  pick("work", "Attractor")
+  pick("work", "Lace")
+  let (newest, now) = (state(), "Lace")
+  expectThat newest.startsWith(now), "page shows last pick"
+  for (is_ctrl, is_meta) in [(true, false), (false, true)]:
+    expectThat pressKey("z", is_ctrl, is_meta, false), "page takes key of undo"
+    expectThat state().startsWith("Attractor"), "key undoes pick"
+    expectThat pressKey("Z", is_ctrl, is_meta, true), "page takes key of redo"
+    expectThat state() == newest, "key redoes pick"
+  discard pressKey("z", true, false, false)
+  discard pressKey("y", true, false, false)
+  expectThat state() == newest, "second key redoes pick too"
+  expectThat not pressKey("z", false, false, false), "page leaves letter alone"
+  expectThat state() == newest, "letter alone does nothing"
+
+  # Pick more than page keeps, then go back to oldest step by button that has focus.
+  for step in 1..2*STEPS_MAX: slide($((step mod 100) / 100))
+  discard button("Undo").focus()
+  var count = 0
+  while not isOff("Undo"):
+    discard button("Undo").click()
+    inc count
+  expectThat count == STEPS_MAX - 1, "page goes back to its oldest step; got `" & $count & "`"
+  expectThat DOCUMENT.activeElement.text == "Undo", "button keeps focus after its last step"
+  expectThat not button("Undo").disabled.to(bool), "button without step still takes focus"
+  ended "Keys of editors undo and redo, and focus stays"
+
+
+proc checkUndo*() =
+  ## Hold undo and redo on page, in its picks, its colours, its figures and its keys.
+  checkSteps()
+  checkColours()
+  checkFigures()
+  checkKeys()

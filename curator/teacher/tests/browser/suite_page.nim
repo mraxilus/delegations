@@ -31,6 +31,7 @@ import ./[
   acts,
   contrast_page,
   report,
+  undo_page,
 ]
 
 
@@ -838,6 +839,7 @@ proc runSuite(mode: string) =
     checkBars()
     checkCode()
     checkLanguage()
+    checkUndo()
   of "still":
     checkStill()
     checkContrast()
