@@ -455,6 +455,30 @@ work parent
     check isTidy()
 
 
+  test "browser that ends by itself leaves no folder, though its children write on":
+    let failing = FOLDER / "failing"
+    writeFile(failing, """#!/bin/sh
+write() { n=0; while [ $((n += 1)) -lt 300000 ]; do mkdir -p "$TMPDIR/profile/$n"; done; }
+write 3<&- 4>&- &
+sleep 0.1
+exit 1
+""")
+    setFilePermissions(failing, {fpUserRead, fpUserExec})
+    for _ in 0..<3:
+      check "Browser must answer; it ended" in told(PATH_PROBES, Host(chromium: failing))
+      check isTidy()
+
+
+  test "guard starts its browser where path of temporary files is long":
+    # Browser names socket by that path, which holds 107 bytes.
+    let folder = FOLDER_TEMPORARY / "long".repeat(30)
+    createDir(folder)
+    putEnv("TMPDIR", folder)
+    check runInPage("", Host(chromium: BROWSER)).failures.len == 0
+    putEnv("TMPDIR", FOLDER_TEMPORARY)
+    removeDir(folder)
+
+
   test "browser stands where it stood, and no folder of guard is left":
     check symlinkExists(BROWSER) and fileExists(CHROMIUM)
     check isTidy()
