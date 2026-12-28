@@ -34,6 +34,7 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
   EXTENSIONS_LINES = [".nim", ".nimble", ".cfg"]
   PROGRAMS = [
     (path: "app/page.nim", backend: "js", options: ""),
+    (path: "app/poster_terminal.nim", backend: "c", options: ""),
     (path: "app/terminal.nim", backend: "c", options: ""),
     (path: "tests/browser/suite_page.nim", backend: "js", options: "-d:teacher.modulus=5"),
     (path: "tests/programs/frame.nim", backend: "c", options: "-d:teacher.modulus=5"),

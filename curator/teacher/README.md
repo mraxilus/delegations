@@ -58,8 +58,8 @@ compiles, and `tests/test_parts.nim` holds that for each part.
 - **It shows** a page, a terminal program, and a profiler that finds a planted fault.
 - **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
   `tests/programs/`, `tests/command_lines.nim`, `tests/suites_works.nim`, `tests/test_options.nim`,
-  `tests/test_picks.nim`, `tests/test_refusals.nim`, `tests/test_timeline.nim`,
-  `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
+  `tests/test_picks.nim`, `tests/test_poster*.nim`, `tests/test_refusals.nim`,
+  `tests/test_timeline.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
 - **Words:** `tallier`.
 
 ### Refusals
@@ -75,6 +75,14 @@ compiles, and `tests/test_parts.nim` holds that for each part.
 - **Files:** `app/timeline.nim`, `app/undo.nim`, `tests/browser/undo_page.nim`,
   `tests/test_timeline.nim`.
 - **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`.
+
+### Poster
+
+- **It shows** work that takes longer than a frame may. The page gives it to a `Worker` and plays
+  on, and the terminal program shares it between the cores. The page then gives the person a file.
+- **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
+  `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
+- **Words:** `poster`, `knoller`.
 
 ### Contrast
 
@@ -108,6 +116,7 @@ binaries/works --help
 binaries/works --work:lace --picture
 binaries/works --work:texts --fault:all           # each stage: time, steps, copies, memory held
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
+nim r -d:release app/poster_terminal.nim julia julia.ppm  # large picture, drawn on each core
 ```
 
 Inspect prints each routine that a small program ran, with its calls, instructions and bytes. The

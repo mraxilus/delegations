@@ -3,9 +3,10 @@
 #     So it is package here, at commit that `atlas.lock` holds.
 #     Requirement reads no folder, so `atlas.config` names repository and folder it lives in.
 #     Clone of it holds crier too, which prints findings of terminal, so `nim.cfg` names both.
+#     It holds knoller too, whose pool of threads draws poster of terminal.
 #   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.
 
-version = "0.3.4"
+version = "0.3.5"
 author = "Emmanuel M. Smith"
 description = "Domain-neutral worked example of every mechanism audit enforces."
 license = "Prosperity-3.0.0"
