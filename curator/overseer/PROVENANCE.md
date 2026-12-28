@@ -3166,6 +3166,24 @@ the list is the project's.
 
 - Rejected: `koch list-packages` for each verb. The install took 32% of the `drive` job on the
   runner, 2026-09-08, which bounds what it could save.
+- **`koch list-packages --costs` prints what `check-costs` needs:** the packages of koch, and of
+  each project whose probes it counts. On 2026-12-28 those are 9 names, where every project
+  together declares 29.
+
+**One action installs packages in every workflow, and no stall of a mirror holds a job.** The mirror
+of the runner can stop in the middle of a download, and `apt` waits 30 s for each stop.
+`.github/actions/install-packages` holds the design in its header.
+
+- Of 683 such steps from 2026-12-27 22:00 to 2026-12-28 07:00 UTC, the middle one took 33 s. Three
+  took over 20 min, and one of them 6 h.
+- `apt` waits 5 s here, and asks up to 10 times more. Verified by hand on 2026-12-28, against a
+  mirror on the container that stalled 8 times over 12 packages. It took 40 s, and 242 s with
+  the defaults of `apt`.
+- A runner that holds each package of a project reads no mirror. The three jobs of a project that
+  declares `coreutils`, `libbrotli1` and `unzip` alone are such ones.
+- Each caller bounds the step at 10 min, and `test` and `check-costs` bound their job too.
+- Cost: a package that the image holds keeps its version, where `apt-get install` raised it before.
+  The baselines of the machine name gcc and valgrind, and valgrind is not in the image.
 
 Only bare names survive the read. The contract is one name to a line. The one other thing
 that reaches that stream is the compiler complaining, which always spells a position first. So
@@ -5973,6 +5991,15 @@ Nobody sees that mistake afterwards, so `checkGate` reports each way that a fail
 
 It holds the lines of the gate as they are written, so a gate worded otherwise asks for a change of
 the check. `suites/test_workflows.nim` holds each case.
+
+**Each job of each workflow names its limit of time, and `checkLimits` reports one that names
+none.** GitHub stops a job without a limit after 6 hours, and the pull request waits so long.
+
+- The mirror of system packages held one job so on 2026-12-27 (System packages).
+- The jobs that end within one minute take 10 min each, over 60 runs of `check` before 2026-12-28.
+  A longer job names its slowest run beside its limit.
+- Cost: a job that grows past its limit stops, and its pull request waits until somebody raises it.
+  The drive of `contributor/ronri/pga_visualiser` took 1594 s once, and its limit is 45 min.
 
 - Cost: a rename of a required check makes the Architect reconfigure branch protection in the
   same step. The names follow the verbs anyway, because a job named after its verb tells a
