@@ -34,7 +34,7 @@ when defined(linux) or defined(windows):
 
 when defined(linux):
   import std/[sequtils, strutils]
-  from std/posix import chmod, EDQUOT, EINVAL, ENODATA, ENOTSUP, errno, Mode
+  from std/posix import chmod, EDQUOT, EINVAL, ENODATA, ENOSYS, ENOTSUP, errno, Mode
 
   var  #  Set what routines of C below do; mutable, since they alone read it.
     IS_CLOSE_REFUSED = false  ## Set whether close is refused.
@@ -102,7 +102,7 @@ when defined(linux):
   ): cint {.cdecl, exportc: "__wrap_renameat2".} =
     ## Say that file system cannot keep what stands at new name, as some do not.
     if ERROR_POOR == 0: return renameWhole(folder, path, folder_new, path_new, flags)
-    errno = EINVAL
+    errno = if ERROR_POOR == ENOTSUP: ENOSYS else: EINVAL  # Older system lacks whole call.
     -1
 
   proc giveCounted(file: cint, rights: Mode): cint {.cdecl, exportc: "fchmod".} =

@@ -642,12 +642,13 @@ suite "Internal: Places":
           doAssert mkfifo(cstring(path), 0o600) == 0
           let reader = if is_read: open(cstring(path), O_NONBLOCK or O_RDONLY) else: -1
           discard alarm(SECONDS_WAITED)  # Pipe that nobody reads holds its writer for ever.
+          let second = save.path_second
           check save.move.finish == some(OSErrorCode(EEXIST))
           discard alarm(0)
           check path.getFileInfo.isSpecial
-          check folder.names == @["file"]
+          check second.readFile == "new"  # Nothing else is whole.
           if is_read: doAssert reader.close == 0
-          removeFile path
+          for one in [path, second]: removeFile one
 
 
   test "a file that other program has on lease is saved once that one gives it back":

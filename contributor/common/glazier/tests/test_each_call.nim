@@ -18,8 +18,8 @@ import std/unittest
 
 when defined(linux):
   import std/[algorithm, importutils, options, os, oserrors, sequtils, strutils, times]
-  from std/posix import chmod, EEXIST, EIO, errno, exitnow, fork, mkfifo, Mode, waitpid,
-    WEXITSTATUS, WIFEXITED
+  from std/posix import chmod, EEXIST, EIO, errno, EWOULDBLOCK, exitnow, fork, mkfifo, Mode,
+    O_NONBLOCK, Timespec, waitpid, WEXITSTATUS, WIFEXITED
 
   import ../src/glazier
   import ../src/glazier/saves {.all.}
@@ -60,7 +60,8 @@ when defined(linux):
       Dangling  ## Mark link that names nothing.
 
     Maker {.pure.} = enum  ## Define what is saved.
-      Bytes, Picture, Film
+      Bytes, Picture, Film,
+      Left  ## Mark bytes whose save nobody finishes.
 
     Thing = tuple[name, kind, text: string; rights: int]
       ## Define what stands in folder at some name.
@@ -76,6 +77,7 @@ when defined(linux):
     CALLS_MOST = 1000  ## Bound calls of one save, so test ends where save never does.
     THEIRS = "of other person"  ## Set bytes of each file that other person puts there.
     ACTS_QUESTION = 8  ## Bound calls from last question about path to rename, where act is lost.
+    LEASE_LONGEST = 45_000  ## Set ms after which Linux takes file on lease back by itself.
     CALLS_LEAST = 8  ## Set floor for calls of one save, so test that counts none fails.
     DIED = 77  ## Name status of child that died at its call.
 
@@ -85,6 +87,8 @@ when defined(linux):
     CALLS = 0
     ACT_THEIRS = Act.None
     CALL_ACTED = 0
+    CLOCK = 0  # Count ms that save waited, none of which passes.
+    CLOCK_LEASED = 0  # Name time until which other program has file on lease.
     NAMES: seq[string]  # Name calls of one save, in order; child that dies needs none.
     PATHS_SETTLED: seq[string]  # Name each file and folder that `fsync` was asked for.
     KINDS_STRUCK: seq[string]  # Name calls that are refused each time.
@@ -154,6 +158,7 @@ when defined(linux):
   {.passL: "-Wl,--wrap=fseeko,--wrap=ftello,--wrap=fsync,--wrap=ftruncate,--wrap=rename".}
   {.passL: "-Wl,--wrap=unlink,--wrap=fdopen,--wrap=fcntl,--wrap=fstat,--wrap=getxattr".}
   {.passL: "-Wl,--wrap=remove,--wrap=fchmod,--wrap=stat,--wrap=lstat,--wrap=renameat2".}
+  {.passL: "-Wl,--wrap=nanosleep".}
   {.passL: "-Wl,--wrap=listxattr,--wrap=open,--wrap=close,--wrap=readlink".}
 
   template lead(name: untyped; symbol: string; refused: untyped; R: typedesc) {.dirty.} =
@@ -163,7 +168,6 @@ when defined(linux):
       if isStruck(symbol): refused else: `name Whole`(a, b, c, d, e)
 
   lead(open, "fopen", nil, pointer)
-  lead(create, "open", -1, cint)
   lead(follow, "readlink", -1, int)
   lead(read, "fread", 0, csize_t)
   lead(seek, "fseeko", -1, cint)
@@ -183,6 +187,26 @@ when defined(linux):
   lead(ask, "fstat", -1, cint)
   lead(flush, "fflush", -1, cint)
 
+
+  proc createWhole(path: cstring; flags: cint; rights: Mode): cint {.
+    cdecl, importc: "__real_open"
+  .}
+    ## Open file.
+
+  proc createLed(path: cstring; flags: cint; rights: Mode): cint {.
+    cdecl, exportc: "__wrap_open"
+  .} =
+    ## Open file, or say that other program has it on lease, where save asks with no wait.
+    if isStruck("open"): return -1
+    if BLOW != Strike.None and CLOCK < CLOCK_LEASED and (flags and O_NONBLOCK) != 0:
+      errno = EWOULDBLOCK
+      return -1
+    createWhole(path, flags, rights)
+
+  proc sleepLed(time, rest: ptr Timespec): cint {.cdecl, exportc: "__wrap_nanosleep".} =
+    ## Move clock of test on, and wait for nothing.
+    CLOCK += int(time.tv_sec) * 1000 + int(time.tv_nsec) div 1_000_000
+    0
 
   proc syncLed(file: cint): cint {.cdecl, exportc: "__wrap_fsync".} =
     ## Note whose bytes or names go to disk, and take that as done.
@@ -251,6 +275,10 @@ when defined(linux):
       save.add NEW.toOpenArray(0, 9)
       save.add NEW.toOpenArray(10, NEW.high)
       save.finish
+    of Maker.Left:
+      var save = initSave(path)
+      save.add NEW
+      none(OSErrorCode)
     of Maker.Picture: writePng(path, SIDE, SIDE, NOISE)
     of Maker.Film:
       var film = initFilm(path, SIDE, SIDE)
@@ -282,7 +310,7 @@ when defined(linux):
 
   iterator samples(): tuple[place: Place, length: int, maker: Maker] =
     ## Walk each place with each length of old file, and each kind of new one.
-    for maker in Maker:
+    for maker in Maker.Bytes..Maker.Film:
       for place in Place:
         for length in LENGTHS:
           if place in {Place.Free, Place.Dangling} and length > 0: continue
@@ -457,7 +485,6 @@ suite "Internal: Each call":
                 names = NAMES
                 renamed = names.find("rename")
                 asked = names[0..max(renamed, 0)].last("open")
-                named = names.last("lstat")
               act(act, folder)
               let after = act.list
 
@@ -469,22 +496,59 @@ suite "Internal: Each call":
                   things = act.list
                   others = things.filterIt(not it.name.endsWith(".part") or it.text != NEW)
                   is_kept = things.len > others.len
+                  is_early = call - 1 <= names.find("open")  # Refused before it takes bytes.
                   is_before = failure_before.isNone and things == before
                   is_serial =
                     if failure.isNone: is_before or things == after
-                    else: others == left and (is_kept or things.anyIt(it.name == "path"))
+                    else: others == left and (is_early or is_kept or path.fileExists)
                 checkpoint $(place, act, call, names[call-1], failure)
                 #   Act counts for nothing between last question about path and rename.
                 #     So does one on second file between question about its name, and rename or
                 #         removal; new file is then lost, or their file is taken for it.
                 if not is_serial and act in [Act.Rob, Act.Swap]:
-                  check names[call-1] in ["rename", "renameat2"] or
-                    call - 1 in named + 1 .. names.last("unlink")
+                  check names[call-1] in ["rename", "renameat2", "unlink"]
                 elif not is_serial:
                   check place == Place.Plain and call - 1 in asked..renamed
                   check path.read == some(NEW)
                   inc count_lost
               check count_lost <= ACTS_QUESTION
+
+            # Leave save that nobody finishes, while file of other person takes that name.
+            prepare(folder, place, 5)
+            discard strike(Strike.Refusal, 0, Maker.Left, path)
+            for call in 1..NAMES.len:
+              prepare(folder, place, 5)
+              discard strike(Strike.Refusal, 0, Maker.Left, path, Act.Swap, call)
+              checkpoint $(place, call, NAMES[call-1])
+              check NAMES[call-1] == "unlink" or read(folder / "glazier_1.part") == some(THEIRS)
+
+
+  test "a file that takes the place of a pipe is refused, and never cut":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let folder = folder_whole / "in"
+        prepare(folder, Place.Free, 0)
+        act(Act.Pipe, folder)
+        let failure = strike(Strike.Refusal, 0, Maker.Bytes, folder / "path", Act.Give, 2)
+        check failure == some(OSErrorCode(EEXIST))
+        check read(folder / "path") == some(THEIRS) and folder.seconds.len == 0
+
+
+  test "a file on lease is waited for, and refused where nobody gives it back":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let folder = folder_whole / "in"
+        for (time, is_given) in {LEASE_LONGEST: true, high(int): false}:
+          prepare(folder, Place.Plain, 5)
+          (CLOCK, CLOCK_LEASED) = (0, time)
+          let failure = strike(Strike.Refusal, 0, Maker.Bytes, folder / "path")
+          CLOCK_LEASED = 0
+          if is_given: check failure.isNone and read(folder / "path") == some(NEW)
+          else:
+            check failure == some(OSErrorCode(EWOULDBLOCK)) and CLOCK > LEASE_LONGEST
+            check read(folder / "path") == some(repeat('o', 5)) and folder.seconds.len == 0
 
 
   test "a refusal or a death after what other people did leaves a whole file too":
@@ -644,6 +708,9 @@ suite "Internal: Each call":
             check PATHS_SETTLED[1] == folder
             check PATHS_SETTLED[^1] == folder / "path"
             check "fchmod" notin NAMES
+            # Name of second file is asked for between opening of old one and its first new byte.
+            let copied = settled[1] + NAMES[settled[1]..^1].find("fwrite")
+            check NAMES[settled[1]..copied].last("lstat") > NAMES[settled[1]..copied].last("open")
             check RIGHTS_SECOND.allIt(it == 0o600)
 
 
