@@ -1720,6 +1720,99 @@ suite "Hooks":
     check checkCardsRelayed(SIGNOFF_COORDINATOR, []).len == 0  # cell of table is no card
 
 
+  test "card or block out of form is named as coordinator reads it (row 65 of #1525)":
+    # Case as found on 2026-12-27: coordinator relayed block of #1938, whose bold line linked no
+    #     pull request, and read its own finding only after Architect saw block.
+    #   Domain: sign-off whole, with fault in block, in row, in card, in other part, and with part
+    #       missing.
+    #     Events are those of delegate, of result of its tools, of summary and of end of turn.
+    #     Form of event is as `list_events` gave it on 2026-12-27; form of response is assumed.
+    let
+      line = SIGNOFF.splitLines.filterIt("/pull/" in it and it.startsWith("**["))[0]
+      line_found = "**The flat list of nodes, #1938, ready at `178a0b65`.**"
+      broken = SIGNOFF.replace(line, line_found)
+    proc said(text: string): JsonNode =
+      ## Render event of text that delegate said.
+      %*{"assistant": {"uuid": "u", "internal_anthropic_catchall": {"message": {"content": [
+        {"type": "text", "text": text}], "role": "assistant", "type": "message"}}}}
+    proc called(text: string): JsonNode =
+      ## Render event of call whose input holds text.
+      %*{"assistant": {"internal_anthropic_catchall": {"message": {"role": "assistant", "content": [
+        {"type": "tool_use", "name": "Write", "input": {"content": text}}]}}}}
+    proc given(text: string): JsonNode =
+      ## Render event of text that harness or tool gave delegate, as summary or result.
+      %*{"user": {"internal_anthropic_catchall": {"message": {"role": "user", "content": [
+        {"type": "tool_result", "content": [{"type": "text", "text": text}]},
+        {"type": "text", "text": text}]}}}}
+    proc ended(text: string): JsonNode =
+      ## Render event that ends turn, which repeats its last text.
+      %*{"result": {"internal_anthropic_catchall": {"subtype": "success", "result": text}}}
+    proc response(events: varargs[JsonNode]): JsonNode =
+      ## Render response of `list_events` over events, in words of tool.
+      %*[{"type": "text", "text": "<other-session nonce=\"a1\">\nA record (JSON):\n    " &
+        $(%*{"ccr": {"data": events.toSeq}}) & "\n</other-session nonce=\"a1\">"}]
+    proc taken(response: JsonNode): seq[string] = response.textsSaid.checkFormTaken.messages
+      ## Read each finding on form that coordinator gets with response.
+    check broken != SIGNOFF
+    check response(said(SIGNOFF)).taken == newSeq[string]()
+    let whole = response(said(broken))
+    for given in [whole, whole[0], whole[0]["text"], %*{"content": whole}]:
+      check given.taken.len == 1 and "links its pull request" in given.taken[0]
+      check line_found in given.taken[0]
+
+    # Last sign-off that delegate said wins, whatever its calls, results and summaries quote.
+    #   Case as found: reviewer of #1945 saw good block in input of call hide broken sign-off.
+    for (events, count) in {
+      @[said(broken), said("Working."), said(SIGNOFF), said("No change.")]: 0,
+      @[said(SIGNOFF), said(broken)]: 1,
+      @[called(broken), said(SIGNOFF)]: 0, @[called(SIGNOFF), said(broken)]: 1,
+      @[said(broken), called(SIGNOFF)]: 1, @[said(SIGNOFF), given(broken)]: 0,
+      @[said(broken), ended(SIGNOFF)]: 0, @[said(SIGNOFF), ended(broken)]: 1,
+      @[said(broken), said("Read `## Sign-off`:\n\n## Sign-off\n\nNo part.")]: 1,
+      @[said(broken), said(SIGNOFF_COORDINATOR)]: 1, @[said(SIGNOFF_COORDINATOR)]: 0,
+      @[said("No sign-off here.")]: 0, @[said("```\n## Sign-off\n```\n")]: 0, @[]: 0,
+    }:
+      checkpoint $events
+      check response(events).taken.len == count
+    check JsonNode(nil).textsSaid.len == 0 and (%"plain").textsSaid.len == 0
+
+    # Fault of each part of card and block is named, and one of part unrelayed is not.
+    let
+      row = "| ✅ 2. Gap list reads each baseline | `koch check` green |"
+      card = "**⚠️ #310D1. Keep"
+    for (changed, part) in {
+      SIGNOFF.replace(LINE_WORK & "\n", ""): "one sentence",
+      SIGNOFF.replace("draft, run", "open, run"): "state on bold line",
+      SIGNOFF.replace("| Item | Evidence, or who acts |", "| Item | Evidence |"): "holds its rows",
+      SIGNOFF.replace(row, row.replace("✅ ", "")): "opens first cell with state",
+      SIGNOFF.replace(row, row & " |"): "holds two cells",
+      SIGNOFF.replace(row, "| ✅ 2. Gap list reads each baseline | |"): "got empty cell",
+      SIGNOFF.replace(row, row.replace("✅", "⬜")): "states sort",
+      SIGNOFF.replace("carried 6, #310D1", "carried 6"): "names decision it waits on",
+      SIGNOFF.replace("**Delay costs:**", "**Later:**"): "cost",
+      SIGNOFF.replace(" (75%)", ""): "chance",
+      SIGNOFF.replace("**I predict you choose a**", "**I guess a**"): "predict",
+      SIGNOFF.replace("**I recommend a (85%)**", "**I like a**"): "recommend",
+      SIGNOFF.replace(card, "### ⚠️ #310D1. Keep"): "names decision it waits on",  # reads as none
+      SIGNOFF.replace(card, "### ⚠️ #310D1. Keep").replace("**ℹ️ #", "### ℹ️ #"):
+        "writes `**Decisions:** None.`",
+      SIGNOFF.replace("**Summary:**", "Summary:"): "got none for `**Summary:**`",
+    }:
+      checkpoint part
+      check changed != SIGNOFF
+      check response(said(changed)).taken.anyIt(part in it)
+    let state = SIGNOFF.splitLines.filterIt(it.startsWith("**State:**"))[0]
+    for changed in [
+      SIGNOFF.replace(state, "**State:** ready"),  # no words of it are relayed
+      SIGNOFF.replace("✅ 7. The request", "✅ 7. the request").replace("carried 1, ", ""),
+      SIGNOFF.replace("| ☑️ 6. ", "| ☑️ 9. "),  # number counts over whole sign-off
+    ]:
+      check changed != SIGNOFF
+      check response(said(changed)).taken == newSeq[string]()
+    check contextTaken([]).len == 0
+    check "/refresh" in whole.textsSaid.checkFormTaken.contextTaken
+
+
   test "message of what waits holds its place, its acts, and number over each card (#1525)":
     # Row 34 of corrections of #1525. Cases as found on 2026-12-20: card with no name, chance, pick
     #     or cost of delay.
@@ -2536,6 +2629,130 @@ suite "Hooks":
     # Fact offers nothing to answer, so question beside it still stands bare.
     let fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
     check checkQuestionBare(fact & "\n\n" & leave).len == 1
+
+
+  test "sentence of turn that praises Architect or gives thanks is reported (row 64 of #1525)":
+    # First case set rule on 2026-12-27.
+    #   Next one is coordinator too, and last five are one curator since 2026-12-19.
+    const recorded = [
+      "Good request, and it touches every project. I first read what the charter holds.",
+      "You are right, and I recorded it: a next group comes only where you ask.",
+      "Good, that changes my answer on D2.",
+      "Useful find: testament accepts that form, and assayer refuses it.",
+      "Your upload is perfect: GitHub shows the file with exactly the right digest.",
+      "Thank you for the six merges: `main` is green after each one.",
+      "It works from one line.\n\n**You were right about the local imports.** They clash.",
+    ]
+    for text in @recorded & @[
+      "**Good question.** It is the parser.",
+      "Great!\n\nThe run is green.",
+      "Good",
+      "Good — that changes my answer.",
+      "That is a very good and fair point, so I change the plan.",
+      "That’s the right question.",
+      "What a great idea.",
+      "A good question, and it has two answers.",
+      "Really smart suggestion.",
+      "Good points, all three.",
+      "Great work on the draft.",
+      "🆕 _Excellent catch_ on the lock.",
+      "Yes, good idea.",
+      "Got it, thanks.",
+      "Oh, you're right.",
+      "You're absolutely right: the row is false.",
+      "You're brilliant.",
+      "You raise a fair point on the lock.",
+      "Your idea on the menu is really good.",
+      "Your concern is valid.",
+      "Many thanks. The run is green.",
+      "It runs. Good request.",
+      "- It runs.\n- Fair point, and I repair it.",
+    ]:
+      checkpoint text
+      let found = checkPraise([text])
+      check found.len == 1
+      if found.len == 1: check found[0].rule == "koch.praise"
+    for word in WORDS_PRAISE:  # each word of each list, exhaustive
+      check checkPraise([word.capitalizeAscii & ", I start now."]).len == 1
+      check checkPraise([word & "x, I start now."]).len == 0  # longer word is other word
+    for word in WORDS_TRUE:
+      check checkPraise([word.capitalizeAscii & ", I start now."]).len == 0  # says that claim holds
+    for noun in NOUNS_PRAISED:
+      for word in @WORDS_PRAISE & @WORDS_TRUE:
+        check checkPraise(["That is a " & word & " " & noun & "."]).len == 1
+        check checkPraise([word & " " & noun & "s here."]).len == 1  # plural, and no mark after it
+    for word in WORDS_LEAD:
+      check checkPraise([word & " good idea."]).len == (if word == "the": 0 else: 1)
+      check checkPraise(["That " & word & " good idea."]).len == 1
+    for word in WORDS_ANSWER:
+      check checkPraise([word & ", good idea."]).len == 1
+      check checkPraise([word & " good idea."]).len == 0  # no mark after it, so it opens sentence
+    for verb in VERBS_BE:
+      check checkPraise(["You " & verb & " right on this."]).len == 1
+      check checkPraise(["Your idea " & verb & " good."]).len == 1
+    for (count, reported) in [(WORDS_VERDICT - 2, 1), (WORDS_VERDICT - 1, 0)]:  # bound of verdict
+      check checkPraise(["Your idea " & "x ".repeat(count - 1) & "is good."]).len == reported
+    check checkPraise(["Good request. It runs. Thanks.", "Good idea."]).len == 3  # each sentence
+
+    # News, recommendation, question, limit and quote praise nothing.
+    for text in [
+      "The review is good: it found the three wide lines.",
+      "A strong review, and one finding corrects a figure.",
+      "The critic answered the most important question: a read still counts.",
+      "**Your draft is right, and the file most likely went into the wrong field.**",
+      "Merge parents are right, and `koch check` passes.",
+      "The right choice is b.",
+      "So the right choice is b.",
+      "It is a good idea to merge #7 first.",
+      "A good plan is b.",
+      "A good suggestion from the critic changed the plan.",
+      "I recommend b, since it is a good idea.",
+      "Is this the right call?",
+      "**Is that a good idea?**",
+      "What is the right choice for the lock?",
+      "Your reasoning is correct for a flat list, but not for a tree.",
+      "Your request is clever but costs a second build.",
+      "Thanks to the cache, the run takes 5 s.",
+      "Good news: `main` is green.",
+      "Right, the label still waits there.",
+      "You can read valid JSON there.",
+      "You are good to merge #7.",
+      "You are done with this pull request.",
+      "Your run is green.",
+      "Your",
+      "Your run is",
+      "You",
+      "You are",
+      "That is",
+      "Yes.",
+      "> Good request, and it touches every project.",
+      "\"Good request\" set the rule.",
+      "```\nGood request.\n```",
+      "`Good request` set the rule.",
+      "| 1 | `Good request.` |",
+      "D2 a.",
+      "123",
+      "",
+    ]:
+      checkpoint text
+      check checkPraise([text]).len == 0
+
+    # Stop reads each text of turn, since recorded one stood before calls of its turn.
+    #   It logs finding for each role, and refuses nothing.
+    let directory = createTempDir("delegations_", "_praise")
+    defer: removeDir(directory)
+    for k, branch in [BRANCH, COORDINATOR]:
+      let
+        path = directory / $k & ".jsonl"
+        said = lineUser("Go on.", "human") & lineSaid(recorded[0]) & lineSaid("It is done.")
+      check verdictStop(
+        said.parseTurn(branch == COORDINATOR), branch, path, "t1", [], [], [], false
+      ) == ""
+      check readFile(path).splitLines.countIt("koch.praise" in it) == 1
+      # Next turn names it no more.
+      let next = (said & lineUser("Next.", "human") & lineSaid("It is done."))
+        .parseTurn(branch == COORDINATOR)
+      check next.said == @["It is done."]
 
 
   test "options of coordinator stand under name of decision (row 40 of #1525)":
@@ -5177,6 +5394,10 @@ suite "Hooks":
       ]
       wake = $(%*{"tool_name": "mcp__claude-code-remote__send_later", "cwd": root,
         "tool_input": {"delay_minutes": 0, "message": "/poll"}})
+      taken = $(%*{"tool_name": "mcp__claude-code-remote__list_events", "cwd": root,
+        "tool_input": {"session_id": "s"}, "tool_response": [{"type": "text", "text": $(%*{
+          "role": "assistant", "content": [{"type": "text", "text": SIGNOFF.replace("**[", "**")}]
+        })}]})
       head = root.git("rev-parse HEAD").strip
       refs = "refs/heads/x " & head & " refs/heads/x " & '0'.repeat(40) & "\n"
     for (event, _, _, input) in calls:
@@ -5184,6 +5405,7 @@ suite "Hooks":
       checkpoint event & ": " & output
       check code == 0 and output.len == 0
     check runHookFile("send", wake).code == 2  # wake binds each role
+    check runHookFile("relay", taken) == ("", 0)  # only coordinator relays
     check "koch.coordinator-act" notin runHookFile("push", refs).output  # mark alone holds push
 
     # Pass removal of branch, which sends no commit, from checkout detached as root curator rests.
@@ -5220,6 +5442,9 @@ suite "Hooks":
       checkpoint event & ": " & output
       check code == refused and rule in output
     check "koch.poll-gap" in runHookFile("send", wake).output
+    let read = runHookFile("relay", taken)
+    checkpoint read.output
+    check read.code == 0 and "koch.sign-off-groups" in read.output and "PostToolUse" in read.output
     let pushed = runHookFile("push", refs)
     check pushed.code == 1 and "koch.coordinator-act" in pushed.output
     check "`/refresh`" in pushed.output
