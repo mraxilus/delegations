@@ -130,10 +130,8 @@ func turnsFaulted(x, y: float; c: Complex; is_called, is_overrun: static bool): 
     y_squared = y * y
 
   when is_overrun:
-    var is_inside = true
-    for _ in 0..<TURNS_MAX:  # Goes on to last turn after |𝑧| passed 2.
-      is_inside = is_inside and x_squared + y_squared < 4
-      if is_inside: inc result
+    for _ in 0..<TURNS_MAX:  # Goes on to last turn; |𝑧| past 2 never comes back, as |𝑐| is less.
+      if x_squared + y_squared < 4: inc result
       turn()
   else:
     while result < TURNS_MAX and x_squared + y_squared < 4:
