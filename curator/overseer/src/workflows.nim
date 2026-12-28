@@ -40,7 +40,8 @@
 ##     Mirror of packages that stalled held one job so long, and its pull request with it.
 ##     Limit on step bounds that step alone, so it is no limit of job.
 ##     Job that calls workflow takes no limit, and jobs of that workflow name their own.
-##     Cost: limit written as expression is finding, since no reader here knows its value.
+##     Workflow that speaks of jobs, and whose jobs this reader cannot read, is finding too.
+##     Cost: limit written as expression or in quotes is finding, since only plain number is read.
 ##   Actions: `uses:` of third party names exact commit, since tag or branch can move to
 ##       other code (row 39 of #1525).
 ##     Two others pass: action of this tree, and action of account `actions`.
@@ -91,6 +92,7 @@ const  #  Spell lines of workflow that rules on token and on merge gate read.
   WEEKDAY_WEEKLY = "3"  ## Spell Wednesday, day of each weekly run, as `cron` counts from Sunday.
   PATH_CHECK = DIRECTORY_WORKFLOW & "check.yml"  ## Name workflow that holds merge gate.
   KEY_JOBS = "jobs:"  ## Spell line opening jobs of workflow, at column zero.
+  WORD_JOBS = "jobs"  ## Spell word that each workflow with jobs holds, however it lays them out.
   KEY_CONTINUE = "continue-on-error:"  ## Spell key that turns failure of job or step into success.
   KEY_LIMIT = "timeout-minutes:"  ## Spell key that bounds time of job or step.
   MINUTES_LIMIT_DEFAULT = 360  ## Count minutes after which GitHub stops job that names no limit.
@@ -272,7 +274,17 @@ func jobs(workflow: string): seq[tuple[line: int, name, text: string]] =
 
 func checkLimits*(path, workflow: string): seq[Finding] =
   ## Report each job that names no limit of time below that which GitHub sets by default.
-  for (line, name, text) in workflow.jobs:
+  ##   Workflow that names jobs in layout that `jobs` cannot read is one finding, never silence.
+  let jobs = workflow.jobs
+  if jobs.len == 0 and workflow.splitLines.anyIt(WORD_JOBS in it.split('#')[0]):
+    result.add finding(
+      path,
+      0,
+      Check.LimitJob,
+      "Check of limits reads no job of workflow; got none below `" & KEY_JOBS & "`.",
+      help = "open jobs with `" & KEY_JOBS & "` alone on its line, at column zero",
+    )
+  for (line, name, text) in jobs:
     # Read keys of job itself, which stand at indent of its first, and never those of its steps.
     let
       indent = text.len - text.strip(trailing = false).len

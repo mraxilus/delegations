@@ -1015,9 +1015,9 @@ proc run(options: Options): int =
     #     It does so since question is what must be installed rather than what one change touched.
     #   `--costs` answers for `check-costs`: koch's own, and those of each project that it counts.
     #   Driver that fails is named on stderr, and exit is 1 (#934).
-    #     It is named on stderr since runner pipes stdout into installer.
+    #     It is named on stderr since action that installs reads stdout as list of packages.
     #     Exit is 1 so step that installs goes red rather than suite that needs package.
-    options.takeOnly({Root, Base, All, Costs, FormFinding}, has_project = true)
+    options.takeOnly(options.flagsPackages, has_project = true)
     let
       tree = options.root.readTree
       (named, failed) =
