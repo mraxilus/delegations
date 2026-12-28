@@ -174,7 +174,7 @@ tools/rises.nim                    writes couple/rises.json and couple/rises.md
 tools/passages.nim                 writes couple/passages.json
 tests/                             the laws of the couple as points (test_couple), of the map of
                                    its states (test_states), of its changes of height
-                                   (test_rises), of the passages between them (test_passages)
+                                   (test_rises), of the passages between them (test_passages),
                                    of its fields (test_field) and of its pulls by hand
                                    (test_pull);
                                    the simulation's (test_rigid, test_read), the engine's

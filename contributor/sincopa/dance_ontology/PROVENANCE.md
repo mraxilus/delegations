@@ -4145,16 +4145,20 @@ those far past end".
 
 ## Pulls by hand
 
-**A person pulls one joint, and everything else stays where it stood** (`couple/pull.nim`). A page
-and a window both call it, so both answer a drag alike. The solver alone would ease the whole couple
-toward rest. So each arm, each leg, each trunk and the place of the follow are asked to stay.
+**A person pulls one joint, and everything else stays where it stood** (`couple/pull.nim`). It is
+meant for a page and a window that both call it, so that both answer a drag alike. Nothing but its
+suite calls it yet. The solver alone would ease the whole couple toward rest. So each arm, each leg,
+each trunk and the place of the follow are asked to stay.
+
+An arm that does not come along moves by less than 1.4 cm in nine of ten small pulls. Verified by
+the law "pull leaves arms alone that do not come along".
 
 | Pulled | What comes along | Its end |
 | --- | --- | --- |
 | Elbow | the lower arm, which gives way where it must | the shoulder |
 | Free hand | the elbow, on the side where it was | the shoulder, the elbow and the wrist |
 | Joined hand | both hands, and both their arms | each joint of both arms |
-| Knee and foot | the rest of that leg | the hip and the knee |
+| Knee and foot | the rest of that leg | the hip, the knee, the floor and any other leg |
 | Head | nothing | the neck |
 | Chest, facing, place | the own arms; joined hands stay | the waist, and what the arms let |
 
@@ -4162,7 +4166,21 @@ toward rest. So each arm, each leg, each trunk and the place of the follow are a
   round of easing mends, the couple stay as they stood in the picture before. Verified by the law
   "pull parts no hands, passes no end and no body, and leads back to where it began".
 - **A pull is measured from the couple as they were grabbed.** So out and back leads home, however
-  long it takes. Half of such pulls end within 0.5 to 2 cm of the start, and 95 in 100 within 5 cm.
+  long it takes. Half of such pulls end within 0.7 to 2 cm of the start, and 95 in 100 within 5 cm.
+- **A dancer turns and steps by little at each call,** 10 degrees and 10 cm at most. A whole circle
+  faces as none does. A solver that is asked for it at once puts a dancer past the arms that bar the
+  way. Verified by the law "dancer goes on by little at each call, so nobody is put past what
+  bars way".
+- **A shin and a foot stop ahead of any other leg.** The solver has no capsule for them, so the pull
+  measures the gap itself, as a link 9 cm thick. A leg walks from where it stands, in 16 places, and
+  stops at the last open one. The first law of this list holds it too, with a measure of its own.
+- **A neck or a leg past its end comes back to it as the couple are grabbed.** The solver judges
+  both and moves neither, so a couple with one such neck could not be pulled at all.
+- **A target that is no number moves nobody,** as a ray that misses the room gives one.
+- **A step is held six times more firmly than elsewhere.** Without that, the joined arms hold a
+  follow back, and they go only six tenths of the way. With it they go 0.97 of a short step, and
+  0.96 of one of 20 cm, at the median. Verified by the law "pull brings head, chest, dancer and step
+  where it asks, and never other way".
 - **The shoulder rides with the elbow**, so both are solved at once, as the field of a joint has
   them. Rejected: a shoulder that stands still. The elbow then lands up to 4 cm off its place.
 - **A free arm goes where its field is open.** Of 1,362 open places of a wrist, a pull reaches all
@@ -4175,11 +4193,29 @@ toward rest. So each arm, each leg, each trunk and the place of the follow are a
   So a share of a change moves another moment of a dance part of the way, however the couple have
   turned. Verified by the law "change fits couple however they have turned".
 
-One pull takes 0.1 to 0.3 ms on one core of the machine of a delegate. Measured 2026-12-28 on 283
-stations of the map, with 24 steps for each pull of up to 50 cm.
+A pull takes this long at one call, on one core of the machine of a delegate. Measured 2026-12-28 on
+283 stations of the map, with 24 calls for each pull of up to 50 cm, each the least of three runs.
 
-- Cost: an arm can swing round between two pictures. A joint goes over 12 cm so in 1 of 1,000 steps,
-  and in 1 of 300 where a dancer turns.
+| Pulled | Slowest | 99 in 100 | Median |
+| --- | ---: | ---: | ---: |
+| Facing | 5.6 ms | 3.2 ms | 0.20 ms |
+| Elbow | 1.5 ms | 0.5 ms | 0.08 ms |
+| Hand | 1.0 ms | 0.5 ms | 0.18 ms |
+| Place | 0.9 ms | 0.7 ms | 0.16 ms |
+| Head and chest | 0.8 ms | 0.7 ms | 0.15 ms |
+| Knee and foot | 0.7 ms | 0.4 ms | 0.21 ms |
+
+A dancer who is held against their arms takes 1.8 ms at the median, and 6.9 ms at most. Four shares
+of the turn are tried there. One picture has 16 ms.
+
+- Cost: many grabs drift, since each one starts where the last one ended. An elbow that was grabbed
+  20 times, 20 cm up and back, ended 1.4 cm off at the median. It ended 10 cm off for 5 in 100, and
+  24 cm at most.
+- Cost: a pull reads pictures, and not the way between two of them. An arm can swing round between
+  two, or through a body. Of 1,136 drags of a hand over 1 m, 14 did so, by over 1 cm. A proof of the
+  way (`clear.clearance`) would refuse them.
+- Cost: a couple who are let go need not stand. 7 of 2,264 do not, and then the caller keeps the
+  couple of the last picture that did.
 - Cost: the feet slide along with a dancer who is moved, since each leg hangs off its hips.
 - Unresolved: no trunk can be bent by hand. No limit of this project says how far a trunk leans.
 
