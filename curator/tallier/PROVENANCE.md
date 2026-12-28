@@ -730,13 +730,31 @@ inline, and the set-up of the program would stand among them.
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
 
-**Two flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
-routine can move the count of an old one. It puts a routine with one caller inline, and it splits
-another one in two. One flag stops each. Without them, a routine of `guarded.nim` read 2,143
-instructions alone and 2,171 beside a neighbour, and one of `split.nim` read 188 and 159.
+**Four flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
+routine can move the count of an old one. Each flag stops one way:
 
-- With both flags, no count moved in 21 generated programs, one of them of 23,859 instructions.
-- Rejected: the three flags of pga_benchmark. Beside the two, they changed no count of the 21.
+| What gcc does | Flag that stops it | Alone | Beside | Program |
+| --- | --- | ---: | ---: | --- |
+| puts a routine with one caller inline | `-fkeep-inline-functions` | 2,143 | 2,171 | `guarded.nim` |
+| splits a routine in two | `-fno-partial-inlining` | 188 | 159 | `split.nim` |
+| puts nothing inline past 40% more code | `large-unit-insns` | 700 | 710 | `limited.nim` |
+| copies nothing past 10% more code | `ipa-cp-unit-growth` | 320 | 317 | `limited.nim` |
+
+The columns give the instructions of one probe on 2026-12-28, alone and beside neighbours, with that
+flag gone. The code is that of one file, and a copy is one of a routine, for fixed operands. The last
+two flags are a `--param` of gcc.
+
+- [A count of `curator/overseer` (#2017)](https://github.com/mraxilus/delegations/issues/2017)
+  showed the third way. `answerMessage` read 189,953 instructions, and 211,575 on a branch that
+  changed none of its code, since gcc had put `realloc` inline there. With the flags, it reads
+  211,789 on both. Its three neighbours whose code is the same on both read alike too.
+- With the first two flags, no count moved in 21 generated programs, one of them of 23,859
+  instructions. Neither limit of a file bound in them.
+- Rejected: `-fno-inline-functions-called-once`, the third flag of pga_benchmark. It changed no
+  count of those programs, and none of the probes of `curator/overseer`.
+- Cost: the program that ships keeps both limits. So where its file is large, it can hold calls that
+  Guard does not count. The build of the probes of `curator/overseer` takes as long with the flags,
+  10.3 s for 10.6 s, and its binary is 4% larger.
 - Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
   a list. One trial moved 11 of 688 instructions.
 - Cost: clang takes none of these flags, and two of six programs moved a count there.
