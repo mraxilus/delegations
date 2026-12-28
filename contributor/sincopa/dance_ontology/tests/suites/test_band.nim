@@ -35,3 +35,18 @@ suite "Internal: Band":
         check name & "* {.importcpp: \"" & lights[i] & "\", nodecl.}: Pin" in program
       for name in ["LEDR", "LEDG", "LEDB"]: check name notin program
     check "PIN_POWER {.importcpp: \"P1_8\", nodecl.}: Pin" in readFile("boards" / "xiao.nim")
+
+
+  test "loop goes after radio, before band calls out and before chip is asked":
+    # With equal rank, radio of first real board stayed silent once chip was asked each millisecond.
+    let
+      program = readFile("boards" / "band.nim")
+      start = program.find("proc setup()")
+      steps = ["beginRadio()", "  stepBack()", "  callOut()", "THREAD_CHIP.start"]
+    check "importcpp: \"osThreadSetPriority(osThreadGetId(), osPriorityBelowNormal)\"" in program
+    var last = start
+    for step in steps:
+      let at = program.find(step, last)
+      checkpoint step
+      require at > last
+      last = at
