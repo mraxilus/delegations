@@ -424,9 +424,15 @@ capability `downloads` (`README.md`, Published pages), and for a visitor from ou
 - **Unverified:** the real host. The suite stands in for it, by the text of its contract, read on
   2026-12-28.
 
-**The terminal program writes PPM**, which is a head and three bytes for each pixel. PNG needs a
-codec, and this project takes no dependency for one. The cost is a file of 12.6 MB, where the PNG
-of the page takes 0.1 to 3.1 MB. The pool of threads is that of `curator/knoller`.
+**The terminal program writes PNG too**, through `contributor/common/glazier`, whose suite holds
+each rule of the format. The page asks its browser for the same kind of file. The pool of threads is
+that of `curator/knoller`.
+
+- **It takes 0.04 to 1.5 MB**, where a file with no codec took 12.6 MB.
+- **Cost:** one core packs the file, and the program links zlib. On four cores, the slowest run of
+  the attractor takes 0.33 s more. That of the Julia set takes 50 ms more, and the lace 11 ms.
+- **A full disk and a folder that is missing are named** in one sentence, with the path. Glazier
+  gives that error as a value, and the compiler refuses a call that drops it.
 
 **The page kept its beat while the poster was drawn.** The time is from the press to the file, over
 three presses for each picture. The frames came 16.7 ms apart as before. One frame of the nine
@@ -434,9 +440,9 @@ presses came late, after 33.4 ms. Verified by hand in Chromium 153, 2026-12-28.
 
 | Picture | Page | Program, 4 cores | Program, 1 core |
 | --- | ---: | ---: | ---: |
-| Attractor | 1,414 to 1,601 ms | 245 to 361 ms | 684 to 761 ms |
-| Julia set | 407 to 474 ms | 163 to 196 ms | 243 to 274 ms |
-| Lace | 504 to 559 ms | 130 to 160 ms | 144 to 186 ms |
+| Attractor | 1,414 to 1,601 ms | 514 to 685 ms | 944 to 1,100 ms |
+| Julia set | 407 to 474 ms | 202 to 229 ms | 287 to 325 ms |
+| Lace | 504 to 559 ms | 134 to 162 ms | 154 to 180 ms |
 
 The two right columns are the lowest and the highest of nine runs of the whole program. That holds
 the first picture and the file too, which one core does in each case.
@@ -602,13 +608,15 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 
 ## Tallier
 
-**Each dependency is a project of this repository:** `curator/tallier`, `curator/crier` for the
-findings (Options), and `curator/knoller` for its pool of threads (Poster). Atlas restores one clone
-from `atlas.lock`, and that clone holds all three. So `atlas.config` names the folder of tallier,
-and `nim.cfg` names each one. The licence is that of this repository.
+**Each dependency is a project of this repository.** `curator/tallier` measures, and `curator/crier`
+prints the findings (Options). For the poster (Poster), `curator/knoller` gives a pool of threads,
+and `contributor/common/glazier` writes the file.
 
-- **Cost:** the start hook of koch counts the later commits of tallier alone. A change to crier or
-  knoller shows to nobody, until the pin moves.
+Atlas restores one clone from `atlas.lock`, and that clone holds all four. So `atlas.config` names
+the folder of tallier, and `nim.cfg` names each one. The licence is that of this repository.
+
+- **Cost:** the start hook of koch counts the later commits of tallier alone. A change to one of the
+  others shows to nobody, until the pin moves.
 - Rejected: a clone for each package. It takes 115 MB more, and two commits of one repository can
   disagree.
 

@@ -91,10 +91,10 @@ that for each part, by steps 1 and 2 of this list.
 ### Poster
 
 - **It shows** work that takes longer than a frame may. The page gives it to a `Worker` and plays
-  on, and the terminal program shares it between the cores. The page then gives the person a file.
+  on, and the terminal program shares it between the cores. Both then save one kind of file, PNG.
 - **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
   `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
-- **Words:** `poster`, `knoller`.
+- **Words:** `poster`, `knoller`, `glazier`.
 
 ### Contrast
 
@@ -131,7 +131,7 @@ binaries/works --work:texts --fault:each          # one run with no fault, then 
 binaries/works --work:lace --fault:copied --fault:overrun  # both faults in each frame
 binaries/works --work:julia --fault:all           # every fault in each frame
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
-nim r -d:release app/poster_terminal.nim julia julia.ppm  # large picture, drawn on each core
+nim r -d:release app/poster_terminal.nim julia julia.png  # large picture, drawn on each core
 ```
 
 Inspect prints each routine that a small program ran, with its calls, instructions and bytes. The
