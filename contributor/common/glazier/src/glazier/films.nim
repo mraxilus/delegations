@@ -121,10 +121,12 @@ when not defined(js):
     film: var Film; pixels: openArray[P]; hold: Duration
   ) {.raises: [].} =
     ## Write next frame of film, which stands for that time, told to nearest millisecond.
-    ##   Time is 11 ms at least, since browser shows shorter frame for 100 ms.
-    ##   Pixels are those that `writePng` takes, and fill frame of size of film.
-    ##   Frame equal to one before it costs one row, so caller need not look for such frames.
+    ##   Pixels are those that `writePng` takes.
+    ##   Frame equal to one before it adds one row to file, so caller need not look for such frames.
     ##   Nothing is written once system refused some byte, and `finish` then says so.
+    ##   Program stops where frame has other size than film, as after its window grew.
+    ##   Program stops where time is outside 11 to 65,535 ms.
+    ##     Browser shows shorter frame for 100 ms, and file has no room for longer time.
     ##   Work grows with size of frame, and packing with rows that changed; only zlib allocates.
     film.checkBegun
     checkPixels(pixels, film.width, film.height)
@@ -175,7 +177,10 @@ when not defined(js):
 
   proc finish*(film: sink Film): Option[OSErrorCode] {.raises: [].} =
     ## End film, and give error of system where file is not whole.
-    ##   Film is gone afterwards, so build refuses `add` that follows.
+    ##   Program stops where film holds no frame.
+    ##   Film is gone afterwards, so build refuses `add` that follows in routine that owns film.
+    ##     Film that is global, `var` parameter or part of closure needs `film.move.finish`.
+    ##       Program then stops at `add` that follows.
     film.checkBegun
     var film = film
     doAssert film.count > 0 or film.writer.failure.isSome, "Film must hold one frame or more."
