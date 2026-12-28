@@ -42,21 +42,28 @@
 ##   Each band gives count, share of hits, and 90% credible band of share.
 ##     Credible band is 5th and 95th percentiles of Beta posterior from uniform prior.
 ##     Posterior is `Beta(hits + 1, misses + 1)`.
-##   Each level of table of base rates counts each judgement of its kind, lowest of call too.
-##     Delegate starts claim that it doubts from cell of kind and form, as `D3 a` of #1191 rules.
-##       Legend of table of forms says so.
-##     Rejected: column of lowest claim of each call, which no level counts.
-##       Its rate mixed forms, whose claims err in opposite ways.
-##       Forecast from it lost 0.603 over 472 such claims, and one from kind and form 0.574, at
-##           `e8615d5e1` (comment 8131106723 of #1191).
-##   Table of base rates reads last `JUDGEMENTS_WINDOW` judgements of each kind (#1533).
+##   Each level of table of base rates counts each judgement of its row, lowest of call too.
+##     Delegate starts each claim from its cell there, as `#1962D2 a` rules; legend says so.
+##   Kind of `JUDGEMENTS_SPLIT_MIN` judgements of each form takes row for each form.
+##     One row of `reviewer` mixed forms: at 71% to 80%, `none` held 118 of 177, `some` 195 of 210.
+##     Row of form reads its last `JUDGEMENTS_SPLIT_WINDOW` judgements.
+##     Number takes no form, so numbers of such kind take row of their own.
+##       That row reads same numbers as one row of kind does (`talliesRecent`).
+##     First mark of each claim counts there (`judgementsScored`), as row of kind counts each mark.
+##     Start from this table lost 0.415 over 1,924 claims, and start before it 0.456, at `596b045e1`
+##         (comment 8133978770 of #1962).
+##     Rejected: one row for each form over all kinds, which lost 0.422.
+##       `reviewer` gives 80% of claims, so its rates would start claims on every kind.
+##     Cost: tally of prior keeps no form, so roll that leaves form too few rows joins them again.
+##   Cell of under `JUDGEMENTS_CELL_MIN` judgements starts no claim: delegate keeps own figure.
+##   One row of kind reads its last `JUDGEMENTS_WINDOW` judgements (#1533).
 ##     `#1051D1 a` rules window in place of decay of prior.
 ##     Gap fell from +0.66 to +0.19 log odds after 2026-11-29 (#1191), so old claims mislead.
 ##     Window of 150 starts after that day for builder and reviewer, at `59b1974a4`.
 ##       Window of 300 still reaches builder claims of 2026-11-21.
 ##     Cost: each level holds fewer claims, so its band is wider and its arrow rarer.
 ##     Prior of kind counts only where it and rows hold no more judgements than window.
-##       So table never reads past window, and kind of no more in all reads same after roll.
+##       So one row of kind never reads past window, and kind of no more reads same after roll.
 ##       Cost: kind of more can change at roll, as rows that roll keeps or drops move its cut.
 ##     Verb `figures` reads each claim and prior still.
 ##   Group holds claims whose named fields agree, sorted by key; each figure names its count.
@@ -71,9 +78,8 @@
 ##     Prior keeps no session, so group by delegate reads its tallies as one delegate, `prior`.
 ##   Spread of each kind gives 5th, 50th and 95th percentiles of tokens, cost, time and findings
 ##       of its last `CALLS_WINDOW` calls, as `D4 a` of #1515 and `D1 a` of #1720 rule.
-##   Table of forms gives share held of each kind and form, over last judgements of both (#1515).
-##     Table of gaps then gives gap of each form over all kinds, of figures stated and mapped.
-##       So start scores map beside figures of delegates, as `D3 a` of #1515 rules.
+##   Table of gaps gives gap of each form over all kinds, of figures stated and mapped (#1515).
+##     So start scores map beside figures of delegates, as `D3 a` of #1515 rules.
 ##     It reads rows alone, since tally keeps no figure of call (#1179).
 ##
 ##   Cost: each percentile takes `ITERATIONS_BISECTION` masses of up to `ITERATIONS_FRACTION`
@@ -173,10 +179,26 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
   MARK_HIGHER = "↑"  ## Mark level whose credible band lies above it, so state higher (#1119).
   MARK_LOWER = "↓"  ## Mark level whose credible band lies below it, so state lower (#1119).
   CELL_NONE = "-"  ## Fill cell of table of base rates that no claim fills.
+  JUDGEMENTS_SPLIT_MIN = JUDGEMENTS_WINDOW
+    ## Count judgements of each form from which kind takes row for each form (`#1962D2 a`).
+    ##   Choice: window of row of kind, so each of its forms could fill that row alone.
+  JUDGEMENTS_SPLIT_WINDOW = 2 * JUDGEMENTS_WINDOW
+    ## Count last judgements of kind and form that row of form reads (#1962).
+    ##   Three rows share five levels each, so window of one row leaves their cells thin.
+    ##   Start from 150 lost 0.419 over 1,924 claims, one from 300 0.415, and one from 600 0.414.
+    ##     `starts.py` of comment 8133978770 gives each, with that count in place of 300.
+  JUDGEMENTS_CELL_MIN = 20
+    ## Count judgements of cell from which claim starts there (#1962).
+    ##   Cell of any count lost 0.488 over 391 claims on other kinds than `reviewer`.
+    ##     Cells from 20 on, and own figure under it, lost 0.434, as `50% of 2` says little.
   LINE_LEGEND = "Share of claims held at each level stated, of how many, over last " &
-    $JUDGEMENTS_WINDOW & " judgements of each kind (#1533). ↑: state higher " &
-    "there, as its 90% band lies above it. ↓: state lower."
-    ## Open table of base rates with line that reads its marks (#1119).
+    $JUDGEMENTS_WINDOW & " judgements of each kind (#1533). Kind of " & $JUDGEMENTS_SPLIT_MIN &
+    " judgements of each form or more takes row for each form, over last " &
+    $JUDGEMENTS_SPLIT_WINDOW & " of form (#1962): `some` for at least one X, `none` for no X or " &
+    "each X. Start each claim from its cell, claim that you doubt too, then adjust it. Where " &
+    "cell holds fewer than " & $JUDGEMENTS_CELL_MIN & ", start from your own figure. ↑: state " &
+    "higher there, as its 90% band lies above it. ↓: state lower."
+    ## Open table of base rates with line that reads its rows and marks (#1119, #1962).
   HEADS_BASE = ["held", "claim score", "numbers", "number score"]
     ## Name columns of table of base rates after its levels.
     ##   Columns are claims held, their mean baseline score, numbers, and their mean score.
@@ -196,14 +218,7 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
     CELL_NONE & ": fewer than " & $COUNT_SPREAD & " calls give it."
     ## Open table of spread with line that reads its cells (#1179, #1720).
   WORD_FINDINGS = "findings"  ## Name word that closes text of estimate of findings, in any case.
-  KIND_ALL_FORMS = "all"  ## Name row of table of forms that reads each kind.
-  LINE_FORMS = "Share held at mean figure stated, of how many, over last " & $JUDGEMENTS_WINDOW &
-    " judgements of each kind and form (#1515): `some` for at least one X, `none` for no X or " &
-    "each X. Start claim that you doubt from its cell, or from row `" & KIND_ALL_FORMS &
-    "` where cell holds fewer than " & $JUDGEMENTS_FIT_MIN & ", then adjust it (#1191). Write " &
-    "your own figure; hook logs figure of map of its form beside it."
-    ## Open table of each kind and form with line that reads its cells (`D1 a` of #1515).
-  HEADS_FORMS = ["kind", "some", "none", "other"]  ## Name columns of table of each kind and form.
+  NAME_NUMBERS = "numbers"  ## Name row of numbers of kind that takes row for each form.
   LINE_GAPS = "Gap of each form, over last " & $JUDGEMENTS_WINDOW & " judgements of each form " &
     "of all delegates (#1515): log odds of share held, with one hit and one miss added, less log " &
     "odds of mean figure, with 90% band; above 0, claims held more often than stated. Map: " &
@@ -564,6 +579,12 @@ func toTally*(claim: Claim): Tally =
     result.score_number.add number.get
 
 
+func toTally(judgement: JudgementScored): Tally =
+  ## Tally judgement as claim of its figure and state, as row of its form sums it (#1962).
+  let state = (if judgement.is_hit: State.Hit else: State.Miss)
+  Claim(confidence: judgement.confidence, state: state).toTally
+
+
 func add*(tally: var Tally, other: Tally) =
   ## Add counts and exact sums of other tally; fields and band stay those of tally.
   tally.rows += other.rows
@@ -822,9 +843,35 @@ func linesMarkdown(heads: openArray[string], rows: openArray[seq[string]]): seq[
     result.add line
 
 
-func linesBase*(tallies: openArray[Tally]): seq[string] =
+func isSplit(judgements: openArray[JudgementScored]): bool =
+  ## Decide whether judgements of one kind give row for each form: `JUDGEMENTS_SPLIT_MIN` of each.
+  for form in FormClaim.Some..FormClaim.Other:
+    if judgements.countIt(it.form == form) < JUDGEMENTS_SPLIT_MIN: return false
+  true
+
+
+func rowsForms(
+  name: string; judgements: openArray[JudgementScored]; figures: Figures
+): seq[seq[string]] =
+  ## Format rows of kind that `isSplit` names: one for each form, then one for its numbers (#1962).
+  ##   Row of form reads its last `JUDGEMENTS_SPLIT_WINDOW` judgements, first mark of each claim.
+  ##   Row of numbers reads figures of kind, as number takes no form.
+  ##     Kind of no number gives no such row.
+  let window = judgements.windowForms(JUDGEMENTS_SPLIT_WINDOW)
+  for form in FormClaim.Some..FormClaim.Other:
+    let of_form = window.filterIt(it.form == form).mapIt(it.toTally)
+    result.add rowBase(name & " " & CELLS_FORM[form], of_form.figures)
+  if figures.count_number > 0:
+    result.add rowBase(name & " " & NAME_NUMBERS,
+      Figures(count_number: figures.count_number, score_number: figures.score_number))
+
+
+func linesBase*(
+  tallies: openArray[Tally]; judgements: openArray[JudgementScored] = []
+): seq[string] =
   ## Format lines of table of base rates, as start hook prints it (GUIDE.md).
   ##   Lines are legend, heads, then one row for each kind whose claims or numbers take score.
+  ##   Kind of enough judgements of each form takes row for each form in place of its one (#1962).
   ##   Rows come from marks of delegate:
   ##     Tally of each row `stop` writes, one for each claim.
   ##     Tallies of prior of such rows.
@@ -836,9 +883,13 @@ func linesBase*(tallies: openArray[Tally]): seq[string] =
   let delegate = tallies.filterIt(it.marker != Marker.Resolver)
   var rows: seq[seq[string]]
   for group in groups([], {Field.Kind}, delegate):  # Tallies alone: each row is tally of one.
-    let figures = group.tallies.figures
+    let
+      figures = group.tallies.figures
+      name = (if group.key.len > 0: group.key else: KIND_NONE)
+      of_kind = judgements.filterIt(it.kind == group.key)
     if figures.count + figures.count_number == 0: continue
-    rows.add rowBase((if group.key.len > 0: group.key else: KIND_NONE), figures)
+    if of_kind.isSplit: rows.add name.rowsForms(of_kind, figures)
+    else: rows.add rowBase(name, figures)
   if rows.len == 0: return
   var heads = @["kind"]
   for (low, high) in BANDS_PERCENT: heads.add $low & "-" & $high & "%"
@@ -1008,15 +1059,6 @@ func cellPercent(share: float): string = $int(round(share * PERCENT)) & "%"
   ## Format share as whole percent, as `89%`.
 
 
-func cellForm(judgements: openArray[JudgementScored]): string =
-  ## Format cell of kind and form: share held at mean figure stated, of how many.
-  if judgements.len == 0: return CELL_NONE
-  let
-    held = judgements.countIt(it.is_hit) / judgements.len
-    stated = judgements.mapIt(it.confidence).sum / float(judgements.len)
-  held.cellPercent & " at " & stated.cellPercent & " of " & $judgements.len
-
-
 func linesGaps*(judgements: openArray[JudgementScored]): seq[string] =
   ## Format table of gap of each form over its last judgements of all delegates (#1515).
   ##   Gap reads figures stated, then figures map logged beside them, which `mapped` counts apart.
@@ -1042,24 +1084,6 @@ func linesGaps*(judgements: openArray[JudgementScored]): seq[string] =
           cellGap(mapped.countIt(it.is_hit), mapped.len, figure)]
     rows.add row
   @[LINE_GAPS] & linesMarkdown(HEADS_GAPS, rows)
-
-
-func linesForms*(judgements: openArray[JudgementScored]): seq[string] =
-  ## Format table of share held of each kind and form, then table of gap of each form (#1515).
-  ##   Cell of kind and form reads last `JUDGEMENTS_WINDOW` judgements of both, as `D4 a` rules.
-  ##   Row `all` reads last judgements of each form of all kinds, as map reads them.
-  ##   No judgement gives no line.
-  if judgements.len == 0: return
-  var kinds = judgements.mapIt(it.kind).deduplicate
-  kinds.sort
-  var rows: seq[seq[string]]
-  for kind in kinds & KIND_ALL_FORMS:
-    let window = (if kind == KIND_ALL_FORMS: judgements.toSeq
-      else: judgements.filterIt(it.kind == kind)).windowForms
-    var row = @[(if kind.len > 0: kind else: KIND_NONE)]
-    for form in FormClaim.Some..FormClaim.Other: row.add window.filterIt(it.form == form).cellForm
-    rows.add row
-  @[LINE_FORMS] & linesMarkdown(HEADS_FORMS, rows) & judgements.linesGaps
 
 
 proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
@@ -1090,23 +1114,18 @@ proc ratesTree*(root: string): seq[string] =
   ##   Rate is as `start` prints it (`linesBase`).
   ##   Result is one line that names fault where tree or its log reads no way.
   ##   Table reads last `JUDGEMENTS_WINDOW` judgements of each kind (`talliesRecent`, #1533).
+  ##     Kind of rows of forms reads judgements of claims instead, as prior keeps no form (#1962).
   try:
     let (claims, tallies_prior) = root.readLogs
-    claims.talliesRecent(tallies_prior).linesBase
+    claims.talliesRecent(tallies_prior).linesBase(claims.judgementsScored)
   except CatchableError as error: @[LINE_NO_RATE & error.msg]
 
 
 proc formsTree*(root: string): seq[string] =
-  ## Compute tables of each kind and form over rows of logs of tree at root (`linesForms`).
-  ##   Result is none where tree or its log reads no way, as `ratesTree` names that fault.
-  ##   Prior keeps no form, so its tallies count none; each form reads its last rows alone.
-  try: root.claimsTree.judgementsScored.linesForms
-  except CatchableError: @[]
-
-
-proc gapsTree*(root: string): seq[string] =
   ## Compute table of gap of each form over rows of logs of tree at root (`linesGaps`).
-  ##   Result is none where tree or its log reads no way, or holds no judgement.
+  ##   Result is none where tree or its log reads no way, as `ratesTree` names that fault.
+  ##     It is none too where logs hold no judgement.
+  ##   Prior keeps no form, so its tallies count none; each form reads its last rows alone.
   try:
     let judgements = root.claimsTree.judgementsScored
     if judgements.len == 0: @[] else: judgements.linesGaps
@@ -1120,9 +1139,9 @@ proc noticeStop*(
   ##   Next prompt gives it once (`takeNotice`), as `D6 a` of #1515 rules.
   ##   Rows of ruling alone write none, as notice follows reflection.
   ##   Log that could not be written gives none too, as `logStop` then counts none.
-  ##   Table reads all delegates (`gapsTree`), and never gap of one delegate.
+  ##   Table reads all delegates (`formsTree`), and never gap of one delegate.
   if logged.get(0) > 0 and subagents.isReflected(is_reply = is_reply):
-    writeNotice(session, root.gapsTree)
+    writeNotice(session, root.formsTree)
 
 
 proc spreadTree*(root: string): seq[string] =

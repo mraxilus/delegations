@@ -132,6 +132,24 @@ suite "Scene":
     check passed >= operations_unary_floor
 
 
+  test "each operation on finite operands answers finite value, and object in range":
+    # Fault: product of coefficients past 1e154 is infinite, and object of it ended program.
+    # Domain: each operation over each pair of point, line, plane and mixed value.
+    #   Each stands at largest scale scene holds object in, at least one, and at end of doubles.
+    let mixed = 1.0.e1234 + 0.5.e1 + initElement(Basis.scalar, 2.0)
+    for operation in Operation:
+      for m in [POINTS[0], LINES[0], PLANES[0], mixed]:
+        for n in [POINTS[1], LINES[1], PLANES[1], mixed]:
+          for exponents in [(59, 59), (-59, -59), (59, -59), (300, 300), (300, -300), (300, 0)]:
+            checkpoint &"{operation} at 1e{exponents[0]} and 1e{exponents[1]}"
+            let answer = applyOperation(
+              operation, pow(10.0, float(exponents[0])) * m, pow(10.0, float(exponents[1])) * n
+            )
+            check answer.isFinite
+            check classify(answer).isNone or
+                answer.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST
+
+
   test "every operation is offered under symbols and a name of its own":
     # Name is key of catalogue beside symbols, so copied row would name one operation twice.
     for language in Language:

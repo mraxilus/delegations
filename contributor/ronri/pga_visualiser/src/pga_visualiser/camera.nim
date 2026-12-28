@@ -84,15 +84,22 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
     ##   See `rollHeld`.
   DISTANCE_LIMIT_NEAR* = 1.0e-13
     ## Bound how close eye may orbit to pivot, through `distanceHeld`.
-    ##   Only bound on where camera may stand.
-    ##     At orbit distance zero eye coincides with pivot, and sight axis is undefined.
-    ##     Every direction `frame` derives then collapses.
+    ##   Bound of geometry: at orbit distance zero eye coincides with pivot.
+    ##     Sight axis is then undefined, and every direction `frame` derives then collapses.
     ##   Tiny, not small: 1.5 cm at astronomical unit, so object metre wide fills frame.
     ##     Stance, records and transform are all held about view origin, near eye.
     ##     So doubles and `float32` hold this close-up wherever eye stands; see `moveOriginView`.
     ##     Near clip is four-hundredth of it.
     ##     Logarithmic depth spans it to far bound millions of units out; suite holds both ends.
-    ##   No far bound: nothing downstream needs ceiling.
+  DISTANCE_LIMIT_FAR* = 5.0e8
+    ## Bound how far eye may stand from pivot and from what it zooms about, through `distanceHeld`.
+    ##   Bound of numbers, never of region: twice billion units out, lines and axes are gone.
+    ##     Shader of line crosses its run with offset of eye, then squares that for length.
+    ##     Run is at most `FACTOR_CLIP_FAR` of distance either way, and `float32` ends at 3.4e38.
+    ##       So square is sure to stay in it up to 6.8e8; checked below.
+    ##     Star field ends about 6.5 million units out, seventy-fifth of this.
+    ##   Zoom key held out four times each second comes to it in twelve seconds.
+    ##   Nothing nearer needs ceiling.
     ##     Clip planes are fractions of orbit distance (`FACTOR_CLIP_NEAR`, `FACTOR_CLIP_FAR`).
     ##     So frustum keeps shape.
     ##     Grid bounds own line count (`tessellate.CELLS_GRID_HALF_MAX`).
@@ -210,6 +217,12 @@ const
     ##     That matches scale bar's own reading.
     ##   Never cap: `SPEED_CEILING` is about 1.5e8 of these.
     ##     Camera held to `c` would take two and half hours to cross opening view of 19 units.
+
+
+static:
+  doAssert 2.0 * FACTOR_CLIP_FAR * DISTANCE_LIMIT_FAR * DISTANCE_LIMIT_FAR < sqrt(3.4e38),
+    "Longest line at far limit must keep square of its cross inside `float32`; got `" &
+    $DISTANCE_LIMIT_FAR & "`."
 
 
 
@@ -419,11 +432,13 @@ func initMatrixView*(eye: Position, frame: FrameCamera): Matrix4 =
 
 #[ Camera Stance ]#
 
-func distanceHeld*(distance: float): float = max(distance, DISTANCE_LIMIT_NEAR)
-  ## Hold orbit distance off one value it may not take; see `DISTANCE_LIMIT_NEAR`.
-  ##   Every path writing distance goes through here, so floor is stated once.
+func distanceHeld*(distance: float): float =
+  ## Hold orbit distance inside `DISTANCE_LIMIT_NEAR` to `DISTANCE_LIMIT_FAR`.
+  ##   Every path writing distance goes through here, so both bounds are stated once.
   ##     Construction, dolly, both front-ends' numeric fields, fitted distance framing solves.
   ##   Replaced `clamp` written at each site, shape limit takes when site is missed.
+  ##   Value that is no number lands on near one, as it compares true with nothing.
+  min(max(distance, DISTANCE_LIMIT_NEAR), DISTANCE_LIMIT_FAR)
 
 
 func fieldOfViewHeld*(degrees: float): float =
@@ -639,10 +654,11 @@ func reachTaken*(camera: Camera): float =
 func eyeCarriedInto(motion: Multivector, eye: var Position) =
   ## Carry reference stance's own eye through lifted motion, into `eye`.
   ##   Unit motor carries unit-weight point to unit-weight point, so read cannot refuse.
-  ##     Refusal names motion that is no unit motor, internal impossibility, so it fails here.
-  let is_placed = positionInto(EYE_REFERENCE.toMultivector.carried(motion), eye)
-  doAssert is_placed,
-    "Camera motion must carry reference eye to place; got none for motor `" & $motion & "`."
+  ##   Read as assembled point, never as `position` reads one against its bulk.
+  ##     Eye billion units from origin would read as direction there, and end program.
+  ##       Zoom out held for sixteen seconds came to it (repository issue 1999).
+  ##     Eye still comes so far out: object can stand almost that far, and eye beyond it.
+  EYE_REFERENCE.toMultivector.carried(motion).pointFromInto(eye)
 
 
 func eyeCarried(motion: Multivector): Position =
@@ -1073,12 +1089,16 @@ func travelToward*(camera: var Camera, factor: float, anchor: Position, floor_re
   ##   Floor is reach caller names, where point stands there its fill.
   ##     So wheel stops where nearer shows nothing more of it; see `picking.AnchorZoom`.
   ##     Floor never pushes eye out: it applies only where eye is already further out.
+  ##   Zoom out stops at `DISTANCE_LIMIT_FAR` from `anchor`, and eye already further stays.
   ##   Distance to pivot is left to caller, which knows anchor's own depth.
   let
     (anchor_place, eye_place) = (anchor.toMultivector, camera.eye.toMultivector)
     reach = distanceBetween(anchor_place, eye_place)
   if reach <= 0.0: return
-  let settled = max(reach * factor, min(max(floor_reach, DISTANCE_LIMIT_NEAR), reach))
+  let settled = max(
+    min(reach * factor, max(reach, DISTANCE_LIMIT_FAR)),
+    min(max(floor_reach, DISTANCE_LIMIT_NEAR), reach),
+  )
   # Difference of two unit points is weightless point running from one to other.
   camera.slideBy wedge((reach - settled) / reach, anchor_place - eye_place)
 
@@ -1695,11 +1715,14 @@ func motorRigid*(m: Multivector): Option[Motor] =
   ##     `unitize` alone leaves slide that turn does not allow.
   ##       That slide carries eye off orthonormal frame rather than moving it.
   ##   Library's own `unitize`, which `log` takes; nothing here normalises.
-  ##   None where even part carries no weight, i.e. names no motion at all.
+  ##   None where weight of even part is no more than `TOLERANCE_ABS` of its bulk.
+  ##     Weight zero names no motion, and less than that slides eye billion units.
+  ##     Judged against its own bulk, as `isHorizon` judges object, so at any scale.
+  ##   Motion is read off `scaleFree` copy: `log` squares what it takes.
   var even: Multivector
   for b in MultivectorEven.bases: even[b] = m[b]
-  if normWeight(even)[Basis.scalarAnti] <= TOLERANCE_ABS: return
-  some(exp(log(even)).toMotor)
+  if even.isHorizon: return
+  some(exp(log(even.scaleFree)).toMotor)
 
 
 func placedAtMotor*(camera: Camera, motor: Motor): Camera =

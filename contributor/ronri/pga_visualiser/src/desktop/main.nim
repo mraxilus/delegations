@@ -506,7 +506,8 @@ type  #  Define options of command line, and state of each scripted drive.
   FieldsDrive = object  ## Define what `--drive-fields` reads, for its verdict.
     is_run: bool  ## Tell whether it handed fields their values.
     degrees_wide, degrees_narrow: float  ## Measure field of view after 200, and after 1.
-    distance_zero, distance_below: float  ## Measure distance after 0, and after -5.
+    distance_zero, distance_below, distance_past: float
+      ## Measure distance after 0, after -5, and after one past far limit.
     radii: array[3, float]  ## Measure staged size after each of `RADII_FIELDS_DRIVEN`.
     radius_saved: Option[float]  ## Measure size that save left on object, after 0 was typed.
 
@@ -2737,6 +2738,8 @@ proc driveFields(
   drive.distance_zero = camera.distance
   panel.commitDistance(camera, -5.0)
   drive.distance_below = camera.distance
+  panel.commitDistance(camera, 1.0e12)
+  drive.distance_past = camera.distance
   camera = camera_before
   drive.is_run = true
 
@@ -4852,6 +4855,12 @@ proc verdictDriven(
       fields_drive.is_run and abs(zero - DISTANCE_LIMIT_NEAR) <= slack and
           abs(below - DISTANCE_LIMIT_NEAR) <= slack,
       &"0 reads {zero:.6e}, -5 reads {below:.6e}, near limit {DISTANCE_LIMIT_NEAR:.6e}",
+    )
+    report(
+      "and a typed distance past the far limit lands there, as on the page",
+      fields_drive.is_run and
+          abs(fields_drive.distance_past / DISTANCE_LIMIT_FAR - 1.0) <= 1.0e-9,
+      &"1e12 reads {fields_drive.distance_past:.6e}, far limit {DISTANCE_LIMIT_FAR:.6e}",
     )
     report(
       "a typed size is held inside what an object takes, and saves, as on the page",

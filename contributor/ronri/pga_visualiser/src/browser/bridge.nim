@@ -1800,13 +1800,16 @@ proc nimPlaceCamera(eye_x, eye_y, eye_z, pivot_x, pivot_y, pivot_z: cfloat) {.ex
 
 proc nimSetCameraDistance(v: cfloat) {.exportc.} =
   ## Rewrite distance from pivot, in world units.
-  ##   Held off one bound orbit distance has; see `camera.distanceHeld`.
+  ##   Held inside both bounds of orbit distance; see `camera.distanceHeld`.
   TWEEN_CAMERA.halt()
   CAMERA_PAGE.dollyTo float(v)
 
 
 proc nimDistanceLimitNear(): cfloat {.exportc.} = cfloat(DISTANCE_LIMIT_NEAR)
   ## Report nearest eye may orbit to pivot; see `camera.DISTANCE_LIMIT_NEAR`.
+
+proc nimDistanceLimitFar(): cfloat {.exportc.} = cfloat(DISTANCE_LIMIT_FAR)
+  ## Report farthest distance to pivot, which field past it lands on.
 
 proc nimFieldOfViewLeast(): cfloat {.exportc.} = cfloat(DEGREES_FIELD_OF_VIEW_LEAST)
   ## Report narrowest field of view either front-end lets reader set, in degrees.
