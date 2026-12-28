@@ -561,6 +561,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le pamoi pagbu be pa jufra poi pa nu ciska zo .i ba ri cu fendi ke'a
   TEXT_SPLIT_AFTER = " do klama lo zarci .i mi klama le zarci"
     ## le romoi pagbu be le jufra pe `TEXT_SPLIT_BEFORE`
+  FRAMES_COPIED = 10
+    ## le klani be lo pixra poi le cipra cu denpa ke'a ba le notci
+    ##   .i pa drata notci cu ka'e klama ze'a ri
+  TEXT_TYPED_LATE = " .i mi do prami"
+    ## le selci'a poi le prenu cu ciska ze'a lo nu pa nu fukpi cu denpa
+    ##   .i no kunti lerfu cu bavla'i le romoi valsi
+    ##   .i se ki'u bo ri ca'o se ciska
   FRAMES_WATCHED = 10
     ## lo klani be lo pixra poi le cipra cu denpa ke'a pu lo nu pixra
     ##   .i le papri cu catlu le pagbu poi muvdu ne'i le pixra
@@ -1450,22 +1457,29 @@ proc pausesHeld(pause: int): int {.importjs: "(function(p) { return " &
 proc lettered(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
     "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## ciska `text` ne'i le stuzi be lo nu sisku gi'e rinka pa nu ciska
-proc clipboardFaked(is_refused = false, is_plain = false) {.importjs:
-    "(function(refused, plain) { " &
+proc clipboardFaked(kind: cstring = "") {.importjs:
+    "(function(kind) { " &
+    "var has = function(s) { return kind.indexOf(s) >= 0; }; " &
+    "var refused = has('refuses'), old = has('old'), plain = has('plain') || old; " &
     "window.clipboardHeld = ''; document.getElementById('notice').textContent = ''; " &
     "var held = function(t) { window.clipboardHeld = t; }; " &
     "var asked = function(f) { return function(x) { var e = window.event; " &
     "return refused || !(plain || e && /^(key|click)/.test(e.type)) ? " &
     "Promise.reject(new Error('refused')) : f(x); }; }; " &
     "var clip = { writeText: asked(function(t) { held(t); return Promise.resolve(); }) }; " &
+    "if (old) clip.write = function() { var e = new TypeError('no promise'); " &
+    "if (has('throws')) throw e; return Promise.reject(e); }; " &
     "if (!plain) clip.write = asked(function(items) { return items[0].getType('text/plain')" &
     ".then(function(b) { return b.text(); }).then(held); }); " &
     "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clip }); " &
-    "})(#, #)".}
+    "})(#)".}
   ## basti le vreji pe le samtci pa vreji poi le cipra cu tcidu ke'a
   ##   .i ri curmi lo nu fukpi ca lo nu danre pa batke po'o mu'a la'o gy. Safari .gy.
-  ##   .i ri curmi no da va'o lo nu `is_refused` cu jetnu
-  ##   .i pa samtci poi na ponse `write` cu simsa ri va'o lo nu `is_plain` cu jetnu
+  ##   .i ro valsi pe `kind` cu cenba ri
+  ##   .i va'o `refuses` ri curmi no da
+  ##   .i va'o `plain` ri ponse no `write`
+  ##   .i va'o `old` ri ponse pa `write` poi curmi no nupre gi'e cusku la'e di'u ba lo nu cpedu
+  ##   .i va'o `throws` ri cusku la'e di'u ca lo nu cpedu
 proc clipboardHeld(): cstring {.importjs: "String(window.clipboardHeld || '')".}
   ## le selci'a poi le papri pu fukpi ke'a
 proc isBlankInEditor(): bool {.importjs: "(function() { window.scrollTo(0, 0); " &
@@ -5504,6 +5518,56 @@ proc runSuite() {.async.} =
     await settled()
     ended "Tree draws first paragraph while rest waits, and copy as NIF waits for whole read"
 
+    # le romoi nu fukpi cu basti ro nu fukpi poi denpa to `V.14` toi
+    #   .i ji'a pa valsi poi ca'o se ciska cu fanta no nu cusku le danfu
+    proc copyAsked(query: cstring) =
+      ## cuxna pa nu fukpi ne'i le liste
+      expectThat pressed("#palette-open"), "button opens palette for copy while read goes on"
+      input_nif.searched(query)
+      input_nif.keyed("Enter", "Enter", false, false)
+    proc noticesCounted() {.importjs: "(function() { window.noticesCount = 0; " &
+        "if (window.noticesWatcher) window.noticesWatcher.disconnect(); " &
+        "window.noticesWatcher = new MutationObserver(function() { " &
+        "if (document.getElementById('notice').textContent) window.noticesCount++; }); " &
+        "window.noticesWatcher.observe(document.getElementById('notice'), " &
+        "{ childList: true, characterData: true, subtree: true }); })()".}
+      ## cfari lo nu kancu ro notci
+    proc countNotices(): int {.importjs: "(window.noticesCount)".}
+      ## le klani be ro notci ba `noticesCounted`
+    # le papri cu cpedu no nu tcidu pa selci'a poi ri pu tcidu ke'a
+    #   .i se ki'u bo ro nu cipra cu ponse pa cnino selci'a
+    for (first, second, place) in [("NIF", "interlinear", "zarci"), ("NIF", "NIF", "ckule"),
+        ("interlinear", "NIF", "kumfa")]:
+      let text = textParts("mi klama lo " & place, COUNT_PARAGRAPHS_WAITING)
+      drawn(text.unread, none((int, int, bool)))
+      clipboardFaked()
+      noticesCounted()
+      copyAsked(cstring(first))
+      copyAsked(cstring(second))
+      await settled()
+      await copyAnswered()
+      for _ in 0..<FRAMES_COPIED: await nextFrame()
+      let held = $clipboardHeld()
+      expectThat (held == nifRead(text)) == (second == "NIF") and
+          held.startsWith("mi klama") == (second == "interlinear"), "last copy wins where `" &
+          second & "` follows `" & first & "`; got `" & held[0 ..< min(held.len, 40)] & "`"
+      expectThat countNotices() == 1, "copy that later one replaces says nothing, as `" & first &
+          "` before `" & second & "`; got `" & $countNotices() & "` notices"
+    for text in ["mi tavla lo prenu", textParts("mi klama lo panka", COUNT_PARAGRAPHS_WAITING)]:
+      drawn(text.unread, none((int, int, bool)))
+      clipboardFaked()
+      copyAsked("NIF")
+      editor.focused
+      let at_end = unitsCounted(current().text)
+      selected(at_end, at_end)
+      for letter in TEXT_TYPED_LATE: editor.inputted("insertText", cstring($letter))
+      await copyAnswered()
+      expectThat "prami" in $clipboardHeld() and $clipboardHeld() == nifRead($current().text),
+          "copy that waits closes word that person left open, and holds text as it stands; got `" &
+          $($clipboardHeld()).len & "` characters of `" & $nifRead($current().text).len & "`"
+      await settled()
+    ended "Last copy wins, says one thing, and waits for no word that person left open"
+
     # le gunka cu tcidu pa roi po'o pa ju'agri poi mintu pa drata to `#1457D1` toi
     #   .i le pamoi pagbu cu se benji pu lo nu le gunka cu tcidu le pamoi ju'agri poi mintu
     let
@@ -5665,10 +5729,11 @@ proc runSuite() {.async.} =
   expectThat $clipboardHeld() == nifRead($current().text), "copy as NIF reads NIF and copies it"
 
   # le notci cu cusku le danfu be le samtci to `V.14` toi
-  for (is_refused, is_plain, caption) in [(true, false, Caption.Uncopied),
-      (true, true, Caption.Uncopied), (false, true, Caption.Copied)]:
+  for kind in ["refuses", "refuses plain", "refuses old", "plain", "old", "old throws"]:
+    let is_refused = "refuses" in kind
+    let caption = if is_refused: Caption.Uncopied else: Caption.Copied
     for query in ["interlinear", "NIF"]:
-      clipboardFaked(is_refused, is_plain)
+      clipboardFaked(cstring(kind))
       expectThat pressed("#palette-open"), "button opens palette for copy that browser judges"
       input.searched(cstring(query))
       input.keyed("Enter", "Enter", false, false)
@@ -5676,7 +5741,7 @@ proc runSuite() {.async.} =
       expectThat shown("#notice") == CAPTIONS[caption][Language.English] and
           ($clipboardHeld()).len == 0 == is_refused, "page says what browser did with copy of `" &
           query & "`; got `" & shown("#notice") & "` with `" & $($clipboardHeld()).len &
-          "` characters held"
+          "` characters held, in browser that is `" & kind & "`"
   clipboardFaked()
 
   # le nu jarco ro glico valsi cu xruti le pu tcini be vo'a to `V.14` toi

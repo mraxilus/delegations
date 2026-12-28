@@ -672,6 +672,9 @@ proc runSuite() {.async.} =
         about.querySelectorAll(".legend").length.to(int) == 2 and
         about.querySelectorAll(".credit").length.to(int) == 3 and "#credit-article".isShown,
         "fold shows keys, colours and notices of sources"
+    # le samtci poi cusku le papri cu cusku le cmene pa roi po'o
+    expectThat node(".brand [lang=jbo]").getAttribute("aria-hidden").to(cstring) == "true",
+        "reader of screen hears name of page once"
     expectThat "#repository a".isShown and
         "#repository a".node.getAttribute("href").to(cstring) == PAGE_REPOSITORY,
         "fold links page of repository"
