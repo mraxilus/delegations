@@ -4935,8 +4935,9 @@ off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
 ## A band on a limb
 
 **A band is a board on a limb that reads its motion and the loudness of the room** (`boards/`). The
-Architect has four boards of the kind Arduino Nano 33 BLE Sense Rev2 (#2061). The first recording
-takes one on each wrist of the couple, and two phones that film.
+Architect has boards of the kind Arduino Nano 33 BLE Sense, and one that was seen is of the first
+version (#2061). The first recording takes one on each wrist of the couple, and two phones that
+film.
 
 **The program of the board is Nim, and the tools of Arduino build the C++ that Nim makes.** So the
 board and its recorder compile one module for the form of a packet, and cannot disagree. The verb
@@ -4948,13 +4949,24 @@ small board makes the band that the Architect wants, of the size of a fitness tr
 
 | Board | Module | Core | Storage | Memory |
 | --- | --- | --- | ---: | ---: |
-| Arduino Nano 33 BLE Sense Rev2 | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
+| Arduino Nano 33 BLE Sense, either | `boards/nano.nim` | `arduino:mbed_nano` 4.6.0 | 37% | 65% |
 | Seeed XIAO nRF52840 Sense Plus | `boards/xiao.nim` | `Seeeduino:mbed` 2.9.3 | 41% | 71% |
 
-Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its chip. Both
-were built on 2026-12-28. No board has run either yet.
+Both take `ArduinoBLE` 2.1.1, and the Nano takes `Arduino_BMI270_BMM150` 1.2.4 for its newer chip.
+Both were built on 2026-12-28. No board has run either yet.
 Everything that this section says of time, radio and power on a board is expected, and unmeasured.
 
+- **The program of the Nano asks at start which motion chip answers.** The second version carries
+  `BMI270`, and the first one `LSM9DS1`. The print on a board of the second version says `REV2`. The
+  power chip tells them apart too: `MPM3610` stands on the first one.
+- **The older chip is asked each millisecond whether it has a reading.** Nothing that this project
+  found says that a wire leads from its pin to the processor. Cost: a tick comes up to 1.2 ms late.
+- **The older chip reads 238 times a second,** since its next slower rate is 119. It counts turn as
+  the small board does, and pull by half as much again (`boards/registers_nano.nim`). The suite
+  `Internal: Registers of older Nano` holds each value to a table of the data sheet.
+- **The older chip drifts up to ten times more.** Its maker gives 30 degrees a second as typical,
+  and `attitudes.DRIFT` takes 3. So whoever reads such a band gives the search a wider spread. A
+  limb at rest reads as one that turns otherwise. Expected, and unmeasured on a board.
 - **The small board talks to its chip by registers** (`boards/registers.nim`). The suite `Internal:
   Registers` holds each value to a table of the data sheet. Rejected: the library of the maker of
   the board. It raises no pin as a reading is ready.
