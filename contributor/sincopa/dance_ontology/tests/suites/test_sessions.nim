@@ -157,6 +157,29 @@ suite "Internal: Sessions":
     check stream.add(whole[0]) == Adding.Full
 
 
+  test "writer goes on with file that was cut, and it reads as if nothing had happened":
+    let
+      stream = sensor(13)
+      pieces = written([stream], 10)
+      file = pieces.joined
+      cut = file[0 ..< file.len - pieces[^1].len - 5].readSession  # Fourth ten are cut.
+    check cut.fault == Fault.Cut
+    var
+      journal = cut.session.toJournal
+      text: string
+    let read = toStream[Instrument, WIDTH](cut.session, 0).get
+    check read.len == 30
+    check not journal.tell(0, stream)  # Journal knows what file holds.
+    check journal.tell(0, stream, read.len)
+    check journal.declare(Origin(name: "later"), stream) == cut.session.len
+    text.add journal.take
+    let whole = readSession(file[0..<cut.kept] & text.bytes)
+    check whole.fault == Fault.None
+    check toStream[Instrument, WIDTH](whole.session, 0).get.len == COUNT
+    check whole.session.isPrefix(stream, 0)
+    check whole.session.len == cut.session.len + 1
+
+
   test "file that is cut gives every piece that stands whole, and says that it was cut":
     let
       stream = sensor(4)

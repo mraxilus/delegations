@@ -9,6 +9,7 @@
 ##   | tell         | put samples, mark of clock, or what lasted, into next piece, if right |
 ##   | take         | bytes that go on end of file next                                    |
 ##   | readSession  | session of file, and what stopped reader before its end              |
+##   | toJournal    | journal that goes on with session, on end of what reader kept        |
 ##   | toStream     | source of session as stream, where its form is one that was asked    |
 ##   | toSpans      | source of session as spans, likewise                                 |
 ##   | hiddenWith   | sources that must go too, once some are hidden                       |
@@ -85,7 +86,7 @@ type  #  Define session as it is written, and as it is read.
   Opened* = object  ## Define what reader got of file.
     session*: Session  ## Hold every piece before fault.
     fault*: Fault
-    kept*: int  ## Count bytes that hold those pieces, so writer can go on from there.
+    kept*: int  ## Count bytes that hold those pieces, where `toJournal` lets writer go on.
 
 
 const
@@ -280,7 +281,8 @@ func tell*[P, W](
 
 
 func tell*(journal: var Journal; source: int; mark: Mark): bool =
-  ## Put moment that source and session both saw into next piece; say no where none can count so far.
+  ## Put moment that source and session both saw into next piece.
+  ##   Say no, and put none, where no clock counts so far.
   journal.check(source)
   let told = sessions_schema.Mark(
     source: uint32(source), device: int64(mark.device), session: int64(mark.session))
@@ -404,6 +406,12 @@ func places[E: enum](session: Session, source: int): Option[seq[E]] =
   if places.len == session.whole.sources[source].parts.len: some(places) else: none(seq[E])
 
 
+func toJournal*(session: Session): Journal =
+  ## Go on with session that was read, as after phone that died.
+  ##   Caller cuts file to bytes that reader `kept`, and puts next pieces on its end.
+  Journal(sources: session.whole.sources, ends: session.ends, is_open: true)
+
+
 func hiddenWith*(session: Session; hidden: set[uint8]): set[uint8] =
   ## Find every source that tells what hidden ones read: those, and each that was made from one.
   ##   One pass in order is enough, since source is made from ones declared before it.
@@ -461,7 +469,8 @@ func toSpans*[L: enum](
   ##   What lasted stays in words of file, since only reader of them knows what they may be.
   if uint8(source) in session.hiddenWith(hidden): return none(Spans[L, string])
   let (places, clock) = (session.places[:L](source), session.clock(source))
-  if places.isNone or clock.isNone or session.whole.sources[source].width != 0: return none(Spans[L, string])
+  if places.isNone or clock.isNone or session.whole.sources[source].width != 0:
+    return none(Spans[L, string])
   var counts: array[L, int]
   for lasting in session.whole.lasting:
     if lasting.source == uint32(source): inc counts[places.get[lasting.lane]]
