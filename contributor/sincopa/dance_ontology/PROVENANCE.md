@@ -535,7 +535,8 @@ in flight alone. A new size of the window lets that move go on.
 `undo` and `reset` are idle while nothing was danced, and live from the moment that the first move
 leaves. An idle one looks dim and does nothing. It carries `aria-disabled` and not `disabled`, by
 which a browser would drop the focus of the reader who just pressed it. Verified by
-`tools/drive/focus.ts`, by real keys.
+`tools/drive/focus.ts`, which presses each one by a real key before a move and after it. A script
+starts the move, and draws the page again while the move leaves.
 
 Verified by `tools/drive/choices.ts`, which `drive` runs over each move from each frame, and each
 control in its middle. Its timers run at once, in their own order. Cost: 19 s of `drive`.
@@ -6009,10 +6010,12 @@ suite.
 The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
 sets the count of places, from 6 to 13, and the default is 9. A static check refuses any other.
 
-`test_suites` ran at each count from 3 to 16 but 4, on 2026-12-28. Every law passes from 6 to 13.
-At 5, an arm that is folded back on itself reads a twist that it has not. At 14, rounding breaks
+`test_suites` ran at each count from 3 to 16 but 4, on 2026-12-28, in a copy of the project. Every
+law that computes passes from 6 to 13. The law of the font faces failed at each count, since it
+reads a folder that the copy lacked. At 5, an arm that is folded back on itself reads a twist that it has not. At 14, rounding breaks
 `Equation 3.5.1` of `suites/test_shoulder.nim`. `test_places_6.nim` and `test_places_13.nim` run the
-suites of those two laws at each end.
+suites of those two laws at each end. `test_places_few.nim` and `test_places_many.nim` hold that the
+build refuses 5 and 14.
 
 The suites that drive the engine ran at 9 and at 12 places alone, on 2026-12-11. The reader at a
 knife edge jitters each point by a tenth of the tolerance, so it follows the count.
