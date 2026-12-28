@@ -18,7 +18,7 @@ import std/[cmdline, strutils]
 import ../src/tallier/[guards, guards_page, inspections]
 
 
-const
+const  #  Name options of command, and tell how to call it.
   USAGE = "Usage: nim r tools/guard.nim [--flags:\"<flags>\"] [--chromium:<path> [--page:<path>]]" &
       " <program.nim> <baseline.nim>\n"
     ## Hold text of usage error.
@@ -33,12 +33,14 @@ proc main(): int =
     paths: seq[string]
     flags = ""
     host = Host()  # Window has size of its default.
+    is_bare = false  # Says that option names nothing, as empty variable of shell leaves it.
   for argument in commandLineParams():
-    if argument.startsWith(OPTION_FLAGS): flags.add " " & argument[OPTION_FLAGS.len..^1]
+    if argument in [OPTION_CHROMIUM, OPTION_PAGE]: is_bare = true
+    elif argument.startsWith(OPTION_FLAGS): flags.add " " & argument[OPTION_FLAGS.len..^1]
     elif argument.startsWith(OPTION_CHROMIUM): host.chromium = argument[OPTION_CHROMIUM.len..^1]
     elif argument.startsWith(OPTION_PAGE): host.page = argument[OPTION_PAGE.len..^1]
     else: paths.add argument
-  if paths.len != 2 or paths[0].startsWith("-") or paths[0] == paths[1] or
+  if is_bare or paths.len != 2 or paths[0].startsWith("-") or paths[0] == paths[1] or
       (host.page.len > 0 and host.chromium.len == 0):
     stderr.write USAGE
     return 2
