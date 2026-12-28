@@ -189,9 +189,14 @@ const  # lo stodi pe le papri
   FRAMES_JUMP_MOST = 30
     ## lo ni le papri cu ka'e muvdu za'u re'u ca lo nu muvdu pa srera
     ##   .i ro nu muvdu cu ka'e rinka lo nu pa cnino jufra cu se pixra gi'e galfi le stuzi
-    ##   .i le papri cu sisti ca lo nu le srera cu stali
+    ##   .i le papri cu sisti ca lo nu le srera cu stali ca `FRAMES_STILL` nu jarco
     ##   .i 30 nu jarco cu nitcu lo xadba be pa snidu
     ##   .i ba bo le prenu ka'e jinvi lo du'u le papri cu fanta lo nu ri muvdu
+  FRAMES_STILL = 2
+    ## lo ni lo nu le srera cu stali cu rapli pu lo nu le papri cu sisti lo nu muvdu
+    ##   .i ca pa nu jarco le papri cu merli le stuzi pu lo nu `IntersectionObserver` cu cusku lo
+    ##       cnino jufra
+    ##   .i se ki'u bo le stuzi cu cenba ca le bavla'i nu jarco po'o
   SLACK_FOLLOWED = 80.0
     ## lo ni le fanmo be le tricu cu ka'e cnita le canko gi'e se jinvi lo du'u se viska
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le cmene be le se ralte be lo nu cuxna le bangu
@@ -1326,11 +1331,13 @@ proc jumped() {.async.} =
   options["block"] = cstring("center")
   let host = hosts[STATE.at_error]
   inc STATE.at_error
+  var still = 0  # lo ni lo nu jarco be secau lo nu le srera cu muvdu cu porsi
   for n in 0 ..< FRAMES_JUMP_MOST:
     host.scrollIntoView(options)
     let top = host.rect.top.to(float)
     await nextFrame()
-    if abs(host.rect.top.to(float) - top) < 1: break  # secau pa `pixel` poi mulno
+    still = if abs(host.rect.top.to(float) - top) < 1: still + 1 else: 0  # `1` cu du pa `pixel`
+    if still == FRAMES_STILL: break
 
 
 proc offered(name, text: cstring) =
