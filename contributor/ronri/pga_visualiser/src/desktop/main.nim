@@ -509,7 +509,8 @@ type  #  Define options of command line, and state of each scripted drive.
     radii: array[3, float]  ## Measure staged size after each of `RADII_FIELDS_DRIVEN`.
     radius_saved: Option[float]  ## Measure size that save left on object, after 0 was typed.
     count_motor_held: int  ## Count huge numbers in motor's grid that left camera standing.
-    count_object_held: int  ## Count huge numbers in object's grid that save left in range.
+    count_object_held: int
+      ## Count huge numbers in object's grid that save held: in range, or marked as no number.
 
   HoverDrive = object  ## Define what `--drive-hover` reads between frames, for its verdict.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
@@ -2727,10 +2728,15 @@ proc driveFields(
       let (handle, session) = (panel.session.get.handle.get, panel.session)
       panel.session.get.coefficients[b] = number
       panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
-      let geometry = scene.geometryAt(handle)
-      if geometry.classify.isNone or
-          geometry.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST:
-        inc drive.count_object_held
+      let
+        geometry = scene.geometryAt(handle)
+        is_held =
+          if number.classify == fcInf: not geometry.isFinite and geometry.classify.isNone
+          else:
+            geometry.isFinite and
+              (geometry.classify.isNone or
+               geometry.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST)
+      if is_held: inc drive.count_object_held
       discard panel.stepHistory(scene, camera, HISTORY_DESKTOP, is_undo = true)
       panel.session = session
   camera = camera_before
@@ -4671,7 +4677,8 @@ proc verdictDriven(
     )
     const count_numbers_driven = len(NUMBERS_FIELDS_DRIVEN) * (ord(Basis.high) + 1)
     report(
-      "a huge number in any coefficient leaves the camera standing and the object in range",
+      "a huge number in any coefficient leaves the camera standing, and the object in range " &
+        "or marked as no number",
       fields_drive.count_motor_held == count_numbers_driven and
           fields_drive.count_object_held == count_numbers_driven,
       &"camera at {fields_drive.count_motor_held} and object at " &
