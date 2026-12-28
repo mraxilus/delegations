@@ -1,35 +1,40 @@
 ## Do once what somebody waits for in this project, so `koch check-costs` can count it.
 ##   Delegate waits on three verbs of `tools/build.nim`: `pages`, `inspect` and `gaps`.
-##     Each probe does one step of verb that its time goes to, on small fixture.
+##     Each probe does one step of verb that code of this project does, on small fixture.
 ##     Verb that times code waits by intent, so it has none (PROVENANCE.md, Costs of probes).
-##   Reader waits on one key press in search box of docket.
-##     Probe holds its rule alone, since no check counts browser yet (#1951).
+##   Reader waits on key press in search box of docket, and on tap on library map.
+##     Probe holds rules of both alone, since no check counts browser yet (#1951).
 ##   Each probe reads fixture alone: no file, time or random number.
 ##     So edit of proposal, shell or library moves no count, and edit of fixture does.
 ##     Cost: step that grows with real input alone, as with length of shell, moves no count here.
 
 {.experimental: "strictFuncs".}
 
-import std/[json, sequtils, strutils, tables]
+import std/[json, options, sequtils, strutils, tables]
 
 import tallier/probes
 
 import ../src/pga_benchmark/[gaps, inspector, proposals, report, trace]
-import ../src/pga_benchmark/pages/[evaluation, layers, proposal, search, shell]
+import ../src/pga_benchmark/pages/[evaluation, hops, layers, proposal, search, shell]
 
 
-const  # Fix sizes of fixtures, so each probe runs less than few million instructions.
-  COUNT_LINES = 60  ## Count lines of body of page; one more gives no new form.
-  COUNT_FUNCTIONS = 12  ## Count functions of emitted C; one more gives no new form.
+const  # Fix sizes of fixtures, so each probe runs ten million instructions at most.
+  COUNT_LINES = 60  ## Count lines of body of page; so many take about 1.7 million instructions.
+  COUNT_BYTES = 3000  ## Count bytes of font face, so its encoding shows beside work on body.
+  COUNT_FUNCTIONS = 9
+    ## Count functions of emitted C.
+    ##   Each calls one before at two sites, so one more folds nearly twice as many.
   COUNT_ROWS = 581  ## Count rows of docket, as its page holds on 2026-12-28.
-  COUNT_WRAPPERS = 8  ## Count wrappers that trace runs; one more gives no new form.
+  COUNT_WRAPPERS = 8  ## Count wrappers that trace runs; so many take about 600,000 instructions.
   COUNT_STEPS = 45  ## Count instructions of wrapper in trace, middle of those of `rga4d` then.
+  COUNT_MEMBERS = 60  ## Count members of lineage of box, most of any on library map then.
 
 
 const  # Spell texts that probes read.
   SHELL = "<!DOCTYPE html><html lang=\"@LANGUAGE@\"><title>@TITLE@</title>" &
-    "<style>.a::after { content: \"·\" }</style><body>@BODY@</body></html>"
-    ## Hold shell of page, with each token that `assemble` fills but that of font face.
+    "<style>.a::after { content: \"·\" } @font-face { src: url(@EMBED:x.ttf@) }</style>" &
+    "<body>@BODY@</body></html>"
+    ## Hold shell of page, with each token that `assemble` fills.
   ARGUMENT = """
 # P01: Sign of partner
 
@@ -54,7 +59,7 @@ const  # Spell texts that probes read.
 Read `sign` once, and keep it.
 """
     ## Hold argument of proposal, with each form of block that arguments use most.
-  CHANGE = """
+  CHANGE_SIGN = """
 # Read sign once
 
 ## Edit `pga/signs.nim`
@@ -82,6 +87,18 @@ T2_ = X5BX5D__u1__OOZpgaZmultivectors(m_p0, ((tyEnum_Basis__h) 1));
 (*T1_) = ((((NF) T2_) * ((NF) T2_)) + (((NF) T2_) * ((NF) T2_)));
 (*T1_) = (((NF) T2_) - ((NF) T2_));
 XE2X88XA7__u$2__OOZpgaZoperators(m_p0, ((&T3_)));
+XE2X88XA7__u$2__OOZpgaZoperators(n_p1, ((&T3_)));
+i_1 = ((NI) 0);
+{
+while (1) {
+if ((!((i_1 < ((NI) 4))))) {
+goto LA1;
+}
+(*T1_) = (((NF) T2_) * ((NF) T2_));
+i_1 += ((NI) 1);
+}
+LA1: ;
+}
 if (NIM_UNLIKELY((*nimErr_))) {
   goto BeforeRet_;
 }
@@ -91,6 +108,13 @@ if (NIM_UNLIKELY((*nimErr_))) {
 """
     ## Hold one function as compiler emits it, with spaces for tabs, which source may not hold.
     ##   Its number, that of its callee and type of multivector stand open.
+    ##   It calls at two sites, so fold of its callees doubles with each function past it.
+  EMITTED_CYCLE = """
+N_LIB_PRIVATE N_NIMCALL(void, XE2X88XA7__u$1__OOZpgaZoperators)($3* m_p0, $3* Result) {
+XE2X88XA7__u$2__OOZpgaZoperators(m_p0, Result);
+}
+"""
+    ## Hold function that calls at one site, so two of them close cycle.
 
 
 func listed(number: int; bases: openArray[int]): Proposal =
@@ -161,94 +185,146 @@ func traced(): tuple[entries, symbols, lines: string] =
   result.lines.add "I  00101020,4\n"
 
 
+func emitted(): string =
+  ## Write functions that each call one before, down to two that call each other.
+  result = EMITTED_CYCLE % ["0", "1", STEM] & EMITTED_CYCLE % ["1", "0", STEM]
+  for k in 2..<COUNT_FUNCTIONS: result.add EMITTED % [$k, $(k - 1), STEM]
+
+
 let  #  Build fixtures once, outside probes, so each probe counts its own step alone.
   PROPOSALS_BANDS = @[
     listed(1, []), listed(2, [1]), listed(3, []), listed(4, [1, 3]), listed(5, [2, 4])
   ]
-    ## Hold links that cross in bands alone where cards stand in number order.
-    ##   One proposal more took 53 million instructions for 6 million (2026-12-28, Nim 2.4.4).
+    ## Hold links that cross in bands where cards stand in number order; turn over one layer clears.
+    ##   Sixth proposal on P02 and P03 takes 85 million instructions, for 6 (2026-12-28, Nim 2.4.4).
   PROPOSALS_COLUMNS = @[
-    listed(1, []), listed(2, []), listed(3, [2]), listed(4, [1]), listed(5, [1, 3])
+    listed(1, []), listed(2, []), listed(3, [1]), listed(4, [2]), listed(5, [4]), listed(6, [1, 5])
   ]
-    ## Hold links that cross in columns alone where cards stand in number order; one skips layer.
-  PROPOSAL = parseProposal(
-    ARGUMENT, CHANGE,
+    ## Hold links that cross in columns where cards stand in number order; P01 to P06 skips layers.
+    ##   No turn over one layer clears that crossing, so search takes turns over two.
+  PROPOSAL_ARGUED = parseProposal(
+    ARGUMENT,
+    CHANGE_SIGN,
     %*{"status": "proposed", "builds_on": [], "claims": [{"kind": "suites"}]},
     "proposals/01-p1",
   )[0]
+  EVALUATION = %*{
+    "taken": {"date": "2026-12-28", "machine": "m", "pga": "681633c6aa36"},
+    "claims": [{"kind": "suites", "passed": false, "detail": [
+      {"reason": "suites", "algebra": "rga4d", "failed": 1}
+    ]}],
+    "pin_suites": {"rga4d": {"ok": 3, "failed": 0}},
+    "algebras": {"rga4d": {
+      "suites": {"ok": 2, "failed": 1},
+      "functions": {"f(M)": {
+        "before": {"multiplies": 10, "bytes_moved": 100},
+        "after": {"multiplies": 5, "bytes_moved": 50},
+      }},
+      "times": {"a": [10.0, 5.0, 0.5]},
+    }},
+  }
+    ## Hold evaluation of that proposal: claim that fails, and function that gains.
+  BASELINES = {
+    "rga4d": %*{"measurands": {"a": {"library": "f(M)", "symbol": "∧"}}}
+  }.toTable
   FILES = {"pga/signs.nim": "let x = 1\nlet y = 2\nlet z = 1\n"}.toTable
+  FIGURES = initTable[string, string]()  # Argument names no figure.
+  FONT_FACES_HELD = {"x.ttf": "f".repeat(COUNT_BYTES)}.toTable
   BODY = "<h1>P01</h1><p class=\"note\">𝐦̲ ∧ 𝐧̅ · word of text</p>\n".repeat(COUNT_LINES)
   ALGEBRAS = @[algebraMeasured()]
-  EMITTED_ALL = toSeq(1..COUNT_FUNCTIONS).mapIt(EMITTED % [$it, $(it - 1), STEM]).join("\n")
-    ## Hold functions that each call one before, so count of last one folds in every other.
+  EMITTED_ALL = emitted()
   TRACED = traced()
   TRACED_LINES = TRACED.lines.splitLines
   URLS = {"p1": "https://example.org/p1", "p2": ""}.toTable
   ROWS = toSeq(1..COUNT_ROWS).mapIt(
-    "norm_weight_flat_" & $it & " g" & align($it, 3, '0') & " | norm weight flat (`|`(m)) point")
+    "norm_weight_flat_" & $it & " g" & align($it, 3, '0') & " | norm weight flat (`|`(m)) point"
+  )
+  LINEAGE = toSeq(1..COUNT_MEMBERS).mapIt("map-box-" & $it & ":" & $(it mod 7 - 3)).join(" ")
 
 
-var FOUND = 0  ## Count what probes found, so compiler drops none; mutable since they write it.
+var FOUND = 0  ## Count what probe found, so compiler drops none; mutable since each writes it.
 
 
-proc drawLayersBands() {.apart.} =
+func isUncrossed(html: string): bool =
+  ## Tell whether figure draws lines and no hop, as search leaves links of both fixtures.
+  "class=\"segment" in html and "class=\"hop\"" notin html
+
+
+proc drawLayersBands() {.apart.} = FOUND = int(htmlLayers(PROPOSALS_BANDS, URLS).isUncrossed)
   ## Draw proposals in layers, as `pages` does, where search must order cards of bands.
   ##   That search takes most of verb, and it starts only where links cross.
-  FOUND += int("class=\"segment" in htmlLayers(PROPOSALS_BANDS, URLS))
 
 
-proc drawLayersColumns() {.apart.} =
-  ## Draw proposals in layers, as `pages` does, where search must order cards of columns.
-  FOUND += int("class=\"segment" in htmlLayers(PROPOSALS_COLUMNS, URLS))
+proc drawLayersColumns() {.apart.} = FOUND = int(htmlLayers(PROPOSALS_COLUMNS, URLS).isUncrossed)
+  ## Draw proposals in layers, as `pages` does, where search must turn two layers of columns.
 
 
 proc renderProposal() {.apart.} =
-  ## Render argument, claims and edits of one proposal, as `pages` does for each.
+  ## Render argument, claims, evidence and edits of one proposal, as `pages` does for each.
   let html = htmlProposal(
-    PROPOSAL, PROPOSALS_BANDS, nil, FILES, initTable[string, string](),
-    initTable[string, JsonNode](), Spread(low: 0.9, high: 1.1), URLS, "681633c6aa36", "")
-  FOUND += int("signs.nim" in html)
+    PROPOSAL_ARGUED, PROPOSALS_BANDS, EVALUATION, FILES, FIGURES, BASELINES,
+    Spread(low: 0.9, high: 1.1, count: 30), URLS, "681633c6aa36", ""
+  )
+  FOUND = ["class=\"claims\"", "rga4d: 1 test failed", "signs.nim", "×0.50"].countIt(it in html)
 
 
 proc assemblePage() {.apart.} =
-  ## Put body in shell, box its marked letters, escape it and digest it, as `pages` does for each.
-  let page = assemble(SHELL, "Title", BODY, initTable[string, string]())
-  FOUND += int("class=\"mark" in page and page.digestPage.len > 0)
+  ## Put body in shell, box its marked letters, embed its font face, and digest it.
+  ##   So `pages` does for each page.
+  let page = assemble(SHELL, "Title", BODY, FONT_FACES_HELD)
+  FOUND = int('@' notin page.replace("@font-face")) * page.count("class=\"mark") *
+      int(page.digestPage.len > 0)
 
 
 proc readEmitted() {.apart.} =
-  ## Split emitted C into functions and count each with what it calls, as `inspect` does.
-  FOUND += functionsIn(EMITTED_ALL).totals.len
+  ## Split emitted C into functions, and count each with what it calls, as `inspect` does.
+  ##   Fold of callees takes most of that verb.
+  FOUND = functionsIn(EMITTED_ALL).totals.len
 
 
 proc readTrace() {.apart.} =
   ## Read work of each wrapper from trace of its build, as `inspect` does.
   var tally = initTally(TRACED.entries.parseEntries, TRACED.symbols.parseSymbols)
   for line in TRACED_LINES: tally.read(line)
-  FOUND += tally.works.len
+  FOUND = tally.works.countIt(it[1].instructions == COUNT_STEPS)
 
 
 proc listGaps() {.apart.} =
   ## List gaps of one algebra, as `gaps` does.
-  FOUND += int("wedge_point_point" in generate(ALGEBRAS, toDocket(nil))[0])
+  FOUND = generate(ALGEBRAS, toDocket(nil))[0].count("| G001 | wedge_point_point |")
 
 
 proc pressKey() {.apart.} =
   ## Decide which rows of docket show after one key press in its search box.
   ##   Press is one that ends word, so each row holds first word and is read whole for second.
-  for row in ROWS: FOUND += int(row.isFound("weight 581"))
+  FOUND = ROWS.countIt(it.isFound("weight 581"))
+
+
+proc tapMap() {.apart.} =
+  ## Read lineage of box that reader taps on library map, then pick box that arrow walks to.
+  let
+    members = LINEAGE.toMembers
+    places = members.mapIt((x: float(it.hop), y: float(it.hop)))
+  FOUND = members.len * int(places.nearest((x: 0.0, y: 0.0), 1).isSome)
 
 
 proc main() =
-  ## Run each probe once, and leave by failure where one does not find what its fixture holds.
+  ## Run each probe once, and leave by failure where one finds other than its fixture holds.
   ##   Else broken step would only look cheaper, and that is no finding.
-  for probe in [
-    drawLayersBands, drawLayersColumns, renderProposal, assemblePage, readEmitted, readTrace,
-    listGaps, pressKey,
-  ]:
-    let before = FOUND
+  for (probe, expected) in {
+    drawLayersBands: 1,
+    drawLayersColumns: 1,
+    renderProposal: 4,
+    assemblePage: 2 * COUNT_LINES,  # line holds two marked letters
+    readEmitted: COUNT_FUNCTIONS,
+    readTrace: COUNT_WRAPPERS,
+    listGaps: 1,
+    pressKey: 1,
+    tapMap: COUNT_MEMBERS,
+  }:
     probe()
-    if FOUND == before: quit "Each probe must find what its fixture holds."
+    if FOUND != expected:
+      quit "Probe must find what its fixture holds; got `" & $FOUND & "` for `" & $expected & "`."
 
 
 main()
