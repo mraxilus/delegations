@@ -252,6 +252,16 @@ proc wordsOutside(): seq[cstring] {.importjs: """(function() {
   ##   .i ro stuzi poi vasru lo datni .a lo te kancu cu ponse `data-unlisted`
   ##   .i `test_terms.nim` cu cipra lo te kancu
   ##   .i lo korbi be `JS`
+proc roomRing(host: JsObject): float {.importjs: """(function(host) {
+  const style = getComputedStyle(host);
+  if (style.outlineStyle === 'none') return NaN;
+  return host.getBoundingClientRect().top - parseFloat(style.outlineOffset) -
+      parseFloat(style.outlineWidth);
+})(#)""".}
+  ## le jbini be le gapru be le canko bei le korbi poi jarco lo du'u pa dacti cu se jundi
+  ##   .i pa namcu poi mleca li 0 cu sinxa lo nu le canko cu katna le korbi
+  ##   .i no korbi cu sinxa lo nu le namcu na zasti
+  ##   .i lo korbi be `JS`
 proc roomsLeft(): seq[float] {.importjs: """(function() {
   var found = [], edge = document.querySelector('.bar .chips').getBoundingClientRect().right;
   document.querySelectorAll('.line').forEach(function(line) {
@@ -2022,16 +2032,27 @@ proc runSuite() {.async.} =
       $DOCUMENT.title.to(cstring) & "`"
   expectThat path.getBoundingClientRect().bottom.to(float) <=
       stedu.getBoundingClientRect().top.to(float), "le judri linji cu gapru le stedu"
+  let link = path.querySelector(cstring("a"))
+  expectThat ($link.href.to(cstring)).startsWith("https://claude.ai/artifact/"),
+      "le judri linji cu judri le papri poi jarco ro selgu'a"
+  link.focus()
+  expectThat link.roomRing >= 0, "le korbi be le se jundi cu zvati le canko .i ku'i le jbini cu du `" &
+      $link.roomRing & "`"
+  link.blur()
   ended "Page gives its place among all pages, above its heading and as its title"
 
   # lo valsi poi se jarco
   await given(TEXT_REFUSED)
-  let count_faults = queryAll(".fault").len
+  let
+    count_faults = queryAll(".fault").len
+    title = DOCUMENT.title.to(cstring)
   for language in LANGUAGES_OTHER:
     DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
     await settled()
     expectThat $DOCUMENT.querySelector(cstring(".page")).lang.to(cstring) == $language,
         "le papri cu cusku le cmene be le bangu pe vo'a"
+    expectThat DOCUMENT.title.to(cstring) == title,
+        "le cmene be le papri cu stali ca lo nu le bangu cu cenba"
     var known = @WORDS_SHOWN
     for message in Message: known.add MESSAGES[message][language]
     for names in NAMES_CATEGORY: known.add names[language]
