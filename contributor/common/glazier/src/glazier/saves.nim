@@ -292,13 +292,30 @@ when not defined(js):
     ##   Person can be let write file that they may not read, so nothing asks to read it.
     ##   Link is refused, since path was followed at start; one that stands there now is of other
     ##       person, and can name any file of this one.
+    ##   Device and pipe are refused too, as name that is taken, and pipe holds program nowhere.
     ##   File takes no buffer, since bytes that wait in one would be written after file is cut.
-    when defined(windows): result = file.open(path, fmReadWriteExisting)
+    when defined(windows):
+      if path.isDevice:  # Link to device can take path there; Wine makes none, so no test does.
+        setLastError(NAME_TAKEN)
+        return false
+      result = file.open(path, fmReadWriteExisting)
     else:
-      let handle = posix.open(cstring(path), O_CLOEXEC or NO_LINK or O_WRONLY)
-      if handle < 0: return false
-      result = file.open(handle, fmWrite)
-      if not result: discard handle.closeOfSystem
+      # Ask with no wait, which pipe that nobody reads would hold; then wait for file alone.
+      #   File that other program has on lease, as server of files does, asks for that wait.
+      let flags = O_CLOEXEC or NO_LINK or O_WRONLY
+      var handle = posix.open(cstring(path), flags or O_NONBLOCK)
+      if handle < 0 and errno == EWOULDBLOCK: handle = posix.open(cstring(path), flags)
+      if handle < 0:
+        if errno == ENXIO: errno = NAME_TAKEN
+        return false
+      var old: Stat
+      if fstat(handle, old) != 0: discard
+      elif not S_ISREG(old.st_mode): errno = NAME_TAKEN
+      else: result = file.open(handle, fmWrite)
+      if not result:
+        let error = errno
+        discard handle.closeOfSystem
+        errno = error
     if result: setvbuf(file, nil, UNBUFFERED, 0)
 
 
@@ -543,11 +560,7 @@ when not defined(js):
 
   proc ask(failure: var Option[OSErrorCode], path: string) =
     ## Ask system whether what stands at path can still be written, which rename would pass over.
-    ##   Pipe that took path meanwhile would hold program until somebody reads it.
     if failure.isSome: return
-    if path.isDevice:
-      failure = some(OSErrorCode(NAME_TAKEN))
-      return
     var old: File
     failure.heed(old.isOpenedOver(path), FILES_MOST)
     if not old.isNil: discard fclose(old)
