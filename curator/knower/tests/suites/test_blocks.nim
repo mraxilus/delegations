@@ -57,9 +57,8 @@ const  #  Hold reflection, refusals, rows and headers that suite writes blocks w
     "each other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
     "Prediction, critic and reflection); got `"
     ## Open finding of block with second estimate of tokens or of cost (`D4 a` of #1413).
-  HINT_STARTED = ", and block in turn that started subagent, which is no evidence: block " &
-    "stands in later turn that starts none"
-    ## Quote hint of refusal where block of kind of call stands in turn that started subagent.
+  HINT_INSIDE = ", and block in turn of call, which is no evidence: block stands in earlier turn"
+    ## Quote hint of refusal where block stands in turn of call, before it.
   ROWS_NUMBERS = ["| The builder uses 1M to 4M tokens. | 1M | 2M | 4M | The line. |",
     "| The builder costs $1.00 to $4.00. | $1.00 | $2.00 | $4.00 | The line. |",
     "| The builder takes 10 to 40 min. | 10 min | 20 min | 40 min | The line. |"]
@@ -127,6 +126,12 @@ func hintNamed(named: string): string =
   ##   Named is kind in backticks, or `no kind`.
   ", and block of such turn names " & named & ": block serves only call of kind that first " &
     "word of its `**Subagent:**` line names"
+
+
+func hintCut(kind: string): string =
+  ## Write hint that subagent started between latest block of kind and call (#2002).
+  ", and subagent started in turn of latest `" & kind & "` block or after it, so that block is " &
+    "no evidence: block takes turn of its own, after last start"
 
 
 proc heldReflection(prediction, reflection: string): seq[string] =
@@ -380,7 +385,7 @@ suite "Blocks":
       for between in [linesAgent(kind), linesForeground(kind, "false", "completed")]:
         let found = blocksHeld(asked & lineSaid(predicted & "\n" & predicted) & wake & between &
           started & called)
-        check found.len == 1 and found[0].endsWith(refused)
+        check found.len == 1 and found[0].endsWith(refused & hintCut("reviewer"))
 
     # Block in turn that starts subagent, before or after its call, is no evidence, and refusal
     #     says so (#2002).
@@ -388,25 +393,53 @@ suite "Blocks":
     #   Hint of turn of call follows it.
     for kind in ["builder", "web-fetch"]:
       for earlier in [lineSaid(predicted, "tool_use") & linesAgent(kind) & started,
+          linesAgent(kind) & lineSaid(predicted, "tool_use") & started,
           linesAgent(kind) & lineSaid(predicted)]:
         for count in 0 .. 2:
           let before = asked & earlier & waited.repeat(count)
           check blocksHeld(before & called) ==
-            @[refusalCall("reviewer", "Do the work", HINT_STARTED)]
+            @[refusalCall("reviewer", "Do the work", hintCut("reviewer"))]
           check blocksHeld(before & wake & lineSaid(predicted, "tool_use") &
             linesAgent("reviewer") & started) == @[refusalCall("reviewer", "Do the work",
-              HINT_STARTED & ", and block in turn of call, which is no evidence: block stands " &
-              "in earlier turn")]
+              hintCut("reviewer") & HINT_INSIDE)]
           check blocksHeld(before & wake & lineSaid(predicted) & called).len == 0  # given again
 
-        # Hint stands only for block that names kind of call, and only for latest of those turns.
+        # Hint stands only for block that names kind of call, and across later start.
         check blocksHeld(asked & earlier & wake & linesAgent("builder", "Second") & started) ==
           @[refusalCall("builder", "Second")]
         check blocksHeld(asked & earlier & wake & linesAgent("web-fetch") & started & called) ==
-          @[refusalCall("reviewer", "Do the work")]
+          @[refusalCall("reviewer", "Do the work", hintCut("reviewer"))]
     let inside = blocksHeld(asked & lineSaid(predicted) & wake & linesAgent("web-fetch") &
       started & waited & wake & lineSaid(predicted, "tool_use") & linesAgent("reviewer") & started)
     check inside.len == 1 and inside[0].endsWith("block stands in earlier turn")
+
+    # Hint reads latest block of kind of each call, wherever it stands in its turn.
+    #   It follows hint of other kind.
+    #   Block in turn of call adds none, and nor does block that names no kind.
+    let begun = asked & linesAgent("web-fetch")
+    check blocksHeld(begun & lineSaid(predicted) & wake & lineSaid(PREDICTION) & called) ==
+      @[refusalCall("reviewer", "Do the work", hintNamed("`builder`") & hintCut("reviewer"))]
+    check blocksHeld(begun & lineSaid(PREDICTION & "\n" & predicted) & wake &
+      linesAgent("builder") & linesAgent("reviewer") & started) ==
+      @["builder", "reviewer"].mapIt(refusalCall(it, "Do the work", hintCut(it)))
+    check blocksHeld(begun & lineSaid(PREDICTION) & wake & lineSaid(predicted) & wake &
+      linesAgent("reviewer") & linesAgent("builder") & started) ==
+      @[refusalCall("builder", "Do the work", hintCut("builder"))]
+    check blocksHeld(begun & started & wake & lineSaid(predicted, "tool_use") &
+      linesAgent("reviewer") & started) == @[refusalCall("reviewer", "Do the work", HINT_INSIDE)]
+    check blocksHeld(begun & lineSaid(predicting("nobody")) & called) ==
+      @[refusalCall("reviewer", "Do the work")]
+
+    # Once call took latest block of kind, older one adds no hint, in one turn of calls or two.
+    #   Block that came again is such latest one.
+    #   Second of two blocks of one turn is latest, so start of first call cuts it off.
+    for first in [lineSaid(predicted), started]:
+      let again = begun & first & wake & lineSaid(predicted) & wake & linesAgent("reviewer")
+      check blocksHeld(again & linesAgent("reviewer", "Second") & started) ==
+        @[refusalCall("reviewer", "Second")]
+      check blocksHeld(again & started & called) == @[refusalCall("reviewer", "Do the work")]
+    check blocksHeld(asked & lineSaid(predicted & "\n" & predicted) & called & called) ==
+      @[refusalCall("reviewer", "Do the work", hintCut("reviewer"))]
 
     # Each call takes block of nearest of turns hook looks back over (7017187857).
     #   Of n blocks, one in each turn, and m calls, blocks before last m are taken by no call.
@@ -543,7 +576,8 @@ suite "Blocks":
       lineSaid(predictedProbe("reviewer", "the reviewer finds no race")) & wake &
       linesAgent("web-fetch", "Read the page") & lineSaid("Fetched.") &
       lineUser("Go on.", "human") & linesAgent("reviewer", "Review the fix") & ran
-    check blocksHeld(grouped) == @[refusalCall("reviewer", "Review the fix")]
+    check blocksHeld(grouped) ==
+      @[refusalCall("reviewer", "Review the fix", hintCut("reviewer"))]
 
     # Ruling 7022770415 of #969: hook skips `Agent` call whose result has `is_error` and no
     #     `agentId`.
@@ -602,12 +636,13 @@ suite "Blocks":
     # Call that launched names its agent, so it keeps its effect with `is_error` too.
     #   It takes block of its kind and ends turns, so retry is refused.
     #   So does result with no `is_error`, or with one that is false or no boolean.
-    for kind in ["builder", "web-fetch"]:
+    #   Block that `web-fetch` leaves over adds hint of its start.
+    for (kind, hint) in [("builder", ""), ("web-fetch", hintCut("builder"))]:
       check retried(answered(kind, error, %*{"agentId": "a1", "status": "completed"})) ==
-        @[refusalCall("builder", "Build the fix")]
+        @[refusalCall("builder", "Build the fix", hint)]
       for flag in [nil, %false, %"true", %1]:
         check retried(answered(kind, flag, %"Error: The tool use was rejected.")) ==
-          @[refusalCall("builder", "Build the fix")]
+          @[refusalCall("builder", "Build the fix", hint)]
 
     # Skipped call of current turn asks for no block.
     #   Skipped call of critic in foreground gives no report.
