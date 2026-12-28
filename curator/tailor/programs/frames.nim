@@ -1,0 +1,339 @@
+## Hold what both pages do alike: language, answers, voice, grid of media, file, and rest of eyes.
+##   Page gives what differs, as routine: how it draws, and what it does with line that it heard.
+##   State of voice, eyes and language stands here, since browser gives each page one of them.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[jsffi, options, sequtils, strutils]
+
+import ../src/tailor
+
+import ./[browser, frames_shown]
+
+
+type  #  Define grid, and what page does with voice.
+  Mark* {.pure.} = enum  ## Define how medium did act in this visit.
+    NotYet, Together, Alone
+
+  Grid*[A] = array[A, array[Medium, Mark]]  ## Define grid of acts and media.
+
+  Moment* = tuple[x, y, time: float]  ## Define place of pointer in window, and when.
+
+  Sweep* = object  ## Define swipe that goes on.
+    first*, last: Moment
+    is_stepped*: bool  ## Tell whether swipe went step already.
+    is_done*: bool  ## Tell whether swipe ended its act, so rest of it counts for nothing.
+
+  Voiced* = object  ## Define what page does as voice goes on.
+    tell*: proc (words: Words)  ## Show answer.
+    note*: proc (text: string)  ## Take words that are not whole yet.
+    say*: proc (line: string)  ## Run line.
+    invite*: Words  ## Say what person can say, as page starts to listen.
+
+
+const  #  Fix kept names and pauses.
+  KEY_LANGUAGE = cstring("tailor-language")
+  PAUSE_REST* = 1000  ## Bound time that eyes rest on choice before it acts, in milliseconds.
+  PAUSE_SCAN* = 1100  ## Bound time that one button waits on each choice, in milliseconds.
+  PAUSE_LONG* = 650  ## Bound time that finger stays down to leave act, in milliseconds.
+  PAUSE_JOIN* = 900.0  ## Bound time in which typing in file counts as one act, in milliseconds.
+  PIXELS_TAP = 12.0  ## Bound travel within which swipe is tap.
+  PIXELS_SHORT = 16.0  ## Bound travel that makes one step of short swipe.
+  PIXELS_STEP = 44.0  ## Bound travel of each step of long swipe.
+
+
+var  #  Hold state that browser gives page once.
+  LANGUAGE_PAGE* = Language.English
+  IS_HEARING* = false
+  REST*: JsObject  ## Hold choice that eyes rest on.
+  REST_TIMER*: int
+  VOICE_PAGE: Voiced
+  DOWNLOADS: JsObject
+
+
+
+#[ Language ]#
+
+proc shown*(words: Words): cstring =
+  ## Read words in language of page.
+  let text = words[LANGUAGE_PAGE]
+  cstring(when IS_FALSE_LANGUAGE: text.dressed else: text)
+
+
+proc drawWords*(own: proc (name: string): Option[Words]) =
+  ## Write each word of shell in language of page, and name language on root.
+  ##   Page reads name of its own message; each other name is one that both pages show.
+  DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
+  byId("page").lang = cstring($LANGUAGE_PAGE)
+  for node in all("[data-shown]"):
+    let
+      name = $node.data("shown")
+      words = own(name)
+    node.textContent = shown(if words.isSome: words.get else: parseEnum[Framed](name).words)
+  for (id, message) in [("undo", Message.Undo), ("redo", Message.Redo)]:
+    byId(cstring(id)).querySelector("span").textContent = shown(message.words)
+  for button in all("[data-language]"):
+    let is_on = $button.data("language") == $LANGUAGE_PAGE
+    button.attribute("aria-pressed", cstring($is_on))
+  byId("languages").attribute("aria-label", shown(Framed.LanguagesLabel.words))
+  byId("voice").attribute("aria-label",
+    shown((if IS_HEARING: Message.StopSpeaking else: Message.Speak).words))
+
+
+proc buildLanguages*() =
+  ## Build one button for each language, named in itself, with no flag (XIII.7).
+  for language in Language:
+    let button = makeButton("", LUT_NAME_BY_LANGUAGE[language])
+    button.attribute("data-language", cstring($language))
+    button.attribute("lang", cstring($language))
+    byId("languages").add button
+
+
+proc keepLanguage*(language: Language) =
+  ## Take language that person chose, and keep it.
+  LANGUAGE_PAGE = language
+  store(KEY_LANGUAGE, cstring($language))
+
+
+proc findLanguage*() =
+  ## Take language that person chose before, else first one that browser asks for.
+  let kept = $stored(KEY_LANGUAGE)
+  if kept == $Language.Lojban or (kept.len == 0 and isAsking(cstring($Language.Lojban))):
+    LANGUAGE_PAGE = Language.Lojban
+
+
+func toLanguage*(line: string): Option[Language] =
+  ## Read line that names language alone.
+  let bare = line.toLowerAscii.strip(chars = Whitespace + {'.'})
+  for (names, language) in [(["lojban", "in lojban"], Language.Lojban),
+      (["english", "in english"], Language.English)]:
+    if bare in names or bare == toLowerAscii(LUT_NAME_BY_LANGUAGE[language]):
+      return some(language)
+
+
+
+#[ Answers ]#
+
+proc tellRan*[A](ran: Ran[A], text: string) =
+  ## Say what last act was, as line takes it back, and which medium gave each part.
+  let told = byId("told")
+  told.replaceChildren(make("code", "", text))
+  proc addBy(words: Words, by: Medium) =
+    ## Name medium that gave part.
+    told.add make("span", "", $shown(words) & ": " & $shown(LUT_NAME_BY_MEDIUM[by]))
+  if ran.given.allIt(it.by == ran.by_act) and ran.by_go == ran.by_act:
+    told.add make("span", "", $shown(LUT_NAME_BY_MEDIUM[ran.by_act]))
+    return
+  addBy(Framed.GaveAct.words, ran.by_act)
+  for given in ran.given: addBy(LUT_NAME_BY_KIND[given.part.kind], given.by)
+  addBy(Framed.GaveGo.words, ran.by_go)
+
+
+proc tell*(words: Words) =
+  ## Show answer in place of last act.
+  byId("told").textContent = shown(words)
+
+
+
+#[ Grid ]#
+
+proc count*[A](marks: var Grid[A], ran: Ran[A]) =
+  ## Note which media did act, alone or together.
+  let
+    media = (ran.given.mapIt(it.by) & @[ran.by_act, ran.by_go]).deduplicate
+    mark = if media.len == 1: Mark.Alone else: Mark.Together
+  for medium in media: marks[ran.act][medium] = max(marks[ran.act][medium], mark)
+
+
+proc buildMarks*[A]() =
+  ## Build grid of acts and media.
+  let head = make("tr")
+  head.add make("th")
+  for medium in Medium:
+    let
+      cell = make("th")
+      name = make("span")
+    name.id = cstring("column-" & $medium)
+    cell.add name
+    head.add cell
+  byId("marks").add head
+  for act in A:
+    let
+      row = make("tr")
+      name = make("th")
+    row.id = cstring("marks-" & $act)
+    name.id = cstring("act-" & $act)
+    row.add name
+    for medium in Medium:
+      let
+        cell = make("td")
+        dot = make("i")
+      dot.id = cstring("mark-" & $act & "-" & $medium)
+      dot.attribute("role", "img")
+      cell.add dot
+      row.add cell
+    byId("marks").add row
+
+
+proc drawMarks*[A](marks: Grid[A], listed: seq[A], name: proc (act: A): Words) =
+  ## Show which media did which act of list, alone or together.
+  const words: array[Mark, Framed] = [Framed.NotYet, Framed.Together, Framed.Alone]
+  var count = 0
+  for act in A:
+    byId(cstring("marks-" & $act)).hidden = act notin listed
+    byId(cstring("act-" & $act)).textContent = shown(act.name)
+    for medium in Medium:
+      let
+        mark = marks[act][medium]
+        dot = byId(cstring("mark-" & $act & "-" & $medium))
+      dot.className = cstring(if mark == Mark.NotYet: "" else: toLowerAscii($mark))
+      dot.attribute("aria-label", shown(words[mark].words))
+      count += ord(mark == Mark.Alone and act in listed)
+  for medium in Medium:
+    byId(cstring("column-" & $medium)).textContent = shown(LUT_NAME_BY_MEDIUM[medium])
+  byId("marks-count").textContent = shown(marksCounted(count, listed.len * (ord(Medium.high) + 1)))
+
+
+
+#[ Voice ]#
+
+proc drawVoice(words: Words) =
+  ## Show whether page listens, and why it cannot.
+  byId("voice").attribute("aria-pressed", cstring($IS_HEARING))
+  byId("voice").attribute("aria-label",
+    shown((if IS_HEARING: Message.StopSpeaking else: Message.Speak).words))
+  VOICE_PAGE.tell(words)
+
+
+proc voiceEnded(reason: cstring) =
+  ## Say why listening ended.
+  IS_HEARING = false
+  let framed =
+    case $reason
+    of "", "stopped", "viewer_stopped", "aborted": Framed.NotListening
+    of "not_granted", "not-allowed", "service-not-allowed": Framed.MicrophoneRefused
+    of "no-speech": Framed.HeardNothing
+    of "hidden": Framed.StoppedHidden
+    else: Framed.HearsNothing
+  drawVoice(framed.words)
+
+
+proc turnVoice*(is_on: bool) =
+  ## Start or stop to listen.
+  if is_on == IS_HEARING: return
+  if is_on:
+    IS_HEARING = isListening()
+    drawVoice(if IS_HEARING: VOICE_PAGE.invite else: Framed.HearsNothing.words)
+  else:
+    stopListening()
+    IS_HEARING = false
+    drawVoice(Framed.NotListening.words)
+
+
+proc wireVoice*(voiced: Voiced) =
+  ## Lead what person says to page.
+  VOICE_PAGE = voiced
+  byId("voice").listen("click", proc (event: JsObject) = turnVoice(not IS_HEARING))
+  wireSpeech(Hearing(
+    ended: voiceEnded,
+    partial: proc (text: cstring) =
+      VOICE_PAGE.note($text)
+      VOICE_PAGE.tell([Language.English: "… " & $text, Language.Lojban: "… " & $text]),
+    final: proc (text: cstring) =
+      if ($text).strip.len > 0: VOICE_PAGE.say(($text).strip)
+  ))
+
+
+
+#[ Swipes ]#
+
+proc at*(event: JsObject): Moment = (event.clientX.to(float), event.clientY.to(float), now())
+  ## Read where pointer is, and when.
+
+
+func travel*(a, b: Moment): float = abs(a.x - b.x) + abs(a.y - b.y)
+  ## Measure travel of pointer between two moments.
+
+
+func toDirection*(dx, dy: float): Direction =
+  ## Read which way pointer went most.
+  if abs(dx) >= abs(dy): (if dx < 0: Direction.Left else: Direction.Right)
+  else: (if dy < 0: Direction.Up else: Direction.Down)
+
+
+func initSweep*(moment: Moment): Sweep = Sweep(first: moment, last: moment)
+  ## Begin swipe where finger comes down.
+
+
+func isTap*(sweep: Sweep, moment: Moment): bool =
+  ## Tell whether finger went nowhere before it left.
+  not sweep.is_done and not sweep.is_stepped and travel(moment, sweep.first) < PIXELS_TAP
+
+
+func nextStep*(sweep: var Sweep, moment: Moment, is_end: bool): Option[Direction] =
+  ## Turn travel of swipe into its next step, so that person sees each one; none where it ends.
+  let
+    (dx, dy) = (moment.x - sweep.last.x, moment.y - sweep.last.y)
+    bound = if is_end and not sweep.is_stepped: PIXELS_SHORT else: PIXELS_STEP
+  if sweep.is_done or max(abs(dx), abs(dy)) < bound: return
+  let direction = toDirection(dx, dy)
+  sweep.is_stepped = true
+  sweep.is_done = is_end
+  sweep.last =
+    case direction
+    of Direction.Left: (sweep.last.x - PIXELS_STEP, moment.y, moment.time)
+    of Direction.Right: (sweep.last.x + PIXELS_STEP, moment.y, moment.time)
+    of Direction.Up: (moment.x, sweep.last.y - PIXELS_STEP, moment.time)
+    of Direction.Down: (moment.x, sweep.last.y + PIXELS_STEP, moment.time)
+  some(direction)
+
+
+
+#[ Rest of eyes ]#
+
+proc rested*() =
+  ## Forget what eyes rest on.
+  if not REST.isNil: REST.marked("resting", false)
+  REST = nil
+  unlater(REST_TIMER)
+
+
+proc restsOn*(node: JsObject, dwelt: proc ()) =
+  ## Wait on node that eyes came to; eyes that stay on it start no second wait.
+  if not REST.isNil and REST.isSame(node): return
+  rested()
+  REST = node
+  node.marked("resting", true)
+  REST_TIMER = later(dwelt, PAUSE_REST)
+
+
+
+#[ File ]#
+
+proc wireFile*(
+  name: cstring, text: proc (): string, opened: proc (text, name: string)
+) =
+  ## Lead buttons under text of page to file: save, copy and open.
+  byId("save").listen("click", proc (event: JsObject) =
+    DOWNLOADS.save(name, cstring(text()), proc (state: cstring) =
+      let framed =
+        case $state
+        of "saved": Framed.Saved
+        of "declined": Framed.NotSaved
+        else: Framed.CannotSave
+      tell(framed.words)))
+  byId("copy").listen("click", proc (event: JsObject) =
+    copy(cstring(text()), proc (is_done: bool) =
+      tell((if is_done: Framed.Copied else: Framed.CannotCopy).words)))
+  byId("open").listen("click", proc (event: JsObject) = discard byId("pick").click())
+  byId("pick").listen("change", proc (event: JsObject) =
+    let file = byId("pick").files[0]
+    if not file.isNil: file.readText(proc (text, name: cstring) =
+      byId("pick").value = cstring("")
+      opened($text, $name)))
+  usable("downloads", proc (found: JsObject) =
+    DOWNLOADS = found
+    if found.isNil and isFramed(): byId("save").hidden = true)

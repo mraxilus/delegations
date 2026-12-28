@@ -62,6 +62,19 @@ proc attribute*(node: JsObject, name, value: cstring) {.importjs: "#.setAttribut
   ## Write attribute.
 proc marked*(node: JsObject, name: cstring, is_on: bool) {.importjs: "#.classList.toggle(#, #)".}
   ## Give class to node, or take it back.
+proc brought*(node: JsObject) {.importjs: "#.scrollIntoView({block: 'nearest'})".}
+  ## Scroll node into view, as little as that takes.
+proc centred*(node: JsObject) {.importjs: "#.scrollIntoView({block: 'center'})".}
+  ## Scroll node into middle of view.
+proc laid*(parent: JsObject, nodes: seq[JsObject]) {.importjs: """((parent, nodes) => {
+  if (parent.children.length === nodes.length &&
+      nodes.every((node, i) => parent.children[i] === node)) return;
+  const held = document.activeElement;
+  parent.replaceChildren(...nodes);
+  if (held !== document.activeElement && held.offsetParent && parent.contains(held))
+    held.focus({preventScroll: true});
+})(#, #)""".}
+  ## Put nodes in that order, and keep focus of keyboard, which browser drops from moved node.
 proc rect*(node: JsObject): JsObject {.importjs: "#.getBoundingClientRect()".}
   ## Read place of node in window.
 proc captured*(node, event: JsObject) {.importjs:

@@ -164,8 +164,8 @@ export class Seat {
 export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<string[]> {
   return page.evaluate((is_checked) => {
     const loose: string[] = [];
-    const data = '.name, .part, code, kbd, #cells, #file, .note p, #letters, #languages, ' +
-      '#abc, .choice';
+    const data = '.name, .part, code, kbd, #cells, .note p, #letters, #languages, #abc, ' +
+      '.choice, .topic, .value, .next, #tags, .control, [data-is=data]';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
       const parent = node.parentElement;
@@ -173,7 +173,10 @@ export async function findWordsLoose(page: Page, is_dressed: boolean): Promise<s
       if (parent === null || text === '' || parent.closest('script, style, svg') !== null) continue;
       if (is_checked && parent.closest(data) === null && !text.startsWith('['))
         loose.push(`no table gave “${text.slice(0, 40)}”`);
-      if (parent.offsetParent === null || parent.closest('.thing, #cells') !== null) continue;
+
+      // Words of person can end in ellipsis, on card and in row.
+      if (parent.offsetParent === null || parent.closest('.thing, #cells, #value-heading') !== null)
+        continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const [words, box] = [range.getBoundingClientRect(), parent.getBoundingClientRect()];

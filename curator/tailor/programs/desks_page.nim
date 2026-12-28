@@ -18,13 +18,10 @@ import std/[jsffi, options, sequtils, strutils]
 
 import ../src/tailor
 
-import ./[browser, desks, desks_shown]
+import ./[browser, desks, desks_shown, frames, frames_shown]
 
 
 type  #  Define views of page, and motions of pointer.
-  Mark {.pure.} = enum  ## Define how medium did act in this visit.
-    NotYet, Together, Alone
-
   View {.pure.} = enum  ## Define what page shows, each under its tab.
     Desk = "desk"
     Text = "text"
@@ -33,24 +30,14 @@ type  #  Define views of page, and motions of pointer.
   Motion {.pure.} = enum  ## Define what pointer that is down does.
     None, Tap, Move, Size, Draw, Swipe
 
-  Moment = tuple[x, y, time: float]  ## Define place of pointer in window, and when.
-
 
 const  #  Fix keys, pauses and drawings.
   KEY_FILE = cstring("tailor-desk-file")
-  KEY_LANGUAGE = cstring("tailor-language")
   FILE_SAVED = cstring("desk.nif.txt")
     ## Name file that page saves; host refuses `.nif`.
   KEYS_ACT: array[Act, char] = ['m', 'p', 's', 'j', 'd', 'w', 'r']  ## Hold key of each act.
-  PAUSE_REST = 1000  ## Bound time that eyes rest on choice before it acts, in milliseconds.
-  PAUSE_SCAN = 1100  ## Bound time that one button waits on each choice, in milliseconds.
-  PAUSE_LONG = 650  ## Bound time that finger stays down to leave act, in milliseconds.
-  PAUSE_JOIN = 900.0  ## Bound time in which typing in file counts as one act, in milliseconds.
   PAUSE_CLOCK = 30_000  ## Bound time between two looks at clock, in milliseconds.
   PIXELS_DRAG = 6.0  ## Bound travel past which press is no tap.
-  PIXELS_TAP = 12.0  ## Bound travel within which swipe is tap.
-  PIXELS_SHORT = 16.0  ## Bound travel that makes one step of short swipe.
-  PIXELS_STEP = 44.0  ## Bound travel of each step of long swipe.
   PIXELS_REST = 26.0  ## Bound travel within which eyes still rest.
   PIXELS_DOUBLE = 30.0  ## Bound travel between two taps of one double tap.
   TIME_FLICK = 220.0  ## Bound time under which drag is flick, in milliseconds.
@@ -77,21 +64,18 @@ const  #  Fix keys, pauses and drawings.
 
 var  #  Hold state of page; it has one person and one desk, so state is global.
   TALK: Dialogue[Desk, Act]
-  LANGUAGE_PAGE = Language.English
   VIEW_SHOWN = View.Desk
-  MARKS: array[Act, array[Medium, Mark]]
+  MARKS: Grid[Act]
   RAN_LAST = none(Ran[Act])  ## Hold act that marks counted last.
   BY_LAST = Medium.Touch  ## Hold medium that gave last signal.
   MOTION_NOW = Motion.None
   MOTION_THING = none(string)
-  MOTION_FROM, MOTION_LAST, TAP_LAST: Moment
+  MOTION_FROM, TAP_LAST: Moment
+  SWEEP: Sweep
   MOTION_GRAB: Point  ## Hold units from pointer to middle of thing that it holds.
   MOTION_STROKE: seq[Point]
-  IS_MOTION_DONE: bool  ## Tell whether swipe ended its act, so rest of it counts for nothing.
-  IS_MOTION_STEPPED: bool  ## Tell whether swipe went step already.
-  MOTION_TIMER, REST_TIMER, SCAN_TIMER: int
-  IS_EYES, IS_SWIPES, IS_SINGLE, IS_HEARING, IS_LETTERS: bool
-  REST: JsObject  ## Hold choice that eyes rest on.
+  MOTION_TIMER, SCAN_TIMER: int
+  IS_EYES, IS_SWIPES, IS_SINGLE, IS_LETTERS: bool
   REST_FROM, GAZE: tuple[x, y: float]
   IS_SETTLING = false  ## Tell whether eyes rest on bare place now.
   MARK_EYES = none(Point)  ## Hold place that eyes rested at, which waits for its button.
@@ -99,17 +83,10 @@ var  #  Hold state of page; it has one person and one desk, so state is global.
   SCAN_AT, SCAN_IDLE: int
   FILE_TIME = -1e9
   IS_FILE_EDITED = false  ## Tell whether person writes in file, so page leaves its text alone.
-  DOWNLOADS: JsObject
 
 
 
 #[ Drawing ]#
-
-proc shown(words: Words): cstring =
-  ## Read words in language of page.
-  let text = words[LANGUAGE_PAGE]
-  cstring(when IS_FALSE_LANGUAGE: text.dressed else: text)
-
 
 proc percent(share: float): cstring = cstring(formatFloat(share * 100, ffDecimal, 3) & "%")
   ## Write share of desk.
@@ -349,7 +326,7 @@ proc drawStrip() =
         strip.addChoice(i, "choice", choice.part.shownPart)
     of Choosing.Letter:
       if not is_open: continue
-      if choice.letter == ' ': letters.addChoice(i, "wide", $shown(Shown.Space.words))
+      if choice.letter == ' ': letters.addChoice(i, "wide", $shown(Framed.Space.words))
       else: letters.addChoice(i, "", $choice.letter)
     of Choosing.Back:
       if not is_open: continue
@@ -361,7 +338,7 @@ proc drawStrip() =
       if is_text and not is_open:
         let more = makeButton("", "abc")
         more.id = cstring("abc")
-        more.attribute("aria-label", shown(Shown.LettersLabel.words))
+        more.attribute("aria-label", shown(Framed.LettersLabel.words))
         strip.add more
       strip.addChoice(i, "leave", $shown(Message.Leave.words))
     of Choosing.Act, Choosing.Undo: discard
@@ -372,27 +349,12 @@ proc drawStrip() =
 
 proc drawTold(answer = none(Words)) =
   ## Say what page answers, else what last act was and who gave each part.
-  let told = byId("told")
-  told.replaceChildren()
-  if answer.isSome or TALK.told.isSome:
-    told.textContent = shown(if answer.isSome: answer.get else: TALK.told.get)
-    return
-  if TALK.last.isNone or TALK.act.isSome: return
-
-  # Write act as line takes it back, then each medium beside what it gave.
-  let ran = TALK.last.get
-  var text = toText($ran.act, ran.given.mapIt(it.part))
-  if text.len > LETTERS_ANSWER: text = text[0 ..< LETTERS_ANSWER - 4] & " …)"
-  told.add make("code", "", text)
-  proc addBy(words: Words, by: Medium) =
-    ## Name medium that gave part.
-    told.add make("span", "", $shown(words) & ": " & $shown(LUT_NAME_BY_MEDIUM[by]))
-  if ran.given.allIt(it.by == ran.by_act) and ran.by_go == ran.by_act:
-    told.add make("span", "", $shown(LUT_NAME_BY_MEDIUM[ran.by_act]))
-    return
-  addBy(Shown.GaveAct.words, ran.by_act)
-  for given in ran.given: addBy(LUT_NAME_BY_KIND[given.part.kind], given.by)
-  addBy(Shown.GaveGo.words, ran.by_go)
+  if answer.isSome or TALK.told.isSome: tell(if answer.isSome: answer.get else: TALK.told.get)
+  elif TALK.last.isNone or TALK.act.isSome: byId("told").replaceChildren()
+  else:
+    let text = toText($TALK.last.get.act, TALK.last.get.given.mapIt(it.part))
+    tellRan(TALK.last.get,
+      if text.len > LETTERS_ANSWER: text[0 ..< LETTERS_ANSWER - 4] & " …)" else: text)
 
 
 proc drawFile() =
@@ -404,35 +366,17 @@ proc drawFile() =
   byId("file-problems").replaceChildren()
 
 
-proc drawMarks() =
-  ## Show which media did which act, alone or together.
-  const words: array[Mark, Shown] = [Shown.NotYet, Shown.Together, Shown.Alone]
-  var count = 0
-  for act in Act:
-    byId(cstring("row-" & $act)).textContent = shown(LUT_NAME_BY_ACT[act])
-    for medium in Medium:
-      let
-        mark = MARKS[act][medium]
-        dot = byId(cstring("mark-" & $act & "-" & $medium))
-      dot.className = cstring(if mark == Mark.NotYet: "" else: toLowerAscii($mark))
-      dot.attribute("aria-label", shown(words[mark].words))
-      count += ord(mark == Mark.Alone)
-  for medium in Medium:
-    byId(cstring("column-" & $medium)).textContent = shown(LUT_NAME_BY_MEDIUM[medium])
-  let total = (ord(Act.high) + 1) * (ord(Medium.high) + 1)
-  byId("marks-count").textContent = shown(marksCounted(count, total))
+proc drawGrid() =
+  ## Show which media did which act.
+  MARKS.drawMarks(Act.toSeq, proc (act: Act): Words = LUT_NAME_BY_ACT[act])
 
 
 proc countMarks() =
   ## Note which media did last act, alone or together.
   if TALK.last.isNone or TALK.last == RAN_LAST: return
   RAN_LAST = TALK.last
-  let
-    ran = TALK.last.get
-    media = (ran.given.mapIt(it.by) & @[ran.by_act, ran.by_go]).deduplicate
-    mark = if media.len == 1: Mark.Alone else: Mark.Together
-  for medium in media: MARKS[ran.act][medium] = max(MARKS[ran.act][medium], mark)
-  drawMarks()
+  MARKS.count(TALK.last.get)
+  drawGrid()
 
 
 proc drawScan()
@@ -454,20 +398,12 @@ proc draw(answer = none(Words)) =
 
 
 proc drawLanguage() =
-  ## Write each word of page in its language, and name language on root.
-  DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
-  byId("page").lang = cstring($LANGUAGE_PAGE)
-  for node in all("[data-shown]"):
-    node.textContent = shown(parseEnum[Shown]($node.data("shown")).words)
-  for (id, message) in [("undo", Message.Undo), ("redo", Message.Redo)]:
-    byId(cstring(id)).querySelector("span").textContent = shown(message.words)
-  for button in all("[data-language]"):
-    let is_on = $button.data("language") == $LANGUAGE_PAGE
-    button.attribute("aria-pressed", cstring($is_on))
+  ## Write each word of page in its language.
+  drawWords(proc (name: string): Option[Words] =
+    for each in Shown:
+      if $each == name: return some(each.words))
   byId("line").attribute("placeholder", shown(Shown.Example.words))
-  byId("voice").attribute("aria-label",
-    shown((if IS_HEARING: Message.StopSpeaking else: Message.Speak).words))
-  drawMarks()
+  drawGrid()
 
 
 
@@ -480,20 +416,6 @@ proc toPlace(x, y: float): Point =
     share_x = (x - frame.left.to(float)) / frame.width.to(float)
     share_y = (y - frame.top.to(float)) / frame.height.to(float)
   initPoint(int(share_x * float(UNITS)), int(share_y * float(UNITS)))
-
-
-proc at(event: JsObject): Moment = (event.clientX.to(float), event.clientY.to(float), now())
-  ## Read where pointer is, and when.
-
-
-func travel(a, b: Moment): float = abs(a.x - b.x) + abs(a.y - b.y)
-  ## Measure travel of pointer between two moments.
-
-
-func toDirection(dx, dy: float): Direction =
-  ## Read which way pointer went most.
-  if abs(dx) >= abs(dy): (if dx < 0: Direction.Left else: Direction.Right)
-  else: (if dy < 0: Direction.Up else: Direction.Down)
 
 
 proc looksAgain()
@@ -554,10 +476,8 @@ proc pressed(event: JsObject) =
   event.prevented  # Line that person writes in keeps its keys.
   byId("desk").captured(event)
   MOTION_FROM = moment
-  MOTION_LAST = moment
   MOTION_STROKE = @[point]
-  IS_MOTION_DONE = false
-  IS_MOTION_STEPPED = false
+  SWEEP = initSweep(moment)
   if not IS_SWIPES:
     MOTION_NOW = if corner.isNil: Motion.Tap else: Motion.Size
     MOTION_THING = if corner.isNil: TALK.state.find(point) else: TALK.held
@@ -569,8 +489,8 @@ proc pressed(event: JsObject) =
   # Long press leaves act, where finger stays.
   proc holds() =
     ## Leave act.
-    if MOTION_NOW != Motion.Swipe or IS_MOTION_STEPPED: return
-    IS_MOTION_DONE = true
+    if MOTION_NOW != Motion.Swipe or SWEEP.is_stepped: return
+    SWEEP.is_done = true
     noted(Medium.Swipes)
     TALK.leave
     draw()
@@ -587,24 +507,14 @@ func sizeAt(thing: Thing, point: Point): int =
 proc swept(moment: Moment, is_end: bool) =
   ## Turn travel of swipe into steps, so that person sees each one.
   while true:
-    let
-      (dx, dy) = (moment.x - MOTION_LAST.x, moment.y - MOTION_LAST.y)
-      bound = if is_end and not IS_MOTION_STEPPED: PIXELS_SHORT else: PIXELS_STEP
-    if IS_MOTION_DONE or max(abs(dx), abs(dy)) < bound: return
+    let direction = SWEEP.nextStep(moment, is_end)
+    if direction.isNone: return
 
     # Direction that act wants ends swipe, since rest of travel means nothing more.
-    let direction = toDirection(dx, dy)
-    IS_MOTION_DONE = TALK.isWanting({Kind.Direction})
-    IS_MOTION_STEPPED = true
+    if TALK.isWanting({Kind.Direction}): SWEEP.is_done = true
     noted(Medium.Swipes)
-    TALK.step(direction, Medium.Swipes)
-    case direction
-    of Direction.Left: MOTION_LAST = (MOTION_LAST.x - PIXELS_STEP, moment.y, moment.time)
-    of Direction.Right: MOTION_LAST = (MOTION_LAST.x + PIXELS_STEP, moment.y, moment.time)
-    of Direction.Up: MOTION_LAST = (moment.x, MOTION_LAST.y - PIXELS_STEP, moment.time)
-    of Direction.Down: MOTION_LAST = (moment.x, MOTION_LAST.y + PIXELS_STEP, moment.time)
+    TALK.step(direction.get, Medium.Swipes)
     draw()
-    if is_end: return
 
 
 proc startDrag() =
@@ -681,9 +591,7 @@ proc released(event: JsObject) =
     tapped(point, moment)
     return
   of Motion.Swipe:
-    let is_tap = not IS_MOTION_DONE and not IS_MOTION_STEPPED and
-        travel(moment, MOTION_FROM) < PIXELS_TAP
-    if not is_tap:
+    if not SWEEP.isTap(moment):
       swept(moment, is_end = true)
       return
     noted(Medium.Swipes)
@@ -718,21 +626,18 @@ proc notePointing(text: string) =
 
 
 proc turnLanguage(language: Language) =
-  ## Take language that person chose, and keep it.
-  LANGUAGE_PAGE = language
-  store(KEY_LANGUAGE, cstring($language))
+  ## Take language that person chose, and write page in it.
+  keepLanguage(language)
   drawLanguage()
   draw()
 
 
 proc said(text: string, medium: Medium) =
   ## Run line that person typed or spoke; name of language turns page.
-  let bare = text.toLowerAscii.strip(chars = Whitespace + {'.'})
-  for (names, language) in [(["lojban", "in lojban"], Language.Lojban),
-      (["english", "in english"], Language.English)]:
-    if bare in names or bare == toLowerAscii(LUT_NAME_BY_LANGUAGE[language]):
-      turnLanguage(language)
-      return
+  let language = text.toLanguage
+  if language.isSome:
+    turnLanguage(language.get)
+    return
   notePointing(text)
   BY_LAST = medium
   TALK.say(text, medium)
@@ -740,57 +645,21 @@ proc said(text: string, medium: Medium) =
   draw()
 
 
-proc heard(text: cstring) =
+proc heard(line: string) =
   ## Run phrase that person spoke, and repeat it where nothing came of it.
-  let line = ($text).strip
-  if line.len == 0: return
   said(line, Medium.Voice)
   if TALK.told.isSome and not TALK.isReady:
     byId("told").replaceChildren(
       make("span", "", $shown(line.heardWords)), make("span", "", $shown(TALK.told.get)))
 
 
-proc drawVoice(shown_now: Shown) =
-  ## Show whether page listens, and why it cannot.
-  byId("voice").attribute("aria-pressed", cstring($IS_HEARING))
-  byId("voice").attribute("aria-label",
-    shown((if IS_HEARING: Message.StopSpeaking else: Message.Speak).words))
-  drawTold(some(shown_now.words))
-
-
-proc voiceEnded(reason: cstring) =
-  ## Say why listening ended.
-  IS_HEARING = false
-  drawVoice(
-    case $reason
-    of "", "stopped", "viewer_stopped", "aborted": Shown.NotListening
-    of "not_granted", "not-allowed", "service-not-allowed": Shown.MicrophoneRefused
-    of "no-speech": Shown.HeardNothing
-    of "hidden": Shown.StoppedHidden
-    else: Shown.HearsNothing
-  )
-
-
-proc turnVoice() =
-  ## Start or stop to listen.
-  if IS_HEARING:
-    stopListening()
-    IS_HEARING = false
-    drawVoice(Shown.NotListening)
-  else:
-    IS_HEARING = isListening()
-    drawVoice(if IS_HEARING: Shown.Listening else: Shown.HearsNothing)
-
-
 
 #[ Eyes ]#
 
-proc rested() =
-  ## Forget what eyes rest on.
-  if not REST.isNil: REST.marked("resting", false)
-  REST = nil
+proc unsettled() =
+  ## Forget what eyes rest on, bare place too.
   IS_SETTLING = false
-  unlater(REST_TIMER)
+  rested()
 
 
 proc looksAgain() =
@@ -846,21 +715,18 @@ proc looked(x, y: float) =
   looksAgain()
   if TALK.near != before and not TALK.isPlacing: drawThings()
 
-  # Wait on choice; eyes that stay on it start no second wait.
+  # Wait on choice under eyes.
   if not choice.isNil:
-    if not REST.isNil and REST.isSame(choice): return
-    rested()
-    REST = choice
-    choice.marked("resting", true)
-    REST_TIMER = later(dwelt, PAUSE_REST)
+    IS_SETTLING = false
+    choice.restsOn(dwelt)
     return
 
   # Wait on bare place, while eyes stay near where they came to rest.
   if not TALK.isPlacing or node.closest("#desk").isNil:
-    rested()
+    unsettled()
     return
   if IS_SETTLING and abs(x - REST_FROM.x) + abs(y - REST_FROM.y) < PIXELS_REST: return
-  rested()
+  unsettled()
   REST_FROM = (x, y)
   IS_SETTLING = true
   REST_TIMER = later(settled, PAUSE_REST)
@@ -873,7 +739,7 @@ proc turnEyes(is_on: bool) =
   DOCUMENT.body.marked("eyed", is_on)
   byId("eyes-help").hidden = not is_on
   if not is_on:
-    rested()
+    unsettled()
     MARK_EYES = none(Point)
     byId("gaze").hidden = true
   draw()
@@ -1095,27 +961,15 @@ proc fileEdited(text: string) =
   draw(some(Shown.FollowsFile.words))
 
 
-proc fileOpened(text, name: cstring) =
+proc fileOpened(text, name: string) =
   ## Take whole file, and say what of it page could not read.
-  let read = ($text).toDesk
+  let read = text.toDesk
   IS_FILE_EDITED = false
   if read.desk.things.len > 0: TALK.replace(read.desk)
-  byId("pick").value = cstring("")
-  draw(some(($name).openedFile))
+  draw(some(name.openedFile))
   if read.problems.len == 0: return
   let problem = read.problems[0]
   byId("told").add make("span", "", $shown(problemShown(problem.line, problem.words)))
-
-
-proc saveFile() =
-  ## Offer desk as file.
-  DOWNLOADS.save(FILE_SAVED, cstring(TALK.state.toFile), proc (state: cstring) =
-    drawTold(some(
-      case $state
-      of "saved": Shown.Saved.words
-      of "declined": Shown.NotSaved.words
-      else: Shown.CannotSave.words
-    )))
 
 
 
@@ -1128,38 +982,8 @@ proc buildPage() =
       let cell = make("span", "", $row & $column)
       cell.id = cstring("cell-" & $row & $column)
       byId("cells").add cell
-  let head = make("tr")
-  head.add make("th")
-  for medium in Medium:
-    let
-      cell = make("th")
-      name = make("span")
-    name.id = cstring("column-" & $medium)
-    cell.add name
-    head.add cell
-  byId("marks").add head
-  for act in Act:
-    let
-      row = make("tr")
-      name = make("th")
-    name.id = cstring("row-" & $act)
-    row.add name
-    for medium in Medium:
-      let
-        cell = make("td")
-        dot = make("i")
-      dot.id = cstring("mark-" & $act & "-" & $medium)
-      dot.attribute("role", "img")
-      cell.add dot
-      row.add cell
-    byId("marks").add row
-
-  # Name each language in itself, with no flag (XIII.7).
-  for language in Language:
-    let button = makeButton("", LUT_NAME_BY_LANGUAGE[language])
-    button.attribute("data-language", cstring($language))
-    button.attribute("lang", cstring($language))
-    byId("languages").add button
+  buildMarks[Act]()
+  buildLanguages()
 
 
 proc clicked(event: JsObject) =
@@ -1215,22 +1039,14 @@ proc wireFields() =
   byId("file").listen("blur", proc (event: JsObject) =
     IS_FILE_EDITED = false
     if ($byId("file").value.to(cstring)).toDesk.problems.len == 0: drawFile())
-  byId("save").listen("click", proc (event: JsObject) = saveFile())
-  byId("copy").listen("click", proc (event: JsObject) =
-    copy(cstring(TALK.state.toFile), proc (is_done: bool) =
-      drawTold(some((if is_done: Shown.Copied else: Shown.CannotCopy).words))))
+  wireFile(FILE_SAVED, proc (): string = TALK.state.toFile, fileOpened)
   byId("reset").listen("click", proc (event: JsObject) =
     TALK.replace(TEXT_FIRST.toDesk.desk)
     draw(some(Shown.FirstAgain.words)))
-  byId("open").listen("click", proc (event: JsObject) = discard byId("pick").click())
-  byId("pick").listen("change", proc (event: JsObject) =
-    let file = byId("pick").files[0]
-    if not file.isNil: file.readText(fileOpened))
 
 
 proc wireWays() =
   ## Lead each way that needs turning on to its button.
-  byId("voice").listen("click", proc (event: JsObject) = turnVoice())
   byId("eyes").listen("click", proc (event: JsObject) = turnEyes(not IS_EYES))
   byId("swipes").listen("click", proc (event: JsObject) =
     IS_SWIPES = not IS_SWIPES
@@ -1240,16 +1056,12 @@ proc wireWays() =
     draw())
   byId("single").listen("click", proc (event: JsObject) =
     if not IS_SINGLE or event.detail.to(int) > 0: turnSingle(not IS_SINGLE))
-  wireSpeech(Hearing(
-    ended: voiceEnded,
-    partial: proc (text: cstring) =
-      notePointing($text)
-      drawTold(some([Language.English: "… " & $text, Language.Lojban: "… " & $text])),
-    final: heard,
+  wireVoice(Voiced(
+    tell: proc (words: Words) = drawTold(some(words)),
+    note: notePointing,
+    say: heard,
+    invite: Shown.Listening.words
   ))
-  usable("downloads", proc (found: JsObject) =
-    DOWNLOADS = found
-    if found.isNil and isFramed(): byId("save").hidden = true)
 
 
 proc tick() =
@@ -1262,11 +1074,9 @@ proc main() =
   ## Read kept desk and language, build page, and wire every medium.
   let
     kept = ($stored(KEY_FILE)).toDesk
-    language = $stored(KEY_LANGUAGE)
     is_kept = kept.problems.len == 0 and kept.desk.things.len > 0
   TALK = initDialogue[Desk, Act](if is_kept: kept.desk else: TEXT_FIRST.toDesk.desk)
-  if language == $Language.Lojban or (language.len == 0 and isAsking(cstring($Language.Lojban))):
-    LANGUAGE_PAGE = Language.Lojban
+  findLanguage()
   buildPage()
   wirePointer()
   wireFields()
