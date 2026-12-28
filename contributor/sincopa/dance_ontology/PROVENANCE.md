@@ -4861,12 +4861,16 @@ against the live form:
   squares find one drift for the stretch, and hold it near nought by what the maker of the chip
   states.
 - **A limb that rests for three seconds tells its drift whole,** about the upright too, which weight
-  never tells. So a recording starts with a moment of rest.
+  never tells. So a recording starts with a moment of rest. The best rest of a recording serves each
+  stretch of it, since the chip stays the same through a break.
 
-Two laws verify this:
+These laws verify it:
 
 - "dance that is over tells drift of chip, and how sensor stood far better than live";
-- "break starts stretch anew, and reading that chip had no number for breaks nothing".
+- "break starts stretch anew, and reading that chip had no number for breaks nothing";
+- "turn that chip had no number for breaks stretch, once that lasts longer than stream spans";
+- "limb that rested once tells drift of each stretch, before break and after it";
+- "limb that turns evenly is no limb at rest, and weight tells so where chip cannot".
 
 In the first law, a sensor that rested first leans 0.6 degrees off on average. The live form leans
 4.5 there.
@@ -4884,7 +4888,7 @@ other one gave these figures. Each says how many degrees the limb points off. Me
 | `stretches` | 3 | 3.41 | 9.15 | 29.1 |
 | live form, after a rest | 3 | 5.81 | 16.08 | 49.4 |
 | VQF, both ways, after a rest | 3 | 3.45 | 12.63 | 36.6 |
-| `stretches`, after a rest | 3 | 3.52 | 12.29 | 35.9 |
+| `stretches`, after a rest | 3 | 3.54 | 12.39 | 36.3 |
 
 The last three rows put five seconds of rest before the same dances. They also judge the moments of
 that rest, so they compare with each other alone.
@@ -4895,6 +4899,10 @@ that rest, so they compare with each other alone.
 - Cost: one drift serves the whole stretch, though a chip that warms drifts on. A drift that changed
   by some 2 degrees a second over two minutes cost 0.1 degree at the median.
 - Cost: 1.3 µs for each reading, on the processor of a delegate, measured 2026-12-28.
+- Cost: an even turn about the upright reads as rest, where it lasts three seconds at under 9
+  degrees a second. Nothing in the sensor tells one from the other. A limb that truly rests varies
+  less, so it wins where a recording holds both. Half that bound would refuse the rest of every
+  second chip that drifts as its maker says.
 - Unresolved: without a rest, the drift about the upright stays open, so the heading drifts on.
 
 A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
