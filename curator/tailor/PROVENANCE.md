@@ -89,12 +89,12 @@ swipe, a tap, or a wait of the one button. Taken on 2026-12-28, and the suite ho
 | size | 7 | 7 | 12 |
 | join | 10 | 7 | 11 |
 | draw, three places | 13 | 14 | 45 |
-| write, nine letters | 14 | 34 | 87 |
+| write, nine letters | 14 | 34 | 88 |
 | remove | 6 | 5 | 11 |
 
 - A swipe counts as one signal, however many steps it goes. Nobody measured whether a person can
   swipe exactly four steps.
-- One wait of the button is 1.1 seconds on the test page. So a note of nine letters takes about 95
+- One wait of the button is 1.1 seconds on the test page. So a note of nine letters takes about 97
   seconds at most, and that is derived, and not timed.
 
 ## Text and files
@@ -106,8 +106,11 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
   byte, comments among them. `ricysoho` reads the same grammar. It refuses a comment and a sign
   before a number, as probed at its commit `288213eca`. It also stops at the first fault. So two
   readers of NIF stand in this repository.
-- **A broken node loses itself alone**, and its problem names the line. Verified by `test_texts.nim`
-  and `test_desks.nim`.
+- **A broken node loses itself alone**, and its problem names the line. A list that nobody closed
+  gives back the nodes that it swallowed. A text without its closing mark gives back the brackets
+  at the end of its line. Verified by `test_texts.nim`, `test_desks.nim` and `test_settings.nim`.
+- **A key stands in the file as a node that holds an act**, as `(key "Alt+T" (theme flip))`. So a
+  person binds any act of a program there, and no program lists its keys in code.
 - **An act that makes a thing can name it**, as `(draw line2 22 88)`. Otherwise a name such as
   `line2` would change when somebody removes `line` and loads the file again.
 - **The order of acts can count.** The edge of the desk moves a large thing and not a small one, so
@@ -138,6 +141,71 @@ for its acts, its things and its values. Verified by `test_lines.nim`, with the 
 - **Expected, and not tested: a microphone hears "to 45" as `245`.** The answer then says that a
   place takes digits from 1 to 9.
 
+## Settings
+
+**A project gives one table, and the module derives the rest** (`settings.nim`). A row holds the
+name of a setting in both languages, what it takes, its bounds and its first value. From it come the
+act, the choices, the words of the reader, and the file. `tests/suites/lamps.nim` is such a table,
+with one setting of each kind. `faults` checks a table as the program compiles.
+
+- **A change rewrites one value where it stands, and each other byte stays**, comments of the person
+  among them. Verified by `test_settings.nim`, over 1,500 files with random broken bytes. In each,
+  the change reads back, and a write of the same values changes nothing.
+- **The page holds the text, and the state holds the values.** So an undo gives back values alone,
+  and leaves a comment that the person wrote since then.
+- **`flip` gives the next value of a list**, so that one key turns a setting on and off.
+- **A step stops at the last amount.** One that goes nowhere says between which amounts it goes.
+- **A word that several settings take waits**, as `off`. The page asks which one, and the name of
+  one setting then runs it.
+- Rejected: a file that the program writes whole, as the desk does. The table below says why.
+
+**What other editors do with that file.** I read extracts of a search on 2026-12-28, and opened no
+page in full. So each fault is a real report, and how often it comes is not known.
+
+| Editor | File of the person | Fault that people report |
+| --- | --- | --- |
+| VS Code | JSON with comments, and a page | the page removes comments ([a][code-a], [b][code-b]) |
+| Sublime Text | JSON with comments | it removes them as it writes ([a][sub-a], [b][sub-b]) |
+| Emacs | Lisp, one form by Customize | edits by hand in that form go ([a][emacs-a], [b][emacs-b]) |
+| JetBrains | XML, and a sync | all settings go, or others take their place ([a][brains]) |
+| Helix | TOML, and no page | one broken line loses the whole file ([its code][helix]) |
+| Zed | JSON with comments, and a page | none found in the search |
+
+[code-a]: https://github.com/microsoft/vscode/issues/37138
+[code-b]: https://github.com/microsoft/vscode/issues/211151
+[sub-a]: https://forum.sublimetext.com/t/49642
+[sub-b]: https://forum.sublimetext.com/t/14070
+[emacs-a]: https://debbugs.gnu.org/db/22/22791.html
+[emacs-b]: https://debbugs.gnu.org/db/78/78822.html
+[brains]: https://intellij-support.jetbrains.com/hc/en-us/community/posts/8972210069522
+[helix]: https://git.bendn.org/helix/tree/helix-term/src/main.rs?h=23.10
+
+- **Two faults follow from the table.** A write by the program loses the work of the person, or one
+  broken line loses the whole file. Here a change rewrites one value, and a broken node loses
+  itself alone.
+- **What would show this wrong:** an editor that keeps comments, and still gets the same reports.
+  Zed is the candidate, and nobody here has tried it.
+
+## Topics and the outline
+
+**A topic is a path of tags, and the project keeps few of them** (`topics.nim`). Each setting
+carries tags, and its places follow from the tags and the tree. So a setting stands under text and
+under style, and nobody writes its paths.
+
+- **Worth lies in what the tree leaves out.** Nine settings of an editor allow 16,576 paths, and
+  seven topics sort them. The rules in the header of `topics.nim` say why a topic goes.
+- **The module proposes a tree, and the project decides.** Its proposal for those nine settings is
+  the tree that the page keeps. Verified by `test_topics.nim`, and over 300 random programs.
+- **A new setting moves no old one**, since a place depends on the tags of its own setting alone.
+- **A topic whose settings all stand elsewhere is left out** (#1935D12).
+- **A tag is a word of the program**, and the module knows no gismu. So it takes the standard
+  library alone, and a program that reads its tags out of Lojban brings `rictadni` itself.
+- Topics are two tags deep at most. That suits tens of settings, and nobody tried hundreds.
+
+**The menu is one outline with one branch open** (#1935D15, `outlines.nim`). So no setting shows
+twice, and the closed menu is as long as its widest topics. The search narrows the same outline.
+Cost: the rows below an opened branch move, which is hard on eyes that rest on a target.
+
 ## Shown words
 
 **One table holds each word of the module in English and in Lojban** (`words.nim`), and each program
@@ -158,8 +226,8 @@ holds its own beside its acts. A refusal comes in both languages at once, so the
 `programs/desks.nim` is a desk with a clock, a picture, a cup, notes and lines. It exists because
 settings use three of the six kinds alone, as the Architect ruled that places come first (#1935D5).
 
-`tests/suites/lamps.nim` is a lamp with three settings and no places. It holds that a program
-without places needs no more than two routines that give nothing.
+`tests/suites/lamps.nim` is a lamp with five settings and no places. It holds that a program of
+settings needs a table, and no routine of its own.
 
 ## Page of the desk
 
@@ -206,7 +274,6 @@ reading in `curator/teacher/tools/drive/collector.nim`, and names it.
 
 - **Which words does the glossary take?** Act, part, medium, hand and go carry the module, and only
   topic is ruled. They wait as proposals until both pages run on the module.
-- **How do five other editors keep their settings, and which faults do people report?** The
-  brief asks for it before the file form is final. It belongs to the pull request of the settings.
-- **Where does this folder belong?** The Architect asked whether a project that others import stands
-  outside `curator/`. The coordinator brings that decision.
+- **Does the module take tags out of descriptions itself?** The page of settings reads the plain
+  description of each setting by `rictadni`. That stays in a program here, until a second project
+  wants it.

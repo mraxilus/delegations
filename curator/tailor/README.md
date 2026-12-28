@@ -14,10 +14,16 @@ what two test pages showed.
 
 ## How to use it
 
-Write an enum of acts, a type for the state, and the routines that `src/tailor/dialogues.nim` and
-`src/tailor/lines.nim` list. `tests/suites/lamps.nim` is the smallest program, and
-`programs/desks.nim` is one that uses every kind of part. Then hold one dialogue, and turn each
-event into a signal:
+**For settings, write one table.** Each row names a setting in both languages, and says what it
+takes. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its acts,
+its words and its file. `src/tailor/topics.nim` then sorts them, and `src/tailor/outlines.nim` gives
+the rows of a menu.
+
+**For any other program, write an enum of acts, a type for the state, and a few routines.** The
+headers of `src/tailor/dialogues.nim` and `src/tailor/lines.nim` list them. `programs/desks.nim` is
+one that uses every kind of part.
+
+Then hold one dialogue, and turn each event into a signal:
 
 ```nim
 import tailor
@@ -52,8 +58,8 @@ From this folder, `nim r tools/build.nim page` builds the pages into `build/page
 
 ## Status
 
-The core, the reader of typed and spoken lines, and the page of the desk are here. The settings with
-their topics, and their page, follow in the next pull requests. Two pages are up:
+The core, the reader of typed and spoken lines, the settings with their topics, and the page of the
+desk are here. The page of the settings follows in the next pull request. Two pages are up:
 
 - [Desk proof](https://claude.ai/artifact/6x61du2uCCkL1b1YjRLJn1)
 - [Editor settings proof](https://claude.ai/artifact/W2VM4t4N7YN9ArBuApKhP9), still from its first
