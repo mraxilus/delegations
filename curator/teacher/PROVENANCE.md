@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | df2d8926b3952c6e |
+| Rules   | 656b240b303d893c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It is domain-neutral, so that
@@ -51,38 +51,57 @@ the pragma, and `nim c` and `nim js` reject the same line. `compiles` rejects
 The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects. Verified by hand with Nim
 2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form and each command that stands here.
 
-The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails
-once the compiler agrees with its own build. Verified by `test_modulus_4.nim` and
-`test_modulus_5.nim` on Nim 2.4.4, the pin.
+The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails once
+the compiler agrees with its own build. Verified by the stub of each ring size on Nim 2.4.4, the
+pin.
 
 ## Operations
 
-**Advance is `⊕` with the alias `advance`, and inversion and identity are named.** `𝟎` is a
-Unicode identifier on purpose. It exercises rune-counted line width and the prose scanner,
-rather than notation from an authority. Article III.1 asks for canonical notation where a
-domain has one, and this ring has none. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`,
-exhaustively over every pair and triple in each ring size: commutativity, associativity,
-identity, inverse, involution, and positions inside the ring.
+**Advance is `⊕` with the alias `advance`, and inversion and identity are named.** `𝟎` is a Unicode
+identifier on purpose. It exercises rune-counted line width and the prose scanner, rather than
+notation from an authority. Article III.1 asks for canonical notation where a domain has one, and
+this ring has none. Each law is verified by the stub of each ring size, over every pair and triple.
+The laws are commutativity, associativity, identity, inverse, involution, and positions inside the
+ring.
 
 ## Tests
 
-**One stub for each ring size, and each includes one shared suite** (Article IX.7). The suite
-is `suites.nim`, and its suites are named after the subject of the header table, because no
-external authority exists. Each stub is its own compile, so a ring size fails by name and runs
-alone. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, and
-`nim r koch test curator/teacher` lists each stub.
+**One stub for each ring size, and each includes one shared suite** (Article IX.7). The suite is
+`suites.nim`, and its suites are named after the subject of the header table, because no external
+authority exists. Each stub is its own compile, so a ring size fails by name and runs alone. The
+sizes are both ends of the range, 2 and 16, and an even and an odd one between them. `nim r koch
+test curator/teacher` lists each stub.
 
 The works have one shared suite too, `suites_works.nim`. Two stubs run it as a compiled program, one
 for each source of memory (Tallier), and one runs it as JavaScript. Each takes a sheet of 128 cells
-to the side, so that each form of a frame runs through every round of the lace. The laws also held
-at 512, the size of the page. Verified by hand with the C stub on Nim 2.4.4, 2026-12-24, for each
-suite.
+to the side, so that each form of a frame runs through every round of the lace. A fourth stub,
+`test_works_page.nim`, takes the sheet and the points of the page.
+
+**The range of each size is what this project runs**, 64 to 512 cells and 500 to 20,000 points. The
+probes take the lower end, and the page the upper one.
+
+- Rejected: 32 to 2,048 cells and 1 to 200,000 points, which no test reached. On a sheet of 1,024
+  cells, a routine that holds a `Studio` ends the program, since the stack of 8 MiB is too small.
+  With no bound on the stack, the suite passed at 2,048 cells and 200,000 points. Verified by hand
+  on Nim 2.4.4, 2026-12-27.
+- Cost: on a sheet of 64 cells or fewer, the planted copy of the lace shows no sign. So no stub runs
+  the suite there, and the probes alone draw at that size.
 
 The suite of the page is `browser/suite_page.nim`, which `tools/build.nim drive` runs. It holds
 that the canvas shows what the library draws, for each picture and each fault. It also holds the
 panel (Panel). It moves the clock of the page by hand, so no verdict depends on the speed of a
 machine. Its reference is the library itself, so a law of a picture stands in `suites_works.nim`
 alone.
+
+**`tests/probes.nim` does once what a person waits on the teacher for, so `koch check-costs` holds
+its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
+
+- It draws one frame of each work that draws, with the census open, and searches the texts for one
+  query of three letters. The run fails where a frame changes no picture, or where no text is found.
+- `tests/probes.nim.cfg` gives a sheet of 64 cells to a side and 500 points. Guard reads about one
+  million instructions in a second, and a frame of the page takes far more.
+- Cost: a cost that only the sheet of the page shows stays unseen, since that sheet is 512 to a
+  side. The page itself waits for a guard of pages (#1951).
 
 ## Works
 
@@ -234,8 +253,8 @@ Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHE
 
 `tools/page.nim`, `tools/drive.nim`, `tools/drive/collector.nim` and `tests/browser/report.nim`
 are copies of files of `contributor/bangu/rictadni`, and each header names its original. A curator
-project imports no contributor project, and each project drives its own pages. The originals do not
-name these copies.
+project imports no contributor project outside the domain `common` (`GUIDE.md`, How to add a
+dependency), and each project drives its own pages. The originals do not name these copies.
 
 **The page shows its picture by this command:** `nim r tools/build.nim page` in this folder, and
 then a browser that opens `build/page/works.html`.
@@ -294,7 +313,8 @@ words out after it.
 
 **The share of the browser comes from one frame in seven.** It stands in a whole reading, and one
 reading takes 0.3 ms. So its row gives a mean, and no longest time. The time of the readings stands
-in the wait, as 0.04 ms for each frame on average.
+in the wait, as 0.04 ms for each frame on average. That mean comes from some frames alone, so the
+parts can pass their frame. The row of the wait then holds no figure, and never a 0.
 
 The panel draws each 30 or 60 frames, and seven shares no factor with either. So the readings meet
 the frame of a drawing as often as it comes. Rejected: one frame in ten, which shares a factor with
@@ -307,9 +327,14 @@ of 560 pixels or less in height has no room for it, so it scrolls away there, at
 
 **A person who hears the page, or who uses the keyboard, gets the same figures.** Each bar has a
 name that lists its stages, the browser and the wait, with their times. Each count names its stage
-as its head. The curve takes the words under it as its name. One sentence gives both figures after
-each pick, and no more, since a new one twice in a second would never end. The control that has the
-focus never stands under the curve.
+as its head. The curve takes the words under it as its name. Two short sentences give the slowest
+frame, then both figures, after each pick. They come once, since new ones twice in a second would
+never end.
+
+- Cost: the slowest frame that a person hears is that of the first figures, which can hold five
+  frames alone.
+
+The control that has the focus never stands under the curve.
 
 Verified by the suite of the page, at 360, 1180 and 1280 pixels of width. It also takes two low
 windows, of 780 by 360 and 1280 by 480. Nobody tried a real screen reader yet.
