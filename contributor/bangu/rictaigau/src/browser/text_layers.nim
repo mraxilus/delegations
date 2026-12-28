@@ -9420,12 +9420,11 @@ proc copied(copy: Copy) =
   ##   .i pa samtci cu ka'e to'e curmi le nu fukpi
   ##   .i se ki'u bo le notci cu denpa le danfu be le samtci
   ##   .i le romoi nu fukpi cu basti ro nu fukpi poi denpa
-  ##   .i se ki'u bo le danfu be pa se basti cu cusku no da
+  ##   .i ki'u bo no da dunda le selci'a be pa se basti
+  ##   .i se ki'u bo le samtci cu cusku no danfu be ri
   drawnPending()
-  let promise = promised()
-  (COPY_LAST, COPY_AWAITED) = (promise, copy)
-  clipboardWritten(promise.text, proc(is_written: bool) =
-    if promise != COPY_LAST: return
+  (COPY_LAST, COPY_AWAITED) = (promised(), copy)
+  clipboardWritten(COPY_LAST.text, proc(is_written: bool) =
     noticed(said(if is_written: Caption.Copied else: Caption.Uncopied)))
   piecesAsked()
 
