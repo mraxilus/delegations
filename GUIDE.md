@@ -542,10 +542,18 @@ Use Atlas, once for each project, inside your project directory.
    in the module header that uses it (Article II.8). Record the origin, the commit and the
    licence in `PROVENANCE.md` (Article XI.3).
 
+**Import another project only where your work rests on what it does**, as the Architect ruled
+(#1058D1 a). `contributor/bangu/rictadni` imports ricysoho to parse, and holds its own code to drive
+its pages. Take such code as a copy that names its original (Article II.9).
+
+- Each project may import a project of `contributor/common/`, and a curator project may too, since
+  that domain holds what the others import (#2000D1 a). `curator/tallier` counts as one of them.
+- A curator project imports no project of another domain.
+
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
 Dependencies). A requirement reads no folder, so Atlas finds the project through
 `atlas.config`. Do these steps in place of step 2, as `curator/assayer` requires knoller and
-`contributor/bangu/rictadni` requires lojban_parser:
+`contributor/bangu/rictadni` requires ricysoho:
 
 1. In `atlas.config`, map the name of the package to its folder under `nameOverrides`, as
    `"knoller": "https://github.com/mraxilus/delegations?subdir=curator/knoller"` does.
