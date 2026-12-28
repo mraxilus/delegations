@@ -536,6 +536,10 @@ the nearest turn, and inside that turn the earliest (comments 7017187857 and 702
   names. A block before the call, in its turn, adds that a block stands in an earlier turn. Thinking
   with no text before the call adds that a block in thinking reaches neither the chat nor the hook
   (`D3 a` of comment 6982373798). A block or thinking after it adds no hint.
+- A block of its kind in the latest earlier turn that started a subagent adds a hint too. It says
+  that the block is no evidence, and that a block stands in a later turn that starts none (#2002).
+  Rejected: a hint for each earlier such turn. No call ever takes such a block, so each later
+  refusal would name it, though the delegate gave it again long before.
 - A call of an earlier turn is held only at its own stop. A change to the prompt of a running
   subagent takes no new prediction (comment 6975348319), so `stop` asks for none.
 - Verified by `suites/test_blocks.nim`: the pass, each refusal and hint, and no hint after the call.
