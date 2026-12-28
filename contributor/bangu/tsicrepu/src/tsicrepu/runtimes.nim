@@ -17,7 +17,9 @@ import std/[dynlib, sequtils]
 const  #  Fix numbers that library agrees on.
   VERSION_TABLE = 32  ## Fix version of table asked for, i.e. that of release 1.32.
   SEVERITY_ERROR = 3  ## Fix least severity that library logs, since models warn of their own form.
-  THREADS* = 2  ## Fix threads that model runs on, unless caller gives other count.
+  THREADS* = 2
+    ## Fix threads that model runs on, unless caller gives other count.
+    ##   Window of live speech takes 0.08 s of each 0.48 s with them, and rest of machine is free.
 
 type  #  Define what crosses to library, and what holds it open.
   Slot = enum  ## Define place of each function in table of library.
