@@ -50,9 +50,10 @@ echo dialogue.state.toFile                         # each act that leads to this
 
 ## Build and test
 
-From the root of the repository, `nim r koch test curator/tailor` runs each suite, once as a
-compiled program and once as JavaScript. `nim r koch drive curator/tailor` builds each page, and
-drives it in Chromium by real events. `TAILOR_CHROMIUM` can name a Chromium of your own.
+From the root of the repository, `nim r koch test contributor/common/tailor` runs each suite, once
+as a compiled program and once as JavaScript. `nim r koch drive contributor/common/tailor` builds
+each page, and drives it in Chromium by real events. `TAILOR_CHROMIUM` can name a Chromium of your
+own.
 
 From this folder, `nim r tools/build.nim page` builds the pages into `build/page/`.
 

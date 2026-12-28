@@ -6,16 +6,16 @@
 | Author  | Claude |
 | Date    | 2026-12-28 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 5cdb5d966444c9ff |
+| Rules   | df2d8926b3952c6e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
-Origin: a curator project, from the brief of the Architect on repository issue 1935. It replicates
-no authority, so its suites are named by behaviour. There is no vendored source, and the module
-takes the standard library alone. The page of settings also takes two projects of this repository
-(Tags out of plain descriptions).
+Origin: the brief of the Architect on repository issue 1935. The project stands in the domain
+`common`, since other projects import it (#2000D1). It replicates no authority, so its suites are
+named by behaviour. There is no vendored source, and the module takes the standard library alone.
+The page of settings also takes two projects of this repository (Tags out of plain descriptions).
 
-The name is that of a person who fits one coat to one person, as each project under `curator/`
-takes the name of a trade.
+The name is that of a person who fits a coat to one person. Each project of the domain takes the
+name of a trade.
 
 ## Purpose and limits
 
@@ -324,7 +324,34 @@ each character that the page draws.
 `@types/node` 22.20.2 (MIT). The page ships none of them. `tools/drive/fonts.ts` is a copy of the
 reading in `curator/teacher/tools/drive/collector.nim`, and names it.
 
+## Cost
+
+**A person waits on one key press, and each one takes less than a frame of 16 ms on both pages.**
+Taken on 2026-12-28 in Chromium 159.0.8154.112 of a cloud container, with handlers and layout
+together, by a script that sends the events:
+
+| What the person does | Runs | Slowest | Median |
+| --- | --- | --- | --- |
+| types a letter in the search of the editor | 96 | 12.6 ms | 2.7 ms |
+| steps the size of the letters | 13 | 7.6 ms | 3.2 ms |
+| opens a topic | 20 | 3.5 ms | 1.4 ms |
+| presses a key on the desk | 40 | 4.7 ms | 2.0 ms |
+| types a letter in the line of the desk | 48 | 0.9 ms | 0.1 ms |
+
+- **The first letter of a search is the slowest.** It took 15.9 to 17.2 ms in three takes, since the
+  browser compiles code at its first run. The page now searches once by itself as it opens. The
+  first letter then took 12.0 and 12.6 ms in two takes.
+- **A phone was not timed**, and there a letter can pass the frame.
+- **`tests/probes.nim` holds one probe for each kind of act**, and `koch check-costs` compares them
+  at each change. The dearest one is a word that leads by its tag alone, at 2.5 million
+  instructions. Each such line builds the index of settings anew.
+- **No count holds the drawing of a page yet.** The drive proves what a page shows, and not what it
+  costs.
+
 ## Open questions
+
+- **Which count holds the cost of a page?** `curator/tallier` counts copies and calls in a page. A
+  count of nodes made for each key press is the first candidate, since both pages build rows anew.
 
 - **Which words does the glossary take?** Act, part, medium, hand and go carry the module, and only
   topic is ruled. They wait as proposals.
