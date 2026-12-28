@@ -730,8 +730,9 @@ sounds of Figures, and the delays are of 2026-12-28:
 | `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.65 s | 1.43 s | 1.06 s |
 
 - So the slower pace costs 0.25 s of delay for the middle syllable, and no sound. The delay is in
-  the time of the audio alone, as in Live speech. The verb `drive` holds the counts and the delays
-  of both paces.
+  the time of the audio alone, as in Live speech.
+- Over the recordings, the model runs 302 times at the pace `Quick`, and 155 times at `Steady`. The
+  verb `drive` holds these two, the counts and the delays.
 - The browser also adds the time of the model. One phrase ran there at the pace `Steady`, on
   2026-12-28. Its slowest syllable came 1.8 s after its end, and half of them within 1.5 s.
 - The suite has a budget of 4 s for that slowest one. Time on a clock moves with the load of the
@@ -749,9 +750,15 @@ the microphone goes on if it was on. `Listen` and `Open a recording` drop nothin
 stands behind the text of the page, on a line of its own. The browser suite holds each of these.
 
 - The cost is that speech after a long recording waits until the page heard that recording. `Clear`
-  drops the recording, so the person need not wait.
+  drops the recording, so the person need not wait. It does so from the start, also while the
+  browser still reads the file.
 - Recordings stand in the order that the person opened them, also where the browser decodes a later
-  one sooner. The microphone waits for them too.
+  one sooner. The page asks for the microphone only after the browser read them all. So no
+  microphone is on while the button still says `Listen`.
+- **What an act could not do stands in the status until the next act.** Such an act is a file with
+  no audio, a microphone that does not come, or a copy that the browser refused. The page can still
+  hear a recording then, and its progress would replace those words within 3 s. The cost is that the
+  page does not say meanwhile how far it is.
 - One listener hears one thing at a time, so opening a recording ends live speech. The recording
   would else wait for a speech with no end.
 - The audio of each speech stays in memory until `Clear`, at 11 MB for each minute of a microphone.
@@ -765,8 +772,9 @@ stands behind the text of the page, on a line of its own. The browser suite hold
   it. The page of `rictadni` does the same.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
-model fails, and where the browser breaks the tap or ends the device. It gives no sound to the
-worker before the worker stands, so the first words wait for the model and are not lost.
+model fails, and where the browser breaks the tap or ends the device. That holds also where one of
+these comes before the first sound. The page gives no sound to the worker before the worker stands,
+so the first words wait for the model and are not lost.
 
 **A screen reader hears what the page does, and not each syllable.** The status changes only where
 its words do. The syllables are in no live region, since the voice of the reader would come back
@@ -774,8 +782,8 @@ through the microphone. The cost is that such a person reads the syllables once 
 
 **Whole numbers on the page have 32 bits, and those of a compiled program have 64.** So a product of
 milliseconds and samples a second is too large there after 45 s at 48,000, and raises an error. The
-suites of the page run in both forms. The suite of the excerpt draws syllables up to 10,000 s into
-speech.
+suites of the page run in both forms. The suite of the excerpt draws syllables up to 44,000 s into
+speech. The page counts samples in 32 bits too, so one speech at 48,000 can last 12.4 h.
 
 **The card plays a syllable with a quarter of a second of sound on each side, where the audio holds
 it.** The bare syllable sounds cut, as a person who used the page on 2026-12-25 found. The time that
@@ -824,7 +832,9 @@ to 16 of 18 came right.
 - The suite sets the clock of the worker, so the phrases run at each pace, whatever the machine is.
   At `Quick`, 77 of the 87 sounds came right, and none wrong. The microphone runs at the pace that
   the page chose itself.
-- One mode clears the page while the microphone hears, then stops and goes on.
+- One mode clears the page while the microphone hears, then stops and goes on. It also clears a
+  recording that the browser still reads. Another mode takes the model away while the browser asks
+  the person for the microphone.
 
 ## Tests
 
@@ -844,7 +854,7 @@ one is a window of live speech. A count takes about 1 min on the machine of this
 
 - **The model is in none of them**, though it takes most of the time. Its library picks its code by
   the processor, so a count of it moves with the machine. What the project itself decides is how
-  often the model runs and how late a syllable comes. The verb `drive` holds the delays exactly.
+  often the model runs and how late a syllable comes. The verb `drive` holds both exactly.
 - The page runs the same routines, compiled to JavaScript, and nothing counts those. `tallier` gets
   a guard of pages (#1698), which cannot follow live speech yet.
 
@@ -1119,7 +1129,8 @@ cut them out before anything else reads the recording.
   end anywhere went back, said nothing more, and left an empty run.
 - **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
   clearest frame, and how much each extra sound inside it weighs. Each repeat holds how much better
-  the words are that stay. So `judge` says where the words that it cut were as good.
+  the words are that stay. So `judge` says where the words that it cut were as good, or a little
+  better.
 - **A later saying wins, unless an earlier one is better by 2 for each later one.** The speaker had
   a reason to go back. The 2 is a guess. This choice weighs no stress, so a saying with the wrong
   stress can win, and the judge then names it (Slips).
