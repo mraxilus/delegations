@@ -41,6 +41,7 @@ const  #  Fix usage, options of builds, and system packages.
     ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
     ("util-linux", "`setpriv`, which stops inspected program once its reader dies"),
     ("valgrind", "`lackey`, under which inspection counts what each routine ran"),
+    ("zlib1g-dev", "packs poster of terminal, through glazier, and unpacks it in its suite"),
   ]
     ## Hold packages that verbs and suites need, each with reason (Article II.8).
     ##   Inspection reads machine code of `gcc` too, and counts calls of script in `nodejs`.
