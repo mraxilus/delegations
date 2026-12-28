@@ -1310,13 +1310,13 @@ iterator judged*(claims: openArray[Claim]): lent Claim =
 
 func toJudgementScored*(claim: Claim): JudgementScored =
   ## Read judgement of claim, as map of forms reads it.
-  ##   Form is its cell, else its words, for row written before column of form (`formWords`).
+  ##   Form is its cell, else guess from its words, for row before column of form (`guessForm`).
   JudgementScored(
     date: claim.date,
     order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
     position: claim.position,
     kind: claim.kind,
-    form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
+    form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.guessForm.form),
     confidence: claim.confidence,
     is_hit: claim.state == State.Hit,
     confidence_mapped: claim.confidence_mapped,
@@ -1343,7 +1343,7 @@ func mapClaims*(claims: var seq[Claim]; earlier: openArray[Claim]) =
   let map = earlier.judgementsScored.windowForms.fitMap
   for claim in claims.mitems:
     if not claim.isJudgement: continue
-    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords)
+    let form = (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.guessForm.form)
     claim.confidence_mapped = map.mapped(form, claim.confidence)
 
 
