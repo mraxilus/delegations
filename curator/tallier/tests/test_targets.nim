@@ -102,7 +102,8 @@ suite "Internal: Targets":
       )
       checkpoint flags & ": " & output
       check code == 0
-      check output.strip == "9000 known, 200 new, named in part: true\nerror kept: true"
+      check output.strip == "9000 known, 200 new, named in part: true\n" &
+        "bytes whole: true, error kept: true, growth whole: true"
       removeDir(folder)
 
 
