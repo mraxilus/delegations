@@ -1299,6 +1299,23 @@ proc checkSamples() =
   expectThat samplesFound().len == 0, "empty query lists no sample twice"
   byId("query").press("Escape")
 
+  # Open sample while each field is wrong: it brings name and text, and words refused stay.
+  tagTyped(WORDS_REFUSED[1])
+  typeInto("name", "")
+  byId("entry").press("Enter")
+  typeInto("text", "")
+  discard byId("form").requestSubmit()
+  let problem_entry = ("entry",
+    run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)
+  checkProblems([("name", Message.ProblemName.words(LANGUAGE_PAGE)), problem_entry,
+      ("text", Message.ProblemText.words(LANGUAGE_PAGE))])
+  look("with each field wrong")
+  byId("menu-open").clickFocused
+  discard all("#samples .chip")[0].click()
+  checkProblems([problem_entry])
+  typeInto("entry", "")
+  ended "Sample opened puts name and text right, and leaves what is wrong with words of tags"
+
   # Open each sample from its chip, over text that person typed, and with gismu suggested.
   for k, (name, text) in given:
     typeInto("text", TEXT_ASKED)
