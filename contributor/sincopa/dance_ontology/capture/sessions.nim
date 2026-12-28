@@ -385,13 +385,14 @@ func `[]`*(session: Session, source: int): Origin =
   for made in held.made_from: result.made_from.add int(made)
 
 
-func clock(session: Session, source: int): Clock =
-  ## Read clock of source off its marks; session's own where they leave it open.
+func clock*(session: Session, source: int): Option[Clock] =
+  ## Read clock of source off its marks; session's own where it has none.
+  ##   None where its marks contradict each other, so that nobody reads source at wrong moments.
   var marks: seq[Mark]
   for mark in session.whole.marks:
     if mark.source == uint32(source):
       marks.add Mark(device: Tick(mark.device), session: Instant(mark.session))
-  marks.initClock.get(Clock())
+  if marks.len == 0: some(Clock()) else: marks.initClock
 
 
 func places[E: enum](session: Session, source: int): Option[seq[E]] =
@@ -416,12 +417,12 @@ func toStream*[P: enum; W: static int](
   session: Session; source: int; room = 0; hidden: set[uint8] = {}
 ): Option[Stream[P, W]] =
   ## Get source as stream, with room for so many samples more; none where it has another form.
-  ##   None too where it is hidden, or was made from source in `hidden`.
+  ##   None too where it is hidden, or was made from source in `hidden`, or has no `clock`.
   template held: untyped = session.whole.sources[source]
     ## Alias source, since `let` of object copies it.
   if uint8(source) in session.hiddenWith(hidden): return none(Stream[P, W])
-  let places = session.places[:P](source)
-  if places.isNone or held.width != uint32(W): return none(Stream[P, W])
+  let (places, clock) = (session.places[:P](source), session.clock(source))
+  if places.isNone or clock.isNone or held.width != uint32(W): return none(Stream[P, W])
 
   # Open stream that holds all of it.
   var count = room
@@ -430,7 +431,7 @@ func toStream*[P: enum; W: static int](
   let between = case held.between
     of sessions_schema.Between.BETWEEN_CURVE: Between.Curve
     else: Between.Step
-  var stream = initStream[P, W](count, Span(held.gap), between, session.clock(source))
+  var stream = initStream[P, W](count, Span(held.gap), between, clock.get)
 
   # Lay numbers out by part again, since file holds those of seen parts alone.
   for samples in session.whole.samples:
@@ -456,15 +457,15 @@ func toSpans*[L: enum](
   session: Session; source: int; room = 0; hidden: set[uint8] = {}
 ): Option[Spans[L, string]] =
   ## Get source as spans, with room for so many more in each lane; none where it has another form.
-  ##   None too where it is hidden, or was made from source in `hidden`.
+  ##   None too where it is hidden, or was made from source in `hidden`, or has no `clock`.
   ##   What lasted stays in words of file, since only reader of them knows what they may be.
   if uint8(source) in session.hiddenWith(hidden): return none(Spans[L, string])
-  let places = session.places[:L](source)
-  if places.isNone or session.whole.sources[source].width != 0: return none(Spans[L, string])
+  let (places, clock) = (session.places[:L](source), session.clock(source))
+  if places.isNone or clock.isNone or session.whole.sources[source].width != 0: return none(Spans[L, string])
   var counts: array[L, int]
   for lasting in session.whole.lasting:
     if lasting.source == uint32(source): inc counts[places.get[lasting.lane]]
-  var spans = initSpans[L, string](counts.max + room, session.clock(source))
+  var spans = initSpans[L, string](counts.max + room, clock.get)
 
   # Put each span on end of its lane, or let last one go on where it starts at same moment.
   for lasting in session.whole.lasting:
