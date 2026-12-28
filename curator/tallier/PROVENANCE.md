@@ -741,7 +741,7 @@ routine can move the count of an old one. Each flag stops one way:
 
 | What gcc does | Flag that stops it | Alone | Beside | Program |
 | --- | --- | ---: | ---: | --- |
-| puts a routine with one caller inline | `-fkeep-inline-functions` | 2,143 | 2,171 | `guarded.nim` |
+| puts a routine of one caller inline | `-fkeep-inline-functions` | 2,143 | 2,171 | `guarded.nim` |
 | splits a routine in two | `-fno-partial-inlining` | 188 | 159 | `split.nim` |
 | puts nothing inline past 40% more code | `large-unit-insns` | 700 | 710 | `limited.nim` |
 | copies a routine for fixed operands | `-fno-ipa-cp-clone` | 320 | 303 | `limited.nim` |
@@ -754,8 +754,8 @@ the third way needs a large file. The flag against it is a `--param` of gcc.
   showed the third way. `answerMessage` read 189,953 instructions, and 211,575 on a branch that
   changed none of its code, since gcc had put `realloc` inline there. With the flags, it reads
   212,429 on both. Its three neighbours whose code is the same on both read alike too.
-- **The fourth way needs only neighbours that call the same routine**, in a file of any size, since
-  gcc weighs a copy by all callers together. In 30 generated programs, 8 probes each share plain
+- **The fourth way needs only neighbours that call the same routine**, in a file of any size. gcc
+  weighs a copy by all callers together. In 30 generated programs, 8 probes each share plain
   routines with 1 to 120 neighbours. Without the flag, 59 of the 240 probes moved.
 - Cost: 2 of those 240 probes still move, by 9% and by 39%. gcc puts small routines inline in an
   order that hangs on all callers. Only a build that puts none of them inline would stop it, and
@@ -767,8 +767,8 @@ the third way needs a large file. The flag against it is a `--param` of gcc.
   count of those programs, and none of the probes of `curator/overseer`.
 - Cost: the program that ships keeps the limit and the copies. So it can hold calls that Guard does
   not count, and copies that Guard never runs.
-- One inspection of the probes of `curator/overseer` takes as long with the last two flags as
-  without them: 17.6 and 18.3 s, for 19.6 and 18.5 s.
+- One inspection of the probes of `curator/overseer` took 17.6 and 18.3 s with the last two flags.
+  It took 19.6 and 18.5 s without them.
 - Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
   a list. One trial moved 11 of 688 instructions.
 - Cost: clang takes none of these flags, and two of six programs moved a count there.
