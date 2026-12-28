@@ -54,6 +54,7 @@
 ##       Its message echoes text of that line.
 ##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--dry-run`; 2 usage
 ##       error. Note changes no exit code, since fence is escape charter grants (Article X.1).
+##   `--help` prints usage on stdout and exits 0; usage error prints it on stderr.
 ##   No style option: rules are constants, and fence is only escape (Article X.1).
 ##   Needless parentheses go where parser of file's compiler proves it (`proofs.nim`).
 ##   Compiler of file is one `--nim` names (`groupByCompiler`).
@@ -133,8 +134,9 @@ Options:
                  experimental rule runs only where named so
   --skip:id,...  take no rule id names; id naming no rule, and rule both named and
                  skipped, are usage errors
+  --help         print this text
 """
-    ## Hold text printed on usage error.
+    ## Hold text `--help` prints, and text usage error prints after its reason.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
   MARK_BYTES = "\xEF\xBB\xBF"
@@ -154,6 +156,7 @@ type  #  Define options of command, and what one run reads, asks and writes.
     form*: Option[Form]  ## Form each finding prints in; none where terminal picks it.
     paths*: seq[string]  ## List paths named, files or directories, in order given.
     rules*: set[Rule]  ## Hold rules run takes, as `rulesTaken` reads options naming them.
+    is_help*: bool  ## Tell whether `--help` asks for usage alone.
 
   Outcome* = object  ## Define what one run writes and prints, and its exit code.
     written*: seq[(string, string)]  ## List path and new text of each file that changes.
@@ -289,7 +292,7 @@ func refusal(kind: CmdLineKind; key, value: string): string =
     name = (if kind == cmdLongOption: "--" else: "-") & key
     given = "; got `" & value & "` for `" & name & "`."
   case key
-  of "dry-run", "full": (if value.len == 0: "" else: "Option takes no value" & given)
+  of "dry-run", "full", "h", "help": (if value.len == 0: "" else: "Option takes no value" & given)
   of "check": "Run that writes nothing takes `--dry-run`; got `" & name & "`."
   of "nim": (if value.len > 0: "" else: "Option takes path of compiler after `:`" & given)
   of "form":
@@ -305,6 +308,7 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
   ## Parse command line.
   ##   `none` on unknown option, value where none belongs, `--nim` without one, or no path.
   ##   `none` too on id naming no rule, or rule both named and skipped.
+  ##   `--help` asks for usage alone, so nothing after it is read.
   ##   Rules run takes are those `rulesTaken` reads from `--rules`, `--skip` and `--full`, each
   ##       repeatable.
   var
@@ -319,6 +323,7 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
       if refusal(kind, key, value).len > 0: return none(Options)
       case key
       of "dry-run": options.is_dry_run = true
+      of "h", "help": return some(Options(is_help: true))
       of "nim": options.nim = value
       of "form":
         options.form = some(if value == FORM_LINE: Form.Line else: Form.Terminal)
@@ -1727,6 +1732,9 @@ proc main*[W](watcher: var W): int =
       stderr.write "Run both names and skips rule; got `" & id & "`.\n"
     stderr.write USAGE
     return 2
+  if options.get.is_help:
+    stdout.write USAGE
+    return 0
   let (paths, refusal) = options.get.paths.filesNamed
   if refusal.len > 0:
     stderr.write refusal & "\n"

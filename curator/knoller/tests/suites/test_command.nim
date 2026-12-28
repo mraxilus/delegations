@@ -162,6 +162,20 @@ suite "Internal: Command Line":
     check parseOptions(["--nim", "a.nim"]).isNone  # compiler option names compiler
 
 
+  test "help asks for usage alone, with or without path":
+    # Case as found (#1980): `knoller --help` printed usage as error and exited 2.
+    # Domain: each spelling, alone, beside path, before option run takes not and after one, and
+    #     with value.
+    for option in ["--help", "-h"]:
+      check parseOptions([option]).get.is_help  # no path needed
+      check parseOptions(["a.nim", option]).get.is_help
+      check parseOptions([option, "--bogus"]).get.is_help  # nothing after it is read
+      check parseOptions(["--bogus", option]).isNone  # fault before it is still told
+      check parseOptions([option & ":no"]).isNone
+    check not parseOptions(["a.nim"]).get.is_help
+    check refusals(["--help:no", "a.nim"]) == @["Option takes no value; got `no` for `--help`."]
+
+
   test "usage error says which option run takes not, and why":
     # Case as found (review of knoller on #1549, 2026-12-24): `knoller --nim a.nim`.
     #   Run printed usage alone, so no line said that option lacks its value.
@@ -975,6 +989,10 @@ suite "Internal: Command Line":
       check output.splitLines[0] == wanted
       check output.splitLines[1].startsWith("Usage: knoller")
       check code == 2
+
+    # Help is no error, so it goes to stdout alone.
+    let help = execCmdEx(binary.quoteShell & " --help", options = {})
+    check help.output.splitLines == USAGE.splitLines and help.exitCode == 0
 
     # File named in two forms takes each edit of rename once, and locked nimble file takes none.
     #   Read twice, module took each edit twice, which wrote `my_valuee`.
