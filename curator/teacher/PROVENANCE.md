@@ -404,26 +404,31 @@ it for this project alone, in its own job.
 
 The ring is unmeasured. Each of its operations is one addition and one modulo.
 
-**A frame without a fault stays under 8.3 ms**, which is a frame at 120 Hz. The figures come from
-one machine: 4 processors of a cloud container, with Node 22.23 and Nim 2.4.4, 2026-12-24. Each
-cell gives the lowest and the highest median of three runs, as the panel and the report show them.
+**The code of a frame without a fault stays under 8.3 ms**, which is a frame at 120 Hz. The figures
+come from one machine: 4 processors of a cloud container, with Node 22.23 and Nim 2.4.4, 2026-12-28.
 
-**Code of one frame in Chromium 153, in milliseconds.** `tools/build.nim measure` takes it, over
-about 30 frames of a window of 1280 by 900.
+**Frame in Chromium 153, in milliseconds.** `tools/build.nim measure` takes it, over about 30 frames
+of a window of 1280 by 900. Each cell gives the slowest frame of three runs first, from its start to
+the start of the next one. The screen there starts a frame each 16.7 ms. Then the cell gives the
+lowest and the highest middle time of the code, as the panel shows it.
 
 | Form | Attractor | Julia set | Lace |
 | --- | ---: | ---: | ---: |
-| `Lean` | 4.8 to 5.7 | 4.9 to 5.1 | 0.6 |
-| `Copied` | 20.3 to 21.2 | 91.2 to 96.9 | 0.7 |
-| `Built` | 6.2 to 6.8 | 9.6 to 10.5 | 1.5 to 1.6 |
-| `Filled` | 5.1 to 6.6 | 7.2 to 7.7 | 0.7 |
-| `Called` | 4.8 to 5.6 | 3.7 to 4.8 | 0.5 to 0.6 |
-| `Overrun` | 8.4 to 9.5 | 32.7 to 43.8 | 0.7 to 0.8 |
-| `Repeated` | 6.0 to 6.5 | 6.7 to 7.5 | 17.1 to 22.8 |
-| `Searched` | 6.7 to 8.2 | 7.0 to 7.3 | 1.4 to 1.6 |
-| `Unread` | 5.6 to 5.9 | 4.4 to 4.5 | 1.2 to 1.3 |
-| `LaidOut` | 6.9 to 7.8 | 7.2 to 7.8 | 2.9 to 3.6 |
-| `ReadBack` | 5.3 to 5.8 | 4.8 to 5.2 | 1.1 to 1.2 |
+| `Lean` | 17.1, 3.5 to 5.0 | 16.9, 3.5 to 4.5 | 17.0, 0.3 to 0.5 |
+| `Copied` | 28.6, 16.5 to 18.2 | 167.7, 73.1 to 76.5 | 17.0, 0.5 to 0.6 |
+| `Built` | 18.2, 4.1 to 5.4 | 29.9, 7.4 to 8.5 | 17.4, 1.2 to 1.3 |
+| `Filled` | 17.0, 3.7 to 5.8 | 17.0, 4.9 to 5.4 | 16.9, 0.4 to 0.5 |
+| `Called` | 17.0, 3.9 to 5.2 | 17.0, 3.2 to 4.2 | 16.9, 0.4 to 0.5 |
+| `Overrun` | 17.0, 6.6 to 7.7 | 33.2, 27.6 to 27.9 | 16.8, 0.4 to 0.5 |
+| `Repeated` | 17.1, 4.2 to 5.7 | 17.1, 5.2 to 5.9 | 59.6, 13.2 to 22.7 |
+| `Searched` | 16.9, 6.6 to 6.7 | 17.1, 4.4 to 5.1 | 16.9, 0.8 to 1.2 |
+| `Unread` | 17.0, 4.9 to 5.3 | 17.1, 3.6 to 3.8 | 16.9, 0.8 to 0.9 |
+| `Bursting` | 17.0, 3.8 to 5.3 | 17.3, 6.3 to 6.5 | 16.9, 0.5 to 0.7 |
+| `Hoarded` | 27.7, 4.4 to 4.8 | 17.4, 2.9 to 3.7 | 17.0, 0.3 to 0.5 |
+| `LaidOut` | 16.9, 5.4 to 6.1 | 19.0, 4.5 to 4.6 | 19.7, 1.8 to 2.5 |
+| `Rebuilt` | 20.0, 3.7 to 4.7 | 17.4, 3.5 to 4.2 | 16.9, 0.5 to 0.7 |
+| `Blurred` | 19.9, 4.7 to 5.6 | 16.9, 3.5 to 4.6 | 18.8, 0.4 to 0.5 |
+| `ReadBack` | 20.4, 3.9 to 5.1 | 19.5, 3.7 to 4.5 | 21.9, 0.8 to 1.1 |
 
 One run visits every form on one page, so the compiler has seen other forms before. A person who
 opens the page and picks one fault can read another cost. Verified by hand on fresh pages,
@@ -436,8 +441,8 @@ by at most 0.2 ms in the lace. The cost of three of them stands elsewhere:
   by hand with a trace of Chromium, once, 2026-12-24.
 - `Hoarded` takes the live memory of the attractor from 31.3 to 118.8 MB in 242 frames, where the
   lean page stays at 11.2 MB. Verified by hand with `performance.memory`, once, 2026-12-24.
-- `Bursting` takes its time in each event. That is 0.5 to 0.6 ms in the attractor, 3.4 to 4.0 ms in
-  the Julia set, and 0.4 ms in the lace.
+- `Bursting` takes its time in each event. The slowest event takes 13.9 ms in the attractor, 21.3 ms
+  in the Julia set and 12.8 ms in the lace. The middle one takes 0.4, 2.7 and 0.3 ms.
 
 **The panel takes 1.7 ms each time that it draws**, twice in a second. It reads its figures from
 tallier in 0.9 ms, and shows them in 0.8 ms. Each is the middle of three runs, and each run gives
