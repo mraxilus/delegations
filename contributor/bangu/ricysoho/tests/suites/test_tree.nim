@@ -5,12 +5,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, sequtils, strutils, tables, unittest]
+import std/[algorithm, options, random, sequtils, strutils, tables, unittest]
 
 import crier
 
 import ../../src/browser/[markup, tree]
-import ../../src/ricysoho/[dictionary, faults, keys, layers, live, nif, prose, selmaho, terms]
+import ../../src/ricysoho/[
+  dictionary, faults, keys, layers, live, nif, prose, selmaho, style, terms,
+]
 from ../../src/browser/tree {.all.} import readAgain
 import ./[corpora, texts_built]
 
@@ -46,8 +48,11 @@ const  # lo stodi pe le cipra pe le pixra
     ## lo klani be lo valsi poi le cipra cu karbi le velski be ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 47937
   COUNT_COLUMNS_LEAST = 5000
-    ## lo klani be lo valsi be'o poi ponse pa rajypau .a re rajypau .a pa kunti ni gapru
+    ## lo klani be lo valsi poi ponse pa rajypau .a re rajypau
     ##   .i ca lo nu le cipra cu se jmina kei le traji cmalu klani cu du li 5071
+  COUNT_BARE_LEAST = 1600
+    ## lo klani be lo valsi poi no linji cu cnita ke'a
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 1664
   EDITS_SPLICED = 4  ## lo ni ro selci'a cu se galfi bu'u lo nu basti lo valsi
   PIECES_SPLICED = [" do", " ", "\n", " lu ", " klama", "a", "\n\n", " li'u ", " cu "]
     ## lo spisa poi se jmina pa selci'a bu'u lo nu basti lo valsi
@@ -60,6 +65,13 @@ const  # lo stodi pe le cipra pe le pixra
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 15636
   LETTERS_PIECE = 90  ## lo ni pa spisa cu clani va'o lo nu tcidu ta'i lo spisa
   WIDTH_LINE = 700  ## lo ni pa linji be le selci'a cu ganra
+  STRIDE_WIDE = 20  ## pa lo 20 valsi cu clani zmadu le tricu
+  COUNT_PIECES_LEAST = 7000
+    ## lo klani be lo pagbu be lo linji be'o poi le cipra cu merli ke'a
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 7163
+  COUNT_SHAPES_LEAST = 2400
+    ## lo klani be lo dacti poi le cipra cu tcidu ke'a
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 2512
   MARK_STOP = "(srera "  ## le krasi be pa srejge to `nif.nim` toi
   WORDS_DAMAGED_MOST = 12
     ## lo ni pa selci'a poi se cipra ba lo nu vimcu pa valsi cu clani
@@ -109,6 +121,34 @@ func bare(text: string): string = text.multiReplace((" ", ""), ("\n", ""), ("\t"
   ## le selci'a secau ro kunti
 
 
+func between(text, before, after: string): string =
+  ## le selci'a poi se lidne `before` gi'e lidne `after`
+  let at = text.find(before) + before.len
+  text[at ..< text.find(after, at)]
+
+
+func titled(bar: Bar): string =
+  ## le cmene poi le samtci cu jarco ke'a ca lo nu farna pa linji
+  (NAMES_CATEGORY[bar.category][Language.English] & " · " & bar.rule).escaped
+
+
+func isBeside(a, b: Column): bool = abs(a.top - b.top) < 1
+  ## xu re valsi cu zvati pa ni gapru
+
+
+proc columnsFor(random: var Rand, count: int): seq[Column] =
+  ## le stuzi be lo valsi poi zvati so'o linji be le selci'a ta'i lo cunso ganra
+  ##   .i so'u valsi cu clani zmadu le tricu gi'e se ki'u bo zvati le sevzi ni gapru
+  ##   .i lo linji be le selci'a cu na zvati le mulno `px`
+  var (left, top) = (0.0, 0.0)
+  for _ in 0 ..< count:
+    let width = float(random.rand(10 .. 90))
+    if left + width > float(WIDTH_LINE): (left, top) = (0.0, top + 100.09)
+    let lower = if random.rand(STRIDE_WIDE) == 0: 22.1 else: 0.0
+    result.add (left, left + width, top + lower + random.rand(0.01))
+    left += width + 6.5
+
+
 func linesNif(nif: string): seq[string] =
   ## ro linji poi na kunti
   for line in nif.splitLines:
@@ -127,7 +167,7 @@ func isClosed(html: string): bool =
     if tag[0] == '/':
       if open.len == 0 or open[^1] != tag[1 .. ^1]: return false
       open.setLen(open.len - 1)
-    elif tag != "br": open.add tag.split(' ')[0]
+    elif tag != "br" and tag[^1] != '/': open.add tag.split(' ')[0]
     at = html.find('<', close)
   open.len == 0
 
@@ -179,10 +219,10 @@ suite "Internal: Tree drawn from NIF":
         shown = ""
         finish = 0
       for k in 0 ..< parts.len:
-        let bars = parts[k].toHtmlBars(text, bounds[k], Language.English)
-        if bounds[k].a >= finish: shown.add bars.stripped  # pa pu jufra cu ka'e sruri pa jufra
+        let line = parts[k].toHtmlLine(text, bounds[k])
+        if bounds[k].a >= finish: shown.add line.stripped  # pa pu jufra cu ka'e sruri pa jufra
         finish = max(finish, bounds[k].b + 1)
-        check bars.isClosed
+        check line.isClosed
         check parts[k].toHtmlBoxes(Language.Lojban).isClosed
         check parts[k].toHtmlFaults(Language.English).isClosed
       check shown.bare == text.bare
@@ -211,14 +251,14 @@ suite "Internal: Tree drawn from NIF":
           check line.words.len == parts[k].words.len
           check line.faults == parts[k].toHtmlFaults(Language.English)
           for w in 0 ..< line.words.len:
-            let html = parts[k].toHtmlWords(text, bounds[k], w .. w, Language.English)
+            let html = parts[k].toHtmlWords(text, bounds[k], w .. w)
             check htmls.mgetOrPut($line.words[w], html) == html  # `toMark`
             inc words
     check words >= COUNT_DESCRIBED_LEAST and htmls.len < words
 
 
-  test "Word draws no element without a bar, and one column before one space, over corpora":
-    var count_joined, count_apart, count_empty = 0
+  test "Word draws one column before one space, and room for each row of its bars, over corpora":
+    var count_joined, count_apart, count_bare = 0
     for (name, text) in textsCorpora():
       let
         parts = text.nifWhole.toParts
@@ -229,20 +269,20 @@ suite "Internal: Tree drawn from NIF":
           ## sinxa ro valsi pe le jufra
         for w in 0 ..< words.len:
           let
-            html = parts[k].toHtmlWords(text, bounds[k], w .. w, Language.English)
+            html = parts[k].toHtmlWords(text, bounds[k], w .. w)
             is_followed = w < words.high and words[w].finish < words[w+1].start and
               text[words[w].finish ..< words[w+1].start] == " "
             is_joined = is_followed and "tk wide" notin html
-            # ro linji poi cnita le valsi .e ro linji poi cnita le kunti ji'a
             bars = parts[k].layers.bars.filterIt(w in it.first .. it.last)
-            count_gaps = bars.countIt(w < it.last)
-          check html.count("class=\"cell\"") == html.count("<i ")  # `toHtmlCells`
-          check html.count("<i ") == bars.len + (if is_joined: 0 else: count_gaps)  # `toHtmlWords`
-          if is_joined: check html.count("class=\"col") == 1  # `toHtmlWords`
+            rows = bars.foldl(max(a, b.height + 1), 0)
+          check (html.count("class=\"col") == 1) == is_joined  # `toHtmlWords`
+          check html.count("var(--h") == ord(rows > 0)  # `toPadding`
+          check rows == 0 or "var(--h" & $rows & "," in html  # `countRows`
           if is_joined: inc count_joined else: inc count_apart
-          if bars.anyIt(it.height >= bars.len): inc count_empty  # pa ni gapru cu kunti
-    checkpoint $(count_joined, count_apart, count_empty)
-    check min([count_joined, count_apart, count_empty]) >= COUNT_COLUMNS_LEAST  # `Article IX.3`
+          if rows == 0: inc count_bare
+    checkpoint $(count_joined, count_apart, count_bare)
+    check min(count_joined, count_apart) >= COUNT_COLUMNS_LEAST  # `Article IX.3`
+    check count_bare >= COUNT_BARE_LEAST
 
 
   test "Splice of one drawing gives next drawing, over random edits of corpora":
@@ -260,13 +300,13 @@ suite "Internal: Tree drawn from NIF":
           parts = text.nifWhole.toParts
           bounds = parts.bounds(text)
           line = parts[0].toLineDrawn(text, bounds[0], Language.English)
-          fresh = parts[0].toHtmlBars(text, bounds[0], Language.English).toHosts
+          fresh = parts[0].toHtmlLine(text, bounds[0]).toHosts
           splice = before.splice(line)
         checkpoint text
         if splice.isSome:
           let (at, count) = (splice.get.at, splice.get.count)
           hosts[at ..< at + count] =
-            parts[0].toHtmlWords(text, bounds[0], splice.get.words, Language.English).toHosts
+            parts[0].toHtmlWords(text, bounds[0], splice.get.words).toHosts
           check hosts == fresh  # `splice`
           inc spliced
           stayed += line.words.len - splice.get.words.len
@@ -524,8 +564,7 @@ suite "Internal: Tree drawn from NIF":
   test "Quoted text and signs take no colour of a refused word":
     for text in ["zoi gy. a <b> & c .gy. cu melbi", "li 16 du li 5%",
         "\"mi klama\" (to'u) se cusku «do go'i»", "mi ponse ($5)", "mi ponse «5€»", "mi ponse (½)"]:
-      let html = text.nifWhole.toParts.mapIt(it.toHtmlBars(text, 0 ..< text.len,
-          Language.English)).join
+      let html = text.nifWhole.toParts.mapIt(it.toHtmlLine(text, 0 ..< text.len)).join
       checkpoint text
       check "g-bad" notin html
       check html.stripped.bare == text.bare
@@ -540,30 +579,91 @@ suite "Internal: Tree drawn from NIF":
     for k, (name, text) in textsCorpora():
       if k mod STRIDE_LABELED > 0: continue
       for part in text.nifWhole.toParts:
-        # lo valsi cu zvati so'o linji be le selci'a ta'i lo cunso ganra
-        var
-          columns: seq[Column]
-          (left, top) = (0.0, 0.0)
-        for w in 0 ..< part.words.len:
-          let width = float(rng.rand(10 .. 90))
-          if left + width > float(WIDTH_LINE): (left, top) = (0.0, top + 100)
-          columns.add (left, left + width, top)
-          left += width + 5
-        let words = part.labels(columns, widths)
+        let
+          columns = rng.columnsFor(part.words.len)
+          words = part.labels(columns, widths)
         checkpoint name
         check words.len == part.layers.bars.len
         for k in 0 ..< words.len:
           let bar = part.layers.bars[k]
           var expected = -1
           for w in bar.first .. bar.last:
-            let is_opening = w == bar.first or columns[w].top != columns[w-1].top
+            let is_opening = w == bar.first or not columns[w].isBeside(columns[w-1])
             if not is_opening or expected >= 0: continue
             var last = w
-            while last < bar.last and columns[last+1].top == columns[w].top: inc last
-            if columns[last].right - columns[w].left >= widths[bar.category]: expected = w
+            while last < bar.last and columns[last+1].isBeside(columns[w]): inc last
+            let width = columns[last].right - columns[w].left
+            if width >= widths[bar.category] + GAP_LABEL: expected = w
           check words[k] == expected
           if expected >= 0: inc labeled
     check labeled >= COUNT_LABELED_LEAST
+
+
+  test "Layer draws each bar once on each line of text, in one shape for each kind and rule":
+    var
+      rng = initRand(SEED)
+      count_pieces, count_shapes = 0
+      widths: array[Category, float]
+    for category in Category: widths[category] = 20.0 + 5.0 * float(category.ord)
+    for k, (name, text) in textsCorpora():
+      if k mod STRIDE_LABELED > 0: continue
+      for part in text.nifWhole.toParts:
+        template bars: untyped = part.layers.bars
+          ## sinxa ro linji
+        let
+          columns = rng.columnsFor(part.words.len)
+          labels = part.labels(columns, widths)
+          heights = part.heights(labels)
+          html = part.toHtmlLayer(columns, labels, widths, Language.English)
+        checkpoint name & ": " & html
+        check html.isClosed
+        for bar in 0 ..< bars.len:  # lo linji poi se cmene cu sraji zmadu
+          let height = heights[bars[bar].height+1] - heights[bars[bar].height]
+          check height == (if (0 ..< bars.len).anyIt(labels[it] >= 0 and
+              bars[it].height == bars[bar].height): 2 else: 1) * HEIGHT_BARE  # `heights`
+
+        # ro dacti cu ponse ro pagbu be ro linji be vo'a ta'i le porsi
+        let shapes = html.split("<g ")[1 .. ^1]
+        var titles: seq[string]
+        for shape in shapes:
+          let title = shape.between("<title>", "</title>")
+          titles.add title
+          var
+            strokes = shape.between("<path d=\"M", "\"/>").split('M')
+            texts = shape.split("<text ")[1 .. ^1]
+          for bar in 0 ..< bars.len:
+            if bars[bar].titled != title: continue
+            var w = bars[bar].first
+            while w <= bars[bar].last:
+              var last = w
+              while last < bars[bar].last and columns[last+1].isBeside(columns[w]): inc last
+              require strokes.len > 0  # `pieces`
+              let
+                ends = strokes[0].split({' ', 'H'}).mapIt(it.parseFloat)
+                width = if labels[bar] == w: widths[bars[bar].category] else: 0.0
+                y = ends[1] - columns[w].top
+              check ends[0] - columns[w].left - width in 1.0 .. 3.0  # `INSET_BAR`
+              if last == bars[bar].last: check columns[last].right - ends[2] in 1.0 .. 3.0
+              else: check ends[2] - columns[last].right in 3.0 .. 6.0  # `OVERHANG_BAR`
+              check ends[2] >= ends[0]
+              check y > float(heights[bars[bar].height]) + 2
+              check y < float(heights[bars[bar].height+1]) - 2  # `heights`
+              strokes.delete(0)
+              if labels[bar] == w:
+                require texts.len > 0
+                check texts[0].between("x=\"", "\"").parseFloat - columns[w].left in -0.1 .. 1.1
+                check texts[0].between("y=\"", "\"").parseFloat == ends[1]
+                check texts[0].between(">", "</text>") ==
+                  NAMES_CATEGORY[bars[bar].category][Language.English]
+                texts.delete(0)
+              inc count_pieces
+              w = last + 1
+          check strokes.len == 0 and texts.len == 0
+          inc count_shapes
+        check titles.deduplicate == titles  # `toHtmlLayer`
+        check bars.mapIt(it.titled).deduplicate.sorted == titles.sorted
+    checkpoint $(count_pieces, count_shapes)
+    check count_pieces >= COUNT_PIECES_LEAST and count_shapes >= COUNT_SHAPES_LEAST
 
 
   test "List of classified words empties at its limit, and classifies on as when read anew":

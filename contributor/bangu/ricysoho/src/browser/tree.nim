@@ -14,11 +14,13 @@
 ##   | `Renewal`     | le jalge be `renew`                                                         |
 ##   | `origins`     | le pu stuzi be ro jufra poi stali                                           |
 ##   | `bounds`      | le stuzi be ro jufra be pa ju'agri                                          |
-##   | `toHtmlBars`  | lo valsi .e lo linji poi cnita ke'a                                         |
-##   | `toHtmlWords` | so'o valsi pe pa jufra .e lo linji poi cnita ke'a                           |
+##   | `toHtmlLine`  | ro valsi pe pa jufra                                                        |
+##   | `toHtmlWords` | so'o valsi pe pa jufra                                                      |
+##   | `toHtmlLayer` | ro linji poi cnita ro valsi pe pa jufra ta'i pa pixra                       |
 ##   | `toLineDrawn` | ro da poi jdice le pixra be pa jufra                                        |
 ##   | `splice`      | le pagbu be pa pixra be'o poi pa cnino pagbu cu basti ke'a                  |
 ##   | `labels`      | le stuzi be ro cmene be lo linji                                            |
+##   | `heights`     | le ni ro linji cu sraji                                                     |
 ##   | `toHtmlBoxes` | lo tanxe poi nenri lo tanxe                                                 |
 ##   | `toHtmlFaults`| lo srera .e lo notci pe pa jufra                                            |
 ##   | `paragraphs`  | le stuzi be ro ju'agri                                                      |
@@ -34,6 +36,12 @@
 ## ni'o ro linji .e ro tanxe cu krasi `toLayers`
 ##   .i se ki'u bo le re tarmi cu pixra le mintu tricu
 ##
+## ni'o ro linji pe pa jufra cu du pa pixra be fi `SVG` to `toHtmlLayer` toi
+##   .i le papri cu merli ro valsi gi'e ba bo pixra ro linji
+##   .i se ki'u bo pa valsi cu ponse no dacti poi pixra pa linji
+##   .i ki'u bo le samtci pe lo papri cu stuzi gi'e skari ro dacti ca ro lerfu to `#2074` toi
+##   .i jdima fa lo nu le papri cu pixra ro linji za'u re'u ca lo nu ro valsi cu muvdu
+##
 ## ni'o pa jufra poi le gerna cu sisti bu'u le fanmo be ke'a cu na mulno
 ##   .i ku'i ri na srera
 ##   .i ki'u bo lo bavla'i valsi cu ka'e mulgau le jufra
@@ -46,7 +54,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, tables]
+import std/[math, options, sequtils, strutils, tables]
 from std/unicode import runeLen  # `strip` pe `unicode` na vimcu ro kunti bu'u pa kunti selci'a
 
 import crier
@@ -79,18 +87,14 @@ type  # lo klesi pe lo pixra
 
   WordDrawn* = object
     ## ro da poi jdice le pixra be pa valsi be'o .e le pixra be le kunti poi lidne le bavla'i valsi
-    ##   .i re valsi poi mintu ta'i le vi dacti cu ponse le mintu selci'a be fi `HTML` bau pa bangu
+    ##   .i re valsi poi mintu ta'i le vi dacti cu ponse le mintu selci'a be fi `HTML`
     ##   .i se ki'u bo le papri cu karbi le vi dacti gi'e na karbi `HTML` noi clani
-    ##   .i ku'i lo cmene be lo linji cu ckini le bangu
-    ##   .i se ki'u bo pa nu le bangu cu cenba cu vimcu ro vi dacti to `redrawn` pe `tree_page.nim`
-    ##       toi
     ##   .i le cmene be le selma'o na zvati
     ##   .i ki'u bo `spelled` .e le genvla cu jdice ri
     spelled: string
     after: string  ## le selci'a poi lidne le bavla'i valsi
-    marks: seq[int]
-      ## le skari .e ro linji poi cnita ta'i lo namcu to `toMark` toi
-      ##   .i li 0 cu sinxa lo nu no linji cu zvati pa ni gapru
+    mark: int  ## le skari be le valsi .e le jalge be `toSigns` ta'i pa namcu
+    count_rows: int  ## le jalge be `countRows`
 
   LineDrawn* = object  ## ro da poi jdice le pixra be pa jufra
     lead: string  ## le selci'a poi lidne le pamoi valsi
@@ -101,6 +105,10 @@ type  # lo klesi pe lo pixra
     words*: Slice[int]  ## le stuna'u be ro valsi pe le cnino pagbu
     at*: int  ## le stuna'u be le pamoi dacti poi se basti
     count*: int  ## lo ni lo dacti cu se basti
+
+  Column* = tuple[left, right, top: float]
+    ## le stuzi be pa valsi ne'i le dacti be le jufra
+    ##   .i `top` cu sinxa le gapru be ro linji poi cnita le valsi
 
   Renewal* = object
     ## le jalge be lo nu `renew` cu basti lo jufra
@@ -121,6 +129,27 @@ const  # lo stodi pe lo pixra
     ## lo genvla poi ro ke'a cu vasru pa valsi poi so'i valsi cu zbasu ke'a to `REWRITES` pe
     ##     `grammar.nim` toi
     ##   .i zo zei .e zo bu no roi du le pamoi valsi pe pa genvla
+  HEIGHT_LABELED = 14
+    ## le ni pa linji poi se cmene cu sraji ta'i `px`
+    ##   .i pa cmene cu sraji `13px` to `.bars text` toi
+    ##   .i `1px` cu sepli re cmene
+  HEIGHT_BARE* = HEIGHT_LABELED div 2
+    ## le ni pa linji poi na se cmene cu sraji ta'i `px`
+    ##   .i pa linji cu ganra `3px`
+    ##   .i se ki'u bo re linji cu sepli `4px`
+  GAP_LABEL* = 6.0
+    ## le ni su'o pagbu be pa linji cu cliva le cmene be vo'a
+    ##   .i ro fanmo be pa linji cu cukla fi `CAP_BAR`
+    ##   .i se ki'u bo pa pagbu poi ganra re le cukla fanmo cu se viska ba ji'a le cmene
+  INSET_BAR = 1.0
+    ## le kunti poi jbini le fanmo be pa linji .e le fanmo be le valsi
+    ##   .i re linji poi lamji cu sepli `2px`
+  CAP_BAR = 1.5
+    ## le ni le cukla fanmo be pa linji cu clani
+    ##   .i le namcu cu xadba le ni pa linji cu ganra to `.bars path` toi
+  OVERHANG_BAR = 6.5
+    ## le ni pa linji poi ranji fi le bavla'i linji be le selci'a cu cliva le romoi valsi
+    ##   .i le namcu cu ni le kunti poi jbini re valsi cu ganra to `--gl-ch` toi
   LUT_MESSAGE_BY_LEVEL: array[GroupNotice, Message] = [
     GroupNotice.Manual: Message.Refused, GroupNotice.Auto: Message.Refused,
     GroupNotice.Note: Message.Note, GroupNotice.Incomplete: Message.Unfinished,
@@ -440,87 +469,47 @@ func toHtmlWord(part: Part, w: int, spelled: string): string =
       (if is_tail: " tail" else: "") & "\">" & spelled.escaped & "</span>"
 
 
-func rowsFor(part: Part, words: Slice[int]): seq[seq[int]] =
-  ## le stuna'u be ro linji poi cnita ro valsi pe `words`
-  ##   .i li -1 cu sinxa lo nu no linji cu zvati pa ni gapru
+func countRows(part: Part, words: Slice[int]): seq[int] =
+  ## lo klani be lo ni gapru be'o poi ro valsi pe `words` cu nitcu ke'a ki'u ro linji poi cnita ri
   ##   .i ro linji cu se cadzu pa roi
-  result = newSeq[seq[int]](words.len)
+  result = newSeq[int](words.len)
   for k in 0 ..< part.layers.bars.len:
     template bar: untyped = part.layers.bars[k]
     for w in max(bar.first, words.a) .. min(bar.last, words.b):
-      template rows: untyped = result[w-words.a]
-      while rows.len <= bar.height: rows.add -1
-      rows[bar.height] = k
+      result[w-words.a] = max(result[w-words.a], bar.height + 1)
 
 
 func toStyle(bar: Bar): string = "--k:" & HUE_CATEGORY[bar.category]
   ## le skari be pa linji ta'i `CSS`
 
 
-func toHeights(rows: Slice[int]): string =
-  ## le ni ro linji pe `rows` cu sraji ta'i pa sumji pe `CSS`
-  for row in rows: result.add (if row > rows.a: " + " else: "") & "var(--h" & $row & ",7px)"
+func toTitle(bar: Bar, language: Language): string =
+  ## le cmene be le klesi be pa linji .e le pamoi javni
+  NAMES_CATEGORY[bar.category][language].escaped & " · " & bar.rule.escaped
 
 
-func toHtmlCells(
-    part: Part, w: int, rows: openArray[int], language: Language, is_gap: bool
-): string =
-  ## ro linji poi cnita pa valsi .a le kunti poi se lidne le valsi
-  ##   .i `rows` cu krasi `rowsFor`
-  ##   .i le papri cu punji le cmene be pa linji ba lo nu ri merli to `labels` toi
-  ##
-  ## ni'o pa ni gapru poi no linji cu zvati ke'a cu ponse no dacti
-  ##   .i le bavla'i linji cu cpacu le ni ri sraji ta'i `margin-top`
-  ##   .i ki'u bo le samtci pe lo papri cu skari ji'a ro kunti dacti
-  ##   .i se ki'u bo `data-row` cu cusku le ni pa linji cu gapru
-  var first = 0  # le pamoi be le kunti poi lidne le bavla'i linji
-  for row in 0 ..< rows.len:
-    let k = rows[row]
-    if k < 0 or (is_gap and w >= part.layers.bars[k].last): continue
-    template bar: untyped = part.layers.bars[k]
-    var class = CLASS_MARK[bar.category]
-    if not is_gap and bar.first == w: class.add " s"
-    if not is_gap and bar.last == w: class.add " e"
-    result.add "<span class=\"cell\"" & (if is_gap: "" else: " data-row=\"" & $row & "\"") &
-        " style=\"" &
-        (if first < row: "margin-top:calc(" & toHeights(first ..< row) & ");" else: "") &
-        "--h:" & toHeights(row .. row) & "\"><i class=\"" & class.strip & "\" style=\"" &
-        bar.toStyle & "\" lang=\"" & $language & "\" title=\"" &
-        NAMES_CATEGORY[bar.category][language].escaped & " · " & bar.rule & "\"></i></span>"
-    first = row + 1
-
-
-type Column* = tuple[left, right, top: float]  ## le stuzi be pa valsi ne'i le papri
-
-
-func labels*(part: Part, columns: openArray[Column], widths: array[Category, float]): seq[int] =
-  ## le valsi poi cnita ke'a le cmene be ro linji cu se ciska
-  ##   .i li -1 va'o lo nu no pagbu be le linji cu ganra le cmene
-  ##   .i pa linji cu ka'e zvati so'o linji be le selci'a
-  ##   .i va'o la'e di'u le cmene cu klama le pamoi pagbu poi banzu
-  for k in 0 ..< part.layers.bars.len:
-    template bar: untyped = part.layers.bars[k]
-    result.add -1
-    var first = bar.first
-    for w in bar.first .. bar.last:
-      if columns[w].top != columns[first].top: first = w
-      if columns[w].right - columns[first].left >= widths[bar.category]:
-        result[k] = first
-        break
-
-
-func toPadding(rows: int): string =
+func toPadding(rows: int, is_wide: bool): string =
   ## lo ni pa valsi cu nitcu lo kunti vi'a le linji
-  "calc(var(--gl)" & (if rows > 0: " + " & toHeights(0 ..< rows) else: "") & ")"
+  ##   .i `--h` cu du le jalge be `heights`
+  ##   .i le cmene be le selma'o pe pa clani valsi cu zvati le nenri be le selci'a
+  let height = "var(--h" & $rows & "," & $(rows * HEIGHT_BARE) & "px)"
+  if rows == 0: (if is_wide: "0px" else: "var(--gl)")
+  elif is_wide: height
+  else: "calc(var(--gl) + " & height & ")"
 
 
-func toHtmlColumn(shown, gloss, cells, padding: string, is_word: bool): string =
-  ## pa rajypau poi vasru pa selci'a .e le cmene be le selma'o .e lo linji
-  ##   .i pa rajypau poi na vasru pa valsi cu vasru pa kunti
-  "<span class=\"col" & (if is_word: " word" else: "") & "\" style=\"--n:" &
-      $gloss.runeLen & ";--pb:" & padding & "\"><span class=\"tx\">" & shown &
+func toHtmlColumn(shown, gloss: string, count_rows: int, is_wide: bool): string =
+  ## pa rajypau poi vasru pa valsi .e le cmene be le selma'o gi'e ralte lo kunti tu'a lo linji
+  "<span class=\"col word\" style=\"--n:" & $gloss.runeLen & ";--pb:" &
+      count_rows.toPadding(is_wide) & "\"><span class=\"tx\">" & shown &
       "</span><span class=\"ann\"><span class=\"gl c\" data-gl=\"" & gloss.escaped &
-      "\"></span>" & cells & "</span></span>"
+      "\"></span></span></span>"
+
+
+func toHtmlGap(shown: string): string =
+  ## pa rajypau poi vasru le selci'a poi se lidne pa valsi
+  ##   .i le rajypau cu ganra su'o pa kunti
+  "<span class=\"col\" style=\"--n:1\"><span class=\"tx\">" & shown.escaped & "</span></span>"
 
 
 func textsAt(part: Part, text: string, bounds: Slice[int], w: int): tuple[word, after: string] =
@@ -545,48 +534,132 @@ func toHtmlPlain(shown: string): string =
       "</span></span></span>"
 
 
-func toHtmlWords*(
-    part: Part, text: string, bounds, words: Slice[int], language: Language
-): string =
-  ## ro valsi pe `words` .e ro linji poi cnita ri
+func toHtmlWords*(part: Part, text: string, bounds, words: Slice[int]): string =
+  ## ro valsi pe `words` .e lo kunti poi lo linji cu ba zvati ke'a
   ##   .i ro nu cfari pa linji ne'i `text` cu cfari pa linji ne'i le papri
   ##
   ## ni'o pa valsi poi se lidne pa kunti po'o cu ponse pa rajypau po'o to `joined` toi
   ##   .i ki'u bo pa rajypau pe pa kunti cu jmina so'i dacti poi le samtci cu skari ke'a
   ##   .i lo drata selci'a poi se lidne pa valsi cu ponse le sevzi rajypau
-  let rows = part.rowsFor(words)
+  let rows = part.countRows(words)
   for w in words:
-    template own: untyped = rows[w-words.a]
     let
       (spelled, after) = part.textsAt(text, bounds, w)
-      gloss = part.words[w].gloss
       is_wide = spelled.runeLen > LETTERS_WIDE
-      padding = if is_wide: "0px" else: own.len.toPadding
       lines = after.splitLines
       is_joined = after == " " and not is_wide
       class = if is_wide: " wide" elif is_joined: " joined" else: ""
-    result.add "<span class=\"tk" & class & "\">" &
-        toHtmlColumn(part.toHtmlWord(w, spelled), gloss,
-            part.toHtmlCells(w, own, language, is_gap = false), padding, is_word = true)
+    result.add "<span class=\"tk" & class & "\">" & toHtmlColumn(
+      part.toHtmlWord(w, spelled), part.words[w].gloss, rows[w-words.a], is_wide)
     if is_joined: result.add after
-    else:
-      result.add toHtmlColumn(lines[0].escaped, " ",
-          part.toHtmlCells(w, own, language, is_gap = true), padding, is_word = false)
+    else: result.add lines[0].toHtmlGap
     result.add "</span>"
     for k in 1 ..< lines.len:
       result.add "<br>"
       if lines[k].len > 0: result.add lines[k].toHtmlPlain
 
 
-func toHtmlBars*(part: Part, text: string, bounds: Slice[int], language: Language): string =
-  ## ro valsi .e ro linji pe pa jufra
+func toHtmlLine*(part: Part, text: string, bounds: Slice[int]): string =
+  ## ro valsi pe pa jufra .e lo kunti poi lo linji cu ba zvati ke'a
   ##   .i `text` cu selci'a be le ju'agri gi'e vasru le jufra bu'u `bounds`
   ##   .i ro lerfu pe `bounds` cu se pixra
   ##   .i ku'i le kunti poi fanmo cu na se pixra
   if part.words.len == 0: return
   let lead = part.lead(text, bounds)
   if lead.len > 0: result = lead.toHtmlPlain
-  result.add part.toHtmlWords(text, bounds, 0 .. part.words.high, language)
+  result.add part.toHtmlWords(text, bounds, 0 .. part.words.high)
+
+
+func isLevel(a, b: Column): bool = abs(a.top - b.top) < 0.5 * float(HEIGHT_BARE)
+  ## xu lo linji poi cnita re valsi cu zvati pa ni gapru
+  ##   .i na go'i va'o lo nu re linji be le selci'a cu vasru le re valsi kei .a lo nu pa valsi cu
+  ##       clani zmadu le tricu
+  ##   .i re da poi na zvati pa ni gapru cu frica su'o le ni pa linji cu sraji
+
+
+iterator pieces(bar: Bar, columns: openArray[Column]): Slice[int] =
+  ## ro pagbu be pa linji be'o poi zvati pa ni gapru
+  var first = bar.first
+  for w in bar.first .. bar.last:
+    if w < bar.last and columns[w].isLevel(columns[w+1]): continue
+    yield first .. w
+    first = w + 1
+
+
+func labels*(part: Part, columns: openArray[Column], widths: array[Category, float]): seq[int] =
+  ## le valsi poi cnita ke'a le cmene be ro linji cu se ciska
+  ##   .i li -1 va'o lo nu no pagbu be le linji cu ganra le cmene
+  ##   .i pa linji cu ka'e zvati so'o linji be le selci'a
+  ##   .i va'o la'e di'u le cmene cu klama le pamoi pagbu poi banzu
+  for k in 0 ..< part.layers.bars.len:
+    template bar: untyped = part.layers.bars[k]
+    result.add -1
+    for piece in bar.pieces(columns):
+      let width = columns[piece.b].right - columns[piece.a].left
+      if width < widths[bar.category] + GAP_LABEL: continue
+      result[k] = piece.a
+      break
+
+
+func heights*(part: Part, words_labeled: openArray[int]): seq[int] =
+  ## le ni ro linji poi cnita ja mintu pa ni gapru cu sraji ta'i pa sumji
+  ##   .i pa linji poi se cmene cu sraji zmadu
+  ##   .i `words_labeled` cu krasi `labels`
+  result = @[0]
+  for k in 0 ..< words_labeled.len:
+    template row: untyped = part.layers.bars[k].height + 1
+    while result.len <= row: result.add HEIGHT_BARE
+    if words_labeled[k] >= 0: result[row] = HEIGHT_LABELED
+  for row in 1 ..< result.len: result[row] += result[row-1]
+
+
+func toPixels(x: float): string = $(round(10 * x) / 10)
+  ## pa stuzi ta'i lo pi pagbu be pa `px`
+  ##   .i no prenu cu ka'e viska lo frica poi mleca
+
+
+func toHtmlLayer*(
+    part: Part, columns: openArray[Column], words_labeled: openArray[int],
+    widths: array[Category, float], language: Language
+): string =
+  ## ro linji poi cnita ro valsi pe pa jufra ku'o .e ro cmene be ri ta'i `SVG`
+  ##   .i `words_labeled` cu krasi `labels`
+  ##   .i ro linji poi mintu le klesi .e le javni cu du pa dacti
+  ##   .i se ki'u bo ro ri cu ponse pa cmene poi le samtci cu jarco ke'a ca lo nu farna ri
+  ##   .i pa linji cu cfari ba le cmene be vo'a
+  let heights = part.heights(words_labeled)
+  var
+    codes: seq[int]  # le klesi .e le javni be ro dacti ta'i pa namcu
+    heads, paths, names: seq[string]
+  for k in 0 ..< part.layers.bars.len:
+    template bar: untyped = part.layers.bars[k]
+    let code = bar.number * (Category.high.ord + 1) + bar.category.ord
+    var kind = codes.find(code)
+    if kind < 0:
+      kind = codes.len
+      codes.add code
+      heads.add "<g class=\"" & CLASS_MARK[bar.category] & "\" style=\"" & bar.toStyle &
+          "\"><title>" & bar.toTitle(language) & "</title>"
+      paths.add ""
+      names.add ""
+
+    # ro pagbu be pa linji cu ponse pa stuzi
+    let middle = 0.5 * float(heights[bar.height] + heights[bar.height+1])
+    for piece in bar.pieces(columns):
+      let y = $int(columns[piece.a].top + middle)  # `CSS` cu punji pa linji le mulno `px`
+      var
+        left = columns[piece.a].left
+        right = columns[piece.b].right
+      if piece.a == bar.first: left += INSET_BAR
+      right += (if piece.b == bar.last: -INSET_BAR else: OVERHANG_BAR)
+      if piece.a == words_labeled[k]:
+        names[kind].add "<text x=\"" & left.toPixels & "\" y=\"" & y & "\">" &
+            NAMES_CATEGORY[bar.category][language].escaped & "</text>"
+        left += widths[bar.category]
+      paths[kind].add "M" & (left + CAP_BAR).toPixels & " " & y & "H" &
+          (right - CAP_BAR).toPixels
+  for kind in 0 ..< codes.len:
+    result.add heads[kind] & "<path d=\"" & paths[kind] & "\"/>" & names[kind] & "</g>"
 
 
 func addBox(html: var string, part: Part, k: int, language: Language)
@@ -665,33 +738,22 @@ func toHtmlFaults*(part: Part, language: Language): string =
 
 #[ ni'o ni'o ni'o lo nu basti lo valsi poi cenba ]#
 
-func toMark(bar: Bar, w: int): int =
-  ## pa linji poi cnita pa valsi ta'i pa namcu
-  ##   .i ro da poi `toHtmlCells` cu pilno ke'a cu jdice le namcu
-  ##   .i se ki'u bo re linji poi ponse le mintu namcu cu ponse le mintu pixra
-  result = (bar.number + 1) * (Category.high.ord + 1) + bar.category.ord
-  for is_so in [bar.first == w, bar.last == w]: result = 2 * result + is_so.ord
-  inc result  # li 0 cu sinxa lo nu no linji cu zvati
-
-
 func toLineDrawn*(
     part: Part, text: string, bounds: Slice[int], language: Language
 ): LineDrawn =
   ## ro da poi jdice le pixra be pa jufra
-  ##   .i re jufra poi mintu ta'i le vi dacti cu ponse le mintu jalge be `toHtmlBars` bau pa bangu
+  ##   .i re jufra poi mintu ta'i le vi dacti cu ponse le mintu jalge be `toHtmlLine`
   result.faults = part.toHtmlFaults(language)
   if part.words.len == 0: return
   result.lead = part.lead(text, bounds)
   result.words = newSeq[WordDrawn](part.words.len)
-  let rows = part.rowsFor(0 .. part.words.high)
+  let rows = part.countRows(0 .. part.words.high)
   for w in 0 ..< part.words.len:
     template word: untyped = result.words[w]
     let (is_stop, is_tail) = part.toSigns(w)
     (word.spelled, word.after) = part.textsAt(text, bounds, w)
-    word.marks = newSeq[int](rows[w].len + 1)
-    word.marks[0] = 4 * part.words[w].group.ord + 2 * is_stop.ord + is_tail.ord
-    for row in 0 ..< rows[w].len:
-      if rows[w][row] >= 0: word.marks[row+1] = part.layers.bars[rows[w][row]].toMark(w)
+    word.mark = 4 * part.words[w].group.ord + 2 * is_stop.ord + is_tail.ord
+    word.count_rows = rows[w]
 
 
 func take*(into, source: var LineDrawn) =

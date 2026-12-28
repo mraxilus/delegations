@@ -45,10 +45,28 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
    .i ku'i `font-size: 0` cu rinka lo nu le ni ri ganra na ckini lo ci'artai */
 .tk.joined { white-space: pre; font-size: 0; }
 .tk.joined .col { margin-right: var(--gl-ch, 6.5px); font-size: var(--size-word); }
-.tk.joined .cell i:not(.e) { margin-right: calc(-1 * var(--gl-ch, 6.5px)); }
+/* ro linji pe pa jufra cu du pa pixra poi gapru ro valsi to `toHtmlLayer` toi
+   .i `translateY` cu punji pa linji poi ganra `3px` le mulno `px`
+   .i se ki'u bo le korbi be ri na ruble se skari */
+.bars { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none; cursor: default; -webkit-user-select: none; user-select: none;
+  font: 600 10px/13px var(--label); letter-spacing: .02em; font-kerning: none;
+  dominant-baseline: central; }
+.bars g { pointer-events: auto; }
+.bars text { fill: var(--k); }
+.bars path { fill: none; stroke: var(--k); stroke-width: 3; stroke-linecap: round;
+  transform: translateY(.5px); }
+.bars .thin path, .bars .dot path { stroke-width: 2; transform: none; }
+.bars .half path { stroke: color-mix(in oklab, var(--k) 55%, var(--bg)); }
+.bars .dash path { stroke-linecap: butt; stroke-dasharray: 5 3; }
+.bars .dot path { stroke-linecap: butt; stroke-dasharray: 2 3; }
+/* ca lo nu prina le tricu cu ralte le ni vo'a cu ganra ne'i le canko
+   .i se ki'u bo ro linji cu cnita le mapti valsi
+   .i le samtci cu cmalu gasnu le papri */
+@media print { .line { width: var(--width-tree); } }
 .probe { position: absolute; visibility: hidden; }
 .part + .part { margin-top: 4px; }
-.cell i, .boxes .n, .boxes .lf { cursor: default; }
+.boxes .n, .boxes .lf { cursor: default; }
 .tk.wide, .tk.wide .col, .tk.wide .tx { white-space: pre-wrap; max-width: 100%; }
 .tk.wide .ann { position: static; }
 .w.stop { color: var(--fail); text-decoration: wavy underline; }
