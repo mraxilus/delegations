@@ -502,10 +502,6 @@ state | tab-after-hide
 click | edit | 0
 rest | 30
 state | hidden-edit
-travel | 3
-state | hidden-edit-choice
-travel | 1
-state | hidden-edit-number
 click | save | 0
 rest | 60
 click | show | 0
