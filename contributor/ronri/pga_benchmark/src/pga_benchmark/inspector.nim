@@ -277,13 +277,16 @@ func countIntermediates(body: string): int =
       inc result
 
 
-const  # Spell text that opens loop and its bound in emitted C.
+const  # Spell text that opens loop and its bound in emitted C, and bound depth of calls.
   OPENING_LOOP = "while (1) {"
     ## Spell opening of every loop compiler emits; bound is tested inside.
   OPENING_BOUND = "if ((!(("
     ## Spell opening of loop's bound test, e.g. `if ((!((i_1 < ((NI) 16))))) {`.
   PREFIX_BOUND = "((NI) "
     ## Mark text before literal bound; bound naming variable instead is unknown.
+  DEPTH_CALLS_MOST = 32
+    ## Set most calls deep that count of function follows, so cycle of calls ends.
+    ##   Chosen by hand, far past chains of kernels, which call few levels deep (expected).
 
 
 func startCounter(context, counter: string): int =
@@ -488,8 +491,9 @@ func total(
   name: string, own: Table[string, Counts], sites: Table[string, seq[string]], depth: int
 ): Counts =
   ## Count one function with its callees folded in, per call site, recursion bounded.
+  ##   Chain past `DEPTH_CALLS_MOST` calls counts as nothing from there on.
   ##   Callee absent from reading (runtime, accessors) adds nothing.
-  if name notin own or depth > 32: return Counts()
+  if name notin own or depth > DEPTH_CALLS_MOST: return Counts()
   result = own[name]
   for callee in sites[name]:
     if callee != name: result = result + total(callee, own, sites, depth + 1)

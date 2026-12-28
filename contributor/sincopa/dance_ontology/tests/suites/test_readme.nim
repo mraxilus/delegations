@@ -35,7 +35,8 @@ const  #  Name READMEs held, and where rules of drawing stand.
       "The workbench does not check it."]
     ## List ways last paragraph of rule opens, so it says what holds rule.
   ROOT = currentSourcePath.parentDir / ".." / ".."  ## Locate project from this file.
-  FOLDERS = ["app", "claims", "couple", "design", "pages", "simulation", "src", "tests", "tools"]
+  FOLDERS = ["app", "capture", "claims", "couple", "design", "pages", "simulation", "src",
+      "tests", "tools"]
     ## List folders whose files are committed, and none that build writes.
   KINDS = [".cfg", ".html", ".json", ".md", ".nim", ".nimble", ".ts", ".txtpb"]
     ## List kinds of text file that hold words.

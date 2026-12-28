@@ -177,7 +177,7 @@ func log*(motor: Multivector): Multivector =
   ##   Fails too where `unitize` leaves its weight off one.
   ##     Weight zero names no motion, and `unitize` leaves it as it stands rather than refuse.
   ##     Weight whose square leaves range of doubles fails too, as `unitize` squares it.
-  ##       No caller's motor nears that.
+  ##       `camera.motorRigid` alone takes typed motor, and scales it first.
   doAssert motor.isWithin(MultivectorEven.bases),
     "Logarithm must take motor of even grade alone; got `" & $motor & "`."
   let

@@ -500,7 +500,7 @@ proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding
   result.add runDriven(root, tree, targets)
 
 
-proc jobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
+proc runJobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and run `head` of each planned project carrying it, on its own pin.
   ##   Pin is resolved as `runJobsDriven` resolves it, since verb compiles project code.
   ##   Restore failing short-circuits for reason it does there.

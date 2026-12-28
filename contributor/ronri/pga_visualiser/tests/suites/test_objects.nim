@@ -424,3 +424,33 @@ suite "Objects":
       check classify(crossing) == some(Kind.Point)
       check position(crossing).isSome
       check norm(position(crossing).get - through) <= TOLERANCE_HOLD_METRE * metre
+
+
+  test "an object held in range is the same object, whose place reads at any scale":
+    # Fault: plane whose coefficients stood past 1e77 was placed at origin, and past 1e154 no
+    #   camera could face it.
+    # Domain: each sampled object at each tenth power of ten that keeps its largest normal.
+    for i in 0..<SAMPLES:
+      for m in [POINTS[i], LINES[i], PLANES[i]]:
+        check coefficientsHeld(m) =~ m
+        let anchor = positionAnchor(m).get
+        for exponent in countup(-300, 300, 10):
+          checkpoint &"sample {i}, scale 1e{exponent}"
+          let held = coefficientsHeld(pow(10.0, float(exponent)) * m)
+          check held.coefficientLargest in COEFFICIENT_LEAST..COEFFICIENT_MOST
+          check classify(held) == classify(m) and isHorizon(held) == isHorizon(m)
+          check norm(positionAnchor(held).get - anchor) <= TOLERANCE_TEST * (1.0 + norm(
+            anchor - Position()
+          ))
+    # Value that names no object keeps its size, which is what it says.
+    for value in [1.0e300, 1.0e-300, 0.0]:
+      check coefficientsHeld(initElement(Basis.scalar, value))[Basis.scalar] == value
+    # Value that is not finite stands nowhere, and says so in place of kind that `classify` reads.
+    for value in [NaN, Inf, NegInf]:
+      for m in [POINTS[0], LINES[0], PLANES[0]]:
+        for b in Basis:
+          checkpoint &"{value} at {b}"
+          var broken = m
+          broken[b] = value
+          let held = coefficientsHeld(broken)
+          check classify(held).isNone and not held.isFinite
