@@ -564,7 +564,8 @@ probePage flyView:
 - **`sendKey` takes a letter, a digit, or a key that moves**, as `Enter`, `Escape` or `ArrowDown`.
   `is_shifted = true` types a capital, and it refuses a digit. No key of Shift goes down with it,
   and a key that is held never repeats.
-- **A touch bears a time of its own.** So two taps never join, and no page rolls on after a scroll.
+- **Each event of a touch comes a second after the last one**, by the time that it bears. So two
+  taps never join, and a page follows the finger and never rolls on.
 - **`sendMouse(Press, x, y, Right)` holds the right button** until the next release, so moves
   between both drag with it. Guard refuses a second button beside it, and a press outside the
   window. No double click is there.

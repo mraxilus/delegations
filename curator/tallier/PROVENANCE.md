@@ -1101,9 +1101,12 @@ once the page took that.
 - **Each wait takes in the next picture**, since the browser derives events of its own from input. A
   panel that opened under the pointer heard of it in the block or after it, and Guard refused 5 of
   14 baselines. Text typed into an area was refused in 5 of 6, and in none of 10 since.
-- **A touch bears a time of its own**, a second before each press and after the last move. By the
-  time of the machine, two taps became a double click. A page also rolled on after a scroll, and
-  Guard refused 3 of 6 baselines, and none of 8 since.
+- **Each event of a touch bears a time one second past that of the last one.** By the time of the
+  machine, two taps became a double click. A page also rolled on after a scroll, and Guard refused 3
+  of 6 baselines.
+- Rejected: times 16 ms apart, as frames. The browser then guesses places between two moves, and a
+  finger that went 400 pixels scrolled the page by 25. At 30 to 250 ms it scrolled 385, as the first
+  15 pixels tell a drag from a tap. At 30 ms the page could still roll on (2026-12-28).
 - **The reply of Guard counts nowhere**, as the script of the program. Before that, each event added
   two words to its count.
 - **Each step of a gesture is a call of its own.** Rejected: one call for a whole drag, since the
