@@ -4053,7 +4053,13 @@ ni'o **ba lo nu basti kei le tcidu cu ralte le mintu datni pe pa cnino tcidu be 
   .i ro cunso selci'a be le nu sisku cu ka'e vasru lo lerpoi poi na valsi
   .i ki'u bo pa se vimcu valsi cu ka'e sepli zo sa po'o va'o lo nu ri zvati le jbini
   .i lo srera poi se krasi la'e di'u cu fasnu re roi ca lo jibni be 1000000 nu basti
-  .i le nu sisku na cmima le cipra
+  .i ku'i le cunso nu sisku cu fliba lo nu facki le srera be fi lo koivla poi clani
+  .i ki'u bo le srera cu nitcu lo nu ci boi mintu koivla cu zvati pa selci'a
+  .i se ki'u bo pa drata nu sisku de'i `2026-12-28` cu karbi ba ro nu basti ne'i ro tordu selci'a
+  .i le selci'a cu selzba fi pa liste be su'e 14 valsi
+  .i le nu sisku cu karbi ba 44404448 nu basti gi'e facki no srera
+  .i le pu samtci cu fliba su'o 43 roi ca la'e di'u
+  .i le re nu sisku na cmima le cipra
 
 ni'o pa pu jufra cu stali va'o lo nu ci da jetnu
   .i le pamoi valsi be ri cu krasi pa pagbu be le selci'a va'o ro prula'i to `isCutAt` toi
