@@ -647,6 +647,18 @@ step, plant a fault of its kind once, and look whether the step finds it.
     each. Load on the machine only adds time. Article VII.9 then says when the difference counts.
 12. After a repair, hold the counts of that routine in a test, which fails on each count that rises.
 
+Keep the project from getting slower, where somebody waits for it: one drawn frame, one key press,
+or one run of a command.
+
+- One small program holds one routine for each of them, a probe, which does it once. It reads no
+  path, no time and no random number, so its counts are the same in each run.
+- Each slow case is a probe of its own, as the first call or the longest input. Somebody notices the
+  slowest time, and a sum over many calls hides it.
+- A check counts that program at the change, and at the commit that the change started from, with
+  one compiler. It commits no file of counts, since two branches would conflict on it.
+- A probe that costs more fails the check, and so does one that is gone. A commit that names the
+  probe and gives the reason lets it pass.
+
 ## Data and files
 
 - Data that a person writes, or a fixed list that code reads, is a module of typed constants in
