@@ -43,6 +43,7 @@ type  #  Define words of page by message and language.
 
     # Say what page does now.
     StateOpening  ## Say that model has come and now opens.
+    StateReading  ## Say that browser reads file of recording.
     StateReady  ## Say that page can hear.
     StateListening  ## Say that microphone is heard.
     StateDone  ## Say that recording is heard to its end.
@@ -101,6 +102,7 @@ const  #  Fix words of each message.
     Message.SpeechCopied: ["Copied."],
     Message.SpeechNotCopied: ["The browser did not allow the copy."],
     Message.StateOpening: ["Opening the model."],
+    Message.StateReading: ["Reading the recording."],
     Message.StateReady: ["Ready."],
     Message.StateListening: ["Listening."],
     Message.StateDone: ["Heard to the end."],

@@ -95,6 +95,7 @@ proc openMicrophone*(): Future[JsObject] {.importjs: """
     source.connect(tap);
     tap.connect(context.destination);
     await context.resume();
+    if (!stream.active) throw new Error('microphone ended before it was heard');
     return {
       start: (take, end) => {
         tap.onaudioprocess = event =>

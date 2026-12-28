@@ -55,10 +55,14 @@ type  #  Define what page holds.
     is_open: bool  ## Tell whether model hears.
     said: string  ## Hold last state that page said.
     is_failed: bool  ## Tell whether model did not load, which only new visit can mend.
+    failure: Option[Message]
+      ## Hold what last act of person could not do; it stands until next act, so answer of worker
+      ##     writes nothing over it.
     bytes: int  ## Count bytes of model that came.
     turn: int  ## Count times that person cleared page; answers of older turns are dropped.
     asks: int  ## Count asks of person for speech; browser can give microphone of older one late.
     opened: Future[void]  ## Hold last recording that person opened, until its audio is given.
+    count_opening: int  ## Count recordings whose audio browser still reads.
     microphone: JsObject  ## Hold microphone while it is heard.
     speeches: seq[Speech]  ## Hold each speech since page was empty.
     is_given: bool  ## Tell whether last speech still takes audio.
@@ -86,8 +90,6 @@ var STATE = Page(starts: @[0])  ## Hold state of page, which each handler reache
 
 proc write(id: cstring, words: string) = byId(id).textContent = cstring(words)
   ## Write words of message into element.
-proc say(message: Message) = write("status", message.words(LANGUAGE_PAGE))
-  ## Say what page does now.
 proc show(id: cstring, is_shown = true) = byId(id).hidden = not is_shown
   ## Show element, or hide it.
 proc enable(id: cstring, is_enabled = true) = byId(id).disabled = not is_enabled
@@ -98,17 +100,21 @@ func state(page: Page): string =
   ## Give words of what page does now, first of what person waits for longest.
   const whole = BYTES_MODEL + BYTES_LIBRARY
   if page.is_failed: Message.StateNoModel.words(LANGUAGE_PAGE)
+  elif page.failure.isSome: page.failure.get.words(LANGUAGE_PAGE)
+  elif page.worker.isAbsent:  # Page loads nothing before it has audio.
+    if page.count_opening > 0: Message.StateReading.words(LANGUAGE_PAGE) else: ""
   elif page.bytes < whole:
     LANGUAGE_PAGE.loading(page.bytes div BYTES_STEP * BYTES_STEP, whole)
   elif not page.is_open: Message.StateOpening.words(LANGUAGE_PAGE)
   elif not page.microphone.isAbsent: Message.StateListening.words(LANGUAGE_PAGE)
-  elif page.speeches.len == 0: Message.StateReady.words(LANGUAGE_PAGE)
-  elif page.starts.high == page.speeches.len: Message.StateDone.words(LANGUAGE_PAGE)
-  else:
+  elif page.starts.high < page.speeches.len:
     LANGUAGE_PAGE.hearing(
       int(page.seconds_heard - page.seconds_done) div SECONDS_STEP * SECONDS_STEP,
       int(page.seconds - page.seconds_done + 0.5)
     )
+  elif page.count_opening > 0: Message.StateReading.words(LANGUAGE_PAGE)
+  elif page.speeches.len == 0: Message.StateReady.words(LANGUAGE_PAGE)
+  else: Message.StateDone.words(LANGUAGE_PAGE)
 
 
 proc sayState(is_asked = false) =
@@ -119,6 +125,23 @@ proc sayState(is_asked = false) =
   if words == STATE.said and not is_asked: return
   STATE.said = words
   write("status", words)
+
+
+proc forgetFailure() =
+  ## Forget what last act could not do, as person starts next one, so page says its state again.
+  ##   Model that failed serves no act, so page says that at each one.
+  STATE.failure = none(Message)
+  sayState(is_asked = STATE.is_failed)
+
+
+proc sayFailure(message: Message) =
+  ## Say what act of person could not do, until next act.
+  STATE.failure = some(message)
+  sayState(is_asked = true)
+
+
+proc allowClear() = enable("clear", STATE.speeches.len > 0 or STATE.count_opening > 0)
+  ## Let person clear page where it holds speech, also before first syllable of it.
 
 
 
@@ -242,7 +265,7 @@ proc draw(answer: Answer) =
       discard countBelow()  # Lay page out now, inside time of drawing.
     STATE.leaves.add answer.leaves
     STATE.at = STATE.leaves[^1].finish
-    for id in ["copy-text", "copy-nif", "clear"]: enable(cstring(id))
+    for id in ["copy-text", "copy-nif"]: enable(cstring(id))
     if not STATE.microphone.isAbsent:  # Clock of speech stands still once microphone stops.
       for leaf in answer.leaves:
         let finish = int(leaf.time_finish) / 1_000
@@ -255,7 +278,6 @@ proc draw(answer: Answer) =
     if answer.leaves.len > 0 and STATE.tally.len(Unit.Act) > 0:
       STATE.sums.drawing += STATE.tally.reading(Unit.Act).get.whole[Measure.Time].get(0)
   drawTimes()
-
 
 
 proc closeNext() =
@@ -275,6 +297,7 @@ proc give(samples: JsObject, rate: int) =
   if not STATE.is_given:
     (STATE.is_given, STATE.is_behind) = (true, true)  # Next answer tells whether anything waits.
     STATE.speeches.add Speech(rate: rate)
+    allowClear()
     post Ask(turn: STATE.turn, kind: AskKind.Start, rate: rate)
   STATE.speeches[^1].pieces.add samples
   STATE.seconds += samples.count / rate
@@ -356,8 +379,9 @@ proc startWorker() =
 
 
 proc clear() =
-  ## Forget each speech, and start new turn.
+  ## Forget each speech, also one that browser still reads, and start new turn.
   ##   Microphone stays as it is, so speech that goes on opens next text.
+  ##     Cost: `Listen` that waits for recording waits on, until person presses it again.
   closeCard()
   stopSound()
   inc STATE.turn
@@ -366,11 +390,14 @@ proc clear() =
   STATE.starts = @[0]
   STATE.leaves.setLen 0
   STATE.delays.setLen 0
+  STATE.opened = nil
+  (STATE.count_opening, STATE.failure) = (0, none(Message))
   (STATE.is_given, STATE.is_parted, STATE.at) = (false, false, 0)
   (STATE.seconds, STATE.seconds_heard, STATE.seconds_done) = (0.0, 0.0, 0.0)
   (STATE.seconds_waited, STATE.sums) = (0.0, Sums())
   post Ask(turn: STATE.turn, kind: AskKind.Drop)
-  for id in ["copy-text", "copy-nif", "clear"]: enable(cstring(id), false)
+  for id in ["copy-text", "copy-nif"]: enable(cstring(id), false)
+  allowClear()
   show("blank")
   drawTimes()
 
@@ -378,22 +405,22 @@ proc clear() =
 proc toggleMicrophone() {.async.} =
   ## Open microphone, or stop it.
   ##   New speech stands behind that on page, so person can stop and go on.
+  ##   Recordings that person opened before are read first, and only then browser is asked.
+  ##     So no microphone is on while page shows `Listen`.
+  forgetFailure()
   if not STATE.microphone.isAbsent:
     stop()
     return
-  if STATE.is_failed:
-    sayState(is_asked = true)
-    return
   inc STATE.asks
-  let
-    ask = STATE.asks
-    microphone = await openMicrophone()
-  await STATE.opened  # Recordings that person opened before stand before live speech.
-  if ask != STATE.asks:  # Person chose other speech while browser asked.
+  let ask = STATE.asks
+  await STATE.opened
+  if STATE.is_failed or ask != STATE.asks: return
+  let microphone = await openMicrophone()
+  if STATE.is_failed or ask != STATE.asks:  # Model failed, or person chose other speech meanwhile.
     if not microphone.isAbsent: close(microphone)
     return
   if microphone.isAbsent:
-    say Message.StateNoMicrophone
+    sayFailure Message.StateNoMicrophone
     return
   STATE.microphone = microphone
   startWorker()
@@ -408,8 +435,10 @@ proc giveRecording(file: JsObject; before: Future[void]; turn: int) {.async.} =
   let samples = await decode(file, RATE)
   await before
   if turn != STATE.turn: return  # Person cleared page meanwhile.
+  dec STATE.count_opening
+  allowClear()
   if samples.isAbsent:
-    say Message.StateNoAudio
+    sayFailure Message.StateNoAudio
     return
   if STATE.is_failed:
     sayState(is_asked = true)
@@ -427,13 +456,17 @@ proc openRecording(file: JsObject) =
   ##   It ends live speech, which would else go on before it for ever.
   stop()
   inc STATE.asks
+  inc STATE.count_opening
+  allowClear()
+  forgetFailure()
   STATE.opened = giveRecording(file, STATE.opened, STATE.turn)
 
 
 proc copy(text: string) {.async.} =
   ## Copy text, and say whether browser allowed it.
-  let is_copied = await copyText(cstring(text))
-  say(if is_copied: Message.SpeechCopied else: Message.SpeechNotCopied)
+  forgetFailure()
+  if await copyText(cstring(text)): write("status", Message.SpeechCopied.words(LANGUAGE_PAGE))
+  else: sayFailure Message.SpeechNotCopied
 
 
 
