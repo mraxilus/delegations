@@ -13,9 +13,7 @@
 ##   |-----------|---------------------------------------------------------------------|
 ##
 ##   Board and recorder both compile this module, so they never disagree on form of packet.
-##   Module writes Protocol Buffers by itself, in place of `protobuf_serialization`.
-##     That one allocates and raises, and board has 256 KB for radio and all else.
-##     Cost: form stands twice, here and in schema; suite holds each to other, both ways.
+##   Module puts its Protocol Buffers together from `wires`, and that says why.
 ##   Packet has fixed storage, and nothing here allocates.
 ##   Readings of chip change little from one to next, so change takes byte or two where whole
 ##     count takes up to three.
@@ -25,6 +23,7 @@
 
 import std/[math, options]
 
+import ./wires
 import ../simulation/vector
 
 
@@ -71,9 +70,6 @@ type  #  Define what band reads, and packet that carries it.
   Field {.pure.} = enum  ## Define numbers of fields, as schema has them.
     None, Sequence, Tick, Span, Turns, Pulls, TickLevels, Levels
 
-  Wire {.pure.} = enum  ## Define forms in which field stands on wire.
-    Varint, Fixed64, Length, Start, Stop, Fixed32
-
 
 
 #[ Meaning ]#
@@ -113,21 +109,8 @@ func put(bytes: var Bytes, value: byte) =
 
 
 func put(bytes: var Bytes, value: uint64) =
-  ## Put number on end, seven bits to byte, lowest first.
-  var rest = value
-  while rest > 0x7F'u64:
-    bytes.put byte(rest and 0x7F'u64) or 0x80'u8
-    rest = rest shr 7
-  bytes.put byte(rest)
-
-
-func size(value: uint64): int =
-  ## Count bytes that number takes on wire.
-  result = 1
-  var rest = value shr 7
-  while rest > 0:
-    inc result
-    rest = rest shr 7
+  ## Put number on end.
+  for value in value.sevens: bytes.put value
 
 
 func toZigzag(value: int32): uint64 =
@@ -142,7 +125,7 @@ func fromZigzag(value: uint64): int64 =
 
 func put(bytes: var Bytes; field: Field; wire: Wire) =
   ## Put head of field on end.
-  bytes.put uint64(ord(field) shl 3 or ord(wire))
+  bytes.put field.head(wire)
 
 
 func put(bytes: var Bytes; field: Field; value: uint64) =
@@ -189,38 +172,6 @@ func pack*(packet: Packet): Bytes =
   if result.is_over: result = Bytes()
 
 
-type Cursor = object  #  Define how far bytes of packet are read.
-  at, stop: int
-  is_wrong: bool  ## Say whether bytes ended early, or number ran past 64 bits.
-
-
-func take(cursor: var Cursor, bytes: openArray[byte]): byte =
-  ## Take next byte, or say that there is none.
-  if cursor.at >= cursor.stop: cursor.is_wrong = true
-  else:
-    result = bytes[cursor.at]
-    inc cursor.at
-
-
-func takeNumber(cursor: var Cursor, bytes: openArray[byte]): uint64 =
-  ## Take number that `put` wrote.
-  for shift in countup(0, 63, 7):
-    let value = cursor.take(bytes)
-    result = result or (uint64(value and 0x7F) shl shift)
-    if value < 0x80: return
-  cursor.is_wrong = true
-
-
-func takeLength(cursor: var Cursor, bytes: openArray[byte]): Cursor =
-  ## Take field that says its own length, and step over it.
-  let long = cursor.takeNumber(bytes)
-  if cursor.is_wrong or long > uint64(cursor.stop - cursor.at):
-    cursor.is_wrong = true
-    return
-  result = Cursor(at: cursor.at, stop: cursor.at + int(long))
-  cursor.at = result.stop
-
-
 func takeCounts(cursor: var Cursor; bytes: openArray[byte]; packet: var Packet; field: Field) =
   ## Take counts of one instrument, and count readings that they make.
   var
@@ -251,9 +202,9 @@ func unpack*(bytes: openArray[byte]): Option[Packet] =
   ##   Field that this reader does not know is stepped over, since later board may send more.
   var
     packet: Packet
-    cursor = Cursor(at: 0, stop: bytes.len)
+    cursor = bytes.initCursor
     seen: set[Field]
-  while cursor.at < cursor.stop and not cursor.is_wrong:
+  while cursor.isOpen:
     let
       head = cursor.takeNumber(bytes)
       (number, wire) = (head shr 3, int(head and 7))
@@ -281,9 +232,7 @@ func unpack*(bytes: openArray[byte]): Option[Packet] =
       of Field.None: discard
       else: cursor.is_wrong = true
       if inner.is_wrong: cursor.is_wrong = true
-    of ord(Wire.Fixed64): cursor.at += 8
-    of ord(Wire.Fixed32): cursor.at += 4
-    else: cursor.is_wrong = true
+    else: cursor.skip(bytes, wire)
     if field != Field.None: seen.incl field
   # Gyroscope alone, or accelerometer alone, is half reading.
   let is_half = (Field.Turns in seen) != (Field.Pulls in seen)
