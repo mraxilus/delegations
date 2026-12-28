@@ -5,7 +5,8 @@
 ##   | types  | type-check drive in `tools/drive/`, and emit it into `build/drive/`          |
 ##   | drive  | `types`, then compile page of `tests/programs/page.nim`, and drive it in     |
 ##   |        | Chromium: frames, elements, scripts, and what stands again once tally stops; |
-##   |        | then run suite of guard that counts page                                     |
+##   |        | then run suite of guard that counts page. Playwright fetches its Chromium    |
+##   |        | first, where `TALLIER_CHROMIUM` names none                                   |
 ##   | system | print packages that suites and drive need, one per line                      |
 ##   |--------|------------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 finding or failed command, 2 usage error.

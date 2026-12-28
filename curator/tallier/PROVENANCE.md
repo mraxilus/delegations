@@ -91,6 +91,10 @@ step of its page with no row read as the share of the browser. `ms_browser` hold
 a message that is posted in the frame until the engine hands it over. Cost: a script that no stage
 names, and that runs between the two, counts in that share too.
 
+- The type of that share says only that a browser gave the figure. A `Coverage` for it would say
+  `at least` or `whole`, and it is neither, so the doc of the field says `at most`.
+- A layout that a stage forces counts in that stage, and not there.
+
 **Four units cover the types of project**: a frame, an act, a run and a batch of calls. An act has a
 reading of its own, and its stage is also a row of the frame around it. A batch exists since a clock
 cannot read one call.
@@ -289,10 +293,11 @@ wrapper stands. Without a flag, both measures are absent.
 
   | 5,000,000 short texts for each thread | Neither flag | `-d:nimAllocStats` | `-d:useMalloc` |
   | --- | ---: | ---: | ---: |
-  | 1 thread | 148 ms | 243 ms | 160 ms |
-  | 4 threads | 324 ms | 3,612 ms | 387 ms |
+  | 1 thread | 70 and 60 ms | 139 and 106 ms | 80 and 77 ms |
+  | 4 threads | 161 and 132 ms | 1,389 and 1,130 ms | 175 and 169 ms |
 
-  Each value is the median of five runs in turns, on 4 cores, 2026-12-24. Tallier was absent.
+  Each cell gives the slowest of five runs, then the middle one. They ran in turns on 4 cores beside
+  other work, 2026-12-28. Tallier was absent.
 - Nim counts each new block, and no block that grows. Its collectors, as that of `--mm:refc`, take
   memory past that count, so allocations are absent there.
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the

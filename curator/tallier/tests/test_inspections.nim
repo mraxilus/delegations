@@ -282,7 +282,7 @@ suite "Internal: Inspections":
   test "command with no name lists each routine that ran, dearest first, with what it calls":
     let (output, code) = told("--flags:-d:danger", PATH_PROGRAM)
     check code == 0
-    check "-d:danger" in output.splitLines[0]
+    check "-d:release -d:danger" in output.splitLines[0]  # Flags add, as those of guard do.
     var counts: seq[int]
     for line in output.splitLines:
       let words = line.splitWhitespace
