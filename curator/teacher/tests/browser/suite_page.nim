@@ -7,9 +7,10 @@
 ##   | `laws`    | canvas shows what library draws, for each work, fault and turn of colours,   |
 ##   |           | and panel shows what frames took and what each fault did, on clock that      |
 ##   |           | suite moves by hand                                                          |
-##   | `still`   | page of person who asked for less motion opens paused                        |
+##   | `still`   | page of person who asked for less motion opens paused, with contrast alike   |
 ##   | `words`   | words of table stay inside their boxes, page never scrolls sideways, and     |
 ##   |           | cost of frame stays in view beside each fault                                |
+##   |           | contrast of text and of figures is what WCAG 2.2 asks                        |
 ##   | `false`   | same, over page in false language: each shown word comes from table          |
 ##   | `measure` | no law: time of frame for each work and fault, on real clock                 |
 ##   |-----------|------------------------------------------------------------------------------|
@@ -26,7 +27,10 @@ import pkg/tallier
 
 import ../../app/shown
 import ../../src/works
-import ./report
+import ./[
+  contrast_page,
+  report,
+]
 
 
 const  #  Fix steps of clock, and acts of suite.
@@ -202,6 +206,11 @@ proc stepBoth(work: WorkDrawn, turns: varargs[float]) =
   ## Move page and reference by one frame.
   stepClock(STEP)
   STUDIO_SUITE.draw(work, STEP / 1000, turns, Form.Lean, false)
+
+
+proc stepPanel() =
+  ## Move page on until its panel shows figures of what person picked.
+  for _ in 1..FRAMES_PANEL: stepClock(STEP)
 
 
 proc stepLace(milliseconds: float) =
@@ -643,7 +652,7 @@ proc checkCode() =
   ## Hold that time of code takes in answers to events, which run between frames.
   pick("work", $Work.Julia)
   pick("fault", $Form.Bursting)
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  stepPanel()
   takeTimeToTurn(1)
   for _ in 1..60:
     for place in ["0.3", "0.6", "0"]: turnTo(place)
@@ -691,7 +700,7 @@ proc checkStill() =
 proc checkCost() =
   ## Hold that curve of frame times stays in view, wherever person picks fault, and that whole
   ##     panel does where window is wide; low window shows picture and fault alone.
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  stepPanel()
   pick("work", $Work.Lace)
   for milliseconds in [STEP, 60.0, 100.0, 300.0, 700.0, 1500.0]:  # Slowest frame of each axis.
     stepClock(milliseconds)
@@ -748,7 +757,7 @@ proc checkHearing() =
   takeTimeToPut(0)
   pick("work", $Work.Lace)
   pick("fault", $Form.LaidOut)
-  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  stepPanel()
   let found = all("#stages .found td").filterIt(it.text.len > 0)
   expectThat found.len > 0, "list says what stage read"
   for cell in found:
@@ -894,11 +903,16 @@ proc runSuite(mode: string) =
     checkBars()
     checkCode()
     checkLanguage()
-  of "still": checkStill()
+  of "still":
+    checkStill()
+    checkContrast(proc (work: string) = (pick("work", work); stepPanel()))
+    ended "Contrast of paused page is what WCAG 2.2 asks"
   of "words":
     checkCost()
     checkHearing()
     checkBoxes(is_false = false)
+    checkContrast(proc (work: string) = (pick("work", work); stepPanel()))
+    ended "Contrast of each text and figure is what WCAG 2.2 asks"
   of "false": checkBoxes(is_false = true)
   of "measure":
     measure()
