@@ -156,8 +156,8 @@ and the shared allowance. This section adds only what differs for a curator.
 - **An answered issue that you close by hand** also says where the result differs from what
   was asked.
 - **`main` is green.** Read the latest `push` run. `watch.yml` opens an issue labelled
-  `curator` when a workflow that it watches (duty 9) concludes failure on `main`, so a red `main`
-  reaches the queue. Read the run anyway, since a run cancelled, still queued or never triggered
+  `curator` when a workflow that it watches (duty 9) fails or is stopped on `main`. So a red
+  `main` reaches the queue. Read the run anyway, since a run still queued or never triggered
   concludes nothing. A red `main` is the first work of the delegate.
 
 ## Duties
@@ -503,7 +503,7 @@ constitution, so each edit of an article re-stamps every record (duty 1).
 | `check-drift` | charter, stamp code base changed | each changed section of charter, and its diff |
 | `check-schemas` | schemas changed, and base | each against the version base shipped |
 | `check-role` | a pull request's body, title and labels | branch's role; title and body in form |
-| `claims` | rows of the log of claims outside the tree | moves them into the log of the branch |
+| `claims` | rows of the log of claims outside the tree | commits them to the log of the branch |
 | `figures` | each log of claims of the tree | prints figures by marker, then by the fields named |
 | `roll` | the log of claims of a project | rolls each row that can change no more into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |

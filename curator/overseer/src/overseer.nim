@@ -323,6 +323,7 @@ proc auditTree*(tree: Tree, only = ""): seq[Finding] =
       result.add checkScopes(e.path, e.content)
       result.add checkWindow(e.path, e.content, DAYS_RECENT)
       result.add checkWeekday(e.path, e.content)
+      result.add checkLimits(e.path, e.content)
       result.add checkGate(e.path, e.content)
     if e.path.startsWith(DIRECTORY_WORKFLOW) or e.path.startsWith(DIRECTORY_ACTION):
       result.add checkActions(e.path, e.content)
