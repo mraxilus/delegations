@@ -16,11 +16,14 @@ when compileOption("profiler"):
 import std/unittest
 
 when defined(linux):
-  import std/[options, os, oserrors, sequtils, strutils, times]
+  import std/[importutils, options, os, oserrors, sequtils, strutils, times]
   from std/posix import EIO, errno, fork, waitpid, exitnow, WEXITSTATUS, WIFEXITED
 
   import ../src/glazier
+  import ../src/glazier/saves {.all.}
   import ./suites/fixtures
+
+  privateAccess(Save)  # Test asks save under way whether it was refused.
 
 
   type
@@ -38,6 +41,8 @@ when defined(linux):
       Bytes, Picture, Film
 
   const  #  Fix samples.
+    RIGHTS = {fpUserRead, fpUserWrite, fpGroupRead, fpGroupWrite, fpOthersRead, fpOthersWrite}
+      ## Give old file rights that system takes from each new one, unless they are given again.
     LENGTHS = [0, 5, 70_000, 200_000]
       ## Set lengths of old file: none, less than each new one, and more than one or each.
     LENGTH_NEW = 100_000  ## Set length of bytes saved, past one piece of copy.
@@ -169,6 +174,7 @@ when defined(linux):
       writeFile(folder / "other", old)
       createSymlink(folder / "other", folder / "path")
     of Place.Dangling: createSymlink(folder / "other", folder / "path")
+    if place notin {Place.Free, Place.Dangling}: setFilePermissions(folder / "path", RIGHTS)
 
 
   iterator samples(): tuple[place: Place, length: int, maker: Maker] =
@@ -219,6 +225,7 @@ suite "Internal: Each call":
             let failure = strike(Strike.Refusal, call, maker, path)
             checkpoint $(place, length, maker, call, failure)
             check filesOpen() == files_before
+            if old.isSome: check path.getFilePermissions == RIGHTS
             if failure.isNone:
               check path.read == new
               # Refusal of bytes is told each time; first `fsync` is that of second file.
@@ -238,6 +245,18 @@ suite "Internal: Each call":
               check failure.isNone and call > CALLS_LEAST
               break
             check call < CALLS_MOST
+
+
+  test "a link that leads nowhere the system can tell is refused before its first byte":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let folder = folder_whole / "in"
+        prepare(folder, Place.Dangling, 0)
+        (BLOW, CALL_STRUCK, CALLS) = (Strike.Refusal, 1, 0)  # First call reads link.
+        let save = initSave(folder / "path")
+        BLOW = Strike.None
+        check NAMES[^1] != "fwrite" and save.failure == some(OSErrorCode(ENOENT))
 
 
   test "the disk has the new bytes before the old ones go, and the new name after":

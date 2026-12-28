@@ -256,7 +256,7 @@ suite "Internal: Places":
           check path.readFile == "new"
 
 
-  test "a file keeps its attributes and its owner":
+  test "a file keeps its attributes":
     when not defined(linux): skip()  # Calls that set them are those of Linux here.
     else:
       withFolder folder:
@@ -268,12 +268,24 @@ suite "Internal: Places":
           check path.readFile == "new"
           var note: array[4, char]
           check getxattr(cstring(path), "user.note", addr note[0], 4) == 4 and note == "kept"
-          if geteuid() == 0:  # Only root gives file away.
-            doAssert chown(cstring(path), OWNER_OTHER, Gid(OWNER_OTHER)) == 0
-            check path.save("newer").isNone
-            check path.readFile == "newer"
+
+
+  test "a file keeps its owner, and its group":
+    when not defined(linux): skip()  # Calls that set them are those of Linux here.
+    else:
+      if geteuid() != 0: skip()  # Only root gives file away.
+      else:
+        withFolder folder:
+          let path = folder / "file"
+          for (owner, group) in [(int(OWNER_OTHER), 0), (0, int(OWNER_OTHER))]:
+            removeFile path
+            path.writeFile "old"
+            doAssert chown(cstring(path), Uid(owner), Gid(group)) == 0
+            check path.save("new").isNone
+            check path.readFile == "new"
             var status: Stat
-            check stat(cstring(path), status) == 0 and status.st_uid == OWNER_OTHER
+            check stat(cstring(path), status) == 0
+            check (int(status.st_uid), int(status.st_gid)) == (owner, group)
 
 
   test "a file that nobody may write is refused, though its folder would take a new one":
@@ -287,6 +299,7 @@ suite "Internal: Places":
           file.close
           skip()
         else:
+          check initSave(path).failure.isSome  # It is refused before its first byte.
           check path.save("new").isSome
           check path.readFile == "old"
           check folder.names == @["file"]
