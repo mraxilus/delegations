@@ -5,7 +5,7 @@
 ##     So program sets both, and each has one length wherever checkout stands.
 ##   Upper rows of picture pack well, so cost of zlib follows its level.
 ##     Lower ones pack badly, so picture fills one chunk of file and begins next one.
-##   Cost: picture is far smaller than window, so count of whole file ends within minute.
+##   Cost: picture has far fewer rows than window, so count of whole file ends within minute.
 ##   Cost: wait for disk stays unseen here, since probe counts work of program alone.
 
 {.experimental: "strictFuncs".}
@@ -17,12 +17,13 @@ import ../src/glazier
 
 
 const  #  Fix size of what probes write, and names of files.
-  (WIDTH, HEIGHT) = (160, 112)  ## Give sides of picture.
-  ROW_GRAIN = 24  ## Name first row, from top, that packs badly.
-  (ROW_CHANGED, ROW_CHANGED_END) = (40, 46)
-    ## Bound rows that change while person types one line of text; second one stays.
-  PIECES = 2000  ## Count pieces that text is saved in, as rows of scene.
-  HOLD = initDuration(milliseconds = 80)  ## Give time that each frame stands for.
+  (WIDTH, HEIGHT) = (1120, 16)
+    ## Give sides of picture: row as wide as that of window, so writer takes it in two pieces.
+  ROW_GRAIN = 4  ## Name first row, from top, that packs badly; ones after it fill first chunk.
+  (ROW_CHANGED, ROW_CHANGED_END) = (8, 10)
+    ## Bound rows that change as person types, i.e. few of all; second one stays.
+  PIECES = 4000  ## Count pieces that text is saved in, so that it is longer than one of copy.
+  HOLD = initDuration(milliseconds = 80)  ## Give time that film takes; no count hangs on it.
   FOLDER = "/tmp"  ## Name folder of temporary files, which each machine that Guard runs on has.
   (PATH_PICTURE, PATH_WINDOW, PATH_FILM) = ("picture.png", "window.png", "film.png")
   (PATH_TEXT, PATH_SHARED, PATH_OTHER) = ("text.txt", "shared.txt", "other.txt")
@@ -65,8 +66,8 @@ var FILM: Film  ## Hold film between its frames; probes write it.
 
 
 proc expect(failure: Option[OSErrorCode]) =
-  ## Leave by failure where file is not whole, since probe then left out part of its work.
-  if failure.isSome: quit "File must be whole; got `" & osErrorMsg(failure.get) & "`."
+  ## Fail where file is not whole, since probe then left out part of its work.
+  doAssert failure.isNone, "File must be whole; got `" & osErrorMsg(failure.get) & "`."
 
 
 proc save(path: string) =
@@ -93,7 +94,7 @@ proc beginFilm() {.apart.} =
 
 proc addFrameWhole() {.apart.} = FILM.add(WINDOW, HOLD)
   ## Add frame whose each row changed, as when person turns scene, and whose pixels are numbers.
-  ##   No other frame of that size takes longer.
+  ##   No frame packs more rows, though content that zlib searches for longer can take longer.
 
 proc addFrameChanged() {.apart.} = FILM.add(WINDOW_TYPED, HOLD)
   ## Add frame of which few rows changed, as most frames of window are.
@@ -113,6 +114,8 @@ proc saveTextShared() {.apart.} = save(PATH_SHARED)
 
 func rowsFrames(film: string): seq[int] =
   ## Read how many rows each frame of film holds, chunk by chunk.
+  ##   Signature takes 8 bytes (5.2), and chunk has 12 beside its data (5.3).
+  ##   Height stands 8 bytes into data of frame control (11.3.6.2).
 
   func number(at: int): int = film[at..<at+4].foldl(a shl 8 or ord(b), 0)
     ## Read number of four bytes, greatest first.
@@ -124,7 +127,7 @@ func rowsFrames(film: string): seq[int] =
 
 
 proc main() =
-  ## Run each probe once, and leave by failure where one leaves out part of its work.
+  ## Run each probe once, and fail where one leaves out part of its work; folder goes either way.
   putEnv("TMPDIR", FOLDER)
   let folder = createTempDir("glazier_", "", FOLDER)
   setCurrentDir(folder)
@@ -135,13 +138,13 @@ proc main() =
   # Write one picture in both forms, whose files are equal where both hold it.
   writePicture()
   writeWindow()
-  if readFile(PATH_PICTURE) != readFile(PATH_WINDOW): quit "Both files must show one picture."
+  doAssert readFile(PATH_PICTURE) == readFile(PATH_WINDOW), "Both files must show one picture."
 
   # Record film whose frames change by whole, by few rows and by nothing.
   for probe in [beginFilm, addFrameWhole, addFrameChanged, addFrameEqual, finishFilm]: probe()
   let rows = readFile(PATH_FILM).rowsFrames
-  if rows != [HEIGHT, HEIGHT, ROW_CHANGED_END - ROW_CHANGED, 1]:
-    quit "Frames must hold rows that changed; got `" & $rows & "`."
+  doAssert rows == [HEIGHT, HEIGHT, ROW_CHANGED_END - ROW_CHANGED, 1],
+    "Frames must hold rows that changed; got `" & $rows & "`."
 
   # Save text over old files, one of which keeps its second name.
   for path in [PATH_TEXT, PATH_SHARED]: writeFile(path, "old\n")
@@ -149,7 +152,8 @@ proc main() =
   saveText()
   saveTextShared()
   for path in [PATH_TEXT, PATH_OTHER]:
-    if readFile(path) != TEXT.join: quit "File must hold new text; got other one at `" & path & "`."
+    doAssert readFile(path) ==
+        TEXT.join, "File must hold new text; got other one at `" & path & "`."
 
 
 main()
