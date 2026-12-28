@@ -29,6 +29,7 @@ const  # lo valsi pe lo selci'a poi selzba
     ##       selvau lo selci'a ku'o gi'a fanmo le selci'a
     ##   .i su'o le valsi cu selkra lo lerfu be lo valsi poi go'i
     ##   .i lo sapyvla cu sruri le valsi
+  LETTERS_NAMED = "bcdfgjklmn"  ## lo zunsna poi basti ro me li 0 bi'o 9 ne'i lo cmevla poi selzba
   WORDS_MARKED = [
     "\"", "\"", "\"", "“", "”", "„", "«", "»", "(", ")", "[", "]", "`", ".", ".", "mi", "klama",
     "do", "lu", "li'u", "to", "toi", "si", "sa", "su", "zo", "lo'u", "le'u", "zoi", "zoi", "gy",
@@ -71,6 +72,13 @@ func textMarked*[R](rng: var R): string =
   for k in 0 ..< rng.rand(1 .. WORDS_BUILT_MOST):
     if rng.rand(1) == 0: result.add ' '
     result.add WORDS_MARKED[rng.rand(WORDS_MARKED.high)]
+
+
+func nameBuilt*(n: int): string =
+  ## pa cmevla poi `n` jdice
+  ##   .i ro namcu cu jdice lo drata cmevla
+  for digit in $n: result.add LETTERS_NAMED[ord(digit) - ord('0')] & "a"
+  result.add "n"
 
 
 func textNested*(k, count: int): string =

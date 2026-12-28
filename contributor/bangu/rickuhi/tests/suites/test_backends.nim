@@ -14,6 +14,7 @@ import ricysoho
 import ricysoho/samples
 
 import ../../src/rickuhi
+import ./digests
 
 
 type Part {.pure.} = enum  ## Define calls whose answers share one digest.
@@ -22,8 +23,8 @@ type Part {.pure.} = enum  ## Define calls whose answers share one digest.
 
 const  #  Fix digests, and texts beside shared ones.
   DIGESTS: array[Part, uint64] = [
-    14646636919249437562'u64, 574585150669221605'u64, 6118692466226530590'u64,
-    17240120002762314270'u64, 3654770288327272404'u64,
+    14646636919249437562'u64, 574585150669221605'u64, 15889990654939338850'u64,
+    17240120002762314270'u64, 10711337419173854582'u64,
   ]
     ## Give FNV-1a of answers of each part, from native run.
   TEXTS_PRONOUN = [
@@ -65,12 +66,6 @@ const  #  Fix digests, and texts beside shared ones.
 
 #[ Answers ]#
 
-func digest(answers: string): uint64 =
-  ## Give FNV-1a of answers.
-  result = 0xcbf29ce484222325'u64
-  for letter in answers: result = (result xor uint64(letter)) * 0x100000001b3'u64
-
-
 func nif(text: string): string = text.readTextMarked.toNif
   ## Read text as each search takes it.
 
@@ -90,7 +85,7 @@ proc answersRepairs(text: string): string =
     result.add text.question(fault)
     for number in 1..fault.repairs.len:
       for word in ["", "klama", "lo"]:
-        let picked = text.pick(fault, $(%*{"repair": number, "word": word}))
+        let picked = text.pick(fault, $(%*{"repair": number, "word": word, "chance": 97}))
         if picked.isSome: result.add text.mend(picked.get.repair, picked.get.word)
 
 

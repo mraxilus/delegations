@@ -8,7 +8,10 @@ errormsg: "Page has no file to write; ask its browser: `canvas.toBlob(take, \"im
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import ../src/glazier
 
 
-discard writePng("picture.png", 1, [Rgb()])
+discard writePng("picture.png", 1, 1, [0'u32])

@@ -38,8 +38,7 @@
 ##     Both pins served answer so (2026-10-03).
 ##     That answer reads as routine declared at site, where every use of it resolves.
 ##       So rename finds its declaration.
-##   Entries run several at once, `PARALLEL` at most.
-##     Each takes its input whole, so reading their output in turn lets later ones run meanwhile.
+##   Entries run on pool, one for each core at once (`mapParallel` of `pools.nim`).
 ##   Run stands apart from reading of its answers (`ran`, `answered`).
 ##     So caller starts runs on threads of pool.
 ##     So run alike other (`isAlike`) reads answers of its own queries from one process of both.
@@ -79,7 +78,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, os, osproc, sequtils, strutils, tables, tempfiles]
-import ./views
+import ./[pools, views]
 
 
 type  #  Define question to semantic pass, its run and its answer.
@@ -155,7 +154,6 @@ type  #  Define question to semantic pass, its run and its answer.
 
 const  #  Name `nimsuggest`, its commands, and parts of its answers.
   NIMSUGGEST = "nimsuggest"  ## Name tool every toolchain ships beside compiler.
-  PARALLEL = 4  ## Bound entries running at once.
   MARK_END = "!EOF!"  ## Name line tester mode prints once ready and after each answer.
   SEVERITY_ERROR = "Error"  ## Name severity of `chk` answer that leaves file unresolved.
   BACKEND_JS = "--backend:js"  ## Ask for JavaScript backend, for file C rejects.
@@ -436,8 +434,7 @@ func toRuns*(requests: openArray[Request]): seq[Run] =
 
 proc ran*(run: Run): Written =
   ## Start run on C backend, and again on JavaScript where C answers any file with error.
-  ##   Run so as `resolve` does, and read what each wrote.
-  ##   So thread of pool runs it (`pools.nim`).
+  ##   Read what each wrote, so thread of pool runs it whole (`pools.nim`).
   let first = run.ask(is_js = false)
   result.missing = first.missing
   result.output = first.outputRead
@@ -448,7 +445,7 @@ proc ran*(run: Run): Written =
 
 func answered*(run: Run, written: Written): seq[Answer] =
   ## Read answers of queries of run from what run alike it wrote (`isAlike`).
-  ##   Read them as `resolve` reads them, by paths of its own queries.
+  ##   Read them by paths of its own queries.
   ##   Run on JavaScript answers each file C left unresolved and it resolved.
   result = run.answersRead(written.output, written.missing)
   if written.is_retried:
@@ -487,22 +484,12 @@ proc resolve*(requests: openArray[Request]): seq[Answer] =
   ##   File that compiles on no backend is answered unresolved with reason.
   ##   Requests whose includer is one file share one run, with options first of them names
   ##       (`toRuns`).
-  let runs = requests.toRuns
+  ##   Runs go one for each core at once, and answers stand in order of runs.
+  let
+    runs = requests.toRuns
+    written = runs.mapParallel(ran)
+  for k, run in runs: result.add run.answered(written[k])
 
-  # Start runs several at once on C backend, then again on JavaScript where C reported error.
-  var k = 0
-  while k < runs.len:
-    let batch = runs[k .. min(k + PARALLEL, runs.len) - 1]
-    var started: seq[Asked]
-    for run in batch: started.add run.ask(is_js = false)
-    var retried: seq[(Run, seq[Answer], Asked)]
-    for i, run in batch:
-      let answers = run.answersRead(started[i].outputRead, started[i].missing)
-      if answers.allIt(it.reason.len == 0): result.add answers
-      else: retried.add (run, answers, run.ask(is_js = true))
-    for (run, answers, asked) in retried:
-      result.add answers.merged(run.answersRead(asked.outputRead, asked.missing))
-    k += PARALLEL
 
 func toErrors(output: string): seq[(int, string)] =
   ## Read line and message of each error compiler reports in text it read from stdin:

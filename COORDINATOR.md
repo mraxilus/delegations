@@ -158,7 +158,8 @@ the words of the Architect, and never on your own judgement.
 - **A card or a block fails its form.** Post the request on the issue of its brief first. Then ask
   the delegate in chat to run `/refresh` and give the item again (Combine without hiding).
 - **The turn of a delegate comes in work that projects share.** Say so in a comment on the shared
-  issue first. Then send the delegate the link to that comment in chat (Work that projects share).
+  issue first, unless a post there asks it. Then send the delegate the link in chat (Work that
+  projects share).
 
 Before you send an instruction, post it as a comment on the issue of the brief. Say in your own
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
@@ -168,36 +169,34 @@ The turn of shared work needs only its comment on the shared issue.
 
 ## Work that projects share
 
-Some projects need interfaces from each other, and no delegate messages another. So the Architect
-can name a group of projects that you coordinate. The Lojban projects are the first such group.
+Some projects need interfaces from each other, and no delegate messages another. So you coordinate
+groups of projects. The Architect names some. Each common project that somebody works on has one
+from the start (`GUIDE.md`, How to change a project that others import).
 
 - **One issue holds what the group shares**: each interface, who needs what, and the order. It
   carries the role label of each project of the group, and you keep it true.
 - **Each project keeps its own work on its own issues.** The shared issue links them, and copies
-  none of them.
+  none.
 - **You propose the order, and each delegate can answer it there.** Where two delegates disagree
   on it, the Architect decides, with a card on that issue.
 - **A group can hold projects of several domains, and a project can stand in two groups.** An act
   of such a project goes with the group whose shared issue holds it, or links its issue or pull
   request. Where no group or both groups do, it goes in the message of its delegate alone.
-- **You tell each delegate when its turn comes**, as `After the brief` says.
+- **You tell each delegate when its turn comes**, and each idle importer of a post that asks it, as
+  `After the brief` says.
 
 ## Effort
 
 Each delegate runs at an effort level, which the tool that runs it sets. The Architect states a
 preference for each model. Set the level of each delegate that you start from that preference.
-Set your own level the same way. Never set a level from your own view of the task.
+Set your own level the same way. Never set one from your own view of the task.
 
-- **Name a level only as the Architect named it.** The levels differ from model to model, so
-  this file names none.
-- **Read the preference in memory** before you start a delegate. It may change from day to
-  day, so memory holds it, and this file holds the rule.
+- **Name a level only as the Architect named it.** Levels differ by model, so none stands here.
+- **Read the preference in memory** before you start a delegate, since it may change each day.
 - **A level that the Architect names for one task** wins over the preference, for that task.
-- **Ask where you are not sure.** Where no preference covers the model or the task, ask the
-  Architect with a decision card, before you start the delegate. Record the answer as
-  `Record a ruling` says.
-- **State it on the brief issue.** Give the level, and the preference that it comes from, in
-  your own words.
+- **Where no preference covers the model or the task**, ask the Architect with a decision card,
+  before you start the delegate. Record the answer as `Record a ruling` says.
+- **State it on the brief issue.** Give the level and its preference, in your own words.
 - **A new preference** applies from the next delegate that you start. To change the level of a
   delegate that already works is an instruction after the brief, so it needs leave.
 

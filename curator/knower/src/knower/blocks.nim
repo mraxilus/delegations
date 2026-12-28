@@ -204,13 +204,15 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     ##   `State`, `%` and `Result` stay out, as table of other figures may hold them.
   CONFIDENCE_ESTIMATE = 0.9
     ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
-  MARKER_HIT* = "✅"  ## Mark state of claim that held; `claims_log.nim` reaches it.
-  MARKER_MISS* = "🚫"  ## Mark state of claim that missed; `claims_log.nim` reaches it.
-  MARKER_WAITING* = "⬜"
+  # Markers stand as codepoints, glyph beside each: they are parsed and no page draws them.
+  #   Check of coverage reads each character as one of page, and no font face of page maps these.
+  MARKER_HIT* = "\u2705"  ## Mark state of claim that held, ✅; `claims_log.nim` reaches it.
+  MARKER_MISS* = "\u{1F6AB}"  ## Mark state of claim that missed, 🚫; `claims_log.nim` reaches it.
+  MARKER_WAITING* = "\u2B1C"  # ⬜
     ## Mark state of claim not yet resolved, which waits on later event.
     ##   `claims_log.nim` reaches it, and `⬜️` opens with it.
     ##   Row marked so holds no cause and no arrow (`RULE_OPEN`).
-  MARKER_ANNULLED* = "➖"
+  MARKER_ANNULLED* = "\u2796"  # ➖
     ## Mark state of claim that is ambiguous or annulled; `claims_log.nim` reaches it.
   MARKERS_CLAIM* = [MARKER_HIT, MARKER_MISS, MARKER_WAITING, MARKER_ANNULLED]
     ## List marker of each state of claim, in order GUIDE.md gives them.

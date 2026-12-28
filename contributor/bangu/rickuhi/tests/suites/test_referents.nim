@@ -15,6 +15,7 @@ import ricysoho/samples
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ./digests
 
 
 const  #  Fix corpora, and floors under what passes.
@@ -61,12 +62,6 @@ const  #  Fix corpora, and floors under what passes.
     ##   New words need new run.
 
 
-func digest(text: string): uint64 =
-  ## Give FNV-1a of text, so change of one byte shows.
-  result = 0xcbf29ce484222325'u64
-  for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
-
-
 func bare(text: string): seq[string] =
   ## List words of text without pauses at their ends, and without quote marks and brackets.
   const marks = {"\"": "", "(": "", ")": "", "[": "", "]": ""}
@@ -86,7 +81,7 @@ func answered(meant: string, chance = 95): string = $(%*{"meant": meant, "chance
   ## Write answer as model does.
 
 
-proc referentText(text, answer: string, chance_least = CHANCE_OTHER_LEAST): Option[Referent] =
+proc referentText(text, answer: string, chance_least = CHANCE_REFERENT_LEAST): Option[Referent] =
   ## Read answer to question on first `ri` of text.
   text.referent(text.usesText[0], answer, chance_least)
 
@@ -184,7 +179,7 @@ suite "Internal: Question of Referent":
       "properties": {"meant": {"type": "string"}, "chance": {"type": "integer"}},
       "required": ["meant", "chance"], "additionalProperties": false,
     }
-    check CHANCE_OTHER_LEAST == 50
+    check CHANCE_REFERENT_LEAST == 50
 
 
   test "Question on letter words gives what their rule finds, and tells of them alone":
@@ -340,8 +335,8 @@ suite "Internal: Answer on Referent":
 
 
   test "Answer counts from least chance, which caller can set":
-    check TEXT.referentText("dy".answered(CHANCE_OTHER_LEAST)).isSome
-    check TEXT.referentText("dy".answered(CHANCE_OTHER_LEAST - 1)).isNone
+    check TEXT.referentText("dy".answered(CHANCE_REFERENT_LEAST)).isSome
+    check TEXT.referentText("dy".answered(CHANCE_REFERENT_LEAST - 1)).isNone
     check TEXT.referentText("dy".answered(85), chance_least = 90).isNone
     check TEXT.referentText("dy".answered(10), chance_least = 10).isSome
 
@@ -438,7 +433,7 @@ suite "Internal: Answer on Referent":
       check TEXT_UTTERANCE.referent(uses[k], meant.answered).isNone
     check TEXT_UTTERANCE.referent(uses[1], "la'e 4".answered).get.is_fact
     check not TEXT_UTTERANCE.referent(uses[2], "7".answered).get.is_fact
-    check TEXT_UTTERANCE.referent(uses[0], "2".answered(CHANCE_OTHER_LEAST - 1)).isNone
+    check TEXT_UTTERANCE.referent(uses[0], "2".answered(CHANCE_REFERENT_LEAST - 1)).isNone
 
 
   test "Answer on di'u that names no sentence of passage gives no place":

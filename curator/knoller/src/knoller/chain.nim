@@ -173,10 +173,16 @@ import ./[
 
 const  #  Bound rounds of chain, and locate copy of nimble file in lock.
   ROUNDS_MAX = 3
-    ## Bound rounds of whole chain; tree settles in two (`curator/overseer/PROVENANCE.md`, Fixes).
+    ## Bound rounds of whole chain: file settles in two, and third finds nothing left
+    ##     (`PROVENANCE.md`, Chosen numbers).
   ATTEMPTS_MAX = 4
-    ## Bound attempts of rounds, last holding every line; tree settles in two
-    ##     (`PROVENANCE.md`, Wraps).
+    ## Bound attempts of rounds, last holding every line.
+    ##   File takes three at most (`PROVENANCE.md`, Chosen numbers).
+  ASKS_MAX* = ROUNDS_MAX * ATTEMPTS_MAX
+    ## Bound times that caller asks parser and fixes file again.
+    ##   Each round of each attempt asks about one source (`test_chain.nim`).
+    ##   Each answer settles one more of them.
+    ##     So file whose every ask is answered asks nothing past this.
   FILE_LOCK* = "atlas.lock"  ## Lock holding copy of project's nimble file.
   KEY_NIMBLE = "\"nimbleFile\""
     ## Spell key of lock's copy of nimble file, whose `filename` names it.

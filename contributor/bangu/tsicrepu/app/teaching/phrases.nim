@@ -16,11 +16,15 @@ import ./[alignments, readings, slips, texts]
 
 const  #  Bound phrases.
   FRAMES_PHRASE = 300  ## Bound frames of phrase, i.e. 6 s, so that clip holds one or more.
-  FRAMES_EDGE = 10  ## Bound frames of quiet that phrase keeps at each end.
+  FRAMES_EDGE = 10  ## Bound frames of quiet that phrase keeps at each end, as in `repeats.nim`.
   SHARE_CLEAR_LEAST = 0.7
     ## Fix least share of clear sounds in take that can be judged, and in sentence that teaches.
-  SLIPS_HABIT = 3  ## Fix least slips on one sound that make habit.
-  SHARE_HABIT = 0.1  ## Fix least share of its places where sound of habit slips.
+    ##   Noise 10 dB below voice left 75%, and nobody tried noisier rooms (`PROVENANCE.md`, Slips).
+  SLIPS_HABIT = 3
+    ## Fix least slips on one sound that make habit; fewer can be chance, as in right sentences.
+  SHARE_HABIT = 0.1
+    ## Fix least share of its places where sound of habit slips.
+    ##   Voice that lacks `r` slipped in 13 and in 15 of 85, on 2026-12-25.
 
 type  #  Define phrases, what take holds, and habits.
   Phrase* = object  ## Define part of sentence.

@@ -37,7 +37,7 @@ import std/[base64, json, options, os, osproc, strutils, tables]
 
 import ../src/browser/[captions, markup]
 import ../src/ricysoho/[style, terms]
-import ./[browser_compile, translations]
+import ./[browser_compile, lines, translations]
 
 
 type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
@@ -133,7 +133,7 @@ proc compiledPage*(): string =
 
 proc works*(root: string): seq[Work] =
   ## ro selfi'i poi lo stopapri be ke'a cu zvati `root` gi'e mapti le stosni
-  ##   .i pa kunti linji cu sepli re ju'agri
+  ##   .i `toText` cu punji lo ju'agri lo linji
   for (name_translation, name) in NAMES_WORKS:
     for translation in TRANSLATIONS:
       if translation.name != name_translation: continue
@@ -141,7 +141,7 @@ proc works*(root: string): seq[Work] =
       if paragraphs.isNone: continue
       result.add Work(
         name: name,
-        text: paragraphs.get.join("\n\n"),
+        text: paragraphs.get.toText,
         source: translation.title & ", " & translation.url,
       )
 

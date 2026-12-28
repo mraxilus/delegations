@@ -85,7 +85,8 @@ suite "Internal: Words of page":
       check english.milliseconds(value) == text
     check english.speed(2.34) == "It hears 2.3 times as fast as speech."
     check english.speed(0.71) == "It falls behind: it hears at 0.7 times the speed of speech."
-    check english.delay(1.42) == "Half of the syllables came within 1.4 s of their end."
+    check english.delay(most = 1.96, middle = 1.42) ==
+      "The slowest syllable came 2.0 s after its end, and half of them within 1.4 s."
 
 
   test "stretched text stands in brackets, and is as long as text of its length can come":

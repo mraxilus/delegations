@@ -454,17 +454,20 @@ func placeGridFamily(
     across_point = across.toMultivector
     centre_across = depthAgainst(planeThrough(origin_point, across_point), scale.eye_point)
     centre_along = depthAgainst(planeThrough(origin_point, along_point), scale.eye_point)
-    first = int(ceil((centre_across - radius_ground) / size_cell))
-    last = int(floor((centre_across + radius_ground) / size_cell))
+    # Number lines in floats, and count them alone in `int`, which JS backend holds in 32 bits.
+    #   Line near eye that stands far from origin of lattice has number past them.
+    first = ceil((centre_across - radius_ground) / size_cell)
+    last = floor((centre_across + radius_ground) / size_cell)
     # Line through origin lies on world axis where origin is world's and `along` is axis.
     #   It would fight that axis for depth, or hide its colour under grid grey.
     is_on_axis = norm(origin - ORIGIN_WORLD.toView(scale.origin)) <= TOLERANCE_ABS and
         max(abs(along.x), max(abs(along.y), abs(along.z))) >= 1.0 - TOLERANCE_ABS
   var count_assembled = 0
-  for i in first..last:
-    if i == 0 and is_on_axis: continue
+  for i in 0..int(last - first):
+    let line = first + float(i)
+    if line == 0.0 and is_on_axis: continue
     let
-      offset = float(i) * size_cell
+      offset = line * size_cell
       reach_squared = radius_ground * radius_ground -
           (offset - centre_across) * (offset - centre_across)
     if reach_squared <= 0.0: continue

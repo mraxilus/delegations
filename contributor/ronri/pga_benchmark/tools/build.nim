@@ -82,6 +82,12 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
   PATH_VERBS = "tools" / "verbs.nim"
     ## Locate program every verb but `types` and `system` runs in, on compiler on PATH.
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
+  FLAGS_VERBS = ["--hints:off", "--stackTrace:off"]
+    ## List flags of each build of verbs.
+    ##   Without stack trace, `pages` ran in 6.1 s for 9.6, and build took as long (2026-12-28).
+    ##     Release build ran in 3.0 s, but took 23 s for 6, so somebody waits longer after change.
+    ##   Cost: verb that raises names no line. Then run `nim r tools/verbs.nim <verb>`, which does.
+    ##   Twin of `FLAGS_VERBS` in `tools/verbs.nim`: this file imports `std/` alone.
   FLAGS_WORDED = ["-d:pga_benchmark.words_long", "--nimcache:build/cache_worded"]
     ## List flags of build whose pages show false language (`words.nim`), with cache of its own.
     ##   Twin of `FLAGS_WORDED` in `tools/verbs.nim`: this file imports `std/` alone.
@@ -134,7 +140,7 @@ proc delegated(flags: openArray[string] = []): int =
   ## Run verb command line names in `tools/verbs.nim`, with its arguments; exit code of run.
   ##   Build of verbs takes `flags` besides its own.
   ##   Compiler is one on PATH, which koch sets to pin, so project code compiles on pin alone.
-  var arguments = @["r", "--hints:off"] & @flags & @[PATH_VERBS]
+  var arguments = @["r"] & @FLAGS_VERBS & @flags & @[PATH_VERBS]
   for index in 1..paramCount(): arguments.add paramStr(index)
   runStatus("nim", arguments)
 

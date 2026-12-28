@@ -36,6 +36,11 @@ const  #  Locate each file that names messages, and fix samples.
     ## Hold kind of card for each count of words.
   LUT_KEPT_BY_COUNT = ["Kept 0 gismu.", "Kept 1 gismu.", "Kept 2 gismu."]
     ## Hold status for each count of gismu; English writes gismu alike for one and two.
+  LUT_ROUNDS_BY_COUNT = [
+    "The slowest of 0 runs, then the middle one.", "The slowest of 1 run, then the middle one.",
+    "The slowest of 2 runs, then the middle one.",
+  ]
+    ## Hold note on table of sizes for each count of runs.
 
 
 func bare(text: string): string =
@@ -62,6 +67,10 @@ suite "Internal: Words of tag page":
       check message.timesNamed > 0
 
 
+  test "tab of browser names page by project, since home page of project is this one":
+    check Message.PageTitle.words(Language.English) == "rictadni"  # #2008
+
+
   test "words of each message are written as page shows them":
     for message in Message:  # exhaustive
       for language in Language:
@@ -85,6 +94,7 @@ suite "Internal: Words of tag page":
     for count in 0..2:  # XIII.4; count is whole, so no fraction occurs
       check Language.English.cardLujvo(count) == LUT_LUJVO_BY_COUNT[count]
       check Language.English.statusKept(count) == LUT_KEPT_BY_COUNT[count]
+      check Language.English.noteRounds(count) == LUT_ROUNDS_BY_COUNT[count]
 
 
   test "message of value is whole sentence or label, with value as it is given":

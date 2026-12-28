@@ -10,19 +10,17 @@ import std/[sequtils, tables]
 import ../../src/knoller/[chain, parentheses, proofs, reports]
 
 
-const  #  Hold groups that parser rejects, and bound rounds of asking.
-  REJECTED* = [
-    "(1)",  # `-1` lexes one literal
-    "(■m)",  # `■m.x` reads `■(m.x)`
-    "(|∙ x)",  # after command head, `|∙` reads binary
-    "(PAIRS[task.pair][0])",  # sigil `@` binds name before index (#539)
-    "(x.items)",
-    "(f(a))",
-    "(x[0])",
-    "(x[i])",
-  ]
-    ## List text of each group parser of commit `27763495` reads otherwise without it.
-  ASKS_MAX* = 8  ## Bound rounds of asking, as `command.nim` takes.
+const REJECTED* = [
+  "(1)",  # `-1` lexes one literal
+  "(■m)",  # `■m.x` reads `■(m.x)`
+  "(|∙ x)",  # after command head, `|∙` reads binary
+  "(PAIRS[task.pair][0])",  # sigil `@` binds name before index (#539)
+  "(x.items)",
+  "(f(a))",
+  "(x[0])",
+  "(x[i])",
+]
+  ## List text of each group parser of commit `27763495` reads otherwise without it.
 
 
 func stubbed*(source: string): seq[int] =

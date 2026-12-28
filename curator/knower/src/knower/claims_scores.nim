@@ -897,9 +897,10 @@ func linesBase*(
   @[LINE_LEGEND] & linesMarkdown(heads, rows)
 
 
-func percentile(sorted: openArray[float], fraction: float): float =
+func percentile*(sorted: openArray[float], fraction: float): float =
   ## Find value at fraction of sorted values, straight between two nearest ranks.
   ##   Definition 7 of Hyndman and Fan (1996) gives it: rank `fraction × (count − 1)` from 0.
+  ##   `claims_measures.nim` reaches it for band of each measure.
   let
     rank = fraction * float(sorted.high)
     below = int(floor(rank))

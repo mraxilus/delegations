@@ -288,9 +288,17 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ## Bound bytes of one tag of answer, and of text shortcut reads as tag.
     ##   Time of `readTag` grows faster than length (figures in PROVENANCE.md, Figures).
     ##   Cap of bytes caps no words: 64 bytes hold lujvo of 18, so shortcut counts words too.
-  BYTES_PASSAGE_MAX* = 65_536  ## Bound bytes of text model reads, i.e. 64 KiB; cut is reported.
-  BYTES_PAGE_MAX* = 4_194_304  ## Bound bytes of page read, i.e. 4 MiB; rest unread, and reported.
-  BYTES_REPLY_MAX* = 1_048_576  ## Bound bytes of service reply read, i.e. 1 MiB; more is malformed.
+  BYTES_PASSAGE_MAX* = 65_536
+    ## Bound bytes of text model reads, i.e. 64 KiB; cut is reported.
+    ##   Text sets cost of ask, and text at this cap cost about $0.08 with default model on
+    ##       2026-11-26 (PROVENANCE.md, Live replies).
+    ##   Unmeasured: how many gismu shorter start of long text loses, so no figure picks 64 over 32.
+  BYTES_PAGE_MAX* = 64 * BYTES_PASSAGE_MAX
+    ## Bound bytes of page read, i.e. 4 MiB; rest unread, and reported.
+    ##   Page is mostly markup, so page fills passage where one byte in 64 is text.
+  BYTES_REPLY_MAX* = 1_048_576
+    ## Bound bytes of service reply read, i.e. 1 MiB; more is malformed.
+    ##   Answer of `TOKENS_MAX` fits at 65 bytes to token, where English takes about 4.
   EFFORT_DEFAULT* = Effort.Xhigh  ## Hold effort of `claude` and `openrouter` where none is named.
   LUT_ENDPOINT_BY_SERVICE*: array[Service, string] = [
     "https://api.anthropic.com/v1/messages", "https://openrouter.ai/api/v1/chat/completions", "",
@@ -308,6 +316,7 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ##     `https://platform.claude.com/docs/en/api/beta/messages`.
   TOKENS_MAX = 16_000
     ## Bound tokens of answer, thinking included; guidance for request without streaming.
+    ##   Longer answer could take more than `MS_DEADLINE_SERVICE` of `suggester`.
   VERSION_ANTHROPIC = "2026-10-21"  ## Hold version of Messages API body is written for.
   BETA_FALLBACK = "server-side-fallback-2026-07-01"  ## Hold beta `fallbacks: "default"` needs.
   NAME_SCHEMA = "lojban_tags"  ## Hold name Chat Completions gives schema of answer.
@@ -321,9 +330,12 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ## Hold session body named before rename (#946), which replay still takes (`requestsRead`).
     ##   Cost: requests of one account go to one endpoint while it answers, never spread.
     ##     `https://openrouter.ai/docs/guides/best-practices/prompt-caching`.
-  RUNES_SHOWN* = 200  ## Bound characters of outside text report shows.
+  RUNES_SHOWN* = 200
+    ## Bound characters of outside text report shows: two lines of 100.
+    ##   So one text never pushes rest of report out of sight.
   RUNES_ANSWER_SHOWN* = 80
     ## Bound characters of malformed answer, or of faulty line of exchange file, report shows.
+    ##   That is about one line of terminal, since each of `COUNT_TAGS_MAX` elements can take one.
   ELEMENTS_RAW = ["iframe", "noscript", "script", "style"]
     ## Hold elements whose content is raw text, and no text of page.
     ##   HTML tokenizer reads no markup inside them until own closing element.
