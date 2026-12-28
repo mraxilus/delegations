@@ -1,5 +1,6 @@
 ## Replicate reader, check and pages of published pages (#2008).
 ##   Trees here are synthetic, and store of font faces gives small files, so suite fetches none.
+##     One test reads pages of this repository, since title of their table of words is path too.
 
 {.experimental: "strictFuncs".}
 
@@ -8,7 +9,8 @@ import ../../src/[colours, domains, findings, homes, layout]
 import ./fixtures
 
 
-const  #  Name project and addresses that each test reads.
+const  #  Name repository, project and addresses that tests read.
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
   DIRECTORY = "contributor/ronri/viewer"
   README = DIRECTORY & "/README.md"
   HOME = "https://claude.ai/artifact/UVdybSYjYs3oHkt6bsR1sU"
@@ -128,6 +130,16 @@ suite "Naming":
     ]:
       checkpoint path
       check directory.titlePath(titles.mapIt(Page(title: it)), titles.high) == path
+
+
+  test "page of knower and of teacher holds its path as title in its table of words":
+    # Drive of each page holds that its path reads as that title.
+    for directory in ["curator/knower", "curator/teacher"]:
+      let title = directory.titlePath(
+        readFile(ROOT / directory / "README.md").pages(directory & "/README.md"), 0)
+      checkpoint title
+      check "Message.Title: [Language.English: \"" & title & "\"]," in
+        readFile(ROOT / directory / "app" / "shown.nim")
 
 
   test "path above heading links page of repository and home page, and leaves page itself out":

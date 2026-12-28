@@ -1,0 +1,9 @@
+<!-- Two values that hold different bases, and their sum below line. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#b57324"/>
+<rect x="44" y="36" width="120" height="32" rx="10" fill="#fff0dd"/>
+<rect x="132" y="80" width="144" height="32" rx="10" fill="#e4a969"/>
+<path d="M44 128H276" stroke="#632300" stroke-width="5" stroke-linecap="round"
+stroke-linejoin="round" fill="none"/>
+<rect x="44" y="144" width="232" height="32" rx="10" fill="#fff0dd"/>
+</svg>

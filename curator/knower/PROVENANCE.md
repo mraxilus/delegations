@@ -660,7 +660,9 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
   a role as text. The weeks give the first and the last one, and their label gives each one to a
   listener, with its verdict. The label leaves out each band, since seven of them are long to hear.
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
-- The page is the home page of the project (#2008), so it links the page of the repository.
+- The page is the home page of the project (#2008), so its path stands above the heading, and links
+  the page of the repository. The path ends with the name of the project, which the line of
+  `koch name-pages` leaves out. The heading here is a finding, so it does not give that name.
 
 **`drive` reads the page that Chromium drew, and never a routine of the page.** It compares the
 place of each mark and line with the values that the page says, on the axis that the page draws. It

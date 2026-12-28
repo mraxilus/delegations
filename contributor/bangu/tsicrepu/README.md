@@ -237,13 +237,16 @@ before it runs the suites.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [tsicrepu] | home | Lojban speech as text, with a mark where a syllable is not clear |
-| [Lojban speech to text] | tool | each syllable of your voice or of a recording, as it is heard |
-| [Hare and tortoise, read aloud] | practice | each sentence of a tale, to hear, say and record |
+| [tsicrepu][home] ![][home.svg] | home | Lojban speech as text, with a mark on each unclear sound |
+| [Lojban speech to text][speech] ![][speech.svg] | tool | a voice or a recording, as syllables |
+| [Hare and tortoise, read aloud][tale] ![][tale.svg] | practice | a tale, to hear, say and record |
 
-[tsicrepu]: https://claude.ai/artifact/A1EM6GuEd9SPQTHT7s3qQ4
-[Lojban speech to text]: https://claude.ai/artifact/3P27niM9UB1YX9bCAESWB4
-[Hare and tortoise, read aloud]: https://claude.ai/artifact/HfZHMXn3TLUK9cvZ5y38si
+[home]: https://claude.ai/artifact/A1EM6GuEd9SPQTHT7s3qQ4
+[home.svg]: pages/pictures/tsicrepu.svg
+[speech]: https://claude.ai/artifact/3P27niM9UB1YX9bCAESWB4
+[speech.svg]: pages/pictures/speech.svg
+[tale]: https://claude.ai/artifact/HfZHMXn3TLUK9cvZ5y38si
+[tale.svg]: pages/pictures/tale.svg
 
 The last page is private, since it holds recordings of a person. No file here builds it.
 

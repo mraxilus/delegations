@@ -472,7 +472,8 @@ async function driveDeskWords(browser: Browser): Promise<void> {
   report('page names its language on root and outer element', await page.evaluate(() =>
     document.documentElement.lang === 'jbo' && document.querySelector('.page[lang=jbo]') !== null),
   'language stayed');
-  report('title of page turns too', await page.title() === 'jubme cipra', await page.title());
+  report('last name of title turns too',
+    await page.title() === 'Delegations › Common › Tailor › jubme cipra', await page.title());
   await seat.line('muvdu junla 45');
   report('lojban line works', await seat.holds('move clock 45)'), await seat.file());
   await page.reload();

@@ -58,6 +58,9 @@ proc toArray*(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
 proc styleOf*(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
   ## Read computed style of element.
 
+proc styleBefore*(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
+  ## Read computed style of what style sheet puts before element.
+
 proc ownText*(element: JsObject): cstring {.importjs:
     "Array.from(#.childNodes).filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim()".}
   ## Read text that element itself holds, without text of its children.
