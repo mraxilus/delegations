@@ -211,10 +211,11 @@ const  # Size heads of bands, in px; gaps between cards take theirs from `shell.
   SPACING_BUS = 6  ## Set px between lines that share one gap between columns.
   SHIFT_BUS = 4  ## Set px left of middle of gap where its lines centre, so arrowhead keeps room.
   COUNT_SEARCHED = 7  ## Set most lines of one gap whose every order is tried; past it, base order.
-  COUNT_ORDERS_MOST = 5040
-    ## Set most orders of one gap and entries of cards after it tried together, i.e. `7!`.
-  COUNT_LANINGS_MOST = 6561
-    ## Set most choices of lanes tried for one group of lines that meet in bands, i.e. `3^8`.
+  COUNT_ORDERS_MOST = fac(COUNT_SEARCHED)
+    ## Set most orders of one gap and entries of cards after it tried together, i.e. 5040.
+  COUNT_GROUPED = 8  ## Set most lines of one group in bands whose every choice of lanes is tried.
+  COUNT_LANINGS_MOST = COUNT_LANES^COUNT_GROUPED
+    ## Set most choices of lanes tried for one group of lines that meet in bands, i.e. 6561.
   EXIT_ABOVE = 9  ## Set px over middle of card where links out leave, in columns.
   ENTRY_BELOW = 7  ## Set px under middle of card where links in arrive, in columns.
   ENTRY_ABOVE_MOST = 24  ## Set most px over middle of card where link enters, so head stays on it.

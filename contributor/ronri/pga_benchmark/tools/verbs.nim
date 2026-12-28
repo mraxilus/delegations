@@ -151,8 +151,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_CONTROL = "tests" / "fixtures" / "control_render.json"
     ## Locate fixture control page of layout is built from; under `tests/`, as `render.nim`
     ##   says why.
-  RATIO_SHOWN = 1.25
+  RATIO_SHOWN = TOLERANCE
     ## Bound ratio of two times that `batches` prints by name, above it or below its inverse.
+    ##   Follows factor that opens gap on time, so notice names each ratio that could open one.
   RUNS_BENCH = 5
     ## Count timed runs of each algebra's bench and batches, and of each swept dimension.
     ##   Runs alternate algebras, so drift lands on all alike.
