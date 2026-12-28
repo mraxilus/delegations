@@ -557,7 +557,7 @@ without. With it, `document.elementsFromPoint` names no such canvas.
     view that did not exist takes a picture of its after half alone, with its label and commit.
   - Never give a description of what would happen.
 - **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that, and why.
-  No API puts a screenshot into a body, and Pages and assets keeps binaries out of the repository.
+  A body shows a picture only from an address, and Pages and assets keeps binaries out of the tree.
   So the picture goes as a file in the message that says the work is ready. The pull request carries
   the figures and the link of each page.
 - **Open it as a draft; mark it ready only when it is, and put it back the moment you intend another
