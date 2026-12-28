@@ -287,7 +287,8 @@ proc awaited(selector: cstring, value: float) {.async.} =
 
 
 proc chipsCut(): seq[cstring] {.importjs: "Array.from(" &
-    "document.querySelectorAll('[id=texts] .chip')).filter(function(n) { return n.scrollWidth > n.clientWidth; }).map(function(n) { " &
+    "document.querySelectorAll('[id=texts] .chip')).filter(function(n) { " &
+    "return n.scrollWidth > n.clientWidth; }).map(function(n) { " &
     "var s = getComputedStyle(n); return s.display + ' ' + s.textOverflow + ' ' + " &
     "n.getBoundingClientRect().height.toFixed(1); })".}
   ## le tarmi .e le ni clani be ro batke poi na banzu le cmene be pa se ciska
