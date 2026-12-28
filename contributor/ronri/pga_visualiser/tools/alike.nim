@@ -479,6 +479,91 @@ state | drawer-sliding | sliding
 pace | 60
 rest | 60
 state | drawer
+click | edit | 0
+rest | 30
+travel | 1
+state | tab-after-edit
+click | ✕ | 0
+rest | 30
+travel | 1
+state | tab-after-close
+click | edit | 0
+rest | 30
+travel | -1
+state | back-after-edit
+click | ✕ | 0
+rest | 30
+travel | -1
+state | back-after-close
+click | hide | 0
+rest | 60
+travel | 1
+state | tab-after-hide
+click | show | 0
+rest | 60
+click | ground | 0
+rest | 60
+click | ground | 0
+rest | 60
+travel | 1
+state | tab-after-name
+click | ground | 0
+rest | 60
+click | ground | 0
+rest | 60
+travel | -1
+state | back-after-name
+click | ground | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | 1
+state | tab-after-picks
+click | ground | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | -1
+rest | 60
+state | back-after-picks
+click | add | 0
+click | save | 0
+rest | 30
+travel | 1
+state | tab-after-save
+click | undo | 0
+rest | 30
+travel | 1
+state | tab-after-undo
+click | redo | 0
+rest | 30
+travel | -1
+state | back-after-redo
+click | undo | 0
+click | ? | 0
+rest | 60
+click | ✕ | 0
+rest | 60
+travel | -1
+rest | 60
+state | back-after-help
+click | search | 0
+travel | 2
+key | Enter
+rest | 30
+state | edit-entered
+travel | 1
+key | Enter
+rest | 30
+state | close-entered
+travel | 1
+state | close-entered-tab
+click | view | 0
+rest | 60
+travel | 1
+state | tab-after-view
+click | view | 0
+rest | 60
 click | view | 0
 rest | 60
 travel | 17

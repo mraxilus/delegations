@@ -745,6 +745,30 @@ export async function driveListTabbed(page: Page): Promise<void> {
     'and Space picks the object of a row, and leaves the keyboard on its box',
     isAt(picked, count - 1, 0) && count_picked === 1, `${said(picked)}, ${count_picked} picked`,
   );
+
+  // Pointer leaves keys to view, so no control holds them; Tab still goes on from what it pressed.
+  await scrollTo(0.5);
+  const pressed = await page.evaluate(() => {
+    const view = document.querySelector('.drawer-scroll')?.getBoundingClientRect();
+    const rows = Array.from(list_objects.querySelectorAll<HTMLElement>('.object-row'));
+    const row = rows.find((one) => one.getBoundingClientRect().top > (view?.top ?? 0) + 120);
+    const box = row?.querySelector('input')?.getBoundingClientRect();
+    return {
+      row: keys_list.indexOf(row?.dataset['key'] ?? ''),
+      x: box === undefined ? 0 : box.left + 0.5 * box.width,
+      y: box === undefined ? 0 : box.top + 0.5 * box.height,
+    };
+  });
+  await page.mouse.click(pressed.x, pressed.y);
+  await scrollTo(0.0);
+  const left = await readFocus();
+  await page.keyboard.press('Tab');
+  const resumed = await readFocus();
+  report(
+    'and Tab goes on from a box that the pointer pressed, once its row is out of view',
+    pressed.row > 0 && left.row === -1 && isAt(resumed, pressed.row, 1),
+    `pressed in row ${pressed.row}, then ${said(left)}; Tab reached ${said(resumed)}`,
+  );
   await page.evaluate(() => {
     clearSelection();
     (document.activeElement as HTMLElement | null)?.blur();
