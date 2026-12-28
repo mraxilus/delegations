@@ -94,22 +94,23 @@ proc inspectedScript(faults: Faults): InspectionScript =
   doAssert result.code_exit == 0, &"Script should end well; got `{result.output}`."
 
 
-func isFrom(routine: Routine, work: Work): bool =
-  ## Tell whether routine stands in module of work.
-  routine.module.extractFilename == toLowerAscii($work)
+func module(work: Work): string = toLowerAscii($work)
+  ## Name module that holds work.
 
 
 proc loop(inspection: Inspection, work: Work): Inspected =
   ## Give routine of work that runs its faults.
   for part in inspection.routines:
-    if part.routine.isFrom(work) and part.routine.name == LUT_LOOP_BY_WORK[work]: return part
+    if part.routine.module.extractFilename != work.module: continue
+    if part.routine.name == LUT_LOOP_BY_WORK[work]: return part
   doAssert false, &"Inspection should hold routine; got none for `{LUT_LOOP_BY_WORK[work]}`."
 
 
-func countCalls(inspection: Inspection; work: Work; name: string): int =
-  ## Count calls of routine of that name in module of work, 0 where none ran.
+func countCalls(inspection: Inspection; module, name: string): int =
+  ## Count calls of routine of that name in that module, 0 where none ran.
   for part in inspection.routines:
-    if part.routine.isFrom(work) and part.routine.name == name: result += part.share.calls
+    if part.routine.module.extractFilename != module: continue
+    if part.routine.name == name: result += part.share.calls
 
 
 func countCalls(inspection: InspectionScript, name: string): int =
@@ -188,8 +189,8 @@ suite "Inspection":
       check steps > 0
       for name in LUT_CALLED_BY_WORK[work]:
         checkpoint &"Routine `{name}` of `{work}` should run `{steps}` times."
-        check called.countCalls(work, name) == steps
-        check LEAN.countCalls(work, name) == 0
+        check called.countCalls(work.module, name) == steps
+        check LEAN.countCalls(work.module, name) == 0
 
 
   test "same step shows by its name in script":
@@ -206,15 +207,26 @@ suite "Inspection":
     let derived = inspected(FAULTS_DERIVED)
     for work in Work:
       for name in LUT_DERIVED_BY_WORK[work]:
-        let runs = derived.countCalls(work, name) - LEAN.countCalls(work, name)
+        let runs = derived.countCalls(work.module, name) - LEAN.countCalls(work.module, name)
         checkpoint &"Routine `{name}` of `{work}` ran `{runs}` times more than in lean frame."
         check runs >= countItems(work)
+
+
+  test "search of palette runs for each cell that each picture colours":
+    # Second fault takes lace out of loop that it shares with others, so both loops run.
+    let
+      searched = inspected({Fault.Searched, Fault.Repeated})
+      cells = 2 * CELLS + ROWS_LACE^2  # Attractor and Julia set colour whole sheet.
+      runs = searched.countCalls("pictures", "placeSearched")
+    checkpoint &"Search ran `{runs}` times for `{cells}` cells."
+    check runs == cells
+    check LEAN.countCalls("pictures", "placeSearched") == 0
 
 
   test "stack of every fault runs each of these routines more often than its fault alone":
     let whole = inspected(FAULTS_WORK)
     for work in Work:
       for name in LUT_CALLED_BY_WORK[work] & LUT_DERIVED_BY_WORK[work]:
-        let runs = whole.countCalls(work, name) - LEAN.countCalls(work, name)
+        let runs = whole.countCalls(work.module, name) - LEAN.countCalls(work.module, name)
         checkpoint &"Routine `{name}` of `{work}` ran `{runs}` times more than in lean frame."
         check runs > countItems(work)
