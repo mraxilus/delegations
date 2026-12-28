@@ -601,6 +601,9 @@ program leaves the folder in the place of temporary files.
     10.8 s, and one with the rest 4.1 to 5.6 s.
   - Rejected: a file in place of the pipe, which holds 1 GB for 70 million lines of the trace.
   - Cost: no test holds the rest, since only its time would show it, and no count.
+- **A line stands where it was read, and nobody copies it.** So the reader of a line takes a stretch
+  of characters, and no text of its own. Cost: a line that is a text already takes 3 instructions
+  more, as each one of the probe `readTrace` is.
 - `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
 - Any exit code gives the counts up to there, since a program can stop where its work is done.
 
