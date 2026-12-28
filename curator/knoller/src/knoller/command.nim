@@ -142,9 +142,6 @@ Options:
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
   MARK_BYTES = "\xEF\xBB\xBF"
     ## Spell byte order mark, which Nim skips as first bytes of file alone.
-  ASKS_MAX = 8
-    ## Bound rounds of asking parser; each answers sources chain asked.
-    ##   Tree settles in three (`PROVENANCE.md`, Content fixes).
   FILE_CONFIGURATION = "nim.cfg"
     ## Name configuration beside nimble file, whose search path names library package builds on.
 
