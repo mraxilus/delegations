@@ -16,20 +16,21 @@
 ##     Atlas records compiler it ran under.
 ##     Mixing them reports environment mismatch.
 ##
-##   Cost: projects and their stubs run serially.
-##     One testament per stub, four at once, cut `dance_ontology` less `trigid` from 52 s to 17 s.
-##     Not adopted, since concurrent runs share `testresults/` and interleave output.
-##       Slowest stub bounds project anyway.
+##   Three projects run at once, and stubs of one project run serially.
+##     Rejected: one testament per stub, four at once, which cut `dance_ontology` less `trigid`
+##         from 52 s to 17 s.
+##       Concurrent runs in one project share `testresults/`, and slowest stub bounds project.
 ##   Cost: project in other language needs its own runner arm here (none exists yet).
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, streams, strtabs, strutils]
+import std/[algorithm, os, osproc, sequtils, streams, strtabs, strutils, tempfiles]
 from ../../knoller/src/knoller import NIM
+from ../../knoller/src/knoller/pools import mapParallel
 import ./findings
 
 
-const  #  Name verbs that build driver of project answers, and packages of koch itself.
+const  #  Name verbs that build driver of project answers and packages of koch, and bound runs.
   FILE_DRIVER* = "tools/build.nim"
     ## Name build driver project carries, holding verbs koch has none of.
   VERB_TYPES = "types"
@@ -48,6 +49,7 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
   VERB_SYSTEM* = "system"
     ## Name verb printing system packages project needs, one bare name per line.
     ##   Caller installs them. Named here and in CONTRIBUTOR.md, "System dependencies".
+  DEVICE_EMPTY = "/dev/null"  ## Locate device that reads as empty.
   ARGUMENTS_DRIVER = ["r", "--hints:off", "--nimcache:nimcache/tools", FILE_DRIVER]
     ## Compile driver into folder of its own project, then run it; verb follows.
     ##   Nim names default folder `build_d` after file, and every checkout then shares it.
@@ -57,6 +59,8 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
     ("curl", "compiler pin nothing on machine serves is downloaded"),
     ("tar", "that download is archive, and unpacking it is what makes it toolchain"),
     ("coreutils", "`sha256sum` checking it against digest published beside it"),
+    ("valgrind", "`check-costs` counts instructions of each probe under it"),
+    ("binutils", "`objdump` naming routine that each instruction stands in, for same count"),
     ("libbrotli1", "`drive` reads `cmap` of `woff2` font face page ships, in one Brotli stream"),
   ]
     ## List system packages koch itself needs, whatever any project declares.
@@ -73,9 +77,19 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
     ##         as well.
 
 
-type Target* = object  ## Define one project to run, with toolchain serving its pin.
-  directory*: string  ## Name project directory, repository-relative.
-  bin*: string  ## Name directory holding compiler and its tools; empty names PATH.
+  PROJECTS_BESIDE = 3
+    ## Count projects whose suites run at once.
+    ##   Fourth gains little on 4 cores, since longest project took 120 s of 127 s of six.
+
+
+type
+  Target* = object  ## Define one project to run, with toolchain serving its pin.
+    directory*: string  ## Name project directory, repository-relative.
+    bin*: string  ## Name directory holding compiler and its tools; empty names PATH.
+
+  Testing = object  ## Define one project whose suites run beside those of other one.
+    root: string
+    target: Target
 
 
 func pathTool*(bin, tool: string): string =
@@ -122,6 +136,33 @@ proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""):
   )
   result = process.waitForExit
   process.close
+
+
+proc runCaptured*(
+  directory, program: string; arguments: openArray[string]; bin = ""
+): tuple[output: string, code: int] =
+  ## Run program with arguments in directory, and hold all that it prints, with its exit code.
+  ##   It reads no input, since nobody writes any.
+  ##   Threads may call it side by side, so shell moves into directory and writes to file.
+  ##     `workingDir` of `startProcess` moves whole process, so other thread would start there too.
+  ##     Pipe goes to each program that starts at same moment, so its reader waits for those to end.
+  ##     `poStdErrToStdOut` makes `close` end one handle twice.
+  ##       By second time, other thread may hold that handle, and its run then loses its output.
+  ##   Cost: one shell and one file for each run.
+  let
+    (written, path) = createTempFile("koch_", "_output")
+    words = (@[program] & @arguments).mapIt(it.quoteShellPosix).join(" ")
+  written.close
+  defer: removeFile(path)
+  let process = startProcess(
+    "cd " & directory.quoteShellPosix & " && exec " & words & " < " & DEVICE_EMPTY & " > " &
+      path.quoteShellPosix & " 2>&1",
+    env = envChild(bin),
+    options = {poEvalCommand, poParentStreams},
+  )
+  defer: process.close
+  result.code = process.waitForExit
+  result.output = readFile(path)
 
 
 proc linesIn*(
@@ -227,22 +268,62 @@ proc packagesSystem*(
       if package notin result.packages: result.packages.add package
 
 
+proc argumentsTestament(target: Target): seq[string] =
+  ## Spell call of testament over each test file of project, on compiler of its toolchain.
+  @["--nim:" & target.bin.pathNim, "pattern", "tests/t*.nim"]
+
+
+proc testSuites(testing: Testing): int {.gcsafe.} =
+  ## Run testament over project, and give its exit code.
+  ##   Prints line as it starts, then all that testament printed, in one write once it ends.
+  ##     So two projects never mix their lines, and run that is stopped has shown each ended one.
+  let target = testing.target
+  echo "== " & target.directory & " starts"
+  let (output, code) = runCaptured(
+    testing.root / target.directory, target.bin.toolIn("testament"), target.argumentsTestament,
+    target.bin,
+  )
+  stdout.write "== " & target.directory & "\n" & output
+  stdout.flushFile
+  code
+
+
+proc bytesTests(root: string, target: Target): int =
+  ## Count bytes of test sources of project, which rank projects by time that their suites take.
+  for path in walkDirRec(root / target.directory / "tests"):
+    if path.endsWith(".nim"): result += int(getFileSize(path))
+
+
 proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
   ## Run testament over `tests/t*.nim` in each project, each on toolchain its pin names.
   ##   Pattern covers `test_<name>.nim` (Article V.9) and older `t<name>.nim` alike, until
   ##     every project carries full form.
-  for target in targets:
-    echo "== " & target.directory
-    let code = runIn(
-      root / target.directory,
-      target.bin.toolIn("testament"),
-      ["--nim:" & target.bin.pathNim, "pattern", "tests/t*.nim"],
-      target.bin,
+  ##   One project prints as it runs, and several run `PROJECTS_BESIDE` at once.
+  ##     Each then prints whole as it ends, so order of output varies, and that of findings not.
+  ##     Cost: signal that stops koch stops no testament, so each one that runs goes on to its end.
+  var codes: seq[int]
+  if targets.len == 1:
+    echo "== " & targets[0].directory
+    codes.add runIn(
+      root / targets[0].directory,
+      targets[0].bin.toolIn("testament"),
+      targets[0].argumentsTestament,
+      targets[0].bin,
     )
-    if code != 0:
-      result.add finding(
-        target.directory & "/tests",
-        0,
-        Check.Testament,
-        "Testament failed; got exit `" & $code & "`.",
-      )
+  else:
+    # Start project with most tests first, so long one seldom runs alone at end.
+    #   Cost: bytes rank time roughly, since testament runs no test of `tests/browser/`.
+    let
+      sizes = targets.mapIt(root.bytesTests(it))
+      order = toSeq(0..targets.high).sortedByIt(-sizes[it])
+      tested = order.mapIt(Testing(root: root, target: targets[it])).mapParallel(
+        testSuites, threads = PROJECTS_BESIDE)
+    for k in 0..targets.high: codes.add tested[order.find(k)]
+  for k, code in codes:
+    if code == 0: continue
+    result.add finding(
+      targets[k].directory & "/tests",
+      0,
+      Check.Testament,
+      "Testament failed; got exit `" & $code & "`.",
+    )

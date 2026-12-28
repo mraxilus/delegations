@@ -24,7 +24,8 @@ import { driveMenuHung, driveMenuHungCopies, driveMoreAtPointer } from './menus'
 import { driveAim, driveLook, drivePan, driveStretch } from './pan';
 import { driveWheel } from './wheel';
 import {
-  driveFingerTurntable, drivePinch, driveTouchIds, driveTouchSelect, openTouch,
+  driveFingerBesideMouse, driveFingerTurntable, drivePinch, driveTapHovers, driveTouchIds,
+  driveTouchSelect, openTouch,
 } from './touch';
 import { driveCullHeld } from './held';
 import {
@@ -94,7 +95,7 @@ import {
   driveBuiltStill, driveCopiesStill, driveFrameWork, driveHiddenSkipped, driveLoopRuns,
   driveStanceReadOnce, watchFrames,
 } from './frame';
-import { driveHostSave } from './host';
+import { driveHostSave, driveHostStyled } from './host';
 import { driveKeysKept, driveSampled, standInHost, standInSampler } from './sampler';
 import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
@@ -118,19 +119,23 @@ const MILLISECONDS_TREE_TICKS = 1000;
 /** Viewport every check below is written against. */
 const SIZE_VIEW = { width: 1200, height: 900 };
 
+/** Phone that page is read on under host's style, where drawer lies along bottom. */
+const SIZE_PHONE = { width: 390, height: 844 };
+
 /** Assembled page, as `tools/build.nim web` writes it. */
 const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
 /** Page whose every word is longer than catalogue holds it, as `stretched` writes it. */
 const PATH_PAGE_STRETCHED = join(__dirname, '..', '..', 'build', 'pga_visualiser_stretched.html');
-/** Directory that page and window log one script of states into; see `alike.ts`. */
-const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
-/** Argument that leaves widths of letters as font face gives them, as window does.
- *
- *  Headless build that Playwright fetches rounds each to whole pixel by default. Full browser of
- *    same version never does, and nor does reader's own on dense screen.
- *  Comparison of page and window (`alike.ts`) reads those widths.
+/** Directory that page and window log one script of states into, in one of its own for each scale
+ *  of screen; see `alike.ts`.
  */
-const ARGUMENT_HINTING = '--font-render-hinting=none';
+const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
+/** Argument that bends letters to pixels as hard as any Linux system does.
+ *
+ *  So page's own ask for plain ones is what holds them, in every check here and in comparison
+ *    of page and window (`alike.ts`): without it, each width is rounded to whole pixel.
+ */
+const ARGUMENT_HINTING = '--font-render-hinting=full';
 /** Draw scene on browser's own driver, which needs no display. */
 const ARGUMENTS_DRIVER_OWN = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
 /** Draw scene on driver of machine, as window does, and everything else by processor.
@@ -138,11 +143,13 @@ const ARGUMENTS_DRIVER_OWN = ['--use-gl=swiftshader', '--enable-unsafe-swiftshad
  *  Browser's own driver rounds corners of each triangle to sixteenth of pixel and that of machine
  *    does not, so two pictures of one scene part along each edge. On one driver they are equal.
  *  Rings and boxes stay with processor, whose rules window follows; graphics card has others.
+ *  View is one tile too, wider than any size walked: processor otherwise draws tiles of 256 pixels,
+ *    and cuts long outline at edge of each, up to quarter of pixel off its place.
  *  Cost: driver of machine needs display, so this walk alone runs under one.
  */
 const ARGUMENTS_DRIVER_SHARED = [
   '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
-  '--disable-accelerated-2d-canvas',
+  '--disable-accelerated-2d-canvas', '--default-tile-width=4096', '--default-tile-height=4096',
 ];
 /** Settings of fonts for walk of page: those of machine, then edges of letters coloured.
  *
@@ -253,6 +260,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveAntialias(page, false);
   // Ids every finger check below wears, checked before any finger goes down here.
   await driveTouchIds(browser);
+  await driveTapHovers(browser, `file://${PATH_PAGE}`);
   await driveInput(page, devtools);
   // Beside last of them, and its opposite: what *is* said goes away again by itself.
   await driveMessageGoes(page);
@@ -400,6 +408,7 @@ async function driveInput(page: Page, devtools: CDPSession): Promise<void> {
   await drivePinch(page, devtools);
   await driveFingerTurntable(page, devtools);
   await driveTouchSelect(page, devtools);
+  await driveFingerBesideMouse(page, devtools);
   await driveTwoFingerPan(page, devtools);
   await driveTouchConstruct(page, devtools);
   await driveCrowd(page, devtools);
@@ -540,8 +549,10 @@ async function driveCoarse(browser: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
-  const is_alike = process.argv[2] === 'alike';
-  const path_fonts = join(DIRECTORY_ALIKE, 'fonts.conf');
+  const [verb, scale = '1'] = process.argv.slice(2);
+  const is_alike = verb === 'alike';
+  const directory = join(DIRECTORY_ALIKE, scale);
+  const path_fonts = join(directory, 'fonts.conf');
   if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
   const options = {
     ...(is_alike ? { env: { ...process.env, FONTCONFIG_FILE: path_fonts } } : {}),
@@ -549,6 +560,7 @@ async function main(): Promise<void> {
     args: [
       ...(is_alike ? ARGUMENTS_DRIVER_SHARED : ARGUMENTS_DRIVER_OWN),
       '--no-sandbox', ARGUMENT_HINTING,
+      ...(is_alike ? [`--force-device-scale-factor=${scale}`] : []),
     ],
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],
@@ -556,12 +568,12 @@ async function main(): Promise<void> {
   const browser = await chromium.launch(options);
   // Person who works on look of either front end asks for this walk alone.
   if (is_alike) {
-    await driveAlike(browser, `file://${PATH_PAGE}`, DIRECTORY_ALIKE);
+    await driveAlike(browser, `file://${PATH_PAGE}`, directory);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
   // Window has to walk its script before pictures of both can be compared.
-  if (process.argv[2] === 'pictures') {
-    await comparePictures(browser, DIRECTORY_ALIKE);
+  if (verb === 'pictures') {
+    await comparePictures(browser, directory, scale);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
 
@@ -574,6 +586,9 @@ async function main(): Promise<void> {
   await driveMeasure(browser);
   // Page of its own, since host it stands in has to be there before page's script runs.
   await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
+  for (const size of [SIZE_VIEW, SIZE_PHONE]) {
+    await driveHostStyled(browser, `file://${PATH_PAGE}`, size);
+  }
   // Pages of their own, since what each browser refuses has to stand before page's script runs.
   await driveContextPaths(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   // Pages of their own, at sizes of their own.
