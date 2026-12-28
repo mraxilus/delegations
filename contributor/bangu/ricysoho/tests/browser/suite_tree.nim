@@ -2024,7 +2024,7 @@ proc runSuite() {.async.} =
 
   # le stuzi be le papri
   let
-    path = DOCUMENT.querySelector(cstring(".path nav"))
+    path = DOCUMENT.querySelector(cstring(".place nav"))
     stedu = DOCUMENT.querySelector(cstring("h1"))
     name = ($stedu.textContent.to(cstring)).split(": ")[0]
   expectThat $DOCUMENT.title.to(cstring) == $path.textContent.to(cstring) & " › " & name,
