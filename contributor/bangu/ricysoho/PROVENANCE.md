@@ -1996,6 +1996,10 @@ ni'o **`TRIES_MOST` cu jimte lo nu troci lo fanmo be lo nenri selci'a**
     Verified by `suites/test_grammar.nim`.
   .i pa genvla cu ponse su'e 100 nu troci
   .i lo pagbu poi zmadu cu se to'e curmi gi'e cusku `Depth`
+  .i le genvla pe le pagbu po'o cu se kancu Verified by `suites/test_live.nim`.
+  .i ki'u bo lo mivyselci'a cu selraptcidu secau lo selci'a poi lidne le se galfi
+  .i se to'e cuxna fa lo nu kancu ro genvla pe le mulselci'a
+  .i ki'u bo ca la'e di'u le stuzi be le srera cu cenba ca lo nu pa lerfu cu se ciska
   .i lo xancipra de'i `2026-12-27` cu kancu lo nu troci ne'i `200,000` selci'a poi selzba
   .i pa genvla cu nitcu su'e 5 nu troci ne'i le vi selci'a
   .i ji'a pa genvla cu nitcu su'e pa nu troci ne'i le selci'agri
