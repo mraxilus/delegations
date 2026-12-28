@@ -99,7 +99,7 @@ const  #  Fix resamples, weights of past share, and constants of ranges.
     ## Count claims under which measure is thin.
     ##   Map of form asks as many, as fewer say little (`claims_map.nim`).
     ##   Band of 30 claims is slightly too narrow already (`PROVENANCE.md`, Measures of forecasts).
-  PARTS_MEASURE_MIN = 10
+  PARTS_MEASURE_MIN* = 10
     ## Count calls, hits and misses under which measure that weighs them is thin.
     ##   Choice: with fewer, one of them carries over tenth of measure.
   SHARE_PRIOR = 0.8

@@ -31,8 +31,7 @@
   --rule-strong: light-dark(#bccad9, #3a4756);
   --goal: light-dark(#15202c, #dbe3ec); --wash: light-dark(#ebf2fa, #18212c);
   --good: light-dark(#257de0, #338ced); --short: light-dark(#e0561a, #e76624);
-  --unclear: light-dark(#8593a2, #8593a2); --luck: light-dark(#d8dfe7, #333e4a);
-  --edge: light-dark(#74828f, #8593a2);
+  --unclear: light-dark(#74828f, #8593a2); --luck: light-dark(#d8dfe7, #333e4a);
   --serif: "Noto Serif", serif; --sans: "Noto Sans", sans-serif;
   --mono: "Commit Mono", monospace;
 }
@@ -93,7 +92,7 @@ i { font-style: normal; }
   list-style: none; color: var(--soft); font-size: 15px; }
 .keys li { display: flex; align-items: center; gap: 8px; }
 .keys i { position: static; flex: none; }
-.keys .band { width: 28px; height: 3px; background: var(--edge); }
+.keys .band { width: 28px; height: 3px; background: var(--unclear); }
 .keys .goal { width: 1.5px; height: 18px; background: var(--goal); }
 table { width: 100%; margin-top: 18px; border-collapse: collapse; table-layout: fixed; }
 thead th { padding: 0 20px 10px 0; text-align: left; vertical-align: bottom; font-weight: 600;
@@ -125,7 +124,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 .tick { position: absolute; top: calc(100% + 9px); transform: translateX(-50%); }
 .curve .tick:last-of-type { transform: translateX(-100%); }
 .line b, .tick { color: var(--soft); font: 400 12px/1.3 var(--mono); white-space: nowrap; }
-.luck { position: absolute; width: 9px; margin-left: -4.5px; border: 1px solid var(--edge);
+.luck { position: absolute; width: 9px; margin-left: -4.5px; border: 1px solid var(--unclear);
   border-radius: 3px; background: var(--luck); }
 .plot .dot { --size: calc(8px + var(--root) * 0.3px); translate: -50% 50%; }
 .large { --under: var(--wash); }
@@ -197,7 +196,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 </style>
 </head>
 <body>
-<header class="band-page top">
+<header class="band-page top" lang="@LANGUAGE@">
 <nav class="project"><span>@WORD:NameProject@</span>
 <a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c">@WORD:NameRepository@</a></nav>
 <h1>@PART:Headline@</h1>
@@ -210,7 +209,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 </div>
 </div>
 </header>
-<main>
+<main lang="@LANGUAGE@">
 <section class="band-page">
 <h2>@WORD:HeadRoles@</h2>
 <p class="soft">@WORD:LineRoles@</p>
@@ -239,7 +238,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 </div>
 </section>
 </main>
-<footer class="band-page top">
+<footer class="band-page top" lang="@LANGUAGE@">
 <h2>@WORD:HeadLimits@</h2>
 <ul class="limits">
 @PART:Limits@

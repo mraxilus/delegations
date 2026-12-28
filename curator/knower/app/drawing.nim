@@ -9,7 +9,8 @@
 ##     Text beside mark that eye skips says verdict and band again, for who hears page (`heard`).
 ##   Hover on mark gives its values as `title`.
 ##     Cost: touch gives none, so table gives each value as text, and curve names its axes.
-##     Weeks give first and last value as text alone, and label of each plot says every one.
+##     Weeks give first and last value as text alone, and label of each plot says every one, with
+##         its verdict and without its band.
 
 {.experimental: "strictFuncs".}
 
@@ -59,7 +60,9 @@ const  #  Fix goals, words and steps of traits, bounds of verdicts, and sources.
   MISS_GOOD = 0.05
     ## Bound how far from goal band of good measure may reach.
     ##   Choice: other forecasters are off by 4 points, and superforecasters by 1 (`gapHeld`).
-    ##     So good measure is no worse than theirs, wherever in its band true value lies.
+    ##     So good measure is off by 1 point more than other forecasters at most, wherever in its
+    ##         band true value lies.
+    ##     Range and dot of curve take same bound, since no paper gives one for them.
   SCALE_SAID: Scale = (low: 0.5, high: 1.0)
     ## Hold axis of figures: page turns each claim to this side.
   HEIGHT_AXIS = 0.2  ## Hold step between lines of curve.
@@ -319,10 +322,13 @@ func figuresAll(voice: Voice, page: FiguresPage): string =
 
 
 proc weeksRead(voice: Voice, page: FiguresPage): string =
-  ## Say how to read weeks, and where ranges start after first week.
-  let ranged = page.weeks.filterIt(it.coverage.isSome).mapIt(it.monday)
+  ## Say how to read weeks, where ranges start after first week, and whether last mark can move.
+  let
+    ranged = page.weeks.filterIt(it.coverage.isSome).mapIt(it.monday)
+    monday = page.last.dayMonday
   voice.weeksShown(
     ranges_first = (if ranged.len == 0 or ranged[0] == page.weeks[0].monday: "" else: ranged[0]),
+    monday_young = (if monday == page.weeks[^1].monday: "" else: monday),
     claims_last = page.weeks[^1].count,
   )
 
@@ -337,8 +343,9 @@ proc week(voice: Voice; page: FiguresPage; trait: Trait): string =
     weeks: Scale = (low: -0.5, high: float(page.weeks.len) - 0.5)
     head = voice.words(LUT_HEAD_BY_TRAIT[trait])
     values = measures.mapIt(voice.shown(trait, it.value))
-    series = voice.seriesShown(head, toSeq(0..points.high)
-      .mapIt((monday: page.weeks[points[it]].monday, value: values[it])))
+    series = voice.seriesShown(head, toSeq(0..points.high).mapIt((
+      monday: page.weeks[points[it]].monday, value: values[it],
+      verdict: voice.words(LUT_WORDS_BY_VERDICT[measures[it].verdict(trait)]))))
   result = &"""<div class="week"><h3>{head.escape}</h3>""" &
     &"""<div class="plot" role="img" aria-label="{series.escape}">"""
 
@@ -389,20 +396,19 @@ func pointsDoubted(page: FiguresPage): float =
 
 proc limits(voice: Voice, page: FiguresPage): string =
   ## List what figures cannot show, and papers that measures come from.
-  ##   Check of marks stands there while rows of logs hold it, and claims that roll took once one
-  ##       did.
+  ##   Claims that roll took stand there once one did.
   var items = @[
     (Message.LimitBestHead, voice.words(Message.LimitBest)),
-    (Message.LimitBandHead, voice.words(Message.LimitBand)),
+    (Message.LimitMarksHead, voice.marksShown(page.marks.hits_refused, page.marks.hits,
+      page.pointsDoubted)),
+    (Message.LimitBandHead, voice.bandsShown(CLAIMS_DOT_MIN, CLAIMS_MEASURE_MIN,
+      PARTS_MEASURE_MIN)),
     (Message.LimitChangeHead, voice.words(Message.LimitChange)),
     (Message.LimitPeopleHead, voice.words(Message.LimitPeople)),
   ]
-  if page.marks.hits > 0:
-    items.insert((Message.LimitMarksHead, voice.marksShown(page.marks.hits_refused,
-      page.marks.hits, page.pointsDoubted)), 1)
   if page.count_rolled > 0:
-    items.insert((Message.LimitRolledHead,
-      voice.rolledShown(page.count_rolled, voice.dayShown(page.first))), 1)
+    items.insert((Message.LimitRolledHead, voice.rolledShown(page.count_rolled,
+      page.last_rolled)), 1)
   for (head, text) in items:
     result.add &"""<li><b>{voice.words(head).escape}</b> <span>{text.escape}</span></li>""" & "\n"
   result.add &"""<li><b>{voice.words(Message.HeadSources).escape}</b>"""

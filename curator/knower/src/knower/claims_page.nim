@@ -42,6 +42,7 @@ type  #  Define figures of page.
     first*: string  ## Name day of first claim.
     last*: string  ## Name day of last claim.
     count_rolled*: int  ## Count judgements that roll moved into prior, which no figure reads.
+    last_rolled*: string  ## Name last day of those judgements; empty where no log rolled.
     all*: FiguresGroup  ## Hold measures of all delegates together.
     roles*: seq[FiguresGroup]  ## List roles that take row, from most judgements.
     count_small*: int  ## Count roles of too few judgements for row.
@@ -68,7 +69,9 @@ proc figuresGroup(
   )
 
 
-proc figuresPage*(claims: openArray[Claim], count_rolled = 0): Option[FiguresPage] =
+proc figuresPage*(
+  claims: openArray[Claim], count_rolled = 0, last_rolled = ""
+): Option[FiguresPage] =
   ## Gather each figure that page shows; none where claims hold no judgement.
   let
     judgements = claims.judgementsMeasured
@@ -78,6 +81,7 @@ proc figuresPage*(claims: openArray[Claim], count_rolled = 0): Option[FiguresPag
     first: judgements[0].judgement.date,
     last: judgements[^1].judgement.date,
     count_rolled: count_rolled,
+    last_rolled: last_rolled,
     all: figuresGroup("", judgements, numbers),
     marks: claims.marksChecked,
   )
@@ -107,9 +111,11 @@ proc figuresTree*(root: string): Option[FiguresPage] =
   var
     claims: seq[Claim]
     count_rolled = 0
+    last_rolled = ""
   for log in root.logsTree:
     claims.add log.claimsCounted
     if log.prior.isNone: continue
+    last_rolled = max(last_rolled, log.prior.get.date_last)
     for tally in log.prior.get.tallies:
       if tally.marker == Marker.Delegate and tally.kind != KIND_PICK: count_rolled += tally.count
-  claims.figuresPage(count_rolled)
+  claims.figuresPage(count_rolled, last_rolled)

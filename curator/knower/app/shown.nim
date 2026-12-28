@@ -37,15 +37,14 @@ type  #  Define words of page by message and language.
     # What figures cannot show.
     HeadLimits
     LimitBestHead, LimitBest, LimitChangeHead, LimitChange, LimitMarksHead
-    LimitBandHead, LimitBand, LimitPeopleHead, LimitPeople, LimitRolledHead
+    LimitBandHead, LimitPeopleHead, LimitPeople, LimitRolledHead
     HeadSources
 
   Words = array[Language, string]  ## Define words of one message in each language.
 
 
-const  #  Hold language of page, its words, and space before unit.
+const  #  Hold language of page, and its words.
   LANGUAGE_PAGE* = Language.English  ## Hold language that page shows; table holds no other.
-  SPACE_UNIT = "\u00a0"  ## Hold space between number and its unit, where no line breaks.
   MINUS* = "\u2212"  ## Hold sign of negative number, as wide as plus.
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.Title: [Language.English: "Forecasts of delegates"],
@@ -64,8 +63,9 @@ const  #  Hold language of page, its words, and space before unit.
     ],
     Message.LineColours: [
       Language.English: "If each figure were right, luck alone would keep most marks on their " &
-          "grey bars. An orange diamond has left its bar. Above the line, delegates were too " &
-          "careful, and below it too sure."
+          "grey bars. An orange diamond has its centre off its bar, and a grey ring has a bar " &
+          "too long for a clear answer. Above the line, delegates were too careful, and below " &
+          "it too sure."
     ],
     Message.NameAll: [Language.English: "all delegates"],
     Message.AxisSaid: [Language.English: "what the delegate said"],
@@ -125,10 +125,6 @@ const  #  Hold language of page, its words, and space before unit.
     ],
     Message.LimitMarksHead: [Language.English: "Whether each mark is right."],
     Message.LimitBandHead: [Language.English: "Small differences between small counts."],
-    Message.LimitBand: [
-      Language.English: "Under 100 claims, a band is a little too narrow. A mark gets no clear " &
-          "answer from fewer than 30 claims, 10 pieces of work or 10 failed claims."
-    ],
     Message.LimitPeopleHead: [Language.English: "How far this compares with people."],
     Message.LimitPeople: [
       Language.English: "Superforecasters answered questions on world events, on a scale from 0% " &
@@ -235,9 +231,9 @@ func fewShown*(voice: Voice; roles, claims, least: int): string =
   of Language.English:
     let text =
       if roles == 1: &"1 more role has under {least} claims, {voice.countShown(claims)} in all. " &
-        "It counts in the figures of all delegates alone."
+        "It takes no row, and counts in the figures of all delegates."
       else: &"{roles} more roles have under {least} claims each, {voice.countShown(claims)} in " &
-        "all. They count in the figures of all delegates alone."
+        "all. They take no row, and count in the figures of all delegates."
     text.dressed(voice)
 
 
@@ -249,13 +245,15 @@ func outsideShown*(voice: Voice; outside, dots: int; lucky: float): string =
       left = (if outside == 1: "1 has" else: &"{outside} have")
       own = (if dots == 1: "the 1 mark" else: &"the {dots} marks")
       taken = voice.countShown(int(round(lucky)))
-    (&"Read each one as the first curve. Of {own} here, {left} left the grey bar, and luck " &
-      &"alone would take about {taken}. A grey ring has a bar too long for a clear answer. " &
-      "A role of few claims has few marks.").dressed(voice)
+    (&"Read each one as the first curve. Of {own} here, {left} left the grey bar. If each " &
+      &"figure were right, luck would take about {taken}. A role of few claims has few marks.")
+      .dressed(voice)
 
 
-proc weeksShown*(voice: Voice; ranges_first: string; claims_last: int): string =
-  ## Say how to read weeks; day names first week that holds ranges where others came before it.
+proc weeksShown*(voice: Voice; ranges_first, monday_young: string; claims_last: int): string =
+  ## Say how to read weeks; first day names week that ranges start in, where others came before it.
+  ##   Second day names week that runs but holds too few claims for mark; empty where last mark is
+  ##       of week that runs.
   case voice.language
   of Language.English:
     let
@@ -263,8 +261,11 @@ proc weeksShown*(voice: Voice; ranges_first: string; claims_last: int): string =
         if ranges_first.len == 0: ""
         else: &" Ranges of 90% start in the week of {voice.dayShown(ranges_first, false)}."
       claims = (if claims_last == 1: "1 claim" else: &"{voice.countShown(claims_last)} claims")
-    (&"Each mark is one week, by its Monday.{ranges} The last week holds {claims} so far.")
-      .dressed(voice)
+      young =
+        if monday_young.len == 0: &"The last week holds {claims} so far."
+        else: &"The week of {voice.dayShown(monday_young, false)} has too few claims for a mark " &
+          "yet."
+    (&"Each mark is one week, by its Monday.{ranges} {young}").dressed(voice)
 
 
 proc weekShown*(voice: Voice; monday, value, low, high: string): string =
@@ -275,34 +276,53 @@ proc weekShown*(voice: Voice; monday, value, low, high: string): string =
 
 
 proc seriesShown*(
-  voice: Voice; head: string; weeks: openArray[tuple[monday, value: string]]
+  voice: Voice; head: string; weeks: openArray[tuple[monday, value, verdict: string]]
 ): string =
-  ## Say value of each week of one trait, for person who hears page.
+  ## Say value and verdict of each week of one trait, for person who hears page.
   case voice.language
   of Language.English:
     var text = &"{head}, week by week: "
     for i, week in weeks:
-      if i > 0: text.add ", "
-      text.add &"{voice.dayShown(week.monday, false)} {week.value}"
+      if i > 0: text.add "; "
+      text.add &"{voice.dayShown(week.monday, false)} {week.value}, {week.verdict}"
     text.dressed(voice)
 
 
-func rolledShown*(voice: Voice; claims: int; first: string): string =
-  ## Say which claims page leaves out, since logs keep no more than their sums.
+proc rolledShown*(voice: Voice; claims: int; last: string): string =
+  ## Say which claims page leaves out, since logs keep no more than their sums; day names last one.
+  ##   Each log rolls on its own, so weeks up to that day can hold claims of some roles alone.
   case voice.language
   of Language.English:
-    let text =
-      if claims == 1: "1 older claim is folded into sums that hold no day and no figure."
-      else: &"{voice.countShown(claims)} older claims are folded into sums that hold no day and " &
-        "no figure."
-    (text & &" So this page starts on {first}.").dressed(voice)
+    let
+      text =
+        if claims == 1: &"1 older claim, of {voice.dayShown(last)}, is folded into sums. No " &
+          "figure here counts it, so the week of that day misses it."
+        else: &"{voice.countShown(claims)} older claims are folded into sums, the last of them " &
+          &"of {voice.dayShown(last)}. No figure here counts them, so weeks up to that day miss " &
+          "claims."
+    text.dressed(voice)
+
+
+func bandsShown*(voice: Voice; claims_dot, claims, parts: int): string =
+  ## Say how few claims make band unsure, and from how many each kind of mark answers.
+  ##   Counts are least claims of mark of curve, then least claims and least calls of other marks.
+  case voice.language
+  of Language.English:
+    (&"Under 100 claims, a band is a little too narrow. A mark of a curve joins {claims_dot} " &
+      &"claims or more. Any other mark gives no clear answer from fewer than {claims} claims or " &
+      &"ranges, nor from fewer than {parts} pieces of work. Right order also needs {parts} " &
+      &"claims that came true and {parts} that failed.").dressed(voice)
 
 
 func marksShown*(voice: Voice; refused, hits: int; points: float): string =
   ## Say how often second reader refused mark of delegate, and what that leaves unsure.
   ##   Points say how much too careful all delegates could read by it.
+  ##   Roll can take each claim that second reader checked, so none of them leaves warning alone.
   case voice.language
   of Language.English:
+    if hits == 0:
+      return ("Each delegate marks its own claims. No second reader checked those on this page " &
+        "that were marked as true.").dressed(voice)
     let
       much = voice.countShown(int(round(points)))
       unit = (if much == "1": "point" else: "points")
@@ -323,7 +343,8 @@ func dotShown*(voice: Voice; figure, share, low, high: float; count: int): strin
   of Language.English:
     let claims = (if count == 1: "1 claim" else: &"{voice.countShown(count)} claims")
     (&"Said {voice.percentShown(figure)}, came true {voice.percentShown(share)}, {claims}. " &
-      &"Luck alone gives {voice.percentShown(low)} to {voice.percentShown(high)}.").dressed(voice)
+      &"Were each figure right, luck gives {voice.percentShown(low)} to " &
+      &"{voice.percentShown(high)}.").dressed(voice)
 
 
 func curveShown*(voice: Voice; name: string; dots, outside: int): string =
