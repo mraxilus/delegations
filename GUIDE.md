@@ -731,8 +731,11 @@ table of pages in the `README.md` of the project is the one source, and koch bui
    - It is 320 wide and 200 high, and `viewBox` says so. Its ground fills it, in the first colour of
      the domain below. It stays the same in light and in dark.
    - It takes the five colours of its domain, and few others.
-   - It draws a detail of the work itself, as a recorded pose or a real tree, in a few large shapes.
-     A cut of the whole page does not read at the size of a card.
+   - It draws one idea in a few large, simple shapes, and is abstract. Leave out each shape that the
+     idea does not need.
+   - Where the page shows something, as a chart, a scene or a diagram, the picture comes from that.
+     Open the built page, choose its strongest shape, and draw that shape alone. A cut of the whole
+     page does not read at the size of a card.
    - It holds no text, since a card stands beside its name and its text.
 
    | Domain | Ground | Deep | Middle | Light | Accent |
