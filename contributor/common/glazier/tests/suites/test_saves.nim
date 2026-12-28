@@ -10,10 +10,10 @@ import ../../src/glazier/saves {.all.}
 import ./fixtures
 
 when defined(linux):
-  from std/posix import alarm, chmod, close, EEXIST, EMFILE, exitnow, F_GETFD, F_UNLCK, F_WRLCK,
-    fcntl, FD_CLOEXEC, fork, getrlimit, mkfifo, Mode, O_NONBLOCK, O_RDONLY, O_RDWR, open, pipe,
-    read, RLimit, RLIMIT_NOFILE, seteuid, setrlimit, SIG_IGN, signal, usleep, waitpid, WEXITSTATUS,
-    WIFEXITED, write
+  from std/posix import alarm, chmod, close, dup2, EEXIST, EMFILE, exitnow, fcntl, FD_CLOEXEC,
+    F_DUPFD, F_GETFD, fork, F_UNLCK, F_WRLCK, getrlimit, mkfifo, Mode, O_NONBLOCK, open, O_RDONLY,
+    O_RDWR, pipe, read, RLimit, RLIMIT_NOFILE, seteuid, setrlimit, SIG_IGN, signal, usleep, waitpid,
+    WEXITSTATUS, WIFEXITED, write
 
   let  #  Name what standard library leaves out.
     F_GETLEASE {.header: "<fcntl.h>", importc.}: cint
@@ -27,6 +27,7 @@ const  #  Fix samples.
   PARTS_MOST = 5  ## Bound parts that bytes are added in.
   TURNS_KEPT = 8  ## Count saves in row.
   SECONDS_WAITED = 20  ## Bound wait for pipe, past which system ends program that hangs.
+  FILES_KEPT = 100  ## Set handle past those that suite opens, for output of program meanwhile.
   FILES_ASKED = 1024  ## Bound handles that are looked through, past any that suite opens.
   BYTES_KEPT_MOST = 4096  ## Bound what they may leave in use, far below one piece.
 
@@ -693,6 +694,25 @@ suite "Internal: Places":
         check taken.len > 0 and taken.allIt((fcntl(it, F_GETFD) and FD_CLOEXEC) != 0)
         check save.move.finish.isNone
         check handles() == before
+
+
+  test "what a program writes to its closed output never goes into a file that it saves":
+    when not defined(linux): skip()  # Handles are those of Linux here.
+    else:
+      withFolder folder:
+        let path = folder / "file"
+        for numbers in [@[cint(0)], @[cint(1)], @[cint(2)], @[cint(0), 1, 2]]:
+          let kept = numbers.mapIt(fcntl(it, F_DUPFD, FILES_KEPT))
+          for number in numbers: doAssert close(number) == 0
+          var save = initSave(path)
+          save.add "new"
+          let
+            counts = numbers.mapIt(write(it, cstring("line"), 4))
+            failure = save.move.finish
+          for index, number in numbers:
+            doAssert dup2(kept[index], number) == number and close(kept[index]) == 0
+          check failure.isNone and path.readFile == "new"
+          check counts.allIt(it < 0)  # Nothing stands open there.
 
 
   test "a device takes the bytes itself, and its refusal is named":

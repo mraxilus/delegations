@@ -2,10 +2,11 @@ discard """
 action: run
 cmd: "nim c --hints:off -d:testing $options $file"
 """
-## Hold saves where system refuses any one call, and where program dies before any one.
+## Hold saves where system refuses any call, where program dies, and where other person acts.
 ##   Linker leads each call through routine below, which counts it.
 ##     So each test runs same save again and again, and strikes one call later each time.
 ##       It ends once save makes fewer calls than that, so no call is left out.
+##   Other person acts before each call in same way, and also where later one is refused or last.
 ##   Not covered: loss of power, where disk forgets bytes that system had taken.
 
 {.experimental: "strictFuncs".}
@@ -16,8 +17,9 @@ when compileOption("profiler"):
 import std/unittest
 
 when defined(linux):
-  import std/[importutils, options, os, oserrors, sequtils, strutils, times]
-  from std/posix import EIO, chmod, errno, exitnow, fork, Mode, waitpid, WEXITSTATUS, WIFEXITED
+  import std/[algorithm, importutils, options, os, oserrors, sequtils, strutils, times]
+  from std/posix import chmod, EEXIST, EIO, errno, exitnow, fork, mkfifo, Mode, waitpid,
+    WEXITSTATUS, WIFEXITED
 
   import ../src/glazier
   import ../src/glazier/saves {.all.}
@@ -35,8 +37,19 @@ when defined(linux):
         ## Refuse that call and each one after it, as disk that somebody pulls out.
         ##   Removal still works, as where second file stands on other disk.
       Kinds,  ## Refuse each call whose name is listed, from that call on.
-      Theft,  ## Remove second file each time that disk has its bytes, and refuse nothing.
       Death  ## End program before that call.
+
+    Act {.pure.} = enum  ## Define what other person does in folder between two calls.
+      None,
+      Rob,  ## Remove second file.
+      Swap,  ## Put file of theirs at name of second file.
+      Take,  ## Remove what stands at path.
+      Give,  ## Put private file of theirs at path.
+      Lock,  ## Take right to write file at path.
+      Narrow,  ## Make file at path private.
+      Share,  ## Give file at path second name.
+      Pipe,  ## Put pipe at path.
+      Link  ## Put link at path, to file of theirs.
 
     Place {.pure.} = enum  ## Define what stands at path before save.
       Free,  ## Mark path that is free.
@@ -47,8 +60,10 @@ when defined(linux):
       Dangling  ## Mark link that names nothing.
 
     Maker {.pure.} = enum  ## Define what is saved.
-      Bytes, Picture, Film,
-      Robbed  ## Mark bytes whose second file somebody removes before end.
+      Bytes, Picture, Film
+
+    Thing = tuple[name, kind, text: string; rights: int]
+      ## Define what stands in folder at some name.
 
   const  #  Fix samples.
     PLACES_COPIED = {Place.Shared, Place.Foreign}  ## List places that copy goes over.
@@ -59,6 +74,8 @@ when defined(linux):
     LENGTH_NEW = 100_000  ## Set length of bytes saved, past one piece of copy.
     SIDE = 180  ## Set side of picture of noise, whose file is past one piece too.
     CALLS_MOST = 1000  ## Bound calls of one save, so test ends where save never does.
+    THEIRS = "of other person"  ## Set bytes of each file that other person puts there.
+    ACTS_QUESTION = 8  ## Bound calls from last question about path to rename, where act is lost.
     CALLS_LEAST = 8  ## Set floor for calls of one save, so test that counts none fails.
     DIED = 77  ## Name status of child that died at its call.
 
@@ -66,6 +83,8 @@ when defined(linux):
     BLOW = Strike.None
     CALL_STRUCK = 0
     CALLS = 0
+    ACT_THEIRS = Act.None
+    CALL_ACTED = 0
     NAMES: seq[string]  # Name calls of one save, in order; child that dies needs none.
     PATHS_SETTLED: seq[string]  # Name each file and folder that `fsync` was asked for.
     KINDS_STRUCK: seq[string]  # Name calls that are refused each time.
@@ -75,10 +94,44 @@ when defined(linux):
   var SECOND = ""  ## Name second file of save under way; mutable, for routine below.
 
 
+  proc act(act: Act, folder: string) =
+    ## Do that in folder, as other person.
+    let (path, other) = (folder / "path", folder / "theirs")
+    case act
+    of Act.None: discard
+    of Act.Rob, Act.Swap:
+      if fileExists(folder / "glazier_1.part") or act == Act.Swap:
+        removeFile folder / "glazier_1.part"
+        if act == Act.Swap: writeFile(folder / "glazier_1.part", THEIRS)
+    of Act.Take: removeFile path
+    of Act.Give:
+      other.writeFile THEIRS
+      doAssert chmod(cstring(other), 0o600) == 0
+      moveFile(other, path)
+    of Act.Lock:
+      if path.fileExists: doAssert chmod(cstring(path), 0o444) == 0
+    of Act.Narrow:
+      if path.fileExists: doAssert chmod(cstring(path), 0o600) == 0
+    of Act.Share:
+      if path.fileExists: createHardlink(path, folder / "shared")
+    of Act.Pipe:
+      removeFile path
+      doAssert mkfifo(cstring(path), 0o600) == 0
+    of Act.Link:
+      other.writeFile THEIRS
+      removeFile path
+      createSymlink(other, path)
+
+
   proc isStruck(symbol: string): bool =
     ## Count one call, and tell whether system refuses it; child dies here instead.
     if BLOW == Strike.None: return false
     inc CALLS
+    if CALLS == CALL_ACTED:
+      let blow = BLOW
+      BLOW = Strike.None  # Calls of other person are no calls of save.
+      act(ACT_THEIRS, SECOND.parentDir)
+      BLOW = blow
     if BLOW != Strike.Death: NAMES.add symbol
     if BLOW == Strike.Refusal and symbol in ["fread", "fwrite"]:
       let blow = BLOW
@@ -99,14 +152,15 @@ when defined(linux):
   # Lead each call through its counter, whose name linker takes in place of true one.
   {.passL: "-Wl,--wrap=fopen,--wrap=fwrite,--wrap=fread,--wrap=fflush,--wrap=fclose".}
   {.passL: "-Wl,--wrap=fseeko,--wrap=ftello,--wrap=fsync,--wrap=ftruncate,--wrap=rename".}
-  {.passL: "-Wl,--wrap=unlink,--wrap=fdopen,--wrap=fcntl,--wrap=fstat,--wrap=getxattr,--wrap=remove,--wrap=fchmod,--wrap=stat,--wrap=lstat".}
+  {.passL: "-Wl,--wrap=unlink,--wrap=fdopen,--wrap=fcntl,--wrap=fstat,--wrap=getxattr".}
+  {.passL: "-Wl,--wrap=remove,--wrap=fchmod,--wrap=stat,--wrap=lstat,--wrap=renameat2".}
   {.passL: "-Wl,--wrap=listxattr,--wrap=open,--wrap=close,--wrap=readlink".}
 
   template lead(name: untyped; symbol: string; refused: untyped; R: typedesc) {.dirty.} =
-    ## Count call of that name, which takes up to four words, and give refusal where it is struck.
-    proc `name Whole`(a, b, c, d: uint): R {.cdecl, importc: "__real_" & symbol.}
-    proc `name Led`(a, b, c, d: uint): R {.cdecl, exportc: "__wrap_" & symbol.} =
-      if isStruck(symbol): refused else: `name Whole`(a, b, c, d)
+    ## Count call of that name, which takes up to five words, and give refusal where it is struck.
+    proc `name Whole`(a, b, c, d, e: uint): R {.cdecl, importc: "__real_" & symbol.}
+    proc `name Led`(a, b, c, d, e: uint): R {.cdecl, exportc: "__wrap_" & symbol.} =
+      if isStruck(symbol): refused else: `name Whole`(a, b, c, d, e)
 
   lead(open, "fopen", nil, pointer)
   lead(create, "open", -1, cint)
@@ -116,6 +170,7 @@ when defined(linux):
   lead(tell, "ftello", -1, int)
   lead(cut, "ftruncate", -1, cint)
   lead(rename, "rename", -1, cint)
+  lead(place, "renameat2", -1, cint)
   lead(unlink, "unlink", -1, cint)
   lead(remove, "remove", -1, cint)
   lead(chmod, "fchmod", -1, cint)
@@ -129,11 +184,9 @@ when defined(linux):
   lead(flush, "fflush", -1, cint)
 
 
-  proc syncWhole(file: cint): cint {.cdecl, importc: "__real_fsync".}
-    ## Give bytes of file to disk.
-
   proc syncLed(file: cint): cint {.cdecl, exportc: "__wrap_fsync".} =
-    ## Give bytes of file to disk, or name in folder, and note whose they are.
+    ## Note whose bytes or names go to disk, and take that as done.
+    ##   No test here cuts power, and disk would take most of their time.
     let blow = BLOW
     BLOW = Strike.None  # Questions below are those of test, and no calls of save.
     let
@@ -142,11 +195,7 @@ when defined(linux):
     BLOW = blow
     if isStruck(symbol): return -1
     if BLOW == Strike.Refusal: PATHS_SETTLED.add path
-    result = syncWhole(file)
-    if BLOW == Strike.Theft and path.endsWith(".part"):
-      BLOW = Strike.None  # Removal is that of other person, and no call of save.
-      removeFile path
-      BLOW = Strike.Theft
+    0
 
   proc writeWhole(bytes: pointer; size, count: csize_t; file: pointer): csize_t {.
     cdecl, importc: "__real_fwrite"
@@ -197,15 +246,10 @@ when defined(linux):
   proc make(maker: Maker, path: string): Option[OSErrorCode] =
     ## Save one file of that kind at path.
     case maker
-    of Maker.Bytes, Maker.Robbed:
+    of Maker.Bytes:
       var save = initSave(path)
       save.add NEW.toOpenArray(0, 9)
       save.add NEW.toOpenArray(10, NEW.high)
-      if maker == Maker.Robbed and save.path_second.len > 0:
-        let blow = BLOW
-        BLOW = Strike.None  # Removal is that of other person, and no call of save.
-        removeFile save.path_second
-        BLOW = blow
       save.finish
     of Maker.Picture: writePng(path, SIDE, SIDE, NOISE)
     of Maker.Film:
@@ -246,15 +290,22 @@ when defined(linux):
           yield (place, length, maker)
 
 
-  proc strike(blow: Strike; call: int; maker: Maker; path: string): Option[OSErrorCode] =
-    ## Save while that call is struck, and name each call.
-    (BLOW, CALL_STRUCK, CALLS) = (blow, call, 0)
+  proc strike(
+    blow: Strike; call: int; maker: Maker; path: string; act = Act.None; call_acted = 0
+  ): Option[OSErrorCode] =
+    ## Save while that call is struck, and other person acts before that other one; name each call.
+    (BLOW, CALL_STRUCK, CALLS, ACT_THEIRS, CALL_ACTED) = (blow, call, 0, act, call_acted)
     NAMES.setLen 0
     PATHS_SETTLED.setLen 0
     RIGHTS_SECOND.setLen 0
     SECOND = path.parentDir / "glazier_1.part"
     result = make(maker, path)
-    BLOW = Strike.None
+    (BLOW, CALL_ACTED) = (Strike.None, 0)
+
+
+  proc saveBytes(path: string): Option[OSErrorCode] =
+    ## Save bytes while each call goes its way.
+    make(Maker.Bytes, path)
 
 
   proc read(path: string): Option[string] =
@@ -263,8 +314,28 @@ when defined(linux):
 
 
   proc seconds(folder: string): seq[string] =
-    ## Read each second file that stands in folder.
-    toSeq(walkDir(folder)).filterIt(it.path.endsWith(".part")).mapIt(it.path.readFile)
+    ## Read each second file that stands in folder, but one of other person.
+    toSeq(walkDir(folder)).filterIt(it.path.endsWith(".part")).mapIt(it.path.readFile).filterIt(
+      it != THEIRS)
+
+
+  proc last(names: openArray[string], symbol: string): int =
+    ## Find last call of that name, or -1.
+    for index in countdown(names.high, 0):
+      if names[index] == symbol: return index
+    -1
+
+
+  proc things(folder: string): seq[Thing] =
+    ## List what stands in folder, by name.
+    for (kind, path) in walkDir(folder):
+      let
+        is_special = kind == pcFile and path.getFileInfo.isSpecial
+        text =
+          if is_special: "" elif kind == pcFile: path.readFile else: path.expandSymlink
+      result.add (path.extractFilename, if is_special: "pipe" else: $kind, text,
+        if kind == pcFile: path.rightsWhole else: 0)
+    result.sort
 
 
 suite "Internal: Each call":
@@ -284,8 +355,7 @@ suite "Internal: Each call":
           let files_before = filesOpen()
 
           for blow in [Strike.Refusal, Strike.Nothing, Strike.Outage]:
-            if blow == Strike.Nothing and maker notin {Maker.Bytes, Maker.Robbed}:
-              continue  # Copy is same for each.
+            if blow == Strike.Nothing and maker != Maker.Bytes: continue  # Copy is same for each.
             for call in 1..CALLS_MOST:
               prepare(folder, place, length)
               let failure = strike(blow, call, maker, path)
@@ -303,9 +373,12 @@ suite "Internal: Each call":
                 # Mixed file stands only where disk took some byte of new one, and refused rest.
                 #   New one then stands whole beside it.
                 #   So it does where disk that is gone does not even cut old file back.
-                if path.read == old:
-                  check folder.seconds.len == 0 or
-                    (blow == Strike.Outage and folder.seconds == @[new.get])
+                #   Such disk does not tell either whose file second one is, so it stays then.
+                #   And so it does where nothing stood at path, once system had its last byte.
+                if old.isNone and path.read.isNone and "fsync" in NAMES[0 ..< min(call, CALLS)-1]:
+                  check folder.seconds == @[new.get]
+                elif path.read == old:
+                  check folder.seconds.len <= int(blow == Strike.Outage)
                 else:
                   check place in PLACES_COPIED and folder.seconds == @[new.get]
                   check old.get.len == 0 or blow == Strike.Outage or path.read.get[0] == new.get[0]
@@ -316,13 +389,14 @@ suite "Internal: Each call":
                 let
                   name = NAMES[call-1]
                   closes = toSeq(0..NAMES.high).filterIt(NAMES[it] == "fclose")
-                  # Two questions, bytes read once more, and end of reading give nothing to lose.
-                  count_idle = 2 * int(old.isSome) + int(maker == Maker.Robbed)
                 if name in ["fwrite", "fread", "fflush", "fsync", "ftruncate"]: check failure.isSome
                 if name == "close" and NAMES[call-2] == "fsync": check failure.isSome
-                if name == "fsync of folder" and place in PLACES_COPIED: check failure.isSome
-                if failure.isNone and name == "fclose":
-                  check call - 1 == closes[^1] or call - 1 in closes[0..<count_idle]
+                if name in ["fsync of folder", "open"] and place in PLACES_COPIED:
+                  let opens = toSeq(0..NAMES.high).filterIt(NAMES[it] == "open")
+                  check failure.isSome or call - 1 == opens[1]  # Other folder takes second file.
+                if name == "fstat" and NAMES[call-2] == "open": check failure.isSome
+                if failure.isNone and name == "fclose":  # Two questions, or end of reading.
+                  check call - 1 == closes[^1] or (old.isSome and call - 1 in closes[0..1])
               if CALLS < call:
                 check failure.isNone and call > CALLS_LEAST
                 break
@@ -337,35 +411,137 @@ suite "Internal: Each call":
           folder = folder_whole / "in"
           path = folder / "path"
           kinds = [
-            "fcntl", "rename", "lstat", "fsync", "fsync of folder", "ftruncate", "fwrite", "fchmod",
-            "unlink"
+            "fchmod", "fcntl", "fsync", "fsync of folder", "ftruncate", "fwrite", "lstat", "rename",
+            "renameat2", "unlink"
           ]
         for place in [Place.Free, Place.Plain, Place.Shared]:
-          for maker in [Maker.Bytes, Maker.Robbed]:
-            prepare(folder, place, 5)
-            let old = path.read
-            check make(maker, path).isNone
-            let new = path.read
-            for one in kinds:
-              for two in kinds:
-                prepare(folder, place, 5)
-                KINDS_STRUCK = @[one, two]
-                let failure = strike(Strike.Kinds, 0, maker, path)
-                checkpoint $(place, maker, one, two, failure)
-                if failure.isNone: check path.read == new
-                else: check path.read == old or folder.seconds == @[new.get]
+          prepare(folder, place, 5)
+          let old = path.read
+          for one in kinds:
+            for two in kinds:
+              prepare(folder, place, 5)
+              KINDS_STRUCK = @[one, two]
+              let failure = strike(Strike.Kinds, 0, Maker.Bytes, path)
+              checkpoint $(place, one, two, failure)
+              if failure.isNone: check path.read == some(NEW)
+              else: check path.read == old or folder.seconds == @[NEW]
 
 
-  test "a second file that loses its name each time is refused, and the old file stays":
+  test "what other people do during a save counts as done before it or after it":
     when not defined(linux): skip()  # Linker leads calls so on Linux here.
     else:
       withFolder folder_whole:
-        let folder = folder_whole / "in"
-        for place in [Place.Free, Place.Plain, Place.Shared]:
-          prepare(folder, place, 5)
-          let old = read(folder / "path")
-          check strike(Strike.Theft, 0, Maker.Bytes, folder / "path") == some(OSErrorCode(ENOENT))
-          check read(folder / "path") == old and folder.seconds.len == 0
+        let
+          folder = folder_whole / "in"
+          path = folder / "path"
+        proc list(act: Act): seq[Thing] =
+          ## List what stands in folder; new file is private where old one went during save.
+          result = folder.things
+          if act == Act.Take:
+            for one in result.mitems: one.rights = 0
+
+        withoutRoot folder_whole:  # Root writes file that nobody may write.
+          for place in [Place.Free, Place.Plain, Place.Shared]:
+            for act in Act:
+              #   Take both orders, and act alone, as what refused save leaves.
+              prepare(folder, place, 5)
+              act(act, folder)
+              let left = act.list
+              let  # Pipe that stands there at start is device, and waits for its reader.
+                failure_before =
+                  if act == Act.Pipe: some(OSErrorCode(EEXIST)) else: path.saveBytes
+                before = act.list
+              prepare(folder, place, 5)
+              check strike(Strike.Refusal, 0, Maker.Bytes, path).isNone
+              let
+                names = NAMES
+                renamed = names.find("rename")
+                asked = names[0..max(renamed, 0)].last("open")
+                named = names.last("lstat")
+              act(act, folder)
+              let after = act.list
+
+              var count_lost = 0
+              for call in 1 + int(act == Act.Pipe) .. names.len:
+                prepare(folder, place, 5)
+                let
+                  failure = strike(Strike.Refusal, 0, Maker.Bytes, path, act, call)
+                  things = act.list
+                  others = things.filterIt(not it.name.endsWith(".part") or it.text != NEW)
+                  is_kept = things.len > others.len
+                  is_before = failure_before.isNone and things == before
+                  is_serial =
+                    if failure.isNone: is_before or things == after
+                    else: others == left and (is_kept or things.anyIt(it.name == "path"))
+                checkpoint $(place, act, call, names[call-1], failure)
+                #   Act counts for nothing between last question about path and rename.
+                #     So does one on second file between question about its name, and rename or
+                #         removal; new file is then lost, or their file is taken for it.
+                if not is_serial and act in [Act.Rob, Act.Swap]:
+                  check names[call-1] in ["rename", "renameat2"] or
+                    call - 1 in named + 1 .. names.last("unlink")
+                elif not is_serial:
+                  check place == Place.Plain and call - 1 in asked..renamed
+                  check path.read == some(NEW)
+                  inc count_lost
+              check count_lost <= ACTS_QUESTION
+
+
+  test "a refusal or a death after what other people did leaves a whole file too":
+    when not defined(linux): skip()  # Linker leads calls so on Linux here.
+    else:
+      withFolder folder_whole:
+        let
+          folder = folder_whole / "in"
+          path = folder / "path"
+        for (place, length) in {Place.Free: 0, Place.Plain: 5, Place.Shared: 5,
+            Place.Shared: 200_000}:
+          prepare(folder, place, length)
+          let old = path.read
+          check strike(Strike.Refusal, 0, Maker.Bytes, path).isNone
+          let
+            count = NAMES.len
+            synced = NAMES.find("fsync")
+            placed = ["fwrite", "ftruncate", "rename", "renameat2"].mapIt(NAMES.last(it)).max
+            named = NAMES[0..placed].last("lstat")  # Name is asked for last time.
+
+          # Refuse each call after act.
+          for act in [Act.Rob, Act.Swap, Act.Take]:
+            for call_acted in 1..count:
+              #   Rename takes what stands at name by then, and copy needs second file to its end.
+              if call_acted in named + 2 .. placed + 1 and
+                  (act == Act.Swap or place == Place.Shared): continue
+              for call in call_acted..CALLS_MOST:
+                prepare(folder, place, length)
+                let failure = strike(Strike.Refusal, call, Maker.Bytes, path, act, call_acted)
+                checkpoint $(place, length, act, call_acted, call, failure)
+                if failure.isNone:
+                  if act != Act.Take: check path.read == some(NEW)
+                elif act != Act.Take:
+                  check path.read in [old, some(NEW)] or folder.seconds == @[NEW]
+                elif call_acted > synced + 1: check NEW in folder.seconds or path.read == some(NEW)
+                #   Their file goes only just after question about name, or after making of file.
+                let is_asked =
+                  NAMES[max(0, call_acted-3)..call_acted-2].anyIt(it in ["lstat", "open"])
+                if act == Act.Swap and not is_asked:
+                  check read(folder / "glazier_1.part") == some(THEIRS)
+                if CALLS < call: break
+
+          # End program before each call after it.
+          for call_acted in 1..count:
+            for call in call_acted..CALLS_MOST:
+              prepare(folder, place, length)
+              let child = fork()
+              doAssert child >= 0
+              if child == 0:
+                let failure = strike(Strike.Death, call, Maker.Bytes, path, Act.Rob, call_acted)
+                exitnow(if failure.isNone: 0 else: 1)
+              var status: cint
+              doAssert waitpid(child, status, 0) == child
+              checkpoint $(place, length, call_acted, call)
+              if place != Place.Shared or call_acted notin named + 2 .. placed + 1:
+                check path.read in [old, some(NEW)] or folder.seconds == @[NEW]
+              if WEXITSTATUS(status) != DIED: break
 
 
   test "the folder of a second file among the temporary files is flushed too":
@@ -447,27 +623,25 @@ suite "Internal: Each call":
           let
             settled = toSeq(0..NAMES.high).filterIt(NAMES[it].startsWith("fsync"))
             removed = toSeq(0..NAMES.high).filterIt(NAMES[it] in ["remove", "unlink"])
-            renamed = NAMES.find("rename")
+            renamed = max(NAMES.find("rename"), NAMES.find("renameat2"))
           checkpoint $(place, length, maker, NAMES)
           let  # Copy asks disk for room before it, where new file is longer.
             has_room = place in PLACES_COPIED and length < getFileSize(folder / "path")
-            count_settled = (if place notin PLACES_COPIED: 2 elif has_room: 4 else: 3) +
-              int(maker == Maker.Robbed)  # Second file is written twice.
+            count_settled = (if place notin PLACES_COPIED: 2 elif has_room: 4 else: 3)
           check settled.len == count_settled and "fwrite" notin NAMES[settled[^1]..^1]
-          for index in 0..int(maker == Maker.Robbed):  # Some disks refuse bytes only there.
-            check NAMES[settled[index] + 1] == "close"
+          check NAMES[settled[0]+1] == "close"  # Some disks refuse bytes only there.
           if place notin PLACES_COPIED:
             check settled[^2] < renamed and renamed < settled[^1]
             check "lstat" in NAMES[settled[^2]..renamed]  # Name is asked for after wait for disk.
             check PATHS_SETTLED[^1] == folder
-            # Rights go to disk with bytes, and only file that rename takes gets them.
+            # Rights are read once disk has bytes, and only file that rename takes gets them.
             if place != Place.Free and place != Place.Dangling:
-              check NAMES.find("fchmod") in 0..settled[^2]
+              check NAMES.find("fchmod") in settled[0]..renamed
           else:  # Second file goes once disk has each byte of old one, and it is there till then.
             check renamed < 0 and removed.len > 0 and settled[^1] < removed[0]
             check "fwrite" in NAMES[settled[0]..settled[^1]]
             # Name of second file is on disk before old one is touched.
-            check PATHS_SETTLED[1 + int(maker == Maker.Robbed)] == folder
+            check PATHS_SETTLED[1] == folder
             check PATHS_SETTLED[^1] == folder / "path"
             check "fchmod" notin NAMES
             check RIGHTS_SECOND.allIt(it == 0o600)

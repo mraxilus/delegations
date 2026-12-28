@@ -40,6 +40,7 @@ when defined(linux):
     IS_CLOSE_REFUSED = false  ## Set whether close is refused.
     ERROR_POOR = cint(0)
       ## Set error of `fsync` where file system has neither that nor attributes, or 0 where it has.
+      ##   It then lacks rename that replaces nothing too.
     LABELS: seq[string]  ## Set labels that system gives file after file, or none; `?` is refused.
     LIST = "security.selinux\0"  ## Set list of attributes that each file with label has.
     COUNT_GIVEN = 0  ## Count files that were given rights.
@@ -87,6 +88,21 @@ when defined(linux):
     ## Say that file has no such step, as some network and user file systems do.
     if ERROR_POOR == 0: return 0
     errno = ERROR_POOR
+    -1
+
+  {.passL: "-Wl,--wrap=renameat2".}  # Header of C library declares it otherwise than Nim would.
+
+  proc renameWhole(
+    folder: cint; path: cstring; folder_new: cint; path_new: cstring; flags: cuint
+  ): cint {.cdecl, importc: "__real_renameat2".}
+    ## Give file other name, as flags say.
+
+  proc renamePoor(
+    folder: cint; path: cstring; folder_new: cint; path_new: cstring; flags: cuint
+  ): cint {.cdecl, exportc: "__wrap_renameat2".} =
+    ## Say that file system cannot keep what stands at new name, as some do not.
+    if ERROR_POOR == 0: return renameWhole(folder, path, folder_new, path_new, flags)
+    errno = EINVAL
     -1
 
   proc giveCounted(file: cint, rights: Mode): cint {.cdecl, exportc: "fchmod".} =
@@ -244,6 +260,13 @@ suite "Internal: Careless library":
           check failure.isNone
           check path.readFile != "old file"
           check path.getFileInfo.id != id  # Rename puts other file there, and copy never does.
+
+          let path_free = folder / "free.png"
+          ERROR_POOR = error
+          let failure_free = writePng(path_free, 1, 1, [0'u32])
+          ERROR_POOR = 0
+          check failure_free.isNone and path_free.readFile == path.readFile
+          removeFile path_free
 
 
   test "a file whose label is that of each new one is renamed, and one with its own is not":
