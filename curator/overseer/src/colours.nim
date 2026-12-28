@@ -2,13 +2,14 @@
 ##   Architect asked for set that is slightly warmer and matches, and named hue of each domain
 ##       (#2008D5).
 ##   Rule has three steps:
-##     Domain gives ground of its pictures (`SEEDS`).
-##       Hue comes from Architect, and lightness from colour vision (below).
+##     Domain gives ground and accent of its pictures (`SEEDS`).
+##       Hue of ground comes from Architect, and lightness from colour vision (below).
+##       Accent is one gold, as Architect chose, but for ochre of `ronri`.
+##         Gold sinks into ochre, since both share hue, so that domain takes brown.
 ##     Other parts follow (`tint`).
 ##       Deep is shade of its ground. Middles share one strength, and so do lights, as nuance of
 ##           Natural Colour System is one across hues.
 ##         Rule takes that idea alone, and no colour, code or table of that system.
-##       Accent is one gold in every domain (`GOLD`), as Architect chose.
 ##     One warm light falls on whole set (`warmed`), i.e. daylight of mid-morning, D55 of CIE.
 ##       It warms each colour and keeps relations between them, as one light in one room does.
 ##       Page takes same light for its ground, lines and text (`SHADES`).
@@ -32,6 +33,8 @@
 ##     - Glaze of one amber over set: green and purple got muddy.
 ##     - One lightness and strength for all grounds: ochre became brown, and red lost its depth.
 ##     - Accent of its own hue for each domain: cards stood apart, and mint was cooler than rest.
+##     - Ground of `ronri` that carries gold, as burnt orange, dark ochre or umber, and gold as that
+##           ground: Architect saw all four and kept bright ochre.
 ##   Cost: change of one number moves every picture that is drawn already.
 ##     So `GUIDE.md` holds result as table, which pictures copy, and test compares both.
 
@@ -55,9 +58,9 @@ type  #  Define what rule takes and gives.
 
   Theme* {.pure.} = enum Light, Dark  ## Define look that viewer asks for.
 
-  Seed = object  ## Define what domain chooses: ground of its pictures.
-    folder*: string  ## Name folder of domain; suite reads both.
-    ground*: Colour
+  Seed = object  ## Define what domain chooses: ground and accent of its pictures.
+    folder*: string  ## Name folder of domain; suite reads it, and `ground`.
+    ground*, accent: Colour
 
 
 const  #  Name spaces of colour and light, each by its source.
@@ -92,19 +95,31 @@ const  #  Name spaces of colour and light, each by its source.
 
 const  #  Hold numbers of rule. Each was tuned on ten cards by model of harmony, then by eye.
   GOLD = Colour(lightness: 0.820, strength: 0.124, hue: 79)
-    ## Hold accent of every picture before light, since one shared colour ties cards together.
+    ## Hold accent before light, since one shared colour ties cards together.
     ##   Lighter than other parts, since dark yellow reads as mustard.
+  BROWN = Colour(lightness: 0.345, strength: 0.124, hue: 45)
+    ## Hold accent on ochre before light, since gold has contrast of 2.2 to 1 there.
   SEEDS = [
-    Seed(folder: "abstand", ground: Colour(lightness: 0.400, strength: 0.112, hue: 259)),
-    Seed(folder: "bangu", ground: Colour(lightness: 0.362, strength: 0.058, hue: 170)),
-    Seed(folder: "common", ground: Colour(lightness: 0.446, strength: 0.064, hue: 213)),
-    Seed(folder: "ronri", ground: Colour(lightness: 0.530, strength: 0.120, hue: 58)),
-    Seed(folder: "sincopa", ground: Colour(lightness: 0.502, strength: 0.130, hue: 17)),
-    Seed(folder: "curator", ground: Colour(lightness: 0.390, strength: 0.077, hue: 297)),
+    Seed(
+      folder: "abstand", ground: Colour(lightness: 0.400, strength: 0.112, hue: 259), accent: GOLD
+    ),
+    Seed(
+      folder: "bangu", ground: Colour(lightness: 0.362, strength: 0.058, hue: 170), accent: GOLD
+    ),
+    Seed(
+      folder: "common", ground: Colour(lightness: 0.446, strength: 0.064, hue: 213), accent: GOLD
+    ),
+    Seed(
+      folder: "ronri", ground: Colour(lightness: 0.610, strength: 0.114, hue: 67), accent: BROWN
+    ),
+    Seed(
+      folder: "sincopa", ground: Colour(lightness: 0.502, strength: 0.130, hue: 17), accent: GOLD
+    ),
+    Seed(
+      folder: "curator", ground: Colour(lightness: 0.390, strength: 0.077, hue: 297), accent: GOLD
+    ),
   ]
-    ## Hold ground of each domain before light: blue, green, teal, burnt orange, red and purple.
-    ##   Orange stood as bright ochre first. Gold sank into it, since both had one hue and near
-    ##       lightness, so it is darker and turned to orange.
+    ## Hold what each domain chooses, before light: blue, green, teal, ochre, red and purple.
     ##   Domains stand in order of table in `GUIDE.md`.
   SHADES: array[Theme, array[Shade, Colour]] = [
     Theme.Light: [
@@ -221,7 +236,7 @@ func tint(seed: Seed; part: Tint): Colour =
   of Tint.Middle:  # Ground of more lightness lifts it by part of that, so both stay apart.
     Colour(lightness: 0.69 + 0.40*(ground.lightness - 0.40), strength: 0.092, hue: ground.hue)
   of Tint.Light: Colour(lightness: 0.961, strength: 0.014, hue: ground.hue)
-  of Tint.Accent: GOLD
+  of Tint.Accent: seed.accent
 
 
 func ground*(folder: string): string =

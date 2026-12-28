@@ -167,12 +167,15 @@ suite "Set":
 
 
   test "light and accent of picture stand out from its ground, and deep stays part of it":
+    let gold = GOLD.warmed
     for (folder, colours) in TINTS:
       checkpoint folder
       check contrast(colours[Tint.Light], colours[Tint.Ground]) >= CONTRAST_SHAPE
       check contrast(colours[Tint.Accent], colours[Tint.Ground]) >= CONTRAST_SHAPE
       check contrast(colours[Tint.Deep], colours[Tint.Ground]) < CONTRAST_SHAPE
-      check colours[Tint.Accent] == TINTS[0].colours[Tint.Accent]  # one gold ties cards together
+      # One gold ties cards together, wherever it stands out from ground.
+      check (colours[Tint.Accent] == gold) == (
+        contrast(gold, colours[Tint.Ground]) >= CONTRAST_SHAPE)
 
 
   test "text of page reads on its ground in both looks":
