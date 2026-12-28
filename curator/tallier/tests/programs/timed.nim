@@ -52,8 +52,11 @@ proc timeAlone[O: static Operation]() {.apart.} = timeInto(O)
   ## Measure one operation in routine of its own.
 
 
-proc timeTogether() {.apart.} = timeEach()
-  ## Measure each operation in one routine.
+proc timeTogether() {.apart.} =
+  ## Measure each operation twice in one routine.
+  ##   Compiler judges loop cold from eighth batch on, by checks that Nim writes before it.
+  timeEach()
+  timeEach()
 
 
 proc main() =

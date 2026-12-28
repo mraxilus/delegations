@@ -25,10 +25,12 @@ const  #  Fix size of sheet, and count of levels.
 # Validate side of sheet within project scope.
 #   Implementation allows each even side from 32 up; lace has no room for its start below that.
 #     Its walk is centred, so odd side would leave one row out.
-#   Upper limit is choice of scope: frame costs grow with square of side, and budget is 8.3 ms.
-#   Lift upper limit here alone; `lace.nim` derives its steps from side.
+#   Range is what this project runs: probes at 64, suite at 128 and 512, and page at 512.
+#     Planted fault `Copied` of lace shows from 128 up, since lace of 64 takes too few steps.
+#     Studio of 1,024 passes stack of 8 MiB, so routine that holds one there ends program.
+#   Lift limit here, and give suite stub at its new end; `lace.nim` derives its steps from side.
 static:
-  doAssert SIDE in 32..2048, &"Side of sheet should be in range 32..2048; got `{SIDE}`."
+  doAssert SIDE in 64..512, &"Side of sheet should be in range 64..512; got `{SIDE}`."
   doAssert SIDE mod 2 == 0, &"Side of sheet should be even; got `{SIDE}`."
 
 

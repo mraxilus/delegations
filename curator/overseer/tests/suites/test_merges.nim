@@ -404,16 +404,16 @@ suite "Lines of merges":
       ],
     )
     check lines == @[
-      "Base `origin/main` stands at 01234567. Each head merges into result of those above it, " &
+      "Base `origin/main` stands at 012345678. Each head merges into result of those above it, " &
         "as GitHub merges.",
-      "#7 at 01234567 merges.",
-      "#8 at 01234567 conflicts, so each line below leaves it out.",
-      "  From ancestor 01234567: `a.txt`, `b.txt`.",
-      "  From ancestor 01234567: `c.txt`.",
-      "#9 at 01234567 stands in that result already.",
-      "#10 at 01234567 conflicts from 1 of 2 ancestors, so GitHub can refuse it, and each line " &
+      "#7 at 012345678 merges.",
+      "#8 at 012345678 conflicts, so each line below leaves it out.",
+      "  From ancestor 012345678: `a.txt`, `b.txt`.",
+      "  From ancestor 012345678: `c.txt`.",
+      "#9 at 012345678 stands in that result already.",
+      "#10 at 012345678 conflicts from 1 of 2 ancestors, so GitHub can refuse it, and each line " &
         "below leaves it out.",
-      "  From ancestor 01234567: `c.txt`.",
+      "  From ancestor 012345678: `c.txt`.",
       "Order tested on origin/main: #7, #8, #9, #10",
       "Order that merges on origin/main: #7, #9",
     ]
@@ -442,7 +442,7 @@ suite "Lines of merges":
     let lines = linesTrials(
       "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#8"), trial("#9")]
     )
-    check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in lines
+    check "#7 at 012345678 merges. #9 holds it, so merge of #9 alone lands both." in lines
     check lines[^3 .. ^1] == @[
       "Held on origin/main: #7 by #9",
       "Order tested on origin/main: #7, #8, #9",
@@ -464,13 +464,13 @@ suite "Lines of merges":
     )
     check chain.join("\n").ordersIn[0].held ==
       @[(part: 7, whole: 8), (part: 7, whole: 9), (part: 8, whole: 9)]
-    check "#7 at 01234567 merges. #9 holds it, so merge of #9 alone lands both." in chain
+    check "#7 at 012345678 merges. #9 holds it, so merge of #9 alone lands both." in chain
 
     # Holder that conflicts lands nothing, so no line names it as one that does.
     let conflicting = linesTrials(
       "origin/main", COMMIT_HEAD, [held("#7", @["#9"]), trial("#9", @[@["a.txt"]])]
     )
-    check "#7 at 01234567 merges." in conflicting
+    check "#7 at 012345678 merges." in conflicting
     check conflicting.join("\n").ordersIn[0].held.len == 0
 
 
