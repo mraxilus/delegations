@@ -2182,6 +2182,29 @@ suite "Camera":
     check motorRigid(weightless).isNone
 
 
+  test "any number typed into a motor stands the camera, or leaves it where it stood":
+    # Fault: 1e9 in coefficient that slides, and 1e155 in one that turns, ended program
+    #   (repository issue 1999).
+    const typed_standing_floor = 300  # Bound below how many typed numbers name motion.
+    let camera = cameraAround(Position(x: 1.0, y: -2.0, z: 0.5), 7.0, Direction(x: 4, y: 5, z: 2))
+    var count_standing = 0
+    for b in MultivectorEven.bases:
+      for exponent in countup(-308, 308, 4):
+        for sign in [-1.0, 1.0]:
+          checkpoint &"{b} at {sign}e{exponent}"
+          var typed = camera.motor.toMultivector
+          typed[b] = sign * pow(10.0, float(exponent))
+          let settled = motorRigid(typed)
+          if settled.isNone: continue
+          inc count_standing
+          var moved = camera.placedAtMotor(settled.get)
+          let (eye, frame) = moved.moveOriginView
+          check norm(eye - Position()) <= norm(moved.eyeWorld - Position()) + 1.0
+          check norm(frame.forward) =~ 1.0 and norm(frame.axis_up) =~ 1.0
+          check abs(dot(frame.forward, frame.axis_up)) < TOLERANCE_TEST
+    check count_standing >= typed_standing_floor
+
+
   test "zooming out never ends, and an orbit turns about the pivot from any distance":
     # Fault: eye billion units from view origin read as direction, and ended program.
     #   Key held out for sixteen seconds came to it (repository issue 1999).
