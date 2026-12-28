@@ -1790,7 +1790,7 @@ suite "Declarations":
     check broken.documented.isDocumented  # one run writes each doc due
 
 
-  test "body in stack forwards where it applies one operation at most, whatever its length":
+  test "body in stack forwards where it applies one operator at most, whatever its length":
     template linesDue(body: string): seq[int] =
       ## Read each line that takes doc, where routine of `body` stands alone under its comment.
       checkDocsMissing("a.nim", "# Forward.\nfunc apply(a, b: O): O = " & body & "\n")
@@ -1798,7 +1798,11 @@ suite "Declarations":
     for body in [
       "a",  # name
       "entry(PICK)",  # call
-      "a.b[c].d(e, f = 1)",  # field, index and named argument
+      "a.b[c].d(e, f = 1, g = 2)",  # field, index and named arguments
+      "a.from",  # field whose name is keyword
+      "return entry(a)",
+      "`if`(a, \"if\")",  # quoted name and string, which are no keyword
+      "twice(a)  #[ Note\n  if a: b ]#",  # comment running past line
       "cast[O](a)",
       "⊖a",  # operator, as `attitudePin` of `alias_results` of `pga_benchmark`
       "a ∧ b",
@@ -1817,15 +1821,21 @@ suite "Declarations":
       "(proc() = a.flipped)",  # closure, as `flipping` of `text_layers.nim` of `rictaigau`
       "discard a.click()",
       "a + b - c",
+      "twice(a); twice(b)",
+      "\"\"\"a\n  b\"\"\"",  # string running past line
+      "",
     ]:
       checkpoint body
       check body.linesDue == @[2]
 
 
-  test "iterator in stack forwards where it yields each item of one walk as walk gives it":
+  test "iterator in stack forwards where it holds one walk and one yield":
     # Case held: `items` of `pga/algebra.nim` of PGA library, which stands among borrows.
     check "# Borrow.\niterator items(b: O): char = (for d in string(b): yield d)\n".isDocumented
-    for body in ["(for i in 0..<b.len: yield b[i])", "yield b", "(for d in b: echo d)"]:
+    for body in [
+      "(for i in 0..<b.len: yield b[i])", "yield b", "(for d in b: echo d)",
+      "(for d in b: (log(d); yield d))",
+    ]:
       checkpoint body
       let source = "# Borrow.\niterator items(b: O): char = " & body & "\n"
       check checkDocsMissing("a.nim", source).mapIt(it.line) == @[2]
