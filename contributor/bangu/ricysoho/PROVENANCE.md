@@ -3080,6 +3080,10 @@ ni'o **le ciska cu rapli ja'i lo namcu pe lo jgena gi'e klama lo porsi ta'i lo n
 ni'o `addNode` .e `addRule` .e `addEscaped` zbasu no fukpi
   .i `addEscaped` cu ciska le se ciska bu'u le fanmo be ri
   .i se ki'u bo `toLiteral` cu zbasu pa selci'a po'o
+  .i pa selci'a cu vasru 216 lerfu gi'e nitcu lo nu basti bi lerfu
+  .i lo nu ciska ri cu nitcu pa nu cpacu lo sorcu kei .e `14480 instructions`
+  .i `5e6f3f62` cu nitcu 10 nu cpacu kei .e `16478 instructions`
+  .i ro namcu cu se merli de'i `2026-12-28` sepi'o `callgrind` .e `-d:release`
   .i `tag` .e `letters` zbasu lo fukpi be lo porsi be lo lerfu poi `escaped` dunda ke'a
   .i le porsi cu du pa tcita .a pa valsi
   .i `toNif` cu pa roi zbasu lo fukpi be le minde noi selci'u `28 bytes`
@@ -3988,6 +3992,11 @@ ni'o **ro jgena cu ralte le stuzi be le romoi valsi poi lo nu jdice pa valsi pe 
       na lidne ko'a to `judgedBefore` toi
   .i se ki'u bo pa lerfu poi se ciska bu'u le jbini be re srera poi clani sepli cu rinka lo nu tcidu
       le jufra po'o poi vasru le lerfu
+  .i ji'a pa koivla cu ka'e jdice pa pagbu poi clani lidne ri Verified by `suites/test_live.nim`.
+  .i mupli fa `la'oui (ui .i mi klama .i ui mi`
+  .i le romoi koivla cu rinka lo nu le sinxa cu se to'e curmi
+  .i ba bo le koivla poi jersi le sinxa cu fanmo le nu sitna
+  .i se ki'u bo zo la'o ralte le stuzi be le romoi koivla to `judged` pe `stream.nim` toi
   .i zo lo'u poi no zo le'u fanmo ke'a cu ckini no valsi Verified by `suites/test_live.nim`.
   .i ki'u bo ca lo nu ri da'i ckini le romoi valsi kei ro cnino valsi cu rinka lo nu tcidu ro jufra
       poi se lidne le me zo lo'u
@@ -4090,6 +4099,8 @@ ni'o **le tcidu cu ralte le valsi be ro selci'avla poi pu se tcidu** to `WordsKe
   .i lo selci'avla poi vasru su'o lerfu poi na cmima `LETTERS_KEPT` cu se tcidu ca ro nu tcidu
   .i ki'u bo lo namcu .e lo sinxa pe lo nu sitna cu ka'e ckini lo drata selci'avla
   .i 20000 selci'avla cu nitcu `28 MB` ne'i `JavaScript` to `WORDS_KEPT_MOST` toi
+  .i lo mintu ni lo valsi cu nitcu `5 MB` ne'i le liste pe le papri to `WordsRead` toi
+  .i pa liste poi klama le jimte cu co'a kunti Verified by `suites/test_stream.nim`.
 
 ni'o jdima fa lo nu pa cenba cu vasru `NIF` pe ro jufra poi stali
   .i ki'u bo pa cenba cu basti `NIF` poi selkra pa stuzi
@@ -4797,6 +4808,9 @@ ni'o **le pu pixra cu stali va'o lo nu le cenba cu nenri pa clani jufra** to `is
   .i se ki'u bo pa nu sutra ciska na ka'e fanta lo nu le pixra cu cenba
   .i le genturfa'i cu cpacu ro bavla'i selci'a ta'i pa spisa Verified by `browser/suite_tree.nim`.
   .i ki'u bo no pixra cu cenba pu lo nu ri mulno se tcidu
+  .i jdima fa lo nu pa cnino lerfu cu denpa le mulno nu tcidu
+  .i ki'u bo le genturfa'i cu tcidu pa spisa secau lo nu sisti
+  .i ri nitcu su'o `102 ms` va'o lo nu zo lu cu se vimcu pa selci'a poi vasru `8.8 KB`
   .i jdima fa lo nu le pamoi pixra ba lo nu pa drata ju'agri cu cenba cu denpa le mulno nu tcidu
   .i ri nitcu `0.75 s` va'o lo nu le nu sitna cu vasru `12 KB`
 
@@ -5984,6 +5998,8 @@ ni'o pa lerfu poi se ciska ne'i pa nu sitna poi vasru 574 valsi cu nitcu lo zmad
   .i le papri cu se merli ne'i le mintu `Chromium`
   .i `5e6f3f62` cu tcidu ro valsi be le nu sitna ca ro lerfu gi'e pixra ri ta'i 24555 dacti
   .i le ca tarmi cu tcidu le cnino valsi po'o gi'e pixra ri ta'i 11243 dacti
+  .i le traji temci pe le genturfa'i cu zvati lo jbini be `36 ms` bei `57 ms` va'o `5e6f3f62`
+  .i ri zvati lo jbini be `17 ms` bei `20 ms` va'o le ca tarmi
   .i pa lerfu poi jmina pa valsi bu'u le krasi cu nitcu lo zmadu temci
   .i ki'u bo le samtci pe lo papri cu muvdu gi'e skari ro bavla'i valsi za'u re'u
 
