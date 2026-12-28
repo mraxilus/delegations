@@ -352,8 +352,8 @@ of them in a frame with that fault, against 0 without it.
 
 **The time of those reads is the layout that they forced.** dance_ontology missed that figure
 (#1698). Its slowest stage put the focus back, and each count there was 0. In Chromium, 58 calls on
-a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms.
-So the time tells what the count alone cannot. Both figures are from 2026-12-25.
+a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms
+(2026-12-25). So the time tells what the count alone cannot.
 
 - Rejected: `forcedStyleAndLayoutDuration` of a long animation frame. It names a script and no
   stage, and stands only for a frame past 50 ms.
@@ -368,9 +368,9 @@ as `innerWidth`, `setSelectionRange` and `animate`. So a write of `scrollTop` co
   before it, and times that read alone. Rejected: the time of the whole call. A handler that held
   the page for 20 ms then read as layout. The drive holds eight such calls.
 - **A selection moves the focus only where it lands in a part that a person can edit**, and that has
-  no focus yet. Any other call of it runs no handler, so tallier times that call whole. Rejected: a
-  read of a size before each of them. It forced a layout for calls that need none, as an editor that
-  puts its selection back. The drive holds six calls that move nothing.
+  no focus yet. Any other call of it runs no handler, so tallier times that call whole.
+  - Rejected: a read of a size before each of them. It forced a layout for calls that need none, as
+    those of an editor that puts its selection back. The drive holds six calls that move nothing.
 - **An element that has the focus already forces nothing**, so tallier reads no size there. Else the
   page would lay itself out for tallier alone. Cost: it does so where an element takes no focus, as
   a disabled button or one that no style shows. That call then holds the layout of the next read.
