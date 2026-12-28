@@ -283,6 +283,23 @@ suite "Internal: Sessions":
       for i, reach in reaches: check (uint8(i) in gone) == (reach * hidden != {})
 
 
+  test "source that is hidden opens no more, and neither does what was made from it":
+    # Set of hidden sources was only told, and each of them still opened (2026-12-28).
+    let session = written([sensor(10), sensor(11)], COUNT).joined.readSession.session
+    for hidden in [{0'u8}, {1'u8}, {2'u8}, {}]:
+      check toStream[Instrument, WIDTH](session, 0, hidden = hidden).isNone == (0 in hidden)
+      check toStream[Instrument, WIDTH](session, 1, hidden = hidden).isNone == (1 in hidden)
+      check toSpans[Hand](session, 2, hidden = hidden).isNone == (hidden * {0'u8, 2} != {})
+
+
+  test "source that model made says what it was made from":
+    # Without that, it stayed open when its sensor was hidden (2026-12-28).
+    var journal: Journal
+    expect AssertionDefect:
+      discard journal.declare(
+        Origin(name: "pose", maker: "settled 1"), initStream[Instrument, WIDTH](1, GAP))
+
+
   test "source is given in form that it has, and in no other":
     let session = written([sensor(7)], COUNT).joined.readSession.session
     check toStream[Instrument, 2](session, 0).isNone  # Width is another.
@@ -320,7 +337,7 @@ suite "Internal: Sessions":
       schema.Session(lasting: @[schema.Lasting(source: s, lane: l, first: a, last: z, chance: c)])
     let ones = [1'f32]
     var
-      forms = [wrist, wrist, wrist, wrist]
+      forms = [wrist, wrist, wrist, wrist, wrist, wrist, hold]
       pieces = @[
         told(@[10'i64], @ones, @ones),  # No later than last one.
         told(@[11'i64, 0], @[1'f32, 1], @[1'f32, 1]),  # Stands still.
@@ -345,6 +362,9 @@ suite "Internal: Sessions":
     forms[1].gap = -1
     forms[2].parts = @[]
     forms[3].made_from = @[2'u32]  # Is made from itself.
+    forms[4].maker = "settled 1"  # Hides what it was made from.
+    forms[5].name = "\xFF"
+    forms[6].parts = @["Left", "Left"]  # Names two lanes alike.
     for form in forms: pieces.add schema.Session(sources: @[form])
     pieces.add schema.Session(sources: newSeqWith(SOURCES_MAX - 1, wrist))  # One more than most.
     for piece in pieces:
