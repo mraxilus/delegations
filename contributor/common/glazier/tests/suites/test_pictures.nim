@@ -15,7 +15,7 @@ import ./fixtures
 
 
 {.passL: "-lz".}
-proc compress(into: ptr uint8; room: ptr culong; bytes: ptr uint8; count: culong): cint
+proc compress(into: ptr uint8, room: ptr culong, bytes: ptr uint8, count: culong): cint
   {.importc, header: "<zlib.h>".}
   ## Pack bytes in one call at level that zlib takes by itself, and give 0 where they fit.
 
@@ -45,6 +45,7 @@ suite "5 Datastream structure":
           check kinds.len >= 3 and kinds[1..^2].allIt(it == "IDAT")  # 5.6, table 7
 
 
+
 suite "7 Encoding the PNG image as a PNG datastream":
   test "7.2 a picture reads back pixel by pixel, whichever row stands first":
     withFolder folder:
@@ -65,9 +66,7 @@ suite "7 Encoding the PNG image as a PNG datastream":
         check path.readFile == file
         check writePng(path, width, height, pixels.numbers).isNone
         check path.readFile == file
-        check writePng(
-          path, width, height, pixels.flipped(width).numbers, RowFirst.Bottom
-        ).isNone
+        check writePng(path, width, height, pixels.flipped(width).numbers, RowFirst.Bottom).isNone
         check path.readFile == file
 
 
@@ -87,7 +86,7 @@ suite "11 Chunk specifications":
       let path = folder / "picture.png"
       check writePng(path, 259, 2, Look.Flat.sample(259, 2).bytes).isNone
       check path.readPicture.parts[0].data ==
-        @[0'u8, 0, 1, 3, 0, 0, 0, 2, 8, 2, 0, 0, 0]  # 11.2.1
+          @[0'u8, 0, 1, 3, 0, 0, 0, 2, 8, 2, 0, 0, 0]  # 11.2.1
 
 
   test "11.2.3 data that fills several chunks holds each byte once":
@@ -148,7 +147,7 @@ suite "Internal: Refusal":
 
   test "a disk that is full is named, however small the picture is":
     # Writer that `pga_visualiser` had passed flat picture of 700 pixels to side for whole:
-    #   its file fits buffer of C library, whose last write nobody read.
+    #     its file fits buffer of C library, whose last write nobody read.
     when not defined(linux): skip()  # Only Linux has device that is always full.
     else:
       for look in Look:
@@ -157,7 +156,7 @@ suite "Internal: Refusal":
           check failure == some(OSErrorCode(ENOSPC))
 
 
-  test "a file that the system cuts at any byte is no whole file":
+  test "a disk that refuses at any byte leaves the old file":
     when not defined(linux): skip()  # Limit on size of file is that of Linux here.
     else:
       withFolder folder:
@@ -166,17 +165,19 @@ suite "Internal: Refusal":
           let pixels = look.sample(150, 100).bytes
           check writePng(path, 150, 100, pixels).isNone
           let whole = int(path.getFileSize)
-          var cuts = toSeq(0..7) & toSeq(whole-8 ..< whole)
-          for _ in 1..CUTS: cuts.add rand(0 ..< whole)
+          var cuts = toSeq(0..7) & toSeq(whole - 8 ..< whole)
+          for _ in 1..CUTS: cuts.add rand(0..<whole)
           for cut in cuts:
+            path.writeFile "old file"
             bounded(cut, is_lifted = false):
               check writePng(path, 150, 100, pixels) == some(OSErrorCode(EFBIG))
-            check path.getFileSize <= cut
+            check path.readFile == "old file"
+            check walkDir(folder).toSeq.len == 1
           bounded(whole, is_lifted = false):
             check writePng(path, 150, 100, pixels).isNone
 
 
-  test "a file with a hole is no whole file, though the system took each later byte":
+  test "a file with a hole takes no place, though the system took each later byte":
     when not defined(linux): skip()  # Limit on size of file is that of Linux here.
     else:
       withFolder folder:
@@ -186,6 +187,7 @@ suite "Internal: Refusal":
           for cut in [0, 1, 8, 100]:
             bounded(cut, is_lifted = true):
               check writePng(path, 150, 100, pixels) == some(OSErrorCode(EFBIG))
+            check walkDir(folder).toSeq.len == 0
 
 
   test "a path that cannot be written is named, and nothing is made":
