@@ -24,7 +24,7 @@
 ##   Line of run prints once every run before it is done, so order never varies.
 ##   Log of each failed run lands on disk once every run is done (`runs.nim`).
 ##     So no file opens while thread starts or closes process.
-##   Color goes where stdout is terminal other than `dumb` (`isColoredBy`, STYLE.md §3).
+##   Color goes where stdout is terminal other than `dumb` (`isColoredBy`).
 ##     `NO_COLOR` holding text turns it off (no-color.org).
 ##   Usage error prints its reason, synopsis and pointer to `--help` on stderr, as `clap` prints
 ##       them.
@@ -103,7 +103,7 @@ proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failur
 func isColoredBy*(no_color, term: string; is_terminal: bool): bool =
   ## Decide whether report takes color.
   ##   Not where `NO_COLOR` holds text, else where stdout is terminal other than `dumb`.
-  ##   Copies `isColored` of crier, since package takes no crier.
+  ##   Copies `isColored` of crier, since commit that `atlas.lock` pins reads no `TERM` there.
   is_terminal and no_color.len == 0 and term != "dumb"
 
 
