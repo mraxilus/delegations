@@ -178,8 +178,9 @@ proc checkMessages() =
   for message in Message:
     if message in elsewhere or (has_cards and message == Message.ColumnRole): continue
     expectThat PLAIN.words(message) in shown, "page shows `" & PLAIN.words(message) & "`"
-  for name in all("tbody th"):
-    expectThat name.text in shown, "table shows role `" & name.text & "`"
+  for name in all("tbody th"):  # Curve shows same name, so list of texts would pass one lost here.
+    expectThat name.getClientRects().length.to(int) > 0 and
+      $name.styleOf.visibility.to(cstring) == "visible", "table shows role `" & name.text & "`"
   ended "Page shows each message of table, and name of each role"
 
 
@@ -360,6 +361,16 @@ proc checkAtop() =
   for selector in [".curve .dot", ".strip .dot", ".week .dot"]:
     for i, dot in all(selector):
       expectThat dot.isAtop, "mark " & $i & " of `" & selector & "` lies over all else"
+
+  # No week need stand at its goal today, so move one onto middle of that line.
+  for i, plot in all(".week .plot"):
+    let
+      dot = plot.all(".dot")[0]
+      kept = dot.style.bottom
+    dot.style.bottom = cstring("calc(" & $plot.all(".goal")[0].style.bottom.to(cstring) &
+      " + 0.75px)")
+    expectThat dot.isAtop, "week at goal of plot " & $i & " lies over its line"
+    dot.style.bottom = kept
   ended "Nothing covers any mark"
 
 

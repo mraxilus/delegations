@@ -241,6 +241,13 @@ suite "Internal: Parts of page":
     check classes(Part.Roles) == table and classes(Part.Weeks) == weeks
     check classes(Part.Curves) == curves
     check classes(Part.CurveAll) == page.all.dots.mapIt($it.verdict)
+    # Label of weeks says same verdicts, for who hears page.
+    let labels = Part.Weeks.draw(page, PLAIN, "abc").between("aria-label=\"", "\"")
+    check labels.len == 2  # No claim here is range, so plot of ranges is gone.
+    for (trait, label) in zip(TRAITS_WEEK, labels):
+      let measured = page.weeks.filterIt(it.measure(trait).isSome).mapIt(it.measure(trait).get)
+      check label.split("; ").mapIt(it.rsplit(", ", 1)[1]) ==
+        measured.mapIt(PLAIN.words(LUT_WORDS_BY_VERDICT[it.verdict(trait)]))
     # Each verdict stands among them, so mark that always takes one class fails.
     for verdict in Verdict: check $verdict in table & weeks & curves
     # Sentence over curves counts same marks, and sums chance that luck puts each one outside.
