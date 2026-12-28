@@ -174,6 +174,46 @@ suite "Internal: Lines":
     check dialogue.state == DESK_FIRST and dialogue.act.isNone
 
 
+  test "word one letter off waits for yes also where thing is in hand":
+    var dialogue = DESK_FIRST.said("cup", "remova")
+    check dialogue.state == DESK_FIRST and dialogue.isReady
+    check dialogue.told == some(Message.SayYes.words)
+    dialogue.say("yes", Medium.Voice)
+    check dialogue.state.thing("cup").isNone
+
+
+  test "line heard with doubt waits for yes, over each part of each act":
+    for act in Act:
+      for parts in DESK_FIRST.partsAll(act):
+        let (line, expected) = (toText($act, parts), DESK_FIRST.ran(act, parts))
+        var dialogue = initDialogue[Desk, Act](DESK_FIRST)
+        dialogue.say(line, Medium.Voice, is_unsure = true)
+        checkpoint line
+        check dialogue.state == DESK_FIRST and dialogue.isReady
+        check dialogue.told == some(Message.SayYes.words)
+        dialogue.say("yes", Medium.Voice)
+        check dialogue.state == expected.state and dialogue.told == expected.problem
+    for line in ["remove the cup", "write milk at 82", "draw from 22 to 28", "make the cup bigger"]:
+      var dialogue = initDialogue[Desk, Act](DESK_FIRST)
+      dialogue.say(line, Medium.Voice, is_unsure = true)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.isReady
+      dialogue.say("yes", Medium.Voice)
+      check dialogue.state == DESK_FIRST.said(line).state
+
+
+  test "order heard with doubt runs nothing, and asks for it again":
+    var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
+    let state = dialogue.state
+    for line in ["yes", "no", "undo", "xruti"]:
+      dialogue.say(line, Medium.Voice, is_unsure = true)
+      checkpoint line
+      check dialogue.state == state and dialogue.isReady
+      check dialogue.told == some(Message.SayAgain.words)
+    dialogue.say("yes", Medium.Voice)
+    check dialogue.state.thing("picture").isNone
+
+
   test "each word that points takes hand as it stood then":
     var dialogue = initDialogue[Desk, Act](DESK_FIRST)
     dialogue.pointed = @[
@@ -265,6 +305,20 @@ suite "Internal: Lines of settings":
     var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
     dialogue.say("Set the label to Mi tavla do", Medium.Voice)
     check dialogue.state.values[Setting.Label] == "Mi tavla do"
+
+
+  test "setting heard with doubt waits for yes, words of person too":
+    for lines in [@["shade glass"], @["shade", "glass"], @["label my own lamp"],
+        @["label", "my own lamp"], @["light up by ten"]]:
+      var (sure, unsure) = (initDialogue[Lamp, Setting](initSettings[Setting]()),
+        initDialogue[Lamp, Setting](initSettings[Setting]()))
+      for line in lines:
+        sure.say(line, Medium.Voice)
+        unsure.say(line, Medium.Voice, is_unsure = line == lines[^1])
+      checkpoint lines.join(", ")
+      check unsure.state == initSettings[Setting]() and unsure.isReady
+      unsure.say("yes", Medium.Voice)
+      check unsure.state == sure.state and sure.state != initSettings[Setting]()
 
 
   test "words end their setting, and line of other setting is no words":
