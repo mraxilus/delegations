@@ -34,10 +34,6 @@ runs in parallel. It requires knoller as a package, for the compiler of each pin
 in standard data forms, and to leave their look to each importer. `overseer` imports its guard by a
 relative path, to count the probes of each project.
 
-`tailor` is for the settings of a person, and for the ways to give a command. Its purpose is to keep
-each setting in a file that a person can export and import. It is also to let each way of input
-reach each command.
-
 `bouncer` checks each identifier against its type, as a TypeID over a UUID. `knower` imports it
 by a relative path, for the TypeIDs of each row of a log of claims.
 
