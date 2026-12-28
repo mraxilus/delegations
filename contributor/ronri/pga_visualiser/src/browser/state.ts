@@ -109,8 +109,9 @@ function adoptConstructionSelection() {
 function startAfresh() {
   // Drop open edit too, once load or demo has put another scene in place of last one.
   //   Edit names object by its handle, and same handle holds another object now.
-  //   Bridge has dropped picks and undo already; desktop's `panel.startAfresh` drops all three.
+  //   Bridge has dropped picks and undo already; desktop's `panel.startAfresh` drops all of these.
   endEditSession();
+  forgetRows();
   adoptConstructionSelection();
 }
 

@@ -80,11 +80,29 @@ export async function driveDemoAfresh(page: Page, objects: number): Promise<void
     openPanelTo(nimSceneHandles()[0] ?? null);
     return session_edit !== null;
   });
+  await waitFrames(page, 2); // Row reports its height once it was laid out.
+  // Leave row by scrolling, so none measures it again after load.
+  await page.evaluate(() => document.querySelector('.drawer-scroll')?.scrollTo(0, 0));
+  await waitFrames(page, 2);
   await loadDemo(page, objects);
-  const is_editing = await page.evaluate(() => session_edit !== null);
+  await waitFrames(page, 2);
+  const [is_editing, tall, wanted] = await page.evaluate(() => {
+    // Row that nobody came near stands for one plain line, and never for form of last scene.
+    const tallOf = (query: string): number[] => Array.from(
+      list_objects.querySelectorAll(query), (one) => one.getBoundingClientRect().height);
+    const count_absent = keys_list.length - list_objects.querySelectorAll('.object-row').length;
+    return [
+      session_edit !== null, tallOf('.object-spacer').reduce((sum, one) => sum + one, 0),
+      count_absent * Math.min(...tallOf('.object-row:not(.first)')),
+    ] as const;
+  });
   report(
     'a demo loaded over an open edit ends it, as on the desktop',
     stood && !is_editing, `editing before ${stood}, after ${is_editing}`,
+  );
+  report(
+    'a list after a demo loads keeps no height of the rows before it, as on the desktop',
+    wanted > 0 && tall === wanted, `${tall} px for rows out of view, of ${wanted}`,
   );
 }
 
