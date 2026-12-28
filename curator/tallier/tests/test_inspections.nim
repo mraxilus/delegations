@@ -171,15 +171,15 @@ suite "Internal: Inspections":
   test "line that end of room cuts comes whole":
     let path = getTempDir() / "tallier_lines_" & $getCurrentProcessId()
     defer: removeFile(path)
-    const LINES = ["I  0400,3", " S 1ffe,8", "", "E 0"]
-    writeFile(path, LINES.join("\n") & "\n")
+    const lines = ["I  0400,3", " S 1ffe,8", "", "E 0"]
+    writeFile(path, lines.join("\n") & "\n")
     for bytes in 10..40:
       checkpoint $bytes
       var
         room = newString(bytes)  # Smallest one holds longest line with its end.
-        lines: seq[string]
-      for line in linesRested(path, room): lines.add room[line]
-      check lines == LINES
+        seen: seq[string]
+      for line in linesRested(path, room): seen.add room[line]
+      check seen == lines
 
 
   test "trace that lost its end gives no counts":
