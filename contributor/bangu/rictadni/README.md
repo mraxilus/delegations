@@ -225,7 +225,11 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 ## Pages
 
-The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
+| Page | State | What it shows |
+| --- | --- | --- |
+| [rictadni](https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr) | home | A tagger with Lojban words: tag a thing, read each tag, and find tagged things |
+
+This project has one page, so it is the home page too. The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
 things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
 by to find a text.
 
@@ -239,7 +243,8 @@ front as a thing of its name, with its text. The fifth, Alice, comes only after 
 `translations`, because this repository holds no copy of that translation.
 
 `Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
-`Try sizes` shows how that time grows with the index and with the text.
+`Try sizes` shows how that time grows with the index and with the text, the slowest of three runs
+first.
 
 It has two front ends, which share one source, `pages/tagger.html`:
 
@@ -256,9 +261,8 @@ It has two front ends, which share one source, `pages/tagger.html`:
   `--serve:<port>` takes another port, and `RICTADNI_PAGE` names another built page. The server
   answers only requests of its own host and origin, and no other site may frame it. It has no
   token, so each user of your machine can spend your key through it.
-- **As an Artifact on claude.ai.** The published page is at
-  `https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr`, and only its owner can open it. It asks
-  Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
+- **As an Artifact on claude.ai.** Only its owner can open the published page, which the table above
+  links. It asks Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 
 Both front ends read each answer with the reader of `suggester`, compiled to JavaScript for the
 page. They also run each act with the verbs of `tagger`, compiled the same way.
